@@ -1,0 +1,11 @@
+{
+  "name": "rpgstorymaker-frontend",
+  "version": "1.0.0",
+  "description": "Frontend minimal affichant une page blanche",
+  "private": true,
+  "scripts": {
+    "start": "npx http-server ./ -p 3000 -c-1"
+  },
+  "author": "",
+  "license": "MIT"
+}
