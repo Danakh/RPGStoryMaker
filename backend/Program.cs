@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using System.IO;
+using Microsoft.Extensions.FileProviders;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -17,6 +19,15 @@ builder.Services.AddEndpointsApiExplorer();
 var app = builder.Build();
 
 app.UseCors();
+
+// If a sibling `frontend` folder exists, serve it as static files so the
+// page can call the backend using the same origin (fetch('/api/message')).
+var frontendPath = Path.Combine(builder.Environment.ContentRootPath, "..", "frontend");
+if (Directory.Exists(frontendPath))
+{
+    var provider = new PhysicalFileProvider(frontendPath);
+    app.UseFileServer(new FileServerOptions { FileProvider = provider, EnableDefaultFiles = true, EnableDirectoryBrowsing = false });
+}
 
 // Swagger not configured to avoid adding external package references here.
 
