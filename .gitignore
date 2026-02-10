@@ -5,3 +5,5 @@
 /.vs
 /frontend/obj
 /frontend/bin/Debug/net10.0
+/backend/bin/Debug/net10.0
+/backend/obj
