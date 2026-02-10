@@ -1,7 +1,11 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- Binding to a local GGUF-capable Llama/llama.cpp .NET wrapper -->
+    <PackageReference Include="LLamaSharp" Version="0.25.0" />
+  </ItemGroup>
 </Project>
