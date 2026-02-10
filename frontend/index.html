@@ -156,20 +156,14 @@
           // When opening via file:// the origin is empty. Try a list of common
           // local dev URLs (http and https) so the frontend can reach the
           // backend regardless of which port Kestrel picked.
-          const commonBackends = [
-            'http://localhost:5000'
-          ];
-          // Try relative URL first (works when the backend serves the frontend),
-          // then fall back to common local backend URLs. Also try explicit
-          // backend URLs when opening the file via file://.
-          const candidates = (location.protocol === 'file:') ? commonBackends : [''].concat(commonBackends);
+          const commonBackend = 'http://localhost:5000';
+          // Try cached base first, then relative (when served), then the single common backend.
           let response = null;
           let lastError = null;
-          // If we already discovered a working base URL, try it first (sequential fast path)
+
           if (successfulBase) {
-            const base = successfulBase;
             try {
-              const url = (base || '') + '/api/message';
+              const url = (successfulBase || '') + '/api/message';
               console.debug('Trying cached base', url);
               const res = await fetchWithTimeout(url, {
                 method: 'POST',
@@ -179,59 +173,18 @@
               const ct = res.headers.get('content-type') || '';
               if (ct.includes('application/json') || res.status >= 400) {
                 response = res;
-              } else {
-                lastError = new Error('Non-JSON 200 response from ' + url);
               }
             } catch (err) {
               lastError = err;
             }
           }
 
-          // If we don't have a response yet and we're opened via file://, probe candidates in parallel
-          if (!response && location.protocol === 'file:') {
-            const controllers = [];
-            const attempts = candidates.map(base => {
-              return new Promise(async (resolve, reject) => {
-                const controller = new AbortController();
-                controllers.push(controller);
-                try {
-                  const url = (base || '') + '/api/message';
-                  const res = await fetchWithTimeout(url, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ text: v }),
-                    signal: controller.signal
-                  }, 700);
-                  const ct = res.headers.get('content-type') || '';
-                  if (ct.includes('application/json') || res.status >= 400) {
-                    resolve({ res, base });
-                  } else {
-                    reject(new Error('Non-JSON 200 from ' + url));
-                  }
-                } catch (err) {
-                  reject(err);
-                }
-              });
-            });
-
-            try {
-              const winner = await Promise.any(attempts);
-              // abort non-winning controllers
-              controllers.forEach(c => c.abort());
-              response = winner.res;
-              successfulBase = winner.base || '';
-            } catch (err) {
-              lastError = err;
-            }
-          }
-
-          // As a fallback, if still no response, try candidates sequentially (covers non-file protocol)
           if (!response) {
-            const tryList = candidates;
+            const tryList = (location.protocol === 'file:') ? [commonBackend] : ['', commonBackend];
             for (const base of tryList) {
               try {
                 const url = (base || '') + '/api/message';
-                console.debug('Trying sequential', url);
+                console.debug('Trying', url);
                 const res = await fetchWithTimeout(url, {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
@@ -240,7 +193,7 @@
                 const ct = res.headers.get('content-type') || '';
                 if (ct.includes('application/json') || res.status >= 400) {
                   response = res;
-                  successfulBase = base || '';
+                  if (base) successfulBase = base; // cache only non-empty base
                   break;
                 }
               } catch (err) {
@@ -251,8 +204,8 @@
 
           if (!response) {
             // No candidate could be reached — show last attempted URL and a hint
-            const tried = candidates.join(', ');
-            console.error('All backend candidates failed:', lastError);
+            const tried = (location.protocol === 'file:') ? commonBackend : '(relative), ' + commonBackend;
+            console.error('All backend candidates failed (tried ' + tried + '):', lastError);
             addMessage('Impossible de joindre le serveur. Vérifiez que le backend tourne et ouvrez la page servie par le backend (dotnet run).', false);
           } else {
             // Try to parse JSON only when server returned JSON; otherwise show text
