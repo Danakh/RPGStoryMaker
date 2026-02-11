@@ -7,5 +7,6 @@
   <ItemGroup>
     <!-- Binding to a local GGUF-capable Llama/llama.cpp .NET wrapper -->
     <PackageReference Include="LLamaSharp" Version="0.25.0" />
+    <PackageReference Include="LLamaSharp.Backend.Cuda12" Version="0.25.0" />
   </ItemGroup>
 </Project>

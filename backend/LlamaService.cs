@@ -23,7 +23,13 @@ public class LlamaService
     public string? InitError => _initError;
     public string? AssemblyDiagnostics => _assemblyDiagnostics;
 
-    public LlamaService(string modelPath)
+
+    public static LlamaService CreateDarkChampion()
+    {
+        return new LlamaService("../models/L3.2-8X3B-MOE-Dark-Champion-Inst-18.4B-uncen-ablit_D_AU-Q4_k_s.gguf");
+    }
+
+    private LlamaService(string modelPath)
     {
         _modelPath = modelPath;
         TryInitialize();
