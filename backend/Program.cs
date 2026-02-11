@@ -22,7 +22,7 @@ builder.Services.AddCors(options =>
 
 // Configure model paths (override with env vars if needed)
 var modelPath = Environment.GetEnvironmentVariable("LLM_MODEL_PATH")
-                ?? @"C:\\Users\\Antoine\\.lmstudio\\models\\lmstudio-community\\gemma-3-4b-it-GGUF";
+                ?? @"C:\\Users\\Antoine\\.lmstudio\\models\\DavidAU\\Llama-3.2-8X3B-MOE-Dark-Champion-Instruct-uncensored-abliterated-18.4B-GGUF";
 builder.Services.AddSingleton(new LlamaService(modelPath));
 
 builder.Services.AddEndpointsApiExplorer();
