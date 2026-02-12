@@ -61,12 +61,17 @@ public class LLMLlamaWrapper
                 var ctorWithString = t.GetConstructor(new[] { typeof(string) });
                 var paramless = t.GetConstructor(Type.EmptyTypes);
 
+                // Accept static loader methods that take a single string parameter; the return type
+                // may be the same concrete type or a compatible type. We'll capture the MethodInfo
+                // and if needed adjust the chosen type to the method's return type.
                 var staticLoader = t.GetMethods(BindingFlags.Public | BindingFlags.Static)
-                    .FirstOrDefault(m => m.ReturnType == t && m.GetParameters().Length == 1 && m.GetParameters()[0].ParameterType == typeof(string));
+                    .FirstOrDefault(m => m.GetParameters().Length == 1 && m.GetParameters()[0].ParameterType == typeof(string));
 
                 if (ctorWithString != null || paramless != null || staticLoader != null)
                 {
-                    chosenType = t;
+                    // If static loader returns a different type, prefer that return type as the
+                    // concrete model type we will interact with.
+                    chosenType = staticLoader != null && staticLoader.ReturnType != typeof(void) ? staticLoader.ReturnType : t;
                     chosenCtor = ctorWithString ?? paramless;
                     chosenStaticLoader = staticLoader;
                     _generateMethod = gen;

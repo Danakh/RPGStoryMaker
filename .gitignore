@@ -12,3 +12,5 @@
 /StoryMaker/obj
 /StoryMakerTests/bin/Debug/net10.0
 /StoryMakerTests/obj
+/tools/InspectAsm/bin
+/tools/InspectAsm/obj
