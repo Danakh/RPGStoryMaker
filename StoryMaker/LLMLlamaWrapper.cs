@@ -4,6 +4,8 @@ using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 
+namespace StoryMaker;
+
 /// <summary>
 /// Wrapper service for interacting with LLamaSharp models.
 /// This class attempts to discover a usable model type in the LLamaSharp assembly and
@@ -11,7 +13,7 @@ using System.Threading.Tasks;
 /// working across LLamaSharp versions; you can replace this with a typed implementation
 /// when you settle on a single package version.
 /// </summary>
-public class LlamaService
+public class LLMLlamaWrapper
 {
     private readonly string _modelPath;
     private object? _modelInstance;
@@ -23,13 +25,12 @@ public class LlamaService
     public string? InitError => _initError;
     public string? AssemblyDiagnostics => _assemblyDiagnostics;
 
-
-    public static LlamaService CreateDarkChampion()
+    public static LLMLlamaWrapper CreateDarkChampion()
     {
-        return new LlamaService("../models/L3.2-8X3B-MOE-Dark-Champion-Inst-18.4B-uncen-ablit_D_AU-Q4_k_s.gguf");
+        return new LLMLlamaWrapper("../models/L3.2-8X3B-MOE-Dark-Champion-Inst-18.4B-uncen-ablit_D_AU-Q4_k_s.gguf");
     }
 
-    private LlamaService(string modelPath)
+    public LLMLlamaWrapper(string modelPath)
     {
         _modelPath = modelPath;
         TryInitialize();

@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
 using System.Linq;
+using StoryMaker;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -20,7 +21,7 @@ builder.Services.AddCors(options =>
 });
 
 
-builder.Services.AddSingleton(LlamaService.CreateDarkChampion());
+builder.Services.AddSingleton(StoryMaker.LLMLlamaWrapper.CreateDarkChampion());
 
 builder.Services.AddEndpointsApiExplorer();
 
@@ -39,7 +40,7 @@ if (Directory.Exists(frontendPath))
 
 // Swagger not configured to avoid adding external package references here.
 
-app.MapPost("/api/message", async (MessageRequest? req, LlamaService llm) =>
+app.MapPost("/api/message", async (MessageRequest? req, LLMLlamaWrapper llm) =>
 {
     if (req is null || string.IsNullOrWhiteSpace(req.Text))
         return Results.BadRequest(new { error = "Le champ 'text' est requis." });
@@ -57,7 +58,7 @@ app.MapPost("/api/message", async (MessageRequest? req, LlamaService llm) =>
 });
 
 // Diagnostics endpoint to inspect LLamaSharp initialization
-app.MapGet("/api/llm/diagnostics", (LlamaService? llm) =>
+app.MapGet("/api/llm/diagnostics", (LLMLlamaWrapper? llm) =>
 {
     if (llm == null)
         return Results.Json(new { available = false, error = "LlamaService non enregistré." }, statusCode: 500);
