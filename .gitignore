@@ -10,3 +10,5 @@
 /models
 /StoryMaker/bin/Debug/net10.0
 /StoryMaker/obj
+/StoryMakerTests/bin/Debug/net10.0
+/StoryMakerTests/obj
