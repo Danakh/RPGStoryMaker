@@ -2,4 +2,100 @@
 
 <h3>RPGStoryMaker</h3>
 
-<Chat />
+<div class="app-shell">
+    <nav class="sidebar" aria-label="Navigation">
+        <ul>
+            <li class="tab @(GetTabClass(Tab.Chat))" @onclick="() => SelectTab(Tab.Chat)">Chat</li>
+            <li class="tab @(GetTabClass(Tab.World))" @onclick="() => SelectTab(Tab.World)">Monde</li>
+            <li class="tab @(GetTabClass(Tab.Characters))" @onclick="() => SelectTab(Tab.Characters)">Personnages</li>
+        </ul>
+    </nav>
+
+    <main class="main-content">
+        @if (currentTab == Tab.Chat)
+        {
+            <Chat />
+        }
+        else if (currentTab == Tab.World)
+        {
+            <div class="placeholder">Rubrique "Monde" (à compléter)</div>
+        }
+        else if (currentTab == Tab.Characters)
+        {
+            <div class="placeholder">Rubrique "Personnages" (à compléter)</div>
+        }
+    </main>
+</div>
+
+<style>
+    .app-shell {
+        display: flex;
+        height: calc(100vh - 56px);
+        gap: 16px;
+    }
+
+    .sidebar {
+        width: 200px;
+        background: #f3f4f6;
+        border-radius: 8px;
+        padding: 12px;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+
+        .sidebar ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .sidebar .tab {
+            padding: 10px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+            .sidebar .tab:hover {
+                background: rgba(0,0,0,0.03);
+            }
+
+            .sidebar .tab.active {
+                background: #2b87ff;
+                color: #fff;
+                font-weight: 600;
+            }
+
+    .main-content {
+        flex: 1 1 auto;
+        background: white;
+        border-radius: 8px;
+        padding: 12px;
+        overflow: hidden;
+    }
+
+    .placeholder {
+        padding: 16px;
+        color: #444;
+    }
+
+    /* Ensure chat component fills the available space */
+    .main-content > .chat {
+        height: 100%;
+    }
+</style>
+
+@code {
+    enum Tab { Chat, World, Characters }
+
+    private Tab currentTab = Tab.Chat;
+
+    void SelectTab(Tab t)
+    {
+        currentTab = t;
+    }
+
+    string GetTabClass(Tab t) => t == currentTab ? "active" : string.Empty;
+}
