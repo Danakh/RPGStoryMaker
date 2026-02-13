@@ -9,8 +9,13 @@ public static class LLMFactory
 {
     public static LLMLlamaWrapper CreateDarkChampion()
     {
-        var modelsDir = GetModelsDirectory();
-        var modelFile = Path.Combine(modelsDir, "Llama Dark Champion\\L3.2-8X3B-MOE-Dark-Champion-Inst-18.4B-uncen-ablit_D_AU-Q4_k_s.gguf");
+        var modelFile = Path.Combine(GetModelsDirectory(), "Llama Dark Champion\\L3.2-8X3B-MOE-Dark-Champion-Inst-18.4B-uncen-ablit_D_AU-Q4_k_s.gguf");
+        return new LLMLlamaWrapper(modelFile);
+    }
+
+    public static LLMLlamaWrapper CreateGemma()
+    {
+        var modelFile = Path.Combine(GetModelsDirectory(), "Gemma\\gemma-3-4b-it-Q4_K_M.gguf");
         return new LLMLlamaWrapper(modelFile);
     }
 
