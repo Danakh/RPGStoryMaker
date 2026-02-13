@@ -1,8 +1,13 @@
+using LLama;
+using LLama.Abstractions;
+using LLama.Common;
+using LLama.Sampling;
 using System;
 using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
+using static System.Collections.Specialized.BitVector32;
 
 namespace StoryMaker;
 
@@ -13,17 +18,10 @@ namespace StoryMaker;
 /// working across LLamaSharp versions; you can replace this with a typed implementation
 /// when you settle on a single package version.
 /// </summary>
-public class LLMLlamaWrapper
+public class LLMLlamaWrapper : LLMWrapper
 {
-    private readonly string _modelPath;
-    private object? _modelInstance;
-    private MethodInfo? _generateMethod;
-    private string? _initError;
-    private string? _assemblyDiagnostics;
-
-    public bool IsInitialized => string.IsNullOrEmpty(_initError);
-    public string? InitError => _initError;
-    public string? AssemblyDiagnostics => _assemblyDiagnostics;
+    private ChatSession _session;
+    private InferenceParams _inferenceParams;
 
     public static LLMLlamaWrapper CreateDarkChampion()
     {
@@ -32,142 +30,46 @@ public class LLMLlamaWrapper
 
     public LLMLlamaWrapper(string modelPath)
     {
-        _modelPath = modelPath;
-        TryInitialize();
+        var parameters = new ModelParams(modelPath)
+        {
+            ContextSize = 1024, // The longest length of chat as memory.
+            GpuLayerCount = 5 // How many layers to offload to GPU. Please adjust it according to your GPU memory.
+        };
+        using var model = LLamaWeights.LoadFromFile(parameters);
+        using var context = model.CreateContext(parameters);
+        var executor = new InteractiveExecutor(context);
+
+        // Add chat histories as prompt to tell AI how to act.
+        var chatHistory = new ChatHistory();
+        chatHistory.AddMessage(AuthorRole.System, "Transcript of a dialog, where the User interacts with an Assistant named Bob. Bob is helpful, kind, honest, good at writing, and never fails to answer the User's requests immediately and with precision.");
+        chatHistory.AddMessage(AuthorRole.User, "Hello, Bob.");
+        chatHistory.AddMessage(AuthorRole.Assistant, "Hello. How may I help you today?");
+
+        _session = new(executor, chatHistory);
+
+        _inferenceParams = new InferenceParams()
+        {
+            MaxTokens = 256, // No more than 256 tokens should appear in answer. Remove it if antiprompt is enough for control.
+            AntiPrompts = new List<string> { "User:" } // Stop generation once antiprompts appear.
+        };
     }
 
-    private void TryInitialize()
+    public override async Task<string> GenerateAnswer(string prompt, int maxTokens = 256)
     {
-        try
+        string result = "";
+        await foreach ( // Generate the response streamingly.
+            var text
+            in _session.ChatAsync(
+                new ChatHistory.Message(AuthorRole.User, prompt),
+                _inferenceParams))
         {
-            var asm = Assembly.Load("LLamaSharp");
-            if (asm == null) throw new Exception("Impossible de charger l'assembly LLamaSharp.");
-
-            Type? chosenType = null;
-            ConstructorInfo? chosenCtor = null;
-            MethodInfo? chosenStaticLoader = null;
-
-            var genMethodNames = new[] { "Generate", "Infer", "Run", "CreateCompletion", "CreateCompletionAsync", "GenerateAsync", "Complete", "Predict" };
-
-            foreach (var t in asm.GetExportedTypes())
-            {
-                if (!t.IsClass || t.IsAbstract) continue;
-
-                var gen = t.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static)
-                    .FirstOrDefault(m => genMethodNames.Contains(m.Name, StringComparer.OrdinalIgnoreCase) && m.GetParameters().Length >= 1);
-
-                if (gen == null) continue;
-
-                var ctorWithString = t.GetConstructor(new[] { typeof(string) });
-                var paramless = t.GetConstructor(Type.EmptyTypes);
-
-                // Accept static loader methods that take a single string parameter; the return type
-                // may be the same concrete type or a compatible type. We'll capture the MethodInfo
-                // and if needed adjust the chosen type to the method's return type.
-                var staticLoader = t.GetMethods(BindingFlags.Public | BindingFlags.Static)
-                    .FirstOrDefault(m => m.GetParameters().Length == 1 && m.GetParameters()[0].ParameterType == typeof(string));
-
-                if (ctorWithString != null || paramless != null || staticLoader != null)
-                {
-                    // If static loader returns a different type, prefer that return type as the
-                    // concrete model type we will interact with.
-                    chosenType = staticLoader != null && staticLoader.ReturnType != typeof(void) ? staticLoader.ReturnType : t;
-                    chosenCtor = ctorWithString ?? paramless;
-                    chosenStaticLoader = staticLoader;
-                    _generateMethod = gen;
-                    break;
-                }
-            }
-
-            if (chosenType == null || _generateMethod == null)
-                throw new Exception("Type de modèle LLamaSharp introuvable ou incapable de générer du texte (vérifie la version du package).");
-
-            if (chosenCtor != null && chosenCtor.GetParameters().Length == 1 && chosenCtor.GetParameters()[0].ParameterType == typeof(string))
-            {
-                _modelInstance = chosenCtor.Invoke(new object[] { _modelPath });
-            }
-            else if (chosenStaticLoader != null)
-            {
-                _modelInstance = chosenStaticLoader.Invoke(null, new object[] { _modelPath })!;
-            }
-            else if (chosenCtor != null)
-            {
-                _modelInstance = chosenCtor.Invoke(Array.Empty<object>());
-                var prop = chosenType.GetProperty("ModelPath") ?? chosenType.GetProperty("Path") ?? chosenType.GetProperty("Model");
-                if (prop != null && prop.CanWrite)
-                {
-                    prop.SetValue(_modelInstance, _modelPath);
-                }
-                else
-                {
-                    var loadMethod = chosenType.GetMethod("Load", BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static);
-                    if (loadMethod != null && loadMethod.GetParameters().Length == 1 && loadMethod.GetParameters()[0].ParameterType == typeof(string))
-                    {
-                        loadMethod.Invoke(_modelInstance, new object[] { _modelPath });
-                    }
-                }
-            }
-            else
-            {
-                throw new Exception("Impossible d'instancier le type modèle LLamaSharp.");
-            }
+            result += text;
         }
-        catch (Exception ex)
-        {
-            try
-            {
-                var asm = Assembly.Load("LLamaSharp");
-                var types = string.Join("; ", asm.GetExportedTypes().Select(t => t.FullName));
-                _assemblyDiagnostics = types;
-            }
-            catch { _assemblyDiagnostics = null; }
-
-            _initError = ex.Message + (string.IsNullOrEmpty(_assemblyDiagnostics) ? "" : "; available types: " + _assemblyDiagnostics);
-        }
+        return result;
     }
 
-    public async Task<string> GenerateAsync(string prompt, int maxTokens = 256, int timeoutMs = 30000)
+    public override void ResetContext()
     {
-        if (!IsInitialized) throw new Exception("LLamaSharp non initialisé: " + _initError);
-
-        var mi = _generateMethod!;
-        var pars = mi.GetParameters();
-        object?[] args;
-
-        if (pars.Length == 1 && pars[0].ParameterType == typeof(string))
-        {
-            args = new object?[] { prompt };
-        }
-        else
-        {
-            args = new object?[pars.Length];
-            for (int i = 0; i < pars.Length; i++)
-            {
-                var p = pars[i];
-                if (p.ParameterType == typeof(string)) args[i] = prompt;
-                else if (p.ParameterType == typeof(int)) args[i] = maxTokens;
-                else if (p.ParameterType == typeof(float) || p.ParameterType == typeof(double)) args[i] = 0.7f;
-                else args[i] = Type.Missing;
-            }
-        }
-
-        try
-        {
-            var result = mi.Invoke(_modelInstance!, args);
-
-            if (result is Task task)
-            {
-                await task.WaitAsync(TimeSpan.FromMilliseconds(timeoutMs));
-                var resProp = task.GetType().GetProperty("Result");
-                var res = resProp?.GetValue(task);
-                return res?.ToString() ?? string.Empty;
-            }
-
-            return result?.ToString() ?? string.Empty;
-        }
-        catch (TargetInvocationException tie)
-        {
-            throw new Exception("Erreur lors de l'appel à LLamaSharp: " + tie.InnerException?.Message, tie.InnerException);
-        }
+        throw new NotImplementedException();
     }
 }

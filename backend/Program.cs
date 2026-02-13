@@ -47,7 +47,7 @@ app.MapPost("/api/message", async (MessageRequest? req, LLMLlamaWrapper llm) =>
 
     try
     {
-        var reply = await llm.GenerateAsync(req.Text, maxTokens: 256, timeoutMs: 60_000);
+        var reply = await llm.GenerateAnswer(req.Text, maxTokens: 256);
         var response = new MessageResponse { Reply = reply ?? "Réponse vide du modèle.", ReceivedAt = DateTime.UtcNow };
         return Results.Ok(response);
     }
