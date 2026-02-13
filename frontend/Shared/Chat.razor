@@ -1,0 +1,247 @@
+@using System.Net.Http.Json
+@using System.Text.Json
+@inject HttpClient Http
+@inject IJSRuntime JS
+
+<div class="chat">
+  CHAT
+  <div @ref="messagesEl" class="messages" aria-live="polite" aria-atomic="false">
+    @foreach (var m in messages)
+    {
+      <div class="message @(m.Outgoing ? "outgoing" : "incoming")">@m.Text</div>
+    }
+  </div>
+
+  <form class="input-area" onsubmit="return false;">
+    <input @ref="inputEl" @bind="inputText" @bind:event="oninput" @onkeydown="OnKeyDown" placeholder="Écrire un message..." autocomplete="off" disabled="@sending" />
+    <button @onclick="Send" disabled="@(sending || string.IsNullOrWhiteSpace(inputText))">Envoyer</button>
+  </form>
+</div>
+
+<style>
+  :root {
+    --bg: #f5f5f5;
+    --bubble-out: #dcf8c6;
+    --bubble-in: #ffffff;
+  }
+
+  .chat {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .messages {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: flex-start;
+  }
+
+  .message {
+    max-width: 75%;
+    display: inline-block;
+    padding: 10px 14px;
+    border-radius: 18px;
+    box-shadow: 0 1px 0 rgba(0,0,0,0.05);
+    word-wrap: break-word;
+  }
+
+  .message.outgoing {
+    background: var(--bubble-out);
+    align-self: flex-end;
+    border-bottom-right-radius: 4px;
+  }
+
+  .message.incoming {
+    background: var(--bubble-in);
+    align-self: flex-start;
+    border: 1px solid rgba(0,0,0,0.06);
+    border-bottom-left-radius: 4px;
+  }
+
+  .input-area {
+    flex: 0 0 auto;
+    padding: 10px;
+    background: #fff;
+    border-top: 1px solid rgba(0,0,0,0.06);
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .input-area input[type="text"] {
+    flex: 1 1 auto;
+    padding: 10px 12px;
+    font-size: 15px;
+    border-radius: 20px;
+    border: 1px solid rgba(0,0,0,0.12);
+    outline: none;
+  }
+
+  .input-area button {
+    background: #2b87ff;
+    color: #fff;
+    border: none;
+    padding: 10px 14px;
+    border-radius: 14px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  .input-area button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+</style>
+
+<script>
+  window.blazorHelpers = window.blazorHelpers || {};
+  window.blazorHelpers.scrollToEnd = function (el) {
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
+  };
+  window.blazorHelpers.focusElement = function (el) {
+    if (el) el.focus();
+  };
+</script>
+
+@code {
+  private class Message { public string Text { get; set; } = ""; public bool Outgoing { get; set; } }
+
+  private List<Message> messages = new();
+  private string inputText = string.Empty;
+  private bool sending = false;
+  private ElementReference messagesEl;
+  private ElementReference inputEl;
+  private bool firstRender = true;
+
+  protected override async Task OnAfterRenderAsync(bool firstRenderFlag)
+  {
+    if (firstRenderFlag)
+    {
+      messages.Add(new Message { Text = "Bienvenue - tapez un message.", Outgoing = false });
+      await ScrollToEnd();
+      try
+      {
+        await JS.InvokeVoidAsync("blazorHelpers.focusElement", inputEl);
+      }
+      catch
+      {
+        // JS interop isn't available during prerendering; ignore
+      }
+    }
+  }
+
+  private async Task Send()
+  {
+    var v = inputText?.Trim();
+    if (string.IsNullOrEmpty(v) || sending) return;
+
+    AddMessage(v, true);
+    inputText = string.Empty;
+
+    sending = true;
+    StateHasChanged();
+
+    try
+    {
+      using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+      var payload = new { text = v };
+      HttpResponseMessage response = null;
+      try
+      {
+        response = await Http.PostAsJsonAsync("/api/message", payload, cts.Token);
+      }
+      catch
+      {
+        // network error
+      }
+
+      if (response == null)
+      {
+        AddMessage("Impossible de joindre le serveur. Vérifiez que le backend tourne.", false);
+      }
+      else
+      {
+        var contentType = response.Content.Headers.ContentType?.MediaType ?? string.Empty;
+        if (contentType.Contains("application/json") || (int)response.StatusCode >= 400)
+        {
+          try
+          {
+            var data = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: cts.Token);
+            if (!response.IsSuccessStatusCode)
+            {
+              if (data.TryGetProperty("error", out var err))
+                AddMessage(err.GetString() ?? "Erreur du serveur", false);
+              else
+                AddMessage("Erreur du serveur", false);
+            }
+            else
+            {
+              if (data.TryGetProperty("reply", out var reply))
+                AddMessage(reply.GetString() ?? "Réponse vide du serveur.", false);
+              else
+                AddMessage("Réponse vide du serveur.", false);
+            }
+          }
+          catch
+          {
+            AddMessage("Réponse inattendue du serveur.", false);
+          }
+        }
+        else
+        {
+          // non-json (html error page etc.)
+          var text = await response.Content.ReadAsStringAsync(cts.Token);
+          Console.WriteLine($"Non-JSON response from backend: status={(int)response.StatusCode} bodyPreview={text?.Substring(0, Math.Min(300, text.Length))}");
+          AddMessage("Réponse inattendue du serveur (voir console pour détails).", false);
+        }
+      }
+    }
+    catch
+    {
+      AddMessage("Impossible de joindre le serveur.", false);
+    }
+    finally
+    {
+      sending = false;
+      await ScrollToEnd();
+      try
+      {
+        await JS.InvokeVoidAsync("blazorHelpers.focusElement", inputEl);
+      }
+      catch
+      {
+        // ignore
+      }
+      StateHasChanged();
+    }
+  }
+
+  private async Task OnKeyDown(KeyboardEventArgs e)
+  {
+    if (e.Key == "Enter" && !e.ShiftKey)
+    {
+      await Send();
+    }
+  }
+
+  private void AddMessage(string text, bool outgoing)
+  {
+    if (string.IsNullOrWhiteSpace(text)) return;
+    messages.Add(new Message { Text = text, Outgoing = outgoing });
+#pragma warning disable ASP0000 // Will call JS after render
+    _ = InvokeAsync(async () => { await ScrollToEnd(); });
+#pragma warning restore ASP0000
+  }
+
+  private async Task ScrollToEnd()
+  {
+    await Task.Yield();
+    await JS.InvokeVoidAsync("blazorHelpers.scrollToEnd", messagesEl);
+  }
+}

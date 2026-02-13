@@ -1,6 +1,20 @@
 @using Frontend.Shared
 @using Frontend.Pages
+@using Microsoft.AspNetCore.Components.Routing
+@using Microsoft.AspNetCore.Components.Web
 
-<MainLayout>
-  <Index />
-</MainLayout>
+<Router AppAssembly="typeof(App).Assembly">
+  <Found Context="routeData">
+    <RouteView RouteData="routeData" DefaultLayout="typeof(MainLayout)" />
+    <FocusOnNavigate RouteData="routeData" />
+  </Found>
+  <NotFound>
+    <MainLayout>
+      <p>Page non trouvée.</p>
+    </MainLayout>
+  </NotFound>
+</Router>
+
+@code {
+    // Empty component class to provide a type for Program registration
+}
