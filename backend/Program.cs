@@ -21,7 +21,7 @@ builder.Services.AddCors(options =>
 });
 
 
-builder.Services.AddSingleton(StoryMaker.LLMLlamaWrapper.CreateDarkChampion());
+builder.Services.AddSingleton(StoryMaker.LLMFactory.CreateDarkChampion());
 
 builder.Services.AddEndpointsApiExplorer();
 

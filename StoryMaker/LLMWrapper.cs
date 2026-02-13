@@ -20,4 +20,9 @@ public abstract class LLMWrapper
     /// Reset any conversation or internal context/state maintained by the wrapper.
     /// </summary>
     public abstract void ResetContext();
+
+    /// <summary>
+    /// Indicates whether the wrapper has completed any required initialization and is ready to generate answers.
+    /// </summary>
+    public abstract bool IsInitialized { get; }
 }

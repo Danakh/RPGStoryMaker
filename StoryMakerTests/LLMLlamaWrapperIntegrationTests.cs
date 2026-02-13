@@ -9,12 +9,11 @@ public class LLMLlamaWrapperIntegrationTests
     [Fact]
     public async Task CreateDarkChampion_CanInitializeAndGenerateSimpleResponse()
     {
-        var w = LLMLlamaWrapper.CreateDarkChampion();
-        await w.InitializeAsync();
+        var w = LLMFactory.CreateDarkChampion();
         Assert.True(w.IsInitialized, w.InitError);
 
         var prompt = "Ceci est un test, reponds uniquement 'Test reussi'";
-        var result = await w.RespondAsync(prompt, maxTokens: 64, timeoutMs: 60000);
+        var result = await w.GenerateAnswer(prompt, maxTokens: 64);
 
         Assert.Contains("Test reussi", result);
     }

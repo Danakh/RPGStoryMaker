@@ -21,12 +21,12 @@ namespace StoryMaker;
 public class LLMLlamaWrapper : LLMWrapper
 {
     private ChatSession _session;
+    private LLamaWeights _model;
+    private LLamaContext _context;
     private InferenceParams _inferenceParams;
-
-    public static LLMLlamaWrapper CreateDarkChampion()
-    {
-        return new LLMLlamaWrapper("../models/L3.2-8X3B-MOE-Dark-Champion-Inst-18.4B-uncen-ablit_D_AU-Q4_k_s.gguf");
-    }
+    // Expose init diagnostics expected by other components/tests
+    public string? InitError { get; private set; }
+    public object? AssemblyDiagnostics { get; private set; }
 
     public LLMLlamaWrapper(string modelPath)
     {
@@ -35,9 +35,9 @@ public class LLMLlamaWrapper : LLMWrapper
             ContextSize = 1024, // The longest length of chat as memory.
             GpuLayerCount = 5 // How many layers to offload to GPU. Please adjust it according to your GPU memory.
         };
-        using var model = LLamaWeights.LoadFromFile(parameters);
-        using var context = model.CreateContext(parameters);
-        var executor = new InteractiveExecutor(context);
+        _model = LLamaWeights.LoadFromFile(parameters);
+        _context = _model.CreateContext(parameters);
+        var executor = new InteractiveExecutor(_context);
 
         // Add chat histories as prompt to tell AI how to act.
         var chatHistory = new ChatHistory();
@@ -56,6 +56,8 @@ public class LLMLlamaWrapper : LLMWrapper
 
     public override async Task<string> GenerateAnswer(string prompt, int maxTokens = 256)
     {
+        if (!IsInitialized)
+            throw new InvalidOperationException("LLM not initialized: " + (InitError ?? "unknown"));
         string result = "";
         await foreach ( // Generate the response streamingly.
             var text
@@ -72,4 +74,6 @@ public class LLMLlamaWrapper : LLMWrapper
     {
         throw new NotImplementedException();
     }
+
+    public override bool IsInitialized => _session != null;
 }
