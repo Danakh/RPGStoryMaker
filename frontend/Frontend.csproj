@@ -5,13 +5,14 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>Frontend</AssemblyName>
     <RootNamespace>Frontend</RootNamespace>
+    <OutputType>Exe</OutputType>
   </PropertyGroup>
+
+  <!-- Blazor Server app - Razor files are included by default -->
   <ItemGroup>
     <Content Include="index.html">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-  </ItemGroup>
-  <ItemGroup>
     <None Include="package.json" />
     <None Include="README.md" />
   </ItemGroup>

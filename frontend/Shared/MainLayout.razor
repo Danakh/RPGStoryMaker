@@ -1,0 +1,25 @@
+
+@inherits LayoutComponentBase
+
+<div class="main-layout">
+    <div class="content">
+        @if (Body != null)
+        {
+            @Body
+        }
+        else
+        {
+            @ChildContent
+        }
+    </div>
+</div>
+
+<style>
+.main-layout { padding: 16px; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; }
+.content { max-width: 900px; margin: 0 auto; }
+</style>
+
+@code {
+    [Parameter]
+    public RenderFragment ChildContent { get; set; }
+}

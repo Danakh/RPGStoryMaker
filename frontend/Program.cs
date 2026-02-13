@@ -1,18 +1,27 @@
-using System.IO;
 using Microsoft.AspNetCore.Builder;
-using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Add services for server-side Blazor
+builder.Services.AddRazorPages();
+builder.Services.AddServerSideBlazor();
+
 var app = builder.Build();
 
-var provider = new PhysicalFileProvider(Directory.GetCurrentDirectory());
-app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = provider });
-app.UseStaticFiles(new StaticFileOptions { FileProvider = provider });
-
-app.MapFallback(async context =>
+if (!app.Environment.IsDevelopment())
 {
-    context.Response.ContentType = "text/html";
-    await context.Response.SendFileAsync(Path.Combine(Directory.GetCurrentDirectory(), "index.html"));
-});
+    app.UseExceptionHandler("/Error");
+    app.UseHsts();
+}
+
+app.UseStaticFiles();
+
+app.UseRouting();
+
+app.MapRazorPages();
+app.MapBlazorHub();
+app.MapFallbackToPage("/_Host");
 
 app.Run();
