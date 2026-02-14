@@ -6,7 +6,9 @@ var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
 builder.RootComponents.Add<HeadOutlet>("head::after");
 
-// Configure services if needed (e.g., HttpClient)
-builder.Services.AddScoped(sp => new System.Net.Http.HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
+// Configure services: force HttpClient to use the backend URL so API calls reach the backend
+// NOTE: adjust this URL to match the backend "Now listening on" output if different (http/https + port).
+builder.Services.AddScoped(sp => new System.Net.Http.HttpClient { BaseAddress = new Uri("http://localhost:5000") });
+builder.Services.AddScoped<Frontend.Utils.ServerConnection>();
 
 await builder.Build().RunAsync();

@@ -1,6 +1,7 @@
 @using System.Net.Http.Json
 @using System.Text.Json
-@inject HttpClient Http
+  @inject HttpClient Http
+  @inject Frontend.Utils.ServerConnection ServerConnection
 @inject IJSRuntime JS
 
 <div class="chat">
@@ -116,12 +117,16 @@
   private bool sending = false;
   private ElementReference messagesEl;
   private ElementReference inputEl;
-  private bool firstRender = true;
 
   protected override async Task OnAfterRenderAsync(bool firstRenderFlag)
   {
     if (firstRenderFlag)
     {
+      // Test backend availability / LLM diagnostics and show result in chat
+      var diagMsg = await ServerConnection.GetInitialStatusAsync(new CancellationTokenSource(TimeSpan.FromSeconds(3)).Token);
+      messages.Add(new Message { Text = diagMsg, Outgoing = false });
+
+      // Always show a welcome line after diagnostics
       messages.Add(new Message { Text = "Bienvenue - tapez un message.", Outgoing = false });
       await ScrollToEnd();
       try
@@ -150,7 +155,7 @@
     {
       using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
       var payload = new { text = v };
-      HttpResponseMessage response = null;
+      HttpResponseMessage? response = null;
       try
       {
         response = await Http.PostAsJsonAsync("/api/message", payload, cts.Token);
