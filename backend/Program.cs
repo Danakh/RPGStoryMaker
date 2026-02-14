@@ -21,7 +21,8 @@ builder.Services.AddCors(options =>
 });
 
 
-builder.Services.AddSingleton(StoryMaker.LLMFactory.CreateDarkChampion());
+// Register a manager that encapsulates the LLM implementation.
+builder.Services.AddSingleton<LLMManager>();
 
 builder.Services.AddEndpointsApiExplorer();
 
@@ -29,53 +30,10 @@ var app = builder.Build();
 
 app.UseCors();
 
-// If a sibling `frontend` folder exists, serve it as static files so the
-// page can call the backend using the same origin (fetch('/api/message')).
-var frontendPath = Path.Combine(builder.Environment.ContentRootPath, "..", "frontend");
-if (Directory.Exists(frontendPath))
-{
-    var provider = new PhysicalFileProvider(frontendPath);
-    app.UseFileServer(new FileServerOptions { FileProvider = provider, EnableDefaultFiles = true, EnableDirectoryBrowsing = false });
-}
-
-// Swagger not configured to avoid adding external package references here.
-
-app.MapPost("/api/message", async (MessageRequest? req, LLMLlamaWrapper llm) =>
-{
-    if (req is null || string.IsNullOrWhiteSpace(req.Text))
-        return Results.BadRequest(new { error = "Le champ 'text' est requis." });
-
-    try
-    {
-        var reply = await llm.GenerateAnswer(req.Text, maxTokens: 256);
-        var response = new MessageResponse { Reply = reply ?? "Réponse vide du modèle.", ReceivedAt = DateTime.UtcNow };
-        return Results.Ok(response);
-    }
-    catch (Exception ex)
-    {
-        return Results.Json(new { error = "Erreur LLM: " + ex.Message }, statusCode: StatusCodes.Status500InternalServerError);
-    }
-});
-
-// Diagnostics endpoint to inspect LLamaSharp initialization
-app.MapGet("/api/llm/diagnostics", (LLMLlamaWrapper? llm) =>
-{
-    if (llm == null)
-        return Results.Json(new { available = false, error = "LlamaService non enregistré." }, statusCode: 500);
-    return Results.Json(new { available = llm.IsInitialized, error = llm.InitError, types = llm.AssemblyDiagnostics });
-});
+// Delegate frontend static file serving and endpoint registration to FrontendConnection
+FrontendConnection.Register(app);
 
 app.Run();
 
-public class MessageRequest
-{
-    public string? Text { get; set; }
-}
-
-public class MessageResponse
-{
-    public string? Reply { get; set; }
-    public DateTime ReceivedAt { get; set; }
-}
 // LocalLlmService moved to backend/LlamaService.cs to allow multiple model integrations.
 
