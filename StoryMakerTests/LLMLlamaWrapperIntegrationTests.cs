@@ -1,6 +1,6 @@
 using System.Threading.Tasks;
 using Xunit;
-using StoryMaker;
+using StoryMaker.Agents;
 
 namespace StoryMakerTests;
 
@@ -10,6 +10,7 @@ public class LLMLlamaWrapperIntegrationTests
     public async Task CreateDarkChampion_CanInitializeAndGenerateSimpleResponse()
     {
         var w = LLMFactory.CreateDarkChampion();
+        LLMFactory.ConfigureAsAssistant(w);
         Assert.True(w.IsInitialized, w.InitError);
 
         var prompt = "Ceci est un test, reponds uniquement 'Test reussi'";
@@ -22,6 +23,7 @@ public class LLMLlamaWrapperIntegrationTests
     public async Task CreateGemma_CanInitializeAndGenerateSimpleResponse()
     {
         var w = LLMFactory.CreateGemma();
+        LLMFactory.ConfigureAsAssistant(w);
         Assert.True(w.IsInitialized, w.InitError);
 
         var prompt = "Ceci est un test, reponds uniquement 'Test reussi'";

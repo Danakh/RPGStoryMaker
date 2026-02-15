@@ -9,7 +9,7 @@ using System.Reflection;
 using System.Threading.Tasks;
 using static System.Collections.Specialized.BitVector32;
 
-namespace StoryMaker;
+namespace StoryMaker.Agents;
 
 /// <summary>
 /// Wrapper service for interacting with LLamaSharp models.
@@ -20,10 +20,10 @@ namespace StoryMaker;
 /// </summary>
 public class LLMLlamaWrapper : LLMWrapper
 {
-    private ChatSession _session;
     private LLamaWeights _model;
     private LLamaContext _context;
-    private InferenceParams _inferenceParams;
+    private ChatSession? _session;
+    private InferenceParams? _inferenceParams;
     // Expose init diagnostics expected by other components/tests
     public string? InitError { get; private set; }
     public object? AssemblyDiagnostics { get; private set; }
@@ -37,15 +37,13 @@ public class LLMLlamaWrapper : LLMWrapper
         };
         _model = LLamaWeights.LoadFromFile(parameters);
         _context = _model.CreateContext(parameters);
+    }
+
+    public override void StartSession(ChatHistory chat)
+    {
         var executor = new InteractiveExecutor(_context);
 
-        // Add chat histories as prompt to tell AI how to act.
-        var chatHistory = new ChatHistory();
-        chatHistory.AddMessage(AuthorRole.System, "Transcript of a dialog, where the User interacts with an Assistant named Bob. Bob is helpful, kind, honest, good at writing, and never fails to answer the User's requests immediately and with precision.");
-        chatHistory.AddMessage(AuthorRole.User, "Hello, Bob.");
-        chatHistory.AddMessage(AuthorRole.Assistant, "Hello. How may I help you today?");
-
-        _session = new(executor, chatHistory);
+        _session = new(executor, chat);
 
         _inferenceParams = new InferenceParams()
         {
@@ -61,7 +59,7 @@ public class LLMLlamaWrapper : LLMWrapper
         string result = "";
         await foreach ( // Generate the response streamingly.
             var text
-            in _session.ChatAsync(
+            in _session!.ChatAsync(
                 new ChatHistory.Message(AuthorRole.User, prompt),
                 _inferenceParams))
         {

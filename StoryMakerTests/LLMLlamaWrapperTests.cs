@@ -1,6 +1,6 @@
 using System.Threading.Tasks;
 using Xunit;
-using StoryMaker;
+using StoryMaker.Agents;
 
 namespace StoryMakerTests;
 

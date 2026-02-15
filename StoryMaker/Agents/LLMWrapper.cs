@@ -1,6 +1,7 @@
+using LLama.Common;
 using System.Threading.Tasks;
 
-namespace StoryMaker;
+namespace StoryMaker.Agents;
 
 /// <summary>
 /// Abstract wrapper for LLM implementations.
@@ -25,4 +26,6 @@ public abstract class LLMWrapper
     /// Indicates whether the wrapper has completed any required initialization and is ready to generate answers.
     /// </summary>
     public abstract bool IsInitialized { get; }
+
+    public abstract void StartSession(ChatHistory chat);
 }
