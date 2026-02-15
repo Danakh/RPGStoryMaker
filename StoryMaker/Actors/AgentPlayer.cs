@@ -1,5 +1,6 @@
 using StoryMaker.Agents;
 using System;
+using System.Threading.Tasks;
 
 namespace StoryMaker.Players;
 
@@ -13,5 +14,10 @@ public class AgentPlayer : Player
         Description = description;
         Background = background;
         LlmWrapper = llmWrapper;
+    }
+
+    public override async Task<string> RequestAction(string description)
+    {
+        return await LlmWrapper.GenerateAnswer(description);
     }
 }
