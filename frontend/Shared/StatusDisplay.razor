@@ -1,0 +1,65 @@
+@implements IDisposable
+
+@inject Frontend.Utils.ServerConnection ServerConnection
+
+<div class="status-display">
+    @if (!string.IsNullOrEmpty(status))
+    {
+        <div>Status: @status</div>
+    }
+    else
+    {
+        <div>Status: Chargement...</div>
+    }
+</div>
+
+<style>
+.status-display {
+    position: fixed;
+    bottom: 10px;
+    left: 10px;
+    background: rgba(0, 0, 0, 0.8);
+    color: white;
+    padding: 8px 12px;
+    border-radius: 4px;
+    font-size: 12px;
+    z-index: 1000;
+}
+</style>
+
+@code {
+    private string status = string.Empty;
+    private System.Threading.Timer? timer;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await UpdateStatus();
+        timer = new System.Threading.Timer(async _ => await UpdateStatus(), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+    }
+
+    private async Task UpdateStatus()
+    {
+        var diag = await ServerConnection.GetInitialStatusAsync();
+        var statuses = new List<string>();
+        if (diag.Contains("Backend disponible"))
+        {
+            statuses.Add("Connecté");
+        }
+        if (diag.Contains("LLM initialisé"))
+        {
+            statuses.Add("LLM initialisé");
+            statuses.Add("chat actif");
+        }
+        status = string.Join(", ", statuses);
+        if (string.IsNullOrEmpty(status))
+        {
+            status = "Déconnecté";
+        }
+        await InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        timer?.Dispose();
+    }
+}

@@ -167,7 +167,7 @@
 
       if (response == null)
       {
-        AddMessage("Impossible de joindre le serveur. Vérifiez que le backend tourne.", false);
+        AddMessage("Erreur réseau : impossible d'envoyer le message. Vérifiez la connexion au backend.", false);
       }
       else
       {
@@ -208,7 +208,7 @@
     }
     catch
     {
-      AddMessage("Impossible de joindre le serveur.", false);
+      AddMessage("Erreur inattendue lors de l'envoi du message.", false);
     }
     finally
     {
