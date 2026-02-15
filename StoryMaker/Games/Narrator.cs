@@ -11,10 +11,10 @@ public class Narrator
 {
     public World World { get; set; }
     public List<Player> Players { get; set; }
-    public LLMWrapper LlmWrapper { get; set; }
+    public LLMLlamaWrapper LlmWrapper { get; set; }
     public LocalizedStrings Localized { get; set; }
 
-    public Narrator(World world, List<Player> players, LLMWrapper llmWrapper, LocalizedStrings localized)
+    public Narrator(World world, List<Player> players, LLMLlamaWrapper llmWrapper, LocalizedStrings localized)
     {
         World = world;
         Players = players;

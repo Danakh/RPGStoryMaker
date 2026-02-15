@@ -10,14 +10,17 @@ using System.Threading.Tasks;
 
 string modelPath = @"C:/DEV/RPGStoryMaker/models/Llama Dark Champion/L3.2-8X3B-MOE-Dark-Champion-Inst-18.4B-uncen-ablit_D_AU-Q4_k_s.gguf"; // change it to your own model path.
 
+// Create LLM model
+var model = new LLMModel(modelPath);
+
 // Create LLM wrappers
-var narratorLlm = new LLMLlamaWrapper(modelPath);
+var narratorLlm = new LLMLlamaWrapper(model);
 narratorLlm.StartSession(new ChatHistory());
 
-var danLlm = new LLMLlamaWrapper(modelPath);
+var danLlm = new LLMLlamaWrapper(model);
 danLlm.StartSession(new ChatHistory());
 
-var roxyLlm = new LLMLlamaWrapper(modelPath);
+var roxyLlm = new LLMLlamaWrapper(model);
 roxyLlm.StartSession(new ChatHistory());
 
 // Create World

@@ -9,6 +9,6 @@ public class LLMLlamaWrapperTests
     [Fact]
     public void CanCreateWrapper()
     {
-        Assert.Throws<System.IO.FileNotFoundException>(() => new LLMLlamaWrapper("dummy"));
+        Assert.Throws<System.IO.FileNotFoundException>(() => new LLMLlamaWrapper(new LLMModel("dummy")));
     }
 }

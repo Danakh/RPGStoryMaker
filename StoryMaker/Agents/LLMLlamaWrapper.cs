@@ -18,7 +18,7 @@ namespace StoryMaker.Agents;
 /// working across LLamaSharp versions; you can replace this with a typed implementation
 /// when you settle on a single package version.
 /// </summary>
-public class LLMLlamaWrapper : LLMWrapper
+public class LLMLlamaWrapper
 {
     private LLamaWeights _model;
     private LLamaContext _context;
@@ -28,18 +28,13 @@ public class LLMLlamaWrapper : LLMWrapper
     public string? InitError { get; private set; }
     public object? AssemblyDiagnostics { get; private set; }
 
-    public LLMLlamaWrapper(string modelPath)
+    public LLMLlamaWrapper(LLMModel model)
     {
-        var parameters = new ModelParams(modelPath)
-        {
-            ContextSize = 1024, // The longest length of chat as memory.
-            GpuLayerCount = 5 // How many layers to offload to GPU. Please adjust it according to your GPU memory.
-        };
-        _model = LLamaWeights.LoadFromFile(parameters);
-        _context = _model.CreateContext(parameters);
+        _model = model.Weights;
+        _context = model.CreateContext();
     }
 
-    public override void StartSession(ChatHistory chat)
+    public void StartSession(ChatHistory chat)
     {
         var executor = new InteractiveExecutor(_context);
 
@@ -52,7 +47,7 @@ public class LLMLlamaWrapper : LLMWrapper
         };
     }
 
-    public override async Task<string> GenerateAnswer(string prompt, int maxTokens = 256)
+    public async Task<string> GenerateAnswer(string prompt, int maxTokens = 256)
     {
         if (!IsInitialized)
             throw new InvalidOperationException("LLM not initialized: " + (InitError ?? "unknown"));
@@ -68,10 +63,10 @@ public class LLMLlamaWrapper : LLMWrapper
         return result;
     }
 
-    public override void ResetContext()
+    public void ResetContext()
     {
         throw new NotImplementedException();
     }
 
-    public override bool IsInitialized => _session != null;
+    public bool IsInitialized => _session != null;
 }

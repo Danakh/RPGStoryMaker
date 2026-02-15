@@ -4,21 +4,47 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Collections.Generic;
 
 namespace StoryMaker.Agents;
 
 public static class LLMFactory
 {
+    private static readonly Dictionary<string, LLMModel> _models = new Dictionary<string, LLMModel>();
+
+    private static LLMModel CreateDarkChampionModel()
+    {
+        const string key = "DarkChampion";
+        if (!_models.TryGetValue(key, out var model))
+        {
+            var modelFile = Path.Combine(GetModelsDirectory(), "Llama Dark Champion\\L3.2-8X3B-MOE-Dark-Champion-Inst-18.4B-uncen-ablit_D_AU-Q4_k_s.gguf");
+            model = new LLMModel(modelFile);
+            _models[key] = model;
+        }
+        return model;
+    }
+
     public static LLMLlamaWrapper CreateDarkChampion()
     {
-        var modelFile = Path.Combine(GetModelsDirectory(), "Llama Dark Champion\\L3.2-8X3B-MOE-Dark-Champion-Inst-18.4B-uncen-ablit_D_AU-Q4_k_s.gguf");
-        return new LLMLlamaWrapper(modelFile);
+        var model = CreateDarkChampionModel();
+        return new LLMLlamaWrapper(model);
+    }
+    private static LLMModel CreateGemmaModel()
+    {
+        const string key = "Gemma";
+        if (!_models.TryGetValue(key, out var model))
+        {
+            var modelFile = Path.Combine(GetModelsDirectory(), "Gemma\\gemma-3-4b-it-Q4_K_M.gguf");
+            model = new LLMModel(modelFile);
+            _models[key] = model;
+        }
+        return model;
     }
 
     public static LLMLlamaWrapper CreateGemma()
     {
-        var modelFile = Path.Combine(GetModelsDirectory(), "Gemma\\gemma-3-4b-it-Q4_K_M.gguf");
-        return new LLMLlamaWrapper(modelFile);
+        var model = CreateGemmaModel();
+        return new LLMLlamaWrapper(model);
     }
 
     public static void ConfigureAsAssistant(LLMLlamaWrapper LLMWapper)
