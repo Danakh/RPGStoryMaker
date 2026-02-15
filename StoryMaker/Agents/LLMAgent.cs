@@ -18,7 +18,7 @@ namespace StoryMaker.Agents;
 /// working across LLamaSharp versions; you can replace this with a typed implementation
 /// when you settle on a single package version.
 /// </summary>
-public class LLMLlamaWrapper
+public class LLMAgent
 {
     private LLamaWeights _model;
     private LLamaContext _context;
@@ -28,7 +28,7 @@ public class LLMLlamaWrapper
     public string? InitError { get; private set; }
     public object? AssemblyDiagnostics { get; private set; }
 
-    public LLMLlamaWrapper(LLMModel model)
+    public LLMAgent(LLMModel model)
     {
         _model = model.Weights;
         _context = model.CreateContext();

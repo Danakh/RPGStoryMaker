@@ -14,13 +14,13 @@ string modelPath = @"C:/DEV/RPGStoryMaker/models/Llama Dark Champion/L3.2-8X3B-M
 var model = new LLMModel(modelPath);
 
 // Create LLM wrappers
-var narratorLlm = new LLMLlamaWrapper(model);
+var narratorLlm = new LLMAgent(model);
 narratorLlm.StartSession(new ChatHistory());
 
-var danLlm = new LLMLlamaWrapper(model);
+var danLlm = new LLMAgent(model);
 danLlm.StartSession(new ChatHistory());
 
-var roxyLlm = new LLMLlamaWrapper(model);
+var roxyLlm = new LLMAgent(model);
 roxyLlm.StartSession(new ChatHistory());
 
 // Create World

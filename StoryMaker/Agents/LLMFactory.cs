@@ -24,10 +24,10 @@ public static class LLMFactory
         return model;
     }
 
-    public static LLMLlamaWrapper CreateDarkChampion()
+    public static LLMAgent CreateDarkChampion()
     {
         var model = CreateDarkChampionModel();
-        return new LLMLlamaWrapper(model);
+        return new LLMAgent(model);
     }
     private static LLMModel CreateGemmaModel()
     {
@@ -41,13 +41,13 @@ public static class LLMFactory
         return model;
     }
 
-    public static LLMLlamaWrapper CreateGemma()
+    public static LLMAgent CreateGemma()
     {
         var model = CreateGemmaModel();
-        return new LLMLlamaWrapper(model);
+        return new LLMAgent(model);
     }
 
-    public static void ConfigureAsAssistant(LLMLlamaWrapper LLMWapper)
+    public static void ConfigureAsAssistant(LLMAgent LLMWapper)
     {
         // Add chat histories as prompt to tell AI how to act.
         var chatHistory = new ChatHistory();
@@ -58,7 +58,7 @@ public static class LLMFactory
         LLMWapper.StartSession(chatHistory);
     }
 
-    public static void ConfigureAsNarrator(LLMLlamaWrapper LLMWapper)
+    public static void ConfigureAsNarrator(LLMAgent LLMWapper)
     {
         // Add chat histories as prompt to tell AI how to act.
         var chatHistory = new ChatHistory();
@@ -67,7 +67,7 @@ public static class LLMFactory
         LLMWapper.StartSession(chatHistory);
     }
 
-    public static void ConfigureAsPlayer(LLMLlamaWrapper LLMWapper, string name, string className)
+    public static void ConfigureAsPlayer(LLMAgent LLMWapper, string name, string className)
     {
         // Add chat histories as prompt to tell AI how to act.
         var chatHistory = new ChatHistory();

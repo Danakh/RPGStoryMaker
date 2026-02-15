@@ -7,6 +7,12 @@ namespace StoryMakerTests;
 public class LLMLlamaWrapperIntegrationTests
 {
     [Fact]
+    public void CanCreateWrapper()
+    {
+        Assert.Throws<System.IO.FileNotFoundException>(() => new LLMAgent(new LLMModel("dummy")));
+    }
+
+    [Fact]
     public async Task CreateDarkChampion_CanInitializeAndGenerateSimpleResponse()
     {
         var w = LLMFactory.CreateDarkChampion();

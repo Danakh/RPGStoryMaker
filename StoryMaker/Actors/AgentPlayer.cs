@@ -6,9 +6,9 @@ namespace StoryMaker.Players;
 
 public class AgentPlayer : Player
 {
-    public LLMLlamaWrapper LlmWrapper { get; set; }
+    public LLMAgent LlmWrapper { get; set; }
 
-    public AgentPlayer(string name, string description, string background, LLMLlamaWrapper llmWrapper)
+    public AgentPlayer(string name, string description, string background, LLMAgent llmWrapper)
     {
         Name = name;
         Description = description;

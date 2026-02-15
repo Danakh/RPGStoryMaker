@@ -3,7 +3,7 @@ using StoryMaker.Agents;
 // Simple manager that encapsulates the LLM instance and provides higher-level operations.
 public class LLMManager
 {
-    public LLMLlamaWrapper? Wrapper { get; }
+    public LLMAgent? Wrapper { get; }
 
     public LLMManager()
     {
