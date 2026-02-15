@@ -1,47 +1,48 @@
 ﻿using LLama.Common;
 using LLama;
+using StoryMaker.Games;
+using StoryMaker.Players;
+using StoryMaker.Agents;
+using System.Collections.Generic;
+using System;
+using System.Threading.Tasks;
 
 string modelPath = @"C:/DEV/RPGStoryMaker/models/Llama Dark Champion/L3.2-8X3B-MOE-Dark-Champion-Inst-18.4B-uncen-ablit_D_AU-Q4_k_s.gguf"; // change it to your own model path.
 
-var parameters = new ModelParams(modelPath)
+// Create LLM wrappers
+var narratorLlm = new LLMLlamaWrapper(modelPath);
+narratorLlm.StartSession(new ChatHistory());
+
+var danLlm = new LLMLlamaWrapper(modelPath);
+danLlm.StartSession(new ChatHistory());
+
+var roxyLlm = new LLMLlamaWrapper(modelPath);
+roxyLlm.StartSession(new ChatHistory());
+
+// Create World
+var world = new World
 {
-    ContextSize = 1024, // The longest length of chat as memory.
-    GpuLayerCount = 5 // How many layers to offload to GPU. Please adjust it according to your GPU memory.
-};
-using var model = LLamaWeights.LoadFromFile(parameters);
-using var context = model.CreateContext(parameters);
-var executor = new InteractiveExecutor(context);
-
-// Add chat histories as prompt to tell AI how to act.
-var chatHistory = new ChatHistory();
-chatHistory.AddMessage(AuthorRole.System, "Transcript of a dialog, where the User interacts with an Assistant named Bob. Bob is helpful, kind, honest, good at writing, and never fails to answer the User's requests immediately and with precision.");
-chatHistory.AddMessage(AuthorRole.User, "Hello, Bob.");
-chatHistory.AddMessage(AuthorRole.Assistant, "Hello. How may I help you today?");
-
-ChatSession session = new(executor, chatHistory);
-
-InferenceParams inferenceParams = new InferenceParams()
-{
-    MaxTokens = 256, // No more than 256 tokens should appear in answer. Remove it if antiprompt is enough for control.
-    AntiPrompts = new List<string> { "User:" } // Stop generation once antiprompts appear.
+    Name = "Fantasy Realm",
+    Description = "A medieval fantasy world filled with magic, dragons, elves, and ancient ruins."
 };
 
-Console.ForegroundColor = ConsoleColor.Yellow;
-Console.Write("The chat session has started.\nUser: ");
-Console.ForegroundColor = ConsoleColor.Green;
-string userInput = Console.ReadLine() ?? "";
+// Create Players
+var dan = new AgentPlayer("Dan", "a human archer", "A skilled archer from a village, seeking adventure.", danLlm);
+var roxy = new AgentPlayer("Roxy", "a female fox warrior", "A fierce warrior fox-kin, protector of the forest.", roxyLlm);
 
-while (userInput != "exit")
+var players = new List<Player> { dan, roxy };
+
+// Create Narrator
+var narrator = new Narrator(world, players, narratorLlm);
+
+// Create Coordinator
+var coordinator = new Coordinator(world, narrator);
+
+// Run endless story
+while (true)
 {
-    await foreach ( // Generate the response streamingly.
-        var text
-        in session.ChatAsync(
-            new ChatHistory.Message(AuthorRole.User, userInput),
-            inferenceParams))
-    {
-        Console.ForegroundColor = ConsoleColor.White;
-        Console.Write(text);
-    }
-    Console.ForegroundColor = ConsoleColor.Green;
-    userInput = Console.ReadLine() ?? "";
+    string description = await coordinator.DescribeNext();
+    Console.WriteLine(description);
+    await Task.Delay(1000); // Optional delay to not flood
 }
+
