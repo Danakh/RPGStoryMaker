@@ -3,6 +3,7 @@ using LLama;
 using StoryMaker.Games;
 using StoryMaker.Players;
 using StoryMaker.Agents;
+using StoryMaker.Localization;
 using System.Collections.Generic;
 using System;
 using System.Threading.Tasks;
@@ -22,21 +23,24 @@ roxyLlm.StartSession(new ChatHistory());
 // Create World
 var world = new World
 {
-    Name = "Fantasy Realm",
-    Description = "A medieval fantasy world filled with magic, dragons, elves, and ancient ruins."
+    Name = "Royaume Fantastique",
+    Description = "Un monde fantastique médiéval rempli de magie, de dragons, d'elfes et de ruines anciennes."
 };
 
 // Create Players
-var dan = new AgentPlayer("Dan", "a human archer", "A skilled archer from a village, seeking adventure.", danLlm);
-var roxy = new AgentPlayer("Roxy", "a female fox warrior", "A fierce warrior fox-kin, protector of the forest.", roxyLlm);
+var dan = new AgentPlayer("Dan", "un archer humain", "Un archer habile d'un village, cherchant l'aventure.", danLlm);
+var roxy = new AgentPlayer("Roxy", "une guerrière renarde femelle", "Une guerrière féroce renarde, protectrice de la forêt.", roxyLlm);
 
 var players = new List<Player> { dan, roxy };
 
+// Create localized strings
+var localized = new FrenchLocalizedStrings();
+
 // Create Narrator
-var narrator = new Narrator(world, players, narratorLlm);
+var narrator = new Narrator(world, players, narratorLlm, localized);
 
 // Create Coordinator
-var coordinator = new Coordinator(world, narrator);
+var coordinator = new Coordinator(world, narrator, localized);
 
 // Run endless story
 while (true)
