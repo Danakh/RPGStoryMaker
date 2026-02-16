@@ -15,8 +15,8 @@ public class LLMModel
     {
         _params = new ModelParams(modelPath)
         {
-            ContextSize = 1024, // The longest length of chat as memory.
-            GpuLayerCount = 0 // Offload all layers to GPU
+            ContextSize = 4096,
+            GpuLayerCount = 0
         };
         Weights = LLamaWeights.LoadFromFile(_params);
     }

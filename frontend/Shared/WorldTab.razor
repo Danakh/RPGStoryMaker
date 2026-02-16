@@ -1,0 +1,188 @@
+@using Microsoft.JSInterop
+@inject IJSRuntime JSRuntime
+
+<div class="world-tab">
+    <h4>Gestion des Mondes</h4>
+    <button class="btn btn-primary" @onclick="CreateNewWorld">Créer un Nouveau Monde</button>
+    <div class="world-list">
+        @foreach (var world in worlds)
+        {
+            <div class="world-item">
+                <h5>@world.Name</h5>
+                <p>@world.Description</p>
+                <button class="btn btn-secondary" @onclick="() => EditWorld(world)">Éditer</button>
+                <button class="btn btn-danger" @onclick="() => DeleteWorld(world)">Supprimer</button>
+            </div>
+        }
+    </div>
+
+    @if (isEditing)
+    {
+        <div class="edit-form">
+            <h5>@(editingWorld == null ? "Créer un Monde" : "Éditer le Monde")</h5>
+            <div class="form-group">
+                <label>Nom:</label>
+                <input type="text" @bind="editName" class="form-control" />
+            </div>
+            <div class="form-group">
+                <label>Description:</label>
+                <textarea @bind="editDescription" class="form-control"></textarea>
+            </div>
+            <button class="btn btn-success" @onclick="SaveWorld">Sauvegarder</button>
+            <button class="btn btn-cancel" @onclick="CancelEdit">Annuler</button>
+        </div>
+    }
+</div>
+
+<style>
+    .world-tab {
+        padding: 16px;
+    }
+
+    .world-list {
+        margin-top: 16px;
+    }
+
+    .world-item {
+        border: 1px solid #ddd;
+        padding: 12px;
+        margin-bottom: 8px;
+        border-radius: 4px;
+    }
+
+    .edit-form {
+        margin-top: 16px;
+        padding: 16px;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        background: #f9f9f9;
+    }
+
+    .form-group {
+        margin-bottom: 12px;
+    }
+
+    .form-control {
+        width: 100%;
+        padding: 8px;
+        box-sizing: border-box;
+    }
+
+    textarea.form-control {
+        height: 100px;
+    }
+
+    .btn {
+        margin-right: 8px;
+        padding: 6px 12px;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+    }
+
+    .btn-primary {
+        background: #007bff;
+        color: white;
+    }
+
+    .btn-secondary {
+        background: #6c757d;
+        color: white;
+    }
+
+    .btn-success {
+        background: #28a745;
+        color: white;
+    }
+
+    .btn-danger {
+        background: #dc3545;
+        color: white;
+    }
+
+    .btn-cancel {
+        background: #6c757d;
+        color: white;
+    }
+</style>
+
+@code {
+    private List<WorldData> worlds = new();
+    private bool isEditing = false;
+    private WorldData? editingWorld = null;
+    private string editName = "";
+    private string editDescription = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadWorlds();
+    }
+
+    private async Task LoadWorlds()
+    {
+        var json = await JSRuntime.InvokeAsync<string>("localStorage.getItem", "worlds");
+        if (!string.IsNullOrEmpty(json))
+        {
+            worlds = System.Text.Json.JsonSerializer.Deserialize<List<WorldData>>(json) ?? new List<WorldData>();
+        }
+    }
+
+    private async Task SaveWorlds()
+    {
+        var json = System.Text.Json.JsonSerializer.Serialize(worlds);
+        await JSRuntime.InvokeVoidAsync("localStorage.setItem", "worlds", json);
+    }
+
+    private void CreateNewWorld()
+    {
+        editingWorld = null;
+        editName = "";
+        editDescription = "";
+        isEditing = true;
+    }
+
+    private void EditWorld(WorldData world)
+    {
+        editingWorld = world;
+        editName = world.Name;
+        editDescription = world.Description;
+        isEditing = true;
+    }
+
+    private async Task SaveWorld()
+    {
+        if (editingWorld == null)
+        {
+            // New world
+            var newWorld = new WorldData { Name = editName, Description = editDescription };
+            worlds.Add(newWorld);
+        }
+        else
+        {
+            // Edit existing
+            editingWorld.Name = editName;
+            editingWorld.Description = editDescription;
+        }
+        await SaveWorlds();
+        isEditing = false;
+        editingWorld = null;
+    }
+
+    private void CancelEdit()
+    {
+        isEditing = false;
+        editingWorld = null;
+    }
+
+    private async Task DeleteWorld(WorldData world)
+    {
+        worlds.Remove(world);
+        await SaveWorlds();
+    }
+
+    class WorldData
+    {
+        public string Name { get; set; } = "";
+        public string Description { get; set; } = "";
+    }
+}
