@@ -28,6 +28,10 @@
                 <label>Description:</label>
                 <textarea @bind="editDescription" class="form-control"></textarea>
             </div>
+            <div class="form-group">
+                <label>Arrière-plan:</label>
+                <textarea @bind="editBackground" class="form-control"></textarea>
+            </div>
             <button class="btn btn-success" @onclick="SaveCharacter">Sauvegarder</button>
             <button class="btn btn-cancel" @onclick="CancelEdit">Annuler</button>
         </div>
@@ -112,6 +116,7 @@
     private CharacterData? editingCharacter = null;
     private string editName = "";
     private string editDescription = "";
+    private string editBackground = "";
 
     protected override async Task OnInitializedAsync()
     {
@@ -138,6 +143,7 @@
         editingCharacter = null;
         editName = "";
         editDescription = "";
+        editBackground = "";
         isEditing = true;
     }
 
@@ -146,6 +152,7 @@
         editingCharacter = character;
         editName = character.Name;
         editDescription = character.Description;
+        editBackground = character.Background;
         isEditing = true;
     }
 
@@ -154,7 +161,7 @@
         if (editingCharacter == null)
         {
             // New character
-            var newCharacter = new CharacterData { Name = editName, Description = editDescription };
+            var newCharacter = new CharacterData { Name = editName, Description = editDescription, Background = editBackground };
             characters.Add(newCharacter);
         }
         else
@@ -162,6 +169,7 @@
             // Edit existing
             editingCharacter.Name = editName;
             editingCharacter.Description = editDescription;
+            editingCharacter.Background = editBackground;
         }
         await SaveCharacters();
         isEditing = false;
@@ -184,5 +192,6 @@
     {
         public string Name { get; set; } = "";
         public string Description { get; set; } = "";
+        public string Background { get; set; } = "";
     }
 }

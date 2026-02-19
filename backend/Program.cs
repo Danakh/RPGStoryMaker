@@ -24,6 +24,9 @@ builder.Services.AddCors(options =>
 // Register a manager that encapsulates the LLM implementation.
 builder.Services.AddSingleton<LLMManager>();
 
+builder.Services.AddSingleton<GameService>();
+
+
 builder.Services.AddEndpointsApiExplorer();
 
 var app = builder.Build();
