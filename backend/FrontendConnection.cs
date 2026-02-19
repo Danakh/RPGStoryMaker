@@ -65,7 +65,7 @@ public static class FrontendConnection
             if (manager.Wrapper == null)
                 return Results.Json(new { error = "LLM non disponible." }, statusCode: 500);
 
-            var agentPlayer = new AgentPlayer(characterData.Name, characterData.Description, characterData.Background, manager.Wrapper);
+            var agentPlayer = new AgentPlayer(characterData, manager.Wrapper);
             return Results.Ok(agentPlayer);
         });
     }

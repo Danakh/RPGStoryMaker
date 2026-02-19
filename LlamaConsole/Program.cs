@@ -7,6 +7,7 @@ using StoryMaker.Localization;
 using System.Collections.Generic;
 using System;
 using System.Threading.Tasks;
+using StoryMaker.RawData;
 
 string modelPath = @"C:/DEV/RPGStoryMaker/models/Llama Dark Champion/L3.2-8X3B-MOE-Dark-Champion-Inst-18.4B-uncen-ablit_D_AU-Q4_k_s.gguf"; // change it to your own model path.
 
@@ -24,8 +25,8 @@ var world = new World
 };
 
 // Create Players
-var dan = new AgentPlayer("Dan", "un archer humain", "Un archer habile d'un village, cherchant l'aventure.", model);
-var roxy = new AgentPlayer("Roxy", "une guerrière renarde femelle", "Une guerrière féroce renarde, protectrice de la forêt.", model);
+var dan = new AgentPlayer(new CharacterData { Name = "Dan", Description = "un archer humain", Background = "Un archer habile d'un village, cherchant l'aventure." }, model);
+var roxy = new AgentPlayer(new CharacterData { Name = "Roxy", Description = "une guerrière renarde femelle", Background = "Une guerrière féroce renarde, protectrice de la forêt." }, model);
 
 var players = new List<Player> { dan, roxy };
 

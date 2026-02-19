@@ -1,6 +1,7 @@
 using StoryMaker.Games;
 using StoryMaker.Players;
 using StoryMaker.Agents;
+using StoryMaker.RawData;
 
 public class GameService
 {
@@ -14,9 +15,9 @@ public class GameService
         return world;
     }
 
-    public Player CreatePlayer(string name, string description, string background, LLMAgent llmAgent)
+    public Player CreatePlayer(CharacterData characterData, LLMAgent llmAgent)
     {
-        var player = new AgentPlayer(name, description, background, llmAgent);
+        var player = new AgentPlayer(characterData, llmAgent);
         _players.Add(player);
         return player;
     }
