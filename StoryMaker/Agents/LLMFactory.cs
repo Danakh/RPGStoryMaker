@@ -58,24 +58,6 @@ public static class LLMFactory
         LLMWapper.StartSession(chatHistory);
     }
 
-    public static void ConfigureAsNarrator(LLMAgent LLMWapper)
-    {
-        // Add chat histories as prompt to tell AI how to act.
-        var chatHistory = new ChatHistory();
-        chatHistory.AddMessage(AuthorRole.System, "C'est une partie de jeux de rôles, et tu es le maître du jeux");
-
-        LLMWapper.StartSession(chatHistory);
-    }
-
-    public static void ConfigureAsPlayer(LLMAgent LLMWapper, string name, string className)
-    {
-        // Add chat histories as prompt to tell AI how to act.
-        var chatHistory = new ChatHistory();
-        chatHistory.AddMessage(AuthorRole.System, @"C'est une partie de jeux de rôles, et tu es un des joueurs. Tu t'appelles {Name} et tu es de la classe {className}");
-
-        LLMWapper.StartSession(chatHistory);
-    }
-
     /// <summary>
     /// Returns the path to the `models` directory located next to the solution file.
     /// Walks upwards from the application's base directory to find a directory containing a `.sln` file.

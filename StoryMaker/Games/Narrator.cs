@@ -1,9 +1,10 @@
+using LLama.Common;
+using StoryMaker.Agents;
+using StoryMaker.Localization;
+using StoryMaker.Players;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using StoryMaker.Agents;
-using StoryMaker.Players;
-using StoryMaker.Localization;
 
 namespace StoryMaker.Games;
 
@@ -14,12 +15,17 @@ public class Narrator
     public LLMAgent LlmWrapper { get; set; }
     public LocalizedStrings Localized { get; set; }
 
-    public Narrator(World world, List<Player> players, LLMAgent llmWrapper, LocalizedStrings localized)
+    public Narrator(World world, List<Player> players, LLMModel llmWrapper, LocalizedStrings localized)
     {
         World = world;
         Players = players;
-        LlmWrapper = llmWrapper;
+        LlmWrapper = new LLMAgent(llmWrapper);
         Localized = localized;
+
+        var chatHistory = new ChatHistory();
+        chatHistory.AddMessage(AuthorRole.System, "C'est une partie de jeux de rôles, et tu es le maître du jeux");
+
+        LlmWrapper.StartSession(chatHistory);
     }
 
     public async Task<string> DescribeFirst()

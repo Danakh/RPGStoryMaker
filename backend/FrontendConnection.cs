@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Http;
 using StoryMaker;
 using StoryMaker.Games;
 using StoryMaker.Players;
+using StoryMaker.RawData;
 
 public static class FrontendConnection
 {
@@ -78,18 +79,5 @@ public static class FrontendConnection
     {
         public string? Reply { get; set; }
         public DateTime ReceivedAt { get; set; }
-    }
-
-    public class WorldData
-    {
-        public string Name { get; set; } = "";
-        public string Description { get; set; } = "";
-    }
-
-    public class CharacterData
-    {
-        public string Name { get; set; } = "";
-        public string Description { get; set; } = "";
-        public string Background { get; set; } = "";
     }
 }

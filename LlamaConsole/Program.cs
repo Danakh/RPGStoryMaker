@@ -13,15 +13,8 @@ string modelPath = @"C:/DEV/RPGStoryMaker/models/Llama Dark Champion/L3.2-8X3B-M
 // Create LLM model
 var model = new LLMModel(modelPath);
 
-// Create LLM wrappers
-var narratorLlm = new LLMAgent(model);
-narratorLlm.StartSession(new ChatHistory());
-
-var danLlm = new LLMAgent(model);
-danLlm.StartSession(new ChatHistory());
-
-var roxyLlm = new LLMAgent(model);
-roxyLlm.StartSession(new ChatHistory());
+// Create localized strings
+var localized = new FrenchLocalizedStrings();
 
 // Create World
 var world = new World
@@ -31,16 +24,12 @@ var world = new World
 };
 
 // Create Players
-var dan = new AgentPlayer("Dan", "un archer humain", "Un archer habile d'un village, cherchant l'aventure.", danLlm);
-var roxy = new AgentPlayer("Roxy", "une guerrière renarde femelle", "Une guerrière féroce renarde, protectrice de la forêt.", roxyLlm);
+var dan = new AgentPlayer("Dan", "un archer humain", "Un archer habile d'un village, cherchant l'aventure.", model);
+var roxy = new AgentPlayer("Roxy", "une guerrière renarde femelle", "Une guerrière féroce renarde, protectrice de la forêt.", model);
 
 var players = new List<Player> { dan, roxy };
 
-// Create localized strings
-var localized = new FrenchLocalizedStrings();
-
-// Create Narrator
-var narrator = new Narrator(world, players, narratorLlm, localized);
+var narrator = new Narrator(world, players, model, localized);
 
 // Create Coordinator
 var coordinator = new Coordinator(world, narrator, localized);
