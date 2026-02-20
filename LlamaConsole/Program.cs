@@ -25,8 +25,8 @@ var world = new World
 };
 
 // Create Players
-var dan = new AgentPlayer(new CharacterData { Name = "Dan", Description = "un archer humain", Background = "Un archer habile d'un village, cherchant l'aventure." }, model);
-var roxy = new AgentPlayer(new CharacterData { Name = "Roxy", Description = "une guerrière renarde femelle", Background = "Une guerrière féroce renarde, protectrice de la forêt." }, model);
+var dan = new AgentPlayer(new CharacterData { Name = "Dan", Description = "un archer humain", Class = "Archer" }, model);
+var roxy = new AgentPlayer(new CharacterData { Name = "Roxy", Description = "une guerrière renarde femelle", Class = "Guerrière" }, model);
 
 var players = new List<Player> { dan, roxy };
 

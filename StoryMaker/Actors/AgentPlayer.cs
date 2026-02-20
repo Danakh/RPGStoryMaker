@@ -14,7 +14,7 @@ public class AgentPlayer : Player
     {
         Name = characterData.Name;
         Description = characterData.Description;
-        Background = characterData.Background;
+        Class = characterData.Class;
         Agent = new LLMAgent(llmModel);
 
         var chatHistory = new ChatHistory();

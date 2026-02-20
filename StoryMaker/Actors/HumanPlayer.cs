@@ -5,11 +5,11 @@ namespace StoryMaker.Players;
 
 public class HumanPlayer : Player
 {
-    public HumanPlayer(string name, string description, string background)
+    public HumanPlayer(string name, string description, string @class)
     {
         Name = name;
         Description = description;
-        Background = background;
+        Class = @class;
     }
 
     public override Task<string> RequestAction(string description)
