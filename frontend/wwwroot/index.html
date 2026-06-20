@@ -9,6 +9,12 @@
 </head>
 <body>
   <div id="app">Chargement...</div>
+  <script>
+    window.blazorHelpers = {
+      scrollToEnd: function (el) { if (el) el.scrollTop = el.scrollHeight; },
+      focusElement: function (el) { if (el) el.focus(); }
+    };
+  </script>
   <script src="_framework/blazor.webassembly.js"></script>
 </body>
 </html>

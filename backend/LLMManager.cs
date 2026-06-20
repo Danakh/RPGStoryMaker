@@ -1,21 +1,19 @@
 using StoryMaker.Agents;
 
-// Simple manager that encapsulates the LLM instance and provides higher-level operations.
 public class LLMManager
 {
-    public LLMAgent? Wrapper { get; }
+    public LLMModel Model { get; }
+    private readonly LLMAgent _assistantAgent;
+
+    public bool IsInitialized => _assistantAgent.IsInitialized;
 
     public LLMManager()
     {
-        // Construct the default model. In future this can be extended to support multiple models.
-        Wrapper = LLMFactory.CreateDarkChampion();
-        LLMFactory.ConfigureAsAssistant(Wrapper);
+        Model = LLMFactory.GetDarkChampionModel();
+        _assistantAgent = new LLMAgent(Model);
+        LLMFactory.ConfigureAsAssistant(_assistantAgent);
     }
 
-    public async System.Threading.Tasks.Task<string> GenerateAnswer(string prompt, int maxTokens = 256)
-    {
-        if (Wrapper == null)
-            throw new System.InvalidOperationException("LLM not initialized.");
-        return await Wrapper.GenerateAnswer(prompt, maxTokens);
-    }
+    public async Task<string> GenerateAnswer(string prompt, int maxTokens = 256)
+        => await _assistantAgent.GenerateAnswer(prompt, maxTokens);
 }

@@ -3,14 +3,7 @@
 @inject Frontend.Utils.ServerConnection ServerConnection
 
 <div class="status-display">
-    @if (!string.IsNullOrEmpty(status))
-    {
-        <div>Status: @status</div>
-    }
-    else
-    {
-        <div>Status: Chargement...</div>
-    }
+    <div>Status: @(string.IsNullOrEmpty(status) ? "Chargement..." : status)</div>
 </div>
 
 <style>
@@ -29,37 +22,53 @@
 
 @code {
     private string status = string.Empty;
-    private System.Threading.Timer? timer;
+    private System.Threading.Timer? _retryTimer;
 
     protected override async Task OnInitializedAsync()
     {
-        await UpdateStatus();
-        timer = new System.Threading.Timer(async _ => await UpdateStatus(), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+        await CheckStatus();
     }
 
-    private async Task UpdateStatus()
+    private async Task CheckStatus()
     {
         var diag = await ServerConnection.GetInitialStatusAsync();
-        var statuses = new List<string>();
-        if (diag.Contains("Backend disponible"))
+        bool connected = diag.Contains("Backend disponible");
+        bool llmReady = diag.Contains("LLM initialisé");
+
+        if (connected && llmReady)
         {
-            statuses.Add("Connecté");
+            status = "Connecté · LLM prêt";
+            _retryTimer?.Dispose();
+            _retryTimer = null;
         }
-        if (diag.Contains("LLM initialisé"))
+        else if (connected)
         {
-            statuses.Add("LLM initialisé");
-            statuses.Add("chat actif");
+            status = "Connecté · LLM en cours de chargement...";
+            ScheduleRetry();
         }
-        status = string.Join(", ", statuses);
-        if (string.IsNullOrEmpty(status))
+        else
         {
             status = "Déconnecté";
+            ScheduleRetry();
         }
+
         await InvokeAsync(StateHasChanged);
     }
 
-    public void Dispose()
+    private void ScheduleRetry()
     {
-        timer?.Dispose();
+        _retryTimer?.Dispose();
+        // Retry once after 5 s; the callback re-schedules itself if still not ready.
+        _retryTimer = new System.Threading.Timer(
+            async _ =>
+            {
+                try { await CheckStatus(); }
+                catch { /* swallow: component may have been disposed */ }
+            },
+            null,
+            TimeSpan.FromSeconds(5),
+            Timeout.InfiniteTimeSpan);
     }
+
+    public void Dispose() => _retryTimer?.Dispose();
 }

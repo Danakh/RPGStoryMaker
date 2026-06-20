@@ -1,12 +1,12 @@
-using System.Collections.Generic;
 using StoryMaker.Players;
 
 namespace StoryMaker.Games;
 
 public class Game
 {
-    public World World { get; set; }
-    public List<Player> Players { get; set; } = new();
+    public World World { get; }
+    public List<Player> Players { get; }
+    public List<Scene> CompletedScenes { get; } = new();
 
     public Game(World world, List<Player> players)
     {

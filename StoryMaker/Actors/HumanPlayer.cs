@@ -1,10 +1,11 @@
-using System;
-using System.Threading.Tasks;
+using StoryMaker.Games;
 
 namespace StoryMaker.Players;
 
 public class HumanPlayer : Player
 {
+    private TaskCompletionSource<string>? _pendingAction;
+
     public HumanPlayer(string name, string description, string @class)
     {
         Name = name;
@@ -12,9 +13,19 @@ public class HumanPlayer : Player
         Class = @class;
     }
 
-    public override Task<string> RequestAction(string description)
+    // Raised when the game loop needs this player's action.
+    // The subscriber must call SubmitAction() to unblock the game loop.
+    public event EventHandler<string>? ActionRequested;
+
+    public override Task<string> RequestAction(string narration)
     {
-        // Human input needs to be handled via UI, placeholder for now
-        throw new NotImplementedException("Human player action input not yet implemented.");
+        _pendingAction = new TaskCompletionSource<string>();
+        ActionRequested?.Invoke(this, narration);
+        return _pendingAction.Task;
+    }
+
+    public void SubmitAction(string action)
+    {
+        _pendingAction?.TrySetResult(action);
     }
 }

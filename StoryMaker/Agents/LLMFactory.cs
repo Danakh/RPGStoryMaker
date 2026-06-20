@@ -1,35 +1,25 @@
-using LLama;
 using LLama.Common;
-using System;
-using System.IO;
-using System.Linq;
-using System.Reflection;
-using System.Collections.Generic;
 
 namespace StoryMaker.Agents;
 
 public static class LLMFactory
 {
-    private static readonly Dictionary<string, LLMModel> _models = new Dictionary<string, LLMModel>();
+    private static readonly Dictionary<string, LLMModel> _models = new();
 
-    private static LLMModel CreateDarkChampionModel()
+    public static LLMModel GetDarkChampionModel()
     {
         const string key = "DarkChampion";
         if (!_models.TryGetValue(key, out var model))
         {
-            var modelFile = Path.Combine(GetModelsDirectory(), "Llama Dark Champion\\L3.2-8X3B-MOE-Dark-Champion-Inst-18.4B-uncen-ablit_D_AU-Q4_k_s.gguf");
+            var modelFile = Path.Combine(GetModelsDirectory(),
+                "Llama Dark Champion\\L3.2-8X3B-MOE-Dark-Champion-Inst-18.4B-uncen-ablit_D_AU-Q4_k_s.gguf");
             model = new LLMModel(modelFile);
             _models[key] = model;
         }
         return model;
     }
 
-    public static LLMAgent CreateDarkChampion()
-    {
-        var model = CreateDarkChampionModel();
-        return new LLMAgent(model);
-    }
-    private static LLMModel CreateGemmaModel()
+    public static LLMModel GetGemmaModel()
     {
         const string key = "Gemma";
         if (!_models.TryGetValue(key, out var model))
@@ -41,30 +31,19 @@ public static class LLMFactory
         return model;
     }
 
-    public static LLMAgent CreateGemma()
-    {
-        var model = CreateGemmaModel();
-        return new LLMAgent(model);
-    }
+    // Backward-compat helpers used by tests
+    public static LLMAgent CreateDarkChampion() => new LLMAgent(GetDarkChampionModel());
+    public static LLMAgent CreateGemma() => new LLMAgent(GetGemmaModel());
 
-    public static void ConfigureAsAssistant(LLMAgent LLMWapper)
+    public static void ConfigureAsAssistant(LLMAgent agent)
     {
-        // Add chat histories as prompt to tell AI how to act.
         var chatHistory = new ChatHistory();
-        chatHistory.AddMessage(AuthorRole.System, "Transcript of a dialog, where the User interacts with an Assistant named Bob. Bob is helpful, kind, honest, good at writing, and never fails to answer the User's requests immediately and with precision.");
+        chatHistory.AddMessage(AuthorRole.System,
+            "Transcript of a dialog where the User interacts with an Assistant named Bob. Bob is helpful, kind, honest, and never fails to answer immediately and with precision.");
         chatHistory.AddMessage(AuthorRole.User, "Hello, Bob.");
         chatHistory.AddMessage(AuthorRole.Assistant, "Hello. How may I help you today?");
-
-        LLMWapper.StartSession(chatHistory);
+        agent.StartSession(chatHistory);
     }
 
-    /// <summary>
-    /// Returns the path to the `models` directory located next to the solution file.
-    /// Walks upwards from the application's base directory to find a directory containing a `.sln` file.
-    /// If none is found, falls back to the current working directory's `models` folder.
-    /// </summary>
-    public static string GetModelsDirectory()
-    {       
-        return "C:\\DEV\\RPGStoryMaker\\models\\";
-    }
+    public static string GetModelsDirectory() => "C:\\DEV\\RPGStoryMaker\\models\\";
 }

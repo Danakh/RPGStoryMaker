@@ -1,23 +1,81 @@
+using StoryMaker.Games;
+
 namespace StoryMaker.Localization;
 
 public abstract class LocalizedStrings
 {
-    public virtual string NarratorInitialPrompt => "You are a narrator in a story. The world is: {0}. The players are: {1}. Describe the initial situation.";
-    public virtual string NarratorNextPrompt => "Given the current situation in the world: {0}, and the actions taken by players: {1}, describe what happens next.";
-    public virtual string CoordinatorPreviousActions => " Previous actions in this round: ";
-    public virtual string PlayerInfoFormat => "{0}: {1}";
+    // Narrator system setup
+    public virtual string NarratorSystemPrompt =>
+        "You are the game master of a tabletop RPG. World: {0}. Players: {1}.{2}";
+    public virtual string NarratorContextSummarySection =>
+        "\nPast scenes:\n{0}";
+
+    // Scene lifecycle
+    public virtual string NarratorSceneStartPrompt =>
+        "A new scene begins — Type: {0}, Title: \"{1}\". Describe the opening in an immersive way.";
+    public virtual string NarratorContinueScenePrompt =>
+        "The players acted:\n{0}\n\nDescribe what happens next.";
+    public virtual string NarratorFastEndScenePrompt =>
+        "The scene must end now. In two or three sentences, write a dramatic conclusion.";
+    public virtual string NarratorSummarizeScenePrompt =>
+        "Summarize this scene in a few factual sentences for archiving, including key actions and their outcome.";
+    public virtual string NarratorSuggestNextScenePrompt =>
+        "Based on what just happened, suggest the next logical scene. Reply in EXACTLY this format:\nTYPE: [Combat|Romance|Trial|Exploration|Dialogue|Other]\nTITLE: [short title]\nDESCRIPTION: [one context sentence]";
+
+    // Agent player
+    public virtual string AgentPlayerSystemPrompt =>
+        "You play {0}, a {2} ({1}) in a tabletop RPG. Describe your character's actions in the first person.";
+    public virtual string PlayerContextSummarySection =>
+        "\nPast adventure context:\n{0}";
+
+    // Shared formatting
+    public virtual string PlayerInfoFormat => "{0} ({2}): {1}";
     public virtual string ActionFormat => "{0}: {1}";
-    public virtual string ActionsSeparator => "; ";
+    public virtual string ActionsSeparator => "\n";
+
+    public virtual string GetSceneTypeName(SceneType type) => type switch
+    {
+        SceneType.Combat => "Combat",
+        SceneType.Romance => "Romance",
+        SceneType.Trial => "Trial",
+        SceneType.Exploration => "Exploration",
+        SceneType.Dialogue => "Dialogue",
+        _ => "Other"
+    };
 }
 
-public class EnglishLocalizedStrings : LocalizedStrings
-{
-    // Uses the defaults
-}
+public class EnglishLocalizedStrings : LocalizedStrings { }
 
 public class FrenchLocalizedStrings : LocalizedStrings
 {
-    public override string NarratorInitialPrompt => "Vous êtes un narrateur dans une histoire. Le monde est : {0}. Les joueurs sont : {1}. Décrivez la situation initiale.";
-    public override string NarratorNextPrompt => "Étant donné la situation actuelle dans le monde : {0}, et les actions prises par les joueurs : {1}, décrivez ce qui se passe ensuite.";
-    public override string CoordinatorPreviousActions => " Actions précédentes dans ce tour : ";
+    public override string NarratorSystemPrompt =>
+        "Tu es le maître du jeu d'une partie de jeu de rôle. Monde : {0}. Joueurs : {1}.{2}";
+    public override string NarratorContextSummarySection =>
+        "\nRésumé des scènes passées :\n{0}";
+    public override string NarratorSceneStartPrompt =>
+        "Une nouvelle scène commence — Type : {0}, Titre : \"{1}\". Décris le début de manière immersive.";
+    public override string NarratorContinueScenePrompt =>
+        "Les joueurs ont agi :\n{0}\n\nDécris ce qui se passe ensuite.";
+    public override string NarratorFastEndScenePrompt =>
+        "La scène doit se terminer maintenant. En deux ou trois phrases, écris une conclusion dramatique.";
+    public override string NarratorSummarizeScenePrompt =>
+        "Résume cette scène en quelques phrases factuelles pour archivage, en incluant les actions importantes et leur résultat.";
+    public override string NarratorSuggestNextScenePrompt =>
+        "D'après ce qui vient de se passer, propose la prochaine scène logique. Réponds EXACTEMENT dans ce format :\nTYPE: [Combat|Romance|Épreuve|Exploration|Dialogue|Autre]\nTITRE: [titre court]\nDESCRIPTION: [une phrase de contexte]";
+    public override string AgentPlayerSystemPrompt =>
+        "Tu joues le rôle de {0}, un {2} ({1}) dans une partie de jeu de rôle. Décris les actions de ton personnage à la première personne.";
+    public override string PlayerContextSummarySection =>
+        "\nContexte des aventures passées :\n{0}";
+    public override string PlayerInfoFormat => "{0} ({2}) : {1}";
+    public override string ActionsSeparator => "\n";
+
+    public override string GetSceneTypeName(SceneType type) => type switch
+    {
+        SceneType.Combat => "Combat",
+        SceneType.Romance => "Romance",
+        SceneType.Trial => "Épreuve",
+        SceneType.Exploration => "Exploration",
+        SceneType.Dialogue => "Dialogue",
+        _ => "Autre"
+    };
 }

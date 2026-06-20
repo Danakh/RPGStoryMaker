@@ -17,7 +17,7 @@ public class LLMLlamaWrapperIntegrationTests
     {
         var w = LLMFactory.CreateDarkChampion();
         LLMFactory.ConfigureAsAssistant(w);
-        Assert.True(w.IsInitialized, w.InitError);
+        Assert.True(w.IsInitialized);
 
         var prompt = "Ceci est un test, reponds uniquement 'Test reussi'";
         var result = await w.GenerateAnswer(prompt, maxTokens: 64);
@@ -30,7 +30,7 @@ public class LLMLlamaWrapperIntegrationTests
     {
         var w = LLMFactory.CreateGemma();
         LLMFactory.ConfigureAsAssistant(w);
-        Assert.True(w.IsInitialized, w.InitError);
+        Assert.True(w.IsInitialized);
 
         var prompt = "Ceci est un test, reponds uniquement 'Test reussi'";
         var result = await w.GenerateAnswer(prompt, maxTokens: 64);

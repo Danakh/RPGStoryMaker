@@ -8,7 +8,14 @@
         @foreach (var character in characters)
         {
             <div class="character-item">
-                <h5>@character.Name</h5>
+                <h5>
+                    @character.Name
+                    <span class="character-class">@character.Class</span>
+                    @if (character.IsHuman)
+                    {
+                        <span class="character-human">Joueur</span>
+                    }
+                </h5>
                 <p>@character.Description</p>
                 <button class="btn btn-secondary" @onclick="() => EditCharacter(character)">Éditer</button>
                 <button class="btn btn-danger" @onclick="() => DeleteCharacter(character)">Supprimer</button>
@@ -21,16 +28,20 @@
         <div class="edit-form">
             <h5>@(editingCharacter == null ? "Créer un Personnage" : "Éditer le Personnage")</h5>
             <div class="form-group">
-                <label>Nom:</label>
+                <label>Nom :</label>
                 <input type="text" @bind="editName" class="form-control" />
             </div>
             <div class="form-group">
-                <label>Classe:</label>
+                <label>Classe :</label>
                 <input type="text" @bind="editClass" class="form-control" />
             </div>
             <div class="form-group">
-                <label>Description:</label>
+                <label>Description :</label>
                 <textarea @bind="editDescription" class="form-control"></textarea>
+            </div>
+            <div class="form-group form-check">
+                <input type="checkbox" id="isHumanCheck" @bind="editIsHuman" class="form-check-input" />
+                <label for="isHumanCheck" class="form-check-label">Contrôlé par le joueur humain</label>
             </div>
             <button class="btn btn-success" @onclick="SaveCharacter">Sauvegarder</button>
             <button class="btn btn-cancel" @onclick="CancelEdit">Annuler</button>
@@ -39,19 +50,36 @@
 </div>
 
 <style>
-    .character-tab {
-        padding: 16px;
-    }
-
-    .character-list {
-        margin-top: 16px;
-    }
+    .character-tab { padding: 16px; }
+    .character-list { margin-top: 16px; }
 
     .character-item {
         border: 1px solid #ddd;
         padding: 12px;
         margin-bottom: 8px;
         border-radius: 4px;
+    }
+
+    .character-class {
+        font-size: 0.8em;
+        font-weight: normal;
+        color: #666;
+        background: #eee;
+        border-radius: 4px;
+        padding: 2px 6px;
+        margin-left: 8px;
+        vertical-align: middle;
+    }
+
+    .character-human {
+        font-size: 0.75em;
+        font-weight: 600;
+        color: #fff;
+        background: #2b87ff;
+        border-radius: 4px;
+        padding: 2px 6px;
+        margin-left: 4px;
+        vertical-align: middle;
     }
 
     .edit-form {
@@ -62,52 +90,19 @@
         background: #f9f9f9;
     }
 
-    .form-group {
-        margin-bottom: 12px;
-    }
+    .form-group { margin-bottom: 12px; }
+    .form-check { display: flex; align-items: center; gap: 8px; }
+    .form-check-input { width: auto; }
 
-    .form-control {
-        width: 100%;
-        padding: 8px;
-        box-sizing: border-box;
-    }
+    .form-control { width: 100%; padding: 8px; box-sizing: border-box; }
+    textarea.form-control { height: 100px; }
 
-    textarea.form-control {
-        height: 100px;
-    }
-
-    .btn {
-        margin-right: 8px;
-        padding: 6px 12px;
-        border: none;
-        border-radius: 4px;
-        cursor: pointer;
-    }
-
-    .btn-primary {
-        background: #007bff;
-        color: white;
-    }
-
-    .btn-secondary {
-        background: #6c757d;
-        color: white;
-    }
-
-    .btn-success {
-        background: #28a745;
-        color: white;
-    }
-
-    .btn-danger {
-        background: #dc3545;
-        color: white;
-    }
-
-    .btn-cancel {
-        background: #6c757d;
-        color: white;
-    }
+    .btn { margin-right: 8px; padding: 6px 12px; border: none; border-radius: 4px; cursor: pointer; }
+    .btn-primary { background: #007bff; color: white; }
+    .btn-secondary { background: #6c757d; color: white; }
+    .btn-success { background: #28a745; color: white; }
+    .btn-danger { background: #dc3545; color: white; }
+    .btn-cancel { background: #6c757d; color: white; }
 </style>
 
 @code {
@@ -117,19 +112,15 @@
     private string editName = "";
     private string editDescription = "";
     private string editClass = "";
+    private bool editIsHuman = false;
 
-    protected override async Task OnInitializedAsync()
-    {
-        await LoadCharacters();
-    }
+    protected override async Task OnInitializedAsync() => await LoadCharacters();
 
     private async Task LoadCharacters()
     {
         var json = await JSRuntime.InvokeAsync<string>("localStorage.getItem", "characters");
         if (!string.IsNullOrEmpty(json))
-        {
-            characters = System.Text.Json.JsonSerializer.Deserialize<List<CharacterData>>(json) ?? new List<CharacterData>();
-        }
+            characters = System.Text.Json.JsonSerializer.Deserialize<List<CharacterData>>(json) ?? new();
     }
 
     private async Task SaveCharacters()
@@ -141,9 +132,8 @@
     private void CreateNewCharacter()
     {
         editingCharacter = null;
-        editName = "";
-        editDescription = "";
-        editClass = "";
+        editName = editDescription = editClass = "";
+        editIsHuman = false;
         isEditing = true;
     }
 
@@ -153,6 +143,7 @@
         editName = character.Name;
         editDescription = character.Description;
         editClass = character.Class;
+        editIsHuman = character.IsHuman;
         isEditing = true;
     }
 
@@ -160,27 +151,25 @@
     {
         if (editingCharacter == null)
         {
-            // New character
-            var newCharacter = new CharacterData { Name = editName, Description = editDescription, Class = editClass };
-            characters.Add(newCharacter);
+            characters.Add(new CharacterData
+            {
+                Name = editName, Description = editDescription,
+                Class = editClass, IsHuman = editIsHuman
+            });
         }
         else
         {
-            // Edit existing
             editingCharacter.Name = editName;
             editingCharacter.Description = editDescription;
             editingCharacter.Class = editClass;
+            editingCharacter.IsHuman = editIsHuman;
         }
         await SaveCharacters();
         isEditing = false;
         editingCharacter = null;
     }
 
-    private void CancelEdit()
-    {
-        isEditing = false;
-        editingCharacter = null;
-    }
+    private void CancelEdit() { isEditing = false; editingCharacter = null; }
 
     private async Task DeleteCharacter(CharacterData character)
     {
@@ -188,10 +177,11 @@
         await SaveCharacters();
     }
 
-    class CharacterData
+    public class CharacterData
     {
         public string Name { get; set; } = "";
         public string Description { get; set; } = "";
         public string Class { get; set; } = "";
+        public bool IsHuman { get; set; }
     }
 }
