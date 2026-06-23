@@ -6,13 +6,13 @@ public abstract class LocalizedStrings
 {
     // Narrator system setup
     public virtual string NarratorSystemPrompt =>
-        "You are the game master of a tabletop RPG. World: {0}. Players: {1}.{2}";
+        "You are the game master of a tabletop RPG. World: {0}. Players: {1}.{2}\nAbsolute rule: generate ONLY immersive narrative text. Never explain your role, never mention rules, never describe what you are about to do. Dive straight into the story.";
     public virtual string NarratorContextSummarySection =>
         "\nPast scenes:\n{0}";
 
     // Scene lifecycle
     public virtual string NarratorSceneStartPrompt =>
-        "A new scene begins — Type: {0}, Title: \"{1}\". Describe the opening in an immersive way.";
+        "Type: {0}, Title: \"{1}\". Begin the scene narration immediately in an immersive way, without any introduction or preamble.";
     public virtual string NarratorContinueScenePrompt =>
         "The players acted:\n{0}\n\nDescribe what happens next.";
     public virtual string NarratorFastEndScenePrompt =>
@@ -49,11 +49,11 @@ public class EnglishLocalizedStrings : LocalizedStrings { }
 public class FrenchLocalizedStrings : LocalizedStrings
 {
     public override string NarratorSystemPrompt =>
-        "Tu es le maître du jeu d'une partie de jeu de rôle. Monde : {0}. Joueurs : {1}.{2}";
+        "Tu es le maître du jeu d'une partie de jeu de rôle. Monde : {0}. Joueurs : {1}.{2}\nRègle absolue : génère UNIQUEMENT du texte narratif immersif à la troisième personne. N'explique jamais ton rôle, ne parle pas de règles, ne décris pas ce que tu vas faire. Plonge directement dans l'histoire.";
     public override string NarratorContextSummarySection =>
         "\nRésumé des scènes passées :\n{0}";
     public override string NarratorSceneStartPrompt =>
-        "Une nouvelle scène commence — Type : {0}, Titre : \"{1}\". Décris le début de manière immersive.";
+        "Type : {0}, Titre : \"{1}\". Commence directement la narration de la scène de façon immersive, sans introduction ni explication préalable.";
     public override string NarratorContinueScenePrompt =>
         "Les joueurs ont agi :\n{0}\n\nDécris ce qui se passe ensuite.";
     public override string NarratorFastEndScenePrompt =>
