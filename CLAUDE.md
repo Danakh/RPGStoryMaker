@@ -47,7 +47,7 @@ Interactive (or AI-driven) story generation. One character is the **protagonist*
 #### LLM layer (`Agents/`)
 
 - `LLMModel`: loads a GGUF file via LLamaSharp v0.25.0 (CUDA12 backend); context size 4096; GPU layers 0 (CPU inference).
-- `LLMAgent`: wraps one `LLamaContext` + `ChatSession`; isolated context per agent; `StartSession(ChatHistory)` then `GenerateAnswer(prompt)`. Anti-prompt `["User:"]`; default max tokens 256.
+- `LLMAgent`: wraps one `LLamaContext` + `ChatSession`; isolated context per agent; `StartSession(ChatHistory)` then `GenerateAnswer(prompt)`. Anti-prompt `["User:"]`; default max tokens 512.
 - `LLMFactory`: singleton model cache (`GetDarkChampionModel()`, `GetGemmaModel()`); models directory hardcoded in `GetModelsDirectory()`.
 
 **Context isolation rule**: one `LLMAgent` = one context. The narrator and each AI character get a brand-new `LLMAgent` at the start of every scene (or on resume). Past chapters/scenes are injected as text summaries in the system prompt, never carried as live context.

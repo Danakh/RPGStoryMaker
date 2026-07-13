@@ -18,7 +18,15 @@
             <input type="checkbox" checked="@humanControl" @onchange="ToggleControl" disabled="@loading" />
             Contrôler @protagonistName
         </label>
-        @if (!sceneEnded && !loading && initialized)
+        <label class="control-toggle" title="Enchaîne aussi les tours joués par l'IA sans avoir à cliquer sur Continuer">
+            <input type="checkbox" @bind="autoPlayAll" />
+            Tout enchaîner
+        </label>
+        @if (chaining)
+        {
+            <button class="btn btn-stop" @onclick="StopChain">⏹ Arrêter</button>
+        }
+        else if (!sceneEnded && !loading && initialized)
         {
             <button class="btn btn-fast-end" @onclick="SkipScene">⏩ Abréger la scène</button>
         }
@@ -122,6 +130,11 @@
         border: 1px solid #fde68a; border-radius: 6px; padding: 4px 10px; cursor: pointer;
     }
     .btn-fast-end:hover { background: #fde68a; }
+    .btn-stop {
+        font-size: 0.8rem; background: #fee2e2; color: #991b1b;
+        border: 1px solid #fecaca; border-radius: 6px; padding: 4px 10px; cursor: pointer;
+    }
+    .btn-stop:hover { background: #fecaca; }
 
     .error-msg { color: #c00; font-size: 0.9rem; margin: 4px 12px; }
 
@@ -187,6 +200,9 @@
     private List<Msg> messages = new();
     private List<SceneTypeDto> sceneTypes = new();
     private bool initialized, loading, waitingForHuman, sceneEnded, humanControl, hasSuggestion;
+    private bool autoPlayAll, chaining;
+    private CancellationTokenSource? chainCts;
+    private const int MaxChainTurns = 100;
     private string errorMsg = "", inputText = "";
     private string storyTitle = "", protagonistName = "";
     private int chapterNumber;
@@ -271,6 +287,7 @@
         {
             var result = await Server.AdvanceTurnAsync();
             if (result != null) ApplyTurn(result);
+            if (autoPlayAll) await AdvanceChain();
         });
         if (waitingForHuman) await FocusInput();
     }
@@ -284,7 +301,11 @@
         {
             var result = await Server.SubmitActionAsync(action);
             if (result != null) ApplyTurn(result);
+            // Once the player has spoken, chain through the AI's turns automatically
+            // until it's their turn again or the scene ends — no "Continuer" click needed.
+            await AdvanceChain();
         });
+        if (waitingForHuman) await FocusInput();
     }
 
     private async Task ToggleControl(ChangeEventArgs e)
@@ -298,9 +319,46 @@
                 humanControl = state.ProtagonistControlledByHuman;
                 waitingForHuman = state.WaitingForHuman;
             }
+            if (autoPlayAll) await AdvanceChain();
         });
         if (waitingForHuman) await FocusInput();
     }
+
+    // Repeatedly advances turns (AI companions / narrator) until it's the human's
+    // turn again or the scene ends. Cancellable via the "Arrêter" button; capped
+    // as a safety net in case the protagonist is AI-controlled with no stopping turn.
+    private async Task AdvanceChain()
+    {
+        chaining = true;
+        chainCts = new CancellationTokenSource();
+        var ct = chainCts.Token;
+        try
+        {
+            int count = 0;
+            while (!waitingForHuman && !sceneEnded)
+            {
+                if (ct.IsCancellationRequested) break;
+                if (++count > MaxChainTurns)
+                {
+                    messages.Add(new Msg("⏸ Enchaînement automatique interrompu (limite de sécurité atteinte).", "system"));
+                    break;
+                }
+                var result = await Server.AdvanceTurnAsync(ct);
+                if (result == null) break;
+                ApplyTurn(result);
+                StateHasChanged();
+                await ScrollToEnd();
+            }
+        }
+        catch (OperationCanceledException) { }
+        finally
+        {
+            chaining = false;
+            chainCts = null;
+        }
+    }
+
+    private void StopChain() => chainCts?.Cancel();
 
     private async Task SkipScene()
     {
@@ -344,7 +402,9 @@
             suggestionDescription = "";
             nextSceneTitle = "";
             ApplyTurn(result);
+            if (autoPlayAll) await AdvanceChain();
         });
+        if (waitingForHuman) await FocusInput();
     }
 
     private async Task Exit() => await OnExit.InvokeAsync();

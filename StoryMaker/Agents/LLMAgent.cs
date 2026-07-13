@@ -23,12 +23,12 @@ public class LLMAgent
         _session = new ChatSession(executor, chatHistory);
         _inferenceParams = new InferenceParams
         {
-            MaxTokens = 256,
+            MaxTokens = 512,
             AntiPrompts = new List<string> { "User:" }
         };
     }
 
-    public async Task<string> GenerateAnswer(string prompt, int maxTokens = 256)
+    public async Task<string> GenerateAnswer(string prompt, int maxTokens = 512)
     {
         if (!IsInitialized)
             throw new InvalidOperationException("Session not started. Call StartSession first.");
