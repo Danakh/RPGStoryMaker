@@ -53,7 +53,14 @@ public class StoryEngine
 
     public void SetProtagonistControl(bool controlledByHuman)
     {
+        bool wasHuman = Story.ProtagonistControlledByHuman;
         Story.ProtagonistControlledByHuman = controlledByHuman;
+
+        // The protagonist's agent received nothing while the human was playing:
+        // rebuild it with the full scene transcript before the AI takes over.
+        if (wasHuman && !controlledByHuman && OpenScene != null)
+            _party[0].ResetForScene(Story, includeSceneTranscript: true);
+
         Touch();
     }
 
@@ -139,7 +146,13 @@ public class StoryEngine
 
         if (CurrentActor is { } actor)
         {
-            string action = await actor.GenerateAction(LastNarration);
+            // Include the actions already taken this round so each character
+            // reacts to what the others (human included) just said or did.
+            string prompt = _pendingActions.Count == 0
+                ? LastNarration
+                : string.Format(_loc.CharacterTurnWithActionsFormat,
+                    LastNarration, string.Join(_loc.ActionsSeparator, _pendingActions));
+            string action = await actor.GenerateAction(prompt);
             return RecordAction(scene, actor.Name, action);
         }
 

@@ -72,6 +72,8 @@ public abstract class LocalizedStrings
     public virtual string CharacterTraitsSection => " Character traits: {0}.";
     public virtual string CharacterContextSection =>
         "\nWorld: {0}\nStory so far:\n{1}";
+    public virtual string CharacterTurnWithActionsFormat =>
+        "{0}\n\nSince then, the other characters acted:\n{1}\n\nNow react in character.";
 
     // ── Shared formatting ─────────────────────────────────────────────────────
     public virtual string ActionFormat => "{0}: {1}";
@@ -149,6 +151,8 @@ public class FrenchLocalizedStrings : LocalizedStrings
     public override string CharacterTraitsSection => " Traits de caractère : {0}.";
     public override string CharacterContextSection =>
         "\nMonde : {0}\nHistoire jusqu'ici :\n{1}";
+    public override string CharacterTurnWithActionsFormat =>
+        "{0}\n\nDepuis, les autres personnages ont agi :\n{1}\n\nRéagis maintenant en restant dans ton rôle.";
 
     public override string NarratorName => "Narrateur";
 
