@@ -9,10 +9,10 @@ Five projects in `RPGStoryMaker.sln`:
 | Project | Type | Target | Role |
 |---|---|---|---|
 | `StoryMaker` | Class library | net10.0 | Core domain + LLM integration |
-| `Backend` | ASP.NET Core Web | net10.0 | REST API + static file host |
+| `Backend` | ASP.NET Core Web | net10.0 | REST API + JSON persistence + static file host |
 | `Frontend` | Blazor WebAssembly | net8.0 | Browser UI |
 | `LlamaConsole` | Console exe | net10.0 | Interactive story loop for manual testing |
-| `StoryMakerTests` | xUnit | net10.0 | Integration tests (require real models) |
+| `StoryMakerTests` | xUnit | net10.0 | Parsing unit tests + integration tests (integration tests require real models) |
 
 ## Build & run commands
 
@@ -29,12 +29,16 @@ dotnet run --project frontend/Frontend.csproj
 # Run interactive story loop in console
 dotnet run --project LlamaConsole/LlamaConsole.csproj
 
-# Run tests (require GGUF model files to be present on disk)
+# Run all tests (integration tests require GGUF model files on disk)
 dotnet test StoryMakerTests/StoryMakerTests.csproj
 
-# Run a single test
-dotnet test StoryMakerTests/StoryMakerTests.csproj --filter "FullyQualifiedName~CanCreateWrapper"
+# Run only the tests that do NOT need model files
+dotnet test StoryMakerTests/StoryMakerTests.csproj --filter "FullyQualifiedName~NarratorParsingTests|FullyQualifiedName~CanCreateWrapper"
 ```
+
+## Product concept
+
+Interactive (or AI-driven) story generation. One character is the **protagonist**; the player can control them or hand control to the AI **at any time** (toggle). Stories are split into **chapters** and **scenes**, archived as summaries. The **narrator LLM decides on its own** when a chapter ends (via the next-scene suggestion). Scene types are **configurable per story** (default list of 5). The player can ask the narrator to **cut a scene short** (`SkipScene`). Both the player and the narrator can create characters (name, main occupation, motivations, optional traits). Player-defined **story traits** must strongly shape the story. The recommended active party is 2–4 companions.
 
 ## Architecture
 
@@ -42,105 +46,84 @@ dotnet test StoryMakerTests/StoryMakerTests.csproj --filter "FullyQualifiedName~
 
 #### LLM layer (`Agents/`)
 
-- `LLMModel`: loads a GGUF file via LLamaSharp v0.25.0 (CUDA12 backend); holds `LLamaWeights` and creates `LLamaContext` instances via `CreateContext()`. Context size fixed at 4096 tokens; GPU layers set to 0 (CPU inference by default).
-- `LLMAgent`: wraps one `LLamaContext` + `ChatSession`; each agent has its own isolated context and conversation history; call `StartSession(ChatHistory)` then `GenerateAnswer(prompt)`. Anti-prompt `["User:"]` stops generation. Default max tokens: 256.
-- `LLMFactory`: singleton model cache keyed by name (`GetDarkChampionModel()`, `GetGemmaModel()`); `CreateDarkChampion()` / `CreateGemma()` are backward-compat helpers that wrap a new `LLMAgent` around the cached model.
+- `LLMModel`: loads a GGUF file via LLamaSharp v0.25.0 (CUDA12 backend); context size 4096; GPU layers 0 (CPU inference).
+- `LLMAgent`: wraps one `LLamaContext` + `ChatSession`; isolated context per agent; `StartSession(ChatHistory)` then `GenerateAnswer(prompt)`. Anti-prompt `["User:"]`; default max tokens 256.
+- `LLMFactory`: singleton model cache (`GetDarkChampionModel()`, `GetGemmaModel()`); models directory hardcoded in `GetModelsDirectory()`.
 
-**Context isolation rule**: one `LLMAgent` = one context. The Narrator and each `AgentPlayer` get a brand-new `LLMAgent` (hence a fresh context) at the start of every scene. Past scenes are injected as a text summary in the system prompt, not carried as live context.
+**Context isolation rule**: one `LLMAgent` = one context. The narrator and each AI character get a brand-new `LLMAgent` at the start of every scene (or on resume). Past chapters/scenes are injected as text summaries in the system prompt, never carried as live context.
+
+#### Data model (`RawData/`)
+
+Plain serializable DTOs, used both for JSON persistence and the API:
+
+- `StoryData`: the whole story — `World`, `Protagonist`, `Companions`, `SecondaryCharacters` (created during play, story-local), `Traits` (player story directives), `SceneTypes` (per-story list), `Chapters`, `ProtagonistControlledByHuman`.
+- `ChapterData` → `SceneData` (string `Type`, `Title`, `Summary`, `Turns`, `IsEnded`) → `TurnData` (`CharacterName`, `Content`, `IsNarration`).
+- `CharacterData`: `Name`, `Occupation`, `Motivations`, `Description`, `Traits`.
+- `WorldData`: `Name` + `Description` (background/lore).
+- Scene types are **strings** validated against `StoryData.SceneTypes` (no enum).
 
 #### Domain layer (`Games/`, `Actors/`)
 
-**Scene lifecycle** (managed by `Coordinator`):
-
-```
-StartScene(type, title)
-  → resets all players via Player.ResetForScene(context)
-  → Narrator creates new LLMAgent, generates opening
-NextTurn()        → alternates player actions / narrator narration
-FastEndScene()    → narrator concludes + summarizes + suggests next scene
-EndScene()        → narrator summarizes (natural end)
-```
-
-Key classes:
-- `Scene`: holds `SceneType`, title, `List<SceneTurn>`, and an optional `Summary` set when the scene closes
-- `SceneTurn`: immutable record of one turn (`CharacterName`, `Content`, `IsNarration`)
-- `StoryContext`: accumulates `ArchivedSummaries` across scenes; injected into every new agent's system prompt
-- `Narrator`: creates a new `LLMAgent` per scene; exposes `StartScene`, `ContinueScene`, `FastEndScene`, `SummarizeScene`, `SuggestNextScene` (all async). `ParseSceneSuggestion()` parses the next-scene suggestion line-by-line (see Localization section).
-- `Coordinator`: orchestrates the turn loop; holds `CurrentScene` and `StoryContext`; tracks `CurrentPlayer` and `IsNarratorTurn`; exposes `SubmitHumanAction(string)` for web API integration
-- `Game`: container holding `World`, a list of `Player`s, and `CompletedScenes`
-- `World`: holds world name and description
-
-**Player types** (`Actors/`, namespace `StoryMaker.Players`):
-- `Player` (abstract): `Name`, `Description`, `Class`, `RequestAction(narration)`, `ResetForScene(context)`
-- `AgentPlayer`: LLM-backed; `ResetForScene` creates a new `LLMAgent` with the character's system prompt + context summary
-- `HumanPlayer`: event-based; raises `ActionRequested` event when the game loop needs input; caller calls `SubmitAction(string)` to unblock (console: synchronous ReadLine; Blazor: UI event)
-
-#### Raw data DTOs (`RawData/`)
-
-`WorldData` and `CharacterData` are plain data records used by the API and localStorage. `CharacterData` includes an `IsHuman` flag to distinguish `HumanPlayer` from `AgentPlayer` at creation time.
+- `StoryEngine` (replaces the old `Coordinator`): orchestrates one story. All durable state lives in `StoryData`; the engine only holds live agents.
+  - Turn loop: narration → protagonist (human input if `ProtagonistControlledByHuman`, else AI) → each companion (AI) → narration…
+  - `StartStory()` / `StartNextScene(type, title)` — creates a new chapter first if the narrator closed the previous one.
+  - `NextTurn()` (throws if `IsWaitingForHuman`; use `SubmitHumanAction`), `SkipScene()`, `SetProtagonistControl(bool)`.
+  - `SkipScene()` = conclusion + scene summary + **NPC extraction** (new characters added to `SecondaryCharacters`, best-effort) + next-scene suggestion incl. the **chapter-end decision**; on chapter end, also generates the chapter summary.
+  - `Resume()` rebuilds all agents for a story loaded from disk; the open scene's transcript is injected into system prompts and the round position is reconstructed from the trailing non-narration turns.
+- `Narrator`: one fresh `LLMAgent` per scene. `StartScene`, `ResumeScene`, `ContinueScene`, `ConcludeScene`, `SummarizeScene`, `SummarizeChapter`, `SuggestNextScene`, `ExtractNewCharacters`. Line-based parsing (`ParseSceneSuggestion`, `ParseCharacters`) is `internal` and unit-tested (`NarratorParsingTests`, no model needed).
+- `PromptBuilder`: composes narrator/character system prompts from `StoryData` (world, story traits, character sheets, chapter/scene summaries, optional open-scene transcript).
+- `CharacterActor` (`Actors/`, namespace `StoryMaker.Players`): runtime wrapper around one `CharacterData`; `ResetForScene(story, includeSceneTranscript)` + `GenerateAction(narration)`. The protagonist is also a `CharacterActor` — human control is decided turn by turn by the engine, not by the class.
 
 #### Localization (`Localization/`)
 
-`LocalizedStrings` is an abstract base with English defaults. `FrenchLocalizedStrings` overrides all prompts. The active language is registered as a DI singleton in the backend (`FrenchLocalizedStrings` by default). Pass it into `Narrator`, `AgentPlayer`, and `Coordinator`.
-
-`NarratorSuggestNextScenePrompt` must remain consistent with `Narrator.ParseSceneSuggestion`: the LLM response is parsed line-by-line for `TYPE:`, `TITRE:`/`TITLE:`, `DESCRIPTION:`. French locale also accepts `SceneType` aliases `"Épreuve"` → `Trial` and `"Autre"` → `Other`.
+`LocalizedStrings` (English defaults) / `FrenchLocalizedStrings` — registered as DI singleton in the backend (French by default). Contains all prompts, prompt-section templates, the parsing keyword arrays (`TITRE`/`TITLE`, `CHAPITRE`/`CHAPTER`, `NOUVEAU`/`NEW`, `AUCUN`/`NONE`…) and `DefaultSceneTypes`. **`NarratorSuggestNextScenePrompt` and `NarratorExtractCharactersPrompt` must stay consistent with `Narrator` parsing and its keyword arrays.**
 
 ### Backend (`backend`)
 
-Minimal ASP.NET Core; all endpoints in `FrontendConnection.Register(app)`.
+Minimal ASP.NET Core; all endpoints in `FrontendConnection.Register(app)`. Binds http://localhost:5000 (`Program.OverrideUrl.cs`).
 
-DI registrations (all singletons):
-```csharp
-builder.Services.AddSingleton<LocalizedStrings, FrenchLocalizedStrings>()
-builder.Services.AddSingleton<LLMManager>()
-builder.Services.AddSingleton<GameService>()
-builder.Services.AddSingleton<GameSession>()
-```
+- `DataStore` (singleton): JSON file persistence under `backend/data/` (gitignored) — `worlds.json`, `characters.json`, `stories/{id}.json`. Worlds/characters cached in memory; stories read/written per file.
+- `GameSession` (singleton): the one story currently being played; bridges HTTP to `StoryEngine` and **saves the story file after every mutation**. `OpenStory` generates the opening narration for a new story, or calls `Resume()` for an existing one.
+- `LLMManager` (singleton): loads the `DarkChampion` model lazily (first resolution) + dedicated agent for `/api/message`.
 
-Key services:
-- `LLMManager`: loads `DarkChampion` model at startup; holds a dedicated `LLMAgent` for the `/api/message` chat endpoint
-- `GameService`: in-memory lists of worlds and players; factory methods for world/character creation from `WorldData`/`CharacterData`
-- `GameSession`: holds the active `Coordinator` instance; exposes `StartGame()`, `Advance()`, `FastEndScene()`, `SubmitHumanAction()` — all game state lives here (not persisted)
-- Frontend static files served from `../frontend` via `PhysicalFileProvider` with default files enabled
-
-Full endpoint list:
+Endpoints:
 
 | Method | Path | Purpose |
 |---|---|---|
-| `POST` | `/api/message` | Freeform chat (uses LLMManager's dedicated agent) |
-| `GET` | `/api/llm/diagnostics` | Returns `{ available: bool }` |
-| `POST` | `/api/worlds` | Create world from `WorldData` |
-| `POST` | `/api/characters` | Create player from `CharacterData` |
-| `POST` | `/api/game/start` | Start game; returns `GameTurnResponse` |
-| `POST` | `/api/game/advance` | Advance one turn; returns `GameTurnResponse` |
-| `POST` | `/api/game/action` | Submit human player action |
-| `POST` | `/api/game/fast-end` | Fast-end scene; returns `FastEndResponse` (conclusion + suggestion) |
+| `POST` | `/api/message` | Freeform chat (LLMManager's agent) |
+| `GET` | `/api/llm/diagnostics` | `{ available: bool }` |
+| `GET/POST` | `/api/worlds`, `DELETE /api/worlds/{id}` | Worlds CRUD (POST upserts by `Id`) |
+| `GET/POST` | `/api/characters`, `DELETE /api/characters/{id}` | Characters CRUD (POST upserts by `Id`) |
+| `GET` | `/api/scene-types/defaults` | Default scene types (localized) |
+| `GET/POST` | `/api/stories`, `GET/DELETE /api/stories/{id}` | Story list (summaries) / create / read / delete |
+| `POST` | `/api/stories/{id}/open` | Open or resume a story → `StoryStateResponse` (full transcript state) |
+| `GET` | `/api/game/state` | Current `StoryStateResponse` |
+| `POST` | `/api/game/advance` | One turn → `GameTurnResponse` (or `WaitingForHuman`) |
+| `POST` | `/api/game/action` | Submit the human protagonist's action |
+| `POST` | `/api/game/control` | Toggle human/AI protagonist control |
+| `POST` | `/api/game/skip-scene` | Cut scene short → `SkipSceneResponse` (conclusion, summaries, new NPCs, suggestion, chapter end) |
 | `POST` | `/api/game/next-scene` | Start next scene from type/title |
 
 ### Frontend (`frontend`)
 
-Blazor WebAssembly (net8.0). No reference to `StoryMaker` — communicates via HTTP/JSON only.
+Blazor WebAssembly (net8.0). No reference to `StoryMaker` — HTTP/JSON only; all data lives server-side (no localStorage).
 
-- `Program.cs`: configures `HttpClient` with base address `http://localhost:5000` and 120-second timeout (to accommodate slow LLM responses); registers `ServerConnection` as a scoped service
-- `Utils/ServerConnection.cs`: HTTP client wrapper for all API calls; defines all request/response DTOs (`GameStartRequest`, `GameTurnResponse`, `FastEndResponse`, etc.)
-- `Pages/Index.razor`: main shell with three tabs
-- `Shared/Chat.razor`: full game UI — setup panel → scene header → message list (color-coded: italic/gray narration, green agent actions, blue human actions) → human input form (`WaitingForHuman`) → scene suggestion panel after scene ends
-- `Shared/WorldTab.razor`, `CharacterTab.razor`: forms for creating worlds/characters
-
-**localStorage keys**:
-- `worlds` — JSON array of `WorldData`
-- `characters` — JSON array of `CharacterData`
-
-Default first scene: exploration type, titled `"Le début de l'aventure"`.
+- `Program.cs`: `HttpClient` base `http://localhost:5000`, 120 s timeout; `ServerConnection` scoped service.
+- `Utils/ServerConnection.cs`: API wrapper + all DTO mirrors of the backend contracts.
+- `Pages/Index.razor`: three tabs — Histoires / Personnages / Mondes.
+- `Shared/StoryTab.razor`: story list (resume/delete) + creation wizard (title, world, protagonist, companions with 2–4 warning, story traits one-per-line, editable scene types prefilled from `/api/scene-types/defaults`, human-control checkbox) + hosts `PlayView`.
+- `Shared/PlayView.razor`: game UI — chapter/scene header, human-control toggle, "Abréger la scène" button, transcript (past chapters/scenes rendered as summary system messages, open scene in full), human input when it's the player's turn, next-scene panel (narrator suggestion prefilled, type/title editable).
+- `Shared/CharacterTab.razor` / `WorldTab.razor`: CRUD forms against the API (characters: name, occupation, motivations, comma-separated traits, description).
 
 ### Console application (`LlamaConsole`)
 
-Standalone net10.0 app; creates one `HumanPlayer` (Dan) and one `AgentPlayer` (Roxy), then runs the `Coordinator` loop.
+Builds a sample `StoryData` in code (not persisted) and runs the `StoryEngine` loop.
 
 | Input | Effect |
 |---|---|
 | Enter (empty) | Advance one turn |
-| `/end` | Fast-end scene: narrator concludes, summarizes, proposes next scene |
+| `/end` | Skip scene: conclusion, summary, NPC extraction, next-scene proposal |
+| `/ia` | Toggle protagonist control human ↔ AI |
 | `/quit` | Exit |
 
 ## Model files
@@ -151,4 +134,4 @@ C:\DEV\RPGStoryMaker\models\
   Gemma\gemma-3-4b-it-Q4_K_M.gguf
 ```
 
-Path hardcoded in `LLMFactory.GetModelsDirectory()`. Integration tests require model files — `CanCreateWrapper` is the only test that passes without them (expects `FileNotFoundException`). Both model tests expect French responses (`"Test reussi"`).
+Path hardcoded in `LLMFactory.GetModelsDirectory()`. Tests that pass without model files: `CanCreateWrapper` (expects `FileNotFoundException`) and `NarratorParsingTests`. `StoryEngineIntegrationTests.FullSceneLifecycle_WithGemma` runs a full scene lifecycle against Gemma (slow, CPU). Both model chat tests expect French responses (`"Test reussi"`).

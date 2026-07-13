@@ -1,117 +1,171 @@
 using LLama.Common;
 using StoryMaker.Agents;
 using StoryMaker.Localization;
-using StoryMaker.Players;
+using StoryMaker.RawData;
 
 namespace StoryMaker.Games;
 
+public record SceneSuggestion(string Type, string Title, string Description, bool NewChapter, string? NextChapterTitle);
+
 public class Narrator
 {
+    private readonly StoryData _story;
     private readonly LLMModel _model;
-    private readonly LocalizedStrings _localized;
+    private readonly LocalizedStrings _loc;
     private LLMAgent? _agent;
 
-    public World World { get; }
-    public List<Player> Players { get; }
-
-    public Narrator(World world, List<Player> players, LLMModel model, LocalizedStrings localized)
+    public Narrator(StoryData story, LLMModel model, LocalizedStrings localized)
     {
-        World = world;
-        Players = players;
+        _story = story;
         _model = model;
-        _localized = localized;
+        _loc = localized;
     }
 
     // Creates a fresh agent for the scene and returns the opening narration.
-    public async Task<string> StartScene(Scene scene, StoryContext context)
+    public async Task<string> StartScene(SceneData scene)
     {
-        _agent = new LLMAgent(_model);
-        var chatHistory = new ChatHistory();
-        chatHistory.AddMessage(AuthorRole.System, BuildSystemPrompt(context));
-        _agent.StartSession(chatHistory);
-
-        string prompt = string.Format(_localized.NarratorSceneStartPrompt,
-            _localized.GetSceneTypeName(scene.Type), scene.Title);
-        return await _agent.GenerateAnswer(prompt);
+        CreateAgent(includeSceneTranscript: false);
+        return await _agent!.GenerateAnswer(
+            string.Format(_loc.NarratorSceneStartPrompt, scene.Type, scene.Title));
     }
 
-    public async Task<string> ContinueScene(string playerActions)
+    // Rebuilds the agent for a scene already in progress (story reloaded from disk).
+    // The transcript of the open scene is injected into the system prompt.
+    public void ResumeScene() => CreateAgent(includeSceneTranscript: true);
+
+    public async Task<string> ContinueScene(string characterActions)
     {
         EnsureActiveScene();
         return await _agent!.GenerateAnswer(
-            string.Format(_localized.NarratorContinueScenePrompt, playerActions));
+            string.Format(_loc.NarratorContinueScenePrompt, characterActions));
     }
 
-    // Generates a quick dramatic conclusion for the current scene.
-    public async Task<string> FastEndScene()
+    // Quick wrap-up when the player asks to cut the scene short.
+    public async Task<string> ConcludeScene()
     {
         EnsureActiveScene();
-        return await _agent!.GenerateAnswer(_localized.NarratorFastEndScenePrompt);
+        return await _agent!.GenerateAnswer(_loc.NarratorFastEndScenePrompt);
     }
 
-    // Asks the narrator (which has full scene context) to produce an archivable summary.
     public async Task<string> SummarizeScene()
     {
         EnsureActiveScene();
-        return await _agent!.GenerateAnswer(_localized.NarratorSummarizeScenePrompt);
+        return await _agent!.GenerateAnswer(_loc.NarratorSummarizeScenePrompt);
     }
 
-    // Asks the narrator to propose the next scene. Returns a parsed suggestion.
+    public async Task<string> SummarizeChapter(ChapterData chapter)
+    {
+        EnsureActiveScene();
+        string sceneSummaries = string.Join("\n",
+            chapter.Scenes.Select(s => $"({s.Type}) {s.Title} : {s.Summary}"));
+        return await _agent!.GenerateAnswer(
+            string.Format(_loc.NarratorSummarizeChapterPrompt, sceneSummaries));
+    }
+
     public async Task<SceneSuggestion> SuggestNextScene()
     {
         EnsureActiveScene();
-        string raw = await _agent!.GenerateAnswer(_localized.NarratorSuggestNextScenePrompt);
+        string typeNames = string.Join(" | ", _story.SceneTypes.Select(t => t.Name));
+        string raw = await _agent!.GenerateAnswer(
+            string.Format(_loc.NarratorSuggestNextScenePrompt, typeNames));
         return ParseSceneSuggestion(raw);
     }
 
-    private string BuildSystemPrompt(StoryContext context)
+    // Asks the narrator which new important characters appeared in the scene.
+    public async Task<List<CharacterData>> ExtractNewCharacters(IEnumerable<string> knownNames)
     {
-        string playersInfo = string.Join(", ", Players.Select(p =>
-            string.Format(_localized.PlayerInfoFormat, p.Name, p.Description, p.Class)));
+        EnsureActiveScene();
+        string raw = await _agent!.GenerateAnswer(
+            string.Format(_loc.NarratorExtractCharactersPrompt, string.Join(_loc.ListSeparator, knownNames)));
+        return ParseCharacters(raw);
+    }
 
-        string pastSection = "";
-        string pastSummary = context.BuildPastSummary();
-        if (!string.IsNullOrEmpty(pastSummary))
-            pastSection = string.Format(_localized.NarratorContextSummarySection, pastSummary);
-
-        return string.Format(_localized.NarratorSystemPrompt, World.Description, playersInfo, pastSection);
+    private void CreateAgent(bool includeSceneTranscript)
+    {
+        _agent = new LLMAgent(_model);
+        var chatHistory = new ChatHistory();
+        chatHistory.AddMessage(AuthorRole.System,
+            PromptBuilder.NarratorSystemPrompt(_story, _loc, includeSceneTranscript));
+        _agent.StartSession(chatHistory);
     }
 
     private void EnsureActiveScene()
     {
         if (_agent == null || !_agent.IsInitialized)
-            throw new InvalidOperationException("No active scene. Call StartScene first.");
+            throw new InvalidOperationException("No active scene. Call StartScene or ResumeScene first.");
     }
 
-    private SceneSuggestion ParseSceneSuggestion(string raw)
+    // ── Response parsing ──────────────────────────────────────────────────────
+
+    internal SceneSuggestion ParseSceneSuggestion(string raw)
     {
-        var type = SceneType.Other;
-        var title = "New Scene";
-        var description = "";
+        string type = _story.SceneTypes.FirstOrDefault()?.Name ?? "";
+        string title = _loc.DefaultFirstSceneTitle;
+        string description = "";
+        bool newChapter = false;
+        string? chapterTitle = null;
 
-        foreach (var line in raw.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        foreach (var (key, value) in ParseKeyValueLines(raw))
         {
-            var colon = line.IndexOf(':');
-            if (colon < 0) continue;
-            var key = line[..colon].Trim().ToUpperInvariant();
-            var value = line[(colon + 1)..].Trim();
-
-            if (key == "TYPE") type = ParseSceneType(value);
-            else if (key is "TITLE" or "TITRE") title = value;
-            else if (key == "DESCRIPTION") description = value;
+            if (MatchesKey(key, _loc.SuggestionTypeKeys)) type = MatchSceneType(value);
+            else if (MatchesKey(key, _loc.SuggestionTitleKeys)) title = value;
+            else if (MatchesKey(key, _loc.SuggestionDescriptionKeys)) description = value;
+            else if (MatchesKey(key, _loc.SuggestionChapterKeys))
+                newChapter = _loc.NewChapterValues.Any(v => value.Contains(v, StringComparison.OrdinalIgnoreCase));
+            else if (MatchesKey(key, _loc.SuggestionChapterTitleKeys)) chapterTitle = value;
         }
 
-        return new SceneSuggestion(type, title, description);
+        return new SceneSuggestion(type, title, description, newChapter, chapterTitle);
     }
 
-    private static SceneType ParseSceneType(string value) =>
-        value.ToLowerInvariant() switch
+    // Snaps a free-form LLM value onto one of the story's configured scene types.
+    private string MatchSceneType(string value)
+    {
+        var exact = _story.SceneTypes.FirstOrDefault(t =>
+            string.Equals(t.Name, value, StringComparison.OrdinalIgnoreCase));
+        if (exact != null) return exact.Name;
+
+        var partial = _story.SceneTypes.FirstOrDefault(t =>
+            value.Contains(t.Name, StringComparison.OrdinalIgnoreCase) ||
+            t.Name.Contains(value, StringComparison.OrdinalIgnoreCase));
+        return partial?.Name ?? (_story.SceneTypes.FirstOrDefault()?.Name ?? value);
+    }
+
+    internal List<CharacterData> ParseCharacters(string raw)
+    {
+        var characters = new List<CharacterData>();
+        if (raw.Contains(_loc.ExtractNoneKeyword, StringComparison.OrdinalIgnoreCase) &&
+            !ParseKeyValueLines(raw).Any(kv => MatchesKey(kv.Key, _loc.ExtractNameKeys)))
+            return characters;
+
+        CharacterData? current = null;
+        foreach (var (key, value) in ParseKeyValueLines(raw))
         {
-            "combat" => SceneType.Combat,
-            "romance" => SceneType.Romance,
-            "trial" or "épreuve" or "epreuve" => SceneType.Trial,
-            "exploration" => SceneType.Exploration,
-            "dialogue" => SceneType.Dialogue,
-            _ => SceneType.Other
-        };
+            if (MatchesKey(key, _loc.ExtractNameKeys))
+            {
+                current = new CharacterData { Name = value };
+                characters.Add(current);
+            }
+            else if (current == null) continue;
+            else if (MatchesKey(key, _loc.ExtractOccupationKeys)) current.Occupation = value;
+            else if (MatchesKey(key, _loc.ExtractMotivationsKeys)) current.Motivations = value;
+            else if (MatchesKey(key, _loc.ExtractTraitsKeys))
+                current.Traits = value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+        }
+
+        return characters.Where(c => !string.IsNullOrWhiteSpace(c.Name)).ToList();
+    }
+
+    private static IEnumerable<(string Key, string Value)> ParseKeyValueLines(string raw)
+    {
+        foreach (var line in raw.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        {
+            int colon = line.IndexOf(':');
+            if (colon <= 0) continue;
+            yield return (line[..colon].Trim().TrimStart('-', '*', ' '), line[(colon + 1)..].Trim());
+        }
+    }
+
+    private static bool MatchesKey(string key, string[] candidates) =>
+        candidates.Any(c => string.Equals(key, c, StringComparison.OrdinalIgnoreCase));
 }

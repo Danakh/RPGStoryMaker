@@ -1,91 +1,140 @@
 using StoryMaker.Agents;
 using StoryMaker.Games;
 using StoryMaker.Localization;
-using StoryMaker.Players;
 using StoryMaker.RawData;
 
 var localized = new FrenchLocalizedStrings();
-
 var model = LLMFactory.GetDarkChampionModel();
 
-var world = new World
+// Sample story for manual testing (not persisted).
+var story = new StoryData
 {
-    Name = "Royaume Fantastique",
-    Description = "Un monde médiéval fantastique rempli de magie, de dragons, d'elfes et de ruines anciennes."
+    Title = "Aventure de test",
+    World = new WorldData
+    {
+        Name = "Royaume Fantastique",
+        Description = "Un monde médiéval fantastique rempli de magie, de dragons, d'elfes et de ruines anciennes."
+    },
+    Protagonist = new CharacterData
+    {
+        Name = "Dan",
+        Occupation = "Archer",
+        Motivations = "Prouver sa valeur et protéger les siens.",
+        Description = "un archer humain"
+    },
+    Companions =
+    {
+        new CharacterData
+        {
+            Name = "Roxy",
+            Occupation = "Guerrière",
+            Motivations = "Trouver un adversaire à sa mesure.",
+            Description = "une guerrière renarde femelle",
+            Traits = { "impulsive", "loyale" }
+        }
+    },
+    SceneTypes = localized.DefaultSceneTypes,
+    ProtagonistControlledByHuman = true
 };
 
-// Human player — wired to console input via the ActionRequested event
-var dan = new HumanPlayer("Dan", "un archer humain", "Archer");
-dan.ActionRequested += (_, narration) =>
-{
-    Console.ForegroundColor = ConsoleColor.Cyan;
-    Console.WriteLine($"\n[TON TOUR, Dan]\n{narration}");
-    Console.ResetColor();
-    Console.Write("Action > ");
-    dan.SubmitAction(Console.ReadLine() ?? "je reste immobile");
-};
-
-// Agent player
-var roxy = new AgentPlayer(
-    new CharacterData { Name = "Roxy", Description = "une guerrière renarde femelle", Class = "Guerrière" },
-    model, localized);
-
-var players = new List<Player> { dan, roxy };
-var narrator = new Narrator(world, players, model, localized);
-var coordinator = new Coordinator(world, narrator, players, localized);
+var engine = new StoryEngine(story, model, localized);
 
 Console.WriteLine("=== RPGStoryMaker ===");
-Console.WriteLine("Commandes : [Entrée] continuer  |  /end : terminer la scène rapidement  |  /quit : quitter\n");
+Console.WriteLine("Commandes : [Entrée] continuer  |  /end : abréger la scène  |  /ia : basculer le contrôle du héros  |  /quit : quitter\n");
 
-// Start with an exploration scene
-string opening = await coordinator.StartScene(SceneType.Exploration, "Le début de l'aventure");
-PrintNarration(opening, coordinator.CurrentScene!);
+var opening = await engine.StartStory();
+PrintNarration(opening.Content, story);
 
 while (true)
 {
+    if (engine.IsWaitingForHuman)
+    {
+        Console.ForegroundColor = ConsoleColor.Cyan;
+        Console.WriteLine($"\n[TON TOUR, {story.Protagonist.Name}]");
+        Console.ResetColor();
+        Console.Write("Action > ");
+        string humanInput = (Console.ReadLine() ?? "").Trim();
+
+        if (HandleCommand(humanInput, out bool quit)) { if (quit) break; continue; }
+
+        engine.SubmitHumanAction(string.IsNullOrEmpty(humanInput) ? "je reste immobile" : humanInput);
+        continue;
+    }
+
     Console.Write("\n> ");
     string input = (Console.ReadLine() ?? "").Trim();
+    if (HandleCommand(input, out bool quitLoop)) { if (quitLoop) break; continue; }
 
-    if (input.Equals("/quit", StringComparison.OrdinalIgnoreCase))
-        break;
-
-    if (input.Equals("/end", StringComparison.OrdinalIgnoreCase))
-    {
-        Console.WriteLine("\n[--- FIN DE SCÈNE RAPIDE ---]");
-        var (conclusion, suggestion) = await coordinator.FastEndScene();
-        PrintNarration(conclusion, coordinator.CurrentScene!);
-
-        Console.ForegroundColor = ConsoleColor.Yellow;
-        Console.WriteLine($"\n[SCÈNE SUIVANTE PROPOSÉE : {localized.GetSceneTypeName(suggestion.Type)} — {suggestion.Title}]");
-        Console.WriteLine($"  {suggestion.Description}");
-        Console.ResetColor();
-        Console.Write("Démarrer cette scène ? [O/n] > ");
-
-        if ((Console.ReadLine() ?? "").Trim().ToUpperInvariant() != "N")
-        {
-            string nextOpening = await coordinator.StartScene(suggestion.Type, suggestion.Title);
-            PrintNarration(nextOpening, coordinator.CurrentScene!);
-        }
-    }
+    var turn = await engine.NextTurn();
+    if (turn.IsNarration)
+        PrintNarration(turn.Content, story);
     else
     {
-        string turn = await coordinator.NextTurn();
-        bool isNarration = coordinator.CurrentScene!.Turns.Last().IsNarration;
-        if (isNarration)
-            PrintNarration(turn, coordinator.CurrentScene!);
-        else
-        {
-            Console.ForegroundColor = ConsoleColor.Green;
-            Console.WriteLine($"  {turn}");
-            Console.ResetColor();
-        }
+        Console.ForegroundColor = ConsoleColor.Green;
+        Console.WriteLine($"  {turn.CharacterName}: {turn.Content}");
+        Console.ResetColor();
     }
 }
 
-static void PrintNarration(string text, Scene scene)
+bool HandleCommand(string input, out bool quit)
+{
+    quit = false;
+
+    if (input.Equals("/quit", StringComparison.OrdinalIgnoreCase))
+    {
+        quit = true;
+        return true;
+    }
+
+    if (input.Equals("/ia", StringComparison.OrdinalIgnoreCase))
+    {
+        engine.SetProtagonistControl(!story.ProtagonistControlledByHuman);
+        Console.WriteLine(story.ProtagonistControlledByHuman
+            ? "[Le héros est maintenant contrôlé par le joueur]"
+            : "[Le héros est maintenant contrôlé par l'IA]");
+        return true;
+    }
+
+    if (input.Equals("/end", StringComparison.OrdinalIgnoreCase))
+    {
+        SkipSceneAndProposeNext().GetAwaiter().GetResult();
+        return true;
+    }
+
+    return false;
+}
+
+async Task SkipSceneAndProposeNext()
+{
+    Console.WriteLine("\n[--- FIN DE SCÈNE ---]");
+    var result = await engine.SkipScene();
+    PrintNarration(result.Conclusion, story);
+
+    Console.ForegroundColor = ConsoleColor.DarkGray;
+    Console.WriteLine($"\n[Résumé archivé : {result.SceneSummary}]");
+    foreach (var npc in result.NewCharacters)
+        Console.WriteLine($"[Nouveau personnage : {npc.Name} — {npc.Occupation}. Motivations : {npc.Motivations}]");
+    if (result.ChapterEnded)
+        Console.WriteLine($"[Fin du chapitre — {result.ChapterSummary}]");
+    Console.ResetColor();
+
+    Console.ForegroundColor = ConsoleColor.Yellow;
+    Console.WriteLine($"\n[SCÈNE SUIVANTE PROPOSÉE : {result.Suggestion.Type} — {result.Suggestion.Title}]");
+    Console.WriteLine($"  {result.Suggestion.Description}");
+    Console.ResetColor();
+    Console.Write("Démarrer cette scène ? [O/n] > ");
+
+    if ((Console.ReadLine() ?? "").Trim().ToUpperInvariant() != "N")
+    {
+        var nextOpening = await engine.StartNextScene(result.Suggestion.Type, result.Suggestion.Title);
+        PrintNarration(nextOpening.Content, story);
+    }
+}
+
+static void PrintNarration(string text, StoryData story)
 {
     Console.ForegroundColor = ConsoleColor.White;
-    Console.WriteLine($"\n[{scene.Type} — {scene.Title}]");
+    Console.WriteLine($"\n[{story.CurrentChapter?.Title} | {story.CurrentScene?.Type} — {story.CurrentScene?.Title}]");
     Console.ResetColor();
     Console.WriteLine(text);
 }

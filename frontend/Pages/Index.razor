@@ -5,16 +5,16 @@
 <div class="app-shell">
     <nav class="sidebar" aria-label="Navigation">
         <ul>
-            <li class="tab @(GetTabClass(Tab.Chat))" @onclick="() => SelectTab(Tab.Chat)">Chat</li>
-            <li class="tab @(GetTabClass(Tab.World))" @onclick="() => SelectTab(Tab.World)">Monde</li>
+            <li class="tab @(GetTabClass(Tab.Stories))" @onclick="() => SelectTab(Tab.Stories)">Histoires</li>
             <li class="tab @(GetTabClass(Tab.Characters))" @onclick="() => SelectTab(Tab.Characters)">Personnages</li>
+            <li class="tab @(GetTabClass(Tab.World))" @onclick="() => SelectTab(Tab.World)">Mondes</li>
         </ul>
     </nav>
 
     <main class="main-content">
-        @if (currentTab == Tab.Chat)
+        @if (currentTab == Tab.Stories)
         {
-            <Chat />
+            <StoryTab />
         }
         else if (currentTab == Tab.World)
         {
@@ -75,22 +75,12 @@
         padding: 12px;
         overflow: hidden;
     }
-
-    .placeholder {
-        padding: 16px;
-        color: #444;
-    }
-
-    /* Ensure chat component fills the available space */
-    .main-content > .chat {
-        height: 100%;
-    }
 </style>
 
 @code {
-    enum Tab { Chat, World, Characters }
+    enum Tab { Stories, World, Characters }
 
-    private Tab currentTab = Tab.Chat;
+    private Tab currentTab = Tab.Stories;
 
     void SelectTab(Tab t)
     {

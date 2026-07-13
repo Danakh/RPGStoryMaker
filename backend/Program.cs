@@ -11,7 +11,7 @@ builder.Services.AddCors(options =>
 
 builder.Services.AddSingleton<LocalizedStrings, FrenchLocalizedStrings>();
 builder.Services.AddSingleton<LLMManager>();
-builder.Services.AddSingleton<GameService>();
+builder.Services.AddSingleton(new DataStore(Path.Combine(builder.Environment.ContentRootPath, "data")));
 builder.Services.AddSingleton<GameSession>();
 builder.Services.AddEndpointsApiExplorer();
 

@@ -1,0 +1,278 @@
+@using Frontend.Utils
+@inject ServerConnection Server
+
+@if (playingStoryId != null)
+{
+    <PlayView StoryId="@playingStoryId" OnExit="ExitPlay" />
+}
+else
+{
+    <div class="story-tab">
+        <h4>Histoires</h4>
+        @if (!string.IsNullOrEmpty(errorMsg))
+        {
+            <p class="error-msg">@errorMsg</p>
+        }
+
+        @if (!isCreating)
+        {
+            <button class="btn btn-primary" @onclick="BeginCreate">✚ Nouvelle histoire</button>
+
+            <div class="story-list">
+                @if (stories.Count == 0)
+                {
+                    <p class="empty-hint">Aucune histoire pour l'instant. Créez d'abord un monde et des personnages, puis lancez votre première histoire.</p>
+                }
+                @foreach (var s in stories)
+                {
+                    <div class="story-item">
+                        <div class="story-info">
+                            <h5>@s.Title</h5>
+                            <p class="story-meta">
+                                Monde : @s.WorldName · Héros : @s.ProtagonistName
+                                @if (s.Companions.Count > 0)
+                                {
+                                    <text> · Compagnons : @string.Join(", ", s.Companions)</text>
+                                }
+                                · @s.ChapterCount chapitre(s)
+                            </p>
+                        </div>
+                        <div class="story-actions">
+                            <button class="btn btn-success" @onclick="() => Play(s.Id)">▶ Jouer</button>
+                            <button class="btn btn-danger" @onclick="() => DeleteStory(s)">Supprimer</button>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="create-form">
+                <h5>Nouvelle histoire</h5>
+
+                <div class="form-group">
+                    <label>Titre de l'histoire :</label>
+                    <input type="text" @bind="title" class="form-control" placeholder="Ma nouvelle aventure" />
+                </div>
+
+                <div class="form-group">
+                    <label>Monde :</label>
+                    <select @bind="worldId" class="form-control">
+                        <option value="">— Choisir un monde —</option>
+                        @foreach (var w in worlds)
+                        {
+                            <option value="@w.Id">@w.Name</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Protagoniste :</label>
+                    <select @bind="protagonistId" class="form-control">
+                        <option value="">— Choisir le héros —</option>
+                        @foreach (var c in characters)
+                        {
+                            <option value="@c.Id">@c.Name (@c.Occupation)</option>
+                        }
+                    </select>
+                    <label class="checkbox-line">
+                        <input type="checkbox" @bind="humanControl" />
+                        Je contrôle le héros (sinon l'IA le joue ; modifiable à tout moment en jeu)
+                    </label>
+                </div>
+
+                <div class="form-group">
+                    <label>Compagnons (généralement 2 à 4) :</label>
+                    <div class="companion-list">
+                        @foreach (var c in characters.Where(c => c.Id != protagonistId))
+                        {
+                            <label class="checkbox-line">
+                                <input type="checkbox"
+                                       checked="@companionIds.Contains(c.Id)"
+                                       @onchange="e => ToggleCompanion(c.Id, e)" />
+                                @c.Name (@c.Occupation)
+                            </label>
+                        }
+                    </div>
+                    @if (companionIds.Count is > 0 and (< 2 or > 4))
+                    {
+                        <p class="warn-msg">⚠ Le groupe recommandé est de 2 à 4 compagnons (@companionIds.Count sélectionné(s)).</p>
+                    }
+                </div>
+
+                <div class="form-group">
+                    <label>Traits de l'histoire (un par ligne — ils auront un impact majeur sur le récit) :</label>
+                    <textarea @bind="traitsText" class="form-control" rows="3"
+                              placeholder="Ex : Ton sombre et pluvieux&#10;Une trahison couve au sein du groupe"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>Types de scènes (3 à 5 recommandés) :</label>
+                    @for (int i = 0; i < editSceneTypes.Count; i++)
+                    {
+                        var index = i;
+                        <div class="scene-type-row">
+                            <input type="text" @bind="editSceneTypes[index].Name" class="form-control name-col" placeholder="Nom" />
+                            <input type="text" @bind="editSceneTypes[index].Description" class="form-control" placeholder="Description" />
+                            <button class="btn btn-danger btn-sm" @onclick="() => editSceneTypes.RemoveAt(index)">✕</button>
+                        </div>
+                    }
+                    <button class="btn btn-secondary btn-sm" @onclick="AddSceneType">✚ Ajouter un type</button>
+                </div>
+
+                <div class="form-actions">
+                    <button class="btn btn-success" @onclick="CreateStory" disabled="@creating">
+                        @(creating ? "Création…" : "Créer et jouer")
+                    </button>
+                    <button class="btn btn-cancel" @onclick="() => isCreating = false">Annuler</button>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+<style>
+    .story-tab { padding: 16px; overflow-y: auto; height: 100%; box-sizing: border-box; }
+    .story-list { margin-top: 16px; }
+    .story-item {
+        border: 1px solid #ddd; padding: 12px; margin-bottom: 8px; border-radius: 6px;
+        display: flex; align-items: center; gap: 12px;
+    }
+    .story-info { flex: 1; min-width: 0; }
+    .story-item h5 { margin: 0 0 4px; }
+    .story-meta { margin: 0; color: #666; font-size: 0.85rem; }
+    .story-actions { display: flex; gap: 8px; flex-shrink: 0; }
+    .empty-hint { color: #666; }
+
+    .create-form {
+        margin-top: 16px; padding: 16px; border: 1px solid #ccc;
+        border-radius: 6px; background: #f9f9f9; max-width: 720px;
+    }
+    .form-group { margin-bottom: 14px; }
+    .form-group > label { display: block; font-size: 0.88rem; color: #444; margin-bottom: 4px; font-weight: 600; }
+    .form-control { width: 100%; padding: 8px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; }
+    .checkbox-line {
+        display: flex; align-items: center; gap: 8px; font-size: 0.9rem;
+        font-weight: 400 !important; margin-top: 6px; cursor: pointer;
+    }
+    .checkbox-line input { width: auto; }
+    .companion-list { display: flex; flex-direction: column; gap: 2px; }
+    .warn-msg { color: #92400e; font-size: 0.85rem; margin: 6px 0 0; }
+    .error-msg { color: #c00; font-size: 0.9rem; }
+
+    .scene-type-row { display: flex; gap: 6px; margin-bottom: 6px; align-items: center; }
+    .scene-type-row .name-col { flex: 0 0 160px; }
+    .btn-sm { padding: 4px 8px; font-size: 0.8rem; }
+
+    .form-actions { display: flex; gap: 8px; margin-top: 12px; }
+
+    .btn { margin-right: 0; padding: 6px 12px; border: none; border-radius: 4px; cursor: pointer; }
+    .btn:disabled { opacity: .5; cursor: default; }
+    .btn-primary { background: #007bff; color: white; }
+    .btn-secondary { background: #6c757d; color: white; }
+    .btn-success { background: #28a745; color: white; }
+    .btn-danger { background: #dc3545; color: white; }
+    .btn-cancel { background: #6c757d; color: white; }
+</style>
+
+@code {
+    private List<StorySummaryDto> stories = new();
+    private List<WorldDto> worlds = new();
+    private List<CharacterDto> characters = new();
+    private string? playingStoryId;
+    private bool isCreating, creating;
+    private string errorMsg = "";
+
+    // Creation form state
+    private string title = "", worldId = "", protagonistId = "", traitsText = "";
+    private bool humanControl = true;
+    private List<string> companionIds = new();
+    private List<SceneTypeDto> editSceneTypes = new();
+
+    protected override async Task OnInitializedAsync() => await LoadStories();
+
+    private async Task LoadStories()
+    {
+        try { stories = await Server.GetStoriesAsync() ?? new(); errorMsg = ""; }
+        catch (Exception ex) { errorMsg = "Erreur : " + ex.Message; }
+    }
+
+    private async Task BeginCreate()
+    {
+        errorMsg = "";
+        try
+        {
+            worlds = await Server.GetWorldsAsync() ?? new();
+            characters = await Server.GetCharactersAsync() ?? new();
+            editSceneTypes = await Server.GetDefaultSceneTypesAsync() ?? new();
+        }
+        catch (Exception ex) { errorMsg = "Erreur : " + ex.Message; return; }
+
+        if (worlds.Count == 0) { errorMsg = "Créez d'abord un monde dans l'onglet Mondes."; return; }
+        if (characters.Count == 0) { errorMsg = "Créez d'abord des personnages dans l'onglet Personnages."; return; }
+
+        title = ""; worldId = worlds[0].Id; protagonistId = ""; traitsText = "";
+        humanControl = true;
+        companionIds = new();
+        isCreating = true;
+    }
+
+    private void ToggleCompanion(string id, ChangeEventArgs e)
+    {
+        bool selected = e.Value is bool b && b;
+        if (selected && !companionIds.Contains(id)) companionIds.Add(id);
+        else if (!selected) companionIds.Remove(id);
+    }
+
+    private void AddSceneType() => editSceneTypes.Add(new SceneTypeDto());
+
+    private async Task CreateStory()
+    {
+        errorMsg = "";
+        if (string.IsNullOrWhiteSpace(title)) { errorMsg = "Le titre est requis."; return; }
+        if (string.IsNullOrEmpty(worldId)) { errorMsg = "Choisissez un monde."; return; }
+        if (string.IsNullOrEmpty(protagonistId)) { errorMsg = "Choisissez un protagoniste."; return; }
+
+        var sceneTypes = editSceneTypes.Where(t => !string.IsNullOrWhiteSpace(t.Name)).ToList();
+        if (sceneTypes.Count == 0) { errorMsg = "Au moins un type de scène est requis."; return; }
+
+        creating = true;
+        try
+        {
+            var req = new CreateStoryRequest
+            {
+                Title = title.Trim(),
+                WorldId = worldId,
+                ProtagonistId = protagonistId,
+                CompanionIds = companionIds,
+                Traits = traitsText.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList(),
+                SceneTypes = sceneTypes,
+                ProtagonistControlledByHuman = humanControl
+            };
+            var id = await Server.CreateStoryAsync(req);
+            if (id == null) { errorMsg = "Le serveur n'a pas répondu."; return; }
+            isCreating = false;
+            playingStoryId = id;
+        }
+        catch (Exception ex) { errorMsg = "Erreur : " + ex.Message; }
+        finally { creating = false; }
+    }
+
+    private void Play(string id) => playingStoryId = id;
+
+    private async Task ExitPlay()
+    {
+        playingStoryId = null;
+        await LoadStories();
+    }
+
+    private async Task DeleteStory(StorySummaryDto s)
+    {
+        try
+        {
+            await Server.DeleteStoryAsync(s.Id);
+            await LoadStories();
+        }
+        catch (Exception ex) { errorMsg = "Erreur : " + ex.Message; }
+    }
+}

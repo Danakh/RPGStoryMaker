@@ -1,8 +1,12 @@
-@using Microsoft.JSInterop
-@inject IJSRuntime JSRuntime
+@using Frontend.Utils
+@inject ServerConnection Server
 
 <div class="world-tab">
     <h4>Gestion des Mondes</h4>
+    @if (!string.IsNullOrEmpty(errorMsg))
+    {
+        <p class="error-msg">@errorMsg</p>
+    }
     <button class="btn btn-primary" @onclick="CreateNewWorld">Créer un Nouveau Monde</button>
     <div class="world-list">
         @foreach (var world in worlds)
@@ -19,13 +23,13 @@
     @if (isEditing)
     {
         <div class="edit-form">
-            <h5>@(editingWorld == null ? "Créer un Monde" : "Éditer le Monde")</h5>
+            <h5>@(editingId == null ? "Créer un Monde" : "Éditer le Monde")</h5>
             <div class="form-group">
-                <label>Nom:</label>
+                <label>Nom :</label>
                 <input type="text" @bind="editName" class="form-control" />
             </div>
             <div class="form-group">
-                <label>Description:</label>
+                <label>Background (lore, ambiance, histoire du monde) :</label>
                 <textarea @bind="editDescription" class="form-control"></textarea>
             </div>
             <button class="btn btn-success" @onclick="SaveWorld">Sauvegarder</button>
@@ -35,13 +39,8 @@
 </div>
 
 <style>
-    .world-tab {
-        padding: 16px;
-    }
-
-    .world-list {
-        margin-top: 16px;
-    }
+    .world-tab { padding: 16px; overflow-y: auto; height: 100%; box-sizing: border-box; }
+    .world-list { margin-top: 16px; }
 
     .world-item {
         border: 1px solid #ddd;
@@ -58,92 +57,46 @@
         background: #f9f9f9;
     }
 
-    .form-group {
-        margin-bottom: 12px;
-    }
+    .form-group { margin-bottom: 12px; }
+    .form-control { width: 100%; padding: 8px; box-sizing: border-box; }
+    textarea.form-control { height: 100px; }
+    .error-msg { color: #c00; font-size: 0.9rem; }
 
-    .form-control {
-        width: 100%;
-        padding: 8px;
-        box-sizing: border-box;
-    }
-
-    textarea.form-control {
-        height: 100px;
-    }
-
-    .btn {
-        margin-right: 8px;
-        padding: 6px 12px;
-        border: none;
-        border-radius: 4px;
-        cursor: pointer;
-    }
-
-    .btn-primary {
-        background: #007bff;
-        color: white;
-    }
-
-    .btn-secondary {
-        background: #6c757d;
-        color: white;
-    }
-
-    .btn-success {
-        background: #28a745;
-        color: white;
-    }
-
-    .btn-danger {
-        background: #dc3545;
-        color: white;
-    }
-
-    .btn-cancel {
-        background: #6c757d;
-        color: white;
-    }
+    .btn { margin-right: 8px; padding: 6px 12px; border: none; border-radius: 4px; cursor: pointer; }
+    .btn-primary { background: #007bff; color: white; }
+    .btn-secondary { background: #6c757d; color: white; }
+    .btn-success { background: #28a745; color: white; }
+    .btn-danger { background: #dc3545; color: white; }
+    .btn-cancel { background: #6c757d; color: white; }
 </style>
 
 @code {
-    private List<WorldData> worlds = new();
+    private List<WorldDto> worlds = new();
     private bool isEditing = false;
-    private WorldData? editingWorld = null;
+    private string? editingId = null;
     private string editName = "";
     private string editDescription = "";
+    private string errorMsg = "";
 
-    protected override async Task OnInitializedAsync()
-    {
-        await LoadWorlds();
-    }
+    protected override async Task OnInitializedAsync() => await LoadWorlds();
 
     private async Task LoadWorlds()
     {
-        var json = await JSRuntime.InvokeAsync<string>("localStorage.getItem", "worlds");
-        if (!string.IsNullOrEmpty(json))
-        {
-            worlds = System.Text.Json.JsonSerializer.Deserialize<List<WorldData>>(json) ?? new List<WorldData>();
-        }
-    }
-
-    private async Task SaveWorlds()
-    {
-        var json = System.Text.Json.JsonSerializer.Serialize(worlds);
-        await JSRuntime.InvokeVoidAsync("localStorage.setItem", "worlds", json);
+        try { worlds = await Server.GetWorldsAsync() ?? new(); errorMsg = ""; }
+        catch (Exception ex) { errorMsg = "Erreur : " + ex.Message; }
     }
 
     private void CreateNewWorld()
     {
-        editingWorld = null;
+        editingId = null;
         editName = "";
         editDescription = "";
         isEditing = true;
     }
 
-    private void EditWorld(WorldData world)
+    private void EditWorld(WorldDto world)
     {
-        editingWorld = world;
+        editingId = world.Id;
         editName = world.Name;
         editDescription = world.Description;
         isEditing = true;
@@ -151,38 +104,32 @@
 
     private async Task SaveWorld()
     {
-        if (editingWorld == null)
+        if (string.IsNullOrWhiteSpace(editName)) { errorMsg = "Le nom est requis."; return; }
+        var dto = new WorldDto
         {
-            // New world
-            var newWorld = new WorldData { Name = editName, Description = editDescription };
-            worlds.Add(newWorld);
-        }
-        else
+            Id = editingId ?? Guid.NewGuid().ToString("N"),
+            Name = editName.Trim(),
+            Description = editDescription.Trim()
+        };
+        try
         {
-            // Edit existing
-            editingWorld.Name = editName;
-            editingWorld.Description = editDescription;
+            await Server.SaveWorldAsync(dto);
+            await LoadWorlds();
+            isEditing = false;
+            editingId = null;
         }
-        await SaveWorlds();
-        isEditing = false;
-        editingWorld = null;
+        catch (Exception ex) { errorMsg = "Erreur : " + ex.Message; }
     }
 
-    private void CancelEdit()
-    {
-        isEditing = false;
-        editingWorld = null;
-    }
+    private void CancelEdit() { isEditing = false; editingId = null; }
 
-    private async Task DeleteWorld(WorldData world)
+    private async Task DeleteWorld(WorldDto world)
     {
-        worlds.Remove(world);
-        await SaveWorlds();
-    }
-
-    class WorldData
-    {
-        public string Name { get; set; } = "";
-        public string Description { get; set; } = "";
+        try
+        {
+            await Server.DeleteWorldAsync(world.Id);
+            await LoadWorlds();
+        }
+        catch (Exception ex) { errorMsg = "Erreur : " + ex.Message; }
     }
 }
