@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Rpg.AI/Rpg.AI.csproj" />
+    <Project Path="src/Rpg.Cli/Rpg.Cli.csproj" />
+    <Project Path="src/Rpg.Contracts/Rpg.Contracts.csproj" />
+    <Project Path="src/Rpg.Rules/Rpg.Rules.csproj" />
+    <Project Path="src/Rpg.Server/Rpg.Server.csproj" />
+    <Project Path="src/Rpg.Web/Rpg.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Rpg.AI.Tests/Rpg.AI.Tests.csproj" />
+    <Project Path="tests/Rpg.Rules.Tests/Rpg.Rules.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>rpg</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Rpg.Rules\Rpg.Rules.csproj" />
+    <ProjectReference Include="..\Rpg.AI\Rpg.AI.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,206 @@
+@inject HttpClient Http
+
+<section class="panel">
+    <h2>Modèle d'IA (MJ)</h2>
+
+    @if (_presets.Count > 0)
+    {
+        <div class="field">
+            <label for="llm-preset">Serveur préconfiguré</label>
+            <select id="llm-preset" @onchange="OnPresetChanged">
+                <option value="">— personnalisé —</option>
+                @foreach (var preset in _presets)
+                {
+                    <option value="@preset.Id" selected="@(preset.BaseUrl == _baseUrl)">@preset.DisplayName</option>
+                }
+            </select>
+        </div>
+    }
+    <div class="field">
+        <label for="llm-url">URL de l'API (compatible OpenAI)</label>
+        <input id="llm-url" @bind="_baseUrl" />
+    </div>
+    <div class="field">
+        <label for="llm-model">Modèle</label>
+        @if (_models.Count > 0)
+        {
+            <select id="llm-model" @bind="_model">
+                <option value="">— choisir —</option>
+                @foreach (var model in _models)
+                {
+                    <option value="@model">@model</option>
+                }
+            </select>
+        }
+        else
+        {
+            <input id="llm-model" @bind="_model" placeholder="ex. qwen3:14b" />
+        }
+    </div>
+    <div class="field">
+        <label for="llm-key">Clé d'API @(_hasApiKey ? "(enregistrée, laisser vide pour la conserver)" : "(serveurs en ligne uniquement)")</label>
+        <input id="llm-key" type="password" @bind="_apiKey" autocomplete="off" />
+    </div>
+    <div class="field">
+        <label for="llm-timeout">Délai max (secondes)</label>
+        <input id="llm-timeout" type="number" min="5" max="3600" @bind="_timeoutSeconds" />
+    </div>
+    <div class="row">
+        <button @onclick="SaveAsync" disabled="@_busy">Enregistrer</button>
+        <button class="secondary" @onclick="PingAsync" disabled="@_busy">Tester la connexion</button>
+        @if (_hasApiKey)
+        {
+            <button class="secondary" @onclick="ClearKeyAsync" disabled="@_busy">Oublier la clé</button>
+        }
+    </div>
+
+    @if (_status is not null)
+    {
+        <p class="@(_statusOk ? "ok" : "error")">@_status</p>
+    }
+
+    <hr />
+
+    <div class="field">
+        <label for="llm-prompt">Message de test</label>
+        <textarea id="llm-prompt" rows="2" @bind="_prompt"></textarea>
+    </div>
+    <button @onclick="ChatAsync" disabled="@(_busy || string.IsNullOrWhiteSpace(_prompt))">Envoyer</button>
+    @if (_answer is not null)
+    {
+        <p class="llm-answer">@_answer</p>
+    }
+</section>
+
+@code {
+    private List<LlmPresetDto> _presets = [];
+    private List<string> _models = [];
+    private string _baseUrl = "";
+    private string _model = "";
+    private string _apiKey = "";
+    private bool _hasApiKey;
+    private int _timeoutSeconds = 300;
+    private bool _busy;
+    private string? _status;
+    private bool _statusOk;
+    private string _prompt = "Présente-toi en une phrase, en tant que maître du jeu.";
+    private string? _answer;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _presets = await Http.GetFromJsonAsync<List<LlmPresetDto>>("api/llm/presets") ?? [];
+            if (await Http.GetFromJsonAsync<LlmSettingsView>("api/llm/settings") is { } settings)
+                Apply(settings);
+        }
+        catch (HttpRequestException ex)
+        {
+            SetStatus(false, $"Serveur injoignable : {ex.Message}");
+        }
+    }
+
+    private void OnPresetChanged(ChangeEventArgs e)
+    {
+        if (_presets.FirstOrDefault(p => p.Id == e.Value as string) is { } preset)
+        {
+            _baseUrl = preset.BaseUrl;
+            _models = [];
+        }
+    }
+
+    private Task SaveAsync() => SaveAsync(string.IsNullOrEmpty(_apiKey) ? null : _apiKey);
+
+    private Task ClearKeyAsync() => SaveAsync("");
+
+    private async Task SaveAsync(string? apiKey)
+    {
+        await RunAsync(async () =>
+        {
+            var response = await Http.PostAsJsonAsync("api/llm/settings", new LlmSettingsUpdate(_baseUrl, _model, apiKey, _timeoutSeconds));
+            if (!response.IsSuccessStatusCode)
+            {
+                SetStatus(false, (await response.Content.ReadFromJsonAsync<ErrorResponse>())?.Error ?? "Erreur d'enregistrement.");
+                return;
+            }
+            if (await response.Content.ReadFromJsonAsync<LlmSettingsView>() is { } settings)
+                Apply(settings);
+            _apiKey = "";
+            SetStatus(true, "Paramètres enregistrés.");
+        });
+    }
+
+    private async Task PingAsync()
+    {
+        await SaveAsync();
+        if (!_statusOk)
+            return;
+        await RunAsync(async () =>
+        {
+            var response = await Http.PostAsync("api/llm/ping", null);
+            var ping = await response.Content.ReadFromJsonAsync<LlmPingResponse>();
+            if (ping is { Ok: true })
+            {
+                _models = ping.Models.ToList();
+                if (!string.IsNullOrEmpty(_model) && !_models.Contains(_model))
+                    _models.Insert(0, _model);
+                SetStatus(true, $"Connecté : {ping.Models.Count} modèle(s) disponible(s).");
+            }
+            else
+            {
+                SetStatus(false, ping?.Error ?? "Échec de la connexion.");
+            }
+        });
+    }
+
+    private async Task ChatAsync()
+    {
+        _answer = null;
+        await RunAsync(async () =>
+        {
+            var response = await Http.PostAsJsonAsync("api/llm/chat", new LlmChatRequest(_prompt));
+            var chat = await response.Content.ReadFromJsonAsync<LlmChatResponse>();
+            if (chat is { Ok: true })
+            {
+                _answer = chat.Content;
+                var tokens = chat.CompletionTokens is { } c ? $", {c} tokens générés" : "";
+                SetStatus(true, $"Réponse en {chat.ElapsedSeconds:F1} s{tokens}.");
+            }
+            else
+            {
+                SetStatus(false, chat?.Error ?? "Échec de la requête.");
+            }
+        });
+    }
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        _busy = true;
+        try
+        {
+            await action();
+        }
+        catch (HttpRequestException ex)
+        {
+            SetStatus(false, $"Serveur injoignable : {ex.Message}");
+        }
+        catch (TaskCanceledException)
+        {
+            SetStatus(false, "Délai dépassé.");
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void Apply(LlmSettingsView settings)
+    {
+        _baseUrl = settings.BaseUrl;
+        _model = settings.Model;
+        _hasApiKey = settings.HasApiKey;
+        _timeoutSeconds = settings.TimeoutSeconds;
+    }
+
+    private void SetStatus(bool ok, string message) => (_statusOk, _status) = (ok, message);
+}

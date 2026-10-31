@@ -1,0 +1,48 @@
+using System.Runtime.CompilerServices;
+
+namespace Rpg.AI;
+
+/// <summary>
+/// Fake model returning pre-recorded answers in order. Used by tests and scripted CLI runs
+/// so that game logic can be exercised without any real model.
+/// </summary>
+public sealed class ScriptedProvider(IEnumerable<string> responses) : ILlmProvider
+{
+    private readonly Queue<string> _responses = new(responses);
+    private readonly List<LlmRequest> _requests = [];
+
+    /// <summary>Every request received, in order, for assertions.</summary>
+    public IReadOnlyList<LlmRequest> Requests => _requests;
+
+    public int RemainingResponses => _responses.Count;
+
+    public Task<LlmResponse> CompleteAsync(LlmRequest request, CancellationToken cancellationToken = default) =>
+        Task.FromResult(new LlmResponse(Next(request), "stop", null));
+
+    public async IAsyncEnumerable<string> StreamAsync(LlmRequest request, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        var content = Next(request);
+        // Split on spaces (keeping them) to mimic token-by-token streaming.
+        int start = 0;
+        while (start < content.Length)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            int next = content.IndexOf(' ', start + 1);
+            int end = next < 0 ? content.Length : next;
+            yield return content[start..end];
+            start = end;
+            await Task.Yield();
+        }
+    }
+
+    public Task<IReadOnlyList<string>> ListModelsAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<string>>(["scripted"]);
+
+    private string Next(LlmRequest request)
+    {
+        _requests.Add(request);
+        if (!_responses.TryDequeue(out var response))
+            throw new LlmException("ScriptedProvider : plus aucune réponse préenregistrée.");
+        return response;
+    }
+}

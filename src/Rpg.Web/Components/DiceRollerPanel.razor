@@ -1,0 +1,111 @@
+@inject HttpClient Http
+
+<section class="panel">
+    <h2>Lanceur de dés</h2>
+
+    <div class="field">
+        <label for="dice-expr">Expression (ex. 1d20+5, 2d6+3, 4d6kh3)</label>
+        <input id="dice-expr" @bind="_expression" @bind:event="oninput" @onkeydown="OnKeyDown" />
+    </div>
+    <div class="row">
+        <select @bind="_mode">
+            <option value="normal">Normal</option>
+            <option value="advantage">Avantage</option>
+            <option value="disadvantage">Désavantage</option>
+        </select>
+        <button @onclick="RollAsync" disabled="@_busy">Lancer</button>
+    </div>
+
+    @if (_error is not null)
+    {
+        <p class="error">@_error</p>
+    }
+    else if (_last is not null)
+    {
+        <p>
+            <span class="roll-total">@_last.Total</span>
+            @if (_last.NaturalD20 == 20)
+            {
+                <strong class="ok"> 20 naturel !</strong>
+            }
+            else if (_last.NaturalD20 == 1)
+            {
+                <strong class="error"> 1 naturel !</strong>
+            }
+        </p>
+        <p>
+            @foreach (var term in _last.Terms)
+            {
+                @if (term.Dice.Count == 0)
+                {
+                    <span>@(term.Sign < 0 ? "−" : "+")@term.Term </span>
+                }
+                else
+                {
+                    @foreach (var die in term.Dice)
+                    {
+                        <span class="die @(die.Kept ? "" : "dropped")" title="d@(die.Sides)">@die.Value</span>
+                    }
+                }
+            }
+        </p>
+    }
+
+    @if (_history.Count > 0)
+    {
+        <ul class="history">
+            @foreach (var line in _history)
+            {
+                <li>@line</li>
+            }
+        </ul>
+    }
+</section>
+
+@code {
+    private const int HistorySize = 8;
+
+    private string _expression = "1d20";
+    private string _mode = "normal";
+    private bool _busy;
+    private string? _error;
+    private DiceRollResponse? _last;
+    private readonly List<string> _history = [];
+
+    private async Task OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+            await RollAsync();
+    }
+
+    private async Task RollAsync()
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            var response = await Http.PostAsJsonAsync("api/dice/roll", new DiceRollRequest(_expression, _mode));
+            if (!response.IsSuccessStatusCode)
+            {
+                _error = (await response.Content.ReadFromJsonAsync<ErrorResponse>())?.Error ?? response.ReasonPhrase;
+                return;
+            }
+
+            _last = await response.Content.ReadFromJsonAsync<DiceRollResponse>();
+            if (_last is not null)
+            {
+                _history.Insert(0, _last.Description);
+                if (_history.Count > HistorySize)
+                    _history.RemoveAt(_history.Count - 1);
+            }
+        }
+        catch (HttpRequestException ex)
+        {
+            _error = $"Serveur injoignable : {ex.Message}";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

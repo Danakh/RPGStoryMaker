@@ -1,20 +1,18 @@
-﻿################################################################################
-# Ce fichier .gitignore a été automatiquement créé par Microsoft(R) Visual Studio.
-################################################################################
+# Build
+bin/
+obj/
+*.user
 
-/.vs
-/frontend/obj
-/frontend/bin/Debug/net10.0
-/backend/bin/Debug/net10.0
-/backend/obj
-/models
-/StoryMaker/bin/Debug/net10.0
-/StoryMaker/obj
-/StoryMakerTests/bin/Debug/net10.0
-/StoryMakerTests/obj
-/tools/InspectAsm/bin
-/tools/InspectAsm/obj
-/LlamaConsole/bin/Debug/net10.0
-/LlamaConsole/obj
-/frontend/bin/Debug/net8.0
-/backend/data
+# IDE
+.vs/
+.vscode/
+.idea/
+
+# Local data (saves, LLM settings incl. API keys)
+/src/Rpg.Server/data/
+
+# Local GGUF models (large, never committed)
+/models/
+
+# Test results
+TestResults/
