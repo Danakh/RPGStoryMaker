@@ -4,6 +4,7 @@ using Rpg.Game.Rules;
 using Rpg.Localization;
 using Rpg.Systems.Srd521.Abilities;
 using Rpg.Systems.Srd521.Characters;
+using Rpg.Systems.Srd521.Combat;
 using Rpg.Systems.Srd521.Conditions;
 using Rpg.Systems.Srd521.Definitions;
 using Rpg.Systems.Srd521.Text;
@@ -11,8 +12,14 @@ using Rpg.Systems.Srd521.Text;
 namespace Rpg.Systems.Srd521.Game;
 
 /// <summary>SRD 5.2.1 side of the game master loop: rules guidance, GM actions and the player character.</summary>
-public sealed class Srd521GameRules(RulesCatalog catalog) : IGameRules
+public sealed class Srd521GameRules : IGameRules
 {
+    public Srd521GameRules(RulesCatalog catalog)
+    {
+        Catalog = catalog;
+        GmGuidelines = LocalizedText.Create(l => BaseGuidelines[l].TrimEnd() + "\n" + CombatGuidelines(l).TrimEnd());
+    }
+
     public const string RequestCheck = "request_check";
     public const string RequestSave = "request_save";
     public const string GiveItem = "give_item";
@@ -22,9 +29,11 @@ public sealed class Srd521GameRules(RulesCatalog catalog) : IGameRules
     public const string AwardXp = "award_xp";
     public const string StartCombat = "start_combat";
 
-    public static Srd521GameRules Instance { get; } = new(Srd521System.Instance.Catalog);
+    private static readonly Lazy<Srd521GameRules> LazyInstance = new(() => new(Srd521System.Instance.Catalog));
 
-    public RulesCatalog Catalog { get; } = catalog;
+    public static Srd521GameRules Instance => LazyInstance.Value;
+
+    public RulesCatalog Catalog { get; }
 
     public string SystemId => Srd521System.SystemId;
 
@@ -34,7 +43,13 @@ public sealed class Srd521GameRules(RulesCatalog catalog) : IGameRules
     public static IReadOnlyList<int> ExperienceThresholds { get; } =
         [0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000, 85000, 100000, 120000, 140000, 165000, 195000, 225000, 265000, 305000, 355000];
 
-    public LocalizedText GmGuidelines { get; } = new(
+    public LocalizedText GmGuidelines { get; }
+
+    public LocalizedText GmReminder { get; } = new(
+        "Combat : dès qu'un affrontement commence (le joueur attaque, ou une créature hostile attaque), utilise start_combat ; jamais request_check ni request_save pour une attaque.",
+        "Combat: as soon as a fight starts (the player attacks, or a hostile creature attacks), use start_combat; never request_check or request_save for an attack.");
+
+    private static readonly LocalizedText BaseGuidelines = new(
         """
         Règles (SRD 5.2.1) :
         - Test de caractéristique : d20 + modificateur contre un Degré de difficulté (DD). Degrés de difficulté courants : Très facile 5, Facile 10, Modérée 15, Difficile 20, Très difficile 25, Presque impossible 30.
@@ -57,6 +72,31 @@ public sealed class Srd521GameRules(RulesCatalog catalog) : IGameRules
         - Items: prefer SRD equipment names; a story item (key, letter…) is accepted under any name.
         - Coins: GP (gold piece), SP (silver piece), CP (copper piece).
         """);
+
+    private string CombatGuidelines(Language l)
+    {
+        var monsters = string.Join(", ", Catalog.Monsters.Values
+            .OrderBy(m => m.Experience).ThenBy(m => m.Name[l])
+            .Select(m => l.Pick($"{m.Name[l]} ({m.Experience} PX)", $"{m.Name[l]} ({m.Experience} XP)")));
+        return l.Pick(
+            $"""
+            - Combat : quand un affrontement éclate, utilise start_combat (une action par type d'adversaire) et arrête là ta narration. Le moteur joue tout le combat (initiative, attaques, dégâts, mort) : n'en décris pas l'issue, tu recevras un compte rendu à raconter.
+            - Adversaires disponibles : {monsters}. Si la créature exacte n'existe pas, prends la plus proche.
+            - Équilibre pour un personnage seul : budget de 50 (facile) à 100 PX (difficile) de monstres au niveau 1, 100 à 200 au niveau 2, 150 à 400 au niveau 3. Le combat n'est pas la seule issue : la fuite, la ruse ou la négociation restent possibles avant.
+            """,
+            $"""
+            - Combat: when a fight breaks out, use start_combat (one action per kind of enemy) and stop your narration there. The engine plays the whole fight (initiative, attacks, damage, death): do not describe its outcome, you will receive a report to narrate.
+            - Available enemies: {monsters}. If the exact creature does not exist, pick the closest one.
+            - Balance for a lone character: a budget of 50 (easy) to 100 XP (hard) of monsters at level 1, 100 to 200 at level 2, 150 to 400 at level 3. Fighting is not the only way: fleeing, cunning or negotiation remain possible beforehand.
+            """);
+    }
+
+    internal static IReadOnlyList<(CombatRange Range, LocalizedText Label)> Distances { get; } =
+    [
+        (CombatRange.Melee, new("au contact", "melee")),
+        (CombatRange.Near, new("proche", "near")),
+        (CombatRange.Far, new("loin", "far")),
+    ];
 
     internal static IReadOnlyList<(RollMode Mode, LocalizedText Label)> Modes { get; } =
     [
@@ -92,7 +132,8 @@ public sealed class Srd521GameRules(RulesCatalog catalog) : IGameRules
 
         return
         [
-            new(RequestCheck, new("Demande un test de caractéristique au personnage (le moteur lance le dé).", "Asks the character for an ability check (the engine rolls)."),
+            new(RequestCheck, new("Demande un test de caractéristique au personnage (le moteur lance le dé). Jamais pour une attaque : utilise start_combat.",
+                "Asks the character for an ability check (the engine rolls). Never for an attack: use start_combat."),
             [
                 new("test", GmSchema.Enum(tests), new("compétence, ou caractéristique seule", "skill, or ability alone")),
                 new("dc", GmSchema.Integer(5, 30), new("Degré de difficulté", "Difficulty Class")),
@@ -132,9 +173,12 @@ public sealed class Srd521GameRules(RulesCatalog catalog) : IGameRules
                 new("amount", GmSchema.Integer(1, 10000), new("PX", "XP")),
                 new("reason", GmSchema.String(), new("défi surmonté", "challenge overcome")),
             ]),
-            new(StartCombat, new("Un combat commence.", "A fight starts."),
+            new(StartCombat, new("Un combat commence contre un groupe d'adversaires (une action par type d'adversaire) ; le moteur le joue.",
+                "A fight starts against a group of enemies (one action per kind of enemy); the engine plays it."),
             [
-                new("enemies", GmSchema.String(), new("adversaires", "enemies")),
+                new("monster", GmSchema.Enum(Catalog.Monsters.Values.Select(m => m.Name[l]).Order()), new("type d'adversaire", "kind of enemy")),
+                new("count", GmSchema.Integer(1, 10), new("nombre", "how many")),
+                new("distance", GmSchema.Enum(Distances.Select(d => d.Label[l])), new("distance au personnage au début du combat", "distance to the character when the fight starts")),
             ]),
         ];
     }

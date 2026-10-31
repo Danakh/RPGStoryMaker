@@ -1,0 +1,160 @@
+using Rpg.Localization;
+using Rpg.Systems.Srd521.Text;
+
+namespace Rpg.Systems.Srd521.Combat;
+
+/// <summary>
+/// Text interface of a fight, shared by the CLI and the game master loop: player commands typed in either language
+/// ("attaque 1", "attack 1 2", "approche 2", "pointe"…), status of the player's turn and help.
+/// Enemies and attacks are designated by their number in the status lists (or by name).
+/// </summary>
+public static class FightCommands
+{
+    /// <summary>Runs one player command. Throws <see cref="LocalizedException"/> for an invalid command; returns false for "help".</summary>
+    public static bool Execute(Fight fight, string line)
+    {
+        var words = line.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (words.Length == 0)
+            return false;
+        var command = RulesText.Normalize(words[0]);
+        var rest = words.Skip(1).ToArray();
+        // "second souffle" / "second wind" are two words.
+        if (command == "second" && rest.Length > 0)
+            (command, rest) = (command + RulesText.Normalize(rest[0]), rest[1..]);
+
+        switch (command)
+        {
+            case "a" or "attaque" or "attaquer" or "attack":
+            {
+                var target = Target(fight, rest.ElementAtOrDefault(0));
+                fight.Attack(Weapon(fight, rest.ElementAtOrDefault(1), target, extra: false).Id, target.Id);
+                return true;
+            }
+            case "b" or "bonus" or "extra":
+            {
+                var target = Target(fight, rest.ElementAtOrDefault(0));
+                fight.LightExtraAttack(Weapon(fight, rest.ElementAtOrDefault(1), target, extra: true).Id, target.Id);
+                return true;
+            }
+            case "ap" or "approche" or "approcher" or "approach":
+                fight.Approach(Target(fight, rest.ElementAtOrDefault(0)).Id);
+                return true;
+            case "r" or "recule" or "reculer" or "retreat" or "fuite" or "fuir" or "flee":
+                fight.Retreat();
+                return true;
+            case "p" or "pointe" or "dash":
+                fight.Dash();
+                return true;
+            case "d" or "desengagement" or "disengage":
+                fight.Disengage();
+                return true;
+            case "e" or "esquive" or "dodge":
+                fight.Dodge();
+                return true;
+            case "s" or "secondsouffle" or "secondwind" or "sw":
+                fight.SecondWind();
+                return true;
+            case "f" or "fin" or "end":
+                fight.EndTurn();
+                return true;
+            case "auto":
+                CombatTactics.PlayPlayerTurn(fight);
+                return true;
+            case "aide" or "help" or "h" or "?":
+                return false;
+            default:
+                throw new LocalizedException($"Commande de combat inconnue : « {words[0]} » (aide pour la liste).", $"Unknown combat command: \"{words[0]}\" (help for the list).");
+        }
+    }
+
+    /// <summary>Header of the player's turn: hit points, movement, available actions; then enemies and attacks, numbered.</summary>
+    public static LocalizedText Status(Fight fight) => LocalizedText.Create(l =>
+    {
+        var pc = fight.Player;
+        var flags = new List<string>();
+        if (!pc.ActionUsed || pc.AttacksLeft > 0) flags.Add(l.Pick("Action", "Action"));
+        if (!pc.BonusActionUsed) flags.Add(l.Pick("Action Bonus", "Bonus Action"));
+        if (!pc.ReactionUsed) flags.Add(l.Pick("Réaction", "Reaction"));
+        var conditions = pc.Conditions.Active.Select(c => RulesText.Name(c)[l]).ToList();
+        var lines = new List<string>
+        {
+            $"— Round {fight.Round} — {pc.Name[l]}{l.Pick(" : ", ": ")}{pc.HitPoints}/{pc.MaxHitPoints} {l.Pick("PV", "HP")}, {l.Pick("CA", "AC")} {pc.ArmorClass}, "
+            + l.Pick("déplacement ", "movement ") + RulesText.Distance(pc.MovementLeft, l)
+            + (flags.Count > 0 ? $" — {l.Pick("disponible", "available")}{l.Pick(" : ", ": ")}{string.Join(", ", flags)}" : "")
+            + (conditions.Count > 0 ? $" — {string.Join(", ", conditions)}" : "")
+            + (fight.RemainingSecondWinds > 0 ? l.Pick($" — Second souffle ×{fight.RemainingSecondWinds}", $" — Second Wind ×{fight.RemainingSecondWinds}") : ""),
+            l.Pick("Adversaires :", "Enemies:"),
+        };
+        int i = 1;
+        foreach (var enemy in fight.Enemies)
+        {
+            var state = enemy.Dead
+                ? l.Pick("mort", "dead")
+                : $"{enemy.HitPoints}/{enemy.MaxHitPoints} {l.Pick("PV", "HP")}, {l.Pick("CA", "AC")} {enemy.ArmorClass}, {enemy.Range.Name()[l]}"
+                  + string.Concat(enemy.Conditions.Active.Select(c => ", " + RulesText.Name(c)[l]));
+            lines.Add($"  {i++}. {enemy.Name[l]} — {state}");
+        }
+        lines.Add(l.Pick("Attaques :", "Attacks:"));
+        i = 1;
+        foreach (var option in fight.AttacksOf(pc))
+            lines.Add($"  {i++}. {option.Describe()[l]}");
+        return string.Join("\n", lines);
+    });
+
+    public static LocalizedText Help { get; } = new(
+        """
+        Commandes de combat (n° = numéro dans les listes) :
+          attaque <adversaire> [arme]     (a)  action Attaque ; arme : la meilleure par défaut
+          bonus <adversaire> [arme]       (b)  attaque supplémentaire avec une autre arme Légère
+          approche <adversaire>           (ap) se rapprocher d’un cran (contact ← proche ← loin)
+          recule                          (r)  s’éloigner de tous ; fuite si tous sont loin
+          pointe (p), désengagement (d), esquive (e), second souffle (s)
+          fin (f) : fin du tour ; auto : jouer ce tour automatiquement
+        """,
+        """
+        Combat commands (# = number in the lists):
+          attack <enemy> [weapon]         (a)  Attack action; weapon: the best one by default
+          bonus <enemy> [weapon]          (b)  extra attack with another Light weapon
+          approach <enemy>                (ap) move one band closer (melee ← near ← far)
+          retreat                         (r)  move away from everyone; escape when all are far
+          dash (p), disengage (d), dodge (e), second wind (s)
+          end (f): end the turn; auto: play this turn automatically
+        """);
+
+    private static Combatant Target(Fight fight, string? text)
+    {
+        var living = fight.Enemies.Where(e => !e.Dead).ToList();
+        if (text is null)
+            return living.Count == 1 ? living[0] : throw new LocalizedException("Précisez l’adversaire (numéro).", "Specify the enemy (number).");
+        if (int.TryParse(text, out var number) && number >= 1 && number <= fight.Enemies.Count)
+            return fight.Enemies[number - 1];
+        var key = RulesText.Normalize(text);
+        return fight.Enemies.FirstOrDefault(e => !e.Dead && (e.Id == text || RulesText.Normalize(e.Name.French) == key || RulesText.Normalize(e.Name.English) == key))
+            ?? throw new LocalizedException($"Adversaire inconnu : « {text} ».", $"Unknown enemy: \"{text}\".");
+    }
+
+    private static AttackOption Weapon(Fight fight, string? text, Combatant target, bool extra)
+    {
+        var pc = fight.Player;
+        var options = fight.AttacksOf(pc);
+        if (text is not null)
+        {
+            if (int.TryParse(text, out var number) && number >= 1 && number <= options.Count)
+                return options[number - 1];
+            var key = RulesText.Normalize(text);
+            return options.FirstOrDefault(o => o.Id == text
+                    || RulesText.Normalize(o.Name.French).StartsWith(key, StringComparison.Ordinal)
+                    || RulesText.Normalize(o.Name.English).StartsWith(key, StringComparison.Ordinal))
+                ?? throw new LocalizedException($"Arme inconnue : « {text} ».", $"Unknown weapon: \"{text}\".");
+        }
+        var usable = options.Where(o => fight.CheckAttack(pc, o, target) is null && (!extra || fight.CanLightExtraAttack(pc, o) is null)).ToList();
+        if (usable.Count == 0)
+        {
+            if (extra && options.Select(o => fight.CanLightExtraAttack(pc, o)).FirstOrDefault(r => r is not null) is { } reason)
+                throw new LocalizedException(reason);
+            throw new LocalizedException(fight.CheckAttack(pc, options[0], target)
+                ?? new LocalizedText("Aucune arme utilisable.", "No usable weapon."));
+        }
+        return usable.MaxBy(o => fight.ExpectedDamage(pc, o, target, Fight.RangeBetween(pc, target)))!;
+    }
+}

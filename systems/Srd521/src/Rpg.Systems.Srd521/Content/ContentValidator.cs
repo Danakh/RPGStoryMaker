@@ -135,6 +135,9 @@ public static class ContentValidator
         foreach (var feat in catalog.Feats.Values)
             CheckGrants(feat.Grants, $"Feat {feat.Id}");
 
+        foreach (var monster in catalog.Monsters.Values)
+            CheckMonster(monster, errors);
+
         return errors;
 
         void CheckEquipment(IReadOnlyList<EquipmentOption> options, string context, IReadOnlyList<Grant> grants)
@@ -165,4 +168,51 @@ public static class ContentValidator
             }
         }
     }
+    private static void CheckMonster(MonsterDefinition monster, List<string> errors)
+    {
+        var context = $"Monster {monster.Id}";
+        if (ChallengeRatings.ExperienceFor(monster.ChallengeRating) is not { } xp)
+            errors.Add($"{context}: unknown challenge rating \"{monster.ChallengeRating}\".");
+        else if (monster.Experience != xp && !(monster.ChallengeRating == "0" && monster.Experience == 0))
+            errors.Add($"{context}: CR {monster.ChallengeRating} is worth {xp} XP, not {monster.Experience}.");
+
+        if (TryParseDice(monster.HitDice, $"{context} hit dice", errors) is { } hitDice && Average(hitDice) != monster.HitPoints)
+            errors.Add($"{context}: {monster.HitPoints} HP does not match the average of {monster.HitDice} ({Average(hitDice)}).");
+        if (monster.ArmorClass is < 1 or > 30 || monster.Speed < 0)
+            errors.Add($"{context}: invalid AC or speed.");
+        if (monster.Attacks.Count == 0)
+            errors.Add($"{context}: at least one attack expected.");
+        if (monster.Attacks.Select(a => a.Id).Distinct().Count() != monster.Attacks.Count)
+            errors.Add($"{context}: duplicate attack ids.");
+        foreach (var trait in monster.Traits.OfType<MultiattackTrait>().Where(t => t.Count < 2))
+            errors.Add($"{context}: multiattack with fewer than two attacks.");
+
+        foreach (var attack in monster.Attacks)
+        {
+            var attackContext = $"{context} / {attack.Id}";
+            TryParseDice(attack.Damage, attackContext, errors);
+            if (attack.ExtraDamageWithAdvantage is { } extra)
+                TryParseDice(extra, attackContext, errors);
+            if (attack.IsRanged && (attack.RangeNormal is not > 0 || attack.RangeLong is not { } longRange || longRange < attack.RangeNormal))
+                errors.Add($"{attackContext}: ranged attacks need a normal and a long range.");
+            if ((attack.ConditionOnHit is null) != (attack.ConditionOnHitMaxSize is null))
+                errors.Add($"{attackContext}: conditionOnHit and conditionOnHitMaxSize go together.");
+        }
+    }
+
+    private static DiceExpression? TryParseDice(string text, string context, List<string> errors)
+    {
+        if (DiceExpression.TryParse(text, out var expression, out var error))
+            return expression;
+        errors.Add($"{context}: {error?.English ?? text}");
+        return null;
+    }
+
+    /// <summary>Average rounded down, as in stat blocks: "3d6" = 10, "2d8+2" = 11.</summary>
+    private static int Average(DiceExpression expression) => (int)Math.Floor(expression.Terms.Sum(t => t switch
+    {
+        DiceTerm d => t.Sign * d.Count * (d.Sides + 1) / 2.0,
+        ConstantTerm c => t.Sign * (double)c.Value,
+        _ => 0,
+    }));
 }

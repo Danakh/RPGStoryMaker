@@ -17,12 +17,18 @@ public enum GameOutputKind
     Roll,
     /// <summary>Something went wrong but the game goes on (rejected action, GM answer not understood…).</summary>
     Warning,
+    /// <summary>What happens in an encounter (attacks, damage…), resolved by the rule system.</summary>
+    Encounter,
 }
 
 public sealed record GameOutput(GameOutputKind Kind, LocalizedText Text);
 
-/// <summary>What happened during one engine call. When <see cref="PendingRolls"/> is not empty, the player must confirm the rolls (<see cref="GameEngine.RollAsync"/>) before acting again.</summary>
-public sealed record TurnOutcome(IReadOnlyList<GameOutput> Outputs, IReadOnlyList<PendingRoll> PendingRolls);
+/// <summary>
+/// What happened during one engine call. When <see cref="PendingRolls"/> is not empty, the player must confirm the rolls
+/// (<see cref="GameEngine.RollAsync"/>) before acting again; when <see cref="InEncounter"/>, the player's inputs are
+/// encounter commands (<see cref="GameEngine.ActAsync"/>).
+/// </summary>
+public sealed record TurnOutcome(IReadOnlyList<GameOutput> Outputs, IReadOnlyList<PendingRoll> PendingRolls, bool InEncounter = false);
 
 public sealed record GameEngineOptions
 {
@@ -65,6 +71,12 @@ public sealed class GameEngine
         _options = options ?? new GameEngineOptions();
         _random = SeededRandomSource.FromState(session.Random);
         Character = rules.LoadCharacter(session.Character);
+        if (session.Encounter is { } encounter)
+        {
+            Encounter = Character.LoadEncounter(encounter, _random);
+            // Lines produced before the save were already shown.
+            Encounter.TakeNewLines();
+        }
         _actions = [.. WorldActions.Definitions(session.Language), .. rules.Actions(session.Language)];
         var types = _actions.Select(a => a.Type).ToList();
         if (types.Distinct(StringComparer.Ordinal).Count() != types.Count)
@@ -75,6 +87,9 @@ public sealed class GameEngine
     public GameSession Session { get; }
 
     public IPlayerCharacter Character { get; }
+
+    /// <summary>Encounter in progress (a fight): the player's inputs go to <see cref="ActAsync"/>.</summary>
+    public IEncounter? Encounter { get; private set; }
 
     public IReadOnlyList<GmActionDefinition> Actions => _actions;
 
@@ -100,6 +115,8 @@ public sealed class GameEngine
             throw new ArgumentException("The player's input is empty.", nameof(text));
         if (Session.PendingRolls.Count > 0)
             throw new InvalidOperationException("Rolls are pending: call RollAsync first.");
+        if (Encounter is not null)
+            throw new InvalidOperationException("An encounter is in progress: call ActAsync.");
 
         Session.Turn++;
         text = text.Trim();
@@ -134,6 +151,55 @@ public sealed class GameEngine
         return Outcome(outputs);
     }
 
+    /// <summary>
+    /// A command of the player during an encounter, resolved by the rule system without the GM.
+    /// When the encounter ends, its report is sent to the GM, who narrates the outcome.
+    /// Invalid commands give a warning and change nothing.
+    /// </summary>
+    public async Task<TurnOutcome> ActAsync(string command, CancellationToken cancellationToken = default)
+    {
+        if (Encounter is null)
+            throw new InvalidOperationException("No encounter in progress.");
+        if (string.IsNullOrWhiteSpace(command))
+            throw new ArgumentException("The command is empty.", nameof(command));
+
+        var outputs = new List<GameOutput>();
+        command = command.Trim();
+        try
+        {
+            if (!Encounter.Act(command))
+            {
+                outputs.Add(new GameOutput(GameOutputKind.Note, Encounter.Help));
+                return Outcome(outputs);
+            }
+        }
+        catch (LocalizedException ex)
+        {
+            outputs.Add(new GameOutput(GameOutputKind.Warning, ex.Text));
+            return Outcome(outputs);
+        }
+
+        Session.Turn++;
+        var lines = Encounter.TakeNewLines();
+        outputs.AddRange(lines.Select(line => new GameOutput(GameOutputKind.Encounter, line)));
+        Log(new EncounterActed(command, lines));
+        if (Encounter.IsOver)
+            await EndEncounterAsync(outputs, cancellationToken);
+        else
+            Sync();
+        return Outcome(outputs);
+    }
+
+    private async Task EndEncounterAsync(List<GameOutput> outputs, CancellationToken cancellationToken)
+    {
+        var report = Encounter!.Report;
+        Encounter = null;
+        Log(new EncounterEnded(report));
+        Sync();
+        Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, GmPrompts.EncounterOver(Language, report[Language])));
+        await GmStepAsync(outputs, 0, cancellationToken);
+    }
+
     private async Task GmStepAsync(List<GameOutput> outputs, int followUp, CancellationToken cancellationToken)
     {
         var warnings = new List<GameOutput>();
@@ -147,6 +213,7 @@ public sealed class GameEngine
         outputs.AddRange(warnings);
 
         var reports = new List<string>();
+        var encounter = new List<(GmAction Action, LocalizedText Description)>();
         bool needsFollowUp = false;
         GmAction? end = null;
         foreach (var action in response.Actions)
@@ -177,6 +244,9 @@ public sealed class GameEngine
                     Session.PendingRolls.Add(new PendingRoll(action, roll.Description));
                     Log(new RollRequested(action.Type, roll.Description));
                     break;
+                case GmEncounterRequired required:
+                    encounter.Add((action, required.Description));
+                    break;
                 case GmActionRejected rejected:
                     outputs.Add(new GameOutput(GameOutputKind.Warning, rejected.Reason));
                     reports.Add(Language.Pick($"Action {action.Type} refusée : ", $"Action {action.Type} rejected: ") + rejected.Reason[Language]);
@@ -188,6 +258,30 @@ public sealed class GameEngine
 
         if (reports.Count > 0)
             Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, GmPrompts.Results(Language, reports)));
+
+        // An encounter starts once the whole answer is applied; rolls and scene ends of the same answer are dropped.
+        if (encounter.Count > 0 && Encounter is null)
+        {
+            foreach (var pending in Session.PendingRolls)
+            {
+                var reason = new LocalizedText($"Jet annulé par le combat : {pending.Description.French}", $"Roll cancelled by the fight: {pending.Description.English}");
+                outputs.Add(new GameOutput(GameOutputKind.Warning, reason));
+                Log(new ActionRejected(pending.Action.Type, reason));
+            }
+            Session.PendingRolls.Clear();
+
+            var descriptions = encounter.Select(e => e.Description).ToList();
+            outputs.AddRange(descriptions.Select(d => new GameOutput(GameOutputKind.Note, d)));
+            Encounter = Character.StartEncounter(encounter.Select(e => e.Action).ToList(), _random);
+            var lines = Encounter.TakeNewLines();
+            outputs.AddRange(lines.Select(line => new GameOutput(GameOutputKind.Encounter, line)));
+            Log(new EncounterStarted(descriptions, lines));
+            if (Encounter.IsOver)
+                await EndEncounterAsync(outputs, cancellationToken);
+            else
+                Sync();
+            return;
+        }
 
         // Rolls are resolved in the current scene; a scene end requested along with them is dropped.
         if (Session.PendingRolls.Count > 0)
@@ -315,7 +409,10 @@ public sealed class GameEngine
             messages.Insert(1, LlmMessage.User(continuation));
         if (messages[^1].Role != LlmRole.User)
             messages.Add(LlmMessage.User(continuation));
-        messages[^1] = messages[^1] with { Content = messages[^1].Content + "\n\n" + GmPrompts.Reminder(Language, Character.Name) };
+        var reminder = GmPrompts.Reminder(Language, Character.Name);
+        if (_rules.GmReminder[Language] is { Length: > 0 } systemReminder)
+            reminder += " " + systemReminder;
+        messages[^1] = messages[^1] with { Content = messages[^1].Content + "\n\n" + reminder };
         return messages;
     }
 
@@ -357,10 +454,11 @@ public sealed class GameEngine
     private void Sync()
     {
         Session.Character = Character.Save();
+        Session.Encounter = Encounter?.Save();
         Session.Random = _random.GetState();
     }
 
     private void Log(GameEvent gameEvent) => Session.Log.Add(gameEvent with { Turn = Session.Turn });
 
-    private TurnOutcome Outcome(List<GameOutput> outputs) => new(outputs, [.. Session.PendingRolls]);
+    private TurnOutcome Outcome(List<GameOutput> outputs) => new(outputs, [.. Session.PendingRolls], Encounter is not null);
 }

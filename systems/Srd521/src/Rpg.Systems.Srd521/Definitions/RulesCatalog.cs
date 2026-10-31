@@ -9,6 +9,7 @@ public sealed class RulesCatalog
     public IReadOnlyDictionary<string, ClassDefinition> Classes { get; }
     public IReadOnlyDictionary<string, FeatDefinition> Feats { get; }
     public IReadOnlyDictionary<string, LanguageDefinition> Languages { get; }
+    public IReadOnlyDictionary<string, MonsterDefinition> Monsters { get; }
 
     public RulesCatalog(
         IEnumerable<ItemDefinition> items,
@@ -16,7 +17,8 @@ public sealed class RulesCatalog
         IEnumerable<BackgroundDefinition> backgrounds,
         IEnumerable<ClassDefinition> classes,
         IEnumerable<FeatDefinition> feats,
-        IEnumerable<LanguageDefinition> languages)
+        IEnumerable<LanguageDefinition> languages,
+        IEnumerable<MonsterDefinition>? monsters = null)
     {
         Items = Index(items, i => i.Id, "item");
         Species = Index(species, s => s.Id, "species");
@@ -24,6 +26,7 @@ public sealed class RulesCatalog
         Classes = Index(classes, c => c.Id, "class");
         Feats = Index(feats, f => f.Id, "feat");
         Languages = Index(languages, l => l.Id, "language");
+        Monsters = Index(monsters ?? [], m => m.Id, "monster");
     }
 
     public T Item<T>(string id) where T : ItemDefinition =>

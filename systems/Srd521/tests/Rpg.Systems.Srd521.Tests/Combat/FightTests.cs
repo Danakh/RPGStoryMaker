@@ -1,0 +1,343 @@
+using System.Text.Json;
+using Rpg.Core.Dice;
+using Rpg.Localization;
+using Rpg.Systems.Srd521.Abilities;
+using Rpg.Systems.Srd521.Characters;
+using Rpg.Systems.Srd521.Combat;
+using Rpg.Systems.Srd521.Conditions;
+using Rpg.Systems.Srd521.Content;
+using Rpg.Systems.Srd521.Definitions;
+
+namespace Rpg.Systems.Srd521.Tests.Combat;
+
+public class FightTests
+{
+    private static readonly RulesCatalog Catalog = ContentLoader.LoadSrd();
+
+    /// <summary>Halfling Rogue: DEX 17, 10 HP, AC 14 (leather), daggers ×2, shortsword, shortbow; masteries Dagger (Nick), Shortbow (Vex).</summary>
+    internal static CharacterSheet Pip()
+    {
+        var sheet = new CharacterSheet
+        {
+            Id = "pip",
+            Name = "Pip",
+            SpeciesId = "halfling",
+            BackgroundId = "criminal",
+            ClassId = "rogue",
+            BaseAbilityScores = new AbilityScores(Strength: 8, Dexterity: 15, Constitution: 14, Intelligence: 12, Wisdom: 13, Charisma: 10),
+            AbilityIncreases = new Dictionary<Ability, int> { [Ability.Dexterity] = 2, [Ability.Constitution] = 1 },
+            Choices = new Dictionary<string, IReadOnlyList<string>>
+            {
+                ["creation.languages"] = ["halfling", "elvish"],
+                ["class.rogue.skills"] = ["Acrobatics", "Perception", "Investigation", "Deception"],
+                ["class.rogue.expertise"] = ["Stealth", "Perception"],
+                ["class.rogue.language"] = ["draconic"],
+                ["class.rogue.weaponMastery"] = ["dagger", "shortbow"],
+            },
+        };
+        return CharacterCreation.WithFullHitPoints(CharacterCreation.ApplyStartingEquipment(sheet, Catalog, "A", "A"), Catalog);
+    }
+
+    /// <summary>Dwarf Fighter: STR 17, 13 HP, AC 17 (chain mail + Defense), greatsword (Graze), flail (Sap), javelins (Slow).</summary>
+    internal static CharacterSheet Thorin(string fightingStyle = "fighting-style-defense")
+    {
+        var sheet = new CharacterSheet
+        {
+            Id = "thorin",
+            Name = "Thorin",
+            SpeciesId = "dwarf",
+            BackgroundId = "soldier",
+            ClassId = "fighter",
+            BaseAbilityScores = new AbilityScores(Strength: 15, Dexterity: 13, Constitution: 14, Intelligence: 10, Wisdom: 12, Charisma: 8),
+            AbilityIncreases = new Dictionary<Ability, int> { [Ability.Strength] = 2, [Ability.Constitution] = 1 },
+            Choices = new Dictionary<string, IReadOnlyList<string>>
+            {
+                ["creation.languages"] = ["dwarvish", "giant"],
+                ["background.soldier.gamingSet"] = ["dice-set"],
+                ["class.fighter.skills"] = ["Perception", "Survival"],
+                ["class.fighter.fightingStyle"] = [fightingStyle],
+                ["class.fighter.weaponMastery"] = ["greatsword", "flail", "javelin"],
+            },
+        };
+        return CharacterCreation.WithFullHitPoints(CharacterCreation.ApplyStartingEquipment(sheet, Catalog, "A", "A"), Catalog);
+    }
+
+    private static Fight Start(CharacterSheet sheet, string monster, CombatRange range, params int[] dice) =>
+        Fight.Start(Catalog, sheet, [new EnemyGroup(monster, 1, range)], new ScriptedRandomSource(dice));
+
+    private static string Text(Fight fight) => string.Join("\n", fight.Log.Select(e => e.Text.French));
+
+    [Fact]
+    public void Monsters_AreLoadedWithTheirStatBlocks()
+    {
+        Assert.Equal(11, Catalog.Monsters.Count);
+        var goblin = Catalog.Monsters["goblin-warrior"];
+        Assert.Equal(("Combattant gobelin", "Goblin Warrior"), (goblin.Name.French, goblin.Name.English));
+        Assert.Equal((15, 10, 50, "1/4"), (goblin.ArmorClass, goblin.HitPoints, goblin.Experience, goblin.ChallengeRating));
+        Assert.True(goblin.Has<NimbleEscapeTrait>());
+        Assert.Equal(0, Catalog.Monsters["zombie"].SavingThrow(Ability.Wisdom));
+        Assert.Equal(5, Catalog.Monsters["giant-rat"].SavingThrow(Ability.Dexterity));
+        Assert.Equal(2, Catalog.Monsters["goblin-boss"].Traits.OfType<MultiattackTrait>().Single().Count);
+    }
+
+    [Theory]
+    [InlineData(1, 1, EncounterDifficultyLevel.Low)]
+    [InlineData(1, 2, EncounterDifficultyLevel.High)]
+    [InlineData(1, 3, EncounterDifficultyLevel.BeyondHigh)]
+    [InlineData(3, 4, EncounterDifficultyLevel.Moderate)]
+    public void EncounterDifficulty_UsesTheXpBudgetOfALoneCharacter(int level, int goblins, EncounterDifficultyLevel expected)
+    {
+        var difficulty = EncounterDifficulty.Evaluate([level], Enumerable.Repeat(Catalog.Monsters["goblin-warrior"], goblins));
+        Assert.Equal(expected, difficulty.Level);
+    }
+
+    [Fact]
+    public void Encounters_ParseGroupsInEitherLanguage()
+    {
+        var groups = Encounters.Parse(Catalog, "2 goblin-warrior, Loup:loin, 3x squelettes");
+        Assert.Equal(
+            [new EnemyGroup("goblin-warrior", 2, CombatRange.Near), new EnemyGroup("wolf", 1, CombatRange.Far), new EnemyGroup("skeleton", 3, CombatRange.Near)],
+            groups);
+        Assert.Equal("goblin-warrior", Encounters.FindMonster(Catalog, "Combattant gobelin")!.Id);
+        var error = Assert.Throws<LocalizedException>(() => Encounters.Parse(Catalog, "dragon"));
+        Assert.Contains("Combattant gobelin", error.Text.French);
+    }
+
+    [Fact]
+    public void AttackOptions_ComeFromTheCharactersWeapons()
+    {
+        var fight = Start(Pip(), "zombie", CombatRange.Near, 20, 5);
+        var options = fight.AttacksOf(fight.Player).ToDictionary(o => o.Id);
+
+        Assert.Equal(["dagger", "dagger-thrown", "shortsword", "shortbow", "unarmed-strike"], options.Keys);
+        var dagger = options["dagger"];
+        Assert.Equal((5, 3, WeaponMastery.Nick, true, true), (dagger.BuildTest().TotalModifier, dagger.DamageBonus, dagger.Mastery, dagger.Light, dagger.FinesseOrRanged));
+        Assert.Equal("Dague (+5, 1d4+3 perforants, corps à corps, Coup double)", dagger.Describe().French);
+        Assert.Equal((80, 320, WeaponMastery.Vex), (options["shortbow"].RangeNormal, options["shortbow"].RangeLong, options["shortbow"].Mastery));
+        Assert.Null(options["shortsword"].Mastery);
+        // Unarmed Strike: Strength + Proficiency to hit, 1 + Strength damage.
+        Assert.Equal((1, 0), (options["unarmed-strike"].BuildTest().TotalModifier, options["unarmed-strike"].DamageBonus));
+    }
+
+    [Fact]
+    public void Archery_AddsTwoToRangedAttacksOnly()
+    {
+        var fight = Start(Thorin("fighting-style-archery"), "zombie", CombatRange.Near, 20, 5);
+        var options = fight.AttacksOf(fight.Player).ToDictionary(o => o.Id);
+        Assert.Equal(5, options["greatsword"].BuildTest().TotalModifier);       // STR +3, proficiency +2
+        Assert.Equal(5, options["javelin-thrown"].BuildTest().TotalModifier);   // thrown melee weapon: not a Ranged weapon
+        Assert.True(options["greatsword"].TwoHandedMelee);
+    }
+
+    [Fact]
+    public void Initiative_OrdersTheTurns_AndMonstersActingFirstPlayBeforeThePlayer()
+    {
+        // Pip 2 + 3 = 5, zombie 20 − 2 = 18: the zombie (near, speed 20 ft) dashes into melee.
+        var fight = Start(Pip(), "zombie", CombatRange.Near, 2, 20);
+        Assert.Equal(["zombie", "pc"], fight.Order.Select(c => c.Id));
+        Assert.Same(fight.Player, fight.Current);
+        Assert.Equal(CombatRange.Melee, fight.Enemies[0].Range);
+        Assert.Contains("Zombi entreprend l’action Pointe.", Text(fight));
+    }
+
+    [Fact]
+    public void Attack_HitsAgainstArmorClass_AndRollsDamage()
+    {
+        var fight = Start(Pip(), "zombie", CombatRange.Melee, 20, 1, /* attack */ 10, /* 1d4 */ 3, /* zombie slam */ 15, /* 1d8 */ 4);
+        fight.Attack("dagger", "zombie");
+        Assert.Equal(15 - 6, fight.Enemies[0].HitPoints);
+        Assert.Contains("Pip → Zombi, Dague : [10] +3 Dex +2 Maîtrise = 15 contre CA 8 → touché", Text(fight));
+
+        fight.EndTurn();
+        Assert.Equal(10 - 5, fight.Player.HitPoints);
+        Assert.Same(fight.Player, fight.Current);
+        Assert.Equal(2, fight.Round);
+    }
+
+    [Fact]
+    public void CriticalHit_DoublesTheDamageDice()
+    {
+        var fight = Start(Pip(), "zombie", CombatRange.Melee, 20, 1, 20, 4, 4);
+        fight.Attack("dagger", "zombie");
+        Assert.Equal(15 - 11, fight.Enemies[0].HitPoints);
+        Assert.Contains("Coup critique !", Text(fight));
+        Assert.Contains("2d4 [4, 4] +3 = 11", Text(fight));
+    }
+
+    [Fact]
+    public void Nick_MakesTheLightExtraAttackWithoutTheBonusAction_AndWithoutTheAbilityModifier()
+    {
+        var fight = Start(Pip(), "zombie", CombatRange.Melee, 20, 1, 10, 2, 10, 2);
+        fight.Attack("dagger", "zombie");
+        fight.LightExtraAttack("dagger", "zombie");
+
+        Assert.Equal(15 - 5 - 2, fight.Enemies[0].HitPoints);
+        Assert.False(fight.Player.BonusActionUsed);
+        Assert.Throws<LocalizedException>(() => fight.LightExtraAttack("dagger", "zombie"));
+    }
+
+    [Fact]
+    public void Vulnerability_DoublesTheDamage()
+    {
+        // Flail 1d8 + 3 Bludgeoning against a skeleton (vulnerable): (5 + 3) × 2 = 16.
+        var fight = Start(Thorin(), "skeleton", CombatRange.Melee, 20, 1, 15, 5);
+        fight.Attack("flail", "skeleton");
+
+        Assert.True(fight.Enemies[0].Dead);
+        Assert.Equal(CombatOutcome.Victory, fight.Outcome);
+        Assert.Equal(50, fight.ExperienceEarned);
+        Assert.Contains("vulnérabilité (contondants) → 16", Text(fight));
+    }
+
+    [Fact]
+    public void UndeadFortitude_KeepsTheZombieAtOneHitPointOnASuccessfulSave()
+    {
+        // Greatsword 2d6 [6, 6] + 3 = 15: the zombie drops to 0, then saves (17 + 3 vs DC 20).
+        var fight = Start(Thorin(), "zombie", CombatRange.Melee, 20, 1, 15, 6, 6, 17);
+        fight.Attack("greatsword", "zombie");
+
+        Assert.Equal(1, fight.Enemies[0].HitPoints);
+        Assert.False(fight.Enemies[0].Dead);
+        Assert.Contains("Robustesse de la non-vie", Text(fight));
+    }
+
+    [Fact]
+    public void Graze_DealsTheAbilityModifierOnAMiss()
+    {
+        var fight = Start(Thorin(), "goblin-warrior", CombatRange.Melee, 20, 1, 2);
+        fight.Attack("greatsword", "goblin-warrior");
+        Assert.Equal(10 - 3, fight.Enemies[0].HitPoints);
+        Assert.Contains("Écorchure : 3", Text(fight));
+    }
+
+    [Fact]
+    public void Sap_GivesDisadvantageOnTheTargetsNextAttack()
+    {
+        var fight = Start(Thorin(), "goblin-warrior", CombatRange.Melee, 20, 1, /* flail */ 15, 1, /* goblin: disadvantage */ 18, 3);
+        fight.Attack("flail", "goblin-warrior");
+        fight.EndTurn();
+        Assert.Contains("Combattant gobelin → Thorin, Cimeterre [Désavantage : Sape] : [(18), 3]", Text(fight));
+    }
+
+    [Fact]
+    public void PackTactics_GivesAdvantage_AndTheWolfBiteKnocksProne()
+    {
+        var fight = Fight.Start(Catalog, Pip(), [new EnemyGroup("wolf", 2, CombatRange.Melee)],
+            new ScriptedRandomSource(2, 20, 19, /* wolf 1 */ 10, 15, 3, /* wolf 2 */ 1, 1));
+
+        var text = Text(fight);
+        Assert.Contains("Loup 1 → Pip, Morsure [Avantage : Tactique de meute] : [10, (15)]", text.Replace("[(10), 15]", "[10, (15)]"));
+        Assert.Contains("Pip subit l’état À terre", text);
+        Assert.Equal(10 - 5, fight.Player.HitPoints);
+        // Pip stood up at the start of the turn, for half the speed.
+        Assert.False(fight.Player.Conditions.Has(Condition.Prone));
+        Assert.Equal(15, fight.Player.MovementLeft);
+    }
+
+    [Fact]
+    public void LeavingMelee_ProvokesAnOpportunityAttack_UnlessDisengaged()
+    {
+        var fight = Start(Pip(), "goblin-warrior", CombatRange.Melee, 20, 1, 15, 4);
+        fight.Retreat();
+        Assert.Equal(10 - 6, fight.Player.HitPoints);
+        Assert.Equal(CombatRange.Near, fight.Enemies[0].Range);
+        Assert.Contains("(attaque d’Opportunité)", Text(fight));
+
+        var careful = Start(Pip(), "goblin-warrior", CombatRange.Melee, 20, 1);
+        careful.Disengage();
+        careful.Retreat();
+        Assert.Equal(10, careful.Player.HitPoints);
+        Assert.Equal(CombatRange.Near, careful.Enemies[0].Range);
+    }
+
+    [Fact]
+    public void Movement_IsLimitedBySpeed_AndDashDoublesIt()
+    {
+        var fight = Start(Pip(), "zombie", CombatRange.Far, 20, 1);
+        fight.Approach("zombie");                     // far → near: 30 ft
+        Assert.Throws<LocalizedException>(() => fight.Approach("zombie"));
+        fight.Dash();
+        fight.Approach("zombie");                     // near → melee: 25 ft
+        Assert.Equal(CombatRange.Melee, fight.Enemies[0].Range);
+        Assert.Equal(5, fight.Player.MovementLeft);
+    }
+
+    [Fact]
+    public void RetreatingWhenEveryEnemyIsFar_Escapes()
+    {
+        var fight = Start(Pip(), "zombie", CombatRange.Far, 20, 1);
+        fight.Retreat();
+        Assert.Equal(CombatOutcome.Escaped, fight.Outcome);
+        Assert.Equal(0, fight.ExperienceEarned);
+    }
+
+    [Fact]
+    public void DroppingToZero_StartsDeathSaves_AndANatural20Revives()
+    {
+        var hurt = Pip() with { CurrentHitPoints = 1 };
+        var fight = Start(hurt, "goblin-warrior", CombatRange.Near, 2, 20, /* shortbow */ 15, 3, /* death save */ 20);
+
+        Assert.Equal(1, fight.Player.HitPoints);
+        Assert.False(fight.Player.Conditions.Has(Condition.Unconscious));
+        Assert.Same(fight.Player, fight.Current);
+        Assert.Contains("tombe Inconscient", Text(fight));
+        Assert.Contains("20 naturel", Text(fight));
+    }
+
+    [Fact]
+    public void ThreeDeathSaveFailures_Kill()
+    {
+        var hurt = Pip() with { CurrentHitPoints = 1 };
+        var fight = Start(hurt, "goblin-warrior", CombatRange.Near, 2, 20, 15, 3, 5, 5, 5);
+
+        Assert.True(fight.Player.Dead);
+        Assert.Equal(CombatOutcome.Defeat, fight.Outcome);
+        Assert.Equal(0, fight.ResultingSheet.CurrentHitPoints);
+    }
+
+    [Fact]
+    public void SecondWind_HealsAndUsesABonusAction()
+    {
+        var fight = Start(Thorin() with { CurrentHitPoints = 3 }, "zombie", CombatRange.Far, 20, 1, 7);
+        Assert.Equal(2, fight.RemainingSecondWinds);
+        fight.SecondWind();
+
+        Assert.Equal(3 + 7 + 1, fight.Player.HitPoints);
+        Assert.Equal(1, fight.RemainingSecondWinds);
+        Assert.Throws<LocalizedException>(fight.SecondWind);
+        Assert.Equal(1, fight.ResultingSheet.ExpendedUses[CharacterStats.SecondWindId]);
+    }
+
+    [Fact]
+    public void AutoResolve_IsDeterministic()
+    {
+        string Run() => Text(Resolve(new SeededRandomSource(42)));
+        Assert.Equal(Run(), Run());
+    }
+
+    private static Fight Resolve(IRandomSource random)
+    {
+        var fight = Fight.Start(Catalog, Thorin(), [new EnemyGroup("goblin-warrior", 2), new EnemyGroup("wolf", 1, CombatRange.Far)], random);
+        CombatTactics.AutoResolve(fight);
+        Assert.True(fight.IsOver);
+        return fight;
+    }
+
+    [Fact]
+    public void SavedFight_ResumesExactly()
+    {
+        var random = new SeededRandomSource(7);
+        var fight = Fight.Start(Catalog, Pip(), [new EnemyGroup("goblin-warrior", 2)], random);
+        CombatTactics.PlayPlayerTurn(fight);
+        Assert.False(fight.IsOver);
+
+        var json = JsonSerializer.Serialize(fight.Save(), CharacterSheetJson.Options);
+        var state = random.GetState();
+        var restored = Fight.Restore(Catalog, JsonSerializer.Deserialize<FightState>(json, CharacterSheetJson.Options)!, SeededRandomSource.FromState(state));
+
+        CombatTactics.AutoResolve(fight);
+        CombatTactics.AutoResolve(restored);
+        Assert.Equal(Text(fight), Text(restored));
+        Assert.Equal(fight.Outcome, restored.Outcome);
+    }
+}

@@ -17,6 +17,9 @@ namespace Rpg.Game;
 [JsonDerivedType(typeof(RollResolved), "rollResolved")]
 [JsonDerivedType(typeof(SceneEnded), "sceneEnded")]
 [JsonDerivedType(typeof(ChapterEnded), "chapterEnded")]
+[JsonDerivedType(typeof(EncounterStarted), "encounterStarted")]
+[JsonDerivedType(typeof(EncounterActed), "encounterActed")]
+[JsonDerivedType(typeof(EncounterEnded), "encounterEnded")]
 public abstract record GameEvent
 {
     /// <summary>Number of player inputs so far (0 for the opening).</summary>
@@ -41,3 +44,10 @@ public sealed record RollResolved(string Type, LocalizedText Detail, bool? Succe
 public sealed record SceneEnded(int Number, string Title, string Summary) : GameEvent;
 
 public sealed record ChapterEnded(int Number, string Title, string Summary) : GameEvent;
+
+public sealed record EncounterStarted(IReadOnlyList<LocalizedText> Descriptions, IReadOnlyList<LocalizedText> Lines) : GameEvent;
+
+/// <summary>A command of the player during an encounter and what followed.</summary>
+public sealed record EncounterActed(string Command, IReadOnlyList<LocalizedText> Lines) : GameEvent;
+
+public sealed record EncounterEnded(LocalizedText Report) : GameEvent;

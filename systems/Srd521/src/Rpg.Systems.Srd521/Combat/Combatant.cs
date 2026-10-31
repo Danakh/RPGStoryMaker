@@ -1,0 +1,79 @@
+using Rpg.Localization;
+using Rpg.Systems.Srd521.Conditions;
+using Rpg.Systems.Srd521.Definitions;
+
+namespace Rpg.Systems.Srd521.Combat;
+
+public enum CombatSide
+{
+    Player,
+    Enemy,
+}
+
+/// <summary>A participant of a <see cref="Combat"/>: the player character or one monster.</summary>
+public sealed class Combatant
+{
+    internal Combatant(string id, LocalizedText name, CombatSide side, MonsterDefinition? monster)
+    {
+        Id = id;
+        Name = name;
+        Side = side;
+        Monster = monster;
+    }
+
+    /// <summary>"pc" for the player character, "goblin-warrior-1"… for monsters.</summary>
+    public string Id { get; }
+    public LocalizedText Name { get; }
+    public CombatSide Side { get; }
+    public MonsterDefinition? Monster { get; }
+    public bool IsPlayer => Side == CombatSide.Player;
+
+    public int Initiative { get; internal set; }
+    public int InitiativeModifier { get; internal set; }
+    public int HitPoints { get; internal set; }
+    public int MaxHitPoints { get; internal set; }
+    public int TemporaryHitPoints { get; internal set; }
+    public int ArmorClass { get; internal set; }
+    public ConditionState Conditions { get; internal set; } = ConditionState.None;
+
+    /// <summary>For enemies: distance band to the player character. Unused for the player character.</summary>
+    public CombatRange Range { get; internal set; } = CombatRange.Near;
+
+    public bool Dead { get; internal set; }
+    /// <summary>At 0 HP but no longer making death saving throws.</summary>
+    public bool Stable { get; internal set; }
+    public int DeathSaveSuccesses { get; internal set; }
+    public int DeathSaveFailures { get; internal set; }
+
+    public bool IsDown => Dead || HitPoints == 0;
+    public bool Bloodied => !Dead && HitPoints <= MaxHitPoints / 2;
+
+    /// <summary>No action, Bonus Action or Reaction (Incapacitated, or a condition that includes it).</summary>
+    public bool Incapacitated => IsDown || Conditions.Active.Any(c => c is Condition.Incapacitated or Condition.Paralyzed
+        or Condition.Petrified or Condition.Stunned or Condition.Unconscious);
+
+    // State of the current turn.
+    public bool ActionUsed { get; internal set; }
+    public bool BonusActionUsed { get; internal set; }
+    public bool ReactionUsed { get; internal set; }
+    public int MovementLeft { get; internal set; }
+    public bool Disengaged { get; internal set; }
+    /// <summary>Dodge action: lasts until the start of the creature's next turn.</summary>
+    public bool Dodging { get; internal set; }
+    /// <summary>Attacks left in the current Attack action (Multiattack).</summary>
+    public int AttacksLeft { get; internal set; }
+    internal int SneakAttackTurn { get; set; } = -1;
+    internal bool CleaveUsed { get; set; }
+    internal bool NickUsed { get; set; }
+    internal bool LightExtraAttackUsed { get; set; }
+    /// <summary>Light weapon used with the Attack action this turn (enables the Light property's extra attack).</summary>
+    internal string? LightAttackItemId { get; set; }
+
+    // Weapon mastery effects.
+    internal string? VexTargetId { get; set; }
+    internal int VexTurns { get; set; }
+    internal string? SappedBy { get; set; }
+    internal string? SlowedBy { get; set; }
+
+    public override string ToString() => Id;
+}

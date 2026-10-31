@@ -58,7 +58,8 @@
     "description": {
       "en": "You gain a +2 bonus to attack rolls you make with Ranged weapons.",
       "fr": "Vous recevez un bonus de +2 aux jets d’attaque effectués avec des armes à distance."
-    }
+    },
+    "grants": [ { "kind": "rangedAttackBonus", "bonus": 2 } ]
   },
   {
     "id": "fighting-style-defense", "category": "fightingStyle",
@@ -75,7 +76,8 @@
     "description": {
       "en": "When you roll damage for an attack you make with a Melee weapon that you are holding with two hands, you can treat any 1 or 2 on a damage die as a 3. The weapon must have the Two-Handed or Versatile property.",
       "fr": "Lorsque vous lancez les dégâts d’une attaque effectuée avec une arme de corps à corps tenue à deux mains, vous pouvez considérer tous les 1 et 2 obtenus aux dés de dégâts comme des 3. L’arme doit afficher la propriété Deux mains ou Polyvalente."
-    }
+    },
+    "grants": [ { "kind": "greatWeaponFighting" } ]
   },
   {
     "id": "fighting-style-two-weapon-fighting", "category": "fightingStyle",
@@ -83,6 +85,7 @@
     "description": {
       "en": "When you make an extra attack as a result of using a weapon that has the Light property, you can add your ability modifier to the damage of that attack if you aren’t already adding it to the damage.",
       "fr": "Lorsque vous effectuez une attaque supplémentaire résultant de l’emploi d’une arme avec la propriété Légère, vous pouvez ajouter votre modificateur de caractéristique aux dégâts de cette attaque si vous ne l’ajoutiez pas déjà."
-    }
+    },
+    "grants": [ { "kind": "twoWeaponFighting" } ]
   }
 ]

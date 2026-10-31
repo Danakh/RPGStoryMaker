@@ -42,6 +42,9 @@ public sealed record CharacterSheet
     public int CurrentHitPoints { get; init; }
     public int TemporaryHitPoints { get; init; }
 
+    /// <summary>Expended uses of limited-use features (e.g. "second-wind"), restored by rests.</summary>
+    public IReadOnlyDictionary<string, int> ExpendedUses { get; init; } = new Dictionary<string, int>();
+
     public IReadOnlyList<Condition> ActiveConditions { get; init; } = [];
     public int ExhaustionLevel { get; init; }
 
@@ -56,6 +59,12 @@ public sealed record CharacterSheet
         ActiveConditions = state.Active.Order().ToList(),
         ExhaustionLevel = state.ExhaustionLevel,
     };
+
+    public CharacterSheet WithExpendedUse(string featureId, int count = 1)
+    {
+        var uses = new Dictionary<string, int>(ExpendedUses) { [featureId] = ExpendedUses.GetValueOrDefault(featureId) + count };
+        return this with { ExpendedUses = uses };
+    }
 
     public CharacterSheet WithChoice(string choiceId, IReadOnlyList<string> selection)
     {

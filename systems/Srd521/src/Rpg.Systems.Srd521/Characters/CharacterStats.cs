@@ -11,6 +11,12 @@ namespace Rpg.Systems.Srd521.Characters;
 /// <summary>A feature, trait or feat as displayed on the character sheet.</summary>
 public sealed record FeatureEntry(LocalizedText Name, LocalizedText Description, LocalizedText Source);
 
+/// <summary>A number of dice granted by a feature, e.g. Sneak Attack 1d6.</summary>
+public sealed record FeatureDice(int Count, LocalizedText Source);
+
+/// <summary>A feature usable a limited number of times between rests. Expended uses are stored in <see cref="CharacterSheet.ExpendedUses"/>.</summary>
+public sealed record LimitedUse(string Id, LocalizedText Name, int Maximum);
+
 public sealed record ArmorClassBreakdown(int Total, IReadOnlyList<D20Modifier> Parts);
 
 /// <summary>Derived statistics of a character, computed by <see cref="CharacterEvaluator"/> from a sheet and the catalog.</summary>
@@ -55,6 +61,19 @@ public sealed class CharacterStats
     public LocalizedText? RerollNaturalOnesSource { get; internal set; }
     public List<(SkillBonusFromAbilityGrant Grant, LocalizedText Source)> SkillBonuses { get; } = [];
     public List<string> Feats { get; } = [];
+
+    /// <summary>Archery and similar bonuses to attack rolls with Ranged weapons.</summary>
+    public List<D20Modifier> RangedAttackBonuses { get; } = [];
+    public LocalizedText? GreatWeaponFightingSource { get; internal set; }
+    public LocalizedText? TwoWeaponFightingSource { get; internal set; }
+    public FeatureDice? SneakAttack { get; internal set; }
+
+    public const string SecondWindId = "second-wind";
+    public LimitedUse? SecondWind { get; internal set; }
+
+    /// <summary>Uses left of a limited-use feature.</summary>
+    public int RemainingUses(LimitedUse feature) =>
+        Math.Max(0, feature.Maximum - Sheet.ExpendedUses.GetValueOrDefault(feature.Id));
     public List<FeatureEntry> Features { get; } = [];
 
     /// <summary>Equipped body armor the character is not trained with: disadvantage on Strength and Dexterity d20 tests.</summary>

@@ -6,12 +6,12 @@ using Rpg.Systems.Srd521.Cli.Commands;
 
 namespace Rpg.Systems.Srd521.Cli;
 
-/// <summary>SRD 5.2.1 commands of the <c>rpg</c> CLI: content listing, characters, checks and saving throws.</summary>
+/// <summary>SRD 5.2.1 commands of the <c>rpg</c> CLI: content listing, characters, checks, saving throws and combat.</summary>
 public sealed class Srd521CliModule : ICliModule
 {
     public string SystemId => Srd521System.SystemId;
 
-    public IReadOnlySet<string> Flags { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "sight", "hearing" };
+    public IReadOnlySet<string> Flags { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "sight", "hearing", "auto", "save" };
 
     public string Usage(Language language) => language.Pick(
         $"""
@@ -30,6 +30,11 @@ public sealed class Srd521CliModule : ICliModule
               Test de caractéristique. Ex. : rpg check Thorin discrétion --dc 15
           rpg save <nom> <caractéristique> [--dc N] [--against <état>] [--adv | --dis] [--seed N]
               Jet de sauvegarde. Ex. : rpg save Thorin Con --dc 12 --against empoisonné
+
+          rpg combat <nom> --monsters "<n> <monstre>[:distance], …" [--distance contact|proche|loin] [--auto] [--save] [--seed N]
+              Combat contre des monstres du SRD (rpg content monsters), joué tour par tour ou automatiquement (--auto).
+              Ex. : rpg combat Thorin --monsters "2 goblin-warrior, wolf:loin" --seed 1
+              --save enregistre PV, états, utilisations et PX (victoire) sur la fiche.
         """,
         $"""
           rpg content <type>
@@ -47,6 +52,11 @@ public sealed class Srd521CliModule : ICliModule
               Ability check. E.g.: rpg check Thorin stealth --dc 15
           rpg save <name> <ability> [--dc N] [--against <condition>] [--adv | --dis] [--seed N]
               Saving throw. E.g.: rpg save Thorin Con --dc 12 --against poisoned
+
+          rpg combat <name> --monsters "<n> <monster>[:distance], …" [--distance melee|near|far] [--auto] [--save] [--seed N]
+              Fight against SRD monsters (rpg content monsters), played turn by turn or automatically (--auto).
+              E.g.: rpg combat Thorin --monsters "2 goblin-warrior, wolf:far" --seed 1
+              --save stores HP, conditions, uses and XP (victory) on the sheet.
         """);
 
     public IGameRules GameRules => Srd521GameRules.Instance;
@@ -67,6 +77,7 @@ public sealed class Srd521CliModule : ICliModule
             ("character", "condition") => CharacterCommands.Condition(context),
             ("check", _) => CharacterCommands.Check(context),
             ("save", _) => CharacterCommands.Save(context),
+            ("combat", _) => CombatCommands.Run(context),
             _ => null,
         };
         return Task.FromResult(result);

@@ -1,0 +1,166 @@
+namespace Rpg.Systems.Srd521.Combat;
+
+/// <summary>
+/// Deterministic heuristic tactics (no LLM): monsters, and the player character in automatic mode.
+/// Every decision maximizes the expected damage (hit chance × average damage) of the turn; ties keep the simplest plan
+/// (no movement), then the first target or attack in order. The same situation always gives the same decisions.
+/// </summary>
+public static class CombatTactics
+{
+    /// <summary>A planned attack: from where (current band, or after one step closer), with what, against whom.</summary>
+    private sealed record Plan(AttackOption Option, Combatant Target, bool Approach, bool Disengage, double Score);
+
+    public static void PlayMonsterTurn(Fight fight, Combatant monster)
+    {
+        var player = fight.Player;
+        // A downed player character is no longer a threat: monsters stop attacking (solo play), the death saves decide.
+        if (player.IsDown)
+            return;
+
+        for (int guard = 0; guard < 10 && !fight.IsOver && !monster.IsDown && !player.IsDown && (!monster.ActionUsed || monster.AttacksLeft > 0); guard++)
+        {
+            var plan = BestPlan(fight, monster, [player]);
+            if (plan is null)
+            {
+                MoveCloserOrDash(fight, monster, player);
+                return;
+            }
+            Execute(fight, monster, plan);
+        }
+    }
+
+    /// <summary>Automatic mode of the player character (simulations, tests): Second Wind when Bloodied, best attack, Light extra attack.</summary>
+    public static void PlayPlayerTurn(Fight fight)
+    {
+        var pc = fight.Player;
+        if (pc.Bloodied && !pc.BonusActionUsed && fight.RemainingSecondWinds > 0)
+            fight.SecondWind();
+
+        for (int guard = 0; guard < 10 && !fight.IsOver && (!pc.ActionUsed || pc.AttacksLeft > 0); guard++)
+        {
+            var targets = fight.Enemies.Where(e => !e.Dead).OrderBy(e => e.Range).ThenBy(e => e.HitPoints).ToList();
+            var plan = BestPlan(fight, pc, targets);
+            if (plan is null)
+            {
+                var nearest = targets.First();
+                MoveCloserOrDash(fight, pc, nearest);
+                break;
+            }
+            Execute(fight, pc, plan);
+        }
+
+        if (!fight.IsOver && pc.LightAttackItemId is not null)
+        {
+            var extra = fight.Enemies.Where(e => !e.Dead)
+                .SelectMany(target => fight.AttacksOf(pc)
+                    .Where(o => fight.CanLightExtraAttack(pc, o) is null && fight.CheckAttack(pc, o, target) is null)
+                    .Select(o => (Option: o, Target: target, Score: fight.ExpectedDamage(pc, o, target, Fight.RangeBetween(pc, target)))))
+                .OrderByDescending(x => x.Score)
+                .FirstOrDefault();
+            if (extra.Option is not null)
+                fight.LightExtraAttack(extra.Option.Id, extra.Target.Id);
+        }
+        if (!fight.IsOver)
+            fight.EndTurn();
+    }
+
+    private static Plan? BestPlan(Fight fight, Combatant attacker, IReadOnlyList<Combatant> targets)
+    {
+        Plan? best = null;
+        bool canStillMove = fight.Speed(attacker) > 0;
+        foreach (var target in targets)
+        {
+            var range = Fight.RangeBetween(attacker, target);
+            foreach (var option in fight.AttacksOf(attacker))
+            {
+                // From the current position.
+                if (option.CanReach(range))
+                    Consider(new Plan(option, target, false, false, fight.ExpectedDamage(attacker, option, target, range)));
+
+                // One step closer first (only before attacking: a Multiattack is not split around a move).
+                if (!attacker.ActionUsed && canStillMove && range != CombatRange.Melee
+                    && attacker.MovementLeft >= CombatRanges.StepCost(range, range - 1) && option.CanReach(range - 1))
+                    Consider(new Plan(option, target, true, false, fight.ExpectedDamage(attacker, option, target, range - 1)));
+
+                // Nimble Escape: disengage as a Bonus Action and step back to shoot without Disadvantage.
+                if (!attacker.ActionUsed && !option.Melee && range == CombatRange.Melee && !attacker.BonusActionUsed
+                    && attacker.Monster?.Has<Definitions.NimbleEscapeTrait>() == true && canStillMove
+                    && attacker.MovementLeft >= CombatRanges.StepCost(CombatRange.Melee, CombatRange.Near))
+                    Consider(new Plan(option, target, false, true, fight.ExpectedDamage(attacker, option, target, CombatRange.Near)));
+            }
+        }
+        return best;
+
+        void Consider(Plan plan)
+        {
+            if (plan.Score <= 0)
+                return;
+            // Better score wins; on a tie, fewer moves, then the earlier plan.
+            if (best is null || plan.Score > best.Score + 1e-9
+                || (Math.Abs(plan.Score - best.Score) <= 1e-9 && Moves(plan) < Moves(best)))
+                best = plan;
+        }
+    }
+
+    private static int Moves(Plan plan) => (plan.Approach ? 1 : 0) + (plan.Disengage ? 1 : 0);
+
+    private static void Execute(Fight fight, Combatant attacker, Plan plan)
+    {
+        if (plan.Disengage)
+        {
+            fight.Disengage(bonusAction: true);
+            fight.Retreat();
+        }
+        else if (plan.Approach)
+        {
+            fight.Approach(attacker.IsPlayer ? plan.Target.Id : null);
+        }
+        if (fight.IsOver || attacker.IsDown || plan.Target.Dead)
+            return;
+        if (fight.CheckAttack(attacker, plan.Option, plan.Target) is not null)
+            return;
+        fight.Attack(plan.Option.Id, plan.Target.Id);
+    }
+
+    /// <summary>No attack possible this turn: move as close as possible, with the Dash action if needed.</summary>
+    private static void MoveCloserOrDash(Fight fight, Combatant mover, Combatant toward)
+    {
+        if (fight.Speed(mover) == 0)
+            return;
+        bool dashed = false;
+        while (Fight.RangeBetween(mover, toward) != CombatRange.Melee && !fight.IsOver && !mover.IsDown)
+        {
+            var range = Fight.RangeBetween(mover, toward);
+            if (mover.MovementLeft >= CombatRanges.StepCost(range, range - 1))
+            {
+                fight.Approach(mover.IsPlayer ? toward.Id : null);
+                continue;
+            }
+            if (dashed || mover.ActionUsed)
+                break;
+            fight.Dash();
+            dashed = true;
+        }
+        if (!mover.ActionUsed && !fight.IsOver && !mover.IsDown)
+        {
+            // Arrived without attacking (e.g. after a Dash that was not needed): attack if possible now.
+            var targets = mover.IsPlayer ? fight.Enemies.Where(e => !e.Dead).ToList() : [fight.Player];
+            var plan = targets.SelectMany(t => fight.AttacksOf(mover).Where(o => fight.CheckAttack(mover, o, t) is null)
+                .Select(o => new Plan(o, t, false, false, fight.ExpectedDamage(mover, o, t, Fight.RangeBetween(mover, t)))))
+                .Where(p => p.Score > 0)
+                .OrderByDescending(p => p.Score)
+                .FirstOrDefault();
+            if (plan is not null)
+                fight.Attack(plan.Option.Id, plan.Target.Id);
+            else if (!mover.IsPlayer)
+                fight.Dodge();
+        }
+    }
+
+    /// <summary>Plays automatically until the end of the fight (both sides heuristic): for simulations and tests.</summary>
+    public static void AutoResolve(Fight fight)
+    {
+        while (!fight.IsOver)
+            PlayPlayerTurn(fight);
+    }
+}

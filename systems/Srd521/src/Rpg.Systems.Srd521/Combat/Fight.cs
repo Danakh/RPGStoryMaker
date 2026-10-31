@@ -1,0 +1,1059 @@
+using System.Text;
+using Rpg.Core.Dice;
+using Rpg.Localization;
+using Rpg.Systems.Srd521.Abilities;
+using Rpg.Systems.Srd521.Characters;
+using Rpg.Systems.Srd521.Checks;
+using Rpg.Systems.Srd521.Conditions;
+using Rpg.Systems.Srd521.Definitions;
+using Rpg.Systems.Srd521.Text;
+
+namespace Rpg.Systems.Srd521.Combat;
+
+public enum CombatOutcome
+{
+    /// <summary>Every enemy is dead.</summary>
+    Victory,
+    /// <summary>The player character is dead, or stable at 0 HP at the mercy of the enemies.</summary>
+    Defeat,
+    /// <summary>The player character ran away.</summary>
+    Escaped,
+    /// <summary>Safety stop after <see cref="Fight.MaxRounds"/> rounds.</summary>
+    Interrupted,
+}
+
+/// <summary>Enemies of an encounter: a monster of the catalog, how many, and how far from the player character they start.</summary>
+public sealed record EnemyGroup(string MonsterId, int Count = 1, CombatRange Range = CombatRange.Near);
+
+public sealed record CombatLogEntry(int Round, LocalizedText Text);
+
+/// <summary>
+/// A fight between the player character and monsters, resolved by the SRD 5.2.1 rules in zones (see <see cref="CombatRange"/>).
+/// Commands act for the current combatant (<see cref="Current"/>); after <see cref="EndTurn"/> the monsters play
+/// (<see cref="CombatTactics"/>) until it is the player character's turn again or the fight is over.
+/// Everything that happens is written to <see cref="Log"/>; all randomness comes from the given <see cref="IRandomSource"/>.
+/// </summary>
+public sealed class Fight
+{
+    public const int MaxRounds = 100;
+
+    private readonly RulesCatalog _catalog;
+    private readonly IRandomSource _random;
+    private readonly List<Combatant> _order = [];
+    private readonly Dictionary<string, IReadOnlyList<AttackOption>> _monsterOptions = [];
+    private readonly List<CombatLogEntry> _log = [];
+    private CharacterSheet _sheet;
+    private int _turnIndex;
+    private int _turnCounter;
+
+    private Fight(RulesCatalog catalog, CharacterSheet sheet, IRandomSource random)
+    {
+        _catalog = catalog;
+        _sheet = sheet;
+        _random = random;
+    }
+
+    public Combatant Player { get; private set; } = null!;
+    public IReadOnlyList<Combatant> Enemies { get; private set; } = [];
+    /// <summary>Initiative order.</summary>
+    public IReadOnlyList<Combatant> Order => _order;
+    public int Round { get; private set; } = 1;
+    public Combatant Current => _order[_turnIndex];
+    public CombatOutcome? Outcome { get; private set; }
+    public bool IsOver => Outcome is not null;
+    public IReadOnlyList<CombatLogEntry> Log => _log;
+
+    /// <summary>XP of the defeated enemies.</summary>
+    public int ExperienceEarned => Enemies.Where(e => e.Dead).Sum(e => e.Monster!.Experience);
+
+    /// <summary>The character sheet with the combat's consequences: hit points, conditions, expended uses.</summary>
+    public CharacterSheet ResultingSheet => _sheet.WithConditions(Player.Conditions) with
+    {
+        CurrentHitPoints = Player.HitPoints,
+        TemporaryHitPoints = Player.TemporaryHitPoints,
+    };
+
+    /// <summary>Creates the combatants, rolls initiative and plays the monsters acting before the player character.</summary>
+    public static Fight Start(RulesCatalog catalog, CharacterSheet sheet, IEnumerable<EnemyGroup> enemies, IRandomSource random)
+    {
+        var combat = new Fight(catalog, sheet, random);
+        combat.Setup(enemies.ToList());
+        return combat;
+    }
+
+    /// <summary>Restores a fight saved with <see cref="Save"/>; <paramref name="random"/> continues the game's dice sequence.</summary>
+    public static Fight Restore(RulesCatalog catalog, FightState state, IRandomSource random)
+    {
+        var fight = new Fight(catalog, state.Sheet, random)
+        {
+            Round = state.Round,
+            Outcome = state.Outcome,
+            _turnIndex = state.TurnIndex,
+            _turnCounter = state.TurnCounter,
+        };
+        foreach (var saved in state.Combatants)
+        {
+            var monster = saved.MonsterId is { } id
+                ? catalog.Monsters.GetValueOrDefault(id) ?? throw new InvalidDataException($"Unknown monster in saved fight: \"{id}\".")
+                : null;
+            var combatant = saved.ToCombatant(monster);
+            fight._order.Add(combatant);
+            if (monster is not null)
+                fight._monsterOptions[combatant.Id] = AttackOptions.ForMonster(monster, () => combatant.Conditions);
+        }
+        fight.Player = fight._order.Single(c => c.IsPlayer);
+        fight.Enemies = state.EnemyIds.Select(fight.Find).ToList();
+        fight._log.AddRange(state.Log);
+        return fight;
+    }
+
+    public FightState Save() => new()
+    {
+        Sheet = _sheet,
+        Round = Round,
+        TurnIndex = _turnIndex,
+        TurnCounter = _turnCounter,
+        Outcome = Outcome,
+        Combatants = _order.Select(CombatantState.From).ToList(),
+        EnemyIds = Enemies.Select(e => e.Id).ToList(),
+        Log = _log.ToList(),
+    };
+
+    private void Setup(List<EnemyGroup> groups)
+    {
+        if (groups.Count == 0 || groups.Sum(g => g.Count) == 0)
+            throw new LocalizedException("Un combat demande au moins un adversaire.", "A fight needs at least one enemy.");
+
+        var stats = Stats();
+        Player = new Combatant("pc", LocalizedText.Invariant(_sheet.Name), CombatSide.Player, null)
+        {
+            HitPoints = Math.Clamp(_sheet.CurrentHitPoints, 0, stats.MaxHitPoints),
+            MaxHitPoints = stats.MaxHitPoints,
+            TemporaryHitPoints = _sheet.TemporaryHitPoints,
+            ArmorClass = stats.ArmorClass.Total,
+            Conditions = _sheet.Conditions,
+            InitiativeModifier = stats.AbilityModifier(Ability.Dexterity),
+        };
+        if (Player.HitPoints == 0)
+            throw new LocalizedException($"{_sheet.Name} est à 0 point de vie et ne peut pas combattre.", $"{_sheet.Name} is at 0 Hit Points and cannot fight.");
+
+        var enemies = new List<Combatant>();
+        var totals = groups.GroupBy(g => g.MonsterId).ToDictionary(g => g.Key, g => g.Sum(x => x.Count));
+        var numbers = new Dictionary<string, int>();
+        foreach (var group in groups)
+        {
+            var monster = _catalog.Monsters.GetValueOrDefault(group.MonsterId)
+                ?? throw new LocalizedException($"Monstre inconnu : « {group.MonsterId} ».", $"Unknown monster: \"{group.MonsterId}\".");
+            for (int i = 0; i < group.Count; i++)
+            {
+                int number = numbers[monster.Id] = numbers.GetValueOrDefault(monster.Id) + 1;
+                bool several = totals[monster.Id] > 1;
+                var enemy = new Combatant(several ? $"{monster.Id}-{number}" : monster.Id,
+                    several ? LocalizedText.Create(l => $"{monster.Name[l]} {number}") : monster.Name, CombatSide.Enemy, monster)
+                {
+                    HitPoints = monster.HitPoints,
+                    MaxHitPoints = monster.HitPoints,
+                    ArmorClass = monster.ArmorClass,
+                    InitiativeModifier = monster.Initiative,
+                    Range = group.Range,
+                };
+                _monsterOptions[enemy.Id] = AttackOptions.ForMonster(monster, () => enemy.Conditions);
+                enemies.Add(enemy);
+            }
+        }
+        Enemies = enemies;
+
+        // Initiative: a Dexterity check. Ties: higher modifier first, then the player character, then creation order.
+        var rolls = new List<(Combatant Combatant, int Index)>();
+        Player.Initiative = RollInitiative(Player);
+        rolls.Add((Player, 0));
+        for (int i = 0; i < enemies.Count; i++)
+        {
+            enemies[i].Initiative = RollInitiative(enemies[i]);
+            rolls.Add((enemies[i], i + 1));
+        }
+        _order.AddRange(rolls
+            .OrderByDescending(r => r.Combatant.Initiative)
+            .ThenByDescending(r => r.Combatant.InitiativeModifier)
+            .ThenBy(r => r.Index)
+            .Select(r => r.Combatant));
+        Say(LocalizedText.Create(l => l.Pick("Ordre d’Initiative : ", "Initiative order: ")
+            + string.Join(", ", _order.Select(c => $"{c.Name[l]} {c.Initiative}"))));
+
+        _turnIndex = 0;
+        BeginTurn();
+        RunUntilPlayer();
+    }
+
+    private int RollInitiative(Combatant combatant)
+    {
+        var setup = combatant.IsPlayer
+            ? Stats().BuildTest(D20TestSpec.Check(Ability.Dexterity))
+            : MonsterTest(combatant, D20TestSpec.Check(Ability.Dexterity), new("Initiative", "Initiative"), combatant.InitiativeModifier);
+        return D20TestResolver.Resolve(setup, _random).Total;
+    }
+
+    // ───────────────────────────── Information ─────────────────────────────
+
+    public CharacterStats Stats()
+    {
+        var sheet = _sheet;
+        if (Player is not null)
+            sheet = sheet.WithConditions(Player.Conditions) with { CurrentHitPoints = Player.HitPoints };
+        var evaluation = CharacterEvaluator.Evaluate(sheet, _catalog);
+        if (evaluation.Stats is null || evaluation.Errors.Count > 0)
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"Fiche de {sheet.Name} invalide : ", $"Invalid character sheet for {sheet.Name}: ")
+                + string.Join(" ", evaluation.Errors.Select(e => e[l]))));
+        return evaluation.Stats;
+    }
+
+    public IReadOnlyList<AttackOption> AttacksOf(Combatant combatant) =>
+        combatant.IsPlayer ? AttackOptions.ForCharacter(Stats, _catalog) : _monsterOptions[combatant.Id];
+
+    public Combatant Find(string id) =>
+        _order.FirstOrDefault(c => c.Id == id)
+        ?? throw new LocalizedException($"Combattant inconnu : « {id} ».", $"Unknown combatant: \"{id}\".");
+
+    /// <summary>Distance band between the player character and an enemy.</summary>
+    public static CombatRange RangeBetween(Combatant a, Combatant b) => a.IsPlayer ? b.Range : a.Range;
+
+    public IEnumerable<Combatant> Opponents(Combatant combatant) =>
+        combatant.IsPlayer ? Enemies.Where(e => !e.Dead) : Player.Dead ? [] : [Player];
+
+    public int Speed(Combatant combatant)
+    {
+        if (combatant.Conditions.Has(Condition.Grappled) || combatant.Conditions.Has(Condition.Restrained))
+            return 0;
+        int speed = combatant.IsPlayer
+            ? Stats().Speed - 5 * combatant.Conditions.ExhaustionLevel
+            : combatant.Monster!.Speed;
+        if (combatant.SlowedBy is not null)
+            speed -= 10;
+        return Math.Max(0, speed);
+    }
+
+    public int RemainingSecondWinds => Stats().SecondWind is { } feature ? Stats().RemainingUses(feature) : 0;
+
+    // ───────────────────────────── Turn flow ─────────────────────────────
+
+    private void BeginTurn()
+    {
+        var c = Current;
+        _turnCounter++;
+        c.ActionUsed = c.BonusActionUsed = c.ReactionUsed = c.Disengaged = c.Dodging = false;
+        c.CleaveUsed = c.NickUsed = c.LightExtraAttackUsed = false;
+        c.AttacksLeft = 0;
+        c.LightAttackItemId = null;
+        foreach (var other in _order)
+        {
+            if (other.SappedBy == c.Id) other.SappedBy = null;
+            if (other.SlowedBy == c.Id) other.SlowedBy = null;
+        }
+        c.MovementLeft = Speed(c);
+
+        if (c.IsPlayer && c.HitPoints == 0 && !c.Dead && !c.Stable)
+            DeathSave();
+
+        if (!c.Incapacitated && c.Conditions.Has(Condition.Prone) && c.MovementLeft >= Speed(c) / 2 && Speed(c) > 0)
+        {
+            c.MovementLeft -= Speed(c) / 2;
+            c.Conditions = c.Conditions.Without(Condition.Prone);
+            Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} se relève.", $"{c.Name[l]} stands up.")));
+        }
+    }
+
+    /// <summary>Ends the current combatant's turn, then plays the monsters until the player character can act or the fight ends.</summary>
+    public void EndTurn()
+    {
+        EnsureNotOver();
+        FinishTurn();
+        RunUntilPlayer();
+    }
+
+    private void FinishTurn()
+    {
+        var c = Current;
+        if (c.VexTargetId is not null && --c.VexTurns <= 0)
+            c.VexTargetId = null;
+
+        _turnIndex = (_turnIndex + 1) % _order.Count;
+        if (_turnIndex == 0)
+        {
+            Round++;
+            if (Round > MaxRounds)
+                Finish(CombatOutcome.Interrupted);
+            else
+                Say(LocalizedText.Create(l => $"— Round {Round} —"));
+        }
+        if (!IsOver)
+            BeginTurn();
+    }
+
+    private void RunUntilPlayer()
+    {
+        while (!IsOver)
+        {
+            var c = Current;
+            if (c.IsPlayer && !c.Incapacitated)
+                return;
+            if (c.IsPlayer)
+            {
+                if (!c.IsDown)
+                    Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} ne peut pas agir.", $"{c.Name[l]} cannot act.")));
+            }
+            else if (!c.Dead)
+            {
+                if (c.Incapacitated)
+                    Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} ne peut pas agir.", $"{c.Name[l]} cannot act.")));
+                else
+                    CombatTactics.PlayMonsterTurn(this, c);
+            }
+            if (!IsOver)
+                FinishTurn();
+        }
+    }
+
+    private void DeathSave()
+    {
+        var c = Player;
+        var setup = new D20TestSetup(D20TestSpec.Save(Ability.Constitution, 10)) { RerollNaturalOnesSource = Stats().RerollNaturalOnesSource };
+        var result = D20TestResolver.Resolve(setup, _random);
+        LocalizedText outcome;
+        if (result.Natural == 20)
+        {
+            c.HitPoints = 1;
+            c.DeathSaveSuccesses = c.DeathSaveFailures = 0;
+            c.Conditions = c.Conditions.Without(Condition.Unconscious);
+            outcome = new("20 naturel : regagne 1 point de vie et reprend connaissance !", "natural 20: regains 1 Hit Point and wakes up!");
+        }
+        else
+        {
+            if (result.Natural >= 10)
+                c.DeathSaveSuccesses++;
+            else
+                c.DeathSaveFailures += result.Natural == 1 ? 2 : 1;
+
+            if (c.DeathSaveFailures >= 3)
+            {
+                c.Dead = true;
+                outcome = new("troisième échec : meurt.", "third failure: dies.");
+            }
+            else if (c.DeathSaveSuccesses >= 3)
+            {
+                c.Stable = true;
+                outcome = new("troisième réussite : Stabilisé.", "third success: Stable.");
+            }
+            else
+            {
+                outcome = LocalizedText.Create(l => (result.Natural >= 10 ? l.Pick("réussite", "success") : l.Pick("échec", "failure"))
+                    + l.Pick($" ({c.DeathSaveSuccesses} réussite(s), {c.DeathSaveFailures} échec(s)).", $" ({c.DeathSaveSuccesses} success(es), {c.DeathSaveFailures} failure(s))."));
+            }
+        }
+        Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} — jet de sauvegarde contre la mort : ", $"{c.Name[l]} — death saving throw: ")
+            + Dice(result) + " → " + outcome[l]));
+        CheckOutcome();
+    }
+
+    // ───────────────────────────── Actions ─────────────────────────────
+
+    /// <summary>Attack action (or one more attack of a Multiattack) against a target.</summary>
+    public void Attack(string optionId, string targetId)
+    {
+        EnsureCanAct();
+        var c = Current;
+        var option = Option(c, optionId);
+        var target = Find(targetId);
+        if (c.AttacksLeft == 0)
+        {
+            if (c.ActionUsed)
+                throw new LocalizedException("L’action de ce tour est déjà utilisée.", "This turn’s action is already used.");
+            if (CheckAttack(c, option, target) is { } error)
+                throw new LocalizedException(error);
+            c.ActionUsed = true;
+            c.AttacksLeft = c.Monster?.Traits.OfType<MultiattackTrait>().FirstOrDefault()?.Count ?? 1;
+        }
+        else if (CheckAttack(c, option, target) is { } error)
+        {
+            throw new LocalizedException(error);
+        }
+
+        c.AttacksLeft--;
+        if (option.Light)
+            c.LightAttackItemId ??= option.ItemId;
+        ResolveAttack(c, option, target, AttackKind.Normal);
+        CheckOutcome();
+    }
+
+    /// <summary>Extra attack of the Light property: Bonus Action (no action with Nick), with a different Light weapon.</summary>
+    public void LightExtraAttack(string optionId, string targetId)
+    {
+        EnsureCanAct();
+        var c = Current;
+        var option = Option(c, optionId);
+        var target = Find(targetId);
+        if (CanLightExtraAttack(c, option) is { } reason)
+            throw new LocalizedException(reason);
+        if (CheckAttack(c, option, target) is { } error)
+            throw new LocalizedException(error);
+
+        bool nick = option.Mastery == WeaponMastery.Nick && !c.NickUsed;
+        if (nick)
+            c.NickUsed = true;
+        else
+            c.BonusActionUsed = true;
+        c.LightExtraAttackUsed = true;
+        ResolveAttack(c, option, target, AttackKind.LightExtra);
+        CheckOutcome();
+    }
+
+    /// <summary>Null when the Light property's extra attack can be made with this option.</summary>
+    public LocalizedText? CanLightExtraAttack(Combatant c, AttackOption option)
+    {
+        if (c.LightAttackItemId is not { } first)
+            return new("L’attaque supplémentaire demande d’avoir attaqué avec une arme Légère (action Attaque) ce tour-ci.",
+                "The extra attack requires attacking with a Light weapon (Attack action) this turn.");
+        if (c.LightExtraAttackUsed)
+            return new("L’attaque supplémentaire a déjà été faite ce tour-ci.", "The extra attack was already made this turn.");
+        if (!option.Light)
+            return new("L’attaque supplémentaire se fait avec une arme Légère.", "The extra attack is made with a Light weapon.");
+        int owned = _sheet.Inventory.Where(e => e.ItemId == option.ItemId).Sum(e => e.Quantity);
+        if (option.ItemId == first && owned < 2)
+            return new("L’attaque supplémentaire demande une autre arme Légère.", "The extra attack requires a different Light weapon.");
+        if (c.BonusActionUsed && !(option.Mastery == WeaponMastery.Nick && !c.NickUsed))
+            return new("L’action Bonus de ce tour est déjà utilisée.", "This turn’s Bonus Action is already used.");
+        return null;
+    }
+
+    /// <summary>Moves one band closer to an enemy (the player character) or to the player character (a monster).</summary>
+    public void Approach(string? targetId = null)
+    {
+        EnsureCanMove();
+        var c = Current;
+        var enemy = c.IsPlayer
+            ? Find(targetId ?? throw new LocalizedException("Cible manquante.", "Missing target."))
+            : c;
+        if (enemy.IsPlayer || enemy.Dead)
+            throw new LocalizedException("Cible invalide.", "Invalid target.");
+        if (enemy.Range == CombatRange.Melee)
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{enemy.Name[l]} est déjà au contact.", $"{enemy.Name[l]} is already in melee.")));
+        var to = enemy.Range - 1;
+        Spend(c, CombatRanges.StepCost(enemy.Range, to));
+        enemy.Range = to;
+        var mover = c;
+        Say(LocalizedText.Create(l => mover.IsPlayer
+            ? l.Pick($"{mover.Name[l]} s’approche de {enemy.Name[l]} ({to.Name()[l]}).", $"{mover.Name[l]} moves toward {enemy.Name[l]} ({to.Name()[l]}).")
+            : l.Pick($"{mover.Name[l]} s’approche ({to.Name()[l]}).", $"{mover.Name[l]} moves closer ({to.Name()[l]}).")));
+    }
+
+    /// <summary>
+    /// Moves one band away: the player character moves away from every enemy (and escapes when they all are far);
+    /// a monster moves away from the player character. Leaving melee provokes Opportunity Attacks unless Disengaged.
+    /// </summary>
+    public void Retreat()
+    {
+        EnsureCanMove();
+        var c = Current;
+        if (c.IsPlayer)
+        {
+            var living = Enemies.Where(e => !e.Dead).ToList();
+            bool escape = living.All(e => e.Range == CombatRange.Far);
+            int cost = escape || living.Any(e => e.Range == CombatRange.Near) ? 30 : 25;
+            Spend(c, cost);
+            foreach (var enemy in living.Where(e => e.Range == CombatRange.Melee))
+                OpportunityAttack(enemy, c);
+            if (IsOver || c.IsDown)
+                return;
+            if (escape)
+            {
+                Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} prend la fuite et s’échappe.", $"{c.Name[l]} runs away and escapes.")));
+                Finish(CombatOutcome.Escaped);
+                return;
+            }
+            foreach (var enemy in living)
+                enemy.Range = (CombatRange)Math.Min((int)CombatRange.Far, (int)enemy.Range + 1);
+            Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} recule.", $"{c.Name[l]} backs away.")));
+            return;
+        }
+
+        if (c.Range == CombatRange.Far)
+            throw new LocalizedException("Impossible de s’éloigner davantage.", "Cannot move farther away.");
+        var to = c.Range + 1;
+        Spend(c, CombatRanges.StepCost(c.Range, to));
+        if (c.Range == CombatRange.Melee)
+            OpportunityAttack(Player, c);
+        if (c.IsDown)
+            return;
+        c.Range = to;
+        Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} s’éloigne ({to.Name()[l]}).", $"{c.Name[l]} moves away ({to.Name()[l]}).")));
+    }
+
+    /// <summary>Dash action: extra movement equal to the Speed.</summary>
+    public void Dash()
+    {
+        UseAction();
+        Current.MovementLeft += Speed(Current);
+        var c = Current;
+        Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} entreprend l’action Pointe.", $"{c.Name[l]} takes the Dash action.")));
+    }
+
+    /// <summary>Disengage action (or a Bonus Action with Nimble Escape): no Opportunity Attacks this turn.</summary>
+    public void Disengage(bool bonusAction = false)
+    {
+        var c = Current;
+        if (bonusAction)
+        {
+            EnsureCanAct();
+            if (c.Monster?.Has<NimbleEscapeTrait>() != true)
+                throw new LocalizedException("Pas d’aptitude permettant de se désengager par une action Bonus.", "No feature allows disengaging as a Bonus Action.");
+            if (c.BonusActionUsed)
+                throw new LocalizedException("L’action Bonus de ce tour est déjà utilisée.", "This turn’s Bonus Action is already used.");
+            c.BonusActionUsed = true;
+        }
+        else
+        {
+            UseAction();
+        }
+        c.Disengaged = true;
+        var feature = bonusAction ? c.Monster!.Traits.OfType<NimbleEscapeTrait>().First().Name : null;
+        Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} entreprend l’action Désengagement", $"{c.Name[l]} takes the Disengage action")
+            + (feature is null ? "." : $" ({feature[l]}).")));
+    }
+
+    /// <summary>Dodge action: attacks against the combatant have Disadvantage and its Dexterity saves Advantage until its next turn.</summary>
+    public void Dodge()
+    {
+        UseAction();
+        var c = Current;
+        c.Dodging = true;
+        Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} entreprend l’action Esquive.", $"{c.Name[l]} takes the Dodge action.")));
+    }
+
+    /// <summary>Fighter's Second Wind: Bonus Action, regain 1d10 + Fighter level Hit Points.</summary>
+    public void SecondWind()
+    {
+        EnsureCanAct();
+        var c = Current;
+        var stats = Stats();
+        if (!c.IsPlayer || stats.SecondWind is not { } feature)
+            throw new LocalizedException("Aptitude Second souffle absente.", "No Second Wind feature.");
+        if (stats.RemainingUses(feature) == 0)
+            throw new LocalizedException("Plus d’utilisation de Second souffle (repos nécessaire).", "No Second Wind use left (rest needed).");
+        if (c.BonusActionUsed)
+            throw new LocalizedException("L’action Bonus de ce tour est déjà utilisée.", "This turn’s Bonus Action is already used.");
+
+        c.BonusActionUsed = true;
+        _sheet = _sheet.WithExpendedUse(feature.Id);
+        int roll = _random.NextInt(1, 10);
+        int healed = Heal(c, roll + _sheet.Level);
+        Say(LocalizedText.Create(l => $"{c.Name[l]} — {feature.Name[l]} : 1d10 [{roll}] + {_sheet.Level} = {roll + _sheet.Level}"
+            + l.Pick($" → +{healed} PV ({c.HitPoints}/{c.MaxHitPoints}).", $" → +{healed} HP ({c.HitPoints}/{c.MaxHitPoints}).")));
+    }
+
+    private int Heal(Combatant c, int amount)
+    {
+        int before = c.HitPoints;
+        c.HitPoints = Math.Min(c.MaxHitPoints, c.HitPoints + amount);
+        if (before == 0 && c.HitPoints > 0)
+        {
+            c.Stable = false;
+            c.DeathSaveSuccesses = c.DeathSaveFailures = 0;
+            c.Conditions = c.Conditions.Without(Condition.Unconscious);
+        }
+        return c.HitPoints - before;
+    }
+
+    // ───────────────────────────── Validation ─────────────────────────────
+
+    /// <summary>Null if <paramref name="attacker"/> can attack <paramref name="target"/> with <paramref name="option"/> right now (action aside).</summary>
+    public LocalizedText? CheckAttack(Combatant attacker, AttackOption option, Combatant target)
+    {
+        if (target.Dead || target.Side == attacker.Side)
+            return new("Cible invalide.", "Invalid target.");
+        var range = RangeBetween(attacker, target);
+        if (!option.CanReach(range))
+            return LocalizedText.Create(l => option.Melee
+                ? l.Pick($"{target.Name[l]} est hors d’allonge ({range.Name()[l]}) : approchez-vous d’abord.", $"{target.Name[l]} is out of reach ({range.Name()[l]}): move closer first.")
+                : l.Pick($"{target.Name[l]} est hors de portée de {option.Name[l]}.", $"{target.Name[l]} is out of range of {option.Name[l]}."));
+        return null;
+    }
+
+    private AttackOption Option(Combatant c, string optionId) =>
+        AttacksOf(c).FirstOrDefault(o => o.Id == optionId)
+        ?? throw new LocalizedException($"Attaque inconnue : « {optionId} ».", $"Unknown attack: \"{optionId}\".");
+
+    private void EnsureNotOver()
+    {
+        if (IsOver)
+            throw new LocalizedException("Le combat est terminé.", "The fight is over.");
+    }
+
+    private void EnsureCanAct()
+    {
+        EnsureNotOver();
+        if (Current.Incapacitated)
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{Current.Name[l]} ne peut pas agir.", $"{Current.Name[l]} cannot act.")));
+    }
+
+    private void EnsureCanMove()
+    {
+        EnsureCanAct();
+        if (Speed(Current) == 0)
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{Current.Name[l]} ne peut pas se déplacer.", $"{Current.Name[l]} cannot move.")));
+    }
+
+    private void UseAction()
+    {
+        EnsureCanAct();
+        if (Current.ActionUsed)
+            throw new LocalizedException("L’action de ce tour est déjà utilisée.", "This turn’s action is already used.");
+        Current.ActionUsed = true;
+        Current.AttacksLeft = 0;
+    }
+
+    private static void Spend(Combatant c, int feet)
+    {
+        if (c.MovementLeft < feet)
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick(
+                $"Déplacement insuffisant : {RulesText.Distance(feet, l)} nécessaires, {RulesText.Distance(c.MovementLeft, l)} restants (action Pointe pour aller plus loin).",
+                $"Not enough movement: {RulesText.Distance(feet, l)} needed, {RulesText.Distance(c.MovementLeft, l)} left (Dash to go farther).")));
+        c.MovementLeft -= feet;
+    }
+
+    // ───────────────────────────── Attack resolution ─────────────────────────────
+
+    private enum AttackKind
+    {
+        Normal,
+        Opportunity,
+        LightExtra,
+        Cleave,
+    }
+
+    private void OpportunityAttack(Combatant attacker, Combatant target)
+    {
+        if (attacker.Incapacitated || attacker.ReactionUsed || target.Disengaged || IsOver)
+            return;
+        var option = AttacksOf(attacker).Where(o => o.Melee).MaxBy(o => ExpectedDamage(attacker, o, target, CombatRange.Melee));
+        if (option is null)
+            return;
+        attacker.ReactionUsed = true;
+        ResolveAttack(attacker, option, target, AttackKind.Opportunity);
+        CheckOutcome();
+    }
+
+    /// <summary>The attack roll setup against a target: the attacker's own modifiers plus everything depending on the target and distance.</summary>
+    public D20TestSetup BuildAttack(Combatant attacker, AttackOption option, Combatant target, CombatRange range)
+    {
+        var setup = option.BuildTest();
+        var t = target.Conditions;
+
+        if (target.Dodging && !target.Incapacitated)
+            setup.AddAdvantage(new("Esquive de la cible", "Target is Dodging"), RollMode.Disadvantage);
+        foreach (var condition in new[] { Condition.Blinded, Condition.Paralyzed, Condition.Petrified, Condition.Restrained, Condition.Stunned, Condition.Unconscious })
+            if (t.Has(condition))
+                setup.AddAdvantage(LocalizedText.Create(l => l.Pick("cible ", "target ") + RulesText.Name(condition)[l]), RollMode.Advantage);
+        if (t.Has(Condition.Prone))
+            setup.AddAdvantage(LocalizedText.Create(l => l.Pick("cible ", "target ") + RulesText.Name(Condition.Prone)[l]),
+                range == CombatRange.Melee ? RollMode.Advantage : RollMode.Disadvantage);
+        if (t.Has(Condition.Invisible))
+            setup.AddAdvantage(LocalizedText.Create(l => l.Pick("cible ", "target ") + RulesText.Name(Condition.Invisible)[l]), RollMode.Disadvantage);
+
+        if (!option.Melee)
+        {
+            bool hostileAdjacent = attacker.IsPlayer
+                ? Enemies.Any(e => !e.Incapacitated && (e == target ? range : e.Range) == CombatRange.Melee)
+                : range == CombatRange.Melee && !Player.Incapacitated;
+            if (hostileAdjacent)
+                setup.AddAdvantage(new("ennemi au contact", "enemy within 5 ft."), RollMode.Disadvantage);
+            if (option.IsLongRange(range))
+                setup.AddAdvantage(new("longue portée", "long range"), RollMode.Disadvantage);
+        }
+
+        if (attacker.Monster?.Traits.OfType<PackTacticsTrait>().FirstOrDefault() is { } pack && target.IsPlayer
+            && Enemies.Any(e => e != attacker && !e.Incapacitated && e.Range == CombatRange.Melee))
+            setup.AddAdvantage(pack.Name, RollMode.Advantage);
+
+        if (attacker.VexTargetId == target.Id)
+            setup.AddAdvantage(RulesText.Name(WeaponMastery.Vex), RollMode.Advantage);
+        if (attacker.SappedBy is not null)
+            setup.AddAdvantage(RulesText.Name(WeaponMastery.Sap), RollMode.Disadvantage);
+        return setup;
+    }
+
+    /// <summary>Hit chance × average damage, for tactics. <paramref name="range"/> may differ from the current one (planning a move).</summary>
+    public double ExpectedDamage(Combatant attacker, AttackOption option, Combatant target, CombatRange range)
+    {
+        var setup = BuildAttack(attacker, option, target, range);
+        if (setup.AutoFailSources.Count > 0)
+            return 0;
+        double p = Math.Clamp((21 + setup.TotalModifier - target.ArmorClass) / 20.0, 0.05, 0.95);
+        var mode = setup.EffectiveMode;
+        p = mode switch
+        {
+            RollMode.Advantage => 1 - (1 - p) * (1 - p),
+            RollMode.Disadvantage => p * p,
+            _ => p,
+        };
+        double damage = option.AverageDamage;
+        if (mode == RollMode.Advantage)
+        {
+            if (option.ExtraDamageWithAdvantage is { } extra)
+                damage += AttackOption.Average(extra);
+            if (attacker.IsPlayer && option.FinesseOrRanged && attacker.SneakAttackTurn != _turnCounter && Stats().SneakAttack is { } sneak)
+                damage += sneak.Count * 3.5;
+        }
+        return p * damage * DefenseFactor(target, option.DamageType);
+    }
+
+    private void ResolveAttack(Combatant attacker, AttackOption option, Combatant target, AttackKind kind)
+    {
+        var range = RangeBetween(attacker, target);
+        var setup = BuildAttack(attacker, option, target, range);
+        var result = D20TestResolver.Resolve(setup, _random);
+        bool hit = !result.AutoFailed && (result.Natural == 20 || (result.Natural != 1 && result.Total >= target.ArmorClass));
+        bool critical = hit && (result.Natural == 20
+            || (range == CombatRange.Melee && (target.Conditions.Has(Condition.Paralyzed) || target.Conditions.Has(Condition.Unconscious))));
+
+        if (attacker.VexTargetId == target.Id)
+            attacker.VexTargetId = null;
+        attacker.SappedBy = null;
+
+        var label = kind switch
+        {
+            AttackKind.Opportunity => new LocalizedText(" (attaque d’Opportunité)", " (Opportunity Attack)"),
+            AttackKind.LightExtra => new LocalizedText(" (attaque supplémentaire, Légère)", " (extra attack, Light)"),
+            AttackKind.Cleave => LocalizedText.Create(l => $" ({RulesText.Name(WeaponMastery.Cleave)[l]})"),
+            _ => LocalizedText.Empty,
+        };
+        var outcome = !hit ? new LocalizedText("raté", "miss") : critical ? new("Coup critique !", "Critical Hit!") : new("touché", "hit");
+        var line = LocalizedText.Create(l =>
+        {
+            var sb = new StringBuilder($"{attacker.Name[l]} → {target.Name[l]}, {option.Name[l]}{label[l]}");
+            if (result.Mode != RollMode.Normal)
+                sb.Append($" [{result.Mode.Name()[l]}{l.Pick(" : ", ": ")}{string.Join(", ", setup.AdvantageSources.Where(s => s.Mode == result.Mode).Select(s => s.Source[l]))}]");
+            else if (setup.AdvantageSources.Count > 0)
+                sb.Append(l.Pick(" [Avantage et Désavantage s’annulent]", " [Advantage and Disadvantage cancel out]"));
+            sb.Append(l.Pick(" : ", ": ")).Append(Dice(result));
+            foreach (var modifier in setup.Modifiers)
+                sb.Append($" {RulesText.Signed(modifier.Value)} {modifier.Source[l]}");
+            sb.Append($" = {result.Total}").Append(l.Pick($" contre CA {target.ArmorClass}", $" vs AC {target.ArmorClass}")).Append($" → {outcome[l]}");
+            if (result.AutoFailed)
+                sb.Append(" (").AppendJoin(", ", setup.AutoFailSources.Select(s => s[l])).Append(')');
+            return sb.ToString();
+        });
+        Say(line);
+
+        if (!hit)
+        {
+            if (option.Mastery == WeaponMastery.Graze && option.AbilityModifier > 0 && kind != AttackKind.Cleave)
+            {
+                var grazeName = RulesText.Name(WeaponMastery.Graze);
+                Damage(target, option.AbilityModifier, option.DamageType, critical: false,
+                    LocalizedText.Create(l => $"{grazeName[l]}{l.Pick(" : ", ": ")}{option.AbilityModifier}"));
+            }
+            return;
+        }
+
+        // Damage: dice (doubled on a Critical Hit) + flat bonus; extra dice from Sneak Attack and "with Advantage" riders.
+        var parts = new List<LocalizedText>();
+        int total = 0;
+        if (option.DamageDice is { } dice)
+        {
+            var (value, text) = RollDamage(dice, critical, greatWeapon: option.TwoHandedMelee && attacker.IsPlayer && Stats().GreatWeaponFightingSource is not null);
+            total += value;
+            parts.Add(LocalizedText.Invariant(text));
+        }
+        int bonus = option.DamageBonus;
+        if (kind is AttackKind.LightExtra or AttackKind.Cleave)
+        {
+            bool keepModifier = option.AbilityModifier < 0 || (kind == AttackKind.LightExtra && Stats().TwoWeaponFightingSource is not null);
+            if (!keepModifier)
+                bonus -= option.AbilityModifier;
+        }
+        if (bonus != 0)
+        {
+            total += bonus;
+            parts.Add(LocalizedText.Invariant(RulesText.Signed(bonus)));
+        }
+        if (result.Mode == RollMode.Advantage && option.ExtraDamageWithAdvantage is { } extraDice)
+        {
+            var (value, text) = RollDamage(extraDice, critical, greatWeapon: false);
+            total += value;
+            parts.Add(LocalizedText.Invariant("+ " + text));
+        }
+        if (attacker.IsPlayer && option.FinesseOrRanged && result.Mode == RollMode.Advantage
+            && attacker.SneakAttackTurn != _turnCounter && Stats().SneakAttack is { } sneak)
+        {
+            attacker.SneakAttackTurn = _turnCounter;
+            var (value, text) = RollDamage(DiceExpression.Parse($"{sneak.Count}d6"), critical, greatWeapon: false);
+            total += value;
+            parts.Add(LocalizedText.Create(l => $"+ {sneak.Source[l]} {text}"));
+        }
+        total = Math.Max(0, total);
+        var detail = LocalizedText.Create(l => string.Join(" ", parts.Select(p => p[l])));
+        int dealt = Damage(target, total, option.DamageType, critical, detail);
+
+        if (target.Dead)
+            return;
+        ApplyOnHit(attacker, option, target, dealt, kind);
+    }
+
+    private void ApplyOnHit(Combatant attacker, AttackOption option, Combatant target, int dealt, AttackKind kind)
+    {
+        if (option.ConditionOnHit is { } condition && option.ConditionOnHitMaxSize is { } maxSize && Size(target) <= maxSize && !target.IsDown)
+            Inflict(target, condition, LocalizedText.Create(l => option.Name[l]));
+
+        if (option.Mastery is not { } mastery || kind == AttackKind.Cleave)
+            return;
+        var name = RulesText.Name(mastery);
+        switch (mastery)
+        {
+            case WeaponMastery.Vex when dealt > 0:
+                attacker.VexTargetId = target.Id;
+                attacker.VexTurns = 2;
+                Say(LocalizedText.Create(l => l.Pick($"{name[l]} : Avantage à la prochaine attaque de {attacker.Name[l]} contre {target.Name[l]}.",
+                    $"{name[l]}: Advantage on {attacker.Name[l]}’s next attack against {target.Name[l]}.")));
+                break;
+            case WeaponMastery.Sap:
+                target.SappedBy = attacker.Id;
+                Say(LocalizedText.Create(l => l.Pick($"{name[l]} : {target.Name[l]} a le Désavantage à sa prochaine attaque.",
+                    $"{name[l]}: {target.Name[l]} has Disadvantage on its next attack.")));
+                break;
+            case WeaponMastery.Slow when dealt > 0:
+                target.SlowedBy = attacker.Id;
+                target.MovementLeft = Math.Max(0, target.MovementLeft - 10);
+                Say(LocalizedText.Create(l => l.Pick($"{name[l]} : Vitesse de {target.Name[l]} réduite de {RulesText.Distance(10, l)}.",
+                    $"{name[l]}: {target.Name[l]}’s Speed is reduced by {RulesText.Distance(10, l)}.")));
+                break;
+            case WeaponMastery.Push when !target.IsPlayer && Size(target) <= Definitions.Size.Large && target.Range == CombatRange.Melee && !target.IsDown:
+                target.Range = CombatRange.Near;
+                Say(LocalizedText.Create(l => l.Pick($"{name[l]} : {target.Name[l]} est repoussé ({CombatRange.Near.Name()[l]}).",
+                    $"{name[l]}: {target.Name[l]} is pushed away ({CombatRange.Near.Name()[l]}).")));
+                break;
+            case WeaponMastery.Topple when !target.IsDown && !target.Conditions.Has(Condition.Prone):
+            {
+                int dc = 8 + option.AbilityModifier + option.ProficiencyBonus;
+                var save = RollSave(target, Ability.Constitution, dc, Condition.Prone);
+                bool failed = save.Success == false;
+                Say(LocalizedText.Create(l => $"{name[l]}{l.Pick(" : ", ": ")}{D20TestText.Describe(save, SaveLabel(target, Ability.Constitution))[l]}"));
+                if (failed)
+                    Inflict(target, Condition.Prone, name);
+                break;
+            }
+            case WeaponMastery.Cleave when option.Melee && !attacker.CleaveUsed && attacker.IsPlayer:
+            {
+                var second = Enemies.FirstOrDefault(e => e != target && !e.Dead && e.Range == CombatRange.Melee);
+                if (second is null)
+                    break;
+                attacker.CleaveUsed = true;
+                ResolveAttack(attacker, option, second, AttackKind.Cleave);
+                break;
+            }
+        }
+    }
+
+    private static Size Size(Combatant c) => c.Monster?.Size ?? Definitions.Size.Medium;
+
+    private void Inflict(Combatant target, Condition condition, LocalizedText source)
+    {
+        if (target.Monster?.ConditionImmunities.Contains(condition) == true || target.Conditions.Has(condition))
+            return;
+        target.Conditions = target.Conditions.With(condition);
+        Say(LocalizedText.Create(l => l.Pick($"{target.Name[l]} subit l’état {RulesText.Name(condition)[l]} ({source[l]}).",
+            $"{target.Name[l]} has the {RulesText.Name(condition)[l]} condition ({source[l]}).")));
+    }
+
+    private (int Value, string Text) RollDamage(DiceExpression dice, bool critical, bool greatWeapon)
+    {
+        int total = 0;
+        var terms = new List<string>();
+        foreach (var term in dice.Terms)
+        {
+            if (term is not DiceTerm d)
+                continue;
+            int count = critical ? d.Count * 2 : d.Count;
+            var values = new List<string>();
+            int sum = 0;
+            for (int i = 0; i < count; i++)
+            {
+                int value = _random.NextInt(1, d.Sides);
+                if (greatWeapon && value <= 2)
+                {
+                    values.Add($"{value}→3");
+                    value = 3;
+                }
+                else
+                {
+                    values.Add(value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                }
+                sum += value;
+            }
+            total += d.Sign * sum;
+            terms.Add($"{count}d{d.Sides} [{string.Join(", ", values)}]");
+        }
+        return (total, string.Join(" + ", terms));
+    }
+
+    private double DefenseFactor(Combatant target, DamageType type) =>
+        target.Monster is { } monster
+            ? monster.Immunities.Contains(type) ? 0 : monster.Resistances.Contains(type) ? 0.5 : monster.Vulnerabilities.Contains(type) ? 2 : 1
+            : Stats().Resistances.Contains(type) ? 0.5 : 1;
+
+    private (int Amount, LocalizedText? Note) AdjustForDefenses(Combatant target, int amount, DamageType type)
+    {
+        var name = RulesText.Name(type);
+        if (target.Monster is { } monster)
+        {
+            if (monster.Immunities.Contains(type))
+                return (0, LocalizedText.Create(l => l.Pick($"immunité ({name[l]})", $"immunity ({name[l]})")));
+            if (monster.Resistances.Contains(type))
+                return (amount / 2, LocalizedText.Create(l => l.Pick($"résistance ({name[l]})", $"resistance ({name[l]})")));
+            if (monster.Vulnerabilities.Contains(type))
+                return (amount * 2, LocalizedText.Create(l => l.Pick($"vulnérabilité ({name[l]})", $"vulnerability ({name[l]})")));
+            return (amount, null);
+        }
+        return Stats().Resistances.Contains(type)
+            ? (amount / 2, LocalizedText.Create(l => l.Pick($"résistance ({name[l]})", $"resistance ({name[l]})")))
+            : (amount, null);
+    }
+
+    /// <summary>Applies damage (defenses, Temporary Hit Points, 0 HP rules) and logs it. Returns the damage actually taken.</summary>
+    private int Damage(Combatant target, int amount, DamageType type, bool critical, LocalizedText detail)
+    {
+        var (adjusted, note) = AdjustForDefenses(target, amount, type);
+        int before = target.HitPoints;
+        int absorbed = Math.Min(target.TemporaryHitPoints, adjusted);
+        target.TemporaryHitPoints -= absorbed;
+        int damage = adjusted - absorbed;
+        var consequences = new List<LocalizedText>();
+
+        if (target.HitPoints == 0 && target.IsPlayer && !target.Dead && damage > 0)
+        {
+            // Damage at 0 HP: one death saving throw failure (two on a Critical Hit), death if it equals the HP maximum.
+            target.Stable = false;
+            target.DeathSaveFailures += critical ? 2 : 1;
+            if (damage >= target.MaxHitPoints || target.DeathSaveFailures >= 3)
+            {
+                target.Dead = true;
+                consequences.Add(new("meurt", "dies"));
+            }
+            else
+            {
+                consequences.Add(LocalizedText.Create(l => l.Pick($"échec de jet de sauvegarde contre la mort ({target.DeathSaveFailures}/3)",
+                    $"death saving throw failure ({target.DeathSaveFailures}/3)")));
+            }
+        }
+        else if (damage > 0)
+        {
+            target.HitPoints = Math.Max(0, before - damage);
+            if (target.HitPoints == 0)
+            {
+                int excess = damage - before;
+                if (target.IsPlayer)
+                {
+                    if (excess >= target.MaxHitPoints)
+                    {
+                        target.Dead = true;
+                        consequences.Add(new("Dégâts massifs : meurt sur le coup", "Massive damage: dies instantly"));
+                    }
+                    else
+                    {
+                        target.Conditions = target.Conditions.With(Condition.Unconscious).With(Condition.Prone);
+                        target.DeathSaveSuccesses = target.DeathSaveFailures = 0;
+                        consequences.Add(new("tombe Inconscient à 0 point de vie", "falls Unconscious at 0 Hit Points"));
+                    }
+                }
+                else if (target.Monster!.Traits.OfType<UndeadFortitudeTrait>().FirstOrDefault() is { } fortitude && type != DamageType.Radiant && !critical)
+                {
+                    var save = RollSave(target, Ability.Constitution, 5 + damage, null);
+                    var saveText = D20TestText.Describe(save, SaveLabel(target, Ability.Constitution));
+                    if (save.Success == true)
+                    {
+                        target.HitPoints = 1;
+                        consequences.Add(LocalizedText.Create(l => $"{fortitude.Name[l]} : {saveText[l]}, " + l.Pick("reste à 1 point de vie", "stays at 1 Hit Point")));
+                    }
+                    else
+                    {
+                        target.Dead = true;
+                        consequences.Add(LocalizedText.Create(l => $"{fortitude.Name[l]} : {saveText[l]}, " + l.Pick("meurt", "dies")));
+                    }
+                }
+                else
+                {
+                    target.Dead = true;
+                    consequences.Add(new("meurt", "dies"));
+                }
+            }
+        }
+
+        Say(LocalizedText.Create(l =>
+        {
+            var sb = new StringBuilder(l.Pick("  Dégâts : ", "  Damage: ")).Append(detail[l]);
+            sb.Append($" = {amount} {RulesText.Name(type)[l]}");
+            if (note is not null)
+                sb.Append($" ({note[l]} → {adjusted})");
+            if (absorbed > 0)
+                sb.Append(l.Pick($", {absorbed} absorbés par les PV temporaires", $", {absorbed} absorbed by Temporary Hit Points"));
+            sb.Append($". {target.Name[l]}{l.Pick(" : ", ": ")}{before} → {target.HitPoints} {l.Pick("PV", "HP")}");
+            foreach (var consequence in consequences)
+                sb.Append(", ").Append(consequence[l]);
+            if (!target.IsDown && target.Bloodied && before > target.MaxHitPoints / 2)
+                sb.Append(l.Pick(", En péril", ", Bloodied"));
+            return sb.Append('.').ToString();
+        }));
+        CheckOutcome();
+        return damage;
+    }
+
+    private D20TestResult RollSave(Combatant c, Ability ability, int dc, Condition? against)
+    {
+        var spec = D20TestSpec.Save(ability, dc) with { Against = against };
+        var setup = c.IsPlayer
+            ? Stats().BuildTest(spec)
+            : MonsterTest(c, spec, RulesText.Abbreviation(ability), c.Monster!.SavingThrow(ability));
+        if (c.Dodging && ability == Ability.Dexterity && !c.Incapacitated)
+            setup.AddAdvantage(new("Esquive", "Dodge"), RollMode.Advantage);
+        return D20TestResolver.Resolve(setup, _random);
+    }
+
+    private static D20TestSetup MonsterTest(Combatant c, D20TestSpec spec, LocalizedText source, int modifier)
+    {
+        var setup = new D20TestSetup(spec).AddModifier(source, modifier);
+        ConditionRules.ApplyToOwnTest(setup, c.Conditions);
+        return setup;
+    }
+
+    private static LocalizedText SaveLabel(Combatant c, Ability ability) => LocalizedText.Create(l => l.Pick(
+        $"{c.Name[l]}, jet de sauvegarde de {RulesText.Name(ability)[l]}", $"{c.Name[l]}, {RulesText.Name(ability)[l]} saving throw"));
+
+    private static string Dice(D20TestResult result) =>
+        "[" + string.Join(", ", result.Dice.Select(d => d.Kept ? $"{d.Value}" : $"({d.Value})")) + "]";
+
+    // ───────────────────────────── Outcome and log ─────────────────────────────
+
+    private void CheckOutcome()
+    {
+        if (IsOver)
+            return;
+        if (Enemies.All(e => e.Dead))
+            Finish(CombatOutcome.Victory);
+        else if (Player.Dead || Player.Stable)
+            Finish(CombatOutcome.Defeat);
+    }
+
+    private void Finish(CombatOutcome outcome)
+    {
+        Outcome = outcome;
+        Say(LocalizedText.Create(l => outcome switch
+        {
+            CombatOutcome.Victory => l.Pick($"Victoire ! {ExperienceEarned} PX.", $"Victory! {ExperienceEarned} XP."),
+            CombatOutcome.Defeat => Player.Dead
+                ? l.Pick($"Défaite : {Player.Name[l]} est mort.", $"Defeat: {Player.Name[l]} is dead.")
+                : l.Pick($"Défaite : {Player.Name[l]} est hors de combat, à la merci de ses adversaires.", $"Defeat: {Player.Name[l]} is down, at the mercy of the enemies."),
+            CombatOutcome.Escaped => l.Pick("Le combat prend fin : fuite.", "The fight ends: escape."),
+            _ => l.Pick("Combat interrompu (trop de rounds).", "Fight interrupted (too many rounds)."),
+        }));
+    }
+
+    private void Say(LocalizedText text) => _log.Add(new CombatLogEntry(Round, text));
+}

@@ -7,7 +7,7 @@ namespace Rpg.Systems.Srd521.Cli.Commands;
 
 public static class ContentCommands
 {
-    public const string Kinds = "species, backgrounds, classes, feats, weapons, armor, gear, languages";
+    public const string Kinds = "species, backgrounds, classes, feats, weapons, armor, gear, languages, monsters";
 
     public static int List(CliContext context)
     {
@@ -40,6 +40,9 @@ public static class ContentCommands
             "gear" => catalog.Items.Values.Where(i => i is GearDefinition or ToolDefinition or PackDefinition).Select(i =>
                 $"{i.Id,-24} {S(i.Name),-38} {i.Price.Format(language),-8} {RulesText.Weight(i.Weight, language)}"),
             "languages" => catalog.Languages.Values.Select(l => $"{l.Id,-22} {S(l.Name)}{(l.Rare ? T(" (rare)", " (rare)") : "")}"),
+            "monsters" => catalog.Monsters.Values.OrderBy(m => ChallengeRatings.ExperienceFor(m.ChallengeRating)).ThenBy(m => m.Id).Select(m =>
+                $"{m.Id,-16} {S(m.Name),-20} {T("FP", "CR")} {m.ChallengeRating,-4} {m.Experience,4} {T("PX", "XP")}  {T("CA", "AC")} {m.ArmorClass,-2} {T("PV", "HP")} {m.HitPoints,-3} "
+                + $"{RulesText.Distance(m.Speed, language),-6} — {string.Join(", ", m.Attacks.Select(a => $"{S(a.Name)} {RulesText.Signed(a.Bonus)} {a.Damage}"))}"),
             _ => throw new LocalizedException($"Type de contenu inconnu : {kind}. Valeurs possibles : {Kinds}.", $"Unknown content type: {kind}. Possible values: {Kinds}."),
         };
         foreach (var line in lines)

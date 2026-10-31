@@ -1,0 +1,220 @@
+using Rpg.Core.Dice;
+using Rpg.Localization;
+using Rpg.Systems.Srd521.Abilities;
+using Rpg.Systems.Srd521.Characters;
+using Rpg.Systems.Srd521.Checks;
+using Rpg.Systems.Srd521.Conditions;
+using Rpg.Systems.Srd521.Definitions;
+using Rpg.Systems.Srd521.Text;
+
+namespace Rpg.Systems.Srd521.Combat;
+
+/// <summary>
+/// One way a combatant can attack (a weapon used in melee, the same weapon thrown, a monster's Bite…),
+/// with everything that does not depend on the target: attack modifiers, damage, mastery.
+/// </summary>
+public sealed record AttackOption
+{
+    /// <summary>Unique among the combatant's options, e.g. "dagger", "dagger-thrown", "unarmed-strike", "bite".</summary>
+    public required string Id { get; init; }
+    public required LocalizedText Name { get; init; }
+    /// <summary>Melee attack (reach) or ranged attack (range).</summary>
+    public required bool Melee { get; init; }
+    public int? RangeNormal { get; init; }
+    public int? RangeLong { get; init; }
+    /// <summary>Attack roll modifiers that do not depend on the target (ability, proficiency, Archery, conditions…).</summary>
+    public required Func<D20TestSetup> BuildTest { get; init; }
+    /// <summary>Damage dice without the flat bonus; null for a flat amount (Unarmed Strike).</summary>
+    public DiceExpression? DamageDice { get; init; }
+    public required int DamageBonus { get; init; }
+    public required DamageType DamageType { get; init; }
+    public DiceExpression? ExtraDamageWithAdvantage { get; init; }
+    public Condition? ConditionOnHit { get; init; }
+    public Size? ConditionOnHitMaxSize { get; init; }
+
+    /// <summary>Mastery property the attacker can use with this weapon.</summary>
+    public WeaponMastery? Mastery { get; init; }
+    /// <summary>Ability modifier used for the attack (Graze damage, Topple DC); 0 for monsters.</summary>
+    public int AbilityModifier { get; init; }
+    public int ProficiencyBonus { get; init; }
+    /// <summary>Finesse or Ranged weapon: enables Sneak Attack.</summary>
+    public bool FinesseOrRanged { get; init; }
+    public bool Light { get; init; }
+    /// <summary>Melee weapon held with two hands (Two-Handed, or Versatile without a shield): Great Weapon Fighting.</summary>
+    public bool TwoHandedMelee { get; init; }
+    /// <summary>Inventory item of the weapon, to require a different weapon for the Light property's extra attack.</summary>
+    public string? ItemId { get; init; }
+
+    /// <summary>Whether the target is close enough: melee attacks need the Melee band, ranged attacks the long range.</summary>
+    public bool CanReach(CombatRange range) =>
+        Melee ? range == CombatRange.Melee : range.Feet() <= (RangeLong ?? 0);
+
+    public bool IsLongRange(CombatRange range) => !Melee && range.Feet() > (RangeNormal ?? 0);
+
+    /// <summary>Average damage on a hit, for tactics.</summary>
+    public double AverageDamage => (DamageDice is null ? 0 : Average(DamageDice)) + DamageBonus;
+
+    internal static double Average(DiceExpression dice) => dice.Terms.Sum(t => t switch
+    {
+        DiceTerm d => t.Sign * d.Count * (d.Sides + 1) / 2.0,
+        ConstantTerm c => t.Sign * (double)c.Value,
+        _ => 0,
+    });
+
+    /// <summary>"Dague (+6, 1d4+4 perforants, lancer 6/18 m)".</summary>
+    public LocalizedText Describe() => LocalizedText.Create(l =>
+    {
+        var damage = DamageDice is null
+            ? $"{DamageBonus}"
+            : DamageBonus == 0 ? DamageDice.ToString() : $"{DamageDice}{RulesText.Signed(DamageBonus).Replace('−', '-')}";
+        var range = Melee
+            ? l.Pick("corps à corps", "melee")
+            : l.Pick("portée ", "range ") + $"{RulesText.Distance(RangeNormal ?? 0, l).Replace(" m", "").Replace(" ft.", "")}/{RulesText.Distance(RangeLong ?? 0, l)}";
+        var mastery = Mastery is { } m ? $", {RulesText.Name(m)[l]}" : "";
+        return $"{Name[l]} ({RulesText.Signed(BuildTest().TotalModifier)}, {damage} {RulesText.Name(DamageType)[l]}, {range}{mastery})";
+    });
+}
+
+/// <summary>Builds the attack options of player characters (from their weapons) and monsters (from their stat block).</summary>
+public static class AttackOptions
+{
+    public const string UnarmedStrikeId = "unarmed-strike";
+
+    private static readonly LocalizedText AttackBonus = new("Bonus d’attaque", "Attack bonus");
+    private static readonly LocalizedText ThrownSuffix = new(" (lancer)", " (thrown)");
+
+    public static IReadOnlyList<AttackOption> ForMonster(MonsterDefinition monster, Func<ConditionState> conditions) =>
+        monster.Attacks.SelectMany(attack =>
+        {
+            IEnumerable<(bool Melee, string Id, LocalizedText Name)> modes = attack.Kind switch
+            {
+                MonsterAttackKind.Melee => [(true, attack.Id, attack.Name)],
+                MonsterAttackKind.Ranged => [(false, attack.Id, attack.Name)],
+                _ => [(true, attack.Id, attack.Name), (false, attack.Id + "-thrown", Suffixed(attack.Name, ThrownSuffix))],
+            };
+            return modes.Select(mode =>
+            {
+                var (dice, bonus) = Split(attack.DamageExpression);
+                return new AttackOption
+                {
+                    Id = mode.Id,
+                    Name = mode.Name,
+                    Melee = mode.Melee,
+                    RangeNormal = mode.Melee ? null : attack.RangeNormal,
+                    RangeLong = mode.Melee ? null : attack.RangeLong,
+                    BuildTest = () =>
+                    {
+                        var setup = new D20TestSetup(new D20TestSpec(D20TestKind.AttackRoll, Ability.Strength)).AddModifier(AttackBonus, attack.Bonus);
+                        ConditionRules.ApplyToOwnTest(setup, conditions());
+                        return setup;
+                    },
+                    DamageDice = dice,
+                    DamageBonus = bonus,
+                    DamageType = attack.DamageType,
+                    ExtraDamageWithAdvantage = attack.ExtraDamageWithAdvantage is { } extra ? DiceExpression.Parse(extra) : null,
+                    ConditionOnHit = attack.ConditionOnHit,
+                    ConditionOnHitMaxSize = attack.ConditionOnHitMaxSize,
+                    ProficiencyBonus = monster.ProficiencyBonus,
+                };
+            });
+        }).ToList();
+
+    /// <summary>
+    /// Every weapon of the inventory (thrown weapons twice: melee and thrown) plus the Unarmed Strike.
+    /// Simplification: any carried weapon can be used (drawing it is free), Versatile weapons are wielded
+    /// with two hands unless a shield is equipped, and ammunition is only required, not counted.
+    /// </summary>
+    public static IReadOnlyList<AttackOption> ForCharacter(Func<CharacterStats> stats, RulesCatalog catalog)
+    {
+        var current = stats();
+        var options = new List<AttackOption>();
+        var weapons = current.Sheet.Inventory
+            .Select(e => catalog.Items.GetValueOrDefault(e.ItemId) as WeaponDefinition)
+            .OfType<WeaponDefinition>()
+            .DistinctBy(w => w.Id);
+        bool shield = current.EquippedShield is not null;
+
+        foreach (var weapon in weapons)
+        {
+            if (weapon.Ranged)
+            {
+                if (weapon.AmmunitionId is { } ammunition && current.Sheet.Inventory.All(e => e.ItemId != ammunition))
+                    continue;
+                options.Add(WeaponOption(weapon, melee: false, weapon.Id, weapon.Name, stats, current, shield));
+                continue;
+            }
+            options.Add(WeaponOption(weapon, melee: true, weapon.Id, weapon.Name, stats, current, shield));
+            if (weapon.Has(WeaponProperty.Thrown))
+                options.Add(WeaponOption(weapon, melee: false, weapon.Id + "-thrown", Suffixed(weapon.Name, ThrownSuffix), stats, current, shield));
+        }
+
+        int strength = current.AbilityModifier(Ability.Strength);
+        options.Add(new AttackOption
+        {
+            Id = UnarmedStrikeId,
+            Name = new("Attaque à mains nues", "Unarmed Strike"),
+            Melee = true,
+            BuildTest = () => stats().BuildTest(new D20TestSpec(D20TestKind.AttackRoll, Ability.Strength)).AddModifier(RulesText.ProficiencyBonus, current.ProficiencyBonus),
+            DamageBonus = 1 + strength,
+            DamageType = DamageType.Bludgeoning,
+            AbilityModifier = strength,
+            ProficiencyBonus = current.ProficiencyBonus,
+        });
+        return options;
+    }
+
+    private static AttackOption WeaponOption(WeaponDefinition weapon, bool melee, string id, LocalizedText name, Func<CharacterStats> stats, CharacterStats current, bool shield)
+    {
+        // Ranged weapons use Dexterity; melee and thrown weapons Strength; Finesse the better of the two.
+        var ability = weapon.Ranged ? Ability.Dexterity
+            : weapon.Has(WeaponProperty.Finesse) && current.AbilityModifier(Ability.Dexterity) > current.AbilityModifier(Ability.Strength) ? Ability.Dexterity
+            : Ability.Strength;
+        int modifier = current.AbilityModifier(ability);
+        bool proficient = current.IsProficientWith(weapon);
+        bool twoHanded = !weapon.Ranged && (weapon.Has(WeaponProperty.TwoHanded) || (weapon.Has(WeaponProperty.Versatile) && !shield));
+        var damage = melee && twoHanded && weapon.VersatileDamage is { } versatile ? versatile : weapon.Damage;
+        var (dice, flat) = Split(DiceExpression.Parse(damage));
+
+        return new AttackOption
+        {
+            Id = id,
+            Name = name,
+            Melee = melee,
+            RangeNormal = melee ? null : weapon.RangeNormal,
+            RangeLong = melee ? null : weapon.RangeLong,
+            BuildTest = () =>
+            {
+                var setup = stats().BuildTest(new D20TestSpec(D20TestKind.AttackRoll, ability));
+                if (proficient)
+                    setup.AddModifier(RulesText.ProficiencyBonus, current.ProficiencyBonus);
+                if (weapon.Ranged)
+                    foreach (var bonus in current.RangedAttackBonuses)
+                        setup.AddModifier(bonus.Source, bonus.Value);
+                return setup;
+            },
+            DamageDice = dice,
+            DamageBonus = flat + modifier,
+            DamageType = weapon.DamageType,
+            Mastery = current.WeaponMasteries.Contains(weapon.Kind) ? weapon.Mastery : null,
+            AbilityModifier = modifier,
+            ProficiencyBonus = current.ProficiencyBonus,
+            FinesseOrRanged = weapon.Ranged || weapon.Has(WeaponProperty.Finesse),
+            Light = weapon.Has(WeaponProperty.Light),
+            TwoHandedMelee = melee && twoHanded,
+            ItemId = weapon.Id,
+        };
+    }
+
+    /// <summary>Separates the dice from the flat bonus: "1d6+2" → (1d6, 2); "1" → (null, 1).</summary>
+    private static (DiceExpression? Dice, int Bonus) Split(DiceExpression expression)
+    {
+        var dice = expression.Terms.OfType<DiceTerm>().ToList();
+        int bonus = expression.Terms.OfType<ConstantTerm>().Sum(c => c.Sign * c.Value);
+        if (dice.Count == 0)
+            return (null, bonus);
+        var text = string.Concat(dice.Select((d, i) => (i == 0 ? (d.Sign < 0 ? "-" : "") : d.Sign < 0 ? "-" : "+") + $"{d.Count}d{d.Sides}"));
+        return (DiceExpression.Parse(text), bonus);
+    }
+
+    private static LocalizedText Suffixed(LocalizedText name, LocalizedText suffix) => LocalizedText.Create(l => name[l] + suffix[l]);
+}

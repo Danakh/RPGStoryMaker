@@ -33,6 +33,9 @@ public sealed class GameSession
     public List<GameEvent> Log { get; init; } = [];
     public List<PendingRoll> PendingRolls { get; init; } = [];
 
+    /// <summary>Encounter in progress (a fight), in the rule system's own format (<see cref="IEncounter.Save"/>); null otherwise.</summary>
+    public JsonElement? Encounter { get; set; }
+
     /// <summary>Number of player inputs so far.</summary>
     public int Turn { get; set; }
 

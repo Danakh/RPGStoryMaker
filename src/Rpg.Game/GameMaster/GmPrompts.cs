@@ -162,6 +162,10 @@ public static class GmPrompts
         $"{EngineTag(l)} Résultat des jets :\n{string.Join("\n", lines)}\nRaconte la suite en fonction de ces résultats.",
         $"{EngineTag(l)} Roll results:\n{string.Join("\n", lines)}\nNarrate what happens according to these results.");
 
+    public static string EncounterOver(Language l, string report) => l.Pick(
+        $"{EngineTag(l)} Le combat est terminé (résolu par le moteur).\n{report}\nRaconte l'issue du combat et ses conséquences immédiates à partir de ce compte rendu, sans changer les résultats, puis laisse le joueur décider de la suite.",
+        $"{EngineTag(l)} The fight is over (resolved by the engine).\n{report}\nNarrate the outcome of the fight and its immediate consequences from this report, without changing the results, then let the player decide what to do next.");
+
     public static string SummarizerSystem(Language l) => l.Pick(
         "Tu résumes des extraits d'une partie de jeu de rôle. Écris en français, au passé, à la troisième personne, en 3 à 6 phrases. Conserve les noms propres, les lieux, les objets obtenus ou perdus, les indices, les décisions du personnage et les résultats importants. Pas d'introduction ni de commentaire : seulement le résumé.",
         "You summarize excerpts of a roleplaying game. Write in English, in the past tense, in the third person, in 3 to 6 sentences. Keep proper names, places, items gained or lost, clues, the character's decisions and important outcomes. No introduction or comment: only the summary.");

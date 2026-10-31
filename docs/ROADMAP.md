@@ -83,7 +83,7 @@ Chaque phase se termine par quelque chose de jouable ou testable en CLI.
 
 ### Phase 2 — Boucle MJ exploration / social (premier MVP jouable) ✅
 - [x] Agent MJ : une réponse JSON `{ narration, actions }` contrainte par un schéma JSON (grammaire côté serveur local), pas de tool calling natif (`Rpg.Game/GameMaster`)
-- [x] Actions génériques : `change_location`, `create_npc`, `update_npc`, `update_quest`, `record_fact`, `end_scene`, `end_chapter` ; actions SRD : `request_check`, `request_save`, `give_item`, `take_item`, `give_money`, `take_money`, `award_xp`, `start_combat` (renvoyé à la narration en attendant la phase 3)
+- [x] Actions génériques : `change_location`, `create_npc`, `update_npc`, `update_quest`, `record_fact`, `end_scene`, `end_chapter` ; actions SRD : `request_check`, `request_save`, `give_item`, `take_item`, `give_money`, `take_money`, `award_xp`, `start_combat` (combat joué par le moteur depuis la phase 3)
 - [x] Validation par le moteur, boucle de correction (2 essais puis repli : narration conservée, actions invalides refusées)
 - [x] Jets confirmés par le joueur, puis résultat renvoyé au MJ qui raconte la suite
 - [x] État du monde structuré (lieux, PNJ et attitudes, quêtes, faits) injecté dans le prompt
@@ -95,17 +95,34 @@ Chaque phase se termine par quelque chose de jouable ou testable en CLI.
 **Simplifications et dettes connues (phase 2)**
 - Persistance en fichiers JSON (choix de phase 2) ; SQLite plus tard.
 - Pas de narration en streaming (la réponse est un JSON complet) : à voir en phase 4 (streaming du champ `narration`).
-- Pas de dégâts, soins ni états infligés par le MJ (phase 3) ; tests d'outils (crochetage…) non gérés ; montée de niveau signalée mais pas appliquée (phase 6).
+- Pas de dégâts, soins ni états infligés par le MJ hors combat ; tests d'outils (crochetage…) non gérés ; montée de niveau signalée mais pas appliquée (phase 6).
 - Objets hors catalogue SRD gardés comme « objets de l'histoire » (nom donné par le MJ, sans poids ni règles).
 - Le résumeur utilise le même modèle que le MJ dans le CLI (le moteur accepte déjà un modèle distinct).
 - Petit modèle local (Qwen3-14B) : narration parfois à la 3ᵉ personne, choix de compétence perfectible, tendance à agir à la place du joueur ; atténué par des consignes et un rappel en fin de conversation. Latence d'environ 30 à 40 s par appel (raisonnement de Qwen3).
 
-### Phase 3 — Combat v1
-- Initiative, économie d'action (action, action bonus, réaction, déplacement)
-- Attaques, critiques, types de dégâts, résistances / vulnérabilités, mort et jets contre la mort
-- Blocs de stats SRD, tactique des monstres **heuristique** (déterministe) ; le LLM raconte
-- Zones, attaques d'opportunité ; équilibrage des rencontres adapté au solo
-- **Livrable** : `rpg combat --pc x --monsters goblin,goblin --seed 1` (auto ou joué) + tests de scénarios
+### Phase 3 — Combat v1 (en cours)
+- [x] Initiative (test de Dextérité), économie d'action : action, action Bonus, Réaction, déplacement (`Rpg.Systems.Srd521/Combat/Fight`)
+- [x] Actions Attaque, Pointe, Désengagement, Esquive ; attaques multiples des monstres ; attaque supplémentaire de la propriété Légère
+- [x] Attaques au corps à corps, à distance et lancées (portée normale / longue, Désavantage au contact), Coups critiques, types de dégâts, immunités / résistances / vulnérabilités, PV temporaires
+- [x] Conditions en combat (À terre, Neutralisé, Inconscient, Paralysé, Entravé…), Avantage / Désavantage liés à la cible
+- [x] 0 PV : mort des monstres, perte de connaissance du PJ, jets de sauvegarde contre la mort (1 et 20 naturels), dégâts à 0 PV, dégâts massifs, Stabilisé
+- [x] Aptitudes de niveau 1 en grants : Second souffle, Attaque sournoise, Archerie, Armes à deux mains, Combat à deux armes ; les 8 bottes d'arme (Coup double, Enchaînement, Écorchure, Ouverture, Poussée, Ralentissement, Renversement, Sape)
+- [x] 11 blocs de stats SRD de FP 1/8 à 1 (bandit, combattant/sbire/chef gobelin, garde, combattant gnoll, combattant kobold, squelette, zombi, loup, rat géant) avec Tactique de meute, Robustesse de la non-vie, Fuite agile, Attaques multiples, état infligé au toucher
+- [x] Zones (au contact / proche 9 m / loin 18 m), coût de déplacement, attaques d'Opportunité, fuite
+- [x] Tactique **heuristique déterministe** (`CombatTactics` : dégâts espérés, déplacement, Pointe, Fuite agile) ; mode automatique du PJ
+- [x] Difficulté par le budget de PX par personnage du SRD (`EncounterDifficulty`), consignes d'équilibrage solo dans le prompt du MJ
+- [x] **Livrable** : `rpg combat <perso> --monsters "2 goblin-warrior, wolf:far" [--auto] [--seed N] [--save]` + tests de scénarios (dés scriptés)
+- [x] Intégration à la partie : `start_combat` (monstre, nombre, distance) lance un `IEncounter` (contrat générique du cœur), commandes du joueur pendant le combat, compte rendu au MJ qui raconte, PX attribués, combat sauvegardé et repris à l'identique ; scénario `embuscade-fr.json`
+- [x] Testé avec Qwen3-14B (LM Studio) : il lance `start_combat` dès que le joueur attaque, grâce au rappel de fin de conversation et au refus des tests dont la raison est une attaque (sans ces garde-fous, il résolvait l'attaque par un test de Dextérité)
+- [ ] Le MJ raconte certains moments du combat (coups décisifs) — pour l'instant seulement l'issue
+- [ ] Repos court / long (récupération de Second souffle, dés de vie)
+
+**Simplifications et dettes connues (phase 3)**
+- Zones relatives au PJ (pas de positions entre monstres) ; Allonge traitée comme 1,50 m ; repousser = passer de « au contact » à « proche ».
+- Toutes les armes portées sont utilisables (dégainer est gratuit) ; armes Polyvalentes à deux mains sans bouclier ; munitions exigées mais pas décomptées, armes lancées non récupérées.
+- Monstres : ils cessent d'attaquer un PJ à 0 PV (jeu solo) ; pas de moral ni de fuite ; Furtivité, Influence, Aide, Intention et actions de Grappin / Bousculade non gérées ; Déchaînement (gnoll), Attaque redirigée (chef gobelin) et Sensibilité au soleil (kobold) en texte seulement.
+- Aucun sort (phase 5) : Clercs et Magiciens combattent avec leurs armes.
+- Assommer une créature (0 PV non létal) non proposé.
 
 ### Phase 4 — Interface web v1
 - Narration en streaming (SignalR), journal de dés détaillé, fiche de personnage, suivi de combat

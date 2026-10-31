@@ -6,6 +6,7 @@ using Rpg.Localization;
 using Rpg.Systems.Srd521.Abilities;
 using Rpg.Systems.Srd521.Characters;
 using Rpg.Systems.Srd521.Checks;
+using Rpg.Systems.Srd521.Combat;
 using Rpg.Systems.Srd521.Conditions;
 using Rpg.Systems.Srd521.Definitions;
 using Rpg.Systems.Srd521.Text;
@@ -21,6 +22,9 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
     public string Name => Sheet.Name;
 
     public JsonElement Save() => JsonSerializer.SerializeToElement(Sheet, CharacterSheetJson.Options);
+
+    /// <summary>Called by an encounter when it ends.</summary>
+    internal void Update(CharacterSheet sheet) => Sheet = sheet;
 
     private CharacterStats Stats()
     {
@@ -84,14 +88,14 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
             case RequestCheck:
                 if (!TryParseTest(action.GetString("test"), out _, out _))
                     return Invalid("test", action.GetString("test"));
-                return ValidateRoll(action);
+                return IsAttack(action) ?? ValidateRoll(action);
 
             case RequestSave:
                 if (!RulesText.TryParseAbility(action.GetString("ability"), out _))
                     return Invalid("ability", action.GetString("ability"));
                 if (!TryParseAgainst(action.GetString("against"), out _))
                     return Invalid("against", action.GetString("against"));
-                return ValidateRoll(action);
+                return IsAttack(action) ?? ValidateRoll(action);
 
             case GiveItem:
                 if (action.GetText("item") is null)
@@ -131,7 +135,19 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
                 return null;
 
             case StartCombat:
-                return action.GetText("enemies") is null ? Missing("enemies") : null;
+            {
+                if (action.GetText("monster") is not { } name || Encounters.FindMonster(catalog, name) is null)
+                    return LocalizedText.Create(l => l.Pick(
+                        $"Adversaire inconnu « {action.GetText("monster")} ». Adversaires possibles : {string.Join(", ", catalog.Monsters.Values.Select(m => m.Name[l]))}.",
+                        $"Unknown enemy \"{action.GetText("monster")}\". Possible enemies: {string.Join(", ", catalog.Monsters.Values.Select(m => m.Name[l]))}."));
+                if (action.GetInt("count") is not (>= 1 and <= 10))
+                    return Invalid("count", action.GetInt("count")?.ToString());
+                if (ParseDistance(action.GetString("distance")) is null)
+                    return Invalid("distance", action.GetString("distance"));
+                return Sheet.CurrentHitPoints > 0
+                    ? null
+                    : new($"{Sheet.Name} est à 0 point de vie et ne peut pas combattre.", $"{Sheet.Name} is at 0 Hit Points and cannot fight.");
+            }
 
             default:
                 throw new ArgumentException($"Not an SRD 5.2.1 action: {action.Type}.", nameof(action));
@@ -205,13 +221,10 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
 
             case StartCombat:
             {
-                var enemies = action.GetText("enemies")!;
-                return new GmActionApplied(
-                    new($"Combat contre : {enemies} (le combat n'est pas encore géré par le moteur).",
-                        $"Fight against: {enemies} (combat is not handled by the engine yet)."),
-                    new($"Le combat contre {enemies} n'est pas encore géré par le moteur. Résous l'affrontement par la narration et des jets (request_check, request_save), sans infliger de dégâts chiffrés.",
-                        $"The fight against {enemies} is not handled by the engine yet. Resolve the confrontation through narration and rolls (request_check, request_save), without numeric damage."),
-                    NeedsFollowUp: true);
+                var group = EnemyGroup(action);
+                var monster = catalog.Monsters[group.MonsterId];
+                return new GmEncounterRequired(LocalizedText.Create(l => l.Pick("Combat : ", "Fight: ")
+                    + (group.Count > 1 ? $"{group.Count} × " : "") + monster.Name[l] + $" ({group.Range.Name()[l]})"));
             }
 
             default:
@@ -233,6 +246,26 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
             + l.Pick($" : total {result.Total}", $": total {result.Total}") + D20TestText.Outcome(result)[l].ToUpper(l.Culture()));
         return new GmRollResolution(detail, report, result.Success);
     }
+
+    public IEncounter StartEncounter(IReadOnlyList<GmAction> actions, IRandomSource random)
+    {
+        if (actions.Count == 0 || actions.Any(a => a.Type != StartCombat || Validate(a) is not null))
+            throw new ArgumentException("Encounters start from valid start_combat actions.", nameof(actions));
+        return new Srd521Encounter(this, Fight.Start(catalog, Sheet, actions.Select(EnemyGroup).ToList(), random));
+    }
+
+    public IEncounter LoadEncounter(JsonElement state, IRandomSource random) =>
+        new Srd521Encounter(this, Fight.Restore(catalog, Srd521Encounter.Load(state), random));
+
+    private EnemyGroup EnemyGroup(GmAction action) => new(
+        Encounters.FindMonster(catalog, action.GetText("monster")!)!.Id,
+        action.GetInt("count")!.Value,
+        ParseDistance(action.GetString("distance"))!.Value);
+
+    private static CombatRange? ParseDistance(string? text) =>
+        text is null ? null
+        : Distances.Where(d => SameName(text, d.Label.French) || SameName(text, d.Label.English)).Select(d => (CombatRange?)d.Range).FirstOrDefault()
+          ?? (CombatRanges.TryParse(text, out var range) ? range : null);
 
     private (D20TestSpec Spec, LocalizedText Label) BuildSpec(GmAction action)
     {
@@ -258,6 +291,19 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
         return (D20TestSpec.Save(saveAbility, dc) with { Situational = mode, Against = against }, LocalizedText.Create(l => l.Pick(
             $"Jet de sauvegarde de {RulesText.Name(saveAbility)[l]}",
             $"{RulesText.Name(saveAbility)[l]} saving throw")));
+    }
+
+    /// <summary>Word starts (normalized) betraying an attack resolved as a check, which small models tend to do.</summary>
+    private static readonly string[] AttackWords = ["attaqu", "attack", "frapp", "poignard", "assomm", "tirersur", "strike", "stab", "shootat", "combat", "fight"];
+
+    /// <summary>Rejects checks and saves whose reason is an attack: fights are played by the engine (start_combat).</summary>
+    private static LocalizedText? IsAttack(GmAction action)
+    {
+        var reason = RulesText.Normalize(action.GetString("reason") ?? "");
+        return AttackWords.Any(reason.Contains)
+            ? new("Une attaque ne se résout pas par un test ni une sauvegarde : lance le combat avec start_combat (le moteur joue les attaques).",
+                "An attack is not resolved by a check or a save: start the fight with start_combat (the engine plays the attacks).")
+            : null;
     }
 
     private static LocalizedText? ValidateRoll(GmAction action)

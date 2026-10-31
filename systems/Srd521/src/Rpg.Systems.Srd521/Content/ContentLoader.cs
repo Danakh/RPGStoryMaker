@@ -36,7 +36,8 @@ public static class ContentLoader
             Read<List<BackgroundDefinition>>("backgrounds.json"),
             Read<List<ClassDefinition>>("classes.json"),
             Read<List<FeatDefinition>>("feats.json"),
-            Read<List<LanguageDefinition>>("languages.json"));
+            Read<List<LanguageDefinition>>("languages.json"),
+            Read<List<MonsterDefinition>>("monsters.json"));
 
         var errors = ContentValidator.Validate(catalog);
         if (errors.Count > 0)

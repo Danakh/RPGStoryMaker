@@ -328,6 +328,21 @@ public static class CharacterEvaluator
                 case FeatGrant g:
                     ProcessFeat(g.FeatId, source);
                     break;
+                case RangedAttackBonusGrant g:
+                    stats.RangedAttackBonuses.Add(new D20Modifier(source, g.Bonus));
+                    break;
+                case GreatWeaponFightingGrant:
+                    stats.GreatWeaponFightingSource ??= source;
+                    break;
+                case TwoWeaponFightingGrant:
+                    stats.TwoWeaponFightingSource ??= source;
+                    break;
+                case SneakAttackGrant:
+                    stats.SneakAttack = new FeatureDice((sheet.Level + 1) / 2, source);
+                    break;
+                case SecondWindGrant g:
+                    stats.SecondWind = new LimitedUse(CharacterStats.SecondWindId, source, g.Uses);
+                    break;
                 case ExpertiseChoiceGrant or WeaponMasteryChoiceGrant:
                     // Options depend on the final proficiencies: resolved in Finish().
                     _deferred.Add(((ChoiceGrant)grant, source));

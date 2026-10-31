@@ -161,12 +161,106 @@ public class Srd521GameTests
     }
 
     [Fact]
-    public void Combat_IsNotHandledYet_AndAsksTheGmToFollowUp()
+    public void StartCombat_ChecksTheMonsterCountAndDistance()
     {
-        var applied = Assert.IsType<GmActionApplied>(Character().Apply(Action(Srd521GameRules.StartCombat, new { enemies = "deux gobelins" })));
+        var character = Character();
+        var error = character.Validate(Action(Srd521GameRules.StartCombat, new { monster = "Dragon rouge", count = 1, distance = "proche" }));
+        Assert.Contains("Combattant gobelin", error!.French);
+        Assert.NotNull(character.Validate(Action(Srd521GameRules.StartCombat, new { monster = "Loup", count = 0, distance = "proche" })));
+        Assert.NotNull(character.Validate(Action(Srd521GameRules.StartCombat, new { monster = "Loup", count = 2, distance = "à côté" })));
 
-        Assert.True(applied.NeedsFollowUp);
-        Assert.Contains("request_check", applied.GmReport!.French);
+        var required = Assert.IsType<GmEncounterRequired>(character.Apply(Action(Srd521GameRules.StartCombat, new { monster = "Wolf", count = 2, distance = "far" })));
+        Assert.Equal("Combat : 2 × Loup (loin (18 m))", required.Description.French);
+    }
+
+    [Fact]
+    public void AttacksResolvedAsChecks_AreRejected_ToStartAFightInstead()
+    {
+        var error = Character().Validate(Action(Srd521GameRules.RequestCheck, new { test = "Dextérité (sans compétence)", dc = 15, mode = "normal", reason = "Pip attaque le gobelin" }));
+        Assert.Contains("start_combat", error!.French);
+        Assert.Null(Character().Validate(Action(Srd521GameRules.RequestCheck, new { test = "Discrétion", dc = 15, mode = "normal", reason = "se cacher des gobelins" })));
+        Assert.Contains("start_combat", Rules.GmReminder.French);
+    }
+
+    [Fact]
+    public void StartCombat_ListsTheMonstersInTheGameLanguage()
+    {
+        var monsters = Rules.Actions(Language.English).Single(a => a.Type == Srd521GameRules.StartCombat)
+            .Parameters.Single(p => p.Name == "monster").Schema["enum"]!.AsArray().Select(v => v!.GetValue<string>()).ToList();
+        Assert.Contains("Goblin Warrior", monsters);
+        Assert.Contains("Combattant gobelin (50 PX)", Rules.GmGuidelines.French);
+    }
+
+    private static async Task<(GameEngine Engine, ScriptedProvider Provider)> PlayAmbush(ulong seed, bool reloadDuringFight = false)
+    {
+        var script = ScenarioScript.Load(Path.Combine(RepositoryRoot(), "systems", "Srd521", "scenarios", "embuscade-fr.json"));
+        var session = GameSession.Create("embuscade", "Embuscade", Rules, Rules.CreateCharacter(Pip()), Language.French, seed, script.Premise);
+        var provider = script.CreateProvider();
+        var engine = new GameEngine(session, Rules, provider);
+
+        await engine.StartAsync();
+        foreach (var input in script.Player)
+        {
+            if (engine.Encounter is not null)
+            {
+                await engine.ActAsync(input);
+                if (reloadDuringFight && engine.Encounter is not null)
+                    engine = new GameEngine(GameRepository.Deserialize(GameRepository.Serialize(engine.Session)), Rules, provider);
+            }
+            else
+            {
+                await engine.PlayAsync(input);
+            }
+        }
+        return (engine, provider);
+    }
+
+    /// <summary>The ambush scenario: the GM starts a fight, the engine plays it, the GM narrates the outcome.</summary>
+    [Fact]
+    public async Task AmbushScenario_FightIsPlayedByTheEngine()
+    {
+        var (engine, provider) = await PlayAmbush(seed: 2);
+        var session = engine.Session;
+        var pip = (Srd521PlayerCharacter)engine.Character;
+
+        Assert.Equal(0, provider.RemainingResponses);
+        Assert.Null(engine.Encounter);
+        Assert.Null(session.Encounter);
+        Assert.Single(session.Log.OfType<EncounterStarted>());
+        var report = Assert.Single(session.Log.OfType<EncounterEnded>()).Report.French;
+        Assert.Contains("victoire", report);
+        Assert.Contains("Combattant gobelin (Cimeterre, Arc court) : mort.", report);
+        Assert.Equal(50, pip.Sheet.Experience);
+        Assert.Single(session.World.Facts);
+
+        // The GM got the report before narrating the outcome.
+        var request = provider.Requests[^1];
+        Assert.Contains("Le combat est terminé", request.Messages[^1].Content);
+
+        // Saving and reloading in the middle of the fight changes nothing.
+        var (reloaded, _) = await PlayAmbush(seed: 2, reloadDuringFight: true);
+        Assert.Equal(
+            JsonSerializer.Serialize(session.Log, GameRepository.JsonOptions),
+            JsonSerializer.Serialize(reloaded.Session.Log, GameRepository.JsonOptions));
+    }
+
+    [Fact]
+    public async Task InvalidCombatCommand_GivesAWarningAndChangesNothing()
+    {
+        var script = ScenarioScript.Load(Path.Combine(RepositoryRoot(), "systems", "Srd521", "scenarios", "embuscade-fr.json"));
+        var session = GameSession.Create("embuscade", "Embuscade", Rules, Rules.CreateCharacter(Pip()), Language.French, 2, script.Premise);
+        var engine = new GameEngine(session, Rules, script.CreateProvider());
+        await engine.StartAsync();
+        var outcome = await engine.PlayAsync(script.Player[0]);
+        Assert.True(outcome.InEncounter);
+        int turn = session.Turn;
+
+        var invalid = await engine.ActAsync("danser");
+        Assert.Equal(GameOutputKind.Warning, Assert.Single(invalid.Outputs).Kind);
+        var help = await engine.ActAsync("aide");
+        Assert.Contains("approche", Assert.Single(help.Outputs).Text.French);
+        Assert.Equal(turn, session.Turn);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => engine.PlayAsync("Je parle au gobelin."));
     }
 
     [Fact]

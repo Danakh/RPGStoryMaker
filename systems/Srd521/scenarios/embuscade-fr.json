@@ -1,0 +1,30 @@
+// Scénario de démonstration du combat, sans modèle :
+// rpg play new <personnage> --llm mock --script systems/Srd521/scenarios/embuscade-fr.json --seed 2
+// Pendant le combat, les entrées du joueur sont des commandes de combat ("auto" joue le tour automatiquement).
+{
+  "premise": "Un sentier forestier, à la tombée du jour.",
+  "player": [
+    "Je suis le sentier en restant sur mes gardes.",
+    "auto", "auto"
+  ],
+  "gm": [
+    {
+      "narration": "Le soleil décline derrière les sapins. Le sentier qui mène au village de Valbrune s'enfonce sous les branches ; on dit que des gobelins rôdent dans le coin depuis quelques semaines.",
+      "actions": [
+        { "type": "change_location", "location": "Sentier de Valbrune", "description": "Un chemin de terre étroit sous de grands sapins." }
+      ]
+    },
+    {
+      "narration": "Un sifflement aigu déchire le silence : un gobelin bondit d'un fourré, cimeterre au poing, en ricanant.",
+      "actions": [
+        { "type": "start_combat", "monster": "Combattant gobelin", "count": 1, "distance": "proche" }
+      ]
+    },
+    {
+      "narration": "Le combat s'achève dans le craquement des branches. Le silence retombe sur le sentier.",
+      "actions": [
+        { "type": "record_fact", "fact": "Un gobelin a tendu une embuscade sur le sentier de Valbrune." }
+      ]
+    }
+  ]
+}

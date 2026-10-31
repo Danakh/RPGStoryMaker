@@ -1,0 +1,82 @@
+using Rpg.Localization;
+using Rpg.Systems.Srd521.Characters;
+using Rpg.Systems.Srd521.Conditions;
+
+namespace Rpg.Systems.Srd521.Combat;
+
+/// <summary>Serializable state of a <see cref="Fight"/> (saved with the game), restored by <see cref="Fight.Restore"/>.</summary>
+public sealed record FightState
+{
+    public required CharacterSheet Sheet { get; init; }
+    public required int Round { get; init; }
+    public required int TurnIndex { get; init; }
+    public required int TurnCounter { get; init; }
+    public CombatOutcome? Outcome { get; init; }
+    /// <summary>Every combatant, in initiative order.</summary>
+    public required IReadOnlyList<CombatantState> Combatants { get; init; }
+    /// <summary>Ids of the enemies in their display order.</summary>
+    public required IReadOnlyList<string> EnemyIds { get; init; }
+    public required IReadOnlyList<CombatLogEntry> Log { get; init; }
+}
+
+public sealed record CombatantState
+{
+    public required string Id { get; init; }
+    public required LocalizedText Name { get; init; }
+    public required CombatSide Side { get; init; }
+    public string? MonsterId { get; init; }
+    public int Initiative { get; init; }
+    public int InitiativeModifier { get; init; }
+    public int HitPoints { get; init; }
+    public int MaxHitPoints { get; init; }
+    public int TemporaryHitPoints { get; init; }
+    public int ArmorClass { get; init; }
+    public IReadOnlyList<Condition> Conditions { get; init; } = [];
+    public int ExhaustionLevel { get; init; }
+    public CombatRange Range { get; init; }
+    public bool Dead { get; init; }
+    public bool Stable { get; init; }
+    public int DeathSaveSuccesses { get; init; }
+    public int DeathSaveFailures { get; init; }
+    public bool ActionUsed { get; init; }
+    public bool BonusActionUsed { get; init; }
+    public bool ReactionUsed { get; init; }
+    public int MovementLeft { get; init; }
+    public bool Disengaged { get; init; }
+    public bool Dodging { get; init; }
+    public int AttacksLeft { get; init; }
+    public int SneakAttackTurn { get; init; }
+    public bool CleaveUsed { get; init; }
+    public bool NickUsed { get; init; }
+    public bool LightExtraAttackUsed { get; init; }
+    public string? LightAttackItemId { get; init; }
+    public string? VexTargetId { get; init; }
+    public int VexTurns { get; init; }
+    public string? SappedBy { get; init; }
+    public string? SlowedBy { get; init; }
+
+    internal static CombatantState From(Combatant c) => new()
+    {
+        Id = c.Id, Name = c.Name, Side = c.Side, MonsterId = c.Monster?.Id,
+        Initiative = c.Initiative, InitiativeModifier = c.InitiativeModifier,
+        HitPoints = c.HitPoints, MaxHitPoints = c.MaxHitPoints, TemporaryHitPoints = c.TemporaryHitPoints, ArmorClass = c.ArmorClass,
+        Conditions = c.Conditions.Active.Order().ToList(), ExhaustionLevel = c.Conditions.ExhaustionLevel,
+        Range = c.Range, Dead = c.Dead, Stable = c.Stable, DeathSaveSuccesses = c.DeathSaveSuccesses, DeathSaveFailures = c.DeathSaveFailures,
+        ActionUsed = c.ActionUsed, BonusActionUsed = c.BonusActionUsed, ReactionUsed = c.ReactionUsed, MovementLeft = c.MovementLeft,
+        Disengaged = c.Disengaged, Dodging = c.Dodging, AttacksLeft = c.AttacksLeft, SneakAttackTurn = c.SneakAttackTurn,
+        CleaveUsed = c.CleaveUsed, NickUsed = c.NickUsed, LightExtraAttackUsed = c.LightExtraAttackUsed, LightAttackItemId = c.LightAttackItemId,
+        VexTargetId = c.VexTargetId, VexTurns = c.VexTurns, SappedBy = c.SappedBy, SlowedBy = c.SlowedBy,
+    };
+
+    internal Combatant ToCombatant(Definitions.MonsterDefinition? monster) => new(Id, Name, Side, monster)
+    {
+        Initiative = Initiative, InitiativeModifier = InitiativeModifier,
+        HitPoints = HitPoints, MaxHitPoints = MaxHitPoints, TemporaryHitPoints = TemporaryHitPoints, ArmorClass = ArmorClass,
+        Conditions = new ConditionState { Active = Conditions.ToHashSet(), ExhaustionLevel = ExhaustionLevel },
+        Range = Range, Dead = Dead, Stable = Stable, DeathSaveSuccesses = DeathSaveSuccesses, DeathSaveFailures = DeathSaveFailures,
+        ActionUsed = ActionUsed, BonusActionUsed = BonusActionUsed, ReactionUsed = ReactionUsed, MovementLeft = MovementLeft,
+        Disengaged = Disengaged, Dodging = Dodging, AttacksLeft = AttacksLeft, SneakAttackTurn = SneakAttackTurn,
+        CleaveUsed = CleaveUsed, NickUsed = NickUsed, LightExtraAttackUsed = LightExtraAttackUsed, LightAttackItemId = LightAttackItemId,
+        VexTargetId = VexTargetId, VexTurns = VexTurns, SappedBy = SappedBy, SlowedBy = SlowedBy,
+    };
+}

@@ -1,0 +1,139 @@
+using System.Text.Json.Serialization;
+using Rpg.Core.Dice;
+using Rpg.Localization;
+using Rpg.Systems.Srd521.Abilities;
+using Rpg.Systems.Srd521.Conditions;
+
+namespace Rpg.Systems.Srd521.Definitions;
+
+public enum MonsterAttackKind
+{
+    /// <summary>Melee Attack Roll (reach).</summary>
+    Melee,
+    /// <summary>Ranged Attack Roll (range).</summary>
+    Ranged,
+    /// <summary>Melee or Ranged Attack Roll: a thrown weapon (dagger, spear).</summary>
+    MeleeOrRanged,
+}
+
+/// <summary>One attack of a monster's stat block, e.g. "Scimitar. Melee Attack Roll: +4, reach 5 ft. Hit: 5 (1d6 + 2) Slashing damage".</summary>
+public sealed record MonsterAttackDefinition
+{
+    public required string Id { get; init; }
+    public required LocalizedText Name { get; init; }
+    public required MonsterAttackKind Kind { get; init; }
+    /// <summary>Attack roll bonus as written in the stat block.</summary>
+    public required int Bonus { get; init; }
+    /// <summary>In feet, for melee attacks.</summary>
+    public int Reach { get; init; } = 5;
+    /// <summary>Normal / long range in feet, for ranged attacks.</summary>
+    public int? RangeNormal { get; init; }
+    public int? RangeLong { get; init; }
+    /// <summary>Damage with its flat bonus, e.g. "1d6+2".</summary>
+    public required string Damage { get; init; }
+    public required DamageType DamageType { get; init; }
+    /// <summary>Extra damage of the same type when the attack roll had Advantage (goblins).</summary>
+    public string? ExtraDamageWithAdvantage { get; init; }
+    /// <summary>Condition inflicted on a hit, e.g. Prone for the wolf's bite.</summary>
+    public Condition? ConditionOnHit { get; init; }
+    /// <summary>Largest size affected by <see cref="ConditionOnHit"/>.</summary>
+    public Size? ConditionOnHitMaxSize { get; init; }
+
+    [JsonIgnore]
+    public DiceExpression DamageExpression => DiceExpression.Parse(Damage);
+
+    public bool IsMelee => Kind is MonsterAttackKind.Melee or MonsterAttackKind.MeleeOrRanged;
+    public bool IsRanged => Kind is MonsterAttackKind.Ranged or MonsterAttackKind.MeleeOrRanged;
+}
+
+/// <summary>
+/// A trait, bonus action or reaction of a stat block. The "kind" selects the rule applied by the combat engine;
+/// <see cref="TextTrait"/> is shown but has no mechanical effect yet.
+/// </summary>
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
+[JsonDerivedType(typeof(TextTrait), "text")]
+[JsonDerivedType(typeof(PackTacticsTrait), "packTactics")]
+[JsonDerivedType(typeof(UndeadFortitudeTrait), "undeadFortitude")]
+[JsonDerivedType(typeof(NimbleEscapeTrait), "nimbleEscape")]
+[JsonDerivedType(typeof(MultiattackTrait), "multiattack")]
+public abstract record MonsterTrait
+{
+    public required LocalizedText Name { get; init; }
+    public required LocalizedText Description { get; init; }
+}
+
+public sealed record TextTrait : MonsterTrait;
+
+/// <summary>Advantage on attack rolls against a creature if an ally of the monster is within 5 feet of it.</summary>
+public sealed record PackTacticsTrait : MonsterTrait;
+
+/// <summary>Constitution save (DC 5 + damage) to drop to 1 HP instead of 0, unless Radiant damage or a Critical Hit.</summary>
+public sealed record UndeadFortitudeTrait : MonsterTrait;
+
+/// <summary>Bonus Action: Disengage or Hide.</summary>
+public sealed record NimbleEscapeTrait : MonsterTrait;
+
+/// <summary>The monster makes <see cref="Count"/> attacks with the Attack action.</summary>
+public sealed record MultiattackTrait : MonsterTrait
+{
+    public required int Count { get; init; }
+}
+
+public sealed record MonsterDefinition
+{
+    public required string Id { get; init; }
+    public required LocalizedText Name { get; init; }
+    /// <summary>Size, type and alignment line, e.g. "Small Fey (Goblinoid), Chaotic Neutral".</summary>
+    public required LocalizedText Type { get; init; }
+    public required Size Size { get; init; }
+    public required int ArmorClass { get; init; }
+    public required int HitPoints { get; init; }
+    /// <summary>E.g. "3d6", "2d8+2".</summary>
+    public required string HitDice { get; init; }
+    /// <summary>Walking speed in feet.</summary>
+    public required int Speed { get; init; }
+    public required AbilityScores Abilities { get; init; }
+    /// <summary>Saving throw bonuses differing from the ability modifier (e.g. the zombie's Wisdom +0).</summary>
+    public IReadOnlyDictionary<Ability, int> SavingThrows { get; init; } = new Dictionary<Ability, int>();
+    /// <summary>Initiative modifier as written in the stat block.</summary>
+    public required int Initiative { get; init; }
+    /// <summary>"0", "1/8", "1/4", "1/2", "1", "2"…</summary>
+    public required string ChallengeRating { get; init; }
+    public required int Experience { get; init; }
+    public int ProficiencyBonus { get; init; } = 2;
+    public IReadOnlyList<DamageType> Vulnerabilities { get; init; } = [];
+    public IReadOnlyList<DamageType> Resistances { get; init; } = [];
+    public IReadOnlyList<DamageType> Immunities { get; init; } = [];
+    public IReadOnlyList<Condition> ConditionImmunities { get; init; } = [];
+    public bool ExhaustionImmunity { get; init; }
+    public int Darkvision { get; init; }
+    public required IReadOnlyList<MonsterAttackDefinition> Attacks { get; init; }
+    public IReadOnlyList<MonsterTrait> Traits { get; init; } = [];
+
+    public bool Has<T>() where T : MonsterTrait => Traits.OfType<T>().Any();
+
+    public int SavingThrow(Ability ability) =>
+        SavingThrows.TryGetValue(ability, out var bonus) ? bonus : Abilities.Modifier(ability);
+}
+
+/// <summary>Experience Points by Challenge Rating and XP budget per character (SRD 5.2.1, "Combat Encounters").</summary>
+public static class ChallengeRatings
+{
+    private static readonly Dictionary<string, int> Xp = new()
+    {
+        ["0"] = 10, ["1/8"] = 25, ["1/4"] = 50, ["1/2"] = 100, ["1"] = 200, ["2"] = 450, ["3"] = 700, ["4"] = 1100,
+        ["5"] = 1800, ["6"] = 2300, ["7"] = 2900, ["8"] = 3900, ["9"] = 5000, ["10"] = 5900,
+    };
+
+    /// <summary>XP of a creature of this CR (CR 0 is worth 0 or 10 XP), null if the CR is not in the table.</summary>
+    public static int? ExperienceFor(string challengeRating) => Xp.TryGetValue(challengeRating, out var xp) ? xp : null;
+
+    /// <summary>Low / Moderate / High XP budget per character for levels 1 to 20.</summary>
+    public static IReadOnlyList<(int Low, int Moderate, int High)> BudgetPerCharacter { get; } =
+    [
+        (50, 75, 100), (100, 150, 200), (150, 225, 400), (250, 375, 500), (500, 750, 1100),
+        (600, 1000, 1400), (750, 1300, 1700), (1000, 1700, 2100), (1300, 2000, 2600), (1600, 2300, 3100),
+        (1900, 2900, 4100), (2200, 3700, 4700), (2600, 4200, 5400), (2900, 4900, 6200), (3300, 5400, 7800),
+        (3800, 6100, 9800), (4500, 7200, 11700), (5000, 8700, 14200), (5500, 10700, 17200), (6400, 13200, 22000),
+    ];
+}

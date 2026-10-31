@@ -22,6 +22,12 @@ public interface IGameRules
     LocalizedText GmGuidelines { get; }
 
     /// <summary>
+    /// Short system-specific reminder appended to the end of the conversation, after the generic one
+    /// (small models follow recent instructions better). Empty by default.
+    /// </summary>
+    LocalizedText GmReminder => LocalizedText.Empty;
+
+    /// <summary>
     /// GM actions provided by the system, described in <paramref name="language"/>
     /// (enum values of the parameters use the system's official terms in that language).
     /// </summary>
@@ -50,6 +56,44 @@ public interface IPlayerCharacter
 
     /// <summary>Rolls an action for which <see cref="Apply"/> returned <see cref="GmRollRequired"/>.</summary>
     GmRollResolution Roll(GmAction action, IRandomSource random);
+
+    /// <summary>
+    /// Starts the encounter requested by the actions of one GM answer for which <see cref="Apply"/> returned
+    /// <see cref="GmEncounterRequired"/> (e.g. one action per group of enemies). The encounter updates this character when it ends.
+    /// </summary>
+    IEncounter StartEncounter(IReadOnlyList<GmAction> actions, IRandomSource random) =>
+        throw new NotSupportedException("This rule system has no encounters.");
+
+    /// <summary>Restores an encounter saved with <see cref="IEncounter.Save"/>.</summary>
+    IEncounter LoadEncounter(JsonElement state, IRandomSource random) =>
+        throw new NotSupportedException("This rule system has no encounters.");
+}
+
+/// <summary>
+/// A mechanical sequence run by the rule system (a fight), during which the player's inputs are commands
+/// handled by the system instead of messages to the GM. When it is over, its <see cref="Report"/> is sent to the GM, who narrates.
+/// </summary>
+public interface IEncounter
+{
+    bool IsOver { get; }
+
+    /// <summary>What happened since the previous call (attacks, damage, the other side's turns…).</summary>
+    IReadOnlyList<LocalizedText> TakeNewLines();
+
+    /// <summary>Situation and options, shown before the player's command.</summary>
+    LocalizedText Status { get; }
+
+    /// <summary>List of the commands.</summary>
+    LocalizedText Help { get; }
+
+    /// <summary>Runs a player command. Returns false when the command only asked for help; throws <see cref="LocalizedException"/> when it is invalid.</summary>
+    bool Act(string command);
+
+    /// <summary>For the GM once the encounter is over: outcome, state of the participants, consequences.</summary>
+    LocalizedText Report { get; }
+
+    /// <summary>Serialized state, stored in the game save while the encounter goes on.</summary>
+    JsonElement Save();
 }
 
 /// <summary>One parameter of a GM action: its JSON schema (all parameters are required) and what it means.</summary>
@@ -106,6 +150,10 @@ public sealed record GmActionApplied(LocalizedText Note, LocalizedText? GmReport
 public sealed record GmRollRequired(LocalizedText Description) : GmActionResult;
 
 public sealed record GmActionRejected(LocalizedText Reason) : GmActionResult;
+
+/// <summary>The action starts an encounter (see <see cref="IPlayerCharacter.StartEncounter"/>), once every action of the answer is applied.</summary>
+/// <param name="Description">What starts, e.g. "Fight: 2 × Goblin Warrior (near)".</param>
+public sealed record GmEncounterRequired(LocalizedText Description) : GmActionResult;
 
 /// <param name="Detail">Shown to the player: dice, modifiers, total, outcome.</param>
 /// <param name="GmReport">Sent back to the GM: what was rolled and whether it succeeded.</param>

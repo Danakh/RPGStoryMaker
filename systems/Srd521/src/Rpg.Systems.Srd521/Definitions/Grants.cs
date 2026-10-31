@@ -32,6 +32,11 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(LanguagesGrant), "languages")]
 [JsonDerivedType(typeof(LanguageChoiceGrant), "languageChoice")]
 [JsonDerivedType(typeof(WeaponMasteryChoiceGrant), "weaponMasteryChoice")]
+[JsonDerivedType(typeof(RangedAttackBonusGrant), "rangedAttackBonus")]
+[JsonDerivedType(typeof(GreatWeaponFightingGrant), "greatWeaponFighting")]
+[JsonDerivedType(typeof(TwoWeaponFightingGrant), "twoWeaponFighting")]
+[JsonDerivedType(typeof(SneakAttackGrant), "sneakAttack")]
+[JsonDerivedType(typeof(SecondWindGrant), "secondWind")]
 public abstract record Grant;
 
 public sealed record SkillProficiencyGrant(IReadOnlyList<Skill> Skills) : Grant;
@@ -73,6 +78,21 @@ public sealed record ArmoredArmorClassBonusGrant(int Bonus) : Grant;
 public sealed record SkillBonusFromAbilityGrant(IReadOnlyList<Skill> Skills, Ability Ability, int Minimum = 1) : Grant;
 
 public sealed record FeatGrant(string FeatId) : Grant;
+
+/// <summary>Fighting Style: Archery (bonus to attack rolls with Ranged weapons).</summary>
+public sealed record RangedAttackBonusGrant(int Bonus) : Grant;
+
+/// <summary>Fighting Style: Great Weapon Fighting (1s and 2s on damage dice of two-handed melee attacks count as 3s).</summary>
+public sealed record GreatWeaponFightingGrant : Grant;
+
+/// <summary>Fighting Style: Two-Weapon Fighting (ability modifier added to the extra attack of the Light property).</summary>
+public sealed record TwoWeaponFightingGrant : Grant;
+
+/// <summary>Rogue Sneak Attack: extra d6s once per turn, ceil(Rogue level / 2) dice.</summary>
+public sealed record SneakAttackGrant : Grant;
+
+/// <summary>Fighter Second Wind: Bonus Action, regain 1d10 + Fighter level HP; <see cref="Uses"/> per Long Rest.</summary>
+public sealed record SecondWindGrant(int Uses) : Grant;
 
 /// <summary>Base for grants requiring a player decision, stored in the character sheet under <see cref="ChoiceId"/>.</summary>
 public abstract record ChoiceGrant(string ChoiceId, LocalizedText Prompt, int Count) : Grant;

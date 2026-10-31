@@ -118,8 +118,16 @@ public static class PlayCommands
                 Console.WriteLine(Wrap(last.Narration) + "\n");
         }
 
+        bool showStatus = true;
         while (true)
         {
+            if (engine.Encounter is { } encounter && showStatus)
+            {
+                Console.WriteLine(encounter.Status[l]);
+                Console.WriteLine(l.Pick("(combat : commandes avec « aide »)", "(fight: commands with \"help\")"));
+            }
+            showStatus = true;
+
             if (session.PendingRolls.Count > 0)
             {
                 foreach (var pending in session.PendingRolls)
@@ -161,6 +169,24 @@ public static class PlayCommands
             if (input.StartsWith('/'))
             {
                 Command(input, engine, l);
+                showStatus = false;
+                continue;
+            }
+
+            if (engine.Encounter is not null)
+            {
+                int before = session.Log.Count;
+                if (!await StepAsync(() => engine.ActAsync(input), l))
+                {
+                    if (playerInputs is not null)
+                        return 1;
+                    session = repository.Find(session.Id);
+                    engine = new GameEngine(session, rules, provider);
+                    continue;
+                }
+                // Invalid commands and help change nothing: no need to show the status again.
+                showStatus = session.Log.Count > before;
+                repository.Save(session);
                 continue;
             }
 
@@ -221,6 +247,9 @@ public static class PlayCommands
                     break;
                 case GameOutputKind.Warning:
                     Console.WriteLine($"  ! {output.Text[l]}");
+                    break;
+                case GameOutputKind.Encounter:
+                    Console.WriteLine($"  │ {output.Text[l]}");
                     break;
             }
         }
