@@ -46,7 +46,7 @@ Choix structurants :
 - **Journal d'événements** (`DiceRolled`, `DamageDealt`, `ConditionApplied`…) : rejeu, annulation, débogage, tests golden (même seed + mêmes réponses LLM ⇒ même partie).
 - **Hasard seedable et sérialisable** (`SeededRandomSource`, xoshiro256**) : l'état du générateur fait partie de la sauvegarde.
 - **Système d'effets data-driven** (bonus, avantage, résistances, conditions) avec hooks C# pour les cas spéciaux.
-- **SQLite** (EF Core) pour la persistance à partir de la phase 2.
+- **Persistance** : fichiers JSON en phase 2 (une partie = un fichier : état, journal, état du générateur) ; **SQLite** (EF Core) plus tard.
 - **Modèle par rôle** (MJ, résumeur, extracteur) configurable indépendamment.
 
 ## Phases
@@ -79,14 +79,26 @@ Chaque phase se termine par quelque chose de jouable ou testable en CLI.
 - Sorts (Incantation, Initié à la magie, sorts mineurs de lignage, Thaumaturge) : texte seulement → phase 5.
 - Munitions gérées par lots (« Flèches (20) ») ; décompte individuel en phase 3.
 - Tests d'outils, Inspiration héroïque (Ingénieux), effets de taille : non gérés.
-- Persistance des personnages en fichiers JSON (`saves/characters/`) dans le CLI → SQLite en phase 2.
+- Persistance des personnages en fichiers JSON (`saves/<système>/characters/`) ; SQLite plus tard (voir phase 2).
 
-### Phase 2 — Boucle MJ exploration / social (premier MVP jouable)
-- Agent MJ à outils : `narrate`, `request_check`, `request_save`, `give_item`, `take_item`, `change_location`, `create_npc`, `update_quest`, `start_combat`, `award_xp`
-- Validation par le moteur, boucle de correction (1–2 essais puis repli)
-- État du monde structuré (lieux, PNJ et attitudes, quêtes, faits) injecté dans le prompt
-- Chapitres / scènes avec résumés (repris du prototype) ; persistance SQLite
-- **Livrable** : une partie complète en CLI avec de vrais jets ; `rpg play --llm mock --script scenario.yaml --seed 42`
+### Phase 2 — Boucle MJ exploration / social (premier MVP jouable) ✅
+- [x] Agent MJ : une réponse JSON `{ narration, actions }` contrainte par un schéma JSON (grammaire côté serveur local), pas de tool calling natif (`Rpg.Game/GameMaster`)
+- [x] Actions génériques : `change_location`, `create_npc`, `update_npc`, `update_quest`, `record_fact`, `end_scene`, `end_chapter` ; actions SRD : `request_check`, `request_save`, `give_item`, `take_item`, `give_money`, `take_money`, `award_xp`, `start_combat` (renvoyé à la narration en attendant la phase 3)
+- [x] Validation par le moteur, boucle de correction (2 essais puis repli : narration conservée, actions invalides refusées)
+- [x] Jets confirmés par le joueur, puis résultat renvoyé au MJ qui raconte la suite
+- [x] État du monde structuré (lieux, PNJ et attitudes, quêtes, faits) injecté dans le prompt
+- [x] Chapitres / scènes avec résumés (repris du prototype), fin de scène automatique au-delà de 40 messages
+- [x] Journal d'événements ; persistance en fichiers JSON (`<saves>/<système>/games/`), reprise exacte (état du générateur sauvegardé)
+- [x] Contrats `IGameRules` / `IPlayerCharacter` (cœur) implémentés par le SRD ; prompts du MJ en français et en anglais
+- [x] **Livrable** : `rpg play new|continue|list|delete` ; sans modèle : `rpg play new Pip --llm mock --script systems/Srd521/scenarios/cave-fr.json --seed 1` ; test de bout en bout rejouable (même graine + mêmes réponses ⇒ même journal). Testé avec Qwen3-14B dans LM Studio : aucune réponse hors format.
+
+**Simplifications et dettes connues (phase 2)**
+- Persistance en fichiers JSON (choix de phase 2) ; SQLite plus tard.
+- Pas de narration en streaming (la réponse est un JSON complet) : à voir en phase 4 (streaming du champ `narration`).
+- Pas de dégâts, soins ni états infligés par le MJ (phase 3) ; tests d'outils (crochetage…) non gérés ; montée de niveau signalée mais pas appliquée (phase 6).
+- Objets hors catalogue SRD gardés comme « objets de l'histoire » (nom donné par le MJ, sans poids ni règles).
+- Le résumeur utilise le même modèle que le MJ dans le CLI (le moteur accepte déjà un modèle distinct).
+- Petit modèle local (Qwen3-14B) : narration parfois à la 3ᵉ personne, choix de compétence perfectible, tendance à agir à la place du joueur ; atténué par des consignes et un rappel en fin de conversation. Latence d'environ 30 à 40 s par appel (raisonnement de Qwen3).
 
 ### Phase 3 — Combat v1
 - Initiative, économie d'action (action, action bonus, réaction, déplacement)

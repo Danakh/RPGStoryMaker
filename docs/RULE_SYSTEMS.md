@@ -18,9 +18,10 @@ Des tests (`tests/Rpg.Core.Tests/Systems/IsolationTests.cs`) vérifient qu'aucun
 ## Contrats actuels
 
 - **`IRuleSystem`** (`src/Rpg.Core/Systems`) : `Id` stable (stocké dans les sauvegardes, à ne jamais changer), `Name`, `Description`, `Attribution` (mention de licence obligatoire, affichée par le web et `rpg systems`), `Documents` (PDF de référence par langue), `Initialize()` (charge et valide le contenu au démarrage).
-- **`ICliModule`** (`src/Rpg.Cli.Abstractions`) : commandes du système dans le CLI `rpg`. Le CLI traite lui-même les commandes génériques (`systems`, `roll`, `llm`) et confie les autres au module du système choisi (`--system <id>` ou `RPG_SYSTEM`). Chaque système dispose de son propre dossier de sauvegarde `<saves>/<id>/`.
+- **`IGameRules`** et **`IPlayerCharacter`** (`src/Rpg.Game/Rules`) : la part du système dans la boucle du MJ. `IGameRules` fournit le nom donné au MJ, ses consignes de règles (`GmGuidelines`, dans chaque langue), les actions propres au système (`Actions(language)` : paramètres décrits par un schéma JSON, énumérations avec les termes officiels de la langue de la partie) et recharge le personnage d'une sauvegarde. `IPlayerCharacter` décrit le personnage pour le MJ, valide et applique les actions du système, et résout les jets que le joueur a confirmés. Le moteur générique (`GameEngine`) gère le reste : conversation, monde, scènes, résumés, journal.
+- **`ICliModule`** (`src/Rpg.Cli.Abstractions`) : commandes du système dans le CLI `rpg`, ses règles de partie (`GameRules`, null si le système n'est pas encore jouable) et le chargement d'un personnage sauvegardé pour `rpg play new` (`LoadCharacter`). Le CLI traite lui-même les commandes génériques (`systems`, `roll`, `llm`) et confie les autres au module du système choisi (`--system <id>` ou `RPG_SYSTEM`). Chaque système dispose de son propre dossier de sauvegarde `<saves>/<id>/`.
 
-Ces contrats sont volontairement minimaux et grandiront avec les fonctionnalités génériques qui en ont besoin : catalogue d'outils et prompts du MJ (phase 2), combat (phase 3), écrans web de création de personnage (phase 4)… Chaque fonctionnalité générique définit l'interface dont elle a besoin dans le cœur ; chaque système l'implémente à sa manière.
+Ces contrats sont volontairement minimaux et grandiront avec les fonctionnalités génériques qui en ont besoin : combat (phase 3), écrans web de création de personnage (phase 4)… Chaque fonctionnalité générique définit l'interface dont elle a besoin dans le cœur ; chaque système l'implémente à sa manière.
 
 ## Ajouter un système
 
@@ -28,5 +29,6 @@ Ces contrats sont volontairement minimaux et grandiront avec les fonctionnalité
 2. Implémenter `IRuleSystem` (identifiant unique, attribution exacte exigée par la licence, documents dans chaque langue supportée).
 3. Respecter les règles de localisation : tout texte visible existe en français et en anglais, avec la terminologie officielle des documents du système.
 4. Pour le CLI : créer `Rpg.Systems.<Nom>.Cli` implémentant `ICliModule`.
-5. Enregistrer le système dans les applications : `Rpg.Cli/Program.cs` (registre + module) et `Rpg.Server/Program.cs` (registre), et référencer ses projets dans leurs `.csproj`.
-6. Ajouter les projets à `Rpg.slnx` dans un dossier de solution `/systems/<Nom>/`.
+5. Pour jouer avec le MJ : implémenter `IGameRules` et `IPlayerCharacter`, et les exposer par `ICliModule.GameRules` / `LoadCharacter`. Fournir un scénario scripté (`systems/<Nom>/scenarios/`) et un test qui le joue de bout en bout.
+6. Enregistrer le système dans les applications : `Rpg.Cli/Program.cs` (registre + module) et `Rpg.Server/Program.cs` (registre), et référencer ses projets dans leurs `.csproj`.
+7. Ajouter les projets à `Rpg.slnx` dans un dossier de solution `/systems/<Nom>/`.

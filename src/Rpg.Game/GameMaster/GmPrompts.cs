@@ -1,0 +1,198 @@
+using System.Text;
+using Rpg.Game.Rules;
+using Rpg.Game.Story;
+using Rpg.Game.World;
+using Rpg.Localization;
+
+namespace Rpg.Game.GameMaster;
+
+/// <summary>Prompts of the game master and the summarizer, written in the game's language.</summary>
+public static class GmPrompts
+{
+    /// <summary>Prefix of engine messages in the conversation, so the GM can tell them apart from the player.</summary>
+    public static string EngineTag(Language l) => l.Pick("[Moteur]", "[Engine]");
+
+    public static string System(GameSession session, IGameRules rules, IPlayerCharacter character, IReadOnlyList<GmActionDefinition> actions)
+    {
+        var l = session.Language;
+        var sb = new StringBuilder();
+        sb.AppendLine(l.Pick(
+            $"""
+            Tu es le maître du jeu (MJ) d'une partie de jeu de rôle en solo. Il n'y a qu'un joueur, qui incarne {character.Name}. Règles : {rules.Name[l]}.
+            Un moteur de règles gère tout ce qui est mécanique (dés, inventaire, argent, expérience, état du monde). Toi, tu racontes, tu joues les personnages non-joueurs et tu décides quand les règles s'appliquent.
+
+            Règles du MJ :
+            - Écris en français, à la deuxième personne du pluriel : « Vous avancez… », jamais « {character.Name} avance… ».
+            - Décris le monde, ce que le personnage perçoit, et fais parler les PNJ. Ne décide jamais à la place du joueur de ce que son personnage fait, dit, pense ou ressent : le joueur seul décide de ses actes et de ses réactions.
+            - Narration courte et vivante : 1 à 3 paragraphes. Termine en laissant la main au joueur.
+            - Quand l'issue d'une action est incertaine et qu'un échec aurait des conséquences, demande un jet (request_check, ou request_save pour résister à un danger) et arrête ta narration AVANT le résultat. Le moteur lance le dé et te donne le résultat ; tu racontes alors la suite. Pas de jet pour ce qui est facile ou impossible.
+            - Ne demande un jet que pour une action que le joueur vient d'annoncer. Après un résultat, décris ses conséquences puis rends la main : n'enchaîne jamais une nouvelle action du personnage à la place du joueur.
+            - Ne calcule jamais de résultat et n'invente jamais de jet.
+            - Tout changement d'état passe par une action : objets gagnés ou perdus, argent, PX, lieux, PNJ, quêtes, faits importants. Ce qui n'est pas dans une action n'existe pas pour le moteur.
+            - Crée chaque PNJ (create_npc) la première fois qu'il apparaît, puis réutilise exactement les noms connus.
+            - Les messages « {EngineTag(l)} » viennent du moteur (résultats des jets, actions appliquées ou refusées) : respecte-les.
+            - Termine la scène (end_scene) quand le lieu ou le moment change nettement.
+
+            Format de réponse : un unique objet JSON {"{"} "narration": "…", "actions": [ … ] {"}"}. « actions » peut être vide.
+            Actions disponibles (tous les paramètres sont obligatoires) :
+            """,
+            $"""
+            You are the game master (GM) of a solo roleplaying game. There is a single player, who plays {character.Name}. Rules: {rules.Name[l]}.
+            A rules engine handles everything mechanical (dice, inventory, money, experience, world state). You narrate, play the nonplayer characters and decide when the rules apply.
+
+            GM rules:
+            - Write in English, in the second person: "You step forward…", never "{character.Name} steps forward…".
+            - Describe the world and what the character perceives, and voice the NPCs. Never decide what the player's character does, says, thinks or feels: only the player decides their actions and reactions.
+            - Short, vivid narration: 1 to 3 paragraphs. End by handing the turn back to the player.
+            - When the outcome of an action is uncertain and failure would matter, request a roll (request_check, or request_save to resist a danger) and stop your narration BEFORE the outcome. The engine rolls and gives you the result; then you narrate what happens. No roll for what is easy or impossible.
+            - Only request a roll for an action the player has just declared. After a result, describe its consequences then hand the turn back: never chain a new action of the character on the player's behalf.
+            - Never compute a result and never invent a roll.
+            - Every change of state goes through an action: items gained or lost, money, XP, places, NPCs, quests, important facts. What is not in an action does not exist for the engine.
+            - Create each NPC (create_npc) the first time they appear, then reuse known names exactly.
+            - "{EngineTag(l)}" messages come from the engine (roll results, applied or rejected actions): respect them.
+            - End the scene (end_scene) when the place or time clearly changes.
+
+            Answer format: a single JSON object {"{"} "narration": "…", "actions": [ … ] {"}"}. "actions" may be empty.
+            Available actions (every parameter is required):
+            """));
+
+        foreach (var action in actions)
+        {
+            var parameters = string.Join(", ", action.Parameters.Select(p => $"{p.Name} ({p.Description[l]}{EnumValues(p, l)})"));
+            sb.AppendLine($"- {action.Type} : {action.Description[l]} {l.Pick("Paramètres", "Parameters")} : {parameters}.");
+        }
+
+        sb.AppendLine();
+        sb.AppendLine(rules.GmGuidelines[l]);
+
+        sb.AppendLine();
+        sb.AppendLine(l.Pick("## Personnage du joueur", "## Player character"));
+        sb.AppendLine(character.Describe()[l]);
+
+        sb.AppendLine();
+        sb.AppendLine(l.Pick("## Monde", "## World"));
+        sb.Append(DescribeWorld(session.World, l));
+
+        var story = DescribeStory(session, l);
+        if (story.Length > 0)
+        {
+            sb.AppendLine();
+            sb.AppendLine(l.Pick("## L'histoire jusqu'ici", "## The story so far"));
+            sb.Append(story);
+        }
+
+        return sb.ToString().TrimEnd();
+    }
+
+    private static string EnumValues(GmActionParameter parameter, Language l) =>
+        parameter.Schema["enum"] is { } values && values.AsArray().Count <= 12
+            ? $" : {string.Join(" | ", values.AsArray().Select(v => v!.GetValue<string>()))}"
+            : "";
+
+    public static string DescribeWorld(WorldState world, Language l)
+    {
+        var sb = new StringBuilder();
+        var none = l.Pick("aucun", "none");
+        var here = world.CurrentLocation;
+        sb.AppendLine(here is null
+            ? l.Pick("Lieu actuel : non défini (utilise change_location).", "Current location: not set (use change_location).")
+            : l.Pick($"Lieu actuel : {here.Name} — {here.Description}", $"Current location: {here.Name} — {here.Description}"));
+
+        var others = world.Locations.Where(x => x != here).Select(x => x.Name).ToList();
+        if (others.Count > 0)
+            sb.AppendLine(l.Pick("Autres lieux connus : ", "Other known places: ") + string.Join(", ", others));
+
+        sb.AppendLine(l.Pick("PNJ connus :", "Known NPCs:") + (world.Npcs.Count == 0 ? $" {none}" : ""));
+        foreach (var npc in world.Npcs)
+        {
+            var where = world.Locations.FirstOrDefault(x => x.Id == npc.LocationId)?.Name;
+            var notes = npc.Notes.Count > 0 ? $" ({string.Join(" ; ", npc.Notes)})" : "";
+            var position = where is null ? "" : l.Pick($", vu à : {where}", $", last seen at: {where}");
+            sb.AppendLine($"- {npc.Name} [{WorldActions.Label(npc.Attitude)[l]}{position}] : {npc.Description}{notes}");
+        }
+
+        sb.AppendLine(l.Pick("Quêtes :", "Quests:") + (world.Quests.Count == 0 ? l.Pick(" aucune", " none") : ""));
+        foreach (var quest in world.Quests)
+        {
+            var notes = quest.Notes.Count > 0 ? $" — {string.Join(" ; ", quest.Notes)}" : "";
+            sb.AppendLine($"- {quest.Title} [{WorldActions.Label(quest.Status)[l]}]{notes}");
+        }
+
+        if (world.Facts.Count > 0)
+        {
+            sb.AppendLine(l.Pick("Faits établis :", "Established facts:"));
+            foreach (var fact in world.Facts)
+                sb.AppendLine($"- {fact}");
+        }
+        return sb.ToString();
+    }
+
+    private static string DescribeStory(GameSession session, Language l)
+    {
+        var sb = new StringBuilder();
+        if (session.Premise is { } premise)
+            sb.AppendLine(l.Pick("Point de départ voulu par le joueur : ", "Starting point chosen by the player: ") + premise);
+
+        foreach (var chapter in session.Story.Chapters.Where(c => c.IsEnded))
+            sb.AppendLine(l.Pick($"Chapitre {chapter.Number} « {chapter.Title} » : ", $"Chapter {chapter.Number} \"{chapter.Title}\": ") + chapter.Summary);
+
+        var current = session.Story.CurrentChapter;
+        foreach (var scene in current.Scenes.Where(s => s.IsEnded))
+            sb.AppendLine(l.Pick($"Scène {scene.Number} « {scene.Title} » : ", $"Scene {scene.Number} \"{scene.Title}\": ") + scene.Summary);
+        return sb.ToString();
+    }
+
+    public static string Opening(GameSession session) => session.Language.Pick(
+        $"{EngineTag(session.Language)} La partie commence. Présente la situation de départ du personnage (lieu, ambiance, premier enjeu), utilise change_location pour le lieu de départ, puis laisse la main au joueur.",
+        $"{EngineTag(session.Language)} The game begins. Present the character's starting situation (place, mood, first stake), use change_location for the starting place, then hand the turn to the player.");
+
+    /// <summary>Short reminder appended to the last message: small models follow recent instructions better than the system prompt.</summary>
+    public static string Reminder(Language l, string characterName) => l.Pick(
+        $"{EngineTag(l)} Rappel : narration à la deuxième personne (« vous »), sans décider à la place de {characterName} ; un jet seulement pour une action annoncée par le joueur ; réponse en JSON.",
+        $"{EngineTag(l)} Reminder: second-person narration (\"you\"), never deciding for {characterName}; a roll only for an action the player declared; answer in JSON.");
+
+    public static string Correction(Language l, IEnumerable<string> errors) => l.Pick(
+        $"{EngineTag(l)} Réponse refusée :\n- {string.Join("\n- ", errors)}\nRenvoie la réponse complète corrigée, au format JSON demandé.",
+        $"{EngineTag(l)} Answer rejected:\n- {string.Join("\n- ", errors)}\nSend the whole corrected answer, in the required JSON format.");
+
+    public static string Results(Language l, IEnumerable<string> lines) =>
+        $"{EngineTag(l)} " + string.Join("\n", lines);
+
+    public static string RollResults(Language l, IEnumerable<string> lines) => l.Pick(
+        $"{EngineTag(l)} Résultat des jets :\n{string.Join("\n", lines)}\nRaconte la suite en fonction de ces résultats.",
+        $"{EngineTag(l)} Roll results:\n{string.Join("\n", lines)}\nNarrate what happens according to these results.");
+
+    public static string SummarizerSystem(Language l) => l.Pick(
+        "Tu résumes des extraits d'une partie de jeu de rôle. Écris en français, au passé, à la troisième personne, en 3 à 6 phrases. Conserve les noms propres, les lieux, les objets obtenus ou perdus, les indices, les décisions du personnage et les résultats importants. Pas d'introduction ni de commentaire : seulement le résumé.",
+        "You summarize excerpts of a roleplaying game. Write in English, in the past tense, in the third person, in 3 to 6 sentences. Keep proper names, places, items gained or lost, clues, the character's decisions and important outcomes. No introduction or comment: only the summary.");
+
+    public static string SceneToSummarize(Language l, Scene scene, string characterName)
+    {
+        var sb = new StringBuilder(l.Pick("Scène à résumer :\n", "Scene to summarize:\n"));
+        foreach (var entry in scene.Transcript)
+        {
+            switch (entry.Role)
+            {
+                case TranscriptRole.Player:
+                    sb.AppendLine($"{characterName} ({l.Pick("joueur", "player")}) : {entry.Content}");
+                    break;
+                case TranscriptRole.GameMaster:
+                    var narration = GmResponse.TryParse(entry.Content, out var response, out _) ? response.Narration : entry.Content;
+                    sb.AppendLine($"{l.Pick("MJ", "GM")} : {narration}");
+                    break;
+                case TranscriptRole.Engine:
+                    sb.AppendLine(entry.Content);
+                    break;
+            }
+        }
+        return sb.ToString();
+    }
+
+    public static string ChapterToSummarize(Language l, Chapter chapter)
+    {
+        var sb = new StringBuilder(l.Pick("Résumés des scènes du chapitre, à condenser en un résumé du chapitre :\n", "Summaries of the chapter's scenes, to condense into a chapter summary:\n"));
+        foreach (var scene in chapter.Scenes.Where(s => s.IsEnded))
+            sb.AppendLine($"- {scene.Title} : {scene.Summary}");
+        return sb.ToString();
+    }
+}

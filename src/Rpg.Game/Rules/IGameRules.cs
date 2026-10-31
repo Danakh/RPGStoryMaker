@@ -1,0 +1,112 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Rpg.Core.Dice;
+using Rpg.Localization;
+
+namespace Rpg.Game.Rules;
+
+/// <summary>
+/// What a rule system contributes to the game master loop: rules guidance for the GM prompt, the system's own
+/// GM actions (checks, items, experience…) and the player character. The generic engine (<see cref="GameEngine"/>)
+/// handles the story, the world state and the GM conversation; everything mechanical is delegated here.
+/// </summary>
+public interface IGameRules
+{
+    /// <summary>Id of the <c>IRuleSystem</c> these rules belong to.</summary>
+    string SystemId { get; }
+
+    /// <summary>System name as shown to the GM, e.g. "SRD 5.2.1".</summary>
+    LocalizedText Name { get; }
+
+    /// <summary>Rules reminders for the GM prompt (difficulty scale, when to ask for which roll…).</summary>
+    LocalizedText GmGuidelines { get; }
+
+    /// <summary>
+    /// GM actions provided by the system, described in <paramref name="language"/>
+    /// (enum values of the parameters use the system's official terms in that language).
+    /// </summary>
+    IReadOnlyList<GmActionDefinition> Actions(Language language);
+
+    /// <summary>Restores a player character saved with <see cref="IPlayerCharacter.Save"/>.</summary>
+    IPlayerCharacter LoadCharacter(JsonElement state);
+}
+
+/// <summary>The player character of a game, owned by the rule system. Mutated only through GM actions and rolls.</summary>
+public interface IPlayerCharacter
+{
+    string Name { get; }
+
+    /// <summary>Serialized state, stored in the game save.</summary>
+    JsonElement Save();
+
+    /// <summary>Compact character sheet for the GM prompt (and the player's "sheet" command).</summary>
+    LocalizedText Describe();
+
+    /// <summary>Checks a system action against the current state without applying it. Null when valid.</summary>
+    LocalizedText? Validate(GmAction action);
+
+    /// <summary>Applies a system action that <see cref="Validate"/> accepted.</summary>
+    GmActionResult Apply(GmAction action);
+
+    /// <summary>Rolls an action for which <see cref="Apply"/> returned <see cref="GmRollRequired"/>.</summary>
+    GmRollResolution Roll(GmAction action, IRandomSource random);
+}
+
+/// <summary>One parameter of a GM action: its JSON schema (all parameters are required) and what it means.</summary>
+public sealed record GmActionParameter(string Name, JsonObject Schema, LocalizedText Description);
+
+/// <summary>An action the GM may emit in the "actions" array of its answer.</summary>
+public sealed record GmActionDefinition(string Type, LocalizedText Description, IReadOnlyList<GmActionParameter> Parameters);
+
+/// <summary>Helpers to write parameter schemas.</summary>
+public static class GmSchema
+{
+    public static JsonObject String() => new() { ["type"] = "string" };
+
+    public static JsonObject Integer(int minimum, int maximum) =>
+        new() { ["type"] = "integer", ["minimum"] = minimum, ["maximum"] = maximum };
+
+    public static JsonObject Enum(IEnumerable<string> values) =>
+        new() { ["type"] = "string", ["enum"] = new JsonArray(values.Distinct().Select(v => (JsonNode)JsonValue.Create(v)!).ToArray()) };
+}
+
+/// <summary>An action emitted by the GM: its type and the whole JSON object (including "type").</summary>
+public sealed record GmAction(string Type, JsonElement Arguments)
+{
+    public static GmAction Create(string type, object arguments)
+    {
+        var node = JsonSerializer.SerializeToNode(arguments)?.AsObject() ?? [];
+        node["type"] = type;
+        return new GmAction(type, JsonSerializer.SerializeToElement(node));
+    }
+
+    public string? GetString(string name) =>
+        Arguments.ValueKind == JsonValueKind.Object && Arguments.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
+            ? value.GetString()
+            : null;
+
+    public int? GetInt(string name) =>
+        Arguments.ValueKind == JsonValueKind.Object && Arguments.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number)
+            ? number
+            : null;
+
+    /// <summary>Non-blank string parameter, trimmed; null if missing or blank.</summary>
+    public string? GetText(string name) => GetString(name) is { } text && !string.IsNullOrWhiteSpace(text) ? text.Trim() : null;
+}
+
+public abstract record GmActionResult;
+
+/// <param name="Note">Shown to the player, e.g. "Item gained: Rope". <see cref="LocalizedText.Empty"/> when nothing changed (nothing is shown or reported).</param>
+/// <param name="GmReport">Sent back to the GM; defaults to <paramref name="Note"/>.</param>
+/// <param name="NeedsFollowUp">The GM must react right away (e.g. a feature the engine does not handle yet).</param>
+public sealed record GmActionApplied(LocalizedText Note, LocalizedText? GmReport = null, bool NeedsFollowUp = false) : GmActionResult;
+
+/// <summary>The action needs a roll, which the player confirms before the engine resolves it with <see cref="IPlayerCharacter.Roll"/>.</summary>
+/// <param name="Description">What is rolled, e.g. "Wisdom (Perception) check, DC 15".</param>
+public sealed record GmRollRequired(LocalizedText Description) : GmActionResult;
+
+public sealed record GmActionRejected(LocalizedText Reason) : GmActionResult;
+
+/// <param name="Detail">Shown to the player: dice, modifiers, total, outcome.</param>
+/// <param name="GmReport">Sent back to the GM: what was rolled and whether it succeeded.</param>
+public sealed record GmRollResolution(LocalizedText Detail, LocalizedText GmReport, bool? Success);

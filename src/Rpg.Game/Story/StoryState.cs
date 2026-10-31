@@ -1,0 +1,53 @@
+namespace Rpg.Game.Story;
+
+public enum TranscriptRole
+{
+    /// <summary>What the player typed.</summary>
+    Player,
+    /// <summary>The GM's answer, as the normalized JSON document { narration, actions }.</summary>
+    GameMaster,
+    /// <summary>Messages from the engine to the GM: roll results, applied or rejected actions, instructions.</summary>
+    Engine,
+}
+
+public sealed record TranscriptEntry(TranscriptRole Role, string Content);
+
+/// <summary>A continuous stretch of play. Only the current scene is sent verbatim to the GM; ended scenes are summarized.</summary>
+public sealed class Scene
+{
+    public required int Number { get; init; }
+    public string? Title { get; set; }
+    public string? Summary { get; set; }
+    public List<TranscriptEntry> Transcript { get; init; } = [];
+
+    public bool IsEnded => Summary is not null;
+}
+
+/// <summary>A group of scenes. Once ended, its scenes are replaced in the GM prompt by the chapter summary.</summary>
+public sealed class Chapter
+{
+    public required int Number { get; init; }
+    public string? Title { get; set; }
+    public string? Summary { get; set; }
+    public List<Scene> Scenes { get; init; } = [];
+
+    public bool IsEnded => Summary is not null;
+}
+
+public sealed class StoryState
+{
+    public List<Chapter> Chapters { get; init; } = [new Chapter { Number = 1, Scenes = [new Scene { Number = 1 }] }];
+
+    public Chapter CurrentChapter => Chapters[^1];
+
+    public Scene CurrentScene => CurrentChapter.Scenes[^1];
+
+    /// <summary>Number of scenes played so far, across chapters.</summary>
+    public int SceneCount => Chapters.Sum(c => c.Scenes.Count);
+
+    public void StartScene() =>
+        CurrentChapter.Scenes.Add(new Scene { Number = SceneCount + 1 });
+
+    public void StartChapter() =>
+        Chapters.Add(new Chapter { Number = Chapters.Count + 1, Scenes = [new Scene { Number = SceneCount + 1 }] });
+}

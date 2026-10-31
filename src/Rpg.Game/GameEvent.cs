@@ -1,0 +1,43 @@
+using System.Text.Json.Serialization;
+using Rpg.Localization;
+
+namespace Rpg.Game;
+
+/// <summary>
+/// Append-only log of everything that happened in a game, for debugging, replay and golden tests
+/// (same seed + same model answers ⇒ same log).
+/// </summary>
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "event")]
+[JsonDerivedType(typeof(PlayerActed), "playerActed")]
+[JsonDerivedType(typeof(GmNarrated), "gmNarrated")]
+[JsonDerivedType(typeof(GmAnswerRejected), "gmAnswerRejected")]
+[JsonDerivedType(typeof(ActionApplied), "actionApplied")]
+[JsonDerivedType(typeof(ActionRejected), "actionRejected")]
+[JsonDerivedType(typeof(RollRequested), "rollRequested")]
+[JsonDerivedType(typeof(RollResolved), "rollResolved")]
+[JsonDerivedType(typeof(SceneEnded), "sceneEnded")]
+[JsonDerivedType(typeof(ChapterEnded), "chapterEnded")]
+public abstract record GameEvent
+{
+    /// <summary>Number of player inputs so far (0 for the opening).</summary>
+    public int Turn { get; init; }
+}
+
+public sealed record PlayerActed(string Text) : GameEvent;
+
+public sealed record GmNarrated(string Narration) : GameEvent;
+
+/// <summary>A GM answer that failed parsing or validation and was sent back for correction (or dropped).</summary>
+public sealed record GmAnswerRejected(int Attempt, IReadOnlyList<string> Errors, string Content) : GameEvent;
+
+public sealed record ActionApplied(string Type, LocalizedText Note) : GameEvent;
+
+public sealed record ActionRejected(string Type, LocalizedText Reason) : GameEvent;
+
+public sealed record RollRequested(string Type, LocalizedText Description) : GameEvent;
+
+public sealed record RollResolved(string Type, LocalizedText Detail, bool? Success) : GameEvent;
+
+public sealed record SceneEnded(int Number, string Title, string Summary) : GameEvent;
+
+public sealed record ChapterEnded(int Number, string Title, string Summary) : GameEvent;

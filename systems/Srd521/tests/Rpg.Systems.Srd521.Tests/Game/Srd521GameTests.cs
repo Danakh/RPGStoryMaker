@@ -1,0 +1,253 @@
+using System.Text.Json;
+using Rpg.AI;
+using Rpg.Core.Dice;
+using Rpg.Game;
+using Rpg.Game.Rules;
+using Rpg.Game.World;
+using Rpg.Localization;
+using Rpg.Systems.Srd521.Abilities;
+using Rpg.Systems.Srd521.Characters;
+using Rpg.Systems.Srd521.Content;
+using Rpg.Systems.Srd521.Definitions;
+using Rpg.Systems.Srd521.Game;
+
+namespace Rpg.Systems.Srd521.Tests.Game;
+
+public class Srd521GameTests
+{
+    private static readonly RulesCatalog Catalog = ContentLoader.LoadSrd();
+    private static readonly Srd521GameRules Rules = new(Catalog);
+
+    /// <summary>Halfling Rogue (Criminal) with Perception expertise (WIS 13): Perception +5.</summary>
+    private static CharacterSheet Pip()
+    {
+        var sheet = new CharacterSheet
+        {
+            Id = "pip",
+            Name = "Pip",
+            SpeciesId = "halfling",
+            BackgroundId = "criminal",
+            ClassId = "rogue",
+            BaseAbilityScores = new AbilityScores(Strength: 8, Dexterity: 15, Constitution: 14, Intelligence: 12, Wisdom: 13, Charisma: 10),
+            AbilityIncreases = new Dictionary<Ability, int> { [Ability.Dexterity] = 2, [Ability.Constitution] = 1 },
+            Choices = new Dictionary<string, IReadOnlyList<string>>
+            {
+                ["creation.languages"] = ["halfling", "elvish"],
+                ["class.rogue.skills"] = ["Acrobatics", "Perception", "Investigation", "Deception"],
+                ["class.rogue.expertise"] = ["Stealth", "Perception"],
+                ["class.rogue.language"] = ["draconic"],
+                ["class.rogue.weaponMastery"] = ["dagger", "shortbow"],
+            },
+        };
+        sheet = CharacterCreation.ApplyStartingEquipment(sheet, Catalog, "A", "A");
+        return CharacterCreation.WithFullHitPoints(sheet, Catalog);
+    }
+
+    private static Srd521PlayerCharacter Character() => (Srd521PlayerCharacter)Rules.CreateCharacter(Pip());
+
+    private static GmAction Action(string type, object arguments) => GmAction.Create(type, arguments);
+
+    [Fact]
+    public void Actions_UseOfficialTermsOfTheGameLanguage()
+    {
+        List<string> Enum(Language language, string type, string parameter) =>
+            Rules.Actions(language).Single(a => a.Type == type).Parameters.Single(p => p.Name == parameter)
+                .Schema["enum"]!.AsArray().Select(v => v!.GetValue<string>()).ToList();
+
+        Assert.Contains("Discrétion", Enum(Language.French, Srd521GameRules.RequestCheck, "test"));
+        Assert.Contains("Sagesse (sans compétence)", Enum(Language.French, Srd521GameRules.RequestCheck, "test"));
+        Assert.Contains("Strength (no skill)", Enum(Language.English, Srd521GameRules.RequestCheck, "test"));
+        Assert.Contains("Stealth", Enum(Language.English, Srd521GameRules.RequestCheck, "test"));
+        Assert.Contains("Empoisonné", Enum(Language.French, Srd521GameRules.RequestSave, "against"));
+        Assert.Contains("désavantage", Enum(Language.French, Srd521GameRules.RequestCheck, "mode"));
+    }
+
+    [Fact]
+    public void CheckRequest_IsDescribedThenRolledWithTheCharacterModifiers()
+    {
+        var character = Character();
+        var action = Action(Srd521GameRules.RequestCheck, new { test = "Perception", dc = 15, mode = "avantage", reason = "repérer le piège" });
+
+        var required = Assert.IsType<GmRollRequired>(character.Apply(action));
+        Assert.Equal("Test de Sagesse (Perception), DD 15 (Avantage) — repérer le piège", required.Description.French);
+        Assert.Equal("Wisdom (Perception) check, DC 15 (Advantage) — repérer le piège", required.Description.English);
+
+        var resolution = character.Roll(action, new ScriptedRandomSource([4, 12]));
+        Assert.True(resolution.Success);
+        Assert.Contains("[(4), 12]", resolution.Detail.French);
+        Assert.Contains("= 17 contre DD 15 → réussite", resolution.Detail.French);
+        Assert.Equal("Test de Sagesse (Perception) DD 15 (repérer le piège) : total 17 → RÉUSSITE", resolution.GmReport.French);
+    }
+
+    [Theory]
+    [InlineData("Charisme (sans compétence)")]
+    [InlineData("Charisma (no skill)")]
+    [InlineData("Charisme")]
+    public void AbilityCheck_WithoutSkill(string test)
+    {
+        var action = Action(Srd521GameRules.RequestCheck, new { test, dc = 10, mode = "normal", reason = "" });
+
+        var required = Assert.IsType<GmRollRequired>(Character().Apply(action));
+
+        Assert.Equal("Test de Charisme, DD 10", required.Description.French);
+    }
+
+    [Fact]
+    public void SaveRequest_AppliesAdvantageAgainstTheCondition()
+    {
+        var character = Character();
+        // Halfling Brave: advantage on saving throws against Frightened.
+        var action = Action(Srd521GameRules.RequestSave, new { ability = "Sagesse", dc = 12, against = "Effrayé", mode = "normal", reason = "terreur" });
+
+        var resolution = character.Roll(action, new ScriptedRandomSource([3, 15]));
+
+        Assert.Contains("Avantage", resolution.Detail.French);
+        Assert.True(resolution.Success);
+    }
+
+    [Theory]
+    [InlineData(Srd521GameRules.RequestCheck, """{ "test": "Voler", "dc": 15, "mode": "normal", "reason": "" }""")]
+    [InlineData(Srd521GameRules.RequestCheck, """{ "test": "Perception", "dc": 15, "mode": "super", "reason": "" }""")]
+    [InlineData(Srd521GameRules.RequestSave, """{ "ability": "Sagesse", "dc": 15, "against": "Mouillé", "mode": "normal", "reason": "" }""")]
+    [InlineData(Srd521GameRules.TakeItem, """{ "item": "Épée longue", "quantity": 1 }""")]
+    [InlineData(Srd521GameRules.TakeMoney, """{ "amount": 1000, "currency": "po" }""")]
+    [InlineData(Srd521GameRules.GiveMoney, """{ "amount": 5, "currency": "ducats" }""")]
+    [InlineData(Srd521GameRules.AwardXp, """{ "amount": 0, "reason": "" }""")]
+    public void InvalidActions_AreRejectedWithAReason(string type, string arguments)
+    {
+        var action = new GmAction(type, JsonDocument.Parse(arguments).RootElement.Clone());
+        var character = Character();
+
+        Assert.NotNull(character.Validate(action));
+        Assert.IsType<GmActionRejected>(character.Apply(action));
+    }
+
+    [Fact]
+    public void Items_FromTheCatalogOrTheStory()
+    {
+        var character = Character();
+        int ropes = character.Sheet.Inventory.Where(e => e.ItemId == "rope").Sum(e => e.Quantity);
+
+        Assert.IsType<GmActionApplied>(character.Apply(Action(Srd521GameRules.GiveItem, new { item = "Rope", quantity = 2 })));
+        Assert.Equal(ropes + 2, character.Sheet.Inventory.Where(e => e.ItemId == "rope").Sum(e => e.Quantity));
+
+        var applied = Assert.IsType<GmActionApplied>(character.Apply(Action(Srd521GameRules.GiveItem, new { item = "Lettre scellée", quantity = 1 })));
+        Assert.Equal("Objet obtenu : Lettre scellée", applied.Note.French);
+        Assert.Equal([new StoryItem("Lettre scellée", 1)], character.Sheet.StoryItems);
+
+        Assert.IsType<GmActionApplied>(character.Apply(Action(Srd521GameRules.TakeItem, new { item = "lettre scellee", quantity = 1 })));
+        Assert.Empty(character.Sheet.StoryItems);
+        Assert.IsType<GmActionApplied>(character.Apply(Action(Srd521GameRules.TakeItem, new { item = "corde", quantity = ropes + 2 })));
+        Assert.DoesNotContain(character.Sheet.Inventory, e => e.ItemId == "rope");
+
+        // The sheet stays valid for the rules engine.
+        Assert.Empty(CharacterEvaluator.Evaluate(character.Sheet, Catalog).Errors);
+    }
+
+    [Fact]
+    public void MoneyAndExperience()
+    {
+        var character = Character();
+        var purse = character.Sheet.Purse;
+
+        character.Apply(Action(Srd521GameRules.GiveMoney, new { amount = 3, currency = "GP" }));
+        character.Apply(Action(Srd521GameRules.TakeMoney, new { amount = 5, currency = "pa" }));
+        Assert.Equal(purse + Money.Gp(3) - Money.Sp(5), character.Sheet.Purse);
+
+        var applied = Assert.IsType<GmActionApplied>(character.Apply(Action(Srd521GameRules.AwardXp, new { amount = 300, reason = "le pont" })));
+        Assert.Equal(300, character.Sheet.Experience);
+        Assert.Contains("Niveau 2 atteint", applied.Note.French);
+        Assert.Equal(1, character.Sheet.Level);
+    }
+
+    [Fact]
+    public void Combat_IsNotHandledYet_AndAsksTheGmToFollowUp()
+    {
+        var applied = Assert.IsType<GmActionApplied>(Character().Apply(Action(Srd521GameRules.StartCombat, new { enemies = "deux gobelins" })));
+
+        Assert.True(applied.NeedsFollowUp);
+        Assert.Contains("request_check", applied.GmReport!.French);
+    }
+
+    [Fact]
+    public void Character_SurvivesTheGameSave()
+    {
+        var character = Character();
+        character.Apply(Action(Srd521GameRules.GiveItem, new { item = "Clé rouillée", quantity = 1 }));
+
+        var restored = (Srd521PlayerCharacter)Rules.LoadCharacter(character.Save());
+
+        Assert.Equal(character.Sheet.StoryItems, restored.Sheet.StoryItems);
+        Assert.Equal(character.Describe(), restored.Describe());
+        Assert.Contains("Clé rouillée", restored.Describe().French);
+        Assert.Contains("Perception +5", restored.Describe().French);
+    }
+
+    private static string RepositoryRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Rpg.slnx")))
+            directory = directory.Parent;
+        return directory?.FullName ?? throw new InvalidOperationException("Repository root not found.");
+    }
+
+    private static async Task<GameEngine> PlayScenario(ulong seed)
+    {
+        var script = ScenarioScript.Load(Path.Combine(RepositoryRoot(), "systems", "Srd521", "scenarios", "cave-fr.json"));
+        var session = GameSession.Create("cave", "La cave", Rules, Rules.CreateCharacter(Pip()), Language.French, seed, script.Premise);
+        var provider = script.CreateProvider();
+        var engine = new GameEngine(session, Rules, provider);
+
+        await engine.StartAsync();
+        foreach (var input in script.Player)
+        {
+            await engine.PlayAsync(input);
+            while (engine.Session.PendingRolls.Count > 0)
+                await engine.RollAsync();
+        }
+        Assert.Equal(0, provider.RemainingResponses);
+        return engine;
+    }
+
+    /// <summary>The demo scenario, played end to end without a model: same seed and same answers give the same game.</summary>
+    [Fact]
+    public async Task DemoScenario_PlaysToTheEnd()
+    {
+        var engine = await PlayScenario(seed: 1);
+        var session = engine.Session;
+        var pip = (Srd521PlayerCharacter)engine.Character;
+        var start = Pip();
+
+        var roll = Assert.Single(session.Log.OfType<RollResolved>());
+        Assert.True(roll.Success);
+        Assert.Single(session.Log.OfType<GmAnswerRejected>());
+
+        Assert.Equal(start.Purse + Money.Gp(15), pip.Sheet.Purse);
+        Assert.Equal(50, pip.Sheet.Experience);
+        Assert.Empty(pip.Sheet.StoryItems);
+        Assert.Equal(start.Inventory.Where(e => e.ItemId == "rope").Sum(e => e.Quantity) + 1, pip.Sheet.Inventory.Where(e => e.ItemId == "rope").Sum(e => e.Quantity));
+
+        var world = session.World;
+        Assert.Equal("Auberge du Sanglier gris", world.CurrentLocation?.Name);
+        Assert.Equal(2, world.Locations.Count);
+        Assert.Equal(QuestStatus.Completed, Assert.Single(world.Quests).Status);
+        Assert.Single(world.Facts);
+        Assert.Equal(["Reconnaissante : chambre offerte pour la semaine."], world.FindNpc("Maîtresse Brune")!.Notes);
+
+        var scenes = session.Story.CurrentChapter.Scenes;
+        Assert.Equal(2, scenes.Count);
+        Assert.Equal("La cave de l'auberge", scenes[0].Title);
+        Assert.StartsWith("Pip descendit", scenes[0].Summary);
+        Assert.Equal(3, session.Turn);
+
+        // Saved game reloads with the same character.
+        var reloaded = GameRepository.Deserialize(GameRepository.Serialize(session));
+        Assert.Equal(pip.Sheet.Purse, ((Srd521PlayerCharacter)Rules.LoadCharacter(reloaded.Character)).Sheet.Purse);
+
+        // Golden: replaying gives exactly the same log.
+        var replay = await PlayScenario(seed: 1);
+        Assert.Equal(
+            JsonSerializer.Serialize(session.Log, GameRepository.JsonOptions),
+            JsonSerializer.Serialize(replay.Session.Log, GameRepository.JsonOptions));
+    }
+}

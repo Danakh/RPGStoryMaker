@@ -21,6 +21,12 @@ const string GenericUsageFr = """
       rpg llm presets
       rpg llm ping [options LLM]
       rpg llm chat "<message>" [--system-prompt "<prompt>"] [--stream] [options LLM]
+
+      rpg play new <personnage> [--title <titre>] [--premise "<point de départ>"] [--seed N] [options LLM]
+          Nouvelle partie avec le MJ (le personnage est copié dans la partie)
+      rpg play continue <partie> [options LLM]   Reprend une partie
+      rpg play list | delete <partie>
+          Sans modèle : --llm mock --script <scénario.json> (réponses du MJ et actions du joueur préenregistrées)
     """;
 
 const string GenericUsageEn = """
@@ -31,6 +37,12 @@ const string GenericUsageEn = """
       rpg llm presets
       rpg llm ping [LLM options]
       rpg llm chat "<message>" [--system-prompt "<prompt>"] [--stream] [LLM options]
+
+      rpg play new <character> [--title <title>] [--premise "<starting point>"] [--seed N] [LLM options]
+          New game with the GM (the character is copied into the game)
+      rpg play continue <game> [LLM options]     Resume a game
+      rpg play list | delete <game>
+          Without a model: --llm mock --script <scenario.json> (recorded GM answers and player inputs)
     """;
 
 const string OptionsFr = """
@@ -99,6 +111,8 @@ try
     {
         system.Initialize();
         var context = new CliContext(cli, language, system, Path.Combine(CliOptions.SavesDirectory(cli), system.Id));
+        if (cli.Positional[0].Equals("play", StringComparison.OrdinalIgnoreCase))
+            return await PlayCommands.RunAsync(context, systemModule);
         if (await systemModule.RunAsync(context) is { } exitCode)
             return exitCode;
     }

@@ -100,34 +100,7 @@ public sealed class SheetFormatter(Language language)
     }
 
     /// <summary>E.g. "Discrétion (Dex) [Désavantage : Cotte de mailles] : [9, (11)] +1 Dex = 10 contre DD 12 → échec".</summary>
-    public string Format(D20TestResult result, string label)
-    {
-        var sb = new StringBuilder(label);
-        if (result.Mode != RollMode.Normal)
-        {
-            var sources = result.Setup.AdvantageSources.Where(s => s.Mode == result.Mode).Select(s => S(s.Source))
-                .Concat(result.Spec.Situational == result.Mode ? [T("MJ", "GM")] : []);
-            sb.Append($" [{S(result.Mode.Name())}{T(" : ", ": ")}{string.Join(", ", sources)}]");
-        }
-        else if (result.Setup.AdvantageSources.Count > 0 || result.Spec.Situational != RollMode.Normal)
-        {
-            sb.Append(T(" [Avantage et Désavantage s’annulent]", " [Advantage and Disadvantage cancel out]"));
-        }
-
-        sb.Append(T(" : [", ": [")).AppendJoin(", ", result.Dice.Select(d => d.Kept ? $"{d.Value}" : $"({d.Value})")).Append(']');
-        foreach (var modifier in result.Setup.Modifiers)
-            sb.Append($" {RulesText.Signed(modifier.Value)} {S(modifier.Source)}");
-        sb.Append($" = {result.Total}");
-
-        if (result.Spec.Dc is { } dc)
-            sb.Append(T($" contre DD {dc}", $" vs DC {dc}"));
-        if (result.AutoFailed)
-            sb.Append(T(" → échec automatique (", " → automatic failure (") + string.Join(", ", result.Setup.AutoFailSources.Select(S)) + ")");
-        else if (result.Success is { } success)
-            sb.Append(success ? T(" → réussite", " → success") : T(" → échec", " → failure"));
-
-        return sb.ToString();
-    }
+    public string Format(D20TestResult result, string label) => D20TestText.Describe(result, LocalizedText.Invariant(label))[language];
 
     private string Join(IEnumerable<string> values)
     {

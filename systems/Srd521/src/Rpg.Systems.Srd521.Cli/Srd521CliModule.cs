@@ -1,4 +1,6 @@
 using Rpg.Cli.Abstractions;
+using Rpg.Game.Rules;
+using Rpg.Systems.Srd521.Game;
 using Rpg.Localization;
 using Rpg.Systems.Srd521.Cli.Commands;
 
@@ -46,6 +48,11 @@ public sealed class Srd521CliModule : ICliModule
           rpg save <name> <ability> [--dc N] [--against <condition>] [--adv | --dis] [--seed N]
               Saving throw. E.g.: rpg save Thorin Con --dc 12 --against poisoned
         """);
+
+    public IGameRules GameRules => Srd521GameRules.Instance;
+
+    public IPlayerCharacter LoadCharacter(CliContext context, string nameOrId) =>
+        Srd521GameRules.Instance.CreateCharacter(new CharacterRepository(context.SavesDirectory).Find(nameOrId));
 
     public Task<int?> RunAsync(CliContext context)
     {

@@ -1,0 +1,366 @@
+using Rpg.AI;
+using Rpg.Core.Dice;
+using Rpg.Game.GameMaster;
+using Rpg.Game.Rules;
+using Rpg.Game.Story;
+using Rpg.Localization;
+
+namespace Rpg.Game;
+
+public enum GameOutputKind
+{
+    /// <summary>The GM's narration (written in the game's language).</summary>
+    Narration,
+    /// <summary>An effect applied by the engine (item gained, new place…).</summary>
+    Note,
+    /// <summary>A resolved roll, with dice and modifiers.</summary>
+    Roll,
+    /// <summary>Something went wrong but the game goes on (rejected action, GM answer not understood…).</summary>
+    Warning,
+}
+
+public sealed record GameOutput(GameOutputKind Kind, LocalizedText Text);
+
+/// <summary>What happened during one engine call. When <see cref="PendingRolls"/> is not empty, the player must confirm the rolls (<see cref="GameEngine.RollAsync"/>) before acting again.</summary>
+public sealed record TurnOutcome(IReadOnlyList<GameOutput> Outputs, IReadOnlyList<PendingRoll> PendingRolls);
+
+public sealed record GameEngineOptions
+{
+    /// <summary>Correction attempts after an invalid GM answer, before falling back.</summary>
+    public int MaxCorrections { get; init; } = 2;
+    /// <summary>A scene is closed and summarized automatically past this many transcript entries.</summary>
+    public int MaxSceneEntries { get; init; } = 40;
+    /// <summary>Consecutive GM answers the engine may request without player input (actions needing a follow-up).</summary>
+    public int MaxFollowUps { get; init; } = 2;
+    public double GmTemperature { get; init; } = 0.8;
+    public int GmMaxTokens { get; init; } = 2048;
+    public double SummaryTemperature { get; init; } = 0.3;
+    public int SummaryMaxTokens { get; init; } = 600;
+}
+
+/// <summary>
+/// Runs a game: builds the GM prompt from the world state and the story, sends the conversation to the model,
+/// validates its structured answer (with a correction loop), applies the actions through the world and the rule system,
+/// and asks the player to confirm rolls. The model never changes the state directly.
+/// </summary>
+public sealed class GameEngine
+{
+    private readonly IGameRules _rules;
+    private readonly ILlmProvider _gm;
+    private readonly ILlmProvider _summarizer;
+    private readonly GameEngineOptions _options;
+    private readonly SeededRandomSource _random;
+    private readonly IReadOnlyList<GmActionDefinition> _actions;
+    private readonly LlmJsonSchema _schema;
+
+    /// <param name="summarizer">Model used for scene and chapter summaries; defaults to <paramref name="gm"/>.</param>
+    public GameEngine(GameSession session, IGameRules rules, ILlmProvider gm, ILlmProvider? summarizer = null, GameEngineOptions? options = null)
+    {
+        if (session.SystemId != rules.SystemId)
+            throw new ArgumentException($"Game {session.Id} uses system {session.SystemId}, not {rules.SystemId}.", nameof(rules));
+        Session = session;
+        _rules = rules;
+        _gm = gm;
+        _summarizer = summarizer ?? gm;
+        _options = options ?? new GameEngineOptions();
+        _random = SeededRandomSource.FromState(session.Random);
+        Character = rules.LoadCharacter(session.Character);
+        _actions = [.. WorldActions.Definitions(session.Language), .. rules.Actions(session.Language)];
+        var types = _actions.Select(a => a.Type).ToList();
+        if (types.Distinct(StringComparer.Ordinal).Count() != types.Count)
+            throw new InvalidOperationException($"Duplicate GM action types in system {rules.SystemId}.");
+        _schema = GmResponse.Schema(_actions);
+    }
+
+    public GameSession Session { get; }
+
+    public IPlayerCharacter Character { get; }
+
+    public IReadOnlyList<GmActionDefinition> Actions => _actions;
+
+    private Language Language => Session.Language;
+
+    private Scene Scene => Session.Story.CurrentScene;
+
+    /// <summary>The GM narrates the opening scene. Only once, on a new game.</summary>
+    public async Task<TurnOutcome> StartAsync(CancellationToken cancellationToken = default)
+    {
+        if (Session.IsStarted)
+            throw new InvalidOperationException("The game has already started.");
+        var outputs = new List<GameOutput>();
+        Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, GmPrompts.Opening(Session)));
+        await GmStepAsync(outputs, 0, cancellationToken);
+        return Outcome(outputs);
+    }
+
+    /// <summary>The player acts or speaks; the GM answers.</summary>
+    public async Task<TurnOutcome> PlayAsync(string text, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            throw new ArgumentException("The player's input is empty.", nameof(text));
+        if (Session.PendingRolls.Count > 0)
+            throw new InvalidOperationException("Rolls are pending: call RollAsync first.");
+
+        Session.Turn++;
+        text = text.Trim();
+        Log(new PlayerActed(text));
+        Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Player, text));
+
+        var outputs = new List<GameOutput>();
+        await GmStepAsync(outputs, 0, cancellationToken);
+        return Outcome(outputs);
+    }
+
+    /// <summary>Rolls every pending roll (the player confirmed), then the GM narrates the outcome.</summary>
+    public async Task<TurnOutcome> RollAsync(CancellationToken cancellationToken = default)
+    {
+        if (Session.PendingRolls.Count == 0)
+            throw new InvalidOperationException("No pending roll.");
+
+        var outputs = new List<GameOutput>();
+        var reports = new List<string>();
+        foreach (var pending in Session.PendingRolls)
+        {
+            var resolution = Character.Roll(pending.Action, _random);
+            outputs.Add(new GameOutput(GameOutputKind.Roll, resolution.Detail));
+            reports.Add(resolution.GmReport[Language]);
+            Log(new RollResolved(pending.Action.Type, resolution.Detail, resolution.Success));
+        }
+        Session.PendingRolls.Clear();
+        Sync();
+
+        Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, GmPrompts.RollResults(Language, reports)));
+        await GmStepAsync(outputs, 0, cancellationToken);
+        return Outcome(outputs);
+    }
+
+    private async Task GmStepAsync(List<GameOutput> outputs, int followUp, CancellationToken cancellationToken)
+    {
+        var warnings = new List<GameOutput>();
+        var response = await AskGmAsync(warnings, cancellationToken);
+        Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.GameMaster, response.ToJson()));
+        if (response.Narration.Length > 0)
+        {
+            outputs.Add(new GameOutput(GameOutputKind.Narration, LocalizedText.Invariant(response.Narration)));
+            Log(new GmNarrated(response.Narration));
+        }
+        outputs.AddRange(warnings);
+
+        var reports = new List<string>();
+        bool needsFollowUp = false;
+        GmAction? end = null;
+        foreach (var action in response.Actions)
+        {
+            if (action.Type is WorldActions.EndScene or WorldActions.EndChapter)
+            {
+                // A chapter end wins over a scene end in the same answer.
+                if (end is null || action.Type == WorldActions.EndChapter)
+                    end = action;
+                continue;
+            }
+
+            var result = WorldActions.Types.Contains(action.Type)
+                ? WorldActions.Apply(action, Session.World)
+                : Character.Apply(action);
+
+            switch (result)
+            {
+                case GmActionApplied applied when applied.Note == LocalizedText.Empty:
+                    break;
+                case GmActionApplied applied:
+                    outputs.Add(new GameOutput(GameOutputKind.Note, applied.Note));
+                    reports.Add((applied.GmReport ?? applied.Note)[Language]);
+                    needsFollowUp |= applied.NeedsFollowUp;
+                    Log(new ActionApplied(action.Type, applied.Note));
+                    break;
+                case GmRollRequired roll:
+                    Session.PendingRolls.Add(new PendingRoll(action, roll.Description));
+                    Log(new RollRequested(action.Type, roll.Description));
+                    break;
+                case GmActionRejected rejected:
+                    outputs.Add(new GameOutput(GameOutputKind.Warning, rejected.Reason));
+                    reports.Add(Language.Pick($"Action {action.Type} refusée : ", $"Action {action.Type} rejected: ") + rejected.Reason[Language]);
+                    Log(new ActionRejected(action.Type, rejected.Reason));
+                    break;
+            }
+        }
+        Sync();
+
+        if (reports.Count > 0)
+            Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, GmPrompts.Results(Language, reports)));
+
+        // Rolls are resolved in the current scene; a scene end requested along with them is dropped.
+        if (Session.PendingRolls.Count > 0)
+            return;
+
+        if (needsFollowUp && followUp < _options.MaxFollowUps)
+        {
+            await GmStepAsync(outputs, followUp + 1, cancellationToken);
+            return;
+        }
+
+        if (end is not null)
+            await EndSceneAsync(outputs, end.GetText("title"), end.Type == WorldActions.EndChapter, cancellationToken);
+        else if (Scene.Transcript.Count >= _options.MaxSceneEntries)
+            await EndSceneAsync(outputs, null, endChapter: false, cancellationToken);
+    }
+
+    /// <summary>Asks the GM, validating the answer and sending it back for correction when needed.</summary>
+    private async Task<GmResponse> AskGmAsync(List<GameOutput> warnings, CancellationToken cancellationToken)
+    {
+        var messages = BuildMessages();
+        GmResponse? lastParsed = null;
+        string lastContent = "";
+
+        for (int attempt = 1; attempt <= _options.MaxCorrections + 1; attempt++)
+        {
+            var request = new LlmRequest(messages)
+            {
+                JsonSchema = _schema,
+                Temperature = _options.GmTemperature,
+                MaxTokens = _options.GmMaxTokens,
+            };
+            lastContent = (await _gm.CompleteAsync(request, cancellationToken)).Content;
+
+            List<string> errors;
+            if (GmResponse.TryParse(lastContent, out var parsed, out var parseError))
+            {
+                lastParsed = parsed;
+                errors = ValidateAll(parsed.Actions);
+                if (parsed.Narration.Length == 0 && parsed.Actions.Count == 0)
+                    errors.Add(Language.Pick("la narration est vide", "the narration is empty"));
+                if (errors.Count == 0)
+                    return parsed;
+            }
+            else
+            {
+                lastParsed = null;
+                errors = [Language.Pick("format invalide (", "invalid format (") + parseError + ")"];
+            }
+
+            Log(new GmAnswerRejected(attempt, errors, lastContent));
+            messages = [.. messages, LlmMessage.Assistant(lastContent), LlmMessage.User(GmPrompts.Correction(Language, errors))];
+        }
+
+        // Fallback: keep what can be kept rather than blocking the game.
+        if (lastParsed is not null)
+        {
+            // Unknown types are dropped here; other invalid actions are rejected one by one when applied.
+            var known = lastParsed.Actions.Where(a => _actions.Any(d => d.Type == a.Type)).ToList();
+            foreach (var dropped in lastParsed.Actions.Except(known))
+            {
+                var reason = new LocalizedText($"Action inconnue ignorée : {dropped.Type}", $"Unknown action ignored: {dropped.Type}");
+                warnings.Add(new GameOutput(GameOutputKind.Warning, reason));
+                Log(new ActionRejected(dropped.Type, reason));
+            }
+            return lastParsed with { Actions = known };
+        }
+
+        warnings.Add(new GameOutput(GameOutputKind.Warning, new(
+            "Le MJ n'a pas répondu dans le format attendu : sa réponse est affichée telle quelle et aucune action n'est appliquée.",
+            "The GM did not answer in the expected format: its answer is shown as is and no action is applied.")));
+        return new GmResponse(lastContent.Trim(), []);
+    }
+
+    /// <summary>
+    /// Error messages for the GM (in the game's language). World actions are checked in order on a copy of the world,
+    /// so that an answer may create an NPC and update it right away.
+    /// </summary>
+    private List<string> ValidateAll(IReadOnlyList<GmAction> actions)
+    {
+        var errors = new List<string>();
+        var world = Session.World.Clone();
+        foreach (var action in actions)
+        {
+            LocalizedText? error;
+            if (WorldActions.Types.Contains(action.Type))
+            {
+                error = WorldActions.Validate(action, world);
+                if (error is null && action.Type is not (WorldActions.EndScene or WorldActions.EndChapter))
+                    WorldActions.Apply(action, world);
+            }
+            else if (_actions.Any(a => a.Type == action.Type))
+            {
+                error = Character.Validate(action);
+            }
+            else
+            {
+                errors.Add(Language.Pick($"action inconnue « {action.Type} »", $"unknown action \"{action.Type}\""));
+                continue;
+            }
+            if (error is not null)
+                errors.Add($"{action.Type} : {error[Language]}");
+        }
+        return errors;
+    }
+
+    /// <summary>System prompt, then the current scene as a conversation (consecutive messages of the same role merged).</summary>
+    private List<LlmMessage> BuildMessages()
+    {
+        var messages = new List<LlmMessage> { LlmMessage.System(GmPrompts.System(Session, _rules, Character, _actions)) };
+        foreach (var entry in Scene.Transcript)
+        {
+            var (role, content) = entry.Role == TranscriptRole.GameMaster
+                ? (LlmRole.Assistant, entry.Content)
+                : (LlmRole.User, entry.Content);
+            if (messages.Count > 1 && messages[^1].Role == role)
+                messages[^1] = messages[^1] with { Content = messages[^1].Content + "\n\n" + content };
+            else
+                messages.Add(new LlmMessage(role, content));
+        }
+
+        // The conversation must start and end with a user message.
+        var continuation = $"{GmPrompts.EngineTag(Language)} {Language.Pick("La partie continue.", "The game goes on.")}";
+        if (messages.Count == 1 || messages[1].Role != LlmRole.User)
+            messages.Insert(1, LlmMessage.User(continuation));
+        if (messages[^1].Role != LlmRole.User)
+            messages.Add(LlmMessage.User(continuation));
+        messages[^1] = messages[^1] with { Content = messages[^1].Content + "\n\n" + GmPrompts.Reminder(Language, Character.Name) };
+        return messages;
+    }
+
+    private async Task EndSceneAsync(List<GameOutput> outputs, string? title, bool endChapter, CancellationToken cancellationToken)
+    {
+        var scene = Scene;
+        scene.Title = string.IsNullOrWhiteSpace(title) ? Language.Pick($"Scène {scene.Number}", $"Scene {scene.Number}") : title.Trim();
+        scene.Summary = await SummarizeAsync(GmPrompts.SceneToSummarize(Language, scene, Character.Name), cancellationToken);
+        Log(new SceneEnded(scene.Number, scene.Title, scene.Summary));
+        outputs.Add(new GameOutput(GameOutputKind.Note, new($"Fin de la scène « {scene.Title} ».", $"End of scene \"{scene.Title}\".")));
+
+        if (endChapter)
+        {
+            var chapter = Session.Story.CurrentChapter;
+            chapter.Title = scene.Title;
+            chapter.Summary = await SummarizeAsync(GmPrompts.ChapterToSummarize(Language, chapter), cancellationToken);
+            Log(new ChapterEnded(chapter.Number, chapter.Title, chapter.Summary));
+            outputs.Add(new GameOutput(GameOutputKind.Note, new($"Fin du chapitre « {chapter.Title} ».", $"End of chapter \"{chapter.Title}\".")));
+            Session.Story.StartChapter();
+        }
+        else
+        {
+            Session.Story.StartScene();
+        }
+    }
+
+    private async Task<string> SummarizeAsync(string text, CancellationToken cancellationToken)
+    {
+        var request = new LlmRequest([LlmMessage.System(GmPrompts.SummarizerSystem(Language)), LlmMessage.User(text)])
+        {
+            Temperature = _options.SummaryTemperature,
+            MaxTokens = _options.SummaryMaxTokens,
+        };
+        var summary = (await _summarizer.CompleteAsync(request, cancellationToken)).Content.Trim();
+        return summary.Length > 0 ? summary : Language.Pick("(résumé indisponible)", "(summary unavailable)");
+    }
+
+    /// <summary>Copies the mutable runtime state (character, dice) back into the session before it is saved.</summary>
+    private void Sync()
+    {
+        Session.Character = Character.Save();
+        Session.Random = _random.GetState();
+    }
+
+    private void Log(GameEvent gameEvent) => Session.Log.Add(gameEvent with { Turn = Session.Turn });
+
+    private TurnOutcome Outcome(List<GameOutput> outputs) => new(outputs, [.. Session.PendingRolls]);
+}

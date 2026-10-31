@@ -6,6 +6,9 @@ namespace Rpg.Systems.Srd521.Characters;
 
 public sealed record InventoryEntry(string ItemId, int Quantity = 1, bool Equipped = false);
 
+/// <summary>An item of the story that is not in the rules catalog (a sealed letter, a key…), named by the GM. No weight, no rules.</summary>
+public sealed record StoryItem(string Name, int Quantity = 1);
+
 /// <summary>
 /// Persisted state of a player character: identity, the player's decisions and mutable state (HP, inventory, conditions).
 /// Everything derivable (modifiers, AC, proficiencies…) is computed by <see cref="CharacterEvaluator"/>, never stored.
@@ -33,6 +36,7 @@ public sealed record CharacterSheet
     public IReadOnlyDictionary<string, IReadOnlyList<string>> Choices { get; init; } = new Dictionary<string, IReadOnlyList<string>>();
 
     public IReadOnlyList<InventoryEntry> Inventory { get; init; } = [];
+    public IReadOnlyList<StoryItem> StoryItems { get; init; } = [];
     public Money Purse { get; init; }
 
     public int CurrentHitPoints { get; init; }
@@ -58,4 +62,16 @@ public sealed record CharacterSheet
         var choices = new Dictionary<string, IReadOnlyList<string>>(Choices) { [choiceId] = selection };
         return this with { Choices = choices };
     }
+}
+
+/// <summary>JSON format of character sheets, shared by every store (character files, game saves).</summary>
+public static class CharacterSheetJson
+{
+    public static System.Text.Json.JsonSerializerOptions Options { get; } = new()
+    {
+        WriteIndented = true,
+        PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase,
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter(System.Text.Json.JsonNamingPolicy.CamelCase) },
+    };
 }

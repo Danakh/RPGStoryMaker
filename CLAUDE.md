@@ -14,7 +14,7 @@ Roadmap, validated design decisions and phase checklist: **`docs/ROADMAP.md`** �
 
 - `src/` is the **generic core**: it must never reference a rule system. Only the applications `Rpg.Cli` and `Rpg.Server` reference systems, to ship and register them. Enforced by `tests/Rpg.Core.Tests/Systems/IsolationTests.cs`.
 - Everything system-specific (rules, content, terminology, units, reference PDFs, license text, CLI commands, tests) lives in `systems/<Name>/`. The SRD 5.2.1 is in `systems/Srd521/` (id `srd-5.2.1`).
-- A generic feature that needs system behavior (GM tools/prompts, combat, web character screens…) defines an interface in the core and each system implements it. Current contracts: `IRuleSystem` + `RuleSystemRegistry` (`Rpg.Core.Systems`), `ICliModule` (`Rpg.Cli.Abstractions`).
+- A generic feature that needs system behavior (GM tools/prompts, combat, web character screens…) defines an interface in the core and each system implements it. Current contracts: `IRuleSystem` + `RuleSystemRegistry` (`Rpg.Core.Systems`), `IGameRules` + `IPlayerCharacter` (`Rpg.Game.Rules`), `ICliModule` (`Rpg.Cli.Abstractions`).
 - System ids are stored in saves: never rename them. Saves are per system: `<saves>/<system id>/`.
 
 ## Localization rules (French / English)
@@ -31,16 +31,17 @@ Roadmap, validated design decisions and phase checklist: **`docs/ROADMAP.md`** �
 | `src/Rpg.Localization` | `Language`, `LocalizedText`, `LocalizedException`, `TextKeys.Normalize`; no dependencies |
 | `src/Rpg.Core` | Dice (`Dice/`), rule system abstraction (`Systems/`) |
 | `src/Rpg.AI` | `ILlmProvider` abstraction, `OpenAiCompatibleProvider`, `ScriptedProvider`, `LlmPresets` |
+| `src/Rpg.Game` | GM loop: `GameEngine`, `GameSession`, world state, scenes/chapters, event log, `GameRepository` (JSON files), `ScenarioScript`; contracts `IGameRules` / `IPlayerCharacter` |
 | `src/Rpg.Contracts` | DTOs shared by server and web client (no logic) |
-| `src/Rpg.Cli.Abstractions` | `CliArgs`, `CliOptions`, `ICliModule`, `CliContext` |
-| `src/Rpg.Cli` | Console app `rpg`: generic commands (`systems`, `roll`, `llm`), dispatches the rest to the selected system's module |
+| `src/Rpg.Cli.Abstractions` | `CliArgs`, `CliOptions`, `ICliModule` (commands + `GameRules` + `LoadCharacter`), `CliContext` |
+| `src/Rpg.Cli` | Console app `rpg`: generic commands (`systems`, `roll`, `llm`, `play`), dispatches the rest to the selected system's module |
 | `src/Rpg.Server` | ASP.NET Core minimal API (`Endpoints.cs`), registers systems, hosts `Rpg.Web`; binds http://localhost:5000 |
 | `src/Rpg.Web` | Blazor WebAssembly client, same origin as the API (no CORS) |
 | `systems/Srd521/src/Rpg.Systems.Srd521` | SRD 5.2.1 rules + content + `Srd521System` |
 | `systems/Srd521/src/Rpg.Systems.Srd521.Cli` | SRD commands for the CLI (`Srd521CliModule`) |
 | `tests/*`, `systems/*/tests/*` | xUnit; no test may require a running model |
 
-Planned (see roadmap): `Rpg.Game` (session, event log, game loop).
+Planned (see roadmap): SQLite persistence, streaming narration in the web UI (phase 4).
 
 `Directory.Build.props` sets net10.0, nullable, implicit usings and **TreatWarningsAsErrors**.
 
@@ -63,6 +64,11 @@ dotnet run --project src/Rpg.Cli -- check Thorin stealth --dc 15 --lang en
 dotnet run --project src/Rpg.Cli -- save Thorin Con --dc 12 --against empoisonné
 dotnet run --project src/Rpg.Cli -- llm ping --preset lmstudio
 dotnet run --project src/Rpg.Cli -- llm chat "Bonjour" --model qwen3:14b --stream --system-prompt "Tu es le MJ."
+
+# Game with the GM (saves to ./saves/srd-5.2.1/games/<id>.json)
+dotnet run --project src/Rpg.Cli -- play new Thorin --premise "Une auberge…" --preset lmstudio --model qwen3-14b
+dotnet run --project src/Rpg.Cli -- play continue thorin --preset lmstudio
+dotnet run --project src/Rpg.Cli -- play new Pip --llm mock --script systems/Srd521/scenarios/cave-fr.json --seed 1   # no model
 ```
 
 When running the CLI with `--no-build`, rebuild first: the CLI bin holds its own copies of the library DLLs.
@@ -88,6 +94,14 @@ The SRD character wizard (`Rpg.Systems.Srd521.Cli/CharacterWizard.cs`) reads ans
 - `LlmSettingsStore`: defaults from `appsettings.json` section `Llm`; UI changes persisted to `src/Rpg.Server/data/llm-settings.json` (gitignored — may contain an API key, never returned to the browser).
 - Endpoints: `GET /api/health`, `GET /api/systems`, `POST /api/dice/roll`, `GET /api/llm/presets`, `GET|POST /api/llm/settings` (`ApiKey`: null keeps, "" clears), `POST /api/llm/ping`, `POST /api/llm/chat`. Unknown `/api/*` routes return 404 JSON; everything else falls back to `index.html`.
 
+### Game master loop (`Rpg.Game`)
+- **The GM answers one JSON object** `{ "narration", "actions": [{ "type", …params }] }`, constrained by a JSON schema (`GmResponse.Schema`: one strict `anyOf` variant per action, every parameter required, enums for system terms) so local servers enforce it with a grammar. No native tool calling.
+- `GameEngine(session, rules, gm, summarizer?)`: `StartAsync` (opening), `PlayAsync(text)`, `RollAsync()` → `TurnOutcome { Outputs, PendingRolls }`. Rolls requested by the GM wait for the player's confirmation, then their results are sent back to the GM to narrate. Correction loop: invalid JSON or invalid actions are sent back with the errors (`MaxCorrections` = 2), then fallback (keep narration + known actions, or raw text). World actions of one answer are validated in order on a cloned world.
+- Generic actions (`WorldActions`): `change_location`, `create_npc`, `update_npc`, `update_quest`, `record_fact`, `end_scene`, `end_chapter`. System actions come from `IGameRules.Actions(language)`; `IPlayerCharacter` validates, applies (`GmActionApplied` / `GmRollRequired` / `GmActionRejected`) and rolls. `GmActionApplied.NeedsFollowUp` makes the GM answer again right away; an empty `Note` means "nothing changed" (not shown).
+- Prompt (`GmPrompts`, written in the game's language): rules, action catalog, `IGameRules.GmGuidelines`, character sheet (`IPlayerCharacter.Describe`), world state, premise, summaries of ended chapters and of the current chapter's scenes; then the current scene's transcript as alternating messages (`[Moteur]`/`[Engine]` tags for engine messages, consecutive same-role messages merged) and a short reminder appended to the last message (small models follow recent instructions better). A scene ends on `end_scene`/`end_chapter` or past `MaxSceneEntries`, and is summarized by a separate call (no schema).
+- `GameSession` holds everything persisted (language, seed + `RandomState`, character JSON from `IPlayerCharacter.Save`, world, story, event log, pending rolls). Games copy the character: playing never changes the character repository.
+- `ScenarioScript` (JSON with comments): `player` inputs + `gm` answers in call order (objects, or strings for summaries / invalid output); used by `--llm mock --script` and golden tests.
+
 ## Key components — SRD 5.2.1 (`systems/Srd521/src/Rpg.Systems.Srd521`)
 
 - `Abilities/`: `Ability`, `AbilityScores` (modifiers), `Skill` + `Skills.AbilityOf`, `Proficiency.BonusForLevel`.
@@ -96,6 +110,7 @@ The SRD character wizard (`Rpg.Systems.Srd521.Cli/CharacterWizard.cs`) reads ans
 - `Definitions/`: content types deserialized from JSON (items, species, backgrounds, classes, feats, languages) and **`Grant`** — polymorphic (`"kind"` discriminator) data-driven effects. New rules = new grant kind handled in `CharacterEvaluator.GrantWalker`, not per-feature code. `ChoiceGrant`s carry a globally unique `ChoiceId` (validated). `WeaponDefinition.WeaponKind` marks variants (Arcane Focus staff = Quarterstaff) sharing a mastery choice.
 - `Characters/`: `CharacterSheet` = persisted player decisions + mutable state only (choices keyed by `ChoiceId`, base scores, background increases, inventory, purse, HP, conditions). `CharacterEvaluator.Evaluate(sheet, catalog)` → `CharacterEvaluation { Stats, PendingChoices, Errors }`; never store derived values. `CharacterStats.BuildTest(spec)` gathers every modifier for a d20 test. `CharacterCreation`: starting equipment (packs unpacked, `@choice:<choiceId>` item refs), auto-equip, full HP. `AbilityScoreGeneration`: standard array, point buy, 4d6kh3.
 - `Text/RulesText`: official FR/EN terms of both SRDs, lenient parsing (either language, accents ignored), per-language units (`Distance`, `Weight`; `Money.Format(language)`).
+- `Game/`: `Srd521GameRules` (actions `request_check` — `test` = a skill or "<Ability> (sans compétence)" —, `request_save`, `give_item`, `take_item`, `give_money`, `take_money`, `award_xp`, `start_combat` (not handled yet: asks the GM to follow up narratively)) and `Srd521PlayerCharacter` (items from the catalog by id/name in either language, else `StoryItem`s on the sheet). `Checks/D20TestText` renders roll results (shared with the CLI). Demo scenario: `systems/Srd521/scenarios/cave-fr.json`.
 - `Content/`: `Data/*.json` embedded resources (camelCase, enums camelCase). `ContentLoader.LoadSrd()` (cached; also `Srd521System.Instance.Catalog`) deserializes and runs `ContentValidator` (cross-references, unique choice ids) — invalid content throws at load. Subset for now: 4 species, 4 backgrounds, 4 classes at level 1, checked against both PDFs.
 
 ## Content licensing

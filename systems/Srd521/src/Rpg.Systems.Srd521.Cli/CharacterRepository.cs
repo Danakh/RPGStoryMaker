@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using Rpg.Localization;
 using Rpg.Systems.Srd521.Characters;
 using Rpg.Systems.Srd521.Text;
@@ -8,16 +7,11 @@ namespace Rpg.Systems.Srd521.Cli;
 
 /// <summary>
 /// Stores characters as JSON files (one per character) in a saves directory.
-/// Temporary: phase 2 moves persistence to SQLite in Rpg.Game.
+/// Each game keeps its own copy of the character (see Rpg.Game), so playing never changes these files.
 /// </summary>
 public sealed class CharacterRepository(string directory)
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        WriteIndented = true,
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
-    };
+    private static JsonSerializerOptions JsonOptions => CharacterSheetJson.Options;
 
     public string Directory { get; } = Path.Combine(directory, "characters");
 

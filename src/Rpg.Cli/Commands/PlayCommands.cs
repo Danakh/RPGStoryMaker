@@ -1,0 +1,277 @@
+using Rpg.AI;
+using Rpg.Cli.Abstractions;
+using Rpg.Game;
+using Rpg.Game.GameMaster;
+using Rpg.Game.Rules;
+using Rpg.Localization;
+
+namespace Rpg.Cli.Commands;
+
+/// <summary>rpg play list | new | continue | delete: the game master loop in the console.</summary>
+public static class PlayCommands
+{
+    public static async Task<int> RunAsync(CliContext context, ICliModule module)
+    {
+        var (cli, language) = (context.Args, context.Language);
+        var rules = module.GameRules ?? throw new LocalizedException(LocalizedText.Create(l => l.Pick(
+            $"Le système {context.System.Name[l]} ne peut pas encore être joué.",
+            $"The {context.System.Name[l]} system cannot be played yet.")));
+        var repository = new GameRepository(context.SavesDirectory);
+
+        switch (cli.Positional.ElementAtOrDefault(1)?.ToLowerInvariant())
+        {
+            case "list":
+                return List(repository, language);
+
+            case "new":
+            {
+                var name = cli.Positional.ElementAtOrDefault(2)
+                    ?? throw new LocalizedException("Nom du personnage manquant : rpg play new <personnage>.", "Missing character name: rpg play new <character>.");
+                var character = module.LoadCharacter(context, name);
+                var script = cli.Get("script") is { } path ? ScenarioScript.Load(path) : null;
+                var title = cli.Get("title") ?? character.Name;
+                var seed = cli.GetULong("seed") ?? (ulong)Random.Shared.NextInt64();
+                var session = GameSession.Create(repository.NewId(title), title, rules, character, language, seed, cli.Get("premise") ?? script?.Premise);
+                return await PlayAsync(session, rules, repository, cli, language, script);
+            }
+
+            case "continue":
+            {
+                var id = cli.Positional.ElementAtOrDefault(2)
+                    ?? throw new LocalizedException("Partie manquante : rpg play continue <partie>.", "Missing game: rpg play continue <game>.");
+                var script = cli.Get("script") is { } path ? ScenarioScript.Load(path) : null;
+                return await PlayAsync(repository.Find(id), rules, repository, cli, language, script);
+            }
+
+            case "delete":
+            {
+                var id = cli.Positional.ElementAtOrDefault(2)
+                    ?? throw new LocalizedException("Partie manquante : rpg play delete <partie>.", "Missing game: rpg play delete <game>.");
+                var session = repository.Find(id);
+                repository.Delete(session);
+                Console.WriteLine(language.Pick($"Partie supprimée : {session.Title}.", $"Game deleted: {session.Title}."));
+                return 0;
+            }
+
+            default:
+                throw new LocalizedException("Sous-commande attendue : list, new, continue ou delete.", "Expected subcommand: list, new, continue or delete.");
+        }
+    }
+
+    private static int List(GameRepository repository, Language l)
+    {
+        var games = repository.List();
+        if (games.Count == 0)
+        {
+            Console.WriteLine(l.Pick("Aucune partie. Commencez-en une avec « rpg play new <personnage> ».", "No game. Start one with \"rpg play new <character>\"."));
+            return 0;
+        }
+        foreach (var game in games)
+        {
+            var place = game.World.CurrentLocation?.Name ?? "—";
+            Console.WriteLine($"{game.Id,-20} {game.Title,-24} [{game.Language.Code()}] {l.Pick("tour", "turn")} {game.Turn,-4} {l.Pick("scène", "scene")} {game.Story.SceneCount,-3} {place}");
+        }
+        return 0;
+    }
+
+    private static async Task<int> PlayAsync(GameSession session, IGameRules rules, GameRepository repository, CliArgs cli, Language l, ScenarioScript? script)
+    {
+        ILlmProvider provider;
+        string modelLabel;
+        if (string.Equals(cli.Get("llm"), "mock", StringComparison.OrdinalIgnoreCase))
+        {
+            if (script is null)
+                throw new LocalizedException("--llm mock nécessite --script <scénario.json>.", "--llm mock requires --script <scenario.json>.");
+            provider = script.CreateProvider();
+            modelLabel = "mock";
+        }
+        else
+        {
+            var (chatProvider, options) = await LlmCommands.CreateChatProviderAsync(cli);
+            provider = chatProvider;
+            modelLabel = $"{options.Model} @ {options.BaseUrl}";
+        }
+
+        var engine = new GameEngine(session, rules, provider);
+        var playerInputs = script is null ? null : new Queue<string>(script.Player);
+
+        Console.WriteLine($"══ {session.Title} ══");
+        Console.WriteLine(l.Pick(
+            $"{engine.Character.Name} — partie « {session.Id} », graine {session.Seed}, modèle {modelLabel}",
+            $"{engine.Character.Name} — game \"{session.Id}\", seed {session.Seed}, model {modelLabel}"));
+        Console.WriteLine(l.Pick(
+            "Commandes : /fiche, /monde, /aide, /quitter. La partie est sauvegardée après chaque tour.",
+            "Commands: /sheet, /world, /help, /quit. The game is saved after every turn."));
+        Console.WriteLine();
+
+        if (!session.IsStarted)
+        {
+            if (!await StepAsync(() => engine.StartAsync(), l))
+                return 1;
+            repository.Save(session);
+        }
+        else
+        {
+            // Remind the player where the story stands.
+            var last = session.Log.OfType<GmNarrated>().LastOrDefault();
+            if (last is not null)
+                Console.WriteLine(Wrap(last.Narration) + "\n");
+        }
+
+        while (true)
+        {
+            if (session.PendingRolls.Count > 0)
+            {
+                foreach (var pending in session.PendingRolls)
+                    Console.WriteLine(l.Pick("Jet demandé : ", "Roll requested: ") + pending.Description[l]);
+
+                if (playerInputs is null)
+                {
+                    Console.Write(l.Pick("[Entrée pour lancer, /quitter pour arrêter] ", "[Enter to roll, /quit to stop] "));
+                    var answer = Console.ReadLine();
+                    if (answer is null || IsQuit(answer))
+                        break;
+                }
+                if (!await StepAsync(() => engine.RollAsync(), l))
+                    return 1;
+                repository.Save(session);
+                continue;
+            }
+
+            string? input;
+            if (playerInputs is not null)
+            {
+                if (!playerInputs.TryDequeue(out input))
+                    break;
+                Console.WriteLine($"> {input}");
+            }
+            else
+            {
+                Console.Write("> ");
+                input = Console.ReadLine();
+                if (input is null)
+                    break;
+            }
+
+            input = input.Trim();
+            if (input.Length == 0)
+                continue;
+            if (IsQuit(input))
+                break;
+            if (input.StartsWith('/'))
+            {
+                Command(input, engine, l);
+                continue;
+            }
+
+            if (!await StepAsync(() => engine.PlayAsync(input), l))
+            {
+                if (playerInputs is not null)
+                    return 1;
+                // Model error (server down, timeout…): reload the last save and let the player try again.
+                session = repository.Find(session.Id);
+                engine = new GameEngine(session, rules, provider);
+                continue;
+            }
+            repository.Save(session);
+        }
+
+        repository.Save(session);
+        Console.WriteLine(l.Pick($"Partie sauvegardée : {session.Id}. Reprendre : rpg play continue {session.Id}", $"Game saved: {session.Id}. Resume: rpg play continue {session.Id}"));
+        return 0;
+    }
+
+    /// <summary>Runs an engine call and prints its outputs. Returns false if the model failed.</summary>
+    private static async Task<bool> StepAsync(Func<Task<TurnOutcome>> step, Language l)
+    {
+        bool interactive = !Console.IsOutputRedirected;
+        if (interactive)
+            Console.Write(l.Pick("(le MJ réfléchit…)", "(the GM is thinking…)"));
+        TurnOutcome outcome;
+        try
+        {
+            outcome = await step();
+        }
+        catch (LlmException ex)
+        {
+            Console.Error.WriteLine(l.Pick("Erreur du modèle : ", "Model error: ") + ex.Text[l]);
+            return false;
+        }
+        finally
+        {
+            if (interactive)
+                ClearLine();
+        }
+
+        static void ClearLine() => Console.Write("\r" + new string(' ', Math.Max(0, Console.WindowWidth - 1)) + "\r");
+
+        foreach (var output in outcome.Outputs)
+        {
+            switch (output.Kind)
+            {
+                case GameOutputKind.Narration:
+                    Console.WriteLine(Wrap(output.Text[l]));
+                    Console.WriteLine();
+                    break;
+                case GameOutputKind.Roll:
+                    Console.WriteLine($"  » {output.Text[l]}");
+                    break;
+                case GameOutputKind.Note:
+                    Console.WriteLine($"  • {output.Text[l]}");
+                    break;
+                case GameOutputKind.Warning:
+                    Console.WriteLine($"  ! {output.Text[l]}");
+                    break;
+            }
+        }
+        if (outcome.Outputs.Count > 0 && outcome.Outputs[^1].Kind != GameOutputKind.Narration)
+            Console.WriteLine();
+        return true;
+    }
+
+    private static void Command(string input, GameEngine engine, Language l)
+    {
+        switch (TextKeys.Normalize(input))
+        {
+            case "fiche" or "sheet":
+                Console.WriteLine(engine.Character.Describe()[l]);
+                break;
+            case "monde" or "world":
+                Console.Write(GmPrompts.DescribeWorld(engine.Session.World, l));
+                break;
+            default:
+                Console.WriteLine(l.Pick(
+                    "/fiche : fiche du personnage ; /monde : lieux, PNJ, quêtes et faits ; /quitter : sauvegarder et quitter. Tout autre texte est une action ou une réplique de votre personnage.",
+                    "/sheet: character sheet; /world: places, NPCs, quests and facts; /quit: save and quit. Any other text is an action or a line of your character."));
+                break;
+        }
+        Console.WriteLine();
+    }
+
+    private static bool IsQuit(string input) => TextKeys.Normalize(input) is "quitter" or "quit" or "q" or "exit";
+
+    /// <summary>Wraps long paragraphs to the console width for readability.</summary>
+    private static string Wrap(string text)
+    {
+        int width = Console.IsOutputRedirected ? 100 : Math.Clamp(Console.WindowWidth - 1, 40, 120);
+        var lines = new List<string>();
+        foreach (var paragraph in text.Replace("\r", "").Split('\n'))
+        {
+            var line = "";
+            foreach (var word in paragraph.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (line.Length > 0 && line.Length + 1 + word.Length > width)
+                {
+                    lines.Add(line);
+                    line = word;
+                }
+                else
+                {
+                    line = line.Length == 0 ? word : line + " " + word;
+                }
+            }
+            lines.Add(line);
+        }
+        return string.Join('\n', lines);
+    }
+}

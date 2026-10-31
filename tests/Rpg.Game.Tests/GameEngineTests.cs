@@ -1,0 +1,310 @@
+using System.Text.Json;
+using Rpg.AI;
+using Rpg.Core.Dice;
+using Rpg.Game.GameMaster;
+using Rpg.Game.Story;
+using Rpg.Game.World;
+using Rpg.Localization;
+
+namespace Rpg.Game.Tests;
+
+public class GameEngineTests
+{
+    private static readonly FakeRules Rules = new();
+
+    private static GameSession NewSession(Language language = Language.French) =>
+        GameSession.Create("test", "Test", Rules, Rules.LoadCharacter(JsonSerializer.SerializeToElement(new FakeCharacter.State("Ana", 0))), language, seed: 7);
+
+    private static string Gm(string narration, params object[] actions) =>
+        JsonSerializer.Serialize(new { narration, actions });
+
+    private static (GameEngine Engine, ScriptedProvider Provider) Engine(params string[] answers)
+    {
+        var provider = new ScriptedProvider(answers);
+        return (new GameEngine(NewSession(), Rules, provider), provider);
+    }
+
+    [Fact]
+    public async Task Opening_AppliesWorldActions_AndRecordsTheAnswer()
+    {
+        var (engine, provider) = Engine(Gm("Une taverne.",
+            new { type = "change_location", location = "Taverne", description = "Enfumée." },
+            new { type = "create_npc", name = "Bob", description = "Tavernier.", attitude = "amical" },
+            new { type = "update_quest", title = "Trouver Max", status = "en cours", note = "" }));
+
+        var outcome = await engine.StartAsync();
+
+        Assert.Equal(GameOutputKind.Narration, outcome.Outputs[0].Kind);
+        Assert.Equal("Une taverne.", outcome.Outputs[0].Text.French);
+        Assert.Equal("Taverne", engine.Session.World.CurrentLocation?.Name);
+        Assert.Equal(NpcAttitude.Friendly, engine.Session.World.FindNpc("bob")?.Attitude);
+        Assert.Equal(QuestStatus.Active, engine.Session.World.FindQuest("Trouver Max")?.Status);
+        Assert.True(engine.Session.IsStarted);
+        Assert.Empty(outcome.PendingRolls);
+
+        // The request carries the schema and the system prompt lists every action.
+        var request = Assert.Single(provider.Requests);
+        Assert.NotNull(request.JsonSchema);
+        Assert.Contains("gain_gold", request.Messages[0].Content);
+        Assert.Contains("change_location", request.Messages[0].Content);
+        Assert.Equal(LlmRole.User, request.Messages[^1].Role);
+    }
+
+    [Fact]
+    public async Task UnchangedQuest_IsNotReported()
+    {
+        var quest = new { type = "update_quest", title = "Trouver Max", status = "en cours", note = "" };
+        var (engine, _) = Engine(Gm("Début.", quest), Gm("Suite.", quest));
+
+        await engine.StartAsync();
+        var outcome = await engine.PlayAsync("J'attends.");
+
+        Assert.Equal([GameOutputKind.Narration], outcome.Outputs.Select(o => o.Kind));
+        Assert.Single(engine.Session.Log.OfType<ActionApplied>());
+    }
+
+    [Fact]
+    public async Task InvalidAnswer_IsSentBackForCorrection()
+    {
+        var (engine, provider) = Engine(
+            "pas du JSON",
+            Gm("Bonjour.", new { type = "update_npc", name = "Inconnu", attitude = "hostile", note = "" }),
+            Gm("Bonjour."));
+
+        await engine.StartAsync();
+
+        Assert.Equal(3, provider.Requests.Count);
+        var correction = provider.Requests[2].Messages[^1];
+        Assert.Equal(LlmRole.User, correction.Role);
+        Assert.Contains("PNJ inconnu", correction.Content);
+        Assert.Equal(LlmRole.Assistant, provider.Requests[2].Messages[^2].Role);
+        Assert.Equal(2, engine.Session.Log.OfType<GmAnswerRejected>().Count());
+        Assert.Single(engine.Session.Log.OfType<GmNarrated>());
+    }
+
+    [Fact]
+    public async Task AfterTooManyCorrections_KeepsNarrationAndRejectsInvalidActions()
+    {
+        var invalid = Gm("Il pleut.", new { type = "gain_gold", amount = 5 }, new { type = "update_npc", name = "Personne", attitude = "hostile", note = "" }, new { type = "fly" });
+        var (engine, _) = Engine(invalid, invalid, invalid);
+
+        var outcome = await engine.StartAsync();
+
+        Assert.Equal("Il pleut.", outcome.Outputs[0].Text.French);
+        Assert.Equal(5, ((FakeCharacter)engine.Character).Current.Gold);
+        Assert.Equal(2, outcome.Outputs.Count(o => o.Kind == GameOutputKind.Warning));
+        Assert.Equal(2, engine.Session.Log.OfType<ActionRejected>().Count());
+    }
+
+    [Fact]
+    public async Task UnparsableAnswers_AreShownAsIs()
+    {
+        var (engine, _) = Engine("Texte libre 1", "Texte libre 2", "Texte libre 3");
+
+        var outcome = await engine.StartAsync();
+
+        Assert.Equal("Texte libre 3", outcome.Outputs[0].Text.French);
+        Assert.Equal(GameOutputKind.Warning, outcome.Outputs[1].Kind);
+    }
+
+    [Fact]
+    public async Task AnswerMayCreateAndUpdateTheSameNpc()
+    {
+        var (engine, provider) = Engine(Gm("Un garde.",
+            new { type = "create_npc", name = "Garde", description = "Massif.", attitude = "indifférent" },
+            new { type = "update_npc", name = "Garde", attitude = "hostile", note = "Il vous reconnaît." }));
+
+        await engine.StartAsync();
+
+        Assert.Single(provider.Requests);
+        var npc = engine.Session.World.FindNpc("Garde")!;
+        Assert.Equal(NpcAttitude.Hostile, npc.Attitude);
+        Assert.Equal(["Il vous reconnaît."], npc.Notes);
+    }
+
+    [Fact]
+    public async Task Roll_WaitsForThePlayer_ThenTheGmNarratesTheResult()
+    {
+        var (engine, provider) = Engine(
+            Gm("Une porte."),
+            Gm("Vous poussez la porte…", new { type = "roll", dc = 10 }),
+            Gm("Elle cède !", new { type = "gain_gold", amount = 3 }));
+
+        await engine.StartAsync();
+        var asked = await engine.PlayAsync("Je force la porte.");
+
+        var pending = Assert.Single(asked.PendingRolls);
+        Assert.Equal("d20 DD 10", pending.Description.French);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => engine.PlayAsync("Autre chose"));
+
+        var rolled = await engine.RollAsync();
+
+        Assert.Equal(GameOutputKind.Roll, rolled.Outputs[0].Kind);
+        Assert.Empty(rolled.PendingRolls);
+        Assert.Equal(3, ((FakeCharacter)engine.Character).Current.Gold);
+        var resultMessage = provider.Requests[2].Messages[^1];
+        Assert.StartsWith("[Moteur] Résultat des jets", resultMessage.Content);
+        Assert.Single(engine.Session.Log.OfType<RollResolved>());
+
+        // The dice state moved forward and is saved with the session.
+        Assert.NotEqual(new SeededRandomSource(7).GetState(), engine.Session.Random);
+    }
+
+    [Fact]
+    public async Task Conversation_AlternatesRoles()
+    {
+        var (engine, provider) = Engine(
+            Gm("Début.", new { type = "gain_gold", amount = 1 }),
+            Gm("Suite."));
+
+        await engine.StartAsync();
+        await engine.PlayAsync("J'attends.");
+
+        var messages = provider.Requests[1].Messages;
+        Assert.Equal(LlmRole.System, messages[0].Role);
+        for (int i = 1; i < messages.Count; i++)
+            Assert.NotEqual(messages[i - 1].Role, messages[i].Role);
+        Assert.Equal(LlmRole.User, messages[^1].Role);
+        // Engine reports and the player's input are merged into a single user message.
+        Assert.Contains("+1 or", messages[^1].Content);
+        Assert.Contains("J'attends.", messages[^1].Content);
+    }
+
+    [Fact]
+    public async Task EndScene_SummarizesAndStartsANewScene()
+    {
+        var (engine, provider) = Engine(
+            Gm("Début."),
+            Gm("Vous quittez la ville.", new { type = "end_scene", title = "Départ" }),
+            "Ana quitta la ville.",
+            Gm("La route."));
+
+        await engine.StartAsync();
+        var outcome = await engine.PlayAsync("Je pars.");
+
+        Assert.Contains(outcome.Outputs, o => o.Kind == GameOutputKind.Note && o.Text.French.Contains("Départ"));
+        var scenes = engine.Session.Story.CurrentChapter.Scenes;
+        Assert.Equal(2, scenes.Count);
+        Assert.Equal("Ana quitta la ville.", scenes[0].Summary);
+        Assert.Empty(scenes[1].Transcript);
+        Assert.Null(provider.Requests[2].JsonSchema);
+
+        await engine.PlayAsync("Je marche.");
+        var prompt = provider.Requests[3].Messages;
+        Assert.Contains("Ana quitta la ville.", prompt[0].Content);
+        Assert.DoesNotContain(prompt.Skip(1), m => m.Content.Contains("Je pars."));
+    }
+
+    [Fact]
+    public async Task EndChapter_SummarizesTheChapter()
+    {
+        var (engine, _) = Engine(
+            Gm("Fin.", new { type = "end_chapter", title = "Prologue" }),
+            "Résumé de scène.",
+            "Résumé de chapitre.");
+
+        await engine.StartAsync();
+
+        var story = engine.Session.Story;
+        Assert.Equal(2, story.Chapters.Count);
+        Assert.Equal("Résumé de chapitre.", story.Chapters[0].Summary);
+        Assert.Equal("Prologue", story.Chapters[0].Title);
+        Assert.Equal(2, story.CurrentScene.Number);
+    }
+
+    [Fact]
+    public async Task LongScene_IsClosedAutomatically()
+    {
+        var provider = new ScriptedProvider([Gm("Début."), Gm("Un."), Gm("Deux."), "Résumé auto."]);
+        var engine = new GameEngine(NewSession(), Rules, provider, options: new GameEngineOptions { MaxSceneEntries = 5 });
+
+        await engine.StartAsync();
+        await engine.PlayAsync("a");
+        await engine.PlayAsync("b");
+
+        Assert.Equal("Résumé auto.", engine.Session.Story.CurrentChapter.Scenes[0].Summary);
+        Assert.Equal("Scène 1", engine.Session.Story.CurrentChapter.Scenes[0].Title);
+    }
+
+    [Fact]
+    public async Task Session_RoundTripsThroughJson()
+    {
+        var (engine, _) = Engine(Gm("Une porte.", new { type = "change_location", location = "Crypte", description = "Froide." }, new { type = "roll", dc = 12 }));
+        await engine.StartAsync();
+
+        var json = GameRepository.Serialize(engine.Session);
+        var copy = GameRepository.Deserialize(json);
+
+        Assert.Equal(json, GameRepository.Serialize(copy));
+        Assert.Single(copy.PendingRolls);
+        Assert.Equal("Crypte", copy.World.CurrentLocation?.Name);
+        Assert.Contains(copy.Log, e => e is RollRequested);
+
+        // A reloaded game resumes with the same dice.
+        var resumed = new GameEngine(copy, Rules, new ScriptedProvider([Gm("Suite.")]));
+        var original = new GameEngine(GameRepository.Deserialize(json), Rules, new ScriptedProvider([Gm("Suite.")]));
+        Assert.Equal((await original.RollAsync()).Outputs[0].Text, (await resumed.RollAsync()).Outputs[0].Text);
+    }
+
+    [Fact]
+    public void Repository_SavesListsAndFindsGames()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "rpg-tests-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var repository = new GameRepository(directory);
+            var session = NewSession();
+            repository.Save(session);
+
+            Assert.Equal("test-2", repository.NewId("Test"));
+            Assert.Equal("test", repository.Find("TEST").Id);
+            Assert.Single(repository.List());
+            Assert.Throws<LocalizedException>(() => repository.Find("autre"));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Response_ParsingToleratesCodeFences()
+    {
+        Assert.True(GmResponse.TryParse("```json\n{\"narration\": \"Salut\", \"actions\": [{\"type\": \"roll\", \"dc\": 5}]}\n```", out var response, out _));
+        Assert.Equal("Salut", response.Narration);
+        Assert.Equal(5, Assert.Single(response.Actions).GetInt("dc"));
+
+        Assert.False(GmResponse.TryParse("{\"actions\": []}", out _, out var error));
+        Assert.Contains("narration", error);
+    }
+
+    [Fact]
+    public void Schema_HasOneStrictVariantPerAction()
+    {
+        var engine = new GameEngine(NewSession(), Rules, new ScriptedProvider([]));
+        var schema = GmResponse.Schema(engine.Actions).Schema;
+
+        var variants = schema.GetProperty("properties").GetProperty("actions").GetProperty("items").GetProperty("anyOf").EnumerateArray().ToList();
+        Assert.Equal(engine.Actions.Count, variants.Count);
+        foreach (var variant in variants)
+        {
+            Assert.False(variant.GetProperty("additionalProperties").GetBoolean());
+            var properties = variant.GetProperty("properties").EnumerateObject().Select(p => p.Name).Order();
+            var required = variant.GetProperty("required").EnumerateArray().Select(r => r.GetString()).Order();
+            Assert.Equal(properties, required);
+        }
+    }
+
+    [Fact]
+    public async Task EnglishGame_UsesEnglishPrompts()
+    {
+        var provider = new ScriptedProvider([Gm("A tavern.", new { type = "create_npc", name = "Bob", description = "Barkeep.", attitude = "friendly" })]);
+        var engine = new GameEngine(NewSession(Language.English), Rules, provider);
+
+        await engine.StartAsync();
+
+        Assert.StartsWith("You are the game master", provider.Requests[0].Messages[0].Content);
+        Assert.StartsWith("[Engine]", provider.Requests[0].Messages[1].Content);
+        Assert.Equal(NpcAttitude.Friendly, engine.Session.World.FindNpc("Bob")!.Attitude);
+    }
+}

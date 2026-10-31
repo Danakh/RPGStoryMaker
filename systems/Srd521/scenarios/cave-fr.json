@@ -1,0 +1,54 @@
+// Scénario de démonstration sans modèle : rpg play new <personnage> --llm mock --script systems/Srd521/scenarios/cave-fr.json --seed 1
+// "gm" contient toutes les réponses du modèle dans l'ordre d'appel (réponses du MJ et résumés de scène).
+{
+  "premise": "Une auberge de village dont la cave cache un secret.",
+  "player": [
+    "Je descends à la cave avec une lanterne et j'examine les murs.",
+    "J'ouvre le passage avec la clé et je fouille la niche.",
+    "Je remonte raconter ma découverte à Maîtresse Brune."
+  ],
+  "gm": [
+    {
+      "narration": "La pluie martèle les volets de l'auberge du Sanglier gris. Maîtresse Brune, l'aubergiste, s'approche de votre table en s'essuyant les mains : depuis trois nuits, des grattements montent de sa cave et plus personne n'ose y descendre. Elle vous offre le gîte si vous découvrez ce qui s'y passe.",
+      "actions": [
+        { "type": "change_location", "location": "Auberge du Sanglier gris", "description": "Une salle basse et enfumée, au cœur d'un village de vallée." },
+        { "type": "create_npc", "name": "Maîtresse Brune", "description": "Aubergiste robuste et inquiète, cheveux gris noués en chignon.", "attitude": "amical" },
+        { "type": "update_quest", "title": "Les grattements de la cave", "status": "en cours", "note": "Découvrir l'origine des bruits dans la cave de l'auberge." }
+      ]
+    },
+    {
+      "narration": "Les marches grincent sous vos pas. La lanterne éclaire des tonneaux, des jambons suspendus et un mur de pierres sèches couvert de salpêtre. Vous passez lentement la lumière sur chaque pierre…",
+      "actions": [
+        { "type": "change_location", "location": "Cave de l'auberge", "description": "Une cave voûtée, humide, encombrée de tonneaux." },
+        { "type": "request_check", "test": "Perception", "dc": 15, "mode": "normal", "reason": "repérer une pierre descellée" }
+      ]
+    },
+    {
+      "narration": "Une pierre, plus propre que les autres, bouge sous vos doigts. Derrière, dans une petite niche, une clé rouillée est posée sur un lit de paille rongée : les grattements venaient sans doute des rats attirés par la paille.",
+      "actions": [
+        { "type": "give_item", "item": "Clé rouillée", "quantity": 1 },
+        { "type": "record_fact", "fact": "Une niche cachée derrière une pierre descellée de la cave contenait une clé rouillée." }
+      ]
+    },
+    {
+      "narration": "La clé tourne dans une serrure dissimulée sous la paille et un coffret s'ouvre : quinze pièces d'or ternies et une corde soigneusement roulée. Les rats détalent par une fissure que vous bouchez avec une pierre. Le silence revient dans la cave.",
+      "actions": [
+        { "type": "take_item", "item": "Clé rouillée", "quantity": 1 },
+        { "type": "give_money", "amount": 15, "currency": "po" },
+        { "type": "give_item", "item": "Corde", "quantity": 1 },
+        { "type": "award_xp", "amount": 50, "reason": "mystère de la cave résolu" },
+        { "type": "update_quest", "title": "Les grattements de la cave", "status": "accomplie", "note": "Des rats attirés par une cachette oubliée." },
+        { "type": "end_scene", "title": "La cave de l'auberge" }
+      ]
+    },
+    "Pip descendit dans la cave de l'auberge du Sanglier gris à la demande de Maîtresse Brune. Il repéra une pierre descellée cachant une clé rouillée, qui ouvrit un coffret contenant quinze pièces d'or et une corde. Les grattements venaient de rats, dont il boucha le passage.",
+    "Désolé, je ne sais pas quoi répondre.",
+    {
+      "narration": "Maîtresse Brune écoute votre récit, les yeux ronds, puis éclate de rire : « Des rats ! Et un trésor sous mes pieds depuis tout ce temps ! » Elle vous sert une chope bien mousseuse et vous assure que votre chambre est payée pour la semaine.",
+      "actions": [
+        { "type": "change_location", "location": "Auberge du Sanglier gris", "description": "" },
+        { "type": "update_npc", "name": "Maîtresse Brune", "attitude": "amical", "note": "Reconnaissante : chambre offerte pour la semaine." }
+      ]
+    }
+  ]
+}

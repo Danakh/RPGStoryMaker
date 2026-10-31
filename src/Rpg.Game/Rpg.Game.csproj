@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Rpg.Core\Rpg.Core.csproj" />
+    <ProjectReference Include="..\Rpg.AI\Rpg.AI.csproj" />
+  </ItemGroup>
+
+</Project>

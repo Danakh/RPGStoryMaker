@@ -34,15 +34,7 @@ public static class LlmCommands
     public static async Task<int> ChatAsync(CliArgs cli, Language language)
     {
         var message = cli.Positional.ElementAtOrDefault(2) ?? throw new LocalizedException("Message manquant.", "Missing message.");
-        var (provider, options) = CreateProvider(cli);
-
-        if (string.IsNullOrWhiteSpace(options.Model))
-        {
-            var models = await provider.ListModelsAsync();
-            var first = models.FirstOrDefault() ?? throw new LlmException(
-                "Aucun modèle disponible sur le serveur ; précisez --model.", "No model available on the server; use --model.");
-            (provider, options) = CreateProvider(cli, first);
-        }
+        var (provider, options) = await CreateChatProviderAsync(cli);
 
         var messages = new List<LlmMessage>();
         if (cli.Get("system-prompt") is { } system)
@@ -69,6 +61,20 @@ public static class LlmCommands
             Console.WriteLine($"[{stopwatch.Elapsed.TotalSeconds.ToString("F1", language.Culture())} s{usage}]");
         }
         return 0;
+    }
+
+    /// <summary>Provider with a model: --model, else RPG_LLM_MODEL, else the server's first chat model.</summary>
+    public static async Task<(ILlmProvider Provider, LlmProviderOptions Options)> CreateChatProviderAsync(CliArgs cli)
+    {
+        var (provider, options) = CreateProvider(cli);
+        if (!string.IsNullOrWhiteSpace(options.Model))
+            return (provider, options);
+
+        var models = await provider.ListModelsAsync();
+        // Servers such as LM Studio also list embedding models, which cannot chat.
+        var first = models.FirstOrDefault(m => !m.Contains("embed", StringComparison.OrdinalIgnoreCase)) ?? throw new LlmException(
+            "Aucun modèle disponible sur le serveur ; précisez --model.", "No model available on the server; use --model.");
+        return CreateProvider(cli, first);
     }
 
     private static (ILlmProvider Provider, LlmProviderOptions Options) CreateProvider(CliArgs cli, string? modelOverride = null)

@@ -1,4 +1,5 @@
 using Rpg.Core.Systems;
+using Rpg.Game.Rules;
 using Rpg.Localization;
 
 namespace Rpg.Cli.Abstractions;
@@ -24,4 +25,10 @@ public interface ICliModule
 
     /// <summary>Runs the command if this module knows it; returns null otherwise.</summary>
     Task<int?> RunAsync(CliContext context);
+
+    /// <summary>Game master loop support of the system (<c>rpg play</c>), or null if the system cannot be played yet.</summary>
+    IGameRules? GameRules { get; }
+
+    /// <summary>Loads one of the system's saved characters to start a new game (a copy: the game never changes the saved character).</summary>
+    IPlayerCharacter LoadCharacter(CliContext context, string nameOrId);
 }
