@@ -28,7 +28,7 @@ Le LLM ne calcule jamais rien et ne modifie jamais l'état directement. Il émet
 
 ```
 src/Rpg.Rules       Moteur de règles pur (aucune E/S, aucun LLM) — dés, tests, combat, sorts, effets
-src/Rpg.Content     Données SRD en JSON + loaders + validation                 (phase 1)
+src/Rpg.Content     Données SRD en JSON + loaders + validation
 src/Rpg.AI          ILlmProvider + providers + orchestration de l'agent MJ
 src/Rpg.Game        Session : état du monde, journal d'événements, boucle de jeu (phase 2)
 src/Rpg.Contracts   DTO partagés serveur / client web
@@ -56,15 +56,27 @@ Chaque phase se termine par quelque chose de jouable ou testable en CLI.
 - [x] `ILlmProvider`, `OpenAiCompatibleProvider` (complétion, streaming SSE, JSON schema, liste des modèles), `ScriptedProvider`, presets
 - [x] CLI : `rpg roll`, `rpg llm presets|ping|chat`
 - [x] Serveur : API dés + configuration LLM persistée ; client web : lanceur de dés + page de configuration du modèle
-- [ ] Pipeline d'import du contenu SRD 5.2 → JSON (déplacé en phase 1, avec `Rpg.Content`)
+- [x] Contenu SRD 5.2 → JSON (fait en phase 1, saisi à la main dans `Rpg.Content/Data`)
 
-### Phase 1 — Noyau de règles hors combat
-- Caractéristiques, modificateurs, bonus de maîtrise, compétences, sauvegardes, tests opposés, DD
-- Fiche de personnage : PV, CA calculée, inventaire, encombrement, monnaie
-- Création niveau 1 sur un sous-ensemble : Guerrier, Roublard, Clerc, Magicien ; quelques espèces et historiques
-- Conditions de base
-- `Rpg.Content` : import SRD 5.2, schémas, validation au démarrage
-- **Livrable** : `rpg character create`, `rpg check --char x --skill Stealth --dc 13`
+### Phase 1 — Noyau de règles hors combat ✅
+- [x] Caractéristiques, modificateurs, bonus de maîtrise, compétences, sauvegardes, tests opposés, DD (`Rpg.Rules/Checks`)
+- [x] Avantage / désavantage cumulés (s'annulent), échecs automatiques, relance des 1 (Chance halfeline)
+- [x] Conditions et leurs effets sur les tests d20 du personnage, épuisement (−2 par niveau)
+- [x] Système d'effets data-driven (`Grant` : maîtrises, choix, vision, résistances, avantage contre un état…)
+- [x] Fiche persistée (`CharacterSheet`) + évaluation (`CharacterEvaluator` → `CharacterStats`, choix en attente, erreurs)
+- [x] PV, CA calculée (armure, DEX plafonnée, bouclier, style Défense), armure non maîtrisée, FOR requise, charge
+- [x] Création niveau 1 : 4 espèces (Humain, Nain, Elfe, Halfelin), 4 historiques (Acolyte, Criminel, Sage, Soldat), 4 classes (Guerrier, Roublard, Clerc, Magicien), dons d'origine et styles de combat, langues
+- [x] Génération des caractéristiques : tableau standard, achat de points, 4d6kh3 ; augmentations d'historique +2/+1 ou +1/+1/+1
+- [x] `Rpg.Content` : armes, armures, équipement, outils, sacs, langues en JSON embarqué, validé au chargement
+- [x] CLI : `rpg content`, `rpg character create|list|show|delete|condition`, `rpg check`, `rpg save`
+
+**Simplifications et dettes connues (phase 1)**
+- Contenu saisi d'après le SRD 5.2 : **à vérifier contre le PDF officiel SRD 5.2.1** (valeurs et listes de compétences). Les noms français suivent l'usage courant, pas une traduction officielle vérifiée.
+- Don Doué : compétences uniquement (pas d'outils) et non répétable.
+- Sorts (Incantation, Initié à la magie, sorts mineurs de lignage, Thaumaturge) : texte seulement → phase 5.
+- Munitions gérées par lots (« Flèches (20) ») ; décompte individuel en phase 3.
+- Tests d'outils, Inspiration héroïque (Ingénieux), effets de taille : non gérés.
+- Persistance des personnages en fichiers JSON (`saves/characters/`) dans le CLI → SQLite en phase 2.
 
 ### Phase 2 — Boucle MJ exploration / social (premier MVP jouable)
 - Agent MJ à outils : `narrate`, `request_check`, `request_save`, `give_item`, `take_item`, `change_location`, `create_npc`, `update_quest`, `start_combat`, `award_xp`

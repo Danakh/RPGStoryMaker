@@ -1,0 +1,58 @@
+using Rpg.Rules.Abilities;
+
+namespace Rpg.Rules.Definitions;
+
+/// <summary>A named rule element shown on the character sheet, with its mechanical grants.</summary>
+public sealed record TraitDefinition(string Id, string Name, string Description)
+{
+    public IReadOnlyList<Grant> Grants { get; init; } = [];
+}
+
+public sealed record SpeciesDefinition
+{
+    public required string Id { get; init; }
+    public required string Name { get; init; }
+    public string? Description { get; init; }
+    /// <summary>Usually a single size; Humans may choose Medium or Small.</summary>
+    public required IReadOnlyList<Size> Sizes { get; init; }
+    public int Speed { get; init; } = 30;
+    public IReadOnlyList<TraitDefinition> Traits { get; init; } = [];
+}
+
+public sealed record BackgroundDefinition
+{
+    public required string Id { get; init; }
+    public required string Name { get; init; }
+    public string? Description { get; init; }
+    /// <summary>The three abilities the background can increase (+2/+1 or +1/+1/+1).</summary>
+    public required IReadOnlyList<Ability> Abilities { get; init; }
+    public required string FeatId { get; init; }
+    public IReadOnlyList<Grant> Grants { get; init; } = [];
+    public required IReadOnlyList<EquipmentOption> Equipment { get; init; }
+}
+
+public sealed record ClassFeatureDefinition(int Level, TraitDefinition Feature);
+
+public sealed record ClassDefinition
+{
+    public required string Id { get; init; }
+    public required string Name { get; init; }
+    public string? Description { get; init; }
+    public required int HitDie { get; init; }
+    public required IReadOnlyList<Ability> PrimaryAbilities { get; init; }
+    /// <summary>Proficiencies gained when taking the class at level 1 (saves, skills, weapons, armor, tools).</summary>
+    public required IReadOnlyList<Grant> Proficiencies { get; init; }
+    public IReadOnlyList<ClassFeatureDefinition> Features { get; init; } = [];
+    public required IReadOnlyList<EquipmentOption> Equipment { get; init; }
+}
+
+public sealed record FeatDefinition
+{
+    public required string Id { get; init; }
+    public required string Name { get; init; }
+    /// <summary>"origin", "general", "fightingStyle", "epicBoon".</summary>
+    public required string Category { get; init; }
+    public required string Description { get; init; }
+    public bool Repeatable { get; init; }
+    public IReadOnlyList<Grant> Grants { get; init; } = [];
+}

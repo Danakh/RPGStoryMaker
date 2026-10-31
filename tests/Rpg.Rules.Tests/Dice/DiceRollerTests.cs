@@ -4,19 +4,6 @@ namespace Rpg.Rules.Tests.Dice;
 
 public class DiceRollerTests
 {
-    /// <summary>Returns a fixed sequence of values, to assert exact outcomes.</summary>
-    private sealed class FixedRandomSource(params int[] values) : IRandomSource
-    {
-        private int _index;
-
-        public int NextInt(int minInclusive, int maxInclusive)
-        {
-            int value = values[_index++];
-            Assert.InRange(value, minInclusive, maxInclusive);
-            return value;
-        }
-    }
-
     [Fact]
     public void Roll_SumsDiceAndConstants()
     {

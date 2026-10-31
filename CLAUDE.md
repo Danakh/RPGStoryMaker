@@ -14,15 +14,16 @@ Roadmap, validated design decisions and phase checklist: **`docs/ROADMAP.md`** �
 
 | Project | Role |
 |---|---|
-| `src/Rpg.Rules` | Pure rules engine: no I/O, no LLM, no dependencies. Currently: `Dice/` |
+| `src/Rpg.Rules` | Pure rules engine: no I/O, no LLM, no dependencies (dice, checks, conditions, content definitions, characters) |
+| `src/Rpg.Content` | SRD content as embedded JSON + loader + validator → `RulesCatalog` |
 | `src/Rpg.AI` | `ILlmProvider` abstraction, `OpenAiCompatibleProvider`, `ScriptedProvider`, `LlmPresets` |
 | `src/Rpg.Contracts` | DTOs shared by server and web client (no logic) |
 | `src/Rpg.Server` | ASP.NET Core minimal API (`Endpoints.cs`), hosts `Rpg.Web`; binds http://localhost:5000 |
 | `src/Rpg.Web` | Blazor WebAssembly client, same origin as the API (no CORS) |
 | `src/Rpg.Cli` | Console client, assembly name `rpg` |
-| `tests/Rpg.Rules.Tests`, `tests/Rpg.AI.Tests` | xUnit; no test may require a running model |
+| `tests/Rpg.*.Tests` | xUnit (Rules, Content, AI, Cli); no test may require a running model |
 
-Planned (see roadmap): `Rpg.Content` (SRD data), `Rpg.Game` (session, event log, game loop).
+Planned (see roadmap): `Rpg.Game` (session, event log, game loop).
 
 `Directory.Build.props` sets net10.0, nullable, implicit usings and **TreatWarningsAsErrors**.
 
@@ -38,11 +39,15 @@ dotnet run --project src/Rpg.Server
 
 # CLI
 dotnet run --project src/Rpg.Cli -- roll 1d20+5 --adv --seed 42
+dotnet run --project src/Rpg.Cli -- character create            # interactive, saves to ./saves/characters
+dotnet run --project src/Rpg.Cli -- check Thorin discrétion --dc 15
+dotnet run --project src/Rpg.Cli -- save Thorin CON --dc 12 --against empoisonné
 dotnet run --project src/Rpg.Cli -- llm ping --preset lmstudio
 dotnet run --project src/Rpg.Cli -- llm chat "Bonjour" --model qwen3:14b --stream
 ```
 
-When running the CLI with `--no-build`, rebuild first: the CLI bin holds its own copy of `Rpg.Rules.dll`.
+When running the CLI with `--no-build`, rebuild first: the CLI bin holds its own copies of the library DLLs.
+The character wizard (`Rpg.Cli/CharacterWizard.cs`) reads answers line by line: it can be scripted by piping input (see `tests/Rpg.Cli.Tests`).
 
 ## Key components
 
@@ -50,6 +55,17 @@ When running the CLI with `--no-build`, rebuild first: the CLI bin holds its own
 - `DiceExpression`: parses `1d20+5`, `d20`, `4d6kh3`, `2d20kl1`, `1d8+1d6-2`. Whitespace allowed around operators only (`1d20 5` is an error). Limits: 100 dice, 1000 sides, 20 terms.
 - `DiceRoller(IRandomSource)`: `RollMode.Advantage/Disadvantage` applies to the first plain `1d20` term only (error otherwise). `DiceRollResult.NaturalD20`, `Describe()` (dropped dice in parentheses).
 - `SeededRandomSource`: xoshiro256** seeded via SplitMix64; `GetState()` / `FromState()` for save/restore. Not thread-safe — one per session.
+
+### Rules (`Rpg.Rules`)
+- `Abilities/`: `Ability`, `AbilityScores` (modifiers), `Skill` + `Skills.AbilityOf`, `Proficiency.BonusForLevel`.
+- `Checks/D20Test.cs`: `D20TestSpec` (kind, ability, skill, DC, `Against` condition, sight/hearing, situational mode) → `D20TestSetup` (named modifiers, advantage sources, auto-fail sources, reroll-1s) → `D20TestResolver.Resolve` → `D20TestResult`. Any advantage + any disadvantage = normal roll. Natural 20/1 only matter for attack rolls.
+- `Conditions/`: `Condition` enum, `ConditionState` (set + exhaustion 0–6), `ConditionRules.ApplyToOwnTest`.
+- `Definitions/`: content types deserialized from JSON (items, species, backgrounds, classes, feats, languages) and **`Grant`** — polymorphic (`"kind"` discriminator) data-driven effects. New rules = new grant kind handled in `CharacterEvaluator.GrantWalker`, not per-feature code. `ChoiceGrant`s carry a globally unique `ChoiceId` (validated).
+- `Characters/`: `CharacterSheet` = persisted player decisions + mutable state only (choices keyed by `ChoiceId`, base scores, background increases, inventory, purse, HP, conditions). `CharacterEvaluator.Evaluate(sheet, catalog)` → `CharacterEvaluation { Stats, PendingChoices, Errors }`; never store derived values. `CharacterStats.BuildTest(spec)` gathers every modifier for a d20 test. `CharacterCreation`: starting equipment (packs unpacked, `@choice:<choiceId>` item refs), auto-equip, full HP. `AbilityScoreGeneration`: standard array, point buy, 4d6kh3.
+- `Text/RulesText`: French display names, lenient parsing (FR/EN, accents ignored), ft→m and lb→kg conventions.
+
+### Content (`Rpg.Content`)
+- `Data/*.json` embedded resources (camelCase, enums camelCase). `ContentLoader.LoadSrd()` (cached) deserializes and runs `ContentValidator` (cross-references, unique choice ids) — invalid content throws at load. Subset for now: 4 species, 4 backgrounds, 4 classes at level 1. Values must be checked against the official SRD 5.2.1 (see roadmap debts).
 
 ### LLM (`Rpg.AI`)
 - `ILlmProvider`: `CompleteAsync`, `StreamAsync` (text chunks), `ListModelsAsync` (also the connectivity check). Errors surface as `LlmException` with a French message.

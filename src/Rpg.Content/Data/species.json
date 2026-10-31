@@ -1,0 +1,59 @@
+[
+  {
+    "id": "human", "name": "Humain", "sizes": ["medium", "small"], "speed": 30,
+    "description": "Répandus dans tout le multivers, les humains sont aussi ambitieux qu'adaptables.",
+    "traits": [
+      { "id": "resourceful", "name": "Ingénieux", "description": "Vous gagnez l'Inspiration héroïque à la fin de chaque repos long." },
+      { "id": "skillful", "name": "Talentueux", "description": "Vous gagnez la maîtrise d'une compétence de votre choix.",
+        "grants": [ { "kind": "skillChoice", "choiceId": "species.human.skillful", "prompt": "Talentueux : choisissez une compétence", "count": 1, "from": [] } ] },
+      { "id": "versatile", "name": "Polyvalent", "description": "Vous gagnez un don d'origine de votre choix.",
+        "grants": [ { "kind": "featChoice", "choiceId": "species.human.versatile", "prompt": "Polyvalent : choisissez un don d'origine", "category": "origin" } ] }
+    ]
+  },
+  {
+    "id": "dwarf", "name": "Nain", "sizes": ["medium"], "speed": 30,
+    "description": "Façonnés par la pierre et le métal, les nains sont endurants et tenaces.",
+    "traits": [
+      { "id": "darkvision", "name": "Vision dans le noir", "description": "Vous voyez dans la pénombre jusqu'à 36 m.",
+        "grants": [ { "kind": "darkvision", "feet": 120 } ] },
+      { "id": "dwarven-resilience", "name": "Résilience naine", "description": "Résistance aux dégâts de poison ; avantage aux jets de sauvegarde pour éviter ou mettre fin à l'état Empoisonné.",
+        "grants": [ { "kind": "resistance", "damageType": "poison" }, { "kind": "saveAdvantageAgainst", "condition": "poisoned" } ] },
+      { "id": "dwarven-toughness", "name": "Robustesse naine", "description": "Vos points de vie maximum augmentent de 1, puis de 1 à chaque niveau gagné.",
+        "grants": [ { "kind": "hitPointsPerLevel", "amount": 1 } ] },
+      { "id": "stonecunning", "name": "Connaissance de la pierre", "description": "Par une action bonus, vous gagnez la perception des vibrations sur 18 m pendant 10 minutes, si vous êtes sur une surface de pierre ou la touchez. Utilisable un nombre de fois égal à votre bonus de maîtrise par repos long." }
+    ]
+  },
+  {
+    "id": "elf", "name": "Elfe", "sizes": ["medium"], "speed": 30,
+    "description": "Créés par le dieu Corellon, les elfes portent en eux la magie de la Féerie.",
+    "traits": [
+      { "id": "darkvision", "name": "Vision dans le noir", "description": "Vous voyez dans la pénombre jusqu'à 18 m.",
+        "grants": [ { "kind": "darkvision", "feet": 60 } ] },
+      { "id": "elven-lineage", "name": "Lignage elfique", "description": "Vous appartenez à un lignage qui vous confère des capacités surnaturelles.",
+        "grants": [ { "kind": "optionChoice", "choiceId": "species.elf.lineage", "prompt": "Choisissez votre lignage elfique", "count": 1, "options": [
+          { "id": "drow", "name": "Drow", "description": "Vision dans le noir portée à 36 m. Vous connaissez le sort mineur Lumières dansantes.",
+            "grants": [ { "kind": "darkvision", "feet": 120 } ] },
+          { "id": "high-elf", "name": "Haut-elfe", "description": "Vous connaissez le sort mineur Prestidigitation, que vous pouvez remplacer après un repos long." },
+          { "id": "wood-elf", "name": "Elfe sylvestre", "description": "Votre vitesse passe à 10,5 m. Vous connaissez le sort mineur Druidisme.",
+            "grants": [ { "kind": "speed", "feet": 35 } ] }
+        ] } ] },
+      { "id": "fey-ancestry", "name": "Ascendance féerique", "description": "Avantage aux jets de sauvegarde pour éviter ou mettre fin à l'état Charmé.",
+        "grants": [ { "kind": "saveAdvantageAgainst", "condition": "charmed" } ] },
+      { "id": "keen-senses", "name": "Sens aiguisés", "description": "Vous maîtrisez Perspicacité, Perception ou Survie.",
+        "grants": [ { "kind": "skillChoice", "choiceId": "species.elf.keenSenses", "prompt": "Sens aiguisés : choisissez une compétence", "count": 1, "from": ["insight", "perception", "survival"] } ] },
+      { "id": "trance", "name": "Transe", "description": "Vous n'avez pas besoin de dormir ; vous pouvez achever un repos long en 4 heures de méditation consciente." }
+    ]
+  },
+  {
+    "id": "halfling", "name": "Halfelin", "sizes": ["small"], "speed": 30,
+    "description": "Petits et discrets, les halfelins sont réputés pour leur chance et leur courage.",
+    "traits": [
+      { "id": "brave", "name": "Brave", "description": "Avantage aux jets de sauvegarde pour éviter ou mettre fin à l'état Effrayé.",
+        "grants": [ { "kind": "saveAdvantageAgainst", "condition": "frightened" } ] },
+      { "id": "halfling-nimbleness", "name": "Agilité halfeline", "description": "Vous pouvez traverser l'espace de toute créature d'une taille supérieure à la vôtre." },
+      { "id": "luck", "name": "Chance", "description": "Quand vous obtenez 1 au d20 d'un test d20, vous pouvez relancer le dé et devez utiliser le nouveau résultat.",
+        "grants": [ { "kind": "rerollNaturalOnes" } ] },
+      { "id": "naturally-stealthy", "name": "Discrétion naturelle", "description": "Vous pouvez effectuer l'action Se cacher même si vous n'êtes masqué que par une créature d'une taille supérieure à la vôtre." }
+    ]
+  }
+]

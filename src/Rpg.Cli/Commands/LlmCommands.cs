@@ -1,0 +1,76 @@
+using System.Diagnostics;
+using Rpg.AI;
+
+namespace Rpg.Cli.Commands;
+
+public static class LlmCommands
+{
+    public static int ListPresets()
+    {
+        foreach (var preset in LlmPresets.All)
+            Console.WriteLine($"{preset.Id,-12} {preset.DisplayName,-28} {preset.BaseUrl}{(preset.RequiresApiKey ? "  (clé d'API requise)" : "")}");
+        return 0;
+    }
+
+    public static async Task<int> PingAsync(CliArgs cli)
+    {
+        var (provider, options) = CreateProvider(cli);
+        Console.WriteLine($"Connexion à {options.BaseUrl}…");
+        var models = await provider.ListModelsAsync();
+        Console.WriteLine(models.Count == 0 ? "Connecté, mais aucun modèle n'est disponible." : $"Connecté. {models.Count} modèle(s) :");
+        foreach (var model in models)
+            Console.WriteLine($"  - {model}");
+        return 0;
+    }
+
+    public static async Task<int> ChatAsync(CliArgs cli)
+    {
+        var message = cli.Positional.ElementAtOrDefault(2) ?? throw new ArgumentException("Message manquant.");
+        var (provider, options) = CreateProvider(cli);
+
+        if (string.IsNullOrWhiteSpace(options.Model))
+        {
+            var models = await provider.ListModelsAsync();
+            var first = models.FirstOrDefault() ?? throw new LlmException("Aucun modèle disponible sur le serveur ; précisez --model.");
+            (provider, options) = CreateProvider(cli, first);
+        }
+
+        var messages = new List<LlmMessage>();
+        if (cli.Get("system") is { } system)
+            messages.Add(LlmMessage.System(system));
+        messages.Add(LlmMessage.User(message));
+        var request = new LlmRequest(messages);
+
+        Console.WriteLine($"[{options.Model} @ {options.BaseUrl}]");
+        var stopwatch = Stopwatch.StartNew();
+        if (cli.HasFlag("stream"))
+        {
+            await foreach (var chunk in provider.StreamAsync(request))
+                Console.Write(chunk);
+            Console.WriteLine();
+            Console.WriteLine($"[{stopwatch.Elapsed.TotalSeconds:F1} s]");
+        }
+        else
+        {
+            var response = await provider.CompleteAsync(request);
+            Console.WriteLine(response.Content);
+            var usage = response.Usage is { } u ? $", {u.PromptTokens} tokens en entrée / {u.CompletionTokens} en sortie" : "";
+            Console.WriteLine($"[{stopwatch.Elapsed.TotalSeconds:F1} s{usage}]");
+        }
+        return 0;
+    }
+
+    private static (ILlmProvider Provider, LlmProviderOptions Options) CreateProvider(CliArgs cli, string? modelOverride = null)
+    {
+        var presetId = cli.Get("preset") ?? LlmPresets.Ollama.Id;
+        var preset = LlmPresets.Find(presetId) ?? throw new ArgumentException($"Preset inconnu : {presetId}. Voir « rpg llm presets ».");
+        var options = new LlmProviderOptions
+        {
+            BaseUrl = cli.Get("url") ?? preset.BaseUrl,
+            Model = modelOverride ?? cli.Get("model") ?? Environment.GetEnvironmentVariable("RPG_LLM_MODEL") ?? "",
+            ApiKey = cli.Get("key") ?? Environment.GetEnvironmentVariable("RPG_LLM_API_KEY"),
+            Timeout = TimeSpan.FromSeconds(cli.GetInt("timeout", 300)),
+        };
+        return (LlmProviderFactory.Create(options, new HttpClient()), options);
+    }
+}

@@ -1,0 +1,18 @@
+[
+  { "kind": "armor", "id": "padded-armor", "name": "Armure matelassée", "cost": "5 gp", "weight": 8, "category": "light", "armorClass": 11, "addDexterity": true, "stealthDisadvantage": true },
+  { "kind": "armor", "id": "leather-armor", "name": "Armure de cuir", "cost": "10 gp", "weight": 10, "category": "light", "armorClass": 11, "addDexterity": true },
+  { "kind": "armor", "id": "studded-leather-armor", "name": "Armure de cuir clouté", "cost": "45 gp", "weight": 13, "category": "light", "armorClass": 12, "addDexterity": true },
+
+  { "kind": "armor", "id": "hide-armor", "name": "Armure de peau", "cost": "10 gp", "weight": 12, "category": "medium", "armorClass": 12, "addDexterity": true, "maxDexterityBonus": 2 },
+  { "kind": "armor", "id": "chain-shirt", "name": "Chemise de mailles", "cost": "50 gp", "weight": 20, "category": "medium", "armorClass": 13, "addDexterity": true, "maxDexterityBonus": 2 },
+  { "kind": "armor", "id": "scale-mail", "name": "Armure d'écailles", "cost": "50 gp", "weight": 45, "category": "medium", "armorClass": 14, "addDexterity": true, "maxDexterityBonus": 2, "stealthDisadvantage": true },
+  { "kind": "armor", "id": "breastplate", "name": "Cuirasse", "cost": "400 gp", "weight": 20, "category": "medium", "armorClass": 14, "addDexterity": true, "maxDexterityBonus": 2 },
+  { "kind": "armor", "id": "half-plate-armor", "name": "Demi-plate", "cost": "750 gp", "weight": 40, "category": "medium", "armorClass": 15, "addDexterity": true, "maxDexterityBonus": 2, "stealthDisadvantage": true },
+
+  { "kind": "armor", "id": "ring-mail", "name": "Broigne", "cost": "30 gp", "weight": 40, "category": "heavy", "armorClass": 14, "stealthDisadvantage": true },
+  { "kind": "armor", "id": "chain-mail", "name": "Cotte de mailles", "cost": "75 gp", "weight": 55, "category": "heavy", "armorClass": 16, "strengthRequirement": 13, "stealthDisadvantage": true },
+  { "kind": "armor", "id": "splint-armor", "name": "Clibanion", "cost": "200 gp", "weight": 60, "category": "heavy", "armorClass": 17, "strengthRequirement": 15, "stealthDisadvantage": true },
+  { "kind": "armor", "id": "plate-armor", "name": "Harnois", "cost": "1500 gp", "weight": 65, "category": "heavy", "armorClass": 18, "strengthRequirement": 15, "stealthDisadvantage": true },
+
+  { "kind": "armor", "id": "shield", "name": "Bouclier", "cost": "10 gp", "weight": 6, "category": "shield", "armorClass": 2 }
+]

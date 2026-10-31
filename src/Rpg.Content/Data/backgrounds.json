@@ -1,0 +1,72 @@
+[
+  {
+    "id": "acolyte", "name": "Acolyte",
+    "description": "Vous avez consacré votre jeunesse au service d'un temple.",
+    "abilities": ["intelligence", "wisdom", "charisma"],
+    "featId": "magic-initiate-cleric",
+    "grants": [
+      { "kind": "skills", "skills": ["insight", "religion"] },
+      { "kind": "tools", "tools": ["calligraphers-supplies"] }
+    ],
+    "equipment": [
+      { "id": "A", "gold": "8 gp", "items": [
+        { "itemId": "calligraphers-supplies" }, { "itemId": "book" }, { "itemId": "holy-symbol" },
+        { "itemId": "parchment", "quantity": 10 }, { "itemId": "robe" } ] },
+      { "id": "B", "gold": "50 gp", "items": [] }
+    ]
+  },
+  {
+    "id": "criminal", "name": "Criminel",
+    "description": "Vous gagniez votre vie dans les ruelles sombres, en volant ou en trafiquant.",
+    "abilities": ["dexterity", "constitution", "intelligence"],
+    "featId": "alert",
+    "grants": [
+      { "kind": "skills", "skills": ["sleightOfHand", "stealth"] },
+      { "kind": "tools", "tools": ["thieves-tools"] }
+    ],
+    "equipment": [
+      { "id": "A", "gold": "16 gp", "items": [
+        { "itemId": "dagger", "quantity": 2 }, { "itemId": "thieves-tools" }, { "itemId": "crowbar" },
+        { "itemId": "pouch", "quantity": 2 }, { "itemId": "travelers-clothes" } ] },
+      { "id": "B", "gold": "50 gp", "items": [] }
+    ]
+  },
+  {
+    "id": "sage", "name": "Sage",
+    "description": "Vous avez passé vos années de formation entre bibliothèques et manuscrits.",
+    "abilities": ["constitution", "intelligence", "wisdom"],
+    "featId": "magic-initiate-wizard",
+    "grants": [
+      { "kind": "skills", "skills": ["arcana", "history"] },
+      { "kind": "tools", "tools": ["calligraphers-supplies"] }
+    ],
+    "equipment": [
+      { "id": "A", "gold": "8 gp", "items": [
+        { "itemId": "quarterstaff" }, { "itemId": "calligraphers-supplies" }, { "itemId": "book" },
+        { "itemId": "parchment", "quantity": 8 }, { "itemId": "robe" } ] },
+      { "id": "B", "gold": "50 gp", "items": [] }
+    ]
+  },
+  {
+    "id": "soldier", "name": "Soldat",
+    "description": "Vous avez commencé l'entraînement militaire dès que vous avez été en âge de le faire.",
+    "abilities": ["strength", "dexterity", "constitution"],
+    "featId": "savage-attacker",
+    "grants": [
+      { "kind": "skills", "skills": ["athletics", "intimidation"] },
+      { "kind": "optionChoice", "choiceId": "background.soldier.gamingSet", "prompt": "Soldat : choisissez un jeu", "count": 1, "options": [
+        { "id": "dice-set", "name": "Jeu de dés", "grants": [ { "kind": "tools", "tools": ["dice-set"] } ] },
+        { "id": "dragonchess-set", "name": "Jeu d'échecs draconiques", "grants": [ { "kind": "tools", "tools": ["dragonchess-set"] } ] },
+        { "id": "playing-cards", "name": "Jeu de cartes", "grants": [ { "kind": "tools", "tools": ["playing-cards"] } ] },
+        { "id": "three-dragon-ante", "name": "Jeu des Trois Dragons", "grants": [ { "kind": "tools", "tools": ["three-dragon-ante"] } ] }
+      ] }
+    ],
+    "equipment": [
+      { "id": "A", "gold": "14 gp", "items": [
+        { "itemId": "spear" }, { "itemId": "shortbow" }, { "itemId": "arrows" },
+        { "itemId": "@choice:background.soldier.gamingSet" }, { "itemId": "healers-kit" },
+        { "itemId": "quiver" }, { "itemId": "travelers-clothes" } ] },
+      { "id": "B", "gold": "50 gp", "items": [] }
+    ]
+  }
+]

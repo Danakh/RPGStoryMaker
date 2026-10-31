@@ -1,0 +1,22 @@
+[
+  { "id": "common", "name": "Commun" },
+  { "id": "common-sign-language", "name": "Langue des signes commune" },
+  { "id": "draconic", "name": "Draconique" },
+  { "id": "dwarvish", "name": "Nain" },
+  { "id": "elvish", "name": "Elfique" },
+  { "id": "giant", "name": "Géant" },
+  { "id": "gnomish", "name": "Gnome" },
+  { "id": "goblin", "name": "Gobelin" },
+  { "id": "halfling", "name": "Halfelin" },
+  { "id": "orc", "name": "Orc" },
+
+  { "id": "abyssal", "name": "Abyssal", "rare": true },
+  { "id": "celestial", "name": "Céleste", "rare": true },
+  { "id": "deep-speech", "name": "Profond", "rare": true },
+  { "id": "druidic", "name": "Druidique", "rare": true },
+  { "id": "infernal", "name": "Infernal", "rare": true },
+  { "id": "primordial", "name": "Primordial", "rare": true },
+  { "id": "sylvan", "name": "Sylvestre", "rare": true },
+  { "id": "thieves-cant", "name": "Argot des voleurs", "rare": true },
+  { "id": "undercommon", "name": "Commun des profondeurs", "rare": true }
+]
