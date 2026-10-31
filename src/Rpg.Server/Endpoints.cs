@@ -2,7 +2,8 @@ using System.Diagnostics;
 using Rpg.AI;
 using Rpg.Contracts;
 using Rpg.Localization;
-using Rpg.Rules.Dice;
+using Rpg.Core.Dice;
+using Rpg.Core.Systems;
 
 namespace Rpg.Server;
 
@@ -13,6 +14,18 @@ public static class Endpoints
         var api = app.MapGroup("/api");
 
         api.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+
+        api.MapGet("/systems", (RuleSystemRegistry systems, HttpContext context) =>
+        {
+            var language = LanguageOf(context);
+            return systems.All.Select(s => new RuleSystemDto(
+                s.Id,
+                s.Name[language],
+                s.Description[language],
+                s.Attribution[language],
+                s == systems.Default,
+                s.Documents.Select(d => new ReferenceDocumentDto(d.Language.Code(), d.Title[language], d.Path)).ToList()));
+        });
 
         api.MapPost("/dice/roll", RollDice);
 

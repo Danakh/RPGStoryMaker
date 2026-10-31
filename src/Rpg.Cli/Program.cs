@@ -1,36 +1,39 @@
 ﻿using System.Text;
-using Rpg.Cli;
+using Rpg.Cli.Abstractions;
 using Rpg.Cli.Commands;
+using Rpg.Core.Systems;
 using Rpg.Localization;
+using Rpg.Systems.Srd521;
+using Rpg.Systems.Srd521.Cli;
 
 Console.OutputEncoding = Encoding.UTF8;
 Console.InputEncoding = Encoding.UTF8;
 
-const string UsageFr = $"""
-    Usage :
+// Rule systems available in this build. Adding a system = referencing its projects and registering it here.
+var systems = new RuleSystemRegistry().Register(Srd521System.Instance);
+ICliModule[] modules = [new Srd521CliModule()];
+
+const string GenericUsageFr = """
+      rpg systems                              Liste les systèmes de règles disponibles
       rpg roll <expression> [--adv | --dis] [--seed N] [--count N]
           Lance des dés. Ex. : rpg roll 1d20+5 --adv ; rpg roll 4d6kh3 --count 6
 
-      rpg content <type>
-          Liste le contenu du SRD : {ContentCommands.Kinds}.
-
-      rpg character create [--seed N]          Création interactive d’un personnage
-      rpg character list                       Liste les personnages
-      rpg character show <nom>                 Affiche la fiche
-      rpg character delete <nom>               Supprime le personnage
-      rpg character condition <nom> add|remove <état>
-      rpg character condition <nom> exhaustion <0-6>
-      rpg character condition <nom> clear
-
-      rpg check <nom> <compétence|caractéristique> [--dc N] [--adv | --dis] [--sight] [--hearing] [--seed N]
-          Test de caractéristique. Ex. : rpg check Thorin discrétion --dc 15
-      rpg save <nom> <caractéristique> [--dc N] [--against <état>] [--adv | --dis] [--seed N]
-          Jet de sauvegarde. Ex. : rpg save Thorin Con --dc 12 --against empoisonné
-
       rpg llm presets
       rpg llm ping [options LLM]
-      rpg llm chat "<message>" [--system "<prompt>"] [--stream] [options LLM]
+      rpg llm chat "<message>" [--system-prompt "<prompt>"] [--stream] [options LLM]
+    """;
 
+const string GenericUsageEn = """
+      rpg systems                              List available rule systems
+      rpg roll <expression> [--adv | --dis] [--seed N] [--count N]
+          Roll dice. E.g.: rpg roll 1d20+5 --adv; rpg roll 4d6kh3 --count 6
+
+      rpg llm presets
+      rpg llm ping [LLM options]
+      rpg llm chat "<message>" [--system-prompt "<prompt>"] [--stream] [LLM options]
+    """;
+
+const string OptionsFr = """
     Options LLM :
       --preset <id>      ollama (défaut), lmstudio, llamacpp, openrouter, openai
       --url <url>        URL de base de l’API compatible OpenAI (remplace le preset)
@@ -40,34 +43,11 @@ const string UsageFr = $"""
 
     Options générales :
       --lang fr|en       Langue (ou variable RPG_LANG ; défaut fr). Les termes de jeu peuvent être saisis dans les deux langues.
-      --saves <dossier>  Dossier des personnages (ou variable RPG_SAVES_DIR ; défaut ./saves)
+      --system <id>      Système de règles (ou variable RPG_SYSTEM ; défaut : le premier listé par « rpg systems »)
+      --saves <dossier>  Dossier des sauvegardes (ou variable RPG_SAVES_DIR ; défaut ./saves), un sous-dossier par système
     """;
 
-const string UsageEn = $"""
-    Usage:
-      rpg roll <expression> [--adv | --dis] [--seed N] [--count N]
-          Roll dice. E.g.: rpg roll 1d20+5 --adv; rpg roll 4d6kh3 --count 6
-
-      rpg content <type>
-          List SRD content: {ContentCommands.Kinds}.
-
-      rpg character create [--seed N]          Interactive character creation
-      rpg character list                       List characters
-      rpg character show <name>                Show the character sheet
-      rpg character delete <name>              Delete the character
-      rpg character condition <name> add|remove <condition>
-      rpg character condition <name> exhaustion <0-6>
-      rpg character condition <name> clear
-
-      rpg check <name> <skill|ability> [--dc N] [--adv | --dis] [--sight] [--hearing] [--seed N]
-          Ability check. E.g.: rpg check Thorin stealth --dc 15
-      rpg save <name> <ability> [--dc N] [--against <condition>] [--adv | --dis] [--seed N]
-          Saving throw. E.g.: rpg save Thorin Con --dc 12 --against poisoned
-
-      rpg llm presets
-      rpg llm ping [LLM options]
-      rpg llm chat "<message>" [--system "<prompt>"] [--stream] [LLM options]
-
+const string OptionsEn = """
     LLM options:
       --preset <id>      ollama (default), lmstudio, llamacpp, openrouter, openai
       --url <url>        Base URL of the OpenAI-compatible API (overrides the preset)
@@ -77,43 +57,81 @@ const string UsageEn = $"""
 
     General options:
       --lang fr|en       Language (or RPG_LANG; default fr). Game terms can be typed in either language.
-      --saves <dir>      Characters directory (or RPG_SAVES_DIR; default ./saves)
+      --system <id>      Rule system (or RPG_SYSTEM; default: the first one listed by "rpg systems")
+      --saves <dir>      Saves directory (or RPG_SAVES_DIR; default ./saves), one subdirectory per system
     """;
 
-var flags = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "adv", "dis", "stream", "help", "sight", "hearing" };
+var flags = new HashSet<string>(CliOptions.Flags, StringComparer.OrdinalIgnoreCase);
+foreach (var module in modules)
+    flags.UnionWith(module.Flags);
+
 var language = Languages.Default;
 
 try
 {
     var cli = new CliArgs(args, flags);
     language = CliOptions.Language(cli);
-    var usage = language.Pick(UsageFr, UsageEn);
+    var system = systems.Get(CliOptions.System(cli));
+    var systemModule = modules.FirstOrDefault(m => m.SystemId == system.Id);
+    var usage = Usage(language, system, systemModule);
+
     if (cli.HasFlag("help") || cli.Positional.Count == 0)
     {
         Console.WriteLine(usage);
         return 0;
     }
 
-    return (cli.Positional[0].ToLowerInvariant(), cli.Positional.ElementAtOrDefault(1)?.ToLowerInvariant()) switch
+    switch (cli.Positional[0].ToLowerInvariant(), cli.Positional.ElementAtOrDefault(1)?.ToLowerInvariant())
     {
-        ("roll", _) => DiceCommands.Roll(cli, language),
-        ("content", _) => ContentCommands.List(cli, language),
-        ("character", "create") => CharacterCommands.Create(cli, language),
-        ("character", "list") => CharacterCommands.List(cli, language),
-        ("character", "show") => CharacterCommands.Show(cli, language),
-        ("character", "delete") => CharacterCommands.Delete(cli, language),
-        ("character", "condition") => CharacterCommands.Condition(cli, language),
-        ("check", _) => CharacterCommands.Check(cli, language),
-        ("save", _) => CharacterCommands.Save(cli, language),
-        ("llm", "presets") => LlmCommands.ListPresets(language),
-        ("llm", "ping") => await LlmCommands.PingAsync(cli, language),
-        ("llm", "chat") => await LlmCommands.ChatAsync(cli, language),
-        _ => Fail(language.Pick("Commande inconnue : ", "Unknown command: ") + string.Join(' ', cli.Positional) + "\n\n" + usage),
-    };
+        case ("systems", _):
+            return ListSystems(language);
+        case ("roll", _):
+            return DiceCommands.Roll(cli, language);
+        case ("llm", "presets"):
+            return LlmCommands.ListPresets(language);
+        case ("llm", "ping"):
+            return await LlmCommands.PingAsync(cli, language);
+        case ("llm", "chat"):
+            return await LlmCommands.ChatAsync(cli, language);
+    }
+
+    if (systemModule is not null)
+    {
+        system.Initialize();
+        var context = new CliContext(cli, language, system, Path.Combine(CliOptions.SavesDirectory(cli), system.Id));
+        if (await systemModule.RunAsync(context) is { } exitCode)
+            return exitCode;
+    }
+
+    return Fail(language.Pick("Commande inconnue : ", "Unknown command: ") + string.Join(' ', cli.Positional) + "\n\n" + usage);
 }
 catch (LocalizedException ex)
 {
     return Fail(ex.Text[language]);
+}
+
+string Usage(Language lang, IRuleSystem system, ICliModule? module)
+{
+    var sb = new StringBuilder(lang.Pick("Usage :\n", "Usage:\n"));
+    sb.AppendLine(lang.Pick(GenericUsageFr, GenericUsageEn)).AppendLine();
+    sb.AppendLine(lang.Pick($"  Commandes du système {system.Name[lang]} :", $"  {system.Name[lang]} commands:"));
+    sb.AppendLine(module?.Usage(lang) ?? lang.Pick("      (aucune)", "      (none)"));
+    sb.Append(lang.Pick(OptionsFr, OptionsEn));
+    return sb.ToString();
+}
+
+int ListSystems(Language lang)
+{
+    foreach (var system in systems.All)
+    {
+        var isDefault = system == systems.Default ? lang.Pick(" (défaut)", " (default)") : "";
+        Console.WriteLine($"{system.Id}{isDefault} — {system.Name[lang]}");
+        Console.WriteLine($"  {system.Description[lang]}");
+        foreach (var document in system.Documents)
+            Console.WriteLine($"  [{document.Language.Code()}] {document.Title[lang]} : {document.Path}");
+        Console.WriteLine($"  {system.Attribution[lang]}");
+    }
+    return 0;
 }
 
 int Fail(string message)

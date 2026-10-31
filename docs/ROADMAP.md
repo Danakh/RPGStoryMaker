@@ -19,7 +19,8 @@ Le LLM ne calcule jamais rien et ne modifie jamais l'état directement. Il émet
 
 ## Décisions validées
 
-1. **SRD 5.2.1** (règles 2024, CC-BY-4.0) — sources de référence : `docs/SRD_CC_v5.2.1.pdf` (anglais) et `docs/FR_SRD_CC_v5.2.1.pdf` (« Document de Référence du Système 5.2.1 »). Attribution obligatoire ; ne pas utiliser la marque « D&D » dans le nom du produit ; aucun contenu hors SRD.
+1. **SRD 5.2.1** (règles 2024, CC-BY-4.0) — sources de référence : `systems/Srd521/docs/SRD_CC_v5.2.1.pdf` (anglais) et `systems/Srd521/docs/FR_SRD_CC_v5.2.1.pdf` (« Document de Référence du Système 5.2.1 »). Attribution obligatoire ; ne pas utiliser la marque « D&D » dans le nom du produit ; aucun contenu hors SRD.
+   - **Plusieurs systèmes de règles** prévus : le SRD 5.2.1 est un système parmi d'autres, isolé dans `systems/Srd521/` (voir [RULE_SYSTEMS.md](RULE_SYSTEMS.md)).
 2. **Combat en zones** (mêlée / proche / loin) d'abord ; grille tactique éventuelle plus tard.
 3. **Nouvelle solution** en remplacement du prototype RPGStoryMaker (toujours consultable dans l'historique git, commit `e2c6e66`).
 4. **LLM local via une API compatible OpenAI** (Ollama, LM Studio, llama.cpp server) ; les services en ligne passent par la même abstraction `ILlmProvider`.
@@ -27,16 +28,17 @@ Le LLM ne calcule jamais rien et ne modifie jamais l'état directement. Il émet
 ## Architecture
 
 ```
-src/Rpg.Localization Language, LocalizedText (fr + en), LocalizedException — aucune dépendance
-src/Rpg.Rules       Moteur de règles pur (aucune E/S, aucun LLM) — dés, tests, combat, sorts, effets
-src/Rpg.Content     Données SRD en JSON + loaders + validation
-src/Rpg.AI          ILlmProvider + providers + orchestration de l'agent MJ
-src/Rpg.Game        Session : état du monde, journal d'événements, boucle de jeu (phase 2)
-src/Rpg.Contracts   DTO partagés serveur / client web
-src/Rpg.Server      ASP.NET Core : API REST (+ SignalR en phase 4), héberge Rpg.Web
-src/Rpg.Web         Blazor WebAssembly
-src/Rpg.Cli         Client console (rpg …)
-tests/*             xUnit
+src/                     Cœur générique — ne connaît aucun système de règles
+  Rpg.Localization       Language, LocalizedText (fr + en), LocalizedException
+  Rpg.Core               Dés et hasard seedable, abstraction IRuleSystem + RuleSystemRegistry
+  Rpg.AI                 ILlmProvider + providers + orchestration de l'agent MJ
+  Rpg.Game               Session : état du monde, journal d'événements, boucle de jeu (phase 2)
+  Rpg.Contracts          DTO partagés serveur / client web
+  Rpg.Cli.Abstractions   CliArgs, options communes, ICliModule (commandes fournies par un système)
+  Rpg.Cli / Rpg.Server   Applications : embarquent les systèmes et les enregistrent
+  Rpg.Web                Blazor WebAssembly
+systems/Srd521/          Système SRD 5.2.1 (id srd-5.2.1) : docs/ (PDF), règles + contenu, module CLI, tests
+tests/                   Tests du cœur
 ```
 
 Choix structurants :
@@ -57,10 +59,10 @@ Chaque phase se termine par quelque chose de jouable ou testable en CLI.
 - [x] `ILlmProvider`, `OpenAiCompatibleProvider` (complétion, streaming SSE, JSON schema, liste des modèles), `ScriptedProvider`, presets
 - [x] CLI : `rpg roll`, `rpg llm presets|ping|chat`
 - [x] Serveur : API dés + configuration LLM persistée ; client web : lanceur de dés + page de configuration du modèle
-- [x] Contenu SRD 5.2 → JSON (fait en phase 1, saisi à la main dans `Rpg.Content/Data`)
+- [x] Contenu SRD 5.2 → JSON (fait en phase 1, saisi à la main dans `systems/Srd521/src/Rpg.Systems.Srd521/Content/Data`)
 
 ### Phase 1 — Noyau de règles hors combat ✅
-- [x] Caractéristiques, modificateurs, bonus de maîtrise, compétences, sauvegardes, tests opposés, DD (`Rpg.Rules/Checks`)
+- [x] Caractéristiques, modificateurs, bonus de maîtrise, compétences, sauvegardes, tests opposés, DD (`Rpg.Systems.Srd521/Checks`)
 - [x] Avantage / désavantage cumulés (s'annulent), échecs automatiques, relance des 1 (Chance halfeline)
 - [x] Conditions et leurs effets sur les tests d20 du personnage, épuisement (−2 par niveau)
 - [x] Système d'effets data-driven (`Grant` : maîtrises, choix, vision, résistances, avantage contre un état…)
@@ -68,7 +70,7 @@ Chaque phase se termine par quelque chose de jouable ou testable en CLI.
 - [x] PV, CA calculée (armure, DEX plafonnée, bouclier, style Défense), armure non maîtrisée, FOR requise, charge
 - [x] Création niveau 1 : 4 espèces (Humain, Nain, Elfe, Halfelin), 4 historiques (Acolyte, Criminel, Sage, Soldat), 4 classes (Guerrier, Roublard, Clerc, Magicien), dons d'origine et styles de combat, langues
 - [x] Génération des caractéristiques : tableau standard, achat de points, 4d6kh3 ; augmentations d'historique +2/+1 ou +1/+1/+1
-- [x] `Rpg.Content` : armes, armures, équipement, outils, sacs, langues en JSON embarqué, validé au chargement
+- [x] Contenu du SRD : armes, armures, équipement, outils, sacs, langues en JSON embarqué, validé au chargement
 - [x] CLI : `rpg content`, `rpg character create|list|show|delete|condition`, `rpg check`, `rpg save`
 
 **Simplifications et dettes connues (phase 1)**
@@ -142,3 +144,11 @@ Chaque phase se termine par quelque chose de jouable ou testable en CLI.
 - [x] CLI : `--lang fr|en` (ou `RPG_LANG`) ; saisie des termes dans l'une ou l'autre langue
 - [x] Serveur : langue par `?lang=` ou `Accept-Language` ; Web : sélecteur FR/EN, envoi de `Accept-Language`
 - Règle pour la suite : **tout nouveau texte visible (contenu, moteur, CLI, web, prompts du MJ) existe dans les deux langues**, avec la terminologie des deux PDF. Les prompts du MJ (phase 2) seront écrits dans la langue de la partie.
+
+## Multi-systèmes ✅
+
+- [x] Cœur générique (`src/`) séparé des systèmes de règles (`systems/<Nom>/`), vérifié par des tests d'architecture
+- [x] `IRuleSystem` + `RuleSystemRegistry` (`Rpg.Core.Systems`), `ICliModule` (`Rpg.Cli.Abstractions`)
+- [x] SRD 5.2.1 isolé dans `systems/Srd521/` : PDF, règles, contenu, terminologie, module CLI, tests
+- [x] CLI : `rpg systems`, `--system <id>` (`RPG_SYSTEM`), sauvegardes par système (`<saves>/<id>/`) ; serveur : `GET /api/systems` ; web : attribution fournie par chaque système
+- Règle pour la suite : toute nouvelle fonctionnalité générique (MJ, combat, écrans web…) définit son interface dans le cœur et l'implémente dans chaque système ; jamais de référence au SRD depuis `src/` hors applications. Guide : [RULE_SYSTEMS.md](RULE_SYSTEMS.md).

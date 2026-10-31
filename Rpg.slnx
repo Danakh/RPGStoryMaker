@@ -1,19 +1,25 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Rpg.AI/Rpg.AI.csproj" />
+    <Project Path="src/Rpg.Cli.Abstractions/Rpg.Cli.Abstractions.csproj" />
     <Project Path="src/Rpg.Cli/Rpg.Cli.csproj" />
-    <Project Path="src/Rpg.Content/Rpg.Content.csproj" />
     <Project Path="src/Rpg.Contracts/Rpg.Contracts.csproj" />
+    <Project Path="src/Rpg.Core/Rpg.Core.csproj" />
     <Project Path="src/Rpg.Localization/Rpg.Localization.csproj" />
-    <Project Path="src/Rpg.Rules/Rpg.Rules.csproj" />
     <Project Path="src/Rpg.Server/Rpg.Server.csproj" />
     <Project Path="src/Rpg.Web/Rpg.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Rpg.AI.Tests/Rpg.AI.Tests.csproj" />
-    <Project Path="tests/Rpg.Cli.Tests/Rpg.Cli.Tests.csproj" />
-    <Project Path="tests/Rpg.Content.Tests/Rpg.Content.Tests.csproj" />
+    <Project Path="tests/Rpg.Core.Tests/Rpg.Core.Tests.csproj" />
     <Project Path="tests/Rpg.Localization.Tests/Rpg.Localization.Tests.csproj" />
-    <Project Path="tests/Rpg.Rules.Tests/Rpg.Rules.Tests.csproj" />
+  </Folder>
+  <Folder Name="/systems/" />
+  <Folder Name="/systems/Srd521/">
+    <File Path="systems/Srd521/README.md" />
+    <Project Path="systems/Srd521/src/Rpg.Systems.Srd521/Rpg.Systems.Srd521.csproj" />
+    <Project Path="systems/Srd521/src/Rpg.Systems.Srd521.Cli/Rpg.Systems.Srd521.Cli.csproj" />
+    <Project Path="systems/Srd521/tests/Rpg.Systems.Srd521.Tests/Rpg.Systems.Srd521.Tests.csproj" />
+    <Project Path="systems/Srd521/tests/Rpg.Systems.Srd521.Cli.Tests/Rpg.Systems.Srd521.Cli.Tests.csproj" />
   </Folder>
 </Solution>

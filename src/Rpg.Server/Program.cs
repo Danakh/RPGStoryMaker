@@ -1,9 +1,17 @@
+using Rpg.Core.Systems;
 using Rpg.Server;
+using Rpg.Systems.Srd521;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddHttpClient();
 builder.Services.AddSingleton<LlmSettingsStore>();
+
+// Rule systems available in this build. Adding a system = referencing its project and registering it here.
+var systems = new RuleSystemRegistry().Register(Srd521System.Instance);
+foreach (var system in systems.All)
+    system.Initialize();
+builder.Services.AddSingleton(systems);
 
 var app = builder.Build();
 

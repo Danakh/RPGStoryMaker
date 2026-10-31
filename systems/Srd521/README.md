@@ -1,0 +1,28 @@
+# Système de règles : SRD 5.2.1
+
+Identifiant : `srd-5.2.1` — règles de la cinquième édition (version 2024), compatibles 5E, en anglais et dans la traduction française officielle.
+
+## Contenu de ce dossier
+
+| Chemin | Rôle |
+|---|---|
+| `docs/SRD_CC_v5.2.1.pdf` | Document de référence anglais (source des termes et valeurs anglais) |
+| `docs/FR_SRD_CC_v5.2.1.pdf` | « Document de Référence du Système 5.2.1 », traduction française officielle (source des termes français) |
+| `src/Rpg.Systems.Srd521` | Règles (caractéristiques, tests d20, états, personnages, effets `Grant`), terminologie officielle (`Text/RulesText`), contenu JSON bilingue (`Content/Data`) et son chargeur / validateur, `Srd521System` (implémentation de `IRuleSystem`) |
+| `src/Rpg.Systems.Srd521.Cli` | Module du CLI `rpg` : `content`, `character …`, `check`, `save` (`Srd521CliModule`) |
+| `tests/` | Tests des règles, du contenu, de la terminologie officielle et du module CLI |
+
+Les sauvegardes de ce système sont rangées dans `<saves>/srd-5.2.1/`.
+
+## Chercher un terme dans les PDF
+
+```bash
+pdftotext -raw -enc UTF-8 docs/FR_SRD_CC_v5.2.1.pdf fr.txt
+grep -n "Intuition" fr.txt
+```
+
+## Licence
+
+Cette œuvre inclut du matériel issu du System Reference Document 5.2.1 (« SRD 5.2.1 ») de Wizards of the Coast LLC, disponible à l’adresse https://www.dndbeyond.com/srd. Le SRD 5.2.1 est régi par la Licence Creative Commons Attribution 4.0 International, disponible à l’adresse https://creativecommons.org/licenses/by/4.0/legalcode.
+
+This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.

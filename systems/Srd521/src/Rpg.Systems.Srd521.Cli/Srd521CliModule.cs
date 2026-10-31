@@ -1,0 +1,67 @@
+using Rpg.Cli.Abstractions;
+using Rpg.Localization;
+using Rpg.Systems.Srd521.Cli.Commands;
+
+namespace Rpg.Systems.Srd521.Cli;
+
+/// <summary>SRD 5.2.1 commands of the <c>rpg</c> CLI: content listing, characters, checks and saving throws.</summary>
+public sealed class Srd521CliModule : ICliModule
+{
+    public string SystemId => Srd521System.SystemId;
+
+    public IReadOnlySet<string> Flags { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "sight", "hearing" };
+
+    public string Usage(Language language) => language.Pick(
+        $"""
+          rpg content <type>
+              Liste le contenu du SRD : {ContentCommands.Kinds}.
+
+          rpg character create [--seed N]          Création interactive d’un personnage
+          rpg character list                       Liste les personnages
+          rpg character show <nom>                 Affiche la fiche
+          rpg character delete <nom>               Supprime le personnage
+          rpg character condition <nom> add|remove <état>
+          rpg character condition <nom> exhaustion <0-6>
+          rpg character condition <nom> clear
+
+          rpg check <nom> <compétence|caractéristique> [--dc N] [--adv | --dis] [--sight] [--hearing] [--seed N]
+              Test de caractéristique. Ex. : rpg check Thorin discrétion --dc 15
+          rpg save <nom> <caractéristique> [--dc N] [--against <état>] [--adv | --dis] [--seed N]
+              Jet de sauvegarde. Ex. : rpg save Thorin Con --dc 12 --against empoisonné
+        """,
+        $"""
+          rpg content <type>
+              List SRD content: {ContentCommands.Kinds}.
+
+          rpg character create [--seed N]          Interactive character creation
+          rpg character list                       List characters
+          rpg character show <name>                Show the character sheet
+          rpg character delete <name>              Delete the character
+          rpg character condition <name> add|remove <condition>
+          rpg character condition <name> exhaustion <0-6>
+          rpg character condition <name> clear
+
+          rpg check <name> <skill|ability> [--dc N] [--adv | --dis] [--sight] [--hearing] [--seed N]
+              Ability check. E.g.: rpg check Thorin stealth --dc 15
+          rpg save <name> <ability> [--dc N] [--against <condition>] [--adv | --dis] [--seed N]
+              Saving throw. E.g.: rpg save Thorin Con --dc 12 --against poisoned
+        """);
+
+    public Task<int?> RunAsync(CliContext context)
+    {
+        var args = context.Args.Positional;
+        int? result = (args.ElementAtOrDefault(0)?.ToLowerInvariant(), args.ElementAtOrDefault(1)?.ToLowerInvariant()) switch
+        {
+            ("content", _) => ContentCommands.List(context),
+            ("character", "create") => CharacterCommands.Create(context),
+            ("character", "list") => CharacterCommands.List(context),
+            ("character", "show") => CharacterCommands.Show(context),
+            ("character", "delete") => CharacterCommands.Delete(context),
+            ("character", "condition") => CharacterCommands.Condition(context),
+            ("check", _) => CharacterCommands.Check(context),
+            ("save", _) => CharacterCommands.Save(context),
+            _ => null,
+        };
+        return Task.FromResult(result);
+    }
+}

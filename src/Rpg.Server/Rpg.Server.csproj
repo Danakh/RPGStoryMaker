@@ -5,10 +5,15 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Rpg.Rules\Rpg.Rules.csproj" />
+    <ProjectReference Include="..\Rpg.Core\Rpg.Core.csproj" />
     <ProjectReference Include="..\Rpg.AI\Rpg.AI.csproj" />
     <ProjectReference Include="..\Rpg.Contracts\Rpg.Contracts.csproj" />
     <ProjectReference Include="..\Rpg.Web\Rpg.Web.csproj" />
+  </ItemGroup>
+
+  <!-- Rule systems shipped with the server. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\systems\Srd521\src\Rpg.Systems.Srd521\Rpg.Systems.Srd521.csproj" />
   </ItemGroup>
 
 </Project>

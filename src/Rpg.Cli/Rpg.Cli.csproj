@@ -6,9 +6,13 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Rpg.Rules\Rpg.Rules.csproj" />
+    <ProjectReference Include="..\Rpg.Cli.Abstractions\Rpg.Cli.Abstractions.csproj" />
     <ProjectReference Include="..\Rpg.AI\Rpg.AI.csproj" />
-    <ProjectReference Include="..\Rpg.Content\Rpg.Content.csproj" />
+  </ItemGroup>
+
+  <!-- Rule systems shipped with the CLI. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\systems\Srd521\src\Rpg.Systems.Srd521.Cli\Rpg.Systems.Srd521.Cli.csproj" />
   </ItemGroup>
 
 </Project>

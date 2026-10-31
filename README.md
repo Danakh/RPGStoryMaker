@@ -1,8 +1,8 @@
 # RPG Solo
 
-Jeu de rôle solo dans le navigateur, compatible 5E (règles du System Reference Document 5.2.1), en français et en anglais. Un modèle de langage (local ou en ligne) tient le rôle de maître du jeu ; un moteur de règles se charge des jets, du combat et de la progression.
+Jeu de rôle solo dans le navigateur, en français et en anglais, prévu pour plusieurs systèmes de règles. Système disponible : SRD 5.2.1 (compatible 5E), voir [systems/Srd521](systems/Srd521/README.md) et [docs/RULE_SYSTEMS.md](docs/RULE_SYSTEMS.md). Un modèle de langage (local ou en ligne) tient le rôle de maître du jeu ; un moteur de règles se charge des jets, du combat et de la progression.
 
-*Solo roleplaying game in the browser, 5E compatible, in French and English.*
+*Solo roleplaying game in the browser, in French and English, designed for several rule systems (currently SRD 5.2.1, 5E compatible).*
 
 > En développement — voir [la feuille de route](docs/ROADMAP.md).
 
@@ -17,6 +17,10 @@ dotnet test Rpg.slnx
 ```
 
 ## Licence du contenu / Content license
+
+Chaque système de règles a sa propre licence ; voir son dossier dans `systems/`. / Each rule system has its own license; see its folder under `systems/`.
+
+### SRD 5.2.1
 
 Cette œuvre inclut du matériel issu du System Reference Document 5.2.1 (« SRD 5.2.1 ») de Wizards of the Coast LLC, disponible à l’adresse https://www.dndbeyond.com/srd. Le SRD 5.2.1 est régi par la Licence Creative Commons Attribution 4.0 International, disponible à l’adresse https://creativecommons.org/licenses/by/4.0/legalcode.
 

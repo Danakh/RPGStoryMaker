@@ -39,3 +39,14 @@ public sealed record LlmChatResponse(
     int? PromptTokens,
     int? CompletionTokens,
     double ElapsedSeconds);
+
+public sealed record ReferenceDocumentDto(string Language, string Title, string Path);
+
+/// <summary>A rule system, with texts already in the requested language.</summary>
+public sealed record RuleSystemDto(
+    string Id,
+    string Name,
+    string Description,
+    string Attribution,
+    bool IsDefault,
+    IReadOnlyList<ReferenceDocumentDto> Documents);

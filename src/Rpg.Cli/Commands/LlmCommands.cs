@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Rpg.AI;
+using Rpg.Cli.Abstractions;
 using Rpg.Localization;
 
 namespace Rpg.Cli.Commands;
@@ -44,7 +45,7 @@ public static class LlmCommands
         }
 
         var messages = new List<LlmMessage>();
-        if (cli.Get("system") is { } system)
+        if (cli.Get("system-prompt") is { } system)
             messages.Add(LlmMessage.System(system));
         messages.Add(LlmMessage.User(message));
         var request = new LlmRequest(messages);

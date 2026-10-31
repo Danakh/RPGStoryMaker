@@ -1,0 +1,505 @@
+using Rpg.Localization;
+using Rpg.Systems.Srd521.Abilities;
+using Rpg.Systems.Srd521.Checks;
+using Rpg.Systems.Srd521.Definitions;
+using Rpg.Systems.Srd521.Text;
+
+namespace Rpg.Systems.Srd521.Characters;
+
+public enum PendingChoiceKind
+{
+    Size,
+    AbilityIncreases,
+    Skills,
+    Expertise,
+    Feat,
+    Option,
+    Languages,
+    WeaponMastery,
+}
+
+public sealed record ChoiceOptionView(string Id, LocalizedText Name, LocalizedText? Description = null);
+
+/// <summary>A decision the player still has to make. The selection is stored in <see cref="CharacterSheet.Choices"/> under <see cref="ChoiceId"/>.</summary>
+public sealed record PendingChoice(
+    string ChoiceId,
+    PendingChoiceKind Kind,
+    LocalizedText Prompt,
+    int Count,
+    IReadOnlyList<ChoiceOptionView> Options,
+    LocalizedText Source);
+
+public sealed class CharacterEvaluation
+{
+    /// <summary>Null only when the sheet references unknown species / background / class.</summary>
+    public CharacterStats? Stats { get; init; }
+    public required IReadOnlyList<PendingChoice> PendingChoices { get; init; }
+    public required IReadOnlyList<LocalizedText> Errors { get; init; }
+
+    public bool IsComplete => Stats is not null && PendingChoices.Count == 0 && Errors.Count == 0;
+}
+
+/// <summary>
+/// Interprets a <see cref="CharacterSheet"/> against the <see cref="RulesCatalog"/>: walks every grant from the species,
+/// background, class and feats, applies the player's stored choices, reports missing choices and invalid selections,
+/// and computes the derived statistics.
+/// </summary>
+public static class CharacterEvaluator
+{
+    public const string SizeChoiceId = "species.size";
+    public const string AbilityIncreasesChoiceId = "background.abilityIncreases";
+
+    private static readonly LocalizedText CreationSource = new("Création du personnage", "Character creation");
+
+    /// <summary>Granted to every character at creation: Common plus two standard languages.</summary>
+    public static IReadOnlyList<Grant> CreationGrants { get; } =
+    [
+        new LanguagesGrant(["common"]),
+        new LanguageChoiceGrant("creation.languages", new("Choisissez deux langues courantes", "Choose two standard languages"), 2, StandardOnly: true),
+    ];
+
+    private static LocalizedText L(string french, string english) => new(french, english);
+
+    public static CharacterEvaluation Evaluate(CharacterSheet sheet, RulesCatalog catalog)
+    {
+        var errors = new List<LocalizedText>();
+        catalog.Species.TryGetValue(sheet.SpeciesId, out var species);
+        catalog.Backgrounds.TryGetValue(sheet.BackgroundId, out var background);
+        catalog.Classes.TryGetValue(sheet.ClassId, out var @class);
+        if (species is null) errors.Add(L($"Espèce inconnue : « {sheet.SpeciesId} ».", $"Unknown species: \"{sheet.SpeciesId}\"."));
+        if (background is null) errors.Add(L($"Historique inconnu : « {sheet.BackgroundId} ».", $"Unknown background: \"{sheet.BackgroundId}\"."));
+        if (@class is null) errors.Add(L($"Classe inconnue : « {sheet.ClassId} ».", $"Unknown class: \"{sheet.ClassId}\"."));
+        if (sheet.Level is < 1 or > 20) errors.Add(L($"Niveau invalide : {sheet.Level}.", $"Invalid level: {sheet.Level}."));
+        if (errors.Count > 0)
+            return new CharacterEvaluation { PendingChoices = [], Errors = errors };
+
+        var stats = new CharacterStats(sheet, species!, background!, @class!);
+        var walker = new GrantWalker(sheet, catalog, stats, errors);
+
+        walker.Process(CreationGrants, CreationSource);
+        foreach (var trait in species!.Traits)
+        {
+            stats.Features.Add(new FeatureEntry(trait.Name, trait.Description, species.Name));
+            walker.Process(trait.Grants, trait.Name);
+        }
+        walker.Process(background!.Grants, background.Name);
+        walker.ProcessFeat(background.FeatId, background.Name);
+        walker.Process(@class!.Proficiencies, @class.Name);
+        foreach (var feature in @class.Features.Where(f => f.Level <= sheet.Level).Select(f => f.Feature))
+        {
+            stats.Features.Add(new FeatureEntry(feature.Name, feature.Description, @class.Name));
+            walker.Process(feature.Grants, feature.Name);
+        }
+        walker.Finish();
+
+        var pending = walker.Pending;
+        ResolveSize(sheet, species, stats, pending, errors);
+        ResolveAbilityScores(sheet, background, stats, pending, errors);
+        ComputeDerived(sheet, catalog, stats, walker, errors);
+
+        return new CharacterEvaluation { Stats = stats, PendingChoices = pending, Errors = errors };
+    }
+
+    private static void ResolveSize(CharacterSheet sheet, SpeciesDefinition species, CharacterStats stats, List<PendingChoice> pending, List<LocalizedText> errors)
+    {
+        if (species.Sizes.Count == 1)
+        {
+            stats.Size = species.Sizes[0];
+            return;
+        }
+        if (sheet.Size is { } size)
+        {
+            if (!species.Sizes.Contains(size))
+                errors.Add(LocalizedText.Create(l => l.Pick(
+                    $"Catégorie de taille {RulesText.Name(size)[l]} impossible pour l'espèce {species.Name[l]}.",
+                    $"Size {RulesText.Name(size)[l]} is not available to the {species.Name[l]} species.")));
+            stats.Size = size;
+            return;
+        }
+        stats.Size = species.Sizes[0];
+        pending.Add(new PendingChoice(SizeChoiceId, PendingChoiceKind.Size, L("Choisissez votre catégorie de taille", "Choose your size"), 1,
+            species.Sizes.Select(s => new ChoiceOptionView(s.ToString(), RulesText.Name(s))).ToList(), species.Name));
+    }
+
+    private static void ResolveAbilityScores(CharacterSheet sheet, BackgroundDefinition background, CharacterStats stats, List<PendingChoice> pending, List<LocalizedText> errors)
+    {
+        var increases = sheet.AbilityIncreases.Where(kv => kv.Value != 0).ToDictionary();
+        if (increases.Count == 0)
+        {
+            pending.Add(new PendingChoice(AbilityIncreasesChoiceId, PendingChoiceKind.AbilityIncreases,
+                L("Répartissez +2/+1 ou +1/+1/+1 entre les caractéristiques de votre historique",
+                  "Increase your background's ability scores by +2/+1 or +1/+1/+1"), 3,
+                background.Abilities.Select(a => new ChoiceOptionView(a.ToString(), RulesText.Name(a))).ToList(), background.Name));
+        }
+        else
+        {
+            if (increases.Keys.Any(a => !background.Abilities.Contains(a)))
+                errors.Add(LocalizedText.Create(l => l.Pick(
+                    $"L'historique {background.Name[l]} ne peut augmenter que : {string.Join(", ", background.Abilities.Select(a => RulesText.Name(a)[l]))}.",
+                    $"The {background.Name[l]} background can only increase: {string.Join(", ", background.Abilities.Select(a => RulesText.Name(a)[l]))}.")));
+            var pattern = increases.Values.OrderDescending().ToList();
+            if (!pattern.SequenceEqual([2, 1]) && !pattern.SequenceEqual([1, 1, 1]))
+                errors.Add(L("Les augmentations de caractéristiques doivent être +2/+1 ou +1/+1/+1.",
+                             "Ability score increases must be +2/+1 or +1/+1/+1."));
+        }
+
+        stats.Abilities = sheet.BaseAbilityScores.Add(increases);
+        foreach (var ability in AbilityScores.All)
+        {
+            int score = stats.Abilities[ability];
+            if (score is < AbilityScores.Minimum or > AbilityScores.CharacterMaximum)
+                errors.Add(LocalizedText.Create(l => l.Pick(
+                    $"{RulesText.Name(ability)[l]} hors limites : {score} (maximum {AbilityScores.CharacterMaximum}).",
+                    $"{RulesText.Name(ability)[l]} out of bounds: {score} (maximum {AbilityScores.CharacterMaximum}).")));
+        }
+    }
+
+    private static void ComputeDerived(CharacterSheet sheet, RulesCatalog catalog, CharacterStats stats, GrantWalker walker, List<LocalizedText> errors)
+    {
+        int conModifier = stats.AbilityModifier(Ability.Constitution);
+        int hitDie = stats.Class.HitDie;
+        int maxHp = hitDie + conModifier;
+        for (int level = 2; level <= sheet.Level; level++)
+            maxHp += Math.Max(1, hitDie / 2 + 1 + conModifier);
+        stats.MaxHitPoints = Math.Max(1, maxHp + walker.HitPointsPerLevel * sheet.Level);
+
+        decimal weight = 0;
+        var armors = new List<ArmorDefinition>();
+        var shields = new List<ArmorDefinition>();
+        foreach (var entry in sheet.Inventory)
+        {
+            if (!catalog.Items.TryGetValue(entry.ItemId, out var item))
+            {
+                errors.Add(L($"Objet inconnu dans l'inventaire : « {entry.ItemId} ».", $"Unknown item in inventory: \"{entry.ItemId}\"."));
+                continue;
+            }
+            weight += item.Weight * entry.Quantity;
+            if (entry.Equipped && item is ArmorDefinition armor)
+                (armor.Category == ArmorCategory.Shield ? shields : armors).Add(armor);
+        }
+        stats.CarriedWeight = weight;
+        if (armors.Count > 1) errors.Add(L("Une seule armure peut être portée à la fois.", "Only one suit of armor can be worn at a time."));
+        if (shields.Count > 1) errors.Add(L("Un seul bouclier peut être porté à la fois.", "Only one shield can be wielded at a time."));
+
+        stats.EquippedArmor = armors.FirstOrDefault();
+        stats.EquippedShield = shields.FirstOrDefault();
+        stats.ArmorClass = ComputeArmorClass(stats, walker.ArmoredArmorClassBonuses);
+
+        stats.Speed = walker.SpeedOverride ?? stats.Species.Speed;
+        if (stats.EquippedArmor is { StrengthRequirement: { } required } heavy && stats.Abilities.Strength < required)
+        {
+            stats.Speed -= 10;
+            stats.Warnings.Add(LocalizedText.Create(l => l.Pick(
+                $"{heavy.Name[l]} : Force {required} requise, Vitesse réduite de {RulesText.Distance(10, l)}.",
+                $"{heavy.Name[l]}: Strength {required} required, Speed reduced by {RulesText.Distance(10, l)}")));
+        }
+        if (weight > stats.CarryingCapacity)
+            stats.Warnings.Add(LocalizedText.Create(l => l.Pick(
+                $"Charge transportée ({RulesText.Weight(weight, l)}) supérieure à la capacité de charge ({RulesText.Weight(stats.CarryingCapacity, l)}).",
+                $"Carried weight ({RulesText.Weight(weight, l)}) exceeds carrying capacity ({RulesText.Weight(stats.CarryingCapacity, l)}).")));
+    }
+
+    private static ArmorClassBreakdown ComputeArmorClass(CharacterStats stats, IReadOnlyList<(int Bonus, LocalizedText Source)> armoredBonuses)
+    {
+        var parts = new List<D20Modifier>();
+        int dex = stats.AbilityModifier(Ability.Dexterity);
+        var dexLabel = RulesText.Abbreviation(Ability.Dexterity);
+
+        if (stats.EquippedArmor is { } armor)
+        {
+            parts.Add(new D20Modifier(armor.Name, armor.ArmorClass));
+            if (armor.AddDexterity)
+                parts.Add(new D20Modifier(dexLabel, armor.MaxDexterityBonus is { } cap ? Math.Min(dex, cap) : dex));
+            if (!stats.ArmorTraining.Contains(armor.Category))
+            {
+                stats.UntrainedArmor = armor;
+                stats.Warnings.Add(LocalizedText.Create(l => l.Pick(
+                    $"{armor.Name[l]} : armure sans formation (Désavantage aux Tests d20 de Force et de Dextérité, pas de sorts).",
+                    $"{armor.Name[l]}: armor without training (Disadvantage on D20 Tests using Strength or Dexterity, no spellcasting).")));
+            }
+            parts.AddRange(armoredBonuses.Select(b => new D20Modifier(b.Source, b.Bonus)));
+        }
+        else
+        {
+            parts.Add(new D20Modifier(RulesText.Unarmored, 10));
+            parts.Add(new D20Modifier(dexLabel, dex));
+        }
+
+        if (stats.EquippedShield is { } shield)
+        {
+            if (stats.ArmorTraining.Contains(ArmorCategory.Shield))
+                parts.Add(new D20Modifier(shield.Name, shield.ArmorClass));
+            else
+                stats.Warnings.Add(LocalizedText.Create(l => l.Pick(
+                    $"{shield.Name[l]} : sans formation, aucun bonus à la CA.",
+                    $"{shield.Name[l]}: without training, no AC bonus.")));
+        }
+
+        parts.RemoveAll(p => p.Value == 0 && p.Source.Equals(dexLabel));
+        return new ArmorClassBreakdown(parts.Sum(p => p.Value), parts);
+    }
+
+    /// <summary>Walks grants recursively, recording proficiencies and choices into the stats.</summary>
+    private sealed class GrantWalker(CharacterSheet sheet, RulesCatalog catalog, CharacterStats stats, List<LocalizedText> errors)
+    {
+        private readonly Dictionary<Skill, List<(LocalizedText Source, bool FromChoice)>> _skillSources = [];
+        private readonly Dictionary<string, List<(LocalizedText Source, bool FromChoice)>> _languageSources = [];
+        private readonly List<(ChoiceGrant Grant, LocalizedText Source)> _deferred = [];
+        private readonly List<(ChoiceGrant Grant, LocalizedText Source)> _unresolved = [];
+
+        public List<PendingChoice> Pending { get; } = [];
+        public int HitPointsPerLevel { get; private set; }
+        public int? SpeedOverride { get; private set; }
+        public List<(int Bonus, LocalizedText Source)> ArmoredArmorClassBonuses { get; } = [];
+
+        public void Process(IEnumerable<Grant> grants, LocalizedText source)
+        {
+            foreach (var grant in grants)
+                Process(grant, source);
+        }
+
+        public void ProcessFeat(string featId, LocalizedText source)
+        {
+            if (!catalog.Feats.TryGetValue(featId, out var feat))
+            {
+                errors.Add(LocalizedText.Create(l => l.Pick($"Don inconnu : « {featId} » ({source[l]}).", $"Unknown feat: \"{featId}\" ({source[l]}).")));
+                return;
+            }
+            if (stats.Feats.Contains(featId) && !feat.Repeatable)
+            {
+                errors.Add(LocalizedText.Create(l => l.Pick($"Le don {feat.Name[l]} est déjà acquis ({source[l]}).", $"Feat {feat.Name[l]} is already taken ({source[l]}).")));
+                return;
+            }
+            stats.Feats.Add(featId);
+            stats.Features.Add(new FeatureEntry(feat.Name, feat.Description, source));
+            Process(feat.Grants, feat.Name);
+        }
+
+        private void Process(Grant grant, LocalizedText source)
+        {
+            switch (grant)
+            {
+                case SkillProficiencyGrant g:
+                    foreach (var skill in g.Skills)
+                        AddSkill(skill, source, fromChoice: false);
+                    break;
+                case SavingThrowProficiencyGrant g:
+                    stats.SavingThrowProficiencies.UnionWith(g.Abilities);
+                    break;
+                case ArmorTrainingGrant g:
+                    stats.ArmorTraining.UnionWith(g.Categories);
+                    break;
+                case WeaponProficiencyGrant g:
+                    stats.WeaponCategories.UnionWith(g.Categories ?? []);
+                    stats.WeaponIds.UnionWith(g.Weapons ?? []);
+                    stats.MartialWeaponsWithAnyProperty.UnionWith(g.MartialWithAnyProperty ?? []);
+                    break;
+                case ToolProficiencyGrant g:
+                    stats.ToolProficiencies.UnionWith(g.Tools);
+                    break;
+                case LanguagesGrant g:
+                    foreach (var language in g.Languages)
+                        AddLanguage(language, source, fromChoice: false);
+                    break;
+                case SpeedGrant g:
+                    SpeedOverride = Math.Max(SpeedOverride ?? 0, g.Feet);
+                    break;
+                case DarkvisionGrant g:
+                    stats.Darkvision = Math.Max(stats.Darkvision, g.Feet);
+                    break;
+                case HitPointsPerLevelGrant g:
+                    HitPointsPerLevel += g.Amount;
+                    break;
+                case DamageResistanceGrant g:
+                    stats.Resistances.Add(g.DamageType);
+                    break;
+                case SaveAdvantageAgainstConditionGrant g:
+                    stats.SaveAdvantageAgainst.TryAdd(g.Condition, source);
+                    break;
+                case RerollNaturalOnesGrant:
+                    stats.RerollNaturalOnesSource ??= source;
+                    break;
+                case ArmoredArmorClassBonusGrant g:
+                    ArmoredArmorClassBonuses.Add((g.Bonus, source));
+                    break;
+                case SkillBonusFromAbilityGrant g:
+                    stats.SkillBonuses.Add((g, source));
+                    break;
+                case FeatGrant g:
+                    ProcessFeat(g.FeatId, source);
+                    break;
+                case ExpertiseChoiceGrant or WeaponMasteryChoiceGrant:
+                    // Options depend on the final proficiencies: resolved in Finish().
+                    _deferred.Add(((ChoiceGrant)grant, source));
+                    break;
+                case ChoiceGrant g:
+                    if (sheet.Choices.TryGetValue(g.ChoiceId, out var selection))
+                        ApplyChoice(g, selection, source);
+                    else
+                        _unresolved.Add((g, source));
+                    break;
+                default:
+                    throw new NotSupportedException($"Unsupported grant kind: {grant.GetType().Name}.");
+            }
+        }
+
+        private void Error(ChoiceGrant grant, LocalizedText source, Func<Language, string> french, Func<Language, string> english) =>
+            errors.Add(LocalizedText.Create(l => $"{grant.Prompt[l]} ({source[l]}) {l.Pick(":", "—")} {(l == Language.English ? english(l) : french(l))}."));
+
+        private void ApplyChoice(ChoiceGrant grant, IReadOnlyList<string> selection, LocalizedText source)
+        {
+            if (selection.Count != grant.Count || selection.Distinct().Count() != selection.Count)
+            {
+                Error(grant, source,
+                    _ => $"{grant.Count} choix distinct(s) attendu(s), {selection.Count} fourni(s)",
+                    _ => $"{grant.Count} distinct choice(s) expected, {selection.Count} given");
+                return;
+            }
+
+            switch (grant)
+            {
+                case SkillChoiceGrant g:
+                    foreach (var id in selection)
+                    {
+                        if (!Enum.TryParse<Skill>(id, out var skill) || (g.From.Count > 0 && !g.From.Contains(skill)))
+                            Error(g, source, _ => $"compétence non autorisée « {id} »", _ => $"skill not allowed \"{id}\"");
+                        else
+                            AddSkill(skill, source, fromChoice: true);
+                    }
+                    break;
+
+                case FeatChoiceGrant g:
+                    if (!catalog.Feats.TryGetValue(selection[0], out var feat) || feat.Category != g.Category)
+                        Error(g, source, _ => $"don non autorisé « {selection[0]} »", _ => $"feat not allowed \"{selection[0]}\"");
+                    else
+                        ProcessFeat(feat.Id, source);
+                    break;
+
+                case OptionChoiceGrant g:
+                    foreach (var id in selection)
+                    {
+                        var option = g.Options.FirstOrDefault(o => o.Id == id);
+                        if (option is null)
+                        {
+                            Error(g, source, _ => $"option inconnue « {id} »", _ => $"unknown option \"{id}\"");
+                            continue;
+                        }
+                        if (option.Description is not null)
+                            stats.Features.Add(new FeatureEntry(option.Name, option.Description, source));
+                        Process(option.Grants, option.Name);
+                    }
+                    break;
+
+                case LanguageChoiceGrant g:
+                    foreach (var id in selection)
+                    {
+                        if (!catalog.Languages.TryGetValue(id, out var language) || (g.StandardOnly && language.Rare))
+                            Error(g, source, _ => $"langue non autorisée « {id} »", _ => $"language not allowed \"{id}\"");
+                        else
+                            AddLanguage(id, source, fromChoice: true);
+                    }
+                    break;
+
+                case ExpertiseChoiceGrant g:
+                    foreach (var id in selection)
+                    {
+                        if (!Enum.TryParse<Skill>(id, out var skill) || !stats.SkillProficiencies.Contains(skill))
+                            Error(g, source, _ => $"l'Expertise exige la maîtrise de la compétence « {id} »", _ => $"Expertise requires proficiency in the skill \"{id}\"");
+                        else if (!stats.Expertise.Add(skill))
+                            Error(g, source, l => $"Expertise déjà acquise en {RulesText.Name(skill)[l]}", l => $"Expertise already gained in {RulesText.Name(skill)[l]}");
+                    }
+                    break;
+
+                case WeaponMasteryChoiceGrant g:
+                    foreach (var id in selection)
+                    {
+                        if (!catalog.Items.TryGetValue(id, out var item) || item is not WeaponDefinition { Mastery: not null, WeaponKind: null } weapon || !stats.IsProficientWith(weapon))
+                            Error(g, source, _ => $"arme non autorisée « {id} »", _ => $"weapon not allowed \"{id}\"");
+                        else
+                            stats.WeaponMasteries.Add(id);
+                    }
+                    break;
+            }
+        }
+
+        private void AddSkill(Skill skill, LocalizedText source, bool fromChoice)
+        {
+            stats.SkillProficiencies.Add(skill);
+            Sources(_skillSources, skill).Add((source, fromChoice));
+        }
+
+        private void AddLanguage(string language, LocalizedText source, bool fromChoice)
+        {
+            if (!catalog.Languages.ContainsKey(language))
+                errors.Add(LocalizedText.Create(l => l.Pick($"Langue inconnue : « {language} » ({source[l]}).", $"Unknown language: \"{language}\" ({source[l]}).")));
+            stats.Languages.Add(language);
+            Sources(_languageSources, language).Add((source, fromChoice));
+        }
+
+        private static List<(LocalizedText, bool)> Sources<TKey>(Dictionary<TKey, List<(LocalizedText, bool)>> map, TKey key) where TKey : notnull
+        {
+            if (!map.TryGetValue(key, out var list))
+                map[key] = list = [];
+            return list;
+        }
+
+        /// <summary>Resolves deferred choices, reports duplicates, and builds the pending choice list with valid options.</summary>
+        public void Finish()
+        {
+            foreach (var (grant, source) in _deferred)
+            {
+                if (sheet.Choices.TryGetValue(grant.ChoiceId, out var selection))
+                    ApplyChoice(grant, selection, source);
+                else
+                    _unresolved.Add((grant, source));
+            }
+
+            ReportDuplicates(_skillSources, RulesText.Name, new("La compétence", "Skill"));
+            ReportDuplicates(_languageSources, l => catalog.Languages.TryGetValue(l, out var def) ? def.Name : LocalizedText.Invariant(l), new("La langue", "Language"));
+
+            foreach (var (grant, source) in _unresolved)
+                Pending.Add(ToPending(grant, source));
+        }
+
+        private void ReportDuplicates<TKey>(Dictionary<TKey, List<(LocalizedText Source, bool FromChoice)>> map, Func<TKey, LocalizedText> name, LocalizedText label) where TKey : notnull
+        {
+            foreach (var (key, sources) in map)
+            {
+                if (sources.Count > 1 && sources.Any(s => s.FromChoice))
+                    errors.Add(LocalizedText.Create(l => l.Pick(
+                        $"{label[l]} {name(key)[l]} est obtenue plusieurs fois ({string.Join(", ", sources.Select(s => s.Source[l]))}) : choisissez-en une autre.",
+                        $"{label[l]} {name(key)[l]} is gained more than once ({string.Join(", ", sources.Select(s => s.Source[l]))}): choose another one.")));
+            }
+        }
+
+        private PendingChoice ToPending(ChoiceGrant grant, LocalizedText source)
+        {
+            (PendingChoiceKind kind, IEnumerable<ChoiceOptionView> options) = grant switch
+            {
+                SkillChoiceGrant g => (PendingChoiceKind.Skills,
+                    (g.From.Count > 0 ? g.From : Skills.All)
+                        .Where(s => !stats.SkillProficiencies.Contains(s))
+                        .Select(s => new ChoiceOptionView(s.ToString(), RulesText.Name(s)))),
+                ExpertiseChoiceGrant => (PendingChoiceKind.Expertise,
+                    stats.SkillProficiencies.Where(s => !stats.Expertise.Contains(s)).Order()
+                        .Select(s => new ChoiceOptionView(s.ToString(), RulesText.Name(s)))),
+                FeatChoiceGrant g => (PendingChoiceKind.Feat,
+                    catalog.Feats.Values
+                        .Where(f => f.Category == g.Category && (f.Repeatable || !stats.Feats.Contains(f.Id)))
+                        .Select(f => new ChoiceOptionView(f.Id, f.Name, f.Description))),
+                OptionChoiceGrant g => (PendingChoiceKind.Option,
+                    g.Options.Select(o => new ChoiceOptionView(o.Id, o.Name, o.Description))),
+                LanguageChoiceGrant g => (PendingChoiceKind.Languages,
+                    catalog.Languages.Values
+                        .Where(l => (!g.StandardOnly || !l.Rare) && !stats.Languages.Contains(l.Id))
+                        .Select(l => new ChoiceOptionView(l.Id, l.Name))),
+                WeaponMasteryChoiceGrant => (PendingChoiceKind.WeaponMastery,
+                    catalog.ItemsOf<WeaponDefinition>()
+                        .Where(w => w.Mastery is not null && w.WeaponKind is null && stats.IsProficientWith(w) && !stats.WeaponMasteries.Contains(w.Id))
+                        .Select(w => new ChoiceOptionView(w.Id, w.Name, RulesText.Name(w.Mastery!.Value)))),
+                _ => throw new NotSupportedException(grant.GetType().Name),
+            };
+            return new PendingChoice(grant.ChoiceId, kind, grant.Prompt, grant.Count, options.ToList(), source);
+        }
+    }
+}
