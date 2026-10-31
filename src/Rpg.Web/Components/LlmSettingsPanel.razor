@@ -1,31 +1,32 @@
+@inherits LocalizedComponent
 @inject HttpClient Http
 
 <section class="panel">
-    <h2>Modèle d'IA (MJ)</h2>
+    <h2>@T("Modèle d’IA (MJ)", "AI model (GM)")</h2>
 
     @if (_presets.Count > 0)
     {
         <div class="field">
-            <label for="llm-preset">Serveur préconfiguré</label>
+            <label for="llm-preset">@T("Serveur préconfiguré", "Preset server")</label>
             <select id="llm-preset" @onchange="OnPresetChanged">
-                <option value="">— personnalisé —</option>
+                <option value="">@T("— personnalisé —", "— custom —")</option>
                 @foreach (var preset in _presets)
                 {
-                    <option value="@preset.Id" selected="@(preset.BaseUrl == _baseUrl)">@preset.DisplayName</option>
+                    <option value="@preset.Id" selected="@(preset.BaseUrl == _baseUrl)">@preset.DisplayName (@(preset.IsLocal ? T("local", "local") : T("en ligne", "online")))</option>
                 }
             </select>
         </div>
     }
     <div class="field">
-        <label for="llm-url">URL de l'API (compatible OpenAI)</label>
+        <label for="llm-url">@T("URL de l’API (compatible OpenAI)", "API URL (OpenAI-compatible)")</label>
         <input id="llm-url" @bind="_baseUrl" />
     </div>
     <div class="field">
-        <label for="llm-model">Modèle</label>
+        <label for="llm-model">@T("Modèle", "Model")</label>
         @if (_models.Count > 0)
         {
             <select id="llm-model" @bind="_model">
-                <option value="">— choisir —</option>
+                <option value="">@T("— choisir —", "— choose —")</option>
                 @foreach (var model in _models)
                 {
                     <option value="@model">@model</option>
@@ -34,23 +35,23 @@
         }
         else
         {
-            <input id="llm-model" @bind="_model" placeholder="ex. qwen3:14b" />
+            <input id="llm-model" @bind="_model" placeholder="@T("ex. qwen3:14b", "e.g. qwen3:14b")" />
         }
     </div>
     <div class="field">
-        <label for="llm-key">Clé d'API @(_hasApiKey ? "(enregistrée, laisser vide pour la conserver)" : "(serveurs en ligne uniquement)")</label>
+        <label for="llm-key">@T("Clé d’API", "API key") @(_hasApiKey ? T("(enregistrée, laisser vide pour la conserver)", "(saved, leave empty to keep it)") : T("(serveurs en ligne uniquement)", "(online servers only)"))</label>
         <input id="llm-key" type="password" @bind="_apiKey" autocomplete="off" />
     </div>
     <div class="field">
-        <label for="llm-timeout">Délai max (secondes)</label>
+        <label for="llm-timeout">@T("Délai max (secondes)", "Timeout (seconds)")</label>
         <input id="llm-timeout" type="number" min="5" max="3600" @bind="_timeoutSeconds" />
     </div>
     <div class="row">
-        <button @onclick="SaveAsync" disabled="@_busy">Enregistrer</button>
-        <button class="secondary" @onclick="PingAsync" disabled="@_busy">Tester la connexion</button>
+        <button @onclick="SaveAsync" disabled="@_busy">@T("Enregistrer", "Save")</button>
+        <button class="secondary" @onclick="PingAsync" disabled="@_busy">@T("Tester la connexion", "Test connection")</button>
         @if (_hasApiKey)
         {
-            <button class="secondary" @onclick="ClearKeyAsync" disabled="@_busy">Oublier la clé</button>
+            <button class="secondary" @onclick="ClearKeyAsync" disabled="@_busy">@T("Oublier la clé", "Forget the key")</button>
         }
     </div>
 
@@ -62,10 +63,10 @@
     <hr />
 
     <div class="field">
-        <label for="llm-prompt">Message de test</label>
-        <textarea id="llm-prompt" rows="2" @bind="_prompt"></textarea>
+        <label for="llm-prompt">@T("Message de test", "Test message")</label>
+        <textarea id="llm-prompt" rows="2" @bind="_prompt" placeholder="@DefaultPrompt"></textarea>
     </div>
-    <button @onclick="ChatAsync" disabled="@(_busy || string.IsNullOrWhiteSpace(_prompt))">Envoyer</button>
+    <button @onclick="ChatAsync" disabled="@_busy">@T("Envoyer", "Send")</button>
     @if (_answer is not null)
     {
         <p class="llm-answer">@_answer</p>
@@ -83,8 +84,10 @@
     private bool _busy;
     private string? _status;
     private bool _statusOk;
-    private string _prompt = "Présente-toi en une phrase, en tant que maître du jeu.";
+    private string _prompt = "";
     private string? _answer;
+
+    private string DefaultPrompt => T("Présente-toi en une phrase, en tant que maître du jeu.", "Introduce yourself in one sentence, as the game master.");
 
     protected override async Task OnInitializedAsync()
     {
@@ -96,7 +99,7 @@
         }
         catch (HttpRequestException ex)
         {
-            SetStatus(false, $"Serveur injoignable : {ex.Message}");
+            SetStatus(false, T($"Serveur injoignable : {ex.Message}", $"Server unreachable: {ex.Message}"));
         }
     }
 
@@ -120,13 +123,13 @@
             var response = await Http.PostAsJsonAsync("api/llm/settings", new LlmSettingsUpdate(_baseUrl, _model, apiKey, _timeoutSeconds));
             if (!response.IsSuccessStatusCode)
             {
-                SetStatus(false, (await response.Content.ReadFromJsonAsync<ErrorResponse>())?.Error ?? "Erreur d'enregistrement.");
+                SetStatus(false, (await response.Content.ReadFromJsonAsync<ErrorResponse>())?.Error ?? T("Erreur d’enregistrement.", "Save failed."));
                 return;
             }
             if (await response.Content.ReadFromJsonAsync<LlmSettingsView>() is { } settings)
                 Apply(settings);
             _apiKey = "";
-            SetStatus(true, "Paramètres enregistrés.");
+            SetStatus(true, T("Paramètres enregistrés.", "Settings saved."));
         });
     }
 
@@ -144,11 +147,11 @@
                 _models = ping.Models.ToList();
                 if (!string.IsNullOrEmpty(_model) && !_models.Contains(_model))
                     _models.Insert(0, _model);
-                SetStatus(true, $"Connecté : {ping.Models.Count} modèle(s) disponible(s).");
+                SetStatus(true, T($"Connecté : {ping.Models.Count} modèle(s) disponible(s).", $"Connected: {ping.Models.Count} model(s) available."));
             }
             else
             {
-                SetStatus(false, ping?.Error ?? "Échec de la connexion.");
+                SetStatus(false, ping?.Error ?? T("Échec de la connexion.", "Connection failed."));
             }
         });
     }
@@ -156,19 +159,21 @@
     private async Task ChatAsync()
     {
         _answer = null;
+        var prompt = string.IsNullOrWhiteSpace(_prompt) ? DefaultPrompt : _prompt;
         await RunAsync(async () =>
         {
-            var response = await Http.PostAsJsonAsync("api/llm/chat", new LlmChatRequest(_prompt));
+            var response = await Http.PostAsJsonAsync("api/llm/chat", new LlmChatRequest(prompt));
             var chat = await response.Content.ReadFromJsonAsync<LlmChatResponse>();
             if (chat is { Ok: true })
             {
                 _answer = chat.Content;
-                var tokens = chat.CompletionTokens is { } c ? $", {c} tokens générés" : "";
-                SetStatus(true, $"Réponse en {chat.ElapsedSeconds:F1} s{tokens}.");
+                var seconds = chat.ElapsedSeconds.ToString("F1", L.Current.Culture());
+                var tokens = chat.CompletionTokens is { } c ? T($", {c} tokens générés", $", {c} tokens generated") : "";
+                SetStatus(true, T($"Réponse en {seconds} s{tokens}.", $"Answered in {seconds} s{tokens}."));
             }
             else
             {
-                SetStatus(false, chat?.Error ?? "Échec de la requête.");
+                SetStatus(false, chat?.Error ?? T("Échec de la requête.", "Request failed."));
             }
         });
     }
@@ -182,11 +187,11 @@
         }
         catch (HttpRequestException ex)
         {
-            SetStatus(false, $"Serveur injoignable : {ex.Message}");
+            SetStatus(false, T($"Serveur injoignable : {ex.Message}", $"Server unreachable: {ex.Message}"));
         }
         catch (TaskCanceledException)
         {
-            SetStatus(false, "Délai dépassé.");
+            SetStatus(false, T("Délai dépassé.", "Timed out."));
         }
         finally
         {

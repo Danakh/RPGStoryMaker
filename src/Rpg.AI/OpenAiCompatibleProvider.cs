@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Rpg.Localization;
 
 namespace Rpg.AI;
 
@@ -22,7 +23,7 @@ public sealed class OpenAiCompatibleProvider : ILlmProvider
     public OpenAiCompatibleProvider(HttpClient httpClient, LlmProviderOptions options)
     {
         if (string.IsNullOrWhiteSpace(options.BaseUrl))
-            throw new ArgumentException("L'URL du serveur LLM est obligatoire.", nameof(options));
+            throw new LlmException("L'URL du serveur LLM est obligatoire.", "The LLM server URL is required.");
         _http = httpClient;
         _options = options;
         _baseUrl = options.BaseUrl.TrimEnd('/');
@@ -33,10 +34,10 @@ public sealed class OpenAiCompatibleProvider : ILlmProvider
         using var httpRequest = BuildChatRequest(request, stream: false);
         using var response = await SendAsync(httpRequest, HttpCompletionOption.ResponseContentRead, cancellationToken);
         var body = await response.Content.ReadFromJsonAsync<ChatCompletionResponse>(JsonOptions, cancellationToken)
-            ?? throw new LlmException("Réponse vide du serveur LLM.");
+            ?? throw new LlmException("Réponse vide du serveur LLM.", "Empty response from the LLM server.");
 
         var choice = body.Choices?.FirstOrDefault()
-            ?? throw new LlmException("La réponse du serveur LLM ne contient aucun choix.");
+            ?? throw new LlmException("La réponse du serveur LLM ne contient aucun choix.", "The LLM server response contains no choice.");
         var usage = body.Usage is { } u ? new LlmUsage(u.PromptTokens, u.CompletionTokens) : null;
         return new LlmResponse(choice.Message?.Content ?? "", choice.FinishReason, usage);
     }
@@ -75,7 +76,7 @@ public sealed class OpenAiCompatibleProvider : ILlmProvider
     private HttpRequestMessage BuildChatRequest(LlmRequest request, bool stream)
     {
         if (string.IsNullOrWhiteSpace(_options.Model))
-            throw new LlmException("Aucun modèle LLM n'est configuré.");
+            throw new LlmException("Aucun modèle LLM n'est configuré.", "No LLM model is configured.");
 
         var payload = new ChatCompletionRequest(
             _options.Model,
@@ -110,18 +111,20 @@ public sealed class OpenAiCompatibleProvider : ILlmProvider
         }
         catch (HttpRequestException ex)
         {
-            throw new LlmException($"Impossible de joindre le serveur LLM ({_baseUrl}) : {ex.Message}", ex);
+            throw new LlmException($"Impossible de joindre le serveur LLM ({_baseUrl}) : {ex.Message}", $"Cannot reach the LLM server ({_baseUrl}): {ex.Message}", ex);
         }
         catch (TaskCanceledException ex) when (!cancellationToken.IsCancellationRequested)
         {
-            throw new LlmException($"Le serveur LLM ({_baseUrl}) n'a pas répondu dans le délai imparti.", ex);
+            throw new LlmException($"Le serveur LLM ({_baseUrl}) n'a pas répondu dans le délai imparti.", $"The LLM server ({_baseUrl}) did not answer in time.", ex);
         }
 
         if (!response.IsSuccessStatusCode)
         {
             var error = await response.Content.ReadAsStringAsync(cancellationToken);
             response.Dispose();
-            throw new LlmException($"Le serveur LLM a répondu {(int)response.StatusCode} {response.ReasonPhrase} : {Truncate(error, 500)}");
+            throw new LlmException(
+                $"Le serveur LLM a répondu {(int)response.StatusCode} {response.ReasonPhrase} : {Truncate(error, 500)}",
+                $"The LLM server answered {(int)response.StatusCode} {response.ReasonPhrase}: {Truncate(error, 500)}");
         }
 
         return response;

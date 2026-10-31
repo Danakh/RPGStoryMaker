@@ -1,3 +1,4 @@
+using Rpg.Localization;
 using Rpg.Rules.Abilities;
 using Rpg.Rules.Checks;
 using Rpg.Rules.Conditions;
@@ -11,7 +12,7 @@ public class D20TestTests
     {
         var setup = new D20TestSetup(spec);
         foreach (var (source, value) in modifiers)
-            setup.AddModifier(source, value);
+            setup.AddModifier(LocalizedText.Invariant(source), value);
         return setup;
     }
 
@@ -88,7 +89,7 @@ public class D20TestTests
     {
         var setup = Setup(D20TestSpec.Check(Ability.Dexterity));
         foreach (var (mode, i) in sources.Select((m, i) => (m, i)))
-            setup.AddAdvantage($"source {i}", mode);
+            setup.AddAdvantage(LocalizedText.Invariant($"source {i}"), mode);
 
         Assert.Equal(expected, setup.EffectiveMode);
     }
@@ -97,7 +98,7 @@ public class D20TestTests
     public void EffectiveMode_IncludesSituationalMode()
     {
         var setup = Setup(D20TestSpec.Check(Ability.Dexterity) with { Situational = RollMode.Advantage });
-        setup.AddAdvantage("Empoisonné", RollMode.Disadvantage);
+        setup.AddAdvantage(LocalizedText.Invariant("Empoisonné"), RollMode.Disadvantage);
 
         Assert.Equal(RollMode.Normal, setup.EffectiveMode);
     }
@@ -108,7 +109,7 @@ public class D20TestTests
     public void Resolve_AdvantageRollsTwoDice(RollMode mode, int first, int second, int kept)
     {
         var setup = Setup(D20TestSpec.Check(Ability.Dexterity));
-        setup.AddAdvantage("test", mode);
+        setup.AddAdvantage(LocalizedText.Invariant("test"), mode);
 
         var result = D20TestResolver.Resolve(setup, new FixedRandomSource(first, second));
 
@@ -121,7 +122,7 @@ public class D20TestTests
     public void Resolve_RerollNaturalOnes_ReplacesTheOne()
     {
         var setup = Setup(D20TestSpec.Check(Ability.Dexterity));
-        setup.RerollNaturalOnesSource = "Chance";
+        setup.RerollNaturalOnesSource = LocalizedText.Invariant("Chance");
         var random = new FixedRandomSource(1, 14);
 
         var result = D20TestResolver.Resolve(setup, random);
@@ -136,8 +137,8 @@ public class D20TestTests
     public void Resolve_RerollNaturalOnes_WithDisadvantage_RerollsOnlyTheOne()
     {
         var setup = Setup(D20TestSpec.Check(Ability.Dexterity));
-        setup.RerollNaturalOnesSource = "Chance";
-        setup.AddAdvantage("Empoisonné", RollMode.Disadvantage);
+        setup.RerollNaturalOnesSource = LocalizedText.Invariant("Chance");
+        setup.AddAdvantage(LocalizedText.Invariant("Empoisonné"), RollMode.Disadvantage);
 
         // First die 1 → rerolled into 9; second die 12. Disadvantage keeps 9.
         var result = D20TestResolver.Resolve(setup, new FixedRandomSource(1, 9, 12));
@@ -159,7 +160,7 @@ public class D20TestTests
     public void Resolve_AutoFail_StillRollsButFails()
     {
         var setup = Setup(D20TestSpec.Save(Ability.Dexterity, dc: 5), ("DEX", 5));
-        setup.AutoFailSources.Add("Paralysé");
+        setup.AutoFailSources.Add(LocalizedText.Invariant("Paralysé"));
 
         var result = D20TestResolver.Resolve(setup, new FixedRandomSource(20));
 

@@ -1,4 +1,5 @@
 using Rpg.Content;
+using Rpg.Localization;
 using Rpg.Rules.Abilities;
 using Rpg.Rules.Characters;
 using Rpg.Rules.Definitions;
@@ -13,7 +14,7 @@ public class CharacterWizardTests
     private static (CharacterSheet Sheet, string Transcript) Run(params string[] answers)
     {
         var output = new StringWriter();
-        var wizard = new CharacterWizard(Catalog, new StringReader(string.Join('\n', answers) + '\n'), output, new SeededRandomSource(42));
+        var wizard = new CharacterWizard(Catalog, new StringReader(string.Join('\n', answers) + '\n'), output, new SeededRandomSource(42), Language.French);
         return (wizard.Run("pip"), output.ToString());
     }
 
@@ -99,6 +100,6 @@ public class CharacterWizardTests
     [Fact]
     public void Run_EndOfInput_Throws()
     {
-        Assert.Throws<InvalidOperationException>(() => Run("Pip", "4"));
+        Assert.Throws<LocalizedException>(() => Run("Pip", "4"));
     }
 }

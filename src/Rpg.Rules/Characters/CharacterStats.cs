@@ -1,3 +1,4 @@
+using Rpg.Localization;
 using Rpg.Rules.Abilities;
 using Rpg.Rules.Checks;
 using Rpg.Rules.Conditions;
@@ -8,7 +9,7 @@ using Rpg.Rules.Text;
 namespace Rpg.Rules.Characters;
 
 /// <summary>A feature, trait or feat as displayed on the character sheet.</summary>
-public sealed record FeatureEntry(string Name, string Description, string Source);
+public sealed record FeatureEntry(LocalizedText Name, LocalizedText Description, LocalizedText Source);
 
 public sealed record ArmorClassBreakdown(int Total, IReadOnlyList<D20Modifier> Parts);
 
@@ -45,13 +46,14 @@ public sealed class CharacterStats
     public HashSet<WeaponCategory> WeaponCategories { get; } = [];
     public HashSet<string> WeaponIds { get; } = [];
     public HashSet<WeaponProperty> MartialWeaponsWithAnyProperty { get; } = [];
+    /// <summary>Weapon kinds (see <see cref="WeaponDefinition.Kind"/>) whose mastery property the character can use.</summary>
     public HashSet<string> WeaponMasteries { get; } = [];
     public HashSet<string> ToolProficiencies { get; } = [];
     public HashSet<string> Languages { get; } = [];
     public HashSet<DamageType> Resistances { get; } = [];
-    public Dictionary<Condition, string> SaveAdvantageAgainst { get; } = [];
-    public string? RerollNaturalOnesSource { get; internal set; }
-    public List<(SkillBonusFromAbilityGrant Grant, string Source)> SkillBonuses { get; } = [];
+    public Dictionary<Condition, LocalizedText> SaveAdvantageAgainst { get; } = [];
+    public LocalizedText? RerollNaturalOnesSource { get; internal set; }
+    public List<(SkillBonusFromAbilityGrant Grant, LocalizedText Source)> SkillBonuses { get; } = [];
     public List<string> Feats { get; } = [];
     public List<FeatureEntry> Features { get; } = [];
 
@@ -59,7 +61,7 @@ public sealed class CharacterStats
     public ArmorDefinition? UntrainedArmor { get; internal set; }
     public ArmorDefinition? EquippedArmor { get; internal set; }
     public ArmorDefinition? EquippedShield { get; internal set; }
-    public List<string> Warnings { get; } = [];
+    public List<LocalizedText> Warnings { get; } = [];
 
     public decimal CarriedWeight { get; internal set; }
     /// <summary>Strength × 15 lb for Small and Medium creatures.</summary>
@@ -112,7 +114,7 @@ public sealed class CharacterStats
         }
 
         if (UntrainedArmor is not null && spec.Ability is Ability.Strength or Ability.Dexterity)
-            setup.AddAdvantage($"{UntrainedArmor.Name} (non maîtrisée)", RollMode.Disadvantage);
+            setup.AddAdvantage(LocalizedText.Create(l => $"{UntrainedArmor.Name[l]} ({l.Pick("non maîtrisée", "untrained")})"), RollMode.Disadvantage);
 
         setup.RerollNaturalOnesSource = RerollNaturalOnesSource;
 

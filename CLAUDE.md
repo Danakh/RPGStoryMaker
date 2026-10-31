@@ -4,9 +4,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Solo tabletop RPG on the **SRD 5.2 rules (CC-BY-4.0)**: an LLM acts as game master, a deterministic C# rules engine arbitrates everything else. Web UI for play, CLI for testing. French-language product (UI, prompts, user-facing messages); code identifiers and comments in English.
+Solo tabletop RPG on the **SRD 5.2.1 rules (CC-BY-4.0)**: an LLM acts as game master, a deterministic C# rules engine arbitrates everything else. Web UI for play, CLI for testing. **Bilingual product, French and English**; code identifiers, comments and developer-facing messages (logs, content validation, programming errors) in English.
 
 Roadmap, validated design decisions and phase checklist: **`docs/ROADMAP.md`** — keep its checkboxes up to date when completing work. The previous prototype (RPGStoryMaker) was replaced; it remains in git history (commit `e2c6e66`).
+
+## Localization rules (French / English)
+
+- Reference documents: `docs/SRD_CC_v5.2.1.pdf` (English) and `docs/FR_SRD_CC_v5.2.1.pdf` (official French translation). **Always use the exact terms of each document** (e.g. Insight = « Intuition », Quarterstaff = « Bâton de combat », Weapon Mastery = « Bottes d’arme »). Extract text with `pdftotext -raw -enc UTF-8` to look terms up. Units follow each document: feet/pounds/GP in English, meters/kilograms/po in French (5 ft = 1,50 m, 1 lb = 0,5 kg).
+- Libraries never return user-facing `string`s: they return `LocalizedText` (`Rpg.Localization`) and throw `LocalizedException`; only the presentation layer (CLI `SheetFormatter`/commands, server endpoints, web components) picks a `Language`. Build composite texts with `LocalizedText.Create(l => l.Pick(fr, en))`. `LocalizedText.ToString()` shows both languages on purpose — seeing "x | y" in output means a language was not chosen.
+- Content JSON: every name/description/prompt is `{ "fr": "…", "en": "…" }`; a missing translation fails at load time.
+- CLI: `--lang fr|en` or `RPG_LANG` (default fr). Server: `?lang=` then `Accept-Language`. Web: `UiLanguage` service + `LocalizedComponent` base class (`T(fr, en)`).
 
 **Core rule — the engine arbitrates, the LLM narrates.** The LLM never computes game results or mutates state; it emits structured intents (JSON) that the engine validates and resolves. All randomness goes through `IRandomSource` so games are reproducible from a seed.
 
@@ -14,14 +21,15 @@ Roadmap, validated design decisions and phase checklist: **`docs/ROADMAP.md`** �
 
 | Project | Role |
 |---|---|
-| `src/Rpg.Rules` | Pure rules engine: no I/O, no LLM, no dependencies (dice, checks, conditions, content definitions, characters) |
+| `src/Rpg.Localization` | `Language`, `LocalizedText`, `LocalizedException`; no dependencies |
+| `src/Rpg.Rules` | Pure rules engine: no I/O, no LLM, depends only on Rpg.Localization (dice, checks, conditions, content definitions, characters) |
 | `src/Rpg.Content` | SRD content as embedded JSON + loader + validator → `RulesCatalog` |
 | `src/Rpg.AI` | `ILlmProvider` abstraction, `OpenAiCompatibleProvider`, `ScriptedProvider`, `LlmPresets` |
 | `src/Rpg.Contracts` | DTOs shared by server and web client (no logic) |
 | `src/Rpg.Server` | ASP.NET Core minimal API (`Endpoints.cs`), hosts `Rpg.Web`; binds http://localhost:5000 |
 | `src/Rpg.Web` | Blazor WebAssembly client, same origin as the API (no CORS) |
 | `src/Rpg.Cli` | Console client, assembly name `rpg` |
-| `tests/Rpg.*.Tests` | xUnit (Rules, Content, AI, Cli); no test may require a running model |
+| `tests/Rpg.*.Tests` | xUnit (Localization, Rules, Content, AI, Cli); no test may require a running model |
 
 Planned (see roadmap): `Rpg.Game` (session, event log, game loop).
 
@@ -41,6 +49,7 @@ dotnet run --project src/Rpg.Server
 dotnet run --project src/Rpg.Cli -- roll 1d20+5 --adv --seed 42
 dotnet run --project src/Rpg.Cli -- character create            # interactive, saves to ./saves/characters
 dotnet run --project src/Rpg.Cli -- check Thorin discrétion --dc 15
+dotnet run --project src/Rpg.Cli -- check Thorin stealth --dc 15 --lang en
 dotnet run --project src/Rpg.Cli -- save Thorin CON --dc 12 --against empoisonné
 dotnet run --project src/Rpg.Cli -- llm ping --preset lmstudio
 dotnet run --project src/Rpg.Cli -- llm chat "Bonjour" --model qwen3:14b --stream
@@ -62,7 +71,7 @@ The character wizard (`Rpg.Cli/CharacterWizard.cs`) reads answers line by line: 
 - `Conditions/`: `Condition` enum, `ConditionState` (set + exhaustion 0–6), `ConditionRules.ApplyToOwnTest`.
 - `Definitions/`: content types deserialized from JSON (items, species, backgrounds, classes, feats, languages) and **`Grant`** — polymorphic (`"kind"` discriminator) data-driven effects. New rules = new grant kind handled in `CharacterEvaluator.GrantWalker`, not per-feature code. `ChoiceGrant`s carry a globally unique `ChoiceId` (validated).
 - `Characters/`: `CharacterSheet` = persisted player decisions + mutable state only (choices keyed by `ChoiceId`, base scores, background increases, inventory, purse, HP, conditions). `CharacterEvaluator.Evaluate(sheet, catalog)` → `CharacterEvaluation { Stats, PendingChoices, Errors }`; never store derived values. `CharacterStats.BuildTest(spec)` gathers every modifier for a d20 test. `CharacterCreation`: starting equipment (packs unpacked, `@choice:<choiceId>` item refs), auto-equip, full HP. `AbilityScoreGeneration`: standard array, point buy, 4d6kh3.
-- `Text/RulesText`: French display names, lenient parsing (FR/EN, accents ignored), ft→m and lb→kg conventions.
+- `Text/RulesText`: official FR/EN terms of both SRDs, lenient parsing (either language, accents ignored), per-language units (`Distance`, `Weight`; `Money.Format(language)`).
 
 ### Content (`Rpg.Content`)
 - `Data/*.json` embedded resources (camelCase, enums camelCase). `ContentLoader.LoadSrd()` (cached) deserializes and runs `ContentValidator` (cross-references, unique choice ids) — invalid content throws at load. Subset for now: 4 species, 4 backgrounds, 4 classes at level 1. Values must be checked against the official SRD 5.2.1 (see roadmap debts).
@@ -79,7 +88,7 @@ The character wizard (`Rpg.Cli/CharacterWizard.cs`) reads answers line by line: 
 
 ## Content licensing
 
-Only SRD 5.2 content (CC-BY-4.0) may be added, with attribution. Never use the "D&D" trademark in product naming; "compatible with fifth edition" is acceptable.
+Only SRD 5.2.1 content (CC-BY-4.0) may be added, with the official attribution statement (README, web footer) in both languages. Never use the "D&D" trademark in product naming; "compatible with fifth edition" is acceptable.
 
 ## Local models
 

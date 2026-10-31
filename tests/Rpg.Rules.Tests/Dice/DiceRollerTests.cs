@@ -1,3 +1,4 @@
+using Rpg.Localization;
 using Rpg.Rules.Dice;
 
 namespace Rpg.Rules.Tests.Dice;
@@ -10,7 +11,8 @@ public class DiceRollerTests
         var result = new DiceRoller(new FixedRandomSource(3, 5, 2)).Roll("2d6+1d4-1");
 
         Assert.Equal(3 + 5 + 2 - 1, result.Total);
-        Assert.Equal("2d6+1d4-1 : [3, 5] + [2] - 1 = 9", result.Describe());
+        Assert.Equal("2d6+1d4-1 : [3, 5] + [2] - 1 = 9", result.Describe(Language.French));
+        Assert.Equal("2d6+1d4-1: [3, 5] + [2] - 1 = 9", result.Describe(Language.English));
     }
 
     [Fact]
@@ -28,7 +30,7 @@ public class DiceRollerTests
 
         Assert.Equal(12, result.Total);
         Assert.Equal([true, true, false, true], result.Terms[0].Dice.Select(d => d.Kept));
-        Assert.Equal("4d6kh3 : [2, 6, (1), 4] = 12", result.Describe());
+        Assert.Equal("4d6kh3 : [2, 6, (1), 4] = 12", result.Describe(Language.French));
     }
 
     [Fact]
@@ -62,7 +64,8 @@ public class DiceRollerTests
 
         Assert.Equal(18 + 6, result.Total);
         Assert.Single(result.Terms[1].Dice);
-        Assert.Equal("1d20+1d6 (avantage) : [18, (4)] + [6] = 24", result.Describe());
+        Assert.Equal("1d20+1d6 (Avantage) : [18, (4)] + [6] = 24", result.Describe(Language.French));
+        Assert.Equal("1d20+1d6 (Advantage): [18, (4)] + [6] = 24", result.Describe(Language.English));
     }
 
     [Theory]
@@ -72,7 +75,7 @@ public class DiceRollerTests
     public void Roll_AdvantageWithoutSingleD20_Throws(string expression)
     {
         var roller = new DiceRoller(new SeededRandomSource(1));
-        Assert.Throws<InvalidOperationException>(() => roller.Roll(expression, RollMode.Advantage));
+        Assert.Throws<LocalizedException>(() => roller.Roll(expression, RollMode.Advantage));
     }
 
     [Theory]
@@ -106,7 +109,7 @@ public class DiceRollerTests
         var b = new DiceRoller(new SeededRandomSource(123));
 
         for (int i = 0; i < 50; i++)
-            Assert.Equal(a.Roll("1d20+1d8", RollMode.Advantage).Describe(), b.Roll("1d20+1d8", RollMode.Advantage).Describe());
+            Assert.Equal(a.Roll("1d20+1d8", RollMode.Advantage).Describe(Language.English), b.Roll("1d20+1d8", RollMode.Advantage).Describe(Language.English));
     }
 
     [Theory]

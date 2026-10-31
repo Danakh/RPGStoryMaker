@@ -40,7 +40,7 @@ public static class ContentLoader
 
         var errors = ContentValidator.Validate(catalog);
         if (errors.Count > 0)
-            throw new InvalidDataException("Contenu SRD invalide :\n- " + string.Join("\n- ", errors));
+            throw new InvalidDataException("Invalid SRD content:\n- " + string.Join("\n- ", errors));
         return catalog;
     }
 
@@ -48,15 +48,15 @@ public static class ContentLoader
     {
         var resourceName = $"Rpg.Content.Data.{fileName}";
         using var stream = typeof(ContentLoader).Assembly.GetManifestResourceStream(resourceName)
-            ?? throw new InvalidDataException($"Ressource de contenu introuvable : {resourceName}.");
+            ?? throw new InvalidDataException($"Content resource not found: {resourceName}.");
         try
         {
             return JsonSerializer.Deserialize<T>(stream, JsonOptions)
-                ?? throw new InvalidDataException($"{fileName} est vide.");
+                ?? throw new InvalidDataException($"{fileName} is empty.");
         }
         catch (JsonException ex)
         {
-            throw new InvalidDataException($"{fileName} : {ex.Message}", ex);
+            throw new InvalidDataException($"{fileName}: {ex.Message}", ex);
         }
     }
 }

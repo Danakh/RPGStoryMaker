@@ -1,6 +1,6 @@
 # Feuille de route — JdR solo sur les règles SRD 5e
 
-Jeu de rôle solo, jouable dans le navigateur et testable en ligne de commande. Un LLM tient le rôle de MJ ; un **moteur de règles déterministe** (SRD 5.2, CC-BY-4.0) arbitre tout le reste. Pas d'autres joueurs (ni humains ni IA) pour l'instant.
+Jeu de rôle solo, jouable dans le navigateur et testable en ligne de commande. Un LLM tient le rôle de MJ ; un **moteur de règles déterministe** (SRD 5.2.1, CC-BY-4.0) arbitre tout le reste. Pas d'autres joueurs (ni humains ni IA) pour l'instant. **Bilingue français / anglais** avec les termes officiels de chaque version du SRD.
 
 ## Principe directeur : le moteur arbitre, le LLM raconte
 
@@ -19,7 +19,7 @@ Le LLM ne calcule jamais rien et ne modifie jamais l'état directement. Il émet
 
 ## Décisions validées
 
-1. **SRD 5.2** (règles 2024, CC-BY-4.0). Attribution obligatoire ; ne pas utiliser la marque « D&D » dans le nom du produit ; aucun contenu hors SRD.
+1. **SRD 5.2.1** (règles 2024, CC-BY-4.0) — sources de référence : `docs/SRD_CC_v5.2.1.pdf` (anglais) et `docs/FR_SRD_CC_v5.2.1.pdf` (« Document de Référence du Système 5.2.1 »). Attribution obligatoire ; ne pas utiliser la marque « D&D » dans le nom du produit ; aucun contenu hors SRD.
 2. **Combat en zones** (mêlée / proche / loin) d'abord ; grille tactique éventuelle plus tard.
 3. **Nouvelle solution** en remplacement du prototype RPGStoryMaker (toujours consultable dans l'historique git, commit `e2c6e66`).
 4. **LLM local via une API compatible OpenAI** (Ollama, LM Studio, llama.cpp server) ; les services en ligne passent par la même abstraction `ILlmProvider`.
@@ -27,6 +27,7 @@ Le LLM ne calcule jamais rien et ne modifie jamais l'état directement. Il émet
 ## Architecture
 
 ```
+src/Rpg.Localization Language, LocalizedText (fr + en), LocalizedException — aucune dépendance
 src/Rpg.Rules       Moteur de règles pur (aucune E/S, aucun LLM) — dés, tests, combat, sorts, effets
 src/Rpg.Content     Données SRD en JSON + loaders + validation
 src/Rpg.AI          ILlmProvider + providers + orchestration de l'agent MJ
@@ -71,7 +72,7 @@ Chaque phase se termine par quelque chose de jouable ou testable en CLI.
 - [x] CLI : `rpg content`, `rpg character create|list|show|delete|condition`, `rpg check`, `rpg save`
 
 **Simplifications et dettes connues (phase 1)**
-- Contenu saisi d'après le SRD 5.2 : **à vérifier contre le PDF officiel SRD 5.2.1** (valeurs et listes de compétences). Les noms français suivent l'usage courant, pas une traduction officielle vérifiée.
+- ~~Contenu à vérifier contre le SRD 5.2.1~~ : vérifié contre les deux PDF officiels (valeurs, listes de compétences, termes FR/EN) lors de la localisation. Corrections : prix du parchemin, poids des paquetages et de la boîte de jeux, focaliseur arcanique du Magicien.
 - Don Doué : compétences uniquement (pas d'outils) et non répétable.
 - Sorts (Incantation, Initié à la magie, sorts mineurs de lignage, Thaumaturge) : texte seulement → phase 5.
 - Munitions gérées par lots (« Flèches (20) ») ; décompte individuel en phase 3.
@@ -131,3 +132,13 @@ Chaque phase se termine par quelque chose de jouable ou testable en CLI.
 | Latence en inférence CPU | GPU recommandé, Ollama / LM Studio, streaming |
 | Contexte trop court | État structuré plutôt qu'historique brut, résumés, récupération à la demande |
 | Licence | Attribution CC-BY-4.0, pas de marque « D&D », aucun contenu hors SRD |
+
+## Localisation (français / anglais) ✅
+
+- [x] `Rpg.Localization` : `Language`, `LocalizedText` (JSON `{ "fr", "en" }`, les deux obligatoires), `LocalizedException`
+- [x] Le moteur ne produit jamais de chaîne utilisateur dans une langue figée : noms, erreurs, avertissements, invites de choix et sources de modificateurs sont des `LocalizedText` ; la couche de présentation choisit la langue
+- [x] Termes officiels de chaque SRD (`RulesText` : caractéristiques et abréviations, compétences, états, types de dégâts, tailles, propriétés et bottes d'arme) ; contenu JSON bilingue (objets, espèces, historiques, classes, dons, langues)
+- [x] Unités de chaque SRD : pieds / livres / GP en anglais, mètres / kilos / po en français
+- [x] CLI : `--lang fr|en` (ou `RPG_LANG`) ; saisie des termes dans l'une ou l'autre langue
+- [x] Serveur : langue par `?lang=` ou `Accept-Language` ; Web : sélecteur FR/EN, envoi de `Accept-Language`
+- Règle pour la suite : **tout nouveau texte visible (contenu, moteur, CLI, web, prompts du MJ) existe dans les deux langues**, avec la terminologie des deux PDF. Les prompts du MJ (phase 2) seront écrits dans la langue de la partie.

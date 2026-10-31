@@ -10,7 +10,7 @@ public class ContentLoaderTests
     public void LoadSrd_LoadsAllContentAndPassesValidation()
     {
         Assert.Empty(ContentValidator.Validate(Catalog));
-        Assert.Equal(38, Catalog.ItemsOf<WeaponDefinition>().Count());
+        Assert.Equal(38, Catalog.ItemsOf<WeaponDefinition>().Count(w => w.WeaponKind is null));
         Assert.Equal(13, Catalog.ItemsOf<ArmorDefinition>().Count());
         Assert.Equal(["dwarf", "elf", "halfling", "human"], Catalog.Species.Keys.Order());
         Assert.Equal(["acolyte", "criminal", "sage", "soldier"], Catalog.Backgrounds.Keys.Order());
@@ -22,7 +22,7 @@ public class ContentLoaderTests
     {
         var longbow = Catalog.Item<WeaponDefinition>("longbow");
 
-        Assert.Equal("Arc long", longbow.Name);
+        Assert.Equal(("Arc long", "Longbow"), (longbow.Name.French, longbow.Name.English));
         Assert.Equal(WeaponCategory.Martial, longbow.Category);
         Assert.True(longbow.Ranged);
         Assert.Equal("1d8", longbow.Damage);

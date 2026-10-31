@@ -1,153 +1,215 @@
 using System.Globalization;
 using System.Text;
+using Rpg.Localization;
 using Rpg.Rules.Abilities;
 using Rpg.Rules.Conditions;
 using Rpg.Rules.Definitions;
+using Rpg.Rules.Dice;
 
 namespace Rpg.Rules.Text;
 
-/// <summary>French display names for rule enums, and lenient parsing (French or English, accents and case ignored).</summary>
+/// <summary>
+/// Official rule terms of SRD 5.2.1 in English and in its French translation ("Document de Référence du Système 5.2.1"),
+/// unit formatting per language (feet/pounds in English, meters/kilograms in French, as in each SRD),
+/// and lenient parsing of terms typed in either language.
+/// </summary>
 public static class RulesText
 {
-    public const string Exhaustion = "Épuisement";
-    public const string ProficiencyBonus = "Maîtrise";
-    public const string Expertise = "Expertise";
+    private static LocalizedText L(string french, string english) => new(french, english);
 
-    public static string Name(Ability ability) => ability switch
+    public static readonly LocalizedText ProficiencyBonus = L("Maîtrise", "Proficiency");
+    public static readonly LocalizedText Expertise = L("Expertise", "Expertise");
+    public static readonly LocalizedText Exhaustion = L("Épuisement", "Exhaustion");
+    public static readonly LocalizedText Unarmored = L("Sans armure", "Unarmored");
+
+    public static LocalizedText Name(Ability ability) => ability switch
     {
-        Ability.Strength => "Force",
-        Ability.Dexterity => "Dextérité",
-        Ability.Constitution => "Constitution",
-        Ability.Intelligence => "Intelligence",
-        Ability.Wisdom => "Sagesse",
-        Ability.Charisma => "Charisme",
-        _ => ability.ToString(),
+        Ability.Strength => L("Force", "Strength"),
+        Ability.Dexterity => L("Dextérité", "Dexterity"),
+        Ability.Constitution => L("Constitution", "Constitution"),
+        Ability.Intelligence => L("Intelligence", "Intelligence"),
+        Ability.Wisdom => L("Sagesse", "Wisdom"),
+        Ability.Charisma => L("Charisme", "Charisma"),
+        _ => throw new ArgumentOutOfRangeException(nameof(ability)),
     };
 
-    public static string Abbreviation(Ability ability) => ability switch
+    /// <summary>As written in stat blocks: For/Str, Dex, Con, Int, Sag/Wis, Cha.</summary>
+    public static LocalizedText Abbreviation(Ability ability) => ability switch
     {
-        Ability.Strength => "FOR",
-        Ability.Dexterity => "DEX",
-        Ability.Constitution => "CON",
-        Ability.Intelligence => "INT",
-        Ability.Wisdom => "SAG",
-        Ability.Charisma => "CHA",
-        _ => ability.ToString(),
+        Ability.Strength => L("For", "Str"),
+        Ability.Dexterity => L("Dex", "Dex"),
+        Ability.Constitution => L("Con", "Con"),
+        Ability.Intelligence => L("Int", "Int"),
+        Ability.Wisdom => L("Sag", "Wis"),
+        Ability.Charisma => L("Cha", "Cha"),
+        _ => throw new ArgumentOutOfRangeException(nameof(ability)),
     };
 
-    public static string Name(Skill skill) => skill switch
+    public static LocalizedText Name(Skill skill) => skill switch
     {
-        Skill.Acrobatics => "Acrobaties",
-        Skill.AnimalHandling => "Dressage",
-        Skill.Arcana => "Arcanes",
-        Skill.Athletics => "Athlétisme",
-        Skill.Deception => "Tromperie",
-        Skill.History => "Histoire",
-        Skill.Insight => "Perspicacité",
-        Skill.Intimidation => "Intimidation",
-        Skill.Investigation => "Investigation",
-        Skill.Medicine => "Médecine",
-        Skill.Nature => "Nature",
-        Skill.Perception => "Perception",
-        Skill.Performance => "Représentation",
-        Skill.Persuasion => "Persuasion",
-        Skill.Religion => "Religion",
-        Skill.SleightOfHand => "Escamotage",
-        Skill.Stealth => "Discrétion",
-        Skill.Survival => "Survie",
-        _ => skill.ToString(),
+        Skill.Acrobatics => L("Acrobaties", "Acrobatics"),
+        Skill.AnimalHandling => L("Dressage", "Animal Handling"),
+        Skill.Arcana => L("Arcanes", "Arcana"),
+        Skill.Athletics => L("Athlétisme", "Athletics"),
+        Skill.Deception => L("Tromperie", "Deception"),
+        Skill.History => L("Histoire", "History"),
+        Skill.Insight => L("Intuition", "Insight"),
+        Skill.Intimidation => L("Intimidation", "Intimidation"),
+        Skill.Investigation => L("Investigation", "Investigation"),
+        Skill.Medicine => L("Médecine", "Medicine"),
+        Skill.Nature => L("Nature", "Nature"),
+        Skill.Perception => L("Perception", "Perception"),
+        Skill.Performance => L("Représentation", "Performance"),
+        Skill.Persuasion => L("Persuasion", "Persuasion"),
+        Skill.Religion => L("Religion", "Religion"),
+        Skill.SleightOfHand => L("Escamotage", "Sleight of Hand"),
+        Skill.Stealth => L("Discrétion", "Stealth"),
+        Skill.Survival => L("Survie", "Survival"),
+        _ => throw new ArgumentOutOfRangeException(nameof(skill)),
     };
 
-    public static string Name(Condition condition) => condition switch
+    public static LocalizedText Name(Condition condition) => condition switch
     {
-        Condition.Blinded => "Aveuglé",
-        Condition.Charmed => "Charmé",
-        Condition.Deafened => "Assourdi",
-        Condition.Frightened => "Effrayé",
-        Condition.Grappled => "Agrippé",
-        Condition.Incapacitated => "Neutralisé",
-        Condition.Invisible => "Invisible",
-        Condition.Paralyzed => "Paralysé",
-        Condition.Petrified => "Pétrifié",
-        Condition.Poisoned => "Empoisonné",
-        Condition.Prone => "À terre",
-        Condition.Restrained => "Entravé",
-        Condition.Stunned => "Étourdi",
-        Condition.Unconscious => "Inconscient",
-        _ => condition.ToString(),
+        Condition.Blinded => L("Aveuglé", "Blinded"),
+        Condition.Charmed => L("Charmé", "Charmed"),
+        Condition.Deafened => L("Assourdi", "Deafened"),
+        Condition.Frightened => L("Effrayé", "Frightened"),
+        Condition.Grappled => L("Agrippé", "Grappled"),
+        Condition.Incapacitated => L("Neutralisé", "Incapacitated"),
+        Condition.Invisible => L("Invisible", "Invisible"),
+        Condition.Paralyzed => L("Paralysé", "Paralyzed"),
+        Condition.Petrified => L("Pétrifié", "Petrified"),
+        Condition.Poisoned => L("Empoisonné", "Poisoned"),
+        Condition.Prone => L("À terre", "Prone"),
+        Condition.Restrained => L("Entravé", "Restrained"),
+        Condition.Stunned => L("Étourdi", "Stunned"),
+        Condition.Unconscious => L("Inconscient", "Unconscious"),
+        _ => throw new ArgumentOutOfRangeException(nameof(condition)),
     };
 
-    public static string Name(DamageType type) => type switch
+    /// <summary>As used after a damage amount: "1d8 tranchants" / "1d8 Slashing".</summary>
+    public static LocalizedText Name(DamageType type) => type switch
     {
-        DamageType.Acid => "acide",
-        DamageType.Bludgeoning => "contondant",
-        DamageType.Cold => "froid",
-        DamageType.Fire => "feu",
-        DamageType.Force => "force",
-        DamageType.Lightning => "foudre",
-        DamageType.Necrotic => "nécrotique",
-        DamageType.Piercing => "perforant",
-        DamageType.Poison => "poison",
-        DamageType.Psychic => "psychique",
-        DamageType.Radiant => "radiant",
-        DamageType.Slashing => "tranchant",
-        DamageType.Thunder => "tonnerre",
-        _ => type.ToString(),
+        DamageType.Acid => L("acide", "Acid"),
+        DamageType.Bludgeoning => L("contondants", "Bludgeoning"),
+        DamageType.Cold => L("froid", "Cold"),
+        DamageType.Fire => L("feu", "Fire"),
+        DamageType.Force => L("force", "Force"),
+        DamageType.Lightning => L("foudre", "Lightning"),
+        DamageType.Necrotic => L("nécrotiques", "Necrotic"),
+        DamageType.Piercing => L("perforants", "Piercing"),
+        DamageType.Poison => L("poison", "Poison"),
+        DamageType.Psychic => L("psychiques", "Psychic"),
+        DamageType.Radiant => L("radiants", "Radiant"),
+        DamageType.Slashing => L("tranchants", "Slashing"),
+        DamageType.Thunder => L("tonnerre", "Thunder"),
+        _ => throw new ArgumentOutOfRangeException(nameof(type)),
     };
 
-    public static string Name(ArmorCategory category) => category switch
+    public static LocalizedText Name(Size size) => size switch
     {
-        ArmorCategory.Light => "armures légères",
-        ArmorCategory.Medium => "armures intermédiaires",
-        ArmorCategory.Heavy => "armures lourdes",
-        ArmorCategory.Shield => "boucliers",
-        _ => category.ToString(),
+        Size.Tiny => L("Très petite (TP)", "Tiny"),
+        Size.Small => L("Petite (P)", "Small"),
+        Size.Medium => L("Moyenne (M)", "Medium"),
+        Size.Large => L("Grande (G)", "Large"),
+        Size.Huge => L("Très grande (TG)", "Huge"),
+        Size.Gargantuan => L("Gigantesque (Gig)", "Gargantuan"),
+        _ => throw new ArgumentOutOfRangeException(nameof(size)),
     };
 
-    public static string Name(WeaponCategory category) => category switch
+    public static LocalizedText Name(ArmorCategory category) => category switch
     {
-        WeaponCategory.Simple => "armes courantes",
-        WeaponCategory.Martial => "armes de guerre",
-        _ => category.ToString(),
+        ArmorCategory.Light => L("armures légères", "Light armor"),
+        ArmorCategory.Medium => L("armures intermédiaires", "Medium armor"),
+        ArmorCategory.Heavy => L("armures lourdes", "Heavy armor"),
+        ArmorCategory.Shield => L("boucliers", "Shields"),
+        _ => throw new ArgumentOutOfRangeException(nameof(category)),
     };
 
-    public static string Name(Size size) => size switch
+    public static LocalizedText Name(WeaponCategory category) => category switch
     {
-        Size.Tiny => "Très petite",
-        Size.Small => "Petite",
-        Size.Medium => "Moyenne",
-        Size.Large => "Grande",
-        Size.Huge => "Très grande",
-        Size.Gargantuan => "Gigantesque",
-        _ => size.ToString(),
+        WeaponCategory.Simple => L("armes courantes", "Simple weapons"),
+        WeaponCategory.Martial => L("armes de guerre", "Martial weapons"),
+        _ => throw new ArgumentOutOfRangeException(nameof(category)),
     };
 
-    /// <summary>Feet to meters with the French tabletop convention (5 ft = 1.5 m).</summary>
-    public static string Distance(int feet) => $"{(feet * 0.3).ToString("0.#", CultureInfo.GetCultureInfo("fr-FR"))} m";
+    public static LocalizedText Name(WeaponProperty property) => property switch
+    {
+        WeaponProperty.Ammunition => L("Munitions", "Ammunition"),
+        WeaponProperty.Finesse => L("Finesse", "Finesse"),
+        WeaponProperty.Heavy => L("Lourde", "Heavy"),
+        WeaponProperty.Light => L("Légère", "Light"),
+        WeaponProperty.Loading => L("Chargement", "Loading"),
+        WeaponProperty.Range => L("Portée", "Range"),
+        WeaponProperty.Reach => L("Allonge", "Reach"),
+        WeaponProperty.Thrown => L("Lancer", "Thrown"),
+        WeaponProperty.TwoHanded => L("Deux mains", "Two-Handed"),
+        WeaponProperty.Versatile => L("Polyvalente", "Versatile"),
+        _ => throw new ArgumentOutOfRangeException(nameof(property)),
+    };
 
-    /// <summary>Pounds to kilograms with the French tabletop convention (1 lb = 0.5 kg).</summary>
-    public static string Weight(decimal pounds) => $"{(pounds / 2).ToString("0.##", CultureInfo.GetCultureInfo("fr-FR"))} kg";
+    public static LocalizedText Name(WeaponMastery mastery) => mastery switch
+    {
+        WeaponMastery.Cleave => L("Enchaînement", "Cleave"),
+        WeaponMastery.Graze => L("Écorchure", "Graze"),
+        WeaponMastery.Nick => L("Coup double", "Nick"),
+        WeaponMastery.Push => L("Poussée", "Push"),
+        WeaponMastery.Sap => L("Sape", "Sap"),
+        WeaponMastery.Slow => L("Ralentissement", "Slow"),
+        WeaponMastery.Topple => L("Renversement", "Topple"),
+        WeaponMastery.Vex => L("Ouverture", "Vex"),
+        _ => throw new ArgumentOutOfRangeException(nameof(mastery)),
+    };
+
+    public static LocalizedText Name(RollMode mode) => mode switch
+    {
+        RollMode.Advantage => L("Avantage", "Advantage"),
+        RollMode.Disadvantage => L("Désavantage", "Disadvantage"),
+        _ => L("normal", "normal"),
+    };
+
+    /// <summary>"9 m", "1,50 m", "10,50 m" in French (5 ft = 1,50 m as in the French SRD), "30 ft." in English.</summary>
+    public static string Distance(int feet, Language language)
+    {
+        if (language == Language.English)
+            return $"{feet} ft.";
+        var meters = feet * 0.3m;
+        return $"{meters.ToString(meters == decimal.Truncate(meters) ? "0" : "0.00", language.Culture())} m";
+    }
+
+    /// <summary>"2,5 kg", "0,5 kg", "250 g" in French (1 lb = 0,5 kg as in the French SRD), "5 lb." in English.</summary>
+    public static string Weight(decimal pounds, Language language)
+    {
+        if (language == Language.English)
+            return $"{pounds.ToString("0.##", language.Culture())} lb.";
+        var kilograms = pounds / 2;
+        return kilograms is > 0 and < 1 && kilograms != 0.5m
+            ? $"{(kilograms * 1000).ToString("0", language.Culture())} g"
+            : $"{kilograms.ToString("0.##", language.Culture())} kg";
+    }
 
     public static string Signed(int value) => value >= 0 ? $"+{value}" : $"−{-value}";
 
     public static bool TryParseAbility(string? text, out Ability ability) =>
-        TryParse(text, Enum.GetValues<Ability>(), a => [Name(a), Abbreviation(a), a.ToString(), a.ToString()[..3]], out ability);
+        TryParse(text, AbilityScores.All, a => [Name(a), Abbreviation(a)], out ability);
 
     public static bool TryParseSkill(string? text, out Skill skill) =>
-        TryParse(text, Skills.All, s => [Name(s), s.ToString()], out skill);
+        TryParse(text, Skills.All, s => [Name(s)], out skill);
 
     public static bool TryParseCondition(string? text, out Condition condition) =>
-        TryParse(text, Enum.GetValues<Condition>(), c => [Name(c), c.ToString()], out condition);
+        TryParse(text, Enum.GetValues<Condition>(), c => [Name(c)], out condition);
 
-    private static bool TryParse<T>(string? text, IEnumerable<T> values, Func<T, string[]> names, out T result)
+    /// <summary>Matches any language's term, or the enum name, ignoring case, accents and spacing.</summary>
+    private static bool TryParse<T>(string? text, IEnumerable<T> values, Func<T, LocalizedText[]> names, out T result) where T : struct, Enum
     {
-        result = default!;
+        result = default;
         if (string.IsNullOrWhiteSpace(text))
             return false;
         var key = Normalize(text);
         foreach (var value in values)
         {
-            if (names(value).Any(n => Normalize(n) == key))
+            var candidates = names(value).SelectMany(n => new[] { n.French, n.English }).Append(value.ToString());
+            if (candidates.Any(c => Normalize(c) == key))
             {
                 result = value;
                 return true;

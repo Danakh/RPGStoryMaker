@@ -1,12 +1,29 @@
 @inherits LayoutComponentBase
+@implements IDisposable
+@inject UiLanguage L
 
 <header class="app-header">
     <h1>RPG Solo</h1>
-    <span class="app-subtitle">Jeu de rôle solo, règles SRD 5e</span>
+    <span class="app-subtitle">@L.T("Jeu de rôle solo, compatible 5E", "Solo roleplaying game, 5E compatible")</span>
+    <span class="language-switch">
+        @foreach (var language in Languages.All)
+        {
+            <button class="@(language == L.Current ? "active" : "")" @onclick="() => L.Set(language)">@language.Code().ToUpperInvariant()</button>
+        }
+    </span>
 </header>
 <main class="app-main">
     @Body
 </main>
 <footer class="app-footer">
-    Ce projet utilise le System Reference Document 5 (CC-BY-4.0).
+    @L.T("Cette œuvre inclut du matériel issu du System Reference Document 5.2.1 (« SRD 5.2.1 ») de Wizards of the Coast LLC, disponible à l’adresse https://www.dndbeyond.com/srd. Le SRD 5.2.1 est régi par la Licence Creative Commons Attribution 4.0 International, disponible à l’adresse https://creativecommons.org/licenses/by/4.0/legalcode.",
+         "This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.")
 </footer>
+
+@code {
+    protected override void OnInitialized() => L.Changed += OnLanguageChanged;
+
+    private void OnLanguageChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => L.Changed -= OnLanguageChanged;
+}

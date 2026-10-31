@@ -76,7 +76,7 @@ public class CharacterBuildTests
 
         // Chain mail 16 + Defense 1, no Dexterity for heavy armor
         Assert.Equal(17, stats.ArmorClass.Total);
-        Assert.Equal("Cotte de mailles", stats.EquippedArmor!.Name);
+        Assert.Equal(("Cotte de mailles", "Chain Mail"), (stats.EquippedArmor!.Name.French, stats.EquippedArmor.Name.English));
         Assert.Empty(stats.Warnings);
 
         Assert.Equal(3 + 2, stats.SkillModifier(Skill.Athletics));   // Soldier skill
@@ -133,8 +133,8 @@ public class CharacterBuildTests
         var stats = CharacterEvaluator.Evaluate(weak, Catalog).Stats!;
 
         Assert.Equal(20, stats.Speed);
-        Assert.Contains(stats.Warnings, w => w.Contains("Force 13 requise"));
-        Assert.Contains(stats.Warnings, w => w.Contains("capacité")); // STR 8: 120 lb capacity
+        Assert.Contains(stats.Warnings, w => w.French.Contains("Force 13 requise"));
+        Assert.Contains(stats.Warnings, w => w.French.Contains("capacité")); // STR 8: 120 lb capacity
     }
 
     [Fact]
@@ -177,7 +177,7 @@ public class CharacterBuildTests
         // Stealth already comes from the Criminal background.
         var evaluation = CharacterEvaluator.Evaluate(HalflingRogue(["Acrobatics", "Perception", "Investigation", "Stealth"]), Catalog);
 
-        Assert.Contains(evaluation.Errors, e => e.Contains("Discrétion"));
+        Assert.Contains(evaluation.Errors, e => e.French.Contains("Discrétion"));
     }
 
     [Fact]
@@ -187,7 +187,7 @@ public class CharacterBuildTests
 
         var evaluation = CharacterEvaluator.Evaluate(sheet, Catalog);
 
-        Assert.Contains(evaluation.Errors, e => e.Contains("Arcana"));
+        Assert.Contains(evaluation.Errors, e => e.French.Contains("Arcana"));
     }
 
     [Fact]
@@ -224,7 +224,7 @@ public class CharacterBuildTests
         var evaluation = CharacterEvaluator.Evaluate(sheet, Catalog);
 
         // Celestial is a rare language: not allowed for the creation choice.
-        Assert.Contains(evaluation.Errors, e => e.Contains("celestial"));
+        Assert.Contains(evaluation.Errors, e => e.French.Contains("celestial"));
 
         evaluation = CharacterEvaluator.Evaluate(sheet.WithChoice("creation.languages", ["dwarvish", "elvish"]), Catalog);
         Assert.True(evaluation.IsComplete, string.Join("\n", evaluation.Errors));
@@ -262,7 +262,8 @@ public class CharacterBuildTests
         Assert.Equal(60, stats.Darkvision);
         Assert.Equal(6 + 2, stats.MaxHitPoints); // CON 14
         Assert.Equal(10 + 2, stats.ArmorClass.Total); // no armor
-        Assert.Equal(2, sheet.Inventory.Single(e => e.ItemId == "quarterstaff").Quantity); // class + background
+        Assert.Equal(1, sheet.Inventory.Single(e => e.ItemId == "quarterstaff").Quantity);        // Sage
+        Assert.Equal(1, sheet.Inventory.Single(e => e.ItemId == "arcane-focus-staff").Quantity);  // Wizard: Arcane Focus (Quarterstaff)
     }
 
     [Fact]
@@ -305,7 +306,7 @@ public class CharacterBuildTests
         var evaluation = CharacterEvaluator.Evaluate(HalflingRogue() with { ClassId = "bard" }, Catalog);
 
         Assert.Null(evaluation.Stats);
-        Assert.Contains(evaluation.Errors, e => e.Contains("bard"));
+        Assert.Contains(evaluation.Errors, e => e.French.Contains("bard"));
     }
 
     private sealed class SequenceRandom(params int[] values) : IRandomSource

@@ -1,3 +1,4 @@
+using Rpg.Localization;
 using Rpg.Rules.Abilities;
 using Rpg.Rules.Definitions;
 using Rpg.Rules.Dice;
@@ -59,9 +60,9 @@ public static class CharacterCreation
         var @class = catalog.Classes[sheet.ClassId];
         var background = catalog.Backgrounds[sheet.BackgroundId];
         var classOption = @class.Equipment.FirstOrDefault(o => o.Id == classOptionId)
-            ?? throw new ArgumentException($"Option d'équipement inconnue pour {@class.Name} : « {classOptionId} ».");
+            ?? throw UnknownOption(@class.Name, classOptionId);
         var backgroundOption = background.Equipment.FirstOrDefault(o => o.Id == backgroundOptionId)
-            ?? throw new ArgumentException($"Option d'équipement inconnue pour {background.Name} : « {backgroundOptionId} ».");
+            ?? throw UnknownOption(background.Name, backgroundOptionId);
 
         var quantities = new Dictionary<string, int>();
         foreach (var item in classOption.Items.Concat(backgroundOption.Items))
@@ -79,6 +80,10 @@ public static class CharacterCreation
         return AutoEquipArmor(equipped, catalog);
     }
 
+    private static LocalizedException UnknownOption(LocalizedText owner, string optionId) => new(LocalizedText.Create(l => l.Pick(
+        $"Option d'équipement inconnue pour {owner[l]} : « {optionId} ».",
+        $"Unknown equipment option for {owner[l]}: \"{optionId}\".")));
+
     private static string ResolveItemId(CharacterSheet sheet, string itemId)
     {
         if (!itemId.StartsWith(ChoiceItemPrefix, StringComparison.Ordinal))
@@ -86,13 +91,15 @@ public static class CharacterCreation
         var choiceId = itemId[ChoiceItemPrefix.Length..];
         return sheet.Choices.TryGetValue(choiceId, out var selection) && selection.Count == 1
             ? selection[0]
-            : throw new InvalidOperationException($"Le choix « {choiceId} » doit être fait avant de recevoir l'équipement de départ.");
+            : throw new LocalizedException(
+                $"Le choix « {choiceId} » doit être fait avant de recevoir l'équipement de départ.",
+                $"The choice \"{choiceId}\" must be made before receiving starting equipment.");
     }
 
     private static void AddUnpacked(RulesCatalog catalog, Dictionary<string, int> quantities, string itemId, int quantity)
     {
         if (!catalog.Items.TryGetValue(itemId, out var item))
-            throw new KeyNotFoundException($"Objet inconnu : « {itemId} ».");
+            throw new LocalizedException($"Objet inconnu : « {itemId} ».", $"Unknown item: \"{itemId}\".");
         if (item is PackDefinition pack)
         {
             foreach (var content in pack.Contents)

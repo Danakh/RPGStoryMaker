@@ -1,47 +1,88 @@
 [
   {
-    "id": "alert", "name": "Vigilant", "category": "origin",
-    "description": "Ajoutez votre bonus de maîtrise à l'initiative. Juste après votre jet d'initiative, vous pouvez échanger votre initiative avec celle d'un allié consentant."
+    "id": "alert", "category": "origin",
+    "name": { "en": "Alert", "fr": "Vigilant" },
+    "description": {
+      "en": "Initiative Proficiency: when you roll Initiative, you can add your Proficiency Bonus to the roll. Initiative Swap: immediately after you roll Initiative, you can swap your Initiative with the Initiative of one willing ally in the same combat (not if you or the ally has the Incapacitated condition).",
+      "fr": "Maîtrise de l’Initiative : lorsque vous jouez l’Initiative, ajoutez votre bonus de maîtrise au jet. Échange d’Initiative : aussitôt après avoir joué l’Initiative, vous pouvez échanger votre Initiative avec celle d’un allié volontaire pour le combat à venir (impossible si vous-même ou l’allié subissez l’état Neutralisé)."
+    }
   },
   {
-    "id": "magic-initiate-cleric", "name": "Initié à la magie (clerc)", "category": "origin",
-    "description": "Vous apprenez deux sorts mineurs et un sort de niveau 1 de la liste du clerc (lancé une fois par repos long sans emplacement). Caractéristique d'incantation : Intelligence, Sagesse ou Charisme."
+    "id": "magic-initiate-cleric", "category": "origin",
+    "name": { "en": "Magic Initiate (Cleric)", "fr": "Initié à la magie (Clerc)" },
+    "description": {
+      "en": "You learn two cantrips and one level 1 spell from the Cleric spell list. You always have the spell prepared and can cast it once per Long Rest without a spell slot. Intelligence, Wisdom, or Charisma is your spellcasting ability for these spells.",
+      "fr": "Vous apprenez deux sorts mineurs et un sort du 1er niveau de la liste du Clerc. Ce sort est toujours préparé et vous pouvez le lancer une fois par Repos long sans dépenser d’emplacement. L’Intelligence, la Sagesse ou le Charisme est votre caractéristique d’incantation pour ces sorts."
+    }
   },
   {
-    "id": "magic-initiate-druid", "name": "Initié à la magie (druide)", "category": "origin",
-    "description": "Vous apprenez deux sorts mineurs et un sort de niveau 1 de la liste du druide (lancé une fois par repos long sans emplacement). Caractéristique d'incantation : Intelligence, Sagesse ou Charisme."
+    "id": "magic-initiate-druid", "category": "origin",
+    "name": { "en": "Magic Initiate (Druid)", "fr": "Initié à la magie (Druide)" },
+    "description": {
+      "en": "You learn two cantrips and one level 1 spell from the Druid spell list. You always have the spell prepared and can cast it once per Long Rest without a spell slot. Intelligence, Wisdom, or Charisma is your spellcasting ability for these spells.",
+      "fr": "Vous apprenez deux sorts mineurs et un sort du 1er niveau de la liste du Druide. Ce sort est toujours préparé et vous pouvez le lancer une fois par Repos long sans dépenser d’emplacement. L’Intelligence, la Sagesse ou le Charisme est votre caractéristique d’incantation pour ces sorts."
+    }
   },
   {
-    "id": "magic-initiate-wizard", "name": "Initié à la magie (magicien)", "category": "origin",
-    "description": "Vous apprenez deux sorts mineurs et un sort de niveau 1 de la liste du magicien (lancé une fois par repos long sans emplacement). Caractéristique d'incantation : Intelligence, Sagesse ou Charisme."
+    "id": "magic-initiate-wizard", "category": "origin",
+    "name": { "en": "Magic Initiate (Wizard)", "fr": "Initié à la magie (Magicien)" },
+    "description": {
+      "en": "You learn two cantrips and one level 1 spell from the Wizard spell list. You always have the spell prepared and can cast it once per Long Rest without a spell slot. Intelligence, Wisdom, or Charisma is your spellcasting ability for these spells.",
+      "fr": "Vous apprenez deux sorts mineurs et un sort du 1er niveau de la liste du Magicien. Ce sort est toujours préparé et vous pouvez le lancer une fois par Repos long sans dépenser d’emplacement. L’Intelligence, la Sagesse ou le Charisme est votre caractéristique d’incantation pour ces sorts."
+    }
   },
   {
-    "id": "savage-attacker", "name": "Attaquant sauvage", "category": "origin",
-    "description": "Une fois par tour, quand vous touchez avec une arme, vous pouvez lancer deux fois les dés de dégâts de l'arme et garder le meilleur résultat."
+    "id": "savage-attacker", "category": "origin",
+    "name": { "en": "Savage Attacker", "fr": "Sauvagerie martiale" },
+    "description": {
+      "en": "Once per turn when you hit a target with a weapon, you can roll the weapon’s damage dice twice and use either roll against the target.",
+      "fr": "Une fois par tour, lorsque vous touchez une cible avec une arme, vous pouvez lancer deux fois les dés de dégâts de l’arme et utiliser l’un ou l’autre résultat contre la cible."
+    }
   },
   {
-    "id": "skilled", "name": "Doué", "category": "origin",
-    "description": "Vous gagnez la maîtrise de trois compétences de votre choix.",
+    "id": "skilled", "category": "origin",
+    "name": { "en": "Skilled", "fr": "Doué" },
+    "description": {
+      "en": "You gain proficiency in any combination of three skills or tools of your choice.",
+      "fr": "Vous recevez la maîtrise d’une combinaison au choix de trois compétences ou outils."
+    },
     "grants": [
-      { "kind": "skillChoice", "choiceId": "feat.skilled.skills", "prompt": "Doué : choisissez trois compétences", "count": 3, "from": [] }
+      { "kind": "skillChoice", "choiceId": "feat.skilled.skills", "count": 3, "from": [],
+        "prompt": { "en": "Skilled: choose three skills", "fr": "Doué : choisissez trois compétences" } }
     ]
   },
 
   {
-    "id": "fighting-style-archery", "name": "Style de combat : archerie", "category": "fightingStyle",
-    "description": "Vous obtenez un bonus de +2 aux jets d'attaque effectués avec des armes à distance."
+    "id": "fighting-style-archery", "category": "fightingStyle",
+    "name": { "en": "Archery", "fr": "Archerie" },
+    "description": {
+      "en": "You gain a +2 bonus to attack rolls you make with Ranged weapons.",
+      "fr": "Vous recevez un bonus de +2 aux jets d’attaque effectués avec des armes à distance."
+    }
   },
   {
-    "id": "fighting-style-defense", "name": "Style de combat : défense", "category": "fightingStyle",
-    "description": "Tant que vous portez une armure légère, intermédiaire ou lourde, vous gagnez un bonus de +1 à la CA.",
+    "id": "fighting-style-defense", "category": "fightingStyle",
+    "name": { "en": "Defense", "fr": "Défense" },
+    "description": {
+      "en": "While you’re wearing Light, Medium, or Heavy armor, you gain a +1 bonus to Armor Class.",
+      "fr": "Tant que vous portez une armure légère, intermédiaire ou lourde, vous recevez un bonus de +1 à la Classe d’armure."
+    },
     "grants": [ { "kind": "armoredArmorClassBonus", "bonus": 1 } ]
   },
   {
-    "id": "fighting-style-great-weapon-fighting", "name": "Style de combat : arme à deux mains", "category": "fightingStyle",
-    "description": "Quand vous lancez les dégâts d'une arme de corps à corps tenue à deux mains, tout 1 ou 2 sur un dé de dégâts compte comme un 3."
+    "id": "fighting-style-great-weapon-fighting", "category": "fightingStyle",
+    "name": { "en": "Great Weapon Fighting", "fr": "Armes à deux mains" },
+    "description": {
+      "en": "When you roll damage for an attack you make with a Melee weapon that you are holding with two hands, you can treat any 1 or 2 on a damage die as a 3. The weapon must have the Two-Handed or Versatile property.",
+      "fr": "Lorsque vous lancez les dégâts d’une attaque effectuée avec une arme de corps à corps tenue à deux mains, vous pouvez considérer tous les 1 et 2 obtenus aux dés de dégâts comme des 3. L’arme doit afficher la propriété Deux mains ou Polyvalente."
+    }
   },
   {
-    "id": "fighting-style-two-weapon-fighting", "name": "Style de combat : combat à deux armes", "category": "fightingStyle",
-    "description": "Quand vous attaquez avec une arme légère en plus de votre attaque principale, vous ajoutez votre modificateur de caractéristique aux dégâts de cette attaque supplémentaire."
+    "id": "fighting-style-two-weapon-fighting", "category": "fightingStyle",
+    "name": { "en": "Two-Weapon Fighting", "fr": "Combat à deux armes" },
+    "description": {
+      "en": "When you make an extra attack as a result of using a weapon that has the Light property, you can add your ability modifier to the damage of that attack if you aren’t already adding it to the damage.",
+      "fr": "Lorsque vous effectuez une attaque supplémentaire résultant de l’emploi d’une arme avec la propriété Légère, vous pouvez ajouter votre modificateur de caractéristique aux dégâts de cette attaque si vous ne l’ajoutiez pas déjà."
+    }
   }
 ]

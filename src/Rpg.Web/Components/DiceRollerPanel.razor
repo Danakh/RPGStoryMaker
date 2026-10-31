@@ -1,19 +1,20 @@
+@inherits LocalizedComponent
 @inject HttpClient Http
 
 <section class="panel">
-    <h2>Lanceur de dés</h2>
+    <h2>@T("Lanceur de dés", "Dice roller")</h2>
 
     <div class="field">
-        <label for="dice-expr">Expression (ex. 1d20+5, 2d6+3, 4d6kh3)</label>
+        <label for="dice-expr">@T("Expression (ex. 1d20+5, 2d6+3, 4d6kh3)", "Expression (e.g. 1d20+5, 2d6+3, 4d6kh3)")</label>
         <input id="dice-expr" @bind="_expression" @bind:event="oninput" @onkeydown="OnKeyDown" />
     </div>
     <div class="row">
         <select @bind="_mode">
-            <option value="normal">Normal</option>
-            <option value="advantage">Avantage</option>
-            <option value="disadvantage">Désavantage</option>
+            <option value="normal">@T("Normal", "Normal")</option>
+            <option value="advantage">@T("Avantage", "Advantage")</option>
+            <option value="disadvantage">@T("Désavantage", "Disadvantage")</option>
         </select>
-        <button @onclick="RollAsync" disabled="@_busy">Lancer</button>
+        <button @onclick="RollAsync" disabled="@_busy">@T("Lancer", "Roll")</button>
     </div>
 
     @if (_error is not null)
@@ -26,11 +27,11 @@
             <span class="roll-total">@_last.Total</span>
             @if (_last.NaturalD20 == 20)
             {
-                <strong class="ok"> 20 naturel !</strong>
+                <strong class="ok"> @T("20 naturel !", "Natural 20!")</strong>
             }
             else if (_last.NaturalD20 == 1)
             {
-                <strong class="error"> 1 naturel !</strong>
+                <strong class="error"> @T("1 naturel !", "Natural 1!")</strong>
             }
         </p>
         <p>
@@ -101,7 +102,7 @@
         }
         catch (HttpRequestException ex)
         {
-            _error = $"Serveur injoignable : {ex.Message}";
+            _error = T($"Serveur injoignable : {ex.Message}", $"Server unreachable: {ex.Message}");
         }
         finally
         {

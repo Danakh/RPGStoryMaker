@@ -1,3 +1,4 @@
+using Rpg.Localization;
 using Rpg.Rules.Abilities;
 using Rpg.Rules.Text;
 
@@ -70,7 +71,8 @@ public class AbilityTests
         foreach (var skill in Skills.All)
         {
             _ = Skills.AbilityOf(skill);
-            Assert.False(string.IsNullOrWhiteSpace(RulesText.Name(skill)));
+            Assert.False(string.IsNullOrWhiteSpace(RulesText.Name(skill).French));
+            Assert.False(string.IsNullOrWhiteSpace(RulesText.Name(skill).English));
         }
         Assert.Equal(18, Skills.All.Count);
     }
@@ -79,7 +81,8 @@ public class AbilityTests
     [InlineData("Discrétion", Skill.Stealth)]
     [InlineData("discretion", Skill.Stealth)]
     [InlineData("STEALTH", Skill.Stealth)]
-    [InlineData("perspicacité", Skill.Insight)]
+    [InlineData("intuition", Skill.Insight)]
+    [InlineData("Insight", Skill.Insight)]
     [InlineData("Sleight of hand", Skill.SleightOfHand)]
     [InlineData("escamotage", Skill.SleightOfHand)]
     public void TryParseSkill(string text, Skill expected)
@@ -91,6 +94,7 @@ public class AbilityTests
     [Theory]
     [InlineData("FOR", Ability.Strength)]
     [InlineData("dex", Ability.Dexterity)]
+    [InlineData("Str", Ability.Strength)]
     [InlineData("Sagesse", Ability.Wisdom)]
     [InlineData("wis", Ability.Wisdom)]
     [InlineData("charisma", Ability.Charisma)]
@@ -108,11 +112,24 @@ public class AbilityTests
     }
 
     [Theory]
-    [InlineData(5, "1,5 m")]
-    [InlineData(30, "9 m")]
-    [InlineData(35, "10,5 m")]
-    public void Distance_UsesFrenchConvention(int feet, string expected)
+    [InlineData(5, "1,50 m", "5 ft.")]
+    [InlineData(30, "9 m", "30 ft.")]
+    [InlineData(35, "10,50 m", "35 ft.")]
+    [InlineData(120, "36 m", "120 ft.")]
+    public void Distance_UsesEachSrdConvention(int feet, string french, string english)
     {
-        Assert.Equal(expected, RulesText.Distance(feet));
+        Assert.Equal(french, RulesText.Distance(feet, Language.French));
+        Assert.Equal(english, RulesText.Distance(feet, Language.English));
+    }
+
+    [Theory]
+    [InlineData(55, "27,5 kg", "55 lb.")]
+    [InlineData(1, "0,5 kg", "1 lb.")]
+    [InlineData(0.25, "125 g", "0.25 lb.")]
+    [InlineData(1.5, "750 g", "1.5 lb.")]
+    public void Weight_UsesEachSrdConvention(decimal pounds, string french, string english)
+    {
+        Assert.Equal(french, RulesText.Weight(pounds, Language.French));
+        Assert.Equal(english, RulesText.Weight(pounds, Language.English));
     }
 }

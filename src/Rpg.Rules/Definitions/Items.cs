@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Rpg.Localization;
 using Rpg.Rules.Dice;
 
 namespace Rpg.Rules.Definitions;
@@ -53,12 +54,12 @@ public enum ArmorCategory
 public abstract record ItemDefinition
 {
     public required string Id { get; init; }
-    public required string Name { get; init; }
+    public required LocalizedText Name { get; init; }
     /// <summary>Price as written in the SRD, e.g. "15 gp".</summary>
     public required string Cost { get; init; }
     /// <summary>In pounds.</summary>
     public decimal Weight { get; init; }
-    public string? Description { get; init; }
+    public LocalizedText? Description { get; init; }
 
     [JsonIgnore]
     public Money Price => Money.Parse(Cost);
@@ -90,6 +91,14 @@ public sealed record WeaponDefinition : ItemDefinition
     public int? RangeLong { get; init; }
     /// <summary>Ammunition item consumed, e.g. "arrows".</summary>
     public string? AmmunitionId { get; init; }
+    /// <summary>
+    /// Kind of weapon this item is, when it is a variant of another weapon (an Arcane Focus staff is also a Quarterstaff).
+    /// Weapon Mastery applies to kinds of weapons, so variants share their base weapon's mastery choice.
+    /// </summary>
+    public string? WeaponKind { get; init; }
+
+    [JsonIgnore]
+    public string Kind => WeaponKind ?? Id;
 
     public bool Has(WeaponProperty property) => Properties.Contains(property);
 

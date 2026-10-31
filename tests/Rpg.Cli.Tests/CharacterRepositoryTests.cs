@@ -1,3 +1,4 @@
+using Rpg.Localization;
 using Rpg.Rules.Abilities;
 using Rpg.Rules.Characters;
 using Rpg.Rules.Conditions;
@@ -58,7 +59,7 @@ public sealed class CharacterRepositoryTests : IDisposable
         repository.Save(Sample("elora", "Élora"));
 
         Assert.Equal("elora", repository.Find("ELORA").Id);
-        Assert.Throws<ArgumentException>(() => repository.Find("Bob"));
+        Assert.Throws<LocalizedException>(() => repository.Find("Bob"));
     }
 
     [Fact]

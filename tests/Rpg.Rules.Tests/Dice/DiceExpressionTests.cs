@@ -1,3 +1,4 @@
+using Rpg.Localization;
 using Rpg.Rules.Dice;
 
 namespace Rpg.Rules.Tests.Dice;
@@ -54,13 +55,15 @@ public class DiceExpressionTests
     {
         Assert.False(DiceExpression.TryParse(input, out var expression, out var error));
         Assert.Null(expression);
-        Assert.False(string.IsNullOrEmpty(error));
+        Assert.NotNull(error);
+        Assert.Contains("xpression de dés", error.French);
+        Assert.Contains("ice expression", error.English);
     }
 
     [Fact]
-    public void Parse_InvalidExpression_ThrowsFormatException()
+    public void Parse_InvalidExpression_ThrowsLocalizedException()
     {
-        Assert.Throws<FormatException>(() => DiceExpression.Parse("1d20+"));
+        Assert.Throws<LocalizedException>(() => DiceExpression.Parse("1d20+"));
     }
 
     [Fact]

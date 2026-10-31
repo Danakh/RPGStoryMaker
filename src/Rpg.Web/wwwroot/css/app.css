@@ -240,3 +240,20 @@ button {
     padding: 0.75rem;
     border-radius: 0.3rem;
 }
+
+.language-switch {
+    margin-left: auto;
+    display: flex;
+    gap: 0.25rem;
+}
+
+    .language-switch button {
+        padding: 0.2rem 0.5rem;
+        background: transparent;
+        border: 1px solid rgba(255, 255, 255, 0.6);
+    }
+
+        .language-switch button.active {
+            background: white;
+            color: var(--accent);
+        }

@@ -1,22 +1,30 @@
 [
   {
-    "id": "fighter", "name": "Guerrier",
-    "description": "Maître des armes et des armures, le guerrier excelle au combat.",
+    "id": "fighter", "name": { "en": "Fighter", "fr": "Guerrier" },
     "hitDie": 10,
     "primaryAbilities": ["strength", "dexterity"],
     "proficiencies": [
       { "kind": "savingThrows", "abilities": ["strength", "constitution"] },
-      { "kind": "skillChoice", "choiceId": "class.fighter.skills", "prompt": "Guerrier : choisissez deux compétences", "count": 2,
+      { "kind": "skillChoice", "choiceId": "class.fighter.skills", "count": 2,
+        "prompt": { "en": "Fighter: choose two skills", "fr": "Guerrier : choisissez deux compétences" },
         "from": ["acrobatics", "animalHandling", "athletics", "history", "insight", "intimidation", "persuasion", "perception", "survival"] },
       { "kind": "weapons", "categories": ["simple", "martial"] },
       { "kind": "armorTraining", "categories": ["light", "medium", "heavy", "shield"] }
     ],
     "features": [
-      { "level": 1, "feature": { "id": "fighting-style", "name": "Style de combat", "description": "Vous gagnez un don de style de combat de votre choix.",
-        "grants": [ { "kind": "featChoice", "choiceId": "class.fighter.fightingStyle", "prompt": "Choisissez un style de combat", "category": "fightingStyle" } ] } },
-      { "level": 1, "feature": { "id": "second-wind", "name": "Second souffle", "description": "Par une action bonus, vous regagnez 1d10 + votre niveau de guerrier points de vie. Deux utilisations, une récupérée par repos court, toutes par repos long." } },
-      { "level": 1, "feature": { "id": "weapon-mastery", "name": "Maîtrise des armes", "description": "Vous pouvez utiliser la botte de trois types d'armes courantes ou de guerre de votre choix ; vous pouvez en changer après un repos long.",
-        "grants": [ { "kind": "weaponMasteryChoice", "choiceId": "class.fighter.weaponMastery", "prompt": "Maîtrise des armes : choisissez trois types d'armes", "count": 3 } ] } }
+      { "level": 1, "feature": { "id": "fighting-style",
+        "name": { "en": "Fighting Style", "fr": "Style de combat" },
+        "description": { "en": "You gain a Fighting Style feat of your choice. Defense is recommended. Whenever you gain a Fighter level, you can replace it with a different Fighting Style feat.", "fr": "Vous recevez le don de Style de combat de votre choix. Défense est recommandé. Chaque fois que vous recevez un niveau de Guerrier, vous pouvez le remplacer par un don différent de Style de combat." },
+        "grants": [ { "kind": "featChoice", "choiceId": "class.fighter.fightingStyle", "category": "fightingStyle",
+          "prompt": { "en": "Choose a Fighting Style feat", "fr": "Choisissez un don de Style de combat" } } ] } },
+      { "level": 1, "feature": { "id": "second-wind",
+        "name": { "en": "Second Wind", "fr": "Second souffle" },
+        "description": { "en": "As a Bonus Action, you regain Hit Points equal to 1d10 plus your Fighter level. Two uses; you regain one on a Short Rest and all on a Long Rest.", "fr": "Par une action Bonus, vous récupérez des points de vie égaux à 1d10 + votre niveau de Guerrier. Deux utilisations ; vous en regagnez une en terminant un Repos court et tout le quota en terminant un Repos long." } } },
+      { "level": 1, "feature": { "id": "weapon-mastery",
+        "name": { "en": "Weapon Mastery", "fr": "Bottes d’arme" },
+        "description": { "en": "You can use the mastery properties of three kinds of Simple or Martial weapons of your choice. Whenever you finish a Long Rest, you can change one of those choices.", "fr": "Vous pouvez recourir à la botte de trois types d’arme courante ou de guerre de votre choix. Chaque fois que vous terminez un Repos long, vous pouvez changer l’un de ces choix." },
+        "grants": [ { "kind": "weaponMasteryChoice", "choiceId": "class.fighter.weaponMastery", "count": 3,
+          "prompt": { "en": "Weapon Mastery: choose three kinds of weapons", "fr": "Bottes d’arme : choisissez trois types d’arme" } } ] } }
     ],
     "equipment": [
       { "id": "A", "gold": "4 gp", "items": [
@@ -29,29 +37,40 @@
     ]
   },
   {
-    "id": "rogue", "name": "Roublard",
-    "description": "Spécialiste de la discrétion et des coups précis, le roublard frappe là où ça fait mal.",
+    "id": "rogue", "name": { "en": "Rogue", "fr": "Roublard" },
     "hitDie": 8,
     "primaryAbilities": ["dexterity"],
     "proficiencies": [
       { "kind": "savingThrows", "abilities": ["dexterity", "intelligence"] },
-      { "kind": "skillChoice", "choiceId": "class.rogue.skills", "prompt": "Roublard : choisissez quatre compétences", "count": 4,
+      { "kind": "skillChoice", "choiceId": "class.rogue.skills", "count": 4,
+        "prompt": { "en": "Rogue: choose four skills", "fr": "Roublard : choisissez quatre compétences" },
         "from": ["acrobatics", "athletics", "deception", "insight", "intimidation", "investigation", "perception", "persuasion", "sleightOfHand", "stealth"] },
       { "kind": "weapons", "categories": ["simple"], "martialWithAnyProperty": ["finesse", "light"] },
       { "kind": "armorTraining", "categories": ["light"] },
       { "kind": "tools", "tools": ["thieves-tools"] }
     ],
     "features": [
-      { "level": 1, "feature": { "id": "expertise", "name": "Expertise", "description": "Choisissez deux compétences que vous maîtrisez : votre bonus de maîtrise est doublé pour les tests qui les utilisent.",
-        "grants": [ { "kind": "expertiseChoice", "choiceId": "class.rogue.expertise", "prompt": "Expertise : choisissez deux compétences maîtrisées", "count": 2 } ] } },
-      { "level": 1, "feature": { "id": "sneak-attack", "name": "Attaque sournoise", "description": "Une fois par tour, vous infligez 1d6 dégâts supplémentaires à une créature que vous touchez avec une arme de finesse ou à distance, si vous avez l'avantage ou si un allié est à 1,5 m de la cible." } },
-      { "level": 1, "feature": { "id": "thieves-cant", "name": "Argot des voleurs", "description": "Vous connaissez l'argot des voleurs ainsi qu'une autre langue de votre choix.",
+      { "level": 1, "feature": { "id": "expertise",
+        "name": { "en": "Expertise", "fr": "Expertise" },
+        "description": { "en": "You gain Expertise in two of your skill proficiencies of your choice. Sleight of Hand and Stealth are recommended if you have proficiency in them.", "fr": "Vous recevez l’Expertise dans deux de vos maîtrises de compétence au choix. Escamotage et Discrétion sont recommandés si vous en avez la maîtrise." },
+        "grants": [ { "kind": "expertiseChoice", "choiceId": "class.rogue.expertise", "count": 2,
+          "prompt": { "en": "Expertise: choose two of your skill proficiencies", "fr": "Expertise : choisissez deux de vos maîtrises de compétence" } } ] } },
+      { "level": 1, "feature": { "id": "sneak-attack",
+        "name": { "en": "Sneak Attack", "fr": "Attaque sournoise" },
+        "description": { "en": "Once per turn, you can deal an extra 1d6 damage to one creature you hit with an attack roll if you have Advantage on the roll and the attack uses a Finesse or a Ranged weapon. You don’t need Advantage if an ally (without the Incapacitated condition) is within 5 feet of the target and you don’t have Disadvantage.", "fr": "Une fois par tour, avec une arme dotée de la propriété Finesse ou À distance, vous pouvez infliger 1d6 dégâts supplémentaires à une créature que vous touchez avec un jet d’attaque pour lequel vous avez l’Avantage. L’Avantage n’est pas nécessaire si un allié (ne subissant pas l’état Neutralisé) se trouve à 1,50 m de la cible et que vous n’êtes pas désavantagé." } } },
+      { "level": 1, "feature": { "id": "thieves-cant",
+        "name": { "en": "Thieves’ Cant", "fr": "Argot des voleurs" },
+        "description": { "en": "You know Thieves’ Cant and one other language of your choice.", "fr": "Vous connaissez l’argot des voleurs et une autre langue au choix." },
         "grants": [
           { "kind": "languages", "languages": ["thieves-cant"] },
-          { "kind": "languageChoice", "choiceId": "class.rogue.language", "prompt": "Argot des voleurs : choisissez une langue supplémentaire", "count": 1, "standardOnly": false }
+          { "kind": "languageChoice", "choiceId": "class.rogue.language", "count": 1, "standardOnly": false,
+            "prompt": { "en": "Thieves’ Cant: choose one other language", "fr": "Argot des voleurs : choisissez une autre langue" } }
         ] } },
-      { "level": 1, "feature": { "id": "weapon-mastery", "name": "Maîtrise des armes", "description": "Vous pouvez utiliser la botte de deux types d'armes que vous maîtrisez ; vous pouvez en changer après un repos long.",
-        "grants": [ { "kind": "weaponMasteryChoice", "choiceId": "class.rogue.weaponMastery", "prompt": "Maîtrise des armes : choisissez deux types d'armes", "count": 2 } ] } }
+      { "level": 1, "feature": { "id": "weapon-mastery",
+        "name": { "en": "Weapon Mastery", "fr": "Bottes d’arme" },
+        "description": { "en": "You can use the mastery properties of two kinds of weapons of your choice with which you have proficiency, such as Daggers and Shortbows. Whenever you finish a Long Rest, you can change those choices.", "fr": "Vous pouvez recourir à la botte de deux types d’arme de votre choix parmi celles dont vous avez la maîtrise, par exemple la dague et l’arc court. Chaque fois que vous terminez un Repos long, vous pouvez changer ces choix." },
+        "grants": [ { "kind": "weaponMasteryChoice", "choiceId": "class.rogue.weaponMastery", "count": 2,
+          "prompt": { "en": "Weapon Mastery: choose two kinds of weapons", "fr": "Bottes d’arme : choisissez deux types d’arme" } } ] } }
     ],
     "equipment": [
       { "id": "A", "gold": "8 gp", "items": [
@@ -61,26 +80,34 @@
     ]
   },
   {
-    "id": "cleric", "name": "Clerc",
-    "description": "Intermédiaire entre le monde mortel et les plans divins, le clerc manie une magie sacrée.",
+    "id": "cleric", "name": { "en": "Cleric", "fr": "Clerc" },
     "hitDie": 8,
     "primaryAbilities": ["wisdom"],
     "proficiencies": [
       { "kind": "savingThrows", "abilities": ["wisdom", "charisma"] },
-      { "kind": "skillChoice", "choiceId": "class.cleric.skills", "prompt": "Clerc : choisissez deux compétences", "count": 2,
+      { "kind": "skillChoice", "choiceId": "class.cleric.skills", "count": 2,
+        "prompt": { "en": "Cleric: choose two skills", "fr": "Clerc : choisissez deux compétences" },
         "from": ["history", "insight", "medicine", "persuasion", "religion"] },
       { "kind": "weapons", "categories": ["simple"] },
       { "kind": "armorTraining", "categories": ["light", "medium", "shield"] }
     ],
     "features": [
-      { "level": 1, "feature": { "id": "spellcasting", "name": "Incantation", "description": "Vous lancez des sorts de clerc en utilisant la Sagesse, avec un symbole sacré comme focaliseur. (Les sorts seront gérés en phase 5.)" } },
-      { "level": 1, "feature": { "id": "divine-order", "name": "Ordre divin", "description": "Vous vous vouez à l'un des rôles sacrés suivants.",
-        "grants": [ { "kind": "optionChoice", "choiceId": "class.cleric.divineOrder", "prompt": "Choisissez votre ordre divin", "count": 1, "options": [
-          { "id": "protector", "name": "Protecteur", "description": "Formé au combat, vous maîtrisez les armes de guerre et les armures lourdes.",
-            "grants": [ { "kind": "weapons", "categories": ["martial"] }, { "kind": "armorTraining", "categories": ["heavy"] } ] },
-          { "id": "thaumaturge", "name": "Thaumaturge", "description": "Vous connaissez un sort mineur de clerc supplémentaire et ajoutez votre modificateur de Sagesse (minimum +1) à vos tests d'Intelligence (Arcanes ou Religion).",
-            "grants": [ { "kind": "skillBonusFromAbility", "skills": ["arcana", "religion"], "ability": "wisdom", "minimum": 1 } ] }
-        ] } ] } }
+      { "level": 1, "feature": { "id": "spellcasting",
+        "name": { "en": "Spellcasting", "fr": "Sorts" },
+        "description": { "en": "You have learned to cast spells through prayer and meditation, using Wisdom and a Holy Symbol as a Spellcasting Focus. (Spells are handled in phase 5.)", "fr": "Vous avez appris à lancer des sorts grâce à la prière et à la méditation, avec la Sagesse et un symbole sacré comme focaliseur d’incantation. (Les sorts seront gérés en phase 5.)" } } },
+      { "level": 1, "feature": { "id": "divine-order",
+        "name": { "en": "Divine Order", "fr": "Ordre divin" },
+        "description": { "en": "You have dedicated yourself to one of the following sacred roles of your choice.", "fr": "Vous consacrez votre existence à l’un des rôles sacrés suivants, au choix." },
+        "grants": [ { "kind": "optionChoice", "choiceId": "class.cleric.divineOrder", "count": 1,
+          "prompt": { "en": "Choose your Divine Order", "fr": "Choisissez votre ordre divin" },
+          "options": [
+            { "id": "protector", "name": { "en": "Protector", "fr": "Protecteur" },
+              "description": { "en": "Trained for battle, you gain proficiency with Martial weapons and training with Heavy armor.", "fr": "Combattant chevronné, vous recevez la maîtrise des armes de guerre et la formation aux armures lourdes." },
+              "grants": [ { "kind": "weapons", "categories": ["martial"] }, { "kind": "armorTraining", "categories": ["heavy"] } ] },
+            { "id": "thaumaturge", "name": { "en": "Thaumaturge", "fr": "Thaumaturge" },
+              "description": { "en": "You know one extra cantrip from the Cleric spell list. In addition, you gain a bonus to your Intelligence (Arcana or Religion) checks equal to your Wisdom modifier (minimum of +1).", "fr": "Vous connaissez un sort mineur supplémentaire issu de la liste du Clerc. De plus, vous recevez un bonus aux tests d’Intelligence (Arcanes et Religion) égal à votre modificateur de Sagesse (minimum +1)." },
+              "grants": [ { "kind": "skillBonusFromAbility", "skills": ["arcana", "religion"], "ability": "wisdom", "minimum": 1 } ] }
+          ] } ] } }
     ],
     "equipment": [
       { "id": "A", "gold": "7 gp", "items": [
@@ -89,24 +116,30 @@
     ]
   },
   {
-    "id": "wizard", "name": "Magicien",
-    "description": "Érudit de l'arcane, le magicien consigne ses sorts dans un grimoire.",
+    "id": "wizard", "name": { "en": "Wizard", "fr": "Magicien" },
     "hitDie": 6,
     "primaryAbilities": ["intelligence"],
     "proficiencies": [
       { "kind": "savingThrows", "abilities": ["intelligence", "wisdom"] },
-      { "kind": "skillChoice", "choiceId": "class.wizard.skills", "prompt": "Magicien : choisissez deux compétences", "count": 2,
+      { "kind": "skillChoice", "choiceId": "class.wizard.skills", "count": 2,
+        "prompt": { "en": "Wizard: choose two skills", "fr": "Magicien : choisissez deux compétences" },
         "from": ["arcana", "history", "insight", "investigation", "medicine", "nature", "religion"] },
       { "kind": "weapons", "categories": ["simple"] }
     ],
     "features": [
-      { "level": 1, "feature": { "id": "spellcasting", "name": "Incantation", "description": "Vous lancez des sorts de magicien en utilisant l'Intelligence, consignés dans votre grimoire. (Les sorts seront gérés en phase 5.)" } },
-      { "level": 1, "feature": { "id": "ritual-adept", "name": "Adepte rituel", "description": "Vous pouvez lancer comme rituel tout sort de votre grimoire possédant l'étiquette Rituel, sans avoir à le préparer." } },
-      { "level": 1, "feature": { "id": "arcane-recovery", "name": "Restauration arcanique", "description": "Une fois par jour, après un repos court, vous récupérez des emplacements de sorts d'un niveau total égal à la moitié de votre niveau de magicien (arrondi au supérieur), aucun de niveau 6 ou plus." } }
+      { "level": 1, "feature": { "id": "spellcasting",
+        "name": { "en": "Spellcasting", "fr": "Sorts" },
+        "description": { "en": "As a student of arcane magic, you have learned to cast spells, using Intelligence and your spellbook. (Spells are handled in phase 5.)", "fr": "En tant qu’étudiant de la magie profane, vous avez appris à lancer des sorts, avec l’Intelligence et votre grimoire. (Les sorts seront gérés en phase 5.)" } } },
+      { "level": 1, "feature": { "id": "ritual-adept",
+        "name": { "en": "Ritual Adept", "fr": "Savoir rituel" },
+        "description": { "en": "You can cast any spell as a Ritual if that spell has the Ritual tag and the spell is in your spellbook. You needn’t have the spell prepared, but you must read from the book to cast it this way.", "fr": "Vous pouvez lancer comme rituel un sort qui porte la mention « rituel » et figure dans votre grimoire. Il n’est pas nécessaire de l’avoir préparé, mais vous devez le lire depuis votre grimoire." } } },
+      { "level": 1, "feature": { "id": "arcane-recovery",
+        "name": { "en": "Arcane Recovery", "fr": "Restauration magique" },
+        "description": { "en": "When you finish a Short Rest, you can recover expended spell slots with a combined level no more than half your Wizard level (round up), none of level 6 or higher. Once per Long Rest.", "fr": "En terminant un Repos court, vous pouvez récupérer des emplacements de sort dont la somme des niveaux n’excède pas la moitié de votre niveau de Magicien (arrondie au supérieur), aucun du 6e niveau ou plus. Une fois par Repos long." } } }
     ],
     "equipment": [
       { "id": "A", "gold": "5 gp", "items": [
-        { "itemId": "dagger", "quantity": 2 }, { "itemId": "quarterstaff" }, { "itemId": "robe" }, { "itemId": "spellbook" }, { "itemId": "scholars-pack" } ] },
+        { "itemId": "dagger", "quantity": 2 }, { "itemId": "arcane-focus-staff" }, { "itemId": "robe" }, { "itemId": "spellbook" }, { "itemId": "scholars-pack" } ] },
       { "id": "B", "gold": "55 gp", "items": [] }
     ]
   }

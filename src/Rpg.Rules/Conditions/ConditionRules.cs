@@ -1,3 +1,4 @@
+using Rpg.Localization;
 using Rpg.Rules.Abilities;
 using Rpg.Rules.Dice;
 using Rpg.Rules.Checks;
@@ -16,11 +17,11 @@ public static class ConditionRules
         bool isAttack = spec.Kind == D20TestKind.AttackRoll;
 
         if (conditions.ExhaustionLevel > 0)
-            setup.AddModifier($"{RulesText.Exhaustion} {conditions.ExhaustionLevel}", -2 * conditions.ExhaustionLevel);
+            setup.AddModifier(LocalizedText.Create(l => $"{RulesText.Exhaustion[l]} {conditions.ExhaustionLevel}"), -2 * conditions.ExhaustionLevel);
 
         foreach (var condition in conditions.Active)
         {
-            string name = RulesText.Name(condition);
+            var name = RulesText.Name(condition);
             switch (condition)
             {
                 case Condition.Blinded:

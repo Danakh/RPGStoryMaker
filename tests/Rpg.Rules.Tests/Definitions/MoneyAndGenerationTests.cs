@@ -1,3 +1,4 @@
+using Rpg.Localization;
 using Rpg.Rules.Abilities;
 using Rpg.Rules.Characters;
 using Rpg.Rules.Definitions;
@@ -29,17 +30,25 @@ public class MoneyAndGenerationTests
     [InlineData("-5 gp")]
     public void Money_Parse_RejectsInvalid(string text)
     {
-        Assert.Throws<FormatException>(() => Money.Parse(text));
+        Assert.Throws<LocalizedException>(() => Money.Parse(text));
     }
 
     [Theory]
-    [InlineData(1250, "12 po 5 pa")]
-    [InlineData(7, "7 pc")]
-    [InlineData(0, "0 po")]
-    [InlineData(1801, "18 po 1 pc")]
-    public void Money_ToString(long copper, string expected)
+    [InlineData(1250, "12 po 5 pa", "12 GP 5 SP")]
+    [InlineData(7, "7 pc", "7 CP")]
+    [InlineData(0, "0 po", "0 GP")]
+    [InlineData(1801, "18 po 1 pc", "18 GP 1 CP")]
+    public void Money_Format(long copper, string french, string english)
     {
-        Assert.Equal(expected, Money.Cp(copper).ToString());
+        Assert.Equal(french, Money.Cp(copper).Format(Language.French));
+        Assert.Equal(english, Money.Cp(copper).Format(Language.English));
+    }
+
+    [Fact]
+    public void Money_Format_GroupsThousands()
+    {
+        Assert.Equal("1,500 GP", Money.Gp(1500).Format(Language.English));
+        Assert.Matches(@"^1\s500 po$", Money.Gp(1500).Format(Language.French));
     }
 
     [Fact]

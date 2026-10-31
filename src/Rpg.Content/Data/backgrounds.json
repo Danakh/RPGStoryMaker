@@ -1,7 +1,6 @@
 [
   {
-    "id": "acolyte", "name": "Acolyte",
-    "description": "Vous avez consacré votre jeunesse au service d'un temple.",
+    "id": "acolyte", "name": { "en": "Acolyte", "fr": "Acolyte" },
     "abilities": ["intelligence", "wisdom", "charisma"],
     "featId": "magic-initiate-cleric",
     "grants": [
@@ -16,8 +15,7 @@
     ]
   },
   {
-    "id": "criminal", "name": "Criminel",
-    "description": "Vous gagniez votre vie dans les ruelles sombres, en volant ou en trafiquant.",
+    "id": "criminal", "name": { "en": "Criminal", "fr": "Criminel" },
     "abilities": ["dexterity", "constitution", "intelligence"],
     "featId": "alert",
     "grants": [
@@ -32,8 +30,7 @@
     ]
   },
   {
-    "id": "sage", "name": "Sage",
-    "description": "Vous avez passé vos années de formation entre bibliothèques et manuscrits.",
+    "id": "sage", "name": { "en": "Sage", "fr": "Sage" },
     "abilities": ["constitution", "intelligence", "wisdom"],
     "featId": "magic-initiate-wizard",
     "grants": [
@@ -48,18 +45,19 @@
     ]
   },
   {
-    "id": "soldier", "name": "Soldat",
-    "description": "Vous avez commencé l'entraînement militaire dès que vous avez été en âge de le faire.",
+    "id": "soldier", "name": { "en": "Soldier", "fr": "Soldat" },
     "abilities": ["strength", "dexterity", "constitution"],
     "featId": "savage-attacker",
     "grants": [
       { "kind": "skills", "skills": ["athletics", "intimidation"] },
-      { "kind": "optionChoice", "choiceId": "background.soldier.gamingSet", "prompt": "Soldat : choisissez un jeu", "count": 1, "options": [
-        { "id": "dice-set", "name": "Jeu de dés", "grants": [ { "kind": "tools", "tools": ["dice-set"] } ] },
-        { "id": "dragonchess-set", "name": "Jeu d'échecs draconiques", "grants": [ { "kind": "tools", "tools": ["dragonchess-set"] } ] },
-        { "id": "playing-cards", "name": "Jeu de cartes", "grants": [ { "kind": "tools", "tools": ["playing-cards"] } ] },
-        { "id": "three-dragon-ante", "name": "Jeu des Trois Dragons", "grants": [ { "kind": "tools", "tools": ["three-dragon-ante"] } ] }
-      ] }
+      { "kind": "optionChoice", "choiceId": "background.soldier.gamingSet", "count": 1,
+        "prompt": { "en": "Soldier: choose one kind of Gaming Set", "fr": "Soldat : choisissez un type de boîte de jeux" },
+        "options": [
+          { "id": "dice-set", "name": { "en": "Dice", "fr": "Dés" }, "grants": [ { "kind": "tools", "tools": ["dice-set"] } ] },
+          { "id": "dragonchess-set", "name": { "en": "Dragonchess", "fr": "Échecs draconiques" }, "grants": [ { "kind": "tools", "tools": ["dragonchess-set"] } ] },
+          { "id": "playing-cards", "name": { "en": "Playing cards", "fr": "Cartes à jouer" }, "grants": [ { "kind": "tools", "tools": ["playing-cards"] } ] },
+          { "id": "three-dragon-ante", "name": { "en": "Three-dragon ante", "fr": "Jeu des dragons" }, "grants": [ { "kind": "tools", "tools": ["three-dragon-ante"] } ] }
+        ] }
     ],
     "equipment": [
       { "id": "A", "gold": "14 gp", "items": [

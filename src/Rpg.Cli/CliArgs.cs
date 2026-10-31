@@ -1,3 +1,5 @@
+using Rpg.Localization;
+
 namespace Rpg.Cli;
 
 /// <summary>Minimal argument parser: positional arguments, "--name value" options and "--flag" switches.</summary>
@@ -26,7 +28,7 @@ public sealed class CliArgs
             else if (e.MoveNext())
                 _options[name] = e.Current;
             else
-                throw new ArgumentException($"L'option --{name} attend une valeur.");
+                throw new LocalizedException($"L’option --{name} attend une valeur.", $"Option --{name} expects a value.");
         }
     }
 
@@ -36,11 +38,15 @@ public sealed class CliArgs
 
     public int GetInt(string name, int defaultValue) =>
         Get(name) is { } text
-            ? int.TryParse(text, out var value) ? value : throw new ArgumentException($"--{name} doit être un entier.")
+            ? int.TryParse(text, out var value)
+                ? value
+                : throw new LocalizedException($"--{name} doit être un entier.", $"--{name} must be an integer.")
             : defaultValue;
 
     public ulong? GetULong(string name) =>
         Get(name) is { } text
-            ? ulong.TryParse(text, out var value) ? value : throw new ArgumentException($"--{name} doit être un entier positif.")
+            ? ulong.TryParse(text, out var value)
+                ? value
+                : throw new LocalizedException($"--{name} doit être un entier positif.", $"--{name} must be a positive integer.")
             : null;
 }

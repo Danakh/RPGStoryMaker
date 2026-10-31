@@ -61,7 +61,7 @@ public static class Proficiency
     public static int BonusForLevel(int level)
     {
         if (level is < 1 or > 20)
-            throw new ArgumentOutOfRangeException(nameof(level), "Le niveau doit être compris entre 1 et 20.");
+            throw new ArgumentOutOfRangeException(nameof(level), "Level must be between 1 and 20.");
         return 2 + (level - 1) / 4;
     }
 }

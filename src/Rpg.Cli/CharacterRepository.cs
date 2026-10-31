@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Rpg.Localization;
 using Rpg.Rules.Characters;
 using Rpg.Rules.Text;
 
@@ -39,7 +40,9 @@ public sealed class CharacterRepository(string directory)
     {
         var key = RulesText.Normalize(idOrName);
         return List().FirstOrDefault(c => c.Id == idOrName || RulesText.Normalize(c.Name) == key)
-            ?? throw new ArgumentException($"Personnage introuvable : « {idOrName} ». Voir « rpg character list ».");
+            ?? throw new LocalizedException(
+                $"Personnage introuvable : « {idOrName} ». Voir « rpg character list ».",
+                $"Character not found: \"{idOrName}\". See \"rpg character list\".");
     }
 
     public void Save(CharacterSheet sheet)
@@ -66,5 +69,5 @@ public sealed class CharacterRepository(string directory)
 
     private static CharacterSheet Load(string path) =>
         JsonSerializer.Deserialize<CharacterSheet>(File.ReadAllText(path), JsonOptions)
-            ?? throw new InvalidDataException($"Fiche vide : {path}.");
+            ?? throw new InvalidDataException($"Empty character file: {path}.");
 }

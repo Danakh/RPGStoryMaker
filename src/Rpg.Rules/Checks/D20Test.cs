@@ -1,3 +1,4 @@
+using Rpg.Localization;
 using Rpg.Rules.Abilities;
 using Rpg.Rules.Conditions;
 using Rpg.Rules.Dice;
@@ -34,10 +35,10 @@ public sealed record D20TestSpec(D20TestKind Kind, Ability Ability)
         new(D20TestKind.SavingThrow, ability) { Dc = dc };
 }
 
-/// <summary>A flat bonus or penalty with its origin, e.g. ("Maîtrise", +2).</summary>
-public sealed record D20Modifier(string Source, int Value);
+/// <summary>A flat bonus or penalty with its origin, e.g. (Proficiency, +2).</summary>
+public sealed record D20Modifier(LocalizedText Source, int Value);
 
-public sealed record AdvantageSource(string Source, RollMode Mode);
+public sealed record AdvantageSource(LocalizedText Source, RollMode Mode);
 
 /// <summary>Everything needed to resolve one d20 test: the spec plus all contributions gathered from the roller.</summary>
 public sealed class D20TestSetup(D20TestSpec spec)
@@ -46,18 +47,18 @@ public sealed class D20TestSetup(D20TestSpec spec)
     public List<D20Modifier> Modifiers { get; } = [];
     public List<AdvantageSource> AdvantageSources { get; } = [];
     /// <summary>Reasons the test automatically fails (e.g. Paralyzed on a Dexterity save).</summary>
-    public List<string> AutoFailSources { get; } = [];
+    public List<LocalizedText> AutoFailSources { get; } = [];
     /// <summary>Halfling Luck: d20 results of 1 are rerolled once.</summary>
-    public string? RerollNaturalOnesSource { get; set; }
+    public LocalizedText? RerollNaturalOnesSource { get; set; }
 
-    public D20TestSetup AddModifier(string source, int value)
+    public D20TestSetup AddModifier(LocalizedText source, int value)
     {
         if (value != 0)
             Modifiers.Add(new D20Modifier(source, value));
         return this;
     }
 
-    public D20TestSetup AddAdvantage(string source, RollMode mode)
+    public D20TestSetup AddAdvantage(LocalizedText source, RollMode mode)
     {
         if (mode != RollMode.Normal)
             AdvantageSources.Add(new AdvantageSource(source, mode));

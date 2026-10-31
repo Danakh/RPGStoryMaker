@@ -42,7 +42,7 @@ public sealed class ScriptedProvider(IEnumerable<string> responses) : ILlmProvid
     {
         _requests.Add(request);
         if (!_responses.TryDequeue(out var response))
-            throw new LlmException("ScriptedProvider : plus aucune réponse préenregistrée.");
+            throw new LlmException("ScriptedProvider : plus aucune réponse préenregistrée.", "ScriptedProvider: no more recorded responses.");
         return response;
     }
 }

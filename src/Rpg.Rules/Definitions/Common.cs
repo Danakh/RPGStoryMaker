@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Rpg.Localization;
 
 namespace Rpg.Rules.Definitions;
 
@@ -56,7 +57,7 @@ public readonly partial record struct Money(long CopperPieces) : IComparable<Mon
     {
         var match = MoneyPattern().Match(text.Trim().ToLowerInvariant());
         if (!match.Success)
-            throw new FormatException($"Montant invalide : « {text} ».");
+            throw new LocalizedException($"Montant invalide : « {text} ».", $"Invalid amount: \"{text}\".");
         long amount = long.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture);
         return match.Groups[2].Value switch
         {
@@ -65,27 +66,30 @@ public readonly partial record struct Money(long CopperPieces) : IComparable<Mon
             "ep" or "pe" => Ep(amount),
             "gp" or "po" => Gp(amount),
             "pp" => Pp(amount),
-            _ => throw new FormatException($"Monnaie inconnue : « {text} »."),
+            _ => throw new LocalizedException($"Monnaie inconnue : « {text} ».", $"Unknown currency: \"{text}\"."),
         };
     }
 
-    /// <summary>French display using the largest exact units, e.g. "12 po 5 pa".</summary>
-    public override string ToString()
+    /// <summary>Largest exact units, as in each SRD: "12 po 5 pa" in French, "12 GP 5 SP" in English.</summary>
+    public string Format(Language language)
     {
+        var (gp, sp, cp) = language == Language.English ? ("GP", "SP", "CP") : ("po", "pa", "pc");
         if (CopperPieces == 0)
-            return "0 po";
+            return $"0 {gp}";
         var parts = new List<string>();
         long rest = Math.Abs(CopperPieces);
-        foreach (var (value, unit) in new[] { (100L, "po"), (10L, "pa"), (1L, "pc") })
+        foreach (var (value, unit) in new[] { (100L, gp), (10L, sp), (1L, cp) })
         {
             if (rest >= value)
             {
-                parts.Add($"{rest / value} {unit}");
+                parts.Add($"{(rest / value).ToString("N0", language.Culture())} {unit}");
                 rest %= value;
             }
         }
         return (CopperPieces < 0 ? "-" : "") + string.Join(' ', parts);
     }
+
+    public override string ToString() => Format(Language.English);
 
     [GeneratedRegex(@"^(\d+)\s*([a-z]{2})$")]
     private static partial Regex MoneyPattern();

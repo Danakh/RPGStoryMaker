@@ -20,11 +20,11 @@ public sealed record LlmPreset(string Id, string DisplayName, string BaseUrl, bo
 
 public static class LlmPresets
 {
-    public static readonly LlmPreset Ollama = new("ollama", "Ollama (local)", "http://localhost:11434/v1", IsLocal: true, RequiresApiKey: false);
-    public static readonly LlmPreset LmStudio = new("lmstudio", "LM Studio (local)", "http://localhost:1234/v1", IsLocal: true, RequiresApiKey: false);
-    public static readonly LlmPreset LlamaCpp = new("llamacpp", "llama.cpp server (local)", "http://localhost:8080/v1", IsLocal: true, RequiresApiKey: false);
-    public static readonly LlmPreset OpenRouter = new("openrouter", "OpenRouter (en ligne)", "https://openrouter.ai/api/v1", IsLocal: false, RequiresApiKey: true);
-    public static readonly LlmPreset OpenAi = new("openai", "OpenAI (en ligne)", "https://api.openai.com/v1", IsLocal: false, RequiresApiKey: true);
+    public static readonly LlmPreset Ollama = new("ollama", "Ollama", "http://localhost:11434/v1", IsLocal: true, RequiresApiKey: false);
+    public static readonly LlmPreset LmStudio = new("lmstudio", "LM Studio", "http://localhost:1234/v1", IsLocal: true, RequiresApiKey: false);
+    public static readonly LlmPreset LlamaCpp = new("llamacpp", "llama.cpp server", "http://localhost:8080/v1", IsLocal: true, RequiresApiKey: false);
+    public static readonly LlmPreset OpenRouter = new("openrouter", "OpenRouter", "https://openrouter.ai/api/v1", IsLocal: false, RequiresApiKey: true);
+    public static readonly LlmPreset OpenAi = new("openai", "OpenAI", "https://api.openai.com/v1", IsLocal: false, RequiresApiKey: true);
 
     public static IReadOnlyList<LlmPreset> All { get; } = [Ollama, LmStudio, LlamaCpp, OpenRouter, OpenAi];
 
@@ -41,7 +41,7 @@ public static class LlmProviderFactory
         return options.Kind switch
         {
             LlmProviderKind.OpenAiCompatible => new OpenAiCompatibleProvider(httpClient, options),
-            _ => throw new NotSupportedException($"Fournisseur LLM non pris en charge : {options.Kind}."),
+            _ => throw new NotSupportedException($"Unsupported LLM provider: {options.Kind}."),
         };
     }
 }

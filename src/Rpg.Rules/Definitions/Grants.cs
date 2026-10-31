@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Rpg.Rules.Abilities;
 using Rpg.Rules.Conditions;
+using Rpg.Localization;
 
 namespace Rpg.Rules.Definitions;
 
@@ -74,21 +75,21 @@ public sealed record SkillBonusFromAbilityGrant(IReadOnlyList<Skill> Skills, Abi
 public sealed record FeatGrant(string FeatId) : Grant;
 
 /// <summary>Base for grants requiring a player decision, stored in the character sheet under <see cref="ChoiceId"/>.</summary>
-public abstract record ChoiceGrant(string ChoiceId, string Prompt, int Count) : Grant;
+public abstract record ChoiceGrant(string ChoiceId, LocalizedText Prompt, int Count) : Grant;
 
 /// <summary>Choose skill proficiencies. An empty <see cref="From"/> means any skill.</summary>
-public sealed record SkillChoiceGrant(string ChoiceId, string Prompt, int Count, IReadOnlyList<Skill> From) : ChoiceGrant(ChoiceId, Prompt, Count);
+public sealed record SkillChoiceGrant(string ChoiceId, LocalizedText Prompt, int Count, IReadOnlyList<Skill> From) : ChoiceGrant(ChoiceId, Prompt, Count);
 
 /// <summary>Choose skills (among those the character is proficient in) to gain Expertise.</summary>
-public sealed record ExpertiseChoiceGrant(string ChoiceId, string Prompt, int Count) : ChoiceGrant(ChoiceId, Prompt, Count);
+public sealed record ExpertiseChoiceGrant(string ChoiceId, LocalizedText Prompt, int Count) : ChoiceGrant(ChoiceId, Prompt, Count);
 
 /// <summary>Choose a feat of a given category ("origin", "fightingStyle").</summary>
-public sealed record FeatChoiceGrant(string ChoiceId, string Prompt, string Category) : ChoiceGrant(ChoiceId, Prompt, 1);
+public sealed record FeatChoiceGrant(string ChoiceId, LocalizedText Prompt, string Category) : ChoiceGrant(ChoiceId, Prompt, 1);
 
 /// <summary>Choose among named options, each bringing its own grants (Elven Lineage, Divine Order, gaming set…).</summary>
-public sealed record OptionChoiceGrant(string ChoiceId, string Prompt, int Count, IReadOnlyList<ChoiceOption> Options) : ChoiceGrant(ChoiceId, Prompt, Count);
+public sealed record OptionChoiceGrant(string ChoiceId, LocalizedText Prompt, int Count, IReadOnlyList<ChoiceOption> Options) : ChoiceGrant(ChoiceId, Prompt, Count);
 
-public sealed record ChoiceOption(string Id, string Name, string? Description = null)
+public sealed record ChoiceOption(string Id, LocalizedText Name, LocalizedText? Description = null)
 {
     public IReadOnlyList<Grant> Grants { get; init; } = [];
 }

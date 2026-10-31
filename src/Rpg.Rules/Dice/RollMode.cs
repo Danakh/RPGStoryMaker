@@ -28,11 +28,4 @@ public static class RollModes
                 return false;
         }
     }
-
-    public static string ToFrench(this RollMode mode) => mode switch
-    {
-        RollMode.Advantage => "avantage",
-        RollMode.Disadvantage => "désavantage",
-        _ => "normal",
-    };
 }

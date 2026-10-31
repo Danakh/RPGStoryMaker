@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using Rpg.Web;
@@ -7,10 +8,15 @@ builder.RootComponents.Add<App>("#app");
 builder.RootComponents.Add<HeadOutlet>("head::after");
 
 // The API is served by Rpg.Server from the same origin. LLM calls can be slow on local hardware.
-builder.Services.AddScoped(_ => new HttpClient
+var http = new HttpClient
 {
     BaseAddress = new Uri(builder.HostEnvironment.BaseAddress),
     Timeout = TimeSpan.FromMinutes(10),
-});
+};
+var language = new UiLanguage(http);
+language.InitializeFrom(CultureInfo.CurrentUICulture.Name);
+
+builder.Services.AddSingleton(http);
+builder.Services.AddSingleton(language);
 
 await builder.Build().RunAsync();

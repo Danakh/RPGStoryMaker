@@ -1,37 +1,45 @@
 using System.Diagnostics;
 using Rpg.AI;
+using Rpg.Localization;
 
 namespace Rpg.Cli.Commands;
 
 public static class LlmCommands
 {
-    public static int ListPresets()
+    public static int ListPresets(Language language)
     {
         foreach (var preset in LlmPresets.All)
-            Console.WriteLine($"{preset.Id,-12} {preset.DisplayName,-28} {preset.BaseUrl}{(preset.RequiresApiKey ? "  (clé d'API requise)" : "")}");
+        {
+            var location = preset.IsLocal ? language.Pick("local", "local") : language.Pick("en ligne", "online");
+            var key = preset.RequiresApiKey ? language.Pick(", clé d’API requise", ", API key required") : "";
+            Console.WriteLine($"{preset.Id,-12} {preset.DisplayName,-18} {preset.BaseUrl,-32} ({location}{key})");
+        }
         return 0;
     }
 
-    public static async Task<int> PingAsync(CliArgs cli)
+    public static async Task<int> PingAsync(CliArgs cli, Language language)
     {
         var (provider, options) = CreateProvider(cli);
-        Console.WriteLine($"Connexion à {options.BaseUrl}…");
+        Console.WriteLine(language.Pick($"Connexion à {options.BaseUrl}…", $"Connecting to {options.BaseUrl}…"));
         var models = await provider.ListModelsAsync();
-        Console.WriteLine(models.Count == 0 ? "Connecté, mais aucun modèle n'est disponible." : $"Connecté. {models.Count} modèle(s) :");
+        Console.WriteLine(models.Count == 0
+            ? language.Pick("Connecté, mais aucun modèle n’est disponible.", "Connected, but no model is available.")
+            : language.Pick($"Connecté. {models.Count} modèle(s) :", $"Connected. {models.Count} model(s):"));
         foreach (var model in models)
             Console.WriteLine($"  - {model}");
         return 0;
     }
 
-    public static async Task<int> ChatAsync(CliArgs cli)
+    public static async Task<int> ChatAsync(CliArgs cli, Language language)
     {
-        var message = cli.Positional.ElementAtOrDefault(2) ?? throw new ArgumentException("Message manquant.");
+        var message = cli.Positional.ElementAtOrDefault(2) ?? throw new LocalizedException("Message manquant.", "Missing message.");
         var (provider, options) = CreateProvider(cli);
 
         if (string.IsNullOrWhiteSpace(options.Model))
         {
             var models = await provider.ListModelsAsync();
-            var first = models.FirstOrDefault() ?? throw new LlmException("Aucun modèle disponible sur le serveur ; précisez --model.");
+            var first = models.FirstOrDefault() ?? throw new LlmException(
+                "Aucun modèle disponible sur le serveur ; précisez --model.", "No model available on the server; use --model.");
             (provider, options) = CreateProvider(cli, first);
         }
 
@@ -48,14 +56,16 @@ public static class LlmCommands
             await foreach (var chunk in provider.StreamAsync(request))
                 Console.Write(chunk);
             Console.WriteLine();
-            Console.WriteLine($"[{stopwatch.Elapsed.TotalSeconds:F1} s]");
+            Console.WriteLine($"[{stopwatch.Elapsed.TotalSeconds.ToString("F1", language.Culture())} s]");
         }
         else
         {
             var response = await provider.CompleteAsync(request);
             Console.WriteLine(response.Content);
-            var usage = response.Usage is { } u ? $", {u.PromptTokens} tokens en entrée / {u.CompletionTokens} en sortie" : "";
-            Console.WriteLine($"[{stopwatch.Elapsed.TotalSeconds:F1} s{usage}]");
+            var usage = response.Usage is { } u
+                ? language.Pick($", {u.PromptTokens} tokens en entrée / {u.CompletionTokens} en sortie", $", {u.PromptTokens} input / {u.CompletionTokens} output tokens")
+                : "";
+            Console.WriteLine($"[{stopwatch.Elapsed.TotalSeconds.ToString("F1", language.Culture())} s{usage}]");
         }
         return 0;
     }
@@ -63,7 +73,8 @@ public static class LlmCommands
     private static (ILlmProvider Provider, LlmProviderOptions Options) CreateProvider(CliArgs cli, string? modelOverride = null)
     {
         var presetId = cli.Get("preset") ?? LlmPresets.Ollama.Id;
-        var preset = LlmPresets.Find(presetId) ?? throw new ArgumentException($"Preset inconnu : {presetId}. Voir « rpg llm presets ».");
+        var preset = LlmPresets.Find(presetId) ?? throw new LocalizedException(
+            $"Preset inconnu : {presetId}. Voir « rpg llm presets ».", $"Unknown preset: {presetId}. See \"rpg llm presets\".");
         var options = new LlmProviderOptions
         {
             BaseUrl = cli.Get("url") ?? preset.BaseUrl,

@@ -1,5 +1,6 @@
 @page "/not-found"
 @layout MainLayout
+@inherits LocalizedComponent
 
-<h3>Page introuvable</h3>
-<p>Le contenu demandé n'existe pas.</p>
+<h3>@T("Page introuvable", "Page not found")</h3>
+<p>@T("Le contenu demandé n’existe pas.", "The requested content does not exist.")</p>

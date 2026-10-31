@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Rpg.Localization;
 
 namespace Rpg.AI;
 
@@ -45,4 +46,10 @@ public interface ILlmProvider
     Task<IReadOnlyList<string>> ListModelsAsync(CancellationToken cancellationToken = default);
 }
 
-public sealed class LlmException(string message, Exception? innerException = null) : Exception(message, innerException);
+public sealed class LlmException(LocalizedText text, Exception? innerException = null) : LocalizedException(text, innerException)
+{
+    public LlmException(string french, string english, Exception? innerException = null)
+        : this(new LocalizedText(french, english), innerException)
+    {
+    }
+}

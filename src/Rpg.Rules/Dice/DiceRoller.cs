@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Text;
+using Rpg.Localization;
+using Rpg.Rules.Text;
 
 namespace Rpg.Rules.Dice;
 
@@ -14,13 +16,13 @@ public sealed record DiceRollResult(DiceExpression Expression, RollMode Mode, IR
     public int? NaturalD20 =>
         Terms.FirstOrDefault(t => t.Term is DiceTerm { IsSingleD20: true })?.Dice.First(d => d.Kept).Value;
 
-    /// <summary>Human-readable breakdown, e.g. "1d20+5 (avantage) : [12, (5)] + 5 = 17". Dropped dice are in parentheses.</summary>
-    public string Describe()
+    /// <summary>Human-readable breakdown, e.g. "1d20+5 (Avantage) : [12, (5)] + 5 = 17". Dropped dice are in parentheses.</summary>
+    public string Describe(Language language)
     {
         var sb = new StringBuilder(Expression.ToString());
         if (Mode != RollMode.Normal)
-            sb.Append(" (").Append(Mode.ToFrench()).Append(')');
-        sb.Append(" : ");
+            sb.Append(" (").Append(RulesText.Name(Mode)[language]).Append(')');
+        sb.Append(language.Pick(" : ", ": "));
 
         for (int i = 0; i < Terms.Count; i++)
         {
@@ -56,7 +58,9 @@ public sealed class DiceRoller(IRandomSource random)
         {
             d20Index = expression.Terms.ToList().FindIndex(t => t is DiceTerm { IsSingleD20: true });
             if (d20Index < 0)
-                throw new InvalidOperationException($"L'{mode.ToFrench()} nécessite un terme 1d20 (expression « {expression} »).");
+                throw new LocalizedException(
+                    $"L'{RulesText.Name(mode).French} nécessite un terme 1d20 (expression « {expression} »).",
+                    $"{RulesText.Name(mode).English} requires a 1d20 term (expression \"{expression}\").");
         }
 
         var terms = new List<TermResult>(expression.Terms.Count);

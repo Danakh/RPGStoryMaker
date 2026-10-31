@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
+using Rpg.Localization;
 
 namespace Rpg.Rules.Dice;
 
@@ -53,20 +54,20 @@ public sealed class DiceExpression
     public static DiceExpression Parse(string text)
     {
         if (!TryParse(text, out var expression, out var error))
-            throw new FormatException(error);
+            throw new LocalizedException(error!);
         return expression;
     }
 
     public static bool TryParse(string? text, [NotNullWhen(true)] out DiceExpression? expression) =>
         TryParse(text, out expression, out _);
 
-    public static bool TryParse(string? text, [NotNullWhen(true)] out DiceExpression? expression, out string? error)
+    public static bool TryParse(string? text, [NotNullWhen(true)] out DiceExpression? expression, out LocalizedText? error)
     {
         expression = null;
         error = null;
         if (string.IsNullOrWhiteSpace(text))
         {
-            error = "Expression de dés vide.";
+            error = new LocalizedText("Expression de dés vide.", "Empty dice expression.");
             return false;
         }
 
@@ -81,7 +82,7 @@ public sealed class DiceExpression
                     next++;
                 if (char.IsAsciiLetterOrDigit(trimmed[next]))
                 {
-                    error = Invalid(text, $"espace inattendu à la position {i + 1}");
+                    error = Invalid(text, L($"espace inattendu à la position {i + 1}", $"unexpected space at position {i + 1}"));
                     return false;
                 }
             }
@@ -101,7 +102,7 @@ public sealed class DiceExpression
             }
             else if (terms.Count > 0)
             {
-                error = Invalid(text, $"opérateur + ou - attendu à la position {pos + 1}");
+                error = Invalid(text, L($"opérateur + ou - attendu à la position {pos + 1}", $"+ or - operator expected at position {pos + 1}"));
                 return false;
             }
 
@@ -114,7 +115,7 @@ public sealed class DiceExpression
             terms.Add(term);
             if (terms.Count > MaxTerms)
             {
-                error = Invalid(text, $"pas plus de {MaxTerms} termes");
+                error = Invalid(text, L($"pas plus de {MaxTerms} termes", $"no more than {MaxTerms} terms"));
                 return false;
             }
         }
@@ -123,22 +124,22 @@ public sealed class DiceExpression
         return true;
     }
 
-    private static bool TryParseTerm(string s, ref int pos, int sign, [NotNullWhen(true)] out DiceExpressionTerm? term, out string error)
+    private static bool TryParseTerm(string s, ref int pos, int sign, [NotNullWhen(true)] out DiceExpressionTerm? term, out LocalizedText error)
     {
         term = null;
-        error = "";
+        error = LocalizedText.Empty;
         int? leading = ReadNumber(s, ref pos);
 
         if (pos >= s.Length || s[pos] != 'd')
         {
             if (leading is null)
             {
-                error = $"nombre ou dé attendu à la position {pos + 1}";
+                error = L($"nombre ou dé attendu à la position {pos + 1}", $"number or die expected at position {pos + 1}");
                 return false;
             }
             if (leading > MaxConstant)
             {
-                error = $"constante supérieure à {MaxConstant}";
+                error = L($"constante supérieure à {MaxConstant}", $"constant greater than {MaxConstant}");
                 return false;
             }
             term = new ConstantTerm(sign, leading.Value);
@@ -150,17 +151,17 @@ public sealed class DiceExpression
         int? sides = ReadNumber(s, ref pos);
         if (sides is null)
         {
-            error = $"nombre de faces attendu après 'd' à la position {pos + 1}";
+            error = L($"nombre de faces attendu après 'd' à la position {pos + 1}", $"number of sides expected after 'd' at position {pos + 1}");
             return false;
         }
         if (count < 1 || count > MaxDiceCount)
         {
-            error = $"le nombre de dés doit être entre 1 et {MaxDiceCount}";
+            error = L($"le nombre de dés doit être entre 1 et {MaxDiceCount}", $"the number of dice must be between 1 and {MaxDiceCount}");
             return false;
         }
         if (sides < 1 || sides > MaxSides)
         {
-            error = $"le nombre de faces doit être entre 1 et {MaxSides}";
+            error = L($"le nombre de faces doit être entre 1 et {MaxSides}", $"the number of sides must be between 1 and {MaxSides}");
             return false;
         }
 
@@ -172,7 +173,7 @@ public sealed class DiceExpression
             int? keepCount = ReadNumber(s, ref pos);
             if (keepCount is null || keepCount < 1 || keepCount > count)
             {
-                error = $"le nombre de dés gardés doit être entre 1 et {count}";
+                error = L($"le nombre de dés gardés doit être entre 1 et {count}", $"the number of kept dice must be between 1 and {count}");
                 return false;
             }
             keep = new KeepRule(kind, keepCount.Value);
@@ -194,7 +195,11 @@ public sealed class DiceExpression
         return int.Parse(digits, NumberStyles.None, CultureInfo.InvariantCulture);
     }
 
-    private static string Invalid(string text, string reason) => $"Expression de dés invalide « {text} » : {reason}.";
+    private static LocalizedText Invalid(string text, LocalizedText reason) => new(
+        $"Expression de dés invalide « {text} » : {reason.French}.",
+        $"Invalid dice expression \"{text}\": {reason.English}.");
+
+    private static LocalizedText L(string french, string english) => new(french, english);
 
     /// <summary>Canonical notation, e.g. "1d20+5" or "2d6-1".</summary>
     public override string ToString()
