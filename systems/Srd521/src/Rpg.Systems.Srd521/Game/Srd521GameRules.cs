@@ -28,6 +28,7 @@ public sealed class Srd521GameRules : IGameRules
     public const string TakeMoney = "take_money";
     public const string AwardXp = "award_xp";
     public const string StartCombat = "start_combat";
+    public const string Rest = "rest";
 
     private static readonly Lazy<Srd521GameRules> LazyInstance = new(() => new(Srd521System.Instance.Catalog));
 
@@ -60,6 +61,7 @@ public sealed class Srd521GameRules : IGameRules
         - Points d'expérience (PX) : attribue-les (award_xp) quand un défi est surmonté ; 300 PX font passer du niveau 1 au niveau 2.
         - Objets : utilise de préférence les noms d'équipement du SRD ; un objet propre à l'histoire (clé, lettre…) est accepté sous n'importe quel nom.
         - Monnaie : po (pièce d'or), pa (pièce d'argent), pc (pièce de cuivre).
+        - Repos (rest) : quand le personnage se repose au calme, « court » pour au moins 1 heure (dés de vie, certaines aptitudes), « long » pour une nuit de 8 heures (tous les PV, dés de vie, aptitudes, −1 Épuisement ; au plus un par 24 heures). Le moteur applique la récupération : ne donne pas toi-même de PV. Un danger, des dégâts ou un combat interrompent le repos (pas d'action rest alors).
         """,
         """
         Rules (SRD 5.2.1):
@@ -71,6 +73,7 @@ public sealed class Srd521GameRules : IGameRules
         - Experience Points (XP): award them (award_xp) when a challenge is overcome; 300 XP take a character from level 1 to level 2.
         - Items: prefer SRD equipment names; a story item (key, letter…) is accepted under any name.
         - Coins: GP (gold piece), SP (silver piece), CP (copper piece).
+        - Rests (rest): when the character rests in peace, "short" for at least 1 hour (Hit Point Dice, some features), "long" for an 8-hour night (all HP, Hit Point Dice, features, −1 Exhaustion; at most one per 24 hours). The engine applies the recovery: never grant HP yourself. Danger, damage or a fight interrupts the rest (no rest action then).
         """);
 
     private string CombatGuidelines(Language l)
@@ -103,6 +106,12 @@ public sealed class Srd521GameRules : IGameRules
         (RollMode.Normal, new("normal", "normal")),
         (RollMode.Advantage, new("avantage", "advantage")),
         (RollMode.Disadvantage, new("désavantage", "disadvantage")),
+    ];
+
+    internal static IReadOnlyList<(RestKind Kind, LocalizedText Label)> RestKinds { get; } =
+    [
+        (RestKind.Short, new("court", "short")),
+        (RestKind.Long, new("long", "long")),
     ];
 
     internal static LocalizedText NoCondition { get; } = new("aucun", "none");
@@ -179,6 +188,11 @@ public sealed class Srd521GameRules : IGameRules
                 new("monster", GmSchema.Enum(Catalog.Monsters.Values.Select(m => m.Name[l]).Order()), new("type d'adversaire", "kind of enemy")),
                 new("count", GmSchema.Integer(1, 10), new("nombre", "how many")),
                 new("distance", GmSchema.Enum(Distances.Select(d => d.Label[l])), new("distance au personnage au début du combat", "distance to the character when the fight starts")),
+            ]),
+            new(Rest, new("Le personnage termine un repos au calme ; le moteur applique la récupération (PV, dés de vie, aptitudes).",
+                "The character finishes a rest in peace; the engine applies the recovery (HP, Hit Point Dice, features)."),
+            [
+                new("kind", GmSchema.Enum(RestKinds.Select(k => k.Label[l])), new("court (1 heure) ou long (8 heures)", "short (1 hour) or long (8 hours)")),
             ]),
         ];
     }

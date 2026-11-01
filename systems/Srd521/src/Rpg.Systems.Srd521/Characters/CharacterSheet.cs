@@ -42,6 +42,9 @@ public sealed record CharacterSheet
     public int CurrentHitPoints { get; init; }
     public int TemporaryHitPoints { get; init; }
 
+    /// <summary>Hit Point Dice spent (Short Rests), regained by a Long Rest.</summary>
+    public int ExpendedHitDice { get; init; }
+
     /// <summary>Expended uses of limited-use features (e.g. "second-wind"), restored by rests.</summary>
     public IReadOnlyDictionary<string, int> ExpendedUses { get; init; } = new Dictionary<string, int>();
 

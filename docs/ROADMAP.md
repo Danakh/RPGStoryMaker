@@ -115,7 +115,7 @@ Chaque phase se termine par quelque chose de jouable ou testable en CLI.
 - [x] Intégration à la partie : `start_combat` (monstre, nombre, distance) lance un `IEncounter` (contrat générique du cœur), commandes du joueur pendant le combat, compte rendu au MJ qui raconte, PX attribués, combat sauvegardé et repris à l'identique ; scénario `embuscade-fr.json`
 - [x] Testé avec Qwen3-14B (LM Studio) : il lance `start_combat` dès que le joueur attaque, grâce au rappel de fin de conversation et au refus des tests dont la raison est une attaque (sans ces garde-fous, il résolvait l'attaque par un test de Dextérité)
 - [ ] Le MJ raconte certains moments du combat (coups décisifs) — pour l'instant seulement l'issue
-- [ ] Repos court / long (récupération de Second souffle, dés de vie)
+- [x] Repos court / long (`Characters/Rests`) : dés de vie (dépensés tant que des PV manquent, après confirmation du joueur), recharge des aptitudes à utilisation limitée (Second souffle : 1 au Repos court, toutes au Repos long), −1 Épuisement, PV temporaires perdus ; action MJ `rest` et commande `rpg rest <perso> court|long [--dice N]`
 
 **Simplifications et dettes connues (phase 3)**
 - Zones relatives au PJ (pas de positions entre monstres) ; Allonge traitée comme 1,50 m ; repousser = passer de « au contact » à « proche ».
@@ -123,6 +123,7 @@ Chaque phase se termine par quelque chose de jouable ou testable en CLI.
 - Monstres : ils cessent d'attaquer un PJ à 0 PV (jeu solo) ; pas de moral ni de fuite ; Furtivité, Influence, Aide, Intention et actions de Grappin / Bousculade non gérées ; Déchaînement (gnoll), Attaque redirigée (chef gobelin) et Sensibilité au soleil (kobold) en texte seulement.
 - Aucun sort (phase 5) : Clercs et Magiciens combattent avec leurs armes.
 - Assommer une créature (0 PV non létal) non proposé.
+- Repos : interruptions et délai de 16 heures entre deux Repos longs laissés au MJ ; un Repos long reste possible à 0 PV (Stabilisé, 1 PV après 1d4 heures, couvert par le repos) ; la mort du PJ n'est pas enregistrée sur la fiche.
 
 ### Phase 4 — Interface web v1
 - Narration en streaming (SignalR), journal de dés détaillé, fiche de personnage, suivi de combat

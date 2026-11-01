@@ -30,6 +30,8 @@ public sealed class Srd521CliModule : ICliModule
               Test de caractéristique. Ex. : rpg check Thorin discrétion --dc 15
           rpg save <nom> <caractéristique> [--dc N] [--against <état>] [--adv | --dis] [--seed N]
               Jet de sauvegarde. Ex. : rpg save Thorin Con --dc 12 --against empoisonné
+          rpg rest <nom> court|long [--dice N] [--seed N]
+              Repos court (dés de vie dépensés tant que des PV manquent, au plus N) ou long ; enregistré sur la fiche.
 
           rpg combat <nom> --monsters "<n> <monstre>[:distance], …" [--distance contact|proche|loin] [--auto] [--save] [--seed N]
               Combat contre des monstres du SRD (rpg content monsters), joué tour par tour ou automatiquement (--auto).
@@ -52,6 +54,8 @@ public sealed class Srd521CliModule : ICliModule
               Ability check. E.g.: rpg check Thorin stealth --dc 15
           rpg save <name> <ability> [--dc N] [--against <condition>] [--adv | --dis] [--seed N]
               Saving throw. E.g.: rpg save Thorin Con --dc 12 --against poisoned
+          rpg rest <name> short|long [--dice N] [--seed N]
+              Short Rest (Hit Point Dice spent while HP are missing, at most N) or Long Rest; stored on the sheet.
 
           rpg combat <name> --monsters "<n> <monster>[:distance], …" [--distance melee|near|far] [--auto] [--save] [--seed N]
               Fight against SRD monsters (rpg content monsters), played turn by turn or automatically (--auto).
@@ -75,6 +79,7 @@ public sealed class Srd521CliModule : ICliModule
             ("character", "show") => CharacterCommands.Show(context),
             ("character", "delete") => CharacterCommands.Delete(context),
             ("character", "condition") => CharacterCommands.Condition(context),
+            ("rest", _) => CharacterCommands.Rest(context),
             ("check", _) => CharacterCommands.Check(context),
             ("save", _) => CharacterCommands.Save(context),
             ("combat", _) => CombatCommands.Run(context),

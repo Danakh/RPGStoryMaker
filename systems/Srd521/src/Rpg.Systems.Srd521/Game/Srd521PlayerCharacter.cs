@@ -68,6 +68,8 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
             var items = Sheet.Inventory.Select(e => ItemLabel(e, l)).Concat(Sheet.StoryItems.Select(i => Quantity(i.Name, i.Quantity))).ToList();
             sb.AppendLine(l.Pick("Équipement : ", "Equipment: ") + (items.Count == 0 ? l.Pick("rien", "nothing") : string.Join(", ", items)));
             sb.AppendLine(l.Pick("Bourse : ", "Purse: ") + Sheet.Purse.Format(l));
+            sb.AppendLine(l.Pick("Dés de vie : ", "Hit Point Dice: ") + $"{stats.RemainingHitDice}/{stats.MaxHitDice} (d{stats.HitDie})"
+                + string.Concat(stats.LimitedUses.Select(f => $", {f.Name[l]} {stats.RemainingUses(f)}/{f.Maximum}")) + ".");
             sb.Append(l.Pick("Traits et aptitudes : ", "Traits and features: ") + string.Join(", ", stats.Features.Select(f => f.Name[l]).Distinct()));
             return sb.ToString();
         });
@@ -149,6 +151,11 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
                     : new($"{Sheet.Name} est à 0 point de vie et ne peut pas combattre.", $"{Sheet.Name} is at 0 Hit Points and cannot fight.");
             }
 
+            case Rest:
+                return ParseRest(action.GetString("kind")) is { } kind
+                    ? Rests.CannotRest(Sheet, kind)
+                    : Invalid("kind", action.GetString("kind"));
+
             default:
                 throw new ArgumentException($"Not an SRD 5.2.1 action: {action.Type}.", nameof(action));
         }
@@ -227,15 +234,52 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
                     + (group.Count > 1 ? $"{group.Count} × " : "") + monster.Name[l] + $" ({group.Range.Name()[l]})"));
             }
 
+            case Rest:
+            {
+                var stats = Stats();
+                if (ParseRest(action.GetString("kind")) == RestKind.Long)
+                {
+                    var result = Rests.LongRest(stats);
+                    Sheet = result.Sheet;
+                    return new GmActionApplied(RestText(RestKind.Long, result));
+                }
+                // Hit Point Dice to roll: the player confirms, like any roll.
+                if (stats.RemainingHitDice > 0 && Sheet.CurrentHitPoints < stats.MaxHitPoints)
+                    return new GmRollRequired(LocalizedText.Create(l => RestKind.Short.Name()[l] + l.Pick(
+                        $" : dés de vie (d{stats.HitDie}, {stats.RemainingHitDice} restant(s), PV {Sheet.CurrentHitPoints}/{stats.MaxHitPoints})",
+                        $": Hit Point Dice (d{stats.HitDie}, {stats.RemainingHitDice} left, HP {Sheet.CurrentHitPoints}/{stats.MaxHitPoints})")));
+                var shortRest = Rests.ShortRest(stats, NoDice.Instance);
+                Sheet = shortRest.Sheet;
+                return new GmActionApplied(RestText(RestKind.Short, shortRest));
+            }
+
             default:
                 throw new ArgumentException($"Not an SRD 5.2.1 action: {action.Type}.", nameof(action));
         }
     }
 
+    private static LocalizedText RestText(RestKind kind, RestResult result) =>
+        LocalizedText.Create(l => kind.Name()[l] + l.Pick(" terminé.\n", " finished.\n") + result.Text[l]);
+
+    /// <summary>For a Short Rest spending no Hit Point Die.</summary>
+    private sealed class NoDice : IRandomSource
+    {
+        public static readonly NoDice Instance = new();
+        public int NextInt(int minInclusive, int maxInclusive) => throw new InvalidOperationException("No roll expected.");
+    }
+
     public GmRollResolution Roll(GmAction action, IRandomSource random)
     {
-        if (action.Type is not (RequestCheck or RequestSave) || Validate(action) is not null)
+        if (action.Type is not (RequestCheck or RequestSave or Rest) || Validate(action) is not null)
             throw new ArgumentException($"Not a valid roll request: {action.Arguments.GetRawText()}.", nameof(action));
+
+        if (action.Type == Rest)
+        {
+            var rest = Rests.ShortRest(Stats(), random);
+            Sheet = rest.Sheet;
+            var text = RestText(RestKind.Short, rest);
+            return new GmRollResolution(text, text, null);
+        }
 
         var (spec, label) = BuildSpec(action);
         var result = D20TestResolver.Resolve(Stats().BuildTest(spec), random);
@@ -345,6 +389,9 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
         condition = parsed;
         return true;
     }
+
+    private static RestKind? ParseRest(string? text) =>
+        text is null ? null : RestKinds.Where(k => SameName(text, k.Label.French) || SameName(text, k.Label.English)).Select(k => (RestKind?)k.Kind).FirstOrDefault();
 
     private static RollMode? ParseMode(string? text) =>
         text is null ? null : Modes.Where(m => SameName(text, m.Label.French) || SameName(text, m.Label.English)).Select(m => (RollMode?)m.Mode).FirstOrDefault();

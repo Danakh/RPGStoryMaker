@@ -20,7 +20,7 @@
       { "level": 1, "feature": { "id": "second-wind",
         "name": { "en": "Second Wind", "fr": "Second souffle" },
         "description": { "en": "As a Bonus Action, you regain Hit Points equal to 1d10 plus your Fighter level. Two uses; you regain one on a Short Rest and all on a Long Rest.", "fr": "Par une action Bonus, vous récupérez des points de vie égaux à 1d10 + votre niveau de Guerrier. Deux utilisations ; vous en regagnez une en terminant un Repos court et tout le quota en terminant un Repos long." },
-        "grants": [ { "kind": "secondWind", "uses": 2 } ] } },
+        "grants": [ { "kind": "secondWind", "uses": 2, "shortRestRecovery": 1 } ] } },
       { "level": 1, "feature": { "id": "weapon-mastery",
         "name": { "en": "Weapon Mastery", "fr": "Bottes d’arme" },
         "description": { "en": "You can use the mastery properties of three kinds of Simple or Martial weapons of your choice. Whenever you finish a Long Rest, you can change one of those choices.", "fr": "Vous pouvez recourir à la botte de trois types d’arme courante ou de guerre de votre choix. Chaque fois que vous terminez un Repos long, vous pouvez changer l’un de ces choix." },

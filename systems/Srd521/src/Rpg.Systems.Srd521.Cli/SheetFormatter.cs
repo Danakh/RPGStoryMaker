@@ -34,6 +34,8 @@ public sealed class SheetFormatter(Language language)
             + T("   CA ", "   AC ") + $"{stats.ArmorClass.Total} ({string.Join(", ", stats.ArmorClass.Parts.Select(p => $"{S(p.Source)} {p.Value}"))})"
             + T("   Bonus de maîtrise ", "   Proficiency Bonus ") + RulesText.Signed(stats.ProficiencyBonus)
             + T("   Perception passive ", "   Passive Perception ") + stats.PassivePerception);
+        sb.AppendLine(T("Dés de vie ", "Hit Point Dice ") + $"{stats.RemainingHitDice}/{stats.MaxHitDice} (d{stats.HitDie})"
+            + string.Concat(stats.LimitedUses.Select(f => $"   {S(f.Name)} {stats.RemainingUses(f)}/{f.Maximum}")));
         sb.AppendLine();
 
         sb.AppendLine(T("Caractéristiques     Valeur Mod.  Sauvegarde", "Abilities            Score  Mod.  Saving throw"));

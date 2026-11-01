@@ -91,8 +91,11 @@ public sealed record TwoWeaponFightingGrant : Grant;
 /// <summary>Rogue Sneak Attack: extra d6s once per turn, ceil(Rogue level / 2) dice.</summary>
 public sealed record SneakAttackGrant : Grant;
 
-/// <summary>Fighter Second Wind: Bonus Action, regain 1d10 + Fighter level HP; <see cref="Uses"/> per Long Rest.</summary>
-public sealed record SecondWindGrant(int Uses) : Grant;
+/// <summary>
+/// Fighter Second Wind: Bonus Action, regain 1d10 + Fighter level HP; <see cref="Uses"/> per Long Rest,
+/// <see cref="ShortRestRecovery"/> expended uses regained on a Short Rest.
+/// </summary>
+public sealed record SecondWindGrant(int Uses, int ShortRestRecovery = 0) : Grant;
 
 /// <summary>Base for grants requiring a player decision, stored in the character sheet under <see cref="ChoiceId"/>.</summary>
 public abstract record ChoiceGrant(string ChoiceId, LocalizedText Prompt, int Count) : Grant;

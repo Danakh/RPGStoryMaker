@@ -97,6 +97,33 @@ public static class CharacterCommands
         return 0;
     }
 
+    /// <summary>rpg rest &lt;name&gt; short|long [--dice N] [--seed N]: applies a rest to the stored character.</summary>
+    public static int Rest(CliContext context)
+    {
+        var (cli, language) = (context.Args, context.Language);
+        var repository = new CharacterRepository(context.SavesDirectory);
+        var sheet = repository.Find(Required(cli, 1, MissingCharacter));
+        var kindText = RulesText.Normalize(Required(cli, 2, new("Type de repos manquant : court ou long.", "Missing rest kind: short or long.")));
+        var kind = kindText switch
+        {
+            "court" or "short" => RestKind.Short,
+            "long" => RestKind.Long,
+            _ => throw new LocalizedException($"Type de repos inconnu : « {kindText} » (court ou long).", $"Unknown rest kind: \"{kindText}\" (short or long)."),
+        };
+        int? dice = cli.Get("dice") is { } text
+            ? int.TryParse(text, out var n) && n >= 0 ? n : throw new LocalizedException("--dice doit être un entier positif ou nul.", "--dice must be a non-negative integer.")
+            : null;
+
+        var stats = Evaluate(sheet, Srd521System.Instance.Catalog);
+        var result = kind == RestKind.Short
+            ? Rests.ShortRest(stats, CliOptions.Random(cli), dice)
+            : Rests.LongRest(stats);
+        repository.Save(result.Sheet);
+        Console.WriteLine($"{sheet.Name} — {kind.Name()[language]}");
+        Console.WriteLine(result.Text[language]);
+        return 0;
+    }
+
     /// <summary>rpg check &lt;name&gt; &lt;skill or ability&gt; [--dc N] [--adv|--dis] [--sight] [--hearing] [--seed N]</summary>
     public static int Check(CliContext context)
     {

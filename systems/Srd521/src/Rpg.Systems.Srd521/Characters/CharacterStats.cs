@@ -14,8 +14,11 @@ public sealed record FeatureEntry(LocalizedText Name, LocalizedText Description,
 /// <summary>A number of dice granted by a feature, e.g. Sneak Attack 1d6.</summary>
 public sealed record FeatureDice(int Count, LocalizedText Source);
 
-/// <summary>A feature usable a limited number of times between rests. Expended uses are stored in <see cref="CharacterSheet.ExpendedUses"/>.</summary>
-public sealed record LimitedUse(string Id, LocalizedText Name, int Maximum);
+/// <summary>
+/// A feature usable a limited number of times between rests. Expended uses are stored in <see cref="CharacterSheet.ExpendedUses"/>;
+/// a Long Rest restores them all, a Short Rest <see cref="ShortRestRecovery"/> of them.
+/// </summary>
+public sealed record LimitedUse(string Id, LocalizedText Name, int Maximum, int ShortRestRecovery = 0);
 
 public sealed record ArmorClassBreakdown(int Total, IReadOnlyList<D20Modifier> Parts);
 
@@ -70,6 +73,14 @@ public sealed class CharacterStats
 
     public const string SecondWindId = "second-wind";
     public LimitedUse? SecondWind { get; internal set; }
+
+    /// <summary>Every limited-use feature of the character.</summary>
+    public IEnumerable<LimitedUse> LimitedUses => SecondWind is null ? [] : [SecondWind];
+
+    /// <summary>Hit Point Dice: one per level, of the class's die.</summary>
+    public int HitDie => Class.HitDie;
+    public int MaxHitDice => Level;
+    public int RemainingHitDice => Math.Clamp(MaxHitDice - Sheet.ExpendedHitDice, 0, MaxHitDice);
 
     /// <summary>Uses left of a limited-use feature.</summary>
     public int RemainingUses(LimitedUse feature) =>

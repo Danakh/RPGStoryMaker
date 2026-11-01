@@ -341,7 +341,7 @@ public static class CharacterEvaluator
                     stats.SneakAttack = new FeatureDice((sheet.Level + 1) / 2, source);
                     break;
                 case SecondWindGrant g:
-                    stats.SecondWind = new LimitedUse(CharacterStats.SecondWindId, source, g.Uses);
+                    stats.SecondWind = new LimitedUse(CharacterStats.SecondWindId, source, g.Uses, g.ShortRestRecovery);
                     break;
                 case ExpertiseChoiceGrant or WeaponMasteryChoiceGrant:
                     // Options depend on the final proficiencies: resolved in Finish().

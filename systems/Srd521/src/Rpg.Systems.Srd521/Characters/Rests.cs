@@ -1,0 +1,133 @@
+using Rpg.Core.Dice;
+using Rpg.Localization;
+using Rpg.Systems.Srd521.Abilities;
+using Rpg.Systems.Srd521.Conditions;
+using Rpg.Systems.Srd521.Text;
+
+namespace Rpg.Systems.Srd521.Characters;
+
+public enum RestKind { Short, Long }
+
+/// <summary>Outcome of a rest: the updated sheet and what happened, line by line.</summary>
+public sealed record RestResult(CharacterSheet Sheet, IReadOnlyList<LocalizedText> Lines)
+{
+    public LocalizedText Text => LocalizedText.Create(l => string.Join("\n", Lines.Select(line => line[l])));
+}
+
+/// <summary>
+/// Short and Long Rests (SRD 5.2.1, Rules Glossary). Interruptions and the 16 hours between Long Rests are left to the GM.
+/// </summary>
+public static class Rests
+{
+    public static LocalizedText Name(this RestKind kind) => kind == RestKind.Short
+        ? new("Repos court", "Short Rest")
+        : new("Repos long", "Long Rest");
+
+    /// <summary>Why the character cannot start this rest, or null.</summary>
+    /// <remarks>
+    /// Both rests need at least 1 Hit Point. A Long Rest is still allowed at 0 HP: outside a fight the character
+    /// is Stable and regains 1 HP after 1d4 hours, which the rest covers (simplification).
+    /// </remarks>
+    public static LocalizedText? CannotRest(CharacterSheet sheet, RestKind kind) =>
+        kind == RestKind.Short && sheet.CurrentHitPoints < 1
+            ? new($"{sheet.Name} est à 0 point de vie : il faut au moins 1 point de vie pour un Repos court (un Repos long reste possible).",
+                $"{sheet.Name} is at 0 Hit Points: a Short Rest requires at least 1 Hit Point (a Long Rest remains possible).")
+            : null;
+
+    /// <summary>
+    /// Short Rest: spends Hit Point Dice one at a time while Hit Points are missing (at most <paramref name="maxHitDice"/>),
+    /// each healing the die + Constitution modifier (minimum 1); then limited-use features recharge.
+    /// </summary>
+    public static RestResult ShortRest(CharacterStats stats, IRandomSource random, int? maxHitDice = null)
+    {
+        var sheet = stats.Sheet;
+        if (CannotRest(sheet, RestKind.Short) is { } error)
+            throw new LocalizedException(error);
+
+        var lines = new List<LocalizedText>();
+        int con = stats.AbilityModifier(Ability.Constitution);
+        int hp = sheet.CurrentHitPoints;
+        int spent = 0;
+        int available = Math.Min(stats.RemainingHitDice, maxHitDice ?? int.MaxValue);
+        while (spent < available && hp < stats.MaxHitPoints)
+        {
+            int roll = random.NextInt(1, stats.HitDie);
+            int healed = Math.Min(Math.Max(1, roll + con), stats.MaxHitPoints - hp);
+            hp += healed;
+            spent++;
+            int current = hp;
+            lines.Add(LocalizedText.Create(l => l.Pick("Dé de vie : ", "Hit Point Die: ")
+                + $"1d{stats.HitDie} [{roll}]{(con != 0 ? " " + RulesText.Signed(con) : "")}"
+                + l.Pick($" → +{healed} PV ({current}/{stats.MaxHitPoints}).", $" → +{healed} HP ({current}/{stats.MaxHitPoints}).")));
+        }
+
+        sheet = sheet with { CurrentHitPoints = hp, ExpendedHitDice = sheet.ExpendedHitDice + spent };
+        int left = stats.RemainingHitDice - spent;
+        lines.Add(spent == 0
+            ? LocalizedText.Create(l => l.Pick(
+                $"Aucun dé de vie dépensé ({left}/{stats.MaxHitDice} restants, PV {hp}/{stats.MaxHitPoints}).",
+                $"No Hit Point Die spent ({left}/{stats.MaxHitDice} left, HP {hp}/{stats.MaxHitPoints})."))
+            : LocalizedText.Create(l => l.Pick(
+                $"Dés de vie restants : {left}/{stats.MaxHitDice}.",
+                $"Hit Point Dice left: {left}/{stats.MaxHitDice}.")));
+
+        foreach (var feature in stats.LimitedUses)
+        {
+            int expended = sheet.ExpendedUses.GetValueOrDefault(feature.Id);
+            int regained = Math.Min(expended, feature.ShortRestRecovery);
+            if (regained == 0)
+                continue;
+            sheet = sheet.WithExpendedUse(feature.Id, -regained);
+            lines.Add(Recharged(feature, feature.Maximum - expended + regained));
+        }
+        return new RestResult(sheet, lines);
+    }
+
+    /// <summary>
+    /// Long Rest: all Hit Points and Hit Point Dice regained, Temporary Hit Points lost (they last until a Long Rest at most),
+    /// Exhaustion reduced by 1, limited-use features fully recharged. A character at 0 HP wakes up.
+    /// </summary>
+    public static RestResult LongRest(CharacterStats stats)
+    {
+        var sheet = stats.Sheet;
+        var lines = new List<LocalizedText>();
+
+        if (sheet.CurrentHitPoints == 0)
+            lines.Add(new($"{sheet.Name} reprend connaissance (Stabilisé, 1 PV après 1d4 heures).",
+                $"{sheet.Name} regains consciousness (Stable, 1 HP after 1d4 hours)."));
+        var conditions = sheet.ActiveConditions;
+        if (sheet.CurrentHitPoints == 0)
+            conditions = conditions.Where(c => c is not (Condition.Unconscious or Condition.Prone)).ToList();
+
+        int healed = stats.MaxHitPoints - sheet.CurrentHitPoints;
+        lines.Add(LocalizedText.Create(l => l.Pick(
+            $"Points de vie : {stats.MaxHitPoints}/{stats.MaxHitPoints}" + (healed > 0 ? $" (+{healed})." : "."),
+            $"Hit Points: {stats.MaxHitPoints}/{stats.MaxHitPoints}" + (healed > 0 ? $" (+{healed})." : "."))));
+        lines.Add(LocalizedText.Create(l => l.Pick(
+            $"Dés de vie : {stats.MaxHitDice}/{stats.MaxHitDice}.",
+            $"Hit Point Dice: {stats.MaxHitDice}/{stats.MaxHitDice}.")));
+
+        int exhaustion = Math.Max(0, sheet.ExhaustionLevel - 1);
+        if (exhaustion != sheet.ExhaustionLevel)
+            lines.Add(LocalizedText.Create(l => RulesText.Exhaustion[l] + l.Pick(" : ", ": ") + $"{sheet.ExhaustionLevel} → {exhaustion}."));
+
+        var expendedUses = new Dictionary<string, int>(sheet.ExpendedUses);
+        foreach (var feature in stats.LimitedUses)
+            if (expendedUses.Remove(feature.Id, out int expended) && expended > 0)
+                lines.Add(Recharged(feature, feature.Maximum));
+
+        sheet = sheet with
+        {
+            CurrentHitPoints = stats.MaxHitPoints,
+            TemporaryHitPoints = 0,
+            ExpendedHitDice = 0,
+            ExpendedUses = expendedUses,
+            ActiveConditions = conditions,
+            ExhaustionLevel = exhaustion,
+        };
+        return new RestResult(sheet, lines);
+    }
+
+    private static LocalizedText Recharged(LimitedUse feature, int remaining) => LocalizedText.Create(l =>
+        l.Pick($"{feature.Name[l]} : {remaining}/{feature.Maximum} utilisation(s).", $"{feature.Name[l]}: {remaining}/{feature.Maximum} use(s)."));
+}
