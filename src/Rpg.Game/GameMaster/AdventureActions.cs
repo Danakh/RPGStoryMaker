@@ -64,20 +64,33 @@ public static class AdventureActions
     {
         if (progress.Completed)
             return null;
-        var checks = adventure.FindScene(progress.SceneId)!.Checks.Where(c => c.Roll is not null).ToList();
-        return checks.Count == 0 ? null : [NoCheck[l], .. checks.Select(c => c.Action[l])];
+        var checks = AvailableChecks(adventure, progress).ToList();
+        return checks.Count == 0 ? null : [NoCheck[l], .. checks.Select(c => c.Check.Action[l])];
     }
+
+    /// <summary>Planned checks with a roll, not used yet in this game, with their key.</summary>
+    private static IEnumerable<(AdventureCheck Check, string Key)> AvailableChecks(Adventure adventure, AdventureProgress progress) =>
+        adventure.FindScene(progress.SceneId)!.Checks
+            .Select((check, index) => (check, AdventureProgress.CheckKey(progress.SceneId, index)))
+            .Where(c => c.check.Roll is not null && !progress.Used.Contains(c.Item2));
 
     /// <summary>
     /// The roll of the planned check named by the "check" field (its "reason" filled with the check's action),
     /// null for "none" or a missing field; an error for the GM when the label is unknown.
     /// </summary>
+    /// <param name="key">Key to add to <see cref="AdventureProgress.Used"/> once the roll is requested.</param>
     public static (GmAction? Roll, LocalizedText? Error) PlannedRoll(string? label, Adventure adventure, AdventureProgress progress, IReadOnlyList<GmActionDefinition> actions, Language l)
+        => PlannedRoll(label, adventure, progress, actions, l, out _);
+
+    public static (GmAction? Roll, LocalizedText? Error) PlannedRoll(string? label, Adventure adventure, AdventureProgress progress, IReadOnlyList<GmActionDefinition> actions, Language l, out string? key)
     {
+        key = null;
         if (label is null || CheckChoices(adventure, progress, l) is not { } choices || WorldState.SameName(label, NoCheck[l]))
             return (null, null);
-        var check = adventure.FindScene(progress.SceneId)!.Checks
-            .FirstOrDefault(c => c.Roll is not null && (WorldState.SameName(c.Action.French, label) || WorldState.SameName(c.Action.English, label)));
+        var found = AvailableChecks(adventure, progress)
+            .FirstOrDefault(c => WorldState.SameName(c.Check.Action.French, label) || WorldState.SameName(c.Check.Action.English, label));
+        var check = found.Check;
+        key = found.Key;
         if (check is null)
             return (null, LocalizedText.Create(lang => lang.Pick(
                 $"« check » : « {label} » n'est pas un test prévu ; valeurs possibles : {string.Join(", ", choices.Select(c => $"« {c} »"))}.",
@@ -95,22 +108,31 @@ public static class AdventureActions
         if (progress.Completed)
             return null;
         var fights = PlannedFights(adventure, progress, rules, l).ToList();
-        return fights.Count == 0 ? null : [NoCheck[l], .. fights.Select(f => f.Label[l])];
+        return fights.Count == 0 ? null : [NoCheck[l], .. fights.Select(f => f.Encounter.Label[l])];
     }
 
-    private static IEnumerable<AdventureEncounter> PlannedFights(Adventure adventure, AdventureProgress progress, IGameRules rules, Language l) =>
-        adventure.FindScene(progress.SceneId)!.Encounters.Where(e => e.Foes.All(f => rules.FoeAction(f, l) is not null));
+    /// <summary>Planned fights the system can start, not fought yet in this game, with their key.</summary>
+    private static IEnumerable<(AdventureEncounter Encounter, string Key)> PlannedFights(Adventure adventure, AdventureProgress progress, IGameRules rules, Language l) =>
+        adventure.FindScene(progress.SceneId)!.Encounters
+            .Select((encounter, index) => (encounter, AdventureProgress.FightKey(progress.SceneId, index)))
+            .Where(e => !progress.Used.Contains(e.Item2) && e.encounter.Foes.All(f => rules.FoeAction(f, l) is not null));
 
     /// <summary>
     /// The actions starting the planned fight named by the "fight" field, null for "none" or a missing field;
     /// an error for the GM when the label is unknown.
     /// </summary>
     public static (IReadOnlyList<GmAction>? Actions, LocalizedText? Error) PlannedFight(string? label, Adventure adventure, AdventureProgress progress, IGameRules rules, Language l)
+        => PlannedFight(label, adventure, progress, rules, l, out _);
+
+    public static (IReadOnlyList<GmAction>? Actions, LocalizedText? Error) PlannedFight(string? label, Adventure adventure, AdventureProgress progress, IGameRules rules, Language l, out string? key)
     {
+        key = null;
         if (label is null || FightChoices(adventure, progress, rules, l) is not { } choices || WorldState.SameName(label, NoCheck[l]))
             return (null, null);
-        var encounter = PlannedFights(adventure, progress, rules, l)
-            .FirstOrDefault(e => WorldState.SameName(e.Label.French, label) || WorldState.SameName(e.Label.English, label));
+        var found = PlannedFights(adventure, progress, rules, l)
+            .FirstOrDefault(e => WorldState.SameName(e.Encounter.Label.French, label) || WorldState.SameName(e.Encounter.Label.English, label));
+        var encounter = found.Encounter;
+        key = found.Key;
         return encounter is not null
             ? ([.. encounter.Foes.Select(f => rules.FoeAction(f, l)!)], null)
             : (null, LocalizedText.Create(lang => lang.Pick(
@@ -142,7 +164,7 @@ public static class AdventureActions
             - Quand le joueur tente une action des tests prévus, demande ce test (request_check) avec ce DD, puis raconte selon le résultat. Ces tests ne sont jamais facultatifs : ne donne pas le résultat sans le jet, et ne fais pas hésiter ou marchander indéfiniment un PNJ ou une créature pour l'éviter.
             - Ne révèle un secret ou un indice que quand le personnage le découvre (dialogue, exploration ou test réussi), et retiens-le alors avec record_fact. Un PNJ ne dit que ce qu'il sait (voir son secret), jamais le contexte secret.
             - Les notes sont pour toi seul : ne les recopie pas. Quand elles prévoient des variantes (« si… sinon… »), raconte seulement celle qui correspond à ce qui s'est passé.
-            - Le champ « scene » de ta réponse indique la scène où se trouve le personnage à la fin de ta narration : la scène en cours, ou une de ses suites dès que le joueur en remplit la condition (il annonce qu'il part, il avance vers le lieu suivant…) : pas d'obstacle ni d'attente supplémentaire. Le moteur clôt alors la scène et te donne les notes de la suivante. Ne fais jamais partir le personnage de toi-même.
+            - Le champ « scene » (le premier de ta réponse) indique la scène où se trouve le personnage à la fin de ta narration : la scène en cours, ou une de ses suites dès que le joueur en remplit la condition (il annonce qu'il part, il se dirige vers le lieu suivant : n'attends pas qu'il y arrive) : pas d'obstacle ni d'attente supplémentaire. Le moteur clôt alors la scène et te donne les notes de la suivante. Ne fais jamais partir le personnage de toi-même.
             - Les combats prévus ne sont pas obligatoires : ruse, discrétion ou négociation peuvent les éviter.
             """,
             """
@@ -152,7 +174,7 @@ public static class AdventureActions
             - When the player attempts an action of the planned checks, request that check (request_check) with that DC, then narrate according to the result. These checks are never optional: never give the outcome without the roll, and do not make an NPC or creature hesitate or haggle endlessly to avoid it.
             - Reveal a secret or a clue only when the character discovers it (dialogue, exploration or a successful check), then record it with record_fact. An NPC only says what they know (see their secret), never the secret background.
             - The notes are for you only: never copy them. When they plan variants ("if… otherwise…"), narrate only the one matching what happened.
-            - The "scene" field of your answer tells the scene the character is in at the end of your narration: the current scene, or one of its exits as soon as the player meets its condition (they announce they leave, they head for the next place…): no extra obstacle or waiting. The engine then closes the scene and gives you the next one's notes. Never make the character leave on your own.
+            - The "scene" field (the first of your answer) tells the scene the character is in at the end of your narration: the current scene, or one of its exits as soon as the player meets its condition (they announce they leave, they head for the next place: do not wait for them to arrive): no extra obstacle or waiting. The engine then closes the scene and gives you the next one's notes. Never make the character leave on your own.
             - Planned fights are not mandatory: cunning, stealth or negotiation can avoid them.
             """).TrimEnd());
         sb.AppendLine(l.Pick("Contexte secret (pour toi seul) : ", "Secret background (for you only): ") + adventure.Background[l]);

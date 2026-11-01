@@ -130,8 +130,8 @@ public class AdventureTests
         Assert.Contains("- Fouiller le moulin → Investigation, DD 10. Réussite : des traces.", system);
         Assert.Contains("Aventure : scène « Le village »", request.Messages[^1].Content);
         Assert.Contains("Champ « check » : l'action prévue que le joueur tente (même formulée autrement), sans raconter le résultat, sinon « aucun » : Fouiller le moulin → Investigation, DD 10.", request.Messages[^1].Content);
-        // The planned check comes first in the answer, so that the model decides before narrating.
-        Assert.StartsWith("{\"type\":\"object\",\"properties\":{\"check\":{\"type\":\"string\",\"enum\":[\"aucun\",\"Fouiller le moulin\"]}", Schema(request));
+        // The decisions come first in the answer (scene, then planned check), so that the model decides before narrating.
+        Assert.StartsWith("{\"type\":\"object\",\"properties\":{\"scene\":{\"type\":\"string\",\"enum\":[\"Le village\",\"Les bois\",\"La grotte\"]},\"check\":{\"type\":\"string\",\"enum\":[\"aucun\",\"Fouiller le moulin\"]}", Schema(request));
         Assert.Contains("Il va droit à la grotte → scene « La grotte »", request.Messages[^1].Content);
     }
 
@@ -184,6 +184,8 @@ public class AdventureTests
         Assert.DoesNotContain(outcome.Outputs, o => o.Kind == GameOutputKind.Narration); // narrated once the dice are rolled
         Assert.Equal("roll", pending.Action.Type);
         Assert.Equal(10, pending.Action.GetInt("dc"));
+        // A planned check happens once.
+        Assert.Null(AdventureActions.CheckChoices(Sample, engine.Session.Adventure!, Language.French));
         // The transcript keeps the field, so that the model sees its own choice.
         Assert.Contains("\"check\":\"Fouiller le moulin\",\"narration\":\"\"", engine.Session.Story.CurrentScene.Transcript[^1].Content);
     }

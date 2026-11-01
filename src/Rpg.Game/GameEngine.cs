@@ -290,15 +290,23 @@ public sealed class GameEngine
 
         // A planned fight or check named by the GM: the engine starts the fight or requests the roll itself (unless the GM
         // emitted an action of that kind). Small models narrate the outcome before the dice anyway: that narration is dropped.
+        // When the character moves to another scene, the current scene's checks and fights no longer apply.
         List<GmAction> planned = [];
-        if (Adventure is not null)
+        if (Adventure is not null && AdventureActions.Resolve(response.Scene, Adventure, Session.Adventure!) is { Next: null, End: false })
         {
-            if (AdventureActions.PlannedFight(response.Fight, Adventure, Session.Adventure!, _rules, Language).Actions is { } fight
+            var progress = Session.Adventure!;
+            if (AdventureActions.PlannedFight(response.Fight, Adventure, progress, _rules, Language, out var fightKey).Actions is { } fight
                 && response.Actions.All(a => fight.All(f => f.Type != a.Type)))
+            {
                 planned.AddRange(fight);
-            else if (AdventureActions.PlannedRoll(response.Check, Adventure, Session.Adventure!, _actions, Language).Roll is { } roll
+                progress.Used.Add(fightKey!);
+            }
+            else if (AdventureActions.PlannedRoll(response.Check, Adventure, progress, _actions, Language, out var checkKey).Roll is { } roll
                 && response.Actions.All(a => a.Type != roll.Type))
+            {
                 planned.Add(roll);
+                progress.Used.Add(checkKey!);
+            }
         }
         if (planned.Count > 0 && response.Narration.Length > 0)
         {

@@ -199,5 +199,11 @@ public sealed class AdventureProgress
     public required string SceneId { get; set; }
     /// <summary>Scenes reached so far, in order (the current one included).</summary>
     public List<string> Visited { get; init; } = [];
+    /// <summary>Planned checks and fights already used ("check:&lt;scene&gt;:&lt;index&gt;", "fight:&lt;scene&gt;:&lt;index&gt;"): each happens once.</summary>
+    public List<string> Used { get; init; } = [];
     public bool Completed { get; set; }
+
+    public static string CheckKey(string sceneId, int index) => $"check:{sceneId}:{index}";
+
+    public static string FightKey(string sceneId, int index) => $"fight:{sceneId}:{index}";
 }

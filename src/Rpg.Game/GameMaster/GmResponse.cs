@@ -18,14 +18,14 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
     {
         var actions = new JsonArray(Actions.Select(a => JsonNode.Parse(a.Arguments.GetRawText())).ToArray());
         var root = new JsonObject();
+        if (Scene is not null)
+            root["scene"] = Scene;
         if (Check is not null)
             root["check"] = Check;
         if (Fight is not null)
             root["fight"] = Fight;
         root["narration"] = Narration;
         root["actions"] = actions;
-        if (Scene is not null)
-            root["scene"] = Scene;
         return root.ToJsonString(WriteOptions);
     }
 
@@ -118,7 +118,7 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
     /// no extra properties), so that local servers can constrain generation with a grammar.
     /// </summary>
     /// <param name="scenes">During a written adventure: the scenes the character may be in at the end of the answer
-    /// (the current one and its exits), as a required "scene" property after the actions.</param>
+    /// (the current one and its exits), as a required "scene" property first.</param>
     /// <param name="checks">During a written adventure scene with planned checks: "none" then the actions of the checks,
     /// as a required "check" property before the narration (so that the model decides first, then stops before the outcome).</param>
     /// <param name="fights">During a written adventure scene with planned fights: "none" then their descriptions, as a required
@@ -145,8 +145,15 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
             });
         }
 
+        // Decisions first (where the character is, which planned check or fight happens), then the narration:
+        // a model that has written a narration staying in place no longer moves the character.
         var answerProperties = new JsonObject();
         var requiredProperties = new JsonArray();
+        if (scenes is { Count: > 0 })
+        {
+            answerProperties["scene"] = GmSchema.Enum(scenes);
+            requiredProperties.Add("scene");
+        }
         if (checks is { Count: > 0 })
         {
             answerProperties["check"] = GmSchema.Enum(checks);
@@ -168,11 +175,6 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
             ["required"] = requiredProperties,
             ["additionalProperties"] = false,
         };
-        if (scenes is { Count: > 0 })
-        {
-            schema["properties"]!["scene"] = GmSchema.Enum(scenes);
-            schema["required"]!.AsArray().Add("scene");
-        }
         return new LlmJsonSchema("gm_response", JsonSerializer.SerializeToElement(schema));
     }
 }
