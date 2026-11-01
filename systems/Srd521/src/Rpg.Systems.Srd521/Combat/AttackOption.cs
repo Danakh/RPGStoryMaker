@@ -45,6 +45,9 @@ public sealed record AttackOption
     /// <summary>Inventory item of the weapon, to require a different weapon for the Light property's extra attack.</summary>
     public string? ItemId { get; init; }
 
+    /// <summary>Set for a spell attack (cast through <see cref="Fight.CastSpell"/>, not the Attack action).</summary>
+    public string? SpellId { get; init; }
+
     /// <summary>Whether the target is close enough: melee attacks need the Melee band, ranged attacks the long range.</summary>
     public bool CanReach(CombatRange range) =>
         Melee ? range == CombatRange.Melee : range.Feet() <= (RangeLong ?? 0);
@@ -169,10 +172,20 @@ public static class AttackOptions
         var ability = weapon.Ranged ? Ability.Dexterity
             : weapon.Has(WeaponProperty.Finesse) && current.AbilityModifier(Ability.Dexterity) > current.AbilityModifier(Ability.Strength) ? Ability.Dexterity
             : Ability.Strength;
-        int modifier = current.AbilityModifier(ability);
         bool proficient = current.IsProficientWith(weapon);
         bool twoHanded = !weapon.Ranged && (weapon.Has(WeaponProperty.TwoHanded) || (weapon.Has(WeaponProperty.Versatile) && !shield));
         var damage = melee && twoHanded && weapon.VersatileDamage is { } versatile ? versatile : weapon.Damage;
+        // Shillelagh: a Club or Quarterstaff in melee uses the spellcasting ability (if better) and a d8 damage die.
+        if (melee && current.Sheet.ActiveSpells.Contains("shillelagh") && weapon.Kind is "club" or "quarterstaff"
+            && current.Spells.FirstOrDefault(s => s.Spell.Id == "shillelagh") is { } shillelagh)
+        {
+            if (current.AbilityModifier(shillelagh.Ability) > current.AbilityModifier(ability))
+                ability = shillelagh.Ability;
+            damage = "1d8";
+            var weaponName = name;
+            name = LocalizedText.Create(l => $"{weaponName[l]} ({shillelagh.Spell.Name[l]})");
+        }
+        int modifier = current.AbilityModifier(ability);
         var (dice, flat) = Split(DiceExpression.Parse(damage));
 
         return new AttackOption

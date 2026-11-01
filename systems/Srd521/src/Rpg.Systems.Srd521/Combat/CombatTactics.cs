@@ -35,6 +35,10 @@ public static class CombatTactics
         var pc = fight.Player;
         if (pc.Bloodied && !pc.BonusActionUsed && fight.RemainingSecondWinds > 0)
             fight.SecondWind();
+        // Healing Word (Bonus Action) when Bloodied.
+        if (pc.Bloodied && !pc.BonusActionUsed && fight.CombatSpells().FirstOrDefault(s => s.Spell.Id == "healing-word") is { } word
+            && fight.CanCast(word.Spell.Id, null) is null)
+            fight.CastSpell(word.Spell.Id);
 
         for (int guard = 0; guard < 10 && !fight.IsOver && (!pc.ActionUsed || pc.AttacksLeft > 0); guard++)
         {
@@ -71,7 +75,7 @@ public static class CombatTactics
         foreach (var target in targets)
         {
             var range = Fight.RangeBetween(attacker, target);
-            foreach (var option in fight.AttacksOf(attacker))
+            foreach (var option in OptionsOf(fight, attacker))
             {
                 // From the current position.
                 if (option.CanReach(range))
@@ -102,6 +106,17 @@ public static class CombatTactics
         }
     }
 
+    /// <summary>Weapon attacks, plus the player character's attack cantrips while the action is unused.</summary>
+    private static IEnumerable<AttackOption> OptionsOf(Fight fight, Combatant attacker)
+    {
+        var options = fight.AttacksOf(attacker).AsEnumerable();
+        if (attacker.IsPlayer && !attacker.ActionUsed)
+            options = options.Concat(fight.CombatSpells()
+                .Where(s => s.Spell.IsCantrip && s.Spell.Effect is Definitions.SpellAttackEffect)
+                .Select(fight.SpellAttackOption));
+        return options;
+    }
+
     private static int Moves(Plan plan) => (plan.Approach ? 1 : 0) + (plan.Disengage ? 1 : 0);
 
     private static void Execute(Fight fight, Combatant attacker, Plan plan)
@@ -119,6 +134,14 @@ public static class CombatTactics
             return;
         if (fight.CheckAttack(attacker, plan.Option, plan.Target) is not null)
             return;
+        if (plan.Option.SpellId is { } spell)
+        {
+            if (fight.CanCast(spell, plan.Target.Id) is null)
+                fight.CastSpell(spell, plan.Target.Id);
+            else
+                attacker.ActionUsed = true; // cannot cast after all: the turn's action is given up rather than loop
+            return;
+        }
         fight.Attack(plan.Option.Id, plan.Target.Id);
     }
 

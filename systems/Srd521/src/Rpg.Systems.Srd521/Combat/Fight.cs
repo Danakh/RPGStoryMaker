@@ -37,7 +37,7 @@ public sealed record CombatLogEntry(int Round, LocalizedText Text, LocalizedText
 /// (<see cref="CombatTactics"/>) until it is the player character's turn again or the fight is over.
 /// Everything that happens is written to <see cref="Log"/>; all randomness comes from the given <see cref="IRandomSource"/>.
 /// </summary>
-public sealed class Fight
+public sealed partial class Fight
 {
     public const int MaxRounds = 100;
 
@@ -262,6 +262,7 @@ public sealed class Fight
             if (other.SlowedBy == c.Id) other.SlowedBy = null;
         }
         c.MovementLeft = Speed(c);
+        BeginTurnSpells(c);
 
         if (c.IsPlayer && c.HitPoints == 0 && !c.Dead && !c.Stable)
             DeathSave();
@@ -317,6 +318,13 @@ public sealed class Fight
             {
                 if (c.Incapacitated)
                     Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} ne peut pas agir.", $"{c.Name[l]} cannot act.")));
+                else if (c.SkipTurn)
+                {
+                    c.SkipTurn = false;
+                    Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} obéit à l’Injonction et ne fait rien.", $"{c.Name[l]} obeys the Command and does nothing.")));
+                }
+                else if (c.Conditions.Has(Condition.Charmed))
+                    Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]}, charmé, ne combat pas.", $"{c.Name[l]}, charmed, does not fight.")));
                 else
                     CombatTactics.PlayMonsterTurn(this, c);
             }
@@ -693,6 +701,8 @@ public sealed class Fight
 
         if (attacker.VexTargetId == target.Id)
             setup.AddAdvantage(RulesText.Name(WeaponMastery.Vex), RollMode.Advantage);
+        if (target.GuidedUntilTurn >= _turnCounter)
+            setup.AddAdvantage(new("Rayon traçant", "Guiding Bolt"), RollMode.Advantage);
         if (attacker.SappedBy is not null)
             setup.AddAdvantage(RulesText.Name(WeaponMastery.Sap), RollMode.Disadvantage);
         return setup;
@@ -723,12 +733,22 @@ public sealed class Fight
         return p * damage * DefenseFactor(target, option.DamageType);
     }
 
-    private void ResolveAttack(Combatant attacker, AttackOption option, Combatant target, AttackKind kind)
+    /// <summary>Resolves one attack roll and its damage. Returns whether it hit.</summary>
+    private bool ResolveAttack(Combatant attacker, AttackOption option, Combatant target, AttackKind kind)
     {
+        if (target.IsPlayer && StoppedBySanctuary(attacker))
+            return false;
+        if (attacker.IsPlayer && option.SpellId is null)
+            EndSanctuary(attacker);
         var range = RangeBetween(attacker, target);
         var setup = BuildAttack(attacker, option, target, range);
+        if (attacker.IsPlayer && HasEffect("bless"))
+            setup.AddModifier(new("Bénédiction", "Bless"), _random.NextInt(1, 4));
         var result = D20TestResolver.Resolve(setup, _random);
+        target.GuidedUntilTurn = -1;
         bool hit = !result.AutoFailed && (result.Natural == 20 || (result.Natural != 1 && result.Total >= target.ArmorClass));
+        if (hit && target.IsPlayer && !attacker.IsPlayer && TryShield(result.Total, result.Natural == 20))
+            hit = result.Total >= target.ArmorClass;
         bool critical = hit && (result.Natural == 20
             || (range == CombatRange.Melee && (target.Conditions.Has(Condition.Paralyzed) || target.Conditions.Has(Condition.Unconscious))));
 
@@ -769,7 +789,7 @@ public sealed class Fight
                 Damage(attacker, option, target, option.AbilityModifier, option.DamageType, critical: false,
                     LocalizedText.Create(l => $"{grazeName[l]}{l.Pick(" : ", ": ")}{option.AbilityModifier}"));
             }
-            return;
+            return false;
         }
 
         // Damage: dice (doubled on a Critical Hit) + flat bonus; extra dice from Sneak Attack and "with Advantage" riders.
@@ -826,8 +846,9 @@ public sealed class Fight
         int dealt = Damage(attacker, option, target, total, option.DamageType, critical, detail);
 
         if (target.Dead)
-            return;
+            return true;
         ApplyOnHit(attacker, option, target, dealt, kind);
+        return true;
     }
 
     private void ApplyOnHit(Combatant attacker, AttackOption option, Combatant target, int dealt, AttackKind kind)
@@ -953,6 +974,8 @@ public sealed class Fight
     private int Damage(Combatant attacker, AttackOption option, Combatant target, int amount, DamageType type, bool critical, LocalizedText detail)
     {
         var (adjusted, note) = AdjustForDefenses(target, amount, type);
+        if (target.IsPlayer)
+            adjusted = OnPlayerDamaged(adjusted);
         int before = target.HitPoints;
         int absorbed = Math.Min(target.TemporaryHitPoints, adjusted);
         target.TemporaryHitPoints -= absorbed;
@@ -1035,6 +1058,10 @@ public sealed class Fight
                 sb.Append(l.Pick(", En péril", ", Bloodied"));
             return sb.Append('.').ToString();
         }), DamageHighlight(attacker, option, target, before, damage, critical, stoodUp));
+        if (target.IsPlayer)
+            ConcentrationCheck(damage);
+        else
+            OnDamaged(attacker, target, damage);
         CheckOutcome();
         return damage;
     }
@@ -1066,7 +1093,7 @@ public sealed class Fight
         return null;
     }
 
-    private D20TestResult RollSave(Combatant c, Ability ability, int dc, Condition? against)
+    private D20TestResult RollSave(Combatant c, Ability ability, int dc, Condition? against, RollMode mode = RollMode.Normal)
     {
         var spec = D20TestSpec.Save(ability, dc) with { Against = against };
         var setup = c.IsPlayer
@@ -1074,6 +1101,10 @@ public sealed class Fight
             : MonsterTest(c, spec, RulesText.Abbreviation(ability), c.Monster!.SavingThrow(ability));
         if (c.Dodging && ability == Ability.Dexterity && !c.Incapacitated)
             setup.AddAdvantage(new("Esquive", "Dodge"), RollMode.Advantage);
+        if (mode != RollMode.Normal)
+            setup.AddAdvantage(new("combat en cours", "fighting"), mode);
+        if (c.IsPlayer && HasEffect("bless"))
+            setup.AddModifier(new("Bénédiction", "Bless"), _random.NextInt(1, 4));
         return D20TestResolver.Resolve(setup, _random);
     }
 

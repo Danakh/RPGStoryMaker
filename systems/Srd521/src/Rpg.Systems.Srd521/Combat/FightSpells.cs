@@ -1,0 +1,494 @@
+using Rpg.Core.Dice;
+using Rpg.Localization;
+using Rpg.Systems.Srd521.Abilities;
+using Rpg.Systems.Srd521.Characters;
+using Rpg.Systems.Srd521.Checks;
+using Rpg.Systems.Srd521.Conditions;
+using Rpg.Systems.Srd521.Definitions;
+using Rpg.Systems.Srd521.Magic;
+using Rpg.Systems.Srd521.Text;
+
+namespace Rpg.Systems.Srd521.Combat;
+
+/// <summary>
+/// Spells in fights (player character only). Zones simplify areas: a cone or cube from the caster hits every enemy in melee,
+/// a sphere or square aimed at an enemy hits every enemy at its distance. Lasting effects live in the sheet's ActiveSpells;
+/// conditions inflicted by a Concentration spell end with it.
+/// </summary>
+public sealed partial class Fight
+{
+    /// <summary>Spells the player character could cast in a fight (cantrips and prepared spells with a combat effect).</summary>
+    public IReadOnlyList<CharacterSpell> CombatSpells() =>
+        Stats().Spells.Where(s => s.Spell.Effect is not null && s.Spell.CastingTime != SpellCastingTime.Reaction
+            && s.Spell.Effect is not SpellSpecialEffect { Id: "stabilize" or "goodberry" or "guidance" }).ToList();
+
+    /// <summary>Whether the spell needs an enemy target (attacks, single or group saves, Magic Missile).</summary>
+    public static bool NeedsTarget(SpellDefinition spell) => spell.Effect switch
+    {
+        SpellAttackEffect or SpellMissilesEffect => true,
+        SpellSaveEffect save => save.Area != SpellArea.Melee,
+        SpellSpecialEffect { Id: "command" or "sleep" } => true,
+        _ => false,
+    };
+
+    /// <summary>Null when the player character can cast <paramref name="spellId"/> now (at <paramref name="targetId"/> if it needs one).</summary>
+    public LocalizedText? CanCast(string spellId, string? targetId)
+    {
+        try
+        {
+            PrepareCast(spellId, targetId);
+            return null;
+        }
+        catch (LocalizedException ex)
+        {
+            return ex.Text;
+        }
+    }
+
+    private (CastPlan Plan, Combatant? Target) PrepareCast(string spellId, string? targetId)
+    {
+        EnsureCanAct();
+        var pc = Current;
+        if (!pc.IsPlayer)
+            throw new LocalizedException("Seul le personnage lance des sorts.", "Only the character casts spells.");
+        var spell = Spellcasting.Find(_catalog, spellId)
+            ?? throw new LocalizedException($"Sort inconnu : « {spellId} ».", $"Unknown spell: \"{spellId}\".");
+        if (spell.CastingTime is SpellCastingTime.Reaction or SpellCastingTime.Minute)
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick(
+                $"{spell.Name[l]} ne se lance pas ainsi en combat{(spell.CastingTime == SpellCastingTime.Reaction ? " (Réaction automatique)" : "")}.",
+                $"{spell.Name[l]} is not cast this way in a fight{(spell.CastingTime == SpellCastingTime.Reaction ? " (automatic Reaction)" : "")}.")));
+        if (spell.Effect is SpellSpecialEffect { Id: "stabilize" or "goodberry" or "guidance" })
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{spell.Name[l]} n’a pas d’usage dans ce combat.", $"{spell.Name[l]} has no use in this fight.")));
+        var plan = Spellcasting.Plan(Stats(), spell, ritual: false);
+
+        if (spell.CastingTime == SpellCastingTime.BonusAction ? pc.BonusActionUsed : pc.ActionUsed)
+            throw new LocalizedException(spell.CastingTime == SpellCastingTime.BonusAction
+                ? new LocalizedText("L’action Bonus de ce tour est déjà utilisée.", "This turn’s Bonus Action is already used.")
+                : new LocalizedText("L’action de ce tour est déjà utilisée.", "This turn’s action is already used."));
+        if (plan.Cost == CastCost.Slot && pc.SlotSpentTurn == _turnCounter)
+            throw new LocalizedException("Un seul emplacement de sort peut être dépensé par tour.", "Only one spell slot can be expended per turn.");
+
+        Combatant? target = null;
+        if (NeedsTarget(spell))
+        {
+            if (targetId is null)
+                throw new LocalizedException("Précisez l’adversaire visé (numéro).", "Specify the targeted enemy (number).");
+            target = Find(targetId);
+            if (target.Dead || target.IsPlayer)
+                throw new LocalizedException("Cible invalide.", "Invalid target.");
+            int range = spell.Effect is SpellAttackEffect { Melee: true } ? 5 : spell.RangeFeet ?? 0;
+            if (target.Range.Feet() > Math.Max(range, 5))
+                throw new LocalizedException(LocalizedText.Create(l => l.Pick(
+                    $"{target.Name[l]} est hors de portée de {spell.Name[l]} ({SpellText.Range(spell)[l]}).",
+                    $"{target.Name[l]} is out of range of {spell.Name[l]} ({SpellText.Range(spell)[l]}).")));
+        }
+        else if (spell.Effect is SpellSaveEffect { Area: SpellArea.Melee } && !Enemies.Any(e => !e.Dead && e.Range == CombatRange.Melee))
+        {
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"Aucun adversaire au contact pour {spell.Name[l]}.", $"No enemy in melee for {spell.Name[l]}.")));
+        }
+        return (plan, target);
+    }
+
+    /// <summary>The player character casts a spell (at an enemy for spells that need a target).</summary>
+    public void CastSpell(string spellId, string? targetId = null)
+    {
+        var (plan, target) = PrepareCast(spellId, targetId);
+        var pc = Current;
+        var spell = plan.Spell.Spell;
+        if (spell.CastingTime == SpellCastingTime.BonusAction)
+            pc.BonusActionUsed = true;
+        else
+        {
+            pc.ActionUsed = true;
+            pc.AttacksLeft = 0;
+        }
+        if (plan.Cost == CastCost.Slot)
+            pc.SlotSpentTurn = _turnCounter;
+
+        bool hadConcentration = ConcentrationSpell() is not null;
+        _sheet = Spellcasting.Cast(_sheet, plan);
+        if (spell.Concentration && hadConcentration)
+            ClearConcentrationConditions();
+        Say(LocalizedText.Create(l => $"{pc.Name[l]} {l.Pick("lance", "casts")} {spell.Name[l]} ({plan.CostText[l]})"
+            + (target is null ? "" : $" → {target.Name[l]}") + "."));
+
+        int ability = Stats().AbilityModifier(plan.Spell.Ability);
+        int dc = Stats().SpellSaveDc(plan.Spell.Ability);
+        switch (spell.Effect)
+        {
+            case SpellAttackEffect attack:
+                SpellAttack(pc, plan.Spell, attack, target!);
+                break;
+            case SpellMissilesEffect missiles:
+                Missiles(pc, plan.Spell, missiles, target!);
+                break;
+            case SpellHealEffect heal:
+            {
+                var roll = new DiceRoller(_random).Roll(DiceExpression.Parse(heal.Dice));
+                int amount = Math.Max(0, roll.Total + (heal.AddModifier ? ability : 0));
+                int healed = Heal(pc, amount);
+                Say(LocalizedText.Create(l => $"  {heal.Dice} [{string.Join(", ", roll.Terms.SelectMany(t => t.Dice).Select(d => d.Value))}] {RulesText.Signed(ability)} = {amount}"
+                    + l.Pick($" → +{healed} PV ({pc.HitPoints}/{pc.MaxHitPoints}).", $" → +{healed} HP ({pc.HitPoints}/{pc.MaxHitPoints}).")));
+                break;
+            }
+            case SpellSaveEffect save:
+                SaveSpell(pc, plan.Spell, save, dc, target);
+                break;
+            case SpellSpecialEffect special:
+                SpecialSpell(pc, plan.Spell, special.Id, dc, target);
+                break;
+        }
+        RefreshPlayerArmorClass();
+        CheckOutcome();
+    }
+
+    // ───────────── Effects ─────────────
+
+    private int CantripDice(SpellDefinition spell) => spell.IsCantrip ? 1 + (_sheet.Level >= 5 ? 1 : 0) + (_sheet.Level >= 11 ? 1 : 0) + (_sheet.Level >= 17 ? 1 : 0) : 1;
+
+    private DiceExpression ScaledDice(SpellDefinition spell, string damage)
+    {
+        var dice = DiceExpression.Parse(damage);
+        int factor = CantripDice(spell);
+        return factor == 1 ? dice : DiceExpression.Parse(string.Join("+", Enumerable.Repeat(damage, factor)));
+    }
+
+    /// <summary>The spell as an attack option: spell attack bonus, damage dice, no ability modifier to damage.</summary>
+    internal AttackOption SpellAttackOption(CharacterSpell known)
+    {
+        var spell = known.Spell;
+        var attack = (SpellAttackEffect)spell.Effect!;
+        return new AttackOption
+        {
+            Id = "spell:" + spell.Id,
+            Name = spell.Name,
+            Melee = attack.Melee,
+            RangeNormal = attack.Melee ? null : spell.RangeFeet,
+            RangeLong = attack.Melee ? null : spell.RangeFeet,
+            BuildTest = () =>
+            {
+                var stats = Stats();
+                var setup = new D20TestSetup(new D20TestSpec(D20TestKind.AttackRoll, known.Ability))
+                    .AddModifier(RulesText.Abbreviation(known.Ability), stats.AbilityModifier(known.Ability))
+                    .AddModifier(new("Maîtrise", "Proficiency"), stats.ProficiencyBonus);
+                ConditionRules.ApplyToOwnTest(setup, Player.Conditions);
+                return setup;
+            },
+            DamageDice = ScaledDice(spell, attack.Damage),
+            DamageBonus = 0,
+            DamageType = attack.DamageType,
+            SpellId = spell.Id,
+        };
+    }
+
+    /// <summary>An option standing for a spell in damage logs (no attack roll).</summary>
+    private static AttackOption SpellSource(SpellDefinition spell, DamageType type) => new()
+    {
+        Id = "spell:" + spell.Id,
+        Name = spell.Name,
+        Melee = false,
+        BuildTest = () => new D20TestSetup(new D20TestSpec(D20TestKind.AttackRoll, Ability.Intelligence)),
+        DamageBonus = 0,
+        DamageType = type,
+        SpellId = spell.Id,
+    };
+
+    private void SpellAttack(Combatant pc, CharacterSpell known, SpellAttackEffect attack, Combatant target)
+    {
+        EndSanctuary(pc);
+        bool hit = ResolveAttack(pc, SpellAttackOption(known), target, AttackKind.Normal);
+        if (!hit || target.Dead)
+            return;
+        var name = known.Spell.Name;
+        switch (attack.Rider)
+        {
+            case "advantageNextAttack":
+                // Until the end of the caster's next turn: every other combatant plays once before it.
+                target.GuidedUntilTurn = _turnCounter + _order.Count;
+                Say(LocalizedText.Create(l => l.Pick($"  {name[l]} : la prochaine attaque contre {target.Name[l]} a l’Avantage.",
+                    $"  {name[l]}: the next attack against {target.Name[l]} has Advantage.")));
+                break;
+            case "slow10":
+                target.SlowedBy = pc.Id;
+                Say(LocalizedText.Create(l => l.Pick($"  {name[l]} : Vitesse de {target.Name[l]} réduite de {RulesText.Distance(10, l)}.",
+                    $"  {name[l]}: {target.Name[l]}’s Speed is reduced by {RulesText.Distance(10, l)}.")));
+                break;
+            case "noOpportunityAttacks":
+                target.ReactionUsed = true;
+                Say(LocalizedText.Create(l => l.Pick($"  {name[l]} : {target.Name[l]} ne peut pas faire d’attaque d’Opportunité avant son prochain tour.",
+                    $"  {name[l]}: {target.Name[l]} can’t make Opportunity Attacks until its next turn.")));
+                break;
+        }
+    }
+
+    private void Missiles(Combatant pc, CharacterSpell known, SpellMissilesEffect missiles, Combatant target)
+    {
+        EndSanctuary(pc);
+        var dice = DiceExpression.Parse(missiles.Damage);
+        var rolls = Enumerable.Range(0, missiles.Count).Select(_ => new DiceRoller(_random).Roll(dice)).ToList();
+        int total = rolls.Sum(r => r.Total);
+        var detail = LocalizedText.Create(l => string.Join(" + ", rolls.Select(r => $"{dice}[{string.Join(", ", r.Terms.SelectMany(t => t.Dice).Select(d => d.Value))}]")));
+        Damage(pc, SpellSource(known.Spell, missiles.DamageType), target, total, missiles.DamageType, critical: false, detail);
+    }
+
+    private void SaveSpell(Combatant pc, CharacterSpell known, SpellSaveEffect save, int dc, Combatant? target)
+    {
+        var spell = known.Spell;
+        var targets = save.Area switch
+        {
+            SpellArea.Melee => Enemies.Where(e => !e.Dead && e.Range == CombatRange.Melee).ToList(),
+            SpellArea.Group => Enemies.Where(e => !e.Dead && e.Range == target!.Range).ToList(),
+            _ => [target!],
+        };
+        if (save.Damage is not null)
+            EndSanctuary(pc);
+        var dice = save.Damage is { } d ? ScaledDice(spell, d) : null;
+        (int Value, string Text)? damage = dice is null ? null : RollDamage(dice, critical: false, greatWeapon: false);
+        foreach (var t in targets)
+        {
+            if (t.Dead)
+                continue;
+            // Charm Person: Advantage on the save when the caster is fighting the target.
+            var mode = save.Condition == Condition.Charmed ? RollMode.Advantage : RollMode.Normal;
+            var result = RollSave(t, save.Ability, dc, save.Condition, mode);
+            Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, SaveLabel(t, save.Ability))[l]));
+            bool failed = result.Success != true;
+            if (damage is { } rolled)
+            {
+                int amount = failed ? rolled.Value : save.HalfOnSuccess ? rolled.Value / 2 : 0;
+                if (amount > 0)
+                {
+                    var text = rolled.Text + (failed ? "" : " / 2");
+                    Damage(pc, SpellSource(spell, save.DamageType!.Value), t, amount, save.DamageType!.Value, critical: false, LocalizedText.Invariant(text));
+                }
+            }
+            if (!failed || t.Dead)
+                continue;
+            if (save.Condition is { } condition)
+            {
+                Inflict(t, condition, spell.Name);
+                if (spell.Concentration)
+                    t.SpellConditions = [.. t.SpellConditions, condition.ToString()];
+            }
+            if (save.Push && t.Range == CombatRange.Melee)
+            {
+                t.Range = CombatRange.Near;
+                Say(LocalizedText.Create(l => l.Pick($"  {t.Name[l]} est repoussé ({CombatRange.Near.Name()[l]}).", $"  {t.Name[l]} is pushed away ({CombatRange.Near.Name()[l]}).")));
+            }
+        }
+    }
+
+    private void SpecialSpell(Combatant pc, CharacterSpell known, string id, int dc, Combatant? target)
+    {
+        var spell = known.Spell;
+        LocalizedText Line(string fr, string en) => LocalizedText.Create(l => $"  {spell.Name[l]}{l.Pick(" : ", ": ")}{l.Pick(fr, en)}");
+        switch (id)
+        {
+            case "bless":
+                Say(Line("+1d4 aux jets d’attaque et de sauvegarde (Concentration).", "+1d4 to attack rolls and saving throws (Concentration)."));
+                break;
+            case "shield-of-faith":
+                Say(Line("+2 à la CA (Concentration).", "+2 to AC (Concentration)."));
+                break;
+            case "mage-armor":
+                Say(Line("CA de base 13 + Dextérité.", "base AC 13 + Dexterity."));
+                break;
+            case "resistance":
+                Say(Line("les prochains dégâts subis sont réduits de 1d4 (une fois par tour, Concentration).", "the next damage taken is reduced by 1d4 (once per turn, Concentration)."));
+                break;
+            case "sanctuary":
+                Say(Line("un adversaire doit réussir un jet de sauvegarde de Sagesse pour vous attaquer ; le sort prend fin si vous attaquez ou infligez des dégâts.",
+                    "an enemy must succeed on a Wisdom saving throw to attack you; the spell ends if you attack or deal damage."));
+                break;
+            case "shillelagh":
+                Say(Line("gourdin ou bâton : caractéristique d’incantation, dé de dégâts d8.", "club or quarterstaff: spellcasting ability, d8 damage die."));
+                break;
+            case "command":
+            {
+                var result = RollSave(target!, Ability.Wisdom, dc, null);
+                Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, SaveLabel(target!, Ability.Wisdom))[l]));
+                if (result.Success != true)
+                {
+                    target!.SkipTurn = true;
+                    Say(LocalizedText.Create(l => l.Pick($"  « Halte ! » : {target.Name[l]} ne fera rien à son prochain tour.", $"  \"Halt!\": {target.Name[l]} will do nothing on its next turn.")));
+                }
+                break;
+            }
+            case "sleep":
+                foreach (var t in Enemies.Where(e => !e.Dead && e.Range == target!.Range).ToList())
+                {
+                    if (t.Monster?.ExhaustionImmunity == true)
+                    {
+                        Say(LocalizedText.Create(l => l.Pick($"  {t.Name[l]} ne dort pas (immunisé contre l’Épuisement).", $"  {t.Name[l]} does not sleep (immune to Exhaustion).")));
+                        continue;
+                    }
+                    var result = RollSave(t, Ability.Wisdom, dc, null);
+                    Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, SaveLabel(t, Ability.Wisdom))[l]));
+                    if (result.Success != true)
+                    {
+                        Inflict(t, Condition.Incapacitated, spell.Name);
+                        t.SleepStage = 1;
+                        t.SleepDc = dc;
+                    }
+                }
+                break;
+        }
+    }
+
+    // ───────────── Lasting effects ─────────────
+
+    private SpellDefinition? ConcentrationSpell() =>
+        _sheet.ActiveSpells.Select(id => _catalog.Spells.GetValueOrDefault(id)).FirstOrDefault(s => s?.Concentration == true);
+
+    internal bool HasEffect(string spellId) => _sheet.ActiveSpells.Contains(spellId);
+
+    /// <summary>AC of the player character from the sheet (Mage Armor, Shield of Faith) plus Shield until the start of its next turn.</summary>
+    internal void RefreshPlayerArmorClass() =>
+        Player.ArmorClass = Stats().ArmorClass.Total + (Player.ShieldActive ? 5 : 0);
+
+    /// <summary>The Concentration spell ends: its lasting effect and the conditions it imposed.</summary>
+    internal void EndConcentration(LocalizedText why)
+    {
+        if (ConcentrationSpell() is not { } spell)
+            return;
+        _sheet = Spellcasting.EndConcentration(_sheet, _catalog);
+        ClearConcentrationConditions();
+        RefreshPlayerArmorClass();
+        Say(LocalizedText.Create(l => l.Pick($"  {Player.Name[l]} perd sa concentration ({why[l]}) : {spell.Name[l]} prend fin.",
+            $"  {Player.Name[l]} loses concentration ({why[l]}): {spell.Name[l]} ends.")));
+    }
+
+    private void ClearConcentrationConditions()
+    {
+        foreach (var enemy in Enemies)
+        {
+            foreach (var condition in enemy.SpellConditions)
+                enemy.Conditions = enemy.Conditions.Without(Enum.Parse<Condition>(condition));
+            enemy.SpellConditions = [];
+            if (enemy.SleepStage > 0)
+                WakeUp(enemy);
+        }
+    }
+
+    private void WakeUp(Combatant c)
+    {
+        c.SleepStage = 0;
+        c.Conditions = c.Conditions.Without(Condition.Incapacitated).Without(Condition.Unconscious);
+        Say(LocalizedText.Create(l => l.Pick($"  {c.Name[l]} se réveille.", $"  {c.Name[l]} wakes up.")));
+    }
+
+    private void EndSanctuary(Combatant pc)
+    {
+        if (!pc.IsPlayer || !HasEffect("sanctuary"))
+            return;
+        _sheet = Spellcasting.EndEffect(_sheet, "sanctuary");
+        Say(new("  Sanctuaire prend fin.", "  Sanctuary ends."));
+    }
+
+    /// <summary>Called when the player character takes damage: Resistance, then a Constitution save to keep Concentration.</summary>
+    internal int OnPlayerDamaged(int damage)
+    {
+        if (damage > 0 && HasEffect("resistance") && Player.ResistanceTurn != _turnCounter)
+        {
+            Player.ResistanceTurn = _turnCounter;
+            int reduction = Math.Min(damage, _random.NextInt(1, 4));
+            damage -= reduction;
+            Say(LocalizedText.Create(l => l.Pick($"  Résistance : −{reduction} dégâts.", $"  Resistance: −{reduction} damage.")));
+        }
+        return damage;
+    }
+
+    internal void ConcentrationCheck(int damage)
+    {
+        if (damage <= 0 || ConcentrationSpell() is null)
+            return;
+        if (Player.HitPoints == 0)
+        {
+            EndConcentration(new("inconscient", "unconscious"));
+            return;
+        }
+        int dc = Math.Min(30, Math.Max(10, damage / 2));
+        var result = RollSave(Player, Ability.Constitution, dc, null);
+        Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, new LocalizedText("Concentration (Constitution)", "Concentration (Constitution)"))[l]));
+        if (result.Success != true)
+            EndConcentration(new("dégâts", "damage"));
+    }
+
+    /// <summary>A monster attacks the player character: Sanctuary may stop it.</summary>
+    internal bool StoppedBySanctuary(Combatant attacker)
+    {
+        if (!HasEffect("sanctuary") || attacker.IsPlayer)
+            return false;
+        var known = Stats().Spells.FirstOrDefault(s => s.Spell.Id == "sanctuary");
+        int dc = Stats().SpellSaveDc(known?.Ability ?? Ability.Wisdom);
+        var result = RollSave(attacker, Ability.Wisdom, dc, null);
+        Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, SaveLabel(attacker, Ability.Wisdom))[l] + l.Pick(" (Sanctuaire)", " (Sanctuary)")));
+        if (result.Success == true)
+            return false;
+        Say(LocalizedText.Create(l => l.Pick($"  {attacker.Name[l]} renonce à attaquer.", $"  {attacker.Name[l]} gives up the attack.")));
+        return true;
+    }
+
+    /// <summary>A monster's attack would hit: the Shield spell, as a Reaction, if +5 AC turns it into a miss.</summary>
+    internal bool TryShield(int attackTotal, bool naturalTwenty)
+    {
+        var pc = Player;
+        if (naturalTwenty || pc.ReactionUsed || pc.Incapacitated || pc.ShieldActive || attackTotal >= pc.ArmorClass + 5)
+            return false;
+        if (Stats().Spells.FirstOrDefault(s => s.Spell.Effect is SpellSpecialEffect { Id: "shield" }) is not { } known)
+            return false;
+        CastPlan plan;
+        try
+        {
+            plan = Spellcasting.Plan(Stats(), known.Spell, ritual: false);
+        }
+        catch (LocalizedException)
+        {
+            return false;
+        }
+        pc.ReactionUsed = true;
+        _sheet = Spellcasting.Cast(_sheet, plan);
+        pc.ShieldActive = true;
+        RefreshPlayerArmorClass();
+        Say(LocalizedText.Create(l => l.Pick($"  {pc.Name[l]} lance {known.Spell.Name[l]} en Réaction ({plan.CostText[l]}) : CA {pc.ArmorClass}.",
+            $"  {pc.Name[l]} casts {known.Spell.Name[l]} as a Reaction ({plan.CostText[l]}): AC {pc.ArmorClass}.")));
+        return true;
+    }
+
+    /// <summary>Start of a combatant's turn: Shield ends for the player character; a sleeping creature repeats its save.</summary>
+    internal void BeginTurnSpells(Combatant c)
+    {
+        if (c.IsPlayer && c.ShieldActive)
+        {
+            c.ShieldActive = false;
+            RefreshPlayerArmorClass();
+        }
+        if (c.SleepStage == 1)
+        {
+            var result = RollSave(c, Ability.Wisdom, c.SleepDc, null);
+            Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, SaveLabel(c, Ability.Wisdom))[l] + l.Pick(" (Sommeil)", " (Sleep)")));
+            if (result.Success == true)
+                WakeUp(c);
+            else
+            {
+                c.SleepStage = 2;
+                c.Conditions = c.Conditions.Without(Condition.Incapacitated).With(Condition.Unconscious);
+                Say(LocalizedText.Create(l => l.Pick($"  {c.Name[l]} s’endort (Inconscient).", $"  {c.Name[l]} falls asleep (Unconscious).")));
+            }
+        }
+    }
+
+    /// <summary>A creature takes damage: sleepers wake up, a charmed monster hurt by the player character is no longer charmed.</summary>
+    internal void OnDamaged(Combatant attacker, Combatant target, int damage)
+    {
+        if (damage <= 0 || target.IsPlayer)
+            return;
+        if (target.SleepStage > 0 && !target.Dead)
+            WakeUp(target);
+        if (attacker.IsPlayer && target.Conditions.Has(Condition.Charmed) && !target.Dead)
+        {
+            target.Conditions = target.Conditions.Without(Condition.Charmed);
+            Say(LocalizedText.Create(l => l.Pick($"  {target.Name[l]} n’est plus charmé.", $"  {target.Name[l]} is no longer charmed.")));
+        }
+    }
+}

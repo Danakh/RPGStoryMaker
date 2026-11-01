@@ -64,6 +64,22 @@ public sealed class Combatant
     public int AttacksLeft { get; internal set; }
     internal int SneakAttackTurn { get; set; } = -1;
     internal int SavageAttackerTurn { get; set; } = -1;
+
+    // Spells.
+    /// <summary>Guiding Bolt: the next attack against this creature has Advantage until this turn counter.</summary>
+    internal int GuidedUntilTurn { get; set; } = -1;
+    /// <summary>Sleep: 1 = Incapacitated, saves again at the start of its turn; 2 = Unconscious until damaged or the spell ends.</summary>
+    internal int SleepStage { get; set; }
+    internal int SleepDc { get; set; }
+    /// <summary>Command ("Halt"): does nothing on its next turn.</summary>
+    internal bool SkipTurn { get; set; }
+    /// <summary>Conditions imposed by the player's Concentration spell, removed when it ends.</summary>
+    internal IReadOnlyList<string> SpellConditions { get; set; } = [];
+    /// <summary>Player character: Shield (+5 AC) until the start of its next turn.</summary>
+    internal bool ShieldActive { get; set; }
+    /// <summary>Player character: turn when a spell slot was expended (one per turn).</summary>
+    internal int SlotSpentTurn { get; set; } = -1;
+    internal int ResistanceTurn { get; set; } = -1;
     internal bool CleaveUsed { get; set; }
     internal bool NickUsed { get; set; }
     internal bool LightExtraAttackUsed { get; set; }

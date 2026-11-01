@@ -60,6 +60,23 @@ public static class FightCommands
             case "auto":
                 CombatTactics.PlayPlayerTurn(fight);
                 return true;
+            case "sort" or "lancer" or "lance" or "cast" or "spell":
+            {
+                // "sort trait de feu 2": the spell's name, then the enemy's number if the spell targets one.
+                string? targetId = null;
+                if (rest.Length > 1 && int.TryParse(rest[^1], out _))
+                {
+                    targetId = Target(fight, rest[^1]).Id;
+                    rest = rest[..^1];
+                }
+                if (rest.Length == 0)
+                    throw new LocalizedException("Précisez le sort.", "Specify the spell.");
+                var spellName = string.Join(' ', rest);
+                if (targetId is null && fight.Enemies.Count(e => !e.Dead) == 1)
+                    targetId = fight.Enemies.First(e => !e.Dead).Id;
+                fight.CastSpell(spellName, targetId);
+                return true;
+            }
             case "aide" or "help" or "h" or "?":
                 return false;
             default:
@@ -98,6 +115,15 @@ public static class FightCommands
         i = 1;
         foreach (var option in fight.AttacksOf(pc))
             lines.Add($"  {i++}. {option.Describe()[l]}");
+        var spells = fight.CombatSpells();
+        if (spells.Count > 0)
+        {
+            var stats = fight.Stats();
+            var slots = string.Concat(stats.SpellSlots.Select((s, n) => l.Pick($" — emplacements du niveau {n + 1} : {stats.RemainingUses(s)}/{s.Maximum}",
+                $" — level {n + 1} slots: {stats.RemainingUses(s)}/{s.Maximum}")));
+            lines.Add(l.Pick("Sorts", "Spells") + slots + l.Pick(" :", ":"));
+            lines.Add("  " + string.Join(", ", spells.Select(s => s.Spell.Name[l] + (s.Spell.IsCantrip ? "" : $" ({s.Spell.Level})"))));
+        }
         return string.Join("\n", lines);
     });
 
@@ -108,6 +134,7 @@ public static class FightCommands
           bonus <adversaire> [arme]       (b)  attaque supplémentaire avec une autre arme Légère
           approche <adversaire>           (ap) se rapprocher d’un cran (contact ← proche ← loin)
           recule                          (r)  s’éloigner de tous ; fuite si tous sont loin
+          sort <nom> [adversaire]              lancer un sort (ex. sort trait de feu 2)
           pointe (p), désengagement (d), esquive (e), second souffle (s)
           fin (f) : fin du tour ; auto : jouer ce tour automatiquement
         """,
@@ -117,6 +144,7 @@ public static class FightCommands
           bonus <enemy> [weapon]          (b)  extra attack with another Light weapon
           approach <enemy>                (ap) move one band closer (melee ← near ← far)
           retreat                         (r)  move away from everyone; escape when all are far
+          cast <name> [enemy]                  cast a spell (e.g. cast fire bolt 2)
           dash (p), disengage (d), dodge (e), second wind (s)
           end (f): end the turn; auto: play this turn automatically
         """);

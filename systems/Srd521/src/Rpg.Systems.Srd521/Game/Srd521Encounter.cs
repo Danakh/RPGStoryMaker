@@ -25,6 +25,10 @@ public sealed class Srd521Encounter : IEncounter
 
     public bool IsOver => Fight.IsOver;
 
+    /// <summary>"Trait de feu" for a cantrip, "Projectile magique (niv. 1)" for a spell using a slot or a free cast.</summary>
+    private static LocalizedText SpellLabel(CharacterSpell known) => LocalizedText.Create(l =>
+        known.Spell.Name[l] + (known.Spell.IsCantrip ? "" : l.Pick($" (niv. {known.Spell.Level})", $" (lvl {known.Spell.Level})")));
+
     public LocalizedText Status => FightCommands.Status(Fight);
 
     public LocalizedText Help => FightCommands.Help;
@@ -93,11 +97,19 @@ public sealed class Srd521Encounter : IEncounter
                     else if (Fight.CanLightExtraAttack(pc, option) is null)
                         commands.Add(new(LocalizedText.Create(l => l.Pick("Bonus : ", "Bonus: ") + option.Name[l]), $"bonus {i + 1} {j + 1}", option.Describe()));
                 }
+                foreach (var known in Fight.CombatSpells().Where(s => Fight.NeedsTarget(s.Spell)))
+                    if (Fight.CanCast(known.Spell.Id, enemy.Id) is null)
+                        commands.Add(new(SpellLabel(known), $"cast {known.Spell.Id} {i + 1}", Text.SpellText.Summary(known.Spell)));
                 if (enemy.Range != CombatRange.Melee && pc.MovementLeft > 0)
                     commands.Add(new(T("S’approcher", "Approach"), $"approach {i + 1}"));
                 if (commands.Count > 0)
                     groups.Add(new(LocalizedText.Create(l => $"{enemy.Name[l]} ({enemy.Range.Name()[l]})"), commands));
             }
+
+            var spells = Fight.CombatSpells().Where(s => !Fight.NeedsTarget(s.Spell) && Fight.CanCast(s.Spell.Id, null) is null)
+                .Select(s => new EncounterCommand(SpellLabel(s), $"cast {s.Spell.Id}", Text.SpellText.Summary(s.Spell))).ToList();
+            if (spells.Count > 0)
+                groups.Add(new(T("Sorts", "Spells"), spells));
 
             var others = new List<EncounterCommand>();
             if (!pc.ActionUsed)

@@ -38,11 +38,31 @@ public class ViewsTests
             _first.TryDequeue(out var value) ? value : _then.NextInt(minInclusive, maxInclusive);
     }
 
-    private static IEncounter Fight(string distance)
+    private static CharacterSheet Hero(string name) => name switch
     {
-        var character = Rules.CreateCharacter(FightTests.Thorin());
+        "Elora" => Characters.MagicTests.Elora(),
+        "Mira" => SpellActionTests.Mira(),
+        _ => FightTests.Thorin(),
+    };
+
+    private static IEncounter Fight(string distance, string hero = "Thorin")
+    {
+        var character = Rules.CreateCharacter(Hero(hero));
         var action = GmAction.Create(Srd521GameRules.StartCombat, new { monster = "Combattant gobelin", count = 2, distance });
         return character.StartEncounter([action], new Dice());
+    }
+
+    [Fact]
+    public void EncounterView_OffersSpellButtons()
+    {
+        var view = Fight("proche", "Elora").View;
+
+        Assert.Contains(view.Commands[0].Commands, c => c.Label.French == "Trait de feu" && c.Command == "cast fire-bolt 1");
+        Assert.Contains(view.Commands[0].Commands, c => c.Label.French == "Projectile magique (niv. 1)");
+        Assert.DoesNotContain(view.Commands[0].Commands, c => c.Command.StartsWith("cast shocking-grasp")); // not in reach
+        var spells = view.Commands.Single(g => g.Title.French == "Sorts");
+        Assert.Contains(spells.Commands, c => c.Command == "cast mage-armor");
+        Assert.Contains("Sorts — emplacements du niveau 1 : 2/2", Fight("proche", "Elora").Status.French);
     }
 
     [Fact]
@@ -65,20 +85,21 @@ public class ViewsTests
             view.Commands[^1].Commands.Select(c => c.Label.French));
     }
 
-    public static TheoryData<string, string> Commands()
+    public static TheoryData<string, string, string> Commands()
     {
-        var data = new TheoryData<string, string>();
-        foreach (var distance in new[] { "au contact", "proche" })
-            foreach (var command in Fight(distance).View.Commands.SelectMany(g => g.Commands))
-                data.Add(distance, command.Command);
+        var data = new TheoryData<string, string, string>();
+        foreach (var hero in new[] { "Thorin", "Elora", "Mira" })
+            foreach (var distance in new[] { "au contact", "proche" })
+                foreach (var command in Fight(distance, hero).View.Commands.SelectMany(g => g.Commands))
+                    data.Add(hero, distance, command.Command);
         return data;
     }
 
     [Theory]
     [MemberData(nameof(Commands))]
-    public void EveryButton_IsAValidCommand(string distance, string command)
+    public void EveryButton_IsAValidCommand(string hero, string distance, string command)
     {
-        var encounter = Fight(distance);
+        var encounter = Fight(distance, hero);
         Assert.True(encounter.Act(command));
         Assert.NotEmpty(encounter.TakeNewLines());
     }

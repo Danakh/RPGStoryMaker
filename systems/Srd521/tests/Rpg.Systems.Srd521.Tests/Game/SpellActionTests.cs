@@ -108,7 +108,7 @@ public class SpellActionTests
         Assert.Equal("Plus d’emplacement de sort du niveau 1 pour lancer Bénédiction (repos nécessaire).", error!.French);
 
         var rested = Rests.LongRest(CharacterEvaluator.Evaluate(mira.Sheet, Catalog).Stats!).Sheet;
-        Assert.Empty(rested.ExpendedUses.Where(u => u.Value > 0));
+        Assert.DoesNotContain(rested.ExpendedUses, u => u.Value > 0);
         Assert.Empty(rested.ActiveSpells);
     }
 
