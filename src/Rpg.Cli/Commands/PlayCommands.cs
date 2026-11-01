@@ -92,7 +92,8 @@ public static class PlayCommands
             modelLabel = $"{options.Model} @ {options.BaseUrl}";
         }
 
-        var engine = new GameEngine(session, rules, provider);
+        var engineOptions = new GameEngineOptions { NarrateEncounterHighlights = !cli.HasFlag("no-highlights") };
+        var engine = new GameEngine(session, rules, provider, options: engineOptions);
         var playerInputs = script is null ? null : new Queue<string>(script.Player);
 
         Console.WriteLine($"══ {session.Title} ══");
@@ -181,7 +182,7 @@ public static class PlayCommands
                     if (playerInputs is not null)
                         return 1;
                     session = repository.Find(session.Id);
-                    engine = new GameEngine(session, rules, provider);
+                    engine = new GameEngine(session, rules, provider, options: engineOptions);
                     continue;
                 }
                 // Invalid commands and help change nothing: no need to show the status again.
@@ -196,7 +197,7 @@ public static class PlayCommands
                     return 1;
                 // Model error (server down, timeout…): reload the last save and let the player try again.
                 session = repository.Find(session.Id);
-                engine = new GameEngine(session, rules, provider);
+                engine = new GameEngine(session, rules, provider, options: engineOptions);
                 continue;
             }
             repository.Save(session);

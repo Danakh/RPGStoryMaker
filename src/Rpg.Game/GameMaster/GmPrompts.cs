@@ -162,6 +162,25 @@ public static class GmPrompts
         $"{EngineTag(l)} Résultat des jets :\n{string.Join("\n", lines)}\nRaconte la suite en fonction de ces résultats.",
         $"{EngineTag(l)} Roll results:\n{string.Join("\n", lines)}\nNarrate what happens according to these results.");
 
+    /// <summary>Decisive moments of a fight in progress, for a short narration without actions.</summary>
+    public static string EncounterHighlights(Language l, IEnumerable<string> highlights) => l.Pick(
+        $"{EngineTag(l)} Combat en cours (résolu par le moteur). Moment décisif :\n- {string.Join("\n- ", highlights)}\nRaconte ce moment en une à trois phrases vivantes, sans changer les résultats ni décrire la suite : le combat continue.",
+        $"{EngineTag(l)} Fight in progress (resolved by the engine). Decisive moment:\n- {string.Join("\n- ", highlights)}\nNarrate this moment in one to three vivid sentences, without changing the results or describing what comes next: the fight goes on.");
+
+    /// <summary>Replaces <see cref="Reminder"/> when the GM only narrates a moment of an encounter.</summary>
+    public static string HighlightReminder(Language l) => l.Pick(
+        $"{EngineTag(l)} Rappel : seulement une courte narration à la deuxième personne (« vous »), « actions » vide ; réponse en JSON.",
+        $"{EngineTag(l)} Reminder: only a short second-person narration (\"you\"), empty \"actions\"; answer in JSON.");
+
+    /// <param name="highlights">Decisive moments of the last exchange, not narrated yet.</param>
+    public static string EncounterOver(Language l, string report, IReadOnlyList<string> highlights)
+    {
+        var last = highlights.Count > 0
+            ? l.Pick("\nDerniers moments décisifs :\n- ", "\nLast decisive moments:\n- ") + string.Join("\n- ", highlights)
+            : "";
+        return EncounterOver(l, report + last);
+    }
+
     public static string EncounterOver(Language l, string report) => l.Pick(
         $"{EngineTag(l)} Le combat est terminé (résolu par le moteur).\n{report}\nRaconte l'issue du combat et ses conséquences immédiates à partir de ce compte rendu, sans changer les résultats, puis laisse le joueur décider de la suite.",
         $"{EngineTag(l)} The fight is over (resolved by the engine).\n{report}\nNarrate the outcome of the fight and its immediate consequences from this report, without changing the results, then let the player decide what to do next.");

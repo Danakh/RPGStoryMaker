@@ -284,6 +284,37 @@ public class FightTests
         Assert.Contains("20 naturel", Text(fight));
     }
 
+    private static List<string> Highlights(Fight fight) => fight.Log.Where(e => e.Highlight is not null).Select(e => e.Highlight!.French).ToList();
+
+    [Fact]
+    public void DecisiveMoments_AreHighlightedForTheGm()
+    {
+        var critical = Start(Pip(), "zombie", CombatRange.Melee, 20, 1, 20, 4, 4);
+        critical.Attack("dagger", "zombie");
+        Assert.Equal(["Coup critique de Pip sur Zombi (Dague, 11 dégâts, 4/15 PV restants)."], Highlights(critical));
+        Assert.Equal("Critical Hit by Pip on Zombie (Dagger, 11 damage, 4/15 HP left).", critical.Log.Single(e => e.Highlight is not null).Highlight!.English);
+
+        var kill = Start(FightTests.Thorin(), "goblin-warrior", CombatRange.Melee, 20, 1, 15, 6, 6);
+        kill.Attack("greatsword", "goblin-warrior");
+        Assert.Equal(["Thorin abat Combattant gobelin (Épée à deux mains, 15 dégâts)."], Highlights(kill));
+
+        var down = Start(Pip() with { CurrentHitPoints = 1 }, "goblin-warrior", CombatRange.Near, 2, 20, /* shortbow */ 15, 3, /* death save */ 20);
+        Assert.Equal(
+            [
+                "Combattant gobelin terrasse Pip (Arc court, 5 dégâts) : Pip tombe Inconscient à 0 point de vie.",
+                "Pip, à terre, reprend connaissance avec 1 point de vie (20 naturel au jet de sauvegarde contre la mort).",
+            ],
+            Highlights(down));
+
+        var dead = Start(Pip() with { CurrentHitPoints = 1 }, "goblin-warrior", CombatRange.Near, 2, 20, 15, 3, 5, 5, 5);
+        Assert.Equal("Pip succombe à ses blessures.", Highlights(dead)[^1]);
+
+        // Ordinary hits are not decisive.
+        var hit = Start(Pip(), "zombie", CombatRange.Melee, 20, 1, 10, 2);
+        hit.Attack("dagger", "zombie");
+        Assert.Empty(Highlights(hit));
+    }
+
     [Fact]
     public void ThreeDeathSaveFailures_Kill()
     {

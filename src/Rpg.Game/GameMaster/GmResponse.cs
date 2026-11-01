@@ -80,6 +80,19 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
         return true;
     }
 
+    /// <summary>JSON schema of an answer with a narration only (the "actions" array must stay empty).</summary>
+    public static LlmJsonSchema NarrationSchema { get; } = new("gm_narration", JsonSerializer.SerializeToElement(new JsonObject
+    {
+        ["type"] = "object",
+        ["properties"] = new JsonObject
+        {
+            ["narration"] = GmSchema.String(),
+            ["actions"] = new JsonObject { ["type"] = "array", ["maxItems"] = 0 },
+        },
+        ["required"] = new JsonArray("narration", "actions"),
+        ["additionalProperties"] = false,
+    }));
+
     /// <summary>
     /// JSON schema of a GM answer for structured output: one object per action type (all parameters required,
     /// no extra properties), so that local servers can constrain generation with a grammar.

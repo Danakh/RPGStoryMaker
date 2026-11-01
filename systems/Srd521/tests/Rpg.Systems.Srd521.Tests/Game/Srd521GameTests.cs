@@ -2,6 +2,7 @@ using System.Text.Json;
 using Rpg.AI;
 using Rpg.Core.Dice;
 using Rpg.Game;
+using Rpg.Game.GameMaster;
 using Rpg.Game.Rules;
 using Rpg.Game.World;
 using Rpg.Localization;
@@ -275,6 +276,73 @@ public class Srd521GameTests
         Assert.Equal(character.Describe(), restored.Describe());
         Assert.Contains("Clé rouillée", restored.Describe().French);
         Assert.Contains("Perception +5", restored.Describe().French);
+    }
+
+    /// <summary>The GM's script for a fight against two goblins: narrations of decisive moments come from <see cref="Highlight"/>.</summary>
+    private sealed class FightGm(string highlight) : ILlmProvider
+    {
+        private readonly Queue<string> _answers = new(
+        [
+            """{ "narration": "Deux gobelins surgissent.", "actions": [ { "type": "start_combat", "monster": "Combattant gobelin", "count": 2, "distance": "au contact" } ] }""",
+            """{ "narration": "Le silence retombe.", "actions": [] }""",
+        ]);
+
+        public List<LlmRequest> Requests { get; } = [];
+
+        public Task<LlmResponse> CompleteAsync(LlmRequest request, CancellationToken cancellationToken = default)
+        {
+            Requests.Add(request);
+            var content = request.JsonSchema?.Name == GmResponse.NarrationSchema.Name ? highlight : _answers.Dequeue();
+            return Task.FromResult(new LlmResponse(content, "stop", null));
+        }
+
+        public IAsyncEnumerable<string> StreamAsync(LlmRequest request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<string>> ListModelsAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<string>>([]);
+    }
+
+    private static async Task<(GameEngine Engine, FightGm Gm, List<GameOutput> Outputs)> FightTwoGoblins(bool narrate, string highlight)
+    {
+        var session = GameSession.Create("goblins", "Gobelins", Rules, Rules.CreateCharacter(Combat.FightTests.Thorin()), Language.French, 3, "Un sentier.");
+        var gm = new FightGm(highlight);
+        var engine = new GameEngine(session, Rules, gm, options: new GameEngineOptions { NarrateEncounterHighlights = narrate });
+        var outputs = new List<GameOutput>();
+        outputs.AddRange((await engine.PlayAsync("J'avance.")).Outputs);
+        for (int i = 0; i < 30 && engine.Encounter is not null; i++)
+            outputs.AddRange((await engine.ActAsync("auto")).Outputs);
+        Assert.Null(engine.Encounter);
+        return (engine, gm, outputs);
+    }
+
+    [Fact]
+    public async Task DecisiveMomentsOfAFight_AreNarratedByTheGmWithoutActions()
+    {
+        var (engine, gm, outputs) = await FightTwoGoblins(narrate: true, """{ "narration": "Ta lame fend l'air.", "actions": [] }""");
+
+        var narrations = gm.Requests.Where(r => r.JsonSchema == GmResponse.NarrationSchema).ToList();
+        Assert.NotEmpty(narrations);
+        var last = narrations[0].Messages[^1].Content;
+        Assert.Contains("Combat en cours (résolu par le moteur). Moment décisif :", last);
+        Assert.Contains("« actions » vide", last);
+        Assert.DoesNotContain("start_combat", last); // the usual reminder is replaced
+        Assert.Contains(outputs, o => o.Kind == GameOutputKind.Narration && o.Text.French == "Ta lame fend l'air.");
+        Assert.Contains("Ta lame fend l'air.", engine.Session.Story.CurrentScene.Transcript.Select(t => t.Content).Aggregate((a, b) => a + b));
+
+        // The decisive moments of the last exchange go with the final report.
+        Assert.Contains("Derniers moments décisifs :", gm.Requests[^1].Messages[^1].Content);
+    }
+
+    [Fact]
+    public async Task DecisiveMoments_CanBeTurnedOff_AndActionsInANarrationAreIgnored()
+    {
+        var (_, quiet, _) = await FightTwoGoblins(narrate: false, "");
+        Assert.DoesNotContain(quiet.Requests, r => r.JsonSchema == GmResponse.NarrationSchema);
+        Assert.DoesNotContain("moments décisifs", quiet.Requests[^1].Messages[^1].Content);
+
+        var (engine, _, outputs) = await FightTwoGoblins(narrate: true,
+            """{ "narration": "Un coup terrible !", "actions": [ { "type": "award_xp", "amount": 500, "reason": "bravo" } ] }""");
+        Assert.Contains(outputs, o => o.Kind == GameOutputKind.Warning && o.Text.French == "Actions du MJ ignorées pendant le combat.");
+        Assert.Equal(100, ((Srd521PlayerCharacter)engine.Character).Sheet.Experience); // two goblins, no extra XP
     }
 
     private static string RepositoryRoot()

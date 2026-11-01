@@ -73,12 +73,19 @@ public interface IPlayerCharacter
 /// A mechanical sequence run by the rule system (a fight), during which the player's inputs are commands
 /// handled by the system instead of messages to the GM. When it is over, its <see cref="Report"/> is sent to the GM, who narrates.
 /// </summary>
+/// <summary>A line of an encounter's log.</summary>
+/// <param name="Highlight">
+/// Set on decisive moments (killing blow, critical hit, character down…): a short statement the GM narrates
+/// while the encounter goes on (see <see cref="GameEngineOptions.NarrateEncounterHighlights"/>).
+/// </param>
+public sealed record EncounterLine(LocalizedText Text, LocalizedText? Highlight = null);
+
 public interface IEncounter
 {
     bool IsOver { get; }
 
     /// <summary>What happened since the previous call (attacks, damage, the other side's turns…).</summary>
-    IReadOnlyList<LocalizedText> TakeNewLines();
+    IReadOnlyList<EncounterLine> TakeNewLines();
 
     /// <summary>Situation and options, shown before the player's command.</summary>
     LocalizedText Status { get; }

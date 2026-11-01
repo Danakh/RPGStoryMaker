@@ -27,6 +27,7 @@ const string GenericUsageFr = """
       rpg play continue <partie> [options LLM]   Reprend une partie
       rpg play list | delete <partie>
           Sans modèle : --llm mock --script <scénario.json> (réponses du MJ et actions du joueur préenregistrées)
+          --no-highlights : en combat, le MJ ne raconte que l’issue (pas les coups décisifs ; moins d’appels au modèle)
     """;
 
 const string GenericUsageEn = """
@@ -43,6 +44,7 @@ const string GenericUsageEn = """
       rpg play continue <game> [LLM options]     Resume a game
       rpg play list | delete <game>
           Without a model: --llm mock --script <scenario.json> (recorded GM answers and player inputs)
+          --no-highlights: in fights, the GM only narrates the outcome (no decisive blows; fewer model calls)
     """;
 
 const string OptionsFr = """

@@ -25,7 +25,11 @@ public enum CombatOutcome
 /// <summary>Enemies of an encounter: a monster of the catalog, how many, and how far from the player character they start.</summary>
 public sealed record EnemyGroup(string MonsterId, int Count = 1, CombatRange Range = CombatRange.Near);
 
-public sealed record CombatLogEntry(int Round, LocalizedText Text);
+/// <param name="Highlight">
+/// Set on decisive moments (killing blow, Critical Hit, character down, notable death saving throw):
+/// a short statement of what happened, for the GM to narrate.
+/// </param>
+public sealed record CombatLogEntry(int Round, LocalizedText Text, LocalizedText? Highlight = null);
 
 /// <summary>
 /// A fight between the player character and monsters, resolved by the SRD 5.2.1 rules in zones (see <see cref="CombatRange"/>).
@@ -319,12 +323,16 @@ public sealed class Fight
         var setup = new D20TestSetup(D20TestSpec.Save(Ability.Constitution, 10)) { RerollNaturalOnesSource = Stats().RerollNaturalOnesSource };
         var result = D20TestResolver.Resolve(setup, _random);
         LocalizedText outcome;
+        LocalizedText? highlight = null;
         if (result.Natural == 20)
         {
             c.HitPoints = 1;
             c.DeathSaveSuccesses = c.DeathSaveFailures = 0;
             c.Conditions = c.Conditions.Without(Condition.Unconscious);
             outcome = new("20 naturel : regagne 1 point de vie et reprend connaissance !", "natural 20: regains 1 Hit Point and wakes up!");
+            highlight = LocalizedText.Create(l => l.Pick(
+                $"{c.Name[l]}, à terre, reprend connaissance avec 1 point de vie (20 naturel au jet de sauvegarde contre la mort).",
+                $"{c.Name[l]}, down, wakes up with 1 Hit Point (natural 20 on a death saving throw)."));
         }
         else
         {
@@ -337,11 +345,13 @@ public sealed class Fight
             {
                 c.Dead = true;
                 outcome = new("troisième échec : meurt.", "third failure: dies.");
+                highlight = LocalizedText.Create(l => l.Pick($"{c.Name[l]} succombe à ses blessures.", $"{c.Name[l]} succumbs to their wounds."));
             }
             else if (c.DeathSaveSuccesses >= 3)
             {
                 c.Stable = true;
                 outcome = new("troisième réussite : Stabilisé.", "third success: Stable.");
+                highlight = LocalizedText.Create(l => l.Pick($"{c.Name[l]} se stabilise, inconscient mais hors de danger de mort.", $"{c.Name[l]} becomes Stable, unconscious but out of mortal danger."));
             }
             else
             {
@@ -350,7 +360,7 @@ public sealed class Fight
             }
         }
         Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} — jet de sauvegarde contre la mort : ", $"{c.Name[l]} — death saving throw: ")
-            + Dice(result) + " → " + outcome[l]));
+            + Dice(result) + " → " + outcome[l]), highlight);
         CheckOutcome();
     }
 
@@ -748,7 +758,7 @@ public sealed class Fight
             if (option.Mastery == WeaponMastery.Graze && option.AbilityModifier > 0 && kind != AttackKind.Cleave)
             {
                 var grazeName = RulesText.Name(WeaponMastery.Graze);
-                Damage(target, option.AbilityModifier, option.DamageType, critical: false,
+                Damage(attacker, option, target, option.AbilityModifier, option.DamageType, critical: false,
                     LocalizedText.Create(l => $"{grazeName[l]}{l.Pick(" : ", ": ")}{option.AbilityModifier}"));
             }
             return;
@@ -791,7 +801,7 @@ public sealed class Fight
         }
         total = Math.Max(0, total);
         var detail = LocalizedText.Create(l => string.Join(" ", parts.Select(p => p[l])));
-        int dealt = Damage(target, total, option.DamageType, critical, detail);
+        int dealt = Damage(attacker, option, target, total, option.DamageType, critical, detail);
 
         if (target.Dead)
             return;
@@ -918,7 +928,7 @@ public sealed class Fight
     }
 
     /// <summary>Applies damage (defenses, Temporary Hit Points, 0 HP rules) and logs it. Returns the damage actually taken.</summary>
-    private int Damage(Combatant target, int amount, DamageType type, bool critical, LocalizedText detail)
+    private int Damage(Combatant attacker, AttackOption option, Combatant target, int amount, DamageType type, bool critical, LocalizedText detail)
     {
         var (adjusted, note) = AdjustForDefenses(target, amount, type);
         int before = target.HitPoints;
@@ -926,6 +936,7 @@ public sealed class Fight
         target.TemporaryHitPoints -= absorbed;
         int damage = adjusted - absorbed;
         var consequences = new List<LocalizedText>();
+        bool stoodUp = false;
 
         if (target.HitPoints == 0 && target.IsPlayer && !target.Dead && damage > 0)
         {
@@ -970,6 +981,7 @@ public sealed class Fight
                     if (save.Success == true)
                     {
                         target.HitPoints = 1;
+                        stoodUp = true;
                         consequences.Add(LocalizedText.Create(l => $"{fortitude.Name[l]} : {saveText[l]}, " + l.Pick("reste à 1 point de vie", "stays at 1 Hit Point")));
                     }
                     else
@@ -1000,9 +1012,36 @@ public sealed class Fight
             if (!target.IsDown && target.Bloodied && before > target.MaxHitPoints / 2)
                 sb.Append(l.Pick(", En péril", ", Bloodied"));
             return sb.Append('.').ToString();
-        }));
+        }), DamageHighlight(attacker, option, target, before, damage, critical, stoodUp));
         CheckOutcome();
         return damage;
+    }
+
+    /// <summary>What the GM narrates of a damage roll, or null when it is not decisive.</summary>
+    private static LocalizedText? DamageHighlight(Combatant attacker, AttackOption option, Combatant target, int before, int damage, bool critical, bool stoodUp)
+    {
+        if (damage <= 0)
+            return null;
+        string Crit(Language l) => critical ? l.Pick(" d’un Coup critique", " with a Critical Hit") : "";
+        string With(Language l) => $"{option.Name[l]}, {damage} {l.Pick("dégâts", "damage")}";
+
+        if (target.Dead)
+            return target.IsPlayer
+                ? LocalizedText.Create(l => l.Pick($"{attacker.Name[l]} tue {target.Name[l]}{Crit(l)} ({With(l)}).", $"{attacker.Name[l]} kills {target.Name[l]}{Crit(l)} ({With(l)})."))
+                : LocalizedText.Create(l => l.Pick($"{attacker.Name[l]} abat {target.Name[l]}{Crit(l)} ({With(l)}).", $"{attacker.Name[l]} slays {target.Name[l]}{Crit(l)} ({With(l)})."));
+        if (target.IsPlayer && before > 0 && target.HitPoints == 0)
+            return LocalizedText.Create(l => l.Pick(
+                $"{attacker.Name[l]} terrasse {target.Name[l]}{Crit(l)} ({With(l)}) : {target.Name[l]} tombe Inconscient à 0 point de vie.",
+                $"{attacker.Name[l]} fells {target.Name[l]}{Crit(l)} ({With(l)}): {target.Name[l]} falls Unconscious at 0 Hit Points."));
+        if (stoodUp)
+            return LocalizedText.Create(l => l.Pick(
+                $"{target.Name[l]} devrait tomber sous le coup de {attacker.Name[l]} ({With(l)}) mais se relève, mû par la Robustesse de la non-vie.",
+                $"{target.Name[l]} should fall to {attacker.Name[l]}’s blow ({With(l)}) but keeps standing, driven by Undead Fortitude."));
+        if (critical)
+            return LocalizedText.Create(l => l.Pick(
+                $"Coup critique de {attacker.Name[l]} sur {target.Name[l]} ({With(l)}, {target.HitPoints}/{target.MaxHitPoints} PV restants).",
+                $"Critical Hit by {attacker.Name[l]} on {target.Name[l]} ({With(l)}, {target.HitPoints}/{target.MaxHitPoints} HP left)."));
+        return null;
     }
 
     private D20TestResult RollSave(Combatant c, Ability ability, int dc, Condition? against)
@@ -1055,5 +1094,5 @@ public sealed class Fight
         }));
     }
 
-    private void Say(LocalizedText text) => _log.Add(new CombatLogEntry(Round, text));
+    private void Say(LocalizedText text, LocalizedText? highlight = null) => _log.Add(new CombatLogEntry(Round, text, highlight));
 }

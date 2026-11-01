@@ -42,6 +42,12 @@ public sealed record GameEngineOptions
     public int GmMaxTokens { get; init; } = 2048;
     public double SummaryTemperature { get; init; } = 0.3;
     public int SummaryMaxTokens { get; init; } = 600;
+    /// <summary>
+    /// The GM narrates the decisive moments of an encounter (<see cref="EncounterLine.Highlight"/>) while it goes on,
+    /// in a short answer without actions. One more model call per player command with a decisive moment.
+    /// When false, only the outcome is narrated.
+    /// </summary>
+    public bool NarrateEncounterHighlights { get; init; } = true;
 }
 
 /// <summary>
@@ -181,29 +187,55 @@ public sealed class GameEngine
 
         Session.Turn++;
         var lines = Encounter.TakeNewLines();
-        outputs.AddRange(lines.Select(line => new GameOutput(GameOutputKind.Encounter, line)));
-        Log(new EncounterActed(command, lines));
-        if (Encounter.IsOver)
-            await EndEncounterAsync(outputs, cancellationToken);
-        else
-            Sync();
+        outputs.AddRange(lines.Select(line => new GameOutput(GameOutputKind.Encounter, line.Text)));
+        Log(new EncounterActed(command, [.. lines.Select(line => line.Text)]));
+        await AfterEncounterLinesAsync(outputs, lines, cancellationToken);
         return Outcome(outputs);
     }
 
-    private async Task EndEncounterAsync(List<GameOutput> outputs, CancellationToken cancellationToken)
+    /// <summary>Ends the encounter when it is over, else has the GM narrate its decisive moments (if enabled).</summary>
+    private async Task AfterEncounterLinesAsync(List<GameOutput> outputs, IReadOnlyList<EncounterLine> lines, CancellationToken cancellationToken)
+    {
+        var highlights = lines.Where(line => line.Highlight is not null).Select(line => line.Highlight![Language]).ToList();
+        if (Encounter!.IsOver)
+        {
+            await EndEncounterAsync(outputs, _options.NarrateEncounterHighlights ? highlights : [], cancellationToken);
+            return;
+        }
+        Sync();
+        if (_options.NarrateEncounterHighlights && highlights.Count > 0)
+            await NarrateHighlightsAsync(outputs, highlights, cancellationToken);
+    }
+
+    /// <summary>A short narration of decisive moments, without actions: the encounter goes on.</summary>
+    private async Task NarrateHighlightsAsync(List<GameOutput> outputs, IReadOnlyList<string> highlights, CancellationToken cancellationToken)
+    {
+        Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, GmPrompts.EncounterHighlights(Language, highlights)));
+        var warnings = new List<GameOutput>();
+        var response = await AskGmAsync(warnings, narrationOnly: true, cancellationToken);
+        Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.GameMaster, response.ToJson()));
+        if (response.Narration.Length > 0)
+        {
+            outputs.Add(new GameOutput(GameOutputKind.Narration, LocalizedText.Invariant(response.Narration)));
+            Log(new GmNarrated(response.Narration));
+        }
+        outputs.AddRange(warnings);
+    }
+
+    private async Task EndEncounterAsync(List<GameOutput> outputs, IReadOnlyList<string> highlights, CancellationToken cancellationToken)
     {
         var report = Encounter!.Report;
         Encounter = null;
         Log(new EncounterEnded(report));
         Sync();
-        Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, GmPrompts.EncounterOver(Language, report[Language])));
+        Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, GmPrompts.EncounterOver(Language, report[Language], highlights)));
         await GmStepAsync(outputs, 0, cancellationToken);
     }
 
     private async Task GmStepAsync(List<GameOutput> outputs, int followUp, CancellationToken cancellationToken)
     {
         var warnings = new List<GameOutput>();
-        var response = await AskGmAsync(warnings, cancellationToken);
+        var response = await AskGmAsync(warnings, narrationOnly: false, cancellationToken);
         Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.GameMaster, response.ToJson()));
         if (response.Narration.Length > 0)
         {
@@ -274,12 +306,9 @@ public sealed class GameEngine
             outputs.AddRange(descriptions.Select(d => new GameOutput(GameOutputKind.Note, d)));
             Encounter = Character.StartEncounter(encounter.Select(e => e.Action).ToList(), _random);
             var lines = Encounter.TakeNewLines();
-            outputs.AddRange(lines.Select(line => new GameOutput(GameOutputKind.Encounter, line)));
-            Log(new EncounterStarted(descriptions, lines));
-            if (Encounter.IsOver)
-                await EndEncounterAsync(outputs, cancellationToken);
-            else
-                Sync();
+            outputs.AddRange(lines.Select(line => new GameOutput(GameOutputKind.Encounter, line.Text)));
+            Log(new EncounterStarted(descriptions, [.. lines.Select(line => line.Text)]));
+            await AfterEncounterLinesAsync(outputs, lines, cancellationToken);
             return;
         }
 
@@ -300,9 +329,10 @@ public sealed class GameEngine
     }
 
     /// <summary>Asks the GM, validating the answer and sending it back for correction when needed.</summary>
-    private async Task<GmResponse> AskGmAsync(List<GameOutput> warnings, CancellationToken cancellationToken)
+    /// <param name="narrationOnly">The answer must be a narration without actions (decisive moments of an encounter).</param>
+    private async Task<GmResponse> AskGmAsync(List<GameOutput> warnings, bool narrationOnly, CancellationToken cancellationToken)
     {
-        var messages = BuildMessages();
+        var messages = BuildMessages(narrationOnly ? GmPrompts.HighlightReminder(Language) : null);
         GmResponse? lastParsed = null;
         string lastContent = "";
 
@@ -310,7 +340,7 @@ public sealed class GameEngine
         {
             var request = new LlmRequest(messages)
             {
-                JsonSchema = _schema,
+                JsonSchema = narrationOnly ? GmResponse.NarrationSchema : _schema,
                 Temperature = _options.GmTemperature,
                 MaxTokens = _options.GmMaxTokens,
             };
@@ -319,6 +349,14 @@ public sealed class GameEngine
             List<string> errors;
             if (GmResponse.TryParse(lastContent, out var parsed, out var parseError))
             {
+                if (narrationOnly && parsed.Actions.Count > 0)
+                {
+                    // Not worth a correction: the narration is kept, the actions are ignored.
+                    var reason = new LocalizedText("Actions du MJ ignorées pendant le combat.", "GM actions ignored during the fight.");
+                    warnings.Add(new GameOutput(GameOutputKind.Warning, reason));
+                    Log(new ActionRejected(string.Join(", ", parsed.Actions.Select(a => a.Type)), reason));
+                    parsed = parsed with { Actions = [] };
+                }
                 lastParsed = parsed;
                 errors = ValidateAll(parsed.Actions);
                 if (parsed.Narration.Length == 0 && parsed.Actions.Count == 0)
@@ -389,7 +427,8 @@ public sealed class GameEngine
     }
 
     /// <summary>System prompt, then the current scene as a conversation (consecutive messages of the same role merged).</summary>
-    private List<LlmMessage> BuildMessages()
+    /// <param name="reminder">Replaces the usual reminder appended to the last message.</param>
+    private List<LlmMessage> BuildMessages(string? reminder = null)
     {
         var messages = new List<LlmMessage> { LlmMessage.System(GmPrompts.System(Session, _rules, Character, _actions)) };
         foreach (var entry in Scene.Transcript)
@@ -409,9 +448,12 @@ public sealed class GameEngine
             messages.Insert(1, LlmMessage.User(continuation));
         if (messages[^1].Role != LlmRole.User)
             messages.Add(LlmMessage.User(continuation));
-        var reminder = GmPrompts.Reminder(Language, Character.Name);
-        if (_rules.GmReminder[Language] is { Length: > 0 } systemReminder)
-            reminder += " " + systemReminder;
+        if (reminder is null)
+        {
+            reminder = GmPrompts.Reminder(Language, Character.Name);
+            if (_rules.GmReminder[Language] is { Length: > 0 } systemReminder)
+                reminder += " " + systemReminder;
+        }
         messages[^1] = messages[^1] with { Content = messages[^1].Content + "\n\n" + reminder };
         return messages;
     }

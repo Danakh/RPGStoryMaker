@@ -29,9 +29,9 @@ public sealed class Srd521Encounter : IEncounter
 
     public LocalizedText Help => FightCommands.Help;
 
-    public IReadOnlyList<LocalizedText> TakeNewLines()
+    public IReadOnlyList<EncounterLine> TakeNewLines()
     {
-        var lines = Fight.Log.Skip(_shown).Select(e => e.Text).ToList();
+        var lines = Fight.Log.Skip(_shown).Select(e => new EncounterLine(e.Text, e.Highlight)).ToList();
         _shown = Fight.Log.Count;
         return lines;
     }

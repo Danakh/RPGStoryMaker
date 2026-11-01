@@ -100,7 +100,7 @@ Chaque phase se termine par quelque chose de jouable ou testable en CLI.
 - Le résumeur utilise le même modèle que le MJ dans le CLI (le moteur accepte déjà un modèle distinct).
 - Petit modèle local (Qwen3-14B) : narration parfois à la 3ᵉ personne, choix de compétence perfectible, tendance à agir à la place du joueur ; atténué par des consignes et un rappel en fin de conversation. Latence d'environ 30 à 40 s par appel (raisonnement de Qwen3).
 
-### Phase 3 — Combat v1 (en cours)
+### Phase 3 — Combat v1 ✅
 - [x] Initiative (test de Dextérité), économie d'action : action, action Bonus, Réaction, déplacement (`Rpg.Systems.Srd521/Combat/Fight`)
 - [x] Actions Attaque, Pointe, Désengagement, Esquive ; attaques multiples des monstres ; attaque supplémentaire de la propriété Légère
 - [x] Attaques au corps à corps, à distance et lancées (portée normale / longue, Désavantage au contact), Coups critiques, types de dégâts, immunités / résistances / vulnérabilités, PV temporaires
@@ -114,7 +114,7 @@ Chaque phase se termine par quelque chose de jouable ou testable en CLI.
 - [x] **Livrable** : `rpg combat <perso> --monsters "2 goblin-warrior, wolf:far" [--auto] [--seed N] [--save]` + tests de scénarios (dés scriptés)
 - [x] Intégration à la partie : `start_combat` (monstre, nombre, distance) lance un `IEncounter` (contrat générique du cœur), commandes du joueur pendant le combat, compte rendu au MJ qui raconte, PX attribués, combat sauvegardé et repris à l'identique ; scénario `embuscade-fr.json`
 - [x] Testé avec Qwen3-14B (LM Studio) : il lance `start_combat` dès que le joueur attaque, grâce au rappel de fin de conversation et au refus des tests dont la raison est une attaque (sans ces garde-fous, il résolvait l'attaque par un test de Dextérité)
-- [ ] Le MJ raconte certains moments du combat (coups décisifs) — pour l'instant seulement l'issue
+- [x] Le MJ raconte les moments décisifs du combat (`CombatLogEntry.Highlight` : Coup critique, adversaire abattu, PJ à 0 PV, Robustesse de la non-vie, jets contre la mort marquants) : réponse courte sans actions (`GmResponse.NarrationSchema`) après chaque commande qui en contient ; ceux du dernier échange accompagnent le compte rendu final. Désactivable (`GameEngineOptions.NarrateEncounterHighlights`, `rpg play --no-highlights`)
 - [x] Repos court / long (`Characters/Rests`) : dés de vie (dépensés tant que des PV manquent, après confirmation du joueur), recharge des aptitudes à utilisation limitée (Second souffle : 1 au Repos court, toutes au Repos long), −1 Épuisement, PV temporaires perdus ; action MJ `rest` et commande `rpg rest <perso> court|long [--dice N]`
 
 **Simplifications et dettes connues (phase 3)**
