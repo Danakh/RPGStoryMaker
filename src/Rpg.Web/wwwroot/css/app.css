@@ -605,3 +605,82 @@ button.small {
     .dice-log li {
         margin-bottom: 0.25rem;
     }
+
+/* --- Character creation --- */
+
+.creation h3 {
+    margin: 0.25rem 0 0.5rem;
+}
+
+.creation-section {
+    margin: 0.5rem 0 0;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--accent);
+}
+
+.creation-help {
+    white-space: pre-wrap;
+    font-size: 0.85rem;
+}
+
+.option-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    margin-bottom: 0.75rem;
+}
+
+.option {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.15rem;
+    text-align: left;
+    padding: 0.5rem 0.75rem;
+    background: var(--panel);
+    color: var(--ink);
+    border: 1px solid var(--border);
+    border-radius: 0.3rem;
+    cursor: pointer;
+}
+
+    .option:hover:not(:disabled), .option.selected {
+        border-color: var(--accent);
+        background: var(--bg);
+    }
+
+    .option .muted {
+        font-size: 0.8rem;
+    }
+
+label.option {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 0.5rem;
+}
+
+    label.option .muted {
+        flex-basis: 100%;
+        padding-left: 1.6rem;
+    }
+
+.assign-table {
+    margin-bottom: 0.75rem;
+}
+
+    .assign-table td {
+        padding: 0.2rem 0.5rem;
+    }
+
+    .assign-table select, .assign-table input {
+        font: inherit;
+        padding: 0.25rem;
+    }
+
+.assign-value {
+    font-weight: bold;
+    text-align: right;
+}

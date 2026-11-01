@@ -1,0 +1,229 @@
+@page "/characters/new/{SystemId}"
+@inherits LocalizedComponent
+@inject ApiClient Api
+@inject NavigationManager Navigation
+
+<PageTitle>RPG Solo — @T("Nouveau personnage", "New character")</PageTitle>
+
+<div class="play">
+    <section class="panel creation">
+        <header class="story-header">
+            <h2>@T("Nouveau personnage", "New character")</h2>
+            <a class="back" href="">@T("← Parties", "← Games")</a>
+        </header>
+
+        @if (_step is null)
+        {
+            <p class="muted">@T("Chargement…", "Loading…")</p>
+        }
+        else if (_step.Question is { } question)
+        {
+            <p class="creation-section">@question.Section</p>
+            <h3>@question.Prompt</h3>
+            @if (question.Help is not null)
+            {
+                <p class="muted creation-help">@question.Help</p>
+            }
+
+            @switch (question.Kind)
+            {
+                case "text":
+                    <div class="player-input">
+                        <input @bind="_text" @bind:event="oninput" @onkeydown="OnTextKeyDown" />
+                        <button disabled="@(_busy || string.IsNullOrWhiteSpace(_text))" @onclick="() => SubmitAsync([_text.Trim()])">@T("Suivant", "Next")</button>
+                    </div>
+                    break;
+
+                case "choice":
+                    <div class="option-list">
+                        @foreach (var option in question.Options)
+                        {
+                            <button class="option" disabled="@_busy" @onclick="() => SubmitAsync([option.Id])">
+                                <strong>@option.Label</strong>
+                                @if (option.Description is not null)
+                                {
+                                    <span class="muted">@option.Description</span>
+                                }
+                            </button>
+                        }
+                    </div>
+                    break;
+
+                case "multichoice":
+                    <p class="muted">@T($"{_selected.Count} / {question.Count} sélectionné(s)", $"{_selected.Count} / {question.Count} selected")</p>
+                    <div class="option-list">
+                        @foreach (var option in question.Options)
+                        {
+                            <label class="option @(_selected.Contains(option.Id) ? "selected" : "")">
+                                <input type="checkbox" checked="@_selected.Contains(option.Id)"
+                                       disabled="@(!_selected.Contains(option.Id) && _selected.Count >= question.Count)"
+                                       @onchange="() => Toggle(option.Id)" />
+                                <strong>@option.Label</strong>
+                                @if (option.Description is not null)
+                                {
+                                    <span class="muted">@option.Description</span>
+                                }
+                            </label>
+                        }
+                    </div>
+                    <button disabled="@(_busy || _selected.Count != question.Count)" @onclick="() => SubmitAsync([.. _selected])">@T("Suivant", "Next")</button>
+                    break;
+
+                case "assign":
+                    <table class="assign-table">
+                        @for (int i = 0; i < question.Values.Count; i++)
+                        {
+                            var index = i;
+                            <tr>
+                                <td class="assign-value">@question.Values[index]</td>
+                                <td>
+                                    <select value="@_slots[index]" @onchange="e => _slots[index] = e.Value?.ToString() ?? string.Empty">
+                                        <option value="">—</option>
+                                        @foreach (var option in question.Options)
+                                        {
+                                            <option value="@option.Id" disabled="@(_slots.Contains(option.Id) && _slots[index] != option.Id)">@option.Label</option>
+                                        }
+                                    </select>
+                                </td>
+                            </tr>
+                        }
+                    </table>
+                    <button disabled="@(_busy || _slots.Any(string.IsNullOrEmpty))" @onclick="() => SubmitAsync([.. _slots])">@T("Suivant", "Next")</button>
+                    break;
+
+                case "numbers":
+                    <table class="assign-table">
+                        @for (int i = 0; i < question.Options.Count; i++)
+                        {
+                            var index = i;
+                            <tr>
+                                <td>@question.Options[index].Label</td>
+                                <td><input type="number" min="@question.Minimum" max="@question.Maximum" value="@_numbers[index]"
+                                           @onchange="e => _numbers[index] = int.TryParse(e.Value?.ToString(), out var n) ? n : question.Minimum" /></td>
+                            </tr>
+                        }
+                    </table>
+                    <button disabled="@_busy" @onclick="() => SubmitAsync([.. _numbers.Select(n => n.ToString())])">@T("Suivant", "Next")</button>
+                    break;
+            }
+        }
+        else
+        {
+            <h3>@T("Le personnage est prêt.", "The character is ready.")</h3>
+            <p class="muted">@T("Vérifiez sa fiche, puis créez-le : il sera disponible pour de nouvelles parties.", "Check the sheet, then create it: it will be available for new games.")</p>
+            <button disabled="@_busy" @onclick="CreateAsync">@T("Créer le personnage", "Create the character")</button>
+        }
+
+        @if (_error is not null)
+        {
+            <p class="error">@_error</p>
+        }
+
+        @if (_answers.Count > 0)
+        {
+            <p><button class="secondary small" disabled="@_busy" @onclick="BackAsync">@T("← Revenir à la question précédente", "← Back to the previous question")</button></p>
+        }
+    </section>
+
+    <aside class="sidebar">
+        @if (_step?.Preview is { } preview)
+        {
+            <CharacterSheetPanel Name="@(_answers.FirstOrDefault()?.FirstOrDefault() ?? "")" Sheet="preview" />
+        }
+    </aside>
+</div>
+
+@code {
+    [Parameter] public string SystemId { get; set; } = "";
+
+    private readonly List<IReadOnlyList<string>> _answers = [];
+    private CreationStepDto? _step;
+    private bool _busy;
+    private string? _error;
+
+    // Input of the current question.
+    private string _text = "";
+    private readonly List<string> _selected = [];
+    private string[] _slots = [];
+    private int[] _numbers = [];
+
+    private string Url => $"api/systems/{SystemId}/characters";
+
+    protected override Task OnParametersSetAsync() => RefreshAsync();
+
+    protected override Task OnLanguageChangedAsync() => RefreshAsync();
+
+    private async Task RefreshAsync()
+    {
+        _busy = true;
+        try
+        {
+            var step = await Api.PostAsync<CreationStepDto>($"{Url}/creation", new CreationRequest(_answers));
+            // A refused answer: keep the answers before it and ask again.
+            if (step.AnswerIndex < _answers.Count)
+                _answers.RemoveRange(step.AnswerIndex, _answers.Count - step.AnswerIndex);
+            _step = step;
+            _error = step.Error;
+            ResetInputs();
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void ResetInputs()
+    {
+        _text = "";
+        _selected.Clear();
+        var question = _step?.Question;
+        _slots = new string[question?.Values.Count ?? 0];
+        Array.Fill(_slots, "");
+        _numbers = new int[question?.Kind == "numbers" ? question.Options.Count : 0];
+        Array.Fill(_numbers, question?.Minimum ?? 0);
+    }
+
+    private async Task SubmitAsync(IReadOnlyList<string> answer)
+    {
+        _answers.Add(answer);
+        await RefreshAsync();
+    }
+
+    private async Task BackAsync()
+    {
+        _answers.RemoveAt(_answers.Count - 1);
+        await RefreshAsync();
+    }
+
+    private void Toggle(string id)
+    {
+        if (!_selected.Remove(id))
+            _selected.Add(id);
+    }
+
+    private async Task OnTextKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && !string.IsNullOrWhiteSpace(_text))
+            await SubmitAsync([_text.Trim()]);
+    }
+
+    private async Task CreateAsync()
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            var created = await Api.PostAsync<CharacterSummaryDto>(Url, new CreationRequest(_answers));
+            Navigation.NavigateTo($"?character={Uri.EscapeDataString(created.Id)}");
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+            _busy = false;
+        }
+    }
+}

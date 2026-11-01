@@ -116,3 +116,25 @@ public sealed record PlayerInputRequest(string Text);
 
 /// <summary>What happened during one turn, then the new state of the game.</summary>
 public sealed record GameTurnResponse(IReadOnlyList<GameOutputDto> Outputs, GameStateDto State);
+
+// ───────────── Character creation ─────────────
+
+public sealed record CreationOptionDto(string Id, string Label, string? Description);
+
+/// <param name="Kind">"text", "choice", "multichoice", "assign" or "numbers" (see Rpg.Game.Rules.CreationInputKind).</param>
+public sealed record CreationQuestionDto(
+    string Section,
+    string Prompt,
+    string Kind,
+    IReadOnlyList<CreationOptionDto> Options,
+    int Count,
+    IReadOnlyList<string> Values,
+    int Minimum,
+    int Maximum,
+    string? Help);
+
+/// <summary>Next question of the creation (null when complete), or the error on the answer at <see cref="AnswerIndex"/>.</summary>
+public sealed record CreationStepDto(int AnswerIndex, CreationQuestionDto? Question, string? Error, CharacterViewDto? Preview);
+
+/// <summary>Every answer given so far, in order; each answer is a list of strings (option ids, text or numbers).</summary>
+public sealed record CreationRequest(IReadOnlyList<IReadOnlyList<string>> Answers);

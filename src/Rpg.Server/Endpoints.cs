@@ -40,6 +40,10 @@ public static class Endpoints
         var games = api.MapGroup("/systems/{system}");
         games.MapGet("/characters", (string system, GameHost host, HttpContext context) =>
             Run(context, () => Results.Ok(host.Characters(system, LanguageOf(context)))));
+        games.MapPost("/characters/creation", (string system, CreationRequest request, GameHost host, HttpContext context) =>
+            Run(context, () => Results.Ok(host.CreationStep(system, request.Answers, LanguageOf(context)))));
+        games.MapPost("/characters", (string system, CreationRequest request, GameHost host, HttpContext context) =>
+            Run(context, () => Results.Ok(host.CreateCharacter(system, request.Answers, LanguageOf(context)))));
         games.MapGet("/games", (string system, GameHost host, HttpContext context) =>
             Run(context, () => Results.Ok(host.List(system))));
         games.MapPost("/games", (string system, NewGameRequest request, GameHost host, HttpContext context) =>

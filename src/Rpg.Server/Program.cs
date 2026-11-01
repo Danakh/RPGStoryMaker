@@ -31,6 +31,9 @@ app.MapStaticAssets();
 app.MapApi();
 app.MapHub<GameHub>(GameHub.Path);
 app.MapFallbackToFile("index.html");
+// The default fallback skips paths that look like files: system ids contain dots ("srd-5.2.1").
+app.MapFallbackToFile("play/{**path}", "index.html");
+app.MapFallbackToFile("characters/{**path}", "index.html");
 
 app.Run();
 

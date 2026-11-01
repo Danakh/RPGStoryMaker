@@ -1,0 +1,58 @@
+using Rpg.Localization;
+
+namespace Rpg.Game.Rules;
+
+// Character creation for graphical interfaces, as a sequence of questions. Stateless: the client keeps the answers
+// given so far and sends them all; the rule system replays them and returns the next question, or the error on an answer.
+
+public enum CreationInputKind
+{
+    /// <summary>Free text (e.g. the name). Answer: one string.</summary>
+    Text,
+    /// <summary>One option. Answer: its id.</summary>
+    Choice,
+    /// <summary><see cref="CreationQuestion.Count"/> distinct options. Answer: their ids.</summary>
+    MultiChoice,
+    /// <summary>Place each of <see cref="CreationQuestion.Values"/> on a distinct option (slot). Answer: the slot ids, in the order of the values.</summary>
+    Assign,
+    /// <summary>One integer per option (slot), between <see cref="CreationQuestion.Minimum"/> and <see cref="CreationQuestion.Maximum"/>. Answer: the numbers, in the order of the options.</summary>
+    Numbers,
+}
+
+public sealed record CreationOption(string Id, LocalizedText Label, LocalizedText? Description = null);
+
+/// <param name="Section">Step of the creation, e.g. "Class".</param>
+public sealed record CreationQuestion(LocalizedText Section, LocalizedText Prompt, CreationInputKind Kind)
+{
+    public IReadOnlyList<CreationOption> Options { get; init; } = [];
+
+    /// <summary>Number of options to pick (<see cref="CreationInputKind.MultiChoice"/>).</summary>
+    public int Count { get; init; } = 1;
+
+    /// <summary>Values to place (<see cref="CreationInputKind.Assign"/>).</summary>
+    public IReadOnlyList<string> Values { get; init; } = [];
+
+    public int Minimum { get; init; }
+
+    public int Maximum { get; init; }
+
+    /// <summary>Advice or context (rolled dice, current scores…).</summary>
+    public LocalizedText? Help { get; init; }
+}
+
+/// <summary>
+/// Where the creation stands after replaying the answers. When <see cref="Question"/> is null the character is complete
+/// and can be created. Otherwise the client keeps the first <see cref="AnswerIndex"/> answers and asks <see cref="Question"/>.
+/// </summary>
+/// <param name="Error">Why the answer at <see cref="AnswerIndex"/> was refused.</param>
+/// <param name="Preview">The character as it stands, when it can already be shown.</param>
+public sealed record CreationStep(int AnswerIndex, CreationQuestion? Question, LocalizedText? Error, CharacterView? Preview);
+
+/// <summary>Creates characters of a rule system and saves them to its character store.</summary>
+public interface ICharacterCreator
+{
+    CreationStep Next(IReadOnlyList<IReadOnlyList<string>> answers);
+
+    /// <summary>Creates and saves the character. Throws <see cref="LocalizedException"/> if the answers are incomplete or invalid.</summary>
+    CharacterSummary Create(IReadOnlyList<IReadOnlyList<string>> answers);
+}

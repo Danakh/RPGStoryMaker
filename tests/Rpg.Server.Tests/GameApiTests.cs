@@ -176,6 +176,36 @@ public sealed class GameApiTests : IDisposable
         Assert.EndsWith("Model unreachable (test).", error.Message);
     }
 
+    [Fact]
+    public async Task ACharacter_IsCreatedThroughTheApi()
+    {
+        const string characters = "api/systems/srd-5.2.1/characters";
+        var answers = new List<IReadOnlyList<string>>();
+        for (int i = 0; i < 60; i++)
+        {
+            var step = await Read<CreationStepDto>(await _client.PostAsJsonAsync($"{characters}/creation", new CreationRequest(answers)));
+            Assert.Null(step.Error);
+            if (step.Question is not { } question)
+                break;
+            if (i == 0)
+                Assert.Equal(("Identité", "text"), (question.Section, question.Kind));
+            answers.Add(question.Kind switch
+            {
+                "text" => ["Ysolde"],
+                "assign" => question.Options.Take(question.Values.Count).Select(o => o.Id).ToList(),
+                // Species, background and class chosen so that the first options never conflict.
+                _ => question.Section is "Espèce" ? ["human"] : question.Options.Take(question.Count).Select(o => o.Id).ToList(),
+            });
+        }
+
+        var created = await Read<CharacterSummaryDto>(await _client.PostAsJsonAsync(characters, new CreationRequest(answers)));
+        Assert.Equal("ysolde", created.Id);
+        Assert.Contains(await _client.GetFromJsonAsync<List<CharacterSummaryDto>>(characters) ?? [], c => c.Name == "Ysolde");
+
+        var incomplete = await _client.PostAsJsonAsync(characters, new CreationRequest([["Ysolde"]]));
+        Assert.Equal(HttpStatusCode.BadRequest, incomplete.StatusCode);
+    }
+
     [Theory]
     [InlineData("..%2F..%2Fsecret")]
     [InlineData("Thorin")]

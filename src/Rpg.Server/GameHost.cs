@@ -32,6 +32,28 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
             .Select(c => new CharacterSummaryDto(c.Id, c.Name, c.Summary[language]))
             .ToList();
 
+    private ICharacterCreator Creator(string systemId) =>
+        Rules(systemId).Characters(SystemDirectory(systemId)).Creator
+        ?? throw new LocalizedException($"Le système {systemId} ne propose pas de création de personnage dans l’interface web.",
+            $"The {systemId} system has no character creation in the web interface.");
+
+    public CreationStepDto CreationStep(string systemId, IReadOnlyList<IReadOnlyList<string>> answers, Language l)
+    {
+        var step = Creator(systemId).Next(answers);
+        var question = step.Question is { } q
+            ? new CreationQuestionDto(q.Section[l], q.Prompt[l], q.Kind.ToString().ToLowerInvariant(),
+                q.Options.Select(o => new CreationOptionDto(o.Id, o.Label[l], o.Description?[l])).ToList(),
+                q.Count, q.Values, q.Minimum, q.Maximum, q.Help?[l])
+            : null;
+        return new CreationStepDto(step.AnswerIndex, question, step.Error?[l], step.Preview is { } preview ? Sheet(preview, l) : null);
+    }
+
+    public CharacterSummaryDto CreateCharacter(string systemId, IReadOnlyList<IReadOnlyList<string>> answers, Language l)
+    {
+        var created = Creator(systemId).Create(answers);
+        return new CharacterSummaryDto(created.Id, created.Name, created.Summary[l]);
+    }
+
     public IReadOnlyList<GameSummaryDto> List(string systemId)
     {
         var games = Games(systemId);

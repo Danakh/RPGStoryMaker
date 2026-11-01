@@ -212,6 +212,8 @@ public sealed class Srd521GameRules : IGameRules
 
         public IPlayerCharacter Load(string idOrName) => rules.CreateCharacter(repository.Find(idOrName));
 
+        public ICharacterCreator Creator => new Srd521CharacterCreator(rules, repository);
+
         private LocalizedText Summary(CharacterSheet sheet)
         {
             var species = rules.Catalog.Species.GetValueOrDefault(sheet.SpeciesId)?.Name ?? LocalizedText.Invariant(sheet.SpeciesId);

@@ -130,7 +130,8 @@ Chaque phase se termine par quelque chose de jouable ou testable en CLI.
 - [x] Narration en streaming (SignalR) : hub `/hubs/game` (`GameHub`), observateur du moteur (`IGameObserver` : fragments de narration, narration annulée en cas de correction, sorties au fil du tour), extraction progressive du champ `narration` du JSON (`NarrationExtractor`) ; repli sur l'API REST si le hub est indisponible
 - [x] Fiche de personnage structurée (jauges PV / dés de vie / utilisations, CA, vitesse…, caractéristiques, compétences, équipement, aptitudes), journal des dés, suivi de combat (ordre d'initiative, PV, états, ressources du tour) : vues génériques `CharacterView` / `EncounterView` (`Rpg.Game.Rules/Views.cs`) remplies par le système ; la fiche suit le combat en cours
 - [x] Actions de combat en boutons (seules les attaques possibles à la distance actuelle, approche, Pointe, Désengagement, Esquive, Second souffle, fuite, fin du tour, tour automatique) + texte libre ; chaque bouton envoie une commande texte (testé : tous les boutons proposés sont des commandes valides)
-- [ ] Assistant de création de personnage
+- [x] Assistant de création de personnage dans le navigateur (`/characters/new/{système}`) : contrat générique `ICharacterCreator` (questions texte / choix / choix multiple / répartition / nombres, sans état : les réponses sont rejouées, la graine d'un tirage est dans l'identifiant de l'option), `Srd521CharacterCreator` (mêmes étapes que l'assistant CLI), aperçu de la fiche au fil des réponses ; testé pour toutes les combinaisons espèce × historique × classe
+- Dette : l'assistant CLI (`CharacterWizard`) et `Srd521CharacterCreator` dupliquent l'enchaînement des étapes ; à terme, le CLI devrait utiliser le créateur
 - [ ] Configuration des modèles par rôle
 
 ### Phase 5 — Magie et capacités de classe

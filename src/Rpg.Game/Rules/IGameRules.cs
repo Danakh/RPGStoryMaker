@@ -51,6 +51,9 @@ public interface ICharacterStore
 
     /// <summary>A copy of a saved character for a new game (playing never changes the saved character). Throws <see cref="LocalizedException"/> when not found.</summary>
     IPlayerCharacter Load(string idOrName);
+
+    /// <summary>Creates characters into this store, or null when the system has no creation for graphical interfaces.</summary>
+    ICharacterCreator? Creator => null;
 }
 
 /// <summary>The player character of a game, owned by the rule system. Mutated only through GM actions and rolls.</summary>
