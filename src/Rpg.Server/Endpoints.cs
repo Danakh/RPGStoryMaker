@@ -32,7 +32,8 @@ public static class Endpoints
         var llm = api.MapGroup("/llm");
         llm.MapGet("/presets", () => LlmPresets.All
             .Select(p => new LlmPresetDto(p.Id, p.DisplayName, p.BaseUrl, p.IsLocal, p.RequiresApiKey)));
-        llm.MapGet("/settings", (LlmSettingsStore store) => ToView(store.Current));
+        llm.MapGet("/settings", (LlmSettingsStore store, HttpContext context) =>
+            Run(context, () => Results.Ok(ToView(store, RoleOf(context)))));
         llm.MapPost("/settings", UpdateLlmSettings);
         llm.MapPost("/ping", PingLlm);
         llm.MapPost("/chat", ChatLlm);
@@ -143,9 +144,25 @@ public static class Endpoints
                 t.Value)).ToList()));
     }
 
-    private static IResult UpdateLlmSettings(LlmSettingsUpdate update, LlmSettingsStore store, HttpContext context)
+    /// <summary>"role" query parameter: "gm" (default) or "summarizer".</summary>
+    private static ModelRole RoleOf(HttpContext context) => context.Request.Query["role"].ToString().ToLowerInvariant() switch
+    {
+        "" or "gm" => ModelRole.GameMaster,
+        "summarizer" => ModelRole.Summarizer,
+        var role => throw new LocalizedException($"Rôle de modèle inconnu : {role} (gm ou summarizer).", $"Unknown model role: {role} (gm or summarizer)."),
+    };
+
+    private static IResult UpdateLlmSettings(LlmSettingsUpdate update, LlmSettingsStore store, HttpContext context) =>
+        Run(context, () => UpdateRoleSettings(update, store, RoleOf(context), context));
+
+    private static IResult UpdateRoleSettings(LlmSettingsUpdate update, LlmSettingsStore store, ModelRole role, HttpContext context)
     {
         var language = LanguageOf(context);
+        if (role == ModelRole.Summarizer && update.SameAsGameMaster)
+        {
+            store.Update(role, null);
+            return Results.Ok(ToView(store, role));
+        }
         if (!Uri.TryCreate(update.BaseUrl, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
             return Results.BadRequest(new ErrorResponse(language.Pick(
                 "L’URL du serveur LLM doit être une URL http(s) absolue.", "The LLM server URL must be an absolute http(s) URL.")));
@@ -153,8 +170,8 @@ public static class Endpoints
             return Results.BadRequest(new ErrorResponse(language.Pick(
                 "Le délai doit être compris entre 5 et 3600 secondes.", "The timeout must be between 5 and 3600 seconds.")));
 
-        var current = store.Current;
-        store.Update(current with
+        var current = store.Get(role);
+        store.Update(role, current with
         {
             BaseUrl = update.BaseUrl.Trim(),
             Model = update.Model.Trim(),
@@ -166,14 +183,14 @@ public static class Endpoints
             },
             Timeout = TimeSpan.FromSeconds(update.TimeoutSeconds),
         });
-        return Results.Ok(ToView(store.Current));
+        return Results.Ok(ToView(store, role));
     }
 
     private static async Task<LlmPingResponse> PingLlm(LlmSettingsStore store, IHttpClientFactory httpClients, HttpContext context, CancellationToken ct)
     {
         try
         {
-            var provider = LlmProviderFactory.Create(store.Current, httpClients.CreateClient());
+            var provider = LlmProviderFactory.Create(store.Get(RoleOf(context)), httpClients.CreateClient());
             return new LlmPingResponse(true, await provider.ListModelsAsync(ct), null);
         }
         catch (LocalizedException ex)
@@ -187,7 +204,7 @@ public static class Endpoints
         var stopwatch = Stopwatch.StartNew();
         try
         {
-            var provider = LlmProviderFactory.Create(store.Current, httpClients.CreateClient());
+            var provider = LlmProviderFactory.Create(store.Get(RoleOf(context)), httpClients.CreateClient());
             var messages = new List<LlmMessage>();
             if (!string.IsNullOrWhiteSpace(request.System))
                 messages.Add(LlmMessage.System(request.System));
@@ -203,6 +220,9 @@ public static class Endpoints
         }
     }
 
-    private static LlmSettingsView ToView(LlmProviderOptions options) =>
-        new(options.BaseUrl, options.Model, !string.IsNullOrEmpty(options.ApiKey), (int)options.Timeout.TotalSeconds);
+    private static LlmSettingsView ToView(LlmSettingsStore store, ModelRole role)
+    {
+        var options = store.Get(role);
+        return new(options.BaseUrl, options.Model, !string.IsNullOrEmpty(options.ApiKey), (int)options.Timeout.TotalSeconds, store.UsesGameMaster(role));
+    }
 }

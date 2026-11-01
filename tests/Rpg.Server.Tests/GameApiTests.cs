@@ -52,6 +52,7 @@ public sealed class GameApiTests : IDisposable
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseSetting("Saves", _saves);
+            builder.UseSetting("LlmSettingsFile", Path.Combine(_saves, "llm-settings.json"));
             builder.ConfigureServices(services => services.Replace(ServiceDescriptor.Singleton<IGameMasterModels>(_models)));
         });
         _client = _factory.CreateClient();
@@ -204,6 +205,39 @@ public sealed class GameApiTests : IDisposable
 
         var incomplete = await _client.PostAsJsonAsync(characters, new CreationRequest([["Ysolde"]]));
         Assert.Equal(HttpStatusCode.BadRequest, incomplete.StatusCode);
+    }
+
+    [Fact]
+    public async Task TheSummarizer_UsesTheGameMastersModel_UnlessItHasItsOwn()
+    {
+        const string settings = "api/llm/settings";
+        await Read<LlmSettingsView>(await _client.PostAsJsonAsync(settings, new LlmSettingsUpdate("http://localhost:1234/v1", "qwen3-14b", null, 300)));
+
+        var summarizer = await _client.GetFromJsonAsync<LlmSettingsView>($"{settings}?role=summarizer");
+        Assert.Equal(("qwen3-14b", true), (summarizer!.Model, summarizer.SameAsGameMaster));
+
+        var own = await Read<LlmSettingsView>(await _client.PostAsJsonAsync($"{settings}?role=summarizer", new LlmSettingsUpdate("http://localhost:1234/v1", "qwen3-4b", null, 120)));
+        Assert.Equal(("qwen3-4b", false, 120), (own.Model, own.SameAsGameMaster, own.TimeoutSeconds));
+        Assert.Equal("qwen3-14b", (await _client.GetFromJsonAsync<LlmSettingsView>(settings))!.Model);
+        Assert.Contains("\"Summarizer\"", File.ReadAllText(Path.Combine(_saves, "llm-settings.json")));
+
+        var back = await Read<LlmSettingsView>(await _client.PostAsJsonAsync($"{settings}?role=summarizer", new LlmSettingsUpdate("", "", null, 0, SameAsGameMaster: true)));
+        Assert.Equal(("qwen3-14b", true), (back.Model, back.SameAsGameMaster));
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.GetAsync($"{settings}?role=narrator")).StatusCode);
+    }
+
+    [Fact]
+    public void SettingsSavedBeforeRoles_AreReadAsTheGameMasters()
+    {
+        var file = Path.Combine(_saves, "legacy-llm-settings.json");
+        File.WriteAllText(file, """{ "Kind": "OpenAiCompatible", "BaseUrl": "http://localhost:1234/v1", "Model": "ancien", "Timeout": "00:05:00" }""");
+        using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder.UseSetting("LlmSettingsFile", file));
+        var store = factory.Services.GetRequiredService<LlmSettingsStore>();
+
+        Assert.Equal("ancien", store.Get(ModelRole.GameMaster).Model);
+        Assert.Equal("ancien", store.Get(ModelRole.Summarizer).Model);
+        Assert.True(store.UsesGameMaster(ModelRole.Summarizer));
     }
 
     [Theory]

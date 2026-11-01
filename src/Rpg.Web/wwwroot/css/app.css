@@ -684,3 +684,13 @@ label.option {
     font-weight: bold;
     text-align: right;
 }
+
+fieldset.plain {
+    border: none;
+    padding: 0;
+    margin: 0;
+}
+
+    fieldset.plain:disabled {
+        opacity: 0.5;
+    }

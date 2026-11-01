@@ -77,6 +77,7 @@ public static class PlayCommands
     private static async Task<int> PlayAsync(GameSession session, IGameRules rules, GameRepository repository, CliArgs cli, Language l, ScenarioScript? script)
     {
         ILlmProvider provider;
+        ILlmProvider? summarizer = null;
         string modelLabel;
         if (string.Equals(cli.Get("llm"), "mock", StringComparison.OrdinalIgnoreCase))
         {
@@ -90,10 +91,13 @@ public static class PlayCommands
             var (chatProvider, options) = await LlmCommands.CreateChatProviderAsync(cli);
             provider = chatProvider;
             modelLabel = $"{options.Model} @ {options.BaseUrl}";
+            summarizer = LlmCommands.CreateSummaryProvider(cli, options);
+            if (summarizer is not null)
+                modelLabel += l.Pick($", résumés : {cli.Get("summary-model")}", $", summaries: {cli.Get("summary-model")}");
         }
 
         var engineOptions = new GameEngineOptions { NarrateEncounterHighlights = !cli.HasFlag("no-highlights") };
-        var engine = new GameEngine(session, rules, provider, options: engineOptions);
+        var engine = new GameEngine(session, rules, provider, summarizer, engineOptions);
         var playerInputs = script is null ? null : new Queue<string>(script.Player);
 
         Console.WriteLine($"══ {session.Title} ══");
@@ -182,7 +186,7 @@ public static class PlayCommands
                     if (playerInputs is not null)
                         return 1;
                     session = repository.Find(session.Id);
-                    engine = new GameEngine(session, rules, provider, options: engineOptions);
+                    engine = new GameEngine(session, rules, provider, summarizer, engineOptions);
                     continue;
                 }
                 // Invalid commands and help change nothing: no need to show the status again.
@@ -197,7 +201,7 @@ public static class PlayCommands
                     return 1;
                 // Model error (server down, timeout…): reload the last save and let the player try again.
                 session = repository.Find(session.Id);
-                engine = new GameEngine(session, rules, provider, options: engineOptions);
+                engine = new GameEngine(session, rules, provider, summarizer, engineOptions);
                 continue;
             }
             repository.Save(session);

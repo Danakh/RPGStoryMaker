@@ -28,6 +28,7 @@ const string GenericUsageFr = """
       rpg play list | delete <partie>
           Sans modèle : --llm mock --script <scénario.json> (réponses du MJ et actions du joueur préenregistrées)
           --no-highlights : en combat, le MJ ne raconte que l’issue (pas les coups décisifs ; moins d’appels au modèle)
+          --summary-model <id> [--summary-url <url>] : modèle (plus léger) pour les résumés de scène ; par défaut celui du MJ
     """;
 
 const string GenericUsageEn = """
@@ -45,6 +46,7 @@ const string GenericUsageEn = """
       rpg play list | delete <game>
           Without a model: --llm mock --script <scenario.json> (recorded GM answers and player inputs)
           --no-highlights: in fights, the GM only narrates the outcome (no decisive blows; fewer model calls)
+          --summary-model <id> [--summary-url <url>]: (lighter) model for scene summaries; the GM's by default
     """;
 
 const string OptionsFr = """

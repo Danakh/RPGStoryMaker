@@ -22,11 +22,13 @@ public sealed record DiceRollResponse(
 
 public sealed record LlmPresetDto(string Id, string DisplayName, string BaseUrl, bool IsLocal, bool RequiresApiKey);
 
-/// <summary>Settings as returned to the browser: the API key itself is never sent back.</summary>
-public sealed record LlmSettingsView(string BaseUrl, string Model, bool HasApiKey, int TimeoutSeconds);
+/// <summary>Settings of one model role ("?role=gm|summarizer"), as returned to the browser: the API key itself is never sent back.</summary>
+/// <param name="SameAsGameMaster">The role has no settings of its own and uses the game master's (summarizer only).</param>
+public sealed record LlmSettingsView(string BaseUrl, string Model, bool HasApiKey, int TimeoutSeconds, bool SameAsGameMaster = false);
 
 /// <param name="ApiKey">null keeps the stored key, "" removes it.</param>
-public sealed record LlmSettingsUpdate(string BaseUrl, string Model, string? ApiKey, int TimeoutSeconds);
+/// <param name="SameAsGameMaster">Summarizer only: drop its own settings and use the game master's (the other fields are ignored).</param>
+public sealed record LlmSettingsUpdate(string BaseUrl, string Model, string? ApiKey, int TimeoutSeconds, bool SameAsGameMaster = false);
 
 public sealed record LlmPingResponse(bool Ok, IReadOnlyList<string> Models, string? Error);
 

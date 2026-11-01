@@ -2,13 +2,23 @@
 @inject HttpClient Http
 
 <section class="panel">
-    <h2>@T("Modèle d’IA (MJ)", "AI model (GM)")</h2>
+    <h2>@(IsSummarizer ? T("Modèle des résumés", "Summary model") : T("Modèle d’IA (MJ)", "AI model (GM)"))</h2>
+    @if (IsSummarizer)
+    {
+        <p class="muted">@T("Résume les scènes et chapitres terminés pour la mémoire du MJ. Un modèle plus petit et plus rapide suffit.",
+                             "Summarizes ended scenes and chapters for the GM's memory. A smaller, faster model is enough.")</p>
+        <label class="row">
+            <input type="checkbox" checked="@_sameAsGameMaster" @onchange="OnSameAsGameMasterChanged" disabled="@_busy" />
+            @T("Utiliser le modèle du MJ", "Use the GM's model")
+        </label>
+    }
 
+    <fieldset disabled="@_sameAsGameMaster" class="plain">
     @if (_presets.Count > 0)
     {
         <div class="field">
-            <label for="llm-preset">@T("Serveur préconfiguré", "Preset server")</label>
-            <select id="llm-preset" @onchange="OnPresetChanged">
+            <label for="@(Role)-llm-preset">@T("Serveur préconfiguré", "Preset server")</label>
+            <select id="@(Role)-llm-preset" @onchange="OnPresetChanged">
                 <option value="">@T("— personnalisé —", "— custom —")</option>
                 @foreach (var preset in _presets)
                 {
@@ -18,14 +28,14 @@
         </div>
     }
     <div class="field">
-        <label for="llm-url">@T("URL de l’API (compatible OpenAI)", "API URL (OpenAI-compatible)")</label>
-        <input id="llm-url" @bind="_baseUrl" />
+        <label for="@(Role)-llm-url">@T("URL de l’API (compatible OpenAI)", "API URL (OpenAI-compatible)")</label>
+        <input id="@(Role)-llm-url" @bind="_baseUrl" />
     </div>
     <div class="field">
-        <label for="llm-model">@T("Modèle", "Model")</label>
+        <label for="@(Role)-llm-model">@T("Modèle", "Model")</label>
         @if (_models.Count > 0)
         {
-            <select id="llm-model" @bind="_model">
+            <select id="@(Role)-llm-model" @bind="_model">
                 <option value="">@T("— choisir —", "— choose —")</option>
                 @foreach (var model in _models)
                 {
@@ -35,17 +45,18 @@
         }
         else
         {
-            <input id="llm-model" @bind="_model" placeholder="@T("ex. qwen3:14b", "e.g. qwen3:14b")" />
+            <input id="@(Role)-llm-model" @bind="_model" placeholder="@T("ex. qwen3:14b", "e.g. qwen3:14b")" />
         }
     </div>
     <div class="field">
-        <label for="llm-key">@T("Clé d’API", "API key") @(_hasApiKey ? T("(enregistrée, laisser vide pour la conserver)", "(saved, leave empty to keep it)") : T("(serveurs en ligne uniquement)", "(online servers only)"))</label>
-        <input id="llm-key" type="password" @bind="_apiKey" autocomplete="off" />
+        <label for="@(Role)-llm-key">@T("Clé d’API", "API key") @(_hasApiKey ? T("(enregistrée, laisser vide pour la conserver)", "(saved, leave empty to keep it)") : T("(serveurs en ligne uniquement)", "(online servers only)"))</label>
+        <input id="@(Role)-llm-key" type="password" @bind="_apiKey" autocomplete="off" />
     </div>
     <div class="field">
-        <label for="llm-timeout">@T("Délai max (secondes)", "Timeout (seconds)")</label>
-        <input id="llm-timeout" type="number" min="5" max="3600" @bind="_timeoutSeconds" />
+        <label for="@(Role)-llm-timeout">@T("Délai max (secondes)", "Timeout (seconds)")</label>
+        <input id="@(Role)-llm-timeout" type="number" min="5" max="3600" @bind="_timeoutSeconds" />
     </div>
+    </fieldset>
     <div class="row">
         <button @onclick="SaveAsync" disabled="@_busy">@T("Enregistrer", "Save")</button>
         <button class="secondary" @onclick="PingAsync" disabled="@_busy">@T("Tester la connexion", "Test connection")</button>
@@ -63,8 +74,8 @@
     <hr />
 
     <div class="field">
-        <label for="llm-prompt">@T("Message de test", "Test message")</label>
-        <textarea id="llm-prompt" rows="2" @bind="_prompt" placeholder="@DefaultPrompt"></textarea>
+        <label for="@(Role)-llm-prompt">@T("Message de test", "Test message")</label>
+        <textarea id="@(Role)-llm-prompt" rows="2" @bind="_prompt" placeholder="@DefaultPrompt"></textarea>
     </div>
     <button @onclick="ChatAsync" disabled="@_busy">@T("Envoyer", "Send")</button>
     @if (_answer is not null)
@@ -74,6 +85,13 @@
 </section>
 
 @code {
+    /// <summary>"gm" or "summarizer".</summary>
+    [Parameter] public string Role { get; set; } = "gm";
+
+    private bool IsSummarizer => Role == "summarizer";
+    private bool _sameAsGameMaster;
+    private string Query => $"?role={Role}";
+
     private List<LlmPresetDto> _presets = [];
     private List<string> _models = [];
     private string _baseUrl = "";
@@ -94,13 +112,21 @@
         try
         {
             _presets = await Http.GetFromJsonAsync<List<LlmPresetDto>>("api/llm/presets") ?? [];
-            if (await Http.GetFromJsonAsync<LlmSettingsView>("api/llm/settings") is { } settings)
+            if (await Http.GetFromJsonAsync<LlmSettingsView>("api/llm/settings" + Query) is { } settings)
                 Apply(settings);
         }
         catch (HttpRequestException ex)
         {
             SetStatus(false, T($"Serveur injoignable : {ex.Message}", $"Server unreachable: {ex.Message}"));
         }
+    }
+
+    private async Task OnSameAsGameMasterChanged(ChangeEventArgs e)
+    {
+        _sameAsGameMaster = e.Value is true;
+        // Using the GM's model takes effect at once; own settings are saved with the Save button.
+        if (_sameAsGameMaster)
+            await SaveAsync();
     }
 
     private void OnPresetChanged(ChangeEventArgs e)
@@ -120,7 +146,7 @@
     {
         await RunAsync(async () =>
         {
-            var response = await Http.PostAsJsonAsync("api/llm/settings", new LlmSettingsUpdate(_baseUrl, _model, apiKey, _timeoutSeconds));
+            var response = await Http.PostAsJsonAsync("api/llm/settings" + Query, new LlmSettingsUpdate(_baseUrl, _model, apiKey, _timeoutSeconds, _sameAsGameMaster));
             if (!response.IsSuccessStatusCode)
             {
                 SetStatus(false, (await response.Content.ReadFromJsonAsync<ErrorResponse>())?.Error ?? T("Erreur d’enregistrement.", "Save failed."));
@@ -140,7 +166,7 @@
             return;
         await RunAsync(async () =>
         {
-            var response = await Http.PostAsync("api/llm/ping", null);
+            var response = await Http.PostAsync("api/llm/ping" + Query, null);
             var ping = await response.Content.ReadFromJsonAsync<LlmPingResponse>();
             if (ping is { Ok: true })
             {
@@ -162,7 +188,7 @@
         var prompt = string.IsNullOrWhiteSpace(_prompt) ? DefaultPrompt : _prompt;
         await RunAsync(async () =>
         {
-            var response = await Http.PostAsJsonAsync("api/llm/chat", new LlmChatRequest(prompt));
+            var response = await Http.PostAsJsonAsync("api/llm/chat" + Query, new LlmChatRequest(prompt));
             var chat = await response.Content.ReadFromJsonAsync<LlmChatResponse>();
             if (chat is { Ok: true })
             {
@@ -205,6 +231,7 @@
         _model = settings.Model;
         _hasApiKey = settings.HasApiKey;
         _timeoutSeconds = settings.TimeoutSeconds;
+        _sameAsGameMaster = settings.SameAsGameMaster;
     }
 
     private void SetStatus(bool ok, string message) => (_statusOk, _status) = (ok, message);

@@ -77,6 +77,18 @@ public static class LlmCommands
         return CreateProvider(cli, first);
     }
 
+    /// <summary>
+    /// Model for scene summaries: --summary-model (and optionally --summary-url, else the GM's server and key);
+    /// null to use the game master's model.
+    /// </summary>
+    public static ILlmProvider? CreateSummaryProvider(CliArgs cli, LlmProviderOptions gameMaster)
+    {
+        if (cli.Get("summary-model") is not { } model)
+            return null;
+        var options = gameMaster with { Model = model, BaseUrl = cli.Get("summary-url") ?? gameMaster.BaseUrl };
+        return LlmProviderFactory.Create(options, new HttpClient());
+    }
+
     private static (ILlmProvider Provider, LlmProviderOptions Options) CreateProvider(CliArgs cli, string? modelOverride = null)
     {
         var presetId = cli.Get("preset") ?? LlmPresets.Ollama.Id;

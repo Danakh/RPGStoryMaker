@@ -138,7 +138,7 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
     }
 
     private GameEngine Engine(GameSession session, IGameRules gameRules) =>
-        new(session, gameRules, models.GameMaster());
+        new(session, gameRules, models.GameMaster(), models.Summarizer());
 
     private static GameStateDto State(GameEngine engine, Language language)
     {

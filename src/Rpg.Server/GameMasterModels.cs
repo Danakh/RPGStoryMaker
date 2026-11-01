@@ -6,10 +6,17 @@ namespace Rpg.Server;
 public interface IGameMasterModels
 {
     ILlmProvider GameMaster();
+
+    /// <summary>Model for scene and chapter summaries; null to use the game master's.</summary>
+    ILlmProvider? Summarizer() => null;
 }
 
 /// <summary>Models from the LLM settings of the web interface (<see cref="LlmSettingsStore"/>).</summary>
 public sealed class SettingsGameMasterModels(LlmSettingsStore settings, IHttpClientFactory httpClients) : IGameMasterModels
 {
-    public ILlmProvider GameMaster() => LlmProviderFactory.Create(settings.Current, httpClients.CreateClient());
+    public ILlmProvider GameMaster() => LlmProviderFactory.Create(settings.Get(ModelRole.GameMaster), httpClients.CreateClient());
+
+    public ILlmProvider? Summarizer() => settings.UsesGameMaster(ModelRole.Summarizer)
+        ? null
+        : LlmProviderFactory.Create(settings.Get(ModelRole.Summarizer), httpClients.CreateClient());
 }
