@@ -85,6 +85,22 @@ public sealed record Adventure
                 if (rules?.ValidateFoe(foe) is { } error)
                     errors.Add($"{where}: {error.English}");
             }
+            foreach (var check in scene.Checks.Where(c => c.Roll is not null))
+            {
+                if (check.Roll!.Value.ValueKind != JsonValueKind.Object || !check.Roll.Value.TryGetProperty("type", out var type) || type.ValueKind != JsonValueKind.String)
+                {
+                    errors.Add($"{where}: the roll of \"{check.Action.English}\" must be an object with a \"type\".");
+                    continue;
+                }
+                if (rules is null)
+                    continue;
+                var definition = rules.Actions(Language.English).FirstOrDefault(a => a.Type == type.GetString());
+                if (definition is null)
+                    errors.Add($"{where}: unknown roll action \"{type.GetString()}\" for \"{check.Action.English}\".");
+                else
+                    foreach (var missing in definition.Parameters.Select(p => p.Name).Where(p => p != "reason" && !check.Roll.Value.TryGetProperty(p, out _)))
+                        errors.Add($"{where}: the roll of \"{check.Action.English}\" lacks \"{missing}\".");
+            }
             if (scene.Encounters.Any(e => e.Foes.Count == 0))
                 errors.Add($"{where}: an encounter has no foe.");
         }
@@ -139,6 +155,8 @@ public sealed record AdventureScene
     public AdventureLocation? Location { get; init; }
     /// <summary>Ids of the NPCs met in this scene.</summary>
     public IReadOnlyList<string> Npcs { get; init; } = [];
+    /// <summary>Checks planned for actions the character may attempt here.</summary>
+    public IReadOnlyList<AdventureCheck> Checks { get; init; } = [];
     /// <summary>Clues and secrets the character can discover here.</summary>
     public IReadOnlyList<LocalizedText> Clues { get; init; } = [];
     public IReadOnlyList<AdventureEncounter> Encounters { get; init; } = [];
@@ -150,8 +168,21 @@ public sealed record AdventureScene
     public bool IsFinal => Exits.Count == 0;
 }
 
+/// <summary>A check the GM requests when the character attempts <paramref name="Action"/>.</summary>
+/// <param name="Check">The roll in the rule system's terms, e.g. "Intimidation, DC 12".</param>
+/// <param name="Roll">
+/// The system's GM action requesting it (e.g. <c>{ "type": "request_check", "test": "Intimidation", "dc": 12, "mode": "normal" }</c>;
+/// a missing "reason" parameter is filled with <paramref name="Action"/>). When set, the GM only names the check
+/// (the "check" field of its answer) and the engine requests the roll itself.
+/// </param>
+public sealed record AdventureCheck(LocalizedText Action, LocalizedText Check, LocalizedText? Success = null, LocalizedText? Failure = null, JsonElement? Roll = null);
+
 /// <summary>A fight that may break out, if the situation turns violent.</summary>
-public sealed record AdventureEncounter(LocalizedText Description, IReadOnlyList<AdventureFoe> Foes);
+/// <param name="Name">Short neutral name ("Fight against the wolf"), the value the GM gives in the "fight" field; defaults to the description.</param>
+public sealed record AdventureEncounter(LocalizedText Description, IReadOnlyList<AdventureFoe> Foes, LocalizedText? Name = null)
+{
+    public LocalizedText Label => Name ?? Description;
+}
 
 /// <param name="Creature">Id of a creature of the rule system.</param>
 /// <param name="Distance">Starting distance in the rule system's terms (null: the system's default).</param>

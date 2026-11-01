@@ -156,8 +156,8 @@ public static class GmPrompts
 
     /// <summary>Short reminder appended to the last message: small models follow recent instructions better than the system prompt.</summary>
     public static string Reminder(Language l, string characterName) => l.Pick(
-        $"{EngineTag(l)} Rappel : narration à la deuxième personne (« vous »), sans décider à la place de {characterName} ; un jet seulement pour une action annoncée par le joueur ; réponse en JSON.",
-        $"{EngineTag(l)} Reminder: second-person narration (\"you\"), never deciding for {characterName}; a roll only for an action the player declared; answer in JSON.");
+        $"{EngineTag(l)} Rappel : narration à la deuxième personne (« vous »), sans décider à la place de {characterName} ; un jet seulement pour une action annoncée par le joueur ; tout objet, argent ou PX gagné ou perdu passe par une action ; réponse en JSON.",
+        $"{EngineTag(l)} Reminder: second-person narration (\"you\"), never deciding for {characterName}; a roll only for an action the player declared; every item, money or XP gained or lost goes through an action; answer in JSON.");
 
     public static string Correction(Language l, IEnumerable<string> errors) => l.Pick(
         $"{EngineTag(l)} Réponse refusée :\n- {string.Join("\n- ", errors)}\nRenvoie la réponse complète corrigée, au format JSON demandé.",
@@ -192,6 +192,11 @@ public static class GmPrompts
     public static string EncounterOver(Language l, string report) => l.Pick(
         $"{EngineTag(l)} Le combat est terminé (résolu par le moteur).\n{report}\nRaconte l'issue du combat et ses conséquences immédiates à partir de ce compte rendu, sans changer les résultats, puis laisse le joueur décider de la suite.",
         $"{EngineTag(l)} The fight is over (resolved by the engine).\n{report}\nNarrate the outcome of the fight and its immediate consequences from this report, without changing the results, then let the player decide what to do next.");
+
+    /// <summary>The fight killed the player character: the GM narrates the end, the game is over.</summary>
+    public static string CharacterDied(Language l, string report, string characterName) => l.Pick(
+        $"{EngineTag(l)} Le combat est terminé (résolu par le moteur).\n{report}\nLe personnage du joueur, {characterName}, a succombé : la partie est terminée. Raconte sa fin en un court épilogue (ce que devient ce que le personnage laisse derrière lui, et ceux qu'il voulait aider), sans le ramener à la vie ni proposer de suite.",
+        $"{EngineTag(l)} The fight is over (resolved by the engine).\n{report}\n{characterName} is dead: the game is over. Narrate their end in a short epilogue (what becomes of what they leave behind and of those they wanted to help), without bringing them back to life or offering a sequel.");
 
     public static string SummarizerSystem(Language l) => l.Pick(
         "Tu résumes des extraits d'une partie de jeu de rôle. Écris en français, au passé, à la troisième personne, en 3 à 6 phrases. Conserve les noms propres, les lieux, les objets obtenus ou perdus, les indices, les décisions du personnage et les résultats importants. Pas d'introduction ni de commentaire : seulement le résumé.",

@@ -138,13 +138,13 @@ public static class CharacterCommands
         {
             spec = D20TestSpec.Check(skill);
             label = language.Pick(
-                $"Test de {RulesText.Name(spec.Ability)[language]} ({RulesText.Name(skill)[language]})",
+                $"Test {RulesText.OfAbility(spec.Ability)} ({RulesText.Name(skill)[language]})",
                 $"{RulesText.Name(spec.Ability)[language]} ({RulesText.Name(skill)[language]}) check");
         }
         else if (RulesText.TryParseAbility(what, out var ability))
         {
             spec = D20TestSpec.Check(ability);
-            label = language.Pick($"Test de {RulesText.Name(ability)[language]}", $"{RulesText.Name(ability)[language]} check");
+            label = language.Pick($"Test {RulesText.OfAbility(ability)}", $"{RulesText.Name(ability)[language]} check");
         }
         else
         {
@@ -177,7 +177,7 @@ public static class CharacterCommands
             Against = cli.Get("against") is { } against ? ParseCondition(against) : null,
             Situational = CliOptions.RollMode(cli),
         };
-        var label = language.Pick($"Jet de sauvegarde de {RulesText.Name(ability)[language]}", $"{RulesText.Name(ability)[language]} saving throw");
+        var label = language.Pick($"Jet de sauvegarde {RulesText.OfAbility(ability)}", $"{RulesText.Name(ability)[language]} saving throw");
         return Resolve(sheet, catalog, spec, $"{sheet.Name} — {label}", cli, language);
     }
 

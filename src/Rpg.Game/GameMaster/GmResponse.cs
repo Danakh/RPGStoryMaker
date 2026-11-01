@@ -6,7 +6,10 @@ using Rpg.Game.Rules;
 namespace Rpg.Game.GameMaster;
 
 /// <summary>A parsed GM answer: narration for the player plus actions for the engine.</summary>
-public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Actions)
+/// <param name="Scene">During a written adventure: the scene the character is in at the end of the narration (title).</param>
+/// <param name="Check">During a written adventure: the planned check the player attempts (its action), or the "none" label.</param>
+/// <param name="Fight">During a written adventure: the planned fight that breaks out (its description), or the "none" label.</param>
+public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Actions, string? Scene = null, string? Check = null, string? Fight = null)
 {
     private static readonly JsonSerializerOptions WriteOptions = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
@@ -14,7 +17,15 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
     public string ToJson()
     {
         var actions = new JsonArray(Actions.Select(a => JsonNode.Parse(a.Arguments.GetRawText())).ToArray());
-        var root = new JsonObject { ["narration"] = Narration, ["actions"] = actions };
+        var root = new JsonObject();
+        if (Check is not null)
+            root["check"] = Check;
+        if (Fight is not null)
+            root["fight"] = Fight;
+        root["narration"] = Narration;
+        root["actions"] = actions;
+        if (Scene is not null)
+            root["scene"] = Scene;
         return root.ToJsonString(WriteOptions);
     }
 
@@ -75,7 +86,16 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
             }
         }
 
-        response = new GmResponse(narration.GetString()!.Trim(), actions);
+        var scene = root.TryGetProperty("scene", out var sceneElement) && sceneElement.ValueKind == JsonValueKind.String
+            ? sceneElement.GetString()
+            : null;
+        var check = root.TryGetProperty("check", out var checkElement) && checkElement.ValueKind == JsonValueKind.String
+            ? checkElement.GetString()
+            : null;
+        var fight = root.TryGetProperty("fight", out var fightElement) && fightElement.ValueKind == JsonValueKind.String
+            ? fightElement.GetString()
+            : null;
+        response = new GmResponse(narration.GetString()!.Trim(), actions, scene, check, fight);
         error = "";
         return true;
     }
@@ -97,7 +117,14 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
     /// JSON schema of a GM answer for structured output: one object per action type (all parameters required,
     /// no extra properties), so that local servers can constrain generation with a grammar.
     /// </summary>
-    public static LlmJsonSchema Schema(IEnumerable<GmActionDefinition> actions)
+    /// <param name="scenes">During a written adventure: the scenes the character may be in at the end of the answer
+    /// (the current one and its exits), as a required "scene" property after the actions.</param>
+    /// <param name="checks">During a written adventure scene with planned checks: "none" then the actions of the checks,
+    /// as a required "check" property before the narration (so that the model decides first, then stops before the outcome).</param>
+    /// <param name="fights">During a written adventure scene with planned fights: "none" then their descriptions, as a required
+    /// "fight" property before the narration.</param>
+    public static LlmJsonSchema Schema(IEnumerable<GmActionDefinition> actions, IReadOnlyList<string>? scenes = null, IReadOnlyList<string>? checks = null,
+        IReadOnlyList<string>? fights = null)
     {
         var variants = new JsonArray();
         foreach (var action in actions)
@@ -118,17 +145,34 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
             });
         }
 
+        var answerProperties = new JsonObject();
+        var requiredProperties = new JsonArray();
+        if (checks is { Count: > 0 })
+        {
+            answerProperties["check"] = GmSchema.Enum(checks);
+            requiredProperties.Add("check");
+        }
+        if (fights is { Count: > 0 })
+        {
+            answerProperties["fight"] = GmSchema.Enum(fights);
+            requiredProperties.Add("fight");
+        }
+        answerProperties["narration"] = GmSchema.String();
+        answerProperties["actions"] = new JsonObject { ["type"] = "array", ["items"] = new JsonObject { ["anyOf"] = variants } };
+        requiredProperties.Add("narration");
+        requiredProperties.Add("actions");
         var schema = new JsonObject
         {
             ["type"] = "object",
-            ["properties"] = new JsonObject
-            {
-                ["narration"] = GmSchema.String(),
-                ["actions"] = new JsonObject { ["type"] = "array", ["items"] = new JsonObject { ["anyOf"] = variants } },
-            },
-            ["required"] = new JsonArray("narration", "actions"),
+            ["properties"] = answerProperties,
+            ["required"] = requiredProperties,
             ["additionalProperties"] = false,
         };
+        if (scenes is { Count: > 0 })
+        {
+            schema["properties"]!["scene"] = GmSchema.Enum(scenes);
+            schema["required"]!.AsArray().Add("scene");
+        }
         return new LlmJsonSchema("gm_response", JsonSerializer.SerializeToElement(schema));
     }
 }

@@ -178,6 +178,10 @@ public static class RulesText
             : $"{kilograms.ToString("0.##", language.Culture())} kg";
     }
 
+    /// <summary>French "de Force", "d’Intelligence" (elision before a vowel).</summary>
+    public static string OfAbility(Ability ability) =>
+        Name(ability).French is var name && "AEIOUÉ".Contains(name[0]) ? $"d’{name}" : $"de {name}";
+
     public static string Signed(int value) => value >= 0 ? $"+{value}" : $"−{-value}";
 
     public static bool TryParseAbility(string? text, out Ability ability) =>

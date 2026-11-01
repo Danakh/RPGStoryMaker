@@ -1116,7 +1116,7 @@ public sealed partial class Fight
     }
 
     private static LocalizedText SaveLabel(Combatant c, Ability ability) => LocalizedText.Create(l => l.Pick(
-        $"{c.Name[l]}, jet de sauvegarde de {RulesText.Name(ability)[l]}", $"{c.Name[l]}, {RulesText.Name(ability)[l]} saving throw"));
+        $"{c.Name[l]}, jet de sauvegarde {RulesText.OfAbility(ability)}", $"{c.Name[l]}, {RulesText.Name(ability)[l]} saving throw"));
 
     private static string Dice(D20TestResult result) =>
         "[" + string.Join(", ", result.Dice.Select(d => d.Kept ? $"{d.Value}" : $"({d.Value})")) + "]";
@@ -1140,7 +1140,7 @@ public sealed partial class Fight
         {
             CombatOutcome.Victory => l.Pick($"Victoire ! {ExperienceEarned} PX.", $"Victory! {ExperienceEarned} XP."),
             CombatOutcome.Defeat => Player.Dead
-                ? l.Pick($"Défaite : {Player.Name[l]} est mort.", $"Defeat: {Player.Name[l]} is dead.")
+                ? l.Pick($"Défaite : {Player.Name[l]} a succombé.", $"Defeat: {Player.Name[l]} is dead.")
                 : l.Pick($"Défaite : {Player.Name[l]} est hors de combat, à la merci de ses adversaires.", $"Defeat: {Player.Name[l]} is down, at the mercy of the enemies."),
             CombatOutcome.Escaped => l.Pick("Le combat prend fin : fuite.", "The fight ends: escape."),
             _ => l.Pick("Combat interrompu (trop de rounds).", "Fight interrupted (too many rounds)."),

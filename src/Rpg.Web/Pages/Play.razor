@@ -63,7 +63,11 @@
             <p class="error">@_error</p>
         }
 
-        @if (_state is { PendingRolls.Count: > 0 })
+        @if (_state is { IsOver: true })
+        {
+            <p class="muted">@T($"Partie terminée : {_state.CharacterName} a succombé.", $"Game over: {_state.CharacterName} is dead.")</p>
+        }
+        else if (_state is { PendingRolls.Count: > 0 })
         {
             <div class="pending-rolls">
                 @foreach (var roll in _state.PendingRolls)

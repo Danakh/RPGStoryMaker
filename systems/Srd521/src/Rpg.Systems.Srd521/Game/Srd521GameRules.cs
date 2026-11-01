@@ -37,6 +37,17 @@ public sealed class Srd521GameRules : IGameRules
             : null;
     }
 
+    public GmAction? FoeAction(AdventureFoe foe, Language language)
+    {
+        var range = foe.Distance is not null && CombatRanges.TryParse(foe.Distance, out var parsed) ? parsed : CombatRange.Near;
+        return GmAction.Create(StartCombat, new
+        {
+            monster = Catalog.Monsters[foe.Creature].Name[language],
+            count = foe.Count,
+            distance = Distances.First(d => d.Range == range).Label[language],
+        });
+    }
+
     /// <summary>"2 × Loup (100 PX) : start_combat monster « Loup », count 2, distance « proche »".</summary>
     public LocalizedText DescribeFoe(AdventureFoe foe)
     {
@@ -77,8 +88,8 @@ public sealed class Srd521GameRules : IGameRules
     public LocalizedText GmGuidelines { get; }
 
     public LocalizedText GmReminder { get; } = new(
-        "Combat : dès qu'un affrontement commence (le joueur attaque, ou une créature hostile attaque), utilise start_combat ; jamais request_check ni request_save pour une attaque. Repos (1 heure ou une nuit) : rest, jamais un test.",
-        "Combat: as soon as a fight starts (the player attacks, or a hostile creature attacks), use start_combat; never request_check or request_save for an attack. Resting (1 hour or a night): rest, never a check.");
+        "Combat : dès qu'un affrontement commence (le joueur attaque, ou une créature hostile attaque), utilise start_combat ; jamais request_check ni request_save pour une attaque. Repos : dès que le personnage se repose au calme au moins 1 heure (souffler, panser ses blessures) ou dort une nuit, utilise rest (court ou long), jamais un test.",
+        "Combat: as soon as a fight starts (the player attacks, or a hostile creature attacks), use start_combat; never request_check or request_save for an attack. Rests: as soon as the character rests in peace for at least 1 hour (catching their breath, tending wounds) or sleeps a night, use rest (short or long), never a check.");
 
     private static readonly LocalizedText BaseGuidelines = new(
         """
@@ -92,7 +103,7 @@ public sealed class Srd521GameRules : IGameRules
         - Objets : utilise de préférence les noms d'équipement du SRD ; un objet propre à l'histoire (clé, lettre…) est accepté sous n'importe quel nom.
         - Monnaie : po (pièce d'or), pa (pièce d'argent), pc (pièce de cuivre).
         - Sorts (cast_spell) : quand le personnage lance un sort hors combat (sort mineur, soins, rituel, Assistance avant un test…). Le moteur vérifie qu'il le connaît, dépense l'emplacement et applique l'effet ; décris ensuite l'effet. En combat, ne l'utilise pas : le joueur lance ses sorts avec les commandes de combat. Un sort offensif contre une créature commence un combat (start_combat).
-        - Repos (rest) : quand le personnage se repose au calme, « court » pour au moins 1 heure (dés de vie, certaines aptitudes), « long » pour une nuit de 8 heures (tous les PV, dés de vie, aptitudes, −1 Épuisement ; au plus un par 24 heures). Le moteur applique la récupération : ne donne pas toi-même de PV. Un danger, des dégâts ou un combat interrompent le repos (pas d'action rest alors).
+        - Repos (rest) : quand le personnage se repose au calme, « court » pour au moins 1 heure (dés de vie, certaines aptitudes), « long » pour une nuit de 8 heures (tous les PV, dés de vie, aptitudes, −1 Épuisement ; au plus un par 24 heures). Le moteur applique la récupération : ne donne pas toi-même de PV. Quand le joueur annonce un repos, même sans le mot « repos » (dormir, se poser une heure, panser ses blessures, prier longuement), utilise rest sans raccourcir la durée annoncée. Un danger, des dégâts ou un combat interrompent le repos (pas d'action rest alors).
         """,
         """
         Rules (SRD 5.2.1):
@@ -105,7 +116,7 @@ public sealed class Srd521GameRules : IGameRules
         - Items: prefer SRD equipment names; a story item (key, letter…) is accepted under any name.
         - Coins: GP (gold piece), SP (silver piece), CP (copper piece).
         - Spells (cast_spell): when the character casts a spell outside a fight (cantrip, healing, ritual, Guidance before a check…). The engine checks the character knows it, spends the slot and applies the effect; then describe the effect. Never during a fight: the player casts with the combat commands. An offensive spell against a creature starts a fight (start_combat).
-        - Rests (rest): when the character rests in peace, "short" for at least 1 hour (Hit Point Dice, some features), "long" for an 8-hour night (all HP, Hit Point Dice, features, −1 Exhaustion; at most one per 24 hours). The engine applies the recovery: never grant HP yourself. Danger, damage or a fight interrupts the rest (no rest action then).
+        - Rests (rest): when the character rests in peace, "short" for at least 1 hour (Hit Point Dice, some features), "long" for an 8-hour night (all HP, Hit Point Dice, features, −1 Exhaustion; at most one per 24 hours). The engine applies the recovery: never grant HP yourself. When the player announces a rest, even without the word "rest" (sleeping, sitting down for an hour, tending wounds, praying at length), use rest without shortening the announced duration. Danger, damage or a fight interrupts the rest (no rest action then).
         """);
 
     private string CombatGuidelines(Language l)

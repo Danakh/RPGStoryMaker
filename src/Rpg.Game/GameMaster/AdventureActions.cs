@@ -6,37 +6,120 @@ using Rpg.Localization;
 
 namespace Rpg.Game.GameMaster;
 
-/// <summary>The GM's action and prompts for a written adventure (<see cref="Adventure"/>).</summary>
+/// <summary>
+/// Prompts for a written adventure (<see cref="Adventure"/>). While the current scene has exits, every GM answer carries a
+/// required "scene" field (<see cref="SceneChoices"/>): the scene the character is in at the end of the narration.
+/// Small models forget optional transition actions; a required field makes them decide at every answer.
+/// </summary>
 public static class AdventureActions
 {
-    public const string NextScene = "next_scene";
+    /// <summary>Value of the "scene" field, in the last scene, that concludes the adventure.</summary>
+    public static LocalizedText EndLabel { get; } = new("(fin de l'aventure)", "(end of the adventure)");
 
-    public static GmActionDefinition Definition(Adventure adventure, Language l) =>
-        new(NextScene, new(
-            "Passe à une autre scène de l'aventure, quand la condition d'une des suites de la scène en cours est remplie. Termine ta narration sur la transition : le moteur clôt la scène et te donne les notes de la suivante pour la présenter.",
-            "Moves on to another scene of the adventure, when the condition of one of the current scene's exits is met. End your narration on the transition: the engine closes the scene and gives you the next one's notes to present it."),
-        [
-            new("scene", GmSchema.Enum(adventure.Scenes.Select(s => s.Title[l])), new("titre de la scène suivante", "title of the next scene")),
-        ]);
+    /// <summary>
+    /// Values allowed in the "scene" field: the current scene first, then its exits (or, in the last scene, <see cref="EndLabel"/>);
+    /// null once the adventure is completed.
+    /// </summary>
+    public static IReadOnlyList<string>? SceneChoices(Adventure adventure, AdventureProgress progress, Language l)
+    {
+        var current = adventure.FindScene(progress.SceneId)!;
+        if (progress.Completed)
+            return null;
+        return current.IsFinal
+            ? [current.Title[l], EndLabel[l]]
+            : [current.Title[l], .. current.Exits.Select(e => adventure.FindScene(e.Scene)!.Title[l])];
+    }
 
-    /// <summary>The scene the action leads to, or the error for the GM.</summary>
-    public static (AdventureScene? Scene, LocalizedText? Error) Resolve(GmAction action, Adventure adventure, AdventureProgress progress)
+    /// <summary>What the "scene" field asks: move to <paramref name="Next"/>, conclude the adventure (<paramref name="End"/>), or nothing.</summary>
+    public sealed record SceneChange(AdventureScene? Next, bool End, LocalizedText? Error);
+
+    /// <summary>
+    /// The exit (or the end) named by the "scene" field; nothing when the character stays in the current scene (or the field
+    /// is missing); an error for the GM when the value is none of them.
+    /// </summary>
+    public static SceneChange Resolve(string? title, Adventure adventure, AdventureProgress progress)
+    {
+        var none = new SceneChange(null, false, null);
+        if (title is null || progress.Completed)
+            return none;
+        var current = adventure.FindScene(progress.SceneId)!;
+        if (SameTitle(current, title))
+            return none;
+        if (current.IsFinal && (WorldState.SameName(title, EndLabel.French) || WorldState.SameName(title, EndLabel.English)))
+            return new SceneChange(null, true, null);
+        var exits = current.Exits.Select(e => adventure.FindScene(e.Scene)!).ToList();
+        var next = exits.FirstOrDefault(s => SameTitle(s, title));
+        if (next is not null)
+            return new SceneChange(next, false, null);
+        return new SceneChange(null, false, LocalizedText.Create(l => l.Pick(
+            $"« scene » : « {title} » n'est pas une valeur possible ({string.Join(", ", SceneChoices(adventure, progress, l)!.Select(s => $"« {s} »"))}).",
+            $"\"scene\": \"{title}\" is not a possible value ({string.Join(", ", SceneChoices(adventure, progress, l)!.Select(s => $"\"{s}\""))}).")));
+    }
+
+    /// <summary>Label of the "check" field when the player attempts none of the planned checks.</summary>
+    public static LocalizedText NoCheck { get; } = new("aucun", "none");
+
+    /// <summary>Values of the "check" field ("none", then the planned checks the engine can roll); null when there is none.</summary>
+    public static IReadOnlyList<string>? CheckChoices(Adventure adventure, AdventureProgress progress, Language l)
     {
         if (progress.Completed)
-            return (null, new("L'aventure est terminée : il n'y a plus de scène suivante.", "The adventure is over: there is no next scene."));
-        var current = adventure.FindScene(progress.SceneId)!;
-        if (current.IsFinal)
-            return (null, new("C'est la dernière scène de l'aventure : conclus-la avec end_chapter.", "This is the adventure's last scene: conclude it with end_chapter."));
-        var title = action.GetText("scene");
-        var exits = current.Exits.Select(e => adventure.FindScene(e.Scene)!).ToList();
-        var scene = title is null ? null
-            : exits.FirstOrDefault(s => WorldState.SameName(s.Title.French, title) || WorldState.SameName(s.Title.English, title));
-        return scene is not null
-            ? (scene, null)
-            : (null, LocalizedText.Create(l => l.Pick(
-                $"« {title} » n'est pas une suite de la scène « {current.Title[l]} ». Suites possibles : {string.Join(", ", exits.Select(s => $"« {s.Title[l]} »"))}.",
-                $"\"{title}\" is not an exit of the scene \"{current.Title[l]}\". Possible exits: {string.Join(", ", exits.Select(s => $"\"{s.Title[l]}\""))}.")));
+            return null;
+        var checks = adventure.FindScene(progress.SceneId)!.Checks.Where(c => c.Roll is not null).ToList();
+        return checks.Count == 0 ? null : [NoCheck[l], .. checks.Select(c => c.Action[l])];
     }
+
+    /// <summary>
+    /// The roll of the planned check named by the "check" field (its "reason" filled with the check's action),
+    /// null for "none" or a missing field; an error for the GM when the label is unknown.
+    /// </summary>
+    public static (GmAction? Roll, LocalizedText? Error) PlannedRoll(string? label, Adventure adventure, AdventureProgress progress, IReadOnlyList<GmActionDefinition> actions, Language l)
+    {
+        if (label is null || CheckChoices(adventure, progress, l) is not { } choices || WorldState.SameName(label, NoCheck[l]))
+            return (null, null);
+        var check = adventure.FindScene(progress.SceneId)!.Checks
+            .FirstOrDefault(c => c.Roll is not null && (WorldState.SameName(c.Action.French, label) || WorldState.SameName(c.Action.English, label)));
+        if (check is null)
+            return (null, LocalizedText.Create(lang => lang.Pick(
+                $"« check » : « {label} » n'est pas un test prévu ; valeurs possibles : {string.Join(", ", choices.Select(c => $"« {c} »"))}.",
+                $"\"check\": \"{label}\" is not a planned check; possible values: {string.Join(", ", choices.Select(c => $"\"{c}\""))}.")));
+        var roll = System.Text.Json.Nodes.JsonNode.Parse(check.Roll!.Value.GetRawText())!.AsObject();
+        var type = roll["type"]!.GetValue<string>();
+        if (roll["reason"] is null && actions.FirstOrDefault(a => a.Type == type)?.Parameters.Any(p => p.Name == "reason") == true)
+            roll["reason"] = check.Action[l];
+        return (new GmAction(type, System.Text.Json.JsonSerializer.SerializeToElement(roll)), null);
+    }
+
+    /// <summary>Values of the "fight" field ("none", then the planned fights the system can start); null when there is none.</summary>
+    public static IReadOnlyList<string>? FightChoices(Adventure adventure, AdventureProgress progress, IGameRules rules, Language l)
+    {
+        if (progress.Completed)
+            return null;
+        var fights = PlannedFights(adventure, progress, rules, l).ToList();
+        return fights.Count == 0 ? null : [NoCheck[l], .. fights.Select(f => f.Label[l])];
+    }
+
+    private static IEnumerable<AdventureEncounter> PlannedFights(Adventure adventure, AdventureProgress progress, IGameRules rules, Language l) =>
+        adventure.FindScene(progress.SceneId)!.Encounters.Where(e => e.Foes.All(f => rules.FoeAction(f, l) is not null));
+
+    /// <summary>
+    /// The actions starting the planned fight named by the "fight" field, null for "none" or a missing field;
+    /// an error for the GM when the label is unknown.
+    /// </summary>
+    public static (IReadOnlyList<GmAction>? Actions, LocalizedText? Error) PlannedFight(string? label, Adventure adventure, AdventureProgress progress, IGameRules rules, Language l)
+    {
+        if (label is null || FightChoices(adventure, progress, rules, l) is not { } choices || WorldState.SameName(label, NoCheck[l]))
+            return (null, null);
+        var encounter = PlannedFights(adventure, progress, rules, l)
+            .FirstOrDefault(e => WorldState.SameName(e.Label.French, label) || WorldState.SameName(e.Label.English, label));
+        return encounter is not null
+            ? ([.. encounter.Foes.Select(f => rules.FoeAction(f, l)!)], null)
+            : (null, LocalizedText.Create(lang => lang.Pick(
+                $"« fight » : « {label} » n'est pas un combat prévu ; valeurs possibles : {string.Join(", ", choices.Select(c => $"« {c} »"))}.",
+                $"\"fight\": \"{label}\" is not a planned fight; possible values: {string.Join(", ", choices.Select(c => $"\"{c}\""))}.")));
+    }
+
+    private static bool SameTitle(AdventureScene scene, string title) =>
+        WorldState.SameName(scene.Title.French, title) || WorldState.SameName(scene.Title.English, title);
 
     /// <summary>The adventure section of the GM's system prompt: background, scenes, and the current scene in detail.</summary>
     public static string Prompt(Adventure adventure, AdventureProgress progress, IGameRules rules, Language l)
@@ -52,8 +135,26 @@ public static class AdventureActions
         }
 
         sb.AppendLine(l.Pick(
-            "Tu mènes cette aventure écrite. Suis sa trame et ses scènes, mais le joueur reste libre : s'il s'écarte, laisse-le faire et ramène-le vers l'intrigue par les PNJ et les événements, sans jamais décider à sa place. Ne révèle un secret ou un indice que quand le personnage le découvre (dialogue, exploration ou test réussi). Les combats prévus ne sont pas obligatoires : ruse, discrétion ou négociation peuvent les éviter.",
-            "You run this written adventure. Follow its plot and scenes, but the player stays free: if they stray, let them, and steer them back toward the plot through NPCs and events, never deciding for them. Reveal a secret or a clue only when the character discovers it (dialogue, exploration or a successful check). Planned fights are not mandatory: cunning, stealth or negotiation can avoid them."));
+            """
+            Tu mènes cette aventure écrite. Règles de l'aventure :
+            - Suis sa trame et ses scènes, mais le joueur reste libre : s'il s'écarte, laisse-le faire et ramène-le vers l'intrigue par les PNJ et les événements, sans jamais décider à sa place.
+            - La scène en cours ne contient que ce qui est écrit dans ses notes : n'invente aucune créature, aucun PNJ, aucun danger ni rebondissement qui n'y figure pas (les détails d'ambiance sont permis).
+            - Quand le joueur tente une action des tests prévus, demande ce test (request_check) avec ce DD, puis raconte selon le résultat. Ces tests ne sont jamais facultatifs : ne donne pas le résultat sans le jet, et ne fais pas hésiter ou marchander indéfiniment un PNJ ou une créature pour l'éviter.
+            - Ne révèle un secret ou un indice que quand le personnage le découvre (dialogue, exploration ou test réussi), et retiens-le alors avec record_fact. Un PNJ ne dit que ce qu'il sait (voir son secret), jamais le contexte secret.
+            - Les notes sont pour toi seul : ne les recopie pas. Quand elles prévoient des variantes (« si… sinon… »), raconte seulement celle qui correspond à ce qui s'est passé.
+            - Le champ « scene » de ta réponse indique la scène où se trouve le personnage à la fin de ta narration : la scène en cours, ou une de ses suites dès que le joueur en remplit la condition (il annonce qu'il part, il avance vers le lieu suivant…) : pas d'obstacle ni d'attente supplémentaire. Le moteur clôt alors la scène et te donne les notes de la suivante. Ne fais jamais partir le personnage de toi-même.
+            - Les combats prévus ne sont pas obligatoires : ruse, discrétion ou négociation peuvent les éviter.
+            """,
+            """
+            You run this written adventure. Adventure rules:
+            - Follow its plot and scenes, but the player stays free: if they stray, let them, and steer them back toward the plot through NPCs and events, never deciding for them.
+            - The current scene contains only what its notes say: invent no creature, NPC, danger or twist that is not in them (atmosphere details are fine).
+            - When the player attempts an action of the planned checks, request that check (request_check) with that DC, then narrate according to the result. These checks are never optional: never give the outcome without the roll, and do not make an NPC or creature hesitate or haggle endlessly to avoid it.
+            - Reveal a secret or a clue only when the character discovers it (dialogue, exploration or a successful check), then record it with record_fact. An NPC only says what they know (see their secret), never the secret background.
+            - The notes are for you only: never copy them. When they plan variants ("if… otherwise…"), narrate only the one matching what happened.
+            - The "scene" field of your answer tells the scene the character is in at the end of your narration: the current scene, or one of its exits as soon as the player meets its condition (they announce they leave, they head for the next place…): no extra obstacle or waiting. The engine then closes the scene and gives you the next one's notes. Never make the character leave on your own.
+            - Planned fights are not mandatory: cunning, stealth or negotiation can avoid them.
+            """).TrimEnd());
         sb.AppendLine(l.Pick("Contexte secret (pour toi seul) : ", "Secret background (for you only): ") + adventure.Background[l]);
         if (adventure.Quest is { } quest)
             sb.AppendLine(l.Pick($"Quête principale : {quest.Title[l]} — {quest.Goal[l]}", $"Main quest: {quest.Title[l]} — {quest.Goal[l]}"));
@@ -88,6 +189,19 @@ public static class AdventureActions
             }
         }
 
+        if (current.Checks.Count > 0)
+        {
+            sb.AppendLine(l.Pick(
+                "Tests prévus : quand le joueur tente une de ces actions (même formulée autrement), mets-la dans le champ « check » : le moteur demande alors le jet (n'ajoute pas de request_check) et ta narration n'est pas affichée ; tu raconteras la tentative et son issue une fois le résultat connu. Sinon « check » vaut « aucun » :",
+                "Planned checks: when the player attempts one of these actions (even phrased differently), put it in the \"check\" field: the engine then requests the roll (add no request_check) and your narration is not shown; you will narrate the attempt and its outcome once the result is known. Otherwise \"check\" is \"none\":"));
+            foreach (var check in current.Checks)
+            {
+                var outcomes = (check.Success is { } success ? l.Pick(" Réussite : ", " Success: ") + success[l].TrimEnd('.') + "." : "")
+                    + (check.Failure is { } failure ? l.Pick(" Échec : ", " Failure: ") + failure[l].TrimEnd('.') + "." : "");
+                sb.AppendLine($"- {check.Action[l]} → {check.Check[l]}.{outcomes}");
+            }
+        }
+
         if (current.Clues.Count > 0)
         {
             sb.AppendLine(l.Pick("Indices et secrets à découvrir (record_fact quand ils sont découverts) :", "Clues and secrets to discover (record_fact once discovered):"));
@@ -97,27 +211,31 @@ public static class AdventureActions
 
         if (current.Encounters.Count > 0)
         {
-            sb.AppendLine(l.Pick("Combats possibles (seulement si la situation tourne à l'affrontement) :", "Possible fights (only if the situation turns violent):"));
+            sb.AppendLine(l.Pick(
+                "Combats possibles : dès que l'un d'eux éclate (le joueur attaque, y compris par un sort offensif, ou l'échec d'un test le déclenche), mets-le dans le champ « fight » : le moteur lance et joue le combat, ta narration n'est pas affichée. Sinon « fight » vaut « aucun ».",
+                "Possible fights: as soon as one breaks out (the player attacks, including with an offensive spell, or a failed check triggers it), put it in the \"fight\" field: the engine starts and plays the fight, your narration is not shown. Otherwise \"fight\" is \"none\"."));
             foreach (var encounter in current.Encounters)
-                sb.AppendLine($"- {encounter.Description[l]} → {string.Join(" ; ", encounter.Foes.Select(f => rules.DescribeFoe(f)[l]))}");
+                sb.AppendLine($"- « {encounter.Label[l]} » : {encounter.Description[l]} → {string.Join(" ; ", encounter.Foes.Select(f => rules.DescribeFoe(f)[l]))}");
         }
 
         if (current.Rewards is { } rewards)
-            sb.AppendLine(l.Pick("Récompenses : ", "Rewards: ") + rewards[l]);
+            sb.AppendLine(l.Pick("Récompenses (applique-les avec ces actions dès qu'elles sont méritées) : ", "Rewards (apply them with these actions as soon as they are earned): ") + rewards[l]);
 
         if (current.IsFinal)
         {
             sb.AppendLine(l.Pick(
-                "C'est la dernière scène : quand l'histoire est conclue, raconte l'épilogue et termine l'aventure avec end_chapter.",
-                "This is the last scene: once the story is resolved, narrate the epilogue and end the adventure with end_chapter."));
+                $"C'est la dernière scène. Champ « scene » : « {current.Title[l]} » tant que l'histoire continue ; « {EndLabel[l]} » quand elle est conclue (le joueur a fait ses adieux, repart ou se repose pour de bon) : le moteur te demandera alors les récompenses et l'épilogue.",
+                $"This is the last scene. \"scene\" field: \"{current.Title[l]}\" while the story goes on; \"{EndLabel[l]}\" once it is resolved (the player said goodbye, leaves or rests for good): the engine will then ask you for the rewards and the epilogue."));
         }
         else
         {
-            sb.AppendLine(l.Pick("Suites (next_scene) :", "Exits (next_scene):"));
+            sb.AppendLine(l.Pick(
+                $"Suites (champ « scene ») : « {current.Title[l]} » tant que le personnage reste dans cette scène, sinon :",
+                $"Exits (\"scene\" field): \"{current.Title[l]}\" while the character stays in this scene, otherwise:"));
             foreach (var exit in current.Exits)
                 sb.AppendLine(l.Pick(
-                    $"- {exit.When[l]} → next_scene « {adventure.FindScene(exit.Scene)!.Title[l]} »",
-                    $"- {exit.When[l]} → next_scene \"{adventure.FindScene(exit.Scene)!.Title[l]}\""));
+                    $"- {exit.When[l]} → scene « {adventure.FindScene(exit.Scene)!.Title[l]} »",
+                    $"- {exit.When[l]} → scene \"{adventure.FindScene(exit.Scene)!.Title[l]}\""));
         }
         return sb.ToString();
     }
@@ -128,24 +246,59 @@ public static class AdventureActions
         if (progress.Completed)
             return "";
         var current = adventure.FindScene(progress.SceneId)!;
-        return current.IsFinal
-            ? l.Pick(
-                $"Aventure : dernière scène « {current.Title[l]} » ({current.Goal[l]}) ; une fois l'histoire conclue, end_chapter.",
-                $"Adventure: last scene \"{current.Title[l]}\" ({current.Goal[l]}); once the story is resolved, end_chapter.")
-            : l.Pick(
-                $"Aventure : scène « {current.Title[l]} » ({current.Goal[l]}) ; next_scene quand une de ses suites est atteinte.",
-                $"Adventure: scene \"{current.Title[l]}\" ({current.Goal[l]}); next_scene once one of its exits is reached.");
+        var rewards = current.Rewards is { } r ? l.Pick(" Récompenses à appliquer (actions) : ", " Rewards to apply (actions): ") + r[l] : "";
+        if (current.IsFinal)
+            return l.Pick(
+                $"Aventure : dernière scène « {current.Title[l]} » ({current.Goal[l]}) ; rien d'autre que ses notes ; champ « scene » : « {EndLabel[l]} » une fois l'histoire conclue.",
+                $"Adventure: last scene \"{current.Title[l]}\" ({current.Goal[l]}); nothing but its notes; \"scene\" field: \"{EndLabel[l]}\" once the story is resolved.") + rewards;
+        var exits = string.Join(" ; ", current.Exits.Select(e => l.Pick(
+            $"{e.When[l].TrimEnd('.')} → scene « {adventure.FindScene(e.Scene)!.Title[l]} »",
+            $"{e.When[l].TrimEnd('.')} → scene \"{adventure.FindScene(e.Scene)!.Title[l]}\"")));
+        var fights = current.Encounters.Count == 0 ? ""
+            : l.Pick(" Champ « fight » dès qu'un combat éclate (attaque du joueur, sort offensif, échec d'un test), sinon « aucun » : ",
+                  " \"fight\" field as soon as a fight breaks out (player's attack, offensive spell, failed check), otherwise \"none\": ")
+              + string.Join(" ; ", current.Encounters.Select(e => $"« {e.Label[l]} »")) + ".";
+        var checks = current.Checks.Count == 0 ? ""
+            : l.Pick(" Champ « check » : l'action prévue que le joueur tente (même formulée autrement), sans raconter le résultat, sinon « aucun » : ",
+                  " \"check\" field: the planned action the player attempts (even phrased differently), without narrating the outcome, otherwise \"none\": ")
+              + string.Join(" ; ", current.Checks.Select(c => $"{c.Action[l].TrimEnd('.')} → {c.Check[l].TrimEnd('.')}")) + ".";
+        return l.Pick(
+            $"Aventure : scène « {current.Title[l]} » ({current.Goal[l]}) ; rien d'autre que ses notes.{checks}{fights}{rewards} Champ « scene » : « {current.Title[l]} » si le personnage y reste ; {exits}.",
+            $"Adventure: scene \"{current.Title[l]}\" ({current.Goal[l]}); nothing but its notes.{checks}{fights}{rewards} \"scene\" field: \"{current.Title[l]}\" if the character stays; {exits}.");
     }
 
     public static string Opening(Adventure adventure, Language l)
     {
         var first = adventure.Scenes[0];
         return l.Pick(
-            $"{GmPrompts.EngineTag(l)} La partie commence par l'aventure « {adventure.Title[l]} ». Accroche : {adventure.Hook[l]}\nPrésente la première scène « {first.Title[l]} » à partir de ses notes : lieu avec change_location, PNJ présents avec create_npc. Termine en laissant la main au joueur.",
-            $"{GmPrompts.EngineTag(l)} The game begins with the adventure \"{adventure.Title[l]}\". Hook: {adventure.Hook[l]}\nPresent the first scene \"{first.Title[l]}\" from its notes: place with change_location, NPCs present with create_npc. End by handing the turn to the player.");
+            $"{GmPrompts.EngineTag(l)} La partie commence par l'aventure « {adventure.Title[l]} ». Accroche : {adventure.Hook[l]}\nPrésente la première scène « {first.Title[l]} » à partir de ses notes ({Setup(first, l)}). Termine en laissant la main au joueur.",
+            $"{GmPrompts.EngineTag(l)} The game begins with the adventure \"{adventure.Title[l]}\". Hook: {adventure.Hook[l]}\nPresent the first scene \"{first.Title[l]}\" from its notes ({Setup(first, l)}). End by handing the turn to the player.");
     }
 
+    /// <summary>The GM chose to conclude the adventure: rewards, then an epilogue.</summary>
+    public static string Ending(AdventureScene scene, Language l)
+    {
+        var rewards = scene.Rewards is { } r ? l.Pick($" Récompenses prévues : {r[l]}", $" Planned rewards: {r[l]}") : "";
+        return l.Pick(
+            $"{GmPrompts.EngineTag(l)} L'aventure se conclut. Applique maintenant par des actions les récompenses que le personnage a méritées et qu'il n'a pas encore reçues (argent, objets, PX, quête accomplie ou échouée).{rewards}\nPuis raconte un court épilogue fidèle à ce qui s'est passé.",
+            $"{GmPrompts.EngineTag(l)} The adventure concludes. Now apply with actions the rewards the character earned and has not received yet (money, items, XP, quest completed or failed).{rewards}\nThen narrate a short epilogue true to what happened.");
+    }
+
+    /// <summary>The adventure concludes and its rewards were already applied: an epilogue only.</summary>
+    public static string Epilogue(Language l) => l.Pick(
+        $"{GmPrompts.EngineTag(l)} L'aventure se conclut et ses récompenses sont appliquées. Raconte un court épilogue fidèle à ce qui s'est passé, sans action.",
+        $"{GmPrompts.EngineTag(l)} The adventure concludes and its rewards are applied. Narrate a short epilogue true to what happened, without actions.");
+
     public static string SceneStart(AdventureScene scene, Language l) => l.Pick(
-        $"{GmPrompts.EngineTag(l)} Nouvelle scène de l'aventure : « {scene.Title[l]} ». Présente-la à partir de ses notes (lieu avec change_location, PNJ présents avec create_npc), sans répéter la narration précédente, puis laisse la main au joueur.",
-        $"{GmPrompts.EngineTag(l)} New scene of the adventure: \"{scene.Title[l]}\". Present it from its notes (place with change_location, NPCs present with create_npc), without repeating the previous narration, then hand the turn to the player.");
+        $"{GmPrompts.EngineTag(l)} Nouvelle scène de l'aventure : « {scene.Title[l]} ». Présente-la à partir de ses notes ({Setup(scene, l)}), sans répéter la narration précédente ni ajouter ce qui n'y figure pas, puis laisse la main au joueur.",
+        $"{GmPrompts.EngineTag(l)} New scene of the adventure: \"{scene.Title[l]}\". Present it from its notes ({Setup(scene, l)}), without repeating the previous narration or adding what is not in them, then hand the turn to the player.");
+
+    /// <summary>"change_location « Auberge du Saule Penché », create_npc pour les PNJ présents".</summary>
+    private static string Setup(AdventureScene scene, Language l)
+    {
+        var place = scene.Location is { } location
+            ? l.Pick($"change_location « {location.Name[l]} »", $"change_location \"{location.Name[l]}\"")
+            : l.Pick("lieu avec change_location", "place with change_location");
+        return place + l.Pick(", create_npc pour les PNJ présents", ", create_npc for the NPCs present");
+    }
 }

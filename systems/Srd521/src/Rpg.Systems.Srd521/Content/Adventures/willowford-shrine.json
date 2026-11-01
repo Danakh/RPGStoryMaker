@@ -68,9 +68,23 @@
         "description": { "fr": "Une salle basse et enfumée au bord de la rivière, où se retrouve tout le hameau.", "en": "A low, smoky common room by the river, where the whole hamlet gathers." }
       },
       "notes": {
-        "fr": "Berthe implore l'aide du personnage dès son arrivée. Le bailli Aldric minimise (« le garçon fait l'école buissonnière ») mais finit par parler du sanctuaire scellé si on le presse (Persuasion ou Intimidation DD 12). La vieille Wenna raconte ce qu'elle a vu contre une chope. Si le personnage examine le moulin, il trouve les empreintes et les sacs éventrés (Investigation ou Survie DD 10). Pas de combat ici.",
-        "en": "Bertha begs the character for help as soon as they arrive. Reeve Aldric plays it down (\"the boy is playing truant\") but ends up talking about the sealed shrine if pressed (Persuasion or Intimidation DC 12). Old Wenna tells what she saw for a tankard. If the character examines the mill, they find the prints and the torn sacks (Investigation or Survival DC 10). No fight here."
+        "fr": "Berthe implore l'aide du personnage dès son arrivée et promet 25 po. Le bailli Aldric minimise (« le garçon fait l'école buissonnière ») et reste évasif tant qu'on ne le presse pas. La vieille Wenna raconte ce qu'elle a vu contre une chope (take_money 1 pa). Pas de combat ici.",
+        "en": "Bertha begs the character for help as soon as they arrive and promises 25 GP. Reeve Aldric plays it down (\"the boy is playing truant\") and stays evasive until pressed. Old Wenna tells what she saw for a tankard (take_money 1 SP). No fight here."
       },
+      "checks": [
+        { "action": { "fr": "Faire parler le bailli Aldric en le persuadant", "en": "Getting Reeve Aldric to talk by persuading him" }, "check": { "fr": "Persuasion, DD 12", "en": "Persuasion, DC 12" },
+          "roll": { "type": "request_check", "test": "Persuasion", "dc": 12, "mode": "normal" },
+          "success": { "fr": "il révèle que le sanctuaire a été scellé après une épidémie et que les morts du hameau reposent dans sa crypte", "en": "he reveals the shrine was sealed after a plague and the hamlet's dead rest in its crypt" },
+          "failure": { "fr": "il se ferme : « Superstitions de vieilles femmes ! »", "en": "he clams up: \"Old wives' superstitions!\"" } },
+        { "action": { "fr": "Faire parler le bailli Aldric en le menaçant", "en": "Getting Reeve Aldric to talk by threatening him" }, "check": { "fr": "Intimidation, DD 12", "en": "Intimidation, DC 12" },
+          "roll": { "type": "request_check", "test": "Intimidation", "dc": 12, "mode": "normal" },
+          "success": { "fr": "il révèle que le sanctuaire a été scellé après une épidémie et que les morts du hameau reposent dans sa crypte", "en": "he reveals the shrine was sealed after a plague and the hamlet's dead rest in its crypt" },
+          "failure": { "fr": "il appelle les clients à témoin et refuse de parler", "en": "he calls the patrons to witness and refuses to talk" } },
+        { "action": { "fr": "Examiner les abords du moulin", "en": "Examining the surroundings of the mill" }, "check": { "fr": "Investigation, DD 10", "en": "Investigation, DC 10" },
+          "roll": { "type": "request_check", "test": "Investigation", "dc": 10, "mode": "normal" },
+          "success": { "fr": "petites empreintes de pieds nus et sacs éventrés : des gobelins volent le grain", "en": "small barefoot prints and torn sacks: goblins are stealing the grain" },
+          "failure": { "fr": "le sol piétiné ne révèle rien de plus que des sacs éventrés", "en": "the trampled ground reveals nothing but torn sacks" } }
+      ],
       "npcs": ["bertha", "aldric", "wenna"],
       "clues": [
         { "fr": "Petites empreintes de pieds nus autour du moulin : des gobelins volent le grain.", "en": "Small barefoot prints around the mill: goblins are stealing the grain." },
@@ -91,21 +105,40 @@
         "description": { "fr": "Un sentier étroit envahi de ronces, sous de vieux chênes, qui grimpe vers la colline du sanctuaire.", "en": "A narrow path overgrown with brambles, under old oaks, climbing toward the shrine hill." }
       },
       "notes": {
-        "fr": "La piste est facile à perdre : Survie DD 12 pour la suivre (en cas d'échec, le personnage perd une heure et arrive à la nuit tombante, mais arrive quand même). À mi-chemin, il trouve la fronde de Tobie dans les ronces et des grains de blé répandus. Un loup maigre et affamé surgit ensuite sur le sentier : lui jeter de la nourriture (rations) ou l'effrayer (Dressage ou Intimidation DD 12) le fait fuir ; le personnage peut aussi l'éviter (Discrétion DD 12). Sinon, il attaque.",
-        "en": "The trail is easy to lose: Survival DC 12 to follow it (on a failure, the character loses an hour and arrives at nightfall, but still arrives). Halfway, they find Toby's sling in the brambles and spilled wheat grains. Then a lean, hungry wolf appears on the path: throwing it food (rations) or scaring it away (Animal Handling or Intimidation DC 12) makes it flee; the character can also avoid it (Stealth DC 12). Otherwise it attacks."
+        "fr": "À mi-chemin, des grains de blé répandus mènent à la fronde de Tobie, abandonnée dans les ronces (give_item « Fronde de Tobie » si le personnage la prend). Puis un loup maigre et affamé surgit sur le sentier, à 9 m, et grogne : il attaque si le personnage ne l'écarte pas. Rien d'autre dans ce bois.",
+        "en": "Halfway, spilled wheat grains lead to Toby's sling, dropped in the brambles (give_item \"Toby's Sling\" if the character takes it). Then a lean, hungry wolf appears on the path, 30 feet away, and growls: it attacks unless the character drives it off. Nothing else in this wood."
       },
+      "checks": [
+        { "action": { "fr": "Suivre la piste de Tobie", "en": "Following Toby's trail" }, "check": { "fr": "Survie, DD 12", "en": "Survival, DC 12" },
+          "roll": { "type": "request_check", "test": "Survival", "dc": 12, "mode": "normal" },
+          "success": { "fr": "le personnage suit la piste sans détour", "en": "the character follows the trail without detour" },
+          "failure": { "fr": "il perd la piste une heure et arrive à la nuit tombante, mais il arrive", "en": "they lose the trail for an hour and arrive at nightfall, but they arrive" } },
+        { "action": { "fr": "Effrayer le loup", "en": "Scaring the wolf off" }, "check": { "fr": "Intimidation, DD 12", "en": "Intimidation, DC 12" },
+          "roll": { "type": "request_check", "test": "Intimidation", "dc": 12, "mode": "normal" },
+          "success": { "fr": "le loup s'enfuit dans les fourrés", "en": "the wolf flees into the undergrowth" },
+          "failure": { "fr": "le loup attaque (start_combat)", "en": "the wolf attacks (start_combat)" } },
+        { "action": { "fr": "Amadouer le loup avec de la nourriture", "en": "Appeasing the wolf with food" }, "check": { "fr": "Dressage, DD 10", "en": "Animal Handling, DC 10" },
+          "roll": { "type": "request_check", "test": "Animal Handling", "dc": 10, "mode": "normal" },
+          "success": { "fr": "le loup emporte la nourriture et disparaît (take_item d'une ration)", "en": "the wolf takes the food and vanishes (take_item one ration)" },
+          "failure": { "fr": "le loup attaque (start_combat)", "en": "the wolf attacks (start_combat)" } },
+        { "action": { "fr": "Contourner le loup sans être vu", "en": "Sneaking around the wolf" }, "check": { "fr": "Discrétion, DD 12", "en": "Stealth, DC 12" },
+          "roll": { "type": "request_check", "test": "Stealth", "dc": 12, "mode": "normal" },
+          "success": { "fr": "le personnage le dépasse sans être vu", "en": "the character gets past unseen" },
+          "failure": { "fr": "le loup le repère et attaque (start_combat)", "en": "the wolf spots them and attacks (start_combat)" } }
+      ],
       "clues": [
         { "fr": "La fronde de Tobie, abandonnée dans les ronces avec des grains de blé : il est passé par là.", "en": "Toby's sling, dropped in the brambles with wheat grains: he went this way." }
       ],
       "encounters": [
         {
+          "name": { "fr": "Combat contre le loup", "en": "Fight against the wolf" },
           "description": { "fr": "Le loup affamé attaque si on ne l'écarte pas.", "en": "The hungry wolf attacks unless driven off." },
           "foes": [ { "creature": "wolf", "count": 1, "distance": "near" } ]
         }
       ],
       "rewards": { "fr": "Loup écarté sans combat : 50 PX (award_xp). Un combat gagné donne déjà ses PX.", "en": "Wolf driven off without a fight: 50 XP (award_xp). A won fight already grants its XP." },
       "exits": [
-        { "scene": "ruins", "when": { "fr": "Le personnage atteint le sommet de la colline et les ruines.", "en": "The character reaches the hilltop and the ruins." } }
+        { "scene": "ruins", "when": { "fr": "Une fois le loup passé (écarté, évité ou vaincu), le personnage poursuit sa route vers le sommet de la colline.", "en": "Once past the wolf (driven off, avoided or defeated), the character goes on toward the hilltop." } }
       ]
     },
     {
@@ -117,9 +150,23 @@
         "description": { "fr": "Une chapelle sans toit couverte de lierre, un feu de camp gobelin, des sacs de grain volés ; au fond, un escalier mène à une porte de crypte forcée.", "en": "A roofless, ivy-covered chapel, a goblin campfire, stolen grain sacks; at the back, a stair leads down to a forced crypt door." }
       },
       "notes": {
-        "fr": "Grisk et un autre gobelin campent près du feu ; Tobie est ligoté contre un pilier. Les gobelins sont nerveux et jettent sans cesse des regards vers l'escalier de la crypte. Approches : se glisser jusqu'à Tobie et le libérer (Discrétion DD 13) ; parlementer avec Grisk, qui propose de rendre Tobie et le calice si le personnage débarrasse la crypte des « hommes-os » (Persuasion DD 12, ou Intimidation DD 14 pour qu'ils fuient) ; ou attaquer. Si Grisk est vaincu ou fuit, le personnage récupère le calice d'argent. Tobie libéré raconte avoir vu un squelette sortir de la crypte.",
-        "en": "Grisk and another goblin camp by the fire; Toby is tied to a pillar. The goblins are jittery and keep glancing at the crypt stair. Approaches: sneak up to Toby and free him (Stealth DC 13); parley with Grisk, who offers to give Toby and the chalice back if the character clears the crypt of the \"bone-men\" (Persuasion DC 12, or Intimidation DC 14 to make them flee); or attack. If Grisk is defeated or flees, the character recovers the silver chalice. Once freed, Toby says he saw a skeleton come out of the crypt."
+        "fr": "Grisk et un autre gobelin campent près du feu ; Tobie est ligoté contre un pilier. Les gobelins sont nerveux et jettent sans cesse des regards vers l'escalier de la crypte. Grisk, s'il peut parler, propose de rendre Tobie et le calice si le personnage débarrasse la crypte des « hommes-os ». S'il est vaincu ou fuit, le personnage récupère le calice d'argent. Tobie libéré raconte avoir vu un squelette sortir de la crypte.",
+        "en": "Grisk and another goblin camp by the fire; Toby is tied to a pillar. The goblins are jittery and keep glancing at the crypt stair. If given the chance to talk, Grisk offers to give Toby and the chalice back if the character clears the crypt of the \"bone-men\". If he is defeated or flees, the character recovers the silver chalice. Once freed, Toby says he saw a skeleton come out of the crypt."
       },
+      "checks": [
+        { "action": { "fr": "Se glisser jusqu'à Tobie et le libérer", "en": "Sneaking up to Toby and freeing him" }, "check": { "fr": "Discrétion, DD 13", "en": "Stealth, DC 13" },
+          "roll": { "type": "request_check", "test": "Stealth", "dc": 13, "mode": "normal" },
+          "success": { "fr": "Tobie est libéré sans alerter les gobelins", "en": "Toby is freed without alerting the goblins" },
+          "failure": { "fr": "les gobelins le repèrent et attaquent (start_combat)", "en": "the goblins spot them and attack (start_combat)" } },
+        { "action": { "fr": "Négocier avec Grisk ou le convaincre", "en": "Negotiating with Grisk or convincing him" }, "check": { "fr": "Persuasion, DD 12", "en": "Persuasion, DC 12" },
+          "roll": { "type": "request_check", "test": "Persuasion", "dc": 12, "mode": "normal" },
+          "success": { "fr": "Grisk rend Tobie et le calice contre la promesse de nettoyer la crypte", "en": "Grisk hands over Toby and the chalice against the promise to clear the crypt" },
+          "failure": { "fr": "Grisk exige plus (de l'argent, une arme) ; une seconde erreur et il attaque", "en": "Grisk demands more (money, a weapon); one more blunder and he attacks" } },
+        { "action": { "fr": "Intimider les gobelins pour qu'ils fuient", "en": "Intimidating the goblins into fleeing" }, "check": { "fr": "Intimidation, DD 14", "en": "Intimidation, DC 14" },
+          "roll": { "type": "request_check", "test": "Intimidation", "dc": 14, "mode": "normal" },
+          "success": { "fr": "les gobelins fuient en laissant Tobie et le calice", "en": "the goblins flee, leaving Toby and the chalice" },
+          "failure": { "fr": "Grisk ricane et attaque (start_combat)", "en": "Grisk sneers and attacks (start_combat)" } }
+      ],
       "npcs": ["grisk", "toby"],
       "clues": [
         { "fr": "Grisk a volé le calice d'argent sur l'autel de la crypte : depuis, les morts se relèvent.", "en": "Grisk stole the silver chalice from the crypt's altar: since then, the dead have been rising." },
@@ -127,7 +174,8 @@
       ],
       "encounters": [
         {
-          "description": { "fr": "Si le personnage attaque ou est repéré en libérant Tobie : Grisk et son acolyte.", "en": "If the character attacks or is spotted while freeing Toby: Grisk and his crony." },
+          "name": { "fr": "Combat contre Grisk et son acolyte", "en": "Fight against Grisk and his crony" },
+          "description": { "fr": "Si le personnage attaque ou est repéré en libérant Tobie : Grisk (c'est le Combattant gobelin du combat) et son acolyte (le Sbire gobelin). Si Grisk meurt, le personnage trouve le calice sur son corps.", "en": "If the character attacks or is spotted while freeing Toby: Grisk (he is the fight's Goblin Warrior) and his crony (the Goblin Minion). If Grisk dies, the character finds the chalice on his body." },
           "foes": [ { "creature": "goblin-warrior", "count": 1, "distance": "near" }, { "creature": "goblin-minion", "count": 1, "distance": "near" } ]
         }
       ],
@@ -149,25 +197,41 @@
         "description": { "fr": "Un couloir voûté bordé de niches funéraires, puis une salle ronde où se dresse l'autel des morts, gravé d'épis de blé.", "en": "A vaulted corridor lined with burial niches, then a round chamber where the altar of the dead stands, carved with ears of wheat." }
       },
       "notes": {
-        "fr": "Dans le couloir, un squelette erre entre les niches ; il attaque tout vivant qui s'approche, sauf si le personnage se glisse derrière lui (Discrétion DD 13) ou le repousse par la foi (Religion DD 13, le squelette recule dans une niche et ne bouge plus). Dans la salle de l'autel, un zombi, le dernier gardien, se relève quand on entre. Si le calice est posé sur l'autel, un murmure de blé traverse la salle et les morts encore debout s'effondrent pour de bon. Sans le calice, la crypte reste agitée. Une offrande oubliée dort sous l'autel (Investigation DD 12). Le personnage peut prendre un Repos court avant de descendre, dans les ruines calmées.",
-        "en": "In the corridor, a skeleton wanders among the niches; it attacks any living creature that comes near, unless the character slips past it (Stealth DC 13) or turns it back through faith (Religion DC 13, the skeleton backs into a niche and stays still). In the altar chamber, a zombie, the last guardian, rises when someone enters. If the chalice is set on the altar, a murmur of wheat sweeps the chamber and the dead still standing collapse for good. Without the chalice, the crypt remains restless. A forgotten offering lies under the altar (Investigation DC 12). The character can take a Short Rest before going down, in the quieted ruins."
+        "fr": "Dans le couloir, un squelette erre entre les niches et attaque tout vivant qui s'approche. Dans la salle de l'autel, un zombi, le dernier gardien, se relève quand on entre. Si le calice est posé sur l'autel, un murmure de blé traverse la salle et les morts encore debout s'effondrent pour de bon. Sans le calice, la crypte reste agitée. Le personnage peut prendre un Repos court avant de descendre, dans les ruines calmées.",
+        "en": "In the corridor, a skeleton wanders among the niches and attacks any living creature that comes near. In the altar chamber, a zombie, the last guardian, rises when someone enters. If the chalice is set on the altar, a murmur of wheat sweeps the chamber and the dead still standing collapse for good. Without the chalice, the crypt remains restless. The character can take a Short Rest before going down, in the quieted ruins."
       },
+      "checks": [
+        { "action": { "fr": "Se glisser derrière le squelette du couloir", "en": "Slipping past the corridor skeleton" }, "check": { "fr": "Discrétion, DD 13", "en": "Stealth, DC 13" },
+          "roll": { "type": "request_check", "test": "Stealth", "dc": 13, "mode": "normal" },
+          "success": { "fr": "le personnage atteint la salle de l'autel sans combat", "en": "the character reaches the altar chamber without a fight" },
+          "failure": { "fr": "le squelette se retourne et attaque (start_combat)", "en": "the skeleton turns and attacks (start_combat)" } },
+        { "action": { "fr": "Repousser le squelette par la foi (prière, symbole sacré)", "en": "Turning the skeleton back through faith (prayer, holy symbol)" }, "check": { "fr": "Religion, DD 13", "en": "Religion, DC 13" },
+          "roll": { "type": "request_check", "test": "Religion", "dc": 13, "mode": "normal" },
+          "success": { "fr": "le squelette recule dans une niche et ne bouge plus", "en": "the skeleton backs into a niche and stays still" },
+          "failure": { "fr": "le squelette attaque (start_combat)", "en": "the skeleton attacks (start_combat)" } },
+        { "action": { "fr": "Fouiller sous l'autel", "en": "Searching under the altar" }, "check": { "fr": "Investigation, DD 12", "en": "Investigation, DC 12" },
+          "roll": { "type": "request_check", "test": "Investigation", "dc": 12, "mode": "normal" },
+          "success": { "fr": "une offrande oubliée : 15 po (give_money)", "en": "a forgotten offering: 15 GP (give_money)" },
+          "failure": { "fr": "rien que de la poussière", "en": "nothing but dust" } }
+      ],
       "clues": [
         { "fr": "L'autel porte l'inscription : « Que la moisson rende aux morts le repos ». Un creux en forme de calice y est vide.", "en": "The altar bears the inscription: \"May the harvest give the dead their rest\". A chalice-shaped hollow in it is empty." }
       ],
       "encounters": [
         {
+          "name": { "fr": "Combat contre le squelette", "en": "Fight against the skeleton" },
           "description": { "fr": "Le squelette du couloir, s'il n'est pas évité ou repoussé.", "en": "The corridor skeleton, unless avoided or turned back." },
           "foes": [ { "creature": "skeleton", "count": 1, "distance": "near" } ]
         },
         {
+          "name": { "fr": "Combat contre le zombi", "en": "Fight against the zombie" },
           "description": { "fr": "Le zombi gardien de la salle de l'autel, sauf si le calice est posé sur l'autel dès l'entrée.", "en": "The zombie guarding the altar chamber, unless the chalice is set on the altar right away." },
           "foes": [ { "creature": "zombie", "count": 1, "distance": "near" } ]
         }
       ],
       "rewards": {
-        "fr": "Calice replacé sur l'autel : 50 PX (award_xp) et take_item du calice. Offrande sous l'autel : 15 po (give_money). Un mort apaisé sans combat : ses PX (50) avec award_xp.",
-        "en": "Chalice back on the altar: 50 XP (award_xp) and take_item of the chalice. Offering under the altar: 15 GP (give_money). A dead creature laid to rest without a fight: its XP (50) with award_xp."
+        "fr": "Calice replacé sur l'autel : 50 PX (award_xp) et take_item du calice. Un mort apaisé sans combat : ses PX (50) avec award_xp.",
+        "en": "Chalice back on the altar: 50 XP (award_xp) and take_item of the chalice. A dead creature laid to rest without a fight: its XP (50) with award_xp."
       },
       "exits": [
         { "scene": "return", "when": { "fr": "Le personnage quitte la crypte et redescend vers le hameau.", "en": "The character leaves the crypt and heads back down to the hamlet." } }

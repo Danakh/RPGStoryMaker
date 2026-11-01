@@ -51,6 +51,12 @@ public interface IGameRules
     /// (e.g. the parameters of the system's combat action).
     /// </summary>
     LocalizedText DescribeFoe(AdventureFoe foe) => LocalizedText.Invariant($"{foe.Count} × {foe.Creature}");
+
+    /// <summary>
+    /// The system's GM action starting a fight against an adventure's foe (e.g. start_combat), with parameters in
+    /// <paramref name="language"/>; null when the system cannot start one (the GM then handles the fight itself).
+    /// </summary>
+    GmAction? FoeAction(AdventureFoe foe, Language language) => null;
 }
 
 /// <summary>A saved character, as listed when starting a game.</summary>
@@ -73,6 +79,9 @@ public interface ICharacterStore
 public interface IPlayerCharacter
 {
     string Name { get; }
+
+    /// <summary>The character died: the game is over (<see cref="GameEngine.IsOver"/>).</summary>
+    bool IsDead => false;
 
     /// <summary>Serialized state, stored in the game save.</summary>
     JsonElement Save();

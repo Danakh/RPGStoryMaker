@@ -42,6 +42,9 @@ public sealed record CharacterSheet
     public int CurrentHitPoints { get; init; }
     public int TemporaryHitPoints { get; init; }
 
+    /// <summary>The character died (third failed Death Saving Throw…): their game is over.</summary>
+    public bool Dead { get; init; }
+
     /// <summary>Hit Point Dice spent (Short Rests), regained by a Long Rest.</summary>
     public int ExpendedHitDice { get; init; }
 

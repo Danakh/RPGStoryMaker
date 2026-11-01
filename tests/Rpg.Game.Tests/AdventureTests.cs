@@ -27,6 +27,9 @@ public class AdventureTests
               "notes": { "fr": "Le meunier explique.", "en": "The miller explains." },
               "location": { "name": { "fr": "Moulin", "en": "Mill" }, "description": { "fr": "Un vieux moulin.", "en": "An old mill." } },
               "npcs": ["miller"],
+              "checks": [ { "action": { "fr": "Fouiller le moulin", "en": "Searching the mill" }, "check": { "fr": "Investigation, DD 10", "en": "Investigation, DC 10" },
+                            "roll": { "type": "roll", "dc": 10 },
+                            "success": { "fr": "des traces", "en": "tracks" } } ],
               "clues": [ { "fr": "Des traces mènent à la grotte.", "en": "Tracks lead to the cave." } ],
               "exits": [
                 { "scene": "woods", "when": { "fr": "Il part par les bois.", "en": "They go through the woods." } },
@@ -53,7 +56,9 @@ public class AdventureTests
 
     private static string Gm(string narration, params object[] actions) => JsonSerializer.Serialize(new { narration, actions });
 
-    private static object Next(string scene) => new { type = "next_scene", scene };
+    private static string GmIn(string scene, string narration, params object[] actions) => JsonSerializer.Serialize(new { narration, actions, scene });
+
+    private static string Schema(LlmRequest request) => request.JsonSchema!.Schema.GetRawText();
 
     [Fact]
     public void Sample_IsValid() => Assert.Empty(Sample.Validate(Rules));
@@ -117,19 +122,25 @@ public class AdventureTests
         Assert.Contains("### Scène en cours : Le village", system);
         Assert.Contains("- Jacques [amical] : Le meunier. Secret : Il a peur du noir.", system);
         Assert.Contains("Des traces mènent à la grotte.", system);
-        Assert.Contains("Il part par les bois. → next_scene « Les bois »", system);
-        Assert.Contains("next_scene", system);
+        Assert.Contains("Il part par les bois. → scene « Les bois »", system);
+        // The answer must say which scene the character is in: the current one or an exit.
+        Assert.Contains("\"scene\":{\"type\":\"string\",\"enum\":[\"Le village\",\"Les bois\",\"La grotte\"]}", Schema(request));
         Assert.DoesNotContain("Le rat attaque.", system);
         Assert.Contains("Le meunier appelle à l'aide.", request.Messages[1].Content);
+        Assert.Contains("- Fouiller le moulin → Investigation, DD 10. Réussite : des traces.", system);
         Assert.Contains("Aventure : scène « Le village »", request.Messages[^1].Content);
+        Assert.Contains("Champ « check » : l'action prévue que le joueur tente (même formulée autrement), sans raconter le résultat, sinon « aucun » : Fouiller le moulin → Investigation, DD 10.", request.Messages[^1].Content);
+        // The planned check comes first in the answer, so that the model decides before narrating.
+        Assert.StartsWith("{\"type\":\"object\",\"properties\":{\"check\":{\"type\":\"string\",\"enum\":[\"aucun\",\"Fouiller le moulin\"]}", Schema(request));
+        Assert.Contains("Il va droit à la grotte → scene « La grotte »", request.Messages[^1].Content);
     }
 
     [Fact]
-    public async Task NextScene_EndsTheSceneAndHasTheGmPresentTheNextOne()
+    public async Task AnExitInTheSceneField_EndsTheSceneAndHasTheGmPresentTheNextOne()
     {
         var provider = new ScriptedProvider([
-            Gm("Le moulin grince."),
-            Gm("Vous partez vers la grotte.", Next("La grotte")),
+            GmIn("Le village", "Le moulin grince."),
+            GmIn("La grotte", "Vous partez vers la grotte."),
             "Résumé du village.",
             Gm("La grotte est sombre.", new { type = "change_location", location = "Grotte", description = "Humide." }),
         ]);
@@ -153,16 +164,55 @@ public class AdventureTests
         Assert.Contains("Le rat attaque.", last.Messages[0].Content);
         Assert.Contains("2 × rat", last.Messages[0].Content);
         Assert.Contains("C'est la dernière scène", last.Messages[0].Content);
+        Assert.Equal(["La grotte", "(fin de l'aventure)"], AdventureActions.SceneChoices(Sample, engine.Session.Adventure!, Language.French)); // last scene: stay or conclude
         Assert.Contains("Nouvelle scène de l'aventure : « La grotte »", last.Messages[1].Content);
     }
 
     [Fact]
-    public async Task NextScene_TowardAnotherThanAnExit_IsSentBackForCorrection()
+    public async Task APlannedCheckNamedByTheGm_IsRequestedByTheEngine()
     {
         var provider = new ScriptedProvider([
-            Gm("Le moulin grince."),
-            Gm("Vous partez.", Next("Le village")),
-            Gm("Vous restez au moulin."),
+            GmIn("Le village", "Le moulin grince."),
+            JsonSerializer.Serialize(new { check = "Fouiller le moulin", narration = "Vous fouillez…", actions = Array.Empty<object>(), scene = "Le village" }),
+        ]);
+        var engine = new GameEngine(NewSession(), Rules, provider);
+        await engine.StartAsync();
+
+        var outcome = await engine.PlayAsync("Je cherche des traces autour du moulin.");
+
+        var pending = Assert.Single(outcome.PendingRolls);
+        Assert.DoesNotContain(outcome.Outputs, o => o.Kind == GameOutputKind.Narration); // narrated once the dice are rolled
+        Assert.Equal("roll", pending.Action.Type);
+        Assert.Equal(10, pending.Action.GetInt("dc"));
+        // The transcript keeps the field, so that the model sees its own choice.
+        Assert.Contains("\"check\":\"Fouiller le moulin\",\"narration\":\"\"", engine.Session.Story.CurrentScene.Transcript[^1].Content);
+    }
+
+    [Fact]
+    public async Task AnUnknownCheck_IsSentBackForCorrection()
+    {
+        var provider = new ScriptedProvider([
+            GmIn("Le village", "Le moulin grince."),
+            JsonSerializer.Serialize(new { check = "Danser", narration = "…", actions = Array.Empty<object>(), scene = "Le village" }),
+            GmIn("Le village", "Vous dansez."),
+        ]);
+        var engine = new GameEngine(NewSession(), Rules, provider);
+        await engine.StartAsync();
+
+        var outcome = await engine.PlayAsync("Je danse.");
+
+        Assert.Empty(outcome.PendingRolls);
+        Assert.Contains("« check » : « Danser » n'est pas un test prévu ; valeurs possibles : « aucun », « Fouiller le moulin ».", provider.Requests[^1].Messages[^1].Content);
+    }
+
+    [Fact]
+    public async Task ASceneThatIsNeitherCurrentNorAnExit_IsSentBackForCorrection()
+    {
+        // Servers without grammars may ignore the enum.
+        var provider = new ScriptedProvider([
+            GmIn("Le village", "Le moulin grince."),
+            GmIn("Le moulin", "Vous partez."),
+            GmIn("Le village", "Vous restez au moulin."),
         ]);
         var engine = new GameEngine(NewSession(), Rules, provider);
         await engine.StartAsync();
@@ -171,16 +221,15 @@ public class AdventureTests
 
         Assert.Equal("village", engine.Session.Adventure!.SceneId);
         var correction = provider.Requests[^1].Messages[^1].Content;
-        Assert.Contains("« Le village » n'est pas une suite de la scène « Le village »", correction);
-        Assert.Contains("« Les bois », « La grotte »", correction);
+        Assert.Contains("« scene » : « Le moulin » n'est pas une valeur possible (« Le village », « Les bois », « La grotte »).", correction);
     }
 
     [Fact]
     public async Task EndingTheFinalScene_CompletesTheAdventure()
     {
         var provider = new ScriptedProvider([
-            Gm("Le moulin grince."),
-            Gm("Vous partez vers la grotte.", Next("La grotte")),
+            GmIn("Le village", "Le moulin grince."),
+            GmIn("La grotte", "Vous partez vers la grotte."),
             "Résumé du village.",
             Gm("La grotte est sombre."),
             Gm("Le rat est mort, le meunier vous remercie.", new { type = "end_chapter", title = "Le rat du moulin" }),
@@ -198,13 +247,67 @@ public class AdventureTests
         Assert.Contains(outcome.Outputs, o => o.Text.French == "Aventure terminée : « Le rat du moulin »");
         Assert.Single(engine.Session.Log.OfType<AdventureCompleted>());
 
-        // Free play afterwards: the prompt no longer details scenes, next_scene is refused.
+        // Free play afterwards: the prompt no longer details scenes, the answer has no scene field.
         await engine.PlayAsync("Je me repose.");
         var system = provider.Requests[^1].Messages[0].Content;
         Assert.Contains("L'aventure écrite est terminée", system);
         Assert.DoesNotContain("Scène en cours", system);
-        Assert.Equal("L'aventure est terminée : il n'y a plus de scène suivante.",
-            AdventureActions.Resolve(GmAction.Create("next_scene", new { scene = "Les bois" }), Sample, engine.Session.Adventure).Error?.French);
+        Assert.DoesNotContain("\"scene\"", Schema(provider.Requests[^1]));
+        Assert.Equal(new AdventureActions.SceneChange(null, false, null), AdventureActions.Resolve("Les bois", Sample, engine.Session.Adventure));
+    }
+
+    [Fact]
+    public async Task ConcludingInTheSceneField_AsksForRewardsAndEndsTheChapter()
+    {
+        var provider = new ScriptedProvider([
+            GmIn("Le village", "Le moulin grince."),
+            GmIn("La grotte", "Vous partez vers la grotte."),
+            "Résumé du village.",
+            GmIn("La grotte", "La grotte est sombre."),
+            GmIn("(fin de l'aventure)", "Vous saluez le meunier."),
+            Gm("Le meunier vous paie ; le moulin tourne de nouveau.", new { type = "gain_gold", amount = 50 }),
+            "Résumé de la grotte.",
+            "Résumé du chapitre.",
+        ]);
+        var engine = new GameEngine(NewSession(), Rules, provider);
+        await engine.StartAsync();
+        await engine.PlayAsync("Je vais à la grotte.");
+
+        var outcome = await engine.PlayAsync("Je rentre et je dis au revoir au meunier.");
+
+        Assert.True(engine.Session.Adventure!.Completed);
+        Assert.Contains("L'aventure se conclut. Applique maintenant par des actions les récompenses", provider.Requests[^3].Messages[^1].Content);
+        Assert.Contains("Récompenses prévues : 50 pièces.", provider.Requests[^3].Messages[^1].Content);
+        Assert.Equal(50, ((FakeCharacter)engine.Character).Current.Gold);
+        Assert.Contains(outcome.Outputs, o => o.Text.French == "Fin du chapitre « Le rat du moulin ».");
+        Assert.Equal(2, engine.Session.Story.Chapters.Count);
+    }
+
+    [Fact]
+    public async Task ConcludingWithRewards_OnlyAsksForAnEpilogue()
+    {
+        var provider = new ScriptedProvider([
+            GmIn("Le village", "Le moulin grince."),
+            GmIn("La grotte", "Vous partez vers la grotte."),
+            "Résumé du village.",
+            GmIn("La grotte", "La grotte est sombre."),
+            JsonSerializer.Serialize(new { narration = "Le meunier vous paie.", actions = new object[] { new { type = "gain_gold", amount = 50 } }, scene = "(fin de l'aventure)" }),
+            Gm("Le moulin tourne de nouveau.", new { type = "gain_gold", amount = 50 }),
+            "Résumé de la grotte.",
+            "Résumé du chapitre.",
+        ]);
+        var engine = new GameEngine(NewSession(), Rules, provider);
+        await engine.StartAsync();
+        await engine.PlayAsync("Je vais à la grotte.");
+
+        await engine.PlayAsync("Je rentre chez le meunier.");
+
+        var epilogue = provider.Requests[^3];
+        Assert.Equal(GmResponse.NarrationSchema.Name, epilogue.JsonSchema?.Name);
+        Assert.Contains("ses récompenses sont appliquées", epilogue.Messages[^1].Content);
+        Assert.Equal(50, ((FakeCharacter)engine.Character).Current.Gold); // the epilogue's action is ignored
+        Assert.True(engine.Session.Adventure!.Completed);
+        Assert.Equal(2, engine.Session.Story.Chapters.Count);
     }
 
     [Fact]
@@ -239,7 +342,7 @@ public class AdventureTests
         await engine.StartAsync();
 
         Assert.Null(engine.Adventure);
-        Assert.DoesNotContain(engine.Actions, a => a.Type == AdventureActions.NextScene);
+        Assert.DoesNotContain("\"scene\"", Schema(provider.Requests[0]));
         Assert.DoesNotContain("## Aventure", provider.Requests[0].Messages[0].Content);
     }
 }

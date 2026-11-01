@@ -1,6 +1,6 @@
 // Démonstration de l'aventure écrite « Le sanctuaire du Gué-aux-Saules », sans modèle :
 // rpg play new Pip --llm mock --script systems/Srd521/scenarios/sanctuaire-fr.json --seed 4
-// Le MJ suit les scènes de l'aventure (next_scene) ; le personnage écarte le loup, négocie avec Grisk
+// Le MJ suit les scènes de l'aventure (champ « scene ») ; le personnage écarte le loup, négocie avec Grisk
 // puis ramène Tobie au hameau sans descendre dans la crypte (fin plus sombre). Les jets sont confirmés automatiquement.
 {
   "adventure": "willowford-shrine",
@@ -24,7 +24,8 @@
     // Le joueur part : passage à la scène 2.
     {
       "narration": "Berthe vous serre les mains, vous promet vingt-cinq pièces d'or et vous indique le sentier qui monte vers le nord. Vous quittez le hameau alors que le jour décline.",
-      "actions": [ { "type": "next_scene", "scene": "Le sentier des Ronces" } ]
+      "actions": [],
+      "scene": "Le sentier des Ronces"
     },
     "Pip arriva au Gué-aux-Saules et rencontra Berthe Moulard, la meunière, dont le fils Tobie avait disparu vers la colline du sanctuaire. Pip promit de le retrouver contre vingt-cinq pièces d'or et partit aussitôt.",
     {
@@ -46,9 +47,9 @@
     {
       "narration": "Le loup saisit la viande au vol et disparaît dans les fourrés. Le sentier est libre ; au sommet de la colline, une lueur de feu de camp danse entre des murs en ruine.",
       "actions": [
-        { "type": "award_xp", "amount": 50, "reason": "loup écarté sans combat" },
-        { "type": "next_scene", "scene": "Les ruines du sanctuaire" }
-      ]
+        { "type": "award_xp", "amount": 50, "reason": "loup écarté sans combat" }
+      ],
+      "scene": "Les ruines du sanctuaire"
     },
     "Sur le sentier des Ronces, Pip trouva la fronde de Tobie puis écarta un loup affamé en lui lançant de la nourriture, avant d'atteindre le sommet de la colline.",
     {
@@ -73,7 +74,8 @@
     },
     {
       "narration": "Grisk vous regarde partir en grommelant. Tobie, encore tremblant, vous suit sur le sentier qui redescend vers les lumières du hameau.",
-      "actions": [ { "type": "next_scene", "scene": "Le retour au Gué-aux-Saules" } ]
+      "actions": [],
+      "scene": "Le retour au Gué-aux-Saules"
     },
     "Dans les ruines du sanctuaire, Pip négocia avec Grisk, le chef gobelin, qui libéra Tobie et lui remit un calice d'argent contre la promesse de débarrasser la crypte de ses morts. Pip redescendit d'abord vers le hameau avec Tobie.",
     {

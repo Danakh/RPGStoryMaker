@@ -165,7 +165,11 @@ public sealed class Srd521Encounter : IEncounter
         var sheet = Magic.Spellcasting.EndShortEffects(Fight.ResultingSheet);
         if (Fight.Outcome == CombatOutcome.Victory)
             sheet = sheet with { Experience = sheet.Experience + Fight.ExperienceEarned };
+        if (Fight.Player.Dead)
+            sheet = sheet with { Dead = true };
         _character.Update(sheet);
+        if (Fight.Outcome == CombatOutcome.Victory)
+            _character.FightWon(Fight.ExperienceEarned);
     }
 
     public LocalizedText Report => LocalizedText.Create(l =>

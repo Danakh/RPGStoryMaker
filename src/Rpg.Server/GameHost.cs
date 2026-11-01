@@ -171,7 +171,8 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
             engine.Encounter is { } encounter ? Encounter(encounter, language) : null,
             engine.Adventure is { } adventure && session.Adventure is { } progress
                 ? new AdventureProgressDto(adventure.Title[language], progress.Visited.Count, adventure.Scenes.Count, progress.Completed)
-                : null);
+                : null,
+            engine.IsOver);
     }
 
     private static CharacterViewDto Sheet(CharacterView view, Language l) => new(

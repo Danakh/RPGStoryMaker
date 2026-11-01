@@ -22,10 +22,20 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
 
     public string Name => Sheet.Name;
 
+    public bool IsDead => Sheet.Dead;
+
     public JsonElement Save() => JsonSerializer.SerializeToElement(Sheet, CharacterSheetJson.Options);
 
     /// <summary>Called by an encounter when it ends.</summary>
     internal void Update(CharacterSheet sheet) => Sheet = sheet;
+
+    /// <summary>
+    /// XP of the fight just won, already added by the engine: until the next applied action, an award_xp of that amount
+    /// is the GM granting it twice (small models do, despite the report). It is refused once.
+    /// </summary>
+    private int? _fightExperience;
+
+    internal void FightWon(int experience) => _fightExperience = experience;
 
     private CharacterStats Stats()
     {
@@ -240,6 +250,14 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
             case AwardXp:
                 if (action.GetInt("amount") is not >= 1)
                     return Invalid("amount", action.GetInt("amount")?.ToString());
+                if (action.GetInt("amount") == _fightExperience)
+                {
+                    // Refused once: if the GM insists, the award is deliberate.
+                    var experience = _fightExperience;
+                    _fightExperience = null;
+                    return new($"Les {experience} PX de ce combat ont déjà été attribués par le moteur : retire cette action award_xp.",
+                        $"The {experience} XP of this fight were already awarded by the engine: remove this award_xp action.");
+                }
                 return null;
 
             case StartCombat:
@@ -274,6 +292,7 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
     {
         if (Validate(action) is { } error)
             return new GmActionRejected(error);
+        _fightExperience = null;
 
         switch (action.Type)
         {
@@ -479,7 +498,7 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
         int d20 = random.NextInt(1, 20);
         bool resisted = d20 >= dc;
         var outcome = LocalizedText.Create(l => label[l] + l.Pick(
-            $" : jet de sauvegarde de {RulesText.Name(ability)[l]} de {target} : [{d20}] contre DD {dc} → {(resisted ? "RÉUSSITE, le sort n’a pas d’effet" : "ÉCHEC, le sort fait effet")}.",
+            $" : jet de sauvegarde {RulesText.OfAbility(ability)} de {target} : [{d20}] contre DD {dc} → {(resisted ? "RÉUSSITE, le sort n’a pas d’effet" : "ÉCHEC, le sort fait effet")}.",
             $": {target}'s {RulesText.Name(ability)[l]} saving throw: [{d20}] vs DC {dc} → {(resisted ? "SUCCESS, the spell has no effect" : "FAILURE, the spell takes effect")}."));
         var report = LocalizedText.Create(l => outcome[l] + $" {spell.Description[l]}");
         return new GmRollResolution(outcome, report, !resisted);
@@ -561,18 +580,18 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
             {
                 var a = Skills.AbilityOf(s);
                 return (D20TestSpec.Check(s, dc) with { Situational = mode }, LocalizedText.Create(l => l.Pick(
-                    $"Test de {RulesText.Name(a)[l]} ({RulesText.Name(s)[l]})",
+                    $"Test {RulesText.OfAbility(a)} ({RulesText.Name(s)[l]})",
                     $"{RulesText.Name(a)[l]} ({RulesText.Name(s)[l]}) check")));
             }
             return (D20TestSpec.Check(ability, dc) with { Situational = mode }, LocalizedText.Create(l => l.Pick(
-                $"Test de {RulesText.Name(ability)[l]}",
+                $"Test {RulesText.OfAbility(ability)}",
                 $"{RulesText.Name(ability)[l]} check")));
         }
 
         RulesText.TryParseAbility(action.GetString("ability"), out var saveAbility);
         TryParseAgainst(action.GetString("against"), out var against);
         return (D20TestSpec.Save(saveAbility, dc) with { Situational = mode, Against = against }, LocalizedText.Create(l => l.Pick(
-            $"Jet de sauvegarde de {RulesText.Name(saveAbility)[l]}",
+            $"Jet de sauvegarde {RulesText.OfAbility(saveAbility)}",
             $"{RulesText.Name(saveAbility)[l]} saving throw")));
     }
 

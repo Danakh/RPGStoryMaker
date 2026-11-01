@@ -160,6 +160,11 @@ public static class PlayCommands
         bool showStatus = true;
         while (true)
         {
+            if (engine.IsOver)
+            {
+                Console.WriteLine(l.Pick($"Partie terminée : {engine.Character.Name} a succombé.", $"Game over: {engine.Character.Name} is dead."));
+                break;
+            }
             if (engine.Encounter is { } encounter && showStatus)
             {
                 Console.WriteLine(encounter.Status[l]);

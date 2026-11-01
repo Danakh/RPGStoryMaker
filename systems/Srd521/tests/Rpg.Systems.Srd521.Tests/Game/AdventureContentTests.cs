@@ -24,6 +24,31 @@ public class AdventureContentTests
             Assert.Empty(adventure.Validate(Rules));
     }
 
+    /// <summary>Every planned roll is a valid action of the system, in both languages of the game.</summary>
+    [Fact]
+    public void PlannedRolls_AreValidActions()
+    {
+        var character = Rules.CreateCharacter(Pip());
+        foreach (var adventure in Rules.Adventures)
+        {
+            foreach (var scene in adventure.Scenes)
+            {
+                Assert.All(scene.Checks, check => Assert.NotNull(check.Roll));
+                foreach (var language in new[] { Language.French, Language.English })
+                {
+                    var progress = new Rpg.Game.Adventures.AdventureProgress { AdventureId = adventure.Id, SceneId = scene.Id };
+                    foreach (var check in scene.Checks)
+                    {
+                        var (roll, error) = AdventureActions.PlannedRoll(check.Action[language], adventure, progress, Rules.Actions(language), language);
+                        Assert.Null(error);
+                        Assert.Null(character.Validate(roll!));
+                        Assert.Equal(check.Action[language], roll!.GetString("reason"));
+                    }
+                }
+            }
+        }
+    }
+
     /// <summary>A lone character of the adventure's level must survive every planned fight: at most the High XP budget.</summary>
     [Fact]
     public void Encounters_FitTheBudgetOfALoneCharacter()
@@ -62,9 +87,32 @@ public class AdventureContentTests
             if (scene.Id == "forest")
                 Assert.Contains(wolf, prompt);
         }
-        // The next_scene enum lists the scene titles in the game language.
-        var next = engine.Actions.Single(a => a.Type == AdventureActions.NextScene);
-        Assert.Contains(adventure.Scenes[1].Title[language], next.Parameters[0].Schema.ToJsonString(new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
+        // The scene choices are titles in the game language.
+        session.Adventure!.SceneId = "inn";
+        Assert.Equal([adventure.Scenes[0].Title[language], adventure.Scenes[1].Title[language]], AdventureActions.SceneChoices(adventure, session.Adventure, language));
+    }
+
+    /// <summary>The GM names a planned fight in the "fight" field: the engine starts it with the adventure's foes.</summary>
+    [Fact]
+    public async Task APlannedFightNamedByTheGm_IsStartedByTheEngine()
+    {
+        var adventure = Rules.Adventures.Single(a => a.Id == "willowford-shrine");
+        var session = GameSession.Create("fight", "Combat", Rules, Rules.CreateCharacter(Pip()), Language.French, seed: 5, adventure: adventure);
+        session.Adventure!.SceneId = "forest";
+        var wolf = adventure.FindScene("forest")!.Encounters[0].Label.French;
+        var provider = new ScriptedProvider([
+            System.Text.Json.JsonSerializer.Serialize(new { check = "aucun", fight = wolf, narration = "Votre flèche touche le loup en plein cœur !", actions = Array.Empty<object>(), scene = "Le sentier des Ronces" }),
+        ]);
+        var engine = new GameEngine(session, Rules, provider, options: new GameEngineOptions { NarrateEncounterHighlights = false });
+
+        var outcome = await engine.PlayAsync("Je tire une flèche sur le loup.");
+
+        Assert.NotNull(engine.Encounter);
+        Assert.Contains(outcome.Outputs, o => o.Text.French == "Combat : Loup (proche (9 m))");
+        Assert.DoesNotContain(outcome.Outputs, o => o.Kind == GameOutputKind.Narration); // the outcome is the engine's
+        var schema = provider.Requests[0].JsonSchema!.Schema.GetRawText();
+        Assert.Contains("\"fight\"", schema);
+        Assert.Contains("\"check\"", schema);
     }
 
     /// <summary>The demo scenario of the first adventure, played end to end without a model.</summary>
@@ -136,5 +184,87 @@ public class AdventureContentTests
         while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Rpg.slnx")))
             directory = directory.Parent;
         return directory?.FullName ?? throw new InvalidOperationException("Repository root not found.");
+    }
+}
+
+/// <summary>The death of the player character ends the game.</summary>
+public class CharacterDeathTests
+{
+    private sealed class DeathGm : ILlmProvider
+    {
+        private int _calls;
+
+        public List<LlmRequest> Requests { get; } = [];
+
+        public Task<LlmResponse> CompleteAsync(LlmRequest request, CancellationToken cancellationToken = default)
+        {
+            Requests.Add(request);
+            var content = _calls++ == 0
+                ? """{ "narration": "Des gobelins surgissent.", "actions": [ { "type": "start_combat", "monster": "Combattant gobelin", "count": 4, "distance": "au contact" } ] }"""
+                : """{ "narration": "Ainsi finit le voyage.", "actions": [] }""";
+            return Task.FromResult(new LlmResponse(content, "stop", null));
+        }
+
+        public IAsyncEnumerable<string> StreamAsync(LlmRequest request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<string>> ListModelsAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<string>>([]);
+    }
+
+    [Fact]
+    public async Task ADeadCharacter_EndsTheGame()
+    {
+        var rules = Srd521GameRules.Instance;
+        // The first seed (deterministic) where a 1-HP Fighter dies against four goblins.
+        for (ulong seed = 1; seed <= 60; seed++)
+        {
+            var sheet = Combat.FightTests.Thorin() with { CurrentHitPoints = 1 };
+            var session = GameSession.Create("death", "Mort", rules, rules.CreateCharacter(sheet), Language.French, seed);
+            var gm = new DeathGm();
+            var engine = new GameEngine(session, rules, gm, options: new GameEngineOptions { NarrateEncounterHighlights = false });
+            var outputs = new List<GameOutput>((await engine.PlayAsync("J'avance.")).Outputs);
+            for (int i = 0; i < 30 && engine.Encounter is not null; i++)
+                outputs.AddRange((await engine.ActAsync("end")).Outputs);
+            if (!engine.IsOver)
+                continue;
+
+            Assert.True(((Srd521PlayerCharacter)rules.LoadCharacter(session.Character)).Sheet.Dead);
+            Assert.Contains("a succombé : la partie est terminée", gm.Requests[^1].Messages[^2].Content + gm.Requests[^1].Messages[^1].Content);
+            Assert.Equal(GmResponse.NarrationSchema.Name, gm.Requests[^1].JsonSchema?.Name);
+            Assert.Equal("Partie terminée : Thorin a succombé.", outputs[^1].Text.French);
+            Assert.Single(session.Log.OfType<CharacterDied>());
+            var ex = await Assert.ThrowsAsync<LocalizedException>(() => engine.PlayAsync("Je me relève."));
+            Assert.Equal("Partie terminée : Thorin a succombé.", ex.Text.French);
+            Assert.True(new GameEngine(GameRepository.Deserialize(GameRepository.Serialize(session)), rules, gm).IsOver);
+            return;
+        }
+        Assert.Fail("No seed killed the character.");
+    }
+}
+
+public class FightExperienceTests
+{
+    [Fact]
+    public async Task TheGm_CannotAwardTheXpOfAFightTwice()
+    {
+        var rules = Srd521GameRules.Instance;
+        var session = GameSession.Create("xp", "PX", rules, rules.CreateCharacter(Combat.FightTests.Thorin()), Language.French, 3);
+        var provider = new ScriptedProvider([
+            """{ "narration": "Deux gobelins surgissent.", "actions": [ { "type": "start_combat", "monster": "Combattant gobelin", "count": 2, "distance": "au contact" } ] }""",
+            """{ "narration": "Victoire !", "actions": [ { "type": "award_xp", "amount": 100, "reason": "combat" } ] }""",
+            """{ "narration": "Victoire !", "actions": [] }""",
+            """{ "narration": "Bien joué.", "actions": [ { "type": "award_xp", "amount": 100, "reason": "quête" } ] }""",
+        ]);
+        var engine = new GameEngine(session, rules, provider, options: new GameEngineOptions { NarrateEncounterHighlights = false });
+        await engine.PlayAsync("J'avance.");
+        for (int i = 0; i < 30 && engine.Encounter is not null; i++)
+            await engine.ActAsync("auto");
+
+        var thorin = (Srd521PlayerCharacter)engine.Character;
+        Assert.Equal(100, thorin.Sheet.Experience);
+        Assert.Contains("Les 100 PX de ce combat ont déjà été attribués", provider.Requests[^1].Messages[^1].Content);
+
+        // Later, an award of the same amount is legitimate.
+        await engine.PlayAsync("Je ramène la tête du chef au village.");
+        Assert.Equal(200, thorin.Sheet.Experience);
     }
 }

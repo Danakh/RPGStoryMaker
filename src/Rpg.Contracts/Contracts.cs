@@ -123,7 +123,8 @@ public sealed record GameStateDto(
     IReadOnlyList<GameOutputDto> History,
     IReadOnlyList<string> PendingRolls,
     EncounterDto? Encounter,
-    AdventureProgressDto? Adventure = null);
+    AdventureProgressDto? Adventure = null,
+    bool IsOver = false);
 
 /// <summary>The player's text: an action or a line of their character, or a command during an encounter.</summary>
 public sealed record PlayerInputRequest(string Text);
