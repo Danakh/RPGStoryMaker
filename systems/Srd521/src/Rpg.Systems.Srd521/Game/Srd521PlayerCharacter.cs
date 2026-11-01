@@ -9,6 +9,7 @@ using Rpg.Systems.Srd521.Checks;
 using Rpg.Systems.Srd521.Combat;
 using Rpg.Systems.Srd521.Conditions;
 using Rpg.Systems.Srd521.Definitions;
+using Rpg.Systems.Srd521.Magic;
 using Rpg.Systems.Srd521.Text;
 using static Rpg.Systems.Srd521.Game.Srd521GameRules;
 
@@ -261,6 +262,9 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
                     ? Rests.CannotRest(Sheet, kind)
                     : Invalid("kind", action.GetString("kind"));
 
+            case CastSpell:
+                return PlanCast(action, out _, out _);
+
             default:
                 throw new ArgumentException($"Not an SRD 5.2.1 action: {action.Type}.", nameof(action));
         }
@@ -339,6 +343,14 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
                     + (group.Count > 1 ? $"{group.Count} × " : "") + monster.Name[l] + $" ({group.Range.Name()[l]})"));
             }
 
+            case CastSpell:
+            {
+                PlanCast(action, out var plan, out bool self);
+                if (CastNeedsRoll(plan!.Spell.Spell))
+                    return new GmRollRequired(LocalizedText.Create(l => l.Pick("Sort : ", "Spell: ") + CastLabel(plan, action.GetText("target"), self)[l]));
+                return CastWithoutRoll(plan, action.GetText("target"), self);
+            }
+
             case Rest:
             {
                 var stats = Stats();
@@ -363,6 +375,116 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
         }
     }
 
+    /// <summary>Checks a cast_spell action: known spell, cost, and an effect that can be resolved outside a fight.</summary>
+    private LocalizedText? PlanCast(GmAction action, out CastPlan? plan, out bool self)
+    {
+        plan = null;
+        self = IsSelf(action.GetText("target"));
+        var stats = Stats();
+        if (Spellcasting.Find(catalog, action.GetString("spell")) is not { } spell)
+            return LocalizedText.Create(l => l.Pick($"Sort inconnu « {action.GetString("spell")} ». Sorts disponibles : {Spellcasting.Castable(stats, l)}.",
+                $"Unknown spell \"{action.GetString("spell")}\". Available spells: {Spellcasting.Castable(stats, l)}."));
+        if (ParseCastMode(action.GetString("mode")) is not { } ritual)
+            return Invalid("mode", action.GetString("mode"));
+        if (Sheet.CurrentHitPoints == 0)
+            return new($"{Sheet.Name} est à 0 point de vie et ne peut pas lancer de sort.", $"{Sheet.Name} is at 0 Hit Points and cannot cast spells.");
+        if (spell.CastingTime == SpellCastingTime.Reaction)
+            return LocalizedText.Create(l => l.Pick($"{spell.Name[l]} se lance en Réaction, pendant un combat.", $"{spell.Name[l]} is cast as a Reaction, during a fight."));
+        bool offensive = spell.Effect is SpellAttackEffect or SpellMissilesEffect or SpellSaveEffect { Damage: not null } or SpellSaveEffect { Area: not SpellArea.Single };
+        if (offensive)
+            return LocalizedText.Create(l => l.Pick(
+                $"{spell.Name[l]} est un sort offensif : lancez le combat avec start_combat, le joueur le lancera avec les commandes de combat.",
+                $"{spell.Name[l]} is an offensive spell: start the fight with start_combat; the player casts it with the combat commands."));
+        if (self && spell.Effect is SpellSpecialEffect { Id: "stabilize" or "command" or "sleep" } or SpellSaveEffect)
+            return LocalizedText.Create(l => l.Pick($"{spell.Name[l]} vise une autre créature.", $"{spell.Name[l]} targets another creature."));
+        try
+        {
+            plan = Spellcasting.Plan(stats, spell, ritual);
+            return null;
+        }
+        catch (LocalizedException ex)
+        {
+            return ex.Text;
+        }
+    }
+
+    /// <summary>Spells whose outcome needs dice: healing, or a creature's saving throw.</summary>
+    private static bool CastNeedsRoll(SpellDefinition spell) =>
+        spell.Effect is SpellHealEffect or SpellSaveEffect or SpellSpecialEffect { Id: "command" or "sleep" };
+
+    private bool IsSelf(string? target) =>
+        target is null || SameName(target, SelfTarget.French) || SameName(target, SelfTarget.English)
+        || RulesText.Normalize(target) is "soi" or "moi" or "moimeme" or "self" or "myself" or "me" || SameName(target, Sheet.Name);
+
+    private static bool? ParseCastMode(string? text) =>
+        text is null ? null : CastModes.Where(m => SameName(text, m.Label.French) || SameName(text, m.Label.English)).Select(m => (bool?)m.Ritual).FirstOrDefault();
+
+    private LocalizedText CastLabel(CastPlan plan, string? target, bool self) => LocalizedText.Create(l =>
+        $"{plan.Spell.Spell.Name[l]} ({plan.CostText[l]})" + (self ? "" : l.Pick($" sur {target}", $" on {target}")));
+
+    /// <summary>Casts a spell without dice: the cost is paid, a lasting effect is recorded, the GM gets the description.</summary>
+    private GmActionResult CastWithoutRoll(CastPlan plan, string? target, bool self)
+    {
+        Sheet = Spellcasting.Cast(Sheet, plan);
+        var spell = plan.Spell.Spell;
+        var effect = spell.Effect is SpellSpecialEffect special ? special.Id switch
+        {
+            "guidance" when self => new LocalizedText(" Assistance : +1d4 au prochain test de caractéristique.", " Guidance: +1d4 to the next ability check."),
+            "mage-armor" when self => LocalizedText.Create(l => l.Pick($" CA {Stats().ArmorClass.Total}.", $" AC {Stats().ArmorClass.Total}.")),
+            "shield-of-faith" when self => LocalizedText.Create(l => l.Pick($" CA {Stats().ArmorClass.Total}.", $" AC {Stats().ArmorClass.Total}.")),
+            "bless" when self => new LocalizedText(" Bénédiction : +1d4 aux jets d’attaque et de sauvegarde.", " Bless: +1d4 to attack rolls and saving throws."),
+            "goodberry" => new LocalizedText(" Dix baies : chacune rend 1 point de vie (action Bonus) et nourrit pour une journée.", " Ten berries: each restores 1 Hit Point (Bonus Action) and nourishes for a day."),
+            _ => LocalizedText.Empty,
+        } : LocalizedText.Empty;
+        if (spell.Effect is SpellSpecialEffect { Id: "goodberry" })
+            Sheet = Sheet with { Inventory = Add(Sheet.Inventory, "goodberry", 10) };
+        var note = LocalizedText.Create(l => l.Pick("Sort lancé : ", "Spell cast: ") + CastLabel(plan, target, self)[l] + "." + effect[l]);
+        var report = LocalizedText.Create(l => note[l] + $" {spell.Description[l]}");
+        return new GmActionApplied(note, report);
+    }
+
+    /// <summary>Rolls a spell with dice (healing, a creature's save) outside a fight, after the player confirmed.</summary>
+    private GmRollResolution CastWithRoll(GmAction action, IRandomSource random)
+    {
+        PlanCast(action, out var plan, out bool self);
+        var stats = Stats();
+        var spell = plan!.Spell.Spell;
+        var target = action.GetText("target");
+        var label = CastLabel(plan, target, self);
+        Sheet = Spellcasting.Cast(Sheet, plan);
+
+        if (spell.Effect is SpellHealEffect heal)
+        {
+            var roll = new Core.Dice.DiceRoller(random).Roll(Core.Dice.DiceExpression.Parse(heal.Dice));
+            int modifier = heal.AddModifier ? stats.AbilityModifier(plan.Spell.Ability) : 0;
+            int amount = Math.Max(0, roll.Total + modifier);
+            int healed = amount;
+            if (self)
+            {
+                healed = Math.Min(amount, stats.MaxHitPoints - Sheet.CurrentHitPoints);
+                Sheet = Sheet with { CurrentHitPoints = Sheet.CurrentHitPoints + healed };
+                if (healed > 0 && Sheet.ActiveConditions.Contains(Condition.Unconscious))
+                    Sheet = Sheet with { ActiveConditions = Sheet.ActiveConditions.Where(c => c != Condition.Unconscious).ToList() };
+            }
+            var dice = string.Join(", ", roll.Terms.SelectMany(t => t.Dice).Select(d => d.Value));
+            var detail = LocalizedText.Create(l => label[l] + l.Pick(" : ", ": ") + $"{heal.Dice} [{dice}] {RulesText.Signed(modifier)} = {amount}"
+                + (self ? l.Pick($" → +{healed} PV ({Sheet.CurrentHitPoints}/{stats.MaxHitPoints}).", $" → +{healed} HP ({Sheet.CurrentHitPoints}/{stats.MaxHitPoints}).")
+                        : l.Pick($" points de vie rendus à {target}.", $" Hit Points restored to {target}.")));
+            return new GmRollResolution(detail, detail, null);
+        }
+
+        // A creature's saving throw (Charm Person, Command, Sleep): NPCs have no statistics, they save with +0.
+        var ability = spell.Effect is SpellSaveEffect save ? save.Ability : Abilities.Ability.Wisdom;
+        int dc = stats.SpellSaveDc(plan.Spell.Ability);
+        int d20 = random.NextInt(1, 20);
+        bool resisted = d20 >= dc;
+        var outcome = LocalizedText.Create(l => label[l] + l.Pick(
+            $" : jet de sauvegarde de {RulesText.Name(ability)[l]} de {target} : [{d20}] contre DD {dc} → {(resisted ? "RÉUSSITE, le sort n’a pas d’effet" : "ÉCHEC, le sort fait effet")}.",
+            $": {target}'s {RulesText.Name(ability)[l]} saving throw: [{d20}] vs DC {dc} → {(resisted ? "SUCCESS, the spell has no effect" : "FAILURE, the spell takes effect")}."));
+        var report = LocalizedText.Create(l => outcome[l] + $" {spell.Description[l]}");
+        return new GmRollResolution(outcome, report, !resisted);
+    }
+
     private static LocalizedText RestText(RestKind kind, RestResult result) =>
         LocalizedText.Create(l => kind.Name()[l] + l.Pick(" terminé.\n", " finished.\n") + result.Text[l]);
 
@@ -375,8 +497,11 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
 
     public GmRollResolution Roll(GmAction action, IRandomSource random)
     {
-        if (action.Type is not (RequestCheck or RequestSave or Rest) || Validate(action) is not null)
+        if (action.Type is not (RequestCheck or RequestSave or Rest or CastSpell) || Validate(action) is not null)
             throw new ArgumentException($"Not a valid roll request: {action.Arguments.GetRawText()}.", nameof(action));
+
+        if (action.Type == CastSpell)
+            return CastWithRoll(action, random);
 
         if (action.Type == Rest)
         {
@@ -387,7 +512,16 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
         }
 
         var (spec, label) = BuildSpec(action);
-        var result = D20TestResolver.Resolve(Stats().BuildTest(spec), random);
+        var setup = Stats().BuildTest(spec);
+        // Guidance: +1d4 to the next ability check, then it ends. Bless: +1d4 to saving throws while it lasts.
+        if (action.Type == RequestCheck && Sheet.ActiveSpells.Contains("guidance"))
+        {
+            setup.AddModifier(new("Assistance", "Guidance"), random.NextInt(1, 4));
+            Sheet = Spellcasting.EndEffect(Sheet, "guidance");
+        }
+        if (action.Type == RequestSave && Sheet.ActiveSpells.Contains("bless"))
+            setup.AddModifier(new("Bénédiction", "Bless"), random.NextInt(1, 4));
+        var result = D20TestResolver.Resolve(setup, random);
         var reason = action.GetText("reason");
         var detail = D20TestText.Describe(result, label);
         var report = LocalizedText.Create(l =>

@@ -221,11 +221,18 @@ public static class CharacterEvaluator
             }
             parts.AddRange(armoredBonuses.Select(b => new D20Modifier(b.Source, b.Bonus)));
         }
+        else if (stats.Sheet.ActiveSpells.Contains("mage-armor"))
+        {
+            parts.Add(new D20Modifier(new("Armure du mage", "Mage Armor"), 13));
+            parts.Add(new D20Modifier(dexLabel, dex));
+        }
         else
         {
             parts.Add(new D20Modifier(RulesText.Unarmored, 10));
             parts.Add(new D20Modifier(dexLabel, dex));
         }
+        if (stats.Sheet.ActiveSpells.Contains("shield-of-faith"))
+            parts.Add(new D20Modifier(new("Bouclier de la foi", "Shield of Faith"), 2));
 
         if (stats.EquippedShield is { } shield)
         {

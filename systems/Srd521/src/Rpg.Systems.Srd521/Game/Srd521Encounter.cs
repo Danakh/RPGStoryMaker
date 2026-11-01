@@ -149,7 +149,8 @@ public sealed class Srd521Encounter : IEncounter
         if (_applied)
             return;
         _applied = true;
-        var sheet = Fight.ResultingSheet;
+        // Effects lasting about a minute (Bless, Shield of Faith…) end with the fight.
+        var sheet = Magic.Spellcasting.EndShortEffects(Fight.ResultingSheet);
         if (Fight.Outcome == CombatOutcome.Victory)
             sheet = sheet with { Experience = sheet.Experience + Fight.ExperienceEarned };
         _character.Update(sheet);

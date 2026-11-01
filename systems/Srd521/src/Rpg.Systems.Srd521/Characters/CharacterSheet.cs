@@ -48,6 +48,9 @@ public sealed record CharacterSheet
     /// <summary>Expended uses of limited-use features (e.g. "second-wind"), restored by rests.</summary>
     public IReadOnlyDictionary<string, int> ExpendedUses { get; init; } = new Dictionary<string, int>();
 
+    /// <summary>Spells with a lasting effect (Mage Armor, Bless, Guidance…), by id; see <c>Magic.Spellcasting</c>.</summary>
+    public IReadOnlyList<string> ActiveSpells { get; init; } = [];
+
     public IReadOnlyList<Condition> ActiveConditions { get; init; } = [];
     public int ExhaustionLevel { get; init; }
 

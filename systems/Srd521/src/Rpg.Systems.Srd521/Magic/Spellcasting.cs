@@ -1,0 +1,123 @@
+using Rpg.Localization;
+using Rpg.Systems.Srd521.Characters;
+using Rpg.Systems.Srd521.Definitions;
+using Rpg.Systems.Srd521.Text;
+
+namespace Rpg.Systems.Srd521.Magic;
+
+/// <summary>What casting a spell costs.</summary>
+public enum CastCost
+{
+    /// <summary>A cantrip.</summary>
+    Cantrip,
+    /// <summary>A ritual: 10 minutes longer, no spell slot.</summary>
+    Ritual,
+    /// <summary>Magic Initiate's cast without a spell slot (once per Long Rest).</summary>
+    FreeCast,
+    /// <summary>A spell slot of the spell's level.</summary>
+    Slot,
+}
+
+/// <summary>A spell the character is able to cast now, and what it costs.</summary>
+public sealed record CastPlan(CharacterSpell Spell, CastCost Cost)
+{
+    public LocalizedText CostText => Cost switch
+    {
+        CastCost.Cantrip => new("sort mineur", "cantrip"),
+        CastCost.Ritual => new("rituel, sans emplacement (10 minutes de plus)", "ritual, no spell slot (10 more minutes)"),
+        CastCost.FreeCast => new("sans emplacement (une fois par Repos long)", "no spell slot (once per Long Rest)"),
+        _ => LocalizedText.Create(l => l.Pick($"emplacement du niveau {Spell.Spell.Level}", $"level {Spell.Spell.Level} spell slot")),
+    };
+}
+
+/// <summary>
+/// Casting rules shared by exploration (GM action) and fights: which spell, whether it can be cast, what it costs,
+/// and the lasting effects kept on the sheet (<see cref="CharacterSheet.ActiveSpells"/>, one Concentration spell at a time).
+/// </summary>
+public static class Spellcasting
+{
+    /// <summary>Spells whose effect lasts and is tracked on the sheet once cast.</summary>
+    public static readonly IReadOnlySet<string> LastingEffects = new HashSet<string> { "bless", "shield-of-faith", "mage-armor", "guidance", "resistance", "sanctuary", "shillelagh" };
+
+    /// <summary>Lasting effects that survive a Short Rest and the end of a fight (Mage Armor: 8 hours).</summary>
+    public static readonly IReadOnlySet<string> LongEffects = new HashSet<string> { "mage-armor" };
+
+    /// <summary>A spell of the catalog by id or name in either language (case, accents and spacing ignored).</summary>
+    public static SpellDefinition? Find(RulesCatalog catalog, string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return null;
+        var key = RulesText.Normalize(text);
+        return catalog.Spells.Values.FirstOrDefault(s => s.Id == text || RulesText.Normalize(s.Id) == key
+            || RulesText.Normalize(s.Name.French) == key || RulesText.Normalize(s.Name.English) == key);
+    }
+
+    /// <summary>Names of the spells the character can cast, for error messages.</summary>
+    public static string Castable(CharacterStats stats, Language l) =>
+        stats.Spells.Count == 0 ? l.Pick("aucun", "none") : string.Join(", ", stats.Spells.Select(s => s.Spell.Name[l]));
+
+    /// <summary>How the character can cast <paramref name="spell"/>; throws <see cref="LocalizedException"/> when it can't.</summary>
+    /// <param name="ritual">Cast as a ritual (no slot; Ritual Adept allows spellbook spells that are not prepared).</param>
+    public static CastPlan Plan(CharacterStats stats, SpellDefinition spell, bool ritual)
+    {
+        var known = stats.Spells.FirstOrDefault(s => s.Spell == spell);
+        if (ritual)
+        {
+            if (!spell.Ritual)
+                throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{spell.Name[l]} ne peut pas être lancé comme rituel.", $"{spell.Name[l]} cannot be cast as a ritual.")));
+            if (known is not null)
+                return new CastPlan(known, CastCost.Ritual);
+            if (stats.RitualAdept && stats.Spellbook.Contains(spell) && stats.SpellcastingAbilities.TryGetValue("wizard", out var ability))
+                return new CastPlan(new CharacterSpell(spell, ability, new("Grimoire", "Spellbook")), CastCost.Ritual);
+        }
+        if (known is null)
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick(
+                $"{stats.Sheet.Name} ne connaît pas ou n’a pas préparé le sort {spell.Name[l]}. Sorts disponibles : {Castable(stats, l)}.",
+                $"{stats.Sheet.Name} does not know or has not prepared {spell.Name[l]}. Available spells: {Castable(stats, l)}.")));
+        if (stats.UntrainedArmor is { } armor)
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick(
+                $"Impossible de lancer un sort en portant {armor.Name[l]} sans formation.", $"Cannot cast spells while wearing {armor.Name[l]} without training.")));
+        if (spell.IsCantrip)
+            return new CastPlan(known, CastCost.Cantrip);
+        if (known.FreeCastId is { } freeCast && stats.RemainingUses(stats.FreeCasts.Single(f => f.Id == freeCast)) > 0)
+            return new CastPlan(known, CastCost.FreeCast);
+        if (stats.RemainingSlots(spell.Level) > 0)
+            return new CastPlan(known, CastCost.Slot);
+        throw new LocalizedException(LocalizedText.Create(l => l.Pick(
+            $"Plus d’emplacement de sort du niveau {spell.Level} pour lancer {spell.Name[l]} (repos nécessaire).",
+            $"No level {spell.Level} spell slot left to cast {spell.Name[l]} (rest needed).")
+            + (spell.Ritual && !ritual ? l.Pick(" Il peut être lancé comme rituel.", " It can be cast as a ritual.") : "")));
+    }
+
+    /// <summary>Spends what the cast costs and records its lasting effect (ending the previous Concentration spell).</summary>
+    public static CharacterSheet Cast(CharacterSheet sheet, CastPlan plan)
+    {
+        sheet = plan.Cost switch
+        {
+            CastCost.FreeCast => sheet.WithExpendedUse(plan.Spell.FreeCastId!),
+            CastCost.Slot => sheet.WithExpendedUse(CharacterStats.SpellSlotId(plan.Spell.Spell.Level)),
+            _ => sheet,
+        };
+        var spell = plan.Spell.Spell;
+        if (spell.Concentration)
+            sheet = EndConcentration(sheet);
+        if (spell.Effect is SpellSpecialEffect special && LastingEffects.Contains(special.Id) && !sheet.ActiveSpells.Contains(spell.Id))
+            sheet = sheet with { ActiveSpells = [.. sheet.ActiveSpells, spell.Id] };
+        return sheet;
+    }
+
+    /// <summary>Ends the active Concentration spell, if any.</summary>
+    public static CharacterSheet EndConcentration(CharacterSheet sheet, RulesCatalog? catalog = null)
+    {
+        catalog ??= Content.ContentLoader.LoadSrd();
+        return sheet with { ActiveSpells = sheet.ActiveSpells.Where(id => catalog.Spells.TryGetValue(id, out var s) && !s.Concentration).ToList() };
+    }
+
+    /// <summary>Removes one active effect (e.g. Guidance once its check is rolled).</summary>
+    public static CharacterSheet EndEffect(CharacterSheet sheet, string spellId) =>
+        sheet with { ActiveSpells = sheet.ActiveSpells.Where(id => id != spellId).ToList() };
+
+    /// <summary>Short effects end with a fight or a rest; Mage Armor lasts until a Long Rest.</summary>
+    public static CharacterSheet EndShortEffects(CharacterSheet sheet) =>
+        sheet with { ActiveSpells = sheet.ActiveSpells.Where(LongEffects.Contains).ToList() };
+}

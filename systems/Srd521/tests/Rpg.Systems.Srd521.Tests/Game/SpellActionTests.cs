@@ -1,0 +1,180 @@
+using Rpg.Core.Dice;
+using Rpg.Game.Rules;
+using Rpg.Systems.Srd521.Abilities;
+using Rpg.Systems.Srd521.Characters;
+using Rpg.Systems.Srd521.Content;
+using Rpg.Systems.Srd521.Definitions;
+using Rpg.Systems.Srd521.Game;
+using Rpg.Systems.Srd521.Tests.Characters;
+
+namespace Rpg.Systems.Srd521.Tests.Game;
+
+/// <summary>The GM's cast_spell action: spells cast outside a fight.</summary>
+public class SpellActionTests
+{
+    private static readonly RulesCatalog Catalog = ContentLoader.LoadSrd();
+
+    /// <summary>Human Acolyte Cleric, WIS 17: Bless (Magic Initiate), Cure Wounds, Guiding Bolt, Healing Word, Shield of Faith; Guidance, Light…</summary>
+    internal static CharacterSheet Mira()
+    {
+        var sheet = new CharacterSheet
+        {
+            Id = "mira",
+            Name = "Mira",
+            SpeciesId = "human",
+            BackgroundId = "acolyte",
+            ClassId = "cleric",
+            Size = Size.Medium,
+            BaseAbilityScores = new AbilityScores(Strength: 10, Dexterity: 12, Constitution: 14, Intelligence: 8, Wisdom: 15, Charisma: 13),
+            AbilityIncreases = new Dictionary<Ability, int> { [Ability.Wisdom] = 2, [Ability.Charisma] = 1 },
+            Choices = new Dictionary<string, IReadOnlyList<string>>
+            {
+                ["creation.languages"] = ["dwarvish", "elvish"],
+                ["species.human.skillful"] = ["Perception"],
+                ["species.human.versatile"] = ["skilled"],
+                ["feat.skilled.skills"] = ["Athletics", "Stealth", "Arcana"],
+                ["class.cleric.skills"] = ["History", "Persuasion"],
+                ["class.cleric.divineOrder"] = ["protector"],
+                ["feat.magicInitiateCleric.ability"] = ["Wisdom"],
+                ["feat.magicInitiateCleric.cantrips"] = ["guidance", "spare-the-dying"],
+                ["feat.magicInitiateCleric.spell"] = ["bless"],
+                ["class.cleric.cantrips"] = ["sacred-flame", "light", "thaumaturgy"],
+                ["class.cleric.prepared"] = ["cure-wounds", "guiding-bolt", "healing-word", "shield-of-faith"],
+            },
+        };
+        return CharacterCreation.WithFullHitPoints(CharacterCreation.ApplyStartingEquipment(sheet, Catalog, "A", "A"), Catalog);
+    }
+
+    private static Srd521PlayerCharacter Character(CharacterSheet sheet) => (Srd521PlayerCharacter)Srd521GameRules.Instance.CreateCharacter(sheet);
+
+    private static GmAction Cast(string spell, string target = "soi-même", string mode = "normal") =>
+        GmAction.Create(Srd521GameRules.CastSpell, new { spell, target, mode });
+
+    [Fact]
+    public void ACantrip_IsCastForFree_AndItsDescriptionGoesToTheGm()
+    {
+        var mira = Character(Mira());
+
+        var applied = Assert.IsType<GmActionApplied>(mira.Apply(Cast("Lumière", "mon bâton")));
+
+        Assert.Equal("Sort lancé : Lumière (sort mineur) sur mon bâton.", applied.Note.French);
+        Assert.Contains("lumière vive dans un rayon de 6 m", applied.GmReport!.French);
+    }
+
+    [Fact]
+    public void Guidance_AddsOneD4ToTheNextCheckOnly()
+    {
+        var mira = Character(Mira());
+        mira.Apply(Cast("Guidance"));
+        Assert.Contains("guidance", mira.Sheet.ActiveSpells);
+
+        var check = GmAction.Create(Srd521GameRules.RequestCheck, new { test = "Perception", dc = 15, mode = "normal", reason = "fouiller" });
+        var first = mira.Roll(check, new ScriptedRandomSource([3, 10]));
+        Assert.Contains("+3 Assistance", first.Detail.French);
+        Assert.DoesNotContain("guidance", mira.Sheet.ActiveSpells);
+
+        var second = mira.Roll(check, new ScriptedRandomSource([10]));
+        Assert.DoesNotContain("Assistance", second.Detail.French);
+    }
+
+    [Fact]
+    public void CureWounds_IsRolledAfterConfirmation_AndSpendsASlot()
+    {
+        var mira = Character(Mira() with { CurrentHitPoints = 2 });
+
+        var required = Assert.IsType<GmRollRequired>(mira.Apply(Cast("Soins")));
+        Assert.Equal("Sort : Soins (emplacement du niveau 1)", required.Description.French);
+        Assert.Equal(2, mira.Sheet.CurrentHitPoints); // nothing spent before the roll
+
+        var resolution = mira.Roll(Cast("Soins"), new ScriptedRandomSource([4, 5]));
+        Assert.Equal("Soins (emplacement du niveau 1) : 2d8 [4, 5] +3 = 12 → +8 PV (10/10).", resolution.Detail.French);
+        Assert.Equal(1, mira.Sheet.ExpendedUses[CharacterStats.SpellSlotId(1)]);
+    }
+
+    [Fact]
+    public void Bless_UsesTheFreeCastFirst_ThenSlots_UntilNoneIsLeft()
+    {
+        var mira = Character(Mira());
+
+        mira.Apply(Cast("Bénédiction"));
+        Assert.Equal(1, mira.Sheet.ExpendedUses[CharacterStats.FreeCastIdOf("bless")]);
+        mira.Apply(Cast("Bénédiction"));
+        mira.Apply(Cast("Bouclier de la foi"));
+        Assert.Equal(2, mira.Sheet.ExpendedUses[CharacterStats.SpellSlotId(1)]);
+        // Concentration: Shield of Faith ended Bless.
+        Assert.Equal(["shield-of-faith"], mira.Sheet.ActiveSpells);
+
+        var error = mira.Validate(Cast("Bless"));
+        Assert.Equal("Plus d’emplacement de sort du niveau 1 pour lancer Bénédiction (repos nécessaire).", error!.French);
+
+        var rested = Rests.LongRest(CharacterEvaluator.Evaluate(mira.Sheet, Catalog).Stats!).Sheet;
+        Assert.Empty(rested.ExpendedUses.Where(u => u.Value > 0));
+        Assert.Empty(rested.ActiveSpells);
+    }
+
+    [Fact]
+    public void ShieldOfFaith_AndMageArmor_ChangeTheArmorClass()
+    {
+        var mira = Character(Mira());
+        int before = CharacterEvaluator.Evaluate(mira.Sheet, Catalog).Stats!.ArmorClass.Total;
+        mira.Apply(Cast("Shield of Faith"));
+        Assert.Equal(before + 2, CharacterEvaluator.Evaluate(mira.Sheet, Catalog).Stats!.ArmorClass.Total);
+
+        var elora = Character(MagicTests.Elora());
+        var applied = Assert.IsType<GmActionApplied>(elora.Apply(Cast("Armure du mage")));
+        Assert.EndsWith("CA 15.", applied.Note.French); // 13 + DEX +2
+        var rested = Rests.ShortRest(CharacterEvaluator.Evaluate(elora.Sheet, Catalog).Stats!, new ScriptedRandomSource([]));
+        Assert.Contains("mage-armor", rested.Sheet.ActiveSpells); // 8 hours
+    }
+
+    [Fact]
+    public void ARitual_NeedsNoSlot_AndTheWizardCastsItFromTheSpellbook()
+    {
+        var elora = Character(MagicTests.Elora().WithExpendedUse(CharacterStats.SpellSlotId(1), 2));
+
+        // Detect Magic is in the spellbook but not prepared: only as a ritual.
+        Assert.Contains("ne connaît pas ou n’a pas préparé", elora.Validate(Cast("Détection de la magie"))!.French);
+        var applied = Assert.IsType<GmActionApplied>(elora.Apply(Cast("Détection de la magie", mode: "rituel")));
+        Assert.Contains("rituel, sans emplacement", applied.Note.French);
+    }
+
+    [Fact]
+    public void OffensiveSpells_AndReactions_AreRefusedOutsideAFight()
+    {
+        var elora = Character(MagicTests.Elora());
+
+        Assert.Contains("start_combat", elora.Validate(Cast("Trait de feu", "le garde"))!.French);
+        Assert.Contains("start_combat", elora.Validate(Cast("Mains brûlantes", "les gobelins"))!.French);
+        Assert.Contains("Réaction", elora.Validate(Cast("Bouclier"))!.French);
+        Assert.Contains("Sorts disponibles", elora.Validate(Cast("Soins"))!.French);
+    }
+
+    [Fact]
+    public void Sleep_OnACreature_IsResolvedWithItsSave()
+    {
+        var elora = Character(MagicTests.Elora());
+
+        Assert.IsType<GmRollRequired>(elora.Apply(Cast("Sommeil", "le garde")));
+        var resolution = elora.Roll(Cast("Sommeil", "le garde"), new ScriptedRandomSource([7]));
+
+        Assert.True(resolution.Success); // the spell takes effect
+        Assert.Contains("jet de sauvegarde de Sagesse de le garde : [7] contre DD 13 → ÉCHEC", resolution.Detail.French);
+    }
+
+    [Fact]
+    public void Goodberry_GivesTenBerries()
+    {
+        var sheet = Mira() with { SpeciesId = "human" };
+        sheet = sheet
+            .WithChoice("species.human.versatile", ["magic-initiate-druid"])
+            .WithChoice("feat.magicInitiateDruid.ability", ["Wisdom"])
+            .WithChoice("feat.magicInitiateDruid.cantrips", ["druidcraft", "shillelagh"])
+            .WithChoice("feat.magicInitiateDruid.spell", ["goodberry"]);
+        var character = Character(sheet);
+
+        character.Apply(Cast("Baies nourricières"));
+
+        Assert.Equal(10, character.Sheet.Inventory.Single(e => e.ItemId == "goodberry").Quantity);
+        Assert.Null(character.Validate(GmAction.Create(Srd521GameRules.TakeItem, new { item = "Goodberry", quantity = 1 })));
+    }
+}

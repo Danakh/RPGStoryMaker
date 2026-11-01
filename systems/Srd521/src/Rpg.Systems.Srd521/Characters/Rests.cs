@@ -104,7 +104,7 @@ public static class Rests
                     $"{recovery.Name[l]}: {count} spell slot(s) recovered.")));
             }
         }
-        return new RestResult(sheet, lines);
+        return new RestResult(Magic.Spellcasting.EndShortEffects(sheet), lines);
     }
 
     /// <summary>
@@ -148,6 +148,7 @@ public static class Rests
             ExpendedUses = expendedUses,
             ActiveConditions = conditions,
             ExhaustionLevel = exhaustion,
+            ActiveSpells = [],
         };
         return new RestResult(sheet, lines);
     }
