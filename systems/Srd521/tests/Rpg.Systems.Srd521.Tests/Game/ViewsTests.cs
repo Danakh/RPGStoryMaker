@@ -1,0 +1,85 @@
+using Rpg.Core.Dice;
+using Rpg.Game.Rules;
+using Rpg.Systems.Srd521.Characters;
+using Rpg.Systems.Srd521.Game;
+using Rpg.Systems.Srd521.Tests.Combat;
+
+namespace Rpg.Systems.Srd521.Tests.Game;
+
+/// <summary>Structured views for the web client: character sheet, fight state and fight buttons.</summary>
+public class ViewsTests
+{
+    private static readonly Srd521GameRules Rules = Srd521GameRules.Instance;
+
+    [Fact]
+    public void CharacterView_ShowsResourcesFiguresAndSections()
+    {
+        var thorin = FightTests.Thorin().WithExpendedUse(CharacterStats.SecondWindId) with { CurrentHitPoints = 9 };
+        var view = Rules.CreateCharacter(thorin).View();
+
+        Assert.Equal("Nain, Guerrier niveau 1 — historique Soldat — 0 PX", view.Subtitle.French);
+        Assert.Equal(
+            [("Points de vie", 9, 13), ("Dés de vie (d10)", 1, 1), ("Second souffle", 1, 2)],
+            view.Gauges.Select(g => (g.Label.French, g.Value, g.Maximum)));
+        Assert.Equal("17", view.Stats.Single(s => s.Label.French == "CA").Value.French);
+        var abilities = view.Sections.Single(s => s.Title.French == "Caractéristiques");
+        var strength = abilities.Entries.Single(e => e.Label.French == "Force");
+        Assert.Equal(("17 (+3)", "Saving throw +5 (proficient)"), (strength.Value.English, strength.Hint!.English));
+        Assert.Contains(view.Sections.Single(s => s.Title.English.StartsWith("Skills")).Entries, e => e.Label.French == "Athlétisme ●" && e.Value.French == "+5");
+    }
+
+    /// <summary>Initiative 20 for Thorin, 1 for the goblin, then seeded dice.</summary>
+    private sealed class Dice() : IRandomSource
+    {
+        private readonly Queue<int> _first = new([20, 1]);
+        private readonly SeededRandomSource _then = new(4);
+
+        public int NextInt(int minInclusive, int maxInclusive) =>
+            _first.TryDequeue(out var value) ? value : _then.NextInt(minInclusive, maxInclusive);
+    }
+
+    private static IEncounter Fight(string distance)
+    {
+        var character = Rules.CreateCharacter(FightTests.Thorin());
+        var action = GmAction.Create(Srd521GameRules.StartCombat, new { monster = "Combattant gobelin", count = 2, distance });
+        return character.StartEncounter([action], new Dice());
+    }
+
+    [Fact]
+    public void EncounterView_ListsParticipantsAndButtonsOnThePlayersTurn()
+    {
+        var view = Fight("proche").View;
+
+        Assert.Equal("Round 1 — à vous de jouer", view.Title.French);
+        Assert.Equal(3, view.Participants.Count);
+        Assert.True(view.Participants[0].IsPlayer && view.Participants[0].IsActive);
+        Assert.Equal("proche (9 m), CA 15", view.Participants[1].State.French);
+        Assert.Contains(view.Resources, r => r.Label.French == "Action Bonus" && r.Value.French == "disponible");
+
+        var goblin = view.Commands[0];
+        Assert.StartsWith("Combattant gobelin 1", goblin.Title.French);
+        Assert.Contains(goblin.Commands, c => c.Label.French == "Javeline (lancer)");
+        Assert.DoesNotContain(goblin.Commands, c => c.Label.French == "Épée à deux mains"); // not in reach
+        Assert.Contains(goblin.Commands, c => c.Command == "approach 1");
+        Assert.Equal(["Pointe", "Désengagement", "Esquive", "Second souffle (×2)", "Reculer / fuir", "Fin du tour", "Tour automatique"],
+            view.Commands[^1].Commands.Select(c => c.Label.French));
+    }
+
+    public static TheoryData<string, string> Commands()
+    {
+        var data = new TheoryData<string, string>();
+        foreach (var distance in new[] { "au contact", "proche" })
+            foreach (var command in Fight(distance).View.Commands.SelectMany(g => g.Commands))
+                data.Add(distance, command.Command);
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(Commands))]
+    public void EveryButton_IsAValidCommand(string distance, string command)
+    {
+        var encounter = Fight(distance);
+        Assert.True(encounter.Act(command));
+        Assert.NotEmpty(encounter.TakeNewLines());
+    }
+}

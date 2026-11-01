@@ -128,8 +128,8 @@ Chaque phase se termine par quelque chose de jouable ou testable en CLI.
 ### Phase 4 — Interface web v1 (en cours)
 - [x] Jouer dans le navigateur : liste des parties, nouvelle partie (personnage, titre, point de départ, langue du MJ), page de jeu (historique reconstitué depuis le journal, saisie, jets en attente, état du combat, fiche) ; API `/api/systems/{system}/games…` (`GameHost`, sauvegardes partagées avec le CLI) ; contrat générique `ICharacterStore` ; tests d'intégration du serveur
 - [x] Narration en streaming (SignalR) : hub `/hubs/game` (`GameHub`), observateur du moteur (`IGameObserver` : fragments de narration, narration annulée en cas de correction, sorties au fil du tour), extraction progressive du champ `narration` du JSON (`NarrationExtractor`) ; repli sur l'API REST si le hub est indisponible
-- [ ] Fiche de personnage structurée, journal de dés détaillé, suivi de combat
-- [ ] Actions de combat en boutons + texte libre
+- [x] Fiche de personnage structurée (jauges PV / dés de vie / utilisations, CA, vitesse…, caractéristiques, compétences, équipement, aptitudes), journal des dés, suivi de combat (ordre d'initiative, PV, états, ressources du tour) : vues génériques `CharacterView` / `EncounterView` (`Rpg.Game.Rules/Views.cs`) remplies par le système ; la fiche suit le combat en cours
+- [x] Actions de combat en boutons (seules les attaques possibles à la distance actuelle, approche, Pointe, Désengagement, Esquive, Second souffle, fuite, fin du tour, tour automatique) + texte libre ; chaque bouton envoie une commande texte (testé : tous les boutons proposés sont des commandes valides)
 - [ ] Assistant de création de personnage
 - [ ] Configuration des modèles par rôle
 

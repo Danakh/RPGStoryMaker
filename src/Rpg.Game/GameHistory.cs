@@ -38,7 +38,7 @@ public static class GameHistory
                     outputs.AddRange(started.Lines.Select(line => new GameOutput(GameOutputKind.Encounter, line)));
                     break;
                 case EncounterActed acted:
-                    outputs.Add(new(GameOutputKind.Player, LocalizedText.Invariant(acted.Command)));
+                    // The command itself ("attack 1 2") is not shown: the encounter's lines describe what was done.
                     outputs.AddRange(acted.Lines.Select(line => new GameOutput(GameOutputKind.Encounter, line)));
                     break;
                 // Requested rolls show up as pending or resolved; rejected GM answers and encounter reports are for the GM.

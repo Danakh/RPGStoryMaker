@@ -436,3 +436,172 @@ button.small {
     animation: pulse 1s ease-in-out infinite;
     color: var(--accent);
 }
+
+/* --- Character sheet, encounter, dice log --- */
+
+.sheet-panel .subtitle {
+    margin-top: -0.5rem;
+    font-size: 0.85rem;
+}
+
+.gauge {
+    margin-bottom: 0.5rem;
+}
+
+.gauge-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    color: var(--muted);
+}
+
+.gauge-track {
+    height: 0.55rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 0.3rem;
+    overflow: hidden;
+}
+
+    .gauge-track.small {
+        height: 0.35rem;
+    }
+
+.gauge-fill {
+    height: 100%;
+    background: #3d8b4f;
+    transition: width 0.4s ease;
+}
+
+    .gauge-fill.half {
+        background: #c08a1e;
+    }
+
+    .gauge-fill.low, .gauge-fill.enemy {
+        background: var(--accent);
+    }
+
+.stat-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+    gap: 0.4rem;
+    margin: 0.75rem 0;
+}
+
+.stat-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0.35rem;
+    border: 1px solid var(--border);
+    border-radius: 0.3rem;
+    cursor: default;
+}
+
+.stat-value {
+    font-size: 1.1rem;
+    font-weight: bold;
+}
+
+.stat-label {
+    font-size: 0.7rem;
+    color: var(--muted);
+    text-align: center;
+}
+
+.sidebar details {
+    margin-top: 0.5rem;
+}
+
+.sidebar summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+.sheet-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+    margin-top: 0.25rem;
+}
+
+    .sheet-table td {
+        padding: 0.1rem 0.2rem;
+        border-bottom: 1px solid var(--bg);
+    }
+
+    .sheet-table .value {
+        text-align: right;
+        white-space: nowrap;
+    }
+
+    .sheet-table tr.hint td {
+        font-size: 0.75rem;
+        color: var(--muted);
+        padding-bottom: 0.35rem;
+    }
+
+.participants {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 0.75rem;
+}
+
+    .participants li {
+        padding: 0.3rem 0.4rem;
+        border-radius: 0.3rem;
+        margin-bottom: 0.25rem;
+    }
+
+        .participants li.active {
+            background: var(--bg);
+            outline: 1px solid var(--accent);
+        }
+
+        .participants li.down {
+            opacity: 0.45;
+        }
+
+        .participants li.player .participant-name {
+            font-weight: 600;
+        }
+
+.participant-name {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.85rem;
+}
+
+.participant-state {
+    font-size: 0.75rem;
+}
+
+.resources {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 0.8rem;
+    font-size: 0.78rem;
+    margin-bottom: 0.75rem;
+}
+
+.command-group {
+    margin-bottom: 0.6rem;
+}
+
+.command-title {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-bottom: 0.25rem;
+}
+
+.dice-log {
+    font-size: 0.75rem;
+    padding-left: 1.5rem;
+    max-height: 20rem;
+    overflow-y: auto;
+}
+
+    .dice-log li {
+        margin-bottom: 0.25rem;
+    }

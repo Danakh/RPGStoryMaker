@@ -75,6 +75,73 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
         });
     }
 
+    public CharacterView View()
+    {
+        var stats = Stats();
+        static LocalizedText T(string fr, string en) => new(fr, en);
+        static LocalizedText Text(string value) => LocalizedText.Invariant(value);
+
+        var subtitle = LocalizedText.Create(l => l.Pick(
+            $"{stats.Species.Name[l]}, {stats.Class.Name[l]} niveau {Sheet.Level} — historique {stats.Background.Name[l]} — {Sheet.Experience} PX",
+            $"{stats.Species.Name[l]}, level {Sheet.Level} {stats.Class.Name[l]} — {stats.Background.Name[l]} background — {Sheet.Experience} XP"));
+
+        var gauges = new List<Gauge> { new(T("Points de vie", "Hit Points"), Sheet.CurrentHitPoints, stats.MaxHitPoints) };
+        if (Sheet.TemporaryHitPoints > 0)
+            gauges.Add(new(T("Points de vie temporaires", "Temporary Hit Points"), Sheet.TemporaryHitPoints, Sheet.TemporaryHitPoints));
+        gauges.Add(new(LocalizedText.Create(l => l.Pick($"Dés de vie (d{stats.HitDie})", $"Hit Point Dice (d{stats.HitDie})")), stats.RemainingHitDice, stats.MaxHitDice));
+        gauges.AddRange(stats.LimitedUses.Select(f => new Gauge(f.Name, stats.RemainingUses(f), f.Maximum)));
+
+        var statTiles = new List<SheetEntry>
+        {
+            new(T("CA", "AC"), Text(stats.ArmorClass.Total.ToString()),
+                LocalizedText.Create(l => string.Join(", ", stats.ArmorClass.Parts.Select(p => $"{p.Source[l]} {p.Value}")))),
+            new(T("Vitesse", "Speed"), LocalizedText.Create(l => RulesText.Distance(stats.Speed, l))),
+            new(T("Initiative", "Initiative"), Text(RulesText.Signed(stats.AbilityModifier(Ability.Dexterity)))),
+            new(T("Bonus de maîtrise", "Proficiency Bonus"), Text(RulesText.Signed(stats.ProficiencyBonus))),
+            new(T("Perception passive", "Passive Perception"), Text(stats.PassivePerception.ToString())),
+        };
+        if (stats.Darkvision > 0)
+            statTiles.Add(new(T("Vision dans le noir", "Darkvision"), LocalizedText.Create(l => RulesText.Distance(stats.Darkvision, l))));
+
+        var abilities = AbilityScores.All.Select(a =>
+        {
+            bool proficient = stats.SavingThrowProficiencies.Contains(a);
+            return new SheetEntry(RulesText.Name(a), Text($"{stats.Abilities[a]} ({RulesText.Signed(stats.AbilityModifier(a))})"),
+                LocalizedText.Create(l => l.Pick("Jet de sauvegarde ", "Saving throw ") + RulesText.Signed(stats.SavingThrowModifier(a))
+                    + (proficient ? l.Pick(" (maîtrise)", " (proficient)") : "")));
+        }).ToList();
+
+        var skills = Skills.All.OrderBy(s => RulesText.Name(s).French).Select(s => new SheetEntry(
+            LocalizedText.Create(l => RulesText.Name(s)[l] + (stats.Expertise.Contains(s) ? " ◆" : stats.IsProficient(s) ? " ●" : "")),
+            Text(RulesText.Signed(stats.SkillModifier(s))),
+            LocalizedText.Create(l => RulesText.Name(Skills.AbilityOf(s))[l]
+                + (stats.Expertise.Contains(s) ? l.Pick(", expertise", ", expertise") : stats.IsProficient(s) ? l.Pick(", maîtrise", ", proficient") : "")))).ToList();
+
+        var equipment = Sheet.Inventory.Select(e => new SheetEntry(
+                catalog.Items.TryGetValue(e.ItemId, out var item) ? item.Name : Text(e.ItemId),
+                Text(e.Quantity > 1 ? $"×{e.Quantity}" : ""),
+                e.Equipped ? T("équipé", "equipped") : null))
+            .Concat(Sheet.StoryItems.Select(i => new SheetEntry(Text(i.Name), Text(i.Quantity > 1 ? $"×{i.Quantity}" : ""))))
+            .Append(new SheetEntry(T("Bourse", "Purse"), LocalizedText.Create(l => Sheet.Purse.Format(l))))
+            .ToList();
+
+        var sections = new List<SheetSection>();
+        var conditions = Sheet.ActiveConditions.Select(c => new SheetEntry(RulesText.Name(c), LocalizedText.Empty)).ToList();
+        if (Sheet.ExhaustionLevel > 0)
+            conditions.Add(new SheetEntry(RulesText.Exhaustion, Text(Sheet.ExhaustionLevel.ToString())));
+        if (conditions.Count > 0)
+            sections.Add(new(T("États", "Conditions"), conditions));
+        sections.Add(new(T("Caractéristiques", "Abilities"), abilities));
+        sections.Add(new(T("Compétences (● maîtrise, ◆ expertise)", "Skills (● proficient, ◆ expertise)"), skills));
+        sections.Add(new(T("Équipement", "Equipment"), equipment));
+        sections.Add(new(T("Traits et aptitudes", "Traits and features"),
+            stats.Features.DistinctBy(f => f.Name.English).Select(f => new SheetEntry(f.Name, f.Source, f.Description)).ToList()));
+        sections.Add(new(T("Langues", "Languages"), stats.Languages.Order()
+            .Select(id => new SheetEntry(catalog.Languages.TryGetValue(id, out var language) ? language.Name : Text(id), LocalizedText.Empty)).ToList()));
+
+        return new CharacterView(subtitle, gauges, statTiles, sections);
+    }
+
     private string ItemLabel(InventoryEntry entry, Language l)
     {
         var name = catalog.Items.TryGetValue(entry.ItemId, out var item) ? item.Name[l] : entry.ItemId;

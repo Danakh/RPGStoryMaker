@@ -64,6 +64,9 @@ public interface IPlayerCharacter
     /// <summary>Compact character sheet for the GM prompt (and the player's "sheet" command).</summary>
     LocalizedText Describe();
 
+    /// <summary>Structured sheet for graphical interfaces.</summary>
+    CharacterView View() => CharacterView.FromText(Describe());
+
     /// <summary>Checks a system action against the current state without applying it. Null when valid.</summary>
     LocalizedText? Validate(GmAction action);
 
@@ -108,6 +111,9 @@ public interface IEncounter
 
     /// <summary>List of the commands.</summary>
     LocalizedText Help { get; }
+
+    /// <summary>Structured state and the commands available now, for graphical interfaces.</summary>
+    EncounterView View => EncounterView.FromText(Status);
 
     /// <summary>Runs a player command. Returns false when the command only asked for help; throws <see cref="LocalizedException"/> when it is invalid.</summary>
     bool Act(string command);

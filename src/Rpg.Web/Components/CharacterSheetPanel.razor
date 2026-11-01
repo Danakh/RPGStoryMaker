@@ -1,0 +1,56 @@
+@inherits LocalizedComponent
+@* Structured character sheet: resources as bars, key figures as tiles, then collapsible sections. *@
+
+<section class="panel sheet-panel">
+    <h2>@Name</h2>
+    @if (Sheet.Subtitle.Length > 0)
+    {
+        <p class="muted subtitle">@Sheet.Subtitle</p>
+    }
+
+    @foreach (var gauge in Sheet.Gauges)
+    {
+        <GaugeBar Label="@gauge.Label" Value="gauge.Value" Maximum="gauge.Maximum" />
+    }
+
+    @if (Sheet.Stats.Count > 0)
+    {
+        <div class="stat-tiles">
+            @foreach (var stat in Sheet.Stats)
+            {
+                <div class="stat-tile" title="@stat.Hint">
+                    <span class="stat-value">@stat.Value</span>
+                    <span class="stat-label">@stat.Label</span>
+                </div>
+            }
+        </div>
+    }
+
+    @foreach (var section in Sheet.Sections)
+    {
+        <details open="@(section == Sheet.Sections[0])">
+            <summary>@section.Title</summary>
+            <table class="sheet-table">
+                @foreach (var entry in section.Entries)
+                {
+                    <tr title="@entry.Hint">
+                        <td>@entry.Label</td>
+                        <td class="value">@entry.Value</td>
+                    </tr>
+                    @if (entry.Hint is not null && ShowHints(section))
+                    {
+                        <tr class="hint"><td colspan="2">@entry.Hint</td></tr>
+                    }
+                }
+            </table>
+        </details>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+    [Parameter, EditorRequired] public CharacterViewDto Sheet { get; set; } = null!;
+
+    /// <summary>Long explanations (feature descriptions) are shown under the line; short ones stay as tooltips.</summary>
+    private static bool ShowHints(SheetSectionDto section) => section.Entries.Any(e => e.Hint is { Length: > 60 });
+}

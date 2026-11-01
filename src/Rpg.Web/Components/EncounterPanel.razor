@@ -1,0 +1,53 @@
+@inherits LocalizedComponent
+@* An encounter in progress: participants in turn order, the player's resources and the available commands as buttons. *@
+
+<section class="panel encounter">
+    <h2>@Encounter.Title</h2>
+
+    <ul class="participants">
+        @foreach (var p in Encounter.Participants)
+        {
+            <li class="@(p.IsActive ? "active" : "") @(p.IsDown ? "down" : "") @(p.IsPlayer ? "player" : "")">
+                <div class="participant-name"><span>@(p.IsActive ? "▶ " : "")@p.Name</span><span class="muted">@p.HitPoints/@p.MaxHitPoints</span></div>
+                <div class="gauge-track small">
+                    <div class="gauge-fill @(p.IsPlayer ? "" : "enemy")" style="width: @(p.MaxHitPoints <= 0 ? 0 : Math.Clamp(p.HitPoints * 100 / p.MaxHitPoints, 0, 100))%"></div>
+                </div>
+                <div class="muted participant-state">@p.State</div>
+            </li>
+        }
+    </ul>
+
+    @if (Encounter.Resources.Count > 0)
+    {
+        <div class="resources">
+            @foreach (var resource in Encounter.Resources)
+            {
+                <span class="resource"><strong>@resource.Label</strong> @resource.Value</span>
+            }
+        </div>
+    }
+
+    @foreach (var group in Encounter.Commands)
+    {
+        <div class="command-group">
+            <div class="command-title">@group.Title</div>
+            <div class="row">
+                @foreach (var command in group.Commands)
+                {
+                    <button class="secondary small" title="@command.Hint" disabled="@Busy" @onclick="() => OnCommand.InvokeAsync(command.Command)">@command.Label</button>
+                }
+            </div>
+        </div>
+    }
+
+    <details>
+        <summary>@T("Commandes texte", "Text commands")</summary>
+        <pre>@Encounter.Help</pre>
+    </details>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public EncounterDto Encounter { get; set; } = null!;
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public EventCallback<string> OnCommand { get; set; }
+}

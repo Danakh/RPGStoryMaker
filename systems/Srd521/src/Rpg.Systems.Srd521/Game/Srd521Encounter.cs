@@ -29,6 +29,96 @@ public sealed class Srd521Encounter : IEncounter
 
     public LocalizedText Help => FightCommands.Help;
 
+    /// <summary>Participants in initiative order and, on the player's turn, buttons sending the text commands of <see cref="FightCommands"/>.</summary>
+    public EncounterView View
+    {
+        get
+        {
+            var pc = Fight.Player;
+            bool playerTurn = !Fight.IsOver && Fight.Current == pc && !pc.IsDown;
+            var title = LocalizedText.Create(l => $"Round {Fight.Round}" + (playerTurn ? l.Pick(" — à vous de jouer", " — your turn") : ""));
+
+            var participants = Fight.Order.Select(c => new EncounterParticipant(
+                c.Name, c.IsPlayer, c.HitPoints, c.MaxHitPoints,
+                LocalizedText.Create(l =>
+                {
+                    if (c.Dead)
+                        return l.Pick("mort", "dead");
+                    var parts = new List<string>();
+                    if (!c.IsPlayer)
+                        parts.Add(c.Range.Name()[l]);
+                    parts.Add(l.Pick($"CA {c.ArmorClass}", $"AC {c.ArmorClass}"));
+                    if (c.TemporaryHitPoints > 0)
+                        parts.Add(l.Pick($"+{c.TemporaryHitPoints} PV temp.", $"+{c.TemporaryHitPoints} temp. HP"));
+                    parts.AddRange(c.Conditions.Active.Select(condition => RulesText.Name(condition)[l]));
+                    if (c.IsPlayer && c.HitPoints == 0)
+                        parts.Add(c.Stable ? l.Pick("Stabilisé", "Stable")
+                            : l.Pick($"sauvegardes contre la mort {c.DeathSaveSuccesses}✓ {c.DeathSaveFailures}✗", $"death saves {c.DeathSaveSuccesses}✓ {c.DeathSaveFailures}✗"));
+                    return string.Join(", ", parts);
+                }),
+                IsActive: !Fight.IsOver && Fight.Current == c,
+                IsDown: c.IsDown)).ToList();
+
+            if (!playerTurn)
+                return new EncounterView(title, participants, [], []);
+
+            static LocalizedText T(string fr, string en) => new(fr, en);
+            static LocalizedText Available(bool available) => available ? T("disponible", "available") : T("utilisée", "used");
+            bool action = !pc.ActionUsed || pc.AttacksLeft > 0;
+            var resources = new List<SheetEntry>
+            {
+                new(T("Action", "Action"), pc.AttacksLeft > 0 && pc.ActionUsed
+                    ? LocalizedText.Create(l => l.Pick($"{pc.AttacksLeft} attaque(s) restante(s)", $"{pc.AttacksLeft} attack(s) left"))
+                    : Available(action)),
+                new(T("Action Bonus", "Bonus Action"), Available(!pc.BonusActionUsed)),
+                new(T("Réaction", "Reaction"), Available(!pc.ReactionUsed)),
+                new(T("Déplacement", "Movement"), LocalizedText.Create(l => RulesText.Distance(pc.MovementLeft, l))),
+            };
+
+            var groups = new List<EncounterCommandGroup>();
+            var attacks = Fight.AttacksOf(pc);
+            for (int i = 0; i < Fight.Enemies.Count; i++)
+            {
+                var enemy = Fight.Enemies[i];
+                if (enemy.Dead)
+                    continue;
+                var commands = new List<EncounterCommand>();
+                for (int j = 0; j < attacks.Count; j++)
+                {
+                    var option = attacks[j];
+                    if (Fight.CheckAttack(pc, option, enemy) is not null)
+                        continue;
+                    if (action)
+                        commands.Add(new(option.Name, $"attack {i + 1} {j + 1}", option.Describe()));
+                    else if (Fight.CanLightExtraAttack(pc, option) is null)
+                        commands.Add(new(LocalizedText.Create(l => l.Pick("Bonus : ", "Bonus: ") + option.Name[l]), $"bonus {i + 1} {j + 1}", option.Describe()));
+                }
+                if (enemy.Range != CombatRange.Melee && pc.MovementLeft > 0)
+                    commands.Add(new(T("S’approcher", "Approach"), $"approach {i + 1}"));
+                if (commands.Count > 0)
+                    groups.Add(new(LocalizedText.Create(l => $"{enemy.Name[l]} ({enemy.Range.Name()[l]})"), commands));
+            }
+
+            var others = new List<EncounterCommand>();
+            if (!pc.ActionUsed)
+            {
+                others.Add(new(T("Pointe", "Dash"), "dash", T("Action : déplacement supplémentaire", "Action: extra movement")));
+                others.Add(new(T("Désengagement", "Disengage"), "disengage", T("Action : pas d’attaque d’Opportunité", "Action: no Opportunity Attacks")));
+                others.Add(new(T("Esquive", "Dodge"), "dodge", T("Action : Désavantage aux attaques contre vous", "Action: Disadvantage on attacks against you")));
+            }
+            if (!pc.BonusActionUsed && Fight.RemainingSecondWinds > 0)
+                others.Add(new(LocalizedText.Create(l => l.Pick($"Second souffle (×{Fight.RemainingSecondWinds})", $"Second Wind (×{Fight.RemainingSecondWinds})")), "second wind",
+                    T("Action Bonus : 1d10 + niveau PV", "Bonus Action: 1d10 + level HP")));
+            if (pc.MovementLeft > 0)
+                others.Add(new(T("Reculer / fuir", "Retreat / flee"), "retreat", T("S’éloigner de tous ; fuite si tous sont loin", "Move away from everyone; escape when all are far")));
+            others.Add(new(T("Fin du tour", "End turn"), "end"));
+            others.Add(new(T("Tour automatique", "Automatic turn"), "auto", T("Le moteur joue ce tour pour vous", "The engine plays this turn for you")));
+            groups.Add(new(T("Autres actions", "Other actions"), others));
+
+            return new EncounterView(title, participants, resources, groups);
+        }
+    }
+
     public IReadOnlyList<EncounterLine> TakeNewLines()
     {
         var lines = Fight.Log.Skip(_shown).Select(e => new EncounterLine(e.Text, e.Highlight)).ToList();
@@ -45,10 +135,18 @@ public sealed class Srd521Encounter : IEncounter
         return acted;
     }
 
-    /// <summary>The character keeps the fight's consequences; a victory gives the defeated monsters' XP.</summary>
+    /// <summary>
+    /// The character follows the fight (hit points, conditions, uses) so that its sheet is up to date while it goes on;
+    /// when it is over, a victory gives the defeated monsters' XP.
+    /// </summary>
     private void ApplyIfOver()
     {
-        if (!IsOver || _applied)
+        if (!IsOver)
+        {
+            _character.Update(Fight.ResultingSheet);
+            return;
+        }
+        if (_applied)
             return;
         _applied = true;
         var sheet = Fight.ResultingSheet;

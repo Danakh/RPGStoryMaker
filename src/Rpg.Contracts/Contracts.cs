@@ -65,13 +65,37 @@ public sealed record NewGameRequest(string CharacterId, string? Title = null, st
 /// <param name="Kind">"narration", "note", "roll", "warning", "encounter" or "player".</param>
 public sealed record GameOutputDto(string Kind, string Text);
 
+public sealed record GaugeDto(string Label, int Value, int Maximum);
+
+public sealed record SheetEntryDto(string Label, string Value, string? Hint);
+
+public sealed record SheetSectionDto(string Title, IReadOnlyList<SheetEntryDto> Entries);
+
+/// <summary>Structured character sheet (see Rpg.Game.Rules.CharacterView).</summary>
+public sealed record CharacterViewDto(string Subtitle, IReadOnlyList<GaugeDto> Gauges, IReadOnlyList<SheetEntryDto> Stats, IReadOnlyList<SheetSectionDto> Sections);
+
+public sealed record EncounterParticipantDto(string Name, bool IsPlayer, int HitPoints, int MaxHitPoints, string State, bool IsActive, bool IsDown);
+
+/// <param name="Command">Text sent as the player's input when the button is clicked.</param>
+public sealed record EncounterCommandDto(string Label, string Command, string? Hint);
+
+public sealed record EncounterCommandGroupDto(string Title, IReadOnlyList<EncounterCommandDto> Commands);
+
 /// <summary>An encounter in progress (a fight): the player's inputs are commands.</summary>
 /// <param name="Status">Situation and options, as text.</param>
 /// <param name="Help">List of the commands, as text.</param>
-public sealed record EncounterDto(string Status, string Help);
+/// <param name="Commands">Buttons available now (empty when it is not the player's turn, or for systems without them).</param>
+public sealed record EncounterDto(
+    string Status,
+    string Help,
+    string Title,
+    IReadOnlyList<EncounterParticipantDto> Participants,
+    IReadOnlyList<SheetEntryDto> Resources,
+    IReadOnlyList<EncounterCommandGroupDto> Commands);
 
 /// <summary>A game as shown to the player. Texts are in the request's language, except the GM's narration (game language).</summary>
 /// <param name="Character">Character sheet, as text.</param>
+/// <param name="Sheet">Character sheet, structured.</param>
 /// <param name="PendingRolls">Rolls requested by the GM, waiting for the player's confirmation.</param>
 public sealed record GameStateDto(
     string SystemId,
@@ -81,6 +105,7 @@ public sealed record GameStateDto(
     bool IsStarted,
     string CharacterName,
     string Character,
+    CharacterViewDto Sheet,
     string? Location,
     IReadOnlyList<GameOutputDto> History,
     IReadOnlyList<string> PendingRolls,

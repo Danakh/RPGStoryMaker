@@ -84,21 +84,12 @@
     <aside class="sidebar">
         @if (_state?.Encounter is { } encounter)
         {
-            <section class="panel encounter">
-                <h2>@T("Combat", "Fight")</h2>
-                <pre>@encounter.Status</pre>
-                <details>
-                    <summary>@T("Commandes", "Commands")</summary>
-                    <pre>@encounter.Help</pre>
-                </details>
-            </section>
+            <EncounterPanel Encounter="encounter" Busy="_busy" OnCommand="SendCommandAsync" />
         }
         @if (_state is not null)
         {
-            <section class="panel">
-                <h2>@_state.CharacterName</h2>
-                <pre class="sheet">@_state.Character</pre>
-            </section>
+            <CharacterSheetPanel Name="@_state.CharacterName" Sheet="_state.Sheet" />
+            <DiceLogPanel Rolls="Rolls" />
         }
     </aside>
 </div>
@@ -217,12 +208,29 @@
         if (text.Length == 0 || _busy)
             return;
         _input = "";
-        _pendingInput = text;
+        // Encounter commands are not echoed: the encounter's lines describe what was done.
+        _pendingInput = _state?.Encounter is null ? text : null;
         await TurnAsync(() => HubOrRest("Input", "input", new PlayerInputRequest(text), text));
         // On failure, give the text back to the player.
         if (_error is not null && _input.Length == 0)
             _input = text;
     }
+
+    /// <summary>A button of the encounter panel: its command is sent like a typed input.</summary>
+    private async Task SendCommandAsync(string command)
+    {
+        if (_busy)
+            return;
+        await TurnAsync(() => HubOrRest("Input", "input", new PlayerInputRequest(command), command));
+    }
+
+    /// <summary>Rolls of the game, and the lines of fights that show dice ("[14] +4…").</summary>
+    private IReadOnlyList<string> Rolls => _state is null ? [] : _state.History
+        .Where(o => o.Kind == "roll" || (o.Kind == "encounter" && DiceInLinePattern.IsMatch(o.Text)))
+        .Select(o => o.Text.Trim())
+        .ToList();
+
+    private static readonly System.Text.RegularExpressions.Regex DiceInLinePattern = new(@"\[\(?\d");
 
     private async Task TurnAsync(Func<Task<GameTurnResponse>> turn)
     {

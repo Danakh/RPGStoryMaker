@@ -1,0 +1,17 @@
+@* A value with a maximum, as a bar. *@
+<div class="gauge" title="@Label">
+    <div class="gauge-label"><span>@Label</span><span>@Value / @Maximum</span></div>
+    <div class="gauge-track">
+        <div class="gauge-fill @Level" style="width: @(Percent)%"></div>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public int Value { get; set; }
+    [Parameter] public int Maximum { get; set; }
+
+    private int Percent => Maximum <= 0 ? 0 : Math.Clamp(Value * 100 / Maximum, 0, 100);
+
+    private string Level => Percent switch { 0 => "empty", <= 25 => "low", <= 50 => "half", _ => "" };
+}

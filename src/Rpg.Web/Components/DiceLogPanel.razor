@@ -1,0 +1,21 @@
+@inherits LocalizedComponent
+@* Every roll of the game (checks, saves, hit dice), most recent first. *@
+
+@if (Rolls.Count > 0)
+{
+    <section class="panel">
+        <details>
+            <summary><strong>@T("Journal des dés", "Dice log")</strong> <span class="muted">(@Rolls.Count)</span></summary>
+            <ol class="dice-log" reversed>
+                @foreach (var roll in Rolls.AsEnumerable().Reverse())
+                {
+                    <li>@roll</li>
+                }
+            </ol>
+        </details>
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<string> Rolls { get; set; } = [];
+}

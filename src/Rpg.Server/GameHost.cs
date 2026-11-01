@@ -129,10 +129,33 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
             session.IsStarted,
             engine.Character.Name,
             engine.Character.Describe()[language],
+            Sheet(engine.Character.View(), language),
             session.World.CurrentLocation?.Name,
             Outputs(GameHistory.Replay(session), language),
             session.PendingRolls.Select(r => r.Description[language]).ToList(),
-            engine.Encounter is { } encounter ? new EncounterDto(encounter.Status[language], encounter.Help[language]) : null);
+            engine.Encounter is { } encounter ? Encounter(encounter, language) : null);
+    }
+
+    private static CharacterViewDto Sheet(CharacterView view, Language l) => new(
+        view.Subtitle[l],
+        view.Gauges.Select(g => new GaugeDto(g.Label[l], g.Value, g.Maximum)).ToList(),
+        Entries(view.Stats, l),
+        view.Sections.Select(s => new SheetSectionDto(s.Title[l], Entries(s.Entries, l))).ToList());
+
+    private static List<SheetEntryDto> Entries(IEnumerable<SheetEntry> entries, Language l) =>
+        entries.Select(e => new SheetEntryDto(e.Label[l], e.Value[l], e.Hint?[l])).ToList();
+
+    private static EncounterDto Encounter(IEncounter encounter, Language l)
+    {
+        var view = encounter.View;
+        return new EncounterDto(
+            encounter.Status[l],
+            encounter.Help[l],
+            view.Title[l],
+            view.Participants.Select(p => new EncounterParticipantDto(p.Name[l], p.IsPlayer, p.HitPoints, p.MaxHitPoints, p.State[l], p.IsActive, p.IsDown)).ToList(),
+            Entries(view.Resources, l),
+            view.Commands.Select(g => new EncounterCommandGroupDto(g.Title[l],
+                g.Commands.Select(c => new EncounterCommandDto(c.Label[l], c.Command, c.Hint?[l])).ToList())).ToList());
     }
 
     private static List<GameOutputDto> Outputs(IEnumerable<GameOutput> outputs, Language language) =>
