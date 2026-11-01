@@ -21,6 +21,8 @@ public sealed class FakeRules : IGameRules
     ];
 
     public IPlayerCharacter LoadCharacter(JsonElement state) => new FakeCharacter(state.Deserialize<FakeCharacter.State>()!);
+
+    public ICharacterStore Characters(string systemSavesDirectory) => throw new NotSupportedException();
 }
 
 public sealed class FakeCharacter(FakeCharacter.State state) : IPlayerCharacter

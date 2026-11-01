@@ -1,3 +1,4 @@
+using Rpg.Systems.Srd521.Characters;
 using Rpg.Cli.Abstractions;
 using Rpg.Localization;
 using Rpg.Systems.Srd521.Combat;

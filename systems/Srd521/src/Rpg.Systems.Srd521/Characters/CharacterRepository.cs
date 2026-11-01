@@ -1,9 +1,8 @@
 using System.Text.Json;
 using Rpg.Localization;
-using Rpg.Systems.Srd521.Characters;
 using Rpg.Systems.Srd521.Text;
 
-namespace Rpg.Systems.Srd521.Cli;
+namespace Rpg.Systems.Srd521.Characters;
 
 /// <summary>
 /// Stores characters as JSON files (one per character) in a saves directory.

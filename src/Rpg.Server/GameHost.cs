@@ -1,0 +1,146 @@
+using System.Collections.Concurrent;
+using System.Text.RegularExpressions;
+using Rpg.Contracts;
+using Rpg.Game;
+using Rpg.Game.Rules;
+using Rpg.Localization;
+
+namespace Rpg.Server;
+
+/// <summary>
+/// Runs games for the web client. Every request loads the game from its save, runs the engine and saves it back,
+/// under a per-game lock (a GM call can take a minute): a failed model call leaves the save untouched.
+/// Saves are shared with the CLI: "&lt;saves&gt;/&lt;system id&gt;/games" and ".../characters".
+/// </summary>
+public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterModels models, IConfiguration configuration)
+{
+    private readonly ConcurrentDictionary<string, SemaphoreSlim> _locks = new();
+
+    /// <summary>Configuration "Saves", else RPG_SAVES_DIR, else "saves" (relative to the working directory, like the CLI).</summary>
+    public string SavesDirectory { get; } = configuration["Saves"] ?? Environment.GetEnvironmentVariable("RPG_SAVES_DIR") ?? "saves";
+
+    public IGameRules Rules(string systemId) =>
+        rules.FirstOrDefault(r => r.SystemId == systemId)
+        ?? throw new LocalizedException($"Système inconnu ou non jouable : {systemId}.", $"Unknown or unplayable system: {systemId}.");
+
+    private string SystemDirectory(string systemId) => Path.Combine(SavesDirectory, Rules(systemId).SystemId);
+
+    private GameRepository Games(string systemId) => new(SystemDirectory(systemId));
+
+    public IReadOnlyList<CharacterSummaryDto> Characters(string systemId, Language language) =>
+        Rules(systemId).Characters(SystemDirectory(systemId)).List()
+            .Select(c => new CharacterSummaryDto(c.Id, c.Name, c.Summary[language]))
+            .ToList();
+
+    public IReadOnlyList<GameSummaryDto> List(string systemId)
+    {
+        var games = Games(systemId);
+        return games.List()
+            .Select(g => new GameSummaryDto(g.Id, g.Title, g.Language.Code(), g.Turn, g.Story.SceneCount, g.World.CurrentLocation?.Name,
+                File.GetLastWriteTimeUtc(Path.Combine(games.Directory, g.Id + ".json"))))
+            .OrderByDescending(g => g.LastPlayed)
+            .ToList();
+    }
+
+    public GameStateDto Create(string systemId, NewGameRequest request, Language requestLanguage)
+    {
+        var gameRules = Rules(systemId);
+        var character = gameRules.Characters(SystemDirectory(systemId)).Load(request.CharacterId);
+        var language = request.Language is null ? requestLanguage
+            : Languages.TryParse(request.Language, out var parsed) ? parsed
+            : throw new LocalizedException($"Langue inconnue : {request.Language}.", $"Unknown language: {request.Language}.");
+        var title = string.IsNullOrWhiteSpace(request.Title) ? character.Name : request.Title.Trim();
+        var games = Games(systemId);
+        var session = GameSession.Create(games.NewId(title), title, gameRules, character, language,
+            request.Seed ?? (ulong)Random.Shared.NextInt64(), string.IsNullOrWhiteSpace(request.Premise) ? null : request.Premise.Trim());
+        games.Save(session);
+        return State(Engine(session, gameRules), requestLanguage);
+    }
+
+    public Task<GameStateDto> GetAsync(string systemId, string id, Language language) =>
+        WithGameAsync(systemId, id, (engine, _) => Task.FromResult(State(engine, language)));
+
+    public void Delete(string systemId, string id)
+    {
+        var games = Games(systemId);
+        games.Delete(games.Find(CheckId(id)));
+    }
+
+    /// <summary>The GM narrates the opening scene of a new game.</summary>
+    public Task<GameTurnResponse> StartAsync(string systemId, string id, Language language, CancellationToken ct) =>
+        TurnAsync(systemId, id, language, engine => engine.StartAsync(ct));
+
+    /// <summary>The player's input: a message to the GM, or a command during an encounter.</summary>
+    public Task<GameTurnResponse> InputAsync(string systemId, string id, string text, Language language, CancellationToken ct) =>
+        TurnAsync(systemId, id, language, engine => engine.Encounter is not null ? engine.ActAsync(text, ct) : engine.PlayAsync(text, ct));
+
+    /// <summary>Rolls the pending rolls; the GM narrates the results.</summary>
+    public Task<GameTurnResponse> RollAsync(string systemId, string id, Language language, CancellationToken ct) =>
+        TurnAsync(systemId, id, language, engine => engine.RollAsync(ct));
+
+    private Task<GameTurnResponse> TurnAsync(string systemId, string id, Language language, Func<GameEngine, Task<TurnOutcome>> turn) =>
+        WithGameAsync(systemId, id, async (engine, games) =>
+        {
+            TurnOutcome outcome;
+            try
+            {
+                outcome = await turn(engine);
+            }
+            catch (InvalidOperationException ex)
+            {
+                // Engine state errors (game already started, no pending roll…): the client is out of date.
+                throw new LocalizedException(
+                    $"Action impossible dans l’état actuel de la partie ({ex.Message}). Rechargez la page.",
+                    $"Not possible in the current state of the game ({ex.Message}). Reload the page.");
+            }
+            games.Save(engine.Session);
+            return new GameTurnResponse(Outputs(outcome.Outputs, language), State(engine, language));
+        });
+
+    private async Task<T> WithGameAsync<T>(string systemId, string id, Func<GameEngine, GameRepository, Task<T>> action)
+    {
+        var gameRules = Rules(systemId);
+        var games = Games(systemId);
+        var gameLock = _locks.GetOrAdd($"{gameRules.SystemId}/{CheckId(id)}", _ => new SemaphoreSlim(1, 1));
+        await gameLock.WaitAsync();
+        try
+        {
+            return await action(Engine(games.Find(id), gameRules), games);
+        }
+        finally
+        {
+            gameLock.Release();
+        }
+    }
+
+    private GameEngine Engine(GameSession session, IGameRules gameRules) =>
+        new(session, gameRules, models.GameMaster());
+
+    private static GameStateDto State(GameEngine engine, Language language)
+    {
+        var session = engine.Session;
+        return new GameStateDto(
+            session.SystemId,
+            session.Id,
+            session.Title,
+            session.Language.Code(),
+            session.IsStarted,
+            engine.Character.Name,
+            engine.Character.Describe()[language],
+            session.World.CurrentLocation?.Name,
+            Outputs(GameHistory.Replay(session), language),
+            session.PendingRolls.Select(r => r.Description[language]).ToList(),
+            engine.Encounter is { } encounter ? new EncounterDto(encounter.Status[language], encounter.Help[language]) : null);
+    }
+
+    private static List<GameOutputDto> Outputs(IEnumerable<GameOutput> outputs, Language language) =>
+        outputs.Select(o => new GameOutputDto(o.Kind.ToString().ToLowerInvariant(), o.Text[language])).ToList();
+
+    /// <summary>Game ids are slugs: anything else could reach files outside the saves directory.</summary>
+    private static string CheckId(string id) => IdPattern().IsMatch(id)
+        ? id
+        : throw new LocalizedException($"Identifiant de partie invalide : « {id} ».", $"Invalid game id: \"{id}\".");
+
+    [GeneratedRegex(@"^[\p{Ll}\p{Lo}\p{Nd}][\p{Ll}\p{Lo}\p{Nd}-]{0,99}$")]
+    private static partial Regex IdPattern();
+}

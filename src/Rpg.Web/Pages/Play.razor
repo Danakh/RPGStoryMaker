@@ -1,0 +1,189 @@
+@page "/play/{SystemId}/{GameId}"
+@inherits LocalizedComponent
+@inject ApiClient Api
+@inject IJSRuntime JS
+
+<PageTitle>RPG Solo — @(_state?.Title ?? GameId)</PageTitle>
+
+<div class="play">
+    <section class="panel story">
+        <header class="story-header">
+            <h2>@(_state?.Title ?? GameId)</h2>
+            @if (_state?.Location is { } location)
+            {
+                <span class="muted">@location</span>
+            }
+            <a class="back" href="">@T("← Parties", "← Games")</a>
+        </header>
+
+        <div class="story-log" id="story-log">
+            @if (_state is not null)
+            {
+                @foreach (var output in _state.History)
+                {
+                    <GameOutputLine Output="output" />
+                }
+            }
+            @if (_pendingInput is not null)
+            {
+                <GameOutputLine Output="@(new GameOutputDto("player", _pendingInput))" />
+            }
+            @if (_busy)
+            {
+                <p class="thinking">@(_state?.Encounter is not null ? T("Résolution…", "Resolving…") : T("Le MJ réfléchit…", "The GM is thinking…"))</p>
+            }
+        </div>
+
+        @if (_error is not null)
+        {
+            <p class="error">@_error</p>
+        }
+
+        @if (_state is { PendingRolls.Count: > 0 })
+        {
+            <div class="pending-rolls">
+                @foreach (var roll in _state.PendingRolls)
+                {
+                    <div>🎲 @roll</div>
+                }
+                <button @onclick="RollAsync" disabled="@_busy">@T("Lancer les dés", "Roll the dice")</button>
+            </div>
+        }
+        else if (_state is { IsStarted: true })
+        {
+            <div class="player-input">
+                <input @bind="_input" @bind:event="oninput" @onkeydown="OnKeyDown" disabled="@_busy"
+                       placeholder="@(_state.Encounter is not null
+                             ? T("Commande de combat (« aide » pour la liste)", "Fight command (\"help\" for the list)")
+                             : T("Que faites-vous ? (Entrée pour envoyer)", "What do you do? (Enter to send)"))" />
+                <button @onclick="SendAsync" disabled="@(_busy || string.IsNullOrWhiteSpace(_input))">@T("Envoyer", "Send")</button>
+            </div>
+        }
+        else if (_state is not null && !_busy)
+        {
+            <button @onclick="StartAsync">@T("Commencer la partie", "Start the game")</button>
+        }
+    </section>
+
+    <aside class="sidebar">
+        @if (_state?.Encounter is { } encounter)
+        {
+            <section class="panel encounter">
+                <h2>@T("Combat", "Fight")</h2>
+                <pre>@encounter.Status</pre>
+                <details>
+                    <summary>@T("Commandes", "Commands")</summary>
+                    <pre>@encounter.Help</pre>
+                </details>
+            </section>
+        }
+        @if (_state is not null)
+        {
+            <section class="panel">
+                <h2>@_state.CharacterName</h2>
+                <pre class="sheet">@_state.Character</pre>
+            </section>
+        }
+    </aside>
+</div>
+
+@code {
+    [Parameter] public string SystemId { get; set; } = "";
+    [Parameter] public string GameId { get; set; } = "";
+
+    private GameStateDto? _state;
+    private string _input = "";
+    private string? _pendingInput;
+    private bool _busy;
+    private string? _error;
+    private bool _scroll;
+
+    private string GameUrl => $"api/systems/{SystemId}/games/{GameId}";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _state = null;
+        _error = null;
+        try
+        {
+            _state = await Api.GetAsync<GameStateDto>(GameUrl);
+            _scroll = true;
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+            return;
+        }
+        if (!_state.IsStarted)
+            await StartAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_scroll)
+        {
+            _scroll = false;
+            await JS.InvokeVoidAsync("rpg.scrollToEnd", "story-log");
+        }
+    }
+
+    protected override async Task OnLanguageChangedAsync()
+    {
+        if (_busy || _state is null)
+            return;
+        try
+        {
+            _state = await Api.GetAsync<GameStateDto>(GameUrl);
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private Task StartAsync() => TurnAsync(() => Api.PostAsync<GameTurnResponse>($"{GameUrl}/start"));
+
+    private Task RollAsync() => TurnAsync(() => Api.PostAsync<GameTurnResponse>($"{GameUrl}/roll"));
+
+    private async Task SendAsync()
+    {
+        var text = _input.Trim();
+        if (text.Length == 0 || _busy)
+            return;
+        _input = "";
+        _pendingInput = text;
+        await TurnAsync(() => Api.PostAsync<GameTurnResponse>($"{GameUrl}/input", new PlayerInputRequest(text)));
+        // On failure, give the text back to the player.
+        if (_error is not null && _input.Length == 0)
+            _input = text;
+    }
+
+    private async Task TurnAsync(Func<Task<GameTurnResponse>> turn)
+    {
+        _busy = true;
+        _error = null;
+        _scroll = true;
+        StateHasChanged();
+        try
+        {
+            var response = await turn();
+            _state = response.State;
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+            _pendingInput = null;
+            _scroll = true;
+        }
+    }
+
+    private async Task OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+            await SendAsync();
+    }
+}

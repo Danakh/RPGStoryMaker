@@ -35,13 +35,13 @@ Roadmap, validated design decisions and phase checklist: **`docs/ROADMAP.md`** �
 | `src/Rpg.Contracts` | DTOs shared by server and web client (no logic) |
 | `src/Rpg.Cli.Abstractions` | `CliArgs`, `CliOptions`, `ICliModule` (commands + `GameRules` + `LoadCharacter`), `CliContext` |
 | `src/Rpg.Cli` | Console app `rpg`: generic commands (`systems`, `roll`, `llm`, `play`), dispatches the rest to the selected system's module |
-| `src/Rpg.Server` | ASP.NET Core minimal API (`Endpoints.cs`), registers systems, hosts `Rpg.Web`; binds http://localhost:5000 |
-| `src/Rpg.Web` | Blazor WebAssembly client, same origin as the API (no CORS) |
+| `src/Rpg.Server` | ASP.NET Core minimal API (`Endpoints.cs`), registers systems and their `IGameRules`, runs games (`GameHost`), hosts `Rpg.Web`; binds http://localhost:5000 |
+| `src/Rpg.Web` | Blazor WebAssembly client, same origin as the API (no CORS): games list / new game (`/`), play (`/play/{system}/{id}`), tools (`/tools`: dice, LLM settings) |
 | `systems/Srd521/src/Rpg.Systems.Srd521` | SRD 5.2.1 rules + content + `Srd521System` |
 | `systems/Srd521/src/Rpg.Systems.Srd521.Cli` | SRD commands for the CLI (`Srd521CliModule`) |
-| `tests/*`, `systems/*/tests/*` | xUnit; no test may require a running model |
+| `tests/*`, `systems/*/tests/*` | xUnit; no test may require a running model. `tests/Rpg.Server.Tests`: API end to end (`WebApplicationFactory`, scripted `IGameMasterModels`, temporary saves) |
 
-Planned (see roadmap): SQLite persistence, streaming narration in the web UI (phase 4), spells (phase 5).
+Planned (see roadmap): SQLite persistence, streaming narration in the web UI (phase 4, in progress), spells (phase 5).
 
 `Directory.Build.props` sets net10.0, nullable, implicit usings and **TreatWarningsAsErrors**.
 
@@ -99,6 +99,9 @@ The SRD character wizard (`Rpg.Systems.Srd521.Cli/CharacterWizard.cs`) reads ans
 ### Server
 - `LlmSettingsStore`: defaults from `appsettings.json` section `Llm`; UI changes persisted to `src/Rpg.Server/data/llm-settings.json` (gitignored — may contain an API key, never returned to the browser).
 - Endpoints: `GET /api/health`, `GET /api/systems`, `POST /api/dice/roll`, `GET /api/llm/presets`, `GET|POST /api/llm/settings` (`ApiKey`: null keeps, "" clears), `POST /api/llm/ping`, `POST /api/llm/chat`. Unknown `/api/*` routes return 404 JSON; everything else falls back to `index.html`.
+- Games under `/api/systems/{system}/`: `GET characters`, `GET|POST games`, `GET|DELETE games/{id}`, `POST games/{id}/start|input|roll` (`input` = message to the GM, or encounter command during a fight) → `GameTurnResponse { Outputs, State }`. `GameHost` loads the save, runs a `GameEngine` and saves under a per-game lock (a failed model call leaves the save untouched); game ids are checked (slug) before touching files. Saves dir: config `Saves`, else `RPG_SAVES_DIR`, else `./saves` — shared with the CLI. `LocalizedException` → 400, `LlmException` → 502. Models come from `IGameMasterModels` (`SettingsGameMasterModels` = the LLM settings).
+- `GameHistory.Replay(session)` (Rpg.Game) rebuilds what the player saw from the event log (`GameOutputKind.Player` for their inputs).
+- Characters: `IGameRules.Characters(systemSavesDir)` → `ICharacterStore` (`List`, `Load` = a copy for a new game); the SRD's `CharacterRepository` lives in `Rpg.Systems.Srd521/Characters`.
 
 ### Game master loop (`Rpg.Game`)
 - **The GM answers one JSON object** `{ "narration", "actions": [{ "type", …params }] }`, constrained by a JSON schema (`GmResponse.Schema`: one strict `anyOf` variant per action, every parameter required, enums for system terms) so local servers enforce it with a grammar. No native tool calling.

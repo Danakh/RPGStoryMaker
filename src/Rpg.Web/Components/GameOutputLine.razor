@@ -1,0 +1,31 @@
+@* One line of the game: narration, the player's input, a roll, an engine note or warning, or a line of an encounter. *@
+@switch (Output.Kind)
+{
+    case "narration":
+        <div class="narration">
+            @foreach (var paragraph in Output.Text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                <p>@paragraph</p>
+            }
+        </div>
+        break;
+    case "player":
+        <p class="player-line">› @Output.Text</p>
+        break;
+    case "roll":
+        <p class="roll-line">🎲 @Output.Text</p>
+        break;
+    case "warning":
+        <p class="warning-line">⚠ @Output.Text</p>
+        break;
+    case "encounter":
+        <pre class="encounter-line">@Output.Text</pre>
+        break;
+    default:
+        <p class="note-line">• @Output.Text</p>
+        break;
+}
+
+@code {
+    [Parameter, EditorRequired] public GameOutputDto Output { get; set; } = null!;
+}

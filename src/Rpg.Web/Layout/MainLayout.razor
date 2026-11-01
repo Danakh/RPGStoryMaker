@@ -6,6 +6,10 @@
 <header class="app-header">
     <h1>RPG Solo</h1>
     <span class="app-subtitle">@L.T("Jeu de rôle solo", "Solo roleplaying game")</span>
+    <nav class="app-nav">
+        <NavLink href="" Match="NavLinkMatch.All">@L.T("Parties", "Games")</NavLink>
+        <NavLink href="tools">@L.T("Outils", "Tools")</NavLink>
+    </nav>
     <span class="language-switch">
         @foreach (var language in Languages.All)
         {

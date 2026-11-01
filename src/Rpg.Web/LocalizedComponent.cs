@@ -16,7 +16,14 @@ public abstract class LocalizedComponent : ComponentBase, IDisposable
         base.OnInitialized();
     }
 
-    private void OnLanguageChanged() => InvokeAsync(StateHasChanged);
+    private void OnLanguageChanged() => InvokeAsync(async () =>
+    {
+        await OnLanguageChangedAsync();
+        StateHasChanged();
+    });
+
+    /// <summary>Reloads server-generated texts in the new language; the component re-renders afterwards.</summary>
+    protected virtual Task OnLanguageChangedAsync() => Task.CompletedTask;
 
     public void Dispose()
     {

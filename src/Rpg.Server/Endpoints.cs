@@ -37,6 +37,26 @@ public static class Endpoints
         llm.MapPost("/ping", PingLlm);
         llm.MapPost("/chat", ChatLlm);
 
+        var games = api.MapGroup("/systems/{system}");
+        games.MapGet("/characters", (string system, GameHost host, HttpContext context) =>
+            Run(context, () => Results.Ok(host.Characters(system, LanguageOf(context)))));
+        games.MapGet("/games", (string system, GameHost host, HttpContext context) =>
+            Run(context, () => Results.Ok(host.List(system))));
+        games.MapPost("/games", (string system, NewGameRequest request, GameHost host, HttpContext context) =>
+            Run(context, () => Results.Ok(host.Create(system, request, LanguageOf(context)))));
+        games.MapGet("/games/{id}", (string system, string id, GameHost host, HttpContext context) =>
+            RunAsync(context, async () => Results.Ok(await host.GetAsync(system, id, LanguageOf(context)))));
+        games.MapDelete("/games/{id}", (string system, string id, GameHost host, HttpContext context) =>
+            Run(context, () => { host.Delete(system, id); return Results.NoContent(); }));
+        games.MapPost("/games/{id}/start", (string system, string id, GameHost host, HttpContext context, CancellationToken ct) =>
+            RunAsync(context, async () => Results.Ok(await host.StartAsync(system, id, LanguageOf(context), ct))));
+        games.MapPost("/games/{id}/input", (string system, string id, PlayerInputRequest request, GameHost host, HttpContext context, CancellationToken ct) =>
+            RunAsync(context, async () => string.IsNullOrWhiteSpace(request.Text)
+                ? Results.BadRequest(new ErrorResponse(LanguageOf(context).Pick("Texte vide.", "Empty text.")))
+                : Results.Ok(await host.InputAsync(system, id, request.Text, LanguageOf(context), ct))));
+        games.MapPost("/games/{id}/roll", (string system, string id, GameHost host, HttpContext context, CancellationToken ct) =>
+            RunAsync(context, async () => Results.Ok(await host.RollAsync(system, id, LanguageOf(context), ct))));
+
         // Unknown API routes must not fall through to the SPA's index.html.
         api.Map("{**path}", (string path, HttpContext context) => Results.NotFound(new ErrorResponse(
             LanguageOf(context).Pick($"Route d’API inconnue : /api/{path}", $"Unknown API route: /api/{path}"))));
@@ -57,6 +77,35 @@ public static class Endpoints
         }
         return Languages.Default;
     }
+
+    /// <summary>Model errors → 502, other user-facing errors (unknown game, invalid input…) → 400.</summary>
+    private static IResult Run(HttpContext context, Func<IResult> action)
+    {
+        try
+        {
+            return action();
+        }
+        catch (LocalizedException ex)
+        {
+            return Error(context, ex);
+        }
+    }
+
+    private static async Task<IResult> RunAsync(HttpContext context, Func<Task<IResult>> action)
+    {
+        try
+        {
+            return await action();
+        }
+        catch (LocalizedException ex)
+        {
+            return Error(context, ex);
+        }
+    }
+
+    private static IResult Error(HttpContext context, LocalizedException ex) => Results.Json(
+        new ErrorResponse(ex.Text[LanguageOf(context)]),
+        statusCode: ex is LlmException ? StatusCodes.Status502BadGateway : StatusCodes.Status400BadRequest);
 
     private static IResult RollDice(DiceRollRequest request, HttpContext context)
     {

@@ -1,3 +1,4 @@
+using Rpg.Systems.Srd521.Characters;
 using Rpg.Cli.Abstractions;
 using Rpg.Game.Rules;
 using Rpg.Systems.Srd521.Game;

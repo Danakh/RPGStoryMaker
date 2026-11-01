@@ -27,6 +27,11 @@
         <a href="." class="reload">Recharger</a>
         <span class="dismiss">🗙</span>
     </div>
+    <script>
+        window.rpg = {
+            scrollToEnd: id => { const e = document.getElementById(id); if (e) e.scrollTop = e.scrollHeight; }
+        };
+    </script>
     <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
 </body>
 

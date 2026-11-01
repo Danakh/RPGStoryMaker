@@ -47,8 +47,8 @@ public sealed class Srd521GameRules : IGameRules
     public LocalizedText GmGuidelines { get; }
 
     public LocalizedText GmReminder { get; } = new(
-        "Combat : dès qu'un affrontement commence (le joueur attaque, ou une créature hostile attaque), utilise start_combat ; jamais request_check ni request_save pour une attaque.",
-        "Combat: as soon as a fight starts (the player attacks, or a hostile creature attacks), use start_combat; never request_check or request_save for an attack.");
+        "Combat : dès qu'un affrontement commence (le joueur attaque, ou une créature hostile attaque), utilise start_combat ; jamais request_check ni request_save pour une attaque. Repos (1 heure ou une nuit) : rest, jamais un test.",
+        "Combat: as soon as a fight starts (the player attacks, or a hostile creature attacks), use start_combat; never request_check or request_save for an attack. Resting (1 hour or a night): rest, never a check.");
 
     private static readonly LocalizedText BaseGuidelines = new(
         """
@@ -203,4 +203,20 @@ public sealed class Srd521GameRules : IGameRules
 
     /// <summary>A character from the character repository, for a new game.</summary>
     public IPlayerCharacter CreateCharacter(CharacterSheet sheet) => new Srd521PlayerCharacter(sheet, Catalog);
+
+    public ICharacterStore Characters(string systemSavesDirectory) => new CharacterStore(this, new CharacterRepository(systemSavesDirectory));
+
+    private sealed class CharacterStore(Srd521GameRules rules, CharacterRepository repository) : ICharacterStore
+    {
+        public IReadOnlyList<CharacterSummary> List() => repository.List().Select(sheet => new CharacterSummary(sheet.Id, sheet.Name, Summary(sheet))).ToList();
+
+        public IPlayerCharacter Load(string idOrName) => rules.CreateCharacter(repository.Find(idOrName));
+
+        private LocalizedText Summary(CharacterSheet sheet)
+        {
+            var species = rules.Catalog.Species.GetValueOrDefault(sheet.SpeciesId)?.Name ?? LocalizedText.Invariant(sheet.SpeciesId);
+            var @class = rules.Catalog.Classes.GetValueOrDefault(sheet.ClassId)?.Name ?? LocalizedText.Invariant(sheet.ClassId);
+            return LocalizedText.Create(l => l.Pick($"{species[l]}, {@class[l]} niveau {sheet.Level}", $"{species[l]}, level {sheet.Level} {@class[l]}"));
+        }
+    }
 }

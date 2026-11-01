@@ -35,6 +35,22 @@ public interface IGameRules
 
     /// <summary>Restores a player character saved with <see cref="IPlayerCharacter.Save"/>.</summary>
     IPlayerCharacter LoadCharacter(JsonElement state);
+
+    /// <summary>The characters saved in <paramref name="systemSavesDirectory"/> ("&lt;saves&gt;/&lt;system id&gt;"), to start games.</summary>
+    ICharacterStore Characters(string systemSavesDirectory);
+}
+
+/// <summary>A saved character, as listed when starting a game.</summary>
+/// <param name="Summary">One line, e.g. "Dwarf level 1 Fighter".</param>
+public sealed record CharacterSummary(string Id, string Name, LocalizedText Summary);
+
+/// <summary>The character repository of a rule system, as seen by the generic applications (web, CLI <c>play</c>).</summary>
+public interface ICharacterStore
+{
+    IReadOnlyList<CharacterSummary> List();
+
+    /// <summary>A copy of a saved character for a new game (playing never changes the saved character). Throws <see cref="LocalizedException"/> when not found.</summary>
+    IPlayerCharacter Load(string idOrName);
 }
 
 /// <summary>The player character of a game, owned by the rule system. Mutated only through GM actions and rolls.</summary>

@@ -19,6 +19,8 @@ public enum GameOutputKind
     Warning,
     /// <summary>What happens in an encounter (attacks, damage…), resolved by the rule system.</summary>
     Encounter,
+    /// <summary>The player's own input (only in <see cref="GameHistory"/>: the engine never outputs it).</summary>
+    Player,
 }
 
 public sealed record GameOutput(GameOutputKind Kind, LocalizedText Text);

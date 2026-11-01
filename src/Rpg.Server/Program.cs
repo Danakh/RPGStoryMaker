@@ -1,6 +1,8 @@
 using Rpg.Core.Systems;
+using Rpg.Game.Rules;
 using Rpg.Server;
 using Rpg.Systems.Srd521;
+using Rpg.Systems.Srd521.Game;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,6 +14,10 @@ var systems = new RuleSystemRegistry().Register(Srd521System.Instance);
 foreach (var system in systems.All)
     system.Initialize();
 builder.Services.AddSingleton(systems);
+// Game master loop support of the playable systems.
+builder.Services.AddSingleton<IGameRules>(Srd521GameRules.Instance);
+builder.Services.AddSingleton<IGameMasterModels, SettingsGameMasterModels>();
+builder.Services.AddSingleton<GameHost>();
 
 var app = builder.Build();
 
@@ -25,3 +31,6 @@ app.MapApi();
 app.MapFallbackToFile("index.html");
 
 app.Run();
+
+/// <summary>Entry point, visible to the integration tests (WebApplicationFactory).</summary>
+public partial class Program;

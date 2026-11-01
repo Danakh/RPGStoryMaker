@@ -124,13 +124,33 @@ body {
 }
 
 .app-main {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr));
-    gap: 1.5rem;
     padding: 1.5rem;
     max-width: 75rem;
     margin: 0 auto;
 }
+
+.panels {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr));
+    gap: 1.5rem;
+    align-items: start;
+}
+
+.app-nav {
+    display: flex;
+    gap: 1rem;
+}
+
+    .app-nav a {
+        color: white;
+        opacity: 0.75;
+        text-decoration: none;
+    }
+
+        .app-nav a.active, .app-nav a:hover {
+            opacity: 1;
+            text-decoration: underline;
+        }
 
 .app-footer {
     text-align: center;
@@ -257,3 +277,156 @@ button {
             background: white;
             color: var(--accent);
         }
+
+.muted {
+    color: var(--muted);
+}
+
+button.small {
+    padding: 0.1rem 0.5rem;
+    font-size: 0.8rem;
+}
+
+.game-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+    .game-list li {
+        display: flex;
+        gap: 0.5rem;
+        align-items: baseline;
+        padding: 0.35rem 0;
+        border-bottom: 1px solid var(--border);
+    }
+
+        .game-list li .muted {
+            font-size: 0.85rem;
+            flex: 1;
+        }
+
+/* --- Game --- */
+
+.play {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    gap: 1.5rem;
+    align-items: start;
+}
+
+@media (max-width: 60rem) {
+    .play {
+        grid-template-columns: 1fr;
+    }
+}
+
+.story {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.story-header {
+    display: flex;
+    gap: 1rem;
+    align-items: baseline;
+}
+
+    .story-header h2 {
+        margin: 0;
+    }
+
+    .story-header .back {
+        margin-left: auto;
+        color: var(--accent);
+    }
+
+.story-log {
+    height: 65vh;
+    overflow-y: auto;
+    padding-right: 0.5rem;
+    line-height: 1.5;
+}
+
+.narration p {
+    margin: 0.5rem 0;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.05rem;
+}
+
+.player-line {
+    margin: 0.75rem 0;
+    font-style: italic;
+    color: var(--accent);
+}
+
+.roll-line, .note-line, .warning-line {
+    margin: 0.15rem 0 0.15rem 1rem;
+    font-size: 0.85rem;
+    color: var(--muted);
+}
+
+.warning-line {
+    color: #9a5b00;
+}
+
+.encounter-line {
+    margin: 0 0 0 1rem;
+    font-size: 0.8rem;
+    white-space: pre-wrap;
+    color: #444;
+}
+
+.thinking {
+    color: var(--muted);
+    font-style: italic;
+    animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+    50% {
+        opacity: 0.4;
+    }
+}
+
+.pending-rolls {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    align-items: flex-start;
+    padding: 0.75rem;
+    background: var(--bg);
+    border-radius: 0.3rem;
+}
+
+.player-input {
+    display: flex;
+    gap: 0.5rem;
+}
+
+    .player-input input {
+        flex: 1;
+        font: inherit;
+        padding: 0.5rem;
+        border: 1px solid var(--border);
+        border-radius: 0.3rem;
+    }
+
+.sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+    .sidebar pre {
+        white-space: pre-wrap;
+        font-family: inherit;
+        font-size: 0.85rem;
+        margin: 0;
+    }
+
+.encounter pre {
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 0.78rem;
+}

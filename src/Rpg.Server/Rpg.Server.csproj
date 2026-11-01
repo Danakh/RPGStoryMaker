@@ -8,6 +8,7 @@
     <ProjectReference Include="..\Rpg.Core\Rpg.Core.csproj" />
     <ProjectReference Include="..\Rpg.AI\Rpg.AI.csproj" />
     <ProjectReference Include="..\Rpg.Contracts\Rpg.Contracts.csproj" />
+    <ProjectReference Include="..\Rpg.Game\Rpg.Game.csproj" />
     <ProjectReference Include="..\Rpg.Web\Rpg.Web.csproj" />
   </ItemGroup>
 

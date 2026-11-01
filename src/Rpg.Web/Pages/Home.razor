@@ -1,6 +1,197 @@
 @page "/"
+@inherits LocalizedComponent
+@inject ApiClient Api
+@inject NavigationManager Navigation
 
 <PageTitle>RPG Solo</PageTitle>
 
-<DiceRollerPanel />
-<LlmSettingsPanel />
+<div class="panels">
+    <section class="panel">
+        <h2>@T("Parties", "Games")</h2>
+        @if (_systems.Count > 1)
+        {
+            <div class="field">
+                <label for="system">@T("Système de règles", "Rule system")</label>
+                <select id="system" value="@_systemId" @onchange="OnSystemChanged">
+                    @foreach (var system in _systems)
+                    {
+                        <option value="@system.Id">@system.Name</option>
+                    }
+                </select>
+            </div>
+        }
+        @if (_games is null)
+        {
+            <p class="muted">@T("Chargement…", "Loading…")</p>
+        }
+        else if (_games.Count == 0)
+        {
+            <p class="muted">@T("Aucune partie pour l’instant.", "No game yet.")</p>
+        }
+        else
+        {
+            <ul class="game-list">
+                @foreach (var game in _games)
+                {
+                    <li>
+                        <a href="@($"play/{_systemId}/{game.Id}")">@game.Title</a>
+                        <span class="muted">
+                            [@game.Language] @T("tour", "turn") @game.Turn, @T("scène", "scene") @game.Scene@(game.Location is null ? "" : $" — {game.Location}")
+                        </span>
+                        @if (_confirmDelete == game.Id)
+                        {
+                            <button class="small" @onclick="() => DeleteAsync(game)">@T("Supprimer définitivement", "Delete for good")</button>
+                            <button class="secondary small" @onclick="() => _confirmDelete = null">@T("Annuler", "Cancel")</button>
+                        }
+                        else
+                        {
+                            <button class="secondary small" @onclick="() => _confirmDelete = game.Id" title="@T("Supprimer", "Delete")">✕</button>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+
+    <section class="panel">
+        <h2>@T("Nouvelle partie", "New game")</h2>
+        @if (_characters is { Count: 0 })
+        {
+            <p class="muted">
+                @T("Aucun personnage. Créez-en un avec le CLI : ", "No character. Create one with the CLI: ")
+                <code>rpg character create</code>
+            </p>
+        }
+        else if (_characters is not null)
+        {
+            <div class="field">
+                <label for="character">@T("Personnage", "Character")</label>
+                <select id="character" @bind="_characterId">
+                    @foreach (var character in _characters)
+                    {
+                        <option value="@character.Id">@character.Name — @character.Summary</option>
+                    }
+                </select>
+            </div>
+            <div class="field">
+                <label for="title">@T("Titre (facultatif)", "Title (optional)")</label>
+                <input id="title" @bind="_title" />
+            </div>
+            <div class="field">
+                <label for="premise">@T("Point de départ (facultatif)", "Starting point (optional)")</label>
+                <textarea id="premise" rows="3" @bind="_premise"
+                          placeholder="@T("Une auberge au bord de la route, un soir d’orage…", "A roadside inn, on a stormy night…")"></textarea>
+            </div>
+            <div class="field">
+                <label for="language">@T("Langue du MJ", "GM language")</label>
+                <select id="language" @bind="_language">
+                    <option value="fr">Français</option>
+                    <option value="en">English</option>
+                </select>
+            </div>
+            <button @onclick="CreateAsync" disabled="@(_busy || string.IsNullOrEmpty(_characterId))">@T("Commencer", "Start")</button>
+        }
+        @if (_error is not null)
+        {
+            <p class="error">@_error</p>
+        }
+    </section>
+</div>
+
+@code {
+    private List<RuleSystemDto> _systems = [];
+    private string _systemId = "";
+    private List<GameSummaryDto>? _games;
+    private List<CharacterSummaryDto>? _characters;
+    private string _characterId = "";
+    private string _title = "";
+    private string _premise = "";
+    private string _language = "fr";
+    private bool _busy;
+    private string? _error;
+    private string? _confirmDelete;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _language = L.Current.Code();
+        try
+        {
+            _systems = await Api.GetAsync<List<RuleSystemDto>>("api/systems");
+            _systemId = (_systems.FirstOrDefault(s => s.IsDefault) ?? _systems.FirstOrDefault())?.Id ?? "";
+            await LoadAsync();
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    protected override async Task OnLanguageChangedAsync()
+    {
+        try
+        {
+            _systems = await Api.GetAsync<List<RuleSystemDto>>("api/systems");
+            await LoadAsync();
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private async Task OnSystemChanged(ChangeEventArgs e)
+    {
+        _systemId = e.Value?.ToString() ?? "";
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _error = null;
+        _games = null;
+        _characters = null;
+        try
+        {
+            _games = await Api.GetAsync<List<GameSummaryDto>>($"api/systems/{_systemId}/games");
+            _characters = await Api.GetAsync<List<CharacterSummaryDto>>($"api/systems/{_systemId}/characters");
+            _characterId = _characters.FirstOrDefault()?.Id ?? "";
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private async Task CreateAsync()
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            var game = await Api.PostAsync<GameStateDto>($"api/systems/{_systemId}/games",
+                new NewGameRequest(_characterId, _title, _premise, _language));
+            Navigation.NavigateTo($"play/{_systemId}/{game.Id}");
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task DeleteAsync(GameSummaryDto game)
+    {
+        try
+        {
+            await Api.DeleteAsync($"api/systems/{_systemId}/games/{game.Id}");
+            _games?.Remove(game);
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+}
