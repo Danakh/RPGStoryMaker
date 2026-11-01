@@ -134,6 +134,21 @@ Chaque phase se termine par quelque chose de jouable ou testable en CLI.
 - Dette : l'assistant CLI (`CharacterWizard`) et `Srd521CharacterCreator` dupliquent l'enchaînement des étapes ; à terme, le CLI devrait utiliser le créateur
 - [x] Configuration des modèles par rôle : MJ et résumés (scènes, chapitres) ; les résumés utilisent le modèle du MJ sauf réglage propre (page Outils, `?role=gm|summarizer` sur `/api/llm/*`, section de configuration `LlmSummarizer`) ; CLI `rpg play --summary-model <id> [--summary-url <url>]`
 
+### Objectif en cours — Première aventure niveau 1 (4 classes actuelles)
+Fixé le 2026-11-01 : une courte aventure écrite de quelques scènes, jouable proprement avec un Guerrier, un Roublard, un Clerc ou un Magicien de niveau 1 (espèces actuelles). La magie se limite aux choix classiques d'un aventurier de niveau 1 ; le reste de la phase 5 vient après.
+
+1. [ ] **Dons d'origine sans effet** : Vigilant (bonus de maîtrise à l'Initiative, échange d'Initiative) et Agresseur sauvage (relance des dés de dégâts une fois par tour)
+2. [ ] **Fondations de la magie** : contenu `spells.json` (sorts validés FR/EN : niveau, école, temps d'incantation, portée, composantes, durée, concentration, rituel, listes, effet mécanique) ; incantation du personnage (caractéristique, DD et bonus d'attaque des sorts, sorts mineurs connus, sorts préparés, grimoire du Magicien, emplacements) ; choix à la création (CLI et web) ; repos (emplacements au Repos long, Restauration arcanique au Repos court, Initié à la magie une fois par Repos long)
+3. [ ] **Sélection de sorts** (~30) :
+   - Clerc — sorts mineurs : Assistance, Lumière, Flamme sacrée, Thaumaturgie, Épargner les mourants ; niveau 1 : Bénédiction, Soins, Éclair traçant, Mot de guérison, Bouclier de la foi, Injonction, Sanctuaire, Détection de la magie
+   - Magicien — sorts mineurs : Trait de feu, Rayon de givre, Poigne électrique, Main de mage, Illusion mineure, Prestidigitation, Lumière, Lumières dansantes ; niveau 1 : Projectile magique, Bouclier, Armure du mage, Sommeil, Mains brûlantes, Vague tonnante, Charme-personne, Détection de la magie
+   - Druide (Initié à la magie de l'Humain, druidisme de l'Elfe sylvestre) — sorts mineurs : Druidisme, Assistance, Gourdin magique ; niveau 1 : Soins, Enchevêtrement, Baies nourricières, Mot de guérison
+   - (noms français à vérifier dans le SRD FR)
+4. [ ] **Sorts hors combat** : action MJ / intention du joueur « lancer un sort » (vérifie sort connu/préparé et emplacement, applique soins et effets sur le personnage, décrit l'effet au MJ) ; rituels
+5. [ ] **Sorts en combat** : attaques de sort, jets de sauvegarde des monstres, dégâts et soins, zones simplifiées (zone ↔ groupe d'adversaires), concentration, Bouclier en réaction ; boutons web et commandes texte ; tactique automatique du PJ lanceur de sorts
+6. [ ] **Aventure écrite** : format d'aventure générique (accroche, scènes avec objectifs et transitions, PNJ, lieux, rencontres, secrets) suivi par le MJ (prompt de la scène courante, passage de scène) ; choix de l'aventure à la création de partie (CLI et web) ; une première aventure SRD de 3 à 5 scènes, rencontres équilibrées pour un personnage seul de niveau 1
+7. [ ] **Fiabilisation** : partie complète de l'aventure avec chacune des 4 classes sur Qwen3-14B, corrections ; scénario scripté par classe pour les tests ; dette de l'assistant de création CLI (réutiliser `Srd521CharacterCreator`)
+
 ### Phase 5 — Magie et capacités de classe
 - Emplacements, préparation, concentration, rituels, sorts à sauvegarde / attaque, zones d'effet
 - Sorts des 4 classes de départ puis tout le SRD ; capacités de classe niveaux 1–5
