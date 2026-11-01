@@ -15,6 +15,7 @@ public static class ContentValidator
     {
         var errors = new List<string>();
         var choiceIds = new HashSet<string>();
+        var spellChoiceReferences = new List<(string? ChoiceId, string Context)>();
 
         void CheckItem(string itemId, string context, bool allowChoice = false)
         {
@@ -63,6 +64,17 @@ public static class ContentValidator
                         break;
                     case SkillChoiceGrant g when g.From.Count > 0 && g.From.Count < g.Count:
                         errors.Add($"{context}: {g.ChoiceId} offers fewer skills than choices.");
+                        break;
+                    case SpellChoiceGrant g:
+                        if (catalog.SpellsOf(g.List, g.Level).Count() < g.Count)
+                            errors.Add($"{context}: {g.ChoiceId} offers fewer {g.List} spells of level {g.Level} than choices.");
+                        spellChoiceReferences.Add((g.FromChoice, context));
+                        spellChoiceReferences.Add((g.AbilityChoiceId, context));
+                        break;
+                    case KnownSpellGrant g:
+                        if (!catalog.Spells.ContainsKey(g.Spell))
+                            errors.Add($"{context}: unknown spell \"{g.Spell}\".");
+                        spellChoiceReferences.Add((g.AbilityChoiceId, context));
                         break;
                 }
             }
@@ -138,6 +150,11 @@ public static class ContentValidator
         foreach (var monster in catalog.Monsters.Values)
             CheckMonster(monster, errors);
 
+        foreach (var spell in catalog.Spells.Values)
+            CheckSpell(spell, errors);
+        foreach (var (choiceId, context) in spellChoiceReferences.Where(r => r.ChoiceId is not null && !choiceIds.Contains(r.ChoiceId)))
+            errors.Add($"{context}: unknown choice \"{choiceId}\".");
+
         return errors;
 
         void CheckEquipment(IReadOnlyList<EquipmentOption> options, string context, IReadOnlyList<Grant> grants)
@@ -168,6 +185,49 @@ public static class ContentValidator
             }
         }
     }
+    private static readonly string[] SpellLists = ["cleric", "druid", "wizard"];
+
+    private static readonly string[] SpecialSpellEffects =
+        ["bless", "shield-of-faith", "mage-armor", "shield", "guidance", "resistance", "sanctuary", "shillelagh", "stabilize", "sleep", "command", "goodberry"];
+
+    private static void CheckSpell(SpellDefinition spell, List<string> errors)
+    {
+        var context = $"Spell {spell.Id}";
+        if (spell.Level is < 0 or > 9)
+            errors.Add($"{context}: invalid level {spell.Level}.");
+        if (spell.Lists.Count == 0 || spell.Lists.Any(l => !SpellLists.Contains(l)))
+            errors.Add($"{context}: unknown spell list in [{string.Join(", ", spell.Lists)}].");
+        if (spell.Concentration != spell.Duration.English.StartsWith("Concentration", StringComparison.Ordinal))
+            errors.Add($"{context}: the concentration flag does not match the duration.");
+        if (spell.Components.Contains('M') != (spell.Material is not null))
+            errors.Add($"{context}: the material component and its description do not match.");
+        switch (spell.Effect)
+        {
+            case SpellAttackEffect e:
+                TryParseDice(e.Damage, context, errors);
+                if (e.Rider is not (null or "advantageNextAttack" or "noOpportunityAttacks" or "slow10"))
+                    errors.Add($"{context}: unknown attack rider \"{e.Rider}\".");
+                break;
+            case SpellSaveEffect e:
+                if (e.Damage is { } damage)
+                    TryParseDice(damage, context, errors);
+                if ((e.Damage is null) != (e.DamageType is null))
+                    errors.Add($"{context}: damage and damage type go together.");
+                if (e.Damage is null && e.Condition is null)
+                    errors.Add($"{context}: a saving throw spell needs damage or a condition.");
+                break;
+            case SpellHealEffect e:
+                TryParseDice(e.Dice, context, errors);
+                break;
+            case SpellMissilesEffect e:
+                TryParseDice(e.Damage, context, errors);
+                break;
+            case SpellSpecialEffect e when !SpecialSpellEffects.Contains(e.Id):
+                errors.Add($"{context}: unknown special effect \"{e.Id}\".");
+                break;
+        }
+    }
+
     private static void CheckMonster(MonsterDefinition monster, List<string> errors)
     {
         var context = $"Monster {monster.Id}";

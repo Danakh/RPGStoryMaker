@@ -1,0 +1,79 @@
+using System.Text.Json.Serialization;
+using Rpg.Core.Dice;
+using Rpg.Localization;
+using Rpg.Systems.Srd521.Abilities;
+using Rpg.Systems.Srd521.Conditions;
+
+namespace Rpg.Systems.Srd521.Definitions;
+
+public enum SpellSchool { Abjuration, Conjuration, Divination, Enchantment, Evocation, Illusion, Necromancy, Transmutation }
+
+public enum SpellCastingTime { Action, BonusAction, Reaction, Minute }
+
+/// <summary>A spell of the SRD (content: spells.json). Only the spells the game needs so far are in the catalog.</summary>
+public sealed record SpellDefinition
+{
+    public required string Id { get; init; }
+    public required LocalizedText Name { get; init; }
+    /// <summary>0 for a cantrip.</summary>
+    public required int Level { get; init; }
+    public required SpellSchool School { get; init; }
+    public required SpellCastingTime CastingTime { get; init; }
+    public bool Ritual { get; init; }
+    /// <summary>Range in feet; null for a spell on yourself ("Self"), 0 for "Touch".</summary>
+    public int? RangeFeet { get; init; }
+    /// <summary>E.g. "V, S, M".</summary>
+    public required string Components { get; init; }
+    public LocalizedText? Material { get; init; }
+    public bool Concentration { get; init; }
+    public required LocalizedText Duration { get; init; }
+    /// <summary>Class spell lists the spell belongs to: "cleric", "wizard", "druid"…</summary>
+    public required IReadOnlyList<string> Lists { get; init; }
+    public required LocalizedText Description { get; init; }
+    /// <summary>Mechanical effect resolved by the engine; null for a purely narrative spell (the GM describes it).</summary>
+    public SpellEffect? Effect { get; init; }
+
+    public bool IsCantrip => Level == 0;
+}
+
+/// <summary>What the engine resolves when a spell is cast. Polymorphic (<c>"type"</c> discriminator) like grants.</summary>
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
+[JsonDerivedType(typeof(SpellAttackEffect), "attack")]
+[JsonDerivedType(typeof(SpellSaveEffect), "save")]
+[JsonDerivedType(typeof(SpellHealEffect), "heal")]
+[JsonDerivedType(typeof(SpellMissilesEffect), "missiles")]
+[JsonDerivedType(typeof(SpellSpecialEffect), "special")]
+public abstract record SpellEffect;
+
+/// <summary>Who a spell with a saving throw affects.</summary>
+public enum SpellArea
+{
+    /// <summary>One creature.</summary>
+    Single,
+    /// <summary>Every enemy in melee (cone or cube from the caster: Burning Hands, Thunderwave).</summary>
+    Melee,
+    /// <summary>A group of enemies at one distance (a sphere or square aimed at them: Sleep, Entangle).</summary>
+    Group,
+}
+
+/// <summary>Spell attack roll (ranged or melee) dealing damage, with an optional rider on a hit.</summary>
+/// <param name="Scaling">Cantrip damage dice increase at levels 5, 11 and 17.</param>
+/// <param name="Rider">"advantageNextAttack" (Guiding Bolt), "noOpportunityAttacks" (Shocking Grasp), "slow10" (Ray of Frost).</param>
+public sealed record SpellAttackEffect(bool Melee, string Damage, DamageType DamageType, bool Scaling = false, string? Rider = null) : SpellEffect
+{
+    [JsonIgnore] public DiceExpression Dice => DiceExpression.Parse(Damage);
+}
+
+/// <summary>A saving throw against the caster's spell save DC: damage (half on a success if <see cref="HalfOnSuccess"/>) and/or a condition on a failure.</summary>
+/// <param name="Push">Thunderwave: creatures failing the save are pushed away (melee → near).</param>
+public sealed record SpellSaveEffect(Ability Ability, SpellArea Area = SpellArea.Single, string? Damage = null, DamageType? DamageType = null,
+    bool HalfOnSuccess = false, bool Scaling = false, Condition? Condition = null, bool Push = false) : SpellEffect;
+
+/// <summary>Healing: dice plus the spellcasting ability modifier.</summary>
+public sealed record SpellHealEffect(string Dice, bool AddModifier = true) : SpellEffect;
+
+/// <summary>Darts that hit automatically (Magic Missile).</summary>
+public sealed record SpellMissilesEffect(int Count, string Damage, DamageType DamageType) : SpellEffect;
+
+/// <summary>An effect with its own rules in the engine, by id: "bless", "shield-of-faith", "mage-armor", "shield", "guidance", "sanctuary", "shillelagh", "stabilize", "sleep", "command", "goodberry".</summary>
+public sealed record SpellSpecialEffect(string Id) : SpellEffect;

@@ -218,6 +218,12 @@ public class CharacterBuildTests
                 ["feat.skilled.skills"] = ["Athletics", "Stealth", "Arcana"],
                 ["class.cleric.skills"] = ["History", "Persuasion"],
                 ["class.cleric.divineOrder"] = ["thaumaturge"],
+                ["feat.magicInitiateCleric.ability"] = ["Wisdom"],
+                ["feat.magicInitiateCleric.cantrips"] = ["guidance", "spare-the-dying"],
+                ["feat.magicInitiateCleric.spell"] = ["bless"],
+                ["class.cleric.cantrips"] = ["sacred-flame", "light", "thaumaturgy"],
+                ["class.cleric.thaumaturgeCantrip"] = ["mending"],
+                ["class.cleric.prepared"] = ["cure-wounds", "guiding-bolt", "healing-word", "shield-of-faith"],
             },
             size: Size.Medium);
         sheet = CharacterCreation.ApplyStartingEquipment(sheet, Catalog, "A", "B");
@@ -238,6 +244,20 @@ public class CharacterBuildTests
         Assert.Equal(13 + 1 + 2, stats.ArmorClass.Total);              // chain shirt + DEX + shield
         Assert.Equal(Money.Gp(7 + 50), sheet.Purse);
         Assert.Equal(["magic-initiate-cleric", "skilled"], stats.Feats.Order());
+
+        // Spells: 6 cantrips, Bless (Magic Initiate, once per Long Rest without a slot) and 4 prepared spells; WIS 17.
+        Assert.Equal(6, stats.Spells.Count(s => s.Spell.IsCantrip));
+        Assert.Equal(5, stats.Spells.Count(s => s.Spell.Level == 1));
+        Assert.All(stats.Spells, s => Assert.Equal(Ability.Wisdom, s.Ability));
+        Assert.Equal((13, 5), (stats.SpellSaveDc(Ability.Wisdom), stats.SpellAttackBonus(Ability.Wisdom)));
+        Assert.Equal(2, stats.SpellSlots.Single().Maximum);
+        Assert.Equal(CharacterStats.FreeCastIdOf("bless"), stats.Spells.Single(s => s.Spell.Id == "bless").FreeCastId);
+        Assert.Contains(stats.LimitedUses, u => u.Id == "free-cast:bless" && u.Maximum == 1);
+
+        // A cantrip chosen twice is refused.
+        var twice = CharacterEvaluator.Evaluate(sheet.WithChoice("creation.languages", ["dwarvish", "elvish"])
+            .WithChoice("class.cleric.thaumaturgeCantrip", ["guidance"]), Catalog);
+        Assert.Contains(twice.Errors, e => e.English.Contains("Spell Guidance is gained more than once"));
     }
 
     [Fact]
@@ -250,8 +270,15 @@ public class CharacterBuildTests
             {
                 ["creation.languages"] = ["elvish", "draconic"],
                 ["species.elf.lineage"] = ["wood-elf"],
+                ["species.elf.spellcastingAbility"] = ["Wisdom"],
                 ["species.elf.keenSenses"] = ["Perception"],
                 ["class.wizard.skills"] = ["Investigation", "Medicine"],
+                ["feat.magicInitiateWizard.ability"] = ["Intelligence"],
+                ["feat.magicInitiateWizard.cantrips"] = ["light", "mage-hand"],
+                ["feat.magicInitiateWizard.spell"] = ["shield"],
+                ["class.wizard.cantrips"] = ["fire-bolt", "ray-of-frost", "minor-illusion"],
+                ["class.wizard.spellbook"] = ["magic-missile", "sleep", "mage-armor", "detect-magic", "thunderwave", "burning-hands"],
+                ["class.wizard.prepared"] = ["magic-missile", "sleep", "mage-armor", "thunderwave"],
             });
         sheet = CharacterCreation.ApplyStartingEquipment(sheet, Catalog, "A", "A");
 
@@ -265,6 +292,19 @@ public class CharacterBuildTests
         Assert.Equal(10 + 2, stats.ArmorClass.Total); // no armor
         Assert.Equal(1, sheet.Inventory.Single(e => e.ItemId == "quarterstaff").Quantity);        // Sage
         Assert.Equal(1, sheet.Inventory.Single(e => e.ItemId == "arcane-focus-staff").Quantity);  // Wizard: Arcane Focus (Quarterstaff)
+
+        // Druidcraft (Wood Elf, WIS), 2 + 3 cantrips, Shield (Magic Initiate) and 4 prepared spells from a 6-spell spellbook.
+        Assert.Equal(Ability.Wisdom, stats.Spells.Single(s => s.Spell.Id == "druidcraft").Ability);
+        Assert.Equal(6, stats.Spells.Count(s => s.Spell.IsCantrip));
+        Assert.Equal(["mage-armor", "magic-missile", "shield", "sleep", "thunderwave"], stats.Spells.Where(s => s.Spell.Level == 1).Select(s => s.Spell.Id).Order());
+        Assert.Equal(6, stats.Spellbook.Count);
+        Assert.True(stats.RitualAdept);
+        Assert.NotNull(stats.ArcaneRecovery);
+        Assert.Equal(13, stats.SpellSaveDc(Ability.Intelligence)); // INT 17: 8 + 2 + 3
+
+        // Prepared spells must come from the spellbook.
+        var outside = CharacterEvaluator.Evaluate(sheet.WithChoice("class.wizard.prepared", ["magic-missile", "sleep", "mage-armor", "charm-person"]), Catalog);
+        Assert.Contains(outside.Errors, e => e.English.Contains("spell not allowed \"charm-person\""));
     }
 
     [Fact]

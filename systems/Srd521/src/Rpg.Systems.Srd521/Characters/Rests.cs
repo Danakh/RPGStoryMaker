@@ -80,6 +80,30 @@ public static class Rests
             sheet = sheet.WithExpendedUse(feature.Id, -regained);
             lines.Add(Recharged(feature, feature.Maximum - expended + regained));
         }
+
+        // Arcane Recovery: once per Long Rest, expended spell slots with a combined level up to half the level (rounded up).
+        if (stats.ArcaneRecovery is { } recovery && sheet.ExpendedUses.GetValueOrDefault(recovery.Id) < recovery.Maximum)
+        {
+            int budget = (sheet.Level + 1) / 2;
+            int recovered = 0;
+            for (int level = Math.Min(budget, stats.SpellSlots.Count); level >= 1 && budget > 0; level--)
+            {
+                var slots = stats.SpellSlots[level - 1];
+                while (budget >= level && sheet.ExpendedUses.GetValueOrDefault(slots.Id) > 0)
+                {
+                    sheet = sheet.WithExpendedUse(slots.Id, -1);
+                    budget -= level;
+                    recovered++;
+                }
+            }
+            if (recovered > 0)
+            {
+                sheet = sheet.WithExpendedUse(recovery.Id);
+                int count = recovered;
+                lines.Add(LocalizedText.Create(l => l.Pick($"{recovery.Name[l]} : {count} emplacement(s) de sort récupéré(s).",
+                    $"{recovery.Name[l]}: {count} spell slot(s) recovered.")));
+            }
+        }
         return new RestResult(sheet, lines);
     }
 

@@ -16,6 +16,8 @@ public enum PendingChoiceKind
     Option,
     Languages,
     WeaponMastery,
+    Spells,
+    SpellcastingAbility,
 }
 
 public sealed record ChoiceOptionView(string Id, LocalizedText Name, LocalizedText? Description = null);
@@ -244,6 +246,9 @@ public static class CharacterEvaluator
     {
         private readonly Dictionary<Skill, List<(LocalizedText Source, bool FromChoice)>> _skillSources = [];
         private readonly Dictionary<string, List<(LocalizedText Source, bool FromChoice)>> _languageSources = [];
+        private readonly Dictionary<string, List<(LocalizedText Source, bool FromChoice)>> _spellSources = [];
+        private readonly Dictionary<string, Ability> _abilityChoices = [];
+        private readonly List<(KnownSpellGrant Grant, LocalizedText Source)> _knownSpells = [];
         private readonly List<(ChoiceGrant Grant, LocalizedText Source)> _deferred = [];
         private readonly List<(ChoiceGrant Grant, LocalizedText Source)> _unresolved = [];
 
@@ -349,6 +354,33 @@ public static class CharacterEvaluator
                 case SecondWindGrant g:
                     stats.SecondWind = new LimitedUse(CharacterStats.SecondWindId, source, g.Uses, g.ShortRestRecovery);
                     break;
+                case SpellcastingGrant g:
+                    stats.SpellcastingAbilities[g.List] = g.Ability;
+                    for (int level = 1; level <= g.Slots.Count; level++)
+                    {
+                        int lvl = level;
+                        var slots = new LimitedUse(CharacterStats.SpellSlotId(level),
+                            LocalizedText.Create(l => l.Pick($"Emplacements de sorts du niveau {lvl}", $"Level {lvl} spell slots")), g.Slots[level - 1]);
+                        if (stats.SpellSlots.Count >= level)
+                            stats.SpellSlots[level - 1] = slots with { Maximum = stats.SpellSlots[level - 1].Maximum + slots.Maximum };
+                        else
+                            stats.SpellSlots.Add(slots);
+                    }
+                    break;
+                case RitualAdeptGrant:
+                    stats.RitualAdept = true;
+                    break;
+                case ArcaneRecoveryGrant:
+                    stats.ArcaneRecovery = new LimitedUse(CharacterStats.ArcaneRecoveryId, source, 1);
+                    break;
+                case KnownSpellGrant g:
+                    // The ability may be chosen later in the walk: resolved in Finish().
+                    _knownSpells.Add((g, source));
+                    break;
+                case SpellChoiceGrant:
+                    // Depends on the class spellcasting, ability choices and other spell choices: resolved in Finish().
+                    _deferred.Add(((ChoiceGrant)grant, source));
+                    break;
                 case ExpertiseChoiceGrant or WeaponMasteryChoiceGrant:
                     // Options depend on the final proficiencies: resolved in Finish().
                     _deferred.Add(((ChoiceGrant)grant, source));
@@ -431,6 +463,35 @@ public static class CharacterEvaluator
                     }
                     break;
 
+                case SpellcastingAbilityChoiceGrant g:
+                    if (!Enum.TryParse<Ability>(selection[0], out var chosen) || !g.From.Contains(chosen))
+                        Error(g, source, _ => $"caractéristique non autorisée « {selection[0]} »", _ => $"ability not allowed \"{selection[0]}\"");
+                    else
+                        _abilityChoices[g.ChoiceId] = chosen;
+                    break;
+
+                case SpellChoiceGrant g:
+                {
+                    var ability = SpellAbility(g.List, g.AbilityChoiceId, g, source);
+                    var allowed = g.FromChoice is { } from ? sheet.Choices.GetValueOrDefault(from) ?? [] : null;
+                    foreach (var id in selection)
+                    {
+                        if (!catalog.Spells.TryGetValue(id, out var spell) || spell.Level != g.Level || !spell.Lists.Contains(g.List)
+                            || (allowed is not null && !allowed.Contains(id)))
+                        {
+                            Error(g, source, _ => $"sort non autorisé « {id} »", _ => $"spell not allowed \"{id}\"");
+                            continue;
+                        }
+                        if (g.Spellbook)
+                        {
+                            stats.Spellbook.Add(spell);
+                            continue;
+                        }
+                        AddSpell(spell, ability, source, fromChoice: true, g.FreeCast);
+                    }
+                    break;
+                }
+
                 case WeaponMasteryChoiceGrant g:
                     foreach (var id in selection)
                     {
@@ -441,6 +502,29 @@ public static class CharacterEvaluator
                     }
                     break;
             }
+        }
+
+        /// <summary>The ability of spells chosen through a grant: an ability choice, else the class spellcasting of the list.</summary>
+        private Ability SpellAbility(string list, string? abilityChoiceId, ChoiceGrant grant, LocalizedText source)
+        {
+            if (abilityChoiceId is not null)
+                return _abilityChoices.GetValueOrDefault(abilityChoiceId, Ability.Intelligence); // pending choice: placeholder
+            if (stats.SpellcastingAbilities.TryGetValue(list, out var ability))
+                return ability;
+            Error(grant, source, _ => $"aucune incantation de la liste « {list} »", _ => $"no spellcasting for the \"{list}\" list");
+            return Ability.Intelligence;
+        }
+
+        private void AddSpell(SpellDefinition spell, Ability ability, LocalizedText source, bool fromChoice, bool freeCast)
+        {
+            string? freeCastId = null;
+            if (freeCast && !spell.IsCantrip)
+            {
+                freeCastId = CharacterStats.FreeCastIdOf(spell.Id);
+                stats.FreeCasts.Add(new LimitedUse(freeCastId, LocalizedText.Create(l => l.Pick($"{spell.Name[l]} sans emplacement", $"{spell.Name[l]} without a slot")), 1));
+            }
+            stats.Spells.Add(new CharacterSpell(spell, ability, source, freeCastId));
+            Sources(_spellSources, spell.Id).Add((source, fromChoice));
         }
 
         private void AddSkill(Skill skill, LocalizedText source, bool fromChoice)
@@ -467,7 +551,18 @@ public static class CharacterEvaluator
         /// <summary>Resolves deferred choices, reports duplicates, and builds the pending choice list with valid options.</summary>
         public void Finish()
         {
-            foreach (var (grant, source) in _deferred)
+            foreach (var (grant, source) in _knownSpells)
+            {
+                if (!catalog.Spells.TryGetValue(grant.Spell, out var spell))
+                {
+                    errors.Add(LocalizedText.Create(l => l.Pick($"Sort inconnu : « {grant.Spell} » ({source[l]}).", $"Unknown spell: \"{grant.Spell}\" ({source[l]}).")));
+                    continue;
+                }
+                AddSpell(spell, _abilityChoices.GetValueOrDefault(grant.AbilityChoiceId, Ability.Intelligence), source, fromChoice: false, freeCast: false);
+            }
+
+            // Spell choices last: they need the class spellcasting and the ability choices.
+            foreach (var (grant, source) in _deferred.OrderBy(d => d.Grant is SpellChoiceGrant ? 1 : 0))
             {
                 if (sheet.Choices.TryGetValue(grant.ChoiceId, out var selection))
                     ApplyChoice(grant, selection, source);
@@ -478,8 +573,15 @@ public static class CharacterEvaluator
             ReportDuplicates(_skillSources, RulesText.Name, new("La compétence", "Skill"));
             ReportDuplicates(_languageSources, l => catalog.Languages.TryGetValue(l, out var def) ? def.Name : LocalizedText.Invariant(l), new("La langue", "Language"));
 
+            ReportDuplicates(_spellSources, s => catalog.Spells.TryGetValue(s, out var def) ? def.Name : LocalizedText.Invariant(s), new("Le sort", "Spell"));
+
             foreach (var (grant, source) in _unresolved)
+            {
+                // Spells prepared from the spellbook are chosen once the spellbook is.
+                if (grant is SpellChoiceGrant { FromChoice: { } from } && !sheet.Choices.ContainsKey(from))
+                    continue;
                 Pending.Add(ToPending(grant, source));
+            }
         }
 
         private void ReportDuplicates<TKey>(Dictionary<TKey, List<(LocalizedText Source, bool FromChoice)>> map, Func<TKey, LocalizedText> name, LocalizedText label) where TKey : notnull
@@ -518,6 +620,13 @@ public static class CharacterEvaluator
                     catalog.ItemsOf<WeaponDefinition>()
                         .Where(w => w.Mastery is not null && w.WeaponKind is null && stats.IsProficientWith(w) && !stats.WeaponMasteries.Contains(w.Id))
                         .Select(w => new ChoiceOptionView(w.Id, w.Name, RulesText.Name(w.Mastery!.Value)))),
+                SpellcastingAbilityChoiceGrant g => (PendingChoiceKind.SpellcastingAbility,
+                    g.From.Select(a => new ChoiceOptionView(a.ToString(), RulesText.Name(a)))),
+                SpellChoiceGrant g => (PendingChoiceKind.Spells,
+                    catalog.SpellsOf(g.List, g.Level)
+                        .Where(s => g.FromChoice is not { } from || (sheet.Choices.GetValueOrDefault(from)?.Contains(s.Id) ?? false))
+                        .Where(s => g.Spellbook ? !stats.Spellbook.Contains(s) : !stats.Spells.Any(k => k.Spell == s))
+                        .Select(s => new ChoiceOptionView(s.Id, s.Name, SpellText.Summary(s)))),
                 _ => throw new NotSupportedException(grant.GetType().Name),
             };
             return new PendingChoice(grant.ChoiceId, kind, grant.Prompt, grant.Count, options.ToList(), source);

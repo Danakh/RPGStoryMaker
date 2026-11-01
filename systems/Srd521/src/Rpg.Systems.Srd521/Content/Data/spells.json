@@ -1,0 +1,947 @@
+[
+  {
+    "id": "guidance",
+    "name": {
+      "en": "Guidance",
+      "fr": "Assistance"
+    },
+    "level": 0,
+    "school": "divination",
+    "castingTime": "action",
+    "rangeFeet": 0,
+    "components": "V, S",
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "cleric",
+      "druid"
+    ],
+    "description": {
+      "en": "You touch a willing creature and choose a skill. Until the spell ends, the creature adds 1d4 to any ability check using the chosen skill.",
+      "fr": "Vous touchez une créature consentante et choisissez une compétence. Jusqu’à la fin du sort, la créature ajoute 1d4 à ses tests de caractéristique utilisant cette compétence."
+    },
+    "effect": {
+      "type": "special",
+      "id": "guidance"
+    }
+  },
+  {
+    "id": "light",
+    "name": {
+      "en": "Light",
+      "fr": "Lumière"
+    },
+    "level": 0,
+    "school": "evocation",
+    "castingTime": "action",
+    "rangeFeet": 0,
+    "components": "V, M",
+    "material": {
+      "en": "a firefly or phosphorescent moss",
+      "fr": "une luciole ou de la mousse phosphorescente"
+    },
+    "duration": {
+      "en": "1 hour",
+      "fr": "1 heure"
+    },
+    "lists": [
+      "cleric",
+      "wizard"
+    ],
+    "description": {
+      "en": "You touch one Large or smaller object not worn or carried by someone else. It sheds Bright Light in a 20-foot radius and Dim Light for an additional 20 feet.",
+      "fr": "Vous touchez un objet de taille G ou inférieure qui n’est ni porté ni tenu par autrui. Il diffuse une lumière vive dans un rayon de 6 m et une lumière faible sur 6 m de plus."
+    }
+  },
+  {
+    "id": "sacred-flame",
+    "name": {
+      "en": "Sacred Flame",
+      "fr": "Flamme sacrée"
+    },
+    "level": 0,
+    "school": "evocation",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "cleric"
+    ],
+    "description": {
+      "en": "Flame-like radiance descends on a creature you can see within range. It must succeed on a Dexterity saving throw or take 1d8 Radiant damage.",
+      "fr": "Un éclat semblable à une flamme descend sur une créature visible à portée. Elle doit réussir un jet de sauvegarde de Dextérité ou subir 1d8 dégâts radiants."
+    },
+    "effect": {
+      "type": "save",
+      "ability": "dexterity",
+      "damage": "1d8",
+      "damageType": "radiant",
+      "scaling": true
+    }
+  },
+  {
+    "id": "thaumaturgy",
+    "name": {
+      "en": "Thaumaturgy",
+      "fr": "Thaumaturgie"
+    },
+    "level": 0,
+    "school": "transmutation",
+    "castingTime": "action",
+    "rangeFeet": 30,
+    "components": "V",
+    "duration": {
+      "en": "Up to 1 minute",
+      "fr": "Jusqu’à 1 minute"
+    },
+    "lists": [
+      "cleric"
+    ],
+    "description": {
+      "en": "You manifest a minor wonder: altered eyes, a booming voice (Advantage on Charisma (Intimidation) checks), flickering flames, a door flying open, a phantom sound or tremors.",
+      "fr": "Vous manifestez un prodige mineur : yeux altérés, voix tonitruante (Avantage aux tests de Charisme (Intimidation)), flammes vacillantes, porte qui s’ouvre brusquement, bruit fantôme ou tremblements."
+    }
+  },
+  {
+    "id": "spare-the-dying",
+    "name": {
+      "en": "Spare the Dying",
+      "fr": "Stabilisation"
+    },
+    "level": 0,
+    "school": "necromancy",
+    "castingTime": "action",
+    "rangeFeet": 15,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "cleric",
+      "druid"
+    ],
+    "description": {
+      "en": "Choose a creature within range that has 0 Hit Points and isn’t dead. The creature becomes Stable.",
+      "fr": "Choisissez une créature à portée qui est à 0 point de vie et n’est pas morte. Elle est stabilisée."
+    },
+    "effect": {
+      "type": "special",
+      "id": "stabilize"
+    }
+  },
+  {
+    "id": "resistance",
+    "name": {
+      "en": "Resistance",
+      "fr": "Résistance"
+    },
+    "level": 0,
+    "school": "abjuration",
+    "castingTime": "action",
+    "rangeFeet": 0,
+    "components": "V, S",
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "cleric",
+      "druid"
+    ],
+    "description": {
+      "en": "You touch a willing creature and choose a damage type. When the creature takes damage of that type before the spell ends, it reduces the total damage taken by 1d4 (once per turn).",
+      "fr": "Vous touchez une créature consentante et choisissez un type de dégâts. Quand elle subit des dégâts de ce type avant la fin du sort, elle réduit le total des dégâts subis de 1d4 (une fois par tour)."
+    },
+    "effect": {
+      "type": "special",
+      "id": "resistance"
+    }
+  },
+  {
+    "id": "mending",
+    "name": {
+      "en": "Mending",
+      "fr": "Réparation"
+    },
+    "level": 0,
+    "school": "transmutation",
+    "castingTime": "minute",
+    "rangeFeet": 0,
+    "components": "V, S, M",
+    "material": {
+      "en": "two lodestones",
+      "fr": "deux magnétites"
+    },
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "cleric",
+      "druid",
+      "wizard"
+    ],
+    "description": {
+      "en": "This spell repairs a single break or tear in an object you touch, such as a broken chain link, two halves of a broken key or a torn cloak, leaving no trace.",
+      "fr": "Ce sort répare une unique cassure ou déchirure sur un objet que vous touchez, comme un maillon de chaîne brisé, les deux moitiés d’une clé cassée ou un manteau déchiré, sans laisser de trace."
+    }
+  },
+  {
+    "id": "bless",
+    "name": {
+      "en": "Bless",
+      "fr": "Bénédiction"
+    },
+    "level": 1,
+    "school": "enchantment",
+    "castingTime": "action",
+    "rangeFeet": 30,
+    "components": "V, S, M",
+    "concentration": true,
+    "material": {
+      "en": "a Holy Symbol worth 5+ GP",
+      "fr": "un symbole sacré valant au moins 5 po"
+    },
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "cleric"
+    ],
+    "description": {
+      "en": "You bless up to three creatures within range. Whenever a target makes an attack roll or a saving throw before the spell ends, it adds 1d4 to the roll.",
+      "fr": "Vous bénissez jusqu’à trois créatures à portée. Jusqu’à la fin du sort, chaque fois qu’une cible effectue un jet d’attaque ou de sauvegarde, elle ajoute 1d4 au jet."
+    },
+    "effect": {
+      "type": "special",
+      "id": "bless"
+    }
+  },
+  {
+    "id": "cure-wounds",
+    "name": {
+      "en": "Cure Wounds",
+      "fr": "Soins"
+    },
+    "level": 1,
+    "school": "abjuration",
+    "castingTime": "action",
+    "rangeFeet": 0,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "cleric",
+      "druid"
+    ],
+    "description": {
+      "en": "A creature you touch regains Hit Points equal to 2d8 plus your spellcasting ability modifier.",
+      "fr": "Une créature que vous touchez récupère un nombre de points de vie égal à 2d8 + votre modificateur de caractéristique d’incantation."
+    },
+    "effect": {
+      "type": "heal",
+      "dice": "2d8"
+    }
+  },
+  {
+    "id": "guiding-bolt",
+    "name": {
+      "en": "Guiding Bolt",
+      "fr": "Rayon traçant"
+    },
+    "level": 1,
+    "school": "evocation",
+    "castingTime": "action",
+    "rangeFeet": 120,
+    "components": "V, S",
+    "duration": {
+      "en": "1 round",
+      "fr": "1 round"
+    },
+    "lists": [
+      "cleric"
+    ],
+    "description": {
+      "en": "Make a ranged spell attack against a creature within range. On a hit, it takes 4d6 Radiant damage, and the next attack roll made against it before the end of your next turn has Advantage.",
+      "fr": "Effectuez une attaque de sort à distance contre une créature à portée. En cas de réussite, elle subit 4d6 dégâts radiants et le prochain jet d’attaque contre elle avant la fin de votre prochain tour bénéficie de l’Avantage."
+    },
+    "effect": {
+      "type": "attack",
+      "melee": false,
+      "damage": "4d6",
+      "damageType": "radiant",
+      "rider": "advantageNextAttack"
+    }
+  },
+  {
+    "id": "healing-word",
+    "name": {
+      "en": "Healing Word",
+      "fr": "Mot de guérison"
+    },
+    "level": 1,
+    "school": "abjuration",
+    "castingTime": "bonusAction",
+    "rangeFeet": 60,
+    "components": "V",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "cleric",
+      "druid"
+    ],
+    "description": {
+      "en": "A creature of your choice that you can see within range regains Hit Points equal to 2d4 plus your spellcasting ability modifier.",
+      "fr": "Une créature de votre choix visible à portée récupère un nombre de points de vie égal à 2d4 + votre modificateur de caractéristique d’incantation."
+    },
+    "effect": {
+      "type": "heal",
+      "dice": "2d4"
+    }
+  },
+  {
+    "id": "shield-of-faith",
+    "name": {
+      "en": "Shield of Faith",
+      "fr": "Bouclier de la foi"
+    },
+    "level": 1,
+    "school": "abjuration",
+    "castingTime": "bonusAction",
+    "rangeFeet": 60,
+    "components": "V, S, M",
+    "concentration": true,
+    "material": {
+      "en": "a prayer scroll",
+      "fr": "un parchemin de prière"
+    },
+    "duration": {
+      "en": "Concentration, up to 10 minutes",
+      "fr": "Concentration, jusqu’à 10 minutes"
+    },
+    "lists": [
+      "cleric"
+    ],
+    "description": {
+      "en": "A shimmering field surrounds a creature of your choice within range, granting it a +2 bonus to AC for the duration.",
+      "fr": "Un champ scintillant entoure une créature de votre choix à portée et lui confère un bonus de +2 à la CA pour la durée du sort."
+    },
+    "effect": {
+      "type": "special",
+      "id": "shield-of-faith"
+    }
+  },
+  {
+    "id": "command",
+    "name": {
+      "en": "Command",
+      "fr": "Injonction"
+    },
+    "level": 1,
+    "school": "enchantment",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "cleric"
+    ],
+    "description": {
+      "en": "You speak a one-word command to a creature you can see within range. It must succeed on a Wisdom saving throw or follow the command on its next turn: Approach, Drop, Flee, Grovel (falls Prone) or Halt.",
+      "fr": "Vous donnez un ordre d’un mot à une créature visible à portée. Elle doit réussir un jet de sauvegarde de Sagesse ou suivre l’ordre à son prochain tour : approche, lâche, fuis, à terre (elle tombe À terre) ou halte."
+    },
+    "effect": {
+      "type": "special",
+      "id": "command"
+    }
+  },
+  {
+    "id": "sanctuary",
+    "name": {
+      "en": "Sanctuary",
+      "fr": "Sanctuaire"
+    },
+    "level": 1,
+    "school": "abjuration",
+    "castingTime": "bonusAction",
+    "rangeFeet": 30,
+    "components": "V, S, M",
+    "material": {
+      "en": "a shard of glass from a mirror",
+      "fr": "un éclat de miroir"
+    },
+    "duration": {
+      "en": "1 minute",
+      "fr": "1 minute"
+    },
+    "lists": [
+      "cleric"
+    ],
+    "description": {
+      "en": "You ward a creature within range. A creature targeting it with an attack roll or a damaging spell must succeed on a Wisdom saving throw or choose a new target or lose the attack. The spell ends if the warded creature attacks, casts a spell or deals damage.",
+      "fr": "Vous protégez une créature à portée. Toute créature qui la prend pour cible d’un jet d’attaque ou d’un sort de dégâts doit réussir un jet de sauvegarde de Sagesse ou choisir une autre cible ou perdre l’attaque. Le sort prend fin si la créature protégée attaque, lance un sort ou inflige des dégâts."
+    },
+    "effect": {
+      "type": "special",
+      "id": "sanctuary"
+    }
+  },
+  {
+    "id": "detect-magic",
+    "name": {
+      "en": "Detect Magic",
+      "fr": "Détection de la magie"
+    },
+    "level": 1,
+    "school": "divination",
+    "castingTime": "action",
+    "ritual": true,
+    "components": "V, S",
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 10 minutes",
+      "fr": "Concentration, jusqu’à 10 minutes"
+    },
+    "lists": [
+      "cleric",
+      "druid",
+      "wizard"
+    ],
+    "description": {
+      "en": "For the duration, you sense the presence of magical effects within 30 feet of yourself and can see a faint aura around any visible creature or object bearing magic, and learn its school of magic.",
+      "fr": "Pour la durée du sort, vous percevez la présence d’effets magiques à 9 m ou moins de vous ; vous voyez une faible aura autour des créatures et objets visibles porteurs de magie, et apprenez leur école de magie."
+    }
+  },
+  {
+    "id": "fire-bolt",
+    "name": {
+      "en": "Fire Bolt",
+      "fr": "Trait de feu"
+    },
+    "level": 0,
+    "school": "evocation",
+    "castingTime": "action",
+    "rangeFeet": 120,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "wizard"
+    ],
+    "description": {
+      "en": "You hurl a mote of fire at a creature or an object within range. Make a ranged spell attack. On a hit, the target takes 1d10 Fire damage.",
+      "fr": "Vous lancez une flammèche sur une créature ou un objet à portée. Effectuez une attaque de sort à distance. En cas de réussite, la cible subit 1d10 dégâts de feu."
+    },
+    "effect": {
+      "type": "attack",
+      "melee": false,
+      "damage": "1d10",
+      "damageType": "fire",
+      "scaling": true
+    }
+  },
+  {
+    "id": "ray-of-frost",
+    "name": {
+      "en": "Ray of Frost",
+      "fr": "Rayon de givre"
+    },
+    "level": 0,
+    "school": "evocation",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "wizard"
+    ],
+    "description": {
+      "en": "Make a ranged spell attack against a creature within range. On a hit, it takes 1d8 Cold damage, and its Speed is reduced by 10 feet until the start of your next turn.",
+      "fr": "Effectuez une attaque de sort à distance contre une créature à portée. En cas de réussite, elle subit 1d8 dégâts de froid et sa Vitesse est réduite de 3 m jusqu’au début de votre prochain tour."
+    },
+    "effect": {
+      "type": "attack",
+      "melee": false,
+      "damage": "1d8",
+      "damageType": "cold",
+      "scaling": true,
+      "rider": "slow10"
+    }
+  },
+  {
+    "id": "shocking-grasp",
+    "name": {
+      "en": "Shocking Grasp",
+      "fr": "Poigne électrique"
+    },
+    "level": 0,
+    "school": "evocation",
+    "castingTime": "action",
+    "rangeFeet": 0,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "wizard"
+    ],
+    "description": {
+      "en": "Make a melee spell attack against one creature within reach. On a hit, it takes 1d8 Lightning damage, and it can’t make Opportunity Attacks until the start of its next turn.",
+      "fr": "Effectuez une attaque de sort au corps à corps contre une créature à votre allonge. En cas de réussite, elle subit 1d8 dégâts de foudre et ne peut pas faire d’attaque d’Opportunité jusqu’au début de son prochain tour."
+    },
+    "effect": {
+      "type": "attack",
+      "melee": true,
+      "damage": "1d8",
+      "damageType": "lightning",
+      "scaling": true,
+      "rider": "noOpportunityAttacks"
+    }
+  },
+  {
+    "id": "mage-hand",
+    "name": {
+      "en": "Mage Hand",
+      "fr": "Main du mage"
+    },
+    "level": 0,
+    "school": "conjuration",
+    "castingTime": "action",
+    "rangeFeet": 30,
+    "components": "V, S",
+    "duration": {
+      "en": "1 minute",
+      "fr": "1 minute"
+    },
+    "lists": [
+      "wizard"
+    ],
+    "description": {
+      "en": "A spectral, floating hand appears within range. You can use it to manipulate an object, open an unlocked door or container, or retrieve an item (up to 10 pounds). It can’t attack or activate magic items.",
+      "fr": "Une main spectrale flottante apparaît à portée. Vous pouvez l’utiliser pour manipuler un objet, ouvrir une porte ou un contenant non verrouillé, ou récupérer un objet (5 kg au plus). Elle ne peut ni attaquer ni activer d’objet magique."
+    }
+  },
+  {
+    "id": "minor-illusion",
+    "name": {
+      "en": "Minor Illusion",
+      "fr": "Illusion mineure"
+    },
+    "level": 0,
+    "school": "illusion",
+    "castingTime": "action",
+    "rangeFeet": 30,
+    "components": "S, M",
+    "material": {
+      "en": "a bit of fleece",
+      "fr": "un bout de laine"
+    },
+    "duration": {
+      "en": "1 minute",
+      "fr": "1 minute"
+    },
+    "lists": [
+      "wizard"
+    ],
+    "description": {
+      "en": "You create a sound or an image of an object (no larger than a 5-foot Cube) within range. A creature that takes a Study action can see through it with a successful Intelligence (Investigation) check against your spell save DC.",
+      "fr": "Vous créez un son ou l’image d’un objet (cube de 1,50 m au plus) à portée. Une créature qui entreprend l’action Étude peut percer l’illusion en réussissant un test d’Intelligence (Investigation) contre le DD de sauvegarde de vos sorts."
+    }
+  },
+  {
+    "id": "prestidigitation",
+    "name": {
+      "en": "Prestidigitation",
+      "fr": "Prestidigitation"
+    },
+    "level": 0,
+    "school": "transmutation",
+    "castingTime": "action",
+    "rangeFeet": 10,
+    "components": "V, S",
+    "duration": {
+      "en": "Up to 1 hour",
+      "fr": "Jusqu’à 1 heure"
+    },
+    "lists": [
+      "wizard"
+    ],
+    "description": {
+      "en": "A minor magical trick: a harmless sensory effect, lighting or snuffing a small flame, cleaning or soiling an object, chilling or warming it, a small mark or symbol, or a trinket or illusory image that fits in your hand.",
+      "fr": "Un petit tour de magie : effet sensoriel inoffensif, allumer ou éteindre une petite flamme, nettoyer ou salir un objet, le refroidir ou le réchauffer, une petite marque ou un symbole, ou une babiole ou image illusoire qui tient dans la main."
+    }
+  },
+  {
+    "id": "dancing-lights",
+    "name": {
+      "en": "Dancing Lights",
+      "fr": "Lumières dansantes"
+    },
+    "level": 0,
+    "school": "illusion",
+    "castingTime": "action",
+    "rangeFeet": 120,
+    "components": "V, S, M",
+    "concentration": true,
+    "material": {
+      "en": "a bit of phosphorus",
+      "fr": "un peu de phosphore"
+    },
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "wizard"
+    ],
+    "description": {
+      "en": "You create up to four torch-size lights within range that hover for the duration, each shedding Dim Light in a 10-foot radius. You can move them as a Bonus Action.",
+      "fr": "Vous créez jusqu’à quatre lumières de la taille d’une torche qui flottent à portée pour la durée du sort, chacune diffusant une lumière faible dans un rayon de 3 m. Vous pouvez les déplacer par une action Bonus."
+    }
+  },
+  {
+    "id": "magic-missile",
+    "name": {
+      "en": "Magic Missile",
+      "fr": "Projectile magique"
+    },
+    "level": 1,
+    "school": "evocation",
+    "castingTime": "action",
+    "rangeFeet": 120,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "wizard"
+    ],
+    "description": {
+      "en": "You create three glowing darts of magical force. Each dart strikes a creature of your choice that you can see within range, dealing 1d4 + 1 Force damage. The darts all strike simultaneously.",
+      "fr": "Vous créez trois fléchettes lumineuses de force magique. Chacune frappe une créature de votre choix visible à portée et lui inflige 1d4 + 1 dégâts de force. Les fléchettes frappent toutes en même temps."
+    },
+    "effect": {
+      "type": "missiles",
+      "count": 3,
+      "damage": "1d4+1",
+      "damageType": "force"
+    }
+  },
+  {
+    "id": "shield",
+    "name": {
+      "en": "Shield",
+      "fr": "Bouclier"
+    },
+    "level": 1,
+    "school": "abjuration",
+    "castingTime": "reaction",
+    "components": "V, S",
+    "duration": {
+      "en": "1 round",
+      "fr": "1 round"
+    },
+    "lists": [
+      "wizard"
+    ],
+    "description": {
+      "en": "Reaction when you are hit by an attack roll or targeted by Magic Missile: until the start of your next turn, you have a +5 bonus to AC, including against the triggering attack, and take no damage from Magic Missile.",
+      "fr": "Réaction quand un jet d’attaque vous touche ou que projectile magique vous prend pour cible : jusqu’au début de votre prochain tour, vous bénéficiez d’un bonus de +5 à la CA, y compris contre l’attaque déclenchante, et ne subissez aucun dégât de projectile magique."
+    },
+    "effect": {
+      "type": "special",
+      "id": "shield"
+    }
+  },
+  {
+    "id": "mage-armor",
+    "name": {
+      "en": "Mage Armor",
+      "fr": "Armure du mage"
+    },
+    "level": 1,
+    "school": "abjuration",
+    "castingTime": "action",
+    "rangeFeet": 0,
+    "components": "V, S, M",
+    "material": {
+      "en": "a piece of cured leather",
+      "fr": "un morceau de cuir tanné"
+    },
+    "duration": {
+      "en": "8 hours",
+      "fr": "8 heures"
+    },
+    "lists": [
+      "wizard"
+    ],
+    "description": {
+      "en": "You touch a willing creature who isn’t wearing armor. Until the spell ends, its base AC becomes 13 plus its Dexterity modifier. The spell ends early if the target dons armor.",
+      "fr": "Vous touchez une créature consentante qui ne porte pas d’armure. Jusqu’à la fin du sort, sa CA de base devient 13 + son modificateur de Dextérité. Le sort prend fin si la cible enfile une armure."
+    },
+    "effect": {
+      "type": "special",
+      "id": "mage-armor"
+    }
+  },
+  {
+    "id": "sleep",
+    "name": {
+      "en": "Sleep",
+      "fr": "Sommeil"
+    },
+    "level": 1,
+    "school": "enchantment",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V, S, M",
+    "concentration": true,
+    "material": {
+      "en": "a pinch of sand or rose petals",
+      "fr": "une pincée de sable ou des pétales de rose"
+    },
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "wizard"
+    ],
+    "description": {
+      "en": "Each creature of your choice in a 5-foot-radius Sphere within range must succeed on a Wisdom saving throw or have the Incapacitated condition until the end of its next turn, when it repeats the save; on a second failure it has the Unconscious condition for the duration. The spell ends on a target if it takes damage or someone uses an action to shake it awake.",
+      "fr": "Chaque créature de votre choix dans une sphère de 1,50 m de rayon à portée doit réussir un jet de sauvegarde de Sagesse ou subir l’état Neutralisé jusqu’à la fin de son prochain tour, où elle refait le jet ; en cas de second échec, elle subit l’état Inconscient pour la durée du sort. Le sort prend fin pour une cible qui subit des dégâts ou qu’on réveille par une action."
+    },
+    "effect": {
+      "type": "special",
+      "id": "sleep"
+    }
+  },
+  {
+    "id": "burning-hands",
+    "name": {
+      "en": "Burning Hands",
+      "fr": "Mains brûlantes"
+    },
+    "level": 1,
+    "school": "evocation",
+    "castingTime": "action",
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "wizard"
+    ],
+    "description": {
+      "en": "A thin sheet of flames shoots from your outstretched hands in a 15-foot Cone. Each creature in it makes a Dexterity saving throw, taking 3d6 Fire damage on a failed save or half as much on a success.",
+      "fr": "Une fine nappe de flammes jaillit de vos mains tendues dans un cône de 4,50 m. Chaque créature dans la zone effectue un jet de sauvegarde de Dextérité et subit 3d6 dégâts de feu en cas d’échec, ou la moitié en cas de réussite."
+    },
+    "effect": {
+      "type": "save",
+      "ability": "dexterity",
+      "area": "melee",
+      "damage": "3d6",
+      "damageType": "fire",
+      "halfOnSuccess": true
+    }
+  },
+  {
+    "id": "thunderwave",
+    "name": {
+      "en": "Thunderwave",
+      "fr": "Vague tonnante"
+    },
+    "level": 1,
+    "school": "evocation",
+    "castingTime": "action",
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "druid",
+      "wizard"
+    ],
+    "description": {
+      "en": "You unleash a wave of thunderous energy in a 15-foot Cube originating from you. Each creature in it makes a Constitution saving throw: on a failure, it takes 2d8 Thunder damage and is pushed 10 feet away; on a success, half damage only.",
+      "fr": "Vous libérez une vague d’énergie tonnante dans un cube de 4,50 m issu de vous. Chaque créature dans la zone effectue un jet de sauvegarde de Constitution : en cas d’échec, elle subit 2d8 dégâts de tonnerre et est repoussée de 3 m ; en cas de réussite, la moitié des dégâts seulement."
+    },
+    "effect": {
+      "type": "save",
+      "ability": "constitution",
+      "area": "melee",
+      "damage": "2d8",
+      "damageType": "thunder",
+      "halfOnSuccess": true,
+      "push": true
+    }
+  },
+  {
+    "id": "charm-person",
+    "name": {
+      "en": "Charm Person",
+      "fr": "Charme-personne"
+    },
+    "level": 1,
+    "school": "enchantment",
+    "castingTime": "action",
+    "rangeFeet": 30,
+    "components": "V, S",
+    "duration": {
+      "en": "1 hour",
+      "fr": "1 heure"
+    },
+    "lists": [
+      "druid",
+      "wizard"
+    ],
+    "description": {
+      "en": "One Humanoid you can see within range makes a Wisdom saving throw (with Advantage if you or your allies are fighting it). On a failure, it has the Charmed condition until the spell ends or until you or your allies damage it, and it knows it was charmed when the spell ends.",
+      "fr": "Un humanoïde visible à portée effectue un jet de sauvegarde de Sagesse (avec l’Avantage si vous ou vos alliés le combattez). En cas d’échec, il subit l’état Charmé jusqu’à la fin du sort ou jusqu’à ce que vous ou vos alliés le blessiez ; il sait qu’il a été charmé quand le sort prend fin."
+    },
+    "effect": {
+      "type": "save",
+      "ability": "wisdom",
+      "condition": "charmed"
+    }
+  },
+  {
+    "id": "druidcraft",
+    "name": {
+      "en": "Druidcraft",
+      "fr": "Druidisme"
+    },
+    "level": 0,
+    "school": "transmutation",
+    "castingTime": "action",
+    "rangeFeet": 30,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "druid"
+    ],
+    "description": {
+      "en": "Whispering to the spirits of nature: you predict the weather for the next 24 hours, make a flower bloom or a seed pod open, create a harmless sensory effect, or light or snuff out a small flame.",
+      "fr": "En murmurant aux esprits de la nature : vous prédisez le temps des prochaines 24 heures, faites éclore une fleur ou s’ouvrir une gousse, créez un effet sensoriel inoffensif, ou allumez ou éteignez une petite flamme."
+    }
+  },
+  {
+    "id": "shillelagh",
+    "name": {
+      "en": "Shillelagh",
+      "fr": "Crosse des druides"
+    },
+    "level": 0,
+    "school": "transmutation",
+    "castingTime": "bonusAction",
+    "components": "V, S, M",
+    "material": {
+      "en": "mistletoe",
+      "fr": "du gui"
+    },
+    "duration": {
+      "en": "1 minute",
+      "fr": "1 minute"
+    },
+    "lists": [
+      "druid"
+    ],
+    "description": {
+      "en": "A Club or Quarterstaff you are holding is imbued with nature’s power: you can use your spellcasting ability for its melee attack and damage rolls, and its damage die becomes a d8.",
+      "fr": "Le gourdin ou le bâton de combat que vous tenez est imprégné de la puissance de la nature : vous pouvez utiliser votre caractéristique d’incantation pour ses jets d’attaque et de dégâts au corps à corps, et son dé de dégâts devient un d8."
+    },
+    "effect": {
+      "type": "special",
+      "id": "shillelagh"
+    }
+  },
+  {
+    "id": "entangle",
+    "name": {
+      "en": "Entangle",
+      "fr": "Enchevêtrement"
+    },
+    "level": 1,
+    "school": "conjuration",
+    "castingTime": "action",
+    "rangeFeet": 90,
+    "components": "V, S",
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "druid"
+    ],
+    "description": {
+      "en": "Grasping plants sprout in a 20-foot square within range. Each creature in the area must succeed on a Strength saving throw or have the Restrained condition until the spell ends; a restrained creature can take an action to make a Strength (Athletics) check against your spell save DC to free itself.",
+      "fr": "Des plantes agrippantes jaillissent dans un carré de 6 m de côté à portée. Chaque créature dans la zone doit réussir un jet de sauvegarde de Force ou subir l’état Entravé jusqu’à la fin du sort ; une créature entravée peut tenter de se libérer par une action, avec un test de Force (Athlétisme) contre le DD de sauvegarde de vos sorts."
+    },
+    "effect": {
+      "type": "save",
+      "ability": "strength",
+      "area": "group",
+      "condition": "restrained"
+    }
+  },
+  {
+    "id": "goodberry",
+    "name": {
+      "en": "Goodberry",
+      "fr": "Baies nourricières"
+    },
+    "level": 1,
+    "school": "conjuration",
+    "castingTime": "action",
+    "components": "V, S, M",
+    "material": {
+      "en": "a sprig of mistletoe",
+      "fr": "un brin de gui"
+    },
+    "duration": {
+      "en": "24 hours",
+      "fr": "24 heures"
+    },
+    "lists": [
+      "druid"
+    ],
+    "description": {
+      "en": "Ten magic berries appear in your hand. A creature can take a Bonus Action to eat one berry: it restores 1 Hit Point and provides enough nourishment for a day. Uneaten berries disappear after 24 hours.",
+      "fr": "Dix baies magiques apparaissent dans votre main. Une créature peut manger une baie par une action Bonus : elle récupère 1 point de vie et elle est nourrie pour une journée. Les baies non consommées disparaissent au bout de 24 heures."
+    },
+    "effect": {
+      "type": "special",
+      "id": "goodberry"
+    }
+  }
+]

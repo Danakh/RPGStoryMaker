@@ -43,13 +43,16 @@
           "options": [
             { "id": "drow", "name": { "en": "Drow", "fr": "Drow" },
               "description": { "en": "The range of your Darkvision increases to 120 feet. You also know the Dancing Lights cantrip.", "fr": "La portée de votre Vision dans le noir passe à 36 m. Vous connaissez également le sort mineur lumières dansantes." },
-              "grants": [ { "kind": "darkvision", "feet": 120 } ] },
+              "grants": [ { "kind": "darkvision", "feet": 120 }, { "kind": "knownSpell", "spell": "dancing-lights", "abilityChoiceId": "species.elf.spellcastingAbility" } ] },
             { "id": "high-elf", "name": { "en": "High Elf", "fr": "Haut-elfe" },
-              "description": { "en": "You know the Prestidigitation cantrip. Whenever you finish a Long Rest, you can replace it with a different cantrip from the Wizard spell list.", "fr": "Vous connaissez le sort mineur prestidigitation. Chaque fois que vous terminez un Repos long, vous pouvez le remplacer par un autre sort mineur de la liste de sorts du Magicien." } },
+              "description": { "en": "You know the Prestidigitation cantrip. Whenever you finish a Long Rest, you can replace it with a different cantrip from the Wizard spell list.", "fr": "Vous connaissez le sort mineur prestidigitation. Chaque fois que vous terminez un Repos long, vous pouvez le remplacer par un autre sort mineur de la liste de sorts du Magicien." },
+              "grants": [ { "kind": "knownSpell", "spell": "prestidigitation", "abilityChoiceId": "species.elf.spellcastingAbility" } ] },
             { "id": "wood-elf", "name": { "en": "Wood Elf", "fr": "Elfe sylvestre" },
               "description": { "en": "Your Speed increases to 35 feet. You also know the Druidcraft cantrip.", "fr": "Votre Vitesse passe à 10,50 m. Vous connaissez également le sort mineur druidisme." },
-              "grants": [ { "kind": "speed", "feet": 35 } ] }
-          ] } ] },
+              "grants": [ { "kind": "speed", "feet": 35 }, { "kind": "knownSpell", "spell": "druidcraft", "abilityChoiceId": "species.elf.spellcastingAbility" } ] }
+          ] },
+          { "kind": "spellcastingAbilityChoice", "choiceId": "species.elf.spellcastingAbility", "from": ["intelligence", "wisdom", "charisma"],
+            "prompt": { "en": "Elven Lineage: choose the spellcasting ability of its spells", "fr": "Lignage elfique : choisissez la caractéristique d’incantation de ses sorts" } } ] },
       { "id": "fey-ancestry", "name": { "en": "Fey Ancestry", "fr": "Ascendance féerique" },
         "description": { "en": "You have Advantage on saving throws you make to avoid or end the Charmed condition.", "fr": "Vous avez l’Avantage aux jets de sauvegarde visant à éviter l’état Charmé ou à y mettre un terme." },
         "grants": [ { "kind": "saveAdvantageAgainst", "condition": "charmed" } ] },

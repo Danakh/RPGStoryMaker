@@ -68,11 +68,33 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
             var items = Sheet.Inventory.Select(e => ItemLabel(e, l)).Concat(Sheet.StoryItems.Select(i => Quantity(i.Name, i.Quantity))).ToList();
             sb.AppendLine(l.Pick("Équipement : ", "Equipment: ") + (items.Count == 0 ? l.Pick("rien", "nothing") : string.Join(", ", items)));
             sb.AppendLine(l.Pick("Bourse : ", "Purse: ") + Sheet.Purse.Format(l));
+            if (stats.Spells.Count > 0)
+                sb.AppendLine(SpellsLine(stats, l));
             sb.AppendLine(l.Pick("Dés de vie : ", "Hit Point Dice: ") + $"{stats.RemainingHitDice}/{stats.MaxHitDice} (d{stats.HitDie})"
                 + string.Concat(stats.LimitedUses.Select(f => $", {f.Name[l]} {stats.RemainingUses(f)}/{f.Maximum}")) + ".");
             sb.Append(l.Pick("Traits et aptitudes : ", "Traits and features: ") + string.Join(", ", stats.Features.Select(f => f.Name[l]).Distinct()));
             return sb.ToString();
         });
+    }
+
+    /// <summary>"Sorts (Sagesse, DD 13, attaque +5) : sorts mineurs … ; niveau 1 … ; emplacements du niveau 1 : 2/2."</summary>
+    private static string SpellsLine(CharacterStats stats, Language l)
+    {
+        var groups = stats.Spells.GroupBy(s => s.Ability).Select(g =>
+        {
+            var cantrips = g.Where(s => s.Spell.IsCantrip).Select(s => s.Spell.Name[l]).ToList();
+            var spells = g.Where(s => !s.Spell.IsCantrip).Select(s => s.Spell.Name[l]
+                + (s.FreeCastId is { } id ? l.Pick($" (gratuit {stats.RemainingUses(stats.FreeCasts.Single(f => f.Id == id))}/1)", $" (free {stats.RemainingUses(stats.FreeCasts.Single(f => f.Id == id))}/1)") : "")).ToList();
+            var parts = new List<string>();
+            if (cantrips.Count > 0)
+                parts.Add(l.Pick("sorts mineurs ", "cantrips ") + string.Join(", ", cantrips));
+            if (spells.Count > 0)
+                parts.Add(l.Pick("niveau 1 ", "level 1 ") + string.Join(", ", spells));
+            return l.Pick($"({RulesText.Name(g.Key)[l]}, DD {stats.SpellSaveDc(g.Key)}, attaque {RulesText.Signed(stats.SpellAttackBonus(g.Key))}) ",
+                $"({RulesText.Name(g.Key)[l]}, DC {stats.SpellSaveDc(g.Key)}, attack {RulesText.Signed(stats.SpellAttackBonus(g.Key))}) ") + string.Join(" ; ", parts);
+        });
+        var slots = stats.SpellSlots.Select((s, i) => l.Pick($"emplacements du niveau {i + 1} : {stats.RemainingUses(s)}/{s.Maximum}", $"level {i + 1} slots: {stats.RemainingUses(s)}/{s.Maximum}"));
+        return l.Pick("Sorts : ", "Spells: ") + string.Join(" | ", groups) + string.Concat(slots.Select(s => " | " + s)) + ".";
     }
 
     public CharacterView View()
@@ -102,6 +124,12 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
         };
         if (stats.Darkvision > 0)
             statTiles.Add(new(T("Vision dans le noir", "Darkvision"), LocalizedText.Create(l => RulesText.Distance(stats.Darkvision, l))));
+        if (stats.Spells.Count > 0)
+        {
+            var main = stats.SpellcastingAbilities.Values.Cast<Ability?>().FirstOrDefault() ?? stats.Spells[0].Ability;
+            statTiles.Add(new(T("DD des sorts", "Spell save DC"), Text(stats.SpellSaveDc(main).ToString()), RulesText.Name(main)));
+            statTiles.Add(new(T("Attaque des sorts", "Spell attack"), Text(RulesText.Signed(stats.SpellAttackBonus(main))), RulesText.Name(main)));
+        }
 
         var abilities = AbilityScores.All.Select(a =>
         {
@@ -133,6 +161,16 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
             sections.Add(new(T("États", "Conditions"), conditions));
         sections.Add(new(T("Caractéristiques", "Abilities"), abilities));
         sections.Add(new(T("Compétences (● maîtrise, ◆ expertise)", "Skills (● proficient, ◆ expertise)"), skills));
+        if (stats.Spells.Count > 0)
+            sections.Add(new(T("Sorts", "Spells"), stats.Spells
+                .OrderBy(s => s.Spell.Level).ThenBy(s => s.Spell.Name.French)
+                .Select(s => new SheetEntry(s.Spell.Name,
+                    LocalizedText.Create(l => (s.Spell.IsCantrip ? l.Pick("mineur", "cantrip") : l.Pick($"niveau {s.Spell.Level}", $"level {s.Spell.Level}"))
+                        + (s.FreeCastId is not null ? l.Pick(", 1 gratuit", ", 1 free") : "")),
+                    LocalizedText.Create(l => SpellText.Summary(s.Spell)[l] + l.Pick($" ({s.Source[l]}, {RulesText.Name(s.Ability)[l]})", $" ({s.Source[l]}, {RulesText.Name(s.Ability)[l]})"))))
+                .Concat(stats.Spellbook.Where(b => stats.Spells.All(s => s.Spell != b))
+                    .Select(b => new SheetEntry(b.Name, T("grimoire, non préparé", "spellbook, not prepared"), SpellText.Summary(b))))
+                .ToList()));
         sections.Add(new(T("Équipement", "Equipment"), equipment));
         sections.Add(new(T("Traits et aptitudes", "Traits and features"),
             stats.Features.DistinctBy(f => f.Name.English).Select(f => new SheetEntry(f.Name, f.Source, f.Description)).ToList()));

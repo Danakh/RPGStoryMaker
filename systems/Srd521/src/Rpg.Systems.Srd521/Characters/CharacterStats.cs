@@ -20,6 +20,10 @@ public sealed record FeatureDice(int Count, LocalizedText Source);
 /// </summary>
 public sealed record LimitedUse(string Id, LocalizedText Name, int Maximum, int ShortRestRecovery = 0);
 
+/// <summary>A spell the character can cast: a cantrip, a prepared (or always prepared) spell.</summary>
+/// <param name="FreeCastId">Limited use allowing one cast without a spell slot per Long Rest (Magic Initiate), if any.</param>
+public sealed record CharacterSpell(SpellDefinition Spell, Ability Ability, LocalizedText Source, string? FreeCastId = null);
+
 public sealed record ArmorClassBreakdown(int Total, IReadOnlyList<D20Modifier> Parts);
 
 /// <summary>Derived statistics of a character, computed by <see cref="CharacterEvaluator"/> from a sheet and the catalog.</summary>
@@ -81,8 +85,44 @@ public sealed class CharacterStats
     public const string SecondWindId = "second-wind";
     public LimitedUse? SecondWind { get; internal set; }
 
-    /// <summary>Every limited-use feature of the character.</summary>
-    public IEnumerable<LimitedUse> LimitedUses => SecondWind is null ? [] : [SecondWind];
+    /// <summary>Every limited-use feature of the character: Second Wind, spell slots, free casts, Arcane Recovery.</summary>
+    public IEnumerable<LimitedUse> LimitedUses =>
+        new[] { SecondWind }.Concat(SpellSlots).Concat(FreeCasts).Append(ArcaneRecovery).OfType<LimitedUse>();
+
+    // ───────────── Spellcasting ─────────────
+
+    /// <summary>Cantrips and prepared spells, ready to cast.</summary>
+    public List<CharacterSpell> Spells { get; } = [];
+
+    /// <summary>Wizard's spellbook (prepared ones are also in <see cref="Spells"/>).</summary>
+    public List<SpellDefinition> Spellbook { get; } = [];
+
+    /// <summary>Class spellcasting ability by spell list ("cleric" → Wisdom).</summary>
+    public Dictionary<string, Ability> SpellcastingAbilities { get; } = [];
+
+    /// <summary>Spell slots, one limited use per spell level (index 0 = level 1); ids <c>spell-slots-&lt;level&gt;</c>.</summary>
+    public List<LimitedUse> SpellSlots { get; } = [];
+
+    /// <summary>Casts without a spell slot (Magic Initiate), one per spell.</summary>
+    public List<LimitedUse> FreeCasts { get; } = [];
+
+    public LimitedUse? ArcaneRecovery { get; internal set; }
+
+    /// <summary>Ritual Adept: ritual spells of the spellbook can be cast as rituals without being prepared.</summary>
+    public bool RitualAdept { get; internal set; }
+
+    public const string ArcaneRecoveryId = "arcane-recovery";
+
+    public static string SpellSlotId(int level) => $"spell-slots-{level}";
+
+    public static string FreeCastIdOf(string spellId) => $"free-cast:{spellId}";
+
+    public int SpellSaveDc(Ability ability) => 8 + ProficiencyBonus + AbilityModifier(ability);
+
+    public int SpellAttackBonus(Ability ability) => ProficiencyBonus + AbilityModifier(ability);
+
+    /// <summary>Spell slots of <paramref name="level"/> left (0 when the character has none).</summary>
+    public int RemainingSlots(int level) => level >= 1 && level <= SpellSlots.Count ? RemainingUses(SpellSlots[level - 1]) : 0;
 
     /// <summary>Hit Point Dice: one per level, of the class's die.</summary>
     public int HitDie => Class.HitDie;

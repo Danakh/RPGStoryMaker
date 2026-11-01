@@ -79,8 +79,15 @@ public class CharacterWizardTests
             "4", "2", "2", "2", "1",      // highest to lowest: INT, DEX, CON, SAG, FOR (CHA gets the last one)
             "4 3",                        // languages: Elfique, Nain
             "3",                          // lineage: elfe sylvestre
+            "1",                          // lineage spellcasting ability: Intelligence
             "2",                          // keen senses: Perception
+            "1",                          // Magic Initiate (Wizard) ability: Intelligence
             "2 3",                        // wizard skills: Investigation, Médecine
+            "1 2",                        // Magic Initiate cantrips
+            "1",                          // Magic Initiate level 1 spell
+            "1 2 3",                      // wizard cantrips
+            "2 3 4 5 6 7",                // spellbook
+            "1 2 3 4",                    // prepared spells
             "2",                          // +1/+1/+1
             "1", "1",                     // equipment A / A
         ];

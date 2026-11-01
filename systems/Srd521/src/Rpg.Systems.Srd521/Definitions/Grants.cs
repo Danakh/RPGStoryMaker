@@ -39,6 +39,12 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(SecondWindGrant), "secondWind")]
 [JsonDerivedType(typeof(InitiativeProficiencyGrant), "initiativeProficiency")]
 [JsonDerivedType(typeof(SavageAttackerGrant), "savageAttacker")]
+[JsonDerivedType(typeof(SpellcastingGrant), "spellcasting")]
+[JsonDerivedType(typeof(SpellChoiceGrant), "spellChoice")]
+[JsonDerivedType(typeof(SpellcastingAbilityChoiceGrant), "spellcastingAbilityChoice")]
+[JsonDerivedType(typeof(KnownSpellGrant), "knownSpell")]
+[JsonDerivedType(typeof(RitualAdeptGrant), "ritualAdept")]
+[JsonDerivedType(typeof(ArcaneRecoveryGrant), "arcaneRecovery")]
 public abstract record Grant;
 
 public sealed record SkillProficiencyGrant(IReadOnlyList<Skill> Skills) : Grant;
@@ -105,6 +111,21 @@ public sealed record SavageAttackerGrant : Grant;
 /// </summary>
 public sealed record SecondWindGrant(int Uses, int ShortRestRecovery = 0) : Grant;
 
+/// <summary>
+/// Class Spellcasting: <see cref="Ability"/> for the spells of <see cref="List"/> chosen through <see cref="SpellChoiceGrant"/>s
+/// of the same list, and spell slots per level (<see cref="Slots"/>[0] = level 1 slots).
+/// </summary>
+public sealed record SpellcastingGrant(Ability Ability, string List, IReadOnlyList<int> Slots) : Grant;
+
+/// <summary>Wizard Ritual Adept: ritual spells of the spellbook can be cast as rituals without being prepared.</summary>
+public sealed record RitualAdeptGrant : Grant;
+
+/// <summary>Wizard Arcane Recovery: once per Long Rest, on a Short Rest, recover expended spell slots (combined level up to half the Wizard level, rounded up).</summary>
+public sealed record ArcaneRecoveryGrant : Grant;
+
+/// <summary>A spell always known (Elven Lineage cantrip), cast with the ability chosen by <see cref="AbilityChoiceId"/>.</summary>
+public sealed record KnownSpellGrant(string Spell, string AbilityChoiceId) : Grant;
+
 /// <summary>Base for grants requiring a player decision, stored in the character sheet under <see cref="ChoiceId"/>.</summary>
 public abstract record ChoiceGrant(string ChoiceId, LocalizedText Prompt, int Count) : Grant;
 
@@ -119,6 +140,19 @@ public sealed record FeatChoiceGrant(string ChoiceId, LocalizedText Prompt, stri
 
 /// <summary>Choose among named options, each bringing its own grants (Elven Lineage, Divine Order, gaming set…).</summary>
 public sealed record OptionChoiceGrant(string ChoiceId, LocalizedText Prompt, int Count, IReadOnlyList<ChoiceOption> Options) : ChoiceGrant(ChoiceId, Prompt, Count);
+
+/// <summary>Choose the spellcasting ability for the spells of a trait or feat (Magic Initiate, Elven Lineage).</summary>
+public sealed record SpellcastingAbilityChoiceGrant(string ChoiceId, LocalizedText Prompt, IReadOnlyList<Ability> From) : ChoiceGrant(ChoiceId, Prompt, 1);
+
+/// <summary>
+/// Choose spells of <see cref="List"/> and <see cref="Level"/> (0 = cantrips).
+/// </summary>
+/// <param name="Spellbook">Wizard: the spells go to the spellbook (not prepared by themselves).</param>
+/// <param name="FromChoice">The spells are chosen among the selection of another spell choice (Wizard: prepared from the spellbook).</param>
+/// <param name="AbilityChoiceId">Spellcasting ability chosen by a <see cref="SpellcastingAbilityChoiceGrant"/>; else the class's (<see cref="SpellcastingGrant"/> of the list).</param>
+/// <param name="FreeCast">Magic Initiate: each chosen spell can also be cast once per Long Rest without a spell slot.</param>
+public sealed record SpellChoiceGrant(string ChoiceId, LocalizedText Prompt, int Count, string List, int Level,
+    bool Spellbook = false, string? FromChoice = null, string? AbilityChoiceId = null, bool FreeCast = false) : ChoiceGrant(ChoiceId, Prompt, Count);
 
 public sealed record ChoiceOption(string Id, LocalizedText Name, LocalizedText? Description = null)
 {

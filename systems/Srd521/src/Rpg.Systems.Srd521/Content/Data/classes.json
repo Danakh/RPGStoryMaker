@@ -96,7 +96,13 @@
     "features": [
       { "level": 1, "feature": { "id": "spellcasting",
         "name": { "en": "Spellcasting", "fr": "Sorts" },
-        "description": { "en": "You have learned to cast spells through prayer and meditation, using Wisdom and a Holy Symbol as a Spellcasting Focus. (Spells are handled in phase 5.)", "fr": "Vous avez appris à lancer des sorts grâce à la prière et à la méditation, avec la Sagesse et un symbole sacré comme focaliseur d’incantation. (Les sorts seront gérés en phase 5.)" } } },
+        "description": { "en": "You have learned to cast spells through prayer and meditation, using Wisdom and a Holy Symbol as a Spellcasting Focus. You know three cantrips, prepare four level 1 spells from the Cleric list and have two level 1 spell slots; you regain expended slots on a Long Rest.", "fr": "Vous avez appris à lancer des sorts grâce à la prière et à la méditation, avec la Sagesse et un symbole sacré comme focaliseur d’incantation. Vous connaissez trois sorts mineurs, préparez quatre sorts du niveau 1 de la liste du Clerc et disposez de deux emplacements de sorts du niveau 1, récupérés au terme d’un Repos long." },
+        "grants": [
+          { "kind": "spellcasting", "ability": "wisdom", "list": "cleric", "slots": [2] },
+          { "kind": "spellChoice", "choiceId": "class.cleric.cantrips", "count": 3, "list": "cleric", "level": 0,
+            "prompt": { "en": "Cleric: choose three cantrips", "fr": "Clerc : choisissez trois sorts mineurs" } },
+          { "kind": "spellChoice", "choiceId": "class.cleric.prepared", "count": 4, "list": "cleric", "level": 1,
+            "prompt": { "en": "Cleric: choose four level 1 spells to prepare", "fr": "Clerc : choisissez quatre sorts du niveau 1 à préparer" } } ] } },
       { "level": 1, "feature": { "id": "divine-order",
         "name": { "en": "Divine Order", "fr": "Ordre divin" },
         "description": { "en": "You have dedicated yourself to one of the following sacred roles of your choice.", "fr": "Vous consacrez votre existence à l’un des rôles sacrés suivants, au choix." },
@@ -108,7 +114,9 @@
               "grants": [ { "kind": "weapons", "categories": ["martial"] }, { "kind": "armorTraining", "categories": ["heavy"] } ] },
             { "id": "thaumaturge", "name": { "en": "Thaumaturge", "fr": "Thaumaturge" },
               "description": { "en": "You know one extra cantrip from the Cleric spell list. In addition, you gain a bonus to your Intelligence (Arcana or Religion) checks equal to your Wisdom modifier (minimum of +1).", "fr": "Vous connaissez un sort mineur supplémentaire issu de la liste du Clerc. De plus, vous recevez un bonus aux tests d’Intelligence (Arcanes et Religion) égal à votre modificateur de Sagesse (minimum +1)." },
-              "grants": [ { "kind": "skillBonusFromAbility", "skills": ["arcana", "religion"], "ability": "wisdom", "minimum": 1 } ] }
+              "grants": [ { "kind": "skillBonusFromAbility", "skills": ["arcana", "religion"], "ability": "wisdom", "minimum": 1 },
+                { "kind": "spellChoice", "choiceId": "class.cleric.thaumaturgeCantrip", "count": 1, "list": "cleric", "level": 0,
+                  "prompt": { "en": "Thaumaturge: choose an extra Cleric cantrip", "fr": "Thaumaturge : choisissez un sort mineur supplémentaire du Clerc" } } ] }
           ] } ] } }
     ],
     "equipment": [
@@ -131,13 +139,23 @@
     "features": [
       { "level": 1, "feature": { "id": "spellcasting",
         "name": { "en": "Spellcasting", "fr": "Sorts" },
-        "description": { "en": "As a student of arcane magic, you have learned to cast spells, using Intelligence and your spellbook. (Spells are handled in phase 5.)", "fr": "En tant qu’étudiant de la magie profane, vous avez appris à lancer des sorts, avec l’Intelligence et votre grimoire. (Les sorts seront gérés en phase 5.)" } } },
+        "description": { "en": "As a student of arcane magic, you have learned to cast spells, using Intelligence and your spellbook. You know three cantrips, your spellbook holds six level 1 spells of which you prepare four, and you have two level 1 spell slots, regained on a Long Rest.", "fr": "En tant qu’étudiant de la magie profane, vous avez appris à lancer des sorts, avec l’Intelligence et votre grimoire. Vous connaissez trois sorts mineurs, votre grimoire contient six sorts du niveau 1 dont vous préparez quatre, et vous disposez de deux emplacements de sorts du niveau 1, récupérés au terme d’un Repos long." },
+        "grants": [
+          { "kind": "spellcasting", "ability": "intelligence", "list": "wizard", "slots": [2] },
+          { "kind": "spellChoice", "choiceId": "class.wizard.cantrips", "count": 3, "list": "wizard", "level": 0,
+            "prompt": { "en": "Wizard: choose three cantrips", "fr": "Magicien : choisissez trois sorts mineurs" } },
+          { "kind": "spellChoice", "choiceId": "class.wizard.spellbook", "count": 6, "list": "wizard", "level": 1, "spellbook": true,
+            "prompt": { "en": "Wizard: choose the six level 1 spells of your spellbook", "fr": "Magicien : choisissez les six sorts du niveau 1 de votre grimoire" } },
+          { "kind": "spellChoice", "choiceId": "class.wizard.prepared", "count": 4, "list": "wizard", "level": 1, "fromChoice": "class.wizard.spellbook",
+            "prompt": { "en": "Wizard: choose four spells of your spellbook to prepare", "fr": "Magicien : choisissez quatre sorts de votre grimoire à préparer" } } ] } },
       { "level": 1, "feature": { "id": "ritual-adept",
         "name": { "en": "Ritual Adept", "fr": "Savoir rituel" },
-        "description": { "en": "You can cast any spell as a Ritual if that spell has the Ritual tag and the spell is in your spellbook. You needn’t have the spell prepared, but you must read from the book to cast it this way.", "fr": "Vous pouvez lancer comme rituel un sort qui porte la mention « rituel » et figure dans votre grimoire. Il n’est pas nécessaire de l’avoir préparé, mais vous devez le lire depuis votre grimoire." } } },
+        "description": { "en": "You can cast any spell as a Ritual if that spell has the Ritual tag and the spell is in your spellbook. You needn’t have the spell prepared, but you must read from the book to cast it this way.", "fr": "Vous pouvez lancer comme rituel un sort qui porte la mention « rituel » et figure dans votre grimoire. Il n’est pas nécessaire de l’avoir préparé, mais vous devez le lire depuis votre grimoire." },
+        "grants": [ { "kind": "ritualAdept" } ] } },
       { "level": 1, "feature": { "id": "arcane-recovery",
         "name": { "en": "Arcane Recovery", "fr": "Restauration magique" },
-        "description": { "en": "When you finish a Short Rest, you can recover expended spell slots with a combined level no more than half your Wizard level (round up), none of level 6 or higher. Once per Long Rest.", "fr": "En terminant un Repos court, vous pouvez récupérer des emplacements de sort dont la somme des niveaux n’excède pas la moitié de votre niveau de Magicien (arrondie au supérieur), aucun du 6e niveau ou plus. Une fois par Repos long." } } }
+        "description": { "en": "When you finish a Short Rest, you can recover expended spell slots with a combined level no more than half your Wizard level (round up), none of level 6 or higher. Once per Long Rest.", "fr": "En terminant un Repos court, vous pouvez récupérer des emplacements de sort dont la somme des niveaux n’excède pas la moitié de votre niveau de Magicien (arrondie au supérieur), aucun du 6e niveau ou plus. Une fois par Repos long." },
+        "grants": [ { "kind": "arcaneRecovery" } ] } }
     ],
     "equipment": [
       { "id": "A", "gold": "5 gp", "items": [

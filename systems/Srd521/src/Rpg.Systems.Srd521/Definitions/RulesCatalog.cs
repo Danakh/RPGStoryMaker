@@ -10,6 +10,7 @@ public sealed class RulesCatalog
     public IReadOnlyDictionary<string, FeatDefinition> Feats { get; }
     public IReadOnlyDictionary<string, LanguageDefinition> Languages { get; }
     public IReadOnlyDictionary<string, MonsterDefinition> Monsters { get; }
+    public IReadOnlyDictionary<string, SpellDefinition> Spells { get; }
 
     public RulesCatalog(
         IEnumerable<ItemDefinition> items,
@@ -18,7 +19,8 @@ public sealed class RulesCatalog
         IEnumerable<ClassDefinition> classes,
         IEnumerable<FeatDefinition> feats,
         IEnumerable<LanguageDefinition> languages,
-        IEnumerable<MonsterDefinition>? monsters = null)
+        IEnumerable<MonsterDefinition>? monsters = null,
+        IEnumerable<SpellDefinition>? spells = null)
     {
         Items = Index(items, i => i.Id, "item");
         Species = Index(species, s => s.Id, "species");
@@ -27,7 +29,12 @@ public sealed class RulesCatalog
         Feats = Index(feats, f => f.Id, "feat");
         Languages = Index(languages, l => l.Id, "language");
         Monsters = Index(monsters ?? [], m => m.Id, "monster");
+        Spells = Index(spells ?? [], s => s.Id, "spell");
     }
+
+    /// <summary>Spells of a class spell list ("cleric", "wizard", "druid") at a level (0 = cantrips), by name.</summary>
+    public IEnumerable<SpellDefinition> SpellsOf(string list, int level) =>
+        Spells.Values.Where(s => s.Level == level && s.Lists.Contains(list)).OrderBy(s => s.Name.English, StringComparer.Ordinal);
 
     public T Item<T>(string id) where T : ItemDefinition =>
         Items.TryGetValue(id, out var item) && item is T typed

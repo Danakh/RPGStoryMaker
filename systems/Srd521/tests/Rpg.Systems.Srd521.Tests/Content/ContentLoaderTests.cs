@@ -51,10 +51,10 @@ public class ContentLoaderTests
     public void PolymorphicGrants_AreDeserialized()
     {
         var elf = Catalog.Species["elf"];
-        var lineage = Assert.IsType<OptionChoiceGrant>(Assert.Single(elf.Traits.Single(t => t.Id == "elven-lineage").Grants));
+        var lineage = elf.Traits.Single(t => t.Id == "elven-lineage").Grants.OfType<OptionChoiceGrant>().Single();
         var woodElf = lineage.Options.Single(o => o.Id == "wood-elf");
 
-        Assert.Equal(new SpeedGrant(35), Assert.Single(woodElf.Grants));
+        Assert.Equal([new SpeedGrant(35), new KnownSpellGrant("druidcraft", "species.elf.spellcastingAbility")], woodElf.Grants);
         Assert.IsType<RerollNaturalOnesGrant>(Assert.Single(Catalog.Species["halfling"].Traits.Single(t => t.Id == "luck").Grants));
     }
 

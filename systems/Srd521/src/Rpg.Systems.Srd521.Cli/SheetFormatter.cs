@@ -34,6 +34,16 @@ public sealed class SheetFormatter(Language language)
             + T("   CA ", "   AC ") + $"{stats.ArmorClass.Total} ({string.Join(", ", stats.ArmorClass.Parts.Select(p => $"{S(p.Source)} {p.Value}"))})"
             + T("   Bonus de maîtrise ", "   Proficiency Bonus ") + RulesText.Signed(stats.ProficiencyBonus)
             + T("   Perception passive ", "   Passive Perception ") + stats.PassivePerception);
+        if (stats.Spells.Count > 0 || stats.Spellbook.Count > 0)
+        {
+            foreach (var group in stats.Spells.GroupBy(s => s.Ability))
+                sb.AppendLine(T("Sorts", "Spells") + $" ({S(RulesText.Name(group.Key))}, " + T("DD ", "DC ") + stats.SpellSaveDc(group.Key)
+                    + T(", attaque ", ", attack ") + RulesText.Signed(stats.SpellAttackBonus(group.Key)) + ") : "
+                    + string.Join(", ", group.OrderBy(s => s.Spell.Level).Select(s => S(s.Spell.Name) + (s.Spell.IsCantrip ? "" : $" ({s.Spell.Level})"))));
+            var unprepared = stats.Spellbook.Where(b => stats.Spells.All(s => s.Spell != b)).ToList();
+            if (unprepared.Count > 0)
+                sb.AppendLine(T("Grimoire (non préparés) : ", "Spellbook (not prepared): ") + string.Join(", ", unprepared.Select(b => S(b.Name))));
+        }
         sb.AppendLine(T("Dés de vie ", "Hit Point Dice ") + $"{stats.RemainingHitDice}/{stats.MaxHitDice} (d{stats.HitDie})"
             + string.Concat(stats.LimitedUses.Select(f => $"   {S(f.Name)} {stats.RemainingUses(f)}/{f.Maximum}")));
         sb.AppendLine();

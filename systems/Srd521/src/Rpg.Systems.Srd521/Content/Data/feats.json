@@ -14,7 +14,15 @@
     "description": {
       "en": "You learn two cantrips and one level 1 spell from the Cleric spell list. You always have the spell prepared and can cast it once per Long Rest without a spell slot. Intelligence, Wisdom, or Charisma is your spellcasting ability for these spells.",
       "fr": "Vous apprenez deux sorts mineurs et un sort du 1er niveau de la liste du Clerc. Ce sort est toujours préparé et vous pouvez le lancer une fois par Repos long sans dépenser d’emplacement. L’Intelligence, la Sagesse ou le Charisme est votre caractéristique d’incantation pour ces sorts."
-    }
+    },
+    "grants": [
+      { "kind": "spellcastingAbilityChoice", "choiceId": "feat.magicInitiateCleric.ability", "from": ["intelligence", "wisdom", "charisma"],
+        "prompt": { "en": "Magic Initiate (Cleric): choose your spellcasting ability", "fr": "Initié à la magie (Clerc) : choisissez votre caractéristique d’incantation" } },
+      { "kind": "spellChoice", "choiceId": "feat.magicInitiateCleric.cantrips", "count": 2, "list": "cleric", "level": 0, "abilityChoiceId": "feat.magicInitiateCleric.ability",
+        "prompt": { "en": "Magic Initiate (Cleric): choose two cantrips", "fr": "Initié à la magie (Clerc) : choisissez deux sorts mineurs" } },
+      { "kind": "spellChoice", "choiceId": "feat.magicInitiateCleric.spell", "count": 1, "list": "cleric", "level": 1, "abilityChoiceId": "feat.magicInitiateCleric.ability", "freeCast": true,
+        "prompt": { "en": "Magic Initiate (Cleric): choose a level 1 spell", "fr": "Initié à la magie (Clerc) : choisissez un sort du niveau 1" } }
+    ]
   },
   {
     "id": "magic-initiate-druid", "category": "origin",
@@ -22,7 +30,15 @@
     "description": {
       "en": "You learn two cantrips and one level 1 spell from the Druid spell list. You always have the spell prepared and can cast it once per Long Rest without a spell slot. Intelligence, Wisdom, or Charisma is your spellcasting ability for these spells.",
       "fr": "Vous apprenez deux sorts mineurs et un sort du 1er niveau de la liste du Druide. Ce sort est toujours préparé et vous pouvez le lancer une fois par Repos long sans dépenser d’emplacement. L’Intelligence, la Sagesse ou le Charisme est votre caractéristique d’incantation pour ces sorts."
-    }
+    },
+    "grants": [
+      { "kind": "spellcastingAbilityChoice", "choiceId": "feat.magicInitiateDruid.ability", "from": ["intelligence", "wisdom", "charisma"],
+        "prompt": { "en": "Magic Initiate (Druid): choose your spellcasting ability", "fr": "Initié à la magie (Druide) : choisissez votre caractéristique d’incantation" } },
+      { "kind": "spellChoice", "choiceId": "feat.magicInitiateDruid.cantrips", "count": 2, "list": "druid", "level": 0, "abilityChoiceId": "feat.magicInitiateDruid.ability",
+        "prompt": { "en": "Magic Initiate (Druid): choose two cantrips", "fr": "Initié à la magie (Druide) : choisissez deux sorts mineurs" } },
+      { "kind": "spellChoice", "choiceId": "feat.magicInitiateDruid.spell", "count": 1, "list": "druid", "level": 1, "abilityChoiceId": "feat.magicInitiateDruid.ability", "freeCast": true,
+        "prompt": { "en": "Magic Initiate (Druid): choose a level 1 spell", "fr": "Initié à la magie (Druide) : choisissez un sort du niveau 1" } }
+    ]
   },
   {
     "id": "magic-initiate-wizard", "category": "origin",
@@ -30,7 +46,15 @@
     "description": {
       "en": "You learn two cantrips and one level 1 spell from the Wizard spell list. You always have the spell prepared and can cast it once per Long Rest without a spell slot. Intelligence, Wisdom, or Charisma is your spellcasting ability for these spells.",
       "fr": "Vous apprenez deux sorts mineurs et un sort du 1er niveau de la liste du Magicien. Ce sort est toujours préparé et vous pouvez le lancer une fois par Repos long sans dépenser d’emplacement. L’Intelligence, la Sagesse ou le Charisme est votre caractéristique d’incantation pour ces sorts."
-    }
+    },
+    "grants": [
+      { "kind": "spellcastingAbilityChoice", "choiceId": "feat.magicInitiateWizard.ability", "from": ["intelligence", "wisdom", "charisma"],
+        "prompt": { "en": "Magic Initiate (Wizard): choose your spellcasting ability", "fr": "Initié à la magie (Magicien) : choisissez votre caractéristique d’incantation" } },
+      { "kind": "spellChoice", "choiceId": "feat.magicInitiateWizard.cantrips", "count": 2, "list": "wizard", "level": 0, "abilityChoiceId": "feat.magicInitiateWizard.ability",
+        "prompt": { "en": "Magic Initiate (Wizard): choose two cantrips", "fr": "Initié à la magie (Magicien) : choisissez deux sorts mineurs" } },
+      { "kind": "spellChoice", "choiceId": "feat.magicInitiateWizard.spell", "count": 1, "list": "wizard", "level": 1, "abilityChoiceId": "feat.magicInitiateWizard.ability", "freeCast": true,
+        "prompt": { "en": "Magic Initiate (Wizard): choose a level 1 spell", "fr": "Initié à la magie (Magicien) : choisissez un sort du niveau 1" } }
+    ]
   },
   {
     "id": "savage-attacker", "category": "origin",
