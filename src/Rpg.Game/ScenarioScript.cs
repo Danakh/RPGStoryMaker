@@ -8,6 +8,7 @@ namespace Rpg.Game;
 /// <code>
 /// {
 ///   "premise": "…",                      // optional
+///   "adventure": "id",                   // optional: written adventure of the rule system
 ///   "player": [ "I open the door", … ],  // player inputs, in order
 ///   "gm": [ { "narration": "…", "actions": [ … ] }, "summary text", … ]
 /// }
@@ -15,7 +16,7 @@ namespace Rpg.Game;
 /// "gm" lists every model answer in call order: GM answers (objects, or strings to test invalid output)
 /// and scene/chapter summaries (strings). Rolls are confirmed automatically.
 /// </summary>
-public sealed record ScenarioScript(string? Premise, IReadOnlyList<string> Player, IReadOnlyList<string> Gm)
+public sealed record ScenarioScript(string? Premise, IReadOnlyList<string> Player, IReadOnlyList<string> Gm, string? Adventure = null)
 {
     public static ScenarioScript Parse(string json)
     {
@@ -23,13 +24,14 @@ public sealed record ScenarioScript(string? Premise, IReadOnlyList<string> Playe
         var root = document.RootElement;
 
         string? premise = root.TryGetProperty("premise", out var p) && p.ValueKind == JsonValueKind.String ? p.GetString() : null;
+        string? adventure = root.TryGetProperty("adventure", out var a) && a.ValueKind == JsonValueKind.String ? a.GetString() : null;
         var player = root.TryGetProperty("player", out var players)
             ? players.EnumerateArray().Select(e => e.GetString() ?? "").ToList()
             : [];
         var gm = root.TryGetProperty("gm", out var answers)
             ? answers.EnumerateArray().Select(e => e.ValueKind == JsonValueKind.String ? e.GetString()! : e.GetRawText()).ToList()
             : [];
-        return new ScenarioScript(premise, player, gm);
+        return new ScenarioScript(premise, player, gm, adventure);
     }
 
     public static ScenarioScript Load(string path) => Parse(File.ReadAllText(path));

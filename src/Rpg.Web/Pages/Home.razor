@@ -36,7 +36,7 @@
                     <li>
                         <a href="@($"play/{_systemId}/{game.Id}")">@game.Title</a>
                         <span class="muted">
-                            [@game.Language] @T("tour", "turn") @game.Turn, @T("scène", "scene") @game.Scene@(game.Location is null ? "" : $" — {game.Location}")
+                            [@game.Language]@(game.Adventure is null ? "" : $" {game.Adventure} —") @T("tour", "turn") @game.Turn, @T("scène", "scene") @game.Scene@(game.Location is null ? "" : $" — {game.Location}")
                         </span>
                         @if (_confirmDelete == game.Id)
                         {
@@ -70,14 +70,31 @@
                     }
                 </select>
             </div>
+            @if (_adventures is { Count: > 0 })
+            {
+                <div class="field">
+                    <label for="adventure">@T("Aventure", "Adventure")</label>
+                    <select id="adventure" @bind="_adventureId">
+                        <option value="">@T("Partie libre (le MJ improvise)", "Free play (the GM improvises)")</option>
+                        @foreach (var adventure in _adventures)
+                        {
+                            <option value="@adventure.Id">@adventure.Title — @T($"niveau {adventure.Level}", $"level {adventure.Level}")</option>
+                        }
+                    </select>
+                    @if (_adventures.FirstOrDefault(a => a.Id == _adventureId) is { } selected)
+                    {
+                        <p class="muted">@selected.Summary</p>
+                    }
+                </div>
+            }
             <div class="field">
                 <label for="title">@T("Titre (facultatif)", "Title (optional)")</label>
                 <input id="title" @bind="_title" />
             </div>
             <div class="field">
-                <label for="premise">@T("Point de départ (facultatif)", "Starting point (optional)")</label>
+                <label for="premise">@(_adventureId.Length > 0 ? T("Souhaits pour le MJ (facultatif)", "Wishes for the GM (optional)") : T("Point de départ (facultatif)", "Starting point (optional)"))</label>
                 <textarea id="premise" rows="3" @bind="_premise"
-                          placeholder="@T("Une auberge au bord de la route, un soir d’orage…", "A roadside inn, on a stormy night…")"></textarea>
+                          placeholder="@(_adventureId.Length > 0 ? T("Ton, rythme, éléments à mettre en avant…", "Tone, pace, things to highlight…") : T("Une auberge au bord de la route, un soir d’orage…", "A roadside inn, on a stormy night…"))"></textarea>
             </div>
             <div class="field">
                 <label for="language">@T("Langue du MJ", "GM language")</label>
@@ -107,6 +124,8 @@
     private string _systemId = "";
     private List<GameSummaryDto>? _games;
     private List<CharacterSummaryDto>? _characters;
+    private List<AdventureSummaryDto>? _adventures;
+    private string _adventureId = "";
     private string _characterId = "";
     private string _title = "";
     private string _premise = "";
@@ -159,6 +178,9 @@
             _games = await Api.GetAsync<List<GameSummaryDto>>($"api/systems/{_systemId}/games");
             _characters = await Api.GetAsync<List<CharacterSummaryDto>>($"api/systems/{_systemId}/characters");
             _characterId = _characters.FirstOrDefault(c => c.Id == Character)?.Id ?? _characters.FirstOrDefault()?.Id ?? "";
+            _adventures = await Api.GetAsync<List<AdventureSummaryDto>>($"api/systems/{_systemId}/adventures");
+            if (_adventures.All(a => a.Id != _adventureId))
+                _adventureId = "";
         }
         catch (ApiException ex)
         {
@@ -173,7 +195,7 @@
         try
         {
             var game = await Api.PostAsync<GameStateDto>($"api/systems/{_systemId}/games",
-                new NewGameRequest(_characterId, _title, _premise, _language));
+                new NewGameRequest(_characterId, _title, _premise, _language, AdventureId: _adventureId.Length > 0 ? _adventureId : null));
             Navigation.NavigateTo($"play/{_systemId}/{game.Id}");
         }
         catch (ApiException ex)

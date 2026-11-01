@@ -22,8 +22,9 @@ const string GenericUsageFr = """
       rpg llm ping [options LLM]
       rpg llm chat "<message>" [--system-prompt "<prompt>"] [--stream] [options LLM]
 
-      rpg play new <personnage> [--title <titre>] [--premise "<point de départ>"] [--seed N] [options LLM]
-          Nouvelle partie avec le MJ (le personnage est copié dans la partie)
+      rpg play new <personnage> [--title <titre>] [--premise "<point de départ>"] [--adventure <id>] [--seed N] [options LLM]
+          Nouvelle partie avec le MJ (le personnage est copié dans la partie) ; --adventure : aventure écrite suivie par le MJ
+      rpg play adventures                       Aventures écrites du système
       rpg play continue <partie> [options LLM]   Reprend une partie
       rpg play list | delete <partie>
           Sans modèle : --llm mock --script <scénario.json> (réponses du MJ et actions du joueur préenregistrées)
@@ -40,8 +41,9 @@ const string GenericUsageEn = """
       rpg llm ping [LLM options]
       rpg llm chat "<message>" [--system-prompt "<prompt>"] [--stream] [LLM options]
 
-      rpg play new <character> [--title <title>] [--premise "<starting point>"] [--seed N] [LLM options]
-          New game with the GM (the character is copied into the game)
+      rpg play new <character> [--title <title>] [--premise "<starting point>"] [--adventure <id>] [--seed N] [LLM options]
+          New game with the GM (the character is copied into the game); --adventure: written adventure the GM follows
+      rpg play adventures                       Written adventures of the system
       rpg play continue <game> [LLM options]     Resume a game
       rpg play list | delete <game>
           Without a model: --llm mock --script <scenario.json> (recorded GM answers and player inputs)

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Rpg.Core.Dice;
+using Rpg.Game.Adventures;
 using Rpg.Game.Rules;
 using Rpg.Localization;
 
@@ -23,6 +24,12 @@ public sealed class FakeRules : IGameRules
     public IPlayerCharacter LoadCharacter(JsonElement state) => new FakeCharacter(state.Deserialize<FakeCharacter.State>()!);
 
     public ICharacterStore Characters(string systemSavesDirectory) => throw new NotSupportedException();
+
+    public IReadOnlyList<Adventure> Adventures { get; init; } = [];
+
+    /// <summary>Creatures: "rat" and "wolf".</summary>
+    public LocalizedText? ValidateFoe(AdventureFoe foe) =>
+        foe.Creature is "rat" or "wolf" ? null : new($"créature inconnue {foe.Creature}", $"unknown creature {foe.Creature}");
 }
 
 public sealed class FakeCharacter(FakeCharacter.State state) : IPlayerCharacter

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Rpg.Core.Dice;
+using Rpg.Game.Adventures;
 using Rpg.Game.Rules;
 using Rpg.Game.Story;
 using Rpg.Game.World;
@@ -36,21 +37,46 @@ public sealed class GameSession
     /// <summary>Encounter in progress (a fight), in the rule system's own format (<see cref="IEncounter.Save"/>); null otherwise.</summary>
     public JsonElement? Encounter { get; set; }
 
+    /// <summary>Written adventure followed by the GM (<see cref="IGameRules.Adventures"/>); null for free play.</summary>
+    public AdventureProgress? Adventure { get; init; }
+
     /// <summary>Number of player inputs so far.</summary>
     public int Turn { get; set; }
 
     /// <summary>True once the GM has narrated the opening scene.</summary>
     public bool IsStarted => Log.OfType<GmNarrated>().Any();
 
-    public static GameSession Create(string id, string title, IGameRules rules, IPlayerCharacter character, Language language, ulong seed, string? premise = null) => new()
+    /// <param name="adventure">Written adventure to follow (one of <see cref="IGameRules.Adventures"/>); its quest is added to the world.</param>
+    public static GameSession Create(string id, string title, IGameRules rules, IPlayerCharacter character, Language language, ulong seed,
+        string? premise = null, Adventure? adventure = null)
     {
-        Id = id,
-        SystemId = rules.SystemId,
-        Title = title,
-        Language = language,
-        Premise = string.IsNullOrWhiteSpace(premise) ? null : premise.Trim(),
-        Seed = seed,
-        Random = new SeededRandomSource(seed).GetState(),
-        Character = character.Save(),
-    };
+        var world = new WorldState();
+        if (adventure?.Quest is { } quest)
+        {
+            world.Quests.Add(new Quest
+            {
+                Id = WorldState.NewId(quest.Title[language], []),
+                Title = quest.Title[language],
+                Notes = [quest.Goal[language]],
+            });
+        }
+        return new GameSession
+        {
+            Id = id,
+            SystemId = rules.SystemId,
+            Title = title,
+            Language = language,
+            Premise = string.IsNullOrWhiteSpace(premise) ? null : premise.Trim(),
+            Seed = seed,
+            Random = new SeededRandomSource(seed).GetState(),
+            Character = character.Save(),
+            World = world,
+            Adventure = adventure is null ? null : new AdventureProgress
+            {
+                AdventureId = adventure.Id,
+                SceneId = adventure.Scenes[0].Id,
+                Visited = [adventure.Scenes[0].Id],
+            },
+        };
+    }
 }

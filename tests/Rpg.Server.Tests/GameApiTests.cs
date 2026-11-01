@@ -134,6 +134,33 @@ public sealed class GameApiTests : IDisposable
     }
 
     [Fact]
+    public async Task AGame_FollowsAWrittenAdventure()
+    {
+        var adventures = await _client.GetFromJsonAsync<List<AdventureSummaryDto>>("api/systems/srd-5.2.1/adventures?lang=en");
+        var adventure = Assert.Single(adventures!, a => a.Id == "willowford-shrine");
+        Assert.Equal(("The Willowford Shrine", 1, 5), (adventure.Title, adventure.Level, adventure.SceneCount));
+
+        var created = await Read<GameStateDto>(await _client.PostAsJsonAsync(Games, new NewGameRequest("thorin", AdventureId: "willowford-shrine")));
+        Assert.Equal("Le sanctuaire du Gué-aux-Saules", created.Title);
+        Assert.Equal(new AdventureProgressDto("Le sanctuaire du Gué-aux-Saules", 1, 5, false), created.Adventure);
+
+        _models.Answers.Enqueue("""{ "narration": "La pluie tombe sur le Saule Penché.", "actions": [] }""");
+        _models.Answers.Enqueue("""{ "narration": "Vous partez vers la colline.", "actions": [ { "type": "next_scene", "scene": "Le sentier des Ronces" } ] }""");
+        _models.Answers.Enqueue("Résumé.");
+        _models.Answers.Enqueue("""{ "narration": "Des ronces partout.", "actions": [] }""");
+        await Read<GameTurnResponse>(await _client.PostAsync($"{Games}/{created.Id}/start", null));
+        var turn = await Read<GameTurnResponse>(await _client.PostAsJsonAsync($"{Games}/{created.Id}/input", new PlayerInputRequest("Je pars.")));
+
+        Assert.Contains(turn.Outputs, o => o.Kind == "note" && o.Text == "Aventure : « Le sentier des Ronces »");
+        Assert.Equal(2, turn.State.Adventure!.Scene);
+        var game = Assert.Single((await _client.GetFromJsonAsync<List<GameSummaryDto>>(Games))!);
+        Assert.Equal("Le sanctuaire du Gué-aux-Saules", game.Adventure);
+
+        var unknown = await _client.PostAsJsonAsync(Games, new NewGameRequest("thorin", AdventureId: "nope"));
+        Assert.Equal(HttpStatusCode.BadRequest, unknown.StatusCode);
+    }
+
+    [Fact]
     public async Task ModelErrors_LeaveTheSaveUntouched()
     {
         var created = await Read<GameStateDto>(await _client.PostAsJsonAsync(Games, new NewGameRequest("thorin")));

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Rpg.Core.Dice;
+using Rpg.Game.Adventures;
 using Rpg.Localization;
 
 namespace Rpg.Game.Rules;
@@ -38,6 +39,18 @@ public interface IGameRules
 
     /// <summary>The characters saved in <paramref name="systemSavesDirectory"/> ("&lt;saves&gt;/&lt;system id&gt;"), to start games.</summary>
     ICharacterStore Characters(string systemSavesDirectory);
+
+    /// <summary>Written adventures shipped with the system (validated), to start a game with.</summary>
+    IReadOnlyList<Adventure> Adventures => [];
+
+    /// <summary>Error when an adventure's foe does not exist in this system (unknown creature, invalid distance). Null when valid.</summary>
+    LocalizedText? ValidateFoe(AdventureFoe foe) => null;
+
+    /// <summary>
+    /// A foe of an adventure for the GM prompt, in the system's terms: name, strength and how to start the fight
+    /// (e.g. the parameters of the system's combat action).
+    /// </summary>
+    LocalizedText DescribeFoe(AdventureFoe foe) => LocalizedText.Invariant($"{foe.Count} × {foe.Creature}");
 }
 
 /// <summary>A saved character, as listed when starting a game.</summary>

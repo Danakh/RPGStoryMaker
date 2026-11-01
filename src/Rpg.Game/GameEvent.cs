@@ -20,6 +20,8 @@ namespace Rpg.Game;
 [JsonDerivedType(typeof(EncounterStarted), "encounterStarted")]
 [JsonDerivedType(typeof(EncounterActed), "encounterActed")]
 [JsonDerivedType(typeof(EncounterEnded), "encounterEnded")]
+[JsonDerivedType(typeof(AdventureSceneStarted), "adventureSceneStarted")]
+[JsonDerivedType(typeof(AdventureCompleted), "adventureCompleted")]
 public abstract record GameEvent
 {
     /// <summary>Number of player inputs so far (0 for the opening).</summary>
@@ -51,3 +53,8 @@ public sealed record EncounterStarted(IReadOnlyList<LocalizedText> Descriptions,
 public sealed record EncounterActed(string Command, IReadOnlyList<LocalizedText> Lines) : GameEvent;
 
 public sealed record EncounterEnded(LocalizedText Report) : GameEvent;
+
+/// <summary>The story moved on to another scene of the written adventure.</summary>
+public sealed record AdventureSceneStarted(string SceneId, LocalizedText Title) : GameEvent;
+
+public sealed record AdventureCompleted(string AdventureId) : GameEvent;

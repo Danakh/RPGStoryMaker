@@ -1,6 +1,7 @@
 using System.Text;
 using Rpg.AI;
 using Rpg.Core.Dice;
+using Rpg.Game.Adventures;
 using Rpg.Game.GameMaster;
 using Rpg.Game.Rules;
 using Rpg.Game.Story;
@@ -86,7 +87,18 @@ public sealed class GameEngine
             // Lines produced before the save were already shown.
             Encounter.TakeNewLines();
         }
-        _actions = [.. WorldActions.Definitions(session.Language), .. rules.Actions(session.Language)];
+        if (session.Adventure is { } progress)
+        {
+            Adventure = rules.Adventures.FirstOrDefault(a => a.Id == progress.AdventureId)
+                ?? throw new LocalizedException(
+                    $"L'aventure « {progress.AdventureId} » de cette partie n'existe plus dans le système {rules.SystemId}.",
+                    $"The adventure \"{progress.AdventureId}\" of this game no longer exists in the {rules.SystemId} system.");
+            if (Adventure.FindScene(progress.SceneId) is null)
+                throw new InvalidDataException($"Game {session.Id}: unknown scene \"{progress.SceneId}\" in adventure {progress.AdventureId}.");
+        }
+        _actions = Adventure is null
+            ? [.. WorldActions.Definitions(session.Language), .. rules.Actions(session.Language)]
+            : [.. WorldActions.Definitions(session.Language), .. rules.Actions(session.Language), AdventureActions.Definition(Adventure, session.Language)];
         var types = _actions.Select(a => a.Type).ToList();
         if (types.Distinct(StringComparer.Ordinal).Count() != types.Count)
             throw new InvalidOperationException($"Duplicate GM action types in system {rules.SystemId}.");
@@ -102,6 +114,9 @@ public sealed class GameEngine
 
     public IReadOnlyList<GmActionDefinition> Actions => _actions;
 
+    /// <summary>The written adventure the game follows (progress in <see cref="GameSession.Adventure"/>); null for free play.</summary>
+    public Adventure? Adventure { get; }
+
     /// <summary>Follows the turns while they are played (streamed narration, outputs as they come). Optional.</summary>
     public IGameObserver? Observer { get; set; }
 
@@ -115,7 +130,8 @@ public sealed class GameEngine
         if (Session.IsStarted)
             throw new InvalidOperationException("The game has already started.");
         var outputs = new TurnOutputs(Observer);
-        Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, GmPrompts.Opening(Session)));
+        Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine,
+            Adventure is not null ? AdventureActions.Opening(Adventure, Language) : GmPrompts.Opening(Session)));
         await GmStepAsync(outputs, 0, cancellationToken);
         return Outcome(outputs);
     }
@@ -254,8 +270,24 @@ public sealed class GameEngine
         var encounter = new List<(GmAction Action, LocalizedText Description)>();
         bool needsFollowUp = false;
         GmAction? end = null;
+        AdventureScene? next = null;
         foreach (var action in response.Actions)
         {
+            if (action.Type == AdventureActions.NextScene && Adventure is not null)
+            {
+                var (scene, error) = AdventureActions.Resolve(action, Adventure, Session.Adventure!);
+                if (scene is not null)
+                {
+                    next = scene;
+                }
+                else
+                {
+                    outputs.Add(new GameOutput(GameOutputKind.Warning, error!));
+                    reports.Add(Language.Pick($"Action {action.Type} refusée : ", $"Action {action.Type} rejected: ") + error![Language]);
+                    Log(new ActionRejected(action.Type, error));
+                }
+                continue;
+            }
             if (action.Type is WorldActions.EndScene or WorldActions.EndChapter)
             {
                 // A chapter end wins over a scene end in the same answer.
@@ -328,10 +360,51 @@ public sealed class GameEngine
             return;
         }
 
+        if (next is not null)
+        {
+            await NextAdventureSceneAsync(outputs, next, end, followUp, cancellationToken);
+            return;
+        }
+
         if (end is not null)
+        {
             await EndSceneAsync(outputs, end.GetText("title"), end.Type == WorldActions.EndChapter, cancellationToken);
+            CompleteAdventureIfFinal(outputs);
+        }
         else if (Scene.Transcript.Count >= _options.MaxSceneEntries)
             await EndSceneAsync(outputs, null, endChapter: false, cancellationToken);
+    }
+
+    /// <summary>
+    /// Ends the current story scene (and the chapter if the GM ended it too), moves the adventure to <paramref name="next"/>
+    /// and has the GM present it with its notes.
+    /// </summary>
+    private async Task NextAdventureSceneAsync(TurnOutputs outputs, AdventureScene next, GmAction? end, int followUp, CancellationToken cancellationToken)
+    {
+        var progress = Session.Adventure!;
+        var current = Adventure!.FindScene(progress.SceneId)!;
+        await EndSceneAsync(outputs, end?.GetText("title") ?? current.Title[Language], end?.Type == WorldActions.EndChapter, cancellationToken);
+
+        progress.SceneId = next.Id;
+        if (!progress.Visited.Contains(next.Id))
+            progress.Visited.Add(next.Id);
+        Log(new AdventureSceneStarted(next.Id, next.Title));
+        outputs.Add(new GameOutput(GameOutputKind.Note, LocalizedText.Create(l => l.Pick($"Aventure : « {next.Title[l]} »", $"Adventure: \"{next.Title[l]}\""))));
+
+        Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, AdventureActions.SceneStart(next, Language)));
+        if (followUp < _options.MaxFollowUps)
+            await GmStepAsync(outputs, followUp + 1, cancellationToken);
+    }
+
+    /// <summary>The GM ended a story scene during the adventure's final scene: the adventure is complete.</summary>
+    private void CompleteAdventureIfFinal(TurnOutputs outputs)
+    {
+        if (Adventure is null || Session.Adventure is not { Completed: false } progress || !Adventure.FindScene(progress.SceneId)!.IsFinal)
+            return;
+        progress.Completed = true;
+        Log(new AdventureCompleted(progress.AdventureId));
+        var title = Adventure.Title;
+        outputs.Add(new GameOutput(GameOutputKind.Note, LocalizedText.Create(l => l.Pick($"Aventure terminée : « {title[l]} »", $"Adventure completed: \"{title[l]}\""))));
     }
 
     /// <summary>Asks the GM, validating the answer and sending it back for correction when needed.</summary>
@@ -435,6 +508,10 @@ public sealed class GameEngine
                 if (error is null && action.Type is not (WorldActions.EndScene or WorldActions.EndChapter))
                     WorldActions.Apply(action, world);
             }
+            else if (action.Type == AdventureActions.NextScene && Adventure is not null)
+            {
+                error = AdventureActions.Resolve(action, Adventure, Session.Adventure!).Error;
+            }
             else if (_actions.Any(a => a.Type == action.Type))
             {
                 error = Character.Validate(action);
@@ -454,7 +531,7 @@ public sealed class GameEngine
     /// <param name="reminder">Replaces the usual reminder appended to the last message.</param>
     private List<LlmMessage> BuildMessages(string? reminder = null)
     {
-        var messages = new List<LlmMessage> { LlmMessage.System(GmPrompts.System(Session, _rules, Character, _actions)) };
+        var messages = new List<LlmMessage> { LlmMessage.System(GmPrompts.System(Session, _rules, Character, _actions, Adventure)) };
         foreach (var entry in Scene.Transcript)
         {
             var (role, content) = entry.Role == TranscriptRole.GameMaster
@@ -477,6 +554,8 @@ public sealed class GameEngine
             reminder = GmPrompts.Reminder(Language, Character.Name);
             if (_rules.GmReminder[Language] is { Length: > 0 } systemReminder)
                 reminder += " " + systemReminder;
+            if (Adventure is not null && AdventureActions.Reminder(Adventure, Session.Adventure!, Language) is { Length: > 0 } adventureReminder)
+                reminder += " " + adventureReminder;
         }
         messages[^1] = messages[^1] with { Content = messages[^1].Content + "\n\n" + reminder };
         return messages;

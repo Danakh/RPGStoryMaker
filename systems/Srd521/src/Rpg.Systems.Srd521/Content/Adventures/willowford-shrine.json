@@ -1,0 +1,191 @@
+// Première aventure : un personnage seul de niveau 1, 5 scènes.
+// Rencontres (budget SRD au niveau 1 : Faible 50, Modérée 75, Élevée 100 PX) : loup 50, gobelins 75, squelette 50, zombi 50.
+// Chaque combat peut être évité (ruse, discrétion, négociation, rituel) ; un Repos court est possible entre les scènes 3 et 4.
+{
+  "id": "willowford-shrine",
+  "title": { "fr": "Le sanctuaire du Gué-aux-Saules", "en": "The Willowford Shrine" },
+  "summary": {
+    "fr": "Au hameau du Gué-aux-Saules, le fils de la meunière n'est pas rentré de la colline où se dresse un vieux sanctuaire abandonné. Une courte aventure pour un personnage de niveau 1 : enquête, forêt, ruines et crypte.",
+    "en": "In the hamlet of Willowford, the miller's son has not come back from the hill where an old abandoned shrine stands. A short adventure for a level 1 character: investigation, forest, ruins and crypt."
+  },
+  "level": 1,
+  "hook": {
+    "fr": "Le personnage arrive au Gué-aux-Saules en fin d'après-midi et s'arrête à l'auberge du Saule Penché. Berthe Moulard, la meunière, y supplie qu'on l'aide : son fils Tobie est parti hier à l'aube et n'est pas revenu.",
+    "en": "The character reaches Willowford in the late afternoon and stops at the Leaning Willow inn. Bertha Miller, the miller, is begging for help there: her son Toby left yesterday at dawn and has not come back."
+  },
+  "background": {
+    "fr": "Depuis un mois, une petite bande de gobelins menée par Grisk s'est installée dans les ruines du sanctuaire de Mélisse, une ancienne déesse des moissons, sur la colline au nord du hameau. Ils volent du grain au moulin la nuit. En fouillant les ruines, ils ont forcé la porte de la crypte et volé le calice d'argent posé sur l'autel des morts : depuis, les morts de la crypte se relèvent. Tobie a suivi la piste du grain volé jusqu'aux ruines ; les gobelins l'ont capturé. Grisk a peur des « hommes-os » sortis de la crypte : il garde Tobie comme monnaie d'échange et le rendrait volontiers à qui débarrasse la crypte. Remettre le calice sur l'autel rend le repos aux morts.",
+    "en": "For a month, a small band of goblins led by Grisk has been living in the ruins of the shrine of Melissa, an old harvest goddess, on the hill north of the hamlet. They steal grain from the mill at night. While searching the ruins, they forced the crypt's door and stole the silver chalice from the altar of the dead: since then, the dead of the crypt have been rising. Toby followed the trail of stolen grain up to the ruins; the goblins captured him. Grisk fears the \"bone-men\" that came out of the crypt: he keeps Toby as a bargaining chip and would gladly hand him over to whoever clears the crypt. Putting the chalice back on the altar lays the dead to rest."
+  },
+  "quest": {
+    "title": { "fr": "Retrouver Tobie", "en": "Find Toby" },
+    "goal": { "fr": "Retrouver le fils de la meunière, parti vers la colline du sanctuaire, et le ramener au Gué-aux-Saules.", "en": "Find the miller's son, who went toward the shrine hill, and bring him back to Willowford." }
+  },
+  "npcs": [
+    {
+      "id": "bertha",
+      "name": { "fr": "Berthe Moulard", "en": "Bertha Miller" },
+      "description": { "fr": "La meunière du hameau, la cinquantaine, mains farineuses, folle d'inquiétude pour son fils Tobie.", "en": "The hamlet's miller, in her fifties, floury hands, sick with worry about her son Toby." },
+      "attitude": "friendly",
+      "secret": { "fr": "Elle a trouvé de petites empreintes de pieds nus autour du moulin et des sacs de grain éventrés ; Tobie voulait « attraper les voleurs ». Elle offre 25 po pour le retour de son fils.", "en": "She found small barefoot prints around the mill and torn grain sacks; Toby wanted to \"catch the thieves\". She offers 25 GP for her son's return." }
+    },
+    {
+      "id": "aldric",
+      "name": { "fr": "Aldric Fenouil", "en": "Aldric Fennel" },
+      "description": { "fr": "Le bailli du hameau, prudent et un peu lâche, plus soucieux des récoltes que des aventures.", "en": "The hamlet's reeve, cautious and a little cowardly, more concerned with harvests than adventures." },
+      "attitude": "indifferent",
+      "secret": { "fr": "Il sait que le sanctuaire a été scellé il y a deux générations, après une épidémie : on y a enterré les morts du hameau. Il n'aime pas en parler (superstition).", "en": "He knows the shrine was sealed two generations ago, after a plague: the hamlet's dead were buried there. He does not like to talk about it (superstition)." }
+    },
+    {
+      "id": "wenna",
+      "name": { "fr": "la vieille Wenna", "en": "Old Wenna" },
+      "description": { "fr": "Une vieille chasseuse au coin du feu, borgne et bavarde quand on lui offre à boire.", "en": "An old huntress by the fire, one-eyed and talkative when offered a drink." },
+      "attitude": "indifferent",
+      "secret": { "fr": "Elle a vu des lueurs sur la colline ces dernières nuits et entendu des voix aiguës. Elle connaît le sentier des Ronces et prévient qu'un loup affamé rôde dans le bois depuis l'hiver.", "en": "She has seen lights on the hill these last nights and heard shrill voices. She knows the Bramble Path and warns that a hungry wolf has been prowling the wood since winter." }
+    },
+    {
+      "id": "grisk",
+      "name": { "fr": "Grisk", "en": "Grisk" },
+      "description": { "fr": "Le chef d'une petite bande de gobelins, rusé, nerveux, qui parle un commun hésitant. Il porte au cou un calice d'argent cabossé.", "en": "The leader of a small goblin band, cunning, jittery, speaking broken Common. He wears a dented silver chalice around his neck." },
+      "attitude": "hostile",
+      "secret": { "fr": "Il a volé le calice dans la crypte et a peur des morts qui en sortent depuis. Il rend Tobie et le calice contre la promesse de nettoyer la crypte, ou s'il est vaincu ou intimidé.", "en": "He stole the chalice from the crypt and has been afraid of the dead coming out of it ever since. He gives Toby and the chalice back in exchange for a promise to clear the crypt, or if defeated or intimidated." }
+    },
+    {
+      "id": "toby",
+      "name": { "fr": "Tobie", "en": "Toby" },
+      "description": { "fr": "Le fils de la meunière, quinze ans, courageux et imprudent, ligoté et affamé.", "en": "The miller's son, fifteen, brave and reckless, tied up and hungry." },
+      "attitude": "friendly",
+      "secret": { "fr": "Il a vu un squelette rôder près de l'entrée de la crypte la nuit dernière ; les gobelins ont fui en hurlant.", "en": "He saw a skeleton prowling near the crypt's entrance last night; the goblins fled screaming." }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "inn",
+      "title": { "fr": "L'auberge du Saule Penché", "en": "The Leaning Willow" },
+      "goal": { "fr": "Apprendre ce qui est arrivé à Tobie et où il est allé.", "en": "Learn what happened to Toby and where he went." },
+      "location": {
+        "name": { "fr": "Auberge du Saule Penché", "en": "Leaning Willow Inn" },
+        "description": { "fr": "Une salle basse et enfumée au bord de la rivière, où se retrouve tout le hameau.", "en": "A low, smoky common room by the river, where the whole hamlet gathers." }
+      },
+      "notes": {
+        "fr": "Berthe implore l'aide du personnage dès son arrivée. Le bailli Aldric minimise (« le garçon fait l'école buissonnière ») mais finit par parler du sanctuaire scellé si on le presse (Persuasion ou Intimidation DD 12). La vieille Wenna raconte ce qu'elle a vu contre une chope. Si le personnage examine le moulin, il trouve les empreintes et les sacs éventrés (Investigation ou Survie DD 10). Pas de combat ici.",
+        "en": "Bertha begs the character for help as soon as they arrive. Reeve Aldric plays it down (\"the boy is playing truant\") but ends up talking about the sealed shrine if pressed (Persuasion or Intimidation DC 12). Old Wenna tells what she saw for a tankard. If the character examines the mill, they find the prints and the torn sacks (Investigation or Survival DC 10). No fight here."
+      },
+      "npcs": ["bertha", "aldric", "wenna"],
+      "clues": [
+        { "fr": "Petites empreintes de pieds nus autour du moulin : des gobelins volent le grain.", "en": "Small barefoot prints around the mill: goblins are stealing the grain." },
+        { "fr": "Tobie est parti sur la piste du grain volé, vers la colline du sanctuaire au nord.", "en": "Toby followed the trail of stolen grain, toward the shrine hill to the north." },
+        { "fr": "Le sanctuaire de Mélisse a été scellé après une épidémie : les morts du hameau reposent dans sa crypte.", "en": "The shrine of Melissa was sealed after a plague: the hamlet's dead rest in its crypt." }
+      ],
+      "rewards": { "fr": "Berthe promet 25 po au retour de Tobie (à donner seulement à la fin).", "en": "Bertha promises 25 GP for Toby's return (given only at the end)." },
+      "exits": [
+        { "scene": "forest", "when": { "fr": "Le personnage part vers la colline du sanctuaire.", "en": "The character heads for the shrine hill." } }
+      ]
+    },
+    {
+      "id": "forest",
+      "title": { "fr": "Le sentier des Ronces", "en": "The Bramble Path" },
+      "goal": { "fr": "Suivre la piste de Tobie à travers le bois jusqu'à la colline.", "en": "Follow Toby's trail through the wood up to the hill." },
+      "location": {
+        "name": { "fr": "Sentier des Ronces", "en": "Bramble Path" },
+        "description": { "fr": "Un sentier étroit envahi de ronces, sous de vieux chênes, qui grimpe vers la colline du sanctuaire.", "en": "A narrow path overgrown with brambles, under old oaks, climbing toward the shrine hill." }
+      },
+      "notes": {
+        "fr": "La piste est facile à perdre : Survie DD 12 pour la suivre (en cas d'échec, le personnage perd une heure et arrive à la nuit tombante, mais arrive quand même). À mi-chemin, il trouve la fronde de Tobie dans les ronces et des grains de blé répandus. Un loup maigre et affamé surgit ensuite sur le sentier : lui jeter de la nourriture (rations) ou l'effrayer (Dressage ou Intimidation DD 12) le fait fuir ; le personnage peut aussi l'éviter (Discrétion DD 12). Sinon, il attaque.",
+        "en": "The trail is easy to lose: Survival DC 12 to follow it (on a failure, the character loses an hour and arrives at nightfall, but still arrives). Halfway, they find Toby's sling in the brambles and spilled wheat grains. Then a lean, hungry wolf appears on the path: throwing it food (rations) or scaring it away (Animal Handling or Intimidation DC 12) makes it flee; the character can also avoid it (Stealth DC 12). Otherwise it attacks."
+      },
+      "clues": [
+        { "fr": "La fronde de Tobie, abandonnée dans les ronces avec des grains de blé : il est passé par là.", "en": "Toby's sling, dropped in the brambles with wheat grains: he went this way." }
+      ],
+      "encounters": [
+        {
+          "description": { "fr": "Le loup affamé attaque si on ne l'écarte pas.", "en": "The hungry wolf attacks unless driven off." },
+          "foes": [ { "creature": "wolf", "count": 1, "distance": "near" } ]
+        }
+      ],
+      "rewards": { "fr": "Loup écarté sans combat : 50 PX (award_xp). Un combat gagné donne déjà ses PX.", "en": "Wolf driven off without a fight: 50 XP (award_xp). A won fight already grants its XP." },
+      "exits": [
+        { "scene": "ruins", "when": { "fr": "Le personnage atteint le sommet de la colline et les ruines.", "en": "The character reaches the hilltop and the ruins." } }
+      ]
+    },
+    {
+      "id": "ruins",
+      "title": { "fr": "Les ruines du sanctuaire", "en": "The Shrine Ruins" },
+      "goal": { "fr": "Libérer Tobie des gobelins, par la force, la ruse ou la négociation.", "en": "Free Toby from the goblins, by force, cunning or negotiation." },
+      "location": {
+        "name": { "fr": "Ruines du sanctuaire de Mélisse", "en": "Ruins of the Shrine of Melissa" },
+        "description": { "fr": "Une chapelle sans toit couverte de lierre, un feu de camp gobelin, des sacs de grain volés ; au fond, un escalier mène à une porte de crypte forcée.", "en": "A roofless, ivy-covered chapel, a goblin campfire, stolen grain sacks; at the back, a stair leads down to a forced crypt door." }
+      },
+      "notes": {
+        "fr": "Grisk et un autre gobelin campent près du feu ; Tobie est ligoté contre un pilier. Les gobelins sont nerveux et jettent sans cesse des regards vers l'escalier de la crypte. Approches : se glisser jusqu'à Tobie et le libérer (Discrétion DD 13) ; parlementer avec Grisk, qui propose de rendre Tobie et le calice si le personnage débarrasse la crypte des « hommes-os » (Persuasion DD 12, ou Intimidation DD 14 pour qu'ils fuient) ; ou attaquer. Si Grisk est vaincu ou fuit, le personnage récupère le calice d'argent. Tobie libéré raconte avoir vu un squelette sortir de la crypte.",
+        "en": "Grisk and another goblin camp by the fire; Toby is tied to a pillar. The goblins are jittery and keep glancing at the crypt stair. Approaches: sneak up to Toby and free him (Stealth DC 13); parley with Grisk, who offers to give Toby and the chalice back if the character clears the crypt of the \"bone-men\" (Persuasion DC 12, or Intimidation DC 14 to make them flee); or attack. If Grisk is defeated or flees, the character recovers the silver chalice. Once freed, Toby says he saw a skeleton come out of the crypt."
+      },
+      "npcs": ["grisk", "toby"],
+      "clues": [
+        { "fr": "Grisk a volé le calice d'argent sur l'autel de la crypte : depuis, les morts se relèvent.", "en": "Grisk stole the silver chalice from the crypt's altar: since then, the dead have been rising." },
+        { "fr": "La porte de la crypte a été forcée de l'extérieur, et un froid anormal monte de l'escalier.", "en": "The crypt door was forced from outside, and an unnatural cold rises from the stair." }
+      ],
+      "encounters": [
+        {
+          "description": { "fr": "Si le personnage attaque ou est repéré en libérant Tobie : Grisk et son acolyte.", "en": "If the character attacks or is spotted while freeing Toby: Grisk and his crony." },
+          "foes": [ { "creature": "goblin-warrior", "count": 1, "distance": "near" }, { "creature": "goblin-minion", "count": 1, "distance": "near" } ]
+        }
+      ],
+      "rewards": {
+        "fr": "Tobie libéré sans combat : 75 PX (award_xp). Le calice d'argent (give_item « Calice d'argent ») revient au personnage si Grisk le donne, fuit ou est vaincu. Les sacs de grain peuvent être rendus au moulin.",
+        "en": "Toby freed without a fight: 75 XP (award_xp). The silver chalice (give_item \"Silver Chalice\") goes to the character if Grisk hands it over, flees or is defeated. The grain sacks can be returned to the mill."
+      },
+      "exits": [
+        { "scene": "crypt", "when": { "fr": "Le personnage descend dans la crypte (pour tenir sa promesse ou rendre le calice).", "en": "The character goes down into the crypt (to keep their promise or return the chalice)." } },
+        { "scene": "return", "when": { "fr": "Le personnage repart vers le hameau avec Tobie sans descendre dans la crypte.", "en": "The character heads back to the hamlet with Toby without going down into the crypt." } }
+      ]
+    },
+    {
+      "id": "crypt",
+      "title": { "fr": "La crypte de Mélisse", "en": "The Crypt of Melissa" },
+      "goal": { "fr": "Rendre le repos aux morts en replaçant le calice sur l'autel.", "en": "Lay the dead to rest by putting the chalice back on the altar." },
+      "location": {
+        "name": { "fr": "Crypte de Mélisse", "en": "Crypt of Melissa" },
+        "description": { "fr": "Un couloir voûté bordé de niches funéraires, puis une salle ronde où se dresse l'autel des morts, gravé d'épis de blé.", "en": "A vaulted corridor lined with burial niches, then a round chamber where the altar of the dead stands, carved with ears of wheat." }
+      },
+      "notes": {
+        "fr": "Dans le couloir, un squelette erre entre les niches ; il attaque tout vivant qui s'approche, sauf si le personnage se glisse derrière lui (Discrétion DD 13) ou le repousse par la foi (Religion DD 13, le squelette recule dans une niche et ne bouge plus). Dans la salle de l'autel, un zombi, le dernier gardien, se relève quand on entre. Si le calice est posé sur l'autel, un murmure de blé traverse la salle et les morts encore debout s'effondrent pour de bon. Sans le calice, la crypte reste agitée. Une offrande oubliée dort sous l'autel (Investigation DD 12). Le personnage peut prendre un Repos court avant de descendre, dans les ruines calmées.",
+        "en": "In the corridor, a skeleton wanders among the niches; it attacks any living creature that comes near, unless the character slips past it (Stealth DC 13) or turns it back through faith (Religion DC 13, the skeleton backs into a niche and stays still). In the altar chamber, a zombie, the last guardian, rises when someone enters. If the chalice is set on the altar, a murmur of wheat sweeps the chamber and the dead still standing collapse for good. Without the chalice, the crypt remains restless. A forgotten offering lies under the altar (Investigation DC 12). The character can take a Short Rest before going down, in the quieted ruins."
+      },
+      "clues": [
+        { "fr": "L'autel porte l'inscription : « Que la moisson rende aux morts le repos ». Un creux en forme de calice y est vide.", "en": "The altar bears the inscription: \"May the harvest give the dead their rest\". A chalice-shaped hollow in it is empty." }
+      ],
+      "encounters": [
+        {
+          "description": { "fr": "Le squelette du couloir, s'il n'est pas évité ou repoussé.", "en": "The corridor skeleton, unless avoided or turned back." },
+          "foes": [ { "creature": "skeleton", "count": 1, "distance": "near" } ]
+        },
+        {
+          "description": { "fr": "Le zombi gardien de la salle de l'autel, sauf si le calice est posé sur l'autel dès l'entrée.", "en": "The zombie guarding the altar chamber, unless the chalice is set on the altar right away." },
+          "foes": [ { "creature": "zombie", "count": 1, "distance": "near" } ]
+        }
+      ],
+      "rewards": {
+        "fr": "Calice replacé sur l'autel : 50 PX (award_xp) et take_item du calice. Offrande sous l'autel : 15 po (give_money). Un mort apaisé sans combat : ses PX (50) avec award_xp.",
+        "en": "Chalice back on the altar: 50 XP (award_xp) and take_item of the chalice. Offering under the altar: 15 GP (give_money). A dead creature laid to rest without a fight: its XP (50) with award_xp."
+      },
+      "exits": [
+        { "scene": "return", "when": { "fr": "Le personnage quitte la crypte et redescend vers le hameau.", "en": "The character leaves the crypt and heads back down to the hamlet." } }
+      ]
+    },
+    {
+      "id": "return",
+      "title": { "fr": "Le retour au Gué-aux-Saules", "en": "Back to Willowford" },
+      "goal": { "fr": "Ramener Tobie à sa mère et conclure l'aventure.", "en": "Bring Toby back to his mother and conclude the adventure." },
+      "notes": {
+        "fr": "Retour à l'auberge du Saule Penché (change_location), où le hameau accueille le personnage. Si Tobie est ramené, Berthe pleure de joie et paie les 25 po promises ; Aldric offre un repas et un lit gratuits (Repos long possible). Si la crypte a été apaisée, on n'entend plus rien sur la colline ; sinon, Wenna prédit que les morts reviendront (fin plus sombre). Si Grisk a été épargné et la promesse tenue, la bande quitte la vallée. Termine sur un court épilogue puis end_chapter.",
+        "en": "Back at the Leaning Willow Inn (change_location), the hamlet welcomes the character. If Toby is brought back, Bertha weeps with joy and pays the promised 25 GP; Aldric offers a free meal and bed (Long Rest possible). If the crypt was laid to rest, nothing more is heard on the hill; otherwise, Wenna predicts the dead will return (darker ending). If Grisk was spared and the promise kept, the band leaves the valley. End with a short epilogue then end_chapter."
+      },
+      "npcs": ["bertha", "aldric", "wenna", "toby"],
+      "rewards": {
+        "fr": "Tobie ramené : 25 po (give_money), quête « Retrouver Tobie » accomplie (update_quest) et 50 PX (award_xp).",
+        "en": "Toby brought back: 25 GP (give_money), quest \"Find Toby\" completed (update_quest) and 50 XP (award_xp)."
+      }
+    }
+  ]
+}

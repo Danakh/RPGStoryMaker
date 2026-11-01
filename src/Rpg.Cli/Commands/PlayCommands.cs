@@ -1,6 +1,7 @@
 using Rpg.AI;
 using Rpg.Cli.Abstractions;
 using Rpg.Game;
+using Rpg.Game.Adventures;
 using Rpg.Game.GameMaster;
 using Rpg.Game.Rules;
 using Rpg.Localization;
@@ -23,6 +24,9 @@ public static class PlayCommands
             case "list":
                 return List(repository, language);
 
+            case "adventures":
+                return Adventures(rules, language);
+
             case "new":
             {
                 var name = cli.Positional.ElementAtOrDefault(2)
@@ -31,7 +35,8 @@ public static class PlayCommands
                 var script = cli.Get("script") is { } path ? ScenarioScript.Load(path) : null;
                 var title = cli.Get("title") ?? character.Name;
                 var seed = cli.GetULong("seed") ?? (ulong)Random.Shared.NextInt64();
-                var session = GameSession.Create(repository.NewId(title), title, rules, character, language, seed, cli.Get("premise") ?? script?.Premise);
+                var adventure = (cli.Get("adventure") ?? script?.Adventure) is { } adventureId ? FindAdventure(rules, adventureId) : null;
+                var session = GameSession.Create(repository.NewId(title), title, rules, character, language, seed, cli.Get("premise") ?? script?.Premise, adventure);
                 return await PlayAsync(session, rules, repository, cli, language, script);
             }
 
@@ -54,8 +59,37 @@ public static class PlayCommands
             }
 
             default:
-                throw new LocalizedException("Sous-commande attendue : list, new, continue ou delete.", "Expected subcommand: list, new, continue or delete.");
+                throw new LocalizedException("Sous-commande attendue : list, adventures, new, continue ou delete.", "Expected subcommand: list, adventures, new, continue or delete.");
         }
+    }
+
+    private static int Adventures(IGameRules rules, Language l)
+    {
+        if (rules.Adventures.Count == 0)
+        {
+            Console.WriteLine(l.Pick("Aucune aventure écrite pour ce système.", "No written adventure for this system."));
+            return 0;
+        }
+        foreach (var adventure in rules.Adventures)
+        {
+            Console.WriteLine(l.Pick(
+                $"{adventure.Id} — {adventure.Title[l]} (niveau {adventure.Level}, {adventure.Scenes.Count} scènes)",
+                $"{adventure.Id} — {adventure.Title[l]} (level {adventure.Level}, {adventure.Scenes.Count} scenes)"));
+            Console.WriteLine("    " + adventure.Summary[l]);
+        }
+        Console.WriteLine(l.Pick("Jouer : rpg play new <personnage> --adventure <id>", "Play: rpg play new <character> --adventure <id>"));
+        return 0;
+    }
+
+    /// <summary>By id or title in either language.</summary>
+    private static Adventure FindAdventure(IGameRules rules, string idOrTitle)
+    {
+        var key = TextKeys.Normalize(idOrTitle);
+        return rules.Adventures.FirstOrDefault(a => a.Id == idOrTitle || TextKeys.Normalize(a.Id) == key
+                || TextKeys.Normalize(a.Title.French) == key || TextKeys.Normalize(a.Title.English) == key)
+            ?? throw new LocalizedException(
+                $"Aventure inconnue : « {idOrTitle} ». Voir « rpg play adventures ».",
+                $"Unknown adventure: \"{idOrTitle}\". See \"rpg play adventures\".");
     }
 
     private static int List(GameRepository repository, Language l)
@@ -272,6 +306,8 @@ public static class PlayCommands
                 break;
             case "monde" or "world":
                 Console.Write(GmPrompts.DescribeWorld(engine.Session.World, l));
+                if (engine.Adventure is { } adventure && engine.Session.Adventure is { } progress)
+                    Console.WriteLine(Progress(adventure, progress)[l]);
                 break;
             default:
                 Console.WriteLine(l.Pick(
@@ -281,6 +317,12 @@ public static class PlayCommands
         }
         Console.WriteLine();
     }
+
+    /// <summary>"Aventure : « Titre », scène 2 sur 5" (or completed). Upcoming scene titles are not shown: they are spoilers.</summary>
+    private static LocalizedText Progress(Adventure adventure, AdventureProgress progress) => LocalizedText.Create(l => progress.Completed
+        ? l.Pick($"Aventure : « {adventure.Title[l]} », terminée", $"Adventure: \"{adventure.Title[l]}\", completed")
+        : l.Pick($"Aventure : « {adventure.Title[l]} », scène {progress.Visited.Count} sur {adventure.Scenes.Count}",
+            $"Adventure: \"{adventure.Title[l]}\", scene {progress.Visited.Count} of {adventure.Scenes.Count}"));
 
     private static bool IsQuit(string input) => TextKeys.Normalize(input) is "quitter" or "quit" or "q" or "exit";
 

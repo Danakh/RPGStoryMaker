@@ -7,6 +7,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Content\Data\*.json" LogicalName="Rpg.Systems.Srd521.Data.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Content\Adventures\*.json" LogicalName="Rpg.Systems.Srd521.Adventures.%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

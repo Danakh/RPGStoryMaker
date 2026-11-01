@@ -58,11 +58,22 @@ public sealed record RuleSystemDto(
 /// <param name="Summary">One line, e.g. "Dwarf, level 1 Fighter".</param>
 public sealed record CharacterSummaryDto(string Id, string Name, string Summary);
 
-public sealed record GameSummaryDto(string Id, string Title, string Language, int Turn, int Scene, string? Location, DateTimeOffset LastPlayed);
+/// <param name="Adventure">Title of the written adventure the game follows, if any.</param>
+public sealed record GameSummaryDto(string Id, string Title, string Language, int Turn, int Scene, string? Location, DateTimeOffset LastPlayed, string? Adventure = null);
+
+/// <summary>A written adventure of a rule system, to start a game with.</summary>
+/// <param name="Summary">Pitch without spoilers.</param>
+/// <param name="Level">Character level it is written for.</param>
+public sealed record AdventureSummaryDto(string Id, string Title, string Summary, int Level, int SceneCount);
 
 /// <param name="Language">"fr" or "en": the language the GM narrates in; defaults to the request's language.</param>
 /// <param name="Seed">Optional, for a reproducible game.</param>
-public sealed record NewGameRequest(string CharacterId, string? Title = null, string? Premise = null, string? Language = null, ulong? Seed = null);
+/// <param name="AdventureId">Written adventure the GM follows (see <see cref="AdventureSummaryDto"/>); null for free play.</param>
+public sealed record NewGameRequest(string CharacterId, string? Title = null, string? Premise = null, string? Language = null, ulong? Seed = null, string? AdventureId = null);
+
+/// <summary>Where a game stands in its written adventure (upcoming scenes are not revealed).</summary>
+/// <param name="Scene">Number of scenes reached so far (the current one included).</param>
+public sealed record AdventureProgressDto(string Title, int Scene, int SceneCount, bool Completed);
 
 /// <param name="Kind">"narration", "note", "roll", "warning", "encounter" or "player".</param>
 public sealed record GameOutputDto(string Kind, string Text);
@@ -111,7 +122,8 @@ public sealed record GameStateDto(
     string? Location,
     IReadOnlyList<GameOutputDto> History,
     IReadOnlyList<string> PendingRolls,
-    EncounterDto? Encounter);
+    EncounterDto? Encounter,
+    AdventureProgressDto? Adventure = null);
 
 /// <summary>The player's text: an action or a line of their character, or a command during an encounter.</summary>
 public sealed record PlayerInputRequest(string Text);

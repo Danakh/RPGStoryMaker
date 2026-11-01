@@ -1,11 +1,13 @@
 using System.Text.Json;
 using Rpg.Core.Dice;
+using Rpg.Game.Adventures;
 using Rpg.Game.Rules;
 using Rpg.Localization;
 using Rpg.Systems.Srd521.Abilities;
 using Rpg.Systems.Srd521.Characters;
 using Rpg.Systems.Srd521.Combat;
 using Rpg.Systems.Srd521.Conditions;
+using Rpg.Systems.Srd521.Content;
 using Rpg.Systems.Srd521.Definitions;
 using Rpg.Systems.Srd521.Text;
 
@@ -18,6 +20,33 @@ public sealed class Srd521GameRules : IGameRules
     {
         Catalog = catalog;
         GmGuidelines = LocalizedText.Create(l => BaseGuidelines[l].TrimEnd() + "\n" + CombatGuidelines(l).TrimEnd());
+        _adventures = new(() => AdventureLoader.LoadEmbedded(this));
+    }
+
+    private readonly Lazy<IReadOnlyList<Adventure>> _adventures;
+
+    /// <summary>Adventures embedded in this assembly (Content/Adventures/*.json), loaded and validated once.</summary>
+    public IReadOnlyList<Adventure> Adventures => _adventures.Value;
+
+    public LocalizedText? ValidateFoe(AdventureFoe foe)
+    {
+        if (!Catalog.Monsters.ContainsKey(foe.Creature))
+            return new($"Monstre inconnu : « {foe.Creature} ».", $"Unknown monster: \"{foe.Creature}\".");
+        return foe.Distance is not null && !CombatRanges.TryParse(foe.Distance, out _)
+            ? new($"Distance invalide : « {foe.Distance} ».", $"Invalid distance: \"{foe.Distance}\".")
+            : null;
+    }
+
+    /// <summary>"2 × Loup (100 PX) : start_combat monster « Loup », count 2, distance « proche »".</summary>
+    public LocalizedText DescribeFoe(AdventureFoe foe)
+    {
+        var monster = Catalog.Monsters[foe.Creature];
+        var range = foe.Distance is not null && CombatRanges.TryParse(foe.Distance, out var parsed) ? parsed : CombatRange.Near;
+        var distance = Distances.First(d => d.Range == range).Label;
+        var experience = monster.Experience * foe.Count;
+        return LocalizedText.Create(l => l.Pick(
+            $"{foe.Count} × {monster.Name[l]} ({experience} PX) : start_combat monster « {monster.Name[l]} », count {foe.Count}, distance « {distance[l]} »",
+            $"{foe.Count} × {monster.Name[l]} ({experience} XP): start_combat monster \"{monster.Name[l]}\", count {foe.Count}, distance \"{distance[l]}\""));
     }
 
     public const string RequestCheck = "request_check";

@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Text.RegularExpressions;
 using Rpg.Contracts;
 using Rpg.Game;
+using Rpg.Game.Adventures;
 using Rpg.Game.Rules;
 using Rpg.Localization;
 
@@ -54,12 +55,23 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
         return new CharacterSummaryDto(created.Id, created.Name, created.Summary[l]);
     }
 
+    public IReadOnlyList<AdventureSummaryDto> Adventures(string systemId, Language l) =>
+        Rules(systemId).Adventures
+            .Select(a => new AdventureSummaryDto(a.Id, a.Title[l], a.Summary[l], a.Level, a.Scenes.Count))
+            .ToList();
+
+    private static Adventure FindAdventure(IGameRules gameRules, string id) =>
+        gameRules.Adventures.FirstOrDefault(a => a.Id == id)
+        ?? throw new LocalizedException($"Aventure inconnue : « {id} ».", $"Unknown adventure: \"{id}\".");
+
     public IReadOnlyList<GameSummaryDto> List(string systemId)
     {
         var games = Games(systemId);
+        var adventures = Rules(systemId).Adventures;
         return games.List()
             .Select(g => new GameSummaryDto(g.Id, g.Title, g.Language.Code(), g.Turn, g.Story.SceneCount, g.World.CurrentLocation?.Name,
-                File.GetLastWriteTimeUtc(Path.Combine(games.Directory, g.Id + ".json"))))
+                File.GetLastWriteTimeUtc(Path.Combine(games.Directory, g.Id + ".json")),
+                g.Adventure is { } progress ? adventures.FirstOrDefault(a => a.Id == progress.AdventureId)?.Title[g.Language] : null))
             .OrderByDescending(g => g.LastPlayed)
             .ToList();
     }
@@ -71,10 +83,11 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
         var language = request.Language is null ? requestLanguage
             : Languages.TryParse(request.Language, out var parsed) ? parsed
             : throw new LocalizedException($"Langue inconnue : {request.Language}.", $"Unknown language: {request.Language}.");
-        var title = string.IsNullOrWhiteSpace(request.Title) ? character.Name : request.Title.Trim();
+        var adventure = string.IsNullOrWhiteSpace(request.AdventureId) ? null : FindAdventure(gameRules, request.AdventureId);
+        var title = string.IsNullOrWhiteSpace(request.Title) ? adventure?.Title[language] ?? character.Name : request.Title.Trim();
         var games = Games(systemId);
         var session = GameSession.Create(games.NewId(title), title, gameRules, character, language,
-            request.Seed ?? (ulong)Random.Shared.NextInt64(), string.IsNullOrWhiteSpace(request.Premise) ? null : request.Premise.Trim());
+            request.Seed ?? (ulong)Random.Shared.NextInt64(), string.IsNullOrWhiteSpace(request.Premise) ? null : request.Premise.Trim(), adventure);
         games.Save(session);
         return State(Engine(session, gameRules), requestLanguage);
     }
@@ -155,7 +168,10 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
             session.World.CurrentLocation?.Name,
             Outputs(GameHistory.Replay(session), language),
             session.PendingRolls.Select(r => r.Description[language]).ToList(),
-            engine.Encounter is { } encounter ? Encounter(encounter, language) : null);
+            engine.Encounter is { } encounter ? Encounter(encounter, language) : null,
+            engine.Adventure is { } adventure && session.Adventure is { } progress
+                ? new AdventureProgressDto(adventure.Title[language], progress.Visited.Count, adventure.Scenes.Count, progress.Completed)
+                : null);
     }
 
     private static CharacterViewDto Sheet(CharacterView view, Language l) => new(

@@ -1,4 +1,5 @@
 using System.Text;
+using Rpg.Game.Adventures;
 using Rpg.Game.Rules;
 using Rpg.Game.Story;
 using Rpg.Game.World;
@@ -12,7 +13,8 @@ public static class GmPrompts
     /// <summary>Prefix of engine messages in the conversation, so the GM can tell them apart from the player.</summary>
     public static string EngineTag(Language l) => l.Pick("[Moteur]", "[Engine]");
 
-    public static string System(GameSession session, IGameRules rules, IPlayerCharacter character, IReadOnlyList<GmActionDefinition> actions)
+    /// <param name="adventure">The written adventure the game follows (<see cref="GameSession.Adventure"/>), if any.</param>
+    public static string System(GameSession session, IGameRules rules, IPlayerCharacter character, IReadOnlyList<GmActionDefinition> actions, Adventure? adventure = null)
     {
         var l = session.Language;
         var sb = new StringBuilder();
@@ -79,6 +81,12 @@ public static class GmPrompts
             sb.AppendLine();
             sb.AppendLine(l.Pick("## L'histoire jusqu'ici", "## The story so far"));
             sb.Append(story);
+        }
+
+        if (adventure is not null && session.Adventure is { } progress)
+        {
+            sb.AppendLine();
+            sb.Append(AdventureActions.Prompt(adventure, progress, rules, l));
         }
 
         return sb.ToString().TrimEnd();
