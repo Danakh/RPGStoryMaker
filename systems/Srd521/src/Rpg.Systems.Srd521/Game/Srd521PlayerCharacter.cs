@@ -96,7 +96,7 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
             new(T("CA", "AC"), Text(stats.ArmorClass.Total.ToString()),
                 LocalizedText.Create(l => string.Join(", ", stats.ArmorClass.Parts.Select(p => $"{p.Source[l]} {p.Value}")))),
             new(T("Vitesse", "Speed"), LocalizedText.Create(l => RulesText.Distance(stats.Speed, l))),
-            new(T("Initiative", "Initiative"), Text(RulesText.Signed(stats.AbilityModifier(Ability.Dexterity)))),
+            new(T("Initiative", "Initiative"), Text(RulesText.Signed(stats.InitiativeModifier))),
             new(T("Bonus de maîtrise", "Proficiency Bonus"), Text(RulesText.Signed(stats.ProficiencyBonus))),
             new(T("Perception passive", "Passive Perception"), Text(stats.PassivePerception.ToString())),
         };

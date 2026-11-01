@@ -70,6 +70,13 @@ public sealed class CharacterStats
     public LocalizedText? GreatWeaponFightingSource { get; internal set; }
     public LocalizedText? TwoWeaponFightingSource { get; internal set; }
     public FeatureDice? SneakAttack { get; internal set; }
+    public LocalizedText? SavageAttackerSource { get; internal set; }
+
+    /// <summary>Bonuses to Initiative rolls besides Dexterity (Alert).</summary>
+    public List<D20Modifier> InitiativeBonuses { get; } = [];
+
+    /// <summary>Initiative modifier: Dexterity plus <see cref="InitiativeBonuses"/>.</summary>
+    public int InitiativeModifier => AbilityModifier(Ability.Dexterity) + InitiativeBonuses.Sum(b => b.Value);
 
     public const string SecondWindId = "second-wind";
     public LimitedUse? SecondWind { get; internal set; }

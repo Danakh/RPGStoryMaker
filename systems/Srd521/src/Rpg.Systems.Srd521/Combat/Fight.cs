@@ -136,7 +136,7 @@ public sealed class Fight
             TemporaryHitPoints = _sheet.TemporaryHitPoints,
             ArmorClass = stats.ArmorClass.Total,
             Conditions = _sheet.Conditions,
-            InitiativeModifier = stats.AbilityModifier(Ability.Dexterity),
+            InitiativeModifier = stats.InitiativeModifier,
         };
         if (Player.HitPoints == 0)
             throw new LocalizedException($"{_sheet.Name} est à 0 point de vie et ne peut pas combattre.", $"{_sheet.Name} is at 0 Hit Points and cannot fight.");
@@ -192,9 +192,17 @@ public sealed class Fight
     private int RollInitiative(Combatant combatant)
     {
         var setup = combatant.IsPlayer
-            ? Stats().BuildTest(D20TestSpec.Check(Ability.Dexterity))
+            ? PlayerInitiative()
             : MonsterTest(combatant, D20TestSpec.Check(Ability.Dexterity), new("Initiative", "Initiative"), combatant.InitiativeModifier);
         return D20TestResolver.Resolve(setup, _random).Total;
+    }
+
+    private D20TestSetup PlayerInitiative()
+    {
+        var setup = Stats().BuildTest(D20TestSpec.Check(Ability.Dexterity));
+        foreach (var bonus in Stats().InitiativeBonuses)
+            setup.AddModifier(bonus.Source, bonus.Value);
+        return setup;
     }
 
     // ───────────────────────────── Information ─────────────────────────────
@@ -769,9 +777,23 @@ public sealed class Fight
         int total = 0;
         if (option.DamageDice is { } dice)
         {
-            var (value, text) = RollDamage(dice, critical, greatWeapon: option.TwoHandedMelee && attacker.IsPlayer && Stats().GreatWeaponFightingSource is not null);
+            bool greatWeapon = option.TwoHandedMelee && attacker.IsPlayer && Stats().GreatWeaponFightingSource is not null;
+            var (value, text) = RollDamage(dice, critical, greatWeapon);
+            if (attacker.IsPlayer && option.ItemId is not null && attacker.SavageAttackerTurn != _turnCounter && Stats().SavageAttackerSource is { } savage)
+            {
+                // Savage Attacker: the weapon's dice are rolled twice, the higher roll is kept.
+                attacker.SavageAttackerTurn = _turnCounter;
+                var (second, secondText) = RollDamage(dice, critical, greatWeapon);
+                var kept = Math.Max(value, second);
+                var first = text;
+                parts.Add(LocalizedText.Create(l => $"{(kept == value ? first : secondText)} ({savage[l]}{l.Pick(" : ", ": ")}{first} / {secondText})"));
+                value = kept;
+            }
+            else
+            {
+                parts.Add(LocalizedText.Invariant(text));
+            }
             total += value;
-            parts.Add(LocalizedText.Invariant(text));
         }
         int bonus = option.DamageBonus;
         if (kind is AttackKind.LightExtra or AttackKind.Cleave)

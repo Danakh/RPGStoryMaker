@@ -63,6 +63,7 @@ public sealed class Combatant
     /// <summary>Attacks left in the current Attack action (Multiattack).</summary>
     public int AttacksLeft { get; internal set; }
     internal int SneakAttackTurn { get; set; } = -1;
+    internal int SavageAttackerTurn { get; set; } = -1;
     internal bool CleaveUsed { get; set; }
     internal bool NickUsed { get; set; }
     internal bool LightExtraAttackUsed { get; set; }

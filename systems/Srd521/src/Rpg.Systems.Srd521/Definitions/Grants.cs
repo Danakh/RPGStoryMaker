@@ -37,6 +37,8 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(TwoWeaponFightingGrant), "twoWeaponFighting")]
 [JsonDerivedType(typeof(SneakAttackGrant), "sneakAttack")]
 [JsonDerivedType(typeof(SecondWindGrant), "secondWind")]
+[JsonDerivedType(typeof(InitiativeProficiencyGrant), "initiativeProficiency")]
+[JsonDerivedType(typeof(SavageAttackerGrant), "savageAttacker")]
 public abstract record Grant;
 
 public sealed record SkillProficiencyGrant(IReadOnlyList<Skill> Skills) : Grant;
@@ -90,6 +92,12 @@ public sealed record TwoWeaponFightingGrant : Grant;
 
 /// <summary>Rogue Sneak Attack: extra d6s once per turn, ceil(Rogue level / 2) dice.</summary>
 public sealed record SneakAttackGrant : Grant;
+
+/// <summary>Alert: Proficiency Bonus added to Initiative rolls. (Initiative Swap needs an ally: not relevant in solo play.)</summary>
+public sealed record InitiativeProficiencyGrant : Grant;
+
+/// <summary>Savage Attacker: once per turn, on a weapon hit, roll the weapon's damage dice twice and use either roll (the engine keeps the higher).</summary>
+public sealed record SavageAttackerGrant : Grant;
 
 /// <summary>
 /// Fighter Second Wind: Bonus Action, regain 1d10 + Fighter level HP; <see cref="Uses"/> per Long Rest,

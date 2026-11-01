@@ -180,7 +180,7 @@ public class FightTests
     public void Vulnerability_DoublesTheDamage()
     {
         // Flail 1d8 + 3 Bludgeoning against a skeleton (vulnerable): (5 + 3) × 2 = 16.
-        var fight = Start(Thorin(), "skeleton", CombatRange.Melee, 20, 1, 15, 5);
+        var fight = Start(Thorin(), "skeleton", CombatRange.Melee, 20, 1, 15, 5, /* Savage Attacker */ 1);
         fight.Attack("flail", "skeleton");
 
         Assert.True(fight.Enemies[0].Dead);
@@ -190,10 +190,33 @@ public class FightTests
     }
 
     [Fact]
+    public void SavageAttacker_RollsTheWeaponDiceTwiceOncePerTurn_AndKeepsTheHigher()
+    {
+        // Thorin (Soldier) hits a zombie (15 HP) with the greatsword: 2d6 [1, 2] or [5, 6] → 11 + 3 = 14.
+        var fight = Start(Thorin(), "zombie", CombatRange.Melee, 20, 1, 15, 1, 2, 5, 6);
+        fight.Attack("greatsword", "zombie");
+
+        Assert.Equal(1, fight.Enemies[0].HitPoints);
+        Assert.Contains("2d6 [5, 6] (Sauvagerie martiale : 2d6 [1, 2] / 2d6 [5, 6]) +3 = 14", Text(fight));
+    }
+
+    [Fact]
+    public void Alert_AddsTheProficiencyBonusToInitiative()
+    {
+        // Pip (Criminal, Alert): DEX +3 and Proficiency Bonus +2 on Initiative.
+        var stats = CharacterEvaluator.Evaluate(Pip(), Catalog).Stats!;
+        Assert.Equal(5, stats.InitiativeModifier);
+
+        var fight = Start(Pip(), "zombie", CombatRange.Far, 10, 10);
+        Assert.Contains("Pip 15", Text(fight));
+        Assert.Equal(5, fight.Player.InitiativeModifier);
+    }
+
+    [Fact]
     public void UndeadFortitude_KeepsTheZombieAtOneHitPointOnASuccessfulSave()
     {
         // Greatsword 2d6 [6, 6] + 3 = 15: the zombie drops to 0, then saves (17 + 3 vs DC 20).
-        var fight = Start(Thorin(), "zombie", CombatRange.Melee, 20, 1, 15, 6, 6, 17);
+        var fight = Start(Thorin(), "zombie", CombatRange.Melee, 20, 1, 15, 6, 6, /* Savage Attacker */ 1, 1, 17);
         fight.Attack("greatsword", "zombie");
 
         Assert.Equal(1, fight.Enemies[0].HitPoints);
@@ -213,7 +236,7 @@ public class FightTests
     [Fact]
     public void Sap_GivesDisadvantageOnTheTargetsNextAttack()
     {
-        var fight = Start(Thorin(), "goblin-warrior", CombatRange.Melee, 20, 1, /* flail */ 15, 1, /* goblin: disadvantage */ 18, 3);
+        var fight = Start(Thorin(), "goblin-warrior", CombatRange.Melee, 20, 1, /* flail */ 15, 1, /* Savage Attacker */ 1, /* goblin: disadvantage */ 18, 3);
         fight.Attack("flail", "goblin-warrior");
         fight.EndTurn();
         Assert.Contains("Combattant gobelin → Thorin, Cimeterre [Désavantage : Sape] : [(18), 3]", Text(fight));
@@ -294,7 +317,7 @@ public class FightTests
         Assert.Equal(["Coup critique de Pip sur Zombi (Dague, 11 dégâts, 4/15 PV restants)."], Highlights(critical));
         Assert.Equal("Critical Hit by Pip on Zombie (Dagger, 11 damage, 4/15 HP left).", critical.Log.Single(e => e.Highlight is not null).Highlight!.English);
 
-        var kill = Start(FightTests.Thorin(), "goblin-warrior", CombatRange.Melee, 20, 1, 15, 6, 6);
+        var kill = Start(FightTests.Thorin(), "goblin-warrior", CombatRange.Melee, 20, 1, 15, 6, 6, /* Savage Attacker */ 1, 1);
         kill.Attack("greatsword", "goblin-warrior");
         Assert.Equal(["Thorin abat Combattant gobelin (Épée à deux mains, 15 dégâts)."], Highlights(kill));
 

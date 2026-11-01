@@ -137,7 +137,7 @@ Chaque phase se termine par quelque chose de jouable ou testable en CLI.
 ### Objectif en cours — Première aventure niveau 1 (4 classes actuelles)
 Fixé le 2026-11-01 : une courte aventure écrite de quelques scènes, jouable proprement avec un Guerrier, un Roublard, un Clerc ou un Magicien de niveau 1 (espèces actuelles). La magie se limite aux choix classiques d'un aventurier de niveau 1 ; le reste de la phase 5 vient après.
 
-1. [ ] **Dons d'origine sans effet** : Vigilant (bonus de maîtrise à l'Initiative, échange d'Initiative) et Agresseur sauvage (relance des dés de dégâts une fois par tour)
+1. [x] **Dons d'origine sans effet** : Vigilant (bonus de maîtrise à l'Initiative ; l'échange d'Initiative n'a pas d'objet en solo) et Sauvagerie martiale (dés de l'arme lancés deux fois une fois par tour, le meilleur est gardé) — grants `initiativeProficiency`, `savageAttacker`
 2. [ ] **Fondations de la magie** : contenu `spells.json` (sorts validés FR/EN : niveau, école, temps d'incantation, portée, composantes, durée, concentration, rituel, listes, effet mécanique) ; incantation du personnage (caractéristique, DD et bonus d'attaque des sorts, sorts mineurs connus, sorts préparés, grimoire du Magicien, emplacements) ; choix à la création (CLI et web) ; repos (emplacements au Repos long, Restauration arcanique au Repos court, Initié à la magie une fois par Repos long)
 3. [ ] **Sélection de sorts** (~30) :
    - Clerc — sorts mineurs : Assistance, Lumière, Flamme sacrée, Thaumaturgie, Épargner les mourants ; niveau 1 : Bénédiction, Soins, Éclair traçant, Mot de guérison, Bouclier de la foi, Injonction, Sanctuaire, Détection de la magie

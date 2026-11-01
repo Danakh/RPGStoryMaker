@@ -337,6 +337,12 @@ public static class CharacterEvaluator
                 case TwoWeaponFightingGrant:
                     stats.TwoWeaponFightingSource ??= source;
                     break;
+                case InitiativeProficiencyGrant:
+                    stats.InitiativeBonuses.Add(new D20Modifier(source, stats.ProficiencyBonus));
+                    break;
+                case SavageAttackerGrant:
+                    stats.SavageAttackerSource ??= source;
+                    break;
                 case SneakAttackGrant:
                     stats.SneakAttack = new FeatureDice((sheet.Level + 1) / 2, source);
                     break;

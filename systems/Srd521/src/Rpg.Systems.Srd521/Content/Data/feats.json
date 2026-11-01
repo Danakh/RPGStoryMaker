@@ -5,7 +5,8 @@
     "description": {
       "en": "Initiative Proficiency: when you roll Initiative, you can add your Proficiency Bonus to the roll. Initiative Swap: immediately after you roll Initiative, you can swap your Initiative with the Initiative of one willing ally in the same combat (not if you or the ally has the Incapacitated condition).",
       "fr": "Maîtrise de l’Initiative : lorsque vous jouez l’Initiative, ajoutez votre bonus de maîtrise au jet. Échange d’Initiative : aussitôt après avoir joué l’Initiative, vous pouvez échanger votre Initiative avec celle d’un allié volontaire pour le combat à venir (impossible si vous-même ou l’allié subissez l’état Neutralisé)."
-    }
+    },
+    "grants": [ { "kind": "initiativeProficiency" } ]
   },
   {
     "id": "magic-initiate-cleric", "category": "origin",
@@ -37,7 +38,8 @@
     "description": {
       "en": "Once per turn when you hit a target with a weapon, you can roll the weapon’s damage dice twice and use either roll against the target.",
       "fr": "Une fois par tour, lorsque vous touchez une cible avec une arme, vous pouvez lancer deux fois les dés de dégâts de l’arme et utiliser l’un ou l’autre résultat contre la cible."
-    }
+    },
+    "grants": [ { "kind": "savageAttacker" } ]
   },
   {
     "id": "skilled", "category": "origin",
