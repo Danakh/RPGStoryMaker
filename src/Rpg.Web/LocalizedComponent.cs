@@ -28,6 +28,12 @@ public abstract class LocalizedComponent : ComponentBase, IDisposable
     public void Dispose()
     {
         L.Changed -= OnLanguageChanged;
+        OnDispose();
         GC.SuppressFinalize(this);
+    }
+
+    /// <summary>Releases the component's own resources.</summary>
+    protected virtual void OnDispose()
+    {
     }
 }

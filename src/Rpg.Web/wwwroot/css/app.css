@@ -430,3 +430,9 @@ button.small {
     font-family: ui-monospace, Consolas, monospace;
     font-size: 0.78rem;
 }
+
+.narration.streaming p:last-child::after {
+    content: "▍";
+    animation: pulse 1s ease-in-out infinite;
+    color: var(--accent);
+}

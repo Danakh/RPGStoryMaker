@@ -7,6 +7,7 @@ using Rpg.Systems.Srd521.Game;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddHttpClient();
+builder.Services.AddSignalR();
 builder.Services.AddSingleton<LlmSettingsStore>();
 
 // Rule systems available in this build. Adding a system = referencing its project and registering it here.
@@ -28,6 +29,7 @@ if (app.Environment.IsDevelopment())
 app.MapStaticAssets();
 
 app.MapApi();
+app.MapHub<GameHub>(GameHub.Path);
 app.MapFallbackToFile("index.html");
 
 app.Run();

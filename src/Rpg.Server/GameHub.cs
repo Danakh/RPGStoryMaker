@@ -1,0 +1,97 @@
+using Microsoft.AspNetCore.SignalR;
+using Rpg.Contracts;
+using Rpg.Game;
+using Rpg.Localization;
+
+namespace Rpg.Server;
+
+/// <summary>
+/// Plays game turns for the web client while streaming them: the caller receives "NarrationDelta" (text),
+/// "NarrationDiscarded" and "Output" (<see cref="GameOutputDto"/>) messages during the turn, then the method's
+/// result, the same <see cref="GameTurnResponse"/> as the REST endpoints. Errors become <see cref="HubException"/>s
+/// with a message in the requested language.
+/// </summary>
+public sealed class GameHub(GameHost host) : Hub
+{
+    public const string Path = "/hubs/game";
+
+    public Task<GameTurnResponse> Start(string system, string id, string language) =>
+        TurnAsync(language, (l, observer, ct) => host.StartAsync(system, id, l, ct, observer));
+
+    public Task<GameTurnResponse> Input(string system, string id, string text, string language) =>
+        string.IsNullOrWhiteSpace(text)
+            ? throw new HubException(Parse(language).Pick("Texte vide.", "Empty text."))
+            : TurnAsync(language, (l, observer, ct) => host.InputAsync(system, id, text, l, ct, observer));
+
+    public Task<GameTurnResponse> Roll(string system, string id, string language) =>
+        TurnAsync(language, (l, observer, ct) => host.RollAsync(system, id, l, ct, observer));
+
+    private async Task<GameTurnResponse> TurnAsync(string languageCode, Func<Language, IGameObserver, CancellationToken, Task<GameTurnResponse>> turn)
+    {
+        var language = Parse(languageCode);
+        var observer = new Observer(Clients.Caller, language);
+        try
+        {
+            // A closed tab cancels the model call: the save is left as it was.
+            return await turn(language, observer, Context.ConnectionAborted);
+        }
+        catch (LocalizedException ex)
+        {
+            throw new HubException(ex.Text[language]);
+        }
+        finally
+        {
+            await observer.FlushAsync();
+        }
+    }
+
+    private static Language Parse(string code) => Languages.TryParse(code, out var language) ? language : Languages.Default;
+
+    /// <summary>Sends the turn's events to the caller, one after the other, in order.</summary>
+    private sealed class Observer(ISingleClientProxy caller, Language language) : IGameObserver
+    {
+        private readonly Lock _lock = new();
+        private Task _last = Task.CompletedTask;
+
+        public void NarrationDelta(string text) => Send("NarrationDelta", text);
+
+        public void NarrationDiscarded() => Send("NarrationDiscarded", null);
+
+        public void Output(GameOutput output) =>
+            Send("Output", new GameOutputDto(output.Kind.ToString().ToLowerInvariant(), output.Text[language]));
+
+        private void Send(string method, object? argument)
+        {
+            lock (_lock)
+            {
+                var previous = _last;
+                _last = SendAfterAsync(previous, method, argument);
+            }
+        }
+
+        private async Task SendAfterAsync(Task previous, string method, object? argument)
+        {
+            try
+            {
+                await previous;
+            }
+            catch (Exception)
+            {
+                // A lost message must not block the following ones; the final state fixes the display anyway.
+            }
+            await (argument is null ? caller.SendAsync(method) : caller.SendAsync(method, argument));
+        }
+
+        public async Task FlushAsync()
+        {
+            try
+            {
+                await _last;
+            }
+            catch (Exception)
+            {
+                // The connection is gone: nothing to flush.
+            }
+        }
+    }
+}

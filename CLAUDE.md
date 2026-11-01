@@ -41,7 +41,7 @@ Roadmap, validated design decisions and phase checklist: **`docs/ROADMAP.md`** �
 | `systems/Srd521/src/Rpg.Systems.Srd521.Cli` | SRD commands for the CLI (`Srd521CliModule`) |
 | `tests/*`, `systems/*/tests/*` | xUnit; no test may require a running model. `tests/Rpg.Server.Tests`: API end to end (`WebApplicationFactory`, scripted `IGameMasterModels`, temporary saves) |
 
-Planned (see roadmap): SQLite persistence, streaming narration in the web UI (phase 4, in progress), spells (phase 5).
+Planned (see roadmap): SQLite persistence, rest of the web UI v1 (phase 4: structured sheet, combat buttons, character wizard, models per role), spells (phase 5).
 
 `Directory.Build.props` sets net10.0, nullable, implicit usings and **TreatWarningsAsErrors**.
 
@@ -100,6 +100,7 @@ The SRD character wizard (`Rpg.Systems.Srd521.Cli/CharacterWizard.cs`) reads ans
 - `LlmSettingsStore`: defaults from `appsettings.json` section `Llm`; UI changes persisted to `src/Rpg.Server/data/llm-settings.json` (gitignored — may contain an API key, never returned to the browser).
 - Endpoints: `GET /api/health`, `GET /api/systems`, `POST /api/dice/roll`, `GET /api/llm/presets`, `GET|POST /api/llm/settings` (`ApiKey`: null keeps, "" clears), `POST /api/llm/ping`, `POST /api/llm/chat`. Unknown `/api/*` routes return 404 JSON; everything else falls back to `index.html`.
 - Games under `/api/systems/{system}/`: `GET characters`, `GET|POST games`, `GET|DELETE games/{id}`, `POST games/{id}/start|input|roll` (`input` = message to the GM, or encounter command during a fight) → `GameTurnResponse { Outputs, State }`. `GameHost` loads the save, runs a `GameEngine` and saves under a per-game lock (a failed model call leaves the save untouched); game ids are checked (slug) before touching files. Saves dir: config `Saves`, else `RPG_SAVES_DIR`, else `./saves` — shared with the CLI. `LocalizedException` → 400, `LlmException` → 502. Models come from `IGameMasterModels` (`SettingsGameMasterModels` = the LLM settings).
+- Streaming: `GameHub` (`/hubs/game`, methods `Start`/`Input`/`Roll(system, id, [text,] language)` → `GameTurnResponse`) sends `NarrationDelta(text)`, `NarrationDiscarded`, `Output(GameOutputDto)` to the caller during the turn; errors are `HubException`s with a localized message. It sets `GameEngine.Observer` (`IGameObserver`): with an observer, GM calls use `StreamAsync` and `NarrationExtractor` decodes the "narration" value as it arrives; a rejected answer (correction) → `NarrationDiscarded`; the kept narration always comes as a `Narration` output. The play page uses the hub, with the REST API as fallback.
 - `GameHistory.Replay(session)` (Rpg.Game) rebuilds what the player saw from the event log (`GameOutputKind.Player` for their inputs).
 - Characters: `IGameRules.Characters(systemSavesDir)` → `ICharacterStore` (`List`, `Load` = a copy for a new game); the SRD's `CharacterRepository` lives in `Rpg.Systems.Srd521/Characters`.
 

@@ -2,6 +2,9 @@
 @inherits LocalizedComponent
 @inject ApiClient Api
 @inject IJSRuntime JS
+@inject NavigationManager Navigation
+@using Microsoft.AspNetCore.SignalR
+@using Microsoft.AspNetCore.SignalR.Client
 
 <PageTitle>RPG Solo — @(_state?.Title ?? GameId)</PageTitle>
 
@@ -28,7 +31,20 @@
             {
                 <GameOutputLine Output="@(new GameOutputDto("player", _pendingInput))" />
             }
-            @if (_busy)
+            @foreach (var output in _live)
+            {
+                <GameOutputLine Output="output" />
+            }
+            @if (_streaming.Length > 0)
+            {
+                <div class="narration streaming">
+                    @foreach (var paragraph in _streaming.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                    {
+                        <p>@paragraph</p>
+                    }
+                </div>
+            }
+            else if (_busy)
             {
                 <p class="thinking">@(_state?.Encounter is not null ? T("Résolution…", "Resolving…") : T("Le MJ réfléchit…", "The GM is thinking…"))</p>
             }
@@ -100,6 +116,56 @@
 
     private string GameUrl => $"api/systems/{SystemId}/games/{GameId}";
 
+    // Streaming of the current turn (SignalR): outputs already produced and the narration being generated.
+    private HubConnection? _hub;
+    private readonly List<GameOutputDto> _live = [];
+    private string _streaming = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        _hub = new HubConnectionBuilder()
+            .WithUrl(Navigation.ToAbsoluteUri("hubs/game"))
+            .WithAutomaticReconnect()
+            .Build();
+        _hub.On<string>("NarrationDelta", text => Update(() => _streaming += text));
+        _hub.On("NarrationDiscarded", () => Update(() => _streaming = ""));
+        _hub.On<GameOutputDto>("Output", output => Update(() =>
+        {
+            if (output.Kind == "narration")
+                _streaming = "";
+            _live.Add(output);
+        }));
+        try
+        {
+            await _hub.StartAsync();
+        }
+        catch (Exception)
+        {
+            // No streaming: turns go through the REST API.
+        }
+    }
+
+    private Task Update(Action change) => InvokeAsync(() =>
+    {
+        change();
+        _scroll = true;
+        StateHasChanged();
+    });
+
+    protected override void OnDispose()
+    {
+        if (_hub is not null)
+            _ = _hub.DisposeAsync();
+    }
+
+    /// <summary>A turn through the hub (streamed) when connected, else through the REST API.</summary>
+    private Task<GameTurnResponse> HubOrRest(string method, string restPath, object? body, params object[] hubArguments)
+    {
+        if (_hub is { State: HubConnectionState.Connected } hub)
+            return hub.InvokeCoreAsync<GameTurnResponse>(method, [SystemId, GameId, .. hubArguments, L.Current.Code()]);
+        return Api.PostAsync<GameTurnResponse>($"{GameUrl}/{restPath}", body);
+    }
+
     protected override async Task OnParametersSetAsync()
     {
         _state = null;
@@ -141,9 +207,9 @@
         }
     }
 
-    private Task StartAsync() => TurnAsync(() => Api.PostAsync<GameTurnResponse>($"{GameUrl}/start"));
+    private Task StartAsync() => TurnAsync(() => HubOrRest("Start", "start", null));
 
-    private Task RollAsync() => TurnAsync(() => Api.PostAsync<GameTurnResponse>($"{GameUrl}/roll"));
+    private Task RollAsync() => TurnAsync(() => HubOrRest("Roll", "roll", null));
 
     private async Task SendAsync()
     {
@@ -152,7 +218,7 @@
             return;
         _input = "";
         _pendingInput = text;
-        await TurnAsync(() => Api.PostAsync<GameTurnResponse>($"{GameUrl}/input", new PlayerInputRequest(text)));
+        await TurnAsync(() => HubOrRest("Input", "input", new PlayerInputRequest(text), text));
         // On failure, give the text back to the player.
         if (_error is not null && _input.Length == 0)
             _input = text;
@@ -173,10 +239,23 @@
         {
             _error = ex.Message;
         }
+        catch (HubException ex)
+        {
+            // The server's message comes after "HubException: ".
+            var message = ex.Message;
+            int index = message.IndexOf("HubException: ", StringComparison.Ordinal);
+            _error = index >= 0 ? message[(index + "HubException: ".Length)..] : message;
+        }
+        catch (Exception)
+        {
+            _error = T("Connexion au serveur perdue. Rechargez la page.", "Connection to the server lost. Reload the page.");
+        }
         finally
         {
             _busy = false;
             _pendingInput = null;
+            _live.Clear();
+            _streaming = "";
             _scroll = true;
         }
     }

@@ -67,20 +67,22 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
     }
 
     /// <summary>The GM narrates the opening scene of a new game.</summary>
-    public Task<GameTurnResponse> StartAsync(string systemId, string id, Language language, CancellationToken ct) =>
-        TurnAsync(systemId, id, language, engine => engine.StartAsync(ct));
+    public Task<GameTurnResponse> StartAsync(string systemId, string id, Language language, CancellationToken ct, IGameObserver? observer = null) =>
+        TurnAsync(systemId, id, language, observer, engine => engine.StartAsync(ct));
 
     /// <summary>The player's input: a message to the GM, or a command during an encounter.</summary>
-    public Task<GameTurnResponse> InputAsync(string systemId, string id, string text, Language language, CancellationToken ct) =>
-        TurnAsync(systemId, id, language, engine => engine.Encounter is not null ? engine.ActAsync(text, ct) : engine.PlayAsync(text, ct));
+    public Task<GameTurnResponse> InputAsync(string systemId, string id, string text, Language language, CancellationToken ct, IGameObserver? observer = null) =>
+        TurnAsync(systemId, id, language, observer, engine => engine.Encounter is not null ? engine.ActAsync(text, ct) : engine.PlayAsync(text, ct));
 
     /// <summary>Rolls the pending rolls; the GM narrates the results.</summary>
-    public Task<GameTurnResponse> RollAsync(string systemId, string id, Language language, CancellationToken ct) =>
-        TurnAsync(systemId, id, language, engine => engine.RollAsync(ct));
+    public Task<GameTurnResponse> RollAsync(string systemId, string id, Language language, CancellationToken ct, IGameObserver? observer = null) =>
+        TurnAsync(systemId, id, language, observer, engine => engine.RollAsync(ct));
 
-    private Task<GameTurnResponse> TurnAsync(string systemId, string id, Language language, Func<GameEngine, Task<TurnOutcome>> turn) =>
+    /// <param name="observer">Follows the turn as it is played (streaming to the web client).</param>
+    private Task<GameTurnResponse> TurnAsync(string systemId, string id, Language language, IGameObserver? observer, Func<GameEngine, Task<TurnOutcome>> turn) =>
         WithGameAsync(systemId, id, async (engine, games) =>
         {
+            engine.Observer = observer;
             TurnOutcome outcome;
             try
             {

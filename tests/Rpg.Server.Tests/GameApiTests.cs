@@ -1,5 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Runtime.CompilerServices;
+using Microsoft.AspNetCore.Http.Connections;
+using Microsoft.AspNetCore.SignalR;
+using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -74,7 +78,13 @@ public sealed class GameApiTests : IDisposable
                 ? Task.FromResult(new LlmResponse(answer, "stop", null))
                 : throw new LlmException("Modèle injoignable (test).", "Model unreachable (test).");
 
-        public IAsyncEnumerable<string> StreamAsync(LlmRequest request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        /// <summary>Streams the answer in chunks of 7 characters.</summary>
+        public async IAsyncEnumerable<string> StreamAsync(LlmRequest request, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            var answer = (await CompleteAsync(request, cancellationToken)).Content;
+            for (int i = 0; i < answer.Length; i += 7)
+                yield return answer.Substring(i, Math.Min(7, answer.Length - i));
+        }
 
         public Task<IReadOnlyList<string>> ListModelsAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<string>>([]);
     }
@@ -134,6 +144,36 @@ public sealed class GameApiTests : IDisposable
         var state = await Read<GameStateDto>(await _client.GetAsync($"{Games}/{created.Id}"));
         Assert.False(state.IsStarted);
         Assert.Empty(state.History);
+    }
+
+    [Fact]
+    public async Task TheHub_StreamsTheNarrationThenReturnsTheTurn()
+    {
+        var created = await Read<GameStateDto>(await _client.PostAsJsonAsync(Games, new NewGameRequest("thorin")));
+        await using var hub = new HubConnectionBuilder()
+            .WithUrl(new Uri(_client.BaseAddress!, "hubs/game"), options =>
+            {
+                options.HttpMessageHandlerFactory = _ => _factory.Server.CreateHandler();
+                options.Transports = HttpTransportType.LongPolling;
+            })
+            .Build();
+        var deltas = new List<string>();
+        var outputs = new List<GameOutputDto>();
+        hub.On<string>("NarrationDelta", deltas.Add);
+        hub.On<GameOutputDto>("Output", outputs.Add);
+        await hub.StartAsync();
+
+        _models.Answers.Enqueue("""{ "narration": "Un pont de pierre enjambe le fleuve.", "actions": [ { "type": "change_location", "location": "Pont", "description": "Un vieux pont." } ] }""");
+        var turn = await hub.InvokeAsync<GameTurnResponse>("Start", "srd-5.2.1", created.Id, "fr");
+
+        Assert.True(deltas.Count > 1);
+        Assert.Equal("Un pont de pierre enjambe le fleuve.", string.Concat(deltas));
+        Assert.Equal(turn.Outputs, outputs);
+        Assert.True(turn.State.IsStarted);
+
+        // Errors come back in the requested language.
+        var error = await Assert.ThrowsAsync<HubException>(() => hub.InvokeAsync<GameTurnResponse>("Input", "srd-5.2.1", created.Id, "Bonjour", "en"));
+        Assert.EndsWith("Model unreachable (test).", error.Message);
     }
 
     [Theory]

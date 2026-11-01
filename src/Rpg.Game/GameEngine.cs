@@ -1,3 +1,4 @@
+using System.Text;
 using Rpg.AI;
 using Rpg.Core.Dice;
 using Rpg.Game.GameMaster;
@@ -101,6 +102,9 @@ public sealed class GameEngine
 
     public IReadOnlyList<GmActionDefinition> Actions => _actions;
 
+    /// <summary>Follows the turns while they are played (streamed narration, outputs as they come). Optional.</summary>
+    public IGameObserver? Observer { get; set; }
+
     private Language Language => Session.Language;
 
     private Scene Scene => Session.Story.CurrentScene;
@@ -110,7 +114,7 @@ public sealed class GameEngine
     {
         if (Session.IsStarted)
             throw new InvalidOperationException("The game has already started.");
-        var outputs = new List<GameOutput>();
+        var outputs = new TurnOutputs(Observer);
         Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, GmPrompts.Opening(Session)));
         await GmStepAsync(outputs, 0, cancellationToken);
         return Outcome(outputs);
@@ -131,7 +135,7 @@ public sealed class GameEngine
         Log(new PlayerActed(text));
         Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Player, text));
 
-        var outputs = new List<GameOutput>();
+        var outputs = new TurnOutputs(Observer);
         await GmStepAsync(outputs, 0, cancellationToken);
         return Outcome(outputs);
     }
@@ -142,7 +146,7 @@ public sealed class GameEngine
         if (Session.PendingRolls.Count == 0)
             throw new InvalidOperationException("No pending roll.");
 
-        var outputs = new List<GameOutput>();
+        var outputs = new TurnOutputs(Observer);
         var reports = new List<string>();
         foreach (var pending in Session.PendingRolls)
         {
@@ -171,7 +175,7 @@ public sealed class GameEngine
         if (string.IsNullOrWhiteSpace(command))
             throw new ArgumentException("The command is empty.", nameof(command));
 
-        var outputs = new List<GameOutput>();
+        var outputs = new TurnOutputs(Observer);
         command = command.Trim();
         try
         {
@@ -196,7 +200,7 @@ public sealed class GameEngine
     }
 
     /// <summary>Ends the encounter when it is over, else has the GM narrate its decisive moments (if enabled).</summary>
-    private async Task AfterEncounterLinesAsync(List<GameOutput> outputs, IReadOnlyList<EncounterLine> lines, CancellationToken cancellationToken)
+    private async Task AfterEncounterLinesAsync(TurnOutputs outputs, IReadOnlyList<EncounterLine> lines, CancellationToken cancellationToken)
     {
         var highlights = lines.Where(line => line.Highlight is not null).Select(line => line.Highlight![Language]).ToList();
         if (Encounter!.IsOver)
@@ -210,7 +214,7 @@ public sealed class GameEngine
     }
 
     /// <summary>A short narration of decisive moments, without actions: the encounter goes on.</summary>
-    private async Task NarrateHighlightsAsync(List<GameOutput> outputs, IReadOnlyList<string> highlights, CancellationToken cancellationToken)
+    private async Task NarrateHighlightsAsync(TurnOutputs outputs, IReadOnlyList<string> highlights, CancellationToken cancellationToken)
     {
         Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, GmPrompts.EncounterHighlights(Language, highlights)));
         var warnings = new List<GameOutput>();
@@ -224,7 +228,7 @@ public sealed class GameEngine
         outputs.AddRange(warnings);
     }
 
-    private async Task EndEncounterAsync(List<GameOutput> outputs, IReadOnlyList<string> highlights, CancellationToken cancellationToken)
+    private async Task EndEncounterAsync(TurnOutputs outputs, IReadOnlyList<string> highlights, CancellationToken cancellationToken)
     {
         var report = Encounter!.Report;
         Encounter = null;
@@ -234,7 +238,7 @@ public sealed class GameEngine
         await GmStepAsync(outputs, 0, cancellationToken);
     }
 
-    private async Task GmStepAsync(List<GameOutput> outputs, int followUp, CancellationToken cancellationToken)
+    private async Task GmStepAsync(TurnOutputs outputs, int followUp, CancellationToken cancellationToken)
     {
         var warnings = new List<GameOutput>();
         var response = await AskGmAsync(warnings, narrationOnly: false, cancellationToken);
@@ -346,7 +350,7 @@ public sealed class GameEngine
                 Temperature = _options.GmTemperature,
                 MaxTokens = _options.GmMaxTokens,
             };
-            lastContent = (await _gm.CompleteAsync(request, cancellationToken)).Content;
+            lastContent = await CompleteGmAsync(request, cancellationToken);
 
             List<string> errors;
             if (GmResponse.TryParse(lastContent, out var parsed, out var parseError))
@@ -373,6 +377,7 @@ public sealed class GameEngine
             }
 
             Log(new GmAnswerRejected(attempt, errors, lastContent));
+            Observer?.NarrationDiscarded();
             messages = [.. messages, LlmMessage.Assistant(lastContent), LlmMessage.User(GmPrompts.Correction(Language, errors))];
         }
 
@@ -394,6 +399,23 @@ public sealed class GameEngine
             "Le MJ n'a pas répondu dans le format attendu : sa réponse est affichée telle quelle et aucune action n'est appliquée.",
             "The GM did not answer in the expected format: its answer is shown as is and no action is applied.")));
         return new GmResponse(lastContent.Trim(), []);
+    }
+
+    /// <summary>One GM call; streamed when an observer follows the turn, so that the narration shows up as it is generated.</summary>
+    private async Task<string> CompleteGmAsync(LlmRequest request, CancellationToken cancellationToken)
+    {
+        if (Observer is not { } observer)
+            return (await _gm.CompleteAsync(request, cancellationToken)).Content;
+
+        var content = new StringBuilder();
+        var narration = new NarrationExtractor();
+        await foreach (var chunk in _gm.StreamAsync(request, cancellationToken))
+        {
+            content.Append(chunk);
+            if (narration.Feed(chunk) is { Length: > 0 } text)
+                observer.NarrationDelta(text);
+        }
+        return content.ToString();
     }
 
     /// <summary>
@@ -460,7 +482,7 @@ public sealed class GameEngine
         return messages;
     }
 
-    private async Task EndSceneAsync(List<GameOutput> outputs, string? title, bool endChapter, CancellationToken cancellationToken)
+    private async Task EndSceneAsync(TurnOutputs outputs, string? title, bool endChapter, CancellationToken cancellationToken)
     {
         var scene = Scene;
         scene.Title = string.IsNullOrWhiteSpace(title) ? Language.Pick($"Scène {scene.Number}", $"Scene {scene.Number}") : title.Trim();
@@ -504,5 +526,5 @@ public sealed class GameEngine
 
     private void Log(GameEvent gameEvent) => Session.Log.Add(gameEvent with { Turn = Session.Turn });
 
-    private TurnOutcome Outcome(List<GameOutput> outputs) => new(outputs, [.. Session.PendingRolls], Encounter is not null);
+    private TurnOutcome Outcome(TurnOutputs outputs) => new(outputs, [.. Session.PendingRolls], Encounter is not null);
 }
