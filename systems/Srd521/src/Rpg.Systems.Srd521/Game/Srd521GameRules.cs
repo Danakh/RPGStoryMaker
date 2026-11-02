@@ -117,7 +117,7 @@ public sealed class Srd521GameRules : IGameRules
         - Avantage quand les circonstances aident nettement le personnage, Désavantage quand elles le gênent ; sinon « normal ».
         - L'attitude d'un PNJ est Amicale, Indifférente ou Hostile ; un test de Charisme (Persuasion, Intimidation, Tromperie…) peut la faire évoluer.
         - Points d'expérience (PX) : attribue-les (award_xp) quand un défi est surmonté ; 300 PX font passer du niveau 1 au niveau 2.
-        - Objets : utilise de préférence les noms d'équipement du SRD ; un objet propre à l'histoire (clé, lettre…) est accepté sous n'importe quel nom.
+        - Objets : utilise de préférence les noms d'équipement du SRD ; un objet propre à l'histoire (clé, lettre…) est accepté sous n'importe quel nom. Un objet découvert reste où il est : give_item seulement quand le joueur dit que son personnage le prend, ou quand quelqu'un le lui remet. take_item seulement quand l'objet quitte vraiment le personnage (donné et accepté, posé, perdu, consommé) : le montrer, le tendre ou le proposer ne suffit pas.
         - Monnaie : po (pièce d'or), pa (pièce d'argent), pc (pièce de cuivre).
         - Sorts (cast_spell) : quand le personnage lance un sort hors combat (sort mineur, soins, rituel, Assistance avant un test…). Le moteur vérifie qu'il le connaît, dépense l'emplacement et applique l'effet ; décris ensuite l'effet. En combat, ne l'utilise pas : le joueur lance ses sorts avec les commandes de combat. Un sort offensif contre une créature commence un combat (start_combat).
         - Repos (rest) : quand le personnage se repose au calme, « court » pour au moins 1 heure (dés de vie, certaines aptitudes), « long » pour une nuit de 8 heures (tous les PV, dés de vie, aptitudes, −1 Épuisement ; au plus un par 24 heures). Le moteur applique la récupération : ne donne pas toi-même de PV. Quand le joueur annonce un repos, même sans le mot « repos » (dormir, se poser une heure, panser ses blessures, prier longuement), utilise rest sans raccourcir la durée annoncée. Un danger, des dégâts ou un combat interrompent le repos (pas d'action rest alors).
@@ -130,7 +130,7 @@ public sealed class Srd521GameRules : IGameRules
         - Advantage when circumstances clearly help the character, Disadvantage when they hinder; otherwise "normal".
         - An NPC's attitude is Friendly, Indifferent or Hostile; a Charisma check (Persuasion, Intimidation, Deception…) can change it.
         - Experience Points (XP): award them (award_xp) when a challenge is overcome; 300 XP take a character from level 1 to level 2.
-        - Items: prefer SRD equipment names; a story item (key, letter…) is accepted under any name.
+        - Items: prefer SRD equipment names; a story item (key, letter…) is accepted under any name. A discovered item stays where it is: give_item only when the player says their character takes it, or when someone hands it over. take_item only when the item really leaves the character (given and accepted, put down, lost, used up): showing, holding out or offering it is not enough.
         - Coins: GP (gold piece), SP (silver piece), CP (copper piece).
         - Spells (cast_spell): when the character casts a spell outside a fight (cantrip, healing, ritual, Guidance before a check…). The engine checks the character knows it, spends the slot and applies the effect; then describe the effect. Never during a fight: the player casts with the combat commands. An offensive spell against a creature starts a fight (start_combat).
         - Rests (rest): when the character rests in peace, "short" for at least 1 hour (Hit Point Dice, some features), "long" for an 8-hour night (all HP, Hit Point Dice, features, −1 Exhaustion; at most one per 24 hours). The engine applies the recovery: never grant HP yourself. When the player announces a rest, even without the word "rest" (sleeping, sitting down for an hour, tending wounds, praying at length), use rest without shortening the announced duration. Danger, damage or a fight interrupts the rest (no rest action then).
@@ -227,12 +227,12 @@ public sealed class Srd521GameRules : IGameRules
                 new("mode", modes, new("avantage, désavantage ou normal", "advantage, disadvantage or normal")),
                 reason,
             ]),
-            new(GiveItem, new("Le personnage obtient un objet.", "The character gets an item."),
+            new(GiveItem, new("Le personnage obtient un objet : il le prend (le joueur l'a dit) ou on le lui remet.", "The character gets an item: they take it (the player said so) or it is handed to them."),
             [
                 new("item", GmSchema.String(), new("nom de l'objet", "item name")),
                 new("quantity", GmSchema.Integer(1, 100), new("quantité", "quantity")),
             ]),
-            new(TakeItem, new("Le personnage perd, donne ou consomme un objet qu'il possède.", "The character loses, gives away or uses up an item they own."),
+            new(TakeItem, new("Le personnage perd, donne, pose ou consomme un objet qu'il possède (pas s'il le montre ou le tend seulement).", "The character loses, gives away, puts down or uses up an item they own (not when they only show or hold it out)."),
             [
                 new("item", GmSchema.String(), new("nom de l'objet possédé", "name of the owned item")),
                 new("quantity", GmSchema.Integer(1, 100), new("quantité", "quantity")),
