@@ -481,6 +481,18 @@ public static class CharacterEvaluator
                 case OpenHandTechniqueGrant:
                     stats.OpenHandSource ??= new LocalizedText("Technique de la Paume", "Open Hand Technique");
                     break;
+                case InnateSorceryGrant g:
+                    stats.InnateSorcery = new LimitedUse(CharacterStats.InnateSorceryId, source, g.Uses);
+                    break;
+                case SorceryPointsGrant:
+                    stats.SorceryPoints = new LimitedUse(CharacterStats.SorceryPointsId, new LocalizedText("Points de Sorcellerie", "Sorcery Points"), sheet.Level);
+                    break;
+                case MetamagicGrant g:
+                    stats.Metamagic.Add(g.Option);
+                    break;
+                case SorcerousRestorationGrant:
+                    stats.SorcerousRestoration = new LimitedUse(CharacterStats.SorcerousRestorationId, source, 1);
+                    break;
                 case ColossusSlayerGrant:
                     stats.ColossusSlayerSource ??= new LocalizedText("Goût du sang", "Colossus Slayer");
                     break;

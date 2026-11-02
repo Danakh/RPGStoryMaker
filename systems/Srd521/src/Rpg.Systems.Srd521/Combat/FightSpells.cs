@@ -26,7 +26,7 @@ public sealed partial class Fight
     public static bool NeedsTarget(SpellDefinition spell) => spell.Effect switch
     {
         SpellAttackEffect or SpellMissilesEffect or SpellRaysEffect => true,
-        SpellSaveEffect save => save.Area != SpellArea.Melee,
+        SpellSaveEffect save => save.Area is not (SpellArea.Melee or SpellArea.Near),
         SpellSpecialEffect { Id: "command" or "sleep" or "hunters-mark" } => true,
         _ => false,
     };
@@ -35,11 +35,11 @@ public sealed partial class Fight
     /// Null when the player character can cast <paramref name="spellId"/> now (at <paramref name="targetId"/> if it needs one,
     /// with a spell slot of <paramref name="slotLevel"/> if given).
     /// </summary>
-    public LocalizedText? CanCast(string spellId, string? targetId, int? slotLevel = null)
+    public LocalizedText? CanCast(string spellId, string? targetId, int? slotLevel = null, string? metamagic = null)
     {
         try
         {
-            PrepareCast(spellId, targetId, slotLevel);
+            PrepareCast(spellId, targetId, slotLevel, metamagic);
             return null;
         }
         catch (LocalizedException ex)
@@ -61,7 +61,7 @@ public sealed partial class Fight
         }
     }
 
-    private (CastPlan Plan, Combatant? Target) PrepareCast(string spellId, string? targetId, int? slotLevel)
+    private (CastPlan Plan, Combatant? Target) PrepareCast(string spellId, string? targetId, int? slotLevel, string? metamagic = null)
     {
         EnsureCanAct();
         var pc = Current;
@@ -80,12 +80,14 @@ public sealed partial class Fight
         if (slotLevel is not null && spell.IsCantrip)
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{spell.Name[l]} est un sort mineur, sans emplacement.", $"{spell.Name[l]} is a cantrip, it uses no spell slot.")));
         var plan = Spellcasting.Plan(Stats(), spell, ritual: false, slotLevel);
+        var meta = CheckMetamagic(spell, metamagic);
+        bool bonus = spell.CastingTime == SpellCastingTime.BonusAction || meta?.Id == "quickened";
 
-        if (spell.CastingTime == SpellCastingTime.BonusAction ? pc.BonusActionUsed : pc.ActionUsed)
-            throw new LocalizedException(spell.CastingTime == SpellCastingTime.BonusAction
+        if (bonus ? pc.BonusActionUsed : pc.ActionUsed)
+            throw new LocalizedException(bonus
                 ? new LocalizedText("L’action Bonus de ce tour est déjà utilisée.", "This turn’s Bonus Action is already used.")
                 : new LocalizedText("L’action de ce tour est déjà utilisée.", "This turn’s action is already used."));
-        if (spell.CastingTime != SpellCastingTime.BonusAction && pc.SurgeUsed)
+        if (!bonus && pc.SurgeUsed)
             throw new LocalizedException("L’action donnée par Fougue ne peut pas être l’action Magie.", "The action given by Action Surge cannot be the Magic action.");
         if (plan.Cost == CastCost.Slot && pc.SlotSpentTurn == _turnCounter)
             throw new LocalizedException("Un seul emplacement de sort peut être dépensé par tour.", "Only one spell slot can be expended per turn.");
@@ -102,6 +104,9 @@ public sealed partial class Fight
                 throw new LocalizedException("Cible invalide.", "Invalid target.");
             int range = spell.Effect is SpellAttackEffect { Melee: true, Rider: not "spiritualWeapon" } ? 5
                 : (spell.Effect as SpellSaveEffect)?.ReachFeet ?? spell.RangeFeet ?? 0;
+            // Distant Spell: the range doubles (Touch: 30 feet).
+            if (meta?.Id == "distant")
+                range = range <= 5 ? 30 : range * 2;
             if (target.Range.Feet() > Math.Max(range, 5))
                 throw new LocalizedException(LocalizedText.Create(l => l.Pick(
                     $"{target.Name[l]} est hors de portée de {spell.Name[l]} ({SpellText.Range(spell)[l]}).",
@@ -120,6 +125,10 @@ public sealed partial class Fight
         {
             throw new LocalizedException("Tous les adversaires sont déjà loin.", "Every enemy is already far away.");
         }
+        else if (spell.Effect is SpellSaveEffect { Area: SpellArea.Near } && !Enemies.Any(e => !e.Dead && e.Range is CombatRange.Melee or CombatRange.Near))
+        {
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"Aucun adversaire à 9 m ou moins pour {spell.Name[l]}.", $"No enemy within 30 feet for {spell.Name[l]}.")));
+        }
         else if (spell.Effect is SpellSaveEffect { Area: SpellArea.Melee } && !Enemies.Any(e => !e.Dead && e.Range == CombatRange.Melee))
         {
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"Aucun adversaire au contact pour {spell.Name[l]}.", $"No enemy in melee for {spell.Name[l]}.")));
@@ -131,23 +140,24 @@ public sealed partial class Fight
     /// The player character casts a spell (at an enemy for spells that need a target), with the lowest spell slot left
     /// or one of <paramref name="slotLevel"/> (a higher-level slot strengthens some spells).
     /// </summary>
-    public void CastSpell(string spellId, string? targetId = null, int? slotLevel = null)
+    public void CastSpell(string spellId, string? targetId = null, int? slotLevel = null, string? metamagic = null)
     {
         if (slotLevel is null && Spellcasting.Find(_catalog, spellId) is { } moved && MovesHuntersMark(moved))
         {
             MoveHuntersMark(moved, targetId);
             return;
         }
-        var (plan, target) = PrepareCast(spellId, targetId, slotLevel);
+        var (plan, target) = PrepareCast(spellId, targetId, slotLevel, metamagic);
         var pc = Current;
         var spell = plan.Spell.Spell;
+        var meta = CheckMetamagic(spell, metamagic);
         // A smite is cast right after a melee hit: readied now, cast (and paid) by the hit.
         if (spell.Effect is SpellSmiteEffect)
         {
             PrepareSmite(pc, plan, slotLevel);
             return;
         }
-        if (spell.CastingTime == SpellCastingTime.BonusAction)
+        if (spell.CastingTime == SpellCastingTime.BonusAction || meta?.Id == "quickened")
             pc.BonusActionUsed = true;
         else
         {
@@ -156,6 +166,8 @@ public sealed partial class Fight
         }
         if (plan.Cost == CastCost.Slot)
             pc.SlotSpentTurn = _turnCounter;
+        if (spell.Concentration)
+            pc.ExtendedConcentration = false;
 
         var previous = ConcentrationSpell();
         bool hadAid = HasEffect("aid");
@@ -169,9 +181,12 @@ public sealed partial class Fight
         }
         Say(LocalizedText.Create(l => $"{pc.Name[l]} {l.Pick("lance", "casts")} {spell.Name[l]} ({plan.CostText[l]})"
             + (target is null ? "" : $" → {target.Name[l]}") + "."));
+        if (meta is { } option)
+            ApplyMetamagic(pc, spell, option);
 
         int ability = Stats().AbilityModifier(plan.Spell.Ability);
-        int dc = Stats().SpellSaveDc(plan.Spell.Ability);
+        // Innate Sorcery: +1 to the save DC of Sorcerer spells.
+        int dc = Stats().SpellSaveDc(plan.Spell.Ability) + (InnateFor(plan.Spell) ? 1 : 0);
         if (spell.Effect is SpellSpecialEffect { Id: "aid" } && !hadAid)
         {
             pc.MaxHitPoints = Stats().MaxHitPoints;
@@ -209,6 +224,7 @@ public sealed partial class Fight
                 SpecialSpell(pc, plan, special.Id, dc, target);
                 break;
         }
+        ClearMetamagic();
         // Invisibility ends right after the character casts another spell.
         if (spell.Effect is not SpellSpecialEffect { Id: "invisibility" })
             EndInvisibility();
@@ -259,6 +275,8 @@ public sealed partial class Fight
                     .AddModifier(RulesText.Abbreviation(known.Ability), stats.AbilityModifier(known.Ability))
                     .AddModifier(new("Maîtrise", "Proficiency"), stats.ProficiencyBonus);
                 ConditionRules.ApplyToOwnTest(setup, Player.Conditions);
+                if (InnateFor(known))
+                    setup.AddAdvantage(new("Sorcellerie innée", "Innate Sorcery"), RollMode.Advantage);
                 return setup;
             },
             DamageDice = ScaledDice(spell, SpellUpcast.AddDice(attack.Damage, spell.Upcast?.Dice, extraLevels)),
@@ -285,6 +303,9 @@ public sealed partial class Fight
         var known = plan.Spell;
         EndSanctuary(pc);
         var option = SpellAttackOption(known, plan.ExtraLevels);
+        // Chromatic Orb, Sorcerous Burst, Transmuted Spell: the elemental type the target fears most.
+        if (attack.Rider == "chromatic" || (_transmuted && ElementalTypes.Contains(option.DamageType)))
+            option = option with { DamageType = BestElement(target, option.DamageType) };
         int before = target.HitPoints;
         bool hit = ResolveAttack(pc, option, target, AttackKind.Normal);
         if (hit && attack.Rider == "vampiricTouch")
@@ -370,12 +391,15 @@ public sealed partial class Fight
         var targets = save.Area switch
         {
             SpellArea.Melee => Enemies.Where(e => !e.Dead && e.Range == CombatRange.Melee).ToList(),
+            SpellArea.Near => Enemies.Where(e => !e.Dead && e.Range is CombatRange.Melee or CombatRange.Near).ToList(),
             SpellArea.Group => Enemies.Where(e => !e.Dead && e.Range == target!.Range).ToList(),
             _ => WithExtraTargets(plan, target!),
         };
         if (save.Damage is not null)
             EndSanctuary(pc);
         var dice = save.Damage is { } d ? ScaledDice(spell, plan.Dice(d)) : null;
+        var damageType = save.DamageType is { } st && _transmuted && ElementalTypes.Contains(st) && targets.Count > 0 ? BestElement(targets[0], st) : save.DamageType;
+        bool heightened = _heightened;
         (int Value, string Text)? damage = dice is null ? null : RollDamage(dice, critical: false, greatWeapon: false);
         foreach (var t in targets)
         {
@@ -383,6 +407,12 @@ public sealed partial class Fight
                 continue;
             // Charm Person: Advantage on the save when the caster is fighting the target.
             var mode = save.FightAdvantage ? RollMode.Advantage : RollMode.Normal;
+            // Heightened Spell: Disadvantage for one target.
+            if (heightened)
+            {
+                heightened = false;
+                mode = mode == RollMode.Advantage ? RollMode.Normal : RollMode.Disadvantage;
+            }
             var result = RollSave(t, save.Ability, dc, save.Condition, mode);
             Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, SaveLabel(t, save.Ability))[l]));
             bool failed = result.Success != true;
@@ -393,7 +423,7 @@ public sealed partial class Fight
                 if (amount > 0)
                 {
                     var text = rolled.Text + (failed ? "" : " / 2");
-                    Damage(pc, SpellSource(spell, save.DamageType!.Value), t, amount, save.DamageType!.Value, critical: false, LocalizedText.Invariant(text));
+                    Damage(pc, SpellSource(spell, damageType!.Value), t, amount, damageType!.Value, critical: false, LocalizedText.Invariant(text));
                 }
             }
             if (!failed || t.Dead)
@@ -403,6 +433,8 @@ public sealed partial class Fight
                 Inflict(t, condition, spell.Name);
                 if (spell.Concentration)
                     t.SpellConditions = [.. t.SpellConditions, condition.ToString()];
+                if (save.Flee)
+                    t.Fleeing = true;
                 if (save.RepeatSave)
                     t.HoldDc = dc;
             }
@@ -420,7 +452,7 @@ public sealed partial class Fight
     /// </summary>
     private List<Combatant> WithExtraTargets(CastPlan plan, Combatant target)
     {
-        int extra = (plan.Spell.Spell.Upcast?.Targets ?? 0) * plan.ExtraLevels;
+        int extra = (plan.Spell.Spell.Upcast?.Targets ?? 0) * (plan.ExtraLevels + (_twinned ? 1 : 0));
         int range = Math.Max(plan.Spell.Spell.RangeFeet ?? 0, 5);
         var type = (plan.Spell.Spell.Effect as SpellSaveEffect)?.CreatureType;
         return extra == 0 ? [target]
@@ -486,6 +518,10 @@ public sealed partial class Fight
                 break;
             case "pass-without-trace":
                 Say(Line("+10 aux tests de Dextérité (Discrétion) (Concentration).", "+10 to Dexterity (Stealth) checks (Concentration)."));
+                break;
+            case "dragons-breath":
+                Say(Line("par l’action Magie à chaque tour, un cône de 4,50 m : JS de Dextérité, 3d6 dégâts (Concentration).",
+                    "as a Magic action each turn, a 15-foot Cone: Dexterity save, 3d6 damage (Concentration)."));
                 break;
             case "divine-favor":
                 Say(Line("+1d4 dégâts radiants aux attaques avec une arme qui touchent (1 minute).", "+1d4 Radiant damage on weapon hits (1 minute)."));
@@ -591,6 +627,7 @@ public sealed partial class Fight
             enemy.Shining = false;
             enemy.Marked = false;
             enemy.EnsnaredDice = null;
+            enemy.Fleeing = false;
             if (enemy.SleepStage > 0)
                 WakeUp(enemy);
         }
@@ -789,7 +826,7 @@ public sealed partial class Fight
             return;
         }
         int dc = Math.Min(30, Math.Max(10, damage / 2));
-        var result = RollSave(Player, Ability.Constitution, dc, null);
+        var result = RollSave(Player, Ability.Constitution, dc, null, Player.ExtendedConcentration ? RollMode.Advantage : RollMode.Normal);
         Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, new LocalizedText("Concentration (Constitution)", "Concentration (Constitution)"))[l]));
         if (result.Success != true)
             EndConcentration(new("dégâts", "damage"));

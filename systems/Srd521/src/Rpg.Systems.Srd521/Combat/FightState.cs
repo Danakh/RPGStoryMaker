@@ -83,6 +83,9 @@ public sealed record CombatantState
     public int StunTurn { get; init; } = -1;
     public bool StunnedByPlayer { get; init; }
     public bool Staggered { get; init; }
+    public bool InnateSorcery { get; init; }
+    public bool ExtendedConcentration { get; init; }
+    public bool Fleeing { get; init; }
     public bool SurgeUsed { get; init; }
     public bool CleaveUsed { get; init; }
     public bool NickUsed { get; init; }
@@ -110,6 +113,7 @@ public sealed record CombatantState
         PendingSmite = c.PendingSmite, PendingSmiteSlot = c.PendingSmiteSlot, SearingDice = c.SearingDice, SearingDc = c.SearingDc, Shining = c.Shining, SacredWeapon = c.SacredWeapon,
         Marked = c.Marked, EnsnaredDice = c.EnsnaredDice, ColossusTurn = c.ColossusTurn, HordeTurn = c.HordeTurn,
         StunPending = c.StunPending, StunTurn = c.StunTurn, StunnedByPlayer = c.StunnedByPlayer, Staggered = c.Staggered,
+        InnateSorcery = c.InnateSorcery, ExtendedConcentration = c.ExtendedConcentration, Fleeing = c.Fleeing,
         SurgeUsed = c.SurgeUsed, CleaveUsed = c.CleaveUsed, NickUsed = c.NickUsed, LightExtraAttackUsed = c.LightExtraAttackUsed, LightAttackItemId = c.LightAttackItemId,
         VexTargetId = c.VexTargetId, VexTurns = c.VexTurns, SappedBy = c.SappedBy, SlowedBy = c.SlowedBy,
     };
@@ -130,6 +134,7 @@ public sealed record CombatantState
         PendingSmite = PendingSmite, PendingSmiteSlot = PendingSmiteSlot, SearingDice = SearingDice, SearingDc = SearingDc, Shining = Shining, SacredWeapon = SacredWeapon,
         Marked = Marked, EnsnaredDice = EnsnaredDice, ColossusTurn = ColossusTurn, HordeTurn = HordeTurn,
         StunPending = StunPending, StunTurn = StunTurn, StunnedByPlayer = StunnedByPlayer, Staggered = Staggered,
+        InnateSorcery = InnateSorcery, ExtendedConcentration = ExtendedConcentration, Fleeing = Fleeing,
         SurgeUsed = SurgeUsed, CleaveUsed = CleaveUsed, NickUsed = NickUsed, LightExtraAttackUsed = LightExtraAttackUsed, LightAttackItemId = LightAttackItemId,
         VexTargetId = VexTargetId, VexTurns = VexTurns, SappedBy = SappedBy, SlowedBy = SlowedBy,
     };

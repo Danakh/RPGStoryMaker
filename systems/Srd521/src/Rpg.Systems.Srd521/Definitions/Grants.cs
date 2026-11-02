@@ -79,6 +79,10 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(DeflectAttacksGrant), "deflectAttacks")]
 [JsonDerivedType(typeof(StunningStrikeGrant), "stunningStrike")]
 [JsonDerivedType(typeof(OpenHandTechniqueGrant), "openHandTechnique")]
+[JsonDerivedType(typeof(InnateSorceryGrant), "innateSorcery")]
+[JsonDerivedType(typeof(SorceryPointsGrant), "sorceryPoints")]
+[JsonDerivedType(typeof(MetamagicGrant), "metamagic")]
+[JsonDerivedType(typeof(SorcerousRestorationGrant), "sorcerousRestoration")]
 public abstract record Grant;
 
 public sealed record SkillProficiencyGrant(IReadOnlyList<Skill> Skills) : Grant;
@@ -208,6 +212,18 @@ public sealed record StunningStrikeGrant : Grant;
 
 /// <summary>Warrior of the Open Hand: Open Hand Technique on the hits of Flurry of Blows (Addle, Push, Topple).</summary>
 public sealed record OpenHandTechniqueGrant : Grant;
+
+/// <summary>Sorcerer Innate Sorcery: <see cref="Uses"/> per Long Rest, a Bonus Action for 1 minute (+1 spell save DC, Advantage on spell attacks).</summary>
+public sealed record InnateSorceryGrant(int Uses = 2) : Grant;
+
+/// <summary>Sorcerer Font of Magic: as many Sorcery Points as the character level, regained on a Long Rest.</summary>
+public sealed record SorceryPointsGrant : Grant;
+
+/// <summary>A Metamagic option known (option of the Metamagic choice): "quickened", "empowered"…</summary>
+public sealed record MetamagicGrant(string Option) : Grant;
+
+/// <summary>Sorcerer Sorcerous Restoration: once per Long Rest, a Short Rest regains up to half the level in Sorcery Points.</summary>
+public sealed record SorcerousRestorationGrant : Grant;
 
 /// <summary>Paladin Lay On Hands: a pool of <see cref="PerLevel"/> × the level Hit Points, refilled by a Long Rest.</summary>
 public sealed record LayOnHandsGrant(int PerLevel = 5) : Grant;

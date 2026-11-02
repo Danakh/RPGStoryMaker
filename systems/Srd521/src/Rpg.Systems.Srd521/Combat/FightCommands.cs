@@ -121,6 +121,18 @@ public static class FightCommands
             case "etourdir" or "etourdissante" or "frappeetourdissante" or "stun" or "stunningstrike":
                 fight.StunningStrike();
                 return true;
+            case "innee" or "sorcellerieinnee" or "innate" or "innatesorcery":
+                fight.InnateSorcery();
+                return true;
+            case "convertir" or "convert":
+                fight.ConvertSlot(rest.Select(w => int.TryParse(w, out int n) ? n : 0).FirstOrDefault(n => n > 0));
+                return true;
+            case "emplacement" or "creer" or "slot" or "create":
+                fight.CreateSlot(rest.Select(w => int.TryParse(w, out int n) ? n : 0).FirstOrDefault(n => n > 0));
+                return true;
+            case "souffle" or "breath" or "dragonsbreath":
+                fight.DragonsBreath();
+                return true;
             case "rage":
                 fight.Rage();
                 return true;
@@ -163,6 +175,15 @@ public static class FightCommands
                         rest = [.. rest[..k], .. rest[(k + 2)..]];
                         break;
                     }
+                // A Metamagic option anywhere ("accéléré", "quickened"…).
+                string? metamagic = null;
+                for (int k = 0; k < rest.Length; k++)
+                    if (Fight.MetamagicOptions.FirstOrDefault(o => o.Words.Contains(RulesText.Normalize(rest[k]))) is { Id: not null } option)
+                    {
+                        metamagic = option.Id;
+                        rest = [.. rest[..k], .. rest[(k + 1)..]];
+                        break;
+                    }
                 string? targetId = null;
                 if (rest.Length > 1 && int.TryParse(rest[^1], out _))
                 {
@@ -174,7 +195,7 @@ public static class FightCommands
                 var spellName = string.Join(' ', rest);
                 if (targetId is null && fight.Enemies.Count(e => !e.Dead) == 1)
                     targetId = fight.Enemies.First(e => !e.Dead).Id;
-                fight.CastSpell(spellName, targetId, slotLevel);
+                fight.CastSpell(spellName, targetId, slotLevel, metamagic);
                 return true;
             }
             case "aide" or "help" or "h" or "?":
@@ -210,6 +231,7 @@ public static class FightCommands
             + (fight.RemainingActionSurges > 0 ? l.Pick($" — Fougue ×{fight.RemainingActionSurges}", $" — Action Surge ×{fight.RemainingActionSurges}") : "")
             + (fight.RemainingRages > 0 ? $" — Rage ×{fight.RemainingRages}" : "")
             + (fight.RemainingFocus > 0 ? l.Pick($" — Credo ×{fight.RemainingFocus}", $" — Focus ×{fight.RemainingFocus}") : "")
+            + (fight.RemainingSorceryPoints > 0 ? l.Pick($" — Sorcellerie ×{fight.RemainingSorceryPoints}", $" — Sorcery ×{fight.RemainingSorceryPoints}") : "")
             + (fight.RemainingChannelDivinity > 0 ? l.Pick($" — Conduit divin ×{fight.RemainingChannelDivinity}", $" — Channel Divinity ×{fight.RemainingChannelDivinity}") : ""),
             l.Pick("Adversaires :", "Enemies:"),
         };
@@ -257,6 +279,8 @@ public static class FightCommands
           imposition [PV] : Imposition des mains (action Bonus) ; arme sacrée : Conduit divin (avec l’action Attaque)
           mains <adversaire> : attaque à mains nues (action Bonus) ; déluge <adversaire> [renversement|bourrade|hésitation]
           patience [credo], vent [credo] : Patience défensive, Porté par le vent ; étourdir : Frappe étourdissante
+          innée : Sorcellerie innée ; convertir N / emplacement N : Réserve arcanique ; souffle : Souffle du dragon
+          sort <nom> … accéléré|renforcé|intensifié|chercheur|ample|jumeau|étendu|transmuté|subtil|prévenant : Métamagie
           sort châtiment divin [niveau N] : prépare le châtiment, lancé au prochain coup au corps à corps qui touche
           fin (f) : fin du tour ; auto : jouer ce tour automatiquement
         """,
@@ -278,6 +302,8 @@ public static class FightCommands
           lay on hands [HP]: Lay On Hands (Bonus Action); sacred weapon: Channel Divinity (with the Attack action)
           unarmed <enemy>: Unarmed Strike (Bonus Action); flurry <enemy> [topple|push|addle]
           patient [focus], step [focus]: Patient Defense, Step of the Wind; stun: Stunning Strike
+          innate: Innate Sorcery; convert N / slot N: Font of Magic; breath: Dragon’s Breath
+          cast <name> … quickened|empowered|heightened|seeking|distant|twinned|extended|transmuted|subtle|careful: Metamagic
           cast divine smite [level N]: readies the smite, cast on the next melee hit
           end (f): end the turn; auto: play this turn automatically
         """);

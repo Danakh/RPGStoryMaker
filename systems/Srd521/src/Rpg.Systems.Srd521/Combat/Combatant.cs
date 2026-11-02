@@ -126,6 +126,12 @@ public sealed class Combatant
     internal bool StunnedByPlayer { get; set; }
     /// <summary>Saved against Stunning Strike: the next attack roll against it has Advantage (until the player character's next turn).</summary>
     internal bool Staggered { get; set; }
+    /// <summary>Player character: Innate Sorcery is active.</summary>
+    public bool InnateSorcery { get; internal set; }
+    /// <summary>Player character: Extended Spell on the Concentration spell (Advantage on the saves to keep it).</summary>
+    internal bool ExtendedConcentration { get; set; }
+    /// <summary>Frightened by the player character's Fear: flees on its turns.</summary>
+    internal bool Fleeing { get; set; }
     /// <summary>Player character: Open Hand Technique effect of the Flurry of Blows being made.</summary>
     internal string? OpenHandEffect { get; set; }
     /// <summary>Player character: Sacred Weapon (Oath of Devotion) is active.</summary>

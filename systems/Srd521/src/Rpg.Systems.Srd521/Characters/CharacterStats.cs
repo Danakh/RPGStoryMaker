@@ -89,7 +89,7 @@ public sealed class CharacterStats
 
     /// <summary>Every limited-use feature of the character: Second Wind, Action Surge, Channel Divinity, spell slots, free casts, Arcane Recovery.</summary>
     public IEnumerable<LimitedUse> LimitedUses =>
-        new[] { SecondWind, ActionSurge, ChannelDivinity, Rage, LayOnHands, Focus, UncannyMetabolism }.Concat(SpellSlots).Concat(FreeCasts).Append(ArcaneRecovery).OfType<LimitedUse>();
+        new[] { SecondWind, ActionSurge, ChannelDivinity, Rage, LayOnHands, Focus, UncannyMetabolism, InnateSorcery, SorceryPoints, SorcerousRestoration }.Concat(SpellSlots).Concat(FreeCasts).Append(ArcaneRecovery).OfType<LimitedUse>();
 
     public const string ActionSurgeId = "action-surge";
     /// <summary>Fighter Action Surge (level 2).</summary>
@@ -168,6 +168,16 @@ public sealed class CharacterStats
     public LocalizedText? DeflectAttacksSource { get; internal set; }
     public LocalizedText? StunningStrikeSource { get; internal set; }
     public LocalizedText? OpenHandSource { get; internal set; }
+
+    public const string InnateSorceryId = "innate-sorcery";
+    public const string SorceryPointsId = "sorcery-points";
+    public const string SorcerousRestorationId = "sorcerous-restoration";
+    /// <summary>Sorcerer Innate Sorcery, Sorcery Points, Sorcerous Restoration.</summary>
+    public LimitedUse? InnateSorcery { get; internal set; }
+    public LimitedUse? SorceryPoints { get; internal set; }
+    public LimitedUse? SorcerousRestoration { get; internal set; }
+    /// <summary>Metamagic options known.</summary>
+    public HashSet<string> Metamagic { get; } = [];
 
     /// <summary>Hunter's Prey options (Hunter).</summary>
     public LocalizedText? ColossusSlayerSource { get; internal set; }

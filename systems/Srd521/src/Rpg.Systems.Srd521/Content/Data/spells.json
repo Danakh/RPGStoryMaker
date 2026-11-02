@@ -2828,5 +2828,263 @@
       "en": "The ground in a 20-foot-radius Sphere centered on a point within range sprouts hard spikes and thorns. The area becomes Difficult Terrain for the duration. When a creature moves into or within the area, it takes 2d4 Piercing damage for every 5 feet it travels. The transformation of the ground is camouflaged to look natural. Any creature that can’t see the area when the spell is cast must take a Search action and succeed on a Wisdom (Perception or Survival) check against your spell save DC to recognize the terrain as hazardous before entering it.",
       "fr": "Le sol dans une Sphère de 6 m de rayon centrée sur un point à portée laisse émerger des pointes et épines coriaces. La zone devient un Terrain difficile pour toute la durée. Lorsqu’une créature pénètre dans la zone ou s’y déplace, elle subit 2d4 dégâts perforants par tranche de 1,50 m qu’elle y parcourt. La transformation du sol paraît naturelle. Toute créature qui ne voit pas la zone au moment de l’incantation doit entreprendre l’action Observation et réussir un test de Sagesse (Perception ou Survie) assorti de votre DD de sauvegarde des sorts pour reconnaître le danger avant de fouler ce sol."
     }
+  },
+  {
+    "id": "sorcerous-burst",
+    "name": {
+      "en": "Sorcerous Burst",
+      "fr": "Éruption ensorcelée"
+    },
+    "level": 0,
+    "school": "evocation",
+    "castingTime": "action",
+    "rangeFeet": 120,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "sorcerer"
+    ],
+    "description": {
+      "en": "You cast sorcerous energy at one creature or object within range. Make a ranged spell attack against the target. On a hit, the target takes 1d8 damage of a type you choose: Acid, Cold, Fire, Lightning, Poison, Psychic, or Thunder. If you roll an 8 on a d8 for this spell, you can roll another d8, and add it to the damage. When you cast this spell, the maximum number of these d8s you can add to the spell’s damage equals your spellcasting ability modifier. Cantrip Upgrade. The damage increases by 1d8 when you reach levels 5 (2d8), 11 (3d8), and 17 (4d8).",
+      "fr": "Vous projetez des énergies ensorcelées vers une créature ou un objet à portée. Effectuez une attaque de sort à distance contre la cible. Si l’attaque touche, la cible subit 1d8 dégâts du type choisi : acide, feu, foudre, froid, poison, psychiques ou tonnerre. Si vous obtenez un 8 sur un d8 du sort, vous pouvez en lancer un autre pour l’ajouter aux dégâts. Quand vous lancez ce sort, le maximum de d8 supplémentaires que vous pouvez ainsi ajouter aux dégâts du sort est égal à votre modificateur de caractéristique d’incantation. Amélioration de sort mineur. Les dégâts augmentent de 1d8 lorsque vous atteignez les niveaux 5 (2d8), 11 (3d8) et 17 (4d8)."
+    },
+    "effect": {
+      "type": "attack",
+      "melee": false,
+      "damage": "1d8",
+      "damageType": "fire",
+      "scaling": true,
+      "rider": "chromatic"
+    }
+  },
+  {
+    "id": "chill-touch",
+    "name": {
+      "en": "Chill Touch",
+      "fr": "Contact glacial"
+    },
+    "level": 0,
+    "school": "necromancy",
+    "castingTime": "action",
+    "rangeFeet": 0,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "Channeling the chill of the grave, make a melee spell attack against a target within reach. On a hit, the target takes 1d10 Necrotic damage, and it can’t regain Hit Points until the end of your next turn. Cantrip Upgrade. The damage increases by 1d10 when you reach levels 5 (2d10), 11 (3d10), and 17 (4d10).",
+      "fr": "Vous canalisez l’étreinte d’outre-tombe et effectuez une attaque de sort au corps à corps contre une cible à portée d’allonge. Si l’attaque touche, la cible subit 1d10 dégâts nécrotiques et ne peut pas récupérer de points de vie jusqu’à la fin de votre tour suivant Amélioration de sort mineur. Les dégâts augmentent de 1d10 lorsque vous atteignez les niveaux 5 (2d10), 11 (3d10) et 17 (4d10)."
+    },
+    "effect": {
+      "type": "attack",
+      "melee": true,
+      "damage": "1d10",
+      "damageType": "necrotic",
+      "scaling": true
+    }
+  },
+  {
+    "id": "poison-spray",
+    "name": {
+      "en": "Poison Spray",
+      "fr": "Bouffée de poison"
+    },
+    "level": 0,
+    "school": "necromancy",
+    "castingTime": "action",
+    "rangeFeet": 30,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "druid",
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "You spray toxic mist at a creature within range. Make a ranged spell attack against the target. On a hit, the target takes 1d12 Poison damage. Cantrip Upgrade. The damage increases by 1d12 when you reach levels 5 (2d12), 11 (3d12), and 17 (4d12).",
+      "fr": "Vous projetez une brume toxique vers une créature à portée. Effectuez une attaque de sort à distance contre la cible. Si l’attaque touche, la cible subit 1d12 dégâts de poison. Amélioration de sort mineur. Les dégâts augmentent de 1d12 lorsque vous atteignez les niveaux 5 (2d12), 11 (3d12) et 17 (4d12)."
+    },
+    "effect": {
+      "type": "attack",
+      "melee": false,
+      "damage": "1d12",
+      "damageType": "poison",
+      "scaling": true
+    }
+  },
+  {
+    "id": "acid-splash",
+    "name": {
+      "en": "Acid Splash",
+      "fr": "Aspersion acide"
+    },
+    "level": 0,
+    "school": "evocation",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "You create an acidic bubble at a point within range, where it explodes in a 5-foot-radius Sphere. Each creature in that Sphere must succeed on a Dexterity saving throw or take 1d6 Acid damage. Cantrip Upgrade. The damage increases by 1d6 when you reach levels 5 (2d6), 11 (3d6), and 17 (4d6).",
+      "fr": "Vous créez une bulle acide en un point à portée, où elle explose sous forme de Sphère de 1,50 m de rayon. Chaque créature prise dans la Sphère doit réussir un jet de sauvegarde de Dextérité sous peine de subir 1d6 dégâts d’acide. Amélioration de sort mineur. Les dégâts augmentent de 1d6 lorsque vous atteignez les niveaux 5 (2d6), 11 (3d6) et 17 (4d6)."
+    },
+    "effect": {
+      "type": "save",
+      "ability": "dexterity",
+      "damage": "1d6",
+      "damageType": "acid",
+      "scaling": true
+    }
+  },
+  {
+    "id": "chromatic-orb",
+    "name": {
+      "en": "Chromatic Orb",
+      "fr": "Orbe chromatique"
+    },
+    "level": 1,
+    "school": "evocation",
+    "castingTime": "action",
+    "rangeFeet": 90,
+    "components": "V, S, M",
+    "material": {
+      "en": "a diamond worth 50+ GP",
+      "fr": "un diamant d’une valeur minimale de 50 po"
+    },
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "You hurl an orb of energy at a target within range. Choose Acid, Cold, Fire, Lightning, Poison, or Thunder for the type of orb you create, and then make a ranged spell attack against the target. On a hit, the target takes 3d8 damage of the chosen type. If you roll the same number on two or more of the d8s, the orb leaps to a different target of your choice within 30 feet of the target. Make an attack roll against the new target, and make a new damage roll. The orb can’t leap again unless you cast the spell with a level 2+ spell slot. Using a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot level above 1. The orb can leap a maximum number of times equal to the level of the slot expended, and a creature can be targeted only once by each casting of this spell.",
+      "fr": "Vous projetez un orbe d’énergie sur une cible à portée. Choisissez une énergie entre acide, feu, foudre, froid, poison et tonnerre pour composer l’orbe, puis effectuez un jet d’attaque de sort à distance contre la cible. Si l’attaque touche, la cible subit 3d8 dégâts du type retenu. Si vous obtenez le même nombre sur au moins deux des d8, l’orbe rebondit vers une autre cible de votre choix dans un rayon de 9 m de la cible. Effectuez un jet d’attaque contre la nouvelle cible et un nouveau jet de dégâts. L’orbe ne rebondit pas une deuxième fois, sauf si vous avez lancé le sort par un emplacement du 2e niveau ou supérieur. Emplacement de niveau supérieur. Les dégâts augmentent de 1d8 par niveau d’emplacement au-delà du 1er. L’orbe est susceptible de rebondir autant de fois que le niveau de l’emplacement dépensé, une même créature ne pouvant être ciblée qu’une fois par incantation du sort."
+    },
+    "upcast": { "dice": "1d8" },
+    "effect": {
+      "type": "attack",
+      "melee": false,
+      "damage": "3d8",
+      "damageType": "fire",
+      "rider": "chromatic"
+    }
+  },
+  {
+    "id": "alter-self",
+    "name": {
+      "en": "Alter Self",
+      "fr": "Modification d’apparence"
+    },
+    "level": 2,
+    "school": "transmutation",
+    "castingTime": "action",
+    "components": "V, S",
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 hour",
+      "fr": "Concentration, jusqu’à 1 heure"
+    },
+    "lists": [
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "You alter your physical form. Choose one of the following options. Its effects last for the duration, during which you can take a Magic action to replace the option you chose with a different one. Aquatic Adaptation. You sprout gills and grow webs between your fingers. You can breathe underwater and gain a Swim Speed equal to your Speed. Change Appearance. You alter your appearance. You decide what you look like, including your height, weight, facial features, sound of your voice, hair length, coloration, and other distinguishing characteristics. You can make yourself appear as a member of another species, though none of your statistics change. You can’t appear as a creature of a different size, and your basic shape stays the same; if you’re bipedal, you can’t use this spell to become quadrupedal, for instance. For the duration, you can take a Magic action to change your appearance in this way again. Natural Weapons. You grow claws (Slashing), fangs (Piercing), horns (Piercing), or hooves (Bludgeoning). When you use your Unarmed Strike to deal damage with that new growth, it deals 1d6 damage of the type in parentheses instead of dealing the normal damage for your Unarmed Strike, and you use your spellcasting ability modifier for the attack and damage rolls rather than using Strength.",
+      "fr": "Vous altérez votre forme physique. Choisissez l’une des options suivantes. Les effets persistent pour toute la durée, durant laquelle vous pouvez entreprendre l’action Magie pour changer d’option. Adaptation aquatique. Vous vous dotez de branchies et vos doigts deviennent palmés. Vous recevez une Vitesse de nage égale à votre Vitesse et pouvez respirer sous l’eau. Armes naturelles. Vous vous dotez de griffes (dégâts tranchants), de crocs (perforants), de cornes (perforants) ou de sabots (contondants). Lorsque vous recourez à votre attaque à mains nues pour infliger des dégâts avec ces nouveaux appendices, ils infligent 1d6 dégâts quand ils touchent, du type indiqué entre parenthèses, et vous ajoutez votre modificateur de caractéristique d’incantation aux jets d’attaque et de dégâts, au lieu de recourir à la Force. Changement d’aspect. Vous transformez votre aspect. Vous décidez de votre apparence, notamment de votre taille, votre poids, les traits de votre visage, le timbre de votre voix, la longueur de vos cheveux, votre teint et autres attributs. Vous pouvez vous faire passer pour un membre d’une autre espèce, mais cela n’influe pas sur votre profil de jeu. Vous ne pouvez pas prendre l’aspect d’une créature dont la catégorie de taille est différente de la vôtre et votre structure corporelle doit rester la même ; si vous êtes bipède, vous ne pouvez pas profiter de ce sort pour devenir quadrupède, par exemple. Pour toute la durée du sort, vous pouvez entreprendre l’action Magie pour changer à nouveau votre aspect de cette manière."
+    }
+  },
+  {
+    "id": "dragons-breath",
+    "name": {
+      "en": "Dragon’s Breath",
+      "fr": "Souffle du dragon"
+    },
+    "level": 2,
+    "school": "transmutation",
+    "castingTime": "bonusAction",
+    "rangeFeet": 0,
+    "components": "V, S, M",
+    "material": {
+      "en": "a hot pepper",
+      "fr": "un piment"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "You touch one willing creature, and choose Acid, Cold, Fire, Lightning, or Poison. Until the spell ends, the target can take a Magic action to exhale a 15-foot Cone. Each creature in that area makes a Dexterity saving throw, taking 3d6 damage of the chosen type on a failed save or half as much damage on a successful one. Using a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot level above 2.",
+      "fr": "Vous touchez physiquement une créature consentante et choisissez entre acide, feu, foudre, froid ou poison. Jusqu’à la fin du sort, la cible peut entreprendre l’action Magie pour exhaler un Cône de 4,50 m. Chaque créature prise dans la zone effectue un jet de sauvegarde de Dextérité, et subit 3d6 dégâts du type choisi en cas d’échec, la moitié en cas de réussite. Emplacement de niveau supérieur. Les dégâts augmentent de 1d6 par niveau d’emplacement au-delà du 2e."
+    },
+    "upcast": { "dice": "1d6" },
+    "effect": {
+      "type": "special",
+      "id": "dragons-breath"
+    }
+  },
+  {
+    "id": "fear",
+    "name": {
+      "en": "Fear",
+      "fr": "Terreur"
+    },
+    "level": 3,
+    "school": "illusion",
+    "castingTime": "action",
+    "components": "V, S, M",
+    "material": {
+      "en": "a white feather",
+      "fr": "une plume blanche"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "bard",
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "Each creature in a 30-foot Cone must succeed on a Wisdom saving throw or drop whatever it is holding and have the Frightened condition for the duration. A Frightened creature takes the Dash action and moves away from you by the safest route on each of its turns unless there is nowhere to move. If the creature ends its turn in a space where it doesn’t have line of sight to you, the creature makes a Wisdom saving throw. On a successful save, the spell ends on that creature.",
+      "fr": "Chaque créature prise dans un Cône de 9 m doit réussir un jet de sauvegarde de Sagesse sous peine de lâcher ce qu’elle tient, et de subir l’état Effrayé pour toute la durée. Ainsi Effrayée, la créature entreprend à chacun de ses tours l’action Pointe pour s’éloigner de vous par le chemin le plus sûr, sauf si elle n’a nulle part où aller. Si la créature termine son tour en un espace d’où elle ne vous a plus dans son champ de vision, elle effectue un jet de sauvegarde de Sagesse. En cas de réussite, le sort prend fin pour elle."
+    },
+    "effect": {
+      "type": "save",
+      "ability": "wisdom",
+      "area": "near",
+      "condition": "frightened",
+      "flee": true
+    }
   }
 ]

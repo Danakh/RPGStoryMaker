@@ -182,6 +182,11 @@ public sealed class Srd521Encounter : IEncounter
                 others.Add(new(T("Pointe (Ruse)", "Dash (Cunning Action)"), "dash bonus", T("Action Bonus : déplacement supplémentaire", "Bonus Action: extra movement")));
                 others.Add(new(T("Désengagement (Ruse)", "Disengage (Cunning Action)"), "disengage bonus", T("Action Bonus : pas d’attaque d’Opportunité", "Bonus Action: no Opportunity Attacks")));
             }
+            if (Fight.CanInnateSorcery() is null)
+                others.Add(new(LocalizedText.Create(l => l.Pick($"Sorcellerie innée (×{Fight.RemainingInnateSorcery})", $"Innate Sorcery (×{Fight.RemainingInnateSorcery})")), "innate",
+                    T("Action Bonus : DD des sorts +1, Avantage aux attaques de sort", "Bonus Action: spell save DC +1, Advantage on spell attacks")));
+            if (Fight.CanDragonsBreath() is null)
+                others.Add(new(T("Souffle du dragon", "Dragon’s Breath"), "breath", T("Action Magie : cône de 4,50 m, JS de Dextérité", "Magic action: 15-foot Cone, Dexterity save")));
             if (Fight.CanMonkMove(false) is null)
             {
                 others.Add(new(T("Patience défensive", "Patient Defense"), "patient", T("Action Bonus : Désengagement", "Bonus Action: Disengage")));

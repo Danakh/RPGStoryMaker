@@ -361,7 +361,7 @@ public sealed partial class Fight
             }
             else if (!c.Dead)
             {
-                if (c.Incapacitated && c.TurnedUntilRound > 0)
+                if ((c.Incapacitated && c.TurnedUntilRound > 0) || (c.Fleeing && !c.Incapacitated))
                     Flee(c);
                 else if (c.Incapacitated)
                     Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} ne peut pas agir.", $"{c.Name[l]} cannot act.")));
@@ -1114,6 +1114,15 @@ public sealed partial class Fight
         int criticalMinimum = attacker.IsPlayer && option.SpellId is null ? Stats().CriticalMinimum : 20;
         bool naturalCritical = result.Natural >= criticalMinimum;
         bool hit = !result.AutoFailed && (naturalCritical || (result.Natural != 1 && result.Total >= target.ArmorClass));
+        // Seeking Spell: a missed spell attack roll is rolled again.
+        if (!hit && _seeking && option.SpellId is not null && attacker.IsPlayer)
+        {
+            _seeking = false;
+            Say(new LocalizedText("  Sort chercheur : nouveau jet d’attaque.", "  Seeking Spell: the attack roll is rolled again."));
+            result = D20TestResolver.Resolve(setup, _random);
+            naturalCritical = result.Natural >= criticalMinimum;
+            hit = !result.AutoFailed && (naturalCritical || (result.Natural != 1 && result.Total >= target.ArmorClass));
+        }
         if (hit && target.IsPlayer && !attacker.IsPlayer && TryShield(result.Total, naturalCritical))
             hit = result.Total >= target.ArmorClass;
         bool critical = hit && (naturalCritical
@@ -1365,9 +1374,10 @@ public sealed partial class Fight
             int count = critical ? d.Count * 2 : d.Count;
             var values = new List<string>();
             int sum = 0;
+            var rolled = Empower(Enumerable.Range(0, count).Select(_ => _random.NextInt(1, d.Sides)).ToList(), d.Sides);
             for (int i = 0; i < count; i++)
             {
-                int value = _random.NextInt(1, d.Sides);
+                int value = rolled[i];
                 if (greatWeapon && value <= 2)
                 {
                     values.Add($"{value}→3");

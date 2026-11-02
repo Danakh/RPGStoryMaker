@@ -104,6 +104,17 @@ public static class Rests
                     $"{recovery.Name[l]}: {count} spell slot(s) recovered.")));
             }
         }
+        // Sorcerous Restoration: once per Long Rest, up to half the level in Sorcery Points.
+        if (stats.SorcerousRestoration is { } restoration && stats.SorceryPoints is { } points
+            && sheet.ExpendedUses.GetValueOrDefault(restoration.Id) == 0 && sheet.ExpendedUses.GetValueOrDefault(points.Id) > 0)
+        {
+            int regained = Math.Min(sheet.ExpendedUses[points.Id], sheet.Level / 2);
+            if (regained > 0)
+            {
+                sheet = sheet.WithExpendedUse(points.Id, -regained).WithExpendedUse(restoration.Id);
+                lines.Add(LocalizedText.Create(l => l.Pick($"{restoration.Name[l]} : {regained} point(s) de Sorcellerie récupéré(s).", $"{restoration.Name[l]}: {regained} Sorcery Point(s) regained.")));
+            }
+        }
         if (stats.MemorizeSpellSource is { } memorize)
         {
             sheet = sheet with { MemorizeSpellReady = true };

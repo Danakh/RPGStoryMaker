@@ -193,7 +193,7 @@ public static class ContentValidator
     private static readonly string[] SpecialSpellEffects =
         ["bless", "shield-of-faith", "mage-armor", "shield", "guidance", "resistance", "sanctuary", "shillelagh", "stabilize", "sleep", "command", "goodberry",
          "aid", "lesser-restoration", "invisibility", "misty-step", "spirit-guardians", "haste",
-         "divine-favor", "heroism", "protection-from-evil-and-good", "magic-weapon", "hunters-mark", "barkskin", "longstrider", "pass-without-trace"];
+         "divine-favor", "heroism", "protection-from-evil-and-good", "magic-weapon", "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath"];
 
     private static void CheckSpell(SpellDefinition spell, List<string> errors)
     {
@@ -210,7 +210,7 @@ public static class ContentValidator
         {
             case SpellAttackEffect e:
                 TryParseDice(e.Damage, context, errors);
-                if (e.Rider is not (null or "advantageNextAttack" or "noOpportunityAttacks" or "slow10" or "spiritualWeapon" or "vampiricTouch"))
+                if (e.Rider is not (null or "advantageNextAttack" or "noOpportunityAttacks" or "slow10" or "spiritualWeapon" or "vampiricTouch" or "chromatic"))
                     errors.Add($"{context}: unknown attack rider \"{e.Rider}\".");
                 break;
             case SpellSaveEffect e:
