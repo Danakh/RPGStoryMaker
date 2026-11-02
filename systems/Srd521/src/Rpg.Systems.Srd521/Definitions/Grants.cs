@@ -69,6 +69,8 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(RecklessAttackGrant), "recklessAttack")]
 [JsonDerivedType(typeof(SpeedBonusGrant), "speedBonus")]
 [JsonDerivedType(typeof(FrenzyGrant), "frenzy")]
+[JsonDerivedType(typeof(LayOnHandsGrant), "layOnHands")]
+[JsonDerivedType(typeof(ChannelDivinityEffectGrant), "channelDivinityEffect")]
 public abstract record Grant;
 
 public sealed record SkillProficiencyGrant(IReadOnlyList<Skill> Skills) : Grant;
@@ -159,8 +161,17 @@ public sealed record TacticalMindGrant : Grant;
 /// <summary>Rogue Cunning Action: Dash, Disengage or Hide as a Bonus Action.</summary>
 public sealed record CunningActionGrant : Grant;
 
-/// <summary>Cleric Channel Divinity (Divine Spark, Turn Undead): <see cref="Uses"/> per Long Rest, <see cref="ShortRestRecovery"/> regained on a Short Rest.</summary>
-public sealed record ChannelDivinityGrant(int Uses, int ShortRestRecovery = 1) : Grant;
+/// <summary>
+/// Channel Divinity: <see cref="Uses"/> per Long Rest, <see cref="ShortRestRecovery"/> regained on a Short Rest, with the
+/// class's <see cref="Effects"/> ("divineSpark", "turnUndead" for the Cleric; "divineSense" for the Paladin).
+/// </summary>
+public sealed record ChannelDivinityGrant(int Uses, int ShortRestRecovery = 1, IReadOnlyList<string>? Effects = null) : Grant;
+
+/// <summary>One more Channel Divinity effect (Oath of Devotion: "sacredWeapon").</summary>
+public sealed record ChannelDivinityEffectGrant(string Effect) : Grant;
+
+/// <summary>Paladin Lay On Hands: a pool of <see cref="PerLevel"/> × the level Hit Points, refilled by a Long Rest.</summary>
+public sealed record LayOnHandsGrant(int PerLevel = 5) : Grant;
 
 /// <summary>Champion Improved Critical: weapon attacks and Unarmed Strikes score a Critical Hit on <see cref="Minimum"/> or more on the d20.</summary>
 public sealed record ImprovedCriticalGrant(int Minimum = 19) : Grant;
@@ -178,7 +189,8 @@ public sealed record DiscipleOfLifeGrant : Grant;
 /// Spells always prepared (domain spells), with the spellcasting ability of <see cref="List"/>, from character level
 /// <see cref="Level"/>; a spell already known is not added twice.
 /// </summary>
-public sealed record AlwaysPreparedSpellsGrant(string List, IReadOnlyList<string> Spells, int Level = 0) : Grant;
+/// <param name="FreeCast">Each spell can also be cast once per Long Rest without a spell slot (Paladin's Smite, Faithful Steed).</param>
+public sealed record AlwaysPreparedSpellsGrant(string List, IReadOnlyList<string> Spells, int Level = 0, bool FreeCast = false) : Grant;
 
 /// <summary>Life Domain Preserve Life: a Channel Divinity use restores 5 × the Cleric level in Hit Points to Bloodied creatures, up to half their maximum.</summary>
 public sealed record PreserveLifeGrant : Grant;
@@ -285,9 +297,10 @@ public sealed record SpellcastingAbilityChoiceGrant(string ChoiceId, LocalizedTe
 /// <param name="FromSpellbook">The spells are chosen among the whole spellbook (every <see cref="Spellbook"/> choice), once it is complete.</param>
 /// <param name="UpToLevel">Spells of levels 1 to <see cref="Level"/> (not cantrips), instead of exactly <see cref="Level"/>.</param>
 /// <param name="School">Only spells of this school (Evocation Savant).</param>
+/// <param name="Ability">Fixed spellcasting ability (Blessed Warrior: Cleric cantrips cast with Charisma).</param>
 public sealed record SpellChoiceGrant(string ChoiceId, LocalizedText Prompt, int Count, string List, int Level,
     bool Spellbook = false, string? FromChoice = null, string? AbilityChoiceId = null, bool FreeCast = false, bool FromSpellbook = false,
-    bool UpToLevel = false, SpellSchool? School = null) : ChoiceGrant(ChoiceId, Prompt, Count)
+    bool UpToLevel = false, SpellSchool? School = null, Ability? Ability = null) : ChoiceGrant(ChoiceId, Prompt, Count)
 {
     /// <summary>Whether <paramref name="spell"/> has the list, level and school this choice offers (other conditions aside).</summary>
     public bool Offers(SpellDefinition spell) =>

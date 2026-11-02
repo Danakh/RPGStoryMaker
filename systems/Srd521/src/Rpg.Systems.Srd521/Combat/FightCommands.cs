@@ -61,6 +61,17 @@ public static class FightCommands
                 fight.DivineSpark(heal ? null : Target(fight, arg).Id);
                 return true;
             }
+            case "arme" or "weapon" or "sacred" or "sacredweapon" when command is "sacred" or "sacredweapon"
+                || rest.Any(w => RulesText.Normalize(w) is "sacree" or "sacred"):
+                fight.SacredWeapon();
+                return true;
+            case "imposition" or "impositiondesmains" or "lay" or "layonhands":
+            {
+                // "imposition 5", "imposition des mains", "lay on hands 5": the number of Hit Points (default: what is missing).
+                var number = rest.Select(w => int.TryParse(w, out int n) ? n : (int?)null).FirstOrDefault(n => n is not null);
+                fight.LayOnHands(number);
+                return true;
+            }
             case "arme" or "armespirituelle" or "weapon" or "spiritualweapon":
             {
                 // "arme 2", "arme spirituelle 2", "weapon 2": the enemy's number (or name) last.
@@ -159,6 +170,9 @@ public static class FightCommands
         if (fight.CanUseHasteAction) flags.Add(l.Pick("action de Hâte", "Haste action"));
         if (pc.Raging) flags.Add(l.Pick("en Rage", "raging"));
         if (pc.Reckless) flags.Add(l.Pick("Témérité", "Reckless Attack"));
+        if (pc.PendingSmite is { } smite && fight.Stats().Spells.FirstOrDefault(s => s.Spell.Id == smite) is { } readied)
+            flags.Add(readied.Spell.Name[l] + l.Pick(" prêt", " readied"));
+        if (fight.LayOnHandsPool > 0) flags.Add(l.Pick($"Imposition des mains {fight.LayOnHandsPool} PV", $"Lay On Hands {fight.LayOnHandsPool} HP"));
         if (pc.CunningStrike is { } strike) flags.Add(Fight.CunningStrikeEffects.First(e => e.Id == strike).Name[l] + l.Pick(" prévu", " planned"));
         if (!pc.BonusActionUsed) flags.Add(l.Pick("Action Bonus", "Bonus Action"));
         if (!pc.ReactionUsed) flags.Add(l.Pick("Réaction", "Reaction"));
@@ -216,6 +230,8 @@ public static class FightCommands
           survivance : Conduit divin (Survivance) ; visée : Visée appliquée (action Bonus)
           frappe croc-en-jambe | frappe repli : Frappe malicieuse avec la prochaine Attaque sournoise du tour
           rage : entrer en Rage (action Bonus) ; prolonger : prolonger la Rage sans attaquer ; témérité : avant la première attaque
+          imposition [PV] : Imposition des mains (action Bonus) ; arme sacrée : Conduit divin (avec l’action Attaque)
+          sort châtiment divin [niveau N] : prépare le châtiment, lancé au prochain coup au corps à corps qui touche
           fin (f) : fin du tour ; auto : jouer ce tour automatiquement
         """,
         """
@@ -233,6 +249,8 @@ public static class FightCommands
           preserve life: Channel Divinity (Preserve Life); aim: Steady Aim (Bonus Action)
           strike trip | strike withdraw: Cunning Strike with this turn’s next Sneak Attack
           rage: enter a Rage (Bonus Action); extend: extend the Rage without attacking; reckless: before the first attack
+          lay on hands [HP]: Lay On Hands (Bonus Action); sacred weapon: Channel Divinity (with the Attack action)
+          cast divine smite [level N]: readies the smite, cast on the next melee hit
           end (f): end the turn; auto: play this turn automatically
         """);
 

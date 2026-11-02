@@ -190,6 +190,9 @@ public static class AttackOptions
         }
         int modifier = current.AbilityModifier(ability);
         var (dice, flat) = Split(DiceExpression.Parse(damage));
+        // Magic Weapon (simplification: every weapon of the character): +1 to attack and damage rolls.
+        int magic = current.Sheet.ActiveSpells.Contains("magic-weapon") ? 1 : 0;
+        flat += magic;
 
         return new AttackOption
         {
@@ -203,6 +206,8 @@ public static class AttackOptions
                 var setup = stats().BuildTest(new D20TestSpec(D20TestKind.AttackRoll, ability));
                 if (proficient)
                     setup.AddModifier(RulesText.ProficiencyBonus, current.ProficiencyBonus);
+                if (magic > 0)
+                    setup.AddModifier(new("Arme magique", "Magic Weapon"), magic);
                 if (weapon.Ranged)
                     foreach (var bonus in current.RangedAttackBonuses)
                         setup.AddModifier(bonus.Source, bonus.Value);

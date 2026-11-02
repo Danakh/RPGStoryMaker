@@ -89,6 +89,8 @@ public sealed partial class Fight
             throw new LocalizedException("L’action donnée par Fougue ne peut pas être l’action Magie.", "The action given by Action Surge cannot be the Magic action.");
         if (plan.Cost == CastCost.Slot && pc.SlotSpentTurn == _turnCounter)
             throw new LocalizedException("Un seul emplacement de sort peut être dépensé par tour.", "Only one spell slot can be expended per turn.");
+        if (spell.Effect is SpellSmiteEffect && pc.PendingSmite == spell.Id && pc.PendingSmiteSlot == slotLevel)
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{spell.Name[l]} est déjà prêt.", $"{spell.Name[l]} is already readied.")));
 
         Combatant? target = null;
         if (NeedsTarget(spell))
@@ -134,6 +136,12 @@ public sealed partial class Fight
         var (plan, target) = PrepareCast(spellId, targetId, slotLevel);
         var pc = Current;
         var spell = plan.Spell.Spell;
+        // A smite is cast right after a melee hit: readied now, cast (and paid) by the hit.
+        if (spell.Effect is SpellSmiteEffect)
+        {
+            PrepareSmite(pc, plan, slotLevel);
+            return;
+        }
         if (spell.CastingTime == SpellCastingTime.BonusAction)
             pc.BonusActionUsed = true;
         else
@@ -457,6 +465,21 @@ public sealed partial class Fight
                 Say(Line("Invisible (Concentration) ; le sort prend fin après un jet d’attaque, des dégâts infligés ou un autre sort.",
                     "Invisible (Concentration); the spell ends after an attack roll, dealing damage or casting another spell."));
                 break;
+            case "divine-favor":
+                Say(Line("+1d4 dégâts radiants aux attaques avec une arme qui touchent (1 minute).", "+1d4 Radiant damage on weapon hits (1 minute)."));
+                break;
+            case "heroism":
+                Say(Line("immunité contre l’état Effrayé et des points de vie temporaires au début de chaque tour (Concentration).",
+                    "immune to the Frightened condition and Temporary Hit Points at the start of each turn (Concentration)."));
+                Heroism(pc);
+                break;
+            case "protection-from-evil-and-good":
+                Say(Line("Aberrations, Célestes, Élémentaires, Fées, Fiélons et Morts-vivants ont le Désavantage aux attaques contre vous (Concentration).",
+                    "Aberrations, Celestials, Elementals, Fey, Fiends and Undead have Disadvantage on attacks against you (Concentration)."));
+                break;
+            case "magic-weapon":
+                Say(Line("+1 aux jets d’attaque et de dégâts avec vos armes (1 heure).", "+1 to attack and damage rolls with your weapons (1 hour)."));
+                break;
             case "spirit-guardians":
                 Say(Line("des esprits protecteurs entourent le personnage (Émanation de 4,50 m, Concentration) : un adversaire au contact effectue un jet de sauvegarde de Sagesse quand il y entre ou y termine son tour (3d8 dégâts radiants, la moitié en cas de réussite).",
                     "protective spirits surround the character (15-foot Emanation, Concentration): an enemy in melee makes a Wisdom saving throw when it enters or ends its turn there (3d8 Radiant damage, half on a success)."));
@@ -543,6 +566,7 @@ public sealed partial class Fight
                 enemy.Conditions = enemy.Conditions.Without(Enum.Parse<Condition>(condition));
             enemy.SpellConditions = [];
             enemy.HoldDc = 0;
+            enemy.Shining = false;
             if (enemy.SleepStage > 0)
                 WakeUp(enemy);
         }
@@ -791,6 +815,7 @@ public sealed partial class Fight
     /// <summary>Start of a combatant's turn: Shield ends for the player character; a sleeping creature repeats its save.</summary>
     internal void BeginTurnSpells(Combatant c)
     {
+        PaladinTurnStart(c);
         if (c.IsPlayer && c.ShieldActive)
         {
             c.ShieldActive = false;

@@ -65,6 +65,7 @@ public sealed record SpellUpcast(string? Dice = null, int Count = 0, int Targets
 [JsonDerivedType(typeof(SpellMissilesEffect), "missiles")]
 [JsonDerivedType(typeof(SpellRaysEffect), "rays")]
 [JsonDerivedType(typeof(SpellSpecialEffect), "special")]
+[JsonDerivedType(typeof(SpellSmiteEffect), "smite")]
 public abstract record SpellEffect;
 
 /// <summary>Who a spell with a saving throw affects.</summary>
@@ -111,6 +112,15 @@ public sealed record SpellRaysEffect(int Count, string Damage, DamageType Damage
 /// <summary>
 /// An effect with its own rules in the engine, by id: "bless", "shield-of-faith", "mage-armor", "shield", "guidance", "sanctuary",
 /// "shillelagh", "stabilize", "sleep", "command", "goodberry", "aid", "lesser-restoration", "invisibility", "misty-step",
-/// "spirit-guardians", "haste".
+/// "spirit-guardians", "haste", "divine-favor", "heroism", "protection-from-evil-and-good", "magic-weapon".
 /// </summary>
 public sealed record SpellSpecialEffect(string Id) : SpellEffect;
+
+/// <summary>
+/// A smite (Bonus Action right after hitting with a Melee weapon or an Unarmed Strike): <see cref="Damage"/> more, plus
+/// <see cref="ExtraDamage"/> against creatures of <see cref="ExtraVsTypes"/> (Divine Smite: Fiends, Undead). In fights the
+/// player prepares it, and it is cast on the next melee hit of the turn.
+/// </summary>
+/// <param name="Rider">"searing" (the damage again at the start of each of the target's turns until a Constitution save),
+/// "shining" (attack rolls against the target have Advantage, Concentration).</param>
+public sealed record SpellSmiteEffect(string Damage, DamageType DamageType, string? Rider = null, string? ExtraDamage = null, IReadOnlyList<string>? ExtraVsTypes = null) : SpellEffect;

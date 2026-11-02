@@ -418,6 +418,7 @@ public static class CharacterEvaluator
                     break;
                 case ChannelDivinityGrant g:
                     stats.ChannelDivinity = new LimitedUse(CharacterStats.ChannelDivinityId, source, g.Uses, g.ShortRestRecovery);
+                    stats.ChannelDivinityEffects.UnionWith(g.Effects ?? []);
                     break;
                 case ImprovedCriticalGrant g:
                     stats.CriticalMinimum = Math.Min(stats.CriticalMinimum, g.Minimum);
@@ -455,6 +456,12 @@ public static class CharacterEvaluator
                     break;
                 case MemorizeSpellGrant:
                     stats.MemorizeSpellSource ??= source;
+                    break;
+                case ChannelDivinityEffectGrant g:
+                    stats.ChannelDivinityEffects.Add(g.Effect);
+                    break;
+                case LayOnHandsGrant g:
+                    stats.LayOnHands = new LimitedUse(CharacterStats.LayOnHandsId, source, g.PerLevel * sheet.Level);
                     break;
                 case RageGrant g:
                     stats.Rage = new LimitedUse(CharacterStats.RageId, source, g.UsesAt(sheet.Level), g.ShortRestRecovery);
@@ -613,7 +620,7 @@ public static class CharacterEvaluator
 
                 case SpellChoiceGrant g:
                 {
-                    var ability = SpellAbility(g.List, g.AbilityChoiceId, g, source);
+                    var ability = g.Ability ?? SpellAbility(g.List, g.AbilityChoiceId, g, source);
                     var allowed = g.FromChoice is { } from ? sheet.Choices.GetValueOrDefault(from) ?? []
                         : g.FromSpellbook ? stats.Spellbook.Select(s => s.Id).ToList()
                         : null;
@@ -720,7 +727,7 @@ public static class CharacterEvaluator
                     if (!catalog.Spells.TryGetValue(id, out var spell))
                         errors.Add(LocalizedText.Create(l => l.Pick($"Sort inconnu : « {id} » ({source[l]}).", $"Unknown spell: \"{id}\" ({source[l]}).")));
                     else if (!stats.Spells.Any(s => s.Spell == spell))
-                        AddSpell(spell, stats.SpellcastingAbilities.GetValueOrDefault(grant.List, Ability.Wisdom), source, fromChoice: false, freeCast: false);
+                        AddSpell(spell, stats.SpellcastingAbilities.GetValueOrDefault(grant.List, Ability.Wisdom), source, fromChoice: false, freeCast: grant.FreeCast);
                 }
 
             ReportDuplicates(_skillSources, RulesText.Name, new("La compétence", "Skill"));

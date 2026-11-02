@@ -89,7 +89,7 @@ public sealed class CharacterStats
 
     /// <summary>Every limited-use feature of the character: Second Wind, Action Surge, Channel Divinity, spell slots, free casts, Arcane Recovery.</summary>
     public IEnumerable<LimitedUse> LimitedUses =>
-        new[] { SecondWind, ActionSurge, ChannelDivinity, Rage }.Concat(SpellSlots).Concat(FreeCasts).Append(ArcaneRecovery).OfType<LimitedUse>();
+        new[] { SecondWind, ActionSurge, ChannelDivinity, Rage, LayOnHands }.Concat(SpellSlots).Concat(FreeCasts).Append(ArcaneRecovery).OfType<LimitedUse>();
 
     public const string ActionSurgeId = "action-surge";
     /// <summary>Fighter Action Surge (level 2).</summary>
@@ -155,8 +155,15 @@ public sealed class CharacterStats
     public LocalizedText? FrenzySource { get; internal set; }
 
     public const string ChannelDivinityId = "channel-divinity";
-    /// <summary>Cleric Channel Divinity (level 2): Divine Spark and Turn Undead.</summary>
+    /// <summary>Channel Divinity (Cleric level 2, Paladin level 3).</summary>
     public LimitedUse? ChannelDivinity { get; internal set; }
+
+    /// <summary>Channel Divinity effects of the character: "divineSpark", "turnUndead", "divineSense", "sacredWeapon".</summary>
+    public HashSet<string> ChannelDivinityEffects { get; } = [];
+
+    public const string LayOnHandsId = "lay-on-hands";
+    /// <summary>Paladin Lay On Hands: the pool of Hit Points (expended Hit Points are its expended uses).</summary>
+    public LimitedUse? LayOnHands { get; internal set; }
 
     // ───────────── Spellcasting ─────────────
 

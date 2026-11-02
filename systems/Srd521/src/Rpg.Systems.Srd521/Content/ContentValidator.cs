@@ -188,11 +188,12 @@ public static class ContentValidator
             }
         }
     }
-    private static readonly string[] SpellLists = ["cleric", "druid", "wizard"];
+    private static readonly string[] SpellLists = ["bard", "cleric", "druid", "paladin", "ranger", "sorcerer", "warlock", "wizard"];
 
     private static readonly string[] SpecialSpellEffects =
         ["bless", "shield-of-faith", "mage-armor", "shield", "guidance", "resistance", "sanctuary", "shillelagh", "stabilize", "sleep", "command", "goodberry",
-         "aid", "lesser-restoration", "invisibility", "misty-step", "spirit-guardians", "haste"];
+         "aid", "lesser-restoration", "invisibility", "misty-step", "spirit-guardians", "haste",
+         "divine-favor", "heroism", "protection-from-evil-and-good", "magic-weapon"];
 
     private static void CheckSpell(SpellDefinition spell, List<string> errors)
     {

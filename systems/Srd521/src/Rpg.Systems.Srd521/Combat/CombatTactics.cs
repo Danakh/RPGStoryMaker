@@ -55,6 +55,10 @@ public static class CombatTactics
             fight.RecklessAttack();
         if (pc.Bloodied && !pc.BonusActionUsed && fight.RemainingSecondWinds > 0)
             fight.SecondWind();
+        if (pc.Bloodied && fight.CanLayOnHands() is null)
+            fight.LayOnHands();
+        if (fight.CanSacredWeapon() is null && fight.Enemies.Any(e => !e.Dead && e.Range == CombatRange.Melee))
+            fight.SacredWeapon();
         // Healing Word (Bonus Action) when Bloodied, else Mass Healing Word.
         if (pc.Bloodied && !pc.BonusActionUsed
             && fight.CombatSpells().Where(s => s.Spell.Id is "healing-word" or "mass-healing-word").OrderBy(s => s.Spell.Level)

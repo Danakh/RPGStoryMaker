@@ -105,6 +105,16 @@ public sealed class Combatant
     /// <summary>Player character: Reckless Attack until the start of its next turn.</summary>
     public bool Reckless { get; internal set; }
     internal int FrenzyTurn { get; set; } = -1;
+    /// <summary>Player character: smite spell prepared for the next melee hit of this turn, and the spell slot level asked (null = lowest).</summary>
+    internal string? PendingSmite { get; set; }
+    internal int? PendingSmiteSlot { get; set; }
+    /// <summary>Searing Smite: damage dice taken at the start of each of its turns (until a Constitution save), and the save DC.</summary>
+    internal string? SearingDice { get; set; }
+    internal int SearingDc { get; set; }
+    /// <summary>Shining Smite: attack rolls against this creature have Advantage (while the spell lasts).</summary>
+    internal bool Shining { get; set; }
+    /// <summary>Player character: Sacred Weapon (Oath of Devotion) is active.</summary>
+    public bool SacredWeapon { get; internal set; }
     /// <summary>Player character: Steady Aim was used this turn (Speed 0 until its end).</summary>
     internal bool SteadyAimSpeedZero { get; set; }
     /// <summary>Player character: Action Surge used this turn (its additional action cannot be a Magic action).</summary>

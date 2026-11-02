@@ -20,7 +20,7 @@ public sealed partial class Fight
     private static readonly LocalizedText TurnUndeadName = new("Renvoi des morts-vivants", "Turn Undead");
 
     /// <summary>Null when Divine Spark can be used now: at the enemy <paramref name="targetId"/>, or to heal the character when null.</summary>
-    public LocalizedText? CanDivineSpark(string? targetId) => Try(() => PrepareChannel(targetId, spark: true));
+    public LocalizedText? CanDivineSpark(string? targetId) => Try(() => PrepareChannel(targetId, spark: true, effect: "divineSpark"));
 
     private static readonly LocalizedText PreserveLifeName = new("Survivance", "Preserve Life");
 
@@ -57,7 +57,7 @@ public sealed partial class Fight
     }
 
     /// <summary>Null when Turn Undead can be used now (an Undead enemy within 30 feet).</summary>
-    public LocalizedText? CanTurnUndead() => Try(() => PrepareChannel(null, spark: false));
+    public LocalizedText? CanTurnUndead() => Try(() => PrepareChannel(null, spark: false, effect: "turnUndead"));
 
 
     /// <summary>Within 30 feet of the player character: in melee or near.</summary>
@@ -66,11 +66,12 @@ public sealed partial class Fight
     private static bool IsUndead(Combatant c) => c.Monster?.IsOfType("Undead") == true;
 
     /// <param name="healing">Divine Spark without a target heals the character: it must be missing Hit Points.</param>
-    private (Characters.LimitedUse Feature, Combatant? Target) PrepareChannel(string? targetId, bool spark, bool healing = true)
+    /// <param name="effect">The Channel Divinity effect the character must have ("divineSpark", "turnUndead"), if any.</param>
+    private (Characters.LimitedUse Feature, Combatant? Target) PrepareChannel(string? targetId, bool spark, bool healing = true, string? effect = null)
     {
         EnsureCanAct();
         var pc = Current;
-        if (!pc.IsPlayer || Stats().ChannelDivinity is not { } feature)
+        if (!pc.IsPlayer || Stats().ChannelDivinity is not { } feature || (effect is not null && !Stats().ChannelDivinityEffects.Contains(effect)))
             throw new LocalizedException("Aptitude Conduit divin absente.", "No Channel Divinity feature.");
         if (Stats().RemainingUses(feature) == 0)
             throw new LocalizedException("Plus d’utilisation de Conduit divin (repos nécessaire).", "No Channel Divinity use left (rest needed).");
@@ -99,7 +100,7 @@ public sealed partial class Fight
     /// <summary>Divine Spark: Radiant damage to the enemy <paramref name="targetId"/> (Constitution save for half), or healing for the character when null.</summary>
     public void DivineSpark(string? targetId)
     {
-        var (feature, target) = PrepareChannel(targetId, spark: true);
+        var (feature, target) = PrepareChannel(targetId, spark: true, effect: "divineSpark");
         var pc = Current;
         pc.ActionUsed = true;
         pc.AttacksLeft = 0;
@@ -131,7 +132,7 @@ public sealed partial class Fight
     /// <summary>Turn Undead: each Undead within 30 feet makes a Wisdom save or is turned (Frightened and Incapacitated, it flees) for 1 minute.</summary>
     public void TurnUndead()
     {
-        var (feature, _) = PrepareChannel(null, spark: false);
+        var (feature, _) = PrepareChannel(null, spark: false, effect: "turnUndead");
         var pc = Current;
         pc.ActionUsed = true;
         pc.AttacksLeft = 0;

@@ -177,6 +177,12 @@ public sealed class Srd521Encounter : IEncounter
                 others.Add(new(T("Pointe (Ruse)", "Dash (Cunning Action)"), "dash bonus", T("Action Bonus : déplacement supplémentaire", "Bonus Action: extra movement")));
                 others.Add(new(T("Désengagement (Ruse)", "Disengage (Cunning Action)"), "disengage bonus", T("Action Bonus : pas d’attaque d’Opportunité", "Bonus Action: no Opportunity Attacks")));
             }
+            if (Fight.CanLayOnHands() is null)
+                others.Add(new(LocalizedText.Create(l => l.Pick($"Imposition des mains ({Fight.LayOnHandsPool} PV)", $"Lay On Hands ({Fight.LayOnHandsPool} HP)")), "lay on hands",
+                    T("Action Bonus : rend les PV manquants, dans la limite de la réserve", "Bonus Action: restores the missing HP, within the pool")));
+            if (Fight.CanSacredWeapon() is null)
+                others.Add(new(LocalizedText.Create(l => l.Pick($"Arme sacrée (×{Fight.RemainingChannelDivinity})", $"Sacred Weapon (×{Fight.RemainingChannelDivinity})")), "sacred weapon",
+                    T("Conduit divin : + Charisme aux attaques au corps à corps", "Channel Divinity: + Charisma to melee attacks")));
             if (Fight.CanRage() is null)
                 others.Add(new(LocalizedText.Create(l => $"Rage (×{Fight.RemainingRages})"), "rage",
                     T("Action Bonus : Résistance aux dégâts contondants, perforants et tranchants, dégâts de Rage", "Bonus Action: Resistance to Bludgeoning, Piercing and Slashing damage, Rage Damage")));

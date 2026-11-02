@@ -278,6 +278,8 @@ public sealed partial class Fight
         c.CunningStrike = null;
         c.SteadyAimSpeedZero = false;
         c.Reckless = false;
+        c.PendingSmite = null;
+        c.PendingSmiteSlot = null;
         foreach (var other in _order)
         {
             if (other.SappedBy == c.Id) other.SappedBy = null;
@@ -1041,6 +1043,14 @@ public sealed partial class Fight
             setup.AddAdvantage(reckless, RollMode.Advantage);
         if (target.IsPlayer && target.Reckless)
             setup.AddAdvantage(new("cible téméraire", "reckless target"), RollMode.Advantage);
+        if (target.Shining)
+            setup.AddAdvantage(new("Châtiment de révélation", "Shining Smite"), RollMode.Advantage);
+        if (target.IsPlayer && HasEffect("protection-from-evil-and-good") && attacker.Monster is { } evil
+            && ProtectionTypes.Any(evil.IsOfType))
+            setup.AddAdvantage(new("Protection contre le mal et le bien", "Protection from Evil and Good"), RollMode.Disadvantage);
+        // Sacred Weapon: the Charisma modifier (minimum +1) to attack rolls with melee weapons.
+        if (attacker.IsPlayer && attacker.SacredWeapon && option.Melee && option.ItemId is not null)
+            setup.AddModifier(new("Arme sacrée", "Sacred Weapon"), Math.Max(1, Stats().AbilityModifier(Ability.Charisma)));
         return setup;
     }
 
@@ -1223,6 +1233,8 @@ public sealed partial class Fight
 
         if (cunning is not null)
             ApplyCunningStrike(attacker, target, cunning);
+        if (attacker.IsPlayer && !target.Dead && option.SpellId is null)
+            ExtraWeaponDamage(attacker, option, target, critical);
         // Remarkable Athlete: a free move right after a Critical Hit.
         if (critical && attacker.IsPlayer && option.SpellId is null && Stats().RemarkableAthleteSource is { } athlete && !attacker.IsDown)
             FreeMove(attacker, athlete);

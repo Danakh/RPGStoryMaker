@@ -413,6 +413,8 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
             return new($"{Sheet.Name} est à 0 point de vie et ne peut pas lancer de sort.", $"{Sheet.Name} is at 0 Hit Points and cannot cast spells.");
         if (spell.CastingTime == SpellCastingTime.Reaction)
             return LocalizedText.Create(l => l.Pick($"{spell.Name[l]} se lance en Réaction, pendant un combat.", $"{spell.Name[l]} is cast as a Reaction, during a fight."));
+        if (spell.Effect is SpellSmiteEffect)
+            return LocalizedText.Create(l => l.Pick($"{spell.Name[l]} se lance en combat, après avoir touché au corps à corps.", $"{spell.Name[l]} is cast in a fight, after a melee hit."));
         bool offensive = spell.Effect is SpellAttackEffect or SpellMissilesEffect or SpellRaysEffect or SpellSaveEffect { Damage: not null } or SpellSaveEffect { Area: not SpellArea.Single };
         if (offensive)
             return LocalizedText.Create(l => l.Pick(
