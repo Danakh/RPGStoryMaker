@@ -152,7 +152,8 @@ public class FightSpellTests
     }
 
     /// <summary>Mira at level 3: four level 1 and two level 2 spell slots.</summary>
-    internal static CharacterSheet MiraLevel3() => SpellActionTests.Mira().WithChoice("class.cleric.prepared2", ["command"]) with { Level = 3, Experience = 2700 };
+    internal static CharacterSheet MiraLevel3() => SpellActionTests.Mira().WithChoice("class.cleric.prepared2", ["command"])
+        .WithChoice("class.cleric.prepared3", ["spiritual-weapon"]) with { Level = 3, Experience = 2700 };
 
     [Fact]
     public void AHigherLevelSlot_StrengthensTheSpell()

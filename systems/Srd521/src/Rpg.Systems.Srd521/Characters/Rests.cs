@@ -123,10 +123,12 @@ public static class Rests
         if (sheet.CurrentHitPoints == 0)
             conditions = conditions.Where(c => c is not (Condition.Unconscious or Condition.Prone)).ToList();
 
-        int healed = stats.MaxHitPoints - sheet.CurrentHitPoints;
+        // Aid ends with the Long Rest (8 hours): its Hit Points go.
+        int max = stats.MaxHitPoints - stats.AidHitPoints;
+        int healed = max - sheet.CurrentHitPoints;
         lines.Add(LocalizedText.Create(l => l.Pick(
-            $"Points de vie : {stats.MaxHitPoints}/{stats.MaxHitPoints}" + (healed > 0 ? $" (+{healed})." : "."),
-            $"Hit Points: {stats.MaxHitPoints}/{stats.MaxHitPoints}" + (healed > 0 ? $" (+{healed})." : "."))));
+            $"Points de vie : {max}/{max}" + (healed > 0 ? $" (+{healed})." : "."),
+            $"Hit Points: {max}/{max}" + (healed > 0 ? $" (+{healed})." : "."))));
         lines.Add(LocalizedText.Create(l => l.Pick(
             $"Dés de vie : {stats.MaxHitDice}/{stats.MaxHitDice}.",
             $"Hit Point Dice: {stats.MaxHitDice}/{stats.MaxHitDice}.")));
@@ -142,7 +144,7 @@ public static class Rests
 
         sheet = sheet with
         {
-            CurrentHitPoints = stats.MaxHitPoints,
+            CurrentHitPoints = max,
             TemporaryHitPoints = 0,
             ExpendedHitDice = 0,
             ExpendedUses = expendedUses,

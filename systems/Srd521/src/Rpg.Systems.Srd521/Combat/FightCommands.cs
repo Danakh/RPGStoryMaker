@@ -61,6 +61,13 @@ public static class FightCommands
                 fight.DivineSpark(heal ? null : Target(fight, arg).Id);
                 return true;
             }
+            case "arme" or "armespirituelle" or "weapon" or "spiritualweapon":
+            {
+                // "arme 2", "arme spirituelle 2", "weapon 2": the enemy's number (or name) last.
+                var who = rest.Where(w => RulesText.Normalize(w) is not ("spirituelle" or "spiritual")).LastOrDefault();
+                fight.SpiritualWeapon(who is null ? null : Target(fight, who).Id);
+                return true;
+            }
             case "renvoi" or "turnundead":
                 fight.TurnUndead();
                 return true;
@@ -165,6 +172,7 @@ public static class FightCommands
           pointe (p), désengagement (d), esquive (e), second souffle (s), fougue
           pointe bonus, désengagement bonus : par une action Bonus (Ruse)
           étincelle <adversaire> | étincelle soins, renvoi : Conduit divin (Étincelle divine, Renvoi des morts-vivants)
+          arme <adversaire> : l’Arme spirituelle attaque de nouveau (action Bonus)
           fin (f) : fin du tour ; auto : jouer ce tour automatiquement
         """,
         """
@@ -177,6 +185,7 @@ public static class FightCommands
           dash (p), disengage (d), dodge (e), second wind (s), action surge
           dash bonus, disengage bonus: as a Bonus Action (Cunning Action)
           spark <enemy> | spark heal, turn undead: Channel Divinity (Divine Spark, Turn Undead)
+          weapon <enemy>: the Spiritual Weapon attacks again (Bonus Action)
           end (f): end the turn; auto: play this turn automatically
         """);
 

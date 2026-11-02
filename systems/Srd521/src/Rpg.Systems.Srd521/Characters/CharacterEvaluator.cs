@@ -163,7 +163,8 @@ public static class CharacterEvaluator
         int maxHp = hitDie + conModifier;
         for (int level = 2; level <= sheet.Level; level++)
             maxHp += Math.Max(1, hitDie / 2 + 1 + conModifier);
-        stats.MaxHitPoints = Math.Max(1, maxHp + walker.HitPointsPerLevel * sheet.Level);
+        stats.AidHitPoints = sheet.ActiveSpells.Contains("aid") ? Magic.Spellcasting.AidHitPoints : 0;
+        stats.MaxHitPoints = Math.Max(1, maxHp + walker.HitPointsPerLevel * sheet.Level) + stats.AidHitPoints;
 
         decimal weight = 0;
         var armors = new List<ArmorDefinition>();
@@ -498,7 +499,7 @@ public static class CharacterEvaluator
                         : null;
                     foreach (var id in selection)
                     {
-                        if (!catalog.Spells.TryGetValue(id, out var spell) || spell.Level != g.Level || !spell.Lists.Contains(g.List)
+                        if (!catalog.Spells.TryGetValue(id, out var spell) || !g.Offers(spell)
                             || (allowed is not null && !allowed.Contains(id)))
                         {
                             Error(g, source, _ => $"sort non autorisé « {id} »", _ => $"spell not allowed \"{id}\"");
@@ -648,7 +649,7 @@ public static class CharacterEvaluator
                 SpellcastingAbilityChoiceGrant g => (PendingChoiceKind.SpellcastingAbility,
                     g.From.Select(a => new ChoiceOptionView(a.ToString(), RulesText.Name(a)))),
                 SpellChoiceGrant g => (PendingChoiceKind.Spells,
-                    catalog.SpellsOf(g.List, g.Level)
+                    catalog.Spells.Values.Where(g.Offers).OrderBy(s => s.Level).ThenBy(s => s.Name.English, StringComparer.Ordinal)
                         .Where(s => g.FromChoice is not { } from || (sheet.Choices.GetValueOrDefault(from)?.Contains(s.Id) ?? false))
                         .Where(s => !g.FromSpellbook || stats.Spellbook.Contains(s))
                         .Where(s => g.Spellbook ? !stats.Spellbook.Contains(s) : !stats.Spells.Any(k => k.Spell == s))

@@ -129,6 +129,9 @@ public sealed class Srd521Encounter : IEncounter
                 }
                 foreach (var known in Fight.CombatSpells().Where(s => Fight.NeedsTarget(s.Spell)))
                     commands.AddRange(SpellCommands(known, enemy.Id, i + 1));
+                if (Fight.CanSpiritualWeapon(enemy.Id) is null)
+                    commands.Add(new(T("Bonus : Arme spirituelle", "Bonus: Spiritual Weapon"), $"weapon {i + 1}",
+                        T("L’arme spectrale attaque de nouveau : 1d8 + carac. d’incantation dégâts de force", "The spectral weapon attacks again: 1d8 + spellcasting ability Force damage")));
                 if (Fight.CanDivineSpark(enemy.Id) is null)
                     commands.Add(new(T("Étincelle divine", "Divine Spark"), $"spark {i + 1}",
                         T("Conduit divin : 1d8 + Sag dégâts radiants (JS de Con pour la moitié)", "Channel Divinity: 1d8 + Wis Radiant damage (Con save for half)")));

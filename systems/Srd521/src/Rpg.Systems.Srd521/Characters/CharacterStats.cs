@@ -50,6 +50,8 @@ public sealed class CharacterStats
     public int Speed { get; internal set; }
     public int Darkvision { get; internal set; }
     public int MaxHitPoints { get; internal set; }
+    /// <summary>Part of <see cref="MaxHitPoints"/> given by the Aid spell (lost when it ends).</summary>
+    public int AidHitPoints { get; internal set; }
     public ArmorClassBreakdown ArmorClass { get; internal set; } = null!;
 
     public HashSet<Ability> SavingThrowProficiencies { get; } = [];

@@ -410,7 +410,7 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
             return new($"{Sheet.Name} est à 0 point de vie et ne peut pas lancer de sort.", $"{Sheet.Name} is at 0 Hit Points and cannot cast spells.");
         if (spell.CastingTime == SpellCastingTime.Reaction)
             return LocalizedText.Create(l => l.Pick($"{spell.Name[l]} se lance en Réaction, pendant un combat.", $"{spell.Name[l]} is cast as a Reaction, during a fight."));
-        bool offensive = spell.Effect is SpellAttackEffect or SpellMissilesEffect or SpellSaveEffect { Damage: not null } or SpellSaveEffect { Area: not SpellArea.Single };
+        bool offensive = spell.Effect is SpellAttackEffect or SpellMissilesEffect or SpellRaysEffect or SpellSaveEffect { Damage: not null } or SpellSaveEffect { Area: not SpellArea.Single };
         if (offensive)
             return LocalizedText.Create(l => l.Pick(
                 $"{spell.Name[l]} est un sort offensif : lancez le combat avec start_combat, le joueur le lancera avec les commandes de combat.",
@@ -505,14 +505,33 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
     /// <summary>Casts a spell without dice: the cost is paid, a lasting effect is recorded, the GM gets the description.</summary>
     private GmActionResult CastWithoutRoll(CastPlan plan, string? target, bool self)
     {
+        bool hadAid = Sheet.ActiveSpells.Contains("aid");
+        bool hadEffect = Sheet.ActiveSpells.Contains(plan.Spell.Spell.Id);
         Sheet = Spellcasting.Cast(Sheet, plan);
         var spell = plan.Spell.Spell;
+        // On another creature, a lasting effect is not the character's (Bless excepted: it can include the caster).
+        if (!self && spell.Id != "bless" && !hadEffect)
+            Sheet = Spellcasting.EndEffect(Sheet, spell.Id);
+        LocalizedText? restored = null;
+        if (self && spell.Effect is SpellSpecialEffect { Id: "aid" } && !hadAid)
+            Sheet = Sheet with { CurrentHitPoints = Sheet.CurrentHitPoints + Spellcasting.AidHitPoints };
+        if (self && spell.Effect is SpellSpecialEffect { Id: "lesser-restoration" }
+            && Spellcasting.RestorableConditions.FirstOrDefault(Sheet.ActiveConditions.Contains) is var condition && Sheet.ActiveConditions.Contains(condition))
+        {
+            Sheet = Sheet with { ActiveConditions = Sheet.ActiveConditions.Where(c => c != condition).ToList() };
+            restored = LocalizedText.Create(l => l.Pick($" Fin de l’état {RulesText.Name(condition)[l]}.", $" The {RulesText.Name(condition)[l]} condition ends."));
+        }
         var effect = spell.Effect is SpellSpecialEffect special ? special.Id switch
         {
             "guidance" when self => new LocalizedText(" Assistance : +1d4 au prochain test de caractéristique.", " Guidance: +1d4 to the next ability check."),
             "mage-armor" when self => LocalizedText.Create(l => l.Pick($" CA {Stats().ArmorClass.Total}.", $" AC {Stats().ArmorClass.Total}.")),
             "shield-of-faith" when self => LocalizedText.Create(l => l.Pick($" CA {Stats().ArmorClass.Total}.", $" AC {Stats().ArmorClass.Total}.")),
             "bless" when self => new LocalizedText(" Bénédiction : +1d4 aux jets d’attaque et de sauvegarde.", " Bless: +1d4 to attack rolls and saving throws."),
+            "aid" when self => LocalizedText.Create(l => l.Pick($" PV {Sheet.CurrentHitPoints}/{Stats().MaxHitPoints} (+{Spellcasting.AidHitPoints} pendant 8 heures).",
+                $" HP {Sheet.CurrentHitPoints}/{Stats().MaxHitPoints} (+{Spellcasting.AidHitPoints} for 8 hours).")),
+            "lesser-restoration" when self => restored ?? new LocalizedText(" Aucun état à guérir.", " No condition to end."),
+            "invisibility" when self => new LocalizedText(" Le personnage est Invisible jusqu’à ce qu’il attaque, inflige des dégâts ou lance un sort (Concentration, 1 heure).",
+                " The character is Invisible until they attack, deal damage or cast a spell (Concentration, 1 hour)."),
             "goodberry" => new LocalizedText(" Dix baies : chacune rend 1 point de vie (action Bonus) et nourrit pour une journée.", " Ten berries: each restores 1 Hit Point (Bonus Action) and nourishes for a day."),
             _ => LocalizedText.Empty,
         } : LocalizedText.Empty;

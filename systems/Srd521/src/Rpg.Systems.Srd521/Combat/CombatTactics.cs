@@ -54,6 +54,11 @@ public static class CombatTactics
         if (pc.Bloodied && !pc.BonusActionUsed && fight.CombatSpells().FirstOrDefault(s => s.Spell.Id == "healing-word") is { } word
             && fight.CanCast(word.Spell.Id, null) is null)
             fight.CastSpell(word.Spell.Id);
+        // The Spiritual Weapon attacks again (Bonus Action).
+        if (fight.CanSpiritualWeapon(null) is null)
+            fight.SpiritualWeapon();
+        if (fight.IsOver)
+            return;
         // Channel Divinity when Bloodied: turn the Undead nearby, else Divine Spark to heal.
         if (pc.Bloodied && fight.CanTurnUndead() is null)
             fight.TurnUndead();

@@ -951,5 +951,384 @@
       "type": "special",
       "id": "goodberry"
     }
+  },
+  {
+    "id": "aid",
+    "name": {
+      "en": "Aid",
+      "fr": "Aide"
+    },
+    "level": 2,
+    "school": "abjuration",
+    "castingTime": "action",
+    "rangeFeet": 30,
+    "components": "V, S, M",
+    "material": {
+      "en": "a strip of white cloth",
+      "fr": "une bandelette de tissu blanc"
+    },
+    "duration": {
+      "en": "8 hours",
+      "fr": "8 heures"
+    },
+    "lists": [
+      "cleric",
+      "druid"
+    ],
+    "description": {
+      "en": "Choose up to three creatures within range. Each target’s Hit Point maximum and current Hit Points increase by 5 for the duration. Using a Higher-Level Spell Slot. Each target’s Hit Points increase by 5 for each spell slot level above 2.",
+      "fr": "Choisissez jusqu’à trois créatures à portée. Le maximum de points de vie de chaque cible et ses points de vie actuels augmentent de 5 pour toute la durée. Emplacement de niveau supérieur. Les points de vie de chaque cible augmentent de 5 de plus par niveau d’emplacement au-delà du 2e."
+    },
+    "effect": {
+      "type": "special",
+      "id": "aid"
+    }
+  },
+  {
+    "id": "hold-person",
+    "name": {
+      "en": "Hold Person",
+      "fr": "Immobilisation de personne"
+    },
+    "level": 2,
+    "school": "enchantment",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V, S, M",
+    "material": {
+      "en": "a straight piece of iron",
+      "fr": "un brin de fer"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "cleric",
+      "druid",
+      "wizard"
+    ],
+    "description": {
+      "en": "Choose a Humanoid that you can see within range. The target must succeed on a Wisdom saving throw or have the Paralyzed condition for the duration. At the end of each of its turns, the target repeats the save, ending the spell on itself on a success. Using a Higher-Level Spell Slot. You can target one additional Humanoid for each spell slot level above 2.",
+      "fr": "Choisissez un Humanoïde que vous voyez à portée. La cible doit réussir un jet de sauvegarde de Sagesse sous peine de subir l’état Paralysé pour toute la durée du sort. La cible réitère le JS à la fin de chacun de ses tours et met un terme au sort sur elle-même en cas de réussite. Emplacement de niveau supérieur. Vous pouvez cibler un Humanoïde supplémentaire par niveau d’emplacement au-delà du 2e."
+    },
+    "upcast": {
+      "targets": 1
+    },
+    "effect": {
+      "type": "save",
+      "ability": "wisdom",
+      "condition": "paralyzed",
+      "creatureType": "Humanoid",
+      "repeatSave": true
+    }
+  },
+  {
+    "id": "lesser-restoration",
+    "name": {
+      "en": "Lesser Restoration",
+      "fr": "Restauration partielle"
+    },
+    "level": 2,
+    "school": "abjuration",
+    "castingTime": "bonusAction",
+    "rangeFeet": 0,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "cleric",
+      "druid"
+    ],
+    "description": {
+      "en": "You touch a creature and end one condition on it: Blinded, Deafened, Paralyzed, or Poisoned.",
+      "fr": "Vous touchez physiquement une créature pour mettre fin à un état qui l’affecte parmi : Assourdi, Aveuglé, Empoisonné et Paralysé."
+    },
+    "effect": {
+      "type": "special",
+      "id": "lesser-restoration"
+    }
+  },
+  {
+    "id": "prayer-of-healing",
+    "name": {
+      "en": "Prayer of Healing",
+      "fr": "Prière de guérison"
+    },
+    "level": 2,
+    "school": "abjuration",
+    "castingTime": "tenMinutes",
+    "rangeFeet": 30,
+    "components": "V",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "cleric"
+    ],
+    "description": {
+      "en": "Up to five creatures of your choice who remain within range for the spell’s entire casting gain the benefits of a Short Rest and also regain 2d8 Hit Points. A creature can’t be affected by this spell again until that creature finishes a Long Rest. Using a Higher-Level Spell Slot. The healing increases by 1d8 for each spell slot level above 2.",
+      "fr": "Un maximum de cinq créatures que vous choisissez parmi celles qui restent à portée pendant toute l’incantation reçoivent les bénéfices d’un Repos court et récupèrent chacune 2d8 points de vie. Une créature qui profite de ce sort doit terminer un Repos long pour pouvoir en profiter à nouveau. Emplacement de niveau supérieur. Les soins augmentent de 1d8 par niveau d’emplacement au-delà du 2e."
+    },
+    "upcast": {
+      "dice": "1d8"
+    },
+    "effect": {
+      "type": "heal",
+      "dice": "2d8",
+      "addModifier": false
+    }
+  },
+  {
+    "id": "spiritual-weapon",
+    "name": {
+      "en": "Spiritual Weapon",
+      "fr": "Arme spirituelle"
+    },
+    "level": 2,
+    "school": "evocation",
+    "castingTime": "bonusAction",
+    "rangeFeet": 60,
+    "components": "V, S",
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "cleric"
+    ],
+    "description": {
+      "en": "You create a floating, spectral force that resembles a weapon of your choice and lasts for the duration. The force appears within range in a space of your choice, and you can immediately make one melee spell attack against one creature within 5 feet of the force. On a hit, the target takes Force damage equal to 1d8 plus your spellcasting ability modifier. As a Bonus Action on your later turns, you can move the force up to 20 feet and repeat the attack against a creature within 5 feet of it. Using a Higher-Level Spell Slot. The damage increases by 1d8 for every slot level above 2.",
+      "fr": "Vous créez une arme spectrale et flottante à l’image de l’arme de votre choix, qui persiste pour toute la durée. L’arme apparaît à portée dans l’espace de votre choix et vous pouvez aussitôt effectuer une attaque de sort au corps à corps contre une créature située dans un rayon de 1,50 m de l’arme. Si l’attaque touche, la cible subit des dégâts de force égaux à 1d8 + votre modificateur de caractéristique d’incantation. Par une action Bonus à chaque tour consécutif, vous pouvez déplacer l’arme d’un maximum de 6 m et répéter l’attaque contre une créature située dans un rayon de 1,50 m de l’arme. Emplacement de niveau supérieur. Les dégâts augmentent de 1d8 par niveau d’emplacement au-delà du 2e."
+    },
+    "upcast": {
+      "dice": "1d8"
+    },
+    "effect": {
+      "type": "attack",
+      "melee": true,
+      "damage": "1d8",
+      "damageType": "force",
+      "addModifier": true,
+      "rider": "spiritualWeapon"
+    }
+  },
+  {
+    "id": "silence",
+    "name": {
+      "en": "Silence",
+      "fr": "Silence"
+    },
+    "level": 2,
+    "school": "illusion",
+    "castingTime": "action",
+    "ritual": true,
+    "rangeFeet": 120,
+    "components": "V, S",
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 10 minutes",
+      "fr": "Concentration, jusqu’à 10 minutes"
+    },
+    "lists": [
+      "cleric"
+    ],
+    "description": {
+      "en": "For the duration, no sound can be created within or pass through a 20-foot-radius Sphere centered on a point you choose within range. Any creature or object entirely inside the Sphere has Immunity to Thunder damage, and creatures have the Deafened condition while entirely inside it. Casting a spell that includes a Verbal component is impossible there.",
+      "fr": "Pour toute la durée, nul son ne peut être produit dans une Sphère de 6 m de rayon centrée sur un point que vous choisissez à portée. Les créatures et objets entièrement compris dans la Sphère ont l’Immunité contre les dégâts de tonnerre ; les créatures y subissent l’état Assourdi. Il est impossible de lancer un sort doté d’une composante verbale depuis l’intérieur de cette Sphère."
+    }
+  },
+  {
+    "id": "invisibility",
+    "name": {
+      "en": "Invisibility",
+      "fr": "Invisibilité"
+    },
+    "level": 2,
+    "school": "illusion",
+    "castingTime": "action",
+    "rangeFeet": 0,
+    "components": "V, S, M",
+    "material": {
+      "en": "an eyelash in gum arabic",
+      "fr": "un cil dans de la sève"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 hour",
+      "fr": "Concentration, jusqu’à 1 heure"
+    },
+    "lists": [
+      "wizard"
+    ],
+    "description": {
+      "en": "A creature you touch has the Invisible condition until the spell ends. The spell ends early immediately after the target makes an attack roll, deals damage, or casts a spell. Using a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 2.",
+      "fr": "La créature que vous touchez physiquement reçoit l’état Invisible jusqu’à la fin du sort. Le sort prend fin prématurément si la cible effectue un jet d’attaque, inflige des dégâts ou lance un sort. Emplacement de niveau supérieur. Vous pouvez cibler une créature supplémentaire par niveau d’emplacement au-delà du 2e."
+    },
+    "upcast": {
+      "targets": 1
+    },
+    "effect": {
+      "type": "special",
+      "id": "invisibility"
+    }
+  },
+  {
+    "id": "misty-step",
+    "name": {
+      "en": "Misty Step",
+      "fr": "Foulée brumeuse"
+    },
+    "level": 2,
+    "school": "conjuration",
+    "castingTime": "bonusAction",
+    "components": "V",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "wizard"
+    ],
+    "description": {
+      "en": "Briefly surrounded by silvery mist, you teleport up to 30 feet to an unoccupied space you can see.",
+      "fr": "Une brume argentée vous enveloppe brièvement et vous vous téléportez d’un maximum de 9 m vers un espace inoccupé que vous voyez."
+    },
+    "effect": {
+      "type": "special",
+      "id": "misty-step"
+    }
+  },
+  {
+    "id": "scorching-ray",
+    "name": {
+      "en": "Scorching Ray",
+      "fr": "Rayon ardent"
+    },
+    "level": 2,
+    "school": "evocation",
+    "castingTime": "action",
+    "rangeFeet": 120,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "wizard"
+    ],
+    "description": {
+      "en": "You hurl three fiery rays. You can hurl them at one target within range or at several. Make a ranged spell attack for each ray. On a hit, the target takes 2d6 Fire damage. Using a Higher-Level Spell Slot. You create one additional ray for each spell slot level above 2.",
+      "fr": "Vous projetez trois rayons de flammes. Vous pouvez cibler une seule cible à portée ou bien plusieurs. Effectuez une attaque de sort à distance pour chaque rayon. Une attaque qui touche sa cible lui inflige 2d6 dégâts de feu. Emplacement de niveau supérieur. Vous produisez un rayon supplémentaire par niveau d’emplacement au-delà du 2e."
+    },
+    "upcast": {
+      "count": 1
+    },
+    "effect": {
+      "type": "rays",
+      "count": 3,
+      "damage": "2d6",
+      "damageType": "fire"
+    }
+  },
+  {
+    "id": "shatter",
+    "name": {
+      "en": "Shatter",
+      "fr": "Fracassement"
+    },
+    "level": 2,
+    "school": "evocation",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V, S, M",
+    "material": {
+      "en": "a chip of mica",
+      "fr": "un fragment de mica"
+    },
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "wizard"
+    ],
+    "description": {
+      "en": "A loud noise erupts from a point of your choice within range. Each creature in a 10-foot-radius Sphere centered there makes a Constitution saving throw, taking 3d8 Thunder damage on a failed save or half as much damage on a successful one. A Construct has Disadvantage on the save. A nonmagical object that isn’t being worn or carried also takes the damage if it’s in the spell’s area. Using a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot level above 2.",
+      "fr": "Un vacarme éclate en un point que vous choisissez à portée. Chaque créature prise dans une Sphère de 3 m de rayon centrée sur ce point effectue un jet de sauvegarde de Constitution et subit 3d8 dégâts de tonnerre en cas d’échec, la moitié en cas de réussite. Un Artificiel a le Désavantage à ce JS. Un objet non magique qui n’est porté par personne subit lui aussi les dégâts s’il est dans la zone d’effet du sort. Emplacement de niveau supérieur. Les dégâts augmentent de 1d8 par niveau d’emplacement au-delà du 2e."
+    },
+    "upcast": {
+      "dice": "1d8"
+    },
+    "effect": {
+      "type": "save",
+      "ability": "constitution",
+      "area": "group",
+      "damage": "3d8",
+      "damageType": "thunder",
+      "halfOnSuccess": true
+    }
+  },
+  {
+    "id": "web",
+    "name": {
+      "en": "Web",
+      "fr": "Toile d’araignée"
+    },
+    "level": 2,
+    "school": "conjuration",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V, S, M",
+    "material": {
+      "en": "a bit of spiderweb",
+      "fr": "quelques filandres de toile d’araignée"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 hour",
+      "fr": "Concentration, jusqu’à 1 heure"
+    },
+    "lists": [
+      "wizard"
+    ],
+    "description": {
+      "en": "You conjure a mass of sticky webbing in a 20-foot Cube within range; it is Difficult Terrain and Lightly Obscured (it collapses at the start of your next turn unless anchored or layered on a surface). The first time a creature enters the webs on a turn or starts its turn there, it must succeed on a Dexterity saving throw or have the Restrained condition while in the webs or until it breaks free, by taking an action to make a Strength (Athletics) check against your spell save DC. The webs are flammable.",
+      "fr": "Vous invoquez une masse gluante de fils d’araignée qui remplit un Cube de 6 m à portée ; elle constitue un Terrain difficile et la Visibilité y est réduite (elle s’effondre au début de votre tour suivant si elle n’est ni fixée ni posée sur une surface). Quand une créature pénètre pour la première fois d’un tour dans la toile ou qu’elle y commence son tour, elle doit réussir un jet de sauvegarde de Dextérité sous peine de subir l’état Entravé tant qu’elle reste dans la toile et ne s’en est pas libérée, par une action et un test de Force (Athlétisme) contre le DD de sauvegarde de vos sorts. La toile est inflammable."
+    },
+    "effect": {
+      "type": "save",
+      "ability": "dexterity",
+      "area": "group",
+      "condition": "restrained"
+    }
+  },
+  {
+    "id": "knock",
+    "name": {
+      "en": "Knock",
+      "fr": "Déblocage"
+    },
+    "level": 2,
+    "school": "transmutation",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "wizard"
+    ],
+    "description": {
+      "en": "Choose an object that you can see within range: a door, a box, a chest, a set of manacles, a padlock, or another object that contains a mundane or magical means that prevents access. A target held shut by a mundane lock or that is stuck or barred becomes unlocked, unstuck, or unbarred (only one lock if it has several); Arcane Lock is suppressed for 10 minutes. When you cast the spell, a loud knock, audible up to 300 feet away, emanates from the target.",
+      "fr": "Choisissez un objet que vous voyez à portée : une porte, une boîte, un coffre, des menottes, un cadenas ou autre objet muni d’un système de fermeture, magique ou non. Une cible verrouillée par une serrure ordinaire, barrée ou coincée est aussitôt déverrouillée, débloquée ou décoincée (un seul verrou si elle en a plusieurs) ; un verrou magique est réprimé pendant 10 minutes. À l’incantation du sort, un cognement sonore audible à 90 m émane de la cible."
+    }
   }
 ]

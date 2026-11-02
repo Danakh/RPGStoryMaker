@@ -43,10 +43,26 @@ public sealed record CastPlan(CharacterSpell Spell, CastCost Cost, int SlotLevel
 public static class Spellcasting
 {
     /// <summary>Spells whose effect lasts and is tracked on the sheet once cast.</summary>
-    public static readonly IReadOnlySet<string> LastingEffects = new HashSet<string> { "bless", "shield-of-faith", "mage-armor", "guidance", "resistance", "sanctuary", "shillelagh" };
+    public static readonly IReadOnlySet<string> LastingEffects = new HashSet<string>
+        { "bless", "shield-of-faith", "mage-armor", "guidance", "resistance", "sanctuary", "shillelagh", "aid", "invisibility", "spiritual-weapon" };
 
-    /// <summary>Lasting effects that survive a Short Rest and the end of a fight (Mage Armor: 8 hours).</summary>
-    public static readonly IReadOnlySet<string> LongEffects = new HashSet<string> { "mage-armor" };
+    /// <summary>Lasting effects that survive a Short Rest and the end of a fight (Mage Armor, Aid: 8 hours).</summary>
+    public static readonly IReadOnlySet<string> LongEffects = new HashSet<string> { "mage-armor", "aid" };
+
+    /// <summary>Aid: Hit Point maximum and current Hit Points increased by 5 (a level 2 slot; higher slots need level 5 characters).</summary>
+    public const int AidHitPoints = 5;
+
+    /// <summary>Conditions Lesser Restoration ends, in the order it picks one.</summary>
+    public static readonly IReadOnlyList<Conditions.Condition> RestorableConditions =
+        [Conditions.Condition.Paralyzed, Conditions.Condition.Poisoned, Conditions.Condition.Blinded, Conditions.Condition.Deafened];
+
+    /// <summary>Id of the lasting effect a spell leaves (its id), or null: special effects of <see cref="LastingEffects"/>, Spiritual Weapon.</summary>
+    public static string? LastingEffect(SpellDefinition spell) => spell.Effect switch
+    {
+        SpellSpecialEffect special when LastingEffects.Contains(special.Id) => spell.Id,
+        SpellAttackEffect { Rider: "spiritualWeapon" } => spell.Id,
+        _ => null,
+    };
 
     /// <summary>A spell of the catalog by id or name in either language (case, accents and spacing ignored).</summary>
     public static SpellDefinition? Find(RulesCatalog catalog, string? text)
@@ -120,8 +136,8 @@ public static class Spellcasting
         var spell = plan.Spell.Spell;
         if (spell.Concentration)
             sheet = EndConcentration(sheet);
-        if (spell.Effect is SpellSpecialEffect special && LastingEffects.Contains(special.Id) && !sheet.ActiveSpells.Contains(spell.Id))
-            sheet = sheet with { ActiveSpells = [.. sheet.ActiveSpells, spell.Id] };
+        if (LastingEffect(spell) is { } effect && !sheet.ActiveSpells.Contains(effect))
+            sheet = sheet with { ActiveSpells = [.. sheet.ActiveSpells, effect] };
         return sheet;
     }
 

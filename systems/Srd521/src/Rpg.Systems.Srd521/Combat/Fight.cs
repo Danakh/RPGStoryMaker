@@ -71,7 +71,8 @@ public sealed partial class Fight
     public int ExperienceEarned => Enemies.Where(e => e.Dead).Sum(e => e.Monster!.Experience);
 
     /// <summary>The character sheet with the combat's consequences: hit points, conditions, expended uses.</summary>
-    public CharacterSheet ResultingSheet => _sheet.WithConditions(Player.Conditions) with
+    // Invisible comes only from the Invisibility spell, tracked in ActiveSpells (it ends with the fight).
+    public CharacterSheet ResultingSheet => _sheet.WithConditions(Player.Conditions.Without(Condition.Invisible)) with
     {
         CurrentHitPoints = Player.HitPoints,
         TemporaryHitPoints = Player.TemporaryHitPoints,
@@ -135,7 +136,7 @@ public sealed partial class Fight
             MaxHitPoints = stats.MaxHitPoints,
             TemporaryHitPoints = _sheet.TemporaryHitPoints,
             ArmorClass = stats.ArmorClass.Total,
-            Conditions = _sheet.Conditions,
+            Conditions = _sheet.ActiveSpells.Contains("invisibility") ? _sheet.Conditions.With(Condition.Invisible) : _sheet.Conditions,
             InitiativeModifier = stats.InitiativeModifier,
         };
         if (Player.HitPoints == 0)
@@ -296,6 +297,7 @@ public sealed partial class Fight
     private void FinishTurn()
     {
         var c = Current;
+        EndTurnSpells(c);
         if (c.VexTargetId is not null && --c.VexTurns <= 0)
             c.VexTargetId = null;
 
@@ -802,6 +804,8 @@ public sealed partial class Fight
             setup.AddModifier(new("Bénédiction", "Bless"), _random.NextInt(1, 4));
         var result = D20TestResolver.Resolve(setup, _random);
         target.GuidedUntilTurn = -1;
+        if (attacker.IsPlayer)
+            EndInvisibility();
         bool hit = !result.AutoFailed && (result.Natural == 20 || (result.Natural != 1 && result.Total >= target.ArmorClass));
         if (hit && target.IsPlayer && !attacker.IsPlayer && TryShield(result.Total, result.Natural == 20))
             hit = result.Total >= target.ArmorClass;
@@ -1032,6 +1036,8 @@ public sealed partial class Fight
         var (adjusted, note) = AdjustForDefenses(target, amount, type);
         if (target.IsPlayer)
             adjusted = OnPlayerDamaged(adjusted);
+        if (attacker.IsPlayer && adjusted > 0)
+            EndInvisibility();
         int before = target.HitPoints;
         int absorbed = Math.Min(target.TemporaryHitPoints, adjusted);
         target.TemporaryHitPoints -= absorbed;

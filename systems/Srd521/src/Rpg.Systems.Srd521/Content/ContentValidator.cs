@@ -66,7 +66,7 @@ public static class ContentValidator
                         errors.Add($"{context}: {g.ChoiceId} offers fewer skills than choices.");
                         break;
                     case SpellChoiceGrant g:
-                        if (catalog.SpellsOf(g.List, g.Level).Count() < g.Count)
+                        if (catalog.Spells.Values.Count(g.Offers) < g.Count)
                             errors.Add($"{context}: {g.ChoiceId} offers fewer {g.List} spells of level {g.Level} than choices.");
                         spellChoiceReferences.Add((g.FromChoice, context));
                         spellChoiceReferences.Add((g.AbilityChoiceId, context));
@@ -188,7 +188,8 @@ public static class ContentValidator
     private static readonly string[] SpellLists = ["cleric", "druid", "wizard"];
 
     private static readonly string[] SpecialSpellEffects =
-        ["bless", "shield-of-faith", "mage-armor", "shield", "guidance", "resistance", "sanctuary", "shillelagh", "stabilize", "sleep", "command", "goodberry"];
+        ["bless", "shield-of-faith", "mage-armor", "shield", "guidance", "resistance", "sanctuary", "shillelagh", "stabilize", "sleep", "command", "goodberry",
+         "aid", "lesser-restoration", "invisibility", "misty-step"];
 
     private static void CheckSpell(SpellDefinition spell, List<string> errors)
     {
@@ -205,7 +206,7 @@ public static class ContentValidator
         {
             case SpellAttackEffect e:
                 TryParseDice(e.Damage, context, errors);
-                if (e.Rider is not (null or "advantageNextAttack" or "noOpportunityAttacks" or "slow10"))
+                if (e.Rider is not (null or "advantageNextAttack" or "noOpportunityAttacks" or "slow10" or "spiritualWeapon"))
                     errors.Add($"{context}: unknown attack rider \"{e.Rider}\".");
                 break;
             case SpellSaveEffect e:
@@ -215,11 +216,18 @@ public static class ContentValidator
                     errors.Add($"{context}: damage and damage type go together.");
                 if (e.Damage is null && e.Condition is null)
                     errors.Add($"{context}: a saving throw spell needs damage or a condition.");
+                if (e.RepeatSave && e.Condition is null)
+                    errors.Add($"{context}: a repeated save needs a condition to end.");
+                if (e.CreatureType is not (null or "Humanoid" or "Undead" or "Beast"))
+                    errors.Add($"{context}: unknown creature type \"{e.CreatureType}\".");
                 break;
             case SpellHealEffect e:
                 TryParseDice(e.Dice, context, errors);
                 break;
             case SpellMissilesEffect e:
+                TryParseDice(e.Damage, context, errors);
+                break;
+            case SpellRaysEffect e:
                 TryParseDice(e.Damage, context, errors);
                 break;
             case SpellSpecialEffect e when !SpecialSpellEffects.Contains(e.Id):

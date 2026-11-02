@@ -25,6 +25,7 @@ public static class SpellText
         SpellCastingTime.BonusAction => new("action Bonus", "Bonus Action"),
         SpellCastingTime.Reaction => new("Réaction", "Reaction"),
         SpellCastingTime.Minute => new("1 minute", "1 minute"),
+        SpellCastingTime.TenMinutes => new("10 minutes", "10 minutes"),
         _ => throw new ArgumentOutOfRangeException(nameof(time)),
     };
 

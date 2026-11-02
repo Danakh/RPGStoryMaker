@@ -41,7 +41,7 @@ public sealed partial class Fight
     /// <summary>Within 30 feet of the player character: in melee or near.</summary>
     private static bool Within30Feet(Combatant enemy) => enemy.Range is CombatRange.Melee or CombatRange.Near;
 
-    private static bool IsUndead(Combatant c) => c.Monster?.Type.English.Contains("Undead", StringComparison.OrdinalIgnoreCase) == true;
+    private static bool IsUndead(Combatant c) => c.Monster?.IsOfType("Undead") == true;
 
     private (Characters.LimitedUse Feature, Combatant? Target) PrepareChannel(string? targetId, bool spark)
     {

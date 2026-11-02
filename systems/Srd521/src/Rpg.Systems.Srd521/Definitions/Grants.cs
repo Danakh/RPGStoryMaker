@@ -173,8 +173,15 @@ public sealed record SpellcastingAbilityChoiceGrant(string ChoiceId, LocalizedTe
 /// <param name="AbilityChoiceId">Spellcasting ability chosen by a <see cref="SpellcastingAbilityChoiceGrant"/>; else the class's (<see cref="SpellcastingGrant"/> of the list).</param>
 /// <param name="FreeCast">Magic Initiate: each chosen spell can also be cast once per Long Rest without a spell slot.</param>
 /// <param name="FromSpellbook">The spells are chosen among the whole spellbook (every <see cref="Spellbook"/> choice), once it is complete.</param>
+/// <param name="UpToLevel">Spells of levels 1 to <see cref="Level"/> (not cantrips), instead of exactly <see cref="Level"/>.</param>
 public sealed record SpellChoiceGrant(string ChoiceId, LocalizedText Prompt, int Count, string List, int Level,
-    bool Spellbook = false, string? FromChoice = null, string? AbilityChoiceId = null, bool FreeCast = false, bool FromSpellbook = false) : ChoiceGrant(ChoiceId, Prompt, Count);
+    bool Spellbook = false, string? FromChoice = null, string? AbilityChoiceId = null, bool FreeCast = false, bool FromSpellbook = false,
+    bool UpToLevel = false) : ChoiceGrant(ChoiceId, Prompt, Count)
+{
+    /// <summary>Whether <paramref name="spell"/> has the list and level this choice offers (other conditions aside).</summary>
+    public bool Offers(SpellDefinition spell) =>
+        spell.Lists.Contains(List) && (UpToLevel ? spell.Level >= 1 && spell.Level <= Level : spell.Level == Level);
+}
 
 public sealed record ChoiceOption(string Id, LocalizedText Name, LocalizedText? Description = null)
 {

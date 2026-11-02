@@ -86,6 +86,9 @@ public sealed record MonsterDefinition
     /// <summary>Size, type and alignment line, e.g. "Small Fey (Goblinoid), Chaotic Neutral".</summary>
     public required LocalizedText Type { get; init; }
     public required Size Size { get; init; }
+
+    /// <summary>Whether the creature type of <see cref="Type"/> is <paramref name="type"/> (English name: "Undead", "Humanoid"…).</summary>
+    public bool IsOfType(string type) => Type.English.Contains(type, StringComparison.OrdinalIgnoreCase);
     public required int ArmorClass { get; init; }
     public required int HitPoints { get; init; }
     /// <summary>E.g. "3d6", "2d8+2".</summary>

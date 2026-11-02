@@ -8,7 +8,7 @@ namespace Rpg.Systems.Srd521.Definitions;
 
 public enum SpellSchool { Abjuration, Conjuration, Divination, Enchantment, Evocation, Illusion, Necromancy, Transmutation }
 
-public enum SpellCastingTime { Action, BonusAction, Reaction, Minute }
+public enum SpellCastingTime { Action, BonusAction, Reaction, Minute, TenMinutes }
 
 /// <summary>A spell of the SRD (content: spells.json). Only the spells the game needs so far are in the catalog.</summary>
 public sealed record SpellDefinition
@@ -63,6 +63,7 @@ public sealed record SpellUpcast(string? Dice = null, int Count = 0, int Targets
 [JsonDerivedType(typeof(SpellSaveEffect), "save")]
 [JsonDerivedType(typeof(SpellHealEffect), "heal")]
 [JsonDerivedType(typeof(SpellMissilesEffect), "missiles")]
+[JsonDerivedType(typeof(SpellRaysEffect), "rays")]
 [JsonDerivedType(typeof(SpellSpecialEffect), "special")]
 public abstract record SpellEffect;
 
@@ -79,16 +80,20 @@ public enum SpellArea
 
 /// <summary>Spell attack roll (ranged or melee) dealing damage, with an optional rider on a hit.</summary>
 /// <param name="Scaling">Cantrip damage dice increase at levels 5, 11 and 17.</param>
-/// <param name="Rider">"advantageNextAttack" (Guiding Bolt), "noOpportunityAttacks" (Shocking Grasp), "slow10" (Ray of Frost).</param>
-public sealed record SpellAttackEffect(bool Melee, string Damage, DamageType DamageType, bool Scaling = false, string? Rider = null) : SpellEffect
+/// <param name="Rider">"advantageNextAttack" (Guiding Bolt), "noOpportunityAttacks" (Shocking Grasp), "slow10" (Ray of Frost),
+/// "spiritualWeapon" (Spiritual Weapon: a force within the spell's range attacks, again as a Bonus Action on later turns).</param>
+/// <param name="AddModifier">The spellcasting ability modifier is added to the damage.</param>
+public sealed record SpellAttackEffect(bool Melee, string Damage, DamageType DamageType, bool Scaling = false, string? Rider = null, bool AddModifier = false) : SpellEffect
 {
     [JsonIgnore] public DiceExpression Dice => DiceExpression.Parse(Damage);
 }
 
 /// <summary>A saving throw against the caster's spell save DC: damage (half on a success if <see cref="HalfOnSuccess"/>) and/or a condition on a failure.</summary>
 /// <param name="Push">Thunderwave: creatures failing the save are pushed away (melee → near).</param>
+/// <param name="CreatureType">Only creatures of this type can be targeted (Hold Person: "Humanoid"), see <see cref="MonsterDefinition.IsOfType"/>.</param>
+/// <param name="RepeatSave">The target repeats the save at the end of each of its turns, ending the condition on a success.</param>
 public sealed record SpellSaveEffect(Ability Ability, SpellArea Area = SpellArea.Single, string? Damage = null, DamageType? DamageType = null,
-    bool HalfOnSuccess = false, bool Scaling = false, Condition? Condition = null, bool Push = false) : SpellEffect;
+    bool HalfOnSuccess = false, bool Scaling = false, Condition? Condition = null, bool Push = false, string? CreatureType = null, bool RepeatSave = false) : SpellEffect;
 
 /// <summary>Healing: dice plus the spellcasting ability modifier.</summary>
 public sealed record SpellHealEffect(string Dice, bool AddModifier = true) : SpellEffect;
@@ -96,5 +101,11 @@ public sealed record SpellHealEffect(string Dice, bool AddModifier = true) : Spe
 /// <summary>Darts that hit automatically (Magic Missile).</summary>
 public sealed record SpellMissilesEffect(int Count, string Damage, DamageType DamageType) : SpellEffect;
 
-/// <summary>An effect with its own rules in the engine, by id: "bless", "shield-of-faith", "mage-armor", "shield", "guidance", "sanctuary", "shillelagh", "stabilize", "sleep", "command", "goodberry".</summary>
+/// <summary>Rays, each with its own ranged spell attack (Scorching Ray); once the target is down, the next ones go to the nearest enemy in range.</summary>
+public sealed record SpellRaysEffect(int Count, string Damage, DamageType DamageType) : SpellEffect;
+
+/// <summary>
+/// An effect with its own rules in the engine, by id: "bless", "shield-of-faith", "mage-armor", "shield", "guidance", "sanctuary",
+/// "shillelagh", "stabilize", "sleep", "command", "goodberry", "aid", "lesser-restoration", "invisibility", "misty-step".
+/// </summary>
 public sealed record SpellSpecialEffect(string Id) : SpellEffect;

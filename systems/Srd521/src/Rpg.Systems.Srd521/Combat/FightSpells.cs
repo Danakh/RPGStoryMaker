@@ -19,13 +19,13 @@ public sealed partial class Fight
 {
     /// <summary>Spells the player character could cast in a fight (cantrips and prepared spells with a combat effect).</summary>
     public IReadOnlyList<CharacterSpell> CombatSpells() =>
-        Stats().Spells.Where(s => s.Spell.Effect is not null && s.Spell.CastingTime != SpellCastingTime.Reaction
+        Stats().Spells.Where(s => s.Spell.Effect is not null && s.Spell.CastingTime is SpellCastingTime.Action or SpellCastingTime.BonusAction
             && s.Spell.Effect is not SpellSpecialEffect { Id: "stabilize" or "goodberry" or "guidance" }).ToList();
 
     /// <summary>Whether the spell needs an enemy target (attacks, single or group saves, Magic Missile).</summary>
     public static bool NeedsTarget(SpellDefinition spell) => spell.Effect switch
     {
-        SpellAttackEffect or SpellMissilesEffect => true,
+        SpellAttackEffect or SpellMissilesEffect or SpellRaysEffect => true,
         SpellSaveEffect save => save.Area != SpellArea.Melee,
         SpellSpecialEffect { Id: "command" or "sleep" } => true,
         _ => false,
@@ -69,7 +69,7 @@ public sealed partial class Fight
             throw new LocalizedException("Seul le personnage lance des sorts.", "Only the character casts spells.");
         var spell = Spellcasting.Find(_catalog, spellId)
             ?? throw new LocalizedException($"Sort inconnu : « {spellId} ».", $"Unknown spell: \"{spellId}\".");
-        if (spell.CastingTime is SpellCastingTime.Reaction or SpellCastingTime.Minute)
+        if (spell.CastingTime is SpellCastingTime.Reaction or SpellCastingTime.Minute or SpellCastingTime.TenMinutes)
             throw new LocalizedException(LocalizedText.Create(l => l.Pick(
                 $"{spell.Name[l]} ne se lance pas ainsi en combat{(spell.CastingTime == SpellCastingTime.Reaction ? " (Réaction automatique)" : "")}.",
                 $"{spell.Name[l]} is not cast this way in a fight{(spell.CastingTime == SpellCastingTime.Reaction ? " (automatic Reaction)" : "")}.")));
@@ -96,11 +96,24 @@ public sealed partial class Fight
             target = Find(targetId);
             if (target.Dead || target.IsPlayer)
                 throw new LocalizedException("Cible invalide.", "Invalid target.");
-            int range = spell.Effect is SpellAttackEffect { Melee: true } ? 5 : spell.RangeFeet ?? 0;
+            int range = spell.Effect is SpellAttackEffect { Melee: true, Rider: not "spiritualWeapon" } ? 5 : spell.RangeFeet ?? 0;
             if (target.Range.Feet() > Math.Max(range, 5))
                 throw new LocalizedException(LocalizedText.Create(l => l.Pick(
                     $"{target.Name[l]} est hors de portée de {spell.Name[l]} ({SpellText.Range(spell)[l]}).",
                     $"{target.Name[l]} is out of range of {spell.Name[l]} ({SpellText.Range(spell)[l]}).")));
+            if (spell.Effect is SpellSaveEffect { CreatureType: { } type } && target.Monster?.IsOfType(type) != true)
+                throw new LocalizedException(LocalizedText.Create(l => l.Pick(
+                    $"{spell.Name[l]} ne fonctionne que sur un {CreatureTypeName(type)[l]} : {target.Name[l]} n’en est pas un.",
+                    $"{spell.Name[l]} only works on a {CreatureTypeName(type)[l]}: {target.Name[l]} is not one.")));
+        }
+        else if (spell.Effect is SpellSpecialEffect { Id: "lesser-restoration" } && !Spellcasting.RestorableConditions.Any(pc.Conditions.Has))
+        {
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{pc.Name[l]} n’a aucun état que {spell.Name[l]} puisse guérir.",
+                $"{pc.Name[l]} has no condition {spell.Name[l]} can end.")));
+        }
+        else if (spell.Effect is SpellSpecialEffect { Id: "misty-step" } && Enemies.Where(e => !e.Dead).All(e => e.Range == CombatRange.Far))
+        {
+            throw new LocalizedException("Tous les adversaires sont déjà loin.", "Every enemy is already far away.");
         }
         else if (spell.Effect is SpellSaveEffect { Area: SpellArea.Melee } && !Enemies.Any(e => !e.Dead && e.Range == CombatRange.Melee))
         {
@@ -129,6 +142,7 @@ public sealed partial class Fight
             pc.SlotSpentTurn = _turnCounter;
 
         bool hadConcentration = ConcentrationSpell() is not null;
+        bool hadAid = HasEffect("aid");
         _sheet = Spellcasting.Cast(_sheet, plan);
         if (spell.Concentration && hadConcentration)
             ClearConcentrationConditions();
@@ -137,6 +151,11 @@ public sealed partial class Fight
 
         int ability = Stats().AbilityModifier(plan.Spell.Ability);
         int dc = Stats().SpellSaveDc(plan.Spell.Ability);
+        if (spell.Effect is SpellSpecialEffect { Id: "aid" } && !hadAid)
+        {
+            pc.MaxHitPoints = Stats().MaxHitPoints;
+            pc.HitPoints += Spellcasting.AidHitPoints;
+        }
         switch (spell.Effect)
         {
             case SpellAttackEffect attack:
@@ -144,6 +163,9 @@ public sealed partial class Fight
                 break;
             case SpellMissilesEffect missiles:
                 Missiles(pc, plan, missiles, target!);
+                break;
+            case SpellRaysEffect rays:
+                Rays(pc, plan, rays, target!);
                 break;
             case SpellHealEffect heal:
             {
@@ -162,6 +184,9 @@ public sealed partial class Fight
                 SpecialSpell(pc, plan, special.Id, dc, target);
                 break;
         }
+        // Invisibility ends right after the character casts another spell.
+        if (spell.Effect is not SpellSpecialEffect { Id: "invisibility" })
+            EndInvisibility();
         RefreshPlayerArmorClass();
         CheckOutcome();
     }
@@ -184,7 +209,11 @@ public sealed partial class Fight
     internal AttackOption SpellAttackOption(CharacterSpell known, int extraLevels)
     {
         var spell = known.Spell;
-        var attack = (SpellAttackEffect)spell.Effect!;
+        var attack = spell.Effect switch
+        {
+            SpellRaysEffect rays => new SpellAttackEffect(false, rays.Damage, rays.DamageType),
+            _ => (SpellAttackEffect)spell.Effect!,
+        };
         return new AttackOption
         {
             Id = "spell:" + spell.Id,
@@ -202,7 +231,7 @@ public sealed partial class Fight
                 return setup;
             },
             DamageDice = ScaledDice(spell, SpellUpcast.AddDice(attack.Damage, spell.Upcast?.Dice, extraLevels)),
-            DamageBonus = 0,
+            DamageBonus = attack.AddModifier ? Stats().AbilityModifier(known.Ability) : 0,
             DamageType = attack.DamageType,
             SpellId = spell.Id,
         };
@@ -241,6 +270,10 @@ public sealed partial class Fight
                 Say(LocalizedText.Create(l => l.Pick($"  {name[l]} : Vitesse de {target.Name[l]} réduite de {RulesText.Distance(10, l)}.",
                     $"  {name[l]}: {target.Name[l]}’s Speed is reduced by {RulesText.Distance(10, l)}.")));
                 break;
+            case "spiritualWeapon":
+                Say(LocalizedText.Create(l => l.Pick($"  {name[l]} : par une action Bonus aux tours suivants, l’arme attaque de nouveau (Concentration).",
+                    $"  {name[l]}: as a Bonus Action on later turns, the weapon attacks again (Concentration).")));
+                break;
             case "noOpportunityAttacks":
                 target.ReactionUsed = true;
                 Say(LocalizedText.Create(l => l.Pick($"  {name[l]} : {target.Name[l]} ne peut pas faire d’attaque d’Opportunité avant son prochain tour.",
@@ -260,6 +293,30 @@ public sealed partial class Fight
         var detail = LocalizedText.Create(l => string.Join(" + ", rolls.Select(r => $"{dice}[{string.Join(", ", r.Terms.SelectMany(t => t.Dice).Select(d => d.Value))}]")));
         Damage(pc, SpellSource(known.Spell, missiles.DamageType), target, total, missiles.DamageType, critical: false, detail);
     }
+
+    private void Rays(Combatant pc, CastPlan plan, SpellRaysEffect rays, Combatant target)
+    {
+        EndSanctuary(pc);
+        var option = SpellAttackOption(plan.Spell, plan.ExtraLevels);
+        int count = rays.Count + (plan.Spell.Spell.Upcast?.Count ?? 0) * plan.ExtraLevels;
+        int range = plan.Spell.Spell.RangeFeet ?? 0;
+        for (int i = 0; i < count && !IsOver; i++)
+        {
+            if (target.Dead && Enemies.Where(e => !e.Dead && e.Range.Feet() <= range).OrderBy(e => e.Range).FirstOrDefault() is not { } next)
+                break;
+            else if (target.Dead)
+                target = Enemies.Where(e => !e.Dead && e.Range.Feet() <= range).OrderBy(e => e.Range).First();
+            ResolveAttack(pc, option, target, AttackKind.Normal);
+        }
+    }
+
+    private static LocalizedText CreatureTypeName(string type) => type switch
+    {
+        "Humanoid" => new("Humanoïde", "Humanoid"),
+        "Undead" => new("Mort-vivant", "Undead"),
+        "Beast" => new("Bête", "Beast"),
+        _ => LocalizedText.Invariant(type),
+    };
 
     private void SaveSpell(Combatant pc, CastPlan plan, SpellSaveEffect save, int dc, Combatant? target)
     {
@@ -299,6 +356,8 @@ public sealed partial class Fight
                 Inflict(t, condition, spell.Name);
                 if (spell.Concentration)
                     t.SpellConditions = [.. t.SpellConditions, condition.ToString()];
+                if (save.RepeatSave)
+                    t.HoldDc = dc;
             }
             if (save.Push && t.Range == CombatRange.Melee)
             {
@@ -316,8 +375,10 @@ public sealed partial class Fight
     {
         int extra = (plan.Spell.Spell.Upcast?.Targets ?? 0) * plan.ExtraLevels;
         int range = Math.Max(plan.Spell.Spell.RangeFeet ?? 0, 5);
+        var type = (plan.Spell.Spell.Effect as SpellSaveEffect)?.CreatureType;
         return extra == 0 ? [target]
-            : [target, .. Enemies.Where(e => e != target && !e.Dead && e.Range.Feet() <= range).OrderBy(e => e.Range.Feet()).Take(extra)];
+            : [target, .. Enemies.Where(e => e != target && !e.Dead && e.Range.Feet() <= range && (type is null || e.Monster?.IsOfType(type) == true))
+                .OrderBy(e => e.Range.Feet()).Take(extra)];
     }
 
     private void SpecialSpell(Combatant pc, CastPlan plan, string id, int dc, Combatant? target)
@@ -344,6 +405,30 @@ public sealed partial class Fight
                 break;
             case "shillelagh":
                 Say(Line("gourdin ou bâton : caractéristique d’incantation, dé de dégâts d8.", "club or quarterstaff: spellcasting ability, d8 damage die."));
+                break;
+            case "aid":
+                Say(LocalizedText.Create(l => $"  {spell.Name[l]}{l.Pick(" : ", ": ")}"
+                    + l.Pick($"+{Spellcasting.AidHitPoints} PV maximum et actuels pendant 8 heures ({pc.HitPoints}/{pc.MaxHitPoints}).",
+                        $"+{Spellcasting.AidHitPoints} maximum and current HP for 8 hours ({pc.HitPoints}/{pc.MaxHitPoints}).")));
+                break;
+            case "lesser-restoration":
+            {
+                var condition = Spellcasting.RestorableConditions.First(pc.Conditions.Has);
+                pc.Conditions = pc.Conditions.Without(condition);
+                Say(LocalizedText.Create(l => $"  {spell.Name[l]}{l.Pick(" : ", ": ")}" + l.Pick($"fin de l’état {RulesText.Name(condition)[l]}.", $"the {RulesText.Name(condition)[l]} condition ends.")));
+                break;
+            }
+            case "invisibility":
+                pc.Conditions = pc.Conditions.With(Condition.Invisible);
+                Say(Line("Invisible (Concentration) ; le sort prend fin après un jet d’attaque, des dégâts infligés ou un autre sort.",
+                    "Invisible (Concentration); the spell ends after an attack roll, dealing damage or casting another spell."));
+                break;
+            case "misty-step":
+                // A 30-foot teleport: one band farther from every enemy, without Opportunity Attacks.
+                foreach (var enemy in Enemies.Where(e => !e.Dead))
+                    enemy.Range = (CombatRange)Math.Min((int)CombatRange.Far, (int)enemy.Range + 1);
+                Say(Line($"téléportation à {RulesText.Distance(30, Language.French)}, plus loin de chaque adversaire (sans attaque d’Opportunité).",
+                    $"teleport up to {RulesText.Distance(30, Language.English)}, farther from every enemy (no Opportunity Attacks)."));
                 break;
             case "command":
                 foreach (var t in WithExtraTargets(plan, target!))
@@ -396,6 +481,8 @@ public sealed partial class Fight
             return;
         _sheet = Spellcasting.EndConcentration(_sheet, _catalog);
         ClearConcentrationConditions();
+        if (spell.Id == "invisibility")
+            Player.Conditions = Player.Conditions.Without(Condition.Invisible);
         RefreshPlayerArmorClass();
         Say(LocalizedText.Create(l => l.Pick($"  {Player.Name[l]} perd sa concentration ({why[l]}) : {spell.Name[l]} prend fin.",
             $"  {Player.Name[l]} loses concentration ({why[l]}): {spell.Name[l]} ends.")));
@@ -408,6 +495,7 @@ public sealed partial class Fight
             foreach (var condition in enemy.SpellConditions)
                 enemy.Conditions = enemy.Conditions.Without(Enum.Parse<Condition>(condition));
             enemy.SpellConditions = [];
+            enemy.HoldDc = 0;
             if (enemy.SleepStage > 0)
                 WakeUp(enemy);
         }
@@ -418,6 +506,77 @@ public sealed partial class Fight
         c.SleepStage = 0;
         c.Conditions = c.Conditions.Without(Condition.Incapacitated).Without(Condition.Unconscious);
         Say(LocalizedText.Create(l => l.Pick($"  {c.Name[l]} se réveille.", $"  {c.Name[l]} wakes up.")));
+    }
+
+    /// <summary>Invisibility ends right after the character makes an attack roll, deals damage or casts a spell.</summary>
+    internal void EndInvisibility()
+    {
+        if (!HasEffect("invisibility"))
+            return;
+        _sheet = Spellcasting.EndEffect(_sheet, "invisibility");
+        Player.Conditions = Player.Conditions.Without(Condition.Invisible);
+        Say(new("  Invisibilité prend fin.", "  Invisibility ends."));
+    }
+
+    /// <summary>End of a combatant's turn: a creature held by Hold Person repeats its Wisdom save.</summary>
+    internal void EndTurnSpells(Combatant c)
+    {
+        if (c.HoldDc <= 0 || c.Dead || !c.Conditions.Has(Condition.Paralyzed))
+            return;
+        var result = RollSave(c, Ability.Wisdom, c.HoldDc, Condition.Paralyzed);
+        Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, SaveLabel(c, Ability.Wisdom))[l] + l.Pick(" (Immobilisation de personne)", " (Hold Person)")));
+        if (result.Success != true)
+            return;
+        c.HoldDc = 0;
+        c.Conditions = c.Conditions.Without(Condition.Paralyzed);
+        c.SpellConditions = c.SpellConditions.Where(x => x != nameof(Condition.Paralyzed)).ToList();
+        Say(LocalizedText.Create(l => l.Pick($"  {c.Name[l]} n’est plus paralysé.", $"  {c.Name[l]} is no longer paralyzed.")));
+    }
+
+    // ───────────── Spiritual Weapon ─────────────
+
+    private CharacterSpell? SpiritualWeaponSpell() =>
+        HasEffect("spiritual-weapon") ? Stats().Spells.FirstOrDefault(s => s.Spell.Effect is SpellAttackEffect { Rider: "spiritualWeapon" }) : null;
+
+    /// <summary>Null when the Spiritual Weapon can attack <paramref name="targetId"/> (or any enemy) now, as a Bonus Action.</summary>
+    public LocalizedText? CanSpiritualWeapon(string? targetId)
+    {
+        try
+        {
+            PrepareSpiritualWeapon(targetId);
+            return null;
+        }
+        catch (LocalizedException ex)
+        {
+            return ex.Text;
+        }
+    }
+
+    private (CharacterSpell Known, Combatant Target) PrepareSpiritualWeapon(string? targetId)
+    {
+        EnsureCanAct();
+        var pc = Current;
+        if (!pc.IsPlayer || SpiritualWeaponSpell() is not { } known)
+            throw new LocalizedException("Aucune arme spirituelle en jeu.", "No Spiritual Weapon in play.");
+        if (pc.BonusActionUsed)
+            throw new LocalizedException("L’action Bonus de ce tour est déjà utilisée.", "This turn’s Bonus Action is already used.");
+        var target = targetId is null ? Enemies.Where(e => !e.Dead).OrderBy(e => e.Range).ThenBy(e => e.HitPoints).FirstOrDefault() : Find(targetId);
+        if (target is null || target.Dead || target.IsPlayer)
+            throw new LocalizedException("Cible invalide.", "Invalid target.");
+        if (target.Range.Feet() > (known.Spell.RangeFeet ?? 0))
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{target.Name[l]} est trop loin de l’arme spirituelle.", $"{target.Name[l]} is too far from the Spiritual Weapon.")));
+        return (known, target);
+    }
+
+    /// <summary>The Spiritual Weapon moves and attacks again (Bonus Action on a later turn).</summary>
+    public void SpiritualWeapon(string? targetId = null)
+    {
+        var (known, target) = PrepareSpiritualWeapon(targetId);
+        var pc = Current;
+        pc.BonusActionUsed = true;
+        EndSanctuary(pc);
+        ResolveAttack(pc, SpellAttackOption(known, 0), target, AttackKind.Normal);
+        CheckOutcome();
     }
 
     private void EndSanctuary(Combatant pc)
