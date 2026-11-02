@@ -836,7 +836,8 @@
     "effect": {
       "type": "save",
       "ability": "wisdom",
-      "condition": "charmed"
+      "condition": "charmed",
+      "fightAdvantage": true
     }
   },
   {
@@ -979,6 +980,7 @@
       "en": "Choose up to three creatures within range. Each target’s Hit Point maximum and current Hit Points increase by 5 for the duration. Using a Higher-Level Spell Slot. Each target’s Hit Points increase by 5 for each spell slot level above 2.",
       "fr": "Choisissez jusqu’à trois créatures à portée. Le maximum de points de vie de chaque cible et ses points de vie actuels augmentent de 5 pour toute la durée. Emplacement de niveau supérieur. Les points de vie de chaque cible augmentent de 5 de plus par niveau d’emplacement au-delà du 2e."
     },
+    "upcast": { "hitPoints": 5 },
     "effect": {
       "type": "special",
       "id": "aid"
@@ -1329,6 +1331,443 @@
     "description": {
       "en": "Choose an object that you can see within range: a door, a box, a chest, a set of manacles, a padlock, or another object that contains a mundane or magical means that prevents access. A target held shut by a mundane lock or that is stuck or barred becomes unlocked, unstuck, or unbarred (only one lock if it has several); Arcane Lock is suppressed for 10 minutes. When you cast the spell, a loud knock, audible up to 300 feet away, emanates from the target.",
       "fr": "Choisissez un objet que vous voyez à portée : une porte, une boîte, un coffre, des menottes, un cadenas ou autre objet muni d’un système de fermeture, magique ou non. Une cible verrouillée par une serrure ordinaire, barrée ou coincée est aussitôt déverrouillée, débloquée ou décoincée (un seul verrou si elle en a plusieurs) ; un verrou magique est réprimé pendant 10 minutes. À l’incantation du sort, un cognement sonore audible à 90 m émane de la cible."
+    }
+  },
+  {
+    "id": "spirit-guardians",
+    "name": {
+      "en": "Spirit Guardians",
+      "fr": "Esprits gardiens"
+    },
+    "level": 3,
+    "school": "conjuration",
+    "castingTime": "action",
+    "components": "V, S, M",
+    "material": {
+      "en": "a prayer scroll",
+      "fr": "un parchemin de prière"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 10 minutes",
+      "fr": "Concentration, jusqu’à 10 minutes"
+    },
+    "lists": [
+      "cleric"
+    ],
+    "description": {
+      "en": "Protective spirits flit around you in a 15-foot Emanation for the duration. If you are good or neutral, their spectral form appears angelic or fey (your choice); if you are evil, they appear fiendish. When you cast this spell, you can designate creatures to be unaffected by it. Any other creature’s Speed is halved in the Emanation, and whenever the Emanation enters a creature’s space and whenever a creature enters the Emanation or ends its turn there, the creature must make a Wisdom saving throw. On a failed save, the creature takes 3d8 Radiant damage (if you are good or neutral) or 3d8 Necrotic damage (if you are evil). On a successful save, the creature takes half as much damage. A creature makes this save only once per turn. Using a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot level above 3.",
+      "fr": "Des esprits protecteurs volètent autour de vous pour toute la durée, sous forme d’une Émanation de 4,50 m. Si vous êtes bon ou neutre, ces formes spectrales paraissent angéliques ou féeriques (à votre convenance) ; si vous êtes mauvais, elles paraissent fiélonnes. À l’incantation du sort, vous pouvez désigner des créatures qui ne seront pas affectées par ces esprits. Toutes les autres créatures voient leur Vitesse réduite de moitié dans la zone ; de plus, lorsque l’Émanation pénètre dans l’espace d’une telle créature ou que celle-ci entre dans l’Émanation pour la première fois d’un tour ou y termine son propre tour, elle effectue un jet de sauvegarde de Sagesse. En cas d’échec, elle subit 3d8 dégâts radiants (si vous êtes bon ou neutre) ou 3d8 dégâts nécrotiques (si vous êtes mauvais). En cas de réussite, la créature subit la moitié de ces dégâts. Une même créature n’effectue en aucun cas ce JS plus d’une fois par tour. Emplacement de niveau supérieur. Les dégâts augmentent de 1d8 par niveau d’emplacement au-delà du 3e."
+    },
+    "upcast": { "dice": "1d8" },
+    "effect": {
+      "type": "special",
+      "id": "spirit-guardians"
+    }
+  },
+  {
+    "id": "mass-healing-word",
+    "name": {
+      "en": "Mass Healing Word",
+      "fr": "Mot de guérison de groupe"
+    },
+    "level": 3,
+    "school": "abjuration",
+    "castingTime": "bonusAction",
+    "rangeFeet": 60,
+    "components": "V",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "cleric"
+    ],
+    "description": {
+      "en": "Up to six creatures of your choice that you can see within range regain Hit Points equal to 2d4 plus your spellcasting ability modifier. Using a Higher-Level Spell Slot. The healing increases by 1d4 for each spell slot level above 3.",
+      "fr": "Un maximum de six créatures de votre choix parmi celles que vous voyez à portée récupèrent des points de vie : 2d4 + votre modificateur de caractéristique d’incantation. Emplacement de niveau supérieur. Les soins augmentent de 1d4 par niveau d’emplacement au-delà du 3e."
+    },
+    "upcast": { "dice": "1d4" },
+    "effect": {
+      "type": "heal",
+      "dice": "2d4"
+    }
+  },
+  {
+    "id": "revivify",
+    "name": {
+      "en": "Revivify",
+      "fr": "Retour à la vie"
+    },
+    "level": 3,
+    "school": "necromancy",
+    "castingTime": "action",
+    "rangeFeet": 0,
+    "components": "V, S, M",
+    "material": {
+      "en": "a diamond worth 300+ GP, which the spell consumes",
+      "fr": "un diamant d’une valeur minimale de 300 po, que le sort détruit"
+    },
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "cleric",
+      "druid"
+    ],
+    "description": {
+      "en": "You touch a creature that has died within the last minute. That creature revives with 1 Hit Point. This spell can’t revive a creature that has died of old age, nor does it restore any missing body parts.",
+      "fr": "Vous touchez une créature morte dans la minute qui vient de s’écouler. La créature est ramenée à la vie avec 1 point de vie. Ce sort ne peut pas affecter une créature morte de vieillesse, pas plus qu’il ne restitue l’anatomie manquante."
+    }
+  },
+  {
+    "id": "speak-with-dead",
+    "name": {
+      "en": "Speak with Dead",
+      "fr": "Communication avec les morts"
+    },
+    "level": 3,
+    "school": "necromancy",
+    "castingTime": "action",
+    "rangeFeet": 10,
+    "components": "V, S, M",
+    "material": {
+      "en": "burning incense",
+      "fr": "de l’encens qui brûle"
+    },
+    "duration": {
+      "en": "10 minutes",
+      "fr": "10 minutes"
+    },
+    "lists": [
+      "cleric",
+      "wizard"
+    ],
+    "description": {
+      "en": "You grant the semblance of life to a corpse of your choice within range, allowing it to answer questions you pose. The corpse must have a mouth, and this spell fails if the deceased creature was Undead when it died. The spell also fails if the corpse was the target of this spell within the past 10 days. Until the spell ends, you can ask the corpse up to five questions. The corpse knows only what it knew in life, including the languages it knew. Answers are usually brief, cryptic, or repetitive, and the corpse is under no compulsion to offer a truthful answer if you are antagonistic toward it or it recognizes you as an enemy. This spell doesn’t return the creature’s soul to its body, only its animating spirit. Thus, the corpse can’t learn new information, doesn’t comprehend anything that has happened since it died, and can’t speculate about future events.",
+      "fr": "Vous octroyez un semblant de vie à un cadavre que vous choisissez à portée, pour qu’il puisse répondre aux questions que vous lui posez. La dépouille doit disposer d’une bouche et le sort échoue si la créature décédée était un Mort-vivant au moment de trépasser. Le sort échoue également si le cadavre a déjà été ciblé par ce sort au cours des 10 derniers jours. Jusqu’à la fin du sort, vous pouvez poser jusqu’à cinq questions à la dépouille. Elle ne sait rien de plus que de son vivant et parle toujours les mêmes langues. Ses réponses ont tendance à se montrer brèves, sibyllines ou répétitives, d’autant que le cadavre n’est nullement contraint de vous répondre avec sincérité si vous lui êtes antipathique ou s’il vous voit comme un ennemi. Ce sort ne ramène pas l’âme de la créature dans son corps ; il ne fait qu’animer son esprit. Ainsi, le cadavre ne peut rien apprendre de nouveau ni comprendre ce qui a pu se passer depuis son décès, et ne peut pas davantage conjecturer sur l’avenir."
+    }
+  },
+  {
+    "id": "daylight",
+    "name": {
+      "en": "Daylight",
+      "fr": "Lumière du jour"
+    },
+    "level": 3,
+    "school": "evocation",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V, S",
+    "duration": {
+      "en": "1 hour",
+      "fr": "1 heure"
+    },
+    "lists": [
+      "cleric",
+      "druid"
+    ],
+    "description": {
+      "en": "For the duration, sunlight spreads from a point within range and fills a 60-foot-radius Sphere. The sunlight’s area is Bright Light and sheds Dim Light for an additional 60 feet. Alternatively, you cast the spell on an object that isn’t being worn or carried, causing the sunlight to fill a 60-foot Emanation originating from that object. Covering that object with something opaque, such as a bowl or helm, blocks the sunlight. If any of this spell’s area overlaps with an area of Darkness created by a spell of level 3 or lower, that other spell is dispelled.",
+      "fr": "Pour toute la durée, la lumière du soleil rayonne depuis un point à portée en emplissant une Sphère de 18 m de rayon. La Sphère constitue une zone de Lumière vive et produit une Lumière faible sur 18 m de plus. Au lieu de cela, vous pouvez lancer le sort sur un objet porté par personne, de manière à ce que les rayons du soleil emplissent une Émanation de 18 m centrée sur l’objet. Il suffit de recouvrir cet objet d’une surface opaque, comme une gamelle ou un heaume, pour bloquer la lumière du soleil. Si tout ou partie de ce sort chevauche la zone de Ténèbres créée par un sort du 3e niveau ou inférieur, cet autre sort est dissipé."
+    }
+  },
+  {
+    "id": "dispel-magic",
+    "name": {
+      "en": "Dispel Magic",
+      "fr": "Dissipation de la magie"
+    },
+    "level": 3,
+    "school": "abjuration",
+    "castingTime": "action",
+    "rangeFeet": 120,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "cleric",
+      "druid",
+      "wizard"
+    ],
+    "description": {
+      "en": "Choose one creature, object, or magical effect within range. Any ongoing spell of level 3 or lower on the target ends. For each ongoing spell of level 4 or higher on the target, make an ability check using your spellcasting ability (DC 10 plus that spell’s level). On a successful check, the spell ends. Using a Higher-Level Spell Slot. You automatically end a spell on the target if the spell’s level is equal to or less than the level of the spell slot you use.",
+      "fr": "Choisissez une créature, un objet ou un effet magique à portée. Tout sort du 3e niveau ou inférieur affectant la cible prend fin. Pour chaque sort du 4e niveau ou supérieur affectant la cible, effectuez un test de caractéristique d’incantation (DD 10 plus le niveau du sort concerné). En cas de réussite, le sort prend fin. Emplacement de niveau supérieur. Vous mettez automatiquement un terme aux sorts qui affectent la cible et sont d’un niveau qui ne dépasse pas celui de votre emplacement de sort."
+    }
+  },
+  {
+    "id": "remove-curse",
+    "name": {
+      "en": "Remove Curse",
+      "fr": "Délivrance des malédictions"
+    },
+    "level": 3,
+    "school": "abjuration",
+    "castingTime": "action",
+    "rangeFeet": 0,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "cleric",
+      "wizard"
+    ],
+    "description": {
+      "en": "At your touch, all curses affecting one creature or object end. If the object is a cursed magic item, its curse remains, but the spell breaks its owner’s Attunement to the object so it can be removed or discarded.",
+      "fr": "À votre contact, toutes les malédictions qui affectent une créature ou un objet prennent fin. Si la cible est un objet magique maudit, la malédiction reste en place, mais le sort rompt l’Harmonisation du propriétaire avec l’objet, si bien que celui-ci peut s’en défaire ou s’en débarrasser."
+    }
+  },
+  {
+    "id": "fireball",
+    "name": {
+      "en": "Fireball",
+      "fr": "Boule de feu"
+    },
+    "level": 3,
+    "school": "evocation",
+    "castingTime": "action",
+    "rangeFeet": 150,
+    "components": "V, S, M",
+    "material": {
+      "en": "a ball of bat guano and sulfur",
+      "fr": "une boulette de guano de chauve-souris et de soufre"
+    },
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "wizard"
+    ],
+    "description": {
+      "en": "A bright streak flashes from you to a point you choose within range and then blossoms with a low roar into a fiery explosion. Each creature in a 20-foot-radius Sphere centered on that point makes a Dexterity saving throw, taking 8d6 Fire damage on a failed save or half as much damage on a successful one. Flammable objects in the area that aren’t being worn or carried start burning. Using a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot level above 3.",
+      "fr": "Une zébrure éblouissante jaillit de vous jusqu’au point que vous choisissez à portée, produisant une déflagration au grondement sourd. Chaque créature prise dans la Sphère de 6 m de rayon centrée sur ce point d’origine effectue un jet de sauvegarde de Dextérité et subit 8d6 dégâts de feu en cas d’échec, la moitié en cas de réussite. L’explosion embrase les objets inflammables de la zone qui ne sont portés par personne. Emplacement de niveau supérieur. Les dégâts augmentent de 1d6 par niveau d’emplacement au-delà du 3e."
+    },
+    "upcast": { "dice": "1d6" },
+    "effect": {
+      "type": "save",
+      "ability": "dexterity",
+      "area": "group",
+      "damage": "8d6",
+      "damageType": "fire",
+      "halfOnSuccess": true
+    }
+  },
+  {
+    "id": "lightning-bolt",
+    "name": {
+      "en": "Lightning Bolt",
+      "fr": "Éclair"
+    },
+    "level": 3,
+    "school": "evocation",
+    "castingTime": "action",
+    "components": "V, S, M",
+    "material": {
+      "en": "a bit of fur and a crystal rod",
+      "fr": "une touffe de fourrure et une tige de cristal"
+    },
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "wizard"
+    ],
+    "description": {
+      "en": "A stroke of lightning forming a 100-foot-long, 5-foot-wide Line blasts out from you in a direction you choose. Each creature in the Line makes a Dexterity saving throw, taking 8d6 Lightning damage on a failed save or half as much damage on a successful one. Using a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot level above 3.",
+      "fr": "Un éclair foudroyant jaillit de vous sous la forme d’une Ligne de 30 m de long et 1,50 m de large, dans la direction de votre choix. Chaque créature prise dans la Ligne effectue un jet de sauvegarde de Dextérité et subit 8d6 dégâts de foudre en cas d’échec, la moitié en cas de réussite. Emplacement de niveau supérieur. Les dégâts augmentent de 1d6 par niveau d’emplacement au-delà du 3e."
+    },
+    "upcast": { "dice": "1d6" },
+    "effect": {
+      "type": "save",
+      "ability": "dexterity",
+      "area": "group",
+      "damage": "8d6",
+      "damageType": "lightning",
+      "halfOnSuccess": true,
+      "reachFeet": 100
+    }
+  },
+  {
+    "id": "counterspell",
+    "name": {
+      "en": "Counterspell",
+      "fr": "Contresort"
+    },
+    "level": 3,
+    "school": "abjuration",
+    "castingTime": "reaction",
+    "rangeFeet": 60,
+    "components": "S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "wizard"
+    ],
+    "description": {
+      "en": "Casting Time: a Reaction, which you take when you see a creature within 60 feet of yourself casting a spell with Verbal, Somatic, or Material components. You attempt to interrupt a creature in the process of casting a spell. The creature makes a Constitution saving throw. On a failed save, the spell dissipates with no effect, and the action, Bonus Action, or Reaction used to cast it is wasted. If that spell was cast with a spell slot, the slot isn’t expended.",
+      "fr": "Temps d’incantation : Réaction, que vous jouez en voyant dans un rayon de 18 m une créature lancer un sort avec une composante verbale, somatique ou matérielle. Vous tentez d’interrompre une créature en pleine incantation. La créature effectue un jet de sauvegarde de Constitution. En cas d’échec, son sort se dissipe sans effet et l’action, l’action Bonus ou la Réaction entreprise pour l’incantation est gaspillée. Si ce sort était lancé par un emplacement, celui-ci n’est pas dépensé."
+    }
+  },
+  {
+    "id": "hypnotic-pattern",
+    "name": {
+      "en": "Hypnotic Pattern",
+      "fr": "Motif hypnotique"
+    },
+    "level": 3,
+    "school": "illusion",
+    "castingTime": "action",
+    "rangeFeet": 120,
+    "components": "S, M",
+    "material": {
+      "en": "a pinch of confetti",
+      "fr": "une pincée de confettis"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "wizard"
+    ],
+    "description": {
+      "en": "You create a twisting pattern of colors in a 30-foot Cube within range. The pattern appears for a moment and vanishes. Each creature in the area who can see the pattern must succeed on a Wisdom saving throw or have the Charmed condition for the duration. While Charmed, the creature has the Incapacitated condition and a Speed of 0. The spell ends for an affected creature if it takes any damage or if someone else uses an action to shake the creature out of its stupor.",
+      "fr": "Vous créez un motif animé de couleurs occupant un Cube de 9 m à portée. Le motif apparaît un instant et disparaît aussitôt. Chaque créature prise dans la zone, si elle voit le motif, doit réussir un jet de sauvegarde de Sagesse sous peine de subir l’état Charmé pour toute la durée du sort. Tant qu’elle est ainsi Charmée, la créature subit l’état Neutralisé et sa Vitesse est de 0. Le sort prend fin pour une créature affectée si elle subit des dégâts ou si quelqu’un d’autre consacre une action à la sortir de son hébétude."
+    },
+    "effect": {
+      "type": "save",
+      "ability": "wisdom",
+      "area": "group",
+      "condition": "charmed"
+    }
+  },
+  {
+    "id": "haste",
+    "name": {
+      "en": "Haste",
+      "fr": "Hâte"
+    },
+    "level": 3,
+    "school": "transmutation",
+    "castingTime": "action",
+    "rangeFeet": 30,
+    "components": "V, S, M",
+    "material": {
+      "en": "a shaving of licorice root",
+      "fr": "un copeau de racine de réglisse"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "wizard"
+    ],
+    "description": {
+      "en": "Choose a willing creature that you can see within range. Until the spell ends, the target’s Speed is doubled, it gains a +2 bonus to Armor Class, it has Advantage on Dexterity saving throws, and it gains an additional action on each of its turns. That action can be used to take only the Attack (one attack only), Dash, Disengage, Hide, or Utilize action. When the spell ends, the target is Incapacitated and has a Speed of 0 until the end of its next turn, as a wave of lethargy washes over it.",
+      "fr": "Choisissez une créature consentante que vous voyez à portée. Jusqu’à la fin du sort, la cible voit sa Vitesse doubler, sa classe d’armure reçoit un bonus de +2, elle a l’Avantage aux jets de sauvegarde de Dextérité et bénéficie d’une action supplémentaire à chacun de ses tours. Cette action ne peut servir qu’à entreprendre l’action Attaque (une seule attaque d’arme), Désengagement, Furtivité, Pointe ou Utilisation. Lorsque le sort prend fin, jusqu’à la fin de son tour suivant, la cible en proie à une vague de léthargie subit l’état Neutralisé et sa vitesse est de 0."
+    },
+    "effect": {
+      "type": "special",
+      "id": "haste"
+    }
+  },
+  {
+    "id": "fly",
+    "name": {
+      "en": "Fly",
+      "fr": "Vol"
+    },
+    "level": 3,
+    "school": "transmutation",
+    "castingTime": "action",
+    "rangeFeet": 0,
+    "components": "V, S, M",
+    "material": {
+      "en": "a feather",
+      "fr": "une plume"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 10 minutes",
+      "fr": "Concentration, jusqu’à 10 minutes"
+    },
+    "lists": [
+      "wizard"
+    ],
+    "description": {
+      "en": "You touch a willing creature. For the duration, the target gains a Fly Speed of 60 feet and can hover. When the spell ends, the target falls if it is still aloft unless it can stop the fall. Using a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 3.",
+      "fr": "Vous touchez une créature consentante. Pour toute la durée, la cible acquiert une Vitesse de vol de 18 m et bénéficie du vol stationnaire. Lorsque le sort prend fin, la cible tombe si elle est toujours dans les airs, à moins de pouvoir arrêter sa chute. Emplacement de niveau supérieur. Vous pouvez cibler une créature supplémentaire par niveau d’emplacement au-delà du 3e."
+    },
+    "upcast": { "targets": 1 }
+  },
+  {
+    "id": "vampiric-touch",
+    "name": {
+      "en": "Vampiric Touch",
+      "fr": "Caresse du vampire"
+    },
+    "level": 3,
+    "school": "necromancy",
+    "castingTime": "action",
+    "components": "V, S",
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "wizard"
+    ],
+    "description": {
+      "en": "The touch of your shadow-wreathed hand can siphon life force from others to heal your wounds. Make a melee spell attack against one creature within reach. On a hit, the target takes 3d6 Necrotic damage, and you regain Hit Points equal to half the amount of Necrotic damage dealt. Until the spell ends, you can make the attack again on each of your turns as a Magic action, targeting the same creature or a different one. Using a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot level above 3.",
+      "fr": "Le contact de votre main nimbée d’ombres siphonne l’énergie vitale d’autrui pour refermer vos plaies. Effectuez une attaque de sort au corps à corps contre une créature à portée d’allonge. Si l’attaque touche, la cible subit 3d6 dégâts nécrotiques et vous récupérez autant de points de vie que la moitié des dégâts nécrotiques infligés. Jusqu’à la fin du sort, vous pouvez répéter l’attaque à chacun de vos tours, au prix de l’action Magie, en ciblant la même créature ou une autre. Emplacement de niveau supérieur. Les dégâts augmentent de 1d6 par niveau d’emplacement au-delà du 3e."
+    },
+    "upcast": { "dice": "1d6" },
+    "effect": {
+      "type": "attack",
+      "melee": true,
+      "damage": "3d6",
+      "damageType": "necrotic",
+      "rider": "vampiricTouch"
+    }
+  },
+  {
+    "id": "tiny-hut",
+    "name": {
+      "en": "Tiny Hut",
+      "fr": "Petite hutte"
+    },
+    "level": 3,
+    "school": "evocation",
+    "castingTime": "minute",
+    "ritual": true,
+    "components": "V, S, M",
+    "material": {
+      "en": "a crystal bead",
+      "fr": "une bille de cristal"
+    },
+    "duration": {
+      "en": "8 hours",
+      "fr": "8 heures"
+    },
+    "lists": [
+      "wizard"
+    ],
+    "description": {
+      "en": "A 10-foot Emanation springs into existence around you and remains stationary for the duration. The spell fails when you cast it if the Emanation isn’t big enough to fully encapsulate all creatures in its area. Creatures and objects within the Emanation when you cast the spell can move through it freely. All other creatures and objects are barred from passing through it. Spells of level 3 or lower can’t be cast through it, and the effects of such spells can’t extend into it. The atmosphere inside the Emanation is comfortable and dry, regardless of the weather outside. Until the spell ends, you can command the interior to have Dim Light or Darkness (no action required). The Emanation is opaque from the outside and of any color you choose, but it’s transparent from the inside. The spell ends early if you leave the Emanation or if you cast it again.",
+      "fr": "Une Émanation de 3 m se manifeste autour de vous, mais reste sur place pour toute la durée. Le sort échoue à l’incantation si l’Émanation ne suffit pas à englober toutes les créatures de sa zone. Les créatures et objets situés dans l’Émanation à l’incantation peuvent s’y déplacer librement, y entrer et en sortir. Tous les autres objets et créatures ne peuvent le traverser. Les sorts du 3e niveau et inférieur ne peuvent franchir l’Émanation et leurs effets ne peuvent la chevaucher. L’atmosphère à l’intérieur de l’Émanation est sèche et agréable, quel que soit le temps à l’extérieur. Jusqu’à la fin du sort, vous pouvez rendre l’intérieur faiblement éclairé ou enténébré, sur commande (pas d’action requise). L’Émanation est opaque depuis l’extérieur, de la couleur de votre choix, mais elle est transparente depuis l’intérieur. Le sort prend fin prématurément si vous quittez l’Émanation ou si vous le lancez à nouveau."
     }
   }
 ]

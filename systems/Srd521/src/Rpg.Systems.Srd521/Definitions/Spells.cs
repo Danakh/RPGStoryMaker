@@ -81,7 +81,8 @@ public enum SpellArea
 /// <summary>Spell attack roll (ranged or melee) dealing damage, with an optional rider on a hit.</summary>
 /// <param name="Scaling">Cantrip damage dice increase at levels 5, 11 and 17.</param>
 /// <param name="Rider">"advantageNextAttack" (Guiding Bolt), "noOpportunityAttacks" (Shocking Grasp), "slow10" (Ray of Frost),
-/// "spiritualWeapon" (Spiritual Weapon: a force within the spell's range attacks, again as a Bonus Action on later turns).</param>
+/// "spiritualWeapon" (Spiritual Weapon: a force within the spell's range attacks, again as a Bonus Action on later turns),
+/// "vampiricTouch" (Vampiric Touch: the caster regains half the damage dealt; the attack again as a Magic action on later turns).</param>
 /// <param name="AddModifier">The spellcasting ability modifier is added to the damage.</param>
 public sealed record SpellAttackEffect(bool Melee, string Damage, DamageType DamageType, bool Scaling = false, string? Rider = null, bool AddModifier = false) : SpellEffect
 {
@@ -92,8 +93,11 @@ public sealed record SpellAttackEffect(bool Melee, string Damage, DamageType Dam
 /// <param name="Push">Thunderwave: creatures failing the save are pushed away (melee → near).</param>
 /// <param name="CreatureType">Only creatures of this type can be targeted (Hold Person: "Humanoid"), see <see cref="MonsterDefinition.IsOfType"/>.</param>
 /// <param name="RepeatSave">The target repeats the save at the end of each of its turns, ending the condition on a success.</param>
+/// <param name="FightAdvantage">The target has Advantage on the save when the caster is fighting it (Charm Person).</param>
+/// <param name="ReachFeet">How far the area reaches for a spell with a range of Self aimed in a direction (Lightning Bolt's Line).</param>
 public sealed record SpellSaveEffect(Ability Ability, SpellArea Area = SpellArea.Single, string? Damage = null, DamageType? DamageType = null,
-    bool HalfOnSuccess = false, bool Scaling = false, Condition? Condition = null, bool Push = false, string? CreatureType = null, bool RepeatSave = false) : SpellEffect;
+    bool HalfOnSuccess = false, bool Scaling = false, Condition? Condition = null, bool Push = false, string? CreatureType = null, bool RepeatSave = false,
+    bool FightAdvantage = false, int? ReachFeet = null) : SpellEffect;
 
 /// <summary>Healing: dice plus the spellcasting ability modifier.</summary>
 public sealed record SpellHealEffect(string Dice, bool AddModifier = true) : SpellEffect;
@@ -106,6 +110,7 @@ public sealed record SpellRaysEffect(int Count, string Damage, DamageType Damage
 
 /// <summary>
 /// An effect with its own rules in the engine, by id: "bless", "shield-of-faith", "mage-armor", "shield", "guidance", "sanctuary",
-/// "shillelagh", "stabilize", "sleep", "command", "goodberry", "aid", "lesser-restoration", "invisibility", "misty-step".
+/// "shillelagh", "stabilize", "sleep", "command", "goodberry", "aid", "lesser-restoration", "invisibility", "misty-step",
+/// "spirit-guardians", "haste".
 /// </summary>
 public sealed record SpellSpecialEffect(string Id) : SpellEffect;

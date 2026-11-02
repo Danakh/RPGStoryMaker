@@ -514,7 +514,7 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
             Sheet = Spellcasting.EndEffect(Sheet, spell.Id);
         LocalizedText? restored = null;
         if (self && spell.Effect is SpellSpecialEffect { Id: "aid" } && !hadAid)
-            Sheet = Sheet with { CurrentHitPoints = Sheet.CurrentHitPoints + Spellcasting.AidHitPoints };
+            Sheet = Sheet with { CurrentHitPoints = Sheet.CurrentHitPoints + Spellcasting.AidHitPointsOf(Sheet, catalog) };
         if (self && spell.Effect is SpellSpecialEffect { Id: "lesser-restoration" }
             && Spellcasting.RestorableConditions.FirstOrDefault(Sheet.ActiveConditions.Contains) is var condition && Sheet.ActiveConditions.Contains(condition))
         {
@@ -527,8 +527,10 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
             "mage-armor" when self => LocalizedText.Create(l => l.Pick($" CA {Stats().ArmorClass.Total}.", $" AC {Stats().ArmorClass.Total}.")),
             "shield-of-faith" when self => LocalizedText.Create(l => l.Pick($" CA {Stats().ArmorClass.Total}.", $" AC {Stats().ArmorClass.Total}.")),
             "bless" when self => new LocalizedText(" Bénédiction : +1d4 aux jets d’attaque et de sauvegarde.", " Bless: +1d4 to attack rolls and saving throws."),
-            "aid" when self => LocalizedText.Create(l => l.Pick($" PV {Sheet.CurrentHitPoints}/{Stats().MaxHitPoints} (+{Spellcasting.AidHitPoints} pendant 8 heures).",
-                $" HP {Sheet.CurrentHitPoints}/{Stats().MaxHitPoints} (+{Spellcasting.AidHitPoints} for 8 hours).")),
+            "aid" when self => LocalizedText.Create(l => l.Pick($" PV {Sheet.CurrentHitPoints}/{Stats().MaxHitPoints} (+{Spellcasting.AidHitPointsOf(Sheet, catalog)} pendant 8 heures).",
+                $" HP {Sheet.CurrentHitPoints}/{Stats().MaxHitPoints} (+{Spellcasting.AidHitPointsOf(Sheet, catalog)} for 8 hours).")),
+            "haste" when self => LocalizedText.Create(l => l.Pick($" CA {Stats().ArmorClass.Total}, Vitesse doublée (Concentration, 1 minute).",
+                $" AC {Stats().ArmorClass.Total}, Speed doubled (Concentration, 1 minute).")),
             "lesser-restoration" when self => restored ?? new LocalizedText(" Aucun état à guérir.", " No condition to end."),
             "invisibility" when self => new LocalizedText(" Le personnage est Invisible jusqu’à ce qu’il attaque, inflige des dégâts ou lance un sort (Concentration, 1 heure).",
                 " The character is Invisible until they attack, deal damage or cast a spell (Concentration, 1 hour)."),

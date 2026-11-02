@@ -54,6 +54,9 @@ public sealed record CharacterSheet
     /// <summary>Spells with a lasting effect (Mage Armor, Bless, Guidance…), by id; see <c>Magic.Spellcasting</c>.</summary>
     public IReadOnlyList<string> ActiveSpells { get; init; } = [];
 
+    /// <summary>Spell slot level of the active spells cast with a higher-level slot (Aid, Spiritual Weapon, Spirit Guardians…), by id.</summary>
+    public IReadOnlyDictionary<string, int> ActiveSpellSlots { get; init; } = new Dictionary<string, int>();
+
     public IReadOnlyList<Condition> ActiveConditions { get; init; } = [];
     public int ExhaustionLevel { get; init; }
 

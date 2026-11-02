@@ -165,7 +165,7 @@ public static class CharacterEvaluator
         int maxHp = hitDie + conModifier;
         for (int level = 2; level <= sheet.Level; level++)
             maxHp += Math.Max(1, hitDie / 2 + 1 + conModifier);
-        stats.AidHitPoints = sheet.ActiveSpells.Contains("aid") ? Magic.Spellcasting.AidHitPoints : 0;
+        stats.AidHitPoints = Magic.Spellcasting.AidHitPointsOf(sheet, catalog);
         stats.MaxHitPoints = Math.Max(1, maxHp + walker.HitPointsPerLevel * sheet.Level) + stats.AidHitPoints;
 
         decimal weight = 0;
@@ -236,6 +236,8 @@ public static class CharacterEvaluator
         }
         if (stats.Sheet.ActiveSpells.Contains("shield-of-faith"))
             parts.Add(new D20Modifier(new("Bouclier de la foi", "Shield of Faith"), 2));
+        if (stats.Sheet.ActiveSpells.Contains("haste"))
+            parts.Add(new D20Modifier(new("Hâte", "Haste"), 2));
 
         if (stats.EquippedShield is { } shield)
         {
@@ -666,7 +668,7 @@ public static class CharacterEvaluator
                     _unresolved.Add((grant, source));
             }
 
-            foreach (var (grant, source) in _alwaysPrepared)
+            foreach (var (grant, source) in _alwaysPrepared.Where(p => sheet.Level >= p.Grant.Level))
                 foreach (var id in grant.Spells)
                 {
                     if (!catalog.Spells.TryGetValue(id, out var spell))

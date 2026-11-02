@@ -162,8 +162,11 @@ public sealed record SteadyAimGrant : Grant;
 /// <summary>Life Domain Disciple of Life: a spell cast with a spell slot that restores Hit Points restores 2 + the slot's level more.</summary>
 public sealed record DiscipleOfLifeGrant : Grant;
 
-/// <summary>Spells always prepared (domain spells), with the spellcasting ability of <see cref="List"/>; a spell already known is not added twice.</summary>
-public sealed record AlwaysPreparedSpellsGrant(string List, IReadOnlyList<string> Spells) : Grant;
+/// <summary>
+/// Spells always prepared (domain spells), with the spellcasting ability of <see cref="List"/>, from character level
+/// <see cref="Level"/>; a spell already known is not added twice.
+/// </summary>
+public sealed record AlwaysPreparedSpellsGrant(string List, IReadOnlyList<string> Spells, int Level = 0) : Grant;
 
 /// <summary>Life Domain Preserve Life: a Channel Divinity use restores 5 × the Cleric level in Hit Points to Bloodied creatures, up to half their maximum.</summary>
 public sealed record PreserveLifeGrant : Grant;

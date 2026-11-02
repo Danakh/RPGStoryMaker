@@ -50,9 +50,10 @@ public static class CombatTactics
         var pc = fight.Player;
         if (pc.Bloodied && !pc.BonusActionUsed && fight.RemainingSecondWinds > 0)
             fight.SecondWind();
-        // Healing Word (Bonus Action) when Bloodied.
-        if (pc.Bloodied && !pc.BonusActionUsed && fight.CombatSpells().FirstOrDefault(s => s.Spell.Id == "healing-word") is { } word
-            && fight.CanCast(word.Spell.Id, null) is null)
+        // Healing Word (Bonus Action) when Bloodied, else Mass Healing Word.
+        if (pc.Bloodied && !pc.BonusActionUsed
+            && fight.CombatSpells().Where(s => s.Spell.Id is "healing-word" or "mass-healing-word").OrderBy(s => s.Spell.Level)
+                .FirstOrDefault(s => fight.CanCast(s.Spell.Id, null) is null) is { } word)
             fight.CastSpell(word.Spell.Id);
         // The Spiritual Weapon attacks again (Bonus Action).
         if (fight.CanSpiritualWeapon(null) is null)
@@ -66,6 +67,9 @@ public static class CombatTactics
             fight.PreserveLife();
         else if (pc.Bloodied && fight.CanDivineSpark(null) is null)
             fight.DivineSpark(null);
+        // Vampiric Touch again on an enemy in melee (Magic action).
+        if (!fight.IsOver && fight.CanVampiricTouch(null) is null)
+            fight.VampiricTouch();
 
         for (int guard = 0; guard < 10 && !fight.IsOver && (!pc.ActionUsed || pc.AttacksLeft > 0); guard++)
         {
@@ -81,6 +85,19 @@ public static class CombatTactics
                 break;
             }
             Execute(fight, pc, plan);
+        }
+
+        // Haste: one more weapon attack without moving.
+        if (!fight.IsOver && fight.CanUseHasteAction)
+        {
+            var extra = fight.Enemies.Where(e => !e.Dead)
+                .SelectMany(target => fight.AttacksOf(pc).Where(o => fight.CheckAttack(pc, o, target) is null)
+                    .Select(o => (Option: o, Target: target, Score: fight.ExpectedDamage(pc, o, target, Fight.RangeBetween(pc, target)))))
+                .Where(x => x.Score > 0)
+                .OrderByDescending(x => x.Score)
+                .FirstOrDefault();
+            if (extra.Option is not null)
+                fight.Attack(extra.Option.Id, extra.Target.Id);
         }
     }
 

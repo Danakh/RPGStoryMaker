@@ -99,6 +99,7 @@ public sealed class Srd521Encounter : IEncounter
             static LocalizedText T(string fr, string en) => new(fr, en);
             static LocalizedText Available(bool available) => available ? T("disponible", "available") : T("utilisée", "used");
             bool action = !pc.ActionUsed || pc.AttacksLeft > 0;
+            bool haste = Fight.CanUseHasteAction;
             var resources = new List<SheetEntry>
             {
                 new(T("Action", "Action"), pc.AttacksLeft > 0 && pc.ActionUsed
@@ -124,6 +125,8 @@ public sealed class Srd521Encounter : IEncounter
                         continue;
                     if (action)
                         commands.Add(new(option.Name, $"attack {i + 1} {j + 1}", option.Describe()));
+                    else if (haste)
+                        commands.Add(new(LocalizedText.Create(l => l.Pick("Hâte : ", "Haste: ") + option.Name[l]), $"attack {i + 1} {j + 1}", option.Describe()));
                     else if (Fight.CanLightExtraAttack(pc, option) is null)
                         commands.Add(new(LocalizedText.Create(l => l.Pick("Bonus : ", "Bonus: ") + option.Name[l]), $"bonus {i + 1} {j + 1}", option.Describe()));
                 }
@@ -132,6 +135,9 @@ public sealed class Srd521Encounter : IEncounter
                 if (Fight.CanSpiritualWeapon(enemy.Id) is null)
                     commands.Add(new(T("Bonus : Arme spirituelle", "Bonus: Spiritual Weapon"), $"weapon {i + 1}",
                         T("L’arme spectrale attaque de nouveau : 1d8 + carac. d’incantation dégâts de force", "The spectral weapon attacks again: 1d8 + spellcasting ability Force damage")));
+                if (Fight.CanVampiricTouch(enemy.Id) is null)
+                    commands.Add(new(T("Caresse du vampire", "Vampiric Touch"), $"touch {i + 1}",
+                        T("Action Magie : attaque de sort au corps à corps, dégâts nécrotiques, récupère la moitié en PV", "Magic action: melee spell attack, Necrotic damage, regain half as HP")));
                 if (Fight.CanDivineSpark(enemy.Id) is null)
                     commands.Add(new(T("Étincelle divine", "Divine Spark"), $"spark {i + 1}",
                         T("Conduit divin : 1d8 + Sag dégâts radiants (JS de Con pour la moitié)", "Channel Divinity: 1d8 + Wis Radiant damage (Con save for half)")));
@@ -151,6 +157,11 @@ public sealed class Srd521Encounter : IEncounter
                 others.Add(new(T("Pointe", "Dash"), "dash", T("Action : déplacement supplémentaire", "Action: extra movement")));
                 others.Add(new(T("Désengagement", "Disengage"), "disengage", T("Action : pas d’attaque d’Opportunité", "Action: no Opportunity Attacks")));
                 others.Add(new(T("Esquive", "Dodge"), "dodge", T("Action : Désavantage aux attaques contre vous", "Action: Disadvantage on attacks against you")));
+            }
+            else if (haste)
+            {
+                others.Add(new(T("Hâte : Pointe", "Haste: Dash"), "dash", T("Action de Hâte : déplacement supplémentaire", "Haste action: extra movement")));
+                others.Add(new(T("Hâte : Désengagement", "Haste: Disengage"), "disengage", T("Action de Hâte : pas d’attaque d’Opportunité", "Haste action: no Opportunity Attacks")));
             }
             if (pc.ActionUsed && pc.AttacksLeft == 0 && !pc.SurgeUsed && Fight.RemainingActionSurges > 0)
                 others.Add(new(LocalizedText.Create(l => l.Pick($"Fougue (×{Fight.RemainingActionSurges})", $"Action Surge (×{Fight.RemainingActionSurges})")), "action surge",

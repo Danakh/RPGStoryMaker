@@ -151,6 +151,7 @@ public static class Rests
             ActiveConditions = conditions,
             ExhaustionLevel = exhaustion,
             ActiveSpells = [],
+            ActiveSpellSlots = new Dictionary<string, int>(),
         };
         return new RestResult(sheet, lines);
     }

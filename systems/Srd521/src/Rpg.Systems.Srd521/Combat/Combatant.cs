@@ -86,6 +86,14 @@ public sealed class Combatant
     /// <summary>Player character: turn when a spell slot was expended (one per turn).</summary>
     internal int SlotSpentTurn { get; set; } = -1;
     internal int ResistanceTurn { get; set; } = -1;
+    /// <summary>Spirit Guardians: turn counter of this creature's last save against it (once per turn).</summary>
+    internal int GuardiansTurn { get; set; } = -1;
+    /// <summary>Player character: Haste's additional action (one weapon attack, Dash or Disengage) used this turn.</summary>
+    internal bool HasteActionUsed { get; set; }
+    /// <summary>Player character: Haste ended, Incapacitated with a Speed of 0 during its next turn (true until then).</summary>
+    internal bool Lethargic { get; set; }
+    /// <summary>Player character: this turn is the one of Haste's lethargy.</summary>
+    internal bool LethargyActive { get; set; }
     /// <summary>Player character: Action Surge used this turn (its additional action cannot be a Magic action).</summary>
     internal bool SurgeUsed { get; set; }
     internal bool CleaveUsed { get; set; }

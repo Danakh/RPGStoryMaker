@@ -44,13 +44,23 @@ public static class Spellcasting
 {
     /// <summary>Spells whose effect lasts and is tracked on the sheet once cast.</summary>
     public static readonly IReadOnlySet<string> LastingEffects = new HashSet<string>
-        { "bless", "shield-of-faith", "mage-armor", "guidance", "resistance", "sanctuary", "shillelagh", "aid", "invisibility", "spiritual-weapon" };
+        { "bless", "shield-of-faith", "mage-armor", "guidance", "resistance", "sanctuary", "shillelagh", "aid", "invisibility", "spiritual-weapon", "spirit-guardians", "haste" };
 
     /// <summary>Lasting effects that survive a Short Rest and the end of a fight (Mage Armor, Aid: 8 hours).</summary>
     public static readonly IReadOnlySet<string> LongEffects = new HashSet<string> { "mage-armor", "aid" };
 
-    /// <summary>Aid: Hit Point maximum and current Hit Points increased by 5 (a level 2 slot; higher slots need level 5 characters).</summary>
+    /// <summary>Aid: Hit Point maximum and current Hit Points increased by 5 with a level 2 slot (5 more per slot level above).</summary>
     public const int AidHitPoints = 5;
+
+    /// <summary>The Hit Points Aid gives the character now: 0 when it is not active, else 5 + 5 per slot level above 2.</summary>
+    public static int AidHitPointsOf(CharacterSheet sheet, RulesCatalog catalog) =>
+        sheet.ActiveSpells.Contains("aid") && catalog.Spells.TryGetValue("aid", out var aid)
+            ? AidHitPoints + (aid.Upcast?.HitPoints ?? 0) * ExtraLevels(sheet, aid)
+            : 0;
+
+    /// <summary>Spell slot levels above the spell's own level of an active lasting spell (0 when cast with a slot of its level).</summary>
+    public static int ExtraLevels(CharacterSheet sheet, SpellDefinition spell) =>
+        sheet.ActiveSpells.Contains(spell.Id) && sheet.ActiveSpellSlots.TryGetValue(spell.Id, out int slot) ? Math.Max(0, slot - spell.Level) : 0;
 
     /// <summary>Conditions Lesser Restoration ends, in the order it picks one.</summary>
     public static readonly IReadOnlyList<Conditions.Condition> RestorableConditions =
@@ -60,7 +70,7 @@ public static class Spellcasting
     public static string? LastingEffect(SpellDefinition spell) => spell.Effect switch
     {
         SpellSpecialEffect special when LastingEffects.Contains(special.Id) => spell.Id,
-        SpellAttackEffect { Rider: "spiritualWeapon" } => spell.Id,
+        SpellAttackEffect { Rider: "spiritualWeapon" or "vampiricTouch" } => spell.Id,
         _ => null,
     };
 
@@ -136,8 +146,18 @@ public static class Spellcasting
         var spell = plan.Spell.Spell;
         if (spell.Concentration)
             sheet = EndConcentration(sheet);
-        if (LastingEffect(spell) is { } effect && !sheet.ActiveSpells.Contains(effect))
-            sheet = sheet with { ActiveSpells = [.. sheet.ActiveSpells, effect] };
+        if (LastingEffect(spell) is { } effect)
+        {
+            if (!sheet.ActiveSpells.Contains(effect))
+                sheet = sheet with { ActiveSpells = [.. sheet.ActiveSpells, effect] };
+            // The slot level matters for the effect's later turns (Spiritual Weapon, Spirit Guardians…) and for Aid.
+            var slots = new Dictionary<string, int>(sheet.ActiveSpellSlots);
+            if (plan.ExtraLevels > 0)
+                slots[effect] = plan.SlotLevel;
+            else
+                slots.Remove(effect);
+            sheet = sheet with { ActiveSpellSlots = slots };
+        }
         return sheet;
     }
 

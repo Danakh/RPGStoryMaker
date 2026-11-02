@@ -72,7 +72,9 @@ public sealed partial class Fight
 
     /// <summary>The character sheet with the combat's consequences: hit points, conditions, expended uses.</summary>
     // Invisible comes only from the Invisibility spell, tracked in ActiveSpells (it ends with the fight).
-    public CharacterSheet ResultingSheet => _sheet.WithConditions(Player.Conditions.Without(Condition.Invisible)) with
+    // Haste's lethargy lasts one turn of the fight.
+    public CharacterSheet ResultingSheet => _sheet.WithConditions(Player.Conditions.Without(Condition.Invisible)
+        .Without(Player.LethargyActive ? Condition.Incapacitated : Condition.Invisible)) with
     {
         CurrentHitPoints = Player.HitPoints,
         TemporaryHitPoints = Player.TemporaryHitPoints,
@@ -244,6 +246,10 @@ public sealed partial class Fight
             : combatant.Monster!.Speed;
         if (combatant.SlowedBy is not null)
             speed -= 10;
+        if (combatant.IsPlayer && HasEffect("haste"))
+            speed *= 2;
+        if (combatant.LethargyActive)
+            speed = 0;
         return Math.Max(0, speed);
     }
 
@@ -266,13 +272,20 @@ public sealed partial class Fight
         var c = Current;
         _turnCounter++;
         c.ActionUsed = c.BonusActionUsed = c.ReactionUsed = c.Disengaged = c.Dodging = false;
-        c.CleaveUsed = c.NickUsed = c.LightExtraAttackUsed = c.SurgeUsed = false;
+        c.CleaveUsed = c.NickUsed = c.LightExtraAttackUsed = c.SurgeUsed = c.HasteActionUsed = false;
         c.AttacksLeft = 0;
         c.LightAttackItemId = null;
         foreach (var other in _order)
         {
             if (other.SappedBy == c.Id) other.SappedBy = null;
             if (other.SlowedBy == c.Id) other.SlowedBy = null;
+        }
+        if (c.Lethargic)
+        {
+            c.Lethargic = false;
+            c.LethargyActive = true;
+            c.Conditions = c.Conditions.With(Condition.Incapacitated);
+            Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} est en proie à la léthargie de Hâte (Neutralisé, Vitesse 0).", $"{c.Name[l]} is struck by Haste’s lethargy (Incapacitated, Speed 0).")));
         }
         c.MovementLeft = Speed(c);
         BeginTurnSpells(c);
@@ -300,6 +313,11 @@ public sealed partial class Fight
     {
         var c = Current;
         EndTurnSpells(c);
+        if (c.LethargyActive)
+        {
+            c.LethargyActive = false;
+            c.Conditions = c.Conditions.Without(Condition.Incapacitated);
+        }
         if (c.VexTargetId is not null && --c.VexTurns <= 0)
             c.VexTargetId = null;
 
@@ -407,12 +425,22 @@ public sealed partial class Fight
         var target = Find(targetId);
         if (c.AttacksLeft == 0)
         {
-            if (c.ActionUsed)
+            bool haste = c.ActionUsed && CanUseHasteAction;
+            if (c.ActionUsed && !haste)
                 throw new LocalizedException("L’action de ce tour est déjà utilisée.", "This turn’s action is already used.");
             if (CheckAttack(c, option, target) is { } error)
                 throw new LocalizedException(error);
-            c.ActionUsed = true;
-            c.AttacksLeft = c.Monster?.Traits.OfType<MultiattackTrait>().FirstOrDefault()?.Count ?? 1;
+            if (haste)
+            {
+                // Haste: the Attack action with one attack only.
+                c.HasteActionUsed = true;
+                c.AttacksLeft = 1;
+            }
+            else
+            {
+                c.ActionUsed = true;
+                c.AttacksLeft = c.Monster?.Traits.OfType<MultiattackTrait>().FirstOrDefault()?.Count ?? 1;
+            }
         }
         else if (CheckAttack(c, option, target) is { } error)
         {
@@ -485,6 +513,9 @@ public sealed partial class Fight
         Say(LocalizedText.Create(l => mover.IsPlayer
             ? l.Pick($"{mover.Name[l]} s’approche de {enemy.Name[l]} ({to.Name()[l]}).", $"{mover.Name[l]} moves toward {enemy.Name[l]} ({to.Name()[l]}).")
             : l.Pick($"{mover.Name[l]} s’approche ({to.Name()[l]}).", $"{mover.Name[l]} moves closer ({to.Name()[l]}).")));
+        // The Emanation of Spirit Guardians covers the melee band.
+        if (to == CombatRange.Melee)
+            SpiritGuardians(enemy);
     }
 
     /// <summary>
@@ -582,7 +613,7 @@ public sealed partial class Fight
         }
         else
         {
-            UseAction();
+            UseAction(hasteAllowed: true);
         }
         c.MovementLeft += Speed(c);
         var feature = bonusAction ? Stats().CunningActionSource : null;
@@ -603,7 +634,7 @@ public sealed partial class Fight
         }
         else
         {
-            UseAction();
+            UseAction(hasteAllowed: true);
         }
         c.Disengaged = true;
         var feature = !bonusAction ? null
@@ -727,14 +758,28 @@ public sealed partial class Fight
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{Current.Name[l]} ne peut pas se déplacer.", $"{Current.Name[l]} cannot move.")));
     }
 
-    private void UseAction()
+    /// <param name="hasteAllowed">Haste's additional action may be used once the turn's action is (Dash, Disengage).</param>
+    private void UseAction(bool hasteAllowed = false)
     {
         EnsureCanAct();
+        if (Current.ActionUsed && hasteAllowed && CanUseHasteAction)
+        {
+            Current.HasteActionUsed = true;
+            Current.AttacksLeft = 0;
+            return;
+        }
         if (Current.ActionUsed)
             throw new LocalizedException("L’action de ce tour est déjà utilisée.", "This turn’s action is already used.");
         Current.ActionUsed = true;
         Current.AttacksLeft = 0;
     }
+
+    /// <summary>
+    /// Haste: once the turn's action is used (and its attacks made), one additional action — one weapon attack, Dash or
+    /// Disengage — is left this turn.
+    /// </summary>
+    public bool CanUseHasteAction =>
+        !IsOver && Current.IsPlayer && !Current.Incapacitated && HasEffect("haste") && Current.ActionUsed && Current.AttacksLeft == 0 && !Current.HasteActionUsed;
 
     private static void Spend(Combatant c, int feet)
     {
@@ -1214,6 +1259,8 @@ public sealed partial class Fight
             setup.AddAdvantage(new("Esquive", "Dodge"), RollMode.Advantage);
         if (mode != RollMode.Normal)
             setup.AddAdvantage(new("combat en cours", "fighting"), mode);
+        if (c.IsPlayer && ability == Ability.Dexterity && HasEffect("haste"))
+            setup.AddAdvantage(new("Hâte", "Haste"), RollMode.Advantage);
         if (c.IsPlayer && HasEffect("bless"))
             setup.AddModifier(new("Bénédiction", "Bless"), _random.NextInt(1, 4));
         return D20TestResolver.Resolve(setup, _random);

@@ -71,8 +71,8 @@ public sealed partial class Fight
             ?? throw new LocalizedException($"Sort inconnu : « {spellId} ».", $"Unknown spell: \"{spellId}\".");
         if (spell.CastingTime is SpellCastingTime.Reaction or SpellCastingTime.Minute or SpellCastingTime.TenMinutes)
             throw new LocalizedException(LocalizedText.Create(l => l.Pick(
-                $"{spell.Name[l]} ne se lance pas ainsi en combat{(spell.CastingTime == SpellCastingTime.Reaction ? " (Réaction automatique)" : "")}.",
-                $"{spell.Name[l]} is not cast this way in a fight{(spell.CastingTime == SpellCastingTime.Reaction ? " (automatic Reaction)" : "")}.")));
+                $"{spell.Name[l]} ne se lance pas ainsi en combat{(spell.CastingTime == SpellCastingTime.Reaction && spell.Effect is not null ? " (Réaction automatique)" : "")}.",
+                $"{spell.Name[l]} is not cast this way in a fight{(spell.CastingTime == SpellCastingTime.Reaction && spell.Effect is not null ? " (automatic Reaction)" : "")}.")));
         if (spell.Effect is SpellSpecialEffect { Id: "stabilize" or "goodberry" or "guidance" })
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{spell.Name[l]} n’a pas d’usage dans ce combat.", $"{spell.Name[l]} has no use in this fight.")));
         if (slotLevel is not null && spell.IsCantrip)
@@ -96,7 +96,8 @@ public sealed partial class Fight
             target = Find(targetId);
             if (target.Dead || target.IsPlayer)
                 throw new LocalizedException("Cible invalide.", "Invalid target.");
-            int range = spell.Effect is SpellAttackEffect { Melee: true, Rider: not "spiritualWeapon" } ? 5 : spell.RangeFeet ?? 0;
+            int range = spell.Effect is SpellAttackEffect { Melee: true, Rider: not "spiritualWeapon" } ? 5
+                : (spell.Effect as SpellSaveEffect)?.ReachFeet ?? spell.RangeFeet ?? 0;
             if (target.Range.Feet() > Math.Max(range, 5))
                 throw new LocalizedException(LocalizedText.Create(l => l.Pick(
                     $"{target.Name[l]} est hors de portée de {spell.Name[l]} ({SpellText.Range(spell)[l]}).",
@@ -141,11 +142,16 @@ public sealed partial class Fight
         if (plan.Cost == CastCost.Slot)
             pc.SlotSpentTurn = _turnCounter;
 
-        bool hadConcentration = ConcentrationSpell() is not null;
+        var previous = ConcentrationSpell();
         bool hadAid = HasEffect("aid");
+        bool hadHaste = HasEffect("haste");
         _sheet = Spellcasting.Cast(_sheet, plan);
-        if (spell.Concentration && hadConcentration)
+        if (spell.Concentration && previous is not null)
+        {
             ClearConcentrationConditions();
+            if (previous.Id == "haste" && spell.Id != "haste")
+                pc.Lethargic = true;
+        }
         Say(LocalizedText.Create(l => $"{pc.Name[l]} {l.Pick("lance", "casts")} {spell.Name[l]} ({plan.CostText[l]})"
             + (target is null ? "" : $" → {target.Name[l]}") + "."));
 
@@ -154,8 +160,11 @@ public sealed partial class Fight
         if (spell.Effect is SpellSpecialEffect { Id: "aid" } && !hadAid)
         {
             pc.MaxHitPoints = Stats().MaxHitPoints;
-            pc.HitPoints += Spellcasting.AidHitPoints;
+            pc.HitPoints += Spellcasting.AidHitPointsOf(_sheet, _catalog);
         }
+        // Haste doubles the Speed: the movement of this turn too.
+        if (spell.Effect is SpellSpecialEffect { Id: "haste" } && !hadHaste)
+            pc.MovementLeft += Speed(pc) / 2;
         switch (spell.Effect)
         {
             case SpellAttackEffect attack:
@@ -261,7 +270,14 @@ public sealed partial class Fight
         var known = plan.Spell;
         EndSanctuary(pc);
         var option = SpellAttackOption(known, plan.ExtraLevels);
+        int before = target.HitPoints;
         bool hit = ResolveAttack(pc, option, target, AttackKind.Normal);
+        if (hit && attack.Rider == "vampiricTouch")
+        {
+            DrainLife(pc, known.Spell, before - target.HitPoints);
+            Say(LocalizedText.Create(l => l.Pick($"  {known.Spell.Name[l]} : l’attaque peut être répétée à chaque tour par l’action Magie (Concentration).",
+                $"  {known.Spell.Name[l]}: the attack can be repeated each turn as a Magic action (Concentration).")));
+        }
         if (!hit && known.Spell.IsCantrip && Stats().PotentCantripSource is { } potent && !target.Dead)
         {
             var (value, text) = RollDamage(option.DamageDice!, critical: false, greatWeapon: false);
@@ -351,7 +367,7 @@ public sealed partial class Fight
             if (t.Dead)
                 continue;
             // Charm Person: Advantage on the save when the caster is fighting the target.
-            var mode = save.Condition == Condition.Charmed ? RollMode.Advantage : RollMode.Normal;
+            var mode = save.FightAdvantage ? RollMode.Advantage : RollMode.Normal;
             var result = RollSave(t, save.Ability, dc, save.Condition, mode);
             Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, SaveLabel(t, save.Ability))[l]));
             bool failed = result.Success != true;
@@ -439,6 +455,17 @@ public sealed partial class Fight
                 Say(Line("Invisible (Concentration) ; le sort prend fin après un jet d’attaque, des dégâts infligés ou un autre sort.",
                     "Invisible (Concentration); the spell ends after an attack roll, dealing damage or casting another spell."));
                 break;
+            case "spirit-guardians":
+                Say(Line("des esprits protecteurs entourent le personnage (Émanation de 4,50 m, Concentration) : un adversaire au contact effectue un jet de sauvegarde de Sagesse quand il y entre ou y termine son tour (3d8 dégâts radiants, la moitié en cas de réussite).",
+                    "protective spirits surround the character (15-foot Emanation, Concentration): an enemy in melee makes a Wisdom saving throw when it enters or ends its turn there (3d8 Radiant damage, half on a success)."));
+                foreach (var enemy in Enemies.Where(e => !e.Dead && e.Range == CombatRange.Melee).ToList())
+                    SpiritGuardians(enemy);
+                break;
+            case "haste":
+                Say(LocalizedText.Create(l => $"  {spell.Name[l]}{l.Pick(" : ", ": ")}" + l.Pick(
+                    $"Vitesse doublée, CA {pc.ArmorClass + 2}, Avantage aux JS de Dextérité, une action de plus à chaque tour (une attaque d’arme, Pointe ou Désengagement) ; léthargie à la fin du sort (Concentration).",
+                    $"Speed doubled, AC {pc.ArmorClass + 2}, Advantage on Dexterity saves, one more action each turn (one weapon attack, Dash or Disengage); lethargy when the spell ends (Concentration).")));
+                break;
             case "misty-step":
                 // A 30-foot teleport: one band farther from every enemy, without Opportunity Attacks.
                 foreach (var enemy in Enemies.Where(e => !e.Dead))
@@ -499,6 +526,8 @@ public sealed partial class Fight
         ClearConcentrationConditions();
         if (spell.Id == "invisibility")
             Player.Conditions = Player.Conditions.Without(Condition.Invisible);
+        if (spell.Id == "haste" && !Player.Dead)
+            Player.Lethargic = true;
         RefreshPlayerArmorClass();
         Say(LocalizedText.Create(l => l.Pick($"  {Player.Name[l]} perd sa concentration ({why[l]}) : {spell.Name[l]} prend fin.",
             $"  {Player.Name[l]} loses concentration ({why[l]}): {spell.Name[l]} ends.")));
@@ -534,9 +563,11 @@ public sealed partial class Fight
         Say(new("  Invisibilité prend fin.", "  Invisibility ends."));
     }
 
-    /// <summary>End of a combatant's turn: a creature held by Hold Person repeats its Wisdom save.</summary>
+    /// <summary>End of a combatant's turn: an enemy in Spirit Guardians saves, a creature held by Hold Person repeats its Wisdom save.</summary>
     internal void EndTurnSpells(Combatant c)
     {
+        if (!c.IsPlayer && !c.Dead && c.Range == CombatRange.Melee)
+            SpiritGuardians(c);
         if (c.HoldDc <= 0 || c.Dead || !c.Conditions.Has(Condition.Paralyzed))
             return;
         var result = RollSave(c, Ability.Wisdom, c.HoldDc, Condition.Paralyzed);
@@ -547,6 +578,88 @@ public sealed partial class Fight
         c.Conditions = c.Conditions.Without(Condition.Paralyzed);
         c.SpellConditions = c.SpellConditions.Where(x => x != nameof(Condition.Paralyzed)).ToList();
         Say(LocalizedText.Create(l => l.Pick($"  {c.Name[l]} n’est plus paralysé.", $"  {c.Name[l]} is no longer paralyzed.")));
+    }
+
+    /// <summary>
+    /// Spirit Guardians: an enemy entering the Emanation (the melee band), in it when the spell is cast or ending its turn
+    /// there makes a Wisdom save (3d8 Radiant damage, half on a success), once per turn.
+    /// </summary>
+    private void SpiritGuardians(Combatant enemy)
+    {
+        if (!HasEffect("spirit-guardians") || enemy.Dead || enemy.IsPlayer || enemy.GuardiansTurn == _turnCounter || IsOver)
+            return;
+        if (Stats().Spells.FirstOrDefault(s => s.Spell.Effect is SpellSpecialEffect { Id: "spirit-guardians" }) is not { } known)
+            return;
+        enemy.GuardiansTurn = _turnCounter;
+        var spell = known.Spell;
+        var dice = DiceExpression.Parse(SpellUpcast.AddDice("3d8", spell.Upcast?.Dice, Spellcasting.ExtraLevels(_sheet, spell)));
+        var result = RollSave(enemy, Ability.Wisdom, Stats().SpellSaveDc(known.Ability), null);
+        Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, SaveLabel(enemy, Ability.Wisdom))[l] + $" ({spell.Name[l]})"));
+        var (value, text) = RollDamage(dice, critical: false, greatWeapon: false);
+        bool failed = result.Success != true;
+        int amount = failed ? value : value / 2;
+        if (amount > 0)
+            Damage(Player, SpellSource(spell, DamageType.Radiant), enemy, amount, DamageType.Radiant, critical: false, LocalizedText.Invariant(text + (failed ? "" : " / 2")));
+    }
+
+    /// <summary>Vampiric Touch: the caster regains half the Necrotic damage dealt.</summary>
+    private void DrainLife(Combatant pc, SpellDefinition spell, int dealt)
+    {
+        if (dealt / 2 <= 0 || pc.IsDown)
+            return;
+        int healed = Heal(pc, dealt / 2);
+        Say(LocalizedText.Create(l => $"  {spell.Name[l]}{l.Pick(" : ", ": ")}" + l.Pick($"+{healed} PV ({pc.HitPoints}/{pc.MaxHitPoints}).", $"+{healed} HP ({pc.HitPoints}/{pc.MaxHitPoints}).")));
+    }
+
+    // ───────────── Vampiric Touch ─────────────
+
+    private CharacterSpell? VampiricTouchSpell() =>
+        Stats().Spells.FirstOrDefault(s => s.Spell.Effect is SpellAttackEffect { Rider: "vampiricTouch" } && HasEffect(s.Spell.Id));
+
+    /// <summary>Null when the player character can repeat the attack of Vampiric Touch against <paramref name="targetId"/> now (Magic action).</summary>
+    public LocalizedText? CanVampiricTouch(string? targetId)
+    {
+        try
+        {
+            PrepareVampiricTouch(targetId);
+            return null;
+        }
+        catch (LocalizedException ex)
+        {
+            return ex.Text;
+        }
+    }
+
+    private (CharacterSpell Known, Combatant Target) PrepareVampiricTouch(string? targetId)
+    {
+        EnsureCanAct();
+        var pc = Current;
+        if (!pc.IsPlayer || VampiricTouchSpell() is not { } known)
+            throw new LocalizedException("Aucune Caresse du vampire en cours.", "No Vampiric Touch in effect.");
+        if (pc.ActionUsed)
+            throw new LocalizedException("L’action de ce tour est déjà utilisée.", "This turn’s action is already used.");
+        if (pc.SurgeUsed)
+            throw new LocalizedException("L’action donnée par Fougue ne peut pas être l’action Magie.", "The action given by Action Surge cannot be the Magic action.");
+        var target = targetId is null ? Enemies.Where(e => !e.Dead && e.Range == CombatRange.Melee).OrderBy(e => e.HitPoints).FirstOrDefault() : Find(targetId);
+        if (target is null || target.Dead || target.IsPlayer)
+            throw new LocalizedException("Aucun adversaire au contact.", "No enemy in melee.");
+        if (target.Range != CombatRange.Melee)
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{target.Name[l]} est hors d’allonge : approchez-vous d’abord.", $"{target.Name[l]} is out of reach: move closer first.")));
+        return (known, target);
+    }
+
+    /// <summary>Vampiric Touch: the melee spell attack again (Magic action on a later turn, no spell slot).</summary>
+    public void VampiricTouch(string? targetId = null)
+    {
+        var (known, target) = PrepareVampiricTouch(targetId);
+        var pc = Current;
+        pc.ActionUsed = true;
+        pc.AttacksLeft = 0;
+        EndSanctuary(pc);
+        int before = target.HitPoints;
+        if (ResolveAttack(pc, SpellAttackOption(known, Spellcasting.ExtraLevels(_sheet, known.Spell)), target, AttackKind.Normal))
+            DrainLife(pc, known.Spell, before - target.HitPoints);
+        CheckOutcome();
     }
 
     // ───────────── Spiritual Weapon ─────────────
@@ -591,7 +704,7 @@ public sealed partial class Fight
         var pc = Current;
         pc.BonusActionUsed = true;
         EndSanctuary(pc);
-        ResolveAttack(pc, SpellAttackOption(known, 0), target, AttackKind.Normal);
+        ResolveAttack(pc, SpellAttackOption(known, Spellcasting.ExtraLevels(_sheet, known.Spell)), target, AttackKind.Normal);
         CheckOutcome();
     }
 
