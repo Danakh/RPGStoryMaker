@@ -49,6 +49,13 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(TacticalMindGrant), "tacticalMind")]
 [JsonDerivedType(typeof(CunningActionGrant), "cunningAction")]
 [JsonDerivedType(typeof(ChannelDivinityGrant), "channelDivinity")]
+[JsonDerivedType(typeof(ImprovedCriticalGrant), "improvedCritical")]
+[JsonDerivedType(typeof(RemarkableAthleteGrant), "remarkableAthlete")]
+[JsonDerivedType(typeof(SteadyAimGrant), "steadyAim")]
+[JsonDerivedType(typeof(DiscipleOfLifeGrant), "discipleOfLife")]
+[JsonDerivedType(typeof(AlwaysPreparedSpellsGrant), "alwaysPreparedSpells")]
+[JsonDerivedType(typeof(PreserveLifeGrant), "preserveLife")]
+[JsonDerivedType(typeof(PotentCantripGrant), "potentCantrip")]
 public abstract record Grant;
 
 public sealed record SkillProficiencyGrant(IReadOnlyList<Skill> Skills) : Grant;
@@ -138,6 +145,27 @@ public sealed record CunningActionGrant : Grant;
 /// <summary>Cleric Channel Divinity (Divine Spark, Turn Undead): <see cref="Uses"/> per Long Rest, <see cref="ShortRestRecovery"/> regained on a Short Rest.</summary>
 public sealed record ChannelDivinityGrant(int Uses, int ShortRestRecovery = 1) : Grant;
 
+/// <summary>Champion Improved Critical: weapon attacks and Unarmed Strikes score a Critical Hit on <see cref="Minimum"/> or more on the d20.</summary>
+public sealed record ImprovedCriticalGrant(int Minimum = 19) : Grant;
+
+/// <summary>Champion Remarkable Athlete: Advantage on Initiative rolls and Strength (Athletics) checks.</summary>
+public sealed record RemarkableAthleteGrant : Grant;
+
+/// <summary>Rogue Steady Aim: as a Bonus Action, without having moved this turn, Advantage on the next attack roll this turn; Speed 0 until the end of the turn.</summary>
+public sealed record SteadyAimGrant : Grant;
+
+/// <summary>Life Domain Disciple of Life: a spell cast with a spell slot that restores Hit Points restores 2 + the slot's level more.</summary>
+public sealed record DiscipleOfLifeGrant : Grant;
+
+/// <summary>Spells always prepared (domain spells), with the spellcasting ability of <see cref="List"/>; a spell already known is not added twice.</summary>
+public sealed record AlwaysPreparedSpellsGrant(string List, IReadOnlyList<string> Spells) : Grant;
+
+/// <summary>Life Domain Preserve Life: a Channel Divinity use restores 5 × the Cleric level in Hit Points to Bloodied creatures, up to half their maximum.</summary>
+public sealed record PreserveLifeGrant : Grant;
+
+/// <summary>Evoker Potent Cantrip: a damaging cantrip that misses or is saved against still deals half its damage (no other effect).</summary>
+public sealed record PotentCantripGrant : Grant;
+
 /// <summary>Wizard Ritual Adept: ritual spells of the spellbook can be cast as rituals without being prepared.</summary>
 public sealed record RitualAdeptGrant : Grant;
 
@@ -174,13 +202,15 @@ public sealed record SpellcastingAbilityChoiceGrant(string ChoiceId, LocalizedTe
 /// <param name="FreeCast">Magic Initiate: each chosen spell can also be cast once per Long Rest without a spell slot.</param>
 /// <param name="FromSpellbook">The spells are chosen among the whole spellbook (every <see cref="Spellbook"/> choice), once it is complete.</param>
 /// <param name="UpToLevel">Spells of levels 1 to <see cref="Level"/> (not cantrips), instead of exactly <see cref="Level"/>.</param>
+/// <param name="School">Only spells of this school (Evocation Savant).</param>
 public sealed record SpellChoiceGrant(string ChoiceId, LocalizedText Prompt, int Count, string List, int Level,
     bool Spellbook = false, string? FromChoice = null, string? AbilityChoiceId = null, bool FreeCast = false, bool FromSpellbook = false,
-    bool UpToLevel = false) : ChoiceGrant(ChoiceId, Prompt, Count)
+    bool UpToLevel = false, SpellSchool? School = null) : ChoiceGrant(ChoiceId, Prompt, Count)
 {
-    /// <summary>Whether <paramref name="spell"/> has the list and level this choice offers (other conditions aside).</summary>
+    /// <summary>Whether <paramref name="spell"/> has the list, level and school this choice offers (other conditions aside).</summary>
     public bool Offers(SpellDefinition spell) =>
-        spell.Lists.Contains(List) && (UpToLevel ? spell.Level >= 1 && spell.Level <= Level : spell.Level == Level);
+        spell.Lists.Contains(List) && (UpToLevel ? spell.Level >= 1 && spell.Level <= Level : spell.Level == Level)
+        && (School is null || spell.School == School);
 }
 
 public sealed record ChoiceOption(string Id, LocalizedText Name, LocalizedText? Description = null)

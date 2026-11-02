@@ -33,7 +33,17 @@
       { "level": 2, "feature": { "id": "tactical-mind",
         "name": { "en": "Tactical Mind", "fr": "Sens tactique" },
         "description": { "en": "When you fail an ability check, you can expend a use of your Second Wind to roll 1d10 and add it to the check, potentially turning it into a success. If the check still fails, this use of Second Wind isn’t expended.", "fr": "Lorsque vous ratez un test de caractéristique, vous pouvez dépenser une utilisation de Second souffle pour lancer 1d10 et en ajouter le résultat à votre test, ce qui peut le convertir en réussite. Si le test rate malgré tout, cette utilisation de Second souffle n’est pas dépensée." },
-        "grants": [ { "kind": "tacticalMind" } ] } }
+        "grants": [ { "kind": "tacticalMind" } ] } },
+      { "level": 3, "feature": { "id": "fighter-subclass",
+        "name": { "en": "Fighter Subclass", "fr": "Sous-classe de Guerrier" },
+        "description": { "en": "You gain a Fighter subclass of your choice (Champion in this document). A subclass is a specialization that grants you features at certain Fighter levels.", "fr": "Vous recevez la sous-classe de Guerrier de votre choix (Champion dans ce document). Une sous-classe est une spécialisation qui vous octroie des aptitudes à certains niveaux de Guerrier." },
+        "grants": [ { "kind": "optionChoice", "choiceId": "class.fighter.subclass", "count": 1,
+          "prompt": { "en": "Choose your Fighter subclass", "fr": "Choisissez votre sous-classe de Guerrier" },
+          "options": [
+            { "id": "champion", "name": { "en": "Champion", "fr": "Champion" },
+              "description": { "en": "Improved Critical: your attack rolls with weapons and Unarmed Strikes can score a Critical Hit on a roll of 19 or 20 on the d20. Remarkable Athlete: you have Advantage on Initiative rolls and Strength (Athletics) checks; in addition, immediately after you score a Critical Hit, you can move up to half your Speed without provoking Opportunity Attacks.", "fr": "Critique amélioré : vos jets d’attaque avec des armes et à mains nues obtiennent un Coup critique sur un résultat de 19 ou 20 sur le d20. Athlète accompli : vous avez l’Avantage aux jets d’Initiative et aux tests de Force (Athlétisme) ; de plus, aussitôt après avoir obtenu un Coup critique, vous pouvez vous déplacer à concurrence de la moitié de votre Vitesse sans provoquer d’attaques d’Opportunité." },
+              "grants": [ { "kind": "improvedCritical", "minimum": 19 }, { "kind": "remarkableAthlete" } ] }
+          ] } ] } }
     ],
     "equipment": [
       { "id": "A", "gold": "4 gp", "items": [
@@ -84,7 +94,21 @@
       { "level": 2, "feature": { "id": "cunning-action",
         "name": { "en": "Cunning Action", "fr": "Ruse" },
         "description": { "en": "On your turn, you can take one of the following actions as a Bonus Action: Dash, Disengage, or Hide.", "fr": "À votre tour, vous pouvez effectuer l’une des actions suivantes par une action Bonus : Désengagement, Furtivité ou Pointe." },
-        "grants": [ { "kind": "cunningAction" } ] } }
+        "grants": [ { "kind": "cunningAction" } ] } },
+      { "level": 3, "feature": { "id": "steady-aim",
+        "name": { "en": "Steady Aim", "fr": "Visée appliquée" },
+        "description": { "en": "As a Bonus Action, you give yourself Advantage on your next attack roll on the current turn. You can use this feature only if you haven’t moved during this turn, and after you use it, your Speed is 0 until the end of the current turn.", "fr": "Par une action Bonus, vous vous octroyez l’Avantage à votre prochain jet d’attaque du tour. Vous ne pouvez recourir à cette aptitude que si vous ne vous êtes pas déplacé à ce tour, et votre Vitesse est réduite à 0 jusqu’à la fin du tour." },
+        "grants": [ { "kind": "steadyAim" } ] } },
+      { "level": 3, "feature": { "id": "rogue-subclass",
+        "name": { "en": "Rogue Subclass", "fr": "Sous-classe de Roublard" },
+        "description": { "en": "You gain a Rogue subclass of your choice (Thief in this document). A subclass is a specialization that grants you features at certain Rogue levels.", "fr": "Vous recevez la sous-classe de Roublard de votre choix (Voleur dans ce document). Une sous-classe est une spécialisation qui vous octroie des aptitudes à certains niveaux de Roublard." },
+        "grants": [ { "kind": "optionChoice", "choiceId": "class.rogue.subclass", "count": 1,
+          "prompt": { "en": "Choose your Rogue subclass", "fr": "Choisissez votre sous-classe de Roublard" },
+          "options": [
+            { "id": "thief", "name": { "en": "Thief", "fr": "Voleur" },
+              "description": { "en": "Fast Hands: as a Bonus Action, you can make a Dexterity (Sleight of Hand) check to pick a lock or disarm a trap with Thieves’ Tools or to pick a pocket, or take the Utilize action, or the Magic action to use a magic item that requires that action. Second-Story Work: you gain a Climb Speed equal to your Speed, and you can determine your jump distance using your Dexterity rather than your Strength.", "fr": "Mains lestes : par une action Bonus, vous effectuez un test de Dextérité (Escamotage) pour crocheter une serrure, désamorcer un piège avec les outils de voleur ou faire les poches, ou l’action Utilisation, ou l’action Magie pour utiliser un objet magique qui la nécessite. Monte-en-l’air : vous recevez une Vitesse d’escalade égale à votre Vitesse et vous pouvez déterminer votre distance de saut en utilisant votre Dextérité plutôt que votre Force." },
+              "grants": [] }
+          ] } ] } }
     ],
     "equipment": [
       { "id": "A", "gold": "8 gp", "items": [
@@ -143,7 +167,19 @@
       { "level": 2, "feature": { "id": "channel-divinity",
         "name": { "en": "Channel Divinity", "fr": "Conduit divin" },
         "description": { "en": "You can channel divine energy twice per Long Rest (one use regained on a Short Rest). Divine Spark: as a Magic action, point your Holy Symbol at a creature within 30 feet; roll 1d8 + your Wisdom modifier and restore that many Hit Points, or force a Constitution saving throw (Necrotic or Radiant damage equal to the total, half on a success). Turn Undead: as a Magic action, each Undead of your choice within 30 feet makes a Wisdom saving throw; on a failure it is Frightened and Incapacitated for 1 minute and flees, until it takes damage.", "fr": "Vous pouvez canaliser l’énergie divine deux fois par Repos long (une utilisation regagnée par Repos court). Étincelle divine : au prix de l’action Magie, vous pointez votre symbole sacré vers une créature dans un rayon de 9 m ; lancez 1d8 + votre modificateur de Sagesse et restituez-lui autant de points de vie, ou contraignez-la à un jet de sauvegarde de Constitution (dégâts nécrotiques ou radiants égaux au total, la moitié en cas de réussite). Renvoi des morts-vivants : au prix de l’action Magie, chaque Mort-vivant de votre choix dans un rayon de 9 m effectue un jet de sauvegarde de Sagesse ; s’il le rate, il subit les états Effrayé et Neutralisé pendant 1 minute et s’éloigne de vous, jusqu’à ce qu’il subisse des dégâts." },
-        "grants": [ { "kind": "channelDivinity", "uses": 2, "shortRestRecovery": 1 } ] } }
+        "grants": [ { "kind": "channelDivinity", "uses": 2, "shortRestRecovery": 1 } ] } },
+      { "level": 3, "feature": { "id": "cleric-subclass",
+        "name": { "en": "Cleric Subclass", "fr": "Sous-classe de Clerc" },
+        "description": { "en": "You gain a Cleric subclass of your choice (Life Domain in this document). A subclass is a specialization that grants you features at certain Cleric levels.", "fr": "Vous recevez la sous-classe de Clerc de votre choix (Domaine de la Vie dans ce document). Une sous-classe est une spécialisation qui vous octroie des aptitudes à certains niveaux de Clerc." },
+        "grants": [ { "kind": "optionChoice", "choiceId": "class.cleric.subclass", "count": 1,
+          "prompt": { "en": "Choose your Cleric subclass", "fr": "Choisissez votre sous-classe de Clerc" },
+          "options": [
+            { "id": "life-domain", "name": { "en": "Life Domain", "fr": "Domaine de la Vie" },
+              "description": { "en": "Disciple of Life: when a spell you cast with a spell slot restores Hit Points to a creature, that creature regains 2 plus the spell slot’s level additional Hit Points. Life Domain Spells: you always have Aid, Bless, Cure Wounds and Lesser Restoration prepared. Preserve Life: as a Magic action, you expend a use of your Channel Divinity to restore Hit Points equal to five times your Cleric level, divided among Bloodied creatures within 30 feet of yourself (which can include you); a creature can’t be restored to more than half its Hit Point maximum.", "fr": "Disciple de la Vie : lorsqu’un sort que vous lancez par un emplacement restitue des points de vie à une créature, celle-ci récupère 2 plus le niveau de l’emplacement de sort en points de vie supplémentaires. Sorts du Domaine de la Vie : aide, bénédiction, restauration partielle et soins sont toujours préparés pour vous. Survivance : au prix de l’action Magie, vous dépensez une utilisation de Conduit divin pour restituer autant de points de vie que le quintuple de votre niveau de Clerc, répartis entre des créatures En péril dans un rayon de 9 m (vous pouvez vous inclure) ; une créature ne peut pas dépasser la moitié de son maximum de points de vie." },
+              "grants": [ { "kind": "discipleOfLife" },
+                { "kind": "alwaysPreparedSpells", "list": "cleric", "spells": ["aid", "bless", "cure-wounds", "lesser-restoration"] },
+                { "kind": "preserveLife" } ] }
+          ] } ] } }
     ],
     "equipment": [
       { "id": "A", "gold": "7 gp", "items": [
@@ -203,7 +239,19 @@
         "description": { "en": "Choose one of the following skills in which you have proficiency: Arcana, History, Investigation, Medicine, Nature, or Religion. You have Expertise in the chosen skill.", "fr": "Choisissez l’une des compétences suivantes dont vous avez la maîtrise : Arcanes, Histoire, Investigation, Médecine, Nature ou Religion. Vous avez l’Expertise dans la compétence choisie." },
         "grants": [ { "kind": "expertiseChoice", "choiceId": "class.wizard.scholar", "count": 1,
           "from": ["arcana", "history", "investigation", "medicine", "nature", "religion"],
-          "prompt": { "en": "Scholar: choose a skill for Expertise", "fr": "Érudition : choisissez une compétence pour l’Expertise" } } ] } }
+          "prompt": { "en": "Scholar: choose a skill for Expertise", "fr": "Érudition : choisissez une compétence pour l’Expertise" } } ] } },
+      { "level": 3, "feature": { "id": "wizard-subclass",
+        "name": { "en": "Wizard Subclass", "fr": "Sous-classe de Magicien" },
+        "description": { "en": "You gain a Wizard subclass of your choice (Evoker in this document). A subclass is a specialization that grants you features at certain Wizard levels.", "fr": "Vous recevez la sous-classe de Magicien de votre choix (Évocateur dans ce document). Une sous-classe est une spécialisation qui vous octroie des aptitudes à certains niveaux de Magicien." },
+        "grants": [ { "kind": "optionChoice", "choiceId": "class.wizard.subclass", "count": 1,
+          "prompt": { "en": "Choose your Wizard subclass", "fr": "Choisissez votre sous-classe de Magicien" },
+          "options": [
+            { "id": "evoker", "name": { "en": "Evoker", "fr": "Évocateur" },
+              "description": { "en": "Evocation Savant: choose two Wizard spells from the Evocation school, each of which must be no higher than level 2, and add them to your spellbook for free. Potent Cantrip: when you cast a cantrip at a creature and you miss with the attack roll or the target succeeds on a saving throw against the cantrip, the target takes half the cantrip’s damage (if any) but suffers no additional effect from the cantrip.", "fr": "Évocateur érudit : choisissez deux sorts de Magicien de l’école de l’Évocation, chacun du 2e niveau au maximum, et ajoutez-les gratuitement à votre grimoire. Sort mineur appuyé : lorsque vous lancez un sort mineur sur une créature et que vous ratez votre jet d’attaque ou que la cible réussit son jet de sauvegarde, celle-ci subit la moitié des dégâts éventuels du sort mineur mais aucun effet supplémentaire de ce dernier." },
+              "grants": [ { "kind": "spellChoice", "choiceId": "class.wizard.evocationSavant", "count": 2, "list": "wizard", "level": 2, "upToLevel": true, "spellbook": true, "school": "evocation",
+                  "prompt": { "en": "Evocation Savant: add two Evocation spells of level 1 or 2 to your spellbook", "fr": "Évocateur érudit : ajoutez deux sorts d’Évocation du niveau 1 ou 2 à votre grimoire" } },
+                { "kind": "potentCantrip" } ] }
+          ] } ] } }
     ],
     "equipment": [
       { "id": "A", "gold": "5 gp", "items": [

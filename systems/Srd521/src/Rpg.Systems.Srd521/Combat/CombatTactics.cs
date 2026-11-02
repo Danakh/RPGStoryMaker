@@ -59,9 +59,11 @@ public static class CombatTactics
             fight.SpiritualWeapon();
         if (fight.IsOver)
             return;
-        // Channel Divinity when Bloodied: turn the Undead nearby, else Divine Spark to heal.
+        // Channel Divinity when Bloodied: turn the Undead nearby, else Preserve Life when it heals more than Divine Spark would.
         if (pc.Bloodied && fight.CanTurnUndead() is null)
             fight.TurnUndead();
+        else if (pc.Bloodied && fight.CanPreserveLife() is null && pc.MaxHitPoints / 2 - pc.HitPoints > 5 + fight.Stats().AbilityModifier(Abilities.Ability.Wisdom))
+            fight.PreserveLife();
         else if (pc.Bloodied && fight.CanDivineSpark(null) is null)
             fight.DivineSpark(null);
 
@@ -69,6 +71,9 @@ public static class CombatTactics
         {
             var targets = fight.Enemies.Where(e => !e.Dead).OrderBy(e => e.Range).ThenBy(e => e.HitPoints).ToList();
             var plan = BestPlan(fight, pc, targets);
+            // Steady Aim before an attack made without moving (Advantage, hence Sneak Attack).
+            if (plan is { Approach: false, Disengage: false, Option.SpellId: null } && fight.CanSteadyAim() is null)
+                fight.SteadyAim();
             if (plan is null)
             {
                 var nearest = targets.First();

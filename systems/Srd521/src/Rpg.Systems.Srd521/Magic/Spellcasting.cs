@@ -141,6 +141,10 @@ public static class Spellcasting
         return sheet;
     }
 
+    /// <summary>Disciple of Life: 2 + the slot's level more Hit Points when a spell cast with a spell slot restores Hit Points; else 0.</summary>
+    public static int DiscipleOfLife(CharacterStats stats, CastPlan plan) =>
+        stats.DiscipleOfLifeSource is not null && plan.Cost == CastCost.Slot && plan.Spell.Spell.Effect is SpellHealEffect ? 2 + plan.SlotLevel : 0;
+
     /// <summary>Ends the active Concentration spell, if any.</summary>
     public static CharacterSheet EndConcentration(CharacterSheet sheet, RulesCatalog? catalog = null)
     {

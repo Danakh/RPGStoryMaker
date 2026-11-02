@@ -171,9 +171,10 @@ public sealed partial class Fight
             {
                 var healDice = plan.Dice(heal.Dice);
                 var roll = new DiceRoller(_random).Roll(DiceExpression.Parse(healDice));
-                int amount = Math.Max(0, roll.Total + (heal.AddModifier ? ability : 0));
+                int disciple = DiscipleOfLife(plan);
+                int amount = Math.Max(0, roll.Total + (heal.AddModifier ? ability : 0)) + disciple;
                 int healed = Heal(pc, amount);
-                Say(LocalizedText.Create(l => $"  {healDice} [{string.Join(", ", roll.Terms.SelectMany(t => t.Dice).Select(d => d.Value))}] {RulesText.Signed(ability)} = {amount}"
+                Say(LocalizedText.Create(l => $"  {healDice} [{string.Join(", ", roll.Terms.SelectMany(t => t.Dice).Select(d => d.Value))}] {RulesText.Signed(heal.AddModifier ? ability : 0)}{DiscipleText(disciple)[l]} = {amount}"
                     + l.Pick($" → +{healed} PV ({pc.HitPoints}/{pc.MaxHitPoints}).", $" → +{healed} HP ({pc.HitPoints}/{pc.MaxHitPoints}).")));
                 break;
             }
@@ -192,6 +193,12 @@ public sealed partial class Fight
     }
 
     // ───────────── Effects ─────────────
+
+    /// <summary>Disciple of Life: 2 + the slot's level more Hit Points for a healing spell cast with a spell slot; else 0.</summary>
+    private int DiscipleOfLife(CastPlan plan) => Spellcasting.DiscipleOfLife(Stats(), plan);
+
+    private static LocalizedText DiscipleText(int bonus) =>
+        bonus == 0 ? LocalizedText.Empty : LocalizedText.Create(l => l.Pick($" +{bonus} Disciple de la Vie", $" +{bonus} Disciple of Life"));
 
     private int CantripDice(SpellDefinition spell) => spell.IsCantrip ? 1 + (_sheet.Level >= 5 ? 1 : 0) + (_sheet.Level >= 11 ? 1 : 0) + (_sheet.Level >= 17 ? 1 : 0) : 1;
 
@@ -253,7 +260,15 @@ public sealed partial class Fight
     {
         var known = plan.Spell;
         EndSanctuary(pc);
-        bool hit = ResolveAttack(pc, SpellAttackOption(known, plan.ExtraLevels), target, AttackKind.Normal);
+        var option = SpellAttackOption(known, plan.ExtraLevels);
+        bool hit = ResolveAttack(pc, option, target, AttackKind.Normal);
+        if (!hit && known.Spell.IsCantrip && Stats().PotentCantripSource is { } potent && !target.Dead)
+        {
+            var (value, text) = RollDamage(option.DamageDice!, critical: false, greatWeapon: false);
+            if (value / 2 > 0)
+                Damage(pc, option, target, value / 2, attack.DamageType, critical: false,
+                    LocalizedText.Create(l => $"{text} / 2 ({potent[l]})"));
+        }
         if (!hit || target.Dead)
             return;
         var name = known.Spell.Name;
@@ -342,7 +357,8 @@ public sealed partial class Fight
             bool failed = result.Success != true;
             if (damage is { } rolled)
             {
-                int amount = failed ? rolled.Value : save.HalfOnSuccess ? rolled.Value / 2 : 0;
+                bool potent = spell.IsCantrip && Stats().PotentCantripSource is not null;
+                int amount = failed ? rolled.Value : save.HalfOnSuccess || potent ? rolled.Value / 2 : 0;
                 if (amount > 0)
                 {
                     var text = rolled.Text + (failed ? "" : " / 2");

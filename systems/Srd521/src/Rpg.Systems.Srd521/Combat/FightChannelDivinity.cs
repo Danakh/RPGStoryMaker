@@ -22,6 +22,40 @@ public sealed partial class Fight
     /// <summary>Null when Divine Spark can be used now: at the enemy <paramref name="targetId"/>, or to heal the character when null.</summary>
     public LocalizedText? CanDivineSpark(string? targetId) => Try(() => PrepareChannel(targetId, spark: true));
 
+    private static readonly LocalizedText PreserveLifeName = new("Survivance", "Preserve Life");
+
+    /// <summary>Null when Preserve Life can be used now (the character is Bloodied and below half their Hit Points).</summary>
+    public LocalizedText? CanPreserveLife() => Try(() => PreparePreserveLife());
+
+    private Characters.LimitedUse PreparePreserveLife()
+    {
+        var (feature, _) = PrepareChannel(null, spark: true, healing: false);
+        var pc = Current;
+        if (Stats().PreserveLifeSource is null)
+            throw new LocalizedException("Aptitude Survivance absente.", "No Preserve Life feature.");
+        if (pc.HitPoints >= pc.MaxHitPoints / 2)
+            throw new LocalizedException("Survivance ne soigne qu’une créature En péril, jusqu’à la moitié de ses points de vie.",
+                "Preserve Life only heals a Bloodied creature, up to half its Hit Points.");
+        return feature;
+    }
+
+    /// <summary>
+    /// Preserve Life (Channel Divinity, Magic action): up to 5 × the Cleric level in Hit Points, without going above half the
+    /// character's maximum (the only Bloodied creature of a solo fight).
+    /// </summary>
+    public void PreserveLife()
+    {
+        var feature = PreparePreserveLife();
+        var pc = Current;
+        pc.ActionUsed = true;
+        pc.AttacksLeft = 0;
+        _sheet = _sheet.WithExpendedUse(feature.Id);
+        int pool = 5 * _sheet.Level;
+        int healed = Heal(pc, Math.Min(pool, pc.MaxHitPoints / 2 - pc.HitPoints));
+        Say(LocalizedText.Create(l => $"{pc.Name[l]} — {feature.Name[l]}, {PreserveLifeName[l]}"
+            + l.Pick($" : +{healed} PV ({pc.HitPoints}/{pc.MaxHitPoints}, au plus la moitié du maximum).", $": +{healed} HP ({pc.HitPoints}/{pc.MaxHitPoints}, at most half the maximum).")));
+    }
+
     /// <summary>Null when Turn Undead can be used now (an Undead enemy within 30 feet).</summary>
     public LocalizedText? CanTurnUndead() => Try(() => PrepareChannel(null, spark: false));
 
@@ -43,7 +77,8 @@ public sealed partial class Fight
 
     private static bool IsUndead(Combatant c) => c.Monster?.IsOfType("Undead") == true;
 
-    private (Characters.LimitedUse Feature, Combatant? Target) PrepareChannel(string? targetId, bool spark)
+    /// <param name="healing">Divine Spark without a target heals the character: it must be missing Hit Points.</param>
+    private (Characters.LimitedUse Feature, Combatant? Target) PrepareChannel(string? targetId, bool spark, bool healing = true)
     {
         EnsureCanAct();
         var pc = Current;
@@ -62,7 +97,7 @@ public sealed partial class Fight
             return (feature, null);
         }
         if (targetId is null)
-            return pc.HitPoints < pc.MaxHitPoints
+            return !healing || pc.HitPoints < pc.MaxHitPoints
                 ? (feature, null)
                 : throw new LocalizedException("Vous avez déjà tous vos points de vie.", "You already have all your Hit Points.");
         var target = Find(targetId);

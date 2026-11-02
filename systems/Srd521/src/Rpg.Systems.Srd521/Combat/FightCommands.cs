@@ -71,6 +71,12 @@ public static class FightCommands
             case "renvoi" or "turnundead":
                 fight.TurnUndead();
                 return true;
+            case "survivance" or "preservelife" or "preserve":
+                fight.PreserveLife();
+                return true;
+            case "visee" or "viseeappliquee" or "aim" or "steadyaim":
+                fight.SteadyAim();
+                return true;
             case "e" or "esquive" or "dodge":
                 fight.Dodge();
                 return true;
@@ -173,6 +179,7 @@ public static class FightCommands
           pointe bonus, désengagement bonus : par une action Bonus (Ruse)
           étincelle <adversaire> | étincelle soins, renvoi : Conduit divin (Étincelle divine, Renvoi des morts-vivants)
           arme <adversaire> : l’Arme spirituelle attaque de nouveau (action Bonus)
+          survivance : Conduit divin (Survivance) ; visée : Visée appliquée (action Bonus)
           fin (f) : fin du tour ; auto : jouer ce tour automatiquement
         """,
         """
@@ -186,6 +193,7 @@ public static class FightCommands
           dash bonus, disengage bonus: as a Bonus Action (Cunning Action)
           spark <enemy> | spark heal, turn undead: Channel Divinity (Divine Spark, Turn Undead)
           weapon <enemy>: the Spiritual Weapon attacks again (Bonus Action)
+          preserve life: Channel Divinity (Preserve Life); aim: Steady Aim (Bonus Action)
           end (f): end the turn; auto: play this turn automatically
         """);
 

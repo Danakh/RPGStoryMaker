@@ -153,7 +153,7 @@ public class FightSpellTests
 
     /// <summary>Mira at level 3: four level 1 and two level 2 spell slots.</summary>
     internal static CharacterSheet MiraLevel3() => SpellActionTests.Mira().WithChoice("class.cleric.prepared2", ["command"])
-        .WithChoice("class.cleric.prepared3", ["spiritual-weapon"]) with { Level = 3, Experience = 2700 };
+        .WithChoice("class.cleric.prepared3", ["spiritual-weapon"]).WithChoice("class.cleric.subclass", ["life-domain"]) with { Level = 3, Experience = 2700 };
 
     [Fact]
     public void AHigherLevelSlot_StrengthensTheSpell()
@@ -180,7 +180,7 @@ public class FightSpellTests
         fight.CastSpell("healing-word");
 
         Assert.Contains("Mot de guérison (emplacement du niveau 2)", Text(fight));
-        Assert.Contains("4d4 [1, 1, 1, 1] +3 = 7", Text(fight));
+        Assert.Contains("4d4 [1, 1, 1, 1] +3 +4 Disciple de la Vie = 11", Text(fight));
     }
 
     [Fact]

@@ -171,6 +171,12 @@ public sealed class Srd521Encounter : IEncounter
                     T("Action Bonus : 1d10 + niveau PV", "Bonus Action: 1d10 + level HP")));
             if (pc.MovementLeft > 0)
                 others.Add(new(T("Reculer / fuir", "Retreat / flee"), "retreat", T("S’éloigner de tous ; fuite si tous sont loin", "Move away from everyone; escape when all are far")));
+            if (Fight.CanPreserveLife() is null)
+                others.Add(new(LocalizedText.Create(l => l.Pick($"Survivance (×{Fight.RemainingChannelDivinity})", $"Preserve Life (×{Fight.RemainingChannelDivinity})")), "preserve life",
+                    T("Conduit divin : soins jusqu’à la moitié de vos PV (5 × niveau au plus)", "Channel Divinity: healing up to half your HP (5 × level at most)")));
+            if (Fight.CanSteadyAim() is null)
+                others.Add(new(T("Visée appliquée", "Steady Aim"), "aim",
+                    T("Action Bonus : Avantage à la prochaine attaque de ce tour, Vitesse 0", "Bonus Action: Advantage on the next attack this turn, Speed 0")));
             others.Add(new(T("Fin du tour", "End turn"), "end"));
             others.Add(new(T("Tour automatique", "Automatic turn"), "auto", T("Le moteur joue ce tour pour vous", "The engine plays this turn for you")));
             groups.Add(new(T("Autres actions", "Other actions"), others));

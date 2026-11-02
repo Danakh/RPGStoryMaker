@@ -101,6 +101,24 @@ public sealed class CharacterStats
     /// <summary>Rogue Cunning Action (level 2), when the character has it.</summary>
     public LocalizedText? CunningActionSource { get; internal set; }
 
+    /// <summary>Lowest natural d20 scoring a Critical Hit with weapons and Unarmed Strikes (20, or 19 with Improved Critical).</summary>
+    public int CriticalMinimum { get; internal set; } = 20;
+
+    /// <summary>Remarkable Athlete: Advantage on Initiative rolls and Strength (Athletics) checks.</summary>
+    public LocalizedText? RemarkableAthleteSource { get; internal set; }
+
+    /// <summary>Steady Aim (Bonus Action).</summary>
+    public LocalizedText? SteadyAimSource { get; internal set; }
+
+    /// <summary>Disciple of Life: healing spells cast with a slot restore 2 + the slot's level more.</summary>
+    public LocalizedText? DiscipleOfLifeSource { get; internal set; }
+
+    /// <summary>Preserve Life (Channel Divinity).</summary>
+    public LocalizedText? PreserveLifeSource { get; internal set; }
+
+    /// <summary>Potent Cantrip: half damage when a damaging cantrip misses or is saved against.</summary>
+    public LocalizedText? PotentCantripSource { get; internal set; }
+
     public const string ChannelDivinityId = "channel-divinity";
     /// <summary>Cleric Channel Divinity (level 2): Divine Spark and Turn Undead.</summary>
     public LimitedUse? ChannelDivinity { get; internal set; }
@@ -196,6 +214,8 @@ public sealed class CharacterStats
 
                 if (skill == Skill.Stealth && EquippedArmor is { StealthDisadvantage: true } noisy)
                     setup.AddAdvantage(noisy.Name, RollMode.Disadvantage);
+                if (skill == Skill.Athletics && spec.Ability == Ability.Strength && RemarkableAthleteSource is { } athlete)
+                    setup.AddAdvantage(athlete, RollMode.Advantage);
                 break;
 
             case D20TestKind.SavingThrow:

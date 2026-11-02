@@ -64,6 +64,8 @@ public sealed class Combatant
     public int AttacksLeft { get; internal set; }
     internal int SneakAttackTurn { get; set; } = -1;
     internal int SavageAttackerTurn { get; set; } = -1;
+    /// <summary>Steady Aim: Advantage on the next attack roll of this turn counter; -1 when not aiming.</summary>
+    internal int SteadyAimTurn { get; set; } = -1;
 
     // Spells.
     /// <summary>Guiding Bolt: the next attack against this creature has Advantage until this turn counter.</summary>

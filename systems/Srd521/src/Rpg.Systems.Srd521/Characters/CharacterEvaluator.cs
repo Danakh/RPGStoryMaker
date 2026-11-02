@@ -257,6 +257,7 @@ public static class CharacterEvaluator
         private readonly Dictionary<string, List<(LocalizedText Source, bool FromChoice)>> _spellSources = [];
         private readonly Dictionary<string, Ability> _abilityChoices = [];
         private readonly List<(KnownSpellGrant Grant, LocalizedText Source)> _knownSpells = [];
+        private readonly List<(AlwaysPreparedSpellsGrant Grant, LocalizedText Source)> _alwaysPrepared = [];
         private readonly List<(ChoiceGrant Grant, LocalizedText Source)> _deferred = [];
         private readonly List<(ChoiceGrant Grant, LocalizedText Source)> _unresolved = [];
 
@@ -373,6 +374,29 @@ public static class CharacterEvaluator
                     break;
                 case ChannelDivinityGrant g:
                     stats.ChannelDivinity = new LimitedUse(CharacterStats.ChannelDivinityId, source, g.Uses, g.ShortRestRecovery);
+                    break;
+                case ImprovedCriticalGrant g:
+                    stats.CriticalMinimum = Math.Min(stats.CriticalMinimum, g.Minimum);
+                    break;
+                case RemarkableAthleteGrant:
+                    // Subclass features come from an option (the subclass): named after the feature.
+                    stats.RemarkableAthleteSource ??= new LocalizedText("Athlète accompli", "Remarkable Athlete");
+                    break;
+                case SteadyAimGrant:
+                    stats.SteadyAimSource ??= source;
+                    break;
+                case DiscipleOfLifeGrant:
+                    stats.DiscipleOfLifeSource ??= new LocalizedText("Disciple de la Vie", "Disciple of Life");
+                    break;
+                case PreserveLifeGrant:
+                    stats.PreserveLifeSource ??= new LocalizedText("Survivance", "Preserve Life");
+                    break;
+                case PotentCantripGrant:
+                    stats.PotentCantripSource ??= new LocalizedText("Sort mineur appuyé", "Potent Cantrip");
+                    break;
+                case AlwaysPreparedSpellsGrant g:
+                    // Added once every other spell is known: a spell already prepared is not added twice.
+                    _alwaysPrepared.Add((g, source));
                     break;
                 case SpellcastingGrant g:
                     stats.SpellcastingAbilities[g.List] = g.Ability;
@@ -593,6 +617,15 @@ public static class CharacterEvaluator
                 else
                     _unresolved.Add((grant, source));
             }
+
+            foreach (var (grant, source) in _alwaysPrepared)
+                foreach (var id in grant.Spells)
+                {
+                    if (!catalog.Spells.TryGetValue(id, out var spell))
+                        errors.Add(LocalizedText.Create(l => l.Pick($"Sort inconnu : « {id} » ({source[l]}).", $"Unknown spell: \"{id}\" ({source[l]}).")));
+                    else if (!stats.Spells.Any(s => s.Spell == spell))
+                        AddSpell(spell, stats.SpellcastingAbilities.GetValueOrDefault(grant.List, Ability.Wisdom), source, fromChoice: false, freeCast: false);
+                }
 
             ReportDuplicates(_skillSources, RulesText.Name, new("La compétence", "Skill"));
             ReportDuplicates(_languageSources, l => catalog.Languages.TryGetValue(l, out var def) ? def.Name : LocalizedText.Invariant(l), new("La langue", "Language"));

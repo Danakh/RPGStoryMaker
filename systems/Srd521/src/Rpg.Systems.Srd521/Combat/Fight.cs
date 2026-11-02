@@ -201,6 +201,8 @@ public sealed partial class Fight
     private D20TestSetup PlayerInitiative()
     {
         var setup = Stats().BuildTest(D20TestSpec.Check(Ability.Dexterity));
+        if (Stats().RemarkableAthleteSource is { } athlete)
+            setup.AddAdvantage(athlete, RollMode.Advantage);
         foreach (var bonus in Stats().InitiativeBonuses)
             setup.AddModifier(bonus.Source, bonus.Value);
         return setup;
@@ -527,6 +529,46 @@ public sealed partial class Fight
         Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} s’éloigne ({to.Name()[l]}).", $"{c.Name[l]} moves away ({to.Name()[l]}).")));
     }
 
+    /// <summary>Null when the player character can use Steady Aim now (Bonus Action, not moved this turn).</summary>
+    public LocalizedText? CanSteadyAim()
+    {
+        try
+        {
+            PrepareSteadyAim();
+            return null;
+        }
+        catch (LocalizedException ex)
+        {
+            return ex.Text;
+        }
+    }
+
+    private void PrepareSteadyAim()
+    {
+        EnsureCanAct();
+        var c = Current;
+        if (!c.IsPlayer || Stats().SteadyAimSource is null)
+            throw new LocalizedException("Aptitude Visée appliquée absente.", "No Steady Aim feature.");
+        if (c.BonusActionUsed)
+            throw new LocalizedException("L’action Bonus de ce tour est déjà utilisée.", "This turn’s Bonus Action is already used.");
+        if (c.MovementLeft < Speed(c))
+            throw new LocalizedException("Visée appliquée exige de ne pas s’être déplacé à ce tour.", "Steady Aim requires not having moved this turn.");
+        if (c.SteadyAimTurn == _turnCounter)
+            throw new LocalizedException("Visée appliquée est déjà utilisée à ce tour.", "Steady Aim is already used this turn.");
+    }
+
+    /// <summary>Steady Aim (Bonus Action): Advantage on the next attack roll this turn; Speed 0 until the end of the turn.</summary>
+    public void SteadyAim()
+    {
+        PrepareSteadyAim();
+        var c = Current;
+        c.BonusActionUsed = true;
+        c.SteadyAimTurn = _turnCounter;
+        c.MovementLeft = 0;
+        Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} — Visée appliquée : Avantage à sa prochaine attaque de ce tour, Vitesse 0.",
+            $"{c.Name[l]} — Steady Aim: Advantage on their next attack this turn, Speed 0.")));
+    }
+
     /// <summary>Dash action (or a Bonus Action with Cunning Action): extra movement equal to the Speed.</summary>
     public void Dash(bool bonusAction = false)
     {
@@ -759,6 +801,8 @@ public sealed partial class Fight
 
         if (attacker.VexTargetId == target.Id)
             setup.AddAdvantage(RulesText.Name(WeaponMastery.Vex), RollMode.Advantage);
+        if (attacker.SteadyAimTurn == _turnCounter && attacker.IsPlayer && Stats().SteadyAimSource is { } aim)
+            setup.AddAdvantage(aim, RollMode.Advantage);
         if (target.GuidedUntilTurn >= _turnCounter)
             setup.AddAdvantage(new("Rayon traçant", "Guiding Bolt"), RollMode.Advantage);
         if (attacker.SappedBy is not null)
@@ -806,10 +850,15 @@ public sealed partial class Fight
         target.GuidedUntilTurn = -1;
         if (attacker.IsPlayer)
             EndInvisibility();
-        bool hit = !result.AutoFailed && (result.Natural == 20 || (result.Natural != 1 && result.Total >= target.ArmorClass));
-        if (hit && target.IsPlayer && !attacker.IsPlayer && TryShield(result.Total, result.Natural == 20))
+        if (attacker.SteadyAimTurn == _turnCounter)
+            attacker.SteadyAimTurn = -1;
+        // Improved Critical: 19 or 20 with weapons and Unarmed Strikes.
+        int criticalMinimum = attacker.IsPlayer && option.SpellId is null ? Stats().CriticalMinimum : 20;
+        bool naturalCritical = result.Natural >= criticalMinimum;
+        bool hit = !result.AutoFailed && (naturalCritical || (result.Natural != 1 && result.Total >= target.ArmorClass));
+        if (hit && target.IsPlayer && !attacker.IsPlayer && TryShield(result.Total, naturalCritical))
             hit = result.Total >= target.ArmorClass;
-        bool critical = hit && (result.Natural == 20
+        bool critical = hit && (naturalCritical
             || (range == CombatRange.Melee && (target.Conditions.Has(Condition.Paralyzed) || target.Conditions.Has(Condition.Unconscious))));
 
         if (attacker.VexTargetId == target.Id)

@@ -26,7 +26,9 @@ public class Level2SpellTests
         .WithChoice("class.wizard.prepared2", ["thunderwave"])
         .WithChoice("class.wizard.scholar", ["Investigation"])
         .WithChoice("class.wizard.spellbook3", [prepared, other])
-        .WithChoice("class.wizard.prepared3", [prepared]) with { Level = 3, Experience = 2700 };
+        .WithChoice("class.wizard.prepared3", [prepared])
+        .WithChoice("class.wizard.subclass", ["evoker"])
+        .WithChoice("class.wizard.evocationSavant", [prepared == "shatter" ? "scorching-ray" : "shatter", "magic-missile" == prepared ? "burning-hands" : "magic-missile"]) with { Level = 3, Experience = 2700 };
 
     private static Fight Start(CharacterSheet sheet, string monster, int count, CombatRange range, params int[] dice) =>
         Fight.Start(Catalog, sheet, [new EnemyGroup(monster, count, range)], new ScriptedRandomSource(dice));
@@ -42,7 +44,8 @@ public class Level2SpellTests
     public void Level3_OffersSpellsOfLevels1And2()
     {
         var evaluation = CharacterEvaluator.Evaluate(SpellActionTests.Mira().WithChoice("class.cleric.prepared2", ["command"]) with { Level = 3 }, Catalog);
-        var choice = Assert.Single(evaluation.PendingChoices);
+        Assert.Equal(["class.cleric.subclass", "class.cleric.prepared3"], evaluation.PendingChoices.Select(c => c.ChoiceId));
+        var choice = evaluation.PendingChoices[1];
         Assert.Equal("class.cleric.prepared3", choice.ChoiceId);
         Assert.Contains(choice.Options, o => o.Id == "aid");
         Assert.Contains(choice.Options, o => o.Id == "sanctuary");
@@ -178,8 +181,8 @@ public class Level2SpellTests
         Assert.IsType<GmRollRequired>(mira.Apply(Cast("Prière de guérison")));
         var resolution = mira.Roll(Cast("Prière de guérison"), new ScriptedRandomSource([3, 4]));
 
-        Assert.StartsWith("Prière de guérison (emplacement du niveau 2) : 2d8 [3, 4] +0 = 7", resolution.Detail.French);
-        Assert.Equal(9, mira.Sheet.CurrentHitPoints);
+        Assert.StartsWith("Prière de guérison (emplacement du niveau 2) : 2d8 [3, 4] +0 +4 Disciple de la Vie = 11", resolution.Detail.French);
+        Assert.Equal(13, mira.Sheet.CurrentHitPoints);
         Assert.NotNull(Start(Mira3("prayer-of-healing"), "goblin-warrior", 1, CombatRange.Near, 20, 1).CanCast("prayer-of-healing", null));
     }
 }
