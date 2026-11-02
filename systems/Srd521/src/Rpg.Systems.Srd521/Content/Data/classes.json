@@ -25,7 +25,15 @@
         "name": { "en": "Weapon Mastery", "fr": "Bottes d’arme" },
         "description": { "en": "You can use the mastery properties of three kinds of Simple or Martial weapons of your choice. Whenever you finish a Long Rest, you can change one of those choices.", "fr": "Vous pouvez recourir à la botte de trois types d’arme courante ou de guerre de votre choix. Chaque fois que vous terminez un Repos long, vous pouvez changer l’un de ces choix." },
         "grants": [ { "kind": "weaponMasteryChoice", "choiceId": "class.fighter.weaponMastery", "count": 3,
-          "prompt": { "en": "Weapon Mastery: choose three kinds of weapons", "fr": "Bottes d’arme : choisissez trois types d’arme" } } ] } }
+          "prompt": { "en": "Weapon Mastery: choose three kinds of weapons", "fr": "Bottes d’arme : choisissez trois types d’arme" } } ] } },
+      { "level": 2, "feature": { "id": "action-surge",
+        "name": { "en": "Action Surge", "fr": "Fougue" },
+        "description": { "en": "On your turn, you can take one additional action, except the Magic action. Once you use this feature, you can’t do so again until you finish a Short or Long Rest.", "fr": "À votre tour, vous pouvez entreprendre une action supplémentaire, hormis l’action Magie. Une fois cette aptitude utilisée, vous devez terminer un Repos court ou long pour pouvoir y recourir de nouveau." },
+        "grants": [ { "kind": "actionSurge", "uses": 1 } ] } },
+      { "level": 2, "feature": { "id": "tactical-mind",
+        "name": { "en": "Tactical Mind", "fr": "Sens tactique" },
+        "description": { "en": "When you fail an ability check, you can expend a use of your Second Wind to roll 1d10 and add it to the check, potentially turning it into a success. If the check still fails, this use of Second Wind isn’t expended.", "fr": "Lorsque vous ratez un test de caractéristique, vous pouvez dépenser une utilisation de Second souffle pour lancer 1d10 et en ajouter le résultat à votre test, ce qui peut le convertir en réussite. Si le test rate malgré tout, cette utilisation de Second souffle n’est pas dépensée." },
+        "grants": [ { "kind": "tacticalMind" } ] } }
     ],
     "equipment": [
       { "id": "A", "gold": "4 gp", "items": [
@@ -72,7 +80,11 @@
         "name": { "en": "Weapon Mastery", "fr": "Bottes d’arme" },
         "description": { "en": "You can use the mastery properties of two kinds of weapons of your choice with which you have proficiency, such as Daggers and Shortbows. Whenever you finish a Long Rest, you can change those choices.", "fr": "Vous pouvez recourir à la botte de deux types d’arme de votre choix parmi celles dont vous avez la maîtrise, par exemple la dague et l’arc court. Chaque fois que vous terminez un Repos long, vous pouvez changer ces choix." },
         "grants": [ { "kind": "weaponMasteryChoice", "choiceId": "class.rogue.weaponMastery", "count": 2,
-          "prompt": { "en": "Weapon Mastery: choose two kinds of weapons", "fr": "Bottes d’arme : choisissez deux types d’arme" } } ] } }
+          "prompt": { "en": "Weapon Mastery: choose two kinds of weapons", "fr": "Bottes d’arme : choisissez deux types d’arme" } } ] } },
+      { "level": 2, "feature": { "id": "cunning-action",
+        "name": { "en": "Cunning Action", "fr": "Ruse" },
+        "description": { "en": "On your turn, you can take one of the following actions as a Bonus Action: Dash, Disengage, or Hide.", "fr": "À votre tour, vous pouvez effectuer l’une des actions suivantes par une action Bonus : Désengagement, Furtivité ou Pointe." },
+        "grants": [ { "kind": "cunningAction" } ] } }
     ],
     "equipment": [
       { "id": "A", "gold": "8 gp", "items": [
@@ -98,7 +110,7 @@
         "name": { "en": "Spellcasting", "fr": "Sorts" },
         "description": { "en": "You have learned to cast spells through prayer and meditation, using Wisdom and a Holy Symbol as a Spellcasting Focus. You know three cantrips, prepare four level 1 spells from the Cleric list and have two level 1 spell slots; you regain expended slots on a Long Rest.", "fr": "Vous avez appris à lancer des sorts grâce à la prière et à la méditation, avec la Sagesse et un symbole sacré comme focaliseur d’incantation. Vous connaissez trois sorts mineurs, préparez quatre sorts du niveau 1 de la liste du Clerc et disposez de deux emplacements de sorts du niveau 1, récupérés au terme d’un Repos long." },
         "grants": [
-          { "kind": "spellcasting", "ability": "wisdom", "list": "cleric", "slots": [2] },
+          { "kind": "spellcasting", "ability": "wisdom", "list": "cleric", "slots": [[2], [3]] },
           { "kind": "spellChoice", "choiceId": "class.cleric.cantrips", "count": 3, "list": "cleric", "level": 0,
             "prompt": { "en": "Cleric: choose three cantrips", "fr": "Clerc : choisissez trois sorts mineurs" } },
           { "kind": "spellChoice", "choiceId": "class.cleric.prepared", "count": 4, "list": "cleric", "level": 1,
@@ -117,7 +129,16 @@
               "grants": [ { "kind": "skillBonusFromAbility", "skills": ["arcana", "religion"], "ability": "wisdom", "minimum": 1 },
                 { "kind": "spellChoice", "choiceId": "class.cleric.thaumaturgeCantrip", "count": 1, "list": "cleric", "level": 0,
                   "prompt": { "en": "Thaumaturge: choose an extra Cleric cantrip", "fr": "Thaumaturge : choisissez un sort mineur supplémentaire du Clerc" } } ] }
-          ] } ] } }
+          ] } ] } },
+      { "level": 2, "feature": { "id": "spellcasting-2",
+        "name": { "en": "Spellcasting (level 2)", "fr": "Sorts (niveau 2)" },
+        "description": { "en": "You prepare five level 1 spells and have three level 1 spell slots.", "fr": "Vous préparez cinq sorts du niveau 1 et disposez de trois emplacements de sorts du niveau 1." },
+        "grants": [ { "kind": "spellChoice", "choiceId": "class.cleric.prepared2", "count": 1, "list": "cleric", "level": 1,
+          "prompt": { "en": "Cleric level 2: choose one more level 1 spell to prepare", "fr": "Clerc niveau 2 : choisissez un sort du niveau 1 de plus à préparer" } } ] } },
+      { "level": 2, "feature": { "id": "channel-divinity",
+        "name": { "en": "Channel Divinity", "fr": "Conduit divin" },
+        "description": { "en": "You can channel divine energy twice per Long Rest (one use regained on a Short Rest). Divine Spark: as a Magic action, point your Holy Symbol at a creature within 30 feet; roll 1d8 + your Wisdom modifier and restore that many Hit Points, or force a Constitution saving throw (Necrotic or Radiant damage equal to the total, half on a success). Turn Undead: as a Magic action, each Undead of your choice within 30 feet makes a Wisdom saving throw; on a failure it is Frightened and Incapacitated for 1 minute and flees, until it takes damage.", "fr": "Vous pouvez canaliser l’énergie divine deux fois par Repos long (une utilisation regagnée par Repos court). Étincelle divine : au prix de l’action Magie, vous pointez votre symbole sacré vers une créature dans un rayon de 9 m ; lancez 1d8 + votre modificateur de Sagesse et restituez-lui autant de points de vie, ou contraignez-la à un jet de sauvegarde de Constitution (dégâts nécrotiques ou radiants égaux au total, la moitié en cas de réussite). Renvoi des morts-vivants : au prix de l’action Magie, chaque Mort-vivant de votre choix dans un rayon de 9 m effectue un jet de sauvegarde de Sagesse ; s’il le rate, il subit les états Effrayé et Neutralisé pendant 1 minute et s’éloigne de vous, jusqu’à ce qu’il subisse des dégâts." },
+        "grants": [ { "kind": "channelDivinity", "uses": 2, "shortRestRecovery": 1 } ] } }
     ],
     "equipment": [
       { "id": "A", "gold": "7 gp", "items": [
@@ -141,7 +162,7 @@
         "name": { "en": "Spellcasting", "fr": "Sorts" },
         "description": { "en": "As a student of arcane magic, you have learned to cast spells, using Intelligence and your spellbook. You know three cantrips, your spellbook holds six level 1 spells of which you prepare four, and you have two level 1 spell slots, regained on a Long Rest.", "fr": "En tant qu’étudiant de la magie profane, vous avez appris à lancer des sorts, avec l’Intelligence et votre grimoire. Vous connaissez trois sorts mineurs, votre grimoire contient six sorts du niveau 1 dont vous préparez quatre, et vous disposez de deux emplacements de sorts du niveau 1, récupérés au terme d’un Repos long." },
         "grants": [
-          { "kind": "spellcasting", "ability": "intelligence", "list": "wizard", "slots": [2] },
+          { "kind": "spellcasting", "ability": "intelligence", "list": "wizard", "slots": [[2], [3]] },
           { "kind": "spellChoice", "choiceId": "class.wizard.cantrips", "count": 3, "list": "wizard", "level": 0,
             "prompt": { "en": "Wizard: choose three cantrips", "fr": "Magicien : choisissez trois sorts mineurs" } },
           { "kind": "spellChoice", "choiceId": "class.wizard.spellbook", "count": 6, "list": "wizard", "level": 1, "spellbook": true,
@@ -155,7 +176,21 @@
       { "level": 1, "feature": { "id": "arcane-recovery",
         "name": { "en": "Arcane Recovery", "fr": "Restauration magique" },
         "description": { "en": "When you finish a Short Rest, you can recover expended spell slots with a combined level no more than half your Wizard level (round up), none of level 6 or higher. Once per Long Rest.", "fr": "En terminant un Repos court, vous pouvez récupérer des emplacements de sort dont la somme des niveaux n’excède pas la moitié de votre niveau de Magicien (arrondie au supérieur), aucun du 6e niveau ou plus. Une fois par Repos long." },
-        "grants": [ { "kind": "arcaneRecovery" } ] } }
+        "grants": [ { "kind": "arcaneRecovery" } ] } },
+      { "level": 2, "feature": { "id": "spellcasting-2",
+        "name": { "en": "Spellcasting (level 2)", "fr": "Sorts (niveau 2)" },
+        "description": { "en": "You add two level 1 Wizard spells to your spellbook, prepare five spells and have three level 1 spell slots.", "fr": "Vous ajoutez deux sorts de Magicien du niveau 1 à votre grimoire, préparez cinq sorts et disposez de trois emplacements de sorts du niveau 1." },
+        "grants": [
+          { "kind": "spellChoice", "choiceId": "class.wizard.spellbook2", "count": 2, "list": "wizard", "level": 1, "spellbook": true,
+            "prompt": { "en": "Wizard level 2: add two level 1 spells to your spellbook", "fr": "Magicien niveau 2 : ajoutez deux sorts du niveau 1 à votre grimoire" } },
+          { "kind": "spellChoice", "choiceId": "class.wizard.prepared2", "count": 1, "list": "wizard", "level": 1, "fromSpellbook": true,
+            "prompt": { "en": "Wizard level 2: choose one more spell of your spellbook to prepare", "fr": "Magicien niveau 2 : choisissez un sort de plus de votre grimoire à préparer" } } ] } },
+      { "level": 2, "feature": { "id": "scholar",
+        "name": { "en": "Scholar", "fr": "Érudition" },
+        "description": { "en": "Choose one of the following skills in which you have proficiency: Arcana, History, Investigation, Medicine, Nature, or Religion. You have Expertise in the chosen skill.", "fr": "Choisissez l’une des compétences suivantes dont vous avez la maîtrise : Arcanes, Histoire, Investigation, Médecine, Nature ou Religion. Vous avez l’Expertise dans la compétence choisie." },
+        "grants": [ { "kind": "expertiseChoice", "choiceId": "class.wizard.scholar", "count": 1,
+          "from": ["arcana", "history", "investigation", "medicine", "nature", "religion"],
+          "prompt": { "en": "Scholar: choose a skill for Expertise", "fr": "Érudition : choisissez une compétence pour l’Expertise" } } ] } }
     ],
     "equipment": [
       { "id": "A", "gold": "5 gp", "items": [

@@ -273,6 +273,24 @@ public sealed class GameEngine
         return Finish(outputs);
     }
 
+    /// <summary>
+    /// The player answers the character's pending choices (<see cref="IPlayerCharacter.PendingChoices"/>, e.g. after gaining
+    /// a level). No GM call: the character changes and the new state is saved with the game. Invalid answers throw
+    /// <see cref="LocalizedException"/> and change nothing.
+    /// </summary>
+    public TurnOutcome Choose(IReadOnlyList<IReadOnlyList<string>> answers)
+    {
+        ThrowIfOver();
+        var choices = Character.PendingChoices
+            ?? throw new LocalizedException("Aucun choix à faire pour ce personnage.", "This character has no choice to make.");
+        var note = choices.Apply(answers);
+        Sync();
+        Log(new ChoicesMade([.. answers.Select(a => (IReadOnlyList<string>)[.. a])], note));
+        var outputs = new TurnOutputs(Observer);
+        outputs.Add(new GameOutput(GameOutputKind.Note, note));
+        return Finish(outputs);
+    }
+
     /// <summary>Ends the encounter when it is over, else has the GM narrate its decisive moments (if enabled).</summary>
     private async Task AfterEncounterLinesAsync(TurnOutputs outputs, IReadOnlyList<EncounterLine> lines, CancellationToken cancellationToken)
     {

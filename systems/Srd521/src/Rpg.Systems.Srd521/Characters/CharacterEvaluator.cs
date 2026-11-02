@@ -361,13 +361,26 @@ public static class CharacterEvaluator
                 case SecondWindGrant g:
                     stats.SecondWind = new LimitedUse(CharacterStats.SecondWindId, source, g.Uses, g.ShortRestRecovery);
                     break;
+                case ActionSurgeGrant g:
+                    stats.ActionSurge = new LimitedUse(CharacterStats.ActionSurgeId, source, g.Uses, g.Uses);
+                    break;
+                case TacticalMindGrant:
+                    stats.TacticalMindSource ??= source;
+                    break;
+                case CunningActionGrant:
+                    stats.CunningActionSource ??= source;
+                    break;
+                case ChannelDivinityGrant g:
+                    stats.ChannelDivinity = new LimitedUse(CharacterStats.ChannelDivinityId, source, g.Uses, g.ShortRestRecovery);
+                    break;
                 case SpellcastingGrant g:
                     stats.SpellcastingAbilities[g.List] = g.Ability;
-                    for (int level = 1; level <= g.Slots.Count; level++)
+                    var slotCounts = g.SlotsAt(sheet.Level);
+                    for (int level = 1; level <= slotCounts.Count; level++)
                     {
                         int lvl = level;
                         var slots = new LimitedUse(CharacterStats.SpellSlotId(level),
-                            LocalizedText.Create(l => l.Pick($"Emplacements de sorts du niveau {lvl}", $"Level {lvl} spell slots")), g.Slots[level - 1]);
+                            LocalizedText.Create(l => l.Pick($"Emplacements de sorts du niveau {lvl}", $"Level {lvl} spell slots")), slotCounts[level - 1]);
                         if (stats.SpellSlots.Count >= level)
                             stats.SpellSlots[level - 1] = slots with { Maximum = stats.SpellSlots[level - 1].Maximum + slots.Maximum };
                         else
@@ -463,7 +476,7 @@ public static class CharacterEvaluator
                 case ExpertiseChoiceGrant g:
                     foreach (var id in selection)
                     {
-                        if (!Enum.TryParse<Skill>(id, out var skill) || !stats.SkillProficiencies.Contains(skill))
+                        if (!Enum.TryParse<Skill>(id, out var skill) || !stats.SkillProficiencies.Contains(skill) || (g.From is { } from && !from.Contains(skill)))
                             Error(g, source, _ => $"l'Expertise exige la maîtrise de la compétence « {id} »", _ => $"Expertise requires proficiency in the skill \"{id}\"");
                         else if (!stats.Expertise.Add(skill))
                             Error(g, source, l => $"Expertise déjà acquise en {RulesText.Name(skill)[l]}", l => $"Expertise already gained in {RulesText.Name(skill)[l]}");
@@ -480,7 +493,9 @@ public static class CharacterEvaluator
                 case SpellChoiceGrant g:
                 {
                     var ability = SpellAbility(g.List, g.AbilityChoiceId, g, source);
-                    var allowed = g.FromChoice is { } from ? sheet.Choices.GetValueOrDefault(from) ?? [] : null;
+                    var allowed = g.FromChoice is { } from ? sheet.Choices.GetValueOrDefault(from) ?? []
+                        : g.FromSpellbook ? stats.Spellbook.Select(s => s.Id).ToList()
+                        : null;
                     foreach (var id in selection)
                     {
                         if (!catalog.Spells.TryGetValue(id, out var spell) || spell.Level != g.Level || !spell.Lists.Contains(g.List)
@@ -569,7 +584,8 @@ public static class CharacterEvaluator
             }
 
             // Spell choices last: they need the class spellcasting and the ability choices.
-            foreach (var (grant, source) in _deferred.OrderBy(d => d.Grant is SpellChoiceGrant ? 1 : 0))
+            // Spells prepared from the whole spellbook: after every spellbook choice.
+            foreach (var (grant, source) in _deferred.OrderBy(d => d.Grant is SpellChoiceGrant { FromSpellbook: true } ? 2 : d.Grant is SpellChoiceGrant ? 1 : 0))
             {
                 if (sheet.Choices.TryGetValue(grant.ChoiceId, out var selection))
                     ApplyChoice(grant, selection, source);
@@ -586,6 +602,8 @@ public static class CharacterEvaluator
             {
                 // Spells prepared from the spellbook are chosen once the spellbook is.
                 if (grant is SpellChoiceGrant { FromChoice: { } from } && !sheet.Choices.ContainsKey(from))
+                    continue;
+                if (grant is SpellChoiceGrant { FromSpellbook: true } && _unresolved.Any(u => u.Item1 is SpellChoiceGrant { Spellbook: true }))
                     continue;
                 Pending.Add(ToPending(grant, source));
             }
@@ -610,8 +628,8 @@ public static class CharacterEvaluator
                     (g.From.Count > 0 ? g.From : Skills.All)
                         .Where(s => !stats.SkillProficiencies.Contains(s))
                         .Select(s => new ChoiceOptionView(s.ToString(), RulesText.Name(s)))),
-                ExpertiseChoiceGrant => (PendingChoiceKind.Expertise,
-                    stats.SkillProficiencies.Where(s => !stats.Expertise.Contains(s)).Order()
+                ExpertiseChoiceGrant g => (PendingChoiceKind.Expertise,
+                    stats.SkillProficiencies.Where(s => !stats.Expertise.Contains(s) && (g.From is null || g.From.Contains(s))).Order()
                         .Select(s => new ChoiceOptionView(s.ToString(), RulesText.Name(s)))),
                 FeatChoiceGrant g => (PendingChoiceKind.Feat,
                     catalog.Feats.Values
@@ -632,6 +650,7 @@ public static class CharacterEvaluator
                 SpellChoiceGrant g => (PendingChoiceKind.Spells,
                     catalog.SpellsOf(g.List, g.Level)
                         .Where(s => g.FromChoice is not { } from || (sheet.Choices.GetValueOrDefault(from)?.Contains(s.Id) ?? false))
+                        .Where(s => !g.FromSpellbook || stats.Spellbook.Contains(s))
                         .Where(s => g.Spellbook ? !stats.Spellbook.Contains(s) : !stats.Spells.Any(k => k.Spell == s))
                         .Select(s => new ChoiceOptionView(s.Id, s.Name, SpellText.Summary(s)))),
                 _ => throw new NotSupportedException(grant.GetType().Name),

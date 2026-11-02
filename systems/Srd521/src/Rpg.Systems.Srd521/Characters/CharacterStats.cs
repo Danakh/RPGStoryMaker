@@ -85,9 +85,23 @@ public sealed class CharacterStats
     public const string SecondWindId = "second-wind";
     public LimitedUse? SecondWind { get; internal set; }
 
-    /// <summary>Every limited-use feature of the character: Second Wind, spell slots, free casts, Arcane Recovery.</summary>
+    /// <summary>Every limited-use feature of the character: Second Wind, Action Surge, Channel Divinity, spell slots, free casts, Arcane Recovery.</summary>
     public IEnumerable<LimitedUse> LimitedUses =>
-        new[] { SecondWind }.Concat(SpellSlots).Concat(FreeCasts).Append(ArcaneRecovery).OfType<LimitedUse>();
+        new[] { SecondWind, ActionSurge, ChannelDivinity }.Concat(SpellSlots).Concat(FreeCasts).Append(ArcaneRecovery).OfType<LimitedUse>();
+
+    public const string ActionSurgeId = "action-surge";
+    /// <summary>Fighter Action Surge (level 2).</summary>
+    public LimitedUse? ActionSurge { get; internal set; }
+
+    /// <summary>Fighter Tactical Mind (level 2), when the character has it.</summary>
+    public LocalizedText? TacticalMindSource { get; internal set; }
+
+    /// <summary>Rogue Cunning Action (level 2), when the character has it.</summary>
+    public LocalizedText? CunningActionSource { get; internal set; }
+
+    public const string ChannelDivinityId = "channel-divinity";
+    /// <summary>Cleric Channel Divinity (level 2): Divine Spark and Turn Undead.</summary>
+    public LimitedUse? ChannelDivinity { get; internal set; }
 
     // ───────────── Spellcasting ─────────────
 

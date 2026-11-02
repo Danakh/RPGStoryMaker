@@ -59,11 +59,41 @@ public sealed class Srd521CharacterCreator(Srd521GameRules rules, CharacterRepos
         }
     }
 
-    private CharacterView? Preview(CharacterSheet sheet)
+    /// <summary>
+    /// The pending choices of an existing character (after gaining a level), replaying <paramref name="answers"/>: the next
+    /// question, or none when every choice is made. Same questions as during the creation.
+    /// </summary>
+    internal CreationStep NextChoice(CharacterSheet sheet, IReadOnlyList<IReadOnlyList<string>> answers)
     {
         try
         {
-            return rules.CreateCharacter(CharacterCreation.WithFullHitPoints(sheet, Catalog)).View();
+            var done = ResolveChoices(new Replay(answers), sheet);
+            return new CreationStep(answers.Count, null, null, Preview(done, fullHitPoints: false));
+        }
+        catch (AnswerNeeded needed)
+        {
+            return new CreationStep(needed.Index, needed.Question, needed.Error, Preview(needed.Sheet ?? sheet, fullHitPoints: false));
+        }
+    }
+
+    /// <summary>The character with every pending choice made from <paramref name="answers"/>; throws <see cref="LocalizedException"/> otherwise.</summary>
+    internal CharacterSheet ResolveChoices(CharacterSheet sheet, IReadOnlyList<IReadOnlyList<string>> answers)
+    {
+        try
+        {
+            return ResolveChoices(new Replay(answers), sheet);
+        }
+        catch (AnswerNeeded needed)
+        {
+            throw new LocalizedException(needed.Error ?? T("Des choix restent à faire.", "Choices remain to be made."));
+        }
+    }
+
+    private CharacterView? Preview(CharacterSheet sheet, bool fullHitPoints = true)
+    {
+        try
+        {
+            return rules.CreateCharacter(fullHitPoints ? CharacterCreation.WithFullHitPoints(sheet, Catalog) : sheet).View();
         }
         catch (Exception ex) when (ex is LocalizedException or KeyNotFoundException or InvalidOperationException)
         {

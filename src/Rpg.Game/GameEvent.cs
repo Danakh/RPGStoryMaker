@@ -24,6 +24,7 @@ namespace Rpg.Game;
 [JsonDerivedType(typeof(AdventureCompleted), "adventureCompleted")]
 [JsonDerivedType(typeof(CharacterDied), "characterDied")]
 [JsonDerivedType(typeof(InputDeferred), "inputDeferred")]
+[JsonDerivedType(typeof(ChoicesMade), "choicesMade")]
 public abstract record GameEvent
 {
     /// <summary>Number of player inputs so far (0 for the opening).</summary>
@@ -66,3 +67,6 @@ public sealed record CharacterDied(string Name) : GameEvent;
 
 /// <summary>The GM left part of the player's input for later (shown to the player, who may send it again).</summary>
 public sealed record InputDeferred(IReadOnlyList<string> Remaining) : GameEvent;
+
+/// <summary>The player made the character's pending choices (<see cref="Rules.IPlayerCharacter.PendingChoices"/>), e.g. after gaining a level.</summary>
+public sealed record ChoicesMade(IReadOnlyList<IReadOnlyList<string>> Answers, LocalizedText Note) : GameEvent;

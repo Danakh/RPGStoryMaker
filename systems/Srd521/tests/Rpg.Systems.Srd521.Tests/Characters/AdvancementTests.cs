@@ -1,0 +1,135 @@
+using System.Text.Json;
+using Rpg.AI;
+using Rpg.Game;
+using Rpg.Game.Rules;
+using Rpg.Localization;
+using Rpg.Systems.Srd521.Abilities;
+using Rpg.Systems.Srd521.Characters;
+using Rpg.Systems.Srd521.Content;
+using Rpg.Systems.Srd521.Definitions;
+using Rpg.Systems.Srd521.Game;
+using Rpg.Systems.Srd521.Tests.Combat;
+using Rpg.Systems.Srd521.Tests.Game;
+
+namespace Rpg.Systems.Srd521.Tests.Characters;
+
+/// <summary>Gaining a level: XP thresholds, Hit Points, level 2 features and the new choices made in play.</summary>
+public class AdvancementTests
+{
+    private static readonly RulesCatalog Catalog = ContentLoader.LoadSrd();
+    private static readonly Srd521GameRules Rules = new(Catalog);
+
+    private static CharacterStats Stats(CharacterSheet sheet) => CharacterEvaluator.Evaluate(sheet, Catalog).Stats!;
+
+    private static GmAction AwardXp(int amount) => GmAction.Create(Srd521GameRules.AwardXp, new { amount, reason = "test" });
+
+    [Fact]
+    public void ReachingTheThreshold_GivesLevel2_WithItsHitPoints()
+    {
+        var mira = (Srd521PlayerCharacter)Rules.CreateCharacter(SpellActionTests.Mira() with { Experience = 290 });
+        Assert.Equal(10, mira.Sheet.CurrentHitPoints);
+
+        var result = Assert.IsType<GmActionApplied>(mira.Apply(AwardXp(20)));
+
+        Assert.Equal(2, mira.Sheet.Level);
+        // d8: 5 + CON +2 per level after the first.
+        Assert.Equal(17, Stats(mira.Sheet).MaxHitPoints);
+        Assert.Equal(17, mira.Sheet.CurrentHitPoints);
+        Assert.Contains("Niveau 2 atteint ! +7 PV maximum ; nouvelles aptitudes : Sorts (niveau 2), Conduit divin ; des choix sont à faire", result.Note.French);
+        var stats = Stats(mira.Sheet);
+        Assert.Equal(3, stats.SpellSlots[0].Maximum);
+        Assert.Equal(2, stats.ChannelDivinity!.Maximum);
+        Assert.Equal(2, stats.MaxHitDice);
+    }
+
+    [Fact]
+    public void Levels_StopAtTheHighestSupportedLevel_AndADownedCharacterStaysDown()
+    {
+        var (sheet, note) = Advancement.Apply(FightTests.Thorin() with { Experience = 5000, CurrentHitPoints = 0 }, Catalog);
+
+        Assert.Equal(Advancement.MaxLevel, sheet.Level);
+        Assert.Equal(0, sheet.CurrentHitPoints);
+        Assert.Contains("Fougue, Sens tactique", note!.French);
+        Assert.Null(Advancement.Apply(sheet, Catalog).Note);
+        var stats = Stats(sheet);
+        Assert.Equal(1, stats.ActionSurge!.Maximum);
+        Assert.NotNull(stats.TacticalMindSource);
+    }
+
+    [Fact]
+    public void Level2Cleric_PreparesOneMoreSpell_ThroughThePendingChoices()
+    {
+        var mira = (Srd521PlayerCharacter)Rules.CreateCharacter(SpellActionTests.Mira() with { Experience = 300 });
+        Assert.Null(mira.PendingChoices);
+        mira.Apply(AwardXp(1));
+
+        var choices = mira.PendingChoices!;
+        Assert.Equal("Niveau 2 : choix à faire", choices.Title.French);
+        var step = choices.Next([]);
+        var question = step.Question!;
+        Assert.Equal(CreationInputKind.Choice, question.Kind);
+        Assert.DoesNotContain(question.Options, o => o.Id is "cure-wounds" or "bless");
+        Assert.Contains(question.Options, o => o.Id == "sanctuary");
+
+        Assert.NotNull(choices.Next([["cure-wounds"]]).Error);
+        var note = choices.Apply([["sanctuary"]]);
+
+        Assert.Equal("Choix du niveau 2 : Sanctuaire.", note.French);
+        Assert.Null(mira.PendingChoices);
+        Assert.Contains(Stats(mira.Sheet).Spells, s => s.Spell.Id == "sanctuary");
+    }
+
+    [Fact]
+    public void Level2Wizard_ChoosesScholar_TwoSpellbookSpells_ThenOneMorePrepared()
+    {
+        var elora = (Srd521PlayerCharacter)Rules.CreateCharacter(MagicTests.Elora() with { Experience = 300 });
+        elora.Apply(AwardXp(1));
+
+        var answers = new List<IReadOnlyList<string>>();
+        var asked = new List<string>();
+        for (var step = elora.PendingChoices!.Next(answers); step.Question is { } question; step = elora.PendingChoices!.Next(answers))
+        {
+            asked.Add(question.Prompt.English);
+            answers.Add(question.Options.Take(question.Count).Select(o => o.Id).ToList());
+        }
+        elora.PendingChoices!.Apply(answers);
+
+        Assert.Equal([
+            "Scholar: choose a skill for Expertise",
+            "Wizard level 2: add two level 1 spells to your spellbook",
+            "Wizard level 2: choose one more spell of your spellbook to prepare",
+        ], asked);
+        var stats = Stats(elora.Sheet);
+        Assert.Null(elora.PendingChoices);
+        Assert.Equal(8, stats.Spellbook.Count);
+        Assert.Equal(5, stats.Spells.Count(s => s.Spell.Level == 1 && s.Source.English.StartsWith("Spellcasting")));
+        Assert.Single(stats.Expertise);
+        Assert.Contains(stats.Expertise.Single(), new[] { Skill.Arcana, Skill.History, Skill.Investigation, Skill.Medicine, Skill.Nature, Skill.Religion });
+    }
+
+    [Fact]
+    public async Task InAGame_TheChoicesAreMadeWithoutTheGm_AndShownInTheHistory()
+    {
+        var session = GameSession.Create("mira", "Mira", Rules, Rules.CreateCharacter(SpellActionTests.Mira() with { Experience = 290 }), Language.French, 1, "Une chapelle.");
+        var provider = new ScriptedProvider([
+            JsonSerializer.Serialize(new { narration = "La chapelle.", actions = Array.Empty<object>() }),
+            JsonSerializer.Serialize(new { narration = "Vous avez bien agi.", actions = new object[] { new { type = "award_xp", amount = 20, reason = "chapelle sauvée" } } }),
+        ]);
+        var engine = new GameEngine(session, Rules, provider);
+        await engine.StartAsync();
+        await engine.PlayAsync("Je bénis la chapelle.");
+        Assert.NotNull(engine.Character.PendingChoices);
+
+        var outcome = engine.Choose([["sanctuary"]]);
+
+        Assert.Equal("Choix du niveau 2 : Sanctuaire.", Assert.Single(outcome.Outputs).Text.French);
+        Assert.Null(engine.Character.PendingChoices);
+        Assert.Contains(GameHistory.Replay(session), o => o.Text.French == "Choix du niveau 2 : Sanctuaire.");
+        Assert.Equal(2, provider.Requests.Count);
+        Assert.Throws<LocalizedException>(() => engine.Choose([["bless"]]));
+        // Saved with the game.
+        var reloaded = new GameEngine(GameRepository.Deserialize(GameRepository.Serialize(session)), Rules, provider);
+        Assert.Null(reloaded.Character.PendingChoices);
+        Assert.Contains("Sanctuaire", reloaded.Character.Describe().French);
+    }
+}

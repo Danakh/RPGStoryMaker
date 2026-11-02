@@ -116,6 +116,36 @@
     </section>
 
     <aside class="sidebar">
+        @if (_state is { PendingChoices: { } choicesTitle, Encounter: null, IsOver: false })
+        {
+            <section class="panel choices">
+                <h3>@choicesTitle</h3>
+                @if (_choiceStep is null)
+                {
+                    <button disabled="@_busy" @onclick="OpenChoicesAsync">@T("Faire les choix", "Make the choices")</button>
+                }
+                else
+                {
+                    @if (_choiceStep.Question is { } choiceQuestion)
+                    {
+                        <CreationQuestionForm Question="choiceQuestion" Busy="_busy" OnSubmit="ChooseAsync" />
+                    }
+                    else
+                    {
+                        <p class="muted">@T("Tous les choix sont faits.", "Every choice is made.")</p>
+                        <button disabled="@_busy" @onclick="ApplyChoicesAsync">@T("Valider", "Confirm")</button>
+                    }
+                    @if (_choiceStep.Error is { } choiceError)
+                    {
+                        <p class="error">@choiceError</p>
+                    }
+                    @if (_choiceAnswers.Count > 0)
+                    {
+                        <p><button class="secondary small" disabled="@_busy" @onclick="ChoiceBackAsync">@T("← Question précédente", "← Previous question")</button></p>
+                    }
+                }
+            </section>
+        }
         @if (_state?.Encounter is { } encounter)
         {
             <EncounterPanel Encounter="encounter" Busy="_busy" OnCommand="SendCommandAsync" />
@@ -233,6 +263,59 @@
     }
 
     private Task StartAsync() => TurnAsync(() => HubOrRest("Start", "start", null));
+
+    // Pending choices of the character (e.g. a new level): answered like a character creation, without the GM.
+    private readonly List<IReadOnlyList<string>> _choiceAnswers = [];
+    private CreationStepDto? _choiceStep;
+
+    private async Task OpenChoicesAsync()
+    {
+        _choiceAnswers.Clear();
+        await RefreshChoicesAsync();
+    }
+
+    private async Task RefreshChoicesAsync()
+    {
+        _busy = true;
+        try
+        {
+            var step = await Api.PostAsync<CreationStepDto>($"{GameUrl}/choices", new CreationRequest(_choiceAnswers));
+            if (step.AnswerIndex < _choiceAnswers.Count)
+                _choiceAnswers.RemoveRange(step.AnswerIndex, _choiceAnswers.Count - step.AnswerIndex);
+            _choiceStep = step;
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task ChooseAsync(IReadOnlyList<string> answer)
+    {
+        _choiceAnswers.Add(answer);
+        await RefreshChoicesAsync();
+    }
+
+    private async Task ChoiceBackAsync()
+    {
+        _choiceAnswers.RemoveAt(_choiceAnswers.Count - 1);
+        await RefreshChoicesAsync();
+    }
+
+    private async Task ApplyChoicesAsync()
+    {
+        var answers = _choiceAnswers.ToList();
+        await TurnAsync(() => Api.PostAsync<GameTurnResponse>($"{GameUrl}/choices/apply", new CreationRequest(answers)));
+        if (_error is null)
+        {
+            _choiceStep = null;
+            _choiceAnswers.Clear();
+        }
+    }
 
     private Task RollAsync() => TurnAsync(() => HubOrRest("Roll", "roll", null));
 

@@ -194,7 +194,8 @@ public class ClassScenarioTests
         Check(run, run.Session.Log.OfType<ActionRejected>().Count(r => r.Type == "give_item") == 1, "The chalice given before the fight is held back.");
         // XP: wolf 50, goblins 50 + 25, rat 25, chalice 50, zombie 50, Toby 50.
         Check(run, run.Sheet.Experience == 300, $"300 XP (got {run.Sheet.Experience}).");
-        Check(run, run.Sheet.CurrentHitPoints == before.CurrentHitPoints, "The long rest heals.");
+        // 300 XP: level 2 (+9 HP: 6 + CON 3), then the long rest heals to the new maximum.
+        Check(run, run.Sheet.Level == 2 && run.Sheet.CurrentHitPoints == before.CurrentHitPoints + 9, "Level 2, and the long rest heals.");
         Check(run, !run.Sheet.StoryItems.Any(i => i.Name == "Calice d'argent"), "The chalice is back on the altar.");
     }
 

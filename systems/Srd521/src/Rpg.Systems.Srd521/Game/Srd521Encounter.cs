@@ -14,6 +14,9 @@ public sealed class Srd521Encounter : IEncounter
     private readonly Srd521PlayerCharacter _character;
     private int _shown;
     private bool _applied;
+    /// <summary>The level gained with the victory's XP, shown once after the fight's last lines.</summary>
+    private LocalizedText? _levelUp;
+    private bool _levelUpShown;
 
     internal Srd521Encounter(Srd521PlayerCharacter character, Fight fight)
     {
@@ -136,6 +139,11 @@ public sealed class Srd521Encounter : IEncounter
     {
         var lines = Fight.Log.Skip(_shown).Select(e => new EncounterLine(e.Text, e.Highlight)).ToList();
         _shown = Fight.Log.Count;
+        if (_levelUp is not null && !_levelUpShown)
+        {
+            lines.Add(new EncounterLine(_levelUp));
+            _levelUpShown = true;
+        }
         return lines;
     }
 
@@ -165,7 +173,10 @@ public sealed class Srd521Encounter : IEncounter
         // Effects lasting about a minute (Bless, Shield of Faith…) end with the fight.
         var sheet = Magic.Spellcasting.EndShortEffects(Fight.ResultingSheet);
         if (Fight.Outcome == CombatOutcome.Victory)
+        {
             sheet = sheet with { Experience = sheet.Experience + Fight.ExperienceEarned };
+            (sheet, _levelUp) = Advancement.Apply(sheet, _character.Catalog);
+        }
         if (Fight.Player.Dead)
             sheet = sheet with { Dead = true };
         else if (Fight.Player.Stable)
@@ -200,6 +211,8 @@ public sealed class Srd521Encounter : IEncounter
         if (Fight.Outcome == CombatOutcome.Victory)
             lines.Add(l.Pick($"{Fight.ExperienceEarned} PX déjà attribués par le moteur (n'utilise pas award_xp pour ce combat).",
                 $"{Fight.ExperienceEarned} XP already awarded by the engine (do not use award_xp for this fight)."));
+        if (_levelUp is not null)
+            lines.Add(_levelUp[l]);
         return string.Join("\n", lines);
     });
 

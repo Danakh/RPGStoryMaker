@@ -158,7 +158,7 @@ public class Srd521GameTests
         var applied = Assert.IsType<GmActionApplied>(character.Apply(Action(Srd521GameRules.AwardXp, new { amount = 300, reason = "le pont" })));
         Assert.Equal(300, character.Sheet.Experience);
         Assert.Contains("Niveau 2 atteint", applied.Note.French);
-        Assert.Equal(1, character.Sheet.Level);
+        Assert.Equal(2, character.Sheet.Level);
     }
 
     [Fact]

@@ -48,6 +48,21 @@ public sealed record CreationQuestion(LocalizedText Section, LocalizedText Promp
 /// <param name="Preview">The character as it stands, when it can already be shown.</param>
 public sealed record CreationStep(int AnswerIndex, CreationQuestion? Question, LocalizedText? Error, CharacterView? Preview);
 
+/// <summary>
+/// Choices a character in play still has to make (<see cref="IPlayerCharacter.PendingChoices"/>), as a sequence of creation
+/// questions: stateless like <see cref="ICharacterCreator"/>, the client sends every answer each time.
+/// </summary>
+public interface ICharacterChoices
+{
+    /// <summary>What the choices are for, e.g. "Level 2".</summary>
+    LocalizedText Title { get; }
+
+    CreationStep Next(IReadOnlyList<IReadOnlyList<string>> answers);
+
+    /// <summary>Applies complete answers to the character; returns what changed. Throws <see cref="LocalizedException"/> otherwise.</summary>
+    LocalizedText Apply(IReadOnlyList<IReadOnlyList<string>> answers);
+}
+
 /// <summary>Creates characters of a rule system and saves them to its character store.</summary>
 public interface ICharacterCreator
 {

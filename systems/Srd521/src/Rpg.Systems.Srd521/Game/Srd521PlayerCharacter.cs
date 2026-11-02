@@ -22,6 +22,11 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
 
     public string Name => Sheet.Name;
 
+    internal RulesCatalog Catalog => catalog;
+
+    public ICharacterChoices? PendingChoices =>
+        !Sheet.Dead && CharacterEvaluator.Evaluate(Sheet, catalog).PendingChoices.Count > 0 ? new Srd521PendingChoices(this) : null;
+
     public bool IsDead => Sheet.Dead;
 
     public JsonElement Save() => JsonSerializer.SerializeToElement(Sheet, CharacterSheetJson.Options);
@@ -342,16 +347,12 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
             {
                 var amount = action.GetInt("amount")!.Value;
                 Sheet = Sheet with { Experience = Sheet.Experience + amount };
-                int reached = ExperienceThresholds.Count(t => Sheet.Experience >= t);
-                var levelUp = reached > Sheet.Level
-                    ? new LocalizedText(
-                        $" Niveau {reached} atteint (la montée de niveau sera gérée dans une prochaine version).",
-                        $" Level {reached} reached (leveling up will come in a later version).")
-                    : null;
+                var (raised, levelUp) = Advancement.Apply(Sheet, catalog);
+                Sheet = raised;
                 var reason = action.GetText("reason");
                 return new GmActionApplied(LocalizedText.Create(l =>
                     $"+{amount} {l.Pick("PX", "XP")}" + (reason is null ? "" : $" ({reason})")
-                    + l.Pick($", total {Sheet.Experience} PX.", $", total {Sheet.Experience} XP.") + (levelUp?[l] ?? "")));
+                    + l.Pick($", total {Sheet.Experience} PX.", $", total {Sheet.Experience} XP.") + (levelUp is null ? "" : " " + levelUp[l])));
             }
 
             case StartCombat:

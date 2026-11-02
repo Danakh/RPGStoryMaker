@@ -112,6 +112,7 @@ public sealed record EncounterDto(
 /// <param name="PendingRolls">Rolls requested by the GM, waiting for the player's confirmation.</param>
 /// <param name="Remaining">What the GM left for later in the player's last input (game language), offered as suggestions.</param>
 /// <param name="Suggestions">Short actions the GM suggests next (game language), not repeating <paramref name="Remaining"/>.</param>
+/// <param name="PendingChoices">Title of the choices the character still has to make (e.g. after gaining a level), or null.</param>
 public sealed record GameStateDto(
     string SystemId,
     string Id,
@@ -128,7 +129,8 @@ public sealed record GameStateDto(
     AdventureProgressDto? Adventure = null,
     bool IsOver = false,
     IReadOnlyList<string>? Remaining = null,
-    IReadOnlyList<string>? Suggestions = null);
+    IReadOnlyList<string>? Suggestions = null,
+    string? PendingChoices = null);
 
 /// <summary>The player's text: an action or a line of their character, or a command during an encounter.</summary>
 public sealed record PlayerInputRequest(string Text);

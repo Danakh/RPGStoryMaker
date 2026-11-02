@@ -174,6 +174,8 @@ public static class PlayCommands
                 Console.WriteLine(encounter.Status[l]);
                 Console.WriteLine(l.Pick("(combat : commandes avec « aide »)", "(fight: commands with \"help\")"));
             }
+            if (engine.AwaitsPlayer && showStatus && engine.Character.PendingChoices is { } pendingChoices)
+                Console.WriteLine($"  ★ {pendingChoices.Title[l]}" + l.Pick(" — tapez « choix ».", " — type \"choices\"."));
             showStatus = true;
 
             if (session.PendingRolls.Count > 0)
@@ -220,6 +222,22 @@ public static class PlayCommands
             {
                 input = choices[choice - 1];
                 Console.WriteLine($"> {input}");
+            }
+            if (TextKeys.Normalize(input) is "choix" or "choices")
+            {
+                // The character's pending choices (a new level): the same questions as the character creation.
+                if (engine.Character.PendingChoices is not { } pending)
+                    Console.WriteLine(l.Pick("Aucun choix à faire.", "No choice to make.") + Environment.NewLine);
+                else
+                {
+                    TextReader reader = playerInputs is null ? Console.In : new QueueReader(playerInputs);
+                    var answers = new ConsoleCreationWizard(reader, Console.Out, l).Run(pending.Next);
+                    Console.WriteLine();
+                    Print(engine.Choose(answers), l);
+                    repository.Save(session);
+                }
+                showStatus = false;
+                continue;
             }
             if (input.StartsWith('/'))
             {
@@ -286,6 +304,13 @@ public static class PlayCommands
 
         static void ClearLine() => Console.Write("\r" + new string(' ', Math.Max(0, Console.WindowWidth - 1)) + "\r");
 
+        Print(outcome, l);
+        return true;
+    }
+
+    /// <summary>Prints a turn's outputs, the character's pending choices, then what the player may pick by number.</summary>
+    private static void Print(TurnOutcome outcome, Language l)
+    {
         foreach (var output in outcome.Outputs)
         {
             switch (output.Kind)
@@ -317,7 +342,12 @@ public static class PlayCommands
                 Console.WriteLine($"  {i + 1}. {outcome.Choices[i]}");
             Console.WriteLine();
         }
-        return true;
+    }
+
+    /// <summary>The scripted player inputs, read line by line (answers to the pending choices in a scripted run).</summary>
+    private sealed class QueueReader(Queue<string> lines) : TextReader
+    {
+        public override string? ReadLine() => lines.TryDequeue(out var line) ? line : null;
     }
 
     /// <summary>What the player may pick by number: what the GM left for later, then its suggestions.</summary>
@@ -337,8 +367,8 @@ public static class PlayCommands
                 break;
             default:
                 Console.WriteLine(l.Pick(
-                    "/fiche : fiche du personnage ; /monde : lieux, PNJ, quêtes et faits ; /quitter : sauvegarder et quitter. Tout autre texte est une action ou une réplique de votre personnage.",
-                    "/sheet: character sheet; /world: places, NPCs, quests and facts; /quit: save and quit. Any other text is an action or a line of your character."));
+                    "/fiche : fiche du personnage ; /monde : lieux, PNJ, quêtes et faits ; choix : choix en attente du personnage (nouveau niveau) ; /quitter : sauvegarder et quitter. Tout autre texte est une action ou une réplique de votre personnage.",
+                    "/sheet: character sheet; /world: places, NPCs, quests and facts; choices: the character's pending choices (new level); /quit: save and quit. Any other text is an action or a line of your character."));
                 break;
         }
         Console.WriteLine();

@@ -38,9 +38,11 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
         ?? throw new LocalizedException($"Le système {systemId} ne propose pas de création de personnage dans l’interface web.",
             $"The {systemId} system has no character creation in the web interface.");
 
-    public CreationStepDto CreationStep(string systemId, IReadOnlyList<IReadOnlyList<string>> answers, Language l)
+    public CreationStepDto CreationStep(string systemId, IReadOnlyList<IReadOnlyList<string>> answers, Language l) =>
+        StepDto(Creator(systemId).Next(answers), l);
+
+    private static CreationStepDto StepDto(CreationStep step, Language l)
     {
-        var step = Creator(systemId).Next(answers);
         var question = step.Question is { } q
             ? new CreationQuestionDto(q.Section[l], q.Prompt[l], q.Kind.ToString().ToLowerInvariant(),
                 q.Options.Select(o => new CreationOptionDto(o.Id, o.Label[l], o.Description?[l])).ToList(),
@@ -113,6 +115,16 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
     public Task<GameTurnResponse> RollAsync(string systemId, string id, Language language, CancellationToken ct, IGameObserver? observer = null) =>
         TurnAsync(systemId, id, language, observer, engine => engine.RollAsync(ct));
 
+    /// <summary>The next question of the character's pending choices (e.g. after gaining a level).</summary>
+    public Task<CreationStepDto> ChoiceStepAsync(string systemId, string id, IReadOnlyList<IReadOnlyList<string>> answers, Language language) =>
+        WithGameAsync(systemId, id, (engine, _) => Task.FromResult(StepDto(
+            (engine.Character.PendingChoices ?? throw new LocalizedException("Aucun choix à faire pour ce personnage.", "This character has no choice to make."))
+                .Next(answers), language)));
+
+    /// <summary>Applies the answers to the character's pending choices (no GM call).</summary>
+    public Task<GameTurnResponse> ChooseAsync(string systemId, string id, IReadOnlyList<IReadOnlyList<string>> answers, Language language) =>
+        TurnAsync(systemId, id, language, null, engine => Task.FromResult(engine.Choose(answers)));
+
     /// <param name="observer">Follows the turn as it is played (streaming to the web client).</param>
     private Task<GameTurnResponse> TurnAsync(string systemId, string id, Language language, IGameObserver? observer, Func<GameEngine, Task<TurnOutcome>> turn) =>
         WithGameAsync(systemId, id, async (engine, games) =>
@@ -177,7 +189,8 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
                 : null,
             engine.IsOver,
             engine.AwaitsPlayer ? [.. session.Remaining] : [],
-            engine.AwaitsPlayer ? [.. session.Suggestions] : []);
+            engine.AwaitsPlayer ? [.. session.Suggestions] : [],
+            engine.IsOver ? null : engine.Character.PendingChoices?.Title[language]);
     }
 
     private static CharacterViewDto Sheet(CharacterView view, Language l) => new(

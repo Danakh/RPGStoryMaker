@@ -45,6 +45,10 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(KnownSpellGrant), "knownSpell")]
 [JsonDerivedType(typeof(RitualAdeptGrant), "ritualAdept")]
 [JsonDerivedType(typeof(ArcaneRecoveryGrant), "arcaneRecovery")]
+[JsonDerivedType(typeof(ActionSurgeGrant), "actionSurge")]
+[JsonDerivedType(typeof(TacticalMindGrant), "tacticalMind")]
+[JsonDerivedType(typeof(CunningActionGrant), "cunningAction")]
+[JsonDerivedType(typeof(ChannelDivinityGrant), "channelDivinity")]
 public abstract record Grant;
 
 public sealed record SkillProficiencyGrant(IReadOnlyList<Skill> Skills) : Grant;
@@ -113,9 +117,26 @@ public sealed record SecondWindGrant(int Uses, int ShortRestRecovery = 0) : Gran
 
 /// <summary>
 /// Class Spellcasting: <see cref="Ability"/> for the spells of <see cref="List"/> chosen through <see cref="SpellChoiceGrant"/>s
-/// of the same list, and spell slots per level (<see cref="Slots"/>[0] = level 1 slots).
+/// of the same list, and spell slots by character level: <see cref="Slots"/>[level - 1][0] = level 1 slots (the last row
+/// applies to higher levels).
 /// </summary>
-public sealed record SpellcastingGrant(Ability Ability, string List, IReadOnlyList<int> Slots) : Grant;
+public sealed record SpellcastingGrant(Ability Ability, string List, IReadOnlyList<IReadOnlyList<int>> Slots) : Grant
+{
+    /// <summary>Spell slots per spell level at character level <paramref name="level"/>.</summary>
+    public IReadOnlyList<int> SlotsAt(int level) => Slots.Count == 0 ? [] : Slots[Math.Clamp(level, 1, Slots.Count) - 1];
+}
+
+/// <summary>Fighter Action Surge: one additional action on the PC's turn (not a Magic action); <see cref="Uses"/> per Short or Long Rest.</summary>
+public sealed record ActionSurgeGrant(int Uses = 1) : Grant;
+
+/// <summary>Fighter Tactical Mind: on a failed ability check, expend a Second Wind use to add 1d10 (the use is kept if the check still fails).</summary>
+public sealed record TacticalMindGrant : Grant;
+
+/// <summary>Rogue Cunning Action: Dash, Disengage or Hide as a Bonus Action.</summary>
+public sealed record CunningActionGrant : Grant;
+
+/// <summary>Cleric Channel Divinity (Divine Spark, Turn Undead): <see cref="Uses"/> per Long Rest, <see cref="ShortRestRecovery"/> regained on a Short Rest.</summary>
+public sealed record ChannelDivinityGrant(int Uses, int ShortRestRecovery = 1) : Grant;
 
 /// <summary>Wizard Ritual Adept: ritual spells of the spellbook can be cast as rituals without being prepared.</summary>
 public sealed record RitualAdeptGrant : Grant;
@@ -132,8 +153,8 @@ public abstract record ChoiceGrant(string ChoiceId, LocalizedText Prompt, int Co
 /// <summary>Choose skill proficiencies. An empty <see cref="From"/> means any skill.</summary>
 public sealed record SkillChoiceGrant(string ChoiceId, LocalizedText Prompt, int Count, IReadOnlyList<Skill> From) : ChoiceGrant(ChoiceId, Prompt, Count);
 
-/// <summary>Choose skills (among those the character is proficient in) to gain Expertise.</summary>
-public sealed record ExpertiseChoiceGrant(string ChoiceId, LocalizedText Prompt, int Count) : ChoiceGrant(ChoiceId, Prompt, Count);
+/// <summary>Choose skills (among those the character is proficient in, and in <see cref="From"/> when given) to gain Expertise.</summary>
+public sealed record ExpertiseChoiceGrant(string ChoiceId, LocalizedText Prompt, int Count, IReadOnlyList<Skill>? From = null) : ChoiceGrant(ChoiceId, Prompt, Count);
 
 /// <summary>Choose a feat of a given category ("origin", "fightingStyle").</summary>
 public sealed record FeatChoiceGrant(string ChoiceId, LocalizedText Prompt, string Category) : ChoiceGrant(ChoiceId, Prompt, 1);
@@ -151,8 +172,9 @@ public sealed record SpellcastingAbilityChoiceGrant(string ChoiceId, LocalizedTe
 /// <param name="FromChoice">The spells are chosen among the selection of another spell choice (Wizard: prepared from the spellbook).</param>
 /// <param name="AbilityChoiceId">Spellcasting ability chosen by a <see cref="SpellcastingAbilityChoiceGrant"/>; else the class's (<see cref="SpellcastingGrant"/> of the list).</param>
 /// <param name="FreeCast">Magic Initiate: each chosen spell can also be cast once per Long Rest without a spell slot.</param>
+/// <param name="FromSpellbook">The spells are chosen among the whole spellbook (every <see cref="Spellbook"/> choice), once it is complete.</param>
 public sealed record SpellChoiceGrant(string ChoiceId, LocalizedText Prompt, int Count, string List, int Level,
-    bool Spellbook = false, string? FromChoice = null, string? AbilityChoiceId = null, bool FreeCast = false) : ChoiceGrant(ChoiceId, Prompt, Count);
+    bool Spellbook = false, string? FromChoice = null, string? AbilityChoiceId = null, bool FreeCast = false, bool FromSpellbook = false) : ChoiceGrant(ChoiceId, Prompt, Count);
 
 public sealed record ChoiceOption(string Id, LocalizedText Name, LocalizedText? Description = null)
 {

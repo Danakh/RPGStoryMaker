@@ -1,0 +1,133 @@
+@inherits LocalizedComponent
+
+@* One question of a character creation, or of a character's pending choices: renders the input of its kind and sends the answer. *@
+
+<p class="creation-section">@Question.Section</p>
+<h3>@Question.Prompt</h3>
+@if (Question.Help is not null)
+{
+    <p class="muted creation-help">@Question.Help</p>
+}
+
+@switch (Question.Kind)
+{
+    case "text":
+        <div class="player-input">
+            <input @bind="_text" @bind:event="oninput" @onkeydown="OnTextKeyDown" />
+            <button disabled="@(Busy || string.IsNullOrWhiteSpace(_text))" @onclick="() => OnSubmit.InvokeAsync([_text.Trim()])">@T("Suivant", "Next")</button>
+        </div>
+        break;
+
+    case "choice":
+        <div class="option-list">
+            @foreach (var option in Question.Options)
+            {
+                <button class="option" disabled="@Busy" @onclick="() => OnSubmit.InvokeAsync([option.Id])">
+                    <strong>@option.Label</strong>
+                    @if (option.Description is not null)
+                    {
+                        <span class="muted">@option.Description</span>
+                    }
+                </button>
+            }
+        </div>
+        break;
+
+    case "multichoice":
+        <p class="muted">@T($"{_selected.Count} / {Question.Count} sélectionné(s)", $"{_selected.Count} / {Question.Count} selected")</p>
+        <div class="option-list">
+            @foreach (var option in Question.Options)
+            {
+                <label class="option @(_selected.Contains(option.Id) ? "selected" : "")">
+                    <input type="checkbox" checked="@_selected.Contains(option.Id)"
+                           disabled="@(!_selected.Contains(option.Id) && _selected.Count >= Question.Count)"
+                           @onchange="() => Toggle(option.Id)" />
+                    <strong>@option.Label</strong>
+                    @if (option.Description is not null)
+                    {
+                        <span class="muted">@option.Description</span>
+                    }
+                </label>
+            }
+        </div>
+        <button disabled="@(Busy || _selected.Count != Question.Count)" @onclick="() => OnSubmit.InvokeAsync([.. _selected])">@T("Suivant", "Next")</button>
+        break;
+
+    case "assign":
+        <table class="assign-table">
+            @for (int i = 0; i < Question.Values.Count; i++)
+            {
+                var index = i;
+                <tr>
+                    <td class="assign-value">@Question.Values[index]</td>
+                    <td>
+                        <select value="@_slots[index]" @onchange="e => _slots[index] = e.Value?.ToString() ?? string.Empty">
+                            <option value="">—</option>
+                            @foreach (var option in Question.Options)
+                            {
+                                <option value="@option.Id" disabled="@(_slots.Contains(option.Id) && _slots[index] != option.Id)">@option.Label</option>
+                            }
+                        </select>
+                    </td>
+                </tr>
+            }
+        </table>
+        <button disabled="@(Busy || _slots.Any(string.IsNullOrEmpty))" @onclick="() => OnSubmit.InvokeAsync([.. _slots])">@T("Suivant", "Next")</button>
+        break;
+
+    case "numbers":
+        <table class="assign-table">
+            @for (int i = 0; i < Question.Options.Count; i++)
+            {
+                var index = i;
+                <tr>
+                    <td>@Question.Options[index].Label</td>
+                    <td><input type="number" min="@Question.Minimum" max="@Question.Maximum" value="@_numbers[index]"
+                               @onchange="e => _numbers[index] = int.TryParse(e.Value?.ToString(), out var n) ? n : Question.Minimum" /></td>
+                </tr>
+            }
+        </table>
+        <button disabled="@Busy" @onclick="() => OnSubmit.InvokeAsync([.. _numbers.Select(n => n.ToString())])">@T("Suivant", "Next")</button>
+        break;
+}
+
+@code {
+    [Parameter, EditorRequired] public CreationQuestionDto Question { get; set; } = null!;
+
+    [Parameter] public bool Busy { get; set; }
+
+    /// <summary>The answer to the question (option ids, text or numbers).</summary>
+    [Parameter] public EventCallback<IReadOnlyList<string>> OnSubmit { get; set; }
+
+    private CreationQuestionDto? _shown;
+    private string _text = "";
+    private readonly List<string> _selected = [];
+    private string[] _slots = [];
+    private int[] _numbers = [];
+
+    protected override void OnParametersSet()
+    {
+        // A new question (or the same one asked again after a refused answer): empty inputs.
+        if (ReferenceEquals(_shown, Question))
+            return;
+        _shown = Question;
+        _text = "";
+        _selected.Clear();
+        _slots = new string[Question.Values.Count];
+        Array.Fill(_slots, "");
+        _numbers = new int[Question.Kind == "numbers" ? Question.Options.Count : 0];
+        Array.Fill(_numbers, Question.Minimum);
+    }
+
+    private void Toggle(string id)
+    {
+        if (!_selected.Remove(id))
+            _selected.Add(id);
+    }
+
+    private async Task OnTextKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && !string.IsNullOrWhiteSpace(_text))
+            await OnSubmit.InvokeAsync([_text.Trim()]);
+    }
+}

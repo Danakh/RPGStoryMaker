@@ -13,6 +13,7 @@ using Rpg.Contracts;
 using Rpg.Systems.Srd521;
 using Rpg.Systems.Srd521.Abilities;
 using Rpg.Systems.Srd521.Characters;
+using Rpg.Systems.Srd521.Definitions;
 
 namespace Rpg.Server.Tests;
 
@@ -133,6 +134,59 @@ public sealed class GameApiTests : IDisposable
 
         var game = Assert.Single((await _client.GetFromJsonAsync<List<GameSummaryDto>>(Games))!);
         Assert.Equal((created.Id, 1, "Pont"), (game.Id, game.Turn, game.Location));
+    }
+
+    [Fact]
+    public async Task ALevelGained_AsksForItsChoices_WhichAreMadeWithoutTheGm()
+    {
+        var catalog = Srd521System.Instance.Catalog;
+        var mira = new CharacterSheet
+        {
+            Id = "mira",
+            Name = "Mira",
+            SpeciesId = "human",
+            BackgroundId = "acolyte",
+            ClassId = "cleric",
+            Size = Size.Medium,
+            Experience = 290,
+            BaseAbilityScores = new AbilityScores(Strength: 10, Dexterity: 12, Constitution: 14, Intelligence: 8, Wisdom: 15, Charisma: 13),
+            AbilityIncreases = new Dictionary<Ability, int> { [Ability.Wisdom] = 2, [Ability.Charisma] = 1 },
+            Choices = new Dictionary<string, IReadOnlyList<string>>
+            {
+                ["creation.languages"] = ["dwarvish", "elvish"],
+                ["species.human.skillful"] = ["Perception"],
+                ["species.human.versatile"] = ["skilled"],
+                ["feat.skilled.skills"] = ["Athletics", "Stealth", "Arcana"],
+                ["class.cleric.skills"] = ["History", "Persuasion"],
+                ["class.cleric.divineOrder"] = ["protector"],
+                ["feat.magicInitiateCleric.ability"] = ["Wisdom"],
+                ["feat.magicInitiateCleric.cantrips"] = ["guidance", "spare-the-dying"],
+                ["feat.magicInitiateCleric.spell"] = ["bless"],
+                ["class.cleric.cantrips"] = ["sacred-flame", "light", "thaumaturgy"],
+                ["class.cleric.prepared"] = ["cure-wounds", "guiding-bolt", "healing-word", "shield-of-faith"],
+            },
+        };
+        new CharacterRepository(Path.Combine(_saves, "srd-5.2.1"))
+            .Save(CharacterCreation.WithFullHitPoints(CharacterCreation.ApplyStartingEquipment(mira, catalog, "A", "A"), catalog));
+        var created = await Read<GameStateDto>(await _client.PostAsJsonAsync(Games, new NewGameRequest("mira", Premise: "Une chapelle.")));
+        _models.Answers.Enqueue("""{ "narration": "Une chapelle.", "actions": [] }""");
+        await Read<GameTurnResponse>(await _client.PostAsync($"{Games}/{created.Id}/start", null));
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync($"{Games}/{created.Id}/choices", new CreationRequest([]))).StatusCode);
+
+        _models.Answers.Enqueue("""{ "narration": "Bravo.", "actions": [ { "type": "award_xp", "amount": 10, "reason": "chapelle" } ] }""");
+        var turn = await Read<GameTurnResponse>(await _client.PostAsJsonAsync($"{Games}/{created.Id}/input", new PlayerInputRequest("Je prie.")));
+        Assert.Equal("Niveau 2 : choix à faire", turn.State.PendingChoices);
+
+        var step = await Read<CreationStepDto>(await _client.PostAsJsonAsync($"{Games}/{created.Id}/choices", new CreationRequest([])));
+        Assert.Equal("choice", step.Question!.Kind);
+        var refused = await Read<CreationStepDto>(await _client.PostAsJsonAsync($"{Games}/{created.Id}/choices", new CreationRequest([["bless"]])));
+        Assert.Equal(0, refused.AnswerIndex);
+        Assert.NotNull(refused.Error);
+
+        var applied = await Read<GameTurnResponse>(await _client.PostAsJsonAsync($"{Games}/{created.Id}/choices/apply", new CreationRequest([["sanctuary"]])));
+        Assert.Equal("Choix du niveau 2 : Sanctuaire.", Assert.Single(applied.Outputs).Text);
+        Assert.Null(applied.State.PendingChoices);
+        Assert.Contains("Sanctuaire", applied.State.Character);
     }
 
     [Fact]

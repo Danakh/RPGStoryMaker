@@ -125,6 +125,12 @@ public interface IPlayerCharacter
     /// </summary>
     /// <param name="actions">The answer's actions, including those the engine derives from it (planned checks and fights).</param>
     LocalizedText? MissedIntent(string playerInput, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining) => null;
+
+    /// <summary>
+    /// Choices the character still has to make in play (e.g. new spells after gaining a level), asked like a creation;
+    /// null when there is none. Answered through <see cref="ICharacterChoices.Apply"/>, which changes the character.
+    /// </summary>
+    ICharacterChoices? PendingChoices => null;
 }
 
 /// <summary>

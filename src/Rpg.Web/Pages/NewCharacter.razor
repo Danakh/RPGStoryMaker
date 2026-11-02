@@ -18,94 +18,7 @@
         }
         else if (_step.Question is { } question)
         {
-            <p class="creation-section">@question.Section</p>
-            <h3>@question.Prompt</h3>
-            @if (question.Help is not null)
-            {
-                <p class="muted creation-help">@question.Help</p>
-            }
-
-            @switch (question.Kind)
-            {
-                case "text":
-                    <div class="player-input">
-                        <input @bind="_text" @bind:event="oninput" @onkeydown="OnTextKeyDown" />
-                        <button disabled="@(_busy || string.IsNullOrWhiteSpace(_text))" @onclick="() => SubmitAsync([_text.Trim()])">@T("Suivant", "Next")</button>
-                    </div>
-                    break;
-
-                case "choice":
-                    <div class="option-list">
-                        @foreach (var option in question.Options)
-                        {
-                            <button class="option" disabled="@_busy" @onclick="() => SubmitAsync([option.Id])">
-                                <strong>@option.Label</strong>
-                                @if (option.Description is not null)
-                                {
-                                    <span class="muted">@option.Description</span>
-                                }
-                            </button>
-                        }
-                    </div>
-                    break;
-
-                case "multichoice":
-                    <p class="muted">@T($"{_selected.Count} / {question.Count} sélectionné(s)", $"{_selected.Count} / {question.Count} selected")</p>
-                    <div class="option-list">
-                        @foreach (var option in question.Options)
-                        {
-                            <label class="option @(_selected.Contains(option.Id) ? "selected" : "")">
-                                <input type="checkbox" checked="@_selected.Contains(option.Id)"
-                                       disabled="@(!_selected.Contains(option.Id) && _selected.Count >= question.Count)"
-                                       @onchange="() => Toggle(option.Id)" />
-                                <strong>@option.Label</strong>
-                                @if (option.Description is not null)
-                                {
-                                    <span class="muted">@option.Description</span>
-                                }
-                            </label>
-                        }
-                    </div>
-                    <button disabled="@(_busy || _selected.Count != question.Count)" @onclick="() => SubmitAsync([.. _selected])">@T("Suivant", "Next")</button>
-                    break;
-
-                case "assign":
-                    <table class="assign-table">
-                        @for (int i = 0; i < question.Values.Count; i++)
-                        {
-                            var index = i;
-                            <tr>
-                                <td class="assign-value">@question.Values[index]</td>
-                                <td>
-                                    <select value="@_slots[index]" @onchange="e => _slots[index] = e.Value?.ToString() ?? string.Empty">
-                                        <option value="">—</option>
-                                        @foreach (var option in question.Options)
-                                        {
-                                            <option value="@option.Id" disabled="@(_slots.Contains(option.Id) && _slots[index] != option.Id)">@option.Label</option>
-                                        }
-                                    </select>
-                                </td>
-                            </tr>
-                        }
-                    </table>
-                    <button disabled="@(_busy || _slots.Any(string.IsNullOrEmpty))" @onclick="() => SubmitAsync([.. _slots])">@T("Suivant", "Next")</button>
-                    break;
-
-                case "numbers":
-                    <table class="assign-table">
-                        @for (int i = 0; i < question.Options.Count; i++)
-                        {
-                            var index = i;
-                            <tr>
-                                <td>@question.Options[index].Label</td>
-                                <td><input type="number" min="@question.Minimum" max="@question.Maximum" value="@_numbers[index]"
-                                           @onchange="e => _numbers[index] = int.TryParse(e.Value?.ToString(), out var n) ? n : question.Minimum" /></td>
-                            </tr>
-                        }
-                    </table>
-                    <button disabled="@_busy" @onclick="() => SubmitAsync([.. _numbers.Select(n => n.ToString())])">@T("Suivant", "Next")</button>
-                    break;
-            }
+            <CreationQuestionForm Question="question" Busy="_busy" OnSubmit="SubmitAsync" />
         }
         else
         {
@@ -141,12 +54,6 @@
     private bool _busy;
     private string? _error;
 
-    // Input of the current question.
-    private string _text = "";
-    private readonly List<string> _selected = [];
-    private string[] _slots = [];
-    private int[] _numbers = [];
-
     private string Url => $"api/systems/{SystemId}/characters";
 
     protected override Task OnParametersSetAsync() => RefreshAsync();
@@ -164,7 +71,6 @@
                 _answers.RemoveRange(step.AnswerIndex, _answers.Count - step.AnswerIndex);
             _step = step;
             _error = step.Error;
-            ResetInputs();
         }
         catch (ApiException ex)
         {
@@ -174,17 +80,6 @@
         {
             _busy = false;
         }
-    }
-
-    private void ResetInputs()
-    {
-        _text = "";
-        _selected.Clear();
-        var question = _step?.Question;
-        _slots = new string[question?.Values.Count ?? 0];
-        Array.Fill(_slots, "");
-        _numbers = new int[question?.Kind == "numbers" ? question.Options.Count : 0];
-        Array.Fill(_numbers, question?.Minimum ?? 0);
     }
 
     private async Task SubmitAsync(IReadOnlyList<string> answer)
@@ -197,18 +92,6 @@
     {
         _answers.RemoveAt(_answers.Count - 1);
         await RefreshAsync();
-    }
-
-    private void Toggle(string id)
-    {
-        if (!_selected.Remove(id))
-            _selected.Add(id);
-    }
-
-    private async Task OnTextKeyDown(KeyboardEventArgs e)
-    {
-        if (e.Key == "Enter" && !string.IsNullOrWhiteSpace(_text))
-            await SubmitAsync([_text.Trim()]);
     }
 
     private async Task CreateAsync()
