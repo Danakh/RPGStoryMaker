@@ -104,6 +104,12 @@ public static class Rests
                     $"{recovery.Name[l]}: {count} spell slot(s) recovered.")));
             }
         }
+        if (stats.MemorizeSpellSource is { } memorize)
+        {
+            sheet = sheet with { MemorizeSpellReady = true };
+            lines.Add(LocalizedText.Create(l => l.Pick($"{memorize[l]} : un sort préparé peut être remplacé par un autre sort du grimoire (choix à faire).",
+                $"{memorize[l]}: a prepared spell can be replaced by another spell of the spellbook (choice to make).")));
+        }
         return new RestResult(Magic.Spellcasting.EndShortEffects(sheet), lines);
     }
 
@@ -152,6 +158,7 @@ public static class Rests
             ExhaustionLevel = exhaustion,
             ActiveSpells = [],
             ActiveSpellSlots = new Dictionary<string, int>(),
+            MemorizeSpellReady = false,
         };
         return new RestResult(sheet, lines);
     }

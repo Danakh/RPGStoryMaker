@@ -46,6 +46,10 @@ public class ViewsTests
         "Pip2" => Combat.Level2FightTests.Level2(FightTests.Pip()),
         "Mira2" => Combat.Level2FightTests.Level2(SpellActionTests.Mira()) with { CurrentHitPoints = 6 },
         "Mira3" => Combat.FightSpellTests.MiraLevel3() with { CurrentHitPoints = 6 },
+        "Thorin5" => Combat.Level5Tests.Thorin5(),
+        "Pip5" => Combat.Level5Tests.Pip5(),
+        "Elora5" => Combat.Level3SpellTests.Elora5("haste", "vampiric-touch") with { CurrentHitPoints = 20 },
+        "Mira5" => Combat.Level3SpellTests.Mira5() with { CurrentHitPoints = 20 },
         _ => FightTests.Thorin(),
     };
 
@@ -104,7 +108,7 @@ public class ViewsTests
     public static TheoryData<string, string, string> Commands()
     {
         var data = new TheoryData<string, string, string>();
-        foreach (var hero in new[] { "Thorin", "Elora", "Mira", "Thorin2", "Pip2", "Mira2", "Mira3" })
+        foreach (var hero in new[] { "Thorin", "Elora", "Mira", "Thorin2", "Pip2", "Mira2", "Mira3", "Thorin5", "Pip5", "Elora5", "Mira5" })
             foreach (var distance in new[] { "au contact", "proche" })
                 foreach (var command in Fight(distance, hero).View.Commands.SelectMany(g => g.Commands))
                     data.Add(hero, distance, command.Command);
@@ -118,6 +122,22 @@ public class ViewsTests
         var encounter = Fight(distance, hero);
         Assert.True(encounter.Act(command));
         Assert.NotEmpty(encounter.TakeNewLines());
+    }
+
+    [Fact]
+    public void Level5Buttons_OfferCunningStrike_TheHasteAction_AndVampiricTouch()
+    {
+        var pip = Fight("au contact", "Pip5").View.Commands[^1].Commands.Select(c => c.Command).ToList();
+        Assert.Contains("strike trip", pip);
+        Assert.Contains("strike withdraw", pip);
+
+        var elora = Fight("au contact", "Elora5");
+        Assert.True(elora.Act("cast haste"));
+        Assert.True(elora.Act("end"));
+        Assert.True(elora.Act("dodge"));
+        var haste = elora.View.Commands.SelectMany(g => g.Commands).Where(c => c.Label.French.StartsWith("Hâte : ")).ToList();
+        Assert.Contains(haste, c => c.Command == "disengage");
+        Assert.True(elora.Act(haste.First(c => c.Command.StartsWith("attack ")).Command));
     }
 
     [Fact]

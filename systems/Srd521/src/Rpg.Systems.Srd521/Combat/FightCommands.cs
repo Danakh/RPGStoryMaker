@@ -75,6 +75,18 @@ public static class FightCommands
                 fight.VampiricTouch(who is null ? null : Target(fight, who).Id);
                 return true;
             }
+            case "frappe" or "frappemalicieuse" or "malicieuse" or "strike" or "cunningstrike" or "cunning":
+            {
+                // "frappe croc-en-jambe", "frappe repli", "strike trip", "strike withdraw".
+                var effect = string.Concat(rest.Select(RulesText.Normalize));
+                fight.CunningStrike(effect switch
+                {
+                    _ when effect.Contains("croc", StringComparison.Ordinal) || effect.Contains("trip", StringComparison.Ordinal) => "trip",
+                    _ when effect.Contains("repli", StringComparison.Ordinal) || effect.Contains("withdraw", StringComparison.Ordinal) => "withdraw",
+                    _ => effect,
+                });
+                return true;
+            }
             case "renvoi" or "turnundead":
                 fight.TurnUndead();
                 return true;
@@ -136,6 +148,7 @@ public static class FightCommands
         var flags = new List<string>();
         if (!pc.ActionUsed || pc.AttacksLeft > 0) flags.Add(l.Pick("Action", "Action"));
         if (fight.CanUseHasteAction) flags.Add(l.Pick("action de Hâte", "Haste action"));
+        if (pc.CunningStrike is { } strike) flags.Add(Fight.CunningStrikeEffects.First(e => e.Id == strike).Name[l] + l.Pick(" prévu", " planned"));
         if (!pc.BonusActionUsed) flags.Add(l.Pick("Action Bonus", "Bonus Action"));
         if (!pc.ReactionUsed) flags.Add(l.Pick("Réaction", "Reaction"));
         var conditions = pc.Conditions.Active.Select(c => RulesText.Name(c)[l]).ToList();
@@ -189,6 +202,7 @@ public static class FightCommands
           arme <adversaire> : l’Arme spirituelle attaque de nouveau (action Bonus)
           caresse <adversaire> : Caresse du vampire attaque de nouveau (action Magie)
           survivance : Conduit divin (Survivance) ; visée : Visée appliquée (action Bonus)
+          frappe croc-en-jambe | frappe repli : Frappe malicieuse avec la prochaine Attaque sournoise du tour
           fin (f) : fin du tour ; auto : jouer ce tour automatiquement
         """,
         """
@@ -204,6 +218,7 @@ public static class FightCommands
           weapon <enemy>: the Spiritual Weapon attacks again (Bonus Action)
           touch <enemy>: Vampiric Touch attacks again (Magic action)
           preserve life: Channel Divinity (Preserve Life); aim: Steady Aim (Bonus Action)
+          strike trip | strike withdraw: Cunning Strike with this turn’s next Sneak Attack
           end (f): end the turn; auto: play this turn automatically
         """);
 

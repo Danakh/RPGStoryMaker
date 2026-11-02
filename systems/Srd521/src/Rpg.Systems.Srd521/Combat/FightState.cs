@@ -62,6 +62,9 @@ public sealed record CombatantState
     public bool HasteActionUsed { get; init; }
     public bool Lethargic { get; init; }
     public bool LethargyActive { get; init; }
+    public int FreeRetreatTurn { get; init; } = -1;
+    public string? CunningStrike { get; init; }
+    public bool SteadyAimSpeedZero { get; init; }
     public bool SurgeUsed { get; init; }
     public bool CleaveUsed { get; init; }
     public bool NickUsed { get; init; }
@@ -84,6 +87,7 @@ public sealed record CombatantState
         GuidedUntilTurn = c.GuidedUntilTurn, SleepStage = c.SleepStage, SleepDc = c.SleepDc, HoldDc = c.HoldDc, SteadyAimTurn = c.SteadyAimTurn, SkipTurn = c.SkipTurn, TurnedUntilRound = c.TurnedUntilRound, SpellConditions = c.SpellConditions,
         ShieldActive = c.ShieldActive, SlotSpentTurn = c.SlotSpentTurn, ResistanceTurn = c.ResistanceTurn,
         GuardiansTurn = c.GuardiansTurn, HasteActionUsed = c.HasteActionUsed, Lethargic = c.Lethargic, LethargyActive = c.LethargyActive,
+        FreeRetreatTurn = c.FreeRetreatTurn, CunningStrike = c.CunningStrike, SteadyAimSpeedZero = c.SteadyAimSpeedZero,
         SurgeUsed = c.SurgeUsed, CleaveUsed = c.CleaveUsed, NickUsed = c.NickUsed, LightExtraAttackUsed = c.LightExtraAttackUsed, LightAttackItemId = c.LightAttackItemId,
         VexTargetId = c.VexTargetId, VexTurns = c.VexTurns, SappedBy = c.SappedBy, SlowedBy = c.SlowedBy,
     };
@@ -99,6 +103,7 @@ public sealed record CombatantState
         GuidedUntilTurn = GuidedUntilTurn, SleepStage = SleepStage, SleepDc = SleepDc, HoldDc = HoldDc, SteadyAimTurn = SteadyAimTurn, SkipTurn = SkipTurn, TurnedUntilRound = TurnedUntilRound, SpellConditions = SpellConditions,
         ShieldActive = ShieldActive, SlotSpentTurn = SlotSpentTurn, ResistanceTurn = ResistanceTurn,
         GuardiansTurn = GuardiansTurn, HasteActionUsed = HasteActionUsed, Lethargic = Lethargic, LethargyActive = LethargyActive,
+        FreeRetreatTurn = FreeRetreatTurn, CunningStrike = CunningStrike, SteadyAimSpeedZero = SteadyAimSpeedZero,
         SurgeUsed = SurgeUsed, CleaveUsed = CleaveUsed, NickUsed = NickUsed, LightExtraAttackUsed = LightExtraAttackUsed, LightAttackItemId = LightAttackItemId,
         VexTargetId = VexTargetId, VexTurns = VexTurns, SappedBy = SappedBy, SlowedBy = SlowedBy,
     };

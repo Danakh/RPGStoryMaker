@@ -45,6 +45,9 @@ public sealed record CharacterSheet
     /// <summary>The character died (third failed Death Saving Throw…): their game is over.</summary>
     public bool Dead { get; init; }
 
+    /// <summary>Memorize Spell: a Short Rest was just finished, a prepared spell can be replaced (until done, skipped or a Long Rest).</summary>
+    public bool MemorizeSpellReady { get; init; }
+
     /// <summary>Hit Point Dice spent (Short Rests), regained by a Long Rest.</summary>
     public int ExpendedHitDice { get; init; }
 

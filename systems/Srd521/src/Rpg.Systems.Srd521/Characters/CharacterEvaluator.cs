@@ -429,6 +429,24 @@ public static class CharacterEvaluator
                 case PotentCantripGrant:
                     stats.PotentCantripSource ??= new LocalizedText("Sort mineur appuyé", "Potent Cantrip");
                     break;
+                case ExtraAttackGrant g:
+                    stats.AttacksPerAction = Math.Max(stats.AttacksPerAction, g.Attacks);
+                    break;
+                case TacticalShiftGrant:
+                    stats.TacticalShiftSource ??= source;
+                    break;
+                case CunningStrikeGrant:
+                    stats.CunningStrikeSource ??= source;
+                    break;
+                case UncannyDodgeGrant:
+                    stats.UncannyDodgeSource ??= source;
+                    break;
+                case SearUndeadGrant:
+                    stats.SearUndeadSource ??= source;
+                    break;
+                case MemorizeSpellGrant:
+                    stats.MemorizeSpellSource ??= source;
+                    break;
                 case AlwaysPreparedSpellsGrant g:
                     // Added once every other spell is known: a spell already prepared is not added twice.
                     _alwaysPrepared.Add((g, source));

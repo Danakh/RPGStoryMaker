@@ -57,6 +57,12 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(PreserveLifeGrant), "preserveLife")]
 [JsonDerivedType(typeof(PotentCantripGrant), "potentCantrip")]
 [JsonDerivedType(typeof(AbilityScoreIncreaseChoiceGrant), "abilityScoreIncreaseChoice")]
+[JsonDerivedType(typeof(ExtraAttackGrant), "extraAttack")]
+[JsonDerivedType(typeof(TacticalShiftGrant), "tacticalShift")]
+[JsonDerivedType(typeof(CunningStrikeGrant), "cunningStrike")]
+[JsonDerivedType(typeof(UncannyDodgeGrant), "uncannyDodge")]
+[JsonDerivedType(typeof(SearUndeadGrant), "searUndead")]
+[JsonDerivedType(typeof(MemorizeSpellGrant), "memorizeSpell")]
 public abstract record Grant;
 
 public sealed record SkillProficiencyGrant(IReadOnlyList<Skill> Skills) : Grant;
@@ -173,6 +179,24 @@ public sealed record PreserveLifeGrant : Grant;
 
 /// <summary>Evoker Potent Cantrip: a damaging cantrip that misses or is saved against still deals half its damage (no other effect).</summary>
 public sealed record PotentCantripGrant : Grant;
+
+/// <summary>Extra Attack: <see cref="Attacks"/> attacks instead of one whenever the character takes the Attack action.</summary>
+public sealed record ExtraAttackGrant(int Attacks = 2) : Grant;
+
+/// <summary>Fighter Tactical Shift: Second Wind used, the character can move up to half its Speed without provoking Opportunity Attacks.</summary>
+public sealed record TacticalShiftGrant : Grant;
+
+/// <summary>Rogue Cunning Strike: forgo Sneak Attack dice for an effect (Trip, Withdraw; Poison needs a Poisoner's Kit), save DC 8 + Dexterity + Proficiency Bonus.</summary>
+public sealed record CunningStrikeGrant : Grant;
+
+/// <summary>Rogue Uncanny Dodge: a Reaction halves the damage of an attack that hits (the engine uses it on the first hit).</summary>
+public sealed record UncannyDodgeGrant : Grant;
+
+/// <summary>Cleric Sear Undead: each Undead failing its save against Turn Undead takes (Wisdom modifier, minimum 1)d8 Radiant damage.</summary>
+public sealed record SearUndeadGrant : Grant;
+
+/// <summary>Wizard Memorize Spell: after a Short Rest, one prepared spell (level 1+) can be replaced by another one of the spellbook.</summary>
+public sealed record MemorizeSpellGrant : Grant;
 
 /// <summary>Wizard Ritual Adept: ritual spells of the spellbook can be cast as rituals without being prepared.</summary>
 public sealed record RitualAdeptGrant : Grant;

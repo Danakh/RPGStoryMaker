@@ -94,6 +94,12 @@ public sealed class Combatant
     internal bool Lethargic { get; set; }
     /// <summary>Player character: this turn is the one of Haste's lethargy.</summary>
     internal bool LethargyActive { get; set; }
+    /// <summary>Player character: turn counter of a free move (Tactical Shift, Withdraw, Remarkable Athlete): the next retreat provokes no Opportunity Attack.</summary>
+    internal int FreeRetreatTurn { get; set; } = -1;
+    /// <summary>Player character: Cunning Strike effect ("trip", "withdraw") added to this turn's Sneak Attack.</summary>
+    internal string? CunningStrike { get; set; }
+    /// <summary>Player character: Steady Aim was used this turn (Speed 0 until its end).</summary>
+    internal bool SteadyAimSpeedZero { get; set; }
     /// <summary>Player character: Action Surge used this turn (its additional action cannot be a Magic action).</summary>
     internal bool SurgeUsed { get; set; }
     internal bool CleaveUsed { get; set; }

@@ -185,6 +185,11 @@ public sealed class Srd521Encounter : IEncounter
             if (Fight.CanPreserveLife() is null)
                 others.Add(new(LocalizedText.Create(l => l.Pick($"Survivance (×{Fight.RemainingChannelDivinity})", $"Preserve Life (×{Fight.RemainingChannelDivinity})")), "preserve life",
                     T("Conduit divin : soins jusqu’à la moitié de vos PV (5 × niveau au plus)", "Channel Divinity: healing up to half your HP (5 × level at most)")));
+            foreach (var (effect, name) in Fight.CunningStrikeEffects.Where(e => Fight.CanCunningStrike(e.Id) is null))
+                others.Add(new(LocalizedText.Create(l => l.Pick($"Frappe malicieuse : {name[l]}", $"Cunning Strike: {name[l]}")), $"strike {effect}",
+                    effect == "trip"
+                        ? T("Avec la prochaine Attaque sournoise (1d6 de moins) : JS de Dextérité ou À terre", "With the next Sneak Attack (1d6 less): Dexterity save or Prone")
+                        : T("Avec la prochaine Attaque sournoise (1d6 de moins) : se replier sans attaque d’Opportunité", "With the next Sneak Attack (1d6 less): withdraw without Opportunity Attacks")));
             if (Fight.CanSteadyAim() is null)
                 others.Add(new(T("Visée appliquée", "Steady Aim"), "aim",
                     T("Action Bonus : Avantage à la prochaine attaque de ce tour, Vitesse 0", "Bonus Action: Advantage on the next attack this turn, Speed 0")));

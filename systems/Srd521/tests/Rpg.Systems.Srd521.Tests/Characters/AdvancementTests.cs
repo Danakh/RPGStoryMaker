@@ -45,7 +45,7 @@ public class AdvancementTests
     [Fact]
     public void Levels_StopAtTheHighestSupportedLevel_AndADownedCharacterStaysDown()
     {
-        var (sheet, note) = Advancement.Apply(FightTests.Thorin() with { Experience = 5000, CurrentHitPoints = 0 }, Catalog);
+        var (sheet, note) = Advancement.Apply(FightTests.Thorin() with { Experience = 100000, CurrentHitPoints = 0 }, Catalog);
 
         Assert.Equal(Advancement.MaxLevel, sheet.Level);
         Assert.Equal(0, sheet.CurrentHitPoints);

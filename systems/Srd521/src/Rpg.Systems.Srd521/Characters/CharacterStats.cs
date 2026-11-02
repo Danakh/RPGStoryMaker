@@ -119,6 +119,24 @@ public sealed class CharacterStats
     /// <summary>Potent Cantrip: half damage when a damaging cantrip misses or is saved against.</summary>
     public LocalizedText? PotentCantripSource { get; internal set; }
 
+    /// <summary>Attacks made with the Attack action (2 with Extra Attack).</summary>
+    public int AttacksPerAction { get; internal set; } = 1;
+
+    /// <summary>Tactical Shift (Fighter level 5): a free move without Opportunity Attacks after Second Wind.</summary>
+    public LocalizedText? TacticalShiftSource { get; internal set; }
+
+    /// <summary>Cunning Strike (Rogue level 5).</summary>
+    public LocalizedText? CunningStrikeSource { get; internal set; }
+
+    /// <summary>Uncanny Dodge (Rogue level 5).</summary>
+    public LocalizedText? UncannyDodgeSource { get; internal set; }
+
+    /// <summary>Sear Undead (Cleric level 5).</summary>
+    public LocalizedText? SearUndeadSource { get; internal set; }
+
+    /// <summary>Memorize Spell (Wizard level 5).</summary>
+    public LocalizedText? MemorizeSpellSource { get; internal set; }
+
     public const string ChannelDivinityId = "channel-divinity";
     /// <summary>Cleric Channel Divinity (level 2): Divine Spark and Turn Undead.</summary>
     public LimitedUse? ChannelDivinity { get; internal set; }

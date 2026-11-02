@@ -275,6 +275,8 @@ public sealed partial class Fight
         c.CleaveUsed = c.NickUsed = c.LightExtraAttackUsed = c.SurgeUsed = c.HasteActionUsed = false;
         c.AttacksLeft = 0;
         c.LightAttackItemId = null;
+        c.CunningStrike = null;
+        c.SteadyAimSpeedZero = false;
         foreach (var other in _order)
         {
             if (other.SappedBy == c.Id) other.SappedBy = null;
@@ -439,7 +441,8 @@ public sealed partial class Fight
             else
             {
                 c.ActionUsed = true;
-                c.AttacksLeft = c.Monster?.Traits.OfType<MultiattackTrait>().FirstOrDefault()?.Count ?? 1;
+                // Multiattack, Extra Attack.
+                c.AttacksLeft = c.Monster?.Traits.OfType<MultiattackTrait>().FirstOrDefault()?.Count ?? (c.IsPlayer ? Stats().AttacksPerAction : 1);
             }
         }
         else if (CheckAttack(c, option, target) is { } error)
@@ -531,8 +534,15 @@ public sealed partial class Fight
             var living = Enemies.Where(e => !e.Dead).ToList();
             bool escape = living.All(e => e.Range == CombatRange.Far);
             int cost = escape || living.Any(e => e.Range == CombatRange.Near) ? 30 : 25;
-            Spend(c, cost);
-            foreach (var enemy in living.Where(e => e.Range == CombatRange.Melee))
+            // A free move (Tactical Shift, Withdraw…) gets the character out of reach: no movement spent, no Opportunity Attacks.
+            bool free = c.FreeRetreatTurn == _turnCounter && living.Any(e => e.Range == CombatRange.Melee);
+            Spend(c, free ? 0 : cost);
+            if (free)
+            {
+                c.FreeRetreatTurn = -1;
+                Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} se dégage sans provoquer d’attaque d’Opportunité.", $"{c.Name[l]} slips away without provoking Opportunity Attacks.")));
+            }
+            foreach (var enemy in living.Where(e => e.Range == CombatRange.Melee && !free))
                 OpportunityAttack(enemy, c);
             if (IsOver || c.IsDown)
                 return;
@@ -595,6 +605,7 @@ public sealed partial class Fight
         var c = Current;
         c.BonusActionUsed = true;
         c.SteadyAimTurn = _turnCounter;
+        c.SteadyAimSpeedZero = true;
         c.MovementLeft = 0;
         Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} — Visée appliquée : Avantage à sa prochaine attaque de ce tour, Vitesse 0.",
             $"{c.Name[l]} — Steady Aim: Advantage on their next attack this turn, Speed 0.")));
@@ -704,6 +715,69 @@ public sealed partial class Fight
         int healed = Heal(c, roll + _sheet.Level);
         Say(LocalizedText.Create(l => $"{c.Name[l]} — {feature.Name[l]} : 1d10 [{roll}] + {_sheet.Level} = {roll + _sheet.Level}"
             + l.Pick($" → +{healed} PV ({c.HitPoints}/{c.MaxHitPoints}).", $" → +{healed} HP ({c.HitPoints}/{c.MaxHitPoints}).")));
+        if (stats.TacticalShiftSource is { } shift)
+            FreeMove(c, shift);
+    }
+
+    /// <summary>
+    /// A move of up to half the Speed without provoking Opportunity Attacks (Tactical Shift, Withdraw, Remarkable Athlete).
+    /// Zones: enough to get out of reach — this turn, one retreat out of melee costs no movement and provokes no Opportunity
+    /// Attack. Nothing with a Speed of 0 (Steady Aim).
+    /// </summary>
+    private void FreeMove(Combatant c, LocalizedText source)
+    {
+        if (Speed(c) <= 0 || c.SteadyAimSpeedZero || IsOver || c.IsDown)
+            return;
+        c.FreeRetreatTurn = _turnCounter;
+        Say(LocalizedText.Create(l => l.Pick($"  {source[l]} : {c.Name[l]} peut reculer hors d’allonge sans dépenser de déplacement ni provoquer d’attaque d’Opportunité (moitié de sa Vitesse).",
+            $"  {source[l]}: {c.Name[l]} can move out of reach without spending movement or provoking Opportunity Attacks (half their Speed).")));
+    }
+
+    /// <summary>Cunning Strike effects: Trip (a Large or smaller target makes a Dexterity save or falls Prone), Withdraw (a free move).</summary>
+    public static IReadOnlyList<(string Id, LocalizedText Name)> CunningStrikeEffects { get; } =
+        [("trip", new("Croc-en-jambe", "Trip")), ("withdraw", new("Repli", "Withdraw"))];
+
+    /// <summary>Null when the player character can add <paramref name="effect"/> to this turn's Sneak Attack.</summary>
+    public LocalizedText? CanCunningStrike(string effect)
+    {
+        try
+        {
+            PrepareCunningStrike(effect);
+            return null;
+        }
+        catch (LocalizedException ex)
+        {
+            return ex.Text;
+        }
+    }
+
+    private (string Id, LocalizedText Name) PrepareCunningStrike(string effect)
+    {
+        EnsureCanAct();
+        var c = Current;
+        if (!c.IsPlayer || Stats().CunningStrikeSource is null || Stats().SneakAttack is null)
+            throw new LocalizedException("Aptitude Frappe malicieuse absente.", "No Cunning Strike feature.");
+        var chosen = CunningStrikeEffects.FirstOrDefault(e => e.Id == effect);
+        if (chosen.Id is null)
+            throw new LocalizedException($"Effet de Frappe malicieuse inconnu : « {effect} » (croc-en-jambe, repli).", $"Unknown Cunning Strike effect: \"{effect}\" (trip, withdraw).");
+        if (c.SneakAttackTurn == _turnCounter)
+            throw new LocalizedException("L’Attaque sournoise de ce tour est déjà faite.", "This turn’s Sneak Attack is already dealt.");
+        if (c.CunningStrike == effect)
+            throw new LocalizedException("Cet effet est déjà prévu.", "This effect is already planned.");
+        if (effect == "withdraw" && (c.SteadyAimSpeedZero || Speed(c) == 0))
+            throw new LocalizedException("Repli impossible avec une Vitesse de 0.", "No Withdraw with a Speed of 0.");
+        return chosen;
+    }
+
+    /// <summary>Cunning Strike: <paramref name="effect"/> will be added to this turn's Sneak Attack (one die less).</summary>
+    public void CunningStrike(string effect)
+    {
+        var (id, name) = PrepareCunningStrike(effect);
+        var c = Current;
+        c.CunningStrike = id;
+        var source = Stats().CunningStrikeSource!;
+        Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} — {source[l]} : {name[l]} avec la prochaine Attaque sournoise de ce tour (1d6 de moins).",
+            $"{c.Name[l]} — {source[l]}: {name[l]} with this turn’s next Sneak Attack (1d6 less).")));
     }
 
     private int Heal(Combatant c, int amount)
@@ -987,18 +1061,39 @@ public sealed partial class Fight
             total += value;
             parts.Add(LocalizedText.Invariant("+ " + text));
         }
+        string? cunning = null;
         if (attacker.IsPlayer && option.FinesseOrRanged && result.Mode == RollMode.Advantage
             && attacker.SneakAttackTurn != _turnCounter && Stats().SneakAttack is { } sneak)
         {
             attacker.SneakAttackTurn = _turnCounter;
-            var (value, text) = RollDamage(DiceExpression.Parse($"{sneak.Count}d6"), critical, greatWeapon: false);
-            total += value;
-            parts.Add(LocalizedText.Create(l => $"+ {sneak.Source[l]} {text}"));
+            // Cunning Strike: the effect's die is removed before rolling.
+            cunning = Stats().CunningStrikeSource is not null ? attacker.CunningStrike : null;
+            attacker.CunningStrike = null;
+            int count = sneak.Count - (cunning is null ? 0 : 1);
+            if (count > 0)
+            {
+                var (value, text) = RollDamage(DiceExpression.Parse($"{count}d6"), critical, greatWeapon: false);
+                total += value;
+                parts.Add(LocalizedText.Create(l => $"+ {sneak.Source[l]} {text}"));
+            }
         }
         total = Math.Max(0, total);
+        // Uncanny Dodge: the Reaction halves the damage of the first attack that hits.
+        if (target.IsPlayer && !attacker.IsPlayer && total > 0 && !target.ReactionUsed && !target.Incapacitated
+            && !attacker.Conditions.Has(Condition.Invisible) && Stats().UncannyDodgeSource is { } dodge)
+        {
+            target.ReactionUsed = true;
+            total /= 2;
+            parts.Add(LocalizedText.Create(l => $"÷ 2 ({dodge[l]})"));
+        }
         var detail = LocalizedText.Create(l => string.Join(" ", parts.Select(p => p[l])));
         int dealt = Damage(attacker, option, target, total, option.DamageType, critical, detail);
 
+        if (cunning is not null)
+            ApplyCunningStrike(attacker, target, cunning);
+        // Remarkable Athlete: a free move right after a Critical Hit.
+        if (critical && attacker.IsPlayer && option.SpellId is null && Stats().RemarkableAthleteSource is { } athlete && !attacker.IsDown)
+            FreeMove(attacker, athlete);
         if (target.Dead)
             return true;
         ApplyOnHit(attacker, option, target, dealt, kind);
@@ -1057,6 +1152,30 @@ public sealed partial class Fight
                 break;
             }
         }
+    }
+
+    private void ApplyCunningStrike(Combatant attacker, Combatant target, string effect)
+    {
+        var name = CunningStrikeEffects.First(e => e.Id == effect).Name;
+        var source = LocalizedText.Create(l => $"{Stats().CunningStrikeSource![l]}, {name[l]}");
+        if (effect == "withdraw")
+        {
+            FreeMove(attacker, source);
+            return;
+        }
+        if (target.Dead || target.IsDown || target.Conditions.Has(Condition.Prone))
+            return;
+        if (Size(target) > Definitions.Size.Large)
+        {
+            Say(LocalizedText.Create(l => l.Pick($"  {source[l]} : {target.Name[l]} est trop grand.", $"  {source[l]}: {target.Name[l]} is too big.")));
+            return;
+        }
+        var stats = Stats();
+        int dc = 8 + stats.AbilityModifier(Ability.Dexterity) + stats.ProficiencyBonus;
+        var save = RollSave(target, Ability.Dexterity, dc, Condition.Prone);
+        Say(LocalizedText.Create(l => $"  {source[l]}{l.Pick(" : ", ": ")}{D20TestText.Describe(save, SaveLabel(target, Ability.Dexterity))[l]}"));
+        if (save.Success != true)
+            Inflict(target, Condition.Prone, source);
     }
 
     private static Size Size(Combatant c) => c.Monster?.Size ?? Definitions.Size.Medium;

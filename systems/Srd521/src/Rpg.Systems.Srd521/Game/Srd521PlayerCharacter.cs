@@ -25,7 +25,10 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
     internal RulesCatalog Catalog => catalog;
 
     public ICharacterChoices? PendingChoices =>
-        !Sheet.Dead && CharacterEvaluator.Evaluate(Sheet, catalog).PendingChoices.Count > 0 ? new Srd521PendingChoices(this) : null;
+        Sheet.Dead ? null
+        : CharacterEvaluator.Evaluate(Sheet, catalog).PendingChoices.Count > 0 ? new Srd521PendingChoices(this)
+        : Sheet.MemorizeSpellReady && Stats().MemorizeSpellSource is not null ? new Srd521MemorizeSpell(this)
+        : null;
 
     public bool IsDead => Sheet.Dead;
 

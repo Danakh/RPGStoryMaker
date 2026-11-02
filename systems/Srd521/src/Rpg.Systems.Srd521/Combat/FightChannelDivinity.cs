@@ -150,6 +150,8 @@ public sealed partial class Fight
         _sheet = _sheet.WithExpendedUse(feature.Id);
         int dc = Stats().SpellSaveDc(Ability.Wisdom);
         Say(LocalizedText.Create(l => $"{pc.Name[l]} — {feature.Name[l]}, {TurnUndeadName[l]}."));
+        // Sear Undead: one roll of (Wisdom modifier, minimum 1)d8, Radiant damage to each Undead that fails.
+        (int Value, string Text)? sear = null;
         foreach (var undead in Enemies.Where(e => !e.Dead && IsUndead(e) && Within30Feet(e) && e.TurnedUntilRound == 0).ToList())
         {
             var save = RollSave(undead, Ability.Wisdom, dc, Condition.Frightened);
@@ -158,6 +160,15 @@ public sealed partial class Fight
                 continue;
             Inflict(undead, Condition.Frightened, TurnUndeadName);
             Inflict(undead, Condition.Incapacitated, TurnUndeadName);
+            if (Stats().SearUndeadSource is { } searName)
+            {
+                sear ??= RollDamage(Rpg.Core.Dice.DiceExpression.Parse($"{Math.Max(1, Stats().AbilityModifier(Ability.Wisdom))}d8"), critical: false, greatWeapon: false);
+                // The turn effect is set afterwards: this damage doesn't end it.
+                var searText = sear.Value.Text;
+                Damage(pc, ChannelSource(searName), undead, sear.Value.Value, DamageType.Radiant, critical: false, LocalizedText.Create(l => $"{searName[l]} {searText}"));
+                if (undead.Dead || IsOver)
+                    continue;
+            }
             // 1 minute = 10 rounds.
             undead.TurnedUntilRound = Round + 10;
         }

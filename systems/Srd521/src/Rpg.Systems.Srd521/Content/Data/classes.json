@@ -53,7 +53,15 @@
         "name": { "en": "Fighter level 4", "fr": "Guerrier niveau 4" },
         "description": { "en": "Second Wind: three uses. Weapon Mastery: you can use the mastery properties of four kinds of weapons.", "fr": "Second souffle : trois utilisations. Bottes d’arme : vous pouvez recourir à la botte de quatre types d’arme." },
         "grants": [ { "kind": "weaponMasteryChoice", "choiceId": "class.fighter.weaponMastery4", "count": 1,
-          "prompt": { "en": "Weapon Mastery: choose a fourth kind of weapon", "fr": "Bottes d’arme : choisissez un quatrième type d’arme" } } ] } }
+          "prompt": { "en": "Weapon Mastery: choose a fourth kind of weapon", "fr": "Bottes d’arme : choisissez un quatrième type d’arme" } } ] } },
+      { "level": 5, "feature": { "id": "extra-attack",
+        "name": { "en": "Extra Attack", "fr": "Attaque supplémentaire" },
+        "description": { "en": "You can attack twice instead of once whenever you take the Attack action on your turn.", "fr": "Vous pouvez attaquer deux fois au lieu d’une lorsque vous entreprenez l’action Attaque à votre tour." },
+        "grants": [ { "kind": "extraAttack", "attacks": 2 } ] } },
+      { "level": 5, "feature": { "id": "tactical-shift",
+        "name": { "en": "Tactical Shift", "fr": "Décalage tactique" },
+        "description": { "en": "Whenever you activate your Second Wind with a Bonus Action, you can move up to half your Speed without provoking Opportunity Attacks.", "fr": "Chaque fois que vous activez votre Second souffle par une action Bonus, vous pouvez vous déplacer à concurrence de la moitié de votre Vitesse, sans provoquer d’attaques d’Opportunité." },
+        "grants": [ { "kind": "tacticalShift" } ] } }
     ],
     "equipment": [
       { "id": "A", "gold": "4 gp", "items": [
@@ -123,7 +131,15 @@
         "name": { "en": "Ability Score Improvement", "fr": "Amélioration de caractéristique" },
         "description": { "en": "You gain the Ability Score Improvement feat or another feat of your choice for which you qualify. You gain this feature again at Rogue levels 8, 10, 12, and 16.", "fr": "Vous recevez le don Amélioration de caractéristique ou un autre don de votre choix pour lequel vous remplissez les conditions. Vous recevez de nouveau cette aptitude aux niveaux de Roublard 8, 10, 12 et 16." },
         "grants": [ { "kind": "featChoice", "choiceId": "class.rogue.feat4", "categories": ["general", "origin"], "scoped": true,
-          "prompt": { "en": "Level 4: choose a feat (Ability Score Improvement or another)", "fr": "Niveau 4 : choisissez un don (Amélioration de caractéristique ou un autre)" } } ] } }
+          "prompt": { "en": "Level 4: choose a feat (Ability Score Improvement or another)", "fr": "Niveau 4 : choisissez un don (Amélioration de caractéristique ou un autre)" } } ] } },
+      { "level": 5, "feature": { "id": "cunning-strike",
+        "name": { "en": "Cunning Strike", "fr": "Frappe malicieuse" },
+        "description": { "en": "When you deal Sneak Attack damage, you can add one of the following Cunning Strike effects by forgoing one of the Sneak Attack dice (removed before rolling; the effect occurs right after the damage). A saving throw’s DC equals 8 plus your Dexterity modifier and Proficiency Bonus. Poison (Cost: 1d6; requires a Poisoner’s Kit): the target makes a Constitution save or has the Poisoned condition for 1 minute, repeating the save at the end of each of its turns. Trip (Cost: 1d6): a Large or smaller target must succeed on a Dexterity save or have the Prone condition. Withdraw (Cost: 1d6): immediately after the attack, you move up to half your Speed without provoking Opportunity Attacks.", "fr": "Lorsque vous infligez des dégâts d’Attaque sournoise, vous pouvez ajouter l’un des effets de Frappe malicieuse ci-après en renonçant à l’un des dés d’Attaque sournoise (retiré avant le lancer ; l’effet se produit aussitôt après les dégâts). Le DD d’un jet de sauvegarde est égal à 8 + votre modificateur de Dextérité + votre bonus de maîtrise. Croc-en-jambe (coût : 1d6) : une cible de taille G ou inférieure doit réussir un jet de sauvegarde de Dextérité sous peine de subir l’état À terre. Poison (coût : 1d6 ; matériel d’empoisonneur requis) : la cible effectue un jet de sauvegarde de Constitution sous peine de subir l’état Empoisonné pendant 1 minute ; elle réitère le JS à la fin de chacun de ses tours. Repli (coût : 1d6) : aussitôt après l’attaque, vous vous déplacez à concurrence de la moitié de votre Vitesse sans provoquer d’attaques d’Opportunité." },
+        "grants": [ { "kind": "cunningStrike" } ] } },
+      { "level": 5, "feature": { "id": "uncanny-dodge",
+        "name": { "en": "Uncanny Dodge", "fr": "Esquive instinctive" },
+        "description": { "en": "When an attacker that you can see hits you with an attack roll, you can take a Reaction to halve the attack’s damage against you (round down).", "fr": "Lorsqu’un assaillant que vous voyez vous touche avec un jet d’attaque, vous pouvez jouer votre Réaction pour réduire de moitié les dégâts de cette attaque (arrondir à l’inférieur)." },
+        "grants": [ { "kind": "uncannyDodge" } ] } }
     ],
     "equipment": [
       { "id": "A", "gold": "8 gp", "items": [
@@ -213,7 +229,11 @@
         "name": { "en": "Ability Score Improvement", "fr": "Amélioration de caractéristique" },
         "description": { "en": "You gain the Ability Score Improvement feat or another feat of your choice for which you qualify. You gain this feature again at Cleric levels 8, 12, and 16.", "fr": "Vous recevez le don Amélioration de caractéristique ou un autre don de votre choix pour lequel vous remplissez les conditions. Vous recevez de nouveau cette aptitude aux niveaux de Clerc 8, 12 et 16." },
         "grants": [ { "kind": "featChoice", "choiceId": "class.cleric.feat4", "categories": ["general", "origin"], "scoped": true,
-          "prompt": { "en": "Level 4: choose a feat (Ability Score Improvement or another)", "fr": "Niveau 4 : choisissez un don (Amélioration de caractéristique ou un autre)" } } ] } }
+          "prompt": { "en": "Level 4: choose a feat (Ability Score Improvement or another)", "fr": "Niveau 4 : choisissez un don (Amélioration de caractéristique ou un autre)" } } ] } },
+      { "level": 5, "feature": { "id": "sear-undead",
+        "name": { "en": "Sear Undead", "fr": "Calcination de Mort-vivant" },
+        "description": { "en": "Whenever you use Turn Undead, you can roll a number of d8s equal to your Wisdom modifier (minimum of 1d8) and add the rolls together. Each Undead that fails its saving throw against that use of Turn Undead takes Radiant damage equal to the roll’s total. This damage doesn’t end the turn effect.", "fr": "Chaque fois que vous recourez à Renvoi des morts-vivants, vous pouvez lancer autant de d8 que votre modificateur de Sagesse (minimum 1d8) et les ajouter. Chaque Mort-vivant qui rate son JS contre cette utilisation de Renvoi des morts-vivants subit autant de dégâts radiants que le total de ces dés. Ces dégâts ne mettent pas fin aux effets du renvoi." },
+        "grants": [ { "kind": "searUndead" } ] } }
     ],
     "equipment": [
       { "id": "A", "gold": "7 gp", "items": [
@@ -308,7 +328,11 @@
         "name": { "en": "Ability Score Improvement", "fr": "Amélioration de caractéristique" },
         "description": { "en": "You gain the Ability Score Improvement feat or another feat of your choice for which you qualify. You gain this feature again at Wizard levels 8, 12, and 16.", "fr": "Vous recevez le don Amélioration de caractéristique ou un autre don de votre choix pour lequel vous remplissez les conditions. Vous recevez de nouveau cette aptitude aux niveaux de Magicien 8, 12 et 16." },
         "grants": [ { "kind": "featChoice", "choiceId": "class.wizard.feat4", "categories": ["general", "origin"], "scoped": true,
-          "prompt": { "en": "Level 4: choose a feat (Ability Score Improvement or another)", "fr": "Niveau 4 : choisissez un don (Amélioration de caractéristique ou un autre)" } } ] } }
+          "prompt": { "en": "Level 4: choose a feat (Ability Score Improvement or another)", "fr": "Niveau 4 : choisissez un don (Amélioration de caractéristique ou un autre)" } } ] } },
+      { "level": 5, "feature": { "id": "memorize-spell",
+        "name": { "en": "Memorize Spell", "fr": "Mémorisation de sort" },
+        "description": { "en": "Whenever you finish a Short Rest, you can study your spellbook and replace one of the level 1+ Wizard spells you have prepared for your Spellcasting feature with another level 1+ spell from the book.", "fr": "Chaque fois que vous terminez un Repos court, vous pouvez étudier votre grimoire et remplacer l’un des sorts de Magicien du 1er niveau ou supérieur préparé dans le cadre de l’aptitude Sorts par un autre sort du 1er niveau ou plus tiré du grimoire." },
+        "grants": [ { "kind": "memorizeSpell" } ] } }
     ],
     "equipment": [
       { "id": "A", "gold": "5 gp", "items": [
