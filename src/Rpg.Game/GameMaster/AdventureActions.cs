@@ -170,6 +170,45 @@ public static class AdventureActions
     public static IEnumerable<AdventureFoe> Foes(AdventureEncounter encounter, AdventureProgress progress) =>
         progress.FightDistance is { } distance ? encounter.Foes.Select(f => f with { Distance = distance }) : encounter.Foes;
 
+    /// <summary>
+    /// A departure the GM narrated without moving the character (the "scene" field kept the current scene): an exit of the
+    /// current scene is named both in what the player announced and in the narration (by a word of its title or place
+    /// that the current scene's title and place do not have), and the answer does not leave it for later. Returns the
+    /// correction for the GM, who may keep its answer if the character does not leave.
+    /// </summary>
+    /// <param name="announced">The player's last input and the intents listed since.</param>
+    public static LocalizedText? MissedSceneChange(Adventure adventure, AdventureProgress progress, GmResponse response, IReadOnlyList<string> announced)
+    {
+        if (progress.Completed || response.Narration.Length == 0 || Resolve(response.Scene, adventure, progress) is not { Next: null, End: false })
+            return null;
+        var current = adventure.FindScene(progress.SceneId)!;
+        if (current.IsFinal)
+            return null;
+        var own = Words(current).ToHashSet(StringComparer.Ordinal);
+        var narration = Words(response.Narration).ToHashSet(StringComparer.Ordinal);
+        var player = announced.SelectMany(Words).ToHashSet(StringComparer.Ordinal);
+        var later = (response.Remaining ?? []).SelectMany(Words).ToHashSet(StringComparer.Ordinal);
+        foreach (var exit in current.Exits.Select(e => adventure.FindScene(e.Scene)!))
+        {
+            var word = Words(exit).Where(w => w.Length >= 5 && !own.Contains(w))
+                .FirstOrDefault(w => narration.Contains(w) && player.Contains(w) && !later.Contains(w));
+            if (word is null)
+                continue;
+            return LocalizedText.Create(l => l.Pick(
+                $"ta narration fait partir le personnage vers « {exit.Title[l]} », mais « scene » reste « {current.Title[l]} ». S'il part, mets scene = « {exit.Title[l]} » et arrête ta narration au départ (le moteur te donnera la scène suivante). S'il ne part pas, renvoie ta réponse telle quelle.",
+                $"your narration takes the character towards \"{exit.Title[l]}\", but \"scene\" stays \"{current.Title[l]}\". If they leave, set scene = \"{exit.Title[l]}\" and stop your narration at the departure (the engine will give you the next scene). If they do not leave, send your answer again unchanged."));
+        }
+        return null;
+
+    }
+
+    private static IEnumerable<string> Words(string text) =>
+        System.Text.RegularExpressions.Regex.Split(text, @"[^\p{L}\p{N}]+").Select(TextKeys.Normalize).Where(w => w.Length > 0);
+
+    /// <summary>Normalized words of a scene's titles and place names, in both languages.</summary>
+    private static IEnumerable<string> Words(AdventureScene scene) =>
+        new[] { scene.Title.French, scene.Title.English, scene.Location?.Name.French ?? "", scene.Location?.Name.English ?? "" }.SelectMany(Words);
+
     private static bool SameTitle(AdventureScene scene, string title) =>
         WorldState.SameName(scene.Title.French, title) || WorldState.SameName(scene.Title.English, title);
 

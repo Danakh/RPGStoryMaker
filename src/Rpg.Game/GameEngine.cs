@@ -87,6 +87,8 @@ public sealed class GameEngine
     private readonly LlmJsonSchema _schema;
     /// <summary>A GM answer set <see cref="GameSession.Remaining"/> during this call: shown once the turn hands over to the player.</summary>
     private bool _remainingChanged;
+    /// <summary>While the GM narrates roll results: the scene change it asked for along with the rolls, applied afterwards.</summary>
+    private AdventureScene? _pendingScene;
 
     /// <param name="summarizer">Model used for scene and chapter summaries; defaults to <paramref name="gm"/>.</param>
     public GameEngine(GameSession session, IGameRules rules, ILlmProvider gm, ILlmProvider? summarizer = null, GameEngineOptions? options = null)
@@ -204,6 +206,7 @@ public sealed class GameEngine
         var pendingScene = Session.Adventure?.PendingScene is { } id ? Adventure?.FindScene(id) : null;
         if (Session.Adventure is not null)
             Session.Adventure.PendingScene = null;
+        _pendingScene = pendingScene;
         foreach (var pending in Session.PendingRolls)
         {
             var resolution = Character.Roll(pending.Action, _random);
@@ -220,7 +223,14 @@ public sealed class GameEngine
         // What the player had announced, from the latest answer that listed it.
         var intents = AnswersSincePlayerInput().FirstOrDefault(a => a.Intents is { Count: > 0 })?.Intents;
         Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, GmPrompts.RollResults(Language, reports, intents)));
-        await GmStepAsync(outputs, 0, cancellationToken);
+        try
+        {
+            await GmStepAsync(outputs, 0, cancellationToken);
+        }
+        finally
+        {
+            _pendingScene = null;
+        }
         // The scene change the GM asked for along with the rolls, if the GM did not move or start a fight since.
         if (pendingScene is not null && Session.Adventure!.SceneId == sceneId && Encounter is null && Session.PendingRolls.Count == 0 && !IsOver)
             await NextAdventureSceneAsync(outputs, pendingScene, null, 0, cancellationToken);
@@ -647,6 +657,12 @@ public sealed class GameEngine
                 if (attempt == 1 && errors.Count == 0 && playerInput is not null
                     && Character.MissedIntent(playerInput, DerivedActions(parsed), parsed.Remaining ?? []) is { } missed)
                     errors.Add(missed[Language]);
+                if (attempt == 1 && errors.Count == 0 && !narrationOnly && Adventure is not null
+                    && !DerivedActions(parsed).Any(a => _plannedTypes.Contains(a.Type))
+                    // A scene change asked along with the rolls happens once their result is narrated (PendingScene).
+                    && Session.Adventure!.PendingScene is null && _pendingScene is null
+                    && AdventureActions.MissedSceneChange(Adventure, Session.Adventure!, parsed, Announced(parsed)) is { } departure)
+                    errors.Add(departure[Language]);
                 if (errors.Count == 0)
                     return parsed;
             }
@@ -741,6 +757,18 @@ public sealed class GameEngine
         if (AdventureActions.PlannedFight(response.Fight, Adventure, Session.Adventure!, _rules, Language, out _).Actions is { } fight)
             actions.AddRange(fight);
         return actions;
+    }
+
+    /// <summary>
+    /// What the player announced in the current scene: their last input and the intents listed since (by this answer and the
+    /// earlier ones); empty when the player has not spoken in this scene yet.
+    /// </summary>
+    private List<string> Announced(GmResponse answer)
+    {
+        var input = Scene.Transcript.LastOrDefault(e => e.Role == TranscriptRole.Player)?.Content;
+        if (input is null)
+            return [];
+        return [input, .. answer.Intents ?? [], .. AnswersSincePlayerInput().SelectMany(a => a.Intents ?? [])];
     }
 
     /// <summary>The GM's answers in the current scene since the player's last input.</summary>

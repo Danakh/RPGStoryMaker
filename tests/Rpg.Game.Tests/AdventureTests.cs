@@ -474,4 +474,49 @@ public class AdventureTests
         Assert.DoesNotContain("\"scene\"", Schema(provider.Requests[0]));
         Assert.DoesNotContain("## Aventure", provider.Requests[0].Messages[0].Content);
     }
+
+    private static string GmFull(string scene, string check, string narration, string[] intents, string[] remaining) =>
+        JsonSerializer.Serialize(new { intents, scene, check, narration, actions = Array.Empty<object>(), remaining });
+
+    [Fact]
+    public async Task ADepartureNarratedAfterARoll_WithoutMoving_IsSentBackOnce()
+    {
+        string[] intents = ["fouiller le moulin", "aller à la grotte"];
+        var provider = new ScriptedProvider([
+            Gm("Le moulin grince."),
+            GmFull("Le village", "Fouiller le moulin", "Vous fouillez.", intents, []),
+            // Narrates the departure but stays in the village.
+            GmFull("Le village", "aucun", "Des traces. Vous partez vers la grotte.", intents, []),
+            GmFull("La grotte", "aucun", "Des traces. Vous partez.", intents, []),
+            "Résumé du village.",
+            GmIn("La grotte", "Le rat est là."),
+        ]);
+        var engine = new GameEngine(NewSession(), Rules, provider);
+        await engine.StartAsync();
+
+        await engine.PlayAsync("Je fouille le moulin puis je vais à la grotte.");
+        var outcome = await engine.RollAsync();
+
+        Assert.Contains("ta narration fait partir le personnage vers « La grotte », mais « scene » reste « Le village »", provider.Requests[3].Messages[^1].Content);
+        Assert.Equal("cave", engine.Session.Adventure!.SceneId);
+        Assert.Contains(outcome.Outputs, o => o.Text.French == "Le rat est là.");
+    }
+
+    [Fact]
+    public async Task APlaceNamedWithoutThePlayerGoingThere_OrLeftForLater_IsNoDeparture()
+    {
+        var provider = new ScriptedProvider([
+            Gm("Le moulin grince."),
+            GmFull("Le village", "aucun", "« Le rat vit dans la grotte », dit Jacques.", ["parler à Jacques"], []),
+            GmFull("Le village", "aucun", "Jacques hoche la tête.", ["remercier Jacques", "aller à la grotte"], ["aller à la grotte"]),
+        ]);
+        var engine = new GameEngine(NewSession(), Rules, provider);
+        await engine.StartAsync();
+
+        await engine.PlayAsync("Je parle à Jacques.");
+        await engine.PlayAsync("Je remercie Jacques puis je vais à la grotte.");
+
+        Assert.Equal(3, provider.Requests.Count);
+        Assert.Equal("village", engine.Session.Adventure!.SceneId);
+    }
 }
