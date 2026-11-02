@@ -22,7 +22,8 @@ public sealed record LimitedUse(string Id, LocalizedText Name, int Maximum, int 
 
 /// <summary>A spell the character can cast: a cantrip, a prepared (or always prepared) spell.</summary>
 /// <param name="FreeCastId">Limited use allowing one cast without a spell slot per Long Rest (Magic Initiate), if any.</param>
-public sealed record CharacterSpell(SpellDefinition Spell, Ability Ability, LocalizedText Source, string? FreeCastId = null);
+/// <param name="AtWill">Cast without a spell slot, at will (Eldritch Invocations such as Armor of Shadows).</param>
+public sealed record CharacterSpell(SpellDefinition Spell, Ability Ability, LocalizedText Source, string? FreeCastId = null, bool AtWill = false);
 
 public sealed record ArmorClassBreakdown(int Total, IReadOnlyList<D20Modifier> Parts);
 
@@ -178,6 +179,13 @@ public sealed class CharacterStats
     public LimitedUse? SorcerousRestoration { get; internal set; }
     /// <summary>Metamagic options known.</summary>
     public HashSet<string> Metamagic { get; } = [];
+
+    /// <summary>Warlock invocations and patron features.</summary>
+    public LocalizedText? AgonizingBlastSource { get; internal set; }
+    public LocalizedText? RepellingBlastSource { get; internal set; }
+    public LocalizedText? EldritchMindSource { get; internal set; }
+    public LocalizedText? PactOfTheBladeSource { get; internal set; }
+    public LocalizedText? DarkOnesBlessingSource { get; internal set; }
 
     /// <summary>Hunter's Prey options (Hunter).</summary>
     public LocalizedText? ColossusSlayerSource { get; internal set; }

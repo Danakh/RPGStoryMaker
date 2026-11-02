@@ -111,13 +111,14 @@ public sealed record SpellHealEffect(string Dice, bool AddModifier = true) : Spe
 public sealed record SpellMissilesEffect(int Count, string Damage, DamageType DamageType) : SpellEffect;
 
 /// <summary>Rays, each with its own ranged spell attack (Scorching Ray); once the target is down, the next ones go to the nearest enemy in range.</summary>
-public sealed record SpellRaysEffect(int Count, string Damage, DamageType DamageType) : SpellEffect;
+/// <param name="Beams">Eldritch Blast: one beam more at levels 5, 11 and 17 (the damage of a beam doesn't increase).</param>
+public sealed record SpellRaysEffect(int Count, string Damage, DamageType DamageType, bool Beams = false) : SpellEffect;
 
 /// <summary>
 /// An effect with its own rules in the engine, by id: "bless", "shield-of-faith", "mage-armor", "shield", "guidance", "sanctuary",
 /// "shillelagh", "stabilize", "sleep", "command", "goodberry", "aid", "lesser-restoration", "invisibility", "misty-step",
 /// "spirit-guardians", "haste", "divine-favor", "heroism", "protection-from-evil-and-good", "magic-weapon",
-/// "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath".
+/// "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex".
 /// </summary>
 public sealed record SpellSpecialEffect(string Id) : SpellEffect;
 

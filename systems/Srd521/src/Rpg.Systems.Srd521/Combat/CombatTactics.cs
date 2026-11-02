@@ -188,7 +188,7 @@ public static class CombatTactics
         // Not with the action of Action Surge (no Magic action).
         if (attacker.IsPlayer && !attacker.ActionUsed && !attacker.SurgeUsed)
             options = options.Concat(fight.CombatSpells()
-                .Where(s => s.Spell.IsCantrip && s.Spell.Effect is Definitions.SpellAttackEffect)
+                .Where(s => s.Spell.IsCantrip && s.Spell.Effect is Definitions.SpellAttackEffect or Definitions.SpellRaysEffect { Beams: true })
                 .Select(s => fight.SpellAttackOption(s)));
         return options;
     }

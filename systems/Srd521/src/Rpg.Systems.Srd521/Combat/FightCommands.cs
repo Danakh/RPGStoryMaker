@@ -252,7 +252,7 @@ public static class FightCommands
         if (spells.Count > 0)
         {
             var stats = fight.Stats();
-            var slots = string.Concat(stats.SpellSlots.Select((s, n) => l.Pick($" — emplacements du niveau {n + 1} : {stats.RemainingUses(s)}/{s.Maximum}",
+            var slots = string.Concat(stats.SpellSlots.Select((s, n) => s.Maximum == 0 ? "" : l.Pick($" — emplacements du niveau {n + 1} : {stats.RemainingUses(s)}/{s.Maximum}",
                 $" — level {n + 1} slots: {stats.RemainingUses(s)}/{s.Maximum}")));
             lines.Add(l.Pick("Sorts", "Spells") + slots + l.Pick(" :", ":"));
             lines.Add("  " + string.Join(", ", spells.Select(s => s.Spell.Name[l] + (s.Spell.IsCantrip ? "" : $" ({s.Spell.Level})"))));

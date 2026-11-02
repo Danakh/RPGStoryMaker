@@ -14,6 +14,8 @@ public enum CastCost
     Ritual,
     /// <summary>Magic Initiate's cast without a spell slot (once per Long Rest).</summary>
     FreeCast,
+    /// <summary>Without a spell slot, at will (Eldritch Invocations).</summary>
+    AtWill,
     /// <summary>A spell slot of the spell's level.</summary>
     Slot,
 }
@@ -32,6 +34,7 @@ public sealed record CastPlan(CharacterSpell Spell, CastCost Cost, int SlotLevel
         CastCost.Cantrip => new("sort mineur", "cantrip"),
         CastCost.Ritual => new("rituel, sans emplacement (10 minutes de plus)", "ritual, no spell slot (10 more minutes)"),
         CastCost.FreeCast => new("sans emplacement (une fois par Repos long)", "no spell slot (once per Long Rest)"),
+        CastCost.AtWill => new("à volonté, sans emplacement", "at will, no spell slot"),
         _ => LocalizedText.Create(l => l.Pick($"emplacement du niveau {SlotLevel}", $"level {SlotLevel} spell slot")),
     };
 }
@@ -45,7 +48,7 @@ public static class Spellcasting
     /// <summary>Spells whose effect lasts and is tracked on the sheet once cast.</summary>
     public static readonly IReadOnlySet<string> LastingEffects = new HashSet<string>
         { "bless", "shield-of-faith", "mage-armor", "guidance", "resistance", "sanctuary", "shillelagh", "aid", "invisibility", "spiritual-weapon", "spirit-guardians", "haste",
-          "divine-favor", "heroism", "protection-from-evil-and-good", "magic-weapon", "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath" };
+          "divine-favor", "heroism", "protection-from-evil-and-good", "magic-weapon", "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex" };
 
     /// <summary>Lasting effects that survive a Short Rest and the end of a fight (Mage Armor, Aid: 8 hours).</summary>
     public static readonly IReadOnlySet<string> LongEffects = new HashSet<string> { "mage-armor", "aid", "magic-weapon", "barkskin", "longstrider" };
@@ -114,6 +117,8 @@ public static class Spellcasting
                 $"Impossible de lancer un sort en portant {armor.Name[l]} sans formation.", $"Cannot cast spells while wearing {armor.Name[l]} without training.")));
         if (spell.IsCantrip)
             return new CastPlan(known, CastCost.Cantrip);
+        if (known.AtWill && slotLevel is null)
+            return new CastPlan(known, CastCost.AtWill, spell.Level);
         if (slotLevel is { } wanted)
         {
             if (wanted < spell.Level || wanted > stats.SpellSlots.Count)

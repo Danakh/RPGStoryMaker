@@ -58,6 +58,7 @@ public class ViewsTests
         "Lyra5" => Classes.RangerTests.Lyra(5, "horde-breaker"),
         "Shen5" => Classes.MonkTests.Shen(5),
         "Vesper5" => Classes.SorcererTests.Vesper(5),
+        "Morwen5" => Classes.WarlockTests.Morwen(5),
         _ => FightTests.Thorin(),
     };
 
@@ -116,7 +117,7 @@ public class ViewsTests
     public static TheoryData<string, string, string> Commands()
     {
         var data = new TheoryData<string, string, string>();
-        foreach (var hero in new[] { "Thorin", "Elora", "Mira", "Thorin2", "Pip2", "Mira2", "Mira3", "Thorin5", "Pip5", "Elora5", "Mira5", "Korga", "Korga5", "Sigrun2", "Sigrun5", "Lyra", "Lyra5", "Shen5", "Vesper5" })
+        foreach (var hero in new[] { "Thorin", "Elora", "Mira", "Thorin2", "Pip2", "Mira2", "Mira3", "Thorin5", "Pip5", "Elora5", "Mira5", "Korga", "Korga5", "Sigrun2", "Sigrun5", "Lyra", "Lyra5", "Shen5", "Vesper5", "Morwen5" })
             foreach (var distance in new[] { "au contact", "proche" })
                 foreach (var command in Fight(distance, hero).View.Commands.SelectMany(g => g.Commands))
                     data.Add(hero, distance, command.Command);

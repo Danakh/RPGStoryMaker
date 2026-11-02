@@ -83,6 +83,11 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(SorceryPointsGrant), "sorceryPoints")]
 [JsonDerivedType(typeof(MetamagicGrant), "metamagic")]
 [JsonDerivedType(typeof(SorcerousRestorationGrant), "sorcerousRestoration")]
+[JsonDerivedType(typeof(AgonizingBlastGrant), "agonizingBlast")]
+[JsonDerivedType(typeof(RepellingBlastGrant), "repellingBlast")]
+[JsonDerivedType(typeof(EldritchMindGrant), "eldritchMind")]
+[JsonDerivedType(typeof(PactOfTheBladeGrant), "pactOfTheBlade")]
+[JsonDerivedType(typeof(DarkOnesBlessingGrant), "darkOnesBlessing")]
 public abstract record Grant;
 
 public sealed record SkillProficiencyGrant(IReadOnlyList<Skill> Skills) : Grant;
@@ -158,7 +163,8 @@ public sealed record SecondWindGrant(int Uses, int ShortRestRecovery = 0, IReadO
 /// of the same list, and spell slots by character level: <see cref="Slots"/>[level - 1][0] = level 1 slots (the last row
 /// applies to higher levels).
 /// </summary>
-public sealed record SpellcastingGrant(Ability Ability, string List, IReadOnlyList<IReadOnlyList<int>> Slots) : Grant
+/// <param name="ShortRest">Pact Magic: the spell slots are regained on a Short Rest too.</param>
+public sealed record SpellcastingGrant(Ability Ability, string List, IReadOnlyList<IReadOnlyList<int>> Slots, bool ShortRest = false) : Grant
 {
     /// <summary>Spell slots per spell level at character level <paramref name="level"/>.</summary>
     public IReadOnlyList<int> SlotsAt(int level) => Slots.Count == 0 ? [] : Slots[Math.Clamp(level, 1, Slots.Count) - 1];
@@ -213,6 +219,21 @@ public sealed record StunningStrikeGrant : Grant;
 /// <summary>Warrior of the Open Hand: Open Hand Technique on the hits of Flurry of Blows (Addle, Push, Topple).</summary>
 public sealed record OpenHandTechniqueGrant : Grant;
 
+/// <summary>Agonizing Blast: the Charisma modifier added to the damage of Eldritch Blast.</summary>
+public sealed record AgonizingBlastGrant : Grant;
+
+/// <summary>Repelling Blast: a Large or smaller creature hit by Eldritch Blast is pushed 10 feet away.</summary>
+public sealed record RepellingBlastGrant : Grant;
+
+/// <summary>Eldritch Mind: Advantage on Constitution saves to maintain Concentration.</summary>
+public sealed record EldritchMindGrant : Grant;
+
+/// <summary>Pact of the Blade: proficiency and Charisma for attacks with melee weapons (the bonded weapon: every melee weapon carried, simplification).</summary>
+public sealed record PactOfTheBladeGrant : Grant;
+
+/// <summary>Fiend Patron, Dark One's Blessing: reducing an enemy to 0 Hit Points gives Charisma modifier + Warlock level Temporary Hit Points.</summary>
+public sealed record DarkOnesBlessingGrant : Grant;
+
 /// <summary>Sorcerer Innate Sorcery: <see cref="Uses"/> per Long Rest, a Bonus Action for 1 minute (+1 spell save DC, Advantage on spell attacks).</summary>
 public sealed record InnateSorceryGrant(int Uses = 2) : Grant;
 
@@ -246,7 +267,9 @@ public sealed record DiscipleOfLifeGrant : Grant;
 /// </summary>
 /// <param name="FreeCast">Each spell can also be cast once per Long Rest without a spell slot (Paladin's Smite, Faithful Steed).</param>
 /// <param name="FreeCastsByLevel">Casts without a spell slot per Long Rest by character level, instead of one (Ranger's Favored Enemy).</param>
-public sealed record AlwaysPreparedSpellsGrant(string List, IReadOnlyList<string> Spells, int Level = 0, bool FreeCast = false, IReadOnlyList<int>? FreeCastsByLevel = null) : Grant
+/// <param name="AtWill">The spells can be cast without a spell slot at will (Eldritch Invocations).</param>
+public sealed record AlwaysPreparedSpellsGrant(string List, IReadOnlyList<string> Spells, int Level = 0, bool FreeCast = false, IReadOnlyList<int>? FreeCastsByLevel = null,
+    bool AtWill = false) : Grant
 {
     public int FreeCastsAt(int level) => FreeCastsByLevel is { Count: > 0 } table ? table[Math.Clamp(level, 1, table.Count) - 1] : FreeCast ? 1 : 0;
 }
@@ -361,14 +384,15 @@ public sealed record SpellcastingAbilityChoiceGrant(string ChoiceId, LocalizedTe
 /// <param name="UpToLevel">Spells of levels 1 to <see cref="Level"/> (not cantrips), instead of exactly <see cref="Level"/>.</param>
 /// <param name="School">Only spells of this school (Evocation Savant).</param>
 /// <param name="Ability">Fixed spellcasting ability (Blessed Warrior: Cleric cantrips cast with Charisma).</param>
+/// <param name="Ritual">Only spells with the Ritual tag (Pact of the Tome). <see cref="List"/> "any" = every class's list.</param>
 public sealed record SpellChoiceGrant(string ChoiceId, LocalizedText Prompt, int Count, string List, int Level,
     bool Spellbook = false, string? FromChoice = null, string? AbilityChoiceId = null, bool FreeCast = false, bool FromSpellbook = false,
-    bool UpToLevel = false, SpellSchool? School = null, Ability? Ability = null) : ChoiceGrant(ChoiceId, Prompt, Count)
+    bool UpToLevel = false, SpellSchool? School = null, Ability? Ability = null, bool Ritual = false) : ChoiceGrant(ChoiceId, Prompt, Count)
 {
     /// <summary>Whether <paramref name="spell"/> has the list, level and school this choice offers (other conditions aside).</summary>
     public bool Offers(SpellDefinition spell) =>
-        spell.Lists.Contains(List) && (UpToLevel ? spell.Level >= 1 && spell.Level <= Level : spell.Level == Level)
-        && (School is null || spell.School == School);
+        (List == "any" || spell.Lists.Contains(List)) && (UpToLevel ? spell.Level >= 1 && spell.Level <= Level : spell.Level == Level)
+        && (School is null || spell.School == School) && (!Ritual || spell.Ritual);
 }
 
 public sealed record ChoiceOption(string Id, LocalizedText Name, LocalizedText? Description = null)

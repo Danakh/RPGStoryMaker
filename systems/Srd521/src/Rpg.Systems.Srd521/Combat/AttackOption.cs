@@ -182,7 +182,7 @@ public static class AttackOptions
         var ability = weapon.Ranged ? Ability.Dexterity
             : weapon.Has(WeaponProperty.Finesse) && current.AbilityModifier(Ability.Dexterity) > current.AbilityModifier(Ability.Strength) ? Ability.Dexterity
             : Ability.Strength;
-        bool proficient = current.IsProficientWith(weapon);
+        bool proficient = current.IsProficientWith(weapon) || (current.PactOfTheBladeSource is not null && !weapon.Ranged);
         bool twoHanded = !weapon.Ranged && (weapon.Has(WeaponProperty.TwoHanded) || (weapon.Has(WeaponProperty.Versatile) && !shield));
         var damage = melee && twoHanded && weapon.VersatileDamage is { } versatile ? versatile : weapon.Damage;
         // Shillelagh: a Club or Quarterstaff in melee uses the spellcasting ability (if better) and a d8 damage die.
@@ -196,6 +196,10 @@ public static class AttackOptions
             name = LocalizedText.Create(l => $"{weaponName[l]} ({shillelagh.Spell.Name[l]})");
         }
         bool monk = current.MartialArtsActive && current.IsMonkWeapon(weapon);
+        // Pact of the Blade: Charisma for the pact weapon (every melee weapon carried, simplification), with proficiency.
+        bool pact = current.PactOfTheBladeSource is not null && !weapon.Ranged;
+        if (pact && current.AbilityModifier(Ability.Charisma) > current.AbilityModifier(ability))
+            ability = Ability.Charisma;
         if (monk && current.AbilityModifier(Ability.Dexterity) > current.AbilityModifier(ability))
             ability = Ability.Dexterity;
         if (monk && AttackOption.Average(DiceExpression.Parse(current.MartialArtsDie!)) > AttackOption.Average(DiceExpression.Parse(damage)))

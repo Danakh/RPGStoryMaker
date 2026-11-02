@@ -76,6 +76,7 @@ public sealed record CombatantState
     public bool Shining { get; init; }
     public bool SacredWeapon { get; init; }
     public bool Marked { get; init; }
+    public bool Hexed { get; init; }
     public string? EnsnaredDice { get; init; }
     public int ColossusTurn { get; init; } = -1;
     public int HordeTurn { get; init; } = -1;
@@ -111,7 +112,7 @@ public sealed record CombatantState
         FreeRetreatTurn = c.FreeRetreatTurn, CunningStrike = c.CunningStrike, SteadyAimSpeedZero = c.SteadyAimSpeedZero,
         Raging = c.Raging, RageKeptTurn = c.RageKeptTurn, Reckless = c.Reckless, FrenzyTurn = c.FrenzyTurn,
         PendingSmite = c.PendingSmite, PendingSmiteSlot = c.PendingSmiteSlot, SearingDice = c.SearingDice, SearingDc = c.SearingDc, Shining = c.Shining, SacredWeapon = c.SacredWeapon,
-        Marked = c.Marked, EnsnaredDice = c.EnsnaredDice, ColossusTurn = c.ColossusTurn, HordeTurn = c.HordeTurn,
+        Marked = c.Marked, Hexed = c.Hexed, EnsnaredDice = c.EnsnaredDice, ColossusTurn = c.ColossusTurn, HordeTurn = c.HordeTurn,
         StunPending = c.StunPending, StunTurn = c.StunTurn, StunnedByPlayer = c.StunnedByPlayer, Staggered = c.Staggered,
         InnateSorcery = c.InnateSorcery, ExtendedConcentration = c.ExtendedConcentration, Fleeing = c.Fleeing,
         SurgeUsed = c.SurgeUsed, CleaveUsed = c.CleaveUsed, NickUsed = c.NickUsed, LightExtraAttackUsed = c.LightExtraAttackUsed, LightAttackItemId = c.LightAttackItemId,
@@ -132,7 +133,7 @@ public sealed record CombatantState
         FreeRetreatTurn = FreeRetreatTurn, CunningStrike = CunningStrike, SteadyAimSpeedZero = SteadyAimSpeedZero,
         Raging = Raging, RageKeptTurn = RageKeptTurn, Reckless = Reckless, FrenzyTurn = FrenzyTurn,
         PendingSmite = PendingSmite, PendingSmiteSlot = PendingSmiteSlot, SearingDice = SearingDice, SearingDc = SearingDc, Shining = Shining, SacredWeapon = SacredWeapon,
-        Marked = Marked, EnsnaredDice = EnsnaredDice, ColossusTurn = ColossusTurn, HordeTurn = HordeTurn,
+        Marked = Marked, Hexed = Hexed, EnsnaredDice = EnsnaredDice, ColossusTurn = ColossusTurn, HordeTurn = HordeTurn,
         StunPending = StunPending, StunTurn = StunTurn, StunnedByPlayer = StunnedByPlayer, Staggered = Staggered,
         InnateSorcery = InnateSorcery, ExtendedConcentration = ExtendedConcentration, Fleeing = Fleeing,
         SurgeUsed = SurgeUsed, CleaveUsed = CleaveUsed, NickUsed = NickUsed, LightExtraAttackUsed = LightExtraAttackUsed, LightAttackItemId = LightAttackItemId,

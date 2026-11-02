@@ -27,7 +27,7 @@ public sealed partial class Fight
     {
         SpellAttackEffect or SpellMissilesEffect or SpellRaysEffect => true,
         SpellSaveEffect save => save.Area is not (SpellArea.Melee or SpellArea.Near),
-        SpellSpecialEffect { Id: "command" or "sleep" or "hunters-mark" } => true,
+        SpellSpecialEffect { Id: "command" or "sleep" or "hunters-mark" or "hex" } => true,
         _ => false,
     };
 
@@ -258,7 +258,7 @@ public sealed partial class Fight
         var spell = known.Spell;
         var attack = spell.Effect switch
         {
-            SpellRaysEffect rays => new SpellAttackEffect(false, rays.Damage, rays.DamageType),
+            SpellRaysEffect rays => new SpellAttackEffect(false, rays.Damage, rays.DamageType, AddModifier: rays.Beams && Stats().AgonizingBlastSource is not null),
             _ => (SpellAttackEffect)spell.Effect!,
         };
         return new AttackOption
@@ -279,7 +279,8 @@ public sealed partial class Fight
                     setup.AddAdvantage(new("Sorcellerie innée", "Innate Sorcery"), RollMode.Advantage);
                 return setup;
             },
-            DamageDice = ScaledDice(spell, SpellUpcast.AddDice(attack.Damage, spell.Upcast?.Dice, extraLevels)),
+            // Eldritch Blast: more beams, not more dice.
+            DamageDice = spell.Effect is SpellRaysEffect { Beams: true } ? DiceExpression.Parse(attack.Damage) : ScaledDice(spell, SpellUpcast.AddDice(attack.Damage, spell.Upcast?.Dice, extraLevels)),
             DamageBonus = attack.AddModifier ? Stats().AbilityModifier(known.Ability) : 0,
             DamageType = attack.DamageType,
             SpellId = spell.Id,
@@ -365,7 +366,7 @@ public sealed partial class Fight
     {
         EndSanctuary(pc);
         var option = SpellAttackOption(plan.Spell, plan.ExtraLevels);
-        int count = rays.Count + (plan.Spell.Spell.Upcast?.Count ?? 0) * plan.ExtraLevels;
+        int count = rays.Beams ? CantripDice(plan.Spell.Spell) : rays.Count + (plan.Spell.Spell.Upcast?.Count ?? 0) * plan.ExtraLevels;
         int range = plan.Spell.Spell.RangeFeet ?? 0;
         for (int i = 0; i < count && !IsOver; i++)
         {
@@ -373,7 +374,14 @@ public sealed partial class Fight
                 break;
             else if (target.Dead)
                 target = Enemies.Where(e => !e.Dead && e.Range.Feet() <= range).OrderBy(e => e.Range).First();
-            ResolveAttack(pc, option, target, AttackKind.Normal);
+            bool hit = ResolveAttack(pc, option, target, AttackKind.Normal);
+            // Repelling Blast: a Large or smaller creature is pushed 10 feet away (from melee to near).
+            if (hit && rays.Beams && !target.Dead && Stats().RepellingBlastSource is { } repelling && target.Range == CombatRange.Melee
+                && Size(target) <= Definitions.Size.Large)
+            {
+                target.Range = CombatRange.Near;
+                Say(LocalizedText.Create(l => l.Pick($"  {repelling[l]} : {target.Name[l]} est repoussé ({CombatRange.Near.Name()[l]}).", $"  {repelling[l]}: {target.Name[l]} is pushed away ({CombatRange.Near.Name()[l]}).")));
+            }
         }
     }
 
@@ -509,6 +517,13 @@ public sealed partial class Fight
                 Say(LocalizedText.Create(l => $"  {spell.Name[l]}{l.Pick(" : ", ": ")}" + l.Pick($"+1d6 dégâts de force quand vous touchez {target.Name[l]} (Concentration) ; si la cible tombe, la marque se déplace par une action Bonus.",
                     $"+1d6 Force damage when you hit {target.Name[l]} (Concentration); if the target drops, the mark moves as a Bonus Action.")));
                 break;
+            case "hex":
+                foreach (var enemy in Enemies)
+                    enemy.Hexed = false;
+                target!.Hexed = true;
+                Say(LocalizedText.Create(l => $"  {spell.Name[l]}{l.Pick(" : ", ": ")}" + l.Pick($"+1d6 dégâts nécrotiques quand vous touchez {target.Name[l]} (Concentration) ; si la cible tombe, le maléfice se déplace par une action Bonus.",
+                    $"+1d6 Necrotic damage when you hit {target.Name[l]} (Concentration); if the target drops, the hex moves as a Bonus Action.")));
+                break;
             case "barkskin":
                 Say(Line("la CA ne peut pas être inférieure à 17 (1 heure).", "the AC can’t be lower than 17 (1 hour)."));
                 break;
@@ -626,6 +641,7 @@ public sealed partial class Fight
             enemy.HoldDc = 0;
             enemy.Shining = false;
             enemy.Marked = false;
+            enemy.Hexed = false;
             enemy.EnsnaredDice = null;
             enemy.Fleeing = false;
             if (enemy.SleepStage > 0)
@@ -826,7 +842,8 @@ public sealed partial class Fight
             return;
         }
         int dc = Math.Min(30, Math.Max(10, damage / 2));
-        var result = RollSave(Player, Ability.Constitution, dc, null, Player.ExtendedConcentration ? RollMode.Advantage : RollMode.Normal);
+        var result = RollSave(Player, Ability.Constitution, dc, null,
+            Player.ExtendedConcentration || Stats().EldritchMindSource is not null ? RollMode.Advantage : RollMode.Normal);
         Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, new LocalizedText("Concentration (Constitution)", "Concentration (Constitution)"))[l]));
         if (result.Success != true)
             EndConcentration(new("dégâts", "damage"));

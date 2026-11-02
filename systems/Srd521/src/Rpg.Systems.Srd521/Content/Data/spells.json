@@ -3086,5 +3086,434 @@
       "condition": "frightened",
       "flee": true
     }
+  },
+  {
+    "id": "eldritch-blast",
+    "name": {
+      "en": "Eldritch Blast",
+      "fr": "Décharge occulte"
+    },
+    "level": 0,
+    "school": "evocation",
+    "castingTime": "action",
+    "rangeFeet": 120,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "warlock"
+    ],
+    "description": {
+      "en": "You hurl a beam of crackling energy. Make a ranged spell attack against one creature or object in range. On a hit, the target takes 1d10 Force damage. Cantrip Upgrade. The spell creates two beams at level 5, three beams at level 11, and four beams at level 17. You can direct the beams at the same target or at different ones. Make a separate attack roll for each beam.",
+      "fr": "Vous projetez un rayon d’énergie crépitante. Effectuez une attaque de sort à distance contre une créature ou un objet à portée. Si l’attaque touche, la cible subit 1d10 dégâts de force. Amélioration de sort mineur. Le sort produit deux rayons au niveau 5, trois au niveau 11 et quatre au niveau 17. Vous pouvez viser la même cible avec ces rayons ou les répartir entre plusieurs cibles. Effectuez un jet d’attaque séparé pour chaque rayon."
+    },
+    "effect": {
+      "type": "rays",
+      "count": 1,
+      "damage": "1d10",
+      "damageType": "force",
+      "beams": true
+    }
+  },
+  {
+    "id": "hex",
+    "name": {
+      "en": "Hex",
+      "fr": "Maléfice"
+    },
+    "level": 1,
+    "school": "enchantment",
+    "castingTime": "bonusAction",
+    "rangeFeet": 90,
+    "components": "V, S, M",
+    "material": {
+      "en": "the petrified eye of a newt",
+      "fr": "un œil pétrifié de triton"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 hour",
+      "fr": "Concentration, jusqu’à 1 heure"
+    },
+    "lists": [
+      "warlock"
+    ],
+    "description": {
+      "en": "You place a curse on a creature that you can see within range. Until the spell ends, you deal an extra 1d6 Necrotic damage to the target whenever you hit it with an attack roll. Also, choose one ability when you cast the spell. The target has Disadvantage on ability checks made with the chosen ability. If the target drops to 0 Hit Points before this spell ends, you can take a Bonus Action on a later turn to curse a new creature. Using a Higher-Level Spell Slot. Your Concentration can last longer with a spell slot of level 2 (up to 4 hours), 3–4 (up to 8 hours), or 5+ (24 hours).",
+      "fr": "Vous maudissez une créature que vous voyez à portée. Jusqu’à la fin du sort, vous infligez 1d6 dégâts nécrotiques supplémentaires à la cible chaque fois que vous la touchez avec un jet d’attaque. Vous désignez également une caractéristique à l’incantation. La cible subit le Désavantage aux tests de caractéristique associés à la caractéristique en question. Si la cible tombe à 0 point de vie avant la fin du sort, vous pouvez désigner une nouvelle cible à l’un de vos tours suivants, par une action Bonus. Emplacement de niveau supérieur. Votre"
+    },
+    "effect": {
+      "type": "special",
+      "id": "hex"
+    }
+  },
+  {
+    "id": "hellish-rebuke",
+    "name": {
+      "en": "Hellish Rebuke",
+      "fr": "Représailles infernales"
+    },
+    "level": 1,
+    "school": "evocation",
+    "castingTime": "reaction",
+    "rangeFeet": 60,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "warlock"
+    ],
+    "description": {
+      "en": "Casting Time: Reaction, which you take in response to taking damage from a creature that you can see within 60 feet of yourself. The creature that damaged you is momentarily surrounded by green flames. It makes a Dexterity saving throw, taking 2d10 Fire damage on a failed save or half as much damage on a successful one. Using a Higher-Level Spell Slot. The damage increases by 1d10 for each spell slot level above 1.",
+      "fr": "Temps d’incantation : Réaction, que vous jouez lorsqu’une créature que vous voyez dans un rayon de 18 m vous inflige des dégâts.. La créature qui vous a infligé des dégâts se retrouve un court instant cernée de flammes vertes. Elle effectue un jet de sauvegarde de Dextérité, et subit 2d10 dégâts de feu en cas d’échec, la moitié en cas de réussite. Emplacement de niveau supérieur. Les dégâts augmentent de 1d10 par niveau d’emplacement au-delà du 1er."
+    },
+    "upcast": { "dice": "1d10" },
+    "effect": {
+      "type": "save",
+      "ability": "dexterity",
+      "damage": "2d10",
+      "damageType": "fire",
+      "halfOnSuccess": true
+    }
+  },
+  {
+    "id": "bane",
+    "name": {
+      "en": "Bane",
+      "fr": "Imprécation"
+    },
+    "level": 1,
+    "school": "enchantment",
+    "castingTime": "action",
+    "rangeFeet": 30,
+    "components": "V, S, M",
+    "material": {
+      "en": "a drop of blood",
+      "fr": "une goutte de sang"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "bard",
+      "cleric",
+      "warlock"
+    ],
+    "description": {
+      "en": "Up to three creatures of your choice that you can see within range must each make a Charisma saving throw. Whenever a target that fails this save makes an attack roll or a saving throw before the spell ends, the target must subtract 1d4 from the attack roll or save. Using a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 1.",
+      "fr": "Un maximum de trois créatures de votre choix parmi celles que vous voyez à portée effectuent un jet de sauvegarde de Charisme. Chaque fois qu’une créature ayant raté ce JS effectue un jet d’attaque ou un jet de sauvegarde avant la fin du sort, elle soustrait 1d4 au résultat correspondant. Emplacement de niveau supérieur. Vous pouvez cibler une créature supplémentaire par niveau d’emplacement au-delà du 1er."
+    }
+  },
+  {
+    "id": "comprehend-languages",
+    "name": {
+      "en": "Comprehend Languages",
+      "fr": "Compréhension des langues"
+    },
+    "level": 1,
+    "school": "divination",
+    "castingTime": "action",
+    "ritual": true,
+    "components": "V, S, M",
+    "material": {
+      "en": "a pinch of soot and salt",
+      "fr": "une pincée de suie et de sel"
+    },
+    "duration": {
+      "en": "1 hour",
+      "fr": "1 heure"
+    },
+    "lists": [
+      "bard",
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "For the duration, you understand the literal meaning of any language that you hear or see signed. You also understand any written language that you see, but you must be touching the surface on which the words are written. It takes about 1 minute to read one page of text. This spell doesn’t decode symbols or secret messages.",
+      "fr": "Pour toute la durée, vous comprenez le sens littéral de toute langue parlée que vous entendez. Vous comprenez également tout écrit que vous voyez, à condition de toucher la surface sur laquelle il est rédigé. Il vous faut environ 1 minute pour lire une page de texte. Ce sort ne décrypte pas les symboles ni les messages secrets."
+    }
+  },
+  {
+    "id": "expeditious-retreat",
+    "name": {
+      "en": "Expeditious Retreat",
+      "fr": "Repli expéditif"
+    },
+    "level": 1,
+    "school": "transmutation",
+    "castingTime": "bonusAction",
+    "components": "V, S",
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 10 minutes",
+      "fr": "Concentration, jusqu’à 10 minutes"
+    },
+    "lists": [
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "You take the Dash action, and until the spell ends, you can take that action again as a Bonus Action.",
+      "fr": "Vous entreprenez l’action Pointe et, jusqu’à la fin du sort, vous pouvez entreprendre cette même action par une action Bonus."
+    }
+  },
+  {
+    "id": "hideous-laughter",
+    "name": {
+      "en": "Hideous Laughter",
+      "fr": "Fou rire"
+    },
+    "level": 1,
+    "school": "enchantment",
+    "castingTime": "action",
+    "rangeFeet": 30,
+    "components": "V, S, M",
+    "material": {
+      "en": "a tart and a feather",
+      "fr": "une tartelette et une plume"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "bard",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "One creature of your choice that you can see within range makes a Wisdom saving throw. On a failed save, it has the Prone and Incapacitated conditions for the duration. During that time, it laughs uncontrollably if it’s capable of laughter, and it can’t end the Prone condition on itself. At the end of each of its turns and each time it takes damage, it makes another Wisdom saving throw. The target has Advantage on the save if the save is triggered by damage. On a successful save, the spell ends. Using a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 1.",
+      "fr": "Une créature de votre choix parmi celles que vous voyez à portée effectue un jet de sauvegarde de Sagesse. En cas d’échec, elle subit les états À terre et Neutralisé pour toute la durée. Tout ce temps, elle est prise d’un fou rire si elle a la faculté de rire et ne peut se relever d’elle-même. À la fin de chacun de ses tours et chaque fois qu’elle subit des dégâts, la cible réitère le JS Sagesse. Elle a l’Avantage à ce JS s’il est déclenché par des dégâts. En cas de réussite, le sort prend fin. Emplacement de niveau supérieur. Vous pouvez cibler une créature supplémentaire par niveau d’emplacement au-delà du 1er."
+    },
+    "effect": {
+      "type": "save",
+      "ability": "wisdom",
+      "condition": "incapacitated"
+    }
+  },
+  {
+    "id": "unseen-servant",
+    "name": {
+      "en": "Unseen Servant",
+      "fr": "Serviteur invisible"
+    },
+    "level": 1,
+    "school": "conjuration",
+    "castingTime": "action",
+    "ritual": true,
+    "rangeFeet": 60,
+    "components": "V, S, M",
+    "material": {
+      "en": "a bit of string and of wood",
+      "fr": "un bout de ficelle et un morceau de bois"
+    },
+    "duration": {
+      "en": "1 hour",
+      "fr": "1 heure"
+    },
+    "lists": [
+      "bard",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "This spell creates an Invisible, mindless, shapeless, Medium force that performs simple tasks at your command until the spell ends. The servant springs into existence in an unoccupied space on the ground within range. It has AC 10, 1 Hit Point, and a Strength of 2, and it can’t attack. If it drops to 0 Hit Points, the spell ends. Once on each of your turns as a Bonus Action, you can mentally command the servant to move up to 15 feet and interact with an object. The servant can perform simple tasks that a human could do, such as fetching things, cleaning, mending, folding clothes, lighting fires, serving food, and pouring drinks. Once you give the command, the servant performs the task to the best of its ability until it completes the task, then waits for your next command. If you command the servant to perform a task that would move it more than 60 feet away from you, the spell ends.",
+      "fr": "Le sort crée une force de taille M, Invisible, dépourvue de conscience et de forme, qui accomplit des tâches rudimentaires sous vos ordres jusqu’à la fin du sort. Le serviteur se matérialise au sol, en un espace inoccupé à portée. Il est doté d’un CA de 10, de 1 point de vie, d’une Force de 2, et ne peut pas effectuer d’attaques. S’il tombe à 0 point de vie, le sort prend fin. À chacun de vos tours, vous pouvez par une action Bonus ordonner mentalement au serviteur de se déplacer d’un maximum de 4,50 m et d’interagir avec un objet. Le serviteur peut accomplir des tâches rudimentaires à la portée d’un humain, comme aller chercher des objets, nettoyer, réparer, repasser les vêtements, allumer un feu ou servir les repas et la boisson. Une fois l’instruction reçue, le serviteur s’attèle à la tâche de son mieux jusqu’à l’avoir accomplie, puis attend vos prochaines directives. Si vous lui assignez une tâche qui lui demande de s’éloigner de plus de 18 m de vous, le sort prend fin."
+    }
+  },
+  {
+    "id": "darkness",
+    "name": {
+      "en": "Darkness",
+      "fr": "Ténèbres"
+    },
+    "level": 2,
+    "school": "evocation",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V, M",
+    "material": {
+      "en": "bat fur and a piece of coal",
+      "fr": "une touffe de fourrure de chauve-souris et un bout de charbon"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 10 minutes",
+      "fr": "Concentration, jusqu’à 10 minutes"
+    },
+    "lists": [
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "For the duration, magical Darkness spreads from a point within range and fills a 15-foot-radius Sphere. Darkvision can’t see through it, and nonmagical light can’t illuminate it. Alternatively, you cast the spell on an object that isn’t being worn or carried, causing the Darkness to fill a 15-foot Emanation originating from that object. Covering that object with something opaque, such as a bowl or helm, blocks the Darkness. If any of this spell’s area overlaps with an area of Bright Light or Dim Light created by a spell of level 2 or lower, that other spell is dispelled.",
+      "fr": "Pour toute la durée, des Ténèbres magiques se déploient depuis un point à portée en remplissant une Sphère de 4,50 m de rayon. La Vision dans le noir ne perce pas ces ténèbres et les lumières non magiques n’illuminent pas dans la Sphère. Au lieu de cela, vous pouvez lancer le sort sur un objet porté par personne, de manière à ce que les Ténèbres emplissent une Émanation de 4,50 m centrée sur l’objet. Il suffit de recouvrir cet objet d’une surface opaque, comme une gamelle ou un heaume, pour bloquer les Ténèbres. Si tout ou partie de ce sort chevauche la zone de Lumière vive ou faible créée par un sort du 2e niveau ou inférieur, l’effet qui produit cette lumière est dissipé."
+    }
+  },
+  {
+    "id": "mirror-image",
+    "name": {
+      "en": "Mirror Image",
+      "fr": "Image miroir"
+    },
+    "level": 2,
+    "school": "illusion",
+    "castingTime": "action",
+    "components": "V, S",
+    "duration": {
+      "en": "1 minute",
+      "fr": "1 minute"
+    },
+    "lists": [
+      "bard",
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "Three illusory duplicates of yourself appear in your space. Until the spell ends, the duplicates move with you and mimic your actions, shifting position so it’s impossible to track which image is real. Each time a creature hits you with an attack roll during the spell’s duration, roll a d6 for each of your remaining duplicates. If any of the d6s rolls a 3 or higher, one of the duplicates is hit instead of you, and the duplicate is destroyed. The duplicates otherwise ignore all other damage and effects. The spell ends when all three duplicates are destroyed. A creature is unaffected by this spell if it has the Blinded condition, Blindsight, or Truesight.",
+      "fr": "Trois répliques illusoires de vous-même apparaissent dans votre espace. Jusqu’à la fin du sort, les répliques se déplacent avec vous et reproduisent vos actions en changeant constamment de position, si bien qu’il est impossible de savoir quelle version est réelle. Chaque fois qu’une créature vous touche avec une attaque avant la fin du sort, lancez un d6 pour chacune de vos répliques. Si au moins l’un de ces d6 obtient un résultat de 3 ou plus, c’est l’une des répliques qui est touchée à votre place et qui est détruite. Pour le reste, les dégâts et effets ne s’appliquent pas aux répliques. Le sort prend fin quand les trois répliques sont détruites. Toute créature subissant l’état Aveuglé, ou dotée de la Vision aveugle ou de la Vision lucide, n’est pas affectée par ce sort."
+    }
+  },
+  {
+    "id": "suggestion",
+    "name": {
+      "en": "Suggestion",
+      "fr": "Suggestion"
+    },
+    "level": 2,
+    "school": "enchantment",
+    "castingTime": "action",
+    "rangeFeet": 30,
+    "components": "V, M",
+    "material": {
+      "en": "a drop of honey",
+      "fr": "une goutte de miel"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 8 hours",
+      "fr": "Concentration, jusqu’à 8 heures"
+    },
+    "lists": [
+      "bard",
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "You suggest a course of activity—described in no more than 25 words—to one creature you can see within range that can hear and understand you. The suggestion must sound achievable and not involve anything that would obviously deal damage to the target or its allies. For example, you could say, “Fetch the key to the cult’s treasure vault, and give the key to me.” Or you could say, “Stop fighting, leave this library peacefully, and don’t return.” The target must succeed on a Wisdom saving throw or have the Charmed condition for the duration or until you or your allies deal damage to the target. The Charmed target pursues the suggestion to the best of its ability. The suggested activity can continue for the entire duration, but if the suggested activity can be completed in a shorter time, the spell ends for the target upon completing it.",
+      "fr": "Vous suggérez une ligne de conduite par 25 mots ou moins afin d’influencer magiquement une créature que vous voyez à portée, qui vous entend et vous comprend. La suggestion doit paraître raisonnable et ne pas présenter de risque évident d’infliger des dégâts à la cible ni à ses alliés. Vous pourriez ainsi formuler : « Récupère la clef de la chambre forte de la secte et apporte-la-moi. » Ou bien : « Cesse de combattre, quitte la bibliothèque sans faire d’histoires et ne reviens pas. » La cible doit réussir un jet de sauvegarde de Sagesse sous peine de subir l’état Charmé pour toute la durée ou jusqu’à que vous ou l’un de vos alliés lui infligiez des dégâts. La cible Charmée se soumet à la suggestion de son mieux. L’activité suggérée peut s’étendre sur toute la durée, mais s’il est possible de l’accomplir plus tôt, le sort prend fin sur la cible dès qu’elle en a terminé."
+    }
+  },
+  {
+    "id": "spider-climb",
+    "name": {
+      "en": "Spider Climb",
+      "fr": "Pattes d’araignée"
+    },
+    "level": 2,
+    "school": "transmutation",
+    "castingTime": "action",
+    "rangeFeet": 0,
+    "components": "V, S, M",
+    "material": {
+      "en": "a drop of bitumen and a spider",
+      "fr": "une goutte de bitume et une araignée"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 hour",
+      "fr": "Concentration, jusqu’à 1 heure"
+    },
+    "lists": [
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "Until the spell ends, one willing creature you touch gains the ability to move up, down, and across vertical surfaces and along ceilings, while leaving its hands free. The target also gains a Climb Speed equal to its Speed. Using a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 2.",
+      "fr": "Jusqu’à la fin du sort, une créature consentante que vous touchez reçoit la capacité de se déplacer dans toutes les directions le long des surfaces verticales, ainsi que sur les plafonds, tout en gardant les mains libres. La cible acquiert en outre une Vitesse d’escalade égale à sa Vitesse. Emplacement de niveau supérieur. Vous pouvez cibler une créature supplémentaire par niveau d’emplacement au-delà du 2e."
+    }
+  },
+  {
+    "id": "mind-spike",
+    "name": {
+      "en": "Mind Spike",
+      "fr": "Épine mentale"
+    },
+    "level": 2,
+    "school": "divination",
+    "castingTime": "action",
+    "rangeFeet": 120,
+    "components": "S",
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 hour",
+      "fr": "Concentration, jusqu’à 1 heure"
+    },
+    "lists": [
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "You drive a spike of psionic energy into the mind of one creature you can see within range. The target makes a Wisdom saving throw, taking 3d8 Psychic damage on a failed save or half as much damage on a successful one. On a failed save, you also always know the target’s location until the spell ends, but only while the two of you are on the same plane of existence. While you have this knowledge, the target can’t become hidden from you, and if it has the Invisible condition, it gains no benefit from that condition against you. Using a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot level above 2.",
+      "fr": "Vous enfoncez une pointe d’énergie psionique dans l’esprit d’une créature que vous voyez à portée. La cible effectue un jet de sauvegarde de Sagesse et subit 3d8 dégâts psychiques en cas d’échec, la moitié en cas de réussite. En cas d’échec, vous connaissez également la position de la cible tant que le sort persiste et que vous demeurez tous deux sur le même plan d’existence. Tant que vous savez par ce biais où se trouve la cible, elle ne peut être cachée vis-à-vis de vous et ne tire aucun bénéfice de l’état Invisible vis-àvis de vous. Emplacement de niveau supérieur. Les dégâts augmentent de 1d8 par niveau d’emplacement au-delà du 2e."
+    },
+    "upcast": { "dice": "1d8" },
+    "effect": {
+      "type": "save",
+      "ability": "wisdom",
+      "damage": "3d8",
+      "damageType": "psychic",
+      "halfOnSuccess": true
+    }
+  },
+  {
+    "id": "stinking-cloud",
+    "name": {
+      "en": "Stinking Cloud",
+      "fr": "Nuage nauséabond"
+    },
+    "level": 3,
+    "school": "conjuration",
+    "castingTime": "action",
+    "rangeFeet": 90,
+    "components": "V, S, M",
+    "material": {
+      "en": "a rotten egg",
+      "fr": "un œuf pourri"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "bard",
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "You create a 20-foot-radius Sphere of yellow, nauseating gas centered on a point within range. The cloud is Heavily Obscured. The cloud lingers in the air for the duration or until a strong wind (such as the one created by Gust of Wind) disperses it. Each creature that starts its turn in the Sphere must succeed on a Constitution saving throw or have the Poisoned condition until the end of the current turn. While Poisoned in this way, the creature can’t take an action or a Bonus Action.",
+      "fr": "Vous créez une Sphère d’un rayon de 6 m remplie de vapeurs nauséeuses jaunes, centrée sur un point à portée. Le nuage présente une Visibilité nulle. Le nuage flotte sur place pour toute la durée, à moins qu’un vent fort (comme celui engendré par bourrasque) le disperse. Chaque créature qui commence son tour dans la Sphère doit réussir un jet de sauvegarde de Constitution sous peine de subir l’état Empoisonné jusqu’à la fin du tour en cours. Ainsi Empoisonnée, la créature ne peut pas entreprendre d’action ni d’action Bonus."
+    },
+    "effect": {
+      "type": "save",
+      "ability": "constitution",
+      "area": "group",
+      "condition": "poisoned"
+    }
   }
 ]

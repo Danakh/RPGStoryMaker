@@ -143,18 +143,33 @@ public sealed partial class Fight
 
     // ───────────── Ranger ─────────────
 
-    /// <summary>Hunter's Mark: 1d6 Force damage more when the player character hits the marked creature with an attack roll.</summary>
-    private void HuntersMarkDamage(Combatant pc, Combatant target, bool critical)
+    /// <summary>Marking spells: Hunter's Mark (Force) and Hex (Necrotic), 1d6 more when the player character hits the creature with an attack roll.</summary>
+    private static readonly (string Id, DamageType Type)[] MarkSpells = [("hunters-mark", DamageType.Force), ("hex", DamageType.Necrotic)];
+
+    private static bool IsMarkedBy(Combatant c, string spellId) => spellId == "hex" ? c.Hexed : c.Marked;
+
+    private static void SetMark(Combatant c, string spellId, bool value)
     {
-        if (!target.Marked || !HasEffect("hunters-mark") || !_catalog.Spells.TryGetValue("hunters-mark", out var mark))
-            return;
-        var (value, text) = RollDamage(DiceExpression.Parse("1d6"), critical, greatWeapon: false);
-        Damage(pc, SpellSource(mark, DamageType.Force), target, value, DamageType.Force, critical, LocalizedText.Create(l => $"{mark.Name[l]} {text}"));
+        if (spellId == "hex")
+            c.Hexed = value;
+        else
+            c.Marked = value;
     }
 
-    /// <summary>Whether casting Hunter's Mark now only moves the mark (the spell lasts, the marked creature is down): a Bonus Action, no spell slot.</summary>
+    private void HuntersMarkDamage(Combatant pc, Combatant target, bool critical)
+    {
+        foreach (var (id, type) in MarkSpells)
+        {
+            if (target.Dead || !IsMarkedBy(target, id) || !HasEffect(id) || !_catalog.Spells.TryGetValue(id, out var mark))
+                continue;
+            var (value, text) = RollDamage(DiceExpression.Parse("1d6"), critical, greatWeapon: false);
+            Damage(pc, SpellSource(mark, type), target, value, type, critical, LocalizedText.Create(l => $"{mark.Name[l]} {text}"));
+        }
+    }
+
+    /// <summary>Whether casting a marking spell now only moves the mark (the spell lasts, the marked creature is down): a Bonus Action, no spell slot.</summary>
     private bool MovesHuntersMark(SpellDefinition spell) =>
-        spell.Effect is SpellSpecialEffect { Id: "hunters-mark" } && HasEffect(spell.Id) && !Enemies.Any(e => e.Marked && !e.Dead);
+        spell.Effect is SpellSpecialEffect { Id: "hunters-mark" or "hex" } && HasEffect(spell.Id) && !Enemies.Any(e => IsMarkedBy(e, spell.Id) && !e.Dead);
 
     private void MoveHuntersMark(SpellDefinition spell, string? targetId)
     {
@@ -167,8 +182,8 @@ public sealed partial class Fight
             throw new LocalizedException("Cible invalide.", "Invalid target.");
         pc.BonusActionUsed = true;
         foreach (var enemy in Enemies)
-            enemy.Marked = false;
-        target.Marked = true;
+            SetMark(enemy, spell.Id, false);
+        SetMark(target, spell.Id, true);
         Say(LocalizedText.Create(l => l.Pick($"{pc.Name[l]} déplace sa {spell.Name[l]} sur {target.Name[l]} (action Bonus).", $"{pc.Name[l]} moves their {spell.Name[l]} to {target.Name[l]} (Bonus Action).")));
     }
 

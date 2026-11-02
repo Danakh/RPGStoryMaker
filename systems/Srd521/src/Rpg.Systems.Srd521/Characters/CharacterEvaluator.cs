@@ -293,7 +293,8 @@ public static class CharacterEvaluator
         /// <summary>Whether the character meets the prerequisites of <paramref name="feat"/> (level, ability score).</summary>
         private bool Qualifies(FeatDefinition feat) =>
             sheet.Level >= feat.MinimumLevel
-            && (feat.PrerequisiteAbilities.Count == 0 || feat.PrerequisiteAbilities.Any(a => Score(a) >= feat.MinimumScore));
+            && (feat.PrerequisiteAbilities.Count == 0 || feat.PrerequisiteAbilities.Any(a => Score(a) >= feat.MinimumScore))
+            && feat.PrerequisiteFeats.All(stats.Feats.Contains);
 
         public void Process(IEnumerable<Grant> grants, LocalizedText source)
         {
@@ -481,6 +482,21 @@ public static class CharacterEvaluator
                 case OpenHandTechniqueGrant:
                     stats.OpenHandSource ??= new LocalizedText("Technique de la Paume", "Open Hand Technique");
                     break;
+                case AgonizingBlastGrant:
+                    stats.AgonizingBlastSource ??= source;
+                    break;
+                case RepellingBlastGrant:
+                    stats.RepellingBlastSource ??= source;
+                    break;
+                case EldritchMindGrant:
+                    stats.EldritchMindSource ??= source;
+                    break;
+                case PactOfTheBladeGrant:
+                    stats.PactOfTheBladeSource ??= source;
+                    break;
+                case DarkOnesBlessingGrant:
+                    stats.DarkOnesBlessingSource ??= new LocalizedText("Bénédiction du ténébreux", "Dark One’s Blessing");
+                    break;
                 case InnateSorceryGrant g:
                     stats.InnateSorcery = new LimitedUse(CharacterStats.InnateSorceryId, source, g.Uses);
                     break;
@@ -535,7 +551,8 @@ public static class CharacterEvaluator
                     {
                         int lvl = level;
                         var slots = new LimitedUse(CharacterStats.SpellSlotId(level),
-                            LocalizedText.Create(l => l.Pick($"Emplacements de sorts du niveau {lvl}", $"Level {lvl} spell slots")), slotCounts[level - 1]);
+                            LocalizedText.Create(l => l.Pick($"Emplacements de sorts du niveau {lvl}", $"Level {lvl} spell slots")), slotCounts[level - 1],
+                            g.ShortRest ? slotCounts[level - 1] : 0);
                         if (stats.SpellSlots.Count >= level)
                             stats.SpellSlots[level - 1] = slots with { Maximum = stats.SpellSlots[level - 1].Maximum + slots.Maximum };
                         else
@@ -707,7 +724,7 @@ public static class CharacterEvaluator
             return Ability.Intelligence;
         }
 
-        private void AddSpell(SpellDefinition spell, Ability ability, LocalizedText source, bool fromChoice, bool freeCast, int freeCasts = 1)
+        private void AddSpell(SpellDefinition spell, Ability ability, LocalizedText source, bool fromChoice, bool freeCast, int freeCasts = 1, bool atWill = false)
         {
             string? freeCastId = null;
             if (freeCast && !spell.IsCantrip && freeCasts > 0)
@@ -715,7 +732,7 @@ public static class CharacterEvaluator
                 freeCastId = CharacterStats.FreeCastIdOf(spell.Id);
                 stats.FreeCasts.Add(new LimitedUse(freeCastId, LocalizedText.Create(l => l.Pick($"{spell.Name[l]} sans emplacement", $"{spell.Name[l]} without a slot")), freeCasts));
             }
-            stats.Spells.Add(new CharacterSpell(spell, ability, source, freeCastId));
+            stats.Spells.Add(new CharacterSpell(spell, ability, source, freeCastId, atWill));
             Sources(_spellSources, spell.Id).Add((source, fromChoice));
         }
 
@@ -768,9 +785,11 @@ public static class CharacterEvaluator
                 {
                     if (!catalog.Spells.TryGetValue(id, out var spell))
                         errors.Add(LocalizedText.Create(l => l.Pick($"Sort inconnu : « {id} » ({source[l]}).", $"Unknown spell: \"{id}\" ({source[l]}).")));
+                    else if (grant.AtWill && stats.Spells.FindIndex(s => s.Spell == spell) is var index and >= 0)
+                        stats.Spells[index] = stats.Spells[index] with { AtWill = true };
                     else if (!stats.Spells.Any(s => s.Spell == spell))
                         AddSpell(spell, stats.SpellcastingAbilities.GetValueOrDefault(grant.List, Ability.Wisdom), source, fromChoice: false,
-                            freeCast: grant.FreeCastsAt(sheet.Level) > 0, freeCasts: grant.FreeCastsAt(sheet.Level));
+                            freeCast: grant.FreeCastsAt(sheet.Level) > 0, freeCasts: grant.FreeCastsAt(sheet.Level), atWill: grant.AtWill);
                 }
 
             ReportDuplicates(_skillSources, RulesText.Name, new("La compétence", "Skill"));

@@ -60,5 +60,7 @@ public sealed record FeatDefinition
     /// <summary>Prerequisite: one of these abilities at <see cref="MinimumScore"/> or more (Grappler: Strength or Dexterity 13+).</summary>
     public IReadOnlyList<Ability> PrerequisiteAbilities { get; init; } = [];
     public int MinimumScore { get; init; }
+    /// <summary>Prerequisite: feats (or Eldritch Invocations) already taken (Thirsting Blade: Pact of the Blade).</summary>
+    public IReadOnlyList<string> PrerequisiteFeats { get; init; } = [];
     public IReadOnlyList<Grant> Grants { get; init; } = [];
 }

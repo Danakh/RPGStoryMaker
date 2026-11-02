@@ -115,6 +115,8 @@ public sealed class Combatant
     internal bool Shining { get; set; }
     /// <summary>Marked by the player character's Hunter's Mark.</summary>
     public bool Marked { get; internal set; }
+    /// <summary>Cursed by the player character's Hex.</summary>
+    public bool Hexed { get; internal set; }
     /// <summary>Ensnaring Strike: damage dice taken at the start of each of its turns while Restrained.</summary>
     internal string? EnsnaredDice { get; set; }
     internal int ColossusTurn { get; set; } = -1;

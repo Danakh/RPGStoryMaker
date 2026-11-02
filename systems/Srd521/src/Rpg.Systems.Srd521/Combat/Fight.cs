@@ -1516,6 +1516,18 @@ public sealed partial class Fight
             ConcentrationCheck(damage);
         else
             OnDamaged(attacker, target, damage);
+        // Dark One's Blessing: reducing an enemy to 0 Hit Points.
+        if (attacker.IsPlayer && !target.IsPlayer && target.Dead && damage > 0 && Stats().DarkOnesBlessingSource is { } blessing && !attacker.IsDown)
+        {
+            int temp = Math.Max(1, Stats().AbilityModifier(Ability.Charisma) + _sheet.Level);
+            if (temp > attacker.TemporaryHitPoints)
+            {
+                attacker.TemporaryHitPoints = temp;
+                Say(LocalizedText.Create(l => l.Pick($"  {blessing[l]} : {temp} points de vie temporaires.", $"  {blessing[l]}: {temp} Temporary Hit Points.")));
+            }
+        }
+        if (target.IsPlayer && !attacker.IsPlayer && damage > 0)
+            HellishRebuke(attacker);
         CheckOutcome();
         return damage;
     }
