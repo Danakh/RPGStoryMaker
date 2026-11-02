@@ -34,7 +34,7 @@ public static class GmPrompts
             - Crée chaque PNJ (create_npc) la première fois qu'il apparaît, puis réutilise exactement les noms connus.
             - Les messages « {EngineTag(l)} » viennent du moteur (résultats des jets, actions appliquées ou refusées) : respecte-les.
             - Termine la scène (end_scene) quand le lieu ou le moment change nettement.
-            - Le joueur annonce parfois plusieurs choses à la fois (« je lance un sort et j'avance… ») : liste chacune dans « intents », dans l'ordre, puis traites-en le plus possible dans la même réponse (une action par chose qui change l'état). Quand l'une demande un jet, déclenche un combat ou mène à une autre scène, arrête-toi après elle et mets les suivantes dans « remaining » : le moteur les montre au joueur, qui les redemandera. Ne reporte rien d'autre ; « remaining » est vide quand tout est traité.
+            - « intents » : ce que tente le joueur dans son dernier message, avec ses mots, une entrée par chose qu'il fait (pas des types d'action). Exemple : « Je lance Assistance puis je persuade le garde » → ["lancer Assistance", "persuader le garde"]. Traite-les dans l'ordre et le plus possible dans la même réponse : chaque entrée reçoit son action ou son jet (un test prévu de la scène reste un test). Quand l'une demande un jet, déclenche un combat ou mène à une autre scène, arrête-toi après elle et mets les suivantes dans « remaining » : le moteur les montre au joueur, qui les redemandera. Ne reporte rien d'autre ; « remaining » est vide quand tout est traité. Sans nouveau message du joueur (résultats, nouvelle scène…), reprends ce qu'il voulait encore faire, ou une liste vide.
 
             Format de réponse : un unique objet JSON {"{"} "intents": [ … ], "narration": "…", "actions": [ … ], "remaining": [ … ] {"}"}. « actions » peut être vide.
             Actions disponibles (tous les paramètres sont obligatoires) :
@@ -54,7 +54,7 @@ public static class GmPrompts
             - Create each NPC (create_npc) the first time they appear, then reuse known names exactly.
             - "{EngineTag(l)}" messages come from the engine (roll results, applied or rejected actions): respect them.
             - End the scene (end_scene) when the place or time clearly changes.
-            - The player sometimes declares several things at once ("I cast a spell and move on…"): list each one in "intents", in order, then handle as many as you can in the same answer (one action per thing that changes the state). When one needs a roll, starts a fight or leads to another scene, stop after it and put the next ones in "remaining": the engine shows them to the player, who will ask again. Defer nothing else; "remaining" is empty when everything is handled.
+            - "intents": what the player attempts in their last message, in their words, one entry per thing they do (not action types). Example: "I cast Guidance then persuade the guard" → ["cast Guidance", "persuade the guard"]. Handle them in order and as many as you can in the same answer: each entry gets its action or roll (a planned check of the scene stays a check). When one needs a roll, starts a fight or leads to another scene, stop after it and put the next ones in "remaining": the engine shows them to the player, who will ask again. Defer nothing else; "remaining" is empty when everything is handled. Without a new message from the player (results, new scene…), list what they still wanted to do, or an empty list.
 
             Answer format: a single JSON object {"{"} "intents": [ … ], "narration": "…", "actions": [ … ], "remaining": [ … ] {"}"}. "actions" may be empty.
             Available actions (every parameter is required):
@@ -158,8 +158,8 @@ public static class GmPrompts
 
     /// <summary>Short reminder appended to the last message: small models follow recent instructions better than the system prompt.</summary>
     public static string Reminder(Language l, string characterName) => l.Pick(
-        $"{EngineTag(l)} Rappel : narration à la deuxième personne (« vous »), sans décider à la place de {characterName} ; un jet seulement pour une action annoncée par le joueur ; tout objet, argent ou PX gagné ou perdu passe par une action ; « intents » = chaque chose que tente le joueur dans son dernier message, « remaining » = celles qui attendent un jet, un combat ou une autre scène ; réponse en JSON.",
-        $"{EngineTag(l)} Reminder: second-person narration (\"you\"), never deciding for {characterName}; a roll only for an action the player declared; every item, money or XP gained or lost goes through an action; \"intents\" = each thing the player attempts in their last message, \"remaining\" = those waiting for a roll, a fight or another scene; answer in JSON.");
+        $"{EngineTag(l)} Rappel : narration à la deuxième personne (« vous »), sans décider à la place de {characterName} ; un jet seulement pour une action annoncée par le joueur ; tout objet, argent ou PX gagné ou perdu passe par une action ; « intents » = chaque chose que tente le joueur dans son dernier message (ses mots, chacune traitée par une action ou un jet), « remaining » = celles qui attendent un jet, un combat ou une autre scène ; réponse en JSON.",
+        $"{EngineTag(l)} Reminder: second-person narration (\"you\"), never deciding for {characterName}; a roll only for an action the player declared; every item, money or XP gained or lost goes through an action; \"intents\" = each thing the player attempts in their last message (their words, each handled by an action or a roll), \"remaining\" = those waiting for a roll, a fight or another scene; answer in JSON.");
 
     /// <summary>Shown to the player when the GM leaves part of their input for later (<see cref="GmResponse.Remaining"/>).</summary>
     public static LocalizedText Deferred(IReadOnlyList<string> remaining) => LocalizedText.Create(l => l.Pick(
@@ -178,9 +178,19 @@ public static class GmPrompts
     public static string Results(Language l, IEnumerable<string> lines) =>
         $"{EngineTag(l)} " + string.Join("\n", lines);
 
-    public static string RollResults(Language l, IEnumerable<string> lines) => l.Pick(
-        $"{EngineTag(l)} Résultat des jets :\n{string.Join("\n", lines)}\nRaconte la suite en fonction de ces résultats.",
-        $"{EngineTag(l)} Roll results:\n{string.Join("\n", lines)}\nNarrate what happens according to these results.");
+    /// <param name="intents">What the player had announced (the intents of the answer that requested the rolls): the GM
+    /// handles what comes after the rolls, or leaves it for later, instead of narrating it without its actions.</param>
+    public static string RollResults(Language l, IEnumerable<string> lines, IReadOnlyList<string>? intents = null)
+    {
+        var announced = intents is { Count: > 1 }
+            ? l.Pick(
+                $"\nLe joueur avait annoncé : {string.Join(" ; ", intents)}. Reprends ces intentions dans « intents » ; si l'issue le permet, traite ce qui suit le jet avec ses actions (un départ vers une autre scène passe par le champ scene), sinon mets-le dans « remaining ». Ne raconte pas ce que tu ne traites pas.",
+                $"\nThe player had announced: {string.Join("; ", intents)}. Repeat these intents in \"intents\"; if the outcome allows it, handle what comes after the roll with its actions (leaving for another scene goes through the scene field), otherwise put it in \"remaining\". Do not narrate what you do not handle.")
+            : "";
+        return l.Pick(
+            $"{EngineTag(l)} Résultat des jets :\n{string.Join("\n", lines)}\nRaconte la suite en fonction de ces résultats.{announced}",
+            $"{EngineTag(l)} Roll results:\n{string.Join("\n", lines)}\nNarrate what happens according to these results.{announced}");
+    }
 
     /// <summary>Decisive moments of a fight in progress, for a short narration without actions.</summary>
     public static string EncounterHighlights(Language l, IEnumerable<string> highlights) => l.Pick(

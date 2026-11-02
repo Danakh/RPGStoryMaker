@@ -205,7 +205,9 @@ public sealed class GameEngine
         Session.PendingRolls.Clear();
         Sync();
 
-        Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, GmPrompts.RollResults(Language, reports)));
+        // What the player had announced, from the latest answer that listed it.
+        var intents = AnswersSincePlayerInput().FirstOrDefault(a => a.Intents is { Count: > 0 })?.Intents;
+        Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, GmPrompts.RollResults(Language, reports, intents)));
         await GmStepAsync(outputs, 0, cancellationToken);
         // The scene change the GM asked for along with the rolls, if the GM did not move or start a fight since.
         if (pendingScene is not null && Session.Adventure!.SceneId == sceneId && Encounter is null && Session.PendingRolls.Count == 0 && !IsOver)

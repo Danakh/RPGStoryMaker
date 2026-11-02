@@ -429,6 +429,8 @@ public class RemainingIntentsTests
         Assert.DoesNotContain(asked.Outputs, o => o.Text.French.StartsWith("Le MJ s'arrête ici"));
 
         var rolled = await engine.RollAsync();
+        // The GM is reminded of what the player had announced.
+        Assert.Contains("Le joueur avait annoncé : fouiller la pièce ; parler à Bob.", provider.Requests[2].Messages[^1].Content);
         Assert.Equal(["parler à Bob"], rolled.Remaining);
         var note = rolled.Outputs[^1];
         Assert.Equal(GameOutputKind.Note, note.Kind);
