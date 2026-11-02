@@ -132,4 +132,33 @@ public class AdvancementTests
         Assert.Null(reloaded.Character.PendingChoices);
         Assert.Contains("Sanctuaire", reloaded.Character.Describe().French);
     }
+
+    [Theory]
+    [InlineData(6, "Test de Force (Athlétisme) : [5] +3 For +2 Maîtrise +6 Sens tactique = 16 contre DD 15 → réussite (Sens tactique : 1d10 [6], Second souffle dépensé)", 1)]
+    [InlineData(2, "Test de Force (Athlétisme) : [5] +3 For +2 Maîtrise +2 Sens tactique = 12 contre DD 15 → échec (Sens tactique : 1d10 [2], Second souffle conservé)", 0)]
+    public void TacticalMind_AddsAD10ToAFailedCheck_ExpendingSecondWindOnlyOnASuccess(int d10, string detail, int expended)
+    {
+        var thorin = (Srd521PlayerCharacter)Rules.CreateCharacter(Level2Thorin());
+        var check = GmAction.Create(Srd521GameRules.RequestCheck, new { test = "Athlétisme", dc = 15, mode = "normal", reason = "escalader" });
+
+        var resolution = thorin.Roll(check, new Core.Dice.ScriptedRandomSource([5, d10]));
+
+        Assert.Equal(detail, resolution.Detail.French);
+        Assert.Equal(expended == 1, resolution.Success);
+        Assert.Equal(expended, thorin.Sheet.ExpendedUses.GetValueOrDefault(CharacterStats.SecondWindId));
+    }
+
+    [Fact]
+    public void TacticalMind_IsNotTried_WhenEvenA10WouldFail_OrAtLevel1()
+    {
+        var check = GmAction.Create(Srd521GameRules.RequestCheck, new { test = "Athlétisme", dc = 25, mode = "normal", reason = "escalader" });
+        var thorin = (Srd521PlayerCharacter)Rules.CreateCharacter(Level2Thorin());
+        Assert.DoesNotContain("Sens tactique", thorin.Roll(check, new Core.Dice.ScriptedRandomSource([5])).Detail.French);
+
+        var level1 = (Srd521PlayerCharacter)Rules.CreateCharacter(FightTests.Thorin());
+        var easier = GmAction.Create(Srd521GameRules.RequestCheck, new { test = "Athlétisme", dc = 15, mode = "normal", reason = "escalader" });
+        Assert.DoesNotContain("Sens tactique", level1.Roll(easier, new Core.Dice.ScriptedRandomSource([5])).Detail.French);
+    }
+
+    private static CharacterSheet Level2Thorin() => Advancement.Apply(FightTests.Thorin() with { Experience = 300 }, Catalog).Sheet;
 }

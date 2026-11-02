@@ -599,12 +599,36 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
         if (action.Type == RequestSave && Sheet.ActiveSpells.Contains("bless"))
             setup.AddModifier(new("Bénédiction", "Bless"), random.NextInt(1, 4));
         var result = D20TestResolver.Resolve(setup, random);
+        var tacticalMind = TacticalMind(action, ref result, random);
         var reason = action.GetText("reason");
         var detail = D20TestText.Describe(result, label);
+        if (tacticalMind is not null)
+            detail = LocalizedText.Create(l => detail[l] + tacticalMind[l]);
         var report = LocalizedText.Create(l =>
             label[l] + l.Pick($" DD {spec.Dc}", $" DC {spec.Dc}") + (reason is null ? "" : $" ({reason})")
             + l.Pick($" : total {result.Total}", $": total {result.Total}") + D20TestText.Outcome(result)[l].ToUpper(l.Culture()));
         return new GmRollResolution(detail, report, result.Success);
+    }
+
+    /// <summary>
+    /// Fighter's Tactical Mind on a failed ability check: when 1d10 could turn it into a success and a Second Wind use is
+    /// left, the engine rolls it (the use is expended only if the check then succeeds, so trying costs nothing). Returns the
+    /// line to append to the roll's detail, or null.
+    /// </summary>
+    private LocalizedText? TacticalMind(GmAction action, ref D20TestResult result, IRandomSource random)
+    {
+        var stats = Stats();
+        if (action.Type != RequestCheck || result.Success != false || result.AutoFailed || result.Spec.Dc is not { } dc || dc - result.Total > 10
+            || stats.TacticalMindSource is not { } source || stats.SecondWind is not { } secondWind || stats.RemainingUses(secondWind) == 0)
+            return null;
+        int d10 = random.NextInt(1, 10);
+        result.Setup.AddModifier(source, d10);
+        result = result with { Total = result.Total + d10 };
+        bool success = result.Total >= dc;
+        if (success)
+            Sheet = Sheet.WithExpendedUse(secondWind.Id);
+        return LocalizedText.Create(l => l.Pick($" ({source[l]} : 1d10 [{d10}], ", $" ({source[l]}: 1d10 [{d10}], ")
+            + (success ? l.Pick($"{secondWind.Name[l]} dépensé)", $"{secondWind.Name[l]} expended)") : l.Pick($"{secondWind.Name[l]} conservé)", $"{secondWind.Name[l]} kept)")));
     }
 
     public IEncounter StartEncounter(IReadOnlyList<GmAction> actions, IRandomSource random)
