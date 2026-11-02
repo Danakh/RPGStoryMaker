@@ -98,6 +98,13 @@ public sealed class Combatant
     internal int FreeRetreatTurn { get; set; } = -1;
     /// <summary>Player character: Cunning Strike effect ("trip", "withdraw") added to this turn's Sneak Attack.</summary>
     internal string? CunningStrike { get; set; }
+    /// <summary>Player character: Rage is active.</summary>
+    public bool Raging { get; internal set; }
+    /// <summary>Player character: turn counter when the Rage was last entered or extended (it ends at the end of a turn without either).</summary>
+    internal int RageKeptTurn { get; set; } = -1;
+    /// <summary>Player character: Reckless Attack until the start of its next turn.</summary>
+    public bool Reckless { get; internal set; }
+    internal int FrenzyTurn { get; set; } = -1;
     /// <summary>Player character: Steady Aim was used this turn (Speed 0 until its end).</summary>
     internal bool SteadyAimSpeedZero { get; set; }
     /// <summary>Player character: Action Surge used this turn (its additional action cannot be a Magic action).</summary>

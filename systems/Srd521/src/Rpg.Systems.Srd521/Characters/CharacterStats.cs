@@ -89,7 +89,7 @@ public sealed class CharacterStats
 
     /// <summary>Every limited-use feature of the character: Second Wind, Action Surge, Channel Divinity, spell slots, free casts, Arcane Recovery.</summary>
     public IEnumerable<LimitedUse> LimitedUses =>
-        new[] { SecondWind, ActionSurge, ChannelDivinity }.Concat(SpellSlots).Concat(FreeCasts).Append(ArcaneRecovery).OfType<LimitedUse>();
+        new[] { SecondWind, ActionSurge, ChannelDivinity, Rage }.Concat(SpellSlots).Concat(FreeCasts).Append(ArcaneRecovery).OfType<LimitedUse>();
 
     public const string ActionSurgeId = "action-surge";
     /// <summary>Fighter Action Surge (level 2).</summary>
@@ -136,6 +136,23 @@ public sealed class CharacterStats
 
     /// <summary>Memorize Spell (Wizard level 5).</summary>
     public LocalizedText? MemorizeSpellSource { get; internal set; }
+
+    public const string RageId = "rage";
+    /// <summary>Barbarian Rage (uses) and its damage bonus.</summary>
+    public LimitedUse? Rage { get; internal set; }
+    public int RageDamage { get; internal set; }
+
+    /// <summary>Unarmored Defense (Barbarian, Monk), with its source.</summary>
+    public (UnarmoredDefenseGrant Grant, LocalizedText Source)? UnarmoredDefense { get; internal set; }
+
+    /// <summary>Advantage on saving throws of an ability unless Incapacitated (Danger Sense).</summary>
+    public Dictionary<Ability, LocalizedText> SaveAdvantages { get; } = [];
+
+    /// <summary>Reckless Attack (Barbarian level 2).</summary>
+    public LocalizedText? RecklessAttackSource { get; internal set; }
+
+    /// <summary>Frenzy (Path of the Berserker).</summary>
+    public LocalizedText? FrenzySource { get; internal set; }
 
     public const string ChannelDivinityId = "channel-divinity";
     /// <summary>Cleric Channel Divinity (level 2): Divine Spark and Turn Undead.</summary>
@@ -241,6 +258,9 @@ public sealed class CharacterStats
                     setup.AddModifier(RulesText.ProficiencyBonus, ProficiencyBonus);
                 if (spec.Against is { } condition && SaveAdvantageAgainst.TryGetValue(condition, out var advantageSource))
                     setup.AddAdvantage(advantageSource, RollMode.Advantage);
+                if (SaveAdvantages.TryGetValue(spec.Ability, out var saveAdvantage) && !Sheet.Conditions.Active.Any(c => c is Condition.Incapacitated
+                        or Condition.Paralyzed or Condition.Petrified or Condition.Stunned or Condition.Unconscious))
+                    setup.AddAdvantage(saveAdvantage, RollMode.Advantage);
                 break;
         }
 

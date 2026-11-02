@@ -198,6 +198,11 @@ Fixé le 2026-11-01 : une courte aventure écrite de quelques scènes, jouable p
 - Emplacements, préparation, concentration, rituels, sorts à sauvegarde / attaque, zones d'effet
 - Sorts des 4 classes de départ puis tout le SRD ; capacités de classe niveaux 1–5
 
+- [ ] **Classes manquantes du SRD** (demandé le 2026-11-02), niveaux 1 à 5 avec leur sous-classe : Barbare, Barde, Druide, Moine, Paladin, Rôdeur, Ensorceleur, Occultiste
+  - [x] Équipement de départ : paquetages d'explorateur et d'artiste, sac de couchage, costume, miroir, lanterne sourde, matériel d'herboriste, instruments de musique, outils d'artisan, focaliseurs arcaniques (cristal, orbe) et druidiques (bâton en bois, branche de houx)
+  - [x] **Barbare** (2026-11-02) : Rage (2 puis 3 utilisations, +2 aux dégâts des attaques de Force, Résistance aux dégâts contondants, perforants et tranchants, Avantage aux JS de Force, ni sorts ni Concentration ; prolongée par un jet d'attaque ou une action Bonus, sinon fin du tour ; commandes « rage », « prolonger »), Défense sans armure, Bottes d'arme (armes de corps à corps), Sens du danger, Témérité (commande « témérité », avant la première attaque), Savoir primal (compétence), Voie du Berserker : Frénésie, Amélioration de caractéristique, Attaque supplémentaire, Déplacement rapide ; tour automatique : Rage, Témérité tant qu'il n'est pas En péril
+    - Dettes : Savoir primal ne transforme pas les tests en tests de Force ; la Rage n'existe qu'en combat
+
 ### Phase 6 — Progression complète
 - Niveaux 1–20, toutes les classes et sous-classes SRD, dons, repos, objets magiques, harmonisation
 

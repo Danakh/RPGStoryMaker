@@ -177,6 +177,14 @@ public sealed class Srd521Encounter : IEncounter
                 others.Add(new(T("Pointe (Ruse)", "Dash (Cunning Action)"), "dash bonus", T("Action Bonus : déplacement supplémentaire", "Bonus Action: extra movement")));
                 others.Add(new(T("Désengagement (Ruse)", "Disengage (Cunning Action)"), "disengage bonus", T("Action Bonus : pas d’attaque d’Opportunité", "Bonus Action: no Opportunity Attacks")));
             }
+            if (Fight.CanRage() is null)
+                others.Add(new(LocalizedText.Create(l => $"Rage (×{Fight.RemainingRages})"), "rage",
+                    T("Action Bonus : Résistance aux dégâts contondants, perforants et tranchants, dégâts de Rage", "Bonus Action: Resistance to Bludgeoning, Piercing and Slashing damage, Rage Damage")));
+            if (Fight.CanRecklessAttack() is null)
+                others.Add(new(T("Témérité", "Reckless Attack"), "reckless",
+                    T("Avantage aux attaques de Force jusqu’à votre prochain tour, Avantage aux attaques contre vous", "Advantage on Strength attacks until your next turn, attacks against you have Advantage")));
+            if (Fight.CanExtendRage() is null)
+                others.Add(new(T("Prolonger la Rage", "Extend the Rage"), "extend", T("Action Bonus, sans attaquer", "Bonus Action, without attacking")));
             if (!pc.BonusActionUsed && Fight.RemainingSecondWinds > 0)
                 others.Add(new(LocalizedText.Create(l => l.Pick($"Second souffle (×{Fight.RemainingSecondWinds})", $"Second Wind (×{Fight.RemainingSecondWinds})")), "second wind",
                     T("Action Bonus : 1d10 + niveau PV", "Bonus Action: 1d10 + level HP")));

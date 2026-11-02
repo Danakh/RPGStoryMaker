@@ -19,7 +19,7 @@ public static class FightCommands
         var command = RulesText.Normalize(words[0]);
         var rest = words.Skip(1).ToArray();
         // "second souffle" / "second wind" / "action surge" are two words.
-        if (command is "second" or "action" or "divine" or "turn" && rest.Length > 0)
+        if (command is "second" or "action" or "divine" or "turn" or "reckless" && rest.Length > 0)
             (command, rest) = (command + RulesText.Normalize(rest[0]), rest[1..]);
         // "pointe bonus" / "dash bonus": the Bonus Action version (Cunning Action).
         bool bonus = rest.Length > 0 && RulesText.Normalize(rest[^1]) == "bonus";
@@ -87,6 +87,15 @@ public static class FightCommands
                 });
                 return true;
             }
+            case "rage":
+                fight.Rage();
+                return true;
+            case "prolonger" or "prolongerrage" or "extend" or "extendrage":
+                fight.ExtendRage();
+                return true;
+            case "temerite" or "reckless" or "recklessattack":
+                fight.RecklessAttack();
+                return true;
             case "renvoi" or "turnundead":
                 fight.TurnUndead();
                 return true;
@@ -148,6 +157,8 @@ public static class FightCommands
         var flags = new List<string>();
         if (!pc.ActionUsed || pc.AttacksLeft > 0) flags.Add(l.Pick("Action", "Action"));
         if (fight.CanUseHasteAction) flags.Add(l.Pick("action de Hâte", "Haste action"));
+        if (pc.Raging) flags.Add(l.Pick("en Rage", "raging"));
+        if (pc.Reckless) flags.Add(l.Pick("Témérité", "Reckless Attack"));
         if (pc.CunningStrike is { } strike) flags.Add(Fight.CunningStrikeEffects.First(e => e.Id == strike).Name[l] + l.Pick(" prévu", " planned"));
         if (!pc.BonusActionUsed) flags.Add(l.Pick("Action Bonus", "Bonus Action"));
         if (!pc.ReactionUsed) flags.Add(l.Pick("Réaction", "Reaction"));
@@ -160,6 +171,7 @@ public static class FightCommands
             + (conditions.Count > 0 ? $" — {string.Join(", ", conditions)}" : "")
             + (fight.RemainingSecondWinds > 0 ? l.Pick($" — Second souffle ×{fight.RemainingSecondWinds}", $" — Second Wind ×{fight.RemainingSecondWinds}") : "")
             + (fight.RemainingActionSurges > 0 ? l.Pick($" — Fougue ×{fight.RemainingActionSurges}", $" — Action Surge ×{fight.RemainingActionSurges}") : "")
+            + (fight.RemainingRages > 0 ? $" — Rage ×{fight.RemainingRages}" : "")
             + (fight.RemainingChannelDivinity > 0 ? l.Pick($" — Conduit divin ×{fight.RemainingChannelDivinity}", $" — Channel Divinity ×{fight.RemainingChannelDivinity}") : ""),
             l.Pick("Adversaires :", "Enemies:"),
         };
@@ -203,6 +215,7 @@ public static class FightCommands
           caresse <adversaire> : Caresse du vampire attaque de nouveau (action Magie)
           survivance : Conduit divin (Survivance) ; visée : Visée appliquée (action Bonus)
           frappe croc-en-jambe | frappe repli : Frappe malicieuse avec la prochaine Attaque sournoise du tour
+          rage : entrer en Rage (action Bonus) ; prolonger : prolonger la Rage sans attaquer ; témérité : avant la première attaque
           fin (f) : fin du tour ; auto : jouer ce tour automatiquement
         """,
         """
@@ -219,6 +232,7 @@ public static class FightCommands
           touch <enemy>: Vampiric Touch attacks again (Magic action)
           preserve life: Channel Divinity (Preserve Life); aim: Steady Aim (Bonus Action)
           strike trip | strike withdraw: Cunning Strike with this turn’s next Sneak Attack
+          rage: enter a Rage (Bonus Action); extend: extend the Rage without attacking; reckless: before the first attack
           end (f): end the turn; auto: play this turn automatically
         """);
 

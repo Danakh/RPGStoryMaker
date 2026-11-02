@@ -277,6 +277,7 @@ public sealed partial class Fight
         c.LightAttackItemId = null;
         c.CunningStrike = null;
         c.SteadyAimSpeedZero = false;
+        c.Reckless = false;
         foreach (var other in _order)
         {
             if (other.SappedBy == c.Id) other.SappedBy = null;
@@ -294,6 +295,8 @@ public sealed partial class Fight
 
         if (c.IsPlayer && c.HitPoints == 0 && !c.Dead && !c.Stable)
             DeathSave();
+        if (c.Raging && c.Incapacitated)
+            EndRage(c, new("Neutralisé", "Incapacitated"));
 
         if (!c.Incapacitated && c.Conditions.Has(Condition.Prone) && c.MovementLeft >= Speed(c) / 2 && Speed(c) > 0)
         {
@@ -315,6 +318,8 @@ public sealed partial class Fight
     {
         var c = Current;
         EndTurnSpells(c);
+        if (c.Raging && (c.RageKeptTurn != _turnCounter || c.Incapacitated))
+            EndRage(c, c.Incapacitated ? new("Neutralisé", "Incapacitated") : new("ni attaque ni prolongation à ce tour", "no attack nor extension this turn"));
         if (c.LethargyActive)
         {
             c.LethargyActive = false;
@@ -733,6 +738,112 @@ public sealed partial class Fight
             $"  {source[l]}: {c.Name[l]} can move out of reach without spending movement or provoking Opportunity Attacks (half their Speed).")));
     }
 
+    // ───────────── Barbarian ─────────────
+
+    public int RemainingRages => Stats().Rage is { } rage ? Stats().RemainingUses(rage) : 0;
+
+    /// <summary>Null when the player character can enter a Rage now (Bonus Action, not in Heavy armor).</summary>
+    public LocalizedText? CanRage() => Try(() => PrepareRage());
+
+    private Characters.LimitedUse PrepareRage()
+    {
+        EnsureCanAct();
+        var c = Current;
+        var stats = Stats();
+        if (!c.IsPlayer || stats.Rage is not { } rage)
+            throw new LocalizedException("Aptitude Rage absente.", "No Rage feature.");
+        if (c.Raging)
+            throw new LocalizedException("La Rage est déjà active.", "The Rage is already active.");
+        if (stats.RemainingUses(rage) == 0)
+            throw new LocalizedException("Plus de Rage disponible (repos nécessaire).", "No Rage left (rest needed).");
+        if (c.BonusActionUsed)
+            throw new LocalizedException("L’action Bonus de ce tour est déjà utilisée.", "This turn’s Bonus Action is already used.");
+        if (stats.EquippedArmor?.Category == ArmorCategory.Heavy)
+            throw new LocalizedException("Impossible d’entrer en Rage en armure lourde.", "Cannot rage in Heavy armor.");
+        return rage;
+    }
+
+    /// <summary>Rage (Bonus Action): Resistance to Bludgeoning, Piercing and Slashing damage, Rage Damage on Strength attacks, Advantage on Strength saves, no spells nor Concentration.</summary>
+    public void Rage()
+    {
+        var rage = PrepareRage();
+        var c = Current;
+        c.BonusActionUsed = true;
+        _sheet = _sheet.WithExpendedUse(rage.Id);
+        if (ConcentrationSpell() is not null)
+            EndConcentration(rage.Name);
+        c.Raging = true;
+        c.RageKeptTurn = _turnCounter;
+        int bonus = Stats().RageDamage;
+        Say(LocalizedText.Create(l => l.Pick(
+            $"{c.Name[l]} entre en Rage : Résistance aux dégâts contondants, perforants et tranchants, +{bonus} aux dégâts des attaques basées sur la Force, Avantage aux tests et JS de Force.",
+            $"{c.Name[l]} enters a Rage: Resistance to Bludgeoning, Piercing and Slashing damage, +{bonus} damage on Strength attacks, Advantage on Strength checks and saves.")));
+    }
+
+    /// <summary>Null when the Rage can be extended by a Bonus Action (no attack this turn yet).</summary>
+    public LocalizedText? CanExtendRage() => Try(() =>
+    {
+        EnsureCanAct();
+        if (!Current.Raging || Current.RageKeptTurn == _turnCounter)
+            throw new LocalizedException("Aucune Rage à prolonger à ce tour.", "No Rage to extend this turn.");
+        if (Current.BonusActionUsed)
+            throw new LocalizedException("L’action Bonus de ce tour est déjà utilisée.", "This turn’s Bonus Action is already used.");
+    });
+
+    public void ExtendRage()
+    {
+        if (CanExtendRage() is { } error)
+            throw new LocalizedException(error);
+        var c = Current;
+        c.BonusActionUsed = true;
+        c.RageKeptTurn = _turnCounter;
+        Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} prolonge sa Rage (action Bonus).", $"{c.Name[l]} extends their Rage (Bonus Action).")));
+    }
+
+    private void EndRage(Combatant c, LocalizedText why)
+    {
+        c.Raging = false;
+        Say(LocalizedText.Create(l => l.Pick($"  La Rage de {c.Name[l]} prend fin ({why[l]}).", $"  {c.Name[l]}’s Rage ends ({why[l]}).")));
+    }
+
+    /// <summary>Null when the player character can attack recklessly (before the first attack roll of the turn).</summary>
+    public LocalizedText? CanRecklessAttack() => Try(() =>
+    {
+        EnsureCanAct();
+        var c = Current;
+        if (!c.IsPlayer || Stats().RecklessAttackSource is null)
+            throw new LocalizedException("Aptitude Témérité absente.", "No Reckless Attack feature.");
+        if (c.Reckless)
+            throw new LocalizedException("Témérité est déjà utilisée à ce tour.", "Reckless Attack is already used this turn.");
+        if (c.ActionUsed)
+            throw new LocalizedException("Témérité se décide avant le premier jet d’attaque du tour.", "Reckless Attack is decided before the turn’s first attack roll.");
+    });
+
+    /// <summary>Reckless Attack: Advantage on Strength attack rolls until the start of the next turn; attack rolls against the character have Advantage.</summary>
+    public void RecklessAttack()
+    {
+        if (CanRecklessAttack() is { } error)
+            throw new LocalizedException(error);
+        var c = Current;
+        c.Reckless = true;
+        var source = Stats().RecklessAttackSource!;
+        Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} — {source[l]} : Avantage aux attaques basées sur la Force, mais les attaques contre lui ont l’Avantage jusqu’à son prochain tour.",
+            $"{c.Name[l]} — {source[l]}: Advantage on Strength attacks, but attacks against them have Advantage until their next turn.")));
+    }
+
+    private static LocalizedText? Try(Action action)
+    {
+        try
+        {
+            action();
+            return null;
+        }
+        catch (LocalizedException ex)
+        {
+            return ex.Text;
+        }
+    }
+
     /// <summary>Cunning Strike effects: Trip (a Large or smaller target makes a Dexterity save or falls Prone), Withdraw (a free move).</summary>
     public static IReadOnlyList<(string Id, LocalizedText Name)> CunningStrikeEffects { get; } =
         [("trip", new("Croc-en-jambe", "Trip")), ("withdraw", new("Repli", "Withdraw"))];
@@ -926,6 +1037,10 @@ public sealed partial class Fight
             setup.AddAdvantage(new("Rayon traçant", "Guiding Bolt"), RollMode.Advantage);
         if (attacker.SappedBy is not null)
             setup.AddAdvantage(RulesText.Name(WeaponMastery.Sap), RollMode.Disadvantage);
+        if (attacker.IsPlayer && attacker.Reckless && option.Ability == Ability.Strength && option.SpellId is null && Stats().RecklessAttackSource is { } reckless)
+            setup.AddAdvantage(reckless, RollMode.Advantage);
+        if (target.IsPlayer && target.Reckless)
+            setup.AddAdvantage(new("cible téméraire", "reckless target"), RollMode.Advantage);
         return setup;
     }
 
@@ -967,6 +1082,9 @@ public sealed partial class Fight
             setup.AddModifier(new("Bénédiction", "Bless"), _random.NextInt(1, 4));
         var result = D20TestResolver.Resolve(setup, _random);
         target.GuidedUntilTurn = -1;
+        // An attack roll against an enemy keeps the Rage going.
+        if (attacker.Raging)
+            attacker.RageKeptTurn = _turnCounter;
         if (attacker.IsPlayer)
             EndInvisibility();
         if (attacker.SteadyAimTurn == _turnCounter)
@@ -1054,6 +1172,20 @@ public sealed partial class Fight
         {
             total += bonus;
             parts.Add(LocalizedText.Invariant(RulesText.Signed(bonus)));
+        }
+        bool strengthAttack = attacker.IsPlayer && option.Ability == Ability.Strength && option.SpellId is null;
+        if (strengthAttack && attacker.Raging && Stats().RageDamage is > 0 and var rageDamage)
+        {
+            total += rageDamage;
+            parts.Add(LocalizedText.Create(l => $"+{rageDamage} Rage"));
+        }
+        // Frenzy: Reckless Attack while raging, the first Strength hit of the turn.
+        if (strengthAttack && attacker.Raging && attacker.Reckless && attacker.FrenzyTurn != _turnCounter && Stats().FrenzySource is { } frenzy)
+        {
+            attacker.FrenzyTurn = _turnCounter;
+            var (value, text) = RollDamage(DiceExpression.Parse($"{Stats().RageDamage}d6"), critical, greatWeapon: false);
+            total += value;
+            parts.Add(LocalizedText.Create(l => $"+ {frenzy[l]} {text}"));
         }
         if (result.Mode == RollMode.Advantage && option.ExtraDamageWithAdvantage is { } extraDice)
         {
@@ -1223,7 +1355,11 @@ public sealed partial class Fight
     private double DefenseFactor(Combatant target, DamageType type) =>
         target.Monster is { } monster
             ? monster.Immunities.Contains(type) ? 0 : monster.Resistances.Contains(type) ? 0.5 : monster.Vulnerabilities.Contains(type) ? 2 : 1
-            : Stats().Resistances.Contains(type) ? 0.5 : 1;
+            : PlayerResists(type) ? 0.5 : 1;
+
+    /// <summary>The player character's Resistances: the sheet's, plus Bludgeoning, Piercing and Slashing while raging.</summary>
+    private bool PlayerResists(DamageType type) =>
+        Stats().Resistances.Contains(type) || (Player.Raging && type is DamageType.Bludgeoning or DamageType.Piercing or DamageType.Slashing);
 
     private (int Amount, LocalizedText? Note) AdjustForDefenses(Combatant target, int amount, DamageType type)
     {
@@ -1238,7 +1374,7 @@ public sealed partial class Fight
                 return (amount * 2, LocalizedText.Create(l => l.Pick($"vulnérabilité ({name[l]})", $"vulnerability ({name[l]})")));
             return (amount, null);
         }
-        return Stats().Resistances.Contains(type)
+        return PlayerResists(type)
             ? (amount / 2, LocalizedText.Create(l => l.Pick($"résistance ({name[l]})", $"resistance ({name[l]})")))
             : (amount, null);
     }
@@ -1380,6 +1516,8 @@ public sealed partial class Fight
             setup.AddAdvantage(new("combat en cours", "fighting"), mode);
         if (c.IsPlayer && ability == Ability.Dexterity && HasEffect("haste"))
             setup.AddAdvantage(new("Hâte", "Haste"), RollMode.Advantage);
+        if (c.Raging && ability == Ability.Strength)
+            setup.AddAdvantage(new("Rage", "Rage"), RollMode.Advantage);
         if (c.IsPlayer && HasEffect("bless"))
             setup.AddModifier(new("Bénédiction", "Bless"), _random.NextInt(1, 4));
         return D20TestResolver.Resolve(setup, _random);

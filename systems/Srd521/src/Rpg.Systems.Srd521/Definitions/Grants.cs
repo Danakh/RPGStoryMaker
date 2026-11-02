@@ -63,6 +63,12 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(UncannyDodgeGrant), "uncannyDodge")]
 [JsonDerivedType(typeof(SearUndeadGrant), "searUndead")]
 [JsonDerivedType(typeof(MemorizeSpellGrant), "memorizeSpell")]
+[JsonDerivedType(typeof(RageGrant), "rage")]
+[JsonDerivedType(typeof(UnarmoredDefenseGrant), "unarmoredDefense")]
+[JsonDerivedType(typeof(SaveAdvantageGrant), "saveAdvantage")]
+[JsonDerivedType(typeof(RecklessAttackGrant), "recklessAttack")]
+[JsonDerivedType(typeof(SpeedBonusGrant), "speedBonus")]
+[JsonDerivedType(typeof(FrenzyGrant), "frenzy")]
 public abstract record Grant;
 
 public sealed record SkillProficiencyGrant(IReadOnlyList<Skill> Skills) : Grant;
@@ -197,6 +203,31 @@ public sealed record SearUndeadGrant : Grant;
 
 /// <summary>Wizard Memorize Spell: after a Short Rest, one prepared spell (level 1+) can be replaced by another one of the spellbook.</summary>
 public sealed record MemorizeSpellGrant : Grant;
+
+/// <summary>
+/// Barbarian Rage: uses and Rage Damage bonus by character level ([level - 1], the last one applies to higher levels),
+/// <see cref="ShortRestRecovery"/> use(s) regained on a Short Rest.
+/// </summary>
+public sealed record RageGrant(IReadOnlyList<int> UsesByLevel, IReadOnlyList<int> DamageByLevel, int ShortRestRecovery = 1) : Grant
+{
+    public int UsesAt(int level) => UsesByLevel[Math.Clamp(level, 1, UsesByLevel.Count) - 1];
+    public int DamageAt(int level) => DamageByLevel[Math.Clamp(level, 1, DamageByLevel.Count) - 1];
+}
+
+/// <summary>Unarmored Defense: without armor, base AC 10 + Dexterity + <see cref="Ability"/> (Barbarian: Constitution, with a Shield allowed; Monk: Wisdom, no Shield).</summary>
+public sealed record UnarmoredDefenseGrant(Ability Ability, bool Shield = true) : Grant;
+
+/// <summary>Advantage on saving throws of <see cref="Ability"/> unless Incapacitated (Barbarian Danger Sense).</summary>
+public sealed record SaveAdvantageGrant(Ability Ability) : Grant;
+
+/// <summary>Barbarian Reckless Attack: Advantage on Strength attack rolls until the next turn, attacks against the character have Advantage.</summary>
+public sealed record RecklessAttackGrant : Grant;
+
+/// <summary>Speed increase (Barbarian Fast Movement: 10 feet without Heavy armor).</summary>
+public sealed record SpeedBonusGrant(int Feet, bool NoHeavyArmor = false) : Grant;
+
+/// <summary>Berserker Frenzy: Reckless Attack while raging, the first Strength hit of the turn deals (Rage Damage)d6 more.</summary>
+public sealed record FrenzyGrant : Grant;
 
 /// <summary>Wizard Ritual Adept: ritual spells of the spellbook can be cast as rituals without being prepared.</summary>
 public sealed record RitualAdeptGrant : Grant;

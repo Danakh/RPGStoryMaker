@@ -11,4 +11,8 @@ public sealed record LanguagesGrant(IReadOnlyList<string> Languages) : Grant;
 public sealed record LanguageChoiceGrant(string ChoiceId, LocalizedText Prompt, int Count, bool StandardOnly) : ChoiceGrant(ChoiceId, Prompt, Count);
 
 /// <summary>Weapon Mastery: choose kinds of weapons (with a mastery property) the character is proficient with.</summary>
-public sealed record WeaponMasteryChoiceGrant(string ChoiceId, LocalizedText Prompt, int Count) : ChoiceGrant(ChoiceId, Prompt, Count);
+/// <param name="MeleeOnly">Only melee weapons (Barbarian: Simple or Martial Melee weapons).</param>
+public sealed record WeaponMasteryChoiceGrant(string ChoiceId, LocalizedText Prompt, int Count, bool MeleeOnly = false) : ChoiceGrant(ChoiceId, Prompt, Count)
+{
+    public bool Offers(WeaponDefinition weapon) => weapon.Mastery is not null && weapon.WeaponKind is null && (!MeleeOnly || !weapon.Ranged);
+}

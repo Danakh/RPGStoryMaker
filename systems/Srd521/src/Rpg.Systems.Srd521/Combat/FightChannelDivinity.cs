@@ -59,18 +59,6 @@ public sealed partial class Fight
     /// <summary>Null when Turn Undead can be used now (an Undead enemy within 30 feet).</summary>
     public LocalizedText? CanTurnUndead() => Try(() => PrepareChannel(null, spark: false));
 
-    private static LocalizedText? Try(Action action)
-    {
-        try
-        {
-            action();
-            return null;
-        }
-        catch (LocalizedException ex)
-        {
-            return ex.Text;
-        }
-    }
 
     /// <summary>Within 30 feet of the player character: in melee or near.</summary>
     private static bool Within30Feet(Combatant enemy) => enemy.Range is CombatRange.Melee or CombatRange.Near;

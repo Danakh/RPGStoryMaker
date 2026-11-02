@@ -48,6 +48,11 @@ public static class CombatTactics
     private static void AttackAsBestAsPossible(Fight fight)
     {
         var pc = fight.Player;
+        // Barbarian: Rage first, then Reckless Attack while not Bloodied.
+        if (fight.CanRage() is null)
+            fight.Rage();
+        if (!pc.Bloodied && fight.CanRecklessAttack() is null && fight.Enemies.Any(e => !e.Dead && e.Range != CombatRange.Far))
+            fight.RecklessAttack();
         if (pc.Bloodied && !pc.BonusActionUsed && fight.RemainingSecondWinds > 0)
             fight.SecondWind();
         // Healing Word (Bonus Action) when Bloodied, else Mass Healing Word.
@@ -115,6 +120,8 @@ public static class CombatTactics
             if (extra.Option is not null)
                 fight.LightExtraAttack(extra.Option.Id, extra.Target.Id);
         }
+        if (!fight.IsOver && fight.CanExtendRage() is null)
+            fight.ExtendRage();
         if (!fight.IsOver)
             fight.EndTurn();
     }

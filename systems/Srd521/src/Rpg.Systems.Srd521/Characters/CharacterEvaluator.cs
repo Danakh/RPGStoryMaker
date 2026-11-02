@@ -190,7 +190,8 @@ public static class CharacterEvaluator
         stats.EquippedShield = shields.FirstOrDefault();
         stats.ArmorClass = ComputeArmorClass(stats, walker.ArmoredArmorClassBonuses);
 
-        stats.Speed = walker.SpeedOverride ?? stats.Species.Speed;
+        stats.Speed = (walker.SpeedOverride ?? stats.Species.Speed)
+            + walker.SpeedBonuses.Where(b => !b.NoHeavyArmor || stats.EquippedArmor?.Category != ArmorCategory.Heavy).Sum(b => b.Feet);
         if (stats.EquippedArmor is { StrengthRequirement: { } required } heavy && stats.Abilities.Strength < required)
         {
             stats.Speed -= 10;
@@ -228,6 +229,13 @@ public static class CharacterEvaluator
         {
             parts.Add(new D20Modifier(new("Armure du mage", "Mage Armor"), 13));
             parts.Add(new D20Modifier(dexLabel, dex));
+        }
+        else if (stats.UnarmoredDefense is ({ } unarmored, var source) && (unarmored.Shield || stats.EquippedShield is null))
+        {
+            // Unarmored Defense: 10 + Dexterity + Constitution (Barbarian) or Wisdom (Monk).
+            parts.Add(new D20Modifier(source, 10));
+            parts.Add(new D20Modifier(dexLabel, dex));
+            parts.Add(new D20Modifier(RulesText.Abbreviation(unarmored.Ability), stats.AbilityModifier(unarmored.Ability)));
         }
         else
         {
@@ -268,6 +276,7 @@ public static class CharacterEvaluator
         public List<PendingChoice> Pending { get; } = [];
         public int HitPointsPerLevel { get; private set; }
         public int? SpeedOverride { get; private set; }
+        public List<SpeedBonusGrant> SpeedBonuses { get; } = [];
         public List<(int Bonus, LocalizedText Source)> ArmoredArmorClassBonuses { get; } = [];
         /// <summary>Ability score increases of feats (Ability Score Improvement…), on top of the background's.</summary>
         public Dictionary<Ability, int> AbilityIncreases { get; } = [];
@@ -447,6 +456,25 @@ public static class CharacterEvaluator
                 case MemorizeSpellGrant:
                     stats.MemorizeSpellSource ??= source;
                     break;
+                case RageGrant g:
+                    stats.Rage = new LimitedUse(CharacterStats.RageId, source, g.UsesAt(sheet.Level), g.ShortRestRecovery);
+                    stats.RageDamage = g.DamageAt(sheet.Level);
+                    break;
+                case UnarmoredDefenseGrant g:
+                    stats.UnarmoredDefense ??= (g, source);
+                    break;
+                case SaveAdvantageGrant g:
+                    stats.SaveAdvantages.TryAdd(g.Ability, source);
+                    break;
+                case RecklessAttackGrant:
+                    stats.RecklessAttackSource ??= source;
+                    break;
+                case SpeedBonusGrant g:
+                    SpeedBonuses.Add(g);
+                    break;
+                case FrenzyGrant:
+                    stats.FrenzySource ??= new LocalizedText("Frénésie", "Frenzy");
+                    break;
                 case AlwaysPreparedSpellsGrant g:
                     // Added once every other spell is known: a spell already prepared is not added twice.
                     _alwaysPrepared.Add((g, source));
@@ -610,7 +638,7 @@ public static class CharacterEvaluator
                 case WeaponMasteryChoiceGrant g:
                     foreach (var id in selection)
                     {
-                        if (!catalog.Items.TryGetValue(id, out var item) || item is not WeaponDefinition { Mastery: not null, WeaponKind: null } weapon || !stats.IsProficientWith(weapon))
+                        if (!catalog.Items.TryGetValue(id, out var item) || item is not WeaponDefinition weapon || !g.Offers(weapon) || !stats.IsProficientWith(weapon))
                             Error(g, source, _ => $"arme non autorisée « {id} »", _ => $"weapon not allowed \"{id}\"");
                         else
                             stats.WeaponMasteries.Add(id);
@@ -743,9 +771,9 @@ public static class CharacterEvaluator
                     catalog.Languages.Values
                         .Where(l => (!g.StandardOnly || !l.Rare) && !stats.Languages.Contains(l.Id))
                         .Select(l => new ChoiceOptionView(l.Id, l.Name))),
-                WeaponMasteryChoiceGrant => (PendingChoiceKind.WeaponMastery,
+                WeaponMasteryChoiceGrant g => (PendingChoiceKind.WeaponMastery,
                     catalog.ItemsOf<WeaponDefinition>()
-                        .Where(w => w.Mastery is not null && w.WeaponKind is null && stats.IsProficientWith(w) && !stats.WeaponMasteries.Contains(w.Id))
+                        .Where(w => g.Offers(w) && stats.IsProficientWith(w) && !stats.WeaponMasteries.Contains(w.Id))
                         .Select(w => new ChoiceOptionView(w.Id, w.Name, RulesText.Name(w.Mastery!.Value)))),
                 AbilityScoreIncreaseChoiceGrant g => (PendingChoiceKind.AbilityScoreIncrease,
                     g.Abilities.Where(a => Score(a) < g.Maximum)

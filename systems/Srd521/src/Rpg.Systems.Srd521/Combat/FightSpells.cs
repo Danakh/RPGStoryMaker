@@ -67,6 +67,8 @@ public sealed partial class Fight
         var pc = Current;
         if (!pc.IsPlayer)
             throw new LocalizedException("Seul le personnage lance des sorts.", "Only the character casts spells.");
+        if (pc.Raging)
+            throw new LocalizedException("Impossible de lancer un sort en Rage.", "Cannot cast spells while raging.");
         var spell = Spellcasting.Find(_catalog, spellId)
             ?? throw new LocalizedException($"Sort inconnu : « {spellId} ».", $"Unknown spell: \"{spellId}\".");
         if (spell.CastingTime is SpellCastingTime.Reaction or SpellCastingTime.Minute or SpellCastingTime.TenMinutes)

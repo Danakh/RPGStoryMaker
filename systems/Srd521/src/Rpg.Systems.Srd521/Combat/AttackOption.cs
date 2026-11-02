@@ -34,6 +34,8 @@ public sealed record AttackOption
 
     /// <summary>Mastery property the attacker can use with this weapon.</summary>
     public WeaponMastery? Mastery { get; init; }
+    /// <summary>Ability of a player character's weapon attack or Unarmed Strike (Rage Damage, Reckless Attack); null otherwise.</summary>
+    public Ability? Ability { get; init; }
     /// <summary>Ability modifier used for the attack (Graze damage, Topple DC); 0 for monsters.</summary>
     public int AbilityModifier { get; init; }
     public int ProficiencyBonus { get; init; }
@@ -160,6 +162,7 @@ public static class AttackOptions
             BuildTest = () => stats().BuildTest(new D20TestSpec(D20TestKind.AttackRoll, Ability.Strength)).AddModifier(RulesText.ProficiencyBonus, current.ProficiencyBonus),
             DamageBonus = 1 + strength,
             DamageType = DamageType.Bludgeoning,
+            Ability = Abilities.Ability.Strength,
             AbilityModifier = strength,
             ProficiencyBonus = current.ProficiencyBonus,
         });
@@ -209,6 +212,7 @@ public static class AttackOptions
             DamageBonus = flat + modifier,
             DamageType = weapon.DamageType,
             Mastery = current.WeaponMasteries.Contains(weapon.Kind) ? weapon.Mastery : null,
+            Ability = ability,
             AbilityModifier = modifier,
             ProficiencyBonus = current.ProficiencyBonus,
             FinesseOrRanged = weapon.Ranged || weapon.Has(WeaponProperty.Finesse),
