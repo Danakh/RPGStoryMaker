@@ -245,6 +245,10 @@ public sealed class Srd521CharacterCreator(Srd521GameRules rules, CharacterRepos
                     updated = sheet with { AbilityIncreases = Increases(replay, sheet, choice, options) };
                     break;
 
+                case PendingChoiceKind.AbilityScoreIncrease:
+                    updated = sheet.WithChoice(choice.ChoiceId, ScoreIncrease(replay, sheet, choice, options));
+                    break;
+
                 default:
                     if (options.Count == 0)
                         throw new LocalizedException(LocalizedText.Create(l => l.Pick($"Aucune option disponible pour : {choice.Prompt[l]}.", $"No option available for: {choice.Prompt[l]}.")));
@@ -297,6 +301,42 @@ public sealed class Srd521CharacterCreator(Srd521GameRules rules, CharacterRepos
             },
             answer => answer.Count == 1 && answer[0] != plusTwo && options.Any(o => o.Id == answer[0]) ? answer[0] : null, sheet: sheet);
         return new Dictionary<Ability, int> { [Enum.Parse<Ability>(plusTwo)] = 2, [Enum.Parse<Ability>(plusOne)] = 1 };
+    }
+
+    /// <summary>
+    /// An Ability Score Improvement (2 points: +2 to one ability or +1 to two) or a single +1 (Grappler): one ability id per
+    /// point. The options' descriptions are the current scores; an ability at the maximum is not offered.
+    /// </summary>
+    private static List<string> ScoreIncrease(Replay replay, CharacterSheet sheet, PendingChoice choice, List<CreationOption> options)
+    {
+        if (options.Count == 0)
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"Aucune option disponible pour : {choice.Prompt[l]}.", $"No option available for: {choice.Prompt[l]}.")));
+        var current = LocalizedText.Create(l => l.Pick("Valeurs actuelles : ", "Current scores: ")
+            + string.Join(", ", options.Select(o => $"{RulesText.Abbreviation(Enum.Parse<Ability>(o.Id))[l]} {o.Description?[l]}")) + l.Pick(" (20 au maximum).", " (20 at most)."));
+        Func<IReadOnlyList<string>, string?> one(IReadOnlyList<CreationOption> among) =>
+            answer => answer.Count == 1 && among.Any(o => o.Id == answer[0]) ? answer[0] : null;
+
+        if (choice.Count == 1)
+            return [replay.Ask(new CreationQuestion(choice.Source, choice.Prompt, CreationInputKind.Choice) { Options = options, Help = current }, one(options), sheet: sheet)];
+
+        // +2 only to an ability that stays at 20 or less.
+        var plusTwoOptions = options.Where(o => int.TryParse(o.Description?.English, out int score) && score <= 18).ToList();
+        var patterns = new List<CreationOption>();
+        if (plusTwoOptions.Count > 0)
+            patterns.Add(new("2", T("+2 à une caractéristique", "+2 to one ability score")));
+        if (options.Count > 1)
+            patterns.Add(new("1-1", T("+1 à deux caractéristiques", "+1 to two ability scores")));
+        var pattern = replay.Ask(new CreationQuestion(choice.Source, choice.Prompt, CreationInputKind.Choice) { Options = patterns, Help = current }, one(patterns), sheet: sheet);
+        if (pattern == "2")
+        {
+            var ability = replay.Ask(new CreationQuestion(choice.Source, T("Caractéristique recevant +2", "Ability receiving +2"), CreationInputKind.Choice) { Options = plusTwoOptions, Help = current },
+                one(plusTwoOptions), sheet: sheet);
+            return [ability, ability];
+        }
+        var pair = replay.Ask(new CreationQuestion(choice.Source, T("Caractéristiques recevant +1", "Abilities receiving +1"), CreationInputKind.MultiChoice) { Options = options, Count = 2, Help = current },
+            answer => answer.Count == 2 && answer[0] != answer[1] && answer.All(a => options.Any(o => o.Id == a)) ? answer.ToList() : null,
+            T("Choisissez deux caractéristiques différentes.", "Choose two different abilities."), sheet: sheet);
+        return pair;
     }
 
     private static TItem Choose<TItem>(Replay replay, LocalizedText section, LocalizedText prompt, IReadOnlyList<TItem> items,

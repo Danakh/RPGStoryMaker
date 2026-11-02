@@ -55,5 +55,10 @@ public sealed record FeatDefinition
     public required string Category { get; init; }
     public required LocalizedText Description { get; init; }
     public bool Repeatable { get; init; }
+    /// <summary>Prerequisite: character level (general feats: 4).</summary>
+    public int MinimumLevel { get; init; }
+    /// <summary>Prerequisite: one of these abilities at <see cref="MinimumScore"/> or more (Grappler: Strength or Dexterity 13+).</summary>
+    public IReadOnlyList<Ability> PrerequisiteAbilities { get; init; } = [];
+    public int MinimumScore { get; init; }
     public IReadOnlyList<Grant> Grants { get; init; } = [];
 }

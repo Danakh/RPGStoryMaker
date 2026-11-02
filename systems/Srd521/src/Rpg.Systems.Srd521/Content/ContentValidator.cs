@@ -53,8 +53,11 @@ public static class ContentValidator
                     case FeatGrant g when !catalog.Feats.ContainsKey(g.FeatId):
                         errors.Add($"{context}: unknown feat \"{g.FeatId}\".");
                         break;
-                    case FeatChoiceGrant g when !catalog.Feats.Values.Any(f => f.Category == g.Category):
-                        errors.Add($"{context}: no feat of category \"{g.Category}\".");
+                    case FeatChoiceGrant g:
+                        if (g.AllowedCategories.Count == 0)
+                            errors.Add($"{context}: {g.ChoiceId} has no feat category.");
+                        foreach (var category in g.AllowedCategories.Where(c => !catalog.Feats.Values.Any(f => f.Category == c)))
+                            errors.Add($"{context}: no feat of category \"{category}\".");
                         break;
                     case OptionChoiceGrant g:
                         if (g.Options.Count < g.Count)

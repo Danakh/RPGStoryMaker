@@ -15,8 +15,8 @@ public static class Advancement
     public static IReadOnlyList<int> ExperienceThresholds { get; } =
         [0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000, 85000, 100000, 120000, 140000, 165000, 195000, 225000, 265000, 305000, 355000];
 
-    /// <summary>Highest level supported by the content (class features of levels 1 to 3).</summary>
-    public const int MaxLevel = 3;
+    /// <summary>Highest level supported by the content (class features of levels 1 to 4).</summary>
+    public const int MaxLevel = 4;
 
     /// <summary>The level <paramref name="experience"/> gives, ignoring <see cref="MaxLevel"/>.</summary>
     public static int LevelFor(int experience) => ExperienceThresholds.Count(t => experience >= t);

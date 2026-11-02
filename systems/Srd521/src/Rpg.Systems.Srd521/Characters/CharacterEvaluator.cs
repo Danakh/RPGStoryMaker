@@ -18,6 +18,7 @@ public enum PendingChoiceKind
     WeaponMastery,
     Spells,
     SpellcastingAbility,
+    AbilityScoreIncrease,
 }
 
 public sealed record ChoiceOptionView(string Id, LocalizedText Name, LocalizedText? Description = null);
@@ -96,7 +97,7 @@ public static class CharacterEvaluator
 
         var pending = walker.Pending;
         ResolveSize(sheet, species, stats, pending, errors);
-        ResolveAbilityScores(sheet, background, stats, pending, errors);
+        ResolveAbilityScores(sheet, background, stats, pending, errors, walker.AbilityIncreases);
         ComputeDerived(sheet, catalog, stats, walker, errors);
 
         return new CharacterEvaluation { Stats = stats, PendingChoices = pending, Errors = errors };
@@ -123,7 +124,8 @@ public static class CharacterEvaluator
             species.Sizes.Select(s => new ChoiceOptionView(s.ToString(), RulesText.Name(s))).ToList(), species.Name));
     }
 
-    private static void ResolveAbilityScores(CharacterSheet sheet, BackgroundDefinition background, CharacterStats stats, List<PendingChoice> pending, List<LocalizedText> errors)
+    private static void ResolveAbilityScores(CharacterSheet sheet, BackgroundDefinition background, CharacterStats stats, List<PendingChoice> pending, List<LocalizedText> errors,
+        IReadOnlyDictionary<Ability, int> featIncreases)
     {
         var increases = sheet.AbilityIncreases.Where(kv => kv.Value != 0).ToDictionary();
         if (increases.Count == 0)
@@ -145,7 +147,7 @@ public static class CharacterEvaluator
                              "Ability score increases must be +2/+1 or +1/+1/+1."));
         }
 
-        stats.Abilities = sheet.BaseAbilityScores.Add(increases);
+        stats.Abilities = sheet.BaseAbilityScores.Add(increases).Add(featIncreases);
         foreach (var ability in AbilityScores.All)
         {
             int score = stats.Abilities[ability];
@@ -265,6 +267,17 @@ public static class CharacterEvaluator
         public int HitPointsPerLevel { get; private set; }
         public int? SpeedOverride { get; private set; }
         public List<(int Bonus, LocalizedText Source)> ArmoredArmorClassBonuses { get; } = [];
+        /// <summary>Ability score increases of feats (Ability Score Improvement…), on top of the background's.</summary>
+        public Dictionary<Ability, int> AbilityIncreases { get; } = [];
+
+        /// <summary>An ability score as walked so far: generation, background, feats processed before.</summary>
+        private int Score(Ability ability) =>
+            sheet.BaseAbilityScores[ability] + sheet.AbilityIncreases.GetValueOrDefault(ability) + AbilityIncreases.GetValueOrDefault(ability);
+
+        /// <summary>Whether the character meets the prerequisites of <paramref name="feat"/> (level, ability score).</summary>
+        private bool Qualifies(FeatDefinition feat) =>
+            sheet.Level >= feat.MinimumLevel
+            && (feat.PrerequisiteAbilities.Count == 0 || feat.PrerequisiteAbilities.Any(a => Score(a) >= feat.MinimumScore));
 
         public void Process(IEnumerable<Grant> grants, LocalizedText source)
         {
@@ -272,7 +285,8 @@ public static class CharacterEvaluator
                 Process(grant, source);
         }
 
-        public void ProcessFeat(string featId, LocalizedText source)
+        /// <param name="scope">Prefix of the feat's choice ids (see <see cref="FeatChoiceGrant.Scoped"/>).</param>
+        public void ProcessFeat(string featId, LocalizedText source, string? scope = null)
         {
             if (!catalog.Feats.TryGetValue(featId, out var feat))
             {
@@ -286,8 +300,27 @@ public static class CharacterEvaluator
             }
             stats.Feats.Add(featId);
             stats.Features.Add(new FeatureEntry(feat.Name, feat.Description, source));
-            Process(feat.Grants, feat.Name);
+            Process(scope is null ? feat.Grants : feat.Grants.Select(g => Scope(g, scope)), feat.Name);
         }
+
+        /// <summary>The grant with its choice ids (and references to choice ids) prefixed by <paramref name="scope"/>.</summary>
+        private static Grant Scope(Grant grant, string scope) => grant switch
+        {
+            SpellChoiceGrant g => g with
+            {
+                ChoiceId = scope + g.ChoiceId,
+                FromChoice = g.FromChoice is null ? null : scope + g.FromChoice,
+                AbilityChoiceId = g.AbilityChoiceId is null ? null : scope + g.AbilityChoiceId,
+            },
+            OptionChoiceGrant g => g with
+            {
+                ChoiceId = scope + g.ChoiceId,
+                Options = g.Options.Select(o => o with { Grants = o.Grants.Select(x => Scope(x, scope)).ToList() }).ToList(),
+            },
+            ChoiceGrant g => g with { ChoiceId = scope + g.ChoiceId },
+            KnownSpellGrant g => g with { AbilityChoiceId = scope + g.AbilityChoiceId },
+            _ => grant,
+        };
 
         private void Process(Grant grant, LocalizedText source)
         {
@@ -361,7 +394,7 @@ public static class CharacterEvaluator
                     stats.SneakAttack = new FeatureDice((sheet.Level + 1) / 2, source);
                     break;
                 case SecondWindGrant g:
-                    stats.SecondWind = new LimitedUse(CharacterStats.SecondWindId, source, g.Uses, g.ShortRestRecovery);
+                    stats.SecondWind = new LimitedUse(CharacterStats.SecondWindId, source, g.UsesAt(sheet.Level), g.ShortRestRecovery);
                     break;
                 case ActionSurgeGrant g:
                     stats.ActionSurge = new LimitedUse(CharacterStats.ActionSurgeId, source, g.Uses, g.Uses);
@@ -446,7 +479,8 @@ public static class CharacterEvaluator
 
         private void ApplyChoice(ChoiceGrant grant, IReadOnlyList<string> selection, LocalizedText source)
         {
-            if (selection.Count != grant.Count || selection.Distinct().Count() != selection.Count)
+            // Ability score increases list one ability per point: the same one twice is +2.
+            if (selection.Count != grant.Count || (grant is not AbilityScoreIncreaseChoiceGrant && selection.Distinct().Count() != selection.Count))
             {
                 Error(grant, source,
                     _ => $"{grant.Count} choix distinct(s) attendu(s), {selection.Count} fourni(s)",
@@ -467,10 +501,24 @@ public static class CharacterEvaluator
                     break;
 
                 case FeatChoiceGrant g:
-                    if (!catalog.Feats.TryGetValue(selection[0], out var feat) || feat.Category != g.Category)
+                    if (!catalog.Feats.TryGetValue(selection[0], out var feat) || !g.AllowedCategories.Contains(feat.Category))
                         Error(g, source, _ => $"don non autorisé « {selection[0]} »", _ => $"feat not allowed \"{selection[0]}\"");
+                    else if (!Qualifies(feat))
+                        Error(g, source, l => $"conditions du don {feat.Name[l]} non remplies", l => $"prerequisites of the {feat.Name[l]} feat not met");
                     else
-                        ProcessFeat(feat.Id, source);
+                        ProcessFeat(feat.Id, source, g.Scoped ? g.ChoiceId + "/" : null);
+                    break;
+
+                case AbilityScoreIncreaseChoiceGrant g:
+                    foreach (var id in selection)
+                    {
+                        if (!Enum.TryParse<Ability>(id, out var ability) || !g.Abilities.Contains(ability))
+                            Error(g, source, _ => $"caractéristique non autorisée « {id} »", _ => $"ability not allowed \"{id}\"");
+                        else if (Score(ability) >= g.Maximum)
+                            Error(g, source, l => $"{RulesText.Name(ability)[l]} ne peut pas dépasser {g.Maximum}", l => $"{RulesText.Name(ability)[l]} cannot go above {g.Maximum}");
+                        else
+                            AbilityIncreases[ability] = AbilityIncreases.GetValueOrDefault(ability) + 1;
+                    }
                     break;
 
                 case OptionChoiceGrant g:
@@ -667,7 +715,7 @@ public static class CharacterEvaluator
                         .Select(s => new ChoiceOptionView(s.ToString(), RulesText.Name(s)))),
                 FeatChoiceGrant g => (PendingChoiceKind.Feat,
                     catalog.Feats.Values
-                        .Where(f => f.Category == g.Category && (f.Repeatable || !stats.Feats.Contains(f.Id)))
+                        .Where(f => g.AllowedCategories.Contains(f.Category) && (f.Repeatable || !stats.Feats.Contains(f.Id)) && Qualifies(f))
                         .Select(f => new ChoiceOptionView(f.Id, f.Name, f.Description))),
                 OptionChoiceGrant g => (PendingChoiceKind.Option,
                     g.Options.Select(o => new ChoiceOptionView(o.Id, o.Name, o.Description))),
@@ -679,6 +727,9 @@ public static class CharacterEvaluator
                     catalog.ItemsOf<WeaponDefinition>()
                         .Where(w => w.Mastery is not null && w.WeaponKind is null && stats.IsProficientWith(w) && !stats.WeaponMasteries.Contains(w.Id))
                         .Select(w => new ChoiceOptionView(w.Id, w.Name, RulesText.Name(w.Mastery!.Value)))),
+                AbilityScoreIncreaseChoiceGrant g => (PendingChoiceKind.AbilityScoreIncrease,
+                    g.Abilities.Where(a => Score(a) < g.Maximum)
+                        .Select(a => new ChoiceOptionView(a.ToString(), RulesText.Name(a), LocalizedText.Invariant(Score(a).ToString())))),
                 SpellcastingAbilityChoiceGrant g => (PendingChoiceKind.SpellcastingAbility,
                     g.From.Select(a => new ChoiceOptionView(a.ToString(), RulesText.Name(a)))),
                 SpellChoiceGrant g => (PendingChoiceKind.Spells,

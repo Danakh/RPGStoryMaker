@@ -66,7 +66,7 @@
     "grants": [ { "kind": "savageAttacker" } ]
   },
   {
-    "id": "skilled", "category": "origin",
+    "id": "skilled", "category": "origin", "repeatable": true,
     "name": { "en": "Skilled", "fr": "Doué" },
     "description": {
       "en": "You gain proficiency in any combination of three skills or tools of your choice.",
@@ -75,6 +75,31 @@
     "grants": [
       { "kind": "skillChoice", "choiceId": "feat.skilled.skills", "count": 3, "from": [],
         "prompt": { "en": "Skilled: choose three skills", "fr": "Doué : choisissez trois compétences" } }
+    ]
+  },
+
+  {
+    "id": "ability-score-improvement", "category": "general", "repeatable": true, "minimumLevel": 4,
+    "name": { "en": "Ability Score Improvement", "fr": "Amélioration de caractéristique" },
+    "description": {
+      "en": "Prerequisite: Level 4+. Increase one ability score of your choice by 2, or increase two ability scores of your choice by 1. This feat can’t increase an ability score above 20.",
+      "fr": "Prérequis : niveau 4 ou supérieur. Augmentez de 2 la valeur de caractéristique de votre choix, ou augmentez de 1 deux valeurs de caractéristique de votre choix. Ce don ne peut pas porter une valeur de caractéristique au-delà de 20."
+    },
+    "grants": [
+      { "kind": "abilityScoreIncreaseChoice", "choiceId": "feat.abilityScoreImprovement.increases", "count": 2,
+        "prompt": { "en": "Ability Score Improvement: +2 to one ability score, or +1 to two", "fr": "Amélioration de caractéristique : +2 à une valeur de caractéristique, ou +1 à deux" } }
+    ]
+  },
+  {
+    "id": "grappler", "category": "general", "minimumLevel": 4, "prerequisiteAbilities": ["strength", "dexterity"], "minimumScore": 13,
+    "name": { "en": "Grappler", "fr": "Empoigneur" },
+    "description": {
+      "en": "Prerequisite: Level 4+, Strength or Dexterity 13+. Ability Score Increase: increase your Strength or Dexterity score by 1, to a maximum of 20. Punch and Grab: when you hit a creature with an Unarmed Strike as part of the Attack action on your turn, you can use both the Damage and the Grapple option, once per turn. Attack Advantage: you have Advantage on attack rolls against a creature Grappled by you. Fast Wrestler: you don’t have to spend extra movement to move a creature Grappled by you if the creature is your size or smaller.",
+      "fr": "Prérequis : niveau 4 ou supérieur, Force ou Dextérité 13 ou plus. Augmentation de caractéristique : votre valeur de Force ou de Dextérité augmente de 1, jusqu’à un maximum de 20. Frappe et empoignade : lorsque vous touchez une créature avec une attaque à mains nues dans le cadre de l’action Attaque à votre tour, vous pouvez recourir simultanément aux options Dégâts et Lutte, une seule fois par tour. Attaque avec avantage : vous avez l’Avantage aux jets d’attaque contre une créature à laquelle vous imposez l’état Agrippé. Lutteur rapide : votre Vitesse n’est pas réduite de moitié lorsque vous déplacez une créature à laquelle vous imposez l’état Agrippé, à condition que cette créature soit de votre taille ou d’une catégorie inférieure."
+    },
+    "grants": [
+      { "kind": "abilityScoreIncreaseChoice", "choiceId": "feat.grappler.increase", "count": 1, "from": ["strength", "dexterity"],
+        "prompt": { "en": "Grappler: +1 to Strength or Dexterity", "fr": "Empoigneur : +1 en Force ou en Dextérité" } }
     ]
   },
 

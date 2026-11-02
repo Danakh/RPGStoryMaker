@@ -56,6 +56,7 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(AlwaysPreparedSpellsGrant), "alwaysPreparedSpells")]
 [JsonDerivedType(typeof(PreserveLifeGrant), "preserveLife")]
 [JsonDerivedType(typeof(PotentCantripGrant), "potentCantrip")]
+[JsonDerivedType(typeof(AbilityScoreIncreaseChoiceGrant), "abilityScoreIncreaseChoice")]
 public abstract record Grant;
 
 public sealed record SkillProficiencyGrant(IReadOnlyList<Skill> Skills) : Grant;
@@ -120,7 +121,11 @@ public sealed record SavageAttackerGrant : Grant;
 /// Fighter Second Wind: Bonus Action, regain 1d10 + Fighter level HP; <see cref="Uses"/> per Long Rest,
 /// <see cref="ShortRestRecovery"/> expended uses regained on a Short Rest.
 /// </summary>
-public sealed record SecondWindGrant(int Uses, int ShortRestRecovery = 0) : Grant;
+/// <param name="UsesByLevel">Uses by character level ([level - 1], the last one applies to higher levels), instead of <see cref="Uses"/>.</param>
+public sealed record SecondWindGrant(int Uses, int ShortRestRecovery = 0, IReadOnlyList<int>? UsesByLevel = null) : Grant
+{
+    public int UsesAt(int level) => UsesByLevel is { Count: > 0 } table ? table[Math.Clamp(level, 1, table.Count) - 1] : Uses;
+}
 
 /// <summary>
 /// Class Spellcasting: <see cref="Ability"/> for the spells of <see cref="List"/> chosen through <see cref="SpellChoiceGrant"/>s
@@ -184,8 +189,27 @@ public sealed record SkillChoiceGrant(string ChoiceId, LocalizedText Prompt, int
 /// <summary>Choose skills (among those the character is proficient in, and in <see cref="From"/> when given) to gain Expertise.</summary>
 public sealed record ExpertiseChoiceGrant(string ChoiceId, LocalizedText Prompt, int Count, IReadOnlyList<Skill>? From = null) : ChoiceGrant(ChoiceId, Prompt, Count);
 
-/// <summary>Choose a feat of a given category ("origin", "fightingStyle").</summary>
-public sealed record FeatChoiceGrant(string ChoiceId, LocalizedText Prompt, string Category) : ChoiceGrant(ChoiceId, Prompt, 1);
+/// <summary>Choose a feat of a given category ("origin", "fightingStyle") or of several (<see cref="Categories"/>).</summary>
+/// <param name="Scoped">
+/// The choices of the chosen feat are stored under "<see cref="ChoiceGrant.ChoiceId"/>/&lt;the feat's choice id&gt;", so that a
+/// repeatable feat (Ability Score Improvement, Skilled) can be taken again by another feat choice (Ability Score Improvement feature).
+/// </param>
+public sealed record FeatChoiceGrant(string ChoiceId, LocalizedText Prompt, string? Category = null, IReadOnlyList<string>? Categories = null, bool Scoped = false)
+    : ChoiceGrant(ChoiceId, Prompt, 1)
+{
+    public IReadOnlyList<string> AllowedCategories => Categories ?? (Category is null ? [] : [Category]);
+}
+
+/// <summary>
+/// Increase ability scores by <see cref="ChoiceGrant.Count"/> points in all (Ability Score Improvement: 2, as +2 to one or +1 to
+/// two; Grappler: 1), among <see cref="From"/> (null = any), without going above <see cref="Maximum"/>. The selection lists one
+/// ability per point (the same ability twice = +2).
+/// </summary>
+public sealed record AbilityScoreIncreaseChoiceGrant(string ChoiceId, LocalizedText Prompt, int Count, IReadOnlyList<Ability>? From = null, int Maximum = 20)
+    : ChoiceGrant(ChoiceId, Prompt, Count)
+{
+    public IReadOnlyList<Ability> Abilities => From ?? AbilityScores.All;
+}
 
 /// <summary>Choose among named options, each bringing its own grants (Elven Lineage, Divine Order, gaming set…).</summary>
 public sealed record OptionChoiceGrant(string ChoiceId, LocalizedText Prompt, int Count, IReadOnlyList<ChoiceOption> Options) : ChoiceGrant(ChoiceId, Prompt, Count);

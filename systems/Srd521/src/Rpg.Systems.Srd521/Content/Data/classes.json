@@ -20,7 +20,7 @@
       { "level": 1, "feature": { "id": "second-wind",
         "name": { "en": "Second Wind", "fr": "Second souffle" },
         "description": { "en": "As a Bonus Action, you regain Hit Points equal to 1d10 plus your Fighter level. Two uses; you regain one on a Short Rest and all on a Long Rest.", "fr": "Par une action Bonus, vous récupérez des points de vie égaux à 1d10 + votre niveau de Guerrier. Deux utilisations ; vous en regagnez une en terminant un Repos court et tout le quota en terminant un Repos long." },
-        "grants": [ { "kind": "secondWind", "uses": 2, "shortRestRecovery": 1 } ] } },
+        "grants": [ { "kind": "secondWind", "uses": 2, "shortRestRecovery": 1, "usesByLevel": [2, 2, 2, 3] } ] } },
       { "level": 1, "feature": { "id": "weapon-mastery",
         "name": { "en": "Weapon Mastery", "fr": "Bottes d’arme" },
         "description": { "en": "You can use the mastery properties of three kinds of Simple or Martial weapons of your choice. Whenever you finish a Long Rest, you can change one of those choices.", "fr": "Vous pouvez recourir à la botte de trois types d’arme courante ou de guerre de votre choix. Chaque fois que vous terminez un Repos long, vous pouvez changer l’un de ces choix." },
@@ -43,7 +43,17 @@
             { "id": "champion", "name": { "en": "Champion", "fr": "Champion" },
               "description": { "en": "Improved Critical: your attack rolls with weapons and Unarmed Strikes can score a Critical Hit on a roll of 19 or 20 on the d20. Remarkable Athlete: you have Advantage on Initiative rolls and Strength (Athletics) checks; in addition, immediately after you score a Critical Hit, you can move up to half your Speed without provoking Opportunity Attacks.", "fr": "Critique amélioré : vos jets d’attaque avec des armes et à mains nues obtiennent un Coup critique sur un résultat de 19 ou 20 sur le d20. Athlète accompli : vous avez l’Avantage aux jets d’Initiative et aux tests de Force (Athlétisme) ; de plus, aussitôt après avoir obtenu un Coup critique, vous pouvez vous déplacer à concurrence de la moitié de votre Vitesse sans provoquer d’attaques d’Opportunité." },
               "grants": [ { "kind": "improvedCritical", "minimum": 19 }, { "kind": "remarkableAthlete" } ] }
-          ] } ] } }
+          ] } ] } },
+      { "level": 4, "feature": { "id": "ability-score-improvement",
+        "name": { "en": "Ability Score Improvement", "fr": "Amélioration de caractéristique" },
+        "description": { "en": "You gain the Ability Score Improvement feat or another feat of your choice for which you qualify. You gain this feature again at Fighter levels 6, 8, 12, 14, and 16.", "fr": "Vous recevez le don Amélioration de caractéristique ou un autre don de votre choix pour lequel vous remplissez les conditions. Vous recevez de nouveau cette aptitude aux niveaux de Guerrier 6, 8, 12, 14 et 16." },
+        "grants": [ { "kind": "featChoice", "choiceId": "class.fighter.feat4", "categories": ["general", "origin", "fightingStyle"], "scoped": true,
+          "prompt": { "en": "Level 4: choose a feat (Ability Score Improvement or another)", "fr": "Niveau 4 : choisissez un don (Amélioration de caractéristique ou un autre)" } } ] } },
+      { "level": 4, "feature": { "id": "fighter-4",
+        "name": { "en": "Fighter level 4", "fr": "Guerrier niveau 4" },
+        "description": { "en": "Second Wind: three uses. Weapon Mastery: you can use the mastery properties of four kinds of weapons.", "fr": "Second souffle : trois utilisations. Bottes d’arme : vous pouvez recourir à la botte de quatre types d’arme." },
+        "grants": [ { "kind": "weaponMasteryChoice", "choiceId": "class.fighter.weaponMastery4", "count": 1,
+          "prompt": { "en": "Weapon Mastery: choose a fourth kind of weapon", "fr": "Bottes d’arme : choisissez un quatrième type d’arme" } } ] } }
     ],
     "equipment": [
       { "id": "A", "gold": "4 gp", "items": [
@@ -108,7 +118,12 @@
             { "id": "thief", "name": { "en": "Thief", "fr": "Voleur" },
               "description": { "en": "Fast Hands: as a Bonus Action, you can make a Dexterity (Sleight of Hand) check to pick a lock or disarm a trap with Thieves’ Tools or to pick a pocket, or take the Utilize action, or the Magic action to use a magic item that requires that action. Second-Story Work: you gain a Climb Speed equal to your Speed, and you can determine your jump distance using your Dexterity rather than your Strength.", "fr": "Mains lestes : par une action Bonus, vous effectuez un test de Dextérité (Escamotage) pour crocheter une serrure, désamorcer un piège avec les outils de voleur ou faire les poches, ou l’action Utilisation, ou l’action Magie pour utiliser un objet magique qui la nécessite. Monte-en-l’air : vous recevez une Vitesse d’escalade égale à votre Vitesse et vous pouvez déterminer votre distance de saut en utilisant votre Dextérité plutôt que votre Force." },
               "grants": [] }
-          ] } ] } }
+          ] } ] } },
+      { "level": 4, "feature": { "id": "ability-score-improvement",
+        "name": { "en": "Ability Score Improvement", "fr": "Amélioration de caractéristique" },
+        "description": { "en": "You gain the Ability Score Improvement feat or another feat of your choice for which you qualify. You gain this feature again at Rogue levels 8, 10, 12, and 16.", "fr": "Vous recevez le don Amélioration de caractéristique ou un autre don de votre choix pour lequel vous remplissez les conditions. Vous recevez de nouveau cette aptitude aux niveaux de Roublard 8, 10, 12 et 16." },
+        "grants": [ { "kind": "featChoice", "choiceId": "class.rogue.feat4", "categories": ["general", "origin"], "scoped": true,
+          "prompt": { "en": "Level 4: choose a feat (Ability Score Improvement or another)", "fr": "Niveau 4 : choisissez un don (Amélioration de caractéristique ou un autre)" } } ] } }
     ],
     "equipment": [
       { "id": "A", "gold": "8 gp", "items": [
@@ -134,7 +149,7 @@
         "name": { "en": "Spellcasting", "fr": "Sorts" },
         "description": { "en": "You have learned to cast spells through prayer and meditation, using Wisdom and a Holy Symbol as a Spellcasting Focus. You know three cantrips, prepare four level 1 spells from the Cleric list and have two level 1 spell slots; you regain expended slots on a Long Rest.", "fr": "Vous avez appris à lancer des sorts grâce à la prière et à la méditation, avec la Sagesse et un symbole sacré comme focaliseur d’incantation. Vous connaissez trois sorts mineurs, préparez quatre sorts du niveau 1 de la liste du Clerc et disposez de deux emplacements de sorts du niveau 1, récupérés au terme d’un Repos long." },
         "grants": [
-          { "kind": "spellcasting", "ability": "wisdom", "list": "cleric", "slots": [[2], [3], [4, 2]] },
+          { "kind": "spellcasting", "ability": "wisdom", "list": "cleric", "slots": [[2], [3], [4, 2], [4, 3]] },
           { "kind": "spellChoice", "choiceId": "class.cleric.cantrips", "count": 3, "list": "cleric", "level": 0,
             "prompt": { "en": "Cleric: choose three cantrips", "fr": "Clerc : choisissez trois sorts mineurs" } },
           { "kind": "spellChoice", "choiceId": "class.cleric.prepared", "count": 4, "list": "cleric", "level": 1,
@@ -179,7 +194,20 @@
               "grants": [ { "kind": "discipleOfLife" },
                 { "kind": "alwaysPreparedSpells", "list": "cleric", "spells": ["aid", "bless", "cure-wounds", "lesser-restoration"] },
                 { "kind": "preserveLife" } ] }
-          ] } ] } }
+          ] } ] } },
+      { "level": 4, "feature": { "id": "spellcasting-4",
+        "name": { "en": "Spellcasting (level 4)", "fr": "Sorts (niveau 4)" },
+        "description": { "en": "You know four cantrips, prepare seven spells of levels 1 and 2 and have four level 1 and three level 2 spell slots.", "fr": "Vous connaissez quatre sorts mineurs, préparez sept sorts des niveaux 1 et 2 et disposez de quatre emplacements de sorts du niveau 1 et de trois du niveau 2." },
+        "grants": [
+          { "kind": "spellChoice", "choiceId": "class.cleric.cantrips4", "count": 1, "list": "cleric", "level": 0,
+            "prompt": { "en": "Cleric level 4: choose one more cantrip", "fr": "Clerc niveau 4 : choisissez un sort mineur de plus" } },
+          { "kind": "spellChoice", "choiceId": "class.cleric.prepared4", "count": 1, "list": "cleric", "level": 2, "upToLevel": true,
+            "prompt": { "en": "Cleric level 4: choose one more spell of level 1 or 2 to prepare", "fr": "Clerc niveau 4 : choisissez un sort de plus, du niveau 1 ou 2, à préparer" } } ] } },
+      { "level": 4, "feature": { "id": "ability-score-improvement",
+        "name": { "en": "Ability Score Improvement", "fr": "Amélioration de caractéristique" },
+        "description": { "en": "You gain the Ability Score Improvement feat or another feat of your choice for which you qualify. You gain this feature again at Cleric levels 8, 12, and 16.", "fr": "Vous recevez le don Amélioration de caractéristique ou un autre don de votre choix pour lequel vous remplissez les conditions. Vous recevez de nouveau cette aptitude aux niveaux de Clerc 8, 12 et 16." },
+        "grants": [ { "kind": "featChoice", "choiceId": "class.cleric.feat4", "categories": ["general", "origin"], "scoped": true,
+          "prompt": { "en": "Level 4: choose a feat (Ability Score Improvement or another)", "fr": "Niveau 4 : choisissez un don (Amélioration de caractéristique ou un autre)" } } ] } }
     ],
     "equipment": [
       { "id": "A", "gold": "7 gp", "items": [
@@ -203,7 +231,7 @@
         "name": { "en": "Spellcasting", "fr": "Sorts" },
         "description": { "en": "As a student of arcane magic, you have learned to cast spells, using Intelligence and your spellbook. You know three cantrips, your spellbook holds six level 1 spells of which you prepare four, and you have two level 1 spell slots, regained on a Long Rest.", "fr": "En tant qu’étudiant de la magie profane, vous avez appris à lancer des sorts, avec l’Intelligence et votre grimoire. Vous connaissez trois sorts mineurs, votre grimoire contient six sorts du niveau 1 dont vous préparez quatre, et vous disposez de deux emplacements de sorts du niveau 1, récupérés au terme d’un Repos long." },
         "grants": [
-          { "kind": "spellcasting", "ability": "intelligence", "list": "wizard", "slots": [[2], [3], [4, 2]] },
+          { "kind": "spellcasting", "ability": "intelligence", "list": "wizard", "slots": [[2], [3], [4, 2], [4, 3]] },
           { "kind": "spellChoice", "choiceId": "class.wizard.cantrips", "count": 3, "list": "wizard", "level": 0,
             "prompt": { "en": "Wizard: choose three cantrips", "fr": "Magicien : choisissez trois sorts mineurs" } },
           { "kind": "spellChoice", "choiceId": "class.wizard.spellbook", "count": 6, "list": "wizard", "level": 1, "spellbook": true,
@@ -251,7 +279,22 @@
               "grants": [ { "kind": "spellChoice", "choiceId": "class.wizard.evocationSavant", "count": 2, "list": "wizard", "level": 2, "upToLevel": true, "spellbook": true, "school": "evocation",
                   "prompt": { "en": "Evocation Savant: add two Evocation spells of level 1 or 2 to your spellbook", "fr": "Évocateur érudit : ajoutez deux sorts d’Évocation du niveau 1 ou 2 à votre grimoire" } },
                 { "kind": "potentCantrip" } ] }
-          ] } ] } }
+          ] } ] } },
+      { "level": 4, "feature": { "id": "spellcasting-4",
+        "name": { "en": "Spellcasting (level 4)", "fr": "Sorts (niveau 4)" },
+        "description": { "en": "You know four cantrips, add two Wizard spells of level 1 or 2 to your spellbook, prepare seven spells and have four level 1 and three level 2 spell slots.", "fr": "Vous connaissez quatre sorts mineurs, ajoutez deux sorts de Magicien du niveau 1 ou 2 à votre grimoire, préparez sept sorts et disposez de quatre emplacements de sorts du niveau 1 et de trois du niveau 2." },
+        "grants": [
+          { "kind": "spellChoice", "choiceId": "class.wizard.cantrips4", "count": 1, "list": "wizard", "level": 0,
+            "prompt": { "en": "Wizard level 4: choose one more cantrip", "fr": "Magicien niveau 4 : choisissez un sort mineur de plus" } },
+          { "kind": "spellChoice", "choiceId": "class.wizard.spellbook4", "count": 2, "list": "wizard", "level": 2, "upToLevel": true, "spellbook": true,
+            "prompt": { "en": "Wizard level 4: add two spells of level 1 or 2 to your spellbook", "fr": "Magicien niveau 4 : ajoutez deux sorts du niveau 1 ou 2 à votre grimoire" } },
+          { "kind": "spellChoice", "choiceId": "class.wizard.prepared4", "count": 1, "list": "wizard", "level": 2, "upToLevel": true, "fromSpellbook": true,
+            "prompt": { "en": "Wizard level 4: choose one more spell of your spellbook to prepare", "fr": "Magicien niveau 4 : choisissez un sort de plus de votre grimoire à préparer" } } ] } },
+      { "level": 4, "feature": { "id": "ability-score-improvement",
+        "name": { "en": "Ability Score Improvement", "fr": "Amélioration de caractéristique" },
+        "description": { "en": "You gain the Ability Score Improvement feat or another feat of your choice for which you qualify. You gain this feature again at Wizard levels 8, 12, and 16.", "fr": "Vous recevez le don Amélioration de caractéristique ou un autre don de votre choix pour lequel vous remplissez les conditions. Vous recevez de nouveau cette aptitude aux niveaux de Magicien 8, 12 et 16." },
+        "grants": [ { "kind": "featChoice", "choiceId": "class.wizard.feat4", "categories": ["general", "origin"], "scoped": true,
+          "prompt": { "en": "Level 4: choose a feat (Ability Score Improvement or another)", "fr": "Niveau 4 : choisissez un don (Amélioration de caractéristique ou un autre)" } } ] } }
     ],
     "equipment": [
       { "id": "A", "gold": "5 gp", "items": [
