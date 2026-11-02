@@ -344,9 +344,9 @@ public class CharacterBuildTests
     [Fact]
     public void UnknownReferences_AreReported()
     {
-        var evaluation = CharacterEvaluator.Evaluate(HalflingRogue() with { ClassId = "bard" }, Catalog);
+        var evaluation = CharacterEvaluator.Evaluate(HalflingRogue() with { ClassId = "artificer" }, Catalog);
 
         Assert.Null(evaluation.Stats);
-        Assert.Contains(evaluation.Errors, e => e.French.Contains("bard"));
+        Assert.Contains(evaluation.Errors, e => e.French.Contains("artificer"));
     }
 }

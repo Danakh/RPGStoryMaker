@@ -98,6 +98,12 @@ public static class CharacterEvaluator
         var pending = walker.Pending;
         ResolveSize(sheet, species, stats, pending, errors);
         ResolveAbilityScores(sheet, background, stats, pending, errors, walker.AbilityIncreases);
+        // Bardic Inspiration: as many uses as the final Charisma modifier.
+        if (stats.BardicInspirationDie is not null && stats.BardicInspirationSource is { } inspiration)
+        {
+            int uses = Math.Max(1, stats.AbilityModifier(Ability.Charisma));
+            stats.BardicInspiration = new LimitedUse(CharacterStats.BardicInspirationId, inspiration, uses, stats.FontOfInspiration ? uses : 0);
+        }
         ComputeDerived(sheet, catalog, stats, walker, errors);
 
         return new CharacterEvaluation { Stats = stats, PendingChoices = pending, Errors = errors };
@@ -481,6 +487,19 @@ public static class CharacterEvaluator
                     break;
                 case OpenHandTechniqueGrant:
                     stats.OpenHandSource ??= new LocalizedText("Technique de la Paume", "Open Hand Technique");
+                    break;
+                case BardicInspirationGrant g:
+                    stats.BardicInspirationDie = g.DieAt(sheet.Level);
+                    stats.BardicInspirationSource ??= source;
+                    break;
+                case FontOfInspirationGrant:
+                    stats.FontOfInspiration = true;
+                    break;
+                case JackOfAllTradesGrant:
+                    stats.JackOfAllTradesSource ??= source;
+                    break;
+                case CuttingWordsGrant:
+                    stats.CuttingWordsSource ??= new LocalizedText("Mots cinglants", "Cutting Words");
                     break;
                 case AgonizingBlastGrant:
                     stats.AgonizingBlastSource ??= source;

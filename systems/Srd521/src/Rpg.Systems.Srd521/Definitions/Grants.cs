@@ -88,6 +88,10 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(EldritchMindGrant), "eldritchMind")]
 [JsonDerivedType(typeof(PactOfTheBladeGrant), "pactOfTheBlade")]
 [JsonDerivedType(typeof(DarkOnesBlessingGrant), "darkOnesBlessing")]
+[JsonDerivedType(typeof(BardicInspirationGrant), "bardicInspiration")]
+[JsonDerivedType(typeof(FontOfInspirationGrant), "fontOfInspiration")]
+[JsonDerivedType(typeof(JackOfAllTradesGrant), "jackOfAllTrades")]
+[JsonDerivedType(typeof(CuttingWordsGrant), "cuttingWords")]
 public abstract record Grant;
 
 public sealed record SkillProficiencyGrant(IReadOnlyList<Skill> Skills) : Grant;
@@ -233,6 +237,21 @@ public sealed record PactOfTheBladeGrant : Grant;
 
 /// <summary>Fiend Patron, Dark One's Blessing: reducing an enemy to 0 Hit Points gives Charisma modifier + Warlock level Temporary Hit Points.</summary>
 public sealed record DarkOnesBlessingGrant : Grant;
+
+/// <summary>Bard Bardic Inspiration: as many uses as the Charisma modifier (minimum 1) per Long Rest, the die by character level.</summary>
+public sealed record BardicInspirationGrant(IReadOnlyList<string> DieByLevel) : Grant
+{
+    public string DieAt(int level) => DieByLevel[Math.Clamp(level, 1, DieByLevel.Count) - 1];
+}
+
+/// <summary>Bard Font of Inspiration: Bardic Inspiration is regained on a Short Rest too.</summary>
+public sealed record FontOfInspirationGrant : Grant;
+
+/// <summary>Bard Jack of All Trades: half the Proficiency Bonus on ability checks with a skill the character isn't proficient in.</summary>
+public sealed record JackOfAllTradesGrant : Grant;
+
+/// <summary>College of Lore Cutting Words: a Reaction and a Bardic Inspiration die subtracted from a creature's attack roll (the engine uses it when it can turn a hit into a miss).</summary>
+public sealed record CuttingWordsGrant : Grant;
 
 /// <summary>Sorcerer Innate Sorcery: <see cref="Uses"/> per Long Rest, a Bonus Action for 1 minute (+1 spell save DC, Advantage on spell attacks).</summary>
 public sealed record InnateSorceryGrant(int Uses = 2) : Grant;

@@ -90,7 +90,7 @@ public sealed class CharacterStats
 
     /// <summary>Every limited-use feature of the character: Second Wind, Action Surge, Channel Divinity, spell slots, free casts, Arcane Recovery.</summary>
     public IEnumerable<LimitedUse> LimitedUses =>
-        new[] { SecondWind, ActionSurge, ChannelDivinity, Rage, LayOnHands, Focus, UncannyMetabolism, InnateSorcery, SorceryPoints, SorcerousRestoration }.Concat(SpellSlots).Concat(FreeCasts).Append(ArcaneRecovery).OfType<LimitedUse>();
+        new[] { SecondWind, ActionSurge, ChannelDivinity, Rage, LayOnHands, Focus, UncannyMetabolism, InnateSorcery, SorceryPoints, SorcerousRestoration, BardicInspiration }.Concat(SpellSlots).Concat(FreeCasts).Append(ArcaneRecovery).OfType<LimitedUse>();
 
     public const string ActionSurgeId = "action-surge";
     /// <summary>Fighter Action Surge (level 2).</summary>
@@ -179,6 +179,15 @@ public sealed class CharacterStats
     public LimitedUse? SorcerousRestoration { get; internal set; }
     /// <summary>Metamagic options known.</summary>
     public HashSet<string> Metamagic { get; } = [];
+
+    public const string BardicInspirationId = "bardic-inspiration";
+    /// <summary>Bard Bardic Inspiration (uses), its die, Font of Inspiration, Jack of All Trades, Cutting Words.</summary>
+    public LimitedUse? BardicInspiration { get; internal set; }
+    public string? BardicInspirationDie { get; internal set; }
+    internal LocalizedText? BardicInspirationSource { get; set; }
+    public bool FontOfInspiration { get; internal set; }
+    public LocalizedText? JackOfAllTradesSource { get; internal set; }
+    public LocalizedText? CuttingWordsSource { get; internal set; }
 
     /// <summary>Warlock invocations and patron features.</summary>
     public LocalizedText? AgonizingBlastSource { get; internal set; }
@@ -290,6 +299,8 @@ public sealed class CharacterStats
                     setup.AddModifier(RulesText.Expertise, ProficiencyBonus * 2);
                 else if (SkillProficiencies.Contains(skill))
                     setup.AddModifier(RulesText.ProficiencyBonus, ProficiencyBonus);
+                else if (JackOfAllTradesSource is { } jack)
+                    setup.AddModifier(jack, ProficiencyBonus / 2);
 
                 foreach (var (grant, source) in SkillBonuses.Where(b => b.Grant.Skills.Contains(skill)))
                     setup.AddModifier(source, Math.Max(grant.Minimum, AbilityModifier(grant.Ability)));

@@ -3515,5 +3515,68 @@
       "area": "group",
       "condition": "poisoned"
     }
+  },
+  {
+    "id": "vicious-mockery",
+    "name": {
+      "en": "Vicious Mockery",
+      "fr": "Moquerie cruelle"
+    },
+    "level": 0,
+    "school": "enchantment",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "bard"
+    ],
+    "description": {
+      "en": "You unleash a string of insults laced with subtle enchantments at one creature you can see or hear within range. The target must succeed on a Wisdom saving throw or take 1d6 Psychic damage and have Disadvantage on the next attack roll it makes before the end of its next turn. Cantrip Upgrade. The damage increases by 1d6 when you reach levels 5 (2d6), 11 (3d6), and 17 (4d6).",
+      "fr": "Vous adressez un chapelet d’insultes assaisonnées de subtils enchantements à une créature que vous voyez ou entendez à portée. La cible doit réussir un jet de sauvegarde de Sagesse sous peine de subir 1d6 dégâts psychiques, ainsi que le Désavantage à son prochain jet d’attaque intervenant avant la fin de son tour suivant. Amélioration de sort mineur. Les dégâts augmentent de 1d6 lorsque vous atteignez les niveaux 5 (2d6), 11 (3d6) et 17 (4d6)."
+    },
+    "effect": {
+      "type": "save",
+      "ability": "wisdom",
+      "damage": "1d6",
+      "damageType": "psychic",
+      "scaling": true,
+      "sap": true
+    }
+  },
+  {
+    "id": "dissonant-whispers",
+    "name": {
+      "en": "Dissonant Whispers",
+      "fr": "Murmures dissonants"
+    },
+    "level": 1,
+    "school": "enchantment",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "bard"
+    ],
+    "description": {
+      "en": "One creature of your choice that you can see within range hears a discordant melody in its mind. The target makes a Wisdom saving throw. On a failed save, it takes 3d6 Psychic damage and must immediately use its Reaction, if available, to move as far away from you as it can, using the safest route. On a successful save, the target takes half as much damage only. Using a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot level above 1.",
+      "fr": "Une créature que vous choisissez parmi celles que vous voyez à portée perçoit intérieurement une mélodie discordante. La cible effectue un jet de sauvegarde de Sagesse. Elle subit 3d6 dégâts psychiques en cas d’échec et doit aussitôt jouer sa Réaction si disponible pour s’éloigner de vous autant qu’elle le peut, par le chemin le plus sûr. En cas de réussite, la cible subit uniquement la moitié de ces dégâts. Emplacement de niveau supérieur. Les dégâts augmentent de 1d6 par niveau d’emplacement au-delà du 1er."
+    },
+    "upcast": { "dice": "1d6" },
+    "effect": {
+      "type": "save",
+      "ability": "wisdom",
+      "damage": "3d6",
+      "damageType": "psychic",
+      "halfOnSuccess": true,
+      "push": true
+    }
   }
 ]

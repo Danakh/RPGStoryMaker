@@ -436,6 +436,11 @@ public sealed partial class Fight
             }
             if (!failed || t.Dead)
                 continue;
+            if (save.Sap)
+            {
+                t.SappedBy = pc.Id;
+                Say(LocalizedText.Create(l => l.Pick($"  {t.Name[l]} a le Désavantage à sa prochaine attaque.", $"  {t.Name[l]} has Disadvantage on its next attack.")));
+            }
             if (save.Condition is { } condition)
             {
                 Inflict(t, condition, spell.Name);

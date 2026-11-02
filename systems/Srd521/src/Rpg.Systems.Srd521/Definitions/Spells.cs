@@ -100,9 +100,10 @@ public sealed record SpellAttackEffect(bool Melee, string Damage, DamageType Dam
 /// <param name="FightAdvantage">The target has Advantage on the save when the caster is fighting it (Charm Person).</param>
 /// <param name="ReachFeet">How far the area reaches for a spell with a range of Self aimed in a direction (Lightning Bolt's Line).</param>
 /// <param name="Flee">Creatures failing the save flee on their turns (Fear), until the spell ends.</param>
+/// <param name="Sap">A creature failing the save has Disadvantage on its next attack roll (Vicious Mockery).</param>
 public sealed record SpellSaveEffect(Ability Ability, SpellArea Area = SpellArea.Single, string? Damage = null, DamageType? DamageType = null,
     bool HalfOnSuccess = false, bool Scaling = false, Condition? Condition = null, bool Push = false, string? CreatureType = null, bool RepeatSave = false,
-    bool FightAdvantage = false, int? ReachFeet = null, bool Flee = false) : SpellEffect;
+    bool FightAdvantage = false, int? ReachFeet = null, bool Flee = false, bool Sap = false) : SpellEffect;
 
 /// <summary>Healing: dice plus the spellcasting ability modifier.</summary>
 public sealed record SpellHealEffect(string Dice, bool AddModifier = true) : SpellEffect;
