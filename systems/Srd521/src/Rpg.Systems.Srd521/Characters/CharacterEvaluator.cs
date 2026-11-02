@@ -191,7 +191,8 @@ public static class CharacterEvaluator
         stats.ArmorClass = ComputeArmorClass(stats, walker.ArmoredArmorClassBonuses);
 
         stats.Speed = (walker.SpeedOverride ?? stats.Species.Speed)
-            + walker.SpeedBonuses.Where(b => !b.NoHeavyArmor || stats.EquippedArmor?.Category != ArmorCategory.Heavy).Sum(b => b.Feet)
+            + walker.SpeedBonuses.Where(b => (!b.NoHeavyArmor || stats.EquippedArmor?.Category != ArmorCategory.Heavy)
+                && (!b.Unarmored || (stats.EquippedArmor is null && stats.EquippedShield is null))).Sum(b => b.FeetAt(sheet.Level))
             + (sheet.ActiveSpells.Contains("longstrider") ? 10 : 0);
         if (stats.EquippedArmor is { StrengthRequirement: { } required } heavy && stats.Abilities.Strength < required)
         {
@@ -460,6 +461,25 @@ public static class CharacterEvaluator
                     break;
                 case MemorizeSpellGrant:
                     stats.MemorizeSpellSource ??= source;
+                    break;
+                case MartialArtsGrant g:
+                    stats.MartialArtsDie = g.DieAt(sheet.Level);
+                    stats.MartialArtsSource ??= source;
+                    break;
+                case FocusPointsGrant:
+                    stats.Focus = new LimitedUse(CharacterStats.FocusId, new LocalizedText("Points de Credo", "Focus Points"), sheet.Level, sheet.Level);
+                    break;
+                case UncannyMetabolismGrant:
+                    stats.UncannyMetabolism = new LimitedUse(CharacterStats.UncannyMetabolismId, source, 1);
+                    break;
+                case DeflectAttacksGrant:
+                    stats.DeflectAttacksSource ??= source;
+                    break;
+                case StunningStrikeGrant:
+                    stats.StunningStrikeSource ??= source;
+                    break;
+                case OpenHandTechniqueGrant:
+                    stats.OpenHandSource ??= new LocalizedText("Technique de la Paume", "Open Hand Technique");
                     break;
                 case ColossusSlayerGrant:
                     stats.ColossusSlayerSource ??= new LocalizedText("Goût du sang", "Colossus Slayer");

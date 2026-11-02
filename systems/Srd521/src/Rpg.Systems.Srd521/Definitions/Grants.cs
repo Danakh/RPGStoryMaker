@@ -73,6 +73,12 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(ChannelDivinityEffectGrant), "channelDivinityEffect")]
 [JsonDerivedType(typeof(ColossusSlayerGrant), "colossusSlayer")]
 [JsonDerivedType(typeof(HordeBreakerGrant), "hordeBreaker")]
+[JsonDerivedType(typeof(MartialArtsGrant), "martialArts")]
+[JsonDerivedType(typeof(FocusPointsGrant), "focusPoints")]
+[JsonDerivedType(typeof(UncannyMetabolismGrant), "uncannyMetabolism")]
+[JsonDerivedType(typeof(DeflectAttacksGrant), "deflectAttacks")]
+[JsonDerivedType(typeof(StunningStrikeGrant), "stunningStrike")]
+[JsonDerivedType(typeof(OpenHandTechniqueGrant), "openHandTechnique")]
 public abstract record Grant;
 
 public sealed record SkillProficiencyGrant(IReadOnlyList<Skill> Skills) : Grant;
@@ -178,6 +184,31 @@ public sealed record ColossusSlayerGrant : Grant;
 /// <summary>Hunter's Prey, Horde Breaker: once per turn, after a weapon attack, another attack with it against a different creature next to the target.</summary>
 public sealed record HordeBreakerGrant : Grant;
 
+/// <summary>
+/// Monk Martial Arts: without armor nor Shield, with Unarmed Strikes and Monk weapons (Simple Melee weapons, Martial Melee
+/// weapons with the Light property): the Martial Arts die (by character level) in place of the normal damage, Dexterity
+/// instead of Strength, and an Unarmed Strike as a Bonus Action.
+/// </summary>
+public sealed record MartialArtsGrant(IReadOnlyList<string> DieByLevel) : Grant
+{
+    public string DieAt(int level) => DieByLevel[Math.Clamp(level, 1, DieByLevel.Count) - 1];
+}
+
+/// <summary>Monk's Focus: as many Focus Points as the character level, all regained on a Short or Long Rest (Flurry of Blows, Patient Defense, Step of the Wind).</summary>
+public sealed record FocusPointsGrant : Grant;
+
+/// <summary>Monk Uncanny Metabolism: once per Long Rest, when rolling Initiative, regain every Focus Point and Martial Arts die + level Hit Points.</summary>
+public sealed record UncannyMetabolismGrant : Grant;
+
+/// <summary>Monk Deflect Attacks: a Reaction reduces the damage of an attack dealing Bludgeoning, Piercing or Slashing damage by 1d10 + Dexterity + level.</summary>
+public sealed record DeflectAttacksGrant : Grant;
+
+/// <summary>Monk Stunning Strike: once per turn, on a hit with a Monk weapon or an Unarmed Strike, 1 Focus Point: Constitution save or Stunned.</summary>
+public sealed record StunningStrikeGrant : Grant;
+
+/// <summary>Warrior of the Open Hand: Open Hand Technique on the hits of Flurry of Blows (Addle, Push, Topple).</summary>
+public sealed record OpenHandTechniqueGrant : Grant;
+
 /// <summary>Paladin Lay On Hands: a pool of <see cref="PerLevel"/> × the level Hit Points, refilled by a Long Rest.</summary>
 public sealed record LayOnHandsGrant(int PerLevel = 5) : Grant;
 
@@ -248,7 +279,11 @@ public sealed record SaveAdvantageGrant(Ability Ability) : Grant;
 public sealed record RecklessAttackGrant : Grant;
 
 /// <summary>Speed increase (Barbarian Fast Movement: 10 feet without Heavy armor).</summary>
-public sealed record SpeedBonusGrant(int Feet, bool NoHeavyArmor = false) : Grant;
+/// <param name="Unarmored">Only without armor nor Shield (Monk Unarmored Movement); <see cref="FeetByLevel"/> by character level.</param>
+public sealed record SpeedBonusGrant(int Feet, bool NoHeavyArmor = false, bool Unarmored = false, IReadOnlyList<int>? FeetByLevel = null) : Grant
+{
+    public int FeetAt(int level) => FeetByLevel is { Count: > 0 } table ? table[Math.Clamp(level, 1, table.Count) - 1] : Feet;
+}
 
 /// <summary>Berserker Frenzy: Reckless Attack while raging, the first Strength hit of the turn deals (Rage Damage)d6 more.</summary>
 public sealed record FrenzyGrant : Grant;

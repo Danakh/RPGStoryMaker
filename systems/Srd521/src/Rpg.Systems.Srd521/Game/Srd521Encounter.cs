@@ -135,6 +135,11 @@ public sealed class Srd521Encounter : IEncounter
                 if (Fight.CanSpiritualWeapon(enemy.Id) is null)
                     commands.Add(new(T("Bonus : Arme spirituelle", "Bonus: Spiritual Weapon"), $"weapon {i + 1}",
                         T("L’arme spectrale attaque de nouveau : 1d8 + carac. d’incantation dégâts de force", "The spectral weapon attacks again: 1d8 + spellcasting ability Force damage")));
+                if (Fight.CanFlurryOfBlows(enemy.Id) is null)
+                    commands.Add(new(LocalizedText.Create(l => l.Pick($"Déluge de coups (×{Fight.RemainingFocus})", $"Flurry of Blows (×{Fight.RemainingFocus})")), $"flurry {i + 1}",
+                        T("1 point de Credo, action Bonus : deux attaques à mains nues", "1 Focus Point, Bonus Action: two Unarmed Strikes")));
+                if (Fight.CanBonusUnarmedStrike(enemy.Id) is null)
+                    commands.Add(new(T("Bonus : mains nues", "Bonus: Unarmed Strike"), $"unarmed {i + 1}", T("Arts martiaux : une attaque à mains nues par une action Bonus", "Martial Arts: an Unarmed Strike as a Bonus Action")));
                 if (Fight.CanVampiricTouch(enemy.Id) is null)
                     commands.Add(new(T("Caresse du vampire", "Vampiric Touch"), $"touch {i + 1}",
                         T("Action Magie : attaque de sort au corps à corps, dégâts nécrotiques, récupère la moitié en PV", "Magic action: melee spell attack, Necrotic damage, regain half as HP")));
@@ -177,6 +182,18 @@ public sealed class Srd521Encounter : IEncounter
                 others.Add(new(T("Pointe (Ruse)", "Dash (Cunning Action)"), "dash bonus", T("Action Bonus : déplacement supplémentaire", "Bonus Action: extra movement")));
                 others.Add(new(T("Désengagement (Ruse)", "Disengage (Cunning Action)"), "disengage bonus", T("Action Bonus : pas d’attaque d’Opportunité", "Bonus Action: no Opportunity Attacks")));
             }
+            if (Fight.CanMonkMove(false) is null)
+            {
+                others.Add(new(T("Patience défensive", "Patient Defense"), "patient", T("Action Bonus : Désengagement", "Bonus Action: Disengage")));
+                others.Add(new(T("Porté par le vent", "Step of the Wind"), "step", T("Action Bonus : Pointe", "Bonus Action: Dash")));
+            }
+            if (Fight.CanMonkMove(true) is null)
+            {
+                others.Add(new(T("Patience défensive (Credo)", "Patient Defense (Focus)"), "patient focus", T("1 point de Credo : Désengagement et Esquive", "1 Focus Point: Disengage and Dodge")));
+                others.Add(new(T("Porté par le vent (Credo)", "Step of the Wind (Focus)"), "step focus", T("1 point de Credo : Désengagement et Pointe", "1 Focus Point: Disengage and Dash")));
+            }
+            if (Fight.CanStunningStrike() is null)
+                others.Add(new(T("Frappe étourdissante", "Stunning Strike"), "stun", T("Au prochain coup qui touche : 1 point de Credo, JS de Constitution ou Étourdi", "On the next hit: 1 Focus Point, Constitution save or Stunned")));
             if (Fight.CanLayOnHands() is null)
                 others.Add(new(LocalizedText.Create(l => l.Pick($"Imposition des mains ({Fight.LayOnHandsPool} PV)", $"Lay On Hands ({Fight.LayOnHandsPool} HP)")), "lay on hands",
                     T("Action Bonus : rend les PV manquants, dans la limite de la réserve", "Bonus Action: restores the missing HP, within the pool")));

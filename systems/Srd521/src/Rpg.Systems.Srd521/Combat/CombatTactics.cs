@@ -48,6 +48,9 @@ public static class CombatTactics
     private static void AttackAsBestAsPossible(Fight fight)
     {
         var pc = fight.Player;
+        // Monk: Stunning Strike while Focus Points remain for Flurry of Blows too.
+        if (fight.RemainingFocus > 1 && fight.CanStunningStrike() is null && fight.Enemies.Any(e => !e.Dead && e.Range == CombatRange.Melee))
+            fight.StunningStrike();
         // Ranger: Hunter's Mark on the nearest enemy (Bonus Action).
         if (!pc.BonusActionUsed && !fight.HasEffect("hunters-mark")
             && fight.Enemies.Where(e => !e.Dead).OrderBy(e => e.Range).ThenBy(e => e.HitPoints).FirstOrDefault() is { } prey
@@ -129,6 +132,11 @@ public static class CombatTactics
             if (extra.Option is not null)
                 fight.LightExtraAttack(extra.Option.Id, extra.Target.Id);
         }
+        // Monk: Flurry of Blows, else the Bonus Action Unarmed Strike.
+        if (!fight.IsOver && fight.CanFlurryOfBlows() is null)
+            fight.FlurryOfBlows();
+        else if (!fight.IsOver && fight.CanBonusUnarmedStrike() is null)
+            fight.BonusUnarmedStrike();
         if (!fight.IsOver && fight.CanExtendRage() is null)
             fight.ExtendRage();
         if (!fight.IsOver)

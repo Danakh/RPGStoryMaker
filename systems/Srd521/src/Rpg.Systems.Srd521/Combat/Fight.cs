@@ -187,6 +187,7 @@ public sealed partial class Fight
         Say(LocalizedText.Create(l => l.Pick("Ordre d’Initiative : ", "Initiative order: ")
             + string.Join(", ", _order.Select(c => $"{c.Name[l]} {c.Initiative}"))));
 
+        UncannyMetabolism();
         _turnIndex = 0;
         BeginTurn();
         RunUntilPlayer();
@@ -280,6 +281,9 @@ public sealed partial class Fight
         c.Reckless = false;
         c.PendingSmite = null;
         c.PendingSmiteSlot = null;
+        c.StunPending = false;
+        if (c.IsPlayer)
+            EndStunningStrikes();
         foreach (var other in _order)
         {
             if (other.SappedBy == c.Id) other.SappedBy = null;
@@ -987,6 +991,8 @@ public sealed partial class Fight
         LightExtra,
         Cleave,
         HordeBreaker,
+        BonusUnarmed,
+        Flurry,
     }
 
     private void OpportunityAttack(Combatant attacker, Combatant target)
@@ -1047,6 +1053,8 @@ public sealed partial class Fight
             setup.AddAdvantage(new("cible téméraire", "reckless target"), RollMode.Advantage);
         if (target.Shining)
             setup.AddAdvantage(new("Châtiment de révélation", "Shining Smite"), RollMode.Advantage);
+        if (target.Staggered)
+            setup.AddAdvantage(new("Frappe étourdissante", "Stunning Strike"), RollMode.Advantage);
         if (target.IsPlayer && HasEffect("protection-from-evil-and-good") && attacker.Monster is { } evil
             && ProtectionTypes.Any(evil.IsOfType))
             setup.AddAdvantage(new("Protection contre le mal et le bien", "Protection from Evil and Good"), RollMode.Disadvantage);
@@ -1094,6 +1102,7 @@ public sealed partial class Fight
             setup.AddModifier(new("Bénédiction", "Bless"), _random.NextInt(1, 4));
         var result = D20TestResolver.Resolve(setup, _random);
         target.GuidedUntilTurn = -1;
+        target.Staggered = false;
         // An attack roll against an enemy keeps the Rage going.
         if (attacker.Raging)
             attacker.RageKeptTurn = _turnCounter;
@@ -1120,6 +1129,8 @@ public sealed partial class Fight
             AttackKind.LightExtra => new LocalizedText(" (attaque supplémentaire, Légère)", " (extra attack, Light)"),
             AttackKind.Cleave => LocalizedText.Create(l => $" ({RulesText.Name(WeaponMastery.Cleave)[l]})"),
             AttackKind.HordeBreaker => new LocalizedText(" (Briseur de hordes)", " (Horde Breaker)"),
+            AttackKind.BonusUnarmed => new LocalizedText(" (action Bonus, Arts martiaux)", " (Bonus Action, Martial Arts)"),
+            AttackKind.Flurry => new LocalizedText(" (Déluge de coups)", " (Flurry of Blows)"),
             _ => LocalizedText.Empty,
         };
         var outcome = !hit ? new LocalizedText("raté", "miss") : critical ? new("Coup critique !", "Critical Hit!") : new("touché", "hit");
@@ -1223,6 +1234,7 @@ public sealed partial class Fight
             }
         }
         total = Math.Max(0, total);
+        total = DeflectAttacks(attacker, option, target, total, parts);
         // Uncanny Dodge: the Reaction halves the damage of the first attack that hits.
         if (target.IsPlayer && !attacker.IsPlayer && total > 0 && !target.ReactionUsed && !target.Incapacitated
             && !attacker.Conditions.Has(Condition.Invisible) && Stats().UncannyDodgeSource is { } dodge)
@@ -1234,6 +1246,9 @@ public sealed partial class Fight
         var detail = LocalizedText.Create(l => string.Join(" ", parts.Select(p => p[l])));
         bool wasHurt = target.HitPoints < target.MaxHitPoints;
         int dealt = Damage(attacker, option, target, total, option.DamageType, critical, detail);
+        Redirect();
+        if (attacker.IsPlayer)
+            MonkOnHit(attacker, option, target, kind);
 
         if (cunning is not null)
             ApplyCunningStrike(attacker, target, cunning);

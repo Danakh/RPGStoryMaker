@@ -47,6 +47,9 @@ public sealed record AttackOption
     /// <summary>Inventory item of the weapon, to require a different weapon for the Light property's extra attack.</summary>
     public string? ItemId { get; init; }
 
+    /// <summary>A Monk weapon used with Martial Arts (Stunning Strike).</summary>
+    public bool MonkWeapon { get; init; }
+
     /// <summary>Set for a spell attack (cast through <see cref="Fight.CastSpell"/>, not the Attack action).</summary>
     public string? SpellId { get; init; }
 
@@ -153,17 +156,21 @@ public static class AttackOptions
                 options.Add(WeaponOption(weapon, melee: false, weapon.Id + "-thrown", Suffixed(weapon.Name, ThrownSuffix), stats, current, shield));
         }
 
-        int strength = current.AbilityModifier(Ability.Strength);
+        // Martial Arts: the Martial Arts die and the better of Strength and Dexterity.
+        bool martial = current.MartialArtsActive;
+        var unarmedAbility = martial && current.AbilityModifier(Ability.Dexterity) > current.AbilityModifier(Ability.Strength) ? Ability.Dexterity : Ability.Strength;
+        int unarmedModifier = current.AbilityModifier(unarmedAbility);
         options.Add(new AttackOption
         {
             Id = UnarmedStrikeId,
             Name = new("Attaque à mains nues", "Unarmed Strike"),
             Melee = true,
-            BuildTest = () => stats().BuildTest(new D20TestSpec(D20TestKind.AttackRoll, Ability.Strength)).AddModifier(RulesText.ProficiencyBonus, current.ProficiencyBonus),
-            DamageBonus = 1 + strength,
+            BuildTest = () => stats().BuildTest(new D20TestSpec(D20TestKind.AttackRoll, unarmedAbility)).AddModifier(RulesText.ProficiencyBonus, current.ProficiencyBonus),
+            DamageDice = martial ? DiceExpression.Parse(current.MartialArtsDie!) : null,
+            DamageBonus = (martial ? 0 : 1) + unarmedModifier,
             DamageType = DamageType.Bludgeoning,
-            Ability = Abilities.Ability.Strength,
-            AbilityModifier = strength,
+            Ability = unarmedAbility,
+            AbilityModifier = unarmedModifier,
             ProficiencyBonus = current.ProficiencyBonus,
         });
         return options;
@@ -188,6 +195,11 @@ public static class AttackOptions
             var weaponName = name;
             name = LocalizedText.Create(l => $"{weaponName[l]} ({shillelagh.Spell.Name[l]})");
         }
+        bool monk = current.MartialArtsActive && current.IsMonkWeapon(weapon);
+        if (monk && current.AbilityModifier(Ability.Dexterity) > current.AbilityModifier(ability))
+            ability = Ability.Dexterity;
+        if (monk && AttackOption.Average(DiceExpression.Parse(current.MartialArtsDie!)) > AttackOption.Average(DiceExpression.Parse(damage)))
+            damage = current.MartialArtsDie!;
         int modifier = current.AbilityModifier(ability);
         var (dice, flat) = Split(DiceExpression.Parse(damage));
         // Magic Weapon (simplification: every weapon of the character): +1 to attack and damage rolls.
@@ -224,6 +236,7 @@ public static class AttackOptions
             Light = weapon.Has(WeaponProperty.Light),
             TwoHandedMelee = melee && twoHanded,
             ItemId = weapon.Id,
+            MonkWeapon = monk,
         };
     }
 

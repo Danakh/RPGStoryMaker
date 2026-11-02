@@ -119,6 +119,15 @@ public sealed class Combatant
     internal string? EnsnaredDice { get; set; }
     internal int ColossusTurn { get; set; } = -1;
     internal int HordeTurn { get; set; } = -1;
+    /// <summary>Player character: Stunning Strike readied for the next Monk hit of this turn; turn it was used.</summary>
+    internal bool StunPending { get; set; }
+    internal int StunTurn { get; set; } = -1;
+    /// <summary>Stunned by the player character's Stunning Strike until the start of the player character's next turn.</summary>
+    internal bool StunnedByPlayer { get; set; }
+    /// <summary>Saved against Stunning Strike: the next attack roll against it has Advantage (until the player character's next turn).</summary>
+    internal bool Staggered { get; set; }
+    /// <summary>Player character: Open Hand Technique effect of the Flurry of Blows being made.</summary>
+    internal string? OpenHandEffect { get; set; }
     /// <summary>Player character: Sacred Weapon (Oath of Devotion) is active.</summary>
     public bool SacredWeapon { get; internal set; }
     /// <summary>Player character: Steady Aim was used this turn (Speed 0 until its end).</summary>

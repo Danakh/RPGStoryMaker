@@ -98,6 +98,29 @@ public static class FightCommands
                 });
                 return true;
             }
+            case "mains" or "mainsnues" or "unarmed" or "punch":
+                fight.BonusUnarmedStrike(rest.Select(w => int.TryParse(w, out _) ? Target(fight, w).Id : null).FirstOrDefault(id => id is not null));
+                return true;
+            case "deluge" or "delugedecoups" or "flurry" or "flurryofblows":
+            {
+                // "déluge 1 renversement", "flurry 1 push": the enemy's number, then the Open Hand Technique effect.
+                var target = rest.Select(w => int.TryParse(w, out _) ? Target(fight, w).Id : null).FirstOrDefault(id => id is not null);
+                var effectWords = rest.Select(RulesText.Normalize).ToList();
+                string? effect = effectWords.Any(w => w is "renversement" or "topple") ? "topple"
+                    : effectWords.Any(w => w is "bourrade" or "push") ? "push"
+                    : effectWords.Any(w => w is "hesitation" or "addle") ? "addle" : null;
+                fight.FlurryOfBlows(target, effect);
+                return true;
+            }
+            case "patience" or "patiencedefensive" or "patient" or "patientdefense":
+                fight.PatientDefense(rest.Any(w => RulesText.Normalize(w) is "credo" or "focus"));
+                return true;
+            case "vent" or "porteparlevent" or "step" or "stepofthewind":
+                fight.StepOfTheWind(rest.Any(w => RulesText.Normalize(w) is "credo" or "focus"));
+                return true;
+            case "etourdir" or "etourdissante" or "frappeetourdissante" or "stun" or "stunningstrike":
+                fight.StunningStrike();
+                return true;
             case "rage":
                 fight.Rage();
                 return true;
@@ -186,6 +209,7 @@ public static class FightCommands
             + (fight.RemainingSecondWinds > 0 ? l.Pick($" — Second souffle ×{fight.RemainingSecondWinds}", $" — Second Wind ×{fight.RemainingSecondWinds}") : "")
             + (fight.RemainingActionSurges > 0 ? l.Pick($" — Fougue ×{fight.RemainingActionSurges}", $" — Action Surge ×{fight.RemainingActionSurges}") : "")
             + (fight.RemainingRages > 0 ? $" — Rage ×{fight.RemainingRages}" : "")
+            + (fight.RemainingFocus > 0 ? l.Pick($" — Credo ×{fight.RemainingFocus}", $" — Focus ×{fight.RemainingFocus}") : "")
             + (fight.RemainingChannelDivinity > 0 ? l.Pick($" — Conduit divin ×{fight.RemainingChannelDivinity}", $" — Channel Divinity ×{fight.RemainingChannelDivinity}") : ""),
             l.Pick("Adversaires :", "Enemies:"),
         };
@@ -231,6 +255,8 @@ public static class FightCommands
           frappe croc-en-jambe | frappe repli : Frappe malicieuse avec la prochaine Attaque sournoise du tour
           rage : entrer en Rage (action Bonus) ; prolonger : prolonger la Rage sans attaquer ; témérité : avant la première attaque
           imposition [PV] : Imposition des mains (action Bonus) ; arme sacrée : Conduit divin (avec l’action Attaque)
+          mains <adversaire> : attaque à mains nues (action Bonus) ; déluge <adversaire> [renversement|bourrade|hésitation]
+          patience [credo], vent [credo] : Patience défensive, Porté par le vent ; étourdir : Frappe étourdissante
           sort châtiment divin [niveau N] : prépare le châtiment, lancé au prochain coup au corps à corps qui touche
           fin (f) : fin du tour ; auto : jouer ce tour automatiquement
         """,
@@ -250,6 +276,8 @@ public static class FightCommands
           strike trip | strike withdraw: Cunning Strike with this turn’s next Sneak Attack
           rage: enter a Rage (Bonus Action); extend: extend the Rage without attacking; reckless: before the first attack
           lay on hands [HP]: Lay On Hands (Bonus Action); sacred weapon: Channel Divinity (with the Attack action)
+          unarmed <enemy>: Unarmed Strike (Bonus Action); flurry <enemy> [topple|push|addle]
+          patient [focus], step [focus]: Patient Defense, Step of the Wind; stun: Stunning Strike
           cast divine smite [level N]: readies the smite, cast on the next melee hit
           end (f): end the turn; auto: play this turn automatically
         """);

@@ -89,7 +89,7 @@ public sealed class CharacterStats
 
     /// <summary>Every limited-use feature of the character: Second Wind, Action Surge, Channel Divinity, spell slots, free casts, Arcane Recovery.</summary>
     public IEnumerable<LimitedUse> LimitedUses =>
-        new[] { SecondWind, ActionSurge, ChannelDivinity, Rage, LayOnHands }.Concat(SpellSlots).Concat(FreeCasts).Append(ArcaneRecovery).OfType<LimitedUse>();
+        new[] { SecondWind, ActionSurge, ChannelDivinity, Rage, LayOnHands, Focus, UncannyMetabolism }.Concat(SpellSlots).Concat(FreeCasts).Append(ArcaneRecovery).OfType<LimitedUse>();
 
     public const string ActionSurgeId = "action-surge";
     /// <summary>Fighter Action Surge (level 2).</summary>
@@ -150,6 +150,24 @@ public sealed class CharacterStats
 
     /// <summary>Reckless Attack (Barbarian level 2).</summary>
     public LocalizedText? RecklessAttackSource { get; internal set; }
+
+    /// <summary>Monk Martial Arts die ("1d6"), null without the feature; it applies only without armor nor Shield (<see cref="MartialArtsActive"/>).</summary>
+    public string? MartialArtsDie { get; internal set; }
+    public LocalizedText? MartialArtsSource { get; internal set; }
+    public bool MartialArtsActive => MartialArtsDie is not null && EquippedArmor is null && EquippedShield is null;
+
+    /// <summary>Whether Martial Arts applies to <paramref name="weapon"/> (a Monk weapon: Simple Melee, or Martial Melee with the Light property).</summary>
+    public bool IsMonkWeapon(WeaponDefinition weapon) =>
+        !weapon.Ranged && (weapon.Category == WeaponCategory.Simple || weapon.Has(WeaponProperty.Light));
+
+    public const string FocusId = "focus";
+    /// <summary>Monk Focus Points.</summary>
+    public LimitedUse? Focus { get; internal set; }
+    public const string UncannyMetabolismId = "uncanny-metabolism";
+    public LimitedUse? UncannyMetabolism { get; internal set; }
+    public LocalizedText? DeflectAttacksSource { get; internal set; }
+    public LocalizedText? StunningStrikeSource { get; internal set; }
+    public LocalizedText? OpenHandSource { get; internal set; }
 
     /// <summary>Hunter's Prey options (Hunter).</summary>
     public LocalizedText? ColossusSlayerSource { get; internal set; }
