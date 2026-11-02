@@ -67,6 +67,9 @@ public sealed class GameEngine
     private readonly GameEngineOptions _options;
     private readonly SeededRandomSource _random;
     private readonly IReadOnlyList<GmActionDefinition> _actions;
+    private readonly IReadOnlyList<GmDecision> _decisions;
+    /// <summary>Action types the adventure uses for its planned checks and fights (e.g. request_check, start_combat).</summary>
+    private readonly IReadOnlySet<string> _plannedTypes;
     private readonly LlmJsonSchema _schema;
 
     /// <param name="summarizer">Model used for scene and chapter summaries; defaults to <paramref name="gm"/>.</param>
@@ -100,7 +103,16 @@ public sealed class GameEngine
         var types = _actions.Select(a => a.Type).ToList();
         if (types.Distinct(StringComparer.Ordinal).Count() != types.Count)
             throw new InvalidOperationException($"Duplicate GM action types in system {rules.SystemId}.");
-        _schema = GmResponse.Schema(_actions);
+        _decisions = rules.Decisions(session.Language);
+        _plannedTypes = Adventure is null ? new HashSet<string>() : Adventure.Scenes
+            .SelectMany(s => s.Checks.Select(c => c.Roll is { } roll && roll.TryGetProperty("type", out var type) ? type.GetString() : null)
+                .Concat(s.Encounters.SelectMany(e => e.Foes).Select(f => rules.FoeAction(f, session.Language)?.Type)))
+            .OfType<string>()
+            .ToHashSet(StringComparer.Ordinal);
+        if (_decisions.Select(d => d.Name).Distinct(StringComparer.Ordinal).Count() != _decisions.Count
+            || _decisions.Any(d => GmResponse.ReservedNames.Contains(d.Name)))
+            throw new InvalidOperationException($"Duplicate or reserved decision field names in system {rules.SystemId}.");
+        _schema = GmResponse.Schema(_actions, decisions: _decisions);
     }
 
     public GameSession Session { get; }
@@ -167,11 +179,18 @@ public sealed class GameEngine
 
         var outputs = new TurnOutputs(Observer);
         var reports = new List<string>();
+        var sceneId = Session.Adventure?.SceneId;
+        var pendingScene = Session.Adventure?.PendingScene is { } id ? Adventure?.FindScene(id) : null;
+        if (Session.Adventure is not null)
+            Session.Adventure.PendingScene = null;
         foreach (var pending in Session.PendingRolls)
         {
             var resolution = Character.Roll(pending.Action, _random);
             outputs.Add(new GameOutput(GameOutputKind.Roll, resolution.Detail));
             reports.Add(resolution.GmReport[Language]);
+            if (Adventure is not null
+                && AdventureActions.PlannedOutcome(Adventure, Session.Adventure!, pending.Action.GetText("reason"), resolution.Success, Language) is { } outcome)
+                reports.Add(outcome);
             Log(new RollResolved(pending.Action.Type, resolution.Detail, resolution.Success));
         }
         Session.PendingRolls.Clear();
@@ -179,6 +198,9 @@ public sealed class GameEngine
 
         Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, GmPrompts.RollResults(Language, reports)));
         await GmStepAsync(outputs, 0, cancellationToken);
+        // The scene change the GM asked for along with the rolls, if the GM did not move or start a fight since.
+        if (pendingScene is not null && Session.Adventure!.SceneId == sceneId && Encounter is null && Session.PendingRolls.Count == 0 && !IsOver)
+            await NextAdventureSceneAsync(outputs, pendingScene, null, 0, cancellationToken);
         return Outcome(outputs);
     }
 
@@ -289,49 +311,69 @@ public sealed class GameEngine
         var response = await AskGmAsync(warnings, narrationOnly: false, cancellationToken);
 
         // A planned fight or check named by the GM: the engine starts the fight or requests the roll itself (unless the GM
-        // emitted an action of that kind). Small models narrate the outcome before the dice anyway: that narration is dropped.
+        // emitted an action of that kind).
         // When the character moves to another scene, the current scene's checks and fights no longer apply.
         List<GmAction> planned = [];
         if (Adventure is not null && AdventureActions.Resolve(response.Scene, Adventure, Session.Adventure!) is { Next: null, End: false })
         {
+            // A planned check named along with a planned fight comes first: the fight breaks out only if the check fails.
             var progress = Session.Adventure!;
-            if (AdventureActions.PlannedFight(response.Fight, Adventure, progress, _rules, Language, out var fightKey).Actions is { } fight
-                && response.Actions.All(a => fight.All(f => f.Type != a.Type)))
-            {
-                planned.AddRange(fight);
-                progress.Used.Add(fightKey!);
-            }
-            else if (AdventureActions.PlannedRoll(response.Check, Adventure, progress, _actions, Language, out var checkKey).Roll is { } roll
+            if (AdventureActions.PlannedRoll(response.Check, Adventure, progress, _actions, Language, out var checkKey).Roll is { } roll
                 && response.Actions.All(a => a.Type != roll.Type))
             {
                 planned.Add(roll);
                 progress.Used.Add(checkKey!);
             }
+            else if (AdventureActions.PlannedFight(response.Fight, Adventure, progress, _rules, Language, out var fightKey).Actions is { } fight
+                && response.Actions.All(a => fight.All(f => f.Type != a.Type)))
+            {
+                planned.AddRange(fight);
+                progress.Used.Add(fightKey!);
+            }
         }
-        if (planned.Count > 0 && response.Narration.Length > 0)
-        {
-            Observer?.NarrationDiscarded();
-            response = response with { Narration = "" };
-        }
-
-        Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.GameMaster, response.ToJson()));
-        if (response.Narration.Length > 0)
-        {
-            outputs.Add(new GameOutput(GameOutputKind.Narration, LocalizedText.Invariant(response.Narration)));
-            Log(new GmNarrated(response.Narration));
-        }
-        outputs.AddRange(warnings);
+        // The answer's outputs are gathered first: the narration is kept only if the answer requests no roll and starts no
+        // encounter (see below), and it must come before the action notes.
+        var answerOutputs = new TurnOutputs(null);
+        int pendingBefore = Session.PendingRolls.Count;
+        int logIndex = Session.Log.Count;
+        int transcriptIndex = Scene.Transcript.Count;
 
         var reports = new List<string>();
         var encounter = new List<(GmAction Action, LocalizedText Description)>();
         bool needsFollowUp = false;
-        // Whether a rule-system action changed something (money, items, XP…) in this answer.
+        // Whether a rule-system action changed something (money, items, XP…) in this answer, and what.
         bool systemApplied = false;
+        var systemNotes = new List<string>();
         GmAction? end = null;
         // Validated by AskGmAsync; an invalid title kept by the fallback leaves the character in the current scene.
         var change = Adventure is null ? null : AdventureActions.Resolve(response.Scene, Adventure, Session.Adventure!);
         var next = change?.Next;
-        IReadOnlyList<GmAction> answerActions = [.. response.Actions, .. planned];
+        // The system's decision fields (e.g. a rest): their action is applied unless the answer has one of that type, or an
+        // earlier answer to the same player input already gave that value (the GM repeats it when narrating the roll results).
+        var earlier = AnswersSincePlayerInput();
+        var decided = _decisions
+            .Where(d => !earlier.Any(e => e.Decision(d.Name) is { } value && d.Find(value) is { Action: not null } choice
+                && World.WorldState.SameName(choice.Value, response.Decision(d.Name) ?? "")))
+            .Select(d => d.Find(response.Decision(d.Name))?.Action)
+            .OfType<GmAction>()
+            .Where(action => response.Actions.All(a => a.Type != action.Type))
+            .ToList();
+        // Before the dice: an answer that triggers a planned check or fight, or emits an action of a kind the adventure uses
+        // for them (a roll, a fight), does not apply its other rule-system actions: models apply the outcome (rewards, items
+        // spent) before the result. The GM is told to apply them once the result is known.
+        bool beforeDice = planned.Count > 0 || response.Actions.Any(a => _plannedTypes.Contains(a.Type));
+        var deferred = beforeDice
+            ? response.Actions.Where(a => !WorldActions.Types.Contains(a.Type) && !_plannedTypes.Contains(a.Type)).ToList()
+            : [];
+        if (deferred.Count > 0)
+        {
+            var types = string.Join(", ", deferred.Select(a => a.Type));
+            reports.Add(Language.Pick(
+                $"Actions non appliquées car données avant le résultat du jet ou du combat : {types}. Applique-les après, seulement si l'issue les justifie.",
+                $"Actions not applied because given before the result of the roll or fight: {types}. Apply them afterwards, only if the outcome warrants them."));
+            Log(new ActionRejected(types, new("Actions données avant le résultat : ignorées.", "Actions given before the result: ignored.")));
+        }
+        IReadOnlyList<GmAction> answerActions = [.. response.Actions.Except(deferred), .. decided, .. planned];
         foreach (var action in answerActions)
         {
             if (action.Type is WorldActions.EndScene or WorldActions.EndChapter)
@@ -341,6 +383,10 @@ public sealed class GameEngine
                     end = action;
                 continue;
             }
+            // Moving to a scene with a place of its own: the GM sets that place when presenting the scene; a place named in
+            // the leaving answer would only duplicate it under another name.
+            if (action.Type == WorldActions.ChangeLocation && next?.Location is not null)
+                continue;
 
             var result = WorldActions.Types.Contains(action.Type)
                 ? WorldActions.Apply(action, Session.World)
@@ -351,10 +397,14 @@ public sealed class GameEngine
                 case GmActionApplied applied when applied.Note == LocalizedText.Empty:
                     break;
                 case GmActionApplied applied:
-                    outputs.Add(new GameOutput(GameOutputKind.Note, applied.Note));
+                    answerOutputs.Add(new GameOutput(GameOutputKind.Note, applied.Note));
                     reports.Add((applied.GmReport ?? applied.Note)[Language]);
                     needsFollowUp |= applied.NeedsFollowUp;
-                    systemApplied |= !WorldActions.Types.Contains(action.Type);
+                    if (!WorldActions.Types.Contains(action.Type))
+                    {
+                        systemApplied = true;
+                        systemNotes.Add(applied.Note[Language]);
+                    }
                     Log(new ActionApplied(action.Type, applied.Note));
                     break;
                 case GmRollRequired roll:
@@ -365,7 +415,7 @@ public sealed class GameEngine
                     encounter.Add((action, required.Description));
                     break;
                 case GmActionRejected rejected:
-                    outputs.Add(new GameOutput(GameOutputKind.Warning, rejected.Reason));
+                    answerOutputs.Add(new GameOutput(GameOutputKind.Warning, rejected.Reason));
                     reports.Add(Language.Pick($"Action {action.Type} refusée : ", $"Action {action.Type} rejected: ") + rejected.Reason[Language]);
                     Log(new ActionRejected(action.Type, rejected.Reason));
                     break;
@@ -373,11 +423,28 @@ public sealed class GameEngine
         }
         Sync();
 
+        // Small models narrate the outcome before the dice: when the answer requests a roll or starts an encounter (planned
+        // or emitted by the GM), its narration is dropped and the GM narrates once the dice have spoken.
+        bool startsEncounter = encounter.Count > 0 && Encounter is null;
+        if ((planned.Count > 0 || startsEncounter || Session.PendingRolls.Count > pendingBefore) && response.Narration.Length > 0)
+        {
+            Observer?.NarrationDiscarded();
+            response = response with { Narration = "" };
+        }
+        Scene.Transcript.Insert(transcriptIndex, new TranscriptEntry(TranscriptRole.GameMaster, response.ToJson()));
+        if (response.Narration.Length > 0)
+        {
+            outputs.Add(new GameOutput(GameOutputKind.Narration, LocalizedText.Invariant(response.Narration)));
+            Session.Log.Insert(logIndex, new GmNarrated(response.Narration) { Turn = Session.Turn });
+        }
+        outputs.AddRange(warnings);
+        outputs.AddRange(answerOutputs);
+
         if (reports.Count > 0)
             Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, GmPrompts.Results(Language, reports)));
 
         // An encounter starts once the whole answer is applied; rolls and scene ends of the same answer are dropped.
-        if (encounter.Count > 0 && Encounter is null)
+        if (startsEncounter)
         {
             foreach (var pending in Session.PendingRolls)
             {
@@ -397,9 +464,14 @@ public sealed class GameEngine
             return;
         }
 
-        // Rolls are resolved in the current scene; a scene end requested along with them is dropped.
+        // Rolls are resolved in the current scene; a scene end requested along with them is dropped, and an adventure
+        // scene change waits for the result (applied after the GM narrates it, unless a fight breaks out).
         if (Session.PendingRolls.Count > 0)
+        {
+            if (next is not null)
+                Session.Adventure!.PendingScene = next.Id;
             return;
+        }
 
         if (needsFollowUp && followUp < _options.MaxFollowUps)
         {
@@ -409,7 +481,7 @@ public sealed class GameEngine
 
         if (next is not null)
         {
-            await NextAdventureSceneAsync(outputs, next, end, followUp, cancellationToken);
+            await NextAdventureSceneAsync(outputs, next, end, followUp, cancellationToken, systemNotes);
             return;
         }
 
@@ -432,7 +504,10 @@ public sealed class GameEngine
     /// Ends the current story scene (and the chapter if the GM ended it too), moves the adventure to <paramref name="next"/>
     /// and has the GM present it with its notes.
     /// </summary>
-    private async Task NextAdventureSceneAsync(TurnOutputs outputs, AdventureScene next, GmAction? end, int followUp, CancellationToken cancellationToken)
+    /// <param name="applied">What the leaving answer applied (money, items, XP…): the new scene's transcript does not show it,
+    /// so the GM is told, lest it grant the same rewards again.</param>
+    private async Task NextAdventureSceneAsync(TurnOutputs outputs, AdventureScene next, GmAction? end, int followUp, CancellationToken cancellationToken,
+        IReadOnlyList<string>? applied = null)
     {
         var progress = Session.Adventure!;
         var current = Adventure!.FindScene(progress.SceneId)!;
@@ -444,7 +519,7 @@ public sealed class GameEngine
         Log(new AdventureSceneStarted(next.Id, next.Title));
         outputs.Add(new GameOutput(GameOutputKind.Note, LocalizedText.Create(l => l.Pick($"Aventure : « {next.Title[l]} »", $"Adventure: \"{next.Title[l]}\""))));
 
-        Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, AdventureActions.SceneStart(next, Language)));
+        Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, AdventureActions.SceneStart(next, Language, applied ?? [])));
         if (followUp < _options.MaxFollowUps)
             await GmStepAsync(outputs, followUp + 1, cancellationToken);
     }
@@ -521,6 +596,11 @@ public sealed class GameEngine
                     errors.Add(checkError[Language]);
                 if (!narrationOnly && Adventure is not null && AdventureActions.PlannedFight(parsed.Fight, Adventure, Session.Adventure!, _rules, Language).Error is { } fightError)
                     errors.Add(fightError[Language]);
+                if (!narrationOnly)
+                    foreach (var decision in _decisions)
+                        if (parsed.Decision(decision.Name) is { } value && decision.Find(value) is null)
+                            errors.Add(Language.Pick($"« {decision.Name} » : « {value} » n'est pas une valeur possible ({string.Join(", ", decision.Choices.Select(c => $"« {c.Value} »"))})",
+                                $"\"{decision.Name}\": \"{value}\" is not a possible value ({string.Join(", ", decision.Choices.Select(c => $"\"{c.Value}\""))})"));
                 if (parsed.Narration.Length == 0 && parsed.Actions.Count == 0)
                     errors.Add(Language.Pick("la narration est vide", "the narration is empty"));
                 if (errors.Count == 0)
@@ -606,6 +686,16 @@ public sealed class GameEngine
         return errors;
     }
 
+    /// <summary>The GM's answers in the current scene since the player's last input.</summary>
+    private List<GmResponse> AnswersSincePlayerInput()
+    {
+        var answers = new List<GmResponse>();
+        for (int i = Scene.Transcript.Count - 1; i >= 0 && Scene.Transcript[i].Role != TranscriptRole.Player; i--)
+            if (Scene.Transcript[i].Role == TranscriptRole.GameMaster && GmResponse.TryParse(Scene.Transcript[i].Content, out var answer, out _))
+                answers.Add(answer);
+        return answers;
+    }
+
     /// <summary>The answer schema; during an adventure scene with exits, it requires the "scene" field.</summary>
     private LlmJsonSchema CurrentSchema()
     {
@@ -614,7 +704,7 @@ public sealed class GameEngine
         var scenes = AdventureActions.SceneChoices(Adventure, Session.Adventure!, Language);
         var checks = AdventureActions.CheckChoices(Adventure, Session.Adventure!, Language);
         var fights = AdventureActions.FightChoices(Adventure, Session.Adventure!, _rules, Language);
-        return scenes is null && checks is null && fights is null ? _schema : GmResponse.Schema(_actions, scenes, checks, fights);
+        return scenes is null && checks is null && fights is null ? _schema : GmResponse.Schema(_actions, scenes, checks, fights, _decisions);
     }
 
     /// <summary>System prompt, then the current scene as a conversation (consecutive messages of the same role merged).</summary>
@@ -644,6 +734,8 @@ public sealed class GameEngine
             reminder = GmPrompts.Reminder(Language, Character.Name);
             if (_rules.GmReminder[Language] is { Length: > 0 } systemReminder)
                 reminder += " " + systemReminder;
+            foreach (var decision in _decisions)
+                reminder += " " + decision.Instruction;
             if (Adventure is not null && AdventureActions.Reminder(Adventure, Session.Adventure!, Language) is { Length: > 0 } adventureReminder)
                 reminder += " " + adventureReminder;
         }

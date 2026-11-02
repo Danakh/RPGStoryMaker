@@ -1,5 +1,6 @@
 // Première aventure : un personnage seul de niveau 1, 5 scènes.
-// Rencontres (budget SRD au niveau 1 : Faible 50, Modérée 75, Élevée 100 PX) : loup 50, gobelins 75, squelette 50, zombi 50.
+// Rencontres (budget SRD au niveau 1 : Faible 50, Modérée 75, Élevée 100 PX) : loup 50, gobelins 75, rat géant 25, zombi 50.
+// Pas de squelette : son arc court (+5, 1d6+3) tuait trop souvent un personnage de 8 à 10 PV.
 // Chaque combat peut être évité (ruse, discrétion, négociation, rituel) ; un Repos court est possible entre les scènes 3 et 4.
 {
   "id": "willowford-shrine",
@@ -55,7 +56,7 @@
       "name": { "fr": "Tobie", "en": "Toby" },
       "description": { "fr": "Le fils de la meunière, quinze ans, courageux et imprudent, ligoté et affamé.", "en": "The miller's son, fifteen, brave and reckless, tied up and hungry." },
       "attitude": "friendly",
-      "secret": { "fr": "Il a vu un squelette rôder près de l'entrée de la crypte la nuit dernière ; les gobelins ont fui en hurlant.", "en": "He saw a skeleton prowling near the crypt's entrance last night; the goblins fled screaming." }
+      "secret": { "fr": "Il a vu un mort décharné rôder près de l'entrée de la crypte la nuit dernière ; les gobelins ont fui en hurlant.", "en": "He saw a withered corpse prowling near the crypt's entrance last night; the goblins fled screaming." }
     }
   ],
   "scenes": [
@@ -150,8 +151,8 @@
         "description": { "fr": "Une chapelle sans toit couverte de lierre, un feu de camp gobelin, des sacs de grain volés ; au fond, un escalier mène à une porte de crypte forcée.", "en": "A roofless, ivy-covered chapel, a goblin campfire, stolen grain sacks; at the back, a stair leads down to a forced crypt door." }
       },
       "notes": {
-        "fr": "Grisk et un autre gobelin campent près du feu ; Tobie est ligoté contre un pilier. Les gobelins sont nerveux et jettent sans cesse des regards vers l'escalier de la crypte. Grisk, s'il peut parler, propose de rendre Tobie et le calice si le personnage débarrasse la crypte des « hommes-os ». S'il est vaincu ou fuit, le personnage récupère le calice d'argent. Tobie libéré raconte avoir vu un squelette sortir de la crypte.",
-        "en": "Grisk and another goblin camp by the fire; Toby is tied to a pillar. The goblins are jittery and keep glancing at the crypt stair. If given the chance to talk, Grisk offers to give Toby and the chalice back if the character clears the crypt of the \"bone-men\". If he is defeated or flees, the character recovers the silver chalice. Once freed, Toby says he saw a skeleton come out of the crypt."
+        "fr": "Grisk et un autre gobelin campent près du feu ; Tobie est ligoté contre un pilier. Les gobelins sont nerveux et jettent sans cesse des regards vers l'escalier de la crypte. Grisk, s'il peut parler, propose de rendre Tobie et le calice si le personnage débarrasse la crypte des « hommes-os ». S'il est vaincu ou fuit, le personnage récupère le calice d'argent. Tobie libéré raconte avoir vu un mort sortir de la crypte.",
+        "en": "Grisk and another goblin camp by the fire; Toby is tied to a pillar. The goblins are jittery and keep glancing at the crypt stair. If given the chance to talk, Grisk offers to give Toby and the chalice back if the character clears the crypt of the \"bone-men\". If he is defeated or flees, the character recovers the silver chalice. Once freed, Toby says he saw a dead man come out of the crypt."
       },
       "checks": [
         { "action": { "fr": "Se glisser jusqu'à Tobie et le libérer", "en": "Sneaking up to Toby and freeing him" }, "check": { "fr": "Discrétion, DD 13", "en": "Stealth, DC 13" },
@@ -165,7 +166,11 @@
         { "action": { "fr": "Intimider les gobelins pour qu'ils fuient", "en": "Intimidating the goblins into fleeing" }, "check": { "fr": "Intimidation, DD 14", "en": "Intimidation, DC 14" },
           "roll": { "type": "request_check", "test": "Intimidation", "dc": 14, "mode": "normal" },
           "success": { "fr": "les gobelins fuient en laissant Tobie et le calice", "en": "the goblins flee, leaving Toby and the chalice" },
-          "failure": { "fr": "Grisk ricane et attaque (start_combat)", "en": "Grisk sneers and attacks (start_combat)" } }
+          "failure": { "fr": "Grisk ricane et attaque (start_combat)", "en": "Grisk sneers and attacks (start_combat)" } },
+        { "action": { "fr": "Dérober le calice au cou de Grisk", "en": "Stealing the chalice from Grisk's neck" }, "check": { "fr": "Escamotage, DD 13", "en": "Sleight of Hand, DC 13" },
+          "roll": { "type": "request_check", "test": "Sleight of Hand", "dc": 13, "mode": "normal" },
+          "success": { "fr": "le personnage s'empare du calice sans que Grisk s'en aperçoive (give_item « Calice d'argent »)", "en": "the character takes the chalice without Grisk noticing (give_item \"Silver Chalice\")" },
+          "failure": { "fr": "Grisk sent la main et donne l'alerte (start_combat)", "en": "Grisk feels the hand and raises the alarm (start_combat)" } }
       ],
       "npcs": ["grisk", "toby"],
       "clues": [
@@ -197,18 +202,22 @@
         "description": { "fr": "Un couloir voûté bordé de niches funéraires, puis une salle ronde où se dresse l'autel des morts, gravé d'épis de blé.", "en": "A vaulted corridor lined with burial niches, then a round chamber where the altar of the dead stands, carved with ears of wheat." }
       },
       "notes": {
-        "fr": "Dans le couloir, un squelette erre entre les niches et attaque tout vivant qui s'approche. Dans la salle de l'autel, un zombi, le dernier gardien, se relève quand on entre. Si le calice est posé sur l'autel, un murmure de blé traverse la salle et les morts encore debout s'effondrent pour de bon. Sans le calice, la crypte reste agitée. Le personnage peut prendre un Repos court avant de descendre, dans les ruines calmées.",
-        "en": "In the corridor, a skeleton wanders among the niches and attacks any living creature that comes near. In the altar chamber, a zombie, the last guardian, rises when someone enters. If the chalice is set on the altar, a murmur of wheat sweeps the chamber and the dead still standing collapse for good. Without the chalice, the crypt remains restless. The character can take a Short Rest before going down, in the quieted ruins."
+        "fr": "Dans le couloir, un rat géant ronge les ossements tombés des niches et attaque qui le dérange. Dans la salle de l'autel, un zombi, le dernier gardien, se relève quand on entre. Si le calice est posé sur l'autel, un murmure de blé traverse la salle et les morts encore debout s'effondrent pour de bon. Sans le calice, la crypte reste agitée. Le personnage peut prendre un Repos court avant de descendre, dans les ruines calmées.",
+        "en": "In the corridor, a giant rat gnaws the bones fallen from the niches and attacks whoever disturbs it. In the altar chamber, a zombie, the last guardian, rises when someone enters. If the chalice is set on the altar, a murmur of wheat sweeps the chamber and the dead still standing collapse for good. Without the chalice, the crypt remains restless. The character can take a Short Rest before going down, in the quieted ruins."
       },
       "checks": [
-        { "action": { "fr": "Se glisser derrière le squelette du couloir", "en": "Slipping past the corridor skeleton" }, "check": { "fr": "Discrétion, DD 13", "en": "Stealth, DC 13" },
-          "roll": { "type": "request_check", "test": "Stealth", "dc": 13, "mode": "normal" },
+        { "action": { "fr": "Se glisser derrière le rat géant du couloir", "en": "Slipping past the corridor giant rat" }, "check": { "fr": "Discrétion, DD 12", "en": "Stealth, DC 12" },
+          "roll": { "type": "request_check", "test": "Stealth", "dc": 12, "mode": "normal" },
           "success": { "fr": "le personnage atteint la salle de l'autel sans combat", "en": "the character reaches the altar chamber without a fight" },
-          "failure": { "fr": "le squelette se retourne et attaque (start_combat)", "en": "the skeleton turns and attacks (start_combat)" } },
-        { "action": { "fr": "Repousser le squelette par la foi (prière, symbole sacré)", "en": "Turning the skeleton back through faith (prayer, holy symbol)" }, "check": { "fr": "Religion, DD 13", "en": "Religion, DC 13" },
+          "failure": { "fr": "le rat se retourne et attaque (start_combat)", "en": "the rat turns and attacks (start_combat)" } },
+        { "action": { "fr": "Éloigner le rat géant avec de la nourriture", "en": "Luring the giant rat away with food" }, "check": { "fr": "Dressage, DD 10", "en": "Animal Handling, DC 10" },
+          "roll": { "type": "request_check", "test": "Animal Handling", "dc": 10, "mode": "normal" },
+          "success": { "fr": "le rat emporte la nourriture dans une niche et ne bouge plus (take_item d'une ration)", "en": "the rat drags the food into a niche and stays there (take_item one ration)" },
+          "failure": { "fr": "le rat attaque (start_combat)", "en": "the rat attacks (start_combat)" } },
+        { "action": { "fr": "Repousser le zombi par la foi (prière, symbole sacré)", "en": "Turning the zombie back through faith (prayer, holy symbol)" }, "check": { "fr": "Religion, DD 13", "en": "Religion, DC 13" },
           "roll": { "type": "request_check", "test": "Religion", "dc": 13, "mode": "normal" },
-          "success": { "fr": "le squelette recule dans une niche et ne bouge plus", "en": "the skeleton backs into a niche and stays still" },
-          "failure": { "fr": "le squelette attaque (start_combat)", "en": "the skeleton attacks (start_combat)" } },
+          "success": { "fr": "le zombi recule contre le mur et ne bouge plus, le temps de poser le calice", "en": "the zombie backs against the wall and stays still, long enough to set the chalice down" },
+          "failure": { "fr": "le zombi attaque (start_combat)", "en": "the zombie attacks (start_combat)" } },
         { "action": { "fr": "Fouiller sous l'autel", "en": "Searching under the altar" }, "check": { "fr": "Investigation, DD 12", "en": "Investigation, DC 12" },
           "roll": { "type": "request_check", "test": "Investigation", "dc": 12, "mode": "normal" },
           "success": { "fr": "une offrande oubliée : 15 po (give_money)", "en": "a forgotten offering: 15 GP (give_money)" },
@@ -219,9 +228,9 @@
       ],
       "encounters": [
         {
-          "name": { "fr": "Combat contre le squelette", "en": "Fight against the skeleton" },
-          "description": { "fr": "Le squelette du couloir, s'il n'est pas évité ou repoussé.", "en": "The corridor skeleton, unless avoided or turned back." },
-          "foes": [ { "creature": "skeleton", "count": 1, "distance": "near" } ]
+          "name": { "fr": "Combat contre le rat géant", "en": "Fight against the giant rat" },
+          "description": { "fr": "Le rat géant du couloir, s'il n'est pas évité ou éloigné.", "en": "The corridor giant rat, unless avoided or lured away." },
+          "foes": [ { "creature": "giant-rat", "count": 1, "distance": "near" } ]
         },
         {
           "name": { "fr": "Combat contre le zombi", "en": "Fight against the zombie" },
@@ -230,8 +239,8 @@
         }
       ],
       "rewards": {
-        "fr": "Calice replacé sur l'autel : 50 PX (award_xp) et take_item du calice. Un mort apaisé sans combat : ses PX (50) avec award_xp.",
-        "en": "Chalice back on the altar: 50 XP (award_xp) and take_item of the chalice. A dead creature laid to rest without a fight: its XP (50) with award_xp."
+        "fr": "Calice replacé sur l'autel : 50 PX (award_xp) et take_item du calice. Une créature évitée ou apaisée sans combat : ses PX avec award_xp (rat géant 25, zombi 50).",
+        "en": "Chalice back on the altar: 50 XP (award_xp) and take_item of the chalice. A creature avoided or appeased without a fight: its XP with award_xp (giant rat 25, zombie 50)."
       },
       "exits": [
         { "scene": "return", "when": { "fr": "Le personnage quitte la crypte et redescend vers le hameau.", "en": "The character leaves the crypt and heads back down to the hamlet." } }

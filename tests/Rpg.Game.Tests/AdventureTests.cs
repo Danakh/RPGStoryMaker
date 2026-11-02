@@ -41,6 +41,7 @@ public class AdventureTests
               "exits": [ { "scene": "cave", "when": { "fr": "Il sort des bois.", "en": "They leave the woods." } } ] },
             { "id": "cave", "title": { "fr": "La grotte", "en": "The cave" }, "goal": { "fr": "Tuer le rat.", "en": "Kill the rat." },
               "notes": { "fr": "Le rat attaque.", "en": "The rat attacks." },
+              "location": { "name": { "fr": "Grotte", "en": "Cave" }, "description": { "fr": "Humide.", "en": "Damp." } },
               "encounters": [ { "description": { "fr": "Le rat.", "en": "The rat." }, "foes": [ { "creature": "rat", "count": 2, "distance": "near" } ] } ],
               "rewards": { "fr": "50 pièces.", "en": "50 coins." } }
           ]
@@ -188,6 +189,105 @@ public class AdventureTests
         Assert.Null(AdventureActions.CheckChoices(Sample, engine.Session.Adventure!, Language.French));
         // The transcript keeps the field, so that the model sees its own choice.
         Assert.Contains("\"check\":\"Fouiller le moulin\",\"narration\":\"\"", engine.Session.Story.CurrentScene.Transcript[^1].Content);
+    }
+
+    [Fact]
+    public async Task ARollRequestedByTheGm_DropsTheNarrationOfItsAnswer()
+    {
+        var provider = new ScriptedProvider([
+            GmIn("Le village", "Le moulin grince."),
+            GmIn("Le village", "Vous trouvez des traces !", new { type = "roll", dc = 12 }),
+        ]);
+        var engine = new GameEngine(NewSession(), Rules, provider);
+        await engine.StartAsync();
+
+        var outcome = await engine.PlayAsync("Je grimpe sur le toit du moulin.");
+
+        Assert.Single(outcome.PendingRolls);
+        Assert.DoesNotContain(outcome.Outputs, o => o.Kind == GameOutputKind.Narration);
+        Assert.Contains("\"narration\":\"\"", engine.Session.Story.CurrentScene.Transcript[^1].Content);
+        Assert.DoesNotContain(engine.Session.Log.OfType<GmNarrated>(), e => e.Narration.Contains("traces"));
+    }
+
+    [Fact]
+    public async Task SystemActionsGivenWithAPlannedCheck_WaitForTheResult()
+    {
+        var provider = new ScriptedProvider([
+            GmIn("Le village", "Le moulin grince."),
+            JsonSerializer.Serialize(new { check = "Fouiller le moulin", narration = "Vous fouillez.", scene = "Le village",
+                actions = new object[] { new { type = "gain_gold", amount = 10 }, new { type = "record_fact", fact = "Le moulin est fouillé." } } }),
+        ]);
+        var engine = new GameEngine(NewSession(), Rules, provider);
+        await engine.StartAsync();
+
+        var outcome = await engine.PlayAsync("Je fouille le moulin.");
+
+        Assert.Single(outcome.PendingRolls);
+        Assert.Equal(0, ((FakeCharacter)engine.Character).Current.Gold); // a reward before the dice: not applied
+        Assert.Contains(engine.Session.World.Facts, f => f.Contains("fouillé")); // world actions are kept
+        Assert.Contains("Actions non appliquées car données avant le résultat du jet ou du combat : gain_gold.",
+            engine.Session.Story.CurrentScene.Transcript[^1].Content);
+    }
+
+    [Fact]
+    public async Task ASceneChangeAskedWithARoll_HappensOnceTheResultIsNarrated()
+    {
+        var provider = new ScriptedProvider([
+            GmIn("Le village", "Le moulin grince."),
+            GmIn("La grotte", "Vous escaladez la falaise vers la grotte.", new { type = "roll", dc = 8 }),
+            GmIn("Le village", "Vous voilà au pied de la grotte."),
+            "Résumé du village.",
+            Gm("La grotte est sombre.", new { type = "change_location", location = "Grotte", description = "Humide." }),
+        ]);
+        var engine = new GameEngine(NewSession(), Rules, provider);
+        await engine.StartAsync();
+        await engine.PlayAsync("J'escalade la falaise jusqu'à la grotte.");
+        Assert.Equal("village", engine.Session.Adventure!.SceneId);
+        Assert.Equal("cave", GameRepository.Deserialize(GameRepository.Serialize(engine.Session)).Adventure!.PendingScene); // saved
+
+        var outcome = await engine.RollAsync();
+
+        Assert.Equal("cave", engine.Session.Adventure.SceneId);
+        Assert.Null(engine.Session.Adventure.PendingScene);
+        Assert.Equal("La grotte est sombre.", outcome.Outputs.Last(o => o.Kind == GameOutputKind.Narration).Text.French);
+    }
+
+    [Fact]
+    public async Task WhatTheLeavingAnswerApplied_IsToldWhenTheNextSceneStarts()
+    {
+        var provider = new ScriptedProvider([
+            GmIn("Le village", "Le moulin grince."),
+            GmIn("La grotte", "Le meunier vous paie d'avance.", new { type = "gain_gold", amount = 25 }),
+            "Résumé du village.",
+            Gm("La grotte est sombre."),
+        ]);
+        var engine = new GameEngine(NewSession(), Rules, provider);
+        await engine.StartAsync();
+
+        await engine.PlayAsync("Je pars vers la grotte.");
+
+        Assert.Contains("Déjà appliqué par ta réponse précédente, ne le refais pas : +25 or.", provider.Requests[^1].Messages[^1].Content);
+    }
+
+    [Fact]
+    public async Task APlaceNamedWhenLeavingTheScene_IsLeftToTheNextScene()
+    {
+        var provider = new ScriptedProvider([
+            GmIn("Le village", "Le moulin grince."),
+            GmIn("La grotte", "Vous partez.", new { type = "change_location", location = "Chemin de la grotte", description = "Un chemin." }),
+            "Résumé du village.",
+            Gm("La grotte est sombre.", new { type = "change_location", location = "Grotte", description = "Humide." }),
+        ]);
+        var engine = new GameEngine(NewSession(), Rules, provider);
+        await engine.StartAsync();
+
+        var outcome = await engine.PlayAsync("Je vais à la grotte.");
+
+        Assert.DoesNotContain(engine.Session.World.Locations, l => l.Name == "Chemin de la grotte");
+        Assert.Equal("Grotte", engine.Session.World.CurrentLocation?.Name);
+        Assert.Equal(["Le moulin grince.", "Vous partez.", "La grotte est sombre."],
+            engine.Session.Log.OfType<GmNarrated>().Select(e => e.Narration));
+        Assert.Contains(outcome.Outputs, o => o.Text.French == "Lieu : Grotte");
     }
 
     [Fact]

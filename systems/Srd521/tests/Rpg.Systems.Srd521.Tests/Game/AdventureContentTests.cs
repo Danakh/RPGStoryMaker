@@ -115,6 +115,27 @@ public class AdventureContentTests
         Assert.Contains("\"check\"", schema);
     }
 
+    /// <summary>The result of a planned check goes to the GM with the outcome the adventure planned for it.</summary>
+    [Fact]
+    public async Task APlannedCheckResult_ComesWithItsPlannedOutcome()
+    {
+        var adventure = Rules.Adventures.Single(a => a.Id == "willowford-shrine");
+        var session = GameSession.Create("check", "Test", Rules, Rules.CreateCharacter(Pip()), Language.French, seed: 5, adventure: adventure);
+        var check = adventure.FindScene("inn")!.Checks.Single(c => c.Check.French.StartsWith("Investigation"));
+        var provider = new ScriptedProvider([
+            System.Text.Json.JsonSerializer.Serialize(new { scene = "L'auberge du Saule Penché", check = check.Action.French, narration = "Vous examinez le sol.", actions = Array.Empty<object>() }),
+            System.Text.Json.JsonSerializer.Serialize(new { scene = "L'auberge du Saule Penché", check = "aucun", narration = "Des traces.", actions = Array.Empty<object>() }),
+        ]);
+        var engine = new GameEngine(session, Rules, provider);
+        await engine.PlayAsync("J'examine les abords du moulin.");
+
+        var outcome = await engine.RollAsync();
+
+        var success = outcome.Outputs.Single(o => o.Kind == GameOutputKind.Roll).Text.French.Contains("réussite");
+        var expected = success ? check.Success!.French : check.Failure!.French;
+        Assert.Contains($"Issue prévue par l'aventure : {expected}.", provider.Requests[^1].Messages[^1].Content);
+    }
+
     /// <summary>The demo scenario of the first adventure, played end to end without a model.</summary>
     [Fact]
     public async Task DemoScenario_FollowsTheAdventureToItsEnd()
@@ -239,6 +260,35 @@ public class CharacterDeathTests
         }
         Assert.Fail("No seed killed the character.");
     }
+
+    [Fact]
+    public async Task AStableCharacter_WakesUpWithOneHitPoint_AfterADefeat()
+    {
+        var rules = Srd521GameRules.Instance;
+        // The first seed (deterministic) where a 1-HP Fighter falls against four goblins and becomes Stable.
+        for (ulong seed = 1; seed <= 80; seed++)
+        {
+            var sheet = Combat.FightTests.Thorin() with { CurrentHitPoints = 1 };
+            var session = GameSession.Create("defeat", "Défaite", rules, rules.CreateCharacter(sheet), Language.French, seed);
+            var gm = new DeathGm();
+            var engine = new GameEngine(session, rules, gm, options: new GameEngineOptions { NarrateEncounterHighlights = false });
+            await engine.PlayAsync("J'avance.");
+            for (int i = 0; i < 30 && engine.Encounter is not null; i++)
+                await engine.ActAsync("end");
+            if (engine.IsOver || engine.Encounter is not null)
+                continue;
+            var after = ((Srd521PlayerCharacter)rules.LoadCharacter(session.Character)).Sheet;
+            if (after.CurrentHitPoints > 1)
+                continue; // won the fight
+
+            Assert.Equal(1, after.CurrentHitPoints);
+            Assert.DoesNotContain(Rpg.Systems.Srd521.Conditions.Condition.Unconscious, after.ActiveConditions);
+            Assert.Contains("reprend connaissance 1d4 heures plus tard avec 1 PV", gm.Requests[^1].Messages[^1].Content);
+            await engine.PlayAsync("Je me relève.");
+            return;
+        }
+        Assert.Fail("No seed left the character Stable.");
+    }
 }
 
 public class FightExperienceTests
@@ -266,5 +316,28 @@ public class FightExperienceTests
         // Later, an award of the same amount is legitimate.
         await engine.PlayAsync("Je ramène la tête du chef au village.");
         Assert.Equal(200, thorin.Sheet.Experience);
+    }
+}
+
+public class RestDecisionTests
+{
+    [Fact]
+    public async Task TheRestField_AppliesALongRest()
+    {
+        var rules = Srd521GameRules.Instance;
+        var sheet = Combat.FightTests.Thorin() with { CurrentHitPoints = 2 };
+        var session = GameSession.Create("rest", "Repos", rules, rules.CreateCharacter(sheet), Language.French, 1);
+        var provider = new ScriptedProvider([
+            """{ "rest": "aucun", "narration": "Une auberge.", "actions": [] }""",
+            """{ "rest": "nuit de sommeil (repos long)", "narration": "Vous dormez jusqu'à l'aube.", "actions": [] }""",
+        ]);
+        var engine = new GameEngine(session, rules, provider);
+        await engine.StartAsync();
+        Assert.Contains("\"rest\"", provider.Requests[0].JsonSchema!.Schema.GetProperty("required").GetRawText());
+
+        await engine.PlayAsync("Je prends une chambre, je dîne et je dors, puis je repars au matin.");
+
+        var after = ((Srd521PlayerCharacter)rules.LoadCharacter(session.Character)).Sheet;
+        Assert.Equal(13, after.CurrentHitPoints);
     }
 }

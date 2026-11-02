@@ -9,8 +9,16 @@ namespace Rpg.Game.GameMaster;
 /// <param name="Scene">During a written adventure: the scene the character is in at the end of the narration (title).</param>
 /// <param name="Check">During a written adventure: the planned check the player attempts (its action), or the "none" label.</param>
 /// <param name="Fight">During a written adventure: the planned fight that breaks out (its description), or the "none" label.</param>
-public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Actions, string? Scene = null, string? Check = null, string? Fight = null)
+/// <param name="Decisions">Values of the rule system's decision fields (<see cref="GmDecision"/>), by field name.</param>
+public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Actions, string? Scene = null, string? Check = null, string? Fight = null,
+    IReadOnlyDictionary<string, string>? Decisions = null)
 {
+    /// <summary>Properties of the answer handled by the engine itself: a system's decision field cannot use these names.</summary>
+    public static IReadOnlySet<string> ReservedNames { get; } = new HashSet<string>(StringComparer.Ordinal) { "scene", "check", "fight", "narration", "actions" };
+
+    /// <summary>The value of the decision field <paramref name="name"/>, or null.</summary>
+    public string? Decision(string name) => Decisions is not null && Decisions.TryGetValue(name, out var value) ? value : null;
+
     private static readonly JsonSerializerOptions WriteOptions = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     /// <summary>Normalized JSON document, as stored in the transcript and replayed to the model.</summary>
@@ -26,6 +34,8 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
             root["fight"] = Fight;
         root["narration"] = Narration;
         root["actions"] = actions;
+        foreach (var (name, value) in Decisions ?? new Dictionary<string, string>())
+            root[name] = value;
         return root.ToJsonString(WriteOptions);
     }
 
@@ -95,7 +105,11 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
         var fight = root.TryGetProperty("fight", out var fightElement) && fightElement.ValueKind == JsonValueKind.String
             ? fightElement.GetString()
             : null;
-        response = new GmResponse(narration.GetString()!.Trim(), actions, scene, check, fight);
+        // Any other string property: a decision field of the rule system.
+        var decisions = root.EnumerateObject()
+            .Where(p => !ReservedNames.Contains(p.Name) && p.Value.ValueKind == JsonValueKind.String)
+            .ToDictionary(p => p.Name, p => p.Value.GetString()!, StringComparer.Ordinal);
+        response = new GmResponse(narration.GetString()!.Trim(), actions, scene, check, fight, decisions.Count > 0 ? decisions : null);
         error = "";
         return true;
     }
@@ -123,8 +137,10 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
     /// as a required "check" property before the narration (so that the model decides first, then stops before the outcome).</param>
     /// <param name="fights">During a written adventure scene with planned fights: "none" then their descriptions, as a required
     /// "fight" property before the narration.</param>
+    /// <param name="decisions">The rule system's decision fields, as required properties after the actions (the model sums up
+    /// what it has just narrated; placed first, it copied the value of its previous answers).</param>
     public static LlmJsonSchema Schema(IEnumerable<GmActionDefinition> actions, IReadOnlyList<string>? scenes = null, IReadOnlyList<string>? checks = null,
-        IReadOnlyList<string>? fights = null)
+        IReadOnlyList<string>? fights = null, IReadOnlyList<GmDecision>? decisions = null)
     {
         var variants = new JsonArray();
         foreach (var action in actions)
@@ -168,6 +184,11 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
         answerProperties["actions"] = new JsonObject { ["type"] = "array", ["items"] = new JsonObject { ["anyOf"] = variants } };
         requiredProperties.Add("narration");
         requiredProperties.Add("actions");
+        foreach (var decision in decisions ?? [])
+        {
+            answerProperties[decision.Name] = GmSchema.Enum(decision.Choices.Select(c => c.Value));
+            requiredProperties.Add(decision.Name);
+        }
         var schema = new JsonObject
         {
             ["type"] = "object",

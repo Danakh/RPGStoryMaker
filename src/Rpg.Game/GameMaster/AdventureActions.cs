@@ -56,6 +56,20 @@ public static class AdventureActions
             $"\"scene\": \"{title}\" is not a possible value ({string.Join(", ", SceneChoices(adventure, progress, l)!.Select(s => $"\"{s}\""))}).")));
     }
 
+    /// <summary>
+    /// The planned outcome of a roll whose reason is a planned check of the current scene, for the GM along with the roll
+    /// result ("Issue prévue : …"); null when the roll is not a planned check or the check has no outcome for that result.
+    /// </summary>
+    public static string? PlannedOutcome(Adventure adventure, AdventureProgress progress, string? reason, bool? success, Language l)
+    {
+        if (reason is null || success is null || progress.Completed)
+            return null;
+        var check = adventure.FindScene(progress.SceneId)!.Checks
+            .FirstOrDefault(c => WorldState.SameName(c.Action.French, reason) || WorldState.SameName(c.Action.English, reason));
+        var outcome = success.Value ? check?.Success : check?.Failure;
+        return outcome is null ? null : l.Pick($"Issue prévue par l'aventure : {outcome[l].TrimEnd('.')}.", $"Outcome planned by the adventure: {outcome[l].TrimEnd('.')}.");
+    }
+
     /// <summary>Label of the "check" field when the player attempts none of the planned checks.</summary>
     public static LocalizedText NoCheck { get; } = new("aucun", "none");
 
@@ -164,7 +178,7 @@ public static class AdventureActions
             - Quand le joueur tente une action des tests prévus, demande ce test (request_check) avec ce DD, puis raconte selon le résultat. Ces tests ne sont jamais facultatifs : ne donne pas le résultat sans le jet, et ne fais pas hésiter ou marchander indéfiniment un PNJ ou une créature pour l'éviter.
             - Ne révèle un secret ou un indice que quand le personnage le découvre (dialogue, exploration ou test réussi), et retiens-le alors avec record_fact. Un PNJ ne dit que ce qu'il sait (voir son secret), jamais le contexte secret.
             - Les notes sont pour toi seul : ne les recopie pas. Quand elles prévoient des variantes (« si… sinon… »), raconte seulement celle qui correspond à ce qui s'est passé.
-            - Le champ « scene » (le premier de ta réponse) indique la scène où se trouve le personnage à la fin de ta narration : la scène en cours, ou une de ses suites dès que le joueur en remplit la condition (il annonce qu'il part, il se dirige vers le lieu suivant : n'attends pas qu'il y arrive) : pas d'obstacle ni d'attente supplémentaire. Le moteur clôt alors la scène et te donne les notes de la suivante. Ne fais jamais partir le personnage de toi-même.
+            - Le champ « scene » (le premier de ta réponse) indique la scène où se trouve le personnage à la fin de ta narration : la scène en cours, ou une de ses suites dès que le joueur en remplit la condition (il annonce qu'il part, il se dirige vers le lieu suivant : n'attends pas qu'il y arrive ; même si sa phrase commence par autre chose, un repos, un achat, une conversation) : pas d'obstacle ni d'attente supplémentaire. Le moteur clôt alors la scène et te donne les notes de la suivante. Ne fais jamais partir le personnage de toi-même.
             - Les combats prévus ne sont pas obligatoires : ruse, discrétion ou négociation peuvent les éviter.
             """,
             """
@@ -174,7 +188,7 @@ public static class AdventureActions
             - When the player attempts an action of the planned checks, request that check (request_check) with that DC, then narrate according to the result. These checks are never optional: never give the outcome without the roll, and do not make an NPC or creature hesitate or haggle endlessly to avoid it.
             - Reveal a secret or a clue only when the character discovers it (dialogue, exploration or a successful check), then record it with record_fact. An NPC only says what they know (see their secret), never the secret background.
             - The notes are for you only: never copy them. When they plan variants ("if… otherwise…"), narrate only the one matching what happened.
-            - The "scene" field (the first of your answer) tells the scene the character is in at the end of your narration: the current scene, or one of its exits as soon as the player meets its condition (they announce they leave, they head for the next place: do not wait for them to arrive): no extra obstacle or waiting. The engine then closes the scene and gives you the next one's notes. Never make the character leave on your own.
+            - The "scene" field (the first of your answer) tells the scene the character is in at the end of your narration: the current scene, or one of its exits as soon as the player meets its condition (they announce they leave, they head for the next place: do not wait for them to arrive; even if their sentence starts with something else, a rest, a purchase, a talk): no extra obstacle or waiting. The engine then closes the scene and gives you the next one's notes. Never make the character leave on your own.
             - Planned fights are not mandatory: cunning, stealth or negotiation can avoid them.
             """).TrimEnd());
         sb.AppendLine(l.Pick("Contexte secret (pour toi seul) : ", "Secret background (for you only): ") + adventure.Background[l]);
@@ -234,8 +248,8 @@ public static class AdventureActions
         if (current.Encounters.Count > 0)
         {
             sb.AppendLine(l.Pick(
-                "Combats possibles : dès que l'un d'eux éclate (le joueur attaque, y compris par un sort offensif, ou l'échec d'un test le déclenche), mets-le dans le champ « fight » : le moteur lance et joue le combat, ta narration n'est pas affichée. Sinon « fight » vaut « aucun ».",
-                "Possible fights: as soon as one breaks out (the player attacks, including with an offensive spell, or a failed check triggers it), put it in the \"fight\" field: the engine starts and plays the fight, your narration is not shown. Otherwise \"fight\" is \"none\"."));
+                "Combats possibles : dès que l'un d'eux éclate (le joueur attaque, y compris par un sort offensif, ou l'échec d'un test le déclenche), mets-le dans le champ « fight » : le moteur lance et joue le combat, ta narration n'est pas affichée. Une tentative risquée (se faufiler, voler, convaincre…) n'est pas un combat : c'est d'abord un test (« check »), le combat ne vient que s'il échoue. Sinon « fight » vaut « aucun ».",
+                "Possible fights: as soon as one breaks out (the player attacks, including with an offensive spell, or a failed check triggers it), put it in the \"fight\" field: the engine starts and plays the fight, your narration is not shown. A risky attempt (sneaking, stealing, convincing…) is not a fight: it is a check first (\"check\"), the fight only comes if it fails. Otherwise \"fight\" is \"none\"."));
             foreach (var encounter in current.Encounters)
                 sb.AppendLine($"- « {encounter.Label[l]} » : {encounter.Description[l]} → {string.Join(" ; ", encounter.Foes.Select(f => rules.DescribeFoe(f)[l]))}");
         }
@@ -277,16 +291,16 @@ public static class AdventureActions
             $"{e.When[l].TrimEnd('.')} → scene « {adventure.FindScene(e.Scene)!.Title[l]} »",
             $"{e.When[l].TrimEnd('.')} → scene \"{adventure.FindScene(e.Scene)!.Title[l]}\"")));
         var fights = current.Encounters.Count == 0 ? ""
-            : l.Pick(" Champ « fight » dès qu'un combat éclate (attaque du joueur, sort offensif, échec d'un test), sinon « aucun » : ",
-                  " \"fight\" field as soon as a fight breaks out (player's attack, offensive spell, failed check), otherwise \"none\": ")
+            : l.Pick(" Champ « fight » dès qu'un combat éclate (attaque du joueur, sort offensif, échec d'un test ; une tentative risquée est d'abord un test), sinon « aucun » : ",
+                  " \"fight\" field as soon as a fight breaks out (player's attack, offensive spell, failed check; a risky attempt is a check first), otherwise \"none\": ")
               + string.Join(" ; ", current.Encounters.Select(e => $"« {e.Label[l]} »")) + ".";
         var checks = current.Checks.Count == 0 ? ""
             : l.Pick(" Champ « check » : l'action prévue que le joueur tente (même formulée autrement), sans raconter le résultat, sinon « aucun » : ",
                   " \"check\" field: the planned action the player attempts (even phrased differently), without narrating the outcome, otherwise \"none\": ")
               + string.Join(" ; ", current.Checks.Select(c => $"{c.Action[l].TrimEnd('.')} → {c.Check[l].TrimEnd('.')}")) + ".";
         return l.Pick(
-            $"Aventure : scène « {current.Title[l]} » ({current.Goal[l]}) ; rien d'autre que ses notes.{checks}{fights}{rewards} Champ « scene » : « {current.Title[l]} » si le personnage y reste ; {exits}.",
-            $"Adventure: scene \"{current.Title[l]}\" ({current.Goal[l]}); nothing but its notes.{checks}{fights}{rewards} \"scene\" field: \"{current.Title[l]}\" if the character stays; {exits}.");
+            $"Aventure : scène « {current.Title[l]} » ({current.Goal[l]}) ; rien d'autre que ses notes.{checks}{fights}{rewards} Champ « scene » : « {current.Title[l]} » si le personnage y reste ; {exits} (même si le joueur fait autre chose avant de partir).",
+            $"Adventure: scene \"{current.Title[l]}\" ({current.Goal[l]}); nothing but its notes.{checks}{fights}{rewards} \"scene\" field: \"{current.Title[l]}\" if the character stays; {exits} (even if the player does something else before leaving).");
     }
 
     public static string Opening(Adventure adventure, Language l)
@@ -311,9 +325,17 @@ public static class AdventureActions
         $"{GmPrompts.EngineTag(l)} L'aventure se conclut et ses récompenses sont appliquées. Raconte un court épilogue fidèle à ce qui s'est passé, sans action.",
         $"{GmPrompts.EngineTag(l)} The adventure concludes and its rewards are applied. Narrate a short epilogue true to what happened, without actions.");
 
-    public static string SceneStart(AdventureScene scene, Language l) => l.Pick(
-        $"{GmPrompts.EngineTag(l)} Nouvelle scène de l'aventure : « {scene.Title[l]} ». Présente-la à partir de ses notes ({Setup(scene, l)}), sans répéter la narration précédente ni ajouter ce qui n'y figure pas, puis laisse la main au joueur.",
-        $"{GmPrompts.EngineTag(l)} New scene of the adventure: \"{scene.Title[l]}\". Present it from its notes ({Setup(scene, l)}), without repeating the previous narration or adding what is not in them, then hand the turn to the player.");
+    /// <param name="applied">Notes of what the answer leaving the previous scene applied (money, items, XP…), not to grant again.</param>
+    public static string SceneStart(AdventureScene scene, Language l, IReadOnlyList<string>? applied = null)
+    {
+        var already = applied is { Count: > 0 }
+            ? l.Pick(" Déjà appliqué par ta réponse précédente, ne le refais pas : ", " Already applied by your previous answer, do not do it again: ")
+                + string.Join(" ; ", applied.Select(a => a.Replace('\n', ' ').TrimEnd('.'))) + "."
+            : "";
+        return l.Pick(
+            $"{GmPrompts.EngineTag(l)} Nouvelle scène de l'aventure : « {scene.Title[l]} ». Présente-la à partir de ses notes ({Setup(scene, l)}), sans répéter la narration précédente ni ajouter ce qui n'y figure pas, puis laisse la main au joueur.{already}",
+            $"{GmPrompts.EngineTag(l)} New scene of the adventure: \"{scene.Title[l]}\". Present it from its notes ({Setup(scene, l)}), without repeating the previous narration or adding what is not in them, then hand the turn to the player.{already}");
+    }
 
     /// <summary>"change_location « Auberge du Saule Penché », create_npc pour les PNJ présents".</summary>
     private static string Setup(AdventureScene scene, Language l)

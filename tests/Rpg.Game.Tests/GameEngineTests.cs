@@ -308,3 +308,80 @@ public class GameEngineTests
         Assert.Equal(NpcAttitude.Friendly, engine.Session.World.FindNpc("Bob")!.Attitude);
     }
 }
+
+/// <summary>Decision fields of the rule system (<see cref="Rpg.Game.Rules.GmDecision"/>): required in the schema, applied by the engine.</summary>
+public class GmDecisionTests
+{
+    private static readonly FakeRules Rules = new() { WithPurseDecision = true };
+
+    private static GameEngine Engine(ScriptedProvider provider) => new(
+        GameSession.Create("test", "Test", Rules, Rules.LoadCharacter(JsonSerializer.SerializeToElement(new FakeCharacter.State("Ana", 0))), Language.French, seed: 7),
+        Rules, provider);
+
+    private static string Gm(string purse, string narration, params object[] actions) =>
+        JsonSerializer.Serialize(new { purse, narration, actions });
+
+    [Fact]
+    public async Task ADecision_IsRequired_AndAppliesItsAction()
+    {
+        var provider = new ScriptedProvider([Gm("rien", "Une route."), Gm("bourse", "Une bourse traîne là.")]);
+        var engine = Engine(provider);
+        await engine.StartAsync();
+
+        var outcome = await engine.PlayAsync("Je fouille le fossé.");
+
+        Assert.Equal(5, ((FakeCharacter)engine.Character).Current.Gold);
+        Assert.Contains(outcome.Outputs, o => o.Text.French == "+5 or");
+        var schema = provider.Requests[^1].JsonSchema!.Schema;
+        Assert.Contains("purse", schema.GetProperty("required").EnumerateArray().Select(e => e.GetString()));
+        Assert.Contains("Champ « purse »", provider.Requests[^1].Messages[^1].Content);
+        Assert.Contains("\"purse\":\"bourse\"", engine.Session.Story.CurrentScene.Transcript.Last(e => e.Role == TranscriptRole.GameMaster).Content);
+    }
+
+    [Fact]
+    public async Task ADecisionWhoseActionIsAlreadyInTheAnswer_IsNotAppliedTwice()
+    {
+        var engine = Engine(new ScriptedProvider([Gm("rien", "Une route."), Gm("bourse", "Une bourse.", new { type = "gain_gold", amount = 3 })]));
+        await engine.StartAsync();
+
+        await engine.PlayAsync("Je fouille le fossé.");
+
+        Assert.Equal(3, ((FakeCharacter)engine.Character).Current.Gold);
+    }
+
+    [Fact]
+    public async Task AnUnknownDecisionValue_IsSentBackForCorrection()
+    {
+        var provider = new ScriptedProvider([Gm("rien", "Une route."), Gm("trésor", "Un trésor !"), Gm("rien", "Rien.")]);
+        var engine = Engine(provider);
+        await engine.StartAsync();
+
+        await engine.PlayAsync("Je fouille.");
+
+        Assert.Equal(0, ((FakeCharacter)engine.Character).Current.Gold);
+        Assert.Contains("« purse » : « trésor » n'est pas une valeur possible", provider.Requests[^1].Messages[^1].Content);
+    }
+}
+
+public class GmDecisionRepeatTests
+{
+    [Fact]
+    public async Task ADecisionRepeatedWhenNarratingTheRolls_IsAppliedOnce()
+    {
+        var rules = new FakeRules { WithPurseDecision = true };
+        var provider = new ScriptedProvider([
+            JsonSerializer.Serialize(new { purse = "rien", narration = "Une route.", actions = Array.Empty<object>() }),
+            JsonSerializer.Serialize(new { purse = "bourse", narration = "", actions = new object[] { new { type = "roll", dc = 5 } } }),
+            JsonSerializer.Serialize(new { purse = "bourse", narration = "Vous comptez vos pièces.", actions = Array.Empty<object>() }),
+        ]);
+        var engine = new GameEngine(
+            GameSession.Create("test", "Test", rules, rules.LoadCharacter(JsonSerializer.SerializeToElement(new FakeCharacter.State("Ana", 0))), Language.French, seed: 7),
+            rules, provider);
+        await engine.StartAsync();
+
+        await engine.PlayAsync("Je fouille le fossé.");
+        await engine.RollAsync();
+
+        Assert.Equal(5, ((FakeCharacter)engine.Character).Current.Gold);
+    }
+}

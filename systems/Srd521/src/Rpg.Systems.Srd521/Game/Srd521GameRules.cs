@@ -88,8 +88,25 @@ public sealed class Srd521GameRules : IGameRules
     public LocalizedText GmGuidelines { get; }
 
     public LocalizedText GmReminder { get; } = new(
-        "Combat : dès qu'un affrontement commence (le joueur attaque, ou une créature hostile attaque), utilise start_combat ; jamais request_check ni request_save pour une attaque. Repos : dès que le personnage se repose au calme au moins 1 heure (souffler, panser ses blessures) ou dort une nuit, utilise rest (court ou long), jamais un test.",
-        "Combat: as soon as a fight starts (the player attacks, or a hostile creature attacks), use start_combat; never request_check or request_save for an attack. Rests: as soon as the character rests in peace for at least 1 hour (catching their breath, tending wounds) or sleeps a night, use rest (short or long), never a check.");
+        "Combat : dès qu'un affrontement commence (le joueur attaque, ou une créature hostile attaque), utilise start_combat ; jamais request_check ni request_save pour une attaque.",
+        "Combat: as soon as a fight starts (the player attacks, or a hostile creature attacks), use start_combat; never request_check or request_save for an attack.");
+
+    /// <summary>
+    /// Required "rest" field: players announce rests in passing ("I sit down for an hour, then…") and small models forget
+    /// the rest action; a field imposed by the schema makes them decide every time.
+    /// </summary>
+    public IReadOnlyList<GmDecision> Decisions(Language language) =>
+    [
+        new("rest", language.Pick(
+                "Champ « rest » (après les actions) : le repos que le personnage prend au calme dans ta narration, même annoncé en passant dans une longue phrase : une pause d'au moins une heure (souffler, panser ses blessures, manger) ou une nuit de sommeil (il dort jusqu'au matin) ; sinon « aucun ». Jamais un test pour un repos.",
+                "\"rest\" field (after the actions): the rest the character takes in peace in your narration, even mentioned in passing in a long sentence: a break of at least an hour (catching their breath, tending wounds, eating) or a night's sleep (they sleep until morning); otherwise \"none\". Never a check for a rest."),
+            [
+                new(language.Pick("aucun", "none"), null),
+                // Phrased after what the character does: with bare "short" / "long", the model answered "short" for a night's sleep.
+                new(language.Pick("pause d'une heure (repos court)", "one-hour break (short rest)"), GmAction.Create(Rest, new { kind = RestLabel(RestKind.Short, language) })),
+                new(language.Pick("nuit de sommeil (repos long)", "night's sleep (long rest)"), GmAction.Create(Rest, new { kind = RestLabel(RestKind.Long, language) })),
+            ]),
+    ];
 
     private static readonly LocalizedText BaseGuidelines = new(
         """
@@ -150,6 +167,8 @@ public sealed class Srd521GameRules : IGameRules
         (RollMode.Advantage, new("avantage", "advantage")),
         (RollMode.Disadvantage, new("désavantage", "disadvantage")),
     ];
+
+    private static string RestLabel(RestKind kind, Language language) => RestKinds.First(k => k.Kind == kind).Label[language];
 
     internal static IReadOnlyList<(RestKind Kind, LocalizedText Label)> RestKinds { get; } =
     [

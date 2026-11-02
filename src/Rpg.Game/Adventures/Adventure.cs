@@ -201,6 +201,8 @@ public sealed class AdventureProgress
     public List<string> Visited { get; init; } = [];
     /// <summary>Planned checks and fights already used ("check:&lt;scene&gt;:&lt;index&gt;", "fight:&lt;scene&gt;:&lt;index&gt;"): each happens once.</summary>
     public List<string> Used { get; init; } = [];
+    /// <summary>Scene the GM moved to in an answer that also requested rolls: entered once their result is narrated.</summary>
+    public string? PendingScene { get; set; }
     public bool Completed { get; set; }
 
     public static string CheckKey(string sceneId, int index) => $"check:{sceneId}:{index}";

@@ -115,6 +115,7 @@ public sealed class GameApiTests : IDisposable
         _models.Answers.Enqueue("""{ "narration": "Les pierres sont glissantes.", "actions": [ { "type": "request_check", "test": "Athlétisme", "dc": 10, "mode": "normal", "reason": "traverser" } ] }""");
         var input = await Read<GameTurnResponse>(await _client.PostAsJsonAsync($"{Games}/{created.Id}/input", new PlayerInputRequest("Je traverse.")));
         Assert.Equal("Test de Force (Athlétisme), DD 10 — traverser", Assert.Single(input.State.PendingRolls));
+        Assert.DoesNotContain(input.Outputs, o => o.Kind == "narration");
 
         _models.Answers.Enqueue("""{ "narration": "Vous traversez.", "actions": [] }""");
         var roll = await Read<GameTurnResponse>(await _client.PostAsync($"{Games}/{created.Id}/roll", null));
@@ -125,8 +126,9 @@ public sealed class GameApiTests : IDisposable
         var english = new HttpRequestMessage(HttpMethod.Get, $"{Games}/{created.Id}");
         english.Headers.AcceptLanguage.ParseAdd("en");
         var state = await Read<GameStateDto>(await _client.SendAsync(english));
-        Assert.Equal(["narration", "note", "player", "narration", "roll", "narration"], state.History.Select(o => o.Kind));
-        Assert.StartsWith("Strength (Athletics) check", state.History[4].Text);
+        // The narration written along with the roll request is dropped (it tends to tell the outcome before the dice).
+        Assert.Equal(["narration", "note", "player", "roll", "narration"], state.History.Select(o => o.Kind));
+        Assert.StartsWith("Strength (Athletics) check", state.History[3].Text);
         Assert.Contains("Thorin — Dwarf, level 1 Fighter", state.Character);
 
         var game = Assert.Single((await _client.GetFromJsonAsync<List<GameSummaryDto>>(Games))!);

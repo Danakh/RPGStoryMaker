@@ -3,6 +3,7 @@ using Rpg.Game.Rules;
 using Rpg.Localization;
 using Rpg.Systems.Srd521.Characters;
 using Rpg.Systems.Srd521.Combat;
+using Rpg.Systems.Srd521.Conditions;
 using Rpg.Systems.Srd521.Text;
 
 namespace Rpg.Systems.Srd521.Game;
@@ -167,6 +168,13 @@ public sealed class Srd521Encounter : IEncounter
             sheet = sheet with { Experience = sheet.Experience + Fight.ExperienceEarned };
         if (Fight.Player.Dead)
             sheet = sheet with { Dead = true };
+        else if (Fight.Player.Stable)
+            // A Stable creature regains 1 HP after 1d4 hours: the story resumes when the character wakes up.
+            sheet = sheet with
+            {
+                CurrentHitPoints = 1,
+                ActiveConditions = sheet.ActiveConditions.Where(c => c is not (Condition.Unconscious or Condition.Prone)).ToList(),
+            };
         _character.Update(sheet);
         if (Fight.Outcome == CombatOutcome.Victory)
             _character.FightWon(Fight.ExperienceEarned);
@@ -179,7 +187,10 @@ public sealed class Srd521Encounter : IEncounter
         {
             l.Pick($"Issue : {OutcomeName(l)} après {Fight.Round} round(s).", $"Outcome: {OutcomeName(l)} after {Fight.Round} round(s)."),
             l.Pick($"{pc.Name[l]} : {pc.HitPoints}/{pc.MaxHitPoints} PV", $"{pc.Name[l]}: {pc.HitPoints}/{pc.MaxHitPoints} HP")
-                + (pc.Dead ? l.Pick(", mort", ", dead") : pc.Stable ? l.Pick(", inconscient mais stabilisé", ", unconscious but stable") : "")
+                + (pc.Dead ? l.Pick(", mort", ", dead")
+                    : pc.Stable && IsOver ? l.Pick(", stabilisé : il reprend connaissance 1d4 heures plus tard avec 1 PV (décide de ce qu'ont fait ses adversaires entre-temps)",
+                        ", stable: they wake up 1d4 hours later with 1 HP (decide what the enemies did in the meantime)")
+                    : pc.Stable ? l.Pick(", inconscient mais stabilisé", ", unconscious but stable") : "")
                 + string.Concat(pc.Conditions.Active.Where(c => !pc.IsDown).Select(c => ", " + RulesText.Name(c)[l])) + ".",
         };
         foreach (var enemy in Fight.Enemies)

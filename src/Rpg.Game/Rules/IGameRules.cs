@@ -34,6 +34,12 @@ public interface IGameRules
     /// </summary>
     IReadOnlyList<GmActionDefinition> Actions(Language language);
 
+    /// <summary>
+    /// Required fields the system adds to every GM answer (e.g. whether the character rests), in <paramref name="language"/>.
+    /// Empty by default.
+    /// </summary>
+    IReadOnlyList<GmDecision> Decisions(Language language) => [];
+
     /// <summary>Restores a player character saved with <see cref="IPlayerCharacter.Save"/>.</summary>
     IPlayerCharacter LoadCharacter(JsonElement state);
 

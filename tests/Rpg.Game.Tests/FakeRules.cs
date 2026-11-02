@@ -27,6 +27,14 @@ public sealed class FakeRules : IGameRules
 
     public IReadOnlyList<Adventure> Adventures { get; init; } = [];
 
+    /// <summary>Optional "purse" decision field: "rien" / "bourse" (= gain_gold 5).</summary>
+    public bool WithPurseDecision { get; init; }
+
+    public IReadOnlyList<GmDecision> Decisions(Language language) => WithPurseDecision
+        ? [new("purse", "Champ « purse » : « bourse » quand le personnage trouve une bourse.",
+            [new("rien", null), new("bourse", GmAction.Create("gain_gold", new { amount = 5 }))])]
+        : [];
+
     /// <summary>Creatures: "rat" and "wolf".</summary>
     public LocalizedText? ValidateFoe(AdventureFoe foe) =>
         foe.Creature is "rat" or "wolf" ? null : new($"créature inconnue {foe.Creature}", $"unknown creature {foe.Creature}");
