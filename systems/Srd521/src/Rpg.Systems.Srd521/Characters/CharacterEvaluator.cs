@@ -19,6 +19,7 @@ public enum PendingChoiceKind
     Spells,
     SpellcastingAbility,
     AbilityScoreIncrease,
+    WildShapeForms,
 }
 
 public sealed record ChoiceOptionView(string Id, LocalizedText Name, LocalizedText? Description = null);
@@ -292,6 +293,11 @@ public static class CharacterEvaluator
         /// <summary>Ability score increases of feats (Ability Score Improvement…), on top of the background's.</summary>
         public Dictionary<Ability, int> AbilityIncreases { get; } = [];
 
+        /// <summary>A Beast of the catalog that Wild Shape can take with this choice (Challenge Rating up to its maximum).</summary>
+        private bool WildShapeOffers(WildShapeFormsChoiceGrant grant, string monsterId) =>
+            catalog.Monsters.TryGetValue(monsterId, out var beast) && beast.IsOfType("Beast")
+            && ChallengeRatings.Value(beast.ChallengeRating) <= ChallengeRatings.Value(grant.MaxChallenge);
+
         /// <summary>An ability score as walked so far: generation, background, feats processed before.</summary>
         private int Score(Ability ability) =>
             sheet.BaseAbilityScores[ability] + sheet.AbilityIncreases.GetValueOrDefault(ability) + AbilityIncreases.GetValueOrDefault(ability);
@@ -488,6 +494,15 @@ public static class CharacterEvaluator
                 case OpenHandTechniqueGrant:
                     stats.OpenHandSource ??= new LocalizedText("Technique de la Paume", "Open Hand Technique");
                     break;
+                case WildShapeGrant g:
+                    stats.WildShape = new LimitedUse(CharacterStats.WildShapeId, source, g.Uses, g.ShortRestRecovery);
+                    break;
+                case WildResurgenceGrant:
+                    stats.WildResurgence = true;
+                    break;
+                case LandsAidGrant:
+                    stats.LandsAidSource ??= new LocalizedText("Aval de la terre", "Land’s Aid");
+                    break;
                 case BardicInspirationGrant g:
                     stats.BardicInspirationDie = g.DieAt(sheet.Level);
                     stats.BardicInspirationSource ??= source;
@@ -640,6 +655,16 @@ public static class CharacterEvaluator
                         Error(g, source, l => $"conditions du don {feat.Name[l]} non remplies", l => $"prerequisites of the {feat.Name[l]} feat not met");
                     else
                         ProcessFeat(feat.Id, source, g.Scoped ? g.ChoiceId + "/" : null);
+                    break;
+
+                case WildShapeFormsChoiceGrant g:
+                    foreach (var id in selection)
+                    {
+                        if (!WildShapeOffers(g, id))
+                            Error(g, source, _ => $"forme non autorisée « {id} »", _ => $"form not allowed \"{id}\"");
+                        else
+                            stats.WildShapeForms.Add(id);
+                    }
                     break;
 
                 case AbilityScoreIncreaseChoiceGrant g:
@@ -863,6 +888,10 @@ public static class CharacterEvaluator
                     catalog.ItemsOf<WeaponDefinition>()
                         .Where(w => g.Offers(w) && stats.IsProficientWith(w) && !stats.WeaponMasteries.Contains(w.Id))
                         .Select(w => new ChoiceOptionView(w.Id, w.Name, RulesText.Name(w.Mastery!.Value)))),
+                WildShapeFormsChoiceGrant g => (PendingChoiceKind.WildShapeForms,
+                    catalog.Monsters.Values.Where(m => WildShapeOffers(g, m.Id) && !stats.WildShapeForms.Contains(m.Id))
+                        .Select(m => new ChoiceOptionView(m.Id, m.Name, LocalizedText.Create(l => l.Pick($"FP {m.ChallengeRating}, CA {m.ArmorClass}, Vitesse {RulesText.Distance(m.Speed, l)}",
+                            $"CR {m.ChallengeRating}, AC {m.ArmorClass}, Speed {RulesText.Distance(m.Speed, l)}"))))),
                 AbilityScoreIncreaseChoiceGrant g => (PendingChoiceKind.AbilityScoreIncrease,
                     g.Abilities.Where(a => Score(a) < g.Maximum)
                         .Select(a => new ChoiceOptionView(a.ToString(), RulesText.Name(a), LocalizedText.Invariant(Score(a).ToString())))),

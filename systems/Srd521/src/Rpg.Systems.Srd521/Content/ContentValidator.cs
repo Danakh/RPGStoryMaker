@@ -193,7 +193,7 @@ public static class ContentValidator
     private static readonly string[] SpecialSpellEffects =
         ["bless", "shield-of-faith", "mage-armor", "shield", "guidance", "resistance", "sanctuary", "shillelagh", "stabilize", "sleep", "command", "goodberry",
          "aid", "lesser-restoration", "invisibility", "misty-step", "spirit-guardians", "haste",
-         "divine-favor", "heroism", "protection-from-evil-and-good", "magic-weapon", "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex"];
+         "divine-favor", "heroism", "protection-from-evil-and-good", "magic-weapon", "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex", "blur"];
 
     private static void CheckSpell(SpellDefinition spell, List<string> errors)
     {
@@ -218,7 +218,7 @@ public static class ContentValidator
                     TryParseDice(damage, context, errors);
                 if ((e.Damage is null) != (e.DamageType is null))
                     errors.Add($"{context}: damage and damage type go together.");
-                if (e.Damage is null && e.Condition is null)
+                if (e.Damage is null && e.Condition is null && !e.Outline)
                     errors.Add($"{context}: a saving throw spell needs damage or a condition.");
                 if (e.RepeatSave && e.Condition is null)
                     errors.Add($"{context}: a repeated save needs a condition to end.");

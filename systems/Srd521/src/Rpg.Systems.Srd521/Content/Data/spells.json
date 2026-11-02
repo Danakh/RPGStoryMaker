@@ -3578,5 +3578,178 @@
       "halfOnSuccess": true,
       "push": true
     }
+  },
+  {
+    "id": "starry-wisp",
+    "name": {
+      "en": "Starry Wisp",
+      "fr": "Poussière d’étoile"
+    },
+    "level": 0,
+    "school": "evocation",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "bard",
+      "druid"
+    ],
+    "description": {
+      "en": "You launch a mote of light at one creature or object within range. Make a ranged spell attack against the target. On a hit, the target takes 1d8 Radiant damage, and until the end of your next turn, it emits Dim Light in a 10-foot radius and can’t benefit from the Invisible condition. Cantrip Upgrade. The damage increases by 1d8 when you reach levels 5 (2d8), 11 (3d8), and 17 (4d8).",
+      "fr": "Vous projetez une particule de lumière vers une créature ou un objet à portée. Effectuez une attaque de sort à distance contre la cible. Si l’attaque touche, la cible subit 1d8 dégâts radiants et, jusqu’à la fin de votre tour suivant, elle émet une Lumière faible dans un rayon de 3 m et ne peut bénéficier de l’état Invisible. Amélioration de sort mineur. Les dégâts augmentent de 1d8 lorsque vous atteignez les niveaux 5 (2d8), 11 (3d8) et 17 (4d8)."
+    },
+    "effect": {
+      "type": "attack",
+      "melee": false,
+      "damage": "1d8",
+      "damageType": "radiant",
+      "scaling": true
+    }
+  },
+  {
+    "id": "produce-flame",
+    "name": {
+      "en": "Produce Flame",
+      "fr": "Flammes"
+    },
+    "level": 0,
+    "school": "conjuration",
+    "castingTime": "bonusAction",
+    "components": "V, S",
+    "duration": {
+      "en": "10 minutes",
+      "fr": "10 minutes"
+    },
+    "lists": [
+      "druid"
+    ],
+    "description": {
+      "en": "A flickering flame appears in your hand and remains there for the duration. While there, the flame emits no heat and ignites nothing, and it sheds Bright Light in a 20-foot radius and Dim Light for an additional 20 feet. The spell ends if you cast it again. Until the spell ends, you can take a Magic action to hurl fire at a creature or an object within 60 feet of you. Make a ranged spell attack. On a hit, the target takes 1d8 Fire damage. Cantrip Upgrade. The damage increases by 1d8 when you reach levels 5 (2d8), 11 (3d8), and 17 (4d8).",
+      "fr": "Une flamme vacillante prend vie dans votre main et y persiste pour toute la durée. Tant qu’elles sont dans votre main, les flammes ne produisent pas de chaleur et n’embrasent rien, mais projettent une Lumière vive sur un rayon de 6 m et une Lumière faible sur 6 m de plus. Le sort prend fin si vous le relancez. Jusqu’à la fin du sort, vous pouvez entreprendre l’action Magie pour projeter des flammes sur une créature ou un objet dans un rayon de 18 m. Effectuez une attaque de sort à distance. Si l’attaque touche, la cible subit 1d8 dégâts de feu. Amélioration de sort mineur. Les dégâts augmentent de 1d8 lorsque vous atteignez les niveaux 5 (2d8), 11 (3d8) et 17 (4d8)."
+    }
+  },
+  {
+    "id": "faerie-fire",
+    "name": {
+      "en": "Faerie Fire",
+      "fr": "Lueurs féeriques"
+    },
+    "level": 1,
+    "school": "evocation",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V",
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "bard",
+      "druid"
+    ],
+    "description": {
+      "en": "Objects in a 20-foot Cube within range are outlined in blue, green, or violet light (your choice). Each creature in the Cube is also outlined if it fails a Dexterity saving throw. For the duration, objects and affected creatures shed Dim Light in a 10-foot radius and can’t benefit from the Invisible condition. Attack rolls against an affected creature or object have Advantage if the attacker can see it.",
+      "fr": "Le contour des objets compris dans un Cube de 6 m à portée luit de bleu, de vert ou de violet, à votre convenance. Chaque créature prise dans le Cube est elle aussi nimbée si elle rate un jet de sauvegarde de Dextérité. Pour toute la durée, les objets et les créatures affectées projettent une Lumière faible sur un rayon de 3 m, et ne peuvent bénéficier de l’état Invisible. Les jets d’attaque contre une créature ou un objet affectés ont l’Avantage si l’assaillant voit la cible."
+    },
+    "effect": {
+      "type": "save",
+      "ability": "dexterity",
+      "area": "group",
+      "outline": true
+    }
+  },
+  {
+    "id": "blur",
+    "name": {
+      "en": "Blur",
+      "fr": "Flou"
+    },
+    "level": 2,
+    "school": "illusion",
+    "castingTime": "action",
+    "components": "V",
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "Your body becomes blurred. For the duration, any creature has Disadvantage on attack rolls against you. An attacker is immune to this effect if it perceives you with Blindsight or Truesight.",
+      "fr": "Votre corps devient flou. Pour toute la durée, les créatures ont le Désavantage aux jets d’attaque contre vous. Un assaillant qui vous perçoit par la Vision aveugle ou la Vision lucide est immunisé contre cet effet."
+    },
+    "effect": {
+      "type": "special",
+      "id": "blur"
+    }
+  },
+  {
+    "id": "ray-of-sickness",
+    "name": {
+      "en": "Ray of Sickness",
+      "fr": "Rayon empoisonné"
+    },
+    "level": 1,
+    "school": "necromancy",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "You shoot a greenish ray at a creature within range. Make a ranged spell attack against the target. On a hit, the target takes 2d8 Poison damage and has the Poisoned condition until the end of your next turn. Using a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot level above 1.",
+      "fr": "Vous dardez un rayon verdâtre vers une créature à portée. Effectuez une attaque de sort à distance contre la cible. Si l’attaque touche, la cible subit 2d8 dégâts de poison, ainsi que l’état Empoisonné jusqu’à la fin de votre tour suivant. Emplacement de niveau supérieur. Les dégâts augmentent de 1d8 par niveau d’emplacement au-delà du 1er."
+    },
+    "upcast": { "dice": "1d8" },
+    "effect": {
+      "type": "attack",
+      "melee": false,
+      "damage": "2d8",
+      "damageType": "poison"
+    }
+  },
+  {
+    "id": "sleet-storm",
+    "name": {
+      "en": "Sleet Storm",
+      "fr": "Tempête de neige"
+    },
+    "level": 3,
+    "school": "conjuration",
+    "castingTime": "action",
+    "rangeFeet": 150,
+    "components": "V, S, M",
+    "material": {
+      "en": "a miniature umbrella",
+      "fr": "un parapluie miniature"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "druid",
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "Until the spell ends, sleet falls in a 40-foot-tall, 20-foot-radius Cylinder centered on a point you choose within range. The area is Heavily Obscured, and exposed flames in the area are doused. Ground in the Cylinder is Difficult Terrain. When a creature enters the Cylinder for the first time on a turn or starts its turn there, it must succeed on a Dexterity saving throw or have the Prone condition and lose Concentration.",
+      "fr": "Jusqu’à la fin du sort, la neige tombe dans un Cylindre de 12 m de haut et 6 m de diamètre centré sur un point que vous choisissez à portée. La Visibilité de la zone est nulle et les flammes nues s’y éteignent aussitôt. Le sol du Cylindre constitue un Terrain difficile. Quand une créature pénètre dans le Cylindre pour la première fois d’un tour ou qu’elle y commence son tour, elle doit réussir un jet de sauvegarde de Dextérité sous peine de subir l’état À terre et de perdre sa Concentration."
+    }
   }
 ]

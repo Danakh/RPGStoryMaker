@@ -128,6 +128,10 @@ public static class ChallengeRatings
         ["5"] = 1800, ["6"] = 2300, ["7"] = 2900, ["8"] = 3900, ["9"] = 5000, ["10"] = 5900,
     };
 
+    /// <summary>The numeric value of a Challenge Rating ("1/4" → 0.25).</summary>
+    public static decimal Value(string challengeRating) =>
+        challengeRating.Split('/') is [var n, var d] ? decimal.Parse(n) / decimal.Parse(d) : decimal.Parse(challengeRating);
+
     /// <summary>XP of a creature of this CR (CR 0 is worth 0 or 10 XP), null if the CR is not in the table.</summary>
     public static int? ExperienceFor(string challengeRating) => Xp.TryGetValue(challengeRating, out var xp) ? xp : null;
 

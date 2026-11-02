@@ -90,7 +90,7 @@ public sealed class CharacterStats
 
     /// <summary>Every limited-use feature of the character: Second Wind, Action Surge, Channel Divinity, spell slots, free casts, Arcane Recovery.</summary>
     public IEnumerable<LimitedUse> LimitedUses =>
-        new[] { SecondWind, ActionSurge, ChannelDivinity, Rage, LayOnHands, Focus, UncannyMetabolism, InnateSorcery, SorceryPoints, SorcerousRestoration, BardicInspiration }.Concat(SpellSlots).Concat(FreeCasts).Append(ArcaneRecovery).OfType<LimitedUse>();
+        new[] { SecondWind, ActionSurge, ChannelDivinity, Rage, LayOnHands, Focus, UncannyMetabolism, InnateSorcery, SorceryPoints, SorcerousRestoration, BardicInspiration, WildShape }.Concat(SpellSlots).Concat(FreeCasts).Append(ArcaneRecovery).OfType<LimitedUse>();
 
     public const string ActionSurgeId = "action-surge";
     /// <summary>Fighter Action Surge (level 2).</summary>
@@ -188,6 +188,13 @@ public sealed class CharacterStats
     public bool FontOfInspiration { get; internal set; }
     public LocalizedText? JackOfAllTradesSource { get; internal set; }
     public LocalizedText? CuttingWordsSource { get; internal set; }
+
+    public const string WildShapeId = "wild-shape";
+    /// <summary>Druid Wild Shape (uses), known forms (monster ids), Wild Resurgence, Land's Aid.</summary>
+    public LimitedUse? WildShape { get; internal set; }
+    public List<string> WildShapeForms { get; } = [];
+    public bool WildResurgence { get; internal set; }
+    public LocalizedText? LandsAidSource { get; internal set; }
 
     /// <summary>Warlock invocations and patron features.</summary>
     public LocalizedText? AgonizingBlastSource { get; internal set; }

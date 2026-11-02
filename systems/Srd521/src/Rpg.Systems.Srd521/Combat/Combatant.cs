@@ -128,6 +128,8 @@ public sealed class Combatant
     internal bool StunnedByPlayer { get; set; }
     /// <summary>Saved against Stunning Strike: the next attack roll against it has Advantage (until the player character's next turn).</summary>
     internal bool Staggered { get; set; }
+    /// <summary>Player character: the Beast (monster id) of the Wild Shape form, or null.</summary>
+    public string? WildShapeForm { get; internal set; }
     /// <summary>Player character: Innate Sorcery is active.</summary>
     public bool InnateSorcery { get; internal set; }
     /// <summary>Player character: Extended Spell on the Concentration spell (Advantage on the saves to keep it).</summary>

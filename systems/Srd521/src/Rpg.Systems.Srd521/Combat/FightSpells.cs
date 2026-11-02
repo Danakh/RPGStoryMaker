@@ -69,6 +69,8 @@ public sealed partial class Fight
             throw new LocalizedException("Seul le personnage lance des sorts.", "Only the character casts spells.");
         if (pc.Raging)
             throw new LocalizedException("Impossible de lancer un sort en Rage.", "Cannot cast spells while raging.");
+        if (pc.WildShapeForm is not null)
+            throw new LocalizedException("Impossible de lancer un sort sous une Forme sauvage.", "Cannot cast spells in a Wild Shape form.");
         var spell = Spellcasting.Find(_catalog, spellId)
             ?? throw new LocalizedException($"Sort inconnu : « {spellId} ».", $"Unknown spell: \"{spellId}\".");
         if (spell.CastingTime is SpellCastingTime.Reaction or SpellCastingTime.Minute or SpellCastingTime.TenMinutes)
@@ -436,6 +438,11 @@ public sealed partial class Fight
             }
             if (!failed || t.Dead)
                 continue;
+            if (save.Outline)
+            {
+                t.Shining = true;
+                Say(LocalizedText.Create(l => l.Pick($"  {t.Name[l]} est entouré de lueurs : les jets d’attaque contre lui ont l’Avantage.", $"  {t.Name[l]} is outlined: attack rolls against it have Advantage.")));
+            }
             if (save.Sap)
             {
                 t.SappedBy = pc.Id;
@@ -521,6 +528,9 @@ public sealed partial class Fight
                 target!.Marked = true;
                 Say(LocalizedText.Create(l => $"  {spell.Name[l]}{l.Pick(" : ", ": ")}" + l.Pick($"+1d6 dégâts de force quand vous touchez {target.Name[l]} (Concentration) ; si la cible tombe, la marque se déplace par une action Bonus.",
                     $"+1d6 Force damage when you hit {target.Name[l]} (Concentration); if the target drops, the mark moves as a Bonus Action.")));
+                break;
+            case "blur":
+                Say(Line("les créatures ont le Désavantage aux jets d’attaque contre vous (Concentration).", "creatures have Disadvantage on attack rolls against you (Concentration)."));
                 break;
             case "hex":
                 foreach (var enemy in Enemies)
@@ -618,7 +628,7 @@ public sealed partial class Fight
 
     /// <summary>AC of the player character from the sheet (Mage Armor, Shield of Faith) plus Shield until the start of its next turn.</summary>
     internal void RefreshPlayerArmorClass() =>
-        Player.ArmorClass = Stats().ArmorClass.Total + (Player.ShieldActive ? 5 : 0);
+        Player.ArmorClass = (WildShapeBeast?.ArmorClass ?? Stats().ArmorClass.Total) + (Player.ShieldActive ? 5 : 0);
 
     /// <summary>The Concentration spell ends: its lasting effect and the conditions it imposed.</summary>
     internal void EndConcentration(LocalizedText why)

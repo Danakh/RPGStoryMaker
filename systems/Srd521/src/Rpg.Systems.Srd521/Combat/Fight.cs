@@ -58,6 +58,7 @@ public sealed partial class Fight
     }
 
     public Combatant Player { get; private set; } = null!;
+    internal RulesCatalog Catalog => _catalog;
     public IReadOnlyList<Combatant> Enemies { get; private set; } = [];
     /// <summary>Initiative order.</summary>
     public IReadOnlyList<Combatant> Order => _order;
@@ -226,7 +227,10 @@ public sealed partial class Fight
     }
 
     public IReadOnlyList<AttackOption> AttacksOf(Combatant combatant) =>
-        combatant.IsPlayer ? AttackOptions.ForCharacter(Stats, _catalog) : _monsterOptions[combatant.Id];
+        !combatant.IsPlayer ? _monsterOptions[combatant.Id]
+        // Wild Shape: the Beast's attacks.
+        : WildShapeBeast is { } beast ? AttackOptions.ForMonster(beast, () => Player.Conditions)
+        : AttackOptions.ForCharacter(Stats, _catalog);
 
     public Combatant Find(string id) =>
         _order.FirstOrDefault(c => c.Id == id)
@@ -242,9 +246,8 @@ public sealed partial class Fight
     {
         if (combatant.Conditions.Has(Condition.Grappled) || combatant.Conditions.Has(Condition.Restrained))
             return 0;
-        int speed = combatant.IsPlayer
-            ? Stats().Speed - 5 * combatant.Conditions.ExhaustionLevel
-            : combatant.Monster!.Speed;
+        int speed = !combatant.IsPlayer ? combatant.Monster!.Speed
+            : (WildShapeBeast?.Speed ?? Stats().Speed) - 5 * combatant.Conditions.ExhaustionLevel;
         if (combatant.SlowedBy is not null)
             speed -= 10;
         if (combatant.IsPlayer && HasEffect("haste"))
@@ -303,6 +306,8 @@ public sealed partial class Fight
             DeathSave();
         if (c.Raging && c.Incapacitated)
             EndRage(c, new("Neutralisé", "Incapacitated"));
+        if (c.IsPlayer && c.WildShapeForm is not null && c.Incapacitated)
+            EndWildShape(new("Neutralisé", "Incapacitated"));
 
         if (!c.Incapacitated && c.Conditions.Has(Condition.Prone) && c.MovementLeft >= Speed(c) / 2 && Speed(c) > 0)
         {
@@ -1052,7 +1057,9 @@ public sealed partial class Fight
         if (target.IsPlayer && target.Reckless)
             setup.AddAdvantage(new("cible téméraire", "reckless target"), RollMode.Advantage);
         if (target.Shining)
-            setup.AddAdvantage(new("Châtiment de révélation", "Shining Smite"), RollMode.Advantage);
+            setup.AddAdvantage(new("cible illuminée", "target outlined"), RollMode.Advantage);
+        if (target.IsPlayer && HasEffect("blur"))
+            setup.AddAdvantage(new("Flou", "Blur"), RollMode.Disadvantage);
         if (target.Staggered)
             setup.AddAdvantage(new("Frappe étourdissante", "Stunning Strike"), RollMode.Advantage);
         if (target.IsPlayer && HasEffect("protection-from-evil-and-good") && attacker.Monster is { } evil
@@ -1514,6 +1521,8 @@ public sealed partial class Fight
                 sb.Append(l.Pick(", En péril", ", Bloodied"));
             return sb.Append('.').ToString();
         }), DamageHighlight(attacker, option, target, before, damage, critical, stoodUp));
+        if (target.IsPlayer && target.HitPoints == 0 && target.WildShapeForm is not null)
+            EndWildShape(new("0 point de vie", "0 Hit Points"));
         if (target.IsPlayer)
             ConcentrationCheck(damage);
         else

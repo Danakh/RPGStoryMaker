@@ -15,7 +15,7 @@ public class ContentLoaderTests
         Assert.Equal(13, Catalog.ItemsOf<ArmorDefinition>().Count());
         Assert.Equal(["dwarf", "elf", "halfling", "human"], Catalog.Species.Keys.Order());
         Assert.Equal(["acolyte", "criminal", "sage", "soldier"], Catalog.Backgrounds.Keys.Order());
-        Assert.Equal(["barbarian", "bard", "cleric", "fighter", "monk", "paladin", "ranger", "rogue", "sorcerer", "warlock", "wizard"], Catalog.Classes.Keys.Order());
+        Assert.Equal(["barbarian", "bard", "cleric", "druid", "fighter", "monk", "paladin", "ranger", "rogue", "sorcerer", "warlock", "wizard"], Catalog.Classes.Keys.Order());
     }
 
     [Fact]

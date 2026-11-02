@@ -92,6 +92,10 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(FontOfInspirationGrant), "fontOfInspiration")]
 [JsonDerivedType(typeof(JackOfAllTradesGrant), "jackOfAllTrades")]
 [JsonDerivedType(typeof(CuttingWordsGrant), "cuttingWords")]
+[JsonDerivedType(typeof(WildShapeGrant), "wildShape")]
+[JsonDerivedType(typeof(WildShapeFormsChoiceGrant), "wildShapeForms")]
+[JsonDerivedType(typeof(WildResurgenceGrant), "wildResurgence")]
+[JsonDerivedType(typeof(LandsAidGrant), "landsAid")]
 public abstract record Grant;
 
 public sealed record SkillProficiencyGrant(IReadOnlyList<Skill> Skills) : Grant;
@@ -252,6 +256,18 @@ public sealed record JackOfAllTradesGrant : Grant;
 
 /// <summary>College of Lore Cutting Words: a Reaction and a Bardic Inspiration die subtracted from a creature's attack roll (the engine uses it when it can turn a hit into a miss).</summary>
 public sealed record CuttingWordsGrant : Grant;
+
+/// <summary>Druid Wild Shape: <see cref="Uses"/> per Long Rest, <see cref="ShortRestRecovery"/> regained on a Short Rest.</summary>
+public sealed record WildShapeGrant(int Uses = 2, int ShortRestRecovery = 1) : Grant;
+
+/// <summary>Druid Wild Shape known forms: <see cref="ChoiceGrant.Count"/> Beasts of the catalog up to Challenge Rating <see cref="MaxChallenge"/>.</summary>
+public sealed record WildShapeFormsChoiceGrant(string ChoiceId, LocalizedText Prompt, int Count, string MaxChallenge) : ChoiceGrant(ChoiceId, Prompt, Count);
+
+/// <summary>Druid Wild Resurgence: with no Wild Shape use left, a spell slot gives one.</summary>
+public sealed record WildResurgenceGrant : Grant;
+
+/// <summary>Circle of the Land, Land's Aid: a Wild Shape use, a 10-foot Sphere within 60 feet: Constitution save, 2d6 Necrotic damage (half on a success), and 2d6 Hit Points to one creature.</summary>
+public sealed record LandsAidGrant : Grant;
 
 /// <summary>Sorcerer Innate Sorcery: <see cref="Uses"/> per Long Rest, a Bonus Action for 1 minute (+1 spell save DC, Advantage on spell attacks).</summary>
 public sealed record InnateSorceryGrant(int Uses = 2) : Grant;

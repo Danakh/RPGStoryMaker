@@ -140,6 +140,9 @@ public sealed class Srd521Encounter : IEncounter
                         T("1 point de Credo, action Bonus : deux attaques à mains nues", "1 Focus Point, Bonus Action: two Unarmed Strikes")));
                 if (Fight.CanBonusUnarmedStrike(enemy.Id) is null)
                     commands.Add(new(T("Bonus : mains nues", "Bonus: Unarmed Strike"), $"unarmed {i + 1}", T("Arts martiaux : une attaque à mains nues par une action Bonus", "Martial Arts: an Unarmed Strike as a Bonus Action")));
+                if (Fight.CanLandsAid(enemy.Id) is null)
+                    commands.Add(new(LocalizedText.Create(l => l.Pick($"Aval de la terre (×{Fight.RemainingWildShapes})", $"Land’s Aid (×{Fight.RemainingWildShapes})")), $"lands aid {i + 1}",
+                        T("Forme sauvage : JS de Constitution, 2d6 nécrotiques ; 2d6 PV si au contact", "Wild Shape: Constitution save, 2d6 Necrotic; 2d6 HP if in melee")));
                 if (Fight.CanVampiricTouch(enemy.Id) is null)
                     commands.Add(new(T("Caresse du vampire", "Vampiric Touch"), $"touch {i + 1}",
                         T("Action Magie : attaque de sort au corps à corps, dégâts nécrotiques, récupère la moitié en PV", "Magic action: melee spell attack, Necrotic damage, regain half as HP")));
@@ -182,6 +185,14 @@ public sealed class Srd521Encounter : IEncounter
                 others.Add(new(T("Pointe (Ruse)", "Dash (Cunning Action)"), "dash bonus", T("Action Bonus : déplacement supplémentaire", "Bonus Action: extra movement")));
                 others.Add(new(T("Désengagement (Ruse)", "Disengage (Cunning Action)"), "disengage bonus", T("Action Bonus : pas d’attaque d’Opportunité", "Bonus Action: no Opportunity Attacks")));
             }
+            foreach (var form in Fight.Stats().WildShapeForms.Where(f => Fight.CanWildShape(f) is null))
+            {
+                var beast = Fight.Catalog.Monsters[form];
+                others.Add(new(LocalizedText.Create(l => l.Pick($"Forme sauvage : {beast.Name[l]}", $"Wild Shape: {beast.Name[l]}")), $"wild shape {form}",
+                    LocalizedText.Create(l => l.Pick($"Action Bonus : CA {beast.ArmorClass}, Vitesse {RulesText.Distance(beast.Speed, l)}", $"Bonus Action: AC {beast.ArmorClass}, Speed {RulesText.Distance(beast.Speed, l)}"))));
+            }
+            if (Fight.CanLeaveWildShape() is null)
+                others.Add(new(T("Reprendre sa forme", "Revert to your form"), "revert", T("Action Bonus", "Bonus Action")));
             if (Fight.CanInnateSorcery() is null)
                 others.Add(new(LocalizedText.Create(l => l.Pick($"Sorcellerie innée (×{Fight.RemainingInnateSorcery})", $"Innate Sorcery (×{Fight.RemainingInnateSorcery})")), "innate",
                     T("Action Bonus : DD des sorts +1, Avantage aux attaques de sort", "Bonus Action: spell save DC +1, Advantage on spell attacks")));

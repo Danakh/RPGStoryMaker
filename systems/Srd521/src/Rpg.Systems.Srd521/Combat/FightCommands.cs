@@ -133,6 +133,22 @@ public static class FightCommands
             case "souffle" or "breath" or "dragonsbreath":
                 fight.DragonsBreath();
                 return true;
+            case "forme" or "formesauvage" or "wild" or "wildshape" or "shape":
+            {
+                // "forme loup", "forme sauvage loup", "wild shape wolf".
+                var form = string.Join(' ', rest.Where(w => RulesText.Normalize(w) is not ("sauvage" or "shape")));
+                if (RulesText.Normalize(form) is "humaine" or "reprendre" or "fin" or "revert" or "end")
+                    fight.LeaveWildShape();
+                else
+                    fight.WildShape(form);
+                return true;
+            }
+            case "reprendre" or "revert":
+                fight.LeaveWildShape();
+                return true;
+            case "aval" or "avaldelaterre" or "terre" or "landsaid" or "lands":
+                fight.LandsAid(rest.Select(w => int.TryParse(w, out _) ? Target(fight, w).Id : null).FirstOrDefault(id => id is not null));
+                return true;
             case "rage":
                 fight.Rage();
                 return true;
@@ -199,6 +215,12 @@ public static class FightCommands
                 return true;
             }
             case "aide" or "help" or "h" or "?":
+                // "aide de la terre 2": Land's Aid, else the help.
+                if (command == "aide" && rest.Any(w => RulesText.Normalize(w) == "terre"))
+                {
+                    fight.LandsAid(rest.Select(w => int.TryParse(w, out _) ? Target(fight, w).Id : null).FirstOrDefault(id => id is not null));
+                    return true;
+                }
                 return false;
             default:
                 throw new LocalizedException($"Commande de combat inconnue : « {words[0]} » (aide pour la liste).", $"Unknown combat command: \"{words[0]}\" (help for the list).");

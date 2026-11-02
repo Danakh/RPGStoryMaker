@@ -1,0 +1,129 @@
+using Rpg.Systems.Srd521.Abilities;
+using Rpg.Systems.Srd521.Characters;
+using Rpg.Systems.Srd521.Combat;
+using Rpg.Systems.Srd521.Content;
+using Rpg.Systems.Srd521.Definitions;
+
+namespace Rpg.Systems.Srd521.Tests.Classes;
+
+/// <summary>Druid levels 1–5: Druidic, Primal Order, Wild Shape, Circle of the Land (Land's Aid), Wild Resurgence, Faerie Fire.</summary>
+public class DruidTests
+{
+    private static readonly RulesCatalog Catalog = ContentLoader.LoadSrd();
+
+    /// <summary>Halfling Druid (Criminal), Warden: WIS 15 (spell DC 12), leather armor and shield (AC 15).</summary>
+    internal static CharacterSheet Brin(int level = 1)
+    {
+        var sheet = new CharacterSheet
+        {
+            Id = "brin", Name = "Brin", SpeciesId = "halfling", BackgroundId = "criminal", ClassId = "druid",
+            BaseAbilityScores = new AbilityScores(Strength: 8, Dexterity: 14, Constitution: 13, Intelligence: 10, Wisdom: 15, Charisma: 12),
+            AbilityIncreases = new Dictionary<Ability, int> { [Ability.Dexterity] = 1, [Ability.Constitution] = 1, [Ability.Intelligence] = 1 },
+            Choices = new Dictionary<string, IReadOnlyList<string>>
+            {
+                ["creation.languages"] = ["halfling", "elvish"],
+                ["class.druid.skills"] = ["Nature", "Perception"],
+                ["class.druid.cantrips"] = ["starry-wisp", "guidance"],
+                ["class.druid.prepared"] = ["cure-wounds", "faerie-fire", "entangle", "thunderwave"],
+                ["class.druid.primalOrder"] = ["warden"],
+            },
+        };
+        sheet = CharacterCreation.ApplyStartingEquipment(sheet, Catalog, "A", "A");
+        if (level >= 2)
+            sheet = sheet.WithChoice("class.druid.wildShapeForms", ["wolf", "boar", "riding-horse", "rat"]).WithChoice("class.druid.prepared2", ["healing-word"]);
+        if (level >= 3)
+            sheet = sheet.WithChoice("class.druid.subclass", ["circle-of-the-land"]).WithChoice("class.druid.land", ["temperate"]).WithChoice("class.druid.prepared3", ["barkskin"]);
+        if (level >= 4)
+            sheet = sheet.WithChoice("class.druid.cantrips4", ["druidcraft"]).WithChoice("class.druid.prepared4", ["pass-without-trace"])
+                .WithChoice("class.druid.wildShapeForms4", ["giant-rat", "spider"])
+                .WithChoice("class.druid.feat4", ["ability-score-improvement"]).WithChoice("class.druid.feat4/feat.abilityScoreImprovement.increases", ["Wisdom", "Wisdom"]);
+        if (level >= 5)
+            sheet = sheet.WithChoice("class.druid.prepared5", ["revivify", "dispel-magic"]);
+        return CharacterCreation.WithFullHitPoints(sheet with { Level = level, Experience = Advancement.ExperienceThresholds[level - 1] }, Catalog);
+    }
+
+    private static CharacterStats Stats(CharacterSheet sheet)
+    {
+        var evaluation = CharacterEvaluator.Evaluate(sheet, Catalog);
+        Assert.True(evaluation.IsComplete, string.Join(" ", evaluation.Errors.Select(e => e.English).Concat(evaluation.PendingChoices.Select(c => c.ChoiceId))));
+        return evaluation.Stats!;
+    }
+
+    private static Fight Start(CharacterSheet sheet, string monster, int count, CombatRange range, params int[] dice) =>
+        Fight.Start(Catalog, sheet, [new EnemyGroup(monster, count, range)], new ThenTen(dice));
+
+    private static string Text(Fight fight) => string.Join("\n", fight.Log.Select(e => e.Text.French));
+
+    [Fact]
+    public void Level1_Druidic_PrimalOrder_AndSpells()
+    {
+        var stats = Stats(Brin());
+        Assert.Contains("druidic", stats.Languages);
+        Assert.Contains(stats.Spells, s => s.Spell.Id == "speak-with-animals");
+        Assert.Contains(WeaponCategory.Martial, stats.WeaponCategories);
+        Assert.Equal(15, stats.ArmorClass.Total);
+        Assert.Equal(12, stats.SpellSaveDc(Ability.Wisdom));
+        Assert.Contains("herbalism-kit", stats.ToolProficiencies);
+
+        // Wild Shape forms: Beasts of CR 1/4 or less.
+        var forms = CharacterEvaluator.Evaluate(Brin(2) with { Choices = Brin(2).Choices.Where(c => c.Key != "class.druid.wildShapeForms").ToDictionary() }, Catalog)
+            .PendingChoices.Single(c => c.ChoiceId == "class.druid.wildShapeForms");
+        Assert.Contains(forms.Options, o => o.Id == "wolf");
+        Assert.DoesNotContain(forms.Options, o => o.Id is "goblin-warrior" or "zombie");
+    }
+
+    [Fact]
+    public void WildShape_TakesTheBeastsStatistics_AndKeepsHitPoints()
+    {
+        var fight = Start(Brin(2), "goblin-warrior", 1, CombatRange.Melee, 20, 1);
+        int hp = fight.Player.HitPoints;
+        FightCommands.Execute(fight, "forme loup");
+        Assert.Equal(12, fight.Player.ArmorClass);
+        Assert.Equal(2, fight.Player.TemporaryHitPoints);
+        Assert.Equal(hp, fight.Player.HitPoints);
+        Assert.Equal(40, fight.Speed(fight.Player));
+        Assert.Equal(["bite"], fight.AttacksOf(fight.Player).Select(o => o.Id));
+        Assert.Equal("Impossible de lancer un sort sous une Forme sauvage.", fight.CanCast("starry-wisp", "goblin-warrior")!.French);
+        fight.Attack("bite", "goblin-warrior");
+        fight.EndTurn();
+        FightCommands.Execute(fight, "reprendre");
+        Assert.Equal(15, fight.Player.ArmorClass);
+        Assert.Contains("Brin reprend sa forme", Text(fight));
+        Assert.Equal(1, fight.RemainingWildShapes);
+    }
+
+    [Fact]
+    public void LandsAid_DamagesTheGroup_AndHealsInMelee()
+    {
+        var brin = Brin(3) with { CurrentHitPoints = 5 };
+        var fight = Start(brin, "goblin-warrior", 2, CombatRange.Melee, 20, 1, 1, /* 2d6 */ 3, 3, /* saves */ 2, 2, /* heal 2d6 */ 4, 4);
+        FightCommands.Execute(fight, "aval de la terre 1");
+        Assert.Equal(10 - 6, fight.Enemies[0].HitPoints);
+        Assert.Equal(10 - 6, fight.Enemies[1].HitPoints);
+        Assert.Equal(13, fight.Player.HitPoints);
+        Assert.Contains(Stats(Brin(3)).Spells, s => s.Spell.Id == "misty-step");
+        Assert.Contains(Stats(Brin(5)).Spells, s => s.Spell.Id == "lightning-bolt");
+    }
+
+    [Fact]
+    public void WildResurgence_SpendsASpellSlot_WhenNoUseIsLeft()
+    {
+        var brin = Brin(5).WithExpendedUse(CharacterStats.WildShapeId, 2);
+        var fight = Start(brin, "goblin-warrior", 1, CombatRange.Far, 20, 1);
+        Assert.Null(fight.CanWildShape("wolf"));
+        fight.WildShape("wolf");
+        Assert.Contains("Regain sauvage : un emplacement du niveau 1 redonne une utilisation de Forme sauvage.", Text(fight));
+        Assert.Equal(1, fight.ResultingSheet.ExpendedUses[CharacterStats.SpellSlotId(1)]);
+    }
+
+    [Fact]
+    public void FaerieFire_GivesAdvantage_AgainstOutlinedCreatures()
+    {
+        var fight = Start(Brin(), "goblin-warrior", 1, CombatRange.Near, 20, 1, /* save */ 2);
+        fight.CastSpell("lueurs féeriques", "goblin-warrior");
+        Assert.Contains("Combattant gobelin est entouré de lueurs", Text(fight));
+        var goblin = fight.Enemies[0];
+        var setup = fight.BuildAttack(fight.Player, fight.AttacksOf(fight.Player)[0], goblin, goblin.Range);
+        Assert.Contains(setup.AdvantageSources, a => a.Source.French == "cible illuminée");
+    }
+}
