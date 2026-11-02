@@ -29,8 +29,23 @@ public static class CombatTactics
         }
     }
 
-    /// <summary>Automatic mode of the player character (simulations, tests): Second Wind when Bloodied, best attack, Light extra attack.</summary>
+    /// <summary>
+    /// Automatic mode of the player character (simulations, tests): Second Wind when Bloodied, best attack, Action Surge for
+    /// a second one, Light extra attack.
+    /// </summary>
     public static void PlayPlayerTurn(Fight fight)
+    {
+        AttackAsBestAsPossible(fight);
+        if (!fight.IsOver && !fight.Player.IsDown && fight.RemainingActionSurges > 0 && fight.Player.ActionUsed && fight.Player.AttacksLeft == 0
+            && fight.Enemies.Any(e => !e.Dead))
+        {
+            fight.ActionSurge();
+            AttackAsBestAsPossible(fight);
+        }
+        LightExtraAttackAndEnd(fight);
+    }
+
+    private static void AttackAsBestAsPossible(Fight fight)
     {
         var pc = fight.Player;
         if (pc.Bloodied && !pc.BonusActionUsed && fight.RemainingSecondWinds > 0)
@@ -52,7 +67,11 @@ public static class CombatTactics
             }
             Execute(fight, pc, plan);
         }
+    }
 
+    private static void LightExtraAttackAndEnd(Fight fight)
+    {
+        var pc = fight.Player;
         if (!fight.IsOver && pc.LightAttackItemId is not null)
         {
             var extra = fight.Enemies.Where(e => !e.Dead)
@@ -88,7 +107,7 @@ public static class CombatTactics
 
                 // Nimble Escape: disengage as a Bonus Action and step back to shoot without Disadvantage.
                 if (!attacker.ActionUsed && !option.Melee && range == CombatRange.Melee && !attacker.BonusActionUsed
-                    && attacker.Monster?.Has<Definitions.NimbleEscapeTrait>() == true && canStillMove
+                    && fight.CanDisengageAsBonus(attacker) && canStillMove
                     && attacker.MovementLeft >= CombatRanges.StepCost(CombatRange.Melee, CombatRange.Near))
                     Consider(new Plan(option, target, false, true, fight.ExpectedDamage(attacker, option, target, CombatRange.Near)));
             }
@@ -110,7 +129,8 @@ public static class CombatTactics
     private static IEnumerable<AttackOption> OptionsOf(Fight fight, Combatant attacker)
     {
         var options = fight.AttacksOf(attacker).AsEnumerable();
-        if (attacker.IsPlayer && !attacker.ActionUsed)
+        // Not with the action of Action Surge (no Magic action).
+        if (attacker.IsPlayer && !attacker.ActionUsed && !attacker.SurgeUsed)
             options = options.Concat(fight.CombatSpells()
                 .Where(s => s.Spell.IsCantrip && s.Spell.Effect is Definitions.SpellAttackEffect)
                 .Select(fight.SpellAttackOption));
@@ -159,9 +179,15 @@ public static class CombatTactics
                 fight.Approach(mover.IsPlayer ? toward.Id : null);
                 continue;
             }
-            if (dashed || mover.ActionUsed)
+            if (dashed)
                 break;
-            fight.Dash();
+            // Cunning Action: dash as a Bonus Action, keeping the action to attack once there.
+            if (mover.IsPlayer && fight.HasCunningAction && !mover.BonusActionUsed)
+                fight.Dash(bonusAction: true);
+            else if (mover.ActionUsed)
+                break;
+            else
+                fight.Dash();
             dashed = true;
         }
         if (!mover.ActionUsed && !fight.IsOver && !mover.IsDown)

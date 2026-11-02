@@ -246,6 +246,16 @@ public sealed partial class Fight
 
     public int RemainingSecondWinds => Stats().SecondWind is { } feature ? Stats().RemainingUses(feature) : 0;
 
+    /// <summary>Uses of Action Surge left (Fighter level 2), 0 without the feature.</summary>
+    public int RemainingActionSurges => Stats().ActionSurge is { } feature ? Stats().RemainingUses(feature) : 0;
+
+    /// <summary>Rogue Cunning Action: the player character may Dash or Disengage as a Bonus Action.</summary>
+    public bool HasCunningAction => Stats().CunningActionSource is not null;
+
+    /// <summary>Whether <paramref name="c"/> can Disengage as a Bonus Action (Nimble Escape, Cunning Action).</summary>
+    public bool CanDisengageAsBonus(Combatant c) =>
+        c.Monster?.Has<NimbleEscapeTrait>() == true || (c.IsPlayer && HasCunningAction);
+
     // ───────────────────────────── Turn flow ─────────────────────────────
 
     private void BeginTurn()
@@ -253,7 +263,7 @@ public sealed partial class Fight
         var c = Current;
         _turnCounter++;
         c.ActionUsed = c.BonusActionUsed = c.ReactionUsed = c.Disengaged = c.Dodging = false;
-        c.CleaveUsed = c.NickUsed = c.LightExtraAttackUsed = false;
+        c.CleaveUsed = c.NickUsed = c.LightExtraAttackUsed = c.SurgeUsed = false;
         c.AttacksLeft = 0;
         c.LightAttackItemId = null;
         foreach (var other in _order)
@@ -513,34 +523,46 @@ public sealed partial class Fight
         Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} s’éloigne ({to.Name()[l]}).", $"{c.Name[l]} moves away ({to.Name()[l]}).")));
     }
 
-    /// <summary>Dash action: extra movement equal to the Speed.</summary>
-    public void Dash()
+    /// <summary>Dash action (or a Bonus Action with Cunning Action): extra movement equal to the Speed.</summary>
+    public void Dash(bool bonusAction = false)
     {
-        UseAction();
-        Current.MovementLeft += Speed(Current);
         var c = Current;
-        Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} entreprend l’action Pointe.", $"{c.Name[l]} takes the Dash action.")));
+        if (bonusAction)
+        {
+            EnsureCanAct();
+            if (!c.IsPlayer || !HasCunningAction)
+                throw new LocalizedException("Pas d’aptitude permettant la Pointe par une action Bonus.", "No feature allows dashing as a Bonus Action.");
+            UseBonusAction(c);
+        }
+        else
+        {
+            UseAction();
+        }
+        c.MovementLeft += Speed(c);
+        var feature = bonusAction ? Stats().CunningActionSource : null;
+        Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} entreprend l’action Pointe", $"{c.Name[l]} takes the Dash action")
+            + (feature is null ? "." : $" ({feature[l]}).")));
     }
 
-    /// <summary>Disengage action (or a Bonus Action with Nimble Escape): no Opportunity Attacks this turn.</summary>
+    /// <summary>Disengage action (or a Bonus Action with Nimble Escape or Cunning Action): no Opportunity Attacks this turn.</summary>
     public void Disengage(bool bonusAction = false)
     {
         var c = Current;
         if (bonusAction)
         {
             EnsureCanAct();
-            if (c.Monster?.Has<NimbleEscapeTrait>() != true)
+            if (!CanDisengageAsBonus(c))
                 throw new LocalizedException("Pas d’aptitude permettant de se désengager par une action Bonus.", "No feature allows disengaging as a Bonus Action.");
-            if (c.BonusActionUsed)
-                throw new LocalizedException("L’action Bonus de ce tour est déjà utilisée.", "This turn’s Bonus Action is already used.");
-            c.BonusActionUsed = true;
+            UseBonusAction(c);
         }
         else
         {
             UseAction();
         }
         c.Disengaged = true;
-        var feature = bonusAction ? c.Monster!.Traits.OfType<NimbleEscapeTrait>().First().Name : null;
+        var feature = !bonusAction ? null
+            : c.IsPlayer ? Stats().CunningActionSource
+            : c.Monster!.Traits.OfType<NimbleEscapeTrait>().First().Name;
         Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} entreprend l’action Désengagement", $"{c.Name[l]} takes the Disengage action")
             + (feature is null ? "." : $" ({feature[l]}).")));
     }
@@ -552,6 +574,38 @@ public sealed partial class Fight
         var c = Current;
         c.Dodging = true;
         Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} entreprend l’action Esquive.", $"{c.Name[l]} takes the Dodge action.")));
+    }
+
+    /// <summary>
+    /// Fighter's Action Surge: once the turn's action is used, one additional action (not a Magic action). One use per Short
+    /// or Long Rest.
+    /// </summary>
+    public void ActionSurge()
+    {
+        EnsureCanAct();
+        var c = Current;
+        var stats = Stats();
+        if (!c.IsPlayer || stats.ActionSurge is not { } feature)
+            throw new LocalizedException("Aptitude Fougue absente.", "No Action Surge feature.");
+        if (stats.RemainingUses(feature) == 0)
+            throw new LocalizedException("Fougue déjà utilisée (repos nécessaire).", "Action Surge already used (rest needed).");
+        if (c.SurgeUsed)
+            throw new LocalizedException("Fougue déjà utilisée ce tour-ci.", "Action Surge already used this turn.");
+        if (!c.ActionUsed || c.AttacksLeft > 0)
+            throw new LocalizedException("Utilisez d’abord l’action du tour : Fougue en donne une de plus.", "Use the turn’s action first: Action Surge gives one more.");
+
+        _sheet = _sheet.WithExpendedUse(feature.Id);
+        c.SurgeUsed = true;
+        c.ActionUsed = false;
+        c.AttacksLeft = 0;
+        Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} — {feature.Name[l]} : une action de plus ce tour-ci.", $"{c.Name[l]} — {feature.Name[l]}: one more action this turn.")));
+    }
+
+    private static void UseBonusAction(Combatant c)
+    {
+        if (c.BonusActionUsed)
+            throw new LocalizedException("L’action Bonus de ce tour est déjà utilisée.", "This turn’s Bonus Action is already used.");
+        c.BonusActionUsed = true;
     }
 
     /// <summary>Fighter's Second Wind: Bonus Action, regain 1d10 + Fighter level Hit Points.</summary>

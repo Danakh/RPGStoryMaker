@@ -42,6 +42,8 @@ public class ViewsTests
     {
         "Elora" => Characters.MagicTests.Elora(),
         "Mira" => SpellActionTests.Mira(),
+        "Thorin2" => Combat.Level2FightTests.Level2(FightTests.Thorin()),
+        "Pip2" => Combat.Level2FightTests.Level2(FightTests.Pip()),
         _ => FightTests.Thorin(),
     };
 
@@ -88,7 +90,7 @@ public class ViewsTests
     public static TheoryData<string, string, string> Commands()
     {
         var data = new TheoryData<string, string, string>();
-        foreach (var hero in new[] { "Thorin", "Elora", "Mira" })
+        foreach (var hero in new[] { "Thorin", "Elora", "Mira", "Thorin2", "Pip2" })
             foreach (var distance in new[] { "au contact", "proche" })
                 foreach (var command in Fight(distance, hero).View.Commands.SelectMany(g => g.Commands))
                     data.Add(hero, distance, command.Command);
@@ -102,5 +104,22 @@ public class ViewsTests
         var encounter = Fight(distance, hero);
         Assert.True(encounter.Act(command));
         Assert.NotEmpty(encounter.TakeNewLines());
+    }
+
+    [Fact]
+    public void Level2Buttons_OfferCunningAction_ThenActionSurgeOnceTheActionIsUsed()
+    {
+        var pip = Fight("proche", "Pip2").View.Commands[^1].Commands.Select(c => c.Command).ToList();
+        Assert.Contains("dash bonus", pip);
+        Assert.Contains("disengage bonus", pip);
+
+        var thorin = Fight("au contact", "Thorin2");
+        Assert.DoesNotContain(thorin.View.Commands[^1].Commands, c => c.Command == "action surge");
+        Assert.True(thorin.Act("attack 1 1"));
+        var surge = Assert.Single(thorin.View.Commands[^1].Commands, c => c.Command == "action surge");
+        Assert.Equal("Fougue (×1)", surge.Label.French);
+        Assert.True(thorin.Act(surge.Command));
+        // One more Attack action (the first goblin may have died).
+        Assert.Contains(thorin.View.Commands.SelectMany(g => g.Commands), c => c.Command.StartsWith("attack "));
     }
 }

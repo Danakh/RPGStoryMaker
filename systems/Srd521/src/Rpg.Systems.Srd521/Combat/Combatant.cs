@@ -80,6 +80,8 @@ public sealed class Combatant
     /// <summary>Player character: turn when a spell slot was expended (one per turn).</summary>
     internal int SlotSpentTurn { get; set; } = -1;
     internal int ResistanceTurn { get; set; } = -1;
+    /// <summary>Player character: Action Surge used this turn (its additional action cannot be a Magic action).</summary>
+    internal bool SurgeUsed { get; set; }
     internal bool CleaveUsed { get; set; }
     internal bool NickUsed { get; set; }
     internal bool LightExtraAttackUsed { get; set; }

@@ -18,9 +18,11 @@ public static class FightCommands
             return false;
         var command = RulesText.Normalize(words[0]);
         var rest = words.Skip(1).ToArray();
-        // "second souffle" / "second wind" are two words.
-        if (command == "second" && rest.Length > 0)
+        // "second souffle" / "second wind" / "action surge" are two words.
+        if (command is "second" or "action" && rest.Length > 0)
             (command, rest) = (command + RulesText.Normalize(rest[0]), rest[1..]);
+        // "pointe bonus" / "dash bonus": the Bonus Action version (Cunning Action).
+        bool bonus = rest.Length > 0 && RulesText.Normalize(rest[^1]) == "bonus";
 
         switch (command)
         {
@@ -43,10 +45,13 @@ public static class FightCommands
                 fight.Retreat();
                 return true;
             case "p" or "pointe" or "dash":
-                fight.Dash();
+                fight.Dash(bonus);
                 return true;
             case "d" or "desengagement" or "disengage":
-                fight.Disengage();
+                fight.Disengage(bonus);
+                return true;
+            case "fougue" or "actionsurge" or "surge":
+                fight.ActionSurge();
                 return true;
             case "e" or "esquive" or "dodge":
                 fight.Dodge();
@@ -99,7 +104,8 @@ public static class FightCommands
             + l.Pick("déplacement ", "movement ") + RulesText.Distance(pc.MovementLeft, l)
             + (flags.Count > 0 ? $" — {l.Pick("disponible", "available")}{l.Pick(" : ", ": ")}{string.Join(", ", flags)}" : "")
             + (conditions.Count > 0 ? $" — {string.Join(", ", conditions)}" : "")
-            + (fight.RemainingSecondWinds > 0 ? l.Pick($" — Second souffle ×{fight.RemainingSecondWinds}", $" — Second Wind ×{fight.RemainingSecondWinds}") : ""),
+            + (fight.RemainingSecondWinds > 0 ? l.Pick($" — Second souffle ×{fight.RemainingSecondWinds}", $" — Second Wind ×{fight.RemainingSecondWinds}") : "")
+            + (fight.RemainingActionSurges > 0 ? l.Pick($" — Fougue ×{fight.RemainingActionSurges}", $" — Action Surge ×{fight.RemainingActionSurges}") : ""),
             l.Pick("Adversaires :", "Enemies:"),
         };
         int i = 1;
@@ -135,7 +141,8 @@ public static class FightCommands
           approche <adversaire>           (ap) se rapprocher d’un cran (contact ← proche ← loin)
           recule                          (r)  s’éloigner de tous ; fuite si tous sont loin
           sort <nom> [adversaire]              lancer un sort (ex. sort trait de feu 2)
-          pointe (p), désengagement (d), esquive (e), second souffle (s)
+          pointe (p), désengagement (d), esquive (e), second souffle (s), fougue
+          pointe bonus, désengagement bonus : par une action Bonus (Ruse)
           fin (f) : fin du tour ; auto : jouer ce tour automatiquement
         """,
         """
@@ -145,7 +152,8 @@ public static class FightCommands
           approach <enemy>                (ap) move one band closer (melee ← near ← far)
           retreat                         (r)  move away from everyone; escape when all are far
           cast <name> [enemy]                  cast a spell (e.g. cast fire bolt 2)
-          dash (p), disengage (d), dodge (e), second wind (s)
+          dash (p), disengage (d), dodge (e), second wind (s), action surge
+          dash bonus, disengage bonus: as a Bonus Action (Cunning Action)
           end (f): end the turn; auto: play this turn automatically
         """);
 

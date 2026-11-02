@@ -65,6 +65,8 @@ public sealed partial class Fight
             throw new LocalizedException(spell.CastingTime == SpellCastingTime.BonusAction
                 ? new LocalizedText("L’action Bonus de ce tour est déjà utilisée.", "This turn’s Bonus Action is already used.")
                 : new LocalizedText("L’action de ce tour est déjà utilisée.", "This turn’s action is already used."));
+        if (spell.CastingTime != SpellCastingTime.BonusAction && pc.SurgeUsed)
+            throw new LocalizedException("L’action donnée par Fougue ne peut pas être l’action Magie.", "The action given by Action Surge cannot be the Magic action.");
         if (plan.Cost == CastCost.Slot && pc.SlotSpentTurn == _turnCounter)
             throw new LocalizedException("Un seul emplacement de sort peut être dépensé par tour.", "Only one spell slot can be expended per turn.");
 

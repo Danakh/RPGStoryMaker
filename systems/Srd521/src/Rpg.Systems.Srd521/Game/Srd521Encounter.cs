@@ -122,6 +122,14 @@ public sealed class Srd521Encounter : IEncounter
                 others.Add(new(T("Désengagement", "Disengage"), "disengage", T("Action : pas d’attaque d’Opportunité", "Action: no Opportunity Attacks")));
                 others.Add(new(T("Esquive", "Dodge"), "dodge", T("Action : Désavantage aux attaques contre vous", "Action: Disadvantage on attacks against you")));
             }
+            if (pc.ActionUsed && pc.AttacksLeft == 0 && !pc.SurgeUsed && Fight.RemainingActionSurges > 0)
+                others.Add(new(LocalizedText.Create(l => l.Pick($"Fougue (×{Fight.RemainingActionSurges})", $"Action Surge (×{Fight.RemainingActionSurges})")), "action surge",
+                    T("Une action de plus ce tour-ci (pas l’action Magie)", "One more action this turn (not the Magic action)")));
+            if (!pc.BonusActionUsed && Fight.HasCunningAction)
+            {
+                others.Add(new(T("Pointe (Ruse)", "Dash (Cunning Action)"), "dash bonus", T("Action Bonus : déplacement supplémentaire", "Bonus Action: extra movement")));
+                others.Add(new(T("Désengagement (Ruse)", "Disengage (Cunning Action)"), "disengage bonus", T("Action Bonus : pas d’attaque d’Opportunité", "Bonus Action: no Opportunity Attacks")));
+            }
             if (!pc.BonusActionUsed && Fight.RemainingSecondWinds > 0)
                 others.Add(new(LocalizedText.Create(l => l.Pick($"Second souffle (×{Fight.RemainingSecondWinds})", $"Second Wind (×{Fight.RemainingSecondWinds})")), "second wind",
                     T("Action Bonus : 1d10 + niveau PV", "Bonus Action: 1d10 + level HP")));
