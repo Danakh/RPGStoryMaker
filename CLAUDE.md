@@ -81,7 +81,7 @@ dotnet run --project src/Rpg.Cli -- combat Thorin --monsters "2 goblin-warrior, 
 ```
 
 When running the CLI with `--no-build`, rebuild first: the CLI bin holds its own copies of the library DLLs.
-The SRD character wizard (`Rpg.Systems.Srd521.Cli/CharacterWizard.cs`) reads answers line by line: it can be scripted by piping input (see `systems/Srd521/tests/Rpg.Systems.Srd521.Cli.Tests`).
+The CLI character wizard (`Rpg.Cli.Abstractions/ConsoleCreationWizard.cs`, generic over `ICharacterCreator`; SRD wrapper `Rpg.Systems.Srd521.Cli/CharacterWizard.cs` = the questions of `Srd521CharacterCreator`, same as the web) reads answers line by line: it can be scripted by piping input (see `systems/Srd521/tests/Rpg.Systems.Srd521.Cli.Tests`).
 
 ## Key components — core
 

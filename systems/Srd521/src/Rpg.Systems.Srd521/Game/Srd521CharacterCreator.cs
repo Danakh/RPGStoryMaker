@@ -11,10 +11,12 @@ namespace Rpg.Systems.Srd521.Game;
 /// <summary>
 /// SRD 5.2.1 character creation as a sequence of questions (see <see cref="ICharacterCreator"/>): name, species, background,
 /// class, ability scores, every pending choice reported by <see cref="CharacterEvaluator"/>, then starting equipment.
-/// Same steps as the CLI wizard. The answers are replayed on each call; a random generation carries its seed in the
-/// chosen option's id, so replaying it gives the same dice.
+/// Used by the web wizard and the CLI one (<c>ConsoleCreationWizard</c>). The answers are replayed on each call; a random
+/// generation carries its seed in the chosen option's id, so replaying it gives the same dice.
 /// </summary>
-public sealed class Srd521CharacterCreator(Srd521GameRules rules, CharacterRepository repository) : ICharacterCreator
+/// <param name="repository">Where <see cref="Create"/> saves; null when only <see cref="Build"/> is used.</param>
+/// <param name="seeds">Seeds offered for a random generation of the ability scores (default: random), e.g. from the CLI's --seed.</param>
+public sealed class Srd521CharacterCreator(Srd521GameRules rules, CharacterRepository? repository, Func<long>? seeds = null) : ICharacterCreator
 {
     private RulesCatalog Catalog => rules.Catalog;
 
@@ -36,18 +38,25 @@ public sealed class Srd521CharacterCreator(Srd521GameRules rules, CharacterRepos
 
     public CharacterSummary Create(IReadOnlyList<IReadOnlyList<string>> answers)
     {
-        CharacterSheet sheet;
+        if (repository is null)
+            throw new InvalidOperationException("This creator has no character repository to save to.");
+        var sheet = Build(answers);
+        sheet = sheet with { Id = repository.NewId(sheet.Name) };
+        repository.Save(sheet);
+        return rules.Characters(Path.GetDirectoryName(repository.Directory)!).List().Single(c => c.Id == sheet.Id);
+    }
+
+    /// <summary>The character of complete answers, not saved (its id is "new"). Throws <see cref="LocalizedException"/> otherwise.</summary>
+    public CharacterSheet Build(IReadOnlyList<IReadOnlyList<string>> answers)
+    {
         try
         {
-            sheet = Build(new Replay(answers));
+            return Build(new Replay(answers));
         }
         catch (AnswerNeeded needed)
         {
             throw new LocalizedException(needed.Error ?? T("La création n’est pas terminée.", "The creation is not finished."));
         }
-        sheet = sheet with { Id = repository.NewId(sheet.Name) };
-        repository.Save(sheet);
-        return rules.Characters(Path.GetDirectoryName(repository.Directory)!).List().Single(c => c.Id == sheet.Id);
     }
 
     private CharacterView? Preview(CharacterSheet sheet)
@@ -104,7 +113,7 @@ public sealed class Srd521CharacterCreator(Srd521GameRules rules, CharacterRepos
         var tip = LocalizedText.Create(l => l.Pick("Conseil : placez votre meilleure valeur en ", "Tip: put your highest score in ")
             + string.Join(l.Pick(" ou ", " or "), @class.PrimaryAbilities.Select(a => RulesText.Name(a)[l])) + ".");
         // A new seed each time the question is asked; once chosen, it is part of the answer.
-        var rollId = RollPrefix + Random.Shared.NextInt64(1, long.MaxValue);
+        var rollId = RollPrefix + (seeds?.Invoke() ?? Random.Shared.NextInt64(1, long.MaxValue));
         var method = replay.Ask(new CreationQuestion(section, T("Méthode de génération des valeurs de caractéristique", "Ability score generation method"), CreationInputKind.Choice)
             {
                 Options =
