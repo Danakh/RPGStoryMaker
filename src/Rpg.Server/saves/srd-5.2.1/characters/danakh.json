@@ -1,0 +1,162 @@
+{
+  "id": "danakh",
+  "name": "Danakh",
+  "speciesId": "elf",
+  "backgroundId": "criminal",
+  "classId": "fighter",
+  "level": 1,
+  "experience": 0,
+  "size": null,
+  "baseAbilityScores": {
+    "strength": 14,
+    "dexterity": 18,
+    "constitution": 11,
+    "intelligence": 17,
+    "wisdom": 12,
+    "charisma": 9
+  },
+  "abilityIncreases": {
+    "dexterity": 2,
+    "intelligence": 1
+  },
+  "choices": {
+    "creation.languages": [
+      "elvish",
+      "draconic"
+    ],
+    "species.elf.lineage": [
+      "wood-elf"
+    ],
+    "species.elf.spellcastingAbility": [
+      "Intelligence"
+    ],
+    "species.elf.keenSenses": [
+      "Perception"
+    ],
+    "class.fighter.skills": [
+      "Athletics",
+      "Survival"
+    ],
+    "class.fighter.fightingStyle": [
+      "fighting-style-archery"
+    ],
+    "class.fighter.weaponMastery": [
+      "longbow",
+      "longsword",
+      "dagger"
+    ]
+  },
+  "inventory": [
+    {
+      "itemId": "studded-leather-armor",
+      "quantity": 1,
+      "equipped": true
+    },
+    {
+      "itemId": "scimitar",
+      "quantity": 1,
+      "equipped": false
+    },
+    {
+      "itemId": "shortsword",
+      "quantity": 1,
+      "equipped": false
+    },
+    {
+      "itemId": "longbow",
+      "quantity": 1,
+      "equipped": false
+    },
+    {
+      "itemId": "arrows",
+      "quantity": 1,
+      "equipped": false
+    },
+    {
+      "itemId": "quiver",
+      "quantity": 1,
+      "equipped": false
+    },
+    {
+      "itemId": "backpack",
+      "quantity": 1,
+      "equipped": false
+    },
+    {
+      "itemId": "caltrops",
+      "quantity": 1,
+      "equipped": false
+    },
+    {
+      "itemId": "crowbar",
+      "quantity": 2,
+      "equipped": false
+    },
+    {
+      "itemId": "oil",
+      "quantity": 2,
+      "equipped": false
+    },
+    {
+      "itemId": "rations",
+      "quantity": 10,
+      "equipped": false
+    },
+    {
+      "itemId": "rope",
+      "quantity": 1,
+      "equipped": false
+    },
+    {
+      "itemId": "tinderbox",
+      "quantity": 1,
+      "equipped": false
+    },
+    {
+      "itemId": "torch",
+      "quantity": 10,
+      "equipped": false
+    },
+    {
+      "itemId": "waterskin",
+      "quantity": 1,
+      "equipped": false
+    },
+    {
+      "itemId": "dagger",
+      "quantity": 2,
+      "equipped": false
+    },
+    {
+      "itemId": "thieves-tools",
+      "quantity": 1,
+      "equipped": false
+    },
+    {
+      "itemId": "pouch",
+      "quantity": 2,
+      "equipped": false
+    },
+    {
+      "itemId": "travelers-clothes",
+      "quantity": 1,
+      "equipped": false
+    }
+  ],
+  "storyItems": [],
+  "purse": {
+    "copperPieces": 2700
+  },
+  "currentHitPoints": 10,
+  "temporaryHitPoints": 0,
+  "dead": false,
+  "expendedHitDice": 0,
+  "expendedUses": {},
+  "activeSpells": [],
+  "activeConditions": [],
+  "exhaustionLevel": 0,
+  "conditions": {
+    "active": [],
+    "exhaustionLevel": 0
+  }
+}
