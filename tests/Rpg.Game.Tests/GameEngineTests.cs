@@ -385,3 +385,94 @@ public class GmDecisionRepeatTests
         Assert.Equal(5, ((FakeCharacter)engine.Character).Current.Gold);
     }
 }
+
+/// <summary>The "intents" and "remaining" fields: what the GM leaves for later in the player's input.</summary>
+public class RemainingIntentsTests
+{
+    private static readonly FakeRules Rules = new();
+
+    private static GameEngine Engine(ScriptedProvider provider) => new(
+        GameSession.Create("test", "Test", Rules, Rules.LoadCharacter(JsonSerializer.SerializeToElement(new FakeCharacter.State("Ana", 0))), Language.French, seed: 7),
+        Rules, provider);
+
+    private static string Gm(string[] intents, string narration, string[] remaining, params object[] actions) =>
+        JsonSerializer.Serialize(new { intents, narration, actions, remaining });
+
+    [Fact]
+    public async Task TheSchema_RequiresIntentsFirst_AndRemainingAfterTheActions()
+    {
+        var provider = new ScriptedProvider([Gm([], "Une taverne.", [])]);
+        await Engine(provider).StartAsync();
+
+        var schema = Assert.Single(provider.Requests).JsonSchema!.Schema;
+        Assert.Equal(["intents", "narration", "actions", "remaining"], schema.GetProperty("required").EnumerateArray().Select(e => e.GetString()));
+        Assert.Contains("\"remaining\": [ … ]", provider.Requests[0].Messages[0].Content);
+        Assert.Contains("« remaining » = celles qui attendent un jet", provider.Requests[0].Messages[^1].Content);
+    }
+
+    [Fact]
+    public async Task WhatIsLeftAfterARoll_IsShownOnceThePlayerMayActAgain_AndClearedByTheNextInput()
+    {
+        var provider = new ScriptedProvider([
+            Gm([], "Une taverne.", []),
+            Gm(["fouiller la pièce", "parler à Bob"], "Vous fouillez.", ["parler à Bob"], new { type = "roll", dc = 10 }),
+            Gm(["fouiller la pièce", "parler à Bob"], "Rien sous le lit.", ["parler à Bob"]),
+            Gm(["parler à Bob"], "Bob sourit.", []),
+        ]);
+        var engine = Engine(provider);
+        await engine.StartAsync();
+
+        var asked = await engine.PlayAsync("Je fouille la pièce puis je parle à Bob.");
+        Assert.Single(asked.PendingRolls);
+        // Not yet: the roll comes first, and the next answer says what is still left.
+        Assert.Empty(asked.Remaining!);
+        Assert.DoesNotContain(asked.Outputs, o => o.Text.French.StartsWith("Le MJ s'arrête ici"));
+
+        var rolled = await engine.RollAsync();
+        Assert.Equal(["parler à Bob"], rolled.Remaining);
+        var note = rolled.Outputs[^1];
+        Assert.Equal(GameOutputKind.Note, note.Kind);
+        Assert.Equal("Le MJ s'arrête ici. Reste : « parler à Bob ».", note.Text.French);
+        Assert.Equal(["parler à Bob"], engine.Session.Remaining);
+        Assert.Contains(GameHistory.Replay(engine.Session), o => o.Text.French == note.Text.French);
+        // The transcript keeps both fields, as the model wrote them.
+        Assert.Contains("\"remaining\":[\"parler à Bob\"]", engine.Session.Story.CurrentScene.Transcript[^1].Content);
+
+        var next = await engine.PlayAsync("Je parle à Bob.");
+        Assert.Empty(next.Remaining!);
+        Assert.Empty(engine.Session.Remaining);
+        Assert.DoesNotContain(next.Outputs, o => o.Kind == GameOutputKind.Note);
+    }
+
+    [Fact]
+    public async Task APartOfTheInputTheSystemSeesForgotten_IsSentBackOnce_AndTheGmMayKeepItsAnswer()
+    {
+        var forgetful = Gm(["prendre le trésor", "sortir"], "Vous sortez.", []);
+        var provider = new ScriptedProvider([Gm([], "Une salle.", []), forgetful, forgetful]);
+        var engine = Engine(provider);
+        await engine.StartAsync();
+
+        var outcome = await engine.PlayAsync("Je prends le trésor et je sors.");
+
+        Assert.Equal(3, provider.Requests.Count);
+        Assert.Contains("le joueur prend le trésor : gain_gold", provider.Requests[2].Messages[^1].Content);
+        Assert.Equal("Vous sortez.", outcome.Outputs[0].Text.French);
+        Assert.Single(engine.Session.Log.OfType<GmAnswerRejected>());
+    }
+
+    [Fact]
+    public async Task APartOfTheInputLeftForLater_IsNotSentBack()
+    {
+        var provider = new ScriptedProvider([
+            Gm([], "Une salle.", []),
+            Gm(["sortir", "prendre le trésor"], "Vous sortez.", ["prendre le trésor"]),
+        ]);
+        var engine = Engine(provider);
+        await engine.StartAsync();
+
+        var outcome = await engine.PlayAsync("Je sors puis je prends le trésor.");
+
+        Assert.Equal(2, provider.Requests.Count);
+        Assert.Equal(["prendre le trésor"], outcome.Remaining);
+    }
+}

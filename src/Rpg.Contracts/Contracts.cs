@@ -110,6 +110,7 @@ public sealed record EncounterDto(
 /// <param name="Character">Character sheet, as text.</param>
 /// <param name="Sheet">Character sheet, structured.</param>
 /// <param name="PendingRolls">Rolls requested by the GM, waiting for the player's confirmation.</param>
+/// <param name="Remaining">What the GM left for later in the player's last input (game language), offered as suggestions.</param>
 public sealed record GameStateDto(
     string SystemId,
     string Id,
@@ -124,7 +125,8 @@ public sealed record GameStateDto(
     IReadOnlyList<string> PendingRolls,
     EncounterDto? Encounter,
     AdventureProgressDto? Adventure = null,
-    bool IsOver = false);
+    bool IsOver = false,
+    IReadOnlyList<string>? Remaining = null);
 
 /// <summary>The player's text: an action or a line of their character, or a command during an encounter.</summary>
 public sealed record PlayerInputRequest(string Text);

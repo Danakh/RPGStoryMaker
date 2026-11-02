@@ -10,11 +10,14 @@ namespace Rpg.Game.GameMaster;
 /// <param name="Check">During a written adventure: the planned check the player attempts (its action), or the "none" label.</param>
 /// <param name="Fight">During a written adventure: the planned fight that breaks out (its description), or the "none" label.</param>
 /// <param name="Decisions">Values of the rule system's decision fields (<see cref="GmDecision"/>), by field name.</param>
+/// <param name="Intents">What the player attempts in their last message, one short item each, in order (null when absent).</param>
+/// <param name="Remaining">The intents this answer leaves for later (after a roll, a fight, a scene change…); null when absent.</param>
 public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Actions, string? Scene = null, string? Check = null, string? Fight = null,
-    IReadOnlyDictionary<string, string>? Decisions = null)
+    IReadOnlyDictionary<string, string>? Decisions = null, IReadOnlyList<string>? Intents = null, IReadOnlyList<string>? Remaining = null)
 {
     /// <summary>Properties of the answer handled by the engine itself: a system's decision field cannot use these names.</summary>
-    public static IReadOnlySet<string> ReservedNames { get; } = new HashSet<string>(StringComparer.Ordinal) { "scene", "check", "fight", "narration", "actions" };
+    public static IReadOnlySet<string> ReservedNames { get; } = new HashSet<string>(StringComparer.Ordinal)
+        { "intents", "scene", "check", "fight", "narration", "actions", "remaining" };
 
     /// <summary>The value of the decision field <paramref name="name"/>, or null.</summary>
     public string? Decision(string name) => Decisions is not null && Decisions.TryGetValue(name, out var value) ? value : null;
@@ -26,6 +29,8 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
     {
         var actions = new JsonArray(Actions.Select(a => JsonNode.Parse(a.Arguments.GetRawText())).ToArray());
         var root = new JsonObject();
+        if (Intents is not null)
+            root["intents"] = new JsonArray(Intents.Select(i => (JsonNode)JsonValue.Create(i)!).ToArray());
         if (Scene is not null)
             root["scene"] = Scene;
         if (Check is not null)
@@ -34,6 +39,8 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
             root["fight"] = Fight;
         root["narration"] = Narration;
         root["actions"] = actions;
+        if (Remaining is not null)
+            root["remaining"] = new JsonArray(Remaining.Select(i => (JsonNode)JsonValue.Create(i)!).ToArray());
         foreach (var (name, value) in Decisions ?? new Dictionary<string, string>())
             root[name] = value;
         return root.ToJsonString(WriteOptions);
@@ -109,10 +116,22 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
         var decisions = root.EnumerateObject()
             .Where(p => !ReservedNames.Contains(p.Name) && p.Value.ValueKind == JsonValueKind.String)
             .ToDictionary(p => p.Name, p => p.Value.GetString()!, StringComparer.Ordinal);
-        response = new GmResponse(narration.GetString()!.Trim(), actions, scene, check, fight, decisions.Count > 0 ? decisions : null);
+        response = new GmResponse(narration.GetString()!.Trim(), actions, scene, check, fight, decisions.Count > 0 ? decisions : null,
+            Strings(root, "intents"), Strings(root, "remaining"));
         error = "";
         return true;
     }
+
+    /// <summary>The non-blank strings of an array property (trimmed), or null when the property is missing or not an array.</summary>
+    private static List<string>? Strings(JsonElement root, string name) =>
+        root.TryGetProperty(name, out var array) && array.ValueKind == JsonValueKind.Array
+            ? array.EnumerateArray()
+                .Where(e => e.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(e.GetString()))
+                .Select(e => e.GetString()!.Trim())
+                .ToList()
+            : null;
+
+    private static JsonObject StringArray(int maxItems) => new() { ["type"] = "array", ["items"] = GmSchema.String(), ["maxItems"] = maxItems };
 
     /// <summary>JSON schema of an answer with a narration only (the "actions" array must stay empty).</summary>
     public static LlmJsonSchema NarrationSchema { get; } = new("gm_narration", JsonSerializer.SerializeToElement(new JsonObject
@@ -137,6 +156,11 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
     /// as a required "check" property before the narration (so that the model decides first, then stops before the outcome).</param>
     /// <param name="fights">During a written adventure scene with planned fights: "none" then their descriptions, as a required
     /// "fight" property before the narration.</param>
+    /// <remarks>
+    /// Always required: "intents" first (what the player attempts in their last message: listing it makes the model notice
+    /// every part of a long sentence, e.g. a spell announced along with a move) and "remaining" after the actions (the intents
+    /// left for later, shown to the player).
+    /// </remarks>
     /// <param name="decisions">The rule system's decision fields, as required properties after the actions (the model sums up
     /// what it has just narrated; placed first, it copied the value of its previous answers).</param>
     public static LlmJsonSchema Schema(IEnumerable<GmActionDefinition> actions, IReadOnlyList<string>? scenes = null, IReadOnlyList<string>? checks = null,
@@ -165,6 +189,8 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
         // a model that has written a narration staying in place no longer moves the character.
         var answerProperties = new JsonObject();
         var requiredProperties = new JsonArray();
+        answerProperties["intents"] = StringArray(6);
+        requiredProperties.Add("intents");
         if (scenes is { Count: > 0 })
         {
             answerProperties["scene"] = GmSchema.Enum(scenes);
@@ -184,6 +210,8 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
         answerProperties["actions"] = new JsonObject { ["type"] = "array", ["items"] = new JsonObject { ["anyOf"] = variants } };
         requiredProperties.Add("narration");
         requiredProperties.Add("actions");
+        answerProperties["remaining"] = StringArray(6);
+        requiredProperties.Add("remaining");
         foreach (var decision in decisions ?? [])
         {
             answerProperties[decision.Name] = GmSchema.Enum(decision.Choices.Select(c => c.Value));

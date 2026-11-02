@@ -172,7 +172,8 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
             engine.Adventure is { } adventure && session.Adventure is { } progress
                 ? new AdventureProgressDto(adventure.Title[language], progress.Visited.Count, adventure.Scenes.Count, progress.Completed)
                 : null,
-            engine.IsOver);
+            engine.IsOver,
+            engine.AwaitsPlayer ? [.. session.Remaining] : []);
     }
 
     private static CharacterViewDto Sheet(CharacterView view, Language l) => new(

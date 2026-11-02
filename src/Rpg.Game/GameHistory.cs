@@ -41,6 +41,9 @@ public static class GameHistory
                     // The command itself ("attack 1 2") is not shown: the encounter's lines describe what was done.
                     outputs.AddRange(acted.Lines.Select(line => new GameOutput(GameOutputKind.Encounter, line)));
                     break;
+                case InputDeferred deferred:
+                    outputs.Add(new(GameOutputKind.Note, GameMaster.GmPrompts.Deferred(deferred.Remaining)));
+                    break;
                 // Requested rolls show up as pending or resolved; rejected GM answers and encounter reports are for the GM.
             }
         }

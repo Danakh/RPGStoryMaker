@@ -79,6 +79,17 @@
         }
         else if (_state is { IsStarted: true })
         {
+            @if (_state is { Encounter: null, Remaining.Count: > 0 })
+            {
+                <div class="remaining">
+                    <span class="muted">@T("Pas encore traité :", "Not handled yet:")</span>
+                    @foreach (var item in _state.Remaining)
+                    {
+                        <button class="secondary" title="@T("Reprendre dans la saisie", "Put back in the input")" disabled="@_busy"
+                                @onclick="() => _input = item">↪ @item</button>
+                    }
+                </div>
+            }
             <div class="player-input">
                 <input @bind="_input" @bind:event="oninput" @onkeydown="OnKeyDown" disabled="@_busy"
                        placeholder="@(_state.Encounter is not null

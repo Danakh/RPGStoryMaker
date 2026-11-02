@@ -72,7 +72,12 @@ public class AdventureTests
             Id = "Bad Id",
             Scenes =
             [
-                Sample.Scenes[0] with { Npcs = ["ghost"], Exits = [new AdventureExit("nowhere", LocalizedText.Invariant("x"))] },
+                Sample.Scenes[0] with
+                {
+                    Npcs = ["ghost"],
+                    Exits = [new AdventureExit("nowhere", LocalizedText.Invariant("x"))],
+                    Checks = [Sample.Scenes[0].Checks[0] with { Distance = "melee" }],
+                },
                 Sample.Scenes[1] with { Encounters = [new AdventureEncounter(LocalizedText.Invariant("x"), [new AdventureFoe("dragon")])] },
                 Sample.Scenes[2] with { Exits = [new AdventureExit("woods", LocalizedText.Invariant("x"))] },
             ],
@@ -84,6 +89,7 @@ public class AdventureTests
         Assert.Contains(errors, e => e.Contains("unknown NPC \"ghost\""));
         Assert.Contains(errors, e => e.Contains("unknown scene \"nowhere\""));
         Assert.Contains(errors, e => e.Contains("unknown creature dragon"));
+        Assert.Contains(errors, e => e.Contains("\"Searching the mill\" sets a fight distance but the scene has no fight"));
         Assert.Contains(errors, e => e.Contains("no final scene"));
         Assert.Contains(errors, e => e.Contains("woods: unreachable"));
     }
@@ -131,8 +137,8 @@ public class AdventureTests
         Assert.Contains("- Fouiller le moulin → Investigation, DD 10. Réussite : des traces.", system);
         Assert.Contains("Aventure : scène « Le village »", request.Messages[^1].Content);
         Assert.Contains("Champ « check » : l'action prévue que le joueur tente (même formulée autrement), sans raconter le résultat, sinon « aucun » : Fouiller le moulin → Investigation, DD 10.", request.Messages[^1].Content);
-        // The decisions come first in the answer (scene, then planned check), so that the model decides before narrating.
-        Assert.StartsWith("{\"type\":\"object\",\"properties\":{\"scene\":{\"type\":\"string\",\"enum\":[\"Le village\",\"Les bois\",\"La grotte\"]},\"check\":{\"type\":\"string\",\"enum\":[\"aucun\",\"Fouiller le moulin\"]}", Schema(request));
+        // The decisions come first in the answer (the player's intents, scene, then planned check), so that the model decides before narrating.
+        Assert.StartsWith("{\"type\":\"object\",\"properties\":{\"intents\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"maxItems\":6},\"scene\":{\"type\":\"string\",\"enum\":[\"Le village\",\"Les bois\",\"La grotte\"]},\"check\":{\"type\":\"string\",\"enum\":[\"aucun\",\"Fouiller le moulin\"]}", Schema(request));
         Assert.Contains("Il va droit à la grotte → scene « La grotte »", request.Messages[^1].Content);
     }
 
@@ -225,6 +231,27 @@ public class AdventureTests
         Assert.Single(outcome.PendingRolls);
         Assert.Equal(0, ((FakeCharacter)engine.Character).Current.Gold); // a reward before the dice: not applied
         Assert.Contains(engine.Session.World.Facts, f => f.Contains("fouillé")); // world actions are kept
+        Assert.Contains("Actions non appliquées car données avant le résultat du jet ou du combat : gain_gold.",
+            engine.Session.Story.CurrentScene.Transcript[^1].Content);
+    }
+
+    [Fact]
+    public async Task ADeclaredActionGivenWithAPlannedCheck_IsAppliedBeforeTheDice()
+    {
+        // e.g. a spell cast before a check (Guidance): the character does it first, it is not an outcome.
+        var provider = new ScriptedProvider([
+            GmIn("Le village", "Le moulin grince."),
+            JsonSerializer.Serialize(new { check = "Fouiller le moulin", narration = "Vous fouillez.", scene = "Le village",
+                actions = new object[] { new { type = "focus" }, new { type = "gain_gold", amount = 10 } } }),
+        ]);
+        var engine = new GameEngine(NewSession(), Rules, provider);
+        await engine.StartAsync();
+
+        var outcome = await engine.PlayAsync("Je me concentre et je fouille le moulin.");
+
+        Assert.Single(outcome.PendingRolls);
+        Assert.True(((FakeCharacter)engine.Character).Current.Focused);
+        Assert.Equal(0, ((FakeCharacter)engine.Character).Current.Gold);
         Assert.Contains("Actions non appliquées car données avant le résultat du jet ou du combat : gain_gold.",
             engine.Session.Story.CurrentScene.Transcript[^1].Content);
     }

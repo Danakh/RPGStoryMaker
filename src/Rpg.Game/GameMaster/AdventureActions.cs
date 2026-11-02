@@ -83,10 +83,22 @@ public static class AdventureActions
     }
 
     /// <summary>Planned checks with a roll, not used yet in this game, with their key.</summary>
-    private static IEnumerable<(AdventureCheck Check, string Key)> AvailableChecks(Adventure adventure, AdventureProgress progress) =>
+    private static IEnumerable<(AdventureCheck Check, string Key)> AvailableChecks(Adventure adventure, AdventureProgress progress, bool includeUsed = false) =>
         adventure.FindScene(progress.SceneId)!.Checks
             .Select((check, index) => (check, AdventureProgress.CheckKey(progress.SceneId, index)))
-            .Where(c => c.check.Roll is not null && !progress.Used.Contains(c.Item2));
+            .Where(c => c.check.Roll is not null && (includeUsed || !progress.Used.Contains(c.Item2)));
+
+    /// <summary>
+    /// Marks the planned check of <paramref name="key"/> as used, once its roll is requested; a check that sets where the
+    /// character stands (<see cref="AdventureCheck.Distance"/>) sets the starting distance of the scene's planned fights.
+    /// </summary>
+    public static void UseCheck(Adventure adventure, AdventureProgress progress, string key)
+    {
+        progress.Used.Add(key);
+        var check = AvailableChecks(adventure, progress, includeUsed: true).FirstOrDefault(c => c.Key == key).Check;
+        if (check?.Distance is { } distance)
+            progress.FightDistance = distance;
+    }
 
     /// <summary>
     /// The roll of the planned check named by the "check" field (its "reason" filled with the check's action),
@@ -148,11 +160,15 @@ public static class AdventureActions
         var encounter = found.Encounter;
         key = found.Key;
         return encounter is not null
-            ? ([.. encounter.Foes.Select(f => rules.FoeAction(f, l)!)], null)
+            ? ([.. Foes(encounter, progress).Select(f => rules.FoeAction(f, l)!)], null)
             : (null, LocalizedText.Create(lang => lang.Pick(
                 $"« fight » : « {label} » n'est pas un combat prévu ; valeurs possibles : {string.Join(", ", choices.Select(c => $"« {c} »"))}.",
                 $"\"fight\": \"{label}\" is not a planned fight; possible values: {string.Join(", ", choices.Select(c => $"\"{c}\""))}.")));
     }
+
+    /// <summary>The foes of a planned fight, at the distance set by a planned check if any (<see cref="AdventureProgress.FightDistance"/>).</summary>
+    public static IEnumerable<AdventureFoe> Foes(AdventureEncounter encounter, AdventureProgress progress) =>
+        progress.FightDistance is { } distance ? encounter.Foes.Select(f => f with { Distance = distance }) : encounter.Foes;
 
     private static bool SameTitle(AdventureScene scene, string title) =>
         WorldState.SameName(scene.Title.French, title) || WorldState.SameName(scene.Title.English, title);
@@ -251,7 +267,7 @@ public static class AdventureActions
                 "Combats possibles : dès que l'un d'eux éclate (le joueur attaque, y compris par un sort offensif, ou l'échec d'un test le déclenche), mets-le dans le champ « fight » : le moteur lance et joue le combat, ta narration n'est pas affichée. Une tentative risquée (se faufiler, voler, convaincre…) n'est pas un combat : c'est d'abord un test (« check »), le combat ne vient que s'il échoue. Sinon « fight » vaut « aucun ».",
                 "Possible fights: as soon as one breaks out (the player attacks, including with an offensive spell, or a failed check triggers it), put it in the \"fight\" field: the engine starts and plays the fight, your narration is not shown. A risky attempt (sneaking, stealing, convincing…) is not a fight: it is a check first (\"check\"), the fight only comes if it fails. Otherwise \"fight\" is \"none\"."));
             foreach (var encounter in current.Encounters)
-                sb.AppendLine($"- « {encounter.Label[l]} » : {encounter.Description[l]} → {string.Join(" ; ", encounter.Foes.Select(f => rules.DescribeFoe(f)[l]))}");
+                sb.AppendLine($"- « {encounter.Label[l]} » : {encounter.Description[l]} → {string.Join(" ; ", Foes(encounter, progress).Select(f => rules.DescribeFoe(f)[l]))}");
         }
 
         if (current.Rewards is { } rewards)

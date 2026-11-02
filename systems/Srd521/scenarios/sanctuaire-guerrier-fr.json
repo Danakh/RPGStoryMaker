@@ -1,0 +1,178 @@
+// « Le sanctuaire du Gué-aux-Saules » avec un Guerrier, sans modèle (test : ClassScenarioTests, Thorin de FightTests) :
+// rpg play new Thorin --llm mock --script systems/Srd521/scenarios/sanctuaire-guerrier-fr.json --seed 3 --no-highlights
+// Pendant un combat, les entrées du joueur sont des commandes (« auto » joue le tour) : leur nombre dépend de la graine et
+// de la fiche ; avec un autre personnage que celui du test, les combats divergent du script.
+// Avec cette graine : l'intimidation du bailli échoue, Thorin gagne les trois combats, le rat le blesse (repos court).
+// Le MJ ne remplit que les champs de l'aventure : test prévu (« check »), combats prévus (« fight »), changements de scène
+// (« scene »), repos (« rest ») ; le moteur demande les jets, lance les combats et applique les repos.
+{
+  "adventure": "willowford-shrine",
+  "player": [
+    "J'attrape le bailli Aldric par le col : « Tu sais quelque chose, parle ! »",
+    "Je promets à Berthe de ramener son fils et je pars vers la colline.",
+    "Je dégaine mon espadon et je charge le loup.",
+    "auto", "auto",
+    "Je reprends la route vers le sommet.",
+    "Je fonce sur les gobelins en hurlant.",
+    "auto", "auto",
+    "Je libère Tobie, je lui dis de m'attendre, et je descends dans la crypte avec le calice.",
+    "J'avance dans le couloir, l'espadon levé, et je frappe le rat.",
+    "auto",
+    "Je recule dans l'escalier et je souffle une heure en bandant ma morsure, l'oreille aux aguets.",
+    "Je pose le calice dans le creux de l'autel.",
+    "Je remonte chercher Tobie et nous redescendons au hameau.",
+    "Je fête ça à l'auberge, puis je dors jusqu'au matin."
+  ],
+  "gm": [
+    // Ouverture : scène 1, l'auberge.
+    {
+      "scene": "L'auberge du Saule Penché", "check": "aucun",
+      "narration": "La pluie vous pousse sous l'enseigne du Saule Penché. Une femme aux mains pleines de farine se jette sur vous : « Mon fils Tobie… parti hier vers la colline, et pas revenu ! » Derrière le comptoir, le bailli Aldric détourne les yeux.",
+      "actions": [
+        { "type": "change_location", "location": "Auberge du Saule Penché", "description": "Une salle basse et enfumée au bord de la rivière." },
+        { "type": "create_npc", "name": "Berthe Moulard", "description": "La meunière, folle d'inquiétude pour son fils Tobie.", "attitude": "amical" },
+        { "type": "create_npc", "name": "Aldric Fenouil", "description": "Le bailli, gêné, qui cache quelque chose.", "attitude": "indifférent" }
+      ],
+      "rest": "aucun"
+    },
+    // Menace : le moteur demande le test prévu (narration retirée).
+    {
+      "scene": "L'auberge du Saule Penché", "check": "Faire parler le bailli Aldric en le menaçant",
+      "narration": "Aldric blêmit et avoue tout.",
+      "actions": [], "rest": "aucun"
+    },
+    {
+      "scene": "L'auberge du Saule Penché", "check": "aucun",
+      "narration": "Aldric se dégage en criant : « Vous l'avez tous vu ! Il m'agresse dans ma propre auberge ! » Les clients se lèvent, et le bailli ne dira plus un mot.",
+      "actions": [ { "type": "update_npc", "name": "Aldric Fenouil", "attitude": "hostile", "note": "Refuse de parler depuis que Thorin l'a menacé." } ],
+      "rest": "aucun"
+    },
+    // Départ : scène 2, le sentier.
+    {
+      "scene": "Le sentier des Ronces", "check": "aucun",
+      "narration": "Berthe vous serre les mains et vous promet vingt-cinq pièces d'or. Vous quittez le hameau alors que le jour décline.",
+      "actions": [], "rest": "aucun"
+    },
+    "Thorin arriva au Gué-aux-Saules, où Berthe Moulard le supplia de retrouver son fils Tobie. Il tenta en vain d'intimider le bailli Aldric, puis partit vers la colline.",
+    {
+      "scene": "Le sentier des Ronces", "check": "aucun", "fight": "aucun",
+      "narration": "Le sentier grimpe sous de vieux chênes, étouffé de ronces. Un grognement : un loup efflanqué vous barre la route, babines retroussées.",
+      "actions": [ { "type": "change_location", "location": "Sentier des Ronces", "description": "Un sentier étroit envahi de ronces qui grimpe vers la colline." } ],
+      "rest": "aucun"
+    },
+    // Combat prévu : le moteur le lance.
+    {
+      "scene": "Le sentier des Ronces", "check": "aucun", "fight": "Combat contre le loup",
+      "narration": "Votre lame tranche le loup en deux !",
+      "actions": [], "rest": "aucun"
+    },
+    // Fin du combat.
+    {
+      "scene": "Le sentier des Ronces", "check": "aucun", "fight": "aucun",
+      "narration": "Le loup s'effondre dans les ronces. Le silence retombe sur le sentier ; plus haut, une lueur de feu danse entre des murs en ruine.",
+      "actions": [], "rest": "aucun"
+    },
+    {
+      "scene": "Les ruines du sanctuaire", "check": "aucun", "fight": "aucun",
+      "narration": "Vous essuyez votre lame et reprenez l'ascension jusqu'au sommet de la colline.",
+      "actions": [], "rest": "aucun"
+    },
+    "Sur le sentier des Ronces, Thorin tua un loup affamé qui lui barrait la route, puis grimpa vers le sommet.",
+    {
+      "scene": "Les ruines du sanctuaire", "check": "aucun", "fight": "aucun",
+      "narration": "Dans la chapelle sans toit, deux gobelins se chauffent près d'un feu. Contre un pilier, un garçon ligoté relève la tête. Le plus grand gobelin porte un calice d'argent au cou.",
+      "actions": [
+        { "type": "change_location", "location": "Ruines du sanctuaire de Mélisse", "description": "Une chapelle sans toit couverte de lierre, avec un escalier vers une crypte." },
+        { "type": "create_npc", "name": "Grisk", "description": "Chef gobelin nerveux, un calice d'argent au cou.", "attitude": "hostile" },
+        { "type": "create_npc", "name": "Tobie", "description": "Le fils de la meunière, ligoté.", "attitude": "amical" }
+      ],
+      "rest": "aucun"
+    },
+    {
+      "scene": "Les ruines du sanctuaire", "check": "aucun", "fight": "Combat contre Grisk et son acolyte",
+      "narration": "Les gobelins tombent sous vos coups.",
+      "actions": [ { "type": "give_item", "item": "Calice d'argent", "quantity": 1 } ],
+      "rest": "aucun"
+    },
+    // Victoire : le calice revient au personnage (le moteur a donné les PX du combat).
+    {
+      "scene": "Les ruines du sanctuaire", "check": "aucun", "fight": "aucun",
+      "narration": "Le dernier gobelin s'effondre près du feu. Vous arrachez le calice d'argent du cou de Grisk ; Tobie vous fixe, les yeux ronds.",
+      "actions": [ { "type": "give_item", "item": "Calice d'argent", "quantity": 1 } ],
+      "rest": "aucun"
+    },
+    {
+      "scene": "La crypte de Mélisse", "check": "aucun", "fight": "aucun",
+      "narration": "Vous tranchez les liens de Tobie, qui promet de vous attendre, et vous descendez l'escalier glacé.",
+      "actions": [ { "type": "update_npc", "name": "Tobie", "attitude": "amical", "note": "Libéré, il attend dans les ruines." } ],
+      "rest": "aucun"
+    },
+    "Dans les ruines du sanctuaire, Thorin vainquit Grisk et son acolyte, reprit le calice d'argent volé et libéra Tobie, puis descendit dans la crypte.",
+    {
+      "scene": "La crypte de Mélisse", "check": "aucun", "fight": "aucun",
+      "narration": "Un froid de tombe monte des marches. Dans le couloir, un rat gros comme un chien ronge des ossements tombés des niches. Au fond, une salle où se dresse un autel.",
+      "actions": [ { "type": "change_location", "location": "Crypte de Mélisse", "description": "Un couloir bordé de niches funéraires menant à une salle d'autel." } ],
+      "rest": "aucun"
+    },
+    {
+      "scene": "La crypte de Mélisse", "check": "aucun", "fight": "Combat contre le rat géant",
+      "narration": "Le rat couine et meurt.",
+      "actions": [], "rest": "aucun"
+    },
+    {
+      "scene": "La crypte de Mélisse", "check": "aucun", "fight": "aucun",
+      "narration": "Le rat géant gît dans la poussière, mais sa morsure vous brûle la jambe. Au fond, la salle de l'autel reste silencieuse.",
+      "actions": [], "rest": "aucun"
+    },
+    // Repos court (champ « rest ») : le moteur demande les dés de vie, puis le MJ raconte en recopiant le champ (sans doublon).
+    {
+      "scene": "La crypte de Mélisse", "check": "aucun", "fight": "aucun",
+      "narration": "Vous vous asseyez sur les marches pour bander votre jambe…",
+      "actions": [], "rest": "pause d'une heure (repos court)"
+    },
+    {
+      "scene": "La crypte de Mélisse", "check": "aucun", "fight": "aucun",
+      "narration": "Une heure passe. La douleur reflue ; dans la salle de l'autel, une silhouette décharnée commence à se redresser…",
+      "actions": [], "rest": "pause d'une heure (repos court)"
+    },
+    // Le calice replacé : 50 PX, le zombi s'effondre (évité : 50 PX).
+    {
+      "scene": "La crypte de Mélisse", "check": "aucun", "fight": "aucun",
+      "narration": "Vous posez le calice dans le creux de l'autel. Un murmure de blé traverse la salle et le mort qui se relevait s'effondre pour de bon. La crypte retrouve son silence.",
+      "actions": [
+        { "type": "take_item", "item": "Calice d'argent", "quantity": 1 },
+        { "type": "award_xp", "amount": 50, "reason": "calice replacé sur l'autel" },
+        { "type": "award_xp", "amount": 50, "reason": "zombi apaisé sans combat" },
+        { "type": "record_fact", "fact": "Le calice est de retour sur l'autel : les morts de la crypte reposent en paix." }
+      ],
+      "rest": "aucun"
+    },
+    {
+      "scene": "Le retour au Gué-aux-Saules", "check": "aucun", "fight": "aucun",
+      "narration": "Vous remontez chercher Tobie et redescendez la colline avec lui, sous les premières étoiles.",
+      "actions": [], "rest": "aucun"
+    },
+    "Dans la crypte, Thorin tua un rat géant, souffla une heure puis replaça le calice sur l'autel ; le zombi gardien s'effondra et les morts retrouvèrent le repos. Il repartit vers le hameau avec Tobie.",
+    // Scène finale : récompenses.
+    {
+      "scene": "Le retour au Gué-aux-Saules",
+      "narration": "Berthe pousse un cri en voyant son fils et le serre à l'étouffer, avant de vous glisser une bourse dans la main. Aldric, penaud, vous offre le dîner et un lit.",
+      "actions": [
+        { "type": "change_location", "location": "Auberge du Saule Penché", "description": "" },
+        { "type": "give_money", "amount": 25, "currency": "po" },
+        { "type": "update_quest", "title": "Retrouver Tobie", "status": "accomplie", "note": "Tobie est rentré chez sa mère." },
+        { "type": "award_xp", "amount": 50, "reason": "Tobie ramené au hameau" }
+      ],
+      "rest": "aucun"
+    },
+    // Fin de l'aventure, avec une nuit de sommeil (champ « rest ») : épilogue sans action.
+    {
+      "scene": "(fin de l'aventure)",
+      "narration": "La salle lève sa chope en votre honneur, puis vous montez dormir.",
+      "actions": [], "rest": "nuit de sommeil (repos long)"
+    },
+    { "narration": "Au matin, la colline est silencieuse. Le Gué-aux-Saules dort enfin tranquille.", "actions": [] },
+    "Thorin ramena Tobie à sa mère, reçut les vingt-cinq pièces d'or promises et passa la nuit à l'auberge.",
+    "Thorin retrouva Tobie, prisonnier des gobelins du sanctuaire, vainquit ses ravisseurs et rendit le calice à l'autel de la crypte, où les morts retrouvèrent le repos."
+  ]
+}

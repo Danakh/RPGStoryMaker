@@ -265,7 +265,7 @@ public sealed class Srd521GameRules : IGameRules
                 new("spell", GmSchema.Enum(Catalog.Spells.Values.Select(s => s.Name[l]).Order()), new("sort", "spell")),
                 new("target", GmSchema.String(), new($"cible : « {SelfTarget[l]} » ou le nom d'une créature ou d'un objet", $"target: \"{SelfTarget[l]}\" or the name of a creature or object")),
                 new("mode", GmSchema.Enum(CastModes.Select(m => m.Label[l])), new("normal, ou rituel (10 minutes de plus, sans emplacement)", "normal, or ritual (10 more minutes, no slot)")),
-            ]),
+            ], Declared: true),
             new(Rest, new("Le personnage termine un repos au calme ; le moteur applique la récupération (PV, dés de vie, aptitudes).",
                 "The character finishes a rest in peace; the engine applies the recovery (HP, Hit Point Dice, features)."),
             [

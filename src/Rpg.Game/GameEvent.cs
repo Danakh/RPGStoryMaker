@@ -23,6 +23,7 @@ namespace Rpg.Game;
 [JsonDerivedType(typeof(AdventureSceneStarted), "adventureSceneStarted")]
 [JsonDerivedType(typeof(AdventureCompleted), "adventureCompleted")]
 [JsonDerivedType(typeof(CharacterDied), "characterDied")]
+[JsonDerivedType(typeof(InputDeferred), "inputDeferred")]
 public abstract record GameEvent
 {
     /// <summary>Number of player inputs so far (0 for the opening).</summary>
@@ -62,3 +63,6 @@ public sealed record AdventureCompleted(string AdventureId) : GameEvent;
 
 /// <summary>The player character died: the game is over.</summary>
 public sealed record CharacterDied(string Name) : GameEvent;
+
+/// <summary>The GM left part of the player's input for later (shown to the player, who may send it again).</summary>
+public sealed record InputDeferred(IReadOnlyList<string> Remaining) : GameEvent;

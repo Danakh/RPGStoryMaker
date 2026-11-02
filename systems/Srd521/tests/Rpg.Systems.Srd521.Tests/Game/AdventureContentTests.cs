@@ -115,6 +115,39 @@ public class AdventureContentTests
         Assert.Contains("\"check\"", schema);
     }
 
+    /// <summary>
+    /// A failed pickpocketing leaves the character next to the goblins: the planned fight breaking out right after it
+    /// starts in melee, while the same fight started later keeps its planned distance.
+    /// </summary>
+    [Theory]
+    [InlineData(true, "au contact")]
+    [InlineData(false, "proche (9 m)")]
+    public async Task APlannedFight_StartsWhereThePlannedCheckLeftTheCharacter(bool rightAfter, string distance)
+    {
+        var adventure = Rules.Adventures.Single(a => a.Id == "willowford-shrine");
+        var session = GameSession.Create("steal", "Vol", Rules, Rules.CreateCharacter(Pip()), Language.French, seed: 5, adventure: adventure);
+        session.Adventure!.SceneId = "ruins";
+        var scene = adventure.FindScene("ruins")!;
+        var steal = scene.Checks.Single(c => c.Distance is not null).Action.French;
+        var fight = scene.Encounters[0].Label.French;
+        string Answer(string check, string fightLabel) => System.Text.Json.JsonSerializer.Serialize(
+            new { scene = scene.Title.French, check, fight = fightLabel, narration = "…", actions = Array.Empty<object>() });
+        List<string> answers = [Answer(steal, "aucun")];
+        if (!rightAfter)
+            answers.Add(Answer("aucun", "aucun")); // the result is narrated, no fight yet
+        answers.Add(Answer("aucun", fight));
+        var engine = new GameEngine(session, Rules, new ScriptedProvider(answers), options: new GameEngineOptions { NarrateEncounterHighlights = false });
+
+        await engine.PlayAsync("Je tente de dérober le calice au cou de Grisk.");
+        var outcome = await engine.RollAsync();
+        if (!rightAfter)
+            outcome = await engine.PlayAsync("Je recule vers l'escalier, puis j'attaque.");
+
+        Assert.NotNull(engine.Encounter);
+        Assert.Contains($"Combat : Combattant gobelin ({distance})", outcome.Outputs.Select(o => o.Text.French));
+        Assert.Contains($"Combat : Sbire gobelin ({distance})", outcome.Outputs.Select(o => o.Text.French));
+    }
+
     /// <summary>The result of a planned check goes to the GM with the outcome the adventure planned for it.</summary>
     [Fact]
     public async Task APlannedCheckResult_ComesWithItsPlannedOutcome()

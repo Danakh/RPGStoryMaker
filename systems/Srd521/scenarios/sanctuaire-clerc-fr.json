@@ -1,0 +1,196 @@
+// « Le sanctuaire du Gué-aux-Saules » avec une Clerc, sans modèle (test : ClassScenarioTests, Mira de SpellActionTests) :
+// rpg play new Mira --llm mock --script systems/Srd521/scenarios/sanctuaire-clerc-fr.json --seed 77 --no-highlights
+// Pendant un combat, les entrées du joueur sont des commandes (« auto » joue le tour) : leur nombre dépend de la graine et
+// de la fiche ; avec un autre personnage que celui du test, les combats divergent du script.
+// Avec cette graine : le bailli parle, le dressage du loup échoue (combat, Mot de guérison automatique), Soins après le combat,
+// Grisk accepte le marché, le rat meurt au premier coup, la foi tient le zombi en respect.
+{
+  "adventure": "willowford-shrine",
+  "player": [
+    "Je pose une main apaisante sur l'épaule du bailli et je l'invite à dire ce qu'il sait, pour le repos des morts.",
+    "Je bénis Berthe et je pars vers la colline.",
+    "Je lance Bénédiction sur moi avant d'avancer.",
+    "Je tends un morceau de viande séchée au loup en lui parlant doucement.",
+    "auto", "auto", "auto",
+    "Je lance Soins sur moi.",
+    "Je reprends la route vers le sommet.",
+    "Je m'avance, les mains ouvertes, et je propose à Grisk de nettoyer la crypte s'il libère Tobie.",
+    "Je descends dans la crypte avec le calice, Tobie sur mes talons.",
+    "J'attaque le rat.",
+    "auto",
+    "Je brandis mon symbole sacré face au mort qui se relève et j'invoque Mélisse.",
+    "Je pose le calice dans le creux de l'autel.",
+    "Je ramène Tobie au hameau.",
+    "Je prie pour les morts du hameau, puis je dors jusqu'au matin à l'auberge."
+  ],
+  "gm": [
+    // Ouverture : scène 1, l'auberge.
+    {
+      "scene": "L'auberge du Saule Penché", "check": "aucun",
+      "narration": "La pluie vous pousse sous l'enseigne du Saule Penché. Une femme aux mains pleines de farine se jette sur vous : « Mon fils Tobie… parti hier vers la colline, et pas revenu ! » Derrière le comptoir, le bailli Aldric détourne les yeux.",
+      "actions": [
+        { "type": "change_location", "location": "Auberge du Saule Penché", "description": "Une salle basse et enfumée au bord de la rivière." },
+        { "type": "create_npc", "name": "Berthe Moulard", "description": "La meunière, folle d'inquiétude pour son fils Tobie.", "attitude": "amical" },
+        { "type": "create_npc", "name": "Aldric Fenouil", "description": "Le bailli, gêné, qui cache quelque chose.", "attitude": "indifférent" }
+      ],
+      "rest": "aucun"
+    },
+    {
+      "scene": "L'auberge du Saule Penché", "check": "Faire parler le bailli Aldric en le persuadant",
+      "narration": "Aldric se confie.",
+      "actions": [], "rest": "aucun"
+    },
+    {
+      "scene": "L'auberge du Saule Penché", "check": "aucun",
+      "narration": "Aldric soupire. « Le sanctuaire a été scellé après la grande fièvre… Tous les morts du hameau reposent dans sa crypte. Si quelque chose les dérange là-haut, que Mélisse nous garde. »",
+      "actions": [ { "type": "record_fact", "fact": "Le sanctuaire a été scellé après une épidémie ; les morts du hameau reposent dans sa crypte." } ],
+      "rest": "aucun"
+    },
+    {
+      "scene": "Le sentier des Ronces", "check": "aucun",
+      "narration": "Berthe baise votre main et vous promet vingt-cinq pièces d'or. Vous quittez le hameau alors que le jour décline.",
+      "actions": [], "rest": "aucun"
+    },
+    "Mira arriva au Gué-aux-Saules, où Berthe Moulard la supplia de retrouver son fils Tobie. Elle interrogea le bailli Aldric puis partit vers la colline.",
+    {
+      "scene": "Le sentier des Ronces", "check": "aucun", "fight": "aucun",
+      "narration": "Le sentier grimpe sous de vieux chênes, étouffé de ronces. Un grognement : un loup efflanqué vous barre la route, babines retroussées.",
+      "actions": [ { "type": "change_location", "location": "Sentier des Ronces", "description": "Un sentier étroit envahi de ronces qui grimpe vers la colline." } ],
+      "rest": "aucun"
+    },
+    // Sort hors combat : lancer gratuit d'Initié à la magie, l'effet est gardé (concentration).
+    {
+      "scene": "Le sentier des Ronces", "check": "aucun", "fight": "aucun",
+      "narration": "Vous murmurez une prière à Mélisse : une chaleur dorée vous emplit la poitrine. Le loup gronde plus fort.",
+      "actions": [ { "type": "cast_spell", "spell": "Bénédiction", "target": "soi-même", "mode": "normal" } ],
+      "rest": "aucun"
+    },
+    {
+      "scene": "Le sentier des Ronces", "check": "Amadouer le loup avec de la nourriture", "fight": "aucun",
+      "narration": "Le loup accepte la viande.",
+      "actions": [], "rest": "aucun"
+    },
+    // Échec : le combat prévu éclate.
+    {
+      "scene": "Le sentier des Ronces", "check": "aucun", "fight": "Combat contre le loup",
+      "narration": "Le loup bondit.",
+      "actions": [], "rest": "aucun"
+    },
+    {
+      "scene": "Le sentier des Ronces", "check": "aucun", "fight": "aucun",
+      "narration": "Le loup s'effondre dans les ronces. Vous reprenez votre souffle ; votre jambe saigne encore là où ses crocs l'ont déchirée.",
+      "actions": [], "rest": "aucun"
+    },
+    // Soins : un jet de soins, puis le MJ raconte.
+    {
+      "scene": "Le sentier des Ronces", "check": "aucun", "fight": "aucun",
+      "narration": "Vous posez la main sur la plaie…",
+      "actions": [ { "type": "cast_spell", "spell": "Soins", "target": "soi-même", "mode": "normal" } ],
+      "rest": "aucun"
+    },
+    {
+      "scene": "Le sentier des Ronces", "check": "aucun", "fight": "aucun",
+      "narration": "Une chaleur douce referme la morsure. Plus haut, une lueur de feu danse entre des murs en ruine.",
+      "actions": [], "rest": "aucun"
+    },
+    {
+      "scene": "Les ruines du sanctuaire", "check": "aucun", "fight": "aucun",
+      "narration": "Vous grimpez jusqu'au sommet de la colline.",
+      "actions": [], "rest": "aucun"
+    },
+    "Sur le sentier des Ronces, Mira tenta d'amadouer un loup affamé, dut le combattre, soigna sa morsure puis grimpa vers le sommet.",
+    {
+      "scene": "Les ruines du sanctuaire", "check": "aucun", "fight": "aucun",
+      "narration": "Dans la chapelle sans toit, deux gobelins se chauffent près d'un feu. Contre un pilier, un garçon ligoté relève la tête. Le plus grand gobelin porte un calice d'argent au cou et jette des regards inquiets vers un escalier.",
+      "actions": [
+        { "type": "change_location", "location": "Ruines du sanctuaire de Mélisse", "description": "Une chapelle sans toit couverte de lierre, avec un escalier vers une crypte." },
+        { "type": "create_npc", "name": "Grisk", "description": "Chef gobelin nerveux, un calice d'argent au cou.", "attitude": "hostile" },
+        { "type": "create_npc", "name": "Tobie", "description": "Le fils de la meunière, ligoté.", "attitude": "amical" }
+      ],
+      "rest": "aucun"
+    },
+    {
+      "scene": "Les ruines du sanctuaire", "check": "Négocier avec Grisk ou le convaincre", "fight": "aucun",
+      "narration": "Grisk accepte le marché.",
+      "actions": [], "rest": "aucun"
+    },
+    {
+      "scene": "Les ruines du sanctuaire", "check": "aucun", "fight": "aucun",
+      "narration": "« Hommes-os, là-dessous… toi les chasser, toi prendre petit humain. » Grisk tranche les liens de Tobie et vous lance le calice comme s'il lui brûlait les doigts.",
+      "actions": [
+        { "type": "update_npc", "name": "Grisk", "attitude": "indifférent", "note": "A rendu Tobie et le calice contre la promesse d'apaiser la crypte." },
+        { "type": "give_item", "item": "Calice d'argent", "quantity": 1 },
+        { "type": "award_xp", "amount": 75, "reason": "Tobie libéré sans combat" }
+      ],
+      "rest": "aucun"
+    },
+    {
+      "scene": "La crypte de Mélisse", "check": "aucun", "fight": "aucun",
+      "narration": "Vous descendez l'escalier glacé, Tobie accroché à votre manche.",
+      "actions": [], "rest": "aucun"
+    },
+    "Dans les ruines du sanctuaire, Mira convainquit Grisk de libérer Tobie et de lui rendre le calice d'argent contre la promesse d'apaiser la crypte, où elle descendit avec le garçon.",
+    {
+      "scene": "La crypte de Mélisse", "check": "aucun", "fight": "aucun",
+      "narration": "Un froid de tombe monte des marches. Dans le couloir, un rat gros comme un chien ronge des ossements tombés des niches. Au fond, une salle où se dresse un autel.",
+      "actions": [ { "type": "change_location", "location": "Crypte de Mélisse", "description": "Un couloir bordé de niches funéraires menant à une salle d'autel." } ],
+      "rest": "aucun"
+    },
+    {
+      "scene": "La crypte de Mélisse", "check": "aucun", "fight": "Combat contre le rat géant",
+      "narration": "Le rat meurt.",
+      "actions": [], "rest": "aucun"
+    },
+    {
+      "scene": "La crypte de Mélisse", "check": "aucun", "fight": "aucun",
+      "narration": "Le rat géant gît dans la poussière. Dans la salle de l'autel, un mort se redresse dans un craquement d'os et tourne vers vous ses orbites vides.",
+      "actions": [], "rest": "aucun"
+    },
+    {
+      "scene": "La crypte de Mélisse", "check": "Repousser le zombi par la foi (prière, symbole sacré)", "fight": "aucun",
+      "narration": "Le zombi recule.",
+      "actions": [], "rest": "aucun"
+    },
+    {
+      "scene": "La crypte de Mélisse", "check": "aucun", "fight": "aucun",
+      "narration": "Votre symbole sacré s'embrase d'une lueur dorée. Le mort recule jusqu'au mur et se fige, la mâchoire tremblante.",
+      "actions": [], "rest": "aucun"
+    },
+    {
+      "scene": "La crypte de Mélisse", "check": "aucun", "fight": "aucun",
+      "narration": "Vous posez le calice dans le creux de l'autel. Un murmure de blé traverse la salle et le zombi s'effondre pour de bon. Tobie éclate en sanglots de soulagement.",
+      "actions": [
+        { "type": "take_item", "item": "Calice d'argent", "quantity": 1 },
+        { "type": "award_xp", "amount": 50, "reason": "calice replacé sur l'autel" },
+        { "type": "award_xp", "amount": 50, "reason": "zombi apaisé sans combat" },
+        { "type": "record_fact", "fact": "Le calice est de retour sur l'autel : les morts de la crypte reposent en paix." }
+      ],
+      "rest": "aucun"
+    },
+    {
+      "scene": "Le retour au Gué-aux-Saules", "check": "aucun", "fight": "aucun",
+      "narration": "Vous remontez l'escalier et redescendez la colline avec Tobie, sous les premières étoiles.",
+      "actions": [], "rest": "aucun"
+    },
+    "Dans la crypte, Mira tua un rat géant, tint le zombi gardien en respect par sa foi et replaça le calice sur l'autel ; les morts retrouvèrent le repos. Elle repartit vers le hameau avec Tobie.",
+    {
+      "scene": "Le retour au Gué-aux-Saules",
+      "narration": "Berthe pousse un cri en voyant son fils et le serre à l'étouffer, avant de vous glisser une bourse dans la main. Aldric vous offre un lit pour la nuit.",
+      "actions": [
+        { "type": "change_location", "location": "Auberge du Saule Penché", "description": "" },
+        { "type": "give_money", "amount": 25, "currency": "po" },
+        { "type": "update_quest", "title": "Retrouver Tobie", "status": "accomplie", "note": "Tobie est rentré chez sa mère." },
+        { "type": "award_xp", "amount": 50, "reason": "Tobie ramené au hameau" }
+      ],
+      "rest": "aucun"
+    },
+    {
+      "scene": "(fin de l'aventure)",
+      "narration": "Vous priez longuement pour les morts du hameau, puis le sommeil vous prend.",
+      "actions": [], "rest": "nuit de sommeil (repos long)"
+    },
+    { "narration": "Au matin, une cloche sonne doucement dans les ruines, une seule fois, comme un remerciement.", "actions": [] },
+    "Mira ramena Tobie à sa mère, reçut les vingt-cinq pièces d'or promises et pria pour les morts avant de dormir à l'auberge.",
+    "Mira retrouva Tobie, prisonnier des gobelins du sanctuaire, obtint sa libération par la parole et rendit le calice à l'autel de la crypte, où les morts retrouvèrent le repos."
+  ]
+}

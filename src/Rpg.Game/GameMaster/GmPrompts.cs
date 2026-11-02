@@ -34,8 +34,9 @@ public static class GmPrompts
             - Crée chaque PNJ (create_npc) la première fois qu'il apparaît, puis réutilise exactement les noms connus.
             - Les messages « {EngineTag(l)} » viennent du moteur (résultats des jets, actions appliquées ou refusées) : respecte-les.
             - Termine la scène (end_scene) quand le lieu ou le moment change nettement.
+            - Le joueur annonce parfois plusieurs choses à la fois (« je lance un sort et j'avance… ») : liste chacune dans « intents », dans l'ordre, puis traites-en le plus possible dans la même réponse (une action par chose qui change l'état). Quand l'une demande un jet, déclenche un combat ou mène à une autre scène, arrête-toi après elle et mets les suivantes dans « remaining » : le moteur les montre au joueur, qui les redemandera. Ne reporte rien d'autre ; « remaining » est vide quand tout est traité.
 
-            Format de réponse : un unique objet JSON {"{"} "narration": "…", "actions": [ … ] {"}"}. « actions » peut être vide.
+            Format de réponse : un unique objet JSON {"{"} "intents": [ … ], "narration": "…", "actions": [ … ], "remaining": [ … ] {"}"}. « actions » peut être vide.
             Actions disponibles (tous les paramètres sont obligatoires) :
             """,
             $"""
@@ -53,8 +54,9 @@ public static class GmPrompts
             - Create each NPC (create_npc) the first time they appear, then reuse known names exactly.
             - "{EngineTag(l)}" messages come from the engine (roll results, applied or rejected actions): respect them.
             - End the scene (end_scene) when the place or time clearly changes.
+            - The player sometimes declares several things at once ("I cast a spell and move on…"): list each one in "intents", in order, then handle as many as you can in the same answer (one action per thing that changes the state). When one needs a roll, starts a fight or leads to another scene, stop after it and put the next ones in "remaining": the engine shows them to the player, who will ask again. Defer nothing else; "remaining" is empty when everything is handled.
 
-            Answer format: a single JSON object {"{"} "narration": "…", "actions": [ … ] {"}"}. "actions" may be empty.
+            Answer format: a single JSON object {"{"} "intents": [ … ], "narration": "…", "actions": [ … ], "remaining": [ … ] {"}"}. "actions" may be empty.
             Available actions (every parameter is required):
             """));
 
@@ -156,8 +158,18 @@ public static class GmPrompts
 
     /// <summary>Short reminder appended to the last message: small models follow recent instructions better than the system prompt.</summary>
     public static string Reminder(Language l, string characterName) => l.Pick(
-        $"{EngineTag(l)} Rappel : narration à la deuxième personne (« vous »), sans décider à la place de {characterName} ; un jet seulement pour une action annoncée par le joueur ; tout objet, argent ou PX gagné ou perdu passe par une action ; réponse en JSON.",
-        $"{EngineTag(l)} Reminder: second-person narration (\"you\"), never deciding for {characterName}; a roll only for an action the player declared; every item, money or XP gained or lost goes through an action; answer in JSON.");
+        $"{EngineTag(l)} Rappel : narration à la deuxième personne (« vous »), sans décider à la place de {characterName} ; un jet seulement pour une action annoncée par le joueur ; tout objet, argent ou PX gagné ou perdu passe par une action ; « intents » = chaque chose que tente le joueur dans son dernier message, « remaining » = celles qui attendent un jet, un combat ou une autre scène ; réponse en JSON.",
+        $"{EngineTag(l)} Reminder: second-person narration (\"you\"), never deciding for {characterName}; a roll only for an action the player declared; every item, money or XP gained or lost goes through an action; \"intents\" = each thing the player attempts in their last message, \"remaining\" = those waiting for a roll, a fight or another scene; answer in JSON.");
+
+    /// <summary>Shown to the player when the GM leaves part of their input for later (<see cref="GmResponse.Remaining"/>).</summary>
+    public static LocalizedText Deferred(IReadOnlyList<string> remaining) => LocalizedText.Create(l => l.Pick(
+        $"Le MJ s'arrête ici. Reste : {string.Join(" ; ", remaining.Select(r => $"« {r} »"))}.",
+        $"The GM stops here. Left for later: {string.Join("; ", remaining.Select(r => $"\"{r}\""))}."));
+
+    /// <summary>For the GM, at the start of a new adventure scene: what the player still wanted to do.</summary>
+    public static string StillWanted(Language l, IReadOnlyList<string> remaining) => l.Pick(
+        $" Le joueur voulait aussi (pas encore traité) : {string.Join(" ; ", remaining)}.",
+        $" The player also wanted (not handled yet): {string.Join("; ", remaining)}.");
 
     public static string Correction(Language l, IEnumerable<string> errors) => l.Pick(
         $"{EngineTag(l)} Réponse refusée :\n- {string.Join("\n- ", errors)}\nRenvoie la réponse complète corrigée, au format JSON demandé.",

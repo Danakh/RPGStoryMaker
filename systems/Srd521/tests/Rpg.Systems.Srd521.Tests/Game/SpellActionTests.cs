@@ -158,7 +158,7 @@ public class SpellActionTests
         var resolution = elora.Roll(Cast("Sommeil", "le garde"), new ScriptedRandomSource([7]));
 
         Assert.True(resolution.Success); // the spell takes effect
-        Assert.Contains("jet de sauvegarde de Sagesse de le garde : [7] contre DD 13 → ÉCHEC", resolution.Detail.French);
+        Assert.Contains("jet de sauvegarde de Sagesse du garde : [7] contre DD 13 → ÉCHEC", resolution.Detail.French);
     }
 
     [Fact]
@@ -176,5 +176,46 @@ public class SpellActionTests
 
         Assert.Equal(10, character.Sheet.Inventory.Single(e => e.ItemId == "goodberry").Quantity);
         Assert.Null(character.Validate(GmAction.Create(Srd521GameRules.TakeItem, new { item = "Goodberry", quantity = 1 })));
+    }
+
+    // ───── MissedIntent: a spell announced in the player's input but forgotten by the GM ─────
+
+    [Theory]
+    [InlineData("Je lance Bénédiction et je descends dans la crypte.")]
+    [InlineData("je jette un sort de benediction puis j'avance")]
+    [InlineData("I cast Bless and walk down into the crypt.")]
+    public void ASpellAnnouncedWithAMove_ButNotCast_IsReported(string input)
+    {
+        var mira = Character(Mira());
+
+        var missed = mira.MissedIntent(input, [GmAction.Create("change_location", new { location = "Crypte", description = "" })], []);
+
+        Assert.NotNull(missed);
+        Assert.Contains("« Bénédiction »", missed.French);
+        Assert.Contains("cast_spell", missed.French);
+    }
+
+    [Fact]
+    public void ASpellCastByTheAnswer_OrLeftForLater_OrAFight_IsNotReported()
+    {
+        var mira = Character(Mira());
+        const string input = "Je lance Bénédiction et je descends dans la crypte.";
+
+        Assert.Null(mira.MissedIntent(input, [Cast("Bénédiction")], []));
+        Assert.Null(mira.MissedIntent(input, [Cast("Bless")], []));
+        Assert.Null(mira.MissedIntent(input, [], ["lancer bénédiction"]));
+        Assert.Null(mira.MissedIntent(input, [GmAction.Create(Srd521GameRules.StartCombat, new { monster = "Gobelin", count = 1, distance = "proche" })], []));
+    }
+
+    [Theory]
+    // No casting word: the name is an ordinary word here.
+    [InlineData("Je me dirige vers la lumière.")]
+    // A spell the character does not know.
+    [InlineData("Je lance Armure du mage.")]
+    // Part of a name only.
+    [InlineData("Je lance un mot à Bob.")]
+    public void NoKnownSpellAnnounced_IsNotReported(string input)
+    {
+        Assert.Null(Character(Mira()).MissedIntent(input, [], []));
     }
 }

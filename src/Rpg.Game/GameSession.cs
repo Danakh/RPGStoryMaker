@@ -40,6 +40,12 @@ public sealed class GameSession
     /// <summary>Written adventure followed by the GM (<see cref="IGameRules.Adventures"/>); null for free play.</summary>
     public AdventureProgress? Adventure { get; init; }
 
+    /// <summary>
+    /// What the GM's latest answer left for later in the player's last input (<see cref="GameMaster.GmResponse.Remaining"/>),
+    /// offered to the player again; cleared by the next input.
+    /// </summary>
+    public List<string> Remaining { get; init; } = [];
+
     /// <summary>Number of player inputs so far.</summary>
     public int Turn { get; set; }
 

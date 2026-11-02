@@ -132,4 +132,13 @@ public class AbilityTests
         Assert.Equal(french, RulesText.Weight(pounds, Language.French));
         Assert.Equal(english, RulesText.Weight(pounds, Language.English));
     }
+
+    [Theory]
+    [InlineData("les gobelins", "des gobelins")]
+    [InlineData("le loup", "du loup")]
+    [InlineData("la meunière", "de la meunière")]
+    [InlineData("l'ogre", "de l'ogre")]
+    [InlineData("Aldric", "d’Aldric")]
+    [InlineData("Grisk", "de Grisk")]
+    public void Of_ElidesTheFrenchPreposition(string name, string expected) => Assert.Equal(expected, RulesText.Of(name));
 }

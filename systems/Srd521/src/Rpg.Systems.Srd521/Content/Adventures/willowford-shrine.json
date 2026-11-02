@@ -168,7 +168,7 @@
           "success": { "fr": "les gobelins fuient en laissant Tobie et le calice", "en": "the goblins flee, leaving Toby and the chalice" },
           "failure": { "fr": "Grisk ricane et attaque (start_combat)", "en": "Grisk sneers and attacks (start_combat)" } },
         { "action": { "fr": "Dérober le calice au cou de Grisk", "en": "Stealing the chalice from Grisk's neck" }, "check": { "fr": "Escamotage, DD 13", "en": "Sleight of Hand, DC 13" },
-          "roll": { "type": "request_check", "test": "Sleight of Hand", "dc": 13, "mode": "normal" },
+          "roll": { "type": "request_check", "test": "Sleight of Hand", "dc": 13, "mode": "normal" }, "distance": "melee",
           "success": { "fr": "le personnage s'empare du calice sans que Grisk s'en aperçoive (give_item « Calice d'argent »)", "en": "the character takes the chalice without Grisk noticing (give_item \"Silver Chalice\")" },
           "failure": { "fr": "Grisk sent la main et donne l'alerte (start_combat)", "en": "Grisk feels the hand and raises the alarm (start_combat)" } }
       ],
@@ -207,7 +207,7 @@
       },
       "checks": [
         { "action": { "fr": "Se glisser derrière le rat géant du couloir", "en": "Slipping past the corridor giant rat" }, "check": { "fr": "Discrétion, DD 12", "en": "Stealth, DC 12" },
-          "roll": { "type": "request_check", "test": "Stealth", "dc": 12, "mode": "normal" },
+          "roll": { "type": "request_check", "test": "Stealth", "dc": 12, "mode": "normal" }, "distance": "melee",
           "success": { "fr": "le personnage atteint la salle de l'autel sans combat", "en": "the character reaches the altar chamber without a fight" },
           "failure": { "fr": "le rat se retourne et attaque (start_combat)", "en": "the rat turns and attacks (start_combat)" } },
         { "action": { "fr": "Éloigner le rat géant avec de la nourriture", "en": "Luring the giant rat away with food" }, "check": { "fr": "Dressage, DD 10", "en": "Animal Handling, DC 10" },

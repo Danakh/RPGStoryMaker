@@ -117,6 +117,14 @@ public interface IPlayerCharacter
     /// <summary>Restores an encounter saved with <see cref="IEncounter.Save"/>.</summary>
     IEncounter LoadEncounter(JsonElement state, IRandomSource random) =>
         throw new NotSupportedException("This rule system has no encounters.");
+
+    /// <summary>
+    /// Deterministic check of the GM's first answer to a player input: something the player clearly asked for (e.g. casting a
+    /// spell the character knows) that the answer neither handles with <paramref name="actions"/> nor leaves for later in
+    /// <paramref name="remaining"/>. Sent back once to the GM as a remark, which may keep its answer. Null when nothing is missing.
+    /// </summary>
+    /// <param name="actions">The answer's actions, including those the engine derives from it (planned checks and fights).</param>
+    LocalizedText? MissedIntent(string playerInput, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining) => null;
 }
 
 /// <summary>
@@ -160,7 +168,9 @@ public interface IEncounter
 public sealed record GmActionParameter(string Name, JsonObject Schema, LocalizedText Description);
 
 /// <summary>An action the GM may emit in the "actions" array of its answer.</summary>
-public sealed record GmActionDefinition(string Type, LocalizedText Description, IReadOnlyList<GmActionParameter> Parameters);
+/// <param name="Declared">Something the character does as the player declares it (e.g. casting a spell): applied even when the
+/// same answer requests a roll or starts a fight during an adventure, whereas other system actions (rewards…) wait for the result.</param>
+public sealed record GmActionDefinition(string Type, LocalizedText Description, IReadOnlyList<GmActionParameter> Parameters, bool Declared = false);
 
 /// <summary>Helpers to write parameter schemas.</summary>
 public static class GmSchema

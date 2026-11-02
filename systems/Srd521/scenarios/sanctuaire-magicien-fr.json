@@ -1,0 +1,165 @@
+// « Le sanctuaire du Gué-aux-Saules » avec une Magicienne, sans modèle (test : ClassScenarioTests, Elora de MagicTests) :
+// rpg play new Elora --llm mock --script systems/Srd521/scenarios/sanctuaire-magicien-fr.json --seed 2 --no-highlights
+// Pendant un combat, les entrées du joueur sont des commandes (« auto » joue le tour) : leur nombre dépend de la graine et
+// de la fiche ; avec un autre personnage que celui du test, les combats divergent du script.
+// Avec cette graine : le loup tombe en 3 tours mais laisse Elora à 1 PV (repos court avec dé de vie et Restauration arcanique),
+// les gobelins s'endorment, la discrétion dans la crypte réussit.
+{
+  "adventure": "willowford-shrine",
+  "player": [
+    "Je lance Armure du mage sur moi, puis je promets à Berthe de ramener son fils et je pars vers la colline.",
+    "Je lance un trait de feu sur le loup.",
+    "auto", "auto", "auto",
+    "Je m'assieds une heure contre un chêne pour reprendre mon souffle et relire mon grimoire.",
+    "Je continue vers le sommet.",
+    "Cachée derrière un pilier, je lance Sommeil sur les gobelins.",
+    "Je libère Tobie, je décroche le calice du cou de Grisk endormi, et nous descendons dans la crypte.",
+    "Je me glisse derrière le rat géant, le long du mur.",
+    "Je pose le calice dans le creux de l'autel.",
+    "Je ramène Tobie au hameau.",
+    "Je raconte notre aventure à la vieille Wenna."
+  ],
+  "gm": [
+    // Ouverture : scène 1, l'auberge.
+    {
+      "scene": "L'auberge du Saule Penché", "check": "aucun",
+      "narration": "La pluie vous pousse sous l'enseigne du Saule Penché. Une femme aux mains pleines de farine se jette sur vous : « Mon fils Tobie… parti hier vers la colline, et pas revenu ! »",
+      "actions": [
+        { "type": "change_location", "location": "Auberge du Saule Penché", "description": "Une salle basse et enfumée au bord de la rivière." },
+        { "type": "create_npc", "name": "Berthe Moulard", "description": "La meunière, folle d'inquiétude pour son fils Tobie.", "attitude": "amical" }
+      ],
+      "rest": "aucun"
+    },
+    // Un sort et un changement de scène dans la même réponse : le sort est appliqué, la scène change.
+    {
+      "scene": "Le sentier des Ronces", "check": "aucun",
+      "narration": "Quelques mots d'arcane, et une force invisible se referme sur vous comme une cotte de mailles. Berthe vous promet vingt-cinq pièces d'or ; vous quittez le hameau alors que le jour décline.",
+      "actions": [ { "type": "cast_spell", "spell": "Armure du mage", "target": "soi-même", "mode": "normal" } ],
+      "rest": "aucun"
+    },
+    "Elora arriva au Gué-aux-Saules, où Berthe Moulard la supplia de retrouver son fils Tobie. Elle se protégea d'une Armure du mage et partit vers la colline.",
+    {
+      "scene": "Le sentier des Ronces", "check": "aucun", "fight": "aucun",
+      "narration": "Le sentier grimpe sous de vieux chênes, étouffé de ronces. Un grognement : un loup efflanqué vous barre la route, babines retroussées.",
+      "actions": [ { "type": "change_location", "location": "Sentier des Ronces", "description": "Un sentier étroit envahi de ronces qui grimpe vers la colline." } ],
+      "rest": "aucun"
+    },
+    // Un sort offensif : le combat prévu éclate.
+    {
+      "scene": "Le sentier des Ronces", "check": "aucun", "fight": "Combat contre le loup",
+      "narration": "Le trait de feu carbonise le loup.",
+      "actions": [], "rest": "aucun"
+    },
+    {
+      "scene": "Le sentier des Ronces", "check": "aucun", "fight": "aucun",
+      "narration": "Le loup s'effondre dans une odeur de poil roussi. Le silence retombe sur le sentier.",
+      "actions": [], "rest": "aucun"
+    },
+    // Repos court (champ « rest ») : jet de dé de vie, Restauration arcanique appliquée d'office ; le MJ recopie le champ
+    // en racontant le résultat (le repos n'est pas refait).
+    {
+      "scene": "Le sentier des Ronces", "check": "aucun", "fight": "aucun",
+      "narration": "Vous vous adossez à un chêne…",
+      "actions": [], "rest": "pause d'une heure (repos court)"
+    },
+    {
+      "scene": "Le sentier des Ronces", "check": "aucun", "fight": "aucun",
+      "narration": "Une heure passe à l'ombre du chêne. Votre morsure ne saigne plus, et les formules de votre grimoire se remettent en place dans votre esprit.",
+      "actions": [], "rest": "pause d'une heure (repos court)"
+    },
+    {
+      "scene": "Les ruines du sanctuaire", "check": "aucun", "fight": "aucun",
+      "narration": "Vous grimpez jusqu'au sommet de la colline, où une lueur de feu danse entre des murs en ruine.",
+      "actions": [], "rest": "aucun"
+    },
+    "Sur le sentier des Ronces, Elora tua un loup à coups de sorts, se reposa une heure puis grimpa vers le sommet.",
+    {
+      "scene": "Les ruines du sanctuaire", "check": "aucun", "fight": "aucun",
+      "narration": "Dans la chapelle sans toit, deux gobelins se chauffent près d'un feu. Contre un pilier, un garçon ligoté relève la tête. Le plus grand gobelin porte un calice d'argent au cou.",
+      "actions": [
+        { "type": "change_location", "location": "Ruines du sanctuaire de Mélisse", "description": "Une chapelle sans toit couverte de lierre, avec un escalier vers une crypte." },
+        { "type": "create_npc", "name": "Grisk", "description": "Chef gobelin nerveux, un calice d'argent au cou.", "attitude": "hostile" },
+        { "type": "create_npc", "name": "Tobie", "description": "Le fils de la meunière, ligoté.", "attitude": "amical" }
+      ],
+      "rest": "aucun"
+    },
+    // Sommeil hors combat : les gobelins font un jet de sauvegarde, le MJ raconte le résultat.
+    {
+      "scene": "Les ruines du sanctuaire", "check": "aucun", "fight": "aucun",
+      "narration": "Les gobelins s'endorment.",
+      "actions": [ { "type": "cast_spell", "spell": "Sommeil", "target": "les gobelins", "mode": "normal" } ],
+      "rest": "aucun"
+    },
+    {
+      "scene": "Les ruines du sanctuaire", "check": "aucun", "fight": "aucun",
+      "narration": "Une brume pâle roule sur le feu de camp. Grisk bâille, vacille, et s'effondre sur son compagnon déjà ronflant. Tobie vous fixe, les yeux ronds.",
+      "actions": [], "rest": "aucun"
+    },
+    {
+      "scene": "La crypte de Mélisse", "check": "aucun", "fight": "aucun",
+      "narration": "Vous tranchez les liens de Tobie et décrochez délicatement le calice du cou de Grisk, qui ronfle. Puis vous descendez l'escalier glacé, le garçon sur vos talons.",
+      "actions": [
+        { "type": "give_item", "item": "Calice d'argent", "quantity": 1 },
+        { "type": "award_xp", "amount": 75, "reason": "Tobie libéré sans combat" }
+      ],
+      "rest": "aucun"
+    },
+    "Dans les ruines du sanctuaire, Elora endormit les gobelins d'un sort, libéra Tobie et reprit le calice d'argent au cou de Grisk, puis descendit dans la crypte.",
+    {
+      "scene": "La crypte de Mélisse", "check": "aucun", "fight": "aucun",
+      "narration": "Un froid de tombe monte des marches. Dans le couloir, un rat gros comme un chien ronge des ossements tombés des niches. Au fond, une salle où se dresse un autel.",
+      "actions": [ { "type": "change_location", "location": "Crypte de Mélisse", "description": "Un couloir bordé de niches funéraires menant à une salle d'autel." } ],
+      "rest": "aucun"
+    },
+    {
+      "scene": "La crypte de Mélisse", "check": "Se glisser derrière le rat géant du couloir", "fight": "aucun",
+      "narration": "Vous passez.",
+      "actions": [], "rest": "aucun"
+    },
+    {
+      "scene": "La crypte de Mélisse", "check": "aucun", "fight": "aucun",
+      "narration": "Vous longez le mur, le souffle retenu. Le rat, tout à ses os, ne relève même pas le museau.",
+      "actions": [ { "type": "award_xp", "amount": 25, "reason": "rat géant évité sans combat" } ],
+      "rest": "aucun"
+    },
+    {
+      "scene": "La crypte de Mélisse", "check": "aucun", "fight": "aucun",
+      "narration": "Dans la salle de l'autel, un mort se redresse dans un craquement d'os… Vous posez le calice dans le creux de l'autel : un murmure de blé traverse la salle et le zombi s'effondre pour de bon.",
+      "actions": [
+        { "type": "take_item", "item": "Calice d'argent", "quantity": 1 },
+        { "type": "award_xp", "amount": 50, "reason": "calice replacé sur l'autel" },
+        { "type": "award_xp", "amount": 50, "reason": "zombi apaisé sans combat" },
+        { "type": "record_fact", "fact": "Le calice est de retour sur l'autel : les morts de la crypte reposent en paix." }
+      ],
+      "rest": "aucun"
+    },
+    {
+      "scene": "Le retour au Gué-aux-Saules", "check": "aucun", "fight": "aucun",
+      "narration": "Vous remontez l'escalier et redescendez la colline avec Tobie, sous les premières étoiles.",
+      "actions": [], "rest": "aucun"
+    },
+    "Dans la crypte, Elora se glissa derrière un rat géant puis replaça le calice sur l'autel ; le zombi gardien s'effondra et les morts retrouvèrent le repos. Elle repartit vers le hameau avec Tobie.",
+    {
+      "scene": "Le retour au Gué-aux-Saules",
+      "narration": "Berthe pousse un cri en voyant son fils et le serre à l'étouffer, avant de vous glisser une bourse dans la main.",
+      "actions": [
+        { "type": "change_location", "location": "Auberge du Saule Penché", "description": "" },
+        { "type": "give_money", "amount": 25, "currency": "po" },
+        { "type": "update_quest", "title": "Retrouver Tobie", "status": "accomplie", "note": "Tobie est rentré chez sa mère." },
+        { "type": "award_xp", "amount": 50, "reason": "Tobie ramené au hameau" }
+      ],
+      "rest": "aucun"
+    },
+    {
+      "scene": "(fin de l'aventure)",
+      "narration": "La vieille Wenna écoute votre récit sans un mot, puis hoche la tête. « Une sorcière qui endort les gobelins au lieu de les rôtir. On aura tout vu. »",
+      "actions": [], "rest": "aucun"
+    },
+    {
+      "narration": "Le lendemain, la bande de Grisk a quitté la colline. Vous notez dans votre grimoire l'inscription de l'autel, en vous promettant de revenir l'étudier.",
+      "actions": [], "rest": "aucun"
+    },
+    "Elora ramena Tobie à sa mère et reçut les vingt-cinq pièces d'or promises.",
+    "Elora retrouva Tobie, prisonnier des gobelins du sanctuaire, endormit ses ravisseurs d'un sort et rendit le calice à l'autel de la crypte, où les morts retrouvèrent le repos."
+  ]
+}

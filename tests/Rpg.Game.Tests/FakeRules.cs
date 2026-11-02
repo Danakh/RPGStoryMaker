@@ -19,6 +19,7 @@ public sealed class FakeRules : IGameRules
     [
         new("gain_gold", new("Gagne de l'or.", "Gains gold."), [new("amount", GmSchema.Integer(1, 100), new("montant", "amount"))]),
         new("roll", new("Jet de d20.", "d20 roll."), [new("dc", GmSchema.Integer(1, 30), new("DD", "DC"))]),
+        new("focus", new("Le personnage se concentre (+1 à son prochain jet).", "The character focuses (+1 to the next roll)."), [], Declared: true),
     ];
 
     public IPlayerCharacter LoadCharacter(JsonElement state) => new FakeCharacter(state.Deserialize<FakeCharacter.State>()!);
@@ -42,7 +43,7 @@ public sealed class FakeRules : IGameRules
 
 public sealed class FakeCharacter(FakeCharacter.State state) : IPlayerCharacter
 {
-    public sealed record State(string Name, int Gold);
+    public sealed record State(string Name, int Gold, bool Focused = false);
 
     public State Current { get; private set; } = state;
 
@@ -56,6 +57,7 @@ public sealed class FakeCharacter(FakeCharacter.State state) : IPlayerCharacter
     {
         "gain_gold" => action.GetInt("amount") is >= 1 ? null : new("montant invalide", "invalid amount"),
         "roll" => action.GetInt("dc") is >= 1 ? null : new("DD invalide", "invalid DC"),
+        "focus" => null,
         _ => throw new ArgumentException(action.Type),
     };
 
@@ -63,11 +65,22 @@ public sealed class FakeCharacter(FakeCharacter.State state) : IPlayerCharacter
     {
         if (Validate(action) is { } error)
             return new GmActionRejected(error);
+        if (action.Type == "focus")
+        {
+            Current = Current with { Focused = true };
+            return new GmActionApplied(new("Concentré", "Focused"));
+        }
         if (action.Type == "roll")
             return new GmRollRequired(new($"d20 DD {action.GetInt("dc")}", $"d20 DC {action.GetInt("dc")}"));
         Current = Current with { Gold = Current.Gold + action.GetInt("amount")!.Value };
         return new GmActionApplied(new($"+{action.GetInt("amount")} or", $"+{action.GetInt("amount")} gold"));
     }
+
+    /// <summary>"trésor" in the input needs a gain_gold action, or "trésor" in the remaining intents.</summary>
+    public LocalizedText? MissedIntent(string playerInput, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining) =>
+        playerInput.Contains("trésor") && actions.All(a => a.Type != "gain_gold") && !remaining.Any(r => r.Contains("trésor"))
+            ? new("le joueur prend le trésor : gain_gold", "the player takes the treasure: gain_gold")
+            : null;
 
     public GmRollResolution Roll(GmAction action, IRandomSource random)
     {

@@ -427,6 +427,63 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
         }
     }
 
+    /// <summary>Words announcing a spell in a player's input (normalized, either language).</summary>
+    private static readonly HashSet<string> CastingWords = new(StringComparer.Ordinal)
+    {
+        "lance", "lancer", "lances", "lancez", "jette", "jeter", "jettes", "incante", "incanter", "invoque", "sort", "sorts",
+        "cast", "casts", "casting", "spell", "spells",
+    };
+
+    /// <summary>
+    /// A spell the character can cast outside a fight, named in the player's input along with a casting word ("je lance
+    /// Armure du mage et je descends…"), but neither cast by the answer (cast_spell) nor left for later: small models forget it
+    /// when the sentence also moves the character. A fight started by the answer covers it (spells are cast with the fight's
+    /// commands).
+    /// </summary>
+    public LocalizedText? MissedIntent(string playerInput, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining)
+    {
+        var words = Words(playerInput);
+        if (!words.Any(CastingWords.Contains) || actions.Any(a => a.Type == StartCombat))
+            return null;
+        var cast = actions.Where(a => a.Type == CastSpell).Select(a => Spellcasting.Find(catalog, a.GetString("spell"))).OfType<SpellDefinition>().ToHashSet();
+        var later = remaining.Select(Words).ToList();
+        var missed = Stats().Spells.Select(s => s.Spell)
+            .Where(s => s.CastingTime != SpellCastingTime.Reaction)
+            .Distinct()
+            .Where(s => Names(s).Any(name => Contains(words, name)))
+            .Where(s => !cast.Contains(s) && !later.Any(r => Names(s).Any(name => Contains(r, name))))
+            .ToList();
+        if (missed.Count == 0)
+            return null;
+        return LocalizedText.Create(l =>
+        {
+            var names = string.Join(", ", missed.Select(s => l.Pick($"« {s.Name[l]} »", $"\"{s.Name[l]}\"")));
+            return l.Pick(
+                $"le joueur lance {names} : ajoute l'action {CastSpell} (ou mets le sort dans « remaining » s'il vient après un jet, un combat ou un changement de scène). Si le personnage ne lance pas ce sort, renvoie ta réponse telle quelle.",
+                $"the player casts {names}: add the {CastSpell} action (or put the spell in \"remaining\" if it comes after a roll, a fight or a scene change). If the character does not cast this spell, send your answer again unchanged.");
+        });
+
+        static IEnumerable<string[]> Names(SpellDefinition spell) => [Words(spell.Name.French), Words(spell.Name.English)];
+    }
+
+    /// <summary>Normalized words of a text (accents and case ignored; apostrophes and punctuation separate words).</summary>
+    private static string[] Words(string text) =>
+        text.Split((char[])[' ', '\'', '’', ',', '.', ';', ':', '!', '?', '(', ')', '«', '»', '"', '-', '\n', '\t'], StringSplitOptions.RemoveEmptyEntries)
+            .Select(RulesText.Normalize)
+            .Where(w => w.Length > 0)
+            .ToArray();
+
+    /// <summary>Whether <paramref name="words"/> contains <paramref name="name"/> as consecutive words.</summary>
+    private static bool Contains(string[] words, string[] name)
+    {
+        if (name.Length == 0)
+            return false;
+        for (int i = 0; i + name.Length <= words.Length; i++)
+            if (words.AsSpan(i, name.Length).SequenceEqual(name))
+                return true;
+        return false;
+    }
+
     /// <summary>Spells whose outcome needs dice: healing, or a creature's saving throw.</summary>
     private static bool CastNeedsRoll(SpellDefinition spell) =>
         spell.Effect is SpellHealEffect or SpellSaveEffect or SpellSpecialEffect { Id: "command" or "sleep" };
@@ -498,7 +555,7 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
         int d20 = random.NextInt(1, 20);
         bool resisted = d20 >= dc;
         var outcome = LocalizedText.Create(l => label[l] + l.Pick(
-            $" : jet de sauvegarde {RulesText.OfAbility(ability)} de {target} : [{d20}] contre DD {dc} → {(resisted ? "RÉUSSITE, le sort n’a pas d’effet" : "ÉCHEC, le sort fait effet")}.",
+            $" : jet de sauvegarde {RulesText.OfAbility(ability)} {RulesText.Of(target ?? "")} : [{d20}] contre DD {dc} → {(resisted ? "RÉUSSITE, le sort n’a pas d’effet" : "ÉCHEC, le sort fait effet")}.",
             $": {target}'s {RulesText.Name(ability)[l]} saving throw: [{d20}] vs DC {dc} → {(resisted ? "SUCCESS, the spell has no effect" : "FAILURE, the spell takes effect")}."));
         var report = LocalizedText.Create(l => outcome[l] + $" {spell.Description[l]}");
         return new GmRollResolution(outcome, report, !resisted);

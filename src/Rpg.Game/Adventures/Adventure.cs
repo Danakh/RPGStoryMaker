@@ -101,6 +101,14 @@ public sealed record Adventure
                     foreach (var missing in definition.Parameters.Select(p => p.Name).Where(p => p != "reason" && !check.Roll.Value.TryGetProperty(p, out _)))
                         errors.Add($"{where}: the roll of \"{check.Action.English}\" lacks \"{missing}\".");
             }
+            foreach (var check in scene.Checks.Where(c => c.Distance is not null))
+            {
+                if (scene.Encounters.Count == 0)
+                    errors.Add($"{where}: \"{check.Action.English}\" sets a fight distance but the scene has no fight.");
+                foreach (var foe in scene.Encounters.SelectMany(e => e.Foes))
+                    if (rules?.ValidateFoe(foe with { Distance = check.Distance }) is { } error)
+                        errors.Add($"{where}: \"{check.Action.English}\": {error.English}");
+            }
             if (scene.Encounters.Any(e => e.Foes.Count == 0))
                 errors.Add($"{where}: an encounter has no foe.");
         }
@@ -175,7 +183,13 @@ public sealed record AdventureScene
 /// a missing "reason" parameter is filled with <paramref name="Action"/>). When set, the GM only names the check
 /// (the "check" field of its answer) and the engine requests the roll itself.
 /// </param>
-public sealed record AdventureCheck(LocalizedText Action, LocalizedText Check, LocalizedText? Success = null, LocalizedText? Failure = null, JsonElement? Roll = null);
+/// <param name="Distance">
+/// Where the attempt leaves the character relative to the scene's foes, in the rule system's terms (e.g. "melee" for a
+/// pickpocketing): a planned fight of the scene breaking out right after the check (before the player's next input)
+/// starts at this distance.
+/// </param>
+public sealed record AdventureCheck(LocalizedText Action, LocalizedText Check, LocalizedText? Success = null, LocalizedText? Failure = null,
+    JsonElement? Roll = null, string? Distance = null);
 
 /// <summary>A fight that may break out, if the situation turns violent.</summary>
 /// <param name="Name">Short neutral name ("Fight against the wolf"), the value the GM gives in the "fight" field; defaults to the description.</param>
@@ -203,6 +217,11 @@ public sealed class AdventureProgress
     public List<string> Used { get; init; } = [];
     /// <summary>Scene the GM moved to in an answer that also requested rolls: entered once their result is narrated.</summary>
     public string? PendingScene { get; set; }
+    /// <summary>
+    /// Starting distance of a planned fight breaking out right after a planned check (<see cref="AdventureCheck.Distance"/>);
+    /// cleared by the player's next input and by a scene change.
+    /// </summary>
+    public string? FightDistance { get; set; }
     public bool Completed { get; set; }
 
     public static string CheckKey(string sceneId, int index) => $"check:{sceneId}:{index}";

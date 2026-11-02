@@ -182,6 +182,22 @@ public static class RulesText
     public static string OfAbility(Ability ability) =>
         Name(ability).French is var name && "AEIOUÉ".Contains(name[0]) ? $"d’{name}" : $"de {name}";
 
+    /// <summary>
+    /// French "de" before a free name: "des gobelins", "du loup", "de l’ogre", "d’Aldric", "de Grisk".
+    /// </summary>
+    public static string Of(string name)
+    {
+        name = name.Trim();
+        if (name.StartsWith("les ", StringComparison.OrdinalIgnoreCase))
+            return $"des {name[4..]}";
+        if (name.StartsWith("le ", StringComparison.OrdinalIgnoreCase))
+            return $"du {name[3..]}";
+        if (name.StartsWith("la ", StringComparison.OrdinalIgnoreCase) || name.StartsWith("l'", StringComparison.OrdinalIgnoreCase)
+            || name.StartsWith("l’", StringComparison.OrdinalIgnoreCase))
+            return $"de {name}";
+        return name.Length > 0 && "AEIOUÉÈÊÂÎÔaeiouéèêâîô".Contains(name[0]) ? $"d’{name}" : $"de {name}";
+    }
+
     public static string Signed(int value) => value >= 0 ? $"+{value}" : $"−{-value}";
 
     public static bool TryParseAbility(string? text, out Ability ability) =>

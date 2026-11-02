@@ -1,0 +1,164 @@
+// « Le sanctuaire du Gué-aux-Saules » avec un Roublard, sans modèle (test : ClassScenarioTests, Pip de FightTests) :
+// rpg play new Pip --llm mock --script systems/Srd521/scenarios/sanctuaire-roublard-fr.json --seed 36 --no-highlights
+// Pendant un combat, les entrées du joueur sont des commandes (« auto » joue le tour) : leur nombre dépend de la graine et
+// de la fiche ; avec un autre personnage que celui du test, les combats divergent du script.
+// Avec cette graine : la discrétion et le dressage réussissent, le vol du calice échoue (combat au contact, gagné en 3 tours).
+{
+  "adventure": "willowford-shrine",
+  "player": [
+    "J'examine les abords du moulin, puis je file vers la colline.",
+    "Je me glisse dans les fourrés pour contourner le loup.",
+    "Je poursuis vers le sommet.",
+    "Je m'approche de Grisk à pas de loup et je tente de lui subtiliser le calice.",
+    "auto", "auto", "auto",
+    "Je libère Tobie, je lui dis de se cacher, et je descends dans la crypte.",
+    "Je lance une ration au rat pour l'éloigner du couloir.",
+    "Je pose le calice dans le creux de l'autel.",
+    "Je remonte chercher Tobie et nous redescendons au hameau.",
+    "Je trinque avec la vieille Wenna."
+  ],
+  "gm": [
+    // Ouverture : scène 1, l'auberge.
+    {
+      "scene": "L'auberge du Saule Penché", "check": "aucun",
+      "narration": "La pluie vous pousse sous l'enseigne du Saule Penché. Une femme aux mains pleines de farine se jette sur vous : « Mon fils Tobie… parti hier vers la colline, et pas revenu ! »",
+      "actions": [
+        { "type": "change_location", "location": "Auberge du Saule Penché", "description": "Une salle basse et enfumée au bord de la rivière." },
+        { "type": "create_npc", "name": "Berthe Moulard", "description": "La meunière, folle d'inquiétude pour son fils Tobie.", "attitude": "amical" }
+      ],
+      "rest": "aucun"
+    },
+    // Le MJ demande lui-même le jet et change de scène dans la même réponse : le passage attend la narration du résultat.
+    {
+      "scene": "Le sentier des Ronces", "check": "aucun",
+      "narration": "Vous trouvez des empreintes de gobelins et filez vers la colline.",
+      "actions": [ { "type": "request_check", "test": "Investigation", "dc": 10, "mode": "normal", "reason": "Examiner les abords du moulin" } ],
+      "rest": "aucun"
+    },
+    {
+      "scene": "L'auberge du Saule Penché", "check": "aucun",
+      "narration": "Autour du moulin, de petites empreintes de pieds nus et des sacs éventrés : des gobelins volent le grain. Les traces filent vers la colline ; vous les suivez.",
+      "actions": [ { "type": "record_fact", "fact": "Des gobelins volent le grain du moulin." } ],
+      "rest": "aucun"
+    },
+    "Pip arriva au Gué-aux-Saules, où Berthe Moulard le supplia de retrouver son fils Tobie. Il examina les abords du moulin puis partit vers la colline.",
+    {
+      "scene": "Le sentier des Ronces", "check": "aucun", "fight": "aucun",
+      "narration": "Le sentier grimpe sous de vieux chênes, étouffé de ronces. Un grognement : un loup efflanqué vous barre la route, babines retroussées.",
+      "actions": [ { "type": "change_location", "location": "Sentier des Ronces", "description": "Un sentier étroit envahi de ronces qui grimpe vers la colline." } ],
+      "rest": "aucun"
+    },
+    {
+      "scene": "Le sentier des Ronces", "check": "Contourner le loup sans être vu", "fight": "aucun",
+      "narration": "Vous passez sans un bruit.",
+      "actions": [], "rest": "aucun"
+    },
+    {
+      "scene": "Le sentier des Ronces", "check": "aucun", "fight": "aucun",
+      "narration": "Vous vous coulez entre les ronces sans faire craquer une branche ; le loup flaire le vent, puis retourne à son os. Le chemin est libre.",
+      "actions": [ { "type": "award_xp", "amount": 50, "reason": "loup évité sans combat" } ],
+      "rest": "aucun"
+    },
+    {
+      "scene": "Les ruines du sanctuaire", "check": "aucun", "fight": "aucun",
+      "narration": "Vous grimpez jusqu'au sommet de la colline, où une lueur de feu danse entre des murs en ruine.",
+      "actions": [], "rest": "aucun"
+    },
+    "Sur le sentier des Ronces, Pip contourna sans bruit un loup affamé et grimpa vers le sommet.",
+    {
+      "scene": "Les ruines du sanctuaire", "check": "aucun", "fight": "aucun",
+      "narration": "Dans la chapelle sans toit, deux gobelins se chauffent près d'un feu. Contre un pilier, un garçon ligoté relève la tête. Le plus grand gobelin porte un calice d'argent au cou.",
+      "actions": [
+        { "type": "change_location", "location": "Ruines du sanctuaire de Mélisse", "description": "Une chapelle sans toit couverte de lierre, avec un escalier vers une crypte." },
+        { "type": "create_npc", "name": "Grisk", "description": "Chef gobelin nerveux, un calice d'argent au cou.", "attitude": "hostile" },
+        { "type": "create_npc", "name": "Tobie", "description": "Le fils de la meunière, ligoté.", "attitude": "amical" }
+      ],
+      "rest": "aucun"
+    },
+    // Vol à la tire : test prévu, au contact de Grisk.
+    {
+      "scene": "Les ruines du sanctuaire", "check": "Dérober le calice au cou de Grisk", "fight": "aucun",
+      "narration": "Vos doigts agiles décrochent le calice.",
+      "actions": [], "rest": "aucun"
+    },
+    // Échec : le combat prévu éclate, les gobelins au contact.
+    {
+      "scene": "Les ruines du sanctuaire", "check": "aucun", "fight": "Combat contre Grisk et son acolyte",
+      "narration": "Grisk sent la main et hurle.",
+      "actions": [], "rest": "aucun"
+    },
+    {
+      "scene": "Les ruines du sanctuaire", "check": "aucun", "fight": "aucun",
+      "narration": "Le dernier gobelin s'effondre près du feu. Vous décrochez le calice d'argent du cou de Grisk ; Tobie vous fixe, les yeux ronds.",
+      "actions": [ { "type": "give_item", "item": "Calice d'argent", "quantity": 1 } ],
+      "rest": "aucun"
+    },
+    {
+      "scene": "La crypte de Mélisse", "check": "aucun", "fight": "aucun",
+      "narration": "Vous tranchez les liens de Tobie, qui se terre derrière un pilier, et vous descendez l'escalier glacé.",
+      "actions": [ { "type": "update_npc", "name": "Tobie", "attitude": "amical", "note": "Libéré, il se cache dans les ruines." } ],
+      "rest": "aucun"
+    },
+    "Dans les ruines du sanctuaire, Pip tenta de voler le calice au cou de Grisk ; pris sur le fait, il vainquit les deux gobelins, reprit le calice et libéra Tobie, puis descendit dans la crypte.",
+    {
+      "scene": "La crypte de Mélisse", "check": "aucun", "fight": "aucun",
+      "narration": "Un froid de tombe monte des marches. Dans le couloir, un rat gros comme un chien ronge des ossements tombés des niches. Au fond, une salle où se dresse un autel.",
+      "actions": [ { "type": "change_location", "location": "Crypte de Mélisse", "description": "Un couloir bordé de niches funéraires menant à une salle d'autel." } ],
+      "rest": "aucun"
+    },
+    {
+      "scene": "La crypte de Mélisse", "check": "Éloigner le rat géant avec de la nourriture", "fight": "aucun",
+      "narration": "Le rat file avec la ration.",
+      "actions": [], "rest": "aucun"
+    },
+    {
+      "scene": "La crypte de Mélisse", "check": "aucun", "fight": "aucun",
+      "narration": "Le rat se jette sur la viande séchée et l'emporte au fond d'une niche, où il la ronge sans plus vous prêter attention.",
+      "actions": [
+        { "type": "take_item", "item": "Rations", "quantity": 1 },
+        { "type": "award_xp", "amount": 25, "reason": "rat géant éloigné sans combat" }
+      ],
+      "rest": "aucun"
+    },
+    {
+      "scene": "La crypte de Mélisse", "check": "aucun", "fight": "aucun",
+      "narration": "Dans la salle de l'autel, un mort se redresse dans un craquement d'os… Vous posez le calice dans le creux de l'autel : un murmure de blé traverse la salle et le zombi s'effondre pour de bon.",
+      "actions": [
+        { "type": "take_item", "item": "Calice d'argent", "quantity": 1 },
+        { "type": "award_xp", "amount": 50, "reason": "calice replacé sur l'autel" },
+        { "type": "award_xp", "amount": 50, "reason": "zombi apaisé sans combat" },
+        { "type": "record_fact", "fact": "Le calice est de retour sur l'autel : les morts de la crypte reposent en paix." }
+      ],
+      "rest": "aucun"
+    },
+    {
+      "scene": "Le retour au Gué-aux-Saules", "check": "aucun", "fight": "aucun",
+      "narration": "Vous remontez chercher Tobie et redescendez la colline avec lui, sous les premières étoiles.",
+      "actions": [], "rest": "aucun"
+    },
+    "Dans la crypte, Pip éloigna le rat géant avec une ration puis replaça le calice sur l'autel ; le zombi gardien s'effondra et les morts retrouvèrent le repos. Il repartit vers le hameau avec Tobie.",
+    {
+      "scene": "Le retour au Gué-aux-Saules",
+      "narration": "Berthe pousse un cri en voyant son fils et le serre à l'étouffer, avant de vous glisser une bourse dans la main.",
+      "actions": [
+        { "type": "change_location", "location": "Auberge du Saule Penché", "description": "" },
+        { "type": "give_money", "amount": 25, "currency": "po" },
+        { "type": "update_quest", "title": "Retrouver Tobie", "status": "accomplie", "note": "Tobie est rentré chez sa mère." },
+        { "type": "award_xp", "amount": 50, "reason": "Tobie ramené au hameau" }
+      ],
+      "rest": "aucun"
+    },
+    // Fin de l'aventure sans action : le moteur demande les récompenses restantes et l'épilogue (déjà tout donné ici).
+    {
+      "scene": "(fin de l'aventure)",
+      "narration": "La vieille Wenna lève sa chope de son unique main valide. « Les morts dorment, le gamin est rentré. Pas mal, pour un voleur. »",
+      "actions": [], "rest": "aucun"
+    },
+    {
+      "narration": "Le lendemain, la bande de gobelins a quitté la colline et le moulin tourne de nouveau. Pip, lui, repart avant l'aube, quelques pièces de plus en poche.",
+      "actions": [], "rest": "aucun"
+    },
+    "Pip ramena Tobie à sa mère et reçut les vingt-cinq pièces d'or promises.",
+    "Pip retrouva Tobie, prisonnier des gobelins du sanctuaire, échoua à voler le calice mais vainquit les ravisseurs, puis rendit le calice à l'autel de la crypte, où les morts retrouvèrent le repos."
+  ]
+}

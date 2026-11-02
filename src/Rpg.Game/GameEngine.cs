@@ -32,7 +32,10 @@ public sealed record GameOutput(GameOutputKind Kind, LocalizedText Text);
 /// (<see cref="GameEngine.RollAsync"/>) before acting again; when <see cref="InEncounter"/>, the player's inputs are
 /// encounter commands (<see cref="GameEngine.ActAsync"/>).
 /// </summary>
-public sealed record TurnOutcome(IReadOnlyList<GameOutput> Outputs, IReadOnlyList<PendingRoll> PendingRolls, bool InEncounter = false);
+/// <param name="Remaining">What the GM left for later in the player's input, to offer again (empty while rolls are pending,
+/// during an encounter or once the game is over).</param>
+public sealed record TurnOutcome(IReadOnlyList<GameOutput> Outputs, IReadOnlyList<PendingRoll> PendingRolls, bool InEncounter = false,
+    IReadOnlyList<string>? Remaining = null);
 
 public sealed record GameEngineOptions
 {
@@ -71,6 +74,8 @@ public sealed class GameEngine
     /// <summary>Action types the adventure uses for its planned checks and fights (e.g. request_check, start_combat).</summary>
     private readonly IReadOnlySet<string> _plannedTypes;
     private readonly LlmJsonSchema _schema;
+    /// <summary>A GM answer set <see cref="GameSession.Remaining"/> during this call: shown once the turn hands over to the player.</summary>
+    private bool _remainingChanged;
 
     /// <param name="summarizer">Model used for scene and chapter summaries; defaults to <paramref name="gm"/>.</param>
     public GameEngine(GameSession session, IGameRules rules, ILlmProvider gm, ILlmProvider? summarizer = null, GameEngineOptions? options = null)
@@ -146,7 +151,7 @@ public sealed class GameEngine
         Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine,
             Adventure is not null ? AdventureActions.Opening(Adventure, Language) : GmPrompts.Opening(Session)));
         await GmStepAsync(outputs, 0, cancellationToken);
-        return Outcome(outputs);
+        return Finish(outputs);
     }
 
     /// <summary>The player acts or speaks; the GM answers.</summary>
@@ -162,12 +167,16 @@ public sealed class GameEngine
 
         Session.Turn++;
         text = text.Trim();
+        Session.Remaining.Clear();
+        // Where a planned check left the character only holds for a fight breaking out right after it.
+        if (Session.Adventure is not null)
+            Session.Adventure.FightDistance = null;
         Log(new PlayerActed(text));
         Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Player, text));
 
         var outputs = new TurnOutputs(Observer);
         await GmStepAsync(outputs, 0, cancellationToken);
-        return Outcome(outputs);
+        return Finish(outputs);
     }
 
     /// <summary>Rolls every pending roll (the player confirmed), then the GM narrates the outcome.</summary>
@@ -201,7 +210,7 @@ public sealed class GameEngine
         // The scene change the GM asked for along with the rolls, if the GM did not move or start a fight since.
         if (pendingScene is not null && Session.Adventure!.SceneId == sceneId && Encounter is null && Session.PendingRolls.Count == 0 && !IsOver)
             await NextAdventureSceneAsync(outputs, pendingScene, null, 0, cancellationToken);
-        return Outcome(outputs);
+        return Finish(outputs);
     }
 
     /// <summary>
@@ -223,13 +232,13 @@ public sealed class GameEngine
             if (!Encounter.Act(command))
             {
                 outputs.Add(new GameOutput(GameOutputKind.Note, Encounter.Help));
-                return Outcome(outputs);
+                return Finish(outputs);
             }
         }
         catch (LocalizedException ex)
         {
             outputs.Add(new GameOutput(GameOutputKind.Warning, ex.Text));
-            return Outcome(outputs);
+            return Finish(outputs);
         }
 
         Session.Turn++;
@@ -237,7 +246,7 @@ public sealed class GameEngine
         outputs.AddRange(lines.Select(line => new GameOutput(GameOutputKind.Encounter, line.Text)));
         Log(new EncounterActed(command, [.. lines.Select(line => line.Text)]));
         await AfterEncounterLinesAsync(outputs, lines, cancellationToken);
-        return Outcome(outputs);
+        return Finish(outputs);
     }
 
     /// <summary>Ends the encounter when it is over, else has the GM narrate its decisive moments (if enabled).</summary>
@@ -309,6 +318,9 @@ public sealed class GameEngine
     {
         var warnings = new List<GameOutput>();
         var response = await AskGmAsync(warnings, narrationOnly: false, cancellationToken);
+        Session.Remaining.Clear();
+        Session.Remaining.AddRange(response.Remaining ?? []);
+        _remainingChanged = true;
 
         // A planned fight or check named by the GM: the engine starts the fight or requests the roll itself (unless the GM
         // emitted an action of that kind).
@@ -322,7 +334,7 @@ public sealed class GameEngine
                 && response.Actions.All(a => a.Type != roll.Type))
             {
                 planned.Add(roll);
-                progress.Used.Add(checkKey!);
+                AdventureActions.UseCheck(Adventure, progress, checkKey!);
             }
             else if (AdventureActions.PlannedFight(response.Fight, Adventure, progress, _rules, Language, out var fightKey).Actions is { } fight
                 && response.Actions.All(a => fight.All(f => f.Type != a.Type)))
@@ -363,7 +375,8 @@ public sealed class GameEngine
         // spent) before the result. The GM is told to apply them once the result is known.
         bool beforeDice = planned.Count > 0 || response.Actions.Any(a => _plannedTypes.Contains(a.Type));
         var deferred = beforeDice
-            ? response.Actions.Where(a => !WorldActions.Types.Contains(a.Type) && !_plannedTypes.Contains(a.Type)).ToList()
+            ? response.Actions.Where(a => !WorldActions.Types.Contains(a.Type) && !_plannedTypes.Contains(a.Type)
+                && _actions.FirstOrDefault(d => d.Type == a.Type) is not { Declared: true }).ToList()
             : [];
         if (deferred.Count > 0)
         {
@@ -514,12 +527,16 @@ public sealed class GameEngine
         await EndSceneAsync(outputs, end?.GetText("title") ?? current.Title[Language], end?.Type == WorldActions.EndChapter, cancellationToken);
 
         progress.SceneId = next.Id;
+        progress.FightDistance = null;
         if (!progress.Visited.Contains(next.Id))
             progress.Visited.Add(next.Id);
         Log(new AdventureSceneStarted(next.Id, next.Title));
         outputs.Add(new GameOutput(GameOutputKind.Note, LocalizedText.Create(l => l.Pick($"Aventure : « {next.Title[l]} »", $"Adventure: \"{next.Title[l]}\""))));
 
-        Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, AdventureActions.SceneStart(next, Language, applied ?? [])));
+        var start = AdventureActions.SceneStart(next, Language, applied ?? []);
+        if (Session.Remaining.Count > 0)
+            start += GmPrompts.StillWanted(Language, Session.Remaining);
+        Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, start));
         if (followUp < _options.MaxFollowUps)
             await GmStepAsync(outputs, followUp + 1, cancellationToken);
     }
@@ -564,6 +581,10 @@ public sealed class GameEngine
     private async Task<GmResponse> AskGmAsync(List<GameOutput> warnings, bool narrationOnly, CancellationToken cancellationToken)
     {
         var messages = BuildMessages(narrationOnly ? GmPrompts.HighlightReminder(Language) : null);
+        // The first answer to a player input is checked once by the rule system for a part of the input it forgot.
+        var playerInput = !narrationOnly && Scene.Transcript.Count > 0 && Scene.Transcript[^1].Role == TranscriptRole.Player
+            ? Scene.Transcript[^1].Content
+            : null;
         GmResponse? lastParsed = null;
         string lastContent = "";
 
@@ -603,6 +624,9 @@ public sealed class GameEngine
                                 $"\"{decision.Name}\": \"{value}\" is not a possible value ({string.Join(", ", decision.Choices.Select(c => $"\"{c.Value}\""))})"));
                 if (parsed.Narration.Length == 0 && parsed.Actions.Count == 0)
                     errors.Add(Language.Pick("la narration est vide", "the narration is empty"));
+                if (attempt == 1 && errors.Count == 0 && playerInput is not null
+                    && Character.MissedIntent(playerInput, DerivedActions(parsed), parsed.Remaining ?? []) is { } missed)
+                    errors.Add(missed[Language]);
                 if (errors.Count == 0)
                     return parsed;
             }
@@ -684,6 +708,19 @@ public sealed class GameEngine
                 errors.Add($"{action.Type} : {error[Language]}");
         }
         return errors;
+    }
+
+    /// <summary>The answer's actions plus those the engine derives from its planned check and fight fields.</summary>
+    private List<GmAction> DerivedActions(GmResponse response)
+    {
+        var actions = response.Actions.ToList();
+        if (Adventure is null)
+            return actions;
+        if (AdventureActions.PlannedRoll(response.Check, Adventure, Session.Adventure!, _actions, Language, out _).Roll is { } roll)
+            actions.Add(roll);
+        if (AdventureActions.PlannedFight(response.Fight, Adventure, Session.Adventure!, _rules, Language, out _).Actions is { } fight)
+            actions.AddRange(fight);
+        return actions;
     }
 
     /// <summary>The GM's answers in the current scene since the player's last input.</summary>
@@ -787,5 +824,18 @@ public sealed class GameEngine
 
     private void Log(GameEvent gameEvent) => Session.Log.Add(gameEvent with { Turn = Session.Turn });
 
-    private TurnOutcome Outcome(TurnOutputs outputs) => new(outputs, [.. Session.PendingRolls], Encounter is not null);
+    /// <summary>The player is free to act (no pending roll, no encounter, alive): what was left for later is offered then.</summary>
+    public bool AwaitsPlayer => Session.PendingRolls.Count == 0 && Encounter is null && !IsOver;
+
+    /// <summary>The turn's outcome; shows what the GM left for later in the player's input once the player may act again.</summary>
+    private TurnOutcome Finish(TurnOutputs outputs)
+    {
+        if (_remainingChanged && AwaitsPlayer && Session.Remaining.Count > 0)
+        {
+            outputs.Add(new GameOutput(GameOutputKind.Note, GmPrompts.Deferred(Session.Remaining)));
+            Log(new InputDeferred([.. Session.Remaining]));
+            _remainingChanged = false;
+        }
+        return new(outputs, [.. Session.PendingRolls], Encounter is not null, AwaitsPlayer ? [.. Session.Remaining] : []);
+    }
 }
