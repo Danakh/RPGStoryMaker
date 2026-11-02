@@ -19,7 +19,7 @@ public static class FightCommands
         var command = RulesText.Normalize(words[0]);
         var rest = words.Skip(1).ToArray();
         // "second souffle" / "second wind" / "action surge" are two words.
-        if (command is "second" or "action" && rest.Length > 0)
+        if (command is "second" or "action" or "divine" or "turn" && rest.Length > 0)
             (command, rest) = (command + RulesText.Normalize(rest[0]), rest[1..]);
         // "pointe bonus" / "dash bonus": the Bonus Action version (Cunning Action).
         bool bonus = rest.Length > 0 && RulesText.Normalize(rest[^1]) == "bonus";
@@ -52,6 +52,17 @@ public static class FightCommands
                 return true;
             case "fougue" or "actionsurge" or "surge":
                 fight.ActionSurge();
+                return true;
+            case "etincelle" or "divinespark" or "spark":
+            {
+                // "étincelle 2": Radiant damage to enemy 2; "étincelle soins" (or no enemy): healing for the character.
+                var arg = rest.ElementAtOrDefault(0);
+                bool heal = arg is null || RulesText.Normalize(arg) is "soin" or "soins" or "heal" or "moi" or "me";
+                fight.DivineSpark(heal ? null : Target(fight, arg).Id);
+                return true;
+            }
+            case "renvoi" or "turnundead":
+                fight.TurnUndead();
                 return true;
             case "e" or "esquive" or "dodge":
                 fight.Dodge();
@@ -105,7 +116,8 @@ public static class FightCommands
             + (flags.Count > 0 ? $" — {l.Pick("disponible", "available")}{l.Pick(" : ", ": ")}{string.Join(", ", flags)}" : "")
             + (conditions.Count > 0 ? $" — {string.Join(", ", conditions)}" : "")
             + (fight.RemainingSecondWinds > 0 ? l.Pick($" — Second souffle ×{fight.RemainingSecondWinds}", $" — Second Wind ×{fight.RemainingSecondWinds}") : "")
-            + (fight.RemainingActionSurges > 0 ? l.Pick($" — Fougue ×{fight.RemainingActionSurges}", $" — Action Surge ×{fight.RemainingActionSurges}") : ""),
+            + (fight.RemainingActionSurges > 0 ? l.Pick($" — Fougue ×{fight.RemainingActionSurges}", $" — Action Surge ×{fight.RemainingActionSurges}") : "")
+            + (fight.RemainingChannelDivinity > 0 ? l.Pick($" — Conduit divin ×{fight.RemainingChannelDivinity}", $" — Channel Divinity ×{fight.RemainingChannelDivinity}") : ""),
             l.Pick("Adversaires :", "Enemies:"),
         };
         int i = 1;
@@ -143,6 +155,7 @@ public static class FightCommands
           sort <nom> [adversaire]              lancer un sort (ex. sort trait de feu 2)
           pointe (p), désengagement (d), esquive (e), second souffle (s), fougue
           pointe bonus, désengagement bonus : par une action Bonus (Ruse)
+          étincelle <adversaire> | étincelle soins, renvoi : Conduit divin (Étincelle divine, Renvoi des morts-vivants)
           fin (f) : fin du tour ; auto : jouer ce tour automatiquement
         """,
         """
@@ -154,6 +167,7 @@ public static class FightCommands
           cast <name> [enemy]                  cast a spell (e.g. cast fire bolt 2)
           dash (p), disengage (d), dodge (e), second wind (s), action surge
           dash bonus, disengage bonus: as a Bonus Action (Cunning Action)
+          spark <enemy> | spark heal, turn undead: Channel Divinity (Divine Spark, Turn Undead)
           end (f): end the turn; auto: play this turn automatically
         """);
 

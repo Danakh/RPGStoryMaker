@@ -326,7 +326,9 @@ public sealed partial class Fight
             }
             else if (!c.Dead)
             {
-                if (c.Incapacitated)
+                if (c.Incapacitated && c.TurnedUntilRound > 0)
+                    Flee(c);
+                else if (c.Incapacitated)
                     Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} ne peut pas agir.", $"{c.Name[l]} cannot act.")));
                 else if (c.SkipTurn)
                 {

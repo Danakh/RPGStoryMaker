@@ -102,4 +102,58 @@ public class Level2FightTests
         CombatTactics.PlayPlayerTurn(fight);
         Assert.Contains(fight.Log, e => e.Text.French.Contains("Fougue"));
     }
+
+    private static CharacterSheet Mira2() => Level2(Game.SpellActionTests.Mira());
+
+    [Fact]
+    public void DivineSpark_HealsTheCharacter_OrBurnsAnEnemyWithinThirtyFeet()
+    {
+        var fight = Start(Mira2() with { CurrentHitPoints = 5 }, CombatRange.Far);
+        var pc = fight.Player;
+        Assert.Equal(2, fight.RemainingChannelDivinity);
+        Assert.NotNull(fight.CanDivineSpark(fight.Enemies[0].Id)); // 60 ft away
+
+        fight.DivineSpark(null);
+
+        Assert.True(pc.HitPoints > 5);
+        Assert.True(pc.ActionUsed);
+        Assert.Equal(1, fight.RemainingChannelDivinity);
+        Assert.Contains(fight.Log, e => e.Text.French.StartsWith("Mira — Conduit divin, Étincelle divine : 1d8 ["));
+        Assert.NotNull(fight.CanDivineSpark(null)); // the action is used
+
+        var melee = Start(Mira2(), CombatRange.Melee);
+        Assert.NotNull(melee.CanDivineSpark(null)); // full Hit Points
+        melee.DivineSpark(melee.Enemies[0].Id);
+        Assert.Contains(melee.Log, e => e.Text.French == "Mira — Conduit divin, Étincelle divine → Combattant gnoll.");
+        Assert.Contains(melee.Log, e => e.Text.French.Contains("jet de sauvegarde de Constitution"));
+        Assert.Contains(melee.Log, e => e.Text.French.Contains("radiants"));
+    }
+
+    [Fact]
+    public void TurnUndead_MakesAFailedUndeadFlee_UntilItTakesDamage()
+    {
+        // Initiative: Mira 20, zombie 1; the zombie's Wisdom save: 1; then attack and damage dice.
+        var fight = Fight.Start(Catalog, Mira2(), [new EnemyGroup("zombie", 1, CombatRange.Melee)],
+            new ScriptedRandomSource([20, 1, 1, 20, 6, 6, 6, 6, 6, 6]));
+        var zombie = fight.Enemies[0];
+        Assert.NotNull(Start(Mira2(), CombatRange.Melee).CanTurnUndead()); // a gnoll is no Undead
+
+        fight.TurnUndead();
+        Assert.True(zombie.Conditions.Has(Srd521.Conditions.Condition.Frightened) && zombie.Incapacitated);
+        Assert.NotNull(fight.CanTurnUndead()); // already turned
+
+        fight.EndTurn();
+        Assert.Equal(CombatRange.Near, zombie.Range);
+        Assert.Contains(fight.Log, e => e.Text.French == "Zombi, renvoyé, s’enfuit (proche (9 m)).");
+        var restored = Fight.Restore(Catalog, fight.Save(), new ScriptedRandomSource([20, 6, 6, 6, 6]));
+        Assert.True(restored.Enemies[0].Incapacitated);
+
+        // Damage ends it: Mira closes in and hits with her mace (a natural 20).
+        var turned = restored.Enemies[0];
+        restored.Approach(turned.Id);
+        restored.Attack("mace", turned.Id);
+        Assert.True(turned.HitPoints < turned.MaxHitPoints);
+        Assert.False(turned.Incapacitated);
+        Assert.Contains(restored.Log, e => e.Text.French == "  Zombi n’est plus renvoyé (dégâts).");
+    }
 }

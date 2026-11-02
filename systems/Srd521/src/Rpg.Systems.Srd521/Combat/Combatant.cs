@@ -71,6 +71,8 @@ public sealed class Combatant
     /// <summary>Sleep: 1 = Incapacitated, saves again at the start of its turn; 2 = Unconscious until damaged or the spell ends.</summary>
     internal int SleepStage { get; set; }
     internal int SleepDc { get; set; }
+    /// <summary>Turn Undead: turned (Frightened, Incapacitated, it flees) until the end of this round; 0 when not turned.</summary>
+    internal int TurnedUntilRound { get; set; }
     /// <summary>Command ("Halt"): does nothing on its next turn.</summary>
     internal bool SkipTurn { get; set; }
     /// <summary>Conditions imposed by the player's Concentration spell, removed when it ends.</summary>

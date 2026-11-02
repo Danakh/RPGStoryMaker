@@ -51,6 +51,7 @@ public sealed record CombatantState
     public int SleepStage { get; init; }
     public int SleepDc { get; init; }
     public bool SkipTurn { get; init; }
+    public int TurnedUntilRound { get; init; }
     public IReadOnlyList<string> SpellConditions { get; init; } = [];
     public bool ShieldActive { get; init; }
     public int SlotSpentTurn { get; init; } = -1;
@@ -74,7 +75,7 @@ public sealed record CombatantState
         Range = c.Range, Dead = c.Dead, Stable = c.Stable, DeathSaveSuccesses = c.DeathSaveSuccesses, DeathSaveFailures = c.DeathSaveFailures,
         ActionUsed = c.ActionUsed, BonusActionUsed = c.BonusActionUsed, ReactionUsed = c.ReactionUsed, MovementLeft = c.MovementLeft,
         Disengaged = c.Disengaged, Dodging = c.Dodging, AttacksLeft = c.AttacksLeft, SneakAttackTurn = c.SneakAttackTurn, SavageAttackerTurn = c.SavageAttackerTurn,
-        GuidedUntilTurn = c.GuidedUntilTurn, SleepStage = c.SleepStage, SleepDc = c.SleepDc, SkipTurn = c.SkipTurn, SpellConditions = c.SpellConditions,
+        GuidedUntilTurn = c.GuidedUntilTurn, SleepStage = c.SleepStage, SleepDc = c.SleepDc, SkipTurn = c.SkipTurn, TurnedUntilRound = c.TurnedUntilRound, SpellConditions = c.SpellConditions,
         ShieldActive = c.ShieldActive, SlotSpentTurn = c.SlotSpentTurn, ResistanceTurn = c.ResistanceTurn,
         SurgeUsed = c.SurgeUsed, CleaveUsed = c.CleaveUsed, NickUsed = c.NickUsed, LightExtraAttackUsed = c.LightExtraAttackUsed, LightAttackItemId = c.LightAttackItemId,
         VexTargetId = c.VexTargetId, VexTurns = c.VexTurns, SappedBy = c.SappedBy, SlowedBy = c.SlowedBy,
@@ -88,7 +89,7 @@ public sealed record CombatantState
         Range = Range, Dead = Dead, Stable = Stable, DeathSaveSuccesses = DeathSaveSuccesses, DeathSaveFailures = DeathSaveFailures,
         ActionUsed = ActionUsed, BonusActionUsed = BonusActionUsed, ReactionUsed = ReactionUsed, MovementLeft = MovementLeft,
         Disengaged = Disengaged, Dodging = Dodging, AttacksLeft = AttacksLeft, SneakAttackTurn = SneakAttackTurn, SavageAttackerTurn = SavageAttackerTurn,
-        GuidedUntilTurn = GuidedUntilTurn, SleepStage = SleepStage, SleepDc = SleepDc, SkipTurn = SkipTurn, SpellConditions = SpellConditions,
+        GuidedUntilTurn = GuidedUntilTurn, SleepStage = SleepStage, SleepDc = SleepDc, SkipTurn = SkipTurn, TurnedUntilRound = TurnedUntilRound, SpellConditions = SpellConditions,
         ShieldActive = ShieldActive, SlotSpentTurn = SlotSpentTurn, ResistanceTurn = ResistanceTurn,
         SurgeUsed = SurgeUsed, CleaveUsed = CleaveUsed, NickUsed = NickUsed, LightExtraAttackUsed = LightExtraAttackUsed, LightAttackItemId = LightAttackItemId,
         VexTargetId = VexTargetId, VexTurns = VexTurns, SappedBy = SappedBy, SlowedBy = SlowedBy,

@@ -465,6 +465,8 @@ public sealed partial class Fight
             c.ShieldActive = false;
             RefreshPlayerArmorClass();
         }
+        if (c.TurnedUntilRound > 0 && Round > c.TurnedUntilRound)
+            EndTurned(c, new("1 minute écoulée", "1 minute elapsed"));
         if (c.SleepStage == 1)
         {
             var result = RollSave(c, Ability.Wisdom, c.SleepDc, null);
@@ -487,6 +489,8 @@ public sealed partial class Fight
             return;
         if (target.SleepStage > 0 && !target.Dead)
             WakeUp(target);
+        if (target.TurnedUntilRound > 0 && !target.Dead)
+            EndTurned(target, new("dégâts", "damage"));
         if (attacker.IsPlayer && target.Conditions.Has(Condition.Charmed) && !target.Dead)
         {
             target.Conditions = target.Conditions.Without(Condition.Charmed);

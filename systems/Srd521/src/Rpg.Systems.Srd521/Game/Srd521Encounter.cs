@@ -104,6 +104,9 @@ public sealed class Srd521Encounter : IEncounter
                 foreach (var known in Fight.CombatSpells().Where(s => Fight.NeedsTarget(s.Spell)))
                     if (Fight.CanCast(known.Spell.Id, enemy.Id) is null)
                         commands.Add(new(SpellLabel(known), $"cast {known.Spell.Id} {i + 1}", Text.SpellText.Summary(known.Spell)));
+                if (Fight.CanDivineSpark(enemy.Id) is null)
+                    commands.Add(new(T("Étincelle divine", "Divine Spark"), $"spark {i + 1}",
+                        T("Conduit divin : 1d8 + Sag dégâts radiants (JS de Con pour la moitié)", "Channel Divinity: 1d8 + Wis Radiant damage (Con save for half)")));
                 if (enemy.Range != CombatRange.Melee && pc.MovementLeft > 0)
                     commands.Add(new(T("S’approcher", "Approach"), $"approach {i + 1}"));
                 if (commands.Count > 0)
@@ -125,6 +128,12 @@ public sealed class Srd521Encounter : IEncounter
             if (pc.ActionUsed && pc.AttacksLeft == 0 && !pc.SurgeUsed && Fight.RemainingActionSurges > 0)
                 others.Add(new(LocalizedText.Create(l => l.Pick($"Fougue (×{Fight.RemainingActionSurges})", $"Action Surge (×{Fight.RemainingActionSurges})")), "action surge",
                     T("Une action de plus ce tour-ci (pas l’action Magie)", "One more action this turn (not the Magic action)")));
+            if (Fight.CanDivineSpark(null) is null)
+                others.Add(new(LocalizedText.Create(l => l.Pick($"Étincelle divine, soins (×{Fight.RemainingChannelDivinity})", $"Divine Spark, healing (×{Fight.RemainingChannelDivinity})")),
+                    "spark heal", T("Conduit divin : 1d8 + Sag PV", "Channel Divinity: 1d8 + Wis HP")));
+            if (Fight.CanTurnUndead() is null)
+                others.Add(new(LocalizedText.Create(l => l.Pick($"Renvoi des morts-vivants (×{Fight.RemainingChannelDivinity})", $"Turn Undead (×{Fight.RemainingChannelDivinity})")),
+                    "turn undead", T("Conduit divin : les Morts-vivants à 9 m fuient (JS de Sag)", "Channel Divinity: Undead within 30 ft flee (Wis save)")));
             if (!pc.BonusActionUsed && Fight.HasCunningAction)
             {
                 others.Add(new(T("Pointe (Ruse)", "Dash (Cunning Action)"), "dash bonus", T("Action Bonus : déplacement supplémentaire", "Bonus Action: extra movement")));

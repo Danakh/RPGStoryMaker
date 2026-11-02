@@ -44,6 +44,7 @@ public class ViewsTests
         "Mira" => SpellActionTests.Mira(),
         "Thorin2" => Combat.Level2FightTests.Level2(FightTests.Thorin()),
         "Pip2" => Combat.Level2FightTests.Level2(FightTests.Pip()),
+        "Mira2" => Combat.Level2FightTests.Level2(SpellActionTests.Mira()) with { CurrentHitPoints = 6 },
         _ => FightTests.Thorin(),
     };
 
@@ -90,7 +91,7 @@ public class ViewsTests
     public static TheoryData<string, string, string> Commands()
     {
         var data = new TheoryData<string, string, string>();
-        foreach (var hero in new[] { "Thorin", "Elora", "Mira", "Thorin2", "Pip2" })
+        foreach (var hero in new[] { "Thorin", "Elora", "Mira", "Thorin2", "Pip2", "Mira2" })
             foreach (var distance in new[] { "au contact", "proche" })
                 foreach (var command in Fight(distance, hero).View.Commands.SelectMany(g => g.Commands))
                     data.Add(hero, distance, command.Command);
