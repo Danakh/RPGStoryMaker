@@ -51,6 +51,21 @@ public class SpellActionTests
         GmAction.Create(Srd521GameRules.CastSpell, new { spell, target, mode });
 
     [Fact]
+    public void Healing_WithAHigherLevelSlot_AsTheGmMode()
+    {
+        var mira = Character(Combat.FightSpellTests.MiraLevel3() with { CurrentHitPoints = 2 });
+
+        var required = Assert.IsType<GmRollRequired>(mira.Apply(Cast("Soins", mode: "niveau 2")));
+        Assert.Equal("Sort : Soins (emplacement du niveau 2)", required.Description.French);
+        var resolution = mira.Roll(Cast("Soins", mode: "niveau 2"), new ScriptedRandomSource([1, 1, 1, 1]));
+
+        Assert.StartsWith("Soins (emplacement du niveau 2) : 4d8 [1, 1, 1, 1] +3 = 7", resolution.Detail.French);
+        Assert.Equal(1, mira.Sheet.ExpendedUses[CharacterStats.SpellSlotId(2)]);
+        Assert.Contains("sort mineur", Assert.IsType<GmActionRejected>(mira.Apply(Cast("Lumière", "mon bâton", "niveau 2"))).Reason.French);
+        Assert.IsType<GmActionRejected>(Character(Mira()).Apply(Cast("Soins", mode: "niveau 2"))); // no level 2 slot at level 1
+    }
+
+    [Fact]
     public void ACantrip_IsCastForFree_AndItsDescriptionGoesToTheGm()
     {
         var mira = Character(Mira());

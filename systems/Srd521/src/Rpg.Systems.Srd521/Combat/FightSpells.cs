@@ -31,12 +31,15 @@ public sealed partial class Fight
         _ => false,
     };
 
-    /// <summary>Null when the player character can cast <paramref name="spellId"/> now (at <paramref name="targetId"/> if it needs one).</summary>
-    public LocalizedText? CanCast(string spellId, string? targetId)
+    /// <summary>
+    /// Null when the player character can cast <paramref name="spellId"/> now (at <paramref name="targetId"/> if it needs one,
+    /// with a spell slot of <paramref name="slotLevel"/> if given).
+    /// </summary>
+    public LocalizedText? CanCast(string spellId, string? targetId, int? slotLevel = null)
     {
         try
         {
-            PrepareCast(spellId, targetId);
+            PrepareCast(spellId, targetId, slotLevel);
             return null;
         }
         catch (LocalizedException ex)
@@ -45,7 +48,20 @@ public sealed partial class Fight
         }
     }
 
-    private (CastPlan Plan, Combatant? Target) PrepareCast(string spellId, string? targetId)
+    /// <summary>How the player character would cast <paramref name="spellId"/> now (cost, slot level), or null when it can't.</summary>
+    public CastPlan? PlanCast(string spellId, string? targetId, int? slotLevel = null)
+    {
+        try
+        {
+            return PrepareCast(spellId, targetId, slotLevel).Plan;
+        }
+        catch (LocalizedException)
+        {
+            return null;
+        }
+    }
+
+    private (CastPlan Plan, Combatant? Target) PrepareCast(string spellId, string? targetId, int? slotLevel)
     {
         EnsureCanAct();
         var pc = Current;
@@ -59,7 +75,9 @@ public sealed partial class Fight
                 $"{spell.Name[l]} is not cast this way in a fight{(spell.CastingTime == SpellCastingTime.Reaction ? " (automatic Reaction)" : "")}.")));
         if (spell.Effect is SpellSpecialEffect { Id: "stabilize" or "goodberry" or "guidance" })
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{spell.Name[l]} n’a pas d’usage dans ce combat.", $"{spell.Name[l]} has no use in this fight.")));
-        var plan = Spellcasting.Plan(Stats(), spell, ritual: false);
+        if (slotLevel is not null && spell.IsCantrip)
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{spell.Name[l]} est un sort mineur, sans emplacement.", $"{spell.Name[l]} is a cantrip, it uses no spell slot.")));
+        var plan = Spellcasting.Plan(Stats(), spell, ritual: false, slotLevel);
 
         if (spell.CastingTime == SpellCastingTime.BonusAction ? pc.BonusActionUsed : pc.ActionUsed)
             throw new LocalizedException(spell.CastingTime == SpellCastingTime.BonusAction
@@ -91,10 +109,13 @@ public sealed partial class Fight
         return (plan, target);
     }
 
-    /// <summary>The player character casts a spell (at an enemy for spells that need a target).</summary>
-    public void CastSpell(string spellId, string? targetId = null)
+    /// <summary>
+    /// The player character casts a spell (at an enemy for spells that need a target), with the lowest spell slot left
+    /// or one of <paramref name="slotLevel"/> (a higher-level slot strengthens some spells).
+    /// </summary>
+    public void CastSpell(string spellId, string? targetId = null, int? slotLevel = null)
     {
-        var (plan, target) = PrepareCast(spellId, targetId);
+        var (plan, target) = PrepareCast(spellId, targetId, slotLevel);
         var pc = Current;
         var spell = plan.Spell.Spell;
         if (spell.CastingTime == SpellCastingTime.BonusAction)
@@ -119,25 +140,26 @@ public sealed partial class Fight
         switch (spell.Effect)
         {
             case SpellAttackEffect attack:
-                SpellAttack(pc, plan.Spell, attack, target!);
+                SpellAttack(pc, plan, attack, target!);
                 break;
             case SpellMissilesEffect missiles:
-                Missiles(pc, plan.Spell, missiles, target!);
+                Missiles(pc, plan, missiles, target!);
                 break;
             case SpellHealEffect heal:
             {
-                var roll = new DiceRoller(_random).Roll(DiceExpression.Parse(heal.Dice));
+                var healDice = plan.Dice(heal.Dice);
+                var roll = new DiceRoller(_random).Roll(DiceExpression.Parse(healDice));
                 int amount = Math.Max(0, roll.Total + (heal.AddModifier ? ability : 0));
                 int healed = Heal(pc, amount);
-                Say(LocalizedText.Create(l => $"  {heal.Dice} [{string.Join(", ", roll.Terms.SelectMany(t => t.Dice).Select(d => d.Value))}] {RulesText.Signed(ability)} = {amount}"
+                Say(LocalizedText.Create(l => $"  {healDice} [{string.Join(", ", roll.Terms.SelectMany(t => t.Dice).Select(d => d.Value))}] {RulesText.Signed(ability)} = {amount}"
                     + l.Pick($" → +{healed} PV ({pc.HitPoints}/{pc.MaxHitPoints}).", $" → +{healed} HP ({pc.HitPoints}/{pc.MaxHitPoints}).")));
                 break;
             }
             case SpellSaveEffect save:
-                SaveSpell(pc, plan.Spell, save, dc, target);
+                SaveSpell(pc, plan, save, dc, target);
                 break;
             case SpellSpecialEffect special:
-                SpecialSpell(pc, plan.Spell, special.Id, dc, target);
+                SpecialSpell(pc, plan, special.Id, dc, target);
                 break;
         }
         RefreshPlayerArmorClass();
@@ -156,7 +178,10 @@ public sealed partial class Fight
     }
 
     /// <summary>The spell as an attack option: spell attack bonus, damage dice, no ability modifier to damage.</summary>
-    internal AttackOption SpellAttackOption(CharacterSpell known)
+    internal AttackOption SpellAttackOption(CharacterSpell known) => SpellAttackOption(known, 0);
+
+    /// <param name="extraLevels">Spell slot levels above the spell's (more damage dice for some spells).</param>
+    internal AttackOption SpellAttackOption(CharacterSpell known, int extraLevels)
     {
         var spell = known.Spell;
         var attack = (SpellAttackEffect)spell.Effect!;
@@ -176,7 +201,7 @@ public sealed partial class Fight
                 ConditionRules.ApplyToOwnTest(setup, Player.Conditions);
                 return setup;
             },
-            DamageDice = ScaledDice(spell, attack.Damage),
+            DamageDice = ScaledDice(spell, SpellUpcast.AddDice(attack.Damage, spell.Upcast?.Dice, extraLevels)),
             DamageBonus = 0,
             DamageType = attack.DamageType,
             SpellId = spell.Id,
@@ -195,10 +220,11 @@ public sealed partial class Fight
         SpellId = spell.Id,
     };
 
-    private void SpellAttack(Combatant pc, CharacterSpell known, SpellAttackEffect attack, Combatant target)
+    private void SpellAttack(Combatant pc, CastPlan plan, SpellAttackEffect attack, Combatant target)
     {
+        var known = plan.Spell;
         EndSanctuary(pc);
-        bool hit = ResolveAttack(pc, SpellAttackOption(known), target, AttackKind.Normal);
+        bool hit = ResolveAttack(pc, SpellAttackOption(known, plan.ExtraLevels), target, AttackKind.Normal);
         if (!hit || target.Dead)
             return;
         var name = known.Spell.Name;
@@ -223,28 +249,30 @@ public sealed partial class Fight
         }
     }
 
-    private void Missiles(Combatant pc, CharacterSpell known, SpellMissilesEffect missiles, Combatant target)
+    private void Missiles(Combatant pc, CastPlan plan, SpellMissilesEffect missiles, Combatant target)
     {
+        var known = plan.Spell;
         EndSanctuary(pc);
         var dice = DiceExpression.Parse(missiles.Damage);
-        var rolls = Enumerable.Range(0, missiles.Count).Select(_ => new DiceRoller(_random).Roll(dice)).ToList();
+        int count = missiles.Count + (known.Spell.Upcast?.Count ?? 0) * plan.ExtraLevels;
+        var rolls = Enumerable.Range(0, count).Select(_ => new DiceRoller(_random).Roll(dice)).ToList();
         int total = rolls.Sum(r => r.Total);
         var detail = LocalizedText.Create(l => string.Join(" + ", rolls.Select(r => $"{dice}[{string.Join(", ", r.Terms.SelectMany(t => t.Dice).Select(d => d.Value))}]")));
         Damage(pc, SpellSource(known.Spell, missiles.DamageType), target, total, missiles.DamageType, critical: false, detail);
     }
 
-    private void SaveSpell(Combatant pc, CharacterSpell known, SpellSaveEffect save, int dc, Combatant? target)
+    private void SaveSpell(Combatant pc, CastPlan plan, SpellSaveEffect save, int dc, Combatant? target)
     {
-        var spell = known.Spell;
+        var spell = plan.Spell.Spell;
         var targets = save.Area switch
         {
             SpellArea.Melee => Enemies.Where(e => !e.Dead && e.Range == CombatRange.Melee).ToList(),
             SpellArea.Group => Enemies.Where(e => !e.Dead && e.Range == target!.Range).ToList(),
-            _ => [target!],
+            _ => WithExtraTargets(plan, target!),
         };
         if (save.Damage is not null)
             EndSanctuary(pc);
-        var dice = save.Damage is { } d ? ScaledDice(spell, d) : null;
+        var dice = save.Damage is { } d ? ScaledDice(spell, plan.Dice(d)) : null;
         (int Value, string Text)? damage = dice is null ? null : RollDamage(dice, critical: false, greatWeapon: false);
         foreach (var t in targets)
         {
@@ -280,9 +308,21 @@ public sealed partial class Fight
         }
     }
 
-    private void SpecialSpell(Combatant pc, CharacterSpell known, string id, int dc, Combatant? target)
+    /// <summary>
+    /// The target, plus one more enemy within range per spell slot level above the spell's for spells that target more
+    /// creatures when upcast (Charm Person, Command): the nearest ones first.
+    /// </summary>
+    private List<Combatant> WithExtraTargets(CastPlan plan, Combatant target)
     {
-        var spell = known.Spell;
+        int extra = (plan.Spell.Spell.Upcast?.Targets ?? 0) * plan.ExtraLevels;
+        int range = Math.Max(plan.Spell.Spell.RangeFeet ?? 0, 5);
+        return extra == 0 ? [target]
+            : [target, .. Enemies.Where(e => e != target && !e.Dead && e.Range.Feet() <= range).OrderBy(e => e.Range.Feet()).Take(extra)];
+    }
+
+    private void SpecialSpell(Combatant pc, CastPlan plan, string id, int dc, Combatant? target)
+    {
+        var spell = plan.Spell.Spell;
         LocalizedText Line(string fr, string en) => LocalizedText.Create(l => $"  {spell.Name[l]}{l.Pick(" : ", ": ")}{l.Pick(fr, en)}");
         switch (id)
         {
@@ -306,16 +346,17 @@ public sealed partial class Fight
                 Say(Line("gourdin ou bâton : caractéristique d’incantation, dé de dégâts d8.", "club or quarterstaff: spellcasting ability, d8 damage die."));
                 break;
             case "command":
-            {
-                var result = RollSave(target!, Ability.Wisdom, dc, null);
-                Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, SaveLabel(target!, Ability.Wisdom))[l]));
-                if (result.Success != true)
+                foreach (var t in WithExtraTargets(plan, target!))
                 {
-                    target!.SkipTurn = true;
-                    Say(LocalizedText.Create(l => l.Pick($"  « Halte ! » : {target.Name[l]} ne fera rien à son prochain tour.", $"  \"Halt!\": {target.Name[l]} will do nothing on its next turn.")));
+                    var result = RollSave(t, Ability.Wisdom, dc, null);
+                    Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, SaveLabel(t, Ability.Wisdom))[l]));
+                    if (result.Success != true)
+                    {
+                        t.SkipTurn = true;
+                        Say(LocalizedText.Create(l => l.Pick($"  « Halte ! » : {t.Name[l]} ne fera rien à son prochain tour.", $"  \"Halt!\": {t.Name[l]} will do nothing on its next turn.")));
+                    }
                 }
                 break;
-            }
             case "sleep":
                 foreach (var t in Enemies.Where(e => !e.Dead && e.Range == target!.Range).ToList())
                 {

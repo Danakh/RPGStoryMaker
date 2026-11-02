@@ -4,6 +4,7 @@ using Rpg.Localization;
 using Rpg.Systems.Srd521.Characters;
 using Rpg.Systems.Srd521.Combat;
 using Rpg.Systems.Srd521.Conditions;
+using Rpg.Systems.Srd521.Magic;
 using Rpg.Systems.Srd521.Text;
 
 namespace Rpg.Systems.Srd521.Game;
@@ -29,9 +30,34 @@ public sealed class Srd521Encounter : IEncounter
 
     public bool IsOver => Fight.IsOver;
 
-    /// <summary>"Trait de feu" for a cantrip, "Projectile magique (niv. 1)" for a spell using a slot or a free cast.</summary>
-    private static LocalizedText SpellLabel(CharacterSpell known) => LocalizedText.Create(l =>
-        known.Spell.Name[l] + (known.Spell.IsCantrip ? "" : l.Pick($" (niv. {known.Spell.Level})", $" (lvl {known.Spell.Level})")));
+    /// <summary>
+    /// Buttons casting <paramref name="known"/> (at enemy number <paramref name="enemyNumber"/> if it needs one): the usual
+    /// cast — "Trait de feu" for a cantrip, "Projectile magique (niv. 1)" with the lowest slot left, "(gratuit)" for a free
+    /// cast —, then one per higher spell slot level that strengthens the spell ("Soins (niv. 2)").
+    /// </summary>
+    private IEnumerable<EncounterCommand> SpellCommands(CharacterSpell known, string? enemyId, int? enemyNumber)
+    {
+        var spell = known.Spell;
+        var target = enemyNumber is null ? "" : $" {enemyNumber}";
+        if (Fight.PlanCast(spell.Id, enemyId) is not { } plan)
+            yield break;
+        yield return new(LocalizedText.Create(l => spell.Name[l] + plan.Cost switch
+        {
+            CastCost.Cantrip => "",
+            CastCost.FreeCast => l.Pick(" (gratuit)", " (free)"),
+            _ => l.Pick($" (niv. {plan.SlotLevel})", $" (lvl {plan.SlotLevel})"),
+        }), $"cast {spell.Id}{target}", Text.SpellText.Summary(spell));
+        if (spell.Upcast is null || spell.IsCantrip)
+            yield break;
+        int from = plan.Cost == CastCost.Slot ? plan.SlotLevel + 1 : spell.Level + 1;
+        for (int level = from; level <= Fight.Stats().SpellSlots.Count; level++)
+        {
+            int lvl = level;
+            if (Fight.CanCast(spell.Id, enemyId, level) is null)
+                yield return new(LocalizedText.Create(l => spell.Name[l] + l.Pick($" (niv. {lvl})", $" (lvl {lvl})")),
+                    $"cast {spell.Id}{target} level {level}", Text.SpellText.Summary(spell));
+        }
+    }
 
     public LocalizedText Status => FightCommands.Status(Fight);
 
@@ -102,8 +128,7 @@ public sealed class Srd521Encounter : IEncounter
                         commands.Add(new(LocalizedText.Create(l => l.Pick("Bonus : ", "Bonus: ") + option.Name[l]), $"bonus {i + 1} {j + 1}", option.Describe()));
                 }
                 foreach (var known in Fight.CombatSpells().Where(s => Fight.NeedsTarget(s.Spell)))
-                    if (Fight.CanCast(known.Spell.Id, enemy.Id) is null)
-                        commands.Add(new(SpellLabel(known), $"cast {known.Spell.Id} {i + 1}", Text.SpellText.Summary(known.Spell)));
+                    commands.AddRange(SpellCommands(known, enemy.Id, i + 1));
                 if (Fight.CanDivineSpark(enemy.Id) is null)
                     commands.Add(new(T("Étincelle divine", "Divine Spark"), $"spark {i + 1}",
                         T("Conduit divin : 1d8 + Sag dégâts radiants (JS de Con pour la moitié)", "Channel Divinity: 1d8 + Wis Radiant damage (Con save for half)")));
@@ -113,8 +138,7 @@ public sealed class Srd521Encounter : IEncounter
                     groups.Add(new(LocalizedText.Create(l => $"{enemy.Name[l]} ({enemy.Range.Name()[l]})"), commands));
             }
 
-            var spells = Fight.CombatSpells().Where(s => !Fight.NeedsTarget(s.Spell) && Fight.CanCast(s.Spell.Id, null) is null)
-                .Select(s => new EncounterCommand(SpellLabel(s), $"cast {s.Spell.Id}", Text.SpellText.Summary(s.Spell))).ToList();
+            var spells = Fight.CombatSpells().Where(s => !Fight.NeedsTarget(s.Spell)).SelectMany(s => SpellCommands(s, null, null)).ToList();
             if (spells.Count > 0)
                 groups.Add(new(T("Sorts", "Spells"), spells));
 

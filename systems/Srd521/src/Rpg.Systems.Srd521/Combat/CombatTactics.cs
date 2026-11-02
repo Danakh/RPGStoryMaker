@@ -138,7 +138,7 @@ public static class CombatTactics
         if (attacker.IsPlayer && !attacker.ActionUsed && !attacker.SurgeUsed)
             options = options.Concat(fight.CombatSpells()
                 .Where(s => s.Spell.IsCantrip && s.Spell.Effect is Definitions.SpellAttackEffect)
-                .Select(fight.SpellAttackOption));
+                .Select(s => fight.SpellAttackOption(s)));
         return options;
     }
 

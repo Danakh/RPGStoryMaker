@@ -404,7 +404,7 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
         if (Spellcasting.Find(catalog, action.GetString("spell")) is not { } spell)
             return LocalizedText.Create(l => l.Pick($"Sort inconnu « {action.GetString("spell")} ». Sorts disponibles : {Spellcasting.Castable(stats, l)}.",
                 $"Unknown spell \"{action.GetString("spell")}\". Available spells: {Spellcasting.Castable(stats, l)}."));
-        if (ParseCastMode(action.GetString("mode")) is not { } ritual)
+        if (ParseCastMode(action.GetString("mode")) is not { } mode)
             return Invalid("mode", action.GetString("mode"));
         if (Sheet.CurrentHitPoints == 0)
             return new($"{Sheet.Name} est à 0 point de vie et ne peut pas lancer de sort.", $"{Sheet.Name} is at 0 Hit Points and cannot cast spells.");
@@ -419,7 +419,9 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
             return LocalizedText.Create(l => l.Pick($"{spell.Name[l]} vise une autre créature.", $"{spell.Name[l]} targets another creature."));
         try
         {
-            plan = Spellcasting.Plan(stats, spell, ritual);
+            if (mode.SlotLevel is not null && spell.IsCantrip)
+                return LocalizedText.Create(l => l.Pick($"{spell.Name[l]} est un sort mineur, sans emplacement : mode « normal ».", $"{spell.Name[l]} is a cantrip, without spell slot: mode \"normal\"."));
+            plan = Spellcasting.Plan(stats, spell, mode.Ritual, mode.SlotLevel);
             return null;
         }
         catch (LocalizedException ex)
@@ -493,8 +495,9 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
         target is null || SameName(target, SelfTarget.French) || SameName(target, SelfTarget.English)
         || RulesText.Normalize(target) is "soi" or "moi" or "moimeme" or "self" or "myself" or "me" || SameName(target, Sheet.Name);
 
-    private static bool? ParseCastMode(string? text) =>
-        text is null ? null : CastModes.Where(m => SameName(text, m.Label.French) || SameName(text, m.Label.English)).Select(m => (bool?)m.Ritual).FirstOrDefault();
+    private static (bool Ritual, int? SlotLevel)? ParseCastMode(string? text) =>
+        text is null ? null : CastModes.Where(m => SameName(text, m.Label.French) || SameName(text, m.Label.English))
+            .Select(m => ((bool, int?)?)(m.Ritual, m.SlotLevel)).FirstOrDefault();
 
     private LocalizedText CastLabel(CastPlan plan, string? target, bool self) => LocalizedText.Create(l =>
         $"{plan.Spell.Spell.Name[l]} ({plan.CostText[l]})" + (self ? "" : l.Pick($" sur {target}", $" on {target}")));
@@ -532,7 +535,8 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
 
         if (spell.Effect is SpellHealEffect heal)
         {
-            var roll = new Core.Dice.DiceRoller(random).Roll(Core.Dice.DiceExpression.Parse(heal.Dice));
+            var healDice = plan.Dice(heal.Dice);
+            var roll = new Core.Dice.DiceRoller(random).Roll(Core.Dice.DiceExpression.Parse(healDice));
             int modifier = heal.AddModifier ? stats.AbilityModifier(plan.Spell.Ability) : 0;
             int amount = Math.Max(0, roll.Total + modifier);
             int healed = amount;
@@ -544,7 +548,7 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
                     Sheet = Sheet with { ActiveConditions = Sheet.ActiveConditions.Where(c => c != Condition.Unconscious).ToList() };
             }
             var dice = string.Join(", ", roll.Terms.SelectMany(t => t.Dice).Select(d => d.Value));
-            var detail = LocalizedText.Create(l => label[l] + l.Pick(" : ", ": ") + $"{heal.Dice} [{dice}] {RulesText.Signed(modifier)} = {amount}"
+            var detail = LocalizedText.Create(l => label[l] + l.Pick(" : ", ": ") + $"{healDice} [{dice}] {RulesText.Signed(modifier)} = {amount}"
                 + (self ? l.Pick($" → +{healed} PV ({Sheet.CurrentHitPoints}/{stats.MaxHitPoints}).", $" → +{healed} HP ({Sheet.CurrentHitPoints}/{stats.MaxHitPoints}).")
                         : l.Pick($" points de vie rendus à {target}.", $" Hit Points restored to {target}.")));
             return new GmRollResolution(detail, detail, null);

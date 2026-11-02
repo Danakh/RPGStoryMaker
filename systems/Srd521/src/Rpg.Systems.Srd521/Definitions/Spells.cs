@@ -32,8 +32,29 @@ public sealed record SpellDefinition
     public required LocalizedText Description { get; init; }
     /// <summary>Mechanical effect resolved by the engine; null for a purely narrative spell (the GM describes it).</summary>
     public SpellEffect? Effect { get; init; }
+    /// <summary>What a higher-level spell slot adds ("Using a Higher-Level Spell Slot"), per slot level above the spell's; null when nothing.</summary>
+    public SpellUpcast? Upcast { get; init; }
 
     public bool IsCantrip => Level == 0;
+}
+
+/// <summary>
+/// Bonus per spell slot level above the spell's level: extra <see cref="Dice"/> of damage or healing (e.g. "2d8"),
+/// <see cref="Count"/> more darts or rays, <see cref="Targets"/> more creatures, <see cref="HitPoints"/> more Hit Points (Aid).
+/// </summary>
+public sealed record SpellUpcast(string? Dice = null, int Count = 0, int Targets = 0, int HitPoints = 0)
+{
+    /// <summary><paramref name="baseDice"/> increased for <paramref name="extraLevels"/> slot levels: "2d8" + 1 level of "2d8" = "4d8".</summary>
+    public static string AddDice(string baseDice, string? perLevel, int extraLevels)
+    {
+        if (perLevel is null || extraLevels <= 0)
+            return baseDice;
+        var b = System.Text.RegularExpressions.Regex.Match(baseDice, @"^(\d+)d(\d+)(.*)$");
+        var p = System.Text.RegularExpressions.Regex.Match(perLevel, @"^(\d+)d(\d+)$");
+        if (b.Success && p.Success && b.Groups[2].Value == p.Groups[2].Value)
+            return $"{int.Parse(b.Groups[1].Value) + extraLevels * int.Parse(p.Groups[1].Value)}d{b.Groups[2].Value}{b.Groups[3].Value}";
+        return baseDice + string.Concat(Enumerable.Repeat("+" + perLevel, extraLevels));
+    }
 }
 
 /// <summary>What the engine resolves when a spell is cast. Polymorphic (<c>"type"</c> discriminator) like grants.</summary>

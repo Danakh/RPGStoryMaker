@@ -151,6 +151,47 @@ public class FightSpellTests
         Assert.Contains("charmé, ne combat pas", Text(fight));
     }
 
+    /// <summary>Mira at level 3: four level 1 and two level 2 spell slots.</summary>
+    internal static CharacterSheet MiraLevel3() => SpellActionTests.Mira().WithChoice("class.cleric.prepared2", ["command"]) with { Level = 3, Experience = 2700 };
+
+    [Fact]
+    public void AHigherLevelSlot_StrengthensTheSpell()
+    {
+        var fight = Start(MiraLevel3(), "goblin-warrior", 1, CombatRange.Near, 20, 1, /* attack */ 15, /* 5d6 */ 1, 1, 1, 1, 1);
+        Assert.Null(fight.CanCast("guiding-bolt", "goblin-warrior", 2));
+        Assert.NotNull(fight.CanCast("guiding-bolt", "goblin-warrior", 3));
+        Assert.NotNull(fight.CanCast("sacred-flame", "goblin-warrior", 2));
+
+        fight.CastSpell("guiding-bolt", "goblin-warrior", 2);
+
+        Assert.Contains("Mira lance Rayon traçant (emplacement du niveau 2) → Combattant gobelin.", Text(fight));
+        Assert.Equal(10 - 5, fight.Enemies[0].HitPoints); // 4d6 + 1d6
+        Assert.Equal(1, fight.ResultingSheet.ExpendedUses[CharacterStats.SpellSlotId(2)]);
+        Assert.False(fight.ResultingSheet.ExpendedUses.ContainsKey(CharacterStats.SpellSlotId(1)));
+    }
+
+    [Fact]
+    public void TheLowestSlotLeftIsUsed_ThenHigherOnes()
+    {
+        var mira = MiraLevel3() with { CurrentHitPoints = 1, ExpendedUses = new Dictionary<string, int> { [CharacterStats.SpellSlotId(1)] = 4 } };
+        var fight = Start(mira, "goblin-warrior", 1, CombatRange.Far, 20, 1, /* 4d4 */ 1, 1, 1, 1);
+
+        fight.CastSpell("healing-word");
+
+        Assert.Contains("Mot de guérison (emplacement du niveau 2)", Text(fight));
+        Assert.Contains("4d4 [1, 1, 1, 1] +3 = 7", Text(fight));
+    }
+
+    [Fact]
+    public void UpcastCommand_AffectsOneMoreCreature_AndCommandsAcceptALevel()
+    {
+        var fight = Start(MiraLevel3(), "goblin-warrior", 2, CombatRange.Near, 20, 1, 1, /* Wisdom saves */ 2, 3);
+        Assert.True(FightCommands.Execute(fight, "sort injonction 1 niveau 2"));
+
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(Text(fight), "« Halte ! »").Count);
+        Assert.Contains("Injonction (emplacement du niveau 2)", Text(fight));
+    }
+
     [Fact]
     public void SpellEffects_SurviveASaveAndRestore()
     {

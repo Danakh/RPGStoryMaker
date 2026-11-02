@@ -175,11 +175,20 @@ public sealed class Srd521GameRules : IGameRules
         (RestKind.Long, new("long", "long")),
     ];
 
-    internal static IReadOnlyList<(bool Ritual, LocalizedText Label)> CastModes { get; } =
+    /// <summary>
+    /// Values of cast_spell's "mode": normal (lowest spell slot left), ritual, or a higher spell slot level ("niveau 2")
+    /// to strengthen the spell.
+    /// </summary>
+    internal static IReadOnlyList<(bool Ritual, int? SlotLevel, LocalizedText Label)> CastModes { get; } =
     [
-        (false, new("normal", "normal")),
-        (true, new("rituel", "ritual")),
+        (false, null, new("normal", "normal")),
+        (true, null, new("rituel", "ritual")),
+        .. Enumerable.Range(2, 8).Select(n => (false, (int?)n, new LocalizedText($"niveau {n}", $"level {n}"))),
     ];
+
+    /// <summary>Highest spell slot level a character can have with the content (cast modes offered to the GM).</summary>
+    private int MaxSlotLevel => Catalog.Classes.Values.SelectMany(c => c.Features).SelectMany(f => f.Feature.Grants)
+        .OfType<SpellcastingGrant>().Select(g => g.Slots.Max(row => row.Count)).DefaultIfEmpty(1).Max();
 
     internal static LocalizedText SelfTarget { get; } = new("soi-même", "self");
 
@@ -263,7 +272,11 @@ public sealed class Srd521GameRules : IGameRules
             [
                 new("spell", GmSchema.Enum(Catalog.Spells.Values.Select(s => s.Name[l]).Order()), new("sort", "spell")),
                 new("target", GmSchema.String(), new($"cible : « {SelfTarget[l]} » ou le nom d'une créature ou d'un objet", $"target: \"{SelfTarget[l]}\" or the name of a creature or object")),
-                new("mode", GmSchema.Enum(CastModes.Select(m => m.Label[l])), new("normal, ou rituel (10 minutes de plus, sans emplacement)", "normal, or ritual (10 more minutes, no slot)")),
+                new("mode", GmSchema.Enum(CastModes.Where(m => (m.SlotLevel ?? 0) <= MaxSlotLevel).Select(m => m.Label[l])),
+                    MaxSlotLevel >= 2
+                        ? new("normal, rituel (10 minutes de plus, sans emplacement), ou un emplacement de niveau supérieur demandé par le joueur (« niveau 2 »)",
+                            "normal, ritual (10 more minutes, no slot), or a higher-level spell slot asked by the player (\"level 2\")")
+                        : new("normal, ou rituel (10 minutes de plus, sans emplacement)", "normal, or ritual (10 more minutes, no slot)")),
             ], Declared: true),
             new(Rest, new("Le personnage termine un repos au calme ; le moteur applique la récupération (PV, dés de vie, aptitudes).",
                 "The character finishes a rest in peace; the engine applies the recovery (HP, Hit Point Dice, features)."),

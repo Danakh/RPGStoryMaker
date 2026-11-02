@@ -78,7 +78,16 @@ public static class FightCommands
                 return true;
             case "sort" or "lancer" or "lance" or "cast" or "spell":
             {
-                // "sort trait de feu 2": the spell's name, then the enemy's number if the spell targets one.
+                // "sort trait de feu 2": the spell's name, then the enemy's number if the spell targets one;
+                // "niveau 2" / "level 2" anywhere casts it with a spell slot of that level.
+                int? slotLevel = null;
+                for (int k = 0; k + 1 < rest.Length; k++)
+                    if (RulesText.Normalize(rest[k]) is "niveau" or "niv" or "level" or "lvl" && int.TryParse(rest[k + 1], out int lvl))
+                    {
+                        slotLevel = lvl;
+                        rest = [.. rest[..k], .. rest[(k + 2)..]];
+                        break;
+                    }
                 string? targetId = null;
                 if (rest.Length > 1 && int.TryParse(rest[^1], out _))
                 {
@@ -90,7 +99,7 @@ public static class FightCommands
                 var spellName = string.Join(' ', rest);
                 if (targetId is null && fight.Enemies.Count(e => !e.Dead) == 1)
                     targetId = fight.Enemies.First(e => !e.Dead).Id;
-                fight.CastSpell(spellName, targetId);
+                fight.CastSpell(spellName, targetId, slotLevel);
                 return true;
             }
             case "aide" or "help" or "h" or "?":
@@ -152,7 +161,7 @@ public static class FightCommands
           bonus <adversaire> [arme]       (b)  attaque supplémentaire avec une autre arme Légère
           approche <adversaire>           (ap) se rapprocher d’un cran (contact ← proche ← loin)
           recule                          (r)  s’éloigner de tous ; fuite si tous sont loin
-          sort <nom> [adversaire]              lancer un sort (ex. sort trait de feu 2)
+          sort <nom> [adversaire] [niveau N]   lancer un sort (ex. sort trait de feu 2, sort soins niveau 2)
           pointe (p), désengagement (d), esquive (e), second souffle (s), fougue
           pointe bonus, désengagement bonus : par une action Bonus (Ruse)
           étincelle <adversaire> | étincelle soins, renvoi : Conduit divin (Étincelle divine, Renvoi des morts-vivants)
@@ -164,7 +173,7 @@ public static class FightCommands
           bonus <enemy> [weapon]          (b)  extra attack with another Light weapon
           approach <enemy>                (ap) move one band closer (melee ← near ← far)
           retreat                         (r)  move away from everyone; escape when all are far
-          cast <name> [enemy]                  cast a spell (e.g. cast fire bolt 2)
+          cast <name> [enemy] [level N]        cast a spell (e.g. cast fire bolt 2, cast cure wounds level 2)
           dash (p), disengage (d), dodge (e), second wind (s), action surge
           dash bonus, disengage bonus: as a Bonus Action (Cunning Action)
           spark <enemy> | spark heal, turn undead: Channel Divinity (Divine Spark, Turn Undead)

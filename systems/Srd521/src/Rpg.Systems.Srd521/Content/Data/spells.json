@@ -247,9 +247,10 @@
       "druid"
     ],
     "description": {
-      "en": "A creature you touch regains Hit Points equal to 2d8 plus your spellcasting ability modifier.",
-      "fr": "Une créature que vous touchez récupère un nombre de points de vie égal à 2d8 + votre modificateur de caractéristique d’incantation."
+      "en": "A creature you touch regains Hit Points equal to 2d8 plus your spellcasting ability modifier. Using a Higher-Level Spell Slot. The healing increases by 2d8 for each spell slot level above 1.",
+      "fr": "Une créature que vous touchez récupère un nombre de points de vie égal à 2d8 + votre modificateur de caractéristique d’incantation. Emplacement de niveau supérieur. Les soins augmentent de 2d8 par niveau d’emplacement au-delà du 1er."
     },
+    "upcast": { "dice": "2d8" },
     "effect": {
       "type": "heal",
       "dice": "2d8"
@@ -274,9 +275,10 @@
       "cleric"
     ],
     "description": {
-      "en": "Make a ranged spell attack against a creature within range. On a hit, it takes 4d6 Radiant damage, and the next attack roll made against it before the end of your next turn has Advantage.",
-      "fr": "Effectuez une attaque de sort à distance contre une créature à portée. En cas de réussite, elle subit 4d6 dégâts radiants et le prochain jet d’attaque contre elle avant la fin de votre prochain tour bénéficie de l’Avantage."
+      "en": "Make a ranged spell attack against a creature within range. On a hit, it takes 4d6 Radiant damage, and the next attack roll made against it before the end of your next turn has Advantage. Using a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot level above 1.",
+      "fr": "Effectuez une attaque de sort à distance contre une créature à portée. En cas de réussite, elle subit 4d6 dégâts radiants et le prochain jet d’attaque contre elle avant la fin de votre prochain tour bénéficie de l’Avantage. Emplacement de niveau supérieur. Les dégâts augmentent de 1d6 par niveau d’emplacement au-delà du 1er."
     },
+    "upcast": { "dice": "1d6" },
     "effect": {
       "type": "attack",
       "melee": false,
@@ -305,9 +307,10 @@
       "druid"
     ],
     "description": {
-      "en": "A creature of your choice that you can see within range regains Hit Points equal to 2d4 plus your spellcasting ability modifier.",
-      "fr": "Une créature de votre choix visible à portée récupère un nombre de points de vie égal à 2d4 + votre modificateur de caractéristique d’incantation."
+      "en": "A creature of your choice that you can see within range regains Hit Points equal to 2d4 plus your spellcasting ability modifier. Using a Higher-Level Spell Slot. The healing increases by 2d4 for each spell slot level above 1.",
+      "fr": "Une créature de votre choix visible à portée récupère un nombre de points de vie égal à 2d4 + votre modificateur de caractéristique d’incantation. Emplacement de niveau supérieur. Les soins augmentent de 2d4 par niveau d’emplacement au-delà du 1er."
     },
+    "upcast": { "dice": "2d4" },
     "effect": {
       "type": "heal",
       "dice": "2d4"
@@ -364,9 +367,10 @@
       "cleric"
     ],
     "description": {
-      "en": "You speak a one-word command to a creature you can see within range. It must succeed on a Wisdom saving throw or follow the command on its next turn: Approach, Drop, Flee, Grovel (falls Prone) or Halt.",
-      "fr": "Vous donnez un ordre d’un mot à une créature visible à portée. Elle doit réussir un jet de sauvegarde de Sagesse ou suivre l’ordre à son prochain tour : approche, lâche, fuis, à terre (elle tombe À terre) ou halte."
+      "en": "You speak a one-word command to a creature you can see within range. It must succeed on a Wisdom saving throw or follow the command on its next turn: Approach, Drop, Flee, Grovel (falls Prone) or Halt. Using a Higher-Level Spell Slot. You can affect one additional creature for each spell slot level above 1.",
+      "fr": "Vous donnez un ordre d’un mot à une créature visible à portée. Elle doit réussir un jet de sauvegarde de Sagesse ou suivre l’ordre à son prochain tour : approche, lâche, fuis, à terre (elle tombe À terre) ou halte. Emplacement de niveau supérieur. Vous pouvez affecter une créature supplémentaire par niveau d’emplacement au-delà du 1er."
     },
+    "upcast": { "targets": 1 },
     "effect": {
       "type": "special",
       "id": "command"
@@ -641,9 +645,10 @@
       "wizard"
     ],
     "description": {
-      "en": "You create three glowing darts of magical force. Each dart strikes a creature of your choice that you can see within range, dealing 1d4 + 1 Force damage. The darts all strike simultaneously.",
-      "fr": "Vous créez trois fléchettes lumineuses de force magique. Chacune frappe une créature de votre choix visible à portée et lui inflige 1d4 + 1 dégâts de force. Les fléchettes frappent toutes en même temps."
+      "en": "You create three glowing darts of magical force. Each dart strikes a creature of your choice that you can see within range, dealing 1d4 + 1 Force damage. The darts all strike simultaneously. Using a Higher-Level Spell Slot. The spell creates one more dart for each spell slot level above 1.",
+      "fr": "Vous créez trois fléchettes lumineuses de force magique. Chacune frappe une créature de votre choix visible à portée et lui inflige 1d4 + 1 dégâts de force. Les fléchettes frappent toutes en même temps. Emplacement de niveau supérieur. Le sort produit un trait supplémentaire par niveau d’emplacement au-delà du 1er."
     },
+    "upcast": { "count": 1 },
     "effect": {
       "type": "missiles",
       "count": 3,
@@ -758,9 +763,10 @@
       "wizard"
     ],
     "description": {
-      "en": "A thin sheet of flames shoots from your outstretched hands in a 15-foot Cone. Each creature in it makes a Dexterity saving throw, taking 3d6 Fire damage on a failed save or half as much on a success.",
-      "fr": "Une fine nappe de flammes jaillit de vos mains tendues dans un cône de 4,50 m. Chaque créature dans la zone effectue un jet de sauvegarde de Dextérité et subit 3d6 dégâts de feu en cas d’échec, ou la moitié en cas de réussite."
+      "en": "A thin sheet of flames shoots from your outstretched hands in a 15-foot Cone. Each creature in it makes a Dexterity saving throw, taking 3d6 Fire damage on a failed save or half as much on a success. Using a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot level above 1.",
+      "fr": "Une fine nappe de flammes jaillit de vos mains tendues dans un cône de 4,50 m. Chaque créature dans la zone effectue un jet de sauvegarde de Dextérité et subit 3d6 dégâts de feu en cas d’échec, ou la moitié en cas de réussite. Emplacement de niveau supérieur. Les dégâts augmentent de 1d6 par niveau d’emplacement au-delà du 1er."
     },
+    "upcast": { "dice": "1d6" },
     "effect": {
       "type": "save",
       "ability": "dexterity",
@@ -789,9 +795,10 @@
       "wizard"
     ],
     "description": {
-      "en": "You unleash a wave of thunderous energy in a 15-foot Cube originating from you. Each creature in it makes a Constitution saving throw: on a failure, it takes 2d8 Thunder damage and is pushed 10 feet away; on a success, half damage only.",
-      "fr": "Vous libérez une vague d’énergie tonnante dans un cube de 4,50 m issu de vous. Chaque créature dans la zone effectue un jet de sauvegarde de Constitution : en cas d’échec, elle subit 2d8 dégâts de tonnerre et est repoussée de 3 m ; en cas de réussite, la moitié des dégâts seulement."
+      "en": "You unleash a wave of thunderous energy in a 15-foot Cube originating from you. Each creature in it makes a Constitution saving throw: on a failure, it takes 2d8 Thunder damage and is pushed 10 feet away; on a success, half damage only. Using a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot level above 1.",
+      "fr": "Vous libérez une vague d’énergie tonnante dans un cube de 4,50 m issu de vous. Chaque créature dans la zone effectue un jet de sauvegarde de Constitution : en cas d’échec, elle subit 2d8 dégâts de tonnerre et est repoussée de 3 m ; en cas de réussite, la moitié des dégâts seulement. Emplacement de niveau supérieur. Les dégâts augmentent de 1d8 par niveau d’emplacement au-delà du 1er."
     },
+    "upcast": { "dice": "1d8" },
     "effect": {
       "type": "save",
       "ability": "constitution",
@@ -822,9 +829,10 @@
       "wizard"
     ],
     "description": {
-      "en": "One Humanoid you can see within range makes a Wisdom saving throw (with Advantage if you or your allies are fighting it). On a failure, it has the Charmed condition until the spell ends or until you or your allies damage it, and it knows it was charmed when the spell ends.",
-      "fr": "Un humanoïde visible à portée effectue un jet de sauvegarde de Sagesse (avec l’Avantage si vous ou vos alliés le combattez). En cas d’échec, il subit l’état Charmé jusqu’à la fin du sort ou jusqu’à ce que vous ou vos alliés le blessiez ; il sait qu’il a été charmé quand le sort prend fin."
+      "en": "One Humanoid you can see within range makes a Wisdom saving throw (with Advantage if you or your allies are fighting it). On a failure, it has the Charmed condition until the spell ends or until you or your allies damage it, and it knows it was charmed when the spell ends. Using a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 1.",
+      "fr": "Un humanoïde visible à portée effectue un jet de sauvegarde de Sagesse (avec l’Avantage si vous ou vos alliés le combattez). En cas d’échec, il subit l’état Charmé jusqu’à la fin du sort ou jusqu’à ce que vous ou vos alliés le blessiez ; il sait qu’il a été charmé quand le sort prend fin. Emplacement de niveau supérieur. Vous pouvez cibler une créature supplémentaire par niveau d’emplacement au-delà du 1er."
     },
+    "upcast": { "targets": 1 },
     "effect": {
       "type": "save",
       "ability": "wisdom",

@@ -18,15 +18,21 @@ public enum CastCost
     Slot,
 }
 
-/// <summary>A spell the character is able to cast now, and what it costs.</summary>
-public sealed record CastPlan(CharacterSpell Spell, CastCost Cost)
+/// <summary>A spell the character is able to cast now, what it costs and the spell slot level used (the spell's level unless upcast).</summary>
+public sealed record CastPlan(CharacterSpell Spell, CastCost Cost, int SlotLevel = 0)
 {
+    /// <summary>Spell slot levels above the spell's level ("Using a Higher-Level Spell Slot").</summary>
+    public int ExtraLevels => Cost == CastCost.Slot ? Math.Max(0, SlotLevel - Spell.Spell.Level) : 0;
+
+    /// <summary>Damage or healing dice of the spell cast with this plan.</summary>
+    public string Dice(string baseDice) => SpellUpcast.AddDice(baseDice, Spell.Spell.Upcast?.Dice, ExtraLevels);
+
     public LocalizedText CostText => Cost switch
     {
         CastCost.Cantrip => new("sort mineur", "cantrip"),
         CastCost.Ritual => new("rituel, sans emplacement (10 minutes de plus)", "ritual, no spell slot (10 more minutes)"),
         CastCost.FreeCast => new("sans emplacement (une fois par Repos long)", "no spell slot (once per Long Rest)"),
-        _ => LocalizedText.Create(l => l.Pick($"emplacement du niveau {Spell.Spell.Level}", $"level {Spell.Spell.Level} spell slot")),
+        _ => LocalizedText.Create(l => l.Pick($"emplacement du niveau {SlotLevel}", $"level {SlotLevel} spell slot")),
     };
 }
 
@@ -58,7 +64,8 @@ public static class Spellcasting
 
     /// <summary>How the character can cast <paramref name="spell"/>; throws <see cref="LocalizedException"/> when it can't.</summary>
     /// <param name="ritual">Cast as a ritual (no slot; Ritual Adept allows spellbook spells that are not prepared).</param>
-    public static CastPlan Plan(CharacterStats stats, SpellDefinition spell, bool ritual)
+    /// <param name="slotLevel">Spell slot level to use (upcasting); null = Magic Initiate's free cast first, then the lowest slot left.</param>
+    public static CastPlan Plan(CharacterStats stats, SpellDefinition spell, bool ritual, int? slotLevel = null)
     {
         var known = stats.Spells.FirstOrDefault(s => s.Spell == spell);
         if (ritual)
@@ -79,13 +86,25 @@ public static class Spellcasting
                 $"Impossible de lancer un sort en portant {armor.Name[l]} sans formation.", $"Cannot cast spells while wearing {armor.Name[l]} without training.")));
         if (spell.IsCantrip)
             return new CastPlan(known, CastCost.Cantrip);
+        if (slotLevel is { } wanted)
+        {
+            if (wanted < spell.Level || wanted > stats.SpellSlots.Count)
+                throw new LocalizedException(LocalizedText.Create(l => l.Pick(
+                    $"Impossible de lancer {spell.Name[l]} avec un emplacement du niveau {wanted}.", $"Cannot cast {spell.Name[l]} with a level {wanted} spell slot.")));
+            if (stats.RemainingSlots(wanted) > 0)
+                return new CastPlan(known, CastCost.Slot, wanted);
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick(
+                $"Plus d’emplacement de sort du niveau {wanted} (repos nécessaire).", $"No level {wanted} spell slot left (rest needed).")));
+        }
         if (known.FreeCastId is { } freeCast && stats.RemainingUses(stats.FreeCasts.Single(f => f.Id == freeCast)) > 0)
-            return new CastPlan(known, CastCost.FreeCast);
-        if (stats.RemainingSlots(spell.Level) > 0)
-            return new CastPlan(known, CastCost.Slot);
+            return new CastPlan(known, CastCost.FreeCast, spell.Level);
+        for (int level = spell.Level; level <= stats.SpellSlots.Count; level++)
+            if (stats.RemainingSlots(level) > 0)
+                return new CastPlan(known, CastCost.Slot, level);
+        bool higher = stats.SpellSlots.Count > spell.Level;
         throw new LocalizedException(LocalizedText.Create(l => l.Pick(
-            $"Plus d’emplacement de sort du niveau {spell.Level} pour lancer {spell.Name[l]} (repos nécessaire).",
-            $"No level {spell.Level} spell slot left to cast {spell.Name[l]} (rest needed).")
+            $"Plus d’emplacement de sort du niveau {spell.Level}{(higher ? " ou plus" : "")} pour lancer {spell.Name[l]} (repos nécessaire).",
+            higher ? $"No spell slot of level {spell.Level} or higher left to cast {spell.Name[l]} (rest needed)." : $"No level {spell.Level} spell slot left to cast {spell.Name[l]} (rest needed).")
             + (spell.Ritual && !ritual ? l.Pick(" Il peut être lancé comme rituel.", " It can be cast as a ritual.") : "")));
     }
 
@@ -95,7 +114,7 @@ public static class Spellcasting
         sheet = plan.Cost switch
         {
             CastCost.FreeCast => sheet.WithExpendedUse(plan.Spell.FreeCastId!),
-            CastCost.Slot => sheet.WithExpendedUse(CharacterStats.SpellSlotId(plan.Spell.Spell.Level)),
+            CastCost.Slot => sheet.WithExpendedUse(CharacterStats.SpellSlotId(plan.SlotLevel)),
             _ => sheet,
         };
         var spell = plan.Spell.Spell;

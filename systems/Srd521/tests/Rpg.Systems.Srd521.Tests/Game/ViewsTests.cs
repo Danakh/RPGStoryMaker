@@ -45,6 +45,7 @@ public class ViewsTests
         "Thorin2" => Combat.Level2FightTests.Level2(FightTests.Thorin()),
         "Pip2" => Combat.Level2FightTests.Level2(FightTests.Pip()),
         "Mira2" => Combat.Level2FightTests.Level2(SpellActionTests.Mira()) with { CurrentHitPoints = 6 },
+        "Mira3" => Combat.FightSpellTests.MiraLevel3() with { CurrentHitPoints = 6 },
         _ => FightTests.Thorin(),
     };
 
@@ -66,6 +67,18 @@ public class ViewsTests
         var spells = view.Commands.Single(g => g.Title.French == "Sorts");
         Assert.Contains(spells.Commands, c => c.Command == "cast mage-armor");
         Assert.Contains("Sorts — emplacements du niveau 1 : 2/2", Fight("proche", "Elora").Status.French);
+    }
+
+    [Fact]
+    public void EncounterView_OffersHigherLevelSlots_ForSpellsTheyStrengthen()
+    {
+        var view = Fight("proche", "Mira3").View;
+
+        Assert.Contains(view.Commands[0].Commands, c => c.Label.French == "Rayon traçant (niv. 1)" && c.Command == "cast guiding-bolt 1");
+        Assert.Contains(view.Commands[0].Commands, c => c.Label.French == "Rayon traçant (niv. 2)" && c.Command == "cast guiding-bolt 1 level 2");
+        var spells = view.Commands.Single(g => g.Title.French == "Sorts");
+        Assert.Contains(spells.Commands, c => c.Label.French == "Soins (niv. 2)");
+        Assert.DoesNotContain(spells.Commands, c => c.Label.French == "Bouclier de la foi (niv. 2)"); // nothing gained
     }
 
     [Fact]
@@ -91,7 +104,7 @@ public class ViewsTests
     public static TheoryData<string, string, string> Commands()
     {
         var data = new TheoryData<string, string, string>();
-        foreach (var hero in new[] { "Thorin", "Elora", "Mira", "Thorin2", "Pip2", "Mira2" })
+        foreach (var hero in new[] { "Thorin", "Elora", "Mira", "Thorin2", "Pip2", "Mira2", "Mira3" })
             foreach (var distance in new[] { "au contact", "proche" })
                 foreach (var command in Fight(distance, hero).View.Commands.SelectMany(g => g.Commands))
                     data.Add(hero, distance, command.Command);
