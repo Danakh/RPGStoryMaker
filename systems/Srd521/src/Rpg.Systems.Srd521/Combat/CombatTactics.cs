@@ -48,6 +48,11 @@ public static class CombatTactics
     private static void AttackAsBestAsPossible(Fight fight)
     {
         var pc = fight.Player;
+        // Ranger: Hunter's Mark on the nearest enemy (Bonus Action).
+        if (!pc.BonusActionUsed && !fight.HasEffect("hunters-mark")
+            && fight.Enemies.Where(e => !e.Dead).OrderBy(e => e.Range).ThenBy(e => e.HitPoints).FirstOrDefault() is { } prey
+            && fight.CombatSpells().Any(s => s.Spell.Id == "hunters-mark") && fight.CanCast("hunters-mark", prey.Id) is null)
+            fight.CastSpell("hunters-mark", prey.Id);
         // Barbarian: Rage first, then Reckless Attack while not Bloodied.
         if (fight.CanRage() is null)
             fight.Rage();

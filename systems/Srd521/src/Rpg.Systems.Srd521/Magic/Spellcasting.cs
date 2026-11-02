@@ -45,10 +45,10 @@ public static class Spellcasting
     /// <summary>Spells whose effect lasts and is tracked on the sheet once cast.</summary>
     public static readonly IReadOnlySet<string> LastingEffects = new HashSet<string>
         { "bless", "shield-of-faith", "mage-armor", "guidance", "resistance", "sanctuary", "shillelagh", "aid", "invisibility", "spiritual-weapon", "spirit-guardians", "haste",
-          "divine-favor", "heroism", "protection-from-evil-and-good", "magic-weapon" };
+          "divine-favor", "heroism", "protection-from-evil-and-good", "magic-weapon", "hunters-mark", "barkskin", "longstrider", "pass-without-trace" };
 
     /// <summary>Lasting effects that survive a Short Rest and the end of a fight (Mage Armor, Aid: 8 hours).</summary>
-    public static readonly IReadOnlySet<string> LongEffects = new HashSet<string> { "mage-armor", "aid", "magic-weapon" };
+    public static readonly IReadOnlySet<string> LongEffects = new HashSet<string> { "mage-armor", "aid", "magic-weapon", "barkskin", "longstrider" };
 
     /// <summary>Aid: Hit Point maximum and current Hit Points increased by 5 with a level 2 slot (5 more per slot level above).</summary>
     public const int AidHitPoints = 5;
@@ -72,7 +72,7 @@ public static class Spellcasting
     {
         SpellSpecialEffect special when LastingEffects.Contains(special.Id) => spell.Id,
         SpellAttackEffect { Rider: "spiritualWeapon" or "vampiricTouch" } => spell.Id,
-        SpellSmiteEffect { Rider: "shining" } => spell.Id,
+        SpellSmiteEffect { Rider: "shining" or "ensnaring" } => spell.Id,
         _ => null,
     };
 

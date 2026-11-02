@@ -461,6 +461,7 @@ public sealed partial class Fight
         if (option.Light)
             c.LightAttackItemId ??= option.ItemId;
         ResolveAttack(c, option, target, AttackKind.Normal);
+        HordeBreaker(c, option, target);
         CheckOutcome();
     }
 
@@ -985,6 +986,7 @@ public sealed partial class Fight
         Opportunity,
         LightExtra,
         Cleave,
+        HordeBreaker,
     }
 
     private void OpportunityAttack(Combatant attacker, Combatant target)
@@ -1117,6 +1119,7 @@ public sealed partial class Fight
             AttackKind.Opportunity => new LocalizedText(" (attaque d’Opportunité)", " (Opportunity Attack)"),
             AttackKind.LightExtra => new LocalizedText(" (attaque supplémentaire, Légère)", " (extra attack, Light)"),
             AttackKind.Cleave => LocalizedText.Create(l => $" ({RulesText.Name(WeaponMastery.Cleave)[l]})"),
+            AttackKind.HordeBreaker => new LocalizedText(" (Briseur de hordes)", " (Horde Breaker)"),
             _ => LocalizedText.Empty,
         };
         var outcome = !hit ? new LocalizedText("raté", "miss") : critical ? new("Coup critique !", "Critical Hit!") : new("touché", "hit");
@@ -1229,12 +1232,15 @@ public sealed partial class Fight
             parts.Add(LocalizedText.Create(l => $"÷ 2 ({dodge[l]})"));
         }
         var detail = LocalizedText.Create(l => string.Join(" ", parts.Select(p => p[l])));
+        bool wasHurt = target.HitPoints < target.MaxHitPoints;
         int dealt = Damage(attacker, option, target, total, option.DamageType, critical, detail);
 
         if (cunning is not null)
             ApplyCunningStrike(attacker, target, cunning);
         if (attacker.IsPlayer && !target.Dead && option.SpellId is null)
-            ExtraWeaponDamage(attacker, option, target, critical);
+            ExtraWeaponDamage(attacker, option, target, critical, wasHurt);
+        if (attacker.IsPlayer && !target.Dead)
+            HuntersMarkDamage(attacker, target, critical);
         // Remarkable Athlete: a free move right after a Critical Hit.
         if (critical && attacker.IsPlayer && option.SpellId is null && Stats().RemarkableAthleteSource is { } athlete && !attacker.IsDown)
             FreeMove(attacker, athlete);

@@ -71,6 +71,8 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(FrenzyGrant), "frenzy")]
 [JsonDerivedType(typeof(LayOnHandsGrant), "layOnHands")]
 [JsonDerivedType(typeof(ChannelDivinityEffectGrant), "channelDivinityEffect")]
+[JsonDerivedType(typeof(ColossusSlayerGrant), "colossusSlayer")]
+[JsonDerivedType(typeof(HordeBreakerGrant), "hordeBreaker")]
 public abstract record Grant;
 
 public sealed record SkillProficiencyGrant(IReadOnlyList<Skill> Skills) : Grant;
@@ -170,6 +172,12 @@ public sealed record ChannelDivinityGrant(int Uses, int ShortRestRecovery = 1, I
 /// <summary>One more Channel Divinity effect (Oath of Devotion: "sacredWeapon").</summary>
 public sealed record ChannelDivinityEffectGrant(string Effect) : Grant;
 
+/// <summary>Hunter's Prey, Colossus Slayer: once per turn, a weapon hit deals 1d8 more to a creature missing Hit Points.</summary>
+public sealed record ColossusSlayerGrant : Grant;
+
+/// <summary>Hunter's Prey, Horde Breaker: once per turn, after a weapon attack, another attack with it against a different creature next to the target.</summary>
+public sealed record HordeBreakerGrant : Grant;
+
 /// <summary>Paladin Lay On Hands: a pool of <see cref="PerLevel"/> × the level Hit Points, refilled by a Long Rest.</summary>
 public sealed record LayOnHandsGrant(int PerLevel = 5) : Grant;
 
@@ -190,7 +198,11 @@ public sealed record DiscipleOfLifeGrant : Grant;
 /// <see cref="Level"/>; a spell already known is not added twice.
 /// </summary>
 /// <param name="FreeCast">Each spell can also be cast once per Long Rest without a spell slot (Paladin's Smite, Faithful Steed).</param>
-public sealed record AlwaysPreparedSpellsGrant(string List, IReadOnlyList<string> Spells, int Level = 0, bool FreeCast = false) : Grant;
+/// <param name="FreeCastsByLevel">Casts without a spell slot per Long Rest by character level, instead of one (Ranger's Favored Enemy).</param>
+public sealed record AlwaysPreparedSpellsGrant(string List, IReadOnlyList<string> Spells, int Level = 0, bool FreeCast = false, IReadOnlyList<int>? FreeCastsByLevel = null) : Grant
+{
+    public int FreeCastsAt(int level) => FreeCastsByLevel is { Count: > 0 } table ? table[Math.Clamp(level, 1, table.Count) - 1] : FreeCast ? 1 : 0;
+}
 
 /// <summary>Life Domain Preserve Life: a Channel Divinity use restores 5 × the Cleric level in Hit Points to Bloodied creatures, up to half their maximum.</summary>
 public sealed record PreserveLifeGrant : Grant;

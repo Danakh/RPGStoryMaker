@@ -27,7 +27,7 @@ public sealed partial class Fight
     {
         SpellAttackEffect or SpellMissilesEffect or SpellRaysEffect => true,
         SpellSaveEffect save => save.Area != SpellArea.Melee,
-        SpellSpecialEffect { Id: "command" or "sleep" } => true,
+        SpellSpecialEffect { Id: "command" or "sleep" or "hunters-mark" } => true,
         _ => false,
     };
 
@@ -133,6 +133,11 @@ public sealed partial class Fight
     /// </summary>
     public void CastSpell(string spellId, string? targetId = null, int? slotLevel = null)
     {
+        if (slotLevel is null && Spellcasting.Find(_catalog, spellId) is { } moved && MovesHuntersMark(moved))
+        {
+            MoveHuntersMark(moved, targetId);
+            return;
+        }
         var (plan, target) = PrepareCast(spellId, targetId, slotLevel);
         var pc = Current;
         var spell = plan.Spell.Spell;
@@ -465,6 +470,23 @@ public sealed partial class Fight
                 Say(Line("Invisible (Concentration) ; le sort prend fin après un jet d’attaque, des dégâts infligés ou un autre sort.",
                     "Invisible (Concentration); the spell ends after an attack roll, dealing damage or casting another spell."));
                 break;
+            case "hunters-mark":
+                foreach (var enemy in Enemies)
+                    enemy.Marked = false;
+                target!.Marked = true;
+                Say(LocalizedText.Create(l => $"  {spell.Name[l]}{l.Pick(" : ", ": ")}" + l.Pick($"+1d6 dégâts de force quand vous touchez {target.Name[l]} (Concentration) ; si la cible tombe, la marque se déplace par une action Bonus.",
+                    $"+1d6 Force damage when you hit {target.Name[l]} (Concentration); if the target drops, the mark moves as a Bonus Action.")));
+                break;
+            case "barkskin":
+                Say(Line("la CA ne peut pas être inférieure à 17 (1 heure).", "the AC can’t be lower than 17 (1 hour)."));
+                break;
+            case "longstrider":
+                pc.MovementLeft += 10;
+                Say(Line($"Vitesse +{RulesText.Distance(10, Language.French)} (1 heure).", $"Speed +{RulesText.Distance(10, Language.English)} (1 hour)."));
+                break;
+            case "pass-without-trace":
+                Say(Line("+10 aux tests de Dextérité (Discrétion) (Concentration).", "+10 to Dexterity (Stealth) checks (Concentration)."));
+                break;
             case "divine-favor":
                 Say(Line("+1d4 dégâts radiants aux attaques avec une arme qui touchent (1 minute).", "+1d4 Radiant damage on weapon hits (1 minute)."));
                 break;
@@ -567,6 +589,8 @@ public sealed partial class Fight
             enemy.SpellConditions = [];
             enemy.HoldDc = 0;
             enemy.Shining = false;
+            enemy.Marked = false;
+            enemy.EnsnaredDice = null;
             if (enemy.SleepStage > 0)
                 WakeUp(enemy);
         }

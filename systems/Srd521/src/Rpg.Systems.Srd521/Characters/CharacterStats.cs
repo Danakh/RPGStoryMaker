@@ -151,6 +151,10 @@ public sealed class CharacterStats
     /// <summary>Reckless Attack (Barbarian level 2).</summary>
     public LocalizedText? RecklessAttackSource { get; internal set; }
 
+    /// <summary>Hunter's Prey options (Hunter).</summary>
+    public LocalizedText? ColossusSlayerSource { get; internal set; }
+    public LocalizedText? HordeBreakerSource { get; internal set; }
+
     /// <summary>Frenzy (Path of the Berserker).</summary>
     public LocalizedText? FrenzySource { get; internal set; }
 
@@ -256,6 +260,8 @@ public sealed class CharacterStats
 
                 if (skill == Skill.Stealth && EquippedArmor is { StealthDisadvantage: true } noisy)
                     setup.AddAdvantage(noisy.Name, RollMode.Disadvantage);
+                if (skill == Skill.Stealth && Sheet.ActiveSpells.Contains("pass-without-trace"))
+                    setup.AddModifier(new("Passage sans trace", "Pass without Trace"), 10);
                 if (skill == Skill.Athletics && spec.Ability == Ability.Strength && RemarkableAthleteSource is { } athlete)
                     setup.AddAdvantage(athlete, RollMode.Advantage);
                 break;

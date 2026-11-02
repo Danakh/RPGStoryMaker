@@ -2322,5 +2322,511 @@
       "en": "You touch a creature and end the Poisoned condition on it. For the duration, the target has Advantage on saving throws to avoid or end the Poisoned condition, and it has Resistance to Poison damage.",
       "fr": "Vous touchez physiquement une créature pour mettre fin sur elle à l’état Empoisonné. Pour toute la durée, la cible a l’Avantage aux jets de sauvegarde pour éviter l’état Empoisonné ou y mettre fin, et bénéficie de la Résistance aux dégâts de poison."
     }
+  },
+  {
+    "id": "alarm",
+    "name": {
+      "en": "Alarm",
+      "fr": "Alarme"
+    },
+    "level": 1,
+    "school": "abjuration",
+    "castingTime": "minute",
+    "ritual": true,
+    "rangeFeet": 30,
+    "components": "V, S, M",
+    "material": {
+      "en": "a bell and silver wire",
+      "fr": "une cloche et du fil d’argent"
+    },
+    "duration": {
+      "en": "8 hours",
+      "fr": "8 heures"
+    },
+    "lists": [
+      "ranger",
+      "wizard"
+    ],
+    "description": {
+      "en": "You set an alarm against intrusion. Choose a door, a window, or an area within range that is no larger than a 20-foot Cube. Until the spell ends, an alarm alerts you whenever a creature touches or enters the warded area. When you cast the spell, you can designate creatures that won’t set off the alarm. You also choose whether the alarm is audible or mental: Audible Alarm. The alarm produces the sound of a handbell for 10 seconds within 60 feet of the warded area. Mental Alarm. You are alerted by a mental ping if you are within 1 mile of the warded area. This ping awakens you if you’re asleep.",
+      "fr": "Vous disposez une alarme contre les intrus. Choisissez une porte, une fenêtre ou une zone à portée dont la taille n’excède pas un Cube de 6 m. Jusqu’à la fin du sort, vous êtes alerté chaque fois qu’une créature touche la zone protégée ou y pénètre. À l’incantation du sort, vous pouvez désigner des créatures qui ne déclencheront pas l’alarme. Vous choisissez également si l’alarme est mentale ou sonore : Alarme mentale. L’alarme vous alerte par un signal psychique, à condition que vous soyez dans un rayon de 1,5 km de la zone protégée. Si vous dormez, ce signal vous réveille. Alarme sonore. L’alarme produit le même son qu’une clochette, pendant 10 secondes, audible sur un rayon de 18 m de la zone protégée."
+    }
+  },
+  {
+    "id": "animal-friendship",
+    "name": {
+      "en": "Animal Friendship",
+      "fr": "Amitié avec les animaux"
+    },
+    "level": 1,
+    "school": "enchantment",
+    "castingTime": "action",
+    "rangeFeet": 30,
+    "components": "V, S, M",
+    "material": {
+      "en": "a morsel of food",
+      "fr": "un peu de nourriture"
+    },
+    "duration": {
+      "en": "24 hours",
+      "fr": "24 heures"
+    },
+    "lists": [
+      "bard",
+      "druid",
+      "ranger"
+    ],
+    "description": {
+      "en": "Target a Beast that you can see within range. The target must succeed on a Wisdom saving throw or have the Charmed condition for the duration. If you or one of your allies deals damage to the target, the spells ends. Using a Higher-Level Spell Slot. You can target one additional Beast for each spell slot level above 1.",
+      "fr": "Ciblez une Bête que vous voyez à portée. La cible doit réussir un jet de sauvegarde de Sagesse sous peine de subir l’état Charmé pour toute la durée du sort. Si vous ou l’un de vos alliés infligez des dégâts à la cible, le sort prend fin. Emplacement de niveau supérieur. Vous pouvez affecter une Bête supplémentaire par niveau d’emplacement au-delà du 1er."
+    }
+  },
+  {
+    "id": "ensnaring-strike",
+    "name": {
+      "en": "Ensnaring Strike",
+      "fr": "Frappe piégeuse"
+    },
+    "level": 1,
+    "school": "conjuration",
+    "castingTime": "bonusAction",
+    "components": "V",
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "ranger"
+    ],
+    "description": {
+      "en": "Casting Time: Bonus Action, which you take immediately after hitting a creature with a weapon. As you hit the target, grasping vines appear on it, and it makes a Strength saving throw. A Large or larger creature has Advantage on this save. On a failed save, the target has the Restrained condition until the spell ends. On a successful save, the vines shrivel away, and the spell ends. While Restrained, the target takes 1d6 Piercing damage at the start of each of its turns. The target or a creature within reach of it can take an action to make a Strength (Athletics) check against your spell save DC. On a success, the spell ends. Using a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot level above 1.",
+      "fr": "Temps d’incantation : action Bonus, que vous entreprenez aussitôt après avoir touché une créature avec une arme. Alors que vous touchez la cible, des plantes grimpantes se matérialisent sur elle et elle effectue un jet de sauvegarde de Force. Si la créature est de taille G ou supérieure, elle a l’Avantage au jet. En cas d’échec, elle subit l’état Entravé jusqu’à la fin du sort. En cas de réussite, les plantes disparaissent en se flétrissant et le sort prend fin. Tant qu’elle est Entravée, la cible subit 1d6 dégâts perforants au début de chacun de ses tours. La cible ou une créature à portée d’allonge de celle-ci peut entreprendre une action pour effectuer un test de Force (Athlétisme) contre votre DD de sauvegarde des sorts. En cas de réussite, le sort prend fin. Emplacement de niveau supérieur. Les dégâts augmentent de 1d6 par niveau d’emplacement au-delà du 1er."
+    },
+    "upcast": { "dice": "1d6" },
+    "effect": {
+      "type": "smite",
+      "damage": "1d6",
+      "damageType": "piercing",
+      "rider": "ensnaring",
+      "anyWeapon": true
+    }
+  },
+  {
+    "id": "fog-cloud",
+    "name": {
+      "en": "Fog Cloud",
+      "fr": "Nappe de brouillard"
+    },
+    "level": 1,
+    "school": "conjuration",
+    "castingTime": "action",
+    "rangeFeet": 120,
+    "components": "V, S",
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 hour",
+      "fr": "Concentration, jusqu’à 1 heure"
+    },
+    "lists": [
+      "druid",
+      "ranger",
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "You create a 20-foot-radius Sphere of fog centered on a point within range. The Sphere is Heavily Obscured. It lasts for the duration or until a strong wind (such as one created by Gust of Wind) disperses it. Using a Higher-Level Spell Slot. The fog’s radius increases by 20 feet for each spell slot level above 1.",
+      "fr": "Vous créez une Sphère de 6 m de rayon constituée de brouillard, centrée sur un point à portée. La Sphère présente une Visibilité nulle. Elle persiste pour toute la durée, à moins qu’un vent fort (comme celui engendré par bourrasque) la disperse. Emplacement de niveau supérieur. Le rayon du brouillard augmente de 6 m par niveau d’emplacement au-delà du 1er."
+    }
+  },
+  {
+    "id": "hunters-mark",
+    "name": {
+      "en": "Hunter’s Mark",
+      "fr": "Marque du chasseur"
+    },
+    "level": 1,
+    "school": "divination",
+    "castingTime": "bonusAction",
+    "rangeFeet": 90,
+    "components": "V",
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 hour",
+      "fr": "Concentration, jusqu’à 1 heure"
+    },
+    "lists": [
+      "ranger"
+    ],
+    "description": {
+      "en": "You magically mark one creature you can see within range as your quarry. Until the spell ends, you deal an extra 1d6 Force damage to the target whenever you hit it with an attack roll. You also have Advantage on any Wisdom (Perception or Survival) check you make to find it. If the target drops to 0 Hit Points before this spell ends, you can take a Bonus Action to move the mark to a new creature you can see within range. Using a Higher-Level Spell Slot. Your Concentration can last longer with a spell slot of level 3–4 (up to 8 hours) or 5+ (up to 24 hours).",
+      "fr": "Vous désignez magiquement une créature que vous voyez à portée comme votre proie. Jusqu’à la fin du sort, vous infligez 1d6 dégâts de force à la cible chaque fois que vous la touchez avec un jet d’attaque. Vous avez aussi l’Avantage aux tests de Sagesse (Perception ou Survie) visant à la trouver. Si la cible tombe à 0 point de vie avant la fin du sort, vous pouvez par une action Bonus déplacer la marque vers une autre créature que vous voyez à portée. Emplacement de niveau supérieur. Votre Concentration peut persister plus longtemps avec un emplacement du 3e ou 4e niveau (jusqu’à 8 heures), ou du 5e et supérieur (24 heures)."
+    },
+    "effect": {
+      "type": "special",
+      "id": "hunters-mark"
+    }
+  },
+  {
+    "id": "jump",
+    "name": {
+      "en": "Jump",
+      "fr": "Saut"
+    },
+    "level": 1,
+    "school": "transmutation",
+    "castingTime": "bonusAction",
+    "rangeFeet": 0,
+    "components": "V, S, M",
+    "material": {
+      "en": "a grasshopper’s hind leg",
+      "fr": "une patte arrière de sauterelle"
+    },
+    "duration": {
+      "en": "1 minute",
+      "fr": "1 minute"
+    },
+    "lists": [
+      "druid",
+      "ranger",
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "You touch a willing creature. Once on each of its turns until the spell ends, that creature can jump up to 30 feet by spending 10 feet of movement. Using a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 1.",
+      "fr": "Vous touchez une créature consentante. Une fois à chacun de ses tours jusqu’à la fin du sort, la créature peut sauter d’un maximum de 9 m en dépensant 3 m de déplacement. Emplacement de niveau supérieur. Vous pouvez cibler une créature supplémentaire par niveau d’emplacement au-delà du 1er."
+    }
+  },
+  {
+    "id": "longstrider",
+    "name": {
+      "en": "Longstrider",
+      "fr": "Grande foulée"
+    },
+    "level": 1,
+    "school": "transmutation",
+    "castingTime": "action",
+    "rangeFeet": 0,
+    "components": "V, S, M",
+    "material": {
+      "en": "a pinch of dirt",
+      "fr": "une pincée de terre"
+    },
+    "duration": {
+      "en": "1 hour",
+      "fr": "1 heure"
+    },
+    "lists": [
+      "bard",
+      "druid",
+      "ranger",
+      "wizard"
+    ],
+    "description": {
+      "en": "You touch a creature. The target’s Speed increases by 10 feet until the spell ends. Using a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 1.",
+      "fr": "Vous touchez une créature. La Vitesse de la cible augmente de 3 m jusqu’à la fin du sort. Emplacement de niveau supérieur. Vous pouvez cibler une créature supplémentaire par niveau d’emplacement au-delà du 1er."
+    },
+    "upcast": { "targets": 1 },
+    "effect": {
+      "type": "special",
+      "id": "longstrider"
+    }
+  },
+  {
+    "id": "speak-with-animals",
+    "name": {
+      "en": "Speak with Animals",
+      "fr": "Communication avec les animaux"
+    },
+    "level": 1,
+    "school": "divination",
+    "castingTime": "action",
+    "ritual": true,
+    "components": "V, S",
+    "duration": {
+      "en": "10 minutes",
+      "fr": "10 minutes"
+    },
+    "lists": [
+      "bard",
+      "druid",
+      "ranger",
+      "warlock"
+    ],
+    "description": {
+      "en": "For the duration, you can comprehend and verbally communicate with Beasts, and you can use any of the Influence action’s skill options with them. Most Beasts have little to say about topics that don’t pertain to survival or companionship, but at minimum, a Beast can give you information about nearby locations and monsters, including whatever it has perceived within the past day.",
+      "fr": "Pour toute la durée, vous avez la faculté de comprendre les Bêtes et de communiquer verbalement avec elles, et toutes les options de compétence de l’action Influence vous sont accessibles avec elles. La plupart des Bêtes ont peu à dire au-delà des sujets de survie et d’affection, mais toutes sont capables de vous informer sur les environs et les monstres locaux, notamment ce qu’elles ont perçu au cours de la dernière journée."
+    }
+  },
+  {
+    "id": "animal-messenger",
+    "name": {
+      "en": "Animal Messenger",
+      "fr": "Messager animal"
+    },
+    "level": 2,
+    "school": "enchantment",
+    "castingTime": "action",
+    "ritual": true,
+    "rangeFeet": 30,
+    "components": "V, S, M",
+    "material": {
+      "en": "a morsel of food",
+      "fr": "un peu de nourriture"
+    },
+    "duration": {
+      "en": "24 hours",
+      "fr": "24 heures"
+    },
+    "lists": [
+      "bard",
+      "druid",
+      "ranger"
+    ],
+    "description": {
+      "en": "A Tiny Beast of your choice that you can see within range must succeed on a Charisma saving throw, or it attempts to deliver a message for you (if the target’s Challenge Rating isn’t 0, it automatically succeeds). You specify a location you have visited and a recipient who matches a general description, such as “a person dressed in the uniform of the town guard” or “a red-haired dwarf wearing a pointed hat.” You also communicate a message of up to twenty-five words. The Beast travels for the duration toward the specified location, covering about 25 miles per 24 hours or 50 miles if the Beast can fly. When the Beast arrives, it delivers your message to the creature that you described, mimicking your communication. If the Beast doesn’t reach its destination before the spell ends, the message is lost, and the Beast returns to where you cast the spell. Using a Higher-Level Spell Slot. The spell’s duration increases by 48 hours for each spell slot level above 2.",
+      "fr": "La Bête de taille TP de votre choix parmi celles que vous voyez à portée doit réussir un jet de sauvegarde de Charisme, sans quoi elle s’efforce de livrer le message que vous lui confiez (si son facteur de puissance n’est pas 0, elle réussit automatiquement). Vous spécifiez un lieu que vous avez déjà visité et un destinataire qui correspond à une description générale, tel que « une personne vêtue de l’uniforme du guet » ou « un nain roux coiffé d’un chapeau pointu. » Vous lui communiquez de plus un message limité à vingt-cinq mots. La Bête voyage vers le lieu spécifié tant que le sort est actif, ce qui lui permet de parcourir 75 km en 24 heures dans le cas d’un animal volant, 37,5 km sinon. Quand la Bête arrive à destination, elle livre votre message à la créature décrite, en imitant votre manière de communiquer. Si elle ne parvient pas à destination avant la fin du sort, le message est perdu et la Bête revient à l’endroit de l’incantation. Emplacement de niveau supérieur. La durée augmente de 48 heures par niveau d’emplacement au-delà du 2e."
+    }
+  },
+  {
+    "id": "barkskin",
+    "name": {
+      "en": "Barkskin",
+      "fr": "Peau d’écorce"
+    },
+    "level": 2,
+    "school": "transmutation",
+    "castingTime": "bonusAction",
+    "rangeFeet": 0,
+    "components": "V, S, M",
+    "material": {
+      "en": "a handful of bark",
+      "fr": "une poignée d’écorce"
+    },
+    "duration": {
+      "en": "1 hour",
+      "fr": "1 heure"
+    },
+    "lists": [
+      "druid",
+      "ranger"
+    ],
+    "description": {
+      "en": "You touch a willing creature. Until the spell ends, the target’s skin assumes a bark-like appearance, and the target has an Armor Class of 17 if its AC is lower than that.",
+      "fr": "Vous touchez une créature consentante. Jusqu’à la fin du sort, la peau de la cible adopte un aspect d’écorce et sa classe d’armure passe à 17 si elle est inférieure à cette valeur."
+    },
+    "upcast": { "targets": 1 },
+    "effect": {
+      "type": "special",
+      "id": "barkskin"
+    }
+  },
+  {
+    "id": "darkvision",
+    "name": {
+      "en": "Darkvision",
+      "fr": "Vision dans le noir"
+    },
+    "level": 2,
+    "school": "transmutation",
+    "castingTime": "action",
+    "rangeFeet": 0,
+    "components": "V, S, M",
+    "material": {
+      "en": "a dried carrot",
+      "fr": "une carotte séchée"
+    },
+    "duration": {
+      "en": "8 hours",
+      "fr": "8 heures"
+    },
+    "lists": [
+      "druid",
+      "ranger",
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "For the duration, a willing creature you touch has Darkvision with a range of 150 feet.",
+      "fr": "Pour toute la durée, une créature consentante que vous touchez physiquement acquiert la Vision dans le noir sur 45 m."
+    }
+  },
+  {
+    "id": "enhance-ability",
+    "name": {
+      "en": "Enhance Ability",
+      "fr": "Amélioration de caractéristique"
+    },
+    "level": 2,
+    "school": "transmutation",
+    "castingTime": "action",
+    "rangeFeet": 0,
+    "components": "V, S, M",
+    "material": {
+      "en": "fur or a feather",
+      "fr": "une plume ou une touffe de fourrure"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 hour",
+      "fr": "Concentration, jusqu’à 1 heure"
+    },
+    "lists": [
+      "bard",
+      "cleric",
+      "druid",
+      "ranger",
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "You touch a creature and choose Strength, Dexterity, Intelligence, Wisdom, or Charisma. For the duration, the target has Advantage on ability checks using the chosen ability. Using a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 2. You can choose a different ability for each target.",
+      "fr": "Vous touchez physiquement une créature et choisissez entre Force, Dextérité, Intelligence, Sagesse et Charisme. Pour toute la durée, la cible a l’Avantage aux tests de caractéristique associés à la caractéristique retenue. Emplacement de niveau supérieur. Vous pouvez cibler une créature supplémentaire par niveau d’emplacement au-delà du 2e. Vous pouvez opter pour une caractéristique différente pour chaque cible."
+    }
+  },
+  {
+    "id": "find-traps",
+    "name": {
+      "en": "Find Traps",
+      "fr": "Détection des pièges"
+    },
+    "level": 2,
+    "school": "divination",
+    "castingTime": "action",
+    "rangeFeet": 120,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "cleric",
+      "druid",
+      "ranger"
+    ],
+    "description": {
+      "en": "You sense any trap within range that is within line of sight. A trap, for the purpose of this spell, includes any object or mechanism that was created to cause damage or other danger. Thus, the spell would sense the Alarm or Glyph of Warding spell or a mechanical pit trap, but it wouldn’t reveal a natural weakness in the floor, an unstable ceiling, or a hidden sinkhole. This spell reveals that a trap is present but not its location. You do learn the general nature of the danger posed by a trap you sense.",
+      "fr": "Vous percevez la présence de tout piège à la fois à portée et dans votre champ de vision. Un piège, dans le cadre de ce sort, correspond à tout objet ou mécanisme conçu pour infliger des dégâts ou présenter un danger. Dans ces conditions, ce sort peut percevoir le sort alarme, un glyphe de garde ou une fosse qui s’ouvre mécaniquement, mais il ne révèle pas l’usure d’un plancher, l’instabilité d’un plafond ou un gouffre naturel caché par l’environnement. Le sort se contente de révéler la présence d’un piège, pas son emplacement. Vous avez une notion de la nature du danger qu’il présente."
+    }
+  },
+  {
+    "id": "gust-of-wind",
+    "name": {
+      "en": "Gust of Wind",
+      "fr": "Bourrasque"
+    },
+    "level": 2,
+    "school": "evocation",
+    "castingTime": "action",
+    "components": "V, S, M",
+    "material": {
+      "en": "a legume seed",
+      "fr": "une graine de légumineuse"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "druid",
+      "ranger",
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "A Line of strong wind 60 feet long and 10 feet wide blasts from you in a direction you choose for the duration. Each creature in the Line must succeed on a Strength saving throw or be pushed 15 feet away from you in a direction following the Line. A creature that ends its turn in the Line must make the same save. Any creature in the Line must spend 2 feet of movement for every 1 foot it moves when moving closer to you. The gust disperses gas or vapor, and it extinguishes candles and similar unprotected flames in the area. It causes protected flames, such as those of lanterns, to dance wildly and has a 50 percent chance to extinguish them. As a Bonus Action on your later turns, you can change the direction in which the Line blasts from you.",
+      "fr": "Une Ligne de vent fort longue de 18 m et large de 3 m souffle depuis vous dans la direction de votre choix pour toute la durée. Toute créature prise dans la Ligne doit réussir un jet de sauvegarde de Force sous peine d’être repoussée de 4,50 m de vous selon la direction de la Ligne. Une créature qui termine son tour dans la Ligne est soumise au même JS. Toute créature prise dans la Ligne qui se déplace vers vous doit consacrer le double du déplacement normal pour toute distance parcourue. La bourrasque disperse les gaz et vapeurs, éteint les bougies et autres flammes exposées de la zone. Les flammes protégées, comme celles des lanternes, vacillent vigoureusement avec un risque de 50 % de s’éteindre. Par une action Bonus à vos tours suivants, vous pouvez changer la direction dans laquelle la Ligne jaillit de vous."
+    }
+  },
+  {
+    "id": "locate-animals-or-plants",
+    "name": {
+      "en": "Locate Animals or Plants",
+      "fr": "Localisation d’animaux ou de plantes"
+    },
+    "level": 2,
+    "school": "divination",
+    "castingTime": "action",
+    "ritual": true,
+    "components": "V, S, M",
+    "material": {
+      "en": "fur from a bloodhound",
+      "fr": "une touffe de poils de limier"
+    },
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "bard",
+      "druid",
+      "ranger"
+    ],
+    "description": {
+      "en": "Describe or name a specific kind of Beast, Plant creature, or nonmagical plant. You learn the direction and distance to the closest creature or plant of that kind within 5 miles, if any are present.",
+      "fr": "Décrivez ou nommez une sorte de créature de type Bête ou Plante, ou une plante non magique. Vous savez alors dans quelle direction et à quelle distance se trouve, le cas échéant, la créature ou la plante de cette sorte la plus proche dans un rayon de 7,5 km."
+    }
+  },
+  {
+    "id": "pass-without-trace",
+    "name": {
+      "en": "Pass without Trace",
+      "fr": "Passage sans trace"
+    },
+    "level": 2,
+    "school": "abjuration",
+    "castingTime": "action",
+    "components": "V, S, M",
+    "material": {
+      "en": "ashes from burned mistletoe",
+      "fr": "les cendres d’une feuille de gui calcinée"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 hour",
+      "fr": "Concentration, jusqu’à 1 heure"
+    },
+    "lists": [
+      "druid",
+      "ranger"
+    ],
+    "description": {
+      "en": "You radiate a concealing aura in a 30-foot Emanation for the duration. While in the aura, you and each creature you choose have a +10 bonus to Dexterity (Stealth) checks and leave no tracks.",
+      "fr": "Vous projetez pour toute la durée une aura de camouflage sous forme d’une Émanation de 9 m. Pour toute la durée, chaque créature que vous désignez dans un rayon de 9 m (y compris vous) bénéficie d’un bonus de +10 aux tests de Dextérité (Discrétion) et ne laisse pas de traces."
+    },
+    "effect": {
+      "type": "special",
+      "id": "pass-without-trace"
+    }
+  },
+  {
+    "id": "spike-growth",
+    "name": {
+      "en": "Spike Growth",
+      "fr": "Croissance d’épines"
+    },
+    "level": 2,
+    "school": "transmutation",
+    "castingTime": "action",
+    "rangeFeet": 150,
+    "components": "V, S, M",
+    "material": {
+      "en": "seven thorns",
+      "fr": "sept épines"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 10 minutes",
+      "fr": "Concentration, jusqu’à 10 minutes"
+    },
+    "lists": [
+      "druid",
+      "ranger"
+    ],
+    "description": {
+      "en": "The ground in a 20-foot-radius Sphere centered on a point within range sprouts hard spikes and thorns. The area becomes Difficult Terrain for the duration. When a creature moves into or within the area, it takes 2d4 Piercing damage for every 5 feet it travels. The transformation of the ground is camouflaged to look natural. Any creature that can’t see the area when the spell is cast must take a Search action and succeed on a Wisdom (Perception or Survival) check against your spell save DC to recognize the terrain as hazardous before entering it.",
+      "fr": "Le sol dans une Sphère de 6 m de rayon centrée sur un point à portée laisse émerger des pointes et épines coriaces. La zone devient un Terrain difficile pour toute la durée. Lorsqu’une créature pénètre dans la zone ou s’y déplace, elle subit 2d4 dégâts perforants par tranche de 1,50 m qu’elle y parcourt. La transformation du sol paraît naturelle. Toute créature qui ne voit pas la zone au moment de l’incantation doit entreprendre l’action Observation et réussir un test de Sagesse (Perception ou Survie) assorti de votre DD de sauvegarde des sorts pour reconnaître le danger avant de fouler ce sol."
+    }
   }
 ]

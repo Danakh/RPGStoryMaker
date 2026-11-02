@@ -112,7 +112,8 @@ public sealed record SpellRaysEffect(int Count, string Damage, DamageType Damage
 /// <summary>
 /// An effect with its own rules in the engine, by id: "bless", "shield-of-faith", "mage-armor", "shield", "guidance", "sanctuary",
 /// "shillelagh", "stabilize", "sleep", "command", "goodberry", "aid", "lesser-restoration", "invisibility", "misty-step",
-/// "spirit-guardians", "haste", "divine-favor", "heroism", "protection-from-evil-and-good", "magic-weapon".
+/// "spirit-guardians", "haste", "divine-favor", "heroism", "protection-from-evil-and-good", "magic-weapon",
+/// "hunters-mark", "barkskin", "longstrider", "pass-without-trace".
 /// </summary>
 public sealed record SpellSpecialEffect(string Id) : SpellEffect;
 
@@ -122,5 +123,8 @@ public sealed record SpellSpecialEffect(string Id) : SpellEffect;
 /// player prepares it, and it is cast on the next melee hit of the turn.
 /// </summary>
 /// <param name="Rider">"searing" (the damage again at the start of each of the target's turns until a Constitution save),
-/// "shining" (attack rolls against the target have Advantage, Concentration).</param>
-public sealed record SpellSmiteEffect(string Damage, DamageType DamageType, string? Rider = null, string? ExtraDamage = null, IReadOnlyList<string>? ExtraVsTypes = null) : SpellEffect;
+/// "shining" (attack rolls against the target have Advantage, Concentration), "ensnaring" (Strength save or Restrained, the damage
+/// again at the start of each of its turns while Restrained, Concentration).</param>
+/// <param name="AnyWeapon">After a hit with any weapon, ranged too (Ensnaring Strike); else Melee weapons and Unarmed Strikes.</param>
+public sealed record SpellSmiteEffect(string Damage, DamageType DamageType, string? Rider = null, string? ExtraDamage = null, IReadOnlyList<string>? ExtraVsTypes = null,
+    bool AnyWeapon = false) : SpellEffect;

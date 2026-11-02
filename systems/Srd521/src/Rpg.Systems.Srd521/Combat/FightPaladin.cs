@@ -31,11 +31,19 @@ public sealed partial class Fight
     }
 
     /// <summary>After a weapon hit of the player character: the prepared smite (melee only) and Divine Favor.</summary>
-    private void ExtraWeaponDamage(Combatant pc, AttackOption option, Combatant target, bool critical)
+    /// <param name="wasHurt">The target was missing Hit Points before the hit (Colossus Slayer).</param>
+    private void ExtraWeaponDamage(Combatant pc, AttackOption option, Combatant target, bool critical, bool wasHurt)
     {
-        if (option.Melee && pc.PendingSmite is { } smiteId && !pc.BonusActionUsed && _catalog.Spells.TryGetValue(smiteId, out var spell)
-            && spell.Effect is SpellSmiteEffect smite)
+        if (pc.PendingSmite is { } smiteId && !pc.BonusActionUsed && _catalog.Spells.TryGetValue(smiteId, out var spell)
+            && spell.Effect is SpellSmiteEffect smite && (option.Melee || (smite.AnyWeapon && option.ItemId is not null)))
             Smite(pc, spell, smite, target, critical);
+        // Colossus Slayer: once per turn, 1d8 more against a creature already missing Hit Points.
+        if (!target.Dead && wasHurt && option.ItemId is not null && pc.ColossusTurn != _turnCounter && Stats().ColossusSlayerSource is { } colossus)
+        {
+            pc.ColossusTurn = _turnCounter;
+            var (extra, extraText) = RollDamage(DiceExpression.Parse("1d8"), critical, greatWeapon: false);
+            Damage(pc, option, target, extra, option.DamageType, critical, LocalizedText.Create(l => $"{colossus[l]} {extraText}"));
+        }
         if (!target.Dead && HasEffect("divine-favor") && option.ItemId is not null && _catalog.Spells.TryGetValue("divine-favor", out var favor))
         {
             var (value, text) = RollDamage(DiceExpression.Parse("1d4"), critical, greatWeapon: false);
@@ -86,6 +94,18 @@ public sealed partial class Fight
                 Say(LocalizedText.Create(l => l.Pick($"  {target.Name[l]} brûle : {target.SearingDice} dégâts de feu au début de chacun de ses tours, jusqu’à un JS de Constitution réussi.",
                     $"  {target.Name[l]} burns: {target.SearingDice} Fire damage at the start of each of its turns, until a successful Constitution save.")));
                 break;
+            case "ensnaring":
+            {
+                int dc = Stats().SpellSaveDc(plan.Spell.Ability);
+                var save = RollSave(target, Ability.Strength, dc, Condition.Restrained);
+                Say(LocalizedText.Create(l => "  " + D20TestText.Describe(save, SaveLabel(target, Ability.Strength))[l] + $" ({spell.Name[l]})"));
+                if (save.Success == true)
+                    break;
+                Inflict(target, Condition.Restrained, spell.Name);
+                target.SpellConditions = [.. target.SpellConditions, nameof(Condition.Restrained)];
+                target.EnsnaredDice = plan.Dice(smite.Damage);
+                break;
+            }
             case "shining":
                 target.Shining = true;
                 Say(LocalizedText.Create(l => l.Pick($"  {target.Name[l]} émet une Lumière vive : les jets d’attaque contre lui ont l’Avantage (Concentration).",
@@ -114,6 +134,54 @@ public sealed partial class Fight
         }
         if (c.IsPlayer && HasEffect("heroism"))
             Heroism(c);
+        if (c.EnsnaredDice is { } ensnared && !c.Dead && c.Conditions.Has(Condition.Restrained) && _catalog.Spells.TryGetValue("ensnaring-strike", out var vines))
+        {
+            var (value, text) = RollDamage(DiceExpression.Parse(ensnared), critical: false, greatWeapon: false);
+            Damage(Player, SpellSource(vines, DamageType.Piercing), c, value, DamageType.Piercing, critical: false, LocalizedText.Create(l => $"{vines.Name[l]} {text}"));
+        }
+    }
+
+    // ───────────── Ranger ─────────────
+
+    /// <summary>Hunter's Mark: 1d6 Force damage more when the player character hits the marked creature with an attack roll.</summary>
+    private void HuntersMarkDamage(Combatant pc, Combatant target, bool critical)
+    {
+        if (!target.Marked || !HasEffect("hunters-mark") || !_catalog.Spells.TryGetValue("hunters-mark", out var mark))
+            return;
+        var (value, text) = RollDamage(DiceExpression.Parse("1d6"), critical, greatWeapon: false);
+        Damage(pc, SpellSource(mark, DamageType.Force), target, value, DamageType.Force, critical, LocalizedText.Create(l => $"{mark.Name[l]} {text}"));
+    }
+
+    /// <summary>Whether casting Hunter's Mark now only moves the mark (the spell lasts, the marked creature is down): a Bonus Action, no spell slot.</summary>
+    private bool MovesHuntersMark(SpellDefinition spell) =>
+        spell.Effect is SpellSpecialEffect { Id: "hunters-mark" } && HasEffect(spell.Id) && !Enemies.Any(e => e.Marked && !e.Dead);
+
+    private void MoveHuntersMark(SpellDefinition spell, string? targetId)
+    {
+        EnsureCanAct();
+        var pc = Current;
+        if (pc.BonusActionUsed)
+            throw new LocalizedException("L’action Bonus de ce tour est déjà utilisée.", "This turn’s Bonus Action is already used.");
+        var target = Find(targetId ?? throw new LocalizedException("Précisez l’adversaire visé (numéro).", "Specify the targeted enemy (number)."));
+        if (target.Dead || target.IsPlayer)
+            throw new LocalizedException("Cible invalide.", "Invalid target.");
+        pc.BonusActionUsed = true;
+        foreach (var enemy in Enemies)
+            enemy.Marked = false;
+        target.Marked = true;
+        Say(LocalizedText.Create(l => l.Pick($"{pc.Name[l]} déplace sa {spell.Name[l]} sur {target.Name[l]} (action Bonus).", $"{pc.Name[l]} moves their {spell.Name[l]} to {target.Name[l]} (Bonus Action).")));
+    }
+
+    /// <summary>Horde Breaker: once per turn, after a weapon attack, the same weapon against another creature at the target's distance.</summary>
+    private void HordeBreaker(Combatant pc, AttackOption option, Combatant target)
+    {
+        if (!pc.IsPlayer || option.ItemId is null || pc.HordeTurn == _turnCounter || IsOver || pc.IsDown || Stats().HordeBreakerSource is null)
+            return;
+        var other = Enemies.Where(e => e != target && !e.Dead && e.Range == target.Range && option.CanReach(e.Range)).OrderBy(e => e.HitPoints).FirstOrDefault();
+        if (other is null)
+            return;
+        pc.HordeTurn = _turnCounter;
+        ResolveAttack(pc, option, other, AttackKind.HordeBreaker);
     }
 
     private void Heroism(Combatant pc)

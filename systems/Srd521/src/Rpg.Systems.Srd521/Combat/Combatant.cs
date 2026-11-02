@@ -113,6 +113,12 @@ public sealed class Combatant
     internal int SearingDc { get; set; }
     /// <summary>Shining Smite: attack rolls against this creature have Advantage (while the spell lasts).</summary>
     internal bool Shining { get; set; }
+    /// <summary>Marked by the player character's Hunter's Mark.</summary>
+    public bool Marked { get; internal set; }
+    /// <summary>Ensnaring Strike: damage dice taken at the start of each of its turns while Restrained.</summary>
+    internal string? EnsnaredDice { get; set; }
+    internal int ColossusTurn { get; set; } = -1;
+    internal int HordeTurn { get; set; } = -1;
     /// <summary>Player character: Sacred Weapon (Oath of Devotion) is active.</summary>
     public bool SacredWeapon { get; internal set; }
     /// <summary>Player character: Steady Aim was used this turn (Speed 0 until its end).</summary>

@@ -191,7 +191,8 @@ public static class CharacterEvaluator
         stats.ArmorClass = ComputeArmorClass(stats, walker.ArmoredArmorClassBonuses);
 
         stats.Speed = (walker.SpeedOverride ?? stats.Species.Speed)
-            + walker.SpeedBonuses.Where(b => !b.NoHeavyArmor || stats.EquippedArmor?.Category != ArmorCategory.Heavy).Sum(b => b.Feet);
+            + walker.SpeedBonuses.Where(b => !b.NoHeavyArmor || stats.EquippedArmor?.Category != ArmorCategory.Heavy).Sum(b => b.Feet)
+            + (sheet.ActiveSpells.Contains("longstrider") ? 10 : 0);
         if (stats.EquippedArmor is { StrengthRequirement: { } required } heavy && stats.Abilities.Strength < required)
         {
             stats.Speed -= 10;
@@ -258,6 +259,9 @@ public static class CharacterEvaluator
         }
 
         parts.RemoveAll(p => p.Value == 0 && p.Source.Equals(dexLabel));
+        // Barkskin: the AC can't be lower than 17.
+        if (stats.Sheet.ActiveSpells.Contains("barkskin") && parts.Sum(p => p.Value) < 17)
+            parts.Add(new D20Modifier(new("Peau d’écorce", "Barkskin"), 17 - parts.Sum(p => p.Value)));
         return new ArmorClassBreakdown(parts.Sum(p => p.Value), parts);
     }
 
@@ -456,6 +460,12 @@ public static class CharacterEvaluator
                     break;
                 case MemorizeSpellGrant:
                     stats.MemorizeSpellSource ??= source;
+                    break;
+                case ColossusSlayerGrant:
+                    stats.ColossusSlayerSource ??= new LocalizedText("Goût du sang", "Colossus Slayer");
+                    break;
+                case HordeBreakerGrant:
+                    stats.HordeBreakerSource ??= new LocalizedText("Briseur de hordes", "Horde Breaker");
                     break;
                 case ChannelDivinityEffectGrant g:
                     stats.ChannelDivinityEffects.Add(g.Effect);
@@ -665,13 +675,13 @@ public static class CharacterEvaluator
             return Ability.Intelligence;
         }
 
-        private void AddSpell(SpellDefinition spell, Ability ability, LocalizedText source, bool fromChoice, bool freeCast)
+        private void AddSpell(SpellDefinition spell, Ability ability, LocalizedText source, bool fromChoice, bool freeCast, int freeCasts = 1)
         {
             string? freeCastId = null;
-            if (freeCast && !spell.IsCantrip)
+            if (freeCast && !spell.IsCantrip && freeCasts > 0)
             {
                 freeCastId = CharacterStats.FreeCastIdOf(spell.Id);
-                stats.FreeCasts.Add(new LimitedUse(freeCastId, LocalizedText.Create(l => l.Pick($"{spell.Name[l]} sans emplacement", $"{spell.Name[l]} without a slot")), 1));
+                stats.FreeCasts.Add(new LimitedUse(freeCastId, LocalizedText.Create(l => l.Pick($"{spell.Name[l]} sans emplacement", $"{spell.Name[l]} without a slot")), freeCasts));
             }
             stats.Spells.Add(new CharacterSpell(spell, ability, source, freeCastId));
             Sources(_spellSources, spell.Id).Add((source, fromChoice));
@@ -727,7 +737,8 @@ public static class CharacterEvaluator
                     if (!catalog.Spells.TryGetValue(id, out var spell))
                         errors.Add(LocalizedText.Create(l => l.Pick($"Sort inconnu : « {id} » ({source[l]}).", $"Unknown spell: \"{id}\" ({source[l]}).")));
                     else if (!stats.Spells.Any(s => s.Spell == spell))
-                        AddSpell(spell, stats.SpellcastingAbilities.GetValueOrDefault(grant.List, Ability.Wisdom), source, fromChoice: false, freeCast: grant.FreeCast);
+                        AddSpell(spell, stats.SpellcastingAbilities.GetValueOrDefault(grant.List, Ability.Wisdom), source, fromChoice: false,
+                            freeCast: grant.FreeCastsAt(sheet.Level) > 0, freeCasts: grant.FreeCastsAt(sheet.Level));
                 }
 
             ReportDuplicates(_skillSources, RulesText.Name, new("La compétence", "Skill"));
