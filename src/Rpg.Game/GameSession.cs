@@ -46,6 +46,12 @@ public sealed class GameSession
     /// </summary>
     public List<string> Remaining { get; init; } = [];
 
+    /// <summary>
+    /// Short actions the GM's latest answer suggests (<see cref="GameMaster.GmResponse.Suggestions"/>, without what is already
+    /// in <see cref="Remaining"/>); cleared by the next input.
+    /// </summary>
+    public List<string> Suggestions { get; init; } = [];
+
     /// <summary>Number of player inputs so far.</summary>
     public int Turn { get; set; }
 

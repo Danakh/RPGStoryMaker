@@ -12,12 +12,14 @@ namespace Rpg.Game.GameMaster;
 /// <param name="Decisions">Values of the rule system's decision fields (<see cref="GmDecision"/>), by field name.</param>
 /// <param name="Intents">What the player attempts in their last message, one short item each, in order (null when absent).</param>
 /// <param name="Remaining">The intents this answer leaves for later (after a roll, a fight, a scene change…); null when absent.</param>
+/// <param name="Suggestions">Short actions the player could take next, offered as shortcuts (null when absent).</param>
 public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Actions, string? Scene = null, string? Check = null, string? Fight = null,
-    IReadOnlyDictionary<string, string>? Decisions = null, IReadOnlyList<string>? Intents = null, IReadOnlyList<string>? Remaining = null)
+    IReadOnlyDictionary<string, string>? Decisions = null, IReadOnlyList<string>? Intents = null, IReadOnlyList<string>? Remaining = null,
+    IReadOnlyList<string>? Suggestions = null)
 {
     /// <summary>Properties of the answer handled by the engine itself: a system's decision field cannot use these names.</summary>
     public static IReadOnlySet<string> ReservedNames { get; } = new HashSet<string>(StringComparer.Ordinal)
-        { "intents", "scene", "check", "fight", "narration", "actions", "remaining" };
+        { "intents", "scene", "check", "fight", "narration", "actions", "remaining", "suggestions" };
 
     /// <summary>The value of the decision field <paramref name="name"/>, or null.</summary>
     public string? Decision(string name) => Decisions is not null && Decisions.TryGetValue(name, out var value) ? value : null;
@@ -41,6 +43,8 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
         root["actions"] = actions;
         if (Remaining is not null)
             root["remaining"] = new JsonArray(Remaining.Select(i => (JsonNode)JsonValue.Create(i)!).ToArray());
+        if (Suggestions is not null)
+            root["suggestions"] = new JsonArray(Suggestions.Select(i => (JsonNode)JsonValue.Create(i)!).ToArray());
         foreach (var (name, value) in Decisions ?? new Dictionary<string, string>())
             root[name] = value;
         return root.ToJsonString(WriteOptions);
@@ -117,7 +121,7 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
             .Where(p => !ReservedNames.Contains(p.Name) && p.Value.ValueKind == JsonValueKind.String)
             .ToDictionary(p => p.Name, p => p.Value.GetString()!, StringComparer.Ordinal);
         response = new GmResponse(narration.GetString()!.Trim(), actions, scene, check, fight, decisions.Count > 0 ? decisions : null,
-            Strings(root, "intents"), Strings(root, "remaining"));
+            Strings(root, "intents"), Strings(root, "remaining"), Strings(root, "suggestions"));
         error = "";
         return true;
     }
@@ -130,6 +134,9 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
                 .Select(e => e.GetString()!.Trim())
                 .ToList()
             : null;
+
+    /// <summary>At most this many suggested actions per answer.</summary>
+    public const int MaxSuggestions = 3;
 
     private static JsonObject StringArray(int maxItems) => new() { ["type"] = "array", ["items"] = GmSchema.String(), ["maxItems"] = maxItems };
 
@@ -163,8 +170,10 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
     /// </remarks>
     /// <param name="decisions">The rule system's decision fields, as required properties after the actions (the model sums up
     /// what it has just narrated; placed first, it copied the value of its previous answers).</param>
+    /// <param name="suggestions">Require a "suggestions" property after "remaining": up to <see cref="MaxSuggestions"/> short
+    /// actions the player could take next (costs tokens: optional).</param>
     public static LlmJsonSchema Schema(IEnumerable<GmActionDefinition> actions, IReadOnlyList<string>? scenes = null, IReadOnlyList<string>? checks = null,
-        IReadOnlyList<string>? fights = null, IReadOnlyList<GmDecision>? decisions = null)
+        IReadOnlyList<string>? fights = null, IReadOnlyList<GmDecision>? decisions = null, bool suggestions = false)
     {
         var variants = new JsonArray();
         foreach (var action in actions)
@@ -212,6 +221,11 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
         requiredProperties.Add("actions");
         answerProperties["remaining"] = StringArray(6);
         requiredProperties.Add("remaining");
+        if (suggestions)
+        {
+            answerProperties["suggestions"] = StringArray(MaxSuggestions);
+            requiredProperties.Add("suggestions");
+        }
         foreach (var decision in decisions ?? [])
         {
             answerProperties[decision.Name] = GmSchema.Enum(decision.Choices.Select(c => c.Value));

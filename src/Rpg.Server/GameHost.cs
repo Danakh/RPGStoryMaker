@@ -150,8 +150,11 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
         }
     }
 
+    /// <summary>Configuration "Game:SuggestActions" (default true): the GM suggests 2 or 3 next actions in each answer.</summary>
+    private readonly GameEngineOptions _engineOptions = new() { SuggestActions = configuration.GetValue("Game:SuggestActions", true) };
+
     private GameEngine Engine(GameSession session, IGameRules gameRules) =>
-        new(session, gameRules, models.GameMaster(), models.Summarizer());
+        new(session, gameRules, models.GameMaster(), models.Summarizer(), _engineOptions);
 
     private static GameStateDto State(GameEngine engine, Language language)
     {
@@ -173,7 +176,8 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
                 ? new AdventureProgressDto(adventure.Title[language], progress.Visited.Count, adventure.Scenes.Count, progress.Completed)
                 : null,
             engine.IsOver,
-            engine.AwaitsPlayer ? [.. session.Remaining] : []);
+            engine.AwaitsPlayer ? [.. session.Remaining] : [],
+            engine.AwaitsPlayer ? [.. session.Suggestions] : []);
     }
 
     private static CharacterViewDto Sheet(CharacterView view, Language l) => new(

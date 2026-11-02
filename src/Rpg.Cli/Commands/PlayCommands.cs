@@ -130,7 +130,11 @@ public static class PlayCommands
                 modelLabel += l.Pick($", résumés : {cli.Get("summary-model")}", $", summaries: {cli.Get("summary-model")}");
         }
 
-        var engineOptions = new GameEngineOptions { NarrateEncounterHighlights = !cli.HasFlag("no-highlights") };
+        var engineOptions = new GameEngineOptions
+        {
+            NarrateEncounterHighlights = !cli.HasFlag("no-highlights"),
+            SuggestActions = !cli.HasFlag("no-suggestions"),
+        };
         var engine = new GameEngine(session, rules, provider, summarizer, engineOptions);
         var playerInputs = script is null ? null : new Queue<string>(script.Player);
 
@@ -210,6 +214,13 @@ public static class PlayCommands
                 continue;
             if (IsQuit(input))
                 break;
+            // "2" sends the second proposal (what was left for later, then the GM's suggestions).
+            if (engine.AwaitsPlayer && int.TryParse(input, out int choice) && Choices(session) is { } choices
+                && choice >= 1 && choice <= choices.Count)
+            {
+                input = choices[choice - 1];
+                Console.WriteLine($"> {input}");
+            }
             if (input.StartsWith('/'))
             {
                 Command(input, engine, l);
@@ -299,8 +310,18 @@ public static class PlayCommands
         }
         if (outcome.Outputs.Count > 0 && outcome.Outputs[^1].Kind != GameOutputKind.Narration)
             Console.WriteLine();
+        if (outcome.Choices.Count > 0)
+        {
+            Console.WriteLine(l.Pick("Propositions (tapez le numéro) :", "Proposals (type the number):"));
+            for (int i = 0; i < outcome.Choices.Count; i++)
+                Console.WriteLine($"  {i + 1}. {outcome.Choices[i]}");
+            Console.WriteLine();
+        }
         return true;
     }
+
+    /// <summary>What the player may pick by number: what the GM left for later, then its suggestions.</summary>
+    private static List<string> Choices(GameSession session) => [.. session.Remaining, .. session.Suggestions];
 
     private static void Command(string input, GameEngine engine, Language l)
     {

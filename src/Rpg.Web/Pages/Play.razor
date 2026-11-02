@@ -90,6 +90,17 @@
                     }
                 </div>
             }
+            @if (_state is { Encounter: null, Suggestions.Count: > 0 })
+            {
+                <div class="remaining suggestions">
+                    <span class="muted">@T("Idées :", "Ideas:")</span>
+                    @foreach (var item in _state.Suggestions)
+                    {
+                        <button class="secondary" title="@T("Envoyer cette action", "Send this action")" disabled="@_busy"
+                                @onclick="() => SendTextAsync(item)">@item</button>
+                    }
+                </div>
+            }
             <div class="player-input">
                 <input @bind="_input" @bind:event="oninput" @onkeydown="OnKeyDown" disabled="@_busy"
                        placeholder="@(_state.Encounter is not null
@@ -225,9 +236,12 @@
 
     private Task RollAsync() => TurnAsync(() => HubOrRest("Roll", "roll", null));
 
-    private async Task SendAsync()
+    private Task SendAsync() => SendTextAsync(_input);
+
+    /// <summary>Sends the player's text (typed, or a suggested action).</summary>
+    private async Task SendTextAsync(string input)
     {
-        var text = _input.Trim();
+        var text = input.Trim();
         if (text.Length == 0 || _busy)
             return;
         _input = "";

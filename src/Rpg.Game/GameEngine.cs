@@ -34,8 +34,14 @@ public sealed record GameOutput(GameOutputKind Kind, LocalizedText Text);
 /// </summary>
 /// <param name="Remaining">What the GM left for later in the player's input, to offer again (empty while rolls are pending,
 /// during an encounter or once the game is over).</param>
+/// <param name="Suggestions">Short actions the GM suggests to the player (<see cref="GameEngineOptions.SuggestActions"/>), not
+/// repeating <paramref name="Remaining"/>; empty when the player may not act freely.</param>
 public sealed record TurnOutcome(IReadOnlyList<GameOutput> Outputs, IReadOnlyList<PendingRoll> PendingRolls, bool InEncounter = false,
-    IReadOnlyList<string>? Remaining = null);
+    IReadOnlyList<string>? Remaining = null, IReadOnlyList<string>? Suggestions = null)
+{
+    /// <summary>What the player may pick next: what was left for later first, then the GM's suggestions.</summary>
+    public IReadOnlyList<string> Choices => [.. Remaining ?? [], .. Suggestions ?? []];
+}
 
 public sealed record GameEngineOptions
 {
@@ -55,6 +61,11 @@ public sealed record GameEngineOptions
     /// When false, only the outcome is narrated.
     /// </summary>
     public bool NarrateEncounterHighlights { get; init; } = true;
+    /// <summary>
+    /// The GM's answers end with 2 or 3 short actions the player could take next ("suggestions" field), offered as shortcuts.
+    /// Costs a few output tokens per answer.
+    /// </summary>
+    public bool SuggestActions { get; init; } = true;
 }
 
 /// <summary>
@@ -117,7 +128,7 @@ public sealed class GameEngine
         if (_decisions.Select(d => d.Name).Distinct(StringComparer.Ordinal).Count() != _decisions.Count
             || _decisions.Any(d => GmResponse.ReservedNames.Contains(d.Name)))
             throw new InvalidOperationException($"Duplicate or reserved decision field names in system {rules.SystemId}.");
-        _schema = GmResponse.Schema(_actions, decisions: _decisions);
+        _schema = GmResponse.Schema(_actions, decisions: _decisions, suggestions: _options.SuggestActions);
     }
 
     public GameSession Session { get; }
@@ -168,6 +179,7 @@ public sealed class GameEngine
         Session.Turn++;
         text = text.Trim();
         Session.Remaining.Clear();
+        Session.Suggestions.Clear();
         // Where a planned check left the character only holds for a fight breaking out right after it.
         if (Session.Adventure is not null)
             Session.Adventure.FightDistance = null;
@@ -323,6 +335,12 @@ public sealed class GameEngine
         Session.Remaining.Clear();
         Session.Remaining.AddRange(response.Remaining ?? []);
         _remainingChanged = true;
+        Session.Suggestions.Clear();
+        if (_options.SuggestActions)
+            Session.Suggestions.AddRange((response.Suggestions ?? [])
+                .Where(s => !Session.Remaining.Any(r => World.WorldState.SameName(r, s)))
+                .DistinctBy(TextKeys.Normalize)
+                .Take(GmResponse.MaxSuggestions));
 
         // A planned fight or check named by the GM: the engine starts the fight or requests the roll itself (unless the GM
         // emitted an action of that kind).
@@ -743,14 +761,14 @@ public sealed class GameEngine
         var scenes = AdventureActions.SceneChoices(Adventure, Session.Adventure!, Language);
         var checks = AdventureActions.CheckChoices(Adventure, Session.Adventure!, Language);
         var fights = AdventureActions.FightChoices(Adventure, Session.Adventure!, _rules, Language);
-        return scenes is null && checks is null && fights is null ? _schema : GmResponse.Schema(_actions, scenes, checks, fights, _decisions);
+        return scenes is null && checks is null && fights is null ? _schema : GmResponse.Schema(_actions, scenes, checks, fights, _decisions, _options.SuggestActions);
     }
 
     /// <summary>System prompt, then the current scene as a conversation (consecutive messages of the same role merged).</summary>
     /// <param name="reminder">Replaces the usual reminder appended to the last message.</param>
     private List<LlmMessage> BuildMessages(string? reminder = null)
     {
-        var messages = new List<LlmMessage> { LlmMessage.System(GmPrompts.System(Session, _rules, Character, _actions, Adventure)) };
+        var messages = new List<LlmMessage> { LlmMessage.System(GmPrompts.System(Session, _rules, Character, _actions, Adventure, _options.SuggestActions)) };
         foreach (var entry in Scene.Transcript)
         {
             var (role, content) = entry.Role == TranscriptRole.GameMaster
@@ -770,7 +788,7 @@ public sealed class GameEngine
             messages.Add(LlmMessage.User(continuation));
         if (reminder is null)
         {
-            reminder = GmPrompts.Reminder(Language, Character.Name);
+            reminder = GmPrompts.Reminder(Language, Character.Name, _options.SuggestActions);
             if (_rules.GmReminder[Language] is { Length: > 0 } systemReminder)
                 reminder += " " + systemReminder;
             foreach (var decision in _decisions)
@@ -838,6 +856,7 @@ public sealed class GameEngine
             Log(new InputDeferred([.. Session.Remaining]));
             _remainingChanged = false;
         }
-        return new(outputs, [.. Session.PendingRolls], Encounter is not null, AwaitsPlayer ? [.. Session.Remaining] : []);
+        return new(outputs, [.. Session.PendingRolls], Encounter is not null, AwaitsPlayer ? [.. Session.Remaining] : [],
+            AwaitsPlayer ? [.. Session.Suggestions] : []);
     }
 }

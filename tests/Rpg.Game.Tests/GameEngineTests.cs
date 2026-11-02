@@ -405,7 +405,7 @@ public class RemainingIntentsTests
         await Engine(provider).StartAsync();
 
         var schema = Assert.Single(provider.Requests).JsonSchema!.Schema;
-        Assert.Equal(["intents", "narration", "actions", "remaining"], schema.GetProperty("required").EnumerateArray().Select(e => e.GetString()));
+        Assert.Equal(["intents", "narration", "actions", "remaining", "suggestions"], schema.GetProperty("required").EnumerateArray().Select(e => e.GetString()));
         Assert.Contains("\"remaining\": [ … ]", provider.Requests[0].Messages[0].Content);
         Assert.Contains("« remaining » = celles qui attendent un jet", provider.Requests[0].Messages[^1].Content);
     }
@@ -476,5 +476,74 @@ public class RemainingIntentsTests
 
         Assert.Equal(2, provider.Requests.Count);
         Assert.Equal(["prendre le trésor"], outcome.Remaining);
+    }
+}
+
+public class SuggestionTests
+{
+    private static readonly FakeRules Rules = new();
+
+    private static GameEngine Engine(ScriptedProvider provider, bool suggest = true) => new(
+        GameSession.Create("test", "Test", Rules, Rules.LoadCharacter(JsonSerializer.SerializeToElement(new FakeCharacter.State("Ana", 0))), Language.French, seed: 7),
+        Rules, provider, options: new GameEngineOptions { SuggestActions = suggest });
+
+    private static string Gm(string narration, string[] remaining, string[] suggestions, params object[] actions) =>
+        JsonSerializer.Serialize(new { intents = Array.Empty<string>(), narration, actions, remaining, suggestions });
+
+    [Fact]
+    public async Task SuggestionsComeAfterWhatWasLeft_WithoutDuplicates_AndAreClearedByTheNextInput()
+    {
+        var provider = new ScriptedProvider([
+            Gm("Une taverne.", [], ["parler à Bob", "commander une bière"]),
+            Gm("Vous fouillez.", ["Parler à Bob"], ["parler à bob", "sortir", "sortir", "dormir", "chanter"]),
+            Gm("Bob sourit.", [], []),
+        ]);
+        var engine = Engine(provider);
+
+        var opening = await engine.StartAsync();
+        Assert.Equal(["parler à Bob", "commander une bière"], opening.Suggestions);
+        Assert.Contains("« suggestions » : 2 ou 3 actions courtes", provider.Requests[0].Messages[0].Content);
+        Assert.Contains("« suggestions » = idées d'actions suivantes", provider.Requests[0].Messages[^1].Content);
+
+        var searched = await engine.PlayAsync("Je fouille puis je parle à Bob.");
+        Assert.Equal(["Parler à Bob"], searched.Remaining);
+        Assert.Equal(["sortir", "dormir", "chanter"], searched.Suggestions);
+        Assert.Equal(["Parler à Bob", "sortir", "dormir", "chanter"], searched.Choices);
+        Assert.Equal(["sortir", "dormir", "chanter"], engine.Session.Suggestions);
+
+        var next = await engine.PlayAsync("Je parle à Bob.");
+        Assert.Empty(next.Suggestions!);
+        Assert.Empty(engine.Session.Suggestions);
+    }
+
+    [Fact]
+    public async Task SuggestionsAreNotOffered_WhileARollIsPending()
+    {
+        var provider = new ScriptedProvider([
+            Gm("Une taverne.", [], []),
+            Gm("Vous fouillez.", [], ["sortir"], new { type = "roll", dc = 10 }),
+            Gm("Rien.", [], ["sortir"]),
+        ]);
+        var engine = Engine(provider);
+        await engine.StartAsync();
+
+        var asked = await engine.PlayAsync("Je fouille.");
+        Assert.Empty(asked.Suggestions!);
+        var rolled = await engine.RollAsync();
+        Assert.Equal(["sortir"], rolled.Suggestions);
+    }
+
+    [Fact]
+    public async Task WhenDisabled_TheFieldIsNeitherAskedNorKept()
+    {
+        var provider = new ScriptedProvider([Gm("Une taverne.", [], ["sortir"])]);
+        var engine = Engine(provider, suggest: false);
+
+        var opening = await engine.StartAsync();
+
+        Assert.Empty(opening.Suggestions!);
+        var schema = provider.Requests[0].JsonSchema!.Schema;
+        Assert.False(schema.GetProperty("properties").TryGetProperty("suggestions", out _));
+        Assert.DoesNotContain("suggestions", provider.Requests[0].Messages[0].Content);
     }
 }
