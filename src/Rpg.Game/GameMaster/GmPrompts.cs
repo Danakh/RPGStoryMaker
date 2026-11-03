@@ -85,7 +85,7 @@ public static class GmPrompts
 
         sb.AppendLine();
         sb.AppendLine(l.Pick("## Monde", "## World"));
-        sb.Append(DescribeWorld(session.World, l, session.Story.CurrentChapter.Number));
+        sb.Append(DescribeWorld(session.World, l, session.Story.CurrentChapter.Number, [.. session.Story.CurrentScene.Transcript.Select(e => e.Content)]));
 
         var story = DescribeStory(session, l);
         if (story.Length > 0)
@@ -117,9 +117,15 @@ public static class GmPrompts
     /// in detail with what contains it and what is near it, the NPCs met or found nearby in detail; the rest by name only.
     /// </summary>
     /// <param name="chapter">Number of the current chapter: its facts are always shown (0: none).</param>
-    public static string DescribeWorld(WorldState world, Language l, int chapter = 0)
+    /// <param name="context">
+    /// The texts of the current scene (the player's messages, the GM's answers): the NPCs, places and quests they name
+    /// are described in detail wherever they are (<see cref="Mentioned"/>), and the known NPCs who are elsewhere and not
+    /// named are listed in one line. Null: no selection by name, every known NPC in detail (the player's world view).
+    /// </param>
+    public static string DescribeWorld(WorldState world, Language l, int chapter = 0, IReadOnlyList<string>? context = null)
     {
         var sb = new StringBuilder();
+        var mentioned = context is null ? new HashSet<string>() : Mentioned(world, context);
         var none = l.Pick("aucun", "none");
         var here = world.CurrentLocation;
         sb.AppendLine(here is null
@@ -150,6 +156,22 @@ public static class GmPrompts
             }
         }
 
+        var named = world.Locations.Where(x => !near.Contains(x.Id) && mentioned.Contains(Fact.LocationSubject(x.Id))).ToList();
+        if (named.Count > 0)
+        {
+            sb.AppendLine(l.Pick("Lieux évoqués dans la scène :", "Places named in the scene:"));
+            foreach (var place in named)
+            {
+                near.Add(place.Id);
+                var route = here is not null && world.Route(here, place) is { Count: > 0 } stages
+                    ? l.Pick(" (par ", " (via ") + string.Join(" → ", stages.Select(s => s.Place.Name + (s.Travel.Length > 0 ? $" : {s.Travel}" : ""))) + ")"
+                    : here is null ? "" : l.Pick(" (chemin inconnu)", " (no known way)");
+                var details = (place.Visited ? "" : l.Pick(", pas encore visité", ", not visited yet")) + (place.Destroyed ? ", " + WorldActions.DestroyedLabel[l] : "");
+                var secret = place.Secret is { } hidden ? l.Pick($" Secret (MJ) : {hidden}", $" Secret (GM): {hidden}") : "";
+                sb.AppendLine($"- {place.Name}{route}{details} : {place.Description}{secret}");
+            }
+        }
+
         var others = world.Locations.Where(x => !near.Contains(x.Id) && x.Visited).Select(x => x.Name + Ruined(x, l)).ToList();
         if (others.Count > 0)
             sb.AppendLine(l.Pick("Autres lieux connus : ", "Other known places: ") + string.Join(", ", others));
@@ -157,18 +179,26 @@ public static class GmPrompts
         if (elsewhere.Count > 0)
             sb.AppendLine(l.Pick("Autres lieux du monde (pas encore visités) : ", "Other places of the world (not visited yet): ") + Names(elsewhere));
 
-        var met = world.Npcs.Where(n => n.Met).ToList();
-        sb.AppendLine(l.Pick("PNJ connus :", "Known NPCs:") + (met.Count == 0 ? $" {none}" : ""));
+        bool Close(Npc n) => n.LocationId is not { } at || near.Contains(at) || mentioned.Contains(Fact.NpcSubject(n.Id));
+        var allMet = world.Npcs.Where(n => n.Met).ToList();
+        // Without a context every known NPC is described; with one, those elsewhere and not named are only listed.
+        var met = context is null ? allMet : allMet.Where(Close).ToList();
+        sb.AppendLine(l.Pick("PNJ connus :", "Known NPCs:") + (allMet.Count == 0 ? $" {none}" : ""));
         foreach (var npc in met)
             sb.AppendLine(DescribeNpc(world, npc, l));
+        var away = allMet.Except(met)
+            .Select(n => $"{n.Name} ({string.Join(", ", new[] { world.LocationById(n.LocationId)?.Name, n.Status == NpcStatus.Alive ? WorldActions.Label(n.Attitude)[l] : WorldActions.Label(n.Status)[l] }.OfType<string>())})")
+            .ToList();
+        if (away.Count > 0)
+            sb.AppendLine(l.Pick("Autres PNJ connus, ailleurs (détaillés quand on les nomme) : ", "Other known NPCs, elsewhere (detailed once named): ") + Names(away));
 
         var unmet = world.Npcs.Where(n => !n.Met).ToList();
-        var present = unmet.Where(n => n.Status == NpcStatus.Alive && n.LocationId is { } at && near.Contains(at)).ToList();
+        var present = unmet.Where(n => (n.Status == NpcStatus.Alive && n.LocationId is { } at && near.Contains(at)) || mentioned.Contains(Fact.NpcSubject(n.Id))).ToList();
         if (present.Count > 0)
         {
             sb.AppendLine(l.Pick(
-                "PNJ du monde ici ou à proximité, pas encore rencontrés (create_npc avec leur nom exact quand ils entrent en scène) :",
-                "NPCs of the world here or nearby, not met yet (create_npc with their exact name when they come on stage):"));
+                "PNJ du monde ici, à proximité ou évoqués, pas encore rencontrés (create_npc avec leur nom exact quand ils entrent en scène) :",
+                "NPCs of the world here, nearby or named, not met yet (create_npc with their exact name when they come on stage):"));
             foreach (var npc in present)
                 sb.AppendLine(DescribeNpc(world, npc, l));
         }
@@ -201,6 +231,7 @@ public static class GmPrompts
         var relevant = new HashSet<string>(near.Select(Fact.LocationSubject), StringComparer.Ordinal);
         relevant.UnionWith(met.Concat(present).Select(n => Fact.NpcSubject(n.Id)));
         relevant.UnionWith(world.Quests.Where(q => q.Status == QuestStatus.Active).Select(q => Fact.QuestSubject(q.Id)));
+        relevant.UnionWith(mentioned);
         var shown = world.Facts.Where(f => f.Subjects.Count == 0 || f.Subjects.Any(relevant.Contains) || (chapter > 0 && f.Chapter == chapter)).ToList();
         if (shown.Count > 0)
         {
@@ -218,6 +249,33 @@ public static class GmPrompts
                 + Names(distant));
         return sb.ToString();
     }
+
+    /// <summary>Words too common to tell a name apart ("le", "the", "sœur"…): a name is recognized by its other words.</summary>
+    private static readonly HashSet<string> CommonWords = new(StringComparer.Ordinal)
+    {
+        "le", "la", "les", "un", "une", "des", "du", "de", "au", "aux", "et", "the", "of", "and", "an",
+        "soeur", "frere", "pere", "mere", "sister", "brother", "father", "mother", "maitre", "master", "dame", "lady", "sire", "sir",
+        "vieux", "vieille", "old", "grand", "grande", "great", "petit", "petite", "little",
+    };
+
+    /// <summary>
+    /// The subjects (<see cref="Fact"/>: NPCs, places, quests) named in <paramref name="texts"/>: a word of their name
+    /// (3 letters or more, not a common word) appears there, case and accents ignored.
+    /// </summary>
+    public static HashSet<string> Mentioned(WorldState world, IEnumerable<string> texts)
+    {
+        var words = texts.SelectMany(NameWords).ToHashSet(StringComparer.Ordinal);
+        bool Named(string name) => NameWords(name).Where(w => w.Length >= 3 && !CommonWords.Contains(w)).Any(words.Contains);
+        return
+        [
+            .. world.Npcs.Where(n => Named(n.Name)).Select(n => Fact.NpcSubject(n.Id)),
+            .. world.Locations.Where(x => Named(x.Name)).Select(x => Fact.LocationSubject(x.Id)),
+            .. world.Quests.Where(q => Named(q.Title)).Select(q => Fact.QuestSubject(q.Id)),
+        ];
+    }
+
+    private static IEnumerable<string> NameWords(string text) =>
+        global::System.Text.RegularExpressions.Regex.Split(text, @"[^\p{L}\p{N}]+").Select(TextKeys.Normalize).Where(w => w.Length > 0);
 
     private static string Ruined(Location place, Language l) => place.Destroyed ? $" ({WorldActions.DestroyedLabel[l]})" : "";
 

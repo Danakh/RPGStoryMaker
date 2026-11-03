@@ -175,6 +175,51 @@ public class PlaceAndFactTests
     }
 
     [Fact]
+    public void Mentioned_FindsNamesByTheirTellingWords()
+    {
+        var world = NewWorld();
+        world.Npcs.Add(new Npc { Id = "sister", Name = "Sœur Ysolde", Description = "x" });
+
+        var mentioned = GmPrompts.Mentioned(world, ["Je demande au DUC des nouvelles d'ysolde.", "Une sœur passe."]);
+
+        Assert.Contains("npc:duke", mentioned);
+        Assert.Contains("npc:sister", mentioned); // "Ysolde", not "sœur"
+        Assert.DoesNotContain("npc:mayor", mentioned);
+        Assert.DoesNotContain("location:mill", mentioned); // "moulin" is not "Moulinet"
+        Assert.Contains("location:town", GmPrompts.Mentioned(world, ["On rentre à Moulinet ?"]));
+    }
+
+    /// <summary>
+    /// What the scene names is described wherever it is (an unmet NPC far away, a distant place with its way and secret,
+    /// facts about them); known NPCs who are elsewhere and not named are listed in one line.
+    /// </summary>
+    [Fact]
+    public void TheScenesNames_BringTheirSubjectsIntoThePrompt()
+    {
+        var world = NewWorld();
+        Apply(world, WorldActions.LinkLocations, new { from = "Le moulin", to = "Cité lointaine", travel = "trois jours" });
+        Apply(world, WorldActions.RecordFact, new { fact = "Le duc prépare une guerre.", about = "Le duc" }, chapter: 1);
+        var mayor = world.FindNpc("Odile")!;
+        mayor.Met = true;
+        mayor.LocationId = "city";
+
+        var quiet = GmPrompts.DescribeWorld(world, Language.French, chapter: 2, context: ["Je regarde autour de moi."]);
+        Assert.DoesNotContain("Il règne sur la cité.", quiet);
+        Assert.DoesNotContain("guerre", quiet);
+        Assert.Contains("Autres PNJ connus, ailleurs (détaillés quand on les nomme) : Odile (Cité lointaine, indifférent)", quiet);
+        Assert.DoesNotContain("- Odile [", quiet);
+
+        var named = GmPrompts.DescribeWorld(world, Language.French, chapter: 2, context: ["Que sait-on du duc et d'Odile ?", "Il vit dans la cité lointaine."]);
+        Assert.Contains("Lieux évoqués dans la scène :" + Environment.NewLine + "- Cité lointaine (par Le moulin : dix minutes → Cité lointaine : trois jours), pas encore visité : Loin.", named);
+        Assert.Contains("- Le duc [indifférent, Cité lointaine] : Il règne sur la cité.", named);
+        Assert.Contains("- Odile [indifférent, vu à : Cité lointaine] : La mairesse.", named);
+        Assert.Contains("- Le duc prépare une guerre. [Le duc]", named);
+
+        // Without a context (the player's view of the world), every known NPC is described.
+        Assert.Contains("- Odile [indifférent, vu à : Cité lointaine] : La mairesse.", GmPrompts.DescribeWorld(world, Language.French));
+    }
+
+    [Fact]
     public void ANewPlaceReached_IsLinkedToThePlaceLeft()
     {
         var world = NewWorld();
