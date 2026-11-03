@@ -30,8 +30,9 @@ public sealed class ContentTools(IGameRules rules, string systemSavesDirectory)
         [Description("The user's wishes, in their words (theme, tone, size…).")] string? request = null,
         [Description("Id of the world: required for a campaign, optional for an adventure (its places are reused). See list_content.")] string? world = null,
         [Description("Id of a campaign an adventure belongs to (optional).")] string? campaign = null,
-        [Description("Include a complete example of the format (longer).")] bool example = true) =>
-        Run(() => ContentAuthoring.Prompt(new AuthoringRequest(Kind(kind), Language(language), request, world, campaign, example), rules, Library));
+        [Description("Include a complete example of the format (longer).")] bool example = true,
+        [Description("Id of an existing content of this kind to change (\"add five villages to this region\", \"flesh out this NPC\") instead of writing a new one: the guide holds it; send it back complete. The user's own keeps its id; the game's own needs a new id.")] string? revise = null) =>
+        Run(() => ContentAuthoring.Prompt(new AuthoringRequest(Kind(kind), Language(language), request, world, campaign, example, revise), rules, Library));
 
     [McpServerTool(Name = "list_content", Title = "List content", ReadOnly = true, Idempotent = true)]
     [Description("Lists the worlds, campaigns and adventures available: the game's own (bilingual) and the user's (one language). Use the ids with get_content, or to refer to a world from a campaign.")]
@@ -124,6 +125,7 @@ public sealed class ContentTools(IGameRules rules, string systemSavesDirectory)
         ["title"] = import.Title,
         ["summary"] = import.Summary?[import.Language],
         ["replaces"] = import.Replaces,
+        ["changes"] = new JsonArray([.. import.Changes.Select(c => (JsonNode)JsonValue.Create(c.English))]),
         ["errors"] = new JsonArray([.. import.Errors.Select(e => (JsonNode)JsonValue.Create(e))]),
     }.ToJsonString(Output);
 

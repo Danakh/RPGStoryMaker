@@ -90,7 +90,7 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
 
     public AuthoringPromptDto AuthoringPrompt(string systemId, AuthoringPromptRequest request, Language l) =>
         new(ContentAuthoring.Prompt(
-            new AuthoringRequest(Kind(request.Kind), ContentLanguage(request.Language, l), request.Request, request.WorldId, request.CampaignId, request.Example),
+            new AuthoringRequest(Kind(request.Kind), ContentLanguage(request.Language, l), request.Request, request.WorldId, request.CampaignId, request.Example, request.ReviseId),
             Rules(systemId), Library(systemId)));
 
     /// <param name="save">Saves the content when it is valid.</param>
@@ -108,14 +108,14 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
     /// <summary>The author model writes the content (errors sent back to it); nothing is saved.</summary>
     public async Task<ContentGenerationDto> GenerateContentAsync(string systemId, AuthoringPromptRequest request, Language l, CancellationToken ct)
     {
-        var authoring = new AuthoringRequest(Kind(request.Kind), ContentLanguage(request.Language, l), request.Request, request.WorldId, request.CampaignId, request.Example);
+        var authoring = new AuthoringRequest(Kind(request.Kind), ContentLanguage(request.Language, l), request.Request, request.WorldId, request.CampaignId, request.Example, request.ReviseId);
         var generation = await ContentGenerator.GenerateAsync(models.Author(), authoring, Rules(systemId), Library(systemId), cancellationToken: ct);
         return new ContentGenerationDto(generation.Text, generation.Attempts, ImportDto(generation.Import, saved: false, l));
     }
 
     private static ContentImportDto ImportDto(ContentImport import, bool saved, Language l) =>
         new(import.Kind.ToString().ToLowerInvariant(), import.IsValid, import.Id, import.Title, import.Errors, import.Correction, import.Replaces,
-            import.Summary?[l], saved);
+            import.Summary?[l], saved, [.. import.Changes.Select(c => c[l])]);
 
     public void DeleteContent(string systemId, string kind, string id) => Library(systemId).Delete(Kind(kind), id);
 

@@ -21,7 +21,7 @@ public static class AuthorCommands
             {
                 var kind = ParseKind(cli.Positional.ElementAtOrDefault(2) ?? cli.Get("kind"));
                 var prompt = ContentAuthoring.Prompt(
-                    new AuthoringRequest(kind, l, cli.Get("request"), cli.Get("world"), cli.Get("campaign"), Example: !cli.HasFlag("no-example")), rules, library);
+                    new AuthoringRequest(kind, l, cli.Get("request"), cli.Get("world"), cli.Get("campaign"), Example: !cli.HasFlag("no-example"), Revise: cli.Get("revise")), rules, library);
                 if (cli.Get("out") is { } path)
                 {
                     File.WriteAllText(path, prompt);
@@ -60,7 +60,7 @@ public static class AuthorCommands
             case "generate":
             {
                 var kind = ParseKind(cli.Positional.ElementAtOrDefault(2) ?? cli.Get("kind"));
-                var request = new AuthoringRequest(kind, l, cli.Get("request"), cli.Get("world"), cli.Get("campaign"), Example: !cli.HasFlag("no-example"));
+                var request = new AuthoringRequest(kind, l, cli.Get("request"), cli.Get("world"), cli.Get("campaign"), Example: !cli.HasFlag("no-example"), Revise: cli.Get("revise"));
                 // Checks the request (world, language) before calling the model.
                 ContentAuthoring.Prompt(request, rules, library);
                 var (model, options) = await LlmCommands.CreateChatProviderAsync(cli);
@@ -121,6 +121,8 @@ public static class AuthorCommands
     private static int Accepted(ContentImport import, SettingLibrary library, bool checkOnly, Language l)
     {
         var (kind, name) = (import.Kind, ContentKinds.Name(import.Kind)[l]);
+        foreach (var change in import.Changes)
+            Console.WriteLine("  " + change[l]);
         if (checkOnly)
         {
             Console.WriteLine(l.Pick($"{Capitalize(name)} valide : {import.Title} ({import.Id}).", $"Valid {name}: {import.Title} ({import.Id})."));

@@ -51,6 +51,70 @@ public sealed class ContentAuthoringTests : IDisposable
         Bon jeu !
         """;
 
+    /// <summary>The player's own content to change: the prompt holds it, asks to keep its id, and gives no example.</summary>
+    [Fact]
+    public void Prompt_ToReviseTheirOwnWorld_HoldsIt_AndKeepsItsId()
+    {
+        ContentAuthoring.Save(ContentAuthoring.Import(ContentKind.World, IsleAnswer, Language.French, Rules, Library), Library);
+
+        var prompt = ContentAuthoring.Prompt(new AuthoringRequest(ContentKind.World, Language.French, "Ajoute deux villages", Revise: "isle"), Rules, Library);
+
+        Assert.Contains("Modifie un monde existant", prompt);
+        Assert.Contains("## Modification demandée" + Environment.NewLine + "Ajoute deux villages", prompt);
+        Assert.Contains("## Contenu à modifier (\"isle\")", prompt);
+        Assert.Contains("Garde l'id \"isle\"", prompt);
+        Assert.Contains("\"secret\": \"Un culte s'y réunit.\"", prompt);
+        Assert.DoesNotContain("## Exemple", prompt);
+        Assert.Throws<LocalizedException>(() => ContentAuthoring.Prompt(new AuthoringRequest(ContentKind.World, Language.English, Revise: "isle"), Rules, Library));
+        Assert.Throws<LocalizedException>(() => ContentAuthoring.Prompt(new AuthoringRequest(ContentKind.World, Language.French, Revise: "nowhere"), Rules, Library));
+    }
+
+    /// <summary>The game's own content is copied as a variant: new id, in the request's language.</summary>
+    [Fact]
+    public void Prompt_ToReviseTheGamesWorld_AsksForANewId()
+    {
+        var prompt = ContentAuthoring.Prompt(new AuthoringRequest(ContentKind.World, Language.English, Revise: "vale"), Rules, Library);
+
+        Assert.Contains("give the file a new id", prompt);
+        Assert.Contains("Complete and enrich this content", prompt);
+        Assert.Contains("\"name\": \"The inn\"", prompt);
+    }
+
+    /// <summary>Importing a revision lists what changed, removals marked.</summary>
+    [Fact]
+    public void Import_OfARevision_ListsTheChanges()
+    {
+        ContentAuthoring.Save(ContentAuthoring.Import(ContentKind.World, IsleAnswer, Language.French, Rules, Library), Library);
+        var revised = IsleAnswer
+            .Replace("\"description\": \"Brumeuse et superstitieuse.\"", "\"description\": \"Brumeuse, superstitieuse et pauvre.\"")
+            .Replace("\"secret\": \"Un culte s'y réunit.\" }", "\"secret\": \"Un culte s'y réunit.\" }, { \"id\": \"mill\", \"kind\": \"site\", \"parent\": \"isle\", \"name\": \"Le moulin\", \"description\": \"Sur la lande.\" }")
+            .Replace("\"description\": \"La gardienne du port.\"", "\"description\": \"La gardienne du port, borgne.\"")
+            .Replace("\"facts\": [ \"Le phare est éteint.\" ]", "\"facts\": [ ]");
+
+        var import = ContentAuthoring.Import(ContentKind.World, revised, Language.French, Rules, Library);
+
+        Assert.True(import.IsValid, string.Join("; ", import.Errors));
+        Assert.True(import.Replaces);
+        Assert.Equal(
+        [
+            "Champs modifiés : description",
+            "lieux : 1 ajouté(s) (mill)",
+            "PNJ : 1 modifié(s) (keeper)",
+            "faits : 1 supprimé(s)",
+        ], import.Changes.Select(c => c.French));
+        // A new content: nothing to compare.
+        Assert.Empty(ContentAuthoring.Import(ContentKind.World, IsleAnswer.Replace("\"id\": \"isle\",", "\"id\": \"isle-2\","), Language.French, Rules, Library).Changes);
+    }
+
+    [Fact]
+    public void Diff_MarksRemovedEntities()
+    {
+        var before = System.Text.Json.Nodes.JsonNode.Parse("""{ "npcs": [ { "id": "a" }, { "id": "b" } ], "level": 1 }""")!;
+        var after = System.Text.Json.Nodes.JsonNode.Parse("""{ "npcs": [ { "id": "a" } ], "level": 2 }""")!;
+
+        Assert.Equal(["Fields changed: level", "NPCs: ⚠ 1 removed (b)"], ContentDiff.Compare(before, after).Select(c => c.English));
+    }
+
     [Fact]
     public void Kinds_ParseInBothLanguages()
     {

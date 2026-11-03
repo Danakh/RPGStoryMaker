@@ -86,7 +86,9 @@ public sealed record CampaignSummaryDto(string Id, string Title, string Summary,
 /// <param name="Request">The player's wishes.</param>
 /// <param name="WorldId">The world of a campaign (required) or of an adventure (optional).</param>
 /// <param name="Example">Include an example of the format (longer instructions).</param>
-public sealed record AuthoringPromptRequest(string Kind, string? Language = null, string? Request = null, string? WorldId = null, string? CampaignId = null, bool Example = true);
+/// <param name="ReviseId">Id of an existing content of this kind to change (the request says how) instead of writing a new one.</param>
+public sealed record AuthoringPromptRequest(string Kind, string? Language = null, string? Request = null, string? WorldId = null, string? CampaignId = null, bool Example = true,
+    string? ReviseId = null);
 
 public sealed record AuthoringPromptDto(string Prompt);
 
@@ -100,8 +102,9 @@ public sealed record ContentImportRequest(string Text, string? Kind = null, stri
 /// <param name="Replaces">Saving replaces a piece of the player's content with the same id.</param>
 /// <param name="Summary">What it holds, in one line.</param>
 /// <param name="Saved">The content was saved.</param>
+/// <param name="Changes">When it replaces a content: what changed, one line per part (removals marked ⚠).</param>
 public sealed record ContentImportDto(string Kind, bool Valid, string? Id, string? Title, IReadOnlyList<string> Errors, string? Correction, bool Replaces,
-    string? Summary, bool Saved = false);
+    string? Summary, bool Saved = false, IReadOnlyList<string>? Changes = null);
 
 /// <summary>Content written by the configured author model (not saved: check <see cref="Import"/>, then save <see cref="Text"/>).</summary>
 /// <param name="Text">The model's last answer (the content's JSON).</param>

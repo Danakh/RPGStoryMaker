@@ -34,11 +34,12 @@ const string GenericUsageFr = """
           --no-world-tools : avec Claude Code, pas d’outils de consultation du monde (rpg mcp world <partie>)
           --summary-model <id> [--summary-url <url>] : modèle (plus léger) pour les résumés de scène ; par défaut celui du MJ
 
-      rpg author prompt world|campaign|adventure [--request "<souhaits>"] [--world <id>] [--campaign <id>] [--no-example] [--out <fichier>]
+      rpg author prompt world|campaign|adventure [--request "<souhaits>"] [--world <id>] [--campaign <id>] [--revise <id>] [--no-example] [--out <fichier>]
+          --revise <id> : modifier un contenu existant (« ajoute 5 villages à cette région ») ; l'import liste ce qui a changé
           Consigne complète à coller dans un chatbot (ChatGPT, Claude.ai, Le Chat…) pour qu'il écrive un monde, une campagne ou une aventure
       rpg author import <fichier | -> [--kind world|campaign|adventure] [--check]
           Lit la réponse du chatbot (texte autour accepté), la vérifie et l'enregistre dans vos contenus ; sinon affiche le message de correction à lui renvoyer
-      rpg author generate world|campaign|adventure [--request "<souhaits>"] [--world <id>] [--corrections N] [--no-schema] [--check] [--out <fichier>] [options LLM]
+      rpg author generate world|campaign|adventure [--request "<souhaits>"] [--world <id>] [--revise <id>] [--corrections N] [--no-schema] [--check] [--out <fichier>] [options LLM]
           Fait écrire le contenu par le modèle configuré (ex. --preset claude-code --model opus) : erreurs renvoyées au modèle (2 corrections par défaut), puis enregistrement
       rpg author list                            Vos mondes, campagnes et aventures (et les fichiers refusés)
       rpg mcp [config]
@@ -68,11 +69,12 @@ const string GenericUsageEn = """
           --no-world-tools: with Claude Code, no world lookup tools (rpg mcp world <game>)
           --summary-model <id> [--summary-url <url>]: (lighter) model for scene summaries; the GM's by default
 
-      rpg author prompt world|campaign|adventure [--request "<wishes>"] [--world <id>] [--campaign <id>] [--no-example] [--out <file>]
+      rpg author prompt world|campaign|adventure [--request "<wishes>"] [--world <id>] [--campaign <id>] [--revise <id>] [--no-example] [--out <file>]
+          --revise <id>: change an existing content ("add 5 villages to this region"); the import lists what changed
           Complete instructions to paste into a chatbot (ChatGPT, Claude.ai, Le Chat…) so that it writes a world, a campaign or an adventure
       rpg author import <file | -> [--kind world|campaign|adventure] [--check]
           Reads the chatbot's answer (surrounding text accepted), checks it and saves it into your content; otherwise prints the correction to send back
-      rpg author generate world|campaign|adventure [--request "<wishes>"] [--world <id>] [--corrections N] [--no-schema] [--check] [--out <file>] [LLM options]
+      rpg author generate world|campaign|adventure [--request "<wishes>"] [--world <id>] [--revise <id>] [--corrections N] [--no-schema] [--check] [--out <file>] [LLM options]
           Has the configured model write the content (e.g. --preset claude-code --model opus): errors sent back to the model (2 corrections by default), then saved
       rpg author list                            Your worlds, campaigns and adventures (and rejected files)
       rpg mcp [config]

@@ -64,7 +64,13 @@ public static class ContentKinds
 /// <param name="World">For a campaign (required) or an adventure (optional): the world it is played in.</param>
 /// <param name="Campaign">For an adventure (optional): the campaign it belongs to (its world is used).</param>
 /// <param name="Example">Include a real example of the format (the system's first content of this kind).</param>
-public sealed record AuthoringRequest(ContentKind Kind, Language Language, string? Request = null, string? World = null, string? Campaign = null, bool Example = true);
+/// <param name="Revise">
+/// Id of an existing content of this kind to change rather than write from scratch ("add five villages to this region",
+/// "flesh out this NPC"): the instructions hold it and ask for it back, complete. The player's own keeps its id (saving
+/// replaces it); the game's own gets a new id (a variant). Its world is used when <paramref name="World"/> is not given.
+/// </param>
+public sealed record AuthoringRequest(ContentKind Kind, Language Language, string? Request = null, string? World = null, string? Campaign = null, bool Example = true,
+    string? Revise = null);
 
 /// <summary>A piece of content pasted back from a chatbot, checked by <see cref="ContentAuthoring.Import"/>.</summary>
 public sealed class ContentImport
@@ -77,6 +83,8 @@ public sealed class ContentImport
     public required IReadOnlyList<string> Errors { get; init; }
     /// <summary>A player's content with this id already exists: saving replaces it.</summary>
     public bool Replaces { get; init; }
+    /// <summary>When it <see cref="Replaces"/> a content: what changed, one line per part (<see cref="ContentDiff"/>).</summary>
+    public IReadOnlyList<LocalizedText> Changes { get; init; } = [];
 
     public bool IsValid => Content is not null && Errors.Count == 0;
 
@@ -153,9 +161,16 @@ public static class ContentAuthoring
     {
         var l = request.Language;
         var kind = request.Kind;
+        var revised = request.Revise is { Length: > 0 } reviseId ? Find(kind, reviseId, library) : null;
+        var ownRevision = revised is not null && library.PlayerContent.Any(c => c.Kind == kind && c.Id == request.Revise);
+        var revisedLanguage = revised switch { SettingLayer layer => layer.Language, Adventure adventure => adventure.Language, _ => null };
+        if (revisedLanguage is { } other && other != l)
+            throw new LocalizedException($"« {request.Revise} » est écrit dans une autre langue.", $"\"{request.Revise}\" is written in another language.");
         var campaign = request.Campaign is { Length: > 0 } campaignId ? library.FindCampaign(campaignId) : null;
+        var worldOfRevised = revised switch { CampaignDefinition c => c.World, Adventure a => a.World, _ => null };
         var world = request.World is { Length: > 0 } worldId ? library.FindWorld(worldId)
             : campaign is not null ? library.FindWorld(campaign.World)
+            : worldOfRevised is not null ? library.FindWorld(worldOfRevised)
             : null;
         if (kind == ContentKind.Campaign && world is null)
             throw new LocalizedException("Une campagne se joue dans un monde : choisissez-le.", "A campaign is played in a world: choose it.");
@@ -165,14 +180,20 @@ public static class ContentAuthoring
 
         var name = ContentKinds.Name(kind)[l];
         var sb = new StringBuilder();
-        sb.AppendLine(l.Pick(
-            $"Tu écris du contenu pour un jeu de rôle en solo : un moteur de règles ({rules.Name[l]}) arbitre tout ce qui est mécanique et une IA joue le maître du jeu (MJ) en s'appuyant sur ce contenu. Écris {Article(kind, l)}{name} au format JSON décrit ci-dessous. Le moteur vérifiera ton fichier et te renverra les erreurs éventuelles à corriger.",
-            $"You write content for a solo roleplaying game: a rules engine ({rules.Name[l]}) arbitrates everything mechanical and an AI plays the game master (GM) relying on this content. Write {Article(kind, l)}{name} in the JSON format described below. The engine will check your file and send you back any errors to fix."));
+        sb.AppendLine(revised is null
+            ? l.Pick(
+                $"Tu écris du contenu pour un jeu de rôle en solo : un moteur de règles ({rules.Name[l]}) arbitre tout ce qui est mécanique et une IA joue le maître du jeu (MJ) en s'appuyant sur ce contenu. Écris {Article(kind, l)}{name} au format JSON décrit ci-dessous. Le moteur vérifiera ton fichier et te renverra les erreurs éventuelles à corriger.",
+                $"You write content for a solo roleplaying game: a rules engine ({rules.Name[l]}) arbitrates everything mechanical and an AI plays the game master (GM) relying on this content. Write {Article(kind, l)}{name} in the JSON format described below. The engine will check your file and send you back any errors to fix.")
+            : l.Pick(
+                $"Tu modifies du contenu pour un jeu de rôle en solo : un moteur de règles ({rules.Name[l]}) arbitre tout ce qui est mécanique et une IA joue le maître du jeu (MJ) en s'appuyant sur ce contenu. Modifie {Article(kind, l)}{name} existant{(kind == ContentKind.World ? "" : "e")} (plus bas) selon la demande du joueur, au format JSON décrit ci-dessous. Le moteur vérifiera ton fichier et te renverra les erreurs éventuelles à corriger.",
+                $"You change content for a solo roleplaying game: a rules engine ({rules.Name[l]}) arbitrates everything mechanical and an AI plays the game master (GM) relying on this content. Change an existing {name} (below) as the player asks, in the JSON format described below. The engine will check your file and send you back any errors to fix."));
 
         sb.AppendLine();
-        sb.AppendLine(l.Pick("## Demande du joueur", "## The player's request"));
+        sb.AppendLine(revised is null ? l.Pick("## Demande du joueur", "## The player's request") : l.Pick("## Modification demandée", "## The change requested"));
         sb.AppendLine(string.IsNullOrWhiteSpace(request.Request)
-            ? l.Pick("Libre : propose quelque chose d'original et jouable.", "Free: suggest something original and playable.")
+            ? revised is null
+                ? l.Pick("Libre : propose quelque chose d'original et jouable.", "Free: suggest something original and playable.")
+                : l.Pick("Complète et enrichis ce contenu là où il est mince (descriptions, secrets, liens, PNJ), sans changer ce qui existe.", "Complete and enrich this content where it is thin (descriptions, secrets, ties, NPCs), without changing what exists.")
             : request.Request.Trim());
 
         sb.AppendLine();
@@ -222,11 +243,26 @@ public static class ContentAuthoring
                 sb.AppendLine(l.Pick($"- {adventure.Id} : {adventure.Title[l]} (niveau {adventure.Level}) — {adventure.Summary[l]}", $"- {adventure.Id}: {adventure.Title[l]} (level {adventure.Level}) — {adventure.Summary[l]}"));
         }
 
+        if (revised is not null)
+        {
+            var id = request.Revise!;
+            sb.AppendLine();
+            sb.AppendLine(l.Pick($"## Contenu à modifier (\"{id}\")", $"## The content to change (\"{id}\")"));
+            sb.AppendLine(l.Pick(
+                "Renvoie-le complet avec la modification : garde tel quel tout ce que la demande ne touche pas (textes, valeurs, ordre), ne supprime rien qui ne soit demandé, garde les ids existants (d'autres contenus et des parties y renvoient), donne aux éléments nouveaux des ids nouveaux. "
+                    + (ownRevision ? $"Garde l'id \"{id}\" : ton fichier remplacera celui-ci." : "C'est un contenu du jeu : donne au fichier un nouvel id (ce sera une variante, l'original reste)."),
+                "Send it back complete with the change: keep as is everything the request does not touch (texts, values, order), remove nothing unless asked, keep the existing ids (other content and games refer to them), give new elements new ids. "
+                    + (ownRevision ? $"Keep the id \"{id}\": your file will replace this one." : "It is the game's own content: give the file a new id (it will be a variant, the original stays).")));
+            var node = ToLanguage(Serialize(revised), l);
+            node["language"] = l.Code();
+            AppendJson(sb, node);
+        }
+
         sb.AppendLine();
         sb.AppendLine(l.Pick("## Format (schéma JSON)", "## Format (JSON schema)"));
         AppendJson(sb, Schema(kind), indented: false);
 
-        if (request.Example && Example(kind, rules) is { } example)
+        if (revised is null && request.Example && Example(kind, rules) is { } example)
         {
             sb.AppendLine();
             sb.AppendLine(l.Pick(
@@ -295,13 +331,15 @@ public static class ContentAuthoring
         };
         if (system.Contains(id))
             errors.Add($"The id \"{id}\" is already used by the game's own content: choose another id.");
+        var replaces = !system.Contains(id) && existing.Contains(id);
         return new ContentImport
         {
             Kind = kind,
             Language = language,
             Content = content,
             Errors = errors,
-            Replaces = !system.Contains(id) && existing.Contains(id),
+            Replaces = replaces,
+            Changes = replaces && Find(kind, id, library) is { } before ? ContentDiff.Compare(Serialize(before, Adventure.PlayerJsonOptions), Serialize(content, Adventure.PlayerJsonOptions)) : [],
         };
     }
 
@@ -376,7 +414,17 @@ public static class ContentAuthoring
         }
     }
 
-    private static JsonNode Serialize(object content) => JsonSerializer.SerializeToNode(content, content.GetType(), Adventure.JsonOptions)!;
+    private static JsonNode Serialize(object content, JsonSerializerOptions? options = null) =>
+        JsonSerializer.SerializeToNode(content, content.GetType(), options ?? Adventure.JsonOptions)!;
+
+    /// <summary>A content of the library (the system's or the player's) by exact id; throws when unknown.</summary>
+    private static object Find(ContentKind kind, string id, SettingLibrary library) => (kind switch
+    {
+        ContentKind.World => library.Worlds.FirstOrDefault(w => w.Id == id),
+        ContentKind.Campaign => library.Campaigns.FirstOrDefault(c => c.Id == id),
+        _ => (object?)library.Adventures.FirstOrDefault(a => a.Id == id),
+    }) ?? throw new LocalizedException(
+        $"Aucun contenu de type {ContentKinds.Name(kind).French} avec l'id « {id} ».", $"No {ContentKinds.Name(kind).English} with the id \"{id}\".");
 
     private static JsonNode? Example(ContentKind kind, IGameRules rules) => kind switch
     {
