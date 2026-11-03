@@ -1,0 +1,302 @@
+@page "/content"
+@inherits LocalizedComponent
+@inject ApiClient Api
+@inject IJSRuntime JS
+
+<PageTitle>RPG Solo — @T("Créer", "Create")</PageTitle>
+
+<div class="panels">
+    <section class="panel">
+        <h2>@T("1. Demander à un chatbot", "1. Ask a chatbot")</h2>
+        <p class="muted">
+            @T("Générez la consigne, copiez-la dans le chatbot de votre choix (ChatGPT, Claude, Le Chat, Gemini…), puis collez sa réponse dans l’étape 2. Le jeu vérifie le fichier et vous prépare au besoin un message de correction à lui renvoyer.",
+               "Generate the instructions, paste them into the chatbot of your choice (ChatGPT, Claude, Le Chat, Gemini…), then paste its answer in step 2. The game checks the file and, when needed, prepares a correction message to send back.")
+        </p>
+        @if (_systems.Count > 1)
+        {
+            <div class="field">
+                <label for="system">@T("Système de règles", "Rule system")</label>
+                <select id="system" value="@_systemId" @onchange="OnSystemChanged">
+                    @foreach (var system in _systems)
+                    {
+                        <option value="@system.Id">@system.Name</option>
+                    }
+                </select>
+            </div>
+        }
+        <div class="field">
+            <label for="kind">@T("Contenu", "Content")</label>
+            <select id="kind" @bind="_kind">
+                <option value="world">@T("Un monde", "A world")</option>
+                <option value="campaign">@T("Une campagne (dans un monde)", "A campaign (in a world)")</option>
+                <option value="adventure">@T("Une aventure", "An adventure")</option>
+            </select>
+        </div>
+        <div class="field">
+            <label for="content-language">@T("Langue du contenu", "Content language")</label>
+            <select id="content-language" @bind="_language">
+                <option value="fr">Français</option>
+                <option value="en">English</option>
+            </select>
+        </div>
+        @if (_kind != "world")
+        {
+            <div class="field">
+                <label for="world">@T("Monde", "World")</label>
+                <select id="world" @bind="_worldId">
+                    @if (_kind == "adventure")
+                    {
+                        <option value="">@T("Aucun (aventure autonome)", "None (standalone adventure)")</option>
+                    }
+                    @foreach (var world in Worlds)
+                    {
+                        <option value="@world.Id">@world.Title@(world.Language is null ? "" : $" [{world.Language}]")</option>
+                    }
+                </select>
+            </div>
+        }
+        <div class="field">
+            <label for="request">@T("Vos souhaits", "Your wishes")</label>
+            <textarea id="request" rows="3" @bind="_request"
+                      placeholder="@T("Un archipel nordique, sombre, trois villes rivales…", "A grim northern archipelago, three rival towns…")"></textarea>
+        </div>
+        <div class="field">
+            <label><input type="checkbox" @bind="_example" /> @T("Inclure un exemple (consigne plus longue, résultat plus sûr)", "Include an example (longer instructions, safer result)")</label>
+        </div>
+        <button @onclick="PromptAsync" disabled="@(_busy || (_kind == "campaign" && _worldId.Length == 0))">@T("Générer la consigne", "Generate the instructions")</button>
+        @if (_prompt is not null)
+        {
+            <div class="field">
+                <label for="prompt">@T($"Consigne ({_prompt.Length} caractères)", $"Instructions ({_prompt.Length} characters)")</label>
+                <textarea id="prompt" rows="10" readonly>@_prompt</textarea>
+            </div>
+            <button @onclick="() => CopyAsync(_prompt, nameof(_prompt))">@T("Copier la consigne", "Copy the instructions")</button>
+            @if (_copied == nameof(_prompt))
+            {
+                <span class="muted"> @T("Copiée.", "Copied.")</span>
+            }
+        }
+    </section>
+
+    <section class="panel">
+        <h2>@T("2. Importer la réponse", "2. Import the answer")</h2>
+        <div class="field">
+            <label for="answer">@T("Réponse du chatbot (le texte autour du JSON est accepté)", "The chatbot's answer (text around the JSON is accepted)")</label>
+            <textarea id="answer" rows="10" @bind="_answer"></textarea>
+        </div>
+        <button @onclick="() => ImportAsync(save: false)" disabled="@(_busy || string.IsNullOrWhiteSpace(_answer))">@T("Vérifier", "Check")</button>
+        @if (_import is { } import)
+        {
+            @if (import.Saved)
+            {
+                <p>✔ @T($"{KindName(import.Kind)} enregistré{E(import.Kind)} : {import.Title} ({import.Id}).", $"{KindName(import.Kind)} saved: {import.Title} ({import.Id}).")
+                    <a href="">@T("Commencer une partie", "Start a game")</a></p>
+            }
+            else if (import.Valid)
+            {
+                <p>✔ @T($"{KindName(import.Kind)} valide : {import.Title} ({import.Id})", $"Valid {KindName(import.Kind).ToLowerInvariant()}: {import.Title} ({import.Id})")</p>
+                <p class="muted">@import.Summary</p>
+                @if (import.Replaces)
+                {
+                    <p class="muted">@T("Un contenu à vous porte déjà cet id : il sera remplacé (les parties commencées gardent leur copie).", "A piece of your content already has this id: it will be replaced (games already started keep their copy).")</p>
+                }
+                <button @onclick="() => ImportAsync(save: true)" disabled="@_busy">@T("Enregistrer", "Save")</button>
+            }
+            else
+            {
+                <p class="error">@T($"{KindName(import.Kind)} refusé{E(import.Kind)} :", $"{KindName(import.Kind)} rejected:")</p>
+                <ul>
+                    @foreach (var error in import.Errors)
+                    {
+                        <li>@error</li>
+                    }
+                </ul>
+                <div class="field">
+                    <label for="correction">@T("Message à renvoyer au chatbot", "Message to send back to the chatbot")</label>
+                    <textarea id="correction" rows="5" readonly>@import.Correction</textarea>
+                </div>
+                <button @onclick="() => CopyAsync(import.Correction ?? string.Empty, nameof(ImportAsync))">@T("Copier la demande de correction", "Copy the correction request")</button>
+                @if (_copied == nameof(ImportAsync))
+                {
+                    <span class="muted"> @T("Copiée.", "Copied.")</span>
+                }
+            }
+        }
+    </section>
+
+    <section class="panel">
+        <h2>@T("Vos contenus", "Your content")</h2>
+        @if (_content is null)
+        {
+            <p class="muted">@T("Chargement…", "Loading…")</p>
+        }
+        else
+        {
+            @if (_content.Items.Count == 0)
+            {
+                <p class="muted">@T("Aucun contenu à vous pour l’instant.", "No content of yours yet.")</p>
+            }
+            <ul class="game-list">
+                @foreach (var item in _content.Items)
+                {
+                    <li>
+                        <span>@KindName(item.Kind) — <strong>@item.Title</strong> <span class="muted">(@item.Id) [@item.Language]</span></span>
+                        @if (_confirmDelete == Key(item))
+                        {
+                            <button class="secondary" @onclick="() => DeleteAsync(item)">@T("Confirmer", "Confirm")</button>
+                            <button class="secondary" @onclick="() => _confirmDelete = null">@T("Annuler", "Cancel")</button>
+                        }
+                        else
+                        {
+                            <button class="secondary" @onclick="() => _confirmDelete = Key(item)">@T("Supprimer", "Delete")</button>
+                        }
+                    </li>
+                }
+            </ul>
+            @foreach (var rejected in _content.Rejected)
+            {
+                <p class="error">@T("Fichier refusé : ", "Rejected file: ")@rejected</p>
+            }
+        }
+        @if (_error is not null)
+        {
+            <p class="error">@_error</p>
+        }
+    </section>
+</div>
+
+@code {
+    private List<RuleSystemDto> _systems = [];
+    private string _systemId = "";
+    private List<WorldSummaryDto> _worlds = [];
+    private PlayerContentListDto? _content;
+    private string _kind = "world";
+    private string _language = "fr";
+    private string _worldId = "";
+    private string _request = "";
+    private bool _example = true;
+    private string? _prompt;
+    private string _answer = "";
+    private ContentImportDto? _import;
+    private string? _copied;
+    private string? _confirmDelete;
+    private bool _busy;
+    private string? _error;
+
+    /// <summary>Worlds that can hold content in the chosen language.</summary>
+    private IEnumerable<WorldSummaryDto> Worlds => _worlds.Where(w => w.Language is null || w.Language == _language);
+
+    protected override async Task OnInitializedAsync()
+    {
+        _language = L.Current.Code();
+        try
+        {
+            _systems = await Api.GetAsync<List<RuleSystemDto>>("api/systems");
+            _systemId = (_systems.FirstOrDefault(s => s.IsDefault) ?? _systems.FirstOrDefault())?.Id ?? "";
+            await LoadAsync();
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    protected override Task OnLanguageChangedAsync() => LoadAsync();
+
+    private async Task OnSystemChanged(ChangeEventArgs e)
+    {
+        _systemId = e.Value?.ToString() ?? "";
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            _worlds = await Api.GetAsync<List<WorldSummaryDto>>($"api/systems/{_systemId}/worlds");
+            _content = await Api.GetAsync<PlayerContentListDto>($"api/systems/{_systemId}/content");
+            if (_worlds.All(w => w.Id != _worldId))
+                _worldId = _worlds.FirstOrDefault()?.Id ?? "";
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private async Task PromptAsync()
+    {
+        await RunAsync(async () =>
+        {
+            var world = _kind == "world" || _worldId.Length == 0 ? null : _worldId;
+            _prompt = (await Api.PostAsync<AuthoringPromptDto>($"api/systems/{_systemId}/content/prompt",
+                new AuthoringPromptRequest(_kind, _language, _request, world, Example: _example))).Prompt;
+            _copied = null;
+        });
+    }
+
+    private async Task ImportAsync(bool save)
+    {
+        await RunAsync(async () =>
+        {
+            _import = await Api.PostAsync<ContentImportDto>(save ? $"api/systems/{_systemId}/content" : $"api/systems/{_systemId}/content/import",
+                new ContentImportRequest(_answer, Language: _language));
+            _copied = null;
+            if (_import.Saved)
+                await LoadAsync();
+        });
+    }
+
+    private async Task DeleteAsync(PlayerContentDto item)
+    {
+        await RunAsync(async () =>
+        {
+            await Api.DeleteAsync($"api/systems/{_systemId}/content/{item.Kind}/{item.Id}");
+            _confirmDelete = null;
+            await LoadAsync();
+        });
+    }
+
+    private async Task CopyAsync(string text, string what)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("rpg.copy", text);
+            _copied = what;
+        }
+        catch (JSException)
+        {
+            _error = T("Copie impossible : sélectionnez le texte et copiez-le à la main.", "Cannot copy: select the text and copy it by hand.");
+        }
+    }
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            await action();
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private static string Key(PlayerContentDto item) => $"{item.Kind}/{item.Id}";
+
+    private string KindName(string kind) => kind switch
+    {
+        "world" => T("Monde", "World"),
+        "campaign" => T("Campagne", "Campaign"),
+        _ => T("Aventure", "Adventure"),
+    };
+
+    /// <summary>French agreement: "monde" is masculine, "campagne" and "aventure" feminine.</summary>
+    private static string E(string kind) => kind == "world" ? "" : "e";
+}

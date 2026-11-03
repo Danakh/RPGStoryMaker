@@ -244,6 +244,43 @@ public sealed class GameApiTests : IDisposable
     }
 
     [Fact]
+    public async Task Content_WrittenByAChatbot_IsCheckedThenSaved()
+    {
+        const string Content = "api/systems/srd-5.2.1/content";
+        var prompt = await Read<AuthoringPromptDto>(await _client.PostAsJsonAsync($"{Content}/prompt",
+            new AuthoringPromptRequest("campaign", "fr", "Une campagne de brigands", "willow-vale", Example: false)));
+        Assert.Contains("## Le monde de la campagne (\"world\": \"willow-vale\")", prompt.Prompt);
+        Assert.Contains("Une campagne de brigands", prompt.Prompt);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync($"{Content}/prompt", new AuthoringPromptRequest("campaign", "fr"))).StatusCode);
+
+        const string Answer = """
+            Voilà :
+            ```json
+            { "id": "brigands", "language": "fr", "world": "willow-vale", "title": "Les brigands du val", "summary": "Des brigands.",
+              "start": "nowhere", "adventures": ["willowford-shrine"] }
+            ```
+            """;
+        var rejected = await Read<ContentImportDto>(await _client.PostAsJsonAsync($"{Content}/import", new ContentImportRequest(Answer, Language: "fr")));
+        Assert.Equal(("campaign", false), (rejected.Kind, rejected.Valid));
+        Assert.Contains(rejected.Errors, e => e.Contains("unknown starting place \"nowhere\""));
+        Assert.StartsWith("Le moteur du jeu a refusé ce fichier.", rejected.Correction);
+        var notSaved = await Read<ContentImportDto>(await _client.PostAsJsonAsync(Content, new ContentImportRequest(Answer, Language: "fr")));
+        Assert.False(notSaved.Saved);
+
+        var fixedAnswer = Answer.Replace("nowhere", "willowford");
+        var saved = await Read<ContentImportDto>(await _client.PostAsJsonAsync(Content, new ContentImportRequest(fixedAnswer, Language: "fr")));
+        Assert.True(saved.Saved);
+        Assert.Equal("monde « willow-vale », niveau 1, 1 aventures, 0 lieux et 0 PNJ propres", saved.Summary);
+        var mine = await _client.GetFromJsonAsync<PlayerContentListDto>(Content);
+        Assert.Equal(new PlayerContentDto("campaign", "brigands", "Les brigands du val", "fr"), Assert.Single(mine!.Items));
+        Assert.Contains((await _client.GetFromJsonAsync<List<CampaignSummaryDto>>("api/systems/srd-5.2.1/campaigns"))!, c => c.Id == "brigands");
+
+        Assert.Equal(HttpStatusCode.NoContent, (await _client.DeleteAsync($"{Content}/campaign/brigands")).StatusCode);
+        Assert.Empty((await _client.GetFromJsonAsync<PlayerContentListDto>(Content))!.Items);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.DeleteAsync($"{Content}/world/willow-vale")).StatusCode);
+    }
+
+    [Fact]
     public async Task ModelErrors_LeaveTheSaveUntouched()
     {
         var created = await Read<GameStateDto>(await _client.PostAsJsonAsync(Games, new NewGameRequest("thorin")));

@@ -15,6 +15,8 @@ public sealed class SettingLibrary
 {
     private readonly IGameRules _rules;
     private readonly List<string> _errors = [];
+    /// <summary>File of each piece of player content loaded, by kind and id.</summary>
+    private readonly Dictionary<(ContentKind, string), string> _files = [];
 
     public SettingLibrary(IGameRules rules, string systemSavesDirectory)
     {
@@ -27,7 +29,10 @@ public sealed class SettingLibrary
         foreach (var (file, adventure) in Load<Adventure>(AdventuresDirectory))
         {
             if (Check(file, adventure.Id, adventure.Language, adventures.Select(a => a.Id), adventure.Validate(rules)))
+            {
                 adventures.Add(adventure);
+                _files[(ContentKind.Adventure, adventure.Id)] = Path.Combine(AdventuresDirectory, file);
+            }
         }
         Adventures = adventures;
 
@@ -35,7 +40,10 @@ public sealed class SettingLibrary
         foreach (var (file, world) in Load<WorldDefinition>(WorldsDirectory))
         {
             if (Check(file, world.Id, world.Language, worlds.Select(w => w.Id), world.Validate(rules)))
+            {
                 worlds.Add(world);
+                _files[(ContentKind.World, world.Id)] = Path.Combine(WorldsDirectory, file);
+            }
         }
         Worlds = worlds;
 
@@ -44,9 +52,31 @@ public sealed class SettingLibrary
         {
             var errors = campaign.Validate(worlds.FirstOrDefault(w => w.Id == campaign.World), id => adventures.FirstOrDefault(a => a.Id == id), rules);
             if (Check(file, campaign.Id, campaign.Language, campaigns.Select(c => c.Id), errors))
+            {
                 campaigns.Add(campaign);
+                _files[(ContentKind.Campaign, campaign.Id)] = Path.Combine(CampaignsDirectory, file);
+            }
         }
         Campaigns = campaigns;
+    }
+
+    /// <summary>The player's own content (not the system's): kind, id, title and language.</summary>
+    public IReadOnlyList<(ContentKind Kind, string Id, LocalizedText Title, Language Language)> PlayerContent =>
+    [
+        .. Worlds.Where(w => _files.ContainsKey((ContentKind.World, w.Id))).Select(w => (ContentKind.World, w.Id, w.Title, w.Language!.Value)),
+        .. Campaigns.Where(c => _files.ContainsKey((ContentKind.Campaign, c.Id))).Select(c => (ContentKind.Campaign, c.Id, c.Title, c.Language!.Value)),
+        .. Adventures.Where(a => _files.ContainsKey((ContentKind.Adventure, a.Id))).Select(a => (ContentKind.Adventure, a.Id, a.Title, a.Language!.Value)),
+    ];
+
+    /// <summary>Deletes a piece of the player's content (games already started keep their copy).</summary>
+    public void Delete(ContentKind kind, string id)
+    {
+        if (!_files.TryGetValue((kind, id), out var path))
+            throw new LocalizedException(
+                $"Aucun contenu à vous de type {ContentKinds.Name(kind).French} avec l'id « {id} ».",
+                $"No {ContentKinds.Name(kind).English} of yours with the id \"{id}\".");
+        File.Delete(path);
+        _files.Remove((kind, id));
     }
 
     public string WorldsDirectory { get; }

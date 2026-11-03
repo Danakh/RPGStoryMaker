@@ -29,7 +29,8 @@
     </div>
     <script>
         window.rpg = {
-            scrollToEnd: id => { const e = document.getElementById(id); if (e) e.scrollTop = e.scrollHeight; }
+            scrollToEnd: id => { const e = document.getElementById(id); if (e) e.scrollTop = e.scrollHeight; },
+            copy: text => navigator.clipboard.writeText(text)
         };
     </script>
     <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>

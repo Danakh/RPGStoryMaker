@@ -56,6 +56,19 @@ public interface IGameRules
     /// <summary>Campaigns shipped with the system (validated), in its worlds, playing its adventures.</summary>
     IReadOnlyList<CampaignDefinition> Campaigns => [];
 
+    /// <summary>
+    /// For authors of worlds, campaigns and adventures (a chatbot given <see cref="Settings.ContentAuthoring.Prompt"/>): the
+    /// system's part of the format, in its official terms — creatures with their strength, how to write a planned roll,
+    /// distances, encounter balance. Empty by default.
+    /// </summary>
+    LocalizedText AuthoringGuide => LocalizedText.Empty;
+
+    /// <summary>
+    /// Error in the values of a planned roll of an adventure (<see cref="AdventureCheck.Roll"/>: unknown skill, DC out of range…),
+    /// checked without a character. Null when valid or not checked.
+    /// </summary>
+    LocalizedText? ValidateRoll(GmAction roll) => null;
+
     /// <summary>Error when an adventure's foe does not exist in this system (unknown creature, invalid distance). Null when valid.</summary>
     LocalizedText? ValidateFoe(AdventureFoe foe) => null;
 

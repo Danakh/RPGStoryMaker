@@ -119,8 +119,13 @@ public sealed record Adventure
                 if (definition is null)
                     errors.Add($"{where}: unknown roll action \"{type.GetString()}\" for \"{check.Action.English}\".");
                 else
-                    foreach (var missing in definition.Parameters.Select(p => p.Name).Where(p => p != "reason" && !check.Roll.Value.TryGetProperty(p, out _)))
-                        errors.Add($"{where}: the roll of \"{check.Action.English}\" lacks \"{missing}\".");
+                {
+                    var missing = definition.Parameters.Select(p => p.Name).Where(p => p != "reason" && !check.Roll.Value.TryGetProperty(p, out _)).ToList();
+                    foreach (var parameter in missing)
+                        errors.Add($"{where}: the roll of \"{check.Action.English}\" lacks \"{parameter}\".");
+                    if (missing.Count == 0 && rules.ValidateRoll(new GmAction(type.GetString()!, check.Roll.Value)) is { } error)
+                        errors.Add($"{where}: the roll of \"{check.Action.English}\": {error.English}");
+                }
             }
             foreach (var check in scene.Checks.Where(c => c.Distance is not null))
             {

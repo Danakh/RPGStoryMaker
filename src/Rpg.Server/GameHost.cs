@@ -80,6 +80,43 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
             .ToList();
     }
 
+    public PlayerContentListDto PlayerContent(string systemId, Language l)
+    {
+        var library = Library(systemId);
+        return new PlayerContentListDto(
+            [.. library.PlayerContent.Select(c => new PlayerContentDto(c.Kind.ToString().ToLowerInvariant(), c.Id, c.Title[l], c.Language.Code()))],
+            library.Errors);
+    }
+
+    public AuthoringPromptDto AuthoringPrompt(string systemId, AuthoringPromptRequest request, Language l) =>
+        new(ContentAuthoring.Prompt(
+            new AuthoringRequest(Kind(request.Kind), ContentLanguage(request.Language, l), request.Request, request.WorldId, request.CampaignId, request.Example),
+            Rules(systemId), Library(systemId)));
+
+    /// <param name="save">Saves the content when it is valid.</param>
+    public ContentImportDto ImportContent(string systemId, ContentImportRequest request, Language l, bool save)
+    {
+        var library = Library(systemId);
+        var kind = request.Kind is { Length: > 0 } given ? Kind(given) : ContentAuthoring.GuessKind(request.Text) ?? ContentKind.World;
+        var import = ContentAuthoring.Import(kind, request.Text, ContentLanguage(request.Language, l), Rules(systemId), library);
+        var saved = save && import.IsValid;
+        if (saved)
+            ContentAuthoring.Save(import, library);
+        return new ContentImportDto(kind.ToString().ToLowerInvariant(), import.IsValid, import.Id, import.Title, import.Errors, import.Correction, import.Replaces,
+            import.Summary?[l], saved);
+    }
+
+    public void DeleteContent(string systemId, string kind, string id) => Library(systemId).Delete(Kind(kind), id);
+
+    private static ContentKind Kind(string text) => ContentKinds.TryParse(text, out var kind)
+        ? kind
+        : throw new LocalizedException($"Type de contenu inconnu : {text}.", $"Unknown content type: {text}.");
+
+    private static Language ContentLanguage(string? text, Language fallback) =>
+        text is null ? fallback
+        : Languages.TryParse(text, out var parsed) ? parsed
+        : throw new LocalizedException($"Langue inconnue : {text}.", $"Unknown language: {text}.");
+
     public IReadOnlyList<GameSummaryDto> List(string systemId)
     {
         var games = Games(systemId);

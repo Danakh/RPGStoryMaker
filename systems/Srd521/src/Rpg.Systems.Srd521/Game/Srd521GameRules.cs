@@ -39,6 +39,10 @@ public sealed class Srd521GameRules : IGameRules
     /// <summary>Campaigns embedded in this assembly (Content/Campaigns/*.json), loaded and validated once.</summary>
     public IReadOnlyList<CampaignDefinition> Campaigns => _campaigns.Value;
 
+    public LocalizedText AuthoringGuide => Srd521Authoring.Guide(Catalog);
+
+    public LocalizedText? ValidateRoll(GmAction roll) => Srd521PlayerCharacter.ValidatePlannedRoll(roll);
+
     public LocalizedText? ValidateFoe(AdventureFoe foe)
     {
         if (!Catalog.Monsters.ContainsKey(foe.Creature))

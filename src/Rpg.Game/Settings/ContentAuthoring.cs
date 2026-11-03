@@ -1,0 +1,476 @@
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Schema;
+using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
+using System.Text.RegularExpressions;
+using Rpg.Game.Adventures;
+using Rpg.Game.Rules;
+using Rpg.Localization;
+
+namespace Rpg.Game.Settings;
+
+/// <summary>The kinds of content a player can write (or have a chatbot write).</summary>
+public enum ContentKind
+{
+    World,
+    Campaign,
+    Adventure,
+}
+
+public static class ContentKinds
+{
+    public static IReadOnlyList<ContentKind> All { get; } = Enum.GetValues<ContentKind>();
+
+    public static LocalizedText Name(ContentKind kind) => kind switch
+    {
+        ContentKind.World => new("monde", "world"),
+        ContentKind.Campaign => new("campagne", "campaign"),
+        _ => new("aventure", "adventure"),
+    };
+
+    /// <summary>Accepts "world", "monde", "campaign", "campagne", "adventure", "aventure", "scenario"… (either language).</summary>
+    public static bool TryParse(string? text, out ContentKind kind)
+    {
+        kind = default;
+        var key = TextKeys.Normalize(text ?? "");
+        foreach (var candidate in All)
+        {
+            if (key == TextKeys.Normalize(Name(candidate).French) || key == TextKeys.Normalize(Name(candidate).English) || key == candidate.ToString().ToLowerInvariant())
+            {
+                kind = candidate;
+                return true;
+            }
+        }
+        if (key is "scenario" or "scenarios")
+        {
+            kind = ContentKind.Adventure;
+            return true;
+        }
+        return false;
+    }
+
+    public static Type TypeOf(ContentKind kind) => kind switch
+    {
+        ContentKind.World => typeof(WorldDefinition),
+        ContentKind.Campaign => typeof(CampaignDefinition),
+        _ => typeof(Adventure),
+    };
+}
+
+/// <summary>What a player asks the chatbot for.</summary>
+/// <param name="Request">The player's wishes ("a northern world, grim, three towns"); null: free.</param>
+/// <param name="World">For a campaign (required) or an adventure (optional): the world it is played in.</param>
+/// <param name="Campaign">For an adventure (optional): the campaign it belongs to (its world is used).</param>
+/// <param name="Example">Include a real example of the format (the system's first content of this kind).</param>
+public sealed record AuthoringRequest(ContentKind Kind, Language Language, string? Request = null, string? World = null, string? Campaign = null, bool Example = true);
+
+/// <summary>A piece of content pasted back from a chatbot, checked by <see cref="ContentAuthoring.Import"/>.</summary>
+public sealed class ContentImport
+{
+    public required ContentKind Kind { get; init; }
+    public required Language Language { get; init; }
+    /// <summary>The parsed content (<see cref="WorldDefinition"/>, <see cref="CampaignDefinition"/> or <see cref="Adventure"/>), null when it could not be read.</summary>
+    public object? Content { get; init; }
+    /// <summary>Problems found (developer-style English, also understood by the chatbot); empty when the content can be saved.</summary>
+    public required IReadOnlyList<string> Errors { get; init; }
+    /// <summary>A player's content with this id already exists: saving replaces it.</summary>
+    public bool Replaces { get; init; }
+
+    public bool IsValid => Content is not null && Errors.Count == 0;
+
+    public string? Id => Content switch
+    {
+        SettingLayer layer => layer.Id,
+        Adventure adventure => adventure.Id,
+        _ => null,
+    };
+
+    public string? Title => Content switch
+    {
+        SettingLayer layer => layer.Title[Language],
+        Adventure adventure => adventure.Title[Language],
+        _ => null,
+    };
+
+    /// <summary>What the content holds, in one line ("12 places, 3 factions, 8 NPCs").</summary>
+    public LocalizedText? Summary => Content switch
+    {
+        WorldDefinition w => LocalizedText.Create(l => l.Pick(
+            $"{w.Locations.Count} lieux, {w.Factions.Count} factions, {w.Npcs.Count} PNJ, {w.Facts.Count} faits",
+            $"{w.Locations.Count} places, {w.Factions.Count} factions, {w.Npcs.Count} NPCs, {w.Facts.Count} facts")),
+        CampaignDefinition c => LocalizedText.Create(l => l.Pick(
+            $"monde « {c.World} », niveau {c.Level}, {c.Adventures.Count} aventures, {c.Locations.Count} lieux et {c.Npcs.Count} PNJ propres",
+            $"world \"{c.World}\", level {c.Level}, {c.Adventures.Count} adventures, {c.Locations.Count} places and {c.Npcs.Count} NPCs of its own")),
+        Adventure a => LocalizedText.Create(l => l.Pick(
+            $"niveau {a.Level}, {a.Scenes.Count} scènes, {a.Npcs.Count} PNJ, {a.Scenes.Sum(s => s.Checks.Count)} tests prévus, {a.Scenes.Sum(s => s.Encounters.Count)} rencontres",
+            $"level {a.Level}, {a.Scenes.Count} scenes, {a.Npcs.Count} NPCs, {a.Scenes.Sum(s => s.Checks.Count)} planned checks, {a.Scenes.Sum(s => s.Encounters.Count)} encounters")),
+        _ => null,
+    };
+
+    /// <summary>The message to paste back to the chatbot so that it fixes its file; null when valid.</summary>
+    public string? Correction => IsValid ? null : ContentAuthoring.Correction(Language, Errors);
+}
+
+/// <summary>
+/// Content written by a chatbot (ChatGPT, Claude.ai…, or a configured model): the complete instructions to give it
+/// (<see cref="Prompt"/>: rules, the rule system's part, context, JSON schema, example) and the tolerant import of its answer
+/// (<see cref="Import"/>: JSON found in the text, every check of the engine, a correction message to paste back).
+/// </summary>
+public static class ContentAuthoring
+{
+    /// <summary>Like <see cref="Adventure.PlayerJsonOptions"/>, but unknown properties are errors (a misspelled field must not be silently lost).</summary>
+    public static JsonSerializerOptions ImportJsonOptions { get; } = new(Adventure.PlayerJsonOptions)
+    {
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+    };
+
+    /// <summary>JSON schema of a kind of content, as written by players (texts are plain strings).</summary>
+    public static JsonNode Schema(ContentKind kind)
+    {
+        var options = new JsonSerializerOptions(ImportJsonOptions) { TypeInfoResolver = new DefaultJsonTypeInfoResolver() };
+        return options.GetJsonSchemaAsNode(ContentKinds.TypeOf(kind), new JsonSchemaExporterOptions
+        {
+            TreatNullObliviousAsNonNullable = true,
+            TransformSchemaNode = (context, node) =>
+            {
+                var type = context.TypeInfo.Type;
+                if (type == typeof(LocalizedText))
+                    return new JsonObject { ["type"] = "string" };
+                if (type == typeof(Language) || type == typeof(Language?))
+                    return new JsonObject { ["type"] = "string", ["enum"] = new JsonArray("fr", "en") };
+                if (type == typeof(JsonElement) || type == typeof(JsonElement?))
+                    return new JsonObject { ["type"] = "object" };
+                return node;
+            },
+        });
+    }
+
+    /// <summary>The complete instructions for a chatbot, in the request's language.</summary>
+    /// <exception cref="LocalizedException">Unknown world or campaign; a campaign without a world.</exception>
+    public static string Prompt(AuthoringRequest request, IGameRules rules, SettingLibrary library)
+    {
+        var l = request.Language;
+        var kind = request.Kind;
+        var campaign = request.Campaign is { Length: > 0 } campaignId ? library.FindCampaign(campaignId) : null;
+        var world = request.World is { Length: > 0 } worldId ? library.FindWorld(worldId)
+            : campaign is not null ? library.FindWorld(campaign.World)
+            : null;
+        if (kind == ContentKind.Campaign && world is null)
+            throw new LocalizedException("Une campagne se joue dans un monde : choisissez-le.", "A campaign is played in a world: choose it.");
+        foreach (var unsupported in new SettingLayer?[] { world, campaign }.OfType<SettingLayer>().Where(c => !c.Supports(l)))
+            throw new LocalizedException(
+                $"« {unsupported.Title[l]} » n'est pas écrit dans cette langue.", $"\"{unsupported.Title[l]}\" is not written in this language.");
+
+        var name = ContentKinds.Name(kind)[l];
+        var sb = new StringBuilder();
+        sb.AppendLine(l.Pick(
+            $"Tu écris du contenu pour un jeu de rôle en solo : un moteur de règles ({rules.Name[l]}) arbitre tout ce qui est mécanique et une IA joue le maître du jeu (MJ) en s'appuyant sur ce contenu. Écris {Article(kind, l)}{name} au format JSON décrit ci-dessous. Le moteur vérifiera ton fichier et te renverra les erreurs éventuelles à corriger.",
+            $"You write content for a solo roleplaying game: a rules engine ({rules.Name[l]}) arbitrates everything mechanical and an AI plays the game master (GM) relying on this content. Write {Article(kind, l)}{name} in the JSON format described below. The engine will check your file and send you back any errors to fix."));
+
+        sb.AppendLine();
+        sb.AppendLine(l.Pick("## Demande du joueur", "## The player's request"));
+        sb.AppendLine(string.IsNullOrWhiteSpace(request.Request)
+            ? l.Pick("Libre : propose quelque chose d'original et jouable.", "Free: suggest something original and playable.")
+            : request.Request.Trim());
+
+        sb.AppendLine();
+        sb.AppendLine(l.Pick($"## Ce qu'est {Article(kind, l)}{name}", $"## What {Article(kind, l)}{name} is"));
+        sb.AppendLine(Description(kind, l));
+
+        sb.AppendLine();
+        sb.AppendLine(l.Pick("## Règles", "## Rules"));
+        sb.AppendLine(Rules(kind, l));
+
+        if (rules.AuthoringGuide[l] is { Length: > 0 } guide)
+        {
+            sb.AppendLine();
+            sb.AppendLine(l.Pick("## Système de règles", "## Rule system"));
+            sb.AppendLine(guide.TrimEnd());
+        }
+
+        if (world is not null && kind != ContentKind.World)
+        {
+            sb.AppendLine();
+            sb.AppendLine(kind == ContentKind.Campaign
+                ? l.Pick($"## Le monde de la campagne (\"world\": \"{world.Id}\")", $"## The campaign's world (\"world\": \"{world.Id}\")")
+                : l.Pick("## Le monde où se joue l'aventure", "## The world the adventure is played in"));
+            sb.AppendLine(kind == ContentKind.Campaign
+                ? l.Pick(
+                    "Réutilise ses ids pour y faire référence (lieu de départ, lieu ou faction d'un PNJ). Une entité de la campagne avec l'id d'une entité du monde la remplace : ne le fais que pour la changer vraiment.",
+                    "Reuse its ids to refer to it (starting place, an NPC's place or faction). A campaign entity with the id of a world entity replaces it: only do so to really change it.")
+                : l.Pick(
+                    "Pour les lieux des scènes, reprends exactement les noms des lieux du monde (le moteur les retrouve par leur nom). Ne redéfinis pas les PNJ du monde : pour en faire intervenir un, nomme-le dans les notes de la scène.",
+                    "For the scenes' places, use the world's place names exactly (the engine finds places by name). Do not redefine the world's NPCs: to involve one, name them in the scene's notes."));
+            AppendJson(sb, ToLanguage(Serialize(world), l));
+            if (campaign is not null)
+            {
+                sb.AppendLine(l.Pick("La campagne :", "The campaign:"));
+                AppendJson(sb, ToLanguage(Serialize(campaign), l));
+            }
+        }
+
+        if (kind == ContentKind.Campaign)
+        {
+            var adventures = library.Adventures.Where(a => a.Supports(l)).ToList();
+            sb.AppendLine();
+            sb.AppendLine(l.Pick("## Aventures disponibles (champ \"adventures\", dans l'ordre où elles se jouent)", "## Available adventures (\"adventures\" field, in the order they are played)"));
+            if (adventures.Count == 0)
+                sb.AppendLine(l.Pick("Aucune : laisse \"adventures\" vide (partie libre dans le monde).", "None: leave \"adventures\" empty (free play in the world)."));
+            foreach (var adventure in adventures)
+                sb.AppendLine(l.Pick($"- {adventure.Id} : {adventure.Title[l]} (niveau {adventure.Level}) — {adventure.Summary[l]}", $"- {adventure.Id}: {adventure.Title[l]} (level {adventure.Level}) — {adventure.Summary[l]}"));
+        }
+
+        sb.AppendLine();
+        sb.AppendLine(l.Pick("## Format (schéma JSON)", "## Format (JSON schema)"));
+        AppendJson(sb, Schema(kind), indented: false);
+
+        if (request.Example && Example(kind, rules) is { } example)
+        {
+            sb.AppendLine();
+            sb.AppendLine(l.Pick(
+                "## Exemple (contenu existant : ne le recopie pas, invente le tien avec d'autres ids)",
+                "## Example (existing content: do not copy it, make up your own with other ids)"));
+            var node = ToLanguage(example, l);
+            node["language"] = l.Code();
+            AppendJson(sb, node);
+        }
+
+        sb.AppendLine();
+        sb.AppendLine(l.Pick(
+            $"Réponds uniquement par le fichier complet, dans un seul bloc ```json, avec \"language\": \"{l.Code()}\".",
+            $"Answer only with the complete file, in a single ```json block, with \"language\": \"{l.Code()}\"."));
+        return sb.ToString();
+    }
+
+    /// <summary>Reads and checks content pasted from a chatbot: the JSON is found in the text, then every check of the engine runs.</summary>
+    public static ContentImport Import(ContentKind kind, string text, Language language, IGameRules rules, SettingLibrary library)
+    {
+        if (ExtractJson(text) is not { } json)
+            return Failed(kind, language, "No JSON object found: answer with the complete file in a single ```json block.");
+
+        object? content;
+        try
+        {
+            content = JsonSerializer.Deserialize(json, ContentKinds.TypeOf(kind), ImportJsonOptions);
+        }
+        catch (JsonException ex)
+        {
+            return Failed(kind, language, $"Invalid JSON: {ex.Message}");
+        }
+        if (content is null)
+            return Failed(kind, language, "Empty content.");
+
+        var errors = new List<string>();
+        Language? written = null;
+        switch (content)
+        {
+            case WorldDefinition world:
+                written = world.Language;
+                content = world = world with { Language = language };
+                errors.AddRange(world.Validate(rules));
+                break;
+            case CampaignDefinition campaign:
+                written = campaign.Language;
+                content = campaign = campaign with { Language = language };
+                var campaignWorld = library.Worlds.FirstOrDefault(w => w.Id == campaign.World);
+                errors.AddRange(campaign.Validate(campaignWorld, id => library.Adventures.FirstOrDefault(a => a.Id == id), rules));
+                break;
+            case Adventure adventure:
+                written = adventure.Language;
+                content = adventure = adventure with { Language = language };
+                errors.AddRange(adventure.Validate(rules));
+                break;
+        }
+        if (written is { } other && other != language)
+            errors.Insert(0, $"\"language\" must be \"{language.Code()}\" and every text written in that language, not \"{other.Code()}\".");
+
+        var id = content switch { SettingLayer layer => layer.Id, Adventure adventure => adventure.Id, _ => "" };
+        var (system, existing) = kind switch
+        {
+            ContentKind.World => (rules.Worlds.Select(w => w.Id), library.Worlds.Select(w => w.Id)),
+            ContentKind.Campaign => (rules.Campaigns.Select(c => c.Id), library.Campaigns.Select(c => c.Id)),
+            _ => (rules.Adventures.Select(a => a.Id), library.Adventures.Select(a => a.Id)),
+        };
+        if (system.Contains(id))
+            errors.Add($"The id \"{id}\" is already used by the game's own content: choose another id.");
+        return new ContentImport
+        {
+            Kind = kind,
+            Language = language,
+            Content = content,
+            Errors = errors,
+            Replaces = !system.Contains(id) && existing.Contains(id),
+        };
+    }
+
+    /// <summary>Saves an import without errors into the player's content.</summary>
+    public static void Save(ContentImport import, SettingLibrary library)
+    {
+        if (!import.IsValid)
+            throw new LocalizedException("Ce contenu a des erreurs : corrigez-les avant de l'enregistrer.", "This content has errors: fix them before saving it.");
+        switch (import.Content)
+        {
+            case WorldDefinition world: library.Save(world); break;
+            case CampaignDefinition campaign: library.Save(campaign); break;
+            case Adventure adventure: library.Save(adventure); break;
+        }
+    }
+
+    /// <summary>The message to paste back to the chatbot.</summary>
+    public static string Correction(Language l, IEnumerable<string> errors) => l.Pick(
+        $"Le moteur du jeu a refusé ce fichier. Corrige ces erreurs et renvoie le fichier complet corrigé, dans un seul bloc ```json :\n- {string.Join("\n- ", errors)}",
+        $"The game engine rejected this file. Fix these errors and send back the complete corrected file, in a single ```json block:\n- {string.Join("\n- ", errors)}");
+
+    /// <summary>The kind of a pasted content, from its fields: "scenes" = adventure, "world" = campaign, else a world. Null when no JSON object is found.</summary>
+    public static ContentKind? GuessKind(string text)
+    {
+        if (ExtractJson(text) is not { } json)
+            return null;
+        try
+        {
+            var node = JsonNode.Parse(json, documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+            if (node is not JsonObject obj)
+                return null;
+            return obj.ContainsKey("scenes") ? ContentKind.Adventure : obj.ContainsKey("world") ? ContentKind.Campaign : ContentKind.World;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The JSON object in a chatbot's answer: the largest fenced code block holding one, else from the first "{" to the last "}".</summary>
+    public static string? ExtractJson(string text)
+    {
+        var fenced = Regex.Matches(text, "```[a-zA-Z]*[ \\t]*\\r?\\n(.*?)```", RegexOptions.Singleline)
+            .Select(m => m.Groups[1].Value.Trim())
+            .Where(b => b.StartsWith('{'))
+            .MaxBy(b => b.Length);
+        if (fenced is not null)
+            return fenced;
+        var start = text.IndexOf('{');
+        var end = text.LastIndexOf('}');
+        return start >= 0 && end > start ? text[start..(end + 1)] : null;
+    }
+
+    /// <summary>Bilingual content as a player would write it in <paramref name="language"/>: every { "fr", "en" } object becomes its text.</summary>
+    public static JsonNode ToLanguage(JsonNode node, Language language)
+    {
+        switch (node)
+        {
+            case JsonObject obj when obj.Count == 2 && obj["fr"] is JsonValue && obj["en"] is JsonValue:
+                return JsonValue.Create(obj[language.Code()]!.GetValue<string>())!;
+            case JsonObject obj:
+            {
+                var copy = new JsonObject();
+                foreach (var (key, value) in obj)
+                    copy[key] = value is null ? null : ToLanguage(value, language);
+                return copy;
+            }
+            case JsonArray array:
+                return new JsonArray([.. array.Select(v => v is null ? null : ToLanguage(v, language))]);
+            default:
+                return node.DeepClone();
+        }
+    }
+
+    private static JsonNode Serialize(object content) => JsonSerializer.SerializeToNode(content, content.GetType(), Adventure.JsonOptions)!;
+
+    private static JsonNode? Example(ContentKind kind, IGameRules rules) => kind switch
+    {
+        ContentKind.World => rules.Worlds.FirstOrDefault() is { } world ? Serialize(world) : null,
+        ContentKind.Campaign => rules.Campaigns.FirstOrDefault() is { } campaign ? Serialize(campaign) : null,
+        _ => rules.Adventures.FirstOrDefault() is { } adventure ? Serialize(adventure) : null,
+    };
+
+    private static readonly JsonSerializerOptions Compact = new(Adventure.PlayerJsonOptions) { WriteIndented = false };
+
+    private static void AppendJson(StringBuilder sb, JsonNode node, bool indented = true)
+    {
+        sb.AppendLine("```json");
+        sb.AppendLine(node.ToJsonString(indented ? Adventure.PlayerJsonOptions : Compact));
+        sb.AppendLine("```");
+    }
+
+    private static ContentImport Failed(ContentKind kind, Language language, string error) =>
+        new() { Kind = kind, Language = language, Errors = [error] };
+
+    private static string Article(ContentKind kind, Language l) => l.Pick(kind == ContentKind.World ? "un " : "une ", kind == ContentKind.Adventure ? "an " : "a ");
+
+    private static string Description(ContentKind kind, Language l) => kind switch
+    {
+        ContentKind.World => l.Pick(
+            """
+            Un monde est le cadre de toutes les parties qui s'y déroulent : sa géographie, ses peuples, ses factions, son histoire et ses personnages notables. Il ne raconte pas d'intrigue (c'est le rôle des campagnes et des aventures), mais il en fournit la matière.
+            - "description" : pour le MJ, le ton, les thèmes, l'histoire, la place de la magie et des dieux ; envoyée à chaque tour : quelques phrases denses.
+            - "locations" : les lieux, emboîtés par "parent" (région > localité > quartier > bâtiment ; "kind" : region, settlement, district, building, route, site, other) et reliés par "links" (lieu voisin + temps et moyen de trajet, valable dans les deux sens). "secret" : ce que le MJ sait et que le personnage peut découvrir.
+            - "factions" : groupes qui agissent dans le monde (guildes, cultes, gardes…), avec leur "secret" éventuel.
+            - "npcs" : personnages notables, avec leur lieu habituel ("location"), leurs factions, leur attitude envers un inconnu ("friendly", "indifferent", "hostile"), leur "secret" et, s'ils peuvent combattre, une créature du système ("creature") pour leurs statistiques.
+            - "facts" : faits établis que le MJ doit respecter (événements récents, coutumes, dangers connus).
+            """,
+            """
+            A world is the setting of every game played in it: its geography, peoples, factions, history and notable characters. It tells no plot (that is the job of campaigns and adventures) but provides their material.
+            - "description": for the GM, the tone, themes, history, the place of magic and gods; sent every turn: a few dense sentences.
+            - "locations": places, nested through "parent" (region > settlement > district > building; "kind": region, settlement, district, building, route, site, other) and connected by "links" (neighboring place + travel time and means, valid both ways). "secret": what the GM knows and the character may discover.
+            - "factions": groups acting in the world (guilds, cults, watches…), with their optional "secret".
+            - "npcs": notable characters, with their usual place ("location"), factions, attitude toward a stranger ("friendly", "indifferent", "hostile"), "secret" and, if they can fight, a creature of the system ("creature") for their statistics.
+            - "facts": established facts the GM must respect (recent events, customs, known dangers).
+            """),
+        ContentKind.Campaign => l.Pick(
+            """
+            Une campagne se joue dans un monde existant ("world") : elle lui ajoute ses propres lieux, factions et PNJ (mêmes champs que le monde ; un id déjà pris par le monde remplace l'entité du monde), une intrigue de fond et une suite d'aventures.
+            - "hook" : pour le MJ, comment la campagne commence et pourquoi le personnage s'implique.
+            - "background" : pour le MJ seulement, la vérité cachée derrière la campagne, révélée par le jeu.
+            - "start" : id du lieu de départ (du monde ou de la campagne). "level" : niveau du personnage au départ.
+            - "adventures" : ids des aventures, dans l'ordre où elles se jouent (parmi celles listées plus bas).
+            """,
+            """
+            A campaign is played in an existing world ("world"): it adds its own places, factions and NPCs (same fields as the world; an id already used by the world replaces the world's entity), a background plot and a sequence of adventures.
+            - "hook": for the GM, how the campaign starts and why the character gets involved.
+            - "background": for the GM only, the hidden truth behind the campaign, revealed through play.
+            - "start": id of the starting place (of the world or the campaign). "level": the character's starting level.
+            - "adventures": ids of the adventures, in the order they are played (among those listed below).
+            """),
+        _ => l.Pick(
+            """
+            Une aventure est un scénario que le MJ suit : une accroche, une vérité cachée, une quête, des PNJ et un graphe de scènes. Le MJ improvise librement autour, mais les tests et les combats prévus sont résolus par le moteur.
+            - "hook" : comment l'aventure commence ; "background" : pour le MJ seulement, la vérité derrière l'aventure ; "quest" : la quête principale (titre, objectif).
+            - "npcs" : les PNJ de l'aventure (le MJ les crée avec leur nom exact), avec leur "secret" (ce qu'ils savent ou cachent).
+            - "scenes" : la première est le point de départ ; une scène sans "exits" termine l'aventure. Chaque scène : "goal" (ce que le personnage doit accomplir ou découvrir), "notes" (pour le MJ : situation, comportement des PNJ, façons de réussir), "location" (nom et description du lieu), "npcs" (ids), "checks" (tests prévus : "action" = ce que tente le personnage, "check" = le jet en clair, "roll" = le jet du moteur, "success" / "failure" = ce qui se passe, "distance" facultative = où le test laisse le personnage si un combat éclate juste après), "clues" (indices à découvrir), "encounters" (combats possibles : "name" court, "description", "foes"), "rewards" (PX, objets, argent), "exits" (scène suivante + quand on y passe).
+            - Plusieurs chemins mènent au but ; chaque combat peut être évité. Les tests prévus couvrent les actions évidentes de la scène.
+            """,
+            """
+            An adventure is a scenario the GM follows: a hook, a hidden truth, a quest, NPCs and a graph of scenes. The GM freely improvises around it, but planned checks and fights are resolved by the engine.
+            - "hook": how the adventure starts; "background": for the GM only, the truth behind the adventure; "quest": the main quest (title, goal).
+            - "npcs": the adventure's NPCs (the GM creates them with their exact name), with their "secret" (what they know or hide).
+            - "scenes": the first one is where the game starts; a scene without "exits" ends the adventure. Each scene: "goal" (what the character must achieve or find out), "notes" (for the GM: situation, how NPCs behave, ways to succeed), "location" (name and description of the place), "npcs" (ids), "checks" (planned checks: "action" = what the character attempts, "check" = the roll in plain words, "roll" = the engine's roll, "success" / "failure" = what happens, optional "distance" = where the check leaves the character if a fight breaks out right after), "clues" (clues to discover), "encounters" (possible fights: short "name", "description", "foes"), "rewards" (XP, items, money), "exits" (next scene + when the story moves there).
+            - Several paths lead to the goal; every fight can be avoided. Planned checks cover the scene's obvious actions.
+            """),
+    };
+
+    private static string Rules(ContentKind kind, Language l)
+    {
+        var rules = l.Pick(
+            $"""
+            - Un seul objet JSON, conforme au schéma, sans commentaire. "language": "fr" ; tous les textes en français, en chaînes simples.
+            - Ids : minuscules, chiffres et tirets ("vieux-moulin"), uniques ; les références entre éléments se font par id.
+            - Noms uniques : deux lieux ou deux PNJ ne portent jamais le même nom (le MJ les retrouve par leur nom).
+            - Contenu original : aucun monde, lieu ou personnage d'une œuvre existante (livre, film, jeu), aucune marque.
+            - Textes pour le MJ : précis et utiles en jeu, sans remplissage. Les "secret" ne sont jamais dits au joueur directement.
+            """,
+            $"""
+            - A single JSON object, matching the schema, without comments. "language": "en"; every text in English, as plain strings.
+            - Ids: lowercase letters, digits and hyphens ("old-mill"), unique; elements refer to each other by id.
+            - Unique names: two places or two NPCs never share a name (the GM finds them by name).
+            - Original content: no world, place or character from an existing work (book, film, game), no trademark.
+            - Texts for the GM: precise and useful in play, no filler. "secret" texts are never told to the player directly.
+            """);
+        return kind == ContentKind.World
+            ? rules + Environment.NewLine + l.Pick(
+                "- Taille : une région jouable (5 à 25 lieux, 3 à 12 PNJ) plutôt qu'un continent entier ; chaque lieu sert à quelque chose.",
+                "- Size: a playable region (5 to 25 places, 3 to 12 NPCs) rather than a whole continent; every place has a use.")
+            : rules;
+    }
+}

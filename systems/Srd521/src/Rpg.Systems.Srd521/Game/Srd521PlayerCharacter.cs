@@ -721,6 +721,16 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
             : null;
     }
 
+    /// <summary>A planned roll of an adventure (request_check or request_save), checked without a character.</summary>
+    internal static LocalizedText? ValidatePlannedRoll(GmAction action) => action.Type switch
+    {
+        RequestCheck => !TryParseTest(action.GetString("test"), out _, out _) ? Invalid("test", action.GetString("test")) : ValidateRoll(action),
+        RequestSave => !RulesText.TryParseAbility(action.GetString("ability"), out _) ? Invalid("ability", action.GetString("ability"))
+            : !TryParseAgainst(action.GetString("against"), out _) ? Invalid("against", action.GetString("against"))
+            : ValidateRoll(action),
+        _ => new($"Un jet prévu est request_check ou request_save, pas {action.Type}.", $"A planned roll is request_check or request_save, not {action.Type}."),
+    };
+
     private static LocalizedText? ValidateRoll(GmAction action)
     {
         if (action.GetInt("dc") is not (>= 1 and <= 40))

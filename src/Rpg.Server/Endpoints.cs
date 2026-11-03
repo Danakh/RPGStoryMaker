@@ -51,6 +51,20 @@ public static class Endpoints
             Run(context, () => Results.Ok(host.Worlds(system, LanguageOf(context)))));
         games.MapGet("/campaigns", (string system, GameHost host, HttpContext context) =>
             Run(context, () => Results.Ok(host.Campaigns(system, LanguageOf(context)))));
+        games.MapGet("/content", (string system, GameHost host, HttpContext context) =>
+            Run(context, () => Results.Ok(host.PlayerContent(system, LanguageOf(context)))));
+        games.MapPost("/content/prompt", (string system, AuthoringPromptRequest request, GameHost host, HttpContext context) =>
+            Run(context, () => Results.Ok(host.AuthoringPrompt(system, request, LanguageOf(context)))));
+        games.MapPost("/content/import", (string system, ContentImportRequest request, GameHost host, HttpContext context) =>
+            Run(context, () => Results.Ok(host.ImportContent(system, request, LanguageOf(context), save: false))));
+        games.MapPost("/content", (string system, ContentImportRequest request, GameHost host, HttpContext context) =>
+            Run(context, () => Results.Ok(host.ImportContent(system, request, LanguageOf(context), save: true))));
+        games.MapDelete("/content/{kind}/{id}", (string system, string kind, string id, GameHost host, HttpContext context) =>
+            Run(context, () =>
+            {
+                host.DeleteContent(system, kind, id);
+                return Results.NoContent();
+            }));
         games.MapGet("/games", (string system, GameHost host, HttpContext context) =>
             Run(context, () => Results.Ok(host.List(system))));
         games.MapPost("/games", (string system, NewGameRequest request, GameHost host, HttpContext context) =>

@@ -22,15 +22,22 @@ const string GenericUsageFr = """
       rpg llm ping [options LLM]
       rpg llm chat "<message>" [--system-prompt "<prompt>"] [--stream] [options LLM]
 
-      rpg play new <personnage> [--title <titre>] [--premise "<point de départ>"] [--adventure <id>] [--seed N] [options LLM]
-          Nouvelle partie avec le MJ (le personnage est copié dans la partie) ; --adventure : aventure écrite suivie par le MJ
-      rpg play adventures                       Aventures écrites du système
+      rpg play new <personnage> [--title <titre>] [--premise "<point de départ>"] [--campaign <id> | --world <id>] [--adventure <id>] [--seed N] [options LLM]
+          Nouvelle partie avec le MJ (le personnage est copié dans la partie) ; --campaign : campagne (monde + aventures) ;
+          --world : partie libre dans un monde ; --adventure : aventure écrite suivie par le MJ
+      rpg play adventures | worlds | campaigns  Aventures, mondes et campagnes (du système et les vôtres)
       rpg play continue <partie> [options LLM]   Reprend une partie
       rpg play list | delete <partie>
           Sans modèle : --llm mock --script <scénario.json> (réponses du MJ et actions du joueur préenregistrées)
           --no-highlights : en combat, le MJ ne raconte que l’issue (pas les coups décisifs ; moins d’appels au modèle)
           --no-suggestions : le MJ ne propose pas d’actions (réponses plus courtes) ; sinon « 1 », « 2 »… envoie une proposition
           --summary-model <id> [--summary-url <url>] : modèle (plus léger) pour les résumés de scène ; par défaut celui du MJ
+
+      rpg author prompt world|campaign|adventure [--request "<souhaits>"] [--world <id>] [--campaign <id>] [--no-example] [--out <fichier>]
+          Consigne complète à coller dans un chatbot (ChatGPT, Claude.ai, Le Chat…) pour qu'il écrive un monde, une campagne ou une aventure
+      rpg author import <fichier | -> [--kind world|campaign|adventure] [--check]
+          Lit la réponse du chatbot (texte autour accepté), la vérifie et l'enregistre dans vos contenus ; sinon affiche le message de correction à lui renvoyer
+      rpg author list                            Vos mondes, campagnes et aventures (et les fichiers refusés)
     """;
 
 const string GenericUsageEn = """
@@ -42,15 +49,22 @@ const string GenericUsageEn = """
       rpg llm ping [LLM options]
       rpg llm chat "<message>" [--system-prompt "<prompt>"] [--stream] [LLM options]
 
-      rpg play new <character> [--title <title>] [--premise "<starting point>"] [--adventure <id>] [--seed N] [LLM options]
-          New game with the GM (the character is copied into the game); --adventure: written adventure the GM follows
-      rpg play adventures                       Written adventures of the system
+      rpg play new <character> [--title <title>] [--premise "<starting point>"] [--campaign <id> | --world <id>] [--adventure <id>] [--seed N] [LLM options]
+          New game with the GM (the character is copied into the game); --campaign: campaign (world + adventures);
+          --world: free play in a world; --adventure: written adventure the GM follows
+      rpg play adventures | worlds | campaigns  Adventures, worlds and campaigns (the system's and yours)
       rpg play continue <game> [LLM options]     Resume a game
       rpg play list | delete <game>
           Without a model: --llm mock --script <scenario.json> (recorded GM answers and player inputs)
           --no-highlights: in fights, the GM only narrates the outcome (no decisive blows; fewer model calls)
           --no-suggestions: the GM suggests no actions (shorter answers); otherwise "1", "2"… sends a proposal
           --summary-model <id> [--summary-url <url>]: (lighter) model for scene summaries; the GM's by default
+
+      rpg author prompt world|campaign|adventure [--request "<wishes>"] [--world <id>] [--campaign <id>] [--no-example] [--out <file>]
+          Complete instructions to paste into a chatbot (ChatGPT, Claude.ai, Le Chat…) so that it writes a world, a campaign or an adventure
+      rpg author import <file | -> [--kind world|campaign|adventure] [--check]
+          Reads the chatbot's answer (surrounding text accepted), checks it and saves it into your content; otherwise prints the correction to send back
+      rpg author list                            Your worlds, campaigns and adventures (and rejected files)
     """;
 
 const string OptionsFr = """
@@ -121,6 +135,8 @@ try
         var context = new CliContext(cli, language, system, Path.Combine(CliOptions.SavesDirectory(cli), system.Id));
         if (cli.Positional[0].Equals("play", StringComparison.OrdinalIgnoreCase))
             return await PlayCommands.RunAsync(context, systemModule);
+        if (cli.Positional[0].Equals("author", StringComparison.OrdinalIgnoreCase))
+            return AuthorCommands.Run(context, systemModule);
         if (await systemModule.RunAsync(context) is { } exitCode)
             return exitCode;
     }

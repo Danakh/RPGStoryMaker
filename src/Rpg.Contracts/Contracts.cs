@@ -80,6 +80,35 @@ public sealed record WorldSummaryDto(string Id, string Title, string Summary, st
 /// <param name="Adventures">Titles of its adventures, in order.</param>
 public sealed record CampaignSummaryDto(string Id, string Title, string Summary, string WorldId, string World, int Level, string? Language, IReadOnlyList<string> Adventures);
 
+/// <summary>Instructions for a chatbot that will write a world, a campaign or an adventure.</summary>
+/// <param name="Kind">"world", "campaign" or "adventure".</param>
+/// <param name="Language">"fr" or "en": the language of the content; defaults to the request's language.</param>
+/// <param name="Request">The player's wishes.</param>
+/// <param name="WorldId">The world of a campaign (required) or of an adventure (optional).</param>
+/// <param name="Example">Include an example of the format (longer instructions).</param>
+public sealed record AuthoringPromptRequest(string Kind, string? Language = null, string? Request = null, string? WorldId = null, string? CampaignId = null, bool Example = true);
+
+public sealed record AuthoringPromptDto(string Prompt);
+
+/// <summary>A chatbot's answer pasted by the player.</summary>
+/// <param name="Kind">"world", "campaign" or "adventure"; guessed from the content when null.</param>
+/// <param name="Language">"fr" or "en": the language the content is written in; defaults to the request's language.</param>
+public sealed record ContentImportRequest(string Text, string? Kind = null, string? Language = null);
+
+/// <param name="Errors">Problems found by the engine (in English, also understood by the chatbot).</param>
+/// <param name="Correction">Message to paste back to the chatbot; null when valid.</param>
+/// <param name="Replaces">Saving replaces a piece of the player's content with the same id.</param>
+/// <param name="Summary">What it holds, in one line.</param>
+/// <param name="Saved">The content was saved.</param>
+public sealed record ContentImportDto(string Kind, bool Valid, string? Id, string? Title, IReadOnlyList<string> Errors, string? Correction, bool Replaces,
+    string? Summary, bool Saved = false);
+
+/// <param name="Kind">"world", "campaign" or "adventure".</param>
+public sealed record PlayerContentDto(string Kind, string Id, string Title, string Language);
+
+/// <param name="Rejected">Player files that could not be loaded, with the reason.</param>
+public sealed record PlayerContentListDto(IReadOnlyList<PlayerContentDto> Items, IReadOnlyList<string> Rejected);
+
 /// <param name="Language">"fr" or "en": the language the GM narrates in; defaults to the request's language.</param>
 /// <param name="Seed">Optional, for a reproducible game.</param>
 /// <param name="AdventureId">Written adventure the GM follows (see <see cref="AdventureSummaryDto"/>); null for free play. With a campaign: the one to start with.</param>
