@@ -4,4 +4,8 @@
     <ProjectReference Include="..\Rpg.Localization\Rpg.Localization.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Anthropic" Version="13.4.0" />
+  </ItemGroup>
+
 </Project>

@@ -6,6 +6,8 @@ public enum LlmProviderKind
     OpenAiCompatible,
     /// <summary>The Claude Code command line (<c>claude -p</c>) with the user's login; the URL is the command.</summary>
     ClaudeCode,
+    /// <summary>The Anthropic Messages API with an API key (<see cref="AnthropicProvider"/>).</summary>
+    Anthropic,
 }
 
 public sealed record LlmProviderOptions
@@ -33,7 +35,9 @@ public static class LlmPresets
 
     public static readonly LlmPreset ClaudeCode = new("claude-code", "Claude Code", ClaudeCodeProvider.DefaultCommand, IsLocal: false, RequiresApiKey: false, LlmProviderKind.ClaudeCode);
 
-    public static IReadOnlyList<LlmPreset> All { get; } = [Ollama, LmStudio, LlamaCpp, OpenRouter, OpenAi, ClaudeCode];
+    public static readonly LlmPreset Anthropic = new("anthropic", "Anthropic (API)", AnthropicProvider.DefaultBaseUrl, IsLocal: false, RequiresApiKey: true, LlmProviderKind.Anthropic);
+
+    public static IReadOnlyList<LlmPreset> All { get; } = [Ollama, LmStudio, LlamaCpp, OpenRouter, OpenAi, ClaudeCode, Anthropic];
 
     public static LlmPreset? Find(string id) =>
         All.FirstOrDefault(p => string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase));
@@ -49,6 +53,7 @@ public static class LlmProviderFactory
         {
             LlmProviderKind.OpenAiCompatible => new OpenAiCompatibleProvider(httpClient, options),
             LlmProviderKind.ClaudeCode => new ClaudeCodeProvider(options),
+            LlmProviderKind.Anthropic => new AnthropicProvider(options, httpClient),
             _ => throw new NotSupportedException($"Unsupported LLM provider: {options.Kind}."),
         };
     }

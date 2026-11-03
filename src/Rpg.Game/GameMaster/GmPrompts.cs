@@ -15,6 +15,16 @@ public static class GmPrompts
 
     /// <param name="adventure">The written adventure the game follows (<see cref="GameSession.Adventure"/>), if any.</param>
     /// <param name="suggestions">The answer has a "suggestions" field (<see cref="GameEngineOptions.SuggestActions"/>).</param>
+    /// <summary>
+    /// Length of the start of a GM system prompt that does not change during a game (rules, action catalog, the system's
+    /// guidelines): everything before the character sheet. Marked for providers with prompt caching.
+    /// </summary>
+    public static int? StablePrefixLength(string systemPrompt, Language l)
+    {
+        var index = systemPrompt.IndexOf(l.Pick("## Personnage du joueur", "## Player character"), StringComparison.Ordinal);
+        return index > 0 ? index : null;
+    }
+
     /// <param name="worldTools">The GM can call the read-only world tools (<c>rpg-world</c> MCP server): told how to use them.</param>
     public static string System(GameSession session, IGameRules rules, IPlayerCharacter character, IReadOnlyList<GmActionDefinition> actions, Adventure? adventure = null,
         bool suggestions = false, bool worldTools = false)

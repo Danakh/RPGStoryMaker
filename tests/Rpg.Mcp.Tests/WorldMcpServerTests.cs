@@ -121,6 +121,9 @@ public class WorldMcpServerTests
         await engine.PlayAsync("Je regarde.");
 
         Assert.Equal([spec], provider.Requests[0].McpServers);
+        // The stable start of the system prompt (rules, actions) is marked for prompt caching: it ends at the character sheet.
+        var system = provider.Requests[0].Messages[0].Content;
+        Assert.StartsWith("## Personnage du joueur", system[provider.Requests[0].StableSystemPrefix!.Value..]);
         Assert.Contains("lookup_npc, lookup_location, find_route, search_facts", provider.Requests[0].Messages[0].Content);
         var without = new Rpg.AI.ScriptedProvider([JsonSerializer.Serialize(new { narration = "…", actions = Array.Empty<object>() })]);
         await new GameEngine(Game(), Rules, without).PlayAsync("Je regarde.");

@@ -725,6 +725,7 @@ public sealed class GameEngine
                 Temperature = _options.GmTemperature,
                 MaxTokens = _options.GmMaxTokens,
                 McpServers = narrationOnly ? [] : _options.WorldTools,
+                StableSystemPrefix = GmPrompts.StablePrefixLength(messages[0].Content, Language),
             };
             lastContent = await CompleteGmAsync(request, cancellationToken);
 

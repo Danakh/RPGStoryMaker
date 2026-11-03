@@ -69,6 +69,9 @@ public static class LlmCommands
         var (provider, options) = CreateProvider(cli);
         if (!string.IsNullOrWhiteSpace(options.Model))
             return (provider, options);
+        // The Anthropic API lists every model of the account: the current default is taken instead of the first one.
+        if (options.Kind == LlmProviderKind.Anthropic)
+            return CreateProvider(cli, AnthropicProvider.DefaultModel);
 
         var models = await provider.ListModelsAsync();
         // Servers such as LM Studio also list embedding models, which cannot chat.
