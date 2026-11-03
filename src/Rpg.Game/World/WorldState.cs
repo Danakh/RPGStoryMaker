@@ -103,6 +103,7 @@ public sealed class WorldState
                 Secret = n.Secret?[language],
                 Creature = n.Creature,
                 Met = false,
+                Relations = [.. n.Relations.Select(r => new NpcRelation(r.Npc, r.Relation[language]))],
             })],
             Facts = [.. setting.Facts.Select(f => f[language])],
         };
@@ -142,6 +143,8 @@ public sealed class Location
     public string? Secret { get; set; }
     /// <summary>The character has been there. Places of the world start unvisited.</summary>
     public bool Visited { get; set; } = true;
+    /// <summary>The place was destroyed during the game (burnt, collapsed…): it remains, as ruins.</summary>
+    public bool Destroyed { get; set; }
 }
 
 /// <param name="To">Id of the other place.</param>
@@ -192,7 +195,20 @@ public sealed class Npc
     public string? Secret { get; set; }
     /// <summary>Id of a creature of the rule system giving the NPC's statistics.</summary>
     public string? Creature { get; set; }
+    /// <summary>What the NPC knows (learned during the game), for the GM: they can only say what they know.</summary>
+    public List<string> Knows { get; init; } = [];
+    /// <summary>What the NPC told the player character, with when: they remember it and do not contradict it.</summary>
+    public List<NpcTold> Told { get; init; } = [];
+    /// <summary>How the NPC relates to other NPCs.</summary>
+    public List<NpcRelation> Relations { get; init; } = [];
 }
+
+/// <summary>Something an NPC told the player character, in chapter <paramref name="Chapter"/>, scene <paramref name="Scene"/> (0: unknown).</summary>
+public sealed record NpcTold(string Text, int Chapter = 0, int Scene = 0);
+
+/// <param name="Npc">Id of the other NPC.</param>
+/// <param name="Relation">What links them, from this NPC's side ("her brother", "owes him money").</param>
+public sealed record NpcRelation(string Npc, string Relation);
 
 public enum QuestStatus
 {

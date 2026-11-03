@@ -484,7 +484,7 @@ public sealed class GameEngine
                 continue;
 
             var result = WorldActions.Types.Contains(action.Type)
-                ? WorldActions.Apply(action, Session.World)
+                ? WorldActions.Apply(action, Session.World, Session.Story.CurrentChapter.Number, Scene.Number)
                 : Character.Apply(action);
 
             switch (result)

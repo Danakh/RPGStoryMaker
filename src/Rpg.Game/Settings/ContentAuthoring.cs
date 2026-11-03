@@ -407,7 +407,7 @@ public static class ContentAuthoring
             - "description" : pour le MJ, le ton, les thèmes, l'histoire, la place de la magie et des dieux ; envoyée à chaque tour : quelques phrases denses.
             - "locations" : les lieux, emboîtés par "parent" (région > localité > quartier > bâtiment ; "kind" : region, settlement, district, building, route, site, other) et reliés par "links" (lieu voisin + temps et moyen de trajet, valable dans les deux sens). "secret" : ce que le MJ sait et que le personnage peut découvrir.
             - "factions" : groupes qui agissent dans le monde (guildes, cultes, gardes…), avec leur "secret" éventuel.
-            - "npcs" : personnages notables, avec leur lieu habituel ("location"), leurs factions, leur attitude envers un inconnu ("friendly", "indifferent", "hostile"), leur "secret" et, s'ils peuvent combattre, une créature du système ("creature") pour leurs statistiques.
+            - "npcs" : personnages notables, avec leur lieu habituel ("location"), leurs factions, leur attitude envers un inconnu ("friendly", "indifferent", "hostile"), leur "secret", leurs liens avec d'autres PNJ ("relations" : id du PNJ + ce qu'il est pour lui) et, s'ils peuvent combattre, une créature du système ("creature") pour leurs statistiques.
             - "facts" : faits établis que le MJ doit respecter (événements récents, coutumes, dangers connus).
             """,
             """
@@ -415,7 +415,7 @@ public static class ContentAuthoring
             - "description": for the GM, the tone, themes, history, the place of magic and gods; sent every turn: a few dense sentences.
             - "locations": places, nested through "parent" (region > settlement > district > building; "kind": region, settlement, district, building, route, site, other) and connected by "links" (neighboring place + travel time and means, valid both ways). "secret": what the GM knows and the character may discover.
             - "factions": groups acting in the world (guilds, cults, watches…), with their optional "secret".
-            - "npcs": notable characters, with their usual place ("location"), factions, attitude toward a stranger ("friendly", "indifferent", "hostile"), "secret" and, if they can fight, a creature of the system ("creature") for their statistics.
+            - "npcs": notable characters, with their usual place ("location"), factions, attitude toward a stranger ("friendly", "indifferent", "hostile"), "secret", their ties to other NPCs ("relations": the NPC's id + what they are to them) and, if they can fight, a creature of the system ("creature") for their statistics.
             - "facts": established facts the GM must respect (recent events, customs, known dangers).
             """),
         ContentKind.Campaign => l.Pick(

@@ -35,7 +35,7 @@ public static class GmPrompts
             - Ne demande un jet que pour une action que le joueur vient d'annoncer. Après un résultat, décris ses conséquences puis rends la main : n'enchaîne jamais une nouvelle action du personnage à la place du joueur.
             - Ne calcule jamais de résultat et n'invente jamais de jet.
             - Tout changement d'état passe par une action : objets gagnés ou perdus, argent, PX, lieux, PNJ, quêtes, faits importants. Ce qui n'est pas dans une action n'existe pas pour le moteur.
-            - Crée chaque PNJ (create_npc) la première fois qu'il apparaît, puis réutilise exactement les noms connus.
+            - Crée chaque PNJ (create_npc) la première fois qu'il apparaît, puis réutilise exactement les noms connus. Un PNJ ne dit que ce qu'il sait (sa description, « Sait », son secret) et se souvient de ce qu'il a déjà dit : quand il révèle au personnage quelque chose d'important, note-le (npc_told).
             - Les messages « {EngineTag(l)} » viennent du moteur (résultats des jets, actions appliquées ou refusées) : respecte-les.
             - Termine la scène (end_scene) quand le lieu ou le moment change nettement.
             - « intents » : ce que tente le joueur dans son dernier message, avec ses mots, une entrée par chose qu'il fait (pas des types d'action). Exemple : « Je lance Assistance puis je persuade le garde » → ["lancer Assistance", "persuader le garde"]. Traite-les dans l'ordre et le plus possible dans la même réponse : chaque entrée reçoit son action ou son jet (un test prévu de la scène reste un test). Quand l'une demande un jet, déclenche un combat ou mène à une autre scène, arrête-toi après elle et mets les suivantes dans « remaining » : le moteur les montre au joueur, qui les redemandera. Ne reporte rien d'autre ; « remaining » est vide quand tout est traité. Sans nouveau message du joueur (résultats, nouvelle scène…), reprends ce qu'il voulait encore faire, ou une liste vide.{suggestionRule}
@@ -55,7 +55,7 @@ public static class GmPrompts
             - Only request a roll for an action the player has just declared. After a result, describe its consequences then hand the turn back: never chain a new action of the character on the player's behalf.
             - Never compute a result and never invent a roll.
             - Every change of state goes through an action: items gained or lost, money, XP, places, NPCs, quests, important facts. What is not in an action does not exist for the engine.
-            - Create each NPC (create_npc) the first time they appear, then reuse known names exactly.
+            - Create each NPC (create_npc) the first time they appear, then reuse known names exactly. An NPC only says what they know (their description, "Knows", their secret) and remembers what they already said: when they reveal something important to the character, record it (npc_told).
             - "{EngineTag(l)}" messages come from the engine (roll results, applied or rejected actions): respect them.
             - End the scene (end_scene) when the place or time clearly changes.
             - "intents": what the player attempts in their last message, in their words, one entry per thing they do (not action types). Example: "I cast Guidance then persuade the guard" → ["cast Guidance", "persuade the guard"]. Handle them in order and as many as you can in the same answer: each entry gets its action or roll (a planned check of the scene stays a check). When one needs a roll, starts a fight or leads to another scene, stop after it and put the next ones in "remaining": the engine shows them to the player, who will ask again. Defer nothing else; "remaining" is empty when everything is handled. Without a new message from the player (results, new scene…), list what they still wanted to do, or an empty list.{suggestionRule}
@@ -123,7 +123,7 @@ public static class GmPrompts
         var here = world.CurrentLocation;
         sb.AppendLine(here is null
             ? l.Pick("Lieu actuel : non défini (utilise change_location).", "Current location: not set (use change_location).")
-            : l.Pick($"Lieu actuel : {here.Name} — {here.Description}", $"Current location: {here.Name} — {here.Description}"));
+            : l.Pick($"Lieu actuel : {here.Name}{Ruined(here, l)} — {here.Description}", $"Current location: {here.Name}{Ruined(here, l)} — {here.Description}"));
 
         var near = new HashSet<string>(StringComparer.Ordinal);
         if (here is not null)
@@ -141,17 +141,18 @@ public static class GmPrompts
                 foreach (var (place, travel) in nearby)
                 {
                     near.Add(place.Id);
-                    var details = string.Join(", ", new[] { travel, place.Visited ? null : l.Pick("pas encore visité", "not visited yet") }.OfType<string>());
+                    var details = string.Join(", ", new[] { travel, place.Visited ? null : l.Pick("pas encore visité", "not visited yet"),
+                        place.Destroyed ? WorldActions.DestroyedLabel[l] : null }.OfType<string>());
                     var suffix = details.Length > 0 ? $" ({details})" : "";
                     sb.AppendLine($"- {place.Name}{suffix} : {place.Description}");
                 }
             }
         }
 
-        var others = world.Locations.Where(x => !near.Contains(x.Id) && x.Visited).Select(x => x.Name).ToList();
+        var others = world.Locations.Where(x => !near.Contains(x.Id) && x.Visited).Select(x => x.Name + Ruined(x, l)).ToList();
         if (others.Count > 0)
             sb.AppendLine(l.Pick("Autres lieux connus : ", "Other known places: ") + string.Join(", ", others));
-        var elsewhere = world.Locations.Where(x => !near.Contains(x.Id) && !x.Visited).Select(x => x.Name).ToList();
+        var elsewhere = world.Locations.Where(x => !near.Contains(x.Id) && !x.Visited).Select(x => x.Name + Ruined(x, l)).ToList();
         if (elsewhere.Count > 0)
             sb.AppendLine(l.Pick("Autres lieux du monde (pas encore visités) : ", "Other places of the world (not visited yet): ") + Names(elsewhere));
 
@@ -203,6 +204,8 @@ public static class GmPrompts
         return sb.ToString();
     }
 
+    private static string Ruined(Location place, Language l) => place.Destroyed ? $" ({WorldActions.DestroyedLabel[l]})" : "";
+
     private static string Names(IReadOnlyList<string> names) =>
         names.Count <= MaxListedNames ? string.Join(", ", names) : string.Join(", ", names.Take(MaxListedNames)) + ", …";
 
@@ -215,7 +218,19 @@ public static class GmPrompts
         var factions = npc.Factions.Select(f => world.Factions.FirstOrDefault(x => x.Id == f)?.Name).OfType<string>().ToList();
         var member = factions.Count > 0 ? l.Pick($" Membre de : {string.Join(", ", factions)}.", $" Member of: {string.Join(", ", factions)}.") : "";
         var secret = npc.Secret is { } hidden ? l.Pick($" Secret (MJ) : {hidden}", $" Secret (GM): {hidden}") : "";
-        return $"- {npc.Name} [{status}{WorldActions.Label(npc.Attitude)[l]}{position}] : {npc.Description}{notes}{member}{secret}";
+        var sb = new StringBuilder($"- {npc.Name} [{status}{WorldActions.Label(npc.Attitude)[l]}{position}] : {npc.Description}{notes}{member}{secret}");
+        var relations = npc.Relations.Select(r => world.Npcs.FirstOrDefault(n => n.Id == r.Npc) is { } other ? $"{other.Name} ({r.Relation})" : null).OfType<string>().ToList();
+        if (relations.Count > 0)
+            sb.Append(l.Pick(" Liens : ", " Ties: ") + string.Join(", ", relations) + ".");
+        if (npc.Knows.Count > 0)
+            sb.Append(l.Pick(" Sait : ", " Knows: ") + string.Join(" ; ", npc.Knows.Select(k => k.TrimEnd('.'))) + ".");
+        if (npc.Told.Count > 0)
+        {
+            var told = npc.Told.TakeLast(WorldActions.MaxToldShown).Select(t => t.Text.TrimEnd('.') + (t.Scene > 0 ? l.Pick($" (scène {t.Scene})", $" (scene {t.Scene})") : ""));
+            sb.Append(l.Pick(" A déjà dit au personnage (s'en souvient, ne le contredit pas) : ", " Already told the character (remembers it, does not contradict it): ")
+                + string.Join(" ; ", told) + ".");
+        }
+        return sb.ToString();
     }
 
     /// <summary>The world and campaign of the game for the GM (tone, history, the campaign's hook and secret background); empty without a world.</summary>

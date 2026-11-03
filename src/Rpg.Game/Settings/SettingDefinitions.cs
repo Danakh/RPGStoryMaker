@@ -69,7 +69,13 @@ public sealed record SettingNpc
     public LocalizedText? Secret { get; init; }
     /// <summary>Id of a creature of the rule system giving the NPC's statistics (checked by <see cref="IGameRules.ValidateFoe"/>).</summary>
     public string? Creature { get; init; }
+    /// <summary>How the NPC relates to other NPCs of the world or the campaign.</summary>
+    public IReadOnlyList<SettingRelation> Relations { get; init; } = [];
 }
+
+/// <param name="Npc">Id of the other NPC.</param>
+/// <param name="Relation">What links them, from this NPC's side ("her old friend", "suspects him of fencing").</param>
+public sealed record SettingRelation(string Npc, LocalizedText Relation);
 
 /// <summary>Entities shared by worlds and campaigns.</summary>
 public abstract record SettingLayer
@@ -248,6 +254,13 @@ public sealed class ResolvedSetting
                 errors.Add($"{where}: unknown faction \"{faction}\".");
             if (npc.Creature is { } creature && rules?.ValidateFoe(new AdventureFoe(creature)) is { } error)
                 errors.Add($"{where}: {error.English}");
+            foreach (var relation in npc.Relations)
+            {
+                if (relation.Npc == npc.Id)
+                    errors.Add($"{where}: relation with itself.");
+                else if (FindNpc(relation.Npc) is null)
+                    errors.Add($"{where}: relation with unknown NPC \"{relation.Npc}\".");
+            }
         }
         foreach (var language in Languages.All)
         {

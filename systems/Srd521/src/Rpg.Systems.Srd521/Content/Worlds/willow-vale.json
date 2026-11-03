@@ -56,9 +56,11 @@
   "npcs": [
     { "id": "sister-ysolde", "name": { "fr": "Sœur Ysolde", "en": "Sister Ysolde" }, "location": "harvest-temple", "factions": ["harvest-faithful"], "attitude": "friendly",
       "description": { "fr": "La prêtresse de Mélisse à Brumelac, petite femme âgée aux mains calleuses, douce mais têtue.", "en": "Melissa's priestess in Mistmere, a small elderly woman with calloused hands, gentle but stubborn." },
-      "secret": { "fr": "Elle garde le registre des sanctuaires scellés : chaque crypte a un calice d'argent qui garde les morts en repos.", "en": "She keeps the register of the sealed shrines: each crypt has a silver chalice that keeps the dead at rest." } },
+      "secret": { "fr": "Elle garde le registre des sanctuaires scellés : chaque crypte a un calice d'argent qui garde les morts en repos.", "en": "She keeps the register of the sealed shrines: each crypt has a silver chalice that keeps the dead at rest." },
+      "relations": [ { "npc": "captain-roderic", "relation": { "fr": "un vieil ami, à qui elle se fie", "en": "an old friend she trusts" } } ] },
     { "id": "captain-roderic", "name": { "fr": "Capitaine Roderic", "en": "Captain Roderic" }, "location": "mistmere", "factions": ["mistmere-watch"], "creature": "guard",
-      "description": { "fr": "Le capitaine de la garde de Brumelac, quadragénaire massif, pragmatique, à court d'hommes.", "en": "The captain of the Mistmere Watch, a heavy-set man in his forties, practical, short of men." } },
+      "description": { "fr": "Le capitaine de la garde de Brumelac, quadragénaire massif, pragmatique, à court d'hommes.", "en": "The captain of the Mistmere Watch, a heavy-set man in his forties, practical, short of men." },
+      "relations": [ { "npc": "pell", "relation": { "fr": "un colporteur qu'il soupçonne de receler", "en": "a peddler he suspects of fencing goods" } } ] },
     { "id": "pell", "name": { "fr": "Pell le colporteur", "en": "Pell the Peddler" }, "location": "willowford",
       "description": { "fr": "Un colporteur jovial qui fait la route du lac avec sa mule, chargé de rubans, de clous et de rumeurs.", "en": "A jovial peddler who travels the lake road with his mule, loaded with ribbons, nails and rumors." },
       "secret": { "fr": "Il achète sans poser de questions ; il a revendu à Brumelac des objets anciens trouvés « dans les collines ».", "en": "He buys without asking questions; he has sold old objects found \"in the hills\" in Mistmere." } }

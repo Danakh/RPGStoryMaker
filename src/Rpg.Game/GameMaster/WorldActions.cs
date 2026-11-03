@@ -14,11 +14,26 @@ public static class WorldActions
     public const string RecordFact = "record_fact";
     public const string EndScene = "end_scene";
     public const string EndChapter = "end_chapter";
+    public const string UpdateLocation = "update_location";
+    public const string NpcTold = "npc_told";
+    public const string NpcLearns = "npc_learns";
+    public const string NpcRelation = "npc_relation";
 
     public static IReadOnlySet<string> Types { get; } = new HashSet<string>(StringComparer.Ordinal)
     {
-        ChangeLocation, CreateNpc, UpdateNpc, UpdateQuest, RecordFact, EndScene, EndChapter,
+        ChangeLocation, CreateNpc, UpdateNpc, UpdateQuest, RecordFact, EndScene, EndChapter, UpdateLocation, NpcTold, NpcLearns, NpcRelation,
     };
+
+    /// <summary>Most entries of what an NPC told the character shown to the GM (the latest ones).</summary>
+    public const int MaxToldShown = 8;
+
+    private static readonly (bool Destroyed, LocalizedText Label)[] LocationStates =
+    [
+        (false, new("intact", "intact")),
+        (true, new("détruit", "destroyed")),
+    ];
+
+    public static LocalizedText DestroyedLabel => LocationStates[1].Label;
 
     private static readonly (NpcAttitude Value, LocalizedText Label)[] Attitudes =
     [
@@ -73,6 +88,28 @@ public static class WorldActions
                 new("attitude", GmSchema.Enum([.. attitudes, Unchanged[l]]), new("nouvelle attitude", "new attitude")),
                 new("status", GmSchema.Enum([.. NpcStatuses.Select(s => s.Label[l]), UnchangedStatus[l]]), new("vivant, mort ou disparu", "alive, dead or missing")),
                 new("note", GmSchema.String(), new("information nouvelle, ou \"\"", "new information, or \"\"")),
+            ]),
+            new(NpcTold, new("Un PNJ révèle au personnage une information qui compte pour la suite (indice, promesse, mensonge, rumeur) : il s'en souviendra.", "An NPC tells the character something that matters later (clue, promise, lie, rumor): they will remember it."),
+            [
+                new("name", GmSchema.String(), new("nom exact du PNJ", "exact NPC name")),
+                new("info", GmSchema.String(), new("ce qu'il a dit, en une phrase", "what they said, in one sentence")),
+            ]),
+            new(NpcLearns, new("Un PNJ apprend quelque chose (ce que le personnage lui confie, ce qu'il voit) : il pourra en parler ou agir en conséquence.", "An NPC learns something (what the character confides, what they witness): they may talk about it or act on it."),
+            [
+                new("name", GmSchema.String(), new("nom exact du PNJ", "exact NPC name")),
+                new("info", GmSchema.String(), new("ce qu'il sait désormais, en une phrase", "what they now know, in one sentence")),
+            ]),
+            new(NpcRelation, new("Établit ou change le lien entre deux PNJ connus (parenté, amitié, rivalité, dette…).", "Sets or changes the link between two known NPCs (kinship, friendship, rivalry, debt…)."),
+            [
+                new("name", GmSchema.String(), new("nom exact du PNJ", "exact NPC name")),
+                new("other", GmSchema.String(), new("nom exact de l'autre PNJ", "exact name of the other NPC")),
+                new("relation", GmSchema.String(), new("ce que l'autre est pour lui (« son frère », « lui doit de l'argent »)", "what the other is to them (\"her brother\", \"owes him money\")")),
+            ]),
+            new(UpdateLocation, new("Un lieu connu change (incendie, effondrement, travaux, nouvel occupant…).", "A known place changes (fire, collapse, works, new occupant…)."),
+            [
+                new("name", GmSchema.String(), new("nom exact du lieu", "exact name of the place")),
+                new("description", GmSchema.String(), new("nouvelle description, ou \"\" pour la garder", "new description, or \"\" to keep it")),
+                new("state", GmSchema.Enum([.. LocationStates.Select(s => s.Label[l]), UnchangedStatus[l]]), new("intact ou détruit", "intact or destroyed")),
             ]),
             new(UpdateQuest, new("Crée une quête ou met à jour une quête existante.", "Creates a quest or updates an existing one."),
             [
@@ -142,6 +179,37 @@ public static class WorldActions
             case RecordFact:
                 return action.GetText("fact") is null ? Missing("fact") : null;
 
+            case NpcTold or NpcLearns:
+                if (action.GetText("name") is not { } speaker)
+                    return Missing("name");
+                if (world.FindNpc(speaker) is not { } known)
+                    return UnknownNpc(speaker);
+                if (known.Status == NpcStatus.Dead)
+                    return new($"{known.Name} est mort.", $"{known.Name} is dead.");
+                return action.GetText("info") is null ? Missing("info") : null;
+
+            case NpcRelation:
+                if (action.GetText("name") is not { } first)
+                    return Missing("name");
+                if (action.GetText("other") is not { } second)
+                    return Missing("other");
+                if (world.FindNpc(first) is not { } one)
+                    return UnknownNpc(first);
+                if (world.FindNpc(second) is not { } two)
+                    return UnknownNpc(second);
+                if (one == two)
+                    return new("Une relation lie deux PNJ différents.", "A relation links two different NPCs.");
+                return action.GetText("relation") is null ? Missing("relation") : null;
+
+            case UpdateLocation:
+                if (action.GetText("name") is not { } place)
+                    return Missing("name");
+                if (world.FindLocation(place) is null)
+                    return new($"Lieu inconnu : « {place} ». Utilise le nom exact d'un lieu connu (change_location crée un lieu nouveau).",
+                        $"Unknown place: \"{place}\". Use the exact name of a known place (change_location creates a new place).");
+                var state = action.GetString("state");
+                return state is null || IsUnchanged(state) || ParseLocationState(state) is not null ? null : Invalid("state", state);
+
             case EndScene or EndChapter:
                 return null;
 
@@ -151,7 +219,9 @@ public static class WorldActions
     }
 
     /// <summary>Applies a world action accepted by <see cref="Validate"/>. Scene and chapter ends are handled by the engine.</summary>
-    public static GmActionResult Apply(GmAction action, WorldState world)
+    /// <param name="chapter">Number of the current chapter, kept with what an NPC tells (0: unknown).</param>
+    /// <param name="scene">Number of the current scene, counted across chapters (0: unknown).</param>
+    public static GmActionResult Apply(GmAction action, WorldState world, int chapter = 0, int scene = 0)
     {
         if (Validate(action, world) is { } error)
             return new GmActionRejected(error);
@@ -253,6 +323,56 @@ public static class WorldActions
                 return new GmActionApplied(new($"Fait retenu : {fact}", $"Fact recorded: {fact}"));
             }
 
+            case NpcTold:
+            {
+                var npc = world.FindNpc(action.GetText("name")!)!;
+                var info = action.GetText("info")!;
+                npc.Met = true;
+                if (npc.Told.Any(t => WorldState.SameName(t.Text, info)))
+                    return new GmActionApplied(LocalizedText.Empty);
+                npc.Told.Add(new World.NpcTold(info, chapter, scene));
+                return new GmActionApplied(new($"{npc.Name} vous a dit : {info}", $"{npc.Name} told you: {info}"));
+            }
+
+            case NpcLearns:
+            {
+                var npc = world.FindNpc(action.GetText("name")!)!;
+                var info = action.GetText("info")!;
+                if (npc.Knows.Any(k => WorldState.SameName(k, info)))
+                    return new GmActionApplied(LocalizedText.Empty);
+                npc.Knows.Add(info);
+                return new GmActionApplied(new($"{npc.Name} sait désormais : {info}", $"{npc.Name} now knows: {info}"));
+            }
+
+            case NpcRelation:
+            {
+                var npc = world.FindNpc(action.GetText("name")!)!;
+                var other = world.FindNpc(action.GetText("other")!)!;
+                var relation = action.GetText("relation")!;
+                var existing = npc.Relations.FindIndex(r => r.Npc == other.Id);
+                if (existing >= 0 && npc.Relations[existing].Relation == relation)
+                    return new GmActionApplied(LocalizedText.Empty);
+                if (existing >= 0)
+                    npc.Relations.RemoveAt(existing);
+                npc.Relations.Add(new World.NpcRelation(other.Id, relation));
+                return new GmActionApplied(new($"Relation : {npc.Name} — {other.Name} ({relation})", $"Relation: {npc.Name} — {other.Name} ({relation})"));
+            }
+
+            case UpdateLocation:
+            {
+                var location = world.FindLocation(action.GetText("name")!)!;
+                var description = action.GetText("description");
+                var destroyed = ParseLocationState(action.GetString("state"));
+                if ((description is null || description == location.Description) && (destroyed is null || destroyed == location.Destroyed))
+                    return new GmActionApplied(LocalizedText.Empty);
+                if (description is not null)
+                    location.Description = description;
+                if (destroyed is { } value)
+                    location.Destroyed = value;
+                return new GmActionApplied(LocalizedText.Create(l => l.Pick("Lieu changé : ", "Place changed: ") + location.Name
+                    + (location.Destroyed ? $" ({DestroyedLabel[l]})" : "") + (description is null ? "" : $" — {description}")));
+            }
+
             default:
                 throw new ArgumentException($"Not an applicable world action: {action.Type}.", nameof(action));
         }
@@ -263,6 +383,12 @@ public static class WorldActions
     private static QuestStatus? ParseStatus(string? text) => Parse(Statuses, text);
 
     private static NpcStatus? ParseNpcStatus(string? text) => Parse(NpcStatuses, text);
+
+    private static bool? ParseLocationState(string? text) => Parse(LocationStates, text);
+
+    private static LocalizedText UnknownNpc(string name) =>
+        new($"PNJ inconnu : « {name} ». Utilise create_npc pour un nouveau PNJ, ou le nom exact d'un PNJ connu.",
+            $"Unknown NPC: \"{name}\". Use create_npc for a new NPC, or the exact name of a known NPC.");
 
     private static bool IsUnchanged(string? text) =>
         text is not null && new[] { Unchanged.French, Unchanged.English, UnchangedStatus.French }.Any(u => TextKeys.Normalize(text) == TextKeys.Normalize(u));
