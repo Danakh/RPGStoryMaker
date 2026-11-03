@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Rpg.Localization;
 
 namespace Rpg.Game.World;
@@ -15,7 +16,7 @@ public sealed class WorldState
     public List<Quest> Quests { get; init; } = [];
     public List<Faction> Factions { get; init; } = [];
     /// <summary>Established facts the GM must stay consistent with.</summary>
-    public List<string> Facts { get; init; } = [];
+    public List<Fact> Facts { get; init; } = [];
 
     /// <summary>Deep copy (used to validate a batch of actions without touching the real state).</summary>
     public WorldState Clone() => JsonSerializer.Deserialize<WorldState>(JsonSerializer.Serialize(this))!;
@@ -58,6 +59,24 @@ public sealed class WorldState
     public Npc? FindNpc(string name) => Npcs.FirstOrDefault(n => SameName(n.Name, name));
 
     public Quest? FindQuest(string title) => Quests.FirstOrDefault(q => SameName(q.Title, title));
+
+    /// <summary>
+    /// The subject a name refers to — a known NPC ("npc:&lt;id&gt;"), place ("location:&lt;id&gt;") or quest ("quest:&lt;id&gt;") —, null when unknown.
+    /// </summary>
+    public string? SubjectOf(string name) =>
+        FindNpc(name) is { } npc ? Fact.NpcSubject(npc.Id)
+        : FindLocation(name) is { } location ? Fact.LocationSubject(location.Id)
+        : FindQuest(name) is { } quest ? Fact.QuestSubject(quest.Id)
+        : null;
+
+    /// <summary>Name of a subject (<see cref="SubjectOf"/>), null when it no longer exists.</summary>
+    public string? SubjectName(string subject) => subject.Split(':', 2) switch
+    {
+        ["npc", var id] => Npcs.FirstOrDefault(n => n.Id == id)?.Name,
+        ["location", var id] => LocationById(id)?.Name,
+        ["quest", var id] => Quests.FirstOrDefault(q => q.Id == id)?.Title,
+        _ => null,
+    };
 
     /// <summary>Names match regardless of case, accents, spaces and punctuation.</summary>
     public static bool SameName(string a, string b) => TextKeys.Normalize(a) == TextKeys.Normalize(b);
@@ -105,7 +124,7 @@ public sealed class WorldState
                 Met = false,
                 Relations = [.. n.Relations.Select(r => new NpcRelation(r.Npc, r.Relation[language]))],
             })],
-            Facts = [.. setting.Facts.Select(f => f[language])],
+            Facts = [.. setting.Facts.Select(f => new Fact(f[language]))],
         };
         if (setting.Campaign?.Start is { } start && world.LocationById(start) is { } here)
         {
@@ -126,6 +145,62 @@ public sealed class WorldState
         for (int i = 2; taken.Contains(id); i++)
             id = $"{slug}-{i}";
         return id;
+    }
+}
+
+/// <summary>
+/// An established fact, possibly about subjects (NPCs, places, quests: <see cref="WorldState.SubjectOf"/>) so that the GM's
+/// prompt shows it when they matter. Read from older saves as a plain string.
+/// </summary>
+[JsonConverter(typeof(FactJsonConverter))]
+public sealed record Fact(string Text, IReadOnlyList<string> Subjects, int Chapter = 0)
+{
+    public Fact(string text) : this(text, []) { }
+
+    public static string NpcSubject(string id) => "npc:" + id;
+
+    public static string LocationSubject(string id) => "location:" + id;
+
+    public static string QuestSubject(string id) => "quest:" + id;
+
+    public bool Equals(Fact? other) => other is not null && Text == other.Text && Chapter == other.Chapter && Subjects.SequenceEqual(other.Subjects);
+
+    public override int GetHashCode() => HashCode.Combine(Text, Chapter);
+}
+
+/// <summary>A fact as an object { text, subjects, chapter }, or a plain string (saves made before facts had subjects).</summary>
+public sealed class FactJsonConverter : JsonConverter<Fact>
+{
+    public override Fact Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        if (reader.TokenType == JsonTokenType.String)
+            return new Fact(reader.GetString()!);
+        using var document = JsonDocument.ParseValue(ref reader);
+        string text = "";
+        List<string> subjects = [];
+        int chapter = 0;
+        foreach (var property in document.RootElement.EnumerateObject())
+        {
+            switch (property.Name.ToLowerInvariant())
+            {
+                case "text": text = property.Value.GetString() ?? ""; break;
+                case "subjects": subjects = [.. property.Value.EnumerateArray().Select(s => s.GetString()).OfType<string>()]; break;
+                case "chapter": chapter = property.Value.GetInt32(); break;
+            }
+        }
+        return new Fact(text, subjects, chapter);
+    }
+
+    public override void Write(Utf8JsonWriter writer, Fact value, JsonSerializerOptions options)
+    {
+        writer.WriteStartObject();
+        writer.WriteString("text", value.Text);
+        writer.WriteStartArray("subjects");
+        foreach (var subject in value.Subjects)
+            writer.WriteStringValue(subject);
+        writer.WriteEndArray();
+        writer.WriteNumber("chapter", value.Chapter);
+        writer.WriteEndObject();
     }
 }
 

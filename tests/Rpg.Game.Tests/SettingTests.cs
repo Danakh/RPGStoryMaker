@@ -160,7 +160,7 @@ public sealed class SettingTests : IDisposable
         Assert.All(world.Npcs, n => Assert.False(n.Met));
         Assert.Equal(NpcStatus.Missing, world.FindNpc("Odile")!.Status);
         Assert.Equal("wolf", world.FindNpc("L'ermite")!.Creature);
-        Assert.Equal(["Le pont est tombé l'an dernier."], world.Facts);
+        Assert.Equal(["Le pont est tombé l'an dernier."], world.Facts.Select(f => f.Text));
         Assert.Equal("test-adventure", session.Adventure!.AdventureId);
         Assert.Equal("vale-shadows", session.Setting!.Campaign!.Id);
     }

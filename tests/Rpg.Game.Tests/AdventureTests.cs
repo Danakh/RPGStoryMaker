@@ -230,7 +230,7 @@ public class AdventureTests
 
         Assert.Single(outcome.PendingRolls);
         Assert.Equal(0, ((FakeCharacter)engine.Character).Current.Gold); // a reward before the dice: not applied
-        Assert.Contains(engine.Session.World.Facts, f => f.Contains("fouillé")); // world actions are kept
+        Assert.Contains(engine.Session.World.Facts, f => f.Text.Contains("fouillé")); // world actions are kept
         Assert.Contains("Actions non appliquées car données avant le résultat du jet ou du combat : gain_gold.",
             engine.Session.Story.CurrentScene.Transcript[^1].Content);
     }

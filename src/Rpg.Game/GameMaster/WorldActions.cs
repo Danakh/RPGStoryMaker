@@ -18,10 +18,12 @@ public static class WorldActions
     public const string NpcTold = "npc_told";
     public const string NpcLearns = "npc_learns";
     public const string NpcRelation = "npc_relation";
+    public const string CreateLocation = "create_location";
+    public const string LinkLocations = "link_locations";
 
     public static IReadOnlySet<string> Types { get; } = new HashSet<string>(StringComparer.Ordinal)
     {
-        ChangeLocation, CreateNpc, UpdateNpc, UpdateQuest, RecordFact, EndScene, EndChapter, UpdateLocation, NpcTold, NpcLearns, NpcRelation,
+        ChangeLocation, CreateNpc, UpdateNpc, UpdateQuest, RecordFact, EndScene, EndChapter, UpdateLocation, NpcTold, NpcLearns, NpcRelation, CreateLocation, LinkLocations,
     };
 
     /// <summary>Most entries of what an NPC told the character shown to the GM (the latest ones).</summary>
@@ -120,6 +122,21 @@ public static class WorldActions
             new(RecordFact, new("Retient un fait important établi par l'histoire (indice, secret, promesse…).", "Records an important fact established by the story (clue, secret, promise…)."),
             [
                 new("fact", GmSchema.String(), new("le fait, en une phrase", "the fact, in one sentence")),
+                new("about", GmSchema.String(), new("noms exacts des PNJ, lieux ou quêtes connus qu'il concerne, séparés par des virgules, ou \"\"", "exact names of the known NPCs, places or quests it is about, separated by commas, or \"\"")),
+            ]),
+            new(CreateLocation, new("Ajoute un lieu dont on apprend l'existence, sans que le personnage s'y rende (pour y aller : change_location).", "Adds a place the character learns about, without going there (to go there: change_location)."),
+            [
+                new("name", GmSchema.String(), new("nom du nouveau lieu", "name of the new place")),
+                new("description", GmSchema.String(), new("description courte", "short description")),
+                new("inside", GmSchema.String(), new("nom exact du lieu connu qui le contient, ou \"\"", "exact name of the known place containing it, or \"\"")),
+                new("near", GmSchema.String(), new("nom exact d'un lieu connu d'où l'on y va, ou \"\"", "exact name of a known place it is reached from, or \"\"")),
+                new("travel", GmSchema.String(), new("trajet depuis ce lieu (« une heure à pied »), ou \"\"", "travel from that place (\"an hour on foot\"), or \"\"")),
+            ]),
+            new(LinkLocations, new("Indique qu'on peut aller d'un lieu connu à un autre (chemin, route, passage) et en combien de temps.", "States that one can go from a known place to another (path, road, passage) and how long it takes."),
+            [
+                new("from", GmSchema.String(), new("nom exact du premier lieu", "exact name of the first place")),
+                new("to", GmSchema.String(), new("nom exact du second lieu", "exact name of the second place")),
+                new("travel", GmSchema.String(), new("trajet (« deux jours à cheval »), ou \"\"", "travel (\"two days on horseback\"), or \"\"")),
             ]),
             new(EndScene, new("Termine la scène en cours quand le lieu ou le moment change nettement.", "Ends the current scene when the place or time clearly changes."),
             [
@@ -178,6 +195,31 @@ public static class WorldActions
 
             case RecordFact:
                 return action.GetText("fact") is null ? Missing("fact") : null;
+
+            case CreateLocation:
+                if (action.GetText("name") is not { } newPlace)
+                    return Missing("name");
+                if (world.FindLocation(newPlace) is not null)
+                    return new($"Le lieu « {newPlace} » existe déjà.", $"The place \"{newPlace}\" already exists.");
+                if (action.GetText("description") is null)
+                    return Missing("description");
+                foreach (var parameter in new[] { "inside", "near" })
+                {
+                    if (action.GetText(parameter) is { } other && world.FindLocation(other) is null)
+                        return UnknownPlace(other);
+                }
+                return null;
+
+            case LinkLocations:
+                if (action.GetText("from") is not { } from)
+                    return Missing("from");
+                if (action.GetText("to") is not { } to)
+                    return Missing("to");
+                if (world.FindLocation(from) is not { } start)
+                    return UnknownPlace(from);
+                if (world.FindLocation(to) is not { } end)
+                    return UnknownPlace(to);
+                return start == end ? new("Un lien relie deux lieux différents.", "A link joins two different places.") : null;
 
             case NpcTold or NpcLearns:
                 if (action.GetText("name") is not { } speaker)
@@ -243,6 +285,9 @@ public static class WorldActions
                         Description = action.GetText("description")!,
                     };
                     world.Locations.Add(location);
+                    // A new place is reached from where the character was: the two are linked (travel unknown).
+                    if (world.CurrentLocation is { } previous && !previous.Links.Any(k => k.To == location.Id))
+                        previous.Links.Add(new LocationLink(location.Id, ""));
                 }
                 world.CurrentLocationId = location.Id;
                 return new GmActionApplied(new($"Lieu : {location.Name}", $"Location: {location.Name}"));
@@ -318,9 +363,59 @@ public static class WorldActions
             case RecordFact:
             {
                 var fact = action.GetText("fact")!;
-                if (!world.Facts.Contains(fact))
-                    world.Facts.Add(fact);
+                var subjects = (action.GetText("about") ?? "").Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Select(world.SubjectOf).OfType<string>().Distinct().ToList();
+                var known = world.Facts.FindIndex(f => WorldState.SameName(f.Text, fact));
+                if (known >= 0)
+                {
+                    // Already known: only its new subjects are added.
+                    var old = world.Facts[known];
+                    if (subjects.All(old.Subjects.Contains))
+                        return new GmActionApplied(LocalizedText.Empty);
+                    world.Facts[known] = old with { Subjects = [.. old.Subjects, .. subjects.Except(old.Subjects)] };
+                    return new GmActionApplied(LocalizedText.Empty);
+                }
+                world.Facts.Add(new Fact(fact, subjects, chapter));
                 return new GmActionApplied(new($"Fait retenu : {fact}", $"Fact recorded: {fact}"));
+            }
+
+            case CreateLocation:
+            {
+                var name = action.GetText("name")!;
+                var location = new Location
+                {
+                    Id = WorldState.NewId(name, world.Locations.Select(l => l.Id)),
+                    Name = name,
+                    Description = action.GetText("description")!,
+                    ParentId = action.GetText("inside") is { } inside ? world.FindLocation(inside)!.Id : null,
+                    Visited = false,
+                };
+                world.Locations.Add(location);
+                if (action.GetText("near") is { } near)
+                    world.FindLocation(near)!.Links.Add(new LocationLink(location.Id, action.GetText("travel") ?? ""));
+                return new GmActionApplied(new($"Lieu connu : {name}", $"Place known: {name}"));
+            }
+
+            case LinkLocations:
+            {
+                var from = world.FindLocation(action.GetText("from")!)!;
+                var to = world.FindLocation(action.GetText("to")!)!;
+                var travel = action.GetText("travel") ?? "";
+                // One link per pair, whichever way it was written.
+                var existing = from.Links.FirstOrDefault(k => k.To == to.Id) is { } forward ? (from, forward)
+                    : to.Links.FirstOrDefault(k => k.To == from.Id) is { } backward ? (to, backward)
+                    : default;
+                if (existing.Item2 is { } link)
+                {
+                    if (travel.Length == 0 || link.Travel == travel)
+                        return new GmActionApplied(LocalizedText.Empty);
+                    existing.Item1.Links.Remove(link);
+                    existing.Item1.Links.Add(link with { Travel = travel });
+                }
+                else
+                    from.Links.Add(new LocationLink(to.Id, travel));
+                return new GmActionApplied(new($"Chemin : {from.Name} — {to.Name}" + (travel.Length > 0 ? $" ({travel})" : ""),
+                    $"Way: {from.Name} — {to.Name}" + (travel.Length > 0 ? $" ({travel})" : "")));
             }
 
             case NpcTold:
@@ -385,6 +480,9 @@ public static class WorldActions
     private static NpcStatus? ParseNpcStatus(string? text) => Parse(NpcStatuses, text);
 
     private static bool? ParseLocationState(string? text) => Parse(LocationStates, text);
+
+    private static LocalizedText UnknownPlace(string name) =>
+        new($"Lieu inconnu : « {name} ». Utilise le nom exact d'un lieu connu.", $"Unknown place: \"{name}\". Use the exact name of a known place.");
 
     private static LocalizedText UnknownNpc(string name) =>
         new($"PNJ inconnu : « {name} ». Utilise create_npc pour un nouveau PNJ, ou le nom exact d'un PNJ connu.",

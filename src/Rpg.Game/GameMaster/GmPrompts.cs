@@ -85,7 +85,7 @@ public static class GmPrompts
 
         sb.AppendLine();
         sb.AppendLine(l.Pick("## Monde", "## World"));
-        sb.Append(DescribeWorld(session.World, l));
+        sb.Append(DescribeWorld(session.World, l, session.Story.CurrentChapter.Number));
 
         var story = DescribeStory(session, l);
         if (story.Length > 0)
@@ -116,7 +116,8 @@ public static class GmPrompts
     /// The world for the GM, selected by the engine so that a large world does not flood the prompt: the current place
     /// in detail with what contains it and what is near it, the NPCs met or found nearby in detail; the rest by name only.
     /// </summary>
-    public static string DescribeWorld(WorldState world, Language l)
+    /// <param name="chapter">Number of the current chapter: its facts are always shown (0: none).</param>
+    public static string DescribeWorld(WorldState world, Language l, int chapter = 0)
     {
         var sb = new StringBuilder();
         var none = l.Pick("aucun", "none");
@@ -141,7 +142,7 @@ public static class GmPrompts
                 foreach (var (place, travel) in nearby)
                 {
                     near.Add(place.Id);
-                    var details = string.Join(", ", new[] { travel, place.Visited ? null : l.Pick("pas encore visité", "not visited yet"),
+                    var details = string.Join(", ", new[] { string.IsNullOrEmpty(travel) ? null : travel, place.Visited ? null : l.Pick("pas encore visité", "not visited yet"),
                         place.Destroyed ? WorldActions.DestroyedLabel[l] : null }.OfType<string>());
                     var suffix = details.Length > 0 ? $" ({details})" : "";
                     sb.AppendLine($"- {place.Name}{suffix} : {place.Description}");
@@ -195,12 +196,26 @@ public static class GmPrompts
             sb.AppendLine($"- {quest.Title} [{WorldActions.Label(quest.Status)[l]}]{notes}");
         }
 
-        if (world.Facts.Count > 0)
+        // Facts: general ones, those about what is near or known (places nearby, NPCs described above, active quests) and those
+        // of the current chapter in full; the others only by subject, they come back when their subject matters again.
+        var relevant = new HashSet<string>(near.Select(Fact.LocationSubject), StringComparer.Ordinal);
+        relevant.UnionWith(met.Concat(present).Select(n => Fact.NpcSubject(n.Id)));
+        relevant.UnionWith(world.Quests.Where(q => q.Status == QuestStatus.Active).Select(q => Fact.QuestSubject(q.Id)));
+        var shown = world.Facts.Where(f => f.Subjects.Count == 0 || f.Subjects.Any(relevant.Contains) || (chapter > 0 && f.Chapter == chapter)).ToList();
+        if (shown.Count > 0)
         {
             sb.AppendLine(l.Pick("Faits établis :", "Established facts:"));
-            foreach (var fact in world.Facts)
-                sb.AppendLine($"- {fact}");
+            foreach (var fact in shown)
+            {
+                var about = fact.Subjects.Select(world.SubjectName).OfType<string>().ToList();
+                sb.AppendLine($"- {fact.Text}" + (about.Count > 0 ? $" [{string.Join(", ", about)}]" : ""));
+            }
         }
+        var distant = world.Facts.Except(shown).SelectMany(f => f.Subjects).Select(world.SubjectName).OfType<string>()
+            .GroupBy(n => n).Select(g => $"{g.Key} ({g.Count()})").ToList();
+        if (distant.Count > 0)
+            sb.AppendLine(l.Pick("Autres faits, sur des sujets éloignés (reviennent quand ils comptent à nouveau) : ", "Other facts, about distant subjects (shown again when they matter): ")
+                + Names(distant));
         return sb.ToString();
     }
 
