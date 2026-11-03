@@ -275,6 +275,17 @@ public sealed class GameApiTests : IDisposable
         Assert.Equal(new PlayerContentDto("campaign", "brigands", "Les brigands du val", "fr"), Assert.Single(mine!.Items));
         Assert.Contains((await _client.GetFromJsonAsync<List<CampaignSummaryDto>>("api/systems/srd-5.2.1/campaigns"))!, c => c.Id == "brigands");
 
+        // The author model writes it: the first answer is corrected, nothing is saved yet.
+        _models.Answers.Enqueue(Answer.Replace("brigands", "contrebandiers"));
+        _models.Answers.Enqueue(fixedAnswer.Replace("brigands", "contrebandiers"));
+        var generated = await Read<ContentGenerationDto>(await _client.PostAsJsonAsync($"{Content}/generate",
+            new AuthoringPromptRequest("campaign", "fr", "Des contrebandiers", "willow-vale")));
+        Assert.Equal((2, true, "contrebandiers", false), (generated.Attempts, generated.Import.Valid, generated.Import.Id, generated.Import.Saved));
+        Assert.Contains("\"contrebandiers\"", generated.Text);
+        Assert.Single((await _client.GetFromJsonAsync<PlayerContentListDto>(Content))!.Items);
+        _models.Answers.Clear();
+        Assert.Equal(HttpStatusCode.BadGateway, (await _client.PostAsJsonAsync($"{Content}/generate", new AuthoringPromptRequest("world", "fr"))).StatusCode);
+
         Assert.Equal(HttpStatusCode.NoContent, (await _client.DeleteAsync($"{Content}/campaign/brigands")).StatusCode);
         Assert.Empty((await _client.GetFromJsonAsync<PlayerContentListDto>(Content))!.Items);
         Assert.Equal(HttpStatusCode.BadRequest, (await _client.DeleteAsync($"{Content}/world/willow-vale")).StatusCode);

@@ -4,10 +4,10 @@ using Rpg.Localization;
 
 namespace Rpg.Cli.Commands;
 
-/// <summary>rpg author prompt | import | list: worlds, campaigns and adventures written by a chatbot (copy and paste).</summary>
+/// <summary>rpg author prompt | import | generate | list: worlds, campaigns and adventures written by a chatbot (copy and paste) or by a configured model.</summary>
 public static class AuthorCommands
 {
-    public static int Run(CliContext context, ICliModule module)
+    public static async Task<int> RunAsync(CliContext context, ICliModule module)
     {
         var (cli, l) = (context.Args, context.Language);
         var rules = module.GameRules ?? throw new LocalizedException(LocalizedText.Create(language => language.Pick(
@@ -44,12 +44,9 @@ public static class AuthorCommands
                 var kind = cli.Get("kind") is { } given ? ParseKind(given)
                     : ContentAuthoring.GuessKind(text) ?? ContentKind.World;
                 var import = ContentAuthoring.Import(kind, text, l, rules, library);
-                var name = ContentKinds.Name(kind)[l];
                 if (!import.IsValid)
                 {
-                    Console.Error.WriteLine(l.Pick($"{Capitalize(name)} refusé{E(kind)} :", $"{Capitalize(name)} rejected:"));
-                    foreach (var error in import.Errors)
-                        Console.Error.WriteLine("  - " + error);
+                    Rejected(import, l);
                     Console.WriteLine();
                     Console.WriteLine(l.Pick("Message à renvoyer au chatbot :", "Message to send back to the chatbot:"));
                     Console.WriteLine("------------------------------------------------------------");
@@ -57,22 +54,38 @@ public static class AuthorCommands
                     Console.WriteLine("------------------------------------------------------------");
                     return 1;
                 }
-                if (cli.HasFlag("check"))
+                return Accepted(import, library, cli.HasFlag("check"), l);
+            }
+
+            case "generate":
+            {
+                var kind = ParseKind(cli.Positional.ElementAtOrDefault(2) ?? cli.Get("kind"));
+                var request = new AuthoringRequest(kind, l, cli.Get("request"), cli.Get("world"), cli.Get("campaign"), Example: !cli.HasFlag("no-example"));
+                // Checks the request (world, language) before calling the model.
+                ContentAuthoring.Prompt(request, rules, library);
+                var (model, options) = await LlmCommands.CreateChatProviderAsync(cli);
+                var maxCorrections = cli.GetInt("corrections", ContentGenerator.DefaultMaxCorrections);
+                Console.WriteLine(l.Pick(
+                    $"Écriture {(kind == ContentKind.World ? "du monde" : kind == ContentKind.Campaign ? "de la campagne" : "de l'aventure")} par {options.Model} @ {options.BaseUrl} (jusqu'à {maxCorrections + 1} essais, cela peut prendre plusieurs minutes)…",
+                    $"Writing the {ContentKinds.Name(kind).English} with {options.Model} @ {options.BaseUrl} (up to {maxCorrections + 1} attempts, this may take several minutes)…"));
+                var generation = await ContentGenerator.GenerateAsync(model, request, rules, library, useSchema: !cli.HasFlag("no-schema"), maxCorrections,
+                    (attempt, import) => Console.WriteLine(import.IsValid
+                        ? l.Pick($"  Essai {attempt} : valide.", $"  Attempt {attempt}: valid.")
+                        : l.Pick($"  Essai {attempt} : {import.Errors.Count} erreur(s), renvoyée(s) au modèle.", $"  Attempt {attempt}: {import.Errors.Count} error(s), sent back to the model.")));
+                if (cli.Get("out") is { } path)
+                    File.WriteAllText(path, generation.Text);
+                if (!generation.Import.IsValid)
                 {
-                    Console.WriteLine(l.Pick($"{Capitalize(name)} valide : {import.Title} ({import.Id}).", $"Valid {name}: {import.Title} ({import.Id})."));
-                    return 0;
+                    Rejected(generation.Import, l);
+                    if (cli.Get("out") is { } written)
+                        Console.WriteLine(l.Pick(
+                            $"Dernière réponse dans {written} : corrigez-la, puis rpg author import {written}",
+                            $"Last answer in {written}: fix it, then rpg author import {written}"));
+                    return 1;
                 }
-                ContentAuthoring.Save(import, library);
-                Console.WriteLine(import.Replaces
-                    ? l.Pick($"{Capitalize(name)} remplacé{E(kind)} : {import.Title} ({import.Id}).", $"{Capitalize(name)} replaced: {import.Title} ({import.Id}).")
-                    : l.Pick($"{Capitalize(name)} enregistré{E(kind)} : {import.Title} ({import.Id}).", $"{Capitalize(name)} saved: {import.Title} ({import.Id})."));
-                Console.WriteLine(kind switch
-                {
-                    ContentKind.World => l.Pick($"Jouer : rpg play new <personnage> --world {import.Id}", $"Play: rpg play new <character> --world {import.Id}"),
-                    ContentKind.Campaign => l.Pick($"Jouer : rpg play new <personnage> --campaign {import.Id}", $"Play: rpg play new <character> --campaign {import.Id}"),
-                    _ => l.Pick($"Jouer : rpg play new <personnage> --adventure {import.Id}", $"Play: rpg play new <character> --adventure {import.Id}"),
-                });
-                return 0;
+                if (generation.Import.Summary is { } summary)
+                    Console.WriteLine("  " + summary[l]);
+                return Accepted(generation.Import, library, cli.HasFlag("check"), l);
             }
 
             case "list":
@@ -92,8 +105,38 @@ public static class AuthorCommands
             }
 
             default:
-                throw new LocalizedException("Sous-commande attendue : prompt, import ou list.", "Expected subcommand: prompt, import or list.");
+                throw new LocalizedException("Sous-commande attendue : prompt, import, generate ou list.", "Expected subcommand: prompt, import, generate or list.");
         }
+    }
+
+    private static void Rejected(ContentImport import, Language l)
+    {
+        var name = Capitalize(ContentKinds.Name(import.Kind)[l]);
+        Console.Error.WriteLine(l.Pick($"{name} refusé{E(import.Kind)} :", $"{name} rejected:"));
+        foreach (var error in import.Errors)
+            Console.Error.WriteLine("  - " + error);
+    }
+
+    /// <param name="checkOnly">Only say it is valid (--check).</param>
+    private static int Accepted(ContentImport import, SettingLibrary library, bool checkOnly, Language l)
+    {
+        var (kind, name) = (import.Kind, ContentKinds.Name(import.Kind)[l]);
+        if (checkOnly)
+        {
+            Console.WriteLine(l.Pick($"{Capitalize(name)} valide : {import.Title} ({import.Id}).", $"Valid {name}: {import.Title} ({import.Id})."));
+            return 0;
+        }
+        ContentAuthoring.Save(import, library);
+        Console.WriteLine(import.Replaces
+            ? l.Pick($"{Capitalize(name)} remplacé{E(kind)} : {import.Title} ({import.Id}).", $"{Capitalize(name)} replaced: {import.Title} ({import.Id}).")
+            : l.Pick($"{Capitalize(name)} enregistré{E(kind)} : {import.Title} ({import.Id}).", $"{Capitalize(name)} saved: {import.Title} ({import.Id})."));
+        Console.WriteLine(kind switch
+        {
+            ContentKind.World => l.Pick($"Jouer : rpg play new <personnage> --world {import.Id}", $"Play: rpg play new <character> --world {import.Id}"),
+            ContentKind.Campaign => l.Pick($"Jouer : rpg play new <personnage> --campaign {import.Id}", $"Play: rpg play new <character> --campaign {import.Id}"),
+            _ => l.Pick($"Jouer : rpg play new <personnage> --adventure {import.Id}", $"Play: rpg play new <character> --adventure {import.Id}"),
+        });
+        return 0;
     }
 
     private static ContentKind ParseKind(string? text) => ContentKinds.TryParse(text, out var kind)

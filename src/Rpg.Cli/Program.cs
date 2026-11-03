@@ -37,6 +37,8 @@ const string GenericUsageFr = """
           Consigne complète à coller dans un chatbot (ChatGPT, Claude.ai, Le Chat…) pour qu'il écrive un monde, une campagne ou une aventure
       rpg author import <fichier | -> [--kind world|campaign|adventure] [--check]
           Lit la réponse du chatbot (texte autour accepté), la vérifie et l'enregistre dans vos contenus ; sinon affiche le message de correction à lui renvoyer
+      rpg author generate world|campaign|adventure [--request "<souhaits>"] [--world <id>] [--corrections N] [--no-schema] [--check] [--out <fichier>] [options LLM]
+          Fait écrire le contenu par le modèle configuré (ex. --preset claude-code --model opus) : erreurs renvoyées au modèle (2 corrections par défaut), puis enregistrement
       rpg author list                            Vos mondes, campagnes et aventures (et les fichiers refusés)
       rpg mcp [config]
           Serveur MCP de création (stdio) pour un chatbot à outils (Claude Desktop, Claude Code…) ; config : la configuration à lui donner
@@ -66,6 +68,8 @@ const string GenericUsageEn = """
           Complete instructions to paste into a chatbot (ChatGPT, Claude.ai, Le Chat…) so that it writes a world, a campaign or an adventure
       rpg author import <file | -> [--kind world|campaign|adventure] [--check]
           Reads the chatbot's answer (surrounding text accepted), checks it and saves it into your content; otherwise prints the correction to send back
+      rpg author generate world|campaign|adventure [--request "<wishes>"] [--world <id>] [--corrections N] [--no-schema] [--check] [--out <file>] [LLM options]
+          Has the configured model write the content (e.g. --preset claude-code --model opus): errors sent back to the model (2 corrections by default), then saved
       rpg author list                            Your worlds, campaigns and adventures (and rejected files)
       rpg mcp [config]
           Content creation MCP server (stdio) for a chatbot with tools (Claude Desktop, Claude Code…); config: the configuration to give it
@@ -140,7 +144,7 @@ try
         if (cli.Positional[0].Equals("play", StringComparison.OrdinalIgnoreCase))
             return await PlayCommands.RunAsync(context, systemModule);
         if (cli.Positional[0].Equals("author", StringComparison.OrdinalIgnoreCase))
-            return AuthorCommands.Run(context, systemModule);
+            return await AuthorCommands.RunAsync(context, systemModule);
         if (cli.Positional[0].Equals("mcp", StringComparison.OrdinalIgnoreCase))
             return await McpCommands.RunAsync(context, systemModule);
         if (await systemModule.RunAsync(context) is { } exitCode)

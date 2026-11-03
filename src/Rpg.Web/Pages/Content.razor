@@ -64,6 +64,18 @@
             <label><input type="checkbox" @bind="_example" /> @T("Inclure un exemple (consigne plus longue, résultat plus sûr)", "Include an example (longer instructions, safer result)")</label>
         </div>
         <button @onclick="PromptAsync" disabled="@(_busy || (_kind == "campaign" && _worldId.Length == 0))">@T("Générer la consigne", "Generate the instructions")</button>
+        <button class="secondary" @onclick="GenerateAsync" disabled="@(_busy || (_kind == "campaign" && _worldId.Length == 0))"
+                title="@T("Le modèle auteur (Outils) écrit le contenu ; ses erreurs lui sont renvoyées automatiquement.", "The author model (Tools) writes the content; its errors are sent back to it automatically.")">
+            @T("Ou : faire écrire par le modèle auteur", "Or: have the author model write it")
+        </button>
+        @if (_generating)
+        {
+            <p class="muted">@T("Écriture en cours… cela peut prendre plusieurs minutes.", "Writing… this may take several minutes.")</p>
+        }
+        else if (_attempts is { } attempts)
+        {
+            <p class="muted">@T($"Réponse du modèle en {attempts} essai(s), placée dans l’étape 2.", $"Model answer after {attempts} attempt(s), put in step 2.")</p>
+        }
         @if (_prompt is not null)
         {
             <div class="field">
@@ -181,6 +193,8 @@
     private string? _copied;
     private string? _confirmDelete;
     private bool _busy;
+    private bool _generating;
+    private int? _attempts;
     private string? _error;
 
     /// <summary>Worlds that can hold content in the chosen language.</summary>
@@ -233,6 +247,29 @@
                 new AuthoringPromptRequest(_kind, _language, _request, world, Example: _example))).Prompt;
             _copied = null;
         });
+    }
+
+    private async Task GenerateAsync()
+    {
+        _generating = true;
+        _attempts = null;
+        try
+        {
+            await RunAsync(async () =>
+            {
+                var world = _kind == "world" || _worldId.Length == 0 ? null : _worldId;
+                var generation = await Api.PostAsync<ContentGenerationDto>($"api/systems/{_systemId}/content/generate",
+                    new AuthoringPromptRequest(_kind, _language, _request, world, Example: _example));
+                _answer = generation.Text;
+                _import = generation.Import;
+                _attempts = generation.Attempts;
+                _copied = null;
+            });
+        }
+        finally
+        {
+            _generating = false;
+        }
     }
 
     private async Task ImportAsync(bool save)

@@ -53,6 +53,8 @@ public static class Endpoints
             Run(context, () => Results.Ok(host.Campaigns(system, LanguageOf(context)))));
         games.MapGet("/content", (string system, GameHost host, HttpContext context) =>
             Run(context, () => Results.Ok(host.PlayerContent(system, LanguageOf(context)))));
+        games.MapPost("/content/generate", (string system, AuthoringPromptRequest request, GameHost host, HttpContext context, CancellationToken ct) =>
+            RunAsync(context, async () => Results.Ok(await host.GenerateContentAsync(system, request, LanguageOf(context), ct))));
         games.MapPost("/content/prompt", (string system, AuthoringPromptRequest request, GameHost host, HttpContext context) =>
             Run(context, () => Results.Ok(host.AuthoringPrompt(system, request, LanguageOf(context)))));
         games.MapPost("/content/import", (string system, ContentImportRequest request, GameHost host, HttpContext context) =>
@@ -168,12 +170,13 @@ public static class Endpoints
                 t.Value)).ToList()));
     }
 
-    /// <summary>"role" query parameter: "gm" (default) or "summarizer".</summary>
+    /// <summary>"role" query parameter: "gm" (default), "summarizer" or "author".</summary>
     private static ModelRole RoleOf(HttpContext context) => context.Request.Query["role"].ToString().ToLowerInvariant() switch
     {
         "" or "gm" => ModelRole.GameMaster,
         "summarizer" => ModelRole.Summarizer,
-        var role => throw new LocalizedException($"Rôle de modèle inconnu : {role} (gm ou summarizer).", $"Unknown model role: {role} (gm or summarizer)."),
+        "author" => ModelRole.Author,
+        var role => throw new LocalizedException($"Rôle de modèle inconnu : {role} (gm, summarizer ou author).", $"Unknown model role: {role} (gm, summarizer or author)."),
     };
 
     private static IResult UpdateLlmSettings(LlmSettingsUpdate update, LlmSettingsStore store, HttpContext context) =>
@@ -182,7 +185,7 @@ public static class Endpoints
     private static IResult UpdateRoleSettings(LlmSettingsUpdate update, LlmSettingsStore store, ModelRole role, HttpContext context)
     {
         var language = LanguageOf(context);
-        if (role == ModelRole.Summarizer && update.SameAsGameMaster)
+        if (role != ModelRole.GameMaster && update.SameAsGameMaster)
         {
             store.Update(role, null);
             return Results.Ok(ToView(store, role));

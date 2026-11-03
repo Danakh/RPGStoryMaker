@@ -102,9 +102,20 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
         var saved = save && import.IsValid;
         if (saved)
             ContentAuthoring.Save(import, library);
-        return new ContentImportDto(kind.ToString().ToLowerInvariant(), import.IsValid, import.Id, import.Title, import.Errors, import.Correction, import.Replaces,
-            import.Summary?[l], saved);
+        return ImportDto(import, saved, l);
     }
+
+    /// <summary>The author model writes the content (errors sent back to it); nothing is saved.</summary>
+    public async Task<ContentGenerationDto> GenerateContentAsync(string systemId, AuthoringPromptRequest request, Language l, CancellationToken ct)
+    {
+        var authoring = new AuthoringRequest(Kind(request.Kind), ContentLanguage(request.Language, l), request.Request, request.WorldId, request.CampaignId, request.Example);
+        var generation = await ContentGenerator.GenerateAsync(models.Author(), authoring, Rules(systemId), Library(systemId), cancellationToken: ct);
+        return new ContentGenerationDto(generation.Text, generation.Attempts, ImportDto(generation.Import, saved: false, l));
+    }
+
+    private static ContentImportDto ImportDto(ContentImport import, bool saved, Language l) =>
+        new(import.Kind.ToString().ToLowerInvariant(), import.IsValid, import.Id, import.Title, import.Errors, import.Correction, import.Replaces,
+            import.Summary?[l], saved);
 
     public void DeleteContent(string systemId, string kind, string id) => Library(systemId).Delete(Kind(kind), id);
 

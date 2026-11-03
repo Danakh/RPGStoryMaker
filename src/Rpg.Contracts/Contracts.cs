@@ -103,6 +103,11 @@ public sealed record ContentImportRequest(string Text, string? Kind = null, stri
 public sealed record ContentImportDto(string Kind, bool Valid, string? Id, string? Title, IReadOnlyList<string> Errors, string? Correction, bool Replaces,
     string? Summary, bool Saved = false);
 
+/// <summary>Content written by the configured author model (not saved: check <see cref="Import"/>, then save <see cref="Text"/>).</summary>
+/// <param name="Text">The model's last answer (the content's JSON).</param>
+/// <param name="Attempts">Model calls made (errors are sent back to the model).</param>
+public sealed record ContentGenerationDto(string Text, int Attempts, ContentImportDto Import);
+
 /// <param name="Kind">"world", "campaign" or "adventure".</param>
 public sealed record PlayerContentDto(string Kind, string Id, string Title, string Language);
 

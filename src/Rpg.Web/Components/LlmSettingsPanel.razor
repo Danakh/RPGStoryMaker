@@ -2,11 +2,19 @@
 @inject HttpClient Http
 
 <section class="panel">
-    <h2>@(IsSummarizer ? T("Modèle des résumés", "Summary model") : T("Modèle d’IA (MJ)", "AI model (GM)"))</h2>
-    @if (IsSummarizer)
+    <h2>@(Role switch
+        {
+            "summarizer" => T("Modèle des résumés", "Summary model"),
+            "author" => T("Modèle auteur", "Author model"),
+            _ => T("Modèle d’IA (MJ)", "AI model (GM)"),
+        })</h2>
+    @if (!IsGameMaster)
     {
-        <p class="muted">@T("Résume les scènes et chapitres terminés pour la mémoire du MJ. Un modèle plus petit et plus rapide suffit.",
-                             "Summarizes ended scenes and chapters for the GM's memory. A smaller, faster model is enough.")</p>
+        <p class="muted">@(Role == "author"
+            ? T("Écrit les mondes, campagnes et aventures (page Créer). Prenez le meilleur modèle disponible (ex. Claude Code, opus) : la rapidité compte peu.",
+                "Writes worlds, campaigns and adventures (Create page). Take the best model available (e.g. Claude Code, opus): speed matters little.")
+            : T("Résume les scènes et chapitres terminés pour la mémoire du MJ. Un modèle plus petit et plus rapide suffit.",
+                "Summarizes ended scenes and chapters for the GM's memory. A smaller, faster model is enough."))</p>
         <label class="row">
             <input type="checkbox" checked="@_sameAsGameMaster" @onchange="OnSameAsGameMasterChanged" disabled="@_busy" />
             @T("Utiliser le modèle du MJ", "Use the GM's model")
@@ -87,10 +95,10 @@
 </section>
 
 @code {
-    /// <summary>"gm" or "summarizer".</summary>
+    /// <summary>"gm", "summarizer" or "author".</summary>
     [Parameter] public string Role { get; set; } = "gm";
 
-    private bool IsSummarizer => Role == "summarizer";
+    private bool IsGameMaster => Role == "gm";
     private bool _sameAsGameMaster;
     private string Query => $"?role={Role}";
 

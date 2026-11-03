@@ -182,6 +182,46 @@ public sealed class ContentAuthoringTests : IDisposable
     }
 
     [Fact]
+    public async Task Generator_SendsErrorsBack_UntilTheContentIsValid()
+    {
+        var broken = IsleAnswer.Replace("\"creature\": \"wolf\"", "\"creature\": \"kraken\"");
+        var model = new Rpg.AI.ScriptedProvider([broken, IsleAnswer]);
+        var attempts = new List<(int, bool)>();
+
+        var generation = await ContentGenerator.GenerateAsync(model, new AuthoringRequest(ContentKind.World, Language.French, "Une île"), Rules, Library,
+            attempted: (n, import) => attempts.Add((n, import.IsValid)));
+
+        Assert.True(generation.Import.IsValid);
+        Assert.Equal(2, generation.Attempts);
+        Assert.Equal([(1, false), (2, true)], attempts);
+        // First call: the instructions, constrained by the world's schema.
+        var first = model.Requests[0];
+        Assert.Contains("Une île", Assert.Single(first.Messages).Content);
+        Assert.Equal("world", first.JsonSchema!.Name);
+        Assert.True(first.JsonSchema.Schema.GetProperty("properties").TryGetProperty("locations", out _));
+        // Second call: the answer and the correction.
+        var second = model.Requests[1].Messages;
+        Assert.Equal(3, second.Count);
+        Assert.Equal(Rpg.AI.LlmRole.Assistant, second[1].Role);
+        Assert.Contains("unknown creature kraken", second[2].Content);
+        // Nothing is saved by the generator.
+        Assert.DoesNotContain(Library.Worlds, w => w.Id == "isle");
+    }
+
+    [Fact]
+    public async Task Generator_StopsAfterTheLastCorrection()
+    {
+        var model = new Rpg.AI.ScriptedProvider(["pas de JSON", "toujours rien"]);
+
+        var generation = await ContentGenerator.GenerateAsync(model, new AuthoringRequest(ContentKind.World, Language.French), Rules, Library,
+            useSchema: false, maxCorrections: 1);
+
+        Assert.False(generation.Import.IsValid);
+        Assert.Equal(("toujours rien", 2), (generation.Text, generation.Attempts));
+        Assert.Null(model.Requests[0].JsonSchema);
+    }
+
+    [Fact]
     public void ToLanguage_CollapsesBilingualTexts()
     {
         var node = System.Text.Json.Nodes.JsonNode.Parse("""{ "a": { "fr": "un", "en": "one" }, "b": [ { "fr": "deux", "en": "two" } ], "c": { "fr": "x", "en": "y", "z": 1 } }""")!;
