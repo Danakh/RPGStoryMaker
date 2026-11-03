@@ -66,6 +66,11 @@ public sealed record GameEngineOptions
     /// Costs a few output tokens per answer.
     /// </summary>
     public bool SuggestActions { get; init; } = true;
+    /// <summary>
+    /// Read-only MCP servers over the game's world (e.g. <c>rpg mcp world &lt;game&gt;</c>) offered to the GM when its provider
+    /// supports tools (Claude Code); the GM prompt then tells it how to use them. Empty: none.
+    /// </summary>
+    public IReadOnlyList<McpServerSpec> WorldTools { get; init; } = [];
 }
 
 /// <summary>
@@ -719,6 +724,7 @@ public sealed class GameEngine
                 JsonSchema = narrationOnly ? GmResponse.NarrationSchema : CurrentSchema(),
                 Temperature = _options.GmTemperature,
                 MaxTokens = _options.GmMaxTokens,
+                McpServers = narrationOnly ? [] : _options.WorldTools,
             };
             lastContent = await CompleteGmAsync(request, cancellationToken);
 
@@ -890,7 +896,7 @@ public sealed class GameEngine
     /// <param name="reminder">Replaces the usual reminder appended to the last message.</param>
     private List<LlmMessage> BuildMessages(string? reminder = null)
     {
-        var messages = new List<LlmMessage> { LlmMessage.System(GmPrompts.System(Session, _rules, Character, _actions, Adventure, _options.SuggestActions)) };
+        var messages = new List<LlmMessage> { LlmMessage.System(GmPrompts.System(Session, _rules, Character, _actions, Adventure, _options.SuggestActions, _options.WorldTools.Count > 0)) };
         foreach (var entry in Scene.Transcript)
         {
             var (role, content) = entry.Role == TranscriptRole.GameMaster

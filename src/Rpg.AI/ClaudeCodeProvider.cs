@@ -146,7 +146,13 @@ public sealed class ClaudeCodeProvider : ILlmProvider
             var (systemPrompt, input) = BuildPrompt(request);
             var systemFile = Path.Combine(directory, "system.md");
             await File.WriteAllTextAsync(systemFile, systemPrompt, new UTF8Encoding(false), cancellationToken);
-            var invocation = new ProcessInvocation(executable, BuildArguments(request, systemFile, stream), directory, input);
+            string? mcpFile = null;
+            if (request.McpServers.Count > 0)
+            {
+                mcpFile = Path.Combine(directory, "mcp.json");
+                await File.WriteAllTextAsync(mcpFile, McpConfig(request.McpServers), new UTF8Encoding(false), cancellationToken);
+            }
+            var invocation = new ProcessInvocation(executable, BuildArguments(request, systemFile, stream, mcpFile), directory, input);
 
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(_options.Timeout);
@@ -204,7 +210,20 @@ public sealed class ClaudeCodeProvider : ILlmProvider
         }
     }
 
-    private List<string> BuildArguments(LlmRequest request, string systemFile, bool stream)
+    /// <summary>The --mcp-config file: { "mcpServers": { name: { "command", "args" } } }.</summary>
+    public static string McpConfig(IReadOnlyList<McpServerSpec> servers)
+    {
+        var root = new System.Text.Json.Nodes.JsonObject();
+        foreach (var server in servers)
+            root[server.Name] = new System.Text.Json.Nodes.JsonObject
+            {
+                ["command"] = server.Command,
+                ["args"] = new System.Text.Json.Nodes.JsonArray([.. server.Arguments.Select(a => (System.Text.Json.Nodes.JsonNode)System.Text.Json.Nodes.JsonValue.Create(a))]),
+            };
+        return new System.Text.Json.Nodes.JsonObject { ["mcpServers"] = root }.ToJsonString();
+    }
+
+    private List<string> BuildArguments(LlmRequest request, string systemFile, bool stream, string? mcpFile = null)
     {
         List<string> arguments =
         [
@@ -223,6 +242,11 @@ public sealed class ClaudeCodeProvider : ILlmProvider
             arguments.AddRange(["--model", _options.Model.Trim()]);
         if (InlineSchema(request) is { } schema)
             arguments.AddRange(["--json-schema", schema]);
+        if (mcpFile is not null)
+        {
+            // Only these servers (--strict-mcp-config), their tools allowed without asking; built-in tools stay disabled.
+            arguments.AddRange(["--mcp-config", mcpFile, "--allowedTools", string.Join(",", request.McpServers.Select(s => $"mcp__{s.Name}"))]);
+        }
         return arguments;
     }
 

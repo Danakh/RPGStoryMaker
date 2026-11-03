@@ -1,12 +1,17 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Rpg.AI;
+using Rpg.Game;
 using Rpg.Cli.Abstractions;
 using Rpg.Localization;
 using Rpg.Mcp;
 
 namespace Rpg.Cli.Commands;
 
-/// <summary>rpg mcp [config]: the content creation MCP server, for a chatbot that can call tools (Claude Desktop, Claude Code…).</summary>
+/// <summary>
+/// rpg mcp [config]: the content creation MCP server, for a chatbot that can call tools (Claude Desktop, Claude Code…);
+/// rpg mcp world &lt;game&gt;: the read-only server over a game's world, started for a GM that can call tools.
+/// </summary>
 public static class McpCommands
 {
     public static async Task<int> RunAsync(CliContext context, ICliModule module)
@@ -18,6 +23,16 @@ public static class McpCommands
 
         if (context.Args.Positional.ElementAtOrDefault(1)?.ToLowerInvariant() == "config")
             return Config(context, l);
+        Func<CancellationToken, Task> serve;
+        if (context.Args.Positional.ElementAtOrDefault(1)?.ToLowerInvariant() == "world")
+        {
+            var game = context.Args.Positional.ElementAtOrDefault(2) ?? throw new LocalizedException(
+                "Usage : rpg mcp world <partie>", "Usage: rpg mcp world <game>");
+            var repository = new GameRepository(context.SavesDirectory);
+            serve = token => WorldMcpServer.RunStdioAsync(() => repository.Find(game), token);
+        }
+        else
+            serve = token => ContentMcpServer.RunStdioAsync(rules, context.SavesDirectory, token);
 
         // Standard output belongs to the protocol from here on.
         using var cancellation = new CancellationTokenSource();
@@ -28,7 +43,7 @@ public static class McpCommands
         };
         try
         {
-            await ContentMcpServer.RunStdioAsync(rules, context.SavesDirectory, cancellation.Token);
+            await serve(cancellation.Token);
         }
         catch (OperationCanceledException)
         {
@@ -37,12 +52,29 @@ public static class McpCommands
         return 0;
     }
 
+    /// <summary>How to start this program again: its executable, or "dotnet &lt;dll&gt;" when run through the dotnet host.</summary>
+    public static (string Command, IReadOnlyList<string> Prefix) Self()
+    {
+        var process = Environment.ProcessPath ?? "rpg";
+        return Path.GetFileNameWithoutExtension(process).Equals("dotnet", StringComparison.OrdinalIgnoreCase)
+            ? (process, [typeof(McpCommands).Assembly.Location])
+            : (process, []);
+    }
+
+    /// <summary>The read-only world server of a game (<c>rpg mcp world &lt;game&gt;</c>) with the same saves directory and system.</summary>
+    public static McpServerSpec WorldServer(string gameId, string systemId, CliArgs cli)
+    {
+        var (command, prefix) = Self();
+        return new McpServerSpec(WorldMcpServer.Name, command,
+            [.. prefix, "mcp", "world", gameId, "--saves", Path.GetFullPath(CliOptions.SavesDirectory(cli)), "--system", systemId]);
+    }
+
     /// <summary>The configuration to give the chatbot application: this executable, the saves directory and the system.</summary>
     private static int Config(CliContext context, Language l)
     {
-        var executable = Environment.ProcessPath ?? "rpg";
+        var (executable, prefix) = Self();
         var saves = Path.GetFullPath(CliOptions.SavesDirectory(context.Args));
-        string[] arguments = ["mcp", "--saves", saves, "--system", context.System.Id];
+        string[] arguments = [.. prefix, "mcp", "--saves", saves, "--system", context.System.Id];
         var desktop = new JsonObject
         {
             ["mcpServers"] = new JsonObject

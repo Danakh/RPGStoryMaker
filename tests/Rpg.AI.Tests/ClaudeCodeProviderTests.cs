@@ -62,6 +62,47 @@ public class ClaudeCodeProviderTests
         Assert.False(Directory.Exists(invocation.WorkingDirectory));
     }
 
+    /// <summary>MCP servers of the request: written to an --mcp-config file, their tools allowed; nothing else is enabled.</summary>
+    [Fact]
+    public async Task CompleteAsync_GivesTheRequestsMcpServers()
+    {
+        string? config = null;
+        var runner = new RecordingRunner(invocation =>
+        {
+            var arguments = invocation.Arguments.ToList();
+            config = File.ReadAllText(arguments[arguments.IndexOf("--mcp-config") + 1]);
+        });
+        var request = new LlmRequest([LlmMessage.User("Où est Odile ?")])
+        {
+            McpServers = [new McpServerSpec("rpg-world", "C:/rpg/rpg.exe", ["mcp", "world", "g"])],
+        };
+
+        await new ClaudeCodeProvider(new LlmProviderOptions { Kind = LlmProviderKind.ClaudeCode, BaseUrl = "claude" }, runner, c => c).CompleteAsync(request);
+
+        var arguments = runner.Invocation!.Arguments.ToList();
+        Assert.Equal("mcp__rpg-world", arguments[arguments.IndexOf("--allowedTools") + 1]);
+        Assert.Contains("--strict-mcp-config", arguments);
+        Assert.Equal("", arguments[arguments.IndexOf("--tools") + 1]);
+        Assert.Equal("""{"mcpServers":{"rpg-world":{"command":"C:/rpg/rpg.exe","args":["mcp","world","g"]}}}""", config);
+        // Without servers, no configuration.
+        var plain = new FakeRunner([Result]);
+        await Create(plain).CompleteAsync(new LlmRequest([LlmMessage.User("x")]));
+        Assert.DoesNotContain("--mcp-config", plain.Invocation!.Arguments);
+    }
+
+    private sealed class RecordingRunner(Action<ProcessInvocation> inspect) : IProcessRunner
+    {
+        public ProcessInvocation? Invocation { get; private set; }
+
+        public async IAsyncEnumerable<string> RunAsync(ProcessInvocation invocation, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            Invocation = invocation;
+            inspect(invocation);
+            await Task.Yield();
+            yield return Result;
+        }
+    }
+
     [Fact]
     public async Task CompleteAsync_SendsAConversationAsTaggedMessages()
     {

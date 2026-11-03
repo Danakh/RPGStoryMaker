@@ -162,6 +162,7 @@ public static class PlayCommands
         ILlmProvider provider;
         ILlmProvider? summarizer = null;
         string modelLabel;
+        IReadOnlyList<McpServerSpec> worldTools = [];
         if (string.Equals(cli.Get("llm"), "mock", StringComparison.OrdinalIgnoreCase))
         {
             if (script is null)
@@ -175,6 +176,12 @@ public static class PlayCommands
             provider = chatProvider;
             modelLabel = $"{options.Model} @ {options.BaseUrl}";
             summarizer = LlmCommands.CreateSummaryProvider(cli, options);
+            // A GM that can call tools (Claude Code) gets the read-only lookups over this game's world.
+            if (options.Kind == LlmProviderKind.ClaudeCode && !cli.HasFlag("no-world-tools"))
+            {
+                worldTools = [McpCommands.WorldServer(session.Id, rules.SystemId, cli)];
+                modelLabel += l.Pick(", outils du monde", ", world tools");
+            }
             if (summarizer is not null)
                 modelLabel += l.Pick($", résumés : {cli.Get("summary-model")}", $", summaries: {cli.Get("summary-model")}");
         }
@@ -183,6 +190,7 @@ public static class PlayCommands
         {
             NarrateEncounterHighlights = !cli.HasFlag("no-highlights"),
             SuggestActions = !cli.HasFlag("no-suggestions"),
+            WorldTools = worldTools,
         };
         var engine = new GameEngine(session, rules, provider, summarizer, engineOptions);
         var playerInputs = script is null ? null : new Queue<string>(script.Player);
@@ -198,6 +206,8 @@ public static class PlayCommands
 
         if (!session.IsStarted)
         {
+            // Saved before the first GM call: the world tools read the save.
+            repository.Save(session);
             if (!await StepAsync(() => engine.StartAsync(), l))
                 return 1;
             repository.Save(session);

@@ -31,6 +31,7 @@ const string GenericUsageFr = """
           Sans modèle : --llm mock --script <scénario.json> (réponses du MJ et actions du joueur préenregistrées)
           --no-highlights : en combat, le MJ ne raconte que l’issue (pas les coups décisifs ; moins d’appels au modèle)
           --no-suggestions : le MJ ne propose pas d’actions (réponses plus courtes) ; sinon « 1 », « 2 »… envoie une proposition
+          --no-world-tools : avec Claude Code, pas d’outils de consultation du monde (rpg mcp world <partie>)
           --summary-model <id> [--summary-url <url>] : modèle (plus léger) pour les résumés de scène ; par défaut celui du MJ
 
       rpg author prompt world|campaign|adventure [--request "<souhaits>"] [--world <id>] [--campaign <id>] [--no-example] [--out <fichier>]
@@ -42,6 +43,8 @@ const string GenericUsageFr = """
       rpg author list                            Vos mondes, campagnes et aventures (et les fichiers refusés)
       rpg mcp [config]
           Serveur MCP de création (stdio) pour un chatbot à outils (Claude Desktop, Claude Code…) ; config : la configuration à lui donner
+      rpg mcp world <partie>
+          Serveur MCP en lecture seule sur le monde d’une partie (lancé par rpg play avec Claude Code)
     """;
 
 const string GenericUsageEn = """
@@ -62,6 +65,7 @@ const string GenericUsageEn = """
           Without a model: --llm mock --script <scenario.json> (recorded GM answers and player inputs)
           --no-highlights: in fights, the GM only narrates the outcome (no decisive blows; fewer model calls)
           --no-suggestions: the GM suggests no actions (shorter answers); otherwise "1", "2"… sends a proposal
+          --no-world-tools: with Claude Code, no world lookup tools (rpg mcp world <game>)
           --summary-model <id> [--summary-url <url>]: (lighter) model for scene summaries; the GM's by default
 
       rpg author prompt world|campaign|adventure [--request "<wishes>"] [--world <id>] [--campaign <id>] [--no-example] [--out <file>]
@@ -73,6 +77,8 @@ const string GenericUsageEn = """
       rpg author list                            Your worlds, campaigns and adventures (and rejected files)
       rpg mcp [config]
           Content creation MCP server (stdio) for a chatbot with tools (Claude Desktop, Claude Code…); config: the configuration to give it
+      rpg mcp world <game>
+          Read-only MCP server over a game's world (started by rpg play with Claude Code)
     """;
 
 const string OptionsFr = """

@@ -15,8 +15,9 @@ public static class GmPrompts
 
     /// <param name="adventure">The written adventure the game follows (<see cref="GameSession.Adventure"/>), if any.</param>
     /// <param name="suggestions">The answer has a "suggestions" field (<see cref="GameEngineOptions.SuggestActions"/>).</param>
+    /// <param name="worldTools">The GM can call the read-only world tools (<c>rpg-world</c> MCP server): told how to use them.</param>
     public static string System(GameSession session, IGameRules rules, IPlayerCharacter character, IReadOnlyList<GmActionDefinition> actions, Adventure? adventure = null,
-        bool suggestions = false)
+        bool suggestions = false, bool worldTools = false)
     {
         var l = session.Language;
         var sb = new StringBuilder();
@@ -85,6 +86,10 @@ public static class GmPrompts
 
         sb.AppendLine();
         sb.AppendLine(l.Pick("## Monde", "## World"));
+        if (worldTools)
+            sb.AppendLine(l.Pick(
+                "Ce qui suit est une sélection. Des outils de consultation (lecture seule) donnent le reste : list_known (tous les noms), lookup_npc, lookup_location, find_route, search_facts. Consulte-les avant de faire revenir un PNJ, un lieu ou un fait seulement nommé ici ; les changements passent toujours par les actions de ta réponse.",
+                "What follows is a selection. Read-only lookup tools give the rest: list_known (every name), lookup_npc, lookup_location, find_route, search_facts. Use them before bringing back an NPC, a place or a fact only named here; changes always go through the actions of your answer."));
         sb.Append(DescribeWorld(session.World, l, session.Story.CurrentChapter.Number, [.. session.Story.CurrentScene.Transcript.Select(e => e.Content)]));
 
         var story = DescribeStory(session, l);
@@ -282,7 +287,8 @@ public static class GmPrompts
     private static string Names(IReadOnlyList<string> names) =>
         names.Count <= MaxListedNames ? string.Join(", ", names) : string.Join(", ", names.Take(MaxListedNames)) + ", …";
 
-    private static string DescribeNpc(WorldState world, Npc npc, Language l)
+    /// <summary>One NPC in detail: state, attitude, where seen, description, notes, factions, secret, ties, what they know and told.</summary>
+    public static string DescribeNpc(WorldState world, Npc npc, Language l)
     {
         var where = world.LocationById(npc.LocationId)?.Name;
         var notes = npc.Notes.Count > 0 ? $" ({string.Join(" ; ", npc.Notes)})" : "";

@@ -58,6 +58,7 @@ public sealed class WorldState
     /// The shortest known way from <paramref name="from"/> to <paramref name="to"/> (fewest stages): through links in both
     /// directions and between a place and the places containing or contained by it. Each stage is the place reached and
     /// the travel to it ("" when unknown). Empty when they are the same place, null when no known way joins them.
+    /// A region is an area, not a stage: a way never goes through one (it may start or end there).
     /// </summary>
     public IReadOnlyList<(Location Place, string Travel)>? Route(Location from, Location to)
     {
@@ -71,6 +72,8 @@ public sealed class WorldState
                 next = next.Append((parent, ""));
             foreach (var (other, travel) in next)
             {
+                if (other.Id != to.Id && other.Kind == Settings.LocationKind.Region)
+                    continue;
                 if (seen.Add(other.Id))
                 {
                     previous[other.Id] = (place, travel);

@@ -94,7 +94,7 @@ public sealed class ContentMcpServerTests : IDisposable
     }
 
     /// <summary>A minimal MCP client: JSON-RPC requests as lines on a pipe to the server, answers read back by id.</summary>
-    private sealed class Client : IAsyncDisposable
+    internal sealed class Client : IAsyncDisposable
     {
         private readonly Pipe _toServer = new();
         private readonly Pipe _toClient = new();
@@ -104,10 +104,14 @@ public sealed class ContentMcpServerTests : IDisposable
         private Task _server = Task.CompletedTask;
         private int _id;
 
-        public static Task<Client> StartAsync(FakeRules rules, string saves)
+        public static Task<Client> StartAsync(FakeRules rules, string saves) =>
+            StartAsync((input, output, token) => ContentMcpServer.RunAsync(rules, saves, input, output, token));
+
+        /// <param name="serve">Runs a server over (input, output) until cancelled.</param>
+        public static Task<Client> StartAsync(Func<Stream, Stream, CancellationToken, Task> serve)
         {
             var client = new Client();
-            client._server = ContentMcpServer.RunAsync(rules, saves, client._toServer.Reader.AsStream(), client._toClient.Writer.AsStream(), client._stop.Token);
+            client._server = serve(client._toServer.Reader.AsStream(), client._toClient.Writer.AsStream(), client._stop.Token);
             client._writer = new StreamWriter(client._toServer.Writer.AsStream()) { AutoFlush = true };
             client._reader = new StreamReader(client._toClient.Reader.AsStream());
             return Task.FromResult(client);

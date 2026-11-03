@@ -25,7 +25,13 @@ public sealed record LlmRequest(IReadOnlyList<LlmMessage> Messages)
     public double? Temperature { get; init; }
     public int? MaxTokens { get; init; }
     public LlmJsonSchema? JsonSchema { get; init; }
+    /// <summary>MCP servers whose tools the model may call while answering; ignored by providers without tool support.</summary>
+    public IReadOnlyList<McpServerSpec> McpServers { get; init; } = [];
 }
+
+/// <summary>A local MCP server started over standard input and output.</summary>
+/// <param name="Name">Server name (tools are called "mcp__&lt;name&gt;__&lt;tool&gt;").</param>
+public sealed record McpServerSpec(string Name, string Command, IReadOnlyList<string> Arguments);
 
 public sealed record LlmUsage(int PromptTokens, int CompletionTokens);
 

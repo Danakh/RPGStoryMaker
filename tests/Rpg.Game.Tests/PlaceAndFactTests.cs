@@ -153,6 +153,21 @@ public class PlaceAndFactTests
         Assert.Equal("Trajet : L'auberge → Moulinet", Assert.IsType<GmActionApplied>(Apply(world, WorldActions.Travel, new { to = "Moulinet" })).Note.French);
     }
 
+    /// <summary>Two places of the same region are not joined through the region: the way follows the known paths.</summary>
+    [Fact]
+    public void Travel_NeverGoesThroughARegion()
+    {
+        var world = NewWorld();
+        Apply(world, WorldActions.CreateLocation, new { name = "Le Val", description = "Une région.", inside = "", near = "", travel = "" });
+        var region = world.FindLocation("Le Val")!;
+        region.Kind = LocationKind.Region;
+        world.LocationById("town")!.ParentId = region.Id;
+        world.LocationById("city")!.ParentId = region.Id;
+
+        Assert.NotNull(Validate(world, WorldActions.Travel, new { to = "Cité lointaine" }));
+        Assert.Equal("Trajet : Moulinet → Le Val", Assert.IsType<GmActionApplied>(Apply(world, WorldActions.Travel, new { to = "Le Val" })).Note.French);
+    }
+
     [Fact]
     public void Travel_NeedsAKnownWayToAKnownPlace()
     {
