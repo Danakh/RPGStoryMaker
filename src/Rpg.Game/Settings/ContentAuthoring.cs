@@ -195,14 +195,14 @@ public static class ContentAuthoring
             sb.AppendLine();
             sb.AppendLine(kind == ContentKind.Campaign
                 ? l.Pick($"## Le monde de la campagne (\"world\": \"{world.Id}\")", $"## The campaign's world (\"world\": \"{world.Id}\")")
-                : l.Pick("## Le monde où se joue l'aventure", "## The world the adventure is played in"));
+                : l.Pick($"## Le monde où se joue l'aventure (\"world\": \"{world.Id}\")", $"## The world the adventure is played in (\"world\": \"{world.Id}\")"));
             sb.AppendLine(kind == ContentKind.Campaign
                 ? l.Pick(
                     "Réutilise ses ids pour y faire référence (lieu de départ, lieu ou faction d'un PNJ). Une entité de la campagne avec l'id d'une entité du monde la remplace : ne le fais que pour la changer vraiment.",
                     "Reuse its ids to refer to it (starting place, an NPC's place or faction). A campaign entity with the id of a world entity replaces it: only do so to really change it.")
                 : l.Pick(
-                    "Pour les lieux des scènes, reprends exactement les noms des lieux du monde (le moteur les retrouve par leur nom). Ne redéfinis pas les PNJ du monde : pour en faire intervenir un, nomme-le dans les notes de la scène.",
-                    "For the scenes' places, use the world's place names exactly (the engine finds places by name). Do not redefine the world's NPCs: to involve one, name them in the scene's notes."));
+                    $"Mets \"world\": \"{world.Id}\" et fais référence au monde par ses ids au lieu de le recopier : une scène qui se passe dans un lieu du monde a \"place\" (id du lieu) au lieu de \"location\" (ses détails propres à la scène vont dans les notes) ; un PNJ du monde présent dans une scène est cité par son id dans les \"npcs\" de la scène, sans être redéfini dans les \"npcs\" de l'aventure (ni sous le même nom) ; un adversaire qui est un PNJ (du monde ou de l'aventure) porte \"npc\" (son id, \"count\" 1) : le combat le nomme et le moteur enregistre sa mort.",
+                    $"Set \"world\": \"{world.Id}\" and refer to the world by its ids instead of copying it: a scene set in a place of the world has \"place\" (the place's id) instead of \"location\" (its scene-specific details go in the notes); a world NPC present in a scene is listed by id in the scene's \"npcs\", without being redefined in the adventure's \"npcs\" (nor under the same name); a foe that is an NPC (of the world or the adventure) has \"npc\" (its id, \"count\" 1): the fight names it and the engine records its death."));
             AppendJson(sb, ToLanguage(Serialize(world), l));
             if (campaign is not null)
             {
@@ -280,7 +280,7 @@ public static class ContentAuthoring
             case Adventure adventure:
                 written = adventure.Language;
                 content = adventure = adventure with { Language = language };
-                errors.AddRange(adventure.Validate(rules));
+                errors.AddRange(adventure.Validate(rules, id => library.Worlds.FirstOrDefault(w => w.Id == id)));
                 break;
         }
         if (written is { } other && other != language)
@@ -438,14 +438,14 @@ public static class ContentAuthoring
             Une aventure est un scénario que le MJ suit : une accroche, une vérité cachée, une quête, des PNJ et un graphe de scènes. Le MJ improvise librement autour, mais les tests et les combats prévus sont résolus par le moteur.
             - "hook" : comment l'aventure commence ; "background" : pour le MJ seulement, la vérité derrière l'aventure ; "quest" : la quête principale (titre, objectif).
             - "npcs" : les PNJ de l'aventure (le MJ les crée avec leur nom exact), avec leur "secret" (ce qu'ils savent ou cachent).
-            - "scenes" : la première est le point de départ ; une scène sans "exits" termine l'aventure. Chaque scène : "goal" (ce que le personnage doit accomplir ou découvrir), "notes" (pour le MJ : situation, comportement des PNJ, façons de réussir), "location" (nom et description du lieu), "npcs" (ids), "checks" (tests prévus : "action" = ce que tente le personnage, "check" = le jet en clair, "roll" = le jet du moteur, "success" / "failure" = ce qui se passe, "distance" facultative = où le test laisse le personnage si un combat éclate juste après), "clues" (indices à découvrir), "encounters" (combats possibles : "name" court, "description", "foes"), "rewards" (PX, objets, argent), "exits" (scène suivante + quand on y passe).
+            - "scenes" : la première est le point de départ ; une scène sans "exits" termine l'aventure. Chaque scène : "goal" (ce que le personnage doit accomplir ou découvrir), "notes" (pour le MJ : situation, comportement des PNJ, façons de réussir), "location" (nom et description du lieu) ou "place" (id d'un lieu du monde), "npcs" (ids), "checks" (tests prévus : "action" = ce que tente le personnage, "check" = le jet en clair, "roll" = le jet du moteur, "success" / "failure" = ce qui se passe, "distance" facultative = où le test laisse le personnage si un combat éclate juste après), "clues" (indices à découvrir), "encounters" (combats possibles : "name" court, "description", "foes" — "npc" facultatif = id du PNJ qu'est l'adversaire), "rewards" (PX, objets, argent), "exits" (scène suivante + quand on y passe).
             - Plusieurs chemins mènent au but ; chaque combat peut être évité. Les tests prévus couvrent les actions évidentes de la scène.
             """,
             """
             An adventure is a scenario the GM follows: a hook, a hidden truth, a quest, NPCs and a graph of scenes. The GM freely improvises around it, but planned checks and fights are resolved by the engine.
             - "hook": how the adventure starts; "background": for the GM only, the truth behind the adventure; "quest": the main quest (title, goal).
             - "npcs": the adventure's NPCs (the GM creates them with their exact name), with their "secret" (what they know or hide).
-            - "scenes": the first one is where the game starts; a scene without "exits" ends the adventure. Each scene: "goal" (what the character must achieve or find out), "notes" (for the GM: situation, how NPCs behave, ways to succeed), "location" (name and description of the place), "npcs" (ids), "checks" (planned checks: "action" = what the character attempts, "check" = the roll in plain words, "roll" = the engine's roll, "success" / "failure" = what happens, optional "distance" = where the check leaves the character if a fight breaks out right after), "clues" (clues to discover), "encounters" (possible fights: short "name", "description", "foes"), "rewards" (XP, items, money), "exits" (next scene + when the story moves there).
+            - "scenes": the first one is where the game starts; a scene without "exits" ends the adventure. Each scene: "goal" (what the character must achieve or find out), "notes" (for the GM: situation, how NPCs behave, ways to succeed), "location" (name and description of the place) or "place" (id of a place of the world), "npcs" (ids), "checks" (planned checks: "action" = what the character attempts, "check" = the roll in plain words, "roll" = the engine's roll, "success" / "failure" = what happens, optional "distance" = where the check leaves the character if a fight breaks out right after), "clues" (clues to discover), "encounters" (possible fights: short "name", "description", "foes" — optional "npc" = id of the NPC the foe is), "rewards" (XP, items, money), "exits" (next scene + when the story moves there).
             - Several paths lead to the goal; every fight can be avoided. Planned checks cover the scene's obvious actions.
             """),
     };

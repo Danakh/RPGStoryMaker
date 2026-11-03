@@ -25,6 +25,7 @@ public sealed record CombatantState
     public required LocalizedText Name { get; init; }
     public required CombatSide Side { get; init; }
     public string? MonsterId { get; init; }
+    public string? Npc { get; init; }
     public int Initiative { get; init; }
     public int InitiativeModifier { get; init; }
     public int HitPoints { get; init; }
@@ -100,7 +101,7 @@ public sealed record CombatantState
 
     internal static CombatantState From(Combatant c) => new()
     {
-        Id = c.Id, Name = c.Name, Side = c.Side, MonsterId = c.Monster?.Id,
+        Id = c.Id, Name = c.Name, Side = c.Side, MonsterId = c.Monster?.Id, Npc = c.Npc,
         Initiative = c.Initiative, InitiativeModifier = c.InitiativeModifier,
         HitPoints = c.HitPoints, MaxHitPoints = c.MaxHitPoints, TemporaryHitPoints = c.TemporaryHitPoints, ArmorClass = c.ArmorClass,
         Conditions = c.Conditions.Active.Order().ToList(), ExhaustionLevel = c.Conditions.ExhaustionLevel,
@@ -122,6 +123,7 @@ public sealed record CombatantState
 
     internal Combatant ToCombatant(Definitions.MonsterDefinition? monster) => new(Id, Name, Side, monster)
     {
+        Npc = Npc,
         Initiative = Initiative, InitiativeModifier = InitiativeModifier,
         HitPoints = HitPoints, MaxHitPoints = MaxHitPoints, TemporaryHitPoints = TemporaryHitPoints, ArmorClass = ArmorClass,
         Conditions = new ConditionState { Active = Conditions.ToHashSet(), ExhaustionLevel = ExhaustionLevel },

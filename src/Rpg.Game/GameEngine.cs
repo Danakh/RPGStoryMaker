@@ -110,11 +110,12 @@ public sealed class GameEngine
         }
         if (session.Adventure is { } progress)
         {
-            Adventure = session.Setting?.FindAdventure(progress.AdventureId)
+            Adventure = (session.Setting?.FindAdventure(progress.AdventureId)
                 ?? rules.Adventures.FirstOrDefault(a => a.Id == progress.AdventureId)
                 ?? throw new LocalizedException(
                     $"L'aventure « {progress.AdventureId} » de cette partie n'existe plus dans le système {rules.SystemId}.",
-                    $"The adventure \"{progress.AdventureId}\" of this game no longer exists in the {rules.SystemId} system.");
+                    $"The adventure \"{progress.AdventureId}\" of this game no longer exists in the {rules.SystemId} system."))
+                .Bind(session.Setting?.Resolve() ?? WorldOf(progress.AdventureId));
             if (Adventure.FindScene(progress.SceneId) is null)
                 throw new InvalidDataException($"Game {session.Id}: unknown scene \"{progress.SceneId}\" in adventure {progress.AdventureId}.");
         }
@@ -130,10 +131,19 @@ public sealed class GameEngine
         _schema = GmResponse.Schema(_actions, decisions: _decisions, suggestions: _options.SuggestActions);
     }
 
+    /// <summary>
+    /// The world a game without a copied setting (created without the library) resolves its adventure's references in:
+    /// the system's world the adventure is written for.
+    /// </summary>
+    private Settings.ResolvedSetting? WorldOf(string adventureId) =>
+        _rules.Adventures.FirstOrDefault(a => a.Id == adventureId)?.World is { } id && _rules.Worlds.FirstOrDefault(w => w.Id == id) is { } world
+            ? new Settings.ResolvedSetting(world, null)
+            : null;
+
     /// <summary>Action types the adventure uses for its planned checks and fights.</summary>
     private IReadOnlySet<string> PlannedTypes(Adventure? adventure) => adventure is null ? new HashSet<string>() : adventure.Scenes
         .SelectMany(s => s.Checks.Select(c => c.Roll is { } roll && roll.TryGetProperty("type", out var type) ? type.GetString() : null)
-            .Concat(s.Encounters.SelectMany(e => e.Foes).Select(f => _rules.FoeAction(f, Language)?.Type)))
+            .Concat(s.Encounters.SelectMany(e => e.Foes).Select(f => _rules.FoeAction(f, Language, AdventureActions.NpcName(adventure, f, Language))?.Type)))
         .OfType<string>()
         .ToHashSet(StringComparer.Ordinal);
 
@@ -337,6 +347,7 @@ public sealed class GameEngine
     private async Task EndEncounterAsync(TurnOutputs outputs, IReadOnlyList<string> highlights, CancellationToken cancellationToken)
     {
         var report = Encounter!.Report;
+        RecordDeaths(Encounter.Defeated);
         Encounter = null;
         Log(new EncounterEnded(report));
         Sync();
@@ -347,6 +358,19 @@ public sealed class GameEngine
         }
         Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, GmPrompts.EncounterOver(Language, report[Language], highlights)));
         await GmStepAsync(outputs, 0, cancellationToken);
+    }
+
+    /// <summary>The NPCs the encounter killed (foes of a planned fight that are NPCs) are dead in the world.</summary>
+    private void RecordDeaths(IReadOnlyList<string> names)
+    {
+        foreach (var name in names)
+        {
+            var npc = Adventure is not null ? AdventureActions.NpcState(Adventure, Session.World, name) : Session.World.FindNpc(name);
+            if (npc is null || npc.Status == World.NpcStatus.Dead)
+                continue;
+            npc.Status = World.NpcStatus.Dead;
+            npc.Met = true;
+        }
     }
 
     /// <summary>The character died: an epilogue without actions, then the game is over.</summary>
@@ -394,7 +418,7 @@ public sealed class GameEngine
                 planned.Add(roll);
                 AdventureActions.UseCheck(Adventure, progress, checkKey!);
             }
-            else if (AdventureActions.PlannedFight(response.Fight, Adventure, progress, _rules, Language, out var fightKey).Actions is { } fight
+            else if (AdventureActions.PlannedFight(response.Fight, Adventure, progress, _rules, Language, out var fightKey, Session.World).Actions is { } fight
                 && response.Actions.All(a => fight.All(f => f.Type != a.Type)))
             {
                 planned.AddRange(fight);
@@ -649,7 +673,7 @@ public sealed class GameEngine
 
         await EndChapterAsync(outputs, Adventure?.Title[Language], cancellationToken);
         Session.Adventure = AdventureProgress.Start(next);
-        Adventure = next;
+        Adventure = next.Bind(Session.Setting.Resolve());
         _plannedTypes = PlannedTypes(next);
         GameSession.AddQuest(Session.World, next, Language);
         Session.Remaining.Clear();
@@ -715,7 +739,7 @@ public sealed class GameEngine
                     errors.Add(sceneError[Language]);
                 if (!narrationOnly && Adventure is not null && AdventureActions.PlannedRoll(parsed.Check, Adventure, Session.Adventure!, _actions, Language).Error is { } checkError)
                     errors.Add(checkError[Language]);
-                if (!narrationOnly && Adventure is not null && AdventureActions.PlannedFight(parsed.Fight, Adventure, Session.Adventure!, _rules, Language).Error is { } fightError)
+                if (!narrationOnly && Adventure is not null && AdventureActions.PlannedFight(parsed.Fight, Adventure, Session.Adventure!, _rules, Language, Session.World).Error is { } fightError)
                     errors.Add(fightError[Language]);
                 if (!narrationOnly)
                     foreach (var decision in _decisions)
@@ -824,7 +848,7 @@ public sealed class GameEngine
             return actions;
         if (AdventureActions.PlannedRoll(response.Check, Adventure, Session.Adventure!, _actions, Language, out _).Roll is { } roll)
             actions.Add(roll);
-        if (AdventureActions.PlannedFight(response.Fight, Adventure, Session.Adventure!, _rules, Language, out _).Actions is { } fight)
+        if (AdventureActions.PlannedFight(response.Fight, Adventure, Session.Adventure!, _rules, Language, out _, Session.World).Actions is { } fight)
             actions.AddRange(fight);
         return actions;
     }
@@ -858,7 +882,7 @@ public sealed class GameEngine
             return _schema;
         var scenes = AdventureActions.SceneChoices(Adventure, Session.Adventure!, Language);
         var checks = AdventureActions.CheckChoices(Adventure, Session.Adventure!, Language);
-        var fights = AdventureActions.FightChoices(Adventure, Session.Adventure!, _rules, Language);
+        var fights = AdventureActions.FightChoices(Adventure, Session.Adventure!, _rules, Language, Session.World);
         return scenes is null && checks is null && fights is null ? _schema : GmResponse.Schema(_actions, scenes, checks, fights, _decisions, _options.SuggestActions);
     }
 

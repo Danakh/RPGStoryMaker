@@ -52,15 +52,15 @@ public sealed class Srd521GameRules : IGameRules
             : null;
     }
 
-    public GmAction? FoeAction(AdventureFoe foe, Language language)
+    /// <summary>A start_combat action; a foe that is an NPC gets the engine-only parameter "name" (not offered to the GM).</summary>
+    public GmAction? FoeAction(AdventureFoe foe, Language language, string? name = null)
     {
         var range = foe.Distance is not null && CombatRanges.TryParse(foe.Distance, out var parsed) ? parsed : CombatRange.Near;
-        return GmAction.Create(StartCombat, new
-        {
-            monster = Catalog.Monsters[foe.Creature].Name[language],
-            count = foe.Count,
-            distance = Distances.First(d => d.Range == range).Label[language],
-        });
+        var monster = Catalog.Monsters[foe.Creature].Name[language];
+        var distance = Distances.First(d => d.Range == range).Label[language];
+        return name is null
+            ? GmAction.Create(StartCombat, new { monster, count = foe.Count, distance })
+            : GmAction.Create(StartCombat, new { monster, count = 1, distance, name });
     }
 
     /// <summary>"2 × Loup (100 PX) : start_combat monster « Loup », count 2, distance « proche »".</summary>

@@ -21,7 +21,7 @@ public class AdventureContentTests
     {
         Assert.Contains(Rules.Adventures, a => a.Id == "willowford-shrine");
         foreach (var adventure in Rules.Adventures)
-            Assert.Empty(adventure.Validate(Rules));
+            Assert.Empty(adventure.Validate(Rules, id => Rules.Worlds.FirstOrDefault(w => w.Id == id)));
     }
 
     [Fact]
@@ -34,7 +34,7 @@ public class AdventureContentTests
         Assert.Contains("willowford-shrine", campaign.Adventures);
     }
 
-    /// <summary>The adventure's places are the world's (same names): the GM's change_location lands on the world's place.</summary>
+    /// <summary>The campaign's adventures are written for its world: their scenes are set in the world's places.</summary>
     [Fact]
     public void CampaignAdventures_UseTheWorldsPlaces()
     {
@@ -43,10 +43,10 @@ public class AdventureContentTests
             var world = Rules.Worlds.Single(w => w.Id == campaign.World);
             foreach (var adventure in campaign.Adventures.Select(id => Rules.Adventures.Single(a => a.Id == id)))
             {
+                Assert.Equal(world.Id, adventure.World);
+                Assert.All(adventure.Scenes, s => Assert.Null(s.Location));
                 foreach (var language in new[] { Language.French, Language.English })
                 {
-                    foreach (var location in adventure.Scenes.Select(s => s.Location).OfType<Rpg.Game.Adventures.AdventureLocation>())
-                        Assert.Contains(world.Locations, l => WorldState.SameName(l.Name[language], location.Name[language]));
                     // The adventure's NPCs are not duplicated in the world.
                     foreach (var npc in adventure.Npcs)
                         Assert.DoesNotContain(world.Npcs, n => WorldState.SameName(n.Name[language], npc.Name[language]));
@@ -222,6 +222,81 @@ public class AdventureContentTests
         Assert.NotNull(engine.Encounter);
         Assert.Contains($"Combat : Combattant gobelin ({distance})", outcome.Outputs.Select(o => o.Text.French));
         Assert.Contains($"Combat : Sbire gobelin ({distance})", outcome.Outputs.Select(o => o.Text.French));
+    }
+
+    /// <summary>A GM answering every call: the planned fight first, then narration only.</summary>
+    private sealed class FightGm(string scene, string fight) : ILlmProvider
+    {
+        private int _calls;
+
+        public Task<LlmResponse> CompleteAsync(LlmRequest request, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new LlmResponse(System.Text.Json.JsonSerializer.Serialize(
+                new { scene, check = "aucun", fight = _calls++ == 0 ? fight : "aucun", narration = "…", actions = Array.Empty<object>() }), "stop", null));
+
+        public IAsyncEnumerable<string> StreamAsync(LlmRequest request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<string>> ListModelsAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<string>>([]);
+    }
+
+    /// <summary>
+    /// Varek is the Guard of the Greywood fight (a foe that is an NPC): the fight shows his name, and killing him records his
+    /// death in the world; once dead, he is left out of the adventure's fights. Played on the first seed where the Fighter wins.
+    /// </summary>
+    [Fact]
+    public async Task APlannedFightAgainstAnNpc_RecordsTheNpcsDeath()
+    {
+        var library = new Rpg.Game.Settings.SettingLibrary(Rules, Path.Combine(Path.GetTempPath(), "rpg-no-saves-" + Guid.NewGuid().ToString("N")));
+        var (setting, adventure) = library.Setup(null, "willow-vale-chronicles", "mistmere-relics");
+        var scene = adventure!.FindScene("greywood")!;
+        for (ulong seed = 1; seed <= 40; seed++)
+        {
+            var session = GameSession.Create("varek", "Varek", Rules, Rules.CreateCharacter(Combat.FightTests.Thorin()), Language.French, seed, adventure: adventure, setting: setting);
+            session.Adventure!.SceneId = scene.Id;
+            session.Adventure.Visited.Add(scene.Id);
+            var engine = new GameEngine(session, Rules, new FightGm(scene.Title.French, scene.Encounters[0].Label.French),
+                options: new GameEngineOptions { NarrateEncounterHighlights = false });
+
+            var outcome = await engine.PlayAsync("J'attaque Varek.");
+            Assert.Contains(outcome.Outputs, o => o.Text.French == "Combat : Varek, Garde (proche (9 m))");
+            Assert.Contains(((Srd521Encounter)engine.Encounter!).Fight.Enemies, e => e.Name.French == "Varek" && e.Npc == "Varek");
+            // The fight is saved with its NPC.
+            var reloaded = new GameEngine(GameRepository.Deserialize(GameRepository.Serialize(session)), Rules, new FightGm(scene.Title.French, "aucun"));
+            Assert.Contains(((Srd521Encounter)reloaded.Encounter!).Fight.Enemies, e => e.Npc == "Varek");
+
+            for (int turn = 0; turn < 50 && engine.Encounter is not null; turn++)
+                await engine.ActAsync("auto");
+            Assert.Null(engine.Encounter);
+            var report = session.Log.OfType<EncounterEnded>().Single().Report.French;
+            Assert.Contains("Varek, Garde (", report);
+            var varek = session.World.FindNpc("Varek");
+            if (!report.Contains("victoire"))
+            {
+                Assert.NotEqual(NpcStatus.Dead, varek?.Status);
+                continue;
+            }
+            Assert.Equal(NpcStatus.Dead, varek!.Status);
+            Assert.True(varek.Met);
+            Assert.DoesNotContain(AdventureActions.Foes(engine.Adventure!, engine.Adventure!.FindScene("greywood")!.Encounters[0], session.Adventure, session.World),
+                f => f.Npc is not null);
+            return;
+        }
+        Assert.Fail("No seed gave the Fighter the victory.");
+    }
+
+    /// <summary>The world's NPCs a scene refers to are described to the GM in that scene.</summary>
+    [Fact]
+    public void AScene_DescribesTheWorldsNpcsItRefersTo()
+    {
+        var library = new Rpg.Game.Settings.SettingLibrary(Rules, Path.Combine(Path.GetTempPath(), "rpg-no-saves-" + Guid.NewGuid().ToString("N")));
+        var (setting, adventure) = library.Setup(null, null, "mistmere-relics");
+        var session = GameSession.Create("g", "G", Rules, Rules.CreateCharacter(Pip()), Language.English, 1, adventure: adventure, setting: setting);
+        var engine = new GameEngine(session, Rules, new ScriptedProvider([]));
+
+        var prompt = GmPrompts.System(session, Rules, engine.Character, [.. WorldActions.Definitions(Language.English), .. Rules.Actions(Language.English)], engine.Adventure);
+
+        Assert.Equal("willow-vale", setting!.World!.Id);
+        Assert.Contains("Place: The Harvest Temple — Melissa's last temple in the vale", prompt);
+        Assert.Contains("- Sister Ysolde (NPC of the world) [friendly]", prompt);
     }
 
     /// <summary>The result of a planned check goes to the GM with the outcome the adventure planned for it.</summary>

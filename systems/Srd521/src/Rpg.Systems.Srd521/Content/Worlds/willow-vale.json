@@ -1,6 +1,6 @@
 // Premier monde livré : une petite vallée rurale autour du Gué-aux-Saules, cadre de l'aventure « willowford-shrine ».
 // Les PNJ de l'aventure (Berthe, Aldric, Wenna, Grisk, Tobie) restent dans l'aventure : le monde n'ajoute que ses voisins.
-// Les noms des lieux de l'aventure sont repris à l'identique (le MJ retrouve les lieux par leur nom).
+// Les scènes des aventures du val renvoient à ses lieux par leur id (« place ») et à ses PNJ par leur id (« npcs »).
 {
   "id": "willow-vale",
   "title": { "fr": "Le Val des Saules", "en": "Willow Vale" },

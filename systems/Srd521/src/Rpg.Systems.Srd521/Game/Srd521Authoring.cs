@@ -31,7 +31,7 @@ internal static class Srd521Authoring
             Système : SRD 5.2.1 (règles de jeu de rôle sous licence CC-BY-4.0). Utilise ses termes officiels en français.
             - Créatures (champ "creature" d'un PNJ pour lui donner des statistiques, "creature" d'un adversaire de rencontre) — utilise uniquement ces ids :
             {creatures}
-            - Rencontres d'une aventure : "foes": [ {"{"} "creature": "<id>", "count": 1 à 10, "distance": "melee" | "near" | "far" {"}"} ]. Équilibre pour un personnage seul (somme des PX des adversaires, budgets Faible / Modérée / Élevée) : {budgets}. Au-delà d'Élevée, le combat est potentiellement mortel. Prévois toujours une autre issue (ruse, discrétion, négociation, fuite).
+            - Rencontres d'une aventure : "foes": [ {"{"} "creature": "<id>", "count": 1 à 10, "distance": "melee" | "near" | "far" {"}"} ] (+ "npc": "<id>" quand l'adversaire est un PNJ, avec "count" 1 — un PNJ du monde qui a une "creature" garde la même). Équilibre pour un personnage seul (somme des PX des adversaires, budgets Faible / Modérée / Élevée) : {budgets}. Au-delà d'Élevée, le combat est potentiellement mortel. Prévois toujours une autre issue (ruse, discrétion, négociation, fuite).
             - Jets prévus d'une aventure ("roll" d'un test de scène) :
               test de caractéristique : {"{"} "type": "request_check", "test": "<compétence ou caractéristique seule>", "dc": 5 à 30, "mode": "normal" | "avantage" | "désavantage" {"}"}
               jet de sauvegarde : {"{"} "type": "request_save", "ability": "<caractéristique>", "dc": 5 à 30, "against": "aucun" ou un état, "mode": "normal" {"}"}
@@ -43,7 +43,7 @@ internal static class Srd521Authoring
             System: SRD 5.2.1 (roleplaying game rules under the CC-BY-4.0 license). Use its official English terms.
             - Creatures (an NPC's "creature" field to give it statistics, an encounter foe's "creature") — use only these ids:
             {creatures}
-            - Adventure encounters: "foes": [ {"{"} "creature": "<id>", "count": 1 to 10, "distance": "melee" | "near" | "far" {"}"} ]. Balance for a lone character (sum of the foes' XP, Low / Moderate / High budgets): {budgets}. Beyond High, the fight is potentially deadly. Always allow another way out (cunning, stealth, negotiation, flight).
+            - Adventure encounters: "foes": [ {"{"} "creature": "<id>", "count": 1 to 10, "distance": "melee" | "near" | "far" {"}"} ] (+ "npc": "<id>" when the foe is an NPC, with "count" 1 — a world NPC with a "creature" keeps the same one). Balance for a lone character (sum of the foes' XP, Low / Moderate / High budgets): {budgets}. Beyond High, the fight is potentially deadly. Always allow another way out (cunning, stealth, negotiation, flight).
             - Planned rolls of an adventure ("roll" of a scene check):
               ability check: {"{"} "type": "request_check", "test": "<skill or ability alone>", "dc": 5 to 30, "mode": "normal" | "advantage" | "disadvantage" {"}"}
               saving throw: {"{"} "type": "request_save", "ability": "<ability>", "dc": 5 to 30, "against": "none" or a condition, "mode": "normal" {"}"}

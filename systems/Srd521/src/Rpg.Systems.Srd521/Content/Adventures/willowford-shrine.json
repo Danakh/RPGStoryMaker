@@ -5,6 +5,7 @@
 {
   "id": "willowford-shrine",
   "title": { "fr": "Le sanctuaire du Gué-aux-Saules", "en": "The Willowford Shrine" },
+  "world": "willow-vale",
   "summary": {
     "fr": "Au hameau du Gué-aux-Saules, le fils de la meunière n'est pas rentré de la colline où se dresse un vieux sanctuaire abandonné. Une courte aventure pour un personnage de niveau 1 : enquête, forêt, ruines et crypte.",
     "en": "In the hamlet of Willowford, the miller's son has not come back from the hill where an old abandoned shrine stands. A short adventure for a level 1 character: investigation, forest, ruins and crypt."
@@ -64,13 +65,10 @@
       "id": "inn",
       "title": { "fr": "L'auberge du Saule Penché", "en": "The Leaning Willow" },
       "goal": { "fr": "Apprendre ce qui est arrivé à Tobie et où il est allé.", "en": "Learn what happened to Toby and where he went." },
-      "location": {
-        "name": { "fr": "Auberge du Saule Penché", "en": "Leaning Willow Inn" },
-        "description": { "fr": "Une salle basse et enfumée au bord de la rivière, où se retrouve tout le hameau.", "en": "A low, smoky common room by the river, where the whole hamlet gathers." }
-      },
+      "place": "leaning-willow-inn",
       "notes": {
-        "fr": "Berthe implore l'aide du personnage dès son arrivée et promet 25 po. Le bailli Aldric minimise (« le garçon fait l'école buissonnière ») et reste évasif tant qu'on ne le presse pas. La vieille Wenna raconte ce qu'elle a vu contre une chope (take_money 1 pa). Pas de combat ici.",
-        "en": "Bertha begs the character for help as soon as they arrive and promises 25 GP. Reeve Aldric plays it down (\"the boy is playing truant\") and stays evasive until pressed. Old Wenna tells what she saw for a tankard (take_money 1 SP). No fight here."
+        "fr": "Une salle basse et enfumée au bord de la rivière, où se retrouve tout le hameau. Berthe implore l'aide du personnage dès son arrivée et promet 25 po. Le bailli Aldric minimise (« le garçon fait l'école buissonnière ») et reste évasif tant qu'on ne le presse pas. La vieille Wenna raconte ce qu'elle a vu contre une chope (take_money 1 pa). Pas de combat ici.",
+        "en": "A low, smoky common room by the river, where the whole hamlet gathers. Bertha begs the character for help as soon as they arrive and promises 25 GP. Reeve Aldric plays it down (\"the boy is playing truant\") and stays evasive until pressed. Old Wenna tells what she saw for a tankard (take_money 1 SP). No fight here."
       },
       "checks": [
         { "action": { "fr": "Faire parler le bailli Aldric en le persuadant", "en": "Getting Reeve Aldric to talk by persuading him" }, "check": { "fr": "Persuasion, DD 12", "en": "Persuasion, DC 12" },
@@ -101,13 +99,10 @@
       "id": "forest",
       "title": { "fr": "Le sentier des Ronces", "en": "The Bramble Path" },
       "goal": { "fr": "Suivre la piste de Tobie à travers le bois jusqu'à la colline.", "en": "Follow Toby's trail through the wood up to the hill." },
-      "location": {
-        "name": { "fr": "Sentier des Ronces", "en": "Bramble Path" },
-        "description": { "fr": "Un sentier étroit envahi de ronces, sous de vieux chênes, qui grimpe vers la colline du sanctuaire.", "en": "A narrow path overgrown with brambles, under old oaks, climbing toward the shrine hill." }
-      },
+      "place": "bramble-path",
       "notes": {
-        "fr": "À mi-chemin, des grains de blé répandus mènent à la fronde de Tobie, abandonnée dans les ronces (give_item « Fronde de Tobie » si le personnage la prend). Puis un loup maigre et affamé surgit sur le sentier, à 9 m, et grogne : il attaque si le personnage ne l'écarte pas. Rien d'autre dans ce bois.",
-        "en": "Halfway, spilled wheat grains lead to Toby's sling, dropped in the brambles (give_item \"Toby's Sling\" if the character takes it). Then a lean, hungry wolf appears on the path, 30 feet away, and growls: it attacks unless the character drives it off. Nothing else in this wood."
+        "fr": "Un sentier étroit envahi de ronces, sous de vieux chênes, qui grimpe vers la colline du sanctuaire. À mi-chemin, des grains de blé répandus mènent à la fronde de Tobie, abandonnée dans les ronces (give_item « Fronde de Tobie » si le personnage la prend). Puis un loup maigre et affamé surgit sur le sentier, à 9 m, et grogne : il attaque si le personnage ne l'écarte pas. Rien d'autre dans ce bois.",
+        "en": "A narrow path overgrown with brambles, under old oaks, climbing toward the shrine hill. Halfway, spilled wheat grains lead to Toby's sling, dropped in the brambles (give_item \"Toby's Sling\" if the character takes it). Then a lean, hungry wolf appears on the path, 30 feet away, and growls: it attacks unless the character drives it off. Nothing else in this wood."
       },
       "checks": [
         { "action": { "fr": "Suivre la piste de Tobie", "en": "Following Toby's trail" }, "check": { "fr": "Survie, DD 12", "en": "Survival, DC 12" },
@@ -146,13 +141,10 @@
       "id": "ruins",
       "title": { "fr": "Les ruines du sanctuaire", "en": "The Shrine Ruins" },
       "goal": { "fr": "Libérer Tobie des gobelins, par la force, la ruse ou la négociation.", "en": "Free Toby from the goblins, by force, cunning or negotiation." },
-      "location": {
-        "name": { "fr": "Ruines du sanctuaire de Mélisse", "en": "Ruins of the Shrine of Melissa" },
-        "description": { "fr": "Une chapelle sans toit couverte de lierre, un feu de camp gobelin, des sacs de grain volés ; au fond, un escalier mène à une porte de crypte forcée.", "en": "A roofless, ivy-covered chapel, a goblin campfire, stolen grain sacks; at the back, a stair leads down to a forced crypt door." }
-      },
+      "place": "shrine-ruins",
       "notes": {
-        "fr": "Grisk et un autre gobelin campent près du feu ; Tobie est ligoté contre un pilier. Les gobelins sont nerveux et jettent sans cesse des regards vers l'escalier de la crypte. Grisk, s'il peut parler, propose de rendre Tobie et le calice si le personnage débarrasse la crypte des « hommes-os ». S'il est vaincu ou fuit, le personnage récupère le calice d'argent. Tobie libéré raconte avoir vu un mort sortir de la crypte.",
-        "en": "Grisk and another goblin camp by the fire; Toby is tied to a pillar. The goblins are jittery and keep glancing at the crypt stair. If given the chance to talk, Grisk offers to give Toby and the chalice back if the character clears the crypt of the \"bone-men\". If he is defeated or flees, the character recovers the silver chalice. Once freed, Toby says he saw a dead man come out of the crypt."
+        "fr": "Une chapelle sans toit couverte de lierre, un feu de camp gobelin, des sacs de grain volés ; au fond, un escalier mène à une porte de crypte forcée. Grisk et un autre gobelin campent près du feu ; Tobie est ligoté contre un pilier. Les gobelins sont nerveux et jettent sans cesse des regards vers l'escalier de la crypte. Grisk, s'il peut parler, propose de rendre Tobie et le calice si le personnage débarrasse la crypte des « hommes-os ». S'il est vaincu ou fuit, le personnage récupère le calice d'argent. Tobie libéré raconte avoir vu un mort sortir de la crypte.",
+        "en": "A roofless, ivy-covered chapel, a goblin campfire, stolen grain sacks; at the back, a stair leads down to a forced crypt door. Grisk and another goblin camp by the fire; Toby is tied to a pillar. The goblins are jittery and keep glancing at the crypt stair. If given the chance to talk, Grisk offers to give Toby and the chalice back if the character clears the crypt of the \"bone-men\". If he is defeated or flees, the character recovers the silver chalice. Once freed, Toby says he saw a dead man come out of the crypt."
       },
       "checks": [
         { "action": { "fr": "Se glisser jusqu'à Tobie et le libérer", "en": "Sneaking up to Toby and freeing him" }, "check": { "fr": "Discrétion, DD 13", "en": "Stealth, DC 13" },
@@ -197,13 +189,10 @@
       "id": "crypt",
       "title": { "fr": "La crypte de Mélisse", "en": "The Crypt of Melissa" },
       "goal": { "fr": "Rendre le repos aux morts en replaçant le calice sur l'autel.", "en": "Lay the dead to rest by putting the chalice back on the altar." },
-      "location": {
-        "name": { "fr": "Crypte de Mélisse", "en": "Crypt of Melissa" },
-        "description": { "fr": "Un couloir voûté bordé de niches funéraires, puis une salle ronde où se dresse l'autel des morts, gravé d'épis de blé.", "en": "A vaulted corridor lined with burial niches, then a round chamber where the altar of the dead stands, carved with ears of wheat." }
-      },
+      "place": "melissa-crypt",
       "notes": {
-        "fr": "Dans le couloir, un rat géant ronge les ossements tombés des niches et attaque qui le dérange. Dans la salle de l'autel, un zombi, le dernier gardien, se relève quand on entre. Si le calice est posé sur l'autel, un murmure de blé traverse la salle et les morts encore debout s'effondrent pour de bon. Sans le calice, la crypte reste agitée. Le personnage peut prendre un Repos court avant de descendre, dans les ruines calmées.",
-        "en": "In the corridor, a giant rat gnaws the bones fallen from the niches and attacks whoever disturbs it. In the altar chamber, a zombie, the last guardian, rises when someone enters. If the chalice is set on the altar, a murmur of wheat sweeps the chamber and the dead still standing collapse for good. Without the chalice, the crypt remains restless. The character can take a Short Rest before going down, in the quieted ruins."
+        "fr": "Un couloir voûté bordé de niches funéraires, puis une salle ronde où se dresse l'autel des morts, gravé d'épis de blé. Dans le couloir, un rat géant ronge les ossements tombés des niches et attaque qui le dérange. Dans la salle de l'autel, un zombi, le dernier gardien, se relève quand on entre. Si le calice est posé sur l'autel, un murmure de blé traverse la salle et les morts encore debout s'effondrent pour de bon. Sans le calice, la crypte reste agitée. Le personnage peut prendre un Repos court avant de descendre, dans les ruines calmées.",
+        "en": "A vaulted corridor lined with burial niches, then a round chamber where the altar of the dead stands, carved with ears of wheat. In the corridor, a giant rat gnaws the bones fallen from the niches and attacks whoever disturbs it. In the altar chamber, a zombie, the last guardian, rises when someone enters. If the chalice is set on the altar, a murmur of wheat sweeps the chamber and the dead still standing collapse for good. Without the chalice, the crypt remains restless. The character can take a Short Rest before going down, in the quieted ruins."
       },
       "checks": [
         { "action": { "fr": "Se glisser derrière le rat géant du couloir", "en": "Slipping past the corridor giant rat" }, "check": { "fr": "Discrétion, DD 12", "en": "Stealth, DC 12" },

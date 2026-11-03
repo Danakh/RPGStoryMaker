@@ -318,7 +318,7 @@ public sealed class Srd521Encounter : IEncounter
                 + string.Concat(pc.Conditions.Active.Where(c => !pc.IsDown).Select(c => ", " + RulesText.Name(c)[l])) + ".",
         };
         foreach (var enemy in Fight.Enemies)
-            lines.Add($"{enemy.Name[l]} ({string.Join(", ", enemy.Monster!.Attacks.Select(a => a.Name[l]))}){l.Pick(" : ", ": ")}" + (enemy.Dead
+            lines.Add($"{enemy.Name[l]}{(enemy.Npc is null ? "" : ", " + enemy.Monster!.Name[l])} ({string.Join(", ", enemy.Monster!.Attacks.Select(a => a.Name[l]))}){l.Pick(" : ", ": ")}" + (enemy.Dead
                 ? l.Pick("mort", "dead")
                 : l.Pick($"vivant, {enemy.HitPoints}/{enemy.MaxHitPoints} PV", $"alive, {enemy.HitPoints}/{enemy.MaxHitPoints} HP")) + ".");
         if (Fight.Outcome == CombatOutcome.Victory)
@@ -328,6 +328,8 @@ public sealed class Srd521Encounter : IEncounter
             lines.Add(_levelUp[l]);
         return string.Join("\n", lines);
     });
+
+    public IReadOnlyList<string> Defeated => IsOver ? [.. Fight.Enemies.Where(e => e.Dead && e.Npc is not null).Select(e => e.Npc!).Distinct()] : [];
 
     private string OutcomeName(Language l) => Fight.Outcome switch
     {

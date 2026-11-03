@@ -363,7 +363,7 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
                 var group = EnemyGroup(action);
                 var monster = catalog.Monsters[group.MonsterId];
                 return new GmEncounterRequired(LocalizedText.Create(l => l.Pick("Combat : ", "Fight: ")
-                    + (group.Count > 1 ? $"{group.Count} × " : "") + monster.Name[l] + $" ({group.Range.Name()[l]})"));
+                    + (group.Count > 1 ? $"{group.Count} × " : "") + (group.Name is { } npc ? $"{npc}, {monster.Name[l]}" : monster.Name[l]) + $" ({group.Range.Name()[l]})"));
             }
 
             case CastSpell:
@@ -672,10 +672,12 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
     public IEncounter LoadEncounter(JsonElement state, IRandomSource random) =>
         new Srd521Encounter(this, Fight.Restore(catalog, Srd521Encounter.Load(state), random));
 
+    /// <summary>The group of a start_combat action; "name" (an NPC, given by the engine for a planned fight) names a single foe.</summary>
     private EnemyGroup EnemyGroup(GmAction action) => new(
         Encounters.FindMonster(catalog, action.GetText("monster")!)!.Id,
         action.GetInt("count")!.Value,
-        ParseDistance(action.GetString("distance"))!.Value);
+        ParseDistance(action.GetString("distance"))!.Value,
+        action.GetText("name") is { Length: > 0 } name ? name : null);
 
     private static CombatRange? ParseDistance(string? text) =>
         text is null ? null

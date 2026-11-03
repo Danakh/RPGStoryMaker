@@ -25,17 +25,6 @@ public sealed class SettingLibrary
         CampaignsDirectory = Path.Combine(systemSavesDirectory, "campaigns");
         AdventuresDirectory = Path.Combine(systemSavesDirectory, "adventures");
 
-        var adventures = rules.Adventures.ToList();
-        foreach (var (file, adventure) in Load<Adventure>(AdventuresDirectory))
-        {
-            if (Check(file, adventure.Id, adventure.Language, adventures.Select(a => a.Id), adventure.Validate(rules)))
-            {
-                adventures.Add(adventure);
-                _files[(ContentKind.Adventure, adventure.Id)] = Path.Combine(AdventuresDirectory, file);
-            }
-        }
-        Adventures = adventures;
-
         var worlds = rules.Worlds.ToList();
         foreach (var (file, world) in Load<WorldDefinition>(WorldsDirectory))
         {
@@ -46,6 +35,17 @@ public sealed class SettingLibrary
             }
         }
         Worlds = worlds;
+
+        var adventures = rules.Adventures.ToList();
+        foreach (var (file, adventure) in Load<Adventure>(AdventuresDirectory))
+        {
+            if (Check(file, adventure.Id, adventure.Language, adventures.Select(a => a.Id), adventure.Validate(rules, FindWorldById)))
+            {
+                adventures.Add(adventure);
+                _files[(ContentKind.Adventure, adventure.Id)] = Path.Combine(AdventuresDirectory, file);
+            }
+        }
+        Adventures = adventures;
 
         var campaigns = rules.Campaigns.ToList();
         foreach (var (file, campaign) in Load<CampaignDefinition>(CampaignsDirectory))
@@ -90,6 +90,8 @@ public sealed class SettingLibrary
     /// <summary>Player files that could not be loaded: "&lt;file&gt;: &lt;error&gt;" (developer-facing, in English).</summary>
     public IReadOnlyList<string> Errors => _errors;
 
+    private WorldDefinition? FindWorldById(string id) => Worlds.FirstOrDefault(w => w.Id == id);
+
     /// <summary>By id or title (case and accents ignored).</summary>
     public WorldDefinition FindWorld(string idOrTitle) =>
         Find(Worlds, idOrTitle, w => w.Id, w => w.Title)
@@ -106,6 +108,7 @@ public sealed class SettingLibrary
     /// <summary>
     /// What a new game copies: a campaign (its world and adventures), a world alone (free play in it), an adventure
     /// alone, or nothing (null). With a campaign, <paramref name="adventure"/> picks the adventure to start with.
+    /// An adventure written for a world (<see cref="Adventure.World"/>) is played in it.
     /// </summary>
     /// <returns>The setting, and the adventure to start with (null: the campaign's first one, or none).</returns>
     public (GameSetting? Setting, Adventure? Adventure) Setup(string? world, string? campaign, string? adventure)
@@ -136,6 +139,14 @@ public sealed class SettingLibrary
                     $"The adventure \"{first.Id}\" is not part of the campaign \"{definition.Id}\".");
         }
         var chosen = adventure is null ? null : FindAdventure(adventure);
+        if (chosen?.World is { } written)
+        {
+            if (world is not null && FindWorld(world).Id != written)
+                throw new LocalizedException(
+                    $"L'aventure « {chosen.Id} » se joue dans le monde « {written} ».",
+                    $"The adventure \"{chosen.Id}\" is played in the world \"{written}\".");
+            world = written;
+        }
         if (world is not null)
             return (new GameSetting { World = FindWorld(world), Adventures = chosen is null ? [] : [chosen] }, chosen);
         return (null, chosen);
@@ -194,7 +205,7 @@ public sealed class SettingLibrary
             _rules.Campaigns.Select(c => c.Id));
 
     /// <summary>Checks then saves a player's adventure (one language) in <see cref="AdventuresDirectory"/>.</summary>
-    public void Save(Adventure adventure) => Save(AdventuresDirectory, adventure.Id, adventure.Language, adventure, adventure.Validate(_rules), _rules.Adventures.Select(a => a.Id));
+    public void Save(Adventure adventure) => Save(AdventuresDirectory, adventure.Id, adventure.Language, adventure, adventure.Validate(_rules, FindWorldById), _rules.Adventures.Select(a => a.Id));
 
     private static void Save<T>(string directory, string id, Language? language, T item, IReadOnlyList<string> errors, IEnumerable<string> systemIds)
     {

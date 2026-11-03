@@ -166,8 +166,15 @@ public sealed record CampaignDefinition : SettingLayer
         {
             if (adventures(id) is not { } adventure)
                 errors.Add($"{Id}: unknown adventure \"{id}\".");
-            else if (adventure.Language is { } adventureLanguage && Language != adventureLanguage)
-                errors.Add($"{Id}: the adventure \"{id}\" is written in {adventureLanguage.Code()} only.");
+            else
+            {
+                if (adventure.Language is { } adventureLanguage && Language != adventureLanguage)
+                    errors.Add($"{Id}: the adventure \"{id}\" is written in {adventureLanguage.Code()} only.");
+                if (adventure.World is { } adventureWorld && adventureWorld != World)
+                    errors.Add($"{Id}: the adventure \"{id}\" is written for the world \"{adventureWorld}\".");
+                else if (adventure.World is not null)
+                    errors.AddRange(adventure.Validate(rules, setting).Select(e => $"{Id}: {e}"));
+            }
         }
         return errors;
     }
@@ -194,6 +201,8 @@ public sealed class ResolvedSetting
     public IReadOnlyList<LocalizedText> Facts { get; }
 
     public SettingLocation? FindLocation(string id) => Locations.FirstOrDefault(l => l.Id == id);
+
+    public SettingNpc? FindNpc(string id) => Npcs.FirstOrDefault(n => n.Id == id);
 
     /// <summary>The campaign's entities replace the world's ones with the same id, in place; the others are added.</summary>
     private static IReadOnlyList<T> Merge<T>(IReadOnlyList<T> world, IReadOnlyList<T>? campaign, Func<T, string> id)

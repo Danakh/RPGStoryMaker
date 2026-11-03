@@ -27,6 +27,8 @@ public sealed class Combatant
     public CombatSide Side { get; }
     public MonsterDefinition? Monster { get; }
     public bool IsPlayer => Side == CombatSide.Player;
+    /// <summary>Name of the story's nonplayer character this enemy is (a foe of a written adventure); null for a plain monster.</summary>
+    public string? Npc { get; internal init; }
 
     public int Initiative { get; internal set; }
     public int InitiativeModifier { get; internal set; }

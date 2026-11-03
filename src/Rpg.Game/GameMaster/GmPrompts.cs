@@ -98,7 +98,7 @@ public static class GmPrompts
         if (adventure is not null && session.Adventure is { } progress)
         {
             sb.AppendLine();
-            sb.Append(AdventureActions.Prompt(adventure, progress, rules, l));
+            sb.Append(AdventureActions.Prompt(adventure, progress, rules, l, session.World));
         }
 
         return sb.ToString().TrimEnd();

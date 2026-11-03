@@ -23,7 +23,8 @@ public enum CombatOutcome
 }
 
 /// <summary>Enemies of an encounter: a monster of the catalog, how many, and how far from the player character they start.</summary>
-public sealed record EnemyGroup(string MonsterId, int Count = 1, CombatRange Range = CombatRange.Near);
+/// <param name="Name">Name of a nonplayer character of the story (one foe): shown instead of the monster's, see <see cref="Combatant.Npc"/>.</param>
+public sealed record EnemyGroup(string MonsterId, int Count = 1, CombatRange Range = CombatRange.Near, string? Name = null);
 
 /// <param name="Highlight">
 /// Set on decisive moments (killing blow, Critical Hit, character down, notable death saving throw):
@@ -156,9 +157,11 @@ public sealed partial class Fight
             {
                 int number = numbers[monster.Id] = numbers.GetValueOrDefault(monster.Id) + 1;
                 bool several = totals[monster.Id] > 1;
-                var enemy = new Combatant(several ? $"{monster.Id}-{number}" : monster.Id,
-                    several ? LocalizedText.Create(l => $"{monster.Name[l]} {number}") : monster.Name, CombatSide.Enemy, monster)
+                var name = group.Name is { } npc ? LocalizedText.Invariant(group.Count > 1 ? $"{npc} {i + 1}" : npc)
+                    : several ? LocalizedText.Create(l => $"{monster.Name[l]} {number}") : monster.Name;
+                var enemy = new Combatant(several ? $"{monster.Id}-{number}" : monster.Id, name, CombatSide.Enemy, monster)
                 {
+                    Npc = group.Name,
                     HitPoints = monster.HitPoints,
                     MaxHitPoints = monster.HitPoints,
                     ArmorClass = monster.ArmorClass,

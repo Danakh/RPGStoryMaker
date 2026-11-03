@@ -129,46 +129,80 @@ public static class AdventureActions
     }
 
     /// <summary>Values of the "fight" field ("none", then the planned fights the system can start); null when there is none.</summary>
-    public static IReadOnlyList<string>? FightChoices(Adventure adventure, AdventureProgress progress, IGameRules rules, Language l)
+    public static IReadOnlyList<string>? FightChoices(Adventure adventure, AdventureProgress progress, IGameRules rules, Language l, WorldState? world = null)
     {
         if (progress.Completed)
             return null;
-        var fights = PlannedFights(adventure, progress, rules, l).ToList();
+        var fights = PlannedFights(adventure, progress, rules, l, world).ToList();
         return fights.Count == 0 ? null : [NoCheck[l], .. fights.Select(f => f.Encounter.Label[l])];
     }
 
-    /// <summary>Planned fights the system can start, not fought yet in this game, with their key.</summary>
-    private static IEnumerable<(AdventureEncounter Encounter, string Key)> PlannedFights(Adventure adventure, AdventureProgress progress, IGameRules rules, Language l) =>
+    /// <summary>Planned fights the system can start, not fought yet in this game and with a foe still alive, with their key.</summary>
+    private static IEnumerable<(AdventureEncounter Encounter, string Key)> PlannedFights(Adventure adventure, AdventureProgress progress, IGameRules rules, Language l, WorldState? world) =>
         adventure.FindScene(progress.SceneId)!.Encounters
             .Select((encounter, index) => (encounter, AdventureProgress.FightKey(progress.SceneId, index)))
-            .Where(e => !progress.Used.Contains(e.Item2) && e.encounter.Foes.All(f => rules.FoeAction(f, l) is not null));
+            .Where(e => !progress.Used.Contains(e.Item2) && e.encounter.Foes.All(f => rules.FoeAction(f, l) is not null)
+                && Foes(adventure, e.encounter, progress, world).Any());
 
     /// <summary>
     /// The actions starting the planned fight named by the "fight" field, null for "none" or a missing field;
     /// an error for the GM when the label is unknown.
     /// </summary>
-    public static (IReadOnlyList<GmAction>? Actions, LocalizedText? Error) PlannedFight(string? label, Adventure adventure, AdventureProgress progress, IGameRules rules, Language l)
-        => PlannedFight(label, adventure, progress, rules, l, out _);
+    public static (IReadOnlyList<GmAction>? Actions, LocalizedText? Error) PlannedFight(string? label, Adventure adventure, AdventureProgress progress, IGameRules rules, Language l, WorldState? world = null)
+        => PlannedFight(label, adventure, progress, rules, l, out _, world);
 
-    public static (IReadOnlyList<GmAction>? Actions, LocalizedText? Error) PlannedFight(string? label, Adventure adventure, AdventureProgress progress, IGameRules rules, Language l, out string? key)
+    public static (IReadOnlyList<GmAction>? Actions, LocalizedText? Error) PlannedFight(string? label, Adventure adventure, AdventureProgress progress, IGameRules rules, Language l, out string? key, WorldState? world = null)
     {
         key = null;
-        if (label is null || FightChoices(adventure, progress, rules, l) is not { } choices || WorldState.SameName(label, NoCheck[l]))
+        if (label is null || FightChoices(adventure, progress, rules, l, world) is not { } choices || WorldState.SameName(label, NoCheck[l]))
             return (null, null);
-        var found = PlannedFights(adventure, progress, rules, l)
+        var found = PlannedFights(adventure, progress, rules, l, world)
             .FirstOrDefault(e => WorldState.SameName(e.Encounter.Label.French, label) || WorldState.SameName(e.Encounter.Label.English, label));
         var encounter = found.Encounter;
         key = found.Key;
         return encounter is not null
-            ? ([.. Foes(encounter, progress).Select(f => rules.FoeAction(f, l)!)], null)
+            ? ([.. Foes(adventure, encounter, progress, world).Select(f => rules.FoeAction(f, l, NpcName(adventure, f, l))!)], null)
             : (null, LocalizedText.Create(lang => lang.Pick(
                 $"« fight » : « {label} » n'est pas un combat prévu ; valeurs possibles : {string.Join(", ", choices.Select(c => $"« {c} »"))}.",
                 $"\"fight\": \"{label}\" is not a planned fight; possible values: {string.Join(", ", choices.Select(c => $"\"{c}\""))}.")));
     }
 
-    /// <summary>The foes of a planned fight, at the distance set by a planned check if any (<see cref="AdventureProgress.FightDistance"/>).</summary>
-    public static IEnumerable<AdventureFoe> Foes(AdventureEncounter encounter, AdventureProgress progress) =>
-        progress.FightDistance is { } distance ? encounter.Foes.Select(f => f with { Distance = distance }) : encounter.Foes;
+    /// <summary>
+    /// The foes of a planned fight, at the distance set by a planned check if any (<see cref="AdventureProgress.FightDistance"/>),
+    /// without the NPCs who are dead or gone in <paramref name="world"/>.
+    /// </summary>
+    public static IEnumerable<AdventureFoe> Foes(Adventure adventure, AdventureEncounter encounter, AdventureProgress progress, WorldState? world = null) => encounter.Foes
+        .Where(f => f.Npc is null || world is null || adventure.FindNpc(f.Npc) is not { } npc
+            || world.Npcs.FirstOrDefault(n => n.SourceId == npc.Id || Languages.All.Any(l => WorldState.SameName(n.Name, npc.Name[l]))) is not { } state
+            || state.Status == NpcStatus.Alive)
+        .Select(f => progress.FightDistance is { } distance ? f with { Distance = distance } : f);
+
+    /// <summary>Name of the NPC a foe is (<see cref="AdventureFoe.Npc"/>), in <paramref name="l"/>; null for a plain creature.</summary>
+    public static string? NpcName(Adventure adventure, AdventureFoe foe, Language l) =>
+        foe.Npc is { } id && adventure.FindNpc(id) is { } npc ? npc.Name[l] : null;
+
+    /// <summary>
+    /// The NPC of the adventure named <paramref name="name"/> (a foe killed in a fight), as the world state knows it: found
+    /// by name or source id, or added (met) when the GM had not introduced it yet. Null when the adventure has no such NPC.
+    /// </summary>
+    public static Npc? NpcState(Adventure adventure, WorldState world, string name)
+    {
+        var npc = adventure.Npcs.FirstOrDefault(n => Languages.All.Any(l => WorldState.SameName(n.Name[l], name)));
+        if (npc is null)
+            return world.FindNpc(name);
+        if ((world.Npcs.FirstOrDefault(n => n.SourceId == npc.Id) ?? world.FindNpc(name)) is { } known)
+            return known;
+        var added = new Npc
+        {
+            Id = WorldState.NewId(name, world.Npcs.Select(n => n.Id)),
+            Name = name,
+            Description = npc.Description[Languages.All.First(l => WorldState.SameName(npc.Name[l], name))],
+            Attitude = npc.Attitude,
+            LocationId = world.CurrentLocationId,
+        };
+        world.Npcs.Add(added);
+        return added;
+    }
 
     /// <summary>
     /// A departure the GM narrated without moving the character (the "scene" field kept the current scene): an exit of the
@@ -213,7 +247,7 @@ public static class AdventureActions
         WorldState.SameName(scene.Title.French, title) || WorldState.SameName(scene.Title.English, title);
 
     /// <summary>The adventure section of the GM's system prompt: background, scenes, and the current scene in detail.</summary>
-    public static string Prompt(Adventure adventure, AdventureProgress progress, IGameRules rules, Language l)
+    public static string Prompt(Adventure adventure, AdventureProgress progress, IGameRules rules, Language l, WorldState? world = null)
     {
         var sb = new StringBuilder();
         sb.AppendLine(l.Pick($"## Aventure : {adventure.Title[l]}", $"## Adventure: {adventure.Title[l]}"));
@@ -275,8 +309,12 @@ public static class AdventureActions
             sb.AppendLine(l.Pick("PNJ (create_npc avec ce nom exact à sa première apparition) :", "NPCs (create_npc with this exact name when they first appear):"));
             foreach (var npc in npcs)
             {
+                // The world state knows how the NPC changed during the game (attitude, death).
+                var state = world?.Npcs.FirstOrDefault(n => (npc.FromWorld && n.SourceId == npc.Id) || WorldState.SameName(n.Name, npc.Name[l]));
                 var secret = npc.Secret is { } s ? l.Pick(" Secret : ", " Secret: ") + s[l] : "";
-                sb.AppendLine($"- {npc.Name[l]} [{WorldActions.Label(npc.Attitude)[l]}] : {npc.Description[l]}{secret}");
+                var status = state is { Status: not NpcStatus.Alive } ? $", {WorldActions.Label(state.Status)[l]}" : "";
+                var known = npc.FromWorld ? l.Pick(" (PNJ du monde)", " (NPC of the world)") : "";
+                sb.AppendLine($"- {npc.Name[l]}{known} [{WorldActions.Label(state?.Attitude ?? npc.Attitude)[l]}{status}] : {npc.Description[l]}{secret}");
             }
         }
 
@@ -306,7 +344,11 @@ public static class AdventureActions
                 "Combats possibles : dès que l'un d'eux éclate (le joueur attaque, y compris par un sort offensif, ou l'échec d'un test le déclenche), mets-le dans le champ « fight » : le moteur lance et joue le combat, ta narration n'est pas affichée. Une tentative risquée (se faufiler, voler, convaincre…) n'est pas un combat : c'est d'abord un test (« check »), le combat ne vient que s'il échoue. Sinon « fight » vaut « aucun ».",
                 "Possible fights: as soon as one breaks out (the player attacks, including with an offensive spell, or a failed check triggers it), put it in the \"fight\" field: the engine starts and plays the fight, your narration is not shown. A risky attempt (sneaking, stealing, convincing…) is not a fight: it is a check first (\"check\"), the fight only comes if it fails. Otherwise \"fight\" is \"none\"."));
             foreach (var encounter in current.Encounters)
-                sb.AppendLine($"- « {encounter.Label[l]} » : {encounter.Description[l]} → {string.Join(" ; ", Foes(encounter, progress).Select(f => rules.DescribeFoe(f)[l]))}");
+            {
+                var foes = Foes(adventure, encounter, progress, world).ToList();
+                if (foes.Count > 0)
+                    sb.AppendLine($"- « {encounter.Label[l]} » : {encounter.Description[l]} → {string.Join(" ; ", foes.Select(f => (NpcName(adventure, f, l) is { } name ? name + " — " : "") + rules.DescribeFoe(f)[l]))}");
+            }
         }
 
         if (current.Rewards is { } rewards)

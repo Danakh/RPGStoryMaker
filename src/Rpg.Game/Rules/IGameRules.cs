@@ -82,7 +82,11 @@ public interface IGameRules
     /// The system's GM action starting a fight against an adventure's foe (e.g. start_combat), with parameters in
     /// <paramref name="language"/>; null when the system cannot start one (the GM then handles the fight itself).
     /// </summary>
-    GmAction? FoeAction(AdventureFoe foe, Language language) => null;
+    /// <param name="name">
+    /// Name of the NPC the foe is (<see cref="AdventureFoe.Npc"/>): the fight shows it, and reports it in
+    /// <see cref="IEncounter.Defeated"/> when it kills the NPC.
+    /// </param>
+    GmAction? FoeAction(AdventureFoe foe, Language language, string? name = null) => null;
 }
 
 /// <summary>A saved character, as listed when starting a game.</summary>
@@ -185,6 +189,12 @@ public interface IEncounter
 
     /// <summary>For the GM once the encounter is over: outcome, state of the participants, consequences.</summary>
     LocalizedText Report { get; }
+
+    /// <summary>
+    /// Once the encounter is over: the names of the named foes it killed (the NPCs given to <see cref="IGameRules.FoeAction"/>);
+    /// the engine records their death in the world.
+    /// </summary>
+    IReadOnlyList<string> Defeated => [];
 
     /// <summary>Serialized state, stored in the game save while the encounter goes on.</summary>
     JsonElement Save();

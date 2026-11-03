@@ -13,6 +13,9 @@ namespace Rpg.Game.Adventures;
 /// (goal, notes for the GM, place, clues, possible encounters, exits toward other scenes). Every text exists in both languages.
 /// Adventures are content of a rule system (<see cref="IGameRules.Adventures"/>): their encounters name the system's creatures.
 /// The first scene is where the game starts; a scene without exits ends the adventure.
+/// An adventure written for a world (<see cref="World"/>) may refer to its places and NPCs by id instead of redefining
+/// them (<see cref="AdventureScene.Place"/>, <see cref="AdventureScene.Npcs"/>, <see cref="AdventureFoe.Npc"/>); the game
+/// resolves them in its world (<see cref="Bind"/>).
 /// </summary>
 public sealed record Adventure
 {
@@ -21,6 +24,11 @@ public sealed record Adventure
     [JsonConverter(typeof(LanguageCodeJsonConverter))]
     public Language? Language { get; init; }
     public required LocalizedText Title { get; init; }
+    /// <summary>
+    /// Id of the world the adventure is written for: its places and NPCs may be referred to by id. Played alone, the
+    /// adventure is played in that world; a campaign playing it must be in that world.
+    /// </summary>
+    public string? World { get; init; }
     /// <summary>Pitch shown to the player when choosing an adventure (no spoilers).</summary>
     public required LocalizedText Summary { get; init; }
     /// <summary>Character level the adventure is written for.</summary>
@@ -37,6 +45,29 @@ public sealed record Adventure
     public AdventureScene? FindScene(string id) => Scenes.FirstOrDefault(s => s.Id == id);
 
     public AdventureNpc? FindNpc(string id) => Npcs.FirstOrDefault(n => n.Id == id);
+
+    /// <summary>
+    /// The adventure as a game plays it in <paramref name="setting"/>: scenes set in a place of the world get that place
+    /// (<see cref="AdventureScene.Location"/>), and the world's NPCs the scenes or foes refer to are added to
+    /// <see cref="Npcs"/> (marked <see cref="AdventureNpc.FromWorld"/>). Unchanged without a setting or references.
+    /// </summary>
+    public Adventure Bind(ResolvedSetting? setting)
+    {
+        if (setting is null || (Scenes.All(s => s.Place is null) && Scenes.All(s => s.Npcs.All(n => FindNpc(n) is not null)
+            && s.Encounters.SelectMany(e => e.Foes).All(f => f.Npc is null || FindNpc(f.Npc) is not null))))
+            return this;
+        var referenced = Scenes.SelectMany(s => s.Npcs.Concat(s.Encounters.SelectMany(e => e.Foes).Select(f => f.Npc).OfType<string>()))
+            .Where(id => FindNpc(id) is null)
+            .Distinct()
+            .Select(setting.FindNpc)
+            .OfType<SettingNpc>()
+            .Select(n => new AdventureNpc { Id = n.Id, Name = n.Name, Description = n.Description, Attitude = n.Attitude, Secret = n.Secret, FromWorld = true })
+            .ToList();
+        var scenes = Scenes.Select(s => s.Place is { } place && setting.FindLocation(place) is { } location
+            ? s with { Location = new AdventureLocation(location.Name, location.Description) }
+            : s).ToList();
+        return this with { Npcs = [.. Npcs, .. referenced], Scenes = scenes };
+    }
 
     /// <summary>The adventure can be played in <paramref name="language"/> (bilingual, or written in it).</summary>
     public bool Supports(Language language) => Language is null || Language == language;
@@ -72,9 +103,44 @@ public sealed record Adventure
         JsonSerializer.Deserialize<Adventure>(json, JsonOptions) ?? throw new InvalidDataException("Empty adventure.");
 
     /// <summary>Structural errors (developer-facing, in English); the rule system checks the encounters' creatures.</summary>
-    public IReadOnlyList<string> Validate(IGameRules? rules = null)
+    /// <param name="worlds">
+    /// Finds a world by id (system's and player's), to check the references of an adventure written for a world
+    /// (<see cref="World"/>); null: they are not checked, and an adventure with a world is reported.
+    /// </param>
+    public IReadOnlyList<string> Validate(IGameRules? rules = null, Func<string, WorldDefinition?>? worlds = null) =>
+        Validate(rules, World is { } id && worlds?.Invoke(id) is { } found ? new ResolvedSetting(found, null) : null, worlds is not null);
+
+    /// <summary>Same, the references being resolved in <paramref name="setting"/> (e.g. a campaign playing the adventure).</summary>
+    public IReadOnlyList<string> Validate(IGameRules? rules, ResolvedSetting setting) => Validate(rules, setting, true);
+
+    private IReadOnlyList<string> Validate(IGameRules? rules, ResolvedSetting? setting, bool worldsGiven)
     {
         var errors = new List<string>();
+        if (World is not null)
+        {
+            if (setting is null)
+                errors.Add(worldsGiven ? $"{Id}: unknown world \"{World}\"." : $"{Id}: the world \"{World}\" was not given to check the references.");
+            else
+            {
+                if (setting.World.Id != World)
+                    errors.Add($"{Id}: written for the world \"{World}\", not \"{setting.World.Id}\".");
+                if (setting.World.Language is { } worldLanguage && Language != worldLanguage)
+                    errors.Add($"{Id}: the world \"{World}\" is written in {worldLanguage.Code()} only.");
+                foreach (var npc in Npcs)
+                {
+                    if (setting.FindNpc(npc.Id) is not null)
+                        errors.Add($"{Id}: the NPC \"{npc.Id}\" is the world's: refer to it by id in the scenes instead of redefining it.");
+                    else
+                    {
+                        foreach (var language in Languages.All.Where(Supports))
+                        {
+                            if (setting.Npcs.FirstOrDefault(n => WorldState.SameName(n.Name[language], npc.Name[language])) is { } same)
+                                errors.Add($"{Id}: the NPC \"{npc.Id}\" has the name of the world's NPC \"{same.Id}\" ({language.Code()}): refer to \"{same.Id}\" instead.");
+                        }
+                    }
+                }
+            }
+        }
         if (!Regex.IsMatch(Id, "^[a-z0-9]+(-[a-z0-9]+)*$"))
             errors.Add($"Adventure id \"{Id}\" must be a lowercase slug (letters, digits, hyphens).");
         if (Level is < 1 or > 20)
@@ -90,8 +156,17 @@ public sealed record Adventure
         foreach (var scene in Scenes)
         {
             var where = $"{Id}/{scene.Id}";
-            foreach (var npc in scene.Npcs.Where(n => FindNpc(n) is null))
-                errors.Add($"{where}: unknown NPC \"{npc}\".");
+            foreach (var npc in scene.Npcs.Where(n => !KnowsNpc(n, setting)))
+                errors.Add($"{where}: unknown NPC \"{npc}\"" + (World is null ? " (a world's NPCs can be referred to only when the adventure names its \"world\")." : "."));
+            if (scene.Place is { } place)
+            {
+                if (scene.Location is not null)
+                    errors.Add($"{where}: a scene has either a \"place\" of the world or a \"location\" of its own, not both.");
+                if (World is null)
+                    errors.Add($"{where}: the place \"{place}\" refers to a world, but the adventure names no \"world\".");
+                else if (setting is not null && setting.FindLocation(place) is null)
+                    errors.Add($"{where}: unknown place \"{place}\" in the world \"{World}\".");
+            }
             foreach (var exit in scene.Exits)
             {
                 if (exit.Scene == scene.Id)
@@ -103,6 +178,15 @@ public sealed record Adventure
             {
                 if (foe.Count is < 1 or > 10)
                     errors.Add($"{where}: {foe.Count} × {foe.Creature} (count must be 1 to 10).");
+                if (foe.Npc is { } npc)
+                {
+                    if (!KnowsNpc(npc, setting))
+                        errors.Add($"{where}: the foe {foe.Creature} is the unknown NPC \"{npc}\".");
+                    if (foe.Count != 1)
+                        errors.Add($"{where}: the foe NPC \"{npc}\" must have a count of 1.");
+                    if (FindNpc(npc) is null && setting?.FindNpc(npc)?.Creature is { } creature && creature != foe.Creature)
+                        errors.Add($"{where}: the foe NPC \"{npc}\" is a {creature} in the world, not a {foe.Creature}.");
+                }
                 if (rules?.ValidateFoe(foe) is { } error)
                     errors.Add($"{where}: {error.English}");
             }
@@ -156,6 +240,10 @@ public sealed record Adventure
         return errors;
     }
 
+    /// <summary>An NPC of the adventure, or of its world (assumed when the world was not given).</summary>
+    private bool KnowsNpc(string id, ResolvedSetting? setting) =>
+        FindNpc(id) is not null || (World is not null && (setting is null || setting.FindNpc(id) is not null));
+
     private void Duplicates(IEnumerable<string> ids, string kind, List<string> errors)
     {
         foreach (var id in ids.GroupBy(i => i).Where(g => g.Count() > 1).Select(g => g.Key))
@@ -174,6 +262,9 @@ public sealed record AdventureNpc
     public NpcAttitude Attitude { get; init; } = NpcAttitude.Indifferent;
     /// <summary>What the NPC knows or hides, for the GM.</summary>
     public LocalizedText? Secret { get; init; }
+    /// <summary>An NPC of the world added by <see cref="Adventure.Bind"/> (never written in adventure files).</summary>
+    [JsonIgnore]
+    public bool FromWorld { get; init; }
 }
 
 public sealed record AdventureLocation(LocalizedText Name, LocalizedText Description);
@@ -187,7 +278,9 @@ public sealed record AdventureScene
     /// <summary>For the GM: situation, what happens, how NPCs behave, ways to succeed.</summary>
     public required LocalizedText Notes { get; init; }
     public AdventureLocation? Location { get; init; }
-    /// <summary>Ids of the NPCs met in this scene.</summary>
+    /// <summary>Id of a place of the adventure's world (<see cref="Adventure.World"/>) where the scene happens, instead of <see cref="Location"/>.</summary>
+    public string? Place { get; init; }
+    /// <summary>Ids of the NPCs met in this scene: the adventure's, or its world's.</summary>
     public IReadOnlyList<string> Npcs { get; init; } = [];
     /// <summary>Checks planned for actions the character may attempt here.</summary>
     public IReadOnlyList<AdventureCheck> Checks { get; init; } = [];
@@ -228,7 +321,11 @@ public sealed record AdventureEncounter(LocalizedText Description, IReadOnlyList
 
 /// <param name="Creature">Id of a creature of the rule system.</param>
 /// <param name="Distance">Starting distance in the rule system's terms (null: the system's default).</param>
-public sealed record AdventureFoe(string Creature, int Count = 1, string? Distance = null);
+/// <param name="Npc">
+/// Id of the NPC this foe is (the adventure's or its world's; <paramref name="Count"/> 1): the fight names it after the
+/// NPC, and the engine records the NPC's death when the fight kills it.
+/// </param>
+public sealed record AdventureFoe(string Creature, int Count = 1, string? Distance = null, string? Npc = null);
 
 /// <param name="When">For the GM: when the story moves on to <paramref name="Scene"/>.</param>
 public sealed record AdventureExit(string Scene, LocalizedText When);
