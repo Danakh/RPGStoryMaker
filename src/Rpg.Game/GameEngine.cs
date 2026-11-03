@@ -480,7 +480,7 @@ public sealed class GameEngine
             }
             // Moving to a scene with a place of its own: the GM sets that place when presenting the scene; a place named in
             // the leaving answer would only duplicate it under another name.
-            if (action.Type == WorldActions.ChangeLocation && next?.Location is not null)
+            if (action.Type is WorldActions.ChangeLocation or WorldActions.Travel && next?.Location is not null)
                 continue;
 
             var result = WorldActions.Types.Contains(action.Type)

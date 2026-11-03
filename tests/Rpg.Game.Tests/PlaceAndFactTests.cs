@@ -134,6 +134,47 @@ public class PlaceAndFactTests
     }
 
     [Fact]
+    public void Travel_FollowsTheShortestKnownWay_InBothDirections_AndThroughContainingPlaces()
+    {
+        var world = NewWorld();
+        Apply(world, WorldActions.CreateLocation, new { name = "La grotte", description = "Humide.", inside = "", near = "Le moulin", travel = "une heure à pied" });
+        Apply(world, WorldActions.CreateLocation, new { name = "L'auberge", description = "Bruyante.", inside = "Moulinet", near = "", travel = "" });
+
+        var applied = Assert.IsType<GmActionApplied>(Apply(world, WorldActions.Travel, new { to = "La grotte" }));
+
+        Assert.Equal("Trajet : Moulinet → Le moulin (dix minutes) → La grotte (une heure à pied)", applied.Note.French);
+        Assert.Equal("La grotte", world.CurrentLocation!.Name);
+        Assert.True(world.FindLocation("Le moulin")!.Visited);
+        Assert.True(world.FindLocation("La grotte")!.Visited);
+
+        // Back the other way, then into a building of the town (no link: it is inside).
+        Assert.Equal("Trajet : La grotte → Le moulin (une heure à pied) → Moulinet (dix minutes) → L'auberge",
+            Assert.IsType<GmActionApplied>(Apply(world, WorldActions.Travel, new { to = "L'auberge" })).Note.French);
+        Assert.Equal("Trajet : L'auberge → Moulinet", Assert.IsType<GmActionApplied>(Apply(world, WorldActions.Travel, new { to = "Moulinet" })).Note.French);
+    }
+
+    [Fact]
+    public void Travel_NeedsAKnownWayToAKnownPlace()
+    {
+        var world = NewWorld();
+        var english = WorldState.From(new ResolvedSetting(World, null), Language.English);
+        english.CurrentLocationId = "town";
+
+        Assert.Equal("No known way from Millton to Far City: link them first (link_locations) or use change_location.",
+            Validate(english, WorldActions.Travel, new { to = "Far City" })!.English);
+        Assert.NotNull(Validate(world, WorldActions.Travel, new { to = "Atlantide" }));
+        Assert.Equal("Le personnage est déjà à Moulinet.", Validate(world, WorldActions.Travel, new { to = "Moulinet" })!.French);
+        world.CurrentLocationId = null;
+        Assert.NotNull(Validate(world, WorldActions.Travel, new { to = "Le moulin" }));
+
+        // Once linked, the far city can be reached.
+        world.CurrentLocationId = "mill";
+        Apply(world, WorldActions.LinkLocations, new { from = "Moulinet", to = "Cité lointaine", travel = "trois jours" });
+        Assert.Equal("Trajet : Le moulin → Moulinet (dix minutes) → Cité lointaine (trois jours)",
+            Assert.IsType<GmActionApplied>(Apply(world, WorldActions.Travel, new { to = "Cité lointaine" })).Note.French);
+    }
+
+    [Fact]
     public void ANewPlaceReached_IsLinkedToThePlaceLeft()
     {
         var world = NewWorld();

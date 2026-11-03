@@ -54,6 +54,38 @@ public sealed class WorldState
         }
     }
 
+    /// <summary>
+    /// The shortest known way from <paramref name="from"/> to <paramref name="to"/> (fewest stages): through links in both
+    /// directions and between a place and the places containing or contained by it. Each stage is the place reached and
+    /// the travel to it ("" when unknown). Empty when they are the same place, null when no known way joins them.
+    /// </summary>
+    public IReadOnlyList<(Location Place, string Travel)>? Route(Location from, Location to)
+    {
+        var previous = new Dictionary<string, (Location From, string Travel)>(StringComparer.Ordinal);
+        var queue = new Queue<Location>([from]);
+        var seen = new HashSet<string>(StringComparer.Ordinal) { from.Id };
+        while (queue.TryDequeue(out var place) && place.Id != to.Id)
+        {
+            var next = Nearby(place).Select(n => (n.Place, Travel: n.Travel ?? ""));
+            if (LocationById(place.ParentId) is { } parent)
+                next = next.Append((parent, ""));
+            foreach (var (other, travel) in next)
+            {
+                if (seen.Add(other.Id))
+                {
+                    previous[other.Id] = (place, travel);
+                    queue.Enqueue(other);
+                }
+            }
+        }
+        if (!seen.Contains(to.Id))
+            return null;
+        var stages = new List<(Location, string)>();
+        for (var current = to; current.Id != from.Id; current = previous[current.Id].From)
+            stages.Insert(0, (current, previous[current.Id].Travel));
+        return stages;
+    }
+
     public Location? FindLocation(string name) => Locations.FirstOrDefault(l => SameName(l.Name, name));
 
     public Npc? FindNpc(string name) => Npcs.FirstOrDefault(n => SameName(n.Name, name));

@@ -20,10 +20,11 @@ public static class WorldActions
     public const string NpcRelation = "npc_relation";
     public const string CreateLocation = "create_location";
     public const string LinkLocations = "link_locations";
+    public const string Travel = "travel";
 
     public static IReadOnlySet<string> Types { get; } = new HashSet<string>(StringComparer.Ordinal)
     {
-        ChangeLocation, CreateNpc, UpdateNpc, UpdateQuest, RecordFact, EndScene, EndChapter, UpdateLocation, NpcTold, NpcLearns, NpcRelation, CreateLocation, LinkLocations,
+        ChangeLocation, CreateNpc, UpdateNpc, UpdateQuest, RecordFact, EndScene, EndChapter, UpdateLocation, NpcTold, NpcLearns, NpcRelation, CreateLocation, LinkLocations, Travel,
     };
 
     /// <summary>Most entries of what an NPC told the character shown to the GM (the latest ones).</summary>
@@ -124,6 +125,10 @@ public static class WorldActions
                 new("fact", GmSchema.String(), new("le fait, en une phrase", "the fact, in one sentence")),
                 new("about", GmSchema.String(), new("noms exacts des PNJ, lieux ou quêtes connus qu'il concerne, séparés par des virgules, ou \"\"", "exact names of the known NPCs, places or quests it is about, separated by commas, or \"\"")),
             ]),
+            new(Travel, new("Le personnage se rend dans un lieu connu éloigné : le moteur trouve l'itinéraire par les chemins connus et te donne les étapes à raconter.", "The character goes to a distant known place: the engine finds the way through the known paths and gives you the stages to narrate."),
+            [
+                new("to", GmSchema.String(), new("nom exact du lieu de destination", "exact name of the destination")),
+            ]),
             new(CreateLocation, new("Ajoute un lieu dont on apprend l'existence, sans que le personnage s'y rende (pour y aller : change_location).", "Adds a place the character learns about, without going there (to go there: change_location)."),
             [
                 new("name", GmSchema.String(), new("nom du nouveau lieu", "name of the new place")),
@@ -209,6 +214,23 @@ public static class WorldActions
                         return UnknownPlace(other);
                 }
                 return null;
+
+            case Travel:
+            {
+                if (action.GetText("to") is not { } destination)
+                    return Missing("to");
+                if (world.FindLocation(destination) is not { } target)
+                    return new($"Lieu inconnu : « {destination} ». Pour un lieu nouveau, utilise change_location.",
+                        $"Unknown place: \"{destination}\". For a new place, use change_location.");
+                if (world.CurrentLocation is not { } here)
+                    return new("Le lieu actuel n'est pas défini : utilise change_location.", "The current place is not set: use change_location.");
+                if (here == target)
+                    return new($"Le personnage est déjà à {target.Name}.", $"The character is already at {target.Name}.");
+                return world.Route(here, target) is null
+                    ? new($"Aucun chemin connu de {here.Name} à {target.Name} : relie-les d'abord (link_locations) ou utilise change_location.",
+                        $"No known way from {here.Name} to {target.Name}: link them first (link_locations) or use change_location.")
+                    : null;
+            }
 
             case LinkLocations:
                 if (action.GetText("from") is not { } from)
@@ -377,6 +399,17 @@ public static class WorldActions
                 }
                 world.Facts.Add(new Fact(fact, subjects, chapter));
                 return new GmActionApplied(new($"Fait retenu : {fact}", $"Fact recorded: {fact}"));
+            }
+
+            case Travel:
+            {
+                var here = world.CurrentLocation!;
+                var stages = world.Route(here, world.FindLocation(action.GetText("to")!)!)!;
+                foreach (var (place, _) in stages)
+                    place.Visited = true;
+                world.CurrentLocationId = stages[^1].Place.Id;
+                var route = here.Name + string.Concat(stages.Select(s => " → " + s.Place.Name + (s.Travel.Length > 0 ? $" ({s.Travel})" : "")));
+                return new GmActionApplied(new($"Trajet : {route}", $"Journey: {route}"));
             }
 
             case CreateLocation:
