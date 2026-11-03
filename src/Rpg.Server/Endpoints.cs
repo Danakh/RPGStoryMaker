@@ -31,7 +31,7 @@ public static class Endpoints
 
         var llm = api.MapGroup("/llm");
         llm.MapGet("/presets", () => LlmPresets.All
-            .Select(p => new LlmPresetDto(p.Id, p.DisplayName, p.BaseUrl, p.IsLocal, p.RequiresApiKey)));
+            .Select(p => new LlmPresetDto(p.Id, p.DisplayName, p.BaseUrl, p.IsLocal, p.RequiresApiKey, p.Kind.ToString())));
         llm.MapGet("/settings", (LlmSettingsStore store, HttpContext context) =>
             Run(context, () => Results.Ok(ToView(store, RoleOf(context)))));
         llm.MapPost("/settings", UpdateLlmSettings);
@@ -169,9 +169,15 @@ public static class Endpoints
             store.Update(role, null);
             return Results.Ok(ToView(store, role));
         }
-        if (!Uri.TryCreate(update.BaseUrl, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
+        if (!Enum.TryParse<LlmProviderKind>(update.Kind, ignoreCase: true, out var kind) || !Enum.IsDefined(kind))
             return Results.BadRequest(new ErrorResponse(language.Pick(
-                "L’URL du serveur LLM doit être une URL http(s) absolue.", "The LLM server URL must be an absolute http(s) URL.")));
+                $"Type de fournisseur LLM inconnu : {update.Kind}.", $"Unknown LLM provider kind: {update.Kind}.")));
+        if (kind == LlmProviderKind.ClaudeCode
+                ? string.IsNullOrWhiteSpace(update.BaseUrl)
+                : !Uri.TryCreate(update.BaseUrl, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
+            return Results.BadRequest(new ErrorResponse(kind == LlmProviderKind.ClaudeCode
+                ? language.Pick("Indiquez la commande de Claude Code (« claude » ou le chemin de l’exécutable).", "Give the Claude Code command (\"claude\" or the executable's path).")
+                : language.Pick("L’URL du serveur LLM doit être une URL http(s) absolue.", "The LLM server URL must be an absolute http(s) URL.")));
         if (update.TimeoutSeconds is < 5 or > 3600)
             return Results.BadRequest(new ErrorResponse(language.Pick(
                 "Le délai doit être compris entre 5 et 3600 secondes.", "The timeout must be between 5 and 3600 seconds.")));
@@ -179,6 +185,7 @@ public static class Endpoints
         var current = store.Get(role);
         store.Update(role, current with
         {
+            Kind = kind,
             BaseUrl = update.BaseUrl.Trim(),
             Model = update.Model.Trim(),
             ApiKey = update.ApiKey switch
@@ -229,6 +236,6 @@ public static class Endpoints
     private static LlmSettingsView ToView(LlmSettingsStore store, ModelRole role)
     {
         var options = store.Get(role);
-        return new(options.BaseUrl, options.Model, !string.IsNullOrEmpty(options.ApiKey), (int)options.Timeout.TotalSeconds, store.UsesGameMaster(role));
+        return new(options.BaseUrl, options.Model, !string.IsNullOrEmpty(options.ApiKey), (int)options.Timeout.TotalSeconds, store.UsesGameMaster(role), options.Kind.ToString());
     }
 }

@@ -311,6 +311,22 @@ public sealed class GameApiTests : IDisposable
     }
 
     [Fact]
+    public async Task ClaudeCodeSettings_TakeACommandInsteadOfAnUrl()
+    {
+        const string settings = "api/llm/settings";
+        var presets = await _client.GetFromJsonAsync<List<LlmPresetDto>>("api/llm/presets");
+        Assert.Contains(presets!, p => p is { Id: "claude-code", Kind: "ClaudeCode", BaseUrl: "claude" });
+
+        var saved = await Read<LlmSettingsView>(await _client.PostAsJsonAsync(settings, new LlmSettingsUpdate("claude", "sonnet", null, 600, Kind: "ClaudeCode")));
+        Assert.Equal(("claude", "sonnet", "ClaudeCode"), (saved.BaseUrl, saved.Model, saved.Kind));
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync(settings, new LlmSettingsUpdate("", "sonnet", null, 600, Kind: "ClaudeCode"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync(settings, new LlmSettingsUpdate("claude", "sonnet", null, 600, Kind: "Telepathy"))).StatusCode);
+        // An OpenAI-compatible server still needs an http(s) URL.
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync(settings, new LlmSettingsUpdate("claude", "qwen", null, 600))).StatusCode);
+    }
+
+    [Fact]
     public void SettingsSavedBeforeRoles_AreReadAsTheGameMasters()
     {
         var file = Path.Combine(_saves, "legacy-llm-settings.json");

@@ -22,13 +22,15 @@
                 <option value="">@T("— personnalisé —", "— custom —")</option>
                 @foreach (var preset in _presets)
                 {
-                    <option value="@preset.Id" selected="@(preset.BaseUrl == _baseUrl)">@preset.DisplayName (@(preset.IsLocal ? T("local", "local") : T("en ligne", "online")))</option>
+                    <option value="@preset.Id" selected="@(preset.BaseUrl == _baseUrl && preset.Kind == _kind)">@preset.DisplayName (@(preset.IsLocal ? T("local", "local") : T("en ligne", "online")))</option>
                 }
             </select>
         </div>
     }
     <div class="field">
-        <label for="@(Role)-llm-url">@T("URL de l’API (compatible OpenAI)", "API URL (OpenAI-compatible)")</label>
+        <label for="@(Role)-llm-url">@(IsClaudeCode
+            ? T("Commande Claude Code (« claude » ou chemin de l’exécutable ; utilise votre connexion Claude Code)", "Claude Code command (\"claude\" or the executable's path; uses your Claude Code login)")
+            : T("URL de l’API (compatible OpenAI)", "API URL (OpenAI-compatible)"))</label>
         <input id="@(Role)-llm-url" @bind="_baseUrl" />
     </div>
     <div class="field">
@@ -95,6 +97,8 @@
     private List<LlmPresetDto> _presets = [];
     private List<string> _models = [];
     private string _baseUrl = "";
+    private string _kind = "OpenAiCompatible";
+    private bool IsClaudeCode => _kind == "ClaudeCode";
     private string _model = "";
     private string _apiKey = "";
     private bool _hasApiKey;
@@ -134,7 +138,13 @@
         if (_presets.FirstOrDefault(p => p.Id == e.Value as string) is { } preset)
         {
             _baseUrl = preset.BaseUrl;
+            _kind = preset.Kind;
             _models = [];
+        }
+        else
+        {
+            // "Custom": a server URL.
+            _kind = "OpenAiCompatible";
         }
     }
 
@@ -146,7 +156,7 @@
     {
         await RunAsync(async () =>
         {
-            var response = await Http.PostAsJsonAsync("api/llm/settings" + Query, new LlmSettingsUpdate(_baseUrl, _model, apiKey, _timeoutSeconds, _sameAsGameMaster));
+            var response = await Http.PostAsJsonAsync("api/llm/settings" + Query, new LlmSettingsUpdate(_baseUrl, _model, apiKey, _timeoutSeconds, _sameAsGameMaster, _kind));
             if (!response.IsSuccessStatusCode)
             {
                 SetStatus(false, (await response.Content.ReadFromJsonAsync<ErrorResponse>())?.Error ?? T("Erreur d’enregistrement.", "Save failed."));
@@ -228,6 +238,7 @@
     private void Apply(LlmSettingsView settings)
     {
         _baseUrl = settings.BaseUrl;
+        _kind = settings.Kind;
         _model = settings.Model;
         _hasApiKey = settings.HasApiKey;
         _timeoutSeconds = settings.TimeoutSeconds;

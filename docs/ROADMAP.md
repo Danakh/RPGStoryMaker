@@ -225,7 +225,29 @@ Fixé le 2026-11-01 : une courte aventure écrite de quelques scènes, jouable p
 - Outils de requête pour le MJ (`query_npc`, `query_location`)
 - Génération de contenu (donjons, tables aléatoires SRD)
 
+#### Conception : cohérence de l'univers (proposée le 2026-11-03, à valider)
+
+Constat : `WorldState` (cœur générique, `Rpg.Game/World`) ne contient que des lieux à plat (nom + description, sans liens ni distances), des PNJ (description, attitude, dernier lieu, `Notes`), des quêtes et des `Facts`, le tout injecté en bloc dans le prompt. Quand la partie grandit, le prompt gonfle et rien ne dit « qui sait quoi », « qui a dit quoi au PJ » ni « qu'est-ce qui est à côté de quoi ».
+
+Principes :
+- **Le moteur reste la source de vérité** : toute écriture passe par une action du MJ validée (comme `create_npc` aujourd'hui). La lecture peut être poussée par le moteur (prompt) ou tirée par le modèle (outils), jamais l'écriture.
+- **Utile à tous les modèles** : les modèles locaux n'utilisent pas d'outils (JSON contraint, pas de tool calling) ; la sélection du contexte pertinent est donc faite **par le moteur**, de façon déterministe. Les outils (MCP) ne sont qu'un bonus pour les modèles qui savent s'en servir.
+- Générique (cœur) : rien de propre à un système de règles ; les distances sont des temps de trajet narratifs, pas des unités du SRD.
+
+Étapes :
+1. **Modèle du monde enrichi** (`Rpg.Game/World`, sauvegardes compatibles : champs optionnels)
+   - Lieux : `Kind` (région, ville, quartier, bâtiment, route, site), `ParentId` (bâtiment → quartier → ville → région), `Links` (lieu voisin + temps de trajet + moyen : à pied, cheval, bateau), `Tags`.
+   - PNJ : séparer ce que le PNJ **sait** (`Knows`), ce qu'il **a dit au PJ** (`Told`, avec la scène), ce qu'il **cache** (`Secrets`, connu du MJ seul) et les notes du MJ (`Notes`) ; `LastSeen` (lieu + scène) ; relations avec d'autres PNJ.
+   - Faits : un fait est rattaché à des sujets (lieux, PNJ, quêtes) et à la scène qui l'a établi, pour pouvoir le retrouver.
+   - Nouvelles actions validées : `create_location` (avec parent et liens vers des lieux connus), `link_locations`, `npc_told` (le PNJ a révélé quelque chose au PJ), `npc_learns`, `record_fact` avec sujets ; éventuellement `travel` (le moteur résout le trajet : durée, rencontres aléatoires plus tard).
+2. **Sélection du contexte par le moteur** (`GmPrompts`) au lieu de l'injection en bloc : lieu actuel + parents + voisins directs, PNJ présents, PNJ / lieux / quêtes nommés dans le dernier message du joueur et dans la scène en cours, faits rattachés à ces sujets ; le reste en une ligne (nom seul) pour que le MJ sache qu'il existe. Appariement par noms et liens d'abord (déterministe, testable), recherche plein texte plus tard si besoin ; pas d'embeddings au départ.
+3. **Serveur MCP en lecture seule** (pour Claude Code ou tout modèle à outils) : `lookup_npc`, `lookup_location`, `nearby_locations`, `search_facts`, `npc_knowledge` sur le même magasin ; branché via `--mcp-config` par le `ClaudeCodeProvider` (phase 8). Aucun outil d'écriture : le modèle continue d'émettre ses actions dans sa réponse JSON.
+4. **Cadre de campagne avant la partie** : un « gazetteer » bilingue (régions, villes, routes, PNJ notables, rumeurs) chargé au démarrage comme les aventures écrites (`Validate` : références, liens symétriques, lieux atteignables), écrit à la main ou généré une fois puis figé ; une aventure peut s'y rattacher.
+
+Tests : sélection du contexte (golden sur des mondes construits à la main), validation des nouvelles actions, migration des anciennes sauvegardes, scénario scripté où un PNJ doit se souvenir de ce qu'il a dit trois scènes plus tôt.
+
 ### Phase 8 — Modèles en ligne et finition
+- [x] `ClaudeCodeProvider` (`LlmProviderKind.ClaudeCode`, preset `claude-code`, 2026-11-03) : le serveur et le CLI lancent un `claude -p` neuf par appel (abonnement Claude Code, sans clé API) — prompt système par fichier, transcription de la scène sur l'entrée standard, `--json-schema` pour la réponse du MJ, aucun outil, aucune session conservée. Le prompt étant reconstruit à chaque appel (résumés + scène en cours), le contexte reste borné sans avoir à vider de session. Plus tard : `--mcp-config` vers le serveur MCP du monde (phase 7, étape 3)
 - Providers natifs Anthropic / OpenAI (tool calling natif, prompt caching), gestion sécurisée des clés, suivi du coût
 - Grille tactique optionnelle, cartes, export de partie
 

@@ -96,6 +96,7 @@ public static class LlmCommands
             $"Preset inconnu : {presetId}. Voir « rpg llm presets ».", $"Unknown preset: {presetId}. See \"rpg llm presets\".");
         var options = new LlmProviderOptions
         {
+            Kind = preset.Kind,
             BaseUrl = cli.Get("url") ?? preset.BaseUrl,
             Model = modelOverride ?? cli.Get("model") ?? Environment.GetEnvironmentVariable("RPG_LLM_MODEL") ?? "",
             ApiKey = cli.Get("key") ?? Environment.GetEnvironmentVariable("RPG_LLM_API_KEY"),

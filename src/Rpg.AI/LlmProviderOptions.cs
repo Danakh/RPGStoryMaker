@@ -4,11 +4,14 @@ public enum LlmProviderKind
 {
     /// <summary>Any server implementing the OpenAI chat completions API: Ollama, LM Studio, llama.cpp, vLLM, OpenRouter, OpenAI…</summary>
     OpenAiCompatible,
+    /// <summary>The Claude Code command line (<c>claude -p</c>) with the user's login; the URL is the command.</summary>
+    ClaudeCode,
 }
 
 public sealed record LlmProviderOptions
 {
     public LlmProviderKind Kind { get; init; } = LlmProviderKind.OpenAiCompatible;
+    /// <summary>Server URL; for <see cref="LlmProviderKind.ClaudeCode"/>, the command ("claude" or the executable's path).</summary>
     public string BaseUrl { get; init; } = LlmPresets.Ollama.BaseUrl;
     /// <summary>Model id; empty means "let the caller pick" (e.g. first model listed by the server).</summary>
     public string Model { get; init; } = "";
@@ -16,7 +19,9 @@ public sealed record LlmProviderOptions
     public TimeSpan Timeout { get; init; } = TimeSpan.FromMinutes(5);
 }
 
-public sealed record LlmPreset(string Id, string DisplayName, string BaseUrl, bool IsLocal, bool RequiresApiKey);
+/// <param name="BaseUrl">Server URL, or the command for <see cref="LlmProviderKind.ClaudeCode"/>.</param>
+public sealed record LlmPreset(string Id, string DisplayName, string BaseUrl, bool IsLocal, bool RequiresApiKey,
+    LlmProviderKind Kind = LlmProviderKind.OpenAiCompatible);
 
 public static class LlmPresets
 {
@@ -26,7 +31,9 @@ public static class LlmPresets
     public static readonly LlmPreset OpenRouter = new("openrouter", "OpenRouter", "https://openrouter.ai/api/v1", IsLocal: false, RequiresApiKey: true);
     public static readonly LlmPreset OpenAi = new("openai", "OpenAI", "https://api.openai.com/v1", IsLocal: false, RequiresApiKey: true);
 
-    public static IReadOnlyList<LlmPreset> All { get; } = [Ollama, LmStudio, LlamaCpp, OpenRouter, OpenAi];
+    public static readonly LlmPreset ClaudeCode = new("claude-code", "Claude Code", ClaudeCodeProvider.DefaultCommand, IsLocal: false, RequiresApiKey: false, LlmProviderKind.ClaudeCode);
+
+    public static IReadOnlyList<LlmPreset> All { get; } = [Ollama, LmStudio, LlamaCpp, OpenRouter, OpenAi, ClaudeCode];
 
     public static LlmPreset? Find(string id) =>
         All.FirstOrDefault(p => string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase));
@@ -41,6 +48,7 @@ public static class LlmProviderFactory
         return options.Kind switch
         {
             LlmProviderKind.OpenAiCompatible => new OpenAiCompatibleProvider(httpClient, options),
+            LlmProviderKind.ClaudeCode => new ClaudeCodeProvider(options),
             _ => throw new NotSupportedException($"Unsupported LLM provider: {options.Kind}."),
         };
     }

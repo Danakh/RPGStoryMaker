@@ -73,6 +73,7 @@ dotnet run --project src/Rpg.Cli -- play new Pip --llm mock --script systems/Srd
 dotnet run --project src/Rpg.Cli -- play new Pip --llm mock --script systems/Srd521/scenarios/embuscade-fr.json --seed 2   # fight
 dotnet run --project src/Rpg.Cli -- play adventures                                         # written adventures of the system
 dotnet run --project src/Rpg.Cli -- play new Thorin --adventure willowford-shrine --preset lmstudio
+dotnet run --project src/Rpg.Cli -- play new Mira --adventure willowford-shrine --preset claude-code --model sonnet --timeout 600   # Claude Code login
 dotnet run --project src/Rpg.Cli -- play new Pip --llm mock --script systems/Srd521/scenarios/sanctuaire-fr.json --seed 4   # adventure
 
 # Fight against SRD monsters (played turn by turn, or --auto; --save writes HP/uses/XP back)
@@ -97,7 +98,8 @@ The CLI character wizard (`Rpg.Cli.Abstractions/ConsoleCreationWizard.cs`, gener
 - `ILlmProvider`: `CompleteAsync`, `StreamAsync` (text chunks), `ListModelsAsync` (also the connectivity check). Errors surface as `LlmException` (a `LocalizedException`).
 - `OpenAiCompatibleProvider`: `/chat/completions` (+ SSE streaming, optional `response_format: json_schema`) and `/models`; Bearer auth when `ApiKey` set. Covers Ollama, LM Studio, llama.cpp, vLLM, OpenRouter, OpenAI.
 - `ScriptedProvider`: canned responses in order + records requests; use it in every test needing a model.
-- `LlmProviderFactory.Create(options, httpClient)` — add new `LlmProviderKind`s here (Anthropic native etc.).
+- `ClaudeCodeProvider` (`LlmProviderKind.ClaudeCode`, preset `claude-code`): runs a fresh `claude -p` per call with the user's Claude Code login (no API key) — `BaseUrl` = the command (`claude` or the exe path; the npm `claude.cmd` launcher is replaced by its `claude.exe`), `Model` = alias (sonnet/opus/haiku) or id. System messages go to a temporary `--system-prompt-file`, the rest on stdin (one user message as is, else `<message role=…>` tags); `--json-schema` inline (above `MaxInlineSchemaLength` the schema goes in the system prompt instead), no tools/settings/MCP/session, temporary empty working directory. Answer = `structured_output` of the result; streaming yields the first `StructuredOutput` tool input's JSON deltas. Processes go through `IProcessRunner` (fake in tests). `ListModelsAsync` = `claude --version` + aliases.
+- `LlmProviderFactory.Create(options, httpClient)` — add new `LlmProviderKind`s here (Anthropic native etc.). Presets carry their `Kind`; the server's settings DTOs carry it as a string (`OpenAiCompatible` / `ClaudeCode`; ClaudeCode takes a command instead of an http(s) URL).
 
 ### Server
 - `LlmSettingsStore`: settings per `ModelRole` (`GameMaster`, `Summarizer` — the summarizer uses the GM's settings unless it has its own). Defaults from `appsettings.json` sections `Llm` and optional `LlmSummarizer`; UI changes persisted to `src/Rpg.Server/data/llm-settings.json` (gitignored — may contain API keys, never returned to the browser; a pre-roles file is read as the GM's). Config `LlmSettingsFile` overrides the path (tests use it: never let a test write the user's file). `/api/llm/settings|ping|chat` take `?role=gm|summarizer`.

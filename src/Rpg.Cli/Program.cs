@@ -55,7 +55,7 @@ const string GenericUsageEn = """
 
 const string OptionsFr = """
     Options LLM :
-      --preset <id>      ollama (défaut), lmstudio, llamacpp, openrouter, openai
+      --preset <id>      ollama (défaut), lmstudio, llamacpp, openrouter, openai, claude-code
       --url <url>        URL de base de l’API compatible OpenAI (remplace le preset)
       --model <id>       Modèle (ou variable RPG_LLM_MODEL) ; par défaut le premier du serveur
       --key <clé>        Clé d’API (ou variable RPG_LLM_API_KEY)
@@ -69,7 +69,7 @@ const string OptionsFr = """
 
 const string OptionsEn = """
     LLM options:
-      --preset <id>      ollama (default), lmstudio, llamacpp, openrouter, openai
+      --preset <id>      ollama (default), lmstudio, llamacpp, openrouter, openai, claude-code
       --url <url>        Base URL of the OpenAI-compatible API (overrides the preset)
       --model <id>       Model (or RPG_LLM_MODEL); defaults to the server's first model
       --key <key>        API key (or RPG_LLM_API_KEY)

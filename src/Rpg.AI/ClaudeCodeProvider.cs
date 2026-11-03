@@ -1,0 +1,352 @@
+using System.Runtime.CompilerServices;
+using System.Text;
+using System.Text.Json;
+
+namespace Rpg.AI;
+
+/// <summary>
+/// Uses the Claude Code command line (<c>claude -p</c>) as a model, with the user's Claude Code login (subscription,
+/// no API key). Every call starts a fresh, stateless session: system prompt from a temporary file, the rest of the
+/// conversation on standard input, no tools, no settings, no MCP server, nothing saved. The caller rebuilds the whole
+/// prompt for each call, so the context stays bounded without having to clear a session.
+/// <see cref="LlmProviderOptions.BaseUrl"/> is the command (default "claude"), <see cref="LlmProviderOptions.Model"/>
+/// an alias (sonnet, opus, haiku) or a model id. Temperature and max tokens are not supported by the command line and ignored.
+/// </summary>
+public sealed class ClaudeCodeProvider : ILlmProvider
+{
+    public const string DefaultCommand = "claude";
+
+    /// <summary>Aliases accepted by <c>claude --model</c>, listed by <see cref="ListModelsAsync"/>.</summary>
+    public static IReadOnlyList<string> ModelAliases { get; } = ["sonnet", "opus", "haiku"];
+
+    /// <summary>Name of the tool through which Claude Code returns a structured output.</summary>
+    private const string StructuredOutputTool = "StructuredOutput";
+
+    /// <summary>
+    /// Above this size the JSON schema is written in the system prompt instead of being passed with --json-schema
+    /// (which only takes inline JSON, and a Windows command line is limited to 32,767 characters).
+    /// </summary>
+    public const int MaxInlineSchemaLength = 24_000;
+
+    private readonly LlmProviderOptions _options;
+    private readonly IProcessRunner _runner;
+    private readonly Func<string, string> _resolveExecutable;
+
+    public ClaudeCodeProvider(LlmProviderOptions options, IProcessRunner? runner = null, Func<string, string>? resolveExecutable = null)
+    {
+        _options = options;
+        _runner = runner ?? SystemProcessRunner.Instance;
+        _resolveExecutable = resolveExecutable ?? ResolveExecutable;
+    }
+
+    private string Command => string.IsNullOrWhiteSpace(_options.BaseUrl) ? DefaultCommand : _options.BaseUrl.Trim();
+
+    public async Task<LlmResponse> CompleteAsync(LlmRequest request, CancellationToken cancellationToken = default)
+    {
+        ResultEvent? result = null;
+        await foreach (var line in RunAsync(request, stream: false, cancellationToken))
+            if (ParseLine(line) is { } element && TypeOf(element) == "result")
+                result = ReadResult(element);
+        return ToResponse(result);
+    }
+
+    public async IAsyncEnumerable<string> StreamAsync(LlmRequest request, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        // With a schema the answer arrives as the input of the StructuredOutput tool: its JSON deltas are streamed.
+        // If Claude Code rejects that input and the model tries again, only the first attempt is streamed (chunks
+        // cannot be taken back); the caller validates the answer and corrects it when needed.
+        bool structured = request.JsonSchema is not null;
+        int message = 0;
+        int? block = null;
+        int? blockMessage = null;
+        bool blockDone = false;
+        var streamed = new StringBuilder();
+        ResultEvent? result = null;
+
+        await foreach (var line in RunAsync(request, stream: true, cancellationToken))
+        {
+            if (ParseLine(line) is not { } element)
+                continue;
+            switch (TypeOf(element))
+            {
+                case "result":
+                    result = ReadResult(element);
+                    break;
+                case "stream_event" when element.TryGetProperty("event", out var streamEvent):
+                    var eventType = TypeOf(streamEvent);
+                    if (eventType == "message_start")
+                    {
+                        message++;
+                    }
+                    else if (eventType == "content_block_start" && block is null && !blockDone
+                        && streamEvent.TryGetProperty("content_block", out var content))
+                    {
+                        var isAnswer = structured
+                            ? TypeOf(content) == "tool_use" && content.TryGetProperty("name", out var name) && name.GetString() == StructuredOutputTool
+                            : TypeOf(content) == "text";
+                        if (isAnswer)
+                            (block, blockMessage) = (streamEvent.GetProperty("index").GetInt32(), message);
+                    }
+                    else if (eventType == "content_block_stop" && IsBlock(streamEvent, block, blockMessage, message))
+                    {
+                        // Without a schema every text block of the answer is streamed; with one, only the first tool input.
+                        (block, blockDone) = (null, structured);
+                    }
+                    else if (eventType == "content_block_delta" && IsBlock(streamEvent, block, blockMessage, message)
+                        && streamEvent.TryGetProperty("delta", out var delta))
+                    {
+                        var chunk = TypeOf(delta) switch
+                        {
+                            "input_json_delta" when delta.TryGetProperty("partial_json", out var json) => json.GetString(),
+                            "text_delta" when delta.TryGetProperty("text", out var text) => text.GetString(),
+                            _ => null,
+                        };
+                        if (!string.IsNullOrEmpty(chunk))
+                        {
+                            streamed.Append(chunk);
+                            yield return chunk;
+                        }
+                    }
+                    break;
+            }
+        }
+
+        var response = ToResponse(result);
+        // Nothing was streamed (no partial messages): send the whole answer at once.
+        if (streamed.Length == 0 && response.Content.Length > 0)
+            yield return response.Content;
+    }
+
+    /// <summary>Checks that the command runs (<c>claude --version</c>) and lists the model aliases.</summary>
+    public async Task<IReadOnlyList<string>> ListModelsAsync(CancellationToken cancellationToken = default)
+    {
+        var executable = _resolveExecutable(Command);
+        var invocation = new ProcessInvocation(executable, ["--version"], Path.GetTempPath(), "");
+        try
+        {
+            await foreach (var _ in _runner.RunAsync(invocation, cancellationToken))
+            {
+            }
+        }
+        catch (Exception ex) when (ex is ProcessFailedException or System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            throw new LlmException($"Impossible de lancer Claude Code ({executable}) : {ex.Message}", $"Cannot run Claude Code ({executable}): {ex.Message}", ex);
+        }
+        return ModelAliases;
+    }
+
+    private async IAsyncEnumerable<string> RunAsync(LlmRequest request, bool stream, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        var executable = _resolveExecutable(Command);
+        // A fresh empty directory: no CLAUDE.md, no project settings or memory of the caller's directory.
+        var directory = Path.Combine(Path.GetTempPath(), "rpg-claude-code", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var (systemPrompt, input) = BuildPrompt(request);
+            var systemFile = Path.Combine(directory, "system.md");
+            await File.WriteAllTextAsync(systemFile, systemPrompt, new UTF8Encoding(false), cancellationToken);
+            var invocation = new ProcessInvocation(executable, BuildArguments(request, systemFile, stream), directory, input);
+
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeout.CancelAfter(_options.Timeout);
+            var lines = _runner.RunAsync(invocation, timeout.Token).GetAsyncEnumerator(timeout.Token);
+            string? last = null;
+            try
+            {
+                while (true)
+                {
+                    string line;
+                    try
+                    {
+                        if (!await lines.MoveNextAsync())
+                            break;
+                        line = last = lines.Current;
+                    }
+                    catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
+                    {
+                        throw new LlmException("Claude Code n'a pas répondu dans le délai imparti.", "Claude Code did not answer in time.", ex);
+                    }
+                    catch (ProcessFailedException ex)
+                    {
+                        // Errors (not logged in, usage limit…) may only be in the result printed on standard output.
+                        var details = ex.StandardError.Length > 0 ? ex.StandardError
+                            : last is not null && ParseLine(last) is { } element && TypeOf(element) == "result" ? ReadResult(element).Content
+                            : last ?? "";
+                        throw new LlmException($"Claude Code a échoué (code {ex.ExitCode}) : {Truncate(details, 500)}",
+                            $"Claude Code failed (code {ex.ExitCode}): {Truncate(details, 500)}", ex);
+                    }
+                    catch (System.ComponentModel.Win32Exception ex)
+                    {
+                        throw new LlmException($"Impossible de lancer Claude Code ({executable}) : {ex.Message}", $"Cannot run Claude Code ({executable}): {ex.Message}", ex);
+                    }
+                    yield return line;
+                }
+            }
+            finally
+            {
+                await lines.DisposeAsync();
+            }
+        }
+        finally
+        {
+            try
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+            catch (IOException)
+            {
+                // Still in use by an exiting process: left in the temporary directory.
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
+        }
+    }
+
+    private List<string> BuildArguments(LlmRequest request, string systemFile, bool stream)
+    {
+        List<string> arguments =
+        [
+            "-p",
+            "--system-prompt-file", systemFile,
+            "--tools", "",
+            "--strict-mcp-config",
+            "--setting-sources", "",
+            "--disable-slash-commands",
+            "--no-session-persistence",
+            "--output-format", stream ? "stream-json" : "json",
+        ];
+        if (stream)
+            arguments.AddRange(["--verbose", "--include-partial-messages"]);
+        if (!string.IsNullOrWhiteSpace(_options.Model))
+            arguments.AddRange(["--model", _options.Model.Trim()]);
+        if (InlineSchema(request) is { } schema)
+            arguments.AddRange(["--json-schema", schema]);
+        return arguments;
+    }
+
+    private static string? InlineSchema(LlmRequest request) =>
+        request.JsonSchema?.Schema.GetRawText() is { Length: <= MaxInlineSchemaLength } schema ? schema : null;
+
+    /// <summary>
+    /// System prompt (system messages, plus the schema when it is too long to be passed inline) and standard input:
+    /// the single user message as is, or the conversation as tagged messages followed by the instruction to answer it.
+    /// </summary>
+    private static (string SystemPrompt, string Input) BuildPrompt(LlmRequest request)
+    {
+        var system = new StringBuilder();
+        foreach (var message in request.Messages.Where(m => m.Role == LlmRole.System))
+            system.AppendLine(message.Content).AppendLine();
+        if (request.JsonSchema is { } schema && InlineSchema(request) is null)
+            system.AppendLine("Answer with a single JSON object (no text around it, no code fence) matching this JSON schema:")
+                .AppendLine(schema.Schema.GetRawText());
+
+        var conversation = request.Messages.Where(m => m.Role != LlmRole.System).ToList();
+        if (conversation is [{ Role: LlmRole.User } single])
+            return (system.ToString().TrimEnd(), single.Content);
+
+        var input = new StringBuilder("<conversation>\n");
+        foreach (var message in conversation)
+            input.Append($"<message role=\"{message.Role.ToString().ToLowerInvariant()}\">\n{message.Content}\n</message>\n");
+        input.Append("</conversation>\n\nYou are the assistant of this conversation: write the assistant's next message, answering the last user message.");
+        return (system.ToString().TrimEnd(), input.ToString());
+    }
+
+    private sealed record ResultEvent(bool IsError, string Content, string? StopReason, LlmUsage? Usage);
+
+    private static ResultEvent ReadResult(JsonElement element)
+    {
+        var isError = element.TryGetProperty("is_error", out var error) && error.ValueKind == JsonValueKind.True;
+        var text = element.TryGetProperty("result", out var result) && result.ValueKind == JsonValueKind.String ? result.GetString()! : "";
+        var content = element.TryGetProperty("structured_output", out var structured) && structured.ValueKind == JsonValueKind.Object
+            ? structured.GetRawText()
+            : text;
+        if (isError && content.Length == 0)
+            content = element.TryGetProperty("subtype", out var subtype) ? subtype.GetString() ?? "" : "";
+        var stopReason = element.TryGetProperty("stop_reason", out var stop) && stop.ValueKind == JsonValueKind.String ? stop.GetString() : null;
+
+        LlmUsage? usage = null;
+        if (element.TryGetProperty("usage", out var u) && u.ValueKind == JsonValueKind.Object)
+            usage = new LlmUsage(
+                Tokens(u, "input_tokens") + Tokens(u, "cache_creation_input_tokens") + Tokens(u, "cache_read_input_tokens"),
+                Tokens(u, "output_tokens"));
+        return new ResultEvent(isError, content, stopReason, usage);
+    }
+
+    private static LlmResponse ToResponse(ResultEvent? result)
+    {
+        if (result is null)
+            throw new LlmException("Claude Code n'a renvoyé aucun résultat.", "Claude Code returned no result.");
+        if (result.IsError)
+            throw new LlmException($"Claude Code a renvoyé une erreur : {Truncate(result.Content, 500)}", $"Claude Code returned an error: {Truncate(result.Content, 500)}");
+        return new LlmResponse(result.Content, result.StopReason, result.Usage);
+    }
+
+    private static int Tokens(JsonElement usage, string name) =>
+        usage.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number ? value.GetInt32() : 0;
+
+    private static bool IsBlock(JsonElement streamEvent, int? block, int? blockMessage, int message) =>
+        block is { } index && blockMessage == message
+        && streamEvent.TryGetProperty("index", out var i) && i.GetInt32() == index;
+
+    private static string? TypeOf(JsonElement element) =>
+        element.ValueKind == JsonValueKind.Object && element.TryGetProperty("type", out var type) ? type.GetString() : null;
+
+    /// <summary>One line of output as JSON; null for anything else (Claude Code may print warnings).</summary>
+    private static JsonElement? ParseLine(string line)
+    {
+        if (!line.TrimStart().StartsWith('{'))
+            return null;
+        try
+        {
+            using var document = JsonDocument.Parse(line);
+            return document.RootElement.Clone();
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Full path of the command: as given when it is a path, else searched in PATH. The npm launcher (claude.cmd)
+    /// is replaced by the executable it starts, because arguments holding JSON do not survive cmd.exe.
+    /// </summary>
+    public static string ResolveExecutable(string command)
+    {
+        string? found = null;
+        if (command.Contains(Path.DirectorySeparatorChar) || command.Contains(Path.AltDirectorySeparatorChar))
+        {
+            found = File.Exists(command) ? Path.GetFullPath(command) : null;
+        }
+        else
+        {
+            var extensions = OperatingSystem.IsWindows() && !Path.HasExtension(command) ? new[] { ".exe", ".cmd", ".bat" } : [""];
+            foreach (var directory in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
+            {
+                found = extensions.Select(e => Path.Combine(directory.Trim('"'), command + e)).FirstOrDefault(File.Exists);
+                if (found is not null)
+                    break;
+            }
+        }
+
+        if (found is null)
+            throw new LlmException(
+                $"Claude Code introuvable (« {command} ») : installez-le, ou indiquez le chemin de l'exécutable à la place de l'URL.",
+                $"Claude Code not found (\"{command}\"): install it, or give the executable's path instead of the URL.");
+
+        if (Path.GetExtension(found).ToLowerInvariant() is ".cmd" or ".bat")
+        {
+            var executable = Path.Combine(Path.GetDirectoryName(found)!, "node_modules", "@anthropic-ai", "claude-code", "bin", "claude.exe");
+            if (!File.Exists(executable))
+                throw new LlmException(
+                    $"« {found} » est un script de lancement : indiquez le chemin de claude.exe à la place de l'URL.",
+                    $"\"{found}\" is a launcher script: give the path of claude.exe instead of the URL.");
+            found = executable;
+        }
+        return found;
+    }
+
+    private static string Truncate(string text, int max) => text.Length <= max ? text : text[..max] + "…";
+}
