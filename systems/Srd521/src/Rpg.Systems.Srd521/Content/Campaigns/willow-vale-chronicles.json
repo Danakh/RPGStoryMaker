@@ -1,4 +1,4 @@
-// Première campagne livrée : le Val des Saules, en commençant par l'aventure « willowford-shrine ».
+// Première campagne livrée : le Val des Saules, aventures « willowford-shrine » (niveau 1) puis « mistmere-relics » (niveau 2).
 {
   "id": "willow-vale-chronicles",
   "world": "willow-vale",
@@ -17,5 +17,5 @@
     "fr": "Des pilleurs fouillent les sanctuaires scellés de Mélisse pour revendre leurs objets anciens ; en emportant les calices d'argent, ils réveillent les morts des cryptes. Le colporteur Pell sert d'intermédiaire sans savoir ce qu'il provoque.",
     "en": "Looters are searching Melissa's sealed shrines to sell their old objects; by taking the silver chalices, they wake the dead of the crypts. Pell the peddler acts as a go-between without knowing what he causes."
   },
-  "adventures": ["willowford-shrine"]
+  "adventures": ["willowford-shrine", "mistmere-relics"]
 }

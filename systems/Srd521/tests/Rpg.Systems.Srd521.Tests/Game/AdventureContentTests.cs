@@ -73,6 +73,33 @@ public class AdventureContentTests
         Assert.Contains("Pell the Peddler", prompt);
     }
 
+    /// <summary>The campaign goes on with its second adventure once the first one is concluded.</summary>
+    [Fact]
+    public async Task TheCampaign_ChainsItsShippedAdventures()
+    {
+        var library = new Rpg.Game.Settings.SettingLibrary(Rules, Path.Combine(Path.GetTempPath(), "rpg-no-saves-" + Guid.NewGuid().ToString("N")));
+        var (setting, adventure) = library.Setup(null, "willow-vale-chronicles", null);
+        var session = GameSession.Create("g", "G", Rules, Rules.CreateCharacter(Pip()), Language.French, 1, adventure: adventure, setting: setting);
+        session.Adventure!.SceneId = "return";
+        session.Adventure.Visited.Add("return");
+        var provider = new ScriptedProvider([
+            System.Text.Json.JsonSerializer.Serialize(new { narration = "Tobie retrouve sa mère.", actions = Array.Empty<object>(), scene = "(fin de l'aventure)" }),
+            System.Text.Json.JsonSerializer.Serialize(new { narration = "Le hameau fête votre retour.", actions = Array.Empty<object>() }),
+            "Résumé du retour.",
+            "Résumé du chapitre.",
+            System.Text.Json.JsonSerializer.Serialize(new { narration = "Quelques jours plus tard, à Brumelac, Sœur Ysolde vous attend.", actions = Array.Empty<object>(), scene = "Le temple des Moissons" }),
+        ]);
+        var engine = new GameEngine(session, Rules, provider);
+
+        await engine.PlayAsync("Je ramène Tobie à sa mère.");
+
+        Assert.Equal("mistmere-relics", engine.Session.Adventure!.AdventureId);
+        Assert.Equal(["willowford-shrine"], engine.Session.CompletedAdventures);
+        Assert.Contains(engine.Session.World.Quests, q => q.Title == "Les calices de Mélisse");
+        Assert.Contains("la campagne continue avec l'aventure « Les reliques de Brumelac »", provider.Requests[^1].Messages[^1].Content);
+        Assert.Equal((2, 2), engine.Session.Setting!.CampaignPosition("mistmere-relics"));
+    }
+
     /// <summary>Every planned roll is a valid action of the system, in both languages of the game.</summary>
     [Fact]
     public void PlannedRolls_AreValidActions()

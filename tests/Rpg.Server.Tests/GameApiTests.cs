@@ -222,7 +222,7 @@ public sealed class GameApiTests : IDisposable
         var campaigns = await _client.GetFromJsonAsync<List<CampaignSummaryDto>>("api/systems/srd-5.2.1/campaigns?lang=en");
         var campaign = Assert.Single(campaigns!, c => c.Id == "willow-vale-chronicles");
         Assert.Equal(("Willow Vale", "willow-vale"), (campaign.World, campaign.WorldId));
-        Assert.Equal(["The Willowford Shrine"], campaign.Adventures);
+        Assert.Equal(["The Willowford Shrine", "The Mistmere Relics"], campaign.Adventures);
 
         var created = await Read<GameStateDto>(await _client.PostAsJsonAsync(Games, new NewGameRequest("thorin", CampaignId: "willow-vale-chronicles")));
         Assert.Equal("Chroniques du Val des Saules", created.Title);

@@ -11,8 +11,10 @@ namespace Rpg.Systems.Srd521.Content;
 /// </summary>
 public static class AdventureLoader
 {
+    /// <summary>The shipped adventures, by level then id (the first one is the example given to content authors).</summary>
     public static IReadOnlyList<Adventure> LoadEmbedded(IGameRules rules) =>
-        Load<Adventure>("Adventures", a => a.Id, a => a.Language is null ? a.Validate(rules) : [$"{a.Id}: shipped content must be bilingual (no \"language\")."]);
+        [.. Load<Adventure>("Adventures", a => a.Id, a => a.Language is null ? a.Validate(rules) : [$"{a.Id}: shipped content must be bilingual (no \"language\")."])
+            .OrderBy(a => a.Level).ThenBy(a => a.Id, StringComparer.Ordinal)];
 
     public static IReadOnlyList<WorldDefinition> LoadWorlds(IGameRules rules) =>
         Load<WorldDefinition>("Worlds", w => w.Id, w => w.Language is null ? w.Validate(rules) : [$"{w.Id}: shipped content must be bilingual (no \"language\")."]);
