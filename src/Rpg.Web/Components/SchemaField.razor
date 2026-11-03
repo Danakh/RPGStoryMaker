@@ -1,0 +1,302 @@
+@using System.Text.Json
+@using System.Text.Json.Nodes
+@inherits LocalizedComponent
+
+@* One value of a content being edited, rendered from its JSON schema (ContentAuthoring.Schema): texts, choices, numbers,
+   objects (folding blocks), lists (add, remove, move up), free objects as raw JSON. The value is read from and written
+   to its container (an object's property or a list's item); every change is reported through Changed. *@
+
+@switch (Kind)
+{
+    case "enum":
+        <div class="field schema-field">
+            <label>@Title</label>
+            <select value="@(Value?.ToString() ?? "")" @onchange="e => SetText(e.Value?.ToString())">
+                @if (Optional)
+                {
+                    <option value="">—</option>
+                }
+                @foreach (var option in Enum)
+                {
+                    <option value="@option">@option</option>
+                }
+            </select>
+        </div>
+        break;
+
+    case "string":
+        <div class="field schema-field">
+            <label>@Title</label>
+            @if (LongTexts.Contains(Key ?? ""))
+            {
+                <textarea rows="3" value="@(Value?.ToString() ?? "")" @onchange="e => SetText(e.Value?.ToString())"></textarea>
+            }
+            else
+            {
+                <input value="@(Value?.ToString() ?? "")" @onchange="e => SetText(e.Value?.ToString())" />
+            }
+        </div>
+        break;
+
+    case "integer":
+        <div class="field schema-field">
+            <label>@Title</label>
+            <input type="number" value="@(Value?.ToString() ?? "")" @onchange="e => SetInteger(e.Value?.ToString())" />
+        </div>
+        break;
+
+    case "boolean":
+        <div class="field schema-field">
+            <label><input type="checkbox" checked="@(Value?.GetValue<bool>() == true)" @onchange="e => Set(JsonValue.Create(e.Value is true))" /> @Title</label>
+        </div>
+        break;
+
+    case "object" when Properties.Count > 0:
+        @if (Value is not JsonObject obj)
+        {
+            <button class="secondary schema-add" @onclick="() => Set(DefaultOf(Schema))">+ @Title</button>
+        }
+        else
+        {
+            <details class="schema-object" open="@(Depth <= 1)">
+                <summary>@Title @Headline(obj)</summary>
+                @foreach (var (key, schema) in Properties)
+                {
+                    <SchemaField Schema="schema" Container="obj" Key="@key" Required="@RequiredKeys.Contains(key)" Depth="Depth + 1" Changed="Changed" />
+                }
+                @if (Optional)
+                {
+                    <button class="secondary" @onclick="() => Set(null)">@T("Retirer", "Remove") @Title</button>
+                }
+            </details>
+        }
+        break;
+
+    case "object":
+        <div class="field schema-field">
+            <label>@Title (JSON)</label>
+            <textarea rows="2" class="mono" value="@(_rawText ?? Value?.ToJsonString() ?? "")" @onchange="e => SetRaw(e.Value?.ToString())"></textarea>
+            @if (_rawError is not null)
+            {
+                <span class="error">@_rawError</span>
+            }
+        </div>
+        break;
+
+    case "array":
+        var items = Value as JsonArray;
+        <details class="schema-object" open="@(Depth <= 1)">
+            <summary>@Title (@(items?.Count ?? 0))</summary>
+            @if (items is not null)
+            {
+                @for (int i = 0; i < items.Count; i++)
+                {
+                    var index = i;
+                    <div class="schema-item">
+                        <SchemaField Schema="ItemSchema" Container="items" Index="index" Required="true" Depth="Depth + 1" Changed="Changed"
+                                     ItemTitle="@($"{index + 1}.")" />
+                        <div class="schema-item-actions">
+                            @if (index > 0)
+                            {
+                                <button class="secondary" title="@T("Monter", "Move up")" @onclick="() => MoveUp(items, index)">↑</button>
+                            }
+                            <button class="secondary" title="@T("Supprimer", "Delete")" @onclick="() => RemoveAt(items, index)">✕</button>
+                        </div>
+                    </div>
+                }
+            }
+            <button class="secondary schema-add" @onclick="Add">+ @T("Ajouter", "Add")</button>
+        </details>
+        break;
+}
+
+@code {
+    /// <summary>The value's schema.</summary>
+    [Parameter, EditorRequired] public JsonObject Schema { get; set; } = [];
+    /// <summary>The object or list holding the value.</summary>
+    [Parameter, EditorRequired] public JsonNode Container { get; set; } = null!;
+    /// <summary>The property's name, when the container is an object.</summary>
+    [Parameter] public string? Key { get; set; }
+    /// <summary>The item's position, when the container is a list.</summary>
+    [Parameter] public int Index { get; set; }
+    [Parameter] public bool Required { get; set; }
+    [Parameter] public int Depth { get; set; }
+    /// <summary>Label of a list item (its number); the headline of an object item comes from its name or title.</summary>
+    [Parameter] public string? ItemTitle { get; set; }
+    [Parameter] public EventCallback Changed { get; set; }
+
+    private string? _rawText;
+    private string? _rawError;
+
+    /// <summary>Fields written on several lines.</summary>
+    private static readonly HashSet<string> LongTexts =
+    [
+        "description", "summary", "hook", "background", "notes", "secret", "goal", "success", "failure", "when", "rewards", "relation",
+    ];
+
+    private static readonly Dictionary<string, (string Fr, string En)> Labels = new()
+    {
+        ["id"] = ("Id", "Id"), ["language"] = ("Langue", "Language"), ["title"] = ("Titre", "Title"), ["summary"] = ("Résumé", "Summary"),
+        ["description"] = ("Description", "Description"), ["world"] = ("Monde", "World"), ["level"] = ("Niveau", "Level"),
+        ["hook"] = ("Accroche", "Hook"), ["background"] = ("Contexte secret", "Secret background"), ["quest"] = ("Quête", "Quest"),
+        ["goal"] = ("Objectif", "Goal"), ["npcs"] = ("PNJ", "NPCs"), ["name"] = ("Nom", "Name"), ["attitude"] = ("Attitude", "Attitude"),
+        ["secret"] = ("Secret (MJ)", "Secret (GM)"), ["scenes"] = ("Scènes", "Scenes"), ["notes"] = ("Notes du MJ", "GM notes"),
+        ["location"] = ("Lieu", "Place"), ["place"] = ("Lieu du monde (id)", "World place (id)"), ["checks"] = ("Tests prévus", "Planned checks"),
+        ["action"] = ("Action tentée", "Action attempted"), ["check"] = ("Jet", "Roll"), ["success"] = ("Réussite", "Success"),
+        ["failure"] = ("Échec", "Failure"), ["roll"] = ("Jet du moteur", "Engine roll"), ["distance"] = ("Distance", "Distance"),
+        ["clues"] = ("Indices", "Clues"), ["encounters"] = ("Rencontres", "Encounters"), ["foes"] = ("Adversaires", "Foes"),
+        ["creature"] = ("Créature", "Creature"), ["count"] = ("Nombre", "Count"), ["npc"] = ("PNJ (id)", "NPC (id)"),
+        ["rewards"] = ("Récompenses", "Rewards"), ["exits"] = ("Suites", "Exits"), ["scene"] = ("Scène (id)", "Scene (id)"),
+        ["when"] = ("Quand", "When"), ["locations"] = ("Lieux", "Places"), ["kind"] = ("Type", "Kind"), ["parent"] = ("Contenu dans (id)", "Inside (id)"),
+        ["links"] = ("Accès", "Ways"), ["to"] = ("Vers (id)", "To (id)"), ["travel"] = ("Trajet", "Travel"), ["factions"] = ("Factions", "Factions"),
+        ["status"] = ("État", "Status"), ["relations"] = ("Liens", "Ties"), ["relation"] = ("Lien", "Tie"), ["facts"] = ("Faits", "Facts"),
+        ["hookText"] = ("Accroche", "Hook"), ["start"] = ("Lieu de départ (id)", "Starting place (id)"), ["adventures"] = ("Aventures (ids)", "Adventures (ids)"),
+    };
+
+    private JsonNode? Value => Container switch
+    {
+        JsonObject obj => obj[Key!],
+        JsonArray array => array[Index],
+        _ => null,
+    };
+
+    private string Title => ItemTitle ?? (Key is not null && Labels.TryGetValue(Key, out var label) ? T(label.Fr, label.En) : Key ?? "");
+
+    private IReadOnlyList<string> Types => Schema["type"] switch
+    {
+        JsonValue value => [value.GetValue<string>()],
+        JsonArray array => [.. array.Select(t => t!.GetValue<string>())],
+        _ => [],
+    };
+
+    private bool Optional => !Required || Types.Contains("null");
+
+    private IReadOnlyList<string> Enum => Schema["enum"] is JsonArray values ? [.. values.Select(v => v!.GetValue<string>())] : [];
+
+    private string Kind => Enum.Count > 0 ? "enum"
+        : Types.FirstOrDefault(t => t != "null") is { } type ? type
+        : Schema["properties"] is not null ? "object"
+        : "string";
+
+    /// <summary>Fields shown first, in this order (the schema lists a derived type's own fields before its base's).</summary>
+    private static readonly string[] First = ["id", "language", "world", "title", "name", "summary"];
+
+    private IReadOnlyList<(string Key, JsonObject Schema)> Properties => Schema["properties"] is JsonObject properties
+        ? [.. properties.Select(p => (p.Key, p.Value as JsonObject ?? []))
+            .OrderBy(p => Array.IndexOf(First, p.Key) is >= 0 and var index ? index : First.Length)]
+        : [];
+
+    private HashSet<string> RequiredKeys => Schema["required"] is JsonArray keys ? [.. keys.Select(k => k!.GetValue<string>())] : [];
+
+    private JsonObject ItemSchema => Schema["items"] as JsonObject ?? new JsonObject { ["type"] = "string" };
+
+    /// <summary>"— Le port" for an item with a name, title, action or id.</summary>
+    private static string Headline(JsonObject obj) =>
+        new[] { "name", "title", "action", "description", "creature", "scene", "to", "id" }.Select(k => obj[k]).OfType<JsonValue>()
+            .Select(v => v.ToString()).FirstOrDefault(v => v.Length > 0) is { } text ? "— " + (text.Length > 60 ? text[..60] + "…" : text) : "";
+
+    /// <summary>A new value for a schema: an object with its required fields, an empty list, "", 0 or the first choice.</summary>
+    public static JsonNode? DefaultOf(JsonObject schema)
+    {
+        if (schema["default"] is JsonValue fallback)
+            return fallback.DeepClone();
+        if (schema["enum"] is JsonArray values && values.Count > 0)
+            return values[0]!.DeepClone();
+        var type = schema["type"] switch
+        {
+            JsonValue value => value.GetValue<string>(),
+            JsonArray array => array.Select(t => t!.GetValue<string>()).FirstOrDefault(t => t != "null"),
+            _ => schema["properties"] is not null ? "object" : "string",
+        };
+        switch (type)
+        {
+            case "object":
+                var obj = new JsonObject();
+                if (schema["properties"] is JsonObject properties && schema["required"] is JsonArray required)
+                {
+                    foreach (var key in required.Select(k => k!.GetValue<string>()))
+                        obj[key] = properties[key] is JsonObject property ? DefaultOf(property) : "";
+                }
+                return obj;
+            case "array":
+                return new JsonArray();
+            case "integer":
+            case "number":
+                return 0;
+            case "boolean":
+                return false;
+            default:
+                return "";
+        }
+    }
+
+    private Task Set(JsonNode? value)
+    {
+        switch (Container)
+        {
+            case JsonObject obj when value is null && Optional:
+                obj.Remove(Key!);
+                break;
+            case JsonObject obj:
+                obj[Key!] = value;
+                break;
+            case JsonArray array:
+                array[Index] = value;
+                break;
+        }
+        return Changed.InvokeAsync();
+    }
+
+    private Task SetText(string? text) => Set(string.IsNullOrEmpty(text) && Optional ? null : JsonValue.Create(text ?? ""));
+
+    private Task SetInteger(string? text) => Set(int.TryParse(text, out var number) ? JsonValue.Create(number) : Optional ? null : JsonValue.Create(0));
+
+    private Task SetRaw(string? text)
+    {
+        _rawText = text;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            _rawError = null;
+            _rawText = null;
+            return Set(null);
+        }
+        try
+        {
+            var node = JsonNode.Parse(text);
+            _rawError = null;
+            _rawText = null;
+            return Set(node);
+        }
+        catch (JsonException ex)
+        {
+            _rawError = T("JSON invalide : ", "Invalid JSON: ") + ex.Message;
+            return Task.CompletedTask;
+        }
+    }
+
+    private Task Add()
+    {
+        if (Value is not JsonArray items)
+        {
+            items = [];
+            if (Container is JsonObject obj)
+                obj[Key!] = items;
+        }
+        items.Add(DefaultOf(ItemSchema));
+        return Changed.InvokeAsync();
+    }
+
+    private Task RemoveAt(JsonArray items, int index)
+    {
+        items.RemoveAt(index);
+        return Changed.InvokeAsync();
+    }
+
+    private Task MoveUp(JsonArray items, int index)
+    {
+        var item = items[index];
+        items.RemoveAt(index);
+        items.Insert(index - 1, item);
+        return Changed.InvokeAsync();
+    }
+}

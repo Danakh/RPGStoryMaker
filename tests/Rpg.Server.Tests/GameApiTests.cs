@@ -273,6 +273,17 @@ public sealed class GameApiTests : IDisposable
         Assert.Equal("monde « willow-vale », niveau 1, 1 aventures, 0 lieux et 0 PNJ propres", saved.Summary);
         var mine = await _client.GetFromJsonAsync<PlayerContentListDto>(Content);
         Assert.Equal(new PlayerContentDto("campaign", "brigands", "Les brigands du val", "fr"), Assert.Single(mine!.Items));
+
+        // The form editor: the schema, the file, then a change checked with its list of changes.
+        var schema = await _client.GetFromJsonAsync<System.Text.Json.Nodes.JsonObject>($"{Content}/schema/campaign");
+        Assert.Equal("string", schema!["properties"]!["title"]!["type"]!.GetValue<string>());
+        var file = await _client.GetFromJsonAsync<ContentFileDto>($"{Content}/campaign/brigands");
+        Assert.Equal(("brigands", "fr"), (file!.Id, file.Language));
+        Assert.Contains("\"title\": \"Les brigands du val\"", file.Json);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.GetAsync($"{Content}/world/willow-vale")).StatusCode); // not the player's
+        var edited = await Read<ContentImportDto>(await _client.PostAsJsonAsync($"{Content}/import",
+            new ContentImportRequest(file.Json.Replace("Les brigands du val", "Les brigands du Val"), "campaign", "fr")));
+        Assert.Equal(["Champs modifiés : title"], edited.Changes);
         Assert.Contains((await _client.GetFromJsonAsync<List<CampaignSummaryDto>>("api/systems/srd-5.2.1/campaigns"))!, c => c.Id == "brigands");
 
         // The author model writes it: the first answer is corrected, nothing is saved yet.

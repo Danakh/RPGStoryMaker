@@ -65,9 +65,12 @@
             <textarea id="request" rows="3" @bind="_request"
                       placeholder="@(_revise is null ? T("Un archipel nordique, sombre, trois villes rivales…", "A grim northern archipelago, three rival towns…") : T("Ajoute cinq villages à la région du nord, avec un PNJ chacun…", "Add five villages to the northern region, with one NPC each…"))"></textarea>
         </div>
-        <div class="field">
-            <label><input type="checkbox" @bind="_example" /> @T("Inclure un exemple (consigne plus longue, résultat plus sûr)", "Include an example (longer instructions, safer result)")</label>
-        </div>
+        @if (_revise is null)
+        {
+            <div class="field">
+                <label><input type="checkbox" @bind="_example" /> @T("Inclure un exemple (consigne plus longue, résultat plus sûr)", "Include an example (longer instructions, safer result)")</label>
+            </div>
+        }
         <button @onclick="PromptAsync" disabled="@(_busy || (_revise is null && _kind == "campaign" && _worldId.Length == 0))">@T("Générer la consigne", "Generate the instructions")</button>
         <button class="secondary" @onclick="GenerateAsync" disabled="@(_busy || (_revise is null && _kind == "campaign" && _worldId.Length == 0))"
                 title="@T("Le modèle auteur (Outils) écrit le contenu ; ses erreurs lui sont renvoyées automatiquement.", "The author model (Tools) writes the content; its errors are sent back to it automatically.")">
@@ -167,7 +170,11 @@
             {
                 <p class="muted">@T("Aucun contenu à vous pour l’instant.", "No content of yours yet.")</p>
             }
-            <ul class="game-list">
+            <p class="muted">@T("Écrire sans chatbot, avec un formulaire : ", "Write without a chatbot, with a form: ")
+                <a href="@($"content/edit/world?system={_systemId}")">@T("un monde", "a world")</a>,
+                <a href="@($"content/edit/campaign?system={_systemId}")">@T("une campagne", "a campaign")</a>,
+                <a href="@($"content/edit/adventure?system={_systemId}")">@T("une aventure", "an adventure")</a></p>
+            <ul class="game-list content-list">
                 @foreach (var item in _content.Items)
                 {
                     <li>
@@ -179,7 +186,8 @@
                         }
                         else
                         {
-                            <button class="secondary" @onclick="() => Revise(item)">@T("Modifier", "Change")</button>
+                            <a class="button secondary" href="@($"content/edit/{item.Kind}/{item.Id}?system={_systemId}")">@T("Éditer", "Edit")</a>
+                            <button class="secondary" @onclick="() => Revise(item)" title="@T("Faire modifier par un chatbot ou le modèle auteur", "Have a chatbot or the author model change it")">@T("Modifier avec un chatbot", "Change with a chatbot")</button>
                             <button class="secondary" @onclick="() => _confirmDelete = Key(item)">@T("Supprimer", "Delete")</button>
                         }
                     </li>

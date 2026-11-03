@@ -114,6 +114,9 @@ public sealed record ContentGenerationDto(string Text, int Attempts, ContentImpo
 /// <param name="Kind">"world", "campaign" or "adventure".</param>
 public sealed record PlayerContentDto(string Kind, string Id, string Title, string Language);
 
+/// <summary>A piece of the player's content as written in its file (texts as plain strings), for the form editor.</summary>
+public sealed record ContentFileDto(string Kind, string Id, string Language, string Json);
+
 /// <param name="Rejected">Player files that could not be loaded, with the reason.</param>
 public sealed record PlayerContentListDto(IReadOnlyList<PlayerContentDto> Items, IReadOnlyList<string> Rejected);
 

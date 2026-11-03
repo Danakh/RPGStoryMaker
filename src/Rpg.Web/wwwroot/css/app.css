@@ -702,3 +702,75 @@ fieldset.plain {
     fieldset.plain:disabled {
         opacity: 0.5;
     }
+
+/* --- Content form editor (SchemaField) --- */
+
+a.button {
+    display: inline-block;
+    padding: 0.4rem 0.9rem;
+    border-radius: 0.3rem;
+    text-decoration: none;
+}
+
+    a.button.secondary {
+        color: var(--accent);
+        border: 1px solid var(--accent);
+    }
+
+.schema-object {
+    border-left: 2px solid var(--border);
+    padding: 0.2rem 0 0.2rem 0.75rem;
+    margin: 0.4rem 0;
+}
+
+    .schema-object > summary {
+        cursor: pointer;
+        font-weight: 600;
+        margin-bottom: 0.4rem;
+    }
+
+.schema-item {
+    display: flex;
+    gap: 0.5rem;
+    align-items: flex-start;
+}
+
+    .schema-item > :first-child {
+        flex: 1;
+        min-width: 0;
+    }
+
+.schema-item-actions {
+    display: flex;
+    gap: 0.25rem;
+    padding-top: 1.3rem;
+}
+
+    .schema-item-actions button {
+        padding: 0.1rem 0.5rem;
+    }
+
+.schema-add {
+    margin: 0.2rem 0 0.5rem;
+}
+
+.mono {
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 0.85rem;
+}
+
+.editor-actions {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    margin: 1rem 0;
+}
+
+/* The player's content: title on its own line, actions below. */
+.content-list li {
+    flex-wrap: wrap;
+}
+
+    .content-list li > span:first-child {
+        flex-basis: 100%;
+    }

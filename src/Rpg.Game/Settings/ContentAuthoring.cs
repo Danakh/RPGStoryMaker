@@ -138,7 +138,8 @@ public static class ContentAuthoring
     public static JsonNode Schema(ContentKind kind)
     {
         var options = new JsonSerializerOptions(ImportJsonOptions) { TypeInfoResolver = new DefaultJsonTypeInfoResolver() };
-        return options.GetJsonSchemaAsNode(ContentKinds.TypeOf(kind), new JsonSchemaExporterOptions
+        var type = ContentKinds.TypeOf(kind);
+        return Complete(options.GetJsonSchemaAsNode(type, new JsonSchemaExporterOptions
         {
             TreatNullObliviousAsNonNullable = true,
             TransformSchemaNode = (context, node) =>
@@ -152,7 +153,42 @@ public static class ContentAuthoring
                     return new JsonObject { ["type"] = "object" };
                 return node;
             },
-        });
+        }), type, options);
+    }
+
+    /// <summary>
+    /// Fills what the exporter leaves out (it skips the transformation for optional constructor parameters and for the items
+    /// of text lists, leaving "true" or { "default": null }): texts become strings, planned rolls objects, by walking the
+    /// schema along the .NET types.
+    /// </summary>
+    private static JsonNode Complete(JsonNode? node, Type type, JsonSerializerOptions options)
+    {
+        type = Nullable.GetUnderlyingType(type) ?? type;
+        var schema = node as JsonObject ?? [];
+        bool optional = schema.ContainsKey("default") && schema["default"] is null;
+        if (type == typeof(LocalizedText) || type == typeof(JsonElement))
+        {
+            if (!schema.ContainsKey("type"))
+            {
+                var name = type == typeof(LocalizedText) ? "string" : "object";
+                schema["type"] = optional ? new JsonArray(name, "null") : name;
+            }
+            return schema;
+        }
+        if (type != typeof(string) && type.GetInterfaces().Append(type).FirstOrDefault(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IEnumerable<>)) is { } enumerable)
+        {
+            schema["items"] = Complete(schema["items"], enumerable.GetGenericArguments()[0], options);
+            return schema;
+        }
+        if (schema["properties"] is JsonObject properties)
+        {
+            foreach (var property in options.GetTypeInfo(type).Properties)
+            {
+                if (properties.ContainsKey(property.Name))
+                    properties[property.Name] = Complete(properties[property.Name]?.DeepClone(), property.PropertyType, options);
+            }
+        }
+        return schema;
     }
 
     /// <summary>The complete instructions for a chatbot, in the request's language.</summary>
@@ -293,7 +329,7 @@ public static class ContentAuthoring
         }
         catch (JsonException ex)
         {
-            return Failed(kind, language, $"Invalid JSON: {ex.Message}");
+            return Failed(kind, language, $"Invalid JSON: {ex.Message}" + (ex.Path is { Length: > 0 } path && !ex.Message.Contains(path, StringComparison.Ordinal) ? $" (at {path})" : ""));
         }
         if (content is null)
             return Failed(kind, language, "Empty content.");

@@ -119,6 +119,27 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
 
     public void DeleteContent(string systemId, string kind, string id) => Library(systemId).Delete(Kind(kind), id);
 
+    /// <summary>JSON schema of a kind of content (texts as plain strings), for the form editor.</summary>
+    public static string ContentSchema(string kind) => ContentAuthoring.Schema(Kind(kind)).ToJsonString();
+
+    /// <summary>One of the player's own pieces of content as written in its file.</summary>
+    public ContentFileDto ContentFile(string systemId, string kind, string id)
+    {
+        var library = Library(systemId);
+        var contentKind = Kind(kind);
+        var entry = library.PlayerContent.FirstOrDefault(c => c.Kind == contentKind && c.Id == id);
+        if (entry.Id is null)
+            throw new LocalizedException($"Aucun contenu à vous avec l'id « {id} ».", $"No content of yours with the id \"{id}\".");
+        object content = contentKind switch
+        {
+            ContentKind.World => library.FindWorld(id),
+            ContentKind.Campaign => library.FindCampaign(id),
+            _ => library.FindAdventure(id),
+        };
+        return new ContentFileDto(kind, id, entry.Language.Code(),
+            System.Text.Json.JsonSerializer.Serialize(content, content.GetType(), Rpg.Game.Adventures.Adventure.PlayerJsonOptions));
+    }
+
     private static ContentKind Kind(string text) => ContentKinds.TryParse(text, out var kind)
         ? kind
         : throw new LocalizedException($"Type de contenu inconnu : {text}.", $"Unknown content type: {text}.");

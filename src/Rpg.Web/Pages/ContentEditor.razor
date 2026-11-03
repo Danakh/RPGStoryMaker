@@ -1,0 +1,160 @@
+@page "/content/edit/{Kind}"
+@page "/content/edit/{Kind}/{Id}"
+@using System.Text.Json.Nodes
+@inherits LocalizedComponent
+@inject ApiClient Api
+
+<PageTitle>RPG Solo — @T("Éditer", "Edit")</PageTitle>
+
+<section class="panel">
+    <h2>@(Id is null ? T($"Nouveau contenu : {KindName}", $"New content: {KindName}") : T($"Éditer : {KindName} « {Id} »", $"Edit: {KindName} \"{Id}\""))</h2>
+    <p class="muted">
+        @T("Modifiez les champs puis « Vérifier » : le jeu contrôle le contenu comme pour un chatbot et liste les changements avant d’enregistrer. Les ids servent de références (lieu d’un PNJ, suites d’une scène…) : changez-les avec prudence.",
+           "Change the fields then \"Check\": the game checks the content as for a chatbot and lists the changes before saving. Ids are used as references (an NPC's place, a scene's exits…): change them with care.")
+        <a href="content">@T("Retour", "Back")</a>
+    </p>
+    @if (_error is not null)
+    {
+        <p class="error">@_error</p>
+    }
+    @if (_root is not null && _schema is not null)
+    {
+        <SchemaField Schema="_schema" Container="_holder" Key="content" Required="true" Changed="OnChanged" ItemTitle="@KindName" />
+
+        <div class="editor-actions">
+            <button @onclick="() => CheckAsync(save: false)" disabled="@_busy">@T("Vérifier", "Check")</button>
+            <label><input type="checkbox" @bind="_showJson" /> JSON</label>
+        </div>
+        @if (_showJson)
+        {
+            <textarea rows="12" class="mono" readonly>@_root.ToJsonString(Indented)</textarea>
+        }
+        @if (_import is { } import)
+        {
+            @if (import.Saved)
+            {
+                <p>✔ @T($"Enregistré : {import.Title} ({import.Id}).", $"Saved: {import.Title} ({import.Id}).")</p>
+            }
+            else if (import.Valid)
+            {
+                <p>✔ @T($"Valide : {import.Title} ({import.Id})", $"Valid: {import.Title} ({import.Id})") — <span class="muted">@import.Summary</span></p>
+                @if (import.Changes is { Count: > 0 } changes)
+                {
+                    <ul>
+                        @foreach (var change in changes)
+                        {
+                            <li class="@(change.Contains('⚠') ? "error" : "")">@change</li>
+                        }
+                    </ul>
+                }
+                else if (import.Replaces)
+                {
+                    <p class="muted">@T("Aucun changement.", "No change.")</p>
+                }
+                <button @onclick="() => CheckAsync(save: true)" disabled="@_busy">@(import.Replaces ? T("Enregistrer (remplace)", "Save (replaces)") : T("Enregistrer", "Save"))</button>
+            }
+            else
+            {
+                <p class="error">@T("À corriger :", "To fix:")</p>
+                <ul>
+                    @foreach (var problem in import.Errors)
+                    {
+                        <li>@problem</li>
+                    }
+                </ul>
+            }
+        }
+    }
+    else if (_error is null)
+    {
+        <p class="muted">@T("Chargement…", "Loading…")</p>
+    }
+</section>
+
+@code {
+    [Parameter] public string Kind { get; set; } = "world";
+    [Parameter] public string? Id { get; set; }
+    [SupplyParameterFromQuery(Name = "system")] public string? SystemParameter { get; set; }
+
+    private static readonly System.Text.Json.JsonSerializerOptions Indented = new() { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    private string _systemId = "";
+    private JsonObject? _schema;
+    /// <summary>The content, held as the "content" property of <see cref="_holder"/> so that the root field can replace it.</summary>
+    private JsonObject _holder = [];
+    private JsonObject? _root => _holder["content"] as JsonObject;
+    private string _language = "fr";
+    private ContentImportDto? _import;
+    private bool _showJson;
+    private bool _busy;
+    private string? _error;
+
+    private string KindName => Kind switch
+    {
+        "world" => T("monde", "world"),
+        "campaign" => T("campagne", "campaign"),
+        _ => T("aventure", "adventure"),
+    };
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _error = null;
+        _import = null;
+        try
+        {
+            if (SystemParameter is { Length: > 0 })
+                _systemId = SystemParameter;
+            else
+            {
+                var systems = await Api.GetAsync<List<RuleSystemDto>>("api/systems");
+                _systemId = (systems.FirstOrDefault(s => s.IsDefault) ?? systems.FirstOrDefault())?.Id ?? "";
+            }
+            _schema = await Api.GetAsync<JsonObject>($"api/systems/{_systemId}/content/schema/{Kind}");
+            if (Id is null)
+            {
+                _language = L.Current.Code();
+                var blank = SchemaField.DefaultOf(_schema) as JsonObject ?? [];
+                blank["language"] = _language;
+                _holder = new JsonObject { ["content"] = blank };
+            }
+            else
+            {
+                var file = await Api.GetAsync<ContentFileDto>($"api/systems/{_systemId}/content/{Kind}/{Id}");
+                _language = file.Language;
+                _holder = new JsonObject { ["content"] = JsonNode.Parse(file.Json) };
+            }
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private void OnChanged()
+    {
+        // The form changed: the last check no longer applies.
+        _import = null;
+        StateHasChanged();
+    }
+
+    private async Task CheckAsync(bool save)
+    {
+        if (_root is null)
+            return;
+        _busy = true;
+        _error = null;
+        try
+        {
+            _import = await Api.PostAsync<ContentImportDto>(save ? $"api/systems/{_systemId}/content" : $"api/systems/{_systemId}/content/import",
+                new ContentImportRequest(_root.ToJsonString(), Kind, _root["language"]?.ToString() is { } language && language is "en" or "fr" ? language : _language));
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}
