@@ -24,6 +24,55 @@ public class AdventureContentTests
             Assert.Empty(adventure.Validate(Rules));
     }
 
+    [Fact]
+    public void ShippedWorldsAndCampaigns_AreValid()
+    {
+        var world = Assert.Single(Rules.Worlds, w => w.Id == "willow-vale");
+        var campaign = Assert.Single(Rules.Campaigns, c => c.Id == "willow-vale-chronicles");
+        Assert.Empty(world.Validate(Rules));
+        Assert.Empty(campaign.Validate(world, id => Rules.Adventures.FirstOrDefault(a => a.Id == id), Rules));
+        Assert.Contains("willowford-shrine", campaign.Adventures);
+    }
+
+    /// <summary>The adventure's places are the world's (same names): the GM's change_location lands on the world's place.</summary>
+    [Fact]
+    public void CampaignAdventures_UseTheWorldsPlaces()
+    {
+        foreach (var campaign in Rules.Campaigns)
+        {
+            var world = Rules.Worlds.Single(w => w.Id == campaign.World);
+            foreach (var adventure in campaign.Adventures.Select(id => Rules.Adventures.Single(a => a.Id == id)))
+            {
+                foreach (var language in new[] { Language.French, Language.English })
+                {
+                    foreach (var location in adventure.Scenes.Select(s => s.Location).OfType<Rpg.Game.Adventures.AdventureLocation>())
+                        Assert.Contains(world.Locations, l => WorldState.SameName(l.Name[language], location.Name[language]));
+                    // The adventure's NPCs are not duplicated in the world.
+                    foreach (var npc in adventure.Npcs)
+                        Assert.DoesNotContain(world.Npcs, n => WorldState.SameName(n.Name[language], npc.Name[language]));
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public void ACampaignGame_StartsAtTheCampaignsPlace()
+    {
+        var library = new Rpg.Game.Settings.SettingLibrary(Rules, Path.Combine(Path.GetTempPath(), "rpg-no-saves-" + Guid.NewGuid().ToString("N")));
+        var (setting, adventure) = library.Setup(null, "willow-vale-chronicles", null);
+
+        var session = GameSession.Create("g", "G", Rules, Rules.CreateCharacter(Pip()), Language.English, 1, adventure: adventure, setting: setting);
+
+        Assert.Equal("Leaning Willow Inn", session.World.CurrentLocation!.Name);
+        Assert.Equal("willowford-shrine", session.Adventure!.AdventureId);
+        Assert.Contains(session.World.Quests, q => q.Title == "Find Toby");
+        var prompt = GmPrompts.System(session, Rules, Rules.CreateCharacter(Pip()), [.. WorldActions.Definitions(Language.English), .. Rules.Actions(Language.English)],
+            Rules.Adventures.Single(a => a.Id == "willowford-shrine"));
+        Assert.Contains("## Setting: Willow Vale", prompt);
+        Assert.Contains("Located in: Willowford > Willow Vale", prompt);
+        Assert.Contains("Pell the Peddler", prompt);
+    }
+
     /// <summary>Every planned roll is a valid action of the system, in both languages of the game.</summary>
     [Fact]
     public void PlannedRolls_AreValidActions()

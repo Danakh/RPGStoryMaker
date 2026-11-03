@@ -28,6 +28,10 @@ public sealed class FakeRules : IGameRules
 
     public IReadOnlyList<Adventure> Adventures { get; init; } = [];
 
+    public IReadOnlyList<Rpg.Game.Settings.WorldDefinition> Worlds { get; init; } = [];
+
+    public IReadOnlyList<Rpg.Game.Settings.CampaignDefinition> Campaigns { get; init; } = [];
+
     /// <summary>Optional "purse" decision field: "rien" / "bourse" (= gain_gold 5).</summary>
     public bool WithPurseDecision { get; init; }
 

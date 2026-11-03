@@ -1,37 +1,52 @@
+using System.Text.Json;
 using Rpg.Game.Adventures;
 using Rpg.Game.Rules;
+using Rpg.Game.Settings;
 
 namespace Rpg.Systems.Srd521.Content;
 
-/// <summary>Loads the adventures embedded in this assembly (Content/Adventures/*.json) and validates them against the rules.</summary>
+/// <summary>
+/// Loads the adventures, worlds and campaigns embedded in this assembly (Content/Adventures, Content/Worlds,
+/// Content/Campaigns) and validates them against the rules. Shipped content is bilingual.
+/// </summary>
 public static class AdventureLoader
 {
-    private const string Prefix = "Rpg.Systems.Srd521.Adventures.";
+    public static IReadOnlyList<Adventure> LoadEmbedded(IGameRules rules) =>
+        Load<Adventure>("Adventures", a => a.Id, a => a.Language is null ? a.Validate(rules) : [$"{a.Id}: shipped content must be bilingual (no \"language\")."]);
 
-    public static IReadOnlyList<Adventure> LoadEmbedded(IGameRules rules)
+    public static IReadOnlyList<WorldDefinition> LoadWorlds(IGameRules rules) =>
+        Load<WorldDefinition>("Worlds", w => w.Id, w => w.Language is null ? w.Validate(rules) : [$"{w.Id}: shipped content must be bilingual (no \"language\")."]);
+
+    public static IReadOnlyList<CampaignDefinition> LoadCampaigns(IGameRules rules) =>
+        Load<CampaignDefinition>("Campaigns", c => c.Id, c => c.Language is null
+            ? c.Validate(rules.Worlds.FirstOrDefault(w => w.Id == c.World), id => rules.Adventures.FirstOrDefault(a => a.Id == id), rules)
+            : [$"{c.Id}: shipped content must be bilingual (no \"language\")."]);
+
+    private static IReadOnlyList<T> Load<T>(string folder, Func<T, string> id, Func<T, IReadOnlyList<string>> validate)
     {
+        var prefix = $"Rpg.Systems.Srd521.{folder}.";
         var assembly = typeof(AdventureLoader).Assembly;
-        var adventures = new List<Adventure>();
+        var items = new List<T>();
         var errors = new List<string>();
-        foreach (var name in assembly.GetManifestResourceNames().Where(n => n.StartsWith(Prefix, StringComparison.Ordinal)).Order(StringComparer.Ordinal))
+        foreach (var name in assembly.GetManifestResourceNames().Where(n => n.StartsWith(prefix, StringComparison.Ordinal)).Order(StringComparer.Ordinal))
         {
             using var stream = assembly.GetManifestResourceStream(name)!;
-            Adventure adventure;
+            T item;
             try
             {
-                adventure = Adventure.Parse(stream);
+                item = JsonSerializer.Deserialize<T>(stream, Adventure.JsonOptions) ?? throw new InvalidDataException("Empty file.");
             }
-            catch (Exception ex) when (ex is System.Text.Json.JsonException or InvalidDataException)
+            catch (Exception ex) when (ex is JsonException or InvalidDataException)
             {
-                throw new InvalidDataException($"{name[Prefix.Length..]}: {ex.Message}", ex);
+                throw new InvalidDataException($"{name[prefix.Length..]}: {ex.Message}", ex);
             }
-            errors.AddRange(adventure.Validate(rules));
-            adventures.Add(adventure);
+            errors.AddRange(validate(item));
+            items.Add(item);
         }
-        foreach (var id in adventures.GroupBy(a => a.Id).Where(g => g.Count() > 1).Select(g => g.Key))
-            errors.Add($"Duplicate adventure id \"{id}\".");
+        foreach (var duplicate in items.GroupBy(id).Where(g => g.Count() > 1).Select(g => g.Key))
+            errors.Add($"Duplicate id \"{duplicate}\".");
         if (errors.Count > 0)
-            throw new InvalidDataException("Invalid adventures:\n- " + string.Join("\n- ", errors));
-        return adventures;
+            throw new InvalidDataException($"Invalid {folder.ToLowerInvariant()}:\n- " + string.Join("\n- ", errors));
+        return items;
     }
 }

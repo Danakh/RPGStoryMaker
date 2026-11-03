@@ -1,0 +1,21 @@
+// Première campagne livrée : le Val des Saules, en commençant par l'aventure « willowford-shrine ».
+{
+  "id": "willow-vale-chronicles",
+  "world": "willow-vale",
+  "title": { "fr": "Chroniques du Val des Saules", "en": "Willow Vale Chronicles" },
+  "summary": {
+    "fr": "Les vieux sanctuaires de Mélisse se réveillent un à un. Une campagne pour un personnage de niveau 1, qui commence au Gué-aux-Saules.",
+    "en": "Melissa's old shrines are waking one by one. A campaign for a level 1 character, starting in Willowford."
+  },
+  "level": 1,
+  "start": "leaning-willow-inn",
+  "hook": {
+    "fr": "Le personnage voyage dans le val et fait halte au Gué-aux-Saules, à l'auberge du Saule Penché.",
+    "en": "The character is traveling through the vale and stops in Willowford, at the Leaning Willow Inn."
+  },
+  "background": {
+    "fr": "Des pilleurs fouillent les sanctuaires scellés de Mélisse pour revendre leurs objets anciens ; en emportant les calices d'argent, ils réveillent les morts des cryptes. Le colporteur Pell sert d'intermédiaire sans savoir ce qu'il provoque.",
+    "en": "Looters are searching Melissa's sealed shrines to sell their old objects; by taking the silver chalices, they wake the dead of the crypts. Pell the peddler acts as a go-between without knowing what he causes."
+  },
+  "adventures": ["willowford-shrine"]
+}

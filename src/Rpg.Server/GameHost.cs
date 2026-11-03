@@ -4,6 +4,7 @@ using Rpg.Contracts;
 using Rpg.Game;
 using Rpg.Game.Adventures;
 using Rpg.Game.Rules;
+using Rpg.Game.Settings;
 using Rpg.Localization;
 
 namespace Rpg.Server;
@@ -57,14 +58,27 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
         return new CharacterSummaryDto(created.Id, created.Name, created.Summary[l]);
     }
 
+    /// <summary>The system's worlds, campaigns and adventures, then the player's own (in the system's saves directory).</summary>
+    public SettingLibrary Library(string systemId) => new(Rules(systemId), SystemDirectory(systemId));
+
     public IReadOnlyList<AdventureSummaryDto> Adventures(string systemId, Language l) =>
-        Rules(systemId).Adventures
-            .Select(a => new AdventureSummaryDto(a.Id, a.Title[l], a.Summary[l], a.Level, a.Scenes.Count))
+        Library(systemId).Adventures
+            .Select(a => new AdventureSummaryDto(a.Id, a.Title[l], a.Summary[l], a.Level, a.Scenes.Count, a.Language?.Code()))
             .ToList();
 
-    private static Adventure FindAdventure(IGameRules gameRules, string id) =>
-        gameRules.Adventures.FirstOrDefault(a => a.Id == id)
-        ?? throw new LocalizedException($"Aventure inconnue : « {id} ».", $"Unknown adventure: \"{id}\".");
+    public IReadOnlyList<WorldSummaryDto> Worlds(string systemId, Language l) =>
+        Library(systemId).Worlds
+            .Select(w => new WorldSummaryDto(w.Id, w.Title[l], w.Summary[l], w.Language?.Code(), w.Locations.Count, w.Npcs.Count))
+            .ToList();
+
+    public IReadOnlyList<CampaignSummaryDto> Campaigns(string systemId, Language l)
+    {
+        var library = Library(systemId);
+        return library.Campaigns
+            .Select(c => new CampaignSummaryDto(c.Id, c.Title[l], c.Summary[l], c.World, library.FindWorld(c.World).Title[l], c.Level, c.Language?.Code(),
+                [.. c.Adventures.Select(a => library.FindAdventure(a).Title[l])]))
+            .ToList();
+    }
 
     public IReadOnlyList<GameSummaryDto> List(string systemId)
     {
@@ -73,7 +87,10 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
         return games.List()
             .Select(g => new GameSummaryDto(g.Id, g.Title, g.Language.Code(), g.Turn, g.Story.SceneCount, g.World.CurrentLocation?.Name,
                 File.GetLastWriteTimeUtc(Path.Combine(games.Directory, g.Id + ".json")),
-                g.Adventure is { } progress ? adventures.FirstOrDefault(a => a.Id == progress.AdventureId)?.Title[g.Language] : null))
+                g.Adventure is { } progress
+                    ? (g.Setting?.FindAdventure(progress.AdventureId) ?? adventures.FirstOrDefault(a => a.Id == progress.AdventureId))?.Title[g.Language]
+                    : null,
+                g.Setting?.Campaign?.Title[g.Language]))
             .OrderByDescending(g => g.LastPlayed)
             .ToList();
     }
@@ -85,11 +102,13 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
         var language = request.Language is null ? requestLanguage
             : Languages.TryParse(request.Language, out var parsed) ? parsed
             : throw new LocalizedException($"Langue inconnue : {request.Language}.", $"Unknown language: {request.Language}.");
-        var adventure = string.IsNullOrWhiteSpace(request.AdventureId) ? null : FindAdventure(gameRules, request.AdventureId);
-        var title = string.IsNullOrWhiteSpace(request.Title) ? adventure?.Title[language] ?? character.Name : request.Title.Trim();
+        var (setting, adventure) = Library(systemId).Setup(request.WorldId, request.CampaignId, request.AdventureId);
+        var title = string.IsNullOrWhiteSpace(request.Title)
+            ? setting?.Campaign?.Title[language] ?? adventure?.Title[language] ?? setting?.Adventures.FirstOrDefault()?.Title[language] ?? character.Name
+            : request.Title.Trim();
         var games = Games(systemId);
         var session = GameSession.Create(games.NewId(title), title, gameRules, character, language,
-            request.Seed ?? (ulong)Random.Shared.NextInt64(), string.IsNullOrWhiteSpace(request.Premise) ? null : request.Premise.Trim(), adventure);
+            request.Seed ?? (ulong)Random.Shared.NextInt64(), string.IsNullOrWhiteSpace(request.Premise) ? null : request.Premise.Trim(), adventure, setting);
         games.Save(session);
         return State(Engine(session, gameRules), requestLanguage);
     }

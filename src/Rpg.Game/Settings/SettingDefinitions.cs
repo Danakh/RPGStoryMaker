@@ -1,0 +1,306 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
+using Rpg.Game.Adventures;
+using Rpg.Game.Rules;
+using Rpg.Game.World;
+using Rpg.Localization;
+
+namespace Rpg.Game.Settings;
+
+// Frozen content of the "setting" levels above the written adventures (the book bought in a shop, or written by the
+// player with an assistant and saved): a world, and campaigns played in a world. A game copies them (GameSetting) and
+// keeps their changing state in its WorldState. Worlds and campaigns belong to a rule system: their NPCs may have the
+// system's statistics (Creature). Content shipped with a system is bilingual; content written by players has one
+// language (Language), its texts being plain JSON strings.
+
+/// <summary>Kind of a place, from the largest to the smallest; used to describe the hierarchy to the GM.</summary>
+public enum LocationKind
+{
+    Other,
+    Region,
+    Settlement,
+    District,
+    Building,
+    Route,
+    Site,
+}
+
+/// <summary>A place of a world or a campaign.</summary>
+public sealed record SettingLocation
+{
+    public required string Id { get; init; }
+    public required LocalizedText Name { get; init; }
+    public required LocalizedText Description { get; init; }
+    public LocationKind Kind { get; init; }
+    /// <summary>Id of the place containing this one (building → district → town → region).</summary>
+    public string? Parent { get; init; }
+    /// <summary>Places directly reachable from this one (both ways).</summary>
+    public IReadOnlyList<SettingLink> Links { get; init; } = [];
+    /// <summary>For the GM only: what is hidden here.</summary>
+    public LocalizedText? Secret { get; init; }
+}
+
+/// <param name="To">Id of the other place.</param>
+/// <param name="Travel">Narrative travel time and means ("half a day on foot", "two days by boat").</param>
+public sealed record SettingLink(string To, LocalizedText Travel);
+
+public sealed record SettingFaction
+{
+    public required string Id { get; init; }
+    public required LocalizedText Name { get; init; }
+    public required LocalizedText Description { get; init; }
+    public LocalizedText? Secret { get; init; }
+}
+
+/// <summary>A nonplayer character of a world or a campaign.</summary>
+public sealed record SettingNpc
+{
+    public required string Id { get; init; }
+    /// <summary>Exact name the GM uses, per language.</summary>
+    public required LocalizedText Name { get; init; }
+    public required LocalizedText Description { get; init; }
+    public NpcAttitude Attitude { get; init; } = NpcAttitude.Indifferent;
+    public NpcStatus Status { get; init; } = NpcStatus.Alive;
+    /// <summary>Id of the place where the NPC is usually found.</summary>
+    public string? Location { get; init; }
+    public IReadOnlyList<string> Factions { get; init; } = [];
+    /// <summary>For the GM only: what the NPC knows or hides.</summary>
+    public LocalizedText? Secret { get; init; }
+    /// <summary>Id of a creature of the rule system giving the NPC's statistics (checked by <see cref="IGameRules.ValidateFoe"/>).</summary>
+    public string? Creature { get; init; }
+}
+
+/// <summary>Entities shared by worlds and campaigns.</summary>
+public abstract record SettingLayer
+{
+    public required string Id { get; init; }
+    /// <summary>Language of content written by a player (texts are plain strings); null for bilingual content shipped with a system.</summary>
+    [JsonConverter(typeof(LanguageCodeJsonConverter))]
+    public Language? Language { get; init; }
+    public required LocalizedText Title { get; init; }
+    /// <summary>Pitch shown to the player when choosing (no spoilers).</summary>
+    public required LocalizedText Summary { get; init; }
+    public IReadOnlyList<SettingLocation> Locations { get; init; } = [];
+    public IReadOnlyList<SettingFaction> Factions { get; init; } = [];
+    public IReadOnlyList<SettingNpc> Npcs { get; init; } = [];
+    /// <summary>Canon facts the GM must stay consistent with.</summary>
+    public IReadOnlyList<LocalizedText> Facts { get; init; } = [];
+
+    /// <summary>The content can be played in <paramref name="language"/> (bilingual, or written in it).</summary>
+    public bool Supports(Language language) => Language is null || Language == language;
+
+    protected void ValidateLayer(string kind, List<string> errors)
+    {
+        if (!SettingIds.IsSlug(Id))
+            errors.Add($"{kind} id \"{Id}\" must be a lowercase slug (letters, digits, hyphens).");
+        foreach (var (ids, what) in new[] { (Locations.Select(x => x.Id), "place"), (Factions.Select(x => x.Id), "faction"), (Npcs.Select(x => x.Id), "NPC") })
+        {
+            foreach (var id in ids.Where(i => !SettingIds.IsSlug(i)))
+                errors.Add($"{Id}: {what} id \"{id}\" must be a lowercase slug.");
+            foreach (var id in ids.GroupBy(i => i).Where(g => g.Count() > 1).Select(g => g.Key))
+                errors.Add($"{Id}: duplicate {what} id \"{id}\".");
+        }
+    }
+}
+
+/// <summary>A world: geography, peoples, factions, history, notable NPCs. Campaigns are played in a world.</summary>
+public sealed record WorldDefinition : SettingLayer
+{
+    /// <summary>For the GM: tone, themes, history, how magic and gods work… Sent with every prompt: keep it short.</summary>
+    public required LocalizedText Description { get; init; }
+
+    /// <summary>Errors (developer-facing, in English): ids, references, the system's creatures.</summary>
+    public IReadOnlyList<string> Validate(IGameRules? rules = null)
+    {
+        var errors = new List<string>();
+        ValidateLayer("World", errors);
+        errors.AddRange(new ResolvedSetting(this, null).Validate(rules));
+        return errors;
+    }
+}
+
+/// <summary>
+/// A campaign: a world, the campaign's own places, factions and NPCs (an entity with the id of one of the world's
+/// replaces it: the reeve was replaced, the town is in ruins) and the adventures played in it, in order.
+/// </summary>
+public sealed record CampaignDefinition : SettingLayer
+{
+    /// <summary>Id of the world.</summary>
+    public required string World { get; init; }
+    /// <summary>Character level the campaign starts at.</summary>
+    public int Level { get; init; } = 1;
+    /// <summary>For the GM: how the campaign starts and why the character gets involved.</summary>
+    public LocalizedText? Hook { get; init; }
+    /// <summary>For the GM only: the truth behind the campaign, revealed through play.</summary>
+    public LocalizedText? Background { get; init; }
+    /// <summary>Id of the starting place (a place of the campaign or its world).</summary>
+    public string? Start { get; init; }
+    /// <summary>Ids of the adventures of the campaign, in the order they are played (none: free play in the world).</summary>
+    public IReadOnlyList<string> Adventures { get; init; } = [];
+
+    /// <param name="world">The campaign's world (<see cref="World"/>).</param>
+    /// <param name="adventures">Finds an adventure by id (system's and player's), null when unknown.</param>
+    public IReadOnlyList<string> Validate(WorldDefinition? world, Func<string, Adventure?> adventures, IGameRules? rules = null)
+    {
+        var errors = new List<string>();
+        ValidateLayer("Campaign", errors);
+        if (Level is < 1 or > 20)
+            errors.Add($"{Id}: level {Level} must be between 1 and 20.");
+        if (world is null)
+        {
+            errors.Add($"{Id}: unknown world \"{World}\".");
+            return errors;
+        }
+        if (world.Id != World)
+            errors.Add($"{Id}: world \"{world.Id}\" given instead of \"{World}\".");
+        if (world.Language is { } worldLanguage && Language != worldLanguage)
+            errors.Add($"{Id}: the world \"{World}\" is written in {worldLanguage.Code()} only.");
+        var setting = new ResolvedSetting(world, this);
+        errors.AddRange(setting.Validate(rules));
+        if (Start is not null && setting.FindLocation(Start) is null)
+            errors.Add($"{Id}: unknown starting place \"{Start}\".");
+        foreach (var id in Adventures.GroupBy(a => a).Where(g => g.Count() > 1).Select(g => g.Key))
+            errors.Add($"{Id}: adventure \"{id}\" listed twice.");
+        foreach (var id in Adventures.Distinct())
+        {
+            if (adventures(id) is not { } adventure)
+                errors.Add($"{Id}: unknown adventure \"{id}\".");
+            else if (adventure.Language is { } adventureLanguage && Language != adventureLanguage)
+                errors.Add($"{Id}: the adventure \"{id}\" is written in {adventureLanguage.Code()} only.");
+        }
+        return errors;
+    }
+}
+
+/// <summary>A world with a campaign's changes applied: what a game starts from.</summary>
+public sealed class ResolvedSetting
+{
+    public ResolvedSetting(WorldDefinition world, CampaignDefinition? campaign)
+    {
+        World = world;
+        Campaign = campaign;
+        Locations = Merge(world.Locations, campaign?.Locations, l => l.Id);
+        Factions = Merge(world.Factions, campaign?.Factions, f => f.Id);
+        Npcs = Merge(world.Npcs, campaign?.Npcs, n => n.Id);
+        Facts = [.. world.Facts, .. campaign?.Facts ?? []];
+    }
+
+    public WorldDefinition World { get; }
+    public CampaignDefinition? Campaign { get; }
+    public IReadOnlyList<SettingLocation> Locations { get; }
+    public IReadOnlyList<SettingFaction> Factions { get; }
+    public IReadOnlyList<SettingNpc> Npcs { get; }
+    public IReadOnlyList<LocalizedText> Facts { get; }
+
+    public SettingLocation? FindLocation(string id) => Locations.FirstOrDefault(l => l.Id == id);
+
+    /// <summary>The campaign's entities replace the world's ones with the same id, in place; the others are added.</summary>
+    private static IReadOnlyList<T> Merge<T>(IReadOnlyList<T> world, IReadOnlyList<T>? campaign, Func<T, string> id)
+    {
+        if (campaign is null)
+            return world;
+        var overrides = campaign.ToDictionary(id);
+        var worldIds = world.Select(id).ToHashSet();
+        return [.. world.Select(x => overrides.GetValueOrDefault(id(x), x)), .. campaign.Where(x => !worldIds.Contains(id(x)))];
+    }
+
+    /// <summary>References between entities (developer-facing errors, in English).</summary>
+    public IReadOnlyList<string> Validate(IGameRules? rules = null)
+    {
+        var errors = new List<string>();
+        var owner = Campaign?.Id ?? World.Id;
+        var places = Locations.Select(l => l.Id).ToHashSet();
+        foreach (var location in Locations)
+        {
+            var where = $"{owner}/{location.Id}";
+            if (location.Parent is { } parent)
+            {
+                if (!places.Contains(parent))
+                    errors.Add($"{where}: unknown parent place \"{parent}\".");
+                else if (HasCycle(location))
+                    errors.Add($"{where}: the parent places form a cycle.");
+            }
+            foreach (var link in location.Links)
+            {
+                if (link.To == location.Id)
+                    errors.Add($"{where}: link toward itself.");
+                else if (!places.Contains(link.To))
+                    errors.Add($"{where}: link toward unknown place \"{link.To}\".");
+            }
+        }
+        var factions = Factions.Select(f => f.Id).ToHashSet();
+        foreach (var npc in Npcs)
+        {
+            var where = $"{owner}/{npc.Id}";
+            if (npc.Location is { } location && !places.Contains(location))
+                errors.Add($"{where}: unknown place \"{location}\".");
+            foreach (var faction in npc.Factions.Where(f => !factions.Contains(f)))
+                errors.Add($"{where}: unknown faction \"{faction}\".");
+            if (npc.Creature is { } creature && rules?.ValidateFoe(new AdventureFoe(creature)) is { } error)
+                errors.Add($"{where}: {error.English}");
+        }
+        foreach (var language in Languages.All)
+        {
+            foreach (var name in Locations.Select(l => l.Name[language]).GroupBy(TextKeys.Normalize).Where(g => g.Count() > 1).Select(g => g.First()))
+                errors.Add($"{owner}: two places named \"{name}\" ({language.Code()}): the GM finds places by name.");
+            foreach (var name in Npcs.Select(n => n.Name[language]).GroupBy(TextKeys.Normalize).Where(g => g.Count() > 1).Select(g => g.First()))
+                errors.Add($"{owner}: two NPCs named \"{name}\" ({language.Code()}): the GM finds NPCs by name.");
+        }
+        return errors;
+    }
+
+    private bool HasCycle(SettingLocation location)
+    {
+        var seen = new HashSet<string> { location.Id };
+        for (var current = location.Parent; current is not null; current = FindLocation(current)?.Parent)
+        {
+            if (!seen.Add(current))
+                return true;
+        }
+        return false;
+    }
+}
+
+/// <summary>
+/// Frozen copy of the content a game follows, stored in its save (<see cref="GameSession.Setting"/>): changing or
+/// deleting a world, a campaign or an adventure never affects games already started.
+/// </summary>
+public sealed class GameSetting
+{
+    public WorldDefinition? World { get; init; }
+    public CampaignDefinition? Campaign { get; init; }
+    /// <summary>The adventures the game may follow: the campaign's, in order, or the single adventure chosen.</summary>
+    public List<Adventure> Adventures { get; init; } = [];
+
+    public Adventure? FindAdventure(string id) => Adventures.FirstOrDefault(a => a.Id == id);
+
+    public ResolvedSetting? Resolve() => World is null ? null : new ResolvedSetting(World, Campaign);
+}
+
+public static class SettingIds
+{
+    public static bool IsSlug(string id) => Regex.IsMatch(id, "^[a-z0-9]+(-[a-z0-9]+)*$");
+}
+
+/// <summary>Reads and writes a language as its code ("fr", "en").</summary>
+public sealed class LanguageCodeJsonConverter : JsonConverter<Language?>
+{
+    public override bool HandleNull => true;
+
+    public override Language? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        if (reader.TokenType == JsonTokenType.Null)
+            return null;
+        var text = reader.GetString();
+        return Languages.TryParse(text, out var language) ? language : throw new JsonException($"Unknown language \"{text}\".");
+    }
+
+    public override void Write(Utf8JsonWriter writer, Language? value, JsonSerializerOptions options)
+    {
+        if (value is { } language)
+            writer.WriteStringValue(language.Code());
+        else
+            writer.WriteNullValue();
+    }
+}

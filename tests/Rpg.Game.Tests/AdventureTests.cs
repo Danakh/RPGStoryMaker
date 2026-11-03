@@ -454,11 +454,33 @@ public class AdventureTests
     }
 
     [Fact]
-    public void LoadingAGameWhoseAdventureIsGone_Fails()
+    public void LoadingAnOldGameWhoseAdventureIsGone_Fails()
     {
-        var session = NewSession();
+        // Saved before games kept a copy of their adventure: it is looked up in the rule system.
+        var json = System.Text.Json.Nodes.JsonNode.Parse(GameRepository.Serialize(NewSession()))!.AsObject();
+        Assert.True(json.Remove("setting"));
+        var session = GameRepository.Deserialize(json.ToJsonString());
+        Assert.Null(session.Setting);
+        Assert.NotNull(new GameEngine(session, Rules, new ScriptedProvider([])).Adventure);
+
         var ex = Assert.Throws<LocalizedException>(() => new GameEngine(session, new FakeRules(), new ScriptedProvider([])));
         Assert.Contains("test-adventure", ex.Text.English);
+    }
+
+    [Fact]
+    public void AGameKeepsItsCopyOfTheAdventure()
+    {
+        var session = GameRepository.Deserialize(GameRepository.Serialize(NewSession()));
+
+        // The adventure is no longer shipped by the system: the game plays its own copy.
+        var engine = new GameEngine(session, new FakeRules(), new ScriptedProvider([]));
+
+        Assert.Equal(Sample.Id, engine.Adventure!.Id);
+        Assert.Equal(Sample.Scenes.Count, engine.Adventure.Scenes.Count);
+        Assert.Equal("Investigation, DC 10", engine.Adventure.Scenes[0].Checks[0].Check.English);
+        Assert.Equal(10, engine.Adventure.Scenes[0].Checks[0].Roll!.Value.GetProperty("dc").GetInt32());
+        Assert.Equal("rat", engine.Adventure.Scenes[2].Encounters[0].Foes[0].Creature);
+        Assert.Equal(Sample.Scenes[2].Encounters[0].Label, engine.Adventure.Scenes[2].Encounters[0].Label);
     }
 
     [Fact]

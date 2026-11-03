@@ -217,6 +217,33 @@ public sealed class GameApiTests : IDisposable
     }
 
     [Fact]
+    public async Task AGame_PlaysACampaign_OrAPlayersWorld()
+    {
+        var campaigns = await _client.GetFromJsonAsync<List<CampaignSummaryDto>>("api/systems/srd-5.2.1/campaigns?lang=en");
+        var campaign = Assert.Single(campaigns!, c => c.Id == "willow-vale-chronicles");
+        Assert.Equal(("Willow Vale", "willow-vale"), (campaign.World, campaign.WorldId));
+        Assert.Equal(["The Willowford Shrine"], campaign.Adventures);
+
+        var created = await Read<GameStateDto>(await _client.PostAsJsonAsync(Games, new NewGameRequest("thorin", CampaignId: "willow-vale-chronicles")));
+        Assert.Equal("Chroniques du Val des Saules", created.Title);
+        Assert.Equal("Le sanctuaire du Gué-aux-Saules", created.Adventure!.Title);
+        var game = Assert.Single((await _client.GetFromJsonAsync<List<GameSummaryDto>>(Games))!);
+        Assert.Equal(("Chroniques du Val des Saules", "Auberge du Saule Penché"), (game.Campaign, game.Location));
+
+        // A world written by the player, in French only.
+        Directory.CreateDirectory(Path.Combine(_saves, "srd-5.2.1", "worlds"));
+        File.WriteAllText(Path.Combine(_saves, "srd-5.2.1", "worlds", "isle.json"), """
+            { "id": "isle", "language": "fr", "title": "L'île aux brumes", "summary": "Une île.", "description": "Brumeuse.",
+              "locations": [ { "id": "port", "name": "Le port", "description": "Des barques." } ] }
+            """);
+        var worlds = await _client.GetFromJsonAsync<List<WorldSummaryDto>>("api/systems/srd-5.2.1/worlds?lang=en");
+        Assert.Equal(new WorldSummaryDto("isle", "L'île aux brumes", "Une île.", "fr", 1, 0), Assert.Single(worlds!, w => w.Id == "isle"));
+        var english = await _client.PostAsJsonAsync(Games, new NewGameRequest("thorin", Language: "en", WorldId: "isle"));
+        Assert.Equal(HttpStatusCode.BadRequest, english.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _client.PostAsJsonAsync(Games, new NewGameRequest("thorin", Language: "fr", WorldId: "isle"))).StatusCode);
+    }
+
+    [Fact]
     public async Task ModelErrors_LeaveTheSaveUntouched()
     {
         var created = await Read<GameStateDto>(await _client.PostAsJsonAsync(Games, new NewGameRequest("thorin")));

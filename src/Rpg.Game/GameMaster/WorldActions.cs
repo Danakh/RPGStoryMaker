@@ -29,6 +29,17 @@ public static class WorldActions
 
     private static readonly LocalizedText Unchanged = new("inchangée", "unchanged");
 
+    private static readonly LocalizedText UnchangedStatus = new("inchangé", "unchanged");
+
+    private static readonly (NpcStatus Value, LocalizedText Label)[] NpcStatuses =
+    [
+        (NpcStatus.Alive, new("vivant", "alive")),
+        (NpcStatus.Dead, new("mort", "dead")),
+        (NpcStatus.Missing, new("disparu", "missing")),
+    ];
+
+    public static LocalizedText Label(NpcStatus status) => NpcStatuses.First(s => s.Value == status).Label;
+
     private static readonly (QuestStatus Value, LocalizedText Label)[] Statuses =
     [
         (QuestStatus.Active, new("en cours", "active")),
@@ -56,10 +67,11 @@ public static class WorldActions
                 new("description", GmSchema.String(), new("apparence, rôle, ce qui le motive", "appearance, role, motivation")),
                 new("attitude", GmSchema.Enum(attitudes), new("attitude envers le personnage", "attitude toward the character")),
             ]),
-            new(UpdateNpc, new("Un PNJ connu change d'attitude ou on apprend quelque chose sur lui.", "A known NPC changes attitude or something is learned about them."),
+            new(UpdateNpc, new("Un PNJ connu change d'attitude, meurt, disparaît, ou on apprend quelque chose sur lui.", "A known NPC changes attitude, dies, goes missing, or something is learned about them."),
             [
                 new("name", GmSchema.String(), new("nom exact du PNJ", "exact NPC name")),
                 new("attitude", GmSchema.Enum([.. attitudes, Unchanged[l]]), new("nouvelle attitude", "new attitude")),
+                new("status", GmSchema.Enum([.. NpcStatuses.Select(s => s.Label[l]), UnchangedStatus[l]]), new("vivant, mort ou disparu", "alive, dead or missing")),
                 new("note", GmSchema.String(), new("information nouvelle, ou \"\"", "new information, or \"\"")),
             ]),
             new(UpdateQuest, new("Crée une quête ou met à jour une quête existante.", "Creates a quest or updates an existing one."),
@@ -97,8 +109,15 @@ public static class WorldActions
             case CreateNpc:
                 if (action.GetText("name") is not { } name)
                     return Missing("name");
-                if (world.FindNpc(name) is not null)
-                    return new($"Le PNJ « {name} » existe déjà : utilise update_npc.", $"NPC \"{name}\" already exists: use update_npc.");
+                if (world.FindNpc(name) is { } existing)
+                {
+                    if (existing.Status == NpcStatus.Dead)
+                        return new($"{existing.Name} est mort.", $"{existing.Name} is dead.");
+                    if (existing.Met)
+                        return new($"Le PNJ « {name} » existe déjà : utilise update_npc.", $"NPC \"{name}\" already exists: use update_npc.");
+                    // An NPC of the world, met for the first time: create_npc introduces them.
+                    return ParseAttitude(action.GetString("attitude")) is null ? Invalid("attitude", action.GetString("attitude")) : null;
+                }
                 if (action.GetText("description") is null)
                     return Missing("description");
                 return ParseAttitude(action.GetString("attitude")) is null ? Invalid("attitude", action.GetString("attitude")) : null;
@@ -110,7 +129,10 @@ public static class WorldActions
                     return new($"PNJ inconnu : « {npcName} ». Utilise create_npc pour un nouveau PNJ, ou le nom exact d'un PNJ connu.",
                         $"Unknown NPC: \"{npcName}\". Use create_npc for a new NPC, or the exact name of a known NPC.");
                 var attitude = action.GetString("attitude");
-                return IsUnchanged(attitude) || ParseAttitude(attitude) is not null ? null : Invalid("attitude", attitude);
+                if (!IsUnchanged(attitude) && ParseAttitude(attitude) is null)
+                    return Invalid("attitude", attitude);
+                var status = action.GetString("status");
+                return status is null || IsUnchanged(status) || ParseNpcStatus(status) is not null ? null : Invalid("status", status);
 
             case UpdateQuest:
                 if (action.GetText("title") is null)
@@ -140,6 +162,8 @@ public static class WorldActions
             {
                 var name = action.GetText("location")!;
                 var location = world.FindLocation(name);
+                if (location is not null)
+                    location.Visited = true;
                 if (location is null)
                 {
                     location = new Location
@@ -152,6 +176,16 @@ public static class WorldActions
                 }
                 world.CurrentLocationId = location.Id;
                 return new GmActionApplied(new($"Lieu : {location.Name}", $"Location: {location.Name}"));
+            }
+
+            case CreateNpc when world.FindNpc(action.GetText("name")!) is { } known:
+            {
+                known.Met = true;
+                known.Attitude = ParseAttitude(action.GetString("attitude"))!.Value;
+                known.LocationId = world.CurrentLocationId ?? known.LocationId;
+                return new GmActionApplied(LocalizedText.Create(l => l.Pick(
+                    $"PNJ rencontré : {known.Name} ({Label(known.Attitude)[l]})",
+                    $"NPC met: {known.Name} ({Label(known.Attitude)[l]})")));
             }
 
             case CreateNpc:
@@ -177,10 +211,17 @@ public static class WorldActions
                     npc.Attitude = attitude;
                 if (action.GetText("note") is { } note)
                     npc.Notes.Add(note);
-                npc.LocationId = world.CurrentLocationId ?? npc.LocationId;
+                var status = ParseNpcStatus(action.GetString("status"));
+                if (status is { } newStatus)
+                    npc.Status = newStatus;
+                // A missing NPC is no longer where they were seen; the others were met where the character is.
+                if (npc.Status == NpcStatus.Alive)
+                    npc.LocationId = world.CurrentLocationId ?? npc.LocationId;
+                npc.Met = true;
+                var state = npc.Status == NpcStatus.Alive ? LocalizedText.Empty : LocalizedText.Create(l => ", " + Label(npc.Status)[l]);
                 return new GmActionApplied(LocalizedText.Create(l => l.Pick(
-                    $"PNJ : {npc.Name} ({Label(npc.Attitude)[l]})",
-                    $"NPC: {npc.Name} ({Label(npc.Attitude)[l]})")));
+                    $"PNJ : {npc.Name} ({Label(npc.Attitude)[l]}{state[l]})",
+                    $"NPC: {npc.Name} ({Label(npc.Attitude)[l]}{state[l]})")));
             }
 
             case UpdateQuest:
@@ -221,8 +262,10 @@ public static class WorldActions
 
     private static QuestStatus? ParseStatus(string? text) => Parse(Statuses, text);
 
+    private static NpcStatus? ParseNpcStatus(string? text) => Parse(NpcStatuses, text);
+
     private static bool IsUnchanged(string? text) =>
-        text is not null && (TextKeys.Normalize(text) == TextKeys.Normalize(Unchanged.French) || TextKeys.Normalize(text) == TextKeys.Normalize(Unchanged.English));
+        text is not null && new[] { Unchanged.French, Unchanged.English, UnchangedStatus.French }.Any(u => TextKeys.Normalize(text) == TextKeys.Normalize(u));
 
     /// <summary>Accepts the label in either language.</summary>
     private static T? Parse<T>((T Value, LocalizedText Label)[] values, string? text) where T : struct

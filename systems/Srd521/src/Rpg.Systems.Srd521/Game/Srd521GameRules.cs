@@ -2,6 +2,7 @@ using System.Text.Json;
 using Rpg.Core.Dice;
 using Rpg.Game.Adventures;
 using Rpg.Game.Rules;
+using Rpg.Game.Settings;
 using Rpg.Localization;
 using Rpg.Systems.Srd521.Abilities;
 using Rpg.Systems.Srd521.Characters;
@@ -21,12 +22,22 @@ public sealed class Srd521GameRules : IGameRules
         Catalog = catalog;
         GmGuidelines = LocalizedText.Create(l => BaseGuidelines[l].TrimEnd() + "\n" + CombatGuidelines(l).TrimEnd());
         _adventures = new(() => AdventureLoader.LoadEmbedded(this));
+        _worlds = new(() => AdventureLoader.LoadWorlds(this));
+        _campaigns = new(() => AdventureLoader.LoadCampaigns(this));
     }
 
     private readonly Lazy<IReadOnlyList<Adventure>> _adventures;
+    private readonly Lazy<IReadOnlyList<WorldDefinition>> _worlds;
+    private readonly Lazy<IReadOnlyList<CampaignDefinition>> _campaigns;
 
     /// <summary>Adventures embedded in this assembly (Content/Adventures/*.json), loaded and validated once.</summary>
     public IReadOnlyList<Adventure> Adventures => _adventures.Value;
+
+    /// <summary>Worlds embedded in this assembly (Content/Worlds/*.json), loaded and validated once.</summary>
+    public IReadOnlyList<WorldDefinition> Worlds => _worlds.Value;
+
+    /// <summary>Campaigns embedded in this assembly (Content/Campaigns/*.json), loaded and validated once.</summary>
+    public IReadOnlyList<CampaignDefinition> Campaigns => _campaigns.Value;
 
     public LocalizedText? ValidateFoe(AdventureFoe foe)
     {

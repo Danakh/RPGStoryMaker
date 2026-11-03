@@ -1,0 +1,67 @@
+// Premier monde livré : une petite vallée rurale autour du Gué-aux-Saules, cadre de l'aventure « willowford-shrine ».
+// Les PNJ de l'aventure (Berthe, Aldric, Wenna, Grisk, Tobie) restent dans l'aventure : le monde n'ajoute que ses voisins.
+// Les noms des lieux de l'aventure sont repris à l'identique (le MJ retrouve les lieux par leur nom).
+{
+  "id": "willow-vale",
+  "title": { "fr": "Le Val des Saules", "en": "Willow Vale" },
+  "summary": {
+    "fr": "Une vallée paisible de hameaux, de moulins et de bois, où l'on a presque oublié Mélisse, l'ancienne déesse des moissons.",
+    "en": "A quiet valley of hamlets, mills and woods, where Melissa, the old harvest goddess, is almost forgotten."
+  },
+  "description": {
+    "fr": "Ton : aventure rurale, menaces à taille humaine (bêtes, gobelins, morts agités), magie rare et impressionnante pour les villageois. Il y a deux générations, une épidémie a vidé le val ; on a enterré les morts sous les sanctuaires de Mélisse, puis on les a scellés. Aujourd'hui le val vit des moissons et du commerce avec Brumelac, la bourgade du lac au sud. Le seigneur est loin : chaque hameau a son bailli, Brumelac a sa garde.",
+    "en": "Tone: rural adventure, human-sized threats (beasts, goblins, restless dead), magic rare and awe-inspiring to villagers. Two generations ago a plague emptied the vale; the dead were buried under Melissa's shrines, which were then sealed. Today the vale lives on harvests and trade with Mistmere, the lake town to the south. The lord is far away: each hamlet has its reeve, Mistmere has its watch."
+  },
+  "locations": [
+    { "id": "willow-vale", "kind": "region", "name": { "fr": "Le Val des Saules", "en": "Willow Vale" },
+      "description": { "fr": "Une vallée de prés et de saules le long de la Lente, entre des collines boisées.", "en": "A valley of meadows and willows along the Slowwater, between wooded hills." } },
+    { "id": "willowford", "kind": "settlement", "parent": "willow-vale", "name": { "fr": "Le Gué-aux-Saules", "en": "Willowford" },
+      "description": { "fr": "Un hameau d'une trentaine de feux autour d'un gué, d'un moulin et d'une auberge.", "en": "A hamlet of some thirty hearths around a ford, a mill and an inn." },
+      "links": [
+        { "to": "bramble-path", "travel": { "fr": "on le prend à la sortie nord du hameau", "en": "it starts at the hamlet's northern edge" } },
+        { "to": "mistmere", "travel": { "fr": "une journée de marche vers le sud par la route du lac", "en": "a day's walk south along the lake road" } }
+      ] },
+    { "id": "leaning-willow-inn", "kind": "building", "parent": "willowford", "name": { "fr": "Auberge du Saule Penché", "en": "Leaning Willow Inn" },
+      "description": { "fr": "Une salle basse enfumée, un grand âtre, quelques chambres à l'étage ; le cœur du hameau le soir.", "en": "A low smoky common room, a wide hearth, a few rooms upstairs; the heart of the hamlet at night." } },
+    { "id": "willowford-mill", "kind": "building", "parent": "willowford", "name": { "fr": "Le moulin du gué", "en": "The ford mill" },
+      "description": { "fr": "Un moulin à eau sur la Lente, sa roue grinçante et ses greniers à grain.", "en": "A watermill on the Slowwater, its creaking wheel and grain lofts." } },
+    { "id": "bramble-path", "kind": "route", "parent": "willow-vale", "name": { "fr": "Sentier des Ronces", "en": "Bramble Path" },
+      "description": { "fr": "Un chemin forestier envahi de ronces qui grimpe vers la colline du nord.", "en": "A forest trail overgrown with brambles, climbing toward the northern hill." },
+      "links": [
+        { "to": "shrine-ruins", "travel": { "fr": "deux heures de marche en montée", "en": "a two-hour uphill walk" } },
+        { "to": "greywood", "travel": { "fr": "une heure de marche hors du sentier", "en": "an hour's walk off the trail" } }
+      ] },
+    { "id": "shrine-ruins", "kind": "site", "parent": "willow-vale", "name": { "fr": "Ruines du sanctuaire de Mélisse", "en": "Ruins of the Shrine of Melissa" },
+      "description": { "fr": "Les murs écroulés d'un sanctuaire des moissons au sommet de la colline, envahis de lierre.", "en": "The collapsed walls of a harvest shrine on the hilltop, overgrown with ivy." } },
+    { "id": "melissa-crypt", "kind": "site", "parent": "shrine-ruins", "name": { "fr": "Crypte de Mélisse", "en": "Crypt of Melissa" },
+      "description": { "fr": "La crypte scellée sous le sanctuaire, où reposent les morts de l'épidémie.", "en": "The sealed crypt under the shrine, where the plague dead lie." } },
+    { "id": "greywood", "kind": "site", "parent": "willow-vale", "name": { "fr": "Le Bois Gris", "en": "Greywood" },
+      "description": { "fr": "Une forêt de vieux chênes où l'on chasse le sanglier et où les loups rôdent l'hiver.", "en": "A forest of old oaks where boar are hunted and wolves prowl in winter." },
+      "secret": { "fr": "Un ancien autel de Mélisse y est caché sous un chêne foudroyé ; on y trouve encore des offrandes de grain récentes.", "en": "An old altar of Melissa is hidden there under a lightning-struck oak; recent grain offerings still lie on it." } },
+    { "id": "mistmere", "kind": "settlement", "parent": "willow-vale", "name": { "fr": "Brumelac", "en": "Mistmere" },
+      "description": { "fr": "Une bourgade fortifiée au bord d'un lac souvent noyé de brume : marché, port de pêche, garde.", "en": "A walled town on a lake often drowned in mist: market, fishing harbor, watch." } },
+    { "id": "harvest-temple", "kind": "building", "parent": "mistmere", "name": { "fr": "Le temple des Moissons", "en": "The Harvest Temple" },
+      "description": { "fr": "Le dernier temple de Mélisse du val : une petite chapelle de pierre blonde près du marché.", "en": "Melissa's last temple in the vale: a small chapel of pale stone by the market." } }
+  ],
+  "factions": [
+    { "id": "harvest-faithful", "name": { "fr": "Les fidèles des Moissons", "en": "The Harvest Faithful" },
+      "description": { "fr": "Les derniers dévots de Mélisse, quelques vieilles familles du val et la prêtresse de Brumelac.", "en": "Melissa's last devotees, a few old families of the vale and the priestess of Mistmere." } },
+    { "id": "mistmere-watch", "name": { "fr": "La garde de Brumelac", "en": "The Mistmere Watch" },
+      "description": { "fr": "Une vingtaine de gardes qui tiennent les portes et patrouillent parfois la route du lac.", "en": "Some twenty guards who hold the gates and sometimes patrol the lake road." },
+      "secret": { "fr": "La garde manque d'hommes et ne sort plus au nord de la route.", "en": "The watch is short of men and no longer goes north of the road." } }
+  ],
+  "npcs": [
+    { "id": "sister-ysolde", "name": { "fr": "Sœur Ysolde", "en": "Sister Ysolde" }, "location": "harvest-temple", "factions": ["harvest-faithful"], "attitude": "friendly",
+      "description": { "fr": "La prêtresse de Mélisse à Brumelac, petite femme âgée aux mains calleuses, douce mais têtue.", "en": "Melissa's priestess in Mistmere, a small elderly woman with calloused hands, gentle but stubborn." },
+      "secret": { "fr": "Elle garde le registre des sanctuaires scellés : chaque crypte a un calice d'argent qui garde les morts en repos.", "en": "She keeps the register of the sealed shrines: each crypt has a silver chalice that keeps the dead at rest." } },
+    { "id": "captain-roderic", "name": { "fr": "Capitaine Roderic", "en": "Captain Roderic" }, "location": "mistmere", "factions": ["mistmere-watch"], "creature": "guard",
+      "description": { "fr": "Le capitaine de la garde de Brumelac, quadragénaire massif, pragmatique, à court d'hommes.", "en": "The captain of the Mistmere Watch, a heavy-set man in his forties, practical, short of men." } },
+    { "id": "pell", "name": { "fr": "Pell le colporteur", "en": "Pell the Peddler" }, "location": "willowford",
+      "description": { "fr": "Un colporteur jovial qui fait la route du lac avec sa mule, chargé de rubans, de clous et de rumeurs.", "en": "A jovial peddler who travels the lake road with his mule, loaded with ribbons, nails and rumors." },
+      "secret": { "fr": "Il achète sans poser de questions ; il a revendu à Brumelac des objets anciens trouvés « dans les collines ».", "en": "He buys without asking questions; he has sold old objects found \"in the hills\" in Mistmere." } }
+  ],
+  "facts": [
+    { "fr": "Le culte de Mélisse, déesse des moissons, est presque oublié : seul le temple de Brumelac l'honore encore.", "en": "The cult of Melissa, the harvest goddess, is almost forgotten: only the temple of Mistmere still honors her." },
+    { "fr": "La route du lac entre le Gué-aux-Saules et Brumelac est sûre de jour.", "en": "The lake road between Willowford and Mistmere is safe by day." }
+  ]
+}

@@ -110,7 +110,8 @@ public sealed class GameEngine
         }
         if (session.Adventure is { } progress)
         {
-            Adventure = rules.Adventures.FirstOrDefault(a => a.Id == progress.AdventureId)
+            Adventure = session.Setting?.FindAdventure(progress.AdventureId)
+                ?? rules.Adventures.FirstOrDefault(a => a.Id == progress.AdventureId)
                 ?? throw new LocalizedException(
                     $"L'aventure « {progress.AdventureId} » de cette partie n'existe plus dans le système {rules.SystemId}.",
                     $"The adventure \"{progress.AdventureId}\" of this game no longer exists in the {rules.SystemId} system.");

@@ -36,7 +36,7 @@
                     <li>
                         <a href="@($"play/{_systemId}/{game.Id}")">@game.Title</a>
                         <span class="muted">
-                            [@game.Language]@(game.Adventure is null ? "" : $" {game.Adventure} —") @T("tour", "turn") @game.Turn, @T("scène", "scene") @game.Scene@(game.Location is null ? "" : $" — {game.Location}")
+                            [@game.Language]@(game.Campaign is null ? "" : $" {game.Campaign} —")@(game.Adventure is null ? "" : $" {game.Adventure} —") @T("tour", "turn") @game.Turn, @T("scène", "scene") @game.Scene@(game.Location is null ? "" : $" — {game.Location}")
                         </span>
                         @if (_confirmDelete == game.Id)
                         {
@@ -70,7 +70,42 @@
                     }
                 </select>
             </div>
-            @if (_adventures is { Count: > 0 })
+            @if (_campaigns is { Count: > 0 })
+            {
+                <div class="field">
+                    <label for="campaign">@T("Campagne", "Campaign")</label>
+                    <select id="campaign" @bind="_campaignId">
+                        <option value="">@T("Aucune", "None")</option>
+                        @foreach (var campaign in _campaigns)
+                        {
+                            <option value="@campaign.Id">@campaign.Title@LanguageTag(campaign.Language) — @T($"niveau {campaign.Level}", $"level {campaign.Level}")</option>
+                        }
+                    </select>
+                    @if (SelectedCampaign is { } selectedCampaign)
+                    {
+                        <p class="muted">@selectedCampaign.Summary</p>
+                        <p class="muted">@T("Monde", "World") : @selectedCampaign.World@(selectedCampaign.Adventures.Count > 0 ? $" — {T("Aventures", "Adventures")} : {string.Join(", ", selectedCampaign.Adventures)}" : "")</p>
+                    }
+                </div>
+            }
+            @if (SelectedCampaign is null && _worlds is { Count: > 0 })
+            {
+                <div class="field">
+                    <label for="world">@T("Monde", "World")</label>
+                    <select id="world" @bind="_worldId">
+                        <option value="">@T("Aucun (le MJ invente le monde)", "None (the GM makes up the world)")</option>
+                        @foreach (var world in _worlds)
+                        {
+                            <option value="@world.Id">@world.Title@LanguageTag(world.Language)</option>
+                        }
+                    </select>
+                    @if (_worlds.FirstOrDefault(w => w.Id == _worldId) is { } selectedWorld)
+                    {
+                        <p class="muted">@selectedWorld.Summary</p>
+                    }
+                </div>
+            }
+            @if (SelectedCampaign is null && _adventures is { Count: > 0 })
             {
                 <div class="field">
                     <label for="adventure">@T("Aventure", "Adventure")</label>
@@ -78,7 +113,7 @@
                         <option value="">@T("Partie libre (le MJ improvise)", "Free play (the GM improvises)")</option>
                         @foreach (var adventure in _adventures)
                         {
-                            <option value="@adventure.Id">@adventure.Title — @T($"niveau {adventure.Level}", $"level {adventure.Level}")</option>
+                            <option value="@adventure.Id">@adventure.Title@LanguageTag(adventure.Language) — @T($"niveau {adventure.Level}", $"level {adventure.Level}")</option>
                         }
                     </select>
                     @if (_adventures.FirstOrDefault(a => a.Id == _adventureId) is { } selected)
@@ -126,6 +161,17 @@
     private List<CharacterSummaryDto>? _characters;
     private List<AdventureSummaryDto>? _adventures;
     private string _adventureId = "";
+    private List<WorldSummaryDto>? _worlds;
+    private string _worldId = "";
+    private List<CampaignSummaryDto>? _campaigns;
+    private string _campaignId = "";
+
+    private CampaignSummaryDto? SelectedCampaign => _campaigns?.FirstOrDefault(c => c.Id == _campaignId);
+
+    /// <summary>Content written by a player exists in one language only.</summary>
+    private static string LanguageTag(string? language) => language is null ? "" : $" [{language}]";
+
+    private static string? NullIfEmpty(string text) => text.Length > 0 ? text : null;
     private string _characterId = "";
     private string _title = "";
     private string _premise = "";
@@ -181,6 +227,12 @@
             _adventures = await Api.GetAsync<List<AdventureSummaryDto>>($"api/systems/{_systemId}/adventures");
             if (_adventures.All(a => a.Id != _adventureId))
                 _adventureId = "";
+            _worlds = await Api.GetAsync<List<WorldSummaryDto>>($"api/systems/{_systemId}/worlds");
+            if (_worlds.All(w => w.Id != _worldId))
+                _worldId = "";
+            _campaigns = await Api.GetAsync<List<CampaignSummaryDto>>($"api/systems/{_systemId}/campaigns");
+            if (_campaigns.All(c => c.Id != _campaignId))
+                _campaignId = "";
         }
         catch (ApiException ex)
         {
@@ -195,7 +247,9 @@
         try
         {
             var game = await Api.PostAsync<GameStateDto>($"api/systems/{_systemId}/games",
-                new NewGameRequest(_characterId, _title, _premise, _language, AdventureId: _adventureId.Length > 0 ? _adventureId : null));
+                SelectedCampaign is { } campaign
+                    ? new NewGameRequest(_characterId, _title, _premise, _language, CampaignId: campaign.Id)
+                    : new NewGameRequest(_characterId, _title, _premise, _language, AdventureId: NullIfEmpty(_adventureId), WorldId: NullIfEmpty(_worldId)));
             Navigation.NavigateTo($"play/{_systemId}/{game.Id}");
         }
         catch (ApiException ex)

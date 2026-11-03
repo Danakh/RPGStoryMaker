@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Text.Json.Serialization;
 using Rpg.Game.Rules;
+using Rpg.Game.Settings;
 using Rpg.Game.World;
 using Rpg.Localization;
 
@@ -16,6 +17,9 @@ namespace Rpg.Game.Adventures;
 public sealed record Adventure
 {
     public required string Id { get; init; }
+    /// <summary>Language of an adventure written by a player (texts are plain strings); null for bilingual content shipped with a system.</summary>
+    [JsonConverter(typeof(LanguageCodeJsonConverter))]
+    public Language? Language { get; init; }
     public required LocalizedText Title { get; init; }
     /// <summary>Pitch shown to the player when choosing an adventure (no spoilers).</summary>
     public required LocalizedText Summary { get; init; }
@@ -34,15 +38,32 @@ public sealed record Adventure
 
     public AdventureNpc? FindNpc(string id) => Npcs.FirstOrDefault(n => n.Id == id);
 
-    /// <summary>JSON conventions of adventure files: camelCase, enums camelCase, comments and trailing commas allowed.</summary>
-    public static JsonSerializerOptions JsonOptions { get; } = new()
+    /// <summary>The adventure can be played in <paramref name="language"/> (bilingual, or written in it).</summary>
+    public bool Supports(Language language) => Language is null || Language == language;
+
+    /// <summary>JSON conventions of content files (adventures, worlds, campaigns): camelCase, enums camelCase, comments and trailing commas allowed; bilingual texts.</summary>
+    public static JsonSerializerOptions JsonOptions { get; } = ContentJsonOptions(monolingual: false);
+
+    /// <summary>Same as <see cref="JsonOptions"/> for content written by players in one language: texts may be plain strings.</summary>
+    public static JsonSerializerOptions PlayerJsonOptions { get; } = ContentJsonOptions(monolingual: true);
+
+    private static JsonSerializerOptions ContentJsonOptions(bool monolingual)
     {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        ReadCommentHandling = JsonCommentHandling.Skip,
-        AllowTrailingCommas = true,
-        RespectRequiredConstructorParameters = true,
-        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false) },
-    };
+        var options = new JsonSerializerOptions
+        {
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+            ReadCommentHandling = JsonCommentHandling.Skip,
+            AllowTrailingCommas = true,
+            RespectRequiredConstructorParameters = true,
+            WriteIndented = true,
+            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+            Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false) },
+        };
+        if (monolingual)
+            options.Converters.Add(new LocalizedTextJsonConverter(monolingual: true));
+        return options;
+    }
 
     public static Adventure Parse(string json) =>
         JsonSerializer.Deserialize<Adventure>(json, JsonOptions) ?? throw new InvalidDataException("Empty adventure.");
@@ -94,7 +115,7 @@ public sealed record Adventure
                 }
                 if (rules is null)
                     continue;
-                var definition = rules.Actions(Language.English).FirstOrDefault(a => a.Type == type.GetString());
+                var definition = rules.Actions(Rpg.Localization.Language.English).FirstOrDefault(a => a.Type == type.GetString());
                 if (definition is null)
                     errors.Add($"{where}: unknown roll action \"{type.GetString()}\" for \"{check.Action.English}\".");
                 else
@@ -173,6 +194,7 @@ public sealed record AdventureScene
     public IReadOnlyList<AdventureExit> Exits { get; init; } = [];
 
     /// <summary>A scene without exits concludes the adventure.</summary>
+    [JsonIgnore]
     public bool IsFinal => Exits.Count == 0;
 }
 
@@ -195,6 +217,7 @@ public sealed record AdventureCheck(LocalizedText Action, LocalizedText Check, L
 /// <param name="Name">Short neutral name ("Fight against the wolf"), the value the GM gives in the "fight" field; defaults to the description.</param>
 public sealed record AdventureEncounter(LocalizedText Description, IReadOnlyList<AdventureFoe> Foes, LocalizedText? Name = null)
 {
+    [JsonIgnore]
     public LocalizedText Label => Name ?? Description;
 }
 

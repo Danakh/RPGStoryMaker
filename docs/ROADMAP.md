@@ -242,9 +242,47 @@ Principes :
    - Nouvelles actions validées : `create_location` (avec parent et liens vers des lieux connus), `link_locations`, `npc_told` (le PNJ a révélé quelque chose au PJ), `npc_learns`, `record_fact` avec sujets ; éventuellement `travel` (le moteur résout le trajet : durée, rencontres aléatoires plus tard).
 2. **Sélection du contexte par le moteur** (`GmPrompts`) au lieu de l'injection en bloc : lieu actuel + parents + voisins directs, PNJ présents, PNJ / lieux / quêtes nommés dans le dernier message du joueur et dans la scène en cours, faits rattachés à ces sujets ; le reste en une ligne (nom seul) pour que le MJ sache qu'il existe. Appariement par noms et liens d'abord (déterministe, testable), recherche plein texte plus tard si besoin ; pas d'embeddings au départ.
 3. **Serveur MCP en lecture seule** (pour Claude Code ou tout modèle à outils) : `lookup_npc`, `lookup_location`, `nearby_locations`, `search_facts`, `npc_knowledge` sur le même magasin ; branché via `--mcp-config` par le `ClaudeCodeProvider` (phase 8). Aucun outil d'écriture : le modèle continue d'émettre ses actions dans sa réponse JSON.
-4. **Cadre de campagne avant la partie** : un « gazetteer » bilingue (régions, villes, routes, PNJ notables, rumeurs) chargé au démarrage comme les aventures écrites (`Validate` : références, liens symétriques, lieux atteignables), écrit à la main ou généré une fois puis figé ; une aventure peut s'y rattacher.
+4. **Cadre de campagne avant la partie** : détaillé ci-dessous (« Monde, campagne, scénario »).
 
 Tests : sélection du contexte (golden sur des mondes construits à la main), validation des nouvelles actions, migration des anciennes sauvegardes, scénario scripté où un PNJ doit se souvenir de ce qu'il a dit trois scènes plus tôt.
+
+#### Conception : monde, campagne, scénario (validée le 2026-11-03)
+
+Objectif : distinguer trois niveaux de contenu, chacun **figé** (le livre acheté dans le commerce, ou écrit avec un assistant puis enregistré) et **dynamique** (son état dans une partie : PNJ ajoutés par le MJ, morts, déplacés, attitudes qui changent).
+
+| Niveau | Contenu figé | Exemple livré |
+|---|---|---|
+| **Monde** | géographie (régions → villes → lieux, routes), factions, histoire, ton, PNJ notables (avec statistiques du système), faits de canon | `willow-vale` (Le Val des Saules) |
+| **Campagne** | un monde + ses propres lieux, PNJ, factions (surcharges) ; accroche, vérité cachée, lieu de départ ; liste ordonnée de scénarios ; niveau de départ | `willow-vale-chronicles` |
+| **Scénario** | = `Adventure` : accroche, arrière-plan secret, quête, graphe de scènes écrites (tests prévus, rencontres, indices, sorties) | `willowford-shrine` |
+| **Scène** | scène écrite d'un scénario | « Le sentier des Ronces » |
+
+Découpage d'une partie : une partie suit une campagne, ou un monde seul (partie libre dans ce monde), ou un scénario seul, ou rien (le MJ invente tout). Correspondance avec `StoryState` : **un chapitre joué = un scénario**, une scène jouée = une scène écrite (déjà le cas avec les aventures).
+
+Décisions (2026-11-03) :
+- **Monde, campagne et scénario dépendent du système de règles** (un monde peut contenir des statistiques : `SettingNpc.Creature`). Stockés par système ; un outil de conversion d'un système à un autre viendra plus tard.
+- **Contenu des joueurs monolingue** : un champ `language` ("fr"/"en") obligatoire, textes en chaînes simples (`LocalizedTextJsonConverter(monolingual: true)`, `Adventure.PlayerJsonOptions`) ; jouable seulement dans sa langue. Le contenu livré reste bilingue (vérifié au chargement).
+- **Copie figée** : une partie copie à sa création le monde, la campagne et ses scénarios dans sa sauvegarde (`GameSession.Setting`, `GameSetting`) ; modifier ou supprimer le contenu ne touche jamais une partie commencée. Pas de surcouche.
+- **Le monde ne grossit pas le prompt** : le moteur sélectionne ce qui est utile.
+
+Fait (2026-11-03) :
+- [x] Définitions figées (`Rpg.Game/Settings`) : `WorldDefinition`, `CampaignDefinition` (base `SettingLayer` : lieux `SettingLocation` avec `Kind`, `Parent`, `Links` + temps de trajet, `Secret` ; factions ; PNJ `SettingNpc` avec attitude, `Status`, lieu, factions, secret, `Creature` ; faits), `ResolvedSetting` (monde + surcharges de la campagne : même id = remplacement). Validation : ids, doublons, parents (cycles), liens, lieux et factions des PNJ, créatures (`IGameRules.ValidateFoe`), noms en double (le MJ cherche par nom), monde et scénarios de la campagne, langues compatibles, lieu de départ
+- [x] Bibliothèque `SettingLibrary` : contenu du système (`IGameRules.Worlds` / `Campaigns` / `Adventures`, embarqué) puis contenu du joueur dans `<saves>/<system id>/worlds|campaigns|adventures/*.json` (fichier invalide ignoré et signalé dans `Errors`, id déjà pris refusé) ; `Save` (validation puis écriture monolingue) pour les futurs éditeurs ; `Setup(world, campaign, adventure)` → `GameSetting` + scénario de départ
+- [x] Copie figée dans la partie (`GameSession.Setting`) ; `GameEngine` prend l'aventure dans la copie (anciennes sauvegardes : dans le système)
+- [x] État dynamique (`WorldState.From`) : lieux (`SourceId`, `Kind`, `ParentId`, `Links`, `Secret`, `Visited`), factions, PNJ (`SourceId`, `Status` vivant/mort/disparu, `Met`, factions, `Secret`, `Creature`), faits de canon ; lieu de départ de la campagne = lieu actuel. `create_npc` sur un PNJ du monde pas encore rencontré = rencontre (garde sa description) ; un PNJ mort ne revient pas ; `update_npc` a un paramètre `status` (absent = inchangé) ; `change_location` vers un lieu du monde le marque visité
+- [x] Prompt du MJ : section « Cadre » (ton du monde, accroche et vérité cachée de la campagne) ; monde sélectionné par le moteur (lieu actuel + secret, « Situé dans », « À proximité » avec trajets, PNJ rencontrés et PNJ vivants présents à proximité en détail, le reste en noms seuls, au plus `MaxListedNames`) ; ouverture au lieu de départ
+- [x] CLI `rpg play worlds|campaigns|adventures`, `play new … --world <id> | --campaign <id> [--adventure <id>]` ; API `GET /api/systems/{system}/worlds|campaigns`, `NewGameRequest.WorldId/CampaignId`, `GameSummaryDto.Campaign` ; page d'accueil web : choix campagne / monde / aventure
+- [x] Contenu SRD d'exemple : monde `willow-vale` et campagne `willow-vale-chronicles` (les lieux de `willowford-shrine` portent les mêmes noms que ceux du monde)
+
+À faire :
+- [ ] **Enchaînement des scénarios d'une campagne** (`CampaignProgress` : scénario en cours, terminés ; fin d'un scénario → fin de chapitre → scénario suivant) ; aujourd'hui seul le premier scénario est joué, puis partie libre dans le monde
+- [ ] Scénario rattaché à une campagne : références `npc:<id>` / `location:<id>` vers le monde au lieu de redéfinir PNJ et lieux ; rencontre visant un PNJ (`AdventureFoe.Npc`) → le PNJ meurt quand le combat le tue (le moteur applique)
+- [ ] `update_location` (lieu détruit, changé) ; PNJ : `Knows` / `Told`, relations (cf. étape 1 de la conception précédente)
+- [ ] **Assistants de création** (web d'abord, CLI ensuite) : éditeurs `/worlds`, `/campaigns`, `/scenarios` (arbre d'entités + formulaires), brouillon puis « figer » (`SettingLibrary.Save`). **Aide du LLM par section**, jamais en bloc (« propose 5 villages de cette région », « complète ce PNJ », « écris les scènes à partir de l'accroche ») : réponse JSON contrainte par schéma, validée, boucle de correction comme pour le MJ ; l'utilisateur accepte, retouche ou rejette chaque proposition. Le schéma d'un scénario vient du système (créatures, actions de test)
+- [ ] Outil de conversion d'un monde / d'une campagne d'un système de règles à un autre
+- [ ] Import / export depuis l'interface web ; SQLite plus tard
+
+Tests faits : validation (références cassées, cycles, noms en double, créatures), surcharge par la campagne, copie à la création puis contenu supprimé sans effet sur la partie, anciennes sauvegardes sans copie, contenu joueur monolingue (chargement, erreurs, enregistrement, langue de la partie), sélection du prompt, rencontre / mort / statut des PNJ, campagne et monde joueur par l'API, contenu SRD (validité, noms alignés avec l'aventure). À venir : enchaînement de deux scénarios, PNJ tué en combat, assistant LLM avec `ScriptedProvider`.
 
 ### Phase 8 — Modèles en ligne et finition
 - [x] `ClaudeCodeProvider` (`LlmProviderKind.ClaudeCode`, preset `claude-code`, 2026-11-03) : le serveur et le CLI lancent un `claude -p` neuf par appel (abonnement Claude Code, sans clé API) — prompt système par fichier, transcription de la scène sur l'entrée standard, `--json-schema` pour la réponse du MJ, aucun outil, aucune session conservée. Le prompt étant reconstruit à chaque appel (résumés + scène en cours), le contexte reste borné sans avoir à vider de session. Plus tard : `--mcp-config` vers le serveur MCP du monde (phase 7, étape 3)

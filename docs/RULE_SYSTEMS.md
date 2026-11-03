@@ -31,6 +31,6 @@ Ces contrats sont volontairement minimaux et grandiront avec les fonctionnalité
 2. Implémenter `IRuleSystem` (identifiant unique, attribution exacte exigée par la licence, documents dans chaque langue supportée).
 3. Respecter les règles de localisation : tout texte visible existe en français et en anglais, avec la terminologie officielle des documents du système.
 4. Pour le CLI : créer `Rpg.Systems.<Nom>.Cli` implémentant `ICliModule`.
-5. Pour jouer avec le MJ : implémenter `IGameRules` et `IPlayerCharacter`, et les exposer par `ICliModule.GameRules` / `LoadCharacter`. Fournir un scénario scripté (`systems/<Nom>/scenarios/`) et un test qui le joue de bout en bout. Facultatif : des aventures écrites (`IGameRules.Adventures`, `ValidateFoe`, `DescribeFoe`).
+5. Pour jouer avec le MJ : implémenter `IGameRules` et `IPlayerCharacter`, et les exposer par `ICliModule.GameRules` / `LoadCharacter`. Fournir un scénario scripté (`systems/<Nom>/scenarios/`) et un test qui le joue de bout en bout. Facultatif : des aventures écrites (`IGameRules.Adventures`, `ValidateFoe`, `DescribeFoe`), des mondes et des campagnes (`IGameRules.Worlds` / `Campaigns`, contenu bilingue embarqué ; les PNJ d'un monde peuvent porter une créature du système, vérifiée par `ValidateFoe`).
 6. Enregistrer le système dans les applications : `Rpg.Cli/Program.cs` (registre + module) et `Rpg.Server/Program.cs` (registre), et référencer ses projets dans leurs `.csproj`.
 7. Ajouter les projets à `Rpg.slnx` dans un dossier de solution `/systems/<Nom>/`.

@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Rpg.Core.Dice;
 using Rpg.Game.Adventures;
+using Rpg.Game.Settings;
 using Rpg.Localization;
 
 namespace Rpg.Game.Rules;
@@ -48,6 +49,12 @@ public interface IGameRules
 
     /// <summary>Written adventures shipped with the system (validated), to start a game with.</summary>
     IReadOnlyList<Adventure> Adventures => [];
+
+    /// <summary>Worlds shipped with the system (validated). Players' own worlds are in their saves (<see cref="SettingLibrary"/>).</summary>
+    IReadOnlyList<WorldDefinition> Worlds => [];
+
+    /// <summary>Campaigns shipped with the system (validated), in its worlds, playing its adventures.</summary>
+    IReadOnlyList<CampaignDefinition> Campaigns => [];
 
     /// <summary>Error when an adventure's foe does not exist in this system (unknown creature, invalid distance). Null when valid.</summary>
     LocalizedText? ValidateFoe(AdventureFoe foe) => null;

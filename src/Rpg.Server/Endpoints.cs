@@ -47,6 +47,10 @@ public static class Endpoints
             Run(context, () => Results.Ok(host.CreateCharacter(system, request.Answers, LanguageOf(context)))));
         games.MapGet("/adventures", (string system, GameHost host, HttpContext context) =>
             Run(context, () => Results.Ok(host.Adventures(system, LanguageOf(context)))));
+        games.MapGet("/worlds", (string system, GameHost host, HttpContext context) =>
+            Run(context, () => Results.Ok(host.Worlds(system, LanguageOf(context)))));
+        games.MapGet("/campaigns", (string system, GameHost host, HttpContext context) =>
+            Run(context, () => Results.Ok(host.Campaigns(system, LanguageOf(context)))));
         games.MapGet("/games", (string system, GameHost host, HttpContext context) =>
             Run(context, () => Results.Ok(host.List(system))));
         games.MapPost("/games", (string system, NewGameRequest request, GameHost host, HttpContext context) =>

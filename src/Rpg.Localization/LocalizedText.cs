@@ -48,8 +48,28 @@ public sealed class LocalizedText : IEquatable<LocalizedText>
 
 public sealed class LocalizedTextJsonConverter : JsonConverter<LocalizedText>
 {
+    public LocalizedTextJsonConverter()
+    {
+    }
+
+    /// <param name="monolingual">
+    /// Also accepts a plain JSON string, read as <see cref="LocalizedText.Invariant"/>, and writes invariant texts as plain strings:
+    /// for content written by players in a single language (worlds, campaigns, adventures of their own). Put it in the
+    /// serializer options of that content only; the system's content stays bilingual.
+    /// </param>
+    public LocalizedTextJsonConverter(bool monolingual) => Monolingual = monolingual;
+
+    public bool Monolingual { get; }
+
     public override LocalizedText Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
+        if (Monolingual && reader.TokenType == JsonTokenType.String)
+        {
+            var text = reader.GetString();
+            if (string.IsNullOrWhiteSpace(text))
+                throw new JsonException("Empty text.");
+            return LocalizedText.Invariant(text);
+        }
         if (reader.TokenType != JsonTokenType.StartObject)
             throw new JsonException("A localized text must be an object { \"fr\": \"…\", \"en\": \"…\" }.");
 
@@ -74,6 +94,11 @@ public sealed class LocalizedTextJsonConverter : JsonConverter<LocalizedText>
 
     public override void Write(Utf8JsonWriter writer, LocalizedText value, JsonSerializerOptions options)
     {
+        if (Monolingual && value.French == value.English)
+        {
+            writer.WriteStringValue(value.French);
+            return;
+        }
         writer.WriteStartObject();
         writer.WriteString("fr", value.French);
         writer.WriteString("en", value.English);

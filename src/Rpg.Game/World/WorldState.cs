@@ -13,6 +13,7 @@ public sealed class WorldState
     public List<Location> Locations { get; init; } = [];
     public List<Npc> Npcs { get; init; } = [];
     public List<Quest> Quests { get; init; } = [];
+    public List<Faction> Factions { get; init; } = [];
     /// <summary>Established facts the GM must stay consistent with.</summary>
     public List<string> Facts { get; init; } = [];
 
@@ -20,6 +21,37 @@ public sealed class WorldState
     public WorldState Clone() => JsonSerializer.Deserialize<WorldState>(JsonSerializer.Serialize(this))!;
 
     public Location? CurrentLocation => Locations.FirstOrDefault(l => l.Id == CurrentLocationId);
+
+    public Location? LocationById(string? id) => id is null ? null : Locations.FirstOrDefault(l => l.Id == id);
+
+    /// <summary>The places containing <paramref name="location"/>, from the closest one.</summary>
+    public IEnumerable<Location> Ancestors(Location location)
+    {
+        var seen = new HashSet<string> { location.Id };
+        for (var parent = LocationById(location.ParentId); parent is not null && seen.Add(parent.Id); parent = LocationById(parent.ParentId))
+            yield return parent;
+    }
+
+    /// <summary>Places reachable from <paramref name="location"/> (links in both directions) and the places it contains, with the travel when known.</summary>
+    public IEnumerable<(Location Place, string? Travel)> Nearby(Location location)
+    {
+        var seen = new HashSet<string> { location.Id };
+        foreach (var link in location.Links)
+        {
+            if (LocationById(link.To) is { } other && seen.Add(other.Id))
+                yield return (other, link.Travel);
+        }
+        foreach (var other in Locations)
+        {
+            if (other.Links.FirstOrDefault(k => k.To == location.Id) is { } back && seen.Add(other.Id))
+                yield return (other, back.Travel);
+        }
+        foreach (var child in Locations.Where(c => c.ParentId == location.Id))
+        {
+            if (seen.Add(child.Id))
+                yield return (child, null);
+        }
+    }
 
     public Location? FindLocation(string name) => Locations.FirstOrDefault(l => SameName(l.Name, name));
 
@@ -29,6 +61,58 @@ public sealed class WorldState
 
     /// <summary>Names match regardless of case, accents, spaces and punctuation.</summary>
     public static bool SameName(string a, string b) => TextKeys.Normalize(a) == TextKeys.Normalize(b);
+
+    /// <summary>
+    /// The initial state of a game in <paramref name="setting"/>: its places, factions, NPCs (unmet) and facts in
+    /// <paramref name="language"/>; the campaign's starting place is the current one.
+    /// </summary>
+    public static WorldState From(Settings.ResolvedSetting setting, Language language)
+    {
+        var world = new WorldState
+        {
+            Locations = [.. setting.Locations.Select(l => new Location
+            {
+                Id = l.Id,
+                SourceId = l.Id,
+                Name = l.Name[language],
+                Description = l.Description[language],
+                Kind = l.Kind,
+                ParentId = l.Parent,
+                Links = [.. l.Links.Select(k => new LocationLink(k.To, k.Travel[language]))],
+                Secret = l.Secret?[language],
+                Visited = false,
+            })],
+            Factions = [.. setting.Factions.Select(f => new Faction
+            {
+                Id = f.Id,
+                SourceId = f.Id,
+                Name = f.Name[language],
+                Description = f.Description[language],
+                Secret = f.Secret?[language],
+            })],
+            Npcs = [.. setting.Npcs.Select(n => new Npc
+            {
+                Id = n.Id,
+                SourceId = n.Id,
+                Name = n.Name[language],
+                Description = n.Description[language],
+                Attitude = n.Attitude,
+                Status = n.Status,
+                LocationId = n.Location,
+                Factions = [.. n.Factions],
+                Secret = n.Secret?[language],
+                Creature = n.Creature,
+                Met = false,
+            })],
+            Facts = [.. setting.Facts.Select(f => f[language])],
+        };
+        if (setting.Campaign?.Start is { } start && world.LocationById(start) is { } here)
+        {
+            world.CurrentLocationId = here.Id;
+            here.Visited = true;
+        }
+        return world;
+    }
 
     /// <summary>Unique id derived from a name.</summary>
     public static string NewId(string name, IEnumerable<string> existing)
@@ -49,6 +133,36 @@ public sealed class Location
     public required string Id { get; init; }
     public required string Name { get; init; }
     public required string Description { get; set; }
+    /// <summary>Id of the place in the world or campaign it comes from (<see cref="Settings.SettingLocation"/>); null when created during play.</summary>
+    public string? SourceId { get; init; }
+    public Settings.LocationKind Kind { get; set; }
+    public string? ParentId { get; set; }
+    public List<LocationLink> Links { get; init; } = [];
+    /// <summary>For the GM only.</summary>
+    public string? Secret { get; set; }
+    /// <summary>The character has been there. Places of the world start unvisited.</summary>
+    public bool Visited { get; set; } = true;
+}
+
+/// <param name="To">Id of the other place.</param>
+/// <param name="Travel">Narrative travel time and means.</param>
+public sealed record LocationLink(string To, string Travel);
+
+public sealed class Faction
+{
+    public required string Id { get; init; }
+    public required string Name { get; init; }
+    public required string Description { get; set; }
+    public string? SourceId { get; init; }
+    public string? Secret { get; set; }
+}
+
+/// <summary>Whether a nonplayer character is still part of the story.</summary>
+public enum NpcStatus
+{
+    Alive,
+    Dead,
+    Missing,
 }
 
 /// <summary>Attitude of a nonplayer character toward the player character.</summary>
@@ -68,6 +182,16 @@ public sealed class Npc
     /// <summary>Where the NPC was last seen.</summary>
     public string? LocationId { get; set; }
     public List<string> Notes { get; init; } = [];
+    /// <summary>Id of the NPC in the world or campaign it comes from (<see cref="Settings.SettingNpc"/>); null when created during play.</summary>
+    public string? SourceId { get; init; }
+    public NpcStatus Status { get; set; } = NpcStatus.Alive;
+    /// <summary>The character has met the NPC. NPCs of the world start unmet; the GM's create_npc or update_npc introduces them.</summary>
+    public bool Met { get; set; } = true;
+    public List<string> Factions { get; init; } = [];
+    /// <summary>For the GM only: what the NPC knows or hides.</summary>
+    public string? Secret { get; set; }
+    /// <summary>Id of a creature of the rule system giving the NPC's statistics.</summary>
+    public string? Creature { get; set; }
 }
 
 public enum QuestStatus

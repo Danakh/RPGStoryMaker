@@ -77,6 +77,12 @@ public static class GmPrompts
         sb.AppendLine(l.Pick("## Personnage du joueur", "## Player character"));
         sb.AppendLine(character.Describe()[l]);
 
+        if (DescribeSetting(session) is { Length: > 0 } setting)
+        {
+            sb.AppendLine();
+            sb.Append(setting);
+        }
+
         sb.AppendLine();
         sb.AppendLine(l.Pick("## Monde", "## World"));
         sb.Append(DescribeWorld(session.World, l));
@@ -103,6 +109,13 @@ public static class GmPrompts
             ? $" : {string.Join(" | ", values.AsArray().Select(v => v!.GetValue<string>()))}"
             : "";
 
+    /// <summary>Most names listed for the places and NPCs of the world that are neither near nor known.</summary>
+    public const int MaxListedNames = 40;
+
+    /// <summary>
+    /// The world for the GM, selected by the engine so that a large world does not flood the prompt: the current place
+    /// in detail with what contains it and what is near it, the NPCs met or found nearby in detail; the rest by name only.
+    /// </summary>
     public static string DescribeWorld(WorldState world, Language l)
     {
         var sb = new StringBuilder();
@@ -112,17 +125,66 @@ public static class GmPrompts
             ? l.Pick("Lieu actuel : non défini (utilise change_location).", "Current location: not set (use change_location).")
             : l.Pick($"Lieu actuel : {here.Name} — {here.Description}", $"Current location: {here.Name} — {here.Description}"));
 
-        var others = world.Locations.Where(x => x != here).Select(x => x.Name).ToList();
+        var near = new HashSet<string>(StringComparer.Ordinal);
+        if (here is not null)
+        {
+            near.Add(here.Id);
+            if (here.Secret is { } secret)
+                sb.AppendLine(l.Pick("  Secret (MJ) : ", "  Secret (GM): ") + secret);
+            var ancestors = world.Ancestors(here).ToList();
+            if (ancestors.Count > 0)
+                sb.AppendLine(l.Pick("Situé dans : ", "Located in: ") + string.Join(" > ", ancestors.Select(a => a.Name)));
+            var nearby = world.Nearby(here).ToList();
+            if (nearby.Count > 0)
+            {
+                sb.AppendLine(l.Pick("À proximité :", "Nearby:"));
+                foreach (var (place, travel) in nearby)
+                {
+                    near.Add(place.Id);
+                    var details = string.Join(", ", new[] { travel, place.Visited ? null : l.Pick("pas encore visité", "not visited yet") }.OfType<string>());
+                    var suffix = details.Length > 0 ? $" ({details})" : "";
+                    sb.AppendLine($"- {place.Name}{suffix} : {place.Description}");
+                }
+            }
+        }
+
+        var others = world.Locations.Where(x => !near.Contains(x.Id) && x.Visited).Select(x => x.Name).ToList();
         if (others.Count > 0)
             sb.AppendLine(l.Pick("Autres lieux connus : ", "Other known places: ") + string.Join(", ", others));
+        var elsewhere = world.Locations.Where(x => !near.Contains(x.Id) && !x.Visited).Select(x => x.Name).ToList();
+        if (elsewhere.Count > 0)
+            sb.AppendLine(l.Pick("Autres lieux du monde (pas encore visités) : ", "Other places of the world (not visited yet): ") + Names(elsewhere));
 
-        sb.AppendLine(l.Pick("PNJ connus :", "Known NPCs:") + (world.Npcs.Count == 0 ? $" {none}" : ""));
-        foreach (var npc in world.Npcs)
+        var met = world.Npcs.Where(n => n.Met).ToList();
+        sb.AppendLine(l.Pick("PNJ connus :", "Known NPCs:") + (met.Count == 0 ? $" {none}" : ""));
+        foreach (var npc in met)
+            sb.AppendLine(DescribeNpc(world, npc, l));
+
+        var unmet = world.Npcs.Where(n => !n.Met).ToList();
+        var present = unmet.Where(n => n.Status == NpcStatus.Alive && n.LocationId is { } at && near.Contains(at)).ToList();
+        if (present.Count > 0)
         {
-            var where = world.Locations.FirstOrDefault(x => x.Id == npc.LocationId)?.Name;
-            var notes = npc.Notes.Count > 0 ? $" ({string.Join(" ; ", npc.Notes)})" : "";
-            var position = where is null ? "" : l.Pick($", vu à : {where}", $", last seen at: {where}");
-            sb.AppendLine($"- {npc.Name} [{WorldActions.Label(npc.Attitude)[l]}{position}] : {npc.Description}{notes}");
+            sb.AppendLine(l.Pick(
+                "PNJ du monde ici ou à proximité, pas encore rencontrés (create_npc avec leur nom exact quand ils entrent en scène) :",
+                "NPCs of the world here or nearby, not met yet (create_npc with their exact name when they come on stage):"));
+            foreach (var npc in present)
+                sb.AppendLine(DescribeNpc(world, npc, l));
+        }
+        var absent = unmet.Except(present)
+            .Select(n => (n.Name, Details: new[] { world.LocationById(n.LocationId)?.Name, n.Status == NpcStatus.Alive ? null : WorldActions.Label(n.Status)[l] }.OfType<string>().ToList()))
+            .Select(n => n.Details.Count > 0 ? $"{n.Name} ({string.Join(", ", n.Details)})" : n.Name)
+            .ToList();
+        if (absent.Count > 0)
+            sb.AppendLine(l.Pick("Autres PNJ du monde : ", "Other NPCs of the world: ") + Names(absent));
+
+        if (world.Factions.Count > 0)
+        {
+            sb.AppendLine(l.Pick("Factions :", "Factions:"));
+            foreach (var faction in world.Factions)
+            {
+                var secret = faction.Secret is { } hidden ? l.Pick($" Secret (MJ) : {hidden}", $" Secret (GM): {hidden}") : "";
+                sb.AppendLine($"- {faction.Name} : {faction.Description}{secret}");
+            }
         }
 
         sb.AppendLine(l.Pick("Quêtes :", "Quests:") + (world.Quests.Count == 0 ? l.Pick(" aucune", " none") : ""));
@@ -137,6 +199,41 @@ public static class GmPrompts
             sb.AppendLine(l.Pick("Faits établis :", "Established facts:"));
             foreach (var fact in world.Facts)
                 sb.AppendLine($"- {fact}");
+        }
+        return sb.ToString();
+    }
+
+    private static string Names(IReadOnlyList<string> names) =>
+        names.Count <= MaxListedNames ? string.Join(", ", names) : string.Join(", ", names.Take(MaxListedNames)) + ", …";
+
+    private static string DescribeNpc(WorldState world, Npc npc, Language l)
+    {
+        var where = world.LocationById(npc.LocationId)?.Name;
+        var notes = npc.Notes.Count > 0 ? $" ({string.Join(" ; ", npc.Notes)})" : "";
+        var position = where is null ? "" : npc.Met ? l.Pick($", vu à : {where}", $", last seen at: {where}") : $", {where}";
+        var status = npc.Status == NpcStatus.Alive ? "" : $"{WorldActions.Label(npc.Status)[l]}, ";
+        var factions = npc.Factions.Select(f => world.Factions.FirstOrDefault(x => x.Id == f)?.Name).OfType<string>().ToList();
+        var member = factions.Count > 0 ? l.Pick($" Membre de : {string.Join(", ", factions)}.", $" Member of: {string.Join(", ", factions)}.") : "";
+        var secret = npc.Secret is { } hidden ? l.Pick($" Secret (MJ) : {hidden}", $" Secret (GM): {hidden}") : "";
+        return $"- {npc.Name} [{status}{WorldActions.Label(npc.Attitude)[l]}{position}] : {npc.Description}{notes}{member}{secret}";
+    }
+
+    /// <summary>The world and campaign of the game for the GM (tone, history, the campaign's hook and secret background); empty without a world.</summary>
+    public static string DescribeSetting(GameSession session)
+    {
+        if (session.Setting?.World is not { } world)
+            return "";
+        var l = session.Language;
+        var sb = new StringBuilder();
+        sb.AppendLine(l.Pick($"## Cadre : {world.Title[l]}", $"## Setting: {world.Title[l]}"));
+        sb.AppendLine(world.Description[l]);
+        if (session.Setting.Campaign is { } campaign)
+        {
+            sb.AppendLine(l.Pick($"Campagne : {campaign.Title[l]}", $"Campaign: {campaign.Title[l]}"));
+            if (campaign.Hook is { } hook)
+                sb.AppendLine(l.Pick("Accroche : ", "Hook: ") + hook[l]);
+            if (campaign.Background is { } background)
+                sb.AppendLine(l.Pick("Vérité cachée (MJ seulement, à révéler par le jeu) : ", "Hidden truth (GM only, revealed through play): ") + background[l]);
         }
         return sb.ToString();
     }
@@ -156,9 +253,17 @@ public static class GmPrompts
         return sb.ToString();
     }
 
-    public static string Opening(GameSession session) => session.Language.Pick(
-        $"{EngineTag(session.Language)} La partie commence. Présente la situation de départ du personnage (lieu, ambiance, premier enjeu), utilise change_location pour le lieu de départ, puis laisse la main au joueur.",
-        $"{EngineTag(session.Language)} The game begins. Present the character's starting situation (place, mood, first stake), use change_location for the starting place, then hand the turn to the player.");
+    public static string Opening(GameSession session)
+    {
+        var l = session.Language;
+        if (session.World.CurrentLocation is { } start)
+            return l.Pick(
+                $"{EngineTag(l)} La partie commence à : {start.Name}. Présente la situation de départ du personnage (lieu, ambiance, premier enjeu), puis laisse la main au joueur.",
+                $"{EngineTag(l)} The game begins at: {start.Name}. Present the character's starting situation (place, mood, first stake), then hand the turn to the player.");
+        return l.Pick(
+            $"{EngineTag(l)} La partie commence. Présente la situation de départ du personnage (lieu, ambiance, premier enjeu), utilise change_location pour le lieu de départ, puis laisse la main au joueur.",
+            $"{EngineTag(l)} The game begins. Present the character's starting situation (place, mood, first stake), use change_location for the starting place, then hand the turn to the player.");
+    }
 
     /// <summary>The "suggestions" field of the answer (<see cref="GmResponse.Suggestions"/>).</summary>
     private static string SuggestionRule(Language l) => l.Pick(

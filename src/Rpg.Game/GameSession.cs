@@ -2,6 +2,7 @@ using System.Text.Json;
 using Rpg.Core.Dice;
 using Rpg.Game.Adventures;
 using Rpg.Game.Rules;
+using Rpg.Game.Settings;
 using Rpg.Game.Story;
 using Rpg.Game.World;
 using Rpg.Localization;
@@ -41,6 +42,12 @@ public sealed class GameSession
     public AdventureProgress? Adventure { get; init; }
 
     /// <summary>
+    /// Frozen copy of the world, campaign and adventures the game was created with; null for free play without a world
+    /// (and for games saved before worlds existed, whose adventure is found in the rule system).
+    /// </summary>
+    public GameSetting? Setting { get; init; }
+
+    /// <summary>
     /// What the GM's latest answer left for later in the player's last input (<see cref="GameMaster.GmResponse.Remaining"/>),
     /// offered to the player again; cleared by the next input.
     /// </summary>
@@ -58,11 +65,24 @@ public sealed class GameSession
     /// <summary>True once the GM has narrated the opening scene.</summary>
     public bool IsStarted => Log.OfType<GmNarrated>().Any();
 
-    /// <param name="adventure">Written adventure to follow (one of <see cref="IGameRules.Adventures"/>); its quest is added to the world.</param>
+    /// <param name="adventure">Written adventure to follow; its quest is added to the world. Defaults to the campaign's first adventure.</param>
+    /// <param name="setting">World and campaign to play in (copied into the save), and the campaign's adventures.</param>
     public static GameSession Create(string id, string title, IGameRules rules, IPlayerCharacter character, Language language, ulong seed,
-        string? premise = null, Adventure? adventure = null)
+        string? premise = null, Adventure? adventure = null, GameSetting? setting = null)
     {
-        var world = new WorldState();
+        if (setting is not null)
+            adventure ??= setting.Adventures.FirstOrDefault();
+        if (adventure is not null && setting?.FindAdventure(adventure.Id) is null)
+            setting = new GameSetting { World = setting?.World, Campaign = setting?.Campaign, Adventures = [.. setting?.Adventures ?? [], adventure] };
+        foreach (var unsupported in new[] { setting?.World?.Supports(language), setting?.Campaign?.Supports(language), adventure?.Supports(language) })
+        {
+            if (unsupported == false)
+                throw new LocalizedException(
+                    $"Ce contenu n'est pas écrit en {language.Pick("français", "anglais")} : choisissez la langue dans laquelle il a été écrit.",
+                    $"This content is not written in {language.Pick("French", "English")}: choose the language it was written in.");
+        }
+
+        var world = setting?.Resolve() is { } resolved ? WorldState.From(resolved, language) : new WorldState();
         if (adventure?.Quest is { } quest)
         {
             world.Quests.Add(new Quest
@@ -83,6 +103,7 @@ public sealed class GameSession
             Random = new SeededRandomSource(seed).GetState(),
             Character = character.Save(),
             World = world,
+            Setting = setting,
             Adventure = adventure is null ? null : new AdventureProgress
             {
                 AdventureId = adventure.Id,

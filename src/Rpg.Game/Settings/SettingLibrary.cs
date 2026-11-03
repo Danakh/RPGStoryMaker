@@ -1,0 +1,184 @@
+using System.Text.Json;
+using Rpg.Game.Adventures;
+using Rpg.Game.Rules;
+using Rpg.Localization;
+
+namespace Rpg.Game.Settings;
+
+/// <summary>
+/// The worlds, campaigns and adventures a game can be created with: those shipped with the rule system
+/// (<see cref="IGameRules.Worlds"/>…, bilingual) then the player's own, one JSON file each (texts as plain strings,
+/// "language" required) in "&lt;saves&gt;/&lt;system id&gt;/worlds", ".../campaigns" and ".../adventures".
+/// An invalid player file is skipped and reported in <see cref="Errors"/>.
+/// </summary>
+public sealed class SettingLibrary
+{
+    private readonly IGameRules _rules;
+    private readonly List<string> _errors = [];
+
+    public SettingLibrary(IGameRules rules, string systemSavesDirectory)
+    {
+        _rules = rules;
+        WorldsDirectory = Path.Combine(systemSavesDirectory, "worlds");
+        CampaignsDirectory = Path.Combine(systemSavesDirectory, "campaigns");
+        AdventuresDirectory = Path.Combine(systemSavesDirectory, "adventures");
+
+        var adventures = rules.Adventures.ToList();
+        foreach (var (file, adventure) in Load<Adventure>(AdventuresDirectory))
+        {
+            if (Check(file, adventure.Id, adventure.Language, adventures.Select(a => a.Id), adventure.Validate(rules)))
+                adventures.Add(adventure);
+        }
+        Adventures = adventures;
+
+        var worlds = rules.Worlds.ToList();
+        foreach (var (file, world) in Load<WorldDefinition>(WorldsDirectory))
+        {
+            if (Check(file, world.Id, world.Language, worlds.Select(w => w.Id), world.Validate(rules)))
+                worlds.Add(world);
+        }
+        Worlds = worlds;
+
+        var campaigns = rules.Campaigns.ToList();
+        foreach (var (file, campaign) in Load<CampaignDefinition>(CampaignsDirectory))
+        {
+            var errors = campaign.Validate(worlds.FirstOrDefault(w => w.Id == campaign.World), id => adventures.FirstOrDefault(a => a.Id == id), rules);
+            if (Check(file, campaign.Id, campaign.Language, campaigns.Select(c => c.Id), errors))
+                campaigns.Add(campaign);
+        }
+        Campaigns = campaigns;
+    }
+
+    public string WorldsDirectory { get; }
+    public string CampaignsDirectory { get; }
+    public string AdventuresDirectory { get; }
+
+    public IReadOnlyList<WorldDefinition> Worlds { get; }
+    public IReadOnlyList<CampaignDefinition> Campaigns { get; }
+    public IReadOnlyList<Adventure> Adventures { get; }
+
+    /// <summary>Player files that could not be loaded: "&lt;file&gt;: &lt;error&gt;" (developer-facing, in English).</summary>
+    public IReadOnlyList<string> Errors => _errors;
+
+    /// <summary>By id or title (case and accents ignored).</summary>
+    public WorldDefinition FindWorld(string idOrTitle) =>
+        Find(Worlds, idOrTitle, w => w.Id, w => w.Title)
+        ?? throw new LocalizedException($"Monde inconnu : « {idOrTitle} ».", $"Unknown world: \"{idOrTitle}\".");
+
+    public CampaignDefinition FindCampaign(string idOrTitle) =>
+        Find(Campaigns, idOrTitle, c => c.Id, c => c.Title)
+        ?? throw new LocalizedException($"Campagne inconnue : « {idOrTitle} ».", $"Unknown campaign: \"{idOrTitle}\".");
+
+    public Adventure FindAdventure(string idOrTitle) =>
+        Find(Adventures, idOrTitle, a => a.Id, a => a.Title)
+        ?? throw new LocalizedException($"Aventure inconnue : « {idOrTitle} ».", $"Unknown adventure: \"{idOrTitle}\".");
+
+    /// <summary>
+    /// What a new game copies: a campaign (its world and adventures), a world alone (free play in it), an adventure
+    /// alone, or nothing (null). With a campaign, <paramref name="adventure"/> picks the adventure to start with.
+    /// </summary>
+    /// <returns>The setting, and the adventure to start with (null: the campaign's first one, or none).</returns>
+    public (GameSetting? Setting, Adventure? Adventure) Setup(string? world, string? campaign, string? adventure)
+    {
+        world = Blank(world);
+        campaign = Blank(campaign);
+        adventure = Blank(adventure);
+        if (campaign is not null)
+        {
+            var definition = FindCampaign(campaign);
+            if (world is not null && FindWorld(world).Id != definition.World)
+                throw new LocalizedException(
+                    $"La campagne « {definition.Id} » se joue dans le monde « {definition.World} ».",
+                    $"The campaign \"{definition.Id}\" is played in the world \"{definition.World}\".");
+            var setting = new GameSetting
+            {
+                World = FindWorld(definition.World),
+                Campaign = definition,
+                Adventures = [.. definition.Adventures.Select(FindAdventure)],
+            };
+            if (adventure is null)
+                return (setting, null);
+            var first = FindAdventure(adventure);
+            return setting.FindAdventure(first.Id) is not null
+                ? (setting, first)
+                : throw new LocalizedException(
+                    $"L'aventure « {first.Id} » ne fait pas partie de la campagne « {definition.Id} ».",
+                    $"The adventure \"{first.Id}\" is not part of the campaign \"{definition.Id}\".");
+        }
+        var chosen = adventure is null ? null : FindAdventure(adventure);
+        if (world is not null)
+            return (new GameSetting { World = FindWorld(world), Adventures = chosen is null ? [] : [chosen] }, chosen);
+        return (null, chosen);
+    }
+
+    private static string? Blank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+
+    private static T? Find<T>(IEnumerable<T> items, string idOrTitle, Func<T, string> id, Func<T, LocalizedText> title) where T : class
+    {
+        var key = TextKeys.Normalize(idOrTitle);
+        return items.FirstOrDefault(i => id(i) == idOrTitle)
+            ?? items.FirstOrDefault(i => TextKeys.Normalize(id(i)) == key || TextKeys.Normalize(title(i).French) == key || TextKeys.Normalize(title(i).English) == key);
+    }
+
+    private IEnumerable<(string File, T Item)> Load<T>(string directory) where T : class
+    {
+        if (!Directory.Exists(directory))
+            yield break;
+        foreach (var path in Directory.EnumerateFiles(directory, "*.json").Order(StringComparer.Ordinal))
+        {
+            T? item = null;
+            try
+            {
+                item = JsonSerializer.Deserialize<T>(File.ReadAllText(path), Adventure.PlayerJsonOptions);
+                if (item is null)
+                    _errors.Add($"{Path.GetFileName(path)}: empty file.");
+            }
+            catch (Exception ex) when (ex is JsonException or IOException or InvalidOperationException or NotSupportedException)
+            {
+                _errors.Add($"{Path.GetFileName(path)}: {ex.Message}");
+            }
+            if (item is not null)
+                yield return (Path.GetFileName(path), item);
+        }
+    }
+
+    private bool Check(string file, string id, Language? language, IEnumerable<string> existing, IReadOnlyList<string> errors)
+    {
+        var all = errors.ToList();
+        if (language is null)
+            all.Insert(0, "content written by a player must declare its \"language\" (\"fr\" or \"en\").");
+        if (existing.Contains(id))
+            all.Add($"the id \"{id}\" is already used.");
+        foreach (var error in all)
+            _errors.Add($"{file}: {error}");
+        return all.Count == 0;
+    }
+
+    /// <summary>Checks then saves a player's world (one language) in <see cref="WorldsDirectory"/>.</summary>
+    public void Save(WorldDefinition world) => Save(WorldsDirectory, world.Id, world.Language, world, world.Validate(_rules), _rules.Worlds.Select(w => w.Id));
+
+    /// <summary>Checks then saves a player's campaign (one language) in <see cref="CampaignsDirectory"/>.</summary>
+    public void Save(CampaignDefinition campaign) =>
+        Save(CampaignsDirectory, campaign.Id, campaign.Language, campaign,
+            campaign.Validate(Worlds.FirstOrDefault(w => w.Id == campaign.World), id => Adventures.FirstOrDefault(a => a.Id == id), _rules),
+            _rules.Campaigns.Select(c => c.Id));
+
+    /// <summary>Checks then saves a player's adventure (one language) in <see cref="AdventuresDirectory"/>.</summary>
+    public void Save(Adventure adventure) => Save(AdventuresDirectory, adventure.Id, adventure.Language, adventure, adventure.Validate(_rules), _rules.Adventures.Select(a => a.Id));
+
+    private static void Save<T>(string directory, string id, Language? language, T item, IReadOnlyList<string> errors, IEnumerable<string> systemIds)
+    {
+        var all = errors.ToList();
+        if (language is null)
+            all.Insert(0, "content written by a player must declare its language.");
+        if (systemIds.Contains(id))
+            all.Add($"the id \"{id}\" is used by the rule system's content.");
+        if (all.Count > 0)
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick("Contenu invalide :\n- ", "Invalid content:\n- ") + string.Join("\n- ", all)));
+        Directory.CreateDirectory(directory);
+        var path = Path.Combine(directory, id + ".json");
+        var temporary = path + ".tmp";
+        File.WriteAllText(temporary, JsonSerializer.Serialize(item, Adventure.PlayerJsonOptions));
+        File.Move(temporary, path, overwrite: true);
+    }
+}

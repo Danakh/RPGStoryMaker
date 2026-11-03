@@ -4,6 +4,7 @@ using Rpg.Game;
 using Rpg.Game.Adventures;
 using Rpg.Game.GameMaster;
 using Rpg.Game.Rules;
+using Rpg.Game.Settings;
 using Rpg.Localization;
 
 namespace Rpg.Cli.Commands;
@@ -25,7 +26,13 @@ public static class PlayCommands
                 return List(repository, language);
 
             case "adventures":
-                return Adventures(rules, language);
+                return Adventures(Library(context, rules), language);
+
+            case "worlds":
+                return Worlds(Library(context, rules), language);
+
+            case "campaigns":
+                return Campaigns(Library(context, rules), language);
 
             case "new":
             {
@@ -33,10 +40,10 @@ public static class PlayCommands
                     ?? throw new LocalizedException("Nom du personnage manquant : rpg play new <personnage>.", "Missing character name: rpg play new <character>.");
                 var character = module.LoadCharacter(context, name);
                 var script = cli.Get("script") is { } path ? ScenarioScript.Load(path) : null;
-                var title = cli.Get("title") ?? character.Name;
                 var seed = cli.GetULong("seed") ?? (ulong)Random.Shared.NextInt64();
-                var adventure = (cli.Get("adventure") ?? script?.Adventure) is { } adventureId ? FindAdventure(rules, adventureId) : null;
-                var session = GameSession.Create(repository.NewId(title), title, rules, character, language, seed, cli.Get("premise") ?? script?.Premise, adventure);
+                var (setting, adventure) = Library(context, rules).Setup(cli.Get("world"), cli.Get("campaign"), cli.Get("adventure") ?? script?.Adventure);
+                var title = cli.Get("title") ?? character.Name;
+                var session = GameSession.Create(repository.NewId(title), title, rules, character, language, seed, cli.Get("premise") ?? script?.Premise, adventure, setting);
                 return await PlayAsync(session, rules, repository, cli, language, script);
             }
 
@@ -59,37 +66,79 @@ public static class PlayCommands
             }
 
             default:
-                throw new LocalizedException("Sous-commande attendue : list, adventures, new, continue ou delete.", "Expected subcommand: list, adventures, new, continue or delete.");
+                throw new LocalizedException("Sous-commande attendue : list, adventures, worlds, campaigns, new, continue ou delete.",
+                    "Expected subcommand: list, adventures, worlds, campaigns, new, continue or delete.");
         }
     }
 
-    private static int Adventures(IGameRules rules, Language l)
+    /// <summary>The system's worlds, campaigns and adventures, then the player's own ("&lt;saves&gt;/&lt;system id&gt;/worlds"…).</summary>
+    private static SettingLibrary Library(CliContext context, IGameRules rules) => new(rules, context.SavesDirectory);
+
+    private static string LanguageTag(Language? language) => language is { } only ? $" [{only.Code()}]" : "";
+
+    /// <summary>Invalid player files are skipped: say why.</summary>
+    private static void ReportErrors(SettingLibrary library, Language l)
     {
-        if (rules.Adventures.Count == 0)
+        foreach (var error in library.Errors)
+            Console.Error.WriteLine(l.Pick("Fichier ignoré : ", "File skipped: ") + error);
+    }
+
+    private static int Adventures(SettingLibrary library, Language l)
+    {
+        ReportErrors(library, l);
+        if (library.Adventures.Count == 0)
         {
             Console.WriteLine(l.Pick("Aucune aventure écrite pour ce système.", "No written adventure for this system."));
             return 0;
         }
-        foreach (var adventure in rules.Adventures)
+        foreach (var adventure in library.Adventures)
         {
             Console.WriteLine(l.Pick(
-                $"{adventure.Id} — {adventure.Title[l]} (niveau {adventure.Level}, {adventure.Scenes.Count} scènes)",
-                $"{adventure.Id} — {adventure.Title[l]} (level {adventure.Level}, {adventure.Scenes.Count} scenes)"));
+                $"{adventure.Id} — {adventure.Title[l]}{LanguageTag(adventure.Language)} (niveau {adventure.Level}, {adventure.Scenes.Count} scènes)",
+                $"{adventure.Id} — {adventure.Title[l]}{LanguageTag(adventure.Language)} (level {adventure.Level}, {adventure.Scenes.Count} scenes)"));
             Console.WriteLine("    " + adventure.Summary[l]);
         }
         Console.WriteLine(l.Pick("Jouer : rpg play new <personnage> --adventure <id>", "Play: rpg play new <character> --adventure <id>"));
         return 0;
     }
 
-    /// <summary>By id or title in either language.</summary>
-    private static Adventure FindAdventure(IGameRules rules, string idOrTitle)
+    private static int Worlds(SettingLibrary library, Language l)
     {
-        var key = TextKeys.Normalize(idOrTitle);
-        return rules.Adventures.FirstOrDefault(a => a.Id == idOrTitle || TextKeys.Normalize(a.Id) == key
-                || TextKeys.Normalize(a.Title.French) == key || TextKeys.Normalize(a.Title.English) == key)
-            ?? throw new LocalizedException(
-                $"Aventure inconnue : « {idOrTitle} ». Voir « rpg play adventures ».",
-                $"Unknown adventure: \"{idOrTitle}\". See \"rpg play adventures\".");
+        ReportErrors(library, l);
+        if (library.Worlds.Count == 0)
+            Console.WriteLine(l.Pick("Aucun monde pour ce système.", "No world for this system."));
+        foreach (var world in library.Worlds)
+        {
+            Console.WriteLine(l.Pick(
+                $"{world.Id} — {world.Title[l]}{LanguageTag(world.Language)} ({world.Locations.Count} lieux, {world.Npcs.Count} PNJ)",
+                $"{world.Id} — {world.Title[l]}{LanguageTag(world.Language)} ({world.Locations.Count} places, {world.Npcs.Count} NPCs)"));
+            Console.WriteLine("    " + world.Summary[l]);
+        }
+        Console.WriteLine(l.Pick(
+            $"Jouer librement dans un monde : rpg play new <personnage> --world <id>. Vos mondes : {library.WorldsDirectory}",
+            $"Play freely in a world: rpg play new <character> --world <id>. Your worlds: {library.WorldsDirectory}"));
+        return 0;
+    }
+
+    private static int Campaigns(SettingLibrary library, Language l)
+    {
+        ReportErrors(library, l);
+        if (library.Campaigns.Count == 0)
+            Console.WriteLine(l.Pick("Aucune campagne pour ce système.", "No campaign for this system."));
+        foreach (var campaign in library.Campaigns)
+        {
+            var adventures = string.Join(", ", campaign.Adventures.Select(a => library.FindAdventure(a).Title[l]));
+            Console.WriteLine(l.Pick(
+                $"{campaign.Id} — {campaign.Title[l]}{LanguageTag(campaign.Language)} (monde : {library.FindWorld(campaign.World).Title[l]}, niveau {campaign.Level})",
+                $"{campaign.Id} — {campaign.Title[l]}{LanguageTag(campaign.Language)} (world: {library.FindWorld(campaign.World).Title[l]}, level {campaign.Level})"));
+            Console.WriteLine("    " + campaign.Summary[l]);
+            if (adventures.Length > 0)
+                Console.WriteLine("    " + l.Pick("Aventures : ", "Adventures: ") + adventures);
+        }
+        Console.WriteLine(l.Pick(
+            $"Jouer : rpg play new <personnage> --campaign <id>. Vos campagnes : {library.CampaignsDirectory}",
+            $"Play: rpg play new <character> --campaign <id>. Your campaigns: {library.CampaignsDirectory}"));
+        return 0;
     }
 
     private static int List(GameRepository repository, Language l)

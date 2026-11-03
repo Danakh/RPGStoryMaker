@@ -62,17 +62,31 @@ public sealed record RuleSystemDto(
 public sealed record CharacterSummaryDto(string Id, string Name, string Summary);
 
 /// <param name="Adventure">Title of the written adventure the game follows, if any.</param>
-public sealed record GameSummaryDto(string Id, string Title, string Language, int Turn, int Scene, string? Location, DateTimeOffset LastPlayed, string? Adventure = null);
+/// <param name="Campaign">Title of the campaign the game follows, if any.</param>
+public sealed record GameSummaryDto(string Id, string Title, string Language, int Turn, int Scene, string? Location, DateTimeOffset LastPlayed, string? Adventure = null,
+    string? Campaign = null);
 
-/// <summary>A written adventure of a rule system, to start a game with.</summary>
+/// <summary>A written adventure of a rule system (shipped, or written by a player), to start a game with.</summary>
 /// <param name="Summary">Pitch without spoilers.</param>
 /// <param name="Level">Character level it is written for.</param>
-public sealed record AdventureSummaryDto(string Id, string Title, string Summary, int Level, int SceneCount);
+/// <param name="Language">"fr" or "en" for content written by a player in one language; null when bilingual.</param>
+public sealed record AdventureSummaryDto(string Id, string Title, string Summary, int Level, int SceneCount, string? Language = null);
+
+/// <summary>A world of a rule system (shipped, or written by a player), to play a campaign or freely in.</summary>
+/// <param name="Language">"fr" or "en" for content written by a player in one language; null when bilingual.</param>
+public sealed record WorldSummaryDto(string Id, string Title, string Summary, string? Language, int Locations, int Npcs);
+
+/// <summary>A campaign: a world and adventures played in order.</summary>
+/// <param name="Adventures">Titles of its adventures, in order.</param>
+public sealed record CampaignSummaryDto(string Id, string Title, string Summary, string WorldId, string World, int Level, string? Language, IReadOnlyList<string> Adventures);
 
 /// <param name="Language">"fr" or "en": the language the GM narrates in; defaults to the request's language.</param>
 /// <param name="Seed">Optional, for a reproducible game.</param>
-/// <param name="AdventureId">Written adventure the GM follows (see <see cref="AdventureSummaryDto"/>); null for free play.</param>
-public sealed record NewGameRequest(string CharacterId, string? Title = null, string? Premise = null, string? Language = null, ulong? Seed = null, string? AdventureId = null);
+/// <param name="AdventureId">Written adventure the GM follows (see <see cref="AdventureSummaryDto"/>); null for free play. With a campaign: the one to start with.</param>
+/// <param name="WorldId">World to play in (see <see cref="WorldSummaryDto"/>); implied by a campaign.</param>
+/// <param name="CampaignId">Campaign to play (see <see cref="CampaignSummaryDto"/>): its world and adventures.</param>
+public sealed record NewGameRequest(string CharacterId, string? Title = null, string? Premise = null, string? Language = null, ulong? Seed = null, string? AdventureId = null,
+    string? WorldId = null, string? CampaignId = null);
 
 /// <summary>Where a game stands in its written adventure (upcoming scenes are not revealed).</summary>
 /// <param name="Scene">Number of scenes reached so far (the current one included).</param>
