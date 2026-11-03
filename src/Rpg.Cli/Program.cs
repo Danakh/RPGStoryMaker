@@ -38,6 +38,8 @@ const string GenericUsageFr = """
       rpg author import <fichier | -> [--kind world|campaign|adventure] [--check]
           Lit la réponse du chatbot (texte autour accepté), la vérifie et l'enregistre dans vos contenus ; sinon affiche le message de correction à lui renvoyer
       rpg author list                            Vos mondes, campagnes et aventures (et les fichiers refusés)
+      rpg mcp [config]
+          Serveur MCP de création (stdio) pour un chatbot à outils (Claude Desktop, Claude Code…) ; config : la configuration à lui donner
     """;
 
 const string GenericUsageEn = """
@@ -65,6 +67,8 @@ const string GenericUsageEn = """
       rpg author import <file | -> [--kind world|campaign|adventure] [--check]
           Reads the chatbot's answer (surrounding text accepted), checks it and saves it into your content; otherwise prints the correction to send back
       rpg author list                            Your worlds, campaigns and adventures (and rejected files)
+      rpg mcp [config]
+          Content creation MCP server (stdio) for a chatbot with tools (Claude Desktop, Claude Code…); config: the configuration to give it
     """;
 
 const string OptionsFr = """
@@ -137,6 +141,8 @@ try
             return await PlayCommands.RunAsync(context, systemModule);
         if (cli.Positional[0].Equals("author", StringComparison.OrdinalIgnoreCase))
             return AuthorCommands.Run(context, systemModule);
+        if (cli.Positional[0].Equals("mcp", StringComparison.OrdinalIgnoreCase))
+            return await McpCommands.RunAsync(context, systemModule);
         if (await systemModule.RunAsync(context) is { } exitCode)
             return exitCode;
     }

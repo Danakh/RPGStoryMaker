@@ -13,6 +13,7 @@
   <!-- Rule systems shipped with the CLI. -->
   <ItemGroup>
     <ProjectReference Include="..\..\systems\Srd521\src\Rpg.Systems.Srd521.Cli\Rpg.Systems.Srd521.Cli.csproj" />
+    <ProjectReference Include="..\Rpg.Mcp\Rpg.Mcp.csproj" />
   </ItemGroup>
 
 </Project>
