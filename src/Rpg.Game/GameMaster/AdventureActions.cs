@@ -366,6 +366,15 @@ public static class AdventureActions
             $"{GmPrompts.EngineTag(l)} The game begins with the adventure \"{adventure.Title[l]}\". Hook: {adventure.Hook[l]}\nPresent the first scene \"{first.Title[l]}\" from its notes ({Setup(first, l)}). End by handing the turn to the player.");
     }
 
+    /// <summary>The campaign goes on with its next adventure, after the previous one was completed (a new chapter).</summary>
+    public static string NextOpening(Adventure adventure, Language l)
+    {
+        var first = adventure.Scenes[0];
+        return l.Pick(
+            $"{GmPrompts.EngineTag(l)} L'aventure précédente est terminée ; la campagne continue avec l'aventure « {adventure.Title[l]} ». Accroche : {adventure.Hook[l]}\nFais une courte transition depuis la fin de l'aventure précédente (le temps qui passe, le trajet si le personnage change de lieu), sans rien décider à sa place, puis présente la première scène « {first.Title[l]} » à partir de ses notes ({Setup(first, l)}). Termine en laissant la main au joueur.",
+            $"{GmPrompts.EngineTag(l)} The previous adventure is over; the campaign goes on with the adventure \"{adventure.Title[l]}\". Hook: {adventure.Hook[l]}\nMake a short transition from the end of the previous adventure (time passing, the journey if the character changes places), without deciding anything for them, then present the first scene \"{first.Title[l]}\" from its notes ({Setup(first, l)}). End by handing the turn to the player.");
+    }
+
     /// <summary>The GM chose to conclude the adventure: rewards, then an epilogue.</summary>
     public static string Ending(AdventureScene scene, Language l)
     {

@@ -83,7 +83,7 @@ public sealed class GameEngine
     private readonly IReadOnlyList<GmActionDefinition> _actions;
     private readonly IReadOnlyList<GmDecision> _decisions;
     /// <summary>Action types the adventure uses for its planned checks and fights (e.g. request_check, start_combat).</summary>
-    private readonly IReadOnlySet<string> _plannedTypes;
+    private IReadOnlySet<string> _plannedTypes;
     private readonly LlmJsonSchema _schema;
     /// <summary>A GM answer set <see cref="GameSession.Remaining"/> during this call: shown once the turn hands over to the player.</summary>
     private bool _remainingChanged;
@@ -123,16 +123,19 @@ public sealed class GameEngine
         if (types.Distinct(StringComparer.Ordinal).Count() != types.Count)
             throw new InvalidOperationException($"Duplicate GM action types in system {rules.SystemId}.");
         _decisions = rules.Decisions(session.Language);
-        _plannedTypes = Adventure is null ? new HashSet<string>() : Adventure.Scenes
-            .SelectMany(s => s.Checks.Select(c => c.Roll is { } roll && roll.TryGetProperty("type", out var type) ? type.GetString() : null)
-                .Concat(s.Encounters.SelectMany(e => e.Foes).Select(f => rules.FoeAction(f, session.Language)?.Type)))
-            .OfType<string>()
-            .ToHashSet(StringComparer.Ordinal);
+        _plannedTypes = PlannedTypes(Adventure);
         if (_decisions.Select(d => d.Name).Distinct(StringComparer.Ordinal).Count() != _decisions.Count
             || _decisions.Any(d => GmResponse.ReservedNames.Contains(d.Name)))
             throw new InvalidOperationException($"Duplicate or reserved decision field names in system {rules.SystemId}.");
         _schema = GmResponse.Schema(_actions, decisions: _decisions, suggestions: _options.SuggestActions);
     }
+
+    /// <summary>Action types the adventure uses for its planned checks and fights.</summary>
+    private IReadOnlySet<string> PlannedTypes(Adventure? adventure) => adventure is null ? new HashSet<string>() : adventure.Scenes
+        .SelectMany(s => s.Checks.Select(c => c.Roll is { } roll && roll.TryGetProperty("type", out var type) ? type.GetString() : null)
+            .Concat(s.Encounters.SelectMany(e => e.Foes).Select(f => _rules.FoeAction(f, Language)?.Type)))
+        .OfType<string>()
+        .ToHashSet(StringComparer.Ordinal);
 
     public GameSession Session { get; }
 
@@ -143,8 +146,11 @@ public sealed class GameEngine
 
     public IReadOnlyList<GmActionDefinition> Actions => _actions;
 
-    /// <summary>The written adventure the game follows (progress in <see cref="GameSession.Adventure"/>); null for free play.</summary>
-    public Adventure? Adventure { get; }
+    /// <summary>
+    /// The written adventure the game follows (progress in <see cref="GameSession.Adventure"/>); null for free play. In a
+    /// campaign, the next adventure replaces it once it is completed.
+    /// </summary>
+    public Adventure? Adventure { get; private set; }
 
     /// <summary>The game is over: the player character died. No more inputs are accepted.</summary>
     public bool IsOver => Character.IsDead;
@@ -191,6 +197,7 @@ public sealed class GameEngine
 
         var outputs = new TurnOutputs(Observer);
         await GmStepAsync(outputs, 0, cancellationToken);
+        await ContinueCampaignAsync(outputs, cancellationToken);
         return Finish(outputs);
     }
 
@@ -235,6 +242,7 @@ public sealed class GameEngine
         // The scene change the GM asked for along with the rolls, if the GM did not move or start a fight since.
         if (pendingScene is not null && Session.Adventure!.SceneId == sceneId && Encounter is null && Session.PendingRolls.Count == 0 && !IsOver)
             await NextAdventureSceneAsync(outputs, pendingScene, null, 0, cancellationToken);
+        await ContinueCampaignAsync(outputs, cancellationToken);
         return Finish(outputs);
     }
 
@@ -271,6 +279,7 @@ public sealed class GameEngine
         outputs.AddRange(lines.Select(line => new GameOutput(GameOutputKind.Encounter, line.Text)));
         Log(new EncounterActed(command, [.. lines.Select(line => line.Text)]));
         await AfterEncounterLinesAsync(outputs, lines, cancellationToken);
+        await ContinueCampaignAsync(outputs, cancellationToken);
         return Finish(outputs);
     }
 
@@ -620,9 +629,51 @@ public sealed class GameEngine
         if (Adventure is null || Session.Adventure is not { Completed: false } progress || !Adventure.FindScene(progress.SceneId)!.IsFinal)
             return;
         progress.Completed = true;
+        if (!Session.CompletedAdventures.Contains(progress.AdventureId))
+            Session.CompletedAdventures.Add(progress.AdventureId);
         Log(new AdventureCompleted(progress.AdventureId));
         var title = Adventure.Title;
         outputs.Add(new GameOutput(GameOutputKind.Note, LocalizedText.Create(l => l.Pick($"Aventure terminée : « {title[l]} »", $"Adventure completed: \"{title[l]}\""))));
+    }
+
+    /// <summary>
+    /// In a campaign, once the current adventure is completed and the player is free to act: its chapter ends (if the GM did
+    /// not end it), then the next adventure of the campaign starts in a new chapter — its quest is added and the GM presents
+    /// its first scene. Without a next adventure the game goes on as free play in the world.
+    /// </summary>
+    private async Task ContinueCampaignAsync(TurnOutputs outputs, CancellationToken cancellationToken)
+    {
+        if (Session.Adventure is not { Completed: true } progress || !AwaitsPlayer
+            || Session.Setting?.NextAdventure(progress.AdventureId, Session.CompletedAdventures) is not { } next)
+            return;
+
+        await EndChapterAsync(outputs, Adventure?.Title[Language], cancellationToken);
+        Session.Adventure = AdventureProgress.Start(next);
+        Adventure = next;
+        _plannedTypes = PlannedTypes(next);
+        GameSession.AddQuest(Session.World, next, Language);
+        Session.Remaining.Clear();
+        Session.Suggestions.Clear();
+        Log(new AdventureStarted(next.Id, next.Title));
+        outputs.Add(new GameOutput(GameOutputKind.Note, LocalizedText.Create(l => l.Pick($"Nouvelle aventure : « {next.Title[l]} »", $"New adventure: \"{next.Title[l]}\""))));
+        Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, AdventureActions.NextOpening(next, Language)));
+        await GmStepAsync(outputs, 0, cancellationToken);
+    }
+
+    /// <summary>Ends the current chapter unless it was just started (nothing played in it yet).</summary>
+    private async Task EndChapterAsync(TurnOutputs outputs, string? title, CancellationToken cancellationToken)
+    {
+        var chapter = Session.Story.CurrentChapter;
+        if (Scene.Transcript.Count > 0)
+        {
+            await EndSceneAsync(outputs, title, endChapter: true, cancellationToken);
+            return;
+        }
+        if (chapter.Scenes.Count == 1)
+            return;
+        // The GM ended the last scene but not the chapter: the empty scene that followed is dropped.
+        chapter.Scenes.RemoveAt(chapter.Scenes.Count - 1);
+        await EndChapterOfEndedSceneAsync(outputs, chapter, title, cancellationToken);
     }
 
     /// <summary>Asks the GM, validating the answer and sending it back for correction when needed.</summary>
@@ -856,18 +907,19 @@ public sealed class GameEngine
         outputs.Add(new GameOutput(GameOutputKind.Note, new($"Fin de la scène « {scene.Title} ».", $"End of scene \"{scene.Title}\".")));
 
         if (endChapter)
-        {
-            var chapter = Session.Story.CurrentChapter;
-            chapter.Title = scene.Title;
-            chapter.Summary = await SummarizeAsync(GmPrompts.ChapterToSummarize(Language, chapter), cancellationToken);
-            Log(new ChapterEnded(chapter.Number, chapter.Title, chapter.Summary));
-            outputs.Add(new GameOutput(GameOutputKind.Note, new($"Fin du chapitre « {chapter.Title} ».", $"End of chapter \"{chapter.Title}\".")));
-            Session.Story.StartChapter();
-        }
+            await EndChapterOfEndedSceneAsync(outputs, Session.Story.CurrentChapter, scene.Title, cancellationToken);
         else
-        {
             Session.Story.StartScene();
-        }
+    }
+
+    /// <summary>Summarizes and ends <paramref name="chapter"/> (its last scene is ended), then starts the next chapter.</summary>
+    private async Task EndChapterOfEndedSceneAsync(TurnOutputs outputs, Chapter chapter, string? title, CancellationToken cancellationToken)
+    {
+        chapter.Title = string.IsNullOrWhiteSpace(title) ? chapter.Scenes[^1].Title : title.Trim();
+        chapter.Summary = await SummarizeAsync(GmPrompts.ChapterToSummarize(Language, chapter), cancellationToken);
+        Log(new ChapterEnded(chapter.Number, chapter.Title!, chapter.Summary));
+        outputs.Add(new GameOutput(GameOutputKind.Note, new($"Fin du chapitre « {chapter.Title} ».", $"End of chapter \"{chapter.Title}\".")));
+        Session.Story.StartChapter();
     }
 
     private async Task<string> SummarizeAsync(string text, CancellationToken cancellationToken)

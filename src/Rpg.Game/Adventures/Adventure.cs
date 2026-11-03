@@ -252,6 +252,14 @@ public sealed class AdventureProgress
     public string? FightDistance { get; set; }
     public bool Completed { get; set; }
 
+    /// <summary>Progress at the start of an adventure: its first scene.</summary>
+    public static AdventureProgress Start(Adventure adventure) => new()
+    {
+        AdventureId = adventure.Id,
+        SceneId = adventure.Scenes[0].Id,
+        Visited = [adventure.Scenes[0].Id],
+    };
+
     public static string CheckKey(string sceneId, int index) => $"check:{sceneId}:{index}";
 
     public static string FightKey(string sceneId, int index) => $"fight:{sceneId}:{index}";

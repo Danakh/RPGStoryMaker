@@ -19,7 +19,7 @@
             @if (_state?.Adventure is { } adventure)
             {
                 <span class="muted" title="@adventure.Title">
-                    @(adventure.Completed
+                    @(adventure.Number is { } number && adventure.Count is { } count && count > 1 ? T($"Aventure {number}/{count} : ", $"Adventure {number}/{count}: ") : "")@(adventure.Completed
                         ? T($"{adventure.Title} — terminée", $"{adventure.Title} — completed")
                         : T($"{adventure.Title} — scène {adventure.Scene}/{adventure.SceneCount}", $"{adventure.Title} — scene {adventure.Scene}/{adventure.SceneCount}"))
                 </span>

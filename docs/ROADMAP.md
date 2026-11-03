@@ -275,14 +275,14 @@ Fait (2026-11-03) :
 - [x] Contenu SRD d'exemple : monde `willow-vale` et campagne `willow-vale-chronicles` (les lieux de `willowford-shrine` portent les mêmes noms que ceux du monde)
 
 À faire :
-- [ ] **Enchaînement des scénarios d'une campagne** (`CampaignProgress` : scénario en cours, terminés ; fin d'un scénario → fin de chapitre → scénario suivant) ; aujourd'hui seul le premier scénario est joué, puis partie libre dans le monde
+- [x] **Enchaînement des scénarios d'une campagne** (2026-11-03) : `GameSession.CompletedAdventures`, `GameSetting.NextAdventure` / `CampaignPosition` ; une fois l'aventure terminée et le joueur libre d'agir, le moteur clôt le chapitre (s'il ne l'est pas déjà ; la scène vide laissée par un `end_scene` est retirée), passe au scénario suivant de la campagne (non terminé) dans un nouveau chapitre, ajoute sa quête, journalise `AdventureStarted` et le MJ fait la transition puis présente sa première scène (`AdventureActions.NextOpening`) ; prompt : liste des aventures de la campagne avec leur état ; API `AdventureProgressDto.Number/Count`, web et CLI « aventure 2/3 ». Après la dernière : partie libre dans le monde. Reste : une seconde aventure SRD pour `willow-vale-chronicles`
 - [ ] Scénario rattaché à une campagne : références `npc:<id>` / `location:<id>` vers le monde au lieu de redéfinir PNJ et lieux ; rencontre visant un PNJ (`AdventureFoe.Npc`) → le PNJ meurt quand le combat le tue (le moteur applique)
 - [ ] `update_location` (lieu détruit, changé) ; PNJ : `Knows` / `Told`, relations (cf. étape 1 de la conception précédente)
 - [ ] **Assistants de création** : voir « Création de contenu avec un chatbot » ci-dessous (consigne + import, MCP, génération automatique, aide par section)
 - [ ] Outil de conversion d'un monde / d'une campagne d'un système de règles à un autre
 - [ ] Import / export depuis l'interface web ; SQLite plus tard
 
-Tests faits : validation (références cassées, cycles, noms en double, créatures), surcharge par la campagne, copie à la création puis contenu supprimé sans effet sur la partie, anciennes sauvegardes sans copie, contenu joueur monolingue (chargement, erreurs, enregistrement, langue de la partie), sélection du prompt, rencontre / mort / statut des PNJ, campagne et monde joueur par l'API, contenu SRD (validité, noms alignés avec l'aventure). À venir : enchaînement de deux scénarios, PNJ tué en combat, assistant LLM avec `ScriptedProvider`.
+Tests faits : validation (références cassées, cycles, noms en double, créatures), surcharge par la campagne, copie à la création puis contenu supprimé sans effet sur la partie, anciennes sauvegardes sans copie, contenu joueur monolingue (chargement, erreurs, enregistrement, langue de la partie), sélection du prompt, rencontre / mort / statut des PNJ, campagne et monde joueur par l'API, contenu SRD (validité, noms alignés avec l'aventure). Enchaînement des scénarios (`CampaignTests`). À venir : PNJ tué en combat, assistant LLM avec `ScriptedProvider`.
 
 #### Conception : création de contenu avec un chatbot (validée le 2026-11-03)
 

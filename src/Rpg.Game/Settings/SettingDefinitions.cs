@@ -275,6 +275,26 @@ public sealed class GameSetting
 
     public Adventure? FindAdventure(string id) => Adventures.FirstOrDefault(a => a.Id == id);
 
+    /// <summary>
+    /// The campaign adventure played after <paramref name="currentId"/>: the next one in the campaign's order that is not
+    /// <paramref name="completed"/> yet; null without a campaign or after its last adventure.
+    /// </summary>
+    public Adventure? NextAdventure(string currentId, IEnumerable<string> completed)
+    {
+        if (Campaign is null)
+            return null;
+        var order = Campaign.Adventures.ToList();
+        int index = order.IndexOf(currentId);
+        if (index < 0)
+            return null;
+        var done = completed.ToHashSet(StringComparer.Ordinal);
+        return order.Skip(index + 1).Where(id => !done.Contains(id)).Select(FindAdventure).OfType<Adventure>().FirstOrDefault();
+    }
+
+    /// <summary>Position (from 1) of an adventure in the campaign and the campaign's number of adventures; null outside a campaign.</summary>
+    public (int Number, int Count)? CampaignPosition(string adventureId) =>
+        Campaign is { } campaign && campaign.Adventures.ToList().IndexOf(adventureId) is >= 0 and var index ? (index + 1, campaign.Adventures.Count) : null;
+
     public ResolvedSetting? Resolve() => World is null ? null : new ResolvedSetting(World, Campaign);
 }
 

@@ -252,7 +252,8 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
             session.PendingRolls.Select(r => r.Description[language]).ToList(),
             engine.Encounter is { } encounter ? Encounter(encounter, language) : null,
             engine.Adventure is { } adventure && session.Adventure is { } progress
-                ? new AdventureProgressDto(adventure.Title[language], progress.Visited.Count, adventure.Scenes.Count, progress.Completed)
+                ? new AdventureProgressDto(adventure.Title[language], progress.Visited.Count, adventure.Scenes.Count, progress.Completed,
+                    session.Setting?.CampaignPosition(adventure.Id)?.Number, session.Setting?.CampaignPosition(adventure.Id)?.Count)
                 : null,
             engine.IsOver,
             engine.AwaitsPlayer ? [.. session.Remaining] : [],

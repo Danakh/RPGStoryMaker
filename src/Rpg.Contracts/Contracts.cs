@@ -124,7 +124,9 @@ public sealed record NewGameRequest(string CharacterId, string? Title = null, st
 
 /// <summary>Where a game stands in its written adventure (upcoming scenes are not revealed).</summary>
 /// <param name="Scene">Number of scenes reached so far (the current one included).</param>
-public sealed record AdventureProgressDto(string Title, int Scene, int SceneCount, bool Completed);
+/// <param name="Number">Position of the adventure in the game's campaign (from 1); null outside a campaign.</param>
+/// <param name="Count">Number of adventures of the campaign; null outside a campaign.</param>
+public sealed record AdventureProgressDto(string Title, int Scene, int SceneCount, bool Completed, int? Number = null, int? Count = null);
 
 /// <param name="Kind">"narration", "note", "roll", "warning", "encounter" or "player".</param>
 public sealed record GameOutputDto(string Kind, string Text);

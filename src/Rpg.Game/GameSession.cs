@@ -38,8 +38,14 @@ public sealed class GameSession
     /// <summary>Encounter in progress (a fight), in the rule system's own format (<see cref="IEncounter.Save"/>); null otherwise.</summary>
     public JsonElement? Encounter { get; set; }
 
-    /// <summary>Written adventure followed by the GM (<see cref="IGameRules.Adventures"/>); null for free play.</summary>
-    public AdventureProgress? Adventure { get; init; }
+    /// <summary>
+    /// Written adventure followed by the GM (<see cref="IGameRules.Adventures"/>); null for free play. Replaced by the next
+    /// adventure of the campaign once it is completed.
+    /// </summary>
+    public AdventureProgress? Adventure { get; set; }
+
+    /// <summary>Ids of the adventures completed in this game, in order (the current one once completed included).</summary>
+    public List<string> CompletedAdventures { get; init; } = [];
 
     /// <summary>
     /// Frozen copy of the world, campaign and adventures the game was created with; null for free play without a world
@@ -83,15 +89,8 @@ public sealed class GameSession
         }
 
         var world = setting?.Resolve() is { } resolved ? WorldState.From(resolved, language) : new WorldState();
-        if (adventure?.Quest is { } quest)
-        {
-            world.Quests.Add(new Quest
-            {
-                Id = WorldState.NewId(quest.Title[language], []),
-                Title = quest.Title[language],
-                Notes = [quest.Goal[language]],
-            });
-        }
+        if (adventure is not null)
+            AddQuest(world, adventure, language);
         return new GameSession
         {
             Id = id,
@@ -104,12 +103,20 @@ public sealed class GameSession
             Character = character.Save(),
             World = world,
             Setting = setting,
-            Adventure = adventure is null ? null : new AdventureProgress
-            {
-                AdventureId = adventure.Id,
-                SceneId = adventure.Scenes[0].Id,
-                Visited = [adventure.Scenes[0].Id],
-            },
+            Adventure = adventure is null ? null : AdventureProgress.Start(adventure),
         };
+    }
+
+    /// <summary>Adds the adventure's quest (if any) to the world, unless a quest of that title is already there.</summary>
+    internal static void AddQuest(WorldState world, Adventure adventure, Language language)
+    {
+        if (adventure.Quest is not { } quest || world.Quests.Any(q => WorldState.SameName(q.Title, quest.Title[language])))
+            return;
+        world.Quests.Add(new Quest
+        {
+            Id = WorldState.NewId(quest.Title[language], world.Quests.Select(q => q.Id)),
+            Title = quest.Title[language],
+            Notes = [quest.Goal[language]],
+        });
     }
 }

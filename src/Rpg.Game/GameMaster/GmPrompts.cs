@@ -234,6 +234,19 @@ public static class GmPrompts
                 sb.AppendLine(l.Pick("Accroche : ", "Hook: ") + hook[l]);
             if (campaign.Background is { } background)
                 sb.AppendLine(l.Pick("Vérité cachée (MJ seulement, à révéler par le jeu) : ", "Hidden truth (GM only, revealed through play): ") + background[l]);
+            if (campaign.Adventures.Count > 1)
+            {
+                var current = session.Adventure?.AdventureId;
+                var titles = campaign.Adventures.Select((id, index) =>
+                {
+                    var title = session.Setting.FindAdventure(id)?.Title[l] ?? id;
+                    var state = session.CompletedAdventures.Contains(id) ? l.Pick("terminée", "completed")
+                        : id == current ? l.Pick("en cours", "in progress")
+                        : l.Pick("à venir", "upcoming");
+                    return $"{index + 1}. {title} ({state})";
+                });
+                sb.AppendLine(l.Pick("Aventures de la campagne : ", "Adventures of the campaign: ") + string.Join(" ; ", titles));
+            }
         }
         return sb.ToString();
     }

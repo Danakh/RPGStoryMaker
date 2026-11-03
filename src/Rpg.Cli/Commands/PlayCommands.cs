@@ -412,7 +412,11 @@ public static class PlayCommands
             case "monde" or "world":
                 Console.Write(GmPrompts.DescribeWorld(engine.Session.World, l));
                 if (engine.Adventure is { } adventure && engine.Session.Adventure is { } progress)
+                {
+                    if (engine.Session.Setting?.CampaignPosition(adventure.Id) is { Count: > 1 } position)
+                        Console.Write(l.Pick($"Campagne : aventure {position.Number} sur {position.Count}. ", $"Campaign: adventure {position.Number} of {position.Count}. "));
                     Console.WriteLine(Progress(adventure, progress)[l]);
+                }
                 break;
             default:
                 Console.WriteLine(l.Pick(
