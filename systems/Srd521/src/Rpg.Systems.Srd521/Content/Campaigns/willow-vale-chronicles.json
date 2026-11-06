@@ -1,23 +1,24 @@
-// Première campagne livrée : le Val des Saules, aventures « willowford-shrine » (niveau 1) puis « mistmere-relics » (niveau 2).
+// Première campagne livrée : le Val des Saules, du niveau 1 au niveau 5 — « willowford-shrine » (1), « mistmere-relics » (2),
+// « marsh-drowned-rite » (3), « tour-du-guet-nord » (4), « harvest-requiem » (5, dénouement face à l'Archiviste).
 {
   "id": "willow-vale-chronicles",
-  "version": "1.0",
+  "version": "1.1",
   "world": "willow-vale",
-  "worldVersion": "1.0",
+  "worldVersion": "1.1",
   "title": { "fr": "Chroniques du Val des Saules", "en": "Willow Vale Chronicles" },
   "summary": {
-    "fr": "Les vieux sanctuaires de Mélisse se réveillent un à un. Une campagne pour un personnage de niveau 1, qui commence au Gué-aux-Saules.",
-    "en": "Melissa's old shrines are waking one by one. A campaign for a level 1 character, starting in Willowford."
+    "fr": "Les vieux sanctuaires de Mélisse se réveillent un à un. Une campagne pour un personnage qui commence au niveau 1 au Gué-aux-Saules et s'achève au niveau 5, face à l'Archiviste.",
+    "en": "Melissa's old shrines are waking one by one. A campaign for a character who starts at level 1 in Willowford and ends at level 5, facing the Archivist."
   },
   "level": 1,
   "start": "leaning-willow-inn",
   "hook": {
-    "fr": "Le personnage voyage dans le val et fait halte au Gué-aux-Saules, à l'auberge du Saule Penché.",
-    "en": "The character is traveling through the vale and stops in Willowford, at the Leaning Willow Inn."
+    "fr": "Le personnage voyage dans le val et fait halte au Gué-aux-Saules, à l'auberge du Saule Penché. Ce soir-là, on y parle du fils de la meunière, qui n'est pas rentré de la colline du sanctuaire : c'est le premier fil d'une série d'événements étranges (reliques volées, disparitions dans les marais, colporteur introuvable, morts agités) qui mèneront le personnage de hameau en bourgade, jusqu'au temple des Moissons de Brumelac.",
+    "en": "The character is traveling through the vale and stops in Willowford, at the Leaning Willow Inn. That evening, people talk about the miller's son, who has not come back from the shrine hill: it is the first thread of a series of strange events (stolen relics, disappearances in the marshes, a peddler gone missing, restless dead) that will lead the character from hamlet to town, all the way to Mistmere's Harvest Temple."
   },
   "background": {
-    "fr": "Des pilleurs fouillent les sanctuaires scellés de Mélisse pour revendre leurs objets anciens ; en emportant les calices d'argent, ils réveillent les morts des cryptes. Le colporteur Pell sert d'intermédiaire sans savoir ce qu'il provoque.",
-    "en": "Looters are searching Melissa's sealed shrines to sell their old objects; by taking the silver chalices, they wake the dead of the crypts. Pell the peddler acts as a go-between without knowing what he causes."
+    "fr": "Des pilleurs fouillent les sanctuaires scellés de Mélisse pour revendre leurs objets anciens ; en emportant les calices d'argent, ils réveillent les morts des cryptes. Le colporteur Pell sert d'intermédiaire sans savoir ce qu'il provoque. Derrière le vol des reliques, la Confrérie de l'Eau Dormante et les morts qui s'éveillent se cache Orlen Vasque, « l'Archiviste », ancien archiviste de Brumelac. Érudit rongé par la mémoire des morts de l'épidémie, il a retrouvé dans les registres les secrets des sanctuaires scellés et il a fondé en secret la Confrérie pour récolter calices et rites. Il manœuvre pilleurs, sectaires et même les troubles des collines pour affaiblir les sceaux, et prépare un grand éveil des morts du val, dont l'ultime acte aura pour théâtre le temple des Moissons de Brumelac et la crypte de Mélisse. Il ne se révèle qu'à la fin ; les indices (écriture soignée, registres consultés, commanditaire jamais vu) doivent le désigner peu à peu.",
+    "en": "Looters are searching Melissa's sealed shrines to sell their old objects; by taking the silver chalices, they wake the dead of the crypts. Pell the peddler acts as a go-between without knowing what he causes. Behind the theft of the relics, the Brotherhood of the Sleeping Water and the waking dead stands Orlen Vasque, \"the Archivist\", Mistmere's former archivist. A scholar haunted by the memory of the plague dead, he found the secrets of the sealed shrines in the registers and secretly founded the Brotherhood to gather chalices and rites. He manipulates looters, cultists and even the troubles of the hills to weaken the seals, and is preparing a great waking of the vale's dead, whose last act will take place at Mistmere's Harvest Temple and in the Crypt of Melissa. He reveals himself only at the end; the clues (careful handwriting, consulted registers, a backer never seen) must point to him little by little."
   },
-  "adventures": ["willowford-shrine", "mistmere-relics"]
+  "adventures": ["willowford-shrine", "mistmere-relics", "marsh-drowned-rite", "tour-du-guet-nord", "harvest-requiem"]
 }

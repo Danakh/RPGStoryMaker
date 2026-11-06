@@ -222,7 +222,7 @@ public sealed class GameApiTests : IDisposable
         var campaigns = await _client.GetFromJsonAsync<List<CampaignSummaryDto>>("api/systems/srd-5.2.1/campaigns?lang=en");
         var campaign = Assert.Single(campaigns!, c => c.Id == "willow-vale-chronicles");
         Assert.Equal(("Willow Vale", "willow-vale"), (campaign.World, campaign.WorldId));
-        Assert.Equal(["The Willowford Shrine", "The Mistmere Relics"], campaign.Adventures);
+        Assert.Equal(["The Willowford Shrine", "The Mistmere Relics", "The Rite of the Sleeping Waters", "The Watchtower in the Hills", "The Harvest Requiem"], campaign.Adventures);
 
         var created = await Read<GameStateDto>(await _client.PostAsJsonAsync(Games, new NewGameRequest("thorin", CampaignId: "willow-vale-chronicles")));
         Assert.Equal("Chroniques du Val des Saules", created.Title);
@@ -260,7 +260,7 @@ public sealed class GameApiTests : IDisposable
 
         var campaign = (await _client.GetFromJsonAsync<CampaignDetailDto>($"{System}/campaigns/willow-vale-chronicles?lang=en"))!;
         Assert.Equal(("willow-vale", "Willow Vale"), (campaign.World.Id, campaign.World.Title));
-        Assert.Equal(["willowford-shrine", "mistmere-relics"], campaign.Adventures.Select(a => a.Id));
+        Assert.Equal(["willowford-shrine", "mistmere-relics", "marsh-drowned-rite", "tour-du-guet-nord", "harvest-requiem"], campaign.Adventures.Select(a => a.Id));
         Assert.Null(campaign.Background);
 
         var hidden = (await _client.GetFromJsonAsync<AdventureDetailDto>($"{System}/adventures/willowford-shrine?lang=en"))!;

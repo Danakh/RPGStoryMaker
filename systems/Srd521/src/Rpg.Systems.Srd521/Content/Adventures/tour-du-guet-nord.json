@@ -1,0 +1,798 @@
+// Quatrième aventure de la campagne « willow-vale-chronicles » : un personnage seul de niveau 4, 7 scènes (la tour de guet des collines du nord).
+// Trois voies pour entrer dans la tour (négociation, infiltration par la citerne, assaut) ; Vrikka est nommée par les combats (« npc »).
+// Pell est un PNJ du monde « willow-vale » ; la tour, sa grande salle et sa cave sont des lieux du monde. L'aventure introduit la lettre de « l'Archiviste », reprise par « harvest-requiem ».
+{
+  "id": "tour-du-guet-nord",
+  "title": {
+    "fr": "La tour de guet des collines",
+    "en": "The Watchtower in the Hills"
+  },
+  "world": "willow-vale",
+  "summary": {
+    "fr": "Pell le colporteur a disparu sur les hauteurs au nord du val. Une vieille tour de guet est tombée aux mains de gobelins menés par une cheffe rusée, épaulée par des mercenaires (gnolls, un chef de bande humain et un ogre loué pour garder la porte), qui le retient prisonnier. L'aventure se déroule après « Le rite des eaux dormantes », quand la Confrérie de l'Eau Dormante a été démantelée près de Brumelac. Pour un personnage de niveau 4 : marche en collines, puis négociation, infiltration ou assaut.",
+    "en": "Pell the peddler has disappeared in the heights north of the vale. An old watchtower has fallen into the hands of goblins led by a cunning chief, backed by mercenaries (gnolls, a human bandit captain and an ogre hired to guard the gate), who holds him prisoner. The adventure takes place after \"The Rite of the Sleeping Waters\", once the Brotherhood of the Sleeping Water has been broken up near Mistmere. For a level 4 character: a march through the hills, then negotiation, infiltration or assault."
+  },
+  "level": 4,
+  "hook": {
+    "fr": "Au Gué-aux-Saules, à l'auberge du Saule Penché, la mule de Pell est revenue seule à l'aube, bâtée à moitié, un morceau de ficelle noué de plumes de corbeau pendu à la sangle. Personne n'a vu le colporteur depuis quatre jours. On parle encore dans le val de la Confrérie de l'Eau Dormante d'Orvald Vasecourbe, récemment démantelée près de Brumelac. L'aubergiste, inquiet, cherche quelqu'un qui connaisse les collines du nord.",
+    "en": "In Willowford, at the Leaning Willow Inn, Pell's mule came back alone at dawn, half-loaded, with a piece of string knotted with crow feathers hanging from the strap. No one has seen the peddler for four days. Folk in the vale still talk about Orvald Mudcrook's Brotherhood of the Sleeping Water, recently broken up near Mistmere. The worried innkeeper is looking for someone who knows the northern hills."
+  },
+  "background": {
+    "fr": "Cette aventure se situe après « Le rite des eaux dormantes » : la Confrérie de l'Eau Dormante d'Orvald Vasecourbe a été démantelée près de Brumelac. Une tour de guet abandonnée, bâtie jadis pour surveiller le col au nord du val, a été prise il y a trois semaines par une bande de gobelins que mène Vrikka Dent-de-Fer, une cheffe gobelin calculatrice. Elle a engagé des mercenaires, payés en vivres ou en pièces : quelques gnolls, un chef de bande humain qui mène les patrouilles et pille les fermes pour elle, et un ogre loué pour garder la porte de la tour. Elle a compris que les objets anciens trouvés dans les collines (ferrailles, bijoux, vaisselle) s'échangent contre de bonnes provisions : Pell les revendait à Brumelac sans poser de questions. En réalité, ces objets finissaient chez un acheteur de Brumelac qui signait « l'Archiviste » et cherchait surtout des calices d'argent des sanctuaires de Mélisse. Pell garde une lettre de cet acheteur. Quand il est monté de lui-même à la tour pour traiter avec les gobelins, Vrikka l'a gardé : un prisonnier qui sait où vendre vaut plus qu'une rançon. Elle veut un accord durable (grain, sel, lames) et se méfie de la garde de Brumelac, qui n'ose plus sortir au nord de la route. Elle préfère négocier que perdre ses guerriers, mais elle cède à la menace seulement si elle se sent acculée. Pell est enfermé dans la cave de la tour, en bonne santé, ses marchandises triées par les gobelins. Il avoue honteusement que certains objets venaient de sanctuaires pillés, sans connaître le lien avec les morts qui s'éveillent.",
+    "en": "This adventure takes place after \"The Rite of the Sleeping Waters\": Orvald Mudcrook's Brotherhood of the Sleeping Water has been broken up near Mistmere. An abandoned watchtower, built long ago to watch the pass north of the vale, was taken three weeks ago by a band of goblins led by Vrikka Ironfang, a calculating goblin chief. She has hired mercenaries, paid in food or coin: a few gnolls, a human bandit captain who leads the patrols and raids farms for her, and an ogre hired to guard the tower's gate. She has realized that the old objects found in the hills (scrap metal, jewelry, tableware) can be traded for good provisions: Pell sold them in Mistmere without asking questions. In truth, these objects ended up with a buyer in Mistmere who signed as \"the Archivist\" and was looking above all for the silver chalices of Melissa's shrines. Pell keeps a letter from this buyer. When he went up to the tower of his own accord to deal with the goblins, Vrikka kept him: a prisoner who knows where to sell is worth more than a ransom. She wants a lasting deal (grain, salt, blades) and distrusts the Mistmere Watch, which no longer dares to go north of the road. She would rather negotiate than lose her warriors, but she yields to threats only if she feels cornered. Pell is locked in the tower's cellar, in good health, his goods sorted by the goblins. He shamefully admits that some objects came from looted shrines, without knowing the link with the dead who are waking."
+  },
+  "quest": {
+    "title": {
+      "fr": "Faire revenir Pell",
+      "en": "Bring Pell back"
+    },
+    "goal": {
+      "fr": "Retrouver Pell le colporteur, retenu dans la tour de guet des collines du nord, et le ramener au Gué-aux-Saules.",
+      "en": "Find Pell the peddler, held in the watchtower in the northern hills, and bring him back to Willowford."
+    }
+  },
+  "npcs": [
+    {
+      "id": "vrikka",
+      "name": {
+        "fr": "Vrikka Dent-de-Fer",
+        "en": "Vrikka Ironfang"
+      },
+      "description": {
+        "fr": "Cheffe gobelin au crâne rasé, une dent de fer au sourire, vêtue d'un manteau de garde rapiécé. Elle parle un commun correct, pèse chaque mot et ne gaspille jamais ses guerriers.",
+        "en": "A goblin chief with a shaved head, an iron tooth in her smile, wearing a patched guard's coat. She speaks decent Common, weighs every word and never wastes her warriors."
+      },
+      "attitude": "indifferent",
+      "secret": {
+        "fr": "Elle veut un marché durable avec Brumelac par l'intermédiaire de Pell, et pas une guerre. Elle cède Pell contre 100 po de vivres ou de marchandises, ou contre la promesse d'un accord. Elle a un passage de fuite par la citerne et fuit si son clan tombe.",
+        "en": "She wants a lasting trade with Mistmere through Pell, not a war. She gives Pell up for 100 GP of food or goods, or for the promise of a deal. She has an escape route through the cistern and flees if her clan falls."
+      }
+    },
+    {
+      "id": "snik",
+      "name": {
+        "fr": "Snik le guetteur",
+        "en": "Snik the lookout"
+      },
+      "description": {
+        "fr": "Un jeune gobelin nerveux perché sur le toit de la tour avec un cor en corne.",
+        "en": "A nervous young goblin perched on the roof of the tower with a horn."
+      },
+      "attitude": "hostile",
+      "secret": {
+        "fr": "Il sonne l'alerte au moindre doute. Il a peur de Vrikka et dira où est Pell si on le menace ou le soudoie d'un peu de nourriture.",
+        "en": "He sounds the alarm at the slightest doubt. He is afraid of Vrikka and will say where Pell is if threatened or bribed with a little food."
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "auberge-mule",
+      "title": {
+        "fr": "La mule sans maître",
+        "en": "The masterless mule"
+      },
+      "goal": {
+        "fr": "Apprendre où Pell est parti et se décider à monter vers les collines du nord.",
+        "en": "Learn where Pell went and decide to go up into the northern hills."
+      },
+      "notes": {
+        "fr": "Salle basse du Saule Penché, la mule de Pell attachée dans la cour. Les ficelles à plumes de corbeau sont une marque gobeline de passage (offre). L'aubergiste et les villageois savent que Pell parlait de « bons contacts dans les collines » et qu'il est parti vers le sentier des Ronces puis la crête. Les clients évoquent aussi la Confrérie de l'Eau Dormante démantelée près de Brumelac : depuis, les routes sont plus vides et les bandes des collines plus hardies. Une bourse de 30 po de Pell, cachée dans le bât, sert d'avance pour le sauver. Pas de combat ici.",
+        "en": "The low common room of the Leaning Willow, Pell's mule tied in the yard. The strings with crow feathers are a goblin sign of passage (an offer). The innkeeper and the villagers know that Pell spoke of \"good contacts in the hills\" and that he left by the Bramble Path, then the ridge. The patrons also mention the Brotherhood of the Sleeping Water broken up near Mistmere: since then, the roads are emptier and the bands of the hills bolder. A purse of 30 GP belonging to Pell, hidden in the packsaddle, serves as an advance for rescuing him. No fight here."
+      },
+      "place": "leaning-willow-inn",
+      "npcs": [],
+      "checks": [
+        {
+          "action": {
+            "fr": "Examiner la sangle et la ficelle à plumes",
+            "en": "Examine the strap and the feathered string"
+          },
+          "check": {
+            "fr": "Investigation, DD 13",
+            "en": "Investigation, DC 13"
+          },
+          "success": {
+            "fr": "la ficelle est un signe de passage gobelin ; dans le bât, une carte griffonnée mène à une tour de guet sur la crête nord",
+            "en": "the string is a goblin sign of passage; in the packsaddle, a scribbled map leads to a watchtower on the northern ridge"
+          },
+          "failure": {
+            "fr": "on devine seulement que la mule a couru longtemps",
+            "en": "all they can tell is that the mule ran for a long time"
+          },
+          "roll": {"type": "request_check", "test": "Investigation", "dc": 13, "mode": "normal"}
+        },
+        {
+          "action": {
+            "fr": "Interroger les clients sur les habitudes de Pell",
+            "en": "Question the patrons about Pell's habits"
+          },
+          "check": {
+            "fr": "Persuasion, DD 12",
+            "en": "Persuasion, DC 12"
+          },
+          "success": {
+            "fr": "un charretier avoue que Pell achetait des objets anciens à des « gens des collines » et disait connaître leur chef",
+            "en": "a carter admits that Pell bought old objects from \"hill folk\" and claimed to know their chief"
+          },
+          "failure": {
+            "fr": "on lui répond de rumeurs vagues sur des loups",
+            "en": "they get vague rumors about wolves"
+          },
+          "roll": {"type": "request_check", "test": "Persuasion", "dc": 12, "mode": "normal"}
+        }
+      ],
+      "clues": [
+        {
+          "fr": "La ficelle à plumes est un signe gobelin.",
+          "en": "The feathered string is a goblin sign."
+        },
+        {
+          "fr": "Pell traitait avec un chef des collines et est monté vers la tour de guet.",
+          "en": "Pell dealt with a chief of the hills and went up to the watchtower."
+        },
+        {
+          "fr": "La garde de Brumelac n'ira pas au nord de la route.",
+          "en": "The Mistmere Watch will not go north of the road."
+        }
+      ],
+      "encounters": [],
+      "rewards": {
+        "fr": "Avance de 30 po de la bourse de Pell si le personnage promet de le ramener.",
+        "en": "An advance of 30 GP from Pell's purse if the character promises to bring him back."
+      },
+      "exits": [
+        {
+          "scene": "collines-nord",
+          "when": {
+            "fr": "Le personnage part vers le sentier des Ronces et les collines.",
+            "en": "The character leaves for the Bramble Path and the hills."
+          }
+        }
+      ]
+    },
+    {
+      "id": "collines-nord",
+      "title": {
+        "fr": "Les crêtes balayées de vent",
+        "en": "The windswept ridges"
+      },
+      "goal": {
+        "fr": "Atteindre la tour sans perdre de temps et sans se faire repérer.",
+        "en": "Reach the tower without wasting time and without being spotted."
+      },
+      "notes": {
+        "fr": "Deux heures par le sentier des Ronces, puis une crête rocheuse. Le vent rend les bruits lointains peu fiables. Des pierres empilées, signes gobelins, marquent la route. Une patrouille de mercenaires, menée par un chef de bande humain (balafré, cuirasse de cuir cloutée, voix de sergent) et suivie d'un sbire gobelin porteur du butin, revient d'un pillage de fermes et croise le chemin : on peut l'éviter, la tromper ou l'affronter. Le chef de bande est le plus dangereux de l'équipe ; il combat avec méthode et ordonne la retraite si le combat tourne mal. Son butin comprend du grain et le chapeau de Pell. Il travaille pour Vrikka pour la paie, pas par loyauté : on peut l'amadouer, le soudoyer ou lui faire valoir qu'une guerre contre Brumelac nuirait à ses affaires.",
+        "en": "Two hours along the Bramble Path, then a rocky ridge. The wind makes distant sounds unreliable. Piled stones, goblin signs, mark the way. A mercenary patrol, led by a human bandit captain (scarred, studded leather armor, a sergeant's voice) and followed by a goblin minion carrying the loot, is coming back from raiding farms and crosses the path: it can be avoided, fooled or fought. The bandit captain is the most dangerous of the group; he fights methodically and orders a retreat if the fight goes badly. His loot includes grain and Pell's hat. He works for Vrikka for the pay, not out of loyalty: he can be won over, bribed or shown that a war against Mistmere would hurt his business."
+      },
+      "place": "bramble-path",
+      "npcs": [],
+      "checks": [
+        {
+          "action": {
+            "fr": "Suivre les marques gobelines jusqu'à la tour",
+            "en": "Follow the goblin marks to the tower"
+          },
+          "check": {
+            "fr": "Survie, DD 13",
+            "en": "Survival, DC 13"
+          },
+          "success": {
+            "fr": "le personnage arrive par le versant abrité, avec une vue dégagée sur la tour",
+            "en": "the character arrives by the sheltered slope, with a clear view of the tower"
+          },
+          "failure": {
+            "fr": "il tourne en rond et arrive en plein jour, vu par Snik",
+            "en": "they go around in circles and arrive in broad daylight, seen by Snik"
+          },
+          "roll": {"type": "request_check", "test": "Survival", "dc": 13, "mode": "normal"}
+        },
+        {
+          "action": {
+            "fr": "Éviter la patrouille en se cachant dans les rochers",
+            "en": "Avoid the patrol by hiding among the rocks"
+          },
+          "check": {
+            "fr": "Discrétion, DD 14",
+            "en": "Stealth, DC 14"
+          },
+          "success": {
+            "fr": "la patrouille passe sans le voir",
+            "en": "the patrol passes without seeing them"
+          },
+          "failure": {
+            "fr": "la patrouille le repère et attaque",
+            "en": "the patrol spots them and attacks"
+          },
+          "roll": {"type": "request_check", "test": "Stealth", "dc": 14, "mode": "normal"},
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Bluffer la patrouille en se disant envoyé par Pell",
+            "en": "Bluff the patrol by claiming to be sent by Pell"
+          },
+          "check": {
+            "fr": "Tromperie, DD 14",
+            "en": "Deception, DC 14"
+          },
+          "success": {
+            "fr": "le chef de bande, intrigué, fait escorter le personnage vers la tour sans le désarmer",
+            "en": "the bandit captain, intrigued, has the character escorted to the tower without disarming them"
+          },
+          "failure": {
+            "fr": "il flaire le mensonge et ordonne l'attaque",
+            "en": "he smells the lie and orders the attack"
+          },
+          "roll": {"type": "request_check", "test": "Deception", "dc": 14, "mode": "normal"},
+          "distance": "near"
+        }
+      ],
+      "clues": [
+        {
+          "fr": "Le chapeau de Pell chez les mercenaires : il est vivant et retenu à la tour.",
+          "en": "Pell's hat in the mercenaries' hands: he is alive and held at the tower."
+        },
+        {
+          "fr": "Les gobelins sont ravitaillés par un trafic organisé.",
+          "en": "The goblins are supplied by an organized trade."
+        }
+      ],
+      "encounters": [
+        {
+          "description": {
+            "fr": "Un chef de bande humain et un sbire gobelin rentrent au pas de course, chargés de leur butin.",
+            "en": "A human bandit captain and a goblin minion hurry back, loaded with their loot."
+          },
+          "foes": [
+            {"creature": "bandit-captain", "count": 1, "distance": "near"},
+            {"creature": "goblin-minion", "count": 1, "distance": "far"}
+          ],
+          "name": {
+            "fr": "Patrouille de mercenaires",
+            "en": "Mercenary patrol"
+          }
+        }
+      ],
+      "rewards": {
+        "fr": "Patrouille évitée ou apaisée sans combat : 100 PX.",
+        "en": "Patrol avoided or calmed without a fight: 100 XP."
+      },
+      "exits": [
+        {
+          "scene": "pied-tour",
+          "when": {
+            "fr": "Le personnage arrive en vue de la tour.",
+            "en": "The character comes within sight of the tower."
+          }
+        }
+      ]
+    },
+    {
+      "id": "pied-tour",
+      "title": {
+        "fr": "Au pied de la tour",
+        "en": "At the foot of the tower"
+      },
+      "goal": {
+        "fr": "Choisir comment entrer : parler, se glisser ou attaquer.",
+        "en": "Choose how to get in: talk, sneak in or attack."
+      },
+      "notes": {
+        "fr": "Une tour de pierre grise de trois étages, ouverte à l'est sur une cour étroite fermée par une palissade de planches. Snik guette sur le toit avec un cor ; un ogre loué par Vrikka (payé en viande et en grain) garde la porte, aidé d'un combattant gobelin qui lui sert d'interprète. L'ogre est lent d'esprit, rancunier et affamé : on peut le distraire, le soudoyer avec de la nourriture ou le contourner. Dans la tour : Vrikka et ses guerriers à l'étage de la grande salle, Pell à la cave. À l'ouest, une citerne asséchée donne dans la cave par une grille rouillée. Quel que soit le choix, le personnage peut évaluer les lieux avant d'agir.",
+        "en": "A three-story tower of gray stone, open to the east onto a narrow yard closed by a plank palisade. Snik keeps watch on the roof with a horn; an ogre hired by Vrikka (paid in meat and grain) guards the gate, helped by a goblin warrior who serves as its interpreter. The ogre is slow-witted, spiteful and hungry: it can be distracted, bribed with food or bypassed. In the tower: Vrikka and her warriors on the floor of the great hall, Pell in the cellar. To the west, a dried-up cistern leads into the cellar through a rusty grate. Whatever the choice, the character can size up the place before acting."
+      },
+      "place": "hill-watchtower",
+      "npcs": ["snik"],
+      "checks": [
+        {
+          "action": {
+            "fr": "Observer la tour et ses gardes",
+            "en": "Observe the tower and its guards"
+          },
+          "check": {
+            "fr": "Perception, DD 13",
+            "en": "Perception, DC 13"
+          },
+          "success": {
+            "fr": "il repère la citerne à l'ouest, le tour de garde, l'ogre assoupi près de la porte et le cor de Snik",
+            "en": "they spot the cistern to the west, the guard rotation, the ogre dozing by the gate and Snik's horn"
+          },
+          "failure": {
+            "fr": "il ne voit que la porte gardée",
+            "en": "they see only the guarded gate"
+          },
+          "roll": {"type": "request_check", "test": "Perception", "dc": 13, "mode": "normal"}
+        },
+        {
+          "action": {
+            "fr": "Faire parler Snik en le menaçant ou en le soudoyant",
+            "en": "Make Snik talk by threatening or bribing him"
+          },
+          "check": {
+            "fr": "Intimidation, DD 13",
+            "en": "Intimidation, DC 13"
+          },
+          "success": {
+            "fr": "Snik indique la cave et le caractère de Vrikka",
+            "en": "Snik points out the cellar and tells of Vrikka's character"
+          },
+          "failure": {
+            "fr": "Snik sonne l'alerte",
+            "en": "Snik sounds the alarm"
+          },
+          "roll": {"type": "request_check", "test": "Intimidation", "dc": 13, "mode": "normal"},
+          "distance": "far"
+        }
+      ],
+      "clues": [
+        {
+          "fr": "La citerne à l'ouest mène à la cave.",
+          "en": "The cistern to the west leads to the cellar."
+        },
+        {
+          "fr": "Vrikka préfère négocier avec qui montre de la force sans agressivité.",
+          "en": "Vrikka prefers to negotiate with those who show strength without aggression."
+        }
+      ],
+      "encounters": [
+        {
+          "description": {
+            "fr": "Un ogre loué et un combattant gobelin gardent la porte ; l'ogre rugit et le gobelin crie pour appeler Vrikka.",
+            "en": "A hired ogre and a goblin warrior guard the gate; the ogre roars and the goblin shouts for Vrikka."
+          },
+          "foes": [
+            {"creature": "ogre", "count": 1, "distance": "near"},
+            {"creature": "goblin-warrior", "count": 1, "distance": "near"}
+          ],
+          "name": {
+            "fr": "Garde de la porte",
+            "en": "Gate guard"
+          }
+        }
+      ],
+      "rewards": {
+        "fr": "Aucune.",
+        "en": "None."
+      },
+      "exits": [
+        {
+          "scene": "negociation",
+          "when": {
+            "fr": "Le personnage se présente ouvertement et demande à parler à la cheffe.",
+            "en": "The character shows up openly and asks to speak to the chief."
+          }
+        },
+        {
+          "scene": "infiltration",
+          "when": {
+            "fr": "Le personnage se glisse par la citerne.",
+            "en": "The character slips in through the cistern."
+          }
+        },
+        {
+          "scene": "assaut",
+          "when": {
+            "fr": "Le personnage attaque ou est repéré.",
+            "en": "The character attacks or is spotted."
+          }
+        }
+      ]
+    },
+    {
+      "id": "negociation",
+      "title": {
+        "fr": "Le marché de Vrikka",
+        "en": "Vrikka's bargain"
+      },
+      "goal": {
+        "fr": "Obtenir la libération de Pell par la parole.",
+        "en": "Obtain Pell's release by talking."
+      },
+      "notes": {
+        "fr": "Vrikka reçoit le personnage dans la grande salle, entourée d'un combattant gnoll mercenaire, d'un combattant gobelin et d'un sbire. Elle propose un marché : elle rend Pell contre 100 po de vivres, de sel ou de lames, ou contre la promesse que Pell et le personnage sont ses intermédiaires à Brumelac. Elle tient sa parole si on la traite en égale ; elle réagit mal à la menace directe, mais plie si on lui montre que la garde viendrait en force. Pell est amené au bout de la discussion. Elle ne veut pas combattre.",
+        "en": "Vrikka receives the character in the great hall, flanked by a gnoll mercenary warrior, a goblin warrior and a minion. She offers a bargain: she gives Pell back for 100 GP of food, salt or blades, or for the promise that Pell and the character will be her go-betweens in Mistmere. She keeps her word if treated as an equal; she reacts badly to direct threats, but bends if shown that the watch would come in force. Pell is brought in at the end of the talk. She does not want to fight."
+      },
+      "place": "watchtower-hall",
+      "npcs": ["vrikka"],
+      "checks": [
+        {
+          "action": {
+            "fr": "Négocier un prix juste pour Pell",
+            "en": "Negotiate a fair price for Pell"
+          },
+          "check": {
+            "fr": "Persuasion, DD 14",
+            "en": "Persuasion, DC 14"
+          },
+          "success": {
+            "fr": "Vrikka rend Pell pour 60 po ou une promesse d'échanges futurs",
+            "en": "Vrikka gives Pell back for 60 GP or a promise of future trade"
+          },
+          "failure": {
+            "fr": "elle exige les 100 po complets ; un second échec la braque",
+            "en": "she demands the full 100 GP; a second failure sets her against the character"
+          },
+          "roll": {"type": "request_check", "test": "Persuasion", "dc": 14, "mode": "normal"}
+        },
+        {
+          "action": {
+            "fr": "Lire les intentions de Vrikka",
+            "en": "Read Vrikka's intentions"
+          },
+          "check": {
+            "fr": "Intuition, DD 14",
+            "en": "Insight, DC 14"
+          },
+          "success": {
+            "fr": "on comprend qu'elle veut un partenaire commercial, pas un butin",
+            "en": "it becomes clear that she wants a trading partner, not loot"
+          },
+          "failure": {
+            "fr": "elle semble prête à frapper",
+            "en": "she seems ready to strike"
+          },
+          "roll": {"type": "request_check", "test": "Insight", "dc": 14, "mode": "normal"}
+        },
+        {
+          "action": {
+            "fr": "Intimider Vrikka en évoquant la garde de Brumelac",
+            "en": "Intimidate Vrikka by invoking the Mistmere Watch"
+          },
+          "check": {
+            "fr": "Intimidation, DD 16",
+            "en": "Intimidation, DC 16"
+          },
+          "success": {
+            "fr": "elle recule et rend Pell sans condition",
+            "en": "she backs down and gives Pell back unconditionally"
+          },
+          "failure": {
+            "fr": "elle ricane et appelle ses guerriers",
+            "en": "she sneers and calls her warriors"
+          },
+          "roll": {"type": "request_check", "test": "Intimidation", "dc": 16, "mode": "normal"},
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Tromper Vrikka avec une fausse promesse d'accord",
+            "en": "Deceive Vrikka with a false promise of a deal"
+          },
+          "check": {
+            "fr": "Tromperie, DD 15",
+            "en": "Deception, DC 15"
+          },
+          "success": {
+            "fr": "elle libère Pell contre une promesse creuse",
+            "en": "she frees Pell for an empty promise"
+          },
+          "failure": {
+            "fr": "elle détecte la ruse et le piège",
+            "en": "she sees through the trick and traps the character"
+          },
+          "roll": {"type": "request_check", "test": "Deception", "dc": 15, "mode": "normal"},
+          "distance": "near"
+        }
+      ],
+      "clues": [
+        {
+          "fr": "Vrikka veut un marché durable avec Brumelac.",
+          "en": "Vrikka wants a lasting trade with Mistmere."
+        },
+        {
+          "fr": "Elle reconnaît que certains objets viennent de tombes pillées, mais ne sait pas pourquoi cela compte.",
+          "en": "She admits that some objects come from looted tombs, but does not know why it matters."
+        }
+      ],
+      "encounters": [
+        {
+          "description": {
+            "fr": "Si la négociation échoue deux fois ou si Vrikka est frappée, la cheffe attaque avec ses gardes : un gnoll mercenaire, un combattant gobelin et un sbire.",
+            "en": "If the negotiation fails twice or if Vrikka is struck, the chief attacks with her guards: a gnoll mercenary, a goblin warrior and a minion."
+          },
+          "foes": [
+            {"creature": "goblin-boss", "count": 1, "distance": "near", "npc": "vrikka"},
+            {"creature": "gnoll-warrior", "count": 1, "distance": "near"},
+            {"creature": "goblin-warrior", "count": 1, "distance": "near"},
+            {"creature": "goblin-minion", "count": 1, "distance": "near"}
+          ],
+          "name": {
+            "fr": "Rupture du marché",
+            "en": "The bargain breaks down"
+          }
+        }
+      ],
+      "rewards": {
+        "fr": "Pell libéré par la parole : 300 PX. Une promesse tenue peut apaiser les gobelins.",
+        "en": "Pell freed by talking: 300 XP. A promise kept can appease the goblins."
+      },
+      "exits": [
+        {
+          "scene": "retour-pell",
+          "when": {
+            "fr": "Pell est libéré ou récupéré.",
+            "en": "Pell is freed or recovered."
+          }
+        },
+        {
+          "scene": "assaut",
+          "when": {
+            "fr": "Les pourparlers rompent.",
+            "en": "The talks break down."
+          }
+        }
+      ]
+    },
+    {
+      "id": "infiltration",
+      "title": {
+        "fr": "Par la citerne",
+        "en": "Through the cistern"
+      },
+      "goal": {
+        "fr": "Atteindre la cave et libérer Pell sans alerter la tour.",
+        "en": "Reach the cellar and free Pell without alerting the tower."
+      },
+      "notes": {
+        "fr": "La citerne est une cuve de pierre sèche, grille rouillée à l'ouest ouvrant sur un couloir bas jusqu'à la cave. Deux combattants gobelins y jouent aux osselets ; Pell est enfermé dans une cage de bois. La clé est à la ceinture d'un des gardes ; les gobelins sont distraits par un chant au-dessus. On peut les endormir par la ruse, les neutraliser en silence, ou forcer la cage. Si l'alerte est donnée, deux gnolls mercenaires descendent l'escalier, et Vrikka suit.",
+        "en": "The cistern is a dry stone tank, with a rusty grate to the west opening onto a low corridor to the cellar. Two goblin warriors play knucklebones there; Pell is locked in a wooden cage. The key hangs from one guard's belt; the goblins are distracted by singing upstairs. They can be lulled by trickery, silently taken out, or the cage can be forced. If the alarm is raised, two gnoll mercenaries come down the stairs, and Vrikka follows."
+      },
+      "place": "watchtower-cellar",
+      "npcs": ["pell"],
+      "checks": [
+        {
+          "action": {
+            "fr": "Forcer la grille de la citerne sans bruit",
+            "en": "Force the cistern grate silently"
+          },
+          "check": {
+            "fr": "Force (sans compétence), DD 13",
+            "en": "Strength (no skill), DC 13"
+          },
+          "success": {
+            "fr": "la grille cède sans grincer",
+            "en": "the grate gives way without creaking"
+          },
+          "failure": {
+            "fr": "le métal crie, les gardes lèvent la tête",
+            "en": "the metal screeches, the guards look up"
+          },
+          "roll": {"type": "request_check", "test": "Strength", "dc": 13, "mode": "normal"},
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Se glisser jusqu'à la cage sans être vu",
+            "en": "Slip over to the cage unseen"
+          },
+          "check": {
+            "fr": "Discrétion, DD 14",
+            "en": "Stealth, DC 14"
+          },
+          "success": {
+            "fr": "le personnage atteint la cage sans éveiller les gardes",
+            "en": "the character reaches the cage without alerting the guards"
+          },
+          "failure": {
+            "fr": "les gobelins donnent l'alerte",
+            "en": "the goblins raise the alarm"
+          },
+          "roll": {"type": "request_check", "test": "Stealth", "dc": 14, "mode": "normal"},
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Crocheter la serrure de la cage",
+            "en": "Pick the cage's lock"
+          },
+          "check": {
+            "fr": "Escamotage, DD 14",
+            "en": "Sleight of Hand, DC 14"
+          },
+          "success": {
+            "fr": "la serrure cède sans bruit",
+            "en": "the lock gives way silently"
+          },
+          "failure": {
+            "fr": "un déclic trahit le personnage",
+            "en": "a click gives the character away"
+          },
+          "roll": {"type": "request_check", "test": "Sleight of Hand", "dc": 14, "mode": "normal"},
+          "distance": "melee"
+        },
+        {
+          "action": {
+            "fr": "Détourner les gardes avec un faux bruit",
+            "en": "Draw the guards away with a false noise"
+          },
+          "check": {
+            "fr": "Tromperie, DD 13",
+            "en": "Deception, DC 13"
+          },
+          "success": {
+            "fr": "les gobelins montent voir, laissant la cave vide un instant",
+            "en": "the goblins go up to look, leaving the cellar empty for a moment"
+          },
+          "failure": {
+            "fr": "ils flairent la ruse et attaquent",
+            "en": "they smell the trick and attack"
+          },
+          "roll": {"type": "request_check", "test": "Deception", "dc": 13, "mode": "normal"},
+          "distance": "near"
+        }
+      ],
+      "clues": [
+        {
+          "fr": "Pell est indemne mais affamé ; il murmure qu'il a vendu des objets venant de tombes sans savoir ce qui s'ensuivrait.",
+          "en": "Pell is unharmed but hungry; he whispers that he sold objects coming from tombs without knowing what would follow."
+        }
+      ],
+      "encounters": [
+        {
+          "description": {
+            "fr": "Deux combattants gobelins sur place, puis deux gnolls mercenaires qui arrivent par l'escalier.",
+            "en": "Two goblin warriors on the spot, then two gnoll mercenaries coming down the stairs."
+          },
+          "foes": [
+            {"creature": "goblin-warrior", "count": 2, "distance": "near"},
+            {"creature": "gnoll-warrior", "count": 2, "distance": "far"}
+          ],
+          "name": {
+            "fr": "Alerte à la cave",
+            "en": "Alarm in the cellar"
+          }
+        }
+      ],
+      "rewards": {
+        "fr": "Pell libéré sans alerte : 300 PX.",
+        "en": "Pell freed without an alarm: 300 XP."
+      },
+      "exits": [
+        {
+          "scene": "retour-pell",
+          "when": {
+            "fr": "Pell est libéré et le personnage ressort par la citerne.",
+            "en": "Pell is freed and the character leaves through the cistern."
+          }
+        },
+        {
+          "scene": "assaut",
+          "when": {
+            "fr": "L'alerte est donnée et le combat éclate.",
+            "en": "The alarm is raised and the fight breaks out."
+          }
+        }
+      ]
+    },
+    {
+      "id": "assaut",
+      "title": {
+        "fr": "L'assaut de la tour",
+        "en": "Storming the tower"
+      },
+      "goal": {
+        "fr": "Vaincre ou mettre en fuite les gobelins, et délivrer Pell.",
+        "en": "Defeat or rout the goblins, and free Pell."
+      },
+      "notes": {
+        "fr": "Les gobelins se battent depuis la cour et les fenêtres, tirant à l'arc depuis le toit ; deux gnolls mercenaires tiennent la porte. Si l'ogre de la porte n'a pas été vaincu ou écarté, il s'est lassé de la bagarre et a fui avec ses vivres ; ne le fais pas revenir dans ce combat. Vrikka garde son calme, concentre les attaques sur un seul ennemi et bat en retraite par la citerne si ses guerriers tombent, en emportant la meilleure partie du butin. Si elle est acculée, elle propose de rendre Pell pour la vie sauve. Pell, dans la cave, crie quand on approche. Un personnage affaibli peut encore battre en retraite et négocier. Un repos court est possible après le combat si la tour est sécurisée.",
+        "en": "The goblins fight from the yard and the windows, shooting arrows from the roof; two gnoll mercenaries hold the gate. If the gate's ogre has not been defeated or sent away, it has grown tired of the brawl and fled with its food; do not bring it back into this fight. Vrikka keeps calm, focuses her attacks on a single enemy and retreats through the cistern if her warriors fall, taking the best part of the loot. If cornered, she offers to give Pell back in exchange for her life. Pell, in the cellar, shouts when someone comes near. A weakened character can still retreat and negotiate. A Short Rest is possible after the fight if the tower is secured."
+      },
+      "place": "hill-watchtower",
+      "npcs": ["vrikka", "pell"],
+      "checks": [
+        {
+          "action": {
+            "fr": "Rompre le moral des gobelins en abattant leur cheffe",
+            "en": "Break the goblins' morale by striking down their chief"
+          },
+          "check": {
+            "fr": "Intimidation, DD 15",
+            "en": "Intimidation, DC 15"
+          },
+          "success": {
+            "fr": "les gobelins survivants fuient dans les collines",
+            "en": "the surviving goblins flee into the hills"
+          },
+          "failure": {
+            "fr": "ils se battent avec rage",
+            "en": "they fight with rage"
+          },
+          "roll": {"type": "request_check", "test": "Intimidation", "dc": 15, "mode": "normal"},
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Fouiller la salle pour retrouver les affaires de Pell",
+            "en": "Search the hall for Pell's belongings"
+          },
+          "check": {
+            "fr": "Investigation, DD 13",
+            "en": "Investigation, DC 13"
+          },
+          "success": {
+            "fr": "on retrouve sa bourse (70 po) et son registre de ventes",
+            "en": "they find his purse (70 GP) and his sales ledger"
+          },
+          "failure": {
+            "fr": "le désordre cache les objets",
+            "en": "the mess hides the objects"
+          },
+          "roll": {"type": "request_check", "test": "Investigation", "dc": 13, "mode": "normal"}
+        }
+      ],
+      "clues": [
+        {
+          "fr": "Le registre de Pell liste des ventes d'objets venus de sanctuaires pillés : de quoi enquêter ensuite.",
+          "en": "Pell's ledger lists sales of objects from looted shrines: enough to investigate further."
+        }
+      ],
+      "encounters": [
+        {
+          "description": {
+            "fr": "La cheffe, deux gnolls mercenaires, un combattant gobelin et un sbire défendent la tour.",
+            "en": "The chief, two gnoll mercenaries, a goblin warrior and a minion defend the tower."
+          },
+          "foes": [
+            {"creature": "goblin-boss", "count": 1, "distance": "near", "npc": "vrikka"},
+            {"creature": "gnoll-warrior", "count": 2, "distance": "near"},
+            {"creature": "goblin-warrior", "count": 1, "distance": "near"},
+            {"creature": "goblin-minion", "count": 1, "distance": "far"}
+          ],
+          "name": {
+            "fr": "Vrikka et sa bande",
+            "en": "Vrikka and her band"
+          }
+        }
+      ],
+      "rewards": {
+        "fr": "Gobelins vaincus ou en fuite : PX du combat. Bourse de Pell et butin gobelin : environ 120 po.",
+        "en": "Goblins defeated or routed: the fight's XP. Pell's purse and the goblin loot: about 120 GP."
+      },
+      "exits": [
+        {
+          "scene": "retour-pell",
+          "when": {
+            "fr": "Le combat est terminé et Pell est libéré.",
+            "en": "The fight is over and Pell is freed."
+          }
+        }
+      ]
+    },
+    {
+      "id": "retour-pell",
+      "title": {
+        "fr": "Le retour de Pell",
+        "en": "Pell's return"
+      },
+      "goal": {
+        "fr": "Ramener Pell au Gué-aux-Saules et conclure l'aventure.",
+        "en": "Bring Pell back to Willowford and conclude the adventure."
+      },
+      "notes": {
+        "fr": "Pell, épuisé mais jovial, remercie le personnage et jure d'arrêter son commerce douteux. Si Vrikka a obtenu un accord, elle laisse la tour contre quelques sacs de grain ; sinon, les gobelins fuient. À l'auberge du Saule Penché, la mule de Pell retrouve son maître, l'aubergiste offre un repas et un lit (repos long). Pell remet le registre de ses ventes : il pointe d'autres sanctuaires à vérifier. Puis, honteux, il sort d'un double fond de son sac une lettre qu'il a gardée : les objets anciens qu'il revendait finissaient chez un acheteur de Brumelac qui signait « l'Archiviste » et cherchait surtout des calices d'argent des sanctuaires de Mélisse. La lettre, sans adresse précise, réclame de nouveaux calices et promet de les payer très cher ; elle prolonge l'enquête après la chute de la Confrérie de l'Eau Dormante. Donne la lettre au personnage. Termine sur un court épilogue.",
+        "en": "Pell, exhausted but cheerful, thanks the character and swears to stop his shady trade. If Vrikka got a deal, she leaves the tower for a few sacks of grain; otherwise, the goblins flee. At the Leaning Willow Inn, Pell's mule finds its master again, and the innkeeper offers a meal and a bed (Long Rest). Pell hands over the ledger of his sales: it points to other shrines to check. Then, ashamed, he takes from a false bottom of his bag a letter he kept: the old objects he resold ended up with a buyer in Mistmere who signed as \"the Archivist\" and was looking above all for the silver chalices of Melissa's shrines. The letter, without a precise address, asks for more chalices and promises to pay dearly for them; it carries the investigation on after the fall of the Brotherhood of the Sleeping Water. Give the letter to the character. End with a short epilogue."
+      },
+      "place": "willowford",
+      "npcs": ["pell"],
+      "checks": [],
+      "clues": [
+        {
+          "fr": "Le registre de Pell mentionne d'autres ventes d'objets venus des sanctuaires du val.",
+          "en": "Pell's ledger mentions other sales of objects from the vale's shrines."
+        },
+        {
+          "fr": "La lettre de l'Archiviste, acheteur de Brumelac, réclame surtout des calices d'argent des sanctuaires de Mélisse.",
+          "en": "The letter from the Archivist, a buyer in Mistmere, asks above all for the silver chalices of Melissa's shrines."
+        }
+      ],
+      "encounters": [],
+      "rewards": {
+        "fr": "Quête « Faire revenir Pell » accomplie : 200 PX et 40 po de la reconnaissance de Pell. La lettre de l'Archiviste.",
+        "en": "Quest \"Bring Pell back\" completed: 200 XP and 40 GP from a grateful Pell. The Archivist's letter."
+      },
+      "exits": []
+    }
+  ]
+}

@@ -1,0 +1,728 @@
+// Troisième aventure de la campagne « willow-vale-chronicles » : un personnage seul de niveau 3, 6 scènes (marais de la Vasière, au nord de Brumelac).
+// Rencontres (budget SRD au niveau 3 : Faible 150, Modérée 225, Élevée 400 PX) : 4 zombis 200, la garde de la passe (Hugo, 2 bandits, 3 loups) 225, Orvald (bandit), 2 squelettes et 2 zombis 225 ; toutes évitables.
+// Sœur Ysolde et le capitaine Roderic sont des PNJ du monde « willow-vale » ; les lieux (Pontvase, la Vasière, la passe des Hérons, le sanctuaire englouti) sont ceux du monde.
+// Hugo et Orvald sont nommés par les combats (« npc »).
+{
+  "id": "marsh-drowned-rite",
+  "title": {
+    "fr": "Le rite des eaux dormantes",
+    "en": "The Rite of the Sleeping Waters"
+  },
+  "world": "willow-vale",
+  "summary": {
+    "fr": "Des pêcheurs et des coupeurs de roseaux disparaissent dans les marais au nord du lac de Brumelac. Une secte veut réveiller ce qui dort sous l'eau. Aventure pour un personnage de niveau 3 : enquête sociale, exploration des marais et deux combats évitables.",
+    "en": "Fishers and reed cutters are vanishing in the marshes north of Mistmere's lake. A cult wants to wake what sleeps beneath the water. An adventure for a level 3 character: a social investigation, the exploration of the marshes and two avoidable fights."
+  },
+  "level": 3,
+  "hook": {
+    "fr": "Le personnage, de retour à Brumelac après l'affaire des reliques, est abordé au marché par un jeune garde : Sœur Ysolde le fait demander au temple des Moissons. Quatre disparus en trois semaines, et le capitaine Roderic est déjà chez la prêtresse.",
+    "en": "Back in Mistmere after the affair of the relics, the character is approached at the market by a young guard: Sister Ysolde asks for them at the Harvest Temple. Four people missing in three weeks, and Captain Roderic is already with the priestess."
+  },
+  "background": {
+    "fr": "Les marais de la Vasière cachent un sanctuaire de Mélisse englouti : lors de l'épidémie, des centaines de morts y ont été jetés, avant que l'on ne scelle les cryptes. Un calice d'argent les y maintenait en repos. Orvald Vasecourbe, ancien greffier du port devenu fanatique, a fondé la Confrérie de l'Eau Dormante. Un mystérieux « Archiviste », qu'Orvald n'a jamais vu en face et qui ne signe que de ce titre, l'a recruté en lui promettant que les noyés rendraient les morts qu'on aime. Ses fidèles ont volé le calice, qui doit être remis à l'Archiviste, et enlèvent des gens pour servir de « passeurs » au rite, prévu à la prochaine nuit sans lune. Les premiers noyés relevés errent déjà dans les roselières, et des feux follets, attirés par la magie du rite, dansent au-dessus des eaux. Les disparus sont retenus vivants dans la cave du sanctuaire, sauf un. Replacer le calice sur l'autel immergé, ou vaincre Orvald et briser le rite, rend les morts au repos. L'Archiviste et ses buts restent à découvrir dans une suite. La garde de Brumelac, à court d'hommes, ne sort plus au nord de la route.",
+    "en": "The marshes of the Mudflats hide a sunken shrine of Melissa: during the plague, hundreds of dead were thrown there before the crypts were sealed. A silver chalice kept them at rest. Orvald Mudcrook, a former harbor clerk turned fanatic, founded the Brotherhood of the Sleeping Water. A mysterious \"Archivist\", whom Orvald has never seen face to face and who signs only with that title, recruited him by promising that the drowned would give back the dead we love. His faithful stole the chalice, which must be handed over to the Archivist, and are kidnapping people to serve as \"ferrymen\" for the rite, set for the next moonless night. The first drowned to rise already wander the reed beds, and will-o'-wisps, drawn by the rite's magic, dance above the waters. The missing are held alive in the shrine's cellar, all but one. Putting the chalice back on the submerged altar, or defeating Orvald and breaking the rite, returns the dead to their rest. The Archivist and their aims remain to be uncovered in a sequel. The Mistmere Watch, short of men, no longer goes north of the road."
+  },
+  "quest": {
+    "title": {
+      "fr": "Les disparus de la Vasière",
+      "en": "The Missing of the Mudflats"
+    },
+    "goal": {
+      "fr": "Retrouver les disparus des marais, découvrir la secte qui les enlève et empêcher le réveil de ce qui dort sous l'eau.",
+      "en": "Find the people missing in the marshes, uncover the cult that takes them and stop the waking of what sleeps beneath the water."
+    }
+  },
+  "npcs": [
+    {
+      "id": "mother-tanguy",
+      "name": {
+        "fr": "Mère Tanguy",
+        "en": "Mother Tanguy"
+      },
+      "description": {
+        "fr": "Vieille passeuse de la Vasière, au visage ridé comme la vase séchée, qui connaît chaque îlot et chaque chenal.",
+        "en": "An old ferrywoman of the Mudflats, her face wrinkled like dried mud, who knows every islet and every channel."
+      },
+      "attitude": "indifferent",
+      "secret": {
+        "fr": "Son petit-fils Hugo a rejoint la secte par désespoir. Elle l'a suivi une nuit et sait que la passe des Hérons mène au sanctuaire et qu'un guetteur y campe. Elle craint qu'on ne fasse du mal à Hugo et ne le dit qu'en confiance.",
+        "en": "Her grandson Hugo joined the cult out of despair. She followed him one night and knows that Heron Pass leads to the shrine and that a lookout camps there. She fears that Hugo will be harmed and only says so in confidence."
+      }
+    },
+    {
+      "id": "hugo",
+      "name": {
+        "fr": "Hugo Tanguy",
+        "en": "Hugo Tanguy"
+      },
+      "description": {
+        "fr": "Jeune pêcheur maigre de dix-neuf ans, aux yeux creux, qui monte la garde pour la secte.",
+        "en": "A thin nineteen-year-old fisher with hollow eyes, who stands guard for the cult."
+      },
+      "attitude": "hostile",
+      "secret": {
+        "fr": "Il a perdu son père à l'épidémie du lac et a cru Orvald. Il a vu les enlevés ligotés dans la cave et en a peur : il peut guider le personnage par la porte des roseaux s'il est persuadé.",
+        "en": "He lost his father to the lake plague and believed Orvald. He has seen the captives tied up in the cellar and is afraid: if persuaded, he can guide the character through the reed door."
+      }
+    },
+    {
+      "id": "orvald",
+      "name": {
+        "fr": "Orvald Vasecourbe",
+        "en": "Orvald Mudcrook"
+      },
+      "description": {
+        "fr": "Ancien greffier du port, long, voûté, vêtu d'une robe verdâtre, la voix douce et fervente.",
+        "en": "A former harbor clerk, tall and stooped, wearing a greenish robe, with a soft and fervent voice."
+      },
+      "attitude": "hostile",
+      "secret": {
+        "fr": "Il porte le calice d'argent sous sa robe : l'Archiviste, dont il ne connaît que les lettres scellées, exige qu'il le lui remette après le rite. Il a cru sa promesse que les noyés rendraient les morts. Il doute au fond de lui : si on lui prouve que l'Archiviste l'a trompé et se sert de lui, il peut céder.",
+        "en": "He carries the silver chalice under his robe: the Archivist, whom he knows only through sealed letters, demands that he hand it over after the rite. He believed the promise that the drowned would give back the dead. Deep down he has doubts: if he is shown that the Archivist deceived him and is using him, he may give in."
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "temple-council",
+      "title": {
+        "fr": "Le conseil au temple des Moissons",
+        "en": "Council at the Harvest Temple"
+      },
+      "goal": {
+        "fr": "Apprendre ce que l'on sait des disparitions et obtenir de quoi enquêter.",
+        "en": "Learn what is known about the disappearances and get the means to investigate."
+      },
+      "notes": {
+        "fr": "Dans la chapelle de pierre blonde, Sœur Ysolde et le capitaine Roderic accueillent le personnage. Quatre disparus : deux coupeurs de roseaux, un pêcheur, une enfant de la Vasière. Roderic n'a pas les hommes pour fouiller les marais et reste sec, mais il respecte ceux qui ont déjà aidé. Ysolde consulte son registre : un sanctuaire de Mélisse a été englouti dans la Vasière, avec un calice d'argent qui garde les morts. Elle redoute que quelqu'un l'ait pris. Elle conseille de parler à Mère Tanguy, la passeuse de Pontvase. Pas de combat ici.",
+        "en": "In the chapel of pale stone, Sister Ysolde and Captain Roderic welcome the character. Four missing: two reed cutters, a fisher, a child of the Mudflats. Roderic has no men to search the marshes and stays curt, but he respects those who have already helped. Ysolde consults her register: a shrine of Melissa was swallowed by the Mudflats, with a silver chalice that guards the dead. She fears someone has taken it. She advises speaking to Mother Tanguy, the ferrywoman of Mudbridge. No fight here."
+      },
+      "place": "harvest-temple",
+      "npcs": ["sister-ysolde", "captain-roderic"],
+      "checks": [
+        {
+          "action": {
+            "fr": "Convaincre Roderic de livrer son dossier et une lettre d'autorité de la garde",
+            "en": "Convince Roderic to hand over his file and a letter of authority from the watch"
+          },
+          "check": {
+            "fr": "Persuasion, DD 13",
+            "en": "Persuasion, DC 13"
+          },
+          "success": {
+            "fr": "Roderic donne la liste des disparus, une lettre pour les villageois de Pontvase et une potion de soins",
+            "en": "Roderic gives the list of the missing, a letter for the villagers of Mudbridge and a Potion of Healing"
+          },
+          "failure": {
+            "fr": "Roderic ne donne que la liste des disparus et rappelle qu'il n'a personne à envoyer",
+            "en": "Roderic only gives the list of the missing and repeats that he has no one to send"
+          },
+          "roll": {"type": "request_check", "test": "Persuasion", "dc": 13, "mode": "normal"}
+        },
+        {
+          "action": {
+            "fr": "Déchiffrer avec Ysolde les vieux plans du registre des sanctuaires",
+            "en": "Decipher the old plans of the shrine register with Ysolde"
+          },
+          "check": {
+            "fr": "Histoire, DD 12",
+            "en": "History, DC 12"
+          },
+          "success": {
+            "fr": "le personnage comprend que le sanctuaire noyé se trouve près de la passe des Hérons, et que son autel est sous trois ou quatre mètres d'eau",
+            "en": "the character understands that the drowned shrine lies near Heron Pass, and that its altar is under 10 to 13 feet of water"
+          },
+          "failure": {
+            "fr": "le registre est trop abîmé : seule la mention du calice reste lisible",
+            "en": "the register is too damaged: only the mention of the chalice remains legible"
+          },
+          "roll": {"type": "request_check", "test": "History", "dc": 12, "mode": "normal"}
+        }
+      ],
+      "clues": [
+        {
+          "fr": "Quatre disparus en trois semaines, tous dans les roselières de la Vasière, jamais de corps.",
+          "en": "Four missing in three weeks, all in the reed beds of the Mudflats, never a body."
+        },
+        {
+          "fr": "Un sanctuaire de Mélisse a été noyé dans la Vasière ; son calice d'argent garde les morts en repos.",
+          "en": "A shrine of Melissa was drowned in the Mudflats; its silver chalice keeps the dead at rest."
+        },
+        {
+          "fr": "Mère Tanguy, passeuse de Pontvase, connaît les chenaux.",
+          "en": "Mother Tanguy, the ferrywoman of Mudbridge, knows the channels."
+        }
+      ],
+      "encounters": [],
+      "rewards": {
+        "fr": "50 PX si le personnage accepte la quête. Potion de soins et lettre de Roderic selon le test.",
+        "en": "50 XP if the character accepts the quest. Potion of Healing and Roderic's letter depending on the check."
+      },
+      "exits": [
+        {
+          "scene": "pontvase-hamlet",
+          "when": {
+            "fr": "Le personnage part vers Pontvase, le hameau de pêcheurs au bord de la Vasière.",
+            "en": "The character leaves for Mudbridge, the fishing hamlet on the edge of the Mudflats."
+          }
+        }
+      ]
+    },
+    {
+      "id": "pontvase-hamlet",
+      "title": {
+        "fr": "Pontvase, hameau des roseaux",
+        "en": "Mudbridge, hamlet of reeds"
+      },
+      "goal": {
+        "fr": "Gagner la confiance des villageois et apprendre où la secte opère.",
+        "en": "Win the villagers' trust and learn where the cult operates."
+      },
+      "notes": {
+        "fr": "Un hameau de huttes sur pilotis, taciturne et effrayé. On parle de chants la nuit, de lanternes vertes et d'hommes gris qui marchent dans l'eau. Mère Tanguy ne dit rien à un inconnu : il faut la gagner (par la lettre de Roderic, une aide concrète ou de l'écoute). Si on lui parle de Hugo avec douceur, elle avoue sa peur et prête sa barque plate. Le personnage peut aussi relever seul la piste d'un enlèvement sur le ponton. Pas de combat.",
+        "en": "A hamlet of huts on stilts, taciturn and frightened. People speak of chanting at night, of green lanterns and of gray men walking in the water. Mother Tanguy tells a stranger nothing: she must be won over (through Roderic's letter, concrete help or listening). If Hugo is mentioned gently, she admits her fear and lends her flat-bottomed boat. The character can also find the trail of a kidnapping on the jetty alone. No fight."
+      },
+      "place": "mudbridge",
+      "npcs": ["mother-tanguy"],
+      "checks": [
+        {
+          "action": {
+            "fr": "Gagner la confiance de Mère Tanguy par la parole",
+            "en": "Win Mother Tanguy's trust by talking"
+          },
+          "check": {
+            "fr": "Persuasion, DD 13",
+            "en": "Persuasion, DC 13"
+          },
+          "success": {
+            "fr": "elle révèle la passe des Hérons et le guetteur qui y campe, et prête sa barque plate",
+            "en": "she reveals Heron Pass and the lookout who camps there, and lends her flat-bottomed boat"
+          },
+          "failure": {
+            "fr": "elle se ferme ; un nouvel essai doit s'appuyer sur la lettre de Roderic ou sur un acte d'aide",
+            "en": "she closes up; a new attempt must rely on Roderic's letter or on an act of help"
+          },
+          "roll": {"type": "request_check", "test": "Persuasion", "dc": 13, "mode": "normal"}
+        },
+        {
+          "action": {
+            "fr": "Deviner ce que Mère Tanguy cache",
+            "en": "Guess what Mother Tanguy is hiding"
+          },
+          "check": {
+            "fr": "Intuition, DD 14",
+            "en": "Insight, DC 14"
+          },
+          "success": {
+            "fr": "le personnage comprend qu'elle protège un proche impliqué ; en évoquant sa famille avec tact il obtient l'aveu",
+            "en": "the character understands that she is protecting a relative who is involved; by tactfully mentioning her family they get her confession"
+          },
+          "failure": {
+            "fr": "il sent qu'elle cache quelque chose, mais pas quoi",
+            "en": "they sense that she is hiding something, but not what"
+          },
+          "roll": {"type": "request_check", "test": "Insight", "dc": 14, "mode": "normal"}
+        },
+        {
+          "action": {
+            "fr": "Étudier le ponton d'où a disparu la dernière victime",
+            "en": "Study the jetty from which the last victim disappeared"
+          },
+          "check": {
+            "fr": "Investigation, DD 13",
+            "en": "Investigation, DC 13"
+          },
+          "success": {
+            "fr": "traces de pieds nus, bout de corde torsadée et médaille d'argent aux motifs de vagues : la marque d'une confrérie",
+            "en": "bare footprints, a piece of twisted rope and a silver medal with wave patterns: the mark of a brotherhood"
+          },
+          "failure": {
+            "fr": "le ponton est trop piétiné pour livrer quoi que ce soit",
+            "en": "the jetty is too trampled to reveal anything"
+          },
+          "roll": {"type": "request_check", "test": "Investigation", "dc": 13, "mode": "normal"}
+        }
+      ],
+      "clues": [
+        {
+          "fr": "Des lanternes vertes et des chants sur la passe des Hérons, les nuits sans lune.",
+          "en": "Green lanterns and chanting on Heron Pass on moonless nights."
+        },
+        {
+          "fr": "Médaille d'argent aux motifs de vagues : l'emblème de la Confrérie de l'Eau Dormante.",
+          "en": "A silver medal with wave patterns: the emblem of the Brotherhood of the Sleeping Water."
+        },
+        {
+          "fr": "Hugo Tanguy, le petit-fils de la passeuse, a disparu de Pontvase il y a un mois.",
+          "en": "Hugo Tanguy, the ferrywoman's grandson, disappeared from Mudbridge a month ago."
+        }
+      ],
+      "encounters": [],
+      "rewards": {
+        "fr": "75 PX si le personnage gagne la confiance du hameau sans menace. La barque plate de Mère Tanguy est prêtée.",
+        "en": "75 XP if the character wins the hamlet's trust without threats. Mother Tanguy's flat-bottomed boat is lent."
+      },
+      "exits": [
+        {
+          "scene": "vasiere-marsh",
+          "when": {
+            "fr": "Le personnage s'enfonce dans la Vasière, à pied ou en barque.",
+            "en": "The character heads deep into the Mudflats, on foot or by boat."
+          }
+        }
+      ]
+    },
+    {
+      "id": "vasiere-marsh",
+      "title": {
+        "fr": "Dans la Vasière",
+        "en": "Into the Mudflats"
+      },
+      "goal": {
+        "fr": "Traverser les marais jusqu'à la passe des Hérons en repérant la voie des sectateurs.",
+        "en": "Cross the marshes to Heron Pass by finding the cultists' route."
+      },
+      "notes": {
+        "fr": "Des chenaux entre des îlots de roseaux, brume basse, cris de hérons. La barque de Mère Tanguy facilite la traversée ; à pied, le test de Survie se fait à désavantage. Dangers : bourbier traître et noyés (zombis) immobiles dans les roselières qui attaquent ceux qui les frôlent. Les noyés ne quittent pas l'eau. Ils restent indifférents à qui porte la médaille de la secte. Les lanternes vertes qui dansent au loin sont en partie des feux follets, qui attirent les imprudents vers le bourbier : s'en écarter suffit à les éviter, ils ne poursuivent pas. L'exploration est libre, mais la passe des Hérons est la seule voie vers le sanctuaire. Budget du combat : 4 zombis = 200 PX, Modérée.",
+        "en": "Channels between islets of reeds, low mist, cries of herons. Mother Tanguy's boat makes the crossing easier; on foot, the Survival check is made with Disadvantage. Dangers: a treacherous bog and drowned dead (zombies) standing still in the reed beds, who attack those who brush past them. The drowned do not leave the water. They ignore anyone wearing the cult's medal. The green lanterns dancing in the distance are partly will-o'-wisps, which lure the careless toward the bog: steering away from them is enough to avoid them, they do not give chase. Exploration is free, but Heron Pass is the only way to the shrine. Fight budget: 4 zombies = 200 XP, Moderate."
+      },
+      "place": "mudflats",
+      "npcs": [],
+      "checks": [
+        {
+          "action": {
+            "fr": "Trouver la bonne voie dans le labyrinthe de chenaux",
+            "en": "Find the right way through the maze of channels"
+          },
+          "check": {
+            "fr": "Survie, DD 13",
+            "en": "Survival, DC 13"
+          },
+          "success": {
+            "fr": "le personnage atteint la passe des Hérons par la voie la plus discrète, en suivant des traces de passage récentes",
+            "en": "the character reaches Heron Pass by the most discreet way, following recent tracks"
+          },
+          "failure": {
+            "fr": "il s'égare une heure et arrive au crépuscule, ce qui donne l'alerte au camp",
+            "en": "they get lost for an hour and arrive at dusk, which alerts the camp"
+          },
+          "roll": {"type": "request_check", "test": "Survival", "dc": 13, "mode": "normal"}
+        },
+        {
+          "action": {
+            "fr": "Repérer les noyés immobiles dans les roseaux",
+            "en": "Spot the drowned standing still in the reeds"
+          },
+          "check": {
+            "fr": "Perception, DD 14",
+            "en": "Perception, DC 14"
+          },
+          "success": {
+            "fr": "le personnage voit quatre silhouettes debout dans l'eau et les contourne sans combat",
+            "en": "the character sees four figures standing in the water and goes around them without a fight"
+          },
+          "failure": {
+            "fr": "il frôle les noyés : ils attaquent (start_combat)",
+            "en": "they brush past the drowned: they attack (start_combat)"
+          },
+          "roll": {"type": "request_check", "test": "Perception", "dc": 14, "mode": "normal"},
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Se dégager d'un bourbier traître",
+            "en": "Get free from a treacherous bog"
+          },
+          "check": {
+            "fr": "Force, DD 13",
+            "en": "Strength, DC 13"
+          },
+          "success": {
+            "fr": "le personnage se dégage sans dommage",
+            "en": "the character gets free unharmed"
+          },
+          "failure": {
+            "fr": "il s'enlise, se débat longuement et perd une ration et 1d6 points de vie d'épuisement",
+            "en": "they sink in, struggle for a long time and lose a ration and 1d6 Hit Points from exhaustion"
+          },
+          "roll": {"type": "request_check", "test": "Strength", "dc": 13, "mode": "normal"}
+        },
+        {
+          "action": {
+            "fr": "Imiter la démarche lente des sectateurs avec la médaille pour passer près des noyés",
+            "en": "Mimic the cultists' slow gait with the medal to pass near the drowned"
+          },
+          "check": {
+            "fr": "Représentation, DD 12",
+            "en": "Performance, DC 12"
+          },
+          "success": {
+            "fr": "les noyés restent immobiles",
+            "en": "the drowned stay still"
+          },
+          "failure": {
+            "fr": "un noyé se tourne et attaque (start_combat)",
+            "en": "a drowned one turns and attacks (start_combat)"
+          },
+          "roll": {"type": "request_check", "test": "Performance", "dc": 12, "mode": "normal"},
+          "distance": "near"
+        }
+      ],
+      "clues": [
+        {
+          "fr": "Des traces de rames récentes mènent vers la passe des Hérons.",
+          "en": "Recent oar marks lead toward Heron Pass."
+        },
+        {
+          "fr": "Les noyés relevés portent des vêtements de pêcheurs : ce sont d'anciens habitants de la Vasière.",
+          "en": "The risen drowned wear fishers' clothes: they are former inhabitants of the Mudflats."
+        },
+        {
+          "fr": "Une lanterne verte brille au loin, au-delà d'un rideau de saules.",
+          "en": "A green lantern shines in the distance, beyond a curtain of willows."
+        }
+      ],
+      "encounters": [
+        {
+          "description": {
+            "fr": "Quatre zombis sortent de l'eau en traînant des algues. Ils ne quittent pas l'eau.",
+            "en": "Four zombies rise from the water, trailing weeds. They do not leave the water."
+          },
+          "foes": [
+            {"creature": "zombie", "count": 4, "distance": "near"}
+          ],
+          "name": {
+            "fr": "Les noyés de la roselière",
+            "en": "The drowned of the reed bed"
+          }
+        }
+      ],
+      "rewards": {
+        "fr": "Noyés évités : 75 PX. Un combat gagné donne déjà ses PX.",
+        "en": "Drowned avoided: 75 XP. A fight won already gives its XP."
+      },
+      "exits": [
+        {
+          "scene": "heron-camp",
+          "when": {
+            "fr": "Le personnage atteint la passe des Hérons.",
+            "en": "The character reaches Heron Pass."
+          }
+        }
+      ]
+    },
+    {
+      "id": "heron-camp",
+      "title": {
+        "fr": "Le camp de la passe des Hérons",
+        "en": "The camp at Heron Pass"
+      },
+      "goal": {
+        "fr": "Passer le guet de la secte, par la ruse, la persuasion ou la force.",
+        "en": "Get past the cult's watch, by trickery, persuasion or force."
+      },
+      "notes": {
+        "fr": "Sur un îlot de saules, un camp de sectateurs en capes vertes : Hugo Tanguy et deux fidèles montent la garde, avec une meute de trois chiens de marais (loups). Une planche glissante mène à la porte des roseaux qui descend vers le sanctuaire. Les sectateurs craignent surtout d'être découverts avant le rite. Hugo hésite, il est le maillon faible. Le personnage peut convaincre Hugo de le guider, se faire passer pour un nouvel adepte, intimider les guetteurs, les contourner ou les combattre. Si Hugo est tué, le combat le nomme. Budget du combat : 25 + 50 + 150 = 225 PX, Modérée.",
+        "en": "On an islet of willows, a camp of cultists in green cloaks: Hugo Tanguy and two faithful stand guard, with a pack of three marsh dogs (wolves). A slippery plank leads to the reed door that goes down to the shrine. Above all, the cultists fear being discovered before the rite. Hugo hesitates; he is the weak link. The character can convince Hugo to guide them, pass as a new follower, intimidate the lookouts, sneak around them or fight them. If Hugo is killed, the fight names him. Fight budget: 25 + 50 + 150 = 225 XP, Moderate."
+      },
+      "place": "heron-pass",
+      "npcs": ["hugo"],
+      "checks": [
+        {
+          "action": {
+            "fr": "Se faire passer pour un nouvel adepte (avec la médaille)",
+            "en": "Pass as a new follower (with the medal)"
+          },
+          "check": {
+            "fr": "Tromperie, DD 14",
+            "en": "Deception, DC 14"
+          },
+          "success": {
+            "fr": "les guetteurs le laissent passer et prévoient de le présenter à Orvald",
+            "en": "the lookouts let them through and plan to introduce them to Orvald"
+          },
+          "failure": {
+            "fr": "un guetteur remarque qu'il n'a pas le mot de passe et sonne l'alarme (start_combat)",
+            "en": "a lookout notices they do not know the password and raises the alarm (start_combat)"
+          },
+          "roll": {"type": "request_check", "test": "Deception", "dc": 14, "mode": "normal"},
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Ramener Hugo à la raison en évoquant sa grand-mère",
+            "en": "Bring Hugo to his senses by speaking of his grandmother"
+          },
+          "check": {
+            "fr": "Persuasion, DD 13",
+            "en": "Persuasion, DC 13"
+          },
+          "success": {
+            "fr": "Hugo fond en larmes, couvre le personnage et lui indique la porte des roseaux",
+            "en": "Hugo bursts into tears, covers for the character and shows them the reed door"
+          },
+          "failure": {
+            "fr": "Hugo, effrayé, crie à l'intrus (start_combat)",
+            "en": "Hugo, frightened, shouts about an intruder (start_combat)"
+          },
+          "roll": {"type": "request_check", "test": "Persuasion", "dc": 13, "mode": "normal"},
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Contourner le camp par les roseaux",
+            "en": "Go around the camp through the reeds"
+          },
+          "check": {
+            "fr": "Discrétion, DD 13",
+            "en": "Stealth, DC 13"
+          },
+          "success": {
+            "fr": "le personnage atteint la porte des roseaux sans être vu",
+            "en": "the character reaches the reed door unseen"
+          },
+          "failure": {
+            "fr": "les chiens de marais le flairent et le camp attaque (start_combat)",
+            "en": "the marsh dogs catch their scent and the camp attacks (start_combat)"
+          },
+          "roll": {"type": "request_check", "test": "Stealth", "dc": 13, "mode": "normal"},
+          "distance": "far"
+        },
+        {
+          "action": {
+            "fr": "Intimider les guetteurs pour qu'ils s'enfuient",
+            "en": "Intimidate the lookouts into fleeing"
+          },
+          "check": {
+            "fr": "Intimidation, DD 15",
+            "en": "Intimidation, DC 15"
+          },
+          "success": {
+            "fr": "les deux fidèles abandonnent le camp ; Hugo reste, tremblant, prêt à parler",
+            "en": "the two faithful abandon the camp; Hugo stays, trembling, ready to talk"
+          },
+          "failure": {
+            "fr": "les guetteurs ricanent et attaquent (start_combat)",
+            "en": "the lookouts sneer and attack (start_combat)"
+          },
+          "roll": {"type": "request_check", "test": "Intimidation", "dc": 15, "mode": "normal"},
+          "distance": "near"
+        }
+      ],
+      "clues": [
+        {
+          "fr": "Hugo sait que les disparus vivants sont dans la cave du sanctuaire, ligotés.",
+          "en": "Hugo knows that the living missing are in the shrine's cellar, tied up."
+        },
+        {
+          "fr": "Le rite aura lieu à la prochaine nuit sans lune, dans la salle de l'autel, sous l'eau.",
+          "en": "The rite will take place on the next moonless night, in the altar room, under the water."
+        },
+        {
+          "fr": "Orvald porte un calice d'argent.",
+          "en": "Orvald carries a silver chalice."
+        }
+      ],
+      "encounters": [
+        {
+          "description": {
+            "fr": "Hugo et deux sectateurs montent la garde, avec trois chiens de marais. Si Hugo tombe, il implore la pitié.",
+            "en": "Hugo and two cultists stand guard, with three marsh dogs. If Hugo falls, he begs for mercy."
+          },
+          "foes": [
+            {"creature": "bandit", "count": 1, "distance": "near", "npc": "hugo"},
+            {"creature": "bandit", "count": 2, "distance": "near"},
+            {"creature": "wolf", "count": 3, "distance": "near"}
+          ],
+          "name": {
+            "fr": "La garde de la passe",
+            "en": "The guard of the pass"
+          }
+        }
+      ],
+      "rewards": {
+        "fr": "Camp passé sans combat : 100 PX. Un combat gagné donne déjà ses PX. Sur les corps : 10 pa et une clé de la cave du sanctuaire.",
+        "en": "Camp passed without a fight: 100 XP. A fight won already gives its XP. On the bodies: 10 SP and a key to the shrine's cellar."
+      },
+      "exits": [
+        {
+          "scene": "sunken-sanctuary",
+          "when": {
+            "fr": "Le personnage emprunte la porte des roseaux vers le sanctuaire noyé.",
+            "en": "The character takes the reed door toward the drowned shrine."
+          }
+        }
+      ]
+    },
+    {
+      "id": "sunken-sanctuary",
+      "title": {
+        "fr": "Le sanctuaire noyé",
+        "en": "The drowned shrine"
+      },
+      "goal": {
+        "fr": "Libérer les disparus, arrêter le rite d'Orvald et replacer le calice d'argent sur l'autel.",
+        "en": "Free the missing, stop Orvald's rite and put the silver chalice back on the altar."
+      },
+      "notes": {
+        "fr": "Une nef basse à moitié inondée, aux piliers gravés d'épis ; l'eau monte à la taille. La cave, derrière une grille, contient les captifs (trois adultes et l'enfant vivants). Orvald, deux fidèles et deux squelettes gardiens sont dans la salle de l'autel. Orvald est un fanatique exalté, prêt à se battre jusqu'au bout, mais il peut encore être raisonné : il rendra le calice s'il comprend que l'Archiviste l'a trompé et que les noyés ne rendront aucun mort. S'il perd, il tente de fuir avec le calice. Sans combat : libérer les captifs en silence puis convaincre Orvald. Sur lui, une lettre scellée signée seulement « l'Archiviste » est un indice vers la suite. Budget du combat : Orvald (un érudit, pas un guerrier : bandit), les deux squelettes gardiens et deux noyés relevés par le rite (zombis) = 225 PX, Modérée. Les deux fidèles s'enfuient par les roseaux dès que le combat éclate.",
+        "en": "A low, half-flooded nave with pillars carved with ears of wheat; the water is waist-deep. The cellar, behind a grate, holds the captives (three adults and the child, alive). Orvald, two faithful and two guardian skeletons are in the altar room. Orvald is an exalted fanatic, ready to fight to the end, but he can still be reasoned with: he will give back the chalice if he understands that the Archivist deceived him and that the drowned will give back no dead. If he loses, he tries to flee with the chalice. Without a fight: free the captives silently, then convince Orvald. On him, a sealed letter signed only \"the Archivist\" is a clue toward the sequel. Fight budget: Orvald (a scholar, not a warrior: bandit), the two guardian skeletons and two drowned raised by the rite (zombies) = 225 XP, Moderate. The two faithful flee through the reeds as soon as the fight breaks out."
+      },
+      "place": "sunken-shrine",
+      "npcs": ["orvald"],
+      "checks": [
+        {
+          "action": {
+            "fr": "Forcer ou crocheter la grille de la cave",
+            "en": "Force or pick the cellar grate"
+          },
+          "check": {
+            "fr": "Dextérité, DD 13",
+            "en": "Dexterity, DC 13"
+          },
+          "success": {
+            "fr": "la grille s'ouvre sans bruit ; les captifs sortent par la porte des roseaux",
+            "en": "the grate opens silently; the captives leave through the reed door"
+          },
+          "failure": {
+            "fr": "la grille grince et attire les gardiens (start_combat)",
+            "en": "the grate creaks and draws the guardians (start_combat)"
+          },
+          "roll": {"type": "request_check", "test": "Dexterity", "dc": 13, "mode": "normal"},
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Raisonner Orvald en lui parlant de l'Archiviste, de sa promesse mensongère et des morts",
+            "en": "Reason with Orvald by speaking of the Archivist, of his lying promise and of the dead"
+          },
+          "check": {
+            "fr": "Persuasion, DD 16",
+            "en": "Persuasion, DC 16"
+          },
+          "success": {
+            "fr": "Orvald s'effondre et rend le calice ; ses fidèles renoncent",
+            "en": "Orvald breaks down and gives back the chalice; his faithful give up"
+          },
+          "failure": {
+            "fr": "Orvald s'obstine : « Il est trop tard ! » (start_combat)",
+            "en": "Orvald persists: \"It is too late!\" (start_combat)"
+          },
+          "roll": {"type": "request_check", "test": "Persuasion", "dc": 16, "mode": "normal"},
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Replacer le calice sur l'autel immergé",
+            "en": "Put the chalice back on the submerged altar"
+          },
+          "check": {
+            "fr": "Athlétisme, DD 14",
+            "en": "Athletics, DC 14"
+          },
+          "success": {
+            "fr": "le personnage plonge, replace le calice et un murmure de blé traverse la nef : les morts s'effondrent",
+            "en": "the character dives, puts the chalice back and a murmur of wheat crosses the nave: the dead collapse"
+          },
+          "failure": {
+            "fr": "le courant l'entraîne : il perd 1d8 points de vie avant de pouvoir réessayer",
+            "en": "the current drags them away: they lose 1d8 Hit Points before they can try again"
+          },
+          "roll": {"type": "request_check", "test": "Athletics", "dc": 14, "mode": "normal"}
+        },
+        {
+          "action": {
+            "fr": "Reconnaître la mécanique du rite sur l'autel",
+            "en": "Recognize the workings of the rite on the altar"
+          },
+          "check": {
+            "fr": "Religion, DD 14",
+            "en": "Religion, DC 14"
+          },
+          "success": {
+            "fr": "le personnage comprend que le rite échoue si le calice est replacé avant la nuit sans lune",
+            "en": "the character understands that the rite fails if the chalice is put back before the moonless night"
+          },
+          "failure": {
+            "fr": "les symboles sont trop effacés pour être lus",
+            "en": "the symbols are too worn to be read"
+          },
+          "roll": {"type": "request_check", "test": "Religion", "dc": 14, "mode": "normal"}
+        }
+      ],
+      "clues": [
+        {
+          "fr": "Le calice d'argent est porté par Orvald, sous sa robe.",
+          "en": "Orvald carries the silver chalice under his robe."
+        },
+        {
+          "fr": "Un livre de comptes d'Orvald indique que le calice a été acheté à un receleur de la route, qui ignorait sa nature.",
+          "en": "One of Orvald's account books shows that the chalice was bought from a fence on the road, who did not know what it was."
+        },
+        {
+          "fr": "Une lettre scellée sur Orvald, signée seulement « l'Archiviste », lui ordonne de lui remettre le calice dès le rite accompli et lui promet que les noyés rendront les morts.",
+          "en": "A sealed letter on Orvald, signed only \"the Archivist\", orders him to hand over the chalice as soon as the rite is done and promises him that the drowned will give back the dead."
+        },
+        {
+          "fr": "Orvald n'a jamais vu l'Archiviste : il ne connaît de lui que ses lettres et ses promesses.",
+          "en": "Orvald has never seen the Archivist: he knows only their letters and their promises."
+        }
+      ],
+      "encounters": [
+        {
+          "description": {
+            "fr": "Orvald, fanatique exalté, défend le rite avec les deux squelettes gardiens et deux noyés relevés. Si Orvald tombe, les morts n'obéissent plus qu'à moitié.",
+            "en": "Orvald, an exalted fanatic, defends the rite with the two guardian skeletons and two risen drowned. If Orvald falls, the dead only half obey."
+          },
+          "foes": [
+            {"creature": "bandit", "count": 1, "distance": "near", "npc": "orvald"},
+            {"creature": "skeleton", "count": 2, "distance": "near"},
+            {"creature": "zombie", "count": 2, "distance": "far"}
+          ],
+          "name": {
+            "fr": "Les gardiens du sanctuaire",
+            "en": "The guardians of the shrine"
+          }
+        }
+      ],
+      "rewards": {
+        "fr": "Rite stoppé et captifs libérés : 300 PX. Orvald vaincu ou convaincu rend le calice d'argent. Les coffres de la secte contiennent 40 po et une potion de soins.",
+        "en": "Rite stopped and captives freed: 300 XP. Orvald, defeated or convinced, gives back the silver chalice. The cult's chests hold 40 GP and a Potion of Healing."
+      },
+      "exits": [
+        {
+          "scene": "return-to-mistmere",
+          "when": {
+            "fr": "Les captifs sont libérés et le rite est stoppé, ou le personnage sort avec les survivants.",
+            "en": "The captives are freed and the rite is stopped, or the character comes out with the survivors."
+          }
+        }
+      ]
+    },
+    {
+      "id": "return-to-mistmere",
+      "title": {
+        "fr": "Le retour à Brumelac",
+        "en": "Back to Mistmere"
+      },
+      "goal": {
+        "fr": "Rendre compte à Ysolde et à Roderic et conclure l'enquête.",
+        "en": "Report to Ysolde and Roderic and close the investigation."
+      },
+      "notes": {
+        "fr": "De retour à Brumelac, Sœur Ysolde accueille le calice avec émotion et promet de le sceller en lieu sûr. Roderic fait un rapport sec mais reconnaît la dette de la ville ; si Orvald est vivant, il l'arrête pour le faire juger. Si le personnage a la lettre de l'Archiviste, Ysolde et Roderic s'inquiètent de ce commanditaire inconnu. Les captifs sont rendus à leurs familles et Mère Tanguy remercie le personnage. Si le calice n'a pas été remis, Ysolde avertit que les morts continueront à se relever (fin plus sombre). Termine par un court épilogue.",
+        "en": "Back in Mistmere, Sister Ysolde receives the chalice with emotion and promises to seal it away safely. Roderic gives a curt report but acknowledges the town's debt; if Orvald is alive, he arrests him to stand trial. If the character has the Archivist's letter, Ysolde and Roderic worry about this unknown backer. The captives are returned to their families and Mother Tanguy thanks the character. If the chalice was not returned, Ysolde warns that the dead will keep rising (a darker ending). End with a short epilogue."
+      },
+      "place": "harvest-temple",
+      "npcs": ["sister-ysolde", "captain-roderic", "mother-tanguy"],
+      "checks": [],
+      "clues": [],
+      "encounters": [],
+      "rewards": {
+        "fr": "Quête accomplie : 150 PX. Récompense de la garde de Brumelac : 100 po. Ysolde offre un Repos long au temple.",
+        "en": "Quest completed: 150 XP. Reward from the Mistmere Watch: 100 GP. Ysolde offers a Long Rest at the temple."
+      },
+      "exits": []
+    }
+  ]
+}

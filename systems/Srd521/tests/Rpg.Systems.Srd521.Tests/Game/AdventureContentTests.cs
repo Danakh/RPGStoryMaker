@@ -128,7 +128,7 @@ public class AdventureContentTests
         Assert.Equal(["willowford-shrine"], engine.Session.CompletedAdventures);
         Assert.Contains(engine.Session.World.Quests, q => q.Title == "Les calices de Mélisse");
         Assert.Contains("la campagne continue avec l'aventure « Les reliques de Brumelac »", provider.Requests[^1].Messages[^1].Content);
-        Assert.Equal((2, 2), engine.Session.Setting!.CampaignPosition("mistmere-relics"));
+        Assert.Equal((2, 5), engine.Session.Setting!.CampaignPosition("mistmere-relics"));
     }
 
     /// <summary>Every planned roll is a valid action of the system, in both languages of the game.</summary>

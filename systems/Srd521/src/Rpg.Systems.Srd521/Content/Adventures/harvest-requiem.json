@@ -1,0 +1,970 @@
+// Cinquième et dernière aventure de la campagne « willow-vale-chronicles » : un personnage seul de niveau 5, 8 scènes.
+// Siège du temple des Moissons (deux vagues), ruines et crypte de Mélisse, confrontation avec Orlen Vasque (« l'Archiviste ») et choix final.
+// Sœur Ysolde, le capitaine Roderic et Pell sont des PNJ du monde « willow-vale » ; Orlen est nommé par le combat de l'autel (« npc »).
+{
+  "id": "harvest-requiem",
+  "title": {
+    "fr": "Le Requiem des Moissons",
+    "en": "The Harvest Requiem"
+  },
+  "world": "willow-vale",
+  "summary": {
+    "fr": "Dénouement de la campagne. Une nuit, les morts assiègent le temple des Moissons de Brumelac. Le personnage tient la porte, remonte la piste des morts jusqu'à la crypte de Mélisse et affronte Orlen Vasque, l'érudit qui a volé les calices et qui n'est autre que « l'Archiviste », fondateur secret de la Confrérie de l'Eau Dormante. Un choix moral clôt l'aventure : le repos de tous, des morts enchaînés mais en paix, ou le retour d'une seule.",
+    "en": "The campaign's finale. One night, the dead besiege Mistmere's Harvest Temple. The character holds the gate, follows the trail of the dead to the Crypt of Melissa and confronts Orlen Vasque, the scholar who stole the chalices and who is none other than \"the Archivist\", secret founder of the Brotherhood of the Sleeping Water. A moral choice closes the adventure: rest for all, the dead chained but at peace, or the return of a single one."
+  },
+  "level": 5,
+  "hook": {
+    "fr": "La brume du lac est plus épaisse que d'habitude quand le tocsin du temple des Moissons sonne à la tombée de la nuit. Sœur Ysolde fait chercher le personnage : les morts marchent vers Brumelac, et le temple est leur but.",
+    "en": "The lake mist is thicker than usual when the Harvest Temple's alarm bell rings at nightfall. Sister Ysolde sends for the character: the dead are marching on Mistmere, and the temple is their goal."
+  },
+  "background": {
+    "fr": "Orlen Vasque, ancien archiviste de Brumelac, a perdu sa fille Maëlys dans une fièvre il y a trois ans. En fouillant les archives, il a compris que les calices d'argent scellant les cryptes de Mélisse retiennent enchaînées les âmes des morts de l'épidémie. Il a fondé en secret la Confrérie de l'Eau Dormante, qu'il dirigeait sous la seule signature « l'Archiviste ». Orvald Vasecourbe, vaincu dans « Le rite des eaux dormantes », n'était que son fanatique : Orlen lui devait le calice des marais, qu'il lui avait confié et qu'il a depuis récupéré. Il a aussi fait piller les sanctuaires par des bandes (dont celle de « La tour de guet des collines ») et acheté les objets pillés par l'intermédiaire de Pell, qui ignorait tout ; il signait ses lettres « l'Archiviste ». Il a réuni les calices dans la crypte de Mélisse, sur l'Autel des Gerbes. Son rituel est presque prêt : il veut arracher aux morts du val assez de force pour rappeler Maëlys. Les morts relevés sont ses outils. Il les envoie prendre le temple des Moissons car il lui manque le registre des sceaux de Sœur Ysolde, qui contient le mot de clôture du rituel. Orlen n'est pas un monstre : il est brisé, courtois, convaincu d'agir pour une raison juste, et il doute en secret. La lettre signée « l'Archiviste » que le personnage a trouvée est de sa main et peut le confondre. La crypte est devenue un lieu où les voiles sont minces : l'esprit de Maëlys y est présent, attiré par les calices, et elle ne veut pas revenir à ce prix. Choix final : (A) briser les calices, tous les morts reposent, Maëlys s'éteint, mais la dernière bénédiction de Mélisse s'éteint aussi et les moissons seront pauvres pendant des années ; (B) replacer les calices, le val reste béni mais les âmes restent enchaînées et le sceau devra être renouvelé sans cesse ; (C) laisser Orlen finir : Maëlys revit, mais les âmes du val sont consumées et la bénédiction se retourne en maladie. Orlen peut aussi renoncer de lui-même si on le raisonne ou si Maëlys lui parle. Aucun choix n'est gratuit.",
+    "en": "Orlen Vasque, Mistmere's former archivist, lost his daughter Maëlys to a fever three years ago. Searching the archives, he understood that the silver chalices sealing Melissa's crypts hold the souls of the plague dead in chains. He secretly founded the Brotherhood of the Sleeping Water, which he led under the sole signature \"the Archivist\". Orvald Mudcrook, defeated in \"The Rite of the Sleeping Waters\", was merely his fanatic: he owed Orlen the marsh chalice, which Orlen had entrusted to him and has since recovered. Orlen also had the shrines looted by bands (including the one of \"The Watchtower in the Hills\") and bought the looted objects through Pell, who knew nothing; he signed his letters \"the Archivist\". He has gathered the chalices in the Crypt of Melissa, on the Altar of Sheaves. His ritual is almost ready: he wants to wrest from the vale's dead enough power to call Maëlys back. The risen dead are his tools. He sends them to take the Harvest Temple because he lacks Sister Ysolde's register of seals, which holds the closing word of the ritual. Orlen is not a monster: he is broken, courteous, convinced he is acting for a just cause, and he secretly doubts. The letter signed \"the Archivist\" that the character found is in his hand and can expose him. The crypt has become a place where the veils are thin: Maëlys's spirit is there, drawn by the chalices, and she does not want to come back at this price. The final choice: (A) break the chalices: all the dead rest, Maëlys fades, but Melissa's last blessing fades too and the harvests will be poor for years; (B) put the chalices back: the vale stays blessed but the souls stay chained and the seal will have to be renewed endlessly; (C) let Orlen finish: Maëlys lives again, but the souls of the vale are consumed and the blessing turns into sickness. Orlen may also give up of his own accord if reasoned with or if Maëlys speaks to him. No choice is free."
+  },
+  "quest": {
+    "title": {
+      "fr": "Le Requiem des Moissons",
+      "en": "The Harvest Requiem"
+    },
+    "goal": {
+      "fr": "Défendre le temple des Moissons, trouver qui relève les morts du val, l'affronter dans la crypte de Mélisse et décider du sort des morts.",
+      "en": "Defend the Harvest Temple, find who is raising the vale's dead, confront them in the Crypt of Melissa and decide the fate of the dead."
+    }
+  },
+  "npcs": [
+    {
+      "id": "orlen-vasque",
+      "name": {
+        "fr": "Orlen Vasque",
+        "en": "Orlen Vasque"
+      },
+      "description": {
+        "fr": "Un homme maigre d'une cinquantaine d'années, gants de lin, manteau d'archiviste maculé de cendre, voix douce et lasse. Il porte à la ceinture un anneau de clés et un médaillon de verre contenant une boucle de cheveux.",
+        "en": "A thin man of about fifty, with linen gloves, an archivist's coat smeared with ash and a soft, weary voice. At his belt he wears a ring of keys and a glass locket holding a lock of hair."
+      },
+      "attitude": "hostile",
+      "secret": {
+        "fr": "Il est « l'Archiviste » : il a fondé en secret la Confrérie de l'Eau Dormante, dont Orvald Vasecourbe n'était que le fanatique (il lui devait le calice des marais), et il achetait par Pell les objets pillés des sanctuaires. Il veut ressusciter sa fille Maëlys et croit que les morts de l'épidémie dorment déjà et ne souffriront pas. Il se bat comme un fanatique de secte, entouré de morts. Il doute pourtant. Sans le mot de clôture du registre d'Ysolde, son rituel peut échouer violemment et détruire Maëlys une seconde fois. Si Maëlys lui parle, ou si on lui rappelle ce qu'elle voudrait, il peut renoncer.",
+        "en": "He is \"the Archivist\": he secretly founded the Brotherhood of the Sleeping Water, of which Orvald Mudcrook was merely the fanatic (he owed him the marsh chalice), and he bought the objects looted from the shrines through Pell. He wants to bring his daughter Maëlys back to life and believes that the plague dead are already asleep and will not suffer. He fights like a cultist fanatic, surrounded by the dead. Yet he doubts. Without the closing word of Ysolde's register, his ritual may fail violently and destroy Maëlys a second time. If Maëlys speaks to him, or if he is reminded of what she would want, he may give up."
+      }
+    },
+    {
+      "id": "maelys-vasque",
+      "name": {
+        "fr": "Maëlys Vasque",
+        "en": "Maëlys Vasque"
+      },
+      "description": {
+        "fr": "L'esprit d'une fillette d'une dizaine d'années, translucide, en chemise de nuit, qui flotte près de l'Autel des Gerbes sans jamais le toucher.",
+        "en": "The spirit of a girl of about ten, translucent, in a nightgown, who floats near the Altar of Sheaves without ever touching it."
+      },
+      "attitude": "friendly",
+      "secret": {
+        "fr": "Elle sait ce que son père fait aux autres morts et en souffre. Elle ne veut pas revivre à ce prix et pardonne à son père. Seul qui tient un calice ou touche l'autel peut l'entendre.",
+        "en": "She knows what her father is doing to the other dead and suffers from it. She does not want to live again at this price and forgives her father. Only someone holding a chalice or touching the altar can hear her."
+      }
+    },
+    {
+      "id": "hobb-sacristain",
+      "name": {
+        "fr": "Hobb le sacristain",
+        "en": "Hobb the sexton"
+      },
+      "description": {
+        "fr": "Un vieux sacristain maigre et boiteux, qui sonne le tocsin du temple et connaît chaque pierre de la chapelle.",
+        "en": "An old, thin and limping sexton, who rings the temple's alarm bell and knows every stone of the chapel."
+      },
+      "attitude": "friendly",
+      "secret": {
+        "fr": "Il a vu Orlen consulter le registre du temple il y a un mois, sous couvert de recherches pour la mairie. Il s'en veut de n'avoir pas donné l'alerte.",
+        "en": "He saw Orlen consult the temple's register a month ago, under cover of research for the town hall. He blames himself for not raising the alarm."
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "tocsin",
+      "title": {
+        "fr": "Le tocsin dans la brume",
+        "en": "The alarm bell in the mist"
+      },
+      "goal": {
+        "fr": "Préparer la défense du temple des Moissons avant l'arrivée des morts.",
+        "en": "Prepare the defense of the Harvest Temple before the dead arrive."
+      },
+      "notes": {
+        "fr": "Début de nuit. Le temple, petite chapelle de pierre blonde, n'a qu'un large accès, le portail, et un parvis fermé par une grille basse. Sœur Ysolde explique que les morts avancent depuis la route du nord. Le capitaine Roderic, à court d'hommes, ne détache que quelques gardes et refuse d'abandonner les remparts. Hobb sonne le tocsin. Ysolde garde le registre des sceaux dans la sacristie : elle devine que les morts le cherchent. Le personnage a une heure pour préparer le terrain : barricades, eau bénite, civils réfugiés dans la nef. Aucun combat avant la première vague. Si le personnage montre la lettre signée « l'Archiviste », Ysolde et Hobb reconnaissent le soin d'un lettré, sans pouvoir mettre un nom dessus : le style rappelle un archiviste.",
+        "en": "Early night. The temple, a small chapel of pale stone, has only one wide entrance, the gate, and a forecourt closed by a low railing. Sister Ysolde explains that the dead are coming from the north road. Captain Roderic, short of men, spares only a few guards and refuses to abandon the walls. Hobb rings the alarm bell. Ysolde keeps the register of seals in the sacristy: she guesses that the dead are after it. The character has an hour to prepare the ground: barricades, holy water, civilians sheltered in the nave. No fight before the first wave. If the character shows the letter signed \"the Archivist\", Ysolde and Hobb recognize a scholar's care, without being able to put a name to it: the style is reminiscent of an archivist."
+      },
+      "place": "harvest-temple",
+      "npcs": ["sister-ysolde", "captain-roderic", "hobb-sacristain"],
+      "checks": [
+        {
+          "action": {
+            "fr": "Organiser une barricade et placer les gardes pour tenir le portail",
+            "en": "Organize a barricade and post the guards to hold the gate"
+          },
+          "check": {
+            "fr": "Investigation, DD 13",
+            "en": "Investigation, DC 13"
+          },
+          "success": {
+            "fr": "le portail est étroit et bien tenu : la première vague arrive en file et étalée",
+            "en": "the gate is narrow and well held: the first wave arrives in single file and spread out"
+          },
+          "failure": {
+            "fr": "la barricade est bancale : les morts atteignent la grille plus vite",
+            "en": "the barricade is shaky: the dead reach the railing faster"
+          },
+          "roll": {"type": "request_check", "test": "Investigation", "dc": 13, "mode": "normal"}
+        },
+        {
+          "action": {
+            "fr": "Convaincre Roderic de laisser plus de gardes au temple",
+            "en": "Convince Roderic to leave more guards at the temple"
+          },
+          "check": {
+            "fr": "Persuasion, DD 14",
+            "en": "Persuasion, DC 14"
+          },
+          "success": {
+            "fr": "Roderic détache quatre gardes supplémentaires qui tiennent le parvis",
+            "en": "Roderic sends four more guards who hold the forecourt"
+          },
+          "failure": {
+            "fr": "Roderic refuse : « Mes murs d'abord »",
+            "en": "Roderic refuses: \"My walls first.\""
+          },
+          "roll": {"type": "request_check", "test": "Persuasion", "dc": 14, "mode": "normal"}
+        },
+        {
+          "action": {
+            "fr": "Interroger Hobb sur qui a consulté le registre",
+            "en": "Ask Hobb who consulted the register"
+          },
+          "check": {
+            "fr": "Intuition, DD 12",
+            "en": "Insight, DC 12"
+          },
+          "success": {
+            "fr": "Hobb lâche enfin le nom d'Orlen Vasque, ancien archiviste de Brumelac",
+            "en": "Hobb finally lets slip the name of Orlen Vasque, Mistmere's former archivist"
+          },
+          "failure": {
+            "fr": "le trouble de Hobb passe inaperçu ; le nom viendra plus tard",
+            "en": "Hobb's unease goes unnoticed; the name will come later"
+          },
+          "roll": {"type": "request_check", "test": "Insight", "dc": 12, "mode": "normal"}
+        }
+      ],
+      "clues": [
+        {
+          "fr": "Les morts avancent d'un pas lent mais ordonné, comme guidés.",
+          "en": "The dead advance at a slow but orderly pace, as if guided."
+        },
+        {
+          "fr": "Quelqu'un a consulté le registre des sceaux il y a un mois : Orlen Vasque, ancien archiviste.",
+          "en": "Someone consulted the register of seals a month ago: Orlen Vasque, a former archivist."
+        },
+        {
+          "fr": "La lettre signée « l'Archiviste » est d'une main de lettré : celui qui relève les morts est peut-être le même homme.",
+          "en": "The letter signed \"the Archivist\" is in a scholar's hand: whoever raises the dead may be the same man."
+        }
+      ],
+      "encounters": [],
+      "rewards": {
+        "fr": "Ysolde remet une fiole d'eau bénite (give_item « Eau bénite ») et une potion de soins (give_item « Potion de soins »).",
+        "en": "Ysolde hands over a flask of holy water (give_item \"Holy Water\") and a Potion of Healing (give_item \"Potion of Healing\")."
+      },
+      "exits": [
+        {
+          "scene": "siege",
+          "when": {
+            "fr": "Les premiers morts émergent de la brume, au bout de la rue du marché.",
+            "en": "The first dead emerge from the mist at the end of the market street."
+          }
+        }
+      ]
+    },
+    {
+      "id": "siege",
+      "title": {
+        "fr": "Le siège du temple",
+        "en": "The siege of the temple"
+      },
+      "goal": {
+        "fr": "Repousser deux vagues de morts-vivants et protéger le registre et les civils.",
+        "en": "Drive back two waves of undead and protect the register and the civilians."
+      },
+      "notes": {
+        "fr": "Première vague : un ogre zombi massif, deux zombis et deux squelettes aux armes rouillées, venus du nord. Seconde vague vers minuit, menée par un blême qui commande quatre squelettes et un zombi ; l'un des squelettes, en manteau d'archiviste, porte une clé d'argent. Les gardes aident mais sont fragiles. Le personnage peut tenir le portail ou reculer dans la nef. Entre les vagues, il peut reprendre son souffle (pas de Repos long). Quand la seconde vague est repoussée, tous les morts tombent d'un coup : Orlen les a rappelés. Le squelette en manteau laisse une clé d'argent gravée d'un épi et un lambeau de carte indiquant la crypte de Mélisse ; le cachet de cire du lambeau reprend le sceau de la lettre signée « l'Archiviste ».",
+        "en": "First wave: a massive ogre zombie, two zombies and two skeletons with rusty weapons, coming from the north. Second wave around midnight, led by a ghast commanding four skeletons and a zombie; one of the skeletons, in an archivist's coat, carries a silver key. The guards help but are fragile. The character can hold the gate or fall back into the nave. Between the waves, they can catch their breath (no Long Rest). When the second wave is driven back, all the dead fall at once: Orlen has called them back. The skeleton in the coat leaves a silver key engraved with an ear of wheat and a scrap of map showing the Crypt of Melissa; the wax seal on the scrap matches the seal of the letter signed \"the Archivist\"."
+      },
+      "place": "harvest-temple",
+      "npcs": ["sister-ysolde", "captain-roderic", "hobb-sacristain"],
+      "checks": [
+        {
+          "action": {
+            "fr": "Repousser les morts avec l'eau bénite et une prière d'Ysolde",
+            "en": "Drive back the dead with the holy water and a prayer from Ysolde"
+          },
+          "check": {
+            "fr": "Religion, DD 14",
+            "en": "Religion, DC 14"
+          },
+          "success": {
+            "fr": "un cercle de lumière blonde retient les morts au parvis : retirer 2 squelettes du combat",
+            "en": "a circle of golden light holds the dead at the forecourt: remove 2 skeletons from the fight"
+          },
+          "failure": {
+            "fr": "la lumière vacille : les morts atteignent la grille",
+            "en": "the light flickers: the dead reach the railing"
+          },
+          "roll": {"type": "request_check", "test": "Religion", "dc": 14, "mode": "normal"}
+        },
+        {
+          "action": {
+            "fr": "Sauver un garde pris par un zombi",
+            "en": "Save a guard seized by a zombie"
+          },
+          "check": {
+            "fr": "Athlétisme, DD 13",
+            "en": "Athletics, DC 13"
+          },
+          "success": {
+            "fr": "le garde est dégagé et vit ; Roderic s'en souviendra",
+            "en": "the guard is pulled free and lives; Roderic will remember it"
+          },
+          "failure": {
+            "fr": "le garde est gravement blessé ; il survit mais Roderic est amer",
+            "en": "the guard is badly wounded; he survives but Roderic is bitter"
+          },
+          "roll": {"type": "request_check", "test": "Athletics", "dc": 13, "mode": "normal"}
+        },
+        {
+          "action": {
+            "fr": "Fouiller le squelette en manteau d'archiviste",
+            "en": "Search the skeleton in the archivist's coat"
+          },
+          "check": {
+            "fr": "Investigation, DD 12",
+            "en": "Investigation, DC 12"
+          },
+          "success": {
+            "fr": "clé d'argent à épi et carte de la crypte de Mélisse, marquée du cachet de l'Archiviste",
+            "en": "a silver key with an ear of wheat and a map of the Crypt of Melissa, marked with the Archivist's seal"
+          },
+          "failure": {
+            "fr": "seulement la clé d'argent ; la carte est détruite",
+            "en": "only the silver key; the map is destroyed"
+          },
+          "roll": {"type": "request_check", "test": "Investigation", "dc": 12, "mode": "normal"}
+        }
+      ],
+      "clues": [
+        {
+          "fr": "Le squelette en manteau d'archiviste porte une clé gravée d'un épi.",
+          "en": "The skeleton in the archivist's coat carries a key engraved with an ear of wheat."
+        },
+        {
+          "fr": "Le cachet de la carte est le même que celui de la lettre signée « l'Archiviste » : le meneur des morts et l'Archiviste ne font qu'un.",
+          "en": "The map's seal is the same as that of the letter signed \"the Archivist\": the leader of the dead and the Archivist are one and the same."
+        },
+        {
+          "fr": "Les morts visaient la sacristie, où est le registre.",
+          "en": "The dead were heading for the sacristy, where the register is."
+        },
+        {
+          "fr": "Les morts sont tombés ensemble : quelqu'un les rappelait.",
+          "en": "The dead fell together: someone was calling them back."
+        }
+      ],
+      "encounters": [
+        {
+          "description": {
+            "fr": "Un ogre zombi massif, deux zombis et deux squelettes émergent de la brume et attaquent le portail.",
+            "en": "A massive ogre zombie, two zombies and two skeletons emerge from the mist and attack the gate."
+          },
+          "foes": [
+            {"creature": "ogre-zombie", "count": 1, "distance": "far"},
+            {"creature": "zombie", "count": 2, "distance": "far"},
+            {"creature": "skeleton", "count": 2, "distance": "near"}
+          ],
+          "name": {
+            "fr": "Première vague",
+            "en": "First wave"
+          }
+        },
+        {
+          "description": {
+            "fr": "Plus nombreuse, menée par un blême, elle tente de forcer la grille et d'atteindre la sacristie.",
+            "en": "Larger, led by a ghast, it tries to force the railing and reach the sacristy."
+          },
+          "foes": [
+            {"creature": "ghast", "count": 1, "distance": "far"},
+            {"creature": "skeleton", "count": 4, "distance": "near"},
+            {"creature": "zombie", "count": 1, "distance": "far"}
+          ],
+          "name": {
+            "fr": "Seconde vague",
+            "en": "Second wave"
+          }
+        }
+      ],
+      "rewards": {
+        "fr": "Les PX des combats. Si le registre et les civils sont sauvés sans perte parmi les gardes : 200 PX supplémentaires. Clé d'argent à épi (give_item « Clé d'argent à épi »).",
+        "en": "The fights' XP. If the register and the civilians are saved without losses among the guards: 200 more XP. Silver key with an ear of wheat (give_item \"Silver key with an ear of wheat\")."
+      },
+      "exits": [
+        {
+          "scene": "matin",
+          "when": {
+            "fr": "La seconde vague est tombée ou repoussée.",
+            "en": "The second wave has fallen or been driven back."
+          }
+        }
+      ]
+    },
+    {
+      "id": "matin",
+      "title": {
+        "fr": "Cendres et décision",
+        "en": "Ashes and decision"
+      },
+      "goal": {
+        "fr": "Comprendre qui est Orlen Vasque et décider de descendre dans la crypte.",
+        "en": "Understand who Orlen Vasque is and decide to go down into the crypt."
+      },
+      "notes": {
+        "fr": "Aube grise. Ysolde, épuisée, ouvre son registre : les morts de l'épidémie ont été enchaînés par des calices d'argent. Elle avoue sa gêne : le sceau n'est pas qu'une bénédiction, il retient les âmes, et le val a vécu en paix grâce à cette contrainte. Roderic offre deux gardes jusqu'aux ruines, pas plus loin. Pell, s'il est retrouvé, avoue avoir vendu des calices à un « monsieur très poli » et avoir reçu ses commandes par lettres signées « l'Archiviste » : en comparant avec la lettre du personnage, l'écriture est la même. Pell se souvient aussi que ce client voulait les objets pillés dans les collines (la tour de guet) et qu'il a payé grassement. Le personnage peut prendre un Repos court. Ysolde remet un parchemin de bénédiction qui permet de refermer le sceau.",
+        "en": "Gray dawn. Ysolde, exhausted, opens her register: the plague dead were chained by silver chalices. She admits her unease: the seal is not just a blessing, it holds the souls, and the vale has lived in peace thanks to this constraint. Roderic offers two guards as far as the ruins, no farther. Pell, if found, admits to having sold chalices to a \"very polite gentleman\" and to having received his orders through letters signed \"the Archivist\": compared with the character's letter, the handwriting is the same. Pell also remembers that this client wanted the objects looted in the hills (the watchtower) and paid handsomely. The character can take a Short Rest. Ysolde hands over a scroll of blessing that allows the seal to be closed again."
+      },
+      "place": "mistmere",
+      "npcs": ["sister-ysolde", "captain-roderic", "pell"],
+      "checks": [
+        {
+          "action": {
+            "fr": "Lire entre les lignes du registre pour comprendre le rituel",
+            "en": "Read between the lines of the register to understand the ritual"
+          },
+          "check": {
+            "fr": "Arcanes, DD 15",
+            "en": "Arcana, DC 15"
+          },
+          "success": {
+            "fr": "le personnage comprend que briser les calices libère les âmes, que les replacer les enchaîne, et qu'un rituel inachevé peut échouer violemment",
+            "en": "the character understands that breaking the chalices frees the souls, that putting them back chains them, and that an unfinished ritual may fail violently"
+          },
+          "failure": {
+            "fr": "il ne comprend que l'essentiel : les calices sont la clé",
+            "en": "they grasp only the essentials: the chalices are the key"
+          },
+          "roll": {"type": "request_check", "test": "Arcana", "dc": 15, "mode": "normal"}
+        },
+        {
+          "action": {
+            "fr": "Interroger Pell sur l'acheteur des calices",
+            "en": "Question Pell about the buyer of the chalices"
+          },
+          "check": {
+            "fr": "Persuasion, DD 12",
+            "en": "Persuasion, DC 12"
+          },
+          "success": {
+            "fr": "Pell décrit Orlen, ses gants de lin et sa petite fille morte dont il parlait en pleurant, et confirme que ses lettres étaient signées « l'Archiviste »",
+            "en": "Pell describes Orlen, his linen gloves and the little dead daughter he spoke of in tears, and confirms that his letters were signed \"the Archivist\""
+          },
+          "failure": {
+            "fr": "Pell se ferme, effrayé, et ne dira que « un client »",
+            "en": "Pell closes up, frightened, and will say only \"a client\""
+          },
+          "roll": {"type": "request_check", "test": "Persuasion", "dc": 12, "mode": "normal"}
+        },
+        {
+          "action": {
+            "fr": "Comparer la lettre signée « l'Archiviste » avec les lettres de commande de Pell et le registre",
+            "en": "Compare the letter signed \"the Archivist\" with Pell's order letters and the register"
+          },
+          "check": {
+            "fr": "Investigation, DD 13",
+            "en": "Investigation, DC 13"
+          },
+          "success": {
+            "fr": "même écriture, même tournure : l'Archiviste est Orlen Vasque, et la lettre suffira à le confondre devant lui",
+            "en": "same handwriting, same turns of phrase: the Archivist is Orlen Vasque, and the letter will be enough to expose him to his face"
+          },
+          "failure": {
+            "fr": "la ressemblance est troublante mais rien de sûr",
+            "en": "the resemblance is troubling but nothing is certain"
+          },
+          "roll": {"type": "request_check", "test": "Investigation", "dc": 13, "mode": "normal"}
+        }
+      ],
+      "clues": [
+        {
+          "fr": "Les calices retiennent les âmes autant qu'ils les apaisent.",
+          "en": "The chalices hold the souls as much as they soothe them."
+        },
+        {
+          "fr": "Orlen Vasque a acheté des calices et des objets pillés par l'intermédiaire de Pell, sous la signature « l'Archiviste ».",
+          "en": "Orlen Vasque bought chalices and looted objects through Pell, under the signature \"the Archivist\"."
+        },
+        {
+          "fr": "Orlen parlait de sa fille morte.",
+          "en": "Orlen spoke of his dead daughter."
+        },
+        {
+          "fr": "L'Archiviste, fondateur caché de la Confrérie de l'Eau Dormante, est Orlen : Orvald Vasecourbe n'était que son homme de main.",
+          "en": "The Archivist, hidden founder of the Brotherhood of the Sleeping Water, is Orlen: Orvald Mudcrook was merely his henchman."
+        }
+      ],
+      "encounters": [],
+      "rewards": {
+        "fr": "Parchemin de bénédiction (give_item « Parchemin de bénédiction de Mélisse »). 100 PX.",
+        "en": "Scroll of blessing (give_item \"Scroll of Melissa's blessing\"). 100 XP."
+      },
+      "exits": [
+        {
+          "scene": "ruines-nuit",
+          "when": {
+            "fr": "Le personnage part vers les ruines du sanctuaire de Mélisse.",
+            "en": "The character leaves for the ruins of the Shrine of Melissa."
+          }
+        }
+      ]
+    },
+    {
+      "id": "ruines-nuit",
+      "title": {
+        "fr": "Les ruines éveillées",
+        "en": "The wakened ruins"
+      },
+      "goal": {
+        "fr": "Atteindre la crypte de Mélisse malgré les gardiens morts.",
+        "en": "Reach the Crypt of Melissa despite the dead guardians."
+      },
+      "notes": {
+        "fr": "Les ruines au sommet de la colline sont envahies de lierre et d'une brume froide. Un feu follet erre entre les murs avec quelques morts en faction. L'ancienne porte de la crypte a été remplacée par un battant de bronze neuf, fermé par une serrure en forme d'épi : la clé d'argent l'ouvre. Sans clé, on peut crocheter ou passer par un puits d'aération effondré. Les gardiens sont lents à réagir.",
+        "en": "The ruins on the hilltop are overrun with ivy and a cold mist. A will-o'-wisp wanders between the walls with a few dead standing watch. The crypt's old door has been replaced by a new bronze door, closed by a lock shaped like an ear of wheat: the silver key opens it. Without the key, the lock can be picked or the character can go through a collapsed air shaft. The guardians are slow to react."
+      },
+      "place": "shrine-ruins",
+      "npcs": [],
+      "checks": [
+        {
+          "action": {
+            "fr": "Se faufiler entre les gardiens jusqu'à la porte",
+            "en": "Slip between the guardians to the door"
+          },
+          "check": {
+            "fr": "Discrétion, DD 14",
+            "en": "Stealth, DC 14"
+          },
+          "success": {
+            "fr": "le personnage atteint la porte sans combat",
+            "en": "the character reaches the door without a fight"
+          },
+          "failure": {
+            "fr": "les gardiens le repèrent",
+            "en": "the guardians spot them"
+          },
+          "roll": {"type": "request_check", "test": "Stealth", "dc": 14, "mode": "normal"},
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Crocheter la serrure à épi si la clé manque",
+            "en": "Pick the wheat-ear lock if the key is missing"
+          },
+          "check": {
+            "fr": "Escamotage, DD 16",
+            "en": "Sleight of Hand, DC 16"
+          },
+          "success": {
+            "fr": "la serrure cède sans bruit",
+            "en": "the lock gives way silently"
+          },
+          "failure": {
+            "fr": "la serrure claque et réveille les gardiens",
+            "en": "the lock snaps and wakes the guardians"
+          },
+          "roll": {"type": "request_check", "test": "Sleight of Hand", "dc": 16, "mode": "normal"},
+          "distance": "melee"
+        },
+        {
+          "action": {
+            "fr": "Descendre par le puits d'aération effondré",
+            "en": "Climb down the collapsed air shaft"
+          },
+          "check": {
+            "fr": "Acrobaties, DD 14",
+            "en": "Acrobatics, DC 14"
+          },
+          "success": {
+            "fr": "le personnage descend dans la crypte sans bruit",
+            "en": "the character climbs down into the crypt silently"
+          },
+          "failure": {
+            "fr": "il tombe lourdement : 1d6 dégâts contondants et du bruit, la crypte est en alerte",
+            "en": "they fall heavily: 1d6 Bludgeoning damage and noise, the crypt is on alert"
+          },
+          "roll": {"type": "request_check", "test": "Acrobatics", "dc": 14, "mode": "normal"}
+        }
+      ],
+      "clues": [
+        {
+          "fr": "Le battant de bronze est neuf et sa serrure a la forme d'un épi.",
+          "en": "The bronze door is new and its lock is shaped like an ear of wheat."
+        },
+        {
+          "fr": "Les empreintes au sol montrent qu'un homme passe ici chaque jour.",
+          "en": "Footprints on the ground show that a man comes through here every day."
+        },
+        {
+          "fr": "Un pilier porte, gravé à la hâte, le signe de l'Eau Dormante barré d'un épi : la Confrérie a laissé sa marque ici aussi.",
+          "en": "A pillar bears, hastily carved, the sign of the Sleeping Water crossed by an ear of wheat: the Brotherhood left its mark here too."
+        }
+      ],
+      "encounters": [
+        {
+          "description": {
+            "fr": "Un feu follet et des morts en faction entre les murs, à combattre ou à éviter.",
+            "en": "A will-o'-wisp and dead standing watch between the walls, to be fought or avoided."
+          },
+          "foes": [
+            {"creature": "will-o-wisp", "count": 1, "distance": "far"},
+            {"creature": "skeleton", "count": 3, "distance": "near"},
+            {"creature": "zombie", "count": 2, "distance": "near"}
+          ],
+          "name": {
+            "fr": "Gardiens des ruines",
+            "en": "Guardians of the ruins"
+          }
+        }
+      ],
+      "rewards": {
+        "fr": "Gardiens vaincus : leurs PX. Atteindre la crypte sans combat : 100 PX.",
+        "en": "Guardians defeated: their XP. Reaching the crypt without a fight: 100 XP."
+      },
+      "exits": [
+        {
+          "scene": "descente",
+          "when": {
+            "fr": "Le personnage franchit la porte de la crypte.",
+            "en": "The character goes through the crypt's door."
+          }
+        }
+      ]
+    },
+    {
+      "id": "descente",
+      "title": {
+        "fr": "La descente",
+        "en": "The descent"
+      },
+      "goal": {
+        "fr": "Traverser les galeries de la crypte jusqu'à la salle de l'Autel des Gerbes.",
+        "en": "Cross the crypt's galleries to the room of the Altar of Sheaves."
+      },
+      "notes": {
+        "fr": "Un escalier, des galeries voûtées bordées de niches funéraires vides, chacune avec un creux en forme de calice. L'air est froid et chargé de murmures : les âmes enchaînées chuchotent des noms. Une momie, gardienne de la galerie principale, veille là, enveloppée de bandelettes noircies ; une galerie latérale offre un contournement. Un Repos court est possible dans une niche vide, mais les murmures troublent le sommeil.",
+        "en": "A staircase, vaulted galleries lined with empty burial niches, each with a hollow shaped like a chalice. The air is cold and full of whispers: the chained souls murmur names. A mummy, guardian of the main gallery, keeps watch there, wrapped in blackened bandages; a side gallery offers a way around. A Short Rest is possible in an empty niche, but the whispers trouble sleep."
+      },
+      "place": "melissa-crypt",
+      "npcs": [],
+      "checks": [
+        {
+          "action": {
+            "fr": "Écouter les murmures des âmes pour comprendre ce qu'elles veulent",
+            "en": "Listen to the souls' whispers to understand what they want"
+          },
+          "check": {
+            "fr": "Religion, DD 14",
+            "en": "Religion, DC 14"
+          },
+          "success": {
+            "fr": "le personnage distingue des mots : « libère-nous... pas par le sang... Maëlys... » ; les âmes ne veulent pas servir",
+            "en": "the character makes out words: \"free us... not through blood... Maëlys...\"; the souls do not want to serve"
+          },
+          "failure": {
+            "fr": "un frisson et un mal de tête : le personnage reste troublé",
+            "en": "a shiver and a headache: the character remains troubled"
+          },
+          "roll": {"type": "request_check", "test": "Religion", "dc": 14, "mode": "normal"}
+        },
+        {
+          "action": {
+            "fr": "Résister à l'appel des murmures",
+            "en": "Resist the call of the whispers"
+          },
+          "check": {
+            "fr": "Sauvegarde de Sagesse, DD 14",
+            "en": "Wisdom saving throw, DC 14"
+          },
+          "success": {
+            "fr": "le personnage reste lucide",
+            "en": "the character stays clear-headed"
+          },
+          "failure": {
+            "fr": "il est Effrayé jusqu'à la fin de la prochaine rencontre",
+            "en": "they are Frightened until the end of the next encounter"
+          },
+          "roll": {"type": "request_save", "ability": "Wisdom", "dc": 14, "against": "Frightened", "mode": "normal"}
+        },
+        {
+          "action": {
+            "fr": "Contourner la galerie gardée par la galerie latérale",
+            "en": "Bypass the guarded gallery through the side gallery"
+          },
+          "check": {
+            "fr": "Survie, DD 14",
+            "en": "Survival, DC 14"
+          },
+          "success": {
+            "fr": "le personnage trouve un passage de service jusqu'à la salle de l'autel",
+            "en": "the character finds a service passage to the altar room"
+          },
+          "failure": {
+            "fr": "il se perd et tombe sur la momie",
+            "en": "they get lost and run into the mummy"
+          },
+          "roll": {"type": "request_check", "test": "Survival", "dc": 14, "mode": "normal"},
+          "distance": "near"
+        }
+      ],
+      "clues": [
+        {
+          "fr": "Chaque niche a un creux en forme de calice : les calices ont été arrachés un à un.",
+          "en": "Each niche has a chalice-shaped hollow: the chalices were torn out one by one."
+        },
+        {
+          "fr": "Des traces de cire et de cendre mènent vers la salle de l'autel.",
+          "en": "Traces of wax and ash lead toward the altar room."
+        },
+        {
+          "fr": "Les âmes murmurent le nom de Maëlys.",
+          "en": "The souls whisper the name of Maëlys."
+        },
+        {
+          "fr": "Un calice manque à toutes les niches sauf une, dont le creux porte l'emblème de l'Eau Dormante : le calice des marais, qu'Orvald tenait de l'Archiviste, est venu rejoindre les autres.",
+          "en": "A chalice is missing from every niche but one, whose hollow bears the emblem of the Sleeping Water: the marsh chalice, which Orvald held from the Archivist, has come to join the others."
+        }
+      ],
+      "encounters": [
+        {
+          "description": {
+            "fr": "Une momie garde le grand couloir.",
+            "en": "A mummy guards the great corridor."
+          },
+          "foes": [
+            {"creature": "mummy", "count": 1, "distance": "near"}
+          ],
+          "name": {
+            "fr": "Gardienne de la galerie",
+            "en": "Guardian of the gallery"
+          }
+        }
+      ],
+      "rewards": {
+        "fr": "Gardienne vaincue : ses PX. Avoir compris les murmures : 100 PX.",
+        "en": "Guardian defeated: its XP. Having understood the whispers: 100 XP."
+      },
+      "exits": [
+        {
+          "scene": "autel",
+          "when": {
+            "fr": "Le personnage entre dans la salle de l'Autel des Gerbes.",
+            "en": "The character enters the room of the Altar of Sheaves."
+          }
+        }
+      ]
+    },
+    {
+      "id": "autel",
+      "title": {
+        "fr": "L'Autel des Gerbes",
+        "en": "The Altar of Sheaves"
+      },
+      "goal": {
+        "fr": "Confronter Orlen Vasque et mettre fin au rituel.",
+        "en": "Confront Orlen Vasque and put an end to the ritual."
+      },
+      "notes": {
+        "fr": "Une salle ronde dont l'autel est entouré de calices d'argent dressés en cercle, le calice des marais parmi eux ; une lueur dorée et blafarde monte de l'autel. Orlen attend, un livre de rituel à la main, et parle avant de se battre : il veut que le personnage comprenne. Si on lui présente la lettre signée « l'Archiviste », il ne nie pas : il avoue avoir fondé la Confrérie de l'Eau Dormante, dont Orvald Vasecourbe n'était que son fanatique, à qui il avait confié le calice des marais, et avoir acheté par Pell les objets pillés des sanctuaires. Il se bat si on le menace ou si on touche aux calices, en fanatique de secte, secondé par un ogre zombi et des squelettes. L'esprit de Maëlys flotte près de l'autel ; seul qui touche l'autel ou tient un calice l'entend. Si elle parle à son père, Orlen peut renoncer. Le combat est difficile ; Orlen peut se replier derrière ses morts. Dès qu'il tombe ou renonce, les morts relevés s'effondrent.",
+        "en": "A round room whose altar is surrounded by silver chalices standing in a circle, the marsh chalice among them; a pale golden glow rises from the altar. Orlen waits, a ritual book in hand, and speaks before fighting: he wants the character to understand. If shown the letter signed \"the Archivist\", he does not deny it: he admits to having founded the Brotherhood of the Sleeping Water, of which Orvald Mudcrook was merely his fanatic, to whom he had entrusted the marsh chalice, and to having bought the objects looted from the shrines through Pell. He fights if threatened or if the chalices are touched, as a cultist fanatic, backed by an ogre zombie and skeletons. Maëlys's spirit floats near the altar; only someone touching the altar or holding a chalice hears her. If she speaks to her father, Orlen may give up. The fight is hard; Orlen can fall back behind his dead. As soon as he falls or gives up, the risen dead collapse."
+      },
+      "place": "melissa-crypt",
+      "npcs": ["orlen-vasque", "maelys-vasque"],
+      "checks": [
+        {
+          "action": {
+            "fr": "Raisonner Orlen, lui faire voir ce que Maëlys voudrait",
+            "en": "Reason with Orlen, make him see what Maëlys would want"
+          },
+          "check": {
+            "fr": "Persuasion, DD 17",
+            "en": "Persuasion, DC 17"
+          },
+          "success": {
+            "fr": "Orlen baisse son livre, les yeux pleins de larmes, et laisse le personnage s'approcher de l'autel",
+            "en": "Orlen lowers his book, his eyes full of tears, and lets the character approach the altar"
+          },
+          "failure": {
+            "fr": "Orlen secoue la tête : « Vous ne l'avez pas perdue. » Il invoque ses morts",
+            "en": "Orlen shakes his head: \"You have not lost her.\" He calls on his dead"
+          },
+          "roll": {"type": "request_check", "test": "Persuasion", "dc": 17, "mode": "normal"}
+        },
+        {
+          "action": {
+            "fr": "Confondre Orlen avec la lettre signée « l'Archiviste »",
+            "en": "Confront Orlen with the letter signed \"the Archivist\""
+          },
+          "check": {
+            "fr": "Intimidation, DD 13",
+            "en": "Intimidation, DC 13"
+          },
+          "success": {
+            "fr": "Orlen reconnaît son écriture, vacille et avoue tout : la Persuasion suivante est en avantage",
+            "en": "Orlen recognizes his handwriting, falters and confesses everything: the next Persuasion check has Advantage"
+          },
+          "failure": {
+            "fr": "Orlen sourit tristement : « Une lettre n'a jamais ramené personne. »",
+            "en": "Orlen smiles sadly: \"A letter never brought anyone back.\""
+          },
+          "roll": {"type": "request_check", "test": "Intimidation", "dc": 13, "mode": "normal"}
+        },
+        {
+          "action": {
+            "fr": "Toucher l'autel pour faire entendre Maëlys à son père",
+            "en": "Touch the altar so that her father hears Maëlys"
+          },
+          "check": {
+            "fr": "Religion, DD 13",
+            "en": "Religion, DC 13"
+          },
+          "success": {
+            "fr": "Maëlys parle à son père et l'ébranle : la Persuasion suivante est en avantage",
+            "en": "Maëlys speaks to her father and shakes him: the next Persuasion check has Advantage"
+          },
+          "failure": {
+            "fr": "la voix de Maëlys est trop faible : Orlen ne l'entend pas",
+            "en": "Maëlys's voice is too faint: Orlen does not hear her"
+          },
+          "roll": {"type": "request_check", "test": "Religion", "dc": 13, "mode": "normal"}
+        },
+        {
+          "action": {
+            "fr": "Démontrer à Orlen que son rituel est sans mot de clôture",
+            "en": "Show Orlen that his ritual has no closing word"
+          },
+          "check": {
+            "fr": "Arcanes, DD 16",
+            "en": "Arcana, DC 16"
+          },
+          "success": {
+            "fr": "Orlen blêmit : il comprend qu'il risque de perdre Maëlys une seconde fois",
+            "en": "Orlen turns pale: he understands that he may lose Maëlys a second time"
+          },
+          "failure": {
+            "fr": "Orlen reste sûr de lui",
+            "en": "Orlen remains sure of himself"
+          },
+          "roll": {"type": "request_check", "test": "Arcana", "dc": 16, "mode": "normal"}
+        },
+        {
+          "action": {
+            "fr": "Ébranler l'autel pour interrompre le rituel avant que ses morts n'interviennent",
+            "en": "Shove the altar to interrupt the ritual before his dead intervene"
+          },
+          "check": {
+            "fr": "Athlétisme, DD 15",
+            "en": "Athletics, DC 15"
+          },
+          "success": {
+            "fr": "la lueur vacille, les morts relevés tremblent : Orlen perd son premier tour",
+            "en": "the glow flickers, the risen dead tremble: Orlen loses his first turn"
+          },
+          "failure": {
+            "fr": "le rituel résiste et repousse le personnage (2d6 dégâts de force)",
+            "en": "the ritual resists and throws the character back (2d6 Force damage)"
+          },
+          "roll": {"type": "request_check", "test": "Athletics", "dc": 15, "mode": "normal"},
+          "distance": "melee"
+        }
+      ],
+      "clues": [
+        {
+          "fr": "Le livre de rituel d'Orlen n'a pas de mot de clôture : le registre d'Ysolde le contenait.",
+          "en": "Orlen's ritual book has no closing word: Ysolde's register held it."
+        },
+        {
+          "fr": "Les calices forment un cercle : on peut les replacer ou les briser.",
+          "en": "The chalices form a circle: they can be put back or broken."
+        },
+        {
+          "fr": "Maëlys est tourmentée, pas hostile.",
+          "en": "Maëlys is tormented, not hostile."
+        },
+        {
+          "fr": "Orlen est l'Archiviste : le livre de rituel porte le même cachet que la lettre, et le calice des marais, prêté à Orvald Vasecourbe, est sur l'autel.",
+          "en": "Orlen is the Archivist: the ritual book bears the same seal as the letter, and the marsh chalice, lent to Orvald Mudcrook, is on the altar."
+        }
+      ],
+      "encounters": [
+        {
+          "description": {
+            "fr": "Si la parole échoue, Orlen, fanatique de sa cause, lance ses morts relevés contre le personnage.",
+            "en": "If words fail, Orlen, a fanatic of his cause, sends his risen dead against the character."
+          },
+          "foes": [
+            {"creature": "cultist-fanatic", "count": 1, "distance": "near", "npc": "orlen-vasque"},
+            {"creature": "ogre-zombie", "count": 1, "distance": "near"},
+            {"creature": "skeleton", "count": 4, "distance": "far"}
+          ],
+          "name": {
+            "fr": "Orlen et ses morts",
+            "en": "Orlen and his dead"
+          }
+        }
+      ],
+      "rewards": {
+        "fr": "Orlen apaisé ou vaincu : 300 PX.",
+        "en": "Orlen appeased or defeated: 300 XP."
+      },
+      "exits": [
+        {
+          "scene": "choix",
+          "when": {
+            "fr": "Orlen est vaincu, apaisé ou rendu, et l'autel est libre.",
+            "en": "Orlen is defeated, appeased or has surrendered, and the altar is free."
+          }
+        }
+      ]
+    },
+    {
+      "id": "choix",
+      "title": {
+        "fr": "Le choix des calices",
+        "en": "The choice of the chalices"
+      },
+      "goal": {
+        "fr": "Décider du sort des morts du val : les libérer, les resceller ou laisser Orlen finir.",
+        "en": "Decide the fate of the vale's dead: free them, seal them again or let Orlen finish."
+      },
+      "notes": {
+        "fr": "Le silence retombe, les âmes murmurent en chœur. Présenter les trois options sans dire laquelle est la bonne. A (briser les calices) : tous les morts reposent, Maëlys s'éteint dans un sourire, Orlen la regarde partir ; les moissons du val seront pauvres des années. B (replacer les calices et lire le parchemin) : les morts dorment, le val reste béni, mais les âmes restent enchaînées, Maëlys ne partira pas et Ysolde et ses successeurs devront renouveler le sceau. C (laisser Orlen finir) : Maëlys revient à la vie, les âmes du val sont consumées, la bénédiction se retourne en maladie. Fuir sans décider laisse un rituel instable aux conséquences plus sombres. Le MJ ne contraint pas le choix. Orlen, s'il est vivant, accepte le verdict du personnage ; il est aussi le dernier à pouvoir dire où se cachent d'éventuels autres membres de la Confrérie de l'Eau Dormante.",
+        "en": "Silence falls again, the souls whisper in chorus. Present the three options without saying which one is right. A (break the chalices): all the dead rest, Maëlys fades with a smile, Orlen watches her go; the vale's harvests will be poor for years. B (put the chalices back and read the scroll): the dead sleep, the vale stays blessed, but the souls stay chained, Maëlys will not leave and Ysolde and her successors will have to renew the seal. C (let Orlen finish): Maëlys comes back to life, the souls of the vale are consumed, the blessing turns into sickness. Fleeing without deciding leaves an unstable ritual with darker consequences. The GM does not force the choice. Orlen, if alive, accepts the character's verdict; he is also the last one able to say where any other members of the Brotherhood of the Sleeping Water are hiding."
+      },
+      "place": "melissa-crypt",
+      "npcs": ["orlen-vasque", "maelys-vasque"],
+      "checks": [
+        {
+          "action": {
+            "fr": "Briser les calices pour libérer les âmes",
+            "en": "Break the chalices to free the souls"
+          },
+          "check": {
+            "fr": "Religion, DD 15",
+            "en": "Religion, DC 15"
+          },
+          "success": {
+            "fr": "les âmes montent sereines vers la lumière, aucune ne s'égare",
+            "en": "the souls rise serenely toward the light, none goes astray"
+          },
+          "failure": {
+            "fr": "quelques âmes s'égarent et hantent les galeries",
+            "en": "a few souls go astray and haunt the galleries"
+          },
+          "roll": {"type": "request_check", "test": "Religion", "dc": 15, "mode": "normal"}
+        },
+        {
+          "action": {
+            "fr": "Replacer les calices en ordre et lire le parchemin",
+            "en": "Put the chalices back in order and read the scroll"
+          },
+          "check": {
+            "fr": "Arcanes, DD 15",
+            "en": "Arcana, DC 15"
+          },
+          "success": {
+            "fr": "le sceau tient et le rituel d'Orlen se dissout",
+            "en": "the seal holds and Orlen's ritual dissolves"
+          },
+          "failure": {
+            "fr": "le sceau tient mais fissuré ; il faudra le renforcer dans l'année",
+            "en": "the seal holds but is cracked; it will have to be strengthened within the year"
+          },
+          "roll": {"type": "request_check", "test": "Arcana", "dc": 15, "mode": "normal"}
+        },
+        {
+          "action": {
+            "fr": "Réconforter Maëlys et Orlen avant le choix",
+            "en": "Comfort Maëlys and Orlen before the choice"
+          },
+          "check": {
+            "fr": "Persuasion, DD 12",
+            "en": "Persuasion, DC 12"
+          },
+          "success": {
+            "fr": "père et fille se disent adieu ; Orlen accepte la sentence",
+            "en": "father and daughter say goodbye; Orlen accepts the sentence"
+          },
+          "failure": {
+            "fr": "Orlen s'effondre, incapable de parler",
+            "en": "Orlen breaks down, unable to speak"
+          },
+          "roll": {"type": "request_check", "test": "Persuasion", "dc": 12, "mode": "normal"}
+        }
+      ],
+      "clues": [
+        {
+          "fr": "Aucune option ne ramène tout le monde : le prix est réel.",
+          "en": "No option brings everyone back: the price is real."
+        },
+        {
+          "fr": "Maëlys préfère partir que revenir à ce prix.",
+          "en": "Maëlys would rather leave than come back at this price."
+        }
+      ],
+      "encounters": [],
+      "rewards": {
+        "fr": "Choix fait : 300 PX. Si Maëlys part en paix ou si Orlen est sauvé de lui-même : 100 PX de plus.",
+        "en": "Choice made: 300 XP. If Maëlys leaves in peace or if Orlen is saved from himself: 100 more XP."
+      },
+      "exits": [
+        {
+          "scene": "epilogue",
+          "when": {
+            "fr": "Le choix est fait et le personnage remonte à la surface.",
+            "en": "The choice is made and the character climbs back to the surface."
+          }
+        }
+      ]
+    },
+    {
+      "id": "epilogue",
+      "title": {
+        "fr": "Le dernier requiem",
+        "en": "The last requiem"
+      },
+      "goal": {
+        "fr": "Conclure la campagne et mesurer les conséquences du choix.",
+        "en": "Conclude the campaign and weigh the consequences of the choice."
+      },
+      "notes": {
+        "fr": "Retour au temple des Moissons de Brumelac à l'aube. Ysolde et Roderic accueillent le personnage. Adapter l'épilogue au choix. A) Le val chante un requiem ; les moissons seront maigres, mais le deuil prend fin. B) Le val reste béni ; Ysolde transmet la charge de renouveler le sceau ; le doute demeure. C) La maladie gagne les champs ; Roderic exige des comptes. Si Orlen est vivant, Roderic le juge pour avoir fondé la Confrérie de l'Eau Dormante, commandité les pillages et relevé les morts ; le personnage peut plaider, et la lettre signée « l'Archiviste » sert de preuve. Pell, soulagé d'être innocenté, peut en témoigner. Évoquer les alliés rencontrés durant la campagne et ce que le personnage est devenu pour le val. Terminer sur un dernier regard à la brume du lac.",
+        "en": "Back at Mistmere's Harvest Temple at dawn. Ysolde and Roderic welcome the character. Adapt the epilogue to the choice. A) The vale sings a requiem; the harvests will be meager, but the mourning ends. B) The vale stays blessed; Ysolde passes on the duty of renewing the seal; doubt remains. C) Sickness spreads through the fields; Roderic demands an accounting. If Orlen is alive, Roderic tries him for founding the Brotherhood of the Sleeping Water, ordering the lootings and raising the dead; the character can plead, and the letter signed \"the Archivist\" serves as evidence. Pell, relieved to be cleared, can testify. Recall the allies met during the campaign and what the character has become for the vale. End on a last look at the lake mist."
+      },
+      "place": "harvest-temple",
+      "npcs": ["sister-ysolde", "captain-roderic", "pell"],
+      "checks": [],
+      "clues": [],
+      "encounters": [],
+      "rewards": {
+        "fr": "300 po de la garde et des habitants (give_money), Pendentif de Mélisse (give_item « Pendentif de Mélisse »), quête accomplie (update_quest) et 200 PX.",
+        "en": "300 GP from the watch and the townsfolk (give_money), Pendant of Melissa (give_item \"Pendant of Melissa\"), quest completed (update_quest) and 200 XP."
+      },
+      "exits": []
+    }
+  ]
+}
