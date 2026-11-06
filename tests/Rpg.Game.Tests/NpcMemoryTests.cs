@@ -12,6 +12,22 @@ namespace Rpg.Game.Tests;
 /// <summary>What NPCs know, told the character and how they relate; places that change.</summary>
 public class NpcMemoryTests
 {
+    [Fact]
+    public void AShortenedName_FindsTheOnlyNpcWhoseNameHoldsIt()
+    {
+        var world = new WorldState();
+        world.Npcs.Add(new Npc { Id = "pell", Name = "Pell le colporteur", Description = "x" });
+        world.Npcs.Add(new Npc { Id = "roderic", Name = "Capitaine Roderic", Description = "x" });
+        world.Npcs.Add(new Npc { Id = "smith", Name = "Jean le forgeron", Description = "x" });
+        world.Npcs.Add(new Npc { Id = "miller", Name = "Jean le meunier", Description = "x" });
+
+        Assert.Equal("pell", world.FindNpc("Pell")?.Id);
+        Assert.Equal("roderic", world.FindNpc("roderic")?.Id);
+        Assert.Null(world.FindNpc("Jean")); // two of them: a new NPC
+        Assert.Null(world.FindNpc("Pell le marchand"));
+        Assert.Equal("Pell le colporteur", Assert.Single(world.Npcs, n => n.Id == "pell").Name);
+    }
+
     private const string WorldJson = """
         {
           "id": "vale",

@@ -290,8 +290,13 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
         }
     }
 
-    /// <summary>Configuration "Game:SuggestActions" (default true): the GM suggests 2 or 3 next actions in each answer.</summary>
-    private readonly GameEngineOptions _engineOptions = new() { SuggestActions = configuration.GetValue("Game:SuggestActions", true) };
+    /// <summary>Configuration "Game:SuggestActions" (default true): the GM suggests 2 or 3 next actions in each answer;
+    /// "Game:CheckSceneRewards" (default false): leaving an adventure scene, the GM applies its forgotten rewards.</summary>
+    private readonly GameEngineOptions _engineOptions = new()
+    {
+        SuggestActions = configuration.GetValue("Game:SuggestActions", true),
+        CheckSceneRewards = configuration.GetValue("Game:CheckSceneRewards", false),
+    };
 
     private GameEngine Engine(GameSession session, IGameRules gameRules) =>
         new(session, gameRules, models.GameMaster(), models.Summarizer(), _engineOptions);

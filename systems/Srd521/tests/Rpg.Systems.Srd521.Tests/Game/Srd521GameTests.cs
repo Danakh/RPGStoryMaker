@@ -49,6 +49,18 @@ public class Srd521GameTests
     private static GmAction Action(string type, object arguments) => GmAction.Create(type, arguments);
 
     [Fact]
+    public void AnImprovisedFight_BeyondTheHighBudget_IsRefused_UnlessPlanned()
+    {
+        var pip = Character(); // level 1: High budget 100 XP
+        Assert.Null(pip.Validate(Action("start_combat", new { monster = "Loup", count = 2, distance = "proche" }))); // 100 XP
+        var error = pip.Validate(Action("start_combat", new { monster = "Capitaine hobgobelin", count = 1, distance = "proche" }));
+        Assert.Contains("combat trop dangereux pour Pip, niveau 1 : 700 PX d'adversaires, au-delà du budget Élevé (100 PX)", error!.French);
+        // A fight written in the adventure is never refused for its difficulty.
+        var planned = Rules.FoeAction(new Rpg.Game.Adventures.AdventureFoe("hobgoblin-captain"), Language.French)!;
+        Assert.Null(pip.Validate(planned));
+    }
+
+    [Fact]
     public void Actions_UseOfficialTermsOfTheGameLanguage()
     {
         List<string> Enum(Language language, string type, string parameter) =>

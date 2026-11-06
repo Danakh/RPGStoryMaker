@@ -52,16 +52,22 @@ public sealed class Srd521GameRules : IGameRules
             : null;
     }
 
-    /// <summary>A start_combat action; a foe that is an NPC gets the engine-only parameter "name" (not offered to the GM).</summary>
+    /// <summary>
+    /// A start_combat action, with the engine-only parameter "planned" (not offered to the GM: a fight written by the author
+    /// is never refused for its difficulty); a foe that is an NPC also gets the engine-only parameter "name".
+    /// </summary>
     public GmAction? FoeAction(AdventureFoe foe, Language language, string? name = null)
     {
         var range = foe.Distance is not null && CombatRanges.TryParse(foe.Distance, out var parsed) ? parsed : CombatRange.Near;
         var monster = Catalog.Monsters[foe.Creature].Name[language];
         var distance = Distances.First(d => d.Range == range).Label[language];
         return name is null
-            ? GmAction.Create(StartCombat, new { monster, count = foe.Count, distance })
-            : GmAction.Create(StartCombat, new { monster, count = 1, distance, name });
+            ? GmAction.Create(StartCombat, new { monster, count = foe.Count, distance, planned = PlannedFight })
+            : GmAction.Create(StartCombat, new { monster, count = 1, distance, name, planned = PlannedFight });
     }
+
+    /// <summary>Value of the engine-only "planned" parameter of start_combat.</summary>
+    internal const string PlannedFight = "adventure";
 
     /// <summary>"2 × Loup (100 PX) : start_combat monster « Loup », count 2, distance « proche »".</summary>
     public LocalizedText DescribeCreature(string creature) =>

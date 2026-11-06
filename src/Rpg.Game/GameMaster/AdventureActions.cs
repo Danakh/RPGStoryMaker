@@ -168,6 +168,29 @@ public static class AdventureActions
     }
 
     /// <summary>
+    /// An answer that starts by hand (rule-system actions, "fight" left to "none") one of the scene's planned fights, against
+    /// the same opponent (first parameter of the action, e.g. the creature): read as that planned fight, so that it starts
+    /// as written (foes, distance, NPC names) instead of being judged as an improvised fight.
+    /// </summary>
+    public static GmResponse AdoptPlannedFight(GmResponse response, Adventure adventure, AdventureProgress progress, IGameRules rules,
+        IReadOnlyList<GmActionDefinition> actions, Language l, WorldState? world = null)
+    {
+        if (progress.Completed || response.Fight is { } named && !WorldState.SameName(named, NoCheck[l]))
+            return response;
+        foreach (var (encounter, _) in PlannedFights(adventure, progress, rules, l, world))
+        {
+            var planned = Foes(adventure, encounter, progress, world).Select(f => rules.FoeAction(f, l, NpcName(adventure, f, l))!).ToList();
+            bool Same(GmAction action) => planned.Any(p => p.Type == action.Type
+                && actions.FirstOrDefault(d => d.Type == action.Type)?.Parameters.FirstOrDefault()?.Name is { } key
+                && action.GetText(key) is { } mine && p.GetText(key) is { } theirs && WorldState.SameName(mine, theirs));
+            var started = response.Actions.Where(Same).ToList();
+            if (started.Count > 0)
+                return response with { Fight = encounter.Label[l], Actions = [.. response.Actions.Except(started)] };
+        }
+        return response;
+    }
+
+    /// <summary>
     /// The foes of a planned fight, at the distance set by a planned check if any (<see cref="AdventureProgress.FightDistance"/>),
     /// without the NPCs who are dead or gone in <paramref name="world"/>.
     /// </summary>
@@ -206,8 +229,8 @@ public static class AdventureActions
 
     /// <summary>
     /// A departure the GM narrated without moving the character (the "scene" field kept the current scene): an exit of the
-    /// current scene is named both in what the player announced and in the narration (by a word of its title or place
-    /// that the current scene's title and place do not have), and the answer does not leave it for later. Returns the
+    /// current scene is named both in what the player announced and in the narration (by a word of its title, its place or its condition
+    /// that the current scene's title, place, goal and notes do not have), and the answer does not leave it for later. Returns the
     /// correction for the GM, who may keep its answer if the character does not leave.
     /// </summary>
     /// <param name="announced">The player's last input and the intents listed since.</param>
@@ -219,22 +242,39 @@ public static class AdventureActions
         if (current.IsFinal)
             return null;
         var own = Words(current).ToHashSet(StringComparer.Ordinal);
+        // Words of the current scene's goal and notes (its NPCs, its objects: "free Pell") do not mean leaving it.
+        var here = new[] { current.Goal.French, current.Goal.English, current.Notes.French, current.Notes.English }.SelectMany(Words).ToHashSet(StringComparer.Ordinal);
         var narration = Words(response.Narration).ToHashSet(StringComparer.Ordinal);
         var player = announced.SelectMany(Words).ToHashSet(StringComparer.Ordinal);
         var later = (response.Remaining ?? []).SelectMany(Words).ToHashSet(StringComparer.Ordinal);
-        foreach (var exit in current.Exits.Select(e => adventure.FindScene(e.Scene)!))
+        foreach (var way in current.Exits)
         {
-            var word = Words(exit).Where(w => w.Length >= 5 && !own.Contains(w))
+            var exit = adventure.FindScene(way.Scene)!;
+            // The exit's condition ("the character heads for the shrine hill") names where the character goes even when the
+            // next scene's title does not; words shared with another exit's condition do not tell them apart.
+            var others = current.Exits.Where(e => e != way).SelectMany(e => Words(e.When.French).Concat(Words(e.When.English))).ToHashSet(StringComparer.Ordinal);
+            var condition = Words(way.When.French).Concat(Words(way.When.English)).Where(w => !others.Contains(w));
+            var word = Words(exit).Concat(condition).Where(w => w.Length >= 4 && !own.Contains(w) && !here.Contains(w) && !ConditionWords.Contains(w))
                 .FirstOrDefault(w => narration.Contains(w) && player.Contains(w) && !later.Contains(w));
             if (word is null)
                 continue;
             return LocalizedText.Create(l => l.Pick(
-                $"ta narration fait partir le personnage vers « {exit.Title[l]} », mais « scene » reste « {current.Title[l]} ». S'il part, mets scene = « {exit.Title[l]} » et arrête ta narration au départ (le moteur te donnera la scène suivante). S'il ne part pas, renvoie ta réponse telle quelle.",
-                $"your narration takes the character towards \"{exit.Title[l]}\", but \"scene\" stays \"{current.Title[l]}\". If they leave, set scene = \"{exit.Title[l]}\" and stop your narration at the departure (the engine will give you the next scene). If they do not leave, send your answer again unchanged."));
+                $"ta narration fait partir le personnage vers « {exit.Title[l]} », mais « scene » reste « {current.Title[l]} ». Renvoie la même réponse avec seulement scene = « {exit.Title[l]} » (ta narration peut rester telle quelle : le moteur te donnera ensuite la scène suivante). Garde « {current.Title[l]} » seulement si le personnage ne s'y rend pas du tout.",
+                $"your narration takes the character towards \"{exit.Title[l]}\", but \"scene\" stays \"{current.Title[l]}\". Send the same answer with only scene = \"{exit.Title[l]}\" (your narration may stay as it is: the engine will then give you the next scene). Keep \"{current.Title[l]}\" only if the character does not go there at all."));
         }
         return null;
 
     }
+
+    /// <summary>Words that never say where the character goes (in exit conditions and titles).</summary>
+    private static readonly HashSet<string> ConditionWords = new(StringComparer.Ordinal)
+    {
+        "personnage", "character", "characters", "their", "there", "where", "toward", "towards", "without", "after", "before",
+        "avant", "apres", "quand", "lorsque", "depuis", "encore", "theirs", "heads", "goes", "leaves", "part", "repart",
+        // Short words that name no place.
+        "vers", "dans", "avec", "sans", "pour", "puis", "elle", "leur", "plus", "tout", "sont", "font", "fait", "etre", "avoir",
+        "they", "them", "with", "into", "from", "back", "then", "once", "this", "that", "have", "been", "were", "will", "your",
+    };
 
     private static IEnumerable<string> Words(string text) =>
         System.Text.RegularExpressions.Regex.Split(text, @"[^\p{L}\p{N}]+").Select(TextKeys.Normalize).Where(w => w.Length > 0);
@@ -418,12 +458,43 @@ public static class AdventureActions
     }
 
     /// <summary>The GM chose to conclude the adventure: rewards, then an epilogue.</summary>
-    public static string Ending(AdventureScene scene, Language l)
+    /// <param name="gained">What the rule system already applied in the final scene (money, items, XP…), not to grant again.</param>
+    public static string Ending(AdventureScene scene, Language l, IReadOnlyList<string>? gained = null)
     {
         var rewards = scene.Rewards is { } r ? l.Pick($" Récompenses prévues : {r[l]}", $" Planned rewards: {r[l]}") : "";
+        if (gained is { Count: > 0 })
+            rewards += l.Pick($" Déjà reçu dans cette scène, ne le redonne pas : {string.Join(" ; ", gained)}.",
+                $" Already received in this scene, do not grant it again: {string.Join("; ", gained)}.");
         return l.Pick(
             $"{GmPrompts.EngineTag(l)} L'aventure se conclut. Applique maintenant par des actions les récompenses que le personnage a méritées et qu'il n'a pas encore reçues (argent, objets, PX, quête accomplie ou échouée).{rewards}\nPuis raconte un court épilogue fidèle à ce qui s'est passé.",
             $"{GmPrompts.EngineTag(l)} The adventure concludes. Now apply with actions the rewards the character earned and has not received yet (money, items, XP, quest completed or failed).{rewards}\nThen narrate a short epilogue true to what happened.");
+    }
+
+    /// <summary>
+    /// After the last planned fight of the scene: its exits and their conditions, since an exit is often the fight's outcome
+    /// ("the second wave has fallen") and small models then stay in the scene. Empty for a final scene.
+    /// </summary>
+    public static string ExitsAfterFights(Adventure adventure, AdventureProgress progress, Language l)
+    {
+        var scene = adventure.FindScene(progress.SceneId)!;
+        if (scene.Exits.Count == 0)
+            return "";
+        var exits = string.Join(" ; ", scene.Exits.Select(e => l.Pick($"« {adventure.FindScene(e.Scene)!.Title[l]} » quand : {e.When[l].TrimEnd('.')}",
+            $"\"{adventure.FindScene(e.Scene)!.Title[l]}\" when: {e.When[l].TrimEnd('.')}")));
+        return l.Pick($"\nPlus aucun combat prévu dans cette scène. Sorties : {exits}. Si l'une de ces conditions est remplie, mets scene sur cette sortie.",
+            $"\nNo planned fight left in this scene. Exits: {exits}. If one of these conditions is met, set scene to that exit.");
+    }
+
+    /// <summary>
+    /// The character leaves <paramref name="scene"/>, which has planned rewards: the GM applies those earned and still missing
+    /// (small models forget them while narrating), knowing what was <paramref name="gained"/> there.
+    /// </summary>
+    public static string RewardsCheck(AdventureScene scene, Language l, IReadOnlyList<string> gained)
+    {
+        var given = gained.Count > 0 ? string.Join(" ; ", gained) : l.Pick("rien", "nothing");
+        return l.Pick(
+            $"{GmPrompts.EngineTag(l)} Le personnage quitte la scène « {scene.Title[l]} ». Récompenses prévues : {scene.Rewards?[l]}\nDéjà appliqué dans cette scène : {given}.\nD'après ce qui s'est passé dans cette scène, applique maintenant par des actions chaque récompense prévue que le personnage a méritée et qui manque encore (PX avec award_xp, argent, objets) : seulement pour ce qui s'est vraiment passé dans cette scène, jamais une récompense prévue « à la fin » ou pour ce que le personnage n'a pas fait. Aucune action si rien ne manque, en cas de doute aussi. Narration vide.",
+            $"{GmPrompts.EngineTag(l)} The character leaves the scene \"{scene.Title[l]}\". Planned rewards: {scene.Rewards?[l]}\nAlready applied in this scene: {given}.\nFrom what happened in this scene, now apply with actions each planned reward the character earned that is still missing (XP with award_xp, money, items): only for what really happened in this scene, never a reward planned \"at the end\" or for what the character did not do. No action if nothing is missing, or when in doubt. Empty narration.");
     }
 
     /// <summary>The adventure concludes and its rewards were already applied: an epilogue only.</summary>
@@ -439,8 +510,8 @@ public static class AdventureActions
                 + string.Join(" ; ", applied.Select(a => a.Replace('\n', ' ').TrimEnd('.'))) + "."
             : "";
         return l.Pick(
-            $"{GmPrompts.EngineTag(l)} Nouvelle scène de l'aventure : « {scene.Title[l]} ». Présente-la à partir de ses notes ({Setup(scene, l)}), sans répéter la narration précédente ni ajouter ce qui n'y figure pas, puis laisse la main au joueur. Le personnage vient d'arriver : il n'a encore rien pris ni rien tenté ici (un objet décrit reste en place tant que le joueur ne le prend pas).{already}",
-            $"{GmPrompts.EngineTag(l)} New scene of the adventure: \"{scene.Title[l]}\". Present it from its notes ({Setup(scene, l)}), without repeating the previous narration or adding what is not in them, then hand the turn to the player. The character has just arrived: they have taken or attempted nothing here yet (a described item stays in place until the player takes it).{already}");
+            $"{GmPrompts.EngineTag(l)} Nouvelle scène de l'aventure : « {scene.Title[l]} ». Présente-la à partir de ses notes ({Setup(scene, l)}), sans répéter la narration précédente ni ajouter ce qui n'y figure pas, puis arrête-toi là où le joueur doit agir (sans le lui dire). Le personnage vient d'arriver : il n'a encore rien pris ni rien tenté ici (un objet décrit reste en place tant que le joueur ne le prend pas).{already}",
+            $"{GmPrompts.EngineTag(l)} New scene of the adventure: \"{scene.Title[l]}\". Present it from its notes ({Setup(scene, l)}), without repeating the previous narration or adding what is not in them, then stop where the player has to act (without telling them so). The character has just arrived: they have taken or attempted nothing here yet (a described item stays in place until the player takes it).{already}");
     }
 
     /// <summary>"change_location « Auberge du Saule Penché », create_npc pour les PNJ présents".</summary>

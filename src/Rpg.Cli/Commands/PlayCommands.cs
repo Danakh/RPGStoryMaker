@@ -190,6 +190,7 @@ public static class PlayCommands
         {
             NarrateEncounterHighlights = !cli.HasFlag("no-highlights"),
             SuggestActions = !cli.HasFlag("no-suggestions"),
+            CheckSceneRewards = script is null && cli.HasFlag("check-rewards"),
             WorldTools = worldTools,
         };
         var engine = new GameEngine(session, rules, provider, summarizer, engineOptions);

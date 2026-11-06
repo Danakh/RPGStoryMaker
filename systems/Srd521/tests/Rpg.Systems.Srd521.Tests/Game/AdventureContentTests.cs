@@ -25,6 +25,37 @@ public class AdventureContentTests
     }
 
     [Fact]
+    public void AFightStartedByHand_AgainstAPlannedFightsCreature_IsThatPlannedFight()
+    {
+        var adventure = Rules.Adventures.First(a => a.Id == "willowford-shrine");
+        var progress = Rpg.Game.Adventures.AdventureProgress.Start(adventure);
+        progress.SceneId = "forest";
+        var actions = Rules.Actions(Language.French);
+        var byHand = new GmResponse("", [Rpg.Game.Rules.GmAction.Create("start_combat", new { monster = "loup", count = 1, distance = "au contact" })], Fight: "aucun");
+
+        var adopted = AdventureActions.AdoptPlannedFight(byHand, adventure, progress, Rules, actions, Language.French);
+
+        Assert.Equal("Combat contre le loup", adopted.Fight);
+        Assert.Empty(adopted.Actions);
+        var other = byHand with { Actions = [Rpg.Game.Rules.GmAction.Create("start_combat", new { monster = "Rat géant", count = 1, distance = "proche" })] };
+        Assert.Same(other, AdventureActions.AdoptPlannedFight(other, adventure, progress, Rules, actions, Language.French));
+    }
+
+    [Fact]
+    public void AfterTheLastPlannedFight_TheSceneExitsAreRecalled()
+    {
+        var adventure = Rules.Adventures.First(a => a.Id == "willowford-shrine");
+        var progress = Rpg.Game.Adventures.AdventureProgress.Start(adventure);
+        progress.SceneId = "forest";
+
+        var hint = AdventureActions.ExitsAfterFights(adventure, progress, Language.French);
+
+        Assert.Contains("Plus aucun combat prévu dans cette scène. Sorties : « Les ruines du sanctuaire » quand : Une fois le loup passé", hint);
+        progress.SceneId = "return";
+        Assert.Equal("", AdventureActions.ExitsAfterFights(adventure, progress, Language.French)); // final scene
+    }
+
+    [Fact]
     public void ShippedWorldsAndCampaigns_AreValid()
     {
         var world = Assert.Single(Rules.Worlds, w => w.Id == "willow-vale");
@@ -405,7 +436,7 @@ public class CharacterDeathTests
         {
             Requests.Add(request);
             var content = _calls++ == 0
-                ? """{ "narration": "Des gobelins surgissent.", "actions": [ { "type": "start_combat", "monster": "Combattant gobelin", "count": 4, "distance": "au contact" } ] }"""
+                ? """{ "narration": "Des gobelins surgissent.", "actions": [ { "type": "start_combat", "monster": "Combattant gobelin", "count": 2, "distance": "au contact" } ] }"""
                 : """{ "narration": "Ainsi finit le voyage.", "actions": [] }""";
             return Task.FromResult(new LlmResponse(content, "stop", null));
         }
@@ -419,7 +450,7 @@ public class CharacterDeathTests
     public async Task ADeadCharacter_EndsTheGame()
     {
         var rules = Srd521GameRules.Instance;
-        // The first seed (deterministic) where a 1-HP Fighter dies against four goblins.
+        // The first seed (deterministic) where a 1-HP Fighter dies against two goblins (an improvised fight stays within the High budget).
         for (ulong seed = 1; seed <= 60; seed++)
         {
             var sheet = Combat.FightTests.Thorin() with { CurrentHitPoints = 1 };
@@ -449,7 +480,7 @@ public class CharacterDeathTests
     public async Task AStableCharacter_WakesUpWithOneHitPoint_AfterADefeat()
     {
         var rules = Srd521GameRules.Instance;
-        // The first seed (deterministic) where a 1-HP Fighter falls against four goblins and becomes Stable.
+        // The first seed (deterministic) where a 1-HP Fighter falls against two goblins and becomes Stable.
         for (ulong seed = 1; seed <= 80; seed++)
         {
             var sheet = Combat.FightTests.Thorin() with { CurrentHitPoints = 1 };

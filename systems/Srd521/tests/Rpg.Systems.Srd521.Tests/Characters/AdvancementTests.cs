@@ -57,6 +57,22 @@ public class AdvancementTests
     }
 
     [Fact]
+    public void Level3Choices_AreNamedByTheirOptionLabels()
+    {
+        var mira = (Srd521PlayerCharacter)Rules.CreateCharacter(SpellActionTests.Mira() with { Experience = 899 });
+        mira.Apply(AwardXp(1)); // level 2 then 3 at once: every new choice is pending
+        var choices = mira.PendingChoices!;
+        var answers = new List<IReadOnlyList<string>>();
+        while (choices.Next(answers).Question is { } question)
+            answers.Add([question.Options[0].Id]);
+
+        var note = choices.Apply(answers);
+
+        Assert.Contains("Domaine de la Vie", note.French);
+        Assert.DoesNotContain("life-domain", note.French);
+    }
+
+    [Fact]
     public void Level2Cleric_PreparesOneMoreSpell_ThroughThePendingChoices()
     {
         var mira = (Srd521PlayerCharacter)Rules.CreateCharacter(SpellActionTests.Mira() with { Experience = 300 });

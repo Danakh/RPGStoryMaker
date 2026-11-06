@@ -216,6 +216,45 @@ public class AdventureTests
     }
 
     [Fact]
+    public async Task APlannedCheckNamedWithTheGmsOwnRoll_ReplacesItAndIsUsed()
+    {
+        var provider = new ScriptedProvider([
+            GmIn("Le village", "Le moulin grince."),
+            JsonSerializer.Serialize(new { check = "Fouiller le moulin", narration = "", scene = "Le village",
+                actions = new object[] { new { type = "roll", dc = 18 } } }),
+        ]);
+        var engine = new GameEngine(NewSession(), Rules, provider);
+        await engine.StartAsync();
+
+        var outcome = await engine.PlayAsync("Je fouille le moulin.");
+
+        var pending = Assert.Single(engine.Session.PendingRolls);
+        Assert.Equal(10, pending.Action.GetInt("dc")); // the planned check's DC
+        Assert.Single(engine.Session.Adventure!.Used); // cannot be asked again after a failure
+        Assert.Null(AdventureActions.CheckChoices(Sample, engine.Session.Adventure, Language.French));
+    }
+
+    [Fact]
+    public async Task TheSameRewardWithTheSameReason_IsRefusedOnceAppliedInTheAdventure()
+    {
+        var provider = new ScriptedProvider([
+            GmIn("Le village", "Le moulin grince."),
+            GmIn("Le village", "Jacques vous paie.", new { type = "gain_gold", amount = 5, reason = "rat chassé" }),
+            GmIn("Le village", "Jacques vous paie encore.", new { type = "gain_gold", amount = 5, reason = "Rat chassé" }),
+            GmIn("Le village", "Jacques sourit."),
+        ]);
+        var engine = new GameEngine(NewSession(), Rules, provider);
+        await engine.StartAsync();
+        await engine.PlayAsync("Je parle à Jacques.");
+
+        await engine.PlayAsync("Je salue Jacques.");
+
+        Assert.Contains("gain_gold « Rat chassé » a déjà été appliqué dans cette aventure", provider.Requests[^1].Messages[^1].Content);
+        Assert.Equal(5, ((FakeCharacter)engine.Character).Current.Gold);
+        Assert.Equal("gain_gold", engine.Session.Log.OfType<ActionApplied>().Single(a => a.Type == "gain_gold").Action?.Type);
+    }
+
+    [Fact]
     public async Task SystemActionsGivenWithAPlannedCheck_WaitForTheResult()
     {
         var provider = new ScriptedProvider([
@@ -294,6 +333,41 @@ public class AdventureTests
         await engine.PlayAsync("Je pars vers la grotte.");
 
         Assert.Contains("Déjà appliqué par ta réponse précédente, ne le refais pas : +25 or.", provider.Requests[^1].Messages[^1].Content);
+    }
+
+    [Fact]
+    public async Task LeavingASceneWithRewards_TheGmAppliesThoseForgotten_InAShortCall()
+    {
+        var adventure = Adventure.Parse(Json.Replace("\"clues\": [ { \"fr\": \"Des traces",
+            "\"rewards\": { \"fr\": \"Jacques donne 5 pièces, puis 10 si on l'écoute.\", \"en\": \"Jack gives 5 coins.\" }, \"clues\": [ { \"fr\": \"Des traces"));
+        var rules = new FakeRules { Adventures = [adventure] };
+        var session = GameSession.Create("test", "Test", rules, rules.LoadCharacter(JsonSerializer.SerializeToElement(new FakeCharacter.State("Ana", 0))),
+            Language.French, seed: 7, adventure: adventure);
+        var provider = new ScriptedProvider([
+            GmIn("Le village", "Le moulin grince."),
+            GmIn("Le village", "Jacques vous paie.", new { type = "gain_gold", amount = 5 }),
+            GmIn("La grotte", "Vous partez."),
+            // The rewards call: actions only, its narration is not shown; a world action and a repeated action are ignored.
+            Gm("Jacques vous rattrape.", new { type = "gain_gold", amount = 10 }, new { type = "gain_gold", amount = 5 },
+                new { type = "record_fact", fact = "Jacques paie bien.", about = "" }), // the second gain_gold repeats one of the scene
+            "Résumé du village.",
+            Gm("La grotte est sombre."),
+        ]);
+        var engine = new GameEngine(session, rules, provider, options: new GameEngineOptions { CheckSceneRewards = true });
+        await engine.StartAsync();
+        await engine.PlayAsync("Je parle à Jacques.");
+
+        var outcome = await engine.PlayAsync("Je pars vers la grotte.");
+
+        var check = provider.Requests[3];
+        Assert.Equal("gm_actions", check.JsonSchema?.Name);
+        Assert.DoesNotContain("record_fact", check.JsonSchema!.Schema.GetRawText());
+        Assert.Contains("Le personnage quitte la scène « Le village ». Récompenses prévues : Jacques donne 5 pièces, puis 10 si on l'écoute.\nDéjà appliqué dans cette scène : +5 or.",
+            check.Messages[^1].Content);
+        Assert.Equal(15, ((FakeCharacter)engine.Character).Current.Gold);
+        Assert.DoesNotContain(outcome.Outputs, o => o.Text.French == "Jacques vous rattrape.");
+        Assert.Empty(engine.Session.World.Facts);
+        Assert.Equal("cave", engine.Session.Adventure!.SceneId);
     }
 
     [Fact]
@@ -413,6 +487,56 @@ public class AdventureTests
     }
 
     [Fact]
+    public async Task ClosingTheAdventureQuestInTheFinalScene_ConcludesTheAdventure()
+    {
+        var provider = new ScriptedProvider([
+            GmIn("Le village", "Le moulin grince."),
+            GmIn("La grotte", "Vous partez vers la grotte."),
+            "Résumé du village.",
+            GmIn("La grotte", "La grotte est sombre."),
+            // The "scene" field forgets the end, but the quest is closed along with the reward.
+            GmIn("La grotte", "Le meunier vous paie.", new { type = "gain_gold", amount = 50 },
+                new { type = "update_quest", title = "Chasser le rat", status = "accomplie", note = "" }),
+            Gm("Le moulin tourne de nouveau."),
+            "Résumé de la grotte.",
+            "Résumé du chapitre.",
+        ]);
+        var engine = new GameEngine(NewSession(), Rules, provider);
+        await engine.StartAsync();
+        await engine.PlayAsync("Je vais à la grotte.");
+
+        await engine.PlayAsync("Je rentre chez le meunier.");
+
+        Assert.True(engine.Session.Adventure!.Completed);
+        Assert.Equal(GmResponse.NarrationSchema.Name, provider.Requests[^3].JsonSchema?.Name); // epilogue only
+        Assert.Equal(2, engine.Session.Story.Chapters.Count);
+    }
+
+    [Fact]
+    public async Task Concluding_TellsWhatWasAlreadyGivenInTheFinalScene()
+    {
+        var provider = new ScriptedProvider([
+            GmIn("Le village", "Le moulin grince."),
+            GmIn("La grotte", "Vous partez vers la grotte."),
+            "Résumé du village.",
+            GmIn("La grotte", "La grotte est sombre."),
+            GmIn("La grotte", "Le meunier vous paie.", new { type = "gain_gold", amount = 50 }),
+            GmIn("(fin de l'aventure)", "Vous saluez le meunier."),
+            Gm("Le moulin tourne de nouveau."),
+            "Résumé de la grotte.",
+            "Résumé du chapitre.",
+        ]);
+        var engine = new GameEngine(NewSession(), Rules, provider);
+        await engine.StartAsync();
+        await engine.PlayAsync("Je vais à la grotte.");
+        await engine.PlayAsync("Je demande mon dû au meunier.");
+
+        await engine.PlayAsync("Je dis au revoir au meunier.");
+
+        Assert.Contains("Déjà reçu dans cette scène, ne le redonne pas : +50 or.", provider.Requests[^3].Messages[^1].Content);
+    }
+
+    [Fact]
     public async Task ConcludingWithRewards_OnlyAsksForAnEpilogue()
     {
         var provider = new ScriptedProvider([
@@ -522,6 +646,26 @@ public class AdventureTests
         Assert.Contains("ta narration fait partir le personnage vers « La grotte », mais « scene » reste « Le village »", provider.Requests[3].Messages[^1].Content);
         Assert.Equal("cave", engine.Session.Adventure!.SceneId);
         Assert.Contains(outcome.Outputs, o => o.Text.French == "Le rat est là.");
+    }
+
+    [Fact]
+    public async Task ADepartureNamedByTheExitCondition_WithoutMoving_IsSentBack()
+    {
+        // "droit" is only in the cave exit's condition ("Il va droit à la grotte"), not in the cave's title.
+        var provider = new ScriptedProvider([
+            Gm("Le moulin grince."),
+            GmFull("Le village", "aucun", "Vous filez tout droit hors du village.", ["filer tout droit"], []),
+            GmFull("La grotte", "aucun", "Vous filez.", ["filer tout droit"], []),
+            "Résumé du village.",
+            GmIn("La grotte", "Le rat est là."),
+        ]);
+        var engine = new GameEngine(NewSession(), Rules, provider);
+        await engine.StartAsync();
+
+        await engine.PlayAsync("Je file tout droit, sans traîner.");
+
+        Assert.Contains("ta narration fait partir le personnage vers « La grotte »", provider.Requests[2].Messages[^1].Content);
+        Assert.Equal("cave", engine.Session.Adventure!.SceneId);
     }
 
     [Fact]

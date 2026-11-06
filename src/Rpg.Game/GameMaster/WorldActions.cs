@@ -510,6 +510,11 @@ public static class WorldActions
 
     private static QuestStatus? ParseStatus(string? text) => Parse(Statuses, text);
 
+    /// <summary>Whether <paramref name="action"/> is an <c>update_quest</c> closing (accomplished or failed) the quest titled <paramref name="title"/>.</summary>
+    public static bool ClosesQuest(GmAction action, string title) =>
+        action.Type == UpdateQuest && WorldState.SameName(action.GetText("title") ?? "", title)
+        && ParseStatus(action.GetString("status")) is QuestStatus.Completed or QuestStatus.Failed;
+
     private static NpcStatus? ParseNpcStatus(string? text) => Parse(NpcStatuses, text);
 
     private static bool? ParseLocationState(string? text) => Parse(LocationStates, text);

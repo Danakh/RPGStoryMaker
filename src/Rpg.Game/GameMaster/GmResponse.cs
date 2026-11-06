@@ -140,6 +140,43 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
 
     private static JsonObject StringArray(int maxItems) => new() { ["type"] = "array", ["items"] = GmSchema.String(), ["maxItems"] = maxItems };
 
+    /// <summary>One strict object schema per action type (all parameters required, no extra properties).</summary>
+    private static JsonArray Variants(IEnumerable<GmActionDefinition> actions)
+    {
+        var variants = new JsonArray();
+        foreach (var action in actions)
+        {
+            var properties = new JsonObject { ["type"] = GmSchema.Enum([action.Type]) };
+            var required = new JsonArray("type");
+            foreach (var parameter in action.Parameters)
+            {
+                properties[parameter.Name] = parameter.Schema.DeepClone();
+                required.Add(parameter.Name);
+            }
+            variants.Add(new JsonObject
+            {
+                ["type"] = "object",
+                ["properties"] = properties,
+                ["required"] = required,
+                ["additionalProperties"] = false,
+            });
+        }
+        return variants;
+    }
+
+    /// <summary>JSON schema of an answer made of <paramref name="actions"/> only (and a narration, not shown): e.g. the rewards of a scene.</summary>
+    public static LlmJsonSchema ActionsSchema(IEnumerable<GmActionDefinition> actions) => new("gm_actions", JsonSerializer.SerializeToElement(new JsonObject
+    {
+        ["type"] = "object",
+        ["properties"] = new JsonObject
+        {
+            ["narration"] = GmSchema.String(),
+            ["actions"] = new JsonObject { ["type"] = "array", ["items"] = new JsonObject { ["anyOf"] = Variants(actions) } },
+        },
+        ["required"] = new JsonArray("narration", "actions"),
+        ["additionalProperties"] = false,
+    }));
+
     /// <summary>JSON schema of an answer with a narration only (the "actions" array must stay empty).</summary>
     public static LlmJsonSchema NarrationSchema { get; } = new("gm_narration", JsonSerializer.SerializeToElement(new JsonObject
     {
@@ -175,24 +212,7 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
     public static LlmJsonSchema Schema(IEnumerable<GmActionDefinition> actions, IReadOnlyList<string>? scenes = null, IReadOnlyList<string>? checks = null,
         IReadOnlyList<string>? fights = null, IReadOnlyList<GmDecision>? decisions = null, bool suggestions = false)
     {
-        var variants = new JsonArray();
-        foreach (var action in actions)
-        {
-            var properties = new JsonObject { ["type"] = GmSchema.Enum([action.Type]) };
-            var required = new JsonArray("type");
-            foreach (var parameter in action.Parameters)
-            {
-                properties[parameter.Name] = parameter.Schema.DeepClone();
-                required.Add(parameter.Name);
-            }
-            variants.Add(new JsonObject
-            {
-                ["type"] = "object",
-                ["properties"] = properties,
-                ["required"] = required,
-                ["additionalProperties"] = false,
-            });
-        }
+        var variants = Variants(actions);
 
         // Decisions first (where the character is, which planned check or fight happens), then the narration:
         // a model that has written a narration staying in place no longer moves the character.

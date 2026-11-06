@@ -211,6 +211,19 @@ public class SpellActionTests
     }
 
     [Fact]
+    public void SleepingTakenAsAShortRest_IsReported()
+    {
+        var mira = Character(Mira());
+        const string input = "Je panse mes blessures et je dors sur place jusqu'au matin.";
+
+        var missed = mira.MissedIntent(input, [GmAction.Create("rest", new { kind = "court" })], []);
+
+        Assert.Contains("une nuit de sommeil est un repos long", missed!.French);
+        Assert.Null(mira.MissedIntent(input, [GmAction.Create("rest", new { kind = "long" })], []));
+        Assert.Null(mira.MissedIntent("Je panse mes blessures une heure.", [GmAction.Create("rest", new { kind = "court" })], []));
+    }
+
+    [Fact]
     public void ASpellCastByTheAnswer_OrLeftForLater_OrAFight_IsNotReported()
     {
         var mira = Character(Mira());

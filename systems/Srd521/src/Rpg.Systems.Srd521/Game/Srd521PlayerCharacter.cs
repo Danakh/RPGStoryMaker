@@ -278,6 +278,15 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
                     return Invalid("count", action.GetInt("count")?.ToString());
                 if (ParseDistance(action.GetString("distance")) is null)
                     return Invalid("distance", action.GetString("distance"));
+                // A fight the GM improvises stays within the SRD's High budget for the character: models pick strong
+                // monsters by name ("Capitaine hobgobelin" for the captain of the watch) and kill a low-level character.
+                if (action.GetString("planned") != Srd521GameRules.PlannedFight
+                    && Encounters.FindMonster(catalog, name) is { } foe && Sheet.Level is >= 1 and <= 20
+                    && foe.Experience * action.GetInt("count")!.Value is var total
+                    && ChallengeRatings.BudgetPerCharacter[Sheet.Level - 1].High is var high && total > high)
+                    return LocalizedText.Create(l => l.Pick(
+                        $"combat trop dangereux pour {Sheet.Name}, niveau {Sheet.Level} : {total} PX d'adversaires, au-delà du budget Élevé ({high} PX). Choisis des adversaires plus faibles ou moins nombreux, ou règle la situation sans combat.",
+                        $"fight too dangerous for {Sheet.Name}, level {Sheet.Level}: {total} XP of enemies, beyond the High budget ({high} XP). Pick weaker or fewer enemies, or settle the situation without a fight."));
                 return Sheet.CurrentHitPoints > 0
                     ? null
                     : new($"{Sheet.Name} est à 0 point de vie et ne peut pas combattre.", $"{Sheet.Name} is at 0 Hit Points and cannot fight.");
@@ -436,6 +445,11 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
     }
 
     /// <summary>Words announcing a spell in a player's input (normalized, either language).</summary>
+    private static readonly HashSet<string> SleepWords = new(StringComparer.Ordinal)
+    {
+        "dors", "dort", "dormir", "dormons", "endors", "endormir", "sommeil", "nuit", "sleep", "sleeps", "sleeping", "night", "overnight",
+    };
+
     private static readonly HashSet<string> CastingWords = new(StringComparer.Ordinal)
     {
         "lance", "lancer", "lances", "lancez", "jette", "jeter", "jettes", "incante", "incanter", "invoque", "sort", "sorts",
@@ -451,6 +465,12 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
     public LocalizedText? MissedIntent(string playerInput, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining)
     {
         var words = Words(playerInput);
+        // "I sleep until morning" taken as a Short Rest (the model saw "bind my wounds" in the same sentence).
+        if (words.Any(SleepWords.Contains) && actions.Any(a => a.Type == Rest && ParseRest(a.GetString("kind")) == RestKind.Short)
+            && !actions.Any(a => a.Type == Rest && ParseRest(a.GetString("kind")) == RestKind.Long))
+            return LocalizedText.Create(l => l.Pick(
+                $"le joueur dort : une nuit de sommeil est un repos long (rest « nuit de sommeil (repos long) »), pas un repos court. S'il ne fait qu'une courte pause, renvoie ta réponse telle quelle.",
+                $"the player sleeps: a night's sleep is a Long Rest (rest \"night's sleep (long rest)\"), not a Short Rest. If they only take a short break, send your answer again unchanged."));
         if (!words.Any(CastingWords.Contains) || actions.Any(a => a.Type == StartCombat))
             return null;
         var cast = actions.Where(a => a.Type == CastSpell).Select(a => Spellcasting.Find(catalog, a.GetString("spell"))).OfType<SpellDefinition>().ToHashSet();

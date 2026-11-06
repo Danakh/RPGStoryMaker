@@ -356,7 +356,8 @@ public static class GmPrompts
             if (campaign.Hook is { } hook)
                 sb.AppendLine(l.Pick("Accroche : ", "Hook: ") + hook[l]);
             if (campaign.Background is { } background)
-                sb.AppendLine(l.Pick("Vérité cachée (MJ seulement, à révéler par le jeu) : ", "Hidden truth (GM only, revealed through play): ") + background[l]);
+                sb.AppendLine(l.Pick("Vérité cachée (MJ seulement : le personnage l'ignore ; n'en révèle rien, pas même un nom, tant que l'aventure en cours ne le prévoit pas) : ",
+                    "Hidden truth (GM only: the character does not know it; reveal nothing of it, not even a name, until the current adventure says so): ") + background[l]);
             if (campaign.Adventures.Count > 1)
             {
                 var current = session.Adventure?.AdventureId;
@@ -414,11 +415,11 @@ public static class GmPrompts
         var l = session.Language;
         if (session.World.CurrentLocation is { } start)
             return l.Pick(
-                $"{EngineTag(l)} La partie commence à : {start.Name}. Présente la situation de départ du personnage (lieu, ambiance, premier enjeu), puis laisse la main au joueur.",
-                $"{EngineTag(l)} The game begins at: {start.Name}. Present the character's starting situation (place, mood, first stake), then hand the turn to the player.");
+                $"{EngineTag(l)} La partie commence à : {start.Name}. Présente la situation de départ du personnage (lieu, ambiance, premier enjeu), puis arrête-toi là où le joueur doit agir (sans le lui dire).",
+                $"{EngineTag(l)} The game begins at: {start.Name}. Present the character's starting situation (place, mood, first stake), then stop where the player has to act (without telling them so).");
         return l.Pick(
-            $"{EngineTag(l)} La partie commence. Présente la situation de départ du personnage (lieu, ambiance, premier enjeu), utilise change_location pour le lieu de départ, puis laisse la main au joueur.",
-            $"{EngineTag(l)} The game begins. Present the character's starting situation (place, mood, first stake), use change_location for the starting place, then hand the turn to the player.");
+            $"{EngineTag(l)} La partie commence. Présente la situation de départ du personnage (lieu, ambiance, premier enjeu), utilise change_location pour le lieu de départ, puis arrête-toi là où le joueur doit agir (sans le lui dire).",
+            $"{EngineTag(l)} The game begins. Present the character's starting situation (place, mood, first stake), use change_location for the starting place, then stop where the player has to act (without telling them so).");
     }
 
     /// <summary>The "suggestions" field of the answer (<see cref="GmResponse.Suggestions"/>).</summary>

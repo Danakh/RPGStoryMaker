@@ -91,7 +91,23 @@ public sealed class WorldState
 
     public Location? FindLocation(string name) => Locations.FirstOrDefault(l => SameName(l.Name, name));
 
-    public Npc? FindNpc(string name) => Npcs.FirstOrDefault(n => SameName(n.Name, name));
+    /// <summary>
+    /// The NPC named <paramref name="name"/>; else the only NPC whose name holds every word of it ("Pell" for "Pell le colporteur",
+    /// "Roderic" for "Capitaine Roderic"): models shorten names, and a second NPC would split one person's memory.
+    /// </summary>
+    public Npc? FindNpc(string name)
+    {
+        if (Npcs.FirstOrDefault(n => SameName(n.Name, name)) is { } npc)
+            return npc;
+        var words = NameWords(name).Where(w => w.Length >= 3).ToList();
+        if (words.Count == 0)
+            return null;
+        var candidates = Npcs.Where(n => NameWords(n.Name).ToHashSet(StringComparer.Ordinal) is var own && words.All(own.Contains)).Take(2).ToList();
+        return candidates.Count == 1 ? candidates[0] : null;
+    }
+
+    private static IEnumerable<string> NameWords(string name) =>
+        System.Text.RegularExpressions.Regex.Split(name, @"[^\p{L}\p{N}]+").Select(TextKeys.Normalize).Where(w => w.Length > 0);
 
     public Quest? FindQuest(string title) => Quests.FirstOrDefault(q => SameName(q.Title, title));
 

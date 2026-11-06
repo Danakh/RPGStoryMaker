@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json;
 using Rpg.AI;
 using Rpg.Core.Dice;
 using Rpg.Game.Adventures;
@@ -66,6 +67,12 @@ public sealed record GameEngineOptions
     /// Costs a few output tokens per answer.
     /// </summary>
     public bool SuggestActions { get; init; } = true;
+    /// <summary>
+    /// When the character leaves a written adventure scene with planned rewards, a short extra call has the GM apply the
+    /// rewards earned there and forgotten (small models narrate a success without its XP). Off by default: Qwen3-14B
+    /// granted more unearned rewards this way than forgotten ones (2026-11-06 campaign test).
+    /// </summary>
+    public bool CheckSceneRewards { get; init; }
     /// <summary>
     /// Read-only MCP servers over the game's world (e.g. <c>rpg mcp world &lt;game&gt;</c>) offered to the GM when its provider
     /// supports tools (Claude Code); the GM prompt then tells it how to use them. Empty: none.
@@ -361,7 +368,11 @@ public sealed class GameEngine
             await NarrateDeathAsync(outputs, report[Language], cancellationToken);
             return;
         }
-        Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, GmPrompts.EncounterOver(Language, report[Language], highlights)));
+        var over = GmPrompts.EncounterOver(Language, report[Language], highlights);
+        if (Adventure is not null && Session.Adventure is { Completed: false } progress
+            && AdventureActions.FightChoices(Adventure, progress, _rules, Language, Session.World) is null)
+            over += AdventureActions.ExitsAfterFights(Adventure, progress, Language);
+        Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, over));
         await GmStepAsync(outputs, 0, cancellationToken);
     }
 
@@ -417,9 +428,11 @@ public sealed class GameEngine
         {
             // A planned check named along with a planned fight comes first: the fight breaks out only if the check fails.
             var progress = Session.Adventure!;
-            if (AdventureActions.PlannedRoll(response.Check, Adventure, progress, _actions, Language, out var checkKey).Roll is { } roll
-                && response.Actions.All(a => a.Type != roll.Type))
+            if (AdventureActions.PlannedRoll(response.Check, Adventure, progress, _actions, Language, out var checkKey).Roll is { } roll)
             {
+                // The GM's own roll of that kind gives way to the planned one (its DC, its planned outcome), and the check is
+                // used either way: otherwise a failed check is simply asked again.
+                response = response with { Actions = [.. response.Actions.Where(a => a.Type != roll.Type)] };
                 planned.Add(roll);
                 AdventureActions.UseCheck(Adventure, progress, checkKey!);
             }
@@ -474,6 +487,11 @@ public sealed class GameEngine
             Log(new ActionRejected(types, new("Actions données avant le résultat : ignorées.", "Actions given before the result: ignored.")));
         }
         IReadOnlyList<GmAction> answerActions = [.. response.Actions.Except(deferred), .. decided, .. planned];
+        // Closing the adventure's quest in its final scene, once the player has acted there (not when presenting it), concludes
+        // the adventure, even when the "scene" field forgot it.
+        bool questClosed = Adventure?.Quest is { } adventureQuest && Session.Adventure is { Completed: false } current
+            && Adventure.FindScene(current.SceneId)!.IsFinal && Scene.Transcript.Any(e => e.Role == TranscriptRole.Player)
+            && answerActions.Any(a => WorldActions.ClosesQuest(a, adventureQuest.Title[Language]));
         foreach (var action in answerActions)
         {
             if (action.Type is WorldActions.EndScene or WorldActions.EndChapter)
@@ -505,7 +523,7 @@ public sealed class GameEngine
                         systemApplied = true;
                         systemNotes.Add(applied.Note[Language]);
                     }
-                    Log(new ActionApplied(action.Type, applied.Note));
+                    Log(new ActionApplied(action.Type, applied.Note) { Action = action });
                     break;
                 case GmRollRequired roll:
                     Session.PendingRolls.Add(new PendingRoll(action, roll.Description));
@@ -585,7 +603,7 @@ public sealed class GameEngine
             return;
         }
 
-        if (change is { End: true })
+        if (change is { End: true } || questClosed && end is null)
         {
             await ConcludeAdventureAsync(outputs, followUp, rewardsGiven: systemApplied, cancellationToken);
             return;
@@ -611,6 +629,8 @@ public sealed class GameEngine
     {
         var progress = Session.Adventure!;
         var current = Adventure!.FindScene(progress.SceneId)!;
+        if (_options.CheckSceneRewards && current.Rewards is not null && !current.IsFinal)
+            await ApplyMissingRewardsAsync(outputs, current, cancellationToken);
         await EndSceneAsync(outputs, end?.GetText("title") ?? current.Title[Language], end?.Type == WorldActions.EndChapter, cancellationToken);
 
         progress.SceneId = next.Id;
@@ -629,6 +649,99 @@ public sealed class GameEngine
     }
 
     /// <summary>
+    /// Before leaving an adventure scene with planned rewards: a short call where the GM applies the rewards earned there and
+    /// still missing (rule-system actions only, applied when valid; its narration is not shown).
+    /// </summary>
+    private async Task ApplyMissingRewardsAsync(TurnOutputs outputs, AdventureScene scene, CancellationToken cancellationToken)
+    {
+        var rewards = _actions.Where(a => !WorldActions.Types.Contains(a.Type) && !_plannedTypes.Contains(a.Type) && !a.Declared).ToList();
+        if (rewards.Count == 0)
+            return;
+        Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, AdventureActions.RewardsCheck(scene, Language, GainedInScene())));
+        var messages = BuildMessages(reminder: "");
+        for (int attempt = 1; attempt <= _options.MaxCorrections + 1; attempt++)
+        {
+            var request = new LlmRequest(messages)
+            {
+                JsonSchema = GmResponse.ActionsSchema(rewards),
+                Temperature = _options.GmTemperature,
+                MaxTokens = _options.GmMaxTokens,
+                StableSystemPrefix = GmPrompts.StablePrefixLength(messages[0].Content, Language),
+            };
+            var content = await CompleteGmAsync(request, cancellationToken);
+            Observer?.NarrationDiscarded();
+            List<string> errors;
+            if (GmResponse.TryParse(content, out var parsed, out var parseError))
+            {
+                // Small models grant again what the list says was given: an action identical to one of the scene's is dropped.
+                var given = Scene.Transcript.Where(e => e.Role == TranscriptRole.GameMaster)
+                    .SelectMany(e => GmResponse.TryParse(e.Content, out var answer, out _) ? answer.Actions : [])
+                    .Select(SameAction).ToHashSet(StringComparer.Ordinal);
+                var actions = parsed.Actions.Where(a => rewards.Any(r => r.Type == a.Type) && !given.Contains(SameAction(a)) && RepeatedReward(a) is null).ToList();
+                errors = ValidateAll(actions);
+                if (errors.Count == 0)
+                {
+                    var notes = new List<string>();
+                    foreach (var action in actions)
+                        if (Character.Apply(action) is GmActionApplied applied && applied.Note != LocalizedText.Empty)
+                        {
+                            outputs.Add(new GameOutput(GameOutputKind.Note, applied.Note));
+                            notes.Add((applied.GmReport ?? applied.Note)[Language]);
+                            Log(new ActionApplied(action.Type, applied.Note) { Action = action });
+                        }
+                    Sync();
+                    Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.GameMaster, (parsed with { Narration = "", Actions = actions }).ToJson()));
+                    if (notes.Count > 0)
+                        Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, GmPrompts.Results(Language, notes)));
+                    return;
+                }
+            }
+            else
+                errors = [Language.Pick("format invalide (", "invalid format (") + parseError + ")"];
+            Log(new GmAnswerRejected(attempt, errors, content));
+            messages = [.. messages, LlmMessage.Assistant(content), LlmMessage.User(GmPrompts.Correction(Language, errors))];
+        }
+    }
+
+    /// <summary>
+    /// During an adventure, a rule-system action with a reason (a reward: "+300 XP, captives freed") identical to one already
+    /// applied in this adventure: small models grant it again when the story moves on. Returns the error for the GM.
+    /// </summary>
+    private string? RepeatedReward(GmAction action)
+    {
+        if (Adventure is null || WorldActions.Types.Contains(action.Type) || action.GetText("reason") is not { } reason)
+            return null;
+        int from = Session.Log.FindLastIndex(e => e is AdventureStarted) + 1;
+        var same = SameAction(action);
+        if (!Session.Log.Skip(from).OfType<ActionApplied>().Any(a => a.Action is { } done && SameAction(done) == same))
+            return null;
+        return Language.Pick($"{action.Type} « {reason} » a déjà été appliqué dans cette aventure : retire cette action.",
+            $"{action.Type} \"{reason}\" was already applied in this adventure: remove this action.");
+    }
+
+    /// <summary>An action's type and arguments, texts normalized: equal for the same action written twice.</summary>
+    private static string SameAction(GmAction action) =>
+        action.Type + ":" + (action.Arguments.ValueKind == JsonValueKind.Object
+            ? string.Join("|", action.Arguments.EnumerateObject().OrderBy(p => p.Name, StringComparer.Ordinal)
+                .Select(p => p.Name + "=" + (p.Value.ValueKind == JsonValueKind.String ? TextKeys.Normalize(p.Value.GetString()!) : p.Value.GetRawText())))
+            : action.Arguments.GetRawText());
+
+    /// <summary>
+    /// What the rule system granted or took (XP, money, items…) since the current adventure scene started, and whether a fight
+    /// took place there: shown to the GM with the scene's planned rewards when the character leaves it.
+    /// </summary>
+    private IReadOnlyList<string> GainedInScene()
+    {
+        int from = Session.Log.FindLastIndex(e => e is AdventureSceneStarted or AdventureStarted) + 1;
+        var events = Session.Log.Skip(from).ToList();
+        var gained = events.OfType<ActionApplied>().Where(a => !WorldActions.Types.Contains(a.Type))
+            .Select(a => a.Note[Language].Replace('\n', ' ').TrimEnd('.')).ToList();
+        if (events.OfType<EncounterEnded>().Any())
+            gained.Add(Language.Pick("un combat (ses PX sont donnés par le moteur)", "a fight (its XP are granted by the engine)"));
+        return gained;
+    }
+
+    /// <summary>
     /// The GM concluded the adventure ("scene" field): the adventure is complete, the GM applies the earned rewards and
     /// narrates an epilogue, then the chapter ends.
     /// </summary>
@@ -643,7 +756,7 @@ public sealed class GameEngine
             await NarrateOnlyAsync(outputs, AdventureActions.Epilogue(Language), cancellationToken);
         else
         {
-            scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, AdventureActions.Ending(final, Language)));
+            scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, AdventureActions.Ending(final, Language, GainedInScene())));
             if (followUp < _options.MaxFollowUps)
                 await GmStepAsync(outputs, followUp + 1, cancellationToken);
         }
@@ -732,6 +845,8 @@ public sealed class GameEngine
             List<string> errors;
             if (GmResponse.TryParse(lastContent, out var parsed, out var parseError))
             {
+                if (!narrationOnly && Adventure is not null)
+                    parsed = AdventureActions.AdoptPlannedFight(parsed, Adventure, Session.Adventure!, _rules, _actions, Language, Session.World);
                 if (narrationOnly && parsed.Actions.Count > 0)
                 {
                     // Not worth a correction: the narration is kept, the actions are ignored.
@@ -742,6 +857,7 @@ public sealed class GameEngine
                 }
                 lastParsed = parsed;
                 errors = ValidateAll(parsed.Actions);
+                errors.AddRange(parsed.Actions.Select(RepeatedReward).OfType<string>());
                 if (!narrationOnly && Adventure is not null && AdventureActions.Resolve(parsed.Scene, Adventure, Session.Adventure!).Error is { } sceneError)
                     errors.Add(sceneError[Language]);
                 if (!narrationOnly && Adventure is not null && AdventureActions.PlannedRoll(parsed.Check, Adventure, Session.Adventure!, _actions, Language).Error is { } checkError)
@@ -932,6 +1048,9 @@ public sealed class GameEngine
     private async Task EndSceneAsync(TurnOutputs outputs, string? title, bool endChapter, CancellationToken cancellationToken)
     {
         var scene = Scene;
+        // Without a title (a scene grown too long): the written adventure's current scene names it, else its number.
+        if (string.IsNullOrWhiteSpace(title) && Adventure is not null && Session.Adventure is { Completed: false } progress)
+            title = Adventure.FindScene(progress.SceneId)?.Title[Language];
         scene.Title = string.IsNullOrWhiteSpace(title) ? Language.Pick($"Scène {scene.Number}", $"Scene {scene.Number}") : title.Trim();
         scene.Summary = await SummarizeAsync(GmPrompts.SceneToSummarize(Language, scene, Character.Name), cancellationToken);
         Log(new SceneEnded(scene.Number, scene.Title, scene.Summary));

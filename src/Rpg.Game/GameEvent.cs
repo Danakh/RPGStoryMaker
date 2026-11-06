@@ -40,7 +40,11 @@ public sealed record GmNarrated(string Narration) : GameEvent;
 /// <summary>A GM answer that failed parsing or validation and was sent back for correction (or dropped).</summary>
 public sealed record GmAnswerRejected(int Attempt, IReadOnlyList<string> Errors, string Content) : GameEvent;
 
-public sealed record ActionApplied(string Type, LocalizedText Note) : GameEvent;
+public sealed record ActionApplied(string Type, LocalizedText Note) : GameEvent
+{
+    /// <summary>The action itself (absent from older saves): lets the engine spot the same reward granted twice.</summary>
+    public Rules.GmAction? Action { get; init; }
+}
 
 public sealed record ActionRejected(string Type, LocalizedText Reason) : GameEvent;
 
