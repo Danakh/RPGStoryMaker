@@ -1,0 +1,34 @@
+@inherits LocalizedComponent
+
+@* Top of a library page: back to the list, tags, spoilers switch, edit link for the player's content. *@
+<div class="library-toolbar">
+    <a href="@LibraryHref">← @T("Bibliothèque", "Library")</a>
+    <span class="tags">
+        @if (Own)
+        {
+            <span class="tag">@T("à vous", "yours")</span>
+        }
+        @if (Language is not null)
+        {
+            <span class="tag">@Language</span>
+        }
+    </span>
+    <span class="library-actions">
+        <label title="@T("Secrets du MJ, contexte caché, scènes des aventures", "The GM's secrets, hidden background, adventure scenes")">
+            <input type="checkbox" checked="@Spoilers" @onchange="() => OnToggle.InvokeAsync()" /> @T("Révéler les secrets (MJ)", "Reveal secrets (GM)")
+        </label>
+        @if (Own)
+        {
+            <a class="button secondary" href="@EditHref">@T("Éditer", "Edit")</a>
+        }
+    </span>
+</div>
+
+@code {
+    [Parameter] public string LibraryHref { get; set; } = "library";
+    [Parameter] public string EditHref { get; set; } = "";
+    [Parameter] public bool Own { get; set; }
+    [Parameter] public string? Language { get; set; }
+    [Parameter] public bool Spoilers { get; set; }
+    [Parameter] public EventCallback OnToggle { get; set; }
+}

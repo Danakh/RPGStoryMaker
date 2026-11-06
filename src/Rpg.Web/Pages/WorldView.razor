@@ -1,0 +1,51 @@
+@page "/library/{SystemId}/world/{Id}"
+@inherits LibraryPage<WorldDetailDto>
+
+<PageTitle>RPG Solo — @(View?.Title ?? T("Monde", "World"))</PageTitle>
+
+@if (Error is not null)
+{
+    <p><a href="@LibraryLink">← @T("Bibliothèque", "Library")</a></p>
+    <p class="error">@Error</p>
+}
+else if (View is not { } world)
+{
+    <p class="muted">@T("Chargement…", "Loading…")</p>
+}
+else
+{
+    <LibraryToolbar LibraryHref="@LibraryLink" EditHref="@EditLink" Own="world.Own" Language="@world.Language" Spoilers="Spoilers" OnToggle="ToggleSpoilers" />
+    <div class="library-page">
+        <section class="panel library-section">
+            <h1>@world.Title <span class="tag">@T("Monde", "World")</span></h1>
+            <p class="lead">@world.Summary</p>
+            <p class="prose">@world.Description</p>
+            @if (world.Campaigns.Count > 0)
+            {
+                <p>@T("Campagnes", "Campaigns")@Colon
+                    @for (var i = 0; i < world.Campaigns.Count; i++)
+                    {
+                        var campaign = world.Campaigns[i];
+                        @(i > 0 ? ", " : "")<a href="@Link("campaign", campaign.Id)">@(campaign.Title ?? campaign.Id)</a>
+                    }
+                </p>
+            }
+            @if (world.Adventures.Count > 0)
+            {
+                <p>@T("Aventures écrites pour ce monde", "Adventures written for this world")@Colon
+                    @for (var i = 0; i < world.Adventures.Count; i++)
+                    {
+                        var adventure = world.Adventures[i];
+                        @(i > 0 ? ", " : "")<a href="@Link("adventure", adventure.Id)">@(adventure.Title ?? adventure.Id)</a>
+                    }
+                </p>
+            }
+        </section>
+        <SettingEntities Locations="world.Locations" Factions="world.Factions" Npcs="world.Npcs" Facts="world.Facts"
+                         PlaceHref="@(id => Anchor("place-" + id))" NpcHref="@(id => Anchor("npc-" + id))" FactionHref="@(id => Anchor("faction-" + id))" />
+    </div>
+}
+
+@code {
+    protected override string Kind => "world";
+}

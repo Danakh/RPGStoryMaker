@@ -1,0 +1,120 @@
+using Rpg.Contracts;
+using Rpg.Game.Adventures;
+using Rpg.Game.GameMaster;
+using Rpg.Game.Rules;
+using Rpg.Game.Settings;
+using Rpg.Game.World;
+using Rpg.Localization;
+
+namespace Rpg.Server;
+
+/// <summary>
+/// Detailed views of worlds, campaigns and adventures for the library pages. Built from the content definitions only,
+/// whatever stores them (<see cref="SettingLibrary"/> reads the system's content and the player's files today): another
+/// storage only has to provide the same definitions. Secrets for the GM (and the scenes of adventures) are left out
+/// unless <c>spoilers</c> is set.
+/// </summary>
+public static class ContentViews
+{
+    public static WorldDetailDto World(SettingLibrary library, IGameRules rules, string id, Language l, bool spoilers)
+    {
+        var world = library.FindWorld(id);
+        var setting = new ResolvedSetting(world, null);
+        return new WorldDetailDto(world.Id, world.Title[l], world.Summary[l], world.Language?.Code(), IsOwn(library, ContentKind.World, world.Id),
+            world.Description[l],
+            [.. world.Locations.Select(x => Location(x, setting, l, spoilers))],
+            [.. world.Factions.Select(x => Faction(x, l, spoilers))],
+            [.. world.Npcs.Select(x => Npc(x, setting, rules, l, spoilers))],
+            [.. world.Facts.Select(f => f[l])],
+            [.. library.Campaigns.Where(c => c.World == world.Id).Select(c => new ContentRefDto(c.Id, c.Title[l]))],
+            [.. library.Adventures.Where(a => a.World == world.Id).Select(a => new ContentRefDto(a.Id, a.Title[l]))]);
+    }
+
+    public static CampaignDetailDto Campaign(SettingLibrary library, IGameRules rules, string id, Language l, bool spoilers)
+    {
+        var campaign = library.FindCampaign(id);
+        var world = library.Worlds.FirstOrDefault(w => w.Id == campaign.World);
+        var setting = world is null ? null : new ResolvedSetting(world, campaign);
+        var worldIds = world is null
+            ? []
+            : world.Locations.Select(x => x.Id).Concat(world.Factions.Select(x => x.Id)).Concat(world.Npcs.Select(x => x.Id)).ToHashSet();
+        var own = campaign.Locations.Select(x => x.Id).Concat(campaign.Factions.Select(x => x.Id)).Concat(campaign.Npcs.Select(x => x.Id));
+        return new CampaignDetailDto(campaign.Id, campaign.Title[l], campaign.Summary[l], campaign.Language?.Code(), IsOwn(library, ContentKind.Campaign, campaign.Id),
+            new ContentRefDto(campaign.World, world?.Title[l]), campaign.Level,
+            campaign.Hook?[l], spoilers ? campaign.Background?[l] : null,
+            campaign.Start is { } start ? new ContentRefDto(start, setting?.FindLocation(start)?.Name[l]) : null,
+            [.. campaign.Locations.Select(x => Location(x, setting, l, spoilers))],
+            [.. campaign.Factions.Select(x => Faction(x, l, spoilers))],
+            [.. campaign.Npcs.Select(x => Npc(x, setting, rules, l, spoilers))],
+            [.. campaign.Facts.Select(f => f[l])],
+            [.. own.Where(worldIds.Contains)],
+            [.. campaign.Adventures.Select(a => new ContentRefDto(a, library.Adventures.FirstOrDefault(x => x.Id == a)?.Title[l]))]);
+    }
+
+    public static AdventureDetailDto Adventure(SettingLibrary library, IGameRules rules, string id, Language l, bool spoilers)
+    {
+        var written = library.FindAdventure(id);
+        var world = written.World is { } worldId ? library.Worlds.FirstOrDefault(w => w.Id == worldId) : null;
+        var setting = world is null ? null : new ResolvedSetting(world, null);
+        // Bound to its world: scenes get the world's places, and the world's NPCs they refer to are listed.
+        var adventure = written.Bind(setting);
+        return new AdventureDetailDto(adventure.Id, adventure.Title[l], adventure.Summary[l], adventure.Language?.Code(), IsOwn(library, ContentKind.Adventure, adventure.Id),
+            adventure.World is { } w ? new ContentRefDto(w, world?.Title[l]) : null, adventure.Level, adventure.Scenes.Count,
+            spoilers ? adventure.Hook[l] : null, spoilers ? adventure.Background[l] : null,
+            adventure.Quest is { } quest ? new QuestViewDto(quest.Title[l], quest.Goal[l]) : null,
+            spoilers ? [.. adventure.Npcs.Select(n => new AdventureNpcViewDto(n.Id, n.Name[l], n.Description[l], WorldActions.Label(n.Attitude)[l], n.Secret?[l], n.FromWorld))] : [],
+            spoilers ? [.. adventure.Scenes.Select(s => Scene(adventure, s, rules, l))] : [],
+            [.. library.Campaigns.Where(c => c.Adventures.Contains(adventure.Id)).Select(c => new ContentRefDto(c.Id, c.Title[l]))]);
+    }
+
+    private static bool IsOwn(SettingLibrary library, ContentKind kind, string id) => library.PlayerContent.Any(c => c.Kind == kind && c.Id == id);
+
+    private static LocationViewDto Location(SettingLocation location, ResolvedSetting? setting, Language l, bool spoilers) =>
+        new(location.Id, location.Name[l], location.Description[l], KindLabel(location.Kind)[l],
+            location.Parent is { } parent ? PlaceRef(parent, setting, l) : null,
+            [.. location.Links.Select(link => new LinkViewDto(PlaceRef(link.To, setting, l), link.Travel[l]))],
+            spoilers ? location.Secret?[l] : null);
+
+    private static FactionViewDto Faction(SettingFaction faction, Language l, bool spoilers) =>
+        new(faction.Id, faction.Name[l], faction.Description[l], spoilers ? faction.Secret?[l] : null);
+
+    private static NpcViewDto Npc(SettingNpc npc, ResolvedSetting? setting, IGameRules rules, Language l, bool spoilers) =>
+        new(npc.Id, npc.Name[l], npc.Description[l], WorldActions.Label(npc.Attitude)[l], WorldActions.Label(npc.Status)[l], npc.Status == NpcStatus.Alive,
+            npc.Location is { } location ? PlaceRef(location, setting, l) : null,
+            [.. npc.Factions.Select(f => new ContentRefDto(f, setting?.Factions.FirstOrDefault(x => x.Id == f)?.Name[l]))],
+            npc.Creature is { } creature ? rules.DescribeCreature(creature)[l] : null,
+            [.. npc.Relations.Select(r => new RelationViewDto(new ContentRefDto(r.Npc, setting?.FindNpc(r.Npc)?.Name[l]), r.Relation[l]))],
+            spoilers ? npc.Secret?[l] : null);
+
+    private static ContentRefDto PlaceRef(string id, ResolvedSetting? setting, Language l) => new(id, setting?.FindLocation(id)?.Name[l]);
+
+    private static SceneViewDto Scene(Adventure adventure, AdventureScene scene, IGameRules rules, Language l) =>
+        new(scene.Id, scene.Title[l], scene.Goal[l], scene.Notes[l], scene.Place, scene.Location?.Name[l], scene.Location?.Description[l],
+            [.. scene.Npcs.Select(n => new ContentRefDto(n, adventure.FindNpc(n)?.Name[l]))],
+            [.. scene.Checks.Select(c => new CheckViewDto(c.Action[l], c.Check[l], c.Success?[l], c.Failure?[l], c.Roll is not null, c.Distance))],
+            [.. scene.Clues.Select(c => c[l])],
+            [.. scene.Encounters.Select(e => new EncounterViewDto(e.Label[l], e.Description[l], [.. e.Foes.Select(f => Foe(adventure, f, rules, l))]))],
+            scene.Rewards?[l],
+            [.. scene.Exits.Select(e => new ExitViewDto(new ContentRefDto(e.Scene, adventure.FindScene(e.Scene)?.Title[l]), e.When[l]))]);
+
+    private static string Foe(Adventure adventure, AdventureFoe foe, IGameRules rules, Language l)
+    {
+        var text = $"{foe.Count} × {rules.DescribeCreature(foe.Creature)[l]}";
+        if (foe.Npc is { } npc)
+            text += $" — {adventure.FindNpc(npc)?.Name[l] ?? npc}";
+        if (foe.Distance is { } distance)
+            text += l.Pick($", distance : {distance}", $", distance: {distance}");
+        return text;
+    }
+
+    private static LocalizedText KindLabel(LocationKind kind) => kind switch
+    {
+        LocationKind.Region => new("Région", "Region"),
+        LocationKind.Settlement => new("Localité", "Settlement"),
+        LocationKind.District => new("Quartier", "District"),
+        LocationKind.Building => new("Bâtiment", "Building"),
+        LocationKind.Route => new("Route", "Route"),
+        LocationKind.Site => new("Site", "Site"),
+        _ => new("Lieu", "Place"),
+    };
+}

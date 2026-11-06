@@ -1,0 +1,73 @@
+@page "/library/{SystemId}/campaign/{Id}"
+@inherits LibraryPage<CampaignDetailDto>
+
+<PageTitle>RPG Solo — @(View?.Title ?? T("Campagne", "Campaign"))</PageTitle>
+
+@if (Error is not null)
+{
+    <p><a href="@LibraryLink">← @T("Bibliothèque", "Library")</a></p>
+    <p class="error">@Error</p>
+}
+else if (View is not { } campaign)
+{
+    <p class="muted">@T("Chargement…", "Loading…")</p>
+}
+else
+{
+    <LibraryToolbar LibraryHref="@LibraryLink" EditHref="@EditLink" Own="campaign.Own" Language="@campaign.Language" Spoilers="Spoilers" OnToggle="ToggleSpoilers" />
+    <div class="library-page">
+        <section class="panel library-section">
+            <h1>@campaign.Title <span class="tag">@T("Campagne", "Campaign")</span></h1>
+            <p class="lead">@campaign.Summary</p>
+            <p>
+                @T("Monde", "World")@Colon <a href="@Link("world", campaign.World.Id)">@(campaign.World.Title ?? campaign.World.Id)</a>
+                — @T($"niveau {campaign.Level}", $"level {campaign.Level}")
+                @if (campaign.Start is { } start)
+                {
+                    <span> — @T("départ", "start")@Colon <a href="@PlaceHref(start.Id)">@(start.Title ?? start.Id)</a></span>
+                }
+            </p>
+            @if (campaign.Hook is not null)
+            {
+                <h3>@T("Accroche", "Hook")</h3>
+                <p class="prose">@campaign.Hook</p>
+            }
+            @if (campaign.Background is not null)
+            {
+                <h3>@T("Contexte caché", "Hidden background")</h3>
+                <p class="secret prose">🔒 @campaign.Background</p>
+            }
+            <h3>@T("Aventures, dans l’ordre", "Adventures, in order")</h3>
+            @if (campaign.Adventures.Count == 0)
+            {
+                <p class="muted">@T("Aucune : jeu libre dans le monde.", "None: free play in the world.")</p>
+            }
+            else
+            {
+                <ol>
+                    @foreach (var adventure in campaign.Adventures)
+                    {
+                        <li><a href="@Link("adventure", adventure.Id)">@(adventure.Title ?? adventure.Id)</a></li>
+                    }
+                </ol>
+            }
+        </section>
+        @if (campaign.Locations.Count + campaign.Factions.Count + campaign.Npcs.Count + campaign.Facts.Count > 0)
+        {
+            <p class="muted">@T("Ce que la campagne ajoute au monde ou y change :", "What the campaign adds to the world or changes in it:")</p>
+        }
+        <SettingEntities Locations="campaign.Locations" Factions="campaign.Factions" Npcs="campaign.Npcs" Facts="campaign.Facts" Replaces="campaign.Replaces"
+                         PlaceHref="PlaceHref" NpcHref="NpcHref" FactionHref="FactionHref" />
+    </div>
+}
+
+@code {
+    protected override string Kind => "campaign";
+
+    // The campaign's own entities are on this page, the others on its world's page.
+    private string PlaceHref(string id) => View!.Locations.Any(l => l.Id == id) ? Anchor("place-" + id) : Link("world", View.World.Id, "place-" + id);
+
+    private string NpcHref(string id) => View!.Npcs.Any(n => n.Id == id) ? Anchor("npc-" + id) : Link("world", View.World.Id, "npc-" + id);
+
+    private string FactionHref(string id) => View!.Factions.Any(f => f.Id == id) ? Anchor("faction-" + id) : Link("world", View.World.Id, "faction-" + id);
+}

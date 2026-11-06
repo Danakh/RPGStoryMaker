@@ -1,0 +1,159 @@
+@inherits LocalizedComponent
+
+@* Places, factions, NPCs and canon facts of a world or a campaign. Links come from the page (anchors here, or in the world's page). *@
+@if (Locations.Count > 0)
+{
+    <section class="panel library-section">
+        <h2>@T($"Lieux ({Locations.Count})", $"Places ({Locations.Count})")</h2>
+        @foreach (var location in Ordered())
+        {
+            <article class="entity" id="place-@location.Id" style="margin-left: @(Depth(location) * 20)px">
+                <h3>@location.Name <span class="tag">@location.Kind</span> @ReplacedTag(location.Id)</h3>
+                <p>@location.Description</p>
+                @if (location.Parent is { } parent)
+                {
+                    <p class="muted small">@T("Dans", "In")@Colon <a href="@PlaceHref(parent.Id)">@Name(parent)</a></p>
+                }
+                @if (location.Links.Count > 0)
+                {
+                    <p class="muted small">
+                        @T("Accès", "Ways")@Colon
+                        @for (var i = 0; i < location.Links.Count; i++)
+                        {
+                            var link = location.Links[i];
+                            @(i > 0 ? " · " : "")<a href="@PlaceHref(link.To.Id)">@Name(link.To)</a>@(string.IsNullOrWhiteSpace(link.Travel) ? "" : $" ({link.Travel})")
+                        }
+                    </p>
+                }
+                @Secret(location.Secret)
+            </article>
+        }
+    </section>
+}
+@if (Factions.Count > 0)
+{
+    <section class="panel library-section">
+        <h2>@T($"Factions ({Factions.Count})", $"Factions ({Factions.Count})")</h2>
+        @foreach (var faction in Factions)
+        {
+            <article class="entity" id="faction-@faction.Id">
+                <h3>@faction.Name @ReplacedTag(faction.Id)</h3>
+                <p>@faction.Description</p>
+                @Secret(faction.Secret)
+            </article>
+        }
+    </section>
+}
+@if (Npcs.Count > 0)
+{
+    <section class="panel library-section">
+        <h2>@T($"Personnages ({Npcs.Count})", $"Characters ({Npcs.Count})")</h2>
+        @foreach (var npc in Npcs)
+        {
+            <article class="entity" id="npc-@npc.Id">
+                <h3>
+                    @npc.Name <span class="tag">@npc.Attitude</span>
+                    @if (!npc.Alive)
+                    {
+                        <span class="tag dark">@npc.Status</span>
+                    }
+                    @ReplacedTag(npc.Id)
+                </h3>
+                <p>@npc.Description</p>
+                <p class="muted small">
+                    @if (npc.Location is { } location)
+                    {
+                        <span>@T("Où", "Where")@Colon <a href="@PlaceHref(location.Id)">@Name(location)</a>. </span>
+                    }
+                    @if (npc.Factions.Count > 0)
+                    {
+                        <span>
+                            @T("Factions", "Factions")@Colon
+                            @for (var i = 0; i < npc.Factions.Count; i++)
+                            {
+                                var faction = npc.Factions[i];
+                                @(i > 0 ? ", " : "")<a href="@FactionHref(faction.Id)">@Name(faction)</a>
+                            }.
+                        </span>
+                    }
+                    @if (npc.Creature is not null)
+                    {
+                        <span>@T("Statistiques", "Statistics")@Colon @npc.Creature.</span>
+                    }
+                </p>
+                @if (npc.Relations.Count > 0)
+                {
+                    <ul class="small">
+                        @foreach (var relation in npc.Relations)
+                        {
+                            <li><a href="@NpcHref(relation.Npc.Id)">@Name(relation.Npc)</a>@Colon @relation.Relation</li>
+                        }
+                    </ul>
+                }
+                @Secret(npc.Secret)
+            </article>
+        }
+    </section>
+}
+@if (Facts.Count > 0)
+{
+    <section class="panel library-section">
+        <h2>@T("Faits établis", "Canon facts")</h2>
+        <ul>
+            @foreach (var fact in Facts)
+            {
+                <li>@fact</li>
+            }
+        </ul>
+    </section>
+}
+
+@code {
+    [Parameter] public IReadOnlyList<LocationViewDto> Locations { get; set; } = [];
+    [Parameter] public IReadOnlyList<FactionViewDto> Factions { get; set; } = [];
+    [Parameter] public IReadOnlyList<NpcViewDto> Npcs { get; set; } = [];
+    [Parameter] public IReadOnlyList<string> Facts { get; set; } = [];
+    /// <summary>Ids of the world's entities a campaign replaces.</summary>
+    [Parameter] public IReadOnlyCollection<string> Replaces { get; set; } = [];
+    [Parameter] public Func<string, string> PlaceHref { get; set; } = _ => "";
+    [Parameter] public Func<string, string> NpcHref { get; set; } = _ => "";
+    [Parameter] public Func<string, string> FactionHref { get; set; } = _ => "";
+
+    private static string Name(ContentRefDto reference) => reference.Title ?? reference.Id;
+
+    /// <summary>Places under their parent (depth-first), in the content's order; places whose parent is not listed here are roots.</summary>
+    private List<LocationViewDto> Ordered()
+    {
+        var ids = Locations.Select(l => l.Id).ToHashSet();
+        var ordered = new List<LocationViewDto>();
+        var seen = new HashSet<string>();
+        void Walk(LocationViewDto location)
+        {
+            if (!seen.Add(location.Id))
+                return;
+            ordered.Add(location);
+            foreach (var child in Locations.Where(l => l.Parent?.Id == location.Id))
+                Walk(child);
+        }
+        foreach (var root in Locations.Where(l => l.Parent is null || !ids.Contains(l.Parent.Id)))
+            Walk(root);
+        // Places caught in a parent cycle are never reached from a root: keep them anyway.
+        foreach (var rest in Locations)
+            Walk(rest);
+        return ordered;
+    }
+
+    private int Depth(LocationViewDto location)
+    {
+        var depth = 0;
+        var seen = new HashSet<string> { location.Id };
+        for (var parent = Locations.FirstOrDefault(l => l.Id == location.Parent?.Id); parent is not null && seen.Add(parent.Id);
+             parent = Locations.FirstOrDefault(l => l.Id == parent.Parent?.Id))
+            depth++;
+        return Math.Min(depth, 4);
+    }
+
+    private RenderFragment ReplacedTag(string id) => @<text>@if (Replaces.Contains(id)) { <span class="tag">@T("remplace celui du monde", "replaces the world's")</span> }</text>;
+
+    private RenderFragment Secret(string? secret) => @<text>@if (!string.IsNullOrWhiteSpace(secret)) { <p class="secret">🔒 @secret</p> }</text>;
+}

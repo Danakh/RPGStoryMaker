@@ -1,0 +1,212 @@
+@page "/library/{SystemId}/adventure/{Id}"
+@inherits LibraryPage<AdventureDetailDto>
+
+<PageTitle>RPG Solo — @(View?.Title ?? T("Aventure", "Adventure"))</PageTitle>
+
+@if (Error is not null)
+{
+    <p><a href="@LibraryLink">← @T("Bibliothèque", "Library")</a></p>
+    <p class="error">@Error</p>
+}
+else if (View is not { } adventure)
+{
+    <p class="muted">@T("Chargement…", "Loading…")</p>
+}
+else
+{
+    <LibraryToolbar LibraryHref="@LibraryLink" EditHref="@EditLink" Own="adventure.Own" Language="@adventure.Language" Spoilers="Spoilers" OnToggle="ToggleSpoilers" />
+    <div class="library-page">
+        <section class="panel library-section">
+            <h1>@adventure.Title <span class="tag">@T("Aventure", "Adventure")</span></h1>
+            <p class="lead">@adventure.Summary</p>
+            <p>
+                @T($"Niveau {adventure.Level} — {adventure.SceneCount} scènes", $"Level {adventure.Level} — {adventure.SceneCount} scenes")
+                @if (adventure.World is { } world)
+                {
+                    <span> — @T("monde", "world")@Colon <a href="@Link("world", world.Id)">@(world.Title ?? world.Id)</a></span>
+                }
+            </p>
+            @if (adventure.Campaigns.Count > 0)
+            {
+                <p>@T("Dans les campagnes", "In the campaigns")@Colon
+                    @for (var i = 0; i < adventure.Campaigns.Count; i++)
+                    {
+                        var campaign = adventure.Campaigns[i];
+                        @(i > 0 ? ", " : "")<a href="@Link("campaign", campaign.Id)">@(campaign.Title ?? campaign.Id)</a>
+                    }
+                </p>
+            }
+            @if (adventure.Quest is { } quest)
+            {
+                <p>@T("Quête", "Quest")@Colon <strong>@quest.Title</strong> — @quest.Goal</p>
+            }
+            @if (!Spoilers)
+            {
+                <p class="muted">@T("L’accroche, le contexte, les PNJ et les scènes sont des secrets du MJ : cochez « Révéler les secrets » pour les lire.",
+                                    "The hook, background, NPCs and scenes are the GM's secrets: tick \"Reveal secrets\" to read them.")</p>
+            }
+            @if (adventure.Hook is not null)
+            {
+                <h3>@T("Accroche", "Hook")</h3>
+                <p class="prose">@adventure.Hook</p>
+            }
+            @if (adventure.Background is not null)
+            {
+                <h3>@T("Contexte caché", "Hidden background")</h3>
+                <p class="secret prose">🔒 @adventure.Background</p>
+            }
+        </section>
+
+        @if (adventure.Npcs.Count > 0)
+        {
+            <section class="panel library-section">
+                <h2>@T($"Personnages ({adventure.Npcs.Count})", $"Characters ({adventure.Npcs.Count})")</h2>
+                @foreach (var npc in adventure.Npcs)
+                {
+                    <article class="entity" id="npc-@npc.Id">
+                        <h3>
+                            @npc.Name <span class="tag">@npc.Attitude</span>
+                            @if (npc.FromWorld && adventure.World is { } npcWorld)
+                            {
+                                <a class="tag" href="@Link("world", npcWorld.Id, "npc-" + npc.Id)">@T("du monde", "from the world")</a>
+                            }
+                        </h3>
+                        <p>@npc.Description</p>
+                        @Secret(npc.Secret)
+                    </article>
+                }
+            </section>
+        }
+
+        @if (adventure.Scenes.Count > 0)
+        {
+            <section class="panel library-section">
+                <h2>@T("Scènes", "Scenes")</h2>
+                @for (var index = 0; index < adventure.Scenes.Count; index++)
+                {
+                    var scene = adventure.Scenes[index];
+                    <article class="entity scene" id="scene-@scene.Id">
+                        <h3>
+                            @(index + 1). @scene.Title
+                            @if (index == 0)
+                            {
+                                <span class="tag">@T("début", "start")</span>
+                            }
+                            @if (scene.Exits.Count == 0)
+                            {
+                                <span class="tag dark">@T("fin", "end")</span>
+                            }
+                        </h3>
+                        <p><strong>@T("Objectif", "Goal")@Colon</strong> @scene.Goal</p>
+                        @if (scene.PlaceName is not null)
+                        {
+                            <p>
+                                <strong>@T("Lieu", "Place")@Colon</strong>@(" ")
+                                @if (scene.PlaceId is not null && adventure.World is { } placeWorld)
+                                {
+                                    <a href="@Link("world", placeWorld.Id, "place-" + scene.PlaceId)">@scene.PlaceName</a>
+                                }
+                                else
+                                {
+                                    @scene.PlaceName
+                                }
+                                @if (scene.PlaceDescription is not null)
+                                {
+                                    <span class="muted"> — @scene.PlaceDescription</span>
+                                }
+                            </p>
+                        }
+                        <p class="prose">@scene.Notes</p>
+                        @if (scene.Npcs.Count > 0)
+                        {
+                            <p>
+                                <strong>@T("PNJ", "NPCs")@Colon</strong>@(" ")
+                                @for (var i = 0; i < scene.Npcs.Count; i++)
+                                {
+                                    var npc = scene.Npcs[i];
+                                    @(i > 0 ? ", " : "")<a href="@Anchor("npc-" + npc.Id)">@(npc.Title ?? npc.Id)</a>
+                                }
+                            </p>
+                        }
+                        @if (scene.Checks.Count > 0)
+                        {
+                            <h4>@T("Tests prévus", "Planned checks")</h4>
+                            <ul>
+                                @foreach (var check in scene.Checks)
+                                {
+                                    <li>
+                                        <strong>@check.Action</strong> — @check.Check
+                                        @if (check.Planned)
+                                        {
+                                            <span class="tag" title="@T("Le moteur demande le jet lui-même", "The engine requests the roll itself")">@T("jet automatique", "automatic roll")</span>
+                                        }
+                                        @if (check.Distance is not null)
+                                        {
+                                            <span class="tag">@T("distance", "distance")@Colon @check.Distance</span>
+                                        }
+                                        @if (check.Success is not null)
+                                        {
+                                            <div class="small">✔ @check.Success</div>
+                                        }
+                                        @if (check.Failure is not null)
+                                        {
+                                            <div class="small">✘ @check.Failure</div>
+                                        }
+                                    </li>
+                                }
+                            </ul>
+                        }
+                        @if (scene.Clues.Count > 0)
+                        {
+                            <h4>@T("Indices", "Clues")</h4>
+                            <ul>
+                                @foreach (var clue in scene.Clues)
+                                {
+                                    <li>@clue</li>
+                                }
+                            </ul>
+                        }
+                        @if (scene.Encounters.Count > 0)
+                        {
+                            <h4>@T("Combats possibles", "Possible fights")</h4>
+                            <ul>
+                                @foreach (var encounter in scene.Encounters)
+                                {
+                                    <li>
+                                        <strong>@encounter.Name</strong>@(encounter.Description != encounter.Name ? $" — {encounter.Description}" : "")
+                                        <ul class="small">
+                                            @foreach (var foe in encounter.Foes)
+                                            {
+                                                <li>@foe</li>
+                                            }
+                                        </ul>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                        @if (scene.Rewards is not null)
+                        {
+                            <p><strong>@T("Récompenses", "Rewards")@Colon</strong> @scene.Rewards</p>
+                        }
+                        @if (scene.Exits.Count > 0)
+                        {
+                            <h4>@T("Suites", "Exits")</h4>
+                            <ul>
+                                @foreach (var exit in scene.Exits)
+                                {
+                                    <li><a href="@Anchor("scene-" + exit.Scene.Id)">@(exit.Scene.Title ?? exit.Scene.Id)</a> — @exit.When</li>
+                                }
+                            </ul>
+                        }
+                    </article>
+                }
+            </section>
+        }
+    </div>
+}
+
+@code {
+    protected override string Kind => "adventure";
+
+    private RenderFragment Secret(string? secret) => @<text>@if (!string.IsNullOrWhiteSpace(secret)) { <p class="secret">🔒 @secret</p> }</text>;
+}

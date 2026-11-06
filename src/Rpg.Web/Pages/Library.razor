@@ -1,0 +1,169 @@
+@page "/library"
+@inherits LocalizedComponent
+@inject ApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>RPG Solo — @T("Bibliothèque", "Library")</PageTitle>
+
+@if (_systems.Count > 1)
+{
+    <div class="field library-system">
+        <label for="system">@T("Système de règles", "Rule system")</label>
+        <select id="system" value="@_systemId" @onchange="OnSystemChanged">
+            @foreach (var system in _systems)
+            {
+                <option value="@system.Id">@system.Name</option>
+            }
+        </select>
+    </div>
+}
+@if (_error is not null)
+{
+    <p class="error">@_error</p>
+}
+
+<div class="panels">
+    <section class="panel">
+        <h2>@T("Mondes", "Worlds")</h2>
+        @if (_worlds is null)
+        {
+            <p class="muted">@T("Chargement…", "Loading…")</p>
+        }
+        else if (_worlds.Count == 0)
+        {
+            <p class="muted">@T("Aucun monde.", "No world.")</p>
+        }
+        else
+        {
+            <ul class="library-list">
+                @foreach (var world in _worlds)
+                {
+                    <li>
+                        <a href="@Link("world", world.Id)"><strong>@world.Title</strong></a> @Tags("world", world.Id, world.Language)
+                        <p class="muted">@world.Summary</p>
+                        <p class="muted small">@T($"{world.Locations} lieux, {world.Npcs} PNJ", $"{world.Locations} places, {world.Npcs} NPCs")</p>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+
+    <section class="panel">
+        <h2>@T("Campagnes", "Campaigns")</h2>
+        @if (_campaigns is null)
+        {
+            <p class="muted">@T("Chargement…", "Loading…")</p>
+        }
+        else if (_campaigns.Count == 0)
+        {
+            <p class="muted">@T("Aucune campagne.", "No campaign.")</p>
+        }
+        else
+        {
+            <ul class="library-list">
+                @foreach (var campaign in _campaigns)
+                {
+                    <li>
+                        <a href="@Link("campaign", campaign.Id)"><strong>@campaign.Title</strong></a> @Tags("campaign", campaign.Id, campaign.Language)
+                        <p class="muted">@campaign.Summary</p>
+                        <p class="muted small">@T("Monde", "World")@Colon <a href="@Link("world", campaign.WorldId)">@campaign.World</a>
+                            — @T($"niveau {campaign.Level}", $"level {campaign.Level}")
+                            — @T($"{campaign.Adventures.Count} aventure(s)", $"{campaign.Adventures.Count} adventure(s)")</p>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+
+    <section class="panel">
+        <h2>@T("Aventures", "Adventures")</h2>
+        @if (_adventures is null)
+        {
+            <p class="muted">@T("Chargement…", "Loading…")</p>
+        }
+        else if (_adventures.Count == 0)
+        {
+            <p class="muted">@T("Aucune aventure.", "No adventure.")</p>
+        }
+        else
+        {
+            <ul class="library-list">
+                @foreach (var adventure in _adventures)
+                {
+                    <li>
+                        <a href="@Link("adventure", adventure.Id)"><strong>@adventure.Title</strong></a> @Tags("adventure", adventure.Id, adventure.Language)
+                        <p class="muted">@adventure.Summary</p>
+                        <p class="muted small">@T($"niveau {adventure.Level} — {adventure.SceneCount} scènes", $"level {adventure.Level} — {adventure.SceneCount} scenes")</p>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "system")]
+    public string? SystemQuery { get; set; }
+
+    private List<RuleSystemDto> _systems = [];
+    private string _systemId = "";
+    private List<WorldSummaryDto>? _worlds;
+    private List<CampaignSummaryDto>? _campaigns;
+    private List<AdventureSummaryDto>? _adventures;
+    private HashSet<string> _own = [];
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _systems = await Api.GetAsync<List<RuleSystemDto>>("api/systems");
+            _systemId = _systems.FirstOrDefault(s => s.Id == SystemQuery)?.Id
+                ?? (_systems.FirstOrDefault(s => s.IsDefault) ?? _systems.FirstOrDefault())?.Id ?? "";
+            await LoadAsync();
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    protected override Task OnLanguageChangedAsync() => LoadAsync();
+
+    private async Task OnSystemChanged(ChangeEventArgs e)
+    {
+        _systemId = e.Value?.ToString() ?? "";
+        Nav.NavigateTo(Nav.GetUriWithQueryParameter("system", _systemId), replace: true);
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _error = null;
+        try
+        {
+            _worlds = await Api.GetAsync<List<WorldSummaryDto>>($"api/systems/{_systemId}/worlds");
+            _campaigns = await Api.GetAsync<List<CampaignSummaryDto>>($"api/systems/{_systemId}/campaigns");
+            _adventures = await Api.GetAsync<List<AdventureSummaryDto>>($"api/systems/{_systemId}/adventures");
+            var own = await Api.GetAsync<PlayerContentListDto>($"api/systems/{_systemId}/content");
+            _own = [.. own.Items.Select(i => $"{i.Kind}/{i.Id}")];
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private string Link(string kind, string id) => $"library/{_systemId}/{kind}/{id}";
+
+    private RenderFragment Tags(string kind, string id, string? language) => @<span class="tags">
+        @if (_own.Contains($"{kind}/{id}"))
+        {
+            <span class="tag">@T("à vous", "yours")</span>
+        }
+        @if (language is not null)
+        {
+            <span class="tag">@language</span>
+        }
+    </span>;
+}
