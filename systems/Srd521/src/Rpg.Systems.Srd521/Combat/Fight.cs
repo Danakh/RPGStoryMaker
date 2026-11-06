@@ -249,7 +249,7 @@ public sealed partial class Fight
     {
         if (combatant.Conditions.Has(Condition.Grappled) || combatant.Conditions.Has(Condition.Restrained))
             return 0;
-        int speed = !combatant.IsPlayer ? combatant.Monster!.Speed
+        int speed = !combatant.IsPlayer ? Math.Max(combatant.Monster!.Speed, combatant.Monster.FlySpeed)
             : (WildShapeBeast?.Speed ?? Stats().Speed) - 5 * combatant.Conditions.ExhaustionLevel;
         if (combatant.SlowedBy is not null)
             speed -= 10;
@@ -1096,7 +1096,10 @@ public sealed partial class Fight
             if (attacker.IsPlayer && option.FinesseOrRanged && attacker.SneakAttackTurn != _turnCounter && Stats().SneakAttack is { } sneak)
                 damage += sneak.Count * 3.5;
         }
-        return p * damage * DefenseFactor(target, option.DamageType);
+        damage *= DefenseFactor(target, option.DamageType);
+        if (option.ExtraDamage is { } other)
+            damage += AttackOption.Average(other.Dice) * DefenseFactor(target, other.Type);
+        return p * damage;
     }
 
     /// <summary>Resolves one attack roll and its damage. Returns whether it hit.</summary>
@@ -1256,6 +1259,13 @@ public sealed partial class Fight
         }
         total = Math.Max(0, total);
         total = DeflectAttacks(attacker, option, target, total, parts);
+        // Damage of another type (Necrotic Bite…), resisted on its own.
+        (int Amount, DamageType Type, string Detail)? other = null;
+        if (option.ExtraDamage is { } extraDamage)
+        {
+            var (value, text) = RollDamage(extraDamage.Dice, critical, greatWeapon: false);
+            other = (value, extraDamage.Type, text);
+        }
         // Uncanny Dodge: the Reaction halves the damage of the first attack that hits.
         if (target.IsPlayer && !attacker.IsPlayer && total > 0 && !target.ReactionUsed && !target.Incapacitated
             && !attacker.Conditions.Has(Condition.Invisible) && Stats().UncannyDodgeSource is { } dodge)
@@ -1263,10 +1273,12 @@ public sealed partial class Fight
             target.ReactionUsed = true;
             total /= 2;
             parts.Add(LocalizedText.Create(l => $"÷ 2 ({dodge[l]})"));
+            if (other is { } halved)
+                other = halved with { Amount = halved.Amount / 2 };
         }
         var detail = LocalizedText.Create(l => string.Join(" ", parts.Select(p => p[l])));
         bool wasHurt = target.HitPoints < target.MaxHitPoints;
-        int dealt = Damage(attacker, option, target, total, option.DamageType, critical, detail);
+        int dealt = Damage(attacker, option, target, total, option.DamageType, critical, detail, other);
         Redirect();
         if (attacker.IsPlayer)
             MonkOnHit(attacker, option, target, kind);
@@ -1435,9 +1447,17 @@ public sealed partial class Fight
     }
 
     /// <summary>Applies damage (defenses, Temporary Hit Points, 0 HP rules) and logs it. Returns the damage actually taken.</summary>
-    private int Damage(Combatant attacker, AttackOption option, Combatant target, int amount, DamageType type, bool critical, LocalizedText detail)
+    /// <param name="other">Damage of another type dealt by the same hit (rolled, its type, the roll's text): resisted on its own.</param>
+    private int Damage(Combatant attacker, AttackOption option, Combatant target, int amount, DamageType type, bool critical, LocalizedText detail,
+        (int Amount, DamageType Type, string Detail)? other = null)
     {
         var (adjusted, note) = AdjustForDefenses(target, amount, type);
+        LocalizedText? otherNote = null;
+        if (other is { } second)
+        {
+            (var otherAdjusted, otherNote) = AdjustForDefenses(target, second.Amount, second.Type);
+            adjusted += otherAdjusted;
+        }
         if (target.IsPlayer)
             adjusted = OnPlayerDamaged(adjusted);
         if (attacker.IsPlayer && adjusted > 0)
@@ -1513,8 +1533,11 @@ public sealed partial class Fight
         {
             var sb = new StringBuilder(l.Pick("  Dégâts : ", "  Damage: ")).Append(detail[l]);
             sb.Append($" = {amount} {RulesText.Name(type)[l]}");
-            if (note is not null)
-                sb.Append($" ({note[l]} → {adjusted})");
+            if (other is { } second)
+                sb.Append($" + {second.Detail} = {second.Amount} {RulesText.Name(second.Type)[l]}");
+            var notes = new[] { note, otherNote }.OfType<LocalizedText>().Select(n => n[l]).ToList();
+            if (notes.Count > 0)
+                sb.Append($" ({string.Join(", ", notes)} → {adjusted})");
             if (absorbed > 0)
                 sb.Append(l.Pick($", {absorbed} absorbés par les PV temporaires", $", {absorbed} absorbed by Temporary Hit Points"));
             sb.Append($". {target.Name[l]}{l.Pick(" : ", ": ")}{before} → {target.HitPoints} {l.Pick("PV", "HP")}");

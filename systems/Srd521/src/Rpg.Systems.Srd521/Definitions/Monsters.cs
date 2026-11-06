@@ -32,6 +32,9 @@ public sealed record MonsterAttackDefinition
     /// <summary>Damage with its flat bonus, e.g. "1d6+2".</summary>
     public required string Damage { get; init; }
     public required DamageType DamageType { get; init; }
+    /// <summary>Damage of another type added on a hit, e.g. "2d8" Necrotic for the ghast's Bite (dice doubled on a Critical Hit).</summary>
+    public string? ExtraDamage { get; init; }
+    public DamageType? ExtraDamageType { get; init; }
     /// <summary>Extra damage of the same type when the attack roll had Advantage (goblins).</summary>
     public string? ExtraDamageWithAdvantage { get; init; }
     /// <summary>Condition inflicted on a hit, e.g. Prone for the wolf's bite.</summary>
@@ -95,6 +98,8 @@ public sealed record MonsterDefinition
     public required string HitDice { get; init; }
     /// <summary>Walking speed in feet.</summary>
     public required int Speed { get; init; }
+    /// <summary>Fly speed in feet (0: none). Fights use the better of the two speeds.</summary>
+    public int FlySpeed { get; init; }
     public required AbilityScores Abilities { get; init; }
     /// <summary>Saving throw bonuses differing from the ability modifier (e.g. the zombie's Wisdom +0).</summary>
     public IReadOnlyDictionary<Ability, int> SavingThrows { get; init; } = new Dictionary<Ability, int>();

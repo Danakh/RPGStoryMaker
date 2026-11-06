@@ -29,6 +29,8 @@ public sealed record AttackOption
     public required int DamageBonus { get; init; }
     public required DamageType DamageType { get; init; }
     public DiceExpression? ExtraDamageWithAdvantage { get; init; }
+    /// <summary>Damage of another type added on a hit (a monster's Necrotic Bite); resisted on its own.</summary>
+    public (DiceExpression Dice, DamageType Type)? ExtraDamage { get; init; }
     public Condition? ConditionOnHit { get; init; }
     public Size? ConditionOnHitMaxSize { get; init; }
 
@@ -120,6 +122,7 @@ public static class AttackOptions
                     DamageBonus = bonus,
                     DamageType = attack.DamageType,
                     ExtraDamageWithAdvantage = attack.ExtraDamageWithAdvantage is { } extra ? DiceExpression.Parse(extra) : null,
+                    ExtraDamage = attack.ExtraDamage is { } other && attack.ExtraDamageType is { } otherType ? (DiceExpression.Parse(other), otherType) : null,
                     ConditionOnHit = attack.ConditionOnHit,
                     ConditionOnHitMaxSize = attack.ConditionOnHitMaxSize,
                     ProficiencyBonus = monster.ProficiencyBonus,

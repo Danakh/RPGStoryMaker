@@ -70,7 +70,7 @@ public class FightTests
     [Fact]
     public void Monsters_AreLoadedWithTheirStatBlocks()
     {
-        Assert.Equal(15, Catalog.Monsters.Count);
+        Assert.Equal(30, Catalog.Monsters.Count);
         var goblin = Catalog.Monsters["goblin-warrior"];
         Assert.Equal(("Combattant gobelin", "Goblin Warrior"), (goblin.Name.French, goblin.Name.English));
         Assert.Equal((15, 10, 50, "1/4"), (goblin.ArmorClass, goblin.HitPoints, goblin.Experience, goblin.ChallengeRating));
@@ -138,6 +138,26 @@ public class FightTests
         Assert.Same(fight.Player, fight.Current);
         Assert.Equal(CombatRange.Melee, fight.Enemies[0].Range);
         Assert.Contains("Zombi entreprend l’action Pointe.", Text(fight));
+    }
+
+    /// <summary>A hit can add damage of another type (the ghast's Bite: Piercing plus Necrotic), resisted on its own.</summary>
+    [Fact]
+    public void MonsterAttack_AddsItsExtraDamageOfAnotherType()
+    {
+        // Pip rolls Initiative with Advantage [1, 1]; the ghast (20 + 3) acts first and bites (better expected damage than its Claw): 1d8 [1] + 3 Piercing + 2d8 [1, 1] Necrotic.
+        var fight = Start(Pip(), "ghast", CombatRange.Melee, 1, 1, 20, /* bite */ 15, 1, 1, 1);
+        Assert.True(10 - 6 == fight.Player.HitPoints, Text(fight));
+        Assert.Contains("Blême → Pip, Morsure", Text(fight));
+        Assert.Matches(@"= 4 perforants? [+] .* = 2 nécrotiques?", Text(fight));
+        Assert.Equal(450, Catalog.Monsters["ghast"].Experience);
+    }
+
+    /// <summary>A flying monster moves at its fly speed (the ghost walks 5 ft but flies 40 ft).</summary>
+    [Fact]
+    public void FlyingMonster_UsesItsFlySpeed()
+    {
+        var fight = Start(Pip(), "ghost", CombatRange.Far, 20, 1);
+        Assert.Equal(40, fight.Speed(fight.Enemies[0]));
     }
 
     [Fact]
@@ -262,7 +282,7 @@ public class FightTests
     {
         var fight = Start(Pip(), "goblin-warrior", CombatRange.Melee, 20, 1, 15, 4);
         fight.Retreat();
-        Assert.Equal(10 - 6, fight.Player.HitPoints);
+        Assert.True(10 - 6 == fight.Player.HitPoints, Text(fight));
         Assert.Equal(CombatRange.Near, fight.Enemies[0].Range);
         Assert.Contains("(attaque d’Opportunité)", Text(fight));
 

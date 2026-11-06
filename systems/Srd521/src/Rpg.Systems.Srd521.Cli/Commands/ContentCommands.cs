@@ -42,7 +42,7 @@ public static class ContentCommands
             "languages" => catalog.Languages.Values.Select(l => $"{l.Id,-22} {S(l.Name)}{(l.Rare ? T(" (rare)", " (rare)") : "")}"),
             "monsters" => catalog.Monsters.Values.OrderBy(m => ChallengeRatings.ExperienceFor(m.ChallengeRating)).ThenBy(m => m.Id).Select(m =>
                 $"{m.Id,-16} {S(m.Name),-20} {T("FP", "CR")} {m.ChallengeRating,-4} {m.Experience,4} {T("PX", "XP")}  {T("CA", "AC")} {m.ArmorClass,-2} {T("PV", "HP")} {m.HitPoints,-3} "
-                + $"{RulesText.Distance(m.Speed, language),-6} — {string.Join(", ", m.Attacks.Select(a => $"{S(a.Name)} {RulesText.Signed(a.Bonus)} {a.Damage}"))}"),
+                + $"{RulesText.Distance(m.Speed, language),-6} — {string.Join(", ", m.Attacks.Select(a => $"{S(a.Name)} {RulesText.Signed(a.Bonus)} {a.Damage}{(a.ExtraDamage is { } x ? "+" + x : "")}"))}"),
             _ => throw new LocalizedException($"Type de contenu inconnu : {kind}. Valeurs possibles : {Kinds}.", $"Unknown content type: {kind}. Possible values: {Kinds}."),
         };
         foreach (var line in lines)

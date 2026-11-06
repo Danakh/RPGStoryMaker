@@ -265,6 +265,10 @@ public static class ContentValidator
             TryParseDice(attack.Damage, attackContext, errors);
             if (attack.ExtraDamageWithAdvantage is { } extra)
                 TryParseDice(extra, attackContext, errors);
+            if (attack.ExtraDamage is { } other)
+                TryParseDice(other, attackContext, errors);
+            if ((attack.ExtraDamage is null) != (attack.ExtraDamageType is null))
+                errors.Add($"{attackContext}: extraDamage and extraDamageType go together.");
             if (attack.IsRanged && (attack.RangeNormal is not > 0 || attack.RangeLong is not { } longRange || longRange < attack.RangeNormal))
                 errors.Add($"{attackContext}: ranged attacks need a normal and a long range.");
             if ((attack.ConditionOnHit is null) != (attack.ConditionOnHitMaxSize is null))
