@@ -12,6 +12,10 @@
         {
             <span class="tag">@Language</span>
         }
+        @if (Version is not null)
+        {
+            <span class="tag">v@(Version)</span>
+        }
     </span>
     <span class="library-actions">
         <label title="@T("Secrets du MJ, contexte caché, scènes des aventures", "The GM's secrets, hidden background, adventure scenes")">
@@ -20,6 +24,11 @@
         @if (Own)
         {
             <a class="button secondary" href="@EditHref">@T("Éditer", "Edit")</a>
+            <a class="button secondary" href="@ExportHref" download>@T("Exporter", "Export")</a>
+            @if (ExportWithWorldHref is not null)
+            {
+                <a class="button secondary" href="@ExportWithWorldHref" download>@T("Exporter avec le monde", "Export with the world")</a>
+            }
         }
     </span>
 </div>
@@ -27,6 +36,10 @@
 @code {
     [Parameter] public string LibraryHref { get; set; } = "library";
     [Parameter] public string EditHref { get; set; } = "";
+    [Parameter] public string ExportHref { get; set; } = "";
+    /// <summary>Export with the world (a campaign or an adventure whose world is the player's); null: not offered.</summary>
+    [Parameter] public string? ExportWithWorldHref { get; set; }
+    [Parameter] public string? Version { get; set; }
     [Parameter] public bool Own { get; set; }
     [Parameter] public string? Language { get; set; }
     [Parameter] public bool Spoilers { get; set; }

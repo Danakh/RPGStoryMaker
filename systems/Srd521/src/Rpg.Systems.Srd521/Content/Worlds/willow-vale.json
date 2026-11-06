@@ -3,6 +3,7 @@
 // Les scènes des aventures du val renvoient à ses lieux par leur id (« place ») et à ses PNJ par leur id (« npcs »).
 {
   "id": "willow-vale",
+  "version": "1.0",
   "title": { "fr": "Le Val des Saules", "en": "Willow Vale" },
   "summary": {
     "fr": "Une vallée paisible de hameaux, de moulins et de bois, où l'on a presque oublié Mélisse, l'ancienne déesse des moissons.",

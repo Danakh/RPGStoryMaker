@@ -17,6 +17,11 @@ public sealed class SettingLibrary
     private readonly List<string> _errors = [];
     /// <summary>File of each piece of player content loaded, by kind and id.</summary>
     private readonly Dictionary<(ContentKind, string), string> _files = [];
+    private readonly List<WorldDefinition> _worlds;
+    private readonly List<CampaignDefinition> _campaigns;
+    private readonly List<Adventure> _adventures;
+    /// <summary>A copy made by <see cref="DryRun"/>: saving only changes the lists in memory.</summary>
+    private readonly bool _dryRun;
 
     public SettingLibrary(IGameRules rules, string systemSavesDirectory)
     {
@@ -34,7 +39,7 @@ public sealed class SettingLibrary
                 _files[(ContentKind.World, world.Id)] = Path.Combine(WorldsDirectory, file);
             }
         }
-        Worlds = worlds;
+        _worlds = worlds;
 
         var adventures = rules.Adventures.ToList();
         foreach (var (file, adventure) in Load<Adventure>(AdventuresDirectory))
@@ -45,7 +50,7 @@ public sealed class SettingLibrary
                 _files[(ContentKind.Adventure, adventure.Id)] = Path.Combine(AdventuresDirectory, file);
             }
         }
-        Adventures = adventures;
+        _adventures = adventures;
 
         var campaigns = rules.Campaigns.ToList();
         foreach (var (file, campaign) in Load<CampaignDefinition>(CampaignsDirectory))
@@ -57,8 +62,31 @@ public sealed class SettingLibrary
                 _files[(ContentKind.Campaign, campaign.Id)] = Path.Combine(CampaignsDirectory, file);
             }
         }
-        Campaigns = campaigns;
+        _campaigns = campaigns;
     }
+
+    private SettingLibrary(SettingLibrary source)
+    {
+        _rules = source._rules;
+        _errors = [.. source._errors];
+        _files = new(source._files);
+        _worlds = [.. source._worlds];
+        _campaigns = [.. source._campaigns];
+        _adventures = [.. source._adventures];
+        WorldsDirectory = source.WorldsDirectory;
+        CampaignsDirectory = source.CampaignsDirectory;
+        AdventuresDirectory = source.AdventuresDirectory;
+        _dryRun = true;
+    }
+
+    /// <summary>
+    /// A copy in memory where <see cref="Save(WorldDefinition)"/>… check and add content without writing any file: to
+    /// check several pieces of content that refer to one another (a world and its campaign) before saving them for real.
+    /// </summary>
+    public SettingLibrary DryRun() => new(this);
+
+    /// <summary>The content of this kind and id is the player's (a file), not the rule system's.</summary>
+    public bool IsPlayerContent(ContentKind kind, string id) => _files.ContainsKey((kind, id));
 
     /// <summary>The player's own content (not the system's): kind, id, title and language.</summary>
     public IReadOnlyList<(ContentKind Kind, string Id, LocalizedText Title, Language Language)> PlayerContent =>
@@ -83,9 +111,9 @@ public sealed class SettingLibrary
     public string CampaignsDirectory { get; }
     public string AdventuresDirectory { get; }
 
-    public IReadOnlyList<WorldDefinition> Worlds { get; }
-    public IReadOnlyList<CampaignDefinition> Campaigns { get; }
-    public IReadOnlyList<Adventure> Adventures { get; }
+    public IReadOnlyList<WorldDefinition> Worlds => _worlds;
+    public IReadOnlyList<CampaignDefinition> Campaigns => _campaigns;
+    public IReadOnlyList<Adventure> Adventures => _adventures;
 
     /// <summary>Player files that could not be loaded: "&lt;file&gt;: &lt;error&gt;" (developer-facing, in English).</summary>
     public IReadOnlyList<string> Errors => _errors;
@@ -195,19 +223,41 @@ public sealed class SettingLibrary
         return all.Count == 0;
     }
 
-    /// <summary>Checks then saves a player's world (one language) in <see cref="WorldsDirectory"/>.</summary>
-    public void Save(WorldDefinition world) => Save(WorldsDirectory, world.Id, world.Language, world, world.Validate(_rules), _rules.Worlds.Select(w => w.Id));
+    /// <summary>Checks then saves a player's world (one language) in <see cref="WorldsDirectory"/>; the library then holds it.</summary>
+    public void Save(WorldDefinition world)
+    {
+        var path = Save(WorldsDirectory, world.Id, world.Language, world, world.Validate(_rules), _rules.Worlds.Select(w => w.Id));
+        Register(_worlds, world, w => w.Id, ContentKind.World, path);
+    }
 
-    /// <summary>Checks then saves a player's campaign (one language) in <see cref="CampaignsDirectory"/>.</summary>
-    public void Save(CampaignDefinition campaign) =>
-        Save(CampaignsDirectory, campaign.Id, campaign.Language, campaign,
+    /// <summary>Checks then saves a player's campaign (one language) in <see cref="CampaignsDirectory"/>; the library then holds it.</summary>
+    public void Save(CampaignDefinition campaign)
+    {
+        var path = Save(CampaignsDirectory, campaign.Id, campaign.Language, campaign,
             campaign.Validate(Worlds.FirstOrDefault(w => w.Id == campaign.World), id => Adventures.FirstOrDefault(a => a.Id == id), _rules),
             _rules.Campaigns.Select(c => c.Id));
+        Register(_campaigns, campaign, c => c.Id, ContentKind.Campaign, path);
+    }
 
-    /// <summary>Checks then saves a player's adventure (one language) in <see cref="AdventuresDirectory"/>.</summary>
-    public void Save(Adventure adventure) => Save(AdventuresDirectory, adventure.Id, adventure.Language, adventure, adventure.Validate(_rules, FindWorldById), _rules.Adventures.Select(a => a.Id));
+    /// <summary>Checks then saves a player's adventure (one language) in <see cref="AdventuresDirectory"/>; the library then holds it.</summary>
+    public void Save(Adventure adventure)
+    {
+        var path = Save(AdventuresDirectory, adventure.Id, adventure.Language, adventure, adventure.Validate(_rules, FindWorldById), _rules.Adventures.Select(a => a.Id));
+        Register(_adventures, adventure, a => a.Id, ContentKind.Adventure, path);
+    }
 
-    private static void Save<T>(string directory, string id, Language? language, T item, IReadOnlyList<string> errors, IEnumerable<string> systemIds)
+    private void Register<T>(List<T> items, T item, Func<T, string> id, ContentKind kind, string path)
+    {
+        var index = items.FindIndex(i => id(i) == id(item));
+        if (index >= 0)
+            items[index] = item;
+        else
+            items.Add(item);
+        _files[(kind, id(item))] = path;
+    }
+
+    /// <returns>The file written (or that would be, in a <see cref="DryRun"/>).</returns>
+    private string Save<T>(string directory, string id, Language? language, T item, IReadOnlyList<string> errors, IEnumerable<string> systemIds)
     {
         var all = errors.ToList();
         if (language is null)
@@ -216,10 +266,20 @@ public sealed class SettingLibrary
             all.Add($"the id \"{id}\" is used by the rule system's content.");
         if (all.Count > 0)
             throw new LocalizedException(LocalizedText.Create(l => l.Pick("Contenu invalide :\n- ", "Invalid content:\n- ") + string.Join("\n- ", all)));
+        var path = _files.TryGetValue((KindOf(item), id), out var existing) ? existing : Path.Combine(directory, id + ".json");
+        if (_dryRun)
+            return path;
         Directory.CreateDirectory(directory);
-        var path = Path.Combine(directory, id + ".json");
         var temporary = path + ".tmp";
         File.WriteAllText(temporary, JsonSerializer.Serialize(item, Adventure.PlayerJsonOptions));
         File.Move(temporary, path, overwrite: true);
+        return path;
     }
+
+    private static ContentKind KindOf(object? item) => item switch
+    {
+        WorldDefinition => ContentKind.World,
+        CampaignDefinition => ContentKind.Campaign,
+        _ => ContentKind.Adventure,
+    };
 }

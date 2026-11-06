@@ -14,13 +14,18 @@ else if (View is not { } campaign)
 }
 else
 {
-    <LibraryToolbar LibraryHref="@LibraryLink" EditHref="@EditLink" Own="campaign.Own" Language="@campaign.Language" Spoilers="Spoilers" OnToggle="ToggleSpoilers" />
+    <LibraryToolbar LibraryHref="@LibraryLink" EditHref="@EditLink" ExportHref="@ExportLink()" ExportWithWorldHref="@(campaign.OwnWorld ? ExportLink(withWorld: true) : null)"
+                    Version="@campaign.Version" Own="campaign.Own" Language="@campaign.Language" Spoilers="Spoilers" OnToggle="ToggleSpoilers" />
     <div class="library-page">
         <section class="panel library-section">
             <h1>@campaign.Title <span class="tag">@T("Campagne", "Campaign")</span></h1>
             <p class="lead">@campaign.Summary</p>
+            @if (campaign.WorldVersionWarning is { } versionWarning)
+            {
+                <p class="warning">⚠ @versionWarning</p>
+            }
             <p>
-                @T("Monde", "World")@Colon <a href="@Link("world", campaign.World.Id)">@(campaign.World.Title ?? campaign.World.Id)</a>
+                @T("Monde", "World")@Colon <a href="@Link("world", campaign.World.Id)">@(campaign.World.Title ?? campaign.World.Id)</a>@(campaign.WorldVersion is { } worldVersion ? T($" (écrite pour la version {worldVersion})", $" (written for version {worldVersion})") : "")
                 — @T($"niveau {campaign.Level}", $"level {campaign.Level}")
                 @if (campaign.Start is { } start)
                 {

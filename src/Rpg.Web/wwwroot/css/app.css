@@ -246,6 +246,10 @@ button {
     color: #b32121;
 }
 
+.warning {
+    color: #9a5b00;
+}
+
 .history {
     list-style: none;
     padding: 0;

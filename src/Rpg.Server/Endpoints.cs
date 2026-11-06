@@ -68,6 +68,15 @@ public static class Endpoints
             Run(context, () => Results.Ok(host.ImportContent(system, request, LanguageOf(context), save: false))));
         games.MapPost("/content", (string system, ContentImportRequest request, GameHost host, HttpContext context) =>
             Run(context, () => Results.Ok(host.ImportContent(system, request, LanguageOf(context), save: true))));
+        // Export: a file to download (the player's content only); ?world=true adds the world of a campaign or an adventure.
+        games.MapGet("/content/export", (string system, GameHost host, HttpContext context) =>
+            Run(context, () => File(host.ExportContent(system, null, null, false))));
+        games.MapGet("/content/export/{kind}/{id}", (string system, string kind, string id, bool? world, GameHost host, HttpContext context) =>
+            Run(context, () => File(host.ExportContent(system, kind, id, world ?? false))));
+        games.MapPost("/content/package/import", (string system, ContentPackageRequest request, GameHost host, HttpContext context) =>
+            Run(context, () => Results.Ok(host.ImportPackage(system, request, LanguageOf(context), save: false))));
+        games.MapPost("/content/package", (string system, ContentPackageRequest request, GameHost host, HttpContext context) =>
+            Run(context, () => Results.Ok(host.ImportPackage(system, request, LanguageOf(context), save: true))));
         games.MapGet("/content/schema/{kind}", (string kind, HttpContext context) =>
             Run(context, () => Results.Content(GameHost.ContentSchema(kind), "application/json")));
         games.MapGet("/content/{kind}/{id}", (string system, string kind, string id, GameHost host, HttpContext context) =>
@@ -123,6 +132,9 @@ public static class Endpoints
     private static bool SpoilersOf(HttpContext context) => bool.TryParse(context.Request.Query["spoilers"], out var spoilers) && spoilers;
 
     /// <summary>Model errors → 502, other user-facing errors (unknown game, invalid input…) → 400.</summary>
+    private static IResult File((string FileName, string Json) file) =>
+        Results.File(System.Text.Encoding.UTF8.GetBytes(file.Json), "application/json", file.FileName);
+
     private static IResult Run(HttpContext context, Func<IResult> action)
     {
         try

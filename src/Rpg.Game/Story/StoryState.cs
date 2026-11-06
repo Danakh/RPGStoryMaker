@@ -30,6 +30,12 @@ public sealed class Chapter
     public string? Title { get; set; }
     public string? Summary { get; set; }
     public List<Scene> Scenes { get; init; } = [];
+    /// <summary>
+    /// Condensed summary of the first <see cref="DigestedScenes"/> scenes of a long chapter (<see cref="StoryMemory"/>):
+    /// the GM prompt shows it instead of their own summaries. Null: none folded.
+    /// </summary>
+    public string? Digest { get; set; }
+    public int DigestedScenes { get; set; }
 
     public bool IsEnded => Summary is not null;
 }
@@ -37,6 +43,13 @@ public sealed class Chapter
 public sealed class StoryState
 {
     public List<Chapter> Chapters { get; init; } = [new Chapter { Number = 1, Scenes = [new Scene { Number = 1 }] }];
+
+    /// <summary>
+    /// Condensed story of the first <see cref="ChronicledChapters"/> chapters (<see cref="StoryMemory"/>): the GM prompt
+    /// shows it instead of their own summaries. Null: none folded.
+    /// </summary>
+    public string? Chronicle { get; set; }
+    public int ChronicledChapters { get; set; }
 
     public Chapter CurrentChapter => Chapters[^1];
 

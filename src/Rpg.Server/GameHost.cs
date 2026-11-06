@@ -68,7 +68,7 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
 
     public IReadOnlyList<WorldSummaryDto> Worlds(string systemId, Language l) =>
         Library(systemId).Worlds
-            .Select(w => new WorldSummaryDto(w.Id, w.Title[l], w.Summary[l], w.Language?.Code(), w.Locations.Count, w.Npcs.Count))
+            .Select(w => new WorldSummaryDto(w.Id, w.Title[l], w.Summary[l], w.Language?.Code(), w.Locations.Count, w.Npcs.Count, w.Version))
             .ToList();
 
     public IReadOnlyList<CampaignSummaryDto> Campaigns(string systemId, Language l)
@@ -76,7 +76,7 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
         var library = Library(systemId);
         return library.Campaigns
             .Select(c => new CampaignSummaryDto(c.Id, c.Title[l], c.Summary[l], c.World, library.FindWorld(c.World).Title[l], c.Level, c.Language?.Code(),
-                [.. c.Adventures.Select(a => library.FindAdventure(a).Title[l])]))
+                [.. c.Adventures.Select(a => library.FindAdventure(a).Title[l])], c.Version, c.WorldVersion))
             .ToList();
     }
 
@@ -90,8 +90,42 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
     {
         var library = Library(systemId);
         return new PlayerContentListDto(
-            [.. library.PlayerContent.Select(c => new PlayerContentDto(c.Kind.ToString().ToLowerInvariant(), c.Id, c.Title[l], c.Language.Code()))],
+            [.. library.PlayerContent.Select(c => PlayerContentDto(library, c.Kind, c.Id, c.Title[l], c.Language))],
             library.Errors);
+    }
+
+    private static PlayerContentDto PlayerContentDto(SettingLibrary library, ContentKind kind, string id, string title, Language language)
+    {
+        var (version, world) = kind switch
+        {
+            ContentKind.World => (library.Worlds.First(w => w.Id == id).Version, null),
+            ContentKind.Campaign => library.Campaigns.First(c => c.Id == id) is var c ? (c.Version, c.World) : default,
+            _ => (null, library.Adventures.First(a => a.Id == id).World),
+        };
+        return new(kind.ToString().ToLowerInvariant(), id, title, language.Code(), version,
+            world is not null && library.IsPlayerContent(ContentKind.World, world));
+    }
+
+    /// <summary>A piece of the player's content (with <paramref name="withWorld"/>: its world too, when it is the player's), or all of it: file name and JSON.</summary>
+    public (string FileName, string Json) ExportContent(string systemId, string? kind, string? id, bool withWorld)
+    {
+        var library = Library(systemId);
+        if (kind is null || id is null)
+            return ($"{systemId}-content.json", ContentPackages.ExportAll(library, systemId).ToJson());
+        var contentKind = Kind(kind);
+        var package = ContentPackages.Export(library, systemId, contentKind, id, withWorld);
+        return (ContentPackages.FileName(package, contentKind, id), package.ToJson());
+    }
+
+    /// <param name="save">Saves everything when every piece of content is valid (nothing otherwise).</param>
+    public ContentPackageImportDto ImportPackage(string systemId, ContentPackageRequest request, Language l, bool save)
+    {
+        var library = Library(systemId);
+        var import = ContentPackages.Import(request.Text, systemId, ContentLanguage(request.Language, l), Rules(systemId), library);
+        var saved = save && import.IsValid;
+        if (saved)
+            ContentPackages.Save(import, library);
+        return new ContentPackageImportDto(import.IsValid, saved, [.. import.Errors.Select(e => e[l])], [.. import.Items.Select(i => ImportDto(i, saved, l))]);
     }
 
     public AuthoringPromptDto AuthoringPrompt(string systemId, AuthoringPromptRequest request, Language l) =>
@@ -121,7 +155,7 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
 
     private static ContentImportDto ImportDto(ContentImport import, bool saved, Language l) =>
         new(import.Kind.ToString().ToLowerInvariant(), import.IsValid, import.Id, import.Title, import.Errors, import.Correction, import.Replaces,
-            import.Summary?[l], saved, [.. import.Changes.Select(c => c[l])]);
+            import.Summary?[l], saved, [.. import.Changes.Select(c => c[l])], [.. import.Warnings.Select(w => w[l])]);
 
     public void DeleteContent(string systemId, string kind, string id) => Library(systemId).Delete(Kind(kind), id);
 

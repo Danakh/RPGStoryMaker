@@ -85,6 +85,11 @@ public abstract record SettingLayer
     [JsonConverter(typeof(LanguageCodeJsonConverter))]
     public Language? Language { get; init; }
     public required LocalizedText Title { get; init; }
+    /// <summary>
+    /// Version number chosen by the author ("1", "1.2", "2025-03"…; never changed by the engine): tells which edition of a
+    /// world a campaign was written for (<see cref="CampaignDefinition.WorldVersion"/>). Null: unversioned.
+    /// </summary>
+    public string? Version { get; init; }
     /// <summary>Pitch shown to the player when choosing (no spoilers).</summary>
     public required LocalizedText Summary { get; init; }
     public IReadOnlyList<SettingLocation> Locations { get; init; } = [];
@@ -107,6 +112,8 @@ public abstract record SettingLayer
             foreach (var id in ids.GroupBy(i => i).Where(g => g.Count() > 1).Select(g => g.Key))
                 errors.Add($"{Id}: duplicate {what} id \"{id}\".");
         }
+        if (Version is not null && !SettingIds.IsVersion(Version))
+            errors.Add($"{Id}: version \"{Version}\" must be 1 to 20 letters, digits, dots, hyphens or underscores (e.g. \"1.2\").");
     }
 }
 
@@ -134,6 +141,11 @@ public sealed record CampaignDefinition : SettingLayer
 {
     /// <summary>Id of the world.</summary>
     public required string World { get; init; }
+    /// <summary>
+    /// <see cref="SettingLayer.Version"/> of the world the campaign was written for (set by the author): a different
+    /// version of the world installed is only a warning (<see cref="WorldVersionWarning"/>).
+    /// </summary>
+    public string? WorldVersion { get; init; }
     /// <summary>Character level the campaign starts at.</summary>
     public int Level { get; init; } = 1;
     /// <summary>For the GM: how the campaign starts and why the character gets involved.</summary>
@@ -151,6 +163,8 @@ public sealed record CampaignDefinition : SettingLayer
     {
         var errors = new List<string>();
         ValidateLayer("Campaign", errors);
+        if (WorldVersion is not null && !SettingIds.IsVersion(WorldVersion))
+            errors.Add($"{Id}: world version \"{WorldVersion}\" must be 1 to 20 letters, digits, dots, hyphens or underscores (e.g. \"1.2\").");
         if (Level is < 1 or > 20)
             errors.Add($"{Id}: level {Level} must be between 1 and 20.");
         if (world is null)
@@ -183,6 +197,24 @@ public sealed record CampaignDefinition : SettingLayer
             }
         }
         return errors;
+    }
+
+    /// <summary>
+    /// When the campaign was written for another version of <paramref name="world"/> than the one installed (or does not
+    /// say which, while the world has one): what may not match. Null when the versions agree or neither is versioned.
+    /// </summary>
+    public LocalizedText? WorldVersionWarning(WorldDefinition world)
+    {
+        if (world.Version is not { } current || WorldVersion == current)
+            return WorldVersion is { } written && world.Version is null
+                ? new($"La campagne a été écrite pour la version {written} du monde « {world.Id} », qui n'a pas de numéro de version.",
+                    $"The campaign was written for version {written} of the world \"{world.Id}\", which has no version number.")
+                : null;
+        return WorldVersion is { } expected
+            ? new($"La campagne a été écrite pour la version {expected} du monde « {world.Id} », la version installée est la {current} : des lieux ou PNJ peuvent ne plus correspondre.",
+                $"The campaign was written for version {expected} of the world \"{world.Id}\", version {current} is installed: places or NPCs may no longer match.")
+            : new($"La campagne n'indique pas pour quelle version du monde « {world.Id} » elle a été écrite (version installée : {current}).",
+                $"The campaign does not say which version of the world \"{world.Id}\" it was written for (installed version: {current}).");
     }
 }
 
@@ -323,6 +355,9 @@ public sealed class GameSetting
 public static class SettingIds
 {
     public static bool IsSlug(string id) => Regex.IsMatch(id, "^[a-z0-9]+(-[a-z0-9]+)*$");
+
+    /// <summary>A version number written by an author: "1", "1.2", "2025-03", "2.0-beta"…</summary>
+    public static bool IsVersion(string version) => Regex.IsMatch(version, "^[A-Za-z0-9][A-Za-z0-9._-]{0,19}$");
 }
 
 /// <summary>Reads and writes a language as its code ("fr", "en").</summary>

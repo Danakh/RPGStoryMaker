@@ -1,7 +1,9 @@
 // Première campagne livrée : le Val des Saules, aventures « willowford-shrine » (niveau 1) puis « mistmere-relics » (niveau 2).
 {
   "id": "willow-vale-chronicles",
+  "version": "1.0",
   "world": "willow-vale",
+  "worldVersion": "1.0",
   "title": { "fr": "Chroniques du Val des Saules", "en": "Willow Vale Chronicles" },
   "summary": {
     "fr": "Les vieux sanctuaires de Mélisse se réveillent un à un. Une campagne pour un personnage de niveau 1, qui commence au Gué-aux-Saules.",

@@ -4,7 +4,10 @@ using Rpg.Localization;
 
 namespace Rpg.Cli.Commands;
 
-/// <summary>rpg author prompt | import | generate | list: worlds, campaigns and adventures written by a chatbot (copy and paste) or by a configured model.</summary>
+/// <summary>
+/// rpg author prompt | import | generate | list | export: worlds, campaigns and adventures written by a chatbot (copy and
+/// paste) or by a configured model, and files exchanged between players (export, then import).
+/// </summary>
 public static class AuthorCommands
 {
     public static async Task<int> RunAsync(CliContext context, ICliModule module)
@@ -41,6 +44,8 @@ public static class AuthorCommands
                 var source = cli.Positional.ElementAtOrDefault(2)
                     ?? throw new LocalizedException("Fichier manquant : rpg author import <fichier | ->.", "Missing file: rpg author import <file | ->.");
                 var text = source == "-" ? Console.In.ReadToEnd() : File.ReadAllText(source);
+                if (ContentPackages.IsPackage(text))
+                    return ImportPackage(ContentPackages.Import(text, context.System.Id, l, rules, library), library, cli.HasFlag("check"), l);
                 var kind = cli.Get("kind") is { } given ? ParseKind(given)
                     : ContentAuthoring.GuessKind(text) ?? ContentKind.World;
                 var import = ContentAuthoring.Import(kind, text, l, rules, library);
@@ -104,9 +109,66 @@ public static class AuthorCommands
                 return 0;
             }
 
+            case "export":
+            {
+                // rpg author export [<kind> <id> [--with-world]] [--out <file>]: without a content, all of the player's.
+                ContentPackage package;
+                string fileName;
+                if (cli.Positional.ElementAtOrDefault(2) is { } kindText)
+                {
+                    var kind = ParseKind(kindText);
+                    var id = cli.Positional.ElementAtOrDefault(3)
+                        ?? throw new LocalizedException("Id manquant : rpg author export <type> <id>.", "Missing id: rpg author export <type> <id>.");
+                    package = ContentPackages.Export(library, context.System.Id, kind, id, cli.HasFlag("with-world"));
+                    fileName = ContentPackages.FileName(package, kind, id);
+                }
+                else
+                {
+                    package = ContentPackages.ExportAll(library, context.System.Id);
+                    fileName = $"{context.System.Id}-content.json";
+                }
+                var path = cli.Get("out") ?? fileName;
+                File.WriteAllText(path, package.ToJson());
+                Console.WriteLine(l.Pick(
+                    $"{package.Worlds.Count} monde(s), {package.Campaigns.Count} campagne(s), {package.Adventures.Count} aventure(s) exporté(s) dans {path}. À importer avec : rpg author import {path}",
+                    $"{package.Worlds.Count} world(s), {package.Campaigns.Count} campaign(s), {package.Adventures.Count} adventure(s) exported to {path}. Import with: rpg author import {path}"));
+                return 0;
+            }
+
             default:
-                throw new LocalizedException("Sous-commande attendue : prompt, import, generate ou list.", "Expected subcommand: prompt, import, generate or list.");
+                throw new LocalizedException("Sous-commande attendue : prompt, import, generate, list ou export.", "Expected subcommand: prompt, import, generate, list or export.");
         }
+    }
+
+    /// <param name="checkOnly">Only check (--check).</param>
+    private static int ImportPackage(ContentPackageImport import, SettingLibrary library, bool checkOnly, Language l)
+    {
+        foreach (var error in import.Errors)
+            Console.Error.WriteLine(error[l]);
+        foreach (var item in import.Items)
+        {
+            var name = Capitalize(ContentKinds.Name(item.Kind)[l]);
+            Console.WriteLine($"{(item.IsValid ? "✔" : "✘")} {name} {item.Id}: {item.Title}" + (item.Replaces ? l.Pick(" (remplace le vôtre)", " (replaces yours)") : ""));
+            foreach (var warning in item.Warnings)
+                Console.WriteLine("  ⚠ " + warning[l]);
+            foreach (var change in item.Changes)
+                Console.WriteLine("  " + change[l]);
+            foreach (var error in item.Errors)
+                Console.Error.WriteLine("  - " + error);
+        }
+        if (!import.IsValid)
+        {
+            Console.Error.WriteLine(l.Pick("Fichier refusé : rien n'a été importé.", "File rejected: nothing was imported."));
+            return 1;
+        }
+        if (checkOnly)
+        {
+            Console.WriteLine(l.Pick("Fichier valide.", "Valid file."));
+            return 0;
+        }
+        ContentPackages.Save(import, library);
+        Console.WriteLine(l.Pick($"{import.Items.Count} contenu(s) importé(s).", $"{import.Items.Count} piece(s) of content imported."));
+        return 0;
     }
 
     private static void Rejected(ContentImport import, Language l)

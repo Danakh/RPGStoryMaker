@@ -22,7 +22,7 @@ public static class WorldMcpServer
             ServerInfo = new Implementation { Name = Name, Title = "RPG Solo — world of the game", Version = "1.0.0" },
             ServerInstructions =
                 "Read-only lookups in the world of the solo game you are running as game master: NPCs, places, ways and facts that " +
-                "the prompt only names. Use them when you need details; change the world only through the actions of your answer.",
+                "the prompt only names, and the past chapters and scenes it only shows condensed. Use them when you need details; change the world only through the actions of your answer.",
             ToolCollection = [],
         };
         foreach (var method in typeof(WorldTools).GetMethods(BindingFlags.Public | BindingFlags.Instance)

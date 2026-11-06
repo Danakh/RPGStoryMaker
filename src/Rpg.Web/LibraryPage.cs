@@ -73,5 +73,9 @@ public abstract class LibraryPage<TView> : LocalizedComponent where TView : clas
 
     protected string LibraryLink => $"library?system={Uri.EscapeDataString(SystemId)}";
 
+    /// <summary>Download of the player's content as a file (with its world when it is the player's: <paramref name="withWorld"/>).</summary>
+    protected string ExportLink(bool withWorld = false) =>
+        $"api/systems/{Uri.EscapeDataString(SystemId)}/content/export/{Kind}/{Uri.EscapeDataString(Id)}{(withWorld ? "?world=true" : "")}";
+
     protected string EditLink => $"content/edit/{Kind}/{Uri.EscapeDataString(Id)}?system={Uri.EscapeDataString(SystemId)}";
 }

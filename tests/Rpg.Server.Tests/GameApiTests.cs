@@ -347,6 +347,51 @@ public sealed class GameApiTests : IDisposable
     }
 
     [Fact]
+    public async Task Content_ExportedAsAFile_IsImportedBack()
+    {
+        const string Content = "api/systems/srd-5.2.1/content";
+        const string Campaign = """
+            { "id": "brigands", "language": "fr", "version": "1.2", "world": "willow-vale", "worldVersion": "0.9", "title": "Les brigands du val",
+              "summary": "Des brigands.", "adventures": ["willowford-shrine"] }
+            """;
+        var saved = await Read<ContentImportDto>(await _client.PostAsJsonAsync(Content, new ContentImportRequest(Campaign, Language: "fr")));
+        Assert.True(saved.Saved);
+        // Written for version 0.9 of the shipped world (1.0): a warning only.
+        Assert.Contains("version 0.9", Assert.Single(saved.Warnings!));
+        var listed = Assert.Single((await _client.GetFromJsonAsync<PlayerContentListDto>(Content))!.Items);
+        Assert.Equal(("1.2", false), (listed.Version, listed.OwnWorld));
+        var view = await _client.GetFromJsonAsync<CampaignDetailDto>("api/systems/srd-5.2.1/campaigns/brigands");
+        Assert.Equal(("1.2", "0.9"), (view!.Version, view.WorldVersion));
+        Assert.NotNull(view.WorldVersionWarning);
+
+        // Export: a file to download, without the world (the game's, every player has it).
+        var export = await _client.GetAsync($"{Content}/export/campaign/brigands?world=true");
+        Assert.Equal(HttpStatusCode.OK, export.StatusCode);
+        Assert.Equal("brigands-v1.2.json", export.Content.Headers.ContentDisposition?.FileName?.Trim('"'));
+        var file = await export.Content.ReadAsStringAsync();
+        var package = System.Text.Json.Nodes.JsonNode.Parse(file)!;
+        Assert.Equal("srd-5.2.1", (string?)package["system"]);
+        Assert.Empty(package["worlds"]!.AsArray());
+        Assert.Empty(package["adventures"]!.AsArray()); // the game's own adventure is not copied
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.GetAsync($"{Content}/export/world/willow-vale")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync($"{Content}/export")).StatusCode);
+
+        // Import: checked first (nothing saved), then saved.
+        Assert.Equal(HttpStatusCode.NoContent, (await _client.DeleteAsync($"{Content}/campaign/brigands")).StatusCode);
+        var check = await Read<ContentPackageImportDto>(await _client.PostAsJsonAsync($"{Content}/package/import", new ContentPackageRequest(file)));
+        Assert.Equal((true, false), (check.Valid, check.Saved));
+        Assert.Equal("brigands", Assert.Single(check.Items).Id);
+        Assert.Empty((await _client.GetFromJsonAsync<PlayerContentListDto>(Content))!.Items);
+        var imported = await Read<ContentPackageImportDto>(await _client.PostAsJsonAsync($"{Content}/package", new ContentPackageRequest(file)));
+        Assert.True(imported.Saved);
+        Assert.Single((await _client.GetFromJsonAsync<PlayerContentListDto>(Content))!.Items);
+
+        var otherSystem = await Read<ContentPackageImportDto>(await _client.PostAsJsonAsync($"{Content}/package/import",
+            new ContentPackageRequest(file.Replace("srd-5.2.1", "other-system"), "en")));
+        Assert.Equal((false, "Ce fichier est pour le système de règles « other-system », pas « srd-5.2.1 »."), (otherSystem.Valid, Assert.Single(otherSystem.Errors)));
+    }
+
+    [Fact]
     public async Task ModelErrors_LeaveTheSaveUntouched()
     {
         var created = await Read<GameStateDto>(await _client.PostAsJsonAsync(Games, new NewGameRequest("thorin")));

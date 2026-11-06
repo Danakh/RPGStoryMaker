@@ -11,7 +11,7 @@ namespace Rpg.Mcp;
 
 /// <summary>
 /// Read-only MCP tools over the world of one game, for a game master model that can call tools (Claude Code): it looks up
-/// what the engine's prompt only names (NPCs and places far away, old facts). Answers are in the game's language. Nothing is
+/// what the engine's prompt only names (NPCs and places far away, old facts) and the past story the prompt only shows condensed. Answers are in the game's language. Nothing is
 /// written: the GM keeps changing the world through the actions of its JSON answer. The save is read again on every call,
 /// so the world is the one of the last saved turn.
 /// </summary>
@@ -103,6 +103,63 @@ public sealed class WorldTools(Func<GameSession> load)
         return found.Count == 0
             ? l.Pick("Aucun fait trouvé.", "No fact found.")
             : string.Join("\n", found.Select(f => "- " + Describe(w, f)));
+    });
+
+    /// <summary>Most chapters and scenes returned by <see cref="SearchStory"/>.</summary>
+    public const int MaxStoryResults = 8;
+
+    [McpServerTool(Name = "search_story", Title = "Search the story", ReadOnly = true, Idempotent = true)]
+    [Description("Past chapters and scenes of the game (their summaries, also those the prompt only shows condensed) containing words of the query or naming an NPC, place or quest named in it: what happened, who promised what, where. The best matches, in story order.")]
+    public string SearchStory([Description("Words to look for, e.g. a name or a topic (\"Varek\", \"debt\", \"chalice\").")] string query) => Run(world =>
+    {
+        var (session, l) = world;
+        var w = session.World;
+        var words = Words(query).Where(x => x.Length >= 3).ToHashSet(StringComparer.Ordinal);
+        var subjects = GmPrompts.Mentioned(w, [query]);
+        int Score(string? title, string summary) =>
+            Words($"{title} {summary}").Where(words.Contains).Distinct().Count()
+            + GmPrompts.Mentioned(w, [title ?? "", summary]).Count(subjects.Contains);
+
+        var entries = new List<(double Order, int Score, string Text)>();
+        foreach (var chapter in session.Story.Chapters)
+        {
+            if (chapter.Summary is { } chapterSummary && Score(chapter.Title, chapterSummary) is > 0 and var chapterScore)
+                // After its scenes.
+                entries.Add((chapter.Scenes.Select(s => s.Number).DefaultIfEmpty(0).Max() + 0.5, chapterScore,
+                    l.Pick($"Chapitre {chapter.Number} « {chapter.Title} » (résumé) : ", $"Chapter {chapter.Number} \"{chapter.Title}\" (summary): ") + chapterSummary));
+            foreach (var scene in chapter.Scenes)
+                if (scene.Summary is { } summary && Score(scene.Title, summary) is > 0 and var score)
+                    entries.Add((scene.Number, score,
+                        l.Pick($"Scène {scene.Number} « {scene.Title} » (chapitre {chapter.Number}) : ", $"Scene {scene.Number} \"{scene.Title}\" (chapter {chapter.Number}): ") + summary));
+        }
+        return entries.Count == 0
+            ? l.Pick("Rien de tel dans l'histoire passée.", "Nothing like that in the past story.")
+            : string.Join("\n", entries.OrderByDescending(e => e.Score).ThenByDescending(e => e.Order).Take(MaxStoryResults)
+                .OrderBy(e => e.Order).Select(e => "- " + e.Text));
+    });
+
+    [McpServerTool(Name = "read_chapter", Title = "Read a chapter", ReadOnly = true, Idempotent = true)]
+    [Description("A chapter of the game in detail: its summary and the summary of each of its ended scenes (the prompt only shows old chapters condensed, and the start of a long chapter condensed).")]
+    public string ReadChapter([Description("Chapter number; the current chapter when omitted.")] int? number = null) => Run(world =>
+    {
+        var (session, l) = world;
+        var story = session.Story;
+        var chapter = number is { } n
+            ? story.Chapters.FirstOrDefault(c => c.Number == n) ?? throw new McpException(l.Pick(
+                $"Pas de chapitre {n} : la partie en compte {story.Chapters.Count}.", $"No chapter {n}: the game has {story.Chapters.Count}."))
+            : story.CurrentChapter;
+        var sb = new StringBuilder();
+        sb.AppendLine(l.Pick($"Chapitre {chapter.Number}", $"Chapter {chapter.Number}")
+            + (chapter.Title is { } title ? l.Pick($" « {title} »", $" \"{title}\"") : "")
+            + (chapter.IsEnded ? "" : l.Pick(" (en cours)", " (current)")));
+        if (chapter.Summary is { } summary)
+            sb.AppendLine(l.Pick("Résumé : ", "Summary: ") + summary);
+        var scenes = chapter.Scenes.Where(s => s.IsEnded).ToList();
+        if (scenes.Count == 0)
+            sb.AppendLine(l.Pick("Aucune scène terminée.", "No ended scene."));
+        foreach (var scene in scenes)
+            sb.AppendLine(l.Pick($"- Scène {scene.Number} « {scene.Title} » : ", $"- Scene {scene.Number} \"{scene.Title}\": ") + scene.Summary);
+        return sb.ToString().TrimEnd();
     });
 
     private static void AppendFacts(StringBuilder sb, WorldState world, string subject, Language l)

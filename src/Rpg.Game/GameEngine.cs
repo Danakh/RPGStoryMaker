@@ -940,7 +940,10 @@ public sealed class GameEngine
         if (endChapter)
             await EndChapterOfEndedSceneAsync(outputs, Session.Story.CurrentChapter, scene.Title, cancellationToken);
         else
+        {
             Session.Story.StartScene();
+            await CondenseScenesAsync(cancellationToken);
+        }
     }
 
     /// <summary>Summarizes and ends <paramref name="chapter"/> (its last scene is ended), then starts the next chapter.</summary>
@@ -951,6 +954,44 @@ public sealed class GameEngine
         Log(new ChapterEnded(chapter.Number, chapter.Title!, chapter.Summary));
         outputs.Add(new GameOutput(GameOutputKind.Note, new($"Fin du chapitre « {chapter.Title} ».", $"End of chapter \"{chapter.Title}\".")));
         Session.Story.StartChapter();
+        await CondenseChaptersAsync(cancellationToken);
+    }
+
+    /// <summary>Folds the oldest scene summaries of a long chapter into its digest (<see cref="StoryMemory"/>).</summary>
+    private async Task CondenseScenesAsync(CancellationToken cancellationToken)
+    {
+        var chapter = Session.Story.CurrentChapter;
+        var scenes = StoryMemory.ScenesToFold(chapter);
+        if (scenes.Count == 0 || await CondenseAsync(GmPrompts.ScenesToCondense(Language, chapter.Digest, scenes), cancellationToken) is not { } digest)
+            return;
+        var first = scenes[0].Number;
+        chapter.Digest = digest;
+        chapter.DigestedScenes += scenes.Count;
+        Log(new StoryCondensed(Chapters: false, first, scenes[^1].Number, digest));
+    }
+
+    /// <summary>Folds the oldest chapter summaries into the chronicle (<see cref="StoryMemory"/>).</summary>
+    private async Task CondenseChaptersAsync(CancellationToken cancellationToken)
+    {
+        var story = Session.Story;
+        var chapters = StoryMemory.ChaptersToFold(story);
+        if (chapters.Count == 0 || await CondenseAsync(GmPrompts.ChaptersToCondense(Language, story.Chronicle, chapters), cancellationToken) is not { } chronicle)
+            return;
+        story.Chronicle = chronicle;
+        story.ChronicledChapters += chapters.Count;
+        Log(new StoryCondensed(Chapters: true, 1, chapters[^1].Number, chronicle));
+    }
+
+    /// <summary>The summarizer's condensed text, or null when it gave none (the summaries stay as they are).</summary>
+    private async Task<string?> CondenseAsync(string text, CancellationToken cancellationToken)
+    {
+        var request = new LlmRequest([LlmMessage.System(GmPrompts.CondenseSystem(Language)), LlmMessage.User(text)])
+        {
+            Temperature = _options.SummaryTemperature,
+            MaxTokens = _options.SummaryMaxTokens,
+        };
+        var condensed = (await _summarizer.CompleteAsync(request, cancellationToken)).Content.Trim();
+        return condensed.Length > 0 ? condensed : null;
     }
 
     private async Task<string> SummarizeAsync(string text, CancellationToken cancellationToken)

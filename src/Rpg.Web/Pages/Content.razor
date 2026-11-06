@@ -116,6 +116,10 @@
             {
                 <p>✔ @T($"{KindName(import.Kind)} valide : {import.Title} ({import.Id})", $"Valid {KindName(import.Kind).ToLowerInvariant()}: {import.Title} ({import.Id})")</p>
                 <p class="muted">@import.Summary</p>
+                @foreach (var warning in import.Warnings ?? [])
+                {
+                    <p class="warning">⚠ @warning</p>
+                }
                 @if (import.Replaces)
                 {
                     <p class="muted">@T("Un contenu à vous porte déjà cet id : il sera remplacé (les parties commencées gardent leur copie).", "A piece of your content already has this id: it will be replaced (games already started keep their copy).")</p>
@@ -159,6 +163,78 @@
     </section>
 
     <section class="panel">
+        <h2>@T("Importer un fichier", "Import a file")</h2>
+        <p class="muted">
+            @T("Un fichier exporté depuis ce jeu (un monde, une campagne avec ou sans son monde, une aventure, ou tout un ensemble) ou un fichier de contenu seul. Une campagne exportée sans son monde s’appuie sur le monde déjà installé chez vous : sa version est comparée à celle pour laquelle la campagne a été écrite.",
+               "A file exported from this game (a world, a campaign with or without its world, an adventure, or a whole set) or a single content file. A campaign exported without its world relies on the world you already have: its version is compared with the one the campaign was written for.")
+        </p>
+        <div class="field">
+            <InputFile OnChange="OnFileChosen" accept=".json,application/json" disabled="@_busy" />
+        </div>
+        @if (_package is { } package)
+        {
+            @foreach (var error in package.Errors)
+            {
+                <p class="error">@error</p>
+            }
+            @if (package.Items.Count > 0)
+            {
+                <ul>
+                    @foreach (var item in package.Items)
+                    {
+                        <li>
+                            @(item.Valid ? "✔" : "✘") @KindName(item.Kind) — <strong>@(item.Title ?? item.Id)</strong> <span class="muted">(@item.Id)</span>
+                            @if (item.Valid)
+                            {
+                                <span class="muted"> — @item.Summary@(item.Replaces ? T(" ; remplace votre contenu du même id", "; replaces your content with the same id") : "")</span>
+                            }
+                            @if (item.Warnings is { Count: > 0 } warnings)
+                            {
+                                <ul>
+                                    @foreach (var warning in warnings)
+                                    {
+                                        <li class="warning">⚠ @warning</li>
+                                    }
+                                </ul>
+                            }
+                            @if (item.Replaces && item.Changes is { Count: > 0 } changes)
+                            {
+                                <ul>
+                                    @foreach (var change in changes)
+                                    {
+                                        <li class="@(change.Contains('⚠') ? "error" : "muted")">@change</li>
+                                    }
+                                </ul>
+                            }
+                            @if (item.Errors.Count > 0)
+                            {
+                                <ul>
+                                    @foreach (var error in item.Errors)
+                                    {
+                                        <li class="error">@error</li>
+                                    }
+                                </ul>
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+            @if (package.Saved)
+            {
+                <p>✔ @T($"{package.Items.Count} contenu(s) importé(s).", $"{package.Items.Count} piece(s) of content imported.")</p>
+            }
+            else if (package.Valid)
+            {
+                <button @onclick="() => ImportFileAsync(save: true)" disabled="@_busy">@T("Importer", "Import")</button>
+            }
+            else
+            {
+                <p class="error">@T("Fichier refusé : rien ne sera importé.", "File rejected: nothing will be imported.")</p>
+            }
+        }
+    </section>
+
+    <section class="panel">
         <h2>@T("Vos contenus", "Your content")</h2>
         @if (_content is null)
         {
@@ -178,7 +254,7 @@
                 @foreach (var item in _content.Items)
                 {
                     <li>
-                        <span>@KindName(item.Kind) — <strong>@item.Title</strong> <span class="muted">(@item.Id) [@item.Language]</span></span>
+                        <span>@KindName(item.Kind) — <strong>@item.Title</strong> <span class="muted">(@item.Id@(item.Version is null ? "" : $", v{item.Version}")) [@item.Language]</span></span>
                         @if (_confirmDelete == Key(item))
                         {
                             <button class="secondary" @onclick="() => DeleteAsync(item)">@T("Confirmer", "Confirm")</button>
@@ -189,11 +265,21 @@
                             <a class="button secondary" href="@($"library/{_systemId}/{item.Kind}/{item.Id}")">@T("Voir", "View")</a>
                             <a class="button secondary" href="@($"content/edit/{item.Kind}/{item.Id}?system={_systemId}")">@T("Éditer", "Edit")</a>
                             <button class="secondary" @onclick="() => Revise(item)" title="@T("Faire modifier par un chatbot ou le modèle auteur", "Have a chatbot or the author model change it")">@T("Modifier avec un chatbot", "Change with a chatbot")</button>
+                            <a class="button secondary" href="@ExportUrl(item, withWorld: false)" download
+                               title="@(item.Kind == "campaign" ? T("La campagne et vos aventures qu’elle joue, sans le monde", "The campaign and your adventures it plays, without the world") : T("Fichier JSON à partager", "JSON file to share"))">@T("Exporter", "Export")</a>
+                            @if (item.OwnWorld)
+                            {
+                                <a class="button secondary" href="@ExportUrl(item, withWorld: true)" download>@T("Exporter avec le monde", "Export with the world")</a>
+                            }
                             <button class="secondary" @onclick="() => _confirmDelete = Key(item)">@T("Supprimer", "Delete")</button>
                         }
                     </li>
                 }
             </ul>
+            @if (_content.Items.Count > 0)
+            {
+                <p><a class="button secondary" href="@($"api/systems/{_systemId}/content/export")" download>@T("Tout exporter", "Export everything")</a></p>
+            }
             @foreach (var rejected in _content.Rejected)
             {
                 <p class="error">@T("Fichier refusé : ", "Rejected file: ")@rejected</p>
@@ -219,6 +305,10 @@
     private string? _prompt;
     private string _answer = "";
     private ContentImportDto? _import;
+    /// <summary>The file chosen in "Import a file" and what the engine says about it.</summary>
+    private string? _file;
+    private ContentPackageImportDto? _package;
+    private const long MaxFileSize = 10 * 1024 * 1024;
     private string? _copied;
     private string? _confirmDelete;
     private bool _busy;
@@ -315,6 +405,43 @@
                 await LoadAsync();
         });
     }
+
+    private async Task OnFileChosen(InputFileChangeEventArgs e)
+    {
+        _package = null;
+        _error = null;
+        try
+        {
+            using var reader = new StreamReader(e.File.OpenReadStream(MaxFileSize));
+            _file = await reader.ReadToEndAsync();
+        }
+        catch (IOException)
+        {
+            _file = null;
+            _error = T("Fichier illisible ou trop gros (10 Mo au plus).", "Unreadable or too large file (10 MB at most).");
+            return;
+        }
+        await ImportFileAsync(save: false);
+    }
+
+    private async Task ImportFileAsync(bool save)
+    {
+        if (_file is null)
+            return;
+        await RunAsync(async () =>
+        {
+            _package = await Api.PostAsync<ContentPackageImportDto>(save ? $"api/systems/{_systemId}/content/package" : $"api/systems/{_systemId}/content/package/import",
+                new ContentPackageRequest(_file, L.Current.Code()));
+            if (_package.Saved)
+            {
+                _file = null;
+                await LoadAsync();
+            }
+        });
+    }
+
+    private string ExportUrl(PlayerContentDto item, bool withWorld) =>
+        $"api/systems/{_systemId}/content/export/{item.Kind}/{item.Id}" + (withWorld ? "?world=true" : "");
 
     private async Task DeleteAsync(PlayerContentDto item)
     {

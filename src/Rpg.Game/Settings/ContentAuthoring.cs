@@ -85,6 +85,8 @@ public sealed class ContentImport
     public bool Replaces { get; init; }
     /// <summary>When it <see cref="Replaces"/> a content: what changed, one line per part (<see cref="ContentDiff"/>).</summary>
     public IReadOnlyList<LocalizedText> Changes { get; init; } = [];
+    /// <summary>What does not prevent saving but deserves a look (a campaign written for another version of its world).</summary>
+    public IReadOnlyList<LocalizedText> Warnings { get; init; } = [];
 
     public bool IsValid => Content is not null && Errors.Count == 0;
 
@@ -255,8 +257,10 @@ public static class ContentAuthoring
                 : l.Pick($"## Le monde où se joue l'aventure (\"world\": \"{world.Id}\")", $"## The world the adventure is played in (\"world\": \"{world.Id}\")"));
             sb.AppendLine(kind == ContentKind.Campaign
                 ? l.Pick(
-                    "Réutilise ses ids pour y faire référence (lieu de départ, lieu ou faction d'un PNJ). Une entité de la campagne avec l'id d'une entité du monde la remplace : ne le fais que pour la changer vraiment.",
-                    "Reuse its ids to refer to it (starting place, an NPC's place or faction). A campaign entity with the id of a world entity replaces it: only do so to really change it.")
+                    "Réutilise ses ids pour y faire référence (lieu de départ, lieu ou faction d'un PNJ). Une entité de la campagne avec l'id d'une entité du monde la remplace : ne le fais que pour la changer vraiment."
+                        + (world.Version is { } version ? $" Mets \"worldVersion\": \"{version}\" (la version du monde pour laquelle la campagne est écrite)." : ""),
+                    "Reuse its ids to refer to it (starting place, an NPC's place or faction). A campaign entity with the id of a world entity replaces it: only do so to really change it."
+                        + (world.Version is { } v ? $" Set \"worldVersion\": \"{v}\" (the version of the world the campaign is written for)." : ""))
                 : l.Pick(
                     $"Mets \"world\": \"{world.Id}\" et fais référence au monde par ses ids au lieu de le recopier : une scène qui se passe dans un lieu du monde a \"place\" (id du lieu) au lieu de \"location\" (ses détails propres à la scène vont dans les notes) ; un PNJ du monde présent dans une scène est cité par son id dans les \"npcs\" de la scène, sans être redéfini dans les \"npcs\" de l'aventure (ni sous le même nom) ; un adversaire qui est un PNJ (du monde ou de l'aventure) porte \"npc\" (son id, \"count\" 1) : le combat le nomme et le moteur enregistre sa mort.",
                     $"Set \"world\": \"{world.Id}\" and refer to the world by its ids instead of copying it: a scene set in a place of the world has \"place\" (the place's id) instead of \"location\" (its scene-specific details go in the notes); a world NPC present in a scene is listed by id in the scene's \"npcs\", without being redefined in the adventure's \"npcs\" (nor under the same name); a foe that is an NPC (of the world or the adventure) has \"npc\" (its id, \"count\" 1): the fight names it and the engine records its death."));
@@ -335,6 +339,7 @@ public static class ContentAuthoring
             return Failed(kind, language, "Empty content.");
 
         var errors = new List<string>();
+        var warnings = new List<LocalizedText>();
         Language? written = null;
         switch (content)
         {
@@ -348,6 +353,8 @@ public static class ContentAuthoring
                 content = campaign = campaign with { Language = language };
                 var campaignWorld = library.Worlds.FirstOrDefault(w => w.Id == campaign.World);
                 errors.AddRange(campaign.Validate(campaignWorld, id => library.Adventures.FirstOrDefault(a => a.Id == id), rules));
+                if (campaignWorld is not null && campaign.WorldVersionWarning(campaignWorld) is { } warning)
+                    warnings.Add(warning);
                 break;
             case Adventure adventure:
                 written = adventure.Language;
@@ -375,6 +382,7 @@ public static class ContentAuthoring
             Content = content,
             Errors = errors,
             Replaces = replaces,
+            Warnings = warnings,
             Changes = replaces && Find(kind, id, library) is { } before ? ContentDiff.Compare(Serialize(before, Adventure.PlayerJsonOptions), Serialize(content, Adventure.PlayerJsonOptions)) : [],
         };
     }
@@ -543,6 +551,7 @@ public static class ContentAuthoring
             - Noms uniques : deux lieux ou deux PNJ ne portent jamais le même nom (le MJ les retrouve par leur nom).
             - Contenu original : aucun monde, lieu ou personnage d'une œuvre existante (livre, film, jeu), aucune marque.
             - Textes pour le MJ : précis et utiles en jeu, sans remplissage. Les "secret" ne sont jamais dits au joueur directement.
+            - "version" (monde, campagne) : numéro choisi par le joueur ; garde celui du contenu modifié, sinon laisse-le absent.
             """,
             $"""
             - A single JSON object, matching the schema, without comments. "language": "en"; every text in English, as plain strings.
@@ -550,6 +559,7 @@ public static class ContentAuthoring
             - Unique names: two places or two NPCs never share a name (the GM finds them by name).
             - Original content: no world, place or character from an existing work (book, film, game), no trademark.
             - Texts for the GM: precise and useful in play, no filler. "secret" texts are never told to the player directly.
+            - "version" (world, campaign): a number chosen by the player; keep the one of the content changed, else leave it out.
             """);
         return kind == ContentKind.World
             ? rules + Environment.NewLine + l.Pick(

@@ -17,6 +17,7 @@ namespace Rpg.Game;
 [JsonDerivedType(typeof(RollResolved), "rollResolved")]
 [JsonDerivedType(typeof(SceneEnded), "sceneEnded")]
 [JsonDerivedType(typeof(ChapterEnded), "chapterEnded")]
+[JsonDerivedType(typeof(StoryCondensed), "storyCondensed")]
 [JsonDerivedType(typeof(EncounterStarted), "encounterStarted")]
 [JsonDerivedType(typeof(EncounterActed), "encounterActed")]
 [JsonDerivedType(typeof(EncounterEnded), "encounterEnded")]
@@ -50,6 +51,10 @@ public sealed record RollResolved(string Type, LocalizedText Detail, bool? Succe
 public sealed record SceneEnded(int Number, string Title, string Summary) : GameEvent;
 
 public sealed record ChapterEnded(int Number, string Title, string Summary) : GameEvent;
+
+/// <summary>Old summaries folded into one (<see cref="Story.StoryMemory"/>): scenes <paramref name="First"/> to <paramref name="Last"/>
+/// of the current chapter (<paramref name="Chapters"/> false), or chapters <paramref name="First"/> to <paramref name="Last"/>.</summary>
+public sealed record StoryCondensed(bool Chapters, int First, int Last, string Summary) : GameEvent;
 
 public sealed record EncounterStarted(IReadOnlyList<LocalizedText> Descriptions, IReadOnlyList<LocalizedText> Lines) : GameEvent;
 

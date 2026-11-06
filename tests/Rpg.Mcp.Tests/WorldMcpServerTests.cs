@@ -65,7 +65,7 @@ public class WorldMcpServerTests
         await client.NotifyAsync("notifications/initialized");
 
         var tools = (await client.RequestAsync("tools/list"))["tools"]!.AsArray();
-        Assert.Equal(["find_route", "list_known", "lookup_location", "lookup_npc", "search_facts"], tools.Select(t => t!["name"]!.GetValue<string>()).Order());
+        Assert.Equal(["find_route", "list_known", "lookup_location", "lookup_npc", "read_chapter", "search_facts", "search_story"], tools.Select(t => t!["name"]!.GetValue<string>()).Order());
         Assert.All(tools, t => Assert.True(t!["annotations"]!["readOnlyHint"]!.GetValue<bool>()));
 
         var npc = await client.RequestAsync("tools/call", new JsonObject { ["name"] = "lookup_npc", ["arguments"] = new JsonObject { ["name"] = "odile" } });
@@ -110,6 +110,58 @@ public class WorldMcpServerTests
         Assert.Contains("Lieux : Moulinet (ici), Le vieux moulin (pas visité), Cité lointaine (pas visité)", tools.ListKnown());
     }
 
+    /// <summary>A game of two chapters: the first ended, the second with two ended scenes and the current one.</summary>
+    private static GameSession Story()
+    {
+        var session = Game();
+        var story = session.Story;
+        var first = story.CurrentChapter;
+        first.Title = "Le port";
+        first.Scenes[0].Title = "Arrivée";
+        first.Scenes[0].Summary = "Ana parla à Odile sur le quai.";
+        first.Scenes.Add(new Rpg.Game.Story.Scene { Number = 2, Title = "La dette", Summary = "Bastien promit de rembourser sa dette." });
+        first.Summary = "Ana découvrit le port et la dette du meunier.";
+        story.StartChapter();
+        story.CurrentChapter.Title = "Le moulin";
+        story.CurrentScene.Title = "La roue";
+        story.CurrentScene.Summary = "Ana visita le vieux moulin.";
+        story.StartScene();
+        story.CurrentScene.Title = "La nuit";
+        story.CurrentScene.Summary = "La roue s'arrêta à minuit.";
+        story.StartScene();
+        return session;
+    }
+
+    [Fact]
+    public void SearchStory_FindsPastScenesAndChapters_ByWordsAndNamedSubjects()
+    {
+        var tools = new WorldTools(Story);
+
+        Assert.Equal(
+            "- Scène 2 « La dette » (chapitre 1) : Bastien promit de rembourser sa dette.\n" +
+            "- Chapitre 1 « Le port » (résumé) : Ana découvrit le port et la dette du meunier.",
+            tools.SearchStory("dette"));
+        // "Bastien le meunier" is named: the scene naming him by another word of his name is found too.
+        Assert.Contains("Bastien promit", tools.SearchStory("le meunier"));
+        Assert.Contains("Scène 3 « La roue » (chapitre 2) : Ana visita le vieux moulin.", tools.SearchStory("moulin"));
+        Assert.Equal("Rien de tel dans l'histoire passée.", tools.SearchStory("dragon"));
+    }
+
+    [Fact]
+    public void ReadChapter_GivesEveryEndedScene()
+    {
+        var tools = new WorldTools(Story);
+
+        Assert.Equal(
+            "Chapitre 1 « Le port »\nRésumé : Ana découvrit le port et la dette du meunier.\n" +
+            "- Scène 1 « Arrivée » : Ana parla à Odile sur le quai.\n- Scène 2 « La dette » : Bastien promit de rembourser sa dette.",
+            tools.ReadChapter(1).ReplaceLineEndings("\n"));
+        var current = tools.ReadChapter();
+        Assert.StartsWith("Chapitre 2 « Le moulin » (en cours)", current);
+        Assert.Contains("- Scène 4 « La nuit » : La roue s'arrêta à minuit.", current);
+        Assert.Contains("la partie en compte 2", Assert.Throws<McpException>(() => tools.ReadChapter(5)).Message);
+    }
+
     /// <summary>The engine offers the tools to the GM (not for narration-only answers) and tells it how to use them.</summary>
     [Fact]
     public async Task TheEngine_GivesTheGmTheWorldTools()
@@ -124,7 +176,7 @@ public class WorldMcpServerTests
         // The stable start of the system prompt (rules, actions) is marked for prompt caching: it ends at the character sheet.
         var system = provider.Requests[0].Messages[0].Content;
         Assert.StartsWith("## Personnage du joueur", system[provider.Requests[0].StableSystemPrefix!.Value..]);
-        Assert.Contains("lookup_npc, lookup_location, find_route, search_facts", provider.Requests[0].Messages[0].Content);
+        Assert.Contains("lookup_npc, lookup_location, find_route, search_facts, et pour l'histoire passée (résumée ici en bref) search_story, read_chapter", provider.Requests[0].Messages[0].Content);
         var without = new Rpg.AI.ScriptedProvider([JsonSerializer.Serialize(new { narration = "…", actions = Array.Empty<object>() })]);
         await new GameEngine(Game(), Rules, without).PlayAsync("Je regarde.");
         Assert.Empty(without.Requests[0].McpServers);

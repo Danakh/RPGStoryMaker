@@ -27,7 +27,8 @@ public static class ContentViews
             [.. world.Npcs.Select(x => Npc(x, setting, rules, l, spoilers))],
             [.. world.Facts.Select(f => f[l])],
             [.. library.Campaigns.Where(c => c.World == world.Id).Select(c => new ContentRefDto(c.Id, c.Title[l]))],
-            [.. library.Adventures.Where(a => a.World == world.Id).Select(a => new ContentRefDto(a.Id, a.Title[l]))]);
+            [.. library.Adventures.Where(a => a.World == world.Id).Select(a => new ContentRefDto(a.Id, a.Title[l]))],
+            world.Version);
     }
 
     public static CampaignDetailDto Campaign(SettingLibrary library, IGameRules rules, string id, Language l, bool spoilers)
@@ -48,7 +49,9 @@ public static class ContentViews
             [.. campaign.Npcs.Select(x => Npc(x, setting, rules, l, spoilers))],
             [.. campaign.Facts.Select(f => f[l])],
             [.. own.Where(worldIds.Contains)],
-            [.. campaign.Adventures.Select(a => new ContentRefDto(a, library.Adventures.FirstOrDefault(x => x.Id == a)?.Title[l]))]);
+            [.. campaign.Adventures.Select(a => new ContentRefDto(a, library.Adventures.FirstOrDefault(x => x.Id == a)?.Title[l]))],
+            campaign.Version, campaign.WorldVersion, world is null ? null : campaign.WorldVersionWarning(world)?[l],
+            IsOwn(library, ContentKind.World, campaign.World));
     }
 
     public static AdventureDetailDto Adventure(SettingLibrary library, IGameRules rules, string id, Language l, bool spoilers)
@@ -64,10 +67,11 @@ public static class ContentViews
             adventure.Quest is { } quest ? new QuestViewDto(quest.Title[l], quest.Goal[l]) : null,
             spoilers ? [.. adventure.Npcs.Select(n => new AdventureNpcViewDto(n.Id, n.Name[l], n.Description[l], WorldActions.Label(n.Attitude)[l], n.Secret?[l], n.FromWorld))] : [],
             spoilers ? [.. adventure.Scenes.Select(s => Scene(adventure, s, rules, l))] : [],
-            [.. library.Campaigns.Where(c => c.Adventures.Contains(adventure.Id)).Select(c => new ContentRefDto(c.Id, c.Title[l]))]);
+            [.. library.Campaigns.Where(c => c.Adventures.Contains(adventure.Id)).Select(c => new ContentRefDto(c.Id, c.Title[l]))],
+            adventure.World is { } own && IsOwn(library, ContentKind.World, own));
     }
 
-    private static bool IsOwn(SettingLibrary library, ContentKind kind, string id) => library.PlayerContent.Any(c => c.Kind == kind && c.Id == id);
+    private static bool IsOwn(SettingLibrary library, ContentKind kind, string id) => library.IsPlayerContent(kind, id);
 
     private static LocationViewDto Location(SettingLocation location, ResolvedSetting? setting, Language l, bool spoilers) =>
         new(location.Id, location.Name[l], location.Description[l], KindLabel(location.Kind)[l],

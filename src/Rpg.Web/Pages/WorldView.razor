@@ -14,7 +14,7 @@ else if (View is not { } world)
 }
 else
 {
-    <LibraryToolbar LibraryHref="@LibraryLink" EditHref="@EditLink" Own="world.Own" Language="@world.Language" Spoilers="Spoilers" OnToggle="ToggleSpoilers" />
+    <LibraryToolbar LibraryHref="@LibraryLink" EditHref="@EditLink" ExportHref="@ExportLink()" Version="@world.Version" Own="world.Own" Language="@world.Language" Spoilers="Spoilers" OnToggle="ToggleSpoilers" />
     <div class="library-page">
         <section class="panel library-section">
             <h1>@world.Title <span class="tag">@T("Monde", "World")</span></h1>

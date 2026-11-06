@@ -74,11 +74,15 @@ public sealed record AdventureSummaryDto(string Id, string Title, string Summary
 
 /// <summary>A world of a rule system (shipped, or written by a player), to play a campaign or freely in.</summary>
 /// <param name="Language">"fr" or "en" for content written by a player in one language; null when bilingual.</param>
-public sealed record WorldSummaryDto(string Id, string Title, string Summary, string? Language, int Locations, int Npcs);
+/// <param name="Version">Version number set by the author; null when unversioned.</param>
+public sealed record WorldSummaryDto(string Id, string Title, string Summary, string? Language, int Locations, int Npcs, string? Version = null);
 
 /// <summary>A campaign: a world and adventures played in order.</summary>
 /// <param name="Adventures">Titles of its adventures, in order.</param>
-public sealed record CampaignSummaryDto(string Id, string Title, string Summary, string WorldId, string World, int Level, string? Language, IReadOnlyList<string> Adventures);
+/// <param name="Version">Version number set by the author; null when unversioned.</param>
+/// <param name="WorldVersion">Version of the world the campaign was written for.</param>
+public sealed record CampaignSummaryDto(string Id, string Title, string Summary, string WorldId, string World, int Level, string? Language, IReadOnlyList<string> Adventures,
+    string? Version = null, string? WorldVersion = null);
 
 // Detailed views of worlds, campaigns and adventures (library pages). They describe the content, not where it is
 // stored (shipped with the system, player files, a database later). Secrets (for the GM) are only filled when asked
@@ -108,23 +112,30 @@ public sealed record RelationViewDto(ContentRefDto Npc, string Relation);
 /// <param name="Description">For the GM: tone, themes, history.</param>
 /// <param name="Campaigns">Campaigns played in this world.</param>
 /// <param name="Adventures">Adventures written for this world.</param>
+/// <param name="Version">Version number set by the author; null when unversioned.</param>
 public sealed record WorldDetailDto(string Id, string Title, string Summary, string? Language, bool Own, string Description,
     IReadOnlyList<LocationViewDto> Locations, IReadOnlyList<FactionViewDto> Factions, IReadOnlyList<NpcViewDto> Npcs, IReadOnlyList<string> Facts,
-    IReadOnlyList<ContentRefDto> Campaigns, IReadOnlyList<ContentRefDto> Adventures);
+    IReadOnlyList<ContentRefDto> Campaigns, IReadOnlyList<ContentRefDto> Adventures, string? Version = null);
 
 /// <param name="Locations">The campaign's own places, factions and NPCs (same id as one of the world's = replaces it: see <c>Replaces</c>).</param>
 /// <param name="Replaces">Ids of the world's entities the campaign replaces.</param>
 /// <param name="Adventures">In the order they are played.</param>
+/// <param name="Version">Version number set by the author; null when unversioned.</param>
+/// <param name="WorldVersion">Version of the world the campaign was written for.</param>
+/// <param name="WorldVersionWarning">The installed world has another version than <c>WorldVersion</c> (or one of them is missing).</param>
+/// <param name="OwnWorld">Its world is the player's (it can be exported with it).</param>
 public sealed record CampaignDetailDto(string Id, string Title, string Summary, string? Language, bool Own, ContentRefDto World, int Level,
     string? Hook, string? Background, ContentRefDto? Start, IReadOnlyList<LocationViewDto> Locations, IReadOnlyList<FactionViewDto> Factions,
-    IReadOnlyList<NpcViewDto> Npcs, IReadOnlyList<string> Facts, IReadOnlyList<string> Replaces, IReadOnlyList<ContentRefDto> Adventures);
+    IReadOnlyList<NpcViewDto> Npcs, IReadOnlyList<string> Facts, IReadOnlyList<string> Replaces, IReadOnlyList<ContentRefDto> Adventures,
+    string? Version = null, string? WorldVersion = null, string? WorldVersionWarning = null, bool OwnWorld = false);
 
 /// <param name="Hook">How the adventure starts (spoilers).</param>
 /// <param name="Scenes">Empty without spoilers (see <c>SceneCount</c>).</param>
 /// <param name="Campaigns">Campaigns playing this adventure.</param>
+/// <param name="OwnWorld">Its world is the player's (it can be exported with it).</param>
 public sealed record AdventureDetailDto(string Id, string Title, string Summary, string? Language, bool Own, ContentRefDto? World, int Level,
     int SceneCount, string? Hook, string? Background, QuestViewDto? Quest, IReadOnlyList<AdventureNpcViewDto> Npcs, IReadOnlyList<SceneViewDto> Scenes,
-    IReadOnlyList<ContentRefDto> Campaigns);
+    IReadOnlyList<ContentRefDto> Campaigns, bool OwnWorld = false);
 
 public sealed record QuestViewDto(string Title, string Goal);
 
@@ -170,8 +181,19 @@ public sealed record ContentImportRequest(string Text, string? Kind = null, stri
 /// <param name="Summary">What it holds, in one line.</param>
 /// <param name="Saved">The content was saved.</param>
 /// <param name="Changes">When it replaces a content: what changed, one line per part (removals marked ⚠).</param>
+/// <param name="Warnings">What does not prevent saving (a campaign written for another version of its world).</param>
 public sealed record ContentImportDto(string Kind, bool Valid, string? Id, string? Title, IReadOnlyList<string> Errors, string? Correction, bool Replaces,
-    string? Summary, bool Saved = false, IReadOnlyList<string>? Changes = null);
+    string? Summary, bool Saved = false, IReadOnlyList<string>? Changes = null, IReadOnlyList<string>? Warnings = null);
+
+/// <summary>A content file to import: an exported package (worlds, campaigns, adventures) or a single content file.</summary>
+/// <param name="Language">"fr" or "en": for content that does not declare its language; defaults to the request's language.</param>
+public sealed record ContentPackageRequest(string Text, string? Language = null);
+
+/// <param name="Valid">Every piece of content can be saved (nothing is saved otherwise).</param>
+/// <param name="Saved">Everything was saved.</param>
+/// <param name="Errors">Problems with the file itself (not JSON, another rule system…).</param>
+/// <param name="Items">Each piece of content, in the order it is saved (worlds, adventures, campaigns).</param>
+public sealed record ContentPackageImportDto(bool Valid, bool Saved, IReadOnlyList<string> Errors, IReadOnlyList<ContentImportDto> Items);
 
 /// <summary>Content written by the configured author model (not saved: check <see cref="Import"/>, then save <see cref="Text"/>).</summary>
 /// <param name="Text">The model's last answer (the content's JSON).</param>
@@ -179,7 +201,9 @@ public sealed record ContentImportDto(string Kind, bool Valid, string? Id, strin
 public sealed record ContentGenerationDto(string Text, int Attempts, ContentImportDto Import);
 
 /// <param name="Kind">"world", "campaign" or "adventure".</param>
-public sealed record PlayerContentDto(string Kind, string Id, string Title, string Language);
+/// <param name="Version">Version number set by the author (worlds, campaigns).</param>
+/// <param name="OwnWorld">A campaign or an adventure whose world is the player's too: it can be exported with it.</param>
+public sealed record PlayerContentDto(string Kind, string Id, string Title, string Language, string? Version = null, bool OwnWorld = false);
 
 /// <summary>A piece of the player's content as written in its file (texts as plain strings), for the form editor.</summary>
 public sealed record ContentFileDto(string Kind, string Id, string Language, string Json);
