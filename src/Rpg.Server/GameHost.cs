@@ -80,6 +80,12 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
             .ToList();
     }
 
+    public WorldDetailDto World(string systemId, string id, Language l, bool spoilers) => ContentViews.World(Library(systemId), Rules(systemId), id, l, spoilers);
+
+    public CampaignDetailDto Campaign(string systemId, string id, Language l, bool spoilers) => ContentViews.Campaign(Library(systemId), Rules(systemId), id, l, spoilers);
+
+    public AdventureDetailDto Adventure(string systemId, string id, Language l, bool spoilers) => ContentViews.Adventure(Library(systemId), Rules(systemId), id, l, spoilers);
+
     public PlayerContentListDto PlayerContent(string systemId, Language l)
     {
         var library = Library(systemId);

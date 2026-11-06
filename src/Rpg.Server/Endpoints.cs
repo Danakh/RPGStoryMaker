@@ -51,6 +51,13 @@ public static class Endpoints
             Run(context, () => Results.Ok(host.Worlds(system, LanguageOf(context)))));
         games.MapGet("/campaigns", (string system, GameHost host, HttpContext context) =>
             Run(context, () => Results.Ok(host.Campaigns(system, LanguageOf(context)))));
+        // Detailed views for the library pages; secrets and scenes only with ?spoilers=true.
+        games.MapGet("/worlds/{id}", (string system, string id, GameHost host, HttpContext context) =>
+            Run(context, () => Results.Ok(host.World(system, id, LanguageOf(context), SpoilersOf(context)))));
+        games.MapGet("/campaigns/{id}", (string system, string id, GameHost host, HttpContext context) =>
+            Run(context, () => Results.Ok(host.Campaign(system, id, LanguageOf(context), SpoilersOf(context)))));
+        games.MapGet("/adventures/{id}", (string system, string id, GameHost host, HttpContext context) =>
+            Run(context, () => Results.Ok(host.Adventure(system, id, LanguageOf(context), SpoilersOf(context)))));
         games.MapGet("/content", (string system, GameHost host, HttpContext context) =>
             Run(context, () => Results.Ok(host.PlayerContent(system, LanguageOf(context)))));
         games.MapPost("/content/generate", (string system, AuthoringPromptRequest request, GameHost host, HttpContext context, CancellationToken ct) =>
@@ -112,6 +119,8 @@ public static class Endpoints
         }
         return Languages.Default;
     }
+
+    private static bool SpoilersOf(HttpContext context) => bool.TryParse(context.Request.Query["spoilers"], out var spoilers) && spoilers;
 
     /// <summary>Model errors → 502, other user-facing errors (unknown game, invalid input…) → 400.</summary>
     private static IResult Run(HttpContext context, Func<IResult> action)

@@ -64,6 +64,11 @@ public sealed class Srd521GameRules : IGameRules
     }
 
     /// <summary>"2 × Loup (100 PX) : start_combat monster « Loup », count 2, distance « proche »".</summary>
+    public LocalizedText DescribeCreature(string creature) =>
+        Catalog.Monsters.TryGetValue(creature, out var monster)
+            ? LocalizedText.Create(l => l.Pick($"{monster.Name[l]} (FP {monster.ChallengeRating}, {monster.Experience} PX)", $"{monster.Name[l]} (CR {monster.ChallengeRating}, {monster.Experience} XP)"))
+            : LocalizedText.Invariant(creature);
+
     public LocalizedText DescribeFoe(AdventureFoe foe)
     {
         var monster = Catalog.Monsters[foe.Creature];

@@ -10,6 +10,9 @@ public abstract class LocalizedComponent : ComponentBase, IDisposable
 
     protected string T(string french, string english) => L.T(french, english);
 
+    /// <summary>A colon after a label: French puts a space before it.</summary>
+    protected string Colon => T(" :", ":");
+
     protected override void OnInitialized()
     {
         L.Changed += OnLanguageChanged;

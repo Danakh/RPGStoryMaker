@@ -244,6 +244,50 @@ public sealed class GameApiTests : IDisposable
     }
 
     [Fact]
+    public async Task Library_ShowsWorldsCampaignsAndAdventures_SecretsOnlyOnRequest()
+    {
+        const string System = "api/systems/srd-5.2.1";
+        var world = (await _client.GetFromJsonAsync<WorldDetailDto>($"{System}/worlds/willow-vale?lang=en"))!;
+        Assert.Equal(("Willow Vale", false, null), (world.Title, world.Own, world.Language));
+        var oak = Assert.Single(world.Locations, l => l.Id == "lightning-oak");
+        Assert.Equal(("Site", "greywood", "Greywood", null), (oak.Kind, oak.Parent!.Id, oak.Parent.Title, oak.Secret));
+        var roderic = Assert.Single(world.Npcs, n => n.Id == "captain-roderic");
+        Assert.Equal(("Mistmere", "Guard (CR 1/8, 25 XP)", true), (roderic.Location!.Title, roderic.Creature, roderic.Alive));
+        Assert.Contains(world.Campaigns, c => c.Id == "willow-vale-chronicles");
+        Assert.Contains(world.Adventures, a => a.Id == "willowford-shrine");
+        var secrets = (await _client.GetFromJsonAsync<WorldDetailDto>($"{System}/worlds/willow-vale?lang=fr&spoilers=true"))!;
+        Assert.StartsWith("Un ancien autel de Mélisse", Assert.Single(secrets.Locations, l => l.Id == "greywood").Secret);
+
+        var campaign = (await _client.GetFromJsonAsync<CampaignDetailDto>($"{System}/campaigns/willow-vale-chronicles?lang=en"))!;
+        Assert.Equal(("willow-vale", "Willow Vale"), (campaign.World.Id, campaign.World.Title));
+        Assert.Equal(["willowford-shrine", "mistmere-relics"], campaign.Adventures.Select(a => a.Id));
+        Assert.Null(campaign.Background);
+
+        var hidden = (await _client.GetFromJsonAsync<AdventureDetailDto>($"{System}/adventures/willowford-shrine?lang=en"))!;
+        Assert.Equal(("willow-vale", 0, null), (hidden.World!.Id, hidden.Scenes.Count, hidden.Hook));
+        Assert.True(hidden.SceneCount > 0);
+        Assert.Contains(hidden.Campaigns, c => c.Id == "willow-vale-chronicles");
+        var adventure = (await _client.GetFromJsonAsync<AdventureDetailDto>($"{System}/adventures/willowford-shrine?lang=en&spoilers=true"))!;
+        Assert.Equal(adventure.SceneCount, adventure.Scenes.Count);
+        Assert.NotNull(adventure.Background);
+        var relics = (await _client.GetFromJsonAsync<AdventureDetailDto>($"{System}/adventures/mistmere-relics?lang=en&spoilers=true"))!;
+        Assert.Contains(relics.Npcs, n => n.FromWorld && n.Id == "sister-ysolde");
+        Assert.Contains(adventure.Scenes, s => s.PlaceId is not null && s.PlaceName is not null);
+        Assert.Contains(adventure.Scenes.SelectMany(s => s.Encounters).SelectMany(e => e.Foes), f => f.Contains(" XP)"));
+        Assert.All(adventure.Scenes.SelectMany(s => s.Exits), e => Assert.NotNull(e.Scene.Title));
+
+        // The player's content is marked as theirs; unknown ids are errors.
+        Directory.CreateDirectory(Path.Combine(_saves, "srd-5.2.1", "worlds"));
+        File.WriteAllText(Path.Combine(_saves, "srd-5.2.1", "worlds", "isle.json"), """
+            { "id": "isle", "language": "fr", "title": "L'île aux brumes", "summary": "Une île.", "description": "Brumeuse.",
+              "locations": [ { "id": "port", "name": "Le port", "description": "Des barques.", "secret": "Un trésor." } ] }
+            """);
+        var isle = (await _client.GetFromJsonAsync<WorldDetailDto>($"{System}/worlds/isle?lang=en"))!;
+        Assert.Equal((true, "fr", "Le port", "Place"), (isle.Own, isle.Language, Assert.Single(isle.Locations).Name, isle.Locations[0].Kind));
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.GetAsync($"{System}/worlds/nope")).StatusCode);
+    }
+
+    [Fact]
     public async Task Content_WrittenByAChatbot_IsCheckedThenSaved()
     {
         const string Content = "api/systems/srd-5.2.1/content";

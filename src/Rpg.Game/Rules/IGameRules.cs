@@ -78,6 +78,9 @@ public interface IGameRules
     /// </summary>
     LocalizedText DescribeFoe(AdventureFoe foe) => LocalizedText.Invariant($"{foe.Count} × {foe.Creature}");
 
+    /// <summary>A creature of the system for the player reading content (name and strength, e.g. "Wolf (CR 1/4, 50 XP)"); its id by default.</summary>
+    LocalizedText DescribeCreature(string creature) => LocalizedText.Invariant(creature);
+
     /// <summary>
     /// The system's GM action starting a fight against an adventure's foe (e.g. start_combat), with parameters in
     /// <paramref name="language"/>; null when the system cannot start one (the GM then handles the fight itself).

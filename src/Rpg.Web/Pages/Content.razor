@@ -186,6 +186,7 @@
                         }
                         else
                         {
+                            <a class="button secondary" href="@($"library/{_systemId}/{item.Kind}/{item.Id}")">@T("Voir", "View")</a>
                             <a class="button secondary" href="@($"content/edit/{item.Kind}/{item.Id}?system={_systemId}")">@T("Éditer", "Edit")</a>
                             <button class="secondary" @onclick="() => Revise(item)" title="@T("Faire modifier par un chatbot ou le modèle auteur", "Have a chatbot or the author model change it")">@T("Modifier avec un chatbot", "Change with a chatbot")</button>
                             <button class="secondary" @onclick="() => _confirmDelete = Key(item)">@T("Supprimer", "Delete")</button>
