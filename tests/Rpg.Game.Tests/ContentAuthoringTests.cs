@@ -75,7 +75,7 @@ public sealed class ContentAuthoringTests : IDisposable
     {
         var prompt = ContentAuthoring.Prompt(new AuthoringRequest(ContentKind.World, Language.English, Revise: "vale"), Rules, Library);
 
-        Assert.Contains("give the file a new id", prompt);
+        Assert.Contains("give the file a new id and a title that tells it apart", prompt);
         Assert.Contains("Complete and enrich this content", prompt);
         Assert.Contains("\"name\": \"The inn\"", prompt);
     }
@@ -227,9 +227,19 @@ public sealed class ContentAuthoringTests : IDisposable
         var english = ContentAuthoring.Import(ContentKind.World, IsleAnswer, Language.English, Rules, Library);
         Assert.Contains(english.Errors, e => e.Contains("\"language\" must be \"en\""));
 
-        var clash = ContentAuthoring.Import(ContentKind.World, IsleAnswer.Replace("\"id\": \"isle\",\n", "\"id\": \"vale\",\n"), Language.French, Rules, Library);
+        var clash = ContentAuthoring.Import(ContentKind.World, IsleAnswer.Replace("\"id\": \"isle\"", "\"id\": \"vale\""), Language.French, Rules, Library);
         Assert.Contains(clash.Errors, e => e.Contains("\"vale\" is already used by the game's own content"));
         Assert.False(clash.Replaces);
+    }
+
+    /// <summary>A variant must not take the title of the content it copies: lists would show them alike.</summary>
+    [Fact]
+    public void Import_RefusesATitleAlreadyTaken()
+    {
+        var twin = ContentAuthoring.Import(ContentKind.World, IsleAnswer.Replace("\"L'île aux brumes\"", "\"Le val\""), Language.French, Rules, Library);
+
+        Assert.Contains(twin.Errors, e => e.Contains("already titled \"Le val\""));
+        Assert.True(ContentAuthoring.Import(ContentKind.World, IsleAnswer.Replace("\"L'île aux brumes\"", "\"The Vale\""), Language.French, Rules, Library).IsValid);
     }
 
     [Fact]

@@ -66,6 +66,7 @@ public sealed class AuthoringTests : IDisposable
         var adventure = Rules.Adventures.Single(a => a.Id == "willowford-shrine");
         var node = ContentAuthoring.ToLanguage(JsonSerializer.SerializeToNode(adventure, Adventure.JsonOptions)!, Language.French);
         node["id"] = id;
+        node["title"] = $"Copie {id}";
         node["language"] = "fr";
         return "```json\n" + node.ToJsonString(new JsonSerializerOptions { WriteIndented = false }) + "\n```";
     }

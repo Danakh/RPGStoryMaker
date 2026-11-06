@@ -290,9 +290,9 @@ public static class ContentAuthoring
             sb.AppendLine(l.Pick($"## Contenu à modifier (\"{id}\")", $"## The content to change (\"{id}\")"));
             sb.AppendLine(l.Pick(
                 "Renvoie-le complet avec la modification : garde tel quel tout ce que la demande ne touche pas (textes, valeurs, ordre), ne supprime rien qui ne soit demandé, garde les ids existants (d'autres contenus et des parties y renvoient), donne aux éléments nouveaux des ids nouveaux. "
-                    + (ownRevision ? $"Garde l'id \"{id}\" : ton fichier remplacera celui-ci." : "C'est un contenu du jeu : donne au fichier un nouvel id (ce sera une variante, l'original reste)."),
+                    + (ownRevision ? $"Garde l'id \"{id}\" : ton fichier remplacera celui-ci." : "C'est un contenu du jeu : donne au fichier un nouvel id et un titre qui le distingue de l'original (ce sera une variante, l'original reste)."),
                 "Send it back complete with the change: keep as is everything the request does not touch (texts, values, order), remove nothing unless asked, keep the existing ids (other content and games refer to them), give new elements new ids. "
-                    + (ownRevision ? $"Keep the id \"{id}\": your file will replace this one." : "It is the game's own content: give the file a new id (it will be a variant, the original stays).")));
+                    + (ownRevision ? $"Keep the id \"{id}\": your file will replace this one." : "It is the game's own content: give the file a new id and a title that tells it apart from the original (it will be a variant, the original stays).")));
             var node = ToLanguage(Serialize(revised), l);
             node["language"] = l.Code();
             AppendJson(sb, node);
@@ -375,6 +375,15 @@ public static class ContentAuthoring
         if (system.Contains(id))
             errors.Add($"The id \"{id}\" is already used by the game's own content: choose another id.");
         var replaces = !system.Contains(id) && existing.Contains(id);
+        var title = Title(content).Get(language);
+        var others = kind switch
+        {
+            ContentKind.World => library.Worlds.Select(w => (w.Id, w.Language, w.Title)),
+            ContentKind.Campaign => library.Campaigns.Select(c => (c.Id, c.Language, c.Title)),
+            _ => library.Adventures.Select(a => (a.Id, a.Language, a.Title)),
+        };
+        if (others.Any(o => o.Id != id && (o.Language is null || o.Language == language) && TextKeys.Normalize(o.Title.Get(language)) == TextKeys.Normalize(title)))
+            errors.Add($"Another {kind.ToString().ToLowerInvariant()} is already titled \"{title}\": choose a title that tells them apart.");
         return new ContentImport
         {
             Kind = kind,
@@ -386,6 +395,13 @@ public static class ContentAuthoring
             Changes = replaces && Find(kind, id, library) is { } before ? ContentDiff.Compare(Serialize(before, Adventure.PlayerJsonOptions), Serialize(content, Adventure.PlayerJsonOptions)) : [],
         };
     }
+
+    private static LocalizedText Title(object content) => content switch
+    {
+        SettingLayer layer => layer.Title,
+        Adventure adventure => adventure.Title,
+        _ => LocalizedText.Invariant(""),
+    };
 
     /// <summary>Saves an import without errors into the player's content.</summary>
     public static void Save(ContentImport import, SettingLibrary library)
