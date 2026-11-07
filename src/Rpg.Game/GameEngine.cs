@@ -920,7 +920,7 @@ public sealed class GameEngine
             }
 
             Log(new GmAnswerRejected(attempt, errors, lastContent));
-            Observer?.NarrationDiscarded();
+            Observer?.NarrationRetried();
             messages = [.. messages, LlmMessage.Assistant(lastContent), LlmMessage.User(GmPrompts.Correction(Language, errors))];
         }
 

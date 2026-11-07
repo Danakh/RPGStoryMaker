@@ -43,10 +43,10 @@
             {
                 <GameOutputLine Output="output" />
             }
-            @if (_streaming.Length > 0)
+            @if (ShownStreaming is { Length: > 0 } streaming)
             {
                 <div class="narration streaming">
-                    @foreach (var paragraph in _streaming.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                    @foreach (var paragraph in streaming.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
                     {
                         <p>@paragraph</p>
                     }
@@ -182,6 +182,18 @@
     private HubConnection? _hub;
     private readonly List<GameOutputDto> _live = [];
     private string _streaming = "";
+    // The narration of an answer the GM was asked to correct: the new answer often repeats it, so it stays on screen
+    // while the new narration is the beginning of it (no flicker of an identical text).
+    private string _retried = "";
+
+    private string ShownStreaming =>
+        _retried.Length > 0 && _retried.StartsWith(_streaming, StringComparison.Ordinal) ? _retried : _streaming;
+
+    private void ClearStreaming()
+    {
+        _streaming = "";
+        _retried = "";
+    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -190,11 +202,20 @@
             .WithAutomaticReconnect()
             .Build();
         _hub.On<string>("NarrationDelta", text => Update(() => _streaming += text));
-        _hub.On("NarrationDiscarded", () => Update(() => _streaming = ""));
+        _hub.On("NarrationDiscarded", () => Update(ClearStreaming));
+        _hub.On("NarrationRetried", () => Update(() =>
+        {
+            if (_streaming.Length > 0)
+                _retried = _streaming;
+            _streaming = "";
+        }));
         _hub.On<GameOutputDto>("Output", output => Update(() =>
         {
+            // Any output ends the streamed text: a narration replaces it, other outputs come after the answer.
             if (output.Kind == "narration")
-                _streaming = "";
+                ClearStreaming();
+            else
+                _retried = "";
             _live.Add(output);
         }));
         try
@@ -404,7 +425,7 @@
             _busy = false;
             _pendingInput = null;
             _live.Clear();
-            _streaming = "";
+            ClearStreaming();
             _scroll = true;
         }
     }

@@ -17,6 +17,12 @@ public interface IGameObserver
     /// </summary>
     void NarrationDiscarded();
 
+    /// <summary>
+    /// Like <see cref="NarrationDiscarded"/>, but the answer was rejected and the GM is asked again right away: its new
+    /// narration often repeats the dropped one, so a display may keep showing the dropped text while the new one matches it.
+    /// </summary>
+    void NarrationRetried() => NarrationDiscarded();
+
     /// <summary>An output of the turn (narration, note, roll…), as soon as it is produced.</summary>
     void Output(GameOutput output);
 }

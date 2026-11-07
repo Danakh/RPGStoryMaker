@@ -78,7 +78,7 @@
       {
         "itemId": "longbow",
         "quantity": 1,
-        "equipped": true
+        "equipped": false
       },
       {
         "itemId": "arrows",
@@ -127,7 +127,12 @@
       },
       {
         "itemId": "torch",
-        "quantity": 9,
+        "quantity": 1,
+        "equipped": true
+      },
+      {
+        "itemId": "torch",
+        "quantity": 7,
         "equipped": false
       },
       {
@@ -164,6 +169,8 @@
         "equipped": false
       }
     ],
+    "ground": [],
+    "groundPlace": null,
     "purse": {
       "copperPieces": 2700
     },
@@ -195,7 +202,8 @@
         "links": [],
         "secret": null,
         "visited": false,
-        "destroyed": false
+        "destroyed": false,
+        "light": "bright"
       },
       {
         "id": "willowford",
@@ -216,7 +224,8 @@
         ],
         "secret": null,
         "visited": false,
-        "destroyed": false
+        "destroyed": false,
+        "light": "bright"
       },
       {
         "id": "leaning-willow-inn",
@@ -228,7 +237,8 @@
         "links": [],
         "secret": null,
         "visited": true,
-        "destroyed": false
+        "destroyed": false,
+        "light": "bright"
       },
       {
         "id": "willowford-mill",
@@ -240,7 +250,8 @@
         "links": [],
         "secret": null,
         "visited": false,
-        "destroyed": false
+        "destroyed": false,
+        "light": "bright"
       },
       {
         "id": "bramble-path",
@@ -261,7 +272,8 @@
         ],
         "secret": null,
         "visited": true,
-        "destroyed": false
+        "destroyed": false,
+        "light": "bright"
       },
       {
         "id": "shrine-ruins",
@@ -273,7 +285,8 @@
         "links": [],
         "secret": null,
         "visited": true,
-        "destroyed": false
+        "destroyed": false,
+        "light": "bright"
       },
       {
         "id": "melissa-crypt",
@@ -285,7 +298,8 @@
         "links": [],
         "secret": null,
         "visited": false,
-        "destroyed": false
+        "destroyed": false,
+        "light": "bright"
       },
       {
         "id": "greywood",
@@ -297,7 +311,8 @@
         "links": [],
         "secret": "Un ancien autel de Mélisse y est caché sous un chêne foudroyé ; on y trouve encore des offrandes de grain récentes.",
         "visited": false,
-        "destroyed": false
+        "destroyed": false,
+        "light": "bright"
       },
       {
         "id": "lightning-oak",
@@ -309,7 +324,8 @@
         "links": [],
         "secret": "La trappe mène à un ossuaire de l'épidémie, gardé en repos par un calice d'argent posé sur son autel.",
         "visited": false,
-        "destroyed": false
+        "destroyed": false,
+        "light": "bright"
       },
       {
         "id": "mistmere",
@@ -321,7 +337,8 @@
         "links": [],
         "secret": null,
         "visited": false,
-        "destroyed": false
+        "destroyed": false,
+        "light": "bright"
       },
       {
         "id": "harvest-temple",
@@ -333,7 +350,8 @@
         "links": [],
         "secret": null,
         "visited": false,
-        "destroyed": false
+        "destroyed": false,
+        "light": "bright"
       },
       {
         "id": "mudbridge",
@@ -354,7 +372,8 @@
         ],
         "secret": null,
         "visited": false,
-        "destroyed": false
+        "destroyed": false,
+        "light": "bright"
       },
       {
         "id": "mudflats",
@@ -366,7 +385,8 @@
         "links": [],
         "secret": "Lors de l'épidémie, des centaines de morts ont été jetés dans les marais, sur un sanctuaire de Mélisse aujourd'hui englouti.",
         "visited": false,
-        "destroyed": false
+        "destroyed": false,
+        "light": "bright"
       },
       {
         "id": "heron-pass",
@@ -378,7 +398,8 @@
         "links": [],
         "secret": null,
         "visited": false,
-        "destroyed": false
+        "destroyed": false,
+        "light": "bright"
       },
       {
         "id": "sunken-shrine",
@@ -390,7 +411,8 @@
         "links": [],
         "secret": "Un calice d'argent posé sur l'autel immergé gardait en repos les morts jetés dans les marais.",
         "visited": false,
-        "destroyed": false
+        "destroyed": false,
+        "light": "bright"
       },
       {
         "id": "hill-watchtower",
@@ -407,7 +429,8 @@
         ],
         "secret": null,
         "visited": false,
-        "destroyed": false
+        "destroyed": false,
+        "light": "bright"
       },
       {
         "id": "watchtower-hall",
@@ -419,7 +442,8 @@
         "links": [],
         "secret": null,
         "visited": false,
-        "destroyed": false
+        "destroyed": false,
+        "light": "bright"
       },
       {
         "id": "watchtower-cellar",
@@ -431,7 +455,8 @@
         "links": [],
         "secret": null,
         "visited": false,
-        "destroyed": false
+        "destroyed": false,
+        "light": "bright"
       }
     ],
     "npcs": [
@@ -638,7 +663,8 @@
       "links": [],
       "secret": null,
       "visited": true,
-      "destroyed": false
+      "destroyed": false,
+      "light": "bright"
     }
   },
   "story": {
@@ -824,6 +850,34 @@
               {
                 "role": "gameMaster",
                 "content": "{\"intents\":[\"continuer vers l'intérieur de la crypte\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous poussez doucement la porte de la crypte, qui grince sur ses gonds rouillés. À l’intérieur, l’air est encore plus froid et humide, chargé d’une odeur de terre et de pourriture ancienne. La lumière de votre torche vacille dans les pénombres, éclairant des murs recouverts de gravures anciennes représentant des moissons, des épis de blé et des figures humanoïdes à l’air spectral.\\n\\nAu fond de la crypte, une fosse ouverte s’étend sous un autel en pierre. Sur ce dernier repose un calice d'argent, brillant comme s’il n’avait jamais été touché par le temps. Mais quelque chose bouge dans les ombres…\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"S’approcher de l'autel\",\"Rester vigilant et examiner les ombres\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "player",
+                "content": "Rester vigilant et examiner les ombres"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"restez vigilant et examinez les ombres\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous restez immobile, la torche tremblant légèrement dans votre main. Les ombres bougent à l’extrémité de votre champ de vision, comme des formes indistinctes qui glissent le long des murs. Vous portez votre attention sur les détails : une silhouette se profile un instant près de la fosse, puis disparaît. Le silence est lourd, presque sacré.\\n\\nVous faites un pas en avant, lentement, observant chaque recoin de la crypte. L’air semble plus froid à mesure que vous avancez. Vous remarquez alors une main qui pend au-dessus du sol, comme si elle appartenait à quelqu’un qui a été jeté dans l’abîme sans être enterré.\\n\\nLe calice brille toujours sur l’autel, mais quelque chose d’invisible semble vous regarder depuis les ténèbres.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"S'approcher de la main pendante\",\"Examiner le calice sur l'autel\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "player",
+                "content": "J'allume une seconde torche et je la jette dans la direction de la chose que je ne vois pas"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"allumer une seconde torche\",\"jeter la torche dans la direction de la chose que je ne vois pas\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous sortez une deuxième torche de votre sac à dos et l’allumez avec soin. La lumière tremblante éclaire un instant vos mains, puis vous jetez la torche dans les ténèbres, là où les ombres bougeaient. Elle atterrit sur le sol, roule un peu, puis s’arrête près d’un recoin sombre.\\n\\nUn souffle froid semble se lever à l’instant où la flamme touche le sol. Puis… rien. Le silence retombe comme si la chose invisible avait reculé devant la lumière. Mais vous ne pouvez ignorer la sensation que quelque chose est là, juste au-delà de votre vision.\\n\\nLa torche continue de briller dans les ténèbres, et vous sentez un regard qui vous suit, malgré l’absence de forme.\",\"actions\":[{\"type\":\"light_source\",\"item\":\"Torche\",\"state\":\"allumée en main\"},{\"type\":\"take_item\",\"item\":\"Torche\",\"quantity\":1}],\"remaining\":[],\"suggestions\":[\"Approcher prudemment la torche\",\"Examiner le recoin où la torche est tombée\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "engine",
+                "content": "[Moteur] Torche en main, allumée (rangé : Arc long).\nObjet perdu : Torche"
+              },
+              {
+                "role": "player",
+                "content": "Je m'approche discrètement du calice"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"s'approcher discrètement du calice\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous marchez en silence, votre torche tremblant légèrement dans votre main. L’air est glacial, et chaque pas semble résonner dans la crypte comme un écho des temps anciens. Vous vous approchez lentement de l’autel où le calice d'argent trône, brillant avec une lumière douce qui semble ne pas provient de votre torche.\\n\\nLe calice est entouré d’une aura mystérieuse, comme si quelque chose de puissant dormait en lui. Vous sentez un frisson parcourir votre dos : il y a quelque chose ici, mais vous n’êtes pas certain de savoir ce que c’est. Une présence invisible semble guetter vos moindres mouvements.\\n\\nVous hésitez un instant, puis posez doucement la main sur le calice, comme pour vérifier s’il est réel ou si tout cela n’est qu’un rêve.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"Toucher le calice\",\"Reculer prudemment\"],\"rest\":\"aucun\"}"
               }
             ],
             "isEnded": false
@@ -1017,6 +1071,34 @@
             {
               "role": "gameMaster",
               "content": "{\"intents\":[\"continuer vers l'intérieur de la crypte\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous poussez doucement la porte de la crypte, qui grince sur ses gonds rouillés. À l’intérieur, l’air est encore plus froid et humide, chargé d’une odeur de terre et de pourriture ancienne. La lumière de votre torche vacille dans les pénombres, éclairant des murs recouverts de gravures anciennes représentant des moissons, des épis de blé et des figures humanoïdes à l’air spectral.\\n\\nAu fond de la crypte, une fosse ouverte s’étend sous un autel en pierre. Sur ce dernier repose un calice d'argent, brillant comme s’il n’avait jamais été touché par le temps. Mais quelque chose bouge dans les ombres…\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"S’approcher de l'autel\",\"Rester vigilant et examiner les ombres\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "player",
+              "content": "Rester vigilant et examiner les ombres"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"restez vigilant et examinez les ombres\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous restez immobile, la torche tremblant légèrement dans votre main. Les ombres bougent à l’extrémité de votre champ de vision, comme des formes indistinctes qui glissent le long des murs. Vous portez votre attention sur les détails : une silhouette se profile un instant près de la fosse, puis disparaît. Le silence est lourd, presque sacré.\\n\\nVous faites un pas en avant, lentement, observant chaque recoin de la crypte. L’air semble plus froid à mesure que vous avancez. Vous remarquez alors une main qui pend au-dessus du sol, comme si elle appartenait à quelqu’un qui a été jeté dans l’abîme sans être enterré.\\n\\nLe calice brille toujours sur l’autel, mais quelque chose d’invisible semble vous regarder depuis les ténèbres.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"S'approcher de la main pendante\",\"Examiner le calice sur l'autel\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "player",
+              "content": "J'allume une seconde torche et je la jette dans la direction de la chose que je ne vois pas"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"allumer une seconde torche\",\"jeter la torche dans la direction de la chose que je ne vois pas\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous sortez une deuxième torche de votre sac à dos et l’allumez avec soin. La lumière tremblante éclaire un instant vos mains, puis vous jetez la torche dans les ténèbres, là où les ombres bougeaient. Elle atterrit sur le sol, roule un peu, puis s’arrête près d’un recoin sombre.\\n\\nUn souffle froid semble se lever à l’instant où la flamme touche le sol. Puis… rien. Le silence retombe comme si la chose invisible avait reculé devant la lumière. Mais vous ne pouvez ignorer la sensation que quelque chose est là, juste au-delà de votre vision.\\n\\nLa torche continue de briller dans les ténèbres, et vous sentez un regard qui vous suit, malgré l’absence de forme.\",\"actions\":[{\"type\":\"light_source\",\"item\":\"Torche\",\"state\":\"allumée en main\"},{\"type\":\"take_item\",\"item\":\"Torche\",\"quantity\":1}],\"remaining\":[],\"suggestions\":[\"Approcher prudemment la torche\",\"Examiner le recoin où la torche est tombée\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "engine",
+              "content": "[Moteur] Torche en main, allumée (rangé : Arc long).\nObjet perdu : Torche"
+            },
+            {
+              "role": "player",
+              "content": "Je m'approche discrètement du calice"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"s'approcher discrètement du calice\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous marchez en silence, votre torche tremblant légèrement dans votre main. L’air est glacial, et chaque pas semble résonner dans la crypte comme un écho des temps anciens. Vous vous approchez lentement de l’autel où le calice d'argent trône, brillant avec une lumière douce qui semble ne pas provient de votre torche.\\n\\nLe calice est entouré d’une aura mystérieuse, comme si quelque chose de puissant dormait en lui. Vous sentez un frisson parcourir votre dos : il y a quelque chose ici, mais vous n’êtes pas certain de savoir ce que c’est. Une présence invisible semble guetter vos moindres mouvements.\\n\\nVous hésitez un instant, puis posez doucement la main sur le calice, comme pour vérifier s’il est réel ou si tout cela n’est qu’un rêve.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"Toucher le calice\",\"Reculer prudemment\"],\"rest\":\"aucun\"}"
             }
           ],
           "isEnded": false
@@ -1114,6 +1196,34 @@
         {
           "role": "gameMaster",
           "content": "{\"intents\":[\"continuer vers l'intérieur de la crypte\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous poussez doucement la porte de la crypte, qui grince sur ses gonds rouillés. À l’intérieur, l’air est encore plus froid et humide, chargé d’une odeur de terre et de pourriture ancienne. La lumière de votre torche vacille dans les pénombres, éclairant des murs recouverts de gravures anciennes représentant des moissons, des épis de blé et des figures humanoïdes à l’air spectral.\\n\\nAu fond de la crypte, une fosse ouverte s’étend sous un autel en pierre. Sur ce dernier repose un calice d'argent, brillant comme s’il n’avait jamais été touché par le temps. Mais quelque chose bouge dans les ombres…\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"S’approcher de l'autel\",\"Rester vigilant et examiner les ombres\"],\"rest\":\"aucun\"}"
+        },
+        {
+          "role": "player",
+          "content": "Rester vigilant et examiner les ombres"
+        },
+        {
+          "role": "gameMaster",
+          "content": "{\"intents\":[\"restez vigilant et examinez les ombres\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous restez immobile, la torche tremblant légèrement dans votre main. Les ombres bougent à l’extrémité de votre champ de vision, comme des formes indistinctes qui glissent le long des murs. Vous portez votre attention sur les détails : une silhouette se profile un instant près de la fosse, puis disparaît. Le silence est lourd, presque sacré.\\n\\nVous faites un pas en avant, lentement, observant chaque recoin de la crypte. L’air semble plus froid à mesure que vous avancez. Vous remarquez alors une main qui pend au-dessus du sol, comme si elle appartenait à quelqu’un qui a été jeté dans l’abîme sans être enterré.\\n\\nLe calice brille toujours sur l’autel, mais quelque chose d’invisible semble vous regarder depuis les ténèbres.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"S'approcher de la main pendante\",\"Examiner le calice sur l'autel\"],\"rest\":\"aucun\"}"
+        },
+        {
+          "role": "player",
+          "content": "J'allume une seconde torche et je la jette dans la direction de la chose que je ne vois pas"
+        },
+        {
+          "role": "gameMaster",
+          "content": "{\"intents\":[\"allumer une seconde torche\",\"jeter la torche dans la direction de la chose que je ne vois pas\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous sortez une deuxième torche de votre sac à dos et l’allumez avec soin. La lumière tremblante éclaire un instant vos mains, puis vous jetez la torche dans les ténèbres, là où les ombres bougeaient. Elle atterrit sur le sol, roule un peu, puis s’arrête près d’un recoin sombre.\\n\\nUn souffle froid semble se lever à l’instant où la flamme touche le sol. Puis… rien. Le silence retombe comme si la chose invisible avait reculé devant la lumière. Mais vous ne pouvez ignorer la sensation que quelque chose est là, juste au-delà de votre vision.\\n\\nLa torche continue de briller dans les ténèbres, et vous sentez un regard qui vous suit, malgré l’absence de forme.\",\"actions\":[{\"type\":\"light_source\",\"item\":\"Torche\",\"state\":\"allumée en main\"},{\"type\":\"take_item\",\"item\":\"Torche\",\"quantity\":1}],\"remaining\":[],\"suggestions\":[\"Approcher prudemment la torche\",\"Examiner le recoin où la torche est tombée\"],\"rest\":\"aucun\"}"
+        },
+        {
+          "role": "engine",
+          "content": "[Moteur] Torche en main, allumée (rangé : Arc long).\nObjet perdu : Torche"
+        },
+        {
+          "role": "player",
+          "content": "Je m'approche discrètement du calice"
+        },
+        {
+          "role": "gameMaster",
+          "content": "{\"intents\":[\"s'approcher discrètement du calice\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous marchez en silence, votre torche tremblant légèrement dans votre main. L’air est glacial, et chaque pas semble résonner dans la crypte comme un écho des temps anciens. Vous vous approchez lentement de l’autel où le calice d'argent trône, brillant avec une lumière douce qui semble ne pas provient de votre torche.\\n\\nLe calice est entouré d’une aura mystérieuse, comme si quelque chose de puissant dormait en lui. Vous sentez un frisson parcourir votre dos : il y a quelque chose ici, mais vous n’êtes pas certain de savoir ce que c’est. Une présence invisible semble guetter vos moindres mouvements.\\n\\nVous hésitez un instant, puis posez doucement la main sur le calice, comme pour vérifier s’il est réel ou si tout cela n’est qu’un rêve.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"Toucher le calice\",\"Reculer prudemment\"],\"rest\":\"aucun\"}"
         }
       ],
       "isEnded": false
@@ -1720,6 +1830,79 @@
       "event": "gmNarrated",
       "narration": "Vous poussez doucement la porte de la crypte, qui grince sur ses gonds rouillés. À l’intérieur, l’air est encore plus froid et humide, chargé d’une odeur de terre et de pourriture ancienne. La lumière de votre torche vacille dans les pénombres, éclairant des murs recouverts de gravures anciennes représentant des moissons, des épis de blé et des figures humanoïdes à l’air spectral.\n\nAu fond de la crypte, une fosse ouverte s’étend sous un autel en pierre. Sur ce dernier repose un calice d'argent, brillant comme s’il n’avait jamais été touché par le temps. Mais quelque chose bouge dans les ombres…",
       "turn": 21
+    },
+    {
+      "event": "playerActed",
+      "text": "Rester vigilant et examiner les ombres",
+      "turn": 22
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Vous restez immobile, la torche tremblant légèrement dans votre main. Les ombres bougent à l’extrémité de votre champ de vision, comme des formes indistinctes qui glissent le long des murs. Vous portez votre attention sur les détails : une silhouette se profile un instant près de la fosse, puis disparaît. Le silence est lourd, presque sacré.\n\nVous faites un pas en avant, lentement, observant chaque recoin de la crypte. L’air semble plus froid à mesure que vous avancez. Vous remarquez alors une main qui pend au-dessus du sol, comme si elle appartenait à quelqu’un qui a été jeté dans l’abîme sans être enterré.\n\nLe calice brille toujours sur l’autel, mais quelque chose d’invisible semble vous regarder depuis les ténèbres.",
+      "turn": 22
+    },
+    {
+      "event": "playerActed",
+      "text": "J'allume une seconde torche et je la jette dans la direction de la chose que je ne vois pas",
+      "turn": 23
+    },
+    {
+      "event": "gmAnswerRejected",
+      "attempt": 1,
+      "errors": [
+        "le joueur allume Torche : ajoute l'action light_source (state « allumée en main »). Si le personnage ne l'allume pas, renvoie ta réponse telle quelle."
+      ],
+      "content": "{\"intents\":[\"allumer une seconde torche\",\"jeter la torche dans la direction de la chose que je ne vois pas\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous sortez une deuxième torche de votre sac à dos et l’allumez avec soin. La lumière tremblante éclaire un instant vos mains, puis vous jetez la torche dans les ténèbres, là où les ombres bougeaient. Elle atterrit sur le sol, roule un peu, puis s’arrête près d’un recoin sombre.\\n\\nUn souffle froid semble se lever à l’instant où la flamme touche le sol. Puis… rien. Le silence retombe comme si la chose invisible avait reculé devant la lumière. Mais vous ne pouvez ignorer la sensation que quelque chose est là, juste au-delà de votre vision.\\n\\nLa torche continue de briller dans les ténèbres, et vous sentez un regard qui vous suit, malgré l’absence de forme.\",\"actions\":[{\"type\":\"take_item\",\"item\":\"Torche\",\"quantity\":1}],\"remaining\":[],\"suggestions\":[\"Approcher prudemment la torche\",\"Examiner le recoin où la torche est tombée\"],\"rest\":\"aucun\"}",
+      "turn": 23
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Vous sortez une deuxième torche de votre sac à dos et l’allumez avec soin. La lumière tremblante éclaire un instant vos mains, puis vous jetez la torche dans les ténèbres, là où les ombres bougeaient. Elle atterrit sur le sol, roule un peu, puis s’arrête près d’un recoin sombre.\n\nUn souffle froid semble se lever à l’instant où la flamme touche le sol. Puis… rien. Le silence retombe comme si la chose invisible avait reculé devant la lumière. Mais vous ne pouvez ignorer la sensation que quelque chose est là, juste au-delà de votre vision.\n\nLa torche continue de briller dans les ténèbres, et vous sentez un regard qui vous suit, malgré l’absence de forme.",
+      "turn": 23
+    },
+    {
+      "event": "actionApplied",
+      "type": "light_source",
+      "note": {
+        "fr": "Torche en main, allumée (rangé : Arc long).",
+        "en": "Torch in hand, lit (put away: Longbow)."
+      },
+      "action": {
+        "type": "light_source",
+        "arguments": {
+          "type": "light_source",
+          "item": "Torche",
+          "state": "allumée en main"
+        }
+      },
+      "turn": 23
+    },
+    {
+      "event": "actionApplied",
+      "type": "take_item",
+      "note": {
+        "fr": "Objet perdu : Torche",
+        "en": "Item lost: Torch"
+      },
+      "action": {
+        "type": "take_item",
+        "arguments": {
+          "type": "take_item",
+          "item": "Torche",
+          "quantity": 1
+        }
+      },
+      "turn": 23
+    },
+    {
+      "event": "playerActed",
+      "text": "Je m'approche discrètement du calice",
+      "turn": 24
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Vous marchez en silence, votre torche tremblant légèrement dans votre main. L’air est glacial, et chaque pas semble résonner dans la crypte comme un écho des temps anciens. Vous vous approchez lentement de l’autel où le calice d'argent trône, brillant avec une lumière douce qui semble ne pas provient de votre torche.\n\nLe calice est entouré d’une aura mystérieuse, comme si quelque chose de puissant dormait en lui. Vous sentez un frisson parcourir votre dos : il y a quelque chose ici, mais vous n’êtes pas certain de savoir ce que c’est. Une présence invisible semble guetter vos moindres mouvements.\n\nVous hésitez un instant, puis posez doucement la main sur le calice, comme pour vérifier s’il est réel ou si tout cela n’est qu’un rêve.",
+      "turn": 24
     }
   ],
   "pendingRolls": [],
@@ -1739,6 +1922,7 @@
     "pendingScene": null,
     "fightDistance": null,
     "fightSurprise": null,
+    "litScene": null,
     "completed": false
   },
   "completedAdventures": [],
@@ -1773,7 +1957,8 @@
           "kind": "region",
           "parent": null,
           "links": [],
-          "secret": null
+          "secret": null,
+          "light": "bright"
         },
         {
           "id": "willowford",
@@ -1803,7 +1988,8 @@
               }
             }
           ],
-          "secret": null
+          "secret": null,
+          "light": "bright"
         },
         {
           "id": "leaning-willow-inn",
@@ -1818,7 +2004,8 @@
           "kind": "building",
           "parent": "willowford",
           "links": [],
-          "secret": null
+          "secret": null,
+          "light": "bright"
         },
         {
           "id": "willowford-mill",
@@ -1833,7 +2020,8 @@
           "kind": "building",
           "parent": "willowford",
           "links": [],
-          "secret": null
+          "secret": null,
+          "light": "bright"
         },
         {
           "id": "bramble-path",
@@ -1863,7 +2051,8 @@
               }
             }
           ],
-          "secret": null
+          "secret": null,
+          "light": "bright"
         },
         {
           "id": "shrine-ruins",
@@ -1878,7 +2067,8 @@
           "kind": "site",
           "parent": "willow-vale",
           "links": [],
-          "secret": null
+          "secret": null,
+          "light": "bright"
         },
         {
           "id": "melissa-crypt",
@@ -1893,7 +2083,8 @@
           "kind": "site",
           "parent": "shrine-ruins",
           "links": [],
-          "secret": null
+          "secret": null,
+          "light": "bright"
         },
         {
           "id": "greywood",
@@ -1911,7 +2102,8 @@
           "secret": {
             "fr": "Un ancien autel de Mélisse y est caché sous un chêne foudroyé ; on y trouve encore des offrandes de grain récentes.",
             "en": "An old altar of Melissa is hidden there under a lightning-struck oak; recent grain offerings still lie on it."
-          }
+          },
+          "light": "bright"
         },
         {
           "id": "lightning-oak",
@@ -1929,7 +2121,8 @@
           "secret": {
             "fr": "La trappe mène à un ossuaire de l'épidémie, gardé en repos par un calice d'argent posé sur son autel.",
             "en": "The trapdoor leads to a plague ossuary, kept at rest by a silver chalice set on its altar."
-          }
+          },
+          "light": "bright"
         },
         {
           "id": "mistmere",
@@ -1944,7 +2137,8 @@
           "kind": "settlement",
           "parent": "willow-vale",
           "links": [],
-          "secret": null
+          "secret": null,
+          "light": "bright"
         },
         {
           "id": "harvest-temple",
@@ -1959,7 +2153,8 @@
           "kind": "building",
           "parent": "mistmere",
           "links": [],
-          "secret": null
+          "secret": null,
+          "light": "bright"
         },
         {
           "id": "mudbridge",
@@ -1989,7 +2184,8 @@
               }
             }
           ],
-          "secret": null
+          "secret": null,
+          "light": "bright"
         },
         {
           "id": "mudflats",
@@ -2007,7 +2203,8 @@
           "secret": {
             "fr": "Lors de l'épidémie, des centaines de morts ont été jetés dans les marais, sur un sanctuaire de Mélisse aujourd'hui englouti.",
             "en": "During the plague, hundreds of dead were thrown into the marshes, over a shrine of Melissa that is now sunken."
-          }
+          },
+          "light": "bright"
         },
         {
           "id": "heron-pass",
@@ -2022,7 +2219,8 @@
           "kind": "site",
           "parent": "mudflats",
           "links": [],
-          "secret": null
+          "secret": null,
+          "light": "bright"
         },
         {
           "id": "sunken-shrine",
@@ -2040,7 +2238,8 @@
           "secret": {
             "fr": "Un calice d'argent posé sur l'autel immergé gardait en repos les morts jetés dans les marais.",
             "en": "A silver chalice set on the submerged altar kept the dead thrown into the marshes at rest."
-          }
+          },
+          "light": "bright"
         },
         {
           "id": "hill-watchtower",
@@ -2063,7 +2262,8 @@
               }
             }
           ],
-          "secret": null
+          "secret": null,
+          "light": "bright"
         },
         {
           "id": "watchtower-hall",
@@ -2078,7 +2278,8 @@
           "kind": "building",
           "parent": "hill-watchtower",
           "links": [],
-          "secret": null
+          "secret": null,
+          "light": "bright"
         },
         {
           "id": "watchtower-cellar",
@@ -2093,7 +2294,8 @@
           "kind": "building",
           "parent": "hill-watchtower",
           "links": [],
-          "secret": null
+          "secret": null,
+          "light": "bright"
         }
       ],
       "factions": [
@@ -2385,6 +2587,7 @@
             },
             "location": null,
             "place": "leaning-willow-inn",
+            "light": null,
             "npcs": [
               "bertha",
               "aldric",
@@ -2515,6 +2718,7 @@
             },
             "location": null,
             "place": "bramble-path",
+            "light": null,
             "npcs": [],
             "checks": [
               {
@@ -2678,6 +2882,7 @@
             },
             "location": null,
             "place": "shrine-ruins",
+            "light": null,
             "npcs": [
               "grisk",
               "toby"
@@ -2861,6 +3066,7 @@
             },
             "location": null,
             "place": "melissa-crypt",
+            "light": null,
             "npcs": [],
             "checks": [
               {
@@ -3042,6 +3248,7 @@
             },
             "location": null,
             "place": null,
+            "light": null,
             "npcs": [
               "bertha",
               "aldric",
@@ -3157,6 +3364,7 @@
             },
             "location": null,
             "place": "harvest-temple",
+            "light": null,
             "npcs": [
               "sister-ysolde"
             ],
@@ -3255,6 +3463,7 @@
             },
             "location": null,
             "place": "mistmere",
+            "light": null,
             "npcs": [
               "osric",
               "captain-roderic"
@@ -3413,6 +3622,7 @@
             },
             "location": null,
             "place": null,
+            "light": null,
             "npcs": [
               "pell"
             ],
@@ -3552,6 +3762,7 @@
             },
             "location": null,
             "place": "greywood",
+            "light": null,
             "npcs": [
               "hedda",
               "varek"
@@ -3709,6 +3920,7 @@
             },
             "location": null,
             "place": "lightning-oak",
+            "light": null,
             "npcs": [],
             "checks": [
               {
@@ -3846,6 +4058,7 @@
             },
             "location": null,
             "place": null,
+            "light": null,
             "npcs": [
               "sister-ysolde",
               "captain-roderic"
@@ -3959,6 +4172,7 @@
             },
             "location": null,
             "place": "harvest-temple",
+            "light": null,
             "npcs": [
               "sister-ysolde",
               "captain-roderic"
@@ -4062,6 +4276,7 @@
             },
             "location": null,
             "place": "mudbridge",
+            "light": null,
             "npcs": [
               "mother-tanguy"
             ],
@@ -4190,6 +4405,7 @@
             },
             "location": null,
             "place": "mudflats",
+            "light": null,
             "npcs": [],
             "checks": [
               {
@@ -4361,6 +4577,7 @@
             },
             "location": null,
             "place": "heron-pass",
+            "light": null,
             "npcs": [
               "hugo"
             ],
@@ -4546,6 +4763,7 @@
             },
             "location": null,
             "place": "sunken-shrine",
+            "light": null,
             "npcs": [
               "orvald"
             ],
@@ -4735,6 +4953,7 @@
             },
             "location": null,
             "place": "harvest-temple",
+            "light": null,
             "npcs": [
               "sister-ysolde",
               "captain-roderic",
@@ -4833,6 +5052,7 @@
             },
             "location": null,
             "place": "leaning-willow-inn",
+            "light": null,
             "npcs": [],
             "checks": [
               {
@@ -4933,6 +5153,7 @@
             },
             "location": null,
             "place": "bramble-path",
+            "light": null,
             "npcs": [],
             "checks": [
               {
@@ -5080,6 +5301,7 @@
             },
             "location": null,
             "place": "hill-watchtower",
+            "light": null,
             "npcs": [
               "snik"
             ],
@@ -5217,6 +5439,7 @@
             },
             "location": null,
             "place": "watchtower-hall",
+            "light": null,
             "npcs": [
               "vrikka"
             ],
@@ -5411,6 +5634,7 @@
             },
             "location": null,
             "place": "watchtower-cellar",
+            "light": null,
             "npcs": [
               "pell"
             ],
@@ -5589,6 +5813,7 @@
             },
             "location": null,
             "place": "hill-watchtower",
+            "light": null,
             "npcs": [
               "vrikka",
               "pell"
@@ -5721,6 +5946,7 @@
             },
             "location": null,
             "place": "willowford",
+            "light": null,
             "npcs": [
               "pell"
             ],
@@ -5842,6 +6068,7 @@
             },
             "location": null,
             "place": "harvest-temple",
+            "light": null,
             "npcs": [
               "sister-ysolde",
               "captain-roderic",
@@ -5972,6 +6199,7 @@
             },
             "location": null,
             "place": "harvest-temple",
+            "light": null,
             "npcs": [
               "sister-ysolde",
               "captain-roderic",
@@ -6167,6 +6395,7 @@
             },
             "location": null,
             "place": "mistmere",
+            "light": null,
             "npcs": [
               "sister-ysolde",
               "captain-roderic",
@@ -6301,6 +6530,7 @@
             },
             "location": null,
             "place": "shrine-ruins",
+            "light": null,
             "npcs": [],
             "checks": [
               {
@@ -6458,6 +6688,7 @@
             },
             "location": null,
             "place": "melissa-crypt",
+            "light": null,
             "npcs": [],
             "checks": [
               {
@@ -6608,6 +6839,7 @@
             },
             "location": null,
             "place": "melissa-crypt",
+            "light": null,
             "npcs": [
               "orlen-vasque",
               "maelys-vasque"
@@ -6824,6 +7056,7 @@
             },
             "location": null,
             "place": "melissa-crypt",
+            "light": null,
             "npcs": [
               "orlen-vasque",
               "maelys-vasque"
@@ -6949,6 +7182,7 @@
             },
             "location": null,
             "place": "harvest-temple",
+            "light": null,
             "npcs": [
               "sister-ysolde",
               "captain-roderic",
@@ -6969,9 +7203,9 @@
   },
   "remaining": [],
   "suggestions": [
-    "S’approcher de l'autel",
-    "Rester vigilant et examiner les ombres"
+    "Toucher le calice",
+    "Reculer prudemment"
   ],
-  "turn": 21,
+  "turn": 24,
   "isStarted": true
 }
