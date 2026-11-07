@@ -1,0 +1,134 @@
+@inherits LocalizedComponent
+@* Administration: the model calls of each turn, as a folding tree (most recent turn first). *@
+
+@if (Turns.Count > 0)
+{
+    <div class="llm-trace">
+        @foreach (var turn in Turns.Reverse())
+        {
+            var turnKey = $"t{turn.Id}";
+            <div class="trace-node">
+                <div class="trace-head">
+                    <button class="trace-toggle" @onclick="() => Toggle(turnKey)">@(IsOpen(turnKey) ? "−" : "+")</button>
+                    <span class="trace-input">@TurnTitle(turn)</span>
+                    @if (IsOpen(turnKey))
+                    {
+                        <span class="muted">@turn.Time.ToLocalTime().ToString("HH:mm:ss") · @CallCount(turn)</span>
+                    }
+                </div>
+                @if (IsOpen(turnKey))
+                {
+                    <div class="trace-children">
+                        @if (turn.Error is { } turnError)
+                        {
+                            <p class="error">@turnError</p>
+                        }
+                        @{ int number = 0, correction = 0; }
+                        @for (int i = 0; i < turn.Calls.Count; i++)
+                        {
+                            var call = turn.Calls[i];
+                            var callKey = $"{turnKey}/c{i}";
+                            var index = call.Correction ? ++correction : ++number;
+                            var title = call.Correction ? $"Correction {index}" : T($"Appel {index}", $"Call {index}");
+                            <div class="trace-node">
+                                <div class="trace-head">
+                                    <button class="trace-toggle" @onclick="() => Toggle(callKey)">@(IsOpen(callKey) ? "−" : "+")</button>
+                                    <span>@title — @SourceName(call)</span>
+                                    <span class="muted">@(call.Schema is { } schema ? T($"schéma {schema}", $"schema {schema}") : T("texte libre", "free text")) · @call.Seconds.ToString("0.0") s@(call.Streamed ? T(" · flux", " · stream") : "")</span>
+                                    @if (call.Error is not null)
+                                    {
+                                        <span class="error">⚠</span>
+                                    }
+                                </div>
+                                @if (IsOpen(callKey))
+                                {
+                                    <div class="trace-children">
+                                        @{ var promptKey = $"{callKey}/p"; }
+                                        <div class="trace-node">
+                                            <div class="trace-head">
+                                                <button class="trace-toggle" @onclick="() => Toggle(promptKey)">@(IsOpen(promptKey) ? "−" : "+")</button>
+                                                <span>@(call.Correction ? T("Message de correction", "Correction message") : T($"Prompt ({call.Messages.Count} messages)", $"Prompt ({call.Messages.Count} messages)"))</span>
+                                            </div>
+                                            @if (IsOpen(promptKey))
+                                            {
+                                                <div class="trace-children">
+                                                    @for (int m = 0; m < call.Messages.Count; m++)
+                                                    {
+                                                        var message = call.Messages[m];
+                                                        var messageKey = $"{promptKey}/m{m}";
+                                                        <div class="trace-node">
+                                                            <div class="trace-head">
+                                                                <button class="trace-toggle" @onclick="() => Toggle(messageKey)">@(IsOpen(messageKey) ? "−" : "+")</button>
+                                                                <span>@message.Role</span>
+                                                                <span class="muted">@T($"{message.Content.Length} caractères", $"{message.Content.Length} characters")</span>
+                                                            </div>
+                                                            @if (IsOpen(messageKey))
+                                                            {
+                                                                <pre class="trace-text">@message.Content</pre>
+                                                            }
+                                                        </div>
+                                                    }
+                                                </div>
+                                            }
+                                        </div>
+                                        @{ var responseKey = $"{callKey}/r"; }
+                                        <div class="trace-node">
+                                            <div class="trace-head">
+                                                <button class="trace-toggle" @onclick="() => Toggle(responseKey)">@(IsOpen(responseKey) ? "−" : "+")</button>
+                                                <span>@T("Réponse brute", "Raw answer")</span>
+                                                <span class="muted">@T($"{call.Response.Length} caractères", $"{call.Response.Length} characters")</span>
+                                            </div>
+                                            @if (IsOpen(responseKey))
+                                            {
+                                                <pre class="trace-text">@call.Response</pre>
+                                            }
+                                        </div>
+                                        @if (call.Error is { } callError)
+                                        {
+                                            <p class="error">@callError</p>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </div>
+}
+
+@code {
+    /// <summary>The game's recorded turns, oldest first.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<LlmTraceTurnDto> Turns { get; set; } = [];
+
+    // Open nodes, by key ("t<turn id>/c<call>/p/m<message>"): kept when the list is reloaded after a turn.
+    private readonly HashSet<string> _open = [];
+
+    private bool IsOpen(string key) => _open.Contains(key);
+
+    private void Toggle(string key)
+    {
+        if (!_open.Remove(key))
+            _open.Add(key);
+    }
+
+    private string TurnTitle(LlmTraceTurnDto turn) => turn.Kind switch
+    {
+        "start" => T("[Début de la partie]", "[Start of the game]"),
+        "roll" => T("[Jet de dés]", "[Dice roll]"),
+        "choices" => T("[Choix du personnage]", "[Character choices]"),
+        "command" => T($"[Commande] {turn.Input}", $"[Command] {turn.Input}"),
+        _ => turn.Input ?? "",
+    };
+
+    private string CallCount(LlmTraceTurnDto turn)
+    {
+        int corrections = turn.Calls.Count(c => c.Correction);
+        int calls = turn.Calls.Count - corrections;
+        var text = T($"{calls} appel{(calls > 1 ? "s" : "")}", $"{calls} call{(calls > 1 ? "s" : "")}");
+        return corrections == 0 ? text : text + T($", {corrections} correction{(corrections > 1 ? "s" : "")}", $", {corrections} correction{(corrections > 1 ? "s" : "")}");
+    }
+
+    private string SourceName(LlmTraceCallDto call) => call.Source == "summarizer" ? T("modèle des résumés", "summary model") : T("MJ", "GM");
+}

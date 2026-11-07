@@ -995,3 +995,71 @@ a.button {
         padding: 0.05rem 0.3rem;
         border-radius: 0.2rem;
     }
+
+/* --- Administration --- */
+
+.admin label.checkbox {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.llm-trace {
+    border-top: 1px dashed var(--border);
+    padding-top: 0.5rem;
+    font-size: 0.85rem;
+}
+
+.trace-head {
+    display: flex;
+    gap: 0.5rem;
+    align-items: baseline;
+    min-width: 0;
+}
+
+    .trace-head > span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+.trace-input {
+    font-style: italic;
+    color: var(--accent);
+}
+
+button.trace-toggle {
+    flex: none;
+    width: 1.4rem;
+    height: 1.4rem;
+    padding: 0;
+    line-height: 1;
+    font-family: ui-monospace, Consolas, monospace;
+    background: var(--bg);
+    color: var(--ink);
+    border: 1px solid var(--border);
+}
+
+.trace-children {
+    margin-left: 0.7rem;
+    padding-left: 0.8rem;
+    border-left: 1px solid var(--border);
+}
+
+.trace-node {
+    margin: 0.2rem 0;
+}
+
+.trace-text {
+    margin: 0.25rem 0 0.5rem;
+    padding: 0.5rem;
+    max-height: 30rem;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 0.78rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 0.3rem;
+}

@@ -20,5 +20,6 @@ builder.Services.AddSingleton(http);
 builder.Services.AddSingleton(language);
 builder.Services.AddSingleton<ApiClient>();
 builder.Services.AddSingleton<LlmStatusService>();
+builder.Services.AddSingleton<AdminService>();
 
 await builder.Build().RunAsync();

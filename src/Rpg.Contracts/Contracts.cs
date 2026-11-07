@@ -323,3 +323,24 @@ public sealed record CreationStepDto(int AnswerIndex, CreationQuestionDto? Quest
 
 /// <summary>Every answer given so far, in order; each answer is a list of strings (option ids, text or numbers).</summary>
 public sealed record CreationRequest(IReadOnlyList<IReadOnlyList<string>> Answers);
+
+// ───────────── Administration (only for clients on the server's machine) ─────────────
+
+/// <param name="ShowLlmTrace">Records the exchanges with the models during games and shows them under the player's input.</param>
+public sealed record AdminSettingsDto(bool ShowLlmTrace);
+
+/// <summary>The model calls made during one turn of a game.</summary>
+/// <param name="Kind">"start", "input", "roll", "choices" or "command".</param>
+/// <param name="Input">The player's text for an input, else null.</param>
+/// <param name="Error">The turn's failure, if any.</param>
+public sealed record LlmTraceTurnDto(long Id, string Kind, string? Input, DateTimeOffset Time, IReadOnlyList<LlmTraceCallDto> Calls, string? Error);
+
+/// <summary>One model call: the prompt, the raw answer (before the engine reads it) and its failure.</summary>
+/// <param name="Source">"gm" or "summarizer".</param>
+/// <param name="Correction">The call sends the previous answer back with the engine's errors: <see cref="Messages"/> only holds what was added.</param>
+/// <param name="Schema">Name of the JSON schema constraining the answer, null for free text.</param>
+public sealed record LlmTraceCallDto(string Source, bool Correction, string? Schema, IReadOnlyList<LlmTraceMessageDto> Messages,
+    string Response, string? Error, bool Streamed, double Seconds);
+
+/// <param name="Role">"system", "user" or "assistant".</param>
+public sealed record LlmTraceMessageDto(string Role, string Content);

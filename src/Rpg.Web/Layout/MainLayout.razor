@@ -3,6 +3,7 @@
 @inject UiLanguage L
 @inject HttpClient Http
 @inject LlmStatusService LlmStatus
+@inject AdminService Admin
 @inject NavigationManager Navigation
 
 <header class="app-header">
@@ -13,6 +14,11 @@
         <NavLink href="library">@L.T("Bibliothèque", "Library")</NavLink>
         <NavLink href="content">@L.T("Créer", "Create")</NavLink>
         <NavLink href="tools">@L.T("Outils", "Tools")</NavLink>
+        @if (Admin.IsAvailable)
+        {
+            @* Only on the server's machine: the server does not answer the administration routes elsewhere. *@
+            <NavLink href="admin">@L.T("Admin", "Admin")</NavLink>
+        }
     </nav>
     <span class="language-switch">
         @foreach (var language in Languages.All)
@@ -76,7 +82,9 @@
         L.Changed += OnLanguageChanged;
         LlmStatus.Changed += OnStatusChanged;
         Navigation.LocationChanged += OnLocationChanged;
+        Admin.Changed += OnStatusChanged;
         _ = LlmStatus.RefreshAsync();
+        _ = Admin.EnsureLoadedAsync();
         await LoadSystemsAsync();
     }
 
@@ -117,6 +125,7 @@
     {
         L.Changed -= OnLanguageChanged;
         LlmStatus.Changed -= OnStatusChanged;
+        Admin.Changed -= OnStatusChanged;
         Navigation.LocationChanged -= OnLocationChanged;
     }
 }

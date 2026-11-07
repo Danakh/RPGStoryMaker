@@ -198,7 +198,9 @@
         "secret": null,
         "visited": false,
         "destroyed": false,
-        "light": "bright"
+        "light": "bright",
+        "items": [],
+        "furnished": false
       },
       {
         "id": "willowford",
@@ -220,7 +222,9 @@
         "secret": null,
         "visited": false,
         "destroyed": false,
-        "light": "bright"
+        "light": "bright",
+        "items": [],
+        "furnished": false
       },
       {
         "id": "leaning-willow-inn",
@@ -233,7 +237,9 @@
         "secret": null,
         "visited": true,
         "destroyed": false,
-        "light": "bright"
+        "light": "bright",
+        "items": [],
+        "furnished": false
       },
       {
         "id": "willowford-mill",
@@ -246,7 +252,9 @@
         "secret": null,
         "visited": false,
         "destroyed": false,
-        "light": "bright"
+        "light": "bright",
+        "items": [],
+        "furnished": false
       },
       {
         "id": "bramble-path",
@@ -268,7 +276,9 @@
         "secret": null,
         "visited": true,
         "destroyed": false,
-        "light": "bright"
+        "light": "bright",
+        "items": [],
+        "furnished": false
       },
       {
         "id": "shrine-ruins",
@@ -281,7 +291,9 @@
         "secret": null,
         "visited": true,
         "destroyed": false,
-        "light": "bright"
+        "light": "bright",
+        "items": [],
+        "furnished": false
       },
       {
         "id": "melissa-crypt",
@@ -294,7 +306,9 @@
         "secret": null,
         "visited": true,
         "destroyed": false,
-        "light": "darkness"
+        "light": "darkness",
+        "items": [],
+        "furnished": false
       },
       {
         "id": "greywood",
@@ -307,7 +321,9 @@
         "secret": "Un ancien autel de Mélisse y est caché sous un chêne foudroyé ; on y trouve encore des offrandes de grain récentes.",
         "visited": false,
         "destroyed": false,
-        "light": "bright"
+        "light": "bright",
+        "items": [],
+        "furnished": false
       },
       {
         "id": "lightning-oak",
@@ -320,7 +336,9 @@
         "secret": "La trappe mène à un ossuaire de l'épidémie, gardé en repos par un calice d'argent posé sur son autel.",
         "visited": false,
         "destroyed": false,
-        "light": "bright"
+        "light": "bright",
+        "items": [],
+        "furnished": false
       },
       {
         "id": "mistmere",
@@ -333,7 +351,9 @@
         "secret": null,
         "visited": false,
         "destroyed": false,
-        "light": "bright"
+        "light": "bright",
+        "items": [],
+        "furnished": false
       },
       {
         "id": "harvest-temple",
@@ -346,7 +366,9 @@
         "secret": null,
         "visited": false,
         "destroyed": false,
-        "light": "bright"
+        "light": "bright",
+        "items": [],
+        "furnished": false
       },
       {
         "id": "mudbridge",
@@ -368,7 +390,9 @@
         "secret": null,
         "visited": false,
         "destroyed": false,
-        "light": "bright"
+        "light": "bright",
+        "items": [],
+        "furnished": false
       },
       {
         "id": "mudflats",
@@ -381,7 +405,9 @@
         "secret": "Lors de l'épidémie, des centaines de morts ont été jetés dans les marais, sur un sanctuaire de Mélisse aujourd'hui englouti.",
         "visited": false,
         "destroyed": false,
-        "light": "bright"
+        "light": "bright",
+        "items": [],
+        "furnished": false
       },
       {
         "id": "heron-pass",
@@ -394,7 +420,9 @@
         "secret": null,
         "visited": false,
         "destroyed": false,
-        "light": "bright"
+        "light": "bright",
+        "items": [],
+        "furnished": false
       },
       {
         "id": "sunken-shrine",
@@ -407,7 +435,9 @@
         "secret": "Un calice d'argent posé sur l'autel immergé gardait en repos les morts jetés dans les marais.",
         "visited": false,
         "destroyed": false,
-        "light": "bright"
+        "light": "bright",
+        "items": [],
+        "furnished": false
       },
       {
         "id": "hill-watchtower",
@@ -425,7 +455,9 @@
         "secret": null,
         "visited": false,
         "destroyed": false,
-        "light": "bright"
+        "light": "bright",
+        "items": [],
+        "furnished": false
       },
       {
         "id": "watchtower-hall",
@@ -438,7 +470,9 @@
         "secret": null,
         "visited": false,
         "destroyed": false,
-        "light": "bright"
+        "light": "bright",
+        "items": [],
+        "furnished": false
       },
       {
         "id": "watchtower-cellar",
@@ -451,7 +485,9 @@
         "secret": null,
         "visited": false,
         "destroyed": false,
-        "light": "bright"
+        "light": "bright",
+        "items": [],
+        "furnished": false
       }
     ],
     "npcs": [
@@ -461,6 +497,7 @@
         "description": "La prêtresse de Mélisse à Brumelac, petite femme âgée aux mains calleuses, douce mais têtue.",
         "attitude": "friendly",
         "locationId": "harvest-temple",
+        "following": false,
         "notes": [],
         "sourceId": "sister-ysolde",
         "status": "alive",
@@ -485,6 +522,7 @@
         "description": "Le capitaine de la garde de Brumelac, quadragénaire massif, pragmatique, à court d'hommes.",
         "attitude": "indifferent",
         "locationId": "mistmere",
+        "following": false,
         "notes": [],
         "sourceId": "captain-roderic",
         "status": "alive",
@@ -509,6 +547,7 @@
         "description": "Un colporteur jovial qui fait la route du lac avec sa mule, chargé de rubans, de clous et de rumeurs.",
         "attitude": "indifferent",
         "locationId": "willowford",
+        "following": false,
         "notes": [],
         "sourceId": "pell",
         "status": "alive",
@@ -526,6 +565,7 @@
         "description": "La meunière du hameau, la cinquantaine, mains farineuses, folle d'inquiétude pour son fils Tobie.",
         "attitude": "friendly",
         "locationId": "leaning-willow-inn",
+        "following": false,
         "notes": [],
         "sourceId": null,
         "status": "alive",
@@ -545,6 +585,7 @@
         "description": "Le bailli du hameau, prudent et un peu lâche, plus soucieux des récoltes que des aventures.",
         "attitude": "indifferent",
         "locationId": "leaning-willow-inn",
+        "following": false,
         "notes": [],
         "sourceId": null,
         "status": "alive",
@@ -562,6 +603,7 @@
         "description": "Une vieille chasseuse au coin du feu, borgne et bavarde quand on lui offre à boire.",
         "attitude": "indifferent",
         "locationId": "leaning-willow-inn",
+        "following": false,
         "notes": [],
         "sourceId": null,
         "status": "alive",
@@ -581,6 +623,7 @@
         "description": "Le chef d'une petite bande de gobelins, rusé et nerveux. Il porte un calice cabossé autour du cou.",
         "attitude": "hostile",
         "locationId": "shrine-ruins",
+        "following": false,
         "notes": [],
         "sourceId": null,
         "status": "alive",
@@ -598,6 +641,7 @@
         "description": "Un jeune garçon ligoté contre un pilier, affamé et courageux. Il a vu un mort décharné rôder près de l'entrée de la crypte.",
         "attitude": "friendly",
         "locationId": "leaning-willow-inn",
+        "following": false,
         "notes": [],
         "sourceId": null,
         "status": "alive",
@@ -659,8 +703,11 @@
       "secret": null,
       "visited": true,
       "destroyed": false,
-      "light": "bright"
-    }
+      "light": "bright",
+      "items": [],
+      "furnished": false
+    },
+    "party": []
   },
   "story": {
     "chapters": [
@@ -1105,6 +1152,86 @@
               {
                 "role": "gameMaster",
                 "content": "{\"intents\":[\"interroger Tobie sur la crypte\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous approchez de Tobie, qui vous fixe avec un mélange de curiosité et de peur. « La crypte… il y avait des voix, des ombres, comme si les morts voulaient parler », murmure-t-il en frissonnant. Il baisse les yeux vers le sol, comme s’il redoutait ce que ses propres mots révéleraient. « Et puis… il y a eu un calice, un grand calice d’argent sur l’autel. » Il semble hésiter avant de continuer : « Les gobelins ont dit qu’il fallait le prendre pour fuir… mais je ne sais pas ce que c’était vraiment. »\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"parler à Berthe Moulard\",\"reposer un instant\",\"interroger Aldric Fenouil sur la crypte\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "player",
+                "content": "reposer un instant"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"reposer un instant\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous vous éloignez des regards bienveillants de Berthe et Tobie, et vous vous dirigez vers une chaise près du feu. La fatigue du voyage, des combats et de l’exploration de la crypte vous rattrape enfin. Vous fermez les yeux, le calme vous enveloppant comme un cocon. Le temps semble s’étirer, vos muscles se détendant, votre esprit s’échappant vers des rêves paisibles. Quand vous rouvrez les yeux, une douce lumière filtre à travers les fenêtres de l’auberge, et le monde semble plus léger.\",\"actions\":[{\"type\":\"rest\",\"kind\":\"court\"}],\"remaining\":[],\"suggestions\":[\"parler à Berthe Moulard\",\"interroger Aldric Fenouil sur la crypte\",\"prendre un repas\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "engine",
+                "content": "[Moteur] Repos court terminé.\nAucun dé de vie dépensé (1/1 restants, PV 10/10)."
+              },
+              {
+                "role": "player",
+                "content": "prendre un repas"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"prendre un repas\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous vous levez péniblement de votre siège, encore étourdi par le repos. Le temps d’un souffle, et vous vous dirigez vers la table où des plats fumants attendent les voyageurs. Un grand bol de soupe chaude, du pain croustillant, un fromage épais et une tasse de thé aromatisé à la menthe sont déposés devant vous par le serveur. Vous mangez lentement, savourant chaque bouchée comme si c’était la première depuis des jours. Les regards bienveillants de Berthe et Tobie vous accompagnent en silence, des sourires doux sur leurs visages.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"parler à Berthe Moulard\",\"interroger Aldric Fenouil sur la crypte\",\"reposer un instant\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "player",
+                "content": "parler à Berthe Moulard"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"parler à Berthe Moulard\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Berthe Moulard vous rejoint près du feu, les yeux brillants de gratitude et d’émotion. « Je ne sais pas comment te remercier », dit-elle en essuyant une larme sur sa joue. « Tu as ramené mon Tobie sain et sauf… et tu as rendu la paix à la crypte, je le sens. » Elle tend une main tremblante vers vous, comme si elle voulait vous toucher, mais hésite. « Ce calice que tu as trouvé… est-ce qu’il a vraiment apaisé les morts ? »\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"donner la récompense à Berthe Moulard\",\"interroger Tobie sur l’anneau\",\"parler à Aldric Fenouil\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "player",
+                "content": "J'attaque mon dessert en le partageant avec Tobie"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"partager un dessert avec Tobie\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous sortez une portion de gâteau d’un sac, le tendez à Tobie qui accepte avec gratitude. Tandis que vous partagez ce petit plaisir, les rires et la joie du moment semblent apaiser tout le hameau. Berthe Moulard sourit en voyant son fils manger avec appétit, et Aldric Fenouil se permet même un soupir de soulagement. C’est alors que vous remarquez une légère lueur sur les doigts de Tobie — comme si quelque chose dans la crypte avait laissé une empreinte invisible sur lui.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"interroger Tobie sur sa main\",\"parler à Berthe Moulard\",\"reposer un instant\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "player",
+                "content": "interroger Tobie sur sa main"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"interroger Tobie sur sa main\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous approchez de Tobie, qui semble un peu gêné par la lumière de la chandelle sur ses doigts. « Qu’est-ce que c’est ? » demandez-vous, en examinant sa main avec curiosité. Il baisse les yeux et murmure : « Je ne sais pas… quand je suis sorti de la crypte, j’ai eu l’impression qu’un fantôme m’a touché. Et maintenant, ça brille comme si quelque chose me suivait. » Ses mots sont pleins d’inquiétude, mais il ne semble pas effrayé.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"interroger Berthe Moulard sur la crypte\",\"reposer un instant\",\"examiner l’anneau\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "player",
+                "content": "examiner l’anneau"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"examiner l’anneau\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous sortez l’anneau de votre sac, le tenant dans la lumière du feu. Sous l’éclat des flammes, les gravures se dévoilent avec une clarté inattendue — des symboles anciens qui semblent pulsater légèrement, comme si l’objet était vivant. Vous le tournez entre vos doigts, sentant un léger picotement à chaque rotation. Une étrange chaleur se répand lentement dans votre main, comme une promesse ou une menace lointaine.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"interroger Berthe Moulard sur l’anneau\",\"reposer un instant\",\"parler à Aldric Fenouil\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "player",
+                "content": "souhaiter la bonne nuit à tuot le monde et aller se coucher"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"souhaiter la bonne nuit à tout le monde\",\"aller se coucher\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous vous levez avec une lassitude bien méritée, souhaitant une bonne nuit à Berthe Moulard, Tobie et Aldric Fenouil. Les regards de gratitude de la meunière et du bailli vous suivent un instant, puis les voix se dispersent dans la chaleur de l’auberge. Vous montez les escaliers, votre sac sur l’épaule, et entrez dans une chambre spartiate mais propre. Après avoir déposé l’anneau sur la table de nuit, vous vous glissez sous les couvertures, le silence de la pièce vous enveloppant comme une promesse de repos bienvenu.\",\"actions\":[],\"remaining\":[],\"suggestions\":[],\"rest\":\"nuit de sommeil (repos long)\"}"
+              },
+              {
+                "role": "engine",
+                "content": "[Moteur] Repos long terminé.\nPoints de vie : 10/10.\nDés de vie : 1/1."
+              },
+              {
+                "role": "player",
+                "content": "Le lendemain, je m'enquiers des nouvelles"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"s'informer sur les nouvelles\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Le lendemain matin, vous descendez dans la salle commune de l’auberge, où le silence a remplacé les bruits des veilleurs. Berthe Moulard vous accueille avec un sourire apaisé, tandis que Tobie, déjà lavé et vêtu d’un nouveau manteau, s’assoit à la table avec une tasse de thé fumant devant lui. Aldric Fenouil, quant à lui, semble plus détendu, les épaules légèrement moins tendues. « Qu’est-ce que tu veux savoir ? » demande-t-il en vous voyant approcher, comme s’il anticipait vos questions.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"interroger Aldric Fenouil sur la crypte\",\"parler à Tobie\",\"reposer un instant\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "player",
+                "content": "interroger Aldric Fenouil sur la crypte"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"interroger Aldric Fenouil sur la crypte\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous posez la question à Aldric Fenouil, qui hésite un instant avant de répondre. « La crypte… » commence-t-il, comme s’il cherchait les mots justes. « Elle a été scellée il y a deux générations, après l’épidémie. On y a enterré les morts du hameau pour les protéger — et nous aussi. Mais maintenant que le calice est de retour… » Il laisse sa phrase en suspens, comme s’il craignait ce qu’elle pourrait révéler. « Ce n’est pas tout, murmure-t-il ensuite. Je crois que quelqu’un l’a ouverte à nouveau. »\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"interroger Berthe Moulard sur la crypte\",\"reposer un instant\",\"parler à Tobie\"],\"rest\":\"aucun\"}"
               }
             ],
             "isEnded": false
@@ -1558,6 +1685,86 @@
             {
               "role": "gameMaster",
               "content": "{\"intents\":[\"interroger Tobie sur la crypte\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous approchez de Tobie, qui vous fixe avec un mélange de curiosité et de peur. « La crypte… il y avait des voix, des ombres, comme si les morts voulaient parler », murmure-t-il en frissonnant. Il baisse les yeux vers le sol, comme s’il redoutait ce que ses propres mots révéleraient. « Et puis… il y a eu un calice, un grand calice d’argent sur l’autel. » Il semble hésiter avant de continuer : « Les gobelins ont dit qu’il fallait le prendre pour fuir… mais je ne sais pas ce que c’était vraiment. »\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"parler à Berthe Moulard\",\"reposer un instant\",\"interroger Aldric Fenouil sur la crypte\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "player",
+              "content": "reposer un instant"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"reposer un instant\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous vous éloignez des regards bienveillants de Berthe et Tobie, et vous vous dirigez vers une chaise près du feu. La fatigue du voyage, des combats et de l’exploration de la crypte vous rattrape enfin. Vous fermez les yeux, le calme vous enveloppant comme un cocon. Le temps semble s’étirer, vos muscles se détendant, votre esprit s’échappant vers des rêves paisibles. Quand vous rouvrez les yeux, une douce lumière filtre à travers les fenêtres de l’auberge, et le monde semble plus léger.\",\"actions\":[{\"type\":\"rest\",\"kind\":\"court\"}],\"remaining\":[],\"suggestions\":[\"parler à Berthe Moulard\",\"interroger Aldric Fenouil sur la crypte\",\"prendre un repas\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "engine",
+              "content": "[Moteur] Repos court terminé.\nAucun dé de vie dépensé (1/1 restants, PV 10/10)."
+            },
+            {
+              "role": "player",
+              "content": "prendre un repas"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"prendre un repas\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous vous levez péniblement de votre siège, encore étourdi par le repos. Le temps d’un souffle, et vous vous dirigez vers la table où des plats fumants attendent les voyageurs. Un grand bol de soupe chaude, du pain croustillant, un fromage épais et une tasse de thé aromatisé à la menthe sont déposés devant vous par le serveur. Vous mangez lentement, savourant chaque bouchée comme si c’était la première depuis des jours. Les regards bienveillants de Berthe et Tobie vous accompagnent en silence, des sourires doux sur leurs visages.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"parler à Berthe Moulard\",\"interroger Aldric Fenouil sur la crypte\",\"reposer un instant\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "player",
+              "content": "parler à Berthe Moulard"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"parler à Berthe Moulard\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Berthe Moulard vous rejoint près du feu, les yeux brillants de gratitude et d’émotion. « Je ne sais pas comment te remercier », dit-elle en essuyant une larme sur sa joue. « Tu as ramené mon Tobie sain et sauf… et tu as rendu la paix à la crypte, je le sens. » Elle tend une main tremblante vers vous, comme si elle voulait vous toucher, mais hésite. « Ce calice que tu as trouvé… est-ce qu’il a vraiment apaisé les morts ? »\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"donner la récompense à Berthe Moulard\",\"interroger Tobie sur l’anneau\",\"parler à Aldric Fenouil\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "player",
+              "content": "J'attaque mon dessert en le partageant avec Tobie"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"partager un dessert avec Tobie\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous sortez une portion de gâteau d’un sac, le tendez à Tobie qui accepte avec gratitude. Tandis que vous partagez ce petit plaisir, les rires et la joie du moment semblent apaiser tout le hameau. Berthe Moulard sourit en voyant son fils manger avec appétit, et Aldric Fenouil se permet même un soupir de soulagement. C’est alors que vous remarquez une légère lueur sur les doigts de Tobie — comme si quelque chose dans la crypte avait laissé une empreinte invisible sur lui.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"interroger Tobie sur sa main\",\"parler à Berthe Moulard\",\"reposer un instant\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "player",
+              "content": "interroger Tobie sur sa main"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"interroger Tobie sur sa main\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous approchez de Tobie, qui semble un peu gêné par la lumière de la chandelle sur ses doigts. « Qu’est-ce que c’est ? » demandez-vous, en examinant sa main avec curiosité. Il baisse les yeux et murmure : « Je ne sais pas… quand je suis sorti de la crypte, j’ai eu l’impression qu’un fantôme m’a touché. Et maintenant, ça brille comme si quelque chose me suivait. » Ses mots sont pleins d’inquiétude, mais il ne semble pas effrayé.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"interroger Berthe Moulard sur la crypte\",\"reposer un instant\",\"examiner l’anneau\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "player",
+              "content": "examiner l’anneau"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"examiner l’anneau\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous sortez l’anneau de votre sac, le tenant dans la lumière du feu. Sous l’éclat des flammes, les gravures se dévoilent avec une clarté inattendue — des symboles anciens qui semblent pulsater légèrement, comme si l’objet était vivant. Vous le tournez entre vos doigts, sentant un léger picotement à chaque rotation. Une étrange chaleur se répand lentement dans votre main, comme une promesse ou une menace lointaine.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"interroger Berthe Moulard sur l’anneau\",\"reposer un instant\",\"parler à Aldric Fenouil\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "player",
+              "content": "souhaiter la bonne nuit à tuot le monde et aller se coucher"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"souhaiter la bonne nuit à tout le monde\",\"aller se coucher\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous vous levez avec une lassitude bien méritée, souhaitant une bonne nuit à Berthe Moulard, Tobie et Aldric Fenouil. Les regards de gratitude de la meunière et du bailli vous suivent un instant, puis les voix se dispersent dans la chaleur de l’auberge. Vous montez les escaliers, votre sac sur l’épaule, et entrez dans une chambre spartiate mais propre. Après avoir déposé l’anneau sur la table de nuit, vous vous glissez sous les couvertures, le silence de la pièce vous enveloppant comme une promesse de repos bienvenu.\",\"actions\":[],\"remaining\":[],\"suggestions\":[],\"rest\":\"nuit de sommeil (repos long)\"}"
+            },
+            {
+              "role": "engine",
+              "content": "[Moteur] Repos long terminé.\nPoints de vie : 10/10.\nDés de vie : 1/1."
+            },
+            {
+              "role": "player",
+              "content": "Le lendemain, je m'enquiers des nouvelles"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"s'informer sur les nouvelles\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Le lendemain matin, vous descendez dans la salle commune de l’auberge, où le silence a remplacé les bruits des veilleurs. Berthe Moulard vous accueille avec un sourire apaisé, tandis que Tobie, déjà lavé et vêtu d’un nouveau manteau, s’assoit à la table avec une tasse de thé fumant devant lui. Aldric Fenouil, quant à lui, semble plus détendu, les épaules légèrement moins tendues. « Qu’est-ce que tu veux savoir ? » demande-t-il en vous voyant approcher, comme s’il anticipait vos questions.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"interroger Aldric Fenouil sur la crypte\",\"parler à Tobie\",\"reposer un instant\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "player",
+              "content": "interroger Aldric Fenouil sur la crypte"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"interroger Aldric Fenouil sur la crypte\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous posez la question à Aldric Fenouil, qui hésite un instant avant de répondre. « La crypte… » commence-t-il, comme s’il cherchait les mots justes. « Elle a été scellée il y a deux générations, après l’épidémie. On y a enterré les morts du hameau pour les protéger — et nous aussi. Mais maintenant que le calice est de retour… » Il laisse sa phrase en suspens, comme s’il craignait ce qu’elle pourrait révéler. « Ce n’est pas tout, murmure-t-il ensuite. Je crois que quelqu’un l’a ouverte à nouveau. »\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"interroger Berthe Moulard sur la crypte\",\"reposer un instant\",\"parler à Tobie\"],\"rest\":\"aucun\"}"
             }
           ],
           "isEnded": false
@@ -1599,6 +1806,86 @@
         {
           "role": "gameMaster",
           "content": "{\"intents\":[\"interroger Tobie sur la crypte\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous approchez de Tobie, qui vous fixe avec un mélange de curiosité et de peur. « La crypte… il y avait des voix, des ombres, comme si les morts voulaient parler », murmure-t-il en frissonnant. Il baisse les yeux vers le sol, comme s’il redoutait ce que ses propres mots révéleraient. « Et puis… il y a eu un calice, un grand calice d’argent sur l’autel. » Il semble hésiter avant de continuer : « Les gobelins ont dit qu’il fallait le prendre pour fuir… mais je ne sais pas ce que c’était vraiment. »\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"parler à Berthe Moulard\",\"reposer un instant\",\"interroger Aldric Fenouil sur la crypte\"],\"rest\":\"aucun\"}"
+        },
+        {
+          "role": "player",
+          "content": "reposer un instant"
+        },
+        {
+          "role": "gameMaster",
+          "content": "{\"intents\":[\"reposer un instant\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous vous éloignez des regards bienveillants de Berthe et Tobie, et vous vous dirigez vers une chaise près du feu. La fatigue du voyage, des combats et de l’exploration de la crypte vous rattrape enfin. Vous fermez les yeux, le calme vous enveloppant comme un cocon. Le temps semble s’étirer, vos muscles se détendant, votre esprit s’échappant vers des rêves paisibles. Quand vous rouvrez les yeux, une douce lumière filtre à travers les fenêtres de l’auberge, et le monde semble plus léger.\",\"actions\":[{\"type\":\"rest\",\"kind\":\"court\"}],\"remaining\":[],\"suggestions\":[\"parler à Berthe Moulard\",\"interroger Aldric Fenouil sur la crypte\",\"prendre un repas\"],\"rest\":\"aucun\"}"
+        },
+        {
+          "role": "engine",
+          "content": "[Moteur] Repos court terminé.\nAucun dé de vie dépensé (1/1 restants, PV 10/10)."
+        },
+        {
+          "role": "player",
+          "content": "prendre un repas"
+        },
+        {
+          "role": "gameMaster",
+          "content": "{\"intents\":[\"prendre un repas\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous vous levez péniblement de votre siège, encore étourdi par le repos. Le temps d’un souffle, et vous vous dirigez vers la table où des plats fumants attendent les voyageurs. Un grand bol de soupe chaude, du pain croustillant, un fromage épais et une tasse de thé aromatisé à la menthe sont déposés devant vous par le serveur. Vous mangez lentement, savourant chaque bouchée comme si c’était la première depuis des jours. Les regards bienveillants de Berthe et Tobie vous accompagnent en silence, des sourires doux sur leurs visages.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"parler à Berthe Moulard\",\"interroger Aldric Fenouil sur la crypte\",\"reposer un instant\"],\"rest\":\"aucun\"}"
+        },
+        {
+          "role": "player",
+          "content": "parler à Berthe Moulard"
+        },
+        {
+          "role": "gameMaster",
+          "content": "{\"intents\":[\"parler à Berthe Moulard\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Berthe Moulard vous rejoint près du feu, les yeux brillants de gratitude et d’émotion. « Je ne sais pas comment te remercier », dit-elle en essuyant une larme sur sa joue. « Tu as ramené mon Tobie sain et sauf… et tu as rendu la paix à la crypte, je le sens. » Elle tend une main tremblante vers vous, comme si elle voulait vous toucher, mais hésite. « Ce calice que tu as trouvé… est-ce qu’il a vraiment apaisé les morts ? »\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"donner la récompense à Berthe Moulard\",\"interroger Tobie sur l’anneau\",\"parler à Aldric Fenouil\"],\"rest\":\"aucun\"}"
+        },
+        {
+          "role": "player",
+          "content": "J'attaque mon dessert en le partageant avec Tobie"
+        },
+        {
+          "role": "gameMaster",
+          "content": "{\"intents\":[\"partager un dessert avec Tobie\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous sortez une portion de gâteau d’un sac, le tendez à Tobie qui accepte avec gratitude. Tandis que vous partagez ce petit plaisir, les rires et la joie du moment semblent apaiser tout le hameau. Berthe Moulard sourit en voyant son fils manger avec appétit, et Aldric Fenouil se permet même un soupir de soulagement. C’est alors que vous remarquez une légère lueur sur les doigts de Tobie — comme si quelque chose dans la crypte avait laissé une empreinte invisible sur lui.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"interroger Tobie sur sa main\",\"parler à Berthe Moulard\",\"reposer un instant\"],\"rest\":\"aucun\"}"
+        },
+        {
+          "role": "player",
+          "content": "interroger Tobie sur sa main"
+        },
+        {
+          "role": "gameMaster",
+          "content": "{\"intents\":[\"interroger Tobie sur sa main\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous approchez de Tobie, qui semble un peu gêné par la lumière de la chandelle sur ses doigts. « Qu’est-ce que c’est ? » demandez-vous, en examinant sa main avec curiosité. Il baisse les yeux et murmure : « Je ne sais pas… quand je suis sorti de la crypte, j’ai eu l’impression qu’un fantôme m’a touché. Et maintenant, ça brille comme si quelque chose me suivait. » Ses mots sont pleins d’inquiétude, mais il ne semble pas effrayé.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"interroger Berthe Moulard sur la crypte\",\"reposer un instant\",\"examiner l’anneau\"],\"rest\":\"aucun\"}"
+        },
+        {
+          "role": "player",
+          "content": "examiner l’anneau"
+        },
+        {
+          "role": "gameMaster",
+          "content": "{\"intents\":[\"examiner l’anneau\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous sortez l’anneau de votre sac, le tenant dans la lumière du feu. Sous l’éclat des flammes, les gravures se dévoilent avec une clarté inattendue — des symboles anciens qui semblent pulsater légèrement, comme si l’objet était vivant. Vous le tournez entre vos doigts, sentant un léger picotement à chaque rotation. Une étrange chaleur se répand lentement dans votre main, comme une promesse ou une menace lointaine.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"interroger Berthe Moulard sur l’anneau\",\"reposer un instant\",\"parler à Aldric Fenouil\"],\"rest\":\"aucun\"}"
+        },
+        {
+          "role": "player",
+          "content": "souhaiter la bonne nuit à tuot le monde et aller se coucher"
+        },
+        {
+          "role": "gameMaster",
+          "content": "{\"intents\":[\"souhaiter la bonne nuit à tout le monde\",\"aller se coucher\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous vous levez avec une lassitude bien méritée, souhaitant une bonne nuit à Berthe Moulard, Tobie et Aldric Fenouil. Les regards de gratitude de la meunière et du bailli vous suivent un instant, puis les voix se dispersent dans la chaleur de l’auberge. Vous montez les escaliers, votre sac sur l’épaule, et entrez dans une chambre spartiate mais propre. Après avoir déposé l’anneau sur la table de nuit, vous vous glissez sous les couvertures, le silence de la pièce vous enveloppant comme une promesse de repos bienvenu.\",\"actions\":[],\"remaining\":[],\"suggestions\":[],\"rest\":\"nuit de sommeil (repos long)\"}"
+        },
+        {
+          "role": "engine",
+          "content": "[Moteur] Repos long terminé.\nPoints de vie : 10/10.\nDés de vie : 1/1."
+        },
+        {
+          "role": "player",
+          "content": "Le lendemain, je m'enquiers des nouvelles"
+        },
+        {
+          "role": "gameMaster",
+          "content": "{\"intents\":[\"s'informer sur les nouvelles\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Le lendemain matin, vous descendez dans la salle commune de l’auberge, où le silence a remplacé les bruits des veilleurs. Berthe Moulard vous accueille avec un sourire apaisé, tandis que Tobie, déjà lavé et vêtu d’un nouveau manteau, s’assoit à la table avec une tasse de thé fumant devant lui. Aldric Fenouil, quant à lui, semble plus détendu, les épaules légèrement moins tendues. « Qu’est-ce que tu veux savoir ? » demande-t-il en vous voyant approcher, comme s’il anticipait vos questions.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"interroger Aldric Fenouil sur la crypte\",\"parler à Tobie\",\"reposer un instant\"],\"rest\":\"aucun\"}"
+        },
+        {
+          "role": "player",
+          "content": "interroger Aldric Fenouil sur la crypte"
+        },
+        {
+          "role": "gameMaster",
+          "content": "{\"intents\":[\"interroger Aldric Fenouil sur la crypte\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous posez la question à Aldric Fenouil, qui hésite un instant avant de répondre. « La crypte… » commence-t-il, comme s’il cherchait les mots justes. « Elle a été scellée il y a deux générations, après l’épidémie. On y a enterré les morts du hameau pour les protéger — et nous aussi. Mais maintenant que le calice est de retour… » Il laisse sa phrase en suspens, comme s’il craignait ce qu’elle pourrait révéler. « Ce n’est pas tout, murmure-t-il ensuite. Je crois que quelqu’un l’a ouverte à nouveau. »\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"interroger Berthe Moulard sur la crypte\",\"reposer un instant\",\"parler à Tobie\"],\"rest\":\"aucun\"}"
         }
       ],
       "isEnded": false
@@ -2725,10 +3012,142 @@
       "event": "gmNarrated",
       "narration": "Vous approchez de Tobie, qui vous fixe avec un mélange de curiosité et de peur. « La crypte… il y avait des voix, des ombres, comme si les morts voulaient parler », murmure-t-il en frissonnant. Il baisse les yeux vers le sol, comme s’il redoutait ce que ses propres mots révéleraient. « Et puis… il y a eu un calice, un grand calice d’argent sur l’autel. » Il semble hésiter avant de continuer : « Les gobelins ont dit qu’il fallait le prendre pour fuir… mais je ne sais pas ce que c’était vraiment. »",
       "turn": 47
+    },
+    {
+      "event": "playerActed",
+      "text": "reposer un instant",
+      "turn": 48
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Vous vous éloignez des regards bienveillants de Berthe et Tobie, et vous vous dirigez vers une chaise près du feu. La fatigue du voyage, des combats et de l’exploration de la crypte vous rattrape enfin. Vous fermez les yeux, le calme vous enveloppant comme un cocon. Le temps semble s’étirer, vos muscles se détendant, votre esprit s’échappant vers des rêves paisibles. Quand vous rouvrez les yeux, une douce lumière filtre à travers les fenêtres de l’auberge, et le monde semble plus léger.",
+      "turn": 48
+    },
+    {
+      "event": "actionApplied",
+      "type": "rest",
+      "note": {
+        "fr": "Repos court terminé.\nAucun dé de vie dépensé (1/1 restants, PV 10/10).",
+        "en": "Short Rest finished.\nNo Hit Point Die spent (1/1 left, HP 10/10)."
+      },
+      "action": {
+        "type": "rest",
+        "arguments": {
+          "type": "rest",
+          "kind": "court"
+        }
+      },
+      "turn": 48
+    },
+    {
+      "event": "playerActed",
+      "text": "prendre un repas",
+      "turn": 49
+    },
+    {
+      "event": "gmAnswerRejected",
+      "attempt": 1,
+      "errors": [
+        "Berthe Moulard accompagne le personnage : ajoute npc_follow (« rejoint le personnage ») pour que le moteur l'emmène avec lui. Sinon, renvoie ta réponse telle quelle."
+      ],
+      "content": "{\"intents\":[\"prendre un repas\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous vous levez péniblement de votre siège, encore étourdi par le repos. Le temps d’un souffle, et vous vous dirigez vers la table où des plats fumants attendent les voyageurs. Un grand bol de soupe chaude, du pain croustillant, un fromage épais et une tasse de thé aromatisé à la menthe sont déposés devant vous par le serveur. Vous mangez lentement, savourant chaque bouchée comme si c’était la première depuis des jours. Les regards bienveillants de Berthe et Tobie vous accompagnent en silence, des sourires doux sur leurs visages.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"parler à Berthe Moulard\",\"interroger Aldric Fenouil sur la crypte\",\"reposer un instant\"],\"rest\":\"aucun\"}",
+      "turn": 49
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Vous vous levez péniblement de votre siège, encore étourdi par le repos. Le temps d’un souffle, et vous vous dirigez vers la table où des plats fumants attendent les voyageurs. Un grand bol de soupe chaude, du pain croustillant, un fromage épais et une tasse de thé aromatisé à la menthe sont déposés devant vous par le serveur. Vous mangez lentement, savourant chaque bouchée comme si c’était la première depuis des jours. Les regards bienveillants de Berthe et Tobie vous accompagnent en silence, des sourires doux sur leurs visages.",
+      "turn": 49
+    },
+    {
+      "event": "playerActed",
+      "text": "parler à Berthe Moulard",
+      "turn": 50
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Berthe Moulard vous rejoint près du feu, les yeux brillants de gratitude et d’émotion. « Je ne sais pas comment te remercier », dit-elle en essuyant une larme sur sa joue. « Tu as ramené mon Tobie sain et sauf… et tu as rendu la paix à la crypte, je le sens. » Elle tend une main tremblante vers vous, comme si elle voulait vous toucher, mais hésite. « Ce calice que tu as trouvé… est-ce qu’il a vraiment apaisé les morts ? »",
+      "turn": 50
+    },
+    {
+      "event": "playerActed",
+      "text": "J'attaque mon dessert en le partageant avec Tobie",
+      "turn": 51
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Vous sortez une portion de gâteau d’un sac, le tendez à Tobie qui accepte avec gratitude. Tandis que vous partagez ce petit plaisir, les rires et la joie du moment semblent apaiser tout le hameau. Berthe Moulard sourit en voyant son fils manger avec appétit, et Aldric Fenouil se permet même un soupir de soulagement. C’est alors que vous remarquez une légère lueur sur les doigts de Tobie — comme si quelque chose dans la crypte avait laissé une empreinte invisible sur lui.",
+      "turn": 51
+    },
+    {
+      "event": "playerActed",
+      "text": "interroger Tobie sur sa main",
+      "turn": 52
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Vous approchez de Tobie, qui semble un peu gêné par la lumière de la chandelle sur ses doigts. « Qu’est-ce que c’est ? » demandez-vous, en examinant sa main avec curiosité. Il baisse les yeux et murmure : « Je ne sais pas… quand je suis sorti de la crypte, j’ai eu l’impression qu’un fantôme m’a touché. Et maintenant, ça brille comme si quelque chose me suivait. » Ses mots sont pleins d’inquiétude, mais il ne semble pas effrayé.",
+      "turn": 52
+    },
+    {
+      "event": "playerActed",
+      "text": "examiner l’anneau",
+      "turn": 53
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Vous sortez l’anneau de votre sac, le tenant dans la lumière du feu. Sous l’éclat des flammes, les gravures se dévoilent avec une clarté inattendue — des symboles anciens qui semblent pulsater légèrement, comme si l’objet était vivant. Vous le tournez entre vos doigts, sentant un léger picotement à chaque rotation. Une étrange chaleur se répand lentement dans votre main, comme une promesse ou une menace lointaine.",
+      "turn": 53
+    },
+    {
+      "event": "playerActed",
+      "text": "souhaiter la bonne nuit à tuot le monde et aller se coucher",
+      "turn": 54
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Vous vous levez avec une lassitude bien méritée, souhaitant une bonne nuit à Berthe Moulard, Tobie et Aldric Fenouil. Les regards de gratitude de la meunière et du bailli vous suivent un instant, puis les voix se dispersent dans la chaleur de l’auberge. Vous montez les escaliers, votre sac sur l’épaule, et entrez dans une chambre spartiate mais propre. Après avoir déposé l’anneau sur la table de nuit, vous vous glissez sous les couvertures, le silence de la pièce vous enveloppant comme une promesse de repos bienvenu.",
+      "turn": 54
+    },
+    {
+      "event": "actionApplied",
+      "type": "rest",
+      "note": {
+        "fr": "Repos long terminé.\nPoints de vie : 10/10.\nDés de vie : 1/1.",
+        "en": "Long Rest finished.\nHit Points: 10/10.\nHit Point Dice: 1/1."
+      },
+      "action": {
+        "type": "rest",
+        "arguments": {
+          "kind": "long",
+          "type": "rest"
+        }
+      },
+      "turn": 54
+    },
+    {
+      "event": "playerActed",
+      "text": "Le lendemain, je m'enquiers des nouvelles",
+      "turn": 55
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Le lendemain matin, vous descendez dans la salle commune de l’auberge, où le silence a remplacé les bruits des veilleurs. Berthe Moulard vous accueille avec un sourire apaisé, tandis que Tobie, déjà lavé et vêtu d’un nouveau manteau, s’assoit à la table avec une tasse de thé fumant devant lui. Aldric Fenouil, quant à lui, semble plus détendu, les épaules légèrement moins tendues. « Qu’est-ce que tu veux savoir ? » demande-t-il en vous voyant approcher, comme s’il anticipait vos questions.",
+      "turn": 55
+    },
+    {
+      "event": "playerActed",
+      "text": "interroger Aldric Fenouil sur la crypte",
+      "turn": 56
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Vous posez la question à Aldric Fenouil, qui hésite un instant avant de répondre. « La crypte… » commence-t-il, comme s’il cherchait les mots justes. « Elle a été scellée il y a deux générations, après l’épidémie. On y a enterré les morts du hameau pour les protéger — et nous aussi. Mais maintenant que le calice est de retour… » Il laisse sa phrase en suspens, comme s’il craignait ce qu’elle pourrait révéler. « Ce n’est pas tout, murmure-t-il ensuite. Je crois que quelqu’un l’a ouverte à nouveau. »",
+      "turn": 56
     }
   ],
   "pendingRolls": [],
   "encounter": null,
+  "lostEncounter": null,
   "adventure": {
     "adventureId": "willowford-shrine",
     "sceneId": "return",
@@ -2746,6 +3165,7 @@
     "fightDistance": null,
     "fightSurprise": null,
     "litScene": null,
+    "furnished": [],
     "completed": false
   },
   "completedAdventures": [],
@@ -2781,7 +3201,8 @@
           "parent": null,
           "links": [],
           "secret": null,
-          "light": "bright"
+          "light": "bright",
+          "items": []
         },
         {
           "id": "willowford",
@@ -2812,7 +3233,8 @@
             }
           ],
           "secret": null,
-          "light": "bright"
+          "light": "bright",
+          "items": []
         },
         {
           "id": "leaning-willow-inn",
@@ -2828,7 +3250,8 @@
           "parent": "willowford",
           "links": [],
           "secret": null,
-          "light": "bright"
+          "light": "bright",
+          "items": []
         },
         {
           "id": "willowford-mill",
@@ -2844,7 +3267,8 @@
           "parent": "willowford",
           "links": [],
           "secret": null,
-          "light": "bright"
+          "light": "bright",
+          "items": []
         },
         {
           "id": "bramble-path",
@@ -2875,7 +3299,8 @@
             }
           ],
           "secret": null,
-          "light": "bright"
+          "light": "bright",
+          "items": []
         },
         {
           "id": "shrine-ruins",
@@ -2891,7 +3316,8 @@
           "parent": "willow-vale",
           "links": [],
           "secret": null,
-          "light": "bright"
+          "light": "bright",
+          "items": []
         },
         {
           "id": "melissa-crypt",
@@ -2907,7 +3333,8 @@
           "parent": "shrine-ruins",
           "links": [],
           "secret": null,
-          "light": "bright"
+          "light": "bright",
+          "items": []
         },
         {
           "id": "greywood",
@@ -2926,7 +3353,8 @@
             "fr": "Un ancien autel de Mélisse y est caché sous un chêne foudroyé ; on y trouve encore des offrandes de grain récentes.",
             "en": "An old altar of Melissa is hidden there under a lightning-struck oak; recent grain offerings still lie on it."
           },
-          "light": "bright"
+          "light": "bright",
+          "items": []
         },
         {
           "id": "lightning-oak",
@@ -2945,7 +3373,8 @@
             "fr": "La trappe mène à un ossuaire de l'épidémie, gardé en repos par un calice d'argent posé sur son autel.",
             "en": "The trapdoor leads to a plague ossuary, kept at rest by a silver chalice set on its altar."
           },
-          "light": "bright"
+          "light": "bright",
+          "items": []
         },
         {
           "id": "mistmere",
@@ -2961,7 +3390,8 @@
           "parent": "willow-vale",
           "links": [],
           "secret": null,
-          "light": "bright"
+          "light": "bright",
+          "items": []
         },
         {
           "id": "harvest-temple",
@@ -2977,7 +3407,8 @@
           "parent": "mistmere",
           "links": [],
           "secret": null,
-          "light": "bright"
+          "light": "bright",
+          "items": []
         },
         {
           "id": "mudbridge",
@@ -3008,7 +3439,8 @@
             }
           ],
           "secret": null,
-          "light": "bright"
+          "light": "bright",
+          "items": []
         },
         {
           "id": "mudflats",
@@ -3027,7 +3459,8 @@
             "fr": "Lors de l'épidémie, des centaines de morts ont été jetés dans les marais, sur un sanctuaire de Mélisse aujourd'hui englouti.",
             "en": "During the plague, hundreds of dead were thrown into the marshes, over a shrine of Melissa that is now sunken."
           },
-          "light": "bright"
+          "light": "bright",
+          "items": []
         },
         {
           "id": "heron-pass",
@@ -3043,7 +3476,8 @@
           "parent": "mudflats",
           "links": [],
           "secret": null,
-          "light": "bright"
+          "light": "bright",
+          "items": []
         },
         {
           "id": "sunken-shrine",
@@ -3062,7 +3496,8 @@
             "fr": "Un calice d'argent posé sur l'autel immergé gardait en repos les morts jetés dans les marais.",
             "en": "A silver chalice set on the submerged altar kept the dead thrown into the marshes at rest."
           },
-          "light": "bright"
+          "light": "bright",
+          "items": []
         },
         {
           "id": "hill-watchtower",
@@ -3086,7 +3521,8 @@
             }
           ],
           "secret": null,
-          "light": "bright"
+          "light": "bright",
+          "items": []
         },
         {
           "id": "watchtower-hall",
@@ -3102,7 +3538,8 @@
           "parent": "hill-watchtower",
           "links": [],
           "secret": null,
-          "light": "bright"
+          "light": "bright",
+          "items": []
         },
         {
           "id": "watchtower-cellar",
@@ -3118,7 +3555,8 @@
           "parent": "hill-watchtower",
           "links": [],
           "secret": null,
-          "light": "bright"
+          "light": "bright",
+          "items": []
         }
       ],
       "factions": [
@@ -3441,7 +3879,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -3467,7 +3906,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -3493,7 +3933,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               }
             ],
             "clues": [
@@ -3511,6 +3952,7 @@
               }
             ],
             "encounters": [],
+            "items": [],
             "rewards": {
               "fr": "Berthe promet 25 po au retour de Tobie (à donner seulement à la fin).",
               "en": "Bertha promises 25 GP for Toby's return (given only at the end)."
@@ -3568,7 +4010,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -3594,7 +4037,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -3620,7 +4064,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -3646,7 +4091,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               }
             ],
             "clues": [
@@ -3675,6 +4121,7 @@
                 }
               }
             ],
+            "items": [],
             "rewards": {
               "fr": "Loup écarté sans combat : 50 PX (award_xp). Un combat gagné donne déjà ses PX.",
               "en": "Wolf driven off without a fight: 50 XP (award_xp). A won fight already grants its XP."
@@ -3735,7 +4182,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -3761,7 +4209,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -3787,7 +4236,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -3813,7 +4263,8 @@
                   "mode": "normal"
                 },
                 "distance": "melee",
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               }
             ],
             "clues": [
@@ -3852,6 +4303,7 @@
                 }
               }
             ],
+            "items": [],
             "rewards": {
               "fr": "Tobie libéré sans combat : 75 PX (award_xp). Le calice d'argent (give_item « Calice d'argent ») revient au personnage si Grisk le donne, fuit ou est vaincu. Les sacs de grain peuvent être rendus au moulin.",
               "en": "Toby freed without a fight: 75 XP (award_xp). The silver chalice (give_item \"Silver Chalice\") goes to the character if Grisk hands it over, flees or is defeated. The grain sacks can be returned to the mill."
@@ -3916,7 +4368,8 @@
                   "mode": "normal"
                 },
                 "distance": "melee",
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -3942,7 +4395,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -3968,7 +4422,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -3994,7 +4449,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               }
             ],
             "clues": [
@@ -4041,6 +4497,7 @@
                 }
               }
             ],
+            "items": [],
             "rewards": {
               "fr": "Calice replacé sur l'autel : 50 PX (award_xp) et take_item du calice. Une créature évitée ou apaisée sans combat : ses PX avec award_xp (rat géant 25, zombi 50).",
               "en": "Chalice back on the altar: 50 XP (award_xp) and take_item of the chalice. A creature avoided or appeased without a fight: its XP with award_xp (giant rat 25, zombie 50)."
@@ -4081,6 +4538,7 @@
             "checks": [],
             "clues": [],
             "encounters": [],
+            "items": [],
             "rewards": {
               "fr": "Tobie ramené : 25 po (give_money), quête « Retrouver Tobie » accomplie (update_quest) et 50 PX (award_xp).",
               "en": "Toby brought back: 25 GP (give_money), quest \"Find Toby\" completed (update_quest) and 50 XP (award_xp)."
@@ -4216,7 +4674,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -4242,7 +4701,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               }
             ],
             "clues": [
@@ -4256,6 +4716,7 @@
               }
             ],
             "encounters": [],
+            "items": [],
             "rewards": {
               "fr": "Ysolde peut avancer 15 po pour racheter le calice (give_money) ; elle promet 30 po en tout, à donner seulement à la fin.",
               "en": "Ysolde can advance 15 GP to buy the chalice back (give_money); she promises 30 GP in all, given only at the end."
@@ -4316,7 +4777,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -4342,7 +4804,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -4368,7 +4831,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -4394,7 +4858,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               }
             ],
             "clues": [
@@ -4408,6 +4873,7 @@
               }
             ],
             "encounters": [],
+            "items": [],
             "rewards": {
               "fr": "Calice obtenu : give_item « Calice aux feuilles de chêne » ; payé 20 po (take_money) sauf réussite d'un jet. Encensoir rapporté au temple : 25 PX (award_xp) à la fin.",
               "en": "Chalice obtained: give_item \"Oak-Leaf Chalice\"; paid 20 GP (take_money) unless a roll succeeds. Censer brought back to the temple: 25 XP (award_xp) at the end."
@@ -4474,7 +4940,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -4500,7 +4967,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -4526,7 +4994,8 @@
                   "mode": "normal"
                 },
                 "distance": "melee",
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               }
             ],
             "clues": [
@@ -4555,6 +5024,7 @@
                 }
               }
             ],
+            "items": [],
             "rewards": {
               "fr": "Pell, reconnaissant, donne 5 po (give_money) et une corde (give_item « Corde »). Bandits écartés sans combat : 75 PX (award_xp). Un combat gagné donne déjà ses PX.",
               "en": "Grateful, Pell gives 5 GP (give_money) and a rope (give_item \"Rope\"). Bandits driven off without a fight: 75 XP (award_xp). A won fight already grants its XP."
@@ -4615,7 +5085,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -4641,7 +5112,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -4667,7 +5139,8 @@
                   "mode": "normal"
                 },
                 "distance": "melee",
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               }
             ],
             "clues": [
@@ -4706,6 +5179,7 @@
                 }
               }
             ],
+            "items": [],
             "rewards": {
               "fr": "Dans la tente : 12 po (give_money), l'encensoir d'argent ou la coupe d'offrandes (give_item). Pilleurs chassés ou Varek rendu sans combat : 75 PX (award_xp). Un combat gagné donne déjà ses PX.",
               "en": "In the tent: 12 GP (give_money), the silver censer or the offering bowl (give_item). Looters driven off or Varek surrendering without a fight: 75 XP (award_xp). A won fight already grants its XP."
@@ -4770,7 +5244,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -4796,7 +5271,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -4822,7 +5298,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               }
             ],
             "clues": [
@@ -4851,6 +5328,7 @@
                 }
               }
             ],
+            "items": [],
             "rewards": {
               "fr": "Calice replacé sur l'autel : 50 PX (award_xp) et take_item du calice. Morts évités ou repoussés sans combat : 100 PX (award_xp).",
               "en": "Chalice back on the altar: 50 XP (award_xp) and take_item of the chalice. Dead avoided or turned back without a fight: 100 XP (award_xp)."
@@ -4889,6 +5367,7 @@
             "checks": [],
             "clues": [],
             "encounters": [],
+            "items": [],
             "rewards": {
               "fr": "Calice replacé : 30 po moins l'avance (give_money), une trousse de soins (give_item « Trousse de soins »), quête « Les calices de Mélisse » accomplie (update_quest) et 100 PX (award_xp). Varek livré vivant : 10 po (give_money). Encensoir rapporté : 25 PX (award_xp).",
               "en": "Chalice back in place: 30 GP minus the advance (give_money), a Healer’s Kit (give_item \"Healer’s Kit\"), quest \"Melissa's Chalices\" completed (update_quest) and 100 XP (award_xp). Varek handed over alive: 10 GP (give_money). Censer brought back: 25 XP (award_xp)."
@@ -5025,7 +5504,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -5051,7 +5531,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               }
             ],
             "clues": [
@@ -5069,6 +5550,7 @@
               }
             ],
             "encounters": [],
+            "items": [],
             "rewards": {
               "fr": "50 PX si le personnage accepte la quête. Potion de soins et lettre de Roderic selon le test.",
               "en": "50 XP if the character accepts the quest. Potion of Healing and Roderic's letter depending on the check."
@@ -5128,7 +5610,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -5154,7 +5637,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -5180,7 +5664,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               }
             ],
             "clues": [
@@ -5198,6 +5683,7 @@
               }
             ],
             "encounters": [],
+            "items": [],
             "rewards": {
               "fr": "75 PX si le personnage gagne la confiance du hameau sans menace. La barque plate de Mère Tanguy est prêtée.",
               "en": "75 XP if the character wins the hamlet's trust without threats. Mother Tanguy's flat-bottomed boat is lent."
@@ -5255,7 +5741,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -5281,7 +5768,8 @@
                   "mode": "normal"
                 },
                 "distance": "near",
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -5307,7 +5795,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -5333,7 +5822,8 @@
                   "mode": "normal"
                 },
                 "distance": "near",
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               }
             ],
             "clues": [
@@ -5370,6 +5860,7 @@
                 }
               }
             ],
+            "items": [],
             "rewards": {
               "fr": "Noyés évités : 75 PX. Un combat gagné donne déjà ses PX.",
               "en": "Drowned avoided: 75 XP. A fight won already gives its XP."
@@ -5429,7 +5920,8 @@
                   "mode": "normal"
                 },
                 "distance": "near",
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -5455,7 +5947,8 @@
                   "mode": "normal"
                 },
                 "distance": "near",
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -5481,7 +5974,8 @@
                   "mode": "normal"
                 },
                 "distance": "far",
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -5507,7 +6001,8 @@
                   "mode": "normal"
                 },
                 "distance": "near",
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               }
             ],
             "clues": [
@@ -5556,6 +6051,7 @@
                 }
               }
             ],
+            "items": [],
             "rewards": {
               "fr": "Camp passé sans combat : 100 PX. Un combat gagné donne déjà ses PX. Sur les corps : 10 pa et une clé de la cave du sanctuaire.",
               "en": "Camp passed without a fight: 100 XP. A fight won already gives its XP. On the bodies: 10 SP and a key to the shrine's cellar."
@@ -5615,7 +6111,8 @@
                   "mode": "normal"
                 },
                 "distance": "near",
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -5641,7 +6138,8 @@
                   "mode": "normal"
                 },
                 "distance": "near",
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -5667,7 +6165,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -5693,7 +6192,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               }
             ],
             "clues": [
@@ -5746,6 +6246,7 @@
                 }
               }
             ],
+            "items": [],
             "rewards": {
               "fr": "Rite stoppé et captifs libérés : 300 PX. Orvald vaincu ou convaincu rend le calice d'argent. Les coffres de la secte contiennent 40 po et une potion de soins.",
               "en": "Rite stopped and captives freed: 300 XP. Orvald, defeated or convinced, gives back the silver chalice. The cult's chests hold 40 GP and a Potion of Healing."
@@ -5785,6 +6286,7 @@
             "checks": [],
             "clues": [],
             "encounters": [],
+            "items": [],
             "rewards": {
               "fr": "Quête accomplie : 150 PX. Récompense de la garde de Brumelac : 100 po. Ysolde offre un Repos long au temple.",
               "en": "Quest completed: 150 XP. Reward from the Mistmere Watch: 100 GP. Ysolde offers a Long Rest at the temple."
@@ -5902,7 +6404,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -5928,7 +6431,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               }
             ],
             "clues": [
@@ -5946,6 +6450,7 @@
               }
             ],
             "encounters": [],
+            "items": [],
             "rewards": {
               "fr": "Avance de 30 po de la bourse de Pell si le personnage promet de le ramener.",
               "en": "An advance of 30 GP from Pell's purse if the character promises to bring him back."
@@ -6003,7 +6508,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -6029,7 +6535,8 @@
                   "mode": "normal"
                 },
                 "distance": "near",
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -6055,7 +6562,8 @@
                   "mode": "normal"
                 },
                 "distance": "near",
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               }
             ],
             "clues": [
@@ -6094,6 +6602,7 @@
                 }
               }
             ],
+            "items": [],
             "rewards": {
               "fr": "Patrouille évitée ou apaisée sans combat : 100 PX.",
               "en": "Patrol avoided or calmed without a fight: 100 XP."
@@ -6153,7 +6662,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -6179,7 +6689,8 @@
                   "mode": "normal"
                 },
                 "distance": "far",
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               }
             ],
             "clues": [
@@ -6218,6 +6729,7 @@
                 }
               }
             ],
+            "items": [],
             "rewards": {
               "fr": "Aucune.",
               "en": "None."
@@ -6291,7 +6803,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -6317,7 +6830,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -6343,7 +6857,8 @@
                   "mode": "normal"
                 },
                 "distance": "near",
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -6369,7 +6884,8 @@
                   "mode": "normal"
                 },
                 "distance": "near",
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               }
             ],
             "clues": [
@@ -6420,6 +6936,7 @@
                 }
               }
             ],
+            "items": [],
             "rewards": {
               "fr": "Pell libéré par la parole : 300 PX. Une promesse tenue peut apaiser les gobelins.",
               "en": "Pell freed by talking: 300 XP. A promise kept can appease the goblins."
@@ -6486,7 +7003,8 @@
                   "mode": "normal"
                 },
                 "distance": "near",
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -6512,7 +7030,8 @@
                   "mode": "normal"
                 },
                 "distance": "near",
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -6538,7 +7057,8 @@
                   "mode": "normal"
                 },
                 "distance": "melee",
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -6564,7 +7084,8 @@
                   "mode": "normal"
                 },
                 "distance": "near",
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               }
             ],
             "clues": [
@@ -6599,6 +7120,7 @@
                 }
               }
             ],
+            "items": [],
             "rewards": {
               "fr": "Pell libéré sans alerte : 300 PX.",
               "en": "Pell freed without an alarm: 300 XP."
@@ -6666,7 +7188,8 @@
                   "mode": "normal"
                 },
                 "distance": "near",
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -6692,7 +7215,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               }
             ],
             "clues": [
@@ -6739,6 +7263,7 @@
                 }
               }
             ],
+            "items": [],
             "rewards": {
               "fr": "Gobelins vaincus ou en fuite : PX du combat. Bourse de Pell et butin gobelin : environ 120 po.",
               "en": "Goblins defeated or routed: the fight's XP. Pell's purse and the goblin loot: about 120 GP."
@@ -6785,6 +7310,7 @@
               }
             ],
             "encounters": [],
+            "items": [],
             "rewards": {
               "fr": "Quête « Faire revenir Pell » accomplie : 200 PX et 40 po de la reconnaissance de Pell. La lettre de l'Archiviste.",
               "en": "Quest \"Bring Pell back\" completed: 200 XP and 40 GP from a grateful Pell. The Archivist's letter."
@@ -6922,7 +7448,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -6948,7 +7475,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -6974,7 +7502,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               }
             ],
             "clues": [
@@ -6992,6 +7521,7 @@
               }
             ],
             "encounters": [],
+            "items": [],
             "rewards": {
               "fr": "Ysolde remet une fiole d'eau bénite (give_item « Eau bénite ») et une potion de soins (give_item « Potion de soins »).",
               "en": "Ysolde hands over a flask of holy water (give_item \"Holy Water\") and a Potion of Healing (give_item \"Potion of Healing\")."
@@ -7053,7 +7583,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -7079,7 +7610,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -7105,7 +7637,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               }
             ],
             "clues": [
@@ -7188,6 +7721,7 @@
                 }
               }
             ],
+            "items": [],
             "rewards": {
               "fr": "Les PX des combats. Si le registre et les civils sont sauvés sans perte parmi les gardes : 200 PX supplémentaires. Clé d'argent à épi (give_item « Clé d'argent à épi »).",
               "en": "The fights' XP. If the register and the civilians are saved without losses among the guards: 200 more XP. Silver key with an ear of wheat (give_item \"Silver key with an ear of wheat\")."
@@ -7249,7 +7783,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -7275,7 +7810,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -7301,7 +7837,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               }
             ],
             "clues": [
@@ -7323,6 +7860,7 @@
               }
             ],
             "encounters": [],
+            "items": [],
             "rewards": {
               "fr": "Parchemin de bénédiction (give_item « Parchemin de bénédiction de Mélisse »). 100 PX.",
               "en": "Scroll of blessing (give_item \"Scroll of Melissa's blessing\"). 100 XP."
@@ -7380,7 +7918,8 @@
                   "mode": "normal"
                 },
                 "distance": "near",
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -7406,7 +7945,8 @@
                   "mode": "normal"
                 },
                 "distance": "melee",
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -7432,7 +7972,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               }
             ],
             "clues": [
@@ -7481,6 +8022,7 @@
                 }
               }
             ],
+            "items": [],
             "rewards": {
               "fr": "Gardiens vaincus : leurs PX. Atteindre la crypte sans combat : 100 PX.",
               "en": "Guardians defeated: their XP. Reaching the crypt without a fight: 100 XP."
@@ -7538,7 +8080,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -7565,7 +8108,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -7591,7 +8135,8 @@
                   "mode": "normal"
                 },
                 "distance": "near",
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               }
             ],
             "clues": [
@@ -7632,6 +8177,7 @@
                 }
               }
             ],
+            "items": [],
             "rewards": {
               "fr": "Gardienne vaincue : ses PX. Avoir compris les murmures : 100 PX.",
               "en": "Guardian defeated: its XP. Having understood the whispers: 100 XP."
@@ -7692,7 +8238,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -7718,7 +8265,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -7744,7 +8292,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -7770,7 +8319,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -7796,7 +8346,8 @@
                   "mode": "normal"
                 },
                 "distance": "melee",
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               }
             ],
             "clues": [
@@ -7849,6 +8400,7 @@
                 }
               }
             ],
+            "items": [],
             "rewards": {
               "fr": "Orlen apaisé ou vaincu : 300 PX.",
               "en": "Orlen appeased or defeated: 300 XP."
@@ -7909,7 +8461,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -7935,7 +8488,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               },
               {
                 "action": {
@@ -7961,7 +8515,8 @@
                   "mode": "normal"
                 },
                 "distance": null,
-                "surprise": null
+                "surprise": null,
+                "reveals": null
               }
             ],
             "clues": [
@@ -7975,6 +8530,7 @@
               }
             ],
             "encounters": [],
+            "items": [],
             "rewards": {
               "fr": "Choix fait : 300 PX. Si Maëlys part en paix ou si Orlen est sauvé de lui-même : 100 PX de plus.",
               "en": "Choice made: 300 XP. If Maëlys leaves in peace or if Orlen is saved from himself: 100 more XP."
@@ -8014,6 +8570,7 @@
             "checks": [],
             "clues": [],
             "encounters": [],
+            "items": [],
             "rewards": {
               "fr": "300 po de la garde et des habitants (give_money), Pendentif de Mélisse (give_item « Pendentif de Mélisse »), quête accomplie (update_quest) et 200 PX.",
               "en": "300 GP from the watch and the townsfolk (give_money), Pendant of Melissa (give_item \"Pendant of Melissa\"), quest completed (update_quest) and 200 XP."
@@ -8026,10 +8583,10 @@
   },
   "remaining": [],
   "suggestions": [
-    "parler à Berthe Moulard",
+    "interroger Berthe Moulard sur la crypte",
     "reposer un instant",
-    "interroger Aldric Fenouil sur la crypte"
+    "parler à Tobie"
   ],
-  "turn": 47,
+  "turn": 56,
   "isStarted": true
 }

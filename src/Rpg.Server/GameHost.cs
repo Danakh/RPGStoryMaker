@@ -14,7 +14,8 @@ namespace Rpg.Server;
 /// under a per-game lock (a GM call can take a minute): a failed model call leaves the save untouched.
 /// Saves are shared with the CLI: "&lt;saves&gt;/&lt;system id&gt;/games" and ".../characters".
 /// </summary>
-public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterModels models, IConfiguration configuration)
+public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterModels models, IConfiguration configuration,
+    AdminSettingsStore admin, LlmTraceStore traces)
 {
     private readonly ConcurrentDictionary<string, SemaphoreSlim> _locks = new();
 
@@ -229,19 +230,24 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
     {
         var games = Games(systemId);
         games.Delete(games.Find(CheckId(id)));
+        traces.Clear(Rules(systemId).SystemId, id);
     }
+
+    /// <summary>The model calls recorded for the game (administration), oldest turn first.</summary>
+    public IReadOnlyList<LlmTraceTurnDto> LlmTrace(string systemId, string id, Language language) =>
+        traces.Turns(Rules(systemId).SystemId, CheckId(id)).Select(t => t.ToDto(language)).ToList();
 
     /// <summary>The GM narrates the opening scene of a new game.</summary>
     public Task<GameTurnResponse> StartAsync(string systemId, string id, Language language, CancellationToken ct, IGameObserver? observer = null) =>
-        TurnAsync(systemId, id, language, observer, engine => engine.StartAsync(ct));
+        TurnAsync(systemId, id, language, observer, "start", null, engine => engine.StartAsync(ct));
 
     /// <summary>The player's input: a message to the GM, or a command during an encounter.</summary>
     public Task<GameTurnResponse> InputAsync(string systemId, string id, string text, Language language, CancellationToken ct, IGameObserver? observer = null) =>
-        TurnAsync(systemId, id, language, observer, engine => engine.Encounter is not null ? engine.ActAsync(text, ct) : engine.PlayAsync(text, ct));
+        TurnAsync(systemId, id, language, observer, "input", text, engine => engine.Encounter is not null ? engine.ActAsync(text, ct) : engine.PlayAsync(text, ct));
 
     /// <summary>Rolls the pending rolls; the GM narrates the results.</summary>
     public Task<GameTurnResponse> RollAsync(string systemId, string id, Language language, CancellationToken ct, IGameObserver? observer = null) =>
-        TurnAsync(systemId, id, language, observer, engine => engine.RollAsync(ct));
+        TurnAsync(systemId, id, language, observer, "roll", null, engine => engine.RollAsync(ct));
 
     /// <summary>The next question of the character's pending choices (e.g. after gaining a level).</summary>
     public Task<CreationStepDto> ChoiceStepAsync(string systemId, string id, IReadOnlyList<IReadOnlyList<string>> answers, Language language) =>
@@ -251,14 +257,16 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
 
     /// <summary>Applies the answers to the character's pending choices (no GM call).</summary>
     public Task<GameTurnResponse> ChooseAsync(string systemId, string id, IReadOnlyList<IReadOnlyList<string>> answers, Language language) =>
-        TurnAsync(systemId, id, language, null, engine => Task.FromResult(engine.Choose(answers)));
+        TurnAsync(systemId, id, language, null, "choices", null, engine => Task.FromResult(engine.Choose(answers)));
 
     /// <summary>A command on the character outside encounters (equip an item…; no GM call).</summary>
     public Task<GameTurnResponse> CommandAsync(string systemId, string id, string command, Language language) =>
-        TurnAsync(systemId, id, language, null, engine => Task.FromResult(engine.CharacterCommand(command)));
+        TurnAsync(systemId, id, language, null, "command", command, engine => Task.FromResult(engine.CharacterCommand(command)));
 
     /// <param name="observer">Follows the turn as it is played (streaming to the web client).</param>
-    private Task<GameTurnResponse> TurnAsync(string systemId, string id, Language language, IGameObserver? observer, Func<GameEngine, Task<TurnOutcome>> turn) =>
+    /// <param name="kind">What the turn is, for the record of the model calls (administration).</param>
+    private Task<GameTurnResponse> TurnAsync(string systemId, string id, Language language, IGameObserver? observer,
+        string kind, string? input, Func<GameEngine, Task<TurnOutcome>> turn) =>
         WithGameAsync(systemId, id, async (engine, games) =>
         {
             engine.Observer = observer;
@@ -276,20 +284,30 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
             }
             games.Save(engine.Session);
             return new GameTurnResponse(Outputs(outcome.Outputs, language), State(engine, language));
-        });
+        }, kind, input);
 
-    private async Task<T> WithGameAsync<T>(string systemId, string id, Func<GameEngine, GameRepository, Task<T>> action)
+    /// <param name="traceKind">Not null: a turn whose model calls are recorded when the administration asks for it.</param>
+    private async Task<T> WithGameAsync<T>(string systemId, string id, Func<GameEngine, GameRepository, Task<T>> action,
+        string? traceKind = null, string? traceInput = null)
     {
         var gameRules = Rules(systemId);
         var games = Games(systemId);
         var gameLock = _locks.GetOrAdd($"{gameRules.SystemId}/{CheckId(id)}", _ => new SemaphoreSlim(1, 1));
         await gameLock.WaitAsync();
+        var trace = traceKind is not null && admin.Current.ShowLlmTrace ? traces.Begin(gameRules.SystemId, id, traceKind, traceInput) : null;
         try
         {
-            return await action(Engine(games.Find(id), gameRules), games);
+            return await action(Engine(games.Find(id), gameRules, trace), games);
+        }
+        catch (Exception ex) when (trace is not null)
+        {
+            trace.Error = ex;
+            throw;
         }
         finally
         {
+            if (trace is not null)
+                traces.DropIfEmpty(gameRules.SystemId, id, trace);
             gameLock.Release();
         }
     }
@@ -302,8 +320,18 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
         CheckSceneRewards = configuration.GetValue("Game:CheckSceneRewards", false),
     };
 
-    private GameEngine Engine(GameSession session, IGameRules gameRules) =>
-        new(session, gameRules, models.GameMaster(), models.Summarizer(), _engineOptions);
+    /// <param name="trace">Records the model calls of the turn.</param>
+    private GameEngine Engine(GameSession session, IGameRules gameRules, LlmTraceTurn? trace = null)
+    {
+        var gm = models.GameMaster();
+        var summarizer = models.Summarizer();
+        if (trace is not null)
+        {
+            gm = trace.Record(gm, "gm");
+            summarizer = summarizer is null ? null : trace.Record(summarizer, "summarizer");
+        }
+        return new(session, gameRules, gm, summarizer, _engineOptions);
+    }
 
     private static GameStateDto State(GameEngine engine, Language language)
     {

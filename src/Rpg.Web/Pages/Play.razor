@@ -3,6 +3,7 @@
 @inject ApiClient Api
 @inject IJSRuntime JS
 @inject NavigationManager Navigation
+@inject AdminService Admin
 @using Microsoft.AspNetCore.SignalR
 @using Microsoft.AspNetCore.SignalR.Client
 
@@ -113,6 +114,11 @@
         {
             <button @onclick="StartAsync">@T("Commencer la partie", "Start the game")</button>
         }
+
+        @if (Admin.ShowLlmTrace)
+        {
+            <LlmTracePanel Turns="_trace" />
+        }
     </section>
 
     <aside class="sidebar">
@@ -177,6 +183,24 @@
     private bool _scroll;
 
     private string GameUrl => $"api/systems/{SystemId}/games/{GameId}";
+
+    // Administration: the model calls of the game's turns (only on the server's machine, when the setting is on).
+    private IReadOnlyList<LlmTraceTurnDto> _trace = [];
+
+    private async Task LoadTraceAsync()
+    {
+        await Admin.EnsureLoadedAsync();
+        if (!Admin.ShowLlmTrace)
+            return;
+        try
+        {
+            _trace = await Api.GetAsync<List<LlmTraceTurnDto>>($"api/admin/systems/{SystemId}/games/{GameId}/llm-trace");
+        }
+        catch (ApiException)
+        {
+            // The trace is a debugging aid: the game goes on without it.
+        }
+    }
 
     // Streaming of the current turn (SignalR): outputs already produced and the narration being generated.
     private HubConnection? _hub;
@@ -253,6 +277,7 @@
     {
         _state = null;
         _error = null;
+        _trace = [];
         try
         {
             _state = await Api.GetAsync<GameStateDto>(GameUrl);
@@ -265,6 +290,8 @@
         }
         if (!_state.IsStarted)
             await StartAsync();
+        else
+            await LoadTraceAsync();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -428,6 +455,8 @@
             ClearStreaming();
             _scroll = true;
         }
+        // Failed turns are recorded too: their calls show what went wrong.
+        await LoadTraceAsync();
     }
 
     private async Task OnKeyDown(KeyboardEventArgs e)

@@ -117,9 +117,26 @@ public static class Endpoints
         games.MapPost("/games/{id}/roll", (string system, string id, GameHost host, HttpContext context, CancellationToken ct) =>
             RunAsync(context, async () => Results.Ok(await host.RollAsync(system, id, LanguageOf(context), ct))));
 
+        // Administration: only for the server's own machine. Anywhere else the routes do not exist (same 404 as unknown routes).
+        var admin = api.MapGroup("/admin").AddEndpointFilter(async (filter, next) =>
+            AdminAccess.IsLocal(filter.HttpContext) ? await next(filter) : UnknownRoute(filter.HttpContext));
+        admin.MapGet("/settings", (AdminSettingsStore store) => store.Current);
+        admin.MapPost("/settings", (AdminSettingsDto settings, AdminSettingsStore store) =>
+        {
+            store.Update(settings);
+            return store.Current;
+        });
+        admin.MapGet("/systems/{system}/games/{id}/llm-trace", (string system, string id, GameHost host, HttpContext context) =>
+            Run(context, () => Results.Ok(host.LlmTrace(system, id, LanguageOf(context)))));
+
         // Unknown API routes must not fall through to the SPA's index.html.
-        api.Map("{**path}", (string path, HttpContext context) => Results.NotFound(new ErrorResponse(
-            LanguageOf(context).Pick($"Route d’API inconnue : /api/{path}", $"Unknown API route: /api/{path}"))));
+        api.Map("{**path}", (HttpContext context) => UnknownRoute(context));
+    }
+
+    private static IResult UnknownRoute(HttpContext context)
+    {
+        var path = context.Request.Path.Value;
+        return Results.NotFound(new ErrorResponse(LanguageOf(context).Pick($"Route d’API inconnue : {path}", $"Unknown API route: {path}")));
     }
 
     /// <summary>"lang" query parameter, else the first supported Accept-Language, else French.</summary>

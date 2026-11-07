@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.AspNetCore.Builder;
 using System.Net.Http.Json;
 using System.Runtime.CompilerServices;
 using Microsoft.AspNetCore.Http.Connections;
@@ -54,6 +55,7 @@ public sealed class GameApiTests : IDisposable
         {
             builder.UseSetting("Saves", _saves);
             builder.UseSetting("LlmSettingsFile", Path.Combine(_saves, "llm-settings.json"));
+            builder.UseSetting("AdminSettingsFile", Path.Combine(_saves, "admin-settings.json"));
             builder.ConfigureServices(services => services.Replace(ServiceDescriptor.Singleton<IGameMasterModels>(_models)));
         });
         _client = _factory.CreateClient();
@@ -585,5 +587,84 @@ public sealed class GameApiTests : IDisposable
         var response = await _client.PostAsJsonAsync(Games, new NewGameRequest("gandalf"));
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains("gandalf", (await response.Content.ReadFromJsonAsync<ErrorResponse>())!.Error);
+    }
+
+    /// <summary>Makes every request come from <paramref name="address"/> (the test server sets no client address).</summary>
+    private sealed class ClientAddress(IPAddress address) : IStartupFilter
+    {
+        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+        {
+            app.Use((context, nextMiddleware) =>
+            {
+                context.Connection.RemoteIpAddress = address;
+                return nextMiddleware(context);
+            });
+            next(app);
+        };
+    }
+
+    private HttpClient ClientFrom(IPAddress address)
+    {
+        var client = _factory.WithWebHostBuilder(builder =>
+            builder.ConfigureServices(services => services.AddSingleton<IStartupFilter>(new ClientAddress(address)))).CreateClient();
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("fr");
+        return client;
+    }
+
+    [Fact]
+    public async Task Administration_DoesNotExistForRemoteClients()
+    {
+        using var remote = ClientFrom(IPAddress.Parse("203.0.113.5"));
+        Assert.Equal(HttpStatusCode.NotFound, (await remote.GetAsync("api/admin/settings")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await remote.PostAsJsonAsync("api/admin/settings", new AdminSettingsDto(true))).StatusCode);
+
+        // A local reverse proxy forwarding a remote client does not make it local.
+        using var local = ClientFrom(IPAddress.Loopback);
+        var forwarded = new HttpRequestMessage(HttpMethod.Get, "api/admin/settings");
+        forwarded.Headers.Add("X-Forwarded-For", "203.0.113.5");
+        Assert.Equal(HttpStatusCode.NotFound, (await local.SendAsync(forwarded)).StatusCode);
+        Assert.False((await Read<AdminSettingsDto>(await local.GetAsync("api/admin/settings"))).ShowLlmTrace);
+    }
+
+    [Fact]
+    public async Task LlmTrace_ShowsPromptsRawAnswersAndCorrections_OnceTurnedOn()
+    {
+        using var local = ClientFrom(IPAddress.Loopback);
+        var created = await Read<GameStateDto>(await local.PostAsJsonAsync(Games, new NewGameRequest("thorin", Premise: "Un pont.")));
+        string trace = $"api/admin/systems/srd-5.2.1/games/{created.Id}/llm-trace";
+
+        // Off: nothing recorded.
+        _models.Answers.Enqueue("""{ "narration": "Un pont de pierre.", "actions": [] }""");
+        await Read<GameTurnResponse>(await local.PostAsync($"{Games}/{created.Id}/start", null));
+        Assert.Empty(await Read<List<LlmTraceTurnDto>>(await local.GetAsync(trace)));
+
+        Assert.True((await Read<AdminSettingsDto>(await local.PostAsJsonAsync("api/admin/settings", new AdminSettingsDto(true)))).ShowLlmTrace);
+        _models.Answers.Enqueue("pas du JSON");
+        _models.Answers.Enqueue("""{ "narration": "Vous avancez.", "actions": [] }""");
+        await Read<GameTurnResponse>(await local.PostAsJsonAsync($"{Games}/{created.Id}/input", new PlayerInputRequest("J’avance.")));
+
+        var turn = Assert.Single(await Read<List<LlmTraceTurnDto>>(await local.GetAsync(trace)));
+        Assert.Equal(("input", "J’avance."), (turn.Kind, turn.Input));
+        Assert.Equal(2, turn.Calls.Count);
+        var (call, correction) = (turn.Calls[0], turn.Calls[1]);
+        Assert.False(call.Correction);
+        Assert.Equal("system", call.Messages[0].Role);
+        Assert.Contains(call.Messages, m => m.Role == "user" && m.Content.Contains("J’avance."));
+        Assert.Equal("pas du JSON", call.Response);
+        // The correction only shows what the engine added: its errors.
+        Assert.True(correction.Correction);
+        Assert.Equal("user", Assert.Single(correction.Messages).Role);
+        Assert.Equal("""{ "narration": "Vous avancez.", "actions": [] }""", correction.Response);
+
+        // A failed model call is recorded with its error.
+        await local.PostAsJsonAsync($"{Games}/{created.Id}/input", new PlayerInputRequest("Je saute."));
+        var failed = (await Read<List<LlmTraceTurnDto>>(await local.GetAsync(trace)))[^1];
+        Assert.Equal("Je saute.", failed.Input);
+        Assert.Equal("Modèle injoignable (test).", failed.Calls[0].Error);
+        Assert.NotNull(failed.Error);
+
+        // Remote clients cannot read it.
+        using var remote = ClientFrom(IPAddress.Parse("203.0.113.5"));
+        Assert.Equal(HttpStatusCode.NotFound, (await remote.GetAsync(trace)).StatusCode);
     }
 }

@@ -1,0 +1,70 @@
+@page "/admin"
+@inherits LocalizedComponent
+@inject AdminService Admin
+
+<PageTitle>ORACLE — @T("Administration", "Administration")</PageTitle>
+
+@if (!_loaded)
+{
+    <p class="muted">@T("Chargement…", "Loading…")</p>
+}
+else if (Admin.Settings is not { } settings)
+{
+    <h3>@T("Page introuvable", "Page not found")</h3>
+    <p>@T("Le contenu demandé n’existe pas.", "The requested content does not exist.")</p>
+}
+else
+{
+    <div class="panels">
+        <section class="panel admin">
+            <h3>@T("Administration", "Administration")</h3>
+            <p class="muted">@T("Ces réglages ne sont accessibles que depuis la machine qui fait tourner le serveur.",
+                "These settings can only be reached from the machine running the server.")</p>
+            <label class="checkbox">
+                <input type="checkbox" checked="@settings.ShowLlmTrace" disabled="@_saving"
+                       @onchange="e => SaveAsync(settings with { ShowLlmTrace = e.Value is true })" />
+                @T("Afficher les échanges avec le LLM sous la saisie du joueur", "Show the exchanges with the LLM under the player's input")
+            </label>
+            <p class="muted small">@T(
+                $"Pour chaque tour : les prompts envoyés, la réponse brute du modèle (avant traitement par le moteur) et les corrections éventuelles. Enregistrés en mémoire seulement, à partir de l’activation (les {LlmTraceLimit} derniers tours de chaque partie, perdus à l’arrêt du serveur).",
+                $"For each turn: the prompts sent, the model's raw answer (before the engine reads it) and any corrections. Kept in memory only, from the moment it is on (the last {LlmTraceLimit} turns of each game, lost when the server stops).")</p>
+            @if (_error is not null)
+            {
+                <p class="error">@_error</p>
+            }
+        </section>
+    </div>
+}
+
+@code {
+    // Same as the server's LlmTraceStore.MaxTurns.
+    private const int LlmTraceLimit = 100;
+
+    private bool _loaded;
+    private bool _saving;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Admin.EnsureLoadedAsync();
+        _loaded = true;
+    }
+
+    private async Task SaveAsync(AdminSettingsDto settings)
+    {
+        _saving = true;
+        _error = null;
+        try
+        {
+            await Admin.SaveAsync(settings);
+        }
+        catch (HttpRequestException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}
