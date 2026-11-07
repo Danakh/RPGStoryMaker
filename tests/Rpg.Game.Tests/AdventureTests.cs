@@ -198,6 +198,23 @@ public class AdventureTests
     }
 
     [Fact]
+    public async Task APlannedCheckWithAnEmptyNarration_IsAccepted()
+    {
+        var provider = new ScriptedProvider([
+            GmIn("Le village", "Le moulin grince."),
+            JsonSerializer.Serialize(new { check = "Fouiller le moulin", narration = "", actions = Array.Empty<object>(), scene = "Le village" }),
+        ]);
+        var engine = new GameEngine(NewSession(), Rules, provider);
+        await engine.StartAsync();
+
+        var outcome = await engine.PlayAsync("Je cherche des traces autour du moulin.");
+
+        Assert.Single(outcome.PendingRolls);
+        Assert.Empty(engine.Session.Log.OfType<GmAnswerRejected>());
+        Assert.Equal(2, provider.Requests.Count); // no correction call
+    }
+
+    [Fact]
     public async Task ARollRequestedByTheGm_DropsTheNarrationOfItsAnswer()
     {
         var provider = new ScriptedProvider([

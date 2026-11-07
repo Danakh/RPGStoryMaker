@@ -246,4 +246,15 @@ public class SpellActionTests
     {
         Assert.Null(Character(Mira()).MissedIntent(input, [], []));
     }
+
+    [Fact]
+    public void AnItemNamedAfterASpell_IsNotACasting()
+    {
+        var mira = Character(Mira());
+        // Mira knows Cure Wounds (« Soins »): the same input with the spell itself is reported.
+        Assert.NotNull(mira.MissedIntent("Je lance Soins puis je jette l'eau bénite sur le zombi.", [], []));
+
+        Assert.Null(mira.MissedIntent("Je bois ma potion de soins puis je jette l'eau bénite sur le zombi.", [], []));
+        Assert.Null(mira.MissedIntent("Je lance une fiole de soins à Bran.", [], []));
+    }
 }

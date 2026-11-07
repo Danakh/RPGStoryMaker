@@ -42,6 +42,23 @@ public class AdventureContentTests
     }
 
     [Fact]
+    public void APlannedFightNamedAndStartedByHand_DropsTheDuplicates()
+    {
+        var adventure = Rules.Adventures.First(a => a.Id == "willowford-shrine");
+        var progress = Rpg.Game.Adventures.AdventureProgress.Start(adventure);
+        progress.SceneId = "forest";
+        var actions = Rules.Actions(Language.French);
+        var other = Rpg.Game.Rules.GmAction.Create("give_money", new { amount = 1, currency = "po", reason = "" });
+        var both = new GmResponse("", [Rpg.Game.Rules.GmAction.Create("start_combat", new { monster = "loup", count = 1, distance = "au contact" }), other],
+            Fight: "Combat contre le loup");
+
+        var adopted = AdventureActions.AdoptPlannedFight(both, adventure, progress, Rules, actions, Language.French);
+
+        Assert.Equal("Combat contre le loup", adopted.Fight);
+        Assert.Equal([other], adopted.Actions);
+    }
+
+    [Fact]
     public void AfterTheLastPlannedFight_TheSceneExitsAreRecalled()
     {
         var adventure = Rules.Adventures.First(a => a.Id == "willowford-shrine");

@@ -478,7 +478,7 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
         var missed = Stats().Spells.Select(s => s.Spell)
             .Where(s => s.CastingTime != SpellCastingTime.Reaction)
             .Distinct()
-            .Where(s => Names(s).Any(name => Contains(words, name)))
+            .Where(s => Names(s).Any(name => Contains(words, name, skipItems: true)))
             .Where(s => !cast.Contains(s) && !later.Any(r => Names(s).Any(name => Contains(r, name))))
             .ToList();
         if (missed.Count == 0)
@@ -501,15 +501,31 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
             .Where(w => w.Length > 0)
             .ToArray();
 
-    /// <summary>Whether <paramref name="words"/> contains <paramref name="name"/> as consecutive words.</summary>
-    private static bool Contains(string[] words, string[] name)
+    /// <summary>Items named after a spell's effect ("potion de soins", "scroll of …"): not a casting.</summary>
+    private static readonly HashSet<string> ItemWords = new(StringComparer.Ordinal)
+    {
+        "potion", "potions", "fiole", "fioles", "elixir", "elixirs", "parchemin", "parchemins", "baguette", "onguent", "baume",
+        "vial", "vials", "scroll", "scrolls", "wand", "salve",
+    };
+
+    private static readonly HashSet<string> OfWords = new(StringComparer.Ordinal) { "de", "d", "du", "des", "of" };
+
+    /// <summary>
+    /// Whether <paramref name="words"/> contains <paramref name="name"/> as consecutive words; with <paramref name="skipItems"/>,
+    /// an occurrence naming an item ("potion de soins", "scroll of …") does not count.
+    /// </summary>
+    private static bool Contains(string[] words, string[] name, bool skipItems = false)
     {
         if (name.Length == 0)
             return false;
         for (int i = 0; i + name.Length <= words.Length; i++)
-            if (words.AsSpan(i, name.Length).SequenceEqual(name))
+            if (words.AsSpan(i, name.Length).SequenceEqual(name) && !(skipItems && NamesItem(words, i)))
                 return true;
         return false;
+
+        static bool NamesItem(string[] words, int i) =>
+            i >= 1 && ItemWords.Contains(words[i - 1])
+            || i >= 2 && OfWords.Contains(words[i - 1]) && ItemWords.Contains(words[i - 2]);
     }
 
     /// <summary>Spells whose outcome needs dice: healing, or a creature's saving throw.</summary>

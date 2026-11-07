@@ -869,7 +869,8 @@ public sealed class GameEngine
                         if (parsed.Decision(decision.Name) is { } value && decision.Find(value) is null)
                             errors.Add(Language.Pick($"« {decision.Name} » : « {value} » n'est pas une valeur possible ({string.Join(", ", decision.Choices.Select(c => $"« {c.Value} »"))})",
                                 $"\"{decision.Name}\": \"{value}\" is not a possible value ({string.Join(", ", decision.Choices.Select(c => $"\"{c.Value}\""))})"));
-                if (parsed.Narration.Length == 0 && parsed.Actions.Count == 0)
+                // A planned check or fight counts as an action: its narration would be dropped before the dice anyway.
+                if (parsed.Narration.Length == 0 && DerivedActions(parsed).Count == 0)
                     errors.Add(Language.Pick("la narration est vide", "the narration is empty"));
                 if (attempt == 1 && errors.Count == 0 && playerInput is not null
                     && Character.MissedIntent(playerInput, DerivedActions(parsed), parsed.Remaining ?? []) is { } missed)

@@ -170,15 +170,19 @@ public static class AdventureActions
     /// <summary>
     /// An answer that starts by hand (rule-system actions, "fight" left to "none") one of the scene's planned fights, against
     /// the same opponent (first parameter of the action, e.g. the creature): read as that planned fight, so that it starts
-    /// as written (foes, distance, NPC names) instead of being judged as an improvised fight.
+    /// as written (foes, distance, NPC names) instead of being judged as an improvised fight. An answer that names a planned
+    /// fight in "fight" and also starts its foes by hand: those duplicates are dropped (the planned fight starts them).
     /// </summary>
     public static GmResponse AdoptPlannedFight(GmResponse response, Adventure adventure, AdventureProgress progress, IGameRules rules,
         IReadOnlyList<GmActionDefinition> actions, Language l, WorldState? world = null)
     {
-        if (progress.Completed || response.Fight is { } named && !WorldState.SameName(named, NoCheck[l]))
+        if (progress.Completed)
             return response;
+        bool none = response.Fight is not { } named || WorldState.SameName(named, NoCheck[l]);
         foreach (var (encounter, _) in PlannedFights(adventure, progress, rules, l, world))
         {
+            if (!none && !Languages.All.Any(lang => WorldState.SameName(encounter.Label[lang], response.Fight!)))
+                continue;
             var planned = Foes(adventure, encounter, progress, world).Select(f => rules.FoeAction(f, l, NpcName(adventure, f, l))!).ToList();
             bool Same(GmAction action) => planned.Any(p => p.Type == action.Type
                 && actions.FirstOrDefault(d => d.Type == action.Type)?.Parameters.FirstOrDefault()?.Name is { } key
