@@ -495,6 +495,27 @@ public static class GmPrompts
         $" Le joueur voulait aussi (pas encore traité) : {string.Join(" ; ", remaining)}.",
         $" The player also wanted (not handled yet): {string.Join("; ", remaining)}.");
 
+    /// <summary>
+    /// Opens the scene that follows one cut for its length (<see cref="GameEngineOptions.MaxSceneEntries"/>): the action goes
+    /// on where it was, from its last exchange, and the place recorded by the engine is named so a move the GM narrated
+    /// without <c>change_location</c> can be caught up.
+    /// </summary>
+    public static string SceneCarryOver(Language l, string? lastInput, string? lastNarration, string? place)
+    {
+        var sb = new StringBuilder(l.Pick(
+            $"{EngineTag(l)} La scène précédente, devenue trop longue, vient d'être résumée ; l'action continue exactement où elle en était, sans ellipse ni retour en arrière.",
+            $"{EngineTag(l)} The previous scene grew too long and was just summarized; the action goes on exactly where it was, without a time skip or going back."));
+        if (!string.IsNullOrWhiteSpace(lastInput))
+            sb.Append(l.Pick($"\nDernière demande du joueur : « {lastInput.Trim()} »", $"\nThe player's last request: \"{lastInput.Trim()}\""));
+        if (!string.IsNullOrWhiteSpace(lastNarration))
+            sb.Append(l.Pick($"\nTa dernière narration : « {lastNarration.Trim()} »", $"\nYour last narration: \"{lastNarration.Trim()}\""));
+        if (!string.IsNullOrWhiteSpace(place))
+            sb.Append(l.Pick(
+                $"\nLieu enregistré par le moteur : {place}. Si ta narration a emmené le personnage ailleurs, enregistre ce déplacement (change_location ou travel) dans ta prochaine réponse.",
+                $"\nPlace recorded by the engine: {place}. If your narration took the character elsewhere, record that move (change_location or travel) in your next answer."));
+        return sb.ToString();
+    }
+
     public static string Correction(Language l, IEnumerable<string> errors) => l.Pick(
         $"{EngineTag(l)} Réponse refusée :\n- {string.Join("\n- ", errors)}\nRenvoie la réponse complète corrigée, au format JSON demandé.",
         $"{EngineTag(l)} Answer rejected:\n- {string.Join("\n- ", errors)}\nSend the whole corrected answer, in the required JSON format.");

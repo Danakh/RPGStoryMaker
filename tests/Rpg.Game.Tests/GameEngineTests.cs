@@ -227,6 +227,26 @@ public class GameEngineTests
     }
 
     [Fact]
+    public async Task LongScene_NextSceneStartsWithItsLastExchange()
+    {
+        var provider = new ScriptedProvider([Gm("Début."), Gm("Un."), Gm("Vous sortez sur la route."), "Résumé auto.", Gm("Suite.")]);
+        var engine = new GameEngine(NewSession(), Rules, provider, options: new GameEngineOptions { MaxSceneEntries = 5 });
+
+        await engine.StartAsync();
+        await engine.PlayAsync("a");
+        await engine.PlayAsync("je sors");
+        await engine.PlayAsync("je marche");
+
+        var carryOver = engine.Session.Story.CurrentChapter.Scenes[1].Transcript[0];
+        Assert.Equal(TranscriptRole.Engine, carryOver.Role);
+        Assert.Contains("« je sors »", carryOver.Content);
+        Assert.Contains("« Vous sortez sur la route. »", carryOver.Content);
+        // The GM's next call sees it before the player's new input.
+        var last = provider.Requests[^1].Messages[^1].Content;
+        Assert.True(last.IndexOf("Vous sortez sur la route.", StringComparison.Ordinal) < last.IndexOf("je marche", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task Session_RoundTripsThroughJson()
     {
         var (engine, _) = Engine(Gm("Une porte.", new { type = "change_location", location = "Crypte", description = "Froide." }, new { type = "roll", dc = 12 }));

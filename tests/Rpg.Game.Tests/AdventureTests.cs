@@ -65,6 +65,32 @@ public class AdventureTests
     public void Sample_IsValid() => Assert.Empty(Sample.Validate(Rules));
 
     [Fact]
+    public void Reminder_PressesToConcludeALongFinalScene()
+    {
+        var final = AdventureProgress.Start(Sample);
+        final.SceneId = "cave";
+        Assert.DoesNotContain("conclus maintenant", AdventureActions.Reminder(Sample, final, Language.French, AdventureActions.FinalSceneNudge - 1));
+        Assert.Contains("conclus maintenant", AdventureActions.Reminder(Sample, final, Language.French, AdventureActions.FinalSceneNudge));
+        // Only the final scene: elsewhere the exits say when to move on.
+        Assert.DoesNotContain("conclus maintenant", AdventureActions.Reminder(Sample, AdventureProgress.Start(Sample), Language.French, 20));
+    }
+
+    [Fact]
+    public async Task LongFinalScene_ReminderCountsPlayerInputsInTheScene()
+    {
+        var provider = new ScriptedProvider([GmIn("Le village", "Début."), GmIn("La grotte", "Vers la grotte."), "Résumé.", GmIn("La grotte", "Le rat."),
+            .. Enumerable.Range(0, AdventureActions.FinalSceneNudge).Select(i => GmIn("La grotte", $"Tour {i}."))]);
+        var engine = new GameEngine(NewSession(), Rules, provider);
+        await engine.StartAsync();
+        await engine.PlayAsync("je vais à la grotte");
+        for (int i = 0; i < AdventureActions.FinalSceneNudge; i++)
+            await engine.PlayAsync($"action {i}");
+
+        Assert.DoesNotContain("conclus maintenant", provider.Requests[^2].Messages[^1].Content);
+        Assert.Contains($"depuis {AdventureActions.FinalSceneNudge} actions", provider.Requests[^1].Messages[^1].Content);
+    }
+
+    [Fact]
     public void Validate_FindsStructuralErrors()
     {
         var broken = Sample with

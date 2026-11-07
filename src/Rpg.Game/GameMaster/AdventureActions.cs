@@ -445,17 +445,29 @@ public static class AdventureActions
         return sb.ToString();
     }
 
+    /// <summary>
+    /// Player inputs in the final scene past which the reminder presses the GM to conclude: small models tend to stay in
+    /// it, playing the aftermath (meals, nights, new leads) as part of the adventure until the scene is cut for its length.
+    /// </summary>
+    public const int FinalSceneNudge = 5;
+
     /// <summary>Short reminder of the current scene, appended to the end of the conversation.</summary>
-    public static string Reminder(Adventure adventure, AdventureProgress progress, Language l)
+    /// <param name="sceneInputs">Player inputs since the current adventure scene started.</param>
+    public static string Reminder(Adventure adventure, AdventureProgress progress, Language l, int sceneInputs = 0)
     {
         if (progress.Completed)
             return "";
         var current = adventure.FindScene(progress.SceneId)!;
         var rewards = current.Rewards is { } r ? l.Pick(" Récompenses à appliquer (actions) : ", " Rewards to apply (actions): ") + r[l] : "";
         if (current.IsFinal)
+        {
+            var nudge = sceneInputs < FinalSceneNudge ? ""
+                : l.Pick($" Cette dernière scène dure déjà depuis {sceneInputs} actions du joueur : si son but est atteint, conclus maintenant (« {EndLabel[l]} ») ; la partie continue ensuite, la suite (nouvelles pistes, voyages) se jouera après.",
+                    $" This last scene has already lasted {sceneInputs} player actions: if its goal is reached, conclude now (\"{EndLabel[l]}\"); the game goes on afterwards, what follows (new leads, journeys) is played then.");
             return l.Pick(
                 $"Aventure : dernière scène « {current.Title[l]} » ({current.Goal[l]}) ; rien d'autre que ses notes ; champ « scene » : « {EndLabel[l]} » une fois l'histoire conclue.",
-                $"Adventure: last scene \"{current.Title[l]}\" ({current.Goal[l]}); nothing but its notes; \"scene\" field: \"{EndLabel[l]}\" once the story is resolved.") + rewards;
+                $"Adventure: last scene \"{current.Title[l]}\" ({current.Goal[l]}); nothing but its notes; \"scene\" field: \"{EndLabel[l]}\" once the story is resolved.") + rewards + nudge;
+        }
         var exits = string.Join(" ; ", current.Exits.Select(e => l.Pick(
             $"{e.When[l].TrimEnd('.')} → scene « {adventure.FindScene(e.Scene)!.Title[l]} »",
             $"{e.When[l].TrimEnd('.')} → scene \"{adventure.FindScene(e.Scene)!.Title[l]}\"")));

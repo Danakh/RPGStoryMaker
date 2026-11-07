@@ -731,7 +731,32 @@ public sealed class GameEngine
             CompleteAdventureIfFinal(outputs);
         }
         else if (Scene.Transcript.Count >= _options.MaxSceneEntries)
+        {
+            // A scene cut for its length ends mid-action: the next scene starts with its last exchange, lest the GM
+            // rebuild the situation from the summary and the recorded place only.
+            var carryOver = SceneCarryOver(Scene);
             await EndSceneAsync(outputs, null, endChapter: false, cancellationToken);
+            Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, carryOver));
+        }
+    }
+
+    /// <summary>Player inputs since the current adventure scene started (or the adventure, for its first scene).</summary>
+    private int AdventureSceneInputs()
+    {
+        int from = Session.Log.FindLastIndex(e => e is AdventureSceneStarted or AdventureStarted) + 1;
+        return Session.Log.Skip(from).Count(e => e is PlayerActed);
+    }
+
+    /// <summary>Engine message opening the scene that follows <paramref name="scene"/>, cut for its length.</summary>
+    private string SceneCarryOver(Scene scene)
+    {
+        var input = scene.Transcript.LastOrDefault(e => e.Role == TranscriptRole.Player)?.Content;
+        string? narration = null;
+        for (int i = scene.Transcript.Count - 1; i >= 0 && narration is null; i--)
+            if (scene.Transcript[i].Role == TranscriptRole.GameMaster && GmResponse.TryParse(scene.Transcript[i].Content, out var answer, out _)
+                && !string.IsNullOrWhiteSpace(answer.Narration))
+                narration = answer.Narration;
+        return GmPrompts.SceneCarryOver(Language, input, narration, Session.World.CurrentLocation?.Name);
     }
 
     /// <summary>
@@ -1174,7 +1199,7 @@ public sealed class GameEngine
                 reminder += " " + systemReminder;
             foreach (var decision in _decisions)
                 reminder += " " + decision.Instruction;
-            if (Adventure is not null && AdventureActions.Reminder(Adventure, Session.Adventure!, Language) is { Length: > 0 } adventureReminder)
+            if (Adventure is not null && AdventureActions.Reminder(Adventure, Session.Adventure!, Language, AdventureSceneInputs()) is { Length: > 0 } adventureReminder)
                 reminder += " " + adventureReminder;
             if (Character.Situation[Language] is { Length: > 0 } situation)
                 reminder += " " + situation;
