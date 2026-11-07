@@ -135,7 +135,7 @@
           "success": { "fr": "les bandits jugent que Pell ne vaut pas la bagarre et s'enfuient", "en": "the bandits decide Pell is not worth the fight and flee" },
           "failure": { "fr": "les bandits attaquent (start_combat)", "en": "the bandits attack (start_combat)" } },
         { "action": { "fr": "S'approcher sans être vu par les roseaux", "en": "Creeping up unseen through the reeds" }, "check": { "fr": "Discrétion, DD 12", "en": "Stealth, DC 12" },
-          "roll": { "type": "request_check", "test": "Stealth", "dc": 12, "mode": "normal" }, "distance": "melee",
+          "roll": { "type": "request_check", "test": "Stealth", "dc": 12, "mode": "normal" }, "distance": "melee", "surprise": "foes",
           "success": { "fr": "le personnage arrive au contact des bandits sans être vu, et peut frapper le premier (le combat commence au corps à corps)", "en": "the character reaches the bandits unseen and can strike first (the fight starts in melee)" },
           "failure": { "fr": "un bandit le repère : combat (start_combat)", "en": "a bandit spots them: fight (start_combat)" } }
       ],
@@ -173,7 +173,7 @@
           "success": { "fr": "les deux bandits, terrifiés par les morts, jettent leurs armes et s'enfuient ; Varek, seul, se rend", "en": "the two bandits, terrified of the dead, throw down their weapons and flee; Varek, alone, surrenders" },
           "failure": { "fr": "Varek hurle à ses hommes de tenir et attaque (start_combat)", "en": "Varek yells at his men to hold and attacks (start_combat)" } },
         { "action": { "fr": "Surprendre les pilleurs pendant qu'ils creusent", "en": "Surprising the looters while they dig" }, "check": { "fr": "Discrétion, DD 13", "en": "Stealth, DC 13" },
-          "roll": { "type": "request_check", "test": "Stealth", "dc": 13, "mode": "normal" }, "distance": "melee",
+          "roll": { "type": "request_check", "test": "Stealth", "dc": 13, "mode": "normal" }, "distance": "melee", "surprise": "foes",
           "success": { "fr": "le personnage arrive au bord du trou sans être vu (le combat commence au corps à corps)", "en": "the character reaches the edge of the hole unseen (the fight starts in melee)" },
           "failure": { "fr": "une branche craque : Varek empoigne sa lance (start_combat)", "en": "a branch cracks: Varek grabs his spear (start_combat)" } }
       ],

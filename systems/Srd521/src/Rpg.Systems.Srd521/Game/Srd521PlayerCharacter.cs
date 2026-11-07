@@ -278,6 +278,8 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
                     return Invalid("count", action.GetInt("count")?.ToString());
                 if (ParseDistance(action.GetString("distance")) is null)
                     return Invalid("distance", action.GetString("distance"));
+                if (action.GetString("surprise") is { } surprise && ParseSurprise(surprise) is null)
+                    return Invalid("surprise", surprise);
                 // A fight the GM improvises stays within the SRD's High budget for the character: models pick strong
                 // monsters by name ("Capitaine hobgobelin" for the captain of the watch) and kill a low-level character.
                 if (action.GetString("planned") != Srd521GameRules.PlannedFight
@@ -371,8 +373,10 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
             {
                 var group = EnemyGroup(action);
                 var monster = catalog.Monsters[group.MonsterId];
+                var surprise = SurpriseOf(action);
                 return new GmEncounterRequired(LocalizedText.Create(l => l.Pick("Combat : ", "Fight: ")
-                    + (group.Count > 1 ? $"{group.Count} × " : "") + (group.Name is { } npc ? $"{npc}, {monster.Name[l]}" : monster.Name[l]) + $" ({group.Range.Name()[l]})"));
+                    + (group.Count > 1 ? $"{group.Count} × " : "") + (group.Name is { } npc ? $"{npc}, {monster.Name[l]}" : monster.Name[l]) + $" ({group.Range.Name()[l]})"
+                    + (surprise == FightSurprise.None ? "" : ", " + Srd521GameRules.Surprises.First(s => s.Surprise == surprise).Label[l])));
             }
 
             case CastSpell:
@@ -702,7 +706,9 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
     {
         if (actions.Count == 0 || actions.Any(a => a.Type != StartCombat || Validate(a) is not null))
             throw new ArgumentException("Encounters start from valid start_combat actions.", nameof(actions));
-        return new Srd521Encounter(this, Fight.Start(catalog, Sheet, actions.Select(EnemyGroup).ToList(), random));
+        // One fight: the first group that names a surprise sets it for the whole fight.
+        var surprise = actions.Select(SurpriseOf).FirstOrDefault(s => s != FightSurprise.None);
+        return new Srd521Encounter(this, Fight.Start(catalog, Sheet, actions.Select(EnemyGroup).ToList(), random, surprise));
     }
 
     public IEncounter LoadEncounter(JsonElement state, IRandomSource random) =>
@@ -714,6 +720,13 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
         action.GetInt("count")!.Value,
         ParseDistance(action.GetString("distance"))!.Value,
         action.GetText("name") is { Length: > 0 } name ? name : null);
+
+    /// <summary>The "surprise" of a start_combat action; missing (older scripts) = none.</summary>
+    private static FightSurprise SurpriseOf(GmAction action) => ParseSurprise(action.GetString("surprise")) ?? FightSurprise.None;
+
+    private static FightSurprise? ParseSurprise(string? text) =>
+        text is null ? null
+        : Srd521GameRules.Surprises.Where(s => SameName(text, s.Label.French) || SameName(text, s.Label.English)).Select(s => (FightSurprise?)s.Surprise).FirstOrDefault();
 
     private static CombatRange? ParseDistance(string? text) =>
         text is null ? null

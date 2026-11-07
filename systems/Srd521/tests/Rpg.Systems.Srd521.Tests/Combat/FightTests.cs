@@ -68,6 +68,30 @@ public class FightTests
     private static string Text(Fight fight) => string.Join("\n", fight.Log.Select(e => e.Text.French));
 
     [Fact]
+    public void Initiative_RollsAreLoggedWithTheirDice()
+    {
+        var fight = Start(Thorin(), "goblin-warrior", CombatRange.Far, 12, 7);
+        var text = Text(fight);
+        Assert.Contains("Thorin, Initiative : [12] +1 Dex = 13", text);
+        Assert.Contains("Combattant gobelin, Initiative : [7] +2 Initiative = 9", text);
+        Assert.Contains("Ordre d’Initiative : Thorin 13, Combattant gobelin 9", text);
+        Assert.DoesNotContain("Surprise", text);
+    }
+
+    [Theory]
+    [InlineData(FightSurprise.Enemies, "Combattant gobelin, Initiative [Désavantage : surpris] : [(15), 3]", "les adversaires sont pris au dépourvu")]
+    [InlineData(FightSurprise.Player, "Thorin, Initiative [Désavantage : surpris] : [(15), 3]", "Thorin est pris au dépourvu")]
+    public void Surprise_GivesDisadvantageOnInitiative(FightSurprise surprise, string roll, string announce)
+    {
+        // Thorin acts first either way (the goblin, at range, would shoot).
+        int[] dice = surprise == FightSurprise.Player ? [15, 3, 1] : [10, 15, 3];
+        var fight = Fight.Start(Catalog, Thorin(), [new EnemyGroup("goblin-warrior", 1, CombatRange.Far)], new ScriptedRandomSource(dice), surprise);
+        var text = Text(fight);
+        Assert.Contains("Surprise : " + announce, text);
+        Assert.Contains(roll, text);
+    }
+
+    [Fact]
     public void Monsters_AreLoadedWithTheirStatBlocks()
     {
         Assert.Equal(30, Catalog.Monsters.Count);

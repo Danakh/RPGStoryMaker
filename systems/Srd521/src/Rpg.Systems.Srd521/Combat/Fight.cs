@@ -26,6 +26,16 @@ public enum CombatOutcome
 /// <param name="Name">Name of a nonplayer character of the story (one foe): shown instead of the monster's, see <see cref="Combatant.Npc"/>.</param>
 public sealed record EnemyGroup(string MonsterId, int Count = 1, CombatRange Range = CombatRange.Near, string? Name = null);
 
+/// <summary>Who is caught unawares by the start of a fight: Disadvantage on their Initiative roll.</summary>
+public enum FightSurprise
+{
+    None,
+    /// <summary>Every enemy is surprised.</summary>
+    Enemies,
+    /// <summary>The player character is surprised.</summary>
+    Player,
+}
+
 /// <param name="Highlight">
 /// Set on decisive moments (killing blow, Critical Hit, character down, notable death saving throw):
 /// a short statement of what happened, for the GM to narrate.
@@ -83,10 +93,11 @@ public sealed partial class Fight
     };
 
     /// <summary>Creates the combatants, rolls initiative and plays the monsters acting before the player character.</summary>
-    public static Fight Start(RulesCatalog catalog, CharacterSheet sheet, IEnumerable<EnemyGroup> enemies, IRandomSource random)
+    public static Fight Start(RulesCatalog catalog, CharacterSheet sheet, IEnumerable<EnemyGroup> enemies, IRandomSource random,
+        FightSurprise surprise = FightSurprise.None)
     {
         var combat = new Fight(catalog, sheet, random);
-        combat.Setup(enemies.ToList());
+        combat.Setup(enemies.ToList(), surprise);
         return combat;
     }
 
@@ -128,7 +139,7 @@ public sealed partial class Fight
         Log = _log.ToList(),
     };
 
-    private void Setup(List<EnemyGroup> groups)
+    private void Setup(List<EnemyGroup> groups, FightSurprise surprise)
     {
         if (groups.Count == 0 || groups.Sum(g => g.Count) == 0)
             throw new LocalizedException("Un combat demande au moins un adversaire.", "A fight needs at least one enemy.");
@@ -174,13 +185,20 @@ public sealed partial class Fight
         }
         Enemies = enemies;
 
-        // Initiative: a Dexterity check. Ties: higher modifier first, then the player character, then creation order.
+        // Initiative: a Dexterity check, with Disadvantage for the surprised. Ties: higher modifier first, then the player
+        // character, then creation order.
+        if (surprise != FightSurprise.None)
+            Say(LocalizedText.Create(l => surprise == FightSurprise.Enemies
+                ? l.Pick("Surprise : les adversaires sont pris au dépourvu (Désavantage à leur jet d’Initiative).",
+                    "Surprise: the enemies are caught unawares (Disadvantage on their Initiative roll).")
+                : l.Pick($"Surprise : {Player.Name[l]} est pris au dépourvu (Désavantage à son jet d’Initiative).",
+                    $"Surprise: {Player.Name[l]} is caught unawares (Disadvantage on their Initiative roll).")));
         var rolls = new List<(Combatant Combatant, int Index)>();
-        Player.Initiative = RollInitiative(Player);
+        Player.Initiative = RollInitiative(Player, surprise == FightSurprise.Player);
         rolls.Add((Player, 0));
         for (int i = 0; i < enemies.Count; i++)
         {
-            enemies[i].Initiative = RollInitiative(enemies[i]);
+            enemies[i].Initiative = RollInitiative(enemies[i], surprise == FightSurprise.Enemies);
             rolls.Add((enemies[i], i + 1));
         }
         _order.AddRange(rolls
@@ -197,12 +215,22 @@ public sealed partial class Fight
         RunUntilPlayer();
     }
 
-    private int RollInitiative(Combatant combatant)
+    /// <summary>Rolls the Initiative of <paramref name="combatant"/> and logs the dice ("Thorin, Initiative : [14] +2 DEX = 16").</summary>
+    private int RollInitiative(Combatant combatant, bool surprised)
     {
         var setup = combatant.IsPlayer
             ? PlayerInitiative()
             : MonsterTest(combatant, D20TestSpec.Check(Ability.Dexterity), new("Initiative", "Initiative"), combatant.InitiativeModifier);
-        return D20TestResolver.Resolve(setup, _random).Total;
+        if (surprised)
+            setup.AddAdvantage(new("surpris", "surprised"), RollMode.Disadvantage);
+        // Conditions: Incapacitated → Disadvantage, Invisible → Advantage on the Initiative roll.
+        if (combatant.Incapacitated)
+            setup.AddAdvantage(RulesText.Name(Condition.Incapacitated), RollMode.Disadvantage);
+        if (combatant.Conditions.Has(Condition.Invisible))
+            setup.AddAdvantage(RulesText.Name(Condition.Invisible), RollMode.Advantage);
+        var result = D20TestResolver.Resolve(setup, _random);
+        Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, LocalizedText.Create(lang => $"{combatant.Name[lang]}, Initiative"))[l]));
+        return result.Total;
     }
 
     private D20TestSetup PlayerInitiative()

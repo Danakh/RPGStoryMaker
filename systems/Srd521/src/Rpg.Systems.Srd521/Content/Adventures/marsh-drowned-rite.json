@@ -326,7 +326,8 @@
             "en": "they brush past the drowned: they attack (start_combat)"
           },
           "roll": {"type": "request_check", "test": "Perception", "dc": 14, "mode": "normal"},
-          "distance": "near"
+          "distance": "near",
+          "surprise": "character"
         },
         {
           "action": {

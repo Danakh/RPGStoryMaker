@@ -219,6 +219,13 @@ public sealed record Adventure
                     if (rules?.ValidateFoe(foe with { Distance = check.Distance }) is { } error)
                         errors.Add($"{where}: \"{check.Action.English}\": {error.English}");
             }
+            foreach (var check in scene.Checks.Where(c => c.Surprise is not null))
+            {
+                if (scene.Encounters.Count == 0)
+                    errors.Add($"{where}: \"{check.Action.English}\" sets a surprise but the scene has no fight.");
+                if (check.Roll is null)
+                    errors.Add($"{where}: \"{check.Action.English}\" sets a surprise but has no roll.");
+            }
             if (scene.Encounters.Any(e => e.Foes.Count == 0))
                 errors.Add($"{where}: an encounter has no foe.");
         }
@@ -305,11 +312,34 @@ public sealed record AdventureScene
 /// </param>
 /// <param name="Distance">
 /// Where the attempt leaves the character relative to the scene's foes, in the rule system's terms (e.g. "melee" for a
-/// pickpocketing): a planned fight of the scene breaking out right after the check (before the player's next input)
-/// starts at this distance.
+/// pickpocketing): the scene's next planned fight starts at this distance. Holds until a fight starts, the scene changes
+/// or another planned check is rolled.
+/// </param>
+/// <param name="Surprise">
+/// Who the check can catch off guard in the scene's next planned fight: <see cref="Surprised.Foes"/> when it succeeds (sneaking
+/// up on them), <see cref="Surprised.Character"/> when it fails (missing an ambush). Holds until a fight starts, the scene
+/// changes or another planned check is rolled; the rule system applies it (SRD: Disadvantage on Initiative).
 /// </param>
 public sealed record AdventureCheck(LocalizedText Action, LocalizedText Check, LocalizedText? Success = null, LocalizedText? Failure = null,
-    JsonElement? Roll = null, string? Distance = null);
+    JsonElement? Roll = null, string? Distance = null, Surprised? Surprise = null)
+{
+    /// <summary>Who is surprised after this check's roll, by its result; null when nobody is.</summary>
+    public Surprised? SurpriseAfter(bool success) => Surprise switch
+    {
+        Surprised.Foes when success => Surprised.Foes,
+        Surprised.Character when !success => Surprised.Character,
+        _ => null,
+    };
+}
+
+/// <summary>Who is caught unawares by the start of a fight.</summary>
+public enum Surprised
+{
+    /// <summary>The foes (the character sneaked up on them).</summary>
+    Foes,
+    /// <summary>The character (ambushed).</summary>
+    Character,
+}
 
 /// <summary>A fight that may break out, if the situation turns violent.</summary>
 /// <param name="Name">Short neutral name ("Fight against the wolf"), the value the GM gives in the "fight" field; defaults to the description.</param>
@@ -343,10 +373,15 @@ public sealed class AdventureProgress
     /// <summary>Scene the GM moved to in an answer that also requested rolls: entered once their result is narrated.</summary>
     public string? PendingScene { get; set; }
     /// <summary>
-    /// Starting distance of a planned fight breaking out right after a planned check (<see cref="AdventureCheck.Distance"/>);
-    /// cleared by the player's next input and by a scene change.
+    /// Starting distance of the next planned fight, after a planned check (<see cref="AdventureCheck.Distance"/>); cleared
+    /// when a fight starts, by a scene change and by the next planned check.
     /// </summary>
     public string? FightDistance { get; set; }
+    /// <summary>
+    /// Who the next planned fight catches off guard, after a planned check (<see cref="AdventureCheck.Surprise"/>); cleared when
+    /// a fight starts, by a scene change and by the next planned check.
+    /// </summary>
+    public Surprised? FightSurprise { get; set; }
     public bool Completed { get; set; }
 
     /// <summary>Progress at the start of an adventure: its first scene.</summary>

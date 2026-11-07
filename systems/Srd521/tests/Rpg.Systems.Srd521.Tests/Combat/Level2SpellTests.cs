@@ -129,8 +129,10 @@ public class Level2SpellTests
         Assert.IsType<GmActionApplied>(elora.Apply(Cast("Invisibilité")));
         Assert.Contains("invisibility", elora.Sheet.ActiveSpells);
 
-        var fight = Start(elora.Sheet, "goblin-warrior", 1, CombatRange.Near, 20, 1, /* Advantage */ 3, 15, /* 1d10 */ 8);
+        // Invisible: Advantage on the Initiative roll too.
+        var fight = Start(elora.Sheet, "goblin-warrior", 1, CombatRange.Near, 20, 5, 1, /* Advantage */ 3, 15, /* 1d10 */ 8);
         Assert.True(fight.Player.Conditions.Has(Condition.Invisible));
+        Assert.Contains("Elora, Initiative [Avantage : Invisible] : [20, (5)]", Text(fight));
         fight.CastSpell("fire-bolt", "goblin-warrior");
 
         Assert.Contains("Avantage", Text(fight));

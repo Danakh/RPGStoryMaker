@@ -211,9 +211,6 @@ public sealed class GameEngine
         text = text.Trim();
         Session.Remaining.Clear();
         Session.Suggestions.Clear();
-        // Where a planned check left the character only holds for a fight breaking out right after it.
-        if (Session.Adventure is not null)
-            Session.Adventure.FightDistance = null;
         Log(new PlayerActed(text));
         Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Player, text));
 
@@ -575,6 +572,12 @@ public sealed class GameEngine
             var descriptions = encounter.Select(e => e.Description).ToList();
             outputs.AddRange(descriptions.Select(d => new GameOutput(GameOutputKind.Note, d)));
             Encounter = Character.StartEncounter(encounter.Select(e => e.Action).ToList(), _random);
+            // Where a planned check left the character, and whom it surprised, only hold for the fight that follows it.
+            if (Session.Adventure is not null)
+            {
+                Session.Adventure.FightDistance = null;
+                Session.Adventure.FightSurprise = null;
+            }
             var lines = Encounter.TakeNewLines();
             outputs.AddRange(lines.Select(line => new GameOutput(GameOutputKind.Encounter, line.Text)));
             Log(new EncounterStarted(descriptions, [.. lines.Select(line => line.Text)]));
@@ -635,6 +638,7 @@ public sealed class GameEngine
 
         progress.SceneId = next.Id;
         progress.FightDistance = null;
+        progress.FightSurprise = null;
         if (!progress.Visited.Contains(next.Id))
             progress.Visited.Add(next.Id);
         Log(new AdventureSceneStarted(next.Id, next.Title));

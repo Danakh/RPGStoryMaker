@@ -59,16 +59,31 @@ public static class AdventureActions
     /// <summary>
     /// The planned outcome of a roll whose reason is a planned check of the current scene, for the GM along with the roll
     /// result ("Issue prévue : …"); null when the roll is not a planned check or the check has no outcome for that result.
+    /// A check that can surprise (<see cref="AdventureCheck.Surprise"/>) sets <see cref="AdventureProgress.FightSurprise"/>
+    /// by its result and says so.
     /// </summary>
     public static string? PlannedOutcome(Adventure adventure, AdventureProgress progress, string? reason, bool? success, Language l)
     {
         if (reason is null || success is null || progress.Completed)
             return null;
-        var check = adventure.FindScene(progress.SceneId)!.Checks
-            .FirstOrDefault(c => WorldState.SameName(c.Action.French, reason) || WorldState.SameName(c.Action.English, reason));
+        var check = FindCheck(adventure, progress, reason);
         var outcome = success.Value ? check?.Success : check?.Failure;
-        return outcome is null ? null : l.Pick($"Issue prévue par l'aventure : {outcome[l].TrimEnd('.')}.", $"Outcome planned by the adventure: {outcome[l].TrimEnd('.')}.");
+        // Who the check caught off guard (AdventureCheck.Surprise): the scene's next planned fight starts that way.
+        if (check?.Surprise is not null)
+            progress.FightSurprise = check.SurpriseAfter(success.Value);
+        var surprise = progress.FightSurprise is { } who && check?.Surprise is not null
+            ? " " + (who == Surprised.Foes
+                ? l.Pick("Si un combat prévu éclate, les adversaires seront surpris.", "If a planned fight breaks out, the foes will be surprised.")
+                : l.Pick("Si un combat prévu éclate, le personnage sera surpris.", "If a planned fight breaks out, the character will be surprised."))
+            : "";
+        return outcome is null
+            ? surprise.Length == 0 ? null : surprise.TrimStart()
+            : l.Pick($"Issue prévue par l'aventure : {outcome[l].TrimEnd('.')}.", $"Outcome planned by the adventure: {outcome[l].TrimEnd('.')}.") + surprise;
     }
+
+    /// <summary>The current scene's planned check whose action is <paramref name="reason"/> (the "reason" of its roll).</summary>
+    private static AdventureCheck? FindCheck(Adventure adventure, AdventureProgress progress, string reason) => adventure.FindScene(progress.SceneId)!.Checks
+        .FirstOrDefault(c => WorldState.SameName(c.Action.French, reason) || WorldState.SameName(c.Action.English, reason));
 
     /// <summary>Label of the "check" field when the player attempts none of the planned checks.</summary>
     public static LocalizedText NoCheck { get; } = new("aucun", "none");
@@ -95,9 +110,9 @@ public static class AdventureActions
     public static void UseCheck(Adventure adventure, AdventureProgress progress, string key)
     {
         progress.Used.Add(key);
+        progress.FightSurprise = null;
         var check = AvailableChecks(adventure, progress, includeUsed: true).FirstOrDefault(c => c.Key == key).Check;
-        if (check?.Distance is { } distance)
-            progress.FightDistance = distance;
+        progress.FightDistance = check?.Distance;
     }
 
     /// <summary>
@@ -161,7 +176,7 @@ public static class AdventureActions
         var encounter = found.Encounter;
         key = found.Key;
         return encounter is not null
-            ? ([.. Foes(adventure, encounter, progress, world).Select(f => rules.FoeAction(f, l, NpcName(adventure, f, l))!)], null)
+            ? ([.. Foes(adventure, encounter, progress, world).Select(f => rules.FoeAction(f, l, NpcName(adventure, f, l), progress.FightSurprise)!)], null)
             : (null, LocalizedText.Create(lang => lang.Pick(
                 $"« fight » : « {label} » n'est pas un combat prévu ; valeurs possibles : {string.Join(", ", choices.Select(c => $"« {c} »"))}.",
                 $"\"fight\": \"{label}\" is not a planned fight; possible values: {string.Join(", ", choices.Select(c => $"\"{c}\""))}.")));
@@ -183,7 +198,7 @@ public static class AdventureActions
         {
             if (!none && !Languages.All.Any(lang => WorldState.SameName(encounter.Label[lang], response.Fight!)))
                 continue;
-            var planned = Foes(adventure, encounter, progress, world).Select(f => rules.FoeAction(f, l, NpcName(adventure, f, l))!).ToList();
+            var planned = Foes(adventure, encounter, progress, world).Select(f => rules.FoeAction(f, l, NpcName(adventure, f, l), progress.FightSurprise)!).ToList();
             bool Same(GmAction action) => planned.Any(p => p.Type == action.Type
                 && actions.FirstOrDefault(d => d.Type == action.Type)?.Parameters.FirstOrDefault()?.Name is { } key
                 && action.GetText(key) is { } mine && p.GetText(key) is { } theirs && WorldState.SameName(mine, theirs));
@@ -370,7 +385,13 @@ public static class AdventureActions
             foreach (var check in current.Checks)
             {
                 var outcomes = (check.Success is { } success ? l.Pick(" Réussite : ", " Success: ") + success[l].TrimEnd('.') + "." : "")
-                    + (check.Failure is { } failure ? l.Pick(" Échec : ", " Failure: ") + failure[l].TrimEnd('.') + "." : "");
+                    + (check.Failure is { } failure ? l.Pick(" Échec : ", " Failure: ") + failure[l].TrimEnd('.') + "." : "")
+                    + check.Surprise switch
+                    {
+                        Surprised.Foes => l.Pick(" Une réussite surprend les adversaires du combat prévu.", " A success surprises the foes of the planned fight."),
+                        Surprised.Character => l.Pick(" Un échec : le personnage est surpris par le combat prévu.", " A failure: the character is surprised by the planned fight."),
+                        _ => "",
+                    };
                 sb.AppendLine($"- {check.Action[l]} → {check.Check[l]}.{outcomes}");
             }
         }

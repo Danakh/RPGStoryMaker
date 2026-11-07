@@ -56,14 +56,16 @@ public sealed class Srd521GameRules : IGameRules
     /// A start_combat action, with the engine-only parameter "planned" (not offered to the GM: a fight written by the author
     /// is never refused for its difficulty); a foe that is an NPC also gets the engine-only parameter "name".
     /// </summary>
-    public GmAction? FoeAction(AdventureFoe foe, Language language, string? name = null)
+    public GmAction? FoeAction(AdventureFoe foe, Language language, string? name = null, Surprised? surprise = null)
     {
         var range = foe.Distance is not null && CombatRanges.TryParse(foe.Distance, out var parsed) ? parsed : CombatRange.Near;
         var monster = Catalog.Monsters[foe.Creature].Name[language];
         var distance = Distances.First(d => d.Range == range).Label[language];
+        var who = surprise switch { Surprised.Foes => FightSurprise.Enemies, Surprised.Character => FightSurprise.Player, _ => FightSurprise.None };
+        var surprised = Surprises.First(s => s.Surprise == who).Label[language];
         return name is null
-            ? GmAction.Create(StartCombat, new { monster, count = foe.Count, distance, planned = PlannedFight })
-            : GmAction.Create(StartCombat, new { monster, count = 1, distance, name, planned = PlannedFight });
+            ? GmAction.Create(StartCombat, new { monster, count = foe.Count, distance, surprise = surprised, planned = PlannedFight })
+            : GmAction.Create(StartCombat, new { monster, count = 1, distance, surprise = surprised, name, planned = PlannedFight });
     }
 
     /// <summary>Value of the engine-only "planned" parameter of start_combat.</summary>
@@ -82,8 +84,8 @@ public sealed class Srd521GameRules : IGameRules
         var distance = Distances.First(d => d.Range == range).Label;
         var experience = monster.Experience * foe.Count;
         return LocalizedText.Create(l => l.Pick(
-            $"{foe.Count} × {monster.Name[l]} ({experience} PX) : start_combat monster « {monster.Name[l]} », count {foe.Count}, distance « {distance[l]} »",
-            $"{foe.Count} × {monster.Name[l]} ({experience} XP): start_combat monster \"{monster.Name[l]}\", count {foe.Count}, distance \"{distance[l]}\""));
+            $"{foe.Count} × {monster.Name[l]} ({experience} PX) : start_combat monster « {monster.Name[l]} », count {foe.Count}, distance « {distance[l]} », surprise « {Surprises[0].Label[l]} »",
+            $"{foe.Count} × {monster.Name[l]} ({experience} XP): start_combat monster \"{monster.Name[l]}\", count {foe.Count}, distance \"{distance[l]}\", surprise \"{Surprises[0].Label[l]}\""));
     }
 
     public const string RequestCheck = "request_check";
@@ -184,6 +186,14 @@ public sealed class Srd521GameRules : IGameRules
         (CombatRange.Melee, new("au contact", "melee")),
         (CombatRange.Near, new("proche", "near")),
         (CombatRange.Far, new("loin", "far")),
+    ];
+
+    /// <summary>Values of start_combat's "surprise": who is caught unawares (Disadvantage on Initiative).</summary>
+    internal static IReadOnlyList<(FightSurprise Surprise, LocalizedText Label)> Surprises { get; } =
+    [
+        (FightSurprise.None, new("aucune", "none")),
+        (FightSurprise.Enemies, new("adversaires surpris", "enemies surprised")),
+        (FightSurprise.Player, new("personnage surpris", "character surprised")),
     ];
 
     internal static IReadOnlyList<(RollMode Mode, LocalizedText Label)> Modes { get; } =
@@ -292,6 +302,9 @@ public sealed class Srd521GameRules : IGameRules
                 new("monster", GmSchema.Enum(Catalog.Monsters.Values.Select(m => m.Name[l]).Order()), new("type d'adversaire", "kind of enemy")),
                 new("count", GmSchema.Integer(1, 10), new("nombre", "how many")),
                 new("distance", GmSchema.Enum(Distances.Select(d => d.Label[l])), new("distance au personnage au début du combat", "distance to the character when the fight starts")),
+                new("surprise", GmSchema.Enum(Surprises.Select(s => s.Label[l])), new(
+                    "qui est pris au dépourvu quand le combat s'engage (embuscade, attaque d'un ennemi qui ne se doute de rien) : Désavantage à son jet d'Initiative ; sinon « aucune »",
+                    "who is caught unawares when the fight starts (ambush, attacking an unaware enemy): Disadvantage on their Initiative roll; otherwise \"none\"")),
             ]),
             new(CastSpell, new("Le personnage lance un sort hors combat ; le moteur vérifie qu'il le connaît, dépense l'emplacement et applique l'effet.",
                 "The character casts a spell outside a fight; the engine checks the character knows it, spends the slot and applies the effect."),

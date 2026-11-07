@@ -1,15 +1,15 @@
 {
-  "id": "chroniquesduvaldessaules",
+  "id": "chroniquesduvaldessaules-2",
   "systemId": "srd-5.2.1",
   "title": "Chroniques du Val des Saules",
   "language": "french",
   "premise": null,
-  "seed": 3177113243268454982,
+  "seed": 1394528198474592039,
   "random": {
-    "s0": 12489563927252437057,
-    "s1": 9295508451585564750,
-    "s2": 18127307642701416618,
-    "s3": 18105380151361864932
+    "s0": 15464722928845956628,
+    "s1": 10011249809197964954,
+    "s2": 131531809967334187,
+    "s3": 17644931538512664919
   },
   "character": {
     "id": "danakh",
@@ -18,7 +18,7 @@
     "backgroundId": "criminal",
     "classId": "fighter",
     "level": 1,
-    "experience": 0,
+    "experience": 125,
     "size": null,
     "baseAbilityScores": {
       "strength": 14,
@@ -156,7 +156,12 @@
         "equipped": false
       }
     ],
-    "storyItems": [],
+    "storyItems": [
+      {
+        "name": "Calice d'argent",
+        "quantity": 1
+      }
+    ],
     "purse": {
       "copperPieces": 2700
     },
@@ -176,7 +181,7 @@
     }
   },
   "world": {
-    "currentLocationId": "leaning-willow-inn",
+    "currentLocationId": "shrine-ruins",
     "locations": [
       {
         "id": "willow-vale",
@@ -253,7 +258,7 @@
           }
         ],
         "secret": null,
-        "visited": false,
+        "visited": true,
         "destroyed": false
       },
       {
@@ -265,7 +270,7 @@
         "parentId": "willow-vale",
         "links": [],
         "secret": null,
-        "visited": false,
+        "visited": true,
         "destroyed": false
       },
       {
@@ -492,6 +497,95 @@
         "knows": [],
         "told": [],
         "relations": []
+      },
+      {
+        "id": "berthemoulard",
+        "name": "Berthe Moulard",
+        "description": "La meunière du hameau, la cinquantaine, mains farineuses, folle d'inquiétude pour son fils Tobie.",
+        "attitude": "friendly",
+        "locationId": "leaning-willow-inn",
+        "notes": [],
+        "sourceId": null,
+        "status": "alive",
+        "met": true,
+        "factions": [],
+        "secret": null,
+        "creature": null,
+        "knows": [
+          "Danakh a affirmé qu’il va retrouver Tobie."
+        ],
+        "told": [],
+        "relations": []
+      },
+      {
+        "id": "aldricfenouil",
+        "name": "Aldric Fenouil",
+        "description": "Le bailli du hameau, prudent et un peu lâche, plus soucieux des récoltes que des aventures.",
+        "attitude": "indifferent",
+        "locationId": "leaning-willow-inn",
+        "notes": [],
+        "sourceId": null,
+        "status": "alive",
+        "met": true,
+        "factions": [],
+        "secret": null,
+        "creature": null,
+        "knows": [],
+        "told": [],
+        "relations": []
+      },
+      {
+        "id": "lavieillewenna",
+        "name": "la vieille Wenna",
+        "description": "Une vieille chasseuse au coin du feu, borgne et bavarde quand on lui offre à boire.",
+        "attitude": "indifferent",
+        "locationId": "leaning-willow-inn",
+        "notes": [],
+        "sourceId": null,
+        "status": "alive",
+        "met": true,
+        "factions": [],
+        "secret": null,
+        "creature": null,
+        "knows": [
+          "Danakh a demandé des informations sur la colline du sanctuaire."
+        ],
+        "told": [],
+        "relations": []
+      },
+      {
+        "id": "grisk",
+        "name": "Grisk",
+        "description": "Le chef d'une petite bande de gobelins, rusé et nerveux. Il porte un calice cabossé autour du cou.",
+        "attitude": "hostile",
+        "locationId": "shrine-ruins",
+        "notes": [],
+        "sourceId": null,
+        "status": "alive",
+        "met": true,
+        "factions": [],
+        "secret": null,
+        "creature": null,
+        "knows": [],
+        "told": [],
+        "relations": []
+      },
+      {
+        "id": "tobie",
+        "name": "Tobie",
+        "description": "Un jeune garçon ligoté contre un pilier, affamé et courageux. Il a vu un mort décharné rôder près de l'entrée de la crypte.",
+        "attitude": "friendly",
+        "locationId": "shrine-ruins",
+        "notes": [],
+        "sourceId": null,
+        "status": "alive",
+        "met": true,
+        "factions": [],
+        "secret": null,
+        "creature": null,
+        "knows": [],
+        "told": [],
+        "relations": []
       }
     ],
     "quests": [
@@ -533,12 +627,12 @@
       }
     ],
     "currentLocation": {
-      "id": "leaning-willow-inn",
-      "name": "Auberge du Saule Penché",
-      "description": "Une salle basse enfumée, un grand âtre, quelques chambres à l'étage ; le cœur du hameau le soir.",
-      "sourceId": "leaning-willow-inn",
-      "kind": "building",
-      "parentId": "willowford",
+      "id": "shrine-ruins",
+      "name": "Ruines du sanctuaire de Mélisse",
+      "description": "Les murs écroulés d'un sanctuaire des moissons au sommet de la colline, envahis de lierre.",
+      "sourceId": "shrine-ruins",
+      "kind": "site",
+      "parentId": "willow-vale",
       "links": [],
       "secret": null,
       "visited": true,
@@ -554,9 +648,146 @@
         "scenes": [
           {
             "number": 1,
+            "title": "L'auberge du Saule Penché",
+            "summary": "Danakh arrive au Gué-aux-Saules et s'arrête à l'auberge du Saule Penché, où Berthe Moulard supplie qu'on retrouve son fils Tobie, disparu depuis hier. À l’auberge, le bailli Aldric Fenouil observe en silence tandis que la vieille Wenna murmure des histoires anciennes sur la colline du sanctuaire. Berthe offre 25 po pour aider à retrouver Tobie et indique qu’il est parti vers la colline avec une lampe et un sac à dos. Danakh demande à Wenna des informations, qui mentionne des lueurs étranges, des voix aiguës et un loup affamé dans les bois. Après avoir obtenu ces indices, Danakh décide de se rendre sur la colline du sanctuaire.",
+            "transcript": [
+              {
+                "role": "engine",
+                "content": "[Moteur] La partie commence par l'aventure « Le sanctuaire du Gué-aux-Saules ». Accroche : Le personnage arrive au Gué-aux-Saules en fin d'après-midi et s'arrête à l'auberge du Saule Penché. Berthe Moulard, la meunière, y supplie qu'on l'aide : son fils Tobie est parti hier à l'aube et n'est pas revenu.\nPrésente la première scène « L'auberge du Saule Penché » à partir de ses notes (change_location « Auberge du Saule Penché », create_npc pour les PNJ présents). Termine en laissant la main au joueur."
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[],\"scene\":\"L'auberge du Saule Penché\",\"check\":\"aucun\",\"narration\":\"Vous pénétrez dans l’auberge du Saule Penché, une salle basse et enfumée où le feu crépite dans un grand âtre. Des paysans, des enfants et quelques voyageurs sirotent de la bière ou grignotent des rations. Une femme au visage inquiet, Berthe Moulard, vous interpelle en s’approchant. « S’il vous plaît, aidez-moi à retrouver mon fils ! » Sa voix est tremblante, presque implorante. À l’autre bout de la pièce, le bailli Aldric, un homme grisonnant et maussade, sirote son verre en évitant votre regard. Plus loin, près du feu, une vieille femme borgne, Wenna, raconte des histoires à voix basse.\\n\\nBerthe vous propose 25 po pour retrouver Tobie, le fils qu’elle n’a pas revu depuis hier matin. Le bailli semble indifférent, mais ses yeux trahissent une peur sourde. Wenna murmure des bribes d’histoires anciennes et parle de lueurs étranges sur la colline du sanctuaire.\\n\\nQu’allez-vous faire ?\",\"actions\":[{\"type\":\"change_location\",\"location\":\"Auberge du Saule Penché\",\"description\":\"Une salle basse enfumée, un grand âtre, quelques chambres à l’étage ; le cœur du hameau le soir.\"},{\"type\":\"create_npc\",\"name\":\"Berthe Moulard\",\"description\":\"La meunière du hameau, la cinquantaine, mains farineuses, folle d'inquiétude pour son fils Tobie.\",\"attitude\":\"amical\"},{\"type\":\"create_npc\",\"name\":\"Aldric Fenouil\",\"description\":\"Le bailli du hameau, prudent et un peu lâche, plus soucieux des récoltes que des aventures.\",\"attitude\":\"indifférent\"},{\"type\":\"create_npc\",\"name\":\"la vieille Wenna\",\"description\":\"Une vieille chasseuse au coin du feu, borgne et bavarde quand on lui offre à boire.\",\"attitude\":\"indifférent\"}],\"remaining\":[],\"suggestions\":[\"persuader le bailli Aldric\",\"interroger la vieille Wenna\",\"examiner les abords du moulin\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "engine",
+                "content": "[Moteur] Lieu : Auberge du Saule Penché\nNouveau PNJ : Berthe Moulard (amical)\nNouveau PNJ : Aldric Fenouil (indifférent)\nNouveau PNJ : la vieille Wenna (indifférent)"
+              },
+              {
+                "role": "player",
+                "content": "Je rassure Berthe, je lui dis que je vais chercher son fils. Est ce qu'elle a une idée de là ou il peut être ? ou avec qui il était ?"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"interroger Berthe Moulard\"],\"scene\":\"L'auberge du Saule Penché\",\"check\":\"aucun\",\"narration\":\"Berthe vous regarde, les yeux pleins d'espoir. « Il est parti vers la colline du sanctuaire, là-haut au nord », dit-elle, la voix tremblante. « Je l’ai vu partir avec une petite lampe et un sac à dos. » Elle semble perdue. « Il a dit qu’il voulait attraper les voleurs… mais il n’a pas revu le moulin depuis. »\\n\\nElle vous supplie encore : « Si seulement vous pouviez le retrouver, je vous promets que je ne vous oublierai jamais. » Ses mains tremblent comme si elle avait peur de ce qu’elle pourrait découvrir.\\n\\nQu’allez-vous faire maintenant ?\",\"actions\":[{\"type\":\"npc_learns\",\"name\":\"Berthe Moulard\",\"info\":\"Danakh a affirmé qu’il va retrouver Tobie.\"}],\"remaining\":[],\"suggestions\":[\"interroger le bailli Aldric\",\"demander à Wenna des informations sur la colline du sanctuaire\",\"examiner les abords du moulin\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "engine",
+                "content": "[Moteur] Berthe Moulard sait désormais : Danakh a affirmé qu’il va retrouver Tobie."
+              },
+              {
+                "role": "player",
+                "content": "demander à Wenna des informations sur la colline du sanctuaire"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"interroger la vieille Wenna\"],\"scene\":\"Le sentier des Ronces\",\"check\":\"aucun\",\"narration\":\"Vous vous approchez de la vieille Wenna, qui continue de raconter des histoires à voix basse. Vous lui demandez ce qu’elle sait sur la colline du sanctuaire. Elle lève un œil unique vers vous et hoche la tête. « J’y ai vu des lueurs il y a quelques nuits, » murmure-t-elle en tendant une main tremblante vers le feu. « Et j’ai entendu des voix… aiguës, comme celles des morts. » Elle baisse les yeux. « Il y a aussi un loup affamé dans le bois depuis l’hiver. »\\n\\nElle vous regarde avec une expression inquiète. « Si vous allez là-haut, soyez prudent. Ce n’est pas un endroit sûr. »\\n\\nQu’allez-vous faire maintenant ?\",\"actions\":[{\"type\":\"npc_learns\",\"name\":\"la vieille Wenna\",\"info\":\"Danakh a demandé des informations sur la colline du sanctuaire.\"}],\"remaining\":[],\"suggestions\":[\"persuader le bailli Aldric\",\"examiner les abords du moulin\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "engine",
+                "content": "[Moteur] la vieille Wenna sait désormais : Danakh a demandé des informations sur la colline du sanctuaire."
+              }
+            ],
+            "isEnded": true
+          },
+          {
+            "number": 2,
+            "title": "Le sentier des Ronces",
+            "summary": "Danakh marche sur le Sentier des Ronces, un chemin étroit entouré de ronces et de feuilles mortes. Il remarque des grains de blé répandus sur le sol, menant à une fronde abandonnée dans les buissons. Un loup maigre surgit soudainement sur le sentier, prêt à attaquer. Danakh utilise son arc pour abattre le loup, qui meurt après un seul round de combat. Il récupère quelques poils de sa fourrure et continue vers la colline du sanctuaire. Arrivé au sommet, il découvre les ruines du sanctuaire de Mélisse, entourées de lierre et éclairées par une lueur mystérieuse.",
+            "transcript": [
+              {
+                "role": "engine",
+                "content": "[Moteur] Nouvelle scène de l'aventure : « Le sentier des Ronces ». Présente-la à partir de ses notes (change_location « Sentier des Ronces », create_npc pour les PNJ présents), sans répéter la narration précédente ni ajouter ce qui n'y figure pas, puis arrête-toi là où le joueur doit agir (sans le lui dire). Le personnage vient d'arriver : il n'a encore rien pris ni rien tenté ici (un objet décrit reste en place tant que le joueur ne le prend pas)."
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[],\"scene\":\"Le sentier des Ronces\",\"check\":\"aucun\",\"fight\":\"aucun\",\"narration\":\"Vous marchez sur le Sentier des Ronces, un chemin étroit envahi de ronces qui grimpe vers la colline du nord. Les branches griffent vos vêtements et les feuilles mortes craquent sous vos pas. À mi-chemin, vous remarquez des grains de blé répandus sur le sol, menant à une fronde abandonnée dans les ronces. Plus loin, un loup maigre et affamé surgit soudainement sur le sentier, à quelques mètres de vous, ses yeux brillants dans la pénombre. Il grogne, prêt à attaquer si vous ne le repoussez pas.\",\"actions\":[{\"type\":\"change_location\",\"location\":\"Sentier des Ronces\",\"description\":\"Un chemin forestier envahi de ronces qui grimpe vers la colline du nord.\"}],\"remaining\":[],\"suggestions\":[\"suivre la piste de Tobie\",\"effrayer le loup\",\"contourner le loup sans être vu\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "engine",
+                "content": "[Moteur] Lieu : Sentier des Ronces"
+              },
+              {
+                "role": "player",
+                "content": "Je n'avais pas fini d'interroger les gens dans l'auberge. Je voulais parler à Aldric"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"interroger Aldric\"],\"scene\":\"Le sentier des Ronces\",\"check\":\"aucun\",\"fight\":\"aucun\",\"narration\":\"Vous tentez d'interroger Aldric, mais il n'est pas ici. Vous vous trouvez sur le Sentier des Ronces, loin de l'auberge du Saule Penché. Il semble que votre intention de parler à Aldric soit impossible pour l'instant, car il ne se trouve pas sur ce sentier. Vous devez continuer votre route vers la colline.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"suivre la piste de Tobie\",\"effrayer le loup\",\"contourner le loup sans être vu\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "player",
+                "content": "J'attaque le loup avec mon arc"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"attaquer le loup avec mon arc\"],\"scene\":\"Le sentier des Ronces\",\"check\":\"aucun\",\"fight\":\"Combat contre le loup\",\"narration\":\"\",\"actions\":[],\"remaining\":[],\"suggestions\":[],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "engine",
+                "content": "[Moteur] Le combat est terminé (résolu par le moteur).\nIssue : victoire, tous les adversaires sont morts après 2 round(s).\nDanakh : 10/10 PV.\nLoup (Morsure) : mort.\n50 PX déjà attribués par le moteur (n'utilise pas award_xp pour ce combat).\nDerniers moments décisifs :\n- Danakh abat Loup (Épée courte, 9 dégâts).\nRaconte l'issue du combat et ses conséquences immédiates à partir de ce compte rendu, sans changer les résultats, puis laisse le joueur décider de la suite.\nPlus aucun combat prévu dans cette scène. Sorties : « Les ruines du sanctuaire » quand : Une fois le loup passé (écarté, évité ou vaincu), le personnage poursuit sa route vers le sommet de la colline. Si l'une de ces conditions est remplie, mets scene sur cette sortie."
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous avez vaincu le loup, qui gît maintenant inanimé sur le sentier. Ses yeux sont vitreux et son corps froid au toucher. Vous récupérez quelques poils de sa fourrure et vous continuez votre chemin vers la colline du sanctuaire. Le soleil commence à descendre derrière les arbres, projetant des ombres longues sur le sol. À mesure que vous montez, l'air devient plus frais et le silence s'installe, rompu seulement par le bruissement des feuilles dans le vent. Vous arrivez enfin au sommet du sentier, où se dressent les ruines du sanctuaire de Mélisse : des murs écroulés, envahis de lierre et de mauvaises herbes. Une lueur étrange semble provenir de l'intérieur des ruines.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"explorer les ruines\",\"chercher Tobie dans les ruines\"],\"rest\":\"aucun\"}"
+              }
+            ],
+            "isEnded": true
+          },
+          {
+            "number": 3,
             "title": null,
             "summary": null,
-            "transcript": [],
+            "transcript": [
+              {
+                "role": "engine",
+                "content": "[Moteur] Nouvelle scène de l'aventure : « Les ruines du sanctuaire ». Présente-la à partir de ses notes (change_location « Ruines du sanctuaire de Mélisse », create_npc pour les PNJ présents), sans répéter la narration précédente ni ajouter ce qui n'y figure pas, puis arrête-toi là où le joueur doit agir (sans le lui dire). Le personnage vient d'arriver : il n'a encore rien pris ni rien tenté ici (un objet décrit reste en place tant que le joueur ne le prend pas)."
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"fight\":\"aucun\",\"narration\":\"Vous arrivez aux ruines du sanctuaire de Mélisse, un ancien lieu sacré à présent envahi par le lierre et la décrépitude. La chapelle sans toit semble abandonnée, mais près d’un feu de camp, deux gobelins sont assis, leurs regards nerveux fixés sur l’escalier qui mène à une porte de crypte forcée. Un jeune garçon est ligoté contre un pilier, ses vêtements sales et son visage marqué par la fatigue.\\n\\nGrisk, le chef des gobelins, portant un calice cabossé autour du cou, jette un regard inquiet vers l’escalier. Il semble prêt à fuir si quelque chose bouge dans les ténèbres en dessous. L’air est froid et chargé d’une étrange tension.\",\"actions\":[{\"type\":\"change_location\",\"location\":\"Ruines du sanctuaire de Mélisse\",\"description\":\"Les murs écroulés d'un sanctuaire des moissons au sommet de la colline, envahis de lierre.\"},{\"type\":\"create_npc\",\"name\":\"Grisk\",\"description\":\"Le chef d'une petite bande de gobelins, rusé et nerveux. Il porte un calice cabossé autour du cou.\",\"attitude\":\"hostile\"},{\"type\":\"create_npc\",\"name\":\"Tobie\",\"description\":\"Un jeune garçon ligoté contre un pilier, affamé et courageux. Il a vu un mort décharné rôder près de l'entrée de la crypte.\",\"attitude\":\"amical\"}],\"remaining\":[],\"suggestions\":[\"Se glisser jusqu'à Tobie et le libérer\",\"Négocier avec Grisk ou le convaincre\",\"Intimider les gobelins pour qu'ils fuient\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "engine",
+                "content": "[Moteur] Lieu : Ruines du sanctuaire de Mélisse\nNouveau PNJ : Grisk (hostile)\nNouveau PNJ : Tobie (amical)"
+              },
+              {
+                "role": "player",
+                "content": "J'attaque Grisk à l'arc"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"attaque Grisk à l'arc\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"fight\":\"Combat contre Grisk et son acolyte\",\"narration\":\"\",\"actions\":[],\"remaining\":[],\"suggestions\":[],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "engine",
+                "content": "[Moteur] Combat en cours (résolu par le moteur). Moment décisif :\n- Danakh abat Combattant gobelin (Arc long, 12 dégâts).\nRaconte ce moment en une à trois phrases vivantes, sans changer les résultats ni décrire la suite : le combat continue."
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"narration\":\"Vous décochez une flèche précise, qui s'enfonce dans la poitrine du gobelin. Il pousse un cri aigu avant de s'effondrer, laissant Grisk seul face à vous, les yeux écarquillés par la peur.\",\"actions\":[]}"
+              },
+              {
+                "role": "engine",
+                "content": "[Moteur] Le combat est terminé (résolu par le moteur).\nIssue : victoire, tous les adversaires sont morts après 3 round(s).\nDanakh : 10/10 PV.\nCombattant gobelin (Cimeterre, Arc court) : mort.\nSbire gobelin (Dague) : mort.\n75 PX déjà attribués par le moteur (n'utilise pas award_xp pour ce combat).\nDerniers moments décisifs :\n- Danakh abat Sbire gobelin (Cimeterre, 8 dégâts).\nRaconte l'issue du combat et ses conséquences immédiates à partir de ce compte rendu, sans changer les résultats, puis laisse le joueur décider de la suite.\nPlus aucun combat prévu dans cette scène. Sorties : « La crypte de Mélisse » quand : Le personnage descend dans la crypte (pour tenir sa promesse ou rendre le calice) ; « Le retour au Gué-aux-Saules » quand : Le personnage repart vers le hameau avec Tobie sans descendre dans la crypte. Si l'une de ces conditions est remplie, mets scene sur cette sortie."
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"attaque Grisk à l'arc\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous finissez par abattre le dernier gobelin, qui s'effondre en gémissant. Grisk, terrifié, ne bouge plus, laissant tomber un calice cabossé au sol. Tobie, libéré de ses liens, se lève péniblement et vous remercie d'un regard plein de gratitude. Le silence s'installe dans les ruines, seulement troublé par le vent qui souffle à travers les murs écroulés.\\n\\nVous avez le choix : descendre dans la crypte pour rendre le calice sur l'autel, ou ramener Tobie au Gué-aux-Saules.\",\"actions\":[{\"type\":\"give_item\",\"item\":\"Calice d'argent\",\"quantity\":1}],\"remaining\":[],\"suggestions\":[\"Descendre dans la crypte\",\"Repartir vers le hameau avec Tobie\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "engine",
+                "content": "[Moteur] Objet obtenu : Calice d'argent"
+              },
+              {
+                "role": "player",
+                "content": "Je demande à tobie s'il peut fuir seul, si oui qu'il retourne au village. Dans tous les cas, je descend dans la crytpe"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"demander à Tobie s'il peut fuir seul\",\"descendre dans la crypte\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous approchez de Tobie et lui demandez, d’un ton ferme mais bienveillant, s’il peut se rendre au village tout seul. Il hésite un instant, puis secoue la tête avec détermination : « Je ne veux pas y retourner sans vous. » Vous le comprenez ; il a vu des choses qu’aucun enfant ne devrait voir.\\n\\nVous lui indiquez alors l’escalier menant à la crypte et lui dites de rester ici en attendant que vous reveniez. Il obéit, bien que ses yeux trahissent une peur profonde. Vous descendez lentement les marches, le calice d'argent pendu à votre ceinture, l’air froid et chargé de mystère vous enveloppant comme un voile.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"Examiner la porte de la crypte\",\"Préparer une torche pour descendre plus loin\"],\"rest\":\"aucun\"}"
+              }
+            ],
             "isEnded": false
           }
         ],
@@ -574,9 +805,146 @@
       "scenes": [
         {
           "number": 1,
+          "title": "L'auberge du Saule Penché",
+          "summary": "Danakh arrive au Gué-aux-Saules et s'arrête à l'auberge du Saule Penché, où Berthe Moulard supplie qu'on retrouve son fils Tobie, disparu depuis hier. À l’auberge, le bailli Aldric Fenouil observe en silence tandis que la vieille Wenna murmure des histoires anciennes sur la colline du sanctuaire. Berthe offre 25 po pour aider à retrouver Tobie et indique qu’il est parti vers la colline avec une lampe et un sac à dos. Danakh demande à Wenna des informations, qui mentionne des lueurs étranges, des voix aiguës et un loup affamé dans les bois. Après avoir obtenu ces indices, Danakh décide de se rendre sur la colline du sanctuaire.",
+          "transcript": [
+            {
+              "role": "engine",
+              "content": "[Moteur] La partie commence par l'aventure « Le sanctuaire du Gué-aux-Saules ». Accroche : Le personnage arrive au Gué-aux-Saules en fin d'après-midi et s'arrête à l'auberge du Saule Penché. Berthe Moulard, la meunière, y supplie qu'on l'aide : son fils Tobie est parti hier à l'aube et n'est pas revenu.\nPrésente la première scène « L'auberge du Saule Penché » à partir de ses notes (change_location « Auberge du Saule Penché », create_npc pour les PNJ présents). Termine en laissant la main au joueur."
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[],\"scene\":\"L'auberge du Saule Penché\",\"check\":\"aucun\",\"narration\":\"Vous pénétrez dans l’auberge du Saule Penché, une salle basse et enfumée où le feu crépite dans un grand âtre. Des paysans, des enfants et quelques voyageurs sirotent de la bière ou grignotent des rations. Une femme au visage inquiet, Berthe Moulard, vous interpelle en s’approchant. « S’il vous plaît, aidez-moi à retrouver mon fils ! » Sa voix est tremblante, presque implorante. À l’autre bout de la pièce, le bailli Aldric, un homme grisonnant et maussade, sirote son verre en évitant votre regard. Plus loin, près du feu, une vieille femme borgne, Wenna, raconte des histoires à voix basse.\\n\\nBerthe vous propose 25 po pour retrouver Tobie, le fils qu’elle n’a pas revu depuis hier matin. Le bailli semble indifférent, mais ses yeux trahissent une peur sourde. Wenna murmure des bribes d’histoires anciennes et parle de lueurs étranges sur la colline du sanctuaire.\\n\\nQu’allez-vous faire ?\",\"actions\":[{\"type\":\"change_location\",\"location\":\"Auberge du Saule Penché\",\"description\":\"Une salle basse enfumée, un grand âtre, quelques chambres à l’étage ; le cœur du hameau le soir.\"},{\"type\":\"create_npc\",\"name\":\"Berthe Moulard\",\"description\":\"La meunière du hameau, la cinquantaine, mains farineuses, folle d'inquiétude pour son fils Tobie.\",\"attitude\":\"amical\"},{\"type\":\"create_npc\",\"name\":\"Aldric Fenouil\",\"description\":\"Le bailli du hameau, prudent et un peu lâche, plus soucieux des récoltes que des aventures.\",\"attitude\":\"indifférent\"},{\"type\":\"create_npc\",\"name\":\"la vieille Wenna\",\"description\":\"Une vieille chasseuse au coin du feu, borgne et bavarde quand on lui offre à boire.\",\"attitude\":\"indifférent\"}],\"remaining\":[],\"suggestions\":[\"persuader le bailli Aldric\",\"interroger la vieille Wenna\",\"examiner les abords du moulin\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "engine",
+              "content": "[Moteur] Lieu : Auberge du Saule Penché\nNouveau PNJ : Berthe Moulard (amical)\nNouveau PNJ : Aldric Fenouil (indifférent)\nNouveau PNJ : la vieille Wenna (indifférent)"
+            },
+            {
+              "role": "player",
+              "content": "Je rassure Berthe, je lui dis que je vais chercher son fils. Est ce qu'elle a une idée de là ou il peut être ? ou avec qui il était ?"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"interroger Berthe Moulard\"],\"scene\":\"L'auberge du Saule Penché\",\"check\":\"aucun\",\"narration\":\"Berthe vous regarde, les yeux pleins d'espoir. « Il est parti vers la colline du sanctuaire, là-haut au nord », dit-elle, la voix tremblante. « Je l’ai vu partir avec une petite lampe et un sac à dos. » Elle semble perdue. « Il a dit qu’il voulait attraper les voleurs… mais il n’a pas revu le moulin depuis. »\\n\\nElle vous supplie encore : « Si seulement vous pouviez le retrouver, je vous promets que je ne vous oublierai jamais. » Ses mains tremblent comme si elle avait peur de ce qu’elle pourrait découvrir.\\n\\nQu’allez-vous faire maintenant ?\",\"actions\":[{\"type\":\"npc_learns\",\"name\":\"Berthe Moulard\",\"info\":\"Danakh a affirmé qu’il va retrouver Tobie.\"}],\"remaining\":[],\"suggestions\":[\"interroger le bailli Aldric\",\"demander à Wenna des informations sur la colline du sanctuaire\",\"examiner les abords du moulin\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "engine",
+              "content": "[Moteur] Berthe Moulard sait désormais : Danakh a affirmé qu’il va retrouver Tobie."
+            },
+            {
+              "role": "player",
+              "content": "demander à Wenna des informations sur la colline du sanctuaire"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"interroger la vieille Wenna\"],\"scene\":\"Le sentier des Ronces\",\"check\":\"aucun\",\"narration\":\"Vous vous approchez de la vieille Wenna, qui continue de raconter des histoires à voix basse. Vous lui demandez ce qu’elle sait sur la colline du sanctuaire. Elle lève un œil unique vers vous et hoche la tête. « J’y ai vu des lueurs il y a quelques nuits, » murmure-t-elle en tendant une main tremblante vers le feu. « Et j’ai entendu des voix… aiguës, comme celles des morts. » Elle baisse les yeux. « Il y a aussi un loup affamé dans le bois depuis l’hiver. »\\n\\nElle vous regarde avec une expression inquiète. « Si vous allez là-haut, soyez prudent. Ce n’est pas un endroit sûr. »\\n\\nQu’allez-vous faire maintenant ?\",\"actions\":[{\"type\":\"npc_learns\",\"name\":\"la vieille Wenna\",\"info\":\"Danakh a demandé des informations sur la colline du sanctuaire.\"}],\"remaining\":[],\"suggestions\":[\"persuader le bailli Aldric\",\"examiner les abords du moulin\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "engine",
+              "content": "[Moteur] la vieille Wenna sait désormais : Danakh a demandé des informations sur la colline du sanctuaire."
+            }
+          ],
+          "isEnded": true
+        },
+        {
+          "number": 2,
+          "title": "Le sentier des Ronces",
+          "summary": "Danakh marche sur le Sentier des Ronces, un chemin étroit entouré de ronces et de feuilles mortes. Il remarque des grains de blé répandus sur le sol, menant à une fronde abandonnée dans les buissons. Un loup maigre surgit soudainement sur le sentier, prêt à attaquer. Danakh utilise son arc pour abattre le loup, qui meurt après un seul round de combat. Il récupère quelques poils de sa fourrure et continue vers la colline du sanctuaire. Arrivé au sommet, il découvre les ruines du sanctuaire de Mélisse, entourées de lierre et éclairées par une lueur mystérieuse.",
+          "transcript": [
+            {
+              "role": "engine",
+              "content": "[Moteur] Nouvelle scène de l'aventure : « Le sentier des Ronces ». Présente-la à partir de ses notes (change_location « Sentier des Ronces », create_npc pour les PNJ présents), sans répéter la narration précédente ni ajouter ce qui n'y figure pas, puis arrête-toi là où le joueur doit agir (sans le lui dire). Le personnage vient d'arriver : il n'a encore rien pris ni rien tenté ici (un objet décrit reste en place tant que le joueur ne le prend pas)."
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[],\"scene\":\"Le sentier des Ronces\",\"check\":\"aucun\",\"fight\":\"aucun\",\"narration\":\"Vous marchez sur le Sentier des Ronces, un chemin étroit envahi de ronces qui grimpe vers la colline du nord. Les branches griffent vos vêtements et les feuilles mortes craquent sous vos pas. À mi-chemin, vous remarquez des grains de blé répandus sur le sol, menant à une fronde abandonnée dans les ronces. Plus loin, un loup maigre et affamé surgit soudainement sur le sentier, à quelques mètres de vous, ses yeux brillants dans la pénombre. Il grogne, prêt à attaquer si vous ne le repoussez pas.\",\"actions\":[{\"type\":\"change_location\",\"location\":\"Sentier des Ronces\",\"description\":\"Un chemin forestier envahi de ronces qui grimpe vers la colline du nord.\"}],\"remaining\":[],\"suggestions\":[\"suivre la piste de Tobie\",\"effrayer le loup\",\"contourner le loup sans être vu\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "engine",
+              "content": "[Moteur] Lieu : Sentier des Ronces"
+            },
+            {
+              "role": "player",
+              "content": "Je n'avais pas fini d'interroger les gens dans l'auberge. Je voulais parler à Aldric"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"interroger Aldric\"],\"scene\":\"Le sentier des Ronces\",\"check\":\"aucun\",\"fight\":\"aucun\",\"narration\":\"Vous tentez d'interroger Aldric, mais il n'est pas ici. Vous vous trouvez sur le Sentier des Ronces, loin de l'auberge du Saule Penché. Il semble que votre intention de parler à Aldric soit impossible pour l'instant, car il ne se trouve pas sur ce sentier. Vous devez continuer votre route vers la colline.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"suivre la piste de Tobie\",\"effrayer le loup\",\"contourner le loup sans être vu\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "player",
+              "content": "J'attaque le loup avec mon arc"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"attaquer le loup avec mon arc\"],\"scene\":\"Le sentier des Ronces\",\"check\":\"aucun\",\"fight\":\"Combat contre le loup\",\"narration\":\"\",\"actions\":[],\"remaining\":[],\"suggestions\":[],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "engine",
+              "content": "[Moteur] Le combat est terminé (résolu par le moteur).\nIssue : victoire, tous les adversaires sont morts après 2 round(s).\nDanakh : 10/10 PV.\nLoup (Morsure) : mort.\n50 PX déjà attribués par le moteur (n'utilise pas award_xp pour ce combat).\nDerniers moments décisifs :\n- Danakh abat Loup (Épée courte, 9 dégâts).\nRaconte l'issue du combat et ses conséquences immédiates à partir de ce compte rendu, sans changer les résultats, puis laisse le joueur décider de la suite.\nPlus aucun combat prévu dans cette scène. Sorties : « Les ruines du sanctuaire » quand : Une fois le loup passé (écarté, évité ou vaincu), le personnage poursuit sa route vers le sommet de la colline. Si l'une de ces conditions est remplie, mets scene sur cette sortie."
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous avez vaincu le loup, qui gît maintenant inanimé sur le sentier. Ses yeux sont vitreux et son corps froid au toucher. Vous récupérez quelques poils de sa fourrure et vous continuez votre chemin vers la colline du sanctuaire. Le soleil commence à descendre derrière les arbres, projetant des ombres longues sur le sol. À mesure que vous montez, l'air devient plus frais et le silence s'installe, rompu seulement par le bruissement des feuilles dans le vent. Vous arrivez enfin au sommet du sentier, où se dressent les ruines du sanctuaire de Mélisse : des murs écroulés, envahis de lierre et de mauvaises herbes. Une lueur étrange semble provenir de l'intérieur des ruines.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"explorer les ruines\",\"chercher Tobie dans les ruines\"],\"rest\":\"aucun\"}"
+            }
+          ],
+          "isEnded": true
+        },
+        {
+          "number": 3,
           "title": null,
           "summary": null,
-          "transcript": [],
+          "transcript": [
+            {
+              "role": "engine",
+              "content": "[Moteur] Nouvelle scène de l'aventure : « Les ruines du sanctuaire ». Présente-la à partir de ses notes (change_location « Ruines du sanctuaire de Mélisse », create_npc pour les PNJ présents), sans répéter la narration précédente ni ajouter ce qui n'y figure pas, puis arrête-toi là où le joueur doit agir (sans le lui dire). Le personnage vient d'arriver : il n'a encore rien pris ni rien tenté ici (un objet décrit reste en place tant que le joueur ne le prend pas)."
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"fight\":\"aucun\",\"narration\":\"Vous arrivez aux ruines du sanctuaire de Mélisse, un ancien lieu sacré à présent envahi par le lierre et la décrépitude. La chapelle sans toit semble abandonnée, mais près d’un feu de camp, deux gobelins sont assis, leurs regards nerveux fixés sur l’escalier qui mène à une porte de crypte forcée. Un jeune garçon est ligoté contre un pilier, ses vêtements sales et son visage marqué par la fatigue.\\n\\nGrisk, le chef des gobelins, portant un calice cabossé autour du cou, jette un regard inquiet vers l’escalier. Il semble prêt à fuir si quelque chose bouge dans les ténèbres en dessous. L’air est froid et chargé d’une étrange tension.\",\"actions\":[{\"type\":\"change_location\",\"location\":\"Ruines du sanctuaire de Mélisse\",\"description\":\"Les murs écroulés d'un sanctuaire des moissons au sommet de la colline, envahis de lierre.\"},{\"type\":\"create_npc\",\"name\":\"Grisk\",\"description\":\"Le chef d'une petite bande de gobelins, rusé et nerveux. Il porte un calice cabossé autour du cou.\",\"attitude\":\"hostile\"},{\"type\":\"create_npc\",\"name\":\"Tobie\",\"description\":\"Un jeune garçon ligoté contre un pilier, affamé et courageux. Il a vu un mort décharné rôder près de l'entrée de la crypte.\",\"attitude\":\"amical\"}],\"remaining\":[],\"suggestions\":[\"Se glisser jusqu'à Tobie et le libérer\",\"Négocier avec Grisk ou le convaincre\",\"Intimider les gobelins pour qu'ils fuient\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "engine",
+              "content": "[Moteur] Lieu : Ruines du sanctuaire de Mélisse\nNouveau PNJ : Grisk (hostile)\nNouveau PNJ : Tobie (amical)"
+            },
+            {
+              "role": "player",
+              "content": "J'attaque Grisk à l'arc"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"attaque Grisk à l'arc\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"fight\":\"Combat contre Grisk et son acolyte\",\"narration\":\"\",\"actions\":[],\"remaining\":[],\"suggestions\":[],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "engine",
+              "content": "[Moteur] Combat en cours (résolu par le moteur). Moment décisif :\n- Danakh abat Combattant gobelin (Arc long, 12 dégâts).\nRaconte ce moment en une à trois phrases vivantes, sans changer les résultats ni décrire la suite : le combat continue."
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"narration\":\"Vous décochez une flèche précise, qui s'enfonce dans la poitrine du gobelin. Il pousse un cri aigu avant de s'effondrer, laissant Grisk seul face à vous, les yeux écarquillés par la peur.\",\"actions\":[]}"
+            },
+            {
+              "role": "engine",
+              "content": "[Moteur] Le combat est terminé (résolu par le moteur).\nIssue : victoire, tous les adversaires sont morts après 3 round(s).\nDanakh : 10/10 PV.\nCombattant gobelin (Cimeterre, Arc court) : mort.\nSbire gobelin (Dague) : mort.\n75 PX déjà attribués par le moteur (n'utilise pas award_xp pour ce combat).\nDerniers moments décisifs :\n- Danakh abat Sbire gobelin (Cimeterre, 8 dégâts).\nRaconte l'issue du combat et ses conséquences immédiates à partir de ce compte rendu, sans changer les résultats, puis laisse le joueur décider de la suite.\nPlus aucun combat prévu dans cette scène. Sorties : « La crypte de Mélisse » quand : Le personnage descend dans la crypte (pour tenir sa promesse ou rendre le calice) ; « Le retour au Gué-aux-Saules » quand : Le personnage repart vers le hameau avec Tobie sans descendre dans la crypte. Si l'une de ces conditions est remplie, mets scene sur cette sortie."
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"attaque Grisk à l'arc\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous finissez par abattre le dernier gobelin, qui s'effondre en gémissant. Grisk, terrifié, ne bouge plus, laissant tomber un calice cabossé au sol. Tobie, libéré de ses liens, se lève péniblement et vous remercie d'un regard plein de gratitude. Le silence s'installe dans les ruines, seulement troublé par le vent qui souffle à travers les murs écroulés.\\n\\nVous avez le choix : descendre dans la crypte pour rendre le calice sur l'autel, ou ramener Tobie au Gué-aux-Saules.\",\"actions\":[{\"type\":\"give_item\",\"item\":\"Calice d'argent\",\"quantity\":1}],\"remaining\":[],\"suggestions\":[\"Descendre dans la crypte\",\"Repartir vers le hameau avec Tobie\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "engine",
+              "content": "[Moteur] Objet obtenu : Calice d'argent"
+            },
+            {
+              "role": "player",
+              "content": "Je demande à tobie s'il peut fuir seul, si oui qu'il retourne au village. Dans tous les cas, je descend dans la crytpe"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"demander à Tobie s'il peut fuir seul\",\"descendre dans la crypte\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous approchez de Tobie et lui demandez, d’un ton ferme mais bienveillant, s’il peut se rendre au village tout seul. Il hésite un instant, puis secoue la tête avec détermination : « Je ne veux pas y retourner sans vous. » Vous le comprenez ; il a vu des choses qu’aucun enfant ne devrait voir.\\n\\nVous lui indiquez alors l’escalier menant à la crypte et lui dites de rester ici en attendant que vous reveniez. Il obéit, bien que ses yeux trahissent une peur profonde. Vous descendez lentement les marches, le calice d'argent pendu à votre ceinture, l’air froid et chargé de mystère vous enveloppant comme un voile.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"Examiner la porte de la crypte\",\"Préparer une torche pour descendre plus loin\"],\"rest\":\"aucun\"}"
+            }
+          ],
           "isEnded": false
         }
       ],
@@ -585,24 +953,613 @@
       "isEnded": false
     },
     "currentScene": {
-      "number": 1,
+      "number": 3,
       "title": null,
       "summary": null,
-      "transcript": [],
+      "transcript": [
+        {
+          "role": "engine",
+          "content": "[Moteur] Nouvelle scène de l'aventure : « Les ruines du sanctuaire ». Présente-la à partir de ses notes (change_location « Ruines du sanctuaire de Mélisse », create_npc pour les PNJ présents), sans répéter la narration précédente ni ajouter ce qui n'y figure pas, puis arrête-toi là où le joueur doit agir (sans le lui dire). Le personnage vient d'arriver : il n'a encore rien pris ni rien tenté ici (un objet décrit reste en place tant que le joueur ne le prend pas)."
+        },
+        {
+          "role": "gameMaster",
+          "content": "{\"intents\":[],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"fight\":\"aucun\",\"narration\":\"Vous arrivez aux ruines du sanctuaire de Mélisse, un ancien lieu sacré à présent envahi par le lierre et la décrépitude. La chapelle sans toit semble abandonnée, mais près d’un feu de camp, deux gobelins sont assis, leurs regards nerveux fixés sur l’escalier qui mène à une porte de crypte forcée. Un jeune garçon est ligoté contre un pilier, ses vêtements sales et son visage marqué par la fatigue.\\n\\nGrisk, le chef des gobelins, portant un calice cabossé autour du cou, jette un regard inquiet vers l’escalier. Il semble prêt à fuir si quelque chose bouge dans les ténèbres en dessous. L’air est froid et chargé d’une étrange tension.\",\"actions\":[{\"type\":\"change_location\",\"location\":\"Ruines du sanctuaire de Mélisse\",\"description\":\"Les murs écroulés d'un sanctuaire des moissons au sommet de la colline, envahis de lierre.\"},{\"type\":\"create_npc\",\"name\":\"Grisk\",\"description\":\"Le chef d'une petite bande de gobelins, rusé et nerveux. Il porte un calice cabossé autour du cou.\",\"attitude\":\"hostile\"},{\"type\":\"create_npc\",\"name\":\"Tobie\",\"description\":\"Un jeune garçon ligoté contre un pilier, affamé et courageux. Il a vu un mort décharné rôder près de l'entrée de la crypte.\",\"attitude\":\"amical\"}],\"remaining\":[],\"suggestions\":[\"Se glisser jusqu'à Tobie et le libérer\",\"Négocier avec Grisk ou le convaincre\",\"Intimider les gobelins pour qu'ils fuient\"],\"rest\":\"aucun\"}"
+        },
+        {
+          "role": "engine",
+          "content": "[Moteur] Lieu : Ruines du sanctuaire de Mélisse\nNouveau PNJ : Grisk (hostile)\nNouveau PNJ : Tobie (amical)"
+        },
+        {
+          "role": "player",
+          "content": "J'attaque Grisk à l'arc"
+        },
+        {
+          "role": "gameMaster",
+          "content": "{\"intents\":[\"attaque Grisk à l'arc\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"fight\":\"Combat contre Grisk et son acolyte\",\"narration\":\"\",\"actions\":[],\"remaining\":[],\"suggestions\":[],\"rest\":\"aucun\"}"
+        },
+        {
+          "role": "engine",
+          "content": "[Moteur] Combat en cours (résolu par le moteur). Moment décisif :\n- Danakh abat Combattant gobelin (Arc long, 12 dégâts).\nRaconte ce moment en une à trois phrases vivantes, sans changer les résultats ni décrire la suite : le combat continue."
+        },
+        {
+          "role": "gameMaster",
+          "content": "{\"narration\":\"Vous décochez une flèche précise, qui s'enfonce dans la poitrine du gobelin. Il pousse un cri aigu avant de s'effondrer, laissant Grisk seul face à vous, les yeux écarquillés par la peur.\",\"actions\":[]}"
+        },
+        {
+          "role": "engine",
+          "content": "[Moteur] Le combat est terminé (résolu par le moteur).\nIssue : victoire, tous les adversaires sont morts après 3 round(s).\nDanakh : 10/10 PV.\nCombattant gobelin (Cimeterre, Arc court) : mort.\nSbire gobelin (Dague) : mort.\n75 PX déjà attribués par le moteur (n'utilise pas award_xp pour ce combat).\nDerniers moments décisifs :\n- Danakh abat Sbire gobelin (Cimeterre, 8 dégâts).\nRaconte l'issue du combat et ses conséquences immédiates à partir de ce compte rendu, sans changer les résultats, puis laisse le joueur décider de la suite.\nPlus aucun combat prévu dans cette scène. Sorties : « La crypte de Mélisse » quand : Le personnage descend dans la crypte (pour tenir sa promesse ou rendre le calice) ; « Le retour au Gué-aux-Saules » quand : Le personnage repart vers le hameau avec Tobie sans descendre dans la crypte. Si l'une de ces conditions est remplie, mets scene sur cette sortie."
+        },
+        {
+          "role": "gameMaster",
+          "content": "{\"intents\":[\"attaque Grisk à l'arc\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous finissez par abattre le dernier gobelin, qui s'effondre en gémissant. Grisk, terrifié, ne bouge plus, laissant tomber un calice cabossé au sol. Tobie, libéré de ses liens, se lève péniblement et vous remercie d'un regard plein de gratitude. Le silence s'installe dans les ruines, seulement troublé par le vent qui souffle à travers les murs écroulés.\\n\\nVous avez le choix : descendre dans la crypte pour rendre le calice sur l'autel, ou ramener Tobie au Gué-aux-Saules.\",\"actions\":[{\"type\":\"give_item\",\"item\":\"Calice d'argent\",\"quantity\":1}],\"remaining\":[],\"suggestions\":[\"Descendre dans la crypte\",\"Repartir vers le hameau avec Tobie\"],\"rest\":\"aucun\"}"
+        },
+        {
+          "role": "engine",
+          "content": "[Moteur] Objet obtenu : Calice d'argent"
+        },
+        {
+          "role": "player",
+          "content": "Je demande à tobie s'il peut fuir seul, si oui qu'il retourne au village. Dans tous les cas, je descend dans la crytpe"
+        },
+        {
+          "role": "gameMaster",
+          "content": "{\"intents\":[\"demander à Tobie s'il peut fuir seul\",\"descendre dans la crypte\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous approchez de Tobie et lui demandez, d’un ton ferme mais bienveillant, s’il peut se rendre au village tout seul. Il hésite un instant, puis secoue la tête avec détermination : « Je ne veux pas y retourner sans vous. » Vous le comprenez ; il a vu des choses qu’aucun enfant ne devrait voir.\\n\\nVous lui indiquez alors l’escalier menant à la crypte et lui dites de rester ici en attendant que vous reveniez. Il obéit, bien que ses yeux trahissent une peur profonde. Vous descendez lentement les marches, le calice d'argent pendu à votre ceinture, l’air froid et chargé de mystère vous enveloppant comme un voile.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"Examiner la porte de la crypte\",\"Préparer une torche pour descendre plus loin\"],\"rest\":\"aucun\"}"
+        }
+      ],
       "isEnded": false
     },
-    "sceneCount": 1
+    "sceneCount": 3
   },
-  "log": [],
+  "log": [
+    {
+      "event": "gmNarrated",
+      "narration": "Vous pénétrez dans l’auberge du Saule Penché, une salle basse et enfumée où le feu crépite dans un grand âtre. Des paysans, des enfants et quelques voyageurs sirotent de la bière ou grignotent des rations. Une femme au visage inquiet, Berthe Moulard, vous interpelle en s’approchant. « S’il vous plaît, aidez-moi à retrouver mon fils ! » Sa voix est tremblante, presque implorante. À l’autre bout de la pièce, le bailli Aldric, un homme grisonnant et maussade, sirote son verre en évitant votre regard. Plus loin, près du feu, une vieille femme borgne, Wenna, raconte des histoires à voix basse.\n\nBerthe vous propose 25 po pour retrouver Tobie, le fils qu’elle n’a pas revu depuis hier matin. Le bailli semble indifférent, mais ses yeux trahissent une peur sourde. Wenna murmure des bribes d’histoires anciennes et parle de lueurs étranges sur la colline du sanctuaire.\n\nQu’allez-vous faire ?",
+      "turn": 0
+    },
+    {
+      "event": "actionApplied",
+      "type": "change_location",
+      "note": {
+        "fr": "Lieu : Auberge du Saule Penché",
+        "en": "Location: Auberge du Saule Penché"
+      },
+      "action": {
+        "type": "change_location",
+        "arguments": {
+          "type": "change_location",
+          "location": "Auberge du Saule Penché",
+          "description": "Une salle basse enfumée, un grand âtre, quelques chambres à l’étage ; le cœur du hameau le soir."
+        }
+      },
+      "turn": 0
+    },
+    {
+      "event": "actionApplied",
+      "type": "create_npc",
+      "note": {
+        "fr": "Nouveau PNJ : Berthe Moulard (amical)",
+        "en": "New NPC: Berthe Moulard (friendly)"
+      },
+      "action": {
+        "type": "create_npc",
+        "arguments": {
+          "type": "create_npc",
+          "name": "Berthe Moulard",
+          "description": "La meunière du hameau, la cinquantaine, mains farineuses, folle d'inquiétude pour son fils Tobie.",
+          "attitude": "amical"
+        }
+      },
+      "turn": 0
+    },
+    {
+      "event": "actionApplied",
+      "type": "create_npc",
+      "note": {
+        "fr": "Nouveau PNJ : Aldric Fenouil (indifférent)",
+        "en": "New NPC: Aldric Fenouil (indifferent)"
+      },
+      "action": {
+        "type": "create_npc",
+        "arguments": {
+          "type": "create_npc",
+          "name": "Aldric Fenouil",
+          "description": "Le bailli du hameau, prudent et un peu lâche, plus soucieux des récoltes que des aventures.",
+          "attitude": "indifférent"
+        }
+      },
+      "turn": 0
+    },
+    {
+      "event": "actionApplied",
+      "type": "create_npc",
+      "note": {
+        "fr": "Nouveau PNJ : la vieille Wenna (indifférent)",
+        "en": "New NPC: la vieille Wenna (indifferent)"
+      },
+      "action": {
+        "type": "create_npc",
+        "arguments": {
+          "type": "create_npc",
+          "name": "la vieille Wenna",
+          "description": "Une vieille chasseuse au coin du feu, borgne et bavarde quand on lui offre à boire.",
+          "attitude": "indifférent"
+        }
+      },
+      "turn": 0
+    },
+    {
+      "event": "playerActed",
+      "text": "Je rassure Berthe, je lui dis que je vais chercher son fils. Est ce qu'elle a une idée de là ou il peut être ? ou avec qui il était ?",
+      "turn": 1
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Berthe vous regarde, les yeux pleins d'espoir. « Il est parti vers la colline du sanctuaire, là-haut au nord », dit-elle, la voix tremblante. « Je l’ai vu partir avec une petite lampe et un sac à dos. » Elle semble perdue. « Il a dit qu’il voulait attraper les voleurs… mais il n’a pas revu le moulin depuis. »\n\nElle vous supplie encore : « Si seulement vous pouviez le retrouver, je vous promets que je ne vous oublierai jamais. » Ses mains tremblent comme si elle avait peur de ce qu’elle pourrait découvrir.\n\nQu’allez-vous faire maintenant ?",
+      "turn": 1
+    },
+    {
+      "event": "actionApplied",
+      "type": "npc_learns",
+      "note": {
+        "fr": "Berthe Moulard sait désormais : Danakh a affirmé qu’il va retrouver Tobie.",
+        "en": "Berthe Moulard now knows: Danakh a affirmé qu’il va retrouver Tobie."
+      },
+      "action": {
+        "type": "npc_learns",
+        "arguments": {
+          "type": "npc_learns",
+          "name": "Berthe Moulard",
+          "info": "Danakh a affirmé qu’il va retrouver Tobie."
+        }
+      },
+      "turn": 1
+    },
+    {
+      "event": "playerActed",
+      "text": "demander à Wenna des informations sur la colline du sanctuaire",
+      "turn": 2
+    },
+    {
+      "event": "gmAnswerRejected",
+      "attempt": 1,
+      "errors": [
+        "ta narration fait partir le personnage vers « Le sentier des Ronces », mais « scene » reste « L'auberge du Saule Penché ». Renvoie la même réponse avec seulement scene = « Le sentier des Ronces » (ta narration peut rester telle quelle : le moteur te donnera ensuite la scène suivante). Garde « L'auberge du Saule Penché » seulement si le personnage ne s'y rend pas du tout."
+      ],
+      "content": "{\"intents\":[\"interroger la vieille Wenna\"],\"scene\":\"L'auberge du Saule Penché\",\"check\":\"aucun\",\"narration\":\"Vous vous approchez de la vieille Wenna, qui continue de raconter des histoires à voix basse. Vous lui demandez ce qu’elle sait sur la colline du sanctuaire. Elle lève un œil unique vers vous et hoche la tête. « J’y ai vu des lueurs il y a quelques nuits, » murmure-t-elle en tendant une main tremblante vers le feu. « Et j’ai entendu des voix… aiguës, comme celles des morts. » Elle baisse les yeux. « Il y a aussi un loup affamé dans le bois depuis l’hiver. »\\n\\nElle vous regarde avec une expression inquiète. « Si vous allez là-haut, soyez prudent. Ce n’est pas un endroit sûr. »\\n\\nQu’allez-vous faire maintenant ?\",\"actions\":[{\"type\":\"npc_learns\",\"name\":\"la vieille Wenna\",\"info\":\"Danakh a demandé des informations sur la colline du sanctuaire.\"}],\"remaining\":[],\"suggestions\":[\"persuader le bailli Aldric\",\"examiner les abords du moulin\"],\"rest\":\"aucun\"}",
+      "turn": 2
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Vous vous approchez de la vieille Wenna, qui continue de raconter des histoires à voix basse. Vous lui demandez ce qu’elle sait sur la colline du sanctuaire. Elle lève un œil unique vers vous et hoche la tête. « J’y ai vu des lueurs il y a quelques nuits, » murmure-t-elle en tendant une main tremblante vers le feu. « Et j’ai entendu des voix… aiguës, comme celles des morts. » Elle baisse les yeux. « Il y a aussi un loup affamé dans le bois depuis l’hiver. »\n\nElle vous regarde avec une expression inquiète. « Si vous allez là-haut, soyez prudent. Ce n’est pas un endroit sûr. »\n\nQu’allez-vous faire maintenant ?",
+      "turn": 2
+    },
+    {
+      "event": "actionApplied",
+      "type": "npc_learns",
+      "note": {
+        "fr": "la vieille Wenna sait désormais : Danakh a demandé des informations sur la colline du sanctuaire.",
+        "en": "la vieille Wenna now knows: Danakh a demandé des informations sur la colline du sanctuaire."
+      },
+      "action": {
+        "type": "npc_learns",
+        "arguments": {
+          "type": "npc_learns",
+          "name": "la vieille Wenna",
+          "info": "Danakh a demandé des informations sur la colline du sanctuaire."
+        }
+      },
+      "turn": 2
+    },
+    {
+      "event": "sceneEnded",
+      "number": 1,
+      "title": "L'auberge du Saule Penché",
+      "summary": "Danakh arrive au Gué-aux-Saules et s'arrête à l'auberge du Saule Penché, où Berthe Moulard supplie qu'on retrouve son fils Tobie, disparu depuis hier. À l’auberge, le bailli Aldric Fenouil observe en silence tandis que la vieille Wenna murmure des histoires anciennes sur la colline du sanctuaire. Berthe offre 25 po pour aider à retrouver Tobie et indique qu’il est parti vers la colline avec une lampe et un sac à dos. Danakh demande à Wenna des informations, qui mentionne des lueurs étranges, des voix aiguës et un loup affamé dans les bois. Après avoir obtenu ces indices, Danakh décide de se rendre sur la colline du sanctuaire.",
+      "turn": 2
+    },
+    {
+      "event": "adventureSceneStarted",
+      "sceneId": "forest",
+      "title": {
+        "fr": "Le sentier des Ronces",
+        "en": "The Bramble Path"
+      },
+      "turn": 2
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Vous marchez sur le Sentier des Ronces, un chemin étroit envahi de ronces qui grimpe vers la colline du nord. Les branches griffent vos vêtements et les feuilles mortes craquent sous vos pas. À mi-chemin, vous remarquez des grains de blé répandus sur le sol, menant à une fronde abandonnée dans les ronces. Plus loin, un loup maigre et affamé surgit soudainement sur le sentier, à quelques mètres de vous, ses yeux brillants dans la pénombre. Il grogne, prêt à attaquer si vous ne le repoussez pas.",
+      "turn": 2
+    },
+    {
+      "event": "actionApplied",
+      "type": "change_location",
+      "note": {
+        "fr": "Lieu : Sentier des Ronces",
+        "en": "Location: Sentier des Ronces"
+      },
+      "action": {
+        "type": "change_location",
+        "arguments": {
+          "type": "change_location",
+          "location": "Sentier des Ronces",
+          "description": "Un chemin forestier envahi de ronces qui grimpe vers la colline du nord."
+        }
+      },
+      "turn": 2
+    },
+    {
+      "event": "playerActed",
+      "text": "Je n'avais pas fini d'interroger les gens dans l'auberge. Je voulais parler à Aldric",
+      "turn": 3
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Vous tentez d'interroger Aldric, mais il n'est pas ici. Vous vous trouvez sur le Sentier des Ronces, loin de l'auberge du Saule Penché. Il semble que votre intention de parler à Aldric soit impossible pour l'instant, car il ne se trouve pas sur ce sentier. Vous devez continuer votre route vers la colline.",
+      "turn": 3
+    },
+    {
+      "event": "playerActed",
+      "text": "J'attaque le loup avec mon arc",
+      "turn": 4
+    },
+    {
+      "event": "encounterStarted",
+      "descriptions": [
+        {
+          "fr": "Combat : Loup (proche (9 m))",
+          "en": "Fight: Wolf (near (30 ft.))"
+        }
+      ],
+      "lines": [
+        {
+          "fr": "Ordre d’Initiative : Danakh 20, Loup 18",
+          "en": "Initiative order: Danakh 20, Wolf 18"
+        }
+      ],
+      "turn": 4
+    },
+    {
+      "event": "encounterActed",
+      "command": "attack 1 3",
+      "lines": [
+        {
+          "fr": "Danakh → Loup, Arc long : [17] +5 Dex +2 Maîtrise +2 Archerie = 26 contre CA 12 → touché",
+          "en": "Danakh → Wolf, Longbow: [17] +5 Dex +2 Proficiency +2 Archery = 26 vs AC 12 → hit"
+        },
+        {
+          "fr": "  Dégâts : 1d8 [5] +5 = 10 perforants. Loup : 11 → 1 PV, En péril.",
+          "en": "  Damage: 1d8 [5] +5 = 10 Piercing. Wolf: 11 → 1 HP, Bloodied."
+        },
+        {
+          "fr": "Ralentissement : Vitesse de Loup réduite de 3 m.",
+          "en": "Slow: Wolf’s Speed is reduced by 10 ft.."
+        }
+      ],
+      "turn": 5
+    },
+    {
+      "event": "encounterActed",
+      "command": "retreat",
+      "lines": [
+        {
+          "fr": "Danakh recule.",
+          "en": "Danakh backs away."
+        }
+      ],
+      "turn": 6
+    },
+    {
+      "event": "encounterActed",
+      "command": "end",
+      "lines": [
+        {
+          "fr": "Loup s’approche (proche (9 m)).",
+          "en": "Wolf moves closer (near (30 ft.))."
+        },
+        {
+          "fr": "Loup entreprend l’action Pointe.",
+          "en": "Wolf takes the Dash action."
+        },
+        {
+          "fr": "Loup s’approche (au contact).",
+          "en": "Wolf moves closer (in melee)."
+        },
+        {
+          "fr": "— Round 2 —",
+          "en": "— Round 2 —"
+        }
+      ],
+      "turn": 7
+    },
+    {
+      "event": "encounterActed",
+      "command": "attack 1 2",
+      "lines": [
+        {
+          "fr": "Danakh → Loup, Épée courte : [10] +5 Dex +2 Maîtrise = 17 contre CA 12 → touché",
+          "en": "Danakh → Wolf, Shortsword: [10] +5 Dex +2 Proficiency = 17 vs AC 12 → hit"
+        },
+        {
+          "fr": "  Dégâts : 1d6 [4] +5 = 9 perforants. Loup : 1 → 0 PV, meurt.",
+          "en": "  Damage: 1d6 [4] +5 = 9 Piercing. Wolf: 1 → 0 HP, dies."
+        },
+        {
+          "fr": "Victoire ! 50 PX.",
+          "en": "Victory! 50 XP."
+        }
+      ],
+      "turn": 8
+    },
+    {
+      "event": "encounterEnded",
+      "report": {
+        "fr": "Issue : victoire, tous les adversaires sont morts après 2 round(s).\nDanakh : 10/10 PV.\nLoup (Morsure) : mort.\n50 PX déjà attribués par le moteur (n'utilise pas award_xp pour ce combat).",
+        "en": "Outcome: victory, every enemy is dead after 2 round(s).\nDanakh: 10/10 HP.\nWolf (Bite): dead.\n50 XP already awarded by the engine (do not use award_xp for this fight)."
+      },
+      "turn": 8
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Vous avez vaincu le loup, qui gît maintenant inanimé sur le sentier. Ses yeux sont vitreux et son corps froid au toucher. Vous récupérez quelques poils de sa fourrure et vous continuez votre chemin vers la colline du sanctuaire. Le soleil commence à descendre derrière les arbres, projetant des ombres longues sur le sol. À mesure que vous montez, l'air devient plus frais et le silence s'installe, rompu seulement par le bruissement des feuilles dans le vent. Vous arrivez enfin au sommet du sentier, où se dressent les ruines du sanctuaire de Mélisse : des murs écroulés, envahis de lierre et de mauvaises herbes. Une lueur étrange semble provenir de l'intérieur des ruines.",
+      "turn": 8
+    },
+    {
+      "event": "sceneEnded",
+      "number": 2,
+      "title": "Le sentier des Ronces",
+      "summary": "Danakh marche sur le Sentier des Ronces, un chemin étroit entouré de ronces et de feuilles mortes. Il remarque des grains de blé répandus sur le sol, menant à une fronde abandonnée dans les buissons. Un loup maigre surgit soudainement sur le sentier, prêt à attaquer. Danakh utilise son arc pour abattre le loup, qui meurt après un seul round de combat. Il récupère quelques poils de sa fourrure et continue vers la colline du sanctuaire. Arrivé au sommet, il découvre les ruines du sanctuaire de Mélisse, entourées de lierre et éclairées par une lueur mystérieuse.",
+      "turn": 8
+    },
+    {
+      "event": "adventureSceneStarted",
+      "sceneId": "ruins",
+      "title": {
+        "fr": "Les ruines du sanctuaire",
+        "en": "The Shrine Ruins"
+      },
+      "turn": 8
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Vous arrivez aux ruines du sanctuaire de Mélisse, un ancien lieu sacré à présent envahi par le lierre et la décrépitude. La chapelle sans toit semble abandonnée, mais près d’un feu de camp, deux gobelins sont assis, leurs regards nerveux fixés sur l’escalier qui mène à une porte de crypte forcée. Un jeune garçon est ligoté contre un pilier, ses vêtements sales et son visage marqué par la fatigue.\n\nGrisk, le chef des gobelins, portant un calice cabossé autour du cou, jette un regard inquiet vers l’escalier. Il semble prêt à fuir si quelque chose bouge dans les ténèbres en dessous. L’air est froid et chargé d’une étrange tension.",
+      "turn": 8
+    },
+    {
+      "event": "actionApplied",
+      "type": "change_location",
+      "note": {
+        "fr": "Lieu : Ruines du sanctuaire de Mélisse",
+        "en": "Location: Ruines du sanctuaire de Mélisse"
+      },
+      "action": {
+        "type": "change_location",
+        "arguments": {
+          "type": "change_location",
+          "location": "Ruines du sanctuaire de Mélisse",
+          "description": "Les murs écroulés d'un sanctuaire des moissons au sommet de la colline, envahis de lierre."
+        }
+      },
+      "turn": 8
+    },
+    {
+      "event": "actionApplied",
+      "type": "create_npc",
+      "note": {
+        "fr": "Nouveau PNJ : Grisk (hostile)",
+        "en": "New NPC: Grisk (hostile)"
+      },
+      "action": {
+        "type": "create_npc",
+        "arguments": {
+          "type": "create_npc",
+          "name": "Grisk",
+          "description": "Le chef d'une petite bande de gobelins, rusé et nerveux. Il porte un calice cabossé autour du cou.",
+          "attitude": "hostile"
+        }
+      },
+      "turn": 8
+    },
+    {
+      "event": "actionApplied",
+      "type": "create_npc",
+      "note": {
+        "fr": "Nouveau PNJ : Tobie (amical)",
+        "en": "New NPC: Tobie (friendly)"
+      },
+      "action": {
+        "type": "create_npc",
+        "arguments": {
+          "type": "create_npc",
+          "name": "Tobie",
+          "description": "Un jeune garçon ligoté contre un pilier, affamé et courageux. Il a vu un mort décharné rôder près de l'entrée de la crypte.",
+          "attitude": "amical"
+        }
+      },
+      "turn": 8
+    },
+    {
+      "event": "playerActed",
+      "text": "J'attaque Grisk à l'arc",
+      "turn": 9
+    },
+    {
+      "event": "encounterStarted",
+      "descriptions": [
+        {
+          "fr": "Combat : Combattant gobelin (proche (9 m))",
+          "en": "Fight: Goblin Warrior (near (30 ft.))"
+        },
+        {
+          "fr": "Combat : Sbire gobelin (proche (9 m))",
+          "en": "Fight: Goblin Minion (near (30 ft.))"
+        }
+      ],
+      "lines": [
+        {
+          "fr": "Ordre d’Initiative : Danakh 22, Sbire gobelin 20, Combattant gobelin 17",
+          "en": "Initiative order: Danakh 22, Goblin Minion 20, Goblin Warrior 17"
+        }
+      ],
+      "turn": 9
+    },
+    {
+      "event": "encounterActed",
+      "command": "attack 1 3",
+      "lines": [
+        {
+          "fr": "Danakh → Combattant gobelin, Arc long : [7] +5 Dex +2 Maîtrise +2 Archerie = 16 contre CA 15 → touché",
+          "en": "Danakh → Goblin Warrior, Longbow: [7] +5 Dex +2 Proficiency +2 Archery = 16 vs AC 15 → hit"
+        },
+        {
+          "fr": "  Dégâts : 1d8 [7] +5 = 12 perforants. Combattant gobelin : 10 → 0 PV, meurt.",
+          "en": "  Damage: 1d8 [7] +5 = 12 Piercing. Goblin Warrior: 10 → 0 HP, dies."
+        }
+      ],
+      "turn": 10
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Vous décochez une flèche précise, qui s'enfonce dans la poitrine du gobelin. Il pousse un cri aigu avant de s'effondrer, laissant Grisk seul face à vous, les yeux écarquillés par la peur.",
+      "turn": 10
+    },
+    {
+      "event": "encounterActed",
+      "command": "approach 2",
+      "lines": [
+        {
+          "fr": "Danakh s’approche de Sbire gobelin (au contact).",
+          "en": "Danakh moves toward Goblin Minion (in melee)."
+        }
+      ],
+      "turn": 11
+    },
+    {
+      "event": "encounterActed",
+      "command": "end",
+      "lines": [
+        {
+          "fr": "Sbire gobelin → Danakh, Dague : [12] +4 Bonus d’attaque = 16 contre CA 17 → raté",
+          "en": "Goblin Minion → Danakh, Dagger: [12] +4 Attack bonus = 16 vs AC 17 → miss"
+        },
+        {
+          "fr": "— Round 2 —",
+          "en": "— Round 2 —"
+        }
+      ],
+      "turn": 12
+    },
+    {
+      "event": "encounterActed",
+      "command": "attack 2 1",
+      "lines": [
+        {
+          "fr": "Danakh → Sbire gobelin, Cimeterre : [1] +5 Dex +2 Maîtrise = 8 contre CA 12 → raté",
+          "en": "Danakh → Goblin Minion, Scimitar: [1] +5 Dex +2 Proficiency = 8 vs AC 12 → miss"
+        }
+      ],
+      "turn": 13
+    },
+    {
+      "event": "encounterActed",
+      "command": "bonus 2 2",
+      "lines": [
+        {
+          "fr": "Danakh → Sbire gobelin, Épée courte (attaque supplémentaire, Légère) : [1] +5 Dex +2 Maîtrise = 8 contre CA 12 → raté",
+          "en": "Danakh → Goblin Minion, Shortsword (extra attack, Light): [1] +5 Dex +2 Proficiency = 8 vs AC 12 → miss"
+        }
+      ],
+      "turn": 14
+    },
+    {
+      "event": "encounterActed",
+      "command": "end",
+      "lines": [
+        {
+          "fr": "Sbire gobelin → Danakh, Dague : [7] +4 Bonus d’attaque = 11 contre CA 17 → raté",
+          "en": "Goblin Minion → Danakh, Dagger: [7] +4 Attack bonus = 11 vs AC 17 → miss"
+        },
+        {
+          "fr": "— Round 3 —",
+          "en": "— Round 3 —"
+        }
+      ],
+      "turn": 15
+    },
+    {
+      "event": "encounterActed",
+      "command": "attack 2 1",
+      "lines": [
+        {
+          "fr": "Danakh → Sbire gobelin, Cimeterre : [10] +5 Dex +2 Maîtrise = 17 contre CA 12 → touché",
+          "en": "Danakh → Goblin Minion, Scimitar: [10] +5 Dex +2 Proficiency = 17 vs AC 12 → hit"
+        },
+        {
+          "fr": "  Dégâts : 1d6 [3] +5 = 8 tranchants. Sbire gobelin : 7 → 0 PV, meurt.",
+          "en": "  Damage: 1d6 [3] +5 = 8 Slashing. Goblin Minion: 7 → 0 HP, dies."
+        },
+        {
+          "fr": "Victoire ! 75 PX.",
+          "en": "Victory! 75 XP."
+        }
+      ],
+      "turn": 16
+    },
+    {
+      "event": "encounterEnded",
+      "report": {
+        "fr": "Issue : victoire, tous les adversaires sont morts après 3 round(s).\nDanakh : 10/10 PV.\nCombattant gobelin (Cimeterre, Arc court) : mort.\nSbire gobelin (Dague) : mort.\n75 PX déjà attribués par le moteur (n'utilise pas award_xp pour ce combat).",
+        "en": "Outcome: victory, every enemy is dead after 3 round(s).\nDanakh: 10/10 HP.\nGoblin Warrior (Scimitar, Shortbow): dead.\nGoblin Minion (Dagger): dead.\n75 XP already awarded by the engine (do not use award_xp for this fight)."
+      },
+      "turn": 16
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Vous finissez par abattre le dernier gobelin, qui s'effondre en gémissant. Grisk, terrifié, ne bouge plus, laissant tomber un calice cabossé au sol. Tobie, libéré de ses liens, se lève péniblement et vous remercie d'un regard plein de gratitude. Le silence s'installe dans les ruines, seulement troublé par le vent qui souffle à travers les murs écroulés.\n\nVous avez le choix : descendre dans la crypte pour rendre le calice sur l'autel, ou ramener Tobie au Gué-aux-Saules.",
+      "turn": 16
+    },
+    {
+      "event": "actionApplied",
+      "type": "give_item",
+      "note": {
+        "fr": "Objet obtenu : Calice d'argent",
+        "en": "Item gained: Calice d'argent"
+      },
+      "action": {
+        "type": "give_item",
+        "arguments": {
+          "type": "give_item",
+          "item": "Calice d'argent",
+          "quantity": 1
+        }
+      },
+      "turn": 16
+    },
+    {
+      "event": "playerActed",
+      "text": "Je demande à tobie s'il peut fuir seul, si oui qu'il retourne au village. Dans tous les cas, je descend dans la crytpe",
+      "turn": 17
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Vous approchez de Tobie et lui demandez, d’un ton ferme mais bienveillant, s’il peut se rendre au village tout seul. Il hésite un instant, puis secoue la tête avec détermination : « Je ne veux pas y retourner sans vous. » Vous le comprenez ; il a vu des choses qu’aucun enfant ne devrait voir.\n\nVous lui indiquez alors l’escalier menant à la crypte et lui dites de rester ici en attendant que vous reveniez. Il obéit, bien que ses yeux trahissent une peur profonde. Vous descendez lentement les marches, le calice d'argent pendu à votre ceinture, l’air froid et chargé de mystère vous enveloppant comme un voile.",
+      "turn": 17
+    }
+  ],
   "pendingRolls": [],
   "encounter": null,
   "adventure": {
     "adventureId": "willowford-shrine",
-    "sceneId": "inn",
+    "sceneId": "ruins",
     "visited": [
-      "inn"
+      "inn",
+      "forest",
+      "ruins"
     ],
-    "used": [],
+    "used": [
+      "fight:forest:0",
+      "fight:ruins:0"
+    ],
     "pendingScene": null,
     "fightDistance": null,
     "completed": false
@@ -5747,7 +6704,10 @@
     ]
   },
   "remaining": [],
-  "suggestions": [],
-  "turn": 0,
-  "isStarted": false
+  "suggestions": [
+    "Examiner la porte de la crypte",
+    "Préparer une torche pour descendre plus loin"
+  ],
+  "turn": 17,
+  "isStarted": true
 }

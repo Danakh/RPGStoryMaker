@@ -61,6 +61,28 @@ public class Srd521GameTests
     }
 
     [Fact]
+    public void StartCombat_Surprise_GivesDisadvantageOnInitiative()
+    {
+        var pip = Character();
+        Assert.NotNull(pip.Validate(Action("start_combat", new { monster = "Loup", count = 1, distance = "loin", surprise = "peut-être" })));
+        var action = Action("start_combat", new { monster = "Loup", count = 1, distance = "loin", surprise = "adversaires surpris" });
+        Assert.Null(pip.Validate(action));
+        Assert.Contains("adversaires surpris", ((GmEncounterRequired)pip.Apply(action)).Description.French);
+
+        var lines = string.Join("\n", pip.StartEncounter([action], new SeededRandomSource(3)).TakeNewLines().Select(l => l.Text.French));
+        Assert.Contains("Surprise : les adversaires sont pris au dépourvu", lines);
+        Assert.Contains("Loup, Initiative [Désavantage : surpris]", lines);
+        Assert.Matches(@"Pip, Initiative : \[\d+\]", lines);
+
+        // A planned fight after a planned check that surprised the foes.
+        var planned = Rules.FoeAction(new Rpg.Game.Adventures.AdventureFoe("wolf"), Language.English, surprise: Rpg.Game.Adventures.Surprised.Foes)!;
+        Assert.Equal("enemies surprised", planned.GetString("surprise"));
+        Assert.Null(pip.Validate(planned));
+        // Older scripts without the parameter: nobody is surprised.
+        Assert.Null(pip.Validate(Action("start_combat", new { monster = "Loup", count = 1, distance = "loin" })));
+    }
+
+    [Fact]
     public void Actions_UseOfficialTermsOfTheGameLanguage()
     {
         List<string> Enum(Language language, string type, string parameter) =>

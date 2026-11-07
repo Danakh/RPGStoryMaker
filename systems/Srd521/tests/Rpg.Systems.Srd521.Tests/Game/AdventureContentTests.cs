@@ -1,5 +1,6 @@
 using Rpg.AI;
 using Rpg.Game;
+using Rpg.Game.Adventures;
 using Rpg.Game.GameMaster;
 using Rpg.Game.World;
 using Rpg.Localization;
@@ -240,34 +241,43 @@ public class AdventureContentTests
     }
 
     /// <summary>
-    /// A failed pickpocketing leaves the character next to the goblins: the planned fight breaking out right after it
-    /// starts in melee, while the same fight started later keeps its planned distance.
+    /// A pickpocketing leaves the character next to the goblins: the scene's planned fight starts in melee, whether it
+    /// breaks out right after the roll or once the player attacks; another planned check rolled in between starts over.
     /// </summary>
     [Theory]
-    [InlineData(true, "au contact")]
-    [InlineData(false, "proche (9 m)")]
-    public async Task APlannedFight_StartsWhereThePlannedCheckLeftTheCharacter(bool rightAfter, string distance)
+    [InlineData("right after", "au contact")]
+    [InlineData("later", "au contact")]
+    [InlineData("another check", "proche (9 m)")]
+    public async Task APlannedFight_StartsWhereThePlannedCheckLeftTheCharacter(string when, string distance)
     {
         var adventure = Rules.Adventures.Single(a => a.Id == "willowford-shrine");
         var session = GameSession.Create("steal", "Vol", Rules, Rules.CreateCharacter(Pip()), Language.French, seed: 5, adventure: adventure);
         session.Adventure!.SceneId = "ruins";
         var scene = adventure.FindScene("ruins")!;
         var steal = scene.Checks.Single(c => c.Distance is not null).Action.French;
+        var other = scene.Checks.First(c => c.Distance is null && c.Roll is not null).Action.French;
         var fight = scene.Encounters[0].Label.French;
         string Answer(string check, string fightLabel) => System.Text.Json.JsonSerializer.Serialize(
             new { scene = scene.Title.French, check, fight = fightLabel, narration = "…", actions = Array.Empty<object>() });
         List<string> answers = [Answer(steal, "aucun")];
-        if (!rightAfter)
+        if (when != "right after")
             answers.Add(Answer("aucun", "aucun")); // the result is narrated, no fight yet
+        if (when == "another check")
+            answers.AddRange([Answer(other, "aucun"), Answer("aucun", "aucun")]);
         answers.Add(Answer("aucun", fight));
+        answers.Add(Answer("aucun", "aucun")); // in case the fight is over before the player acts
         var engine = new GameEngine(session, Rules, new ScriptedProvider(answers), options: new GameEngineOptions { NarrateEncounterHighlights = false });
 
         await engine.PlayAsync("Je tente de dérober le calice au cou de Grisk.");
         var outcome = await engine.RollAsync();
-        if (!rightAfter)
+        if (when == "another check")
+        {
+            await engine.PlayAsync("Je tente autre chose.");
+            await engine.RollAsync();
+        }
+        if (when != "right after")
             outcome = await engine.PlayAsync("Je recule vers l'escalier, puis j'attaque.");
 
-        Assert.NotNull(engine.Encounter);
         Assert.Contains($"Combat : Combattant gobelin ({distance})", outcome.Outputs.Select(o => o.Text.French));
         Assert.Contains($"Combat : Sbire gobelin ({distance})", outcome.Outputs.Select(o => o.Text.French));
     }
@@ -366,6 +376,27 @@ public class AdventureContentTests
         var success = outcome.Outputs.Single(o => o.Kind == GameOutputKind.Roll).Text.French.Contains("réussite");
         var expected = success ? check.Success!.French : check.Failure!.French;
         Assert.Contains($"Issue prévue par l'aventure : {expected}.", provider.Requests[^1].Messages[^1].Content);
+    }
+
+    [Theory]
+    [InlineData(true, "adversaires surpris")]
+    [InlineData(false, "aucune")]
+    public void APlannedCheckThatSurprises_StartsThePlannedFightWithTheFoesSurprised(bool success, string surprise)
+    {
+        var adventure = Rules.Adventures.Single(a => a.Id == "mistmere-relics");
+        var progress = AdventureProgress.Start(adventure);
+        progress.SceneId = "greywood";
+        var check = adventure.FindScene("greywood")!.Checks.Single(c => c.Surprise is not null);
+        var outcome = AdventureActions.PlannedOutcome(adventure, progress, check.Action.French, success, Language.French)!;
+        Assert.Equal(success, outcome.Contains("les adversaires seront surpris"));
+
+        var fight = adventure.FindScene("greywood")!.Encounters[0].Label.French;
+        var actions = AdventureActions.PlannedFight(fight, adventure, progress, Rules, Language.French).Actions!;
+        Assert.All(actions, a => Assert.Equal(surprise, a.GetString("surprise")));
+
+        // The next planned check starts over.
+        AdventureActions.UseCheck(adventure, progress, AdventureProgress.CheckKey("greywood", 0));
+        Assert.Null(progress.FightSurprise);
     }
 
     /// <summary>The demo scenario of the first adventure, played end to end without a model.</summary>

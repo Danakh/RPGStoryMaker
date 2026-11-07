@@ -89,7 +89,8 @@ public interface IGameRules
     /// Name of the NPC the foe is (<see cref="AdventureFoe.Npc"/>): the fight shows it, and reports it in
     /// <see cref="IEncounter.Defeated"/> when it kills the NPC.
     /// </param>
-    GmAction? FoeAction(AdventureFoe foe, Language language, string? name = null) => null;
+    /// <param name="surprise">Who the fight catches off guard (<see cref="AdventureProgress.FightSurprise"/>); null: nobody.</param>
+    GmAction? FoeAction(AdventureFoe foe, Language language, string? name = null, Surprised? surprise = null) => null;
 }
 
 /// <summary>A saved character, as listed when starting a game.</summary>
