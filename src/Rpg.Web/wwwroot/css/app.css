@@ -117,11 +117,13 @@ body {
     .app-header h1 {
         margin: 0;
         font-size: 1.4rem;
+        letter-spacing: 0.08em;
     }
 
-.app-subtitle {
-    opacity: 0.8;
-}
+        .app-header h1 a {
+            color: inherit;
+            text-decoration: none;
+        }
 
 /* Warning banner: a model role is not configured or cannot be reached (MainLayout, LlmStatusService). */
 .llm-banner {
@@ -952,3 +954,44 @@ a.button {
     padding: 0.4rem 0.6rem;
     border-radius: 0.2rem;
 }
+
+/* Introduction page (Pages/About.razor). */
+.about {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    line-height: 1.55;
+}
+
+    .about h1 {
+        margin: 0;
+        font-size: 1.8rem;
+        letter-spacing: 0.08em;
+    }
+
+    .about .acronym {
+        margin: 0.2rem 0 0;
+        color: var(--muted);
+    }
+
+    .about .acronym b {
+        color: var(--accent);
+    }
+
+    .about .lead {
+        font-size: 1.1rem;
+    }
+
+    .about ol, .about ul {
+        padding-left: 1.4rem;
+    }
+
+    .about li {
+        margin: 0.3rem 0;
+    }
+
+    .about code {
+        background: var(--bg);
+        padding: 0.05rem 0.3rem;
+        border-radius: 0.2rem;
+    }

@@ -6,7 +6,7 @@
 @using Microsoft.AspNetCore.SignalR
 @using Microsoft.AspNetCore.SignalR.Client
 
-<PageTitle>RPG Solo — @(_state?.Title ?? GameId)</PageTitle>
+<PageTitle>ORACLE — @(_state?.Title ?? GameId)</PageTitle>
 
 <div class="play">
     <section class="panel story">
@@ -24,7 +24,7 @@
                         : T($"{adventure.Title} — scène {adventure.Scene}/{adventure.SceneCount}", $"{adventure.Title} — scene {adventure.Scene}/{adventure.SceneCount}"))
                 </span>
             }
-            <a class="back" href="">@T("← Parties", "← Games")</a>
+            <a class="back" href="games">@T("← Parties", "← Games")</a>
         </header>
 
         <div class="story-log" id="story-log">

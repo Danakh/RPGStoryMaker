@@ -1,0 +1,164 @@
+@page "/about"
+@inherits LocalizedComponent
+
+<PageTitle>ORACLE — @T("Présentation", "About")</PageTitle>
+
+<div class="about">
+    <section class="panel">
+        <h1>ORACLE</h1>
+        <p class="acronym"><b>O</b>pen <b>R</b>oleplaying <b>A</b>I, <b>C</b>ampaign &amp; <b>L</b>ore <b>E</b>ngine</p>
+        @if (Fr)
+        {
+            <p class="lead">
+                Un jeu de rôle en solo où une intelligence artificielle tient le rôle de maître du jeu,
+                sans jamais tricher avec les règles.
+            </p>
+        }
+        else
+        {
+            <p class="lead">
+                A solo roleplaying game where an artificial intelligence plays the game master,
+                without ever bending the rules.
+            </p>
+        }
+    </section>
+
+    <section class="panel">
+        <h2>@T("Le principe : le moteur arbitre, l’IA raconte", "The idea: the engine arbitrates, the AI narrates")</h2>
+        @if (Fr)
+        {
+            <p>
+                ORACLE mêle la liberté d’une partie menée par un modèle de langage (LLM) et le respect strict des règles du jeu.
+                Le maître du jeu décrit les lieux, fait parler les personnages et réagit à tout ce que vous tentez.
+                Mais il ne calcule rien lui-même : jets de dés, tests, combats, sorts, points de vie, objets, expérience
+                et montée de niveau sont résolus par un moteur de règles déterministe.
+            </p>
+            <ul>
+                <li>Le MJ <em>demande</em> un test ou un combat ; le moteur vérifie que c’est permis, lance les dés et lui donne le résultat à raconter.</li>
+                <li>Les combats se jouent au tour par tour, avec les vraies capacités de votre personnage.</li>
+                <li>Le monde garde la mémoire de la partie : lieux visités, personnages rencontrés, ce qu’ils savent, quêtes et faits marquants.</li>
+            </ul>
+            <p>
+                Système de règles disponible pour l’instant : le <strong>SRD 5.2.1</strong> (compatible 5E, licence CC-BY-4.0),
+                avec les 12 classes jusqu’au niveau 5. Le jeu est prévu pour accueillir d’autres systèmes plus tard.
+            </p>
+        }
+        else
+        {
+            <p>
+                ORACLE combines the freedom of a game run by a language model (LLM) with strict respect for the rules.
+                The game master describes places, voices characters and reacts to whatever you attempt.
+                But it computes nothing itself: dice rolls, checks, fights, spells, Hit Points, items, experience
+                and leveling up are resolved by a deterministic rules engine.
+            </p>
+            <ul>
+                <li>The GM <em>asks</em> for a check or a fight; the engine checks it is allowed, rolls the dice and hands back the result to narrate.</li>
+                <li>Fights are played turn by turn, with your character’s actual abilities.</li>
+                <li>The world remembers the game: places visited, characters met, what they know, quests and notable facts.</li>
+            </ul>
+            <p>
+                Rule system available for now: the <strong>SRD 5.2.1</strong> (5E compatible, CC-BY-4.0 license),
+                with the 12 classes up to level 5. The game is designed to welcome other systems later.
+            </p>
+        }
+    </section>
+
+    <section class="panel">
+        <h2>@T("Créer ses mondes, campagnes et aventures", "Create your own worlds, campaigns and adventures")</h2>
+        @if (Fr)
+        {
+            <p>
+                Au-delà des aventures fournies, vous pouvez écrire les vôtres sans connaître le format technique,
+                avec une IA grand public comme <strong>ChatGPT</strong> ou <strong>Claude</strong> :
+            </p>
+            <ol>
+                <li>Sur la page <a href="content">Créer</a>, choisissez le type de contenu (monde, campagne ou aventure) et décrivez votre idée.</li>
+                <li>ORACLE prépare des instructions complètes : copiez-les et collez-les dans le chatbot de votre choix.</li>
+                <li>Collez sa réponse dans ORACLE : elle est vérifiée (règles, créatures, cohérence). En cas d’erreur, un message de correction est prêt à renvoyer au chatbot.</li>
+            </ol>
+            <p>
+                Vous pouvez aussi demander des modifications d’un contenu existant (« ajoute cinq villages à cette région »),
+                l’éditer dans un formulaire, ou l’exporter pour le partager. Vos créations apparaissent dans la
+                <a href="library">Bibliothèque</a> et au lancement d’une nouvelle partie.
+            </p>
+        }
+        else
+        {
+            <p>
+                Beyond the adventures provided, you can write your own without knowing the technical format,
+                with a mainstream AI such as <strong>ChatGPT</strong> or <strong>Claude</strong>:
+            </p>
+            <ol>
+                <li>On the <a href="content">Create</a> page, pick the kind of content (world, campaign or adventure) and describe your idea.</li>
+                <li>ORACLE prepares complete instructions: copy them and paste them into the chatbot of your choice.</li>
+                <li>Paste its answer back into ORACLE: it is checked (rules, creatures, consistency). If something is wrong, a correction message is ready to send back to the chatbot.</li>
+            </ol>
+            <p>
+                You can also ask for changes to existing content (“add five villages to this region”),
+                edit it in a form, or export it to share it. Your creations show up in the
+                <a href="library">Library</a> and when starting a new game.
+            </p>
+        }
+    </section>
+
+    <section class="panel">
+        <h2>@T("Pour jouer : apportez votre modèle d’IA", "To play: bring your own AI model")</h2>
+        @if (Fr)
+        {
+            <p>
+                ORACLE ne fournit pas de modèle de langage : c’est à vous de lui en indiquer un, dans les
+                <a href="tools">Outils</a>. Deux possibilités :
+            </p>
+            <h3>Un modèle local, par exemple avec LM Studio</h3>
+            <p>Gratuit et privé : tout reste sur votre ordinateur, mais il faut une carte graphique correcte.</p>
+            <ol>
+                <li>Installez <a href="https://lmstudio.ai" target="_blank" rel="noopener">LM Studio</a> et téléchargez-y un modèle (par exemple <code>qwen3-14b</code>).</li>
+                <li>Démarrez son serveur local (onglet Développeur, ou <code>lms server start</code>) et chargez le modèle.</li>
+                <li>Dans les <a href="tools">Outils</a>, choisissez le préréglage <strong>LM Studio</strong> (adresse <code>http://localhost:1234/v1</code>), puis le modèle, et testez la connexion.</li>
+            </ol>
+            <p class="muted">Ollama, llama.cpp ou tout serveur compatible OpenAI fonctionnent de la même façon.</p>
+            <h3>Un modèle en ligne, par exemple Claude</h3>
+            <p>Aucun matériel particulier, et des modèles plus puissants : la qualité de la narration s’en ressent.</p>
+            <ul>
+                <li><strong>Anthropic (API)</strong> : créez une clé sur la <a href="https://console.anthropic.com" target="_blank" rel="noopener">console Anthropic</a> (facturation à l’usage) et collez-la dans les Outils.</li>
+                <li><strong>Claude Code</strong> : si vous avez un abonnement Claude, installez Claude Code et connectez-vous ; ORACLE l’utilise directement, sans clé.</li>
+            </ul>
+            <p class="muted">Les autres services compatibles OpenAI (OpenAI, OpenRouter…) s’utilisent avec leur adresse et leur clé.</p>
+        }
+        else
+        {
+            <p>
+                ORACLE does not ship a language model: you tell it which one to use, in the
+                <a href="tools">Tools</a>. Two options:
+            </p>
+            <h3>A local model, for example with LM Studio</h3>
+            <p>Free and private: everything stays on your computer, but it needs a decent graphics card.</p>
+            <ol>
+                <li>Install <a href="https://lmstudio.ai" target="_blank" rel="noopener">LM Studio</a> and download a model in it (for example <code>qwen3-14b</code>).</li>
+                <li>Start its local server (Developer tab, or <code>lms server start</code>) and load the model.</li>
+                <li>In the <a href="tools">Tools</a>, pick the <strong>LM Studio</strong> preset (address <code>http://localhost:1234/v1</code>), then the model, and test the connection.</li>
+            </ol>
+            <p class="muted">Ollama, llama.cpp or any OpenAI-compatible server work the same way.</p>
+            <h3>An online model, for example Claude</h3>
+            <p>No special hardware, and stronger models: the storytelling shows it.</p>
+            <ul>
+                <li><strong>Anthropic (API)</strong>: create a key in the <a href="https://console.anthropic.com" target="_blank" rel="noopener">Anthropic console</a> (pay as you go) and paste it in the Tools.</li>
+                <li><strong>Claude Code</strong>: if you have a Claude subscription, install Claude Code and log in; ORACLE uses it directly, no key needed.</li>
+            </ul>
+            <p class="muted">Other OpenAI-compatible services (OpenAI, OpenRouter…) are used with their address and key.</p>
+        }
+    </section>
+
+    <section class="panel">
+        <h2>@T("C’est parti", "Let’s go")</h2>
+        <ol>
+            <li>@T("Configurez votre modèle dans les ", "Set up your model in the ")<a href="tools">@T("Outils", "Tools")</a>.</li>
+            <li>@T("Créez un personnage, puis lancez une partie depuis la page ", "Create a character, then start a game from the ")<a href="games">@T("Parties", "Games")</a>@T(".", " page.")</li>
+            <li>@T("Choisissez une aventure écrite, une campagne, ou laissez le MJ improviser.", "Pick a written adventure, a campaign, or let the GM improvise.")</li>
+        </ol>
+    </section>
+</div>
+
+@code {
+    private bool Fr => L.Current == Language.French;
+}

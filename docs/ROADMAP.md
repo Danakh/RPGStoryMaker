@@ -1,4 +1,4 @@
-# Feuille de route — JdR solo sur les règles SRD 5e
+# Feuille de route — ORACLE, JdR solo sur les règles SRD 5e
 
 Jeu de rôle solo, jouable dans le navigateur et testable en ligne de commande. Un LLM tient le rôle de MJ ; un **moteur de règles déterministe** (SRD 5.2.1, CC-BY-4.0) arbitre tout le reste. Pas d'autres joueurs (ni humains ni IA) pour l'instant. **Bilingue français / anglais** avec les termes officiels de chaque version du SRD.
 

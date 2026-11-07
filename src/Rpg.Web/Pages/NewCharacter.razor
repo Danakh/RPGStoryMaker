@@ -3,13 +3,13 @@
 @inject ApiClient Api
 @inject NavigationManager Navigation
 
-<PageTitle>RPG Solo — @T("Nouveau personnage", "New character")</PageTitle>
+<PageTitle>ORACLE — @T("Nouveau personnage", "New character")</PageTitle>
 
 <div class="play">
     <section class="panel creation">
         <header class="story-header">
             <h2>@T("Nouveau personnage", "New character")</h2>
-            <a class="back" href="">@T("← Parties", "← Games")</a>
+            <a class="back" href="games">@T("← Parties", "← Games")</a>
         </header>
 
         @if (_step is null)
@@ -101,7 +101,7 @@
         try
         {
             var created = await Api.PostAsync<CharacterSummaryDto>(Url, new CreationRequest(_answers));
-            Navigation.NavigateTo($"?character={Uri.EscapeDataString(created.Id)}");
+            Navigation.NavigateTo($"games?character={Uri.EscapeDataString(created.Id)}");
         }
         catch (ApiException ex)
         {

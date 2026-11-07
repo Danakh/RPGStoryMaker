@@ -1,9 +1,9 @@
-@page "/"
+@page "/games"
 @inherits LocalizedComponent
 @inject ApiClient Api
 @inject NavigationManager Navigation
 
-<PageTitle>RPG Solo</PageTitle>
+<PageTitle>ORACLE</PageTitle>
 
 <div class="panels">
     <section class="panel">
@@ -27,6 +27,7 @@
         else if (_games.Count == 0)
         {
             <p class="muted">@T("Aucune partie pour l’instant.", "No game yet.")</p>
+            <p>@T("Première visite ? Lisez la ", "First visit? Read the ")<a href="about">@T("présentation d’ORACLE", "introduction to ORACLE")</a>.</p>
         }
         else
         {

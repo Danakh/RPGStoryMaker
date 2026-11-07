@@ -1,4 +1,4 @@
-# RPG Solo
+# ORACLE — Open Roleplaying AI, Campaign & Lore Engine
 
 Jeu de rôle solo dans le navigateur, en français et en anglais, prévu pour plusieurs systèmes de règles. Système disponible : SRD 5.2.1 (compatible 5E), voir [systems/Srd521](systems/Srd521/README.md) et [docs/RULE_SYSTEMS.md](docs/RULE_SYSTEMS.md). Un modèle de langage (local ou en ligne) tient le rôle de maître du jeu ; un moteur de règles se charge des jets, du combat et de la progression.
 

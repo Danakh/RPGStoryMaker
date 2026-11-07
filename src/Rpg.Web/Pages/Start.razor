@@ -1,0 +1,31 @@
+@page "/"
+@inject ApiClient Api
+@inject NavigationManager Navigation
+
+@* Default page: the games list when there is a game in progress, else the introduction. *@
+<PageTitle>ORACLE</PageTitle>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        var hasGames = false;
+        try
+        {
+            var systems = await Api.GetAsync<List<RuleSystemDto>>("api/systems");
+            foreach (var system in systems)
+            {
+                if ((await Api.GetAsync<List<GameSummaryDto>>($"api/systems/{system.Id}/games")).Count > 0)
+                {
+                    hasGames = true;
+                    break;
+                }
+            }
+        }
+        catch (ApiException)
+        {
+            // The games page shows the error.
+            hasGames = true;
+        }
+        Navigation.NavigateTo(hasGames ? "games" : "about", replace: true);
+    }
+}

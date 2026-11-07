@@ -3,7 +3,7 @@
 @inject ApiClient Api
 @inject IJSRuntime JS
 
-<PageTitle>RPG Solo — @T("Créer", "Create")</PageTitle>
+<PageTitle>ORACLE — @T("Créer", "Create")</PageTitle>
 
 <div class="panels">
     <section class="panel">
@@ -110,7 +110,7 @@
             @if (import.Saved)
             {
                 <p>✔ @T($"{KindName(import.Kind)} enregistré{E(import.Kind)} : {import.Title} ({import.Id}).", $"{KindName(import.Kind)} saved: {import.Title} ({import.Id}).")
-                    <a href="">@T("Commencer une partie", "Start a game")</a></p>
+                    <a href="games">@T("Commencer une partie", "Start a game")</a></p>
             }
             else if (import.Valid)
             {

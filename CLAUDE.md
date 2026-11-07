@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Solo tabletop RPG supporting **several rule systems** (currently one: SRD 5.2.1, CC-BY-4.0): an LLM acts as game master, a deterministic C# rules engine arbitrates everything else. Web UI for play, CLI for testing. **Bilingual product, French and English**; code identifiers, comments and developer-facing messages (logs, content validation, programming errors) in English.
+**ORACLE** (Open Roleplaying AI, Campaign & Lore Engine): solo tabletop RPG supporting **several rule systems** (currently one: SRD 5.2.1, CC-BY-4.0): an LLM acts as game master, a deterministic C# rules engine arbitrates everything else. Web UI for play, CLI for testing. **Bilingual product, French and English**; code identifiers, comments and developer-facing messages (logs, content validation, programming errors) in English.
 
 Roadmap, validated design decisions and phase checklist: **`docs/ROADMAP.md`** — keep its checkboxes up to date when completing work. Multi-system architecture and how to add a system: **`docs/RULE_SYSTEMS.md`**. The previous prototype (RPGStoryMaker) was replaced; it remains in git history (commit `e2c6e66`).
 
@@ -37,7 +37,7 @@ Roadmap, validated design decisions and phase checklist: **`docs/ROADMAP.md`** �
 | `src/Rpg.Cli` | Console app `rpg`: generic commands (`systems`, `roll`, `llm`, `play`, `author`, `mcp`), dispatches the rest to the selected system's module |
 | `src/Rpg.Mcp` | MCP servers (official `ModelContextProtocol` SDK). Content creation: `ContentTools` (`content_guide`, `list_content`, `get_content`, `validate_content`, `save_content` — player content only, no deletion) over `ContentAuthoring`/`SettingLibrary`; `ContentMcpServer.RunStdioAsync` (`rpg mcp`; nothing else may write to stdout) / `RunAsync(streams)`. Game world, read-only: `WorldTools` (`list_known`, `lookup_npc`, `lookup_location`, `find_route`, `search_facts`, and the past story behind the hierarchical memory: `search_story`, `read_chapter`; answers in the game's language, the save read on every call) / `WorldMcpServer` (`rpg mcp world <game>`). Tests: `tests/Rpg.Mcp.Tests`, JSON-RPC lines over pipes |
 | `src/Rpg.Server` | ASP.NET Core minimal API (`Endpoints.cs`), registers systems and their `IGameRules`, runs games (`GameHost`), hosts `Rpg.Web`; binds http://localhost:5000 |
-| `src/Rpg.Web` | Blazor WebAssembly client, same origin as the API (no CORS): games list / new game (`/`), play (`/play/{system}/{id}`), library (`/library`: worlds, campaigns, adventures), content (`/content`), tools (`/tools`: dice, LLM settings) |
+| `src/Rpg.Web` | Blazor WebAssembly client, same origin as the API (no CORS): `/` redirects to the games list when a game exists, else to the introduction (`/about`, `Pages/About.razor`); games list / new game (`/games`), play (`/play/{system}/{id}`), library (`/library`: worlds, campaigns, adventures), content (`/content`), tools (`/tools`: dice, LLM settings) |
 | `systems/Srd521/src/Rpg.Systems.Srd521` | SRD 5.2.1 rules + content + `Srd521System` |
 | `systems/Srd521/src/Rpg.Systems.Srd521.Cli` | SRD commands for the CLI (`Srd521CliModule`) |
 | `tests/*`, `systems/*/tests/*` | xUnit; no test may require a running model. `tests/Rpg.Server.Tests`: API end to end (`WebApplicationFactory`, scripted `IGameMasterModels`, temporary saves) |

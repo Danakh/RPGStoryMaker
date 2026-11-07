@@ -18,7 +18,7 @@ public static class ContentMcpServer
         var tools = new ContentTools(rules, systemSavesDirectory);
         var options = new McpServerOptions
         {
-            ServerInfo = new Implementation { Name = Name, Title = $"RPG Solo — {rules.Name.English}", Version = "1.0.0" },
+            ServerInfo = new Implementation { Name = Name, Title = $"ORACLE — {rules.Name.English}", Version = "1.0.0" },
             ServerInstructions =
                 $"Tools to write worlds, campaigns and adventures for a solo roleplaying game played with the {rules.Name.English} rules. " +
                 "Workflow: call content_guide first and follow it (one language per piece of content); use list_content and get_content " +
