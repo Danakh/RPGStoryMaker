@@ -230,12 +230,12 @@ public sealed class AnthropicProvider : ILlmProvider
     /// <summary>The SDK's errors as <see cref="LlmException"/>s for the player; null for errors that are not the API's.</summary>
     private static LlmException? Failure(Exception ex) => ex switch
     {
-        AnthropicUnauthorizedException => new LlmException("Clé API Anthropic refusée : vérifiez-la dans les réglages.", "Anthropic API key rejected: check it in the settings.", ex),
-        AnthropicRateLimitException => new LlmException("Limite d'usage de l'API Anthropic atteinte : réessayez dans un moment.", "Anthropic API rate limit reached: try again in a moment.", ex),
-        AnthropicNotFoundException => new LlmException("Modèle inconnu pour l'API Anthropic : vérifiez son nom.", "Model unknown to the Anthropic API: check its name.", ex),
-        Anthropic5xxException => new LlmException("L'API Anthropic est indisponible pour le moment.", "The Anthropic API is unavailable for now.", ex),
+        AnthropicUnauthorizedException => new LlmException("Clé API Anthropic refusée : vérifiez-la dans les réglages.", "Anthropic API key rejected: check it in the settings.", ex, LlmFailure.Unauthorized),
+        AnthropicRateLimitException => new LlmException("Limite d'usage de l'API Anthropic atteinte : réessayez dans un moment.", "Anthropic API rate limit reached: try again in a moment.", ex, LlmFailure.RateLimited),
+        AnthropicNotFoundException => new LlmException("Modèle inconnu pour l'API Anthropic : vérifiez son nom.", "Model unknown to the Anthropic API: check its name.", ex, LlmFailure.NotFound),
+        Anthropic5xxException => new LlmException("L'API Anthropic est indisponible pour le moment.", "The Anthropic API is unavailable for now.", ex, LlmFailure.Unavailable),
         AnthropicApiException api => new LlmException($"L'API Anthropic a refusé la requête : {api.Message}", $"The Anthropic API rejected the request: {api.Message}", ex),
-        AnthropicIOException => new LlmException("Impossible de joindre l'API Anthropic.", "Cannot reach the Anthropic API.", ex),
+        AnthropicIOException => new LlmException("Impossible de joindre l'API Anthropic.", "Cannot reach the Anthropic API.", ex, LlmFailure.Unreachable),
         AnthropicException => new LlmException($"Erreur de l'API Anthropic : {ex.Message}", $"Anthropic API error: {ex.Message}", ex),
         _ => null,
     };

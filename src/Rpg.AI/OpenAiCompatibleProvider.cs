@@ -111,11 +111,11 @@ public sealed class OpenAiCompatibleProvider : ILlmProvider
         }
         catch (HttpRequestException ex)
         {
-            throw new LlmException($"Impossible de joindre le serveur LLM ({_baseUrl}) : {ex.Message}", $"Cannot reach the LLM server ({_baseUrl}): {ex.Message}", ex);
+            throw new LlmException($"Impossible de joindre le serveur LLM ({_baseUrl}) : {ex.Message}", $"Cannot reach the LLM server ({_baseUrl}): {ex.Message}", ex, LlmFailure.Unreachable);
         }
         catch (TaskCanceledException ex) when (!cancellationToken.IsCancellationRequested)
         {
-            throw new LlmException($"Le serveur LLM ({_baseUrl}) n'a pas répondu dans le délai imparti.", $"The LLM server ({_baseUrl}) did not answer in time.", ex);
+            throw new LlmException($"Le serveur LLM ({_baseUrl}) n'a pas répondu dans le délai imparti.", $"The LLM server ({_baseUrl}) did not answer in time.", ex, LlmFailure.Timeout);
         }
 
         if (!response.IsSuccessStatusCode)
@@ -124,7 +124,15 @@ public sealed class OpenAiCompatibleProvider : ILlmProvider
             response.Dispose();
             throw new LlmException(
                 $"Le serveur LLM a répondu {(int)response.StatusCode} {response.ReasonPhrase} : {Truncate(error, 500)}",
-                $"The LLM server answered {(int)response.StatusCode} {response.ReasonPhrase}: {Truncate(error, 500)}");
+                $"The LLM server answered {(int)response.StatusCode} {response.ReasonPhrase}: {Truncate(error, 500)}",
+                failure: (int)response.StatusCode switch
+                {
+                    401 or 403 => LlmFailure.Unauthorized,
+                    404 => LlmFailure.NotFound,
+                    429 => LlmFailure.RateLimited,
+                    >= 500 => LlmFailure.Unavailable,
+                    _ => LlmFailure.Other,
+                });
         }
 
         return response;

@@ -57,10 +57,33 @@ public interface ILlmProvider
     Task<IReadOnlyList<string>> ListModelsAsync(CancellationToken cancellationToken = default);
 }
 
-public sealed class LlmException(LocalizedText text, Exception? innerException = null) : LocalizedException(text, innerException)
+/// <summary>What kind of failure an <see cref="LlmException"/> is, so callers can tell the player how to fix it.</summary>
+public enum LlmFailure
 {
-    public LlmException(string french, string english, Exception? innerException = null)
-        : this(new LocalizedText(french, english), innerException)
+    Other,
+    /// <summary>The server cannot be reached (refused connection, unknown host…).</summary>
+    Unreachable,
+    /// <summary>No answer in time.</summary>
+    Timeout,
+    /// <summary>API key missing or rejected (HTTP 401/403).</summary>
+    Unauthorized,
+    /// <summary>Unknown model or wrong URL (HTTP 404).</summary>
+    NotFound,
+    /// <summary>Usage limit reached (HTTP 429).</summary>
+    RateLimited,
+    /// <summary>The service is down (HTTP 5xx).</summary>
+    Unavailable,
+    /// <summary>The command (Claude Code) cannot be found or started.</summary>
+    CannotRun,
+}
+
+public sealed class LlmException(LocalizedText text, Exception? innerException = null, LlmFailure failure = LlmFailure.Other)
+    : LocalizedException(text, innerException)
+{
+    public LlmException(string french, string english, Exception? innerException = null, LlmFailure failure = LlmFailure.Other)
+        : this(new LocalizedText(french, english), innerException, failure)
     {
     }
+
+    public LlmFailure Failure { get; } = failure;
 }

@@ -130,7 +130,7 @@ public sealed class ClaudeCodeProvider : ILlmProvider
         }
         catch (Exception ex) when (ex is ProcessFailedException or System.ComponentModel.Win32Exception or InvalidOperationException)
         {
-            throw new LlmException($"Impossible de lancer Claude Code ({executable}) : {ex.Message}", $"Cannot run Claude Code ({executable}): {ex.Message}", ex);
+            throw new LlmException($"Impossible de lancer Claude Code ({executable}) : {ex.Message}", $"Cannot run Claude Code ({executable}): {ex.Message}", ex, LlmFailure.CannotRun);
         }
         return ModelAliases;
     }
@@ -171,7 +171,7 @@ public sealed class ClaudeCodeProvider : ILlmProvider
                     }
                     catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
                     {
-                        throw new LlmException("Claude Code n'a pas répondu dans le délai imparti.", "Claude Code did not answer in time.", ex);
+                        throw new LlmException("Claude Code n'a pas répondu dans le délai imparti.", "Claude Code did not answer in time.", ex, LlmFailure.Timeout);
                     }
                     catch (ProcessFailedException ex)
                     {
@@ -184,7 +184,7 @@ public sealed class ClaudeCodeProvider : ILlmProvider
                     }
                     catch (System.ComponentModel.Win32Exception ex)
                     {
-                        throw new LlmException($"Impossible de lancer Claude Code ({executable}) : {ex.Message}", $"Cannot run Claude Code ({executable}): {ex.Message}", ex);
+                        throw new LlmException($"Impossible de lancer Claude Code ({executable}) : {ex.Message}", $"Cannot run Claude Code ({executable}): {ex.Message}", ex, LlmFailure.CannotRun);
                     }
                     yield return line;
                 }
@@ -358,7 +358,7 @@ public sealed class ClaudeCodeProvider : ILlmProvider
         if (found is null)
             throw new LlmException(
                 $"Claude Code introuvable (« {command} ») : installez-le, ou indiquez le chemin de l'exécutable à la place de l'URL.",
-                $"Claude Code not found (\"{command}\"): install it, or give the executable's path instead of the URL.");
+                $"Claude Code not found (\"{command}\"): install it, or give the executable's path instead of the URL.", failure: LlmFailure.CannotRun);
 
         if (Path.GetExtension(found).ToLowerInvariant() is ".cmd" or ".bat")
         {
@@ -366,7 +366,7 @@ public sealed class ClaudeCodeProvider : ILlmProvider
             if (!File.Exists(executable))
                 throw new LlmException(
                     $"« {found} » est un script de lancement : indiquez le chemin de claude.exe à la place de l'URL.",
-                    $"\"{found}\" is a launcher script: give the path of claude.exe instead of the URL.");
+                    $"\"{found}\" is a launcher script: give the path of claude.exe instead of the URL.", failure: LlmFailure.CannotRun);
             found = executable;
         }
         return found;

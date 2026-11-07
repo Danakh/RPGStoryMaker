@@ -37,6 +37,11 @@ public static class Endpoints
         llm.MapPost("/settings", UpdateLlmSettings);
         llm.MapPost("/ping", PingLlm);
         llm.MapPost("/chat", ChatLlm);
+        // State of every model role (missing settings, connection), for the web client's warning banner.
+        llm.MapGet("/status", (LlmSettingsStore store, IHttpClientFactory httpClients, HttpContext context, CancellationToken ct) =>
+            LlmStatus.CheckAsync(store, httpClients, LanguageOf(context), ct));
+        // The same for settings typed in the Tools page and not saved yet: the banner follows the form.
+        llm.MapPost("/status", CheckLlmDraft);
 
         var games = api.MapGroup("/systems/{system}");
         games.MapGet("/characters", (string system, GameHost host, HttpContext context) =>
@@ -215,21 +220,31 @@ public static class Endpoints
             store.Update(role, null);
             return Results.Ok(ToView(store, role));
         }
+        var options = OptionsOf(update, store.Get(role), language, out var error);
+        if (options is null)
+            return Results.BadRequest(new ErrorResponse(error!));
+        store.Update(role, options);
+        return Results.Ok(ToView(store, role));
+    }
+
+    /// <summary>New settings of a role from the form, or null with the <paramref name="error"/> to show.</summary>
+    private static LlmProviderOptions? OptionsOf(LlmSettingsUpdate update, LlmProviderOptions current, Language language, out string? error)
+    {
+        error = null;
         if (!Enum.TryParse<LlmProviderKind>(update.Kind, ignoreCase: true, out var kind) || !Enum.IsDefined(kind))
-            return Results.BadRequest(new ErrorResponse(language.Pick(
-                $"Type de fournisseur LLM inconnu : {update.Kind}.", $"Unknown LLM provider kind: {update.Kind}.")));
-        if (kind == LlmProviderKind.ClaudeCode
+            error = language.Pick($"Type de fournisseur LLM inconnu : {update.Kind}.", $"Unknown LLM provider kind: {update.Kind}.");
+        else if (kind == LlmProviderKind.ClaudeCode
                 ? string.IsNullOrWhiteSpace(update.BaseUrl)
                 : !Uri.TryCreate(update.BaseUrl, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
-            return Results.BadRequest(new ErrorResponse(kind == LlmProviderKind.ClaudeCode
+            error = kind == LlmProviderKind.ClaudeCode
                 ? language.Pick("Indiquez la commande de Claude Code (« claude » ou le chemin de l’exécutable).", "Give the Claude Code command (\"claude\" or the executable's path).")
-                : language.Pick("L’URL du serveur LLM doit être une URL http(s) absolue.", "The LLM server URL must be an absolute http(s) URL.")));
-        if (update.TimeoutSeconds is < 5 or > 3600)
-            return Results.BadRequest(new ErrorResponse(language.Pick(
-                "Le délai doit être compris entre 5 et 3600 secondes.", "The timeout must be between 5 and 3600 seconds.")));
+                : language.Pick("L’URL du serveur LLM doit être une URL http(s) absolue.", "The LLM server URL must be an absolute http(s) URL.");
+        else if (update.TimeoutSeconds is < 5 or > 3600)
+            error = language.Pick("Le délai doit être compris entre 5 et 3600 secondes.", "The timeout must be between 5 and 3600 seconds.");
+        if (error is not null)
+            return null;
 
-        var current = store.Get(role);
-        store.Update(role, current with
+        return current with
         {
             Kind = kind,
             BaseUrl = update.BaseUrl.Trim(),
@@ -241,9 +256,21 @@ public static class Endpoints
                 var key => key.Trim(),
             },
             Timeout = TimeSpan.FromSeconds(update.TimeoutSeconds),
-        });
-        return Results.Ok(ToView(store, role));
+        };
     }
+
+    private static Task<IResult> CheckLlmDraft(LlmSettingsUpdate update, LlmSettingsStore store, IHttpClientFactory httpClients, HttpContext context, CancellationToken ct) =>
+        RunAsync(context, async () =>
+        {
+            var (role, language) = (RoleOf(context), LanguageOf(context));
+            var gameMaster = store.Get(ModelRole.GameMaster);
+            // A role switched to "use the GM's model" is checked with the GM's settings.
+            if (role != ModelRole.GameMaster && update.SameAsGameMaster)
+                return Results.Ok(await LlmStatus.CheckDraftAsync(gameMaster, null, gameMaster, role, httpClients, language, ct));
+            var saved = store.UsesGameMaster(role) ? null : store.Get(role);
+            var options = OptionsOf(update, store.Get(role), language, out var error);
+            return Results.Ok(await LlmStatus.CheckDraftAsync(options, error, saved, role, httpClients, language, ct));
+        });
 
     private static async Task<LlmPingResponse> PingLlm(LlmSettingsStore store, IHttpClientFactory httpClients, HttpContext context, CancellationToken ct)
     {

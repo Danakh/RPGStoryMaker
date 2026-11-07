@@ -35,6 +35,15 @@ public sealed record LlmSettingsUpdate(string BaseUrl, string Model, string? Api
 
 public sealed record LlmPingResponse(bool Ok, IReadOnlyList<string> Models, string? Error);
 
+/// <summary>Whether one model role can be used, for the web client's warning banner (<c>GET /api/llm/status</c>).</summary>
+/// <param name="Role">"gm", "summarizer" or "author".</param>
+/// <param name="SameAsGameMaster">The role uses the game master's settings: its state is the game master's.</param>
+/// <param name="Configured">False when a required setting is missing (model, API key, command).</param>
+/// <param name="Reachable">The server or command answered and offers the model.</param>
+/// <param name="Error">What is wrong, in the request's language; null when the role is usable.</param>
+/// <param name="Steps">What to do to fix it, in order (start the server, load the model, set the key…).</param>
+public sealed record LlmRoleStatusDto(string Role, bool SameAsGameMaster, bool Configured, bool Reachable, string? Error, IReadOnlyList<string> Steps);
+
 public sealed record LlmChatRequest(string Prompt, string? System = null);
 
 public sealed record LlmChatResponse(

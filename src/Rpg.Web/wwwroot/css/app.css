@@ -123,6 +123,47 @@ body {
     opacity: 0.8;
 }
 
+/* Warning banner: a model role is not configured or cannot be reached (MainLayout, LlmStatusService). */
+.llm-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+    padding: 0.7rem 1.5rem;
+    background: #fff3d6;
+    border-bottom: 1px solid #e3c27a;
+    color: #5c3b00;
+}
+
+    .llm-banner ul {
+        margin: 0.3rem 0 0;
+    }
+
+    .llm-banner > .llm-banner-text > ul {
+        list-style: none;
+        padding-left: 0;
+    }
+
+    .llm-banner-steps-title {
+        margin-top: 0.3rem;
+        font-weight: 600;
+    }
+
+    .llm-banner-steps {
+        margin: 0.2rem 0 0.4rem;
+        padding-left: 1.4rem;
+    }
+
+        .llm-banner-steps li {
+            margin: 0.15rem 0;
+        }
+
+    .llm-banner a.button {
+        background: var(--accent);
+        color: white;
+    }
+
 .app-main {
     padding: 1.5rem;
     max-width: 75rem;

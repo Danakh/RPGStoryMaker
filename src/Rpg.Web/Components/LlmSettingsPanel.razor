@@ -1,5 +1,6 @@
 @inherits LocalizedComponent
 @inject HttpClient Http
+@inject LlmStatusService LlmStatus
 
 <section class="panel">
     <h2>@(Role switch
@@ -39,13 +40,13 @@
         <label for="@(Role)-llm-url">@(IsClaudeCode
             ? T("Commande Claude Code (« claude » ou chemin de l’exécutable ; utilise votre connexion Claude Code)", "Claude Code command (\"claude\" or the executable's path; uses your Claude Code login)")
             : T("URL de l’API (compatible OpenAI)", "API URL (OpenAI-compatible)"))</label>
-        <input id="@(Role)-llm-url" @bind="_baseUrl" />
+        <input id="@(Role)-llm-url" @bind="_baseUrl" @bind:after="OnDraftChanged" />
     </div>
     <div class="field">
         <label for="@(Role)-llm-model">@T("Modèle", "Model")</label>
         @if (_models.Count > 0)
         {
-            <select id="@(Role)-llm-model" @bind="_model">
+            <select id="@(Role)-llm-model" @bind="_model" @bind:after="OnDraftChanged">
                 <option value="">@T("— choisir —", "— choose —")</option>
                 @foreach (var model in _models)
                 {
@@ -55,16 +56,16 @@
         }
         else
         {
-            <input id="@(Role)-llm-model" @bind="_model" placeholder="@T("ex. qwen3:14b", "e.g. qwen3:14b")" />
+            <input id="@(Role)-llm-model" @bind="_model" @bind:after="OnDraftChanged" placeholder="@T("ex. qwen3:14b", "e.g. qwen3:14b")" />
         }
     </div>
     <div class="field">
         <label for="@(Role)-llm-key">@T("Clé d’API", "API key") @(_hasApiKey ? T("(enregistrée, laisser vide pour la conserver)", "(saved, leave empty to keep it)") : T("(serveurs en ligne uniquement)", "(online servers only)"))</label>
-        <input id="@(Role)-llm-key" type="password" @bind="_apiKey" autocomplete="off" />
+        <input id="@(Role)-llm-key" type="password" @bind="_apiKey" @bind:after="OnDraftChanged" autocomplete="off" />
     </div>
     <div class="field">
         <label for="@(Role)-llm-timeout">@T("Délai max (secondes)", "Timeout (seconds)")</label>
-        <input id="@(Role)-llm-timeout" type="number" min="5" max="3600" @bind="_timeoutSeconds" />
+        <input id="@(Role)-llm-timeout" type="number" min="5" max="3600" @bind="_timeoutSeconds" @bind:after="OnDraftChanged" />
     </div>
     </fieldset>
     <div class="row">
@@ -104,6 +105,7 @@
 
     private List<LlmPresetDto> _presets = [];
     private List<string> _models = [];
+    private IDisposable? _tester;
     private string _baseUrl = "";
     private string _kind = "OpenAiCompatible";
     private bool IsClaudeCode => _kind == "ClaudeCode";
@@ -121,6 +123,7 @@
 
     protected override async Task OnInitializedAsync()
     {
+        _tester = LlmStatus.RegisterTester(TestFromBanner);
         try
         {
             _presets = await Http.GetFromJsonAsync<List<LlmPresetDto>>("api/llm/presets") ?? [];
@@ -154,6 +157,25 @@
             // "Custom": a server URL.
             _kind = "OpenAiCompatible";
         }
+        OnDraftChanged();
+    }
+
+    /// <summary>The banner at the top follows what is typed here, before it is saved.</summary>
+    private void OnDraftChanged() =>
+        _ = LlmStatus.CheckDraftAsync(Role, new LlmSettingsUpdate(_baseUrl, _model, string.IsNullOrEmpty(_apiKey) ? null : _apiKey, _timeoutSeconds, _sameAsGameMaster, _kind));
+
+    /// <summary>The banner's "Test connection" button does what this panel's does (save, then test).</summary>
+    private Task TestFromBanner() => InvokeAsync(async () =>
+    {
+        await PingAsync();
+        StateHasChanged();
+    });
+
+    protected override void OnDispose()
+    {
+        _tester?.Dispose();
+        // Leaving the page: the banner goes back to the saved settings.
+        LlmStatus.ClearDraft(Role);
     }
 
     private Task SaveAsync() => SaveAsync(string.IsNullOrEmpty(_apiKey) ? null : _apiKey);
@@ -174,6 +196,9 @@
                 Apply(settings);
             _apiKey = "";
             SetStatus(true, T("Paramètres enregistrés.", "Settings saved."));
+            // The banner at the top follows the new settings.
+            LlmStatus.ClearDraft(Role);
+            _ = LlmStatus.RefreshAsync();
         });
     }
 

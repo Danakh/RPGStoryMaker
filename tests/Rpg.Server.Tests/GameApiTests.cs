@@ -502,6 +502,39 @@ public sealed class GameApiTests : IDisposable
     }
 
     [Fact]
+    public async Task LlmStatus_ReportsMissingSettingsAndUnreachableServers()
+    {
+        const string settings = "api/llm/settings";
+        await Read<LlmSettingsView>(await _client.PostAsJsonAsync(settings, new LlmSettingsUpdate("http://127.0.0.1:1/v1", "", null, 300)));
+        // Nothing listens on port 1: the connection is refused at once.
+        await Read<LlmSettingsView>(await _client.PostAsJsonAsync($"{settings}?role=author", new LlmSettingsUpdate("http://127.0.0.1:1/v1", "qwen3-14b", null, 300)));
+
+        var status = await _client.GetFromJsonAsync<List<LlmRoleStatusDto>>("api/llm/status");
+
+        Assert.NotNull(status);
+        Assert.Equal(["gm", "summarizer", "author"], status.Select(s => s.Role));
+        var (gm, summarizer, author) = (status[0], status[1], status[2]);
+        Assert.Equal((false, false), (gm.Configured, gm.Reachable));
+        Assert.NotNull(gm.Error);
+        Assert.Equal((true, false, gm.Error), (summarizer.SameAsGameMaster, summarizer.Configured, summarizer.Error));
+        Assert.Equal((false, true, false), (author.SameAsGameMaster, author.Configured, author.Reachable));
+        Assert.NotNull(author.Error);
+        // Each problem comes with the steps to fix it, for the server in use, the last one being "Retry".
+        Assert.Contains(gm.Steps, s => s.Contains("Tester la connexion"));
+        Assert.Contains(author.Steps, s => s.Contains("Démarrez votre serveur LLM"));
+        Assert.All(status.Where(s => s.Error is not null), s => Assert.Contains("Tester la connexion", s.Steps[^1]));
+
+        // Settings typed in the Tools page are checked without being saved.
+        var draft = await Read<LlmRoleStatusDto>(await _client.PostAsJsonAsync("api/llm/status?role=gm", new LlmSettingsUpdate("http://127.0.0.1:1/v1", "qwen3-14b", null, 300)));
+        Assert.Equal(("gm", true, false), (draft.Role, draft.Configured, draft.Reachable));
+        Assert.Contains(draft.Steps, s => s.Contains("Démarrez votre serveur LLM"));
+        Assert.Equal("", (await _client.GetFromJsonAsync<LlmSettingsView>(settings))!.Model);
+        var invalid = await Read<LlmRoleStatusDto>(await _client.PostAsJsonAsync("api/llm/status?role=gm", new LlmSettingsUpdate("pas une url", "qwen3-14b", null, 300)));
+        Assert.Equal((false, false), (invalid.Configured, invalid.Reachable));
+        Assert.Contains("http(s)", invalid.Error);
+    }
+
+    [Fact]
     public void SettingsSavedBeforeRoles_AreReadAsTheGameMasters()
     {
         var file = Path.Combine(_saves, "legacy-llm-settings.json");

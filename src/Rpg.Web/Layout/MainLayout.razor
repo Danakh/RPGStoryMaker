@@ -2,6 +2,8 @@
 @implements IDisposable
 @inject UiLanguage L
 @inject HttpClient Http
+@inject LlmStatusService LlmStatus
+@inject NavigationManager Navigation
 
 <header class="app-header">
     <h1>RPG Solo</h1>
@@ -19,6 +21,42 @@
         }
     </span>
 </header>
+@if (LlmStatus.Problems.ToList() is { Count: > 0 } problems)
+{
+    <div class="llm-banner" role="alert">
+        <div class="llm-banner-text">
+            <strong>@L.T("Le modèle d’IA n’est pas prêt : les parties et la création de contenu ne fonctionneront pas.", "The AI model is not ready: games and content creation will not work.")</strong>
+            <ul>
+                @foreach (var problem in problems)
+                {
+                    <li>
+                        <b>@RoleName(problem.Role)</b> @(problem.Configured ? L.T("(connexion)", "(connection)") : L.T("(configuration)", "(settings)")) : @problem.Error
+                        @if (problem.Steps.Count > 0)
+                        {
+                            <div class="llm-banner-steps-title">@L.T("Pour corriger :", "To fix it:")</div>
+                            <ol class="llm-banner-steps">
+                                @foreach (var step in problem.Steps)
+                                {
+                                    <li>@step</li>
+                                }
+                            </ol>
+                        }
+                    </li>
+                }
+            </ul>
+        </div>
+        <div class="row">
+            <button class="secondary" @onclick="LlmStatus.TestAsync" disabled="@LlmStatus.Checking"
+                    title="@(OnToolsPage ? L.T("Enregistre et teste les réglages de chaque panneau, comme leur bouton « Tester la connexion »", "Saves and tests each panel's settings, like their \"Test connection\" button") : null)">
+                @(LlmStatus.Checking ? L.T("Test en cours…", "Testing…") : L.T("Tester la connexion", "Test connection"))
+            </button>
+            @if (!OnToolsPage)
+            {
+                <a class="button" href="tools">@L.T("Configurer les modèles", "Configure the models")</a>
+            }
+        </div>
+    </div>
+}
 <main class="app-main">
     @Body
 </main>
@@ -36,6 +74,9 @@
     protected override async Task OnInitializedAsync()
     {
         L.Changed += OnLanguageChanged;
+        LlmStatus.Changed += OnStatusChanged;
+        Navigation.LocationChanged += OnLocationChanged;
+        _ = LlmStatus.RefreshAsync();
         await LoadSystemsAsync();
     }
 
@@ -55,7 +96,27 @@
     {
         await LoadSystemsAsync();
         StateHasChanged();
+        // Error messages come from the server in the chosen language.
+        await LlmStatus.RefreshAsync();
     });
 
-    public void Dispose() => L.Changed -= OnLanguageChanged;
+    private bool OnToolsPage => Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].TrimEnd('/') == "tools";
+
+    private string RoleName(string role) => role switch
+    {
+        "summarizer" => L.T("Modèle des résumés", "Summary model"),
+        "author" => L.T("Modèle auteur", "Author model"),
+        _ => L.T("Modèle du MJ", "GM model"),
+    };
+
+    private void OnStatusChanged() => InvokeAsync(StateHasChanged);
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        L.Changed -= OnLanguageChanged;
+        LlmStatus.Changed -= OnStatusChanged;
+        Navigation.LocationChanged -= OnLocationChanged;
+    }
 }

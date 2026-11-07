@@ -19,5 +19,6 @@ language.InitializeFrom(CultureInfo.CurrentUICulture.Name);
 builder.Services.AddSingleton(http);
 builder.Services.AddSingleton(language);
 builder.Services.AddSingleton<ApiClient>();
+builder.Services.AddSingleton<LlmStatusService>();
 
 await builder.Build().RunAsync();
