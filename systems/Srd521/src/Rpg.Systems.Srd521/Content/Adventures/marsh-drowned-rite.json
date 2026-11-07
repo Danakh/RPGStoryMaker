@@ -1,5 +1,6 @@
 // Troisième aventure de la campagne « willow-vale-chronicles » : un personnage seul de niveau 3, 6 scènes (marais de la Vasière, au nord de Brumelac).
-// Rencontres (budget SRD au niveau 3 : Faible 150, Modérée 225, Élevée 400 PX) : 4 zombis 200, la garde de la passe (Hugo, 2 bandits, 3 loups) 225, Orvald (bandit), 2 squelettes et 2 zombis 225 ; toutes évitables.
+// Rencontres (budget SRD au niveau 3 : Faible 150, Modérée 225, Élevée 400 PX) : 5 zombis 250, la garde de la passe (Hugo, 4 bandits, 3 loups) 275, Orvald (bandit), 2 squelettes et 4 zombis 325 ; toutes évitables.
+// PX : environ 2 000 en tout avec les objectifs (award_xp), avec ou sans combats : le personnage finit au niveau 4 (2 700 PX).
 // Sœur Ysolde et le capitaine Roderic sont des PNJ du monde « willow-vale » ; les lieux (Pontvase, la Vasière, la passe des Hérons, le sanctuaire englouti) sont ceux du monde.
 // Hugo et Orvald sont nommés par les combats (« npc »).
 {
@@ -155,8 +156,8 @@
       ],
       "encounters": [],
       "rewards": {
-        "fr": "50 PX si le personnage accepte la quête. Potion de soins et lettre de Roderic selon le test.",
-        "en": "50 XP if the character accepts the quest. Potion of Healing and Roderic's letter depending on the check."
+        "fr": "100 PX si le personnage accepte la quête. Potion de soins et lettre de Roderic selon le test.",
+        "en": "100 XP if the character accepts the quest. Potion of Healing and Roderic's letter depending on the check."
       },
       "exits": [
         {
@@ -259,8 +260,8 @@
       ],
       "encounters": [],
       "rewards": {
-        "fr": "75 PX si le personnage gagne la confiance du hameau sans menace. La barque plate de Mère Tanguy est prêtée.",
-        "en": "75 XP if the character wins the hamlet's trust without threats. Mother Tanguy's flat-bottomed boat is lent."
+        "fr": "100 PX si le personnage gagne la confiance du hameau sans menace. La barque plate de Mère Tanguy est prêtée.",
+        "en": "100 XP if the character wins the hamlet's trust without threats. Mother Tanguy's flat-bottomed boat is lent."
       },
       "exits": [
         {
@@ -386,11 +387,11 @@
       "encounters": [
         {
           "description": {
-            "fr": "Quatre zombis sortent de l'eau en traînant des algues. Ils ne quittent pas l'eau.",
-            "en": "Four zombies rise from the water, trailing weeds. They do not leave the water."
+            "fr": "Cinq zombis sortent de l'eau en traînant des algues. Ils ne quittent pas l'eau.",
+            "en": "Five zombies rise from the water, trailing weeds. They do not leave the water."
           },
           "foes": [
-            {"creature": "zombie", "count": 4, "distance": "near"}
+            {"creature": "zombie", "count": 5, "distance": "near"}
           ],
           "name": {
             "fr": "Les noyés de la roselière",
@@ -399,8 +400,8 @@
         }
       ],
       "rewards": {
-        "fr": "Noyés évités : 75 PX. Un combat gagné donne déjà ses PX.",
-        "en": "Drowned avoided: 75 XP. A fight won already gives its XP."
+        "fr": "Noyés évités : 200 PX (award_xp). Un combat gagné donne déjà ses PX. Passe des Hérons atteinte à travers la Vasière : 100 PX (award_xp).",
+        "en": "Drowned avoided: 200 XP (award_xp). A fight won already gives its XP. Heron Pass reached across the Mudflats: 100 XP (award_xp)."
       },
       "exits": [
         {
@@ -423,8 +424,8 @@
         "en": "Get past the cult's watch, by trickery, persuasion or force."
       },
       "notes": {
-        "fr": "Sur un îlot de saules, un camp de sectateurs en capes vertes : Hugo Tanguy et deux fidèles montent la garde, avec une meute de trois chiens de marais (loups). Une planche glissante mène à la porte des roseaux qui descend vers le sanctuaire. Les sectateurs craignent surtout d'être découverts avant le rite. Hugo hésite, il est le maillon faible. Le personnage peut convaincre Hugo de le guider, se faire passer pour un nouvel adepte, intimider les guetteurs, les contourner ou les combattre. Si Hugo est tué, le combat le nomme. Budget du combat : 25 + 50 + 150 = 225 PX, Modérée.",
-        "en": "On an islet of willows, a camp of cultists in green cloaks: Hugo Tanguy and two faithful stand guard, with a pack of three marsh dogs (wolves). A slippery plank leads to the reed door that goes down to the shrine. Above all, the cultists fear being discovered before the rite. Hugo hesitates; he is the weak link. The character can convince Hugo to guide them, pass as a new follower, intimidate the lookouts, sneak around them or fight them. If Hugo is killed, the fight names him. Fight budget: 25 + 50 + 150 = 225 XP, Moderate."
+        "fr": "Sur un îlot de saules, un camp de sectateurs en capes vertes : Hugo Tanguy et quatre fidèles montent la garde, avec une meute de trois chiens de marais (loups). Une planche glissante mène à la porte des roseaux qui descend vers le sanctuaire. Les sectateurs craignent surtout d'être découverts avant le rite. Hugo hésite, il est le maillon faible. Le personnage peut convaincre Hugo de le guider, se faire passer pour un nouvel adepte, intimider les guetteurs, les contourner ou les combattre. Si Hugo est tué, le combat le nomme. Budget du combat : 25 + 100 + 150 = 275 PX, Élevée.",
+        "en": "On an islet of willows, a camp of cultists in green cloaks: Hugo Tanguy and four faithful stand guard, with a pack of three marsh dogs (wolves). A slippery plank leads to the reed door that goes down to the shrine. Above all, the cultists fear being discovered before the rite. Hugo hesitates; he is the weak link. The character can convince Hugo to guide them, pass as a new follower, intimidate the lookouts, sneak around them or fight them. If Hugo is killed, the fight names him. Fight budget: 25 + 100 + 150 = 275 XP, High."
       },
       "place": "heron-pass",
       "npcs": ["hugo"],
@@ -527,12 +528,12 @@
       "encounters": [
         {
           "description": {
-            "fr": "Hugo et deux sectateurs montent la garde, avec trois chiens de marais. Si Hugo tombe, il implore la pitié.",
-            "en": "Hugo and two cultists stand guard, with three marsh dogs. If Hugo falls, he begs for mercy."
+            "fr": "Hugo et quatre sectateurs montent la garde, avec trois chiens de marais. Si Hugo tombe, il implore la pitié.",
+            "en": "Hugo and four cultists stand guard, with three marsh dogs. If Hugo falls, he begs for mercy."
           },
           "foes": [
             {"creature": "bandit", "count": 1, "distance": "near", "npc": "hugo"},
-            {"creature": "bandit", "count": 2, "distance": "near"},
+            {"creature": "bandit", "count": 4, "distance": "near"},
             {"creature": "wolf", "count": 3, "distance": "near"}
           ],
           "name": {
@@ -542,8 +543,8 @@
         }
       ],
       "rewards": {
-        "fr": "Camp passé sans combat : 100 PX. Un combat gagné donne déjà ses PX. Sur les corps : 10 pa et une clé de la cave du sanctuaire.",
-        "en": "Camp passed without a fight: 100 XP. A fight won already gives its XP. On the bodies: 10 SP and a key to the shrine's cellar."
+        "fr": "Camp passé sans combat : 275 PX (award_xp). Un combat gagné donne déjà ses PX. Hugo ramené à la raison ou capturé vivant : 100 PX (award_xp). Sur les corps : 10 pa et une clé de la cave du sanctuaire.",
+        "en": "Camp passed without a fight: 275 XP (award_xp). A fight won already gives its XP. Hugo brought to his senses or captured alive: 100 XP (award_xp). On the bodies: 10 SP and a key to the shrine's cellar."
       },
       "exits": [
         {
@@ -566,8 +567,8 @@
         "en": "Free the missing, stop Orvald's rite and put the silver chalice back on the altar."
       },
       "notes": {
-        "fr": "Une nef basse à moitié inondée, aux piliers gravés d'épis ; l'eau monte à la taille. La cave, derrière une grille, contient les captifs (trois adultes et l'enfant vivants). Orvald, deux fidèles et deux squelettes gardiens sont dans la salle de l'autel. Orvald est un fanatique exalté, prêt à se battre jusqu'au bout, mais il peut encore être raisonné : il rendra le calice s'il comprend que l'Archiviste l'a trompé et que les noyés ne rendront aucun mort. S'il perd, il tente de fuir avec le calice. Sans combat : libérer les captifs en silence puis convaincre Orvald. Sur lui, une lettre scellée signée seulement « l'Archiviste » est un indice vers la suite. Budget du combat : Orvald (un érudit, pas un guerrier : bandit), les deux squelettes gardiens et deux noyés relevés par le rite (zombis) = 225 PX, Modérée. Les deux fidèles s'enfuient par les roseaux dès que le combat éclate.",
-        "en": "A low, half-flooded nave with pillars carved with ears of wheat; the water is waist-deep. The cellar, behind a grate, holds the captives (three adults and the child, alive). Orvald, two faithful and two guardian skeletons are in the altar room. Orvald is an exalted fanatic, ready to fight to the end, but he can still be reasoned with: he will give back the chalice if he understands that the Archivist deceived him and that the drowned will give back no dead. If he loses, he tries to flee with the chalice. Without a fight: free the captives silently, then convince Orvald. On him, a sealed letter signed only \"the Archivist\" is a clue toward the sequel. Fight budget: Orvald (a scholar, not a warrior: bandit), the two guardian skeletons and two drowned raised by the rite (zombies) = 225 XP, Moderate. The two faithful flee through the reeds as soon as the fight breaks out."
+        "fr": "Une nef basse à moitié inondée, aux piliers gravés d'épis ; l'eau monte à la taille. La cave, derrière une grille, contient les captifs (trois adultes et l'enfant vivants). Orvald, deux fidèles et deux squelettes gardiens sont dans la salle de l'autel. Orvald est un fanatique exalté, prêt à se battre jusqu'au bout, mais il peut encore être raisonné : il rendra le calice s'il comprend que l'Archiviste l'a trompé et que les noyés ne rendront aucun mort. S'il perd, il tente de fuir avec le calice. Sans combat : libérer les captifs en silence puis convaincre Orvald. Sur lui, une lettre scellée signée seulement « l'Archiviste » est un indice vers la suite. Budget du combat : Orvald (un érudit, pas un guerrier : bandit), les deux squelettes gardiens et quatre noyés relevés par le rite (zombis) = 325 PX, Élevée. Les deux fidèles s'enfuient par les roseaux dès que le combat éclate.",
+        "en": "A low, half-flooded nave with pillars carved with ears of wheat; the water is waist-deep. The cellar, behind a grate, holds the captives (three adults and the child, alive). Orvald, two faithful and two guardian skeletons are in the altar room. Orvald is an exalted fanatic, ready to fight to the end, but he can still be reasoned with: he will give back the chalice if he understands that the Archivist deceived him and that the drowned will give back no dead. If he loses, he tries to flee with the chalice. Without a fight: free the captives silently, then convince Orvald. On him, a sealed letter signed only \"the Archivist\" is a clue toward the sequel. Fight budget: Orvald (a scholar, not a warrior: bandit), the two guardian skeletons and four drowned raised by the rite (zombies) = 325 XP, High. The two faithful flee through the reeds as soon as the fight breaks out."
       },
       "place": "sunken-shrine",
       "npcs": ["orvald"],
@@ -672,13 +673,13 @@
       "encounters": [
         {
           "description": {
-            "fr": "Orvald, fanatique exalté, défend le rite avec les deux squelettes gardiens et deux noyés relevés. Si Orvald tombe, les morts n'obéissent plus qu'à moitié.",
-            "en": "Orvald, an exalted fanatic, defends the rite with the two guardian skeletons and two risen drowned. If Orvald falls, the dead only half obey."
+            "fr": "Orvald, fanatique exalté, défend le rite avec les deux squelettes gardiens et quatre noyés relevés. Si Orvald tombe, les morts n'obéissent plus qu'à moitié.",
+            "en": "Orvald, an exalted fanatic, defends the rite with the two guardian skeletons and four risen drowned. If Orvald falls, the dead only half obey."
           },
           "foes": [
             {"creature": "bandit", "count": 1, "distance": "near", "npc": "orvald"},
             {"creature": "skeleton", "count": 2, "distance": "near"},
-            {"creature": "zombie", "count": 2, "distance": "far"}
+            {"creature": "zombie", "count": 4, "distance": "far"}
           ],
           "name": {
             "fr": "Les gardiens du sanctuaire",
@@ -687,8 +688,8 @@
         }
       ],
       "rewards": {
-        "fr": "Rite stoppé et captifs libérés : 300 PX. Orvald vaincu ou convaincu rend le calice d'argent. Les coffres de la secte contiennent 40 po et une potion de soins.",
-        "en": "Rite stopped and captives freed: 300 XP. Orvald, defeated or convinced, gives back the silver chalice. The cult's chests hold 40 GP and a Potion of Healing."
+        "fr": "Rite stoppé et captifs libérés : 400 PX (award_xp). Orvald convaincu sans combat : 325 PX (award_xp) ; un combat gagné donne déjà ses PX. Orvald vaincu ou convaincu rend le calice d'argent. Les coffres de la secte contiennent 40 po et une potion de soins.",
+        "en": "Rite stopped and captives freed: 400 XP (award_xp). Orvald convinced without a fight: 325 XP (award_xp); a fight won already gives its XP. Orvald, defeated or convinced, gives back the silver chalice. The cult's chests hold 40 GP and a Potion of Healing."
       },
       "exits": [
         {
@@ -720,8 +721,8 @@
       "clues": [],
       "encounters": [],
       "rewards": {
-        "fr": "Quête accomplie : 150 PX. Récompense de la garde de Brumelac : 100 po. Ysolde offre un Repos long au temple.",
-        "en": "Quest completed: 150 XP. Reward from the Mistmere Watch: 100 GP. Ysolde offers a Long Rest at the temple."
+        "fr": "Quête accomplie : 350 PX (award_xp). Récompense de la garde de Brumelac : 100 po. Ysolde offre un Repos long au temple.",
+        "en": "Quest completed: 350 XP (award_xp). Reward from the Mistmere Watch: 100 GP. Ysolde offers a Long Rest at the temple."
       },
       "exits": []
     }

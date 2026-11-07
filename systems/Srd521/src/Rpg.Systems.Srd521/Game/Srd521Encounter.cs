@@ -401,6 +401,12 @@ public sealed class Srd521Encounter : IEncounter
         return string.Join("\n", lines);
     });
 
+    /// <summary>After a defeat the character survived: the enemies still standing, one group each (name, wounds).</summary>
+    public JsonElement? Survivors => Fight.Outcome == CombatOutcome.Defeat && !Fight.Player.Dead
+        && Fight.Enemies.Where(e => !e.Dead && e.HitPoints > 0 && e.Monster is not null).ToList() is { Count: > 0 } standing
+        ? JsonSerializer.SerializeToElement(standing.Select(e => new EnemyGroup(e.Monster!.Id, 1, CombatRange.Near, e.Npc, e.HitPoints)).ToList(), CharacterSheetJson.Options)
+        : null;
+
     public IReadOnlyList<string> Defeated => IsOver ? [.. Fight.Enemies.Where(e => e.Dead && e.Npc is not null).Select(e => e.Npc!).Distinct()] : [];
 
     private string OutcomeName(Language l) => Fight.Outcome switch

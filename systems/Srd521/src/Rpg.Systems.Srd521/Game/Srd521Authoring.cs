@@ -37,7 +37,7 @@ internal static class Srd521Authoring
               jet de sauvegarde : {"{"} "type": "request_save", "ability": "<caractéristique>", "dc": 5 à 30, "against": "aucun" ou un état, "mode": "normal" {"}"}
               Compétences : {skills}. Caractéristique seule : {alone}. Caractéristiques : {abilities}. États : {conditions}.
               DD : très facile 5, facile 10, moyen 15, difficile 20, très difficile 25, presque impossible 30 (au niveau 1, reste entre 10 et 15).
-            - Récompenses : PX (300 PX font passer au niveau 2), monnaie en po, pa, pc ; objets de l'équipement du SRD ou objets propres à l'histoire.
+            - Récompenses : PX (seuils cumulés : 300 PX pour le niveau 2, 900 le 3, 2 700 le 4, 6 500 le 5) ; une aventure fait gagner un niveau à un personnage seul : combats + award_xp pour chaque objectif atteint, aussi sans combattre (un combat évité rapporte autant que gagné), et une bonne part à la conclusion. Monnaie en po, pa, pc ; objets de l'équipement du SRD ou objets propres à l'histoire.
             """,
             $"""
             System: SRD 5.2.1 (roleplaying game rules under the CC-BY-4.0 license). Use its official English terms.
@@ -49,7 +49,7 @@ internal static class Srd521Authoring
               saving throw: {"{"} "type": "request_save", "ability": "<ability>", "dc": 5 to 30, "against": "none" or a condition, "mode": "normal" {"}"}
               Skills: {skills}. Ability alone: {alone}. Abilities: {abilities}. Conditions: {conditions}.
               DC: very easy 5, easy 10, medium 15, hard 20, very hard 25, nearly impossible 30 (at level 1, stay between 10 and 15).
-            - Rewards: XP (300 XP reach level 2), coins in GP, SP, CP; SRD equipment or story items.
+            - Rewards: XP (cumulative thresholds: 300 XP for level 2, 900 for 3, 2,700 for 4, 6,500 for 5); an adventure makes a lone character gain one level: fights + award_xp for each goal reached, also without fighting (a fight avoided is worth as much as one won), and a good share at the conclusion. Coins in GP, SP, CP; SRD equipment or story items.
             """);
     });
 }

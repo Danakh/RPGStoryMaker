@@ -68,6 +68,27 @@ public sealed class Srd521GameRules : IGameRules
             : GmAction.Create(StartCombat, new { monster, count = 1, distance, surprise = surprised, name, planned = PlannedFight });
     }
 
+    /// <summary>
+    /// A start_combat of the GM against <paramref name="creature"/> without a name: one foe of the group is the NPC
+    /// <paramref name="name"/> (engine-only "name" parameter), the others stay a group of their own.
+    /// </summary>
+    public IReadOnlyList<GmAction>? NameFoe(GmAction action, string creature, string name)
+    {
+        if (action.Type != StartCombat || action.GetText("name") is not null
+            || action.GetText("monster") is not { } monster || Encounters.FindMonster(Catalog, monster)?.Id != creature
+            || action.GetInt("count") is not (>= 1 and var count))
+            return null;
+        GmAction With(int number, string? npc)
+        {
+            var arguments = System.Text.Json.Nodes.JsonNode.Parse(action.Arguments.GetRawText())!.AsObject();
+            arguments["count"] = number;
+            if (npc is not null)
+                arguments["name"] = npc;
+            return new GmAction(StartCombat, System.Text.Json.JsonSerializer.SerializeToElement(arguments));
+        }
+        return count == 1 ? [With(1, name)] : [With(1, name), With(count - 1, null)];
+    }
+
     /// <summary>Value of the engine-only "planned" parameter of start_combat.</summary>
     internal const string PlannedFight = "adventure";
 

@@ -832,6 +832,27 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         return new Srd521Encounter(this, Fight.Start(catalog, Sheet, actions.Select(EnemyGroup).ToList(), random, surprise, Ambient));
     }
 
+    /// <summary>
+    /// Just after a lost fight: when the GM's new fight is against a creature among the <paramref name="survivors"/>, it is the
+    /// same fight going on — the survivors come back with their wounds (and names), and the GM's groups of those creatures
+    /// are dropped (other creatures join them).
+    /// </summary>
+    public IEncounter StartEncounter(IReadOnlyList<GmAction> actions, IRandomSource random, JsonElement? survivors)
+    {
+        var standing = survivors?.Deserialize<List<EnemyGroup>>(CharacterSheetJson.Options) ?? [];
+        var groups = actions.Select(EnemyGroup).ToList();
+        if (standing.Count == 0 || !groups.Any(g => standing.Any(s => s.MonsterId == g.MonsterId)))
+            return StartEncounter(actions, random);
+        if (actions.Any(a => a.Type != StartCombat || Validate(a) is not null))
+            throw new ArgumentException("Encounters start from valid start_combat actions.", nameof(actions));
+        var resumed = standing.Select(s => s with { Range = groups.FirstOrDefault(g => g.MonsterId == s.MonsterId)?.Range ?? s.Range })
+            .Concat(groups.Where(g => standing.All(s => s.MonsterId != g.MonsterId))).ToList();
+        var intro = LocalizedText.Create(l => l.Pick("Le combat reprend contre les survivants : ", "The fight resumes against the survivors: ")
+            + string.Join(", ", standing.Select(s => $"{s.Name ?? catalog.Monsters[s.MonsterId].Name[l]} ({s.HitPoints}/{catalog.Monsters[s.MonsterId].HitPoints} {l.Pick("PV", "HP")})")) + ".");
+        var surprise = actions.Select(SurpriseOf).FirstOrDefault(s => s != FightSurprise.None);
+        return new Srd521Encounter(this, Fight.Start(catalog, Sheet, resumed, random, surprise, Ambient, intro));
+    }
+
     public IEncounter LoadEncounter(JsonElement state, IRandomSource random) =>
         new Srd521Encounter(this, Fight.Restore(catalog, Srd521Encounter.Load(state), random));
 

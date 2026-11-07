@@ -91,6 +91,14 @@ public interface IGameRules
     /// </param>
     /// <param name="surprise">Who the fight catches off guard (<see cref="AdventureProgress.FightSurprise"/>); null: nobody.</param>
     GmAction? FoeAction(AdventureFoe foe, Language language, string? name = null, Surprised? surprise = null) => null;
+
+    /// <summary>
+    /// A fight emitted by the GM (e.g. start_combat) against <paramref name="creature"/>, the creature of an NPC who is here:
+    /// the actions that start it with one of those foes being that NPC (named <paramref name="name"/>, as with
+    /// <see cref="FoeAction"/>, so that its death is recorded). Null when <paramref name="action"/> is not such a fight or
+    /// already names its foes.
+    /// </summary>
+    IReadOnlyList<GmAction>? NameFoe(GmAction action, string creature, string name) => null;
 }
 
 /// <summary>A saved character, as listed when starting a game.</summary>
@@ -164,6 +172,14 @@ public interface IPlayerCharacter
     /// </summary>
     IEncounter StartEncounter(IReadOnlyList<GmAction> actions, IRandomSource random) =>
         throw new NotSupportedException("This rule system has no encounters.");
+
+    /// <summary>
+    /// Like <see cref="StartEncounter(IReadOnlyList{GmAction}, IRandomSource)"/>, just after an encounter the character lost:
+    /// <paramref name="survivors"/> (<see cref="IEncounter.Survivors"/>) are the foes still standing, which the system may
+    /// bring back into the new encounter instead of fresh foes. Null: a fresh encounter.
+    /// </summary>
+    IEncounter StartEncounter(IReadOnlyList<GmAction> actions, IRandomSource random, JsonElement? survivors) =>
+        StartEncounter(actions, random);
 
     /// <summary>Restores an encounter saved with <see cref="IEncounter.Save"/>.</summary>
     IEncounter LoadEncounter(JsonElement state, IRandomSource random) =>
@@ -240,6 +256,13 @@ public interface IEncounter
     /// the engine records their death in the world.
     /// </summary>
     IReadOnlyList<string> Defeated => [];
+
+    /// <summary>
+    /// Once the encounter is over, when the character lost it and is still alive: the foes left standing (with their wounds),
+    /// in the system's own format. A fight the GM starts again in the same scene and place resumes against them
+    /// (<see cref="IPlayerCharacter.StartEncounter(IReadOnlyList{GmAction}, IRandomSource, JsonElement?)"/>). Null otherwise.
+    /// </summary>
+    JsonElement? Survivors => null;
 
     /// <summary>Serialized state, stored in the game save while the encounter goes on.</summary>
     JsonElement Save();

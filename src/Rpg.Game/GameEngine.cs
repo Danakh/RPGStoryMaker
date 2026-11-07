@@ -397,9 +397,13 @@ public sealed class GameEngine
     {
         var report = Encounter!.Report;
         RecordDeaths(Encounter.Defeated);
+        var survivors = Encounter.Survivors;
         Encounter = null;
         Log(new EncounterEnded(report));
         Sync();
+        Session.LostEncounter = survivors is { } standing && !Character.IsDead
+            ? new LostEncounter(Session.Story.CurrentChapter.Number, Scene.Number, Session.World.CurrentLocationId, standing)
+            : null;
         if (Character.IsDead)
         {
             await NarrateDeathAsync(outputs, report[Language], cancellationToken);
@@ -411,6 +415,60 @@ public sealed class GameEngine
             over += AdventureActions.ExitsAfterFights(Adventure, progress, Language);
         Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, over));
         await GmStepAsync(outputs, 0, cancellationToken);
+    }
+
+    /// <summary>
+    /// The GM's fights against the creature of a hostile, living NPC who is here (a world NPC at the current place, or an
+    /// NPC foe of the current adventure scene), when no other such NPC has that creature: one foe of the fight is that NPC
+    /// (<see cref="IGameRules.NameFoe"/>), so that the fight shows it and its death is recorded.
+    /// </summary>
+    private IReadOnlyList<GmAction> NameFoes(IReadOnlyList<GmAction> actions)
+    {
+        if (actions.Count == 0)
+            return actions;
+        var candidates = HostileNpcsHere().GroupBy(c => c.Creature).Where(g => g.Count() == 1).Select(g => g.Single()).ToList();
+        if (candidates.Count == 0)
+            return actions;
+        var named = new HashSet<string>();
+        var result = new List<GmAction>();
+        foreach (var action in actions)
+        {
+            var match = candidates.Where(c => !named.Contains(c.Name))
+                .Select(c => (c.Name, Actions: _rules.NameFoe(action, c.Creature, c.Name)))
+                .FirstOrDefault(m => m.Actions is not null);
+            if (match.Actions is null)
+            {
+                result.Add(action);
+                continue;
+            }
+            named.Add(match.Name);
+            result.AddRange(match.Actions);
+        }
+        return result;
+    }
+
+    /// <summary>Hostile living NPCs with a creature of the rule system who are here (see <see cref="NameFoes"/>).</summary>
+    private IEnumerable<(string Creature, string Name)> HostileNpcsHere()
+    {
+        var world = Session.World;
+        static bool Hostile(World.Npc npc) => npc.Status == World.NpcStatus.Alive && !npc.Following && npc.Attitude == World.NpcAttitude.Hostile;
+        var found = world.Npcs.Where(n => n.Creature is not null && n.LocationId == world.CurrentLocationId && world.CurrentLocationId is not null && Hostile(n))
+            .Select(n => (Creature: n.Creature!, n.Name)).ToList();
+        if (Adventure is not null && Session.Adventure is { } progress && Adventure.FindScene(progress.SceneId) is { } scene)
+        {
+            foreach (var foe in scene.Encounters.SelectMany(e => e.Foes).Where(f => f.Npc is not null))
+            {
+                var source = Adventure.FindNpc(foe.Npc!);
+                if (source is null)
+                    continue;
+                var name = source.Name[Language];
+                var state = world.Npcs.FirstOrDefault(n => n.SourceId == source.Id) ?? world.FindNpc(name);
+                bool hostile = state is null ? source.Attitude == World.NpcAttitude.Hostile : Hostile(state);
+                if (hostile && !found.Any(f => World.WorldState.SameName(f.Name, state?.Name ?? name)))
+                    found.Add((foe.Creature, state?.Name ?? name));
+            }
+        }
+        return found;
     }
 
     /// <summary>The NPCs the encounter killed (foes of a planned fight that are NPCs) are dead in the world.</summary>
@@ -480,6 +538,8 @@ public sealed class GameEngine
                 progress.Used.Add(fightKey!);
             }
         }
+        // A fight the GM starts against the creature of a hostile NPC who is here: that foe is the NPC.
+        response = response with { Actions = NameFoes(response.Actions) };
         // The answer's outputs are gathered first: the narration is kept only if the answer requests no roll and starts no
         // encounter (see below), and it must come before the action notes.
         var answerOutputs = new TurnOutputs(null);
@@ -620,7 +680,11 @@ public sealed class GameEngine
 
             var descriptions = encounter.Select(e => e.Description).ToList();
             outputs.AddRange(descriptions.Select(d => new GameOutput(GameOutputKind.Note, d)));
-            Encounter = Character.StartEncounter(encounter.Select(e => e.Action).ToList(), _random);
+            // Just after a lost fight, in the same scene and place, the foes left standing come back.
+            var survivors = Session.LostEncounter is { } lost && lost.Chapter == Session.Story.CurrentChapter.Number
+                && lost.Scene == Scene.Number && lost.LocationId == Session.World.CurrentLocationId ? lost.Survivors : (JsonElement?)null;
+            Session.LostEncounter = null;
+            Encounter = Character.StartEncounter(encounter.Select(e => e.Action).ToList(), _random, survivors);
             // Where a planned check left the character, and whom it surprised, only hold for the fight that follows it.
             if (Session.Adventure is not null)
             {

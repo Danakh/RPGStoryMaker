@@ -99,7 +99,8 @@ public sealed class WorldState
     {
         if (Npcs.FirstOrDefault(n => SameName(n.Name, name)) is { } npc)
             return npc;
-        var words = NameWords(name).Where(w => w.Length >= 3).ToList();
+        // Short words ("le", "de") are dropped, numbers are kept: "Bandit (3)" is not "Bandit (2)".
+        var words = NameWords(name).Where(w => w.Length >= 3 || w.All(char.IsAsciiDigit)).ToList();
         if (words.Count == 0)
             return null;
         var candidates = Npcs.Where(n => NameWords(n.Name).ToHashSet(StringComparer.Ordinal) is var own && words.All(own.Contains)).Take(2).ToList();

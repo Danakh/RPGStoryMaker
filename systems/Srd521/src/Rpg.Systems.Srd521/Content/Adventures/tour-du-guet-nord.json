@@ -1,6 +1,8 @@
 // Quatrième aventure de la campagne « willow-vale-chronicles » : un personnage seul de niveau 4, 7 scènes (la tour de guet des collines du nord).
 // Trois voies pour entrer dans la tour (négociation, infiltration par la citerne, assaut) ; Vrikka est nommée par les combats (« npc »).
 // Pell est un PNJ du monde « willow-vale » ; la tour, sa grande salle et sa cave sont des lieux du monde. L'aventure introduit la lettre de « l'Archiviste », reprise par « harvest-requiem ».
+// Rencontres (budget SRD au niveau 4 : Faible 250, Modérée 375, Élevée 500 PX) : patrouille 475, porte 500, marché rompu 375, alerte à la cave 350, assaut 475.
+// PX : environ 3 700 à 3 900 en tout avec les objectifs (award_xp), par la parole ou par les armes : le personnage finit au niveau 5 (6 500 PX).
 {
   "id": "tour-du-guet-nord",
   "title": {
@@ -138,8 +140,8 @@
       ],
       "encounters": [],
       "rewards": {
-        "fr": "Avance de 30 po de la bourse de Pell si le personnage promet de le ramener.",
-        "en": "An advance of 30 GP from Pell's purse if the character promises to bring him back."
+        "fr": "Avance de 30 po de la bourse de Pell si le personnage promet de le ramener. Mission acceptée : 200 PX (award_xp).",
+        "en": "An advance of 30 GP from Pell's purse if the character promises to bring him back. Mission accepted: 200 XP (award_xp)."
       },
       "exits": [
         {
@@ -255,8 +257,8 @@
         }
       ],
       "rewards": {
-        "fr": "Patrouille évitée ou apaisée sans combat : 100 PX.",
-        "en": "Patrol avoided or calmed without a fight: 100 XP."
+        "fr": "Patrouille évitée ou apaisée sans combat : 450 PX (award_xp). Un combat gagné donne déjà ses PX. Piste de Pell retrouvée (patrouille interrogée ou traces suivies jusqu'à la tour) : 150 PX (award_xp).",
+        "en": "Patrol avoided or calmed without a fight: 450 XP (award_xp). A fight won already gives its XP. Pell's trail found (patrol questioned or tracks followed to the tower): 150 XP (award_xp)."
       },
       "exits": [
         {
@@ -352,8 +354,8 @@
         }
       ],
       "rewards": {
-        "fr": "Aucune.",
-        "en": "None."
+        "fr": "Porte passée sans combat (ogre trompé, soudoyé ou contourné) : 450 PX (award_xp). Un combat gagné donne déjà ses PX. Entrée dans la tour : 150 PX (award_xp).",
+        "en": "Gate passed without a fight (ogre fooled, bribed or avoided): 450 XP (award_xp). A fight won already gives its XP. Way into the tower: 150 XP (award_xp)."
       },
       "exits": [
         {
@@ -504,8 +506,8 @@
         }
       ],
       "rewards": {
-        "fr": "Pell libéré par la parole : 300 PX. Une promesse tenue peut apaiser les gobelins.",
-        "en": "Pell freed by talking: 300 XP. A promise kept can appease the goblins."
+        "fr": "Pell libéré : 600 PX (award_xp), même après un combat ; par la seule parole, 400 PX de plus. Une promesse tenue peut apaiser les gobelins.",
+        "en": "Pell freed: 600 XP (award_xp), even after a fight; by talking alone, 400 more XP. A promise kept can appease the goblins."
       },
       "exits": [
         {
@@ -535,8 +537,8 @@
         "en": "Reach the cellar and free Pell without alerting the tower."
       },
       "notes": {
-        "fr": "La citerne est une cuve de pierre sèche, grille rouillée à l'ouest ouvrant sur un couloir bas jusqu'à la cave. Deux combattants gobelins y jouent aux osselets ; Pell est enfermé dans une cage de bois. La clé est à la ceinture d'un des gardes ; les gobelins sont distraits par un chant au-dessus. On peut les endormir par la ruse, les neutraliser en silence, ou forcer la cage. Si l'alerte est donnée, deux gnolls mercenaires descendent l'escalier, et Vrikka suit.",
-        "en": "The cistern is a dry stone tank, with a rusty grate to the west opening onto a low corridor to the cellar. Two goblin warriors play knucklebones there; Pell is locked in a wooden cage. The key hangs from one guard's belt; the goblins are distracted by singing upstairs. They can be lulled by trickery, silently taken out, or the cage can be forced. If the alarm is raised, two gnoll mercenaries come down the stairs, and Vrikka follows."
+        "fr": "La citerne est une cuve de pierre sèche, grille rouillée à l'ouest ouvrant sur un couloir bas jusqu'à la cave. Trois combattants gobelins y jouent aux osselets ; Pell est enfermé dans une cage de bois. La clé est à la ceinture d'un des gardes ; les gobelins sont distraits par un chant au-dessus. On peut les endormir par la ruse, les neutraliser en silence, ou forcer la cage. Si l'alerte est donnée, deux gnolls mercenaires descendent l'escalier, et Vrikka suit.",
+        "en": "The cistern is a dry stone tank, with a rusty grate to the west opening onto a low corridor to the cellar. Three goblin warriors play knucklebones there; Pell is locked in a wooden cage. The key hangs from one guard's belt; the goblins are distracted by singing upstairs. They can be lulled by trickery, silently taken out, or the cage can be forced. If the alarm is raised, two gnoll mercenaries come down the stairs, and Vrikka follows."
       },
       "place": "watchtower-cellar",
       "npcs": ["pell"],
@@ -631,11 +633,11 @@
       "encounters": [
         {
           "description": {
-            "fr": "Deux combattants gobelins sur place, puis deux gnolls mercenaires qui arrivent par l'escalier.",
-            "en": "Two goblin warriors on the spot, then two gnoll mercenaries coming down the stairs."
+            "fr": "Trois combattants gobelins sur place, puis deux gnolls mercenaires qui arrivent par l'escalier.",
+            "en": "Three goblin warriors on the spot, then two gnoll mercenaries coming down the stairs."
           },
           "foes": [
-            {"creature": "goblin-warrior", "count": 2, "distance": "near"},
+            {"creature": "goblin-warrior", "count": 3, "distance": "near"},
             {"creature": "gnoll-warrior", "count": 2, "distance": "far"}
           ],
           "name": {
@@ -645,8 +647,8 @@
         }
       ],
       "rewards": {
-        "fr": "Pell libéré sans alerte : 300 PX.",
-        "en": "Pell freed without an alarm: 300 XP."
+        "fr": "Pell libéré : 600 PX (award_xp), même après un combat ; sans alerte, 400 PX de plus.",
+        "en": "Pell freed: 600 XP (award_xp), even after a fight; without an alarm, 400 more XP."
       },
       "exits": [
         {
@@ -747,8 +749,8 @@
         }
       ],
       "rewards": {
-        "fr": "Gobelins vaincus ou en fuite : PX du combat. Bourse de Pell et butin gobelin : environ 120 po.",
-        "en": "Goblins defeated or routed: the fight's XP. Pell's purse and the goblin loot: about 120 GP."
+        "fr": "Gobelins vaincus ou en fuite : PX du combat. Pell libéré : 600 PX (award_xp). Bourse de Pell et butin gobelin : environ 120 po.",
+        "en": "Goblins defeated or routed: the fight's XP. Pell freed: 600 XP (award_xp). Pell's purse and the goblin loot: about 120 GP."
       },
       "exits": [
         {
@@ -789,8 +791,8 @@
       ],
       "encounters": [],
       "rewards": {
-        "fr": "Quête « Faire revenir Pell » accomplie : 200 PX et 40 po de la reconnaissance de Pell. La lettre de l'Archiviste.",
-        "en": "Quest \"Bring Pell back\" completed: 200 XP and 40 GP from a grateful Pell. The Archivist's letter."
+        "fr": "Quête « Faire revenir Pell » accomplie : 1 300 PX (award_xp) et 40 po de la reconnaissance de Pell. La lettre de l'Archiviste.",
+        "en": "Quest \"Bring Pell back\" completed: 1,300 XP (award_xp) and 40 GP from a grateful Pell. The Archivist's letter."
       },
       "exits": []
     }

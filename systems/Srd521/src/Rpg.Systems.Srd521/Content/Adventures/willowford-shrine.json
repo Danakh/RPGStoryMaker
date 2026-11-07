@@ -1,5 +1,6 @@
 // Première aventure : un personnage seul de niveau 1, 5 scènes.
 // Rencontres (budget SRD au niveau 1 : Faible 50, Modérée 75, Élevée 100 PX) : loup 50, gobelins 75, rat géant 25, zombi 50.
+// PX : environ 500 en tout (325 sans la crypte) avec les objectifs (award_xp) : le personnage finit au niveau 2 (300 PX).
 // Pas de squelette : son arc court (+5, 1d6+3) tuait trop souvent un personnage de 8 à 10 PV.
 // Chaque combat peut être évité (ruse, discrétion, négociation, rituel) ; un Repos court est possible entre les scènes 3 et 4.
 {
@@ -90,7 +91,7 @@
         { "fr": "Tobie est parti sur la piste du grain volé, vers la colline du sanctuaire au nord.", "en": "Toby followed the trail of stolen grain, toward the shrine hill to the north." },
         { "fr": "Le sanctuaire de Mélisse a été scellé après une épidémie : les morts du hameau reposent dans sa crypte.", "en": "The shrine of Melissa was sealed after a plague: the hamlet's dead rest in its crypt." }
       ],
-      "rewards": { "fr": "Berthe promet 25 po au retour de Tobie (à donner seulement à la fin).", "en": "Bertha promises 25 GP for Toby's return (given only at the end)." },
+      "rewards": { "fr": "Berthe promet 25 po au retour de Tobie (à donner seulement à la fin). Enquête menée (Aldric a parlé ou les traces du moulin sont lues) : 25 PX (award_xp).", "en": "Bertha promises 25 GP for Toby's return (given only at the end). Investigation done (Aldric talked or the mill's tracks were read): 25 XP (award_xp)." },
       "exits": [
         { "scene": "forest", "when": { "fr": "Le personnage part vers la colline du sanctuaire.", "en": "The character heads for the shrine hill." } }
       ]
@@ -135,7 +136,7 @@
       "items": [
         { "id": "toby-sling", "name": { "fr": "Fronde de Tobie", "en": "Toby's Sling" }, "spot": { "fr": "dans les ronces, à mi-chemin", "en": "in the brambles, halfway up" } }
       ],
-      "rewards": { "fr": "Loup écarté sans combat : 50 PX (award_xp). Un combat gagné donne déjà ses PX.", "en": "Wolf driven off without a fight: 50 XP (award_xp). A won fight already grants its XP." },
+      "rewards": { "fr": "Loup écarté sans combat : 50 PX (award_xp). Un combat gagné donne déjà ses PX. Piste de Tobie retrouvée (piste suivie ou fronde trouvée) : 25 PX (award_xp).", "en": "Wolf driven off without a fight: 50 XP (award_xp). A won fight already grants its XP. Toby's trail found (trail followed or sling found): 25 XP (award_xp)." },
       "exits": [
         { "scene": "ruins", "when": { "fr": "Une fois le loup passé (écarté, évité ou vaincu), le personnage poursuit sa route vers le sommet de la colline.", "en": "Once past the wolf (driven off, avoided or defeated), the character goes on toward the hilltop." } }
       ]
@@ -180,8 +181,8 @@
         }
       ],
       "rewards": {
-        "fr": "Tobie libéré sans combat : 75 PX (award_xp). Le calice d'argent (give_item « Calice d'argent ») revient au personnage si Grisk le donne, fuit ou est vaincu. Les sacs de grain peuvent être rendus au moulin.",
-        "en": "Toby freed without a fight: 75 XP (award_xp). The silver chalice (give_item \"Silver Chalice\") goes to the character if Grisk hands it over, flees or is defeated. The grain sacks can be returned to the mill."
+        "fr": "Tobie libéré : 50 PX (award_xp), même après un combat ; sans combat, 75 PX de plus. Le calice d'argent (give_item « Calice d'argent ») revient au personnage si Grisk le donne, fuit ou est vaincu. Les sacs de grain peuvent être rendus au moulin.",
+        "en": "Toby freed: 50 XP (award_xp), even after a fight; without a fight, 75 more XP. The silver chalice (give_item \"Silver Chalice\") goes to the character if Grisk hands it over, flees or is defeated. The grain sacks can be returned to the mill."
       },
       "exits": [
         { "scene": "crypt", "when": { "fr": "Le personnage descend dans la crypte (pour tenir sa promesse ou rendre le calice).", "en": "The character goes down into the crypt (to keep their promise or return the chalice)." } },
@@ -236,8 +237,8 @@
         { "id": "wheat-holy-symbol", "name": { "fr": "Symbole sacré aux épis", "en": "Wheat Holy Symbol" }, "spot": { "fr": "sous l'autel", "en": "under the altar" }, "hidden": true }
       ],
       "rewards": {
-        "fr": "Calice replacé sur l'autel : 50 PX (award_xp) et leave_item du calice. Une créature évitée ou apaisée sans combat : ses PX avec award_xp (rat géant 25, zombi 50).",
-        "en": "Chalice back on the altar: 50 XP (award_xp) and leave_item of the chalice. A creature avoided or appeased without a fight: its XP with award_xp (giant rat 25, zombie 50)."
+        "fr": "Calice replacé sur l'autel, les morts apaisés : 100 PX (award_xp) et leave_item du calice. Une créature évitée ou apaisée sans combat : ses PX avec award_xp (rat géant 25, zombi 50).",
+        "en": "Chalice back on the altar, the dead laid to rest: 100 XP (award_xp) and leave_item of the chalice. A creature avoided or appeased without a fight: its XP with award_xp (giant rat 25, zombie 50)."
       },
       "exits": [
         { "scene": "return", "when": { "fr": "Le personnage quitte la crypte et redescend vers le hameau.", "en": "The character leaves the crypt and heads back down to the hamlet." } }
@@ -253,8 +254,8 @@
       },
       "npcs": ["bertha", "aldric", "wenna", "toby"],
       "rewards": {
-        "fr": "Tobie ramené : 25 po (give_money), quête « Retrouver Tobie » accomplie (update_quest) et 50 PX (award_xp).",
-        "en": "Toby brought back: 25 GP (give_money), quest \"Find Toby\" completed (update_quest) and 50 XP (award_xp)."
+        "fr": "Tobie ramené : 25 po (give_money), quête « Retrouver Tobie » accomplie (update_quest) et 100 PX (award_xp).",
+        "en": "Toby brought back: 25 GP (give_money), quest \"Find Toby\" completed (update_quest) and 100 XP (award_xp)."
       }
     }
   ]

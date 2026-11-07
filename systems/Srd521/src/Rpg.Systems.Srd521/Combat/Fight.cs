@@ -25,7 +25,8 @@ public enum CombatOutcome
 
 /// <summary>Enemies of an encounter: a monster of the catalog, how many, and how far from the player character they start.</summary>
 /// <param name="Name">Name of a nonplayer character of the story (one foe): shown instead of the monster's, see <see cref="Combatant.Npc"/>.</param>
-public sealed record EnemyGroup(string MonsterId, int Count = 1, CombatRange Range = CombatRange.Near, string? Name = null);
+/// <param name="HitPoints">Current Hit Points of each foe of the group (survivors of an earlier fight); null: full.</param>
+public sealed record EnemyGroup(string MonsterId, int Count = 1, CombatRange Range = CombatRange.Near, string? Name = null, int? HitPoints = null);
 
 /// <summary>Who is caught unawares by the start of a fight: Disadvantage on their Initiative roll.</summary>
 public enum FightSurprise
@@ -95,10 +96,10 @@ public sealed partial class Fight
 
     /// <summary>Creates the combatants, rolls initiative and plays the monsters acting before the player character.</summary>
     public static Fight Start(RulesCatalog catalog, CharacterSheet sheet, IEnumerable<EnemyGroup> enemies, IRandomSource random,
-        FightSurprise surprise = FightSurprise.None, LightLevel light = LightLevel.Bright)
+        FightSurprise surprise = FightSurprise.None, LightLevel light = LightLevel.Bright, LocalizedText? intro = null)
     {
         var combat = new Fight(catalog, sheet, random) { Light = light };
-        combat.Setup(enemies.ToList(), surprise);
+        combat.Setup(enemies.ToList(), surprise, intro);
         return combat;
     }
 
@@ -142,7 +143,7 @@ public sealed partial class Fight
         Light = Light,
     };
 
-    private void Setup(List<EnemyGroup> groups, FightSurprise surprise)
+    private void Setup(List<EnemyGroup> groups, FightSurprise surprise, LocalizedText? intro)
     {
         if (groups.Count == 0 || groups.Sum(g => g.Count) == 0)
             throw new LocalizedException("Un combat demande au moins un adversaire.", "A fight needs at least one enemy.");
@@ -176,7 +177,7 @@ public sealed partial class Fight
                 var enemy = new Combatant(several ? $"{monster.Id}-{number}" : monster.Id, name, CombatSide.Enemy, monster)
                 {
                     Npc = group.Name,
-                    HitPoints = monster.HitPoints,
+                    HitPoints = Math.Clamp(group.HitPoints ?? monster.HitPoints, 1, monster.HitPoints),
                     MaxHitPoints = monster.HitPoints,
                     ArmorClass = monster.ArmorClass,
                     InitiativeModifier = monster.Initiative,
@@ -188,6 +189,8 @@ public sealed partial class Fight
         }
         Enemies = enemies;
 
+        if (intro is not null)
+            Say(intro);
         SayLighting();
 
         // Initiative: a Dexterity check, with Disadvantage for the surprised. Ties: higher modifier first, then the player

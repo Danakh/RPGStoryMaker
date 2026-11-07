@@ -28,6 +28,18 @@ public class NpcMemoryTests
         Assert.Equal("Pell le colporteur", Assert.Single(world.Npcs, n => n.Id == "pell").Name);
     }
 
+    /// <summary>Numbered NPCs ("Bandit (2)", "Bandit (3)") are different people: numbers are not dropped like short words.</summary>
+    [Fact]
+    public void ANumberInTheName_TellsNpcsApart()
+    {
+        var world = new WorldState();
+        world.Npcs.Add(new Npc { Id = "bandit-2", Name = "Bandit (2)", Description = "x" });
+
+        Assert.Null(world.FindNpc("Bandit (3)"));
+        Assert.Equal("bandit-2", world.FindNpc("Bandit 2")?.Id);
+        Assert.Equal("bandit-2", world.FindNpc("Bandit")?.Id);
+    }
+
     private const string WorldJson = """
         {
           "id": "vale",

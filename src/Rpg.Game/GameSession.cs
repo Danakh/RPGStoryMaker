@@ -12,6 +12,9 @@ namespace Rpg.Game;
 /// <summary>A roll requested by the GM, waiting for the player's confirmation.</summary>
 public sealed record PendingRoll(GmAction Action, LocalizedText Description);
 
+/// <summary>Foes left standing by a lost encounter (<see cref="IEncounter.Survivors"/>), where and when it was lost.</summary>
+public sealed record LostEncounter(int Chapter, int Scene, string? LocationId, JsonElement Survivors);
+
 /// <summary>Everything persisted about a game. Serialized as one JSON file by <see cref="GameRepository"/>.</summary>
 public sealed class GameSession
 {
@@ -37,6 +40,12 @@ public sealed class GameSession
 
     /// <summary>Encounter in progress (a fight), in the rule system's own format (<see cref="IEncounter.Save"/>); null otherwise.</summary>
     public JsonElement? Encounter { get; set; }
+
+    /// <summary>
+    /// The foes left standing by an encounter the character lost and survived (<see cref="IEncounter.Survivors"/>): a fight
+    /// started again in the same scene and place resumes against them. Null otherwise.
+    /// </summary>
+    public LostEncounter? LostEncounter { get; set; }
 
     /// <summary>
     /// Written adventure followed by the GM (<see cref="IGameRules.Adventures"/>); null for free play. Replaced by the next

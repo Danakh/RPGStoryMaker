@@ -605,3 +605,102 @@ public class RestDecisionTests
         Assert.Equal(13, after.CurrentHitPoints);
     }
 }
+
+/// <summary>Fights the GM starts by hand: against an NPC who is here, and again after a lost fight.</summary>
+public class ImprovisedFightTests
+{
+    private static readonly Srd521GameRules Rules = Srd521GameRules.Instance;
+
+    /// <summary>Answers in order, the last one repeated.</summary>
+    private sealed class QueueGm(params string[] answers) : ILlmProvider
+    {
+        private int _calls;
+
+        public Task<LlmResponse> CompleteAsync(LlmRequest request, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new LlmResponse(answers[Math.Min(_calls++, answers.Length - 1)], "stop", null));
+
+        public IAsyncEnumerable<string> StreamAsync(LlmRequest request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<string>> ListModelsAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<string>>([]);
+    }
+
+    /// <summary>
+    /// Once the Greywood fight is used, the GM starts a fight against "Garde" by hand: one of them is Varek (the Guard of the
+    /// scene's fight, hostile), the other one stays a nameless guard.
+    /// </summary>
+    [Fact]
+    public async Task AFightAgainstTheCreatureOfAHostileNpcHere_NamesTheNpc()
+    {
+        var library = new Rpg.Game.Settings.SettingLibrary(Rules, Path.Combine(Path.GetTempPath(), "rpg-no-saves-" + Guid.NewGuid().ToString("N")));
+        var (setting, adventure) = library.Setup(null, "willow-vale-chronicles", "mistmere-relics");
+        var scene = adventure!.FindScene("greywood")!;
+        var session = GameSession.Create("varek", "Varek", Rules, Rules.CreateCharacter(Combat.FightTests.Thorin()), Language.French, 3, adventure: adventure, setting: setting);
+        session.Adventure!.SceneId = scene.Id;
+        session.Adventure.Visited.Add(scene.Id);
+        session.Adventure.Used.Add(Rpg.Game.Adventures.AdventureProgress.FightKey(scene.Id, 0));
+        var gm = new QueueGm(System.Text.Json.JsonSerializer.Serialize(new
+        {
+            scene = scene.Title.French, check = "aucun", fight = "aucun", narration = "…",
+            actions = new object[] { new { type = "start_combat", monster = "Garde", count = 2, distance = "proche", surprise = "aucune" } },
+        }));
+        var engine = new GameEngine(session, Rules, gm, options: new GameEngineOptions { NarrateEncounterHighlights = false });
+
+        var outcome = await engine.PlayAsync("J'attaque les pilleurs.");
+
+        Assert.Contains(outcome.Outputs, o => o.Text.French == "Combat : Varek, Garde (proche (9 m))");
+        var enemies = ((Srd521Encounter)engine.Encounter!).Fight.Enemies;
+        Assert.Equal(2, enemies.Count);
+        Assert.Single(enemies, e => e.Npc == "Varek");
+    }
+
+    [Fact]
+    public void NameFoe_OnlyNamesAnUnnamedFightAgainstThatCreature()
+    {
+        var fight = Rpg.Game.Rules.GmAction.Create("start_combat", new { monster = "Garde", count = 1, distance = "proche", surprise = "aucune" });
+
+        var named = Assert.Single(Rules.NameFoe(fight, "guard", "Varek")!);
+        Assert.Equal("Varek", named.GetText("name"));
+        Assert.Equal("Garde", named.GetText("monster"));
+        Assert.Null(Rules.NameFoe(fight, "bandit", "Varek"));
+        Assert.Null(Rules.NameFoe(named, "guard", "Hugo"));
+        Assert.Null(Rules.NameFoe(Rpg.Game.Rules.GmAction.Create("award_xp", new { amount = 10, reason = "x" }), "guard", "Varek"));
+    }
+
+    /// <summary>
+    /// A 1-HP Fighter loses against two goblins and wakes up; the GM starts a fight against a goblin again in the same scene:
+    /// the survivors of the first fight come back with their wounds instead of a fresh goblin.
+    /// </summary>
+    [Fact]
+    public async Task AFightStartedAgainAfterADefeat_ResumesAgainstTheSurvivors()
+    {
+        for (ulong seed = 1; seed <= 80; seed++)
+        {
+            var sheet = Combat.FightTests.Thorin() with { CurrentHitPoints = 1 };
+            var session = GameSession.Create("rematch", "Revanche", Rules, Rules.CreateCharacter(sheet), Language.French, seed);
+            var gm = new QueueGm(
+                """{ "narration": "Des gobelins surgissent.", "actions": [ { "type": "start_combat", "monster": "Combattant gobelin", "count": 2, "distance": "au contact" } ] }""",
+                """{ "narration": "Vous vous réveillez, les gobelins ricanent.", "actions": [] }""",
+                """{ "narration": "Un gobelin vous attaque.", "actions": [ { "type": "start_combat", "monster": "Combattant gobelin", "count": 1, "distance": "proche" } ] }""");
+            var engine = new GameEngine(session, Rules, gm, options: new GameEngineOptions { NarrateEncounterHighlights = false });
+            await engine.PlayAsync("J'avance.");
+            for (int i = 0; i < 30 && engine.Encounter is not null; i++)
+                await engine.ActAsync("end");
+            if (engine.IsOver || engine.Encounter is not null || session.LostEncounter is null)
+                continue; // won, or died
+            var survivors = System.Text.Json.JsonSerializer.Deserialize<List<EnemyGroup>>(session.LostEncounter.Survivors, CharacterSheetJson.Options)!;
+            // The save keeps them.
+            Assert.NotNull(GameRepository.Deserialize(GameRepository.Serialize(session)).LostEncounter);
+
+            var outcome = await engine.PlayAsync("Je ramasse mon arme et je me relève.");
+
+            // The fight may already be over (a 1-HP character): its first lines show who came back.
+            var expected = "Le combat reprend contre les survivants : "
+                + string.Join(", ", survivors.Select(g => $"Combattant gobelin ({g.HitPoints}/10 PV)")) + ".";
+            Assert.Contains(outcome.Outputs, o => o.Text.French == expected);
+            Assert.DoesNotContain(outcome.Outputs, o => o.Text.French.Contains("Combattant gobelin 3"));
+            Assert.Null(session.LostEncounter);
+            return;
+        }
+        Assert.Fail("No seed left the character Stable after a defeat.");
+    }
+}
