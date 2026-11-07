@@ -201,6 +201,7 @@
         "en": "First wave: a massive ogre zombie, two zombies and two skeletons with rusty weapons, coming from the north. Second wave around midnight, led by a ghast commanding four skeletons and a zombie; one of the skeletons, in an archivist's coat, carries a silver key. The guards help but are fragile. The character can hold the gate or fall back into the nave. Between the waves, they can catch their breath (no Long Rest). When the second wave is driven back, all the dead fall at once: Orlen has called them back. The skeleton in the coat leaves a silver key engraved with an ear of wheat and a scrap of map showing the Crypt of Melissa; the wax seal on the scrap matches the seal of the letter signed \"the Archivist\"."
       },
       "place": "harvest-temple",
+      "light": "dim",
       "npcs": ["sister-ysolde", "captain-roderic", "hobb-sacristain"],
       "checks": [
         {
@@ -448,6 +449,7 @@
         "en": "The ruins on the hilltop are overrun with ivy and a cold mist. A will-o'-wisp wanders between the walls with a few dead standing watch. The crypt's old door has been replaced by a new bronze door, closed by a lock shaped like an ear of wheat: the silver key opens it. Without the key, the lock can be picked or the character can go through a collapsed air shaft. The guardians are slow to react."
       },
       "place": "shrine-ruins",
+      "light": "darkness",
       "npcs": [],
       "checks": [
         {
@@ -693,6 +695,7 @@
         "en": "A round room whose altar is surrounded by silver chalices standing in a circle, the marsh chalice among them; a pale golden glow rises from the altar. Orlen waits, a ritual book in hand, and speaks before fighting: he wants the character to understand. If shown the letter signed \"the Archivist\", he does not deny it: he admits to having founded the Brotherhood of the Sleeping Water, of which Orvald Mudcrook was merely his fanatic, to whom he had entrusted the marsh chalice, and to having bought the objects looted from the shrines through Pell. He fights if threatened or if the chalices are touched, as a cultist fanatic, backed by an ogre zombie and skeletons. Maëlys's spirit floats near the altar; only someone touching the altar or holding a chalice hears her. If she speaks to her father, Orlen may give up. The fight is hard; Orlen can fall back behind his dead. As soon as he falls or gives up, the risen dead collapse."
       },
       "place": "melissa-crypt",
+      "light": "dim",
       "npcs": ["orlen-vasque", "maelys-vasque"],
       "checks": [
         {
@@ -856,6 +859,7 @@
         "en": "Silence falls again, the souls whisper in chorus. Present the three options without saying which one is right. A (break the chalices): all the dead rest, Maëlys fades with a smile, Orlen watches her go; the vale's harvests will be poor for years. B (put the chalices back and read the scroll): the dead sleep, the vale stays blessed, but the souls stay chained, Maëlys will not leave and Ysolde and her successors will have to renew the seal. C (let Orlen finish): Maëlys comes back to life, the souls of the vale are consumed, the blessing turns into sickness. Fleeing without deciding leaves an unstable ritual with darker consequences. The GM does not force the choice. Orlen, if alive, accepts the character's verdict; he is also the last one able to say where any other members of the Brotherhood of the Sleeping Water are hiding."
       },
       "place": "melissa-crypt",
+      "light": "dim",
       "npcs": ["orlen-vasque", "maelys-vasque"],
       "checks": [
         {

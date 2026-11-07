@@ -28,11 +28,15 @@ public static class Equipment
     {
         WeaponDefinition weapon => weapon.Has(WeaponProperty.TwoHanded) ? 2 : 1,
         ArmorDefinition { Category: ArmorCategory.Shield } => 1,
+        GearDefinition gear => gear.Hands,
         _ => 0,
     };
 
-    /// <summary>Whether the item can be equipped (weapons, armor, shields; story items too).</summary>
-    public static bool IsEquippable(ItemDefinition item) => item is WeaponDefinition or ArmorDefinition;
+    /// <summary>Gear held in hand when equipped: light sources (torch, lamp, lantern, candle), lit while held.</summary>
+    public static bool IsHeldGear(ItemDefinition? item) => item is GearDefinition { Hands: > 0 };
+
+    /// <summary>Whether the item can be equipped (weapons, armor, shields, held gear such as a torch; story items too).</summary>
+    public static bool IsEquippable(ItemDefinition item) => item is WeaponDefinition or ArmorDefinition || IsHeldGear(item);
 
     /// <summary>The weapons in hand, one per unit (two daggers in hand = twice the dagger).</summary>
     public static IReadOnlyList<WeaponDefinition> WeaponsInHand(CharacterSheet sheet, RulesCatalog catalog) => sheet.Inventory
@@ -40,10 +44,17 @@ public static class Equipment
         .SelectMany(e => catalog.Items.GetValueOrDefault(e.ItemId) is WeaponDefinition weapon ? Enumerable.Repeat(weapon, e.Quantity) : [])
         .ToList();
 
-    /// <summary>Hands not taken by the weapons in hand and the shield worn (0 to 2).</summary>
-    public static int FreeHands(CharacterSheet sheet, RulesCatalog catalog) =>
-        Math.Max(0, 2 - sheet.Inventory.Where(e => e.Equipped)
+    /// <summary>Hands not taken by the weapons in hand, the shield worn and the gear held (0 to 2).</summary>
+    public static int FreeHands(CharacterSheet sheet, RulesCatalog catalog) => FreeHands(sheet.Inventory, catalog);
+
+    private static int FreeHands(IEnumerable<InventoryEntry> inventory, RulesCatalog catalog) =>
+        Math.Max(0, 2 - inventory.Where(e => e.Equipped)
             .Sum(e => catalog.Items.GetValueOrDefault(e.ItemId) is { } item ? HandsOf(item) * e.Quantity : 0));
+
+    /// <summary>The held gear (torch, lantern…), one per unit.</summary>
+    private static IEnumerable<ItemDefinition> HeldGear(IEnumerable<InventoryEntry> inventory, RulesCatalog catalog) => inventory
+        .Where(e => e.Equipped)
+        .SelectMany(e => catalog.Items.GetValueOrDefault(e.ItemId) is { } item && IsHeldGear(item) ? Enumerable.Repeat(item, e.Quantity) : []);
 
     /// <summary>A carried weapon (one not in hand yet) that fits in the free hands, by id or name; null otherwise.</summary>
     public static WeaponDefinition? Drawable(CharacterSheet sheet, RulesCatalog catalog, string name) =>
@@ -52,34 +63,50 @@ public static class Equipment
         && HandsOf(weapon) <= FreeHands(sheet, catalog)
             ? weapon : null;
 
+    /// <summary>Whether <paramref name="item"/> (held gear, in the pack or on the ground) fits in the free hands now.</summary>
+    public static bool FitsInFreeHands(CharacterSheet sheet, RulesCatalog catalog, ItemDefinition item) =>
+        HandsOf(item) <= FreeHands(sheet, catalog);
+
     /// <summary>
-    /// In a fight: takes a carried weapon into the free hands, without putting anything away (no free hand → error naming
-    /// what to put away first).
+    /// In a fight: takes a carried weapon or light source into the free hands, without putting anything away (no free hand →
+    /// error naming what to put away first).
     /// </summary>
     public static (CharacterSheet Sheet, LocalizedText Note) Draw(CharacterSheet sheet, RulesCatalog catalog, string name)
     {
         var item = FindOwned(sheet, catalog, name) ?? throw NotOwned(sheet, name);
-        if (item is not WeaponDefinition weapon)
+        if (item is not WeaponDefinition && !IsHeldGear(item))
             throw OnlyWeaponsInFight();
-        if (!sheet.Inventory.Any(e => e.ItemId == weapon.Id && !e.Equipped))
-            throw AlreadyEquipped(weapon.Name);
-        if (HandsOf(weapon) > FreeHands(sheet, catalog))
-        {
-            var held = sheet.Inventory.Where(e => e.Equipped).Select(e => catalog.Items.GetValueOrDefault(e.ItemId))
-                .OfType<ItemDefinition>().Where(i => HandsOf(i) > 0).ToList();
-            throw new LocalizedException(LocalizedText.Create(l => l.Pick(
-                $"Pas assez de mains libres pour {weapon.Name[l]}{(HandsOf(weapon) == 2 ? " (à deux mains)" : "")} : rangez d’abord {string.Join(" ou ", held.Select(i => i.Name[l]))}.",
-                $"Not enough free hands for {weapon.Name[l]}{(HandsOf(weapon) == 2 ? " (two-handed)" : "")}: put away {string.Join(" or ", held.Select(i => i.Name[l]))} first.")));
-        }
-        sheet = sheet with { Inventory = Move(sheet.Inventory.ToList(), weapon.Id, equipped: true) };
-        return (sheet, LocalizedText.Create(l => l.Pick($"{weapon.Name[l]} en main.", $"{weapon.Name[l]} in hand.")));
+        if (!sheet.Inventory.Any(e => e.ItemId == item.Id && !e.Equipped))
+            throw AlreadyEquipped(item.Name);
+        EnsureFreeHands(sheet, catalog, item);
+        sheet = sheet with { Inventory = Move(sheet.Inventory.ToList(), item.Id, equipped: true) };
+        return (sheet, InHand(item));
     }
 
-    /// <summary>Equips one <paramref name="name"/> (catalog id or name in either language, or a story item's name), out of fights.</summary>
+    private static void EnsureFreeHands(CharacterSheet sheet, RulesCatalog catalog, ItemDefinition item)
+    {
+        if (HandsOf(item) <= FreeHands(sheet, catalog))
+            return;
+        var held = sheet.Inventory.Where(e => e.Equipped).Select(e => catalog.Items.GetValueOrDefault(e.ItemId))
+            .OfType<ItemDefinition>().Where(i => HandsOf(i) > 0).ToList();
+        throw new LocalizedException(LocalizedText.Create(l => l.Pick(
+            $"Pas assez de mains libres pour {item.Name[l]}{(HandsOf(item) == 2 ? " (à deux mains)" : "")} : rangez d’abord {string.Join(" ou ", held.Select(i => i.Name[l]))}.",
+            $"Not enough free hands for {item.Name[l]}{(HandsOf(item) == 2 ? " (two-handed)" : "")}: put away {string.Join(" or ", held.Select(i => i.Name[l]))} first.")));
+    }
+
+    /// <summary>"Épée longue en main.", "Torche en main, allumée."</summary>
+    private static LocalizedText InHand(ItemDefinition item) => LocalizedText.Create(l => Vision.IsLightSource(item)
+        ? l.Pick($"{item.Name[l]} en main, allumée.", $"{item.Name[l]} in hand, lit.")
+        : l.Pick($"{item.Name[l]} en main.", $"{item.Name[l]} in hand."));
+
+    /// <summary>
+    /// Equips one <paramref name="name"/> (catalog id or name in either language, or a story item's name), out of fights.
+    /// A light source lying lit at the character's feet is picked up rather than another one lit.
+    /// </summary>
     /// <returns>The new sheet and what changed ("Épée longue en main (rangé : Dague).").</returns>
     public static (CharacterSheet Sheet, LocalizedText Note) Equip(CharacterSheet sheet, RulesCatalog catalog, string name)
     {
-        if (FindStoryItem(sheet, name) is { } story && FindOwned(sheet, catalog, name) is null)
+        if (FindStoryItem(sheet, name) is { } story && FindOwned(sheet, catalog, name) is null && FindOnGround(sheet, catalog, name) is null)
         {
             if (story.Equipped)
                 throw AlreadyEquipped(LocalizedText.Invariant(story.Name));
@@ -87,16 +114,27 @@ public static class Equipment
             return (sheet, LocalizedText.Create(l => l.Pick($"{story.Name} équipé.", $"{story.Name} equipped.")));
         }
 
+        if (FindOnGround(sheet, catalog, name) is { } lying && IsHeldGear(lying) && FindOwned(sheet, catalog, name) is var owned
+            && (owned is null || owned == lying))
+            return PickUp(sheet, catalog, lying.Id, inHand: true);
+
         var item = FindOwned(sheet, catalog, name) ?? throw NotOwned(sheet, name);
         if (!IsEquippable(item))
             throw new LocalizedException(LocalizedText.Create(l => l.Pick(
-                $"{item.Name[l]} ne s’équipe pas : seuls les armes, armures, boucliers et objets particuliers (magiques…) s’équipent.",
-                $"{item.Name[l]} cannot be equipped: only weapons, armor, shields and special (magic…) items can.")));
+                $"{item.Name[l]} ne s’équipe pas : seuls les armes, armures, boucliers, sources de lumière et objets particuliers (magiques…) s’équipent.",
+                $"{item.Name[l]} cannot be equipped: only weapons, armor, shields, light sources and special (magic…) items can.")));
         if (!sheet.Inventory.Any(e => e.ItemId == item.Id && !e.Equipped))
             throw AlreadyEquipped(item.Name);
+        return EquipOwned(sheet, catalog, item);
+    }
 
+    /// <summary>Equips a unit of <paramref name="item"/> from the pack, out of fights, making room in the hands.</summary>
+    private static (CharacterSheet Sheet, LocalizedText Note) EquipOwned(CharacterSheet sheet, RulesCatalog catalog, ItemDefinition item)
+    {
         var removed = new List<ItemDefinition>();
+        var dropped = new List<ItemDefinition>();
         var inventory = sheet.Inventory.ToList();
+        var ground = sheet.Ground.ToList();
         switch (item)
         {
             case WeaponDefinition weapon:
@@ -104,7 +142,8 @@ public static class Equipment
                 bool shield = Worn(inventory, catalog).Any(a => a.Category == ArmorCategory.Shield);
                 var held = WeaponsInHand(sheet, catalog);
                 // Two-weapon fighting: a Light weapon drawn next to a Light weapon in hand, the other hand free.
-                var kept = !shield && weapon.Has(WeaponProperty.Light) && held.FirstOrDefault(w => w.Has(WeaponProperty.Light)) is { } light
+                var kept = !shield && !HeldGear(inventory, catalog).Any() && weapon.Has(WeaponProperty.Light)
+                    && held.FirstOrDefault(w => w.Has(WeaponProperty.Light)) is { } light
                     ? light : null;
                 foreach (var other in held)
                 {
@@ -154,21 +193,52 @@ public static class Equipment
                     removed.Add(worn);
                 }
                 break;
+            default:
+                // Held gear: weapons are put away, the last drawn first, until it fits; the shield stays.
+                foreach (var weapon in WeaponsInHand(sheet with { Inventory = inventory }, catalog).Reverse())
+                {
+                    if (HandsOf(item) <= FreeHands(inventory, catalog))
+                        break;
+                    inventory = Move(inventory, weapon.Id, equipped: false);
+                    removed.Add(weapon);
+                }
+                break;
+        }
+        // Still short of hands: the gear held goes, a light source set down lit on the ground.
+        foreach (var other in HeldGear(inventory, catalog).ToList())
+        {
+            if (HandsOf(item) <= FreeHands(inventory, catalog))
+                break;
+            if (Vision.IsLightSource(other))
+            {
+                (inventory, ground) = (Take(inventory, other.Id, equipped: true), Put(ground, other.Id));
+                dropped.Add(other);
+            }
+            else
+            {
+                inventory = Move(inventory, other.Id, equipped: false);
+                removed.Add(other);
+            }
         }
         inventory = Move(inventory, item.Id, equipped: true);
         var note = LocalizedText.Create(l =>
         {
-            var text = item is WeaponDefinition
-                ? l.Pick($"{item.Name[l]} en main", $"{item.Name[l]} in hand")
+            var text = item is WeaponDefinition || IsHeldGear(item)
+                ? InHand(item)[l].TrimEnd('.')
                 : l.Pick($"{item.Name[l]} équipé", $"{item.Name[l]} equipped");
             if (removed.Count > 0)
                 text += l.Pick(" (rangé : ", " (put away: ") + string.Join(", ", removed.Select(r => r.Name[l])) + ")";
+            if (dropped.Count > 0)
+                text += l.Pick(" (posé au sol, allumé : ", " (set down on the ground, lit: ") + string.Join(", ", dropped.Select(r => r.Name[l])) + ")";
             return text + ".";
         });
-        return (sheet with { Inventory = inventory }, note);
+        return (sheet with { Inventory = inventory, Ground = ground, GroundPlace = ground.Count == 0 ? null : sheet.GroundPlace }, note);
     }
 
-    /// <summary>Puts away (weapon) or removes (armor, shield, story item) one equipped <paramref name="name"/>.</summary>
+    /// <summary>
+    /// Puts away (weapon) or removes (armor, shield, story item) one equipped <paramref name="name"/>; a light source held is
+    /// set down on the ground, still lit (<see cref="Drop"/>).
+    /// </summary>
     public static (CharacterSheet Sheet, LocalizedText Note) Unequip(CharacterSheet sheet, RulesCatalog catalog, string name)
     {
         if (FindStoryItem(sheet, name) is { } story && FindOwned(sheet, catalog, name) is null)
@@ -181,11 +251,59 @@ public static class Equipment
         var item = FindOwned(sheet, catalog, name) ?? throw NotOwned(sheet, name);
         if (!sheet.Inventory.Any(e => e.ItemId == item.Id && e.Equipped))
             throw NotEquipped(item.Name);
+        if (Vision.IsLightSource(item))
+            return Drop(sheet, catalog, item.Id);
         sheet = sheet with { Inventory = Move(sheet.Inventory.ToList(), item.Id, equipped: false) };
-        return (sheet, LocalizedText.Create(l => item is WeaponDefinition
+        return (sheet, LocalizedText.Create(l => item is WeaponDefinition || IsHeldGear(item)
             ? l.Pick($"{item.Name[l]} rangé.", $"{item.Name[l]} put away.")
             : l.Pick($"{item.Name[l]} retiré.", $"{item.Name[l]} removed.")));
     }
+
+    /// <summary>
+    /// Sets down on the ground one held item (a torch, a lantern): a light source stays lit there and keeps lighting around
+    /// the character until they pick it up (<see cref="PickUp"/>) or leave the place. Costs nothing in a fight.
+    /// </summary>
+    public static (CharacterSheet Sheet, LocalizedText Note) Drop(CharacterSheet sheet, RulesCatalog catalog, string name)
+    {
+        var item = FindOwned(sheet, catalog, name) ?? throw NotOwned(sheet, name);
+        if (!IsHeldGear(item) || !sheet.Inventory.Any(e => e.ItemId == item.Id && e.Equipped))
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick(
+                $"On ne pose au sol que ce que l’on tient en main (torche, lanterne…) : {item.Name[l]} n’en est pas.",
+                $"Only what is held in hand (a torch, a lantern…) is set down: {item.Name[l]} is not.")));
+        sheet = sheet with { Inventory = Take(sheet.Inventory.ToList(), item.Id, equipped: true), Ground = Put(sheet.Ground.ToList(), item.Id) };
+        return (sheet, LocalizedText.Create(l => Vision.IsLightSource(item)
+            ? l.Pick($"{item.Name[l]} posée au sol, allumée : elle éclaire toujours les alentours.", $"{item.Name[l]} set down on the ground, lit: it still lights the surroundings.")
+            : l.Pick($"{item.Name[l]} posé au sol.", $"{item.Name[l]} set down on the ground.")));
+    }
+
+    /// <summary>
+    /// Picks up an item lying at the character's feet: in hand (<paramref name="inHand"/>; out of fights making room, in a fight
+    /// <paramref name="freeHandsOnly"/>), else into the pack — a light source put out.
+    /// </summary>
+    public static (CharacterSheet Sheet, LocalizedText Note) PickUp(CharacterSheet sheet, RulesCatalog catalog, string name, bool inHand, bool freeHandsOnly = false)
+    {
+        var item = FindOnGround(sheet, catalog, name) ?? throw new LocalizedException(LocalizedText.Create(l => l.Pick(
+            $"Rien de tel au sol : « {name} »." + GroundList(sheet, catalog, l), $"Nothing like that on the ground: \"{name}\"." + GroundList(sheet, catalog, l))));
+        if (inHand && freeHandsOnly)
+            EnsureFreeHands(sheet, catalog, item);
+        var ground = Take(sheet.Ground.ToList(), item.Id, equipped: false);
+        sheet = sheet with { Ground = ground, GroundPlace = ground.Count == 0 ? null : sheet.GroundPlace, Inventory = Put(sheet.Inventory.ToList(), item.Id) };
+        if (!inHand || !IsEquippable(item))
+            return (sheet, LocalizedText.Create(l => Vision.IsLightSource(item)
+                ? l.Pick($"{item.Name[l]} éteinte et rangée dans le sac.", $"{item.Name[l]} put out and stowed in the pack.")
+                : l.Pick($"{item.Name[l]} ramassé et rangé dans le sac.", $"{item.Name[l]} picked up and stowed in the pack.")));
+        if (freeHandsOnly)
+        {
+            sheet = sheet with { Inventory = Move(sheet.Inventory.ToList(), item.Id, equipped: true) };
+            return (sheet, LocalizedText.Create(l => l.Pick("Ramassée : ", "Picked up: ") + InHand(item)[l]));
+        }
+        var (equipped, note) = EquipOwned(sheet, catalog, item);
+        return (equipped, LocalizedText.Create(l => l.Pick("Ramassée : ", "Picked up: ") + note[l]));
+    }
+
+    /// <summary>" Au sol : Torche." or "".</summary>
+    private static string GroundList(CharacterSheet sheet, RulesCatalog catalog, Language l) => sheet.Ground.Count == 0 ? ""
+        : l.Pick(" Au sol : ", " On the ground: ") + string.Join(", ", sheet.Ground.Select(e => catalog.Items.GetValueOrDefault(e.ItemId)?.Name[l] ?? e.ItemId)) + ".";
 
     /// <summary>
     /// Puts the character's best weapon in hand when none is (new character, older sheets): the best melee weapon they are
@@ -227,12 +345,17 @@ public static class Equipment
             : AutoEquipWeapons(sheet, catalog) with { EquipmentVersion = CurrentVersion };
 
     /// <summary>A catalog item the character owns, by id or by name in either language (case, accents and spacing ignored).</summary>
-    public static ItemDefinition? FindOwned(CharacterSheet sheet, RulesCatalog catalog, string name)
+    public static ItemDefinition? FindOwned(CharacterSheet sheet, RulesCatalog catalog, string name) => Find(sheet.Inventory, catalog, name);
+
+    /// <summary>A catalog item lying on the ground where the character is (<see cref="CharacterSheet.Ground"/>), by id or name.</summary>
+    public static ItemDefinition? FindOnGround(CharacterSheet sheet, RulesCatalog catalog, string name) => Find(sheet.Ground, catalog, name);
+
+    private static ItemDefinition? Find(IEnumerable<InventoryEntry> entries, RulesCatalog catalog, string name)
     {
         var key = RulesText.Normalize(name);
         if (key.Length == 0)
             return null;
-        var owned = sheet.Inventory
+        var owned = entries
             .Select(e => catalog.Items.GetValueOrDefault(e.ItemId))
             .OfType<ItemDefinition>()
             .Distinct()
@@ -272,11 +395,37 @@ public static class Equipment
         return list;
     }
 
+    /// <summary>Removes one unit of <paramref name="itemId"/> from the equipped (or carried) stack.</summary>
+    private static List<InventoryEntry> Take(List<InventoryEntry> entries, string itemId, bool equipped)
+    {
+        var list = entries.ToList();
+        int index = list.FindIndex(e => e.ItemId == itemId && e.Equipped == equipped);
+        if (index < 0)
+            return list;
+        if (list[index].Quantity > 1)
+            list[index] = list[index] with { Quantity = list[index].Quantity - 1 };
+        else
+            list.RemoveAt(index);
+        return list;
+    }
+
+    /// <summary>Adds one unit of <paramref name="itemId"/> to the carried (not equipped) stack.</summary>
+    private static List<InventoryEntry> Put(List<InventoryEntry> entries, string itemId)
+    {
+        var list = entries.ToList();
+        int index = list.FindIndex(e => e.ItemId == itemId && !e.Equipped);
+        if (index >= 0)
+            list[index] = list[index] with { Quantity = list[index].Quantity + 1 };
+        else
+            list.Add(new InventoryEntry(itemId));
+        return list;
+    }
+
     private static Rpg.Core.Dice.DiceExpression DiceExpression(string text) => Rpg.Core.Dice.DiceExpression.Parse(text);
 
     private static LocalizedException OnlyWeaponsInFight() => new(
-        "En combat, seules les armes se dégainent (armures, boucliers et objets s’équipent hors combat).",
-        "In a fight, only weapons can be drawn (armor, shields and items are equipped out of fights).");
+        "En combat, seules les armes et les sources de lumière se prennent en main (armures, boucliers et objets s’équipent hors combat).",
+        "In a fight, only weapons and light sources can be taken in hand (armor, shields and items are equipped out of fights).");
 
     private static LocalizedException AlreadyEquipped(LocalizedText name) => new(LocalizedText.Create(l => l.Pick(
         $"{name[l]} est déjà équipé.", $"{name[l]} is already equipped.")));

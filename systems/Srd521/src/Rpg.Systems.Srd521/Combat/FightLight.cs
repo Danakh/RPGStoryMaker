@@ -1,0 +1,123 @@
+using Rpg.Game.World;
+using Rpg.Localization;
+using Rpg.Systems.Srd521.Characters;
+using Rpg.Systems.Srd521.Checks;
+using Rpg.Core.Dice;
+using Rpg.Systems.Srd521.Definitions;
+using Rpg.Systems.Srd521.Text;
+
+namespace Rpg.Systems.Srd521.Combat;
+
+/// <summary>
+/// Light in a fight (SRD "Vision and Light", "Unseen Attackers and Targets"). The place's light (<see cref="Light"/>) holds
+/// everywhere, brightened around the character by their lights (<see cref="Vision.Lights"/>: a torch in hand or set down at
+/// their feet, the Light cantrip), measured at each enemy's band (melee 5 ft, near 30 ft, far 60 ft). A creature in Darkness
+/// is unseen by those whose Darkvision does not reach it: attacks against a target the attacker can't see have Disadvantage,
+/// attacks by an attacker the target can't see have Advantage. Setting a light source down costs nothing; taking one in hand
+/// (from the pack or the ground) is a manipulation, like drawing a weapon.
+/// </summary>
+public sealed partial class Fight
+{
+    /// <summary>The light where the fight happens, before the character's own lights.</summary>
+    public LightLevel Light { get; private init; } = LightLevel.Bright;
+
+    /// <summary>The character's lights now (held, set down here, Light cantrip).</summary>
+    public IReadOnlyList<CarriedLight> Lights => Vision.Lights(_sheet, _catalog);
+
+    /// <summary>The light where <paramref name="c"/> stands: the character's spot, or an enemy's band.</summary>
+    public LightLevel LightAt(Combatant c) => Light == LightLevel.Bright ? LightLevel.Bright
+        : Vision.LightAt(Light, Lights, c.IsPlayer ? 0 : c.Range.Feet());
+
+    private int? _playerDarkvision;
+
+    /// <summary>Darkvision range in feet: the character's (or their Wild Shape beast's), a monster's.</summary>
+    public int DarkvisionOf(Combatant c) => c.IsPlayer
+        ? Math.Max(_playerDarkvision ??= Stats().Darkvision, WildShapeBeast?.Darkvision ?? 0)
+        : c.Monster?.Darkvision ?? 0;
+
+    /// <summary>
+    /// Whether <paramref name="viewer"/> sees <paramref name="target"/> as far as light goes (conditions such as Blinded or
+    /// Invisible are applied separately). Enemies see each other.
+    /// </summary>
+    /// <param name="range">The enemy's band, when it differs from its current one (planning a move).</param>
+    public bool CanSee(Combatant viewer, Combatant target, CombatRange? range = null)
+    {
+        if (Light == LightLevel.Bright || viewer == target || (!viewer.IsPlayer && !target.IsPlayer))
+            return true;
+        var band = range ?? (viewer.IsPlayer ? target.Range : viewer.Range);
+        var light = target.IsPlayer ? LightAt(target) : Vision.LightAt(Light, Lights, band.Feet());
+        return Vision.CanSee(light, DarkvisionOf(viewer), band.Feet());
+    }
+
+    /// <summary>Disadvantage against a target the attacker can't see, Advantage for an attacker the target can't see.</summary>
+    private void AddLightModifiers(D20TestSetup setup, Combatant attacker, Combatant target, CombatRange range)
+    {
+        if (Light == LightLevel.Bright)
+            return;
+        if (!CanSee(attacker, target, range))
+            setup.AddAdvantage(new("cible invisible dans les Ténèbres", "target unseen in Darkness"), RollMode.Disadvantage);
+        if (!CanSee(target, attacker, range) && !target.Incapacitated)
+            setup.AddAdvantage(new("attaquant invisible dans les Ténèbres", "attacker unseen in Darkness"), RollMode.Advantage);
+    }
+
+    /// <summary>The fight's light, for the log and the status ("Ténèbres ; Torche : … ; dans le noir pour vous : Loup (loin).").</summary>
+    public LocalizedText? LightingText => Light == LightLevel.Bright ? null : LocalizedText.Create(l =>
+    {
+        var parts = new List<string> { Vision.Name(Light)[l] };
+        var lights = Lights;
+        parts.AddRange(lights.Select(x => Vision.Describe(x)[l]));
+        if (lights.Count == 0)
+            parts.Add(l.Pick($"{Player.Name[l]} n’a aucune lumière", $"{Player.Name[l]} has no light"));
+        int darkvision = DarkvisionOf(Player);
+        if (darkvision > 0)
+            parts.Add(l.Pick($"Vision dans le noir {RulesText.Distance(darkvision, l)}", $"Darkvision {RulesText.Distance(darkvision, l)}"));
+        var unseen = Enemies.Where(e => !e.Dead && !CanSee(Player, e)).Select(e => e.DisplayName[l]).ToList();
+        if (unseen.Count > 0)
+            parts.Add(l.Pick("invisibles pour vous : ", "unseen by you: ") + string.Join(", ", unseen));
+        var blind = Enemies.Where(e => !e.Dead && !CanSee(e, Player)).Select(e => e.DisplayName[l]).ToList();
+        if (blind.Count > 0)
+            parts.Add(l.Pick("ne vous voient pas : ", "can't see you: ") + string.Join(", ", blind));
+        return l.Pick("Lumière : ", "Light: ") + string.Join(" ; ", parts) + ".";
+    });
+
+    /// <summary>Logs the fight's light at its start, when it is not bright.</summary>
+    private void SayLighting()
+    {
+        // Rendered now: the log keeps how it was at the start.
+        if (LightingText is { } text)
+            Say(new LocalizedText(text[Language.French], text[Language.English]));
+    }
+
+    /// <summary>Light sources held by the character (once each).</summary>
+    public IReadOnlyList<ItemDefinition> HeldLights => _sheet.Inventory.Where(e => e.Equipped)
+        .Select(e => _catalog.Items.GetValueOrDefault(e.ItemId)).Where(Vision.IsLightSource).OfType<ItemDefinition>().Distinct().ToList();
+
+    /// <summary>Light sources lying at the character's feet (once each).</summary>
+    public IReadOnlyList<ItemDefinition> GroundLights => _sheet.Ground
+        .Select(e => _catalog.Items.GetValueOrDefault(e.ItemId)).Where(Vision.IsLightSource).OfType<ItemDefinition>().Distinct().ToList();
+
+    /// <summary>Light sources in the pack (once each).</summary>
+    public IReadOnlyList<ItemDefinition> PackLights => Vision.UnlitLights(_sheet, _catalog);
+
+    /// <summary>Whether the character can set down a light source now (their turn, not Incapacitated): it costs nothing.</summary>
+    public bool CanDrop => PlayerCanHandle;
+
+    /// <summary>Sets down a held light source (or other held gear) at the character's feet, lit: free.</summary>
+    public void Drop(string item)
+    {
+        var c = EnsureHandling();
+        var (sheet, note) = Equipment.Drop(_sheet, _catalog, item);
+        _sheet = sheet;
+        Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} (gratuit) : {note[l]}", $"{c.Name[l]} (free): {note[l]}")));
+    }
+
+    /// <summary>Takes a light source lying at the character's feet into a free hand: a manipulation, else the Utilize action.</summary>
+    public void PickUp(string item)
+    {
+        var c = EnsureHandling();
+        var (sheet, note) = Equipment.PickUp(_sheet, _catalog, item, inHand: true, freeHandsOnly: true);
+        var cost = SpendHandling(c);
+        _sheet = sheet;
+        Say(LocalizedText.Create(l => $"{c.Name[l]} ({cost[l]}) : {note[l]}"));
+    }
+}

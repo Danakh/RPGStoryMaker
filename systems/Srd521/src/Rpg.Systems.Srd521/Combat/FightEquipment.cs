@@ -73,7 +73,14 @@ public sealed partial class Fight
     public void Draw(string weapon)
     {
         var c = EnsureHandling();
-        if (Equipment.FindOwned(_sheet, _catalog, weapon) is not WeaponDefinition)
+        // A light source lying at the character's feet (and none in the pack) is picked up.
+        if (Equipment.FindOnGround(_sheet, _catalog, weapon) is { } lying && Equipment.IsHeldGear(lying)
+            && !_sheet.Inventory.Any(e => e.ItemId == lying.Id && !e.Equipped))
+        {
+            PickUp(weapon);
+            return;
+        }
+        if (Equipment.FindOwned(_sheet, _catalog, weapon) is not (WeaponDefinition or GearDefinition { Hands: > 0 }))
             throw new LocalizedException(LocalizedText.Create(l => l.Pick(
                 $"Arme à dégainer inconnue : « {weapon} ». Armes rangées : {Names(WeaponsToDraw, l)}.",
                 $"Unknown weapon to draw: \"{weapon}\". Weapons put away: {Names(WeaponsToDraw, l)}.")));
@@ -99,6 +106,12 @@ public sealed partial class Fight
             UseAction(hasteAllowed: true);
             _sheet = doffed;
             Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} (action Utilisation) : {removed[l]}", $"{c.Name[l]} (Utilize action): {removed[l]}")));
+            return;
+        }
+        // A light source is not put away lit: it is set down at the character's feet, still lighting (free).
+        if (Equipment.IsHeldGear(found) && _sheet.Inventory.Any(e => e.ItemId == found!.Id && e.Equipped))
+        {
+            Drop(found!.Id);
             return;
         }
         if (found is not WeaponDefinition weapon || !_sheet.Inventory.Any(e => e.ItemId == weapon.Id && e.Equipped))

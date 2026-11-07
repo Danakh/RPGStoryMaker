@@ -529,6 +529,10 @@ public sealed partial class Fight
                 Say(LocalizedText.Create(l => $"  {spell.Name[l]}{l.Pick(" : ", ": ")}" + l.Pick($"+1d6 dégâts de force quand vous touchez {target.Name[l]} (Concentration) ; si la cible tombe, la marque se déplace par une action Bonus.",
                     $"+1d6 Force damage when you hit {target.Name[l]} (Concentration); if the target drops, the mark moves as a Bonus Action.")));
                 break;
+            case "light":
+                Say(Line("un objet du personnage diffuse une Lumière vive sur 6 m et une Lumière faible sur 6 m de plus (1 heure).",
+                    "an object of the character sheds Bright Light in a 20-foot radius and Dim Light for an additional 20 feet (1 hour)."));
+                break;
             case "blur":
                 Say(Line("les créatures ont le Désavantage aux jets d’attaque contre vous (Concentration).", "creatures have Disadvantage on attack rolls against you (Concentration)."));
                 break;

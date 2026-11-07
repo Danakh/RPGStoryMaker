@@ -287,6 +287,11 @@ public sealed record AdventureScene
     public AdventureLocation? Location { get; init; }
     /// <summary>Id of a place of the adventure's world (<see cref="Adventure.World"/>) where the scene happens, instead of <see cref="Location"/>.</summary>
     public string? Place { get; init; }
+    /// <summary>
+    /// The light where the scene happens (<c>dim</c>, <c>darkness</c>…), when it differs from its place's: it becomes the
+    /// light of the place the character reaches in the scene. Null: the place's light.
+    /// </summary>
+    public World.LightLevel? Light { get; init; }
     /// <summary>Ids of the NPCs met in this scene: the adventure's, or its world's.</summary>
     public IReadOnlyList<string> Npcs { get; init; } = [];
     /// <summary>Checks planned for actions the character may attempt here.</summary>
@@ -382,6 +387,11 @@ public sealed class AdventureProgress
     /// a fight starts, by a scene change and by the next planned check.
     /// </summary>
     public Surprised? FightSurprise { get; set; }
+    /// <summary>
+    /// Id of the scene whose own light (<see cref="AdventureScene.Light"/>) was given to the place the character reached
+    /// there; until then the scene's light holds wherever the character is.
+    /// </summary>
+    public string? LitScene { get; set; }
     public bool Completed { get; set; }
 
     /// <summary>Progress at the start of an adventure: its first scene.</summary>

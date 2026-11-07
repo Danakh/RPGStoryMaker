@@ -98,6 +98,7 @@ public sealed class Srd521GameRules : IGameRules
     public const string StartCombat = "start_combat";
     public const string Rest = "rest";
     public const string CastSpell = "cast_spell";
+    public const string LightSource = "light_source";
 
     private static readonly Lazy<Srd521GameRules> LazyInstance = new(() => new(Srd521System.Instance.Catalog));
 
@@ -145,7 +146,8 @@ public sealed class Srd521GameRules : IGameRules
         - L'attitude d'un PNJ est Amicale, Indifférente ou Hostile ; un test de Charisme (Persuasion, Intimidation, Tromperie…) peut la faire évoluer.
         - Points d'expérience (PX) : attribue-les (award_xp) quand un défi est surmonté ; 300 PX font passer du niveau 1 au niveau 2.
         - Objets : utilise de préférence les noms d'équipement du SRD ; un objet propre à l'histoire (clé, lettre…) est accepté sous n'importe quel nom. Un objet découvert reste où il est : give_item seulement quand le joueur dit que son personnage le prend, ou quand quelqu'un le lui remet. take_item seulement quand l'objet quitte vraiment le personnage (donné et accepté, posé, perdu, consommé) : le montrer, le tendre ou le proposer ne suffit pas.
-        - Équipement : seuls les objets équipés (armes en main, armure et bouclier portés, objets portés comme un anneau magique) font effet ; ceux du sac non. Le joueur équipe et range lui-même ses objets (fiche) : ne le fais pas à sa place, et un objet magique non équipé ne fait rien.
+        - Équipement : seuls les objets équipés (armes en main, armure et bouclier portés, objets portés comme un anneau magique) font effet ; ceux du sac non. Le joueur équipe et range lui-même ses objets (fiche) : ne le fais pas à sa place (sauf les sources de lumière, avec light_source), et un objet magique non équipé ne fait rien.
+        - Lumière : chaque lieu a la sienne (paramètre light de change_location et update_location : Ténèbres dans une grotte, une crypte, dehors la nuit même au clair de lune ; Lumière faible au crépuscule, à l'aube, sous la pleine lune). La fiche du personnage dit ce qu'il voit : sans lumière ni Vision dans le noir, dans les Ténèbres il ne voit rien — décris ce qu'il entend, sent et touche, jamais ce qu'il verrait, et pas de test qui demande la vue. En Lumière faible, Désavantage aux tests de Sagesse (Perception) basés sur la vue (le moteur l'applique). Quand le joueur allume, pose ou éteint une torche, une lampe ou une lanterne, utilise light_source : elle occupe une main.
         - Monnaie : po (pièce d'or), pa (pièce d'argent), pc (pièce de cuivre).
         - Sorts (cast_spell) : quand le personnage lance un sort hors combat (sort mineur, soins, rituel, Assistance avant un test…). Le moteur vérifie qu'il le connaît, dépense l'emplacement et applique l'effet ; décris ensuite l'effet. En combat, ne l'utilise pas : le joueur lance ses sorts avec les commandes de combat. Un sort offensif contre une créature commence un combat (start_combat).
         - Repos (rest) : quand le personnage se repose au calme, « court » pour au moins 1 heure (dés de vie, certaines aptitudes), « long » pour une nuit de 8 heures (tous les PV, dés de vie, aptitudes, −1 Épuisement ; au plus un par 24 heures). Le moteur applique la récupération : ne donne pas toi-même de PV. Quand le joueur annonce un repos, même sans le mot « repos » (dormir, se poser une heure, panser ses blessures, prier longuement), utilise rest sans raccourcir la durée annoncée. Un danger, des dégâts ou un combat interrompent le repos (pas d'action rest alors).
@@ -159,7 +161,8 @@ public sealed class Srd521GameRules : IGameRules
         - An NPC's attitude is Friendly, Indifferent or Hostile; a Charisma check (Persuasion, Intimidation, Deception…) can change it.
         - Experience Points (XP): award them (award_xp) when a challenge is overcome; 300 XP take a character from level 1 to level 2.
         - Items: prefer SRD equipment names; a story item (key, letter…) is accepted under any name. A discovered item stays where it is: give_item only when the player says their character takes it, or when someone hands it over. take_item only when the item really leaves the character (given and accepted, put down, lost, used up): showing, holding out or offering it is not enough.
-        - Equipment: only equipped items work (weapons in hand, armor and shield worn, worn items such as a magic ring); those in the pack do not. The player equips and puts away their items themselves (sheet): do not do it for them, and an unequipped magic item does nothing.
+        - Equipment: only equipped items work (weapons in hand, armor and shield worn, worn items such as a magic ring); those in the pack do not. The player equips and puts away their items themselves (sheet): do not do it for them (except light sources, with light_source), and an unequipped magic item does nothing.
+        - Light: every place has its own (light parameter of change_location and update_location: Darkness in a cave, a crypt, outdoors at night even under the moon; Dim Light at twilight, dawn, under a full moon). The character sheet says what the character sees: without light or Darkvision, in Darkness they see nothing — describe what they hear, smell and touch, never what they would see, and no check that needs sight. In Dim Light, Disadvantage on Wisdom (Perception) checks relying on sight (the engine applies it). When the player lights, sets down or puts out a torch, lamp or lantern, use light_source: it takes a hand.
         - Coins: GP (gold piece), SP (silver piece), CP (copper piece).
         - Spells (cast_spell): when the character casts a spell outside a fight (cantrip, healing, ritual, Guidance before a check…). The engine checks the character knows it, spends the slot and applies the effect; then describe the effect. Never during a fight: the player casts with the combat commands. An offensive spell against a creature starts a fight (start_combat).
         - Rests (rest): when the character rests in peace, "short" for at least 1 hour (Hit Point Dice, some features), "long" for an 8-hour night (all HP, Hit Point Dice, features, −1 Exhaustion; at most one per 24 hours). The engine applies the recovery: never grant HP yourself. When the player announces a rest, even without the word "rest" (sleeping, sitting down for an hour, tending wounds, praying at length), use rest without shortening the announced duration. Danger, damage or a fight interrupts the rest (no rest action then).
@@ -227,6 +230,14 @@ public sealed class Srd521GameRules : IGameRules
     /// <summary>Highest spell slot level a character can have with the content (cast modes offered to the GM).</summary>
     private int MaxSlotLevel => Catalog.Classes.Values.SelectMany(c => c.Features).SelectMany(f => f.Feature.Grants)
         .OfType<SpellcastingGrant>().Select(g => g.Slots.Max(row => row.Count)).DefaultIfEmpty(1).Max();
+
+    /// <summary>Values of light_source's "state".</summary>
+    internal static IReadOnlyList<(LightSourceState State, LocalizedText Label)> LightStates { get; } =
+    [
+        (LightSourceState.InHand, new("allumée en main", "lit in hand")),
+        (LightSourceState.OnGround, new("posée au sol", "set down on the ground")),
+        (LightSourceState.Stowed, new("éteinte et rangée", "put out and stowed")),
+    ];
 
     internal static LocalizedText SelfTarget { get; } = new("soi-même", "self");
 
@@ -318,6 +329,12 @@ public sealed class Srd521GameRules : IGameRules
                         ? new("normal, rituel (10 minutes de plus, sans emplacement), ou un emplacement de niveau supérieur demandé par le joueur (« niveau 2 »)",
                             "normal, ritual (10 more minutes, no slot), or a higher-level spell slot asked by the player (\"level 2\")")
                         : new("normal, ou rituel (10 minutes de plus, sans emplacement)", "normal, or ritual (10 more minutes, no slot)")),
+            ], Declared: true),
+            new(LightSource, new("Le personnage allume et prend en main, pose au sol (allumée) ou éteint et range une source de lumière qu'il possède (torche, lampe, lanterne, bougie) ; elle occupe une main.",
+                "The character lights and takes in hand, sets down on the ground (lit) or puts out and stows a light source they own (torch, lamp, lantern, candle); it takes a hand."),
+            [
+                new("item", GmSchema.String(), new("nom de la source de lumière", "name of the light source")),
+                new("state", GmSchema.Enum(LightStates.Select(s => s.Label[l])), new("ce qu'il en fait", "what they do with it")),
             ], Declared: true),
             new(Rest, new("Le personnage termine un repos au calme ; le moteur applique la récupération (PV, dés de vie, aptitudes).",
                 "The character finishes a rest in peace; the engine applies the recovery (HP, Hit Point Dice, features)."),

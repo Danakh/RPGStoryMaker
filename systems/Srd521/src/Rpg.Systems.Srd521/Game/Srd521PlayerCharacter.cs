@@ -16,7 +16,7 @@ using static Rpg.Systems.Srd521.Game.Srd521GameRules;
 namespace Rpg.Systems.Srd521.Game;
 
 /// <summary>An SRD 5.2.1 character in a game: resolves the GM's system actions against its <see cref="CharacterSheet"/>.</summary>
-public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog catalog) : IPlayerCharacter
+public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog catalog) : IPlayerCharacter
 {
     public CharacterSheet Sheet { get; private set; } = Equipment.Upgrade(sheet, catalog);
 
@@ -56,11 +56,15 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
                 Equipment.Equip(Sheet, catalog, item),
             "desequiper" or "desequipe" or "unequip" or "ranger" or "retirer" or "remove" or "stow" when item.Length > 0 =>
                 Equipment.Unequip(Sheet, catalog, item),
+            "poser" or "lacher" or "drop" when item.Length > 0 => Equipment.Drop(Sheet, catalog, item),
+            "ramasser" or "pickup" when item.Length > 0 => Equipment.PickUp(Sheet, catalog, item, inHand: true),
+            "eteindre" or "putout" when item.Length > 0 => PutOut(item),
             _ => throw new LocalizedException(LocalizedText.Create(l => l.Pick(
-                $"Commande inconnue : « {command} » (équiper <objet>, déséquiper <objet>).",
-                $"Unknown command: \"{command}\" (equip <item>, unequip <item>)."))),
+                $"Commande inconnue : « {command} » (équiper <objet>, déséquiper <objet>, poser <objet>, ramasser <objet>, éteindre <objet>).",
+                $"Unknown command: \"{command}\" (equip <item>, unequip <item>, drop <item>, pickup <item>, putout <item>)."))),
         };
         Sheet = result.Sheet;
+        Perceive(_surroundings); // what was set down lies here
         return result.Note;
     }
 
@@ -117,6 +121,10 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
                 .Concat(Sheet.StoryItems.Where(i => !i.Equipped).Select(i => Quantity(i.Name, i.Quantity))).ToList();
             sb.AppendLine(l.Pick("Équipé : ", "Equipped: ") + (worn.Count == 0 ? l.Pick("rien", "nothing") : string.Join(", ", worn)));
             sb.AppendLine(l.Pick("Sac (non équipé, sans effet) : ", "Pack (not equipped, no effect): ") + (carried.Count == 0 ? l.Pick("rien", "nothing") : string.Join(", ", carried)));
+            if (GroundLine(l) is { } ground)
+                sb.AppendLine(ground);
+            if (SightLine(stats, l) is { } sight)
+                sb.AppendLine(sight);
             sb.AppendLine(l.Pick("Bourse : ", "Purse: ") + Sheet.Purse.Format(l));
             if (stats.Spells.Count > 0)
                 sb.AppendLine(SpellsLine(stats, l));
@@ -174,6 +182,8 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
         };
         if (stats.Darkvision > 0)
             statTiles.Add(new(T("Vision dans le noir", "Darkvision"), LocalizedText.Create(l => RulesText.Distance(stats.Darkvision, l))));
+        if (LightTile(stats) is { } light)
+            statTiles.Add(light);
         if (stats.Spells.Count > 0)
         {
             var main = stats.SpellcastingAbilities.Values.Cast<Ability?>().FirstOrDefault() ?? stats.Spells[0].Ability;
@@ -198,11 +208,13 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
         var equipment = Sheet.Inventory.OrderByDescending(e => e.Equipped).Select(e =>
             {
                 var item = catalog.Items.GetValueOrDefault(e.ItemId);
-                return new SheetEntry(item?.Name ?? Text(e.ItemId), ItemState(e.Quantity, e.Equipped, item is WeaponDefinition))
+                return new SheetEntry(item?.Name ?? Text(e.ItemId), ItemState(e.Quantity, e.Equipped, item is WeaponDefinition || Equipment.IsHeldGear(item),
+                    Vision.IsLightSource(item)))
                 {
                     Commands = item is null ? [] : ItemCommands(item, e.Equipped),
                 };
             })
+            .Concat(GroundEntries())
             .Concat(Sheet.StoryItems.OrderByDescending(i => i.Equipped).Select(i => new SheetEntry(Text(i.Name), ItemState(i.Quantity, i.Equipped, weapon: false))
             {
                 Commands = InFight ? [] : [EquipCommand(i.Name, i.Equipped, weapon: false)],
@@ -238,13 +250,13 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
     }
 
     /// <summary>"×2 — en main", "équipé", "".</summary>
-    private static LocalizedText ItemState(int quantity, bool equipped, bool weapon) => LocalizedText.Create(l =>
+    private static LocalizedText ItemState(int quantity, bool equipped, bool weapon, bool light = false) => LocalizedText.Create(l =>
     {
         var parts = new List<string>();
         if (quantity > 1)
             parts.Add($"×{quantity}");
         if (equipped)
-            parts.Add(weapon ? l.Pick("en main", "in hand") : l.Pick("équipé", "equipped"));
+            parts.Add(light ? l.Pick("en main, allumée", "in hand, lit") : weapon ? l.Pick("en main", "in hand") : l.Pick("équipé", "equipped"));
         return string.Join(" — ", parts);
     });
 
@@ -257,6 +269,8 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
     {
         if (!Equipment.IsEquippable(item))
             return [];
+        if (Vision.IsLightSource(item))
+            return LightCommands(item, equipped);
         if (_fight is not { } fight)
             return [EquipCommand(item.Id, equipped, item is WeaponDefinition)];
 
@@ -288,7 +302,8 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
         var item = catalog.Items.GetValueOrDefault(entry.ItemId);
         var name = item?.Name[l] ?? entry.ItemId;
         return Quantity(name, entry.Quantity) + (entry.Equipped
-            ? item is WeaponDefinition ? l.Pick(" (en main)", " (in hand)") : l.Pick(" (équipé)", " (equipped)")
+            ? Vision.IsLightSource(item) ? l.Pick(" (en main, allumée)", " (in hand, lit)")
+            : item is WeaponDefinition || Equipment.IsHeldGear(item) ? l.Pick(" (en main)", " (in hand)") : l.Pick(" (équipé)", " (equipped)")
             : "");
     }
 
@@ -389,6 +404,9 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
             case CastSpell:
                 return PlanCast(action, out _, out _);
 
+            case LightSource:
+                return ValidateLightSource(action);
+
             default:
                 throw new ArgumentException($"Not an SRD 5.2.1 action: {action.Type}.", nameof(action));
         }
@@ -474,6 +492,9 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
                     return new GmRollRequired(LocalizedText.Create(l => l.Pick("Sort : ", "Spell: ") + CastLabel(plan, action.GetText("target"), self)[l]));
                 return CastWithoutRoll(plan, action.GetText("target"), self);
             }
+
+            case LightSource:
+                return ApplyLightSource(action);
 
             case Rest:
             {
@@ -563,6 +584,8 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
             return LocalizedText.Create(l => l.Pick(
                 $"le joueur dort : une nuit de sommeil est un repos long (rest « nuit de sommeil (repos long) »), pas un repos court. S'il ne fait qu'une courte pause, renvoie ta réponse telle quelle.",
                 $"the player sleeps: a night's sleep is a Long Rest (rest \"night's sleep (long rest)\"), not a Short Rest. If they only take a short break, send your answer again unchanged."));
+        if (MissedLight(words, actions) is { } light)
+            return light;
         if (!words.Any(CastingWords.Contains) || actions.Any(a => a.Type == StartCombat))
             return null;
         var cast = actions.Where(a => a.Type == CastSpell).Select(a => Spellcasting.Find(catalog, a.GetString("spell"))).OfType<SpellDefinition>().ToHashSet();
@@ -642,8 +665,9 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
         bool hadEffect = Sheet.ActiveSpells.Contains(plan.Spell.Spell.Id);
         Sheet = Spellcasting.Cast(Sheet, plan);
         var spell = plan.Spell.Spell;
-        // On another creature, a lasting effect is not the character's (Bless excepted: it can include the caster).
-        if (!self && spell.Id != "bless" && !hadEffect)
+        // On another creature, a lasting effect is not the character's (Bless excepted: it can include the caster; Light: its
+        // target is an object, the character's or near them).
+        if (!self && spell.Id is not ("bless" or "light") && !hadEffect)
             Sheet = Spellcasting.EndEffect(Sheet, spell.Id);
         LocalizedText? restored = null;
         if (self && spell.Effect is SpellSpecialEffect { Id: "aid" } && !hadAid)
@@ -667,6 +691,8 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
             "lesser-restoration" when self => restored ?? new LocalizedText(" Aucun état à guérir.", " No condition to end."),
             "invisibility" when self => new LocalizedText(" Le personnage est Invisible jusqu’à ce qu’il attaque, inflige des dégâts ou lance un sort (Concentration, 1 heure).",
                 " The character is Invisible until they attack, deal damage or cast a spell (Concentration, 1 hour)."),
+            "light" => new LocalizedText(" L’objet diffuse une Lumière vive sur 6 m et une Lumière faible sur 6 m de plus (1 heure).",
+                " The object sheds Bright Light in a 20-foot radius and Dim Light for an additional 20 feet (1 hour)."),
             "goodberry" => new LocalizedText(" Dix baies : chacune rend 1 point de vie (action Bonus) et nourrit pour une journée.", " Ten berries: each restores 1 Hit Point (Bonus Action) and nourishes for a day."),
             _ => LocalizedText.Empty,
         } : LocalizedText.Empty;
@@ -749,6 +775,7 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
 
         var (spec, label) = BuildSpec(action);
         var setup = Stats().BuildTest(spec);
+        AddSightPenalty(setup);
         // Guidance: +1d4 to the next ability check, then it ends. Bless: +1d4 to saving throws while it lasts.
         if (action.Type == RequestCheck && Sheet.ActiveSpells.Contains("guidance"))
         {
@@ -796,7 +823,7 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
             throw new ArgumentException("Encounters start from valid start_combat actions.", nameof(actions));
         // One fight: the first group that names a surprise sets it for the whole fight.
         var surprise = actions.Select(SurpriseOf).FirstOrDefault(s => s != FightSurprise.None);
-        return new Srd521Encounter(this, Fight.Start(catalog, Sheet, actions.Select(EnemyGroup).ToList(), random, surprise));
+        return new Srd521Encounter(this, Fight.Start(catalog, Sheet, actions.Select(EnemyGroup).ToList(), random, surprise, Ambient));
     }
 
     public IEncounter LoadEncounter(JsonElement state, IRandomSource random) =>

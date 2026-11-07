@@ -1,0 +1,266 @@
+using Rpg.Game.Rules;
+using Rpg.Game.World;
+using Rpg.Localization;
+using Rpg.Systems.Srd521.Abilities;
+using Rpg.Systems.Srd521.Characters;
+using Rpg.Systems.Srd521.Checks;
+using Rpg.Core.Dice;
+using Rpg.Systems.Srd521.Combat;
+using Rpg.Systems.Srd521.Definitions;
+using Rpg.Systems.Srd521.Text;
+using static Rpg.Systems.Srd521.Game.Srd521GameRules;
+
+namespace Rpg.Systems.Srd521.Game;
+
+/// <summary>What the character does with a light source (light_source's "state").</summary>
+public enum LightSourceState
+{
+    InHand,
+    OnGround,
+    Stowed,
+}
+
+/// <summary>
+/// Light and sight out of fights: where the character is and how lit it is (<see cref="Perceive"/>), what they see with
+/// their lights and Darkvision (<see cref="Vision"/>) — told to the GM on the sheet and in <see cref="Situation"/>, applied
+/// to Wisdom (Perception) and Intelligence (Investigation) checks —, light sources held, set down and picked up.
+/// </summary>
+public sealed partial class Srd521PlayerCharacter
+{
+    private Surroundings _surroundings = Surroundings.Unknown;
+
+    /// <summary>The light where the character is, before their own lights.</summary>
+    public LightLevel Ambient => _surroundings.Light;
+
+    /// <summary>
+    /// Keeps the place and its light. Items set down stay where they were: when the character is elsewhere, they are left
+    /// behind (removed from the sheet).
+    /// </summary>
+    public void Perceive(Surroundings surroundings)
+    {
+        _surroundings = surroundings;
+        if (Sheet.Ground.Count == 0)
+        {
+            if (Sheet.GroundPlace is not null)
+                Sheet = Sheet with { GroundPlace = null };
+        }
+        else if (Sheet.GroundPlace is null)
+            Sheet = Sheet with { GroundPlace = surroundings.Place };
+        else if (Sheet.GroundPlace != surroundings.Place && _fight is null)
+            Sheet = Sheet with { Ground = [], GroundPlace = null };
+    }
+
+    /// <summary>How the character sees what is around them (a room, <see cref="Vision.Around"/>): bright, dim, or nothing.</summary>
+    private LightLevel SeenAround(CharacterStats stats) =>
+        Vision.Seen(Vision.LightAt(Ambient, Vision.Lights(Sheet, catalog), Vision.Around), stats.Darkvision, Vision.Around);
+
+    /// <summary>For the GM, when the place is not brightly lit: the light, the character's lights and Darkvision, what they see.</summary>
+    private string? SightLine(CharacterStats stats, Language l)
+    {
+        if (Ambient == LightLevel.Bright)
+            return null;
+        var lights = Vision.Lights(Sheet, catalog);
+        var parts = new List<string> { Vision.Name(Ambient)[l] + l.Pick(" ici", " here") };
+        parts.AddRange(lights.Select(x => Vision.Describe(x)[l]));
+        if (stats.Darkvision > 0)
+            parts.Add(l.Pick($"Vision dans le noir {RulesText.Distance(stats.Darkvision, l)}", $"Darkvision {RulesText.Distance(stats.Darkvision, l)}"));
+        var seen = SeenAround(stats);
+        parts.Add(seen switch
+        {
+            LightLevel.Bright => l.Pick("il voit normalement autour de lui", "they see normally around them")
+                + (lights.Count > 0 && Ambient == LightLevel.Darkness && stats.Darkvision == 0
+                    ? l.Pick($", rien au-delà de {RulesText.Distance(lights.Max(x => x.Light.Reach), l)}", $", nothing beyond {RulesText.Distance(lights.Max(x => x.Light.Reach), l)}") : ""),
+            LightLevel.Dim => (lights.Count == 0 && Ambient == LightLevel.Darkness
+                    ? l.Pick("il voit en nuances de gris, sans couleurs, ", "they see in shades of gray, without colors, ") : "")
+                + l.Pick("Visibilité réduite : Désavantage aux tests de Sagesse (Perception) basés sur la vue", "Lightly Obscured: Disadvantage on Wisdom (Perception) checks relying on sight"),
+            _ => l.Pick($"il ne voit RIEN (Aveuglé dès qu'il tente de voir) : décris seulement ce qu'il entend, sent et touche, aucun test qui demande la vue",
+                $"they see NOTHING (Blinded when trying to see): only describe what they hear, smell and touch, no check that needs sight"),
+        });
+        if (seen != LightLevel.Bright && Vision.UnlitLights(Sheet, catalog) is { Count: > 0 } unlit)
+            parts.Add(l.Pick("dans son sac : ", "in their pack: ") + string.Join(", ", unlit.Select(i => i.Name[l]))
+                + l.Pick(" (à allumer : light_source)", " (to light: light_source)"));
+        return l.Pick("Vision : ", "Sight: ") + string.Join(" ; ", parts) + ".";
+    }
+
+    /// <summary>Stressed at the end of the GM conversation when the character sees nothing.</summary>
+    public LocalizedText Situation
+    {
+        get
+        {
+            if (Ambient == LightLevel.Bright || Sheet.Dead || _fight is not null)
+                return LocalizedText.Empty;
+            var stats = Stats();
+            return SeenAround(stats) == LightLevel.Darkness
+                ? LocalizedText.Create(l => l.Pick(
+                    $"{Sheet.Name} est dans les Ténèbres sans lumière ni Vision dans le noir : il ne voit rien, décris seulement ce qu'il entend, sent et touche.",
+                    $"{Sheet.Name} is in Darkness without light or Darkvision: they see nothing, only describe what they hear, smell and touch."))
+                : LocalizedText.Empty;
+        }
+    }
+
+    /// <summary>Wisdom (Perception) checks in Dim Light, Perception and Intelligence (Investigation) checks in Darkness: Disadvantage.</summary>
+    private void AddSightPenalty(D20TestSetup setup)
+    {
+        if (Ambient == LightLevel.Bright || setup.Spec.Kind != D20TestKind.AbilityCheck || setup.Spec.Skill is not (Skill.Perception or Skill.Investigation))
+            return;
+        var seen = SeenAround(Stats());
+        if (seen == LightLevel.Darkness)
+            setup.AddAdvantage(new("Visibilité nulle (Ténèbres)", "Heavily Obscured (Darkness)"), RollMode.Disadvantage);
+        else if (seen == LightLevel.Dim && setup.Spec.Skill == Skill.Perception)
+            setup.AddAdvantage(new("Visibilité réduite (Lumière faible)", "Lightly Obscured (Dim Light)"), RollMode.Disadvantage);
+    }
+
+    /// <summary>Items set down here, for the GM ("Au sol : Torche (allumée).").</summary>
+    private string? GroundLine(Language l) => Sheet.Ground.Count == 0 ? null
+        : l.Pick("Posé au sol ici : ", "Set down on the ground here: ") + string.Join(", ", Sheet.Ground.Select(e => GroundLabel(e, l))) + ".";
+
+    private string GroundLabel(InventoryEntry entry, Language l)
+    {
+        var item = catalog.Items.GetValueOrDefault(entry.ItemId);
+        return Quantity(item?.Name[l] ?? entry.ItemId, entry.Quantity) + (Vision.IsLightSource(item) ? l.Pick(" (allumée)", " (lit)") : "");
+    }
+
+    /// <summary>The sheet's "Light" tile when the place is not brightly lit.</summary>
+    private SheetEntry? LightTile(CharacterStats stats)
+    {
+        if (Ambient == LightLevel.Bright)
+            return null;
+        var seen = SeenAround(stats);
+        var lights = Vision.Lights(Sheet, catalog);
+        return new SheetEntry(new("Lumière", "Light"), Vision.Name(Ambient), LocalizedText.Create(l => seen switch
+            {
+                LightLevel.Bright => l.Pick("Vous voyez normalement autour de vous", "You see normally around you"),
+                LightLevel.Dim => l.Pick("Visibilité réduite : Désavantage aux tests de Sagesse (Perception)", "Lightly Obscured: Disadvantage on Wisdom (Perception) checks"),
+                _ => l.Pick("Vous ne voyez rien : prenez une source de lumière en main", "You see nothing: take a light source in hand"),
+            } + (lights.Count > 0 ? " — " + string.Join(", ", lights.Select(x => x.Name[l])) : "")));
+    }
+
+    /// <summary>Buttons of a light source: out of fights take it in hand lit / set it down; in a fight the same as fight commands.</summary>
+    private IReadOnlyList<SheetCommand> LightCommands(ItemDefinition item, bool equipped)
+    {
+        if (_fight is not { } fight)
+            return equipped
+                ? [new SheetCommand(new("Poser", "Set down"), $"drop {item.Id}", new("Posée au sol, elle reste allumée et éclaire toujours", "Set down on the ground, it stays lit and still lights")),
+                   new SheetCommand(new("Éteindre", "Put out"), $"putout {item.Id}", new("Éteinte et rangée dans le sac", "Put out and stowed in the pack"))]
+                : [new SheetCommand(new("Allumer", "Light"), $"equip {item.Id}", new("En main (une main), allumée ; range une arme si besoin", "In hand (one hand), lit; puts a weapon away if needed"))];
+        if (equipped)
+            return fight.CanDrop
+                ? [new SheetCommand(new("Poser", "Set down"), $"drop {item.Id}", new("Gratuit : posée au sol, elle éclaire toujours (une main libérée)", "Free: set down on the ground, it still lights (a hand freed)"))]
+                : [];
+        return HandlingCommand(fight, item, new("Allumer", "Light"), $"draw {item.Id}", new("prendre la source de lumière allumée dans une main libre", "take the light source, lit, in a free hand"));
+    }
+
+    /// <summary>Buttons of an item lying on the ground.</summary>
+    private IReadOnlyList<SheetCommand> GroundCommands(ItemDefinition item)
+    {
+        if (_fight is not { } fight)
+            return
+            [
+                new SheetCommand(new("Ramasser", "Pick up"), $"pickup {item.Id}", new("En main (une main) ; range une arme si besoin", "In hand (one hand); puts a weapon away if needed")),
+                new SheetCommand(new("Éteindre", "Put out"), $"putout {item.Id}", new("Éteinte et rangée dans le sac", "Put out and stowed in the pack")),
+            ];
+        return HandlingCommand(fight, item, new("Ramasser", "Pick up"), $"pickup {item.Id}", new("la prendre dans une main libre", "take it in a free hand"));
+    }
+
+    /// <summary>A fight button taking <paramref name="item"/> in a free hand: a manipulation (green), else the Utilize action (orange).</summary>
+    private IReadOnlyList<SheetCommand> HandlingCommand(Fight fight, ItemDefinition item, LocalizedText label, string command, LocalizedText hint)
+    {
+        if (fight.WeaponHandlingCost is not { } cost || !Equipment.FitsInFreeHands(fight.ResultingSheet, catalog, item))
+            return [];
+        var (spent, color) = cost == HandlingCost.Manipulation
+            ? (new LocalizedText("Manipulation", "Manipulation"), CommandColor.Green)
+            : (new LocalizedText("Action : Utilisation", "Action: Utilize"), CommandColor.Orange);
+        return [new SheetCommand(label, command, LocalizedText.Create(l => spent[l] + l.Pick(" : ", ": ") + hint[l]), color)];
+    }
+
+    /// <summary>Ground entries of the sheet's equipment section.</summary>
+    private IEnumerable<SheetEntry> GroundEntries() => Sheet.Ground.Select(e =>
+    {
+        var item = catalog.Items.GetValueOrDefault(e.ItemId);
+        return new SheetEntry(item?.Name ?? LocalizedText.Invariant(e.ItemId),
+            LocalizedText.Create(l => (e.Quantity > 1 ? $"×{e.Quantity} — " : "") + l.Pick("au sol", "on the ground") + (Vision.IsLightSource(item) ? l.Pick(", allumée", ", lit") : "")))
+        {
+            Commands = item is null ? [] : GroundCommands(item),
+        };
+    });
+
+    /// <summary>"Éteindre la torche": a light source in hand or on the ground, put out and stowed in the pack (out of fights).</summary>
+    private (CharacterSheet Sheet, LocalizedText Note) PutOut(string name)
+    {
+        if (Equipment.FindOwned(Sheet, catalog, name) is { } held && Vision.IsLightSource(held) && Sheet.Inventory.Any(e => e.ItemId == held.Id && e.Equipped))
+        {
+            var (dropped, _) = Equipment.Drop(Sheet, catalog, held.Id);
+            return Equipment.PickUp(dropped, catalog, held.Id, inHand: false);
+        }
+        return Equipment.PickUp(Sheet, catalog, name, inHand: false);
+    }
+
+    private LocalizedText? ValidateLightSource(GmAction action)
+    {
+        if (action.GetText("item") is not { } name)
+            return Missing("item");
+        if (ParseLightState(action.GetString("state")) is null)
+            return Invalid("state", action.GetString("state"));
+        var item = Equipment.FindOwned(Sheet, catalog, name) ?? Equipment.FindOnGround(Sheet, catalog, name);
+        if (!Vision.IsLightSource(item))
+        {
+            var owned = Sheet.Inventory.Concat(Sheet.Ground).Select(e => catalog.Items.GetValueOrDefault(e.ItemId)).Where(Vision.IsLightSource).OfType<ItemDefinition>().Distinct().ToList();
+            return LocalizedText.Create(l => l.Pick(
+                $"{Sheet.Name} n'a pas de source de lumière « {name} ». Sources de lumière possédées : {(owned.Count == 0 ? "aucune" : string.Join(", ", owned.Select(i => i.Name[l])))}.",
+                $"{Sheet.Name} has no light source \"{name}\". Light sources owned: {(owned.Count == 0 ? "none" : string.Join(", ", owned.Select(i => i.Name[l])))}."));
+        }
+        return null;
+    }
+
+    private GmActionResult ApplyLightSource(GmAction action)
+    {
+        var name = action.GetText("item")!;
+        var item = (Equipment.FindOwned(Sheet, catalog, name) ?? Equipment.FindOnGround(Sheet, catalog, name))!;
+        bool held = Sheet.Inventory.Any(e => e.ItemId == item.Id && e.Equipped);
+        bool lying = Sheet.Ground.Any(e => e.ItemId == item.Id);
+        bool packed = Sheet.Inventory.Any(e => e.ItemId == item.Id && !e.Equipped);
+        (CharacterSheet Sheet, LocalizedText Note)? result = ParseLightState(action.GetString("state")) switch
+        {
+            LightSourceState.InHand when held => null,
+            LightSourceState.InHand => Equipment.Equip(Sheet, catalog, item.Id),
+            LightSourceState.OnGround when held => Equipment.Drop(Sheet, catalog, item.Id),
+            LightSourceState.OnGround when lying || !packed => null,
+            LightSourceState.OnGround => Equipment.Drop(Equipment.Equip(Sheet, catalog, item.Id).Sheet, catalog, item.Id),
+            _ when !held && !lying => null,
+            _ => PutOut(item.Id),
+        };
+        if (result is not { } changed)
+            return new GmActionApplied(LocalizedText.Empty);
+        Sheet = changed.Sheet;
+        Perceive(_surroundings); // what was set down lies here
+        return new GmActionApplied(changed.Note);
+    }
+
+    private static LightSourceState? ParseLightState(string? text) =>
+        text is null ? null
+        : LightStates.Where(s => SameName(text, s.Label.French) || SameName(text, s.Label.English)).Select(s => (LightSourceState?)s.State).FirstOrDefault();
+
+    /// <summary>Words announcing that a light is lit (normalized, either language).</summary>
+    private static readonly HashSet<string> LightingWords = new(StringComparer.Ordinal)
+    {
+        "allume", "allumer", "allumes", "allumez", "rallume", "rallumer", "light", "lights", "kindle", "kindles", "brandis", "brandit",
+    };
+
+    /// <summary>
+    /// A light source the character owns but does not hold, named in the player's input with a lighting word ("j'allume une
+    /// torche et je descends"), without a light_source action.
+    /// </summary>
+    private LocalizedText? MissedLight(string[] words, IReadOnlyList<GmAction> actions)
+    {
+        if (!words.Any(LightingWords.Contains) || actions.Any(a => a.Type == LightSource))
+            return null;
+        var named = Vision.UnlitLights(Sheet, catalog)
+            .Concat(Sheet.Ground.Select(e => catalog.Items.GetValueOrDefault(e.ItemId)).Where(Vision.IsLightSource).OfType<ItemDefinition>())
+            .FirstOrDefault(i => new[] { i.Name.French, i.Name.English }.Any(n => Words(n) is { Length: > 0 } w && words.Contains(w[0])));
+        if (named is null)
+            return null;
+        return LocalizedText.Create(l => l.Pick(
+            $"le joueur allume {named.Name[l]} : ajoute l'action {LightSource} (state « {LightStates[0].Label[l]} »). Si le personnage ne l'allume pas, renvoie ta réponse telle quelle.",
+            $"the player lights {named.Name[l]}: add the {LightSource} action (state \"{LightStates[0].Label[l]}\"). If the character does not light it, send your answer again unchanged."));
+    }
+}

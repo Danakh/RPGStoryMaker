@@ -6,6 +6,7 @@ using Rpg.Game.Adventures;
 using Rpg.Game.GameMaster;
 using Rpg.Game.Rules;
 using Rpg.Game.Story;
+using Rpg.Game.World;
 using Rpg.Localization;
 
 namespace Rpg.Game;
@@ -141,6 +142,7 @@ public sealed class GameEngine
             || _decisions.Any(d => GmResponse.ReservedNames.Contains(d.Name)))
             throw new InvalidOperationException($"Duplicate or reserved decision field names in system {rules.SystemId}.");
         _schema = GmResponse.Schema(_actions, decisions: _decisions, suggestions: _options.SuggestActions);
+        Perceive();
     }
 
     /// <summary>
@@ -525,6 +527,10 @@ public sealed class GameEngine
             var result = WorldActions.Types.Contains(action.Type)
                 ? WorldActions.Apply(action, Session.World, Session.Story.CurrentChapter.Number, Scene.Number)
                 : Character.Apply(action);
+            if (action.Type is WorldActions.ChangeLocation or WorldActions.Travel && result is GmActionApplied)
+                LightScenePlace();
+            if (action.Type is WorldActions.ChangeLocation or WorldActions.Travel or WorldActions.UpdateLocation)
+                Perceive();
 
             switch (result)
             {
@@ -1037,6 +1043,7 @@ public sealed class GameEngine
     /// <param name="reminder">Replaces the usual reminder appended to the last message.</param>
     private List<LlmMessage> BuildMessages(string? reminder = null)
     {
+        Perceive();
         var messages = new List<LlmMessage> { LlmMessage.System(GmPrompts.System(Session, _rules, Character, _actions, Adventure, _options.SuggestActions, _options.WorldTools.Count > 0)) };
         foreach (var entry in Scene.Transcript)
         {
@@ -1064,6 +1071,8 @@ public sealed class GameEngine
                 reminder += " " + decision.Instruction;
             if (Adventure is not null && AdventureActions.Reminder(Adventure, Session.Adventure!, Language) is { Length: > 0 } adventureReminder)
                 reminder += " " + adventureReminder;
+            if (Character.Situation[Language] is { Length: > 0 } situation)
+                reminder += " " + situation;
         }
         messages[^1] = messages[^1] with { Content = messages[^1].Content + "\n\n" + reminder };
         return messages;
@@ -1148,9 +1157,36 @@ public sealed class GameEngine
         return summary.Length > 0 ? summary : Language.Pick("(résumé indisponible)", "(summary unavailable)");
     }
 
+    /// <summary>
+    /// The light where the character is: the current adventure scene's own light (<see cref="AdventureScene.Light"/>) until it
+    /// is given to the place reached in the scene, else the current place's (bright when no place is set).
+    /// </summary>
+    public LightLevel CurrentLight =>
+        Adventure is not null && Session.Adventure is { Completed: false } progress && progress.LitScene != progress.SceneId
+            && Adventure.FindScene(progress.SceneId)?.Light is { } sceneLight
+            ? sceneLight
+            : Session.World.CurrentLocation?.Light ?? LightLevel.Bright;
+
+    /// <summary>Tells the character where it is and how lit it is (<see cref="IPlayerCharacter.Perceive"/>).</summary>
+    private void Perceive() => Character.Perceive(new Surroundings(Session.World.CurrentLocationId, CurrentLight));
+
+    /// <summary>
+    /// After the character moved during an adventure scene with its own light: the place reached takes it, once per scene
+    /// (the GM may change it afterwards with update_location).
+    /// </summary>
+    private void LightScenePlace()
+    {
+        if (Adventure is null || Session.Adventure is not { Completed: false } progress || progress.LitScene == progress.SceneId
+            || Adventure.FindScene(progress.SceneId)?.Light is not { } light || Session.World.CurrentLocation is not { } place)
+            return;
+        place.Light = light;
+        progress.LitScene = progress.SceneId;
+    }
+
     /// <summary>Copies the mutable runtime state (character, dice) back into the session before it is saved.</summary>
     private void Sync()
     {
+        Perceive();
         Session.Character = Character.Save();
         Session.Encounter = Encounter?.Save();
         Session.Random = _random.GetState();

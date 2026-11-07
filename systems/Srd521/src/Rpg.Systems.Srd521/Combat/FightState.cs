@@ -17,6 +17,8 @@ public sealed record FightState
     /// <summary>Ids of the enemies in their display order.</summary>
     public required IReadOnlyList<string> EnemyIds { get; init; }
     public required IReadOnlyList<CombatLogEntry> Log { get; init; }
+    /// <summary>The light where the fight happens, before the character's own lights (older saves: bright).</summary>
+    public Rpg.Game.World.LightLevel Light { get; init; }
 }
 
 public sealed record CombatantState

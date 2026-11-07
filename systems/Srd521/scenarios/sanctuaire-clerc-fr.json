@@ -15,7 +15,7 @@
     "Je lance Soins sur moi.",
     "Je reprends la route vers le sommet.",
     "Je m'avance, les mains ouvertes, et je propose à Grisk de nettoyer la crypte s'il libère Tobie.",
-    "Je descends dans la crypte avec le calice, Tobie sur mes talons.",
+    "Je lance Lumière sur ma masse d'armes et je descends dans la crypte avec le calice, Tobie sur mes talons.",
     "J'attaque le rat.",
     "auto",
     "Je brandis mon symbole sacré face au mort qui se relève et j'invoque Mélisse.",
@@ -126,8 +126,8 @@
     },
     {
       "scene": "La crypte de Mélisse", "check": "aucun", "fight": "aucun",
-      "narration": "Vous descendez l'escalier glacé, Tobie accroché à votre manche.",
-      "actions": [], "rest": "aucun"
+      "narration": "Votre masse d'armes s'illumine d'une lumière vive. Vous descendez l'escalier glacé, Tobie accroché à votre manche.",
+      "actions": [ { "type": "cast_spell", "spell": "Lumière", "target": "ma masse d'armes", "mode": "normal" } ], "rest": "aucun"
     },
     "Dans les ruines du sanctuaire, Mira convainquit Grisk de libérer Tobie et de lui rendre le calice d'argent contre la promesse d'apaiser la crypte, où elle descendit avec le garçon.",
     {

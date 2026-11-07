@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Rpg.Game.Rules;
 using Rpg.Game.World;
 using Rpg.Localization;
@@ -78,6 +79,7 @@ public static class WorldActions
             [
                 new("location", GmSchema.String(), new("nom du lieu", "name of the place")),
                 new("description", GmSchema.String(), new("description courte si le lieu est nouveau, sinon \"\"", "short description if the place is new, otherwise \"\"")),
+                new("light", LightSchema(l), new("lumière qui y règne maintenant (ténèbres : grotte, crypte, nuit sans lune ; inchangée pour un lieu connu)", "the light there now (darkness: cave, crypt, moonless night; unchanged for a known place)")),
             ]),
             new(CreateNpc, new("Un nouveau personnage non-joueur (PNJ) apparaît.", "A new nonplayer character (NPC) appears."),
             [
@@ -108,11 +110,12 @@ public static class WorldActions
                 new("other", GmSchema.String(), new("nom exact de l'autre PNJ", "exact name of the other NPC")),
                 new("relation", GmSchema.String(), new("ce que l'autre est pour lui (« son frère », « lui doit de l'argent »)", "what the other is to them (\"her brother\", \"owes him money\")")),
             ]),
-            new(UpdateLocation, new("Un lieu connu change (incendie, effondrement, travaux, nouvel occupant…).", "A known place changes (fire, collapse, works, new occupant…)."),
+            new(UpdateLocation, new("Un lieu connu change (incendie, effondrement, travaux, nouvel occupant, lumière…).", "A known place changes (fire, collapse, works, new occupant, light…)."),
             [
                 new("name", GmSchema.String(), new("nom exact du lieu", "exact name of the place")),
                 new("description", GmSchema.String(), new("nouvelle description, ou \"\" pour la garder", "new description, or \"\" to keep it")),
                 new("state", GmSchema.Enum([.. LocationStates.Select(s => s.Label[l]), UnchangedStatus[l]]), new("intact ou détruit", "intact or destroyed")),
+                new("light", LightSchema(l), new("lumière qui y règne désormais (torches allumées, nuit tombée…)", "the light there from now on (torches lit, nightfall…)")),
             ]),
             new(UpdateQuest, new("Crée une quête ou met à jour une quête existante.", "Creates a quest or updates an existing one."),
             [
@@ -163,7 +166,7 @@ public static class WorldActions
                     return Missing("location");
                 if (world.FindLocation(location) is null && action.GetText("description") is null)
                     return new($"« {location} » est un lieu nouveau : donne sa description.", $"\"{location}\" is a new place: give its description.");
-                return null;
+                return ValidateLight(action);
 
             case CreateNpc:
                 if (action.GetText("name") is not { } name)
@@ -272,7 +275,7 @@ public static class WorldActions
                     return new($"Lieu inconnu : « {place} ». Utilise le nom exact d'un lieu connu (change_location crée un lieu nouveau).",
                         $"Unknown place: \"{place}\". Use the exact name of a known place (change_location creates a new place).");
                 var state = action.GetString("state");
-                return state is null || IsUnchanged(state) || ParseLocationState(state) is not null ? null : Invalid("state", state);
+                return state is null || IsUnchanged(state) || ParseLocationState(state) is not null ? ValidateLight(action) : Invalid("state", state);
 
             case EndScene or EndChapter:
                 return null;
@@ -312,7 +315,10 @@ public static class WorldActions
                         previous.Links.Add(new LocationLink(location.Id, ""));
                 }
                 world.CurrentLocationId = location.Id;
-                return new GmActionApplied(new($"Lieu : {location.Name}", $"Location: {location.Name}"));
+                if (ParseLight(action) is { } light)
+                    location.Light = light;
+                var lit = location.Light == LightLevel.Bright ? LocalizedText.Empty : LocalizedText.Create(l => $" ({location.Light.Label()[l]})");
+                return new GmActionApplied(LocalizedText.Create(l => l.Pick($"Lieu : {location.Name}", $"Location: {location.Name}") + lit[l]));
             }
 
             case CreateNpc when world.FindNpc(action.GetText("name")!) is { } known:
@@ -491,14 +497,20 @@ public static class WorldActions
                 var location = world.FindLocation(action.GetText("name")!)!;
                 var description = action.GetText("description");
                 var destroyed = ParseLocationState(action.GetString("state"));
-                if ((description is null || description == location.Description) && (destroyed is null || destroyed == location.Destroyed))
+                var light = ParseLight(action);
+                if ((description is null || description == location.Description) && (destroyed is null || destroyed == location.Destroyed)
+                    && (light is null || light == location.Light))
                     return new GmActionApplied(LocalizedText.Empty);
                 if (description is not null)
                     location.Description = description;
                 if (destroyed is { } value)
                     location.Destroyed = value;
+                bool relit = light is { } newLight && newLight != location.Light;
+                if (light is { } level)
+                    location.Light = level;
                 return new GmActionApplied(LocalizedText.Create(l => l.Pick("Lieu changé : ", "Place changed: ") + location.Name
-                    + (location.Destroyed ? $" ({DestroyedLabel[l]})" : "") + (description is null ? "" : $" — {description}")));
+                    + (location.Destroyed ? $" ({DestroyedLabel[l]})" : "") + (relit ? $" ({location.Light.Label()[l]})" : "")
+                    + (description is null ? "" : $" — {description}")));
             }
 
             default:
@@ -518,6 +530,16 @@ public static class WorldActions
     private static NpcStatus? ParseNpcStatus(string? text) => Parse(NpcStatuses, text);
 
     private static bool? ParseLocationState(string? text) => Parse(LocationStates, text);
+
+    /// <summary>The light levels, then "unchanged".</summary>
+    private static JsonObject LightSchema(Language l) => GmSchema.Enum([.. LightLevels.Names(l), Unchanged[l]]);
+
+    /// <summary>The "light" parameter: null when missing or unchanged.</summary>
+    private static LightLevel? ParseLight(GmAction action) =>
+        action.GetString("light") is { } text && !IsUnchanged(text) ? LightLevels.Parse(text) : null;
+
+    private static LocalizedText? ValidateLight(GmAction action) =>
+        action.GetString("light") is { } text && !IsUnchanged(text) && LightLevels.Parse(text) is null ? Invalid("light", text) : null;
 
     private static LocalizedText UnknownPlace(string name) =>
         new($"Lieu inconnu : « {name} ». Utilise le nom exact d'un lieu connu.", $"Unknown place: \"{name}\". Use the exact name of a known place.");

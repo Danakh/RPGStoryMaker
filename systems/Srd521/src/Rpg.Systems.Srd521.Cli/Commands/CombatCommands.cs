@@ -6,7 +6,7 @@ using Rpg.Systems.Srd521.Combat;
 namespace Rpg.Systems.Srd521.Cli.Commands;
 
 /// <summary>
-/// rpg combat &lt;name&gt; --monsters "2 goblin-warrior, wolf:far" [--distance near] [--auto] [--save] [--seed N]:
+/// rpg combat &lt;name&gt; --monsters "2 goblin-warrior, wolf:far" [--distance near] [--light darkness] [--auto] [--save] [--seed N]:
 /// a fight against SRD monsters, played turn by turn on the console (or automatically with --auto).
 /// The saved character is unchanged unless --save is given (hit points, conditions, uses, XP on a victory).
 /// </summary>
@@ -31,7 +31,12 @@ public static class CombatCommands
         var difficulty = EncounterDifficulty.Evaluate([sheet.Level], groups.SelectMany(g => Enumerable.Repeat(catalog.Monsters[g.MonsterId], g.Count)));
         output.WriteLine(difficulty.Describe()[language]);
 
-        var fight = Fight.Start(catalog, sheet, groups, CliOptions.Random(cli));
+        var light = Rpg.Game.World.LightLevel.Bright;
+        if (cli.Get("light") is { } lightText)
+            light = Rpg.Game.World.LightLevels.Parse(lightText)
+                ?? throw new LocalizedException("--light : vive, faible ou ténèbres.", "--light: bright, dim or darkness.");
+
+        var fight = Fight.Start(catalog, sheet, groups, CliOptions.Random(cli), light: light);
         int printed = 0;
         void Flush()
         {

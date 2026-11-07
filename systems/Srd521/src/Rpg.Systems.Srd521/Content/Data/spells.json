@@ -56,6 +56,10 @@
     "description": {
       "en": "You touch one Large or smaller object not worn or carried by someone else. It sheds Bright Light in a 20-foot radius and Dim Light for an additional 20 feet.",
       "fr": "Vous touchez un objet de taille G ou inférieure qui n’est ni porté ni tenu par autrui. Il diffuse une lumière vive dans un rayon de 6 m et une lumière faible sur 6 m de plus."
+    },
+    "effect": {
+      "type": "special",
+      "id": "light"
     }
   },
   {

@@ -57,6 +57,14 @@ public sealed class FakeCharacter(FakeCharacter.State state) : IPlayerCharacter
 
     public LocalizedText Describe() => LocalizedText.Create(l => $"{Name}, {Current.Gold} {l.Pick("or", "gold")}");
 
+    /// <summary>What the engine last told the character about where it is.</summary>
+    public Rpg.Game.World.Surroundings Surroundings { get; private set; } = Rpg.Game.World.Surroundings.Unknown;
+
+    public void Perceive(Rpg.Game.World.Surroundings surroundings) => Surroundings = surroundings;
+
+    public LocalizedText Situation => Surroundings.Light == Rpg.Game.World.LightLevel.Darkness
+        ? new("Ana ne voit rien.", "Ana sees nothing.") : LocalizedText.Empty;
+
     public LocalizedText? Validate(GmAction action) => action.Type switch
     {
         "gain_gold" => action.GetInt("amount") is >= 1 ? null : new("montant invalide", "invalid amount"),

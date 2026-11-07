@@ -34,7 +34,7 @@
       ] },
     { "id": "shrine-ruins", "kind": "site", "parent": "willow-vale", "name": { "fr": "Ruines du sanctuaire de Mélisse", "en": "Ruins of the Shrine of Melissa" },
       "description": { "fr": "Les murs écroulés d'un sanctuaire des moissons au sommet de la colline, envahis de lierre.", "en": "The collapsed walls of a harvest shrine on the hilltop, overgrown with ivy." } },
-    { "id": "melissa-crypt", "kind": "site", "parent": "shrine-ruins", "name": { "fr": "Crypte de Mélisse", "en": "Crypt of Melissa" },
+    { "id": "melissa-crypt", "kind": "site", "light": "darkness", "parent": "shrine-ruins", "name": { "fr": "Crypte de Mélisse", "en": "Crypt of Melissa" },
       "description": { "fr": "La crypte scellée sous le sanctuaire, où reposent les morts de l'épidémie.", "en": "The sealed crypt under the shrine, where the plague dead lie." } },
     { "id": "greywood", "kind": "site", "parent": "willow-vale", "name": { "fr": "Le Bois Gris", "en": "Greywood" },
       "description": { "fr": "Une forêt de vieux chênes où l'on chasse le sanglier et où les loups rôdent l'hiver.", "en": "A forest of old oaks where boar are hunted and wolves prowl in winter." },
@@ -57,7 +57,7 @@
       "secret": { "fr": "Lors de l'épidémie, des centaines de morts ont été jetés dans les marais, sur un sanctuaire de Mélisse aujourd'hui englouti.", "en": "During the plague, hundreds of dead were thrown into the marshes, over a shrine of Melissa that is now sunken." } },
     { "id": "heron-pass", "kind": "site", "parent": "mudflats", "name": { "fr": "La passe des Hérons", "en": "Heron Pass" },
       "description": { "fr": "Un îlot de saules tordus, quelques huttes de roseaux et un embarcadère glissant qui s'enfonce vers une porte de pierre moussue.", "en": "An islet of twisted willows, a few reed huts and a slippery landing that sinks toward a mossy stone door." } },
-    { "id": "sunken-shrine", "kind": "site", "parent": "heron-pass", "name": { "fr": "Le sanctuaire englouti de Mélisse", "en": "The sunken shrine of Melissa" },
+    { "id": "sunken-shrine", "kind": "site", "light": "dim", "parent": "heron-pass", "name": { "fr": "Le sanctuaire englouti de Mélisse", "en": "The sunken shrine of Melissa" },
       "description": { "fr": "Une nef à moitié noyée aux piliers gravés d'épis de blé ; au fond, un autel immergé et une cave à grille.", "en": "A half-drowned nave with pillars carved with ears of wheat; at the far end, a submerged altar and a cellar behind a grate." },
       "secret": { "fr": "Un calice d'argent posé sur l'autel immergé gardait en repos les morts jetés dans les marais.", "en": "A silver chalice set on the submerged altar kept the dead thrown into the marshes at rest." } },
     { "id": "hill-watchtower", "kind": "site", "parent": "willow-vale", "name": { "fr": "La tour de guet des collines", "en": "The hill watchtower" },
@@ -67,7 +67,7 @@
       ] },
     { "id": "watchtower-hall", "kind": "building", "parent": "hill-watchtower", "name": { "fr": "La grande salle de la tour", "en": "The tower's great hall" },
       "description": { "fr": "Une salle voûtée aux fenêtres murées, un feu au centre.", "en": "A vaulted hall with walled-up windows, a fire in the middle." } },
-    { "id": "watchtower-cellar", "kind": "building", "parent": "hill-watchtower", "name": { "fr": "La cave de la tour", "en": "The tower's cellar" },
+    { "id": "watchtower-cellar", "kind": "building", "light": "darkness", "parent": "hill-watchtower", "name": { "fr": "La cave de la tour", "en": "The tower's cellar" },
       "description": { "fr": "Une pièce basse et humide, des jarres de grain et un couloir de pierre vers une citerne asséchée.", "en": "A low, damp room, jars of grain and a stone corridor toward a dried-up cistern." } }
   ],
   "factions": [

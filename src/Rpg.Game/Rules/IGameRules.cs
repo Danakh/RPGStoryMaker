@@ -123,6 +123,21 @@ public interface IPlayerCharacter
     /// <summary>Compact character sheet for the GM prompt (and the player's "sheet" command).</summary>
     LocalizedText Describe();
 
+    /// <summary>
+    /// Where the character is and how lit it is, told by the engine whenever it may have changed (loading, after the GM's
+    /// actions, before prompts, rolls, commands and encounters). The system decides what the character sees (light sources,
+    /// special senses) and what that changes. Ignored by default.
+    /// </summary>
+    void Perceive(World.Surroundings surroundings)
+    {
+    }
+
+    /// <summary>
+    /// A short note on the character's situation for the end of the GM conversation (e.g. "they see nothing: darkness"),
+    /// where small models heed it; empty when there is nothing to stress. Empty by default.
+    /// </summary>
+    LocalizedText Situation => LocalizedText.Empty;
+
     /// <summary>Structured sheet for graphical interfaces.</summary>
     CharacterView View() => CharacterView.FromText(Describe());
 

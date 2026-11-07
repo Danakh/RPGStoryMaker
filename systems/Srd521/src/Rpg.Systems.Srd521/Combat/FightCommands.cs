@@ -186,6 +186,19 @@ public static class FightCommands
                     throw new LocalizedException("Précisez l’arme à ranger (ou le bouclier).", "Specify the weapon to put away (or the shield).");
                 fight.Stow(string.Join(' ', rest));
                 return true;
+            case "poser" or "lacher" or "drop":
+                // "poser torche", "drop torch": set down lit at the character's feet, free.
+                if (rest.Length == 0)
+                    throw new LocalizedException("Précisez ce que vous posez (torche…).", "Specify what you set down (torch…).");
+                fight.Drop(string.Join(' ', rest));
+                return true;
+            case "ramasser" or "pickup" or "pick":
+                // "ramasser torche", "pick up torch": into a free hand, a manipulation (else the Utilize action).
+                rest = rest.Length > 0 && RulesText.Normalize(rest[0]) == "up" ? rest[1..] : rest;
+                if (rest.Length == 0)
+                    throw new LocalizedException("Précisez ce que vous ramassez (torche…).", "Specify what you pick up (torch…).");
+                fight.PickUp(string.Join(' ', rest));
+                return true;
             case "e" or "esquive" or "dodge":
                 fight.Dodge();
                 return true;
@@ -276,6 +289,8 @@ public static class FightCommands
             + (fight.RemainingChannelDivinity > 0 ? l.Pick($" — Conduit divin ×{fight.RemainingChannelDivinity}", $" — Channel Divinity ×{fight.RemainingChannelDivinity}") : ""),
             l.Pick("Adversaires :", "Enemies:"),
         };
+        if (fight.LightingText is { } lighting)
+            lines.Insert(1, lighting[l]);
         int i = 1;
         foreach (var enemy in fight.Enemies)
         {
@@ -312,6 +327,8 @@ public static class FightCommands
           attaque <adversaire> dégainer <arme> dégainer une arme rangée en attaquant (main libre)
           dégainer <arme>, ranger <arme>       une manipulation (1 par tour + 1 par attaque), sinon l’action Utilisation
           retirer bouclier                     action Utilisation
+          poser <torche>                       gratuit : posée au sol, elle éclaire toujours
+          ramasser <torche>                    une manipulation (comme dégainer)
           bonus <adversaire> [arme]       (b)  attaque supplémentaire avec une autre arme Légère
           approche <adversaire>           (ap) se rapprocher d’un cran (contact ← proche ← loin)
           recule                          (r)  s’éloigner de tous d’un cran ; fuite si tous sont loin
@@ -339,6 +356,8 @@ public static class FightCommands
           attack <enemy> draw <weapon>         draw a weapon put away while attacking (free hand)
           draw <weapon>, stow <weapon>         a manipulation (1 per turn + 1 per attack), else the Utilize action
           doff shield                          Utilize action
+          drop <torch>                         free: set down on the ground, it still lights
+          pick up <torch>                      a manipulation (like drawing)
           bonus <enemy> [weapon]          (b)  extra attack with another Light weapon
           approach <enemy>                (ap) move one band closer (melee ← near ← far)
           retreat                         (r)  move one band away from everyone; escape when all are far

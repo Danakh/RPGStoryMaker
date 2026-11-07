@@ -44,6 +44,15 @@ public sealed record CharacterSheet
     /// <summary>0 for sheets written before the weapons in hand were tracked (see <see cref="Equipment.Upgrade"/>).</summary>
     public int EquipmentVersion { get; init; }
     public IReadOnlyList<StoryItem> StoryItems { get; init; } = [];
+
+    /// <summary>
+    /// Items the character set down where they are (a torch put down lit, see <see cref="Equipment.Drop"/>): picked up again
+    /// there, left behind when the character goes elsewhere (<see cref="GroundPlace"/>).
+    /// </summary>
+    public IReadOnlyList<InventoryEntry> Ground { get; init; } = [];
+
+    /// <summary>Id of the place (in the game's world) where <see cref="Ground"/> lies; null when unknown.</summary>
+    public string? GroundPlace { get; init; }
     public Money Purse { get; init; }
 
     public int CurrentHitPoints { get; init; }

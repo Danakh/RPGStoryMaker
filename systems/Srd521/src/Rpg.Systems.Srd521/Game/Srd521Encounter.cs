@@ -119,6 +119,10 @@ public sealed class Srd521Encounter : IEncounter
                     var parts = new List<string>();
                     if (!c.IsPlayer)
                         parts.Add(c.Range.Name()[l]);
+                    if (!c.IsPlayer && !Fight.CanSee(pc, c))
+                        parts.Add(l.Pick("invisible dans les Ténèbres", "unseen in Darkness"));
+                    if (!c.IsPlayer && !Fight.CanSee(c, pc))
+                        parts.Add(l.Pick("ne vous voit pas", "can't see you"));
                     parts.Add(l.Pick($"CA {c.ArmorClass}", $"AC {c.ArmorClass}"));
                     if (c.TemporaryHitPoints > 0)
                         parts.Add(l.Pick($"+{c.TemporaryHitPoints} PV temp.", $"+{c.TemporaryHitPoints} temp. HP"));
@@ -352,7 +356,7 @@ public sealed class Srd521Encounter : IEncounter
             return;
         _applied = true;
         // Effects lasting about a minute (Bless, Shield of Faith…) end with the fight.
-        var sheet = Magic.Spellcasting.EndShortEffects(Fight.ResultingSheet);
+        var sheet = Magic.Spellcasting.EndShortEffects(Fight.ResultingSheet, afterFight: true);
         if (Fight.Outcome == CombatOutcome.Victory)
         {
             sheet = sheet with { Experience = sheet.Experience + Fight.ExperienceEarned };

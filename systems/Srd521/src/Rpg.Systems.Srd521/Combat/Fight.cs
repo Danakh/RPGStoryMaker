@@ -1,5 +1,6 @@
 using System.Text;
 using Rpg.Core.Dice;
+using Rpg.Game.World;
 using Rpg.Localization;
 using Rpg.Systems.Srd521.Abilities;
 using Rpg.Systems.Srd521.Characters;
@@ -94,9 +95,9 @@ public sealed partial class Fight
 
     /// <summary>Creates the combatants, rolls initiative and plays the monsters acting before the player character.</summary>
     public static Fight Start(RulesCatalog catalog, CharacterSheet sheet, IEnumerable<EnemyGroup> enemies, IRandomSource random,
-        FightSurprise surprise = FightSurprise.None)
+        FightSurprise surprise = FightSurprise.None, LightLevel light = LightLevel.Bright)
     {
-        var combat = new Fight(catalog, sheet, random);
+        var combat = new Fight(catalog, sheet, random) { Light = light };
         combat.Setup(enemies.ToList(), surprise);
         return combat;
     }
@@ -110,6 +111,7 @@ public sealed partial class Fight
             Outcome = state.Outcome,
             _turnIndex = state.TurnIndex,
             _turnCounter = state.TurnCounter,
+            Light = state.Light,
         };
         foreach (var saved in state.Combatants)
         {
@@ -137,6 +139,7 @@ public sealed partial class Fight
         Combatants = _order.Select(CombatantState.From).ToList(),
         EnemyIds = Enemies.Select(e => e.Id).ToList(),
         Log = _log.ToList(),
+        Light = Light,
     };
 
     private void Setup(List<EnemyGroup> groups, FightSurprise surprise)
@@ -184,6 +187,8 @@ public sealed partial class Fight
             }
         }
         Enemies = enemies;
+
+        SayLighting();
 
         // Initiative: a Dexterity check, with Disadvantage for the surprised. Ties: higher modifier first, then the player
         // character, then creation order.
@@ -1196,6 +1201,7 @@ public sealed partial class Fight
         // Sacred Weapon: the Charisma modifier (minimum +1) to attack rolls with melee weapons.
         if (attacker.IsPlayer && attacker.SacredWeapon && option.Melee && option.ItemId is not null)
             setup.AddModifier(new("Arme sacrée", "Sacred Weapon"), Math.Max(1, Stats().AbilityModifier(Ability.Charisma)));
+        AddLightModifiers(setup, attacker, target, range);
         return setup;
     }
 

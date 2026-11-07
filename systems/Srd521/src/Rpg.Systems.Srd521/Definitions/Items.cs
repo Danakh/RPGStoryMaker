@@ -65,7 +65,20 @@ public abstract record ItemDefinition
     public Money Price => Money.Parse(Cost);
 }
 
-public sealed record GearDefinition : ItemDefinition;
+public sealed record GearDefinition : ItemDefinition
+{
+    /// <summary>Hands the item takes when held (a torch, a lantern: 1); 0 for gear that is not held.</summary>
+    public int Hands { get; init; }
+    /// <summary>The light the item sheds once lit (held, or set down on the ground lit); null for gear giving none.</summary>
+    public LightEmission? Light { get; init; }
+}
+
+/// <summary>A light source: Bright Light within <paramref name="Bright"/> feet, Dim Light for <paramref name="Dim"/> feet more.</summary>
+public sealed record LightEmission(int Bright, int Dim)
+{
+    /// <summary>The farthest it lights, in feet (Bright then Dim).</summary>
+    public int Reach => Bright + Dim;
+}
 
 public sealed record ToolDefinition : ItemDefinition
 {

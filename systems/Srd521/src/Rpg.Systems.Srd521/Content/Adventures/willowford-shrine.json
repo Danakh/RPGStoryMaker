@@ -190,6 +190,7 @@
       "title": { "fr": "La crypte de Mélisse", "en": "The Crypt of Melissa" },
       "goal": { "fr": "Rendre le repos aux morts en replaçant le calice sur l'autel.", "en": "Lay the dead to rest by putting the chalice back on the altar." },
       "place": "melissa-crypt",
+      "light": "darkness",
       "notes": {
         "fr": "Un couloir voûté bordé de niches funéraires, puis une salle ronde où se dresse l'autel des morts, gravé d'épis de blé. Dans le couloir, un rat géant ronge les ossements tombés des niches et attaque qui le dérange. Dans la salle de l'autel, un zombi, le dernier gardien, se relève quand on entre. Si le calice est posé sur l'autel, un murmure de blé traverse la salle et les morts encore debout s'effondrent pour de bon. Sans le calice, la crypte reste agitée. Le personnage peut prendre un Repos court avant de descendre, dans les ruines calmées.",
         "en": "A vaulted corridor lined with burial niches, then a round chamber where the altar of the dead stands, carved with ears of wheat. In the corridor, a giant rat gnaws the bones fallen from the niches and attacks whoever disturbs it. In the altar chamber, a zombie, the last guardian, rises when someone enters. If the chalice is set on the altar, a murmur of wheat sweeps the chamber and the dead still standing collapse for good. Without the chalice, the crypt remains restless. The character can take a Short Rest before going down, in the quieted ruins."

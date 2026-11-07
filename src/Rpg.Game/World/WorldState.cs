@@ -147,6 +147,7 @@ public sealed class WorldState
                 Name = l.Name[language],
                 Description = l.Description[language],
                 Kind = l.Kind,
+                Light = l.Light,
                 ParentId = l.Parent,
                 Links = [.. l.Links.Select(k => new LocationLink(k.To, k.Travel[language]))],
                 Secret = l.Secret?[language],
@@ -271,6 +272,8 @@ public sealed class Location
     public bool Visited { get; set; } = true;
     /// <summary>The place was destroyed during the game (burnt, collapsed…): it remains, as ruins.</summary>
     public bool Destroyed { get; set; }
+    /// <summary>The light there now (content, then the GM: change_location, update_location; an adventure scene's own light).</summary>
+    public LightLevel Light { get; set; }
 }
 
 /// <param name="To">Id of the other place.</param>

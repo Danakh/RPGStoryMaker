@@ -72,8 +72,11 @@ public class SpellActionTests
 
         var applied = Assert.IsType<GmActionApplied>(mira.Apply(Cast("Lumière", "mon bâton")));
 
-        Assert.Equal("Sort lancé : Lumière (sort mineur) sur mon bâton.", applied.Note.French);
+        Assert.Equal("Sort lancé : Lumière (sort mineur) sur mon bâton. L’objet diffuse une Lumière vive sur 6 m et une Lumière faible sur 6 m de plus (1 heure).",
+            applied.Note.French);
         Assert.Contains("lumière vive dans un rayon de 6 m", applied.GmReport!.French);
+        // Its object is the character's: the light is kept on the sheet (it lights the darkness, see LightTests).
+        Assert.Contains("light", mira.Sheet.ActiveSpells);
     }
 
     [Fact]

@@ -48,7 +48,7 @@ public static class Spellcasting
     /// <summary>Spells whose effect lasts and is tracked on the sheet once cast.</summary>
     public static readonly IReadOnlySet<string> LastingEffects = new HashSet<string>
         { "bless", "shield-of-faith", "mage-armor", "guidance", "resistance", "sanctuary", "shillelagh", "aid", "invisibility", "spiritual-weapon", "spirit-guardians", "haste",
-          "divine-favor", "heroism", "protection-from-evil-and-good", "magic-weapon", "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex", "blur" };
+          "divine-favor", "heroism", "protection-from-evil-and-good", "magic-weapon", "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex", "blur", "light" };
 
     /// <summary>Lasting effects that survive a Short Rest and the end of a fight (Mage Armor, Aid: 8 hours).</summary>
     public static readonly IReadOnlySet<string> LongEffects = new HashSet<string> { "mage-armor", "aid", "magic-weapon", "barkskin", "longstrider" };
@@ -183,7 +183,10 @@ public static class Spellcasting
     public static CharacterSheet EndEffect(CharacterSheet sheet, string spellId) =>
         sheet with { ActiveSpells = sheet.ActiveSpells.Where(id => id != spellId).ToList() };
 
-    /// <summary>Short effects end with a fight or a rest; Mage Armor lasts until a Long Rest.</summary>
-    public static CharacterSheet EndShortEffects(CharacterSheet sheet) =>
-        sheet with { ActiveSpells = sheet.ActiveSpells.Where(LongEffects.Contains).ToList() };
+    /// <summary>Lasting effects that survive the end of a fight but not a rest (Light: 1 hour).</summary>
+    public static readonly IReadOnlySet<string> HourEffects = new HashSet<string> { "light" };
+
+    /// <summary>Short effects end with a fight or a rest; Mage Armor lasts until a Long Rest, Light (1 hour) survives a fight.</summary>
+    public static CharacterSheet EndShortEffects(CharacterSheet sheet, bool afterFight = false) =>
+        sheet with { ActiveSpells = sheet.ActiveSpells.Where(id => LongEffects.Contains(id) || afterFight && HourEffects.Contains(id)).ToList() };
 }

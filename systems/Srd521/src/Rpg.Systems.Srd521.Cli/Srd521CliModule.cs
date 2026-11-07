@@ -34,7 +34,7 @@ public sealed class Srd521CliModule : ICliModule
           rpg rest <nom> court|long [--dice N] [--seed N]
               Repos court (dés de vie dépensés tant que des PV manquent, au plus N) ou long ; enregistré sur la fiche.
 
-          rpg combat <nom> --monsters "<n> <monstre>[:distance], …" [--distance contact|proche|loin] [--auto] [--save] [--seed N]
+          rpg combat <nom> --monsters "<n> <monstre>[:distance], …" [--distance contact|proche|loin] [--light vive|faible|ténèbres] [--auto] [--save] [--seed N]
               Combat contre des monstres du SRD (rpg content monsters), joué tour par tour ou automatiquement (--auto).
               Ex. : rpg combat Thorin --monsters "2 goblin-warrior, wolf:loin" --seed 1
               --save enregistre PV, états, utilisations et PX (victoire) sur la fiche.
@@ -58,7 +58,7 @@ public sealed class Srd521CliModule : ICliModule
           rpg rest <name> short|long [--dice N] [--seed N]
               Short Rest (Hit Point Dice spent while HP are missing, at most N) or Long Rest; stored on the sheet.
 
-          rpg combat <name> --monsters "<n> <monster>[:distance], …" [--distance melee|near|far] [--auto] [--save] [--seed N]
+          rpg combat <name> --monsters "<n> <monster>[:distance], …" [--distance melee|near|far] [--light bright|dim|darkness] [--auto] [--save] [--seed N]
               Fight against SRD monsters (rpg content monsters), played turn by turn or automatically (--auto).
               E.g.: rpg combat Thorin --monsters "2 goblin-warrior, wolf:far" --seed 1
               --save stores HP, conditions, uses and XP (victory) on the sheet.

@@ -152,7 +152,7 @@ public static class GmPrompts
         var here = world.CurrentLocation;
         sb.AppendLine(here is null
             ? l.Pick("Lieu actuel : non défini (utilise change_location).", "Current location: not set (use change_location).")
-            : l.Pick($"Lieu actuel : {here.Name}{Ruined(here, l)} — {here.Description}", $"Current location: {here.Name}{Ruined(here, l)} — {here.Description}"));
+            : l.Pick($"Lieu actuel : {here.Name}{Ruined(here, l)}{Lit(here, l)} — {here.Description}", $"Current location: {here.Name}{Ruined(here, l)}{Lit(here, l)} — {here.Description}"));
 
         var near = new HashSet<string>(StringComparer.Ordinal);
         if (here is not null)
@@ -171,7 +171,7 @@ public static class GmPrompts
                 {
                     near.Add(place.Id);
                     var details = string.Join(", ", new[] { string.IsNullOrEmpty(travel) ? null : travel, place.Visited ? null : l.Pick("pas encore visité", "not visited yet"),
-                        place.Destroyed ? WorldActions.DestroyedLabel[l] : null }.OfType<string>());
+                        place.Destroyed ? WorldActions.DestroyedLabel[l] : null, place.Light == LightLevel.Bright ? null : place.Light.Label()[l] }.OfType<string>());
                     var suffix = details.Length > 0 ? $" ({details})" : "";
                     sb.AppendLine($"- {place.Name}{suffix} : {place.Description}");
                 }
@@ -310,6 +310,8 @@ public static class GmPrompts
         global::System.Text.RegularExpressions.Regex.Split(text, @"[^\p{L}\p{N}]+").Select(TextKeys.Normalize).Where(w => w.Length > 0);
 
     private static string Ruined(Location place, Language l) => place.Destroyed ? $" ({WorldActions.DestroyedLabel[l]})" : "";
+
+    private static string Lit(Location place, Language l) => place.Light == LightLevel.Bright ? "" : $" ({place.Light.Label()[l]})";
 
     private static string Names(IReadOnlyList<string> names) =>
         names.Count <= MaxListedNames ? string.Join(", ", names) : string.Join(", ", names.Take(MaxListedNames)) + ", …";

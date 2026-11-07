@@ -39,6 +39,8 @@ public sealed record SettingLocation
     public IReadOnlyList<SettingLink> Links { get; init; } = [];
     /// <summary>For the GM only: what is hidden here.</summary>
     public LocalizedText? Secret { get; init; }
+    /// <summary>The light there: <c>dim</c> (twilight, a dark night outdoors), <c>darkness</c> (cave, crypt…); bright by default.</summary>
+    public World.LightLevel Light { get; init; }
 }
 
 /// <param name="To">Id of the other place.</param>

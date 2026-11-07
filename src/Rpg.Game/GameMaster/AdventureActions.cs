@@ -360,6 +360,9 @@ public static class AdventureActions
             sb.AppendLine(l.Pick(
                 $"Lieu : {location.Name[l]} — {location.Description[l]} (change_location avec ce nom)",
                 $"Place: {location.Name[l]} — {location.Description[l]} (change_location with this name)"));
+        if (current.Light is { } light && light != LightLevel.Bright)
+            sb.AppendLine(l.Pick($"Lumière : {light.Label()[l]} (sauf source de lumière du personnage ou du lieu)",
+                $"Light: {light.Label()[l]} (unless the character or the place brings light)"));
         sb.AppendLine(l.Pick("Déroulement : ", "What happens: ") + current.Notes[l]);
 
         var npcs = current.Npcs.Select(adventure.FindNpc).OfType<AdventureNpc>().ToList();

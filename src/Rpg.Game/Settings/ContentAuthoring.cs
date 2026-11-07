@@ -568,6 +568,7 @@ public static class ContentAuthoring
             - Contenu original : aucun monde, lieu ou personnage d'une œuvre existante (livre, film, jeu), aucune marque.
             - Textes pour le MJ : précis et utiles en jeu, sans remplissage. Les "secret" ne sont jamais dits au joueur directement.
             - "version" (monde, campagne) : numéro choisi par le joueur ; garde celui du contenu modifié, sinon laisse-le absent.
+            - "light" (lieu, scène) : "dim" (crépuscule, pleine lune) ou "darkness" (grotte, crypte, souterrain, dehors la nuit) quand on n'y voit pas sans lumière ; absent = éclairé.
             """,
             $"""
             - A single JSON object, matching the schema, without comments. "language": "en"; every text in English, as plain strings.
@@ -576,6 +577,7 @@ public static class ContentAuthoring
             - Original content: no world, place or character from an existing work (book, film, game), no trademark.
             - Texts for the GM: precise and useful in play, no filler. "secret" texts are never told to the player directly.
             - "version" (world, campaign): a number chosen by the player; keep the one of the content changed, else leave it out.
+            - "light" (place, scene): "dim" (twilight, full moon) or "darkness" (cave, crypt, underground, outdoors at night) when one cannot see there without a light; absent = lit.
             """);
         return kind == ContentKind.World
             ? rules + Environment.NewLine + l.Pick(

@@ -78,7 +78,7 @@
       {
         "itemId": "longbow",
         "quantity": 1,
-        "equipped": false
+        "equipped": true
       },
       {
         "itemId": "arrows",
@@ -127,7 +127,7 @@
       },
       {
         "itemId": "torch",
-        "quantity": 10,
+        "quantity": 9,
         "equipped": false
       },
       {
@@ -156,10 +156,12 @@
         "equipped": false
       }
     ],
+    "equipmentVersion": 1,
     "storyItems": [
       {
         "name": "Calice d'argent",
-        "quantity": 1
+        "quantity": 1,
+        "equipped": false
       }
     ],
     "purse": {
@@ -786,6 +788,42 @@
               {
                 "role": "gameMaster",
                 "content": "{\"intents\":[\"demander à Tobie s'il peut fuir seul\",\"descendre dans la crypte\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous approchez de Tobie et lui demandez, d’un ton ferme mais bienveillant, s’il peut se rendre au village tout seul. Il hésite un instant, puis secoue la tête avec détermination : « Je ne veux pas y retourner sans vous. » Vous le comprenez ; il a vu des choses qu’aucun enfant ne devrait voir.\\n\\nVous lui indiquez alors l’escalier menant à la crypte et lui dites de rester ici en attendant que vous reveniez. Il obéit, bien que ses yeux trahissent une peur profonde. Vous descendez lentement les marches, le calice d'argent pendu à votre ceinture, l’air froid et chargé de mystère vous enveloppant comme un voile.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"Examiner la porte de la crypte\",\"Préparer une torche pour descendre plus loin\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "player",
+                "content": "Préparer une torche pour descendre plus loin"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"préparer une torche pour descendre plus loin\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous sortez votre boîte à amadou et allumez une torche avec soin, la flammelle vacillant dans le vent froid qui s’insinue par les fissures des murs. Vous vérifiez que l’huile est pleine, puis vous fixez la torche à votre ceinture. L’air de la crypte semble plus sombre encore, comme si quelque chose attendait dans les ténèbres pour être découvert.\\n\\nVous redescendez lentement les marches, la lumière vacillante de votre torche éclairant des gravats et des os brisés sur le sol. L’odeur de terre humide et de moisissure devient plus forte à mesure que vous avancez.\",\"actions\":[{\"type\":\"take_item\",\"item\":\"Torche\",\"quantity\":1}],\"remaining\":[],\"suggestions\":[\"Examiner les os sur le sol\",\"Allumer une autre torche\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "engine",
+                "content": "[Moteur] Objet perdu : Torche"
+              },
+              {
+                "role": "player",
+                "content": "Examiner les os sur le sol"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"examiner les os sur le sol\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous vous penchez sur les os, les examinant avec soin. Ils sont anciens, recouverts de poussière et de moisissure. Certains sont brisés, d'autres entassés comme s'ils avaient été déposés en hâte. Une main squelettique apparaît parmi le tas, ses doigts tordus comme si elle avait tenté de se défendre avant de mourir.\\n\\nVous remarquez une trace de sang séché sur les os, ainsi qu’un petit symbole gravé sur un fémur : une croix entourée d’épis de blé. Cela ressemble à quelque chose que vous avez vu dans les archives du temple de Mélisse, mais vous n’êtes pas certain.\\n\\nVous sentez un frisson parcourir votre dos ; la crypte semble plus sombre et plus silencieuse qu’auparavant.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"Continuer vers l'intérieur de la crypte\",\"Examiner le symbole gravé sur les os\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "player",
+                "content": "Examiner le symbole gravé sur les os"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"examiner le symbole gravé sur les os\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous approchez la torche de l’os marqué et examinez le symbole avec attention. Il est gravé dans le fémur avec une précision troublante, comme si cela avait été fait par quelqu’un qui connaissait bien les rites anciens. La croix entourée d’épis de blé semble être un sigle sacré, peut-être lié au culte de Mélisse.\\n\\nVous ne pouvez pas lire l’inscription, mais vous sentez une étrange vibration sous vos doigts, comme si le symbole était plus qu’un simple dessin. Une intuition vous murmure que ce symbole pourrait être important pour comprendre ce qui se passe ici.\\n\\nVous rangez votre torche et continuez à avancer dans la crypte, l’esprit troublé par cette découverte.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"Continuer vers l'intérieur de la crypte\",\"Revenir examiner le symbole plus longuement\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "player",
+                "content": "Continuer vers l'intérieur de la crypte"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"continuer vers l'intérieur de la crypte\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous poussez doucement la porte de la crypte, qui grince sur ses gonds rouillés. À l’intérieur, l’air est encore plus froid et humide, chargé d’une odeur de terre et de pourriture ancienne. La lumière de votre torche vacille dans les pénombres, éclairant des murs recouverts de gravures anciennes représentant des moissons, des épis de blé et des figures humanoïdes à l’air spectral.\\n\\nAu fond de la crypte, une fosse ouverte s’étend sous un autel en pierre. Sur ce dernier repose un calice d'argent, brillant comme s’il n’avait jamais été touché par le temps. Mais quelque chose bouge dans les ombres…\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"S’approcher de l'autel\",\"Rester vigilant et examiner les ombres\"],\"rest\":\"aucun\"}"
               }
             ],
             "isEnded": false
@@ -943,6 +981,42 @@
             {
               "role": "gameMaster",
               "content": "{\"intents\":[\"demander à Tobie s'il peut fuir seul\",\"descendre dans la crypte\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous approchez de Tobie et lui demandez, d’un ton ferme mais bienveillant, s’il peut se rendre au village tout seul. Il hésite un instant, puis secoue la tête avec détermination : « Je ne veux pas y retourner sans vous. » Vous le comprenez ; il a vu des choses qu’aucun enfant ne devrait voir.\\n\\nVous lui indiquez alors l’escalier menant à la crypte et lui dites de rester ici en attendant que vous reveniez. Il obéit, bien que ses yeux trahissent une peur profonde. Vous descendez lentement les marches, le calice d'argent pendu à votre ceinture, l’air froid et chargé de mystère vous enveloppant comme un voile.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"Examiner la porte de la crypte\",\"Préparer une torche pour descendre plus loin\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "player",
+              "content": "Préparer une torche pour descendre plus loin"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"préparer une torche pour descendre plus loin\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous sortez votre boîte à amadou et allumez une torche avec soin, la flammelle vacillant dans le vent froid qui s’insinue par les fissures des murs. Vous vérifiez que l’huile est pleine, puis vous fixez la torche à votre ceinture. L’air de la crypte semble plus sombre encore, comme si quelque chose attendait dans les ténèbres pour être découvert.\\n\\nVous redescendez lentement les marches, la lumière vacillante de votre torche éclairant des gravats et des os brisés sur le sol. L’odeur de terre humide et de moisissure devient plus forte à mesure que vous avancez.\",\"actions\":[{\"type\":\"take_item\",\"item\":\"Torche\",\"quantity\":1}],\"remaining\":[],\"suggestions\":[\"Examiner les os sur le sol\",\"Allumer une autre torche\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "engine",
+              "content": "[Moteur] Objet perdu : Torche"
+            },
+            {
+              "role": "player",
+              "content": "Examiner les os sur le sol"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"examiner les os sur le sol\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous vous penchez sur les os, les examinant avec soin. Ils sont anciens, recouverts de poussière et de moisissure. Certains sont brisés, d'autres entassés comme s'ils avaient été déposés en hâte. Une main squelettique apparaît parmi le tas, ses doigts tordus comme si elle avait tenté de se défendre avant de mourir.\\n\\nVous remarquez une trace de sang séché sur les os, ainsi qu’un petit symbole gravé sur un fémur : une croix entourée d’épis de blé. Cela ressemble à quelque chose que vous avez vu dans les archives du temple de Mélisse, mais vous n’êtes pas certain.\\n\\nVous sentez un frisson parcourir votre dos ; la crypte semble plus sombre et plus silencieuse qu’auparavant.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"Continuer vers l'intérieur de la crypte\",\"Examiner le symbole gravé sur les os\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "player",
+              "content": "Examiner le symbole gravé sur les os"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"examiner le symbole gravé sur les os\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous approchez la torche de l’os marqué et examinez le symbole avec attention. Il est gravé dans le fémur avec une précision troublante, comme si cela avait été fait par quelqu’un qui connaissait bien les rites anciens. La croix entourée d’épis de blé semble être un sigle sacré, peut-être lié au culte de Mélisse.\\n\\nVous ne pouvez pas lire l’inscription, mais vous sentez une étrange vibration sous vos doigts, comme si le symbole était plus qu’un simple dessin. Une intuition vous murmure que ce symbole pourrait être important pour comprendre ce qui se passe ici.\\n\\nVous rangez votre torche et continuez à avancer dans la crypte, l’esprit troublé par cette découverte.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"Continuer vers l'intérieur de la crypte\",\"Revenir examiner le symbole plus longuement\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "player",
+              "content": "Continuer vers l'intérieur de la crypte"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"continuer vers l'intérieur de la crypte\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous poussez doucement la porte de la crypte, qui grince sur ses gonds rouillés. À l’intérieur, l’air est encore plus froid et humide, chargé d’une odeur de terre et de pourriture ancienne. La lumière de votre torche vacille dans les pénombres, éclairant des murs recouverts de gravures anciennes représentant des moissons, des épis de blé et des figures humanoïdes à l’air spectral.\\n\\nAu fond de la crypte, une fosse ouverte s’étend sous un autel en pierre. Sur ce dernier repose un calice d'argent, brillant comme s’il n’avait jamais été touché par le temps. Mais quelque chose bouge dans les ombres…\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"S’approcher de l'autel\",\"Rester vigilant et examiner les ombres\"],\"rest\":\"aucun\"}"
             }
           ],
           "isEnded": false
@@ -1004,6 +1078,42 @@
         {
           "role": "gameMaster",
           "content": "{\"intents\":[\"demander à Tobie s'il peut fuir seul\",\"descendre dans la crypte\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous approchez de Tobie et lui demandez, d’un ton ferme mais bienveillant, s’il peut se rendre au village tout seul. Il hésite un instant, puis secoue la tête avec détermination : « Je ne veux pas y retourner sans vous. » Vous le comprenez ; il a vu des choses qu’aucun enfant ne devrait voir.\\n\\nVous lui indiquez alors l’escalier menant à la crypte et lui dites de rester ici en attendant que vous reveniez. Il obéit, bien que ses yeux trahissent une peur profonde. Vous descendez lentement les marches, le calice d'argent pendu à votre ceinture, l’air froid et chargé de mystère vous enveloppant comme un voile.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"Examiner la porte de la crypte\",\"Préparer une torche pour descendre plus loin\"],\"rest\":\"aucun\"}"
+        },
+        {
+          "role": "player",
+          "content": "Préparer une torche pour descendre plus loin"
+        },
+        {
+          "role": "gameMaster",
+          "content": "{\"intents\":[\"préparer une torche pour descendre plus loin\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous sortez votre boîte à amadou et allumez une torche avec soin, la flammelle vacillant dans le vent froid qui s’insinue par les fissures des murs. Vous vérifiez que l’huile est pleine, puis vous fixez la torche à votre ceinture. L’air de la crypte semble plus sombre encore, comme si quelque chose attendait dans les ténèbres pour être découvert.\\n\\nVous redescendez lentement les marches, la lumière vacillante de votre torche éclairant des gravats et des os brisés sur le sol. L’odeur de terre humide et de moisissure devient plus forte à mesure que vous avancez.\",\"actions\":[{\"type\":\"take_item\",\"item\":\"Torche\",\"quantity\":1}],\"remaining\":[],\"suggestions\":[\"Examiner les os sur le sol\",\"Allumer une autre torche\"],\"rest\":\"aucun\"}"
+        },
+        {
+          "role": "engine",
+          "content": "[Moteur] Objet perdu : Torche"
+        },
+        {
+          "role": "player",
+          "content": "Examiner les os sur le sol"
+        },
+        {
+          "role": "gameMaster",
+          "content": "{\"intents\":[\"examiner les os sur le sol\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous vous penchez sur les os, les examinant avec soin. Ils sont anciens, recouverts de poussière et de moisissure. Certains sont brisés, d'autres entassés comme s'ils avaient été déposés en hâte. Une main squelettique apparaît parmi le tas, ses doigts tordus comme si elle avait tenté de se défendre avant de mourir.\\n\\nVous remarquez une trace de sang séché sur les os, ainsi qu’un petit symbole gravé sur un fémur : une croix entourée d’épis de blé. Cela ressemble à quelque chose que vous avez vu dans les archives du temple de Mélisse, mais vous n’êtes pas certain.\\n\\nVous sentez un frisson parcourir votre dos ; la crypte semble plus sombre et plus silencieuse qu’auparavant.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"Continuer vers l'intérieur de la crypte\",\"Examiner le symbole gravé sur les os\"],\"rest\":\"aucun\"}"
+        },
+        {
+          "role": "player",
+          "content": "Examiner le symbole gravé sur les os"
+        },
+        {
+          "role": "gameMaster",
+          "content": "{\"intents\":[\"examiner le symbole gravé sur les os\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous approchez la torche de l’os marqué et examinez le symbole avec attention. Il est gravé dans le fémur avec une précision troublante, comme si cela avait été fait par quelqu’un qui connaissait bien les rites anciens. La croix entourée d’épis de blé semble être un sigle sacré, peut-être lié au culte de Mélisse.\\n\\nVous ne pouvez pas lire l’inscription, mais vous sentez une étrange vibration sous vos doigts, comme si le symbole était plus qu’un simple dessin. Une intuition vous murmure que ce symbole pourrait être important pour comprendre ce qui se passe ici.\\n\\nVous rangez votre torche et continuez à avancer dans la crypte, l’esprit troublé par cette découverte.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"Continuer vers l'intérieur de la crypte\",\"Revenir examiner le symbole plus longuement\"],\"rest\":\"aucun\"}"
+        },
+        {
+          "role": "player",
+          "content": "Continuer vers l'intérieur de la crypte"
+        },
+        {
+          "role": "gameMaster",
+          "content": "{\"intents\":[\"continuer vers l'intérieur de la crypte\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous poussez doucement la porte de la crypte, qui grince sur ses gonds rouillés. À l’intérieur, l’air est encore plus froid et humide, chargé d’une odeur de terre et de pourriture ancienne. La lumière de votre torche vacille dans les pénombres, éclairant des murs recouverts de gravures anciennes représentant des moissons, des épis de blé et des figures humanoïdes à l’air spectral.\\n\\nAu fond de la crypte, une fosse ouverte s’étend sous un autel en pierre. Sur ce dernier repose un calice d'argent, brillant comme s’il n’avait jamais été touché par le temps. Mais quelque chose bouge dans les ombres…\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"S’approcher de l'autel\",\"Rester vigilant et examiner les ombres\"],\"rest\":\"aucun\"}"
         }
       ],
       "isEnded": false
@@ -1544,6 +1654,72 @@
       "event": "gmNarrated",
       "narration": "Vous approchez de Tobie et lui demandez, d’un ton ferme mais bienveillant, s’il peut se rendre au village tout seul. Il hésite un instant, puis secoue la tête avec détermination : « Je ne veux pas y retourner sans vous. » Vous le comprenez ; il a vu des choses qu’aucun enfant ne devrait voir.\n\nVous lui indiquez alors l’escalier menant à la crypte et lui dites de rester ici en attendant que vous reveniez. Il obéit, bien que ses yeux trahissent une peur profonde. Vous descendez lentement les marches, le calice d'argent pendu à votre ceinture, l’air froid et chargé de mystère vous enveloppant comme un voile.",
       "turn": 17
+    },
+    {
+      "event": "characterCommanded",
+      "command": "equip longbow",
+      "note": {
+        "fr": "Arc long en main (rangé : Cimeterre, Épée courte).",
+        "en": "Longbow in hand (put away: Scimitar, Shortsword)."
+      },
+      "turn": 17
+    },
+    {
+      "event": "playerActed",
+      "text": "Préparer une torche pour descendre plus loin",
+      "turn": 18
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Vous sortez votre boîte à amadou et allumez une torche avec soin, la flammelle vacillant dans le vent froid qui s’insinue par les fissures des murs. Vous vérifiez que l’huile est pleine, puis vous fixez la torche à votre ceinture. L’air de la crypte semble plus sombre encore, comme si quelque chose attendait dans les ténèbres pour être découvert.\n\nVous redescendez lentement les marches, la lumière vacillante de votre torche éclairant des gravats et des os brisés sur le sol. L’odeur de terre humide et de moisissure devient plus forte à mesure que vous avancez.",
+      "turn": 18
+    },
+    {
+      "event": "actionApplied",
+      "type": "take_item",
+      "note": {
+        "fr": "Objet perdu : Torche",
+        "en": "Item lost: Torch"
+      },
+      "action": {
+        "type": "take_item",
+        "arguments": {
+          "type": "take_item",
+          "item": "Torche",
+          "quantity": 1
+        }
+      },
+      "turn": 18
+    },
+    {
+      "event": "playerActed",
+      "text": "Examiner les os sur le sol",
+      "turn": 19
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Vous vous penchez sur les os, les examinant avec soin. Ils sont anciens, recouverts de poussière et de moisissure. Certains sont brisés, d'autres entassés comme s'ils avaient été déposés en hâte. Une main squelettique apparaît parmi le tas, ses doigts tordus comme si elle avait tenté de se défendre avant de mourir.\n\nVous remarquez une trace de sang séché sur les os, ainsi qu’un petit symbole gravé sur un fémur : une croix entourée d’épis de blé. Cela ressemble à quelque chose que vous avez vu dans les archives du temple de Mélisse, mais vous n’êtes pas certain.\n\nVous sentez un frisson parcourir votre dos ; la crypte semble plus sombre et plus silencieuse qu’auparavant.",
+      "turn": 19
+    },
+    {
+      "event": "playerActed",
+      "text": "Examiner le symbole gravé sur les os",
+      "turn": 20
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Vous approchez la torche de l’os marqué et examinez le symbole avec attention. Il est gravé dans le fémur avec une précision troublante, comme si cela avait été fait par quelqu’un qui connaissait bien les rites anciens. La croix entourée d’épis de blé semble être un sigle sacré, peut-être lié au culte de Mélisse.\n\nVous ne pouvez pas lire l’inscription, mais vous sentez une étrange vibration sous vos doigts, comme si le symbole était plus qu’un simple dessin. Une intuition vous murmure que ce symbole pourrait être important pour comprendre ce qui se passe ici.\n\nVous rangez votre torche et continuez à avancer dans la crypte, l’esprit troublé par cette découverte.",
+      "turn": 20
+    },
+    {
+      "event": "playerActed",
+      "text": "Continuer vers l'intérieur de la crypte",
+      "turn": 21
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Vous poussez doucement la porte de la crypte, qui grince sur ses gonds rouillés. À l’intérieur, l’air est encore plus froid et humide, chargé d’une odeur de terre et de pourriture ancienne. La lumière de votre torche vacille dans les pénombres, éclairant des murs recouverts de gravures anciennes représentant des moissons, des épis de blé et des figures humanoïdes à l’air spectral.\n\nAu fond de la crypte, une fosse ouverte s’étend sous un autel en pierre. Sur ce dernier repose un calice d'argent, brillant comme s’il n’avait jamais été touché par le temps. Mais quelque chose bouge dans les ombres…",
+      "turn": 21
     }
   ],
   "pendingRolls": [],
@@ -1562,6 +1738,7 @@
     ],
     "pendingScene": null,
     "fightDistance": null,
+    "fightSurprise": null,
     "completed": false
   },
   "completedAdventures": [],
@@ -2237,7 +2414,8 @@
                   "dc": 12,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -2262,7 +2440,8 @@
                   "dc": 12,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -2287,7 +2466,8 @@
                   "dc": 10,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               }
             ],
             "clues": [
@@ -2360,7 +2540,8 @@
                   "dc": 12,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -2385,7 +2566,8 @@
                   "dc": 12,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -2410,7 +2592,8 @@
                   "dc": 10,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -2435,7 +2618,8 @@
                   "dc": 12,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               }
             ],
             "clues": [
@@ -2522,7 +2706,8 @@
                   "dc": 13,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -2547,7 +2732,8 @@
                   "dc": 12,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -2572,7 +2758,8 @@
                   "dc": 14,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -2597,7 +2784,8 @@
                   "dc": 13,
                   "mode": "normal"
                 },
-                "distance": "melee"
+                "distance": "melee",
+                "surprise": null
               }
             ],
             "clues": [
@@ -2698,7 +2886,8 @@
                   "dc": 12,
                   "mode": "normal"
                 },
-                "distance": "melee"
+                "distance": "melee",
+                "surprise": null
               },
               {
                 "action": {
@@ -2723,7 +2912,8 @@
                   "dc": 10,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -2748,7 +2938,8 @@
                   "dc": 13,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -2773,7 +2964,8 @@
                   "dc": 12,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               }
             ],
             "clues": [
@@ -2992,7 +3184,8 @@
                   "dc": 10,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -3017,7 +3210,8 @@
                   "dc": 12,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               }
             ],
             "clues": [
@@ -3089,7 +3283,8 @@
                   "dc": 13,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -3114,7 +3309,8 @@
                   "dc": 12,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -3139,7 +3335,8 @@
                   "dc": 12,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -3164,7 +3361,8 @@
                   "dc": 14,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               }
             ],
             "clues": [
@@ -3242,7 +3440,8 @@
                   "dc": 13,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -3267,7 +3466,8 @@
                   "dc": 14,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -3292,7 +3492,8 @@
                   "dc": 12,
                   "mode": "normal"
                 },
-                "distance": "melee"
+                "distance": "melee",
+                "surprise": null
               }
             ],
             "clues": [
@@ -3379,7 +3580,8 @@
                   "dc": 12,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -3404,7 +3606,8 @@
                   "dc": 13,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -3429,7 +3632,8 @@
                   "dc": 13,
                   "mode": "normal"
                 },
-                "distance": "melee"
+                "distance": "melee",
+                "surprise": null
               }
             ],
             "clues": [
@@ -3530,7 +3734,8 @@
                   "dc": 12,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -3555,7 +3760,8 @@
                   "dc": 13,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -3580,7 +3786,8 @@
                   "dc": 13,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               }
             ],
             "clues": [
@@ -3780,7 +3987,8 @@
                   "dc": 13,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -3805,7 +4013,8 @@
                   "dc": 12,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               }
             ],
             "clues": [
@@ -3880,7 +4089,8 @@
                   "dc": 13,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -3905,7 +4115,8 @@
                   "dc": 14,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -3930,7 +4141,8 @@
                   "dc": 13,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               }
             ],
             "clues": [
@@ -4003,7 +4215,8 @@
                   "dc": 13,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -4028,7 +4241,8 @@
                   "dc": 14,
                   "mode": "normal"
                 },
-                "distance": "near"
+                "distance": "near",
+                "surprise": null
               },
               {
                 "action": {
@@ -4053,7 +4267,8 @@
                   "dc": 13,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -4078,7 +4293,8 @@
                   "dc": 12,
                   "mode": "normal"
                 },
-                "distance": "near"
+                "distance": "near",
+                "surprise": null
               }
             ],
             "clues": [
@@ -4172,7 +4388,8 @@
                   "dc": 14,
                   "mode": "normal"
                 },
-                "distance": "near"
+                "distance": "near",
+                "surprise": null
               },
               {
                 "action": {
@@ -4197,7 +4414,8 @@
                   "dc": 13,
                   "mode": "normal"
                 },
-                "distance": "near"
+                "distance": "near",
+                "surprise": null
               },
               {
                 "action": {
@@ -4222,7 +4440,8 @@
                   "dc": 13,
                   "mode": "normal"
                 },
-                "distance": "far"
+                "distance": "far",
+                "surprise": null
               },
               {
                 "action": {
@@ -4247,7 +4466,8 @@
                   "dc": 15,
                   "mode": "normal"
                 },
-                "distance": "near"
+                "distance": "near",
+                "surprise": null
               }
             ],
             "clues": [
@@ -4353,7 +4573,8 @@
                   "dc": 13,
                   "mode": "normal"
                 },
-                "distance": "near"
+                "distance": "near",
+                "surprise": null
               },
               {
                 "action": {
@@ -4378,7 +4599,8 @@
                   "dc": 16,
                   "mode": "normal"
                 },
-                "distance": "near"
+                "distance": "near",
+                "surprise": null
               },
               {
                 "action": {
@@ -4403,7 +4625,8 @@
                   "dc": 14,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -4428,7 +4651,8 @@
                   "dc": 14,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               }
             ],
             "clues": [
@@ -4634,7 +4858,8 @@
                   "dc": 13,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -4659,7 +4884,8 @@
                   "dc": 12,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               }
             ],
             "clues": [
@@ -4732,7 +4958,8 @@
                   "dc": 13,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -4757,7 +4984,8 @@
                   "dc": 14,
                   "mode": "normal"
                 },
-                "distance": "near"
+                "distance": "near",
+                "surprise": null
               },
               {
                 "action": {
@@ -4782,7 +5010,8 @@
                   "dc": 14,
                   "mode": "normal"
                 },
-                "distance": "near"
+                "distance": "near",
+                "surprise": null
               }
             ],
             "clues": [
@@ -4878,7 +5107,8 @@
                   "dc": 13,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -4903,7 +5133,8 @@
                   "dc": 13,
                   "mode": "normal"
                 },
-                "distance": "far"
+                "distance": "far",
+                "surprise": null
               }
             ],
             "clues": [
@@ -5013,7 +5244,8 @@
                   "dc": 14,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -5038,7 +5270,8 @@
                   "dc": 14,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -5063,7 +5296,8 @@
                   "dc": 16,
                   "mode": "normal"
                 },
-                "distance": "near"
+                "distance": "near",
+                "surprise": null
               },
               {
                 "action": {
@@ -5088,7 +5322,8 @@
                   "dc": 15,
                   "mode": "normal"
                 },
-                "distance": "near"
+                "distance": "near",
+                "surprise": null
               }
             ],
             "clues": [
@@ -5203,7 +5438,8 @@
                   "dc": 13,
                   "mode": "normal"
                 },
-                "distance": "near"
+                "distance": "near",
+                "surprise": null
               },
               {
                 "action": {
@@ -5228,7 +5464,8 @@
                   "dc": 14,
                   "mode": "normal"
                 },
-                "distance": "near"
+                "distance": "near",
+                "surprise": null
               },
               {
                 "action": {
@@ -5253,7 +5490,8 @@
                   "dc": 14,
                   "mode": "normal"
                 },
-                "distance": "melee"
+                "distance": "melee",
+                "surprise": null
               },
               {
                 "action": {
@@ -5278,7 +5516,8 @@
                   "dc": 13,
                   "mode": "normal"
                 },
-                "distance": "near"
+                "distance": "near",
+                "surprise": null
               }
             ],
             "clues": [
@@ -5378,7 +5617,8 @@
                   "dc": 15,
                   "mode": "normal"
                 },
-                "distance": "near"
+                "distance": "near",
+                "surprise": null
               },
               {
                 "action": {
@@ -5403,7 +5643,8 @@
                   "dc": 13,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               }
             ],
             "clues": [
@@ -5630,7 +5871,8 @@
                   "dc": 13,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -5655,7 +5897,8 @@
                   "dc": 14,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -5680,7 +5923,8 @@
                   "dc": 12,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               }
             ],
             "clues": [
@@ -5757,7 +6001,8 @@
                   "dc": 14,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -5782,7 +6027,8 @@
                   "dc": 13,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -5807,7 +6053,8 @@
                   "dc": 12,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               }
             ],
             "clues": [
@@ -5949,7 +6196,8 @@
                   "dc": 15,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -5974,7 +6222,8 @@
                   "dc": 12,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -5999,7 +6248,8 @@
                   "dc": 13,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               }
             ],
             "clues": [
@@ -6076,7 +6326,8 @@
                   "dc": 14,
                   "mode": "normal"
                 },
-                "distance": "near"
+                "distance": "near",
+                "surprise": null
               },
               {
                 "action": {
@@ -6101,7 +6352,8 @@
                   "dc": 16,
                   "mode": "normal"
                 },
-                "distance": "melee"
+                "distance": "melee",
+                "surprise": null
               },
               {
                 "action": {
@@ -6126,7 +6378,8 @@
                   "dc": 14,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               }
             ],
             "clues": [
@@ -6230,7 +6483,8 @@
                   "dc": 14,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -6256,7 +6510,8 @@
                   "against": "Frightened",
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -6281,7 +6536,8 @@
                   "dc": 14,
                   "mode": "normal"
                 },
-                "distance": "near"
+                "distance": "near",
+                "surprise": null
               }
             ],
             "clues": [
@@ -6380,7 +6636,8 @@
                   "dc": 17,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -6405,7 +6662,8 @@
                   "dc": 13,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -6430,7 +6688,8 @@
                   "dc": 13,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -6455,7 +6714,8 @@
                   "dc": 16,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -6480,7 +6740,8 @@
                   "dc": 15,
                   "mode": "normal"
                 },
-                "distance": "melee"
+                "distance": "melee",
+                "surprise": null
               }
             ],
             "clues": [
@@ -6591,7 +6852,8 @@
                   "dc": 15,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -6616,7 +6878,8 @@
                   "dc": 15,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               },
               {
                 "action": {
@@ -6641,7 +6904,8 @@
                   "dc": 12,
                   "mode": "normal"
                 },
-                "distance": null
+                "distance": null,
+                "surprise": null
               }
             ],
             "clues": [
@@ -6705,9 +6969,9 @@
   },
   "remaining": [],
   "suggestions": [
-    "Examiner la porte de la crypte",
-    "Préparer une torche pour descendre plus loin"
+    "S’approcher de l'autel",
+    "Rester vigilant et examiner les ombres"
   ],
-  "turn": 17,
+  "turn": 21,
   "isStarted": true
 }
