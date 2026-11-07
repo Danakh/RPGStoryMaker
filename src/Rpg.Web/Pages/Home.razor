@@ -126,11 +126,14 @@
                 <label for="title">@T("Titre (facultatif)", "Title (optional)")</label>
                 <input id="title" @bind="_title" />
             </div>
-            <div class="field">
-                <label for="premise">@(_adventureId.Length > 0 ? T("Souhaits pour le MJ (facultatif)", "Wishes for the GM (optional)") : T("Point de départ (facultatif)", "Starting point (optional)"))</label>
-                <textarea id="premise" rows="3" @bind="_premise"
-                          placeholder="@(_adventureId.Length > 0 ? T("Ton, rythme, éléments à mettre en avant…", "Tone, pace, things to highlight…") : T("Une auberge au bord de la route, un soir d’orage…", "A roadside inn, on a stormy night…"))"></textarea>
-            </div>
+            @if (!HasWrittenStart)
+            {
+                <div class="field">
+                    <label for="premise">@T("Point de départ (facultatif)", "Starting point (optional)")</label>
+                    <textarea id="premise" rows="3" @bind="_premise"
+                              placeholder="@T("Une auberge au bord de la route, un soir d’orage…", "A roadside inn, on a stormy night…")"></textarea>
+                </div>
+            }
             <div class="field">
                 <label for="language">@T("Langue du MJ", "GM language")</label>
                 <select id="language" @bind="_language">
@@ -167,6 +170,9 @@
     private string _campaignId = "";
 
     private CampaignSummaryDto? SelectedCampaign => _campaigns?.FirstOrDefault(c => c.Id == _campaignId);
+
+    /// <summary>A campaign or an adventure says where the story starts: no starting point to ask for.</summary>
+    private bool HasWrittenStart => SelectedCampaign is not null || _adventureId.Length > 0;
 
     /// <summary>Content written by a player exists in one language only.</summary>
     private static string LanguageTag(string? language) => language is null ? "" : $" [{language}]";
@@ -246,10 +252,11 @@
         _error = null;
         try
         {
+            var premise = HasWrittenStart ? null : NullIfEmpty(_premise);
             var game = await Api.PostAsync<GameStateDto>($"api/systems/{_systemId}/games",
                 SelectedCampaign is { } campaign
-                    ? new NewGameRequest(_characterId, _title, _premise, _language, CampaignId: campaign.Id)
-                    : new NewGameRequest(_characterId, _title, _premise, _language, AdventureId: NullIfEmpty(_adventureId), WorldId: NullIfEmpty(_worldId)));
+                    ? new NewGameRequest(_characterId, _title, premise, _language, CampaignId: campaign.Id)
+                    : new NewGameRequest(_characterId, _title, premise, _language, AdventureId: NullIfEmpty(_adventureId), WorldId: NullIfEmpty(_worldId)));
             Navigation.NavigateTo($"play/{_systemId}/{game.Id}");
         }
         catch (ApiException ex)
