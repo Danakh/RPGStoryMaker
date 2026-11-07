@@ -239,7 +239,11 @@ public sealed record GameOutputDto(string Kind, string Text);
 
 public sealed record GaugeDto(string Label, int Value, int Maximum);
 
-public sealed record SheetEntryDto(string Label, string Value, string? Hint);
+/// <summary>A button of a sheet line (see Rpg.Game.Rules.SheetCommand): out of encounters <see cref="Command"/> goes to
+/// <c>POST games/{id}/command</c>, during one it is sent as the player's input.</summary>
+public sealed record SheetCommandDto(string Label, string Command, string? Hint, string? Color = null);
+
+public sealed record SheetEntryDto(string Label, string Value, string? Hint, IReadOnlyList<SheetCommandDto>? Commands = null);
 
 public sealed record SheetSectionDto(string Title, IReadOnlyList<SheetEntryDto> Entries);
 

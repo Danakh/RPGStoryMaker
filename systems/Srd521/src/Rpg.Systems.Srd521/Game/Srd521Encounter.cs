@@ -184,6 +184,15 @@ public sealed class Srd521Encounter : IEncounter
                         commands.Add(new(LocalizedText.Create(l => l.Pick("Bonus : ", "Bonus: ") + option.Name[l]), $"bonus {i + 1} {j + 1}",
                             Costs(ColorOf($"bonus {i + 1} {j + 1}") == CommandColor.Orange ? T("Action (Coup double)", "Action (Nick)") : T("Action Bonus", "Bonus Action"), option.Describe())));
                 }
+                // Weapons put away that fit in a free hand: drawn as part of the attack (no manipulation spent).
+                foreach (var option in Fight.DrawableAttacksOf(pc))
+                {
+                    if (Fight.CheckAttack(pc, option, enemy) is not null)
+                        continue;
+                    var cost = action ? T("Action", "Action") : T("Action de Hâte", "Haste action");
+                    commands.Add(new(LocalizedText.Create(l => l.Pick("Dégainer et attaquer : ", "Draw and attack: ") + option.Name[l]), $"attack {i + 1} draw {option.Id}",
+                        LocalizedText.Create(l => Costs(cost, option.Describe())[l] + l.Pick(" — l’arme est dégainée avec l’attaque", " — the weapon is drawn with the attack"))));
+                }
                 foreach (var known in Fight.CombatSpells().Where(s => Fight.NeedsTarget(s.Spell)))
                     commands.AddRange(SpellCommands(known, enemy.Id, i + 1));
                 if (Fight.CanSpiritualWeapon(enemy.Id) is null)
@@ -336,7 +345,7 @@ public sealed class Srd521Encounter : IEncounter
     {
         if (!IsOver)
         {
-            _character.Update(Fight.ResultingSheet);
+            _character.Update(Fight.ResultingSheet, Fight);
             return;
         }
         if (_applied)

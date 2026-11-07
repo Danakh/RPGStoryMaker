@@ -30,8 +30,8 @@ public static class CombatTactics
     }
 
     /// <summary>
-    /// Automatic mode of the player character (simulations, tests): Second Wind when Bloodied, best attack, Action Surge for
-    /// a second one, Light extra attack.
+    /// Automatic mode of the player character (simulations, tests): Second Wind when Bloodied, best attack (putting away the
+    /// weapon in hand for a better one drawn with the attack), Action Surge for a second one, Light extra attack.
     /// </summary>
     public static void PlayPlayerTurn(Fight fight)
     {
@@ -92,6 +92,19 @@ public static class CombatTactics
         {
             var targets = fight.Enemies.Where(e => !e.Dead).OrderBy(e => e.Range).ThenBy(e => e.HitPoints).ToList();
             var plan = BestPlan(fight, pc, targets);
+            // Putting away a weapon in hand (a manipulation) when a weapon then drawn with the attack does better
+            // (the bow against far enemies…).
+            if (fight.WeaponHandlingCost == HandlingCost.Manipulation)
+                foreach (var weapon in fight.WeaponsInHand)
+                {
+                    var freed = fight.IfStowed(weapon.Id, () => BestPlan(fight, pc, targets));
+                    if (freed is not null && (plan is null || freed.Score > plan.Score + 1e-9))
+                    {
+                        fight.Stow(weapon.Id);
+                        plan = BestPlan(fight, pc, targets);
+                        break;
+                    }
+                }
             // Steady Aim before an attack made without moving (Advantage, hence Sneak Attack).
             if (plan is { Approach: false, Disengage: false, Option.SpellId: null } && fight.CanSteadyAim() is null)
                 fight.SteadyAim();
@@ -181,10 +194,13 @@ public static class CombatTactics
         }
     }
 
-    /// <summary>Weapon attacks, plus the player character's attack cantrips while the action is unused.</summary>
+    /// <summary>
+    /// Weapon attacks (for the player character, also those drawing a weapon put away into a free hand), plus the player
+    /// character's attack cantrips while the action is unused.
+    /// </summary>
     private static IEnumerable<AttackOption> OptionsOf(Fight fight, Combatant attacker)
     {
-        var options = fight.AttacksOf(attacker).AsEnumerable();
+        var options = fight.AttacksOf(attacker).Concat(fight.DrawableAttacksOf(attacker));
         // Not with the action of Action Surge (no Magic action).
         if (attacker.IsPlayer && !attacker.ActionUsed && !attacker.SurgeUsed)
             options = options.Concat(fight.CombatSpells()
@@ -218,7 +234,9 @@ public static class CombatTactics
                 attacker.ActionUsed = true; // cannot cast after all: the turn's action is given up rather than loop
             return;
         }
-        fight.Attack(plan.Option.Id, plan.Target.Id);
+        // An option of a weapon put away: drawn with the attack.
+        bool draw = attacker.IsPlayer && plan.Option.ItemId is not null && fight.AttacksOf(attacker).All(o => o.Id != plan.Option.Id);
+        fight.Attack(plan.Option.Id, plan.Target.Id, draw ? plan.Option.ItemId : null);
     }
 
     /// <summary>No attack possible this turn: move as close as possible, with the Dash action if needed.</summary>

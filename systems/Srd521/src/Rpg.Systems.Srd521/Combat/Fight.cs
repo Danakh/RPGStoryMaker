@@ -64,7 +64,7 @@ public sealed partial class Fight
     private Fight(RulesCatalog catalog, CharacterSheet sheet, IRandomSource random)
     {
         _catalog = catalog;
-        _sheet = sheet;
+        _sheet = Equipment.Upgrade(sheet, catalog);
         _random = random;
     }
 
@@ -309,6 +309,8 @@ public sealed partial class Fight
         c.ActionUsed = c.BonusActionUsed = c.ReactionUsed = c.Disengaged = c.Dodging = false;
         c.CleaveUsed = c.NickUsed = c.LightExtraAttackUsed = c.SurgeUsed = c.HasteActionUsed = false;
         c.AttacksLeft = 0;
+        c.FreeInteractionUsed = false;
+        c.AttackManipulations = 0;
         c.LightAttackItemId = null;
         c.CunningStrike = null;
         c.SteadyAimSpeedZero = false;
@@ -466,37 +468,66 @@ public sealed partial class Fight
     // ───────────────────────────── Actions ─────────────────────────────
 
     /// <summary>Attack action (or one more attack of a Multiattack) against a target.</summary>
-    public void Attack(string optionId, string targetId)
+    /// <param name="draw">
+    /// A carried weapon taken into free hands as part of this attack (the option is one of <see cref="DrawableAttacksOf"/>);
+    /// it uses the attack's own allowance to equip a weapon. An attack that draws nothing leaves that allowance as a
+    /// manipulation for later (<see cref="ManipulationsLeft"/>).
+    /// </param>
+    public void Attack(string optionId, string targetId, string? draw = null)
     {
         EnsureCanAct();
         var c = Current;
-        var option = Option(c, optionId);
-        var target = Find(targetId);
-        if (c.AttacksLeft == 0)
+        var saved = _sheet;
+        AttackOption option;
+        Combatant target;
+        try
         {
-            bool haste = c.ActionUsed && CanUseHasteAction;
-            if (c.ActionUsed && !haste)
-                throw new LocalizedException("L’action de ce tour est déjà utilisée.", "This turn’s action is already used.");
-            if (CheckAttack(c, option, target) is { } error)
-                throw new LocalizedException(error);
-            if (haste)
+            if (draw is not null)
             {
-                // Haste: the Attack action with one attack only.
-                c.HasteActionUsed = true;
-                c.AttacksLeft = 1;
+                if (c.AttacksLeft == 0 && c.ActionUsed && !CanUseHasteAction)
+                    throw new LocalizedException("L’action de ce tour est déjà utilisée.", "This turn’s action is already used.");
+                DrawForAttack(c, draw);
             }
-            else
+            option = Option(c, optionId);
+            target = Find(targetId);
+            if (c.AttacksLeft == 0)
             {
-                c.ActionUsed = true;
-                // Multiattack, Extra Attack.
-                c.AttacksLeft = c.Monster?.Traits.OfType<MultiattackTrait>().FirstOrDefault()?.Count ?? (c.IsPlayer ? Stats().AttacksPerAction : 1);
+                bool haste = c.ActionUsed && CanUseHasteAction;
+                if (c.ActionUsed && !haste)
+                    throw new LocalizedException("L’action de ce tour est déjà utilisée.", "This turn’s action is already used.");
+                if (CheckAttack(c, option, target) is { } error)
+                    throw new LocalizedException(error);
+                if (haste)
+                {
+                    // Haste: the Attack action with one attack only.
+                    c.HasteActionUsed = true;
+                    c.AttacksLeft = 1;
+                }
+                else
+                {
+                    c.ActionUsed = true;
+                    // Multiattack, Extra Attack.
+                    c.AttacksLeft = c.Monster?.Traits.OfType<MultiattackTrait>().FirstOrDefault()?.Count ?? (c.IsPlayer ? Stats().AttacksPerAction : 1);
+                }
+            }
+            else if (CheckAttack(c, option, target) is { } error)
+            {
+                throw new LocalizedException(error);
             }
         }
-        else if (CheckAttack(c, option, target) is { } error)
+        catch (LocalizedException)
         {
-            throw new LocalizedException(error);
+            _sheet = saved;
+            throw;
         }
 
+        if (draw is not null)
+        {
+            var drawn = option.ItemId is { } itemId && _catalog.Items.TryGetValue(itemId, out var weapon) ? weapon.Name : option.Name;
+            Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} dégaine {drawn[l]} en attaquant.", $"{c.Name[l]} draws {drawn[l]} while attacking.")));
+        }
+        else if (c.IsPlayer)
+            c.AttackManipulations++;
         c.AttacksLeft--;
         if (option.Light)
             c.LightAttackItemId ??= option.ItemId;
@@ -537,8 +568,8 @@ public sealed partial class Fight
             return new("L’attaque supplémentaire a déjà été faite ce tour-ci.", "The extra attack was already made this turn.");
         if (!option.Light)
             return new("L’attaque supplémentaire se fait avec une arme Légère.", "The extra attack is made with a Light weapon.");
-        int owned = _sheet.Inventory.Where(e => e.ItemId == option.ItemId).Sum(e => e.Quantity);
-        if (option.ItemId == first && owned < 2)
+        int inHand = Equipment.WeaponsInHand(_sheet, _catalog).Count(w => w.Id == option.ItemId);
+        if (option.ItemId == first && inHand < 2)
             return new("L’attaque supplémentaire demande une autre arme Légère.", "The extra attack requires a different Light weapon.");
         if (c.BonusActionUsed && !(option.Mastery == WeaponMastery.Nick && !c.NickUsed))
             return new("L’action Bonus de ce tour est déjà utilisée.", "This turn’s Bonus Action is already used.");

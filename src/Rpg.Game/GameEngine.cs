@@ -320,6 +320,25 @@ public sealed class GameEngine
         return Finish(outputs);
     }
 
+    /// <summary>
+    /// A command of the player on their character (<see cref="IPlayerCharacter.Command"/>: equip an item…), outside
+    /// encounters (their commands go through <see cref="ActAsync"/>). No GM call: the character changes and is saved with
+    /// the game; the GM sees it on the sheet. Invalid commands throw <see cref="LocalizedException"/> and change nothing.
+    /// </summary>
+    public TurnOutcome CharacterCommand(string command)
+    {
+        ThrowIfOver();
+        if (Encounter is not null)
+            throw new LocalizedException("Pendant une rencontre, les commandes passent par la rencontre.", "During an encounter, commands go through the encounter.");
+        command = command.Trim();
+        var note = Character.Command(command);
+        Sync();
+        Log(new CharacterCommanded(command, note));
+        var outputs = new TurnOutputs(Observer);
+        outputs.Add(new GameOutput(GameOutputKind.Note, note));
+        return Finish(outputs);
+    }
+
     /// <summary>Ends the encounter when it is over, else has the GM narrate its decisive moments (if enabled).</summary>
     private async Task AfterEncounterLinesAsync(TurnOutputs outputs, IReadOnlyList<EncounterLine> lines, CancellationToken cancellationToken)
     {

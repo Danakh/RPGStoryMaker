@@ -35,7 +35,17 @@
                 {
                     <tr title="@entry.Hint">
                         <td>@entry.Label</td>
-                        <td class="value">@entry.Value</td>
+                        <td class="value">
+                            @entry.Value
+                            @if (entry.Commands is { Count: > 0 } commands && OnCommand.HasDelegate)
+                            {
+                                @foreach (var command in commands)
+                                {
+                                    <button class="secondary small sheet-command @(command.Color is null ? "" : $"colored color-{command.Color}")" title="@command.Hint" disabled="@Busy"
+                                            @onclick="() => OnCommand.InvokeAsync(command.Command)">@command.Label</button>
+                                }
+                            }
+                        </td>
                     </tr>
                     @if (entry.Hint is not null && ShowHints(section))
                     {
@@ -50,6 +60,9 @@
 @code {
     [Parameter, EditorRequired] public string Name { get; set; } = "";
     [Parameter, EditorRequired] public CharacterViewDto Sheet { get; set; } = null!;
+    /// <summary>Runs a line's button (equip an item…); without it, buttons are hidden (creation preview).</summary>
+    [Parameter] public EventCallback<string> OnCommand { get; set; }
+    [Parameter] public bool Busy { get; set; }
 
     /// <summary>Long explanations (feature descriptions) are shown under the line; short ones stay as tooltips.</summary>
     private static bool ShowHints(SheetSectionDto section) => section.Entries.Any(e => e.Hint is { Length: > 60 });

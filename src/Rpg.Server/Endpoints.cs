@@ -110,6 +110,10 @@ public static class Endpoints
             RunAsync(context, async () => Results.Ok(await host.ChoiceStepAsync(system, id, request.Answers, LanguageOf(context)))));
         games.MapPost("/games/{id}/choices/apply", (string system, string id, CreationRequest request, GameHost host, HttpContext context) =>
             RunAsync(context, async () => Results.Ok(await host.ChooseAsync(system, id, request.Answers, LanguageOf(context)))));
+        games.MapPost("/games/{id}/command", (string system, string id, PlayerInputRequest request, GameHost host, HttpContext context) =>
+            RunAsync(context, async () => string.IsNullOrWhiteSpace(request.Text)
+                ? Results.BadRequest(new ErrorResponse(LanguageOf(context).Pick("Commande vide.", "Empty command.")))
+                : Results.Ok(await host.CommandAsync(system, id, request.Text, LanguageOf(context)))));
         games.MapPost("/games/{id}/roll", (string system, string id, GameHost host, HttpContext context, CancellationToken ct) =>
             RunAsync(context, async () => Results.Ok(await host.RollAsync(system, id, LanguageOf(context), ct))));
 

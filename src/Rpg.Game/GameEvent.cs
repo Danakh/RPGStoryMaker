@@ -27,6 +27,7 @@ namespace Rpg.Game;
 [JsonDerivedType(typeof(CharacterDied), "characterDied")]
 [JsonDerivedType(typeof(InputDeferred), "inputDeferred")]
 [JsonDerivedType(typeof(ChoicesMade), "choicesMade")]
+[JsonDerivedType(typeof(CharacterCommanded), "characterCommanded")]
 public abstract record GameEvent
 {
     /// <summary>Number of player inputs so far (0 for the opening).</summary>
@@ -83,3 +84,6 @@ public sealed record InputDeferred(IReadOnlyList<string> Remaining) : GameEvent;
 
 /// <summary>The player made the character's pending choices (<see cref="Rules.IPlayerCharacter.PendingChoices"/>), e.g. after gaining a level.</summary>
 public sealed record ChoicesMade(IReadOnlyList<IReadOnlyList<string>> Answers, LocalizedText Note) : GameEvent;
+
+/// <summary>A command of the player on their character, without the GM (<see cref="Rules.IPlayerCharacter.Command"/>: equip an item…).</summary>
+public sealed record CharacterCommanded(string Command, LocalizedText Note) : GameEvent;

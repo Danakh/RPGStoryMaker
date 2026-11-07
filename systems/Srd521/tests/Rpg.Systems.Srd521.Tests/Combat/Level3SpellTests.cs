@@ -130,6 +130,7 @@ public class Level3SpellTests
         Assert.Equal(ac + 2, fight.Player.ArmorClass);
         Assert.Equal(2 * speed, fight.Speed(fight.Player));
         Assert.True(fight.CanUseHasteAction);
+        fight.Draw("dagger"); // a free hand: the free interaction
         fight.Attack("dagger", "goblin-warrior");
         Assert.False(fight.CanUseHasteAction);
         Assert.Throws<Rpg.Localization.LocalizedException>(() => fight.Attack("dagger", "goblin-warrior"));

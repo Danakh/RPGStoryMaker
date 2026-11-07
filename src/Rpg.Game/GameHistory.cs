@@ -44,6 +44,9 @@ public static class GameHistory
                 case ChoicesMade made:
                     outputs.Add(new(GameOutputKind.Note, made.Note));
                     break;
+                case CharacterCommanded commanded:
+                    outputs.Add(new(GameOutputKind.Note, commanded.Note));
+                    break;
                 case InputDeferred deferred:
                     outputs.Add(new(GameOutputKind.Note, GameMaster.GmPrompts.Deferred(deferred.Remaining)));
                     break;

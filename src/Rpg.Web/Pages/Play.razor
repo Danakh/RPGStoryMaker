@@ -152,7 +152,14 @@
         }
         @if (_state is not null)
         {
-            <CharacterSheetPanel Name="@_state.CharacterName" Sheet="_state.Sheet" />
+            @if (_state.IsOver)
+            {
+                <CharacterSheetPanel Name="@_state.CharacterName" Sheet="_state.Sheet" />
+            }
+            else
+            {
+                <CharacterSheetPanel Name="@_state.CharacterName" Sheet="_state.Sheet" Busy="_busy" OnCommand="SheetCommandAsync" />
+            }
             <DiceLogPanel Rolls="Rolls" />
         }
     </aside>
@@ -342,6 +349,20 @@
         if (_busy)
             return;
         await TurnAsync(() => HubOrRest("Input", "input", new PlayerInputRequest(command), command));
+    }
+
+    /// <summary>
+    /// A button of the character sheet (equip, put away…): during a fight it is an encounter command (draw a weapon),
+    /// otherwise a command on the character, without the GM.
+    /// </summary>
+    private async Task SheetCommandAsync(string command)
+    {
+        if (_busy)
+            return;
+        if (_state?.Encounter is not null)
+            await SendCommandAsync(command);
+        else
+            await TurnAsync(() => Api.PostAsync<GameTurnResponse>($"{GameUrl}/command", new PlayerInputRequest(command)));
     }
 
     /// <summary>Rolls of the game, and the lines of fights that show dice ("[14] +4…").</summary>

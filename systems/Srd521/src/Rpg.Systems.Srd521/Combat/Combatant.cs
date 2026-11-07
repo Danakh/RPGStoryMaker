@@ -153,6 +153,10 @@ public sealed class Combatant
     internal bool SurgeUsed { get; set; }
     internal bool CleaveUsed { get; set; }
     internal bool NickUsed { get; set; }
+    /// <summary>Player character: the turn's free object interaction is used (drawing or putting away a weapon).</summary>
+    internal bool FreeInteractionUsed { get; set; }
+    /// <summary>Player character: attacks of the Attack action made this turn whose weapon allowance is not used yet.</summary>
+    internal int AttackManipulations { get; set; }
     internal bool LightExtraAttackUsed { get; set; }
     /// <summary>Light weapon used with the Attack action this turn (enables the Light property's extra attack).</summary>
     internal string? LightAttackItemId { get; set; }

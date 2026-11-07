@@ -6,8 +6,11 @@ namespace Rpg.Systems.Srd521.Characters;
 
 public sealed record InventoryEntry(string ItemId, int Quantity = 1, bool Equipped = false);
 
-/// <summary>An item of the story that is not in the rules catalog (a sealed letter, a key…), named by the GM. No weight, no rules.</summary>
-public sealed record StoryItem(string Name, int Quantity = 1);
+/// <summary>
+/// An item of the story that is not in the rules catalog (a sealed letter, a key, a magic amulet…), named by the GM.
+/// No weight, no rules; <paramref name="Equipped"/> (worn, in hand) tells the GM whether it can work.
+/// </summary>
+public sealed record StoryItem(string Name, int Quantity = 1, bool Equipped = false);
 
 /// <summary>
 /// Persisted state of a player character: identity, the player's decisions and mutable state (HP, inventory, conditions).
@@ -35,7 +38,11 @@ public sealed record CharacterSheet
     /// <summary>Selected option ids for every choice, keyed by the grant's ChoiceId.</summary>
     public IReadOnlyDictionary<string, IReadOnlyList<string>> Choices { get; init; } = new Dictionary<string, IReadOnlyList<string>>();
 
+    /// <summary>Carried items; <see cref="InventoryEntry.Equipped"/> = worn or in hand (see <see cref="Equipment"/>).</summary>
     public IReadOnlyList<InventoryEntry> Inventory { get; init; } = [];
+
+    /// <summary>0 for sheets written before the weapons in hand were tracked (see <see cref="Equipment.Upgrade"/>).</summary>
+    public int EquipmentVersion { get; init; }
     public IReadOnlyList<StoryItem> StoryItems { get; init; } = [];
     public Money Purse { get; init; }
 

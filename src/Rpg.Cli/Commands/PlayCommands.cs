@@ -299,6 +299,22 @@ public static class PlayCommands
                 showStatus = false;
                 continue;
             }
+            if (input.StartsWith('/') && engine.Encounter is null && !IsKnownCommand(input))
+            {
+                // "/équiper épée longue", "/unequip shield": a command on the character, without the GM.
+                try
+                {
+                    Print(engine.CharacterCommand(input[1..]), l);
+                    repository.Save(session);
+                }
+                catch (LocalizedException ex)
+                {
+                    Console.WriteLine(ex.Text[l]);
+                    Command("/help", engine, l);
+                }
+                showStatus = false;
+                continue;
+            }
             if (input.StartsWith('/'))
             {
                 Command(input, engine, l);
@@ -413,6 +429,9 @@ public static class PlayCommands
     /// <summary>What the player may pick by number: what the GM left for later, then its suggestions.</summary>
     private static List<string> Choices(GameSession session) => [.. session.Remaining, .. session.Suggestions];
 
+    private static bool IsKnownCommand(string input) =>
+        TextKeys.Normalize(input) is "fiche" or "sheet" or "monde" or "world" or "aide" or "help";
+
     private static void Command(string input, GameEngine engine, Language l)
     {
         switch (TextKeys.Normalize(input))
@@ -431,8 +450,8 @@ public static class PlayCommands
                 break;
             default:
                 Console.WriteLine(l.Pick(
-                    "/fiche : fiche du personnage ; /monde : lieux, PNJ, quêtes et faits ; choix : choix en attente du personnage (nouveau niveau) ; /quitter : sauvegarder et quitter. Tout autre texte est une action ou une réplique de votre personnage.",
-                    "/sheet: character sheet; /world: places, NPCs, quests and facts; choices: the character's pending choices (new level); /quit: save and quit. Any other text is an action or a line of your character."));
+                    "/fiche : fiche du personnage ; /monde : lieux, PNJ, quêtes et faits ; /équiper <objet>, /déséquiper <objet> : armes en main, armure, bouclier, objets portés (hors combat ; en combat : dégainer <arme>) ; choix : choix en attente du personnage (nouveau niveau) ; /quitter : sauvegarder et quitter. Tout autre texte est une action ou une réplique de votre personnage.",
+                    "/sheet: character sheet; /world: places, NPCs, quests and facts; /equip <item>, /unequip <item>: weapons in hand, armor, shield, worn items (out of fights; in a fight: draw <weapon>); choices: the character's pending choices (new level); /quit: save and quit. Any other text is an action or a line of your character."));
                 break;
         }
         Console.WriteLine();

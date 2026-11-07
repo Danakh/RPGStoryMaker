@@ -190,6 +190,27 @@ public sealed class GameApiTests : IDisposable
     }
 
     [Fact]
+    public async Task TheSheet_EquipsItems_WithoutTheGm()
+    {
+        var created = await Read<GameStateDto>(await _client.PostAsJsonAsync(Games, new NewGameRequest("thorin", Premise: "Une forge.")));
+        _models.Answers.Enqueue("""{ "narration": "Une forge.", "actions": [] }""");
+        await Read<GameTurnResponse>(await _client.PostAsync($"{Games}/{created.Id}/start", null));
+
+        var flail = created.Sheet.Sections.Single(s => s.Title == "Équipement").Entries.Single(e => e.Label == "Fléau d’armes");
+        var command = Assert.Single(flail.Commands!);
+        Assert.Equal(("En main", "equip flail"), (command.Label, command.Command));
+
+        var turn = await Read<GameTurnResponse>(await _client.PostAsJsonAsync($"{Games}/{created.Id}/command", new PlayerInputRequest(command.Command)));
+        Assert.Equal("Fléau d’armes en main (rangé : Épée à deux mains).", Assert.Single(turn.Outputs).Text);
+        var entries = turn.State.Sheet.Sections.Single(s => s.Title == "Équipement").Entries;
+        Assert.StartsWith("en main", entries.Single(e => e.Label == "Fléau d’armes").Value);
+        Assert.Empty(_models.Answers); // no GM call
+
+        var refused = await _client.PostAsJsonAsync($"{Games}/{created.Id}/command", new PlayerInputRequest("equip flail"));
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+    }
+
+    [Fact]
     public async Task AGame_FollowsAWrittenAdventure()
     {
         var adventures = await _client.GetFromJsonAsync<List<AdventureSummaryDto>>("api/systems/srd-5.2.1/adventures?lang=en");

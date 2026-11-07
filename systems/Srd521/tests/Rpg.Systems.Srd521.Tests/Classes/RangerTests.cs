@@ -13,6 +13,9 @@ public class RangerTests
     private static readonly RulesCatalog Catalog = ContentLoader.LoadSrd();
 
     /// <summary>Halfling Ranger (Criminal): DEX 17, WIS 14 (spell DC 12), studded leather (AC 15), longbow, scimitar, shortsword.</summary>
+    /// <summary>The longbow in hand (the scimitar and shortsword put away).</summary>
+    private static CharacterSheet Archer(CharacterSheet sheet) => Equipment.Equip(sheet, Catalog, "longbow").Sheet;
+
     internal static CharacterSheet Lyra()
     {
         var sheet = new CharacterSheet
@@ -84,7 +87,7 @@ public class RangerTests
     public void HuntersMark_AddsForceDamage_AndMovesWhenTheTargetDrops()
     {
         // Initiative: Lyra 20 (+3 DEX, +2 Alert), goblins 1. Longbow 15 + 5 hits: 1d8 [8] + 3 = 11, kills; mark 1d6 not rolled (dead).
-        var fight = Start(Lyra(), "goblin-warrior", 2, CombatRange.Far, 20, 1, 1, /* attack */ 15, /* longbow */ 8, /* mark */ 3);
+        var fight = Start(Archer(Lyra()), "goblin-warrior", 2, CombatRange.Far, 20, 1, 1, /* attack */ 15, /* longbow */ 8, /* mark */ 3);
         fight.CastSpell("marque du chasseur", fight.Enemies[0].Id);
         Assert.Contains("Lyra lance Marque du chasseur (sans emplacement (une fois par Repos long)) → Combattant gobelin 1.", Text(fight));
         Assert.True(fight.Enemies[0].Marked);
@@ -103,7 +106,7 @@ public class RangerTests
     [Fact]
     public void HuntersMark_DamageOnAHit()
     {
-        var fight = Start(Lyra(), "gnoll-warrior", 1, CombatRange.Far, 20, 1, /* attack */ 15, /* longbow */ 1, /* mark */ 4);
+        var fight = Start(Archer(Lyra()), "gnoll-warrior", 1, CombatRange.Far, 20, 1, /* attack */ 15, /* longbow */ 1, /* mark */ 4);
         fight.CastSpell("hunters-mark", "gnoll-warrior");
         fight.Attack("longbow", "gnoll-warrior");
         Assert.Contains("Marque du chasseur 1d6 [4]", Text(fight));
@@ -113,7 +116,7 @@ public class RangerTests
     [Fact]
     public void EnsnaringStrike_WorksWithARangedWeapon_AndRestrains()
     {
-        var fight = Start(Lyra(), "gnoll-warrior", 1, CombatRange.Far, 20, 1, /* attack */ 15, /* longbow */ 1, /* smite */ 2, /* Strength save */ 3,
+        var fight = Start(Archer(Lyra()), "gnoll-warrior", 1, CombatRange.Far, 20, 1, /* attack */ 15, /* longbow */ 1, /* smite */ 2, /* Strength save */ 3,
             /* gnoll's turn: 1d6 */ 4);
         fight.CastSpell("frappe piégeuse");
         fight.Attack("longbow", "gnoll-warrior");
@@ -127,7 +130,7 @@ public class RangerTests
     public void ColossusSlayer_AddsD8_ToAHurtTarget_OncePerTurn()
     {
         // Level 5: two attacks; the first one hurts the gnoll, the second gets Colossus Slayer, a third one would not.
-        var fight = Start(Lyra(5), "gnoll-warrior", 1, CombatRange.Far, 20, 1, /* attack */ 15, /* longbow */ 1, /* attack */ 15, 1, /* Colossus */ 5);
+        var fight = Start(Archer(Lyra(5)), "gnoll-warrior", 1, CombatRange.Far, 20, 1, /* attack */ 15, /* longbow */ 1, /* attack */ 15, 1, /* Colossus */ 5);
         fight.Attack("longbow", "gnoll-warrior");
         Assert.DoesNotContain("Goût du sang", Text(fight)); // not hurt yet
         fight.Attack("longbow", "gnoll-warrior");
@@ -137,7 +140,7 @@ public class RangerTests
     [Fact]
     public void HordeBreaker_AttacksAnotherCreatureNearTheTarget()
     {
-        var fight = Start(Lyra(3, "horde-breaker"), "goblin-warrior", 2, CombatRange.Near, 20, 1, 1, /* attack */ 2, /* Horde Breaker */ 2);
+        var fight = Start(Archer(Lyra(3, "horde-breaker")), "goblin-warrior", 2, CombatRange.Near, 20, 1, 1, /* attack */ 2, /* Horde Breaker */ 2);
         fight.Attack("longbow", fight.Enemies[0].Id);
         Assert.Contains("Lyra → Combattant gobelin 2, Arc long (Briseur de hordes)", Text(fight));
     }

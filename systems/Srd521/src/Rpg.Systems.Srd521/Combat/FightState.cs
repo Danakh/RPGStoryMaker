@@ -92,6 +92,8 @@ public sealed record CombatantState
     public bool SurgeUsed { get; init; }
     public bool CleaveUsed { get; init; }
     public bool NickUsed { get; init; }
+    public bool FreeInteractionUsed { get; init; }
+    public int AttackManipulations { get; init; }
     public bool LightExtraAttackUsed { get; init; }
     public string? LightAttackItemId { get; init; }
     public string? VexTargetId { get; init; }
@@ -117,7 +119,7 @@ public sealed record CombatantState
         Marked = c.Marked, Hexed = c.Hexed, EnsnaredDice = c.EnsnaredDice, ColossusTurn = c.ColossusTurn, HordeTurn = c.HordeTurn,
         StunPending = c.StunPending, StunTurn = c.StunTurn, StunnedByPlayer = c.StunnedByPlayer, Staggered = c.Staggered,
         InnateSorcery = c.InnateSorcery, WildShapeForm = c.WildShapeForm, ExtendedConcentration = c.ExtendedConcentration, Fleeing = c.Fleeing,
-        SurgeUsed = c.SurgeUsed, CleaveUsed = c.CleaveUsed, NickUsed = c.NickUsed, LightExtraAttackUsed = c.LightExtraAttackUsed, LightAttackItemId = c.LightAttackItemId,
+        SurgeUsed = c.SurgeUsed, CleaveUsed = c.CleaveUsed, NickUsed = c.NickUsed, FreeInteractionUsed = c.FreeInteractionUsed, AttackManipulations = c.AttackManipulations, LightExtraAttackUsed = c.LightExtraAttackUsed, LightAttackItemId = c.LightAttackItemId,
         VexTargetId = c.VexTargetId, VexTurns = c.VexTurns, SappedBy = c.SappedBy, SlowedBy = c.SlowedBy,
     };
 
@@ -139,7 +141,7 @@ public sealed record CombatantState
         Marked = Marked, Hexed = Hexed, EnsnaredDice = EnsnaredDice, ColossusTurn = ColossusTurn, HordeTurn = HordeTurn,
         StunPending = StunPending, StunTurn = StunTurn, StunnedByPlayer = StunnedByPlayer, Staggered = Staggered,
         InnateSorcery = InnateSorcery, WildShapeForm = WildShapeForm, ExtendedConcentration = ExtendedConcentration, Fleeing = Fleeing,
-        SurgeUsed = SurgeUsed, CleaveUsed = CleaveUsed, NickUsed = NickUsed, LightExtraAttackUsed = LightExtraAttackUsed, LightAttackItemId = LightAttackItemId,
+        SurgeUsed = SurgeUsed, CleaveUsed = CleaveUsed, NickUsed = NickUsed, FreeInteractionUsed = FreeInteractionUsed, AttackManipulations = AttackManipulations, LightExtraAttackUsed = LightExtraAttackUsed, LightAttackItemId = LightAttackItemId,
         VexTargetId = VexTargetId, VexTurns = VexTurns, SappedBy = SappedBy, SlowedBy = SlowedBy,
     };
 }

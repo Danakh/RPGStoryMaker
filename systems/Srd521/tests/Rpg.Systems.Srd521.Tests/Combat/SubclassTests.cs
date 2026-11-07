@@ -54,7 +54,7 @@ public class SubclassTests
     [Fact]
     public void SteadyAim_GivesAdvantage_WithoutMoving_AndSpeedDropsToZero()
     {
-        var pip = Level3(FightTests.Pip(), "thief");
+        var pip = Equipment.Equip(Level3(FightTests.Pip(), "thief"), Catalog, "shortbow").Sheet;
         var fight = Fight.Start(Catalog, pip, [new EnemyGroup("goblin-warrior", 1, CombatRange.Near)], new ScriptedRandomSource([20, 1]));
         var pc = fight.Player;
         Assert.Null(fight.CanSteadyAim());

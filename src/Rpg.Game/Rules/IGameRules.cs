@@ -126,6 +126,14 @@ public interface IPlayerCharacter
     /// <summary>Structured sheet for graphical interfaces.</summary>
     CharacterView View() => CharacterView.FromText(Describe());
 
+    /// <summary>
+    /// A command of the player on their character outside encounters, without the GM (e.g. "equip longsword", from the
+    /// <see cref="SheetCommand"/>s of <see cref="View"/>). Returns what changed; throws <see cref="LocalizedException"/>
+    /// when it is invalid (nothing changes).
+    /// </summary>
+    LocalizedText Command(string command) =>
+        throw new LocalizedException(LocalizedText.Create(l => l.Pick($"Commande inconnue : « {command} ».", $"Unknown command: \"{command}\".")));
+
     /// <summary>Checks a system action against the current state without applying it. Null when valid.</summary>
     LocalizedText? Validate(GmAction action);
 

@@ -28,14 +28,18 @@ public static class FightCommands
         {
             case "a" or "attaque" or "attaquer" or "attack":
             {
-                var target = Target(fight, rest.ElementAtOrDefault(0));
-                fight.Attack(Weapon(fight, rest.ElementAtOrDefault(1), target, extra: false).Id, target.Id);
+                // "attaque 1 2"; "attaque 1 dégainer arc long" / "attack 1 draw longbow": a weapon put away, drawn with the attack.
+                int drawAt = Array.FindIndex(rest, w => RulesText.Normalize(w) is "degainer" or "degaine" or "draw");
+                var target = Target(fight, drawAt == 0 ? null : rest.ElementAtOrDefault(0));
+                var weaponText = drawAt >= 0 ? string.Join(' ', rest[(drawAt + 1)..]) : rest.ElementAtOrDefault(1);
+                var (option, draw) = Weapon(fight, weaponText is { Length: > 0 } ? weaponText : null, target, extra: false, drawOnly: drawAt >= 0);
+                fight.Attack(option.Id, target.Id, draw ? option.ItemId : null);
                 return true;
             }
             case "b" or "bonus" or "extra":
             {
                 var target = Target(fight, rest.ElementAtOrDefault(0));
-                fight.LightExtraAttack(Weapon(fight, rest.ElementAtOrDefault(1), target, extra: true).Id, target.Id);
+                fight.LightExtraAttack(Weapon(fight, rest.ElementAtOrDefault(1), target, extra: true).Option.Id, target.Id);
                 return true;
             }
             case "ap" or "approche" or "approcher" or "approach":
@@ -170,6 +174,18 @@ public static class FightCommands
             case "visee" or "viseeappliquee" or "aim" or "steadyaim":
                 fight.SteadyAim();
                 return true;
+            case "degainer" or "degaine" or "draw":
+                // "dégainer épée longue", "draw longsword": into a free hand, a manipulation (else the Utilize action).
+                if (rest.Length == 0)
+                    throw new LocalizedException("Précisez l’arme à dégainer.", "Specify the weapon to draw.");
+                fight.Draw(string.Join(' ', rest));
+                return true;
+            case "ranger" or "rengainer" or "stow" or "sheathe" or "retirer" or "doff":
+                // "ranger épée à deux mains": a manipulation (else the Utilize action); "retirer bouclier": the Utilize action.
+                if (rest.Length == 0)
+                    throw new LocalizedException("Précisez l’arme à ranger (ou le bouclier).", "Specify the weapon to put away (or the shield).");
+                fight.Stow(string.Join(' ', rest));
+                return true;
             case "e" or "esquive" or "dodge":
                 fight.Dodge();
                 return true;
@@ -273,6 +289,10 @@ public static class FightCommands
         i = 1;
         foreach (var option in fight.AttacksOf(pc))
             lines.Add($"  {i++}. {option.Describe()[l]}");
+        if (fight.WildShapeBeast is null && fight.WeaponsToDraw.Count > 0)
+            lines.Add(l.Pick($"Armes rangées (mains libres : {fight.FreeHands}, manipulations : {fight.ManipulationsLeft}) : ",
+                    $"Weapons put away (free hands: {fight.FreeHands}, manipulations: {fight.ManipulationsLeft}): ")
+                + string.Join(", ", fight.WeaponsToDraw.Select(w => w.Name[l])));
         var spells = fight.CombatSpells();
         if (spells.Count > 0)
         {
@@ -288,7 +308,10 @@ public static class FightCommands
     public static LocalizedText Help { get; } = new(
         """
         Commandes de combat (n° = numéro dans les listes) :
-          attaque <adversaire> [arme]     (a)  action Attaque ; arme : la meilleure par défaut
+          attaque <adversaire> [arme]     (a)  action Attaque ; arme : la meilleure en main par défaut
+          attaque <adversaire> dégainer <arme> dégainer une arme rangée en attaquant (main libre)
+          dégainer <arme>, ranger <arme>       une manipulation (1 par tour + 1 par attaque), sinon l’action Utilisation
+          retirer bouclier                     action Utilisation
           bonus <adversaire> [arme]       (b)  attaque supplémentaire avec une autre arme Légère
           approche <adversaire>           (ap) se rapprocher d’un cran (contact ← proche ← loin)
           recule                          (r)  s’éloigner de tous d’un cran ; fuite si tous sont loin
@@ -312,7 +335,10 @@ public static class FightCommands
         """,
         """
         Combat commands (# = number in the lists):
-          attack <enemy> [weapon]         (a)  Attack action; weapon: the best one by default
+          attack <enemy> [weapon]         (a)  Attack action; weapon: the best one in hand by default
+          attack <enemy> draw <weapon>         draw a weapon put away while attacking (free hand)
+          draw <weapon>, stow <weapon>         a manipulation (1 per turn + 1 per attack), else the Utilize action
+          doff shield                          Utilize action
           bonus <enemy> [weapon]          (b)  extra attack with another Light weapon
           approach <enemy>                (ap) move one band closer (melee ← near ← far)
           retreat                         (r)  move one band away from everyone; escape when all are far
@@ -347,28 +373,39 @@ public static class FightCommands
             ?? throw new LocalizedException($"Adversaire inconnu : « {text} ».", $"Unknown enemy: \"{text}\".");
     }
 
-    private static AttackOption Weapon(Fight fight, string? text, Combatant target, bool extra)
+    /// <summary>
+    /// The attack named by <paramref name="text"/> (number in the list, id or name) or the best one against the target,
+    /// among the weapons in hand, else (not for the Light extra attack) among the weapons that can be drawn with the attack.
+    /// </summary>
+    private static (AttackOption Option, bool Draw) Weapon(Fight fight, string? text, Combatant target, bool extra, bool drawOnly = false)
     {
         var pc = fight.Player;
-        var options = fight.AttacksOf(pc);
+        IReadOnlyList<AttackOption> options = drawOnly ? [] : fight.AttacksOf(pc);
+        IReadOnlyList<AttackOption> drawable = extra ? [] : fight.DrawableAttacksOf(pc);
         if (text is not null)
         {
-            if (int.TryParse(text, out var number) && number >= 1 && number <= options.Count)
-                return options[number - 1];
+            if (!drawOnly && int.TryParse(text, out var number) && number >= 1 && number <= options.Count)
+                return (options[number - 1], false);
             var key = RulesText.Normalize(text);
-            return options.FirstOrDefault(o => o.Id == text
-                    || RulesText.Normalize(o.Name.French).StartsWith(key, StringComparison.Ordinal)
-                    || RulesText.Normalize(o.Name.English).StartsWith(key, StringComparison.Ordinal))
-                ?? throw new LocalizedException($"Arme inconnue : « {text} ».", $"Unknown weapon: \"{text}\".");
+            bool Matches(AttackOption o) => o.Id == text
+                || RulesText.Normalize(o.Name.French).StartsWith(key, StringComparison.Ordinal)
+                || RulesText.Normalize(o.Name.English).StartsWith(key, StringComparison.Ordinal);
+            if (options.FirstOrDefault(Matches) is { } held)
+                return (held, false);
+            if ((drawable.FirstOrDefault(o => o.ItemId == text) ?? drawable.FirstOrDefault(Matches)) is { } drawn)
+                return (drawn, true);
+            throw new LocalizedException($"Arme inconnue : « {text} ».", $"Unknown weapon: \"{text}\".");
         }
         var usable = options.Where(o => fight.CheckAttack(pc, o, target) is null && (!extra || fight.CanLightExtraAttack(pc, o) is null)).ToList();
+        if (usable.Count == 0 && drawable.Where(o => fight.CheckAttack(pc, o, target) is null).ToList() is { Count: > 0 } toDraw)
+            return (toDraw.MaxBy(o => fight.ExpectedDamage(pc, o, target, Fight.RangeBetween(pc, target)))!, true);
         if (usable.Count == 0)
         {
             if (extra && options.Select(o => fight.CanLightExtraAttack(pc, o)).FirstOrDefault(r => r is not null) is { } reason)
                 throw new LocalizedException(reason);
-            throw new LocalizedException(fight.CheckAttack(pc, options[0], target)
+            throw new LocalizedException((options.Count > 0 ? fight.CheckAttack(pc, options[0], target) : null)
                 ?? new LocalizedText("Aucune arme utilisable.", "No usable weapon."));
         }
-        return usable.MaxBy(o => fight.ExpectedDamage(pc, o, target, Fight.RangeBetween(pc, target)))!;
+        return (usable.MaxBy(o => fight.ExpectedDamage(pc, o, target, Fight.RangeBetween(pc, target)))!, false);
     }
 }

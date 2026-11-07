@@ -133,7 +133,12 @@ public class FightTests
         var fight = Start(Pip(), "zombie", CombatRange.Near, 20, 5);
         var options = fight.AttacksOf(fight.Player).ToDictionary(o => o.Id);
 
-        Assert.Equal(["dagger", "dagger-thrown", "shortsword", "shortbow", "unarmed-strike"], options.Keys);
+        // In hand: the shortsword and a dagger (two-weapon fighting); the shortbow is put away.
+        Assert.Equal(["dagger", "dagger-thrown", "shortsword", "unarmed-strike"], options.Keys);
+        Assert.Empty(fight.DrawableAttacksOf(fight.Player)); // no free hand
+        var archer = Start(Equipment.Equip(Pip(), Catalog, "shortbow").Sheet, "zombie", CombatRange.Near, 20, 5);
+        Assert.Equal(["shortbow", "unarmed-strike"], archer.AttacksOf(archer.Player).Select(o => o.Id));
+        options["shortbow"] = archer.AttacksOf(archer.Player)[0];
         var dagger = options["dagger"];
         Assert.Equal((5, 3, WeaponMastery.Nick, true, true), (dagger.BuildTest().TotalModifier, dagger.DamageBonus, dagger.Mastery, dagger.Light, dagger.FinesseOrRanged));
         Assert.Equal("Dague (+5, 1d4+3 perforants, corps à corps, Coup double)", dagger.Describe().French);
@@ -149,8 +154,10 @@ public class FightTests
         var fight = Start(Thorin("fighting-style-archery"), "zombie", CombatRange.Near, 20, 5);
         var options = fight.AttacksOf(fight.Player).ToDictionary(o => o.Id);
         Assert.Equal(5, options["greatsword"].BuildTest().TotalModifier);       // STR +3, proficiency +2
-        Assert.Equal(5, options["javelin-thrown"].BuildTest().TotalModifier);   // thrown melee weapon: not a Ranged weapon
         Assert.True(options["greatsword"].TwoHandedMelee);
+        fight.Stow("greatsword");
+        options = fight.DrawableAttacksOf(fight.Player).ToDictionary(o => o.Id);
+        Assert.Equal(5, options["javelin-thrown"].BuildTest().TotalModifier);   // thrown melee weapon: not a Ranged weapon
     }
 
     [Fact]
@@ -211,7 +218,11 @@ public class FightTests
     [Fact]
     public void Nick_MakesTheLightExtraAttackWithoutTheBonusAction_AndWithoutTheAbilityModifier()
     {
-        var fight = Start(Pip(), "zombie", CombatRange.Melee, 20, 1, 10, 2, 10, 2);
+        // A dagger in each hand.
+        var pip = Equipment.Unequip(Pip(), Catalog, "shortsword").Sheet;
+        pip = Equipment.Equip(pip, Catalog, "dagger").Sheet;
+        Assert.Equal(["dagger", "dagger"], Equipment.WeaponsInHand(pip, Catalog).Select(w => w.Id));
+        var fight = Start(pip, "zombie", CombatRange.Melee, 20, 1, 10, 2, 10, 2);
         fight.Attack("dagger", "zombie");
         fight.LightExtraAttack("dagger", "zombie");
 
@@ -225,7 +236,8 @@ public class FightTests
     {
         // Flail 1d8 + 3 Bludgeoning against a skeleton (vulnerable): (5 + 3) × 2 = 16.
         var fight = Start(Thorin(), "skeleton", CombatRange.Melee, 20, 1, 15, 5, /* Savage Attacker */ 1);
-        fight.Attack("flail", "skeleton");
+        fight.Stow("greatsword");                     // the free interaction
+        fight.Attack("flail", "skeleton", draw: "flail"); // drawn with the attack
 
         Assert.True(fight.Enemies[0].Dead);
         Assert.Equal(CombatOutcome.Victory, fight.Outcome);
@@ -281,7 +293,8 @@ public class FightTests
     public void Sap_GivesDisadvantageOnTheTargetsNextAttack()
     {
         var fight = Start(Thorin(), "goblin-warrior", CombatRange.Melee, 20, 1, /* flail */ 15, 1, /* Savage Attacker */ 1, /* goblin: disadvantage */ 18, 3);
-        fight.Attack("flail", "goblin-warrior");
+        fight.Stow("greatsword");
+        Assert.True(FightCommands.Execute(fight, "attaque 1 dégainer fléau"));
         fight.EndTurn();
         Assert.Contains("Combattant gobelin → Thorin, Cimeterre [Désavantage : Sape] : [(18), 3]", Text(fight));
     }

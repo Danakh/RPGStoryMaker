@@ -8,8 +8,18 @@ namespace Rpg.Game.Rules;
 /// <summary>A value with a maximum, shown as a bar: hit points, uses of a feature…</summary>
 public sealed record Gauge(LocalizedText Label, int Value, int Maximum);
 
+/// <summary>
+/// A button on a line of the sheet (equip an item…). Out of encounters <see cref="Command"/> goes to
+/// <see cref="IPlayerCharacter.Command"/> (<see cref="GameEngine.CharacterCommand"/>); during one, the system offers only
+/// encounter commands, sent as the player's input (<see cref="IEncounter.Act"/>), colored like the encounter's buttons.
+/// </summary>
+public sealed record SheetCommand(LocalizedText Label, string Command, LocalizedText? Hint = null, CommandColor Color = CommandColor.None);
+
 /// <summary>One line of a sheet: a label, a value and an optional explanation (e.g. the modifiers of a skill).</summary>
-public sealed record SheetEntry(LocalizedText Label, LocalizedText Value, LocalizedText? Hint = null);
+public sealed record SheetEntry(LocalizedText Label, LocalizedText Value, LocalizedText? Hint = null)
+{
+    public IReadOnlyList<SheetCommand> Commands { get; init; } = [];
+}
 
 public sealed record SheetSection(LocalizedText Title, IReadOnlyList<SheetEntry> Entries);
 

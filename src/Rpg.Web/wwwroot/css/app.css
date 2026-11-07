@@ -589,6 +589,12 @@ button.small {
         white-space: nowrap;
     }
 
+    .sheet-table .sheet-command {
+        margin-left: 0.35rem;
+        padding: 0.05rem 0.4rem;
+        font-size: 0.75rem;
+    }
+
     .sheet-table tr.hint td {
         font-size: 0.75rem;
         color: var(--muted);

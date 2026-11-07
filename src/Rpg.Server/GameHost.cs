@@ -253,6 +253,10 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
     public Task<GameTurnResponse> ChooseAsync(string systemId, string id, IReadOnlyList<IReadOnlyList<string>> answers, Language language) =>
         TurnAsync(systemId, id, language, null, engine => Task.FromResult(engine.Choose(answers)));
 
+    /// <summary>A command on the character outside encounters (equip an item…; no GM call).</summary>
+    public Task<GameTurnResponse> CommandAsync(string systemId, string id, string command, Language language) =>
+        TurnAsync(systemId, id, language, null, engine => Task.FromResult(engine.CharacterCommand(command)));
+
     /// <param name="observer">Follows the turn as it is played (streaming to the web client).</param>
     private Task<GameTurnResponse> TurnAsync(string systemId, string id, Language language, IGameObserver? observer, Func<GameEngine, Task<TurnOutcome>> turn) =>
         WithGameAsync(systemId, id, async (engine, games) =>
@@ -334,7 +338,8 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
         view.Sections.Select(s => new SheetSectionDto(s.Title[l], Entries(s.Entries, l))).ToList());
 
     private static List<SheetEntryDto> Entries(IEnumerable<SheetEntry> entries, Language l) =>
-        entries.Select(e => new SheetEntryDto(e.Label[l], e.Value[l], e.Hint?[l])).ToList();
+        entries.Select(e => new SheetEntryDto(e.Label[l], e.Value[l], e.Hint?[l],
+            e.Commands.Count == 0 ? null : [.. e.Commands.Select(c => new SheetCommandDto(c.Label[l], c.Command, c.Hint?[l], ColorName(c.Color)))])).ToList();
 
     private static EncounterDto Encounter(IEncounter encounter, Language l)
     {

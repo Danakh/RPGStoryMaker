@@ -18,7 +18,7 @@ namespace Rpg.Systems.Srd521.Game;
 /// <summary>An SRD 5.2.1 character in a game: resolves the GM's system actions against its <see cref="CharacterSheet"/>.</summary>
 public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog catalog) : IPlayerCharacter
 {
-    public CharacterSheet Sheet { get; private set; } = sheet;
+    public CharacterSheet Sheet { get; private set; } = Equipment.Upgrade(sheet, catalog);
 
     public string Name => Sheet.Name;
 
@@ -34,8 +34,35 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
 
     public JsonElement Save() => JsonSerializer.SerializeToElement(Sheet, CharacterSheetJson.Options);
 
-    /// <summary>Called by an encounter when it ends.</summary>
-    internal void Update(CharacterSheet sheet) => Sheet = sheet;
+    /// <summary>Called by an encounter while it goes on (<paramref name="fight"/>) and when it ends (null).</summary>
+    internal void Update(CharacterSheet sheet, Fight? fight = null)
+    {
+        Sheet = sheet;
+        _fight = fight;
+    }
+
+    /// <summary>The fight going on: the sheet offers fight commands (draw, put away) instead of equipping items.</summary>
+    private Fight? _fight;
+
+    private bool InFight => _fight is not null;
+
+    public LocalizedText Command(string command)
+    {
+        var words = command.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var item = words.ElementAtOrDefault(1) ?? "";
+        (CharacterSheet Sheet, LocalizedText Note) result = (words.Length == 0 ? "" : RulesText.Normalize(words[0])) switch
+        {
+            "equiper" or "equipe" or "equip" or "porter" or "wear" or "degainer" or "draw" when item.Length > 0 =>
+                Equipment.Equip(Sheet, catalog, item),
+            "desequiper" or "desequipe" or "unequip" or "ranger" or "retirer" or "remove" or "stow" when item.Length > 0 =>
+                Equipment.Unequip(Sheet, catalog, item),
+            _ => throw new LocalizedException(LocalizedText.Create(l => l.Pick(
+                $"Commande inconnue : « {command} » (équiper <objet>, déséquiper <objet>).",
+                $"Unknown command: \"{command}\" (equip <item>, unequip <item>)."))),
+        };
+        Sheet = result.Sheet;
+        return result.Note;
+    }
 
     /// <summary>
     /// XP of the fight just won, already added by the engine: until the next applied action, an award_xp of that amount
@@ -84,8 +111,12 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
                 conditions.Add($"{RulesText.Exhaustion[l]} {Sheet.ExhaustionLevel}");
             sb.AppendLine(l.Pick("États : ", "Conditions: ") + (conditions.Count == 0 ? l.Pick("aucun", "none") : string.Join(", ", conditions)));
 
-            var items = Sheet.Inventory.Select(e => ItemLabel(e, l)).Concat(Sheet.StoryItems.Select(i => Quantity(i.Name, i.Quantity))).ToList();
-            sb.AppendLine(l.Pick("Équipement : ", "Equipment: ") + (items.Count == 0 ? l.Pick("rien", "nothing") : string.Join(", ", items)));
+            var worn = Sheet.Inventory.Where(e => e.Equipped).Select(e => ItemLabel(e, l))
+                .Concat(Sheet.StoryItems.Where(i => i.Equipped).Select(i => Quantity(i.Name, i.Quantity))).ToList();
+            var carried = Sheet.Inventory.Where(e => !e.Equipped).Select(e => ItemLabel(e, l))
+                .Concat(Sheet.StoryItems.Where(i => !i.Equipped).Select(i => Quantity(i.Name, i.Quantity))).ToList();
+            sb.AppendLine(l.Pick("Équipé : ", "Equipped: ") + (worn.Count == 0 ? l.Pick("rien", "nothing") : string.Join(", ", worn)));
+            sb.AppendLine(l.Pick("Sac (non équipé, sans effet) : ", "Pack (not equipped, no effect): ") + (carried.Count == 0 ? l.Pick("rien", "nothing") : string.Join(", ", carried)));
             sb.AppendLine(l.Pick("Bourse : ", "Purse: ") + Sheet.Purse.Format(l));
             if (stats.Spells.Count > 0)
                 sb.AppendLine(SpellsLine(stats, l));
@@ -164,11 +195,18 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
             LocalizedText.Create(l => RulesText.Name(Skills.AbilityOf(s))[l]
                 + (stats.Expertise.Contains(s) ? l.Pick(", expertise", ", expertise") : stats.IsProficient(s) ? l.Pick(", maîtrise", ", proficient") : "")))).ToList();
 
-        var equipment = Sheet.Inventory.Select(e => new SheetEntry(
-                catalog.Items.TryGetValue(e.ItemId, out var item) ? item.Name : Text(e.ItemId),
-                Text(e.Quantity > 1 ? $"×{e.Quantity}" : ""),
-                e.Equipped ? T("équipé", "equipped") : null))
-            .Concat(Sheet.StoryItems.Select(i => new SheetEntry(Text(i.Name), Text(i.Quantity > 1 ? $"×{i.Quantity}" : ""))))
+        var equipment = Sheet.Inventory.OrderByDescending(e => e.Equipped).Select(e =>
+            {
+                var item = catalog.Items.GetValueOrDefault(e.ItemId);
+                return new SheetEntry(item?.Name ?? Text(e.ItemId), ItemState(e.Quantity, e.Equipped, item is WeaponDefinition))
+                {
+                    Commands = item is null ? [] : ItemCommands(item, e.Equipped),
+                };
+            })
+            .Concat(Sheet.StoryItems.OrderByDescending(i => i.Equipped).Select(i => new SheetEntry(Text(i.Name), ItemState(i.Quantity, i.Equipped, weapon: false))
+            {
+                Commands = InFight ? [] : [EquipCommand(i.Name, i.Equipped, weapon: false)],
+            }))
             .Append(new SheetEntry(T("Bourse", "Purse"), LocalizedText.Create(l => Sheet.Purse.Format(l))))
             .ToList();
 
@@ -199,10 +237,59 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
         return new CharacterView(subtitle, gauges, statTiles, sections);
     }
 
+    /// <summary>"×2 — en main", "équipé", "".</summary>
+    private static LocalizedText ItemState(int quantity, bool equipped, bool weapon) => LocalizedText.Create(l =>
+    {
+        var parts = new List<string>();
+        if (quantity > 1)
+            parts.Add($"×{quantity}");
+        if (equipped)
+            parts.Add(weapon ? l.Pick("en main", "in hand") : l.Pick("équipé", "equipped"));
+        return string.Join(" — ", parts);
+    });
+
+    /// <summary>
+    /// Buttons of an inventory line: out of fights, equip / unequip weapons, armor and shields; in a fight, on the
+    /// character's turn (fight commands): put away a weapon in hand, draw a weapon into a free hand — a manipulation (green),
+    /// else the Utilize action (orange) —, take off the shield (Utilize action).
+    /// </summary>
+    private IReadOnlyList<SheetCommand> ItemCommands(ItemDefinition item, bool equipped)
+    {
+        if (!Equipment.IsEquippable(item))
+            return [];
+        if (_fight is not { } fight)
+            return [EquipCommand(item.Id, equipped, item is WeaponDefinition)];
+
+        if (item is ArmorDefinition { Category: ArmorCategory.Shield } && equipped)
+            return fight.CanDoffShield() is null
+                ? [new SheetCommand(new("Retirer", "Doff"), $"stow {item.Id}",
+                    new("Action : Utilisation, ôter le bouclier (il retourne dans le sac)", "Action: Utilize, take off the shield (it goes back to the pack)"), CommandColor.Orange)]
+                : [];
+        if (item is not WeaponDefinition || fight.WeaponHandlingCost is not { } cost)
+            return [];
+        var (spent, color) = cost == HandlingCost.Manipulation
+            ? (new LocalizedText("Manipulation", "Manipulation"), CommandColor.Green)
+            : (new LocalizedText("Action : Utilisation", "Action: Utilize"), CommandColor.Orange);
+        LocalizedText Hint(string fr, string en) => LocalizedText.Create(l => spent[l] + l.Pick(" : ", ": ") + l.Pick(fr, en));
+        if (equipped)
+            return [new SheetCommand(new("Ranger", "Put away"), $"stow {item.Id}", Hint("ranger l’arme, ce qui libère sa main", "put the weapon away, freeing its hand"), color)];
+        return Equipment.Drawable(fight.ResultingSheet, catalog, item.Id) is not null
+            ? [new SheetCommand(new("Dégainer", "Draw"), $"draw {item.Id}", Hint("prendre l’arme dans une main libre", "take the weapon in a free hand"), color)]
+            : [];
+    }
+
+    private static SheetCommand EquipCommand(string item, bool equipped, bool weapon) => equipped
+        ? new SheetCommand(weapon ? new("Ranger", "Put away") : new("Retirer", "Remove"), $"unequip {item}")
+        : new SheetCommand(weapon ? new("En main", "Wield") : new("Équiper", "Equip"), $"equip {item}",
+            weapon ? new("Range l’arme en main (une arme Légère reste avec une autre arme Légère)", "Puts away the weapon in hand (a Light weapon stays next to another Light weapon)") : null);
+
     private string ItemLabel(InventoryEntry entry, Language l)
     {
-        var name = catalog.Items.TryGetValue(entry.ItemId, out var item) ? item.Name[l] : entry.ItemId;
-        return Quantity(name, entry.Quantity) + (entry.Equipped ? l.Pick(" (équipé)", " (equipped)") : "");
+        var item = catalog.Items.GetValueOrDefault(entry.ItemId);
+        var name = item?.Name[l] ?? entry.ItemId;
+        return Quantity(name, entry.Quantity) + (entry.Equipped
+            ? item is WeaponDefinition ? l.Pick(" (en main)", " (in hand)") : l.Pick(" (équipé)", " (equipped)")
+            : "");
     }
 
     private static string Quantity(string name, int quantity) => quantity > 1 ? $"{name} ×{quantity}" : name;
@@ -335,7 +422,8 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
                     return new GmActionApplied(LocalizedText.Create(l => l.Pick("Objet obtenu : ", "Item gained: ") + Quantity(item.Name[l], quantity)));
                 }
                 var stored = Sheet.StoryItems.FirstOrDefault(i => SameName(i.Name, name));
-                var storyItems = Sheet.StoryItems.Where(i => i != stored).Append(new StoryItem(stored?.Name ?? name, (stored?.Quantity ?? 0) + quantity)).ToList();
+                var storyItems = Sheet.StoryItems.Where(i => i != stored)
+                    .Append(stored is null ? new StoryItem(name, quantity) : stored with { Quantity = stored.Quantity + quantity }).ToList();
                 Sheet = Sheet with { StoryItems = storyItems };
                 return new GmActionApplied(LocalizedText.Create(l => l.Pick("Objet obtenu : ", "Item gained: ") + Quantity(name, quantity)));
             }
@@ -850,7 +938,8 @@ public sealed class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog cat
 
     private string OwnedItems(Language l)
     {
-        var items = Sheet.Inventory.Select(e => ItemLabel(e, l)).Concat(Sheet.StoryItems.Select(i => Quantity(i.Name, i.Quantity))).ToList();
+        var items = Sheet.Inventory.Select(e => ItemLabel(e, l))
+            .Concat(Sheet.StoryItems.Select(i => Quantity(i.Name, i.Quantity) + (i.Equipped ? l.Pick(" (équipé)", " (equipped)") : ""))).ToList();
         return items.Count == 0 ? l.Pick("aucun", "none") : string.Join(", ", items);
     }
 

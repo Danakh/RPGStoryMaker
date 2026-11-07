@@ -131,19 +131,17 @@ public static class AttackOptions
         }).ToList();
 
     /// <summary>
-    /// Every weapon of the inventory (thrown weapons twice: melee and thrown) plus the Unarmed Strike.
-    /// Simplification: any carried weapon can be used (drawing it is free), Versatile weapons are wielded
-    /// with two hands unless a shield is equipped, and ammunition is only required, not counted.
+    /// The weapons in hand (thrown weapons twice: melee and thrown) plus the Unarmed Strike; weapons carried but not
+    /// in hand must be drawn first (<see cref="Fight.Draw"/>). A Versatile weapon is wielded with two hands when it is
+    /// the only thing in hand (no shield, no second weapon); ammunition is only required, not counted.
     /// </summary>
     public static IReadOnlyList<AttackOption> ForCharacter(Func<CharacterStats> stats, RulesCatalog catalog)
     {
         var current = stats();
         var options = new List<AttackOption>();
-        var weapons = current.Sheet.Inventory
-            .Select(e => catalog.Items.GetValueOrDefault(e.ItemId) as WeaponDefinition)
-            .OfType<WeaponDefinition>()
-            .DistinctBy(w => w.Id);
-        bool shield = current.EquippedShield is not null;
+        var inHand = Equipment.WeaponsInHand(current.Sheet, catalog);
+        var weapons = inHand.DistinctBy(w => w.Id);
+        bool otherHand = current.EquippedShield is not null || inHand.Count > 1;
 
         foreach (var weapon in weapons)
         {
@@ -151,12 +149,12 @@ public static class AttackOptions
             {
                 if (weapon.AmmunitionId is { } ammunition && current.Sheet.Inventory.All(e => e.ItemId != ammunition))
                     continue;
-                options.Add(WeaponOption(weapon, melee: false, weapon.Id, weapon.Name, stats, current, shield));
+                options.Add(WeaponOption(weapon, melee: false, weapon.Id, weapon.Name, stats, current, otherHand));
                 continue;
             }
-            options.Add(WeaponOption(weapon, melee: true, weapon.Id, weapon.Name, stats, current, shield));
+            options.Add(WeaponOption(weapon, melee: true, weapon.Id, weapon.Name, stats, current, otherHand));
             if (weapon.Has(WeaponProperty.Thrown))
-                options.Add(WeaponOption(weapon, melee: false, weapon.Id + "-thrown", Suffixed(weapon.Name, ThrownSuffix), stats, current, shield));
+                options.Add(WeaponOption(weapon, melee: false, weapon.Id + "-thrown", Suffixed(weapon.Name, ThrownSuffix), stats, current, otherHand));
         }
 
         // Martial Arts: the Martial Arts die and the better of Strength and Dexterity.
@@ -179,14 +177,15 @@ public static class AttackOptions
         return options;
     }
 
-    private static AttackOption WeaponOption(WeaponDefinition weapon, bool melee, string id, LocalizedText name, Func<CharacterStats> stats, CharacterStats current, bool shield)
+    private static AttackOption WeaponOption(WeaponDefinition weapon, bool melee, string id, LocalizedText name, Func<CharacterStats> stats, CharacterStats current, bool otherHand)
     {
         // Ranged weapons use Dexterity; melee and thrown weapons Strength; Finesse the better of the two.
         var ability = weapon.Ranged ? Ability.Dexterity
             : weapon.Has(WeaponProperty.Finesse) && current.AbilityModifier(Ability.Dexterity) > current.AbilityModifier(Ability.Strength) ? Ability.Dexterity
             : Ability.Strength;
         bool proficient = current.IsProficientWith(weapon) || (current.PactOfTheBladeSource is not null && !weapon.Ranged);
-        bool twoHanded = !weapon.Ranged && (weapon.Has(WeaponProperty.TwoHanded) || (weapon.Has(WeaponProperty.Versatile) && !shield));
+        // otherHand: a shield or a second weapon.
+        bool twoHanded = !weapon.Ranged && (weapon.Has(WeaponProperty.TwoHanded) || (weapon.Has(WeaponProperty.Versatile) && !otherHand));
         var damage = melee && twoHanded && weapon.VersatileDamage is { } versatile ? versatile : weapon.Damage;
         // Shillelagh: a Club or Quarterstaff in melee uses the spellcasting ability (if better) and a d8 damage die.
         if (melee && current.Sheet.ActiveSpells.Contains("shillelagh") && weapon.Kind is "club" or "quarterstaff"
@@ -199,7 +198,7 @@ public static class AttackOptions
             name = LocalizedText.Create(l => $"{weaponName[l]} ({shillelagh.Spell.Name[l]})");
         }
         bool monk = current.MartialArtsActive && current.IsMonkWeapon(weapon);
-        // Pact of the Blade: Charisma for the pact weapon (every melee weapon carried, simplification), with proficiency.
+        // Pact of the Blade: Charisma for the pact weapon (every melee weapon in hand, simplification), with proficiency.
         bool pact = current.PactOfTheBladeSource is not null && !weapon.Ranged;
         if (pact && current.AbilityModifier(Ability.Charisma) > current.AbilityModifier(ability))
             ability = Ability.Charisma;

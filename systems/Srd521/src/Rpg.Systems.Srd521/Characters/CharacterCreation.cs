@@ -53,7 +53,7 @@ public static class CharacterCreation
     /// <summary>
     /// Adds the selected starting equipment options of the class and the background to the sheet:
     /// packs are unpacked, quantities merged, gold added to the purse, and the best armor and a shield
-    /// the character is trained with are equipped.
+    /// the character is trained with are equipped, and the best weapon put in hand.
     /// </summary>
     public static CharacterSheet ApplyStartingEquipment(CharacterSheet sheet, RulesCatalog catalog, string classOptionId, string backgroundOptionId)
     {
@@ -77,7 +77,7 @@ public static class CharacterCreation
             Inventory = inventory,
             Purse = sheet.Purse + classOption.GoldAmount + backgroundOption.GoldAmount,
         };
-        return AutoEquipArmor(equipped, catalog);
+        return Equipment.AutoEquipWeapons(AutoEquipArmor(equipped, catalog), catalog) with { EquipmentVersion = Equipment.CurrentVersion };
     }
 
     private static LocalizedException UnknownOption(LocalizedText owner, string optionId) => new(LocalizedText.Create(l => l.Pick(
