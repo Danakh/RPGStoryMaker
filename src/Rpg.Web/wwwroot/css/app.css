@@ -648,6 +648,37 @@ button.small {
     margin-bottom: 0.25rem;
 }
 
+/* Button colors chosen by the rule system (EncounterCommandDto.Color), explained by the legend. */
+.color-red { --command-color: #c62828; }
+.color-orange { --command-color: #e07b00; }
+.color-yellow { --command-color: #d4b000; }
+.color-green { --command-color: #2e7d32; }
+.color-blue { --command-color: #1565c0; }
+.color-purple { --command-color: #6a1b9a; }
+
+button.secondary.colored {
+    border: 2px solid var(--command-color);
+}
+
+.command-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 0.8rem;
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-bottom: 0.6rem;
+}
+
+    .command-legend .swatch {
+        display: inline-block;
+        width: 0.8rem;
+        height: 0.8rem;
+        border: 2px solid var(--command-color);
+        border-radius: 0.2rem;
+        vertical-align: -0.1rem;
+        margin-right: 0.25rem;
+    }
+
 .dice-log {
     font-size: 0.75rem;
     padding-left: 1.5rem;

@@ -315,6 +315,40 @@ public class FightTests
     }
 
     [Fact]
+    public void Fleeing_DashesAndRunsUntilEscaping()
+    {
+        var fight = Start(Pip(), "zombie", CombatRange.Near, 20, 1);
+        Assert.Null(fight.CanFlee());
+        fight.Flee();                                 // 60 ft: near → far (30 ft), then away (30 ft)
+        Assert.Equal(CombatOutcome.Escaped, fight.Outcome);
+    }
+
+    [Fact]
+    public void Fleeing_FromMelee_ProvokesOpportunityAttacks_AndEndsTheTurnWhenMovementRunsOut()
+    {
+        var fight = Start(Pip(), "zombie", CombatRange.Melee, 20, 1, /* opportunity attack */ 1, 1, 1, 1);
+        fight.Flee();                                 // 25 + 30 ft of 60: the last 30 ft are missing
+        Assert.Null(fight.Outcome);
+        Assert.Contains("(attaque d’Opportunité)", Text(fight));
+        Assert.Contains("Pip n’a pas pu s’échapper ce tour-ci.", Text(fight));
+        // The turn ended: the zombie dashed back to near, and it is the character's turn again.
+        Assert.Equal(2, fight.Round);
+        Assert.Equal(CombatRange.Near, fight.Enemies[0].Range);
+        Assert.Same(fight.Player, fight.Current);
+    }
+
+    [Fact]
+    public void Fleeing_IsImpossible_OnceTheActionIsUsed_ButRetreatingStillIs()
+    {
+        var fight = Start(Pip(), "zombie", CombatRange.Near, 20, 1);
+        fight.Dodge();
+        Assert.NotNull(fight.CanFlee());
+        Assert.Throws<LocalizedException>(fight.Flee);
+        fight.Retreat();
+        Assert.Equal(CombatRange.Far, fight.Enemies[0].Range);
+    }
+
+    [Fact]
     public void DroppingToZero_StartsDeathSaves_AndANatural20Revives()
     {
         var hurt = Pip() with { CurrentHitPoints = 1 };

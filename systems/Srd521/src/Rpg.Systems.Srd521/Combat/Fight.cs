@@ -541,6 +541,21 @@ public sealed partial class Fight
             SpiritGuardians(enemy);
     }
 
+    /// <summary>Movement the player character's <see cref="Retreat"/> costs now (0 for a free move).</summary>
+    public int RetreatCost => PlayerRetreatCost(Player, Enemies.Where(e => !e.Dead).ToList());
+
+    /// <summary>Movement the player character's <see cref="Approach"/> toward this enemy costs (0 when already in melee).</summary>
+    public int ApproachCost(Combatant enemy) =>
+        enemy.Range == CombatRange.Melee ? 0 : CombatRanges.StepCost(enemy.Range, enemy.Range - 1);
+
+    // A free move (Tactical Shift, Withdraw…) gets the character out of reach: no movement spent, no Opportunity Attacks.
+    private bool FreeRetreat(Combatant c, List<Combatant> living) =>
+        c.FreeRetreatTurn == _turnCounter && living.Any(e => e.Range == CombatRange.Melee);
+
+    private int PlayerRetreatCost(Combatant c, List<Combatant> living) =>
+        FreeRetreat(c, living) ? 0
+        : living.All(e => e.Range == CombatRange.Far) || living.Any(e => e.Range == CombatRange.Near) ? 30 : 25;
+
     /// <summary>
     /// Moves one band away: the player character moves away from every enemy (and escapes when they all are far);
     /// a monster moves away from the player character. Leaving melee provokes Opportunity Attacks unless Disengaged.
@@ -553,10 +568,8 @@ public sealed partial class Fight
         {
             var living = Enemies.Where(e => !e.Dead).ToList();
             bool escape = living.All(e => e.Range == CombatRange.Far);
-            int cost = escape || living.Any(e => e.Range == CombatRange.Near) ? 30 : 25;
-            // A free move (Tactical Shift, Withdraw…) gets the character out of reach: no movement spent, no Opportunity Attacks.
-            bool free = c.FreeRetreatTurn == _turnCounter && living.Any(e => e.Range == CombatRange.Melee);
-            Spend(c, free ? 0 : cost);
+            bool free = FreeRetreat(c, living);
+            Spend(c, PlayerRetreatCost(c, living));
             if (free)
             {
                 c.FreeRetreatTurn = -1;
@@ -588,6 +601,59 @@ public sealed partial class Fight
             return;
         c.Range = to;
         Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} s’éloigne ({to.Name()[l]}).", $"{c.Name[l]} moves away ({to.Name()[l]}).")));
+    }
+
+    /// <summary>
+    /// Null when the player character can flee: the whole turn is spent running, so it takes the Dash action
+    /// (or a Bonus Action Dash with Cunning Action) — impossible once the action is used, e.g. after attacking.
+    /// </summary>
+    public LocalizedText? CanFlee()
+    {
+        try
+        {
+            FleeDash();
+            return null;
+        }
+        catch (LocalizedException ex)
+        {
+            return ex.Text;
+        }
+    }
+
+    /// <summary>The Dash that fleeing takes: true = the Bonus Action one (Cunning Action). Throws when none is left.</summary>
+    private bool FleeDash()
+    {
+        EnsureCanMove();
+        var c = Current;
+        if (!c.IsPlayer)
+            throw new LocalizedException("Seul le personnage peut fuir.", "Only the character can flee.");
+        if (c.SteadyAimSpeedZero)
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{c.Name[l]} ne peut pas se déplacer.", $"{c.Name[l]} cannot move.")));
+        if (!c.ActionUsed || CanUseHasteAction)
+            return false;
+        if (HasCunningAction && !c.BonusActionUsed)
+            return true;
+        throw new LocalizedException("Fuir demande l’action Pointe, déjà utilisée ce tour-ci (après une attaque, reculez plutôt).",
+            "Fleeing takes the Dash action, already used this turn (after an attack, retreat instead).");
+    }
+
+    /// <summary>
+    /// Flees: Dash, then moves away from every enemy as far as the movement allows — escaping when they all end up far
+    /// and movement is left — and ends the turn. Leaving melee provokes Opportunity Attacks.
+    /// </summary>
+    public void Flee()
+    {
+        bool bonus = FleeDash();
+        var c = Current;
+        Dash(bonus);
+        Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} tente de prendre la fuite.", $"{c.Name[l]} tries to run away.")));
+        while (!IsOver && !c.IsDown && c.MovementLeft >= RetreatCost)
+            Retreat();
+        if (IsOver)
+            return;
+        if (!c.IsDown)
+            Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} n’a pas pu s’échapper ce tour-ci.", $"{c.Name[l]} could not escape this turn.")));
+        EndTurn();
     }
 
     /// <summary>Null when the player character can use Steady Aim now (Bonus Action, not moved this turn).</summary>

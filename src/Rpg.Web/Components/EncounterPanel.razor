@@ -27,6 +27,16 @@
         </div>
     }
 
+    @if (Encounter.Commands.Count > 0 && Encounter.Legend is { Count: > 0 } legend)
+    {
+        <div class="command-legend">
+            @foreach (var entry in legend)
+            {
+                <span class="color-@entry.Color"><span class="swatch"></span>@entry.Label</span>
+            }
+        </div>
+    }
+
     @foreach (var group in Encounter.Commands)
     {
         <div class="command-group">
@@ -34,7 +44,7 @@
             <div class="row">
                 @foreach (var command in group.Commands)
                 {
-                    <button class="secondary small" title="@command.Hint" disabled="@Busy" @onclick="() => OnCommand.InvokeAsync(command.Command)">@command.Label</button>
+                    <button class="secondary small @(command.Color is null ? "" : $"colored color-{command.Color}")" title="@command.Hint" disabled="@Busy" @onclick="() => OnCommand.InvokeAsync(command.Command)">@command.Label</button>
                 }
             </div>
         </div>

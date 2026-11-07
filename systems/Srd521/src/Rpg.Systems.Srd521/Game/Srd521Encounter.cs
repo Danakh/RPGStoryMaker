@@ -59,6 +59,53 @@ public sealed class Srd521Encounter : IEncounter
         }
     }
 
+    /// <summary>The button colors tell what a command spends this turn.</summary>
+    private static readonly IReadOnlyList<ColorLegend> Legend =
+    [
+        new(CommandColor.Red, new("Action + déplacement", "Action + movement")),
+        new(CommandColor.Orange, new("Action", "Action")),
+        new(CommandColor.Yellow, new("Déplacement", "Movement")),
+        new(CommandColor.Green, new("Action Bonus", "Bonus Action")),
+    ];
+
+    /// <summary>
+    /// What a button command spends: <see cref="CommandColor.Red"/> action and movement (fleeing), <see cref="CommandColor.Orange"/>
+    /// the action (Attack — every attack of it —, Dash, Magic…), <see cref="CommandColor.Yellow"/> movement,
+    /// <see cref="CommandColor.Green"/> the Bonus Action; none for what costs nothing by itself (Action Surge, Reckless Attack,
+    /// riders of the next hit, end of turn).
+    /// </summary>
+    private CommandColor ColorOf(string command)
+    {
+        var words = command.Split(' ');
+        switch (words[0])
+        {
+            case "flee":
+                return CommandColor.Red;
+            case "approach" or "retreat":
+                return CommandColor.Yellow;
+            case "attack" or "dodge" or "touch" or "spark" or "turn" or "lands" or "breath" or "preserve":
+                return CommandColor.Orange;
+            case "dash" or "disengage":
+                return words[^1] == "bonus" ? CommandColor.Green : CommandColor.Orange;
+            case "bonus":
+            {
+                // The Nick mastery makes the Light weapon's extra attack part of the Attack action.
+                var attacks = Fight.AttacksOf(Fight.Player);
+                bool nick = int.TryParse(words.ElementAtOrDefault(2), out int j) && j >= 1 && j <= attacks.Count
+                    && attacks[j - 1].Mastery == Definitions.WeaponMastery.Nick && !Fight.Player.NickUsed;
+                return nick ? CommandColor.Orange : CommandColor.Green;
+            }
+            case "cast":
+                return words.Contains("quickened") || (Fight.Catalog.Spells.TryGetValue(words[1], out var spell) && spell.CastingTime == Definitions.SpellCastingTime.BonusAction)
+                    ? CommandColor.Green : CommandColor.Orange;
+            case "weapon" or "flurry" or "unarmed" or "second" or "wild" or "revert" or "innate" or "patient" or "step" or "lay"
+                or "rage" or "extend" or "aim":
+                return CommandColor.Green;
+            default:
+                return CommandColor.None;
+        }
+    }
+
     public LocalizedText Status => FightCommands.Status(Fight);
 
     public LocalizedText Help => FightCommands.Help;
@@ -112,6 +159,18 @@ public sealed class Srd521Encounter : IEncounter
 
             var groups = new List<EncounterCommandGroup>();
             var attacks = Fight.AttacksOf(pc);
+            var living = Fight.Enemies.Where(e => !e.Dead).ToList();
+            bool canRetreat = pc.MovementLeft > 0 && pc.MovementLeft >= Fight.RetreatCost;
+            bool allFar = living.All(e => e.Range == CombatRange.Far);
+            LocalizedText MoveHint(int feet) => LocalizedText.Create(l => l.Pick($"Déplacement : {RulesText.Distance(feet, l)}", $"Movement: {RulesText.Distance(feet, l)}"));
+            // Retreating moves away from every enemy: offered next to each of them, before or after attacking.
+            var retreat = new EncounterCommand(allFar ? T("S’échapper", "Get away") : T("Reculer", "Retreat"), "retreat",
+                LocalizedText.Create(l => (allFar
+                    ? l.Pick("Tous sont loin : quitter le combat", "All are far: leave the fight")
+                    : living.Count > 1
+                        ? l.Pick("S’éloigner d’un cran de tous les adversaires", "Move one band away from every enemy")
+                        : l.Pick("S’éloigner d’un cran", "Move one band away"))
+                    + " — " + MoveHint(Fight.RetreatCost)[l]));
             for (int i = 0; i < Fight.Enemies.Count; i++)
             {
                 var enemy = Fight.Enemies[i];
@@ -149,8 +208,10 @@ public sealed class Srd521Encounter : IEncounter
                 if (Fight.CanDivineSpark(enemy.Id) is null)
                     commands.Add(new(T("Étincelle divine", "Divine Spark"), $"spark {i + 1}",
                         T("Conduit divin : 1d8 + Sag dégâts radiants (JS de Con pour la moitié)", "Channel Divinity: 1d8 + Wis Radiant damage (Con save for half)")));
-                if (enemy.Range != CombatRange.Melee && pc.MovementLeft > 0)
-                    commands.Add(new(T("S’approcher", "Approach"), $"approach {i + 1}"));
+                if (enemy.Range != CombatRange.Melee && pc.MovementLeft >= Fight.ApproachCost(enemy))
+                    commands.Add(new(T("S’approcher", "Approach"), $"approach {i + 1}", MoveHint(Fight.ApproachCost(enemy))));
+                if (canRetreat)
+                    commands.Add(retreat);
                 if (commands.Count > 0)
                     groups.Add(new(LocalizedText.Create(l => $"{enemy.Name[l]} ({enemy.Range.Name()[l]})"), commands));
             }
@@ -227,8 +288,10 @@ public sealed class Srd521Encounter : IEncounter
             if (!pc.BonusActionUsed && Fight.RemainingSecondWinds > 0)
                 others.Add(new(LocalizedText.Create(l => l.Pick($"Second souffle (×{Fight.RemainingSecondWinds})", $"Second Wind (×{Fight.RemainingSecondWinds})")), "second wind",
                     T("Action Bonus : 1d10 + niveau PV", "Bonus Action: 1d10 + level HP")));
-            if (pc.MovementLeft > 0)
-                others.Add(new(T("Reculer / fuir", "Retreat / flee"), "retreat", T("S’éloigner de tous ; fuite si tous sont loin", "Move away from everyone; escape when all are far")));
+            if (Fight.CanFlee() is null)
+                others.Add(new(T("Fuir", "Flee"), "flee",
+                    T("Pointe, puis courir loin de tous (attaques d’Opportunité au contact) ; s’échappe si le déplacement suffit ; fin du tour",
+                        "Dash, then run away from everyone (Opportunity Attacks in melee); escapes if the movement allows; ends the turn")));
             if (Fight.CanPreserveLife() is null)
                 others.Add(new(LocalizedText.Create(l => l.Pick($"Survivance (×{Fight.RemainingChannelDivinity})", $"Preserve Life (×{Fight.RemainingChannelDivinity})")), "preserve life",
                     T("Conduit divin : soins jusqu’à la moitié de vos PV (5 × niveau au plus)", "Channel Divinity: healing up to half your HP (5 × level at most)")));
@@ -244,7 +307,8 @@ public sealed class Srd521Encounter : IEncounter
             others.Add(new(T("Tour automatique", "Automatic turn"), "auto", T("Le moteur joue ce tour pour vous", "The engine plays this turn for you")));
             groups.Add(new(T("Autres actions", "Other actions"), others));
 
-            return new EncounterView(title, participants, resources, groups);
+            groups = groups.Select(g => g with { Commands = g.Commands.Select(c => c with { Color = ColorOf(c.Command) }).ToList() }).ToList();
+            return new EncounterView(title, participants, resources, groups, Legend);
         }
     }
 

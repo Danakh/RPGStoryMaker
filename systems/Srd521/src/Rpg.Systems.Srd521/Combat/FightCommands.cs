@@ -41,8 +41,11 @@ public static class FightCommands
             case "ap" or "approche" or "approcher" or "approach":
                 fight.Approach(Target(fight, rest.ElementAtOrDefault(0)).Id);
                 return true;
-            case "r" or "recule" or "reculer" or "retreat" or "fuite" or "fuir" or "flee":
+            case "r" or "recule" or "reculer" or "retreat":
                 fight.Retreat();
+                return true;
+            case "fuite" or "fuir" or "flee":
+                fight.Flee();
                 return true;
             case "p" or "pointe" or "dash":
                 fight.Dash(bonus);
@@ -288,7 +291,8 @@ public static class FightCommands
           attaque <adversaire> [arme]     (a)  action Attaque ; arme : la meilleure par défaut
           bonus <adversaire> [arme]       (b)  attaque supplémentaire avec une autre arme Légère
           approche <adversaire>           (ap) se rapprocher d’un cran (contact ← proche ← loin)
-          recule                          (r)  s’éloigner de tous ; fuite si tous sont loin
+          recule                          (r)  s’éloigner de tous d’un cran ; fuite si tous sont loin
+          fuir                                 Pointe et courir loin de tous (fin du tour) ; pas après une attaque
           sort <nom> [adversaire] [niveau N]   lancer un sort (ex. sort trait de feu 2, sort soins niveau 2)
           pointe (p), désengagement (d), esquive (e), second souffle (s), fougue
           pointe bonus, désengagement bonus : par une action Bonus (Ruse)
@@ -311,7 +315,8 @@ public static class FightCommands
           attack <enemy> [weapon]         (a)  Attack action; weapon: the best one by default
           bonus <enemy> [weapon]          (b)  extra attack with another Light weapon
           approach <enemy>                (ap) move one band closer (melee ← near ← far)
-          retreat                         (r)  move away from everyone; escape when all are far
+          retreat                         (r)  move one band away from everyone; escape when all are far
+          flee                                 Dash and run away from everyone (ends the turn); not after an attack
           cast <name> [enemy] [level N]        cast a spell (e.g. cast fire bolt 2, cast cure wounds level 2)
           dash (p), disengage (d), dodge (e), second wind (s), action surge
           dash bonus, disengage bonus: as a Bonus Action (Cunning Action)

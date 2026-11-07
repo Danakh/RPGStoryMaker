@@ -112,8 +112,48 @@ public class ViewsTests
         Assert.Contains(goblin.Commands, c => c.Label.French == "Javeline (lancer)");
         Assert.DoesNotContain(goblin.Commands, c => c.Label.French == "Épée à deux mains"); // not in reach
         Assert.Contains(goblin.Commands, c => c.Command == "approach 1");
-        Assert.Equal(["Pointe", "Désengagement", "Esquive", "Second souffle (×2)", "Reculer / fuir", "Fin du tour", "Tour automatique"],
+        Assert.Equal(["Pointe", "Désengagement", "Esquive", "Second souffle (×2)", "Fuir", "Fin du tour", "Tour automatique"],
             view.Commands[^1].Commands.Select(c => c.Label.French));
+    }
+
+    [Fact]
+    public void EncounterView_OffersToMoveNextToEachEnemy_AndToFleeUntilTheActionIsUsed()
+    {
+        var view = Fight("proche").View;
+        foreach (var goblin in view.Commands.Take(2))
+        {
+            Assert.Contains(goblin.Commands, c => c.Command.StartsWith("approach") && c.Hint!.French == "Déplacement : 7,50 m");
+            Assert.Contains(goblin.Commands, c => c.Label.French == "Reculer" && c.Command == "retreat");
+        }
+        var others = view.Commands[^1].Commands;
+        Assert.DoesNotContain(others, c => c.Command == "retreat");
+        Assert.Contains(others, c => c.Label.French == "Fuir" && c.Command == "flee");
+
+        var encounter = Fight("proche");
+        Assert.True(encounter.Act("dodge"));          // the action is used: no more fleeing, retreating still
+        Assert.DoesNotContain(encounter.View.Commands[^1].Commands, c => c.Command == "flee");
+        Assert.Contains(encounter.View.Commands[0].Commands, c => c.Command == "retreat");
+        Assert.True(encounter.Act("approach 1"));     // 7,50 m of 9 m: neither step is possible anymore
+        Assert.DoesNotContain(encounter.View.Commands.SelectMany(g => g.Commands), c => c.Command is "retreat" or "approach 1" or "approach 2");
+    }
+
+    [Fact]
+    public void ButtonColors_TellWhatACommandSpends()
+    {
+        var view = Fight("au contact").View;
+        CommandColor Color(string command) => view.Commands.SelectMany(g => g.Commands).First(c => c.Command == command).Color;
+
+        Assert.Equal([CommandColor.Red, CommandColor.Orange, CommandColor.Yellow, CommandColor.Green], view.Legend!.Select(e => e.Color));
+        Assert.Equal(CommandColor.Red, Color("flee"));
+        Assert.Equal(CommandColor.Orange, Color("attack 1 1"));
+        Assert.Equal(CommandColor.Orange, Color("dash"));
+        Assert.Equal(CommandColor.Yellow, Color("retreat"));
+        Assert.Equal(CommandColor.Green, Color("second wind"));
+        Assert.Equal(CommandColor.None, Color("end"));
+
+        var cleric = Fight("proche", "Mira").View.Commands.SelectMany(g => g.Commands).ToList();
+        Assert.Equal(CommandColor.Green, cleric.First(c => c.Command.StartsWith("cast healing-word")).Color);
+        Assert.Equal(CommandColor.Orange, cleric.First(c => c.Command.StartsWith("cast sacred-flame")).Color);
     }
 
     public static TheoryData<string, string, string> Commands()

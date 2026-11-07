@@ -249,7 +249,11 @@ public sealed record CharacterViewDto(string Subtitle, IReadOnlyList<GaugeDto> G
 public sealed record EncounterParticipantDto(string Name, bool IsPlayer, int HitPoints, int MaxHitPoints, string State, bool IsActive, bool IsDown);
 
 /// <param name="Command">Text sent as the player's input when the button is clicked.</param>
-public sealed record EncounterCommandDto(string Label, string Command, string? Hint);
+/// <param name="Color">Color chosen by the rule system ("red", "orange", "yellow", "green", "blue", "purple"), explained by <see cref="EncounterDto.Legend"/>; null = none.</param>
+public sealed record EncounterCommandDto(string Label, string Command, string? Hint, string? Color = null);
+
+/// <summary>What a button color means (see <see cref="EncounterCommandDto.Color"/>).</summary>
+public sealed record ColorLegendDto(string Color, string Label);
 
 public sealed record EncounterCommandGroupDto(string Title, IReadOnlyList<EncounterCommandDto> Commands);
 
@@ -257,13 +261,15 @@ public sealed record EncounterCommandGroupDto(string Title, IReadOnlyList<Encoun
 /// <param name="Status">Situation and options, as text.</param>
 /// <param name="Help">List of the commands, as text.</param>
 /// <param name="Commands">Buttons available now (empty when it is not the player's turn, or for systems without them).</param>
+/// <param name="Legend">Meaning of the button colors (empty when the system does not color them).</param>
 public sealed record EncounterDto(
     string Status,
     string Help,
     string Title,
     IReadOnlyList<EncounterParticipantDto> Participants,
     IReadOnlyList<SheetEntryDto> Resources,
-    IReadOnlyList<EncounterCommandGroupDto> Commands);
+    IReadOnlyList<EncounterCommandGroupDto> Commands,
+    IReadOnlyList<ColorLegendDto>? Legend = null);
 
 /// <summary>A game as shown to the player. Texts are in the request's language, except the GM's narration (game language).</summary>
 /// <param name="Character">Character sheet, as text.</param>
