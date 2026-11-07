@@ -317,6 +317,7 @@ public class AdventureContentTests
             var outcome = await engine.PlayAsync("J'attaque Varek.");
             Assert.Contains(outcome.Outputs, o => o.Text.French == "Combat : Varek, Garde (proche (9 m))");
             Assert.Contains(((Srd521Encounter)engine.Encounter!).Fight.Enemies, e => e.Name.French == "Varek" && e.Npc == "Varek");
+            Assert.Contains(engine.Encounter!.View.Participants, p => p.Name.French == "Varek : Garde");
             // The fight is saved with its NPC.
             var reloaded = new GameEngine(GameRepository.Deserialize(GameRepository.Serialize(session)), Rules, new FightGm(scene.Title.French, "aucun"));
             Assert.Contains(((Srd521Encounter)reloaded.Encounter!).Fight.Enemies, e => e.Npc == "Varek");

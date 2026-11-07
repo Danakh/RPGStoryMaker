@@ -267,7 +267,7 @@ public static class FightCommands
                 ? l.Pick("mort", "dead")
                 : $"{enemy.HitPoints}/{enemy.MaxHitPoints} {l.Pick("PV", "HP")}, {l.Pick("CA", "AC")} {enemy.ArmorClass}, {enemy.Range.Name()[l]}"
                   + string.Concat(enemy.Conditions.Active.Select(c => ", " + RulesText.Name(c)[l]));
-            lines.Add($"  {i++}. {enemy.Name[l]} — {state}");
+            lines.Add($"  {i++}. {enemy.DisplayName[l]} — {state}");
         }
         lines.Add(l.Pick("Attaques :", "Attacks:"));
         i = 1;

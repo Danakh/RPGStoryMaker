@@ -31,13 +31,10 @@ public sealed record CharacterView(LocalizedText Subtitle, IReadOnlyList<Gauge> 
 public sealed record EncounterParticipant(LocalizedText Name, bool IsPlayer, int HitPoints, int MaxHitPoints, LocalizedText State, bool IsActive, bool IsDown);
 
 /// <summary>
-/// Colors a rule system may give to encounter buttons. Their meaning belongs to the system and is explained by
-/// <see cref="EncounterView.Legend"/> (SRD: what the button spends — action, movement, bonus action…); interfaces only pick the shade.
+/// Colors a rule system may give to encounter buttons. Their meaning belongs to the system (SRD: what the button
+/// spends — action, movement, bonus action…; the hint says it too); interfaces only pick the shade.
 /// </summary>
 public enum CommandColor { None, Red, Orange, Yellow, Green, Blue, Purple }
-
-/// <summary>One entry of the legend of the button colors.</summary>
-public sealed record ColorLegend(CommandColor Color, LocalizedText Label);
 
 /// <summary>A button of the encounter: <see cref="Command"/> is sent as the player's input (<see cref="IEncounter.Act"/>).</summary>
 public sealed record EncounterCommand(LocalizedText Label, string Command, LocalizedText? Hint = null, CommandColor Color = CommandColor.None);
@@ -46,9 +43,7 @@ public sealed record EncounterCommandGroup(LocalizedText Title, IReadOnlyList<En
 
 /// <param name="Title">E.g. "Round 2 — your turn".</param>
 /// <param name="Resources">The player's resources for this turn: action, bonus action, movement…</param>
-/// <param name="Legend">What the colors of the buttons mean (empty: the system does not color them).</param>
-public sealed record EncounterView(LocalizedText Title, IReadOnlyList<EncounterParticipant> Participants, IReadOnlyList<SheetEntry> Resources, IReadOnlyList<EncounterCommandGroup> Commands,
-    IReadOnlyList<ColorLegend>? Legend = null)
+public sealed record EncounterView(LocalizedText Title, IReadOnlyList<EncounterParticipant> Participants, IReadOnlyList<SheetEntry> Resources, IReadOnlyList<EncounterCommandGroup> Commands)
 {
     /// <summary>Fallback for systems without a structured view: the status text, no buttons.</summary>
     public static EncounterView FromText(LocalizedText status) => new(status, [], [], []);

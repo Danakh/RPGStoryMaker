@@ -59,15 +59,6 @@ public sealed class Srd521Encounter : IEncounter
         }
     }
 
-    /// <summary>The button colors tell what a command spends this turn.</summary>
-    private static readonly IReadOnlyList<ColorLegend> Legend =
-    [
-        new(CommandColor.Red, new("Action + déplacement", "Action + movement")),
-        new(CommandColor.Orange, new("Action", "Action")),
-        new(CommandColor.Yellow, new("Déplacement", "Movement")),
-        new(CommandColor.Green, new("Action Bonus", "Bonus Action")),
-    ];
-
     /// <summary>
     /// What a button command spends: <see cref="CommandColor.Red"/> action and movement (fleeing), <see cref="CommandColor.Orange"/>
     /// the action (Attack — every attack of it —, Dash, Magic…), <see cref="CommandColor.Yellow"/> movement,
@@ -120,7 +111,7 @@ public sealed class Srd521Encounter : IEncounter
             var title = LocalizedText.Create(l => $"Round {Fight.Round}" + (playerTurn ? l.Pick(" — à vous de jouer", " — your turn") : ""));
 
             var participants = Fight.Order.Select(c => new EncounterParticipant(
-                c.Name, c.IsPlayer, c.HitPoints, c.MaxHitPoints,
+                c.DisplayName, c.IsPlayer, c.HitPoints, c.MaxHitPoints,
                 LocalizedText.Create(l =>
                 {
                     if (c.Dead)
@@ -144,6 +135,8 @@ public sealed class Srd521Encounter : IEncounter
                 return new EncounterView(title, participants, [], []);
 
             static LocalizedText T(string fr, string en) => new(fr, en);
+            // Every hint starts with what the command spends.
+            static LocalizedText Costs(LocalizedText cost, LocalizedText hint) => LocalizedText.Create(l => cost[l] + l.Pick(" : ", ": ") + hint[l]);
             static LocalizedText Available(bool available) => available ? T("disponible", "available") : T("utilisée", "used");
             bool action = !pc.ActionUsed || pc.AttacksLeft > 0;
             bool haste = Fight.CanUseHasteAction;
@@ -183,17 +176,19 @@ public sealed class Srd521Encounter : IEncounter
                     if (Fight.CheckAttack(pc, option, enemy) is not null)
                         continue;
                     if (action)
-                        commands.Add(new(option.Name, $"attack {i + 1} {j + 1}", option.Describe()));
+                        commands.Add(new(option.Name, $"attack {i + 1} {j + 1}", Costs(T("Action", "Action"), option.Describe())));
                     else if (haste)
-                        commands.Add(new(LocalizedText.Create(l => l.Pick("Hâte : ", "Haste: ") + option.Name[l]), $"attack {i + 1} {j + 1}", option.Describe()));
+                        commands.Add(new(LocalizedText.Create(l => l.Pick("Hâte : ", "Haste: ") + option.Name[l]), $"attack {i + 1} {j + 1}",
+                            Costs(T("Action de Hâte", "Haste action"), option.Describe())));
                     else if (Fight.CanLightExtraAttack(pc, option) is null)
-                        commands.Add(new(LocalizedText.Create(l => l.Pick("Bonus : ", "Bonus: ") + option.Name[l]), $"bonus {i + 1} {j + 1}", option.Describe()));
+                        commands.Add(new(LocalizedText.Create(l => l.Pick("Bonus : ", "Bonus: ") + option.Name[l]), $"bonus {i + 1} {j + 1}",
+                            Costs(ColorOf($"bonus {i + 1} {j + 1}") == CommandColor.Orange ? T("Action (Coup double)", "Action (Nick)") : T("Action Bonus", "Bonus Action"), option.Describe())));
                 }
                 foreach (var known in Fight.CombatSpells().Where(s => Fight.NeedsTarget(s.Spell)))
                     commands.AddRange(SpellCommands(known, enemy.Id, i + 1));
                 if (Fight.CanSpiritualWeapon(enemy.Id) is null)
                     commands.Add(new(T("Bonus : Arme spirituelle", "Bonus: Spiritual Weapon"), $"weapon {i + 1}",
-                        T("L’arme spectrale attaque de nouveau : 1d8 + carac. d’incantation dégâts de force", "The spectral weapon attacks again: 1d8 + spellcasting ability Force damage")));
+                        T("Action Bonus : l’arme spectrale attaque de nouveau : 1d8 + carac. d’incantation dégâts de force", "Bonus Action: the spectral weapon attacks again: 1d8 + spellcasting ability Force damage")));
                 if (Fight.CanFlurryOfBlows(enemy.Id) is null)
                     commands.Add(new(LocalizedText.Create(l => l.Pick($"Déluge de coups (×{Fight.RemainingFocus})", $"Flurry of Blows (×{Fight.RemainingFocus})")), $"flurry {i + 1}",
                         T("1 point de Credo, action Bonus : deux attaques à mains nues", "1 Focus Point, Bonus Action: two Unarmed Strikes")));
@@ -201,19 +196,19 @@ public sealed class Srd521Encounter : IEncounter
                     commands.Add(new(T("Bonus : mains nues", "Bonus: Unarmed Strike"), $"unarmed {i + 1}", T("Arts martiaux : une attaque à mains nues par une action Bonus", "Martial Arts: an Unarmed Strike as a Bonus Action")));
                 if (Fight.CanLandsAid(enemy.Id) is null)
                     commands.Add(new(LocalizedText.Create(l => l.Pick($"Aval de la terre (×{Fight.RemainingWildShapes})", $"Land’s Aid (×{Fight.RemainingWildShapes})")), $"lands aid {i + 1}",
-                        T("Forme sauvage : JS de Constitution, 2d6 nécrotiques ; 2d6 PV si au contact", "Wild Shape: Constitution save, 2d6 Necrotic; 2d6 HP if in melee")));
+                        T("Action Magie, Forme sauvage : JS de Constitution, 2d6 nécrotiques ; 2d6 PV si au contact", "Magic action, Wild Shape: Constitution save, 2d6 Necrotic; 2d6 HP if in melee")));
                 if (Fight.CanVampiricTouch(enemy.Id) is null)
                     commands.Add(new(T("Caresse du vampire", "Vampiric Touch"), $"touch {i + 1}",
                         T("Action Magie : attaque de sort au corps à corps, dégâts nécrotiques, récupère la moitié en PV", "Magic action: melee spell attack, Necrotic damage, regain half as HP")));
                 if (Fight.CanDivineSpark(enemy.Id) is null)
                     commands.Add(new(T("Étincelle divine", "Divine Spark"), $"spark {i + 1}",
-                        T("Conduit divin : 1d8 + Sag dégâts radiants (JS de Con pour la moitié)", "Channel Divinity: 1d8 + Wis Radiant damage (Con save for half)")));
+                        T("Action Magie, Conduit divin : 1d8 + Sag dégâts radiants (JS de Con pour la moitié)", "Magic action, Channel Divinity: 1d8 + Wis Radiant damage (Con save for half)")));
                 if (enemy.Range != CombatRange.Melee && pc.MovementLeft >= Fight.ApproachCost(enemy))
                     commands.Add(new(T("S’approcher", "Approach"), $"approach {i + 1}", MoveHint(Fight.ApproachCost(enemy))));
                 if (canRetreat)
                     commands.Add(retreat);
                 if (commands.Count > 0)
-                    groups.Add(new(LocalizedText.Create(l => $"{enemy.Name[l]} ({enemy.Range.Name()[l]})"), commands));
+                    groups.Add(new(LocalizedText.Create(l => $"{enemy.DisplayName[l]} ({enemy.Range.Name()[l]})"), commands));
             }
 
             var spells = Fight.CombatSpells().Where(s => !Fight.NeedsTarget(s.Spell)).SelectMany(s => SpellCommands(s, null, null)).ToList();
@@ -237,10 +232,10 @@ public sealed class Srd521Encounter : IEncounter
                     T("Une action de plus ce tour-ci (pas l’action Magie)", "One more action this turn (not the Magic action)")));
             if (Fight.CanDivineSpark(null) is null)
                 others.Add(new(LocalizedText.Create(l => l.Pick($"Étincelle divine, soins (×{Fight.RemainingChannelDivinity})", $"Divine Spark, healing (×{Fight.RemainingChannelDivinity})")),
-                    "spark heal", T("Conduit divin : 1d8 + Sag PV", "Channel Divinity: 1d8 + Wis HP")));
+                    "spark heal", T("Action Magie, Conduit divin : 1d8 + Sag PV", "Magic action, Channel Divinity: 1d8 + Wis HP")));
             if (Fight.CanTurnUndead() is null)
                 others.Add(new(LocalizedText.Create(l => l.Pick($"Renvoi des morts-vivants (×{Fight.RemainingChannelDivinity})", $"Turn Undead (×{Fight.RemainingChannelDivinity})")),
-                    "turn undead", T("Conduit divin : les Morts-vivants à 9 m fuient (JS de Sag)", "Channel Divinity: Undead within 30 ft flee (Wis save)")));
+                    "turn undead", T("Action Magie, Conduit divin : les Morts-vivants à 9 m fuient (JS de Sag)", "Magic action, Channel Divinity: Undead within 30 ft flee (Wis save)")));
             if (!pc.BonusActionUsed && Fight.HasCunningAction)
             {
                 others.Add(new(T("Pointe (Ruse)", "Dash (Cunning Action)"), "dash bonus", T("Action Bonus : déplacement supplémentaire", "Bonus Action: extra movement")));
@@ -294,7 +289,7 @@ public sealed class Srd521Encounter : IEncounter
                         "Dash, then run away from everyone (Opportunity Attacks in melee); escapes if the movement allows; ends the turn")));
             if (Fight.CanPreserveLife() is null)
                 others.Add(new(LocalizedText.Create(l => l.Pick($"Survivance (×{Fight.RemainingChannelDivinity})", $"Preserve Life (×{Fight.RemainingChannelDivinity})")), "preserve life",
-                    T("Conduit divin : soins jusqu’à la moitié de vos PV (5 × niveau au plus)", "Channel Divinity: healing up to half your HP (5 × level at most)")));
+                    T("Action Magie, Conduit divin : soins jusqu’à la moitié de vos PV (5 × niveau au plus)", "Magic action, Channel Divinity: healing up to half your HP (5 × level at most)")));
             foreach (var (effect, name) in Fight.CunningStrikeEffects.Where(e => Fight.CanCunningStrike(e.Id) is null))
                 others.Add(new(LocalizedText.Create(l => l.Pick($"Frappe malicieuse : {name[l]}", $"Cunning Strike: {name[l]}")), $"strike {effect}",
                     effect == "trip"
@@ -308,7 +303,7 @@ public sealed class Srd521Encounter : IEncounter
             groups.Add(new(T("Autres actions", "Other actions"), others));
 
             groups = groups.Select(g => g with { Commands = g.Commands.Select(c => c with { Color = ColorOf(c.Command) }).ToList() }).ToList();
-            return new EncounterView(title, participants, resources, groups, Legend);
+            return new EncounterView(title, participants, resources, groups);
         }
     }
 

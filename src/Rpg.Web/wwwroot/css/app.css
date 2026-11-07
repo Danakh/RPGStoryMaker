@@ -660,25 +660,6 @@ button.secondary.colored {
     border: 2px solid var(--command-color);
 }
 
-.command-legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.2rem 0.8rem;
-    font-size: 0.75rem;
-    color: var(--muted);
-    margin-bottom: 0.6rem;
-}
-
-    .command-legend .swatch {
-        display: inline-block;
-        width: 0.8rem;
-        height: 0.8rem;
-        border: 2px solid var(--command-color);
-        border-radius: 0.2rem;
-        vertical-align: -0.1rem;
-        margin-right: 0.25rem;
-    }
-
 .dice-log {
     font-size: 0.75rem;
     padding-left: 1.5rem;

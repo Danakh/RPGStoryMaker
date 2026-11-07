@@ -346,8 +346,7 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
             view.Participants.Select(p => new EncounterParticipantDto(p.Name[l], p.IsPlayer, p.HitPoints, p.MaxHitPoints, p.State[l], p.IsActive, p.IsDown)).ToList(),
             Entries(view.Resources, l),
             view.Commands.Select(g => new EncounterCommandGroupDto(g.Title[l],
-                g.Commands.Select(c => new EncounterCommandDto(c.Label[l], c.Command, c.Hint?[l], ColorName(c.Color))).ToList())).ToList(),
-            (view.Legend ?? []).Where(e => e.Color != CommandColor.None).Select(e => new ColorLegendDto(ColorName(e.Color)!, e.Label[l])).ToList());
+                g.Commands.Select(c => new EncounterCommandDto(c.Label[l], c.Command, c.Hint?[l], ColorName(c.Color))).ToList())).ToList());
     }
 
     private static string? ColorName(CommandColor color) => color == CommandColor.None ? null : color.ToString().ToLowerInvariant();

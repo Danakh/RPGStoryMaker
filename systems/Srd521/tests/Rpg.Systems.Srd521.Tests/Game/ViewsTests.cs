@@ -143,9 +143,9 @@ public class ViewsTests
         var view = Fight("au contact").View;
         CommandColor Color(string command) => view.Commands.SelectMany(g => g.Commands).First(c => c.Command == command).Color;
 
-        Assert.Equal([CommandColor.Red, CommandColor.Orange, CommandColor.Yellow, CommandColor.Green], view.Legend!.Select(e => e.Color));
         Assert.Equal(CommandColor.Red, Color("flee"));
         Assert.Equal(CommandColor.Orange, Color("attack 1 1"));
+        Assert.StartsWith("Action : ", view.Commands.SelectMany(g => g.Commands).First(c => c.Command == "attack 1 1").Hint!.French);
         Assert.Equal(CommandColor.Orange, Color("dash"));
         Assert.Equal(CommandColor.Yellow, Color("retreat"));
         Assert.Equal(CommandColor.Green, Color("second wind"));

@@ -30,6 +30,11 @@ public sealed class Combatant
     /// <summary>Name of the story's nonplayer character this enemy is (a foe of a written adventure); null for a plain monster.</summary>
     public string? Npc { get; internal init; }
 
+    /// <summary>Name shown in fight views: a story NPC's name with its creature ("Grisk : Combattant gobelin"), else <see cref="Name"/>.</summary>
+    public LocalizedText DisplayName => Npc is null || Monster is null
+        ? Name
+        : LocalizedText.Create(l => Name[l] + l.Pick(" : ", ": ") + Monster.Name[l]);
+
     public int Initiative { get; internal set; }
     public int InitiativeModifier { get; internal set; }
     public int HitPoints { get; internal set; }
