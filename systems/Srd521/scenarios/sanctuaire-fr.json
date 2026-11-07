@@ -74,7 +74,7 @@
     },
     {
       "narration": "Grisk vous regarde partir en grommelant. Tobie, encore tremblant, vous suit sur le sentier qui redescend vers les lumières du hameau.",
-      "actions": [],
+      "actions": [ { "type": "npc_follow", "name": "Tobie", "party": "rejoint le personnage" } ],
       "scene": "Le retour au Gué-aux-Saules"
     },
     "Dans les ruines du sanctuaire, Pip négocia avec Grisk, le chef gobelin, qui libéra Tobie et lui remit un calice d'argent contre la promesse de débarrasser la crypte de ses morts. Pip redescendit d'abord vers le hameau avec Tobie.",
@@ -82,6 +82,7 @@
       "narration": "Berthe pousse un cri en voyant son fils et le serre à l'étouffer, avant de vous glisser une bourse dans la main. Toute l'auberge lève sa chope en votre honneur.",
       "actions": [
         { "type": "change_location", "location": "Auberge du Saule Penché", "description": "" },
+        { "type": "npc_follow", "name": "Tobie", "party": "quitte le personnage" },
         { "type": "give_money", "amount": 25, "currency": "po" },
         { "type": "update_quest", "title": "Retrouver Tobie", "status": "accomplie", "note": "Tobie est rentré chez sa mère." },
         { "type": "award_xp", "amount": 50, "reason": "Tobie ramené au hameau" }

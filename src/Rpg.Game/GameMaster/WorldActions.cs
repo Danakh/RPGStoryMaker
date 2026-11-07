@@ -5,6 +5,9 @@ using Rpg.Localization;
 
 namespace Rpg.Game.GameMaster;
 
+/// <summary>The player character and the game's language, for the world actions that move items between it and a place.</summary>
+public sealed record ItemHolder(IPlayerCharacter Character, Language Language);
+
 /// <summary>Generic GM actions, available in every rule system: world state (places, NPCs, quests, facts) and story structure.</summary>
 public static class WorldActions
 {
@@ -22,10 +25,14 @@ public static class WorldActions
     public const string CreateLocation = "create_location";
     public const string LinkLocations = "link_locations";
     public const string Travel = "travel";
+    public const string NpcFollow = "npc_follow";
+    public const string LeaveItem = "leave_item";
+    public const string PickUpItem = "pick_up_item";
 
     public static IReadOnlySet<string> Types { get; } = new HashSet<string>(StringComparer.Ordinal)
     {
         ChangeLocation, CreateNpc, UpdateNpc, UpdateQuest, RecordFact, EndScene, EndChapter, UpdateLocation, NpcTold, NpcLearns, NpcRelation, CreateLocation, LinkLocations, Travel,
+        NpcFollow, LeaveItem, PickUpItem,
     };
 
     /// <summary>Most entries of what an NPC told the character shown to the GM (the latest ones).</summary>
@@ -64,6 +71,12 @@ public static class WorldActions
         (QuestStatus.Active, new("en cours", "active")),
         (QuestStatus.Completed, new("accomplie", "completed")),
         (QuestStatus.Failed, new("échouée", "failed")),
+    ];
+
+    private static readonly (bool Following, LocalizedText Label)[] PartyMoves =
+    [
+        (true, new("rejoint le personnage", "joins the character")),
+        (false, new("quitte le personnage", "leaves the character")),
     ];
 
     public static LocalizedText Label(NpcAttitude attitude) => Attitudes.First(a => a.Value == attitude).Label;
@@ -109,6 +122,24 @@ public static class WorldActions
                 new("name", GmSchema.String(), new("nom exact du PNJ", "exact NPC name")),
                 new("other", GmSchema.String(), new("nom exact de l'autre PNJ", "exact name of the other NPC")),
                 new("relation", GmSchema.String(), new("ce que l'autre est pour lui (« son frère », « lui doit de l'argent »)", "what the other is to them (\"her brother\", \"owes him money\")")),
+            ]),
+            new(NpcFollow, new("Un PNJ se met à accompagner le personnage (il le suivra partout), ou le quitte (il reste dans le lieu actuel : renvoyé, laissé là, parti de son côté).",
+                "An NPC starts going along with the character (they will follow everywhere), or leaves them (they stay at the current place: sent away, left behind, gone their own way)."),
+            [
+                new("name", GmSchema.String(), new("nom exact du PNJ", "exact NPC name")),
+                new("party", GmSchema.Enum(PartyMoves.Select(m => m.Label[l])), new("il rejoint ou quitte le personnage", "they join or leave the character")),
+            ]),
+            new(LeaveItem, new("Le personnage pose, dépose, replace ou laisse dans le lieu actuel un objet qu'il possède (au sol, sur l'autel, dans un coffre) : le moteur le retire au personnage et le garde dans le lieu.",
+                "The character puts down, sets, puts back or leaves at the current place an item they own (on the ground, on the altar, in a chest): the engine takes it from the character and keeps it at the place."),
+            [
+                new("item", GmSchema.String(), new("nom de l'objet", "item name")),
+                new("quantity", GmSchema.Integer(1, 1000), new("nombre", "how many")),
+                new("where", GmSchema.String(), new("où exactement (« sur l'autel »), ou \"\"", "where exactly (\"on the altar\"), or \"\"")),
+            ]),
+            new(PickUpItem, new("Le personnage prend un objet de la liste « Objets ici » du lieu actuel.", "The character takes an item of the current place's \"Items here\" list."),
+            [
+                new("item", GmSchema.String(), new("nom exact de l'objet dans « Objets ici »", "exact name of the item in \"Items here\"")),
+                new("quantity", GmSchema.Integer(1, 1000), new("nombre", "how many")),
             ]),
             new(UpdateLocation, new("Un lieu connu change (incendie, effondrement, travaux, nouvel occupant, lumière…).", "A known place changes (fire, collapse, works, new occupant, light…)."),
             [
@@ -157,7 +188,8 @@ public static class WorldActions
         ];
     }
 
-    public static LocalizedText? Validate(GmAction action, WorldState world)
+    /// <param name="character">The player character, for the items it hands over (leave_item); null: not checked.</param>
+    public static LocalizedText? Validate(GmAction action, WorldState world, IPlayerCharacter? character = null)
     {
         switch (action.Type)
         {
@@ -277,6 +309,49 @@ public static class WorldActions
                 var state = action.GetString("state");
                 return state is null || IsUnchanged(state) || ParseLocationState(state) is not null ? ValidateLight(action) : Invalid("state", state);
 
+            case NpcFollow:
+            {
+                if (action.GetText("name") is not { } companion)
+                    return Missing("name");
+                if (world.FindNpc(companion) is not { } npc)
+                    return UnknownNpc(companion);
+                if (Parse(PartyMoves, action.GetString("party")) is not { } joins)
+                    return Invalid("party", action.GetString("party"));
+                return joins && npc.Status != NpcStatus.Alive
+                    ? new($"{npc.Name} est {Label(npc.Status).French}.", $"{npc.Name} is {Label(npc.Status).English}.")
+                    : null;
+            }
+
+            case LeaveItem:
+            {
+                if (action.GetText("item") is not { } item)
+                    return Missing("item");
+                if (action.GetInt("quantity") is not (>= 1 and var quantity))
+                    return Invalid("quantity", action.GetInt("quantity")?.ToString());
+                if (world.CurrentLocation is null)
+                    return NoPlace;
+                return character?.CanRelease(item, quantity);
+            }
+
+            case PickUpItem:
+            {
+                if (action.GetText("item") is not { } item)
+                    return Missing("item");
+                if (action.GetInt("quantity") is not (>= 1 and var quantity))
+                    return Invalid("quantity", action.GetInt("quantity")?.ToString());
+                if (world.CurrentLocation is not { } here)
+                    return NoPlace;
+                if (here.FindItem(item) is not { } left)
+                {
+                    var listed = string.Join(", ", here.Items.Where(i => !i.Hidden).Select(i => i.Name));
+                    return new($"Aucun objet « {item} » dans « Objets ici » ({(listed.Length > 0 ? listed : "aucun")}). Un objet qui n'y est pas s'obtient avec l'action d'objet des règles.",
+                        $"No item \"{item}\" in \"Items here\" ({(listed.Length > 0 ? listed : "none")}). An item not listed there is gained with the rules' item action.");
+                }
+                return left.Quantity < quantity
+                    ? new($"Il n'y a que {left.Quantity} « {left.Name} » ici.", $"There are only {left.Quantity} \"{left.Name}\" here.")
+                    : null;
+            }
+
             case EndScene or EndChapter:
                 return null;
 
@@ -288,9 +363,11 @@ public static class WorldActions
     /// <summary>Applies a world action accepted by <see cref="Validate"/>. Scene and chapter ends are handled by the engine.</summary>
     /// <param name="chapter">Number of the current chapter, kept with what an NPC tells (0: unknown).</param>
     /// <param name="scene">Number of the current scene, counted across chapters (0: unknown).</param>
-    public static GmActionResult Apply(GmAction action, WorldState world, int chapter = 0, int scene = 0)
+    /// <param name="items">The player character and the game's language, for the items it hands over or takes back; null
+    /// (checking an answer on a copy of the world): the character is left as it is.</param>
+    public static GmActionResult Apply(GmAction action, WorldState world, int chapter = 0, int scene = 0, ItemHolder? items = null)
     {
-        if (Validate(action, world) is { } error)
+        if (Validate(action, world, items?.Character) is { } error)
             return new GmActionRejected(error);
 
         switch (action.Type)
@@ -315,6 +392,7 @@ public static class WorldActions
                         previous.Links.Add(new LocationLink(location.Id, ""));
                 }
                 world.CurrentLocationId = location.Id;
+                MoveParty(world);
                 if (ParseLight(action) is { } light)
                     location.Light = light;
                 var lit = location.Light == LightLevel.Bright ? LocalizedText.Empty : LocalizedText.Create(l => $" ({location.Light.Label()[l]})");
@@ -357,6 +435,8 @@ public static class WorldActions
                 var status = ParseNpcStatus(action.GetString("status"));
                 if (status is { } newStatus)
                     npc.Status = newStatus;
+                if (npc.Status != NpcStatus.Alive)
+                    npc.Following = false;
                 // A missing NPC is no longer where they were seen; the others were met where the character is.
                 if (npc.Status == NpcStatus.Alive)
                     npc.LocationId = world.CurrentLocationId ?? npc.LocationId;
@@ -414,6 +494,7 @@ public static class WorldActions
                 foreach (var (place, _) in stages)
                     place.Visited = true;
                 world.CurrentLocationId = stages[^1].Place.Id;
+                MoveParty(world);
                 var route = here.Name + string.Concat(stages.Select(s => " → " + s.Place.Name + (s.Travel.Length > 0 ? $" ({s.Travel})" : "")));
                 return new GmActionApplied(new($"Trajet : {route}", $"Journey: {route}"));
             }
@@ -513,10 +594,89 @@ public static class WorldActions
                     + (description is null ? "" : $" — {description}")));
             }
 
+            case NpcFollow:
+            {
+                var npc = world.FindNpc(action.GetText("name")!)!;
+                var joins = Parse(PartyMoves, action.GetString("party"))!.Value;
+                if (npc.Following == joins && (!joins || npc.LocationId == world.CurrentLocationId))
+                    return new GmActionApplied(LocalizedText.Empty);
+                npc.Following = joins;
+                npc.Met = true;
+                // Joining: the NPC is with the character; leaving: they stay where the character is now.
+                npc.LocationId = world.CurrentLocationId ?? npc.LocationId;
+                var where = world.CurrentLocation?.Name;
+                return new GmActionApplied(joins
+                    ? new($"{npc.Name} accompagne le personnage", $"{npc.Name} goes along with the character")
+                    : new($"{npc.Name} quitte le personnage" + (where is null ? "" : $" (reste à : {where})"),
+                        $"{npc.Name} leaves the character" + (where is null ? "" : $" (stays at: {where})")));
+            }
+
+            case LeaveItem:
+            {
+                var here = world.CurrentLocation!;
+                var quantity = action.GetInt("quantity")!.Value;
+                var name = items is null ? action.GetText("item")! : items.Character.Release(action.GetText("item")!, quantity)[items.Language];
+                var spot = action.GetText("where");
+                var existing = here.Items.FindIndex(i => WorldState.SameName(i.Name, name) && i.Spot == spot);
+                if (existing >= 0)
+                    here.Items[existing] = here.Items[existing] with { Quantity = here.Items[existing].Quantity + quantity };
+                else
+                    here.Items.Add(new PlacedItem(name, quantity, spot));
+                var label = Quantity(name, quantity) + (spot is null ? "" : $" ({spot})");
+                return new GmActionApplied(new($"Objet laissé à {here.Name} : {label}", $"Item left at {here.Name}: {label}"));
+            }
+
+            case PickUpItem:
+            {
+                var here = world.CurrentLocation!;
+                var quantity = action.GetInt("quantity")!.Value;
+                var left = here.FindItem(action.GetText("item")!)!;
+                TakeFromPlace(here, left, quantity);
+                var name = items is null ? left.Name : items.Character.Receive(left.Name, quantity)[items.Language];
+                return new GmActionApplied(new($"Objet repris : {Quantity(name, quantity)}", $"Item taken back: {Quantity(name, quantity)}"));
+            }
+
             default:
                 throw new ArgumentException($"Not an applicable world action: {action.Type}.", nameof(action));
         }
     }
+
+    /// <summary>Companions go where the character goes.</summary>
+    private static void MoveParty(WorldState world)
+    {
+        foreach (var npc in world.Party)
+            npc.LocationId = world.CurrentLocationId;
+    }
+
+    /// <summary>
+    /// Items the character gained through another action (<see cref="GmActionApplied.ItemsGained"/>) leave the current place
+    /// when they were left there: an item is never both with the character and in a place.
+    /// </summary>
+    public static void ItemsGained(WorldState world, IEnumerable<ItemCount> gained, Language language)
+    {
+        if (world.CurrentLocation is not { } here)
+            return;
+        foreach (var item in gained)
+        {
+            var left = here.Items.FirstOrDefault(i => WorldState.SameName(i.Name, item.Name.French) || WorldState.SameName(i.Name, item.Name.English))
+                ?? here.FindItem(item.Name[language]);
+            if (left is not null)
+                TakeFromPlace(here, left, item.Quantity);
+        }
+    }
+
+    private static void TakeFromPlace(Location place, PlacedItem item, int quantity)
+    {
+        var index = place.Items.IndexOf(item);
+        if (item.Quantity > quantity)
+            place.Items[index] = item with { Quantity = item.Quantity - quantity };
+        else
+            place.Items.RemoveAt(index);
+    }
+
+    private static string Quantity(string name, int quantity) => quantity > 1 ? $"{name} ×{quantity}" : name;
+
+    private static readonly LocalizedText NoPlace = new("Le lieu actuel n'est pas défini : utilise change_location.", "The current place is not set: use change_location.");
 
     private static NpcAttitude? ParseAttitude(string? text) => Parse(Attitudes, text);
 

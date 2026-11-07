@@ -45,7 +45,7 @@ public static class GmPrompts
             - Quand l'issue d'une action est incertaine et qu'un échec aurait des conséquences, demande un jet (request_check, ou request_save pour résister à un danger) et arrête ta narration AVANT le résultat. Le moteur lance le dé et te donne le résultat ; tu racontes alors la suite. Pas de jet pour ce qui est facile ou impossible.
             - Ne demande un jet que pour une action que le joueur vient d'annoncer. Après un résultat, décris ses conséquences puis rends la main : n'enchaîne jamais une nouvelle action du personnage à la place du joueur.
             - Ne calcule jamais de résultat et n'invente jamais de jet.
-            - Tout changement d'état passe par une action : objets gagnés ou perdus, argent, PX, lieux, PNJ, quêtes, faits importants. Ce qui n'est pas dans une action n'existe pas pour le moteur.
+            - Tout changement d'état passe par une action : objets gagnés, perdus ou laissés dans un lieu, argent, PX, lieux, PNJ (dont ceux qui accompagnent le personnage ou le quittent : npc_follow), quêtes, faits importants. Ce qui n'est pas dans une action n'existe pas pour le moteur.
             - Crée chaque PNJ (create_npc) la première fois qu'il apparaît, puis réutilise exactement les noms connus. Un PNJ ne dit que ce qu'il sait (sa description, « Sait », son secret) et se souvient de ce qu'il a déjà dit : quand il révèle au personnage quelque chose d'important, note-le (npc_told).
             - Les messages « {EngineTag(l)} » viennent du moteur (résultats des jets, actions appliquées ou refusées) : respecte-les.
             - Termine la scène (end_scene) quand le lieu ou le moment change nettement.
@@ -65,7 +65,7 @@ public static class GmPrompts
             - When the outcome of an action is uncertain and failure would matter, request a roll (request_check, or request_save to resist a danger) and stop your narration BEFORE the outcome. The engine rolls and gives you the result; then you narrate what happens. No roll for what is easy or impossible.
             - Only request a roll for an action the player has just declared. After a result, describe its consequences then hand the turn back: never chain a new action of the character on the player's behalf.
             - Never compute a result and never invent a roll.
-            - Every change of state goes through an action: items gained or lost, money, XP, places, NPCs, quests, important facts. What is not in an action does not exist for the engine.
+            - Every change of state goes through an action: items gained, lost or left at a place, money, XP, places, NPCs (including those who go along with the character or leave them: npc_follow), quests, important facts. What is not in an action does not exist for the engine.
             - Create each NPC (create_npc) the first time they appear, then reuse known names exactly. An NPC only says what they know (their description, "Knows", their secret) and remembers what they already said: when they reveal something important to the character, record it (npc_told).
             - "{EngineTag(l)}" messages come from the engine (roll results, applied or rejected actions): respect them.
             - End the scene (end_scene) when the place or time clearly changes.
@@ -160,6 +160,21 @@ public static class GmPrompts
             near.Add(here.Id);
             if (here.Secret is { } secret)
                 sb.AppendLine(l.Pick("  Secret (MJ) : ", "  Secret (GM): ") + secret);
+            var visible = here.Items.Where(i => !i.Hidden).ToList();
+            if (visible.Count > 0)
+                sb.AppendLine(l.Pick("Objets ici, pas sur le personnage (pick_up_item quand il les prend) : ", "Items here, not on the character (pick_up_item when they take them): ")
+                    + string.Join(", ", visible.Select(PlacedItemLabel)));
+            else if (here.Furnished)
+                sb.AppendLine(l.Pick("Objets ici : aucun.", "Items here: none."));
+            // The GM's view only: the spot of what is hidden, never the item (small models reveal what they know).
+            var hidden = bounded ? here.Items.Where(i => i.Hidden).ToList() : [];
+            if (hidden.Count > 0)
+                sb.AppendLine(l.Pick(
+                    "Caché ici (MJ seulement, n'en parle pas : le moteur révèle la trouvaille quand le personnage fouille au bon endroit ou réussit le test prévu) : ",
+                    "Hidden here (GM only, do not mention it: the engine reveals the find when the character searches the right spot or succeeds at the planned check): ")
+                    + string.Join(" ; ", hidden.Select(i => l.Pick("quelque chose ", "something ") + i.Spot + (i.CheckOnly ? l.Pick(" (test prévu)", " (planned check)") : ""))));
+            if (bounded && here.Furnished)
+                sb.AppendLine(l.Pick("Les objets notables de ce lieu sont ceux-là : n'en invente pas d'autres de valeur.", "These are the notable items of this place: do not invent other valuable ones."));
             var ancestors = world.Ancestors(here).ToList();
             if (ancestors.Count > 0)
                 sb.AppendLine(l.Pick("Situé dans : ", "Located in: ") + string.Join(" > ", ancestors.Select(a => a.Name)));
@@ -200,6 +215,10 @@ public static class GmPrompts
         var elsewhere = world.Locations.Where(x => !near.Contains(x.Id) && !x.Visited).Select(x => x.Name + Ruined(x, l)).ToList();
         if (elsewhere.Count > 0)
             sb.AppendLine(l.Pick("Autres lieux du monde (pas encore visités) : ", "Other places of the world (not visited yet): ") + Names(elsewhere));
+
+        var party = world.Party.ToList();
+        if (party.Count > 0)
+            sb.AppendLine(l.Pick("Avec le personnage (le suivent partout) : ", "With the character (they follow everywhere): ") + string.Join(", ", party.Select(n => n.Name)));
 
         bool Close(Npc n) => n.LocationId is not { } at || near.Contains(at) || mentioned.Contains(Fact.NpcSubject(n.Id));
         var allMet = world.Npcs.Where(n => n.Met).ToList();
@@ -309,6 +328,33 @@ public static class GmPrompts
     private static IEnumerable<string> NameWords(string text) =>
         global::System.Text.RegularExpressions.Regex.Split(text, @"[^\p{L}\p{N}]+").Select(TextKeys.Normalize).Where(w => w.Length > 0);
 
+    public static string PlacedItemLabel(PlacedItem item) =>
+        (item.Quantity > 1 ? $"{item.Name} ×{item.Quantity}" : item.Name) + (item.Spot is { } spot ? $" ({spot})" : "");
+
+    /// <summary>
+    /// For the end of the GM conversation: who goes along with the character, and the known NPCs named in
+    /// <paramref name="context"/> who are not with them (small models bring back a companion sent away). Empty when there is neither.
+    /// </summary>
+    public static string Party(WorldState world, Language l, IReadOnlyList<string> context)
+    {
+        var party = world.Party.ToList();
+        var mentioned = Mentioned(world, context);
+        var away = world.Npcs
+            .Where(n => n.Met && n.Status == NpcStatus.Alive && !n.Following && n.LocationId is { } at && at != world.CurrentLocationId
+                && mentioned.Contains(Fact.NpcSubject(n.Id)))
+            .Select(n => $"{n.Name} ({world.LocationById(n.LocationId)!.Name})")
+            .ToList();
+        if (party.Count == 0 && away.Count == 0)
+            return "";
+        var with = party.Count > 0
+            ? l.Pick($"Avec le personnage : {string.Join(", ", party.Select(n => n.Name))}.", $"With the character: {string.Join(", ", party.Select(n => n.Name))}.")
+            : l.Pick("Aucun PNJ n'accompagne le personnage.", "No NPC goes along with the character.");
+        var absent = away.Count > 0
+            ? l.Pick($" Pas ici (ni ne parlent ni n'agissent) : {string.Join(", ", away)}.", $" Not here (they neither speak nor act): {string.Join(", ", away)}.")
+            : "";
+        return with + absent;
+    }
+
     private static string Ruined(Location place, Language l) => place.Destroyed ? $" ({WorldActions.DestroyedLabel[l]})" : "";
 
     private static string Lit(Location place, Language l) => place.Light == LightLevel.Bright ? "" : $" ({place.Light.Label()[l]})";
@@ -323,7 +369,11 @@ public static class GmPrompts
         var where = world.LocationById(npc.LocationId)?.Name;
         IEnumerable<string> Latest(List<string> lines) => bounded ? lines.TakeLast(MaxNpcLines) : lines;
         var notes = npc.Notes.Count > 0 ? $" ({string.Join(" ; ", Latest(npc.Notes))})" : "";
-        var position = where is null ? "" : npc.Met ? l.Pick($", vu à : {where}", $", last seen at: {where}") : $", {where}";
+        var position = npc.Following && npc.Status == NpcStatus.Alive ? l.Pick(", avec le personnage", ", with the character")
+            : where is null ? ""
+            : npc.Met && npc.LocationId == world.CurrentLocationId && npc.Status == NpcStatus.Alive ? l.Pick($", ici : {where}", $", here: {where}")
+            : npc.Met ? l.Pick($", vu à : {where}", $", last seen at: {where}")
+            : $", {where}";
         var status = npc.Status == NpcStatus.Alive ? "" : $"{WorldActions.Label(npc.Status)[l]}, ";
         var factions = npc.Factions.Select(f => world.Factions.FirstOrDefault(x => x.Id == f)?.Name).OfType<string>().ToList();
         var member = factions.Count > 0 ? l.Pick($" Membre de : {string.Join(", ", factions)}.", $" Member of: {string.Join(", ", factions)}.") : "";

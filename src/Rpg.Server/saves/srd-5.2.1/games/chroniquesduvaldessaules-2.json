@@ -6,10 +6,10 @@
   "premise": null,
   "seed": 1394528198474592039,
   "random": {
-    "s0": 15464722928845956628,
-    "s1": 10011249809197964954,
-    "s2": 131531809967334187,
-    "s3": 17644931538512664919
+    "s0": 12154584854392005081,
+    "s1": 6746931287317470117,
+    "s2": 16293817880586470719,
+    "s3": 7564270314337792442
   },
   "character": {
     "id": "danakh",
@@ -78,7 +78,7 @@
       {
         "itemId": "longbow",
         "quantity": 1,
-        "equipped": false
+        "equipped": true
       },
       {
         "itemId": "arrows",
@@ -124,11 +124,6 @@
         "itemId": "tinderbox",
         "quantity": 1,
         "equipped": false
-      },
-      {
-        "itemId": "torch",
-        "quantity": 1,
-        "equipped": true
       },
       {
         "itemId": "torch",
@@ -190,7 +185,7 @@
     }
   },
   "world": {
-    "currentLocationId": "shrine-ruins",
+    "currentLocationId": "leaning-willow-inn",
     "locations": [
       {
         "id": "willow-vale",
@@ -297,9 +292,9 @@
         "parentId": "shrine-ruins",
         "links": [],
         "secret": null,
-        "visited": false,
+        "visited": true,
         "destroyed": false,
-        "light": "bright"
+        "light": "darkness"
       },
       {
         "id": "greywood",
@@ -602,7 +597,7 @@
         "name": "Tobie",
         "description": "Un jeune garçon ligoté contre un pilier, affamé et courageux. Il a vu un mort décharné rôder près de l'entrée de la crypte.",
         "attitude": "friendly",
-        "locationId": "shrine-ruins",
+        "locationId": "leaning-willow-inn",
         "notes": [],
         "sourceId": null,
         "status": "alive",
@@ -654,12 +649,12 @@
       }
     ],
     "currentLocation": {
-      "id": "shrine-ruins",
-      "name": "Ruines du sanctuaire de Mélisse",
-      "description": "Les murs écroulés d'un sanctuaire des moissons au sommet de la colline, envahis de lierre.",
-      "sourceId": "shrine-ruins",
-      "kind": "site",
-      "parentId": "willow-vale",
+      "id": "leaning-willow-inn",
+      "name": "Auberge du Saule Penché",
+      "description": "Une salle basse enfumée, un grand âtre, quelques chambres à l'étage ; le cœur du hameau le soir.",
+      "sourceId": "leaning-willow-inn",
+      "kind": "building",
+      "parentId": "willowford",
       "links": [],
       "secret": null,
       "visited": true,
@@ -764,8 +759,8 @@
           },
           {
             "number": 3,
-            "title": null,
-            "summary": null,
+            "title": "Les ruines du sanctuaire",
+            "summary": "Danakh arrive aux ruines du sanctuaire de Mélisse, où deux gobelins, Grisk et son sbire, gardent Tobie ligoté près d’un feu de camp. Danakh attaque Grisk à l’arc, abattant d’abord le sbire gobelin puis Grisk lui-même, qui laisse tomber un calice cabossé. Tobie est libéré et exprime sa gratitude avant que Danakh ne descende dans la crypte avec le calice. Il allume une torche pour explorer les ténèbres, découvrant des os anciens gravés d’un symbole sacré. Après avoir jeté une seconde torche dans l’ombre, il s’approche du calice sur l’autel et le saisit avant de revenir vers Tobie. Ensemble, ils repartent vers le Gué-aux-Saules avec le calice d'argent.",
             "transcript": [
               {
                 "role": "engine",
@@ -878,6 +873,238 @@
               {
                 "role": "gameMaster",
                 "content": "{\"intents\":[\"s'approcher discrètement du calice\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous marchez en silence, votre torche tremblant légèrement dans votre main. L’air est glacial, et chaque pas semble résonner dans la crypte comme un écho des temps anciens. Vous vous approchez lentement de l’autel où le calice d'argent trône, brillant avec une lumière douce qui semble ne pas provient de votre torche.\\n\\nLe calice est entouré d’une aura mystérieuse, comme si quelque chose de puissant dormait en lui. Vous sentez un frisson parcourir votre dos : il y a quelque chose ici, mais vous n’êtes pas certain de savoir ce que c’est. Une présence invisible semble guetter vos moindres mouvements.\\n\\nVous hésitez un instant, puis posez doucement la main sur le calice, comme pour vérifier s’il est réel ou si tout cela n’est qu’un rêve.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"Toucher le calice\",\"Reculer prudemment\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "player",
+                "content": "Je saisi le calice et recule rapidement"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"saisir le calice\",\"reculer rapidement\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous saisissez le calice d'argent avec précaution, sentant une douce chaleur émaner de lui. Il semble lourd, comme s’il portait le poids des âmes oubliées. Vous reculez lentement, laissant les ténèbres vous engloutir à nouveau. L’air autour de vous devient plus froid, et une vague de silence s’installe, comme si tout ce qui était ici avait été soumis au calice.\\n\\nVous sentez un frisson parcourir votre dos ; quelque chose a bougé dans l’ombre, mais vous ne pouvez pas dire ce que c’était. Vous tenez le calice serré contre vous, prêt à fuir si nécessaire.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"Rester vigilant et sortir de la crypte\",\"Revenir vers Tobie\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "player",
+                "content": "Revenir vers Tobie"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"revenir vers Tobie\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous remontez lentement les marches de la crypte, le calice d'argent serré dans votre main. L’air semble plus léger à mesure que vous sortez des ténèbres. En haut, Tobie est toujours là, immobile, guettant votre retour avec une expression mêlée de peur et d’espoir.\\n\\nVous lui remettez le calice, et il le fixe un instant comme s’il ne croyait pas ce qu’il voyait. « C’est celui de la crypte ? » murmure-t-il, la voix tremblante. Vous hochez la tête. « Il est temps de rentrer au village », ajoutez-vous en lui tendant la main.\\n\\nIl hésite un instant, puis vous serre la main fermement. Ensemble, vous remontez le sentier vers le Gué-aux-Saules, laissant les ruines et leur mystère derrière vous.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"Repartir vers le Gué-aux-Saules\",\"Rester ici un moment\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "player",
+                "content": "Repartir vers le Gué-aux-Saules"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"repartir vers le Gué-aux-Saules\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"check\":\"aucun\",\"narration\":\"Vous marchez en silence sur le sentier qui mène vers le Gué-aux-Saules, Tobie à vos côtés. Le calice d'argent semble peser plus lourd à mesure que vous avancez, comme s’il portait un poids invisible. L’air est frais, mais moins froid qu’à l’intérieur de la crypte. Les ombres des arbres semblent se refermer derrière vous, comme si elles ne voulaient pas vous laisser partir.\\n\\nTobie marche lentement, les yeux fixés sur le sol. Vous pouvez sentir sa peur, mais aussi une certaine résolution. Il a vu quelque chose qu’aucun enfant ne devrait voir. Lorsque vous arrivez enfin au hameau, l’auberge du Saule Penché est visible à distance, ses toits recouverts de brume matinale.\\n\\nLe moment est venu de rendre le calice et de mettre un terme à cette aventure.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"Rendre le calice à Berthe Moulard\",\"Parler au bailli Aldric Fenouil\"],\"rest\":\"aucun\"}"
+              }
+            ],
+            "isEnded": true
+          },
+          {
+            "number": 4,
+            "title": "Le retour au Gué-aux-Saules",
+            "summary": "Le personnage arrive à l’auberge du Saule Penché, où Berthe Moulard, Tobie et Aldric Fenouil attendent son retour. Il discute avec Aldric, qui révèle que la crypte a été scellée il y a deux générations pour protéger le hameau, mais les morts sont revenus. Le joueur interroge ensuite la vieille Wenna, qui parle du calice d’argent et de son lien avec les morts. Il demande à Berthe Moulard ce qu’elle sait sur la crypte, puis décide d’aller vers celle-ci. Tobie est envoyé au village, et le personnage entre seul dans la crypte, où il place le calice d’argent sur l’autel pour apaiser les morts. Il explore ensuite la crypte, découvre une boîte contenant un calice en or et un livre ancien, puis tente de crocheter une serrure verrouillée, sans succès. Enfin, il force le coffre avec un pied-de-biche, trouvant un parchemin et une bague gravée d’un symbole inconnu.",
+            "transcript": [
+              {
+                "role": "engine",
+                "content": "[Moteur] Nouvelle scène de l'aventure : « Le retour au Gué-aux-Saules ». Présente-la à partir de ses notes (lieu avec change_location, create_npc pour les PNJ présents), sans répéter la narration précédente ni ajouter ce qui n'y figure pas, puis arrête-toi là où le joueur doit agir (sans le lui dire). Le personnage vient d'arriver : il n'a encore rien pris ni rien tenté ici (un objet décrit reste en place tant que le joueur ne le prend pas)."
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous arrivez à l'auberge du Saule Penché, où le hameau semble attendre votre retour. La lumière du soir filtrent à travers les rideaux de l’auberge et éclaire les visages des habitants qui vous regardent avec curiosité. Berthe Moulard se précipite vers vous, les yeux pleins de larmes et le visage illuminé par l’espoir. À côté d'elle, Tobie semble maladroitement libéré de ses liens, mais il sourit timidement, comme s’il ne croyait toujours pas à sa propre liberté.\\n\\nAldric Fenouil se tient un peu en retrait, les bras croisés sur la poitrine, observant la scène avec une indifférence feinte. La vieille Wenna, assise près du feu, vous jette un regard perçant avant de boire une gorgée de son verre.\\n\\nQu’allez-vous faire maintenant ?\",\"actions\":[{\"type\":\"change_location\",\"location\":\"Auberge du Saule Penché\",\"description\":\"\",\"light\":\"lumière vive\"},{\"type\":\"update_npc\",\"name\":\"Berthe Moulard\",\"attitude\":\"amical\",\"status\":\"vivant\",\"note\":\"\"},{\"type\":\"update_npc\",\"name\":\"Aldric Fenouil\",\"attitude\":\"indifférent\",\"status\":\"vivant\",\"note\":\"\"},{\"type\":\"update_npc\",\"name\":\"la vieille Wenna\",\"attitude\":\"indifférent\",\"status\":\"vivant\",\"note\":\"\"},{\"type\":\"update_npc\",\"name\":\"Tobie\",\"attitude\":\"amical\",\"status\":\"vivant\",\"note\":\"\"}],\"remaining\":[],\"suggestions\":[\"parler à Berthe Moulard\",\"interroger Tobie\",\"discuter avec Aldric Fenouil\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "engine",
+                "content": "[Moteur] Lieu : Auberge du Saule Penché\nPNJ : Berthe Moulard (amical)\nPNJ : Aldric Fenouil (indifférent)\nPNJ : la vieille Wenna (indifférent)\nPNJ : Tobie (amical)"
+              },
+              {
+                "role": "player",
+                "content": "discuter avec Aldric Fenouil"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"discuter avec Aldric Fenouil\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous vous approchez d’Aldric Fenouil, qui vous observe avec une mine neutre. Il ne semble pas particulièrement heureux de voir Tobie revenir sain et sauf, mais il ne cache pas non plus son soulagement. Vous lui posez quelques questions sur la situation : que pense-t-il des gobelins ? De la crypte ? Et surtout, pourquoi les habitants du hameau n’ont-ils rien fait pour aider Tobie ?\\n\\nAldric baisse les yeux un instant, comme s’il pesait ses mots. Puis il répond, d’une voix calme mais troublée : « Ce sont des choses que le bailli ne veut pas voir. Les gens ici ont peur de ce qui se passe dans les collines… et personne n’a osé intervenir. » Il semble hésiter un instant avant d’ajouter : « Si vous voulez, je peux vous dire ce que j’ai appris sur la crypte. Mais ça ne fera pas plaisir à tout le monde. »\\n\\nQue souhaitez-vous faire maintenant ?\",\"actions\":[{\"type\":\"update_npc\",\"name\":\"Aldric Fenouil\",\"attitude\":\"indifférent\",\"status\":\"vivant\",\"note\":\"\"}],\"remaining\":[],\"suggestions\":[\"interroger Aldric Fenouil sur la crypte\",\"parler à Berthe Moulard\",\"rester avec Tobie\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "engine",
+                "content": "[Moteur] PNJ : Aldric Fenouil (indifférent)"
+              },
+              {
+                "role": "player",
+                "content": "interroger Aldric Fenouil sur la crypte"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"interroger Aldric Fenouil sur la crypte\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous fixez Aldric Fenouil dans les yeux, attendant qu’il continue. Il inspire profondément avant de parler, comme s’il venait d’être forcé de dire quelque chose qu’il aurait préféré garder pour lui.\\n\\n« La crypte… » murmure-t-il. « Elle a été scellée il y a deux générations. On disait que c’était pour protéger le hameau. Mais ça n’a pas empêché les morts de revenir… Je ne sais pas ce qui s’est passé là-dedans, mais je sais qu’il y a des choses qu’on ne doit pas oublier. » Il baisse la tête, comme si un poids invisible l’opprimait.\\n\\n« Si vous voulez vraiment savoir… » ajoute-t-il après un long silence, « allez voir la vieille Wenna. Elle connaît les anciennes histoires mieux que personne. »\\n\\nQue souhaitez-vous faire maintenant ?\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"aller parler à la vieille Wenna\",\"rester avec Tobie\",\"parler à Berthe Moulard\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "player",
+                "content": "aller parler à la vieille Wenna"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"aller parler à la vieille Wenna\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous traversez l’auberge jusqu’au coin du feu, où la vieille Wenna sirote son verre. Vous vous asseyez à côté d’elle et lui demandez ce qu’elle sait sur la crypte.\\n\\nElle cligne de son œil unique, comme pour mieux vous jauger, puis soupire. « La crypte… » dit-elle lentement. « C’est là que les morts du hameau ont été enterrés, après l’épidémie. On pensait qu’ils étaient partis avec le vent et la terre, mais ils sont revenus… sous forme d’ombres. Et ce n’est pas la première fois que ça arrive.\\n\\n« Il y a des histoires anciennes, racontées par les plus vieux… Des choses que personne n’a voulu entendre. » Elle baisse la voix comme si elle craignait qu’on l’entende. « Le calice d’argent… C’est un objet sacré, et il est lié à ces morts. Si quelqu’un le retire de son lieu, ils se réveillent.\\n\\n« Et maintenant que vous avez ramené Tobie… » ajoute-t-elle avec une pointe d’inquiétude dans la voix. « Il faudra peut-être faire plus qu’apaiser les morts. »\\n\\nQue souhaitez-vous faire maintenant ?\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"rester avec Tobie\",\"parler à Berthe Moulard\",\"demander des conseils à la vieille Wenna\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "player",
+                "content": "Et on peut le replacer ?"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"replacer le calice\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"La vieille Wenna vous regarde, surprise par votre question. Puis elle hoche lentement la tête, comme si elle avait attendu cette question depuis longtemps.\\n\\n« Oui… » répond-elle. « Si le calice est replacé sur l’autel de la crypte, les morts peuvent être apaisés. Mais ce n’est pas une chose simple à faire. Il y a des forces qui ne veulent pas que cela arrive… et il faudra peut-être affronter ce qui dort sous les pierres.\\n\\n« Si vous le souhaitez, je peux vous aider à comprendre comment procéder. »\\n\\nQue souhaitez-vous faire maintenant ?\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"demander des conseils à la vieille Wenna\",\"rester avec Tobie\",\"parler à Berthe Moulard\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "player",
+                "content": "parler à Berthe Moulard"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"parler à Berthe Moulard\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Berthe Moulard s’approche de vous, les yeux encore rouges des larmes qu’elle a laissées tomber. Elle semble soulagée, mais aussi inquiète. « Mon fils est revenu… » murmure-t-elle en le regardant. Puis elle se tourne vers vous, comme si elle avait besoin de votre validation.\\n\\n« Ce que vous avez fait pour lui… Je ne sais pas comment vous remercier. » dit-elle, la voix tremblante. « Mais je me demande… Qu’est-ce qui s’est passé dans cette crypte ? Et pourquoi les morts sont-ils revenus ? »\\n\\nVous hésitez un instant avant de répondre. Berthe Moulard a le droit de savoir. Vous lui racontez ce que vous avez vu, ce que vous avez fait… et ce que la vieille Wenna a dit sur le calice d’argent.\\n\\n« Si c’est vrai… » murmure-t-elle en secouant la tête. « Il faut que ça cesse. »\\n\\nQue souhaitez-vous faire maintenant ?\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"rester avec Tobie\",\"demander des conseils à la vieille Wenna\",\"aller vers la crypte\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "player",
+                "content": "aller vers la crypte"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"aller vers la crypte\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous sortez de l’auberge, le cœur lourd des révélations. La nuit est tombée et les ronces du sentier des Ronces se dressent devant vous comme un mur vivant. Tobie vous suit en silence, visiblement inquiet mais déterminé à voir ce que vous allez faire.\\n\\nVous marchez lentement, guidés par le souvenir de la crypte et du calice d’argent que vous avez trouvé sur l’autel. Le chemin est glacial, les ombres se sont faites plus épaisses depuis votre retour. Un vent froid souffle entre les arbres, comme si quelque chose attendait dans les ténèbres.\\n\\nAlors que vous arrivez à la colline du sanctuaire, une lumière faible semble provenir de l’entrée de la crypte. Quelque chose se déplace là-bas…\\n\\nQue souhaitez-vous faire maintenant ?\",\"actions\":[{\"type\":\"change_location\",\"location\":\"Crypte de Mélisse\",\"description\":\"Un passage étroit entre les ronces mène à l’entrée de la crypte, où une lumière faible semble provenir de l’intérieur.\",\"light\":\"ténèbres\"}],\"remaining\":[],\"suggestions\":[\"entrer dans la crypte\",\"attendre et observer\",\"retourner à l’auberge\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "engine",
+                "content": "[Moteur] Lieu : Crypte de Mélisse (ténèbres)"
+              },
+              {
+                "role": "player",
+                "content": "Je renvoi tobie au village. Hors de question qu'il me suive"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"renvoyer Tobie au village\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous faites signe à Tobie de revenir en arrière, lui indiquant d’un geste ferme qu’il doit rester au hameau. Il hésite un instant, regardant votre dos avec une expression mélangeant la peur et l’incertitude. Puis, après quelques secondes de réflexion, il obéit sans protester, s’éloignant lentement vers le sentier des Ronces.\\n\\nVous restez seul face à la crypte, les ombres autour de vous semblant se refermer comme si elles attendaient que vous fassiez votre choix. La lumière faible qui sort de l’entrée vous appelle…\\n\\nQue souhaitez-vous faire maintenant ?\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"entrer dans la crypte\",\"attendre et observer\",\"retourner à l’auberge\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "player",
+                "content": "entrer dans la crypte"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"entrer dans la crypte\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous franchissez l’entrée de la crypte, les ténèbres vous enveloppant aussitôt. Le silence est oppressant, seulement rompu par le bruissement des vêtements et le souffle lent de votre respiration. La lumière faible qui provenait de l’intérieur semble maintenant être une illusion : ici, il n’y a plus rien que les ombres.\\n\\nVous avancez prudemment, la main sur la garde de votre épée. Les murs sont recouverts d’inscriptions anciennes, gravées dans le granit. Des os brisés et des vêtements en lambeaux jonchent le sol. Et au centre de tout cela, l’autel, vide.\\n\\nQuelque chose bouge dans les ténèbres…\\n\\nQue souhaitez-vous faire maintenant ?\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"inspecter l'autel\",\"rester en alerte\",\"retourner à l’auberge\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "player",
+                "content": "inspecter l'autel"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"inspecter l'autel\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous vous approchez de l’autel, les ombres se refermant autour de vous comme si elles voulaient vous empêcher d’aller plus loin. L’autel est en granit, recouvert d’une fine couche de poussière et de moisissure. Au centre, une cavité circulaire semble attendre un objet… le calice d'argent.\\n\\nVous posez votre main sur la surface froide de l’autel, sentant une légère vibration sous vos doigts. Une ancienne magie semble encore vivante ici, comme si les morts étaient prêts à se réveiller dès que quelqu’un essaierait de perturber leur sommeil.\\n\\nVous sortez le calice d'argent de votre sac et le placez lentement dans la cavité. Un souffle froid semble s’échapper des pierres, comme si un voile invisible se levait.\\n\\nQuelque chose bouge…\\n\\nQue souhaitez-vous faire maintenant ?\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"rester en alerte\",\"retourner à l’auberge\",\"observer les ombres\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "player",
+                "content": "observer les ombres"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"observer les ombres\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous faites lentement le tour de l’autel, observant les ombres qui se déplacent sur les murs comme si elles étaient animées d’une vie propre. Elles semblent suivre votre mouvement, s’étirant et se contractant, comme des spectres en attente. Un souffle froid vous frôle la nuque, mais vous restez immobile, prêt à agir.\\n\\nVous remarquez alors une silhouette floue se dessiner dans l’angle de la crypte, près d’un pilier. Elle semble attendre, comme si elle savait que vous alliez faire ce geste. L’air autour de vous devient plus lourd, chargé d’une tension palpable.\\n\\nQue souhaitez-vous faire maintenant ?\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"se préparer à l'affrontement\",\"retourner à l’auberge\",\"attendre que la silhouette agisse\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "player",
+                "content": "attendre que la silhouette agisse"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"attendre que la silhouette agisse\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"La silhouette floue reste immobile un instant, comme si elle hésitait. Puis, lentement, elle se dresse sur ses pieds, prenant forme dans les ténèbres. C’est une ombre vive, presque palpable, qui semble être née de la crypte elle-même. Elle avance vers vous, silencieuse, comme si elle ne voulait pas effrayer ce qu’elle attendait.\\n\\nVous restez immobile, observant cette chose étrange qui se rapproche. L’air autour de vous devient plus froid encore, et une sensation de malaise s’insinue dans vos os. La silhouette ne semble pas hostile… mais elle n’est pas non plus inoffensive.\\n\\nQue souhaitez-vous faire maintenant ?\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"se préparer à l'affrontement\",\"retourner à l’auberge\",\"observer la silhouette de plus près\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "player",
+                "content": "Je replace le calice d'argent"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"replacer le calice d'argent\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous sortez le calice d’argent de votre sac, le tenant dans vos mains comme s’il était un objet sacré. Les ombres autour de vous semblent se figer, comme si elles attendaient ce moment avec une certaine anticipation. Vous le placez lentement sur l’autel, sentant une vibration douce sous vos doigts. La lumière semble reprendre vie, même si elle reste faible.\\n\\nLa silhouette qui flottait dans les ténèbres se rapproche de vous, mais cette fois, il n’y a plus d’agressivité dans son mouvement. Elle semble regarder le calice comme s’il était un symbole de paix. Puis, lentement, elle disparaît dans la nuit, emportant avec elle l’ombre qui semblait peser sur la crypte.\\n\\nUn silence s’installe, chargé d’un soulagement presque tangible. Vous avez fait ce qu’il fallait : le calice est à sa place, et les morts peuvent dormir en paix.\\n\\nQue souhaitez-vous faire maintenant ?\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"retourner à l’auberge\",\"rester ici un moment\",\"aller voir Tobie\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "player",
+                "content": "je fouille la crypte voir ce qu'il y a d'autre"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"fouiller la crypte\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous vous approchez des murs de la crypte, inspectant les gravures anciennes et les os qui jonchent le sol. La lumière faible qui flotte dans l’air semble se concentrer sur certains endroits du sanctuaire, comme si elle voulait vous guider vers quelque chose d’important.\\n\\nVous trouvez une boîte en bois usé, cachée derrière un pilier. Elle est fermée par un loquet rouillé, mais votre force et votre agilité vous permettent de l’ouvrir avec facilité. À l’intérieur, vous découvrez des reliques anciennes : un petit livre recouvert de poussière, quelques fragments d’une robe déchirée, ainsi qu’un calice en or terni.\\n\\nLe livre semble être un journal ancien, écrit dans une langue que vous ne connaissez pas. Vous le mettez dans votre sac, sentant qu’il pourrait contenir des informations précieuses sur l’histoire du sanctuaire et de la crypte.\\n\\nQue souhaitez-vous faire maintenant ?\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"retourner à l’auberge\",\"examiner le calice en or\",\"laisser les reliques ici\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "player",
+                "content": "examiner le calice en or"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"examiner le calice en or\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous prenez le calice en or dans vos mains, le tournant lentement sous la lumière faible qui flotte dans l’air. Sa surface est polie, mais ternie par le temps. Vous remarquez des gravures délicates sur son rebord — des motifs de blé et d’épis, comme si ce calice avait appartenu à une ancienne cérémonie agricole.\\n\\nSoudain, un étrange picotement parcourt vos doigts. Une chaleur douce se répand dans votre poing, comme si l’objet était vivant. Vous le lâchez aussitôt, reculant d’un pas. Le calice semble vibrer légèrement sur le sol, comme s’il répondait à une force invisible.\\n\\nIl est clair que cet objet a un pouvoir, mais vous ne savez pas encore comment l’utiliser. Pourtant, vous sentez qu’il pourrait être important pour comprendre ce qui s’est passé dans la crypte — et peut-être même pour empêcher que cela se reproduise.\\n\\nQue souhaitez-vous faire maintenant ?\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"retourner à l’auberge\",\"poser le calice de côté\",\"continuer l’exploration\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "player",
+                "content": "continuer l’exploration"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"continuer l’exploration\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous traversez la crypte, vos yeux captivés par les ombres qui dansent sur les murs. Vous remarquez un passage secret derrière une énorme statue en granit, dissimulé par des drapés de toiles usées. Votre curiosité vous pousse à y entrer, malgré la sensation d’être surveillé.\\n\\nL’air est plus froid ici, et l’humidité s’accroche à vos vêtements. Vous découvrez une petite pièce en forme de cercle, avec des inscriptions anciennes gravées sur le sol. Au centre, un coffre en pierre semble être la seule source de lumière dans cette partie de la crypte.\\n\\nVous vous approchez lentement du coffre et essayez d’ouvrir sa porte, mais elle est verrouillée par une intricate serrure ancienne. Vous sentez que ce coffre pourrait contenir quelque chose d’important… ou dangereux.\\n\\nQue souhaitez-vous faire maintenant ?\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"essayer d’ouvrir le coffre\",\"rester en alerte\",\"retourner à l’auberge\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "player",
+                "content": "je tente de crocheter la serrure"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"tenter de crocheter la serrure\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"\",\"actions\":[{\"type\":\"request_check\",\"test\":\"Escamotage\",\"dc\":15,\"mode\":\"normal\",\"reason\":\"tenter de crocheter la serrure\"}],\"remaining\":[],\"suggestions\":[\"attendre un moment\",\"abandonner l’idée\",\"examiner le coffre de plus près\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "engine",
+                "content": "[Moteur] Résultat des jets :\nTest de Dextérité (Escamotage) DD 15 (tenter de crocheter la serrure) : total 11 → ÉCHEC\nRaconte la suite en fonction de ces résultats."
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"tenter de crocheter la serrure\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Votre tentative échoue, et le crochet se brise dans la serrure. Un grincement aigu retentit, comme si la porte elle-même avait souffert du geste. La lumière faible de la pièce semble s’éteindre un instant, puis reprend vie avec une intensité plus vive.\\n\\nVous reculez, sentant que quelque chose vient de se réveiller dans cette crypte. Le coffre reste fermé, mais vous avez l’impression qu’il ne veut plus être ouvert… par vous, du moins.\\n\\nQue souhaitez-vous faire maintenant ?\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"abandonner l’idée\",\"rester en alerte\",\"retourner à l’auberge\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "player",
+                "content": "Je force le coffre au pied de biche"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"forcer le coffre au pied de biche\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous sortez un pied-de-biche de votre sac, le brandissant comme une arme. Vous placez la pointe contre la serrure et poussez avec force. Le bois du coffre résiste un instant, puis cède sous l’effort. Un craquement sec résonne dans la pièce, suivit d’un souffle froid qui semble sortir des murs eux-mêmes.\\n\\nVous ouvrez la porte du coffre avec précaution, découvrant à l’intérieur un objet enveloppé dans une toile ancienne. Vous le retirez lentement et l’ouvrez, révélant un parchemin délavé par le temps, couvert d’une écriture quasiment illisible. À côté de lui, une petite bague en or, gravée d’un symbole que vous ne connaissez pas.\\n\\nVous sentez une vague de chaleur se diffuser dans la pièce, comme si l’air lui-même était en train de reprendre vie. Vous avez peut-être trouvé quelque chose d’important… ou quelque chose qui ne devait pas être découvert.\\n\\nQue souhaitez-vous faire maintenant ?\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"examiner le parchemin\",\"poser la bague de côté\",\"retourner à l’auberge\"],\"rest\":\"aucun\"}"
+              }
+            ],
+            "isEnded": true
+          },
+          {
+            "number": 5,
+            "title": null,
+            "summary": null,
+            "transcript": [
+              {
+                "role": "player",
+                "content": "j'étudie l'anneau, et je le passe à mon doigt"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"examiner l'anneau\",\"mettre l'anneau au doigt\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous examinez l’anneau gravé de symboles anciens, ses bords froids et métalliques se sentant comme un poids sur vos doigts. Lorsque vous le passez à votre doigt, une douleur brève mais aiguë traverse votre main, comme si l’objet refusait d’être porté par quelqu’un de vivant. Un étrange picotement parcourt vos bras, et pour un instant, vous sentez les murmures de la crypte résonner dans votre esprit — des voix lointaines qui parlent une langue que vous ne connaissez pas, mais qui semble familière.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"interroger Tobie sur l’anneau\",\"reposer un instant\",\"retourner à l’auberge du Saule Penché\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "player",
+                "content": "retourner à l’auberge du Saule Penché"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"retourner à l’auberge du Saule Penché\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous quittez la crypte, le calice d'argent en main, et vous remontez vers le hameau. Le chemin est serein maintenant que les morts ont été apaisés. Lorsque vous arrivez à l’auberge du Saule Penché, Berthe Moulard vous attend avec impatience au seuil de la porte. Ses yeux pleins de larmes reflètent la joie et le soulagement. À côté d'elle, Tobie se tient droit, les cheveux sales mais le regard brillant. Aldric Fenouil, lui, observe la scène en silence, un sourire discret aux lèvres.\",\"actions\":[{\"type\":\"change_location\",\"location\":\"Auberge du Saule Penché\",\"description\":\"\",\"light\":\"inchangée\"}],\"remaining\":[],\"suggestions\":[\"parler à Berthe Moulard\",\"reposer un instant\",\"interroger Tobie sur la crypte\"],\"rest\":\"aucun\"}"
+              },
+              {
+                "role": "engine",
+                "content": "[Moteur] Lieu : Auberge du Saule Penché"
+              },
+              {
+                "role": "player",
+                "content": "interroger Tobie sur la crypte"
+              },
+              {
+                "role": "gameMaster",
+                "content": "{\"intents\":[\"interroger Tobie sur la crypte\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous approchez de Tobie, qui vous fixe avec un mélange de curiosité et de peur. « La crypte… il y avait des voix, des ombres, comme si les morts voulaient parler », murmure-t-il en frissonnant. Il baisse les yeux vers le sol, comme s’il redoutait ce que ses propres mots révéleraient. « Et puis… il y a eu un calice, un grand calice d’argent sur l’autel. » Il semble hésiter avant de continuer : « Les gobelins ont dit qu’il fallait le prendre pour fuir… mais je ne sais pas ce que c’était vraiment. »\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"parler à Berthe Moulard\",\"reposer un instant\",\"interroger Aldric Fenouil sur la crypte\"],\"rest\":\"aucun\"}"
               }
             ],
             "isEnded": false
@@ -985,8 +1212,8 @@
         },
         {
           "number": 3,
-          "title": null,
-          "summary": null,
+          "title": "Les ruines du sanctuaire",
+          "summary": "Danakh arrive aux ruines du sanctuaire de Mélisse, où deux gobelins, Grisk et son sbire, gardent Tobie ligoté près d’un feu de camp. Danakh attaque Grisk à l’arc, abattant d’abord le sbire gobelin puis Grisk lui-même, qui laisse tomber un calice cabossé. Tobie est libéré et exprime sa gratitude avant que Danakh ne descende dans la crypte avec le calice. Il allume une torche pour explorer les ténèbres, découvrant des os anciens gravés d’un symbole sacré. Après avoir jeté une seconde torche dans l’ombre, il s’approche du calice sur l’autel et le saisit avant de revenir vers Tobie. Ensemble, ils repartent vers le Gué-aux-Saules avec le calice d'argent.",
           "transcript": [
             {
               "role": "engine",
@@ -1099,6 +1326,238 @@
             {
               "role": "gameMaster",
               "content": "{\"intents\":[\"s'approcher discrètement du calice\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous marchez en silence, votre torche tremblant légèrement dans votre main. L’air est glacial, et chaque pas semble résonner dans la crypte comme un écho des temps anciens. Vous vous approchez lentement de l’autel où le calice d'argent trône, brillant avec une lumière douce qui semble ne pas provient de votre torche.\\n\\nLe calice est entouré d’une aura mystérieuse, comme si quelque chose de puissant dormait en lui. Vous sentez un frisson parcourir votre dos : il y a quelque chose ici, mais vous n’êtes pas certain de savoir ce que c’est. Une présence invisible semble guetter vos moindres mouvements.\\n\\nVous hésitez un instant, puis posez doucement la main sur le calice, comme pour vérifier s’il est réel ou si tout cela n’est qu’un rêve.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"Toucher le calice\",\"Reculer prudemment\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "player",
+              "content": "Je saisi le calice et recule rapidement"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"saisir le calice\",\"reculer rapidement\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous saisissez le calice d'argent avec précaution, sentant une douce chaleur émaner de lui. Il semble lourd, comme s’il portait le poids des âmes oubliées. Vous reculez lentement, laissant les ténèbres vous engloutir à nouveau. L’air autour de vous devient plus froid, et une vague de silence s’installe, comme si tout ce qui était ici avait été soumis au calice.\\n\\nVous sentez un frisson parcourir votre dos ; quelque chose a bougé dans l’ombre, mais vous ne pouvez pas dire ce que c’était. Vous tenez le calice serré contre vous, prêt à fuir si nécessaire.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"Rester vigilant et sortir de la crypte\",\"Revenir vers Tobie\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "player",
+              "content": "Revenir vers Tobie"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"revenir vers Tobie\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous remontez lentement les marches de la crypte, le calice d'argent serré dans votre main. L’air semble plus léger à mesure que vous sortez des ténèbres. En haut, Tobie est toujours là, immobile, guettant votre retour avec une expression mêlée de peur et d’espoir.\\n\\nVous lui remettez le calice, et il le fixe un instant comme s’il ne croyait pas ce qu’il voyait. « C’est celui de la crypte ? » murmure-t-il, la voix tremblante. Vous hochez la tête. « Il est temps de rentrer au village », ajoutez-vous en lui tendant la main.\\n\\nIl hésite un instant, puis vous serre la main fermement. Ensemble, vous remontez le sentier vers le Gué-aux-Saules, laissant les ruines et leur mystère derrière vous.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"Repartir vers le Gué-aux-Saules\",\"Rester ici un moment\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "player",
+              "content": "Repartir vers le Gué-aux-Saules"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"repartir vers le Gué-aux-Saules\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"check\":\"aucun\",\"narration\":\"Vous marchez en silence sur le sentier qui mène vers le Gué-aux-Saules, Tobie à vos côtés. Le calice d'argent semble peser plus lourd à mesure que vous avancez, comme s’il portait un poids invisible. L’air est frais, mais moins froid qu’à l’intérieur de la crypte. Les ombres des arbres semblent se refermer derrière vous, comme si elles ne voulaient pas vous laisser partir.\\n\\nTobie marche lentement, les yeux fixés sur le sol. Vous pouvez sentir sa peur, mais aussi une certaine résolution. Il a vu quelque chose qu’aucun enfant ne devrait voir. Lorsque vous arrivez enfin au hameau, l’auberge du Saule Penché est visible à distance, ses toits recouverts de brume matinale.\\n\\nLe moment est venu de rendre le calice et de mettre un terme à cette aventure.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"Rendre le calice à Berthe Moulard\",\"Parler au bailli Aldric Fenouil\"],\"rest\":\"aucun\"}"
+            }
+          ],
+          "isEnded": true
+        },
+        {
+          "number": 4,
+          "title": "Le retour au Gué-aux-Saules",
+          "summary": "Le personnage arrive à l’auberge du Saule Penché, où Berthe Moulard, Tobie et Aldric Fenouil attendent son retour. Il discute avec Aldric, qui révèle que la crypte a été scellée il y a deux générations pour protéger le hameau, mais les morts sont revenus. Le joueur interroge ensuite la vieille Wenna, qui parle du calice d’argent et de son lien avec les morts. Il demande à Berthe Moulard ce qu’elle sait sur la crypte, puis décide d’aller vers celle-ci. Tobie est envoyé au village, et le personnage entre seul dans la crypte, où il place le calice d’argent sur l’autel pour apaiser les morts. Il explore ensuite la crypte, découvre une boîte contenant un calice en or et un livre ancien, puis tente de crocheter une serrure verrouillée, sans succès. Enfin, il force le coffre avec un pied-de-biche, trouvant un parchemin et une bague gravée d’un symbole inconnu.",
+          "transcript": [
+            {
+              "role": "engine",
+              "content": "[Moteur] Nouvelle scène de l'aventure : « Le retour au Gué-aux-Saules ». Présente-la à partir de ses notes (lieu avec change_location, create_npc pour les PNJ présents), sans répéter la narration précédente ni ajouter ce qui n'y figure pas, puis arrête-toi là où le joueur doit agir (sans le lui dire). Le personnage vient d'arriver : il n'a encore rien pris ni rien tenté ici (un objet décrit reste en place tant que le joueur ne le prend pas)."
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous arrivez à l'auberge du Saule Penché, où le hameau semble attendre votre retour. La lumière du soir filtrent à travers les rideaux de l’auberge et éclaire les visages des habitants qui vous regardent avec curiosité. Berthe Moulard se précipite vers vous, les yeux pleins de larmes et le visage illuminé par l’espoir. À côté d'elle, Tobie semble maladroitement libéré de ses liens, mais il sourit timidement, comme s’il ne croyait toujours pas à sa propre liberté.\\n\\nAldric Fenouil se tient un peu en retrait, les bras croisés sur la poitrine, observant la scène avec une indifférence feinte. La vieille Wenna, assise près du feu, vous jette un regard perçant avant de boire une gorgée de son verre.\\n\\nQu’allez-vous faire maintenant ?\",\"actions\":[{\"type\":\"change_location\",\"location\":\"Auberge du Saule Penché\",\"description\":\"\",\"light\":\"lumière vive\"},{\"type\":\"update_npc\",\"name\":\"Berthe Moulard\",\"attitude\":\"amical\",\"status\":\"vivant\",\"note\":\"\"},{\"type\":\"update_npc\",\"name\":\"Aldric Fenouil\",\"attitude\":\"indifférent\",\"status\":\"vivant\",\"note\":\"\"},{\"type\":\"update_npc\",\"name\":\"la vieille Wenna\",\"attitude\":\"indifférent\",\"status\":\"vivant\",\"note\":\"\"},{\"type\":\"update_npc\",\"name\":\"Tobie\",\"attitude\":\"amical\",\"status\":\"vivant\",\"note\":\"\"}],\"remaining\":[],\"suggestions\":[\"parler à Berthe Moulard\",\"interroger Tobie\",\"discuter avec Aldric Fenouil\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "engine",
+              "content": "[Moteur] Lieu : Auberge du Saule Penché\nPNJ : Berthe Moulard (amical)\nPNJ : Aldric Fenouil (indifférent)\nPNJ : la vieille Wenna (indifférent)\nPNJ : Tobie (amical)"
+            },
+            {
+              "role": "player",
+              "content": "discuter avec Aldric Fenouil"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"discuter avec Aldric Fenouil\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous vous approchez d’Aldric Fenouil, qui vous observe avec une mine neutre. Il ne semble pas particulièrement heureux de voir Tobie revenir sain et sauf, mais il ne cache pas non plus son soulagement. Vous lui posez quelques questions sur la situation : que pense-t-il des gobelins ? De la crypte ? Et surtout, pourquoi les habitants du hameau n’ont-ils rien fait pour aider Tobie ?\\n\\nAldric baisse les yeux un instant, comme s’il pesait ses mots. Puis il répond, d’une voix calme mais troublée : « Ce sont des choses que le bailli ne veut pas voir. Les gens ici ont peur de ce qui se passe dans les collines… et personne n’a osé intervenir. » Il semble hésiter un instant avant d’ajouter : « Si vous voulez, je peux vous dire ce que j’ai appris sur la crypte. Mais ça ne fera pas plaisir à tout le monde. »\\n\\nQue souhaitez-vous faire maintenant ?\",\"actions\":[{\"type\":\"update_npc\",\"name\":\"Aldric Fenouil\",\"attitude\":\"indifférent\",\"status\":\"vivant\",\"note\":\"\"}],\"remaining\":[],\"suggestions\":[\"interroger Aldric Fenouil sur la crypte\",\"parler à Berthe Moulard\",\"rester avec Tobie\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "engine",
+              "content": "[Moteur] PNJ : Aldric Fenouil (indifférent)"
+            },
+            {
+              "role": "player",
+              "content": "interroger Aldric Fenouil sur la crypte"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"interroger Aldric Fenouil sur la crypte\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous fixez Aldric Fenouil dans les yeux, attendant qu’il continue. Il inspire profondément avant de parler, comme s’il venait d’être forcé de dire quelque chose qu’il aurait préféré garder pour lui.\\n\\n« La crypte… » murmure-t-il. « Elle a été scellée il y a deux générations. On disait que c’était pour protéger le hameau. Mais ça n’a pas empêché les morts de revenir… Je ne sais pas ce qui s’est passé là-dedans, mais je sais qu’il y a des choses qu’on ne doit pas oublier. » Il baisse la tête, comme si un poids invisible l’opprimait.\\n\\n« Si vous voulez vraiment savoir… » ajoute-t-il après un long silence, « allez voir la vieille Wenna. Elle connaît les anciennes histoires mieux que personne. »\\n\\nQue souhaitez-vous faire maintenant ?\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"aller parler à la vieille Wenna\",\"rester avec Tobie\",\"parler à Berthe Moulard\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "player",
+              "content": "aller parler à la vieille Wenna"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"aller parler à la vieille Wenna\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous traversez l’auberge jusqu’au coin du feu, où la vieille Wenna sirote son verre. Vous vous asseyez à côté d’elle et lui demandez ce qu’elle sait sur la crypte.\\n\\nElle cligne de son œil unique, comme pour mieux vous jauger, puis soupire. « La crypte… » dit-elle lentement. « C’est là que les morts du hameau ont été enterrés, après l’épidémie. On pensait qu’ils étaient partis avec le vent et la terre, mais ils sont revenus… sous forme d’ombres. Et ce n’est pas la première fois que ça arrive.\\n\\n« Il y a des histoires anciennes, racontées par les plus vieux… Des choses que personne n’a voulu entendre. » Elle baisse la voix comme si elle craignait qu’on l’entende. « Le calice d’argent… C’est un objet sacré, et il est lié à ces morts. Si quelqu’un le retire de son lieu, ils se réveillent.\\n\\n« Et maintenant que vous avez ramené Tobie… » ajoute-t-elle avec une pointe d’inquiétude dans la voix. « Il faudra peut-être faire plus qu’apaiser les morts. »\\n\\nQue souhaitez-vous faire maintenant ?\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"rester avec Tobie\",\"parler à Berthe Moulard\",\"demander des conseils à la vieille Wenna\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "player",
+              "content": "Et on peut le replacer ?"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"replacer le calice\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"La vieille Wenna vous regarde, surprise par votre question. Puis elle hoche lentement la tête, comme si elle avait attendu cette question depuis longtemps.\\n\\n« Oui… » répond-elle. « Si le calice est replacé sur l’autel de la crypte, les morts peuvent être apaisés. Mais ce n’est pas une chose simple à faire. Il y a des forces qui ne veulent pas que cela arrive… et il faudra peut-être affronter ce qui dort sous les pierres.\\n\\n« Si vous le souhaitez, je peux vous aider à comprendre comment procéder. »\\n\\nQue souhaitez-vous faire maintenant ?\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"demander des conseils à la vieille Wenna\",\"rester avec Tobie\",\"parler à Berthe Moulard\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "player",
+              "content": "parler à Berthe Moulard"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"parler à Berthe Moulard\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Berthe Moulard s’approche de vous, les yeux encore rouges des larmes qu’elle a laissées tomber. Elle semble soulagée, mais aussi inquiète. « Mon fils est revenu… » murmure-t-elle en le regardant. Puis elle se tourne vers vous, comme si elle avait besoin de votre validation.\\n\\n« Ce que vous avez fait pour lui… Je ne sais pas comment vous remercier. » dit-elle, la voix tremblante. « Mais je me demande… Qu’est-ce qui s’est passé dans cette crypte ? Et pourquoi les morts sont-ils revenus ? »\\n\\nVous hésitez un instant avant de répondre. Berthe Moulard a le droit de savoir. Vous lui racontez ce que vous avez vu, ce que vous avez fait… et ce que la vieille Wenna a dit sur le calice d’argent.\\n\\n« Si c’est vrai… » murmure-t-elle en secouant la tête. « Il faut que ça cesse. »\\n\\nQue souhaitez-vous faire maintenant ?\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"rester avec Tobie\",\"demander des conseils à la vieille Wenna\",\"aller vers la crypte\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "player",
+              "content": "aller vers la crypte"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"aller vers la crypte\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous sortez de l’auberge, le cœur lourd des révélations. La nuit est tombée et les ronces du sentier des Ronces se dressent devant vous comme un mur vivant. Tobie vous suit en silence, visiblement inquiet mais déterminé à voir ce que vous allez faire.\\n\\nVous marchez lentement, guidés par le souvenir de la crypte et du calice d’argent que vous avez trouvé sur l’autel. Le chemin est glacial, les ombres se sont faites plus épaisses depuis votre retour. Un vent froid souffle entre les arbres, comme si quelque chose attendait dans les ténèbres.\\n\\nAlors que vous arrivez à la colline du sanctuaire, une lumière faible semble provenir de l’entrée de la crypte. Quelque chose se déplace là-bas…\\n\\nQue souhaitez-vous faire maintenant ?\",\"actions\":[{\"type\":\"change_location\",\"location\":\"Crypte de Mélisse\",\"description\":\"Un passage étroit entre les ronces mène à l’entrée de la crypte, où une lumière faible semble provenir de l’intérieur.\",\"light\":\"ténèbres\"}],\"remaining\":[],\"suggestions\":[\"entrer dans la crypte\",\"attendre et observer\",\"retourner à l’auberge\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "engine",
+              "content": "[Moteur] Lieu : Crypte de Mélisse (ténèbres)"
+            },
+            {
+              "role": "player",
+              "content": "Je renvoi tobie au village. Hors de question qu'il me suive"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"renvoyer Tobie au village\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous faites signe à Tobie de revenir en arrière, lui indiquant d’un geste ferme qu’il doit rester au hameau. Il hésite un instant, regardant votre dos avec une expression mélangeant la peur et l’incertitude. Puis, après quelques secondes de réflexion, il obéit sans protester, s’éloignant lentement vers le sentier des Ronces.\\n\\nVous restez seul face à la crypte, les ombres autour de vous semblant se refermer comme si elles attendaient que vous fassiez votre choix. La lumière faible qui sort de l’entrée vous appelle…\\n\\nQue souhaitez-vous faire maintenant ?\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"entrer dans la crypte\",\"attendre et observer\",\"retourner à l’auberge\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "player",
+              "content": "entrer dans la crypte"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"entrer dans la crypte\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous franchissez l’entrée de la crypte, les ténèbres vous enveloppant aussitôt. Le silence est oppressant, seulement rompu par le bruissement des vêtements et le souffle lent de votre respiration. La lumière faible qui provenait de l’intérieur semble maintenant être une illusion : ici, il n’y a plus rien que les ombres.\\n\\nVous avancez prudemment, la main sur la garde de votre épée. Les murs sont recouverts d’inscriptions anciennes, gravées dans le granit. Des os brisés et des vêtements en lambeaux jonchent le sol. Et au centre de tout cela, l’autel, vide.\\n\\nQuelque chose bouge dans les ténèbres…\\n\\nQue souhaitez-vous faire maintenant ?\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"inspecter l'autel\",\"rester en alerte\",\"retourner à l’auberge\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "player",
+              "content": "inspecter l'autel"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"inspecter l'autel\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous vous approchez de l’autel, les ombres se refermant autour de vous comme si elles voulaient vous empêcher d’aller plus loin. L’autel est en granit, recouvert d’une fine couche de poussière et de moisissure. Au centre, une cavité circulaire semble attendre un objet… le calice d'argent.\\n\\nVous posez votre main sur la surface froide de l’autel, sentant une légère vibration sous vos doigts. Une ancienne magie semble encore vivante ici, comme si les morts étaient prêts à se réveiller dès que quelqu’un essaierait de perturber leur sommeil.\\n\\nVous sortez le calice d'argent de votre sac et le placez lentement dans la cavité. Un souffle froid semble s’échapper des pierres, comme si un voile invisible se levait.\\n\\nQuelque chose bouge…\\n\\nQue souhaitez-vous faire maintenant ?\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"rester en alerte\",\"retourner à l’auberge\",\"observer les ombres\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "player",
+              "content": "observer les ombres"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"observer les ombres\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous faites lentement le tour de l’autel, observant les ombres qui se déplacent sur les murs comme si elles étaient animées d’une vie propre. Elles semblent suivre votre mouvement, s’étirant et se contractant, comme des spectres en attente. Un souffle froid vous frôle la nuque, mais vous restez immobile, prêt à agir.\\n\\nVous remarquez alors une silhouette floue se dessiner dans l’angle de la crypte, près d’un pilier. Elle semble attendre, comme si elle savait que vous alliez faire ce geste. L’air autour de vous devient plus lourd, chargé d’une tension palpable.\\n\\nQue souhaitez-vous faire maintenant ?\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"se préparer à l'affrontement\",\"retourner à l’auberge\",\"attendre que la silhouette agisse\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "player",
+              "content": "attendre que la silhouette agisse"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"attendre que la silhouette agisse\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"La silhouette floue reste immobile un instant, comme si elle hésitait. Puis, lentement, elle se dresse sur ses pieds, prenant forme dans les ténèbres. C’est une ombre vive, presque palpable, qui semble être née de la crypte elle-même. Elle avance vers vous, silencieuse, comme si elle ne voulait pas effrayer ce qu’elle attendait.\\n\\nVous restez immobile, observant cette chose étrange qui se rapproche. L’air autour de vous devient plus froid encore, et une sensation de malaise s’insinue dans vos os. La silhouette ne semble pas hostile… mais elle n’est pas non plus inoffensive.\\n\\nQue souhaitez-vous faire maintenant ?\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"se préparer à l'affrontement\",\"retourner à l’auberge\",\"observer la silhouette de plus près\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "player",
+              "content": "Je replace le calice d'argent"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"replacer le calice d'argent\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous sortez le calice d’argent de votre sac, le tenant dans vos mains comme s’il était un objet sacré. Les ombres autour de vous semblent se figer, comme si elles attendaient ce moment avec une certaine anticipation. Vous le placez lentement sur l’autel, sentant une vibration douce sous vos doigts. La lumière semble reprendre vie, même si elle reste faible.\\n\\nLa silhouette qui flottait dans les ténèbres se rapproche de vous, mais cette fois, il n’y a plus d’agressivité dans son mouvement. Elle semble regarder le calice comme s’il était un symbole de paix. Puis, lentement, elle disparaît dans la nuit, emportant avec elle l’ombre qui semblait peser sur la crypte.\\n\\nUn silence s’installe, chargé d’un soulagement presque tangible. Vous avez fait ce qu’il fallait : le calice est à sa place, et les morts peuvent dormir en paix.\\n\\nQue souhaitez-vous faire maintenant ?\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"retourner à l’auberge\",\"rester ici un moment\",\"aller voir Tobie\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "player",
+              "content": "je fouille la crypte voir ce qu'il y a d'autre"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"fouiller la crypte\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous vous approchez des murs de la crypte, inspectant les gravures anciennes et les os qui jonchent le sol. La lumière faible qui flotte dans l’air semble se concentrer sur certains endroits du sanctuaire, comme si elle voulait vous guider vers quelque chose d’important.\\n\\nVous trouvez une boîte en bois usé, cachée derrière un pilier. Elle est fermée par un loquet rouillé, mais votre force et votre agilité vous permettent de l’ouvrir avec facilité. À l’intérieur, vous découvrez des reliques anciennes : un petit livre recouvert de poussière, quelques fragments d’une robe déchirée, ainsi qu’un calice en or terni.\\n\\nLe livre semble être un journal ancien, écrit dans une langue que vous ne connaissez pas. Vous le mettez dans votre sac, sentant qu’il pourrait contenir des informations précieuses sur l’histoire du sanctuaire et de la crypte.\\n\\nQue souhaitez-vous faire maintenant ?\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"retourner à l’auberge\",\"examiner le calice en or\",\"laisser les reliques ici\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "player",
+              "content": "examiner le calice en or"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"examiner le calice en or\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous prenez le calice en or dans vos mains, le tournant lentement sous la lumière faible qui flotte dans l’air. Sa surface est polie, mais ternie par le temps. Vous remarquez des gravures délicates sur son rebord — des motifs de blé et d’épis, comme si ce calice avait appartenu à une ancienne cérémonie agricole.\\n\\nSoudain, un étrange picotement parcourt vos doigts. Une chaleur douce se répand dans votre poing, comme si l’objet était vivant. Vous le lâchez aussitôt, reculant d’un pas. Le calice semble vibrer légèrement sur le sol, comme s’il répondait à une force invisible.\\n\\nIl est clair que cet objet a un pouvoir, mais vous ne savez pas encore comment l’utiliser. Pourtant, vous sentez qu’il pourrait être important pour comprendre ce qui s’est passé dans la crypte — et peut-être même pour empêcher que cela se reproduise.\\n\\nQue souhaitez-vous faire maintenant ?\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"retourner à l’auberge\",\"poser le calice de côté\",\"continuer l’exploration\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "player",
+              "content": "continuer l’exploration"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"continuer l’exploration\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous traversez la crypte, vos yeux captivés par les ombres qui dansent sur les murs. Vous remarquez un passage secret derrière une énorme statue en granit, dissimulé par des drapés de toiles usées. Votre curiosité vous pousse à y entrer, malgré la sensation d’être surveillé.\\n\\nL’air est plus froid ici, et l’humidité s’accroche à vos vêtements. Vous découvrez une petite pièce en forme de cercle, avec des inscriptions anciennes gravées sur le sol. Au centre, un coffre en pierre semble être la seule source de lumière dans cette partie de la crypte.\\n\\nVous vous approchez lentement du coffre et essayez d’ouvrir sa porte, mais elle est verrouillée par une intricate serrure ancienne. Vous sentez que ce coffre pourrait contenir quelque chose d’important… ou dangereux.\\n\\nQue souhaitez-vous faire maintenant ?\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"essayer d’ouvrir le coffre\",\"rester en alerte\",\"retourner à l’auberge\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "player",
+              "content": "je tente de crocheter la serrure"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"tenter de crocheter la serrure\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"\",\"actions\":[{\"type\":\"request_check\",\"test\":\"Escamotage\",\"dc\":15,\"mode\":\"normal\",\"reason\":\"tenter de crocheter la serrure\"}],\"remaining\":[],\"suggestions\":[\"attendre un moment\",\"abandonner l’idée\",\"examiner le coffre de plus près\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "engine",
+              "content": "[Moteur] Résultat des jets :\nTest de Dextérité (Escamotage) DD 15 (tenter de crocheter la serrure) : total 11 → ÉCHEC\nRaconte la suite en fonction de ces résultats."
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"tenter de crocheter la serrure\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Votre tentative échoue, et le crochet se brise dans la serrure. Un grincement aigu retentit, comme si la porte elle-même avait souffert du geste. La lumière faible de la pièce semble s’éteindre un instant, puis reprend vie avec une intensité plus vive.\\n\\nVous reculez, sentant que quelque chose vient de se réveiller dans cette crypte. Le coffre reste fermé, mais vous avez l’impression qu’il ne veut plus être ouvert… par vous, du moins.\\n\\nQue souhaitez-vous faire maintenant ?\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"abandonner l’idée\",\"rester en alerte\",\"retourner à l’auberge\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "player",
+              "content": "Je force le coffre au pied de biche"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"forcer le coffre au pied de biche\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous sortez un pied-de-biche de votre sac, le brandissant comme une arme. Vous placez la pointe contre la serrure et poussez avec force. Le bois du coffre résiste un instant, puis cède sous l’effort. Un craquement sec résonne dans la pièce, suivit d’un souffle froid qui semble sortir des murs eux-mêmes.\\n\\nVous ouvrez la porte du coffre avec précaution, découvrant à l’intérieur un objet enveloppé dans une toile ancienne. Vous le retirez lentement et l’ouvrez, révélant un parchemin délavé par le temps, couvert d’une écriture quasiment illisible. À côté de lui, une petite bague en or, gravée d’un symbole que vous ne connaissez pas.\\n\\nVous sentez une vague de chaleur se diffuser dans la pièce, comme si l’air lui-même était en train de reprendre vie. Vous avez peut-être trouvé quelque chose d’important… ou quelque chose qui ne devait pas être découvert.\\n\\nQue souhaitez-vous faire maintenant ?\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"examiner le parchemin\",\"poser la bague de côté\",\"retourner à l’auberge\"],\"rest\":\"aucun\"}"
+            }
+          ],
+          "isEnded": true
+        },
+        {
+          "number": 5,
+          "title": null,
+          "summary": null,
+          "transcript": [
+            {
+              "role": "player",
+              "content": "j'étudie l'anneau, et je le passe à mon doigt"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"examiner l'anneau\",\"mettre l'anneau au doigt\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous examinez l’anneau gravé de symboles anciens, ses bords froids et métalliques se sentant comme un poids sur vos doigts. Lorsque vous le passez à votre doigt, une douleur brève mais aiguë traverse votre main, comme si l’objet refusait d’être porté par quelqu’un de vivant. Un étrange picotement parcourt vos bras, et pour un instant, vous sentez les murmures de la crypte résonner dans votre esprit — des voix lointaines qui parlent une langue que vous ne connaissez pas, mais qui semble familière.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"interroger Tobie sur l’anneau\",\"reposer un instant\",\"retourner à l’auberge du Saule Penché\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "player",
+              "content": "retourner à l’auberge du Saule Penché"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"retourner à l’auberge du Saule Penché\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous quittez la crypte, le calice d'argent en main, et vous remontez vers le hameau. Le chemin est serein maintenant que les morts ont été apaisés. Lorsque vous arrivez à l’auberge du Saule Penché, Berthe Moulard vous attend avec impatience au seuil de la porte. Ses yeux pleins de larmes reflètent la joie et le soulagement. À côté d'elle, Tobie se tient droit, les cheveux sales mais le regard brillant. Aldric Fenouil, lui, observe la scène en silence, un sourire discret aux lèvres.\",\"actions\":[{\"type\":\"change_location\",\"location\":\"Auberge du Saule Penché\",\"description\":\"\",\"light\":\"inchangée\"}],\"remaining\":[],\"suggestions\":[\"parler à Berthe Moulard\",\"reposer un instant\",\"interroger Tobie sur la crypte\"],\"rest\":\"aucun\"}"
+            },
+            {
+              "role": "engine",
+              "content": "[Moteur] Lieu : Auberge du Saule Penché"
+            },
+            {
+              "role": "player",
+              "content": "interroger Tobie sur la crypte"
+            },
+            {
+              "role": "gameMaster",
+              "content": "{\"intents\":[\"interroger Tobie sur la crypte\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous approchez de Tobie, qui vous fixe avec un mélange de curiosité et de peur. « La crypte… il y avait des voix, des ombres, comme si les morts voulaient parler », murmure-t-il en frissonnant. Il baisse les yeux vers le sol, comme s’il redoutait ce que ses propres mots révéleraient. « Et puis… il y a eu un calice, un grand calice d’argent sur l’autel. » Il semble hésiter avant de continuer : « Les gobelins ont dit qu’il fallait le prendre pour fuir… mais je ne sais pas ce que c’était vraiment. »\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"parler à Berthe Moulard\",\"reposer un instant\",\"interroger Aldric Fenouil sur la crypte\"],\"rest\":\"aucun\"}"
             }
           ],
           "isEnded": false
@@ -1109,126 +1568,42 @@
       "isEnded": false
     },
     "currentScene": {
-      "number": 3,
+      "number": 5,
       "title": null,
       "summary": null,
       "transcript": [
         {
-          "role": "engine",
-          "content": "[Moteur] Nouvelle scène de l'aventure : « Les ruines du sanctuaire ». Présente-la à partir de ses notes (change_location « Ruines du sanctuaire de Mélisse », create_npc pour les PNJ présents), sans répéter la narration précédente ni ajouter ce qui n'y figure pas, puis arrête-toi là où le joueur doit agir (sans le lui dire). Le personnage vient d'arriver : il n'a encore rien pris ni rien tenté ici (un objet décrit reste en place tant que le joueur ne le prend pas)."
+          "role": "player",
+          "content": "j'étudie l'anneau, et je le passe à mon doigt"
         },
         {
           "role": "gameMaster",
-          "content": "{\"intents\":[],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"fight\":\"aucun\",\"narration\":\"Vous arrivez aux ruines du sanctuaire de Mélisse, un ancien lieu sacré à présent envahi par le lierre et la décrépitude. La chapelle sans toit semble abandonnée, mais près d’un feu de camp, deux gobelins sont assis, leurs regards nerveux fixés sur l’escalier qui mène à une porte de crypte forcée. Un jeune garçon est ligoté contre un pilier, ses vêtements sales et son visage marqué par la fatigue.\\n\\nGrisk, le chef des gobelins, portant un calice cabossé autour du cou, jette un regard inquiet vers l’escalier. Il semble prêt à fuir si quelque chose bouge dans les ténèbres en dessous. L’air est froid et chargé d’une étrange tension.\",\"actions\":[{\"type\":\"change_location\",\"location\":\"Ruines du sanctuaire de Mélisse\",\"description\":\"Les murs écroulés d'un sanctuaire des moissons au sommet de la colline, envahis de lierre.\"},{\"type\":\"create_npc\",\"name\":\"Grisk\",\"description\":\"Le chef d'une petite bande de gobelins, rusé et nerveux. Il porte un calice cabossé autour du cou.\",\"attitude\":\"hostile\"},{\"type\":\"create_npc\",\"name\":\"Tobie\",\"description\":\"Un jeune garçon ligoté contre un pilier, affamé et courageux. Il a vu un mort décharné rôder près de l'entrée de la crypte.\",\"attitude\":\"amical\"}],\"remaining\":[],\"suggestions\":[\"Se glisser jusqu'à Tobie et le libérer\",\"Négocier avec Grisk ou le convaincre\",\"Intimider les gobelins pour qu'ils fuient\"],\"rest\":\"aucun\"}"
-        },
-        {
-          "role": "engine",
-          "content": "[Moteur] Lieu : Ruines du sanctuaire de Mélisse\nNouveau PNJ : Grisk (hostile)\nNouveau PNJ : Tobie (amical)"
+          "content": "{\"intents\":[\"examiner l'anneau\",\"mettre l'anneau au doigt\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous examinez l’anneau gravé de symboles anciens, ses bords froids et métalliques se sentant comme un poids sur vos doigts. Lorsque vous le passez à votre doigt, une douleur brève mais aiguë traverse votre main, comme si l’objet refusait d’être porté par quelqu’un de vivant. Un étrange picotement parcourt vos bras, et pour un instant, vous sentez les murmures de la crypte résonner dans votre esprit — des voix lointaines qui parlent une langue que vous ne connaissez pas, mais qui semble familière.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"interroger Tobie sur l’anneau\",\"reposer un instant\",\"retourner à l’auberge du Saule Penché\"],\"rest\":\"aucun\"}"
         },
         {
           "role": "player",
-          "content": "J'attaque Grisk à l'arc"
+          "content": "retourner à l’auberge du Saule Penché"
         },
         {
           "role": "gameMaster",
-          "content": "{\"intents\":[\"attaque Grisk à l'arc\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"fight\":\"Combat contre Grisk et son acolyte\",\"narration\":\"\",\"actions\":[],\"remaining\":[],\"suggestions\":[],\"rest\":\"aucun\"}"
+          "content": "{\"intents\":[\"retourner à l’auberge du Saule Penché\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous quittez la crypte, le calice d'argent en main, et vous remontez vers le hameau. Le chemin est serein maintenant que les morts ont été apaisés. Lorsque vous arrivez à l’auberge du Saule Penché, Berthe Moulard vous attend avec impatience au seuil de la porte. Ses yeux pleins de larmes reflètent la joie et le soulagement. À côté d'elle, Tobie se tient droit, les cheveux sales mais le regard brillant. Aldric Fenouil, lui, observe la scène en silence, un sourire discret aux lèvres.\",\"actions\":[{\"type\":\"change_location\",\"location\":\"Auberge du Saule Penché\",\"description\":\"\",\"light\":\"inchangée\"}],\"remaining\":[],\"suggestions\":[\"parler à Berthe Moulard\",\"reposer un instant\",\"interroger Tobie sur la crypte\"],\"rest\":\"aucun\"}"
         },
         {
           "role": "engine",
-          "content": "[Moteur] Combat en cours (résolu par le moteur). Moment décisif :\n- Danakh abat Combattant gobelin (Arc long, 12 dégâts).\nRaconte ce moment en une à trois phrases vivantes, sans changer les résultats ni décrire la suite : le combat continue."
-        },
-        {
-          "role": "gameMaster",
-          "content": "{\"narration\":\"Vous décochez une flèche précise, qui s'enfonce dans la poitrine du gobelin. Il pousse un cri aigu avant de s'effondrer, laissant Grisk seul face à vous, les yeux écarquillés par la peur.\",\"actions\":[]}"
-        },
-        {
-          "role": "engine",
-          "content": "[Moteur] Le combat est terminé (résolu par le moteur).\nIssue : victoire, tous les adversaires sont morts après 3 round(s).\nDanakh : 10/10 PV.\nCombattant gobelin (Cimeterre, Arc court) : mort.\nSbire gobelin (Dague) : mort.\n75 PX déjà attribués par le moteur (n'utilise pas award_xp pour ce combat).\nDerniers moments décisifs :\n- Danakh abat Sbire gobelin (Cimeterre, 8 dégâts).\nRaconte l'issue du combat et ses conséquences immédiates à partir de ce compte rendu, sans changer les résultats, puis laisse le joueur décider de la suite.\nPlus aucun combat prévu dans cette scène. Sorties : « La crypte de Mélisse » quand : Le personnage descend dans la crypte (pour tenir sa promesse ou rendre le calice) ; « Le retour au Gué-aux-Saules » quand : Le personnage repart vers le hameau avec Tobie sans descendre dans la crypte. Si l'une de ces conditions est remplie, mets scene sur cette sortie."
-        },
-        {
-          "role": "gameMaster",
-          "content": "{\"intents\":[\"attaque Grisk à l'arc\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous finissez par abattre le dernier gobelin, qui s'effondre en gémissant. Grisk, terrifié, ne bouge plus, laissant tomber un calice cabossé au sol. Tobie, libéré de ses liens, se lève péniblement et vous remercie d'un regard plein de gratitude. Le silence s'installe dans les ruines, seulement troublé par le vent qui souffle à travers les murs écroulés.\\n\\nVous avez le choix : descendre dans la crypte pour rendre le calice sur l'autel, ou ramener Tobie au Gué-aux-Saules.\",\"actions\":[{\"type\":\"give_item\",\"item\":\"Calice d'argent\",\"quantity\":1}],\"remaining\":[],\"suggestions\":[\"Descendre dans la crypte\",\"Repartir vers le hameau avec Tobie\"],\"rest\":\"aucun\"}"
-        },
-        {
-          "role": "engine",
-          "content": "[Moteur] Objet obtenu : Calice d'argent"
+          "content": "[Moteur] Lieu : Auberge du Saule Penché"
         },
         {
           "role": "player",
-          "content": "Je demande à tobie s'il peut fuir seul, si oui qu'il retourne au village. Dans tous les cas, je descend dans la crytpe"
+          "content": "interroger Tobie sur la crypte"
         },
         {
           "role": "gameMaster",
-          "content": "{\"intents\":[\"demander à Tobie s'il peut fuir seul\",\"descendre dans la crypte\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous approchez de Tobie et lui demandez, d’un ton ferme mais bienveillant, s’il peut se rendre au village tout seul. Il hésite un instant, puis secoue la tête avec détermination : « Je ne veux pas y retourner sans vous. » Vous le comprenez ; il a vu des choses qu’aucun enfant ne devrait voir.\\n\\nVous lui indiquez alors l’escalier menant à la crypte et lui dites de rester ici en attendant que vous reveniez. Il obéit, bien que ses yeux trahissent une peur profonde. Vous descendez lentement les marches, le calice d'argent pendu à votre ceinture, l’air froid et chargé de mystère vous enveloppant comme un voile.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"Examiner la porte de la crypte\",\"Préparer une torche pour descendre plus loin\"],\"rest\":\"aucun\"}"
-        },
-        {
-          "role": "player",
-          "content": "Préparer une torche pour descendre plus loin"
-        },
-        {
-          "role": "gameMaster",
-          "content": "{\"intents\":[\"préparer une torche pour descendre plus loin\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous sortez votre boîte à amadou et allumez une torche avec soin, la flammelle vacillant dans le vent froid qui s’insinue par les fissures des murs. Vous vérifiez que l’huile est pleine, puis vous fixez la torche à votre ceinture. L’air de la crypte semble plus sombre encore, comme si quelque chose attendait dans les ténèbres pour être découvert.\\n\\nVous redescendez lentement les marches, la lumière vacillante de votre torche éclairant des gravats et des os brisés sur le sol. L’odeur de terre humide et de moisissure devient plus forte à mesure que vous avancez.\",\"actions\":[{\"type\":\"take_item\",\"item\":\"Torche\",\"quantity\":1}],\"remaining\":[],\"suggestions\":[\"Examiner les os sur le sol\",\"Allumer une autre torche\"],\"rest\":\"aucun\"}"
-        },
-        {
-          "role": "engine",
-          "content": "[Moteur] Objet perdu : Torche"
-        },
-        {
-          "role": "player",
-          "content": "Examiner les os sur le sol"
-        },
-        {
-          "role": "gameMaster",
-          "content": "{\"intents\":[\"examiner les os sur le sol\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous vous penchez sur les os, les examinant avec soin. Ils sont anciens, recouverts de poussière et de moisissure. Certains sont brisés, d'autres entassés comme s'ils avaient été déposés en hâte. Une main squelettique apparaît parmi le tas, ses doigts tordus comme si elle avait tenté de se défendre avant de mourir.\\n\\nVous remarquez une trace de sang séché sur les os, ainsi qu’un petit symbole gravé sur un fémur : une croix entourée d’épis de blé. Cela ressemble à quelque chose que vous avez vu dans les archives du temple de Mélisse, mais vous n’êtes pas certain.\\n\\nVous sentez un frisson parcourir votre dos ; la crypte semble plus sombre et plus silencieuse qu’auparavant.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"Continuer vers l'intérieur de la crypte\",\"Examiner le symbole gravé sur les os\"],\"rest\":\"aucun\"}"
-        },
-        {
-          "role": "player",
-          "content": "Examiner le symbole gravé sur les os"
-        },
-        {
-          "role": "gameMaster",
-          "content": "{\"intents\":[\"examiner le symbole gravé sur les os\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous approchez la torche de l’os marqué et examinez le symbole avec attention. Il est gravé dans le fémur avec une précision troublante, comme si cela avait été fait par quelqu’un qui connaissait bien les rites anciens. La croix entourée d’épis de blé semble être un sigle sacré, peut-être lié au culte de Mélisse.\\n\\nVous ne pouvez pas lire l’inscription, mais vous sentez une étrange vibration sous vos doigts, comme si le symbole était plus qu’un simple dessin. Une intuition vous murmure que ce symbole pourrait être important pour comprendre ce qui se passe ici.\\n\\nVous rangez votre torche et continuez à avancer dans la crypte, l’esprit troublé par cette découverte.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"Continuer vers l'intérieur de la crypte\",\"Revenir examiner le symbole plus longuement\"],\"rest\":\"aucun\"}"
-        },
-        {
-          "role": "player",
-          "content": "Continuer vers l'intérieur de la crypte"
-        },
-        {
-          "role": "gameMaster",
-          "content": "{\"intents\":[\"continuer vers l'intérieur de la crypte\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous poussez doucement la porte de la crypte, qui grince sur ses gonds rouillés. À l’intérieur, l’air est encore plus froid et humide, chargé d’une odeur de terre et de pourriture ancienne. La lumière de votre torche vacille dans les pénombres, éclairant des murs recouverts de gravures anciennes représentant des moissons, des épis de blé et des figures humanoïdes à l’air spectral.\\n\\nAu fond de la crypte, une fosse ouverte s’étend sous un autel en pierre. Sur ce dernier repose un calice d'argent, brillant comme s’il n’avait jamais été touché par le temps. Mais quelque chose bouge dans les ombres…\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"S’approcher de l'autel\",\"Rester vigilant et examiner les ombres\"],\"rest\":\"aucun\"}"
-        },
-        {
-          "role": "player",
-          "content": "Rester vigilant et examiner les ombres"
-        },
-        {
-          "role": "gameMaster",
-          "content": "{\"intents\":[\"restez vigilant et examinez les ombres\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous restez immobile, la torche tremblant légèrement dans votre main. Les ombres bougent à l’extrémité de votre champ de vision, comme des formes indistinctes qui glissent le long des murs. Vous portez votre attention sur les détails : une silhouette se profile un instant près de la fosse, puis disparaît. Le silence est lourd, presque sacré.\\n\\nVous faites un pas en avant, lentement, observant chaque recoin de la crypte. L’air semble plus froid à mesure que vous avancez. Vous remarquez alors une main qui pend au-dessus du sol, comme si elle appartenait à quelqu’un qui a été jeté dans l’abîme sans être enterré.\\n\\nLe calice brille toujours sur l’autel, mais quelque chose d’invisible semble vous regarder depuis les ténèbres.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"S'approcher de la main pendante\",\"Examiner le calice sur l'autel\"],\"rest\":\"aucun\"}"
-        },
-        {
-          "role": "player",
-          "content": "J'allume une seconde torche et je la jette dans la direction de la chose que je ne vois pas"
-        },
-        {
-          "role": "gameMaster",
-          "content": "{\"intents\":[\"allumer une seconde torche\",\"jeter la torche dans la direction de la chose que je ne vois pas\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous sortez une deuxième torche de votre sac à dos et l’allumez avec soin. La lumière tremblante éclaire un instant vos mains, puis vous jetez la torche dans les ténèbres, là où les ombres bougeaient. Elle atterrit sur le sol, roule un peu, puis s’arrête près d’un recoin sombre.\\n\\nUn souffle froid semble se lever à l’instant où la flamme touche le sol. Puis… rien. Le silence retombe comme si la chose invisible avait reculé devant la lumière. Mais vous ne pouvez ignorer la sensation que quelque chose est là, juste au-delà de votre vision.\\n\\nLa torche continue de briller dans les ténèbres, et vous sentez un regard qui vous suit, malgré l’absence de forme.\",\"actions\":[{\"type\":\"light_source\",\"item\":\"Torche\",\"state\":\"allumée en main\"},{\"type\":\"take_item\",\"item\":\"Torche\",\"quantity\":1}],\"remaining\":[],\"suggestions\":[\"Approcher prudemment la torche\",\"Examiner le recoin où la torche est tombée\"],\"rest\":\"aucun\"}"
-        },
-        {
-          "role": "engine",
-          "content": "[Moteur] Torche en main, allumée (rangé : Arc long).\nObjet perdu : Torche"
-        },
-        {
-          "role": "player",
-          "content": "Je m'approche discrètement du calice"
-        },
-        {
-          "role": "gameMaster",
-          "content": "{\"intents\":[\"s'approcher discrètement du calice\"],\"scene\":\"Les ruines du sanctuaire\",\"check\":\"aucun\",\"narration\":\"Vous marchez en silence, votre torche tremblant légèrement dans votre main. L’air est glacial, et chaque pas semble résonner dans la crypte comme un écho des temps anciens. Vous vous approchez lentement de l’autel où le calice d'argent trône, brillant avec une lumière douce qui semble ne pas provient de votre torche.\\n\\nLe calice est entouré d’une aura mystérieuse, comme si quelque chose de puissant dormait en lui. Vous sentez un frisson parcourir votre dos : il y a quelque chose ici, mais vous n’êtes pas certain de savoir ce que c’est. Une présence invisible semble guetter vos moindres mouvements.\\n\\nVous hésitez un instant, puis posez doucement la main sur le calice, comme pour vérifier s’il est réel ou si tout cela n’est qu’un rêve.\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"Toucher le calice\",\"Reculer prudemment\"],\"rest\":\"aucun\"}"
+          "content": "{\"intents\":[\"interroger Tobie sur la crypte\"],\"scene\":\"Le retour au Gué-aux-Saules\",\"narration\":\"Vous approchez de Tobie, qui vous fixe avec un mélange de curiosité et de peur. « La crypte… il y avait des voix, des ombres, comme si les morts voulaient parler », murmure-t-il en frissonnant. Il baisse les yeux vers le sol, comme s’il redoutait ce que ses propres mots révéleraient. « Et puis… il y a eu un calice, un grand calice d’argent sur l’autel. » Il semble hésiter avant de continuer : « Les gobelins ont dit qu’il fallait le prendre pour fuir… mais je ne sais pas ce que c’était vraiment. »\",\"actions\":[],\"remaining\":[],\"suggestions\":[\"parler à Berthe Moulard\",\"reposer un instant\",\"interroger Aldric Fenouil sur la crypte\"],\"rest\":\"aucun\"}"
         }
       ],
       "isEnded": false
     },
-    "sceneCount": 3
+    "sceneCount": 5
   },
   "log": [
     {
@@ -1903,17 +2278,465 @@
       "event": "gmNarrated",
       "narration": "Vous marchez en silence, votre torche tremblant légèrement dans votre main. L’air est glacial, et chaque pas semble résonner dans la crypte comme un écho des temps anciens. Vous vous approchez lentement de l’autel où le calice d'argent trône, brillant avec une lumière douce qui semble ne pas provient de votre torche.\n\nLe calice est entouré d’une aura mystérieuse, comme si quelque chose de puissant dormait en lui. Vous sentez un frisson parcourir votre dos : il y a quelque chose ici, mais vous n’êtes pas certain de savoir ce que c’est. Une présence invisible semble guetter vos moindres mouvements.\n\nVous hésitez un instant, puis posez doucement la main sur le calice, comme pour vérifier s’il est réel ou si tout cela n’est qu’un rêve.",
       "turn": 24
+    },
+    {
+      "event": "playerActed",
+      "text": "Je saisi le calice et recule rapidement",
+      "turn": 25
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Vous saisissez le calice d'argent avec précaution, sentant une douce chaleur émaner de lui. Il semble lourd, comme s’il portait le poids des âmes oubliées. Vous reculez lentement, laissant les ténèbres vous engloutir à nouveau. L’air autour de vous devient plus froid, et une vague de silence s’installe, comme si tout ce qui était ici avait été soumis au calice.\n\nVous sentez un frisson parcourir votre dos ; quelque chose a bougé dans l’ombre, mais vous ne pouvez pas dire ce que c’était. Vous tenez le calice serré contre vous, prêt à fuir si nécessaire.",
+      "turn": 25
+    },
+    {
+      "event": "playerActed",
+      "text": "Revenir vers Tobie",
+      "turn": 26
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Vous remontez lentement les marches de la crypte, le calice d'argent serré dans votre main. L’air semble plus léger à mesure que vous sortez des ténèbres. En haut, Tobie est toujours là, immobile, guettant votre retour avec une expression mêlée de peur et d’espoir.\n\nVous lui remettez le calice, et il le fixe un instant comme s’il ne croyait pas ce qu’il voyait. « C’est celui de la crypte ? » murmure-t-il, la voix tremblante. Vous hochez la tête. « Il est temps de rentrer au village », ajoutez-vous en lui tendant la main.\n\nIl hésite un instant, puis vous serre la main fermement. Ensemble, vous remontez le sentier vers le Gué-aux-Saules, laissant les ruines et leur mystère derrière vous.",
+      "turn": 26
+    },
+    {
+      "event": "playerActed",
+      "text": "Repartir vers le Gué-aux-Saules",
+      "turn": 27
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Vous marchez en silence sur le sentier qui mène vers le Gué-aux-Saules, Tobie à vos côtés. Le calice d'argent semble peser plus lourd à mesure que vous avancez, comme s’il portait un poids invisible. L’air est frais, mais moins froid qu’à l’intérieur de la crypte. Les ombres des arbres semblent se refermer derrière vous, comme si elles ne voulaient pas vous laisser partir.\n\nTobie marche lentement, les yeux fixés sur le sol. Vous pouvez sentir sa peur, mais aussi une certaine résolution. Il a vu quelque chose qu’aucun enfant ne devrait voir. Lorsque vous arrivez enfin au hameau, l’auberge du Saule Penché est visible à distance, ses toits recouverts de brume matinale.\n\nLe moment est venu de rendre le calice et de mettre un terme à cette aventure.",
+      "turn": 27
+    },
+    {
+      "event": "sceneEnded",
+      "number": 3,
+      "title": "Les ruines du sanctuaire",
+      "summary": "Danakh arrive aux ruines du sanctuaire de Mélisse, où deux gobelins, Grisk et son sbire, gardent Tobie ligoté près d’un feu de camp. Danakh attaque Grisk à l’arc, abattant d’abord le sbire gobelin puis Grisk lui-même, qui laisse tomber un calice cabossé. Tobie est libéré et exprime sa gratitude avant que Danakh ne descende dans la crypte avec le calice. Il allume une torche pour explorer les ténèbres, découvrant des os anciens gravés d’un symbole sacré. Après avoir jeté une seconde torche dans l’ombre, il s’approche du calice sur l’autel et le saisit avant de revenir vers Tobie. Ensemble, ils repartent vers le Gué-aux-Saules avec le calice d'argent.",
+      "turn": 27
+    },
+    {
+      "event": "adventureSceneStarted",
+      "sceneId": "return",
+      "title": {
+        "fr": "Le retour au Gué-aux-Saules",
+        "en": "Back to Willowford"
+      },
+      "turn": 27
+    },
+    {
+      "event": "gmAnswerRejected",
+      "attempt": 1,
+      "errors": [
+        "create_npc : Le PNJ « Berthe Moulard » existe déjà : utilise update_npc.",
+        "create_npc : Le PNJ « Aldric Fenouil » existe déjà : utilise update_npc.",
+        "create_npc : Le PNJ « la vieille Wenna » existe déjà : utilise update_npc.",
+        "create_npc : Le PNJ « Tobie » existe déjà : utilise update_npc."
+      ],
+      "content": "{\n  \"intents\": [],\n  \"scene\": \"Le retour au Gué-aux-Saules\",\n  \"narration\": \"Vous arrivez à l'auberge du Saule Penché, où le hameau semble attendre votre retour. La lumière du soir filtrent à travers les rideaux de l’auberge et éclaire les visages des habitants qui vous regardent avec curiosité. Berthe Moulard se précipite vers vous, les yeux pleins de larmes et le visage illuminé par l’espoir. À côté d'elle, Tobie semble maladroitement libéré de ses liens, mais il sourit timidement, comme s’il ne croyait toujours pas à sa propre liberté.\\n\\nAldric Fenouil se tient un peu en retrait, les bras croisés sur la poitrine, observant la scène avec une indifférence feinte. La vieille Wenna, assise près du feu, vous jette un regard perçant avant de boire une gorgée de son verre.\\n\\nQu’allez-vous faire maintenant ?\",\n  \"actions\": [\n    {\n      \"type\": \"change_location\",\n      \"location\": \"Auberge du Saule Penché\",\n      \"description\": \"\",\n      \"light\": \"lumière vive\"\n    },\n    {\n      \"type\": \"create_npc\",\n      \"name\": \"Berthe Moulard\",\n      \"description\": \"La meunière du hameau, la cinquantaine, mains farineuses, folle d'inquiétude pour son fils Tobie.\",\n      \"attitude\": \"amical\"\n    },\n    {\n      \"type\": \"create_npc\",\n      \"name\": \"Aldric Fenouil\",\n      \"description\": \"Le bailli du hameau, prudent et un peu lâche, plus soucieux des récoltes que des aventures.\",\n      \"attitude\": \"indifférent\"\n    },\n    {\n      \"type\": \"create_npc\",\n      \"name\": \"la vieille Wenna\",\n      \"description\": \"Une vieille chasseuse au coin du feu, borgne et bavarde quand on lui offre à boire.\",\n      \"attitude\": \"indifférent\"\n    },\n    {\n      \"type\": \"create_npc\",\n      \"name\": \"Tobie\",\n      \"description\": \"Le fils de la meunière, quinze ans, courageux et imprudent, ligoté et affamé.\",\n      \"attitude\": \"amical\"\n    }\n  ],\n  \"remaining\": [],\n  \"suggestions\": [\n    \"parler à Berthe Moulard\",\n    \"interroger Tobie\",\n    \"discuter avec Aldric Fenouil\"\n  ],\n  \"rest\": \"aucun\"\n}",
+      "turn": 27
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Vous arrivez à l'auberge du Saule Penché, où le hameau semble attendre votre retour. La lumière du soir filtrent à travers les rideaux de l’auberge et éclaire les visages des habitants qui vous regardent avec curiosité. Berthe Moulard se précipite vers vous, les yeux pleins de larmes et le visage illuminé par l’espoir. À côté d'elle, Tobie semble maladroitement libéré de ses liens, mais il sourit timidement, comme s’il ne croyait toujours pas à sa propre liberté.\n\nAldric Fenouil se tient un peu en retrait, les bras croisés sur la poitrine, observant la scène avec une indifférence feinte. La vieille Wenna, assise près du feu, vous jette un regard perçant avant de boire une gorgée de son verre.\n\nQu’allez-vous faire maintenant ?",
+      "turn": 27
+    },
+    {
+      "event": "actionApplied",
+      "type": "change_location",
+      "note": {
+        "fr": "Lieu : Auberge du Saule Penché",
+        "en": "Location: Auberge du Saule Penché"
+      },
+      "action": {
+        "type": "change_location",
+        "arguments": {
+          "type": "change_location",
+          "location": "Auberge du Saule Penché",
+          "description": "",
+          "light": "lumière vive"
+        }
+      },
+      "turn": 27
+    },
+    {
+      "event": "actionApplied",
+      "type": "update_npc",
+      "note": {
+        "fr": "PNJ : Berthe Moulard (amical)",
+        "en": "NPC: Berthe Moulard (friendly)"
+      },
+      "action": {
+        "type": "update_npc",
+        "arguments": {
+          "type": "update_npc",
+          "name": "Berthe Moulard",
+          "attitude": "amical",
+          "status": "vivant",
+          "note": ""
+        }
+      },
+      "turn": 27
+    },
+    {
+      "event": "actionApplied",
+      "type": "update_npc",
+      "note": {
+        "fr": "PNJ : Aldric Fenouil (indifférent)",
+        "en": "NPC: Aldric Fenouil (indifferent)"
+      },
+      "action": {
+        "type": "update_npc",
+        "arguments": {
+          "type": "update_npc",
+          "name": "Aldric Fenouil",
+          "attitude": "indifférent",
+          "status": "vivant",
+          "note": ""
+        }
+      },
+      "turn": 27
+    },
+    {
+      "event": "actionApplied",
+      "type": "update_npc",
+      "note": {
+        "fr": "PNJ : la vieille Wenna (indifférent)",
+        "en": "NPC: la vieille Wenna (indifferent)"
+      },
+      "action": {
+        "type": "update_npc",
+        "arguments": {
+          "type": "update_npc",
+          "name": "la vieille Wenna",
+          "attitude": "indifférent",
+          "status": "vivant",
+          "note": ""
+        }
+      },
+      "turn": 27
+    },
+    {
+      "event": "actionApplied",
+      "type": "update_npc",
+      "note": {
+        "fr": "PNJ : Tobie (amical)",
+        "en": "NPC: Tobie (friendly)"
+      },
+      "action": {
+        "type": "update_npc",
+        "arguments": {
+          "type": "update_npc",
+          "name": "Tobie",
+          "attitude": "amical",
+          "status": "vivant",
+          "note": ""
+        }
+      },
+      "turn": 27
+    },
+    {
+      "event": "playerActed",
+      "text": "discuter avec Aldric Fenouil",
+      "turn": 28
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Vous vous approchez d’Aldric Fenouil, qui vous observe avec une mine neutre. Il ne semble pas particulièrement heureux de voir Tobie revenir sain et sauf, mais il ne cache pas non plus son soulagement. Vous lui posez quelques questions sur la situation : que pense-t-il des gobelins ? De la crypte ? Et surtout, pourquoi les habitants du hameau n’ont-ils rien fait pour aider Tobie ?\n\nAldric baisse les yeux un instant, comme s’il pesait ses mots. Puis il répond, d’une voix calme mais troublée : « Ce sont des choses que le bailli ne veut pas voir. Les gens ici ont peur de ce qui se passe dans les collines… et personne n’a osé intervenir. » Il semble hésiter un instant avant d’ajouter : « Si vous voulez, je peux vous dire ce que j’ai appris sur la crypte. Mais ça ne fera pas plaisir à tout le monde. »\n\nQue souhaitez-vous faire maintenant ?",
+      "turn": 28
+    },
+    {
+      "event": "actionApplied",
+      "type": "update_npc",
+      "note": {
+        "fr": "PNJ : Aldric Fenouil (indifférent)",
+        "en": "NPC: Aldric Fenouil (indifferent)"
+      },
+      "action": {
+        "type": "update_npc",
+        "arguments": {
+          "type": "update_npc",
+          "name": "Aldric Fenouil",
+          "attitude": "indifférent",
+          "status": "vivant",
+          "note": ""
+        }
+      },
+      "turn": 28
+    },
+    {
+      "event": "playerActed",
+      "text": "interroger Aldric Fenouil sur la crypte",
+      "turn": 29
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Vous fixez Aldric Fenouil dans les yeux, attendant qu’il continue. Il inspire profondément avant de parler, comme s’il venait d’être forcé de dire quelque chose qu’il aurait préféré garder pour lui.\n\n« La crypte… » murmure-t-il. « Elle a été scellée il y a deux générations. On disait que c’était pour protéger le hameau. Mais ça n’a pas empêché les morts de revenir… Je ne sais pas ce qui s’est passé là-dedans, mais je sais qu’il y a des choses qu’on ne doit pas oublier. » Il baisse la tête, comme si un poids invisible l’opprimait.\n\n« Si vous voulez vraiment savoir… » ajoute-t-il après un long silence, « allez voir la vieille Wenna. Elle connaît les anciennes histoires mieux que personne. »\n\nQue souhaitez-vous faire maintenant ?",
+      "turn": 29
+    },
+    {
+      "event": "playerActed",
+      "text": "aller parler à la vieille Wenna",
+      "turn": 30
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Vous traversez l’auberge jusqu’au coin du feu, où la vieille Wenna sirote son verre. Vous vous asseyez à côté d’elle et lui demandez ce qu’elle sait sur la crypte.\n\nElle cligne de son œil unique, comme pour mieux vous jauger, puis soupire. « La crypte… » dit-elle lentement. « C’est là que les morts du hameau ont été enterrés, après l’épidémie. On pensait qu’ils étaient partis avec le vent et la terre, mais ils sont revenus… sous forme d’ombres. Et ce n’est pas la première fois que ça arrive.\n\n« Il y a des histoires anciennes, racontées par les plus vieux… Des choses que personne n’a voulu entendre. » Elle baisse la voix comme si elle craignait qu’on l’entende. « Le calice d’argent… C’est un objet sacré, et il est lié à ces morts. Si quelqu’un le retire de son lieu, ils se réveillent.\n\n« Et maintenant que vous avez ramené Tobie… » ajoute-t-elle avec une pointe d’inquiétude dans la voix. « Il faudra peut-être faire plus qu’apaiser les morts. »\n\nQue souhaitez-vous faire maintenant ?",
+      "turn": 30
+    },
+    {
+      "event": "playerActed",
+      "text": "Et on peut le replacer ?",
+      "turn": 31
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "La vieille Wenna vous regarde, surprise par votre question. Puis elle hoche lentement la tête, comme si elle avait attendu cette question depuis longtemps.\n\n« Oui… » répond-elle. « Si le calice est replacé sur l’autel de la crypte, les morts peuvent être apaisés. Mais ce n’est pas une chose simple à faire. Il y a des forces qui ne veulent pas que cela arrive… et il faudra peut-être affronter ce qui dort sous les pierres.\n\n« Si vous le souhaitez, je peux vous aider à comprendre comment procéder. »\n\nQue souhaitez-vous faire maintenant ?",
+      "turn": 31
+    },
+    {
+      "event": "playerActed",
+      "text": "parler à Berthe Moulard",
+      "turn": 32
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Berthe Moulard s’approche de vous, les yeux encore rouges des larmes qu’elle a laissées tomber. Elle semble soulagée, mais aussi inquiète. « Mon fils est revenu… » murmure-t-elle en le regardant. Puis elle se tourne vers vous, comme si elle avait besoin de votre validation.\n\n« Ce que vous avez fait pour lui… Je ne sais pas comment vous remercier. » dit-elle, la voix tremblante. « Mais je me demande… Qu’est-ce qui s’est passé dans cette crypte ? Et pourquoi les morts sont-ils revenus ? »\n\nVous hésitez un instant avant de répondre. Berthe Moulard a le droit de savoir. Vous lui racontez ce que vous avez vu, ce que vous avez fait… et ce que la vieille Wenna a dit sur le calice d’argent.\n\n« Si c’est vrai… » murmure-t-elle en secouant la tête. « Il faut que ça cesse. »\n\nQue souhaitez-vous faire maintenant ?",
+      "turn": 32
+    },
+    {
+      "event": "playerActed",
+      "text": "aller vers la crypte",
+      "turn": 33
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Vous sortez de l’auberge, le cœur lourd des révélations. La nuit est tombée et les ronces du sentier des Ronces se dressent devant vous comme un mur vivant. Tobie vous suit en silence, visiblement inquiet mais déterminé à voir ce que vous allez faire.\n\nVous marchez lentement, guidés par le souvenir de la crypte et du calice d’argent que vous avez trouvé sur l’autel. Le chemin est glacial, les ombres se sont faites plus épaisses depuis votre retour. Un vent froid souffle entre les arbres, comme si quelque chose attendait dans les ténèbres.\n\nAlors que vous arrivez à la colline du sanctuaire, une lumière faible semble provenir de l’entrée de la crypte. Quelque chose se déplace là-bas…\n\nQue souhaitez-vous faire maintenant ?",
+      "turn": 33
+    },
+    {
+      "event": "actionApplied",
+      "type": "change_location",
+      "note": {
+        "fr": "Lieu : Crypte de Mélisse (ténèbres)",
+        "en": "Location: Crypte de Mélisse (darkness)"
+      },
+      "action": {
+        "type": "change_location",
+        "arguments": {
+          "type": "change_location",
+          "location": "Crypte de Mélisse",
+          "description": "Un passage étroit entre les ronces mène à l’entrée de la crypte, où une lumière faible semble provenir de l’intérieur.",
+          "light": "ténèbres"
+        }
+      },
+      "turn": 33
+    },
+    {
+      "event": "characterCommanded",
+      "command": "equip longbow",
+      "note": {
+        "fr": "Arc long en main (posé au sol, allumé : Torche).",
+        "en": "Longbow in hand (set down on the ground, lit: Torch)."
+      },
+      "turn": 33
+    },
+    {
+      "event": "playerActed",
+      "text": "Je renvoi tobie au village. Hors de question qu'il me suive",
+      "turn": 34
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Vous faites signe à Tobie de revenir en arrière, lui indiquant d’un geste ferme qu’il doit rester au hameau. Il hésite un instant, regardant votre dos avec une expression mélangeant la peur et l’incertitude. Puis, après quelques secondes de réflexion, il obéit sans protester, s’éloignant lentement vers le sentier des Ronces.\n\nVous restez seul face à la crypte, les ombres autour de vous semblant se refermer comme si elles attendaient que vous fassiez votre choix. La lumière faible qui sort de l’entrée vous appelle…\n\nQue souhaitez-vous faire maintenant ?",
+      "turn": 34
+    },
+    {
+      "event": "playerActed",
+      "text": "entrer dans la crypte",
+      "turn": 35
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Vous franchissez l’entrée de la crypte, les ténèbres vous enveloppant aussitôt. Le silence est oppressant, seulement rompu par le bruissement des vêtements et le souffle lent de votre respiration. La lumière faible qui provenait de l’intérieur semble maintenant être une illusion : ici, il n’y a plus rien que les ombres.\n\nVous avancez prudemment, la main sur la garde de votre épée. Les murs sont recouverts d’inscriptions anciennes, gravées dans le granit. Des os brisés et des vêtements en lambeaux jonchent le sol. Et au centre de tout cela, l’autel, vide.\n\nQuelque chose bouge dans les ténèbres…\n\nQue souhaitez-vous faire maintenant ?",
+      "turn": 35
+    },
+    {
+      "event": "playerActed",
+      "text": "inspecter l'autel",
+      "turn": 36
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Vous vous approchez de l’autel, les ombres se refermant autour de vous comme si elles voulaient vous empêcher d’aller plus loin. L’autel est en granit, recouvert d’une fine couche de poussière et de moisissure. Au centre, une cavité circulaire semble attendre un objet… le calice d'argent.\n\nVous posez votre main sur la surface froide de l’autel, sentant une légère vibration sous vos doigts. Une ancienne magie semble encore vivante ici, comme si les morts étaient prêts à se réveiller dès que quelqu’un essaierait de perturber leur sommeil.\n\nVous sortez le calice d'argent de votre sac et le placez lentement dans la cavité. Un souffle froid semble s’échapper des pierres, comme si un voile invisible se levait.\n\nQuelque chose bouge…\n\nQue souhaitez-vous faire maintenant ?",
+      "turn": 36
+    },
+    {
+      "event": "playerActed",
+      "text": "observer les ombres",
+      "turn": 37
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Vous faites lentement le tour de l’autel, observant les ombres qui se déplacent sur les murs comme si elles étaient animées d’une vie propre. Elles semblent suivre votre mouvement, s’étirant et se contractant, comme des spectres en attente. Un souffle froid vous frôle la nuque, mais vous restez immobile, prêt à agir.\n\nVous remarquez alors une silhouette floue se dessiner dans l’angle de la crypte, près d’un pilier. Elle semble attendre, comme si elle savait que vous alliez faire ce geste. L’air autour de vous devient plus lourd, chargé d’une tension palpable.\n\nQue souhaitez-vous faire maintenant ?",
+      "turn": 37
+    },
+    {
+      "event": "playerActed",
+      "text": "attendre que la silhouette agisse",
+      "turn": 38
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "La silhouette floue reste immobile un instant, comme si elle hésitait. Puis, lentement, elle se dresse sur ses pieds, prenant forme dans les ténèbres. C’est une ombre vive, presque palpable, qui semble être née de la crypte elle-même. Elle avance vers vous, silencieuse, comme si elle ne voulait pas effrayer ce qu’elle attendait.\n\nVous restez immobile, observant cette chose étrange qui se rapproche. L’air autour de vous devient plus froid encore, et une sensation de malaise s’insinue dans vos os. La silhouette ne semble pas hostile… mais elle n’est pas non plus inoffensive.\n\nQue souhaitez-vous faire maintenant ?",
+      "turn": 38
+    },
+    {
+      "event": "playerActed",
+      "text": "Je replace le calice d'argent",
+      "turn": 39
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Vous sortez le calice d’argent de votre sac, le tenant dans vos mains comme s’il était un objet sacré. Les ombres autour de vous semblent se figer, comme si elles attendaient ce moment avec une certaine anticipation. Vous le placez lentement sur l’autel, sentant une vibration douce sous vos doigts. La lumière semble reprendre vie, même si elle reste faible.\n\nLa silhouette qui flottait dans les ténèbres se rapproche de vous, mais cette fois, il n’y a plus d’agressivité dans son mouvement. Elle semble regarder le calice comme s’il était un symbole de paix. Puis, lentement, elle disparaît dans la nuit, emportant avec elle l’ombre qui semblait peser sur la crypte.\n\nUn silence s’installe, chargé d’un soulagement presque tangible. Vous avez fait ce qu’il fallait : le calice est à sa place, et les morts peuvent dormir en paix.\n\nQue souhaitez-vous faire maintenant ?",
+      "turn": 39
+    },
+    {
+      "event": "playerActed",
+      "text": "je fouille la crypte voir ce qu'il y a d'autre",
+      "turn": 40
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Vous vous approchez des murs de la crypte, inspectant les gravures anciennes et les os qui jonchent le sol. La lumière faible qui flotte dans l’air semble se concentrer sur certains endroits du sanctuaire, comme si elle voulait vous guider vers quelque chose d’important.\n\nVous trouvez une boîte en bois usé, cachée derrière un pilier. Elle est fermée par un loquet rouillé, mais votre force et votre agilité vous permettent de l’ouvrir avec facilité. À l’intérieur, vous découvrez des reliques anciennes : un petit livre recouvert de poussière, quelques fragments d’une robe déchirée, ainsi qu’un calice en or terni.\n\nLe livre semble être un journal ancien, écrit dans une langue que vous ne connaissez pas. Vous le mettez dans votre sac, sentant qu’il pourrait contenir des informations précieuses sur l’histoire du sanctuaire et de la crypte.\n\nQue souhaitez-vous faire maintenant ?",
+      "turn": 40
+    },
+    {
+      "event": "playerActed",
+      "text": "examiner le calice en or",
+      "turn": 41
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Vous prenez le calice en or dans vos mains, le tournant lentement sous la lumière faible qui flotte dans l’air. Sa surface est polie, mais ternie par le temps. Vous remarquez des gravures délicates sur son rebord — des motifs de blé et d’épis, comme si ce calice avait appartenu à une ancienne cérémonie agricole.\n\nSoudain, un étrange picotement parcourt vos doigts. Une chaleur douce se répand dans votre poing, comme si l’objet était vivant. Vous le lâchez aussitôt, reculant d’un pas. Le calice semble vibrer légèrement sur le sol, comme s’il répondait à une force invisible.\n\nIl est clair que cet objet a un pouvoir, mais vous ne savez pas encore comment l’utiliser. Pourtant, vous sentez qu’il pourrait être important pour comprendre ce qui s’est passé dans la crypte — et peut-être même pour empêcher que cela se reproduise.\n\nQue souhaitez-vous faire maintenant ?",
+      "turn": 41
+    },
+    {
+      "event": "playerActed",
+      "text": "continuer l’exploration",
+      "turn": 42
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Vous traversez la crypte, vos yeux captivés par les ombres qui dansent sur les murs. Vous remarquez un passage secret derrière une énorme statue en granit, dissimulé par des drapés de toiles usées. Votre curiosité vous pousse à y entrer, malgré la sensation d’être surveillé.\n\nL’air est plus froid ici, et l’humidité s’accroche à vos vêtements. Vous découvrez une petite pièce en forme de cercle, avec des inscriptions anciennes gravées sur le sol. Au centre, un coffre en pierre semble être la seule source de lumière dans cette partie de la crypte.\n\nVous vous approchez lentement du coffre et essayez d’ouvrir sa porte, mais elle est verrouillée par une intricate serrure ancienne. Vous sentez que ce coffre pourrait contenir quelque chose d’important… ou dangereux.\n\nQue souhaitez-vous faire maintenant ?",
+      "turn": 42
+    },
+    {
+      "event": "playerActed",
+      "text": "je tente de crocheter la serrure",
+      "turn": 43
+    },
+    {
+      "event": "rollRequested",
+      "type": "request_check",
+      "description": {
+        "fr": "Test de Dextérité (Escamotage), DD 15 — tenter de crocheter la serrure",
+        "en": "Dexterity (Sleight of Hand) check, DC 15 — tenter de crocheter la serrure"
+      },
+      "turn": 43
+    },
+    {
+      "event": "rollResolved",
+      "type": "request_check",
+      "detail": {
+        "fr": "Test de Dextérité (Escamotage) : [4] +5 Dex +2 Maîtrise = 11 contre DD 15 → échec",
+        "en": "Dexterity (Sleight of Hand) check: [4] +5 Dex +2 Proficiency = 11 vs DC 15 → failure"
+      },
+      "success": false,
+      "turn": 43
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Votre tentative échoue, et le crochet se brise dans la serrure. Un grincement aigu retentit, comme si la porte elle-même avait souffert du geste. La lumière faible de la pièce semble s’éteindre un instant, puis reprend vie avec une intensité plus vive.\n\nVous reculez, sentant que quelque chose vient de se réveiller dans cette crypte. Le coffre reste fermé, mais vous avez l’impression qu’il ne veut plus être ouvert… par vous, du moins.\n\nQue souhaitez-vous faire maintenant ?",
+      "turn": 43
+    },
+    {
+      "event": "playerActed",
+      "text": "Je force le coffre au pied de biche",
+      "turn": 44
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Vous sortez un pied-de-biche de votre sac, le brandissant comme une arme. Vous placez la pointe contre la serrure et poussez avec force. Le bois du coffre résiste un instant, puis cède sous l’effort. Un craquement sec résonne dans la pièce, suivit d’un souffle froid qui semble sortir des murs eux-mêmes.\n\nVous ouvrez la porte du coffre avec précaution, découvrant à l’intérieur un objet enveloppé dans une toile ancienne. Vous le retirez lentement et l’ouvrez, révélant un parchemin délavé par le temps, couvert d’une écriture quasiment illisible. À côté de lui, une petite bague en or, gravée d’un symbole que vous ne connaissez pas.\n\nVous sentez une vague de chaleur se diffuser dans la pièce, comme si l’air lui-même était en train de reprendre vie. Vous avez peut-être trouvé quelque chose d’important… ou quelque chose qui ne devait pas être découvert.\n\nQue souhaitez-vous faire maintenant ?",
+      "turn": 44
+    },
+    {
+      "event": "sceneEnded",
+      "number": 4,
+      "title": "Le retour au Gué-aux-Saules",
+      "summary": "Le personnage arrive à l’auberge du Saule Penché, où Berthe Moulard, Tobie et Aldric Fenouil attendent son retour. Il discute avec Aldric, qui révèle que la crypte a été scellée il y a deux générations pour protéger le hameau, mais les morts sont revenus. Le joueur interroge ensuite la vieille Wenna, qui parle du calice d’argent et de son lien avec les morts. Il demande à Berthe Moulard ce qu’elle sait sur la crypte, puis décide d’aller vers celle-ci. Tobie est envoyé au village, et le personnage entre seul dans la crypte, où il place le calice d’argent sur l’autel pour apaiser les morts. Il explore ensuite la crypte, découvre une boîte contenant un calice en or et un livre ancien, puis tente de crocheter une serrure verrouillée, sans succès. Enfin, il force le coffre avec un pied-de-biche, trouvant un parchemin et une bague gravée d’un symbole inconnu.",
+      "turn": 44
+    },
+    {
+      "event": "playerActed",
+      "text": "j'étudie l'anneau, et je le passe à mon doigt",
+      "turn": 45
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Vous examinez l’anneau gravé de symboles anciens, ses bords froids et métalliques se sentant comme un poids sur vos doigts. Lorsque vous le passez à votre doigt, une douleur brève mais aiguë traverse votre main, comme si l’objet refusait d’être porté par quelqu’un de vivant. Un étrange picotement parcourt vos bras, et pour un instant, vous sentez les murmures de la crypte résonner dans votre esprit — des voix lointaines qui parlent une langue que vous ne connaissez pas, mais qui semble familière.",
+      "turn": 45
+    },
+    {
+      "event": "playerActed",
+      "text": "retourner à l’auberge du Saule Penché",
+      "turn": 46
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Vous quittez la crypte, le calice d'argent en main, et vous remontez vers le hameau. Le chemin est serein maintenant que les morts ont été apaisés. Lorsque vous arrivez à l’auberge du Saule Penché, Berthe Moulard vous attend avec impatience au seuil de la porte. Ses yeux pleins de larmes reflètent la joie et le soulagement. À côté d'elle, Tobie se tient droit, les cheveux sales mais le regard brillant. Aldric Fenouil, lui, observe la scène en silence, un sourire discret aux lèvres.",
+      "turn": 46
+    },
+    {
+      "event": "actionApplied",
+      "type": "change_location",
+      "note": {
+        "fr": "Lieu : Auberge du Saule Penché",
+        "en": "Location: Auberge du Saule Penché"
+      },
+      "action": {
+        "type": "change_location",
+        "arguments": {
+          "type": "change_location",
+          "location": "Auberge du Saule Penché",
+          "description": "",
+          "light": "inchangée"
+        }
+      },
+      "turn": 46
+    },
+    {
+      "event": "playerActed",
+      "text": "interroger Tobie sur la crypte",
+      "turn": 47
+    },
+    {
+      "event": "gmNarrated",
+      "narration": "Vous approchez de Tobie, qui vous fixe avec un mélange de curiosité et de peur. « La crypte… il y avait des voix, des ombres, comme si les morts voulaient parler », murmure-t-il en frissonnant. Il baisse les yeux vers le sol, comme s’il redoutait ce que ses propres mots révéleraient. « Et puis… il y a eu un calice, un grand calice d’argent sur l’autel. » Il semble hésiter avant de continuer : « Les gobelins ont dit qu’il fallait le prendre pour fuir… mais je ne sais pas ce que c’était vraiment. »",
+      "turn": 47
     }
   ],
   "pendingRolls": [],
   "encounter": null,
   "adventure": {
     "adventureId": "willowford-shrine",
-    "sceneId": "ruins",
+    "sceneId": "return",
     "visited": [
       "inn",
       "forest",
-      "ruins"
+      "ruins",
+      "return"
     ],
     "used": [
       "fight:forest:0",
@@ -7203,9 +8026,10 @@
   },
   "remaining": [],
   "suggestions": [
-    "Toucher le calice",
-    "Reculer prudemment"
+    "parler à Berthe Moulard",
+    "reposer un instant",
+    "interroger Aldric Fenouil sur la crypte"
   ],
-  "turn": 24,
+  "turn": 47,
   "isStarted": true
 }

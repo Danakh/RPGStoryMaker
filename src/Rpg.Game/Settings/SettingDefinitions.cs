@@ -41,6 +41,35 @@ public sealed record SettingLocation
     public LocalizedText? Secret { get; init; }
     /// <summary>The light there: <c>dim</c> (twilight, a dark night outdoors), <c>darkness</c> (cave, crypt…); bright by default.</summary>
     public World.LightLevel Light { get; init; }
+    /// <summary>Notable items lying there, visible or hidden.</summary>
+    public IReadOnlyList<SettingItem> Items { get; init; } = [];
+}
+
+/// <summary>A notable item lying in a place of a world or in an adventure scene.</summary>
+/// <param name="Id">Unique among the content's items (planned checks reveal hidden items by id).</param>
+/// <param name="Name">What the character gets when taking it (the exact name the GM uses).</param>
+/// <param name="Spot">Where exactly ("in the chest", "behind the altar"); for a hidden item, where searching finds it.</param>
+/// <param name="Hidden">
+/// The GM only knows that something is hidden at <paramref name="Spot"/>: the engine reveals it when the character searches
+/// there, or when a planned check that lists it in <see cref="AdventureCheck.Reveals"/> succeeds (then only that way).
+/// </param>
+public sealed record SettingItem(string Id, LocalizedText Name, LocalizedText? Spot = null, int Quantity = 1, bool Hidden = false)
+{
+    /// <summary>Errors of a list of items (developer-facing, in English); <paramref name="seen"/> collects the ids across lists.</summary>
+    public static void Validate(IEnumerable<SettingItem> items, string where, HashSet<string> seen, List<string> errors)
+    {
+        foreach (var item in items)
+        {
+            if (!SettingIds.IsSlug(item.Id))
+                errors.Add($"{where}: item id \"{item.Id}\" must be a lowercase slug.");
+            else if (!seen.Add(item.Id))
+                errors.Add($"{where}: duplicate item id \"{item.Id}\".");
+            if (item.Quantity is < 1 or > 1000)
+                errors.Add($"{where}: item \"{item.Id}\": quantity {item.Quantity} must be 1 to 1000.");
+            if (item.Hidden && item.Spot is null)
+                errors.Add($"{where}: hidden item \"{item.Id}\" needs a \"spot\" (where searching finds it).");
+        }
+    }
 }
 
 /// <param name="To">Id of the other place.</param>
@@ -278,6 +307,9 @@ public sealed class ResolvedSetting
                     errors.Add($"{where}: link toward unknown place \"{link.To}\".");
             }
         }
+        var items = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var location in Locations)
+            SettingItem.Validate(location.Items, $"{owner}/{location.Id}", items, errors);
         var factions = Factions.Select(f => f.Id).ToHashSet();
         foreach (var npc in Npcs)
         {

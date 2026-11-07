@@ -437,13 +437,19 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                 if (FindCatalogItem(name) is { } item)
                 {
                     Sheet = Sheet with { Inventory = Add(Sheet.Inventory, item.Id, quantity) };
-                    return new GmActionApplied(LocalizedText.Create(l => l.Pick("Objet obtenu : ", "Item gained: ") + Quantity(item.Name[l], quantity)));
+                    return new GmActionApplied(LocalizedText.Create(l => l.Pick("Objet obtenu : ", "Item gained: ") + Quantity(item.Name[l], quantity)))
+                    {
+                        ItemsGained = [new ItemCount(item.Name, quantity)],
+                    };
                 }
                 var stored = Sheet.StoryItems.FirstOrDefault(i => SameName(i.Name, name));
                 var storyItems = Sheet.StoryItems.Where(i => i != stored)
                     .Append(stored is null ? new StoryItem(name, quantity) : stored with { Quantity = stored.Quantity + quantity }).ToList();
                 Sheet = Sheet with { StoryItems = storyItems };
-                return new GmActionApplied(LocalizedText.Create(l => l.Pick("Objet obtenu : ", "Item gained: ") + Quantity(name, quantity)));
+                return new GmActionApplied(LocalizedText.Create(l => l.Pick("Objet obtenu : ", "Item gained: ") + Quantity(name, quantity)))
+                {
+                    ItemsGained = [new ItemCount(LocalizedText.Invariant(name), quantity)],
+                };
             }
 
             case TakeItem:
@@ -968,6 +974,20 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         var items = Sheet.Inventory.Select(e => ItemLabel(e, l))
             .Concat(Sheet.StoryItems.Select(i => Quantity(i.Name, i.Quantity) + (i.Equipped ? l.Pick(" (équipé)", " (equipped)") : ""))).ToList();
         return items.Count == 0 ? l.Pick("aucun", "none") : string.Join(", ", items);
+    }
+
+    public IReadOnlyList<LocalizedText> CarriedItems =>
+        [.. Sheet.Inventory.Select(e => catalog.Items.TryGetValue(e.ItemId, out var item) ? item.Name : LocalizedText.Invariant(e.ItemId)).Distinct(),
+            .. Sheet.StoryItems.Select(i => LocalizedText.Invariant(i.Name))];
+
+    public LocalizedText? CanRelease(string item, int quantity) => Validate(GmAction.Create(TakeItem, new { item, quantity }));
+
+    public LocalizedText Release(string item, int quantity) => Remove(item, quantity);
+
+    public LocalizedText Receive(string item, int quantity)
+    {
+        Apply(GmAction.Create(GiveItem, new { item, quantity }));
+        return FindCatalogItem(item)?.Name ?? LocalizedText.Invariant(item);
     }
 
     /// <summary>Removes items (unequipped stacks first) and returns the item's name.</summary>

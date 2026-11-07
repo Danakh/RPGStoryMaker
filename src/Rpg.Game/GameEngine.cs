@@ -142,6 +142,7 @@ public sealed class GameEngine
             || _decisions.Any(d => GmResponse.ReservedNames.Contains(d.Name)))
             throw new InvalidOperationException($"Duplicate or reserved decision field names in system {rules.SystemId}.");
         _schema = GmResponse.Schema(_actions, decisions: _decisions, suggestions: _options.SuggestActions);
+        FurnishScene(atCurrentPlace: false);
         Perceive();
     }
 
@@ -215,9 +216,18 @@ public sealed class GameEngine
         Session.Suggestions.Clear();
         Log(new PlayerActed(text));
         Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Player, text));
+        // The player acts in the scene: its items are where the character is, if no move put them elsewhere already.
+        FurnishScene(atCurrentPlace: true);
+        var found = Session.World.CurrentLocation is { } here ? ContinuityChecks.Searched(text, here) : [];
+        if (found.Count > 0)
+            Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, Reveal(found, Language.Pick(
+                "En fouillant, le personnage découvre : {0}. Décris cette trouvaille ; il ne l'a pas encore en main (pick_up_item quand le joueur la prend).",
+                "Searching, the character finds: {0}. Describe this find; they do not hold it yet (pick_up_item when the player takes it)."))));
 
         var outputs = new TurnOutputs(Observer);
         await GmStepAsync(outputs, 0, cancellationToken);
+        if (found.Count > 0)
+            outputs.Add(new GameOutput(GameOutputKind.Note, FoundNote(found)));
         await ContinueCampaignAsync(outputs, cancellationToken);
         return Finish(outputs);
     }
@@ -244,6 +254,15 @@ public sealed class GameEngine
             if (Adventure is not null
                 && AdventureActions.PlannedOutcome(Adventure, Session.Adventure!, pending.Action.GetText("reason"), resolution.Success, Language) is { } outcome)
                 reports.Add(outcome);
+            if (Adventure is not null && resolution.Success == true
+                && AdventureActions.Reveals(Adventure, Session.Adventure!, pending.Action.GetText("reason")) is { Count: > 0 } ids
+                && Session.World.Locations.SelectMany(p => p.Items.Where(i => i.Hidden && i.Id is not null && ids.Contains(i.Id)).Select(i => (Place: p, Item: i))).ToList() is { Count: > 0 } revealed)
+            {
+                reports.Add(Reveal(revealed, Language.Pick(
+                    "Le test réussi fait découvrir : {0}. Décris cette trouvaille ; le personnage ne l'a pas encore en main (pick_up_item quand le joueur la prend).",
+                    "The successful check finds: {0}. Describe this find; the character does not hold it yet (pick_up_item when the player takes it).")));
+                outputs.Add(new GameOutput(GameOutputKind.Note, FoundNote(revealed)));
+            }
             Log(new RollResolved(pending.Action.Type, resolution.Detail, resolution.Success));
         }
         Session.PendingRolls.Clear();
@@ -525,10 +544,15 @@ public sealed class GameEngine
                 continue;
 
             var result = WorldActions.Types.Contains(action.Type)
-                ? WorldActions.Apply(action, Session.World, Session.Story.CurrentChapter.Number, Scene.Number)
+                ? WorldActions.Apply(action, Session.World, Session.Story.CurrentChapter.Number, Scene.Number, new ItemHolder(Character, Language))
                 : Character.Apply(action);
+            if (result is GmActionApplied { ItemsGained.Count: > 0 } gained)
+                WorldActions.ItemsGained(Session.World, gained.ItemsGained, Language);
             if (action.Type is WorldActions.ChangeLocation or WorldActions.Travel && result is GmActionApplied)
+            {
                 LightScenePlace();
+                FurnishScene(atCurrentPlace: true);
+            }
             if (action.Type is WorldActions.ChangeLocation or WorldActions.Travel or WorldActions.UpdateLocation)
                 Perceive();
 
@@ -667,6 +691,7 @@ public sealed class GameEngine
         if (!progress.Visited.Contains(next.Id))
             progress.Visited.Add(next.Id);
         Log(new AdventureSceneStarted(next.Id, next.Title));
+        FurnishScene(atCurrentPlace: false);
         outputs.Add(new GameOutput(GameOutputKind.Note, LocalizedText.Create(l => l.Pick($"Aventure : « {next.Title[l]} »", $"Adventure: \"{next.Title[l]}\""))));
 
         var start = AdventureActions.SceneStart(next, Language, applied ?? []);
@@ -823,6 +848,7 @@ public sealed class GameEngine
         Adventure = next.Bind(Session.Setting.Resolve());
         _plannedTypes = PlannedTypes(next);
         GameSession.AddQuest(Session.World, next, Language);
+        FurnishScene(atCurrentPlace: false);
         Session.Remaining.Clear();
         Session.Suggestions.Clear();
         Log(new AdventureStarted(next.Id, next.Title));
@@ -904,6 +930,9 @@ public sealed class GameEngine
                 if (attempt == 1 && errors.Count == 0 && playerInput is not null
                     && Character.MissedIntent(playerInput, DerivedActions(parsed), parsed.Remaining ?? []) is { } missed)
                     errors.Add(missed[Language]);
+                if (attempt == 1 && errors.Count == 0 && playerInput is not null
+                    && ContinuityChecks.Missed(playerInput, parsed, DerivedActions(parsed), Session.World, Character.CarriedItems) is { } forgotten)
+                    errors.Add(forgotten[Language]);
                 if (attempt == 1 && errors.Count == 0 && !narrationOnly && Adventure is not null
                     && !DerivedActions(parsed).Any(a => _plannedTypes.Contains(a.Type))
                     // A scene change asked along with the rolls happens once their result is narrated (PendingScene).
@@ -974,7 +1003,7 @@ public sealed class GameEngine
             LocalizedText? error;
             if (WorldActions.Types.Contains(action.Type))
             {
-                error = WorldActions.Validate(action, world);
+                error = WorldActions.Validate(action, world, Character);
                 if (error is null && action.Type is not (WorldActions.EndScene or WorldActions.EndChapter))
                     WorldActions.Apply(action, world);
             }
@@ -1028,6 +1057,18 @@ public sealed class GameEngine
         return answers;
     }
 
+    /// <summary>
+    /// What may bring back an NPC who is not with the character: the current scene's transcript and the summary of the scene
+    /// before it (the GM continues from it).
+    /// </summary>
+    private List<string> PartyContext()
+    {
+        var context = Scene.Transcript.Select(e => e.Content).ToList();
+        if (Session.Story.CurrentChapter.Scenes.LastOrDefault(s => s != Scene && s.Summary is not null)?.Summary is { } previous)
+            context.Add(previous);
+        return context;
+    }
+
     /// <summary>The answer schema; during an adventure scene with exits, it requires the "scene" field.</summary>
     private LlmJsonSchema CurrentSchema()
     {
@@ -1073,6 +1114,8 @@ public sealed class GameEngine
                 reminder += " " + adventureReminder;
             if (Character.Situation[Language] is { Length: > 0 } situation)
                 reminder += " " + situation;
+            if (GmPrompts.Party(Session.World, Language, PartyContext()) is { Length: > 0 } party)
+                reminder += " " + party;
         }
         messages[^1] = messages[^1] with { Content = messages[^1].Content + "\n\n" + reminder };
         return messages;
@@ -1181,6 +1224,40 @@ public sealed class GameEngine
             return;
         place.Light = light;
         progress.LitScene = progress.SceneId;
+    }
+
+    /// <summary>
+    /// Puts the current adventure scene's items (<see cref="AdventureScene.Items"/>) in its place, once per scene: its world
+    /// place when it has one, else (<paramref name="atCurrentPlace"/>) the place the character reached or is at in the scene.
+    /// </summary>
+    private void FurnishScene(bool atCurrentPlace)
+    {
+        if (Adventure is null || Session.Adventure is not { Completed: false } progress || progress.Furnished.Contains(progress.SceneId)
+            || Adventure.FindScene(progress.SceneId) is not { Items.Count: > 0 } scene)
+            return;
+        var place = scene.Place is { } id ? Session.World.LocationById(id) : null;
+        if (place is null && atCurrentPlace)
+            place = Session.World.CurrentLocation;
+        if (place is null)
+            return;
+        var checkOnly = scene.Checks.SelectMany(c => c.Reveals ?? []).ToHashSet(StringComparer.Ordinal);
+        place.Furnish(scene.Items, Language, checkOnly);
+        progress.Furnished.Add(scene.Id);
+    }
+
+    /// <summary>Makes hidden items found; the text for the GM (<paramref name="format"/> with the items for {0}), logged.</summary>
+    private string Reveal(IReadOnlyList<(Location Place, PlacedItem Item)> found, string format)
+    {
+        foreach (var (place, item) in found)
+            place.Items[place.Items.IndexOf(item)] = item with { Hidden = false, CheckOnly = false };
+        Log(new ItemsFound(FoundNote(found)));
+        return GmPrompts.EngineTag(Language) + " " + string.Format(format, string.Join(", ", found.Select(f => GmPrompts.PlacedItemLabel(f.Item))));
+    }
+
+    private static LocalizedText FoundNote(IReadOnlyList<(Location Place, PlacedItem Item)> found)
+    {
+        var names = string.Join(", ", found.Select(f => GmPrompts.PlacedItemLabel(f.Item)));
+        return new($"Découverte : {names}", $"Found: {names}");
     }
 
     /// <summary>Copies the mutable runtime state (character, dice) back into the session before it is saved.</summary>

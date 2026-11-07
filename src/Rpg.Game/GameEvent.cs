@@ -28,6 +28,7 @@ namespace Rpg.Game;
 [JsonDerivedType(typeof(InputDeferred), "inputDeferred")]
 [JsonDerivedType(typeof(ChoicesMade), "choicesMade")]
 [JsonDerivedType(typeof(CharacterCommanded), "characterCommanded")]
+[JsonDerivedType(typeof(ItemsFound), "itemsFound")]
 public abstract record GameEvent
 {
     /// <summary>Number of player inputs so far (0 for the opening).</summary>
@@ -87,3 +88,6 @@ public sealed record ChoicesMade(IReadOnlyList<IReadOnlyList<string>> Answers, L
 
 /// <summary>A command of the player on their character, without the GM (<see cref="Rules.IPlayerCharacter.Command"/>: equip an item…).</summary>
 public sealed record CharacterCommanded(string Command, LocalizedText Note) : GameEvent;
+
+/// <summary>Hidden items found (searching their spot, or a planned check).</summary>
+public sealed record ItemsFound(LocalizedText Note) : GameEvent;

@@ -81,6 +81,10 @@ public static class AdventureActions
             : l.Pick($"Issue prévue par l'aventure : {outcome[l].TrimEnd('.')}.", $"Outcome planned by the adventure: {outcome[l].TrimEnd('.')}.") + surprise;
     }
 
+    /// <summary>Ids of the hidden items the current scene's planned check named <paramref name="reason"/> finds when it succeeds.</summary>
+    public static IReadOnlyList<string> Reveals(Adventure adventure, AdventureProgress progress, string? reason) =>
+        reason is null || progress.Completed ? [] : FindCheck(adventure, progress, reason)?.Reveals ?? [];
+
     /// <summary>The current scene's planned check whose action is <paramref name="reason"/> (the "reason" of its roll).</summary>
     private static AdventureCheck? FindCheck(Adventure adventure, AdventureProgress progress, string reason) => adventure.FindScene(progress.SceneId)!.Checks
         .FirstOrDefault(c => WorldState.SameName(c.Action.French, reason) || WorldState.SameName(c.Action.English, reason));

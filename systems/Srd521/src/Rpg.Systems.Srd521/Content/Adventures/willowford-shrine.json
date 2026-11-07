@@ -101,8 +101,8 @@
       "goal": { "fr": "Suivre la piste de Tobie à travers le bois jusqu'à la colline.", "en": "Follow Toby's trail through the wood up to the hill." },
       "place": "bramble-path",
       "notes": {
-        "fr": "Un sentier étroit envahi de ronces, sous de vieux chênes, qui grimpe vers la colline du sanctuaire. À mi-chemin, des grains de blé répandus mènent à la fronde de Tobie, abandonnée dans les ronces (give_item « Fronde de Tobie » si le personnage la prend). Puis un loup maigre et affamé surgit sur le sentier, à 9 m, et grogne : il attaque si le personnage ne l'écarte pas. Rien d'autre dans ce bois.",
-        "en": "A narrow path overgrown with brambles, under old oaks, climbing toward the shrine hill. Halfway, spilled wheat grains lead to Toby's sling, dropped in the brambles (give_item \"Toby's Sling\" if the character takes it). Then a lean, hungry wolf appears on the path, 30 feet away, and growls: it attacks unless the character drives it off. Nothing else in this wood."
+        "fr": "Un sentier étroit envahi de ronces, sous de vieux chênes, qui grimpe vers la colline du sanctuaire. À mi-chemin, des grains de blé répandus mènent à la fronde de Tobie, abandonnée dans les ronces (objet de la scène : pick_up_item si le personnage la prend). Puis un loup maigre et affamé surgit sur le sentier, à 9 m, et grogne : il attaque si le personnage ne l'écarte pas. Rien d'autre dans ce bois.",
+        "en": "A narrow path overgrown with brambles, under old oaks, climbing toward the shrine hill. Halfway, spilled wheat grains lead to Toby's sling, dropped in the brambles (an item of the scene: pick_up_item if the character takes it). Then a lean, hungry wolf appears on the path, 30 feet away, and growls: it attacks unless the character drives it off. Nothing else in this wood."
       },
       "checks": [
         { "action": { "fr": "Suivre la piste de Tobie", "en": "Following Toby's trail" }, "check": { "fr": "Survie, DD 12", "en": "Survival, DC 12" },
@@ -131,6 +131,9 @@
           "description": { "fr": "Le loup affamé attaque si on ne l'écarte pas.", "en": "The hungry wolf attacks unless driven off." },
           "foes": [ { "creature": "wolf", "count": 1, "distance": "near" } ]
         }
+      ],
+      "items": [
+        { "id": "toby-sling", "name": { "fr": "Fronde de Tobie", "en": "Toby's Sling" }, "spot": { "fr": "dans les ronces, à mi-chemin", "en": "in the brambles, halfway up" } }
       ],
       "rewards": { "fr": "Loup écarté sans combat : 50 PX (award_xp). Un combat gagné donne déjà ses PX.", "en": "Wolf driven off without a fight: 50 XP (award_xp). A won fight already grants its XP." },
       "exits": [
@@ -210,8 +213,9 @@
           "failure": { "fr": "le zombi attaque (start_combat)", "en": "the zombie attacks (start_combat)" } },
         { "action": { "fr": "Fouiller sous l'autel", "en": "Searching under the altar" }, "check": { "fr": "Investigation, DD 12", "en": "Investigation, DC 12" },
           "roll": { "type": "request_check", "test": "Investigation", "dc": 12, "mode": "normal" },
-          "success": { "fr": "une offrande oubliée : 15 po (give_money)", "en": "a forgotten offering: 15 GP (give_money)" },
-          "failure": { "fr": "rien que de la poussière", "en": "nothing but dust" } }
+          "success": { "fr": "une offrande oubliée : 15 po (give_money), près d'un symbole sacré que le moteur révèle", "en": "a forgotten offering: 15 GP (give_money), next to a holy symbol the engine reveals" },
+          "failure": { "fr": "rien que de la poussière", "en": "nothing but dust" },
+          "reveals": [ "wheat-holy-symbol" ] }
       ],
       "clues": [
         { "fr": "L'autel porte l'inscription : « Que la moisson rende aux morts le repos ». Un creux en forme de calice y est vide.", "en": "The altar bears the inscription: \"May the harvest give the dead their rest\". A chalice-shaped hollow in it is empty." }
@@ -228,9 +232,12 @@
           "foes": [ { "creature": "zombie", "count": 1, "distance": "near" } ]
         }
       ],
+      "items": [
+        { "id": "wheat-holy-symbol", "name": { "fr": "Symbole sacré aux épis", "en": "Wheat Holy Symbol" }, "spot": { "fr": "sous l'autel", "en": "under the altar" }, "hidden": true }
+      ],
       "rewards": {
-        "fr": "Calice replacé sur l'autel : 50 PX (award_xp) et take_item du calice. Une créature évitée ou apaisée sans combat : ses PX avec award_xp (rat géant 25, zombi 50).",
-        "en": "Chalice back on the altar: 50 XP (award_xp) and take_item of the chalice. A creature avoided or appeased without a fight: its XP with award_xp (giant rat 25, zombie 50)."
+        "fr": "Calice replacé sur l'autel : 50 PX (award_xp) et leave_item du calice. Une créature évitée ou apaisée sans combat : ses PX avec award_xp (rat géant 25, zombi 50).",
+        "en": "Chalice back on the altar: 50 XP (award_xp) and leave_item of the chalice. A creature avoided or appeased without a fight: its XP with award_xp (giant rat 25, zombie 50)."
       },
       "exits": [
         { "scene": "return", "when": { "fr": "Le personnage quitte la crypte et redescend vers le hameau.", "en": "The character leaves the crypt and heads back down to the hamlet." } }

@@ -47,7 +47,25 @@ public sealed class FakeRules : IGameRules
 
 public sealed class FakeCharacter(FakeCharacter.State state) : IPlayerCharacter
 {
-    public sealed record State(string Name, int Gold, bool Focused = false);
+    public sealed record State(string Name, int Gold, bool Focused = false, IReadOnlyList<string>? Items = null);
+
+    public IReadOnlyList<LocalizedText> CarriedItems => [.. (Current.Items ?? []).Select(LocalizedText.Invariant)];
+
+    public LocalizedText? CanRelease(string item, int quantity) =>
+        (Current.Items ?? []).Any(i => Rpg.Game.World.WorldState.SameName(i, item)) ? null : new($"pas de {item}", $"no {item}");
+
+    public LocalizedText Release(string item, int quantity)
+    {
+        var owned = Current.Items!.First(i => Rpg.Game.World.WorldState.SameName(i, item));
+        Current = Current with { Items = [.. Current.Items!.Where(i => i != owned)] };
+        return LocalizedText.Invariant(owned);
+    }
+
+    public LocalizedText Receive(string item, int quantity)
+    {
+        Current = Current with { Items = [.. Current.Items ?? [], item] };
+        return LocalizedText.Invariant(item);
+    }
 
     public State Current { get; private set; } = state;
 

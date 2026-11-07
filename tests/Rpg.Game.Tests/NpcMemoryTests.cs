@@ -139,7 +139,7 @@ public class NpcMemoryTests
 
         var prompt = GmPrompts.DescribeWorld(world, Language.French);
 
-        Assert.Contains("- Odile [indifférent, vu à : Moulinet] : La mairesse. Liens : Bastien (son frère). Sait : Ana a vu le voleur. "
+        Assert.Contains("- Odile [indifférent, ici : Moulinet] : La mairesse. Liens : Bastien (son frère). Sait : Ana a vu le voleur. "
             + "A déjà dit au personnage (s'en souvient, ne le contredit pas) : Le pont sera réparé au printemps (scène 2).", prompt);
     }
 

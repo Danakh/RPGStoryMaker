@@ -106,7 +106,10 @@ public sealed class WorldState
         return candidates.Count == 1 ? candidates[0] : null;
     }
 
-    private static IEnumerable<string> NameWords(string name) =>
+    /// <summary>The NPCs with the character (npc_follow): they go where the character goes.</summary>
+    public IEnumerable<Npc> Party => Npcs.Where(n => n.Following && n.Status == NpcStatus.Alive);
+
+    internal static IEnumerable<string> NameWords(string name) =>
         System.Text.RegularExpressions.Regex.Split(name, @"[^\p{L}\p{N}]+").Select(TextKeys.Normalize).Where(w => w.Length > 0);
 
     public Quest? FindQuest(string title) => Quests.FirstOrDefault(q => SameName(q.Title, title));
@@ -178,6 +181,8 @@ public sealed class WorldState
             })],
             Facts = [.. setting.Facts.Select(f => new Fact(f[language]))],
         };
+        foreach (var place in setting.Locations.Where(p => p.Items.Count > 0))
+            world.LocationById(place.Id)!.Furnish(place.Items, language);
         if (setting.Campaign?.Start is { } start && world.LocationById(start) is { } here)
         {
             world.CurrentLocationId = here.Id;
@@ -274,7 +279,44 @@ public sealed class Location
     public bool Destroyed { get; set; }
     /// <summary>The light there now (content, then the GM: change_location, update_location; an adventure scene's own light).</summary>
     public LightLevel Light { get; set; }
+    /// <summary>Items lying there (from the content, or left by the character with leave_item), until taken: shown to the GM.</summary>
+    public List<PlacedItem> Items { get; init; } = [];
+    /// <summary>The content listed the notable items of this place: the GM is told not to invent others.</summary>
+    public bool Furnished { get; set; }
+
+    /// <summary>Puts items of the content here (a place of the world, an adventure scene) in <paramref name="language"/>.</summary>
+    /// <param name="checkOnly">Ids of hidden items only a planned check reveals.</param>
+    public void Furnish(IEnumerable<Settings.SettingItem> items, Language language, IReadOnlySet<string>? checkOnly = null)
+    {
+        foreach (var item in items)
+            Items.Add(new PlacedItem(item.Name[language], item.Quantity, item.Spot?[language], item.Id, item.Hidden, checkOnly?.Contains(item.Id) == true));
+        Furnished = true;
+    }
+
+    /// <summary>
+    /// The item named <paramref name="name"/> left here; else the only one whose name holds every significant word of it
+    /// ("calice" for "Calice d'argent").
+    /// </summary>
+    public PlacedItem? FindItem(string name)
+    {
+        var visible = Items.Where(i => !i.Hidden).ToList();
+        if (visible.FirstOrDefault(i => WorldState.SameName(i.Name, name)) is { } item)
+            return item;
+        var words = WorldState.NameWords(name).Where(w => w.Length >= 3).ToList();
+        if (words.Count == 0)
+            return null;
+        var candidates = visible.Where(i => WorldState.NameWords(i.Name).ToHashSet(StringComparer.Ordinal) is var own && words.All(own.Contains)).Take(2).ToList();
+        return candidates.Count == 1 ? candidates[0] : null;
+    }
 }
+
+/// <summary>An item lying in a place.</summary>
+/// <param name="Name">In the game's language.</param>
+/// <param name="Spot">Where exactly ("sur l'autel"), null when not said.</param>
+/// <param name="Id">Id of the content's item (<see cref="Settings.SettingItem"/>); null for an item left by the character.</param>
+/// <param name="Hidden">Not found yet: the GM only knows something is hidden at <paramref name="Spot"/>.</param>
+/// <param name="CheckOnly">Hidden, and only a planned check reveals it (searching the spot does not).</param>
+public sealed record PlacedItem(string Name, int Quantity = 1, string? Spot = null, string? Id = null, bool Hidden = false, bool CheckOnly = false);
 
 /// <param name="To">Id of the other place.</param>
 /// <param name="Travel">Narrative travel time and means.</param>
@@ -311,8 +353,10 @@ public sealed class Npc
     public required string Name { get; init; }
     public required string Description { get; set; }
     public NpcAttitude Attitude { get; set; } = NpcAttitude.Indifferent;
-    /// <summary>Where the NPC was last seen.</summary>
+    /// <summary>Where the NPC was last seen (for a companion: where the character is).</summary>
     public string? LocationId { get; set; }
+    /// <summary>The NPC goes along with the character (npc_follow), until they leave the party, die or go missing.</summary>
+    public bool Following { get; set; }
     public List<string> Notes { get; init; } = [];
     /// <summary>Id of the NPC in the world or campaign it comes from (<see cref="Settings.SettingNpc"/>); null when created during play.</summary>
     public string? SourceId { get; init; }

@@ -178,6 +178,24 @@ public interface IPlayerCharacter
     LocalizedText? MissedIntent(string playerInput, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining) => null;
 
     /// <summary>
+    /// The items the character carries (equipped or not), for the engine's checks of the GM's answers (an item the player puts
+    /// down without the action that takes it away). Empty by default (a system without inventory).
+    /// </summary>
+    IReadOnlyList<LocalizedText> CarriedItems => [];
+
+    /// <summary>
+    /// Whether the character can hand over <paramref name="quantity"/> <paramref name="item"/> (the generic leave_item action:
+    /// the item stays in the place). Null when it can; by default always (a system without inventory).
+    /// </summary>
+    LocalizedText? CanRelease(string item, int quantity) => null;
+
+    /// <summary>Takes items accepted by <see cref="CanRelease"/> from the character; returns the item's name.</summary>
+    LocalizedText Release(string item, int quantity) => LocalizedText.Invariant(item);
+
+    /// <summary>Gives items to the character (the generic pick_up_item action); returns the item's name.</summary>
+    LocalizedText Receive(string item, int quantity) => LocalizedText.Invariant(item);
+
+    /// <summary>
     /// Choices the character still has to make in play (e.g. new spells after gaining a level), asked like a creation;
     /// null when there is none. Answered through <see cref="ICharacterChoices.Apply"/>, which changes the character.
     /// </summary>
@@ -276,7 +294,17 @@ public abstract record GmActionResult;
 /// <param name="Note">Shown to the player, e.g. "Item gained: Rope". <see cref="LocalizedText.Empty"/> when nothing changed (nothing is shown or reported).</param>
 /// <param name="GmReport">Sent back to the GM; defaults to <paramref name="Note"/>.</param>
 /// <param name="NeedsFollowUp">The GM must react right away (e.g. a feature the engine does not handle yet).</param>
-public sealed record GmActionApplied(LocalizedText Note, LocalizedText? GmReport = null, bool NeedsFollowUp = false) : GmActionResult;
+public sealed record GmActionApplied(LocalizedText Note, LocalizedText? GmReport = null, bool NeedsFollowUp = false) : GmActionResult
+{
+    /// <summary>
+    /// Items the action gave the character (e.g. the SRD's give_item): the engine takes them out of the current place when
+    /// they were left there (<see cref="World.Location.Items"/>), so that an item is never in two places.
+    /// </summary>
+    public IReadOnlyList<ItemCount> ItemsGained { get; init; } = [];
+}
+
+/// <summary>A quantity of an item, named in both languages (story items: the same name).</summary>
+public sealed record ItemCount(LocalizedText Name, int Quantity);
 
 /// <summary>The action needs a roll, which the player confirms before the engine resolves it with <see cref="IPlayerCharacter.Roll"/>.</summary>
 /// <param name="Description">What is rolled, e.g. "Wisdom (Perception) check, DC 15".</param>

@@ -153,6 +153,7 @@ public sealed record Adventure
 
         Duplicates(Scenes.Select(s => s.Id), "scene", errors);
         Duplicates(Npcs.Select(n => n.Id), "NPC", errors);
+        var items = new HashSet<string>(StringComparer.Ordinal);
         foreach (var scene in Scenes)
         {
             var where = $"{Id}/{scene.Id}";
@@ -228,6 +229,14 @@ public sealed record Adventure
             }
             if (scene.Encounters.Any(e => e.Foes.Count == 0))
                 errors.Add($"{where}: an encounter has no foe.");
+            SettingItem.Validate(scene.Items, where, items, errors);
+            foreach (var check in scene.Checks.Where(c => c.Reveals is { Count: > 0 }))
+            {
+                if (check.Roll is null)
+                    errors.Add($"{where}: \"{check.Action.English}\" reveals items but has no roll.");
+                foreach (var id in check.Reveals!.Where(id => !scene.Items.Any(i => i.Id == id && i.Hidden)))
+                    errors.Add($"{where}: \"{check.Action.English}\" reveals \"{id}\", which is not a hidden item of the scene.");
+            }
         }
 
         if (!Scenes.Any(s => s.IsFinal))
@@ -299,6 +308,11 @@ public sealed record AdventureScene
     /// <summary>Clues and secrets the character can discover here.</summary>
     public IReadOnlyList<LocalizedText> Clues { get; init; } = [];
     public IReadOnlyList<AdventureEncounter> Encounters { get; init; } = [];
+    /// <summary>
+    /// Notable items lying where the scene happens, visible or hidden: they are put in the scene's place (its world place, else
+    /// the place the character reaches or is at in the scene) and taken from there.
+    /// </summary>
+    public IReadOnlyList<SettingItem> Items { get; init; } = [];
     /// <summary>Rewards (XP, items, money) the GM grants when the scene's challenges are overcome.</summary>
     public LocalizedText? Rewards { get; init; }
     public IReadOnlyList<AdventureExit> Exits { get; init; } = [];
@@ -325,8 +339,9 @@ public sealed record AdventureScene
 /// up on them), <see cref="Surprised.Character"/> when it fails (missing an ambush). Holds until a fight starts, the scene
 /// changes or another planned check is rolled; the rule system applies it (SRD: Disadvantage on Initiative).
 /// </param>
+/// <param name="Reveals">Ids of hidden items of the scene (<see cref="AdventureScene.Items"/>) the check finds when it succeeds.</param>
 public sealed record AdventureCheck(LocalizedText Action, LocalizedText Check, LocalizedText? Success = null, LocalizedText? Failure = null,
-    JsonElement? Roll = null, string? Distance = null, Surprised? Surprise = null)
+    JsonElement? Roll = null, string? Distance = null, Surprised? Surprise = null, IReadOnlyList<string>? Reveals = null)
 {
     /// <summary>Who is surprised after this check's roll, by its result; null when nobody is.</summary>
     public Surprised? SurpriseAfter(bool success) => Surprise switch
@@ -392,6 +407,8 @@ public sealed class AdventureProgress
     /// there; until then the scene's light holds wherever the character is.
     /// </summary>
     public string? LitScene { get; set; }
+    /// <summary>Scenes whose items (<see cref="AdventureScene.Items"/>) were put in their place: once per scene.</summary>
+    public List<string> Furnished { get; init; } = [];
     public bool Completed { get; set; }
 
     /// <summary>Progress at the start of an adventure: its first scene.</summary>

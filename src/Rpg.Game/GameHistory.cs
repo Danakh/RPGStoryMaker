@@ -47,6 +47,9 @@ public static class GameHistory
                 case CharacterCommanded commanded:
                     outputs.Add(new(GameOutputKind.Note, commanded.Note));
                     break;
+                case ItemsFound found:
+                    outputs.Add(new(GameOutputKind.Note, found.Note));
+                    break;
                 case InputDeferred deferred:
                     outputs.Add(new(GameOutputKind.Note, GameMaster.GmPrompts.Deferred(deferred.Remaining)));
                     break;
