@@ -613,8 +613,12 @@ public sealed class GameEngine
                 LightScenePlace();
                 FurnishScene(atCurrentPlace: true);
             }
-            if (action.Type is WorldActions.ChangeLocation or WorldActions.Travel or WorldActions.UpdateLocation)
-                Perceive();
+            if (action.Type is WorldActions.ChangeLocation or WorldActions.Travel or WorldActions.UpdateLocation
+                && Perceive() is { } notice && notice != LocalizedText.Empty)
+            {
+                answerOutputs.Add(new GameOutput(GameOutputKind.Note, notice));
+                reports.Add(notice[Language]);
+            }
 
             switch (result)
             {
@@ -1325,7 +1329,7 @@ public sealed class GameEngine
             : Session.World.CurrentLocation?.Light ?? LightLevel.Bright;
 
     /// <summary>Tells the character where it is and how lit it is (<see cref="IPlayerCharacter.Perceive"/>).</summary>
-    private void Perceive() => Character.Perceive(new Surroundings(Session.World.CurrentLocationId, CurrentLight));
+    private LocalizedText Perceive() => Character.Perceive(new Surroundings(Session.World.CurrentLocationId, CurrentLight));
 
     /// <summary>
     /// After the character moved during an adventure scene with its own light: the place reached takes it, once per scene
@@ -1391,6 +1395,14 @@ public sealed class GameEngine
     /// <summary>The turn's outcome; shows what the GM left for later in the player's input once the player may act again.</summary>
     private TurnOutcome Finish(TurnOutputs outputs)
     {
+        // The system's suggestions first (lighting a lamp in the dark…), unless the GM already made them.
+        if (AwaitsPlayer)
+        {
+            Perceive();
+            foreach (var suggested in Character.SuggestedInputs.Reverse())
+                if (!Session.Suggestions.Any(s => World.WorldState.SameName(s, suggested[Language])))
+                    Session.Suggestions.Insert(0, suggested[Language]);
+        }
         if (_remainingChanged && AwaitsPlayer && Session.Remaining.Count > 0)
         {
             outputs.Add(new GameOutput(GameOutputKind.Note, GmPrompts.Deferred(Session.Remaining)));

@@ -1,4 +1,7 @@
+using System.Text.Json;
+using Rpg.AI;
 using Rpg.Core.Dice;
+using Rpg.Game;
 using Rpg.Game.Rules;
 using Rpg.Game.World;
 using Rpg.Localization;
@@ -144,25 +147,69 @@ public class LightTests
     }
 
     [Fact]
-    public void ItemsSetDown_AreLeftBehind_WhenTheCharacterGoesElsewhere()
+    public void ItemsSetDown_AreTakenBack_WhenTheCharacterGoesElsewhere()
     {
         var mira = Character(Mira());
         mira.Perceive(new Surroundings("crypt", LightLevel.Darkness));
         mira.Command("équiper torche");
         mira.Command("poser torche");
         Assert.Equal("crypt", mira.Sheet.GroundPlace);
-        Assert.Contains("Posé au sol ici : Torche (allumée).", mira.Describe().French);
+        Assert.Contains("Posé au sol ici : Torche (allumée) (repris en partant ; pour le laisser ici : leave_item).", mira.Describe().French);
         Assert.Contains("il voit normalement", mira.Describe().French);
         Assert.Contains(mira.View().Sections.Single(s => s.Title.French == "Équipement").Entries,
             e => e.Label.French == "Torche" && e.Value.French == "au sol, allumée" && e.Commands.Any(c => c.Command == "pickup torch"));
 
-        mira.Perceive(new Surroundings("crypt", LightLevel.Darkness));
+        Assert.Equal(LocalizedText.Empty, mira.Perceive(new Surroundings("crypt", LightLevel.Darkness)));
         Assert.Single(mira.Sheet.Ground);
 
-        mira.Perceive(new Surroundings("inn", LightLevel.Bright));
+        var notice = mira.Perceive(new Surroundings("inn", LightLevel.Bright));
+        Assert.Equal("En partant, Mira reprend ce qu'il avait posé au sol. Ramassée : Torche en main, allumée.", notice.French);
         Assert.Empty(mira.Sheet.Ground);
         Assert.Null(mira.Sheet.GroundPlace);
-        Assert.Equal(1, Torches(mira.Sheet));
+        Assert.Equal(2, Torches(mira.Sheet));
+        Assert.True(Held(mira.Sheet, "torch"));
+    }
+
+    [Fact]
+    public void ArrivingInADarknessTheCharacterCannotSeeIn_IsNoticed_AndLightingALampSuggested()
+    {
+        var mira = Character(Mira());
+        Assert.Equal(LocalizedText.Empty, mira.Perceive(new Surroundings("inn", LightLevel.Bright)));
+        Assert.Empty(mira.SuggestedInputs);
+
+        var notice = mira.Perceive(new Surroundings("crypt", LightLevel.Darkness));
+        Assert.Equal("Mira ne voit rien ici (Ténèbres, sans lumière ni Vision dans le noir) ; dans son sac : Lampe, Torche.", notice.French);
+        Assert.Equal("I light my lamp.", Assert.Single(mira.SuggestedInputs).English);
+        Assert.Equal(LocalizedText.Empty, mira.Perceive(new Surroundings("crypt", LightLevel.Darkness))); // already there
+
+        mira.Command("équiper lampe");
+        Assert.Empty(mira.SuggestedInputs);
+        mira.Perceive(new Surroundings("inn", LightLevel.Bright));
+        Assert.Equal(LocalizedText.Empty, mira.Perceive(new Surroundings("cellar", LightLevel.Darkness))); // the lamp lights it
+    }
+
+    [Fact]
+    public async Task InAGame_GoingDownIntoTheDark_TheNoticeFollowsTheMove_AndLightingIsTheFirstSuggestion()
+    {
+        var rules = Srd521GameRules.Instance;
+        var session = GameSession.Create("mira", "Mira", rules, rules.CreateCharacter(Mira()), Language.French, 1, "Une chapelle.");
+        var provider = new ScriptedProvider([
+            JsonSerializer.Serialize(new { narration = "La chapelle.", actions = new object[] { new { type = "change_location", location = "La chapelle", description = "En ruine." } } }),
+            JsonSerializer.Serialize(new
+            {
+                narration = "Vous descendez l'escalier.",
+                actions = new object[] { new { type = "change_location", location = "La crypte", description = "Froide.", light = "ténèbres" } },
+                suggestions = new[] { "Écouter" },
+            }),
+        ]);
+        var engine = new GameEngine(session, rules, provider);
+        await engine.StartAsync();
+
+        var outcome = await engine.PlayAsync("Je descends dans la crypte.");
+
+        Assert.Contains(outcome.Outputs, o => o.Text.French.StartsWith("Mira ne voit rien ici", StringComparison.Ordinal));
+        Assert.Equal(["J'allume ma lampe.", "Écouter"], outcome.Suggestions);
+        Assert.Contains("Mira ne voit rien ici", session.Story.CurrentChapter.Scenes[^1].Transcript[^1].Content);
     }
 
     [Fact]

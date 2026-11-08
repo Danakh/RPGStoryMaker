@@ -78,7 +78,11 @@ public sealed class FakeCharacter(FakeCharacter.State state) : IPlayerCharacter
     /// <summary>What the engine last told the character about where it is.</summary>
     public Rpg.Game.World.Surroundings Surroundings { get; private set; } = Rpg.Game.World.Surroundings.Unknown;
 
-    public void Perceive(Rpg.Game.World.Surroundings surroundings) => Surroundings = surroundings;
+    public LocalizedText Perceive(Rpg.Game.World.Surroundings surroundings)
+    {
+        Surroundings = surroundings;
+        return LocalizedText.Empty;
+    }
 
     public LocalizedText Situation => Surroundings.Light == Rpg.Game.World.LightLevel.Darkness
         ? new("Ana ne voit rien.", "Ana sees nothing.") : LocalizedText.Empty;

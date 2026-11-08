@@ -137,11 +137,16 @@ public interface IPlayerCharacter
     /// <summary>
     /// Where the character is and how lit it is, told by the engine whenever it may have changed (loading, after the GM's
     /// actions, before prompts, rolls, commands and encounters). The system decides what the character sees (light sources,
-    /// special senses) and what that changes. Ignored by default.
+    /// special senses) and what that changes. Returns a notice for the player and the GM when the change matters (e.g. "they
+    /// take back the lamp set down", "they see nothing here"), shown when it follows a GM action; empty by default.
     /// </summary>
-    void Perceive(World.Surroundings surroundings)
-    {
-    }
+    LocalizedText Perceive(World.Surroundings surroundings) => LocalizedText.Empty;
+
+    /// <summary>
+    /// Inputs the system suggests to the player now (e.g. "I light my lamp" in a darkness they cannot see in), put before the
+    /// GM's suggestions once the player may act. None by default.
+    /// </summary>
+    IReadOnlyList<LocalizedText> SuggestedInputs => [];
 
     /// <summary>
     /// A short note on the character's situation for the end of the GM conversation (e.g. "they see nothing: darkness"),

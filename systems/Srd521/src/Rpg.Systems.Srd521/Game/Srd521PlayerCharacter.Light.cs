@@ -33,12 +33,16 @@ public sealed partial class Srd521PlayerCharacter
     public LightLevel Ambient => _surroundings.Light;
 
     /// <summary>
-    /// Keeps the place and its light. Items set down stay where they were: when the character is elsewhere, they are left
-    /// behind (removed from the sheet).
+    /// Keeps the place and its light. Items set down at the character's feet (a lamp to free a hand) are taken back when
+    /// they leave: a light source lit in hand (a weapon put away if needed), the rest into the pack — to leave something
+    /// behind on purpose, the GM uses leave_item. Arriving where the character sees nothing is noticed, with the light
+    /// sources in their pack.
     /// </summary>
-    public void Perceive(Surroundings surroundings)
+    public LocalizedText Perceive(Surroundings surroundings)
     {
+        var previous = _surroundings;
         _surroundings = surroundings;
+        LocalizedText? taken = null;
         if (Sheet.Ground.Count == 0)
         {
             if (Sheet.GroundPlace is not null)
@@ -47,8 +51,52 @@ public sealed partial class Srd521PlayerCharacter
         else if (Sheet.GroundPlace is null)
             Sheet = Sheet with { GroundPlace = surroundings.Place };
         else if (Sheet.GroundPlace != surroundings.Place && _fight is null)
-            Sheet = Sheet with { Ground = [], GroundPlace = null };
+            taken = TakeBackGround();
+
+        bool arrived = previous != Surroundings.Unknown && previous != surroundings;
+        var dark = arrived && _fight is null && !Sheet.Dead && Ambient != LightLevel.Bright && SeenAround(Stats()) == LightLevel.Darkness
+            ? DarkNotice() : null;
+        if (taken is null && dark is null)
+            return LocalizedText.Empty;
+        return LocalizedText.Create(l => string.Join(" ", new[] { taken?[l], dark?[l] }.Where(t => t is not null)));
     }
+
+    /// <summary>Takes back everything set down at the character's feet (they are leaving): "En partant, Mira reprend …".</summary>
+    private LocalizedText TakeBackGround()
+    {
+        var notes = new List<LocalizedText>();
+        foreach (var entry in Sheet.Ground.ToList())
+        {
+            var item = catalog.Items.GetValueOrDefault(entry.ItemId);
+            for (int i = 0; i < entry.Quantity; i++)
+            {
+                var (sheet, note) = Equipment.PickUp(Sheet, catalog, entry.ItemId, inHand: i == 0 && Vision.IsLightSource(item));
+                Sheet = sheet;
+                if (i == 0)
+                    notes.Add(note);
+            }
+        }
+        Sheet = Sheet with { Ground = [], GroundPlace = null };
+        return LocalizedText.Create(l => l.Pick($"En partant, {Sheet.Name} reprend ce qu'il avait posé au sol. ", $"Leaving, {Sheet.Name} takes back what they had set down. ")
+            + string.Join(" ", notes.Select(n => n[l])));
+    }
+
+    /// <summary>"Mira ne voit rien ici (Ténèbres) ; dans son sac : Lampe."</summary>
+    private LocalizedText DarkNotice()
+    {
+        var unlit = Vision.UnlitLights(Sheet, catalog);
+        return LocalizedText.Create(l => l.Pick($"{Sheet.Name} ne voit rien ici (Ténèbres, sans lumière ni Vision dans le noir)", $"{Sheet.Name} sees nothing here (Darkness, without light or Darkvision)")
+            + (unlit.Count == 0 ? "." : l.Pick(" ; dans son sac : ", "; in their pack: ") + string.Join(", ", unlit.Select(i => i.Name[l])) + "."));
+    }
+
+    /// <summary>In a darkness the character cannot see in, with a light source in the pack: lighting it.</summary>
+    public IReadOnlyList<LocalizedText> SuggestedInputs =>
+        _fight is null && !Sheet.Dead && Ambient != LightLevel.Bright && SeenAround(Stats()) == LightLevel.Darkness
+        && Vision.UnlitLights(Sheet, catalog) is { Count: > 0 } unlit
+            ? [LocalizedText.Create(l => l.Pick($"J'allume ma {Lower(unlit[0].Name[l])}.", $"I light my {Lower(unlit[0].Name[l])}."))]
+            : [];
+
+    private static string Lower(string name) => name.Length == 0 ? name : char.ToLowerInvariant(name[0]) + name[1..];
 
     /// <summary>How the character sees what is around them (a room, <see cref="Vision.Around"/>): bright, dim, or nothing.</summary>
     private LightLevel SeenAround(CharacterStats stats) =>
@@ -112,7 +160,8 @@ public sealed partial class Srd521PlayerCharacter
 
     /// <summary>Items set down here, for the GM ("Au sol : Torche (allumée).").</summary>
     private string? GroundLine(Language l) => Sheet.Ground.Count == 0 ? null
-        : l.Pick("Posé au sol ici : ", "Set down on the ground here: ") + string.Join(", ", Sheet.Ground.Select(e => GroundLabel(e, l))) + ".";
+        : l.Pick("Posé au sol ici : ", "Set down on the ground here: ") + string.Join(", ", Sheet.Ground.Select(e => GroundLabel(e, l)))
+            + l.Pick(" (repris en partant ; pour le laisser ici : leave_item).", " (taken back when leaving; to leave it here: leave_item).");
 
     private string GroundLabel(InventoryEntry entry, Language l)
     {
