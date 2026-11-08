@@ -172,6 +172,11 @@ public sealed class LlmTraceStore
     }
 
     public void Clear(string systemId, string gameId) => _games.TryRemove(Key(systemId, gameId), out _);
+
+    /// <summary>The last recorded turns of every game, newest first, with their key ("account/system/game").</summary>
+    public IReadOnlyList<(string Key, LlmTraceTurn Turn)> Recent(int count) =>
+        [.. _games.SelectMany(g => { lock (g.Value) return g.Value.Select(t => (g.Key, t)).ToList(); })
+            .OrderByDescending(e => e.t.Id).Take(count)];
 }
 
 /// <summary>Open play pages (connections to the game hub), counted for ORACLE Server.</summary>
@@ -203,5 +208,40 @@ public static class ManagerAccess
         var expected = context.RequestServices.GetRequiredService<Rpg.Server.Data.ServerSettingsService>().ManagementKey();
         return System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
             System.Text.Encoding.UTF8.GetBytes(sent), System.Text.Encoding.UTF8.GetBytes(expected));
+    }
+}
+
+/// <summary>The last errors of the server (model failures, unexpected errors), for ORACLE Server; in memory only.</summary>
+public sealed class RecentErrors
+{
+    public const int Kept = 50;
+    private readonly LinkedList<Contracts.ManagerErrorDto> _errors = new();
+
+    public void Add(int accountId, Exception error)
+    {
+        var message = error switch
+        {
+            LlmException model => model.Text.English,
+            LocalizedException => null, // the player's own mistakes (unknown game, invalid input…)
+            OperationCanceledException => null,
+            _ => $"{error.GetType().Name}: {error.Message}",
+        };
+        if (message is null)
+            return;
+        lock (_errors)
+        {
+            _errors.AddFirst(new Contracts.ManagerErrorDto(DateTimeOffset.UtcNow, accountId, message));
+            while (_errors.Count > Kept)
+                _errors.RemoveLast();
+        }
+    }
+
+    public IReadOnlyList<Contracts.ManagerErrorDto> All
+    {
+        get
+        {
+            lock (_errors)
+                return [.. _errors];
+        }
     }
 }

@@ -19,7 +19,7 @@ Le CLI n'est pas concerné : il garde tous les fournisseurs en local (LM Studio,
 ### À décider plus tard
 
 - **Envoi des invitations** : au départ, ORACLE Server affiche le lien à copier et à envoyer soi-même. Un envoi par e-mail (SMTP configuré dans ORACLE Server) pourra venir ensuite.
-- **Avenir de la page web `/admin`** : la trace des appels au LLM (`ShowLlmTrace`) y reste tant qu'ORACLE Server ne sait pas l'afficher.
+- **Avenir de la page web `/admin`** : ORACLE Server affiche désormais la trace des appels au LLM (S8) ; la page web (machine du serveur seulement) pourra être retirée.
 
 ## Architecture cible
 
@@ -111,11 +111,12 @@ updateLaunch.bat ─ git pull ─▶ oracle-server (même machine) ──publie 
 - [x] En-têtes de sécurité en Production : CSP adaptée à Blazor WebAssembly (`script-src 'self' 'wasm-unsafe-eval'`, plus de script en ligne : `wwwroot/js/rpg.js`), `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Cross-Origin-Opener-Policy`, pas d'en-tête `Server` ; erreurs 500 sans détails (message générique, erreur journalisée). Vérifié dans Chrome sur un serveur publié en Production : aucune violation de CSP, hub connecté
 - [x] Journal des connexions et des erreurs (sans contenu de partie ni secret) : connexions web et pont (refus avec leur motif), comptes créés, ponts connectés / déconnectés, erreurs ; ORACLE Server l'affiche et l'écrit dans `publish\data\logs\server-AAAA-MM-JJ.log`
 
-### S8 — Exploitation
-- [ ] Lancement automatique au démarrage de la machine (ORACLE Server dans la zone de notification, ou service Windows pour `Rpg.Server` piloté par ORACLE Server)
-- [ ] Sauvegarde de la base SQLite et des dossiers de parties (copie datée avant chaque mise à jour, restauration depuis ORACLE Server)
-- [ ] Dans ORACLE Server : ponts connectés, appels en cours, dernières erreurs, trace des appels au LLM (reprise de la page web `/admin`)
-- [ ] Documentation de déploiement (`docs/DEPLOYMENT.md`) : prérequis (.NET 10, git, LM Studio pour Server Test Model), pare-feu, HTTPS, mise à jour, sauvegardes
+### S8 — Exploitation (fait le 2026-11-08)
+- [x] Lancement automatique : ORACLE Server à l'ouverture de la session Windows (case dans l'onglet Serveur → clé « Run » de l'utilisateur, `AutoStart`), démarré réduit (`--minimized`) dans la zone de notification ; il démarre lui-même le serveur. Réduite, la fenêtre se cache dans la zone de notification (menu Afficher / Quitter ; quitter arrête le serveur). Pas de service Windows : la session doit être ouverte (connexion automatique de Windows si besoin)
+- [x] Sauvegardes complètes (`ServerBackups` dans `Rpg.Server.Data`) : archive zip datée avec une copie cohérente de la base et tout le dossier `saves` ; automatique avant chaque mise à jour (nouveau commit publié ; les 10 dernières gardées), à la demande ; **restauration** depuis ORACLE Server (serveur arrêté, état actuel sauvegardé d'abord, base et sauvegardes remplacées, aucun fichier écrit hors du dossier `saves`)
+- [x] Onglet **Activité** d'ORACLE Server : pages de jeu ouvertes, ponts connectés (compte, machine, version, modèles), appels au modèle en cours (`BridgeRegistry.PendingCalls`), dernières erreurs (`RecentErrors` : échecs de modèle et erreurs inattendues, sans les erreurs de saisie des joueurs), **trace des appels au modèle** activée et lue depuis ORACLE Server (`GET|POST /api/manager/trace`, machine du serveur + clé). La page web `/admin` reste disponible sur la machine du serveur
+- [x] Documentation de déploiement : [DEPLOYMENT.md](DEPLOYMENT.md) (prérequis, première installation, pont des joueurs, HTTPS par certificat ou proxy inverse, mises à jour, sauvegardes, exploitation, dépannage)
+- [x] Essai réel : avec des réglages isolés, ORACLE Server a fait la sauvegarde « update », publié et démarré le serveur (20 s), écrit le journal, puis tout arrêté à la fermeture. Tests : `ServerManagementTests` (sauvegarde, restauration, élagage, trace et erreurs lues par ORACLE Server)
 
 ## Risques
 

@@ -121,11 +121,26 @@ public static class Endpoints
             Run(context, () => Results.Ok(host.LlmTrace(system, id, LanguageOf(context)))));
 
         // ORACLE Server: state of the running server (local, with the management key; elsewhere unknown).
-        api.MapGet("/manager/status", (HttpContext context, BridgeRegistry bridges, PlayerConnections players) =>
+        api.MapGet("/manager/status", (HttpContext context, BridgeRegistry bridges, PlayerConnections players, RecentErrors errors, AdminSettingsStore admin) =>
             !ManagerAccess.IsManager(context) ? UnknownRoute(context)
             : Results.Ok(new ManagerStatusDto(players.StartedAt, players.Count,
-                [.. bridges.All.Select(b => new ManagerBridgeDto(b.AccountId, b.MachineName, b.BridgeVersion, b.Modules.Count, b.ConnectedAt))])))
+                [.. bridges.All.Select(b => new ManagerBridgeDto(b.AccountId, b.MachineName, b.BridgeVersion, b.Modules.Count, b.ConnectedAt))],
+                bridges.PendingCalls, errors.All, admin.Current.ShowLlmTrace)))
             .AllowAnonymous();
+        // The record of the model calls (prompts and raw answers), off by default: turned on and read by ORACLE Server.
+        api.MapGet("/manager/trace", (HttpContext context, LlmTraceStore traces) =>
+            !ManagerAccess.IsManager(context) ? UnknownRoute(context)
+            : Results.Ok(traces.Recent(30).Select(e => e.Key.Split('/', 3) is [var account, var system, var game]
+                ? new ManagerTraceDto(int.TryParse(account, out var a) ? a : 0, system, game, e.Turn.ToDto(Language.English))
+                : null).OfType<ManagerTraceDto>().ToList()))
+            .AllowAnonymous();
+        api.MapPost("/manager/trace", (HttpContext context, AdminSettingsDto settings, AdminSettingsStore admin) =>
+        {
+            if (!ManagerAccess.IsManager(context))
+                return UnknownRoute(context);
+            admin.Update(admin.Current with { ShowLlmTrace = settings.ShowLlmTrace });
+            return Results.Ok(admin.Current);
+        }).AllowAnonymous();
 
         // Unknown API routes must not fall through to the SPA's index.html.
         api.Map("{**path}", (HttpContext context) => UnknownRoute(context)).AllowAnonymous();

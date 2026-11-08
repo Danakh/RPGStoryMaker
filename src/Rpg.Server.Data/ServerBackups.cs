@@ -1,0 +1,118 @@
+using System.Globalization;
+using System.IO.Compression;
+
+namespace Rpg.Server.Data;
+
+/// <summary>A backup archive: when, why, its file and size.</summary>
+public sealed record BackupInfo(string Path, DateTime CreatedAt, string Reason, long Size)
+{
+    public string FileName => System.IO.Path.GetFileName(Path);
+}
+
+/// <summary>
+/// Full backups of a server: one dated zip holding a consistent copy of the database (SQLite backup API) and the saves folder
+/// (games, characters, content of every account). Made by ORACLE Server before each update and on demand, restored from it.
+/// Automatic backups beyond <see cref="KeptAutomatic"/> are deleted, oldest first.
+/// </summary>
+public static class ServerBackups
+{
+    public const int KeptAutomatic = 10;
+    private const string DatabaseEntry = "database/oracle.db";
+    private const string SavesPrefix = "saves/";
+
+    /// <summary>"oracle-backup-2026-11-08-093000-update.zip": reason "update" (automatic), "manual", "before-restore"…</summary>
+    public static BackupInfo Create(OracleDatabase database, string savesFolder, string backupFolder, string reason, DateTime? now = null)
+    {
+        Directory.CreateDirectory(backupFolder);
+        var time = now ?? DateTime.Now;
+        var path = Path.Combine(backupFolder, $"oracle-backup-{time.ToString("yyyy-MM-dd-HHmmss", CultureInfo.InvariantCulture)}-{reason}.zip");
+        var temporaryDatabase = Path.Combine(backupFolder, $"oracle-{Guid.NewGuid():N}.db.tmp");
+        try
+        {
+            using var zip = ZipFile.Open(path, ZipArchiveMode.Create);
+            if (File.Exists(database.Path))
+            {
+                var copy = DatabaseMaintenance.Backup(database, time);
+                File.Move(copy, temporaryDatabase);
+                zip.CreateEntryFromFile(temporaryDatabase, DatabaseEntry);
+            }
+            if (Directory.Exists(savesFolder))
+                foreach (var file in Directory.GetFiles(savesFolder, "*", SearchOption.AllDirectories))
+                    zip.CreateEntryFromFile(file, SavesPrefix + Path.GetRelativePath(savesFolder, file).Replace('\\', '/'));
+        }
+        finally
+        {
+            if (File.Exists(temporaryDatabase))
+                File.Delete(temporaryDatabase);
+        }
+        if (reason == "update")
+            Prune(backupFolder);
+        return Read(path)!;
+    }
+
+    public static IReadOnlyList<BackupInfo> List(string backupFolder) => Directory.Exists(backupFolder)
+        ? [.. Directory.GetFiles(backupFolder, "oracle-backup-*.zip").Select(Read).OfType<BackupInfo>().OrderByDescending(b => b.CreatedAt)]
+        : [];
+
+    private static BackupInfo? Read(string path)
+    {
+        // oracle-backup-yyyy-MM-dd-HHmmss-<reason>.zip
+        var name = Path.GetFileNameWithoutExtension(path)["oracle-backup-".Length..];
+        if (name.Length < 18 || !DateTime.TryParseExact(name[..17], "yyyy-MM-dd-HHmmss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time))
+            return null;
+        return new BackupInfo(path, time, name.Length > 18 ? name[18..] : "", new FileInfo(path).Length);
+    }
+
+    private static void Prune(string backupFolder)
+    {
+        foreach (var old in List(backupFolder).Where(b => b.Reason == "update").Skip(KeptAutomatic))
+            File.Delete(old.Path);
+    }
+
+    /// <summary>
+    /// Restores a backup (the server must be stopped): a "before-restore" backup of the current state is made first, then the
+    /// database file and the saves folder are replaced by the archive's. Returns the safety backup.
+    /// </summary>
+    public static BackupInfo Restore(BackupInfo backup, OracleDatabase database, string savesFolder, string backupFolder)
+    {
+        var safety = Create(database, savesFolder, backupFolder, "before-restore");
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        using var zip = ZipFile.OpenRead(backup.Path);
+        if (zip.GetEntry(DatabaseEntry) is { } entry)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(database.Path)!);
+            Retry(() => entry.ExtractToFile(database.Path, overwrite: true));
+        }
+        if (Directory.Exists(savesFolder))
+            Retry(() => Directory.Delete(savesFolder, recursive: true));
+        Directory.CreateDirectory(savesFolder);
+        var root = Path.GetFullPath(savesFolder) + Path.DirectorySeparatorChar;
+        foreach (var file in zip.Entries.Where(e => e.FullName.StartsWith(SavesPrefix, StringComparison.Ordinal) && e.Name.Length > 0))
+        {
+            var target = Path.GetFullPath(Path.Combine(savesFolder, file.FullName[SavesPrefix.Length..]));
+            // Never outside the saves folder, whatever the archive says.
+            if (!target.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+                continue;
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            Retry(() => file.ExtractToFile(target, overwrite: true));
+        }
+        return safety;
+    }
+
+    /// <summary>A file briefly locked (antivirus, indexer, a closing connection): tried again a few times before giving up.</summary>
+    private static void Retry(Action action)
+    {
+        for (int attempt = 1; ; attempt++)
+        {
+            try
+            {
+                action();
+                return;
+            }
+            catch (IOException) when (attempt < 5)
+            {
+                Thread.Sleep(200 * attempt);
+            }
+        }
+    }
+}

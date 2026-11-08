@@ -4,7 +4,7 @@ Jeu de rôle solo dans le navigateur, en français et en anglais, prévu pour pl
 
 *Solo roleplaying game in the browser, in French and English, designed for several rule systems (currently SRD 5.2.1, 5E compatible).*
 
-> En développement — voir [la feuille de route](docs/ROADMAP.md).
+> En développement — voir [la feuille de route](docs/ROADMAP.md). Pour ouvrir un serveur à des joueurs à distance (comptes, pont ORACLE, ORACLE Server) : [guide de déploiement](docs/DEPLOYMENT.md).
 
 ## Démarrer
 

@@ -68,6 +68,12 @@ public sealed class MainWindow : Window
         _timer.Tick += async (_, _) => await PollAsync();
         _timer.Start();
         Closing += async (_, _) => await _server.StopAsync();
+        // Minimized: only the icon in the notification area stays.
+        PropertyChanged += (_, e) =>
+        {
+            if (e.Property == WindowStateProperty && WindowState == WindowState.Minimized)
+                Hide();
+        };
         // Before building the tabs: they show what the database holds (quotas, accounts…).
         CheckDatabase();
         Build();
@@ -91,8 +97,14 @@ public sealed class MainWindow : Window
             Build();
             return;
         }
-        if (await _server.NeedsPublishingAsync() && !await PublishAsync())
-            return;
+        if (await _server.NeedsPublishingAsync())
+        {
+            // An update arrived: a full dated backup first (database and saves), unless nothing was ever published.
+            if (_settings.LastPublishedCommit.Length > 0)
+                Backup("update");
+            if (!await PublishAsync())
+                return;
+        }
         _server.Start();
     }
 
@@ -104,6 +116,7 @@ public sealed class MainWindow : Window
         tabs.Items.Add(new TabItem { Header = T("Base de données", "Database"), Content = Scroll(DatabaseTab()) });
         tabs.Items.Add(new TabItem { Header = T("Comptes", "Accounts"), Content = Scroll(AccountsTab()) });
         tabs.Items.Add(new TabItem { Header = "Server Test Model", Content = Scroll(TestModelTab()) });
+        tabs.Items.Add(new TabItem { Header = T("Activité", "Activity"), Content = Scroll(ActivityTab()) });
         tabs.SelectedIndex = _tab;
         tabs.SelectionChanged += (_, _) => _tab = tabs.SelectedIndex;
 
@@ -125,6 +138,7 @@ public sealed class MainWindow : Window
         dock.Children.Add(tabs);
         Content = dock;
         RefreshServer();
+        RefreshActivity();
         RefreshAccounts();
     }
 
@@ -239,6 +253,18 @@ public sealed class MainWindow : Window
             await Task.CompletedTask;
         })));
 
+        if (AutoStart.IsSupported)
+        {
+            panel.Children.Add(Section(T("Démarrage", "Start-up")));
+            var autoStart = new CheckBox
+            {
+                Content = T("Lancer ORACLE Server à l’ouverture de la session Windows (dans la zone de notification ; il démarre le serveur)",
+                    "Start ORACLE Server when the Windows session opens (in the notification area; it starts the server)"),
+                IsChecked = AutoStart.IsEnabled,
+            };
+            autoStart.IsCheckedChanged += (_, _) => AutoStart.Set(autoStart.IsChecked == true);
+            panel.Children.Add(autoStart);
+        }
         panel.Children.Add(Section(T("Pare-feu", "Firewall")));
         panel.Children.Add(Muted(T("Les joueurs doivent pouvoir joindre le port depuis le réseau. Commande à lancer en administrateur :",
             "Players must be able to reach the port from the network. Command to run as administrator:")));
@@ -292,6 +318,7 @@ public sealed class MainWindow : Window
     {
         _status = DatabaseReady ? await _server.StatusAsync(new ServerSettingsService(Database).ManagementKey()) : null;
         RefreshServer();
+        RefreshActivity();
         RefreshAccounts();
     }
 
@@ -334,6 +361,7 @@ public sealed class MainWindow : Window
         panel.Children.Add(buttons);
         panel.Children.Add(Muted(T("Les copies datées sont rangées dans le dossier « backups » à côté de la base. Le chemin se change dans l’onglet Serveur.",
             "Dated copies go to the \"backups\" folder next to the database. The path is changed in the Server tab.")));
+        panel.Children.Add(BackupsSection());
         return panel;
     }
 
@@ -515,6 +543,184 @@ public sealed class MainWindow : Window
         var bridge = row.Bridge is { } b ? T($" — pont connecté ({b.MachineName}, {b.Modules} modèle(s))", $" — bridge connected ({b.MachineName}, {b.Modules} model(s))") : "";
         return $"{row.Email} — {state}{details}{bridge}";
     }
+
+    // ---- Notification area ----
+
+    public void ShowFromTray()
+    {
+        Show();
+        WindowState = WindowState.Normal;
+        Activate();
+    }
+
+    // ---- Backups ----
+
+    private string BackupFolder => Path.Combine(Path.GetDirectoryName(Path.GetFullPath(_settings.DatabasePath))!, "backups");
+
+    private readonly ListBox _backups = new() { MinHeight = 120 };
+    private IReadOnlyList<BackupInfo> _backupList = [];
+
+    private void Backup(string reason)
+    {
+        try
+        {
+            var backup = ServerBackups.Create(Database, _settings.SavesPath, BackupFolder, reason);
+            AppendLog($"[ORACLE Server] Backup: {backup.Path} ({backup.Size / 1024} KB)");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException)
+        {
+            AppendLog($"[ORACLE Server] Backup failed: {ex.Message}");
+        }
+        RefreshBackups();
+    }
+
+    private void RefreshBackups()
+    {
+        _backupList = ServerBackups.List(BackupFolder);
+        _backups.ItemsSource = _backupList.Select(b => $"{b.CreatedAt:g} — {ReasonName(b.Reason)} — {b.Size / 1024:N0} Ko").ToList();
+    }
+
+    private string ReasonName(string reason) => reason switch
+    {
+        "update" => T("avant une mise à jour", "before an update"),
+        "manual" => T("à la demande", "on demand"),
+        "before-restore" => T("avant une restauration", "before a restore"),
+        _ => reason,
+    };
+
+    private Control BackupsSection()
+    {
+        var panel = new StackPanel { Spacing = 8 };
+        panel.Children.Add(Section(T("Sauvegardes complètes", "Full backups")));
+        panel.Children.Add(Muted(T(
+            $"La base et le dossier des sauvegardes (parties, personnages, contenus de tous les comptes) dans une archive datée. Une est faite avant chaque mise à jour (les {ServerBackups.KeptAutomatic} dernières sont gardées).",
+            $"The database and the saves folder (games, characters, content of every account) in a dated archive. One is made before each update (the last {ServerBackups.KeptAutomatic} are kept).")));
+        RefreshBackups();
+        panel.Children.Add(_backups);
+        panel.Children.Add(Row(
+            Button(T("Sauvegarder maintenant", "Back up now"), () =>
+            {
+                Backup("manual");
+                return Task.CompletedTask;
+            }),
+            Button(T("Restaurer la sauvegarde choisie…", "Restore the chosen backup…"), RestoreAsync)));
+        return panel;
+    }
+
+    private async Task RestoreAsync()
+    {
+        int index = _backups.SelectedIndex;
+        if (index < 0 || index >= _backupList.Count)
+            return;
+        var backup = _backupList[index];
+        var confirm = new ConfirmWindow(T("Restaurer une sauvegarde", "Restore a backup"),
+            T($"Remplacer la base et toutes les sauvegardes des joueurs par celles du {backup.CreatedAt:g} ? Le serveur est arrêté pendant la restauration ; l’état actuel est d’abord sauvegardé.",
+                $"Replace the database and every player's saves with those of {backup.CreatedAt:g}? The server is stopped during the restore; the current state is backed up first."),
+            T("Restaurer", "Restore"), T("Annuler", "Cancel")) { Icon = Icon };
+        if (!await confirm.ShowDialog<bool>(this))
+            return;
+        bool wasRunning = _server.IsRunning;
+        await _server.StopAsync();
+        try
+        {
+            var safety = ServerBackups.Restore(backup, Database, _settings.SavesPath, BackupFolder);
+            AppendLog($"[ORACLE Server] Restored {backup.FileName} (current state saved first: {safety.FileName}).");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or Microsoft.Data.Sqlite.SqliteException)
+        {
+            AppendLog($"[ORACLE Server] Restore failed: {ex.Message}");
+        }
+        Build();
+        if (wasRunning && DatabaseReady)
+            _server.Start();
+    }
+
+    // ---- Activity ----
+
+    private readonly TextBlock _activity = new() { TextWrapping = TextWrapping.Wrap };
+    private readonly TextBox _trace = new() { IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, FontFamily = new FontFamily("Consolas, Menlo, monospace"), FontSize = 12, MinHeight = 300 };
+    private readonly CheckBox _traceOn = new();
+
+    private Control ActivityTab()
+    {
+        var panel = new StackPanel { Spacing = 8 };
+        panel.Children.Add(_activity);
+        panel.Children.Add(Section(T("Trace des appels au modèle", "Model call trace")));
+        panel.Children.Add(Muted(T("Enregistre les prompts et les réponses brutes des 100 derniers tours de chaque partie, en mémoire seulement. À n’activer que pour un diagnostic : les prompts contiennent les parties des joueurs.",
+            "Records the prompts and raw answers of each game's last 100 turns, in memory only. Turn it on only to diagnose: prompts hold the players' games.")));
+        _traceOn.Content = T("Enregistrer les appels", "Record the calls");
+        _traceOn.IsChecked = _status?.ShowLlmTrace == true;
+        _traceOn.IsCheckedChanged += async (_, _) =>
+        {
+            if (DatabaseReady && !await _server.SetTraceAsync(new ServerSettingsService(Database).ManagementKey(), _traceOn.IsChecked == true))
+                AppendLog(T("[ORACLE Server] Le serveur ne répond pas : trace non modifiée.", "[ORACLE Server] The server does not answer: trace unchanged."));
+        };
+        panel.Children.Add(Row(_traceOn, Button(T("Afficher les derniers appels", "Show the last calls"), ShowTraceAsync)));
+        panel.Children.Add(_trace);
+        RefreshActivity();
+        return panel;
+    }
+
+    private void RefreshActivity()
+    {
+        if (_status is not { } status)
+        {
+            _activity.Text = _server.IsRunning ? T("En attente de l’état du serveur…", "Waiting for the server's state…") : T("Le serveur est arrêté.", "The server is stopped.");
+            return;
+        }
+        var emails = DatabaseReady ? Accounts().Accounts().ToDictionary(a => a.Id, a => a.Email) : [];
+        string Who(int id) => emails.GetValueOrDefault(id) ?? (id == 0 ? "—" : $"#{id}");
+        var lines = new List<string>
+        {
+            T($"En marche depuis {status.StartedAt.ToLocalTime():g} — {status.Players} page(s) de jeu ouverte(s) — {status.PendingCalls} appel(s) au modèle en cours",
+                $"Running since {status.StartedAt.ToLocalTime():g} — {status.Players} play page(s) open — {status.PendingCalls} model call(s) in progress"),
+            "",
+            T($"Ponts connectés ({status.Bridges.Count}) :", $"Connected bridges ({status.Bridges.Count}):"),
+        };
+        lines.AddRange(status.Bridges.Select(b => $"  {Who(b.AccountId)} — {b.MachineName}, {T("pont", "bridge")} {b.BridgeVersion}, {b.Modules} {T("modèle(s)", "model(s)")}, {T("depuis", "since")} {b.ConnectedAt.ToLocalTime():t}"));
+        lines.Add("");
+        lines.Add(T("Dernières erreurs :", "Last errors:"));
+        var errors = status.RecentErrors ?? [];
+        lines.AddRange(errors.Count == 0 ? [T("  aucune", "  none")] : errors.Take(20).Select(e => $"  {e.Time.ToLocalTime():g} — {Who(e.AccountId)} — {e.Message}"));
+        _activity.Text = string.Join(Environment.NewLine, lines);
+    }
+
+    private async Task ShowTraceAsync()
+    {
+        if (!DatabaseReady || await _server.TraceAsync(new ServerSettingsService(Database).ManagementKey()) is not { } turns)
+        {
+            _trace.Text = T("Le serveur ne répond pas.", "The server does not answer.");
+            return;
+        }
+        if (turns.Count == 0)
+        {
+            _trace.Text = T("Aucun appel enregistré (la trace est-elle activée ?).", "No call recorded (is the trace on?).");
+            return;
+        }
+        var emails = Accounts().Accounts().ToDictionary(a => a.Id, a => a.Email);
+        var text = new System.Text.StringBuilder();
+        foreach (var entry in turns)
+        {
+            var turn = entry.Turn;
+            text.AppendLine($"=== {turn.Time.ToLocalTime():g} — {emails.GetValueOrDefault(entry.AccountId, $"#{entry.AccountId}")} — {entry.Game} — {turn.Kind}{(turn.Input is { } input ? $" : {input}" : "")}");
+            if (turn.Error is { } turnError)
+                text.AppendLine($"!!! {turnError}");
+            foreach (var call in turn.Calls)
+            {
+                text.AppendLine($"--- {call.Source}{(call.Correction ? " (correction)" : "")}{(call.Schema is { } schema ? $" [{schema}]" : "")} — {call.Seconds} s");
+                foreach (var message in call.Messages)
+                    text.AppendLine($"[{message.Role}] {Shorten(message.Content)}");
+                if (call.Response is { } response)
+                    text.AppendLine($"[answer] {Shorten(response)}");
+                if (call.Error is { } callError)
+                    text.AppendLine($"[error] {callError}");
+            }
+            text.AppendLine();
+        }
+        _trace.Text = text.ToString();
+    }
+
+    private static string Shorten(string text) => text.Length > 4000 ? text[..4000] + " […]" : text;
 
     // ---- Server Test Model ----
 

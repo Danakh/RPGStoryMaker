@@ -22,6 +22,9 @@ public sealed class BridgeRegistry
     private readonly ConcurrentDictionary<int, ConnectedBridge> _bridges = new();
     private readonly ConcurrentDictionary<string, PendingCall> _calls = new();
 
+    /// <summary>Model calls sent to bridges and not answered yet.</summary>
+    public int PendingCalls => _calls.Count;
+
     /// <summary>A bridge connected, disconnected or changed its modules (argument: the account).</summary>
     public event Action<int>? Changed;
 

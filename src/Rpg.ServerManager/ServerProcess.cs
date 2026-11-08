@@ -190,6 +190,47 @@ public sealed class ServerProcess(ManagerSettings settings, Rpg.Desktop.SecretPr
         }
     }
 
+    /// <summary>The last recorded model calls (while the trace is on), newest first; null when the server does not answer.</summary>
+    public async Task<IReadOnlyList<ManagerTraceDto>?> TraceAsync(string managementKey)
+    {
+        if (!IsRunning)
+            return null;
+        try
+        {
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+            using var request = new HttpRequestMessage(HttpMethod.Get, $"http://127.0.0.1:{settings.Port}/api/manager/trace");
+            request.Headers.Add("X-Oracle-Manager", managementKey);
+            using var response = await http.SendAsync(request);
+            return response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<List<ManagerTraceDto>>() : null;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Turns the record of the model calls on or off; false when the server does not answer.</summary>
+    public async Task<bool> SetTraceAsync(string managementKey, bool on)
+    {
+        if (!IsRunning)
+            return false;
+        try
+        {
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+            using var request = new HttpRequestMessage(HttpMethod.Post, $"http://127.0.0.1:{settings.Port}/api/manager/trace")
+            {
+                Content = JsonContent.Create(new AdminSettingsDto(on)),
+            };
+            request.Headers.Add("X-Oracle-Manager", managementKey);
+            using var response = await http.SendAsync(request);
+            return response.IsSuccessStatusCode;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>The Windows firewall rule letting players reach the port (to run as administrator).</summary>
     public static string FirewallCommand(int port) =>
         $"netsh advfirewall firewall add rule name=\"ORACLE (TCP {port})\" dir=in action=allow protocol=TCP localport={port}";
@@ -225,6 +266,9 @@ public sealed class ServerProcess(ManagerSettings settings, Rpg.Desktop.SecretPr
             RedirectStandardError = true,
             CreateNoWindow = true,
         };
+        // English messages from dotnet and git: no accented characters to garble through the console code page.
+        start.Environment["DOTNET_CLI_UI_LANGUAGE"] = "en";
+        start.Environment["LANG"] = "en_US.UTF-8";
         foreach (var argument in arguments)
             start.ArgumentList.Add(argument);
         try

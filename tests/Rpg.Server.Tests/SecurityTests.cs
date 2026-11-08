@@ -58,7 +58,7 @@ public sealed class SecurityTests : IDisposable
         "/api/health", "/api/systems", "/api/auth/session", "/api/auth/sign-in", "/api/auth/sign-out", "/api/auth/invitation",
         "/api/auth/invitation/accept", "/api/auth/bridge-token", "/api/bridge/version",
         // Filtered themselves: the server's machine only (else 404), plus an account (admin) or the management key (manager).
-        "/api/admin/settings", "/api/admin/systems/{system}/games/{id}/llm-trace", "/api/manager/status",
+        "/api/admin/settings", "/api/admin/systems/{system}/games/{id}/llm-trace", "/api/manager/status", "/api/manager/trace",
         // Unknown API routes: 404.
         "/api/{**path}",
     ];

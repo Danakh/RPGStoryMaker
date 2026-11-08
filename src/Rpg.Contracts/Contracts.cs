@@ -398,7 +398,14 @@ public sealed record BridgeServerInfoDto(int ProtocolVersion, int MinimumProtoco
 public sealed record ManagerBridgeDto(int AccountId, string MachineName, string BridgeVersion, int Modules, DateTimeOffset ConnectedAt);
 
 /// <param name="Players">Browser connections to the game hub (open play pages).</param>
-public sealed record ManagerStatusDto(DateTimeOffset StartedAt, int Players, IReadOnlyList<ManagerBridgeDto> Bridges);
+public sealed record ManagerStatusDto(DateTimeOffset StartedAt, int Players, IReadOnlyList<ManagerBridgeDto> Bridges,
+    int PendingCalls = 0, IReadOnlyList<ManagerErrorDto>? RecentErrors = null, bool ShowLlmTrace = false);
+
+/// <summary>A recent error of the server: when, for which account (0 = none), what (in English, without game content).</summary>
+public sealed record ManagerErrorDto(DateTimeOffset Time, int AccountId, string Message);
+
+/// <summary>A recorded turn of a game for ORACLE Server's trace (<c>GET /api/manager/trace</c>, while the trace is on).</summary>
+public sealed record ManagerTraceDto(int AccountId, string System, string Game, LlmTraceTurnDto Turn);
 
 // ---- The player's models (web page Tools) ----
 

@@ -25,6 +25,7 @@ builder.Services.AddAccounts();
 // Administration (only from the server's machine): settings, and the record of the model calls when it is on.
 builder.Services.AddSingleton<AdminSettingsStore>();
 builder.Services.AddSingleton<LlmTraceStore>();
+builder.Services.AddSingleton<RecentErrors>();
 
 // Rule systems available in this build. Adding a system = referencing its project and registering it here.
 var systems = new RuleSystemRegistry().Register(Srd521System.Instance);

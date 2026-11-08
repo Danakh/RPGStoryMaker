@@ -159,4 +159,67 @@ public sealed class ServerManagementTests : IDisposable
         remoteRequest.Headers.Add(ManagerAccess.Header, key);
         Assert.Equal(HttpStatusCode.NotFound, (await remote.SendAsync(remoteRequest)).StatusCode);
     }
+
+    [Fact]
+    public void FullBackups_HoldTheDatabaseAndTheSaves_AndAreRestored()
+    {
+        var saves = Path.Combine(_saves, "saves-backup");
+        var game = Path.Combine(saves, System, "accounts", "1", "games", "pont.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(game)!);
+        File.WriteAllText(game, "{ \"avant\": true }");
+        var folder = Path.Combine(_saves, "backups");
+
+        var backup = ServerBackups.Create(_database, saves, folder, "manual", new DateTime(2026, 11, 8, 10, 0, 0));
+        Assert.Equal(("manual", new DateTime(2026, 11, 8, 10, 0, 0)), (backup.Reason, backup.CreatedAt));
+
+        // Things change after the backup…
+        File.WriteAllText(game, "{ \"après\": true }");
+        File.WriteAllText(Path.Combine(saves, "nouveau.json"), "{}");
+        _accounts.Invite("apres@example.com");
+
+        var safety = ServerBackups.Restore(backup, _database, saves, folder);
+        Assert.Equal("before-restore", safety.Reason);
+        Assert.Contains("avant", File.ReadAllText(game));
+        Assert.False(File.Exists(Path.Combine(saves, "nouveau.json")));
+        Assert.DoesNotContain(new AccountService(_database).Invitations(), i => i.Email == "apres@example.com");
+        Assert.Equal(2, ServerBackups.List(folder).Count);
+
+        // Automatic backups: only the last ones are kept.
+        for (int i = 0; i < ServerBackups.KeptAutomatic + 2; i++)
+            ServerBackups.Create(_database, saves, folder, "update", new DateTime(2026, 11, 9, 0, 0, i));
+        Assert.Equal(ServerBackups.KeptAutomatic, ServerBackups.List(folder).Count(b => b.Reason == "update"));
+    }
+
+    [Fact]
+    public async Task OracleServer_ReadsTheActivity_AndTurnsTheTraceOn()
+    {
+        var key = new ServerSettingsService(_database).ManagementKey();
+        using var local = _factory.CreateClient();
+        HttpRequestMessage Request(HttpMethod method, string url, object? body = null)
+        {
+            var request = new HttpRequestMessage(method, url) { Content = body is null ? null : JsonContent.Create(body) };
+            request.Headers.Add(ManagerAccess.Header, key);
+            return request;
+        }
+
+        Assert.Equal(HttpStatusCode.NotFound, (await local.GetAsync("api/manager/trace")).StatusCode);
+        Assert.True((await (await local.SendAsync(Request(HttpMethod.Post, "api/manager/trace", new AdminSettingsDto(true)))).Content.ReadFromJsonAsync<AdminSettingsDto>())!.ShowLlmTrace);
+
+        // A turn whose model fails: recorded in the trace and among the recent errors.
+        var accountId = _accounts.FindByEmail(TestAccounts.Email)!.Id;
+        AccountIsolationTests.SaveThorin(AccountSaves.Directory(_saves, System, accountId));
+        _accounts.SetModelChoice(accountId, "gm", ModelChoice.ServerTestModule);
+        using var player = _factory.CreateClient();
+        await TestAccounts.SignInAsync(player);
+        var game = (await (await player.PostAsJsonAsync($"api/systems/{System}/games", new NewGameRequest("thorin"))).Content.ReadFromJsonAsync<GameStateDto>())!;
+        Assert.Equal(HttpStatusCode.BadGateway, (await player.PostAsync($"api/systems/{System}/games/{game.Id}/start", null)).StatusCode);
+
+        var trace = (await (await local.SendAsync(Request(HttpMethod.Get, "api/manager/trace"))).Content.ReadFromJsonAsync<List<ManagerTraceDto>>())!;
+        var turn = Assert.Single(trace);
+        Assert.Equal((accountId, System, game.Id, "start"), (turn.AccountId, turn.System, turn.Game, turn.Turn.Kind));
+        Assert.NotNull(turn.Turn.Error);
+        var status = (await (await local.SendAsync(Request(HttpMethod.Get, "api/manager/status"))).Content.ReadFromJsonAsync<ManagerStatusDto>())!;
+        Assert.True(status.ShowLlmTrace);
+        Assert.Equal(accountId, Assert.Single(status.RecentErrors!).AccountId);
+    }
 }

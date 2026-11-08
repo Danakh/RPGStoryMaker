@@ -17,7 +17,7 @@ namespace Rpg.Server;
 /// "&lt;saves&gt;/&lt;system id&gt;/accounts/&lt;account id&gt;/" (<see cref="AccountSaves"/>), so another account's game is simply unknown.
 /// </summary>
 public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterModels models, IConfiguration configuration,
-    AdminSettingsStore admin, LlmTraceStore traces, int accountId, Func<AccountQuotas>? quotas = null)
+    AdminSettingsStore admin, LlmTraceStore traces, int accountId, Func<AccountQuotas>? quotas = null, RecentErrors? errors = null)
 {
     /// <summary>One lock per game file, shared by every instance (one per request).</summary>
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> Locks = new();
@@ -340,9 +340,11 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
         {
             return await action(Engine(games.Find(id), gameRules, trace), games);
         }
-        catch (Exception ex) when (trace is not null)
+        catch (Exception ex)
         {
-            trace.Error = ex;
+            errors?.Add(AccountId, ex);
+            if (trace is not null)
+                trace.Error = ex;
             throw;
         }
         finally
@@ -439,7 +441,7 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
 
 /// <summary>Creates the <see cref="GameHost"/> of an account (registered scoped for the signed-in account of a request).</summary>
 public sealed class GameHostFactory(IEnumerable<IGameRules> rules, IAccountModels models, IConfiguration configuration, ServerSettingsService serverSettings,
-    AdminSettingsStore admin, LlmTraceStore traces)
+    AdminSettingsStore admin, LlmTraceStore traces, RecentErrors errors)
 {
-    public GameHost For(int accountId) => new(rules, models.For(accountId), configuration, admin, traces, accountId, serverSettings.Quotas);
+    public GameHost For(int accountId) => new(rules, models.For(accountId), configuration, admin, traces, accountId, serverSettings.Quotas, errors);
 }

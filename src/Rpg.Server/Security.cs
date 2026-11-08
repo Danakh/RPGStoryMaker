@@ -94,6 +94,8 @@ public static class Security
             {
                 var error = context.Features.Get<IExceptionHandlerFeature>()?.Error;
                 app.Logger.LogError(error, "Unhandled error on {Method} {Path}", context.Request.Method, context.Request.Path);
+                if (error is not null)
+                    context.RequestServices.GetService<RecentErrors>()?.Add(Accounts.AccountIdOf(context.User) ?? 0, error);
                 context.Response.StatusCode = StatusCodes.Status500InternalServerError;
                 await context.Response.WriteAsJsonAsync(new ErrorResponse(Endpoints.LanguageOf(context).Pick(
                     "Erreur interne du serveur.", "Internal server error.")));
