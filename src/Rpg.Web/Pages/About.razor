@@ -106,53 +106,55 @@
         @if (Fr)
         {
             <p>
-                ORACLE ne fournit pas de modèle de langage : c’est à vous de lui en indiquer un, dans les
-                <a href="tools">Outils</a>. Deux possibilités :
+                ORACLE ne fournit pas de modèle de langage : vous prêtez le vôtre à votre compte grâce au <strong>pont ORACLE</strong>,
+                une petite application à lancer sur votre ordinateur (à télécharger dans les <a href="tools">Outils</a>). Vos clés d’API
+                et vos adresses locales restent chez vous ; le pont se connecte au serveur et répond à sa place.
             </p>
             <h3>Un modèle local, par exemple avec LM Studio</h3>
             <p>Gratuit et privé : tout reste sur votre ordinateur, mais il faut une carte graphique correcte.</p>
             <ol>
                 <li>Installez <a href="https://lmstudio.ai" target="_blank" rel="noopener">LM Studio</a> et téléchargez-y un modèle (par exemple <code>qwen3-14b</code>).</li>
                 <li>Démarrez son serveur local (onglet Développeur, ou <code>lms server start</code>) et chargez le modèle.</li>
-                <li>Dans les <a href="tools">Outils</a>, choisissez le préréglage <strong>LM Studio</strong> (adresse <code>http://127.0.0.1:1234/v1</code>), puis le modèle, et testez la connexion.</li>
+                <li>Dans le pont, cliquez « Détecter » (ou ajoutez un modèle <strong>LM Studio</strong>) puis « Tester ».</li>
             </ol>
             <p class="muted">Ollama, llama.cpp ou tout serveur compatible OpenAI fonctionnent de la même façon.</p>
             <h3>Un modèle en ligne, par exemple Claude</h3>
             <p>Aucun matériel particulier, et des modèles plus puissants : la qualité de la narration s’en ressent.</p>
             <ul>
-                <li><strong>Anthropic (API)</strong> : créez une clé sur la <a href="https://console.anthropic.com" target="_blank" rel="noopener">console Anthropic</a> (facturation à l’usage) et collez-la dans les Outils.</li>
-                <li><strong>Claude Code</strong> : si vous avez un abonnement Claude, installez Claude Code et connectez-vous ; ORACLE l’utilise directement, sans clé.</li>
+                <li><strong>Anthropic (API)</strong> : créez une clé sur la <a href="https://console.anthropic.com" target="_blank" rel="noopener">console Anthropic</a> (facturation à l’usage) et collez-la dans le pont.</li>
+                <li><strong>Claude Code</strong> : si vous avez un abonnement Claude, installez Claude Code et connectez-vous ; le pont l’utilise directement, sans clé.</li>
             </ul>
-            <p class="muted">Les autres services compatibles OpenAI (OpenAI, OpenRouter…) s’utilisent avec leur adresse et leur clé.</p>
+            <p class="muted">Les autres services compatibles OpenAI (OpenAI, OpenRouter…) s’utilisent avec leur adresse et leur clé. Le serveur peut aussi proposer un modèle à tous (« Server Test Model »).</p>
         }
         else
         {
             <p>
-                ORACLE does not ship a language model: you tell it which one to use, in the
-                <a href="tools">Tools</a>. Two options:
+                ORACLE does not ship a language model: you lend yours to your account with the <strong>ORACLE bridge</strong>, a small
+                application to run on your computer (download it in the <a href="tools">Tools</a>). Your API keys and local addresses
+                stay with you; the bridge connects to the server and answers for it.
             </p>
             <h3>A local model, for example with LM Studio</h3>
             <p>Free and private: everything stays on your computer, but it needs a decent graphics card.</p>
             <ol>
                 <li>Install <a href="https://lmstudio.ai" target="_blank" rel="noopener">LM Studio</a> and download a model in it (for example <code>qwen3-14b</code>).</li>
                 <li>Start its local server (Developer tab, or <code>lms server start</code>) and load the model.</li>
-                <li>In the <a href="tools">Tools</a>, pick the <strong>LM Studio</strong> preset (address <code>http://127.0.0.1:1234/v1</code>), then the model, and test the connection.</li>
+                <li>In the bridge, click "Detect" (or add an <strong>LM Studio</strong> model), then "Test".</li>
             </ol>
             <p class="muted">Ollama, llama.cpp or any OpenAI-compatible server work the same way.</p>
             <h3>An online model, for example Claude</h3>
             <p>No special hardware, and stronger models: the storytelling shows it.</p>
             <ul>
-                <li><strong>Anthropic (API)</strong>: create a key in the <a href="https://console.anthropic.com" target="_blank" rel="noopener">Anthropic console</a> (pay as you go) and paste it in the Tools.</li>
-                <li><strong>Claude Code</strong>: if you have a Claude subscription, install Claude Code and log in; ORACLE uses it directly, no key needed.</li>
+                <li><strong>Anthropic (API)</strong>: create a key in the <a href="https://console.anthropic.com" target="_blank" rel="noopener">Anthropic console</a> (pay as you go) and paste it in the bridge.</li>
+                <li><strong>Claude Code</strong>: if you have a Claude subscription, install Claude Code and log in; the bridge uses it directly, no key needed.</li>
             </ul>
-            <p class="muted">Other OpenAI-compatible services (OpenAI, OpenRouter…) are used with their address and key.</p>
+            <p class="muted">Other OpenAI-compatible services (OpenAI, OpenRouter…) are used with their address and key. The server may also offer a model to everyone ("Server Test Model").</p>
         }
     </section>
 
     <section class="panel">
         <h2>@T("C’est parti", "Let’s go")</h2>
         <ol>
-            <li>@T("Configurez votre modèle dans les ", "Set up your model in the ")<a href="tools">@T("Outils", "Tools")</a>.</li>
+            <li>@T("Installez le pont ORACLE et choisissez votre modèle dans les ", "Install the ORACLE bridge and choose your model in the ")<a href="tools">@T("Outils", "Tools")</a>.</li>
             <li>@T("Créez un personnage, puis lancez une partie depuis la page ", "Create a character, then start a game from the ")<a href="games">@T("Parties", "Games")</a>@T(".", " page.")</li>
             <li>@T("Choisissez une aventure écrite, une campagne, ou laissez le MJ improviser.", "Pick a written adventure, a campaign, or let the GM improvise.")</li>
         </ol>

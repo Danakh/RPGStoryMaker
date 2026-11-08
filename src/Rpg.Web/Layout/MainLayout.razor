@@ -2,7 +2,7 @@
 @implements IDisposable
 @inject UiLanguage L
 @inject HttpClient Http
-@inject LlmStatusService LlmStatus
+@inject ModelsService Models
 @inject AdminService Admin
 @inject NavigationManager Navigation
 @inject SessionService Session
@@ -39,44 +39,17 @@
         }
     </span>
 </header>
-@if (Session.SignedIn && LlmStatus.Problems.ToList() is { Count: > 0 } problems)
+@if (Session.SignedIn && Models.Missing)
 {
     <div class="llm-banner" role="alert">
         <div class="llm-banner-text">
-            <strong>@L.T("Le modèle d’IA n’est pas prêt : les parties et la création de contenu ne fonctionneront pas.", "The AI model is not ready: games and content creation will not work.")</strong>
-            <ul>
-                @foreach (var problem in problems)
-                {
-                    <li>
-                        <b>@RoleName(problem.Role)</b> @(problem.Configured ? L.T("(connexion)", "(connection)") : L.T("(configuration)", "(settings)")) : @problem.Error
-                        @if (problem.Steps.Count > 0 && Admin.IsAvailable)
-                        {
-                            <div class="llm-banner-steps-title">@L.T("Pour corriger :", "To fix it:")</div>
-                            <ol class="llm-banner-steps">
-                                @foreach (var step in problem.Steps)
-                                {
-                                    <li>@step</li>
-                                }
-                            </ol>
-                        }
-                    </li>
-                }
-            </ul>
-            @if (Admin.IsLoaded && !Admin.IsAvailable)
-            {
-                <p>@L.T("Les modèles sont configurés par l’administrateur du serveur : prévenez-le.", "The models are configured by the server's administrator: let them know.")</p>
-            }
+            <strong>@L.T("Aucun modèle d’IA n’est disponible pour votre compte : les parties et la création de contenu ne fonctionneront pas.", "No AI model is available for your account: games and content creation will not work.")</strong>
+            <p>@L.T("Lancez le pont ORACLE sur votre ordinateur et ajoutez-y un modèle. Ce message disparaît tout seul dès qu’il est connecté.", "Start the ORACLE bridge on your computer and add a model to it. This message goes away on its own once it is connected.")</p>
         </div>
-        <div class="row">
-            <button class="secondary" @onclick="LlmStatus.TestAsync" disabled="@LlmStatus.Checking"
-                    title="@(OnToolsPage ? L.T("Enregistre et teste les réglages de chaque panneau, comme leur bouton « Tester la connexion »", "Saves and tests each panel's settings, like their \"Test connection\" button") : null)">
-                @(LlmStatus.Checking ? L.T("Test en cours…", "Testing…") : L.T("Tester la connexion", "Test connection"))
-            </button>
-            @if (!OnToolsPage && Admin.IsAvailable)
-            {
-                <a class="button" href="tools">@L.T("Configurer les modèles", "Configure the models")</a>
-            }
-        </div>
+        @if (!OnToolsPage)
+        {
+            <div class="row"><a class="button" href="tools#bridge">@L.T("Installer le pont", "Install the bridge")</a></div>
+        }
     </div>
 }
 <main class="app-main">
@@ -101,7 +74,7 @@
     protected override async Task OnInitializedAsync()
     {
         L.Changed += OnLanguageChanged;
-        LlmStatus.Changed += OnStatusChanged;
+        Models.Changed += OnStatusChanged;
         Navigation.LocationChanged += OnLocationChanged;
         Admin.Changed += OnStatusChanged;
         Session.Changed += OnSessionChanged;
@@ -115,11 +88,14 @@
     {
         if (Session.SignedIn && !_wasSignedIn)
         {
-            _ = LlmStatus.RefreshAsync();
+            _ = Models.StartAsync();
             _ = Admin.EnsureLoadedAsync();
         }
         else if (!Session.SignedIn && _wasSignedIn)
+        {
+            _ = Models.StopAsync();
             Admin.Reset();
+        }
         _wasSignedIn = Session.SignedIn;
         RequireSignIn();
         StateHasChanged();
@@ -152,17 +128,11 @@
         StateHasChanged();
         // Error messages come from the server in the chosen language.
         if (Session.SignedIn)
-            await LlmStatus.RefreshAsync();
+            await Models.RefreshAsync();
     });
 
     private bool OnToolsPage => CurrentPath == "tools";
 
-    private string RoleName(string role) => role switch
-    {
-        "summarizer" => L.T("Modèle des résumés", "Summary model"),
-        "author" => L.T("Modèle auteur", "Author model"),
-        _ => L.T("Modèle du MJ", "GM model"),
-    };
 
     private void OnStatusChanged() => InvokeAsync(StateHasChanged);
 
@@ -176,7 +146,7 @@
     {
         Session.Changed -= OnSessionChanged;
         L.Changed -= OnLanguageChanged;
-        LlmStatus.Changed -= OnStatusChanged;
+        Models.Changed -= OnStatusChanged;
         Admin.Changed -= OnStatusChanged;
         Navigation.LocationChanged -= OnLocationChanged;
     }

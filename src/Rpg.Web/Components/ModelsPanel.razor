@@ -1,0 +1,157 @@
+@inherits LocalizedComponent
+@inject ModelsService Models
+@inject ApiClient Api
+
+@* The player's models: their ORACLE bridge (state, models offered), Server Test Model, the model of each role, and how to get the bridge. *@
+<section class="panel" id="models">
+    <h2>@T("Modèles d’IA", "AI models")</h2>
+    @if (Models.Current is not { } models)
+    {
+        <p class="muted">@T("Chargement…", "Loading…")</p>
+    }
+    else
+    {
+        @if (models.BridgeConnected)
+        {
+            <p class="ok">@T("Votre pont ORACLE est connecté", "Your ORACLE bridge is connected") (@models.BridgeMachine).</p>
+        }
+        else
+        {
+            <p class="warning">@T("Votre pont ORACLE n’est pas connecté.", "Your ORACLE bridge is not connected.")</p>
+        }
+        @if (models.Options.Count == 0)
+        {
+            <p>@T("Aucun modèle n’est disponible : installez et lancez le pont ci-dessous, puis ajoutez-y un modèle.",
+                "No model is available: install and start the bridge below, then add a model to it.")</p>
+        }
+        else
+        {
+            <ul class="model-list">
+                @foreach (var option in models.Options)
+                {
+                    <li>
+                        <span class="@(option.Ready ? "ok" : "error")">@(option.Ready ? "✔" : "✖")</span>
+                        <b>@option.Name</b> <span class="muted">@option.Model</span>
+                        @if (option.ServerTest)
+                        {
+                            <span class="muted"> — @T("modèle du serveur, partagé par tous les joueurs", "the server's model, shared by every player")</span>
+                        }
+                        @if (option.Problem is { } problem)
+                        {
+                            <div class="error">@problem</div>
+                        }
+                    </li>
+                }
+            </ul>
+            @foreach (var role in Roles)
+            {
+                <div class="field">
+                    <label for="model-@role.Id">@role.Label</label>
+                    <select id="model-@role.Id" value="@(models.Choices.GetValueOrDefault(role.Id) ?? "")" @onchange="e => ChooseAsync(role.Id, e.Value as string)">
+                        <option value="">@DefaultLabel(models, role.Id)</option>
+                        @foreach (var option in models.Options)
+                        {
+                            <option value="@option.Id">@option.Name</option>
+                        }
+                        @if (models.Choices.GetValueOrDefault(role.Id) is { } chosen && models.Options.All(o => o.Id != chosen))
+                        {
+                            <option value="@chosen">@T($"{chosen} (absent du pont)", $"{chosen} (not in the bridge)")</option>
+                        }
+                    </select>
+                    <span class="muted">@role.Hint</span>
+                </div>
+            }
+            @if (_error is not null)
+            {
+                <p class="error">@_error</p>
+            }
+        }
+    }
+</section>
+
+<section class="panel" id="bridge">
+    <h2>@T("Le pont ORACLE", "The ORACLE bridge")</h2>
+    <p>@T("Le pont est une petite application à installer sur votre ordinateur. Il prête au serveur les modèles d’IA de votre machine (LM Studio, Ollama, Claude Code, API Anthropic, OpenAI…) : vos clés et vos adresses locales restent chez vous.",
+        "The bridge is a small application to install on your computer. It lends your machine's AI models to the server (LM Studio, Ollama, Claude Code, Anthropic API, OpenAI…): your keys and local addresses stay with you.")</p>
+    @if (_downloads.Count > 0)
+    {
+        <div class="row">
+            @foreach (var download in _downloads)
+            {
+                <a class="button" href="downloads/bridge/@download.Platform" download>@PlatformName(download.Platform) (@(download.Size / 1_048_576) Mo)</a>
+            }
+        </div>
+    }
+    else
+    {
+        <p class="muted">@T("Aucun téléchargement n’est encore publié sur ce serveur : demandez le pont à l’administrateur.",
+            "No download is published on this server yet: ask the administrator for the bridge.")</p>
+    }
+    <ol>
+        <li>@T("Téléchargez le pont pour votre système et lancez-le (aucune installation : c’est un seul fichier).", "Download the bridge for your system and run it (nothing to install: it is a single file).")</li>
+        <li>@T("Saisissez l’adresse de ce serveur, votre e-mail et votre mot de passe, puis « Se connecter ». « Se souvenir de moi » le reconnecte seul au prochain lancement.",
+            "Type this server's address, your e-mail and your password, then \"Sign in\". \"Remember me\" reconnects it on its own next time.")</li>
+        <li>@T("Ajoutez un modèle (« Détecter » trouve Claude Code, LM Studio et Ollama) et cliquez « Tester » : le formulaire indique quoi faire si quelque chose manque.",
+            "Add a model (\"Detect\" finds Claude Code, LM Studio and Ollama) and click \"Test\": the form tells what to do if something is missing.")</li>
+        <li>@T("Ce panneau se met à jour tout seul : choisissez le modèle de chaque rôle ci-dessus. Gardez le pont ouvert (il se range dans la zone de notification) pendant que vous jouez.",
+            "This panel updates on its own: choose each role's model above. Keep the bridge open (it goes to the notification area) while you play.")</li>
+    </ol>
+    <p class="muted">@T($"Adresse de ce serveur : {_address}", $"This server's address: {_address}")</p>
+</section>
+
+@code {
+    [Inject]
+    private NavigationManager Navigation { get; set; } = null!;
+
+    private List<BridgeDownloadDto> _downloads = [];
+    private string? _error;
+    private string _address = "";
+
+    private sealed record RoleInfo(string Id, string Label, string Hint);
+
+    private IReadOnlyList<RoleInfo> Roles =>
+    [
+        new("gm", T("Maître du jeu", "Game master"), T("Raconte et arbitre la partie : le modèle le plus important.", "Tells and runs the game: the most important model.")),
+        new("summarizer", T("Résumés", "Summaries"), T("Résume les scènes pour la mémoire du MJ ; un modèle plus petit suffit.", "Summarizes scenes for the GM's memory; a smaller model is enough.")),
+        new("author", T("Auteur", "Author"), T("Écrit les mondes, campagnes et aventures (page Créer) ; prenez le meilleur.", "Writes worlds, campaigns and adventures (Create page); take the best one.")),
+    ];
+
+    private string DefaultLabel(ModelsDto models, string role)
+    {
+        var effective = models.Effective.GetValueOrDefault(role);
+        var name = models.Options.FirstOrDefault(o => o.Id == effective)?.Name;
+        if (role != "gm")
+            return T($"Comme le MJ ({name ?? "aucun"})", $"Same as the GM ({name ?? "none"})");
+        return name is null ? T("Par défaut (aucun modèle disponible)", "Default (no model available)") : T($"Par défaut ({name})", $"Default ({name})");
+    }
+
+    private static string PlatformName(string platform) => platform switch
+    {
+        "win-x64" => "Windows",
+        "linux-x64" => "Linux",
+        "osx-arm64" => "macOS (Apple Silicon)",
+        "osx-x64" => "macOS (Intel)",
+        _ => platform,
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        Models.Changed += OnModelsChanged;
+        _address = Navigation.BaseUri.TrimEnd('/');
+        await Models.RefreshAsync();
+        try
+        {
+            _downloads = await Api.GetAsync<List<BridgeDownloadDto>>("api/bridge/downloads");
+        }
+        catch (ApiException)
+        {
+            _downloads = [];
+        }
+    }
+
+    private async Task ChooseAsync(string role, string? module) => _error = await Models.ChooseAsync(role, string.IsNullOrEmpty(module) ? null : module);
+
+    private void OnModelsChanged() => InvokeAsync(StateHasChanged);
+
+    protected override void OnDispose() => Models.Changed -= OnModelsChanged;
+}

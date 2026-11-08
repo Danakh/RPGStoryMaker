@@ -32,7 +32,9 @@ builder.Services.AddSingleton<IGameRules>(Srd521GameRules.Instance);
 // Models of each account: its ORACLE bridge (connected to /hubs/bridge), Server Test Model, else the server's LLM settings.
 builder.Services.AddSingleton<BridgeRegistry>();
 builder.Services.AddSingleton<PlayerConnections>();
-builder.Services.AddSingleton<IAccountModels, AccountModels>();
+builder.Services.AddSingleton<AccountModels>();
+builder.Services.AddSingleton<IAccountModels>(provider => provider.GetRequiredService<AccountModels>());
+builder.Services.AddSingleton<Microsoft.AspNetCore.SignalR.IUserIdProvider, AccountUserIdProvider>();
 // Games of the signed-in account: each request gets the GameHost of its account (the hub asks the factory itself).
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<GameHostFactory>();
@@ -55,7 +57,9 @@ app.UseAuthorization();
 // it shows the sign-in page.
 app.MapStaticAssets().AllowAnonymous();
 
+app.MapPlayerModels();
 app.MapApi();
+app.NotifyModelChanges();
 app.MapHub<GameHub>(GameHub.Path);
 app.MapHub<BridgeHub>(BridgeProtocol.HubPath).RequireAuthorization(Accounts.BridgePolicy);
 app.MapFallbackToFile("index.html").AllowAnonymous();

@@ -23,28 +23,52 @@ public interface IAccountModels
 }
 
 /// <summary>
-/// The models of an account, role by role ("gm", "summarizer", "author"): its choice (<see cref="AccountService.ModelChoices"/>)
-/// — Server Test Model, or a module of its bridge —; without a choice, the first ready module of its connected bridge; without
-/// a bridge, the game master falls back to the server's LLM settings (<see cref="LlmSettingsStore"/>, until the web page of
-/// the player's models replaces them). The summarizer and the author use the game master's model unless chosen.
+/// The models of an account, role by role ("gm", "summarizer", "author"). The game master: the account's choice
+/// (<see cref="AccountService.ModelChoices"/>: Server Test Model, or a module of its bridge), else the first ready module of its
+/// connected bridge, else Server Test Model when ORACLE Server offers it; nothing → a clear <see cref="LlmException"/> before any
+/// call. The summarizer and the author use their own choice, else the game master's model. No model runs on the server except
+/// Server Test Model.
 /// </summary>
-public sealed class AccountModels(AccountService accounts, BridgeRegistry bridges, IHubContext<BridgeHub> hub, LlmSettingsStore settings,
+public sealed class AccountModels(AccountService accounts, BridgeRegistry bridges, IHubContext<BridgeHub> hub,
     IHttpClientFactory httpClients, IConfiguration configuration, ServerSettingsService serverSettings) : IAccountModels
 {
     public const string GameMasterRole = "gm";
     public const string SummarizerRole = "summarizer";
     public const string AuthorRole = "author";
 
+    public static readonly IReadOnlyList<string> Roles = [GameMasterRole, SummarizerRole, AuthorRole];
+
     /// <summary>Configuration "Bridge:CallTimeout" (default 10 minutes): longest wait for one answer of a bridge.</summary>
     private TimeSpan BridgeTimeout => configuration.GetValue("Bridge:CallTimeout", TimeSpan.FromMinutes(10));
 
     public IGameMasterModels For(int accountId) => new Models(this, accountId);
 
-    /// <summary>The provider of a module choice, or null when there is no choice.</summary>
-    internal ILlmProvider? Chosen(int accountId, string role)
+    /// <summary>
+    /// The module each role uses now (a bridge module id, <see cref="ModelChoice.ServerTestModule"/>, or null when nothing is
+    /// available) — what <see cref="For"/> would call.
+    /// </summary>
+    public IReadOnlyDictionary<string, string?> Effective(int accountId)
     {
-        if (!accounts.ModelChoices(accountId).TryGetValue(role, out var module))
-            return null;
+        var choices = accounts.ModelChoices(accountId);
+        var gm = choices.GetValueOrDefault(GameMasterRole) ?? DefaultModule(accountId);
+        return Roles.ToDictionary(r => r, r => r == GameMasterRole ? gm : choices.GetValueOrDefault(r) ?? gm);
+    }
+
+    /// <summary>Without a choice: the first ready module of the bridge (else its first one), else Server Test Model if offered.</summary>
+    private string? DefaultModule(int accountId)
+    {
+        if (bridges.Find(accountId) is { Modules.Count: > 0 } bridge)
+            return (bridge.Modules.FirstOrDefault(m => m.Ready) ?? bridge.Modules[0]).Id;
+        return serverSettings.ServerTestModel().Enabled ? ModelChoice.ServerTestModule : null;
+    }
+
+    private ILlmProvider Provider(int accountId, string? module)
+    {
+        if (module is null)
+            throw new LlmException(
+                "Aucun modèle d’IA n’est disponible pour votre compte : lancez le pont ORACLE sur votre ordinateur (page Outils pour l’installer).",
+                "No AI model is available for your account: start the ORACLE bridge on your computer (Tools page to install it).",
+                failure: LlmFailure.NotFound);
         if (module == ModelChoice.ServerTestModule)
         {
             // Read on every call: ORACLE Server may turn it off or change it while the server runs.
@@ -62,39 +86,32 @@ public sealed class AccountModels(AccountService accounts, BridgeRegistry bridge
         return new BridgeProvider(bridges, hub, accountId, module, BridgeTimeout);
     }
 
-    internal ILlmProvider GameMaster(int accountId)
-    {
-        if (Chosen(accountId, GameMasterRole) is { } chosen)
-            return chosen;
-        if (bridges.Find(accountId) is { Modules.Count: > 0 } bridge)
-            return new BridgeProvider(bridges, hub, accountId, (bridge.Modules.FirstOrDefault(m => m.Ready) ?? bridge.Modules[0]).Id, BridgeTimeout);
-        return new SettingsGameMasterModels(settings, httpClients).GameMaster();
-    }
-
-    internal bool HasBridge(int accountId) => bridges.Find(accountId) is not null;
-
-    internal IGameMasterModels Fallback() => new SettingsGameMasterModels(settings, httpClients);
-
     private sealed class Models(AccountModels owner, int accountId) : IGameMasterModels
     {
-        public ILlmProvider GameMaster() => owner.GameMaster(accountId);
+        private readonly IReadOnlyDictionary<string, string?> _effective = owner.Effective(accountId);
 
-        public ILlmProvider? Summarizer() => owner.Chosen(accountId, SummarizerRole)
-            ?? (!owner.HasBridge(accountId) ? owner.Fallback().Summarizer() : null);
+        public ILlmProvider GameMaster() => new DeferredProvider(() => owner.Provider(accountId, _effective[GameMasterRole]));
 
-        public ILlmProvider Author() => owner.Chosen(accountId, AuthorRole)
-            ?? (!owner.HasBridge(accountId) ? owner.Fallback().Author() : GameMaster());
+        public ILlmProvider? Summarizer() => _effective[SummarizerRole] == _effective[GameMasterRole] ? null
+            : new DeferredProvider(() => owner.Provider(accountId, _effective[SummarizerRole]));
+
+        public ILlmProvider Author() => new DeferredProvider(() => owner.Provider(accountId, _effective[AuthorRole]));
     }
 }
 
-/// <summary>Models from the server's LLM settings (<see cref="LlmSettingsStore"/>): the fallback of accounts without a bridge.</summary>
-public sealed class SettingsGameMasterModels(LlmSettingsStore settings, IHttpClientFactory httpClients) : IGameMasterModels
+/// <summary>
+/// A provider found on its first call: opening or creating a game needs no model, and "no model available" is only reported when a
+/// model is really needed.
+/// </summary>
+public sealed class DeferredProvider(Func<ILlmProvider> resolve) : ILlmProvider
 {
-    public ILlmProvider GameMaster() => LlmProviderFactory.Create(settings.Get(ModelRole.GameMaster), httpClients.CreateClient());
+    private ILlmProvider? _provider;
 
-    public ILlmProvider? Summarizer() => settings.UsesGameMaster(ModelRole.Summarizer)
-        ? null
-        : LlmProviderFactory.Create(settings.Get(ModelRole.Summarizer), httpClients.CreateClient());
+    private ILlmProvider Provider => _provider ??= resolve();
 
-    public ILlmProvider Author() => LlmProviderFactory.Create(settings.Get(ModelRole.Author), httpClients.CreateClient());
+    public Task<LlmResponse> CompleteAsync(LlmRequest request, CancellationToken cancellationToken = default) => Provider.CompleteAsync(request, cancellationToken);
+
+    public IAsyncEnumerable<string> StreamAsync(LlmRequest request, CancellationToken cancellationToken = default) => Provider.StreamAsync(request, cancellationToken);
+
+    public Task<IReadOnlyList<string>> ListModelsAsync(CancellationToken cancellationToken = default) => Provider.ListModelsAsync(cancellationToken);
 }

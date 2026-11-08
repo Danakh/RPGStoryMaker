@@ -1,35 +1,10 @@
 @page "/tools"
 @inherits LocalizedComponent
-@inject AdminService Admin
 
 <PageTitle>ORACLE — @T("Outils", "Tools")</PageTitle>
 
 <div class="panels">
-    @* The model settings are reserved to the server's own machine (the server refuses them elsewhere). *@
-    @if (Admin.IsAvailable)
-    {
-        <LlmSettingsPanel Role="gm" />
-        <LlmSettingsPanel Role="summarizer" />
-        <LlmSettingsPanel Role="author" />
-    }
-    else if (Admin.IsLoaded)
-    {
-        <section class="panel">
-            <h2>@T("Modèles d’IA", "AI models")</h2>
-            <p>@T("Les modèles d’IA sont configurés par l’administrateur du serveur.", "The AI models are configured by the server's administrator.")</p>
-        </section>
-    }
+    @* The player's models come from their ORACLE bridge (or Server Test Model): no model settings on the server. *@
+    <ModelsPanel />
     <DiceRollerPanel />
 </div>
-
-@code {
-    protected override async Task OnInitializedAsync()
-    {
-        Admin.Changed += OnAdminChanged;
-        await Admin.EnsureLoadedAsync();
-    }
-
-    private void OnAdminChanged() => InvokeAsync(StateHasChanged);
-
-    protected override void OnDispose() => Admin.Changed -= OnAdminChanged;
-}
