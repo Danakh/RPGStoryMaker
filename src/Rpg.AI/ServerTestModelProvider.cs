@@ -46,7 +46,14 @@ public sealed class ServerTestModelProvider(HttpClient httpClient, LlmProviderOp
     /// Chat models loaded in the LM Studio server at <paramref name="baseUrl"/> (its OpenAI-compatible URL, ".../v1").
     /// Errors (server down, not LM Studio) surface as <see cref="LlmException"/>s.
     /// </summary>
-    public static async Task<IReadOnlyList<string>> LoadedModelsAsync(HttpClient httpClient, string baseUrl, CancellationToken cancellationToken = default)
+    public static async Task<IReadOnlyList<string>> LoadedModelsAsync(HttpClient httpClient, string baseUrl, CancellationToken cancellationToken = default) =>
+        [.. (await ChatModelsAsync(httpClient, baseUrl, cancellationToken)).Where(m => m.Loaded).Select(m => m.Id)];
+
+    /// <summary>
+    /// Every chat model of the LM Studio server at <paramref name="baseUrl"/> (downloaded ones too), loaded ones first.
+    /// Errors (server down, not LM Studio) surface as <see cref="LlmException"/>s.
+    /// </summary>
+    public static async Task<IReadOnlyList<LmStudioModel>> ChatModelsAsync(HttpClient httpClient, string baseUrl, CancellationToken cancellationToken = default)
     {
         var root = LlmPresets.PreferIpv4(baseUrl).Trim().TrimEnd('/');
         if (root.EndsWith("/v1", StringComparison.OrdinalIgnoreCase))
@@ -62,8 +69,9 @@ public sealed class ServerTestModelProvider(HttpClient httpClient, LlmProviderOp
                     failure: response.StatusCode == System.Net.HttpStatusCode.NotFound ? LlmFailure.NotFound : LlmFailure.Unavailable);
             var body = await response.Content.ReadFromJsonAsync<ModelList>(cancellationToken);
             return body?.Data?
-                .Where(m => m.State == "loaded" && (m.Type is null or "llm" or "vlm") && !string.IsNullOrEmpty(m.Id))
-                .Select(m => m.Id!)
+                .Where(m => (m.Type is null or "llm" or "vlm") && !string.IsNullOrEmpty(m.Id))
+                .Select(m => new LmStudioModel(m.Id!, m.State == "loaded"))
+                .OrderByDescending(m => m.Loaded)
                 .ToList() ?? [];
         }
         catch (HttpRequestException ex)
@@ -87,3 +95,6 @@ public sealed class ServerTestModelProvider(HttpClient httpClient, LlmProviderOp
         [property: JsonPropertyName("type")] string? Type,
         [property: JsonPropertyName("state")] string? State);
 }
+
+/// <summary>A chat model known to LM Studio: its id and whether it is loaded in memory right now.</summary>
+public sealed record LmStudioModel(string Id, bool Loaded);
