@@ -25,6 +25,10 @@ public sealed class ManagerSettings
     public string ProtectedCertificatePassword { get; set; } = "";
     /// <summary>Addresses of a reverse proxy in front of the server (IIS, Caddy…), comma-separated; empty = none.</summary>
     public string KnownProxies { get; set; } = "";
+    /// <summary>Publishes the bridge again (every platform) when an update of the sources arrives.</summary>
+    public bool PublishBridgeOnUpdate { get; set; } = true;
+    /// <summary>The commit the bridge's builds were last published from (empty = never by ORACLE Server).</summary>
+    public string LastBridgeCommit { get; set; } = "";
 
     [JsonIgnore]
     public bool UsesHttps => HttpsPort > 0 && CertificatePath.Trim().Length > 0;
@@ -34,6 +38,9 @@ public sealed class ManagerSettings
 
     [JsonIgnore]
     public string PublishFolder => Path.Combine(RepositoryRoot, "publish", "server");
+    /// <summary>The bridge's builds, one folder per platform, offered for download by the server (publishBridge.bat writes there too).</summary>
+    [JsonIgnore]
+    public string BridgeFolder => Path.Combine(RepositoryRoot, "publish", "bridge");
     [JsonIgnore]
     public string DataFolder => Path.Combine(RepositoryRoot, "publish", "data");
     [JsonIgnore]

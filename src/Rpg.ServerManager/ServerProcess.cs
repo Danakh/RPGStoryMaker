@@ -75,6 +75,12 @@ public sealed class ServerProcess(ManagerSettings settings, Rpg.Desktop.SecretPr
             Write("[ORACLE Server] Stop the server before publishing it.");
             return false;
         }
+        if (IsPublishingBridge)
+        {
+            // Both builds share the libraries' obj folders.
+            Write("[ORACLE Server] Wait for the bridge's publication to end.");
+            return false;
+        }
         IsPublishing = true;
         Changed?.Invoke();
         try
@@ -95,6 +101,95 @@ public sealed class ServerProcess(ManagerSettings settings, Rpg.Desktop.SecretPr
         finally
         {
             IsPublishing = false;
+            Changed?.Invoke();
+        }
+    }
+
+    /// <summary>The platforms the bridge is published for (those the server offers).</summary>
+    public static readonly IReadOnlyList<string> BridgePlatforms = ["win-x64", "linux-x64", "osx-x64", "osx-arm64"];
+
+    public bool IsPublishingBridge { get; private set; }
+
+    /// <summary>The bridge's executable for a platform in a folder of builds.</summary>
+    public static string BridgeExecutable(string folder, string platform) =>
+        Path.Combine(folder, platform, platform.StartsWith("win", StringComparison.Ordinal) ? "oracle-bridge.exe" : "oracle-bridge");
+
+    /// <summary>The builds found in publish\bridge: platform, file and its date.</summary>
+    public static IReadOnlyList<(string Platform, FileInfo File)> BridgeBuilds(ManagerSettings settings) =>
+        [.. BridgePlatforms.Select(p => (p, new FileInfo(BridgeExecutable(settings.BridgeFolder, p)))).Where(b => b.Item2.Exists)];
+
+    /// <summary>Whether the bridge should be published again: a build is missing, or the sources changed since its publication.</summary>
+    public async Task<bool> BridgeNeedsPublishingAsync() =>
+        BridgeBuilds(settings).Count < BridgePlatforms.Count || await CurrentCommitAsync() is not { } commit || commit != settings.LastBridgeCommit;
+
+    /// <summary>
+    /// dotnet publish of the bridge (self-contained single file) for each platform into publish\bridge\&lt;platform&gt;, where the
+    /// server finds it on every request: no restart. Each build goes to a staging folder first and replaces the previous one only
+    /// once complete, so a player never downloads half a file. Returns success (every platform).
+    /// </summary>
+    public async Task<bool> PublishBridgeAsync(IReadOnlyList<string>? platforms = null)
+    {
+        if (IsPublishingBridge || IsPublishing)
+        {
+            Write("[ORACLE Server] A publication is already running.");
+            return false;
+        }
+        IsPublishingBridge = true;
+        Changed?.Invoke();
+        var staging = Path.Combine(settings.RepositoryRoot, "publish", "bridge-staging");
+        try
+        {
+            var commit = await CurrentCommitAsync();
+            bool ok = true;
+            foreach (var platform in platforms ?? BridgePlatforms)
+            {
+                Write($"[ORACLE Server] Publishing the bridge for {platform}…");
+                var output = Path.Combine(staging, platform);
+                if (Directory.Exists(output))
+                    Directory.Delete(output, recursive: true);
+                var (code, _) = await RunAsync("dotnet",
+                    ["publish", Path.Combine(settings.RepositoryRoot, "src", "Rpg.Bridge", "Rpg.Bridge.csproj"), "-c", "Release", "-r", platform,
+                        "--self-contained", "true", "-p:PublishSingleFile=true", "-p:IncludeNativeLibrariesForSelfExtract=true", "-p:DebugType=None",
+                        "-o", output, "--nologo", "-v", "minimal"],
+                    settings.RepositoryRoot, log: true);
+                if (code != 0 || !File.Exists(BridgeExecutable(staging, platform)))
+                {
+                    Write($"[ORACLE Server] Publishing the bridge for {platform} failed (exit code {code}).");
+                    ok = false;
+                    continue;
+                }
+                var target = Path.Combine(settings.BridgeFolder, platform);
+                try
+                {
+                    if (Directory.Exists(target))
+                        Directory.Delete(target, recursive: true);
+                    Directory.CreateDirectory(settings.BridgeFolder);
+                    Directory.Move(output, target);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    // A download in progress keeps the file open: try again later.
+                    Write($"[ORACLE Server] Cannot replace the bridge for {platform} (file in use?): {ex.Message}");
+                    ok = false;
+                }
+            }
+            if (ok && commit is not null && (platforms is null || platforms.Count == BridgePlatforms.Count))
+                settings.LastBridgeCommit = commit;
+            Write(ok ? $"[ORACLE Server] Bridge published into {settings.BridgeFolder}." : "[ORACLE Server] The bridge was not published for every platform.");
+            return ok;
+        }
+        finally
+        {
+            try
+            {
+                if (Directory.Exists(staging))
+                    Directory.Delete(staging, recursive: true);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Cleaned up by the next publication.
+            }
+            IsPublishingBridge = false;
             Changed?.Invoke();
         }
     }
@@ -151,7 +246,7 @@ public sealed class ServerProcess(ManagerSettings settings, Rpg.Desktop.SecretPr
             "--Saves", settings.SavesPath,
             "--Database", settings.DatabasePath,
             "--AdminSettingsFile", Path.Combine(settings.DataFolder, "admin-settings.json"),
-            "--BridgeDownloads", Path.Combine(settings.RepositoryRoot, "publish", "bridge"),
+            "--BridgeDownloads", settings.BridgeFolder,
         };
         if (settings.UsesHttps)
             // The certificate's password goes through the environment (not visible in the process list): see Start.

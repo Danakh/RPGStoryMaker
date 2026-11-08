@@ -21,13 +21,13 @@ Feuille de route et décisions : [SERVER_ROADMAP.md](SERVER_ROADMAP.md).
    git clone https://github.com/Danakh/RPGStoryMaker.git C:\ORACLE
    ```
 2. Lancez `updateLaunch.bat` (éventuellement `updateLaunch.bat 7019` pour fixer le port). Le script arrête ce qui tourne, fait un `git pull`, compile ORACLE Server dans `publish\manager` puis l'ouvre.
-3. Dans ORACLE Server, onglet **Base de données** : cliquez « Créer la base ». Elle est créée dans `publish\data\oracle.db`, et l'emplacement se change dans l'onglet Serveur. ORACLE Server publie alors le serveur de jeu (`publish\server`) et le démarre.
-4. Onglet **Serveur** :
+3. Dans ORACLE Server, onglet **Base de données** : cliquez « Créer la base ». Elle est créée dans `publish\data\oracle.db`, et l'emplacement se change dans l'onglet Réglages. ORACLE Server publie alors le serveur de jeu (`publish\server`) et le démarre.
+4. Onglet **Réglages** :
    - réglez l'**adresse publique**, celle que les joueurs utilisent, par exemple `http://oracle.example.com:7019`. Elle sert aux liens d'invitation ;
    - créez la **règle de pare-feu** avec le bouton prévu (droits d'administrateur) ou la commande affichée ;
    - cochez « Lancer ORACLE Server à l'ouverture de la session Windows » si la machine doit redémarrer seule.
 5. Onglet **Comptes** : invitez-vous vous-même (e-mail seul), copiez le lien `…/invite#…`, ouvrez-le et choisissez votre mot de passe. Faites de même pour chaque joueur et envoyez-lui son lien (usage unique, 7 jours).
-6. Publiez le pont pour les joueurs avec `publishBridge.bat`. Il produit des exécutables autonomes dans `publish\bridge\<plateforme>`, et la page **Outils** du site les propose au téléchargement.
+6. Publiez le pont pour les joueurs : onglet **Réglages**, section « Pont ORACLE », bouton « Publier le pont » (ou `publishBridge.bat`). Les exécutables autonomes vont dans `publish\bridge\<plateforme>` (Windows, Linux, macOS Intel et Apple). La page **Outils** du site les propose aussitôt au téléchargement, sans redémarrage. L'option « Republier aussi le pont quand une mise à jour arrive » est cochée par défaut : ORACLE Server recompile alors le pont à l'ouverture après chaque nouveau commit, une fois le serveur démarré.
 
 ### Saves d'avant les comptes
 
@@ -44,7 +44,7 @@ Si le serveur a servi avant les comptes, ses parties ne sont plus visibles tant 
 
 Deux possibilités :
 
-- **Certificat sur le serveur.** Procurez-vous un certificat `.pfx`, par exemple avec [win-acme](https://www.win-acme.com) (Let's Encrypt). Dans l'onglet Serveur, réglez ensuite le port HTTPS (443 ou 7443), le chemin du `.pfx` et son mot de passe, qui est enregistré chiffré. Le HTTP redirige alors vers le HTTPS, et HSTS est envoyé.
+- **Certificat sur le serveur.** Procurez-vous un certificat `.pfx`, par exemple avec [win-acme](https://www.win-acme.com) (Let's Encrypt). Dans l'onglet Réglages, réglez ensuite le port HTTPS (443 ou 7443), le chemin du `.pfx` et son mot de passe, qui est enregistré chiffré. Le HTTP redirige alors vers le HTTPS, et HSTS est envoyé.
 - **Proxy inverse** (IIS, Caddy, nginx) qui gère lui-même le HTTPS et transmet au port HTTP du serveur. Laissez le port HTTPS à 0 et indiquez l'adresse du proxy dans « Adresses du proxy inverse ». Seul ce proxy est cru pour l'adresse réelle des clients. Exemple Caddy :
   ```
   oracle.example.com {
@@ -79,7 +79,7 @@ ORACLE Server voit ensuite le nouveau commit. Il fait une **sauvegarde complète
   - **trace des appels au modèle** (prompts et réponses brutes, en mémoire seulement). Ne l'activez que pour un diagnostic : les prompts contiennent les parties des joueurs.
 - **Journal** : affiché dans l'onglet Serveur et écrit dans `publish\data\logs\server-AAAA-MM-JJ.log`. On y trouve les connexions (web et pont, refus avec leur motif), les comptes créés, les ponts connectés ou déconnectés, les erreurs et les publications. Aucun contenu de partie ni mot de passe.
 - **Limites** :
-  - quotas par compte (parties, personnages, contenus), réglés dans l'onglet Serveur ;
+  - quotas par compte (parties, personnages, contenus), réglés dans l'onglet Réglages ;
   - débit : 10 connexions par minute et par adresse, 30 tours par minute et 20 générations de contenu par heure par compte. Ces valeurs se changent dans la section `Limits` de `publish\server\appsettings.json` (fichier remplacé à chaque publication) ou sur la ligne de commande du serveur.
 - **Comptes** :
   - désactivation (fin immédiate des sessions et des jetons du pont) ;
@@ -92,9 +92,9 @@ ORACLE Server voit ensuite le nouveau commit. Il fait une **sauvegarde complète
 | Problème | Que faire |
 |---|---|
 | Le serveur ne démarre pas : « The ORACLE database does not exist / is not up to date » | Onglet Base de données : créer la base, ou appliquer les mises à jour |
-| Les joueurs n'arrivent pas jusqu'au site | Règle de pare-feu (onglet Serveur), redirection de port de la box, adresse publique |
+| Les joueurs n'arrivent pas jusqu'au site | Règle de pare-feu (onglet Réglages), redirection de port de la box, adresse publique |
 | « Aucun modèle d'IA n'est disponible pour votre compte » | Le joueur lance son pont et y ajoute un modèle, ou l'administrateur active Server Test Model avec un modèle chargé dans LM Studio |
-| Le pont dit « Ce pont est trop ancien » | Republier le pont (`publishBridge.bat`) ; le joueur télécharge la nouvelle version |
+| Le pont dit « Ce pont est trop ancien » | Republier le pont (« Publier le pont » dans l'onglet Réglages, ou `publishBridge.bat`) ; le joueur télécharge la nouvelle version |
 | 429 « Trop de demandes » | Limites de débit, voir « Exploitation au quotidien » |
 | Publication en échec | Journal de l'onglet Serveur (sortie de `dotnet publish`) ; vérifier le SDK .NET 10 |
 

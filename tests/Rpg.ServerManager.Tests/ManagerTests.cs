@@ -58,8 +58,15 @@ public sealed class ManagerTests
             Assert.Equal(settings.DatabasePath, arguments[arguments.ToList().IndexOf("--Database") + 1]);
             Assert.Equal(Path.Combine(root, "publish", "data", "admin-settings.json"), arguments[arguments.ToList().IndexOf("--AdminSettingsFile") + 1]);
             Assert.DoesNotContain("--Kestrel:Certificates:Default:Path", arguments);
+            // The server serves the bridge's builds from publish\bridge, where ORACLE Server publishes them.
+            Assert.Equal(Path.Combine(root, "publish", "bridge"), arguments[arguments.ToList().IndexOf("--BridgeDownloads") + 1]);
+            Assert.Empty(ServerProcess.BridgeBuilds(settings));
+            Directory.CreateDirectory(Path.Combine(settings.BridgeFolder, "win-x64"));
+            File.WriteAllText(ServerProcess.BridgeExecutable(settings.BridgeFolder, "win-x64"), "exe");
+            Assert.Equal(Path.Combine(root, "publish", "bridge", "win-x64", "oracle-bridge.exe"), Assert.Single(ServerProcess.BridgeBuilds(settings)).File.FullName);
+            Assert.EndsWith(Path.Combine("linux-x64", "oracle-bridge"), ServerProcess.BridgeExecutable(settings.BridgeFolder, "linux-x64"));
             settings.HttpsPort = 7443;
-            settings.CertificatePath = @"C:rtsoracle.pfx";
+            settings.CertificatePath = @"C:\Certs\oracle.pfx";
             var secure = ServerProcess.Arguments(settings).ToList();
             Assert.Equal("http://0.0.0.0:7020;https://0.0.0.0:7443", secure[secure.IndexOf("--urls") + 1]);
             Assert.Equal("true", secure[secure.IndexOf("--HttpsRedirect") + 1]);

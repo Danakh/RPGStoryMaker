@@ -11,9 +11,10 @@ using Rpg.Server.Data;
 namespace Rpg.ServerManager;
 
 /// <summary>
-/// ORACLE Server's window, in four tabs: the server (port, folders, publication, start / stop, log, firewall), the database
-/// (creation, check, dated backups, migrations), the accounts (invitations, disabling, bridge tokens, deletion, older saves)
-/// and Server Test Model (the shared model form, on or off for every player).
+/// ORACLE Server's window, in tabs: the server (state, start / stop / restart / publish, log), the settings (bridge downloads,
+/// port, folders, HTTPS, quotas, start-up, firewall), the database (creation, check, dated backups, migrations), the accounts
+/// (invitations, disabling, bridge tokens, deletion, older saves), Server Test Model (the shared model form, on or off for every
+/// player) and the activity.
 /// </summary>
 public sealed class MainWindow : Window
 {
@@ -31,10 +32,10 @@ public sealed class MainWindow : Window
     private readonly NumericUpDown _port = new() { Minimum = 1, Maximum = 65535, FormatString = "0", Width = 140, HorizontalAlignment = HorizontalAlignment.Left };
     private readonly TextBox _saves = new(), _database = new(), _publicAddress = new() { Watermark = "http://oracle.example.com:7019" };
     private readonly NumericUpDown _httpsPort = new() { Minimum = 0, Maximum = 65535, FormatString = "0", Width = 140, HorizontalAlignment = HorizontalAlignment.Left };
-    private readonly TextBox _certificate = new() { Watermark = @"C:rtificatsoracle.pfx" }, _certificatePassword = new() { PasswordChar = '•' }, _proxies = new() { Watermark = "127.0.0.1" };
+    private readonly TextBox _certificate = new() { Watermark = @"C:\Certificats\oracle.pfx" }, _certificatePassword = new() { PasswordChar = '•' }, _proxies = new() { Watermark = "127.0.0.1" };
     private readonly NumericUpDown _quotaGames = Quota(), _quotaCharacters = Quota(), _quotaContents = Quota();
 
-    private readonly TextBox _log = new() { IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.NoWrap, FontFamily = new FontFamily("Consolas, Menlo, monospace"), FontSize = 12, Height = 260 };
+    private readonly TextBox _log = new() { IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.NoWrap, FontFamily = new FontFamily("Consolas, Menlo, monospace"), FontSize = 12, Height = 520 };
     private readonly TextBlock _serverState = new() { FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap };
 
     // Accounts tab
@@ -97,7 +98,7 @@ public sealed class MainWindow : Window
         CheckDatabase();
         if (!DatabaseReady)
         {
-            _tab = 1;
+            _tab = 2; // Database
             Build();
             return;
         }
@@ -110,6 +111,9 @@ public sealed class MainWindow : Window
                 return;
         }
         _server.Start();
+        // The bridge after the server (both builds share the libraries): players then download a bridge matching it.
+        if (_settings.PublishBridgeOnUpdate && await _server.BridgeNeedsPublishingAsync())
+            await PublishBridgeAsync();
     }
 
     private void Build()
@@ -119,6 +123,7 @@ public sealed class MainWindow : Window
         Title = "ORACLE Server";
         var tabs = new TabControl();
         tabs.Items.Add(new TabItem { Header = T("Serveur", "Server"), Content = Scroll(ServerTab()) });
+        tabs.Items.Add(new TabItem { Header = T("Réglages", "Settings"), Content = Scroll(SettingsTab()) });
         tabs.Items.Add(new TabItem { Header = T("Base de données", "Database"), Content = Scroll(DatabaseTab()) });
         tabs.Items.Add(new TabItem { Header = T("Comptes", "Accounts"), Content = Scroll(AccountsTab()) });
         tabs.Items.Add(new TabItem { Header = "Server Test Model", Content = Scroll(TestModelTab()) });
@@ -189,14 +194,10 @@ public sealed class MainWindow : Window
 
     private static NumericUpDown Quota() => new() { Minimum = 1, Maximum = 100000, FormatString = "0", Width = 140 };
 
+    /// <summary>The server's state, start / stop / restart / publish, and its log.</summary>
     private Control ServerTab()
     {
         var panel = new StackPanel { Spacing = 8 };
-        if (DatabaseReady)
-        {
-            var quotas = new ServerSettingsService(Database).Quotas();
-            (_quotaGames.Value, _quotaCharacters.Value, _quotaContents.Value) = (quotas.Games, quotas.Characters, quotas.Contents);
-        }
         panel.Children.Add(_serverState);
         panel.Children.Add(Row(
             Button(T("Démarrer", "Start"), () =>
@@ -225,7 +226,37 @@ public sealed class MainWindow : Window
             "« Publier » compile le serveur (Release) depuis les sources du dépôt ; c’est fait tout seul à l’ouverture quand un nouveau commit est arrivé.",
             "\"Publish\" builds the server (Release) from the repository's sources; it is done on its own at opening when a new commit arrived.")));
 
-        panel.Children.Add(Section(T("Réglages", "Settings")));
+        panel.Children.Add(Section(T("Journal du serveur", "Server log")));
+        _log.Text = string.Join(Environment.NewLine, _server.Log);
+        panel.Children.Add(_log);
+        return panel;
+    }
+
+    // Messages of the Settings tab, each under its button (the log is in the Server tab).
+    private readonly TextBlock _settingsMessage = Message(), _bridgeMessage = Message(), _firewallMessage = Message();
+
+    private static TextBlock Message() => new() { TextWrapping = TextWrapping.Wrap, Opacity = 0.85 };
+
+    /// <summary>A line in the Server tab's log, also shown under its button in the Settings tab.</summary>
+    private void SettingsMessage(TextBlock target, string line)
+    {
+        target.Text = line.Replace("[ORACLE Server] ", "", StringComparison.Ordinal);
+        AppendLog(line);
+    }
+
+    /// <summary>Everything that is set rather than run: bridge downloads, port, folders, HTTPS, quotas, start-up, firewall.</summary>
+    private Control SettingsTab()
+    {
+        var panel = new StackPanel { Spacing = 8 };
+        if (DatabaseReady)
+        {
+            var quotas = new ServerSettingsService(Database).Quotas();
+            (_quotaGames.Value, _quotaCharacters.Value, _quotaContents.Value) = (quotas.Games, quotas.Characters, quotas.Contents);
+        }
+        _settingsMessage.Text = _bridgeMessage.Text = _firewallMessage.Text = "";
+        panel.Children.Add(BridgeSection());
+
+        panel.Children.Add(Section(T("Serveur", "Server")));
         panel.Children.Add(Field(T("Port d’écoute (toutes les interfaces réseau)", "Port (every network interface)"), _port));
         panel.Children.Add(Field(T("Adresse publique (pour les liens d’invitation)", "Public address (for invitation links)"), _publicAddress));
         panel.Children.Add(Field(T("Dossier des sauvegardes (parties, personnages, contenus)", "Saves folder (games, characters, content)"), _saves));
@@ -243,9 +274,10 @@ public sealed class MainWindow : Window
         {
             SaveFields();
             CheckDatabase();
-            AppendLog(T($"[ORACLE Server] Réglages enregistrés dans {_file.Path} : redémarrez le serveur pour les appliquer.", $"[ORACLE Server] Settings saved to {_file.Path}: restart the server to apply them."));
+            SettingsMessage(_settingsMessage, T($"[ORACLE Server] Réglages enregistrés dans {_file.Path} : redémarrez le serveur pour les appliquer.", $"[ORACLE Server] Settings saved to {_file.Path}: restart the server to apply them."));
             return Task.CompletedTask;
         })));
+        panel.Children.Add(_settingsMessage);
 
         if (AutoStart.IsSupported)
         {
@@ -266,19 +298,15 @@ public sealed class MainWindow : Window
         if (OperatingSystem.IsWindows())
             panel.Children.Add(Row(Button(T("Créer la règle (droits d’administrateur)", "Create the rule (administrator rights)"), () =>
             {
-                AppendLog(ServerProcess.CreateFirewallRule(_settings.Port)
+                SettingsMessage(_firewallMessage, ServerProcess.CreateFirewallRule(_settings.Port)
                     ? T("[ORACLE Server] Règle de pare-feu créée.", "[ORACLE Server] Firewall rule created.")
                     : T("[ORACLE Server] Règle de pare-feu non créée (refusée ou échec).", "[ORACLE Server] Firewall rule not created (refused or failed)."));
                 return Task.CompletedTask;
             })));
-
-        panel.Children.Add(Section(T("Journal du serveur", "Server log")));
-        _log.Text = string.Join(Environment.NewLine, _server.Log);
-        panel.Children.Add(_log);
+        panel.Children.Add(_firewallMessage);
         return panel;
     }
 
-/// <summary>The Server tab's fields into the settings file (also when the window closes: nothing typed is lost).</summary>    private void SaveFields()    {        _settings.Port = (int)(_port.Value ?? _settings.Port);        _settings.PublicAddress = (_publicAddress.Text ?? "").Trim();        _settings.SavesPath = (_saves.Text ?? "").Trim();        _settings.DatabasePath = (_database.Text ?? "").Trim();        _settings.HttpsPort = (int)(_httpsPort.Value ?? 0);        _settings.CertificatePath = (_certificate.Text ?? "").Trim();        if (!string.IsNullOrEmpty(_certificatePassword.Text))            _settings.ProtectedCertificatePassword = _secrets.Protect(_certificatePassword.Text);        _certificatePassword.Text = "";        _settings.KnownProxies = (_proxies.Text ?? "").Trim();        if (DatabaseReady)            new ServerSettingsService(Database).SetQuotas(new AccountQuotas((int)(_quotaGames.Value ?? 100), (int)(_quotaCharacters.Value ?? 50), (int)(_quotaContents.Value ?? 200)));        Save();    }
     /// <summary>The Server tab's fields into the settings file (also when the window closes: nothing typed is lost).</summary>
     private void SaveFields()
     {
@@ -295,6 +323,57 @@ public sealed class MainWindow : Window
         if (DatabaseReady)
             new ServerSettingsService(Database).SetQuotas(new AccountQuotas((int)(_quotaGames.Value ?? 100), (int)(_quotaCharacters.Value ?? 50), (int)(_quotaContents.Value ?? 200)));
         Save();
+    }
+
+    private readonly TextBlock _bridgeBuilds = new() { TextWrapping = TextWrapping.Wrap };
+
+    /// <summary>The bridge's builds the site offers for download, and their publication.</summary>
+    private Control BridgeSection()
+    {
+        var panel = new StackPanel { Spacing = 8 };
+        panel.Children.Add(Section(T("Pont ORACLE (téléchargement)", "ORACLE bridge (download)")));
+        panel.Children.Add(Muted(T(
+            "La page Outils du site propose aux joueurs le pont compilé pour Windows, Linux et macOS. « Publier le pont » le recompile depuis les sources du dépôt ; le serveur le trouve aussitôt, sans redémarrage.",
+            "The site's Tools page offers players the bridge built for Windows, Linux and macOS. \"Publish the bridge\" builds it again from the repository's sources; the server finds it at once, no restart.")));
+        panel.Children.Add(_bridgeBuilds);
+        var onUpdate = new CheckBox
+        {
+            Content = T("Republier aussi le pont quand une mise à jour arrive (à l’ouverture)", "Publish the bridge again when an update arrives (at opening)"),
+            IsChecked = _settings.PublishBridgeOnUpdate,
+        };
+        onUpdate.IsCheckedChanged += (_, _) =>
+        {
+            _settings.PublishBridgeOnUpdate = onUpdate.IsChecked == true;
+            Save();
+        };
+        panel.Children.Add(Row(Button(T("Publier le pont", "Publish the bridge"), PublishBridgeAsync), onUpdate));
+        panel.Children.Add(_bridgeMessage);
+        RefreshBridgeBuilds();
+        return panel;
+    }
+
+    private void RefreshBridgeBuilds()
+    {
+        var builds = ServerProcess.BridgeBuilds(_settings);
+        var lines = new List<string>();
+        lines.Add(builds.Count == 0
+            ? T("Aucun pont publié : la page Outils n’en propose pas.", "No bridge published: the Tools page offers none.")
+            : string.Join(Environment.NewLine, builds.Select(b => $"{b.Platform} — {b.File.Length / (1024.0 * 1024.0):0.#} Mo, {b.File.LastWriteTime:g}")));
+        if (_settings.LastBridgeCommit.Length > 0 && _settings.LastPublishedCommit.Length > 0 && _settings.LastBridgeCommit != _settings.LastPublishedCommit)
+            lines.Add(T("Publié depuis une autre version des sources que le serveur.", "Published from another version of the sources than the server."));
+        _bridgeBuilds.Text = string.Join(Environment.NewLine, lines);
+    }
+
+    private async Task PublishBridgeAsync()
+    {
+        _bridgeMessage.Text = T("Publication du pont en cours (détails dans le journal de l’onglet Serveur)…", "Publishing the bridge (details in the Server tab's log)…");
+        // The commit is recorded only when every platform succeeded; the builds that did are served anyway.
+        bool ok = await _server.PublishBridgeAsync();
+        Save();
+        _bridgeMessage.Text = ok
+            ? T("Pont publié pour toutes les plateformes.", "Bridge published for every platform.")
+            : T("Le pont n’a pas été publié pour toutes les plateformes : voir le journal de l’onglet Serveur.", "The bridge was not published for every platform: see the Server tab's log.");
+        RefreshBridgeBuilds();
     }
 
     private async Task<bool> PublishAsync()
@@ -319,12 +398,15 @@ public sealed class MainWindow : Window
     {
         if (_server.IsPublishing)
             (_serverState.Text, _serverState.Foreground) = (T("Publication en cours…", "Publishing…"), Brushes.Goldenrod);
+        else if (_server.IsPublishingBridge && !_server.IsRunning)
+            (_serverState.Text, _serverState.Foreground) = (T("Publication du pont en cours…", "Publishing the bridge…"), Brushes.Goldenrod);
         else if (_server.IsRunning)
         {
             var details = _status is null ? "" : T(
                 $" — {_status.Players} page(s) de jeu ouverte(s), {_status.Bridges.Count} pont(s) connecté(s)",
                 $" — {_status.Players} play page(s) open, {_status.Bridges.Count} bridge(s) connected");
-            (_serverState.Text, _serverState.Foreground) = (T($"En marche sur http://{Environment.MachineName.ToLowerInvariant()}:{_settings.Port}", $"Running on http://{Environment.MachineName.ToLowerInvariant()}:{_settings.Port}") + details, Brushes.SeaGreen);
+            (_serverState.Text, _serverState.Foreground) = (T($"En marche sur http://{Environment.MachineName.ToLowerInvariant()}:{_settings.Port}", $"Running on http://{Environment.MachineName.ToLowerInvariant()}:{_settings.Port}") + details
+                + (_server.IsPublishingBridge ? T(" — publication du pont…", " — publishing the bridge…") : ""), Brushes.SeaGreen);
         }
         else
             (_serverState.Text, _serverState.Foreground) = (T("Arrêté", "Stopped"), Brushes.IndianRed);
