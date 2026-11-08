@@ -11,12 +11,24 @@ namespace Rpg.Server;
 /// result, the same <see cref="GameTurnResponse"/> as the REST endpoints. Errors become <see cref="HubException"/>s
 /// with a message in the requested language.
 /// </summary>
-public sealed class GameHub(GameHostFactory hosts) : Hub
+public sealed class GameHub(GameHostFactory hosts, PlayerConnections players) : Hub
 {
     public const string Path = "/hubs/game";
 
     /// <summary>The games of the connection's account (the hub requires one).</summary>
     private GameHost Host => hosts.For(Accounts.AccountIdOf(Context.User) ?? throw new HubException("Not signed in."));
+
+    public override Task OnConnectedAsync()
+    {
+        players.Opened();
+        return base.OnConnectedAsync();
+    }
+
+    public override Task OnDisconnectedAsync(Exception? exception)
+    {
+        players.Closed();
+        return base.OnDisconnectedAsync(exception);
+    }
 
     public Task<GameTurnResponse> Start(string system, string id, string language) =>
         TurnAsync(language, (l, observer, ct) => Host.StartAsync(system, id, l, ct, observer));

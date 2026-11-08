@@ -31,6 +31,7 @@ builder.Services.AddSingleton(systems);
 builder.Services.AddSingleton<IGameRules>(Srd521GameRules.Instance);
 // Models of each account: its ORACLE bridge (connected to /hubs/bridge), Server Test Model, else the server's LLM settings.
 builder.Services.AddSingleton<BridgeRegistry>();
+builder.Services.AddSingleton<PlayerConnections>();
 builder.Services.AddSingleton<IAccountModels, AccountModels>();
 // Games of the signed-in account: each request gets the GameHost of its account (the hub asks the factory itself).
 builder.Services.AddHttpContextAccessor();

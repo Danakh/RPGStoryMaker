@@ -1,0 +1,161 @@
+using System.Net;
+using System.Net.Http.Json;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http.Connections;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.SignalR.Client;
+using Microsoft.Extensions.DependencyInjection;
+using Rpg.Contracts;
+using Rpg.Server.Data;
+
+namespace Rpg.Server.Tests;
+
+/// <summary>What ORACLE Server relies on: database checks and backups, account deletion, Server Test Model settings, status route.</summary>
+public sealed class ServerManagementTests : IDisposable
+{
+    private const string System = "srd-5.2.1";
+    private readonly string _saves = Path.Combine(Path.GetTempPath(), "rpg-management-tests-" + Guid.NewGuid().ToString("N"));
+    private readonly OracleDatabase _database;
+    private readonly AccountService _accounts;
+    private readonly WebApplicationFactory<Program> _factory;
+
+    public ServerManagementTests()
+    {
+        _database = new OracleDatabase(Path.Combine(_saves, "oracle.db"));
+        _accounts = TestAccounts.Prepare(_database.Path);
+        _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("Saves", _saves);
+            builder.UseSetting("Database", _database.Path);
+            builder.UseSetting("LlmSettingsFile", Path.Combine(_saves, "llm-settings.json"));
+            builder.UseSetting("AdminSettingsFile", Path.Combine(_saves, "admin-settings.json"));
+            builder.UseSetting("ServerTestModelUrl", "http://127.0.0.1:1/v1");
+            // Requests come from the server's own machine (ORACLE Server runs there).
+            builder.ConfigureServices(services => services.AddSingleton<IStartupFilter>(new ClientAddress(IPAddress.Loopback)));
+        });
+    }
+
+    public void Dispose()
+    {
+        _factory.Dispose();
+        TestAccounts.Release();
+        if (Directory.Exists(_saves))
+            Directory.Delete(_saves, recursive: true);
+    }
+
+    private sealed class ClientAddress(IPAddress address) : IStartupFilter
+    {
+        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+        {
+            app.Use((context, nextMiddleware) =>
+            {
+                context.Connection.RemoteIpAddress = address;
+                return nextMiddleware(context);
+            });
+            next(app);
+        };
+    }
+
+    private HttpClient ClientFrom(IPAddress address) => _factory.WithWebHostBuilder(builder =>
+        builder.ConfigureServices(services => services.AddSingleton<IStartupFilter>(new ClientAddress(address)))).CreateClient();
+
+    [Fact]
+    public void TheDatabase_IsChecked_AndBackedUp()
+    {
+        var report = DatabaseMaintenance.Check(_database);
+        Assert.True(report.IsHealthy, report.Integrity ?? report.Error);
+
+        var backup = DatabaseMaintenance.Backup(_database, new DateTime(2026, 11, 8, 9, 30, 0));
+        Assert.EndsWith(Path.Combine("backups", "oracle-2026-11-08-093000.db"), backup);
+        Assert.Single(new AccountService(new OracleDatabase(backup)).Accounts());
+
+        var missing = new OracleDatabase(Path.Combine(_saves, "neuve", "oracle.db"));
+        Assert.Equal(DatabaseState.Missing, DatabaseMaintenance.Check(missing).State);
+        Assert.Null(DatabaseMaintenance.MigrateWithBackup(missing));
+        Assert.True(DatabaseMaintenance.Check(missing).IsHealthy);
+
+        File.WriteAllText(Path.Combine(_saves, "abime.db"), "pas une base SQLite, mais un texte assez long pour en avoir l'air.......");
+        var damaged = DatabaseMaintenance.Check(new OracleDatabase(Path.Combine(_saves, "abime.db")));
+        Assert.False(damaged.IsHealthy);
+        Assert.NotNull(damaged.Error);
+    }
+
+    [Fact]
+    public void DeletingAnAccount_RemovesItsTokensInvitationsAndSaves()
+    {
+        var account = _accounts.FindByEmail(TestAccounts.Email)!;
+        _accounts.IssueBridgeToken(account.Id, "PC");
+        _accounts.SetModelChoice(account.Id, "gm", "lm");
+        var folder = AccountSaves.Directory(_saves, System, account.Id);
+        Directory.CreateDirectory(Path.Combine(folder, "games"));
+        File.WriteAllText(Path.Combine(folder, "games", "x.json"), "{}");
+
+        _accounts.DeleteAccount(account.Id);
+        AccountSaves.DeleteAccount(_saves, account.Id);
+
+        Assert.Null(_accounts.FindByEmail(TestAccounts.Email));
+        Assert.Empty(_accounts.BridgeTokens(account.Id));
+        Assert.Empty(_accounts.ModelChoices(account.Id));
+        Assert.Empty(_accounts.Invitations());
+        Assert.False(Directory.Exists(folder));
+        // The e-mail can be invited again.
+        Assert.Equal(InvitationState.Valid, _accounts.CheckInvitation(_accounts.Invite(TestAccounts.Email).Code).State);
+    }
+
+    [Fact]
+    public async Task ServerTestModel_TurnedOffInOracleServer_IsRefusedWithoutRestart()
+    {
+        var accountId = _accounts.FindByEmail(TestAccounts.Email)!.Id;
+        AccountIsolationTests.SaveThorin(AccountSaves.Directory(_saves, System, accountId));
+        _accounts.SetModelChoice(accountId, "gm", ModelChoice.ServerTestModule);
+        using var player = _factory.CreateClient();
+        player.DefaultRequestHeaders.AcceptLanguage.ParseAdd("fr");
+        await TestAccounts.SignInAsync(player);
+        var game = (await (await player.PostAsJsonAsync($"api/systems/{System}/games", new NewGameRequest("thorin"))).Content.ReadFromJsonAsync<GameStateDto>())!;
+
+        // On: LM Studio is asked (nothing listens on port 1 in tests).
+        var on = await player.PostAsync($"api/systems/{System}/games/{game.Id}/start", null);
+        Assert.Equal(HttpStatusCode.BadGateway, on.StatusCode);
+        Assert.DoesNotContain("désactivé", (await on.Content.ReadFromJsonAsync<ErrorResponse>())!.Error);
+
+        var settings = new ServerSettingsService(_database);
+        settings.SetServerTestModel(new ServerTestModelSettings(Enabled: false, Url: "http://127.0.0.1:1234/v1", Model: "qwen3-14b"));
+        Assert.Equal(new ServerTestModelSettings(false, "http://127.0.0.1:1234/v1", "qwen3-14b"), settings.ServerTestModel());
+        var off = await player.PostAsync($"api/systems/{System}/games/{game.Id}/start", null);
+        Assert.StartsWith("Server Test Model est désactivé", (await off.Content.ReadFromJsonAsync<ErrorResponse>())!.Error);
+        var presets = (await player.GetFromJsonAsync<List<LlmPresetDto>>("api/llm/presets"))!;
+        Assert.DoesNotContain(presets, p => p.Id == "server-test");
+    }
+
+    [Fact]
+    public async Task TheStatusRoute_NeedsTheManagementKey_OnTheServersMachine()
+    {
+        var key = new ServerSettingsService(_database).ManagementKey();
+        Assert.Equal(key, new ServerSettingsService(_database).ManagementKey());
+        var accountId = _accounts.FindByEmail(TestAccounts.Email)!.Id;
+        await using var bridge = new HubConnectionBuilder()
+            .WithUrl(new Uri(_factory.Server.BaseAddress, "hubs/bridge"), options =>
+            {
+                options.HttpMessageHandlerFactory = _ => _factory.Server.CreateHandler();
+                options.Transports = HttpTransportType.LongPolling;
+                options.AccessTokenProvider = () => Task.FromResult<string?>(_accounts.IssueBridgeToken(accountId, "PC").Token);
+            })
+            .Build();
+        await bridge.StartAsync();
+        await bridge.InvokeAsync<BridgeWelcomeDto>("Hello", new BridgeHelloDto(BridgeProtocol.Version, "0.1", "PC du salon", [new("lm", "LM", "lmstudio", "q")]));
+
+        using var local = _factory.CreateClient();
+        Assert.Equal(HttpStatusCode.NotFound, (await local.GetAsync("api/manager/status")).StatusCode);
+        var request = new HttpRequestMessage(HttpMethod.Get, "api/manager/status");
+        request.Headers.Add(ManagerAccess.Header, key);
+        var status = (await (await local.SendAsync(request)).Content.ReadFromJsonAsync<ManagerStatusDto>())!;
+        var connected = Assert.Single(status.Bridges);
+        Assert.Equal((accountId, "PC du salon", 1), (connected.AccountId, connected.MachineName, connected.Modules));
+
+        using var remote = ClientFrom(IPAddress.Parse("203.0.113.5"));
+        var remoteRequest = new HttpRequestMessage(HttpMethod.Get, "api/manager/status");
+        remoteRequest.Headers.Add(ManagerAccess.Header, key);
+        Assert.Equal(HttpStatusCode.NotFound, (await remote.SendAsync(remoteRequest)).StatusCode);
+    }
+}

@@ -427,3 +427,10 @@ public sealed record BridgeResultDto(string? Content, string? FinishReason = nul
 
 /// <summary>What the server accepts from bridges (<c>GET /api/bridge/version</c>, no account needed): checked before signing in.</summary>
 public sealed record BridgeServerInfoDto(int ProtocolVersion, int MinimumProtocolVersion);
+
+// ---- Management by ORACLE Server (local route, header X-Oracle-Manager = the key kept in the database) ----
+
+public sealed record ManagerBridgeDto(int AccountId, string MachineName, string BridgeVersion, int Modules, DateTimeOffset ConnectedAt);
+
+/// <param name="Players">Browser connections to the game hub (open play pages).</param>
+public sealed record ManagerStatusDto(DateTimeOffset StartedAt, int Players, IReadOnlyList<ManagerBridgeDto> Bridges);

@@ -29,7 +29,7 @@ public interface IAccountModels
 /// the player's models replaces them). The summarizer and the author use the game master's model unless chosen.
 /// </summary>
 public sealed class AccountModels(AccountService accounts, BridgeRegistry bridges, IHubContext<BridgeHub> hub, LlmSettingsStore settings,
-    IHttpClientFactory httpClients, IConfiguration configuration) : IAccountModels
+    IHttpClientFactory httpClients, IConfiguration configuration, ServerSettingsService serverSettings) : IAccountModels
 {
     public const string GameMasterRole = "gm";
     public const string SummarizerRole = "summarizer";
@@ -46,12 +46,19 @@ public sealed class AccountModels(AccountService accounts, BridgeRegistry bridge
         if (!accounts.ModelChoices(accountId).TryGetValue(role, out var module))
             return null;
         if (module == ModelChoice.ServerTestModule)
+        {
+            // Read on every call: ORACLE Server may turn it off or change it while the server runs.
+            var test = serverSettings.ServerTestModel();
+            if (!test.Enabled)
+                throw new LlmException("Server Test Model est désactivé sur ce serveur : choisissez un modèle de votre pont dans les Outils.",
+                    "Server Test Model is turned off on this server: choose a model of your bridge in the Tools.", failure: LlmFailure.NotFound);
             return LlmProviderFactory.Create(new LlmProviderOptions
             {
                 Kind = LlmProviderKind.ServerTestModel,
-                BaseUrl = Endpoints.ServerTestUrl(configuration),
-                Model = "",
+                BaseUrl = Endpoints.ServerTestUrl(configuration, serverSettings),
+                Model = test.Model,
             }, httpClients.CreateClient());
+        }
         return new BridgeProvider(bridges, hub, accountId, module, BridgeTimeout);
     }
 

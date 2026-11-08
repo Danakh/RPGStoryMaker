@@ -35,6 +35,7 @@ public static class Accounts
         services.AddSingleton(provider => Database(provider.GetRequiredService<IConfiguration>(), provider.GetRequiredService<IHostEnvironment>()));
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton(provider => new AccountService(provider.GetRequiredService<OracleDatabase>(), provider.GetRequiredService<TimeProvider>()));
+        services.AddSingleton(provider => new ServerSettingsService(provider.GetRequiredService<OracleDatabase>()));
 
         services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
             .AddCookie(options =>

@@ -4,6 +4,7 @@ using Rpg.Contracts;
 using Rpg.Localization;
 using Rpg.Core.Dice;
 using Rpg.Core.Systems;
+using Rpg.Server.Data;
 
 namespace Rpg.Server;
 
@@ -133,6 +134,13 @@ public static class Endpoints
         admin.MapGet("/systems/{system}/games/{id}/llm-trace", (string system, string id, GameHost host, HttpContext context) =>
             Run(context, () => Results.Ok(host.LlmTrace(system, id, LanguageOf(context)))));
 
+        // ORACLE Server: state of the running server (local, with the management key; elsewhere unknown).
+        api.MapGet("/manager/status", (HttpContext context, BridgeRegistry bridges, PlayerConnections players) =>
+            !ManagerAccess.IsManager(context) ? UnknownRoute(context)
+            : Results.Ok(new ManagerStatusDto(players.StartedAt, players.Count,
+                [.. bridges.All.Select(b => new ManagerBridgeDto(b.AccountId, b.MachineName, b.BridgeVersion, b.Modules.Count, b.ConnectedAt))])))
+            .AllowAnonymous();
+
         // Unknown API routes must not fall through to the SPA's index.html.
         api.Map("{**path}", (HttpContext context) => UnknownRoute(context)).AllowAnonymous();
     }
@@ -240,14 +248,18 @@ public static class Endpoints
     private static readonly TimeSpan ServerTestProbeTimeout = TimeSpan.FromSeconds(3);
 
     /// <summary>
-    /// URL of the LM Studio behind "Server Test Model": always on the server's machine (config "ServerTestModelUrl",
-    /// tests point it elsewhere), whatever the form sends.
+    /// URL of the LM Studio behind "Server Test Model": always on the server's machine (config "ServerTestModelUrl" — tests point it
+    /// elsewhere —, else the URL set in ORACLE Server, else the LM Studio preset's),
+    /// whatever the form sends.
     /// </summary>
-    internal static string ServerTestUrl(IConfiguration configuration) =>
-        configuration["ServerTestModelUrl"] is { Length: > 0 } url ? url : LlmPresets.ServerTestModel.BaseUrl;
+    internal static string ServerTestUrl(IConfiguration configuration, ServerSettingsService? settings = null) =>
+        configuration["ServerTestModelUrl"] is { Length: > 0 } url ? url
+        : settings?.ServerTestModel().Url is { Length: > 0 } saved ? saved
+        : LlmPresets.ServerTestModel.BaseUrl;
 
     /// <summary>The presets; "Server Test Model" only while LM Studio runs on the server's machine with a model loaded.</summary>
-    private static async Task<IReadOnlyList<LlmPresetDto>> ListLlmPresets(IHttpClientFactory httpClients, IConfiguration configuration, CancellationToken ct)
+    private static async Task<IReadOnlyList<LlmPresetDto>> ListLlmPresets(IHttpClientFactory httpClients, IConfiguration configuration,
+        ServerSettingsService serverSettings, CancellationToken ct)
     {
         var presets = new List<LlmPresetDto>();
         foreach (var preset in LlmPresets.All)
@@ -257,7 +269,10 @@ public static class Endpoints
                 presets.Add(new LlmPresetDto(preset.Id, preset.DisplayName, preset.BaseUrl, preset.IsLocal, preset.RequiresApiKey, preset.Kind.ToString()));
                 continue;
             }
-            var url = ServerTestUrl(configuration);
+            // Offered only when ORACLE Server leaves it on for everyone.
+            if (!serverSettings.ServerTestModel().Enabled)
+                continue;
+            var url = ServerTestUrl(configuration, serverSettings);
             if (await LoadedServerTestModelAsync(httpClients, url, ct) is { } model)
                 presets.Add(new LlmPresetDto(preset.Id, preset.DisplayName, url, preset.IsLocal, preset.RequiresApiKey, preset.Kind.ToString(), model));
         }

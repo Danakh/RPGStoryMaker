@@ -173,3 +173,35 @@ public sealed class LlmTraceStore
 
     public void Clear(string systemId, string gameId) => _games.TryRemove(Key(systemId, gameId), out _);
 }
+
+/// <summary>Open play pages (connections to the game hub), counted for ORACLE Server.</summary>
+public sealed class PlayerConnections
+{
+    private int _count;
+
+    public DateTimeOffset StartedAt { get; } = DateTimeOffset.UtcNow;
+
+    public int Count => Volatile.Read(ref _count);
+
+    public void Opened() => Interlocked.Increment(ref _count);
+
+    public void Closed() => Interlocked.Decrement(ref _count);
+}
+
+/// <summary>
+/// Routes for ORACLE Server, on the server's machine only and with the management key of the database
+/// (header <see cref="Header"/>, <see cref="Rpg.Server.Data.ServerSettingsService.ManagementKey"/>); elsewhere 404 like an unknown route.
+/// </summary>
+public static class ManagerAccess
+{
+    public const string Header = "X-Oracle-Manager";
+
+    public static bool IsManager(HttpContext context)
+    {
+        if (!AdminAccess.IsLocal(context) || context.Request.Headers[Header].ToString() is not { Length: > 0 } sent)
+            return false;
+        var expected = context.RequestServices.GetRequiredService<Rpg.Server.Data.ServerSettingsService>().ManagementKey();
+        return System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
+            System.Text.Encoding.UTF8.GetBytes(sent), System.Text.Encoding.UTF8.GetBytes(expected));
+    }
+}

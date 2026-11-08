@@ -176,6 +176,20 @@ public sealed class AccountService(OracleDatabase database, TimeProvider? time =
             RevokeBridgeTokens(accountId);
     }
 
+    /// <summary>
+    /// Deletes the account at the player's request: its row (bridge tokens and model choices go with it) and its invitations.
+    /// Its saves are deleted by the caller (<see cref="AccountSaves.DeleteAccount"/>).
+    /// </summary>
+    public void DeleteAccount(int accountId)
+    {
+        using var context = database.CreateContext();
+        var account = context.Accounts.SingleOrDefault(a => a.Id == accountId)
+            ?? throw new LocalizedException("Compte inconnu.", "Unknown account.");
+        context.Invitations.RemoveRange(context.Invitations.Where(i => i.Email == account.Email));
+        context.Accounts.Remove(account);
+        context.SaveChanges();
+    }
+
     // ---- Invitations ----
 
     /// <summary>Creates a single-use invitation for the e-mail; an earlier unused invitation for it is cancelled.</summary>
