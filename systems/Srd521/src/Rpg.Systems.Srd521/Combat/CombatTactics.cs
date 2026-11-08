@@ -30,8 +30,9 @@ public static class CombatTactics
     }
 
     /// <summary>
-    /// Automatic mode of the player character (simulations, tests): Second Wind when Bloodied, best attack (putting away the
-    /// weapon in hand for a better one drawn with the attack), Action Surge for a second one, Light extra attack.
+    /// Automatic mode of the player character (simulations, tests): Second Wind when Bloodied, Turn Undead against several
+    /// Undead, best attack (setting down a held light or putting away the weapon in hand for a better one drawn with the
+    /// attack) or damaging save cantrip, Action Surge for a second one, Light extra attack.
     /// </summary>
     public static void PlayPlayerTurn(Fight fight)
     {
@@ -77,8 +78,11 @@ public static class CombatTactics
             fight.SpiritualWeapon();
         if (fight.IsOver)
             return;
-        // Channel Divinity when Bloodied: turn the Undead nearby, else Preserve Life when it heals more than Divine Spark would.
-        if (pc.Bloodied && fight.CanTurnUndead() is null)
+        // Channel Divinity: turn the Undead nearby when Bloodied or facing several of them; when Bloodied, else Preserve Life
+        // when it heals more than Divine Spark would.
+        bool undeadPack = fight.Enemies.Count(e => !e.Dead && e.TurnedUntilRound == 0 && e.Range != CombatRange.Far
+            && e.Monster?.IsOfType("Undead") == true) >= 2;
+        if ((pc.Bloodied || undeadPack) && fight.CanTurnUndead() is null)
             fight.TurnUndead();
         else if (pc.Bloodied && fight.CanPreserveLife() is null && pc.MaxHitPoints / 2 - pc.HitPoints > 5 + fight.Stats().AbilityModifier(Abilities.Ability.Wisdom))
             fight.PreserveLife();
@@ -92,13 +96,29 @@ public static class CombatTactics
         {
             var targets = fight.Enemies.Where(e => !e.Dead).OrderBy(e => e.Range).ThenBy(e => e.HitPoints).ToList();
             var plan = BestPlan(fight, pc, targets);
+            // A damaging save cantrip (Sacred Flame…): what freeing a hand must beat too.
+            var cantrip = !pc.ActionUsed && !pc.SurgeUsed ? BestSaveCantrip(fight, targets) : null;
+            double toBeat = Math.Max(plan?.Score ?? 0, cantrip?.Score ?? 0);
+            // Setting down a held light source (free, it keeps lighting) when the freed hand lets a better weapon be drawn
+            // with the attack (a lamp and a shield leave no hand for the mace).
+            if (fight.CanDrop)
+                foreach (var light in fight.HeldLights)
+                {
+                    var freed = fight.IfDropped(light.Id, () => BestPlan(fight, pc, targets));
+                    if (freed is not null && freed.Score > toBeat + 1e-9)
+                    {
+                        fight.Drop(light.Id);
+                        plan = BestPlan(fight, pc, targets);
+                        break;
+                    }
+                }
             // Putting away a weapon in hand (a manipulation) when a weapon then drawn with the attack does better
             // (the bow against far enemies…).
             if (fight.WeaponHandlingCost == HandlingCost.Manipulation)
                 foreach (var weapon in fight.WeaponsInHand)
                 {
                     var freed = fight.IfStowed(weapon.Id, () => BestPlan(fight, pc, targets));
-                    if (freed is not null && (plan is null || freed.Score > plan.Score + 1e-9))
+                    if (freed is not null && freed.Score > toBeat + 1e-9)
                     {
                         fight.Stow(weapon.Id);
                         plan = BestPlan(fight, pc, targets);
@@ -108,6 +128,12 @@ public static class CombatTactics
             // Steady Aim before an attack made without moving (Advantage, hence Sneak Attack).
             if (plan is { Approach: false, Disengage: false, Option.SpellId: null } && fight.CanSteadyAim() is null)
                 fight.SteadyAim();
+            // The cantrip when it does better than any attack.
+            if (cantrip is { } spell && (plan is null || spell.Score > plan.Score + 1e-9))
+            {
+                fight.CastSpell(spell.Spell, spell.Target.Id);
+                continue;
+            }
             if (plan is null)
             {
                 var nearest = targets.First();
@@ -207,6 +233,18 @@ public static class CombatTactics
                 .Where(s => s.Spell.IsCantrip && s.Spell.Effect is Definitions.SpellAttackEffect or Definitions.SpellRaysEffect { Beams: true })
                 .Select(s => fight.SpellAttackOption(s)));
         return options;
+    }
+
+    /// <summary>The player character's best damaging single-target save cantrip from where they stand, if any.</summary>
+    private static (string Spell, Combatant Target, double Score)? BestSaveCantrip(Fight fight, IReadOnlyList<Combatant> targets)
+    {
+        var best = fight.CombatSpells()
+            .Where(s => s.Spell.IsCantrip && s.Spell.Effect is Definitions.SpellSaveEffect { Damage: not null })
+            .SelectMany(s => targets.Select(t => (Spell: s.Spell.Id, Target: t, Score: fight.ExpectedSaveCantripDamage(s, t))))
+            .Where(x => x.Score > 0)
+            .OrderByDescending(x => x.Score)
+            .FirstOrDefault();
+        return best.Spell is null ? null : best;
     }
 
     private static int Moves(Plan plan) => (plan.Approach ? 1 : 0) + (plan.Disengage ? 1 : 0);

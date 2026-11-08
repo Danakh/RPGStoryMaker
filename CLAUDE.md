@@ -94,7 +94,7 @@ dotnet run --project src/Rpg.Cli -- play new Pip --llm mock --script systems/Srd
 dotnet run --project src/Rpg.Cli -- play auto Thorin --campaign willow-vale-chronicles --preset lmstudio --model qwen3-14b --seed 1 [--max-inputs 400] [--max-failures 3] [--vary] [--report <path>]
 dotnet run --project src/Rpg.Cli -- play auto --characters Thorin,Pip,Mira,Elora --campaign willow-vale-chronicles --preset claude-code --model haiku --timeout 600 --seed 1   # batch + summary table
 dotnet run --project src/Rpg.Cli -- play auto continue thorinauto                          # resume (the report goes on)
-dotnet run --project src/Rpg.Cli -- play auto Mira --llm mock --script systems/Srd521/scenarios/sanctuaire-clerc-fr.json --seed 77 --no-highlights   # no model
+dotnet run --project src/Rpg.Cli -- play auto Mira --llm mock --script systems/Srd521/scenarios/sanctuaire-clerc-fr.json --seed 16 --no-highlights   # no model
 
 # Fight against SRD monsters (played turn by turn, or --auto; --save writes HP/uses/XP back)
 dotnet run --project src/Rpg.Cli -- content monsters

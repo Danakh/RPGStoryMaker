@@ -289,6 +289,25 @@ public sealed partial class Fight
         };
     }
 
+    /// <summary>
+    /// Expected damage of a damaging single-target save cantrip (Sacred Flame…) against <paramref name="target"/>, for tactics:
+    /// chance of a failed save × average damage (half on a success when the spell or Potent Cantrip says so); 0 when it cannot be cast at it.
+    /// </summary>
+    internal double ExpectedSaveCantripDamage(CharacterSpell known, Combatant target)
+    {
+        if (known.Spell is not { IsCantrip: true, Effect: SpellSaveEffect { Area: SpellArea.Single, Damage: { } damage, DamageType: { } type } save }
+            || target.Monster is null || CanCast(known.Spell.Id, target.Id) is not null)
+            return 0;
+        int dc = Stats().SpellSaveDc(known.Ability) + (InnateFor(known) ? 1 : 0);
+        int bonus = target.Monster.SavingThrow(save.Ability);
+        double fail = Math.Clamp((dc - bonus - 1) / 20.0, 0.05, 0.95);
+        if (target.Dodging && save.Ability == Ability.Dexterity)
+            fail *= fail;
+        double average = AttackOption.Average(ScaledDice(known.Spell, damage)) * DefenseFactor(target, type);
+        bool half = save.HalfOnSuccess || Stats().PotentCantripSource is not null;
+        return average * (fail + (half ? (1 - fail) / 2 : 0));
+    }
+
     /// <summary>An option standing for a spell in damage logs (no attack roll).</summary>
     private static AttackOption SpellSource(SpellDefinition spell, DamageType type) => new()
     {

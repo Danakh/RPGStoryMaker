@@ -109,7 +109,7 @@ public class ClassScenarioTests
     public async Task Cleric_PraysAndTalks()
     {
         var before = SpellActionTests.Mira();
-        var run = await Play("sanctuaire-clerc-fr.json", before, seed: 77);
+        var run = await Play("sanctuaire-clerc-fr.json", before, seed: 16);
 
         CommonChecks(run, before);
         Check(run, run.Session.Adventure!.Visited.SequenceEqual(["inn", "forest", "ruins", "crypt", "return"]), "Every scene is visited.");

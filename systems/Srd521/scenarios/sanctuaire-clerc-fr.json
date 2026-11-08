@@ -1,5 +1,5 @@
 // « Le sanctuaire du Gué-aux-Saules » avec une Clerc, sans modèle (test : ClassScenarioTests, Mira de SpellActionTests) :
-// rpg play new Mira --llm mock --script systems/Srd521/scenarios/sanctuaire-clerc-fr.json --seed 77 --no-highlights
+// rpg play new Mira --llm mock --script systems/Srd521/scenarios/sanctuaire-clerc-fr.json --seed 16 --no-highlights
 // Pendant un combat, les entrées du joueur sont des commandes (« auto » joue le tour) : leur nombre dépend de la graine et
 // de la fiche ; avec un autre personnage que celui du test, les combats divergent du script.
 // Avec cette graine : le bailli parle, le dressage du loup échoue (combat, Mot de guérison automatique), Soins après le combat,

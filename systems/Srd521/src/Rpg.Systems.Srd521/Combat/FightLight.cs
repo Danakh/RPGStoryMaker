@@ -111,6 +111,9 @@ public sealed partial class Fight
         Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} (gratuit) : {note[l]}", $"{c.Name[l]} (free): {note[l]}")));
     }
 
+    /// <summary>What <paramref name="evaluate"/> gives with the held light source <paramref name="itemId"/> set down (tactics).</summary>
+    internal T IfDropped<T>(string itemId, Func<T> evaluate) => WithSheet(Equipment.Drop(_sheet, _catalog, itemId).Sheet, evaluate);
+
     /// <summary>Takes a light source lying at the character's feet into a free hand: a manipulation, else the Utilize action.</summary>
     public void PickUp(string item)
     {
