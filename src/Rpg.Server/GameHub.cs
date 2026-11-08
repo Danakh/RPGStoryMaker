@@ -11,20 +11,23 @@ namespace Rpg.Server;
 /// result, the same <see cref="GameTurnResponse"/> as the REST endpoints. Errors become <see cref="HubException"/>s
 /// with a message in the requested language.
 /// </summary>
-public sealed class GameHub(GameHost host) : Hub
+public sealed class GameHub(GameHostFactory hosts) : Hub
 {
     public const string Path = "/hubs/game";
 
+    /// <summary>The games of the connection's account (the hub requires one).</summary>
+    private GameHost Host => hosts.For(Accounts.AccountIdOf(Context.User) ?? throw new HubException("Not signed in."));
+
     public Task<GameTurnResponse> Start(string system, string id, string language) =>
-        TurnAsync(language, (l, observer, ct) => host.StartAsync(system, id, l, ct, observer));
+        TurnAsync(language, (l, observer, ct) => Host.StartAsync(system, id, l, ct, observer));
 
     public Task<GameTurnResponse> Input(string system, string id, string text, string language) =>
         string.IsNullOrWhiteSpace(text)
             ? throw new HubException(Parse(language).Pick("Texte vide.", "Empty text."))
-            : TurnAsync(language, (l, observer, ct) => host.InputAsync(system, id, text, l, ct, observer));
+            : TurnAsync(language, (l, observer, ct) => Host.InputAsync(system, id, text, l, ct, observer));
 
     public Task<GameTurnResponse> Roll(string system, string id, string language) =>
-        TurnAsync(language, (l, observer, ct) => host.RollAsync(system, id, l, ct, observer));
+        TurnAsync(language, (l, observer, ct) => Host.RollAsync(system, id, l, ct, observer));
 
     private async Task<GameTurnResponse> TurnAsync(string languageCode, Func<Language, IGameObserver, CancellationToken, Task<GameTurnResponse>> turn)
     {

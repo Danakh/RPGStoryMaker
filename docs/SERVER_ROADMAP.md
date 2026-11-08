@@ -58,12 +58,12 @@ updateLaunch.bat ─ git pull ─▶ oracle-server (même machine) ──publie 
 - [x] Pages web : connexion (`/login`, retour à la page demandée), déconnexion et changement de mot de passe (`/account`), **page d'invitation** (`/invite#<code>` : le code reste dans le fragment, jamais envoyé dans une URL ; lien expiré, remplacé ou déjà utilisé → message clair) ; tout le reste du site exige un compte (sauf `/about`) ; un 401 renvoie à la connexion
 - [x] Tests : `WebApplicationFactory` avec une base temporaire (`AccountTests`, `TestAccounts`), accès refusé sans compte, cookie et jeton, invitation utilisée une seule fois, expirée ou remplacée, verrouillage, changement de mot de passe, compte désactivé, hub, serveur refusant de démarrer sans base
 
-### S2 — Données par compte
-- [ ] Parties, personnages, contenus du joueur et traces LLM rangés par compte (`<saves>/<système>/accounts/<id>/…`) ; `GameHost`, `ICharacterStore`, `SettingLibrary` reçoivent le dossier du compte
-- [ ] Chaque endpoint et chaque méthode du hub vérifient que la ressource appartient au compte (404 sinon, comme une ressource inconnue)
-- [ ] Reprise de l'existant : les sauvegardes actuelles sont rattachées à un compte choisi dans ORACLE Server
-- [ ] Le CLI garde son dossier actuel (sans compte)
-- [ ] Tests : deux comptes ne voient ni ne modifient les données l'un de l'autre (REST et hub)
+### S2 — Données par compte (fait le 2026-11-08)
+- [x] Parties, personnages, contenus du joueur et traces LLM rangés par compte (`<saves>/<système>/accounts/<id>/…`, `AccountSaves` dans `Rpg.Server.Data`) ; `GameHost` est créé par compte (`GameHostFactory.For`, enregistré en scoped pour le compte de la requête ; le hub le demande à la fabrique), `ICharacterStore` et `SettingLibrary` reçoivent le dossier du compte ; verrous par fichier de partie, traces par compte
+- [x] Chaque endpoint et chaque méthode du hub ne voient que le dossier du compte : la ressource d'un autre compte est inconnue (même réponse qu'une ressource inconnue, 400 comme aujourd'hui)
+- [x] Reprise de l'existant : `Rpg.Server attach-saves <email>` déplace les sauvegardes d'avant les comptes vers le compte (fichier déjà présent : gardé, l'ancien laissé en place) ; `accounts` signale celles qui restent. ORACLE Server reprendra la commande (S5)
+- [x] Le CLI garde son dossier actuel (sans compte)
+- [x] Tests (`AccountIsolationTests`) : deux comptes ne voient ni ne modifient les données l'un de l'autre (REST et hub), contenus par compte, rattachement des anciennes sauvegardes
 
 ### S3 — Protocole du pont et fournisseur côté serveur
 - [ ] DTO du protocole dans `Rpg.Contracts`, numéro de version, sérialisation de `LlmRequest` (messages, schéma, `StableSystemPrefix`, options)

@@ -6,11 +6,11 @@ namespace Rpg.Server;
 /// <summary>
 /// Administration commands of the server executable, run on the server's machine before ORACLE Server exists (S5):
 /// <c>Rpg.Server db status|migrate</c>, <c>Rpg.Server invite &lt;email&gt; [--BaseUrl http://host:port] [--Days 7]</c>,
-/// <c>Rpg.Server accounts</c>. The database is the server's (configuration "Database", e.g. <c>--Database path</c>).
+/// <c>Rpg.Server accounts</c>, <c>Rpg.Server attach-saves &lt;email&gt;</c>. The database is the server's (configuration "Database", e.g. <c>--Database path</c>).
 /// </summary>
 public static class ServerCommands
 {
-    private static readonly string[] Names = ["db", "invite", "accounts", "help"];
+    private static readonly string[] Names = ["db", "invite", "accounts", "attach-saves", "help"];
 
     public static bool IsCommand(string[] args) => args.Length > 0 && Names.Contains(args[0], StringComparer.OrdinalIgnoreCase);
 
@@ -59,6 +59,18 @@ public static class ServerCommands
                     var waiting = service.Invitations().Where(i => i.UsedAt is null && i.CancelledAt is null).ToList();
                     foreach (var open in waiting)
                         Console.WriteLine($"  {open.Email}: invited, link valid until {open.ExpiresAt.ToLocalTime():g}{(open.ExpiresAt <= DateTime.UtcNow ? " (expired)" : "")}");
+                    var legacy = AccountSaves.Legacy(GameHost.SavesOf(configuration));
+                    if (legacy.Count > 0)
+                        Console.WriteLine($"{legacy.Count} save file(s) from before accounts, not attached to any account (\"attach-saves <email>\").");
+                    return 0;
+                case ("attach-saves", { } owner):
+                    database.EnsureReady(Accounts.HowToFixDatabase);
+                    var target = new AccountService(database).FindByEmail(owner)
+                        ?? throw new LocalizedException($"Aucun compte pour {owner}.", $"No account for {owner}.");
+                    var attached = AccountSaves.AttachLegacy(GameHost.SavesOf(configuration), target.Id);
+                    Console.WriteLine($"{attached.Moved.Count} file(s) attached to {target.Email}.");
+                    foreach (var skipped in attached.Skipped)
+                        Console.WriteLine($"  kept in place (the account already has this file): {skipped}");
                     return 0;
                 default:
                     Console.WriteLine("""
@@ -66,8 +78,9 @@ public static class ServerCommands
                           db status                  state of the account database
                           db migrate                 creates the database or applies its pending migrations
                           invite <email>             single-use invitation link (--BaseUrl http://host:port, --Days 7)
-                          accounts                   accounts and pending invitations
-                        Options: --Database <path of the SQLite file> (default: data/oracle.db next to the server)
+                          accounts                   accounts, pending invitations, saves not attached yet
+                          attach-saves <email>       moves the saves written before accounts (games, characters, content) to the account
+                        Options: --Database <path of the SQLite file> (default: data/oracle.db next to the server), --Saves <dir>
                         Without a command: runs the server.
                         """);
                     return args[0].Equals("help", StringComparison.OrdinalIgnoreCase) ? 0 : 1;

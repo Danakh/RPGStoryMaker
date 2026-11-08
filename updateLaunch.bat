@@ -52,7 +52,8 @@ if errorlevel 1 (
     goto :fail
 )
 echo     Invite a player:  "%PUBLISH%\Rpg.Server.exe" invite player@example.com --BaseUrl http://^<address^>:%PORT% --contentRoot "%PUBLISH%"
-echo     List accounts:    "%PUBLISH%\Rpg.Server.exe" accounts --contentRoot "%PUBLISH%"
+echo     List accounts:    "%PUBLISH%\Rpg.Server.exe" accounts --contentRoot "%PUBLISH%" --Saves "%SAVES%"
+echo     Older saves:      "%PUBLISH%\Rpg.Server.exe" attach-saves you@example.com --contentRoot "%PUBLISH%" --Saves "%SAVES%"
 
 echo.
 echo === Starting ORACLE on port %PORT% (Ctrl+C to stop) ===

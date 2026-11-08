@@ -11,6 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Rpg.AI;
 using Rpg.Contracts;
+using Rpg.Server.Data;
 using Rpg.Systems.Srd521;
 using Rpg.Systems.Srd521.Abilities;
 using Rpg.Systems.Srd521.Characters;
@@ -25,10 +26,15 @@ public sealed class GameApiTests : IDisposable
     private readonly string _saves = Path.Combine(Path.GetTempPath(), "rpg-server-tests-" + Guid.NewGuid().ToString("N"));
     private readonly ScriptedModels _models = new();
     private readonly WebApplicationFactory<Program> _factory;
+    private readonly AccountService _accounts;
+    private readonly string _system;
     private readonly HttpClient _client;
 
     public GameApiTests()
     {
+        _accounts = TestAccounts.Prepare(Path.Combine(_saves, "oracle.db"));
+        // The default account's saves (the server keeps each account's games, characters and content apart).
+        _system = AccountSaves.Directory(_saves, "srd-5.2.1", _accounts.FindByEmail(TestAccounts.Email)!.Id);
         var catalog = Srd521System.Instance.Catalog;
         var sheet = new CharacterSheet
         {
@@ -48,10 +54,9 @@ public sealed class GameApiTests : IDisposable
                 ["class.fighter.weaponMastery"] = ["greatsword", "flail", "javelin"],
             },
         };
-        new CharacterRepository(Path.Combine(_saves, "srd-5.2.1"))
+        new CharacterRepository(_system)
             .Save(CharacterCreation.WithFullHitPoints(CharacterCreation.ApplyStartingEquipment(sheet, catalog, "A", "A"), catalog));
 
-        TestAccounts.Prepare(Path.Combine(_saves, "oracle.db"));
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseSetting("Saves", _saves);
@@ -179,7 +184,7 @@ public sealed class GameApiTests : IDisposable
                 ["class.cleric.prepared"] = ["cure-wounds", "guiding-bolt", "healing-word", "shield-of-faith"],
             },
         };
-        new CharacterRepository(Path.Combine(_saves, "srd-5.2.1"))
+        new CharacterRepository(_system)
             .Save(CharacterCreation.WithFullHitPoints(CharacterCreation.ApplyStartingEquipment(mira, catalog, "A", "A"), catalog));
         var created = await Read<GameStateDto>(await _client.PostAsJsonAsync(Games, new NewGameRequest("mira", Premise: "Une chapelle.")));
         _models.Answers.Enqueue("""{ "narration": "Une chapelle.", "actions": [] }""");
@@ -265,8 +270,8 @@ public sealed class GameApiTests : IDisposable
         Assert.Equal(("Chroniques du Val des Saules", "Auberge du Saule Penché"), (game.Campaign, game.Location));
 
         // A world written by the player, in French only.
-        Directory.CreateDirectory(Path.Combine(_saves, "srd-5.2.1", "worlds"));
-        File.WriteAllText(Path.Combine(_saves, "srd-5.2.1", "worlds", "isle.json"), """
+        Directory.CreateDirectory(Path.Combine(_system, "worlds"));
+        File.WriteAllText(Path.Combine(_system, "worlds", "isle.json"), """
             { "id": "isle", "language": "fr", "title": "L'île aux brumes", "summary": "Une île.", "description": "Brumeuse.",
               "locations": [ { "id": "port", "name": "Le port", "description": "Des barques." } ] }
             """);
@@ -311,8 +316,8 @@ public sealed class GameApiTests : IDisposable
         Assert.All(adventure.Scenes.SelectMany(s => s.Exits), e => Assert.NotNull(e.Scene.Title));
 
         // The player's content is marked as theirs; unknown ids are errors.
-        Directory.CreateDirectory(Path.Combine(_saves, "srd-5.2.1", "worlds"));
-        File.WriteAllText(Path.Combine(_saves, "srd-5.2.1", "worlds", "isle.json"), """
+        Directory.CreateDirectory(Path.Combine(_system, "worlds"));
+        File.WriteAllText(Path.Combine(_system, "worlds", "isle.json"), """
             { "id": "isle", "language": "fr", "title": "L'île aux brumes", "summary": "Une île.", "description": "Brumeuse.",
               "locations": [ { "id": "port", "name": "Le port", "description": "Des barques.", "secret": "Un trésor." } ] }
             """);

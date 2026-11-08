@@ -29,7 +29,12 @@ builder.Services.AddSingleton(systems);
 // Game master loop support of the playable systems.
 builder.Services.AddSingleton<IGameRules>(Srd521GameRules.Instance);
 builder.Services.AddSingleton<IGameMasterModels, SettingsGameMasterModels>();
-builder.Services.AddSingleton<GameHost>();
+// Games of the signed-in account: each request gets the GameHost of its account (the hub asks the factory itself).
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<GameHostFactory>();
+builder.Services.AddScoped(provider => provider.GetRequiredService<GameHostFactory>().For(
+    Accounts.AccountIdOf(provider.GetRequiredService<IHttpContextAccessor>().HttpContext?.User)
+    ?? throw new InvalidOperationException("Games are only reachable by a signed-in account.")));
 
 var app = builder.Build();
 
