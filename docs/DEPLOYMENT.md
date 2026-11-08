@@ -11,7 +11,7 @@ Feuille de route et décisions : [SERVER_ROADMAP.md](SERVER_ROADMAP.md).
 
 - Windows 10 ou 11 (ORACLE Server n'a été essayé que sous Windows).
 - [SDK .NET 10](https://dotnet.microsoft.com/download) et [git](https://git-scm.com), dans le `PATH`.
-- Facultatif : [LM Studio](https://lmstudio.ai), pour proposer **Server Test Model** (le modèle chargé dans LM Studio, partagé par tous les joueurs). C'est le seul modèle qui tourne sur le serveur.
+- Facultatif : [LM Studio](https://lmstudio.ai/download), pour proposer **Server Test Model** (le modèle chargé dans LM Studio, partagé par tous les joueurs). C'est le seul modèle qui tourne sur le serveur.
 - Un port ouvert vers Internet (7019 par défaut) : règle de pare-feu Windows et, derrière une box, redirection de port.
 
 ## Première installation

@@ -8,7 +8,7 @@ Jeu de rôle solo dans le navigateur, en français et en anglais, prévu pour pl
 
 ## Démarrer
 
-Prérequis : SDK .NET 10, et un serveur LLM compatible OpenAI (par exemple [Ollama](https://ollama.com) ou [LM Studio](https://lmstudio.ai)).
+Prérequis : SDK .NET 10, et un serveur LLM compatible OpenAI (par exemple [Ollama](https://ollama.com) ou [LM Studio](https://lmstudio.ai/download)).
 
 ```powershell
 dotnet run --project src/Rpg.Server -- db migrate               # une fois : base des comptes (src/Rpg.Server/data/oracle.db)
