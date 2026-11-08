@@ -31,6 +31,9 @@ public sealed class ServerProcess(ManagerSettings settings, Rpg.Desktop.SecretPr
         }
     }
 
+    /// <summary>Adds a line of ORACLE Server itself to the log (window and file).</summary>
+    public void Note(string line) => Write(line);
+
     private void Write(string line)
     {
         lock (_log)

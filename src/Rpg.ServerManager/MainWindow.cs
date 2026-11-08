@@ -68,17 +68,18 @@ public sealed class MainWindow : Window
         _l.Changed += Build;
         _timer.Tick += async (_, _) => await PollAsync();
         _timer.Start();
-        Closing += async (_, _) =>
+        bool closing = false;
+        Closing += async (_, e) =>
         {
+            if (closing)
+                return; // the application's shutdown closes the window a second time
+            closing = true;
+            // Why ORACLE Server closes, in the server log (window closed, "Quit", Windows session ending…).
+            _server.Note($"[ORACLE Server] Closing ({e.CloseReason}{(e.IsProgrammatic ? ", programmatic" : "")}): the server stops.");
             SaveFields();
             await _server.StopAsync();
         };
-        // Minimized: only the icon in the notification area stays.
-        PropertyChanged += (_, e) =>
-        {
-            if (e.Property == WindowStateProperty && WindowState == WindowState.Minimized)
-                Hide();
-        };
+        TrayMinimize.Install(this); // minimized: only the icon in the notification area stays
         // Before building the tabs: they show what the database holds (quotas, accounts…).
         CheckDatabase();
         Build();
@@ -385,7 +386,8 @@ public sealed class MainWindow : Window
     }
 
     /// <summary>Adds a line to the log shown in the Server tab (from any thread).</summary>
-    public void Log(string line) => Dispatcher.UIThread.Post(() => AppendLog(line));
+    /// <summary>Adds a line to the log, on screen and on disk (any thread).</summary>
+    public void Log(string line) => _server.Note(line);
 
     private void AppendLog(string line)
     {
@@ -644,12 +646,7 @@ public sealed class MainWindow : Window
 
     // ---- Notification area ----
 
-    public void ShowFromTray()
-    {
-        Show();
-        WindowState = WindowState.Normal;
-        Activate();
-    }
+    public void ShowFromTray() => TrayMinimize.ShowBack(this);
 
     // ---- Backups ----
 

@@ -35,21 +35,11 @@ public sealed class MainWindow : Window
         _remember.IsChecked = client.Settings.Remember;
         client.Changed += () => Dispatcher.UIThread.Post(Render);
         language.Changed += Render;
-        PropertyChanged += (_, e) =>
-        {
-            // Minimized: only the icon in the notification area stays.
-            if (e.Property == WindowStateProperty && WindowState == WindowState.Minimized)
-                Hide();
-        };
+        TrayMinimize.Install(this); // minimized: only the icon in the notification area stays
         Render();
     }
 
-    public void ShowFromTray()
-    {
-        Show();
-        WindowState = WindowState.Normal;
-        Activate();
-    }
+    public void ShowFromTray() => TrayMinimize.ShowBack(this);
 
     /// <summary>At start: reconnects on its own with the saved token (or the remembered credentials).</summary>
     public async Task StartAsync()
