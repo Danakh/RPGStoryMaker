@@ -51,9 +51,11 @@ public sealed class GameApiTests : IDisposable
         new CharacterRepository(Path.Combine(_saves, "srd-5.2.1"))
             .Save(CharacterCreation.WithFullHitPoints(CharacterCreation.ApplyStartingEquipment(sheet, catalog, "A", "A"), catalog));
 
+        TestAccounts.Prepare(Path.Combine(_saves, "oracle.db"));
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseSetting("Saves", _saves);
+            builder.UseSetting("Database", Path.Combine(_saves, "oracle.db"));
             builder.UseSetting("LlmSettingsFile", Path.Combine(_saves, "llm-settings.json"));
             builder.UseSetting("AdminSettingsFile", Path.Combine(_saves, "admin-settings.json"));
             // "Server Test Model" never reaches a real LM Studio: nothing listens on port 1.
@@ -67,12 +69,14 @@ public sealed class GameApiTests : IDisposable
         });
         _client = _factory.CreateClient();
         _client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("fr");
+        TestAccounts.SignInAsync(_client).GetAwaiter().GetResult();
     }
 
     public void Dispose()
     {
         _client.Dispose();
         _factory.Dispose();
+        TestAccounts.Release();
         if (Directory.Exists(_saves))
             Directory.Delete(_saves, recursive: true);
     }
@@ -439,11 +443,13 @@ public sealed class GameApiTests : IDisposable
     public async Task TheHub_StreamsTheNarrationThenReturnsTheTurn()
     {
         var created = await Read<GameStateDto>(await _client.PostAsJsonAsync(Games, new NewGameRequest("thorin")));
+        var cookie = await TestAccounts.SessionCookieAsync(_factory);
         await using var hub = new HubConnectionBuilder()
             .WithUrl(new Uri(_client.BaseAddress!, "hubs/game"), options =>
             {
                 options.HttpMessageHandlerFactory = _ => _factory.Server.CreateHandler();
                 options.Transports = HttpTransportType.LongPolling;
+                options.Headers["Cookie"] = cookie;
             })
             .Build();
         var deltas = new List<string>();
@@ -586,7 +592,11 @@ public sealed class GameApiTests : IDisposable
     {
         var file = Path.Combine(_saves, "legacy-llm-settings.json");
         File.WriteAllText(file, """{ "Kind": "OpenAiCompatible", "BaseUrl": "http://localhost:1234/v1", "Model": "ancien", "Timeout": "00:05:00" }""");
-        using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder.UseSetting("LlmSettingsFile", file));
+        using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("LlmSettingsFile", file);
+            builder.UseSetting("Database", Path.Combine(_saves, "oracle.db"));
+        });
         var store = factory.Services.GetRequiredService<LlmSettingsStore>();
 
         Assert.Equal("ancien", store.Get(ModelRole.GameMaster).Model);
@@ -633,7 +643,20 @@ public sealed class GameApiTests : IDisposable
         var client = _factory.WithWebHostBuilder(builder =>
             builder.ConfigureServices(services => services.AddSingleton<IStartupFilter>(new ClientAddress(address)))).CreateClient();
         client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("fr");
+        TestAccounts.SignInAsync(client).GetAwaiter().GetResult();
         return client;
+    }
+
+    [Fact]
+    public async Task Administration_DoesNotExistForRemoteClients_EvenSignedOut()
+    {
+        using var anonymous = _factory.WithWebHostBuilder(builder =>
+            builder.ConfigureServices(services => services.AddSingleton<IStartupFilter>(new ClientAddress(IPAddress.Parse("203.0.113.5"))))).CreateClient();
+        Assert.Equal(HttpStatusCode.NotFound, (await anonymous.GetAsync("api/admin/settings")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await anonymous.GetAsync("api/llm/settings")).StatusCode);
+        // On the server's machine, an account is still required.
+        using var local = _factory.CreateClient();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await local.GetAsync("api/admin/settings")).StatusCode);
     }
 
     [Fact]

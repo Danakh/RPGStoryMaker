@@ -1,0 +1,67 @@
+@page "/login"
+@inherits LocalizedComponent
+@inject SessionService Session
+@inject NavigationManager Navigation
+
+<PageTitle>ORACLE — @T("Connexion", "Sign in")</PageTitle>
+
+<div class="panels narrow">
+    <section class="panel">
+        <h2>@T("Connexion", "Sign in")</h2>
+        @if (Session.SignedIn)
+        {
+            <p>@T("Vous êtes connecté avec", "You are signed in as") <b>@Session.Current!.Email</b>.</p>
+            <div class="row">
+                <button @onclick="Continue">@T("Continuer", "Continue")</button>
+            </div>
+        }
+        else
+        {
+            <form @onsubmit="SubmitAsync" @onsubmit:preventDefault>
+                <div class="field">
+                    <label for="email">@T("Adresse e-mail", "E-mail address")</label>
+                    <input id="email" type="email" autocomplete="username" @bind="_email" required />
+                </div>
+                <div class="field">
+                    <label for="password">@T("Mot de passe", "Password")</label>
+                    <input id="password" type="password" autocomplete="current-password" @bind="_password" required />
+                </div>
+                @if (_error is not null)
+                {
+                    <p class="error" role="alert">@_error</p>
+                }
+                <div class="row">
+                    <button type="submit" disabled="@_busy">@T("Se connecter", "Sign in")</button>
+                </div>
+            </form>
+            <p class="muted">@T("Les comptes sont créés sur invitation de l’administrateur du serveur : il vous envoie un lien pour choisir votre mot de passe.",
+                "Accounts are created on invitation by the server's administrator: they send you a link to choose your password.")</p>
+        }
+    </section>
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "return")]
+    public string? Return { get; set; }
+
+    private string _email = "";
+    private string _password = "";
+    private string? _error;
+    private bool _busy;
+
+    private async Task SubmitAsync()
+    {
+        _busy = true;
+        _error = await Session.SignInAsync(_email, _password);
+        _busy = false;
+        if (_error is null)
+            Continue();
+    }
+
+    /// <summary>Back to the page that asked for the sign-in: only a path of this site, never another address.</summary>
+    private void Continue()
+    {
+        var target = Return is { Length: > 0 } r && !r.StartsWith('/') && !r.StartsWith('\\') && !r.Contains(':') ? r : "games";
+        Navigation.NavigateTo(target);
+    }
+}

@@ -184,6 +184,23 @@ body {
     gap: 1rem;
 }
 
+/* Sign-in, invitation and account pages: one column. */
+.panels.narrow {
+    grid-template-columns: minmax(0, 28rem);
+    justify-content: center;
+}
+
+.account-link {
+    color: white;
+    opacity: 0.85;
+    margin-right: 0.5rem;
+    font-size: 0.9rem;
+}
+
+    .account-link:hover, .account-link.active {
+        opacity: 1;
+    }
+
     .app-nav a {
         color: white;
         opacity: 0.75;

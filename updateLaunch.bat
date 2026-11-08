@@ -6,7 +6,8 @@ rem    2. dotnet publish of the server + Blazor client (Release) into .\publish
 rem    3. runs the server on http://0.0.0.0:%PORT% (all network interfaces)
 rem
 rem  Kept between updates: .\saves (games, characters, player content) and
-rem  .\publish\data (LLM settings incl. API keys, admin settings).
+rem  .\publish\data (account database oracle.db, LLM settings incl. API keys,
+rem  admin settings).
 rem  Usage: updateLaunch.bat [port]   (default 7019)
 rem ============================================================================
 setlocal
@@ -40,6 +41,18 @@ if errorlevel 1 (
     echo [ERROR] Build failed. The server was not started.
     goto :fail
 )
+
+echo.
+echo === Account database (created on the first run, then migrated) ===
+rem Until ORACLE Server exists (S5): the server refuses to start on a missing or outdated database.
+"%PUBLISH%\Rpg.Server.exe" db migrate --contentRoot "%PUBLISH%"
+if errorlevel 1 (
+    echo.
+    echo [ERROR] The account database could not be created or updated. The server was not started.
+    goto :fail
+)
+echo     Invite a player:  "%PUBLISH%\Rpg.Server.exe" invite player@example.com --BaseUrl http://^<address^>:%PORT% --contentRoot "%PUBLISH%"
+echo     List accounts:    "%PUBLISH%\Rpg.Server.exe" accounts --contentRoot "%PUBLISH%"
 
 echo.
 echo === Starting ORACLE on port %PORT% (Ctrl+C to stop) ===

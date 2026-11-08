@@ -13,7 +13,7 @@ public static class Endpoints
     {
         var api = app.MapGroup("/api");
 
-        api.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+        api.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
 
         api.MapGet("/systems", (RuleSystemRegistry systems, HttpContext context) =>
         {
@@ -25,7 +25,10 @@ public static class Endpoints
                 s.Attribution[language],
                 s == systems.Default,
                 s.Documents.Select(d => new ReferenceDocumentDto(d.Language.Code(), d.Title[language], d.Path)).ToList()));
-        });
+        }).AllowAnonymous(); // the footer shows each system's license statement on every page, sign-in included
+
+        // Sign-in, invitations, password, bridge tokens.
+        api.MapAccounts();
 
         api.MapPost("/dice/roll", RollDice);
 
@@ -36,7 +39,7 @@ public static class Endpoints
             LlmStatus.CheckAsync(store, httpClients, LanguageOf(context), ct));
         // Model settings and tests: only from the server's own machine. A Claude Code "URL" is a command the server runs and
         // an OpenAI-compatible one is a URL it calls: a remote visitor must never set them (elsewhere: unknown routes).
-        var llmSettings = llm.MapGroup("").AddEndpointFilter(LocalOnly);
+        var llmSettings = llm.MapGroup("").AllowAnonymous().AddEndpointFilter(LocalAccountOnly);
         llmSettings.MapGet("/settings", (LlmSettingsStore store, HttpContext context) =>
             Run(context, () => Results.Ok(ToView(store, RoleOf(context)))));
         llmSettings.MapPost("/settings", UpdateLlmSettings);
@@ -120,7 +123,7 @@ public static class Endpoints
             RunAsync(context, async () => Results.Ok(await host.RollAsync(system, id, LanguageOf(context), ct))));
 
         // Administration: only for the server's own machine. Anywhere else the routes do not exist (same 404 as unknown routes).
-        var admin = api.MapGroup("/admin").AddEndpointFilter(LocalOnly);
+        var admin = api.MapGroup("/admin").AllowAnonymous().AddEndpointFilter(LocalAccountOnly);
         admin.MapGet("/settings", (AdminSettingsStore store) => store.Current);
         admin.MapPost("/settings", (AdminSettingsDto settings, AdminSettingsStore store) =>
         {
@@ -131,12 +134,18 @@ public static class Endpoints
             Run(context, () => Results.Ok(host.LlmTrace(system, id, LanguageOf(context)))));
 
         // Unknown API routes must not fall through to the SPA's index.html.
-        api.Map("{**path}", (HttpContext context) => UnknownRoute(context));
+        api.Map("{**path}", (HttpContext context) => UnknownRoute(context)).AllowAnonymous();
     }
 
-    /// <summary>Endpoint filter: the route only exists for clients on the server's own machine (<see cref="AdminAccess.IsLocal"/>).</summary>
-    private static async ValueTask<object?> LocalOnly(EndpointFilterInvocationContext filter, EndpointFilterDelegate next) =>
-        AdminAccess.IsLocal(filter.HttpContext) ? await next(filter) : UnknownRoute(filter.HttpContext);
+    /// <summary>
+    /// Endpoint filter: the route only exists for clients on the server's own machine (<see cref="AdminAccess.IsLocal"/>), and
+    /// requires an account there too. Checked here rather than by the authorization middleware, so that a remote client gets
+    /// the same 404 as an unknown route whether it is signed in or not.
+    /// </summary>
+    private static async ValueTask<object?> LocalAccountOnly(EndpointFilterInvocationContext filter, EndpointFilterDelegate next) =>
+        !AdminAccess.IsLocal(filter.HttpContext) ? UnknownRoute(filter.HttpContext)
+        : filter.HttpContext.User.Identity?.IsAuthenticated != true ? Results.Unauthorized()
+        : await next(filter);
 
     private static IResult UnknownRoute(HttpContext context)
     {

@@ -1,0 +1,75 @@
+@page "/account"
+@inherits LocalizedComponent
+@inject SessionService Session
+@inject NavigationManager Navigation
+
+<PageTitle>ORACLE — @T("Mon compte", "My account")</PageTitle>
+
+<div class="panels narrow">
+    <section class="panel">
+        <h2>@T("Mon compte", "My account")</h2>
+        <p>@T("Connecté avec", "Signed in as") <b>@Session.Current?.Email</b>.</p>
+        <div class="row">
+            <button class="secondary" @onclick="SignOutAsync">@T("Se déconnecter", "Sign out")</button>
+        </div>
+    </section>
+    <section class="panel">
+        <h2>@T("Changer de mot de passe", "Change password")</h2>
+        <form @onsubmit="ChangeAsync" @onsubmit:preventDefault>
+            <input type="email" autocomplete="username" value="@Session.Current?.Email" readonly hidden />
+            <div class="field">
+                <label for="current">@T("Mot de passe actuel", "Current password")</label>
+                <input id="current" type="password" autocomplete="current-password" @bind="_current" required />
+            </div>
+            <div class="field">
+                <label for="new">@T("Nouveau mot de passe", "New password")</label>
+                <input id="new" type="password" autocomplete="new-password" @bind="_new" required />
+            </div>
+            <div class="field">
+                <label for="confirm">@T("Confirmation", "Confirmation")</label>
+                <input id="confirm" type="password" autocomplete="new-password" @bind="_confirm" required />
+            </div>
+            @if (_error is not null)
+            {
+                <p class="error" role="alert">@_error</p>
+            }
+            else if (_done)
+            {
+                <p class="ok">@T("Mot de passe changé. Vos autres sessions sont fermées.", "Password changed. Your other sessions are closed.")</p>
+            }
+            <div class="row">
+                <button type="submit" disabled="@_busy">@T("Changer", "Change")</button>
+            </div>
+        </form>
+    </section>
+</div>
+
+@code {
+    private string _current = "";
+    private string _new = "";
+    private string _confirm = "";
+    private string? _error;
+    private bool _busy;
+    private bool _done;
+
+    private async Task ChangeAsync()
+    {
+        _done = false;
+        if (_new != _confirm)
+        {
+            _error = T("Les deux mots de passe sont différents.", "The two passwords differ.");
+            return;
+        }
+        _busy = true;
+        _error = await Session.ChangePasswordAsync(_current, _new);
+        _busy = false;
+        if (_error is null)
+            (_done, _current, _new, _confirm) = (true, "", "", "");
+    }
+
+    private async Task SignOutAsync()
+    {
+        await Session.SignOutAsync();
+        Navigation.NavigateTo("login", replace: true);
+    }
+}

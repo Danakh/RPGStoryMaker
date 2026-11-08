@@ -5,29 +5,41 @@
 @inject LlmStatusService LlmStatus
 @inject AdminService Admin
 @inject NavigationManager Navigation
+@inject SessionService Session
 
 <header class="app-header">
     <h1><a href="about" title="Open Roleplaying AI, Campaign &amp; Lore Engine">ORACLE</a></h1>
     <nav class="app-nav">
         <NavLink href="about">@L.T("Présentation", "About")</NavLink>
-        <NavLink href="games">@L.T("Parties", "Games")</NavLink>
-        <NavLink href="library">@L.T("Bibliothèque", "Library")</NavLink>
-        <NavLink href="content">@L.T("Créer", "Create")</NavLink>
-        <NavLink href="tools">@L.T("Outils", "Tools")</NavLink>
-        @if (Admin.IsAvailable)
+        @if (Session.SignedIn)
         {
-            @* Only on the server's machine: the server does not answer the administration routes elsewhere. *@
-            <NavLink href="admin">@L.T("Admin", "Admin")</NavLink>
+            <NavLink href="games">@L.T("Parties", "Games")</NavLink>
+            <NavLink href="library">@L.T("Bibliothèque", "Library")</NavLink>
+            <NavLink href="content">@L.T("Créer", "Create")</NavLink>
+            <NavLink href="tools">@L.T("Outils", "Tools")</NavLink>
+            @if (Admin.IsAvailable)
+            {
+                @* Only on the server's machine: the server does not answer the administration routes elsewhere. *@
+                <NavLink href="admin">@L.T("Admin", "Admin")</NavLink>
+            }
         }
     </nav>
     <span class="language-switch">
+        @if (Session.SignedIn)
+        {
+            <NavLink class="account-link" href="account" title="@L.T("Mon compte", "My account")">@Session.Current!.Email</NavLink>
+        }
+        else if (Session.IsLoaded)
+        {
+            <NavLink class="account-link" href="login">@L.T("Se connecter", "Sign in")</NavLink>
+        }
         @foreach (var language in Languages.All)
         {
             <button class="@(language == L.Current ? "active" : "")" @onclick="() => L.Set(language)">@language.Code().ToUpperInvariant()</button>
         }
     </span>
 </header>
-@if (LlmStatus.Problems.ToList() is { Count: > 0 } problems)
+@if (Session.SignedIn && LlmStatus.Problems.ToList() is { Count: > 0 } problems)
 {
     <div class="llm-banner" role="alert">
         <div class="llm-banner-text">
@@ -68,7 +80,11 @@
     </div>
 }
 <main class="app-main">
-    @Body
+    @* Pages call the API as soon as they start: they are only rendered once signed in, public pages excepted. *@
+    @if (Session.SignedIn || (Session.IsLoaded && SessionService.IsPublicPage(CurrentPath)))
+    {
+        @Body
+    }
 </main>
 <footer class="app-footer">
     @* Each rule system brings its own mandatory license statement. *@
@@ -80,6 +96,7 @@
 
 @code {
     private List<RuleSystemDto> _systems = [];
+    private bool _wasSignedIn;
 
     protected override async Task OnInitializedAsync()
     {
@@ -87,9 +104,34 @@
         LlmStatus.Changed += OnStatusChanged;
         Navigation.LocationChanged += OnLocationChanged;
         Admin.Changed += OnStatusChanged;
-        _ = LlmStatus.RefreshAsync();
-        _ = Admin.EnsureLoadedAsync();
-        await LoadSystemsAsync();
+        Session.Changed += OnSessionChanged;
+        var systems = LoadSystemsAsync();
+        await Session.EnsureLoadedAsync();
+        await systems;
+    }
+
+    /// <summary>Signed in: the model state and the administration; signed out: back to the sign-in page.</summary>
+    private void OnSessionChanged() => InvokeAsync(() =>
+    {
+        if (Session.SignedIn && !_wasSignedIn)
+        {
+            _ = LlmStatus.RefreshAsync();
+            _ = Admin.EnsureLoadedAsync();
+        }
+        else if (!Session.SignedIn && _wasSignedIn)
+            Admin.Reset();
+        _wasSignedIn = Session.SignedIn;
+        RequireSignIn();
+        StateHasChanged();
+    });
+
+    private string CurrentPath => Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].TrimEnd('/');
+
+    /// <summary>A signed-out visitor on a page that needs an account goes to the sign-in page, which brings them back.</summary>
+    private void RequireSignIn()
+    {
+        if (Session.IsLoaded && !Session.SignedIn && !SessionService.IsPublicPage(CurrentPath))
+            Navigation.NavigateTo("login?return=" + Uri.EscapeDataString(Navigation.ToBaseRelativePath(Navigation.Uri)), replace: true);
     }
 
     private async Task LoadSystemsAsync()
@@ -109,10 +151,11 @@
         await LoadSystemsAsync();
         StateHasChanged();
         // Error messages come from the server in the chosen language.
-        await LlmStatus.RefreshAsync();
+        if (Session.SignedIn)
+            await LlmStatus.RefreshAsync();
     });
 
-    private bool OnToolsPage => Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].TrimEnd('/') == "tools";
+    private bool OnToolsPage => CurrentPath == "tools";
 
     private string RoleName(string role) => role switch
     {
@@ -123,10 +166,15 @@
 
     private void OnStatusChanged() => InvokeAsync(StateHasChanged);
 
-    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) => InvokeAsync(StateHasChanged);
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) => InvokeAsync(() =>
+    {
+        RequireSignIn();
+        StateHasChanged();
+    });
 
     public void Dispose()
     {
+        Session.Changed -= OnSessionChanged;
         L.Changed -= OnLanguageChanged;
         LlmStatus.Changed -= OnStatusChanged;
         Admin.Changed -= OnStatusChanged;

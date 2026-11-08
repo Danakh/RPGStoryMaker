@@ -1,0 +1,95 @@
+@page "/invite"
+@inherits LocalizedComponent
+@inject SessionService Session
+@inject ApiClient Api
+@inject NavigationManager Navigation
+
+@* The link is /invite#<code>: the code stays in the browser (a fragment is never sent to the server with the page). *@
+<PageTitle>ORACLE — @T("Invitation", "Invitation")</PageTitle>
+
+<div class="panels narrow">
+    <section class="panel">
+        <h2>@T("Bienvenue sur ORACLE", "Welcome to ORACLE")</h2>
+        @if (_invitation is null)
+        {
+            <p class="@(_error is null ? "muted" : "error")">@(_error ?? T("Vérification du lien…", "Checking the link…"))</p>
+        }
+        else if (_invitation.State != "valid")
+        {
+            <p class="error" role="alert">@_invitation.Message</p>
+            <div class="row">
+                <a class="button" href="login">@T("Se connecter", "Sign in")</a>
+            </div>
+        }
+        else
+        {
+            <p>@T("Choisissez le mot de passe de votre compte", "Choose the password of your account") <b>@_invitation.Email</b>.</p>
+            <form @onsubmit="SubmitAsync" @onsubmit:preventDefault>
+                @* Lets password managers store the e-mail with the new password. *@
+                <input type="email" autocomplete="username" value="@_invitation.Email" readonly hidden />
+                <div class="field">
+                    <label for="password">@T($"Mot de passe (au moins {MinLength} caractères)", $"Password (at least {MinLength} characters)")</label>
+                    <input id="password" type="password" autocomplete="new-password" @bind="_password" required minlength="@MinLength" />
+                </div>
+                <div class="field">
+                    <label for="confirm">@T("Confirmation", "Confirmation")</label>
+                    <input id="confirm" type="password" autocomplete="new-password" @bind="_confirm" required />
+                </div>
+                @if (_error is not null)
+                {
+                    <p class="error" role="alert">@_error</p>
+                }
+                <div class="row">
+                    <button type="submit" disabled="@_busy">@T("Créer mon compte", "Create my account")</button>
+                </div>
+            </form>
+        }
+    </section>
+</div>
+
+@code {
+    private const int MinLength = 8;
+
+    private InvitationDto? _invitation;
+    private string _password = "";
+    private string _confirm = "";
+    private string? _error;
+    private bool _busy;
+
+    private string Code => new Uri(Navigation.Uri).Fragment.TrimStart('#');
+
+    protected override Task OnInitializedAsync() => CheckAsync();
+
+    protected override Task OnLanguageChangedAsync() => CheckAsync();
+
+    private async Task CheckAsync()
+    {
+        if (Code.Length == 0)
+        {
+            _error = T("Ce lien d’invitation est incomplet : vérifiez qu’il a été copié en entier.", "This invitation link is incomplete: check that it was copied entirely.");
+            return;
+        }
+        try
+        {
+            _invitation = await Api.PostAsync<InvitationDto>("api/auth/invitation", new InvitationCodeRequest(Code));
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (_password != _confirm)
+        {
+            _error = T("Les deux mots de passe sont différents.", "The two passwords differ.");
+            return;
+        }
+        _busy = true;
+        _error = await Session.AcceptInvitationAsync(Code, _password);
+        _busy = false;
+        if (_error is null)
+            Navigation.NavigateTo("about", replace: true);
+    }
+}

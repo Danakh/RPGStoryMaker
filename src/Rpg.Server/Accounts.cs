@@ -1,0 +1,207 @@
+using System.Security.Claims;
+using System.Text.Encodings.Web;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Options;
+using Rpg.Contracts;
+using Rpg.Localization;
+using Rpg.Server.Data;
+
+namespace Rpg.Server;
+
+/// <summary>
+/// Accounts on the server: the web client signs in with a cookie (same origin, HttpOnly, SameSite=Strict, Secure in HTTPS),
+/// the ORACLE bridge with a bearer token. Every endpoint requires a signed-in browser unless it allows anonymous access
+/// (<see cref="AuthorizationOptions.FallbackPolicy"/>); a bridge token only opens the endpoints of the <see cref="BridgePolicy"/>.
+/// </summary>
+public static class Accounts
+{
+    public const string BridgeScheme = "Bridge";
+    public const string BridgePolicy = "Bridge";
+    public const string AccountIdClaim = "oracle:account";
+    public const string StampClaim = "oracle:stamp";
+
+    /// <summary>What to do when the database is missing or outdated (until ORACLE Server does it).</summary>
+    public const string HowToFixDatabase =
+        "Create or update it with ORACLE Server, or with: Rpg.Server db migrate (from the sources: dotnet run --project src/Rpg.Server -- db migrate).";
+
+    /// <summary>Configuration "Database" (path of the SQLite file), else data/oracle.db under the content root.</summary>
+    public static OracleDatabase Database(IConfiguration configuration, IHostEnvironment environment) =>
+        new(configuration["Database"] is { Length: > 0 } path ? path : Path.Combine(environment.ContentRootPath, "data", "oracle.db"));
+
+    public static void AddAccounts(this IServiceCollection services)
+    {
+        services.AddSingleton(provider => Database(provider.GetRequiredService<IConfiguration>(), provider.GetRequiredService<IHostEnvironment>()));
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton(provider => new AccountService(provider.GetRequiredService<OracleDatabase>(), provider.GetRequiredService<TimeProvider>()));
+
+        services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+            .AddCookie(options =>
+            {
+                options.Cookie.Name = "oracle.session";
+                options.Cookie.HttpOnly = true;
+                options.Cookie.SameSite = SameSiteMode.Strict;
+                options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+                options.ExpireTimeSpan = TimeSpan.FromDays(30);
+                options.SlidingExpiration = true;
+                // An API answers 401/403: the web client shows its own sign-in page.
+                options.Events.OnRedirectToLogin = context =>
+                {
+                    context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                    return Task.CompletedTask;
+                };
+                options.Events.OnRedirectToAccessDenied = context =>
+                {
+                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                    return Task.CompletedTask;
+                };
+                // A changed password, a disabled or deleted account end the sessions opened before.
+                options.Events.OnValidatePrincipal = async context =>
+                {
+                    var accounts = context.HttpContext.RequestServices.GetRequiredService<AccountService>();
+                    if (AccountIdOf(context.Principal) is not { } id
+                        || accounts.Find(id) is not { Disabled: false } account
+                        || account.SecurityStamp != context.Principal!.FindFirstValue(StampClaim))
+                    {
+                        context.RejectPrincipal();
+                        await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                    }
+                };
+            })
+            .AddScheme<AuthenticationSchemeOptions, BridgeTokenHandler>(BridgeScheme, null);
+
+        services.AddAuthorization(options =>
+        {
+            options.FallbackPolicy = new AuthorizationPolicyBuilder(CookieAuthenticationDefaults.AuthenticationScheme)
+                .RequireAuthenticatedUser()
+                .Build();
+            options.AddPolicy(BridgePolicy, policy => policy.AddAuthenticationSchemes(BridgeScheme).RequireAuthenticatedUser());
+        });
+    }
+
+    public static int? AccountIdOf(ClaimsPrincipal? user) =>
+        int.TryParse(user?.FindFirstValue(AccountIdClaim), out var id) ? id : null;
+
+    private static ClaimsPrincipal Principal(Account account, string scheme) => new(new ClaimsIdentity(
+        [
+            new Claim(AccountIdClaim, account.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            new Claim(ClaimTypes.Email, account.Email),
+            new Claim(StampClaim, account.SecurityStamp),
+        ], scheme));
+
+    private static Task SignInAsync(HttpContext context, Account account) =>
+        context.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, Principal(account, CookieAuthenticationDefaults.AuthenticationScheme),
+            new AuthenticationProperties { IsPersistent = true });
+
+    private static SessionDto SessionOf(Account account) => new(true, account.Email, account.Language);
+
+    public static void MapAccounts(this RouteGroupBuilder api)
+    {
+        var auth = api.MapGroup("/auth");
+        auth.MapGet("/session", (HttpContext context, AccountService accounts) =>
+            AccountIdOf(context.User) is { } id && accounts.Find(id) is { } account ? SessionOf(account) : new SessionDto(false))
+            .AllowAnonymous();
+
+        auth.MapPost("/sign-in", async (SignInRequest request, HttpContext context, AccountService accounts) =>
+        {
+            var result = accounts.SignIn(request.Email ?? "", request.Password ?? "");
+            if (!result.Succeeded)
+                return Error(context, result.Error!);
+            await SignInAsync(context, result.Account!);
+            return Results.Ok(SessionOf(result.Account!));
+        }).AllowAnonymous();
+
+        auth.MapPost("/sign-out", async (HttpContext context) =>
+        {
+            await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            return Results.Ok(new SessionDto(false));
+        }).AllowAnonymous();
+
+        // The invitation code travels in the body (the link holds it after "#": never in a URL the server sees).
+        auth.MapPost("/invitation", (InvitationCodeRequest request, HttpContext context, AccountService accounts) =>
+        {
+            var check = accounts.CheckInvitation(request.Code ?? "");
+            return Results.Ok(new InvitationDto(check.State.ToString().ToLowerInvariant(), check.State == InvitationState.Valid ? check.Email : null,
+                InvitationMessage(check.State)?[Endpoints.LanguageOf(context)]));
+        }).AllowAnonymous();
+
+        auth.MapPost("/invitation/accept", async (AcceptInvitationRequest request, HttpContext context, AccountService accounts) =>
+        {
+            try
+            {
+                var account = accounts.AcceptInvitation(request.Code ?? "", request.Password ?? "", Endpoints.LanguageOf(context));
+                await SignInAsync(context, account);
+                return Results.Ok(SessionOf(account));
+            }
+            catch (LocalizedException ex)
+            {
+                return Error(context, ex.Text);
+            }
+        }).AllowAnonymous();
+
+        auth.MapPost("/password", async (ChangePasswordRequest request, HttpContext context, AccountService accounts) =>
+        {
+            try
+            {
+                var account = accounts.ChangePassword(AccountIdOf(context.User)!.Value, request.CurrentPassword ?? "", request.NewPassword ?? "");
+                // The new security stamp ends the other sessions: this one gets a new cookie.
+                await SignInAsync(context, account);
+                return Results.Ok(SessionOf(account));
+            }
+            catch (LocalizedException ex)
+            {
+                return Error(context, ex.Text);
+            }
+        });
+
+        // The ORACLE bridge: e-mail + password → a revocable token (same lockout as the web sign-in).
+        auth.MapPost("/bridge-token", (BridgeTokenRequest request, HttpContext context, AccountService accounts) =>
+        {
+            var result = accounts.SignIn(request.Email ?? "", request.Password ?? "");
+            if (!result.Succeeded)
+                return Error(context, result.Error!);
+            var issued = accounts.IssueBridgeToken(result.Account!.Id, request.MachineName ?? "");
+            return Results.Ok(new BridgeTokenDto(issued.Token, issued.Record.ExpiresAt));
+        }).AllowAnonymous();
+
+        var bridge = api.MapGroup("/bridge").RequireAuthorization(BridgePolicy);
+        bridge.MapGet("/session", (HttpContext context) => new BridgeSessionDto(context.User.FindFirstValue(ClaimTypes.Email) ?? ""));
+    }
+
+    private static LocalizedText? InvitationMessage(InvitationState state) => state switch
+    {
+        InvitationState.Unknown => new("Ce lien d’invitation n’est pas valide : vérifiez qu’il a été copié en entier.", "This invitation link is not valid: check that it was copied entirely."),
+        InvitationState.Used => new("Ce lien d’invitation a déjà servi : connectez-vous avec votre mot de passe.", "This invitation link was already used: sign in with your password."),
+        InvitationState.Cancelled => new("Ce lien d’invitation a été remplacé ou annulé : demandez-en un nouveau à l’administrateur.", "This invitation link was replaced or cancelled: ask the administrator for a new one."),
+        InvitationState.Expired => new("Ce lien d’invitation a expiré : demandez-en un nouveau à l’administrateur.", "This invitation link has expired: ask the administrator for a new one."),
+        _ => null,
+    };
+
+    private static IResult Error(HttpContext context, LocalizedText error) =>
+        Results.BadRequest(new ErrorResponse(error[Endpoints.LanguageOf(context)]));
+
+    /// <summary>
+    /// "Authorization: Bearer &lt;token&gt;" (or "access_token" in the query of the bridge hub: WebSockets cannot send headers)
+    /// → the account of a valid bridge token.
+    /// </summary>
+    private sealed class BridgeTokenHandler(
+        IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder, AccountService accounts)
+        : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
+    {
+        protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+        {
+            string? token = null;
+            var header = Request.Headers.Authorization.ToString();
+            if (header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+                token = header["Bearer ".Length..].Trim();
+            else if (Request.Path.StartsWithSegments("/hubs/bridge"))
+                token = Request.Query["access_token"];
+            if (string.IsNullOrEmpty(token))
+                return Task.FromResult(AuthenticateResult.NoResult());
+            return Task.FromResult(accounts.AuthenticateBridge(token) is { } account
+                ? AuthenticateResult.Success(new AuthenticationTicket(Principal(account, BridgeScheme), BridgeScheme))
+                : AuthenticateResult.Fail("Invalid, revoked or expired bridge token."));
+        }
+    }
+}

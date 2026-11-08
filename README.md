@@ -11,6 +11,8 @@ Jeu de rôle solo dans le navigateur, en français et en anglais, prévu pour pl
 Prérequis : SDK .NET 10, et un serveur LLM compatible OpenAI (par exemple [Ollama](https://ollama.com) ou [LM Studio](https://lmstudio.ai)).
 
 ```powershell
+dotnet run --project src/Rpg.Server -- db migrate               # une fois : base des comptes (src/Rpg.Server/data/oracle.db)
+dotnet run --project src/Rpg.Server -- invite moi@example.com --BaseUrl http://localhost:5000   # lien pour choisir son mot de passe
 dotnet run --project src/Rpg.Server              # puis ouvrir http://localhost:5000 (sélecteur FR/EN en haut à droite)
 dotnet run --project src/Rpg.Cli -- --help       # client en ligne de commande (--lang en pour l'anglais)
 dotnet test Rpg.slnx

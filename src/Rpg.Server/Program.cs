@@ -1,13 +1,21 @@
 using Rpg.Core.Systems;
 using Rpg.Game.Rules;
 using Rpg.Server;
+using Rpg.Server.Data;
 using Rpg.Systems.Srd521;
 using Rpg.Systems.Srd521.Game;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Administration commands (database, invitations) instead of running the server.
+if (ServerCommands.IsCommand(args))
+    return ServerCommands.Run(args, builder.Configuration, builder.Environment);
+
 builder.Services.AddHttpClient();
 builder.Services.AddSignalR();
+// Player accounts (SQLite database): cookie for the web client, token for the ORACLE bridge; every route requires an account
+// unless it allows anonymous access.
+builder.Services.AddAccounts();
 builder.Services.AddSingleton<LlmSettingsStore>();
 // Administration (only from the server's machine): settings, and the record of the model calls when it is on.
 builder.Services.AddSingleton<AdminSettingsStore>();
@@ -25,21 +33,29 @@ builder.Services.AddSingleton<GameHost>();
 
 var app = builder.Build();
 
+// The server does not start on a missing or outdated database: ORACLE Server (or "db migrate") creates and updates it.
+app.Services.GetRequiredService<OracleDatabase>().EnsureReady(Accounts.HowToFixDatabase);
+
 if (app.Environment.IsDevelopment())
     app.UseWebAssemblyDebugging();
 
-// Serves the Blazor WebAssembly client (Rpg.Web, including _framework/) from the same origin as the API.
-app.MapStaticAssets();
+app.UseAuthentication();
+app.UseAuthorization();
+
+// Serves the Blazor WebAssembly client (Rpg.Web, including _framework/) from the same origin as the API: anyone may load it,
+// it shows the sign-in page.
+app.MapStaticAssets().AllowAnonymous();
 
 app.MapApi();
 app.MapHub<GameHub>(GameHub.Path);
-app.MapFallbackToFile("index.html");
+app.MapFallbackToFile("index.html").AllowAnonymous();
 // The default fallback skips paths that look like files: system ids contain dots ("srd-5.2.1").
-app.MapFallbackToFile("play/{**path}", "index.html");
-app.MapFallbackToFile("characters/{**path}", "index.html");
-app.MapFallbackToFile("library/{**path}", "index.html");
+app.MapFallbackToFile("play/{**path}", "index.html").AllowAnonymous();
+app.MapFallbackToFile("characters/{**path}", "index.html").AllowAnonymous();
+app.MapFallbackToFile("library/{**path}", "index.html").AllowAnonymous();
 
 app.Run();
+return 0;
 
 /// <summary>Entry point, visible to the integration tests (WebApplicationFactory).</summary>
 public partial class Program;
