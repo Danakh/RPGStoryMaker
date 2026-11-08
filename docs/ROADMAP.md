@@ -361,9 +361,16 @@ Tests : consigne (contient schéma, règles, créatures, contexte), import (bloc
 - Provider OpenAI natif (tool calling, cache), gestion sécurisée des clés, suivi du coût
 - Grille tactique optionnelle, cartes, export de partie
 
-#### Serveur public, comptes et pont ORACLE
+#### Serveur public, comptes et pont ORACLE ✅
 
-Déplacé dans une feuille de route dédiée : **[SERVER_ROADMAP.md](SERVER_ROADMAP.md)** (2026-11-08). Elle remplace la conception du 2026-11-03 : aucun modèle ne tourne sur le serveur hormis « Server Test Model », chaque joueur a un compte (SQLite) et apporte son modèle par le pont `oracle-bridge`, une application à fenêtre (Avalonia) qui se connecte au serveur ; l'application ORACLE Server (Avalonia) administre la base, les comptes sur invitation et Server Test Model ; le fournisseur dans le navigateur est abandonné.
+Fait le 2026-11-08 (phases S0 à S8, conception du 2026-11-03 remplacée) : aucun modèle ne tourne sur le serveur hormis « Server Test Model », chaque joueur a un compte (SQLite, sur invitation) et apporte son modèle par le pont `oracle-bridge` (Avalonia) qui se connecte au serveur ; ORACLE Server (Avalonia) administre la base, les comptes, Server Test Model, la publication, les sauvegardes et l'activité ; serveur blindé (routes, débits, quotas, HTTPS, en-têtes). Décisions et architecture : **[SERVER.md](SERVER.md)** ; mise en place : [DEPLOYMENT.md](DEPLOYMENT.md).
+
+Reste :
+- [ ] Suppression du compte par le joueur depuis la page web (demande confirmée par mot de passe)
+- [ ] Envoi des invitations par e-mail (SMTP réglé dans ORACLE Server) ; aujourd'hui le lien est copié et envoyé à la main
+- [ ] ORACLE Server sous macOS / Linux (publication et lancement essayés sous Windows seulement) ; trousseau du système pour `SecretProtector` hors Windows (aujourd'hui une clé AES dans un fichier lisible par l'utilisateur seul)
+- [ ] Outils du monde (MCP) pour Claude Code via le pont, et serveur MCP de création en HTTP sur le serveur (`ModelContextProtocol.AspNetCore`, authentification par compte)
+- [ ] Retirer la page web `/admin` (machine du serveur seulement), que l'onglet Activité d'ORACLE Server remplace (trace des appels au modèle)
 
 ### Phase 9 — Contenu généré
 - Génération de contenu (déplacée de la phase 7) : donjons, tables aléatoires SRD (rencontres, butin, PNJ, noms)

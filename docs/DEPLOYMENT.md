@@ -5,7 +5,7 @@ Ce guide installe un serveur ORACLE ouvert à des joueurs à distance, sur une m
 - **ORACLE Server** (`oracle-server`), sur la machine du serveur : base de données, comptes, Server Test Model, publication et lancement du serveur de jeu (`Rpg.Server`).
 - **Le pont ORACLE** (`oracle-bridge`), chez chaque joueur : il prête au serveur les modèles d'IA de sa machine (LM Studio, Ollama, Claude Code, API Anthropic, OpenAI…).
 
-Feuille de route et décisions : [SERVER_ROADMAP.md](SERVER_ROADMAP.md).
+Décisions et architecture : [SERVER.md](SERVER.md).
 
 ## Prérequis
 
