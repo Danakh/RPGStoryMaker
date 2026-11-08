@@ -67,7 +67,11 @@ public sealed class MainWindow : Window
         _l.Changed += Build;
         _timer.Tick += async (_, _) => await PollAsync();
         _timer.Start();
-        Closing += async (_, _) => await _server.StopAsync();
+        Closing += async (_, _) =>
+        {
+            SaveFields();
+            await _server.StopAsync();
+        };
         // Minimized: only the icon in the notification area stays.
         PropertyChanged += (_, e) =>
         {
@@ -235,24 +239,12 @@ public sealed class MainWindow : Window
         panel.Children.Add(Field(T("Adresses du proxy inverse (séparées par des virgules ; vide = aucun)", "Reverse proxy addresses (comma-separated; empty = none)"), _proxies));
         panel.Children.Add(Section(T("Limites par compte (et par système de règles)", "Limits per account (and rule system)")));
         panel.Children.Add(Row(Field(T("Parties", "Games"), _quotaGames), Field(T("Personnages", "Characters"), _quotaCharacters), Field(T("Mondes, campagnes, aventures", "Worlds, campaigns, adventures"), _quotaContents)));
-        panel.Children.Add(Row(Button(T("Enregistrer les réglages", "Save the settings"), async () =>
+        panel.Children.Add(Row(Button(T("Enregistrer les réglages", "Save the settings"), () =>
         {
-            _settings.Port = (int)(_port.Value ?? 7019);
-            _settings.PublicAddress = (_publicAddress.Text ?? "").Trim();
-            _settings.SavesPath = (_saves.Text ?? "").Trim();
-            _settings.DatabasePath = (_database.Text ?? "").Trim();
-            _settings.HttpsPort = (int)(_httpsPort.Value ?? 0);
-            _settings.CertificatePath = (_certificate.Text ?? "").Trim();
-            if (!string.IsNullOrEmpty(_certificatePassword.Text))
-                _settings.ProtectedCertificatePassword = _secrets.Protect(_certificatePassword.Text);
-            _certificatePassword.Text = "";
-            _settings.KnownProxies = (_proxies.Text ?? "").Trim();
-            if (DatabaseReady)
-                new ServerSettingsService(Database).SetQuotas(new AccountQuotas((int)(_quotaGames.Value ?? 100), (int)(_quotaCharacters.Value ?? 50), (int)(_quotaContents.Value ?? 200)));
-            Save();
+            SaveFields();
             CheckDatabase();
-            AppendLog(T("[ORACLE Server] Réglages enregistrés : redémarrez le serveur pour les appliquer.", "[ORACLE Server] Settings saved: restart the server to apply them."));
-            await Task.CompletedTask;
+            AppendLog(T($"[ORACLE Server] Réglages enregistrés dans {_file.Path} : redémarrez le serveur pour les appliquer.", $"[ORACLE Server] Settings saved to {_file.Path}: restart the server to apply them."));
+            return Task.CompletedTask;
         })));
 
         if (AutoStart.IsSupported)
@@ -284,6 +276,25 @@ public sealed class MainWindow : Window
         _log.Text = string.Join(Environment.NewLine, _server.Log);
         panel.Children.Add(_log);
         return panel;
+    }
+
+/// <summary>The Server tab's fields into the settings file (also when the window closes: nothing typed is lost).</summary>    private void SaveFields()    {        _settings.Port = (int)(_port.Value ?? _settings.Port);        _settings.PublicAddress = (_publicAddress.Text ?? "").Trim();        _settings.SavesPath = (_saves.Text ?? "").Trim();        _settings.DatabasePath = (_database.Text ?? "").Trim();        _settings.HttpsPort = (int)(_httpsPort.Value ?? 0);        _settings.CertificatePath = (_certificate.Text ?? "").Trim();        if (!string.IsNullOrEmpty(_certificatePassword.Text))            _settings.ProtectedCertificatePassword = _secrets.Protect(_certificatePassword.Text);        _certificatePassword.Text = "";        _settings.KnownProxies = (_proxies.Text ?? "").Trim();        if (DatabaseReady)            new ServerSettingsService(Database).SetQuotas(new AccountQuotas((int)(_quotaGames.Value ?? 100), (int)(_quotaCharacters.Value ?? 50), (int)(_quotaContents.Value ?? 200)));        Save();    }
+    /// <summary>The Server tab's fields into the settings file (also when the window closes: nothing typed is lost).</summary>
+    private void SaveFields()
+    {
+        _settings.Port = (int)(_port.Value ?? _settings.Port);
+        _settings.PublicAddress = (_publicAddress.Text ?? "").Trim();
+        _settings.SavesPath = (_saves.Text ?? "").Trim();
+        _settings.DatabasePath = (_database.Text ?? "").Trim();
+        _settings.HttpsPort = (int)(_httpsPort.Value ?? 0);
+        _settings.CertificatePath = (_certificate.Text ?? "").Trim();
+        if (!string.IsNullOrEmpty(_certificatePassword.Text))
+            _settings.ProtectedCertificatePassword = _secrets.Protect(_certificatePassword.Text);
+        _certificatePassword.Text = "";
+        _settings.KnownProxies = (_proxies.Text ?? "").Trim();
+        if (DatabaseReady)
+            new ServerSettingsService(Database).SetQuotas(new AccountQuotas((int)(_quotaGames.Value ?? 100), (int)(_quotaCharacters.Value ?? 50), (int)(_quotaContents.Value ?? 200)));
+        Save();
     }
 
     private async Task<bool> PublishAsync()
