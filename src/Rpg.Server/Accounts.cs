@@ -165,6 +165,8 @@ public static class Accounts
             return Results.Ok(new BridgeTokenDto(issued.Token, issued.Record.ExpiresAt));
         }).AllowAnonymous();
 
+        // Checked by the bridge before signing in: "update the bridge" without having to connect.
+        api.MapGet("/bridge/version", () => new BridgeServerInfoDto(BridgeProtocol.Version, BridgeProtocol.MinimumVersion)).AllowAnonymous();
         var bridge = api.MapGroup("/bridge").RequireAuthorization(BridgePolicy);
         bridge.MapGet("/session", (HttpContext context) => new BridgeSessionDto(context.User.FindFirstValue(ClaimTypes.Email) ?? ""));
     }

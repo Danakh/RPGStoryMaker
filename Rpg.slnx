@@ -1,10 +1,12 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Rpg.AI/Rpg.AI.csproj" />
+    <Project Path="src/Rpg.Bridge/Rpg.Bridge.csproj" />
     <Project Path="src/Rpg.Cli.Abstractions/Rpg.Cli.Abstractions.csproj" />
     <Project Path="src/Rpg.Cli/Rpg.Cli.csproj" />
     <Project Path="src/Rpg.Contracts/Rpg.Contracts.csproj" />
     <Project Path="src/Rpg.Core/Rpg.Core.csproj" />
+    <Project Path="src/Rpg.Desktop/Rpg.Desktop.csproj" />
     <Project Path="src/Rpg.Game/Rpg.Game.csproj" />
     <Project Path="src/Rpg.Localization/Rpg.Localization.csproj" />
     <Project Path="src/Rpg.Mcp/Rpg.Mcp.csproj" />
@@ -14,6 +16,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Rpg.AI.Tests/Rpg.AI.Tests.csproj" />
+    <Project Path="tests/Rpg.Bridge.Tests/Rpg.Bridge.Tests.csproj" />
     <Project Path="tests/Rpg.Core.Tests/Rpg.Core.Tests.csproj" />
     <Project Path="tests/Rpg.Game.Tests/Rpg.Game.Tests.csproj" />
     <Project Path="tests/Rpg.Localization.Tests/Rpg.Localization.Tests.csproj" />

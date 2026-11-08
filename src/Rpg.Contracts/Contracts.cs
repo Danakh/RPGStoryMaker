@@ -424,3 +424,6 @@ public sealed record BridgeResultDto(string? Content, string? FinishReason = nul
 {
     public bool IsError => Failure is not null;
 }
+
+/// <summary>What the server accepts from bridges (<c>GET /api/bridge/version</c>, no account needed): checked before signing in.</summary>
+public sealed record BridgeServerInfoDto(int ProtocolVersion, int MinimumProtocolVersion);

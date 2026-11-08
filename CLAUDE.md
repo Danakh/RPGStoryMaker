@@ -41,6 +41,8 @@ Roadmap, validated design decisions and phase checklist: **`docs/ROADMAP.md`** â
 | `src/Rpg.Web` | Blazor WebAssembly client, same origin as the API (no CORS): `/` redirects to the games list when a game exists, else to the introduction (`/about`, `Pages/About.razor`); games list / new game (`/games`), play (`/play/{system}/{id}`), library (`/library`: worlds, campaigns, adventures), content (`/content`), tools (`/tools`: dice, LLM settings) |
 | `systems/Srd521/src/Rpg.Systems.Srd521` | SRD 5.2.1 rules + content + `Srd521System` |
 | `systems/Srd521/src/Rpg.Systems.Srd521.Cli` | SRD commands for the CLI (`Srd521CliModule`) |
+| `src/Rpg.Desktop` | Shared Avalonia 11 components of the desktop apps (UI in C#, no AXAML): `DesktopLanguage`, `SecretProtector` (DPAPI / AES key file), `JsonFile<T>`, `ModelSettings` (preset, URL/command, model, encrypted key â†’ `LlmProviderOptions`), `ModelDetection`, `ModelConfigView` (form + "Test" through `Rpg.AI.LlmDiagnostics`) |
+| `src/Rpg.Bridge` | `oracle-bridge` (WinExe): `BridgeClient` (token exchange, hub connection with endless reconnection, `Hello`, answers `Complete` with `LlmProviderFactory` providers, `UpdateModules` after testing each module), `BridgeSettings` (`%APPDATA%\ORACLE\bridge\bridge.json`), `MainWindow`, `ModuleWindow`, tray icon. Published by `publishBridge.bat` (single-file, self-contained) into `publish/bridge/<rid>`. Tests: `tests/Rpg.Bridge.Tests` (real client against `WebApplicationFactory<global::Program>`) |
 | `tests/*`, `systems/*/tests/*` | xUnit; no test may require a running model. `tests/Rpg.Server.Tests`: API end to end (`WebApplicationFactory`, scripted `IGameMasterModels`, temporary saves) |
 
 Planned (see roadmap): SQLite persistence, spells and class features (phase 5).

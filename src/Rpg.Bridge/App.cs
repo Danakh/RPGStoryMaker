@@ -1,0 +1,58 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Platform;
+using Avalonia.Themes.Fluent;
+using Rpg.Desktop;
+
+namespace Rpg.Bridge;
+
+/// <summary>The bridge application: one window, an icon in the notification area (the window hides there when minimized).</summary>
+public sealed class App : Application
+{
+    public override void Initialize()
+    {
+        Styles.Add(new FluentTheme());
+        RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Default;
+    }
+
+    public override void OnFrameworkInitializationCompleted()
+    {
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            var client = new BridgeClient(BridgeSettings.File(), BridgeSettings.Secrets());
+            var language = new DesktopLanguage(client.Settings.Language is { Length: > 0 } code ? code : null);
+            client.Language = language.Current;
+            var icon = new WindowIcon(AssetLoader.Open(new Uri("avares://oracle-bridge/Assets/oracle.png")));
+            var window = new MainWindow(client, language) { Icon = icon };
+            desktop.MainWindow = window;
+            desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+
+            var show = new NativeMenuItem();
+            var quit = new NativeMenuItem();
+            void Translate()
+            {
+                show.Header = language.T("Afficher le pont ORACLE", "Show the ORACLE bridge");
+                quit.Header = language.T("Quitter", "Quit");
+            }
+            Translate();
+            language.Changed += Translate;
+            show.Click += (_, _) => window.ShowFromTray();
+            quit.Click += async (_, _) =>
+            {
+                await client.DisposeAsync();
+                desktop.Shutdown();
+            };
+            var tray = new TrayIcon { Icon = icon, ToolTipText = "ORACLE bridge", Menu = [show, quit] };
+            tray.Clicked += (_, _) => window.ShowFromTray();
+            TrayIcon.SetIcons(this, [tray]);
+            window.Closed += async (_, _) =>
+            {
+                await client.DisposeAsync();
+                desktop.Shutdown();
+            };
+            _ = window.StartAsync();
+        }
+        base.OnFrameworkInitializationCompleted();
+    }
+}
