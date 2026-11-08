@@ -4,7 +4,7 @@ Un serveur ORACLE accessible à distance, où chaque joueur a un compte et appor
 
 Le CLI n'est pas concerné : il garde tous les fournisseurs en local (LM Studio, Ollama, Claude Code, Anthropic…), sans compte.
 
-Mise en place : [DEPLOYMENT.md](DEPLOYMENT.md). Réalisé en phases S0 à S8 le 2026-11-08 (détail dans l'historique git de `docs/SERVER_ROADMAP.md`) ; ce qui reste est dans [ROADMAP.md](ROADMAP.md), phase 8.
+Mise en place : [DEPLOYMENT.md](DEPLOYMENT.md). Réalisé en phases S0 à S8 le 2026-11-08 (détail dans l'historique git de `docs/SERVER_ROADMAP.md`) ; ce qui reste est dans [ROADMAP.md](ROADMAP.md), jalon 6.
 
 ## Décisions (validées le 2026-11-08)
 
@@ -15,7 +15,7 @@ Mise en place : [DEPLOYMENT.md](DEPLOYMENT.md). Réalisé en phases S0 à S8 le 
 5. **Toute la configuration des modèles et ses instructions passent dans le pont.** Cela comprend les presets, la détection (Claude Code installé ? LM Studio lancé ? modèle chargé ?), le test de connexion et les étapes de résolution par serveur (les `Steps` actuels de `LlmStatus`). **Les clés API et les URL locales restent sur la machine du joueur** : elles ne transitent jamais par le serveur.
 6. **Connexion du pont** : le joueur saisit son e-mail et son mot de passe, que le pont échange contre un **jeton de pont** révocable. Une option **« Se souvenir de moi »** garde l'e-mail et le mot de passe **chiffrés sur la machine du joueur** (DPAPI sous Windows, trousseau du système ailleurs ; rien n'est envoyé ailleurs qu'au serveur à la connexion). Au lancement suivant, le pont se reconnecte seul avec le jeton, ou avec les identifiants mémorisés si le jeton a été révoqué ou a expiré. Sans l'option, seul le jeton est gardé pour la session.
 7. **Comptes créés uniquement par l'administrateur, sur invitation.** L'administrateur saisit seulement l'e-mail du joueur. Une invitation (lien à usage unique, avec une date d'expiration) est créée, et le joueur choisit lui-même son mot de passe en ouvrant le lien. L'identifiant du compte est l'e-mail. Il n'y a pas d'inscription libre. Les comptes sont supprimés à la main par l'administrateur, à la demande du joueur ; la suppression depuis la page web viendra plus tard.
-8. **Comptes joueurs dans une base SQLite** (EF Core, fichier unique à côté du serveur, partagé par `Rpg.Server` et ORACLE Server). Les parties, personnages et contenus du joueur deviennent propres à chaque compte. Les sauvegardes restent en fichiers JSON dans un dossier par compte, et leur migration vers SQLite reste une étape à part (voir [ROADMAP.md](ROADMAP.md)).
+8. **Comptes joueurs dans une base SQLite** (EF Core, fichier unique à côté du serveur, partagé par `Rpg.Server` et ORACLE Server). Les parties, personnages et contenus du joueur deviennent propres à chaque compte. Les sauvegardes restent en fichiers JSON dans un dossier par compte, et leur migration vers SQLite reste une étape à part (voir [ROADMAP.md](ROADMAP.md), jalon 6).
 9. **Le serveur est blindé.** Toute API qui n'a plus d'usage est supprimée (pas seulement masquée), toute API restante exige un compte et ne touche qu'aux données de ce compte, et l'administration (comptes, base, Server Test Model) passe dans ORACLE Server, sur la machine du serveur.
 
 
