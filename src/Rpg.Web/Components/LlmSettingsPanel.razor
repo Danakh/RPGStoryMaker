@@ -163,7 +163,7 @@
     }
 
     private string PresetLabel(LlmPresetDto preset) => preset.Kind == ServerTestKind
-        ? T($"{preset.DisplayName} (LM Studio du serveur : {preset.Model})", $"{preset.DisplayName} (server's LM Studio: {preset.Model})")
+        ? $"{preset.DisplayName} ({preset.Model})"
         : $"{preset.DisplayName} ({(preset.IsLocal ? T("local", "local") : T("en ligne", "online"))})";
 
     private void OnPresetChanged(ChangeEventArgs e)
