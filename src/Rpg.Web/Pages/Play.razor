@@ -55,7 +55,9 @@
             }
             else if (_busy)
             {
-                <p class="thinking">@(_state?.Encounter is not null ? T("Résolution…", "Resolving…") : T("Le MJ réfléchit…", "The GM is thinking…"))</p>
+                <p class="thinking">@(_state?.Encounter is not null ? T("Résolution…", "Resolving…")
+                    : _withheld ? T("Le MJ prépare un jet…", "The GM is setting up a roll…")
+                    : T("Le MJ réfléchit…", "The GM is thinking…"))</p>
             }
         </div>
 
@@ -209,6 +211,8 @@
     // The narration of an answer the GM was asked to correct: the new answer often repeats it, so it stays on screen
     // while the new narration is the beginning of it (no flicker of an identical text).
     private string _retried = "";
+    // The GM announced a roll or a fight before its narration: that narration is not streamed (it is dropped before the dice).
+    private bool _withheld;
 
     private string ShownStreaming =>
         _retried.Length > 0 && _retried.StartsWith(_streaming, StringComparison.Ordinal) ? _retried : _streaming;
@@ -217,6 +221,7 @@
     {
         _streaming = "";
         _retried = "";
+        _withheld = false;
     }
 
     protected override async Task OnInitializedAsync()
@@ -227,6 +232,11 @@
             .Build();
         _hub.On<string>("NarrationDelta", text => Update(() => _streaming += text));
         _hub.On("NarrationDiscarded", () => Update(ClearStreaming));
+        _hub.On("NarrationWithheld", () => Update(() =>
+        {
+            ClearStreaming();
+            _withheld = true;
+        }));
         _hub.On("NarrationRetried", () => Update(() =>
         {
             if (_streaming.Length > 0)
@@ -240,6 +250,7 @@
                 ClearStreaming();
             else
                 _retried = "";
+            _withheld = false;
             _live.Add(output);
         }));
         try

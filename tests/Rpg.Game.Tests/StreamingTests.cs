@@ -39,6 +39,72 @@ public class StreamingTests
         Assert.Equal("", Feed("pas de JSON", 4));
     }
 
+    private static (string Text, bool Withheld) FeedWithholding(string json)
+    {
+        var extractor = new NarrationExtractor((name, value) => GmResponse.AnnouncesDice(name, value, Language.French));
+        var text = "";
+        for (int i = 0; i < json.Length; i += 3)
+            text += extractor.Feed(json.Substring(i, Math.Min(3, json.Length - i)));
+        return (text, extractor.Withheld);
+    }
+
+    [Fact]
+    public void Extractor_WithholdsTheNarration_WhenARollOrFightIsAnnouncedBeforeIt()
+    {
+        Assert.Equal(("", true), FeedWithholding("{\"intents\": [\"crocheter\"], \"roll\": \"jet de dés\", \"narration\": \"Vous crochetez la serrure.\", \"actions\": []}"));
+        Assert.Equal(("", true), FeedWithholding("{\"check\": \"Fouiller sous l'autel\", \"roll\": \"aucun\", \"narration\": \"Vous trouvez…\"}"));
+        Assert.Equal(("", true), FeedWithholding("{\"fight\": \"Les loups\", \"narration\": \"Ils attaquent.\"}"));
+        Assert.Equal(("Il pleut.", false), FeedWithholding("{\"check\": \"aucun\", \"fight\": \"Aucun\", \"roll\": \"aucun\", \"narration\": \"Il pleut.\"}"));
+        // A property name inside another string, or after the narration, does not count.
+        Assert.Equal(("Il pleut.", false), FeedWithholding("{\"intents\": [\"dire \\\"roll\\\": \\\"combat\\\"\"], \"narration\": \"Il pleut.\", \"roll\": \"combat\"}"));
+    }
+
+    [Fact]
+    public void Schema_AsksWhetherARollIsComing_BeforeTheNarration()
+    {
+        var schema = GmResponse.Schema(Rules.Actions(Language.French), rolls: GmResponse.RollChoices(Language.French)).Schema;
+        var names = schema.GetProperty("properties").EnumerateObject().Select(p => p.Name).ToList();
+        Assert.True(names.IndexOf("roll") >= 0 && names.IndexOf("roll") < names.IndexOf("narration"));
+        Assert.Contains("roll", schema.GetProperty("required").EnumerateArray().Select(r => r.GetString()));
+        Assert.Equal(["aucun", "jet de dés", "combat"], schema.GetProperty("properties").GetProperty("roll").GetProperty("enum").EnumerateArray().Select(v => v.GetString()));
+    }
+
+    [Fact]
+    public async Task AnnouncedRoll_IsNotStreamed_AndItsNarrationIsDropped()
+    {
+        var session = GameSession.Create("test", "Test", Rules, Rules.LoadCharacter(JsonSerializer.SerializeToElement(new FakeCharacter.State("Ana", 0))), Language.French, seed: 7);
+        var provider = new ScriptedProvider(
+        [
+            JsonSerializer.Serialize(new { roll = "jet de dés", narration = "Vous poussez la porte, elle cède !", actions = new[] { new { type = "roll", dc = 12 } } }),
+        ]);
+        var recorder = new Recorder();
+        var engine = new GameEngine(session, Rules, provider) { Observer = recorder };
+
+        var outcome = await engine.StartAsync();
+
+        Assert.DoesNotContain(recorder.Events, e => e.StartsWith('+'));
+        Assert.Equal("withheld", recorder.Events[0]);
+        Assert.DoesNotContain(outcome.Outputs, o => o.Kind == GameOutputKind.Narration);
+        Assert.Single(outcome.PendingRolls);
+    }
+
+    [Fact]
+    public async Task InvalidRollValue_IsSentBackForCorrection()
+    {
+        var session = GameSession.Create("test", "Test", Rules, Rules.LoadCharacter(JsonSerializer.SerializeToElement(new FakeCharacter.State("Ana", 0))), Language.French, seed: 7);
+        var provider = new ScriptedProvider(
+        [
+            JsonSerializer.Serialize(new { roll = "peut-être", narration = "Une auberge.", actions = Array.Empty<object>() }),
+            JsonSerializer.Serialize(new { roll = "aucun", narration = "Une auberge.", actions = Array.Empty<object>() }),
+        ]);
+
+        var outcome = await new GameEngine(session, Rules, provider).StartAsync();
+
+        Assert.Equal(2, provider.Requests.Count);
+        Assert.Contains("« roll »", provider.Requests[1].Messages[^1].Content);
+        Assert.Equal("Une auberge.", outcome.Outputs.Single(o => o.Kind == GameOutputKind.Narration).Text.French);
+    }
+
     private sealed class Recorder : IGameObserver
     {
         public List<string> Events { get; } = [];
@@ -53,6 +119,8 @@ public class StreamingTests
         }
 
         public void NarrationDiscarded() => Events.Add("discard");
+
+        public void NarrationWithheld() => Events.Add("withheld");
 
         public void Output(GameOutput output) => Events.Add($"{output.Kind}: {output.Text.French}");
     }

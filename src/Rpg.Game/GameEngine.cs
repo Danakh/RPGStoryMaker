@@ -141,7 +141,7 @@ public sealed class GameEngine
         if (_decisions.Select(d => d.Name).Distinct(StringComparer.Ordinal).Count() != _decisions.Count
             || _decisions.Any(d => GmResponse.ReservedNames.Contains(d.Name)))
             throw new InvalidOperationException($"Duplicate or reserved decision field names in system {rules.SystemId}.");
-        _schema = GmResponse.Schema(_actions, decisions: _decisions, suggestions: _options.SuggestActions);
+        _schema = GmResponse.Schema(_actions, decisions: _decisions, suggestions: _options.SuggestActions, rolls: GmResponse.RollChoices(Language));
         FurnishScene(atCurrentPlace: false);
         Perceive();
     }
@@ -1008,6 +1008,9 @@ public sealed class GameEngine
                     errors.Add(checkError[Language]);
                 if (!narrationOnly && Adventure is not null && AdventureActions.PlannedFight(parsed.Fight, Adventure, Session.Adventure!, _rules, Language, Session.World).Error is { } fightError)
                     errors.Add(fightError[Language]);
+                if (!narrationOnly && parsed.Roll is { } rollValue && !GmResponse.RollChoices(Language).Any(c => World.WorldState.SameName(c, rollValue)))
+                    errors.Add(Language.Pick($"« roll » : « {rollValue} » n'est pas une valeur possible ({string.Join(", ", GmResponse.RollChoices(Language).Select(c => $"« {c} »"))})",
+                        $"\"roll\": \"{rollValue}\" is not a possible value ({string.Join(", ", GmResponse.RollChoices(Language).Select(c => $"\"{c}\""))})"));
                 if (!narrationOnly)
                     foreach (var decision in _decisions)
                         if (parsed.Decision(decision.Name) is { } value && decision.Find(value) is null)
@@ -1069,12 +1072,20 @@ public sealed class GameEngine
             return (await _gm.CompleteAsync(request, cancellationToken)).Content;
 
         var content = new StringBuilder();
-        var narration = new NarrationExtractor();
+        // A roll or fight announced before the narration (planned check or fight, "roll" field): that narration is dropped
+        // before the dice, so the player does not see it appear then vanish.
+        var narration = new NarrationExtractor((name, value) => GmResponse.AnnouncesDice(name, value, Language));
+        bool withheld = false;
         await foreach (var chunk in _gm.StreamAsync(request, cancellationToken))
         {
             content.Append(chunk);
             if (narration.Feed(chunk) is { Length: > 0 } text)
                 observer.NarrationDelta(text);
+            if (narration.Withheld && !withheld)
+            {
+                withheld = true;
+                observer.NarrationWithheld();
+            }
         }
         return content.ToString();
     }
@@ -1166,7 +1177,7 @@ public sealed class GameEngine
         var scenes = AdventureActions.SceneChoices(Adventure, Session.Adventure!, Language);
         var checks = AdventureActions.CheckChoices(Adventure, Session.Adventure!, Language);
         var fights = AdventureActions.FightChoices(Adventure, Session.Adventure!, _rules, Language, Session.World);
-        return scenes is null && checks is null && fights is null ? _schema : GmResponse.Schema(_actions, scenes, checks, fights, _decisions, _options.SuggestActions);
+        return scenes is null && checks is null && fights is null ? _schema : GmResponse.Schema(_actions, scenes, checks, fights, _decisions, _options.SuggestActions, GmResponse.RollChoices(Language));
     }
 
     /// <summary>System prompt, then the current scene as a conversation (consecutive messages of the same role merged).</summary>

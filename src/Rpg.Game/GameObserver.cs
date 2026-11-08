@@ -23,6 +23,12 @@ public interface IGameObserver
     /// </summary>
     void NarrationRetried() => NarrationDiscarded();
 
+    /// <summary>
+    /// The answer being generated announced a roll or a fight before its narration: that narration will be dropped before
+    /// the dice, so it is not streamed (a display may say that a roll is coming). Nothing by default.
+    /// </summary>
+    void NarrationWithheld() { }
+
     /// <summary>An output of the turn (narration, note, roll…), as soon as it is produced.</summary>
     void Output(GameOutput output);
 }

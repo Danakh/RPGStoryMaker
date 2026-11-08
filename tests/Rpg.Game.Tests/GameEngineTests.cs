@@ -425,7 +425,7 @@ public class RemainingIntentsTests
         await Engine(provider).StartAsync();
 
         var schema = Assert.Single(provider.Requests).JsonSchema!.Schema;
-        Assert.Equal(["intents", "narration", "actions", "remaining", "suggestions"], schema.GetProperty("required").EnumerateArray().Select(e => e.GetString()));
+        Assert.Equal(["intents", "roll", "narration", "actions", "remaining", "suggestions"], schema.GetProperty("required").EnumerateArray().Select(e => e.GetString()));
         Assert.Contains("\"remaining\": [ … ]", provider.Requests[0].Messages[0].Content);
         Assert.Contains("« remaining » = celles qui attendent un jet", provider.Requests[0].Messages[^1].Content);
     }

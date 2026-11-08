@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Rpg.AI;
 using Rpg.Game.Rules;
+using Rpg.Localization;
 
 namespace Rpg.Game.GameMaster;
 
@@ -13,13 +14,29 @@ namespace Rpg.Game.GameMaster;
 /// <param name="Intents">What the player attempts in their last message, one short item each, in order (null when absent).</param>
 /// <param name="Remaining">The intents this answer leaves for later (after a roll, a fight, a scene change…); null when absent.</param>
 /// <param name="Suggestions">Short actions the player could take next, offered as shortcuts (null when absent).</param>
+/// <param name="Roll">Whether the answer asks for dice or starts a fight (one of <see cref="RollChoices"/>), decided before the
+/// narration so that the engine knows a roll is coming before the narration is generated (null when absent).</param>
 public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Actions, string? Scene = null, string? Check = null, string? Fight = null,
     IReadOnlyDictionary<string, string>? Decisions = null, IReadOnlyList<string>? Intents = null, IReadOnlyList<string>? Remaining = null,
-    IReadOnlyList<string>? Suggestions = null)
+    IReadOnlyList<string>? Suggestions = null, string? Roll = null)
 {
+    /// <summary>
+    /// Values of the "roll" field: none (the same label as a planned check's "none"), a dice roll, a fight. Generic on
+    /// purpose: the engine only needs to know that dice will speak before the outcome.
+    /// </summary>
+    public static IReadOnlyList<string> RollChoices(Language l) =>
+        [AdventureActions.NoCheck[l], l.Pick("jet de dés", "dice roll"), l.Pick("combat", "fight")];
+
+    /// <summary>
+    /// Whether a field placed before the narration (<c>check</c>, <c>fight</c>, <c>roll</c>) with this value announces dice
+    /// or a fight: the narration of such an answer is dropped before the dice, so it is not streamed to the player.
+    /// </summary>
+    public static bool AnnouncesDice(string name, string value, Language l) =>
+        name is "check" or "fight" or "roll" && value.Trim().Length > 0 && !World.WorldState.SameName(value, AdventureActions.NoCheck[l]);
+
     /// <summary>Properties of the answer handled by the engine itself: a system's decision field cannot use these names.</summary>
     public static IReadOnlySet<string> ReservedNames { get; } = new HashSet<string>(StringComparer.Ordinal)
-        { "intents", "scene", "check", "fight", "narration", "actions", "remaining", "suggestions" };
+        { "intents", "scene", "check", "fight", "roll", "narration", "actions", "remaining", "suggestions" };
 
     /// <summary>The value of the decision field <paramref name="name"/>, or null.</summary>
     public string? Decision(string name) => Decisions is not null && Decisions.TryGetValue(name, out var value) ? value : null;
@@ -39,6 +56,8 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
             root["check"] = Check;
         if (Fight is not null)
             root["fight"] = Fight;
+        if (Roll is not null)
+            root["roll"] = Roll;
         root["narration"] = Narration;
         root["actions"] = actions;
         if (Remaining is not null)
@@ -116,12 +135,15 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
         var fight = root.TryGetProperty("fight", out var fightElement) && fightElement.ValueKind == JsonValueKind.String
             ? fightElement.GetString()
             : null;
+        var roll = root.TryGetProperty("roll", out var rollElement) && rollElement.ValueKind == JsonValueKind.String
+            ? rollElement.GetString()
+            : null;
         // Any other string property: a decision field of the rule system.
         var decisions = root.EnumerateObject()
             .Where(p => !ReservedNames.Contains(p.Name) && p.Value.ValueKind == JsonValueKind.String)
             .ToDictionary(p => p.Name, p => p.Value.GetString()!, StringComparer.Ordinal);
         response = new GmResponse(narration.GetString()!.Trim(), actions, scene, check, fight, decisions.Count > 0 ? decisions : null,
-            Strings(root, "intents"), Strings(root, "remaining"), Strings(root, "suggestions"));
+            Strings(root, "intents"), Strings(root, "remaining"), Strings(root, "suggestions"), roll);
         error = "";
         return true;
     }
@@ -209,8 +231,10 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
     /// what it has just narrated; placed first, it copied the value of its previous answers).</param>
     /// <param name="suggestions">Require a "suggestions" property after "remaining": up to <see cref="MaxSuggestions"/> short
     /// actions the player could take next (costs tokens: optional).</param>
+    /// <param name="rolls">The values of a required "roll" property just before the narration (<see cref="RollChoices"/>):
+    /// whether the answer asks for dice or starts a fight, decided before narrating.</param>
     public static LlmJsonSchema Schema(IEnumerable<GmActionDefinition> actions, IReadOnlyList<string>? scenes = null, IReadOnlyList<string>? checks = null,
-        IReadOnlyList<string>? fights = null, IReadOnlyList<GmDecision>? decisions = null, bool suggestions = false)
+        IReadOnlyList<string>? fights = null, IReadOnlyList<GmDecision>? decisions = null, bool suggestions = false, IReadOnlyList<string>? rolls = null)
     {
         var variants = Variants(actions);
 
@@ -234,6 +258,11 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
         {
             answerProperties["fight"] = GmSchema.Enum(fights);
             requiredProperties.Add("fight");
+        }
+        if (rolls is { Count: > 0 })
+        {
+            answerProperties["roll"] = GmSchema.Enum(rolls);
+            requiredProperties.Add("roll");
         }
         answerProperties["narration"] = GmSchema.String();
         answerProperties["actions"] = new JsonObject { ["type"] = "array", ["items"] = new JsonObject { ["anyOf"] = variants } };

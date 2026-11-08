@@ -7,7 +7,7 @@ namespace Rpg.Server;
 
 /// <summary>
 /// Plays game turns for the web client while streaming them: the caller receives "NarrationDelta" (text),
-/// "NarrationDiscarded", "NarrationRetried" (the GM is asked again) and "Output" (<see cref="GameOutputDto"/>) messages during the turn, then the method's
+/// "NarrationDiscarded", "NarrationRetried" (the GM is asked again), "NarrationWithheld" (a roll is coming: no narration) and "Output" (<see cref="GameOutputDto"/>) messages during the turn, then the method's
 /// result, the same <see cref="GameTurnResponse"/> as the REST endpoints. Errors become <see cref="HubException"/>s
 /// with a message in the requested language.
 /// </summary>
@@ -79,6 +79,8 @@ public sealed class GameHub(GameHostFactory hosts, PlayerConnections players, Hu
         public void NarrationDiscarded() => Send("NarrationDiscarded", null);
 
         public void NarrationRetried() => Send("NarrationRetried", null);
+
+        public void NarrationWithheld() => Send("NarrationWithheld", null);
 
         public void Output(GameOutput output) =>
             Send("Output", new GameOutputDto(output.Kind.ToString().ToLowerInvariant(), output.Text[language]));

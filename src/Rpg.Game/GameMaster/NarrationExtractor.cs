@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Rpg.Game.GameMaster;
 
@@ -8,12 +9,21 @@ namespace Rpg.Game.GameMaster;
 /// so that the player can read it as it comes. Handles JSON escapes split across chunks; a leading
 /// <c>&lt;think&gt;…&lt;/think&gt;</c> block (reasoning models) is ignored.
 /// </summary>
-public sealed class NarrationExtractor
+/// <param name="withholds">Given each string property written before the narration (name, value): true when its value means
+/// the narration will be dropped (e.g. a roll is announced), in which case nothing is extracted (<see cref="Withheld"/>).</param>
+public sealed partial class NarrationExtractor(Func<string, string, bool>? withholds = null)
 {
     private const string Key = "\"narration\"";
     private readonly StringBuilder _raw = new();
     private int _position = -1;
     private bool _done;
+
+    /// <summary>A property written before the narration announced that it will be dropped: it is not extracted.</summary>
+    public bool Withheld { get; private set; }
+
+    /// <summary>A string property of the answer (not preceded by a backslash: not inside another string).</summary>
+    [GeneratedRegex(@"(?<!\\)""(\w+)""\s*:\s*""((?:[^""\\]|\\.)*)""")]
+    private static partial Regex StringProperty();
 
     /// <summary>Adds a chunk of the answer; returns the narration text decoded from it (possibly empty).</summary>
     public string Feed(string chunk)
@@ -100,6 +110,12 @@ public sealed class NarrationExtractor
             return false;
         if (raw[i] != '"')
         {
+            _done = true;
+            return false;
+        }
+        if (withholds is not null && StringProperty().Matches(raw[from..key]).Any(m => withholds(m.Groups[1].Value, m.Groups[2].Value)))
+        {
+            Withheld = true;
             _done = true;
             return false;
         }
