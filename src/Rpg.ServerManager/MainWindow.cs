@@ -30,6 +30,10 @@ public sealed class MainWindow : Window
     // Server tab
     private readonly NumericUpDown _port = new() { Minimum = 1, Maximum = 65535, FormatString = "0", Width = 140, HorizontalAlignment = HorizontalAlignment.Left };
     private readonly TextBox _saves = new(), _database = new(), _publicAddress = new() { Watermark = "http://oracle.example.com:7019" };
+    private readonly NumericUpDown _httpsPort = new() { Minimum = 0, Maximum = 65535, FormatString = "0", Width = 140, HorizontalAlignment = HorizontalAlignment.Left };
+    private readonly TextBox _certificate = new() { Watermark = @"C:rtificatsoracle.pfx" }, _certificatePassword = new() { PasswordChar = '•' }, _proxies = new() { Watermark = "127.0.0.1" };
+    private readonly NumericUpDown _quotaGames = Quota(), _quotaCharacters = Quota(), _quotaContents = Quota();
+
     private readonly TextBox _log = new() { IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.NoWrap, FontFamily = new FontFamily("Consolas, Menlo, monospace"), FontSize = 12, Height = 260 };
     private readonly TextBlock _serverState = new() { FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap };
 
@@ -47,13 +51,16 @@ public sealed class MainWindow : Window
     public MainWindow(ManagerSettings settings, JsonFile<ManagerSettings> file, DesktopLanguage language)
     {
         (_settings, _file, _l) = (settings, file, language);
-        _server = new ServerProcess(settings);
+        _server = new ServerProcess(settings, _secrets);
         Width = 900;
         Height = 780;
         _port.Value = settings.Port;
         _saves.Text = settings.SavesPath;
         _database.Text = settings.DatabasePath;
         _publicAddress.Text = settings.PublicAddress;
+        _httpsPort.Value = settings.HttpsPort;
+        _certificate.Text = settings.CertificatePath;
+        _proxies.Text = settings.KnownProxies;
         _log.Text = "";
         _server.Logged += line => Dispatcher.UIThread.Post(() => AppendLog(line));
         _server.Changed += () => Dispatcher.UIThread.Post(RefreshServer);
@@ -61,6 +68,8 @@ public sealed class MainWindow : Window
         _timer.Tick += async (_, _) => await PollAsync();
         _timer.Start();
         Closing += async (_, _) => await _server.StopAsync();
+        // Before building the tabs: they show what the database holds (quotas, accounts…).
+        CheckDatabase();
         Build();
     }
 
@@ -158,9 +167,16 @@ public sealed class MainWindow : Window
 
     // ---- Server ----
 
+    private static NumericUpDown Quota() => new() { Minimum = 1, Maximum = 100000, FormatString = "0", Width = 140 };
+
     private Control ServerTab()
     {
         var panel = new StackPanel { Spacing = 8 };
+        if (DatabaseReady)
+        {
+            var quotas = new ServerSettingsService(Database).Quotas();
+            (_quotaGames.Value, _quotaCharacters.Value, _quotaContents.Value) = (quotas.Games, quotas.Characters, quotas.Contents);
+        }
         panel.Children.Add(_serverState);
         panel.Children.Add(Row(
             Button(T("Démarrer", "Start"), () =>
@@ -194,12 +210,29 @@ public sealed class MainWindow : Window
         panel.Children.Add(Field(T("Adresse publique (pour les liens d’invitation)", "Public address (for invitation links)"), _publicAddress));
         panel.Children.Add(Field(T("Dossier des sauvegardes (parties, personnages, contenus)", "Saves folder (games, characters, content)"), _saves));
         panel.Children.Add(Field(T("Base de données (fichier SQLite)", "Database (SQLite file)"), _database));
+        panel.Children.Add(Section("HTTPS"));
+        panel.Children.Add(Muted(T("Facultatif : un certificat .pfx (par exemple obtenu avec win-acme / Let’s Encrypt) sert le site en HTTPS ; le HTTP redirige alors vers le HTTPS. Derrière un proxy inverse (IIS, Caddy) qui gère lui-même le HTTPS, laissez le port à 0 et indiquez l’adresse du proxy.",
+            "Optional: a .pfx certificate (for example from win-acme / Let's Encrypt) serves the site over HTTPS; HTTP then redirects to HTTPS. Behind a reverse proxy (IIS, Caddy) handling HTTPS itself, leave the port at 0 and give the proxy's address.")));
+        panel.Children.Add(Field(T("Port HTTPS (0 = pas de HTTPS)", "HTTPS port (0 = no HTTPS)"), _httpsPort));
+        panel.Children.Add(Field(T("Certificat (.pfx)", "Certificate (.pfx)"), _certificate));
+        panel.Children.Add(Field(_settings.ProtectedCertificatePassword.Length > 0 ? T("Mot de passe du certificat (enregistré ; vide = le garder)", "Certificate password (saved; empty = keep it)") : T("Mot de passe du certificat", "Certificate password"), _certificatePassword));
+        panel.Children.Add(Field(T("Adresses du proxy inverse (séparées par des virgules ; vide = aucun)", "Reverse proxy addresses (comma-separated; empty = none)"), _proxies));
+        panel.Children.Add(Section(T("Limites par compte (et par système de règles)", "Limits per account (and rule system)")));
+        panel.Children.Add(Row(Field(T("Parties", "Games"), _quotaGames), Field(T("Personnages", "Characters"), _quotaCharacters), Field(T("Mondes, campagnes, aventures", "Worlds, campaigns, adventures"), _quotaContents)));
         panel.Children.Add(Row(Button(T("Enregistrer les réglages", "Save the settings"), async () =>
         {
             _settings.Port = (int)(_port.Value ?? 7019);
             _settings.PublicAddress = (_publicAddress.Text ?? "").Trim();
             _settings.SavesPath = (_saves.Text ?? "").Trim();
             _settings.DatabasePath = (_database.Text ?? "").Trim();
+            _settings.HttpsPort = (int)(_httpsPort.Value ?? 0);
+            _settings.CertificatePath = (_certificate.Text ?? "").Trim();
+            if (!string.IsNullOrEmpty(_certificatePassword.Text))
+                _settings.ProtectedCertificatePassword = _secrets.Protect(_certificatePassword.Text);
+            _certificatePassword.Text = "";
+            _settings.KnownProxies = (_proxies.Text ?? "").Trim();
+            if (DatabaseReady)
+                new ServerSettingsService(Database).SetQuotas(new AccountQuotas((int)(_quotaGames.Value ?? 100), (int)(_quotaCharacters.Value ?? 50), (int)(_quotaContents.Value ?? 200)));
             Save();
             CheckDatabase();
             AppendLog(T("[ORACLE Server] Réglages enregistrés : redémarrez le serveur pour les appliquer.", "[ORACLE Server] Settings saved: restart the server to apply them."));

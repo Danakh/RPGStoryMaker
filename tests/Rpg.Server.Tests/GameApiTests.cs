@@ -508,110 +508,6 @@ public sealed class GameApiTests : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, incomplete.StatusCode);
     }
 
-    [Fact]
-    public async Task TheSummarizer_UsesTheGameMastersModel_UnlessItHasItsOwn()
-    {
-        const string settings = "api/llm/settings";
-        await Read<LlmSettingsView>(await _client.PostAsJsonAsync(settings, new LlmSettingsUpdate("http://localhost:1234/v1", "qwen3-14b", null, 300)));
-
-        var summarizer = await _client.GetFromJsonAsync<LlmSettingsView>($"{settings}?role=summarizer");
-        Assert.Equal(("qwen3-14b", true), (summarizer!.Model, summarizer.SameAsGameMaster));
-
-        var own = await Read<LlmSettingsView>(await _client.PostAsJsonAsync($"{settings}?role=summarizer", new LlmSettingsUpdate("http://localhost:1234/v1", "qwen3-4b", null, 120)));
-        Assert.Equal(("qwen3-4b", false, 120), (own.Model, own.SameAsGameMaster, own.TimeoutSeconds));
-        Assert.Equal("qwen3-14b", (await _client.GetFromJsonAsync<LlmSettingsView>(settings))!.Model);
-        Assert.Contains("\"Summarizer\"", File.ReadAllText(Path.Combine(_saves, "llm-settings.json")));
-
-        var back = await Read<LlmSettingsView>(await _client.PostAsJsonAsync($"{settings}?role=summarizer", new LlmSettingsUpdate("", "", null, 0, SameAsGameMaster: true)));
-        Assert.Equal(("qwen3-14b", true), (back.Model, back.SameAsGameMaster));
-
-        Assert.Equal(HttpStatusCode.BadRequest, (await _client.GetAsync($"{settings}?role=narrator")).StatusCode);
-    }
-
-    [Fact]
-    public async Task ClaudeCodeSettings_TakeACommandInsteadOfAnUrl()
-    {
-        const string settings = "api/llm/settings";
-        var presets = await _client.GetFromJsonAsync<List<LlmPresetDto>>("api/llm/presets");
-        Assert.Contains(presets!, p => p is { Id: "claude-code", Kind: "ClaudeCode", BaseUrl: "claude" });
-
-        var saved = await Read<LlmSettingsView>(await _client.PostAsJsonAsync(settings, new LlmSettingsUpdate("claude", "sonnet", null, 600, Kind: "ClaudeCode")));
-        Assert.Equal(("claude", "sonnet", "ClaudeCode"), (saved.BaseUrl, saved.Model, saved.Kind));
-
-        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync(settings, new LlmSettingsUpdate("", "sonnet", null, 600, Kind: "ClaudeCode"))).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync(settings, new LlmSettingsUpdate("claude", "sonnet", null, 600, Kind: "Telepathy"))).StatusCode);
-        // An OpenAI-compatible server still needs an http(s) URL.
-        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsJsonAsync(settings, new LlmSettingsUpdate("claude", "qwen", null, 600))).StatusCode);
-    }
-
-    [Fact]
-    public async Task ServerTestModel_OfferedOnlyWithLmStudioAndAlwaysOnTheServersMachine()
-    {
-        // No LM Studio with a loaded model: the preset is left out.
-        var presets = await _client.GetFromJsonAsync<List<LlmPresetDto>>("api/llm/presets");
-        Assert.DoesNotContain(presets!, p => p.Kind == "ServerTestModel");
-
-        // Saved anyway (an earlier choice): the URL is the server's LM Studio whatever the form sends, no model, no key.
-        var saved = await Read<LlmSettingsView>(await _client.PostAsJsonAsync("api/llm/settings",
-            new LlmSettingsUpdate("http://elsewhere.example/v1", "some-model", "key", 300, Kind: "ServerTestModel")));
-        Assert.Equal(("http://127.0.0.1:1/v1", "", false, "ServerTestModel"), (saved.BaseUrl, saved.Model, saved.HasApiKey, saved.Kind));
-
-        var gm = (await _client.GetFromJsonAsync<List<LlmRoleStatusDto>>("api/llm/status"))![0];
-        Assert.Equal((true, false), (gm.Configured, gm.Reachable));
-        Assert.Contains(gm.Steps, s => s.Contains("LM Studio"));
-    }
-
-    [Fact]
-    public async Task LlmStatus_ReportsMissingSettingsAndUnreachableServers()
-    {
-        const string settings = "api/llm/settings";
-        await Read<LlmSettingsView>(await _client.PostAsJsonAsync(settings, new LlmSettingsUpdate("http://127.0.0.1:1/v1", "", null, 300)));
-        // Nothing listens on port 1: the connection is refused at once.
-        await Read<LlmSettingsView>(await _client.PostAsJsonAsync($"{settings}?role=author", new LlmSettingsUpdate("http://127.0.0.1:1/v1", "qwen3-14b", null, 300)));
-
-        var status = await _client.GetFromJsonAsync<List<LlmRoleStatusDto>>("api/llm/status");
-
-        Assert.NotNull(status);
-        Assert.Equal(["gm", "summarizer", "author"], status.Select(s => s.Role));
-        var (gm, summarizer, author) = (status[0], status[1], status[2]);
-        Assert.Equal((false, false), (gm.Configured, gm.Reachable));
-        Assert.NotNull(gm.Error);
-        Assert.Equal((true, false, gm.Error), (summarizer.SameAsGameMaster, summarizer.Configured, summarizer.Error));
-        Assert.Equal((false, true, false), (author.SameAsGameMaster, author.Configured, author.Reachable));
-        Assert.NotNull(author.Error);
-        // Each problem comes with the steps to fix it, for the server in use, the last one being "Retry".
-        Assert.Contains(gm.Steps, s => s.Contains("Tester la connexion"));
-        Assert.Contains(author.Steps, s => s.Contains("Démarrez votre serveur LLM"));
-        Assert.All(status.Where(s => s.Error is not null), s => Assert.Contains("Tester la connexion", s.Steps[^1]));
-
-        // Settings typed in the Tools page are checked without being saved.
-        var draft = await Read<LlmRoleStatusDto>(await _client.PostAsJsonAsync("api/llm/status?role=gm", new LlmSettingsUpdate("http://127.0.0.1:1/v1", "qwen3-14b", null, 300)));
-        Assert.Equal(("gm", true, false), (draft.Role, draft.Configured, draft.Reachable));
-        Assert.Contains(draft.Steps, s => s.Contains("Démarrez votre serveur LLM"));
-        Assert.Equal("", (await _client.GetFromJsonAsync<LlmSettingsView>(settings))!.Model);
-        var invalid = await Read<LlmRoleStatusDto>(await _client.PostAsJsonAsync("api/llm/status?role=gm", new LlmSettingsUpdate("pas une url", "qwen3-14b", null, 300)));
-        Assert.Equal((false, false), (invalid.Configured, invalid.Reachable));
-        Assert.Contains("http(s)", invalid.Error);
-    }
-
-    [Fact]
-    public void SettingsSavedBeforeRoles_AreReadAsTheGameMasters()
-    {
-        var file = Path.Combine(_saves, "legacy-llm-settings.json");
-        File.WriteAllText(file, """{ "Kind": "OpenAiCompatible", "BaseUrl": "http://localhost:1234/v1", "Model": "ancien", "Timeout": "00:05:00" }""");
-        using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
-        {
-            builder.UseSetting("LlmSettingsFile", file);
-            builder.UseSetting("Database", Path.Combine(_saves, "oracle.db"));
-        });
-        var store = factory.Services.GetRequiredService<LlmSettingsStore>();
-
-        Assert.Equal("ancien", store.Get(ModelRole.GameMaster).Model);
-        Assert.Equal("http://127.0.0.1:1234/v1", store.Get(ModelRole.GameMaster).BaseUrl); // LM Studio in IPv4
-        Assert.Equal("ancien", store.Get(ModelRole.Summarizer).Model);
-        Assert.True(store.UsesGameMaster(ModelRole.Summarizer));
-    }
-
     [Theory]
     [InlineData("..%2F..%2Fsecret")]
     [InlineData("Thorin")]
@@ -679,23 +575,6 @@ public sealed class GameApiTests : IDisposable
         forwarded.Headers.Add("X-Forwarded-For", "203.0.113.5");
         Assert.Equal(HttpStatusCode.NotFound, (await local.SendAsync(forwarded)).StatusCode);
         Assert.False((await Read<AdminSettingsDto>(await local.GetAsync("api/admin/settings"))).ShowLlmTrace);
-    }
-
-    [Fact]
-    public async Task ModelSettings_DoNotExistForRemoteClients()
-    {
-        using var remote = ClientFrom(IPAddress.Parse("203.0.113.5"));
-        var update = new LlmSettingsUpdate("C:/Windows/System32/calc.exe", "sonnet", null, 300, Kind: "ClaudeCode");
-        Assert.Equal(HttpStatusCode.NotFound, (await remote.GetAsync("api/llm/settings")).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await remote.PostAsJsonAsync("api/llm/settings?role=gm", update)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await remote.PostAsJsonAsync("api/llm/status?role=gm", update)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await remote.PostAsync("api/llm/ping", null)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await remote.PostAsJsonAsync("api/llm/chat", new LlmChatRequest("Bonjour"))).StatusCode);
-        Assert.NotEqual("ClaudeCode", (await Read<LlmSettingsView>(await _client.GetAsync("api/llm/settings"))).Kind);
-
-        // What the warning banner and the presets list need stays available.
-        Assert.Equal(HttpStatusCode.OK, (await remote.GetAsync("api/llm/status")).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await remote.GetAsync("api/llm/presets")).StatusCode);
     }
 
     [Fact]

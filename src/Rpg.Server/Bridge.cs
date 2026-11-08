@@ -90,7 +90,7 @@ public sealed class BridgeRegistry
 /// <see cref="Hello"/>, then answers the server's <see cref="BridgeProtocol.Complete"/> calls; while streaming it sends
 /// <see cref="StreamChunk"/>. Its modules can change at any time (<see cref="UpdateModules"/>).
 /// </summary>
-public sealed class BridgeHub(BridgeRegistry registry) : Hub
+public sealed class BridgeHub(BridgeRegistry registry, ILogger<BridgeHub> logger) : Hub
 {
     private int AccountId => Accounts.AccountIdOf(Context.User) ?? throw new HubException("No account.");
 
@@ -107,6 +107,7 @@ public sealed class BridgeHub(BridgeRegistry registry) : Hub
                 $"ORACLE bridge newer than the server (protocol {hello.ProtocolVersion}, server {BridgeProtocol.Version}): the server must be updated."));
         var previous = registry.Register(new ConnectedBridge(AccountId, Context.ConnectionId, Trim(hello.MachineName), Trim(hello.BridgeVersion),
             Valid(hello.Modules), DateTimeOffset.UtcNow));
+        logger.LogInformation("Bridge {Version} connected for account {Account} from {Machine} ({Modules} module(s))", hello.BridgeVersion, AccountId, hello.MachineName, hello.Modules.Count);
         if (previous is not null)
             await Clients.Client(previous.ConnectionId).SendAsync(BridgeProtocol.Replaced);
         return new BridgeWelcomeDto(Context.User?.FindFirstValue(ClaimTypes.Email) ?? "", BridgeProtocol.Version);
@@ -119,7 +120,10 @@ public sealed class BridgeHub(BridgeRegistry registry) : Hub
     public override Task OnDisconnectedAsync(Exception? exception)
     {
         if (Accounts.AccountIdOf(Context.User) is { } account)
+        {
             registry.Disconnected(account, Context.ConnectionId);
+            logger.LogInformation("Bridge disconnected for account {Account}", account);
+        }
         return base.OnDisconnectedAsync(exception);
     }
 

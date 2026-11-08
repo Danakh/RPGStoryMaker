@@ -101,15 +101,15 @@ updateLaunch.bat ─ git pull ─▶ oracle-server (même machine) ──publie 
 - [x] Modèles par compte : choix, sinon premier module prêt du pont, sinon Server Test Model s'il est proposé ; **plus de repli sur les réglages LLM du serveur**. Les modèles sont résolus au premier appel (`DeferredProvider`) : créer ou ouvrir une partie ne demande pas de modèle ; partie lancée sans modèle → message clair (« Aucun modèle d'IA n'est disponible pour votre compte… »), aucun appel
 - [x] Tests (`PlayerModelsTests`) : rien de disponible et message de la partie, modules proposés, choix par rôle, notification en direct, téléchargements avec compte
 
-### S7 — Blindage du serveur
-- [ ] Suppression des API sans usage : `GET|POST /api/llm/settings`, `POST /api/llm/ping`, `POST /api/llm/chat`, `POST /api/llm/status` (réglages non enregistrés), presets autres que Server Test Model dans `GET /api/llm/presets` ; `LlmProviderFactory` du serveur limité à Server Test Model et au pont
-- [ ] Vérification qu'aucune route ne reste anonyme sauf `/api/health`, `/api/systems`, la connexion, la page d'invitation et les fichiers du client (test qui parcourt toutes les routes de l'application)
-- [ ] Limitation de débit (`AddRateLimiter`) : connexion, invitation, tours de jeu, génération de contenu, par compte et par adresse
-- [ ] Limites de taille : corps des requêtes, messages du hub, longueur des saisies du joueur, taille des contenus importés
-- [ ] Nombre de parties, de personnages et de contenus par compte (configurable dans ORACLE Server)
-- [ ] HTTPS : certificat sur Kestrel ou proxy inverse (IIS, Caddy) ; HSTS ; si un proxy est utilisé, `ForwardedHeaders` limité au proxy connu (l'administration locale refuse toujours les en-têtes transférés)
-- [ ] En-têtes de sécurité (CSP adaptée à Blazor WebAssembly, `X-Content-Type-Options`, `Referrer-Policy`), pages d'erreur sans détails en Production
-- [ ] Journal des connexions et des erreurs (sans contenu de partie ni secret)
+### S7 — Blindage du serveur (fait le 2026-11-08)
+- [x] Suppression des API sans usage : **tout `/api/llm/*`** (réglages, ping, chat, état, presets — la page web passe par `/api/models` depuis S6), `LlmSettingsStore`, `LlmStatus` et leurs DTO ; le serveur ne crée plus que Server Test Model (le reste vient des ponts)
+- [x] Test qui parcourt toutes les routes (`SecurityTests.NoRoute_IsAnonymous_ButThePublicOnes`) : sous `/api`, `/hubs` et `/downloads`, seules restent anonymes la santé, les systèmes, la session, la connexion / déconnexion, l'invitation, le jeton et la version du pont, les routes filtrées elles-mêmes (administration et état pour ORACLE Server : machine du serveur seulement) et les routes d'API inconnues (404) ; le hub du pont exige un jeton
+- [x] Limitation de débit (`AddRateLimiter`, `Security.cs`) : connexion, invitation et jeton du pont par adresse (10/min), tours de jeu par compte (30/min, REST et hub via `HubTurnLimiter`), génération de contenu par compte (20/h) ; réponse 429 avec un message ; réglable (`Limits:*`)
+- [x] Limites de taille : corps des requêtes (Kestrel, 4 Mo), messages du hub (64 Ko pour le jeu, 4 Mo pour le pont qui renvoie des réponses entières), saisie du joueur (4 000 caractères, REST et hub), contenus importés (2 millions de caractères)
+- [x] Quotas par compte et par système (parties 100, personnages 50, mondes / campagnes / aventures 200 par défaut) : `ServerSettingsService.Quotas`, réglés dans ORACLE Server (onglet Serveur), vérifiés par `GameHost` (« Limite atteinte… »)
+- [x] HTTPS : certificat .pfx sur Kestrel réglé dans ORACLE Server (port HTTPS, chemin ; mot de passe chiffré, passé par l'environnement), redirection HTTP → HTTPS (`HttpsRedirect`), HSTS en Production ; proxy inverse : `ForwardedHeaders:KnownProxies` (adresses réglées dans ORACLE Server) — seuls ces proxys sont crus ; l'administration locale refuse toujours une requête transférée
+- [x] En-têtes de sécurité en Production : CSP adaptée à Blazor WebAssembly (`script-src 'self' 'wasm-unsafe-eval'`, plus de script en ligne : `wwwroot/js/rpg.js`), `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Cross-Origin-Opener-Policy`, pas d'en-tête `Server` ; erreurs 500 sans détails (message générique, erreur journalisée). Vérifié dans Chrome sur un serveur publié en Production : aucune violation de CSP, hub connecté
+- [x] Journal des connexions et des erreurs (sans contenu de partie ni secret) : connexions web et pont (refus avec leur motif), comptes créés, ponts connectés / déconnectés, erreurs ; ORACLE Server l'affiche et l'écrit dans `publish\data\logs\server-AAAA-MM-JJ.log`
 
 ### S8 — Exploitation
 - [ ] Lancement automatique au démarrage de la machine (ORACLE Server dans la zone de notification, ou service Windows pour `Rpg.Server` piloté par ORACLE Server)

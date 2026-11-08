@@ -7,7 +7,7 @@ namespace Rpg.ServerManager;
 /// <summary>
 /// Publishes Rpg.Server (Release) and runs it as a child process, its output kept as a log. Stopping kills the process tree.
 /// </summary>
-public sealed class ServerProcess(ManagerSettings settings) : IDisposable
+public sealed class ServerProcess(ManagerSettings settings, Rpg.Desktop.SecretProtector? secrets = null) : IDisposable
 {
     private const int MaxLogLines = 3000;
     private readonly List<string> _log = [];
@@ -38,6 +38,20 @@ public sealed class ServerProcess(ManagerSettings settings) : IDisposable
             _log.Add(line);
             if (_log.Count > MaxLogLines)
                 _log.RemoveRange(0, _log.Count - MaxLogLines);
+            // Kept on disk too, one file per day (publish\data\logs): connections, errors, publications.
+            try
+            {
+                Directory.CreateDirectory(settings.LogFolder);
+                File.AppendAllText(Path.Combine(settings.LogFolder, $"server-{DateTime.Now:yyyy-MM-dd}.log"), $"{DateTime.Now:HH:mm:ss} {line}{Environment.NewLine}");
+            }
+            catch (IOException)
+            {
+                // The window still shows it.
+            }
+            catch (UnauthorizedAccessException)
+            {
+                // The window still shows it.
+            }
         }
         Logged?.Invoke(line);
     }
@@ -107,6 +121,8 @@ public sealed class ServerProcess(ManagerSettings settings) : IDisposable
             start.ArgumentList.Add(argument);
         // Production whatever the machine's settings (another app may set ASPNETCORE_ENVIRONMENT).
         start.Environment["ASPNETCORE_ENVIRONMENT"] = "Production";
+        if (settings.UsesHttps && secrets?.Unprotect(settings.ProtectedCertificatePassword) is { } password)
+            start.Environment["Kestrel__Certificates__Default__Password"] = password;
         var process = new Process { StartInfo = start, EnableRaisingEvents = true };
         process.OutputDataReceived += (_, e) => { if (e.Data is not null) Write(e.Data); };
         process.ErrorDataReceived += (_, e) => { if (e.Data is not null) Write(e.Data); };
@@ -125,15 +141,25 @@ public sealed class ServerProcess(ManagerSettings settings) : IDisposable
     }
 
     /// <summary>The server's command line: address, saves, database and its settings files kept in publish\data.</summary>
-    public static IReadOnlyList<string> Arguments(ManagerSettings settings) =>
-    [
-        "--urls", $"http://0.0.0.0:{settings.Port}",
-        "--contentRoot", settings.PublishFolder,
-        "--Saves", settings.SavesPath,
-        "--Database", settings.DatabasePath,
-        "--LlmSettingsFile", Path.Combine(settings.DataFolder, "llm-settings.json"),
-        "--AdminSettingsFile", Path.Combine(settings.DataFolder, "admin-settings.json"),
-    ];
+    public static IReadOnlyList<string> Arguments(ManagerSettings settings)
+    {
+        var urls = $"http://0.0.0.0:{settings.Port}" + (settings.UsesHttps ? $";https://0.0.0.0:{settings.HttpsPort}" : "");
+        var arguments = new List<string>
+        {
+            "--urls", urls,
+            "--contentRoot", settings.PublishFolder,
+            "--Saves", settings.SavesPath,
+            "--Database", settings.DatabasePath,
+            "--AdminSettingsFile", Path.Combine(settings.DataFolder, "admin-settings.json"),
+            "--BridgeDownloads", Path.Combine(settings.RepositoryRoot, "publish", "bridge"),
+        };
+        if (settings.UsesHttps)
+            // The certificate's password goes through the environment (not visible in the process list): see Start.
+            arguments.AddRange(["--Kestrel:Certificates:Default:Path", settings.CertificatePath.Trim(), "--HttpsRedirect", "true", "--https_port", settings.HttpsPort.ToString(System.Globalization.CultureInfo.InvariantCulture)]);
+        if (settings.KnownProxies.Trim().Length > 0)
+            arguments.AddRange(["--ForwardedHeaders:KnownProxies", settings.KnownProxies.Trim()]);
+        return arguments;
+    }
 
     public async Task StopAsync()
     {

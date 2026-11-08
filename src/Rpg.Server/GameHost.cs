@@ -17,7 +17,7 @@ namespace Rpg.Server;
 /// "&lt;saves&gt;/&lt;system id&gt;/accounts/&lt;account id&gt;/" (<see cref="AccountSaves"/>), so another account's game is simply unknown.
 /// </summary>
 public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterModels models, IConfiguration configuration,
-    AdminSettingsStore admin, LlmTraceStore traces, int accountId)
+    AdminSettingsStore admin, LlmTraceStore traces, int accountId, Func<AccountQuotas>? quotas = null)
 {
     /// <summary>One lock per game file, shared by every instance (one per request).</summary>
     private static readonly ConcurrentDictionary<string, SemaphoreSlim> Locks = new();
@@ -36,6 +36,25 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
 
     /// <summary>The account's saves directory for the system (laid out like the CLI's system directory).</summary>
     private string SystemDirectory(string systemId) => AccountSaves.Directory(SavesDirectory, Rules(systemId).SystemId, AccountId);
+
+    /// <summary>Limits of the account (set in ORACLE Server).</summary>
+    private AccountQuotas Quotas => quotas?.Invoke() ?? new AccountQuotas();
+
+    private static LocalizedException QuotaReached(int limit, string french, string english) => new(
+        $"Limite atteinte : {limit} {french} au plus par compte. Supprimez-en pour en créer d’autres.",
+        $"Limit reached: {limit} {english} at most per account. Delete some to create others.");
+
+    private static void CheckContentSize(string? text)
+    {
+        if (text is { Length: > Security.MaxContentLength })
+            throw new LocalizedException($"Contenu trop long ({Security.MaxContentLength:N0} caractères au plus).", $"Content too long ({Security.MaxContentLength:N0} characters at most).");
+    }
+
+    private void CheckContentQuota(SettingLibrary library, int added)
+    {
+        if (added > 0 && library.PlayerContent.Count + added > Quotas.Contents)
+            throw QuotaReached(Quotas.Contents, "mondes, campagnes et aventures", "worlds, campaigns and adventures");
+    }
 
     /// <summary>The LLM traces are kept per account and game.</summary>
     private string TraceScope(string systemId) => $"{AccountId}/{Rules(systemId).SystemId}";
@@ -67,6 +86,8 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
 
     public CharacterSummaryDto CreateCharacter(string systemId, IReadOnlyList<IReadOnlyList<string>> answers, Language l)
     {
+        if (Rules(systemId).Characters(SystemDirectory(systemId)).List().Count >= Quotas.Characters)
+            throw QuotaReached(Quotas.Characters, "personnages", "characters");
         var created = Creator(systemId).Create(answers);
         return new CharacterSummaryDto(created.Id, created.Name, created.Summary[l]);
     }
@@ -134,7 +155,10 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
     public ContentPackageImportDto ImportPackage(string systemId, ContentPackageRequest request, Language l, bool save)
     {
         var library = Library(systemId);
+        CheckContentSize(request.Text);
         var import = ContentPackages.Import(request.Text, systemId, ContentLanguage(request.Language, l), Rules(systemId), library);
+        if (save && import.IsValid)
+            CheckContentQuota(library, import.Items.Count(i => !i.Replaces));
         var saved = save && import.IsValid;
         if (saved)
             ContentPackages.Save(import, library);
@@ -150,8 +174,11 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
     public ContentImportDto ImportContent(string systemId, ContentImportRequest request, Language l, bool save)
     {
         var library = Library(systemId);
+        CheckContentSize(request.Text);
         var kind = request.Kind is { Length: > 0 } given ? Kind(given) : ContentAuthoring.GuessKind(request.Text) ?? ContentKind.World;
         var import = ContentAuthoring.Import(kind, request.Text, ContentLanguage(request.Language, l), Rules(systemId), library);
+        if (save && import.IsValid && !import.Replaces)
+            CheckContentQuota(library, 1);
         var saved = save && import.IsValid;
         if (saved)
             ContentAuthoring.Save(import, library);
@@ -220,6 +247,8 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
     public GameStateDto Create(string systemId, NewGameRequest request, Language requestLanguage)
     {
         var gameRules = Rules(systemId);
+        if (List(systemId).Count >= Quotas.Games)
+            throw QuotaReached(Quotas.Games, "parties", "games");
         var character = gameRules.Characters(SystemDirectory(systemId)).Load(request.CharacterId);
         var language = request.Language is null ? requestLanguage
             : Languages.TryParse(request.Language, out var parsed) ? parsed
@@ -409,8 +438,8 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
 }
 
 /// <summary>Creates the <see cref="GameHost"/> of an account (registered scoped for the signed-in account of a request).</summary>
-public sealed class GameHostFactory(IEnumerable<IGameRules> rules, IAccountModels models, IConfiguration configuration,
+public sealed class GameHostFactory(IEnumerable<IGameRules> rules, IAccountModels models, IConfiguration configuration, ServerSettingsService serverSettings,
     AdminSettingsStore admin, LlmTraceStore traces)
 {
-    public GameHost For(int accountId) => new(rules, models.For(accountId), configuration, admin, traces, accountId);
+    public GameHost For(int accountId) => new(rules, models.For(accountId), configuration, admin, traces, accountId, serverSettings.Quotas);
 }

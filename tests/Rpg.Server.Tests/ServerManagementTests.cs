@@ -124,8 +124,9 @@ public sealed class ServerManagementTests : IDisposable
         Assert.Equal(new ServerTestModelSettings(false, "http://127.0.0.1:1234/v1", "qwen3-14b"), settings.ServerTestModel());
         var off = await player.PostAsync($"api/systems/{System}/games/{game.Id}/start", null);
         Assert.StartsWith("Server Test Model est désactivé", (await off.Content.ReadFromJsonAsync<ErrorResponse>())!.Error);
-        var presets = (await player.GetFromJsonAsync<List<LlmPresetDto>>("api/llm/presets"))!;
-        Assert.DoesNotContain(presets, p => p.Id == "server-test");
+        var models = (await player.GetFromJsonAsync<ModelsDto>("api/models"))!;
+        Assert.DoesNotContain(models.Options, o => o.ServerTest);
+        Assert.False(models.Available);
     }
 
     [Fact]

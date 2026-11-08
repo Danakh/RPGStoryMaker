@@ -60,7 +60,7 @@ public sealed class AccountTests : IDisposable
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(Games)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("api/systems/srd-5.2.1/characters")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsJsonAsync("api/dice/roll", new DiceRollRequest("1d20"))).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("api/llm/status")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("api/models")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsync("hubs/game/negotiate?negotiateVersion=1", null)).StatusCode);
 
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("api/health")).StatusCode);

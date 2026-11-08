@@ -56,7 +56,13 @@ public sealed class ManagerTests
             var arguments = ServerProcess.Arguments(settings);
             Assert.Equal("http://0.0.0.0:7020", arguments[arguments.ToList().IndexOf("--urls") + 1]);
             Assert.Equal(settings.DatabasePath, arguments[arguments.ToList().IndexOf("--Database") + 1]);
-            Assert.Equal(Path.Combine(root, "publish", "data", "llm-settings.json"), arguments[arguments.ToList().IndexOf("--LlmSettingsFile") + 1]);
+            Assert.Equal(Path.Combine(root, "publish", "data", "admin-settings.json"), arguments[arguments.ToList().IndexOf("--AdminSettingsFile") + 1]);
+            Assert.DoesNotContain("--Kestrel:Certificates:Default:Path", arguments);
+            settings.HttpsPort = 7443;
+            settings.CertificatePath = @"C:rtsoracle.pfx";
+            var secure = ServerProcess.Arguments(settings).ToList();
+            Assert.Equal("http://0.0.0.0:7020;https://0.0.0.0:7443", secure[secure.IndexOf("--urls") + 1]);
+            Assert.Equal("true", secure[secure.IndexOf("--HttpsRedirect") + 1]);
             Assert.Contains("localport=7020", ServerProcess.FirewallCommand(7020));
         }
         finally

@@ -104,14 +104,15 @@ public static class Accounts
             AccountIdOf(context.User) is { } id && accounts.Find(id) is { } account ? SessionOf(account) : new SessionDto(false))
             .AllowAnonymous();
 
-        auth.MapPost("/sign-in", async (SignInRequest request, HttpContext context, AccountService accounts) =>
+        auth.MapPost("/sign-in", async (SignInRequest request, HttpContext context, AccountService accounts, ILoggerFactory logs) =>
         {
             var result = accounts.SignIn(request.Email ?? "", request.Password ?? "");
+            LogSignIn(logs, context, request.Email, result, context.Request.Path.Value!.EndsWith("bridge-token", StringComparison.Ordinal) ? "bridge" : "web");
             if (!result.Succeeded)
                 return Error(context, result.Error!);
             await SignInAsync(context, result.Account!);
             return Results.Ok(SessionOf(result.Account!));
-        }).AllowAnonymous();
+        }).AllowAnonymous().RequireRateLimiting(Security.AuthPolicy);
 
         auth.MapPost("/sign-out", async (HttpContext context) =>
         {
@@ -125,13 +126,14 @@ public static class Accounts
             var check = accounts.CheckInvitation(request.Code ?? "");
             return Results.Ok(new InvitationDto(check.State.ToString().ToLowerInvariant(), check.State == InvitationState.Valid ? check.Email : null,
                 InvitationMessage(check.State)?[Endpoints.LanguageOf(context)]));
-        }).AllowAnonymous();
+        }).AllowAnonymous().RequireRateLimiting(Security.AuthPolicy);
 
-        auth.MapPost("/invitation/accept", async (AcceptInvitationRequest request, HttpContext context, AccountService accounts) =>
+        auth.MapPost("/invitation/accept", async (AcceptInvitationRequest request, HttpContext context, AccountService accounts, ILoggerFactory logs) =>
         {
             try
             {
                 var account = accounts.AcceptInvitation(request.Code ?? "", request.Password ?? "", Endpoints.LanguageOf(context));
+                logs.CreateLogger("Rpg.Server.Accounts").LogInformation("Account created from an invitation: {Email} from {Address}", account.Email, context.Connection.RemoteIpAddress);
                 await SignInAsync(context, account);
                 return Results.Ok(SessionOf(account));
             }
@@ -139,7 +141,7 @@ public static class Accounts
             {
                 return Error(context, ex.Text);
             }
-        }).AllowAnonymous();
+        }).AllowAnonymous().RequireRateLimiting(Security.AuthPolicy);
 
         auth.MapPost("/password", async (ChangePasswordRequest request, HttpContext context, AccountService accounts) =>
         {
@@ -157,19 +159,31 @@ public static class Accounts
         });
 
         // The ORACLE bridge: e-mail + password → a revocable token (same lockout as the web sign-in).
-        auth.MapPost("/bridge-token", (BridgeTokenRequest request, HttpContext context, AccountService accounts) =>
+        auth.MapPost("/bridge-token", (BridgeTokenRequest request, HttpContext context, AccountService accounts, ILoggerFactory logs) =>
         {
             var result = accounts.SignIn(request.Email ?? "", request.Password ?? "");
+            LogSignIn(logs, context, request.Email, result, context.Request.Path.Value!.EndsWith("bridge-token", StringComparison.Ordinal) ? "bridge" : "web");
             if (!result.Succeeded)
                 return Error(context, result.Error!);
             var issued = accounts.IssueBridgeToken(result.Account!.Id, request.MachineName ?? "");
             return Results.Ok(new BridgeTokenDto(issued.Token, issued.Record.ExpiresAt));
-        }).AllowAnonymous();
+        }).AllowAnonymous().RequireRateLimiting(Security.AuthPolicy);
 
         // Checked by the bridge before signing in: "update the bridge" without having to connect.
         api.MapGet("/bridge/version", () => new BridgeServerInfoDto(BridgeProtocol.Version, BridgeProtocol.MinimumVersion)).AllowAnonymous();
         var bridge = api.MapGroup("/bridge").RequireAuthorization(BridgePolicy);
         bridge.MapGet("/session", (HttpContext context) => new BridgeSessionDto(context.User.FindFirstValue(ClaimTypes.Email) ?? ""));
+    }
+
+    /// <summary>Connection log: who, from where, through what, and the outcome (never the password).</summary>
+    private static void LogSignIn(ILoggerFactory logs, HttpContext context, string? email, SignInResult result, string through)
+    {
+        var logger = logs.CreateLogger("Rpg.Server.Accounts");
+        if (result.Succeeded)
+            logger.LogInformation("Sign-in ({Through}) of {Email} from {Address}", through, result.Account!.Email, context.Connection.RemoteIpAddress);
+        else
+            logger.LogWarning("Sign-in ({Through}) refused for {Email} from {Address}: {Reason}", through, AccountService.NormalizeEmail(email ?? ""),
+                context.Connection.RemoteIpAddress, result.Error!.English);
     }
 
     private static LocalizedText? InvitationMessage(InvitationState state) => state switch

@@ -18,6 +18,19 @@ public sealed class ManagerSettings
     public string Language { get; set; } = "";
     /// <summary>Address given in invitation links (e.g. http://oracle.example.com:7019); empty = this machine's name and the port.</summary>
     public string PublicAddress { get; set; } = "";
+    /// <summary>HTTPS port (0 = no HTTPS); needs <see cref="CertificatePath"/> (a .pfx file). HTTP then redirects to HTTPS.</summary>
+    public int HttpsPort { get; set; }
+    public string CertificatePath { get; set; } = "";
+    /// <summary>The certificate's password, encrypted (<see cref="SecretProtector"/>).</summary>
+    public string ProtectedCertificatePassword { get; set; } = "";
+    /// <summary>Addresses of a reverse proxy in front of the server (IIS, Caddy…), comma-separated; empty = none.</summary>
+    public string KnownProxies { get; set; } = "";
+
+    [JsonIgnore]
+    public bool UsesHttps => HttpsPort > 0 && CertificatePath.Trim().Length > 0;
+
+    [JsonIgnore]
+    public string LogFolder => Path.Combine(DataFolder, "logs");
 
     [JsonIgnore]
     public string PublishFolder => Path.Combine(RepositoryRoot, "publish", "server");

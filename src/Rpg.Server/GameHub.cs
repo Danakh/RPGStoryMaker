@@ -11,7 +11,7 @@ namespace Rpg.Server;
 /// result, the same <see cref="GameTurnResponse"/> as the REST endpoints. Errors become <see cref="HubException"/>s
 /// with a message in the requested language.
 /// </summary>
-public sealed class GameHub(GameHostFactory hosts, PlayerConnections players) : Hub
+public sealed class GameHub(GameHostFactory hosts, PlayerConnections players, HubTurnLimiter limiter) : Hub
 {
     public const string Path = "/hubs/game";
 
@@ -36,6 +36,8 @@ public sealed class GameHub(GameHostFactory hosts, PlayerConnections players) : 
     public Task<GameTurnResponse> Input(string system, string id, string text, string language) =>
         string.IsNullOrWhiteSpace(text)
             ? throw new HubException(Parse(language).Pick("Texte vide.", "Empty text."))
+            : text.Length > Security.MaxInputLength
+                ? throw new HubException(Parse(language).Pick($"Texte trop long ({Security.MaxInputLength} caractères au plus).", $"Text too long ({Security.MaxInputLength} characters at most)."))
             : TurnAsync(language, (l, observer, ct) => Host.InputAsync(system, id, text, l, ct, observer));
 
     public Task<GameTurnResponse> Roll(string system, string id, string language) =>
@@ -44,6 +46,10 @@ public sealed class GameHub(GameHostFactory hosts, PlayerConnections players) : 
     private async Task<GameTurnResponse> TurnAsync(string languageCode, Func<Language, IGameObserver, CancellationToken, Task<GameTurnResponse>> turn)
     {
         var language = Parse(languageCode);
+        // Same turn limit as the REST endpoints.
+        if (!limiter.TryAcquire(Accounts.AccountIdOf(Context.User) ?? 0))
+            throw new HubException(language.Pick("Trop de demandes en peu de temps : patientez un peu avant de réessayer.",
+                "Too many requests in a short time: wait a little before trying again."));
         var observer = new Observer(Clients.Caller, language);
         try
         {

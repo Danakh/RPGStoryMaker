@@ -51,6 +51,23 @@ public sealed class ServerSettingsService(OracleDatabase database)
     public void SetServerTestModel(ServerTestModelSettings settings) =>
         Set((TestEnabled, settings.Enabled ? "true" : "false"), (TestUrl, settings.Url.Trim()), (TestModel, settings.Model.Trim()));
 
+    public AccountQuotas Quotas()
+    {
+        var all = All();
+        int Read(string key, int fallback) => all.TryGetValue(key, out var text) && int.TryParse(text, out var value) && value > 0 ? value : fallback;
+        var defaults = new AccountQuotas();
+        return new AccountQuotas(Read(QuotaGames, defaults.Games), Read(QuotaCharacters, defaults.Characters), Read(QuotaContents, defaults.Contents));
+    }
+
+    public void SetQuotas(AccountQuotas quotas) => Set(
+        (QuotaGames, quotas.Games.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+        (QuotaCharacters, quotas.Characters.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+        (QuotaContents, quotas.Contents.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+
+    private const string QuotaGames = "Quota.Games";
+    private const string QuotaCharacters = "Quota.Characters";
+    private const string QuotaContents = "Quota.Contents";
+
     /// <summary>
     /// The secret ORACLE Server sends to the server's local management routes (header <c>X-Oracle-Manager</c>); created on first use.
     /// </summary>
@@ -63,3 +80,6 @@ public sealed class ServerSettingsService(OracleDatabase database)
         return key;
     }
 }
+
+/// <summary>Most games, characters and pieces of content (worlds, campaigns, adventures) per account and rule system.</summary>
+public sealed record AccountQuotas(int Games = 100, int Characters = 50, int Contents = 200);

@@ -33,22 +33,6 @@ public static class Endpoints
 
         api.MapPost("/dice/roll", RollDice);
 
-        var llm = api.MapGroup("/llm");
-        llm.MapGet("/presets", ListLlmPresets);
-        // State of every model role (missing settings, connection), for the web client's warning banner.
-        llm.MapGet("/status", (LlmSettingsStore store, IHttpClientFactory httpClients, HttpContext context, CancellationToken ct) =>
-            LlmStatus.CheckAsync(store, httpClients, LanguageOf(context), ct));
-        // Model settings and tests: only from the server's own machine. A Claude Code "URL" is a command the server runs and
-        // an OpenAI-compatible one is a URL it calls: a remote visitor must never set them (elsewhere: unknown routes).
-        var llmSettings = llm.MapGroup("").AllowAnonymous().AddEndpointFilter(LocalAccountOnly);
-        llmSettings.MapGet("/settings", (LlmSettingsStore store, HttpContext context) =>
-            Run(context, () => Results.Ok(ToView(store, RoleOf(context)))));
-        llmSettings.MapPost("/settings", UpdateLlmSettings);
-        llmSettings.MapPost("/ping", PingLlm);
-        llmSettings.MapPost("/chat", ChatLlm);
-        // The same check for settings typed in the Tools page and not saved yet: the banner follows the form.
-        llmSettings.MapPost("/status", CheckLlmDraft);
-
         var games = api.MapGroup("/systems/{system}");
         games.MapGet("/characters", (string system, GameHost host, HttpContext context) =>
             Run(context, () => Results.Ok(host.Characters(system, LanguageOf(context)))));
@@ -72,7 +56,7 @@ public static class Endpoints
         games.MapGet("/content", (string system, GameHost host, HttpContext context) =>
             Run(context, () => Results.Ok(host.PlayerContent(system, LanguageOf(context)))));
         games.MapPost("/content/generate", (string system, AuthoringPromptRequest request, GameHost host, HttpContext context, CancellationToken ct) =>
-            RunAsync(context, async () => Results.Ok(await host.GenerateContentAsync(system, request, LanguageOf(context), ct))));
+            RunAsync(context, async () => Results.Ok(await host.GenerateContentAsync(system, request, LanguageOf(context), ct)))).RequireRateLimiting(Security.GenerationPolicy);
         games.MapPost("/content/prompt", (string system, AuthoringPromptRequest request, GameHost host, HttpContext context) =>
             Run(context, () => Results.Ok(host.AuthoringPrompt(system, request, LanguageOf(context)))));
         games.MapPost("/content/import", (string system, ContentImportRequest request, GameHost host, HttpContext context) =>
@@ -107,21 +91,23 @@ public static class Endpoints
         games.MapDelete("/games/{id}", (string system, string id, GameHost host, HttpContext context) =>
             Run(context, () => { host.Delete(system, id); return Results.NoContent(); }));
         games.MapPost("/games/{id}/start", (string system, string id, GameHost host, HttpContext context, CancellationToken ct) =>
-            RunAsync(context, async () => Results.Ok(await host.StartAsync(system, id, LanguageOf(context), ct))));
+            RunAsync(context, async () => Results.Ok(await host.StartAsync(system, id, LanguageOf(context), ct)))).RequireRateLimiting(Security.TurnPolicy);
         games.MapPost("/games/{id}/input", (string system, string id, PlayerInputRequest request, GameHost host, HttpContext context, CancellationToken ct) =>
             RunAsync(context, async () => string.IsNullOrWhiteSpace(request.Text)
                 ? Results.BadRequest(new ErrorResponse(LanguageOf(context).Pick("Texte vide.", "Empty text.")))
-                : Results.Ok(await host.InputAsync(system, id, request.Text, LanguageOf(context), ct))));
+                : request.Text.Length > Security.MaxInputLength ? TooLong(context)
+                : Results.Ok(await host.InputAsync(system, id, request.Text, LanguageOf(context), ct)))).RequireRateLimiting(Security.TurnPolicy);
         games.MapPost("/games/{id}/choices", (string system, string id, CreationRequest request, GameHost host, HttpContext context) =>
             RunAsync(context, async () => Results.Ok(await host.ChoiceStepAsync(system, id, request.Answers, LanguageOf(context)))));
         games.MapPost("/games/{id}/choices/apply", (string system, string id, CreationRequest request, GameHost host, HttpContext context) =>
-            RunAsync(context, async () => Results.Ok(await host.ChooseAsync(system, id, request.Answers, LanguageOf(context)))));
+            RunAsync(context, async () => Results.Ok(await host.ChooseAsync(system, id, request.Answers, LanguageOf(context))))).RequireRateLimiting(Security.TurnPolicy);
         games.MapPost("/games/{id}/command", (string system, string id, PlayerInputRequest request, GameHost host, HttpContext context) =>
             RunAsync(context, async () => string.IsNullOrWhiteSpace(request.Text)
                 ? Results.BadRequest(new ErrorResponse(LanguageOf(context).Pick("Commande vide.", "Empty command.")))
-                : Results.Ok(await host.CommandAsync(system, id, request.Text, LanguageOf(context)))));
+                : request.Text.Length > Security.MaxInputLength ? TooLong(context)
+                : Results.Ok(await host.CommandAsync(system, id, request.Text, LanguageOf(context))))).RequireRateLimiting(Security.TurnPolicy);
         games.MapPost("/games/{id}/roll", (string system, string id, GameHost host, HttpContext context, CancellationToken ct) =>
-            RunAsync(context, async () => Results.Ok(await host.RollAsync(system, id, LanguageOf(context), ct))));
+            RunAsync(context, async () => Results.Ok(await host.RollAsync(system, id, LanguageOf(context), ct)))).RequireRateLimiting(Security.TurnPolicy);
 
         // Administration: only for the server's own machine. Anywhere else the routes do not exist (same 404 as unknown routes).
         var admin = api.MapGroup("/admin").AllowAnonymous().AddEndpointFilter(LocalAccountOnly);
@@ -154,6 +140,9 @@ public static class Endpoints
         !AdminAccess.IsLocal(filter.HttpContext) ? UnknownRoute(filter.HttpContext)
         : filter.HttpContext.User.Identity?.IsAuthenticated != true ? Results.Unauthorized()
         : await next(filter);
+
+    internal static IResult TooLong(HttpContext context) => Results.BadRequest(new ErrorResponse(LanguageOf(context).Pick(
+        $"Texte trop long ({Security.MaxInputLength} caractères au plus).", $"Text too long ({Security.MaxInputLength} characters at most).")));
 
     private static IResult UnknownRoute(HttpContext context)
     {
@@ -243,170 +232,13 @@ public static class Endpoints
                 t.Value)).ToList()));
     }
 
-    /// <summary>"role" query parameter: "gm" (default), "summarizer" or "author".</summary>
-    /// <summary>How long the presets list waits for LM Studio on this machine before leaving "Server Test Model" out.</summary>
-    private static readonly TimeSpan ServerTestProbeTimeout = TimeSpan.FromSeconds(3);
 
     /// <summary>
     /// URL of the LM Studio behind "Server Test Model": always on the server's machine (config "ServerTestModelUrl" — tests point it
-    /// elsewhere —, else the URL set in ORACLE Server, else the LM Studio preset's),
-    /// whatever the form sends.
+    /// elsewhere —, else the URL set in ORACLE Server, else the LM Studio preset's).
     /// </summary>
     internal static string ServerTestUrl(IConfiguration configuration, ServerSettingsService? settings = null) =>
         configuration["ServerTestModelUrl"] is { Length: > 0 } url ? url
         : settings?.ServerTestModel().Url is { Length: > 0 } saved ? saved
         : LlmPresets.ServerTestModel.BaseUrl;
-
-    /// <summary>The presets; "Server Test Model" only while LM Studio runs on the server's machine with a model loaded.</summary>
-    private static async Task<IReadOnlyList<LlmPresetDto>> ListLlmPresets(IHttpClientFactory httpClients, IConfiguration configuration,
-        ServerSettingsService serverSettings, CancellationToken ct)
-    {
-        var presets = new List<LlmPresetDto>();
-        foreach (var preset in LlmPresets.All)
-        {
-            if (preset.Kind != LlmProviderKind.ServerTestModel)
-            {
-                presets.Add(new LlmPresetDto(preset.Id, preset.DisplayName, preset.BaseUrl, preset.IsLocal, preset.RequiresApiKey, preset.Kind.ToString()));
-                continue;
-            }
-            // Offered only when ORACLE Server leaves it on for everyone.
-            if (!serverSettings.ServerTestModel().Enabled)
-                continue;
-            var url = ServerTestUrl(configuration, serverSettings);
-            if (await LoadedServerTestModelAsync(httpClients, url, ct) is { } model)
-                presets.Add(new LlmPresetDto(preset.Id, preset.DisplayName, url, preset.IsLocal, preset.RequiresApiKey, preset.Kind.ToString(), model));
-        }
-        return presets;
-    }
-
-    private static async Task<string?> LoadedServerTestModelAsync(IHttpClientFactory httpClients, string url, CancellationToken ct)
-    {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        timeout.CancelAfter(ServerTestProbeTimeout);
-        var http = httpClients.CreateClient();
-        http.Timeout = ServerTestProbeTimeout;
-        try
-        {
-            return (await ServerTestModelProvider.LoadedModelsAsync(http, url, timeout.Token)).FirstOrDefault();
-        }
-        catch (Exception ex) when (ex is LlmException or OperationCanceledException && !ct.IsCancellationRequested)
-        {
-            return null;
-        }
-    }
-
-    private static ModelRole RoleOf(HttpContext context) => context.Request.Query["role"].ToString().ToLowerInvariant() switch
-    {
-        "" or "gm" => ModelRole.GameMaster,
-        "summarizer" => ModelRole.Summarizer,
-        "author" => ModelRole.Author,
-        var role => throw new LocalizedException($"Rôle de modèle inconnu : {role} (gm, summarizer ou author).", $"Unknown model role: {role} (gm, summarizer or author)."),
-    };
-
-    private static IResult UpdateLlmSettings(LlmSettingsUpdate update, LlmSettingsStore store, IConfiguration configuration, HttpContext context) =>
-        Run(context, () => UpdateRoleSettings(update, store, RoleOf(context), configuration, context));
-
-    private static IResult UpdateRoleSettings(LlmSettingsUpdate update, LlmSettingsStore store, ModelRole role, IConfiguration configuration, HttpContext context)
-    {
-        var language = LanguageOf(context);
-        if (role != ModelRole.GameMaster && update.SameAsGameMaster)
-        {
-            store.Update(role, null);
-            return Results.Ok(ToView(store, role));
-        }
-        var options = OptionsOf(update, store.Get(role), configuration, language, out var error);
-        if (options is null)
-            return Results.BadRequest(new ErrorResponse(error!));
-        store.Update(role, options);
-        return Results.Ok(ToView(store, role));
-    }
-
-    /// <summary>New settings of a role from the form, or null with the <paramref name="error"/> to show.</summary>
-    private static LlmProviderOptions? OptionsOf(LlmSettingsUpdate update, LlmProviderOptions current, IConfiguration configuration, Language language, out string? error)
-    {
-        error = null;
-        if (!Enum.TryParse<LlmProviderKind>(update.Kind, ignoreCase: true, out var kind) || !Enum.IsDefined(kind))
-            error = language.Pick($"Type de fournisseur LLM inconnu : {update.Kind}.", $"Unknown LLM provider kind: {update.Kind}.");
-        else if (kind == LlmProviderKind.ServerTestModel)
-            // The server's own LM Studio, with whatever model it has loaded: nothing to choose.
-            update = update with { BaseUrl = ServerTestUrl(configuration), Model = "", ApiKey = "" };
-        else if (kind == LlmProviderKind.ClaudeCode
-                ? string.IsNullOrWhiteSpace(update.BaseUrl)
-                : !Uri.TryCreate(update.BaseUrl, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
-            error = kind == LlmProviderKind.ClaudeCode
-                ? language.Pick("Indiquez la commande de Claude Code (« claude » ou le chemin de l’exécutable).", "Give the Claude Code command (\"claude\" or the executable's path).")
-                : language.Pick("L’URL du serveur LLM doit être une URL http(s) absolue.", "The LLM server URL must be an absolute http(s) URL.");
-        else if (update.TimeoutSeconds is < 5 or > 3600)
-            error = language.Pick("Le délai doit être compris entre 5 et 3600 secondes.", "The timeout must be between 5 and 3600 seconds.");
-        if (error is not null)
-            return null;
-
-        return current with
-        {
-            Kind = kind,
-            BaseUrl = update.BaseUrl.Trim(),
-            Model = update.Model.Trim(),
-            ApiKey = update.ApiKey switch
-            {
-                null => current.ApiKey,
-                "" => null,
-                var key => key.Trim(),
-            },
-            Timeout = TimeSpan.FromSeconds(update.TimeoutSeconds),
-        };
-    }
-
-    private static Task<IResult> CheckLlmDraft(LlmSettingsUpdate update, LlmSettingsStore store, IHttpClientFactory httpClients, IConfiguration configuration,
-        HttpContext context, CancellationToken ct) =>
-        RunAsync(context, async () =>
-        {
-            var (role, language) = (RoleOf(context), LanguageOf(context));
-            var gameMaster = store.Get(ModelRole.GameMaster);
-            // A role switched to "use the GM's model" is checked with the GM's settings.
-            if (role != ModelRole.GameMaster && update.SameAsGameMaster)
-                return Results.Ok(await LlmStatus.CheckDraftAsync(gameMaster, null, gameMaster, role, httpClients, language, ct));
-            var saved = store.UsesGameMaster(role) ? null : store.Get(role);
-            var options = OptionsOf(update, store.Get(role), configuration, language, out var error);
-            return Results.Ok(await LlmStatus.CheckDraftAsync(options, error, saved, role, httpClients, language, ct));
-        });
-
-    private static async Task<LlmPingResponse> PingLlm(LlmSettingsStore store, IHttpClientFactory httpClients, HttpContext context, CancellationToken ct)
-    {
-        try
-        {
-            var provider = LlmProviderFactory.Create(store.Get(RoleOf(context)), httpClients.CreateClient());
-            return new LlmPingResponse(true, await provider.ListModelsAsync(ct), null);
-        }
-        catch (LocalizedException ex)
-        {
-            return new LlmPingResponse(false, [], ex.Text[LanguageOf(context)]);
-        }
-    }
-
-    private static async Task<LlmChatResponse> ChatLlm(LlmChatRequest request, LlmSettingsStore store, IHttpClientFactory httpClients, HttpContext context, CancellationToken ct)
-    {
-        var stopwatch = Stopwatch.StartNew();
-        try
-        {
-            var provider = LlmProviderFactory.Create(store.Get(RoleOf(context)), httpClients.CreateClient());
-            var messages = new List<LlmMessage>();
-            if (!string.IsNullOrWhiteSpace(request.System))
-                messages.Add(LlmMessage.System(request.System));
-            messages.Add(LlmMessage.User(request.Prompt));
-
-            var response = await provider.CompleteAsync(new LlmRequest(messages), ct);
-            return new LlmChatResponse(true, response.Content, null,
-                response.Usage?.PromptTokens, response.Usage?.CompletionTokens, stopwatch.Elapsed.TotalSeconds);
-        }
-        catch (LocalizedException ex)
-        {
-            return new LlmChatResponse(false, null, ex.Text[LanguageOf(context)], null, null, stopwatch.Elapsed.TotalSeconds);
-        }
-    }
-
-    private static LlmSettingsView ToView(LlmSettingsStore store, ModelRole role)
-    {
-        var options = store.Get(role);
-        return new(options.BaseUrl, options.Model, !string.IsNullOrEmpty(options.ApiKey), (int)options.Timeout.TotalSeconds, store.UsesGameMaster(role), options.Kind.ToString());
-    }
 }

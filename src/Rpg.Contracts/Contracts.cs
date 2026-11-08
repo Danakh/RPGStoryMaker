@@ -20,41 +20,6 @@ public sealed record DiceRollResponse(
     string Description,
     IReadOnlyList<DiceTermDto> Terms);
 
-/// <param name="Kind">Provider kind: "OpenAiCompatible" (BaseUrl = server URL) or "ClaudeCode" (BaseUrl = command).</param>
-/// <param name="Model">For "Server Test Model": the model loaded in LM Studio on the server's machine.</param>
-public sealed record LlmPresetDto(string Id, string DisplayName, string BaseUrl, bool IsLocal, bool RequiresApiKey, string Kind = "OpenAiCompatible", string? Model = null);
-
-/// <summary>Settings of one model role ("?role=gm|summarizer"), as returned to the browser: the API key itself is never sent back.</summary>
-/// <param name="SameAsGameMaster">The role has no settings of its own and uses the game master's (summarizer only).</param>
-/// <param name="Kind">Provider kind, see <see cref="LlmPresetDto"/>.</param>
-public sealed record LlmSettingsView(string BaseUrl, string Model, bool HasApiKey, int TimeoutSeconds, bool SameAsGameMaster = false, string Kind = "OpenAiCompatible");
-
-/// <param name="ApiKey">null keeps the stored key, "" removes it.</param>
-/// <param name="SameAsGameMaster">Summarizer only: drop its own settings and use the game master's (the other fields are ignored).</param>
-/// <param name="Kind">Provider kind, see <see cref="LlmPresetDto"/>.</param>
-public sealed record LlmSettingsUpdate(string BaseUrl, string Model, string? ApiKey, int TimeoutSeconds, bool SameAsGameMaster = false, string Kind = "OpenAiCompatible");
-
-public sealed record LlmPingResponse(bool Ok, IReadOnlyList<string> Models, string? Error);
-
-/// <summary>Whether one model role can be used, for the web client's warning banner (<c>GET /api/llm/status</c>).</summary>
-/// <param name="Role">"gm", "summarizer" or "author".</param>
-/// <param name="SameAsGameMaster">The role uses the game master's settings: its state is the game master's.</param>
-/// <param name="Configured">False when a required setting is missing (model, API key, command).</param>
-/// <param name="Reachable">The server or command answered and offers the model.</param>
-/// <param name="Error">What is wrong, in the request's language; null when the role is usable.</param>
-/// <param name="Steps">What to do to fix it, in order (start the server, load the model, set the key…).</param>
-public sealed record LlmRoleStatusDto(string Role, bool SameAsGameMaster, bool Configured, bool Reachable, string? Error, IReadOnlyList<string> Steps);
-
-public sealed record LlmChatRequest(string Prompt, string? System = null);
-
-public sealed record LlmChatResponse(
-    bool Ok,
-    string? Content,
-    string? Error,
-    int? PromptTokens,
-    int? CompletionTokens,
-    double ElapsedSeconds);
-
 public sealed record ReferenceDocumentDto(string Language, string Title, string Path);
 
 /// <summary>A rule system, with texts already in the requested language.</summary>
