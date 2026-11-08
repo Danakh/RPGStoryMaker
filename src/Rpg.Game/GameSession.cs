@@ -77,8 +77,12 @@ public sealed class GameSession
     /// <summary>Number of player inputs so far.</summary>
     public int Turn { get; set; }
 
-    /// <summary>True once the GM has narrated the opening scene.</summary>
-    public bool IsStarted => Log.OfType<GmNarrated>().Any();
+    /// <summary>
+    /// True once the GM's opening has been played, whatever it produced: a narration, a roll or an encounter (whose
+    /// narration is dropped). Derived from the event log, so older saves count too; rejected answers (an opening that
+    /// then failed) and what the player may do without the GM (character commands, choices) do not count.
+    /// </summary>
+    public bool IsStarted => Log.Any(e => e is not (GmAnswerRejected or CharacterCommanded or ChoicesMade));
 
     /// <param name="adventure">Written adventure to follow; its quest is added to the world. Defaults to the campaign's first adventure.</param>
     /// <param name="setting">World and campaign to play in (copied into the save), and the campaign's adventures.</param>

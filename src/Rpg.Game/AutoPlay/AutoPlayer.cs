@@ -62,8 +62,7 @@ public sealed class AutoPlayer(Func<GameEngine> load, Action<GameSession> save, 
                 var session = engine.Session;
                 var l = session.Language;
 
-                // Not IsStarted: an opening that starts a fight has its narration dropped.
-                if (session.Log.Count == 0)
+                if (!session.IsStarted)
                 {
                     await StepAsync("start", null, () => engine.StartAsync(cancellationToken));
                     continue;
