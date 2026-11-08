@@ -2,6 +2,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Rpg.Localization\Rpg.Localization.csproj" />
+    <!-- DTOs of the ORACLE bridge protocol (BridgeConversion). -->
+    <ProjectReference Include="..\Rpg.Contracts\Rpg.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

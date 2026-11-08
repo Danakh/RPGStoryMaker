@@ -409,8 +409,8 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
 }
 
 /// <summary>Creates the <see cref="GameHost"/> of an account (registered scoped for the signed-in account of a request).</summary>
-public sealed class GameHostFactory(IEnumerable<IGameRules> rules, IGameMasterModels models, IConfiguration configuration,
+public sealed class GameHostFactory(IEnumerable<IGameRules> rules, IAccountModels models, IConfiguration configuration,
     AdminSettingsStore admin, LlmTraceStore traces)
 {
-    public GameHost For(int accountId) => new(rules, models, configuration, admin, traces, accountId);
+    public GameHost For(int accountId) => new(rules, models.For(accountId), configuration, admin, traces, accountId);
 }

@@ -67,7 +67,7 @@ public sealed class GameApiTests : IDisposable
             builder.UseSetting("ServerTestModelUrl", "http://127.0.0.1:1/v1");
             builder.ConfigureServices(services =>
             {
-                services.Replace(ServiceDescriptor.Singleton<IGameMasterModels>(_models));
+                services.Replace(ServiceDescriptor.Singleton<IAccountModels>(_models));
                 // Requests come from the server's own machine unless a test says otherwise (ClientFrom).
                 services.AddSingleton<IStartupFilter>(new ClientAddress(IPAddress.Loopback));
             });
@@ -87,9 +87,11 @@ public sealed class GameApiTests : IDisposable
     }
 
     /// <summary>A GM answering from a shared queue of recorded answers; an empty queue fails like a server that is down.</summary>
-    private sealed class ScriptedModels : IGameMasterModels, ILlmProvider
+    private sealed class ScriptedModels : IAccountModels, IGameMasterModels, ILlmProvider
     {
         public Queue<string> Answers { get; } = new();
+
+        public IGameMasterModels For(int accountId) => this;
 
         public ILlmProvider GameMaster() => this;
 

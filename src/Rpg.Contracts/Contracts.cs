@@ -371,3 +371,56 @@ public sealed record BridgeTokenDto(string Token, DateTime ExpiresAt);
 
 /// <summary>What the bridge's token stands for.</summary>
 public sealed record BridgeSessionDto(string Email);
+
+// ---- Protocol of the ORACLE bridge (hub /hubs/bridge, bearer token of the bridge) ----
+// The bridge connects to the server, calls Hello, then answers the server's "Complete" calls (SignalR client results);
+// while streaming it sends the text chunks with the hub method StreamChunk(callId, text) before returning the result.
+
+public static class BridgeProtocol
+{
+    /// <summary>Raised on every incompatible change of the messages below.</summary>
+    public const int Version = 1;
+
+    /// <summary>The oldest protocol version the server still accepts.</summary>
+    public const int MinimumVersion = 1;
+
+    public const string HubPath = "/hubs/bridge";
+
+    /// <summary>Server → bridge: answer a model call (argument <see cref="BridgeCallDto"/>, result <see cref="BridgeResultDto"/>).</summary>
+    public const string Complete = "Complete";
+
+    /// <summary>Server → bridge: another bridge of the same account connected and replaced this one.</summary>
+    public const string Replaced = "Replaced";
+}
+
+/// <summary>A model configured in the bridge.</summary>
+/// <param name="Kind">Its type: "claude-code", "lmstudio", "ollama", "llamacpp", "anthropic", "openai-compatible"…</param>
+/// <param name="Streaming">The bridge can stream its answers.</param>
+/// <param name="JsonSchema">The model can be constrained by a JSON schema.</param>
+/// <param name="Ready">Detected as usable (installed, server running, model loaded…).</param>
+/// <param name="Problem">Why it is not ready, in the bridge's language.</param>
+public sealed record BridgeModuleDto(string Id, string Name, string Kind, string Model, bool Streaming = true, bool JsonSchema = true,
+    bool Ready = true, string? Problem = null);
+
+/// <summary>First message of the bridge after connecting (hub method Hello). <paramref name="Language"/>: of its interface ("fr", "en"), for the errors.</summary>
+public sealed record BridgeHelloDto(int ProtocolVersion, string BridgeVersion, string MachineName, IReadOnlyList<BridgeModuleDto> Modules,
+    string Language = "fr");
+
+/// <summary>The server's answer to Hello.</summary>
+public sealed record BridgeWelcomeDto(string Email, int ProtocolVersion);
+
+/// <param name="Role">"system", "user" or "assistant".</param>
+public sealed record BridgeMessageDto(string Role, string Content);
+
+/// <summary>A model request. <paramref name="Schema"/>: JSON text of the schema constraining the answer, with its name.</summary>
+public sealed record BridgeRequestDto(IReadOnlyList<BridgeMessageDto> Messages, double? Temperature = null, int? MaxTokens = null,
+    string? SchemaName = null, string? Schema = null, int? StableSystemPrefix = null);
+
+public sealed record BridgeCallDto(string CallId, string Module, BridgeRequestDto Request, bool Stream);
+
+/// <summary>The answer of a call, or its error (<paramref name="Failure"/> = name of the failure kind, messages in both languages).</summary>
+public sealed record BridgeResultDto(string? Content, string? FinishReason = null, int? PromptTokens = null, int? CompletionTokens = null,
+    string? Failure = null, string? ErrorFrench = null, string? ErrorEnglish = null)
+{
+    public bool IsError => Failure is not null;
+}

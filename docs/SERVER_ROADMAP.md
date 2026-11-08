@@ -65,12 +65,12 @@ updateLaunch.bat ─ git pull ─▶ oracle-server (même machine) ──publie 
 - [x] Le CLI garde son dossier actuel (sans compte)
 - [x] Tests (`AccountIsolationTests`) : deux comptes ne voient ni ne modifient les données l'un de l'autre (REST et hub), contenus par compte, rattachement des anciennes sauvegardes
 
-### S3 — Protocole du pont et fournisseur côté serveur
-- [ ] DTO du protocole dans `Rpg.Contracts`, numéro de version, sérialisation de `LlmRequest` (messages, schéma, `StableSystemPrefix`, options)
-- [ ] `BridgeHub` (`/hubs/bridge`) : annonce des modules, registre en mémoire des ponts connectés par compte (un pont actif par compte ; le dernier connecté remplace l'autre), mise à jour des modules à chaud
-- [ ] `BridgeProvider : ILlmProvider` : `CompleteAsync`, `StreamAsync` (fragments relayés), `ListModelsAsync` = modules annoncés ; délai, annulation, déconnexion → `LlmException` localisée
-- [ ] `IGameMasterModels` par compte (module par rôle, ou Server Test Model s'il est chargé et choisi)
-- [ ] Tests : faux pont connecté au hub qui répond à la place du modèle, streaming relayé jusqu'au joueur, pont déconnecté en plein tour (sauvegarde intacte), un pont ne reçoit que les appels de son compte, version de protocole refusée
+### S3 — Protocole du pont et fournisseur côté serveur (fait le 2026-11-08)
+- [x] DTO du protocole dans `Rpg.Contracts` (`BridgeProtocol` : version 1, version minimale, chemin du hub, noms des messages ; `BridgeHelloDto` avec la langue du pont, `BridgeModuleDto`, `BridgeCallDto`, `BridgeRequestDto`, `BridgeResultDto`), conversion `LlmRequest` ↔ DTO et résultat/erreur ↔ `LlmResponse`/`LlmException` dans `Rpg.AI` (`BridgeConversion`, partagée avec le pont) ; les serveurs MCP ne sont pas transmis
+- [x] `BridgeHub` (`/hubs/bridge`, jeton de pont obligatoire) : `Hello` (version refusée avec un message clair dans la langue du pont), registre en mémoire `BridgeRegistry` (un pont par compte ; le dernier connecté remplace l'autre, prévenu par `Replaced`), `UpdateModules` à chaud, `StreamChunk` accepté seulement de la connexion à qui l'appel a été envoyé, événement `Changed` (pour S6)
+- [x] `BridgeProvider : ILlmProvider` : appel par résultat client SignalR (`Complete`), `StreamAsync` relaie les fragments (réponse entière à la fin si le module ne diffuse pas), `ListModelsAsync` = modèle du module ; délai (`Bridge:CallTimeout`, 10 min), annulation, déconnexion, pont absent, module disparu → `LlmException` localisée
+- [x] Modèles par compte (`IAccountModels` → `AccountModels`) : choix par rôle en base (`AccountService.ModelChoices`/`SetModelChoice` : module du pont ou Server Test Model) ; sans choix, le premier module prêt du pont connecté ; sans pont, les réglages LLM du serveur (jusqu'à S6)
+- [x] Tests (`BridgeTests`) : faux pont connecté au hub qui répond à la place du modèle, streaming relayé jusqu'au joueur, erreur du modèle du pont, module choisi, pont absent, pont déconnecté en plein tour (sauvegarde intacte), un pont ne reçoit que les appels de son compte, versions de protocole refusées, cookie refusé sur le hub du pont, le dernier pont connecté gagne
 
 ### S4 — Application `oracle-bridge` (Avalonia)
 - [ ] `Rpg.Desktop` : bases communes (localisation FR / EN, stockage chiffré local, composant de configuration d'un modèle)

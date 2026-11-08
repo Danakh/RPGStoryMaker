@@ -277,6 +277,32 @@ public sealed class AccountService(OracleDatabase database, TimeProvider? time =
         _ => InvitationState.Valid,
     };
 
+    // ---- Model choices ----
+
+    /// <summary>The account's model per role ("gm", "summarizer", "author"): a bridge module id or <see cref="ModelChoice.ServerTestModule"/>.</summary>
+    public IReadOnlyDictionary<string, string> ModelChoices(int accountId)
+    {
+        using var context = database.CreateContext();
+        return context.ModelChoices.AsNoTracking().Where(c => c.AccountId == accountId).ToDictionary(c => c.Role, c => c.Module);
+    }
+
+    /// <summary>Sets the model of a role; null or empty: no choice (the default applies).</summary>
+    public void SetModelChoice(int accountId, string role, string? module)
+    {
+        using var context = database.CreateContext();
+        var choice = context.ModelChoices.SingleOrDefault(c => c.AccountId == accountId && c.Role == role);
+        if (string.IsNullOrWhiteSpace(module))
+        {
+            if (choice is not null)
+                context.ModelChoices.Remove(choice);
+        }
+        else if (choice is null)
+            context.ModelChoices.Add(new ModelChoice { AccountId = accountId, Role = role, Module = module.Trim() });
+        else
+            choice.Module = module.Trim();
+        context.SaveChanges();
+    }
+
     // ---- Bridge tokens ----
 
     /// <summary>A new token for the account's bridge on a machine (the bridge exchanges the e-mail and password for it).</summary>

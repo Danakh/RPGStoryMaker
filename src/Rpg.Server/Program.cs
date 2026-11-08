@@ -1,3 +1,4 @@
+using Rpg.Contracts;
 using Rpg.Core.Systems;
 using Rpg.Game.Rules;
 using Rpg.Server;
@@ -28,7 +29,9 @@ foreach (var system in systems.All)
 builder.Services.AddSingleton(systems);
 // Game master loop support of the playable systems.
 builder.Services.AddSingleton<IGameRules>(Srd521GameRules.Instance);
-builder.Services.AddSingleton<IGameMasterModels, SettingsGameMasterModels>();
+// Models of each account: its ORACLE bridge (connected to /hubs/bridge), Server Test Model, else the server's LLM settings.
+builder.Services.AddSingleton<BridgeRegistry>();
+builder.Services.AddSingleton<IAccountModels, AccountModels>();
 // Games of the signed-in account: each request gets the GameHost of its account (the hub asks the factory itself).
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<GameHostFactory>();
@@ -53,6 +56,7 @@ app.MapStaticAssets().AllowAnonymous();
 
 app.MapApi();
 app.MapHub<GameHub>(GameHub.Path);
+app.MapHub<BridgeHub>(BridgeProtocol.HubPath).RequireAuthorization(Accounts.BridgePolicy);
 app.MapFallbackToFile("index.html").AllowAnonymous();
 // The default fallback skips paths that look like files: system ids contain dots ("srd-5.2.1").
 app.MapFallbackToFile("play/{**path}", "index.html").AllowAnonymous();

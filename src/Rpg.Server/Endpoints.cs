@@ -243,7 +243,7 @@ public static class Endpoints
     /// URL of the LM Studio behind "Server Test Model": always on the server's machine (config "ServerTestModelUrl",
     /// tests point it elsewhere), whatever the form sends.
     /// </summary>
-    private static string ServerTestUrl(IConfiguration configuration) =>
+    internal static string ServerTestUrl(IConfiguration configuration) =>
         configuration["ServerTestModelUrl"] is { Length: > 0 } url ? url : LlmPresets.ServerTestModel.BaseUrl;
 
     /// <summary>The presets; "Server Test Model" only while LM Studio runs on the server's machine with a model loaded.</summary>
