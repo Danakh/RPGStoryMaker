@@ -58,7 +58,12 @@ public sealed class GameApiTests : IDisposable
             builder.UseSetting("AdminSettingsFile", Path.Combine(_saves, "admin-settings.json"));
             // "Server Test Model" never reaches a real LM Studio: nothing listens on port 1.
             builder.UseSetting("ServerTestModelUrl", "http://127.0.0.1:1/v1");
-            builder.ConfigureServices(services => services.Replace(ServiceDescriptor.Singleton<IGameMasterModels>(_models)));
+            builder.ConfigureServices(services =>
+            {
+                services.Replace(ServiceDescriptor.Singleton<IGameMasterModels>(_models));
+                // Requests come from the server's own machine unless a test says otherwise (ClientFrom).
+                services.AddSingleton<IStartupFilter>(new ClientAddress(IPAddress.Loopback));
+            });
         });
         _client = _factory.CreateClient();
         _client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("fr");
@@ -644,6 +649,23 @@ public sealed class GameApiTests : IDisposable
         forwarded.Headers.Add("X-Forwarded-For", "203.0.113.5");
         Assert.Equal(HttpStatusCode.NotFound, (await local.SendAsync(forwarded)).StatusCode);
         Assert.False((await Read<AdminSettingsDto>(await local.GetAsync("api/admin/settings"))).ShowLlmTrace);
+    }
+
+    [Fact]
+    public async Task ModelSettings_DoNotExistForRemoteClients()
+    {
+        using var remote = ClientFrom(IPAddress.Parse("203.0.113.5"));
+        var update = new LlmSettingsUpdate("C:/Windows/System32/calc.exe", "sonnet", null, 300, Kind: "ClaudeCode");
+        Assert.Equal(HttpStatusCode.NotFound, (await remote.GetAsync("api/llm/settings")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await remote.PostAsJsonAsync("api/llm/settings?role=gm", update)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await remote.PostAsJsonAsync("api/llm/status?role=gm", update)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await remote.PostAsync("api/llm/ping", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await remote.PostAsJsonAsync("api/llm/chat", new LlmChatRequest("Bonjour"))).StatusCode);
+        Assert.NotEqual("ClaudeCode", (await Read<LlmSettingsView>(await _client.GetAsync("api/llm/settings"))).Kind);
+
+        // What the warning banner and the presets list need stays available.
+        Assert.Equal(HttpStatusCode.OK, (await remote.GetAsync("api/llm/status")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await remote.GetAsync("api/llm/presets")).StatusCode);
     }
 
     [Fact]

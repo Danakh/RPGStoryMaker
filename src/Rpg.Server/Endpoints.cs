@@ -31,16 +31,19 @@ public static class Endpoints
 
         var llm = api.MapGroup("/llm");
         llm.MapGet("/presets", ListLlmPresets);
-        llm.MapGet("/settings", (LlmSettingsStore store, HttpContext context) =>
-            Run(context, () => Results.Ok(ToView(store, RoleOf(context)))));
-        llm.MapPost("/settings", UpdateLlmSettings);
-        llm.MapPost("/ping", PingLlm);
-        llm.MapPost("/chat", ChatLlm);
         // State of every model role (missing settings, connection), for the web client's warning banner.
         llm.MapGet("/status", (LlmSettingsStore store, IHttpClientFactory httpClients, HttpContext context, CancellationToken ct) =>
             LlmStatus.CheckAsync(store, httpClients, LanguageOf(context), ct));
-        // The same for settings typed in the Tools page and not saved yet: the banner follows the form.
-        llm.MapPost("/status", CheckLlmDraft);
+        // Model settings and tests: only from the server's own machine. A Claude Code "URL" is a command the server runs and
+        // an OpenAI-compatible one is a URL it calls: a remote visitor must never set them (elsewhere: unknown routes).
+        var llmSettings = llm.MapGroup("").AddEndpointFilter(LocalOnly);
+        llmSettings.MapGet("/settings", (LlmSettingsStore store, HttpContext context) =>
+            Run(context, () => Results.Ok(ToView(store, RoleOf(context)))));
+        llmSettings.MapPost("/settings", UpdateLlmSettings);
+        llmSettings.MapPost("/ping", PingLlm);
+        llmSettings.MapPost("/chat", ChatLlm);
+        // The same check for settings typed in the Tools page and not saved yet: the banner follows the form.
+        llmSettings.MapPost("/status", CheckLlmDraft);
 
         var games = api.MapGroup("/systems/{system}");
         games.MapGet("/characters", (string system, GameHost host, HttpContext context) =>
@@ -117,8 +120,7 @@ public static class Endpoints
             RunAsync(context, async () => Results.Ok(await host.RollAsync(system, id, LanguageOf(context), ct))));
 
         // Administration: only for the server's own machine. Anywhere else the routes do not exist (same 404 as unknown routes).
-        var admin = api.MapGroup("/admin").AddEndpointFilter(async (filter, next) =>
-            AdminAccess.IsLocal(filter.HttpContext) ? await next(filter) : UnknownRoute(filter.HttpContext));
+        var admin = api.MapGroup("/admin").AddEndpointFilter(LocalOnly);
         admin.MapGet("/settings", (AdminSettingsStore store) => store.Current);
         admin.MapPost("/settings", (AdminSettingsDto settings, AdminSettingsStore store) =>
         {
@@ -131,6 +133,10 @@ public static class Endpoints
         // Unknown API routes must not fall through to the SPA's index.html.
         api.Map("{**path}", (HttpContext context) => UnknownRoute(context));
     }
+
+    /// <summary>Endpoint filter: the route only exists for clients on the server's own machine (<see cref="AdminAccess.IsLocal"/>).</summary>
+    private static async ValueTask<object?> LocalOnly(EndpointFilterInvocationContext filter, EndpointFilterDelegate next) =>
+        AdminAccess.IsLocal(filter.HttpContext) ? await next(filter) : UnknownRoute(filter.HttpContext);
 
     private static IResult UnknownRoute(HttpContext context)
     {

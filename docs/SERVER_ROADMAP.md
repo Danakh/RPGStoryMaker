@@ -1,0 +1,125 @@
+# Feuille de route — Serveur public, comptes et pont ORACLE
+
+Mise en place d'un serveur ORACLE accessible à distance, où chaque joueur a un compte et apporte son propre modèle par le **pont ORACLE** (`oracle-bridge`), une petite application installée sur sa machine. Côté serveur, l'application **ORACLE Server** (`oracle-server`) gère la base de données, les comptes, Server Test Model, la publication et le lancement du serveur ; `updateLaunch.bat` se contente de mettre le dépôt à jour et de lancer ORACLE Server. Cette feuille de route remplace la « Conception : serveur distant et modèles fournis par les joueurs » de la phase 8 de [ROADMAP.md](ROADMAP.md) (2026-11-03) : le pont devient une application à fenêtre plutôt qu'une commande du CLI, et le fournisseur dans le navigateur est abandonné.
+
+Le CLI n'est pas concerné : il garde tous les fournisseurs en local (LM Studio, Ollama, Claude Code, Anthropic…), sans compte.
+
+## Décisions (validées le 2026-11-08)
+
+1. **Aucun modèle ne tourne sur le serveur, sauf « Server Test Model »** (le modèle chargé dans le LM Studio de la machine du serveur, `ServerTestModelProvider`). Le serveur n'exécute plus jamais `claude`, n'appelle plus d'URL donnée par un utilisateur et ne stocke plus aucune clé API d'utilisateur. Les fournisseurs `OpenAiCompatible`, `Anthropic` et `ClaudeCode` restent dans `Rpg.AI`, mais seuls le CLI et le pont les utilisent.
+2. **Le pont se connecte au serveur, jamais l'inverse.** Le pont ouvre une connexion SignalR sortante vers le hub `/hubs/bridge`, et le serveur lui envoie les appels de modèle (client results SignalR). On évite ainsi la redirection de port chez le joueur, le CORS, l'accès au réseau local depuis une page HTTPS et l'onglet à garder ouvert. Le navigateur ne relaie rien.
+3. **Applications à fenêtre en Avalonia** (Windows, macOS et Linux avec le même code C#) : le pont chez le joueur et ORACLE Server sur la machine du serveur. Elles partagent une bibliothèque de composants (`Rpg.Desktop`), notamment la configuration d'un modèle.
+4. **Le pont déclare des modules.** Un module est un modèle utilisable, configuré dans le pont : Claude Code, LM Studio, Ollama, llama.cpp, API Anthropic, OpenAI-compatible (OpenAI, OpenRouter…). La page web ne propose plus que **Server Test Model** (s'il est chargé) et **les modules déclarés par le pont du compte**. Le joueur choisit un module pour chaque rôle (MJ, résumés, auteur).
+5. **Toute la configuration des modèles et ses instructions passent dans le pont.** Cela comprend les presets, la détection (Claude Code installé ? LM Studio lancé ? modèle chargé ?), le test de connexion et les étapes de résolution par serveur (les `Steps` actuels de `LlmStatus`). **Les clés API et les URL locales restent sur la machine du joueur** : elles ne transitent jamais par le serveur.
+6. **Connexion du pont** : le joueur saisit son e-mail et son mot de passe, que le pont échange contre un **jeton de pont** révocable. Une option **« Se souvenir de moi »** garde l'e-mail et le mot de passe **chiffrés sur la machine du joueur** (DPAPI sous Windows, trousseau du système ailleurs ; rien n'est envoyé ailleurs qu'au serveur à la connexion). Au lancement suivant, le pont se reconnecte seul avec le jeton, ou avec les identifiants mémorisés si le jeton a été révoqué ou a expiré. Sans l'option, seul le jeton est gardé pour la session.
+7. **Comptes créés uniquement par l'administrateur, sur invitation.** L'administrateur saisit seulement l'e-mail du joueur. Une invitation (lien à usage unique, avec une date d'expiration) est créée, et le joueur choisit lui-même son mot de passe en ouvrant le lien. L'identifiant du compte est l'e-mail. Il n'y a pas d'inscription libre. Les comptes sont supprimés à la main par l'administrateur, à la demande du joueur ; la suppression depuis la page web viendra plus tard.
+8. **Comptes joueurs dans une base SQLite** (EF Core, fichier unique à côté du serveur, partagé par `Rpg.Server` et ORACLE Server). Les parties, personnages et contenus du joueur deviennent propres à chaque compte. Les sauvegardes restent en fichiers JSON dans un dossier par compte, et leur migration vers SQLite reste une étape à part (voir [ROADMAP.md](ROADMAP.md)).
+9. **Le serveur est blindé.** Toute API qui n'a plus d'usage est supprimée (pas seulement masquée), toute API restante exige un compte et ne touche qu'aux données de ce compte, et l'administration (comptes, base, Server Test Model) passe dans ORACLE Server, sur la machine du serveur.
+
+### À décider plus tard
+
+- **Envoi des invitations** : au départ, ORACLE Server affiche le lien à copier et à envoyer soi-même. Un envoi par e-mail (SMTP configuré dans ORACLE Server) pourra venir ensuite.
+- **Avenir de la page web `/admin`** : la trace des appels au LLM (`ShowLlmTrace`) y reste tant qu'ORACLE Server ne sait pas l'afficher.
+
+## Architecture cible
+
+```
+Navigateur (Rpg.Web) ──cookie──▶ Rpg.Server ◀──jeton de pont── oracle-bridge (machine du joueur)
+                                   │  /api/*  (compte requis)          │ modules : Claude Code, LM Studio,
+                                   │  /hubs/game  (compte requis)      │ Ollama, Anthropic, OpenAI-compatible…
+                                   │  /hubs/bridge ◀── connexion sortante du pont
+                                   │  BridgeProvider : ILlmProvider ──▶ appel envoyé au pont du compte
+                                   │  ServerTestModelProvider ──▶ LM Studio local du serveur (seul modèle serveur)
+                                   │
+updateLaunch.bat ─ git pull ─▶ oracle-server (même machine) ──publie / lance / arrête──┘
+         └──────────────── SQLite : comptes, invitations, jetons de pont, choix de modules, réglages du serveur
+```
+
+- **`src/Rpg.Server.Data`** (EF Core SQLite) : modèle de la base, migrations, services de comptes et d'invitations. Utilisé par `Rpg.Server` et ORACLE Server.
+- **`src/Rpg.Desktop`** (Avalonia, générique) : localisation des fenêtres (`Rpg.Localization`), stockage chiffré local, composant de configuration d'un modèle (preset, URL, modèle, clé, détection, test, étapes de résolution) partagé par le pont et ORACLE Server.
+- **`src/Rpg.Bridge`** (application `oracle-bridge`, générique : ne référence aucun système de règles) : fenêtre, configuration locale des modules, client SignalR, exécution des appels avec les providers de `Rpg.AI`. Publié en exécutable autonome, téléchargeable depuis la page web.
+- **`src/Rpg.ServerManager`** (application `oracle-server`) : base de données, comptes, Server Test Model, publication et lancement du serveur. Lancée par `updateLaunch.bat` après le `git pull`. Ne référence aucun système de règles : il lance `Rpg.Server`, qui les embarque.
+- **Protocole du pont** (DTO dans `Rpg.Contracts`, versionné) : `BridgeHello` (version du protocole, version du pont, modules), `BridgeModule` (id, nom, type, modèle, capacités : streaming, schéma JSON, état), `BridgeCall` (identifiant d'appel, module, `LlmRequest` sérialisée), réponse complète ou fragments de streaming avec l'identifiant d'appel, erreur (`LlmFailure` + message). Une version incompatible est refusée avec un message clair (« mettez le pont à jour »).
+- **`BridgeProvider : ILlmProvider`** (serveur) : il appelle la connexion du pont du compte pour le module choisi. Le streaming remonte par une méthode du hub, puis il est relayé au joueur par `GameHub` comme aujourd'hui. Pont absent → `LlmException` (`Unreachable`) avec un message qui pointe vers le pont ; déconnexion en plein tour → tour annulé, sauvegarde intacte (comportement actuel d'un échec de modèle).
+- **`IGameMasterModels` par compte** : les modèles d'une partie sont ceux du compte propriétaire (module du pont par rôle, ou Server Test Model). `LlmSettingsStore` disparaît du serveur : la configuration de Server Test Model est dans la base, écrite par ORACLE Server.
+
+## Phases
+
+### S0 — Avant le premier test public (immédiat)
+- [x] Réglages LLM (`GET|POST /api/llm/settings`), test de réglages non enregistrés (`POST /api/llm/status`), `ping` et `chat` réservés à la machine du serveur (même filtre `LocalOnly` que `/api/admin` : ailleurs, route inconnue) ; panneaux masqués sur `/tools` pour les visiteurs distants, bandeau sans étapes de configuration ni lien vers les Outils (« prévenez l'administrateur ») ; `GET /api/llm/status` et `/api/llm/presets` restent ouverts
+- [x] `updateLaunch.bat` (pull, publication Release dans `publish/`, lancement sur `0.0.0.0:<port>`, 7019 par défaut) ; règle de pare-feu : TCP entrant sur le port. En S5, il ne fera plus que le `git pull` et le lancement d'ORACLE Server
+- [x] Client web publiable en Release : `index.html` sans marqueurs d'empreinte (`OverrideHtmlAssetPlaceholders` n'était pas appliqué par `dotnet publish` côté serveur)
+
+### S1 — Base de données et comptes
+- [ ] `Rpg.Server.Data` (EF Core SQLite) : `Accounts` (id, e-mail unique, hash du mot de passe, langue, dates, désactivé), `Invitations` (e-mail, hash du code, expiration, utilisée), `BridgeTokens` (hash, compte, nom de la machine, création, dernière utilisation, expiration, révoqué), `ModelChoices` (compte, rôle → module du pont ou Server Test Model), `ServerSettings` (Server Test Model…). Migrations ; chemin configurable (`Database`), fichier hors du dépôt. Le serveur refuse de démarrer sur une base absente ou pas à jour, avec un message qui renvoie à ORACLE Server
+- [ ] Mots de passe hachés (`PasswordHasher` d'ASP.NET Core Identity), règles de mot de passe minimales, verrouillage après plusieurs échecs
+- [ ] Authentification par cookie pour le web (même origine, `HttpOnly`, `Secure` en HTTPS, `SameSite=Strict`) et par jeton porteur pour le pont ; `/hubs/game` et `/hubs/bridge` authentifiés
+- [ ] Pages web : connexion, déconnexion, **page d'invitation** (lien à usage unique → le joueur choisit son mot de passe ; lien expiré ou déjà utilisé → message clair), changement de mot de passe ; tout le reste du site exige un compte (sauf `/about`)
+- [ ] Tests : `WebApplicationFactory` avec une base temporaire, accès refusé sans compte, cookie et jeton, invitation utilisée une seule fois, invitation expirée
+
+### S2 — Données par compte
+- [ ] Parties, personnages, contenus du joueur et traces LLM rangés par compte (`<saves>/<système>/accounts/<id>/…`) ; `GameHost`, `ICharacterStore`, `SettingLibrary` reçoivent le dossier du compte
+- [ ] Chaque endpoint et chaque méthode du hub vérifient que la ressource appartient au compte (404 sinon, comme une ressource inconnue)
+- [ ] Reprise de l'existant : les sauvegardes actuelles sont rattachées à un compte choisi dans ORACLE Server
+- [ ] Le CLI garde son dossier actuel (sans compte)
+- [ ] Tests : deux comptes ne voient ni ne modifient les données l'un de l'autre (REST et hub)
+
+### S3 — Protocole du pont et fournisseur côté serveur
+- [ ] DTO du protocole dans `Rpg.Contracts`, numéro de version, sérialisation de `LlmRequest` (messages, schéma, `StableSystemPrefix`, options)
+- [ ] `BridgeHub` (`/hubs/bridge`) : annonce des modules, registre en mémoire des ponts connectés par compte (un pont actif par compte ; le dernier connecté remplace l'autre), mise à jour des modules à chaud
+- [ ] `BridgeProvider : ILlmProvider` : `CompleteAsync`, `StreamAsync` (fragments relayés), `ListModelsAsync` = modules annoncés ; délai, annulation, déconnexion → `LlmException` localisée
+- [ ] `IGameMasterModels` par compte (module par rôle, ou Server Test Model s'il est chargé et choisi)
+- [ ] Tests : faux pont connecté au hub qui répond à la place du modèle, streaming relayé jusqu'au joueur, pont déconnecté en plein tour (sauvegarde intacte), un pont ne reçoit que les appels de son compte, version de protocole refusée
+
+### S4 — Application `oracle-bridge` (Avalonia)
+- [ ] `Rpg.Desktop` : bases communes (localisation FR / EN, stockage chiffré local, composant de configuration d'un modèle)
+- [ ] Fenêtre principale : adresse du serveur (URL + port), e-mail et mot de passe, case **« Se souvenir de moi »**, état (déconnecté / connecté / appel en cours, durée du dernier appel), reconnexion automatique, réduction dans la zone de notification, déconnexion (efface le jeton et les identifiants mémorisés)
+- [ ] Identifiants : échange contre un jeton de pont ; avec « Se souvenir de moi », e-mail et mot de passe chiffrés localement (DPAPI / trousseau) pour se reconnecter seul au lancement, y compris quand le jeton a été révoqué ou a expiré ; mot de passe refusé → identifiants mémorisés effacés et demande à l'écran
+- [ ] Modules : ajout / modification / suppression à partir des presets de `LlmPresets` ; détection (Claude Code installé et connecté, LM Studio et Ollama lancés, modèles chargés) ; test de connexion ; étapes de configuration et de lancement par type (reprises de `LlmStatus` : installer, démarrer le serveur, charger le modèle, se connecter…)
+- [ ] Configuration locale dans le dossier de l'utilisateur ; clés API chiffrées comme les identifiants
+- [ ] Exécution des appels avec les providers de `Rpg.AI` (`ClaudeCodeProvider` sans trace, comme aujourd'hui) ; jamais d'affichage des prompts
+- [ ] Publication : exécutable autonome par plateforme ; téléchargement depuis la page web ; le serveur indique la version minimale du pont
+- [ ] Plus tard : outils du monde (MCP) pour Claude Code via le pont, ce qui suppose le serveur MCP en HTTP sur le serveur (phase 7)
+
+### S5 — Application `oracle-server` (Avalonia)
+- [ ] `updateLaunch.bat` réduit à : arrêt d'une instance d'ORACLE Server et du serveur en cours, `git pull --ff-only`, compilation d'ORACLE Server (dans son propre dossier : il ne peut pas remplacer son exécutable pendant qu'il tourne), lancement d'ORACLE Server
+- [ ] **Base de données** : au premier lancement, création de la base (emplacement choisi, migrations appliquées) ; ensuite vérification à chaque ouverture (fichier présent et lisible, migrations en retard → proposées avec une copie de sauvegarde datée avant de les appliquer, contrôle d'intégrité SQLite)
+- [ ] **Comptes** : liste (e-mail, état : invité / actif / désactivé, création, dernière connexion, pont connecté) ; **invitation** par e-mail seul → lien à usage unique à copier, renvoi d'une invitation expirée, annulation ; **suppression d'un compte** à la demande du joueur (confirmation, suppression de ses parties, personnages et contenus, révocation de ses jetons) ; désactivation ; révocation des jetons de pont ; rattachement des sauvegardes existantes à un compte (S2)
+- [ ] **Server Test Model** : configuration avec le même composant que le pont (URL de LM Studio, détection du modèle chargé, test de connexion, étapes de résolution) ; activé ou désactivé pour tous les joueurs ; enregistré dans la base, pris en compte par le serveur sans redémarrage
+- [ ] **Serveur** : port d'écoute, dossiers (sauvegardes, base) ; **publication** Release de `Rpg.Server` quand les sources ont changé depuis la dernière publication (commit publié mémorisé ; aussi à la demande), avec le journal de la compilation ; lancement / arrêt / redémarrage de `Rpg.Server` en processus enfant, son journal affiché ; état (en marche, adresse, joueurs et ponts connectés) ; règle de pare-feu à créer (commande affichée, ou créée avec l'élévation des droits)
+- [ ] Plus tard : suppression du compte par le joueur depuis la page web (demande confirmée par mot de passe), envoi des invitations par e-mail (SMTP)
+
+### S6 — Page web : modèles du joueur
+- [ ] Le panneau des réglages LLM (URL, modèle, clé, presets locaux et en ligne) disparaît de `/tools` ; à la place : état du pont du compte, liste de ses modules et de Server Test Model s'il est chargé, choix d'un module par rôle (MJ, résumés, auteur), lien de téléchargement et instructions d'installation du pont
+- [ ] Bandeau dans `MainLayout` quand aucun modèle n'est disponible pour le compte (pas de Server Test Model chargé et pas de pont connecté, ou pont sans module) : explication et lien vers l'installation du pont ; mis à jour en direct à la connexion et à la déconnexion du pont (notification par le hub)
+- [ ] `LlmStatusService` réécrit sur ce modèle (plus de vérification de réglages côté serveur)
+- [ ] Partie lancée sans modèle disponible → message clair, pas d'appel
+
+### S7 — Blindage du serveur
+- [ ] Suppression des API sans usage : `GET|POST /api/llm/settings`, `POST /api/llm/ping`, `POST /api/llm/chat`, `POST /api/llm/status` (réglages non enregistrés), presets autres que Server Test Model dans `GET /api/llm/presets` ; `LlmProviderFactory` du serveur limité à Server Test Model et au pont
+- [ ] Vérification qu'aucune route ne reste anonyme sauf `/api/health`, `/api/systems`, la connexion, la page d'invitation et les fichiers du client (test qui parcourt toutes les routes de l'application)
+- [ ] Limitation de débit (`AddRateLimiter`) : connexion, invitation, tours de jeu, génération de contenu, par compte et par adresse
+- [ ] Limites de taille : corps des requêtes, messages du hub, longueur des saisies du joueur, taille des contenus importés
+- [ ] Nombre de parties, de personnages et de contenus par compte (configurable dans ORACLE Server)
+- [ ] HTTPS : certificat sur Kestrel ou proxy inverse (IIS, Caddy) ; HSTS ; si un proxy est utilisé, `ForwardedHeaders` limité au proxy connu (l'administration locale refuse toujours les en-têtes transférés)
+- [ ] En-têtes de sécurité (CSP adaptée à Blazor WebAssembly, `X-Content-Type-Options`, `Referrer-Policy`), pages d'erreur sans détails en Production
+- [ ] Journal des connexions et des erreurs (sans contenu de partie ni secret)
+
+### S8 — Exploitation
+- [ ] Lancement automatique au démarrage de la machine (ORACLE Server dans la zone de notification, ou service Windows pour `Rpg.Server` piloté par ORACLE Server)
+- [ ] Sauvegarde de la base SQLite et des dossiers de parties (copie datée avant chaque mise à jour, restauration depuis ORACLE Server)
+- [ ] Dans ORACLE Server : ponts connectés, appels en cours, dernières erreurs, trace des appels au LLM (reprise de la page web `/admin`)
+- [ ] Documentation de déploiement (`docs/DEPLOYMENT.md`) : prérequis (.NET 10, git, LM Studio pour Server Test Model), pare-feu, HTTPS, mise à jour, sauvegardes
+
+## Risques
+
+| Risque | Parade |
+|---|---|
+| Le prompt (secrets d'aventure compris) transite par la machine du joueur | Accepté : c'est sa partie. Le pont n'affiche rien, `ClaudeCodeProvider` ne garde aucune trace |
+| Identifiants mémorisés volés sur la machine du joueur | Chiffrés par le système pour la session Windows de l'utilisateur (DPAPI) ; option désactivée par défaut ; jetons révocables dans ORACLE Server |
+| Lien d'invitation intercepté | Usage unique, expiration courte, code stocké haché, renvoi possible qui annule l'ancien |
+| Pont fermé ou machine en veille en plein tour | Tour annulé, sauvegarde intacte, bandeau « pont déconnecté » ; reconnexion automatique du pont |
+| Un compte fait tourner Server Test Model en continu | Limitation de débit et quotas par compte (S7) ; Server Test Model désactivable dans ORACLE Server |
+| Versions du pont et du serveur désynchronisées | Version de protocole annoncée, version minimale du pont publiée par le serveur |
+| Base de données corrompue ou migration ratée | Copie datée avant chaque migration et chaque mise à jour, contrôle d'intégrité à l'ouverture d'ORACLE Server |
+| Données de tous les joueurs exposées par une route oubliée | Test qui parcourt toutes les routes (S7) et tests d'isolement entre comptes (S2) |

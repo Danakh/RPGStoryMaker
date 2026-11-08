@@ -37,7 +37,7 @@
                 {
                     <li>
                         <b>@RoleName(problem.Role)</b> @(problem.Configured ? L.T("(connexion)", "(connection)") : L.T("(configuration)", "(settings)")) : @problem.Error
-                        @if (problem.Steps.Count > 0)
+                        @if (problem.Steps.Count > 0 && Admin.IsAvailable)
                         {
                             <div class="llm-banner-steps-title">@L.T("Pour corriger :", "To fix it:")</div>
                             <ol class="llm-banner-steps">
@@ -50,13 +50,17 @@
                     </li>
                 }
             </ul>
+            @if (Admin.IsLoaded && !Admin.IsAvailable)
+            {
+                <p>@L.T("Les modèles sont configurés par l’administrateur du serveur : prévenez-le.", "The models are configured by the server's administrator: let them know.")</p>
+            }
         </div>
         <div class="row">
             <button class="secondary" @onclick="LlmStatus.TestAsync" disabled="@LlmStatus.Checking"
                     title="@(OnToolsPage ? L.T("Enregistre et teste les réglages de chaque panneau, comme leur bouton « Tester la connexion »", "Saves and tests each panel's settings, like their \"Test connection\" button") : null)">
                 @(LlmStatus.Checking ? L.T("Test en cours…", "Testing…") : L.T("Tester la connexion", "Test connection"))
             </button>
-            @if (!OnToolsPage)
+            @if (!OnToolsPage && Admin.IsAvailable)
             {
                 <a class="button" href="tools">@L.T("Configurer les modèles", "Configure the models")</a>
             }

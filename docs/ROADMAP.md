@@ -361,23 +361,9 @@ Tests : consigne (contient schéma, règles, créatures, contexte), import (bloc
 - Provider OpenAI natif (tool calling, cache), gestion sécurisée des clés, suivi du coût
 - Grille tactique optionnelle, cartes, export de partie
 
-#### Conception : serveur distant et modèles fournis par les joueurs (proposée le 2026-11-03)
+#### Serveur public, comptes et pont ORACLE
 
-Cible : le service est déployé sur un serveur, qui fournit ou non des modèles. Chaque rôle de modèle (MJ, résumés, plus tard extracteur) d'une partie est servi soit par le serveur, soit par un **fournisseur connecté** (un utilisateur qui prête son modèle). Le moteur ne change pas : il reçoit toujours des `ILlmProvider`, et reste seul arbitre (une réponse venue d'un fournisseur est validée comme les autres).
-
-Principes :
-- **Fournisseur ≠ joueur qui agit** : l'appel part chez le fournisseur attaché à la partie pour ce rôle, jamais « chez l'appelant ». Une partie solo où le joueur fournit son modèle n'est qu'un cas particulier ; le jour où le multijoueur existera (hors périmètre pour l'instant : le moteur ne gère qu'un personnage), un joueur pourra servir de MJ pour les autres sans changer le réseau.
-- **Rien du prompt n'est affiché chez le fournisseur** : son interface montre seulement l'état (connecté, appel en cours, modèle, durée). Le prompt (secrets de l'aventure compris) transite par sa machine ; on accepte qu'il puisse le lire en inspectant le trafic. `ClaudeCodeProvider` ne garde aucune trace (`--no-session-persistence`, fichiers temporaires supprimés, pas de fenêtre).
-- **Les clés API et URL locales du fournisseur ne passent jamais par le serveur.**
-
-Étapes :
-1. **Comptes** : authentification de l'API et du hub ; sauvegardes, personnages et réglages par utilisateur (avec la migration SQLite) ; réglages de l'administrateur (modèles offerts par le serveur, quotas) séparés de ceux des utilisateurs.
-2. **Registre des fournisseurs** (serveur) : un client connecté au hub s'annonce fournisseur (rôles, modèle, capacités : streaming, schéma JSON) ; une partie mémorise pour chaque rôle « serveur » ou « utilisateur X ». `RemoteLlmProvider : ILlmProvider` appelle la connexion du fournisseur (`Clients.Client(id).InvokeAsync<…>`, client results SignalR ; `MaximumParallelInvocationsPerClient` ≥ 2), le streaming remonte par une méthode du hub avec un identifiant d'appel puis est relayé aux joueurs de la partie. Fournisseur absent → partie en pause (« en attente du MJ ») ou repli sur un modèle du serveur s'il en offre ; déconnexion en plein tour → tour annulé, sauvegarde intacte. Le repli REST ne peut pas déléguer.
-3. **Pont local `rpg llm host --server <url>`** (CLI) : se connecte au hub comme fournisseur et sert les appels avec les providers existants (LM Studio, Ollama, `ClaudeCodeProvider`…) — pas de CORS, pas d'accès au réseau local depuis une page HTTPS, pas d'onglet à garder ouvert. Affiche seulement l'état des appels.
-4. **Fournisseur dans le navigateur** (optionnel) : `Rpg.AI` dans `Rpg.Web` (`OpenAiCompatibleProvider` sur `HttpClient`, `SetBrowserResponseStreamingEnabled`), réglages en localStorage, ping et test depuis le navigateur ; contraintes : CORS du serveur local (LM Studio « Enable CORS », `OLLAMA_ORIGINS`), autorisation d'accès au réseau local de Chrome ; pas de `ClaudeCodeProvider`.
-5. **Quotas et suivi du coût** des modèles fournis par le serveur.
-
-Tests : faux fournisseur connecté au hub (`WebApplicationFactory`) qui répond à la place du modèle, streaming relayé, fournisseur déconnecté en plein tour (sauvegarde intacte), partie en pause puis reprise, le fournisseur ne reçoit que les appels de ses parties.
+Déplacé dans une feuille de route dédiée : **[SERVER_ROADMAP.md](SERVER_ROADMAP.md)** (2026-11-08). Elle remplace la conception du 2026-11-03 : aucun modèle ne tourne sur le serveur hormis « Server Test Model », chaque joueur a un compte (SQLite) et apporte son modèle par le pont `oracle-bridge`, une application à fenêtre (Avalonia) qui se connecte au serveur ; l'application ORACLE Server (Avalonia) administre la base, les comptes sur invitation et Server Test Model ; le fournisseur dans le navigateur est abandonné.
 
 ### Phase 9 — Contenu généré
 - Génération de contenu (déplacée de la phase 7) : donjons, tables aléatoires SRD (rencontres, butin, PNJ, noms)

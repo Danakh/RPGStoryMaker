@@ -19,3 +19,6 @@ TestResults/
 
 # CLI saves
 /saves/
+
+# Server published by updateLaunch.bat (contains data/: LLM settings incl. API keys)
+/publish/

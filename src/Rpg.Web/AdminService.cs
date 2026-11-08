@@ -6,7 +6,8 @@ namespace Rpg.Web;
 
 /// <summary>
 /// Administration settings (<c>/api/admin/settings</c>). The server only answers clients on its own machine: elsewhere the
-/// routes do not exist, <see cref="Settings"/> stays null and nothing of the administration is shown.
+/// routes do not exist, <see cref="Settings"/> stays null and nothing of the administration is shown — nor the model settings,
+/// which are reserved to the server's machine too.
 /// </summary>
 public sealed class AdminService(HttpClient http)
 {
@@ -16,6 +17,9 @@ public sealed class AdminService(HttpClient http)
     public AdminSettingsDto? Settings { get; private set; }
 
     public bool IsAvailable => Settings is not null;
+
+    /// <summary>The answer came: <see cref="IsAvailable"/> is known.</summary>
+    public bool IsLoaded { get; private set; }
 
     public bool ShowLlmTrace => Settings?.ShowLlmTrace == true;
 
@@ -35,6 +39,7 @@ public sealed class AdminService(HttpClient http)
         {
             Settings = null;
         }
+        IsLoaded = true;
         Changed?.Invoke();
     }
 
