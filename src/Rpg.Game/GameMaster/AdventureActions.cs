@@ -451,6 +451,12 @@ public static class AdventureActions
     /// </summary>
     public const int FinalSceneNudge = 5;
 
+    /// <summary>
+    /// Player inputs in another scene past which the reminder brings the GM back to its goal and exits: small models drift,
+    /// inventing new mysteries and offering only actions that keep the character there.
+    /// </summary>
+    public const int StalledSceneNudge = 8;
+
     /// <summary>Short reminder of the current scene, appended to the end of the conversation.</summary>
     /// <param name="sceneInputs">Player inputs since the current adventure scene started.</param>
     public static string Reminder(Adventure adventure, AdventureProgress progress, Language l, int sceneInputs = 0)
@@ -479,9 +485,13 @@ public static class AdventureActions
             : l.Pick(" Champ « check » : l'action prévue que le joueur tente (même formulée autrement), sans raconter le résultat, sinon « aucun » : ",
                   " \"check\" field: the planned action the player attempts (even phrased differently), without narrating the outcome, otherwise \"none\": ")
               + string.Join(" ; ", current.Checks.Select(c => $"{c.Action[l].TrimEnd('.')} → {c.Check[l].TrimEnd('.')}")) + ".";
+        var exitTitles = string.Join(l.Pick(" ou ", " or "), current.Exits.Select(e => $"« {adventure.FindScene(e.Scene)!.Title[l]} »"));
+        var stalled = sceneInputs < StalledSceneNudge ? ""
+            : l.Pick($" Cette scène dure déjà depuis {sceneInputs} actions du joueur : n'invente plus rien de nouveau ici (créature, mystère, piste) ; ramène l'histoire vers son but, fais apparaître clairement le chemin vers {exitTitles} et propose-le en premier dans « suggestions ».",
+                $" This scene has already lasted {sceneInputs} player actions: invent nothing new here any more (creature, mystery, lead); bring the story back to its goal, make the way to {exitTitles} clear and offer it first in \"suggestions\".");
         return l.Pick(
             $"Aventure : scène « {current.Title[l]} » ({current.Goal[l]}) ; rien d'autre que ses notes.{checks}{fights}{rewards} Champ « scene » : « {current.Title[l]} » si le personnage y reste ; {exits} (même si le joueur fait autre chose avant de partir).",
-            $"Adventure: scene \"{current.Title[l]}\" ({current.Goal[l]}); nothing but its notes.{checks}{fights}{rewards} \"scene\" field: \"{current.Title[l]}\" if the character stays; {exits} (even if the player does something else before leaving).");
+            $"Adventure: scene \"{current.Title[l]}\" ({current.Goal[l]}); nothing but its notes.{checks}{fights}{rewards} \"scene\" field: \"{current.Title[l]}\" if the character stays; {exits} (even if the player does something else before leaving).") + stalled;
     }
 
     public static string Opening(Adventure adventure, Language l)

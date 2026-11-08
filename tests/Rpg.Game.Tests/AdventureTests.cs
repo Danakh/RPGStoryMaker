@@ -76,6 +76,17 @@ public class AdventureTests
     }
 
     [Fact]
+    public void Reminder_BringsALongSceneBackToItsExits()
+    {
+        var start = AdventureProgress.Start(Sample);
+        Assert.DoesNotContain("n'invente plus rien", AdventureActions.Reminder(Sample, start, Language.French, AdventureActions.StalledSceneNudge - 1));
+        var reminder = AdventureActions.Reminder(Sample, start, Language.French, AdventureActions.StalledSceneNudge);
+        Assert.Contains($"Cette scène dure déjà depuis {AdventureActions.StalledSceneNudge} actions du joueur : n'invente plus rien", reminder);
+        Assert.Contains("propose-le en premier dans « suggestions »", reminder);
+        Assert.Contains("invent nothing new", AdventureActions.Reminder(Sample, start, Language.English, AdventureActions.StalledSceneNudge));
+    }
+
+    [Fact]
     public async Task LongFinalScene_ReminderCountsPlayerInputsInTheScene()
     {
         var provider = new ScriptedProvider([GmIn("Le village", "Début."), GmIn("La grotte", "Vers la grotte."), "Résumé.", GmIn("La grotte", "Le rat."),

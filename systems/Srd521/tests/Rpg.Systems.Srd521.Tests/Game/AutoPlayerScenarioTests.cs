@@ -55,8 +55,9 @@ public class AutoPlayerScenarioTests
         Assert.True(summary.EncounterCommands >= 3);
         Assert.True(summary.Rolls >= 2);
         Assert.Equal(2, run.Sheet.Level);
-        // The scripts give no suggestions: every input is the generic one.
-        Assert.All(run.Report.Inputs, i => Assert.Equal(AutoPlayInputSource.Fallback, i.Source));
+        // The scripts give no suggestions: the generic input, then heading for an exit of the scene when it is sent again.
+        Assert.All(run.Report.Inputs, i => Assert.Contains(i.Source, new[] { AutoPlayInputSource.Fallback, AutoPlayInputSource.Exit }));
+        Assert.Equal(AutoPlayInputSource.Fallback, run.Report.Inputs[0].Source);
         Assert.Contains(run.Report.Events, e => e.Kind == AutoPlayEventKind.Action && e.Text.StartsWith("rest"));
     }
 

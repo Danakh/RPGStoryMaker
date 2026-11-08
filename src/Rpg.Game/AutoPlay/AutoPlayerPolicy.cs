@@ -13,8 +13,10 @@ public static class AutoPlayInputSource
     public const string Remaining = "remaining";
     /// <summary>One of the GM's suggestions (<see cref="GameSession.Suggestions"/>).</summary>
     public const string Suggestion = "suggestion";
-    /// <summary>A generic input when the GM offered nothing.</summary>
+    /// <summary>A generic input when the GM offered nothing new.</summary>
     public const string Fallback = "fallback";
+    /// <summary>Heading for an exit of the current adventure scene, when the GM offered nothing new.</summary>
+    public const string Exit = "exit";
 }
 
 /// <summary>
@@ -31,26 +33,62 @@ public interface IAutoPlayerPolicy
 }
 
 /// <summary>
-/// Follows the GM: what it left for later first (unless it was just sent and left again), else one of its suggestions (the
-/// first, or with <paramref name="vary"/> one picked from the seed and the turn), else a generic input. Pending choices take
-/// the first valid option of each question (rotated from the seed with <paramref name="vary"/>). Deterministic: the same
-/// game state and seed give the same decisions, across resumed runs.
+/// Follows the GM: what it left for later first, else one of its suggestions (the first, or with <paramref name="vary"/> one
+/// picked from the seed and the turn) — in both cases only inputs not already sent in the current adventure scene (or among
+/// the last <see cref="RecentInputs"/> outside adventures), so a GM going round in circles does not hold the player —, else
+/// a generic input, once per scene, then heading for an exit of the adventure scene (each in turn). Pending choices take the first valid
+/// option of each question (rotated from the seed with <paramref name="vary"/>). Deterministic: the same game state and seed
+/// give the same decisions, across resumed runs.
 /// </summary>
 public sealed class SuggestionPolicy(ulong seed, bool vary = false) : IAutoPlayerPolicy
 {
     public Task<AutoPlayerInput> ChooseInputAsync(GameEngine engine, CancellationToken cancellationToken = default)
     {
         var session = engine.Session;
-        var last = session.Log.OfType<PlayerActed>().LastOrDefault()?.Text;
-        var remaining = session.Remaining.FirstOrDefault(r => last is null || TextKeys.Normalize(r) != TextKeys.Normalize(last));
+        var sent = SentInScene(engine);
+        var remaining = session.Remaining.FirstOrDefault(r => !sent.Contains(TextKeys.Normalize(r)));
         if (remaining is not null)
             return Task.FromResult(new AutoPlayerInput(remaining, AutoPlayInputSource.Remaining));
-        if (session.Suggestions.Count > 0)
+        var fresh = session.Suggestions.Where(s => !sent.Contains(TextKeys.Normalize(s))).ToList();
+        if (fresh.Count > 0)
         {
-            int index = vary ? (int)(Mix(seed, (ulong)session.Turn) % (ulong)session.Suggestions.Count) : 0;
-            return Task.FromResult(new AutoPlayerInput(session.Suggestions[index], AutoPlayInputSource.Suggestion));
+            int index = vary ? (int)(Mix(seed, (ulong)session.Turn) % (ulong)fresh.Count) : 0;
+            return Task.FromResult(new AutoPlayerInput(fresh[index], AutoPlayInputSource.Suggestion));
         }
-        return Task.FromResult(new AutoPlayerInput(FallbackInput(session.Language), AutoPlayInputSource.Fallback));
+        // The generic input once in the scene, then its exits.
+        var fallback = FallbackInput(session.Language);
+        if (sent.Contains(TextKeys.Normalize(fallback)) && ExitInput(engine, sent) is { } exit)
+            return Task.FromResult(new AutoPlayerInput(exit, AutoPlayInputSource.Exit));
+        return Task.FromResult(new AutoPlayerInput(fallback, AutoPlayInputSource.Fallback));
+    }
+
+    /// <summary>Inputs looked at outside adventures (or once completed) to avoid repeating an input.</summary>
+    public const int RecentInputs = 12;
+
+    /// <summary>Normalized inputs already sent in the current adventure scene (else the last <see cref="RecentInputs"/>).</summary>
+    private static HashSet<string> SentInScene(GameEngine engine)
+    {
+        var log = engine.Session.Log;
+        bool inAdventure = engine.Adventure is not null && engine.Session.Adventure is { Completed: false };
+        int from = inAdventure ? log.FindLastIndex(e => e is AdventureSceneStarted or AdventureStarted) + 1 : 0;
+        var inputs = log.Skip(from).OfType<PlayerActed>().Select(p => TextKeys.Normalize(p.Text));
+        if (!inAdventure)
+            inputs = inputs.TakeLast(RecentInputs);
+        return [.. inputs];
+    }
+
+    /// <summary>"Je me mets en route : Le sentier des Ronces." for the first exit of the current scene not headed for yet.</summary>
+    private static string? ExitInput(GameEngine engine, HashSet<string> sent)
+    {
+        if (engine.Adventure is not { } adventure || engine.Session.Adventure is not { Completed: false } progress
+            || adventure.FindScene(progress.SceneId) is not { } scene)
+            return null;
+        var l = engine.Session.Language;
+        return scene.Exits
+            .Select(e => adventure.FindScene(e.Scene)?.Title[l])
+            .OfType<string>()
+            .Select(title => l.Pick($"Je me mets en route : {title}.", $"I set out: {title}."))
+            .FirstOrDefault(input => !sent.Contains(TextKeys.Normalize(input)));
     }
 
     public IReadOnlyList<IReadOnlyList<string>>? AnswerChoices(GameEngine engine, ICharacterChoices choices) =>

@@ -85,6 +85,23 @@ public class AutoPlayerTests
     }
 
     [Fact]
+    public async Task ASuggestionAlreadySentInTheScene_IsNotSentAgain_ThenTheSceneIsLeft()
+    {
+        var harness = new Harness([
+            Gm("Le départ.", scene: "Le départ", suggestions: ["Regarder l'ombre"]),
+            Gm("Une ombre passe.", scene: "Le départ", suggestions: ["Regarder l'ombre"]),
+            Gm("L'ombre revient.", scene: "Le départ", suggestions: ["Regarder l'ombre"]),
+            Gm("Elle danse encore.", scene: "Le départ", suggestions: ["Regarder l'ombre"]),
+        ], Door, new AutoPlayerOptions { MaxInputs = 3 });
+
+        await harness.RunAsync();
+
+        Assert.Equal(["Regarder l'ombre", SuggestionPolicy.FallbackInput(Language.French), "Je me mets en route : La fin."],
+            harness.Report.Inputs.Select(i => i.Text));
+        Assert.Equal([AutoPlayInputSource.Suggestion, AutoPlayInputSource.Fallback, AutoPlayInputSource.Exit], harness.Report.Inputs.Select(i => i.Source));
+    }
+
+    [Fact]
     public async Task StopsAtMaxInputs()
     {
         var harness = new Harness([
