@@ -3,7 +3,7 @@
 Ce guide installe un serveur ORACLE ouvert à des joueurs à distance, sur une machine Windows. Il s'appuie sur deux applications :
 
 - **ORACLE Server** (`oracle-server`), sur la machine du serveur : base de données, comptes, Server Test Model, publication et lancement du serveur de jeu (`Rpg.Server`).
-- **Le pont ORACLE** (`oracle-bridge`), chez chaque joueur : il prête au serveur les modèles d'IA de sa machine (LM Studio, Ollama, Claude Code, API Anthropic, OpenAI…).
+- **Le pont ORACLE** (`oracle-bridge`), chez chaque joueur : il prête au serveur les modèles d'IA de sa machine (LM Studio, Ollama, Claude Code, Codex, API Anthropic, OpenAI…).
 
 Décisions et architecture : [SERVER.md](SERVER.md).
 
@@ -37,7 +37,7 @@ Si le serveur a servi avant les comptes, ses parties ne sont plus visibles tant 
 
 1. Page **Outils** du site : téléchargez le pont pour votre système et lancez-le (un seul fichier, rien à installer).
 2. Dans le pont : adresse du serveur, e-mail, mot de passe, puis « Se connecter ». « Se souvenir de moi » garde les identifiants chiffrés sur la machine.
-3. Ajoutez un modèle : « Détecter » trouve Claude Code, LM Studio et Ollama. Cliquez ensuite « Tester » ; le formulaire indique quoi faire si quelque chose manque.
+3. Ajoutez un modèle : « Détecter » trouve Claude Code, Codex (OpenAI, avec un abonnement ChatGPT : `npm install -g @openai/codex` puis `codex login`), LM Studio et Ollama. Cliquez ensuite « Tester » ; le formulaire indique quoi faire si quelque chose manque.
 4. Sur la page Outils, choisissez le modèle du MJ, des résumés et de l'auteur. Gardez le pont ouvert (il se range dans la zone de notification) pendant que vous jouez.
 
 ## HTTPS

@@ -270,12 +270,18 @@ public sealed class ModelConfigView : UserControl
     {
         _nameLabel.Text = _l.T("Nom affiché", "Display name");
         _presetLabel.Text = _l.T("Type de modèle", "Model type");
-        _urlLabel.Text = Preset.Kind == LlmProviderKind.ClaudeCode
-            ? _l.T("Commande (claude, ou le chemin complet de claude.exe)", "Command (claude, or the full path of claude.exe)")
-            : _l.T("Adresse du serveur (se termine en général par /v1)", "Server address (usually ends with /v1)");
-        _modelLabel.Text = Preset.Kind == LlmProviderKind.ClaudeCode
-            ? _l.T("Modèle (sonnet, opus, haiku ou un identifiant)", "Model (sonnet, opus, haiku or an id)")
-            : _l.T("Modèle", "Model");
+        _urlLabel.Text = Preset.Kind switch
+        {
+            LlmProviderKind.ClaudeCode => _l.T("Commande (claude, ou le chemin complet de claude.exe)", "Command (claude, or the full path of claude.exe)"),
+            LlmProviderKind.Codex => _l.T("Commande (codex, ou le chemin complet de l’exécutable)", "Command (codex, or the full path of the executable)"),
+            _ => _l.T("Adresse du serveur (se termine en général par /v1)", "Server address (usually ends with /v1)"),
+        };
+        _modelLabel.Text = Preset.Kind switch
+        {
+            LlmProviderKind.ClaudeCode => _l.T("Modèle (sonnet, opus, haiku ou un identifiant)", "Model (sonnet, opus, haiku or an id)"),
+            LlmProviderKind.Codex => _l.T("Modèle (vide = celui de Codex par défaut)", "Model (empty = Codex's default)"),
+            _ => _l.T("Modèle", "Model"),
+        };
         _keyLabel.Text = _original.ProtectedApiKey.Length > 0
             ? _l.T("Clé d’API (enregistrée, chiffrée ; laissez vide pour la garder)", "API key (saved, encrypted; leave empty to keep it)")
             : Preset.RequiresApiKey ? _l.T("Clé d’API (obligatoire)", "API key (required)") : _l.T("Clé d’API (facultative)", "API key (optional)");

@@ -10,7 +10,7 @@ public sealed record ModelSettings
 {
     public string Id { get; init; } = Guid.NewGuid().ToString("N")[..8];
     public string Name { get; init; } = "";
-    /// <summary>Id of a preset of <see cref="LlmPresets"/> ("lmstudio", "ollama", "claude-code", "anthropic"…).</summary>
+    /// <summary>Id of a preset of <see cref="LlmPresets"/> ("lmstudio", "ollama", "claude-code", "codex", "anthropic"…).</summary>
     public string Preset { get; init; } = LlmPresets.LmStudio.Id;
     public string BaseUrl { get; init; } = LlmPresets.LmStudio.BaseUrl;
     public string Model { get; init; } = "";

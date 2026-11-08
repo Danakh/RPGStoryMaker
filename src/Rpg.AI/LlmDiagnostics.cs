@@ -54,7 +54,7 @@ public static class LlmDiagnostics
         }
         catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or System.ComponentModel.Win32Exception)
         {
-            return guide.Failed(options.Kind == LlmProviderKind.ClaudeCode ? LlmFailure.CannotRun : LlmFailure.Unreachable,
+            return guide.Failed(options.Kind is LlmProviderKind.ClaudeCode or LlmProviderKind.Codex ? LlmFailure.CannotRun : LlmFailure.Unreachable,
                 LocalizedText.Create(l => l.Pick($"connexion impossible : {ex.Message}", $"connection failed: {ex.Message}"))).With(NoModels);
         }
     }
@@ -65,7 +65,7 @@ public static class LlmDiagnostics
             || string.Equals(m, model + ":latest", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>The server behind the settings, to give steps that fit it.</summary>
-    private enum Server { LmStudio, Ollama, LlamaCpp, OtherLocal, OpenRouter, OpenAi, OtherOnline, Anthropic, ClaudeCode }
+    private enum Server { LmStudio, Ollama, LlamaCpp, OtherLocal, OpenRouter, OpenAi, OtherOnline, Anthropic, ClaudeCode, Codex }
 
     private sealed record Result(bool Configured, bool Reachable, LocalizedText? Error, IReadOnlyList<LocalizedText> Steps)
     {
@@ -105,6 +105,8 @@ public static class LlmDiagnostics
                     return NotConfigured(S("aucun modèle n’est choisi.", "no model is chosen."), [.. StartServer(), .. GetModel(), ChooseModel]);
                 case LlmProviderKind.ClaudeCode when string.IsNullOrWhiteSpace(options.BaseUrl):
                     return NotConfigured(S("la commande de Claude Code n’est pas indiquée.", "the Claude Code command is not set."), InstallClaudeCode());
+                case LlmProviderKind.Codex when string.IsNullOrWhiteSpace(options.BaseUrl):
+                    return NotConfigured(S("la commande de Codex n’est pas indiquée.", "the Codex command is not set."), InstallCodex());
                 case LlmProviderKind.Anthropic when string.IsNullOrWhiteSpace(options.ApiKey)
                         && string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ANTHROPIC_API_KEY")):
                     return NotConfigured(S("aucune clé d’API Anthropic (ni variable ANTHROPIC_API_KEY).", "no Anthropic API key (nor ANTHROPIC_API_KEY variable)."),
@@ -148,7 +150,21 @@ public static class LlmDiagnostics
         {
             LocalizedText[] steps = (failure, _server) switch
             {
+                (LlmFailure.CannotRun, Server.Codex) => InstallCodex(),
                 (LlmFailure.CannotRun, _) => InstallClaudeCode(),
+                (LlmFailure.Timeout, Server.Codex) =>
+                [
+                    S("Codex met trop de temps à répondre : dans un terminal, lancez « codex » une fois pour vérifier qu’il fonctionne et que vous êtes connecté (codex login).",
+                        "Codex takes too long to answer: in a terminal, run \"codex\" once to check that it works and that you are logged in (codex login)."),
+                    InTools("augmentez le « Délai maximal d’une réponse » (600 secondes ou plus).", "raise the \"Longest wait for an answer\" (600 seconds or more)."),
+                ],
+                (_, Server.Codex) =>
+                [
+                    S("Dans un terminal, lancez « codex login » et connectez-vous avec votre compte ChatGPT (« Sign in with ChatGPT »).",
+                        "In a terminal, run \"codex login\" and sign in with your ChatGPT account (\"Sign in with ChatGPT\")."),
+                    S("Vérifiez que vous n’avez pas atteint la limite d’usage de votre abonnement (/status dans Codex), et que Codex est à jour (npm install -g @openai/codex@latest).",
+                        "Check that you have not reached your plan's usage limit (/status in Codex), and that Codex is up to date (npm install -g @openai/codex@latest)."),
+                ],
                 (LlmFailure.Timeout, Server.ClaudeCode) =>
                 [
                     S("Claude Code met trop de temps à démarrer : dans un terminal, lancez « claude » une fois pour vérifier qu’il fonctionne et que vous êtes connecté (/login).",
@@ -324,8 +340,20 @@ public static class LlmDiagnostics
                 "pick \"Claude Code\" as preset server, keep the \"claude\" command or give the full path of claude.exe (from \"where claude\"), then \"Save\"."),
         ];
 
+        private LocalizedText[] InstallCodex() =>
+        [
+            S("Installez Codex si ce n’est pas fait (Node.js requis) : npm install -g @openai/codex",
+                "Install Codex if needed (Node.js required): npm install -g @openai/codex"),
+            S("Dans un terminal, lancez « codex login » une fois et connectez-vous avec votre compte ChatGPT.",
+                "In a terminal, run \"codex login\" once and sign in with your ChatGPT account."),
+            InTools("choisissez « Codex (OpenAI) » comme serveur préconfiguré, laissez la commande « codex » ou indiquez le chemin complet de codex (donné par « where codex »), puis « Enregistrer ».",
+                "pick \"Codex (OpenAI)\" as preset server, keep the \"codex\" command or give the full path of codex (from \"where codex\"), then \"Save\"."),
+        ];
+
         private static Server ServerOf(LlmProviderOptions options)
         {
+            if (options.Kind == LlmProviderKind.Codex)
+                return Server.Codex;
             if (options.Kind == LlmProviderKind.ClaudeCode)
                 return Server.ClaudeCode;
             if (options.Kind == LlmProviderKind.Anthropic)

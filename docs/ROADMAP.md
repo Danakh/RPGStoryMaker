@@ -369,6 +369,7 @@ Reste :
 - [ ] Suppression du compte par le joueur depuis la page web (demande confirmée par mot de passe)
 - [ ] Envoi des invitations par e-mail (SMTP réglé dans ORACLE Server) ; aujourd'hui le lien est copié et envoyé à la main
 - [ ] ORACLE Server sous macOS / Linux (publication et lancement essayés sous Windows seulement) ; trousseau du système pour `SecretProtector` hors Windows (aujourd'hui une clé AES dans un fichier lisible par l'utilisateur seul)
+- [x] `CodexProvider` (`LlmProviderKind.Codex`, preset `codex`, 2026-11-08) : Codex CLI d'OpenAI (`codex exec`, connexion ChatGPT, sans clé API) dans le pont et le CLI — session éphémère en lecture seule dans un dossier vide, sans la config de l'utilisateur, prompt complet sur l'entrée standard, schéma strict par `--output-schema` (sinon dans le prompt), réponse = dernier `agent_message` des événements JSONL, pas de diffusion du texte. À essayer en vrai (testeur avec abonnement) : latence par tour, suivi du schéma, limites d'usage. Plus tard : outils du monde (MCP) par `-c mcp_servers…`
 - [ ] Outils du monde (MCP) pour Claude Code via le pont, et serveur MCP de création en HTTP sur le serveur (`ModelContextProtocol.AspNetCore`, authentification par compte)
 - [ ] Retirer la page web `/admin` (machine du serveur seulement), que l'onglet Activité d'ORACLE Server remplace (trace des appels au modèle)
 

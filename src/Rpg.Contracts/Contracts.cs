@@ -359,7 +359,7 @@ public static class BridgeProtocol
 }
 
 /// <summary>A model configured in the bridge.</summary>
-/// <param name="Kind">Its type: "claude-code", "lmstudio", "ollama", "llamacpp", "anthropic", "openai-compatible"…</param>
+/// <param name="Kind">Its type: "claude-code", "codex", "lmstudio", "ollama", "llamacpp", "anthropic", "openai-compatible"…</param>
 /// <param name="Streaming">The bridge can stream its answers.</param>
 /// <param name="JsonSchema">The model can be constrained by a JSON schema.</param>
 /// <param name="Ready">Detected as usable (installed, server running, model loaded…).</param>

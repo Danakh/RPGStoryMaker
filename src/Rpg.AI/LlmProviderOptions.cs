@@ -13,12 +13,14 @@ public enum LlmProviderKind
     /// (<see cref="ServerTestModelProvider"/>); the URL is LM Studio's OpenAI-compatible URL, the model is optional.
     /// </summary>
     ServerTestModel,
+    /// <summary>OpenAI's Codex command line (<c>codex exec</c>) with the user's login (ChatGPT plan); the URL is the command.</summary>
+    Codex,
 }
 
 public sealed record LlmProviderOptions
 {
     public LlmProviderKind Kind { get; init; } = LlmProviderKind.OpenAiCompatible;
-    /// <summary>Server URL; for <see cref="LlmProviderKind.ClaudeCode"/>, the command ("claude" or the executable's path).</summary>
+    /// <summary>Server URL; for <see cref="LlmProviderKind.ClaudeCode"/> and <see cref="LlmProviderKind.Codex"/>, the command ("claude", "codex" or the executable's path).</summary>
     public string BaseUrl { get; init; } = LlmPresets.Ollama.BaseUrl;
     /// <summary>Model id; empty means "let the caller pick" (e.g. first model listed by the server).</summary>
     public string Model { get; init; } = "";
@@ -41,12 +43,14 @@ public static class LlmPresets
 
     public static readonly LlmPreset ClaudeCode = new("claude-code", "Claude Code", ClaudeCodeProvider.DefaultCommand, IsLocal: false, RequiresApiKey: false, LlmProviderKind.ClaudeCode);
 
+    public static readonly LlmPreset Codex = new("codex", "Codex (OpenAI)", CodexProvider.DefaultCommand, IsLocal: false, RequiresApiKey: false, LlmProviderKind.Codex);
+
     public static readonly LlmPreset Anthropic = new("anthropic", "Anthropic (API)", AnthropicProvider.DefaultBaseUrl, IsLocal: false, RequiresApiKey: true, LlmProviderKind.Anthropic);
 
     /// <summary>The model loaded in LM Studio on this machine (offered by the web settings only while one is loaded).</summary>
     public static readonly LlmPreset ServerTestModel = new("server-test", "Server Test Model", LmStudio.BaseUrl, IsLocal: true, RequiresApiKey: false, LlmProviderKind.ServerTestModel);
 
-    public static IReadOnlyList<LlmPreset> All { get; } = [Ollama, LmStudio, LlamaCpp, OpenRouter, OpenAi, ClaudeCode, Anthropic, ServerTestModel];
+    public static IReadOnlyList<LlmPreset> All { get; } = [Ollama, LmStudio, LlamaCpp, OpenRouter, OpenAi, ClaudeCode, Codex, Anthropic, ServerTestModel];
 
     public static LlmPreset? Find(string id) =>
         All.FirstOrDefault(p => string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase));
@@ -68,7 +72,7 @@ public static class LlmPresets
         return baseUrl!.Trim().EndsWith('/') ? ipv4 : ipv4.TrimEnd('/');
     }
 
-    /// <summary><see cref="PreferIpv4"/> applied to the options' URL (commands of Claude Code are left alone).</summary>
+    /// <summary><see cref="PreferIpv4"/> applied to the options' URL (commands of Claude Code and Codex are left alone).</summary>
     public static LlmProviderOptions PreferIpv4(LlmProviderOptions options) =>
         options.Kind is LlmProviderKind.OpenAiCompatible or LlmProviderKind.ServerTestModel
             ? options with { BaseUrl = PreferIpv4(options.BaseUrl) }
@@ -87,6 +91,7 @@ public static class LlmProviderFactory
             LlmProviderKind.ClaudeCode => new ClaudeCodeProvider(options),
             LlmProviderKind.Anthropic => new AnthropicProvider(options, httpClient),
             LlmProviderKind.ServerTestModel => new ServerTestModelProvider(httpClient, options),
+            LlmProviderKind.Codex => new CodexProvider(options),
             _ => throw new NotSupportedException($"Unsupported LLM provider: {options.Kind}."),
         };
     }

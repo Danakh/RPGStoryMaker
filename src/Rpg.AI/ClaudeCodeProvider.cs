@@ -339,28 +339,13 @@ public sealed class ClaudeCodeProvider : ILlmProvider
     /// </summary>
     public static string ResolveExecutable(string command)
     {
-        string? found = null;
-        if (command.Contains(Path.DirectorySeparatorChar) || command.Contains(Path.AltDirectorySeparatorChar))
-        {
-            found = File.Exists(command) ? Path.GetFullPath(command) : null;
-        }
-        else
-        {
-            var extensions = OperatingSystem.IsWindows() && !Path.HasExtension(command) ? new[] { ".exe", ".cmd", ".bat" } : [""];
-            foreach (var directory in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
-            {
-                found = extensions.Select(e => Path.Combine(directory.Trim('"'), command + e)).FirstOrDefault(File.Exists);
-                if (found is not null)
-                    break;
-            }
-        }
-
+        var found = CommandLocator.Find(command);
         if (found is null)
             throw new LlmException(
                 $"Claude Code introuvable (« {command} ») : installez-le, ou indiquez le chemin de l'exécutable à la place de l'URL.",
                 $"Claude Code not found (\"{command}\"): install it, or give the executable's path instead of the URL.", failure: LlmFailure.CannotRun);
 
-        if (Path.GetExtension(found).ToLowerInvariant() is ".cmd" or ".bat")
+        if (CommandLocator.IsScript(found))
         {
             var executable = Path.Combine(Path.GetDirectoryName(found)!, "node_modules", "@anthropic-ai", "claude-code", "bin", "claude.exe");
             if (!File.Exists(executable))
