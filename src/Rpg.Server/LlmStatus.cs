@@ -229,6 +229,12 @@ public static class LlmStatus
                     S("Le service est peut-être surchargé : patientez quelques minutes.", "The service may be overloaded: wait a few minutes."),
                 ],
                 (LlmFailure.Unauthorized, _) => ApiKeySteps(created: true),
+                (LlmFailure.NotFound, _) when options.Kind == LlmProviderKind.ServerTestModel =>
+                [
+                    S("Sur la machine du serveur du jeu, chargez un modèle dans LM Studio : sélecteur de modèle en haut de la fenêtre (Ctrl+L), ou dans un terminal : lms load <modèle>",
+                        "On the game server's machine, load a model in LM Studio: model picker at the top of the window (Ctrl+L), or in a terminal: lms load <model>"),
+                    InTools("ou bien choisissez un autre « Serveur préconfiguré » puis « Enregistrer ».", "or pick another \"Preset server\", then \"Save\"."),
+                ],
                 (LlmFailure.NotFound, Server.Anthropic) =>
                 [
                     InTools("videz le champ « Modèle » (modèle par défaut) ou cliquez « Tester la connexion » et choisissez un modèle de la liste, puis « Enregistrer ».",
@@ -328,8 +334,8 @@ public static class LlmStatus
         };
 
         private LocalizedText CheckUrl() => LocalizedText.Create(l => l.Pick(
-            $"Page Outils, panneau « {Panel[l]} » : vérifiez l’URL ({options.BaseUrl}) — elle se termine en général par /v1 (LM Studio : http://localhost:1234/v1, Ollama : http://localhost:11434/v1) — puis « Enregistrer ».",
-            $"Tools page, \"{Panel[l]}\" panel: check the URL ({options.BaseUrl}) — it usually ends with /v1 (LM Studio: http://localhost:1234/v1, Ollama: http://localhost:11434/v1) — then \"Save\"."));
+            $"Page Outils, panneau « {Panel[l]} » : vérifiez l’URL ({options.BaseUrl}) — elle se termine en général par /v1 (LM Studio : http://127.0.0.1:1234/v1, Ollama : http://localhost:11434/v1) — puis « Enregistrer ».",
+            $"Tools page, \"{Panel[l]}\" panel: check the URL ({options.BaseUrl}) — it usually ends with /v1 (LM Studio: http://127.0.0.1:1234/v1, Ollama: http://localhost:11434/v1) — then \"Save\"."));
 
         private LocalizedText[] ApiKeySteps(bool created)
         {

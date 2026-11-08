@@ -30,8 +30,7 @@ public static class Endpoints
         api.MapPost("/dice/roll", RollDice);
 
         var llm = api.MapGroup("/llm");
-        llm.MapGet("/presets", () => LlmPresets.All
-            .Select(p => new LlmPresetDto(p.Id, p.DisplayName, p.BaseUrl, p.IsLocal, p.RequiresApiKey, p.Kind.ToString())));
+        llm.MapGet("/presets", ListLlmPresets);
         llm.MapGet("/settings", (LlmSettingsStore store, HttpContext context) =>
             Run(context, () => Results.Ok(ToView(store, RoleOf(context)))));
         llm.MapPost("/settings", UpdateLlmSettings);
@@ -222,6 +221,50 @@ public static class Endpoints
     }
 
     /// <summary>"role" query parameter: "gm" (default), "summarizer" or "author".</summary>
+    /// <summary>How long the presets list waits for LM Studio on this machine before leaving "Server Test Model" out.</summary>
+    private static readonly TimeSpan ServerTestProbeTimeout = TimeSpan.FromSeconds(3);
+
+    /// <summary>
+    /// URL of the LM Studio behind "Server Test Model": always on the server's machine (config "ServerTestModelUrl",
+    /// tests point it elsewhere), whatever the form sends.
+    /// </summary>
+    private static string ServerTestUrl(IConfiguration configuration) =>
+        configuration["ServerTestModelUrl"] is { Length: > 0 } url ? url : LlmPresets.ServerTestModel.BaseUrl;
+
+    /// <summary>The presets; "Server Test Model" only while LM Studio runs on the server's machine with a model loaded.</summary>
+    private static async Task<IReadOnlyList<LlmPresetDto>> ListLlmPresets(IHttpClientFactory httpClients, IConfiguration configuration, CancellationToken ct)
+    {
+        var presets = new List<LlmPresetDto>();
+        foreach (var preset in LlmPresets.All)
+        {
+            if (preset.Kind != LlmProviderKind.ServerTestModel)
+            {
+                presets.Add(new LlmPresetDto(preset.Id, preset.DisplayName, preset.BaseUrl, preset.IsLocal, preset.RequiresApiKey, preset.Kind.ToString()));
+                continue;
+            }
+            var url = ServerTestUrl(configuration);
+            if (await LoadedServerTestModelAsync(httpClients, url, ct) is { } model)
+                presets.Add(new LlmPresetDto(preset.Id, preset.DisplayName, url, preset.IsLocal, preset.RequiresApiKey, preset.Kind.ToString(), model));
+        }
+        return presets;
+    }
+
+    private static async Task<string?> LoadedServerTestModelAsync(IHttpClientFactory httpClients, string url, CancellationToken ct)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(ServerTestProbeTimeout);
+        var http = httpClients.CreateClient();
+        http.Timeout = ServerTestProbeTimeout;
+        try
+        {
+            return (await ServerTestModelProvider.LoadedModelsAsync(http, url, timeout.Token)).FirstOrDefault();
+        }
+        catch (Exception ex) when (ex is LlmException or OperationCanceledException && !ct.IsCancellationRequested)
+        {
+            return null;
+        }
+    }
+
     private static ModelRole RoleOf(HttpContext context) => context.Request.Query["role"].ToString().ToLowerInvariant() switch
     {
         "" or "gm" => ModelRole.GameMaster,
@@ -230,10 +273,10 @@ public static class Endpoints
         var role => throw new LocalizedException($"Rôle de modèle inconnu : {role} (gm, summarizer ou author).", $"Unknown model role: {role} (gm, summarizer or author)."),
     };
 
-    private static IResult UpdateLlmSettings(LlmSettingsUpdate update, LlmSettingsStore store, HttpContext context) =>
-        Run(context, () => UpdateRoleSettings(update, store, RoleOf(context), context));
+    private static IResult UpdateLlmSettings(LlmSettingsUpdate update, LlmSettingsStore store, IConfiguration configuration, HttpContext context) =>
+        Run(context, () => UpdateRoleSettings(update, store, RoleOf(context), configuration, context));
 
-    private static IResult UpdateRoleSettings(LlmSettingsUpdate update, LlmSettingsStore store, ModelRole role, HttpContext context)
+    private static IResult UpdateRoleSettings(LlmSettingsUpdate update, LlmSettingsStore store, ModelRole role, IConfiguration configuration, HttpContext context)
     {
         var language = LanguageOf(context);
         if (role != ModelRole.GameMaster && update.SameAsGameMaster)
@@ -241,7 +284,7 @@ public static class Endpoints
             store.Update(role, null);
             return Results.Ok(ToView(store, role));
         }
-        var options = OptionsOf(update, store.Get(role), language, out var error);
+        var options = OptionsOf(update, store.Get(role), configuration, language, out var error);
         if (options is null)
             return Results.BadRequest(new ErrorResponse(error!));
         store.Update(role, options);
@@ -249,11 +292,14 @@ public static class Endpoints
     }
 
     /// <summary>New settings of a role from the form, or null with the <paramref name="error"/> to show.</summary>
-    private static LlmProviderOptions? OptionsOf(LlmSettingsUpdate update, LlmProviderOptions current, Language language, out string? error)
+    private static LlmProviderOptions? OptionsOf(LlmSettingsUpdate update, LlmProviderOptions current, IConfiguration configuration, Language language, out string? error)
     {
         error = null;
         if (!Enum.TryParse<LlmProviderKind>(update.Kind, ignoreCase: true, out var kind) || !Enum.IsDefined(kind))
             error = language.Pick($"Type de fournisseur LLM inconnu : {update.Kind}.", $"Unknown LLM provider kind: {update.Kind}.");
+        else if (kind == LlmProviderKind.ServerTestModel)
+            // The server's own LM Studio, with whatever model it has loaded: nothing to choose.
+            update = update with { BaseUrl = ServerTestUrl(configuration), Model = "", ApiKey = "" };
         else if (kind == LlmProviderKind.ClaudeCode
                 ? string.IsNullOrWhiteSpace(update.BaseUrl)
                 : !Uri.TryCreate(update.BaseUrl, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
@@ -280,7 +326,8 @@ public static class Endpoints
         };
     }
 
-    private static Task<IResult> CheckLlmDraft(LlmSettingsUpdate update, LlmSettingsStore store, IHttpClientFactory httpClients, HttpContext context, CancellationToken ct) =>
+    private static Task<IResult> CheckLlmDraft(LlmSettingsUpdate update, LlmSettingsStore store, IHttpClientFactory httpClients, IConfiguration configuration,
+        HttpContext context, CancellationToken ct) =>
         RunAsync(context, async () =>
         {
             var (role, language) = (RoleOf(context), LanguageOf(context));
@@ -289,7 +336,7 @@ public static class Endpoints
             if (role != ModelRole.GameMaster && update.SameAsGameMaster)
                 return Results.Ok(await LlmStatus.CheckDraftAsync(gameMaster, null, gameMaster, role, httpClients, language, ct));
             var saved = store.UsesGameMaster(role) ? null : store.Get(role);
-            var options = OptionsOf(update, store.Get(role), language, out var error);
+            var options = OptionsOf(update, store.Get(role), configuration, language, out var error);
             return Results.Ok(await LlmStatus.CheckDraftAsync(options, error, saved, role, httpClients, language, ct));
         });
 

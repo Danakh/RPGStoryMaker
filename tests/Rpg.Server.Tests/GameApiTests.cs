@@ -56,6 +56,8 @@ public sealed class GameApiTests : IDisposable
             builder.UseSetting("Saves", _saves);
             builder.UseSetting("LlmSettingsFile", Path.Combine(_saves, "llm-settings.json"));
             builder.UseSetting("AdminSettingsFile", Path.Combine(_saves, "admin-settings.json"));
+            // "Server Test Model" never reaches a real LM Studio: nothing listens on port 1.
+            builder.UseSetting("ServerTestModelUrl", "http://127.0.0.1:1/v1");
             builder.ConfigureServices(services => services.Replace(ServiceDescriptor.Singleton<IGameMasterModels>(_models)));
         });
         _client = _factory.CreateClient();
@@ -525,6 +527,23 @@ public sealed class GameApiTests : IDisposable
     }
 
     [Fact]
+    public async Task ServerTestModel_OfferedOnlyWithLmStudioAndAlwaysOnTheServersMachine()
+    {
+        // No LM Studio with a loaded model: the preset is left out.
+        var presets = await _client.GetFromJsonAsync<List<LlmPresetDto>>("api/llm/presets");
+        Assert.DoesNotContain(presets!, p => p.Kind == "ServerTestModel");
+
+        // Saved anyway (an earlier choice): the URL is the server's LM Studio whatever the form sends, no model, no key.
+        var saved = await Read<LlmSettingsView>(await _client.PostAsJsonAsync("api/llm/settings",
+            new LlmSettingsUpdate("http://elsewhere.example/v1", "some-model", "key", 300, Kind: "ServerTestModel")));
+        Assert.Equal(("http://127.0.0.1:1/v1", "", false, "ServerTestModel"), (saved.BaseUrl, saved.Model, saved.HasApiKey, saved.Kind));
+
+        var gm = (await _client.GetFromJsonAsync<List<LlmRoleStatusDto>>("api/llm/status"))![0];
+        Assert.Equal((true, false), (gm.Configured, gm.Reachable));
+        Assert.Contains(gm.Steps, s => s.Contains("LM Studio"));
+    }
+
+    [Fact]
     public async Task LlmStatus_ReportsMissingSettingsAndUnreachableServers()
     {
         const string settings = "api/llm/settings";
@@ -566,6 +585,7 @@ public sealed class GameApiTests : IDisposable
         var store = factory.Services.GetRequiredService<LlmSettingsStore>();
 
         Assert.Equal("ancien", store.Get(ModelRole.GameMaster).Model);
+        Assert.Equal("http://127.0.0.1:1234/v1", store.Get(ModelRole.GameMaster).BaseUrl); // LM Studio in IPv4
         Assert.Equal("ancien", store.Get(ModelRole.Summarizer).Model);
         Assert.True(store.UsesGameMaster(ModelRole.Summarizer));
     }

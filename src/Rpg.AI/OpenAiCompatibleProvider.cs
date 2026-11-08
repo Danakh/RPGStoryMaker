@@ -26,7 +26,7 @@ public sealed class OpenAiCompatibleProvider : ILlmProvider
             throw new LlmException("L'URL du serveur LLM est obligatoire.", "The LLM server URL is required.");
         _http = httpClient;
         _options = options;
-        _baseUrl = options.BaseUrl.TrimEnd('/');
+        _baseUrl = LlmPresets.PreferIpv4(options.BaseUrl).Trim().TrimEnd('/');
     }
 
     public async Task<LlmResponse> CompleteAsync(LlmRequest request, CancellationToken cancellationToken = default)

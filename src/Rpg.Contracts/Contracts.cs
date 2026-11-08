@@ -21,7 +21,8 @@ public sealed record DiceRollResponse(
     IReadOnlyList<DiceTermDto> Terms);
 
 /// <param name="Kind">Provider kind: "OpenAiCompatible" (BaseUrl = server URL) or "ClaudeCode" (BaseUrl = command).</param>
-public sealed record LlmPresetDto(string Id, string DisplayName, string BaseUrl, bool IsLocal, bool RequiresApiKey, string Kind = "OpenAiCompatible");
+/// <param name="Model">For "Server Test Model": the model loaded in LM Studio on the server's machine.</param>
+public sealed record LlmPresetDto(string Id, string DisplayName, string BaseUrl, bool IsLocal, bool RequiresApiKey, string Kind = "OpenAiCompatible", string? Model = null);
 
 /// <summary>Settings of one model role ("?role=gm|summarizer"), as returned to the browser: the API key itself is never sent back.</summary>
 /// <param name="SameAsGameMaster">The role has no settings of its own and uses the game master's (summarizer only).</param>

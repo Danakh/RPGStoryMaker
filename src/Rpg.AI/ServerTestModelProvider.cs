@@ -1,0 +1,89 @@
+using System.Net.Http.Json;
+using System.Runtime.CompilerServices;
+using System.Text.Json.Serialization;
+using Rpg.Localization;
+
+namespace Rpg.AI;
+
+/// <summary>
+/// "Server Test Model": the model currently loaded in LM Studio on the machine running the game
+/// (<see cref="LlmProviderKind.ServerTestModel"/>). The loaded model is looked up on every call through LM Studio's REST API
+/// (<c>/api/v0/models</c>, entries in the "loaded" state), so loading another model in LM Studio is picked up at once;
+/// the chat itself goes through the OpenAI-compatible API (<see cref="OpenAiCompatibleProvider"/>).
+/// A model set in the options is used when it is among the loaded ones, else the first loaded model.
+/// </summary>
+public sealed class ServerTestModelProvider(HttpClient httpClient, LlmProviderOptions options) : ILlmProvider
+{
+    public async Task<LlmResponse> CompleteAsync(LlmRequest request, CancellationToken cancellationToken = default) =>
+        await (await ChatProviderAsync(cancellationToken)).CompleteAsync(request, cancellationToken);
+
+    public async IAsyncEnumerable<string> StreamAsync(LlmRequest request, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        var provider = await ChatProviderAsync(cancellationToken);
+        await foreach (var chunk in provider.StreamAsync(request, cancellationToken))
+            yield return chunk;
+    }
+
+    /// <summary>The loaded models; fails when none is loaded.</summary>
+    public async Task<IReadOnlyList<string>> ListModelsAsync(CancellationToken cancellationToken = default)
+    {
+        var loaded = await LoadedModelsAsync(httpClient, options.BaseUrl, cancellationToken);
+        return loaded.Count > 0 ? loaded : throw NoModelLoaded();
+    }
+
+    private async Task<ILlmProvider> ChatProviderAsync(CancellationToken cancellationToken)
+    {
+        var loaded = await ListModelsAsync(cancellationToken);
+        var model = loaded.FirstOrDefault(m => string.Equals(m, options.Model.Trim(), StringComparison.OrdinalIgnoreCase)) ?? loaded[0];
+        return new OpenAiCompatibleProvider(httpClient, options with { Kind = LlmProviderKind.OpenAiCompatible, Model = model });
+    }
+
+    private static LlmException NoModelLoaded() => new(
+        "Aucun modèle n'est chargé dans LM Studio sur la machine du serveur.",
+        "No model is loaded in LM Studio on the server's machine.", failure: LlmFailure.NotFound);
+
+    /// <summary>
+    /// Chat models loaded in the LM Studio server at <paramref name="baseUrl"/> (its OpenAI-compatible URL, ".../v1").
+    /// Errors (server down, not LM Studio) surface as <see cref="LlmException"/>s.
+    /// </summary>
+    public static async Task<IReadOnlyList<string>> LoadedModelsAsync(HttpClient httpClient, string baseUrl, CancellationToken cancellationToken = default)
+    {
+        var root = LlmPresets.PreferIpv4(baseUrl).Trim().TrimEnd('/');
+        if (root.EndsWith("/v1", StringComparison.OrdinalIgnoreCase))
+            root = root[..^3];
+        var url = $"{root}/api/v0/models";
+        try
+        {
+            using var response = await httpClient.GetAsync(url, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+                throw new LlmException(
+                    $"Le serveur {root} ne répond pas comme LM Studio ({(int)response.StatusCode}).",
+                    $"The server {root} does not answer like LM Studio ({(int)response.StatusCode}).",
+                    failure: response.StatusCode == System.Net.HttpStatusCode.NotFound ? LlmFailure.NotFound : LlmFailure.Unavailable);
+            var body = await response.Content.ReadFromJsonAsync<ModelList>(cancellationToken);
+            return body?.Data?
+                .Where(m => m.State == "loaded" && (m.Type is null or "llm" or "vlm") && !string.IsNullOrEmpty(m.Id))
+                .Select(m => m.Id!)
+                .ToList() ?? [];
+        }
+        catch (HttpRequestException ex)
+        {
+            throw new LlmException($"Impossible de joindre LM Studio ({root}) : {ex.Message}", $"Cannot reach LM Studio ({root}): {ex.Message}", ex, LlmFailure.Unreachable);
+        }
+        catch (TaskCanceledException ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new LlmException($"LM Studio ({root}) n'a pas répondu dans le délai imparti.", $"LM Studio ({root}) did not answer in time.", ex, LlmFailure.Timeout);
+        }
+        catch (System.Text.Json.JsonException ex)
+        {
+            throw new LlmException($"Le serveur {root} ne répond pas comme LM Studio.", $"The server {root} does not answer like LM Studio.", ex, LlmFailure.NotFound);
+        }
+    }
+
+    private sealed record ModelList([property: JsonPropertyName("data")] IReadOnlyList<ModelEntry>? Data);
+
+    private sealed record ModelEntry(
+        [property: JsonPropertyName("id")] string? Id,
+        [property: JsonPropertyName("type")] string? Type,
+        [property: JsonPropertyName("state")] string? State);
+}

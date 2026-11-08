@@ -61,6 +61,10 @@ public sealed class LlmSettingsStore
             _summarizer = configuration.GetSection("LlmSummarizer").Get<LlmProviderOptions>();
             _author = configuration.GetSection("LlmAuthor").Get<LlmProviderOptions>();
         }
+        // Settings saved with "localhost" for LM Studio: 127.0.0.1 (and the web form recognizes the preset).
+        _gameMaster = LlmPresets.PreferIpv4(_gameMaster);
+        _summarizer = _summarizer is null ? null : LlmPresets.PreferIpv4(_summarizer);
+        _author = _author is null ? null : LlmPresets.PreferIpv4(_author);
     }
 
     /// <summary>The game master's settings.</summary>
@@ -92,6 +96,7 @@ public sealed class LlmSettingsStore
     /// <param name="options">Null for the summarizer or the author: use the game master's settings.</param>
     public void Update(ModelRole role, LlmProviderOptions? options)
     {
+        options = options is null ? null : LlmPresets.PreferIpv4(options);
         lock (_lock)
         {
             switch (role)

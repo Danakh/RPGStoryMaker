@@ -31,11 +31,26 @@
                 <option value="">@T("— personnalisé —", "— custom —")</option>
                 @foreach (var preset in _presets)
                 {
-                    <option value="@preset.Id" selected="@(preset.BaseUrl == _baseUrl && preset.Kind == _kind)">@preset.DisplayName (@(preset.IsLocal ? T("local", "local") : T("en ligne", "online")))</option>
+                    <option value="@preset.Id" selected="@(preset.BaseUrl == _baseUrl && preset.Kind == _kind)">@PresetLabel(preset)</option>
+                }
+                @if (IsServerTest && !_presets.Any(p => p.Kind == ServerTestKind))
+                {
+                    @* Saved, but LM Studio has no model loaded right now. *@
+                    <option value="" selected>@T("Server Test Model (aucun modèle chargé)", "Server Test Model (no model loaded)")</option>
                 }
             </select>
         </div>
     }
+    @if (IsServerTest)
+    {
+        <p class="muted">@(_presets.FirstOrDefault(p => p.Kind == ServerTestKind)?.Model is { } loaded
+            ? T($"Utilise le modèle chargé dans LM Studio sur la machine du serveur (actuellement : {loaded}). Charger un autre modèle dans LM Studio suffit pour en changer.",
+                $"Uses the model loaded in LM Studio on the server's machine (currently: {loaded}). Loading another model in LM Studio is enough to switch.")
+            : T("Utilise le modèle chargé dans LM Studio sur la machine du serveur, mais aucun n’est chargé pour l’instant.",
+                "Uses the model loaded in LM Studio on the server's machine, but none is loaded right now."))</p>
+    }
+    else
+    {
     <div class="field">
         <label for="@(Role)-llm-url">@(IsClaudeCode
             ? T("Commande Claude Code (« claude » ou chemin de l’exécutable ; utilise votre connexion Claude Code)", "Claude Code command (\"claude\" or the executable's path; uses your Claude Code login)")
@@ -63,6 +78,7 @@
         <label for="@(Role)-llm-key">@T("Clé d’API", "API key") @(_hasApiKey ? T("(enregistrée, laisser vide pour la conserver)", "(saved, leave empty to keep it)") : T("(serveurs en ligne uniquement)", "(online servers only)"))</label>
         <input id="@(Role)-llm-key" type="password" @bind="_apiKey" @bind:after="OnDraftChanged" autocomplete="off" />
     </div>
+    }
     <div class="field">
         <label for="@(Role)-llm-timeout">@T("Délai max (secondes)", "Timeout (seconds)")</label>
         <input id="@(Role)-llm-timeout" type="number" min="5" max="3600" @bind="_timeoutSeconds" @bind:after="OnDraftChanged" />
@@ -109,6 +125,8 @@
     private string _baseUrl = "";
     private string _kind = "OpenAiCompatible";
     private bool IsClaudeCode => _kind == "ClaudeCode";
+    private const string ServerTestKind = "ServerTestModel";
+    private bool IsServerTest => _kind == ServerTestKind;
     private string _model = "";
     private string _apiKey = "";
     private bool _hasApiKey;
@@ -144,6 +162,10 @@
             await SaveAsync();
     }
 
+    private string PresetLabel(LlmPresetDto preset) => preset.Kind == ServerTestKind
+        ? T($"{preset.DisplayName} (LM Studio du serveur : {preset.Model})", $"{preset.DisplayName} (server's LM Studio: {preset.Model})")
+        : $"{preset.DisplayName} ({(preset.IsLocal ? T("local", "local") : T("en ligne", "online"))})";
+
     private void OnPresetChanged(ChangeEventArgs e)
     {
         if (_presets.FirstOrDefault(p => p.Id == e.Value as string) is { } preset)
@@ -151,6 +173,8 @@
             _baseUrl = preset.BaseUrl;
             _kind = preset.Kind;
             _models = [];
+            if (IsServerTest)
+                (_model, _apiKey) = ("", "");
         }
         else
         {
