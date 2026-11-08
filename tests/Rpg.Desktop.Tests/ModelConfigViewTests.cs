@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.LogicalTree;
 using Rpg.AI;
 
 namespace Rpg.Desktop.Tests;
@@ -61,5 +62,26 @@ public sealed class ModelConfigViewTests : IDisposable
         var read = form.Read();
         Assert.Equal("My GM", read.Name);
         Assert.Equal("gemma-3-12b", read.Model);
+    }
+
+    [AvaloniaFact]
+    public async Task ChangingTheType_ClearsTheModel_AndTheNameFollows()
+    {
+        var lmStudio = new FakeLmStudio("""{ "data": [ { "id": "qwen3-14b", "type": "llm", "state": "loaded" } ] }""");
+        var form = new ModelConfigView(new DesktopLanguage("fr"), new SecretProtector(_folder), () => new HttpClient(lmStudio, disposeHandler: false), ModelSettings.PlayerPresets);
+        var window = new Window { Content = form };
+        window.Show();
+        form.Load(new ModelSettings());
+        await form.LastProbe;
+        Assert.Equal("qwen3-14b", form.Read().Model);
+
+        var preset = form.GetLogicalDescendants().OfType<ComboBox>().First();
+        preset.SelectedIndex = ModelSettings.PlayerPresets.ToList().FindIndex(p => p.Id == LlmPresets.ClaudeCode.Id);
+
+        var read = form.Read();
+        Assert.Equal(LlmPresets.ClaudeCode.Id, read.Preset);
+        Assert.Equal("", read.Model);
+        Assert.Equal(LlmPresets.ClaudeCode.DisplayName, read.Name);
+        window.Close();
     }
 }

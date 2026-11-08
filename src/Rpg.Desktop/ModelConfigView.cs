@@ -160,8 +160,9 @@ public sealed class ModelConfigView : UserControl
             _url.Text = Preset.BaseUrl;
         if (_loading)
             return;
-        ShowChoices([]); // the models listed belonged to the previous type
-        FollowName();
+        // The model and the models listed belonged to the previous type (no qwen3 for Claude Code).
+        ShowChoices([]);
+        _model.Text = ""; // the name follows (FollowName) unless the player wrote their own
         Translate();
         StartProbe();
     }
