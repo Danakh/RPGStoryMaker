@@ -30,6 +30,8 @@ public sealed class App : Application
             var language = new DesktopLanguage(settings.Language is { Length: > 0 } code ? code : null);
             var icon = new WindowIcon(AssetLoader.Open(new Uri("avares://oracle-server/Assets/oracle.png")));
             var window = new MainWindow(settings, file, language) { Icon = icon };
+            // An unexpected error goes to the log and errors.log instead of closing the application (and stopping the server).
+            ErrorLog.Install("server", window.Log);
             bool minimized = args.Contains(AutoStart.MinimizedArgument);
             if (!minimized)
                 desktop.MainWindow = window;

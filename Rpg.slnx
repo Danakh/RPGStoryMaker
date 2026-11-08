@@ -19,6 +19,7 @@
     <Project Path="tests/Rpg.AI.Tests/Rpg.AI.Tests.csproj" />
     <Project Path="tests/Rpg.Bridge.Tests/Rpg.Bridge.Tests.csproj" />
     <Project Path="tests/Rpg.Core.Tests/Rpg.Core.Tests.csproj" />
+    <Project Path="tests/Rpg.Desktop.Tests/Rpg.Desktop.Tests.csproj" />
     <Project Path="tests/Rpg.Game.Tests/Rpg.Game.Tests.csproj" />
     <Project Path="tests/Rpg.Localization.Tests/Rpg.Localization.Tests.csproj" />
     <Project Path="tests/Rpg.Mcp.Tests/Rpg.Mcp.Tests.csproj" />

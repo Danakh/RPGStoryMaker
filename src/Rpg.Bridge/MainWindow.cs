@@ -62,6 +62,8 @@ public sealed class MainWindow : Window
 
     private void Render()
     {
+        // The form fields and the modules list (kept in fields) leave the previous content first.
+        ControlReuse.DetachFields(this);
         Title = T("Pont ORACLE", "ORACLE bridge");
         var root = new StackPanel { Spacing = 12, Margin = new(16) };
 

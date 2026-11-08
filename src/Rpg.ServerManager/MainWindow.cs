@@ -110,6 +110,8 @@ public sealed class MainWindow : Window
 
     private void Build()
     {
+        // The controls kept in fields (log, lists, form fields) leave the previous tabs first.
+        ControlReuse.DetachFields(this);
         Title = "ORACLE Server";
         var tabs = new TabControl();
         tabs.Items.Add(new TabItem { Header = T("Serveur", "Server"), Content = Scroll(ServerTab()) });
@@ -291,6 +293,9 @@ public sealed class MainWindow : Window
             Save();
         return published;
     }
+
+    /// <summary>Adds a line to the log shown in the Server tab (from any thread).</summary>
+    public void Log(string line) => Dispatcher.UIThread.Post(() => AppendLog(line));
 
     private void AppendLog(string line)
     {

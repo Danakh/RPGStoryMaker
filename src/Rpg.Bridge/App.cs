@@ -20,6 +20,8 @@ public sealed class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            // An unexpected error goes to errors.log instead of closing the application.
+            ErrorLog.Install("bridge");
             var client = new BridgeClient(BridgeSettings.File(), BridgeSettings.Secrets());
             var language = new DesktopLanguage(client.Settings.Language is { Length: > 0 } code ? code : null);
             client.Language = language.Current;
