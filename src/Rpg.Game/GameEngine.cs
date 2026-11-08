@@ -973,6 +973,8 @@ public sealed class GameEngine
             : null;
         GmResponse? lastParsed = null;
         string lastContent = "";
+        // Which engine checks rejected the answer, for the event log (reports).
+        var nets = new List<string>();
 
         for (int attempt = 1; attempt <= _options.MaxCorrections + 1; attempt++)
         {
@@ -987,6 +989,7 @@ public sealed class GameEngine
             lastContent = await CompleteGmAsync(request, cancellationToken);
 
             List<string> errors;
+            nets.Clear();
             if (GmResponse.TryParse(lastContent, out var parsed, out var parseError))
             {
                 if (!narrationOnly && Adventure is not null)
@@ -1001,7 +1004,9 @@ public sealed class GameEngine
                 }
                 lastParsed = parsed;
                 errors = ValidateAll(parsed.Actions);
-                errors.AddRange(parsed.Actions.Select(RepeatedReward).OfType<string>());
+                var repeated = parsed.Actions.Select(RepeatedReward).OfType<string>().ToList();
+                errors.AddRange(repeated);
+                nets.AddRange(repeated.Select(_ => GmAnswerRejected.RepeatedReward));
                 if (!narrationOnly && Adventure is not null && AdventureActions.Resolve(parsed.Scene, Adventure, Session.Adventure!).Error is { } sceneError)
                     errors.Add(sceneError[Language]);
                 if (!narrationOnly && Adventure is not null && AdventureActions.PlannedRoll(parsed.Check, Adventure, Session.Adventure!, _actions, Language).Error is { } checkError)
@@ -1021,16 +1026,25 @@ public sealed class GameEngine
                     errors.Add(Language.Pick("la narration est vide", "the narration is empty"));
                 if (attempt == 1 && errors.Count == 0 && playerInput is not null
                     && Character.MissedIntent(playerInput, DerivedActions(parsed), parsed.Remaining ?? []) is { } missed)
+                {
                     errors.Add(missed[Language]);
+                    nets.Add(GmAnswerRejected.MissedIntent);
+                }
                 if (attempt == 1 && errors.Count == 0 && playerInput is not null
                     && ContinuityChecks.Missed(playerInput, parsed, DerivedActions(parsed), Session.World, Character.CarriedItems) is { } forgotten)
+                {
                     errors.Add(forgotten[Language]);
+                    nets.Add(GmAnswerRejected.Continuity);
+                }
                 if (attempt == 1 && errors.Count == 0 && !narrationOnly && Adventure is not null
                     && !DerivedActions(parsed).Any(a => _plannedTypes.Contains(a.Type))
                     // A scene change asked along with the rolls happens once their result is narrated (PendingScene).
                     && Session.Adventure!.PendingScene is null && _pendingScene is null
                     && AdventureActions.MissedSceneChange(Adventure, Session.Adventure!, parsed, Announced(parsed)) is { } departure)
+                {
                     errors.Add(departure[Language]);
+                    nets.Add(GmAnswerRejected.MissedSceneChange);
+                }
                 if (errors.Count == 0)
                     return parsed;
             }
@@ -1040,7 +1054,7 @@ public sealed class GameEngine
                 errors = [Language.Pick("format invalide (", "invalid format (") + parseError + ")"];
             }
 
-            Log(new GmAnswerRejected(attempt, errors, lastContent));
+            Log(new GmAnswerRejected(attempt, errors, lastContent) { Nets = [.. nets] });
             Observer?.NarrationRetried();
             messages = [.. messages, LlmMessage.Assistant(lastContent), LlmMessage.User(GmPrompts.Correction(Language, errors))];
         }

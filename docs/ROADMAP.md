@@ -60,7 +60,8 @@ L'ordre suit les dépendances : d'abord un banc d'essai automatique (sans lui, c
 ### Jalon 1 — Clore la v1 (niveaux 1 à 5)
 Objectif fixé le 2026-11-06 : `willow-vale-chronicles` jouable de bout en bout avec chacune des 12 classes, par un joueur qui suit les propositions du MJ, avec Qwen3-14B comme avec Claude.
 
-- [ ] **Joueur automatique** : suit une proposition du MJ ou un « reste », confirme les jets, joue les combats en automatique, fait les choix de niveau ; rapport de partie (corrections, actions refusées, latence et taille du prompt par appel, scènes franchies, mort). Commande CLI + exécution en lot (12 classes × 1 graine)
+- [x] **Joueur automatique** : suit une proposition du MJ ou un « reste », confirme les jets, joue les combats en automatique, fait les choix de niveau ; rapport de partie (corrections, actions refusées, latence et taille du prompt par appel, scènes franchies, mort). Commande CLI + exécution en lot (12 classes × 1 graine)
+  - Fait : `Rpg.Game/AutoPlay` (`AutoPlayer`, politique `SuggestionPolicy` remplaçable par un joueur LLM, rapport Markdown + JSON réécrit à chaque tour), `rpg play auto <perso> | --characters A,B,… [--campaign …]` et `rpg play auto continue <partie>` ; reste à lancer les 12 classes avec Qwen3-14B et Claude
 - [ ] **Équilibre** : simulation des combats prévus des aventures 2 à 5 par classe (comme pour le niveau 1) ; scénario scripté par aventure (`ClassScenarioTests`)
 - [ ] **Siège de `harvest-requiem`** : trop dur seul (5 morts-vivants contre le PJ, les gardes ne combattent pas) — vagues allégées en attendant les alliés (jalon 3) ; issue de défaite écrite
 - [ ] **Potions** : la Potion de soins n'est qu'un objet de récit (voir jalon 2, à avancer ici pour elle seule)

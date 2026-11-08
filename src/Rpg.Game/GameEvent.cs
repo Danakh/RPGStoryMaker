@@ -40,7 +40,21 @@ public sealed record PlayerActed(string Text) : GameEvent;
 public sealed record GmNarrated(string Narration) : GameEvent;
 
 /// <summary>A GM answer that failed parsing or validation and was sent back for correction (or dropped).</summary>
-public sealed record GmAnswerRejected(int Attempt, IReadOnlyList<string> Errors, string Content) : GameEvent;
+public sealed record GmAnswerRejected(int Attempt, IReadOnlyList<string> Errors, string Content) : GameEvent
+{
+    /// <summary>A rejection by the engine's one-shot continuity nets (absent from older saves): what the player asked for and the
+    /// answer forgot (<see cref="Rules.IPlayerCharacter.MissedIntent"/>).</summary>
+    public const string MissedIntent = "missedIntent";
+    /// <summary>An item or companion the narration moved without its action (<see cref="GameMaster.ContinuityChecks"/>).</summary>
+    public const string Continuity = "continuity";
+    /// <summary>A departure to an adventure exit narrated while the scene stays put (<see cref="GameMaster.AdventureActions.MissedSceneChange"/>).</summary>
+    public const string MissedSceneChange = "missedSceneChange";
+    /// <summary>A reward already applied in the adventure, granted again (one per such action).</summary>
+    public const string RepeatedReward = "repeatedReward";
+
+    /// <summary>Which engine checks caused the rejection, among the constants above (for reports); empty for other errors.</summary>
+    public IReadOnlyList<string> Nets { get; init; } = [];
+}
 
 public sealed record ActionApplied(string Type, LocalizedText Note) : GameEvent
 {

@@ -55,6 +55,9 @@ public static class PlayCommands
                 return await PlayAsync(repository.Find(id), rules, repository, cli, language, script);
             }
 
+            case "auto":
+                return await AutoPlayCommands.RunAsync(context, module, rules, repository);
+
             case "delete":
             {
                 var id = cli.Positional.ElementAtOrDefault(2)
@@ -66,8 +69,8 @@ public static class PlayCommands
             }
 
             default:
-                throw new LocalizedException("Sous-commande attendue : list, adventures, worlds, campaigns, new, continue ou delete.",
-                    "Expected subcommand: list, adventures, worlds, campaigns, new, continue or delete.");
+                throw new LocalizedException("Sous-commande attendue : list, adventures, worlds, campaigns, new, continue, auto ou delete.",
+                    "Expected subcommand: list, adventures, worlds, campaigns, new, continue, auto or delete.");
         }
     }
 
@@ -157,42 +160,49 @@ public static class PlayCommands
         return 0;
     }
 
-    private static async Task<int> PlayAsync(GameSession session, IGameRules rules, GameRepository repository, CliArgs cli, Language l, ScenarioScript? script)
+    /// <summary>The models of a game and how to describe them.</summary>
+    internal sealed record GameModels(ILlmProvider Provider, ILlmProvider? Summarizer, string Label, IReadOnlyList<McpServerSpec> WorldTools);
+
+    /// <summary>
+    /// The GM's model from the LLM options (or the scripted one with --llm mock), the summary model, and the world tools offered
+    /// to a GM that can call tools (Claude Code).
+    /// </summary>
+    internal static async Task<GameModels> CreateModelsAsync(GameSession session, IGameRules rules, CliArgs cli, Language l, ScenarioScript? script)
     {
-        ILlmProvider provider;
-        ILlmProvider? summarizer = null;
-        string modelLabel;
-        IReadOnlyList<McpServerSpec> worldTools = [];
         if (string.Equals(cli.Get("llm"), "mock", StringComparison.OrdinalIgnoreCase))
         {
             if (script is null)
                 throw new LocalizedException("--llm mock nécessite --script <scénario.json>.", "--llm mock requires --script <scenario.json>.");
-            provider = script.CreateProvider();
-            modelLabel = "mock";
+            return new GameModels(script.CreateProvider(), null, "mock", []);
         }
-        else
+        var (provider, options) = await LlmCommands.CreateChatProviderAsync(cli);
+        var modelLabel = $"{options.Model} @ {options.BaseUrl}";
+        var summarizer = LlmCommands.CreateSummaryProvider(cli, options);
+        IReadOnlyList<McpServerSpec> worldTools = [];
+        // A GM that can call tools (Claude Code) gets the read-only lookups over this game's world.
+        if (options.Kind == LlmProviderKind.ClaudeCode && !cli.HasFlag("no-world-tools"))
         {
-            var (chatProvider, options) = await LlmCommands.CreateChatProviderAsync(cli);
-            provider = chatProvider;
-            modelLabel = $"{options.Model} @ {options.BaseUrl}";
-            summarizer = LlmCommands.CreateSummaryProvider(cli, options);
-            // A GM that can call tools (Claude Code) gets the read-only lookups over this game's world.
-            if (options.Kind == LlmProviderKind.ClaudeCode && !cli.HasFlag("no-world-tools"))
-            {
-                worldTools = [McpCommands.WorldServer(session.Id, rules.SystemId, cli)];
-                modelLabel += l.Pick(", outils du monde", ", world tools");
-            }
-            if (summarizer is not null)
-                modelLabel += l.Pick($", résumés : {cli.Get("summary-model")}", $", summaries: {cli.Get("summary-model")}");
+            worldTools = [McpCommands.WorldServer(session.Id, rules.SystemId, cli)];
+            modelLabel += l.Pick(", outils du monde", ", world tools");
         }
+        if (summarizer is not null)
+            modelLabel += l.Pick($", résumés : {cli.Get("summary-model")}", $", summaries: {cli.Get("summary-model")}");
+        return new GameModels(provider, summarizer, modelLabel, worldTools);
+    }
 
-        var engineOptions = new GameEngineOptions
-        {
-            NarrateEncounterHighlights = !cli.HasFlag("no-highlights"),
-            SuggestActions = !cli.HasFlag("no-suggestions"),
-            CheckSceneRewards = script is null && cli.HasFlag("check-rewards"),
-            WorldTools = worldTools,
-        };
+    /// <summary>The engine options set by the command line (--no-highlights, --no-suggestions, --check-rewards).</summary>
+    internal static GameEngineOptions EngineOptions(CliArgs cli, ScenarioScript? script, IReadOnlyList<McpServerSpec> worldTools) => new()
+    {
+        NarrateEncounterHighlights = !cli.HasFlag("no-highlights"),
+        SuggestActions = !cli.HasFlag("no-suggestions"),
+        CheckSceneRewards = script is null && cli.HasFlag("check-rewards"),
+        WorldTools = worldTools,
+    };
+
+    private static async Task<int> PlayAsync(GameSession session, IGameRules rules, GameRepository repository, CliArgs cli, Language l, ScenarioScript? script)
+    {
+        var (provider, summarizer, modelLabel, worldTools) = await CreateModelsAsync(session, rules, cli, l, script);
+        var engineOptions = EngineOptions(cli, script, worldTools);
         var engine = new GameEngine(session, rules, provider, summarizer, engineOptions);
         var playerInputs = script is null ? null : new Queue<string>(script.Player);
 
@@ -385,7 +395,7 @@ public static class PlayCommands
     }
 
     /// <summary>Prints a turn's outputs, the character's pending choices, then what the player may pick by number.</summary>
-    private static void Print(TurnOutcome outcome, Language l)
+    internal static void Print(TurnOutcome outcome, Language l)
     {
         foreach (var output in outcome.Outputs)
         {
@@ -466,7 +476,7 @@ public static class PlayCommands
     private static bool IsQuit(string input) => TextKeys.Normalize(input) is "quitter" or "quit" or "q" or "exit";
 
     /// <summary>Wraps long paragraphs to the console width for readability.</summary>
-    private static string Wrap(string text)
+    internal static string Wrap(string text)
     {
         int width = Console.IsOutputRedirected ? 100 : Math.Clamp(Console.WindowWidth - 1, 40, 120);
         var lines = new List<string>();

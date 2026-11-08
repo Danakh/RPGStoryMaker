@@ -32,6 +32,8 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
 
     public bool IsDead => Sheet.Dead;
 
+    public int? Level => Sheet.Level;
+
     public JsonElement Save() => JsonSerializer.SerializeToElement(Sheet, CharacterSheetJson.Options);
 
     /// <summary>Called by an encounter while it goes on (<paramref name="fight"/>) and when it ends (null).</summary>

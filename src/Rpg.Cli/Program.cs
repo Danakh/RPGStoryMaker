@@ -28,6 +28,12 @@ const string GenericUsageFr = """
       rpg play adventures | worlds | campaigns  Aventures, mondes et campagnes (du système et les vôtres)
       rpg play continue <partie> [options LLM]   Reprend une partie
       rpg play list | delete <partie>
+      rpg play auto <personnage> | --characters A,B,C [--campaign <id> | --adventure <id>] [--seed N] [--max-inputs N] [--max-failures N] [--vary] [--report <chemin>] [options LLM]
+      rpg play auto continue <partie>
+          Joueur automatique : suit les restes puis les propositions du MJ, confirme les jets, joue les combats en automatique,
+          fait les choix de niveau ; rapport Markdown + JSON (appels au modèle, rejets, actions refusées, progression, transcription)
+          dans <sauvegardes>/<système>/games/reports ; --characters : une partie par personnage (même graine) + tableau récapitulatif ;
+          --vary : propositions et choix tirés de la graine (sinon les premiers)
           Sans modèle : --llm mock --script <scénario.json> (réponses du MJ et actions du joueur préenregistrées)
           --no-highlights : en combat, le MJ ne raconte que l’issue (pas les coups décisifs ; moins d’appels au modèle)
           --no-suggestions : le MJ ne propose pas d’actions (réponses plus courtes) ; sinon « 1 », « 2 »… envoie une proposition
@@ -63,6 +69,12 @@ const string GenericUsageEn = """
       rpg play adventures | worlds | campaigns  Adventures, worlds and campaigns (the system's and yours)
       rpg play continue <game> [LLM options]     Resume a game
       rpg play list | delete <game>
+      rpg play auto <character> | --characters A,B,C [--campaign <id> | --adventure <id>] [--seed N] [--max-inputs N] [--max-failures N] [--vary] [--report <path>] [LLM options]
+      rpg play auto continue <game>
+          Automatic player: follows what the GM left for later then its suggestions, confirms rolls, plays fights automatically,
+          makes level choices; Markdown + JSON report (model calls, rejections, refused actions, progress, transcript)
+          in <saves>/<system>/games/reports; --characters: one game per character (same seed) + summary table;
+          --vary: suggestions and choices drawn from the seed (otherwise the first ones)
           Without a model: --llm mock --script <scenario.json> (recorded GM answers and player inputs)
           --no-highlights: in fights, the GM only narrates the outcome (no decisive blows; fewer model calls)
           --no-suggestions: the GM suggests no actions (shorter answers); otherwise "1", "2"… sends a proposal

@@ -125,6 +125,9 @@ public interface IPlayerCharacter
     /// <summary>The character died: the game is over (<see cref="GameEngine.IsOver"/>).</summary>
     bool IsDead => false;
 
+    /// <summary>The character's level, in systems that have levels (reports of automatic games); null by default.</summary>
+    int? Level => null;
+
     /// <summary>Serialized state, stored in the game save.</summary>
     JsonElement Save();
 
@@ -247,6 +250,12 @@ public interface IEncounter
 
     /// <summary>Runs a player command. Returns false when the command only asked for help; throws <see cref="LocalizedException"/> when it is invalid.</summary>
     bool Act(string command);
+
+    /// <summary>
+    /// The command (for <see cref="Act"/>) that has the rule system play the character's current turn by itself (an automatic
+    /// player, a "play this turn for me" button); null when the system cannot.
+    /// </summary>
+    string? AutoCommand => null;
 
     /// <summary>For the GM once the encounter is over: outcome, state of the participants, consequences.</summary>
     LocalizedText Report { get; }

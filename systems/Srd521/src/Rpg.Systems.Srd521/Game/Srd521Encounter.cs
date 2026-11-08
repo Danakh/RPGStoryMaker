@@ -101,6 +101,9 @@ public sealed class Srd521Encounter : IEncounter
 
     public LocalizedText Help => FightCommands.Help;
 
+    /// <summary>"auto": <see cref="Combat.CombatTactics.PlayPlayerTurn"/> (the "Automatic turn" button).</summary>
+    public string? AutoCommand => "auto";
+
     /// <summary>Participants in initiative order and, on the player's turn, buttons sending the text commands of <see cref="FightCommands"/>.</summary>
     public EncounterView View
     {
