@@ -111,7 +111,7 @@
             "en": "Persuasion, DC 13"
           },
           "success": {
-            "fr": "Roderic donne la liste des disparus, une lettre pour les villageois de Pontvase et une potion de soins",
+            "fr": "Roderic donne la liste des disparus, une lettre pour les villageois de Pontvase et une potion de guérison",
             "en": "Roderic gives the list of the missing, a letter for the villagers of Mudbridge and a Potion of Healing"
           },
           "failure": {
@@ -157,10 +157,10 @@
       "encounters": [],
       "items": [
         { "id": "roderic-letter", "name": { "fr": "Lettre de Roderic", "en": "Roderic's Letter" }, "holder": "captain-roderic" },
-        { "id": "roderic-potion", "name": { "fr": "Potion de soins", "en": "Potion of Healing" }, "holder": "captain-roderic" }
+        { "id": "roderic-potion", "name": { "fr": "Potion de guérison", "en": "Potion of Healing" }, "holder": "captain-roderic" }
       ],
       "rewards": {
-        "fr": "100 PX si le personnage accepte la quête. Potion de soins et lettre de Roderic selon le test.",
+        "fr": "100 PX si le personnage accepte la quête. Potion de guérison et lettre de Roderic selon le test.",
         "en": "100 XP if the character accepts the quest. Potion of Healing and Roderic's letter depending on the check."
       },
       "exits": [
@@ -699,10 +699,10 @@
         { "id": "drowned-chalice", "name": { "fr": "Calice d'argent", "en": "Silver Chalice" }, "spot": { "fr": "sous sa robe", "en": "under his robe" }, "holder": "orvald" },
         { "id": "archivist-sealed-letter", "name": { "fr": "Lettre scellée de l'Archiviste", "en": "The Archivist's Sealed Letter" }, "spot": { "fr": "dans sa robe", "en": "inside his robe" }, "holder": "orvald" },
         { "id": "orvald-accounts", "name": { "fr": "Livre de comptes d'Orvald", "en": "Orvald's Account Book" }, "holder": "orvald" },
-        { "id": "cult-potion", "name": { "fr": "Potion de soins", "en": "Potion of Healing" }, "spot": { "fr": "dans les coffres de la secte", "en": "in the cult's chests" } }
+        { "id": "cult-potion", "name": { "fr": "Potion de guérison", "en": "Potion of Healing" }, "spot": { "fr": "dans les coffres de la secte", "en": "in the cult's chests" } }
       ],
       "rewards": {
-        "fr": "Rite stoppé et captifs libérés : 400 PX (award_xp). Orvald convaincu sans combat : 325 PX (award_xp) ; un combat gagné donne déjà ses PX. Orvald vaincu ou convaincu rend le calice d'argent. Les coffres de la secte contiennent 40 po et une potion de soins.",
+        "fr": "Rite stoppé et captifs libérés : 400 PX (award_xp). Orvald convaincu sans combat : 325 PX (award_xp) ; un combat gagné donne déjà ses PX. Orvald vaincu ou convaincu rend le calice d'argent. Les coffres de la secte contiennent 40 po et une potion de guérison.",
         "en": "Rite stopped and captives freed: 400 XP (award_xp). Orvald convinced without a fight: 325 XP (award_xp); a fight won already gives its XP. Orvald, defeated or convinced, gives back the silver chalice. The cult's chests hold 40 GP and a Potion of Healing."
       },
       "exits": [

@@ -21,6 +21,7 @@ internal static class Srd521Authoring
         var abilities = string.Join(", ", AbilityScores.All.Select(a => RulesText.Name(a)[l]));
         var alone = string.Join(", ", AbilityScores.All.Select(a => Srd521GameRules.AbilityAloneLabel(a)[l]));
         var conditions = string.Join(", ", Enum.GetValues<Condition>().Select(c => RulesText.Name(c)[l]));
+        var consumables = string.Join(", ", catalog.Items.Values.OfType<GearDefinition>().Where(g => g.Use is not null && g.Id != "goodberry").Select(g => g.Name[l]));
         var budgets = string.Join(l.Pick(" ; ", "; "), Enumerable.Range(1, 5).Select(level =>
         {
             var (low, moderate, high) = ChallengeRatings.BudgetPerCharacter[level - 1];
@@ -37,6 +38,7 @@ internal static class Srd521Authoring
               jet de sauvegarde : {"{"} "type": "request_save", "ability": "<caractéristique>", "dc": 5 à 30, "against": "aucun" ou un état, "mode": "normal" {"}"}
               Compétences : {skills}. Caractéristique seule : {alone}. Caractéristiques : {abilities}. États : {conditions}.
               DD : très facile 5, facile 10, moyen 15, difficile 20, très difficile 25, presque impossible 30 (au niveau 1, reste entre 10 et 15).
+            - Objets à effet : nomme-les exactement ainsi pour que le moteur applique leurs règles (le joueur les boit ou les lance) : {consumables}.
             - Récompenses : PX (seuils cumulés : 300 PX pour le niveau 2, 900 le 3, 2 700 le 4, 6 500 le 5) ; une aventure fait gagner un niveau à un personnage seul : combats + award_xp pour chaque objectif atteint, aussi sans combattre (un combat évité rapporte autant que gagné), et une bonne part à la conclusion. Monnaie en po, pa, pc ; objets de l'équipement du SRD ou objets propres à l'histoire.
             """,
             $"""
@@ -49,6 +51,7 @@ internal static class Srd521Authoring
               saving throw: {"{"} "type": "request_save", "ability": "<ability>", "dc": 5 to 30, "against": "none" or a condition, "mode": "normal" {"}"}
               Skills: {skills}. Ability alone: {alone}. Abilities: {abilities}. Conditions: {conditions}.
               DC: very easy 5, easy 10, medium 15, hard 20, very hard 25, nearly impossible 30 (at level 1, stay between 10 and 15).
+            - Items with an effect: name them exactly so for the engine to apply their rules (the player drinks or throws them): {consumables}.
             - Rewards: XP (cumulative thresholds: 300 XP for level 2, 900 for 3, 2,700 for 4, 6,500 for 5); an adventure makes a lone character gain one level: fights + award_xp for each goal reached, also without fighting (a fight avoided is worth as much as one won), and a good share at the conclusion. Coins in GP, SP, CP; SRD equipment or story items.
             """);
     });

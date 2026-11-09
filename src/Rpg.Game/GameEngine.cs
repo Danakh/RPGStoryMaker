@@ -352,7 +352,7 @@ public sealed class GameEngine
         if (Encounter is not null)
             throw new LocalizedException("Pendant une rencontre, les commandes passent par la rencontre.", "During an encounter, commands go through the encounter.");
         command = command.Trim();
-        var note = Character.Command(command);
+        var note = Character.Command(command, _random);
         Sync();
         Log(new CharacterCommanded(command, note));
         var outputs = new TurnOutputs(Observer);

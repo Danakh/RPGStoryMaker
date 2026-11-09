@@ -460,8 +460,8 @@ public static class PlayCommands
                 break;
             default:
                 Console.WriteLine(l.Pick(
-                    "/fiche : fiche du personnage ; /monde : lieux, PNJ, quêtes et faits ; /équiper <objet>, /déséquiper <objet> : armes en main, armure, bouclier, objets portés (hors combat ; en combat : dégainer <arme>) ; choix : choix en attente du personnage (nouveau niveau) ; /quitter : sauvegarder et quitter. Tout autre texte est une action ou une réplique de votre personnage.",
-                    "/sheet: character sheet; /world: places, NPCs, quests and facts; /equip <item>, /unequip <item>: weapons in hand, armor, shield, worn items (out of fights; in a fight: draw <weapon>); choices: the character's pending choices (new level); /quit: save and quit. Any other text is an action or a line of your character."));
+                    "/fiche : fiche du personnage ; /monde : lieux, PNJ, quêtes et faits ; /équiper <objet>, /déséquiper <objet> : armes en main, armure, bouclier, objets portés (hors combat ; en combat : dégainer <arme>) ; /utiliser <objet> : boire une potion, un antidote, enduire son arme de poison (en combat : boire <potion>, jeter <fiole> <adversaire>) ; choix : choix en attente du personnage (nouveau niveau) ; /quitter : sauvegarder et quitter. Tout autre texte est une action ou une réplique de votre personnage.",
+                    "/sheet: character sheet; /world: places, NPCs, quests and facts; /equip <item>, /unequip <item>: weapons in hand, armor, shield, worn items (out of fights; in a fight: draw <weapon>); /use <item>: drink a potion, Antitoxin, coat your weapon with poison (in a fight: drink <potion>, throw <flask> <enemy>); choices: the character's pending choices (new level); /quit: save and quit. Any other text is an action or a line of your character."));
                 break;
         }
         Console.WriteLine();

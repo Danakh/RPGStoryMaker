@@ -76,6 +76,15 @@ public sealed record CharacterSheet
     /// <summary>Spell slot level of the active spells cast with a higher-level slot (Aid, Spiritual Weapon, Spirit Guardians…), by id.</summary>
     public IReadOnlyDictionary<string, int> ActiveSpellSlots { get; init; } = new Dictionary<string, int>();
 
+    /// <summary>
+    /// Lasting effects of consumables used by the character, by item id: "antitoxin" (1 hour: ended by a rest),
+    /// "basic-poison" (the weapon coated: ended by its hit, the end of a fight or a rest). See <see cref="Consumables"/>.
+    /// </summary>
+    public IReadOnlyList<string> ItemEffects { get; init; } = [];
+
+    /// <summary>Uses already spent of the carried item with several uses (a Healer's Kit: 3 of 10), by item id.</summary>
+    public IReadOnlyDictionary<string, int> ItemUsesSpent { get; init; } = new Dictionary<string, int>();
+
     public IReadOnlyList<Condition> ActiveConditions { get; init; } = [];
     public int ExhaustionLevel { get; init; }
 

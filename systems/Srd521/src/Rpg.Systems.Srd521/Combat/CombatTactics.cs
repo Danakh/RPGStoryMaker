@@ -46,6 +46,16 @@ public static class CombatTactics
         LightExtraAttackAndEnd(fight);
     }
 
+    private static Definitions.GearDefinition? HealingPotion(Fight fight)
+    {
+        int missing = fight.Player.MaxHitPoints - fight.Player.HitPoints;
+        var potions = fight.CarriedConsumables.Select(c => c.Item)
+            .Where(i => i.Use is Definitions.HealItemUse && fight.CanUseItem(i.Id) is null)
+            .Select(i => (Item: i, Average: AttackOption.Average(Rpg.Core.Dice.DiceExpression.Parse(((Definitions.HealItemUse)i.Use!).Dice))))
+            .OrderBy(p => p.Average).ToList();
+        return potions.LastOrDefault(p => p.Average <= missing).Item ?? potions.FirstOrDefault().Item;
+    }
+
     private static void AttackAsBestAsPossible(Fight fight)
     {
         var pc = fight.Player;
@@ -66,6 +76,10 @@ public static class CombatTactics
             fight.SecondWind();
         if (pc.Bloodied && fight.CanLayOnHands() is null)
             fight.LayOnHands();
+        // A healing potion (Bonus Action) with a third of the Hit Points or less: the strongest one that heals no more
+        // than what is missing, else the weakest.
+        if (pc.HitPoints <= pc.MaxHitPoints / 3 && !pc.BonusActionUsed && HealingPotion(fight) is { } potion)
+            fight.UseItem(potion.Id);
         if (fight.CanSacredWeapon() is null && fight.Enemies.Any(e => !e.Dead && e.Range == CombatRange.Melee))
             fight.SacredWeapon();
         // Healing Word (Bonus Action) when Bloodied, else Mass Healing Word.

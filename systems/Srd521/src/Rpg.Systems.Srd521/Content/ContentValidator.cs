@@ -112,6 +112,25 @@ public static class ContentValidator
                     foreach (var content in pack.Contents)
                         CheckItem(content.ItemId, $"Pack {pack.Id}");
                     break;
+                case GearDefinition { Use: { } use } gear:
+                    if (use.Uses < 1)
+                        errors.Add($"Gear {gear.Id}: uses must be at least 1.");
+                    if (gear.Hands > 0)
+                        errors.Add($"Gear {gear.Id}: a consumable is not held gear.");
+                    var dice = use switch
+                    {
+                        HealItemUse heal => heal.Dice,
+                        WeaponPoisonItemUse poison => poison.Dice,
+                        ThrownItemUse thrown => thrown.Damage,
+                        _ => null,
+                    };
+                    if (dice is not null && !DiceExpression.TryParse(dice, out _))
+                        errors.Add($"Gear {gear.Id}: invalid dice \"{dice}\".");
+                    if (use is ThrownItemUse t && (t.Damage is null) != (t.DamageType is null))
+                        errors.Add($"Gear {gear.Id}: thrown damage and damage type go together.");
+                    if (use is ThrownItemUse { Damage: null, Burning: false, Oil: false })
+                        errors.Add($"Gear {gear.Id}: a thrown item without effect.");
+                    break;
             }
         }
 

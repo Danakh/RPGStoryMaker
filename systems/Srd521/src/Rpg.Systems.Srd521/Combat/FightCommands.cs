@@ -211,6 +211,28 @@ public static class FightCommands
             case "auto":
                 CombatTactics.PlayPlayerTurn(fight);
                 return true;
+            case "boire" or "bois" or "drink" or "manger" or "mange" or "eat" or "utiliser" or "utilise" or "use" or "enduire" or "coat"
+                or "jeter" or "jette" or "throw":
+            {
+                // "boire potion", "use potion-of-healing", "enduire" (the Basic Poison carried), "jeter acide 2", "throw acid 2".
+                var (item, enemy) = ItemAndEnemy(rest);
+                if (item.Length == 0 && command is "enduire" or "coat")
+                    item = fight.CarriedConsumables.Select(c => c.Item).FirstOrDefault(i => i.Use is Definitions.WeaponPoisonItemUse)?.Id ?? "";
+                if (item.Length == 0)
+                    throw new LocalizedException("Précisez l’objet.", "Specify the item.");
+                if (fight.FindConsumable(item) is { Use: Definitions.ThrownItemUse } thrown)
+                    fight.ThrowItem(thrown.Id, enemy is null ? null : Target(fight, enemy).Id);
+                else if (command is "jeter" or "jette" or "throw")
+                    throw new LocalizedException($"« {item} » n’est pas un objet à lancer que vous portez (acide, feu grégeois, eau bénite, huile).",
+                        $"\"{item}\" is not a throwable item you carry (acid, alchemist’s fire, holy water, oil).");
+                else
+                    fight.UseItem(item);
+                return true;
+            }
+            case "lancer" or "lance" when ItemAndEnemy(rest) is var (thrownName, thrownAt) && fight.FindConsumable(thrownName) is { Use: Definitions.ThrownItemUse } flask:
+                // "lancer fiole d'acide 2": a flask, not a spell.
+                fight.ThrowItem(flask.Id, thrownAt is null ? null : Target(fight, thrownAt).Id);
+                return true;
             case "sort" or "lancer" or "lance" or "cast" or "spell":
             {
                 // "sort trait de feu 2": the spell's name, then the enemy's number if the spell targets one;
@@ -308,6 +330,8 @@ public static class FightCommands
             lines.Add(l.Pick($"Armes rangées (mains libres : {fight.FreeHands}, manipulations : {fight.ManipulationsLeft}) : ",
                     $"Weapons put away (free hands: {fight.FreeHands}, manipulations: {fight.ManipulationsLeft}): ")
                 + string.Join(", ", fight.WeaponsToDraw.Select(w => w.Name[l])));
+        if (fight.CarriedConsumables.Count > 0)
+            lines.Add(l.Pick("Consommables : ", "Consumables: ") + string.Join(", ", fight.CarriedConsumables.Select(c => c.Item.Name[l] + (c.Quantity > 1 ? $" ×{c.Quantity}" : ""))));
         var spells = fight.CombatSpells();
         if (spells.Count > 0)
         {
@@ -334,6 +358,8 @@ public static class FightCommands
           recule                          (r)  s’éloigner de tous d’un cran ; fuite si tous sont loin
           fuir                                 Pointe et courir loin de tous (fin du tour) ; pas après une attaque
           sort <nom> [adversaire] [niveau N]   lancer un sort (ex. sort trait de feu 2, sort soins niveau 2)
+          boire <potion>, enduire              action Bonus : potion de guérison, antidote ; poison standard sur l’arme
+          jeter <objet> <adversaire>           à la place d’une attaque : acide, feu grégeois, eau bénite, huile (main libre)
           pointe (p), désengagement (d), esquive (e), second souffle (s), fougue
           pointe bonus, désengagement bonus : par une action Bonus (Ruse)
           étincelle <adversaire> | étincelle soins, renvoi : Conduit divin (Étincelle divine, Renvoi des morts-vivants)
@@ -363,6 +389,8 @@ public static class FightCommands
           retreat                         (r)  move one band away from everyone; escape when all are far
           flee                                 Dash and run away from everyone (ends the turn); not after an attack
           cast <name> [enemy] [level N]        cast a spell (e.g. cast fire bolt 2, cast cure wounds level 2)
+          drink <potion>, coat                 Bonus Action: Potion of Healing, Antitoxin; Basic Poison on the weapon
+          throw <item> <enemy>                 in place of one attack: acid, alchemist’s fire, holy water, oil (free hand)
           dash (p), disengage (d), dodge (e), second wind (s), action surge
           dash bonus, disengage bonus: as a Bonus Action (Cunning Action)
           spark <enemy> | spark heal, turn undead: Channel Divinity (Divine Spark, Turn Undead)
@@ -379,6 +407,10 @@ public static class FightCommands
           cast divine smite [level N]: readies the smite, cast on the next melee hit
           end (f): end the turn; auto: play this turn automatically
         """);
+
+    /// <summary>"acide 2" → ("acide", "2"): the item's words, then the enemy's number if the last word is one.</summary>
+    private static (string Item, string? Enemy) ItemAndEnemy(string[] rest) =>
+        rest.Length > 1 && int.TryParse(rest[^1], out _) ? (string.Join(' ', rest[..^1]), rest[^1]) : (string.Join(' ', rest), null);
 
     private static Combatant Target(Fight fight, string? text)
     {

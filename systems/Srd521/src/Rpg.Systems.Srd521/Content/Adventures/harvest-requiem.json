@@ -174,10 +174,10 @@
       "encounters": [],
       "items": [
         { "id": "holy-water", "name": { "fr": "Eau bénite", "en": "Holy Water" }, "holder": "sister-ysolde" },
-        { "id": "tocsin-potion", "name": { "fr": "Potion de soins", "en": "Potion of Healing" }, "holder": "sister-ysolde" }
+        { "id": "tocsin-potion", "name": { "fr": "Potion de guérison", "en": "Potion of Healing" }, "holder": "sister-ysolde" }
       ],
       "rewards": {
-        "fr": "Ysolde remet la fiole d'eau bénite et la potion de soins qu'elle porte.",
+        "fr": "Ysolde remet la fiole d'eau bénite et la potion de guérison qu'elle porte.",
         "en": "Ysolde hands over the flask of holy water and the Potion of Healing she carries."
       },
       "exits": [

@@ -18,7 +18,21 @@ namespace Rpg.Systems.Srd521.Game;
 /// <summary>An SRD 5.2.1 character in a game: resolves the GM's system actions against its <see cref="CharacterSheet"/>.</summary>
 public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog catalog) : IPlayerCharacter
 {
-    public CharacterSheet Sheet { get; private set; } = Equipment.Upgrade(sheet, catalog);
+    public CharacterSheet Sheet { get; private set; } = AdoptCatalogItems(Equipment.Upgrade(sheet, catalog), catalog);
+
+    /// <summary>
+    /// Story items that are catalog items under another name (a "Potion de soins" given before potions were in the catalog)
+    /// become catalog items, with their rules.
+    /// </summary>
+    private static CharacterSheet AdoptCatalogItems(CharacterSheet sheet, RulesCatalog catalog)
+    {
+        var adopted = sheet.StoryItems.Select(i => (Story: i, Item: Consumables.FindInCatalog(catalog, i.Name))).Where(p => p.Item is not null && !p.Story.Equipped).ToList();
+        if (adopted.Count == 0)
+            return sheet;
+        foreach (var (story, item) in adopted)
+            sheet = sheet with { Inventory = Add(sheet.Inventory, item!.Id, story.Quantity) };
+        return sheet with { StoryItems = sheet.StoryItems.Except(adopted.Select(p => p.Story)).ToList() };
+    }
 
     public string Name => Sheet.Name;
 
@@ -48,7 +62,9 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
 
     private bool InFight => _fight is not null;
 
-    public LocalizedText Command(string command)
+    public LocalizedText Command(string command) => Command(command, null);
+
+    public LocalizedText Command(string command, IRandomSource? random)
     {
         var words = command.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var item = words.ElementAtOrDefault(1) ?? "";
@@ -61,9 +77,11 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             "poser" or "lacher" or "drop" when item.Length > 0 => Equipment.Drop(Sheet, catalog, item),
             "ramasser" or "pickup" when item.Length > 0 => Equipment.PickUp(Sheet, catalog, item, inHand: true),
             "eteindre" or "putout" when item.Length > 0 => PutOut(item),
+            "utiliser" or "utilise" or "use" or "boire" or "bois" or "drink" or "manger" or "mange" or "eat" or "enduire" or "coat" when item.Length > 0 =>
+                UseFromSheet(item, random),
             _ => throw new LocalizedException(LocalizedText.Create(l => l.Pick(
-                $"Commande inconnue : « {command} » (équiper <objet>, déséquiper <objet>, poser <objet>, ramasser <objet>, éteindre <objet>).",
-                $"Unknown command: \"{command}\" (equip <item>, unequip <item>, drop <item>, pickup <item>, putout <item>)."))),
+                $"Commande inconnue : « {command} » (équiper <objet>, déséquiper <objet>, poser <objet>, ramasser <objet>, éteindre <objet>, utiliser <objet>).",
+                $"Unknown command: \"{command}\" (equip <item>, unequip <item>, drop <item>, pickup <item>, putout <item>, use <item>)."))),
         };
         Sheet = result.Sheet;
         Perceive(_surroundings); // what was set down lies here
@@ -116,6 +134,8 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             if (Sheet.ExhaustionLevel > 0)
                 conditions.Add($"{RulesText.Exhaustion[l]} {Sheet.ExhaustionLevel}");
             sb.AppendLine(l.Pick("États : ", "Conditions: ") + (conditions.Count == 0 ? l.Pick("aucun", "none") : string.Join(", ", conditions)));
+            if (ItemEffectsText(l) is { } itemEffects)
+                sb.AppendLine(itemEffects);
 
             var worn = Sheet.Inventory.Where(e => e.Equipped).Select(e => ItemLabel(e, l))
                 .Concat(Sheet.StoryItems.Where(i => i.Equipped).Select(i => Quantity(i.Name, i.Quantity))).ToList();
@@ -210,8 +230,10 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         var equipment = Sheet.Inventory.OrderByDescending(e => e.Equipped).Select(e =>
             {
                 var item = catalog.Items.GetValueOrDefault(e.ItemId);
-                return new SheetEntry(item?.Name ?? Text(e.ItemId), ItemState(e.Quantity, e.Equipped, item is WeaponDefinition || Equipment.IsHeldGear(item),
-                    Vision.IsLightSource(item)))
+                var state = ItemState(e.Quantity, e.Equipped, item is WeaponDefinition || Equipment.IsHeldGear(item), Vision.IsLightSource(item));
+                if (item is GearDefinition gear && Consumables.UsesLeft(Sheet, gear) is { } left)
+                    state = LocalizedText.Create(l => string.Join(" — ", new[] { state[l], l.Pick($"{left}/{gear.Use!.Uses} utilisations", $"{left}/{gear.Use!.Uses} uses") }.Where(s => s.Length > 0)));
+                return new SheetEntry(item?.Name ?? Text(e.ItemId), state, item is GearDefinition { Use: not null } consumable ? Consumables.Summary(consumable) : null)
                 {
                     Commands = item is null ? [] : ItemCommands(item, e.Equipped),
                 };
@@ -228,6 +250,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         var conditions = Sheet.ActiveConditions.Select(c => new SheetEntry(RulesText.Name(c), LocalizedText.Empty)).ToList();
         if (Sheet.ExhaustionLevel > 0)
             conditions.Add(new SheetEntry(RulesText.Exhaustion, Text(Sheet.ExhaustionLevel.ToString())));
+        conditions.AddRange(Sheet.ItemEffects.Select(effect => new SheetEntry(ItemEffectName(effect), LocalizedText.Empty)));
         if (conditions.Count > 0)
             sections.Add(new(T("États", "Conditions"), conditions));
         sections.Add(new(T("Caractéristiques", "Abilities"), abilities));
@@ -269,6 +292,8 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
     /// </summary>
     private IReadOnlyList<SheetCommand> ItemCommands(ItemDefinition item, bool equipped)
     {
+        if (item is GearDefinition { Use: not null } consumable)
+            return ConsumableCommands(consumable);
         if (!Equipment.IsEquippable(item))
             return [];
         if (Vision.IsLightSource(item))
@@ -409,6 +434,9 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             case LightSource:
                 return ValidateLightSource(action);
 
+            case UseItem:
+                return ValidateUseItem(action, out _);
+
             default:
                 throw new ArgumentException($"Not an SRD 5.2.1 action: {action.Type}.", nameof(action));
         }
@@ -504,6 +532,9 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             case LightSource:
                 return ApplyLightSource(action);
 
+            case UseItem:
+                return ApplyUseItem(action);
+
             case Rest:
             {
                 var stats = Stats();
@@ -594,6 +625,8 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                 $"the player sleeps: a night's sleep is a Long Rest (rest \"night's sleep (long rest)\"), not a Short Rest. If they only take a short break, send your answer again unchanged."));
         if (MissedLight(words, actions) is { } light)
             return light;
+        if (MissedConsumable(words, actions, remaining) is { } consumable)
+            return consumable;
         if (!words.Any(CastingWords.Contains) || actions.Any(a => a.Type == StartCombat))
             return null;
         var cast = actions.Where(a => a.Type == CastSpell).Select(a => Spellcasting.Find(catalog, a.GetString("spell"))).OfType<SpellDefinition>().ToHashSet();
@@ -767,11 +800,14 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
 
     public GmRollResolution Roll(GmAction action, IRandomSource random)
     {
-        if (action.Type is not (RequestCheck or RequestSave or Rest or CastSpell) || Validate(action) is not null)
+        if (action.Type is not (RequestCheck or RequestSave or Rest or CastSpell or UseItem) || Validate(action) is not null)
             throw new ArgumentException($"Not a valid roll request: {action.Arguments.GetRawText()}.", nameof(action));
 
         if (action.Type == CastSpell)
             return CastWithRoll(action, random);
+
+        if (action.Type == UseItem)
+            return UseItemWithRoll(action, random);
 
         if (action.Type == Rest)
         {
@@ -792,6 +828,8 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         }
         if (action.Type == RequestSave && Sheet.ActiveSpells.Contains("bless"))
             setup.AddModifier(new("Bénédiction", "Bless"), random.NextInt(1, 4));
+        if (action.Type == RequestSave && spec.Against == Condition.Poisoned && Consumables.HasEffect(Sheet, Consumables.AntitoxinEffect))
+            setup.AddAdvantage(new("Antidote", "Antitoxin"), RollMode.Advantage);
         var result = D20TestResolver.Resolve(setup, random);
         var tacticalMind = TacticalMind(action, ref result, random);
         var reason = action.GetText("reason");
@@ -981,9 +1019,8 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             .FirstOrDefault();
     }
 
-    /// <summary>Catalog item by id or by name in either language (case, accents and spacing ignored).</summary>
-    private ItemDefinition? FindCatalogItem(string name) =>
-        catalog.Items.Values.FirstOrDefault(i => i.Id == name || SameName(i.Id, name) || SameName(i.Name.French, name) || SameName(i.Name.English, name));
+    /// <summary>Catalog item by id, name or alias in either language (case, accents and spacing ignored).</summary>
+    private ItemDefinition? FindCatalogItem(string name) => Consumables.FindInCatalog(catalog, name);
 
     private int OwnedQuantity(string name)
     {

@@ -120,6 +120,10 @@ public sealed class Combatant
     internal int SearingDc { get; set; }
     /// <summary>Shining Smite: attack rolls against this creature have Advantage (while the spell lasts).</summary>
     internal bool Shining { get; set; }
+    /// <summary>Burning (Alchemist's Fire): 1d4 Fire damage at the start of each of its turns until put out.</summary>
+    public bool Burning { get; internal set; }
+    /// <summary>Covered in oil until the end of this round (0 = not): the next Fire damage deals 5 Fire damage more.</summary>
+    public int OiledUntilRound { get; internal set; }
     /// <summary>Marked by the player character's Hunter's Mark.</summary>
     public bool Marked { get; internal set; }
     /// <summary>Cursed by the player character's Hex.</summary>

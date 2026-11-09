@@ -1,0 +1,262 @@
+using Rpg.Core.Dice;
+using Rpg.Localization;
+using Rpg.Systems.Srd521.Abilities;
+using Rpg.Systems.Srd521.Characters;
+using Rpg.Systems.Srd521.Checks;
+using Rpg.Systems.Srd521.Conditions;
+using Rpg.Systems.Srd521.Definitions;
+using Rpg.Systems.Srd521.Text;
+
+namespace Rpg.Systems.Srd521.Combat;
+
+/// <summary>
+/// Consumables in fights (player character only, see <see cref="Consumables"/>): drinking a potion or Antitoxin and coating
+/// a weapon with Basic Poison (Bonus Action), throwing Acid, Alchemist's Fire, Holy Water or Oil in place of one attack of
+/// the Attack action (the flask is taken into a free hand with the throw); then burning creatures and creatures covered in oil.
+/// </summary>
+public sealed partial class Fight
+{
+    /// <summary>The consumables the player character carries, with their quantity.</summary>
+    public IReadOnlyList<(GearDefinition Item, int Quantity)> CarriedConsumables => Consumables.Carried(_sheet, _catalog);
+
+    /// <summary>A carried consumable named by <paramref name="text"/> (id, name, alias, start of the name), or null.</summary>
+    public GearDefinition? FindConsumable(string text)
+    {
+        try
+        {
+            return Consumables.Find(_sheet, _catalog, text);
+        }
+        catch (LocalizedException)
+        {
+            return null;
+        }
+    }
+
+    // ───────────── Drinking, coating (Bonus Action) ─────────────
+
+    public LocalizedText? CanUseItem(string item) => Try(() => PrepareUse(item));
+
+    private GearDefinition PrepareUse(string item)
+    {
+        EnsureCanAct();
+        var c = Current;
+        if (!c.IsPlayer)
+            throw new InvalidOperationException("Only the player character uses items.");
+        var gear = Consumables.Find(_sheet, _catalog, item);
+        switch (gear.Use)
+        {
+            case ThrownItemUse:
+                throw new LocalizedException(LocalizedText.Create(l => l.Pick(
+                    $"{gear.Name[l]} se lance sur un adversaire : lancer {gear.Id} <adversaire>.", $"{gear.Name[l]} is thrown at an enemy: throw {gear.Id} <enemy>.")));
+            case StabilizeItemUse:
+                throw new LocalizedException(LocalizedText.Create(l => l.Pick(
+                    $"{gear.Name[l]} stabilise une autre créature à 0 point de vie : personne à soigner dans ce combat.",
+                    $"{gear.Name[l]} stabilizes another creature at 0 Hit Points: no one to tend in this fight.")));
+            case HealItemUse when c.HitPoints >= c.MaxHitPoints:
+                throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{c.Name[l]} a déjà tous ses points de vie.", $"{c.Name[l]} already has all their Hit Points.")));
+            case AntitoxinItemUse when Consumables.HasEffect(_sheet, Consumables.AntitoxinEffect):
+                throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{c.Name[l]} est déjà sous l’effet d’un antidote.", $"{c.Name[l]} is already under the effect of Antitoxin.")));
+            case WeaponPoisonItemUse when Consumables.HasEffect(_sheet, Consumables.WeaponPoisonEffect):
+                throw new LocalizedException("L’arme est déjà enduite de poison.", "The weapon is already coated with poison.");
+            case WeaponPoisonItemUse when !PoisonableWeaponInHand():
+                throw new LocalizedException("Il faut une arme perforante ou tranchante en main à enduire.", "A Piercing or Slashing weapon in hand is needed to coat it.");
+        }
+        if (WildShapeBeast is not null)
+            throw new LocalizedException("Impossible en Forme sauvage.", "Impossible in Wild Shape.");
+        if (c.BonusActionUsed)
+            throw new LocalizedException("L’action Bonus de ce tour est déjà utilisée.", "This turn’s Bonus Action is already used.");
+        return gear;
+    }
+
+    private bool PoisonableWeaponInHand() =>
+        Equipment.WeaponsInHand(_sheet, _catalog).Any(w => w.DamageType is DamageType.Piercing or DamageType.Slashing);
+
+    /// <summary>Drinks a potion or Antitoxin, eats a Goodberry or coats the weapon in hand with Basic Poison: a Bonus Action.</summary>
+    public void UseItem(string item)
+    {
+        var gear = PrepareUse(item);
+        var c = Current;
+        c.BonusActionUsed = true;
+        _sheet = Consumables.Spend(_sheet, gear);
+        switch (gear.Use)
+        {
+            case HealItemUse heal:
+            {
+                var roll = new DiceRoller(_random).Roll(DiceExpression.Parse(heal.Dice));
+                int healed = Heal(c, Math.Max(0, roll.Total));
+                Say(LocalizedText.Create(l => $"{c.Name[l]} — {gear.Name[l]}{l.Pick(" : ", ": ")}{roll.Describe(l)}"
+                    + l.Pick($" → +{healed} PV ({c.HitPoints}/{c.MaxHitPoints}).", $" → +{healed} HP ({c.HitPoints}/{c.MaxHitPoints}).")));
+                break;
+            }
+            case AntitoxinItemUse:
+                _sheet = Consumables.WithEffect(_sheet, Consumables.AntitoxinEffect);
+                Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} boit {gear.Name[l]} : Avantage aux jets de sauvegarde contre l’état Empoisonné pendant 1 heure.",
+                    $"{c.Name[l]} drinks {gear.Name[l]}: Advantage on saving throws against the Poisoned condition for 1 hour.")));
+                break;
+            case WeaponPoisonItemUse poison:
+                _sheet = Consumables.WithEffect(_sheet, Consumables.WeaponPoisonEffect);
+                Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} enduit son arme de {gear.Name[l]} : le prochain coup perforant ou tranchant inflige {poison.Dice} dégâts de poison de plus.",
+                    $"{c.Name[l]} coats their weapon with {gear.Name[l]}: the next Piercing or Slashing hit deals {poison.Dice} more Poison damage.")));
+                break;
+        }
+    }
+
+    /// <summary>Basic Poison on the weapon: a Piercing or Slashing weapon hit that dealt damage adds its Poison damage, then it is gone.</summary>
+    private void WeaponPoisonDamage(Combatant attacker, AttackOption option, Combatant target, int dealt, bool critical)
+    {
+        if (!attacker.IsPlayer || dealt <= 0 || target.Dead || option.ItemId is null || option.SpellId is not null
+            || option.DamageType is not (DamageType.Piercing or DamageType.Slashing) || !Consumables.HasEffect(_sheet, Consumables.WeaponPoisonEffect)
+            || _catalog.Items.Values.OfType<GearDefinition>().FirstOrDefault(i => i.Use is WeaponPoisonItemUse) is not { Use: WeaponPoisonItemUse poison } gear)
+            return;
+        _sheet = Consumables.WithoutEffect(_sheet, Consumables.WeaponPoisonEffect);
+        var (value, text) = RollDamage(DiceExpression.Parse(poison.Dice), critical, greatWeapon: false);
+        Damage(attacker, ItemSource(gear.Id, gear.Name, DamageType.Poison), target, value, DamageType.Poison, critical, LocalizedText.Create(l => $"{gear.Name[l]} {text}"));
+    }
+
+    // ───────────── Throwing (one attack of the Attack action) ─────────────
+
+    public LocalizedText? CanThrowItem(string item, string? targetId) => Try(() => PrepareThrow(item, targetId));
+
+    private (GearDefinition Item, ThrownItemUse Use, Combatant Target) PrepareThrow(string item, string? targetId)
+    {
+        EnsureCanAct();
+        var c = Current;
+        if (!c.IsPlayer)
+            throw new InvalidOperationException("Only the player character throws items.");
+        var gear = Consumables.Find(_sheet, _catalog, item);
+        if (gear.Use is not ThrownItemUse use)
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{gear.Name[l]} ne se lance pas.", $"{gear.Name[l]} is not thrown.")));
+        if (WildShapeBeast is not null)
+            throw new LocalizedException("Impossible en Forme sauvage.", "Impossible in Wild Shape.");
+        if (c.AttacksLeft == 0 && c.ActionUsed && !CanUseHasteAction)
+            throw new LocalizedException("L’action de ce tour est déjà utilisée.", "This turn’s action is already used.");
+        // A two-handed weapon can be held in one hand for the throw.
+        if (Equipment.FreeHands(_sheet, _catalog) < 1 && !Equipment.WeaponsInHand(_sheet, _catalog).Any(w => Equipment.HandsOf(w) == 2))
+            throw new LocalizedException("Il faut une main libre pour lancer : rangez d’abord une arme (manipulation) ou posez la torche.",
+                "A free hand is needed to throw: put a weapon away first (manipulation) or set the torch down.");
+        var living = Enemies.Where(e => !e.Dead).ToList();
+        var target = targetId is not null ? Find(targetId)
+            : living.Count == 1 ? living[0]
+            : throw new LocalizedException("Précisez l’adversaire (numéro).", "Specify the enemy (number).");
+        if (target.Dead || target.Side == c.Side)
+            throw new LocalizedException("Cible invalide.", "Invalid target.");
+        // Zones: the 20-foot throw reaches an enemy in melee or near (the near band stands for a few steps), not a far one.
+        if (target.Range == CombatRange.Far)
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick(
+                $"{target.Name[l]} est hors de portée ({RulesText.Distance(use.RangeFeet, l)}) : approchez-vous d’abord.",
+                $"{target.Name[l]} is out of range ({RulesText.Distance(use.RangeFeet, l)}): move closer first.")));
+        if (use.Sight && !CanSee(c, target))
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{c.Name[l]} ne voit pas {target.Name[l]}.", $"{c.Name[l]} cannot see {target.Name[l]}.")));
+        return (gear, use, target);
+    }
+
+    /// <summary>
+    /// Throws a flask or vial at an enemy in place of one attack of the Attack action (the first one starts the action):
+    /// the target makes a Dexterity saving throw against 8 + Dexterity modifier + Proficiency Bonus, or suffers the effect.
+    /// </summary>
+    public void ThrowItem(string item, string? targetId)
+    {
+        var (gear, use, target) = PrepareThrow(item, targetId);
+        var c = Current;
+        if (c.AttacksLeft == 0)
+        {
+            if (c.ActionUsed)
+            {
+                // Haste: the Attack action with one attack only.
+                c.HasteActionUsed = true;
+                c.AttacksLeft = 1;
+            }
+            else
+            {
+                c.ActionUsed = true;
+                c.AttacksLeft = Stats().AttacksPerAction;
+            }
+        }
+        c.AttacksLeft--;
+        _sheet = Consumables.Spend(_sheet, gear);
+        int dc = Consumables.ThrowDc(Stats());
+        Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} lance {gear.Name[l]} sur {target.Name[l]} (DD {dc}).", $"{c.Name[l]} throws {gear.Name[l]} at {target.Name[l]} (DC {dc}).")));
+        var save = RollSave(target, Ability.Dexterity, dc, null);
+        Say(LocalizedText.Create(l => "  " + D20TestText.Describe(save, SaveLabel(target, Ability.Dexterity))[l]));
+        if (save.Success == true)
+        {
+            Say(LocalizedText.Create(l => l.Pick($"  {target.Name[l]} l’évite.", $"  {target.Name[l]} avoids it.")));
+            return;
+        }
+        if (use.Damage is { } damage && use.DamageType is { } type)
+        {
+            if (use.CreatureTypes.Count > 0 && !use.CreatureTypes.Any(t => target.Monster?.IsOfType(t) == true))
+                Say(LocalizedText.Create(l => l.Pick(
+                    $"  {target.Name[l]} n’est pas {string.Join(" ni ", use.CreatureTypes.Select(t => Consumables.CreatureType(t)[l]))} : sans effet.",
+                    $"  {target.Name[l]} is not {string.Join(" nor ", use.CreatureTypes.Select(t => Consumables.CreatureType(t)[l]))}: no effect.")));
+            else
+            {
+                var (value, text) = RollDamage(DiceExpression.Parse(damage), critical: false, greatWeapon: false);
+                Damage(c, ItemSource(gear.Id, gear.Name, type), target, value, type, critical: false, LocalizedText.Invariant(text));
+            }
+        }
+        if (use.Burning && !target.Dead)
+        {
+            target.Burning = true;
+            Say(LocalizedText.Create(l => l.Pick($"  {target.Name[l]} prend feu : 1d4 dégâts de feu au début de chacun de ses tours.",
+                $"  {target.Name[l]} starts burning: 1d4 Fire damage at the start of each of its turns.")));
+        }
+        if (use.Oil && !target.Dead)
+        {
+            target.OiledUntilRound = Round + 10;
+            Say(LocalizedText.Create(l => l.Pick($"  {target.Name[l]} est couvert d’huile : les prochains dégâts de feu (1 minute) lui infligent 5 dégâts de feu de plus.",
+                $"  {target.Name[l]} is covered in oil: the next Fire damage (1 minute) deals it 5 more Fire damage.")));
+        }
+        CheckOutcome();
+    }
+
+    // ───────────── Burning, oil ─────────────
+
+    private static readonly LocalizedText BurningName = new("Embrasement", "Burning");
+
+    /// <summary>Start of a burning creature's turn: 1d4 Fire damage.</summary>
+    private void BurnAtTurnStart(Combatant c)
+    {
+        if (!c.Burning || c.Dead)
+            return;
+        var (value, text) = RollDamage(DiceExpression.Parse("1d4"), critical: false, greatWeapon: false);
+        Damage(Player, ItemSource("burning", BurningName, DamageType.Fire), c, value, DamageType.Fire, critical: false,
+            LocalizedText.Create(l => $"{BurningName[l]} {text}"));
+    }
+
+    /// <summary>
+    /// A burning monster with some wits (Intelligence 5 or more) spends its action putting the fire out: it drops Prone and
+    /// rolls on the ground. Mindless ones (zombies, beasts) keep burning. Returns whether the turn was spent.
+    /// </summary>
+    private bool PutOutFire(Combatant c)
+    {
+        if (!c.Burning || c.Monster is not { } monster || monster.Abilities[Ability.Intelligence] < 5)
+            return false;
+        c.Burning = false;
+        c.Conditions = c.Conditions.With(Condition.Prone);
+        Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} se jette au sol et se roule pour éteindre les flammes (À terre).",
+            $"{c.Name[l]} drops to the ground and rolls to put out the flames (Prone).")));
+        return true;
+    }
+
+    /// <summary>Oil on <paramref name="target"/>: the Fire damage it just took sets it alight, 5 Fire damage more (once).</summary>
+    private void IgniteOil(Combatant attacker, Combatant target, bool fire)
+    {
+        if (!fire || target.Dead || target.OiledUntilRound < Round)
+            return;
+        target.OiledUntilRound = 0;
+        var oil = new LocalizedText("Huile enflammée", "Burning oil");
+        Damage(attacker, ItemSource("oil", oil, DamageType.Fire), target, 5, DamageType.Fire, critical: false, LocalizedText.Create(l => $"{oil[l]} 5"));
+    }
+
+    /// <summary>An option standing for a consumable in damage logs (no attack roll).</summary>
+    private static AttackOption ItemSource(string id, LocalizedText name, DamageType type) => new()
+    {
+        Id = "item:" + id,
+        Name = name,
+        Melee = false,
+        BuildTest = () => new D20TestSetup(new D20TestSpec(D20TestKind.AttackRoll, Ability.Dexterity)),
+        DamageBonus = 0,
+        DamageType = type,
+    };
+}

@@ -74,7 +74,7 @@ public sealed class Srd521Encounter : IEncounter
                 return CommandColor.Red;
             case "approach" or "retreat":
                 return CommandColor.Yellow;
-            case "attack" or "dodge" or "touch" or "spark" or "turn" or "lands" or "breath" or "preserve":
+            case "attack" or "dodge" or "touch" or "spark" or "turn" or "lands" or "breath" or "preserve" or "throw":
                 return CommandColor.Orange;
             case "dash" or "disengage":
                 return words[^1] == "bonus" ? CommandColor.Green : CommandColor.Orange;
@@ -90,7 +90,7 @@ public sealed class Srd521Encounter : IEncounter
                 return words.Contains("quickened") || (Fight.Catalog.Spells.TryGetValue(words[1], out var spell) && spell.CastingTime == Definitions.SpellCastingTime.BonusAction)
                     ? CommandColor.Green : CommandColor.Orange;
             case "weapon" or "flurry" or "unarmed" or "second" or "wild" or "revert" or "innate" or "patient" or "step" or "lay"
-                or "rage" or "extend" or "aim":
+                or "rage" or "extend" or "aim" or "use":
                 return CommandColor.Green;
             default:
                 return CommandColor.None;
@@ -200,6 +200,11 @@ public sealed class Srd521Encounter : IEncounter
                     commands.Add(new(LocalizedText.Create(l => l.Pick("Dégainer et attaquer : ", "Draw and attack: ") + option.Name[l]), $"attack {i + 1} draw {option.Id}",
                         LocalizedText.Create(l => Costs(cost, option.Describe())[l] + l.Pick(" — l’arme est dégainée avec l’attaque", " — the weapon is drawn with the attack"))));
                 }
+                // Flasks thrown in place of one attack (a free hand takes the flask).
+                foreach (var (item, quantity) in Fight.CarriedConsumables.Where(c => c.Item.Use is Definitions.ThrownItemUse))
+                    if (Fight.CanThrowItem(item.Id, enemy.Id) is null)
+                        commands.Add(new(LocalizedText.Create(l => l.Pick("Lancer : ", "Throw: ") + item.Name[l] + $" (×{quantity})"), $"throw {item.Id} {i + 1}",
+                            LocalizedText.Create(l => (action ? T("Action", "Action") : T("Action de Hâte", "Haste action"))[l] + l.Pick(" : ", ": ") + Consumables.Summary(item)[l])));
                 foreach (var known in Fight.CombatSpells().Where(s => Fight.NeedsTarget(s.Spell)))
                     commands.AddRange(SpellCommands(known, enemy.Id, i + 1));
                 if (Fight.CanSpiritualWeapon(enemy.Id) is null)
@@ -296,6 +301,10 @@ public sealed class Srd521Encounter : IEncounter
                     T("Avantage aux attaques de Force jusqu’à votre prochain tour, Avantage aux attaques contre vous", "Advantage on Strength attacks until your next turn, attacks against you have Advantage")));
             if (Fight.CanExtendRage() is null)
                 others.Add(new(T("Prolonger la Rage", "Extend the Rage"), "extend", T("Action Bonus, sans attaquer", "Bonus Action, without attacking")));
+            foreach (var (item, quantity) in Fight.CarriedConsumables.Where(c => c.Item.Use is not Definitions.ThrownItemUse))
+                if (Fight.CanUseItem(item.Id) is null)
+                    others.Add(new(LocalizedText.Create(l => Consumables.Verb(item)[l] + l.Pick(" : ", ": ") + item.Name[l] + $" (×{quantity})"), $"use {item.Id}",
+                        Consumables.Summary(item)));
             if (!pc.BonusActionUsed && Fight.RemainingSecondWinds > 0)
                 others.Add(new(LocalizedText.Create(l => l.Pick($"Second souffle (×{Fight.RemainingSecondWinds})", $"Second Wind (×{Fight.RemainingSecondWinds})")), "second wind",
                     T("Action Bonus : 1d10 + niveau PV", "Bonus Action: 1d10 + level HP")));
@@ -359,7 +368,7 @@ public sealed class Srd521Encounter : IEncounter
             return;
         _applied = true;
         // Effects lasting about a minute (Bless, Shield of Faith…) end with the fight.
-        var sheet = Magic.Spellcasting.EndShortEffects(Fight.ResultingSheet, afterFight: true);
+        var sheet = Characters.Consumables.AfterFight(Magic.Spellcasting.EndShortEffects(Fight.ResultingSheet, afterFight: true));
         if (Fight.Outcome == CombatOutcome.Victory)
         {
             sheet = sheet with { Experience = sheet.Experience + Fight.ExperienceEarned };

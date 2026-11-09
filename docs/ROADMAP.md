@@ -47,8 +47,8 @@ Parties réelles : la campagne a été jouée de bout en bout avec Claude Haiku 
 | Classes (12) et sous-classes SRD | Niveaux 1 à 5 | Niveaux 6 à 20 ; **multiclassage** |
 | Dons | Origine, généraux du niveau 4, styles de combat, invocations d'Occultiste | Faveurs épiques (niveau 19) ; Doué limité aux compétences ; Empoigneur sans la Lutte |
 | Sorts (≈ 340, niveaux 0 à 9) | 123, niveaux 0 à 3 | ≈ 220 : le reste des niveaux 0 à 3, puis les niveaux 4 à 9 |
-| Équipement | Armes, armures, équipement d'aventurier, outils, paquetages | Munitions décomptées, armes lancées récupérées, durée des sources de lumière, montures et véhicules, artisanat (fabrication, potions de soins, parchemins) |
-| Objets magiques (≈ 250) | Aucun | Tous : consommables (potions, parchemins) d'abord, puis armes / armures +N, objets merveilleux, harmonisation, charges |
+| Équipement | Armes, armures, équipement d'aventurier, outils, paquetages ; consommables (acide, feu grégeois, eau bénite, huile, antidote, poison standard, trousse de soins) | Munitions décomptées, armes lancées récupérées, durée des sources de lumière, montures et véhicules, artisanat (fabrication, potions de soins, parchemins) |
+| Objets magiques (≈ 250) | Potions de guérison (4 degrés) | Tous : autres potions et parchemins d'abord, puis armes / armures +N, objets merveilleux, harmonisation, charges |
 | Monstres (≈ 330 blocs) | 30, FP 0 à 4 | ≈ 300, jusqu'au FP 30 : actions légendaires, d'antre, incantation des monstres, souffles et recharges, capacités aujourd'hui « texte seulement » (paralysie, absorption de vie, possession…) |
 | Règles du jeu | Tests, sauvegardes, conditions, repos, combat (Attaque, Pointe, Désengagement, Esquive, Utilisation, attaques d'Opportunité) | Lutte et Bousculade, Aide, Influence, Furtivité / Recherche / Intention en combat, Assommer, tests d'outils, Inspiration héroïque, effets de taille, couverture |
 | Dangers et environnement | Lumière et vision | Pièges, chute, asphyxie, poisons, maladies, malédictions, froid / chaleur, voyage (allure, marche forcée, navigation), dégâts / soins / états infligés **hors combat** |
@@ -64,9 +64,9 @@ Objectif fixé le 2026-11-06 : `willow-vale-chronicles` jouable de bout en bout 
   - Fait : `Rpg.Game/AutoPlay` (`AutoPlayer`, politique `SuggestionPolicy` remplaçable par un joueur LLM, rapport Markdown + JSON réécrit à chaque tour), `rpg play auto <perso> | --characters A,B,… [--campaign …]` et `rpg play auto continue <partie>` ; reste à lancer les 12 classes avec Qwen3-14B et Claude
 - [ ] **Équilibre** : simulation des combats prévus des aventures 2 à 5 par classe (comme pour le niveau 1) ; scénario scripté par aventure (`ClassScenarioTests`)
 - [ ] **Siège de `harvest-requiem`** : trop dur seul (5 morts-vivants contre le PJ, les gardes ne combattent pas) — vagues allégées en attendant les alliés (jalon 3) ; issue de défaite écrite
-- [ ] **Potions** : la Potion de soins n'est qu'un objet de récit (voir jalon 2, à avancer ici pour elle seule)
+- [x] **Potions** : la Potion de soins n'est qu'un objet de récit (voir jalon 2, à avancer ici pour elle seule) — fait avec les consommables du jalon 2 (« Potion de guérison », nom officiel, « potion de soins » reconnu)
 - [ ] Problèmes ouverts des parties réelles :
-  - [ ] Action système annoncée avec un test prévu (potion bue avant le test) perdue quand l'échec déclenche un combat
+  - [ ] Action système annoncée avec un test prévu (potion bue avant le test) perdue quand l'échec déclenche un combat — à revoir avec `use_item` (déclarée, mais la potion est un jet en attente, annulé quand la même réponse lance un combat)
   - [ ] Libellé d'un test prévu qui révèle un secret au joueur → libellé joueur distinct ou consigne d'écriture
   - [ ] Sorties événementielles (« Les premiers morts émergent… ») jamais déclenchées par le MJ → consigne générique + indication dans la scène `tocsin`
   - [ ] Narrations de moments décisifs presque identiques dans un long combat
@@ -80,7 +80,9 @@ Objectif fixé le 2026-11-06 : `willow-vale-chronicles` jouable de bout en bout 
 ### Jalon 2 — Règles transverses
 Ce qui manque à toute aventure, quel que soit le niveau.
 
-- [ ] **Objets consommables avec effet** : Potion de soins (et ses degrés), Antidote, Fiole d'acide, Feu grégeois, eau bénite, kit de soins… utilisés par le joueur (commande, bouton de la fiche) ou par une action du MJ, en combat comme hors combat
+- [x] **Objets consommables avec effet** : Potion de soins (et ses degrés), Antidote, Fiole d'acide, Feu grégeois, eau bénite, kit de soins… utilisés par le joueur (commande, bouton de la fiche) ou par une action du MJ, en combat comme hors combat
+  - Fait : `GearDefinition.Use` (soins, lancer avec JS de Dextérité, antidote, poison sur l'arme, stabilisation ; charges : trousse de soins 10) et `aliases` ; action MJ `use_item` (potion = jet en attente), filet `MissedIntent` (« je bois ma potion » sans use_item) ; en combat : boire / enduire (action Bonus), jeter à la place d'une attaque (main libre, contact ou proche), embrasement, huile enflammée, poison standard au prochain coup ; boutons de fiche et de rencontre ; potion bue par le tour automatique sous un tiers des PV ; anciennes sauvegardes : « Potion de soins » de récit convertie
+  - Reste : un consommable lancé hors du combat sur un objet, la trousse de soins sur un allié en combat (jalon 3), le tour automatique qui lance l'eau bénite sur les morts-vivants
 - [ ] **Dégâts, soins et états hors combat** : action MJ validée (type de dégâts, dés, JS éventuel) pour les pièges, chutes, poisons, maladies ; règles de chute, d'asphyxie, de froid et de chaleur ; pièges du SRD utilisables dans les aventures (tests prévus avec dégâts)
 - [ ] **Actions de combat manquantes** : Lutte et Bousculade (Empoigneur complet), Aide, Influence, Furtivité / Recherche (se cacher, état Invisible), Assommer (0 PV non létal), couverture
 - [ ] **Tests d'outils** (crochetage, herboristerie, déguisement…) et Inspiration héroïque (Ingénieux)

@@ -121,7 +121,8 @@ public static class Rests
             lines.Add(LocalizedText.Create(l => l.Pick($"{memorize[l]} : un sort préparé peut être remplacé par un autre sort du grimoire (choix à faire).",
                 $"{memorize[l]}: a prepared spell can be replaced by another spell of the spellbook (choice to make).")));
         }
-        return new RestResult(Magic.Spellcasting.EndShortEffects(sheet), lines);
+        // An hour goes by: Antitoxin and a coated weapon's poison wear off.
+        return new RestResult(Magic.Spellcasting.EndShortEffects(sheet) with { ItemEffects = [] }, lines);
     }
 
     /// <summary>
@@ -168,6 +169,7 @@ public static class Rests
             ActiveConditions = conditions,
             ExhaustionLevel = exhaustion,
             ActiveSpells = [],
+            ItemEffects = [],
             ActiveSpellSlots = new Dictionary<string, int>(),
             MemorizeSpellReady = false,
         };

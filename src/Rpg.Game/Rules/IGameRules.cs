@@ -165,6 +165,12 @@ public interface IPlayerCharacter
     LocalizedText Command(string command) =>
         throw new LocalizedException(LocalizedText.Create(l => l.Pick($"Commande inconnue : « {command} ».", $"Unknown command: \"{command}\".")));
 
+    /// <summary>
+    /// <see cref="Command(string)"/> with the game's dice, for commands that roll (e.g. drinking a healing potion). The
+    /// engine calls this one; by default it ignores the dice.
+    /// </summary>
+    LocalizedText Command(string command, IRandomSource random) => Command(command);
+
     /// <summary>Checks a system action against the current state without applying it. Null when valid.</summary>
     LocalizedText? Validate(GmAction action);
 

@@ -342,6 +342,7 @@ public sealed partial class Fight
         }
         c.MovementLeft = Speed(c);
         BeginTurnSpells(c);
+        BurnAtTurnStart(c);
 
         if (c.IsPlayer && c.HitPoints == 0 && !c.Dead && !c.Stable)
             DeathSave();
@@ -418,7 +419,7 @@ public sealed partial class Fight
                 }
                 else if (c.Conditions.Has(Condition.Charmed))
                     Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]}, charmé, ne combat pas.", $"{c.Name[l]}, charmed, does not fight.")));
-                else
+                else if (!PutOutFire(c))
                     CombatTactics.PlayMonsterTurn(this, c);
             }
             if (!IsOver)
@@ -1413,6 +1414,7 @@ public sealed partial class Fight
         var detail = LocalizedText.Create(l => string.Join(" ", parts.Select(p => p[l])));
         bool wasHurt = target.HitPoints < target.MaxHitPoints;
         int dealt = Damage(attacker, option, target, total, option.DamageType, critical, detail, other);
+        WeaponPoisonDamage(attacker, option, target, dealt, critical);
         Redirect();
         if (attacker.IsPlayer)
             MonkOnHit(attacker, option, target, kind);
@@ -1699,6 +1701,8 @@ public sealed partial class Fight
         }
         if (target.IsPlayer && !attacker.IsPlayer && damage > 0)
             HellishRebuke(attacker);
+        // Oil: Fire damage sets it alight.
+        IgniteOil(attacker, target, adjusted > 0 && (type == DamageType.Fire || other?.Type == DamageType.Fire));
         CheckOutcome();
         return damage;
     }
@@ -1746,6 +1750,8 @@ public sealed partial class Fight
             setup.AddAdvantage(new("Rage", "Rage"), RollMode.Advantage);
         if (c.IsPlayer && HasEffect("bless"))
             setup.AddModifier(new("Bénédiction", "Bless"), _random.NextInt(1, 4));
+        if (c.IsPlayer && against == Condition.Poisoned && Consumables.HasEffect(_sheet, Consumables.AntitoxinEffect))
+            setup.AddAdvantage(new("Antidote", "Antitoxin"), RollMode.Advantage);
         return D20TestResolver.Resolve(setup, _random);
     }
 

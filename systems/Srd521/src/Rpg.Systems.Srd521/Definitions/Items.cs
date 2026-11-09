@@ -60,6 +60,8 @@ public abstract record ItemDefinition
     /// <summary>In pounds.</summary>
     public decimal Weight { get; init; }
     public LocalizedText? Description { get; init; }
+    /// <summary>Other names the item goes by, in either language ("Potion de soins" for the Potion of Healing).</summary>
+    public IReadOnlyList<string> Aliases { get; init; } = [];
 
     [JsonIgnore]
     public Money Price => Money.Parse(Cost);
@@ -71,7 +73,56 @@ public sealed record GearDefinition : ItemDefinition
     public int Hands { get; init; }
     /// <summary>The light the item sheds once lit (held, or set down on the ground lit); null for gear giving none.</summary>
     public LightEmission? Light { get; init; }
+    /// <summary>What using the item does (a consumable: potion, flask, kit…); null for gear without a rules effect.</summary>
+    public ItemUse? Use { get; init; }
 }
+
+/// <summary>
+/// The rules effect of a consumable item, used up by <see cref="Uses"/> uses (one item each). The JSON "effect" property
+/// selects the concrete type.
+/// </summary>
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "effect")]
+[JsonDerivedType(typeof(HealItemUse), "heal")]
+[JsonDerivedType(typeof(ThrownItemUse), "thrown")]
+[JsonDerivedType(typeof(AntitoxinItemUse), "antitoxin")]
+[JsonDerivedType(typeof(WeaponPoisonItemUse), "weaponPoison")]
+[JsonDerivedType(typeof(StabilizeItemUse), "stabilize")]
+public abstract record ItemUse
+{
+    /// <summary>Uses of one item before it is used up (a Healer's Kit: 10).</summary>
+    public int Uses { get; init; } = 1;
+}
+
+/// <summary>Drunk or eaten as a Bonus Action (Potion of Healing, Goodberry): the creature regains <see cref="Dice"/> Hit Points.</summary>
+public sealed record HealItemUse(string Dice) : ItemUse;
+
+/// <summary>
+/// Thrown in place of one attack of the Attack action at a creature within <see cref="RangeFeet"/> (Acid, Alchemist's Fire,
+/// Holy Water, Oil): Dexterity saving throw (DC 8 + Dexterity modifier + Proficiency Bonus) or the effect.
+/// </summary>
+public sealed record ThrownItemUse : ItemUse
+{
+    public string? Damage { get; init; }
+    public DamageType? DamageType { get; init; }
+    public int RangeFeet { get; init; } = 20;
+    /// <summary>Creature types the damage affects (Holy Water: Fiend, Undead); empty = every creature.</summary>
+    public IReadOnlyList<string> CreatureTypes { get; init; } = [];
+    /// <summary>The target starts burning (1d4 Fire damage at the start of each of its turns until put out).</summary>
+    public bool Burning { get; init; }
+    /// <summary>The target is covered in oil: the next Fire damage within 1 minute deals 5 Fire damage more.</summary>
+    public bool Oil { get; init; }
+    /// <summary>Whether the thrower must see the target (Oil does not say so).</summary>
+    public bool Sight { get; init; } = true;
+}
+
+/// <summary>Drunk as a Bonus Action (Antitoxin): Advantage on saving throws to avoid or end the Poisoned condition for 1 hour.</summary>
+public sealed record AntitoxinItemUse : ItemUse;
+
+/// <summary>Coats a weapon as a Bonus Action (Basic Poison): its next Piercing or Slashing hit within 1 minute deals <see cref="Dice"/> Poison damage more.</summary>
+public sealed record WeaponPoisonItemUse(string Dice) : ItemUse;
+
+/// <summary>Utilize action (Healer's Kit): stabilizes an Unconscious creature at 0 Hit Points without a Wisdom (Medicine) check.</summary>
+public sealed record StabilizeItemUse : ItemUse;
 
 /// <summary>A light source: Bright Light within <paramref name="Bright"/> feet, Dim Light for <paramref name="Dim"/> feet more.</summary>
 public sealed record LightEmission(int Bright, int Dim)
