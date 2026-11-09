@@ -122,4 +122,67 @@ public class CompanionGameTests
         Assert.Throws<LocalizedException>(() => engine.SetCompanionTactics("mira", "berserk"));
         Assert.Throws<LocalizedException>(() => engine.SetCompanionTactics("pip", "fighter"));
     }
+
+    [Fact]
+    public async Task OutOfFights_ACompanionDoesWhatThePlayerAsks_WithTheirOwnSkills()
+    {
+        var session = NewGame();
+        var gm = new QueueGm(
+            """{ "narration": "Mira se penche sur les traces.", "actions": [ { "type": "request_check", "by": "Mira", "test": "Perception", "dc": 12, "mode": "normal", "reason": "repérer des traces" } ] }""",
+            """{ "narration": "Mira trouve une piste.", "actions": [] }""");
+        var engine = new GameEngine(session, Rules, gm);
+        var asked = await engine.PlayAsync("Mira, regarde s'il y a des traces.");
+
+        // The GM is offered "by" with the character and the companion.
+        var schema = gm.Requests[0].JsonSchema!.Schema.GetRawText();
+        Assert.Contains("\"by\"", schema);
+        Assert.Contains("\"Mira\"", schema);
+        Assert.StartsWith("Mira — ", Assert.Single(session.PendingRolls).Description.French);
+
+        var rolled = await engine.RollAsync();
+        var detail = rolled.Outputs.First(o => o.Kind == GameOutputKind.Roll).Text.French;
+        Assert.StartsWith("Mira — ", detail);
+        // Mira's Perception: Wisdom +3, Proficiency +2 (Thorin's would be +3 in all).
+        Assert.Contains("+3 SAG", detail.Replace("Sag", "SAG"));
+        Assert.Contains("+2", detail);
+    }
+
+    [Fact]
+    public async Task ACompanion_HealsTheCharacter_WithTheirOwnSpellSlot()
+    {
+        var session = GameSession.Create("party", "Le groupe", Rules, Rules.CreateCharacter(FightTests.Thorin() with { CurrentHitPoints = 3 }), Language.French, 3,
+            "Un sentier.", companions: [new NewCompanion(Rules.CreateCharacter(SpellActionTests.Mira()))]);
+        var gm = new QueueGm(
+            """{ "narration": "Mira pose les mains sur tes plaies.", "actions": [ { "type": "cast_spell", "by": "Mira", "spell": "Soins", "target": "Thorin", "mode": "normal" } ] }""",
+            """{ "narration": "Tes plaies se referment.", "actions": [] }""");
+        var engine = new GameEngine(session, Rules, gm);
+        await engine.PlayAsync("Mira, soigne-moi.");
+        await engine.RollAsync();
+
+        var thorin = (Srd521PlayerCharacter)engine.Character;
+        var mira = (Srd521PlayerCharacter)engine.Companions[0].Character;
+        Assert.True(thorin.Sheet.CurrentHitPoints > 3);
+        Assert.Equal(1, mira.Sheet.ExpendedUses.GetValueOrDefault(CharacterStats.SpellSlotId(1)));
+        Assert.Contains("Thorin +", session.Log.OfType<RollResolved>().Single().Detail.French);
+    }
+
+    [Fact]
+    public async Task AnActionBySomeoneOutsideTheParty_IsRejected()
+    {
+        var session = NewGame();
+        var gm = new QueueGm(
+            """{ "narration": "Bram cherche.", "actions": [ { "type": "request_check", "by": "Bram", "test": "Perception", "dc": 12, "mode": "normal", "reason": "chercher" } ] }""",
+            """{ "narration": "Personne ne trouve rien.", "actions": [] }""");
+        var engine = new GameEngine(session, Rules, gm);
+        await engine.PlayAsync("Bram, cherche.");
+        Assert.Contains(Assert.Single(session.Log.OfType<GmAnswerRejected>()).Errors, e => e.Contains("ni le personnage ni un de ses compagnons"));
+    }
+
+    [Fact]
+    public void WithoutCompanions_ActionsHaveNoActorParameter()
+    {
+        var session = GameSession.Create("solo", "Seul", Rules, Rules.CreateCharacter(FightTests.Thorin()), Language.French, 3, "Un sentier.");
+        var engine = new GameEngine(session, Rules, new QueueGm());
+        Assert.DoesNotContain(engine.Actions.SelectMany(a => a.Parameters), p => p.Name == GmAction.ActorParameter);
+    }
 }

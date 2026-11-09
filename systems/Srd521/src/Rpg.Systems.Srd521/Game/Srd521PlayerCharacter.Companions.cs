@@ -14,9 +14,38 @@ public sealed partial class Srd521PlayerCharacter
 {
     private IReadOnlyList<(Companion Companion, Srd521PlayerCharacter Character)> _companions = [];
 
-    public void JoinCompanions(IReadOnlyList<Companion> companions) =>
+    public void JoinCompanions(IReadOnlyList<Companion> companions)
+    {
         _companions = companions.Select(c => (c, c.Character as Srd521PlayerCharacter
             ?? throw new ArgumentException($"Companion {c.Id} is not an SRD 5.2.1 character.", nameof(companions)))).ToList();
+        IReadOnlyList<Srd521PlayerCharacter> party = [this, .. _companions.Select(c => c.Character)];
+        foreach (var member in party)
+            member._party = party;
+    }
+
+    /// <summary>The character and their companions (set on each of them by <see cref="JoinCompanions"/>); empty without companions.</summary>
+    private IReadOnlyList<Srd521PlayerCharacter> _party = [];
+
+    /// <summary>
+    /// Another living character of the party named by <paramref name="target"/> (full name or first name): what a spell or an
+    /// item does to them changes their sheet (a companion healing the character, the character healing a companion).
+    /// </summary>
+    private Srd521PlayerCharacter? PartyMember(string? target) => target is null ? null
+        : _party.FirstOrDefault(p => p != this && !p.Sheet.Dead && (SameName(target, p.Name) || SameName(target, p.Name.Split(' ')[0])));
+
+    /// <summary>Regains up to <paramref name="amount"/> Hit Points (an Unconscious character wakes up); returns how many.</summary>
+    private int ReceiveHealing(int amount)
+    {
+        int healed = Math.Clamp(amount, 0, Stats().MaxHitPoints - Sheet.CurrentHitPoints);
+        Sheet = Sheet with { CurrentHitPoints = Sheet.CurrentHitPoints + healed };
+        if (Sheet.CurrentHitPoints > 0 && Sheet.ActiveConditions.Contains(Conditions.Condition.Unconscious))
+            Sheet = Sheet with { ActiveConditions = Sheet.ActiveConditions.Where(c => c != Conditions.Condition.Unconscious).ToList() };
+        return healed;
+    }
+
+    /// <summary>"→ Mira +6 PV (8/10)."</summary>
+    private static LocalizedText HealedText(Srd521PlayerCharacter who, int healed) => LocalizedText.Create(l => l.Pick(
+        $" → {who.Name} +{healed} PV ({who.Sheet.CurrentHitPoints}/{who.Stats().MaxHitPoints}).", $" → {who.Name} +{healed} HP ({who.Sheet.CurrentHitPoints}/{who.Stats().MaxHitPoints})."));
 
     /// <summary>The living companions, in order.</summary>
     internal IEnumerable<(Companion Companion, Srd521PlayerCharacter Character)> LivingCompanions => _companions.Where(c => !c.Character.Sheet.Dead);

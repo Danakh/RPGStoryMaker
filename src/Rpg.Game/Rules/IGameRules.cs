@@ -346,8 +346,13 @@ public sealed record GmActionParameter(string Name, JsonObject Schema, Localized
 /// comes from the planned rewards (and the engine), e.g. the SRD's award_xp.
 /// </param>
 /// <param name="GrantsItem">The action gives the character the item named by its "item" parameter (e.g. the SRD's give_item).</param>
+/// <param name="CompanionsMayAct">
+/// A companion may do it instead of the character (a check, a spell, an item…): in a game with companions the engine adds the
+/// required parameter <see cref="GmAction.ActorParameter"/> (who acts) and has the action validated, applied and rolled by
+/// that companion's character, with their own abilities.
+/// </param>
 public sealed record GmActionDefinition(string Type, LocalizedText Description, IReadOnlyList<GmActionParameter> Parameters, bool Declared = false,
-    bool PlannedOnly = false, bool GrantsItem = false);
+    bool PlannedOnly = false, bool GrantsItem = false, bool CompanionsMayAct = false);
 
 /// <summary>Helpers to write parameter schemas.</summary>
 public static class GmSchema
@@ -364,6 +369,9 @@ public static class GmSchema
 /// <summary>An action emitted by the GM: its type and the whole JSON object (including "type").</summary>
 public sealed record GmAction(string Type, JsonElement Arguments)
 {
+    /// <summary>Parameter naming who does an action a companion may do (<see cref="GmActionDefinition.CompanionsMayAct"/>).</summary>
+    public const string ActorParameter = "by";
+
     public static GmAction Create(string type, object arguments)
     {
         var node = JsonSerializer.SerializeToNode(arguments)?.AsObject() ?? [];

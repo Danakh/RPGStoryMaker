@@ -71,6 +71,11 @@ public sealed partial class Srd521PlayerCharacter
                 note = LocalizedText.Create(l => l.Pick($"{Sheet.Name} boit {gear.Name[l]} : Avantage aux jets de sauvegarde contre l’état Empoisonné pendant 1 heure.",
                     $"{Sheet.Name} drinks {gear.Name[l]}: Advantage on saving throws against the Poisoned condition for 1 hour."));
                 break;
+            case AntitoxinItemUse when PartyMember(target) is { } drinker:
+                drinker.Sheet = Consumables.WithEffect(drinker.Sheet, Consumables.AntitoxinEffect);
+                note = LocalizedText.Create(l => l.Pick($"{drinker.Name} boit {gear.Name[l]} : Avantage aux jets de sauvegarde contre l’état Empoisonné pendant 1 heure.",
+                    $"{drinker.Name} drinks {gear.Name[l]}: Advantage on saving throws against the Poisoned condition for 1 hour."));
+                break;
             case AntitoxinItemUse:
                 note = LocalizedText.Create(l => l.Pick($"{target} boit {gear.Name[l]} : Avantage aux jets de sauvegarde contre l’état Empoisonné pendant 1 heure.",
                     $"{target} drinks {gear.Name[l]}: Advantage on saving throws against the Poisoned condition for 1 hour."));
@@ -101,8 +106,12 @@ public sealed partial class Srd521PlayerCharacter
         bool self = IsSelf(target);
         Sheet = Consumables.Spend(Sheet, gear);
         var (roll, healed) = DrinkHealing(gear, random, self);
+        var member = self ? null : PartyMember(target);
+        if (member is not null)
+            healed = member.ReceiveHealing(Math.Max(0, roll.Total));
         var detail = LocalizedText.Create(l => $"{gear.Name[l]}{l.Pick(" : ", ": ")}{roll.Describe(l)}" + (self
             ? l.Pick($" → +{healed} PV ({Sheet.CurrentHitPoints}/{Stats().MaxHitPoints}).", $" → +{healed} HP ({Sheet.CurrentHitPoints}/{Stats().MaxHitPoints}).")
+            : member is not null ? HealedText(member, healed)[l]
             : l.Pick($" points de vie rendus à {target}.", $" Hit Points restored to {target}.")));
         return new GmRollResolution(detail, detail, null);
     }

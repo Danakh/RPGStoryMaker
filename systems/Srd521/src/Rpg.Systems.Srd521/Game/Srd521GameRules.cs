@@ -318,7 +318,7 @@ public sealed class Srd521GameRules : IGameRules
                 new("dc", GmSchema.Integer(5, 30), new("Degré de difficulté", "Difficulty Class")),
                 new("mode", modes, new("avantage, désavantage ou normal", "advantage, disadvantage or normal")),
                 reason,
-            ]),
+            ], CompanionsMayAct: true),
             new(RequestSave, new("Demande un jet de sauvegarde pour résister à un danger.", "Asks for a saving throw to resist a danger."),
             [
                 new("ability", GmSchema.Enum(abilities), new("caractéristique", "ability")),
@@ -326,7 +326,7 @@ public sealed class Srd521GameRules : IGameRules
                 new("against", GmSchema.Enum(conditions), new("état infligé en cas d'échec", "condition inflicted on a failure")),
                 new("mode", modes, new("avantage, désavantage ou normal", "advantage, disadvantage or normal")),
                 reason,
-            ]),
+            ], CompanionsMayAct: true),
             new(GiveItem, new("Le personnage obtient un objet : il le prend (le joueur l'a dit) ou on le lui remet.", "The character gets an item: they take it (the player said so) or it is handed to them."),
             [
                 new("item", GmSchema.String(), new("nom de l'objet", "item name")),
@@ -372,19 +372,19 @@ public sealed class Srd521GameRules : IGameRules
                         ? new("normal, rituel (10 minutes de plus, sans emplacement), ou un emplacement de niveau supérieur demandé par le joueur (« niveau 2 »)",
                             "normal, ritual (10 more minutes, no slot), or a higher-level spell slot asked by the player (\"level 2\")")
                         : new("normal, ou rituel (10 minutes de plus, sans emplacement)", "normal, or ritual (10 more minutes, no slot)")),
-            ], Declared: true),
+            ], Declared: true, CompanionsMayAct: true),
             new(LightSource, new("Le personnage allume et prend en main, pose au sol (allumée) ou éteint et range une source de lumière qu'il possède (torche, lampe, lanterne, bougie) ; elle occupe une main.",
                 "The character lights and takes in hand, sets down on the ground (lit) or puts out and stows a light source they own (torch, lamp, lantern, candle); it takes a hand."),
             [
                 new("item", GmSchema.String(), new("nom de la source de lumière", "name of the light source")),
                 new("state", GmSchema.Enum(LightStates.Select(s => s.Label[l])), new("ce qu'il en fait", "what they do with it")),
-            ], Declared: true),
+            ], Declared: true, CompanionsMayAct: true),
             new(UseItem, new("Le personnage utilise hors combat un consommable qu'il possède (boire une potion ou un antidote, enduire son arme de poison, stabiliser un blessé avec une trousse de soins) ; le moteur applique l'effet et retire l'objet.",
                 "The character uses a consumable they own outside a fight (drink a potion or Antitoxin, coat their weapon with poison, stabilize a wounded creature with a Healer's Kit); the engine applies the effect and removes the item."),
             [
                 new("item", GmSchema.String(), new("nom de l'objet possédé", "name of the owned item")),
                 new("target", GmSchema.String(), new($"qui en bénéficie : « {SelfTarget[l]} » ou le nom d'une créature", $"who benefits: \"{SelfTarget[l]}\" or the name of a creature")),
-            ], Declared: true),
+            ], Declared: true, CompanionsMayAct: true),
             new(Rest, new("Le personnage termine un repos au calme ; le moteur applique la récupération (PV, dés de vie, aptitudes).",
                 "The character finishes a rest in peace; the engine applies the recovery (HP, Hit Point Dice, features)."),
             [

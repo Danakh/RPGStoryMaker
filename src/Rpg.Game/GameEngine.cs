@@ -137,7 +137,7 @@ public sealed class GameEngine
             if (Adventure.FindScene(progress.SceneId) is null)
                 throw new InvalidDataException($"Game {session.Id}: unknown scene \"{progress.SceneId}\" in adventure {progress.AdventureId}.");
         }
-        _actions = [.. WorldActions.Definitions(session.Language), .. rules.Actions(session.Language)];
+        _actions = [.. WorldActions.Definitions(session.Language), .. rules.Actions(session.Language).Select(WithActor)];
         var types = _actions.Select(a => a.Type).ToList();
         if (types.Distinct(StringComparer.Ordinal).Count() != types.Count)
             throw new InvalidOperationException($"Duplicate GM action types in system {rules.SystemId}.");
@@ -277,7 +277,10 @@ public sealed class GameEngine
         _pendingScene = pendingScene;
         foreach (var pending in Session.PendingRolls)
         {
-            var resolution = Character.Roll(pending.Action, _random);
+            var (actor, companion, _) = ActorOf(pending.Action);
+            var resolution = (actor ?? Character).Roll(pending.Action, _random);
+            if (companion is not null)
+                resolution = resolution with { Detail = Done(companion, resolution.Detail), GmReport = Done(companion, resolution.GmReport) };
             outputs.Add(new GameOutput(GameOutputKind.Roll, resolution.Detail));
             reports.Add(resolution.GmReport[Language]);
             if (Adventure is not null
@@ -658,7 +661,7 @@ public sealed class GameEngine
 
             var result = WorldActions.Types.Contains(action.Type)
                 ? WorldActions.Apply(action, Session.World, Session.Story.CurrentChapter.Number, Scene.Number, new ItemHolder(Character, Language))
-                : Character.Apply(action);
+                : ActorOf(action) is ({ } actor, var companion, _) ? Done(companion, actor.Apply(action)) : Character.Apply(action);
             if (result is GmActionApplied { ItemsGained.Count: > 0 } gained)
                 WorldActions.ItemsGained(Session.World, gained.ItemsGained, Language);
             if (action.Type is WorldActions.ChangeLocation or WorldActions.Travel && result is GmActionApplied)
@@ -1375,7 +1378,8 @@ public sealed class GameEngine
             }
             else if (_actions.Any(a => a.Type == action.Type))
             {
-                error = Character.Validate(action);
+                var (actor, _, actorError) = ActorOf(action);
+                error = actorError ?? actor!.Validate(action);
             }
             else
             {
@@ -1452,6 +1456,52 @@ public sealed class GameEngine
             context.Add(previous);
         return context;
     }
+
+    /// <summary>
+    /// In a game with companions, an action a companion may do gets the required parameter "by": who acts (the character
+    /// or a companion, by name).
+    /// </summary>
+    private GmActionDefinition WithActor(GmActionDefinition action) => !action.CompanionsMayAct || Session.Companions.Count == 0 ? action : action with
+    {
+        Parameters =
+        [
+            new GmActionParameter(GmAction.ActorParameter,
+                GmSchema.Enum([Character.Name, .. _companions.Select(c => c.Character.Name)]),
+                new("qui agit : le personnage, ou le compagnon à qui le joueur le demande (ses propres compétences et ressources sont utilisées)",
+                    "who acts: the character, or the companion the player asks to (their own abilities and resources are used)")),
+            .. action.Parameters,
+        ],
+    };
+
+    /// <summary>
+    /// Who does a system action: the companion named by its "by" parameter, or the character. Null with an error when it
+    /// names someone else or a dead companion.
+    /// </summary>
+    private (IPlayerCharacter? Actor, Companion? Companion, LocalizedText? Error) ActorOf(GmAction action)
+    {
+        if (_companions.Count == 0 || action.GetText(GmAction.ActorParameter) is not { } name || World.WorldState.SameName(name, Character.Name))
+            return (Character, null, null);
+        var companion = _companions.FirstOrDefault(c => World.WorldState.SameName(c.Character.Name, name));
+        if (companion is null)
+            return (null, null, LocalizedText.Create(l => l.Pick(
+                $"« {name} » n'est ni le personnage ni un de ses compagnons ({string.Join(", ", _companions.Select(c => c.Character.Name))}).",
+                $"\"{name}\" is neither the character nor one of their companions ({string.Join(", ", _companions.Select(c => c.Character.Name))}).")));
+        if (companion.Character.IsDead)
+            return (null, null, LocalizedText.Create(l => l.Pick($"{companion.Character.Name} est mort.", $"{companion.Character.Name} is dead.")));
+        return (companion.Character, companion, null);
+    }
+
+    /// <summary>"Mira — …": what a companion did, for the player and the GM.</summary>
+    private static LocalizedText Done(Companion? companion, LocalizedText text) =>
+        companion is null || text == LocalizedText.Empty ? text : LocalizedText.Create(l => $"{companion.Character.Name} — {text[l]}");
+
+    private static GmActionResult Done(Companion? companion, GmActionResult result) => companion is null ? result : result switch
+    {
+        GmActionApplied applied => applied with { Note = Done(companion, applied.Note), GmReport = applied.GmReport is { } report ? Done(companion, report) : null },
+        GmRollRequired roll => roll with { Description = Done(companion, roll.Description) },
+        GmActionRejected rejected => rejected with { Reason = Done(companion, rejected.Reason) },
+        _ => result,
+    };
 
     /// <summary>The answer schema; during an adventure scene with exits, it requires the "scene" field.</summary>
     private LlmJsonSchema CurrentSchema()
@@ -1599,7 +1649,14 @@ public sealed class GameEngine
             : Session.World.CurrentLocation?.Light ?? LightLevel.Bright;
 
     /// <summary>Tells the character where it is and how lit it is (<see cref="IPlayerCharacter.Perceive"/>).</summary>
-    private LocalizedText Perceive() => Character.Perceive(new Surroundings(Session.World.CurrentLocationId, CurrentLight));
+    private LocalizedText Perceive()
+    {
+        var surroundings = new Surroundings(Session.World.CurrentLocationId, CurrentLight);
+        // Companions are where the character is (what they notice is not told).
+        foreach (var companion in _companions.Where(c => !c.Character.IsDead))
+            companion.Character.Perceive(surroundings);
+        return Character.Perceive(surroundings);
+    }
 
     /// <summary>
     /// After the character moved during an adventure scene with its own light: the place reached takes it, once per scene

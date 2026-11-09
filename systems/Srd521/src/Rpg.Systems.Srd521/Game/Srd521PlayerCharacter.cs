@@ -850,6 +850,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             int disciple = Spellcasting.DiscipleOfLife(stats, plan);
             int amount = Math.Max(0, roll.Total + modifier) + disciple;
             int healed = amount;
+            var member = self ? null : PartyMember(target);
             if (self)
             {
                 healed = Math.Min(amount, stats.MaxHitPoints - Sheet.CurrentHitPoints);
@@ -857,10 +858,13 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                 if (healed > 0 && Sheet.ActiveConditions.Contains(Condition.Unconscious))
                     Sheet = Sheet with { ActiveConditions = Sheet.ActiveConditions.Where(c => c != Condition.Unconscious).ToList() };
             }
+            else if (member is not null)
+                healed = member.ReceiveHealing(amount);
             var dice = string.Join(", ", roll.Terms.SelectMany(t => t.Dice).Select(d => d.Value));
             var detail = LocalizedText.Create(l => label[l] + l.Pick(" : ", ": ") + $"{healDice} [{dice}] {RulesText.Signed(modifier)}" + (disciple > 0 ? l.Pick($" +{disciple} Disciple de la Vie", $" +{disciple} Disciple of Life") : "") + $" = {amount}"
                 + (self ? l.Pick($" → +{healed} PV ({Sheet.CurrentHitPoints}/{stats.MaxHitPoints}).", $" → +{healed} HP ({Sheet.CurrentHitPoints}/{stats.MaxHitPoints}).")
-                        : l.Pick($" points de vie rendus à {target}.", $" Hit Points restored to {target}.")));
+                    : member is not null ? HealedText(member, healed)[l]
+                    : l.Pick($" points de vie rendus à {target}.", $" Hit Points restored to {target}.")));
             return new GmRollResolution(detail, detail, null);
         }
 
