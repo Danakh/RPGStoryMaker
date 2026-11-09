@@ -21,10 +21,12 @@ public sealed class FakeRules : IGameRules
         new("roll", new("Jet de d20.", "d20 roll."), [new("dc", GmSchema.Integer(1, 30), new("DD", "DC"))]),
         new("focus", new("Le personnage se concentre (+1 à son prochain jet).", "The character focuses (+1 to the next roll)."), [], Declared: true),
         .. WithXp ? [new GmActionDefinition("gain_xp", new("Gagne des PX.", "Gains XP."),
-            [new("amount", GmSchema.Integer(1, 1000), new("PX", "XP")), new("reason", GmSchema.String(), new("raison", "reason"))], PlannedOnly: true)] : Array.Empty<GmActionDefinition>(),
+            [new("amount", GmSchema.Integer(1, 1000), new("PX", "XP")), new("reason", GmSchema.String(), new("raison", "reason"))], PlannedOnly: true),
+            new GmActionDefinition("gain_item", new("Reçoit un objet.", "Receives an item."), [new("item", GmSchema.String(), new("objet", "item"))], GrantsItem: true)]
+            : Array.Empty<GmActionDefinition>(),
     ];
 
-    /// <summary>Adds "gain_xp", an action only planned rewards grant during an adventure that has some.</summary>
+    /// <summary>Adds "gain_xp", an action only planned rewards grant during an adventure that has some, and "gain_item".</summary>
     public bool WithXp { get; init; }
 
     public IPlayerCharacter LoadCharacter(JsonElement state) => new FakeCharacter(state.Deserialize<FakeCharacter.State>()!);
@@ -104,6 +106,7 @@ public sealed class FakeCharacter(FakeCharacter.State state) : IPlayerCharacter
         "roll" => action.GetInt("dc") is >= 1 ? null : new("DD invalide", "invalid DC"),
         "focus" => null,
         "gain_xp" => action.GetInt("amount") is >= 1 ? null : new("PX invalides", "invalid XP"),
+        "gain_item" => action.GetText("item") is not null ? null : new("objet manquant", "missing item"),
         _ => throw new ArgumentException(action.Type),
     };
 
@@ -115,6 +118,11 @@ public sealed class FakeCharacter(FakeCharacter.State state) : IPlayerCharacter
         {
             Current = Current with { Focused = true };
             return new GmActionApplied(new("Concentré", "Focused"));
+        }
+        if (action.Type == "gain_item")
+        {
+            Current = Current with { Items = [.. Current.Items ?? [], action.GetText("item")!] };
+            return new GmActionApplied(new($"Objet : {action.GetText("item")}", $"Item: {action.GetText("item")}"));
         }
         if (action.Type == "gain_xp")
         {

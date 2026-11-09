@@ -199,6 +199,43 @@ public class PlannedRewardTests
     }
 
     [Fact]
+    public async Task PayingAPlannedRewardAgain_IsAskedOnce()
+    {
+        var provider = new ScriptedProvider([
+            Gm("Le camp", "Un loup garde l'autel."),
+            Gm("Le camp", "Vous trouvez la piste.", ["Piste trouvée"]),
+            Gm("Le camp", "Le chasseur vous paie pour la piste.", null, new { type = "gain_gold", amount = 5 }),
+            Gm("Le camp", "Le chasseur hoche la tête."),
+        ]);
+        var engine = new GameEngine(NewSession(), Rules, provider);
+        await engine.StartAsync();
+        await engine.PlayAsync("Je cherche des traces.");
+
+        await engine.PlayAsync("Je montre la piste au chasseur.");
+
+        Assert.Contains("gain_gold répète la récompense prévue « Piste trouvée », déjà donnée par le moteur", provider.Requests[^1].Messages[^1].Content);
+        Assert.Equal(5, Ana(engine).Gold);
+        Assert.Equal([GmAnswerRejected.RepeatedReward], Assert.Single(engine.Session.Log.OfType<GmAnswerRejected>()).Nets);
+    }
+
+    [Fact]
+    public async Task AUniqueItemAlreadyHeld_IsNotGivenAgain()
+    {
+        var provider = new ScriptedProvider([
+            Gm("Le camp", "Un loup garde l'autel."),
+            Gm("Le camp", "Le marchand vous vend l'idole.", null, new { type = "gain_item", item = "Idole de jade" }),
+            Gm("Le camp", "Le marchand constate que vous l'avez déjà."),
+        ]);
+        var engine = new GameEngine(NewSession(items: ["Idole de jade"]), Rules, provider);
+        await engine.StartAsync();
+
+        await engine.PlayAsync("J'achète l'idole.");
+
+        Assert.Contains("le personnage a déjà « Idole de jade », un objet unique de l'histoire", provider.Requests[^1].Messages[^1].Content);
+        Assert.Equal(["Idole de jade"], Ana(engine).Items);
+    }
+
+    [Fact]
     public void TheReminder_SaysWhenEveryRewardIsGiven()
     {
         var progress = AdventureProgress.Start(Sample);

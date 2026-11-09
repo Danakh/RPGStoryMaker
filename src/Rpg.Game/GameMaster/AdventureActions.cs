@@ -159,6 +159,11 @@ public static class AdventureActions
             .Where(r => !progress.Used.Contains(r.Item2) && !Fought(scene, progress, r.reward));
     }
 
+    /// <summary>The planned rewards given so far in this adventure (<see cref="AdventureProgress.Rewarded"/>), every scene.</summary>
+    public static IEnumerable<AdventureReward> GivenRewards(Adventure adventure, AdventureProgress progress) =>
+        adventure.Scenes.SelectMany(scene => scene.PlannedRewards.Select((reward, index) => (reward, AdventureProgress.RewardKey(scene.Id, index))))
+            .Where(r => progress.Rewarded.Contains(r.Item2)).Select(r => r.reward);
+
     /// <summary>The fight a reward avoids has started.</summary>
     private static bool Fought(AdventureScene scene, AdventureProgress progress, AdventureReward reward) =>
         reward.Avoids is { } avoided && scene.Encounters.Select((encounter, index) => (encounter, index))

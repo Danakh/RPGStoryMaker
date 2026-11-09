@@ -310,8 +310,9 @@ public sealed record GmActionParameter(string Name, JsonObject Schema, Localized
 /// During an adventure with planned rewards (<see cref="AdventureReward"/>), the GM may not emit this action itself: it only
 /// comes from the planned rewards (and the engine), e.g. the SRD's award_xp.
 /// </param>
+/// <param name="GrantsItem">The action gives the character the item named by its "item" parameter (e.g. the SRD's give_item).</param>
 public sealed record GmActionDefinition(string Type, LocalizedText Description, IReadOnlyList<GmActionParameter> Parameters, bool Declared = false,
-    bool PlannedOnly = false);
+    bool PlannedOnly = false, bool GrantsItem = false);
 
 /// <summary>Helpers to write parameter schemas.</summary>
 public static class GmSchema

@@ -74,7 +74,7 @@
         { "fr": "Un calice d'argent gravé de feuilles de chêne est en vente à l'étal d'Osric, au marché.", "en": "A silver chalice engraved with oak leaves is for sale at Osric's stall, at the market." },
         { "fr": "Le calice aux feuilles de chêne vient de l'ossuaire du chêne foudroyé, dans le Bois Gris : ses morts ne reposent plus.", "en": "The oak-leaf chalice comes from the ossuary of the lightning-struck oak, in Greywood: its dead no longer rest." }
       ],
-      "rewards": { "fr": "Ysolde peut avancer 15 po pour racheter le calice (give_money) ; elle promet 30 po en tout, à donner seulement à la fin, moins cette avance.", "en": "Ysolde can advance 15 GP to buy the chalice back (give_money); she promises 30 GP in all, given only at the end, minus that advance." },
+      "rewards": { "fr": "Ysolde peut avancer 15 po pour racheter le calice (give_money) ; le reste de sa promesse est la récompense prévue « Calices de Mélisse rendus à leur place » de la dernière scène, ne le paie pas toi-même.", "en": "Ysolde can advance 15 GP to buy the chalice back (give_money); the rest of her promise is the planned reward \"Melissa's chalices back in place\" of the last scene, do not pay it yourself." },
       "exits": [
         { "scene": "market", "when": { "fr": "Le personnage se rend au marché, chez Osric.", "en": "The character goes to the market, to Osric's stall." } }
       ]
@@ -274,12 +274,12 @@
         { "id": "healers-kit", "name": { "fr": "Trousse de soins", "en": "Healer’s Kit" }, "holder": "sister-ysolde" }
       ],
       "plannedRewards": [
-        { "label": { "fr": "Calices de Mélisse rendus à leur place", "en": "Melissa's chalices back in place" }, "grants": [{ "type": "award_xp", "amount": 150 }] },
+        { "label": { "fr": "Calices de Mélisse rendus à leur place", "en": "Melissa's chalices back in place" }, "grants": [{ "type": "award_xp", "amount": 150 }, { "type": "give_money", "amount": 15, "currency": "gp" }] },
         { "label": { "fr": "Varek livré vivant", "en": "Varek handed over alive" }, "grants": [{ "type": "give_money", "amount": 10, "currency": "gp" }] },
         { "label": { "fr": "Encensoir rapporté au temple", "en": "Censer brought back to the temple" }, "grants": [{ "type": "award_xp", "amount": 25 }] },
         { "label": { "fr": "Coupe d'offrandes rapportée au temple", "en": "Offering bowl brought back to the temple" }, "grants": [{ "type": "award_xp", "amount": 25 }] }
       ],
-      "rewards": { "fr": "Calice replacé : 30 po moins l'avance déjà versée (give_money), la trousse de soins que porte Ysolde, quête « Les calices de Mélisse » accomplie (update_quest).", "en": "Chalice back in place: 30 GP minus the advance already paid (give_money), the Healer's Kit Ysolde carries, quest \"Melissa's Chalices\" completed (update_quest)." }
+      "rewards": { "fr": "La trousse de soins que porte Ysolde, quête « Les calices de Mélisse » accomplie (update_quest).", "en": "The Healer's Kit Ysolde carries, quest \"Melissa's Chalices\" completed (update_quest)." }
     }
   ]
 }

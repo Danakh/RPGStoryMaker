@@ -94,7 +94,7 @@
       "plannedRewards": [
         { "label": { "fr": "Enquête menée : Aldric a parlé ou les traces du moulin sont lues", "en": "Investigation done: Aldric talked or the mill's tracks were read" }, "grants": [{ "type": "award_xp", "amount": 25 }] }
       ],
-      "rewards": { "fr": "Berthe promet 25 po au retour de Tobie (récompense de la dernière scène).", "en": "Bertha promises 25 GP for Toby's return (reward of the last scene)." },
+      "rewards": { "fr": "Berthe promet une récompense au retour de Tobie : c'est la récompense prévue « Tobie ramené au hameau » de la dernière scène, ne la paie pas toi-même.", "en": "Bertha promises a reward for Toby's return: it is the planned reward \"Toby brought back to the hamlet\" of the last scene, do not pay it yourself." },
       "exits": [
         { "scene": "forest", "when": { "fr": "Le personnage part vers la colline du sanctuaire.", "en": "The character heads for the shrine hill." } }
       ]

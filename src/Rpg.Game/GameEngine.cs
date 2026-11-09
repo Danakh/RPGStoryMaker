@@ -606,7 +606,10 @@ public sealed class GameEngine
             rewards = [];
         }
         foreach (var reward in rewards)
+        {
             Session.Adventure!.Used.Add(reward.Key);
+            Session.Adventure.Rewarded.Add(reward.Key);
+        }
         IReadOnlyList<GmAction> answerActions = [.. response.Actions.Except(deferred).Except(forbidden), .. decided, .. rewards.SelectMany(r => r.Grants), .. planned];
         // Closing the adventure's quest in its final scene, once the player has acted there (not when presenting it), concludes
         // the adventure, even when the "scene" field forgot it.
@@ -954,6 +957,54 @@ public sealed class GameEngine
             $"your answer leaves the scene \"{scene}\" for \"{next.Title[Language]}\" without granting these planned rewards: {labels}. If the character reached their objective in this scene, put them in \"rewards\"; otherwise send your answer back unchanged: they will be forgone.");
     }
 
+    /// <summary>
+    /// One-shot net: a rule-system action of the answer (money…) with the same type and amounts as an action of a planned reward
+    /// already given in this adventure — small models pay again what the engine paid ("Bertha pays the promised 25 GP"). The GM
+    /// removes it, or sends its answer back when it is another payment.
+    /// </summary>
+    private string? RepeatsPlannedReward(GmResponse response)
+    {
+        if (Adventure is null || Session.Adventure is not { } progress || progress.Rewarded.Count == 0)
+            return null;
+        var given = AdventureActions.GivenRewards(Adventure, progress).ToList();
+        foreach (var action in response.Actions.Where(a => !WorldActions.Types.Contains(a.Type)))
+        {
+            var amounts = Amounts(action.Arguments);
+            if (amounts.Count == 0)
+                continue;
+            if (given.FirstOrDefault(r => r.Grants.Any(g => g.TryGetProperty("type", out var type) && type.GetString() == action.Type
+                && Amounts(g) is var planned && planned.Count == amounts.Count && planned.All(amounts.Contains))) is { } reward)
+                return Language.Pick(
+                    $"{action.Type} répète la récompense prévue « {reward.Label[Language]} », déjà donnée par le moteur ({AdventureActions.DescribeGrants(reward)}) : retire cette action. S'il s'agit d'un autre gain, renvoie ta réponse telle quelle.",
+                    $"{action.Type} repeats the planned reward \"{reward.Label[Language]}\", already granted by the engine ({AdventureActions.DescribeGrants(reward)}): remove this action. If it is another gain, send your answer back unchanged.");
+        }
+        return null;
+
+        static List<(string, decimal)> Amounts(JsonElement arguments) => arguments.ValueKind != JsonValueKind.Object ? []
+            : [.. arguments.EnumerateObject().Where(p => p.Value.ValueKind == JsonValueKind.Number).Select(p => (p.Name, p.Value.GetDecimal()))];
+    }
+
+    /// <summary>
+    /// One-shot net: an action giving the character an item (<see cref="GmActionDefinition.GrantsItem"/>) that is a unique item of
+    /// the content (adventure or world, quantity 1) the character already carries — e.g. a chalice stolen, then "bought" again.
+    /// </summary>
+    private string? ItemAlreadyHeld(GmResponse response)
+    {
+        var carried = Character.CarriedItems.Select(i => i[Language]).ToList();
+        foreach (var action in response.Actions.Where(a => _actions.Any(d => d.Type == a.Type && d.GrantsItem)))
+        {
+            if (action.GetText("item") is not { } item || !carried.Any(c => World.WorldState.SameName(c, item)))
+                continue;
+            bool unique = Adventure?.Scenes.SelectMany(s => s.Items).Any(i => i.Quantity == 1 && World.WorldState.SameName(i.Name[Language], item)) == true
+                || Session.Setting?.Resolve()?.Locations.SelectMany(l => l.Items).Any(i => i.Quantity == 1 && World.WorldState.SameName(i.Name[Language], item)) == true;
+            if (unique)
+                return Language.Pick(
+                    $"{action.Type} : le personnage a déjà « {item} », un objet unique de l'histoire : retire cette action (il ne l'obtient pas une seconde fois). S'il en reçoit vraiment un autre, renvoie ta réponse telle quelle.",
+                    $"{action.Type}: the character already has \"{item}\", a unique item of the story: remove this action (they do not get it a second time). If they really receive another one, send your answer back unchanged.");
+        }
+        return null;
+    }
+
     /// <summary>The current scene's planned rewards still to give are forgone (the character leaves the scene without them).</summary>
     private void ForgoRewards()
     {
@@ -1163,6 +1214,16 @@ public sealed class GameEngine
                 {
                     errors.Add(missed[Language]);
                     nets.Add(GmAnswerRejected.MissedIntent);
+                }
+                if (attempt == 1 && errors.Count == 0 && !narrationOnly && RepeatsPlannedReward(parsed) is { } repeatsReward)
+                {
+                    errors.Add(repeatsReward);
+                    nets.Add(GmAnswerRejected.RepeatedReward);
+                }
+                if (attempt == 1 && errors.Count == 0 && !narrationOnly && ItemAlreadyHeld(parsed) is { } held)
+                {
+                    errors.Add(held);
+                    nets.Add(GmAnswerRejected.Continuity);
                 }
                 if (attempt == 1 && errors.Count == 0 && playerInput is not null
                     && ContinuityChecks.Missed(playerInput, parsed, DerivedActions(parsed), Session.World, Character.CarriedItems, Leaves(parsed)) is { } forgotten)

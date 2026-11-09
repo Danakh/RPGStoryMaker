@@ -461,6 +461,8 @@ public sealed class AdventureProgress
     public List<string> Visited { get; init; } = [];
     /// <summary>Planned checks and fights already used ("check:&lt;scene&gt;:&lt;index&gt;", "fight:&lt;scene&gt;:&lt;index&gt;"): each happens once.</summary>
     public List<string> Used { get; init; } = [];
+    /// <summary>Planned rewards given (<see cref="RewardKey"/>), unlike those forgone: a free action repeating one is spotted.</summary>
+    public List<string> Rewarded { get; init; } = [];
     /// <summary>Scene the GM moved to in an answer that also requested rolls: entered once their result is narrated.</summary>
     public string? PendingScene { get; set; }
     /// <summary>

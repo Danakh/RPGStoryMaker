@@ -314,7 +314,7 @@ public sealed class Srd521GameRules : IGameRules
             [
                 new("item", GmSchema.String(), new("nom de l'objet", "item name")),
                 new("quantity", GmSchema.Integer(1, 100), new("quantité", "quantity")),
-            ]),
+            ], GrantsItem: true),
             new(TakeItem, new("Le personnage perd, donne ou consomme un objet qu'il possède (pas s'il le montre ou le tend seulement ; posé dans le lieu : leave_item ; potion bue, trousse utilisée : use_item).", "The character loses, gives away or uses up an item they own (not when they only show or hold it out; put down at the place: leave_item; a potion drunk, a kit used: use_item)."),
             [
                 new("item", GmSchema.String(), new("nom de l'objet possédé", "name of the owned item")),
