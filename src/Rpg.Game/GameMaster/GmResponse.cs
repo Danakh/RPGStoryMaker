@@ -148,6 +148,10 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
             .ToDictionary(p => p.Name, p => p.Value.GetString()!, StringComparer.Ordinal);
         response = new GmResponse(narration.GetString()!.Trim(), actions, scene, check, fight, decisions.Count > 0 ? decisions : null,
             Strings(root, "intents"), Strings(root, "remaining"), Strings(root, "suggestions"), roll, Strings(root, "rewards"));
+        // Some models (Claude Haiku, asked for a narration only) write a whole answer of the usual format as the narration:
+        // that inner answer is the real one (its actions, if any, else the outer ones).
+        if (response.Narration is ['{', .., '}'] && TryParse(response.Narration, out var inner, out _))
+            response = inner.Actions.Count > 0 || actions.Count == 0 ? inner : inner with { Actions = actions };
         error = "";
         return true;
     }

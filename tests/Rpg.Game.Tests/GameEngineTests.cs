@@ -299,6 +299,23 @@ public class GameEngineTests
     }
 
     [Fact]
+    public void Response_AWholeAnswerWrittenAsTheNarration_IsUnwrapped()
+    {
+        // Claude Haiku, asked for a narration only during a fight, wrote its usual answer as the narration.
+        var inner = "{\"intents\":[],\"scene\":\"Les ruines\",\"narration\":\"Le gobelin s'effondre.\",\"actions\":[],\"rest\":\"aucun\"}";
+        var outer = new System.Text.Json.Nodes.JsonObject { ["narration"] = inner, ["actions"] = new System.Text.Json.Nodes.JsonArray() }.ToJsonString();
+
+        Assert.True(GmResponse.TryParse(outer, out var response, out _));
+        Assert.Equal("Le gobelin s'effondre.", response.Narration);
+        Assert.Equal("Les ruines", response.Scene);
+        Assert.DoesNotContain("{", response.ToJson()[1..]);
+
+        // A narration that only looks like braces stays as it is.
+        Assert.True(GmResponse.TryParse("{\"narration\": \"{ un murmure }\", \"actions\": []}", out var plain, out _));
+        Assert.Equal("{ un murmure }", plain.Narration);
+    }
+
+    [Fact]
     public void Schema_HasOneStrictVariantPerAction()
     {
         var engine = new GameEngine(NewSession(), Rules, new ScriptedProvider([]));
