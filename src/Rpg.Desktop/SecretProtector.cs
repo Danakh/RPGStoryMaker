@@ -40,6 +40,8 @@ public sealed class SecretProtector(string keyDirectory)
             if (OperatingSystem.IsWindows())
                 return Encoding.UTF8.GetString(ProtectedData.Unprotect(bytes, Entropy, DataProtectionScope.CurrentUser));
             int nonceSize = AesGcm.NonceByteSizes.MaxSize, tagSize = AesGcm.TagByteSizes.MaxSize;
+            if (bytes.Length < nonceSize + tagSize)
+                return null;
             var plain = new byte[bytes.Length - nonceSize - tagSize];
             using (var aes = new AesGcm(Key(), tagSize))
                 aes.Decrypt(bytes.AsSpan(0, nonceSize), bytes.AsSpan(nonceSize + tagSize), bytes.AsSpan(nonceSize, tagSize), plain, Entropy);
