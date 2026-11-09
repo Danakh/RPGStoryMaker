@@ -365,6 +365,12 @@ public sealed class Npc
     public string? LocationId { get; set; }
     /// <summary>The NPC goes along with the character (npc_follow), until they leave the party, die or go missing.</summary>
     public bool Following { get; set; }
+    /// <summary>
+    /// A companion of the player character (<see cref="GameSession.Companions"/>): a character of the rule system who always
+    /// follows them and fights at their side. The GM may have them speak and act, but not leave, die or go missing: the
+    /// rules decide (a companion killed in a fight dies).
+    /// </summary>
+    public bool Companion { get; set; }
     public List<string> Notes { get; init; } = [];
     /// <summary>Id of the NPC in the world or campaign it comes from (<see cref="Settings.SettingNpc"/>); null when created during play.</summary>
     public string? SourceId { get; init; }

@@ -105,7 +105,30 @@ public interface IGameRules
     /// already names its foes.
     /// </summary>
     IReadOnlyList<GmAction>? NameFoe(GmAction action, string creature, string name) => null;
+
+    /// <summary>
+    /// Ready-made tactics for the player character's companions (<see cref="Companion"/>), the first being the default;
+    /// empty when the system has no companions.
+    /// </summary>
+    IReadOnlyList<CompanionTacticsOption> CompanionTactics => [];
+
+    /// <summary>Error in a companion's tactics (a preset id or the system's own format), or null when valid.</summary>
+    LocalizedText? ValidateTactics(string tactics) => CompanionTactics.Any(t => t.Id == tactics)
+        ? null
+        : LocalizedText.Create(l => l.Pick($"Tactique inconnue : « {tactics} ».", $"Unknown tactics: \"{tactics}\"."));
 }
+
+/// <summary>Ready-made tactics of a companion (<see cref="IGameRules.CompanionTactics"/>).</summary>
+public sealed record CompanionTacticsOption(string Id, LocalizedText Name, LocalizedText Description);
+
+/// <summary>
+/// A companion of the player character: another character of the same rule system, with its own sheet, who goes along
+/// with them and fights at their side, played by the system's tactics (no language model). Companions never decide for the
+/// player; the GM may have them speak and act in the story.
+/// </summary>
+/// <param name="Id">Id of the companion in the game (a slug).</param>
+/// <param name="Tactics">How it fights: a preset id of <see cref="IGameRules.CompanionTactics"/> or the system's own format; null: the default.</param>
+public sealed record Companion(string Id, IPlayerCharacter Character, string? Tactics);
 
 /// <summary>A saved character, as listed when starting a game.</summary>
 /// <param name="Summary">One line, e.g. "Dwarf level 1 Fighter".</param>
@@ -139,6 +162,18 @@ public interface IPlayerCharacter
 
     /// <summary>Compact character sheet for the GM prompt (and the player's "sheet" command).</summary>
     LocalizedText Describe();
+
+    /// <summary>One line about the character (e.g. "Human Cleric level 1, 9/9 HP"), for the GM's view of a companion; the name by default.</summary>
+    LocalizedText Summary => LocalizedText.Invariant(Name);
+
+    /// <summary>
+    /// The companions going along with the character, given by the engine after loading the game (the living ones of
+    /// <see cref="GameSession.Companions"/>): the system makes them fight at the character's side and rest with them,
+    /// and changes them in place (the engine saves them). Ignored by default (a system without companions).
+    /// </summary>
+    void JoinCompanions(IReadOnlyList<Companion> companions)
+    {
+    }
 
     /// <summary>
     /// Where the character is and how lit it is, told by the engine whenever it may have changed (loading, after the GM's

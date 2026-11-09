@@ -49,8 +49,8 @@ public sealed partial class Fight
         var pc = Current;
         pc.ActionUsed = true;
         pc.AttacksLeft = 0;
-        _sheet = _sheet.WithExpendedUse(feature.Id);
-        int pool = 5 * _sheet.Level;
+        ActorSheet = ActorSheet.WithExpendedUse(feature.Id);
+        int pool = 5 * ActorSheet.Level;
         int healed = Heal(pc, Math.Min(pool, pc.MaxHitPoints / 2 - pc.HitPoints));
         Say(LocalizedText.Create(l => $"{pc.Name[l]} — {feature.Name[l]}, {PreserveLifeName[l]}"
             + l.Pick($" : +{healed} PV ({pc.HitPoints}/{pc.MaxHitPoints}, au plus la moitié du maximum).", $": +{healed} HP ({pc.HitPoints}/{pc.MaxHitPoints}, at most half the maximum).")));
@@ -104,7 +104,7 @@ public sealed partial class Fight
         var pc = Current;
         pc.ActionUsed = true;
         pc.AttacksLeft = 0;
-        _sheet = _sheet.WithExpendedUse(feature.Id);
+        ActorSheet = ActorSheet.WithExpendedUse(feature.Id);
         int wisdom = Stats().AbilityModifier(Ability.Wisdom);
         int roll = _random.NextInt(1, 8);
         int total = Math.Max(0, roll + wisdom);
@@ -136,7 +136,7 @@ public sealed partial class Fight
         var pc = Current;
         pc.ActionUsed = true;
         pc.AttacksLeft = 0;
-        _sheet = _sheet.WithExpendedUse(feature.Id);
+        ActorSheet = ActorSheet.WithExpendedUse(feature.Id);
         int dc = Stats().SpellSaveDc(Ability.Wisdom);
         Say(LocalizedText.Create(l => $"{pc.Name[l]} — {feature.Name[l]}, {TurnUndeadName[l]}."));
         // Sear Undead: one roll of (Wisdom modifier, minimum 1)d8, Radiant damage to each Undead that fails.

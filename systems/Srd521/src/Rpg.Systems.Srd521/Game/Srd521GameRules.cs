@@ -70,6 +70,23 @@ public sealed class Srd521GameRules : IGameRules
             : GmAction.Create(StartCombat, new { monster, count = 1, distance, surprise = surprised, name, planned = PlannedFight });
     }
 
+    /// <summary>The presets of <see cref="Combat.CompanionTactics"/>; custom tactics are a JSON list of rules.</summary>
+    public IReadOnlyList<CompanionTacticsOption> CompanionTactics { get; } =
+        [.. Combat.CompanionTactics.Presets.Select(p => new CompanionTacticsOption(p.Id, p.Name, p.Description))];
+
+    public LocalizedText? ValidateTactics(string tactics)
+    {
+        try
+        {
+            Combat.CompanionTactics.Parse(tactics);
+            return null;
+        }
+        catch (LocalizedException ex)
+        {
+            return ex.Text;
+        }
+    }
+
     /// <summary>
     /// A start_combat of the GM against <paramref name="creature"/> without a name: one foe of the group is the NPC
     /// <paramref name="name"/> (engine-only "name" parameter), the others stay a group of their own.

@@ -15,6 +15,22 @@ public sealed record PendingRoll(GmAction Action, LocalizedText Description);
 /// <summary>Foes left standing by a lost encounter (<see cref="IEncounter.Survivors"/>), where and when it was lost.</summary>
 public sealed record LostEncounter(int Chapter, int Scene, string? LocationId, JsonElement Survivors);
 
+/// <summary>A companion of the player character in a game (<see cref="Companion"/>), as saved.</summary>
+public sealed class CompanionState
+{
+    /// <summary>Id in the game (a slug of the name).</summary>
+    public required string Id { get; init; }
+    /// <summary>Id of the companion's NPC in the world (<see cref="Npc.Companion"/>), through which the GM sees them.</summary>
+    public required string NpcId { get; init; }
+    /// <summary>The companion's character, in the rule system's own format.</summary>
+    public required JsonElement Character { get; set; }
+    /// <summary>How the companion fights (<see cref="Companion.Tactics"/>); null: the system's default.</summary>
+    public string? Tactics { get; set; }
+}
+
+/// <summary>A companion for a new game: a character of the rule system (a copy), and how it fights.</summary>
+public sealed record NewCompanion(IPlayerCharacter Character, string? Tactics = null);
+
 /// <summary>Everything persisted about a game. Serialized as one JSON file by <see cref="GameRepository"/>.</summary>
 public sealed class GameSession
 {
@@ -32,6 +48,9 @@ public sealed class GameSession
 
     /// <summary>Player character, in the rule system's own format (<see cref="IPlayerCharacter.Save"/>).</summary>
     public required JsonElement Character { get; set; }
+
+    /// <summary>The player character's companions, in order (each also an NPC of the world).</summary>
+    public List<CompanionState> Companions { get; init; } = [];
 
     public WorldState World { get; init; } = new();
     public StoryState Story { get; init; } = new();
@@ -86,9 +105,17 @@ public sealed class GameSession
 
     /// <param name="adventure">Written adventure to follow; its quest is added to the world. Defaults to the campaign's first adventure.</param>
     /// <param name="setting">World and campaign to play in (copied into the save), and the campaign's adventures.</param>
+    /// <param name="companions">Characters going along with the player character (copies), see <see cref="Companions"/>.</param>
     public static GameSession Create(string id, string title, IGameRules rules, IPlayerCharacter character, Language language, ulong seed,
-        string? premise = null, Adventure? adventure = null, GameSetting? setting = null)
+        string? premise = null, Adventure? adventure = null, GameSetting? setting = null, IReadOnlyList<NewCompanion>? companions = null)
     {
+        companions ??= [];
+        if (companions.Count > 0 && rules.CompanionTactics.Count == 0)
+            throw new LocalizedException("Ce système de règles ne gère pas les compagnons.", "This rule system has no companions.");
+        if (companions.Select(c => TextKeys.Normalize(c.Character.Name)).Append(TextKeys.Normalize(character.Name)).Distinct().Count() != companions.Count + 1)
+            throw new LocalizedException("Le personnage et ses compagnons doivent avoir des noms différents.", "The character and their companions must have different names.");
+        if (companions.Select(c => c.Tactics is { } tactics ? rules.ValidateTactics(tactics) : null).FirstOrDefault(e => e is not null) is { } invalid)
+            throw new LocalizedException(invalid);
         if (setting is not null)
             adventure ??= setting.Adventures.FirstOrDefault();
         if (adventure is not null && setting?.FindAdventure(adventure.Id) is null)
@@ -104,8 +131,31 @@ public sealed class GameSession
         var world = setting?.Resolve() is { } resolved ? WorldState.From(resolved, language) : new WorldState();
         if (adventure is not null)
             AddQuest(world, adventure, language);
+        var companionStates = new List<CompanionState>();
+        foreach (var companion in companions)
+        {
+            var npc = new Npc
+            {
+                Id = WorldState.NewId(companion.Character.Name, world.Npcs.Select(n => n.Id)),
+                Name = companion.Character.Name,
+                Description = companion.Character.Summary[language],
+                Attitude = NpcAttitude.Friendly,
+                Following = true,
+                Companion = true,
+                LocationId = world.CurrentLocationId,
+            };
+            world.Npcs.Add(npc);
+            companionStates.Add(new CompanionState
+            {
+                Id = WorldState.NewId(companion.Character.Name, companionStates.Select(c => c.Id)),
+                NpcId = npc.Id,
+                Character = companion.Character.Save(),
+                Tactics = companion.Tactics,
+            });
+        }
         return new GameSession
         {
+            Companions = companionStates,
             Id = id,
             SystemId = rules.SystemId,
             Title = title,

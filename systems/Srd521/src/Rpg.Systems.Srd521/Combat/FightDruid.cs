@@ -17,8 +17,11 @@ public sealed partial class Fight
     /// <summary>Wild Shape uses left, 0 without the feature.</summary>
     public int RemainingWildShapes => Stats().WildShape is { } feature ? Stats().RemainingUses(feature) : 0;
 
-    /// <summary>The Beast whose form the player character has taken, or null.</summary>
-    public MonsterDefinition? WildShapeBeast => Player?.WildShapeForm is { } id ? _catalog.Monsters.GetValueOrDefault(id) : null;
+    /// <summary>The Beast whose form the <see cref="Actor"/> has taken, or null.</summary>
+    public MonsterDefinition? WildShapeBeast => Player is null ? null : WildShapeBeastOf(Actor);
+
+    /// <summary>The Beast whose form a party character has taken, or null.</summary>
+    public MonsterDefinition? WildShapeBeastOf(Combatant c) => c.WildShapeForm is { } id ? _catalog.Monsters.GetValueOrDefault(id) : null;
 
     /// <summary>Spends a Wild Shape use; with Wild Resurgence and none left, a spell slot gives one first. Throws when impossible.</summary>
     private void SpendWildShape()
@@ -31,11 +34,11 @@ public sealed partial class Fight
             int slot = Enumerable.Range(1, stats.SpellSlots.Count).FirstOrDefault(level => stats.RemainingSlots(level) > 0);
             if (!stats.WildResurgence || slot == 0)
                 throw new LocalizedException("Plus d’utilisation de Forme sauvage (repos nécessaire).", "No Wild Shape use left (rest needed).");
-            _sheet = _sheet.WithExpendedUse(CharacterStats.SpellSlotId(slot)).WithExpendedUse(feature.Id, -1);
+            ActorSheet = ActorSheet.WithExpendedUse(CharacterStats.SpellSlotId(slot)).WithExpendedUse(feature.Id, -1);
             Say(LocalizedText.Create(l => l.Pick($"  Regain sauvage : un emplacement du niveau {slot} redonne une utilisation de Forme sauvage.",
                 $"  Wild Resurgence: a level {slot} spell slot gives back a use of Wild Shape.")));
         }
-        _sheet = _sheet.WithExpendedUse(feature.Id);
+        ActorSheet = ActorSheet.WithExpendedUse(feature.Id);
     }
 
     private bool CanSpendWildShape()
@@ -79,7 +82,7 @@ public sealed partial class Fight
         int speedBefore = Speed(c);
         c.WildShapeForm = beast.Id;
         c.MovementLeft = Math.Max(0, c.MovementLeft + Speed(c) - speedBefore);
-        c.TemporaryHitPoints = Math.Max(c.TemporaryHitPoints, _sheet.Level);
+        c.TemporaryHitPoints = Math.Max(c.TemporaryHitPoints, ActorSheet.Level);
         RefreshPlayerArmorClass();
         Say(LocalizedText.Create(l => l.Pick(
             $"{c.Name[l]} prend la forme d’un {beast.Name[l]} (Forme sauvage) : CA {c.ArmorClass}, Vitesse {RulesText.Distance(beast.Speed, l)}, {c.TemporaryHitPoints} PV temporaires ; pas de sorts.",
@@ -102,18 +105,17 @@ public sealed partial class Fight
         if (CanLeaveWildShape() is { } error)
             throw new LocalizedException(error);
         Current.BonusActionUsed = true;
-        EndWildShape(new("action Bonus", "Bonus Action"));
+        EndWildShape(Current, new("action Bonus", "Bonus Action"));
     }
 
-    /// <summary>The Wild Shape form ends (the player character's choice, Incapacitated, 0 Hit Points).</summary>
-    private void EndWildShape(LocalizedText why)
+    /// <summary>The Wild Shape form of a party character ends (their choice, Incapacitated, 0 Hit Points).</summary>
+    private void EndWildShape(Combatant c, LocalizedText why)
     {
-        var c = Player;
         if (c.WildShapeForm is null)
             return;
-        var beast = WildShapeBeast;
+        var beast = WildShapeBeastOf(c);
         c.WildShapeForm = null;
-        RefreshPlayerArmorClass();
+        As(c, RefreshPlayerArmorClass);
         Say(LocalizedText.Create(l => l.Pick($"  {c.Name[l]} reprend sa forme ({why[l]}).", $"  {c.Name[l]} returns to their form ({why[l]}).")
             + (beast is null ? "" : "")));
     }

@@ -118,6 +118,8 @@ public sealed class GameEngine
         _options = options ?? new GameEngineOptions();
         _random = SeededRandomSource.FromState(session.Random);
         Character = rules.LoadCharacter(session.Character);
+        _companions = session.Companions.Select(c => new Companion(c.Id, rules.LoadCharacter(c.Character), c.Tactics)).ToList();
+        Character.JoinCompanions(Companions.Where(c => !c.Character.IsDead).ToList());
         if (session.Encounter is { } encounter)
         {
             Encounter = Character.LoadEncounter(encounter, _random);
@@ -168,6 +170,30 @@ public sealed class GameEngine
     public GameSession Session { get; }
 
     public IPlayerCharacter Character { get; }
+
+    /// <summary>The rule system's part of the game.</summary>
+    public IGameRules Rules => _rules;
+
+    /// <summary>The player character's companions (<see cref="GameSession.Companions"/>), dead ones included.</summary>
+    public IReadOnlyList<Companion> Companions => _companions;
+
+    private readonly List<Companion> _companions;
+
+    /// <summary>
+    /// Changes how a companion fights (a preset of <see cref="IGameRules.CompanionTactics"/> or the system's own format):
+    /// no GM call; a fight going on keeps the tactics it started with.
+    /// </summary>
+    public void SetCompanionTactics(string companionId, string tactics)
+    {
+        int index = _companions.FindIndex(c => c.Id == companionId);
+        if (index < 0)
+            throw new LocalizedException($"Compagnon inconnu : « {companionId} ».", $"Unknown companion: \"{companionId}\".");
+        if (_rules.ValidateTactics(tactics) is { } error)
+            throw new LocalizedException(error);
+        _companions[index] = _companions[index] with { Tactics = tactics };
+        Session.Companions.First(c => c.Id == companionId).Tactics = tactics;
+        Character.JoinCompanions(_companions.Where(c => !c.Character.IsDead).ToList());
+    }
 
     /// <summary>Encounter in progress (a fight): the player's inputs go to <see cref="ActAsync"/>.</summary>
     public IEncounter? Encounter { get; private set; }
@@ -1134,7 +1160,7 @@ public sealed class GameEngine
         if (Adventure is null)
             return;
         var own = Adventure.Npcs.Where(n => !n.FromWorld).ToList();
-        foreach (var npc in Session.World.Npcs.Where(n => n.Following && n.SourceId is null
+        foreach (var npc in Session.World.Npcs.Where(n => n.Following && n.SourceId is null && !n.Companion
             && own.Any(o => World.WorldState.SameName(o.Name[Language], n.Name))))
         {
             npc.Following = false;
@@ -1627,8 +1653,30 @@ public sealed class GameEngine
     {
         Perceive();
         Session.Character = Character.Save();
+        SyncCompanions();
         Session.Encounter = Encounter?.Save();
         Session.Random = _random.GetState();
+    }
+
+    /// <summary>
+    /// Saves the companions and keeps their NPCs up to date: summary (hit points…), and death when the rules killed them (the
+    /// NPC dies and leaves the party; the GM learns it from the encounter's report).
+    /// </summary>
+    private void SyncCompanions()
+    {
+        foreach (var companion in Companions)
+        {
+            var state = Session.Companions.First(c => c.Id == companion.Id);
+            state.Character = companion.Character.Save();
+            if (Session.World.Npcs.FirstOrDefault(n => n.Id == state.NpcId) is not { } npc)
+                continue;
+            npc.Description = companion.Character.Summary[Language];
+            if (companion.Character.IsDead && npc.Status == World.NpcStatus.Alive)
+            {
+                npc.Status = World.NpcStatus.Dead;
+                npc.Following = false;
+            }
+        }
     }
 
     private void Log(GameEvent gameEvent) => Session.Log.Add(gameEvent with { Turn = Session.Turn });

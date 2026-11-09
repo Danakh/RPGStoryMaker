@@ -168,6 +168,10 @@
             {
                 <CharacterSheetPanel Name="@_state.CharacterName" Sheet="_state.Sheet" Busy="_busy" OnCommand="SheetCommandAsync" />
             }
+            @if (_state.Companions is { Count: > 0 } companions)
+            {
+                <CompanionsPanel Companions="companions" Tactics="_tactics" Busy="@(_busy || _state.IsOver)" OnTactics="SetTacticsAsync" />
+            }
             <DiceLogPanel Rolls="Rolls" />
         }
     </aside>
@@ -185,6 +189,27 @@
     private bool _scroll;
 
     private string GameUrl => $"api/systems/{SystemId}/games/{GameId}";
+
+    /// <summary>The system's ready-made companion tactics (loaded with a game that has companions).</summary>
+    private IReadOnlyList<CompanionTacticsDto> _tactics = [];
+
+    private async Task SetTacticsAsync((string Companion, string Tactics) change)
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            _state = await Api.PostAsync<GameStateDto>($"{GameUrl}/companions/{change.Companion}/tactics", new CompanionTacticsRequest(change.Tactics));
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
 
     // Administration: the model calls of the game's turns (only on the server's machine, when the setting is on).
     private IReadOnlyList<LlmTraceTurnDto> _trace = [];
@@ -293,6 +318,8 @@
         {
             _state = await Api.GetAsync<GameStateDto>(GameUrl);
             _scroll = true;
+            if (_state.Companions is { Count: > 0 })
+                _tactics = await Api.GetAsync<List<CompanionTacticsDto>>($"api/systems/{SystemId}/companion-tactics");
         }
         catch (ApiException ex)
         {

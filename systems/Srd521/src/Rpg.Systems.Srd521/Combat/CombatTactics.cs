@@ -1,7 +1,8 @@
 namespace Rpg.Systems.Srd521.Combat;
 
 /// <summary>
-/// Deterministic heuristic tactics (no LLM): monsters, and the player character in automatic mode.
+/// Deterministic heuristic tactics (no LLM): monsters, the player character in automatic mode, and companions (through
+/// <see cref="CompanionTactics"/>).
 /// Every decision maximizes the expected damage (hit chance × average damage) of the turn; ties keep the simplest plan
 /// (no movement), then the first target or attack in order. The same situation always gives the same decisions.
 /// </summary>
@@ -10,19 +11,23 @@ public static class CombatTactics
     /// <summary>A planned attack: from where (current band, or after one step closer), with what, against whom.</summary>
     private sealed record Plan(AttackOption Option, Combatant Target, bool Approach, bool Disengage, double Score);
 
+    /// <summary>
+    /// A monster's turn against the party characters still standing (downed ones are no longer a threat: monsters leave
+    /// them to their death saves). Attacks are spread: each monster prefers one party character by its place among the
+    /// enemies (its expected damage against them counts a quarter more), so a group does not always gang up on one.
+    /// </summary>
     public static void PlayMonsterTurn(Fight fight, Combatant monster)
     {
-        var player = fight.Player;
-        // A downed player character is no longer a threat: monsters stop attacking (solo play), the death saves decide.
-        if (player.IsDown)
-            return;
-
-        for (int guard = 0; guard < 10 && !fight.IsOver && !monster.IsDown && !player.IsDown && (!monster.ActionUsed || monster.AttacksLeft > 0); guard++)
+        for (int guard = 0; guard < 10 && !fight.IsOver && !monster.IsDown && (!monster.ActionUsed || monster.AttacksLeft > 0); guard++)
         {
-            var plan = BestPlan(fight, monster, [player]);
+            var standing = fight.Party.Where(p => !p.IsDown).ToList();
+            if (standing.Count == 0)
+                return;
+            var preferred = standing[Math.Max(0, fight.Enemies.ToList().IndexOf(monster)) % standing.Count];
+            var plan = BestPlan(fight, monster, standing, preferred);
             if (plan is null)
             {
-                MoveCloserOrDash(fight, monster, player);
+                MoveCloserOrDash(fight, monster, preferred);
                 return;
             }
             Execute(fight, monster, plan);
@@ -36,19 +41,39 @@ public static class CombatTactics
     /// </summary>
     public static void PlayPlayerTurn(Fight fight)
     {
-        AttackAsBestAsPossible(fight);
-        if (!fight.IsOver && !fight.Player.IsDown && fight.RemainingActionSurges > 0 && fight.Player.ActionUsed && fight.Player.AttacksLeft == 0
+        PlayCharacterTurn(fight, fight.Current, CompanionTarget.Best);
+        if (!fight.IsOver)
+            fight.EndTurn();
+    }
+
+    /// <summary>
+    /// The automatic turn of a party character (<paramref name="pc"/>, the current combatant) without ending it: what
+    /// <see cref="PlayPlayerTurn"/> does, attacking <paramref name="prefer"/> when it can.
+    /// </summary>
+    internal static void PlayCharacterTurn(Fight fight, Combatant pc, CompanionTarget prefer)
+    {
+        AttackAsBestAsPossible(fight, pc, prefer);
+        if (!fight.IsOver && !pc.IsDown && fight.RemainingActionSurges > 0 && pc.ActionUsed && pc.AttacksLeft == 0
             && fight.Enemies.Any(e => !e.Dead))
         {
             fight.ActionSurge();
-            AttackAsBestAsPossible(fight);
+            AttackAsBestAsPossible(fight, pc, prefer);
         }
-        LightExtraAttackAndEnd(fight);
+        BonusAttacks(fight, pc);
     }
 
-    private static Definitions.GearDefinition? HealingPotion(Fight fight)
+    /// <summary>The enemy <paramref name="prefer"/> designates among <paramref name="targets"/>, or null for the best attack.</summary>
+    private static Combatant? Preferred(IReadOnlyList<Combatant> targets, CompanionTarget prefer) => prefer switch
     {
-        int missing = fight.Player.MaxHitPoints - fight.Player.HitPoints;
+        CompanionTarget.Nearest => targets.OrderBy(e => e.Range).ThenBy(e => e.HitPoints).FirstOrDefault(),
+        CompanionTarget.Weakest => targets.OrderBy(e => e.HitPoints).ThenBy(e => e.Range).FirstOrDefault(),
+        CompanionTarget.Strongest => targets.OrderByDescending(e => e.HitPoints).ThenBy(e => e.Range).FirstOrDefault(),
+        _ => null,
+    };
+
+    private static Definitions.GearDefinition? HealingPotion(Fight fight, Combatant pc)
+    {
+        int missing = pc.MaxHitPoints - pc.HitPoints;
         var potions = fight.CarriedConsumables.Select(c => c.Item)
             .Where(i => i.Use is Definitions.HealItemUse && fight.CanUseItem(i.Id) is null)
             .Select(i => (Item: i, Average: AttackOption.Average(Rpg.Core.Dice.DiceExpression.Parse(((Definitions.HealItemUse)i.Use!).Dice))))
@@ -56,9 +81,8 @@ public static class CombatTactics
         return potions.LastOrDefault(p => p.Average <= missing).Item ?? potions.FirstOrDefault().Item;
     }
 
-    private static void AttackAsBestAsPossible(Fight fight)
+    private static void AttackAsBestAsPossible(Fight fight, Combatant pc, CompanionTarget prefer)
     {
-        var pc = fight.Player;
         // Monk: Stunning Strike while Focus Points remain for Flurry of Blows too.
         if (fight.RemainingFocus > 1 && fight.CanStunningStrike() is null && fight.Enemies.Any(e => !e.Dead && e.Range == CombatRange.Melee))
             fight.StunningStrike();
@@ -78,7 +102,7 @@ public static class CombatTactics
             fight.LayOnHands();
         // A healing potion (Bonus Action) with a third of the Hit Points or less: the strongest one that heals no more
         // than what is missing, else the weakest.
-        if (pc.HitPoints <= pc.MaxHitPoints / 3 && !pc.BonusActionUsed && HealingPotion(fight) is { } potion)
+        if (pc.HitPoints <= pc.MaxHitPoints / 3 && !pc.BonusActionUsed && HealingPotion(fight, pc) is { } potion)
             fight.UseItem(potion.Id);
         if (fight.CanSacredWeapon() is null && fight.Enemies.Any(e => !e.Dead && e.Range == CombatRange.Melee))
             fight.SacredWeapon();
@@ -109,6 +133,9 @@ public static class CombatTactics
         for (int guard = 0; guard < 10 && !fight.IsOver && (!pc.ActionUsed || pc.AttacksLeft > 0); guard++)
         {
             var targets = fight.Enemies.Where(e => !e.Dead).OrderBy(e => e.Range).ThenBy(e => e.HitPoints).ToList();
+            var preferred = Preferred(targets, prefer);
+            if (preferred is not null && BestPlan(fight, pc, [preferred]) is not null)
+                targets = [preferred];
             var plan = BestPlan(fight, pc, targets);
             // A damaging save cantrip (Sacred Flame…): what freeing a hand must beat too.
             var cantrip = !pc.ActionUsed && !pc.SurgeUsed ? BestSaveCantrip(fight, targets) : null;
@@ -171,9 +198,9 @@ public static class CombatTactics
         }
     }
 
-    private static void LightExtraAttackAndEnd(Fight fight)
+    /// <summary>Attacks made with the Bonus Action (Light weapon, Martial Arts) and keeping the Rage going.</summary>
+    private static void BonusAttacks(Fight fight, Combatant pc)
     {
-        var pc = fight.Player;
         if (!fight.IsOver && pc.LightAttackItemId is not null)
         {
             var extra = fight.Enemies.Where(e => !e.Dead)
@@ -192,11 +219,10 @@ public static class CombatTactics
             fight.BonusUnarmedStrike();
         if (!fight.IsOver && fight.CanExtendRage() is null)
             fight.ExtendRage();
-        if (!fight.IsOver)
-            fight.EndTurn();
     }
 
-    private static Plan? BestPlan(Fight fight, Combatant attacker, IReadOnlyList<Combatant> targets)
+    /// <param name="preferred">A target whose expected damage counts a quarter more (monsters spreading their attacks).</param>
+    private static Plan? BestPlan(Fight fight, Combatant attacker, IReadOnlyList<Combatant> targets, Combatant? preferred = null)
     {
         Plan? best = null;
         bool canStillMove = fight.Speed(attacker) > 0;
@@ -207,21 +233,23 @@ public static class CombatTactics
             {
                 // From the current position.
                 if (option.CanReach(range))
-                    Consider(new Plan(option, target, false, false, fight.ExpectedDamage(attacker, option, target, range)));
+                    Consider(new Plan(option, target, false, false, Weight(target) * fight.ExpectedDamage(attacker, option, target, range)));
 
                 // One step closer first (only before attacking: a Multiattack is not split around a move).
                 if (!attacker.ActionUsed && canStillMove && range != CombatRange.Melee
                     && attacker.MovementLeft >= CombatRanges.StepCost(range, range - 1) && option.CanReach(range - 1))
-                    Consider(new Plan(option, target, true, false, fight.ExpectedDamage(attacker, option, target, range - 1)));
+                    Consider(new Plan(option, target, true, false, Weight(target) * fight.ExpectedDamage(attacker, option, target, range - 1)));
 
-                // Nimble Escape: disengage as a Bonus Action and step back to shoot without Disadvantage.
-                if (!attacker.ActionUsed && !option.Melee && range == CombatRange.Melee && !attacker.BonusActionUsed
+                // Nimble Escape: disengage as a Bonus Action and step back to shoot without Disadvantage (not companions: they stay with the party).
+                if (!attacker.IsCompanion && !attacker.ActionUsed && !option.Melee && range == CombatRange.Melee && !attacker.BonusActionUsed
                     && fight.CanDisengageAsBonus(attacker) && canStillMove
                     && attacker.MovementLeft >= CombatRanges.StepCost(CombatRange.Melee, CombatRange.Near))
-                    Consider(new Plan(option, target, false, true, fight.ExpectedDamage(attacker, option, target, CombatRange.Near)));
+                    Consider(new Plan(option, target, false, true, Weight(target) * fight.ExpectedDamage(attacker, option, target, CombatRange.Near)));
             }
         }
         return best;
+
+        double Weight(Combatant target) => preferred is not null && target == preferred && targets.Count > 1 ? 1.25 : 1;
 
         void Consider(Plan plan)
         {
@@ -319,7 +347,7 @@ public static class CombatTactics
         if (!mover.ActionUsed && !fight.IsOver && !mover.IsDown)
         {
             // Arrived without attacking (e.g. after a Dash that was not needed): attack if possible now.
-            var targets = mover.IsPlayer ? fight.Enemies.Where(e => !e.Dead).ToList() : [fight.Player];
+            var targets = mover.IsPlayer ? fight.Enemies.Where(e => !e.Dead).ToList() : fight.Party.Where(p => !p.IsDown).ToList();
             var plan = targets.SelectMany(t => fight.AttacksOf(mover).Where(o => fight.CheckAttack(mover, o, t) is null)
                 .Select(o => new Plan(o, t, false, false, fight.ExpectedDamage(mover, o, t, Fight.RangeBetween(mover, t)))))
                 .Where(p => p.Score > 0)

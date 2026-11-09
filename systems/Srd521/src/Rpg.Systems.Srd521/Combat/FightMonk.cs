@@ -23,7 +23,7 @@ public sealed partial class Fight
 
     private int MonkDc() => 8 + Stats().AbilityModifier(Ability.Wisdom) + Stats().ProficiencyBonus;
 
-    private AttackOption UnarmedStrike() => AttacksOf(Player).First(o => o.Id == AttackOptions.UnarmedStrikeId);
+    private AttackOption UnarmedStrike() => AttacksOf(Actor).First(o => o.Id == AttackOptions.UnarmedStrikeId);
 
     private (Combatant Pc, Combatant Target) PrepareBonusStrike(string? targetId, bool flurry)
     {
@@ -66,7 +66,7 @@ public sealed partial class Fight
         if (effect is not null && OpenHandEffects.All(e => e.Id != effect))
             throw new LocalizedException($"Effet inconnu : « {effect} » (renversement, bourrade, hésitation).", $"Unknown effect: \"{effect}\" (topple, push, addle).");
         pc.BonusActionUsed = true;
-        _sheet = _sheet.WithExpendedUse(CharacterStats.FocusId);
+        ActorSheet = ActorSheet.WithExpendedUse(CharacterStats.FocusId);
         Say(LocalizedText.Create(l => l.Pick($"{pc.Name[l]} — Déluge de coups (1 point de Credo).", $"{pc.Name[l]} — Flurry of Blows (1 Focus Point).")));
         pc.OpenHandEffect = effect ?? "topple";
         for (int i = 0; i < 2 && !IsOver && !pc.IsDown; i++)
@@ -103,7 +103,7 @@ public sealed partial class Fight
         c.Disengaged = true;
         if (focus)
         {
-            _sheet = _sheet.WithExpendedUse(CharacterStats.FocusId);
+            ActorSheet = ActorSheet.WithExpendedUse(CharacterStats.FocusId);
             c.Dodging = true;
         }
         Say(LocalizedText.Create(l => focus
@@ -121,7 +121,7 @@ public sealed partial class Fight
         c.MovementLeft += Speed(c);
         if (focus)
         {
-            _sheet = _sheet.WithExpendedUse(CharacterStats.FocusId);
+            ActorSheet = ActorSheet.WithExpendedUse(CharacterStats.FocusId);
             c.Disengaged = true;
         }
         Say(LocalizedText.Create(l => focus
@@ -135,15 +135,15 @@ public sealed partial class Fight
         var stats = Stats();
         if (stats.UncannyMetabolism is not { } feature || stats.RemainingUses(feature) == 0 || stats.Focus is not { } focus)
             return;
-        if (stats.RemainingUses(focus) == focus.Maximum && Player.HitPoints >= Player.MaxHitPoints)
+        if (stats.RemainingUses(focus) == focus.Maximum && Actor.HitPoints >= Actor.MaxHitPoints)
             return;
-        var expended = new Dictionary<string, int>(_sheet.ExpendedUses);
+        var expended = new Dictionary<string, int>(ActorSheet.ExpendedUses);
         expended.Remove(focus.Id);
-        _sheet = (_sheet with { ExpendedUses = expended }).WithExpendedUse(feature.Id);
+        ActorSheet = (ActorSheet with { ExpendedUses = expended }).WithExpendedUse(feature.Id);
         var (roll, text) = RollDamage(DiceExpression.Parse(stats.MartialArtsDie ?? "1d6"), critical: false, greatWeapon: false);
-        int healed = Heal(Player, roll + _sheet.Level);
-        Say(LocalizedText.Create(l => l.Pick($"{Player.Name[l]} — {feature.Name[l]} : tous les points de Credo regagnés, {text} + {_sheet.Level} → +{healed} PV ({Player.HitPoints}/{Player.MaxHitPoints}).",
-            $"{Player.Name[l]} — {feature.Name[l]}: every Focus Point regained, {text} + {_sheet.Level} → +{healed} HP ({Player.HitPoints}/{Player.MaxHitPoints}).")));
+        int healed = Heal(Actor, roll + ActorSheet.Level);
+        Say(LocalizedText.Create(l => l.Pick($"{Actor.Name[l]} — {feature.Name[l]} : tous les points de Credo regagnés, {text} + {ActorSheet.Level} → +{healed} PV ({Actor.HitPoints}/{Actor.MaxHitPoints}).",
+            $"{Actor.Name[l]} — {feature.Name[l]}: every Focus Point regained, {text} + {ActorSheet.Level} → +{healed} HP ({Actor.HitPoints}/{Actor.MaxHitPoints}).")));
     }
 
     /// <summary>Deflect Attacks (Reaction): the damage of a hit dealing Bludgeoning, Piercing or Slashing damage is reduced; at 0, 1 Focus Point redirects it.</summary>
@@ -155,8 +155,8 @@ public sealed partial class Fight
             return total;
         target.ReactionUsed = true;
         int roll = _random.NextInt(1, 10);
-        int reduction = roll + Stats().AbilityModifier(Ability.Dexterity) + _sheet.Level;
-        parts.Add(LocalizedText.Create(l => $"− {deflect[l]} 1d10 [{roll}] + {Stats().AbilityModifier(Ability.Dexterity)} + {_sheet.Level}"));
+        int reduction = roll + Stats().AbilityModifier(Ability.Dexterity) + ActorSheet.Level;
+        parts.Add(LocalizedText.Create(l => $"− {deflect[l]} 1d10 [{roll}] + {Stats().AbilityModifier(Ability.Dexterity)} + {ActorSheet.Level}"));
         total = Math.Max(0, total - reduction);
         if (total == 0 && RemainingFocus > 0 && !attacker.Dead)
             _pendingRedirect = (attacker, option.DamageType);
@@ -174,7 +174,7 @@ public sealed partial class Fight
             return;
         }
         _pendingRedirect = null;
-        _sheet = _sheet.WithExpendedUse(CharacterStats.FocusId);
+        ActorSheet = ActorSheet.WithExpendedUse(CharacterStats.FocusId);
         var save = RollSave(attacker, Ability.Dexterity, MonkDc(), null);
         Say(LocalizedText.Create(l => l.Pick("  Déviation d’assaut (1 point de Credo) : ", "  Deflect Attacks (1 Focus Point): ") + D20TestText.Describe(save, SaveLabel(attacker, Ability.Dexterity))[l]));
         if (save.Success == true)
@@ -182,7 +182,7 @@ public sealed partial class Fight
         var die = Stats().MartialArtsDie ?? "1d6";
         var (value, text) = RollDamage(DiceExpression.Parse($"{die}+{die}"), critical: false, greatWeapon: false);
         int dex = Stats().AbilityModifier(Ability.Dexterity);
-        Damage(Player, UnarmedStrike() with { DamageType = type }, attacker, Math.Max(0, value + dex), type, critical: false,
+        Damage(Actor, UnarmedStrike() with { DamageType = type }, attacker, Math.Max(0, value + dex), type, critical: false,
             LocalizedText.Create(l => $"{text} {RulesText.Signed(dex)}"));
     }
 
@@ -218,13 +218,13 @@ public sealed partial class Fight
         {
             pc.StunPending = false;
             pc.StunTurn = _turnCounter;
-            _sheet = _sheet.WithExpendedUse(CharacterStats.FocusId);
+            ActorSheet = ActorSheet.WithExpendedUse(CharacterStats.FocusId);
             var save = RollSave(target, Ability.Constitution, MonkDc(), Condition.Stunned);
             Say(LocalizedText.Create(l => l.Pick("  Frappe étourdissante (1 point de Credo) : ", "  Stunning Strike (1 Focus Point): ") + D20TestText.Describe(save, SaveLabel(target, Ability.Constitution))[l]));
             if (save.Success != true)
             {
                 Inflict(target, Condition.Stunned, new("Frappe étourdissante", "Stunning Strike"));
-                target.StunnedByPlayer = true;
+                target.StunnedBy = pc.Id;
             }
             else
             {
@@ -269,14 +269,14 @@ public sealed partial class Fight
         }
     }
 
-    /// <summary>Start of the player character's turn: Stunning Strike's effects end.</summary>
-    private void EndStunningStrikes()
+    /// <summary>Start of a party character's turn: the effects of their Stunning Strike end.</summary>
+    private void EndStunningStrikes(Combatant c)
     {
         foreach (var enemy in Enemies)
         {
-            if (enemy.StunnedByPlayer)
+            if (enemy.StunnedBy == c.Id)
             {
-                enemy.StunnedByPlayer = false;
+                enemy.StunnedBy = null;
                 enemy.Conditions = enemy.Conditions.Without(Condition.Stunned);
             }
             enemy.Staggered = false;

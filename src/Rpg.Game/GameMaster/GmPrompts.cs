@@ -229,7 +229,9 @@ public static class GmPrompts
 
         var party = world.Party.ToList();
         if (party.Count > 0)
-            sb.AppendLine(l.Pick("Avec le personnage (le suivent partout) : ", "With the character (they follow everywhere): ") + string.Join(", ", party.Select(n => n.Name)));
+            sb.AppendLine(l.Pick("Avec le personnage (le suivent partout) : ", "With the character (they follow everywhere): ") + string.Join(", ", party.Select(n => PartyName(n, l))));
+        if (party.Any(n => n.Companion))
+            sb.AppendLine(CompanionRule(l));
 
         bool Close(Npc n) => n.LocationId is not { } at || near.Contains(at) || mentioned.Contains(Fact.NpcSubject(n.Id));
         var allMet = world.Npcs.Where(n => n.Met).ToList();
@@ -371,13 +373,21 @@ public static class GmPrompts
         if (party.Count == 0 && away.Count == 0)
             return "";
         var with = party.Count > 0
-            ? l.Pick($"Avec le personnage : {string.Join(", ", party.Select(n => n.Name))}.", $"With the character: {string.Join(", ", party.Select(n => n.Name))}.")
+            ? l.Pick($"Avec le personnage : {string.Join(", ", party.Select(n => PartyName(n, l)))}.", $"With the character: {string.Join(", ", party.Select(n => PartyName(n, l)))}.")
             : l.Pick("Aucun PNJ n'accompagne le personnage.", "No NPC goes along with the character.");
         var absent = away.Count > 0
             ? l.Pick($" Pas ici (ni ne parlent ni n'agissent) : {string.Join(", ", away)}.", $" Not here (they neither speak nor act): {string.Join(", ", away)}.")
             : "";
         return with + absent;
     }
+
+    /// <summary>An NPC of the party, "(compagnon)" for a companion of the player character.</summary>
+    private static string PartyName(Npc npc, Language l) => npc.Companion ? npc.Name + l.Pick(" (compagnon)", " (companion)") : npc.Name;
+
+    /// <summary>How the GM treats the player character's companions.</summary>
+    public static string CompanionRule(Language l) => l.Pick(
+        "Les compagnons du personnage le suivent toujours et combattent à ses côtés : leurs combats sont joués par le moteur (start_combat les inclut d'office, n'en fais pas des adversaires). Tu peux les faire parler, réagir et aider dans la narration, mais ils ne décident ni n'agissent à la place du joueur, ne le quittent pas et ne meurent pas hors des combats.",
+        "The character's companions always follow them and fight at their side: their fights are played by the engine (start_combat includes them, never make them foes). You may have them speak, react and help in the narration, but they neither decide nor act for the player, never leave them and do not die outside fights.");
 
     private static string Ruined(Location place, Language l) => place.Destroyed ? $" ({WorldActions.DestroyedLabel[l]})" : "";
 
@@ -393,7 +403,8 @@ public static class GmPrompts
         var where = world.LocationById(npc.LocationId)?.Name;
         IEnumerable<string> Latest(List<string> lines) => bounded ? lines.TakeLast(MaxNpcLines) : lines;
         var notes = npc.Notes.Count > 0 ? $" ({string.Join(" ; ", Latest(npc.Notes))})" : "";
-        var position = npc.Following && npc.Status == NpcStatus.Alive ? l.Pick(", avec le personnage", ", with the character")
+        var position = npc.Companion && npc.Status == NpcStatus.Alive ? l.Pick(", compagnon du personnage", ", the character's companion")
+            : npc.Following && npc.Status == NpcStatus.Alive ? l.Pick(", avec le personnage", ", with the character")
             : where is null ? ""
             : npc.Met && npc.LocationId == world.CurrentLocationId && npc.Status == NpcStatus.Alive ? l.Pick($", ici : {where}", $", here: {where}")
             : npc.Met ? l.Pick($", vu à : {where}", $", last seen at: {where}")

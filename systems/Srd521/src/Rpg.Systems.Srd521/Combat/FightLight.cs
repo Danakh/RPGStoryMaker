@@ -21,18 +21,18 @@ public sealed partial class Fight
     /// <summary>The light where the fight happens, before the character's own lights.</summary>
     public LightLevel Light { get; private init; } = LightLevel.Bright;
 
-    /// <summary>The character's lights now (held, set down here, Light cantrip).</summary>
-    public IReadOnlyList<CarriedLight> Lights => Vision.Lights(_sheet, _catalog);
+    /// <summary>The party's lights now (held, set down here, Light cantrip): the party stands together.</summary>
+    public IReadOnlyList<CarriedLight> Lights => Party.SelectMany(p => Vision.Lights(p.Sheet, _catalog)).ToList();
 
     /// <summary>The light where <paramref name="c"/> stands: the character's spot, or an enemy's band.</summary>
     public LightLevel LightAt(Combatant c) => Light == LightLevel.Bright ? LightLevel.Bright
         : Vision.LightAt(Light, Lights, c.IsPlayer ? 0 : c.Range.Feet());
 
-    private int? _playerDarkvision;
+    private readonly Dictionary<string, int> _darkvision = [];
 
-    /// <summary>Darkvision range in feet: the character's (or their Wild Shape beast's), a monster's.</summary>
+    /// <summary>Darkvision range in feet: a party character's (or their Wild Shape beast's), a monster's.</summary>
     public int DarkvisionOf(Combatant c) => c.IsPlayer
-        ? Math.Max(_playerDarkvision ??= Stats().Darkvision, WildShapeBeast?.Darkvision ?? 0)
+        ? Math.Max(_darkvision.TryGetValue(c.Id, out var range) ? range : _darkvision[c.Id] = StatsOf(c).Darkvision, WildShapeBeastOf(c)?.Darkvision ?? 0)
         : c.Monster?.Darkvision ?? 0;
 
     /// <summary>
@@ -89,15 +89,15 @@ public sealed partial class Fight
     }
 
     /// <summary>Light sources held by the character (once each).</summary>
-    public IReadOnlyList<ItemDefinition> HeldLights => _sheet.Inventory.Where(e => e.Equipped)
+    public IReadOnlyList<ItemDefinition> HeldLights => ActorSheet.Inventory.Where(e => e.Equipped)
         .Select(e => _catalog.Items.GetValueOrDefault(e.ItemId)).Where(Vision.IsLightSource).OfType<ItemDefinition>().Distinct().ToList();
 
     /// <summary>Light sources lying at the character's feet (once each).</summary>
-    public IReadOnlyList<ItemDefinition> GroundLights => _sheet.Ground
+    public IReadOnlyList<ItemDefinition> GroundLights => ActorSheet.Ground
         .Select(e => _catalog.Items.GetValueOrDefault(e.ItemId)).Where(Vision.IsLightSource).OfType<ItemDefinition>().Distinct().ToList();
 
     /// <summary>Light sources in the pack (once each).</summary>
-    public IReadOnlyList<ItemDefinition> PackLights => Vision.UnlitLights(_sheet, _catalog);
+    public IReadOnlyList<ItemDefinition> PackLights => Vision.UnlitLights(ActorSheet, _catalog);
 
     /// <summary>Whether the character can set down a light source now (their turn, not Incapacitated): it costs nothing.</summary>
     public bool CanDrop => PlayerCanHandle;
@@ -106,21 +106,21 @@ public sealed partial class Fight
     public void Drop(string item)
     {
         var c = EnsureHandling();
-        var (sheet, note) = Equipment.Drop(_sheet, _catalog, item);
-        _sheet = sheet;
+        var (sheet, note) = Equipment.Drop(ActorSheet, _catalog, item);
+        ActorSheet = sheet;
         Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} (gratuit) : {note[l]}", $"{c.Name[l]} (free): {note[l]}")));
     }
 
     /// <summary>What <paramref name="evaluate"/> gives with the held light source <paramref name="itemId"/> set down (tactics).</summary>
-    internal T IfDropped<T>(string itemId, Func<T> evaluate) => WithSheet(Equipment.Drop(_sheet, _catalog, itemId).Sheet, evaluate);
+    internal T IfDropped<T>(string itemId, Func<T> evaluate) => WithSheet(Equipment.Drop(ActorSheet, _catalog, itemId).Sheet, evaluate);
 
     /// <summary>Takes a light source lying at the character's feet into a free hand: a manipulation, else the Utilize action.</summary>
     public void PickUp(string item)
     {
         var c = EnsureHandling();
-        var (sheet, note) = Equipment.PickUp(_sheet, _catalog, item, inHand: true, freeHandsOnly: true);
+        var (sheet, note) = Equipment.PickUp(ActorSheet, _catalog, item, inHand: true, freeHandsOnly: true);
         var cost = SpendHandling(c);
-        _sheet = sheet;
+        ActorSheet = sheet;
         Say(LocalizedText.Create(l => $"{c.Name[l]} ({cost[l]}) : {note[l]}"));
     }
 }

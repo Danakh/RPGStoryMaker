@@ -7,6 +7,7 @@ namespace Rpg.Systems.Srd521.Combat;
 /// <summary>Serializable state of a <see cref="Fight"/> (saved with the game), restored by <see cref="Fight.Restore"/>.</summary>
 public sealed record FightState
 {
+    /// <summary>The player character's sheet (companions' are in their <see cref="CombatantState.Sheet"/>).</summary>
     public required CharacterSheet Sheet { get; init; }
     public required int Round { get; init; }
     public required int TurnIndex { get; init; }
@@ -16,6 +17,8 @@ public sealed record FightState
     public required IReadOnlyList<CombatantState> Combatants { get; init; }
     /// <summary>Ids of the enemies in their display order.</summary>
     public required IReadOnlyList<string> EnemyIds { get; init; }
+    /// <summary>Ids of the companions in their order of the game; null without companions.</summary>
+    public IReadOnlyList<string>? CompanionIds { get; init; }
     public required IReadOnlyList<CombatLogEntry> Log { get; init; }
     /// <summary>The light where the fight happens, before the character's own lights (older saves: bright).</summary>
     public Rpg.Game.World.LightLevel Light { get; init; }
@@ -28,6 +31,9 @@ public sealed record CombatantState
     public required CombatSide Side { get; init; }
     public string? MonsterId { get; init; }
     public string? Npc { get; init; }
+    /// <summary>A companion's character sheet (the player character's is <see cref="FightState.Sheet"/>).</summary>
+    public CharacterSheet? Sheet { get; init; }
+    public CompanionTactics? Tactics { get; init; }
     public int Initiative { get; init; }
     public int InitiativeModifier { get; init; }
     public int HitPoints { get; init; }
@@ -87,7 +93,10 @@ public sealed record CombatantState
     public int HordeTurn { get; init; } = -1;
     public bool StunPending { get; init; }
     public int StunTurn { get; init; } = -1;
+    /// <summary>Older saves: stunned by the player character (now <see cref="StunnedBy"/>).</summary>
     public bool StunnedByPlayer { get; init; }
+    public string? StunnedBy { get; init; }
+    public string? ConcentrationBy { get; init; }
     public bool Staggered { get; init; }
     public bool InnateSorcery { get; init; }
     public string? WildShapeForm { get; init; }
@@ -108,6 +117,7 @@ public sealed record CombatantState
     internal static CombatantState From(Combatant c) => new()
     {
         Id = c.Id, Name = c.Name, Side = c.Side, MonsterId = c.Monster?.Id, Npc = c.Npc,
+        Sheet = c.IsCompanion ? c.Sheet : null, Tactics = c.Tactics,
         Initiative = c.Initiative, InitiativeModifier = c.InitiativeModifier,
         HitPoints = c.HitPoints, MaxHitPoints = c.MaxHitPoints, TemporaryHitPoints = c.TemporaryHitPoints, ArmorClass = c.ArmorClass,
         Conditions = c.Conditions.Active.Order().ToList(), ExhaustionLevel = c.Conditions.ExhaustionLevel,
@@ -121,7 +131,7 @@ public sealed record CombatantState
         Raging = c.Raging, RageKeptTurn = c.RageKeptTurn, Reckless = c.Reckless, FrenzyTurn = c.FrenzyTurn,
         PendingSmite = c.PendingSmite, PendingSmiteSlot = c.PendingSmiteSlot, SearingDice = c.SearingDice, SearingDc = c.SearingDc, Shining = c.Shining, Burning = c.Burning, OiledUntilRound = c.OiledUntilRound, SacredWeapon = c.SacredWeapon,
         Marked = c.Marked, Hexed = c.Hexed, EnsnaredDice = c.EnsnaredDice, ColossusTurn = c.ColossusTurn, HordeTurn = c.HordeTurn,
-        StunPending = c.StunPending, StunTurn = c.StunTurn, StunnedByPlayer = c.StunnedByPlayer, Staggered = c.Staggered,
+        StunPending = c.StunPending, StunTurn = c.StunTurn, StunnedBy = c.StunnedBy, ConcentrationBy = c.ConcentrationBy, Staggered = c.Staggered,
         InnateSorcery = c.InnateSorcery, WildShapeForm = c.WildShapeForm, ExtendedConcentration = c.ExtendedConcentration, Fleeing = c.Fleeing,
         SurgeUsed = c.SurgeUsed, CleaveUsed = c.CleaveUsed, NickUsed = c.NickUsed, FreeInteractionUsed = c.FreeInteractionUsed, AttackManipulations = c.AttackManipulations, LightExtraAttackUsed = c.LightExtraAttackUsed, LightAttackItemId = c.LightAttackItemId,
         VexTargetId = c.VexTargetId, VexTurns = c.VexTurns, SappedBy = c.SappedBy, SlowedBy = c.SlowedBy,
@@ -130,6 +140,7 @@ public sealed record CombatantState
     internal Combatant ToCombatant(Definitions.MonsterDefinition? monster) => new(Id, Name, Side, monster)
     {
         Npc = Npc,
+        Tactics = Tactics,
         Initiative = Initiative, InitiativeModifier = InitiativeModifier,
         HitPoints = HitPoints, MaxHitPoints = MaxHitPoints, TemporaryHitPoints = TemporaryHitPoints, ArmorClass = ArmorClass,
         Conditions = new ConditionState { Active = Conditions.ToHashSet(), ExhaustionLevel = ExhaustionLevel },
@@ -143,7 +154,7 @@ public sealed record CombatantState
         Raging = Raging, RageKeptTurn = RageKeptTurn, Reckless = Reckless, FrenzyTurn = FrenzyTurn,
         PendingSmite = PendingSmite, PendingSmiteSlot = PendingSmiteSlot, SearingDice = SearingDice, SearingDc = SearingDc, Shining = Shining, Burning = Burning, OiledUntilRound = OiledUntilRound, SacredWeapon = SacredWeapon,
         Marked = Marked, Hexed = Hexed, EnsnaredDice = EnsnaredDice, ColossusTurn = ColossusTurn, HordeTurn = HordeTurn,
-        StunPending = StunPending, StunTurn = StunTurn, StunnedByPlayer = StunnedByPlayer, Staggered = Staggered,
+        StunPending = StunPending, StunTurn = StunTurn, StunnedBy = StunnedBy ?? (StunnedByPlayer ? Fight.HeroId : null), ConcentrationBy = ConcentrationBy, Staggered = Staggered,
         InnateSorcery = InnateSorcery, WildShapeForm = WildShapeForm, ExtendedConcentration = ExtendedConcentration, Fleeing = Fleeing,
         SurgeUsed = SurgeUsed, CleaveUsed = CleaveUsed, NickUsed = NickUsed, FreeInteractionUsed = FreeInteractionUsed, AttackManipulations = AttackManipulations, LightExtraAttackUsed = LightExtraAttackUsed, LightAttackItemId = LightAttackItemId,
         VexTargetId = VexTargetId, VexTurns = VexTurns, SappedBy = SappedBy, SlowedBy = SlowedBy,

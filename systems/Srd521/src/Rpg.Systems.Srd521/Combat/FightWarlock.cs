@@ -13,7 +13,7 @@ public sealed partial class Fight
     /// <summary>Hellish Rebuke: when a creature damages the player character, the Reaction answers with fire (Dexterity save, half on a success).</summary>
     private void HellishRebuke(Combatant attacker)
     {
-        var pc = Player;
+        var pc = Actor;
         if (attacker.Dead || pc.ReactionUsed || pc.Incapacitated || pc.IsDown || pc.Raging || IsOver)
             return;
         if (Stats().Spells.FirstOrDefault(s => s.Spell.Id == "hellish-rebuke") is not { } known || known.Spell.Effect is not SpellSaveEffect save)
@@ -28,7 +28,7 @@ public sealed partial class Fight
             return;
         }
         pc.ReactionUsed = true;
-        _sheet = Spellcasting.Cast(_sheet, plan);
+        ActorSheet = Spellcasting.Cast(ActorSheet, plan);
         var spell = known.Spell;
         Say(LocalizedText.Create(l => l.Pick($"  {pc.Name[l]} lance {spell.Name[l]} en Réaction ({plan.CostText[l]}) → {attacker.Name[l]}.",
             $"  {pc.Name[l]} casts {spell.Name[l]} as a Reaction ({plan.CostText[l]}) → {attacker.Name[l]}.")));

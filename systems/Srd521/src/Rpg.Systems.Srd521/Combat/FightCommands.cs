@@ -75,8 +75,9 @@ public static class FightCommands
             case "imposition" or "impositiondesmains" or "lay" or "layonhands":
             {
                 // "imposition 5", "imposition des mains", "lay on hands 5": the number of Hit Points (default: what is missing).
-                var number = rest.Select(w => int.TryParse(w, out int n) ? n : (int?)null).FirstOrDefault(n => n is not null);
-                fight.LayOnHands(number);
+                var (handWords, ally) = TrailingAlly(fight, rest);
+                var number = handWords.Select(w => int.TryParse(w, out int n) ? n : (int?)null).FirstOrDefault(n => n is not null);
+                fight.LayOnHands(number, ally?.Id);
                 return true;
             }
             case "arme" or "armespirituelle" or "weapon" or "spiritualweapon":
@@ -214,8 +215,10 @@ public static class FightCommands
             case "boire" or "bois" or "drink" or "manger" or "mange" or "eat" or "utiliser" or "utilise" or "use" or "enduire" or "coat"
                 or "jeter" or "jette" or "throw":
             {
-                // "boire potion", "use potion-of-healing", "enduire" (the Basic Poison carried), "jeter acide 2", "throw acid 2".
-                var (item, enemy) = ItemAndEnemy(rest);
+                // "boire potion", "use potion-of-healing", "enduire" (the Basic Poison carried), "jeter acide 2", "throw acid 2";
+                // "utiliser potion Mira", "utiliser trousse Mira": given to a companion.
+                var (itemWords, receiver) = TrailingAlly(fight, rest);
+                var (item, enemy) = ItemAndEnemy(itemWords);
                 if (item.Length == 0 && command is "enduire" or "coat")
                     item = fight.CarriedConsumables.Select(c => c.Item).FirstOrDefault(i => i.Use is Definitions.WeaponPoisonItemUse)?.Id ?? "";
                 if (item.Length == 0)
@@ -226,7 +229,7 @@ public static class FightCommands
                     throw new LocalizedException($"« {item} » n’est pas un objet à lancer que vous portez (acide, feu grégeois, eau bénite, huile).",
                         $"\"{item}\" is not a throwable item you carry (acid, alchemist’s fire, holy water, oil).");
                 else
-                    fight.UseItem(item);
+                    fight.UseItem(item, receiver?.Id);
                 return true;
             }
             case "lancer" or "lance" when ItemAndEnemy(rest) is var (thrownName, thrownAt) && fight.FindConsumable(thrownName) is { Use: Definitions.ThrownItemUse } flask:
@@ -255,7 +258,13 @@ public static class FightCommands
                         break;
                     }
                 string? targetId = null;
-                if (rest.Length > 1 && int.TryParse(rest[^1], out _))
+                // "sort soins Mira": a character of the party.
+                if (TrailingAlly(fight, rest) is ({ Length: > 0 } spellWords, { } healed))
+                {
+                    targetId = healed.Id;
+                    rest = spellWords;
+                }
+                else if (rest.Length > 1 && int.TryParse(rest[^1], out _))
                 {
                     targetId = Target(fight, rest[^1]).Id;
                     rest = rest[..^1];
@@ -359,6 +368,7 @@ public static class FightCommands
           fuir                                 Pointe et courir loin de tous (fin du tour) ; pas après une attaque
           sort <nom> [adversaire] [niveau N]   lancer un sort (ex. sort trait de feu 2, sort soins niveau 2)
           boire <potion>, enduire              action Bonus : potion de guérison, antidote ; poison standard sur l’arme
+          … <compagnon>                        soigner un compagnon : sort soins Mira, utiliser potion Mira, imposition Mira
           jeter <objet> <adversaire>           à la place d’une attaque : acide, feu grégeois, eau bénite, huile (main libre)
           pointe (p), désengagement (d), esquive (e), second souffle (s), fougue
           pointe bonus, désengagement bonus : par une action Bonus (Ruse)
@@ -390,6 +400,7 @@ public static class FightCommands
           flee                                 Dash and run away from everyone (ends the turn); not after an attack
           cast <name> [enemy] [level N]        cast a spell (e.g. cast fire bolt 2, cast cure wounds level 2)
           drink <potion>, coat                 Bonus Action: Potion of Healing, Antitoxin; Basic Poison on the weapon
+          … <companion>                        heal a companion: cast cure wounds Mira, use potion Mira, lay on hands Mira
           throw <item> <enemy>                 in place of one attack: acid, alchemist’s fire, holy water, oil (free hand)
           dash (p), disengage (d), dodge (e), second wind (s), action surge
           dash bonus, disengage bonus: as a Bonus Action (Cunning Action)
@@ -411,6 +422,24 @@ public static class FightCommands
     /// <summary>"acide 2" → ("acide", "2"): the item's words, then the enemy's number if the last word is one.</summary>
     private static (string Item, string? Enemy) ItemAndEnemy(string[] rest) =>
         rest.Length > 1 && int.TryParse(rest[^1], out _) ? (string.Join(' ', rest[..^1]), rest[^1]) : (string.Join(' ', rest), null);
+
+    /// <summary>
+    /// "soins Mira" → (["soins"], Mira): the last word(s) naming a character of the party (a companion, or the character
+    /// themselves), with the words before; no ally named → (all the words, null).
+    /// </summary>
+    private static (string[] Words, Combatant? Ally) TrailingAlly(Fight fight, string[] rest)
+    {
+        if (fight.Companions.Count == 0)
+            return (rest, null);
+        for (int take = Math.Min(3, rest.Length - 1); take >= 1; take--)
+        {
+            var key = RulesText.Normalize(string.Join(' ', rest[^take..]));
+            if (fight.Party.FirstOrDefault(p => RulesText.Normalize(p.Name[Language.French]) == key
+                    || RulesText.Normalize(p.Name[Language.French].Split(' ')[0]) == key) is { } ally)
+                return (rest[..^take], ally);
+        }
+        return (rest, null);
+    }
 
     private static Combatant Target(Fight fight, string? text)
     {

@@ -17,14 +17,14 @@ namespace Rpg.Systems.Srd521.Combat;
 public sealed partial class Fight
 {
     /// <summary>The consumables the player character carries, with their quantity.</summary>
-    public IReadOnlyList<(GearDefinition Item, int Quantity)> CarriedConsumables => Consumables.Carried(_sheet, _catalog);
+    public IReadOnlyList<(GearDefinition Item, int Quantity)> CarriedConsumables => Consumables.Carried(ActorSheet, _catalog);
 
     /// <summary>A carried consumable named by <paramref name="text"/> (id, name, alias, start of the name), or null.</summary>
     public GearDefinition? FindConsumable(string text)
     {
         try
         {
-            return Consumables.Find(_sheet, _catalog, text);
+            return Consumables.Find(ActorSheet, _catalog, text);
         }
         catch (LocalizedException)
         {
@@ -34,29 +34,43 @@ public sealed partial class Fight
 
     // ───────────── Drinking, coating (Bonus Action) ─────────────
 
-    public LocalizedText? CanUseItem(string item) => Try(() => PrepareUse(item));
+    /// <param name="targetId">A healing item given to another character of the party, or the Healer's Kit used on one who is dying; null: the user.</param>
+    public LocalizedText? CanUseItem(string item, string? targetId = null) => Try(() => PrepareUse(item, targetId));
 
-    private GearDefinition PrepareUse(string item)
+    private (GearDefinition Gear, Combatant Target) PrepareUse(string item, string? targetId)
     {
         EnsureCanAct();
         var c = Current;
         if (!c.IsPlayer)
-            throw new InvalidOperationException("Only the player character uses items.");
-        var gear = Consumables.Find(_sheet, _catalog, item);
+            throw new InvalidOperationException("Only party characters use items.");
+        var gear = Consumables.Find(ActorSheet, _catalog, item);
+        var target = targetId is null ? c : Find(targetId);
+        if (!target.IsPlayer || target.Dead)
+            throw new LocalizedException("Cible invalide : un membre du groupe.", "Invalid target: a member of the party.");
+        if (target != c && gear.Use is not (HealItemUse or StabilizeItemUse))
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{gear.Name[l]} ne s’utilise que sur soi.", $"{gear.Name[l]} is only used on oneself.")));
+        if (gear.Use is StabilizeItemUse && targetId is null)
+            target = Dying.FirstOrDefault(p => p != c) ?? c;
         switch (gear.Use)
         {
             case ThrownItemUse:
                 throw new LocalizedException(LocalizedText.Create(l => l.Pick(
                     $"{gear.Name[l]} se lance sur un adversaire : lancer {gear.Id} <adversaire>.", $"{gear.Name[l]} is thrown at an enemy: throw {gear.Id} <enemy>.")));
-            case StabilizeItemUse:
+            case StabilizeItemUse when target == c || target.HitPoints > 0 || target.Stable:
                 throw new LocalizedException(LocalizedText.Create(l => l.Pick(
                     $"{gear.Name[l]} stabilise une autre créature à 0 point de vie : personne à soigner dans ce combat.",
                     $"{gear.Name[l]} stabilizes another creature at 0 Hit Points: no one to tend in this fight.")));
-            case HealItemUse when c.HitPoints >= c.MaxHitPoints:
-                throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{c.Name[l]} a déjà tous ses points de vie.", $"{c.Name[l]} already has all their Hit Points.")));
-            case AntitoxinItemUse when Consumables.HasEffect(_sheet, Consumables.AntitoxinEffect):
+            case StabilizeItemUse when c.ActionUsed:
+                throw new LocalizedException("L’action de ce tour est déjà utilisée (action Utilisation).", "This turn’s action is already used (Utilize action).");
+            case StabilizeItemUse:
+                if (WildShapeBeast is not null)
+                    throw new LocalizedException("Impossible en Forme sauvage.", "Impossible in Wild Shape.");
+                return (gear, target);
+            case HealItemUse when target.HitPoints >= target.MaxHitPoints:
+                throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{target.Name[l]} a déjà tous ses points de vie.", $"{target.Name[l]} already has all their Hit Points.")));
+            case AntitoxinItemUse when Consumables.HasEffect(ActorSheet, Consumables.AntitoxinEffect):
                 throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{c.Name[l]} est déjà sous l’effet d’un antidote.", $"{c.Name[l]} is already under the effect of Antitoxin.")));
-            case WeaponPoisonItemUse when Consumables.HasEffect(_sheet, Consumables.WeaponPoisonEffect):
+            case WeaponPoisonItemUse when Consumables.HasEffect(ActorSheet, Consumables.WeaponPoisonEffect):
                 throw new LocalizedException("L’arme est déjà enduite de poison.", "The weapon is already coated with poison.");
             case WeaponPoisonItemUse when !PoisonableWeaponInHand():
                 throw new LocalizedException("Il faut une arme perforante ou tranchante en main à enduire.", "A Piercing or Slashing weapon in hand is needed to coat it.");
@@ -65,36 +79,49 @@ public sealed partial class Fight
             throw new LocalizedException("Impossible en Forme sauvage.", "Impossible in Wild Shape.");
         if (c.BonusActionUsed)
             throw new LocalizedException("L’action Bonus de ce tour est déjà utilisée.", "This turn’s Bonus Action is already used.");
-        return gear;
+        return (gear, target);
     }
 
     private bool PoisonableWeaponInHand() =>
-        Equipment.WeaponsInHand(_sheet, _catalog).Any(w => w.DamageType is DamageType.Piercing or DamageType.Slashing);
+        Equipment.WeaponsInHand(ActorSheet, _catalog).Any(w => w.DamageType is DamageType.Piercing or DamageType.Slashing);
 
-    /// <summary>Drinks a potion or Antitoxin, eats a Goodberry or coats the weapon in hand with Basic Poison: a Bonus Action.</summary>
-    public void UseItem(string item)
+    /// <summary>
+    /// Drinks a potion or Antitoxin, eats a Goodberry or coats the weapon in hand with Basic Poison: a Bonus Action. A healing
+    /// item may be given to another character of the party (<paramref name="targetId"/>, a Bonus Action too); the Healer's Kit
+    /// stabilizes a dying one (Utilize action).
+    /// </summary>
+    public void UseItem(string item, string? targetId = null)
     {
-        var gear = PrepareUse(item);
+        var (gear, target) = PrepareUse(item, targetId);
         var c = Current;
-        c.BonusActionUsed = true;
-        _sheet = Consumables.Spend(_sheet, gear);
+        if (gear.Use is StabilizeItemUse)
+            UseAction();
+        else
+            c.BonusActionUsed = true;
+        ActorSheet = Consumables.Spend(ActorSheet, gear);
         switch (gear.Use)
         {
+            case StabilizeItemUse:
+                target.Stable = true;
+                target.DeathSaveSuccesses = target.DeathSaveFailures = 0;
+                Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} — {gear.Name[l]} (action Utilisation) : {target.Name[l]} est Stabilisé.",
+                    $"{c.Name[l]} — {gear.Name[l]} (Utilize action): {target.Name[l]} is Stable.")));
+                break;
             case HealItemUse heal:
             {
                 var roll = new DiceRoller(_random).Roll(DiceExpression.Parse(heal.Dice));
-                int healed = Heal(c, Math.Max(0, roll.Total));
-                Say(LocalizedText.Create(l => $"{c.Name[l]} — {gear.Name[l]}{l.Pick(" : ", ": ")}{roll.Describe(l)}"
-                    + l.Pick($" → +{healed} PV ({c.HitPoints}/{c.MaxHitPoints}).", $" → +{healed} HP ({c.HitPoints}/{c.MaxHitPoints}).")));
+                int healed = Heal(target, Math.Max(0, roll.Total));
+                Say(LocalizedText.Create(l => $"{c.Name[l]} — {gear.Name[l]}{(target == c ? "" : " → " + target.Name[l])}{l.Pick(" : ", ": ")}{roll.Describe(l)}"
+                    + l.Pick($" → +{healed} PV ({target.HitPoints}/{target.MaxHitPoints}).", $" → +{healed} HP ({target.HitPoints}/{target.MaxHitPoints}).")));
                 break;
             }
             case AntitoxinItemUse:
-                _sheet = Consumables.WithEffect(_sheet, Consumables.AntitoxinEffect);
+                ActorSheet = Consumables.WithEffect(ActorSheet, Consumables.AntitoxinEffect);
                 Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} boit {gear.Name[l]} : Avantage aux jets de sauvegarde contre l’état Empoisonné pendant 1 heure.",
                     $"{c.Name[l]} drinks {gear.Name[l]}: Advantage on saving throws against the Poisoned condition for 1 hour.")));
                 break;
             case WeaponPoisonItemUse poison:
-                _sheet = Consumables.WithEffect(_sheet, Consumables.WeaponPoisonEffect);
+                ActorSheet = Consumables.WithEffect(ActorSheet, Consumables.WeaponPoisonEffect);
                 Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} enduit son arme de {gear.Name[l]} : le prochain coup perforant ou tranchant inflige {poison.Dice} dégâts de poison de plus.",
                     $"{c.Name[l]} coats their weapon with {gear.Name[l]}: the next Piercing or Slashing hit deals {poison.Dice} more Poison damage.")));
                 break;
@@ -105,10 +132,10 @@ public sealed partial class Fight
     private void WeaponPoisonDamage(Combatant attacker, AttackOption option, Combatant target, int dealt, bool critical)
     {
         if (!attacker.IsPlayer || dealt <= 0 || target.Dead || option.ItemId is null || option.SpellId is not null
-            || option.DamageType is not (DamageType.Piercing or DamageType.Slashing) || !Consumables.HasEffect(_sheet, Consumables.WeaponPoisonEffect)
+            || option.DamageType is not (DamageType.Piercing or DamageType.Slashing) || !Consumables.HasEffect(ActorSheet, Consumables.WeaponPoisonEffect)
             || _catalog.Items.Values.OfType<GearDefinition>().FirstOrDefault(i => i.Use is WeaponPoisonItemUse) is not { Use: WeaponPoisonItemUse poison } gear)
             return;
-        _sheet = Consumables.WithoutEffect(_sheet, Consumables.WeaponPoisonEffect);
+        ActorSheet = Consumables.WithoutEffect(ActorSheet, Consumables.WeaponPoisonEffect);
         var (value, text) = RollDamage(DiceExpression.Parse(poison.Dice), critical, greatWeapon: false);
         Damage(attacker, ItemSource(gear.Id, gear.Name, DamageType.Poison), target, value, DamageType.Poison, critical, LocalizedText.Create(l => $"{gear.Name[l]} {text}"));
     }
@@ -123,7 +150,7 @@ public sealed partial class Fight
         var c = Current;
         if (!c.IsPlayer)
             throw new InvalidOperationException("Only the player character throws items.");
-        var gear = Consumables.Find(_sheet, _catalog, item);
+        var gear = Consumables.Find(ActorSheet, _catalog, item);
         if (gear.Use is not ThrownItemUse use)
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{gear.Name[l]} ne se lance pas.", $"{gear.Name[l]} is not thrown.")));
         if (WildShapeBeast is not null)
@@ -131,7 +158,7 @@ public sealed partial class Fight
         if (c.AttacksLeft == 0 && c.ActionUsed && !CanUseHasteAction)
             throw new LocalizedException("L’action de ce tour est déjà utilisée.", "This turn’s action is already used.");
         // A two-handed weapon can be held in one hand for the throw.
-        if (Equipment.FreeHands(_sheet, _catalog) < 1 && !Equipment.WeaponsInHand(_sheet, _catalog).Any(w => Equipment.HandsOf(w) == 2))
+        if (Equipment.FreeHands(ActorSheet, _catalog) < 1 && !Equipment.WeaponsInHand(ActorSheet, _catalog).Any(w => Equipment.HandsOf(w) == 2))
             throw new LocalizedException("Il faut une main libre pour lancer : rangez d’abord une arme (manipulation) ou posez la torche.",
                 "A free hand is needed to throw: put a weapon away first (manipulation) or set the torch down.");
         var living = Enemies.Where(e => !e.Dead).ToList();
@@ -173,7 +200,7 @@ public sealed partial class Fight
             }
         }
         c.AttacksLeft--;
-        _sheet = Consumables.Spend(_sheet, gear);
+        ActorSheet = Consumables.Spend(ActorSheet, gear);
         int dc = Consumables.ThrowDc(Stats());
         Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} lance {gear.Name[l]} sur {target.Name[l]} (DD {dc}).", $"{c.Name[l]} throws {gear.Name[l]} at {target.Name[l]} (DC {dc}).")));
         var save = RollSave(target, Ability.Dexterity, dc, null);

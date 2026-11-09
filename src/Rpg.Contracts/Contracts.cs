@@ -203,8 +203,24 @@ public sealed record PlayerContentListDto(IReadOnlyList<PlayerContentDto> Items,
 /// <param name="AdventureId">Written adventure the GM follows (see <see cref="AdventureSummaryDto"/>); null for free play. With a campaign: the one to start with.</param>
 /// <param name="WorldId">World to play in (see <see cref="WorldSummaryDto"/>); implied by a campaign.</param>
 /// <param name="CampaignId">Campaign to play (see <see cref="CampaignSummaryDto"/>): its world and adventures.</param>
+/// <param name="Companions">Other characters of the player going along with the character (copies), fighting at their side.</param>
 public sealed record NewGameRequest(string CharacterId, string? Title = null, string? Premise = null, string? Language = null, ulong? Seed = null, string? AdventureId = null,
-    string? WorldId = null, string? CampaignId = null);
+    string? WorldId = null, string? CampaignId = null, IReadOnlyList<NewCompanionDto>? Companions = null);
+
+/// <summary>A companion for a new game: one of the player's characters, and its tactics (a preset id; null: the system's default).</summary>
+public sealed record NewCompanionDto(string CharacterId, string? Tactics = null);
+
+/// <summary>Ready-made tactics of companions (see Rpg.Game.Rules.CompanionTacticsOption).</summary>
+public sealed record CompanionTacticsDto(string Id, string Name, string Description);
+
+/// <summary>A companion of the game's character.</summary>
+/// <param name="Summary">One line: class, level, Hit Points…</param>
+/// <param name="Tactics">The tactics' preset id, or the system's own format for custom tactics; null: the default.</param>
+/// <param name="TacticsName">How it fights, in words.</param>
+public sealed record CompanionDto(string Id, string Name, string Summary, string? Tactics, string TacticsName, bool Dead);
+
+/// <summary>New tactics for a companion (a preset id, or the system's own format).</summary>
+public sealed record CompanionTacticsRequest(string Tactics);
 
 /// <summary>Where a game stands in its written adventure (upcoming scenes are not revealed).</summary>
 /// <param name="Scene">Number of scenes reached so far (the current one included).</param>
@@ -272,7 +288,8 @@ public sealed record GameStateDto(
     bool IsOver = false,
     IReadOnlyList<string>? Remaining = null,
     IReadOnlyList<string>? Suggestions = null,
-    string? PendingChoices = null);
+    string? PendingChoices = null,
+    IReadOnlyList<CompanionDto>? Companions = null);
 
 /// <summary>The player's text: an action or a line of their character, or a command during an encounter.</summary>
 public sealed record PlayerInputRequest(string Text);

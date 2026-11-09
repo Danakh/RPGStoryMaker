@@ -73,7 +73,7 @@ public sealed partial class Fight
         pc.BonusActionUsed = true;
         if (plan.Cost == CastCost.Slot)
             pc.SlotSpentTurn = _turnCounter;
-        _sheet = Spellcasting.Cast(_sheet, plan);
+        ActorSheet = Spellcasting.Cast(ActorSheet, plan);
         if (spell.Concentration && previous is not null)
             ClearConcentrationConditions();
         Say(LocalizedText.Create(l => $"  {pc.Name[l]} {l.Pick("lance", "casts")} {spell.Name[l]} ({plan.CostText[l]}) → {target.Name[l]}."));
@@ -102,12 +102,14 @@ public sealed partial class Fight
                 if (save.Success == true)
                     break;
                 Inflict(target, Condition.Restrained, spell.Name);
+                target.ConcentrationBy = pc.Id;
                 target.SpellConditions = [.. target.SpellConditions, nameof(Condition.Restrained)];
                 target.EnsnaredDice = plan.Dice(smite.Damage);
                 break;
             }
             case "shining":
                 target.Shining = true;
+                target.ConcentrationBy = pc.Id;
                 Say(LocalizedText.Create(l => l.Pick($"  {target.Name[l]} émet une Lumière vive : les jets d’attaque contre lui ont l’Avantage (Concentration).",
                     $"  {target.Name[l]} sheds Bright Light: attack rolls against it have Advantage (Concentration).")));
                 break;
@@ -217,38 +219,50 @@ public sealed partial class Fight
     /// <summary>Hit Points left in the Lay On Hands pool, 0 without the feature.</summary>
     public int LayOnHandsPool => Stats().LayOnHands is { } pool ? Stats().RemainingUses(pool) : 0;
 
-    /// <summary>Null when the player character can use Lay On Hands on themselves now (Bonus Action, Hit Points missing, pool not empty).</summary>
-    public LocalizedText? CanLayOnHands() => Try(() => PrepareLayOnHands());
+    /// <summary>
+    /// Null when the current character can use Lay On Hands now (Bonus Action, Hit Points missing, pool not empty), on
+    /// themselves or on <paramref name="targetId"/>, another character of the party.
+    /// </summary>
+    public LocalizedText? CanLayOnHands(string? targetId = null) => Try(() => PrepareLayOnHands(targetId));
 
-    private LimitedUse PrepareLayOnHands()
+    private (LimitedUse Pool, Combatant Target) PrepareLayOnHands(string? targetId)
     {
         EnsureCanAct();
         var pc = Current;
+        var target = targetId is null ? pc : Find(targetId);
+        if (!target.IsPlayer || target.Dead)
+            throw new LocalizedException("Cible invalide : un membre du groupe.", "Invalid target: a member of the party.");
         if (!pc.IsPlayer || Stats().LayOnHands is not { } pool)
             throw new LocalizedException("Aptitude Imposition des mains absente.", "No Lay On Hands feature.");
         if (Stats().RemainingUses(pool) == 0)
             throw new LocalizedException("La réserve d’Imposition des mains est vide (Repos long nécessaire).", "The Lay On Hands pool is empty (Long Rest needed).");
         if (pc.BonusActionUsed)
             throw new LocalizedException("L’action Bonus de ce tour est déjà utilisée.", "This turn’s Bonus Action is already used.");
-        if (pc.HitPoints >= pc.MaxHitPoints)
-            throw new LocalizedException("Vous avez déjà tous vos points de vie.", "You already have all your Hit Points.");
-        return pool;
+        if (target.HitPoints >= target.MaxHitPoints)
+            throw new LocalizedException(target == pc
+                ? new LocalizedText("Vous avez déjà tous vos points de vie.", "You already have all your Hit Points.")
+                : LocalizedText.Create(l => l.Pick($"{target.Name[l]} a déjà tous ses points de vie.", $"{target.Name[l]} already has all their Hit Points.")));
+        return (pool, target);
     }
 
-    /// <summary>Lay On Hands (Bonus Action): restores up to <paramref name="amount"/> Hit Points (default: what is missing) from the pool.</summary>
-    public void LayOnHands(int? amount = null)
+    /// <summary>
+    /// Lay On Hands (Bonus Action): restores up to <paramref name="amount"/> Hit Points (default: what is missing) from the
+    /// pool, to the current character or <paramref name="targetId"/>.
+    /// </summary>
+    public void LayOnHands(int? amount = null, string? targetId = null)
     {
-        var pool = PrepareLayOnHands();
+        var (pool, target) = PrepareLayOnHands(targetId);
         var pc = Current;
-        int spent = Math.Min(Math.Min(amount ?? int.MaxValue, Stats().RemainingUses(pool)), pc.MaxHitPoints - pc.HitPoints);
+        int spent = Math.Min(Math.Min(amount ?? int.MaxValue, Stats().RemainingUses(pool)), target.MaxHitPoints - target.HitPoints);
         if (spent <= 0)
             throw new LocalizedException("Nombre de points de vie invalide.", "Invalid number of Hit Points.");
         pc.BonusActionUsed = true;
-        _sheet = _sheet.WithExpendedUse(pool.Id, spent);
-        int healed = Heal(pc, spent);
+        ActorSheet = ActorSheet.WithExpendedUse(pool.Id, spent);
+        int healed = Heal(target, spent);
         int left = Stats().RemainingUses(pool);
-        Say(LocalizedText.Create(l => l.Pick($"{pc.Name[l]} — {pool.Name[l]} : +{healed} PV ({pc.HitPoints}/{pc.MaxHitPoints}), {left} PV restants dans la réserve.",
-            $"{pc.Name[l]} — {pool.Name[l]}: +{healed} HP ({pc.HitPoints}/{pc.MaxHitPoints}), {left} HP left in the pool.")));
+        var who = target == pc ? LocalizedText.Empty : LocalizedText.Create(l => " → " + target.Name[l]);
+        Say(LocalizedText.Create(l => l.Pick($"{pc.Name[l]} — {pool.Name[l]}{who[l]} : +{healed} PV ({target.HitPoints}/{target.MaxHitPoints}), {left} PV restants dans la réserve.",
+            $"{pc.Name[l]} — {pool.Name[l]}{who[l]}: +{healed} HP ({target.HitPoints}/{target.MaxHitPoints}), {left} HP left in the pool.")));
     }
 
     // ───────────── Sacred Weapon ─────────────
@@ -277,7 +291,7 @@ public sealed partial class Fight
     {
         var feature = PrepareSacredWeapon();
         var pc = Current;
-        _sheet = _sheet.WithExpendedUse(feature.Id);
+        ActorSheet = ActorSheet.WithExpendedUse(feature.Id);
         pc.SacredWeapon = true;
         int bonus = Math.Max(1, Stats().AbilityModifier(Ability.Charisma));
         Say(LocalizedText.Create(l => l.Pick($"{pc.Name[l]} — {feature.Name[l]}, Arme sacrée : +{bonus} aux jets d’attaque avec ses armes de corps à corps, qui émettent une Lumière vive (10 minutes).",

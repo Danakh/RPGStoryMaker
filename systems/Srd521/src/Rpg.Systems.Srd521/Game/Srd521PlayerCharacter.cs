@@ -559,16 +559,16 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                 {
                     var result = Rests.LongRest(stats);
                     Sheet = result.Sheet;
-                    return new GmActionApplied(RestText(RestKind.Long, result));
+                    return new GmActionApplied(Join(RestText(RestKind.Long, result), CompanionsRest(RestKind.Long, null)));
                 }
-                // Hit Point Dice to roll: the player confirms, like any roll.
-                if (stats.RemainingHitDice > 0 && Sheet.CurrentHitPoints < stats.MaxHitPoints)
+                // Hit Point Dice to roll (the character's or a companion's): the player confirms, like any roll.
+                if ((stats.RemainingHitDice > 0 && Sheet.CurrentHitPoints < stats.MaxHitPoints) || CompanionsNeedHitDice)
                     return new GmRollRequired(LocalizedText.Create(l => RestKind.Short.Name()[l] + l.Pick(
                         $" : dés de vie (d{stats.HitDie}, {stats.RemainingHitDice} restant(s), PV {Sheet.CurrentHitPoints}/{stats.MaxHitPoints})",
                         $": Hit Point Dice (d{stats.HitDie}, {stats.RemainingHitDice} left, HP {Sheet.CurrentHitPoints}/{stats.MaxHitPoints})")));
                 var shortRest = Rests.ShortRest(stats, NoDice.Instance);
                 Sheet = shortRest.Sheet;
-                return new GmActionApplied(RestText(RestKind.Short, shortRest));
+                return new GmActionApplied(Join(RestText(RestKind.Short, shortRest), CompanionsRest(RestKind.Short, null)));
             }
 
             default:
@@ -583,7 +583,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             return null;
         var result = Rests.LongRest(Stats());
         Sheet = result.Sheet;
-        return RestText(RestKind.Long, result);
+        return Join(RestText(RestKind.Long, result), CompanionsRest(RestKind.Long, null));
     }
 
     /// <summary>Checks a cast_spell action: known spell, cost, and an effect that can be resolved outside a fight.</summary>
@@ -901,7 +901,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         {
             var rest = Rests.ShortRest(Stats(), random);
             Sheet = rest.Sheet;
-            var text = RestText(RestKind.Short, rest);
+            var text = Join(RestText(RestKind.Short, rest), CompanionsRest(RestKind.Short, random));
             return new GmRollResolution(text, text, null);
         }
 
@@ -957,7 +957,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             throw new ArgumentException("Encounters start from valid start_combat actions.", nameof(actions));
         // One fight: the first group that names a surprise sets it for the whole fight.
         var surprise = actions.Select(SurpriseOf).FirstOrDefault(s => s != FightSurprise.None);
-        return new Srd521Encounter(this, Fight.Start(catalog, Sheet, actions.Select(EnemyGroup).ToList(), random, surprise, Ambient));
+        return new Srd521Encounter(this, Fight.Start(catalog, Sheet, actions.Select(EnemyGroup).ToList(), random, surprise, Ambient, companions: FightCompanions));
     }
 
     /// <summary>
@@ -978,7 +978,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         var intro = LocalizedText.Create(l => l.Pick("Le combat reprend contre les survivants : ", "The fight resumes against the survivors: ")
             + string.Join(", ", standing.Select(s => $"{s.Name ?? catalog.Monsters[s.MonsterId].Name[l]} ({s.HitPoints}/{catalog.Monsters[s.MonsterId].HitPoints} {l.Pick("PV", "HP")})")) + ".");
         var surprise = actions.Select(SurpriseOf).FirstOrDefault(s => s != FightSurprise.None);
-        return new Srd521Encounter(this, Fight.Start(catalog, Sheet, resumed, random, surprise, Ambient, intro));
+        return new Srd521Encounter(this, Fight.Start(catalog, Sheet, resumed, random, surprise, Ambient, intro, FightCompanions));
     }
 
     public IEncounter LoadEncounter(JsonElement state, IRandomSource random) =>

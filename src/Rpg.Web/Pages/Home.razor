@@ -71,6 +71,34 @@
                     }
                 </select>
             </div>
+            @if (_tactics is { Count: > 0 } && _characters.Any(c => c.Id != _characterId))
+            {
+                <div class="field">
+                    <label>@T("Compagnons (facultatif)", "Companions (optional)")</label>
+                    <p class="muted">@T("D’autres de vos personnages suivent le vôtre et combattent à ses côtés, joués par le moteur selon leur tactique. Le MJ peut les faire parler, mais ils ne décident rien à votre place.",
+                        "Other characters of yours follow yours and fight at their side, played by the engine according to their tactics. The GM may have them speak, but they decide nothing for you.")</p>
+                    @foreach (var other in _characters.Where(c => c.Id != _characterId))
+                    {
+                        var id = other.Id;
+                        <div class="companion-choice">
+                            <label>
+                                <input type="checkbox" checked="@_companions.ContainsKey(id)" @onchange="e => ToggleCompanion(id, e.Value is true)" />
+                                @other.Name — @other.Summary
+                            </label>
+                            @if (_companions.TryGetValue(id, out var chosen))
+                            {
+                                <select value="@chosen" @onchange="e => _companions[id] = e.Value?.ToString() ?? chosen" title="@T("Tactique en combat", "Fighting tactics")">
+                                    @foreach (var tactics in _tactics)
+                                    {
+                                        <option value="@tactics.Id" title="@tactics.Description">@tactics.Name</option>
+                                    }
+                                </select>
+                                <span class="muted">@_tactics.FirstOrDefault(t => t.Id == chosen)?.Description</span>
+                            }
+                        </div>
+                    }
+                </div>
+            }
             @if (_campaigns is { Count: > 0 })
             {
                 <div class="field">
@@ -163,6 +191,17 @@
     private string _systemId = "";
     private List<GameSummaryDto>? _games;
     private List<CharacterSummaryDto>? _characters;
+    private List<CompanionTacticsDto>? _tactics;
+    /// <summary>Characters chosen as companions, with their tactics.</summary>
+    private readonly Dictionary<string, string> _companions = [];
+
+    private void ToggleCompanion(string id, bool chosen)
+    {
+        if (!chosen)
+            _companions.Remove(id);
+        else if (_tactics is { Count: > 0 })
+            _companions[id] = _tactics[0].Id;
+    }
     private List<AdventureSummaryDto>? _adventures;
     private string _adventureId = "";
     private List<WorldSummaryDto>? _worlds;
@@ -231,6 +270,8 @@
             _games = await Api.GetAsync<List<GameSummaryDto>>($"api/systems/{_systemId}/games");
             _characters = await Api.GetAsync<List<CharacterSummaryDto>>($"api/systems/{_systemId}/characters");
             _characterId = _characters.FirstOrDefault(c => c.Id == Character)?.Id ?? _characters.FirstOrDefault()?.Id ?? "";
+            _companions.Clear();
+            _tactics = await Api.GetAsync<List<CompanionTacticsDto>>($"api/systems/{_systemId}/companion-tactics");
             _adventures = await Api.GetAsync<List<AdventureSummaryDto>>($"api/systems/{_systemId}/adventures");
             if (_adventures.All(a => a.Id != _adventureId))
                 _adventureId = "";
@@ -254,10 +295,11 @@
         try
         {
             var premise = HasWrittenStart ? null : NullIfEmpty(_premise);
+            var companions = _companions.Where(c => c.Key != _characterId).Select(c => new NewCompanionDto(c.Key, c.Value)).ToList();
             var game = await Api.PostAsync<GameStateDto>($"api/systems/{_systemId}/games",
                 SelectedCampaign is { } campaign
-                    ? new NewGameRequest(_characterId, _title, premise, _language, CampaignId: campaign.Id)
-                    : new NewGameRequest(_characterId, _title, premise, _language, AdventureId: NullIfEmpty(_adventureId), WorldId: NullIfEmpty(_worldId)));
+                    ? new NewGameRequest(_characterId, _title, premise, _language, CampaignId: campaign.Id, Companions: companions)
+                    : new NewGameRequest(_characterId, _title, premise, _language, AdventureId: NullIfEmpty(_adventureId), WorldId: NullIfEmpty(_worldId), Companions: companions));
             Navigation.NavigateTo($"play/{_systemId}/{game.Id}");
         }
         catch (ApiException ex)

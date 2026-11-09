@@ -226,6 +226,9 @@ public static class WorldActions
                 if (!IsUnchanged(attitude) && ParseAttitude(attitude) is null)
                     return Invalid("attitude", attitude);
                 var status = action.GetString("status");
+                if (world.FindNpc(npcName) is { Companion: true, Status: NpcStatus.Alive } companionNpc && ParseNpcStatus(status) is { } companionStatus
+                    && companionStatus != NpcStatus.Alive)
+                    return CompanionStays(companionNpc);
                 return status is null || IsUnchanged(status) || ParseNpcStatus(status) is not null ? null : Invalid("status", status);
 
             case UpdateQuest:
@@ -317,6 +320,8 @@ public static class WorldActions
                     return UnknownNpc(companion);
                 if (Parse(PartyMoves, action.GetString("party")) is not { } joins)
                     return Invalid("party", action.GetString("party"));
+                if (!joins && npc.Companion && npc.Status == NpcStatus.Alive)
+                    return CompanionStays(npc);
                 return joins && npc.Status != NpcStatus.Alive
                     ? new($"{npc.Name} est {Label(npc.Status).French}.", $"{npc.Name} is {Label(npc.Status).English}.")
                     : null;
@@ -642,6 +647,11 @@ public static class WorldActions
     }
 
     /// <summary>Companions go where the character goes.</summary>
+    /// <summary>A companion of the player character does not leave them, die or go missing through the GM's actions.</summary>
+    private static LocalizedText CompanionStays(Npc npc) => new(
+        $"{npc.Name} est un compagnon du personnage : il le suit toujours (ni départ, ni mort, ni disparition par tes actions ; seul un combat peut le tuer). Fais-le parler ou agir dans la narration sans rien décider à la place du joueur.",
+        $"{npc.Name} is a companion of the character: they always follow them (no leaving, death or disappearance through your actions; only a fight can kill them). Have them speak or act in the narration without deciding anything for the player.");
+
     private static void MoveParty(WorldState world)
     {
         foreach (var npc in world.Party)

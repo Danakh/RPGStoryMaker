@@ -249,7 +249,9 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
         var gameRules = Rules(systemId);
         if (List(systemId).Count >= Quotas.Games)
             throw QuotaReached(Quotas.Games, "parties", "games");
-        var character = gameRules.Characters(SystemDirectory(systemId)).Load(request.CharacterId);
+        var store = gameRules.Characters(SystemDirectory(systemId));
+        var character = store.Load(request.CharacterId);
+        var companions = (request.Companions ?? []).Select(c => new NewCompanion(store.Load(c.CharacterId), string.IsNullOrWhiteSpace(c.Tactics) ? null : c.Tactics)).ToList();
         var language = request.Language is null ? requestLanguage
             : Languages.TryParse(request.Language, out var parsed) ? parsed
             : throw new LocalizedException($"Langue inconnue : {request.Language}.", $"Unknown language: {request.Language}.");
@@ -259,7 +261,7 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
             : request.Title.Trim();
         var games = Games(systemId);
         var session = GameSession.Create(games.NewId(title), title, gameRules, character, language,
-            request.Seed ?? (ulong)Random.Shared.NextInt64(), string.IsNullOrWhiteSpace(request.Premise) ? null : request.Premise.Trim(), adventure, setting);
+            request.Seed ?? (ulong)Random.Shared.NextInt64(), string.IsNullOrWhiteSpace(request.Premise) ? null : request.Premise.Trim(), adventure, setting, companions);
         games.Save(session);
         return State(Engine(session, gameRules), requestLanguage);
     }
@@ -299,6 +301,19 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
     /// <summary>Applies the answers to the character's pending choices (no GM call).</summary>
     public Task<GameTurnResponse> ChooseAsync(string systemId, string id, IReadOnlyList<IReadOnlyList<string>> answers, Language language) =>
         TurnAsync(systemId, id, language, null, "choices", null, engine => Task.FromResult(engine.Choose(answers)));
+
+    /// <summary>The ready-made tactics of the system's companions (empty: no companions).</summary>
+    public IReadOnlyList<CompanionTacticsDto> CompanionTactics(string systemId, Language language) =>
+        Rules(systemId).CompanionTactics.Select(t => new CompanionTacticsDto(t.Id, t.Name[language], t.Description[language])).ToList();
+
+    /// <summary>Changes how a companion of the game fights (no GM call).</summary>
+    public Task<GameStateDto> SetCompanionTacticsAsync(string systemId, string id, string companion, string tactics, Language language) =>
+        WithGameAsync(systemId, id, (engine, games) =>
+        {
+            engine.SetCompanionTactics(companion, tactics);
+            games.Save(engine.Session);
+            return Task.FromResult(State(engine, language));
+        });
 
     /// <summary>A command on the character outside encounters (equip an item…; no GM call).</summary>
     public Task<GameTurnResponse> CommandAsync(string systemId, string id, string command, Language language) =>
@@ -399,7 +414,17 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
             engine.IsOver,
             engine.AwaitsPlayer ? [.. session.Remaining] : [],
             engine.AwaitsPlayer ? [.. session.Suggestions] : [],
-            engine.IsOver ? null : engine.Character.PendingChoices?.Title[language]);
+            engine.IsOver ? null : engine.Character.PendingChoices?.Title[language],
+            engine.Companions.Count == 0 ? null : engine.Companions.Select(c => new CompanionDto(c.Id, c.Character.Name, c.Character.Summary[language], c.Tactics,
+                TacticsName(engine, c.Tactics, language), c.Character.IsDead)).ToList());
+    }
+
+    /// <summary>A companion's tactics in words: the preset's name, "custom", or the default preset's name.</summary>
+    private static string TacticsName(GameEngine engine, string? tactics, Language language)
+    {
+        var presets = engine.Rules.CompanionTactics;
+        return (tactics is null ? presets.FirstOrDefault() : presets.FirstOrDefault(p => p.Id == tactics))?.Name[language]
+            ?? language.Pick("personnalisée", "custom");
     }
 
     private static CharacterViewDto Sheet(CharacterView view, Language l) => new(

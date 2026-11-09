@@ -120,6 +120,8 @@ public sealed class Srd521Encounter : IEncounter
                     if (c.Dead)
                         return l.Pick("mort", "dead");
                     var parts = new List<string>();
+                    if (c.IsCompanion)
+                        parts.Add(l.Pick("compagnon", "companion") + (c.Tactics is { } tactics ? $" ({tactics.Describe()[l]})" : ""));
                     if (!c.IsPlayer)
                         parts.Add(c.Range.Name()[l]);
                     if (!c.IsPlayer && !Fight.CanSee(pc, c))
@@ -235,6 +237,31 @@ public sealed class Srd521Encounter : IEncounter
             var spells = Fight.CombatSpells().Where(s => !Fight.NeedsTarget(s.Spell)).SelectMany(s => SpellCommands(s, null, null)).ToList();
             if (spells.Count > 0)
                 groups.Add(new(T("Sorts", "Spells"), spells));
+
+            // Companions wounded or dying: healing them (spells, Lay On Hands, a potion given, the Healer's Kit).
+            foreach (var ally in Fight.Companions.Where(c => !c.Dead && c.HitPoints < c.MaxHitPoints))
+            {
+                var name = ally.Name[Language.French];
+                var care = new List<EncounterCommand>();
+                foreach (var known in Fight.CombatSpells().Where(s => Fight.TargetsAlly(s.Spell)))
+                    if (Fight.PlanCast(known.Spell.Id, ally.Id) is { } plan)
+                        care.Add(new(LocalizedText.Create(l => known.Spell.Name[l] + plan.Cost switch
+                        {
+                            CastCost.Cantrip => "",
+                            CastCost.FreeCast => l.Pick(" (gratuit)", " (free)"),
+                            _ => l.Pick($" (niv. {plan.SlotLevel})", $" (lvl {plan.SlotLevel})"),
+                        }), $"cast {known.Spell.Id} {name}", Costs(known.Spell.CastingTime == Definitions.SpellCastingTime.BonusAction ? T("Action Bonus", "Bonus Action") : T("Action", "Action"),
+                            LocalizedText.Create(l => known.Spell.Name[l] + " → " + ally.Name[l]))));
+                if (Fight.CanLayOnHands(ally.Id) is null)
+                    care.Add(new(LocalizedText.Create(l => l.Pick($"Imposition des mains ({Fight.LayOnHandsPool} PV)", $"Lay On Hands ({Fight.LayOnHandsPool} HP)")), $"lay on hands {name}",
+                        T("Action Bonus : rend les PV manquants, dans la limite de la réserve", "Bonus Action: restores the missing HP, within the pool")));
+                foreach (var (item, quantity) in Fight.CarriedConsumables.Where(c => c.Item.Use is Definitions.HealItemUse or Definitions.StabilizeItemUse))
+                    if (Fight.CanUseItem(item.Id, ally.Id) is null)
+                        care.Add(new(LocalizedText.Create(l => l.Pick("Donner : ", "Give: ") + item.Name[l] + $" (×{quantity})"), $"use {item.Id} {name}",
+                            Costs(item.Use is Definitions.StabilizeItemUse ? T("Action", "Action") : T("Action Bonus", "Bonus Action"), Consumables.Summary(item))));
+                if (care.Count > 0)
+                    groups.Add(new(LocalizedText.Create(l => $"{ally.Name[l]} ({ally.HitPoints}/{ally.MaxHitPoints} {l.Pick("PV", "HP")})"), care));
+            }
 
             var others = new List<EncounterCommand>();
             if (!pc.ActionUsed)
@@ -362,11 +389,13 @@ public sealed class Srd521Encounter : IEncounter
         if (!IsOver)
         {
             _character.Update(Fight.ResultingSheet, Fight);
+            _character.UpdateCompanions(Fight);
             return;
         }
         if (_applied)
             return;
         _applied = true;
+        _character.UpdateCompanions(Fight);
         // Effects lasting about a minute (Bless, Shield of Faith…) end with the fight.
         var sheet = Characters.Consumables.AfterFight(Magic.Spellcasting.EndShortEffects(Fight.ResultingSheet, afterFight: true));
         if (Fight.Outcome == CombatOutcome.Victory)
@@ -403,6 +432,9 @@ public sealed class Srd521Encounter : IEncounter
                     : pc.Stable ? l.Pick(", inconscient mais stabilisé", ", unconscious but stable") : "")
                 + string.Concat(pc.Conditions.Active.Where(c => !pc.IsDown).Select(c => ", " + RulesText.Name(c)[l])) + ".",
         };
+        foreach (var ally in Fight.Companions)
+            lines.Add(l.Pick($"{ally.Name[l]} (compagnon) : {ally.HitPoints}/{ally.MaxHitPoints} PV", $"{ally.Name[l]} (companion): {ally.HitPoints}/{ally.MaxHitPoints} HP")
+                + (ally.Dead ? l.Pick(", mort", ", dead") : ally.HitPoints == 0 ? l.Pick(", hors de combat (1 PV après 1d4 heures)", ", down (1 HP after 1d4 hours)") : "") + ".");
         foreach (var enemy in Fight.Enemies)
             lines.Add($"{enemy.Name[l]}{(enemy.Npc is null ? "" : ", " + enemy.Monster!.Name[l])} ({string.Join(", ", enemy.Monster!.Attacks.Select(a => a.Name[l]))}){l.Pick(" : ", ": ")}" + (enemy.Dead
                 ? l.Pick("mort", "dead")

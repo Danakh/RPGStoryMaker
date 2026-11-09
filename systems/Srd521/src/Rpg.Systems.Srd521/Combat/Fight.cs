@@ -44,35 +44,50 @@ public enum FightSurprise
 /// </param>
 public sealed record CombatLogEntry(int Round, LocalizedText Text, LocalizedText? Highlight = null);
 
+/// <summary>A companion joining a fight on the player character's side: its id in the game, sheet and tactics.</summary>
+/// <param name="Id">Id of the companion in the game (given back by <see cref="Fight.CompanionId"/>), a slug.</param>
+public sealed record FightCompanion(string Id, CharacterSheet Sheet, CompanionTactics Tactics);
+
 /// <summary>
-/// A fight between the player character and monsters, resolved by the SRD 5.2.1 rules in zones (see <see cref="CombatRange"/>).
-/// Commands act for the current combatant (<see cref="Current"/>); after <see cref="EndTurn"/> the monsters play
-/// (<see cref="CombatTactics"/>) until it is the player character's turn again or the fight is over.
+/// A fight between the player character's party (the player character and their companions) and monsters, resolved by the
+/// SRD 5.2.1 rules in zones (see <see cref="CombatRange"/>): the party stands together, each enemy is at a distance from it.
+/// Commands act for the current combatant (<see cref="Current"/>); after <see cref="EndTurn"/> the monsters
+/// (<see cref="CombatTactics"/>) and the companions (<see cref="CompanionTactics"/>) play until it is the player character's
+/// turn again or the fight is over. The rules read the sheet of the <see cref="Actor"/>: the party character whose turn it
+/// is, or the one attacking or attacked during another's turn.
 /// Everything that happens is written to <see cref="Log"/>; all randomness comes from the given <see cref="IRandomSource"/>.
 /// </summary>
 public sealed partial class Fight
 {
     public const int MaxRounds = 100;
+    /// <summary>Id of the player character's combatant.</summary>
+    public const string HeroId = "pc";
+    private const string CompanionPrefix = "companion:";
 
     private readonly RulesCatalog _catalog;
     private readonly IRandomSource _random;
     private readonly List<Combatant> _order = [];
     private readonly Dictionary<string, IReadOnlyList<AttackOption>> _monsterOptions = [];
     private readonly List<CombatLogEntry> _log = [];
-    private CharacterSheet _sheet;
     private int _turnIndex;
     private int _turnCounter;
+    /// <summary>Set by <see cref="As{T}"/>: the party character the rules are about during another combatant's turn.</summary>
+    private Combatant? _actorOverride;
 
-    private Fight(RulesCatalog catalog, CharacterSheet sheet, IRandomSource random)
+    private Fight(RulesCatalog catalog, IRandomSource random)
     {
         _catalog = catalog;
-        _sheet = Equipment.Upgrade(sheet, catalog);
         _random = random;
     }
 
+    /// <summary>The player character.</summary>
     public Combatant Player { get; private set; } = null!;
     internal RulesCatalog Catalog => _catalog;
     public IReadOnlyList<Combatant> Enemies { get; private set; } = [];
+    /// <summary>The player character's companions, in their order of the game.</summary>
+    public IReadOnlyList<Combatant> Companions { get; private set; } = [];
+    /// <summary>The player character then the companions.</summary>
+    public IEnumerable<Combatant> Party => Companions.Prepend(Player);
     /// <summary>Initiative order.</summary>
     public IReadOnlyList<Combatant> Order => _order;
     public int Round { get; private set; } = 1;
@@ -81,32 +96,78 @@ public sealed partial class Fight
     public bool IsOver => Outcome is not null;
     public IReadOnlyList<CombatLogEntry> Log => _log;
 
+    /// <summary>
+    /// The party character whose sheet and features the rules use now: the one attacking, attacked or saving during another
+    /// combatant's turn (<see cref="As{T}"/>), else the party character whose turn it is, else the player character.
+    /// </summary>
+    public Combatant Actor => _actorOverride ?? (_order.Count > 0 && Current.IsPlayer ? Current : Player);
+
+    private CharacterSheet ActorSheet
+    {
+        get => Actor.Sheet;
+        set => Actor.Sheet = value;
+    }
+
+    /// <summary>Evaluates <paramref name="evaluate"/> with <paramref name="c"/> as the <see cref="Actor"/> (nothing changes for a monster).</summary>
+    private T As<T>(Combatant c, Func<T> evaluate)
+    {
+        if (!c.IsPlayer || c == Actor)
+            return evaluate();
+        var saved = _actorOverride;
+        _actorOverride = c;
+        try
+        {
+            return evaluate();
+        }
+        finally
+        {
+            _actorOverride = saved;
+        }
+    }
+
+    private void As(Combatant c, Action act) => As(c, () =>
+    {
+        act();
+        return 0;
+    });
+
+    /// <summary>The game's id of a companion combatant, or null for another combatant.</summary>
+    public static string? CompanionId(Combatant c) => c.IsCompanion && c.Id.StartsWith(CompanionPrefix, StringComparison.Ordinal) ? c.Id[CompanionPrefix.Length..] : null;
+
+    /// <summary>The combatant of the companion of id <paramref name="companionId"/> in the game, or null when it does not fight.</summary>
+    public Combatant? CompanionOf(string companionId) => Companions.FirstOrDefault(c => c.Id == CompanionPrefix + companionId);
+
     /// <summary>XP of the defeated enemies.</summary>
     public int ExperienceEarned => Enemies.Where(e => e.Dead).Sum(e => e.Monster!.Experience);
 
-    /// <summary>The character sheet with the combat's consequences: hit points, conditions, expended uses.</summary>
+    /// <summary>The player character's sheet with the combat's consequences: hit points, conditions, expended uses.</summary>
+    public CharacterSheet ResultingSheet => ResultingSheetOf(Player);
+
+    /// <summary>A party character's sheet with the combat's consequences: hit points, conditions, expended uses.</summary>
     // Invisible comes only from the Invisibility spell, tracked in ActiveSpells (it ends with the fight).
     // Haste's lethargy lasts one turn of the fight.
-    public CharacterSheet ResultingSheet => _sheet.WithConditions(Player.Conditions.Without(Condition.Invisible)
-        .Without(Player.LethargyActive ? Condition.Incapacitated : Condition.Invisible)) with
+    public CharacterSheet ResultingSheetOf(Combatant c) => c.Sheet.WithConditions(c.Conditions.Without(Condition.Invisible)
+        .Without(c.LethargyActive ? Condition.Incapacitated : Condition.Invisible)) with
     {
-        CurrentHitPoints = Player.HitPoints,
-        TemporaryHitPoints = Player.TemporaryHitPoints,
+        CurrentHitPoints = c.HitPoints,
+        TemporaryHitPoints = c.TemporaryHitPoints,
     };
 
-    /// <summary>Creates the combatants, rolls initiative and plays the monsters acting before the player character.</summary>
+    /// <summary>Creates the combatants, rolls initiative and plays the monsters (and companions) acting before the player character.</summary>
+    /// <param name="companions">The player character's companions (one at 0 Hit Points stays out of the fight).</param>
     public static Fight Start(RulesCatalog catalog, CharacterSheet sheet, IEnumerable<EnemyGroup> enemies, IRandomSource random,
-        FightSurprise surprise = FightSurprise.None, LightLevel light = LightLevel.Bright, LocalizedText? intro = null)
+        FightSurprise surprise = FightSurprise.None, LightLevel light = LightLevel.Bright, LocalizedText? intro = null,
+        IReadOnlyList<FightCompanion>? companions = null)
     {
-        var combat = new Fight(catalog, sheet, random) { Light = light };
-        combat.Setup(enemies.ToList(), surprise, intro);
+        var combat = new Fight(catalog, random) { Light = light };
+        combat.Setup(Equipment.Upgrade(sheet, catalog), companions ?? [], enemies.ToList(), surprise, intro);
         return combat;
     }
 
     /// <summary>Restores a fight saved with <see cref="Save"/>; <paramref name="random"/> continues the game's dice sequence.</summary>
     public static Fight Restore(RulesCatalog catalog, FightState state, IRandomSource random)
     {
-        var fight = new Fight(catalog, state.Sheet, random)
+        var fight = new Fight(catalog, random)
         {
             Round = state.Round,
             Outcome = state.Outcome,
@@ -123,8 +184,14 @@ public sealed partial class Fight
             fight._order.Add(combatant);
             if (monster is not null)
                 fight._monsterOptions[combatant.Id] = AttackOptions.ForMonster(monster, () => combatant.Conditions);
+            if (combatant.IsHero)
+                combatant.Sheet = Equipment.Upgrade(state.Sheet, catalog);
+            else if (combatant.IsPlayer)
+                combatant.Sheet = Equipment.Upgrade(saved.Sheet ?? throw new InvalidDataException($"Companion without a sheet in saved fight: \"{combatant.Id}\"."), catalog);
         }
-        fight.Player = fight._order.Single(c => c.IsPlayer);
+        fight.Player = fight._order.Single(c => c.IsHero);
+        var companionOrder = state.CompanionIds ?? [];
+        fight.Companions = fight._order.Where(c => c.IsCompanion).OrderBy(c => companionOrder.ToList().IndexOf(c.Id)).ToList();
         fight.Enemies = state.EnemyIds.Select(fight.Find).ToList();
         fight._log.AddRange(state.Log);
         return fight;
@@ -132,34 +199,50 @@ public sealed partial class Fight
 
     public FightState Save() => new()
     {
-        Sheet = _sheet,
+        Sheet = Player.Sheet,
         Round = Round,
         TurnIndex = _turnIndex,
         TurnCounter = _turnCounter,
         Outcome = Outcome,
         Combatants = _order.Select(CombatantState.From).ToList(),
         EnemyIds = Enemies.Select(e => e.Id).ToList(),
+        CompanionIds = Companions.Count == 0 ? null : Companions.Select(c => c.Id).ToList(),
         Log = _log.ToList(),
         Light = Light,
     };
 
-    private void Setup(List<EnemyGroup> groups, FightSurprise surprise, LocalizedText? intro)
+    /// <summary>A party character's combatant from its sheet (its state at the start of the fight).</summary>
+    private Combatant Character(string id, CharacterSheet sheet, CompanionTactics? tactics)
+    {
+        var stats = Evaluate(sheet);
+        var c = new Combatant(id, LocalizedText.Invariant(sheet.Name), CombatSide.Player, null)
+        {
+            Tactics = tactics,
+            HitPoints = Math.Clamp(sheet.CurrentHitPoints, 0, stats.MaxHitPoints),
+            MaxHitPoints = stats.MaxHitPoints,
+            TemporaryHitPoints = sheet.TemporaryHitPoints,
+            ArmorClass = stats.ArmorClass.Total,
+            Conditions = sheet.ActiveSpells.Contains("invisibility") ? sheet.Conditions.With(Condition.Invisible) : sheet.Conditions,
+            InitiativeModifier = stats.InitiativeModifier,
+        };
+        c.Sheet = sheet;
+        return c;
+    }
+
+    private void Setup(CharacterSheet sheet, IReadOnlyList<FightCompanion> companions, List<EnemyGroup> groups, FightSurprise surprise, LocalizedText? intro)
     {
         if (groups.Count == 0 || groups.Sum(g => g.Count) == 0)
             throw new LocalizedException("Un combat demande au moins un adversaire.", "A fight needs at least one enemy.");
 
-        var stats = Stats();
-        Player = new Combatant("pc", LocalizedText.Invariant(_sheet.Name), CombatSide.Player, null)
-        {
-            HitPoints = Math.Clamp(_sheet.CurrentHitPoints, 0, stats.MaxHitPoints),
-            MaxHitPoints = stats.MaxHitPoints,
-            TemporaryHitPoints = _sheet.TemporaryHitPoints,
-            ArmorClass = stats.ArmorClass.Total,
-            Conditions = _sheet.ActiveSpells.Contains("invisibility") ? _sheet.Conditions.With(Condition.Invisible) : _sheet.Conditions,
-            InitiativeModifier = stats.InitiativeModifier,
-        };
+        Player = Character(HeroId, sheet, null);
         if (Player.HitPoints == 0)
-            throw new LocalizedException($"{_sheet.Name} est à 0 point de vie et ne peut pas combattre.", $"{_sheet.Name} is at 0 Hit Points and cannot fight.");
+            throw new LocalizedException($"{sheet.Name} est à 0 point de vie et ne peut pas combattre.", $"{sheet.Name} is at 0 Hit Points and cannot fight.");
+        if (companions.Select(c => c.Id).Distinct(StringComparer.Ordinal).Count() != companions.Count)
+            throw new ArgumentException("Duplicate companion ids.", nameof(companions));
+        Companions = companions
+            .Select(c => Character(CompanionPrefix + c.Id, Equipment.Upgrade(c.Sheet, _catalog), c.Tactics))
+            .Where(c => c.HitPoints > 0)
+            .ToList();
 
         var enemies = new List<Combatant>();
         var totals = groups.GroupBy(g => g.MonsterId).ToDictionary(g => g.Key, g => g.Sum(x => x.Count));
@@ -199,15 +282,22 @@ public sealed partial class Fight
             Say(LocalizedText.Create(l => surprise == FightSurprise.Enemies
                 ? l.Pick("Surprise : les adversaires sont pris au dépourvu (Désavantage à leur jet d’Initiative).",
                     "Surprise: the enemies are caught unawares (Disadvantage on their Initiative roll).")
-                : l.Pick($"Surprise : {Player.Name[l]} est pris au dépourvu (Désavantage à son jet d’Initiative).",
-                    $"Surprise: {Player.Name[l]} is caught unawares (Disadvantage on their Initiative roll).")));
+                : Companions.Count == 0
+                    ? l.Pick($"Surprise : {Player.Name[l]} est pris au dépourvu (Désavantage à son jet d’Initiative).",
+                        $"Surprise: {Player.Name[l]} is caught unawares (Disadvantage on their Initiative roll).")
+                    : l.Pick($"Surprise : {Player.Name[l]} et ses compagnons sont pris au dépourvu (Désavantage à leur jet d’Initiative).",
+                        $"Surprise: {Player.Name[l]} and their companions are caught unawares (Disadvantage on their Initiative roll).")));
+        // Ties: the player character, then the companions, then the enemies, in creation order.
         var rolls = new List<(Combatant Combatant, int Index)>();
-        Player.Initiative = RollInitiative(Player, surprise == FightSurprise.Player);
-        rolls.Add((Player, 0));
-        for (int i = 0; i < enemies.Count; i++)
+        foreach (var member in Party.ToList())
         {
-            enemies[i].Initiative = RollInitiative(enemies[i], surprise == FightSurprise.Enemies);
-            rolls.Add((enemies[i], i + 1));
+            member.Initiative = RollInitiative(member, surprise == FightSurprise.Player);
+            rolls.Add((member, rolls.Count));
+        }
+        foreach (var enemy in enemies)
+        {
+            enemy.Initiative = RollInitiative(enemy, surprise == FightSurprise.Enemies);
+            rolls.Add((enemy, rolls.Count));
         }
         _order.AddRange(rolls
             .OrderByDescending(r => r.Combatant.Initiative)
@@ -217,7 +307,8 @@ public sealed partial class Fight
         Say(LocalizedText.Create(l => l.Pick("Ordre d’Initiative : ", "Initiative order: ")
             + string.Join(", ", _order.Select(c => $"{c.Name[l]} {c.Initiative}"))));
 
-        UncannyMetabolism();
+        foreach (var member in Party.ToList())
+            As(member, UncannyMetabolism);
         _turnIndex = 0;
         BeginTurn();
         RunUntilPlayer();
@@ -227,7 +318,7 @@ public sealed partial class Fight
     private int RollInitiative(Combatant combatant, bool surprised)
     {
         var setup = combatant.IsPlayer
-            ? PlayerInitiative()
+            ? As(combatant, PlayerInitiative)
             : MonsterTest(combatant, D20TestSpec.Check(Ability.Dexterity), new("Initiative", "Initiative"), combatant.InitiativeModifier);
         if (surprised)
             setup.AddAdvantage(new("surpris", "surprised"), RollMode.Disadvantage);
@@ -253,11 +344,14 @@ public sealed partial class Fight
 
     // ───────────────────────────── Information ─────────────────────────────
 
-    public CharacterStats Stats()
+    /// <summary>The <see cref="Actor"/>'s statistics (the player character's when no other party character acts).</summary>
+    public CharacterStats Stats() => StatsOf(Actor);
+
+    /// <summary>A party character's statistics with the fight's hit points and conditions.</summary>
+    public CharacterStats StatsOf(Combatant c) => Evaluate(c.Sheet.WithConditions(c.Conditions) with { CurrentHitPoints = c.HitPoints });
+
+    private CharacterStats Evaluate(CharacterSheet sheet)
     {
-        var sheet = _sheet;
-        if (Player is not null)
-            sheet = sheet.WithConditions(Player.Conditions) with { CurrentHitPoints = Player.HitPoints };
         var evaluation = CharacterEvaluator.Evaluate(sheet, _catalog);
         if (evaluation.Stats is null || evaluation.Errors.Count > 0)
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"Fiche de {sheet.Name} invalide : ", $"Invalid character sheet for {sheet.Name}: ")
@@ -268,28 +362,29 @@ public sealed partial class Fight
     public IReadOnlyList<AttackOption> AttacksOf(Combatant combatant) =>
         !combatant.IsPlayer ? _monsterOptions[combatant.Id]
         // Wild Shape: the Beast's attacks.
-        : WildShapeBeast is { } beast ? AttackOptions.ForMonster(beast, () => Player.Conditions)
-        : AttackOptions.ForCharacter(Stats, _catalog);
+        : WildShapeBeastOf(combatant) is { } beast ? AttackOptions.ForMonster(beast, () => combatant.Conditions)
+        : AttackOptions.ForCharacter(() => StatsOf(combatant), _catalog);
 
     public Combatant Find(string id) =>
         _order.FirstOrDefault(c => c.Id == id)
         ?? throw new LocalizedException($"Combattant inconnu : « {id} ».", $"Unknown combatant: \"{id}\".");
 
-    /// <summary>Distance band between the player character and an enemy.</summary>
-    public static CombatRange RangeBetween(Combatant a, Combatant b) => a.IsPlayer ? b.Range : a.Range;
+    /// <summary>Distance band between a party character and an enemy (the enemy's band); party characters stand together.</summary>
+    public static CombatRange RangeBetween(Combatant a, Combatant b) =>
+        a.IsPlayer && b.IsPlayer ? CombatRange.Melee : a.IsPlayer ? b.Range : a.Range;
 
     public IEnumerable<Combatant> Opponents(Combatant combatant) =>
-        combatant.IsPlayer ? Enemies.Where(e => !e.Dead) : Player.Dead ? [] : [Player];
+        combatant.IsPlayer ? Enemies.Where(e => !e.Dead) : Party.Where(p => !p.Dead);
 
     public int Speed(Combatant combatant)
     {
         if (combatant.Conditions.Has(Condition.Grappled) || combatant.Conditions.Has(Condition.Restrained))
             return 0;
         int speed = !combatant.IsPlayer ? Math.Max(combatant.Monster!.Speed, combatant.Monster.FlySpeed)
-            : (WildShapeBeast?.Speed ?? Stats().Speed) - 5 * combatant.Conditions.ExhaustionLevel;
+            : (WildShapeBeastOf(combatant)?.Speed ?? StatsOf(combatant).Speed) - 5 * combatant.Conditions.ExhaustionLevel;
         if (combatant.SlowedBy is not null)
             speed -= 10;
-        if (combatant.IsPlayer && HasEffect("haste"))
+        if (combatant.IsPlayer && HasEffect(combatant, "haste"))
             speed *= 2;
         if (combatant.LethargyActive)
             speed = 0;
@@ -306,7 +401,7 @@ public sealed partial class Fight
 
     /// <summary>Whether <paramref name="c"/> can Disengage as a Bonus Action (Nimble Escape, Cunning Action).</summary>
     public bool CanDisengageAsBonus(Combatant c) =>
-        c.Monster?.Has<NimbleEscapeTrait>() == true || (c.IsPlayer && HasCunningAction);
+        c.Monster?.Has<NimbleEscapeTrait>() == true || (c.IsPlayer && StatsOf(c).CunningActionSource is not null);
 
     // ───────────────────────────── Turn flow ─────────────────────────────
 
@@ -327,7 +422,7 @@ public sealed partial class Fight
         c.PendingSmiteSlot = null;
         c.StunPending = false;
         if (c.IsPlayer)
-            EndStunningStrikes();
+            EndStunningStrikes(c);
         foreach (var other in _order)
         {
             if (other.SappedBy == c.Id) other.SappedBy = null;
@@ -345,11 +440,11 @@ public sealed partial class Fight
         BurnAtTurnStart(c);
 
         if (c.IsPlayer && c.HitPoints == 0 && !c.Dead && !c.Stable)
-            DeathSave();
+            DeathSave(c);
         if (c.Raging && c.Incapacitated)
             EndRage(c, new("Neutralisé", "Incapacitated"));
         if (c.IsPlayer && c.WildShapeForm is not null && c.Incapacitated)
-            EndWildShape(new("Neutralisé", "Incapacitated"));
+            EndWildShape(c, new("Neutralisé", "Incapacitated"));
 
         if (!c.Incapacitated && c.Conditions.Has(Condition.Prone) && c.MovementLeft >= Speed(c) / 2 && Speed(c) > 0)
         {
@@ -359,7 +454,7 @@ public sealed partial class Fight
         }
     }
 
-    /// <summary>Ends the current combatant's turn, then plays the monsters until the player character can act or the fight ends.</summary>
+    /// <summary>Ends the current combatant's turn, then plays the monsters and companions until the player character can act or the fight ends.</summary>
     public void EndTurn()
     {
         EnsureNotOver();
@@ -399,12 +494,14 @@ public sealed partial class Fight
         while (!IsOver)
         {
             var c = Current;
-            if (c.IsPlayer && !c.Incapacitated)
+            if (c.IsHero && !c.Incapacitated)
                 return;
             if (c.IsPlayer)
             {
-                if (!c.IsDown)
+                if (!c.IsDown && c.Incapacitated)
                     Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} ne peut pas agir.", $"{c.Name[l]} cannot act.")));
+                else if (!c.IsDown)
+                    CompanionTactics.PlayTurn(this, c);
             }
             else if (!c.Dead)
             {
@@ -427,9 +524,8 @@ public sealed partial class Fight
         }
     }
 
-    private void DeathSave()
+    private void DeathSave(Combatant c)
     {
-        var c = Player;
         var setup = new D20TestSetup(D20TestSpec.Save(Ability.Constitution, 10)) { RerollNaturalOnesSource = Stats().RerollNaturalOnesSource };
         var result = D20TestResolver.Resolve(setup, _random);
         LocalizedText outcome;
@@ -486,7 +582,7 @@ public sealed partial class Fight
     {
         EnsureCanAct();
         var c = Current;
-        var saved = _sheet;
+        var saved = ActorSheet;
         AttackOption option;
         Combatant target;
         try
@@ -526,7 +622,7 @@ public sealed partial class Fight
         }
         catch (LocalizedException)
         {
-            _sheet = saved;
+            ActorSheet = saved;
             throw;
         }
 
@@ -577,7 +673,7 @@ public sealed partial class Fight
             return new("L’attaque supplémentaire a déjà été faite ce tour-ci.", "The extra attack was already made this turn.");
         if (!option.Light)
             return new("L’attaque supplémentaire se fait avec une arme Légère.", "The extra attack is made with a Light weapon.");
-        int inHand = Equipment.WeaponsInHand(_sheet, _catalog).Count(w => w.Id == option.ItemId);
+        int inHand = Equipment.WeaponsInHand(c.Sheet, _catalog).Count(w => w.Id == option.ItemId);
         if (option.ItemId == first && inHand < 2)
             return new("L’attaque supplémentaire demande une autre arme Légère.", "The extra attack requires a different Light weapon.");
         if (c.BonusActionUsed && !(option.Mastery == WeaponMastery.Nick && !c.NickUsed))
@@ -609,6 +705,11 @@ public sealed partial class Fight
             SpiritGuardians(enemy);
     }
 
+    /// <summary>The player character's name, or "… et ses compagnons" when standing companions move with them.</summary>
+    private LocalizedText WithCompanions(Combatant c) => Companions.Any(m => !m.IsDown) && c.IsHero
+        ? LocalizedText.Create(l => l.Pick($"{c.Name[l]} et ses compagnons", $"{c.Name[l]} and their companions"))
+        : c.Name;
+
     /// <summary>Movement the player character's <see cref="Retreat"/> costs now (0 for a free move).</summary>
     public int RetreatCost => PlayerRetreatCost(Player, Enemies.Where(e => !e.Dead).ToList());
 
@@ -632,6 +733,8 @@ public sealed partial class Fight
     {
         EnsureCanMove();
         var c = Current;
+        if (c.IsCompanion)
+            throw new LocalizedException("Seul le personnage mène le groupe : les compagnons restent à ses côtés.", "Only the character leads the party: companions stay at their side.");
         if (c.IsPlayer)
         {
             var living = Enemies.Where(e => !e.Dead).ToList();
@@ -649,13 +752,15 @@ public sealed partial class Fight
                 return;
             if (escape)
             {
-                Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} prend la fuite et s’échappe.", $"{c.Name[l]} runs away and escapes.")));
+                var party = WithCompanions(c);
+                Say(LocalizedText.Create(l => l.Pick($"{party[l]} prend la fuite et s’échappe.", $"{party[l]} runs away and escapes.")));
                 Finish(CombatOutcome.Escaped);
                 return;
             }
             foreach (var enemy in living)
                 enemy.Range = (CombatRange)Math.Min((int)CombatRange.Far, (int)enemy.Range + 1);
-            Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} recule.", $"{c.Name[l]} backs away.")));
+            var group = WithCompanions(c);
+            Say(LocalizedText.Create(l => l.Pick($"{group[l]} recule.", $"{group[l]} backs away.")));
             return;
         }
 
@@ -664,7 +769,12 @@ public sealed partial class Fight
         var to = c.Range + 1;
         Spend(c, CombatRanges.StepCost(c.Range, to));
         if (c.Range == CombatRange.Melee)
-            OpportunityAttack(Player, c);
+            foreach (var member in Party.ToList())
+            {
+                if (c.IsDown)
+                    break;
+                OpportunityAttack(member, c);
+            }
         if (c.IsDown)
             return;
         c.Range = to;
@@ -693,7 +803,7 @@ public sealed partial class Fight
     {
         EnsureCanMove();
         var c = Current;
-        if (!c.IsPlayer)
+        if (!c.IsHero)
             throw new LocalizedException("Seul le personnage peut fuir.", "Only the character can flee.");
         if (c.SteadyAimSpeedZero)
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{c.Name[l]} ne peut pas se déplacer.", $"{c.Name[l]} cannot move.")));
@@ -836,7 +946,7 @@ public sealed partial class Fight
         if (!c.ActionUsed || c.AttacksLeft > 0)
             throw new LocalizedException("Utilisez d’abord l’action du tour : Fougue en donne une de plus.", "Use the turn’s action first: Action Surge gives one more.");
 
-        _sheet = _sheet.WithExpendedUse(feature.Id);
+        ActorSheet = ActorSheet.WithExpendedUse(feature.Id);
         c.SurgeUsed = true;
         c.ActionUsed = false;
         c.AttacksLeft = 0;
@@ -864,10 +974,10 @@ public sealed partial class Fight
             throw new LocalizedException("L’action Bonus de ce tour est déjà utilisée.", "This turn’s Bonus Action is already used.");
 
         c.BonusActionUsed = true;
-        _sheet = _sheet.WithExpendedUse(feature.Id);
+        ActorSheet = ActorSheet.WithExpendedUse(feature.Id);
         int roll = _random.NextInt(1, 10);
-        int healed = Heal(c, roll + _sheet.Level);
-        Say(LocalizedText.Create(l => $"{c.Name[l]} — {feature.Name[l]} : 1d10 [{roll}] + {_sheet.Level} = {roll + _sheet.Level}"
+        int healed = Heal(c, roll + ActorSheet.Level);
+        Say(LocalizedText.Create(l => $"{c.Name[l]} — {feature.Name[l]} : 1d10 [{roll}] + {ActorSheet.Level} = {roll + ActorSheet.Level}"
             + l.Pick($" → +{healed} PV ({c.HitPoints}/{c.MaxHitPoints}).", $" → +{healed} HP ({c.HitPoints}/{c.MaxHitPoints}).")));
         if (stats.TacticalShiftSource is { } shift)
             FreeMove(c, shift);
@@ -918,7 +1028,7 @@ public sealed partial class Fight
         var rage = PrepareRage();
         var c = Current;
         c.BonusActionUsed = true;
-        _sheet = _sheet.WithExpendedUse(rage.Id);
+        ActorSheet = ActorSheet.WithExpendedUse(rage.Id);
         if (ConcentrationSpell() is not null)
             EndConcentration(rage.Name);
         c.Raging = true;
@@ -1149,8 +1259,14 @@ public sealed partial class Fight
         CheckOutcome();
     }
 
+    /// <summary>The party character an attack between <paramref name="a"/> and <paramref name="b"/> involves (the rules read their sheet).</summary>
+    private static Combatant PartyMemberOf(Combatant a, Combatant b) => a.IsPlayer ? a : b;
+
     /// <summary>The attack roll setup against a target: the attacker's own modifiers plus everything depending on the target and distance.</summary>
-    public D20TestSetup BuildAttack(Combatant attacker, AttackOption option, Combatant target, CombatRange range)
+    public D20TestSetup BuildAttack(Combatant attacker, AttackOption option, Combatant target, CombatRange range) =>
+        As(PartyMemberOf(attacker, target), () => BuildAttackCore(attacker, option, target, range));
+
+    private D20TestSetup BuildAttackCore(Combatant attacker, AttackOption option, Combatant target, CombatRange range)
     {
         var setup = option.BuildTest();
         var t = target.Conditions;
@@ -1170,7 +1286,7 @@ public sealed partial class Fight
         {
             bool hostileAdjacent = attacker.IsPlayer
                 ? Enemies.Any(e => !e.Incapacitated && (e == target ? range : e.Range) == CombatRange.Melee)
-                : range == CombatRange.Melee && !Player.Incapacitated;
+                : range == CombatRange.Melee && Party.Any(p => !p.Incapacitated);
             if (hostileAdjacent)
                 setup.AddAdvantage(new("ennemi au contact", "enemy within 5 ft."), RollMode.Disadvantage);
             if (option.IsLongRange(range))
@@ -1210,7 +1326,10 @@ public sealed partial class Fight
     }
 
     /// <summary>Hit chance × average damage, for tactics. <paramref name="range"/> may differ from the current one (planning a move).</summary>
-    public double ExpectedDamage(Combatant attacker, AttackOption option, Combatant target, CombatRange range)
+    public double ExpectedDamage(Combatant attacker, AttackOption option, Combatant target, CombatRange range) =>
+        As(PartyMemberOf(attacker, target), () => ExpectedDamageCore(attacker, option, target, range));
+
+    private double ExpectedDamageCore(Combatant attacker, AttackOption option, Combatant target, CombatRange range)
     {
         var setup = BuildAttack(attacker, option, target, range);
         if (setup.AutoFailSources.Count > 0)
@@ -1238,7 +1357,10 @@ public sealed partial class Fight
     }
 
     /// <summary>Resolves one attack roll and its damage. Returns whether it hit.</summary>
-    private bool ResolveAttack(Combatant attacker, AttackOption option, Combatant target, AttackKind kind)
+    private bool ResolveAttack(Combatant attacker, AttackOption option, Combatant target, AttackKind kind) =>
+        As(PartyMemberOf(attacker, target), () => ResolveAttackCore(attacker, option, target, kind));
+
+    private bool ResolveAttackCore(Combatant attacker, AttackOption option, Combatant target, AttackKind kind)
     {
         if (target.IsPlayer && StoppedBySanctuary(attacker))
             return false;
@@ -1560,9 +1682,9 @@ public sealed partial class Fight
             ? monster.Immunities.Contains(type) ? 0 : monster.Resistances.Contains(type) ? 0.5 : monster.Vulnerabilities.Contains(type) ? 2 : 1
             : PlayerResists(type) ? 0.5 : 1;
 
-    /// <summary>The player character's Resistances: the sheet's, plus Bludgeoning, Piercing and Slashing while raging.</summary>
+    /// <summary>The <see cref="Actor"/>'s Resistances: the sheet's, plus Bludgeoning, Piercing and Slashing while raging.</summary>
     private bool PlayerResists(DamageType type) =>
-        Stats().Resistances.Contains(type) || (Player.Raging && type is DamageType.Bludgeoning or DamageType.Piercing or DamageType.Slashing);
+        Stats().Resistances.Contains(type) || (Actor.Raging && type is DamageType.Bludgeoning or DamageType.Piercing or DamageType.Slashing);
 
     private (int Amount, LocalizedText? Note) AdjustForDefenses(Combatant target, int amount, DamageType type)
     {
@@ -1585,7 +1707,11 @@ public sealed partial class Fight
     /// <summary>Applies damage (defenses, Temporary Hit Points, 0 HP rules) and logs it. Returns the damage actually taken.</summary>
     /// <param name="other">Damage of another type dealt by the same hit (rolled, its type, the roll's text): resisted on its own.</param>
     private int Damage(Combatant attacker, AttackOption option, Combatant target, int amount, DamageType type, bool critical, LocalizedText detail,
-        (int Amount, DamageType Type, string Detail)? other = null)
+        (int Amount, DamageType Type, string Detail)? other = null) =>
+        As(PartyMemberOf(attacker, target), () => DamageCore(attacker, option, target, amount, type, critical, detail, other));
+
+    private int DamageCore(Combatant attacker, AttackOption option, Combatant target, int amount, DamageType type, bool critical, LocalizedText detail,
+        (int Amount, DamageType Type, string Detail)? other)
     {
         var (adjusted, note) = AdjustForDefenses(target, amount, type);
         LocalizedText? otherNote = null;
@@ -1684,7 +1810,7 @@ public sealed partial class Fight
             return sb.Append('.').ToString();
         }), DamageHighlight(attacker, option, target, before, damage, critical, stoodUp));
         if (target.IsPlayer && target.HitPoints == 0 && target.WildShapeForm is not null)
-            EndWildShape(new("0 point de vie", "0 Hit Points"));
+            EndWildShape(target, new("0 point de vie", "0 Hit Points"));
         if (target.IsPlayer)
             ConcentrationCheck(damage);
         else
@@ -1692,7 +1818,7 @@ public sealed partial class Fight
         // Dark One's Blessing: reducing an enemy to 0 Hit Points.
         if (attacker.IsPlayer && !target.IsPlayer && target.Dead && damage > 0 && Stats().DarkOnesBlessingSource is { } blessing && !attacker.IsDown)
         {
-            int temp = Math.Max(1, Stats().AbilityModifier(Ability.Charisma) + _sheet.Level);
+            int temp = Math.Max(1, Stats().AbilityModifier(Ability.Charisma) + ActorSheet.Level);
             if (temp > attacker.TemporaryHitPoints)
             {
                 attacker.TemporaryHitPoints = temp;
@@ -1734,7 +1860,10 @@ public sealed partial class Fight
         return null;
     }
 
-    private D20TestResult RollSave(Combatant c, Ability ability, int dc, Condition? against, RollMode mode = RollMode.Normal)
+    private D20TestResult RollSave(Combatant c, Ability ability, int dc, Condition? against, RollMode mode = RollMode.Normal) =>
+        As(c, () => RollSaveCore(c, ability, dc, against, mode));
+
+    private D20TestResult RollSaveCore(Combatant c, Ability ability, int dc, Condition? against, RollMode mode)
     {
         var spec = D20TestSpec.Save(ability, dc) with { Against = against };
         var setup = c.IsPlayer
@@ -1750,7 +1879,7 @@ public sealed partial class Fight
             setup.AddAdvantage(new("Rage", "Rage"), RollMode.Advantage);
         if (c.IsPlayer && HasEffect("bless"))
             setup.AddModifier(new("Bénédiction", "Bless"), _random.NextInt(1, 4));
-        if (c.IsPlayer && against == Condition.Poisoned && Consumables.HasEffect(_sheet, Consumables.AntitoxinEffect))
+        if (c.IsPlayer && against == Condition.Poisoned && Consumables.HasEffect(ActorSheet, Consumables.AntitoxinEffect))
             setup.AddAdvantage(new("Antidote", "Antitoxin"), RollMode.Advantage);
         return D20TestResolver.Resolve(setup, _random);
     }
@@ -1776,7 +1905,9 @@ public sealed partial class Fight
             return;
         if (Enemies.All(e => e.Dead))
             Finish(CombatOutcome.Victory);
-        else if (Player.Dead || Player.Stable)
+        // Defeat: the player character is dead (the game is over), or no party character is standing and none is dying any
+        // more (dead, or Stable at the mercy of the enemies).
+        else if (Player.Dead || Party.All(p => p.Dead || (p.HitPoints == 0 && p.Stable)))
             Finish(CombatOutcome.Defeat);
     }
 
@@ -1786,7 +1917,9 @@ public sealed partial class Fight
         Say(LocalizedText.Create(l => outcome switch
         {
             CombatOutcome.Victory => l.Pick($"Victoire ! {ExperienceEarned} PX.", $"Victory! {ExperienceEarned} XP."),
-            CombatOutcome.Defeat => Player.Dead
+            CombatOutcome.Defeat => Companions.Count > 0 && !Player.Dead
+                ? l.Pick($"Défaite : {Player.Name[l]} et ses compagnons sont hors de combat, à la merci de leurs adversaires.", $"Defeat: {Player.Name[l]} and their companions are down, at the mercy of the enemies.")
+                : Player.Dead
                 ? l.Pick($"Défaite : {Player.Name[l]} a succombé.", $"Defeat: {Player.Name[l]} is dead.")
                 : l.Pick($"Défaite : {Player.Name[l]} est hors de combat, à la merci de ses adversaires.", $"Defeat: {Player.Name[l]} is down, at the mercy of the enemies."),
             CombatOutcome.Escaped => l.Pick("Le combat prend fin : fuite.", "The fight ends: escape."),

@@ -118,6 +118,29 @@ public sealed class GameApiTests : IDisposable
     }
 
     [Fact]
+    public async Task AGame_WithACompanion_ShowsIt_AndItsTacticsCanBeChanged()
+    {
+        var repository = new CharacterRepository(_system);
+        repository.Save(repository.Find("thorin") with { Id = "borin", Name = "Borin" });
+
+        var tactics = await _client.GetFromJsonAsync<List<CompanionTacticsDto>>("api/systems/srd-5.2.1/companion-tactics");
+        Assert.Contains(tactics!, t => t.Id == "healer" && t.Name == "Soigneur");
+
+        var created = (await (await _client.PostAsJsonAsync(Games, new NewGameRequest("thorin", Premise: "Un pont.",
+            Companions: [new NewCompanionDto("borin", "guardian")]))).Content.ReadFromJsonAsync<GameStateDto>())!;
+        var companion = Assert.Single(created.Companions!);
+        Assert.Equal("Borin", companion.Name);
+        Assert.Equal("Garde du corps", companion.TacticsName);
+        Assert.Contains("Guerrier niveau 1", companion.Summary);
+
+        var changed = await _client.PostAsJsonAsync($"{Games}/{created.Id}/companions/{companion.Id}/tactics", new CompanionTacticsRequest("fighter"));
+        Assert.Equal(HttpStatusCode.OK, changed.StatusCode);
+        Assert.Equal("fighter", (await changed.Content.ReadFromJsonAsync<GameStateDto>())!.Companions![0].Tactics);
+        var invalid = await _client.PostAsJsonAsync($"{Games}/{created.Id}/companions/{companion.Id}/tactics", new CompanionTacticsRequest("berserk"));
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+    }
+
+    [Fact]
     public async Task AGame_IsCreatedStartedAndPlayed()
     {
         var characters = await _client.GetFromJsonAsync<List<CharacterSummaryDto>>("api/systems/srd-5.2.1/characters");

@@ -1080,3 +1080,32 @@ button.trace-toggle {
     border: 1px solid var(--border);
     border-radius: 0.3rem;
 }
+
+/* Companions: choice on the new game form, panel of the play page. */
+.companion-choice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    margin: 0.25rem 0;
+}
+
+.companion-choice label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-weight: normal;
+}
+
+.companions .companion {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    margin-bottom: 0.75rem;
+}
+
+.companions .companion-tactics {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}

@@ -78,7 +78,7 @@ public sealed partial class Fight
     /// <summary>Spends the Metamagic option and sets what it changes for this cast.</summary>
     private void ApplyMetamagic(Combatant pc, SpellDefinition spell, (string Id, LocalizedText Name, int Cost, string[] Words) option)
     {
-        _sheet = _sheet.WithExpendedUse(CharacterStats.SorceryPointsId, option.Cost);
+        ActorSheet = ActorSheet.WithExpendedUse(CharacterStats.SorceryPointsId, option.Cost);
         switch (option.Id)
         {
             case "empowered": _empowerDice = Math.Max(1, Stats().AbilityModifier(Ability.Charisma)); break;
@@ -144,14 +144,14 @@ public sealed partial class Fight
         var c = Current;
         c.BonusActionUsed = true;
         c.InnateSorcery = true;
-        _sheet = _sheet.WithExpendedUse(CharacterStats.InnateSorceryId);
+        ActorSheet = ActorSheet.WithExpendedUse(CharacterStats.InnateSorceryId);
         Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} — Sorcellerie innée : DD des sorts d’Ensorceleur +1, Avantage à leurs jets d’attaque (1 minute).",
             $"{c.Name[l]} — Innate Sorcery: Sorcerer spell save DC +1, Advantage on their attack rolls (1 minute).")));
     }
 
     /// <summary>Whether Innate Sorcery strengthens <paramref name="known"/> (a Sorcerer spell).</summary>
     private bool InnateFor(CharacterSpell known) =>
-        Player.InnateSorcery && known.Spell.Lists.Contains("sorcerer") && Stats().SpellcastingAbilities.GetValueOrDefault("sorcerer") == known.Ability
+        Actor.InnateSorcery && known.Spell.Lists.Contains("sorcerer") && Stats().SpellcastingAbilities.GetValueOrDefault("sorcerer") == known.Ability
         && Stats().SpellcastingAbilities.ContainsKey("sorcerer");
 
     // ───────────── Font of Magic ─────────────
@@ -168,12 +168,12 @@ public sealed partial class Fight
             throw new LocalizedException("Aptitude Réserve arcanique absente.", "No Font of Magic feature.");
         if (stats.RemainingSlots(level) == 0)
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"Aucun emplacement du niveau {level} disponible.", $"No level {level} spell slot left.")));
-        int regained = Math.Min(level, _sheet.ExpendedUses.GetValueOrDefault(points.Id));
+        int regained = Math.Min(level, ActorSheet.ExpendedUses.GetValueOrDefault(points.Id));
         if (regained == 0)
             throw new LocalizedException("Vos points de Sorcellerie sont déjà au maximum.", "Your Sorcery Points are already at their maximum.");
-        _sheet = _sheet.WithExpendedUse(CharacterStats.SpellSlotId(level)).WithExpendedUse(points.Id, -regained);
-        Say(LocalizedText.Create(l => l.Pick($"{Player.Name[l]} — Réserve arcanique : un emplacement du niveau {level} devient {regained} point(s) de Sorcellerie ({RemainingSorceryPoints}).",
-            $"{Player.Name[l]} — Font of Magic: a level {level} spell slot becomes {regained} Sorcery Point(s) ({RemainingSorceryPoints}).")));
+        ActorSheet = ActorSheet.WithExpendedUse(CharacterStats.SpellSlotId(level)).WithExpendedUse(points.Id, -regained);
+        Say(LocalizedText.Create(l => l.Pick($"{Actor.Name[l]} — Réserve arcanique : un emplacement du niveau {level} devient {regained} point(s) de Sorcellerie ({RemainingSorceryPoints}).",
+            $"{Actor.Name[l]} — Font of Magic: a level {level} spell slot becomes {regained} Sorcery Point(s) ({RemainingSorceryPoints}).")));
     }
 
     /// <summary>Font of Magic (Bonus Action): Sorcery Points become an expended spell slot of <paramref name="level"/> again.</summary>
@@ -184,16 +184,16 @@ public sealed partial class Fight
         var stats = Stats();
         if (!c.IsPlayer || stats.SorceryPoints is null)
             throw new LocalizedException("Aptitude Réserve arcanique absente.", "No Font of Magic feature.");
-        if (!SlotCreation.TryGetValue(level, out var rule) || _sheet.Level < rule.Level || level > stats.SpellSlots.Count)
+        if (!SlotCreation.TryGetValue(level, out var rule) || ActorSheet.Level < rule.Level || level > stats.SpellSlots.Count)
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"Impossible de créer un emplacement du niveau {level}.", $"Cannot create a level {level} spell slot.")));
         if (RemainingSorceryPoints < rule.Cost)
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"Il faut {rule.Cost} points de Sorcellerie.", $"{rule.Cost} Sorcery Points are needed.")));
-        if (_sheet.ExpendedUses.GetValueOrDefault(CharacterStats.SpellSlotId(level)) == 0)
+        if (ActorSheet.ExpendedUses.GetValueOrDefault(CharacterStats.SpellSlotId(level)) == 0)
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"Aucun emplacement du niveau {level} dépensé.", $"No level {level} spell slot is expended.")));
         if (c.BonusActionUsed)
             throw new LocalizedException("L’action Bonus de ce tour est déjà utilisée.", "This turn’s Bonus Action is already used.");
         c.BonusActionUsed = true;
-        _sheet = _sheet.WithExpendedUse(CharacterStats.SorceryPointsId, rule.Cost).WithExpendedUse(CharacterStats.SpellSlotId(level), -1);
+        ActorSheet = ActorSheet.WithExpendedUse(CharacterStats.SorceryPointsId, rule.Cost).WithExpendedUse(CharacterStats.SpellSlotId(level), -1);
         Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} — Réserve arcanique : {rule.Cost} points de Sorcellerie deviennent un emplacement du niveau {level} (action Bonus).",
             $"{c.Name[l]} — Font of Magic: {rule.Cost} Sorcery Points become a level {level} spell slot (Bonus Action).")));
     }
@@ -226,7 +226,7 @@ public sealed partial class Fight
         var spell = known.Spell;
         var targets = Enemies.Where(e => !e.Dead && e.Range == CombatRange.Melee).ToList();
         var type = BestElement(targets[0], DamageType.Fire);
-        var dice = DiceExpression.Parse(SpellUpcast.AddDice("3d6", spell.Upcast?.Dice, Spellcasting.ExtraLevels(_sheet, spell)));
+        var dice = DiceExpression.Parse(SpellUpcast.AddDice("3d6", spell.Upcast?.Dice, Spellcasting.ExtraLevels(ActorSheet, spell)));
         var (value, text) = RollDamage(dice, critical: false, greatWeapon: false);
         int dc = Stats().SpellSaveDc(known.Ability) + (InnateFor(known) ? 1 : 0);
         Say(LocalizedText.Create(l => l.Pick($"{pc.Name[l]} exhale son Souffle du dragon ({RulesText.Name(type)[l]}).", $"{pc.Name[l]} exhales their Dragon’s Breath ({RulesText.Name(type)[l]}).")));

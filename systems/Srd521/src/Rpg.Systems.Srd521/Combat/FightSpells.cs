@@ -17,10 +17,20 @@ namespace Rpg.Systems.Srd521.Combat;
 /// </summary>
 public sealed partial class Fight
 {
-    /// <summary>Spells the player character could cast in a fight (cantrips and prepared spells with a combat effect).</summary>
+    /// <summary>
+    /// Spells the <see cref="Actor"/> could cast in a fight (cantrips and prepared spells with a combat effect; Spare the Dying
+    /// only with companions, to stabilize one of the party).
+    /// </summary>
     public IReadOnlyList<CharacterSpell> CombatSpells() =>
         Stats().Spells.Where(s => s.Spell.Effect is not null && s.Spell.CastingTime is SpellCastingTime.Action or SpellCastingTime.BonusAction
-            && s.Spell.Effect is not SpellSpecialEffect { Id: "stabilize" or "goodberry" or "guidance" }).ToList();
+            && s.Spell.Effect is not SpellSpecialEffect { Id: "goodberry" or "guidance" }
+            && (s.Spell.Effect is not SpellSpecialEffect { Id: "stabilize" } || Companions.Count > 0)).ToList();
+
+    /// <summary>Whether the spell may target a character of the party (healing, Spare the Dying); without a target, the caster (or the first one dying).</summary>
+    public static bool TargetsAlly(SpellDefinition spell) => spell.Effect is SpellHealEffect or SpellSpecialEffect { Id: "stabilize" };
+
+    /// <summary>Party characters at 0 Hit Points still making death saving throws.</summary>
+    public IEnumerable<Combatant> Dying => Party.Where(p => p.HitPoints == 0 && !p.Dead && !p.Stable);
 
     /// <summary>Whether the spell needs an enemy target (attacks, single or group saves, Magic Missile).</summary>
     public static bool NeedsTarget(SpellDefinition spell) => spell.Effect switch
@@ -77,7 +87,7 @@ public sealed partial class Fight
             throw new LocalizedException(LocalizedText.Create(l => l.Pick(
                 $"{spell.Name[l]} ne se lance pas ainsi en combat{(spell.CastingTime == SpellCastingTime.Reaction && spell.Effect is not null ? " (Réaction automatique)" : "")}.",
                 $"{spell.Name[l]} is not cast this way in a fight{(spell.CastingTime == SpellCastingTime.Reaction && spell.Effect is not null ? " (automatic Reaction)" : "")}.")));
-        if (spell.Effect is SpellSpecialEffect { Id: "stabilize" or "goodberry" or "guidance" })
+        if (spell.Effect is SpellSpecialEffect { Id: "goodberry" or "guidance" } || (spell.Effect is SpellSpecialEffect { Id: "stabilize" } && Companions.Count == 0))
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{spell.Name[l]} n’a pas d’usage dans ce combat.", $"{spell.Name[l]} has no use in this fight.")));
         if (slotLevel is not null && spell.IsCantrip)
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{spell.Name[l]} est un sort mineur, sans emplacement.", $"{spell.Name[l]} is a cantrip, it uses no spell slot.")));
@@ -97,7 +107,21 @@ public sealed partial class Fight
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{spell.Name[l]} est déjà prêt.", $"{spell.Name[l]} is already readied.")));
 
         Combatant? target = null;
-        if (NeedsTarget(spell))
+        if (TargetsAlly(spell))
+        {
+            bool stabilize = spell.Effect is SpellSpecialEffect { Id: "stabilize" };
+            // An enemy given as the target (the single enemy chosen by default by commands) is ignored.
+            target = targetId is not null && Find(targetId) is { IsPlayer: true } ally ? ally : stabilize ? Dying.FirstOrDefault() : null;
+            if (stabilize && target is null)
+                throw new LocalizedException("Personne n’est mourant dans le groupe.", "Nobody of the party is dying.");
+            if (target is not null && (!target.IsPlayer || target.Dead))
+                throw new LocalizedException("Cible invalide : un membre du groupe.", "Invalid target: a member of the party.");
+            if (stabilize && (target!.HitPoints > 0 || target.Stable))
+                throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{target.Name[l]} n’est pas mourant.", $"{target.Name[l]} is not dying.")));
+            if (target == pc)
+                target = null;
+        }
+        else if (NeedsTarget(spell))
         {
             if (targetId is null)
                 throw new LocalizedException("Précisez l’adversaire visé (numéro).", "Specify the targeted enemy (number).");
@@ -174,7 +198,7 @@ public sealed partial class Fight
         var previous = ConcentrationSpell();
         bool hadAid = HasEffect("aid");
         bool hadHaste = HasEffect("haste");
-        _sheet = Spellcasting.Cast(_sheet, plan);
+        ActorSheet = Spellcasting.Cast(ActorSheet, plan);
         if (spell.Concentration && previous is not null)
         {
             ClearConcentrationConditions();
@@ -192,7 +216,7 @@ public sealed partial class Fight
         if (spell.Effect is SpellSpecialEffect { Id: "aid" } && !hadAid)
         {
             pc.MaxHitPoints = Stats().MaxHitPoints;
-            pc.HitPoints += Spellcasting.AidHitPointsOf(_sheet, _catalog);
+            pc.HitPoints += Spellcasting.AidHitPointsOf(ActorSheet, _catalog);
         }
         // Haste doubles the Speed: the movement of this turn too.
         if (spell.Effect is SpellSpecialEffect { Id: "haste" } && !hadHaste)
@@ -214,9 +238,15 @@ public sealed partial class Fight
                 var roll = new DiceRoller(_random).Roll(DiceExpression.Parse(healDice));
                 int disciple = DiscipleOfLife(plan);
                 int amount = Math.Max(0, roll.Total + (heal.AddModifier ? ability : 0)) + disciple;
-                int healed = Heal(pc, amount);
+                // Mass Healing Word: every wounded character of the party (one roll); else the target, or the caster.
+                var healedOnes = spell.Id == "mass-healing-word" && Companions.Count > 0
+                    ? Party.Where(p => !p.Dead && p.HitPoints < p.MaxHitPoints).DefaultIfEmpty(pc).ToList()
+                    : [target ?? pc];
+                var results = healedOnes.Select(who => (Who: who, Healed: Heal(who, amount))).ToList();
                 Say(LocalizedText.Create(l => $"  {healDice} [{string.Join(", ", roll.Terms.SelectMany(t => t.Dice).Select(d => d.Value))}] {RulesText.Signed(heal.AddModifier ? ability : 0)}{DiscipleText(disciple)[l]} = {amount}"
-                    + l.Pick($" → +{healed} PV ({pc.HitPoints}/{pc.MaxHitPoints}).", $" → +{healed} HP ({pc.HitPoints}/{pc.MaxHitPoints}).")));
+                    + (results.Count == 1 && results[0].Who == pc
+                        ? l.Pick($" → +{results[0].Healed} PV ({pc.HitPoints}/{pc.MaxHitPoints}).", $" → +{results[0].Healed} HP ({pc.HitPoints}/{pc.MaxHitPoints}).")
+                        : " → " + string.Join(", ", results.Select(r => l.Pick($"{r.Who.Name[l]} +{r.Healed} PV ({r.Who.HitPoints}/{r.Who.MaxHitPoints})", $"{r.Who.Name[l]} +{r.Healed} HP ({r.Who.HitPoints}/{r.Who.MaxHitPoints})"))) + ".")));
                 break;
             }
             case SpellSaveEffect save:
@@ -242,7 +272,7 @@ public sealed partial class Fight
     private static LocalizedText DiscipleText(int bonus) =>
         bonus == 0 ? LocalizedText.Empty : LocalizedText.Create(l => l.Pick($" +{bonus} Disciple de la Vie", $" +{bonus} Disciple of Life"));
 
-    private int CantripDice(SpellDefinition spell) => spell.IsCantrip ? 1 + (_sheet.Level >= 5 ? 1 : 0) + (_sheet.Level >= 11 ? 1 : 0) + (_sheet.Level >= 17 ? 1 : 0) : 1;
+    private int CantripDice(SpellDefinition spell) => spell.IsCantrip ? 1 + (ActorSheet.Level >= 5 ? 1 : 0) + (ActorSheet.Level >= 11 ? 1 : 0) + (ActorSheet.Level >= 17 ? 1 : 0) : 1;
 
     private DiceExpression ScaledDice(SpellDefinition spell, string damage)
     {
@@ -258,6 +288,7 @@ public sealed partial class Fight
     internal AttackOption SpellAttackOption(CharacterSpell known, int extraLevels)
     {
         var spell = known.Spell;
+        var caster = Actor;
         var attack = spell.Effect switch
         {
             SpellRaysEffect rays => new SpellAttackEffect(false, rays.Damage, rays.DamageType, AddModifier: rays.Beams && Stats().AgonizingBlastSource is not null),
@@ -272,11 +303,11 @@ public sealed partial class Fight
             RangeLong = attack.Melee ? null : spell.RangeFeet,
             BuildTest = () =>
             {
-                var stats = Stats();
+                var stats = StatsOf(caster);
                 var setup = new D20TestSetup(new D20TestSpec(D20TestKind.AttackRoll, known.Ability))
                     .AddModifier(RulesText.Abbreviation(known.Ability), stats.AbilityModifier(known.Ability))
                     .AddModifier(new("Maîtrise", "Proficiency"), stats.ProficiencyBonus);
-                ConditionRules.ApplyToOwnTest(setup, Player.Conditions);
+                ConditionRules.ApplyToOwnTest(setup, caster.Conditions);
                 if (InnateFor(known))
                     setup.AddAdvantage(new("Sorcellerie innée", "Innate Sorcery"), RollMode.Advantage);
                 return setup;
@@ -457,6 +488,8 @@ public sealed partial class Fight
             }
             if (!failed || t.Dead)
                 continue;
+            if (spell.Concentration)
+                t.ConcentrationBy = pc.Id;
             if (save.Outline)
             {
                 t.Shining = true;
@@ -505,6 +538,14 @@ public sealed partial class Fight
         LocalizedText Line(string fr, string en) => LocalizedText.Create(l => $"  {spell.Name[l]}{l.Pick(" : ", ": ")}{l.Pick(fr, en)}");
         switch (id)
         {
+            case "stabilize":
+            {
+                var dying = target ?? pc;
+                dying.Stable = true;
+                dying.DeathSaveSuccesses = dying.DeathSaveFailures = 0;
+                Say(LocalizedText.Create(l => $"  {spell.Name[l]}{l.Pick(" : ", ": ")}" + l.Pick($"{dying.Name[l]} est Stabilisé.", $"{dying.Name[l]} is Stable.")));
+                break;
+            }
             case "bless":
                 Say(Line("+1d4 aux jets d’attaque et de sauvegarde (Concentration).", "+1d4 to attack rolls and saving throws (Concentration)."));
                 break;
@@ -545,6 +586,7 @@ public sealed partial class Fight
                 foreach (var enemy in Enemies)
                     enemy.Marked = false;
                 target!.Marked = true;
+                target.ConcentrationBy = pc.Id;
                 Say(LocalizedText.Create(l => $"  {spell.Name[l]}{l.Pick(" : ", ": ")}" + l.Pick($"+1d6 dégâts de force quand vous touchez {target.Name[l]} (Concentration) ; si la cible tombe, la marque se déplace par une action Bonus.",
                     $"+1d6 Force damage when you hit {target.Name[l]} (Concentration); if the target drops, the mark moves as a Bonus Action.")));
                 break;
@@ -559,6 +601,7 @@ public sealed partial class Fight
                 foreach (var enemy in Enemies)
                     enemy.Hexed = false;
                 target!.Hexed = true;
+                target.ConcentrationBy = pc.Id;
                 Say(LocalizedText.Create(l => $"  {spell.Name[l]}{l.Pick(" : ", ": ")}" + l.Pick($"+1d6 dégâts nécrotiques quand vous touchez {target.Name[l]} (Concentration) ; si la cible tombe, le maléfice se déplace par une action Bonus.",
                     $"+1d6 Necrotic damage when you hit {target.Name[l]} (Concentration); if the target drops, the hex moves as a Bonus Action.")));
                 break;
@@ -634,6 +677,7 @@ public sealed partial class Fight
                     if (result.Success != true)
                     {
                         Inflict(t, Condition.Incapacitated, spell.Name);
+                        t.ConcentrationBy = pc.Id;
                         t.SleepStage = 1;
                         t.SleepDc = dc;
                     }
@@ -645,34 +689,39 @@ public sealed partial class Fight
     // ───────────── Lasting effects ─────────────
 
     private SpellDefinition? ConcentrationSpell() =>
-        _sheet.ActiveSpells.Select(id => _catalog.Spells.GetValueOrDefault(id)).FirstOrDefault(s => s?.Concentration == true);
+        ActorSheet.ActiveSpells.Select(id => _catalog.Spells.GetValueOrDefault(id)).FirstOrDefault(s => s?.Concentration == true);
 
-    internal bool HasEffect(string spellId) => _sheet.ActiveSpells.Contains(spellId);
+    internal bool HasEffect(string spellId) => HasEffect(Actor, spellId);
+
+    /// <summary>Whether a lasting spell of a party character is in effect on them.</summary>
+    internal static bool HasEffect(Combatant c, string spellId) => c.IsPlayer && c.Sheet.ActiveSpells.Contains(spellId);
 
     /// <summary>AC of the player character from the sheet (Mage Armor, Shield of Faith) plus Shield until the start of its next turn.</summary>
     internal void RefreshPlayerArmorClass() =>
-        Player.ArmorClass = (WildShapeBeast?.ArmorClass ?? Stats().ArmorClass.Total) + (Player.ShieldActive ? 5 : 0);
+        Actor.ArmorClass = (WildShapeBeastOf(Actor)?.ArmorClass ?? Stats().ArmorClass.Total) + (Actor.ShieldActive ? 5 : 0);
 
     /// <summary>The Concentration spell ends: its lasting effect and the conditions it imposed.</summary>
     internal void EndConcentration(LocalizedText why)
     {
         if (ConcentrationSpell() is not { } spell)
             return;
-        _sheet = Spellcasting.EndConcentration(_sheet, _catalog);
+        ActorSheet = Spellcasting.EndConcentration(ActorSheet, _catalog);
         ClearConcentrationConditions();
         if (spell.Id == "invisibility")
-            Player.Conditions = Player.Conditions.Without(Condition.Invisible);
-        if (spell.Id == "haste" && !Player.Dead)
-            Player.Lethargic = true;
+            Actor.Conditions = Actor.Conditions.Without(Condition.Invisible);
+        if (spell.Id == "haste" && !Actor.Dead)
+            Actor.Lethargic = true;
         RefreshPlayerArmorClass();
-        Say(LocalizedText.Create(l => l.Pick($"  {Player.Name[l]} perd sa concentration ({why[l]}) : {spell.Name[l]} prend fin.",
-            $"  {Player.Name[l]} loses concentration ({why[l]}): {spell.Name[l]} ends.")));
+        Say(LocalizedText.Create(l => l.Pick($"  {Actor.Name[l]} perd sa concentration ({why[l]}) : {spell.Name[l]} prend fin.",
+            $"  {Actor.Name[l]} loses concentration ({why[l]}): {spell.Name[l]} ends.")));
     }
 
+    /// <summary>The <see cref="Actor"/>'s Concentration spell ends: what it did to the enemies ends too.</summary>
     private void ClearConcentrationConditions()
     {
-        foreach (var enemy in Enemies)
+        foreach (var enemy in Enemies.Where(e => (e.ConcentrationBy ?? HeroId) == Actor.Id))
         {
+            enemy.ConcentrationBy = null;
             foreach (var condition in enemy.SpellConditions)
                 enemy.Conditions = enemy.Conditions.Without(Enum.Parse<Condition>(condition));
             enemy.SpellConditions = [];
@@ -699,8 +748,8 @@ public sealed partial class Fight
     {
         if (!HasEffect("invisibility"))
             return;
-        _sheet = Spellcasting.EndEffect(_sheet, "invisibility");
-        Player.Conditions = Player.Conditions.Without(Condition.Invisible);
+        ActorSheet = Spellcasting.EndEffect(ActorSheet, "invisibility");
+        Actor.Conditions = Actor.Conditions.Without(Condition.Invisible);
         Say(new("  Invisibilité prend fin.", "  Invisibility ends."));
     }
 
@@ -727,20 +776,26 @@ public sealed partial class Fight
     /// </summary>
     private void SpiritGuardians(Combatant enemy)
     {
+        foreach (var caster in Party.Where(p => HasEffect(p, "spirit-guardians")).ToList())
+            As(caster, () => SpiritGuardiansOf(caster, enemy));
+    }
+
+    private void SpiritGuardiansOf(Combatant caster, Combatant enemy)
+    {
         if (!HasEffect("spirit-guardians") || enemy.Dead || enemy.IsPlayer || enemy.GuardiansTurn == _turnCounter || IsOver)
             return;
         if (Stats().Spells.FirstOrDefault(s => s.Spell.Effect is SpellSpecialEffect { Id: "spirit-guardians" }) is not { } known)
             return;
         enemy.GuardiansTurn = _turnCounter;
         var spell = known.Spell;
-        var dice = DiceExpression.Parse(SpellUpcast.AddDice("3d8", spell.Upcast?.Dice, Spellcasting.ExtraLevels(_sheet, spell)));
+        var dice = DiceExpression.Parse(SpellUpcast.AddDice("3d8", spell.Upcast?.Dice, Spellcasting.ExtraLevels(ActorSheet, spell)));
         var result = RollSave(enemy, Ability.Wisdom, Stats().SpellSaveDc(known.Ability), null);
         Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, SaveLabel(enemy, Ability.Wisdom))[l] + $" ({spell.Name[l]})"));
         var (value, text) = RollDamage(dice, critical: false, greatWeapon: false);
         bool failed = result.Success != true;
         int amount = failed ? value : value / 2;
         if (amount > 0)
-            Damage(Player, SpellSource(spell, DamageType.Radiant), enemy, amount, DamageType.Radiant, critical: false, LocalizedText.Invariant(text + (failed ? "" : " / 2")));
+            Damage(caster, SpellSource(spell, DamageType.Radiant), enemy, amount, DamageType.Radiant, critical: false, LocalizedText.Invariant(text + (failed ? "" : " / 2")));
     }
 
     /// <summary>Vampiric Touch: the caster regains half the Necrotic damage dealt.</summary>
@@ -798,7 +853,7 @@ public sealed partial class Fight
         pc.AttacksLeft = 0;
         EndSanctuary(pc);
         int before = target.HitPoints;
-        if (ResolveAttack(pc, SpellAttackOption(known, Spellcasting.ExtraLevels(_sheet, known.Spell)), target, AttackKind.Normal))
+        if (ResolveAttack(pc, SpellAttackOption(known, Spellcasting.ExtraLevels(ActorSheet, known.Spell)), target, AttackKind.Normal))
             DrainLife(pc, known.Spell, before - target.HitPoints);
         CheckOutcome();
     }
@@ -845,7 +900,7 @@ public sealed partial class Fight
         var pc = Current;
         pc.BonusActionUsed = true;
         EndSanctuary(pc);
-        ResolveAttack(pc, SpellAttackOption(known, Spellcasting.ExtraLevels(_sheet, known.Spell)), target, AttackKind.Normal);
+        ResolveAttack(pc, SpellAttackOption(known, Spellcasting.ExtraLevels(ActorSheet, known.Spell)), target, AttackKind.Normal);
         CheckOutcome();
     }
 
@@ -853,16 +908,16 @@ public sealed partial class Fight
     {
         if (!pc.IsPlayer || !HasEffect("sanctuary"))
             return;
-        _sheet = Spellcasting.EndEffect(_sheet, "sanctuary");
+        ActorSheet = Spellcasting.EndEffect(ActorSheet, "sanctuary");
         Say(new("  Sanctuaire prend fin.", "  Sanctuary ends."));
     }
 
     /// <summary>Called when the player character takes damage: Resistance, then a Constitution save to keep Concentration.</summary>
     internal int OnPlayerDamaged(int damage)
     {
-        if (damage > 0 && HasEffect("resistance") && Player.ResistanceTurn != _turnCounter)
+        if (damage > 0 && HasEffect("resistance") && Actor.ResistanceTurn != _turnCounter)
         {
-            Player.ResistanceTurn = _turnCounter;
+            Actor.ResistanceTurn = _turnCounter;
             int reduction = Math.Min(damage, _random.NextInt(1, 4));
             damage -= reduction;
             Say(LocalizedText.Create(l => l.Pick($"  Résistance : −{reduction} dégâts.", $"  Resistance: −{reduction} damage.")));
@@ -874,14 +929,14 @@ public sealed partial class Fight
     {
         if (damage <= 0 || ConcentrationSpell() is null)
             return;
-        if (Player.HitPoints == 0)
+        if (Actor.HitPoints == 0)
         {
             EndConcentration(new("inconscient", "unconscious"));
             return;
         }
         int dc = Math.Min(30, Math.Max(10, damage / 2));
-        var result = RollSave(Player, Ability.Constitution, dc, null,
-            Player.ExtendedConcentration || Stats().EldritchMindSource is not null ? RollMode.Advantage : RollMode.Normal);
+        var result = RollSave(Actor, Ability.Constitution, dc, null,
+            Actor.ExtendedConcentration || Stats().EldritchMindSource is not null ? RollMode.Advantage : RollMode.Normal);
         Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, new LocalizedText("Concentration (Constitution)", "Concentration (Constitution)"))[l]));
         if (result.Success != true)
             EndConcentration(new("dégâts", "damage"));
@@ -905,7 +960,7 @@ public sealed partial class Fight
     /// <summary>A monster's attack would hit: the Shield spell, as a Reaction, if +5 AC turns it into a miss.</summary>
     internal bool TryShield(int attackTotal, bool naturalTwenty)
     {
-        var pc = Player;
+        var pc = Actor;
         if (naturalTwenty || pc.ReactionUsed || pc.Incapacitated || pc.ShieldActive || attackTotal >= pc.ArmorClass + 5)
             return false;
         if (Stats().Spells.FirstOrDefault(s => s.Spell.Effect is SpellSpecialEffect { Id: "shield" }) is not { } known)
@@ -920,7 +975,7 @@ public sealed partial class Fight
             return false;
         }
         pc.ReactionUsed = true;
-        _sheet = Spellcasting.Cast(_sheet, plan);
+        ActorSheet = Spellcasting.Cast(ActorSheet, plan);
         pc.ShieldActive = true;
         RefreshPlayerArmorClass();
         Say(LocalizedText.Create(l => l.Pick($"  {pc.Name[l]} lance {known.Spell.Name[l]} en Réaction ({plan.CostText[l]}) : CA {pc.ArmorClass}.",

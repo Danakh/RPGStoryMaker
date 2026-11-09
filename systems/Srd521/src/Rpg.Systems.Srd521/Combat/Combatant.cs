@@ -10,7 +10,11 @@ public enum CombatSide
     Enemy,
 }
 
-/// <summary>A participant of a <see cref="Combat"/>: the player character or one monster.</summary>
+/// <summary>
+/// A participant of a <see cref="Fight"/>: a character of the player's party (the player character, or a companion
+/// played by <see cref="CompanionTactics"/>) or one monster. The party stands together: an enemy's
+/// <see cref="Range"/> is its distance to the whole party.
+/// </summary>
 public sealed class Combatant
 {
     internal Combatant(string id, LocalizedText name, CombatSide side, MonsterDefinition? monster)
@@ -21,12 +25,29 @@ public sealed class Combatant
         Monster = monster;
     }
 
-    /// <summary>"pc" for the player character, "goblin-warrior-1"… for monsters.</summary>
+    /// <summary>"pc" for the player character, "companion-1"… for companions, "goblin-warrior-1"… for monsters.</summary>
     public string Id { get; }
     public LocalizedText Name { get; }
     public CombatSide Side { get; }
     public MonsterDefinition? Monster { get; }
+    /// <summary>A character of the player's party (the player character or a companion), with a character sheet.</summary>
     public bool IsPlayer => Side == CombatSide.Player;
+    /// <summary>The player character (not a companion).</summary>
+    public bool IsHero => Id == Fight.HeroId;
+    /// <summary>A companion of the player character, played by <see cref="CompanionTactics"/>.</summary>
+    public bool IsCompanion => IsPlayer && !IsHero;
+
+    private Characters.CharacterSheet? ActorSheet;
+
+    /// <summary>The character sheet of a party character, kept up to date during the fight (uses, spells, equipment).</summary>
+    internal Characters.CharacterSheet Sheet
+    {
+        get => ActorSheet ?? throw new InvalidOperationException($"{Id} has no character sheet.");
+        set => ActorSheet = value;
+    }
+
+    /// <summary>How a companion fights; null for the player character and monsters.</summary>
+    public CompanionTactics? Tactics { get; internal init; }
     /// <summary>Name of the story's nonplayer character this enemy is (a foe of a written adventure); null for a plain monster.</summary>
     public string? Npc { get; internal init; }
 
@@ -135,8 +156,13 @@ public sealed class Combatant
     /// <summary>Player character: Stunning Strike readied for the next Monk hit of this turn; turn it was used.</summary>
     internal bool StunPending { get; set; }
     internal int StunTurn { get; set; } = -1;
-    /// <summary>Stunned by the player character's Stunning Strike until the start of the player character's next turn.</summary>
-    internal bool StunnedByPlayer { get; set; }
+    /// <summary>Id of the party character whose Stunning Strike stuns it, until the start of that character's next turn; null otherwise.</summary>
+    internal string? StunnedBy { get; set; }
+    /// <summary>
+    /// Id of the party character whose Concentration spell imposed this creature's spell effects (conditions, marks, Hold
+    /// Person, Faerie Fire…): they end with that spell. Null: the player character (older saves) or none.
+    /// </summary>
+    internal string? ConcentrationBy { get; set; }
     /// <summary>Saved against Stunning Strike: the next attack roll against it has Advantage (until the player character's next turn).</summary>
     internal bool Staggered { get; set; }
     /// <summary>Player character: the Beast (monster id) of the Wild Shape form, or null.</summary>

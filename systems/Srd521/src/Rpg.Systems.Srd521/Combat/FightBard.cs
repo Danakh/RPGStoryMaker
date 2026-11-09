@@ -16,7 +16,7 @@ public sealed partial class Fight
     /// </summary>
     private int? CuttingWords(int attackTotal)
     {
-        var pc = Player;
+        var pc = Actor;
         var stats = Stats();
         if (stats.CuttingWordsSource is not { } source || stats.BardicInspirationDie is not { } die || pc.ReactionUsed || pc.Incapacitated
             || RemainingBardicInspiration == 0)
@@ -27,7 +27,7 @@ public sealed partial class Fight
         if (attackTotal - (sides + 1) / 2 >= pc.ArmorClass)
             return null;
         pc.ReactionUsed = true;
-        _sheet = _sheet.WithExpendedUse(CharacterStats.BardicInspirationId);
+        ActorSheet = ActorSheet.WithExpendedUse(CharacterStats.BardicInspirationId);
         int roll = _random.NextInt(1, sides);
         int total = attackTotal - roll;
         Say(LocalizedText.Create(l => l.Pick($"  {pc.Name[l]} — {source[l]} (Réaction) : {die} [{roll}], le jet d’attaque passe à {total} contre CA {pc.ArmorClass}.",

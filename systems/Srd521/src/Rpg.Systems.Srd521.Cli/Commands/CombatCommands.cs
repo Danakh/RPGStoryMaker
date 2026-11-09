@@ -6,7 +6,7 @@ using Rpg.Systems.Srd521.Combat;
 namespace Rpg.Systems.Srd521.Cli.Commands;
 
 /// <summary>
-/// rpg combat &lt;name&gt; --monsters "2 goblin-warrior, wolf:far" [--distance near] [--light darkness] [--auto] [--save] [--seed N]:
+/// rpg combat &lt;name&gt; --monsters "2 goblin-warrior, wolf:far" [--companions "Mira,Pip:fighter"] [--distance near] [--light darkness] [--auto] [--save] [--seed N]:
 /// a fight against SRD monsters, played turn by turn on the console (or automatically with --auto).
 /// The saved character is unchanged unless --save is given (hit points, conditions, uses, XP on a victory).
 /// </summary>
@@ -28,7 +28,14 @@ public static class CombatCommands
             throw new LocalizedException("--distance : contact, proche ou loin.", "--distance: melee, near or far.");
 
         var groups = Encounters.Parse(catalog, monsters, range);
-        var difficulty = EncounterDifficulty.Evaluate([sheet.Level], groups.SelectMany(g => Enumerable.Repeat(catalog.Monsters[g.MonsterId], g.Count)));
+        // --companions "Mira,Pip:fighter": the player's characters fighting at their side, with their tactics.
+        var companions = (cli.Get("companions") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(entry => entry.Split(':', 2, StringSplitOptions.TrimEntries))
+            .Select(parts => repository.Find(parts[0]) is var companion
+                ? new FightCompanion(companion.Id, companion, parts.Length > 1 ? CompanionTactics.Parse(parts[1]) : CompanionTactics.Default)
+                : null!)
+            .ToList();
+        var difficulty = EncounterDifficulty.Evaluate([sheet.Level, .. companions.Select(c => c.Sheet.Level)], groups.SelectMany(g => Enumerable.Repeat(catalog.Monsters[g.MonsterId], g.Count)));
         output.WriteLine(difficulty.Describe()[language]);
 
         var light = Rpg.Game.World.LightLevel.Bright;
@@ -36,7 +43,7 @@ public static class CombatCommands
             light = Rpg.Game.World.LightLevels.Parse(lightText)
                 ?? throw new LocalizedException("--light : vive, faible ou ténèbres.", "--light: bright, dim or darkness.");
 
-        var fight = Fight.Start(catalog, sheet, groups, CliOptions.Random(cli), light: light);
+        var fight = Fight.Start(catalog, sheet, groups, CliOptions.Random(cli), light: light, companions: companions);
         int printed = 0;
         void Flush()
         {
@@ -88,11 +95,16 @@ public static class CombatCommands
         output.WriteLine(language.Pick(
             $"{result.Name} : {result.CurrentHitPoints}/{fight.Player.MaxHitPoints} PV.",
             $"{result.Name}: {result.CurrentHitPoints}/{fight.Player.MaxHitPoints} HP."));
+        foreach (var companion in fight.Companions)
+            output.WriteLine(language.Pick($"{companion.Name[language]} : {companion.HitPoints}/{companion.MaxHitPoints} PV.",
+                $"{companion.Name[language]}: {companion.HitPoints}/{companion.MaxHitPoints} HP."));
         if (cli.HasFlag("save"))
         {
             if (fight.Outcome == CombatOutcome.Victory)
                 result = result with { Experience = result.Experience + fight.ExperienceEarned };
             repository.Save(result);
+            foreach (var companion in fight.Companions)
+                repository.Save(fight.ResultingSheetOf(companion));
             output.WriteLine(language.Pick("Personnage mis à jour.", "Character updated."));
         }
         return 0;
