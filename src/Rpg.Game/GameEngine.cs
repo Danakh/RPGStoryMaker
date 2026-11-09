@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Text.Json;
 using Rpg.AI;
 using Rpg.Core.Dice;
@@ -851,8 +852,10 @@ public sealed class GameEngine
     }
 
     /// <summary>
-    /// During an adventure, a rule-system action with a reason (a reward: "+300 XP, captives freed") identical to one already
-    /// applied in this adventure: small models grant it again when the story moves on. Returns the error for the GM.
+    /// During an adventure, a rule-system action with a reason (a reward: "+300 XP, captives freed") already applied in this
+    /// adventure: small models grant it again when the story moves on, often reworded and with another amount ("Calice replacé
+    /// sur l'autel" then "Le calice a été replacé sur l'autel, apaisant les morts"). Same action, or same type with a reason
+    /// sharing most of its words (<see cref="SameReason"/>). Returns the error for the GM.
     /// </summary>
     private string? RepeatedReward(GmAction action)
     {
@@ -860,11 +863,40 @@ public sealed class GameEngine
             return null;
         int from = Session.Log.FindLastIndex(e => e is AdventureStarted) + 1;
         var same = SameAction(action);
-        if (!Session.Log.Skip(from).OfType<ActionApplied>().Any(a => a.Action is { } done && SameAction(done) == same))
+        var earlier = Session.Log.Skip(from).OfType<ActionApplied>().Select(a => a.Action)
+            .FirstOrDefault(done => done is not null && (SameAction(done) == same
+                || done.Type == action.Type && done.GetText("reason") is { } doneReason && SameReason(doneReason, reason)));
+        if (earlier is null)
             return null;
-        return Language.Pick($"{action.Type} « {reason} » a déjà été appliqué dans cette aventure : retire cette action.",
-            $"{action.Type} \"{reason}\" was already applied in this adventure: remove this action.");
+        var before = earlier.GetText("reason") is { } text && TextKeys.Normalize(text) != TextKeys.Normalize(reason)
+            ? Language.Pick($" (« {text} »)", $" (\"{text}\")") : "";
+        return Language.Pick($"{action.Type} « {reason} » a déjà été appliqué dans cette aventure{before} : retire cette action.",
+            $"{action.Type} \"{reason}\" was already applied in this adventure{before}: remove this action.");
     }
+
+    /// <summary>
+    /// Two reasons for the same reward: at least two significant words in common (compared by their first five letters, so that
+    /// "replacé"/"replace", "apaisés"/"apaisant" match), making up two thirds of the shorter reason's words.
+    /// </summary>
+    public static bool SameReason(string a, string b)
+    {
+        var first = ReasonStems(a);
+        var second = ReasonStems(b);
+        int common = first.Intersect(second).Count();
+        return common >= 2 && common * 3 >= Math.Min(first.Count, second.Count) * 2;
+    }
+
+    private static readonly HashSet<string> ReasonCommonWords = new(StringComparer.Ordinal)
+    {
+        "les", "des", "une", "aux", "est", "ete", "ont", "qui", "que", "par", "sur", "son", "ses", "the", "and", "was", "has", "for", "its", "out",
+        "dans", "avec", "pour", "sans", "vers", "chez", "sous", "sont", "etait", "etre", "avoir", "leur", "leurs", "cette", "personnage",
+        "from", "with", "that", "this", "into", "have", "been", "were", "their", "character", "without",
+    };
+
+    private static HashSet<string> ReasonStems(string text) =>
+        Regex.Split(text, @"[^\p{L}\p{N}]+").Select(TextKeys.Normalize)
+            .Where(w => w.Length >= 3 && !ReasonCommonWords.Contains(w))
+            .Select(w => w.Length > 5 ? w[..5] : w).ToHashSet(StringComparer.Ordinal);
 
     /// <summary>An action's type and arguments, texts normalized: equal for the same action written twice.</summary>
     private static string SameAction(GmAction action) =>

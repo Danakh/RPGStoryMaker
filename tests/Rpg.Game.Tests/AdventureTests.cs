@@ -309,6 +309,35 @@ public class AdventureTests
     }
 
     [Fact]
+    public async Task AReworded_Reward_IsRefusedOnceAppliedInTheAdventure()
+    {
+        var provider = new ScriptedProvider([
+            GmIn("Le village", "Le moulin grince."),
+            GmIn("Le village", "Jacques vous paie.", new { type = "gain_gold", amount = 5, reason = "Calice replacé sur l'autel, les morts apaisés" }),
+            GmIn("Le village", "Jacques vous paie encore.", new { type = "gain_gold", amount = 8, reason = "Le calice a été replacé sur l'autel, apaisant les morts de l'ossuaire." }),
+            GmIn("Le village", "Jacques sourit."),
+        ]);
+        var engine = new GameEngine(NewSession(), Rules, provider);
+        await engine.StartAsync();
+        await engine.PlayAsync("Je parle à Jacques.");
+
+        await engine.PlayAsync("Je salue Jacques.");
+
+        Assert.Contains("a déjà été appliqué dans cette aventure (« Calice replacé sur l'autel, les morts apaisés »)", provider.Requests[^1].Messages[^1].Content);
+        Assert.Equal(5, ((FakeCharacter)engine.Character).Current.Gold);
+    }
+
+    [Theory]
+    [InlineData("Calice replacé sur l'autel, les morts apaisés", "Le calice a été replacé sur l'autel, apaisant les morts de l'ossuaire.", true)]
+    [InlineData("Rat chassé", "rat chassé du moulin", true)]
+    [InlineData("Tobie libéré", "Tobie a été retrouvé et ramené au Gué-aux-Saules.", false)]
+    [InlineData("Morts évités ou repoussés sans combat", "Calice replacé sur l'autel, les morts apaisés", false)]
+    [InlineData("Bandits écartés sans combat", "Morts évités ou repoussés sans combat", false)]
+    [InlineData("Enquête menée (Aldric a parlé ou les traces du moulin sont lues)", "Passe des Hérons atteinte à travers la Vasière", false)]
+    public void SameReason_MatchesRewordedRewardsOnly(string first, string second, bool same) =>
+        Assert.Equal(same, GameEngine.SameReason(first, second));
+
+    [Fact]
     public async Task SystemActionsGivenWithAPlannedCheck_WaitForTheResult()
     {
         var provider = new ScriptedProvider([
