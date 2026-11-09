@@ -240,6 +240,29 @@ public class AdventureContentTests
         Assert.Contains("\"check\"", schema);
     }
 
+    /// <summary>The GM starting by hand the scene's planned fight that already took place is asked once not to replay it.</summary>
+    [Fact]
+    public async Task APlannedFightAlreadyFought_IsNotStartedAgain()
+    {
+        var adventure = Rules.Adventures.Single(a => a.Id == "willowford-shrine");
+        var session = GameSession.Create("again", "Encore", Rules, Rules.CreateCharacter(Pip()), Language.French, seed: 5, adventure: adventure);
+        session.Adventure!.SceneId = "forest";
+        session.Adventure.Used.Add(AdventureProgress.FightKey("forest", 0));
+        string Answer(string narration, params object[] actions) => System.Text.Json.JsonSerializer.Serialize(
+            new { scene = "Le sentier des Ronces", check = "aucun", fight = "aucun", narration, actions });
+        var provider = new ScriptedProvider([
+            Answer("Un loup surgit encore !", new { type = "start_combat", monster = "Loup", count = 1, distance = "proche", surprise = "aucune" }),
+            Answer("Le sentier est calme ; la colline vous attend."),
+        ]);
+        var engine = new GameEngine(session, Rules, provider, options: new GameEngineOptions { NarrateEncounterHighlights = false });
+
+        await engine.PlayAsync("Je reste sur le sentier.");
+
+        Assert.Null(engine.Encounter);
+        Assert.Contains("le combat prévu « Combat contre le loup » a déjà eu lieu dans cette scène", provider.Requests[^1].Messages[^1].Content);
+        Assert.Equal([GmAnswerRejected.RepeatedFight], Assert.Single(engine.Session.Log.OfType<GmAnswerRejected>()).Nets);
+    }
+
     /// <summary>
     /// A pickpocketing leaves the character next to the goblins: the scene's planned fight starts in melee, whether it
     /// breaks out right after the roll or once the player attacks; another planned check rolled in between starts over.

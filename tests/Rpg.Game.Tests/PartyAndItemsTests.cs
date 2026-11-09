@@ -27,6 +27,26 @@ public class PartyAndItemsTests
     private static FakeCharacter Ana(params string[] items) => new(new FakeCharacter.State("Ana", 0, Items: items));
 
     [Fact]
+    public void CreatingAnNpcAlreadyMet_UpdatesThem()
+    {
+        var world = NewWorld();
+        var tobie = world.FindNpc("Tobie")!;
+        GmAction Create(string attitude) => Action(WorldActions.CreateNpc, new { name = "Tobie", description = "Un autre garçon.", attitude });
+
+        Assert.Null(WorldActions.Validate(Create("amical"), world));
+        Assert.Equal(LocalizedText.Empty, Assert.IsType<GmActionApplied>(WorldActions.Apply(Create("amical"), world)).Note);
+
+        world.CurrentLocationId = "crypt";
+        var applied = Assert.IsType<GmActionApplied>(WorldActions.Apply(Create("hostile"), world));
+
+        Assert.Equal("PNJ : Tobie (hostile)", applied.Note.French);
+        Assert.Equal(("crypt", NpcAttitude.Hostile, "Un garçon."), (tobie.LocationId, tobie.Attitude, tobie.Description));
+        Assert.Single(world.Npcs);
+        tobie.Status = NpcStatus.Dead;
+        Assert.Equal("Tobie est mort.", WorldActions.Validate(Create("amical"), world)?.French);
+    }
+
+    [Fact]
     public void Companions_GoWhereTheCharacterGoes_UntilTheyLeave()
     {
         var world = NewWorld();

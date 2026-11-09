@@ -321,14 +321,40 @@ public static class AdventureActions
             if (!none && !Languages.All.Any(lang => WorldState.SameName(encounter.Label[lang], response.Fight!)))
                 continue;
             var planned = Foes(adventure, encounter, progress, world).Select(f => rules.FoeAction(f, l, NpcName(adventure, f, l), progress.FightSurprise)!).ToList();
-            bool Same(GmAction action) => planned.Any(p => p.Type == action.Type
-                && actions.FirstOrDefault(d => d.Type == action.Type)?.Parameters.FirstOrDefault()?.Name is { } key
-                && action.GetText(key) is { } mine && p.GetText(key) is { } theirs && WorldState.SameName(mine, theirs));
-            var started = response.Actions.Where(Same).ToList();
+            var started = response.Actions.Where(a => StartsFoe(a, planned, actions)).ToList();
             if (started.Count > 0)
                 return response with { Fight = encounter.Label[l], Actions = [.. response.Actions.Except(started)] };
         }
         return response;
+    }
+
+    /// <summary>The action starts one of <paramref name="planned"/>'s opponents: same type, same first parameter (the creature).</summary>
+    private static bool StartsFoe(GmAction action, IReadOnlyList<GmAction> planned, IReadOnlyList<GmActionDefinition> actions) =>
+        planned.Any(p => p.Type == action.Type
+            && actions.FirstOrDefault(d => d.Type == action.Type)?.Parameters.FirstOrDefault()?.Name is { } key
+            && action.GetText(key) is { } mine && p.GetText(key) is { } theirs && WorldState.SameName(mine, theirs));
+
+    /// <summary>
+    /// One-shot net: an answer starting by hand a planned fight of the current scene that already took place (its opponents'
+    /// creatures, e.g. "2 bandits and a wolf" again once the camp's fight was won) — small models replay the scene's fight when
+    /// the player lingers there. Null when there is none.
+    /// </summary>
+    public static LocalizedText? RepeatedFight(GmResponse response, Adventure adventure, AdventureProgress progress, IGameRules rules,
+        IReadOnlyList<GmActionDefinition> actions, Language l)
+    {
+        if (progress.Completed || adventure.FindScene(progress.SceneId) is not { } scene)
+            return null;
+        foreach (var (encounter, index) in scene.Encounters.Select((e, i) => (e, i)))
+        {
+            if (!progress.Used.Contains(AdventureProgress.FightKey(scene.Id, index)))
+                continue;
+            var planned = encounter.Foes.Select(f => rules.FoeAction(f, l)).OfType<GmAction>().ToList();
+            if (response.Actions.Any(a => StartsFoe(a, planned, actions)))
+                return LocalizedText.Create(lang => lang.Pick(
+                    $"le combat prévu « {encounter.Label[lang]} » a déjà eu lieu dans cette scène : ne le relance pas, retire l'action qui le recommence et raconte la suite (le lieu après le combat, ce que le personnage peut faire maintenant, les sorties de la scène). S'il s'agit vraiment de nouveaux adversaires, renvoie ta réponse telle quelle.",
+                    $"the planned fight \"{encounter.Label[lang]}\" already took place in this scene: do not start it again, remove the action that restarts it and narrate what comes next (the place after the fight, what the character can do now, the scene's exits). If these really are new opponents, send your answer back unchanged."));
+        }
+        return null;
     }
 
     /// <summary>

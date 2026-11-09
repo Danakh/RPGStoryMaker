@@ -1286,6 +1286,14 @@ public sealed class GameEngine
                     errors.Add(repeatsReward);
                     nets.Add(GmAnswerRejected.RepeatedReward);
                 }
+                // A fight lost here resumes against its survivors: not a repetition.
+                bool lostHere = Session.LostEncounter is { } lost && lost.Chapter == Session.Story.CurrentChapter.Number && lost.Scene == Scene.Number;
+                if (attempt == 1 && errors.Count == 0 && !narrationOnly && Adventure is not null && !lostHere
+                    && AdventureActions.RepeatedFight(parsed, Adventure, Session.Adventure!, _rules, _actions, Language) is { } again)
+                {
+                    errors.Add(again[Language]);
+                    nets.Add(GmAnswerRejected.RepeatedFight);
+                }
                 if (attempt == 1 && errors.Count == 0 && !narrationOnly && ItemAlreadyHeld(parsed) is { } held)
                 {
                     errors.Add(held);

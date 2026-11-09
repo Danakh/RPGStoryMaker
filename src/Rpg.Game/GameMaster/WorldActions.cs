@@ -207,9 +207,8 @@ public static class WorldActions
                 {
                     if (existing.Status == NpcStatus.Dead)
                         return new($"{existing.Name} est mort.", $"{existing.Name} is dead.");
-                    if (existing.Met)
-                        return new($"Le PNJ « {name} » existe déjà : utilise update_npc.", $"NPC \"{name}\" already exists: use update_npc.");
-                    // An NPC of the world, met for the first time: create_npc introduces them.
+                    // An NPC of the world met for the first time: create_npc introduces them. Already met: small models
+                    // "create" the NPCs of each new scene again; taken as an update (attitude, here) rather than a correction.
                     return ParseAttitude(action.GetString("attitude")) is null ? Invalid("attitude", action.GetString("attitude")) : null;
                 }
                 if (action.GetText("description") is null)
@@ -402,6 +401,21 @@ public static class WorldActions
                     location.Light = light;
                 var lit = location.Light == LightLevel.Bright ? LocalizedText.Empty : LocalizedText.Create(l => $" ({location.Light.Label()[l]})");
                 return new GmActionApplied(LocalizedText.Create(l => l.Pick($"Lieu : {location.Name}", $"Location: {location.Name}") + lit[l]));
+            }
+
+            case CreateNpc when world.FindNpc(action.GetText("name")!) is { Met: true } again:
+            {
+                // An NPC already met, "created" again: an update — the attitude given, seen here (back, if missing).
+                var attitude = again.Companion ? again.Attitude : ParseAttitude(action.GetString("attitude"))!.Value;
+                var place = world.CurrentLocationId ?? again.LocationId;
+                if (attitude == again.Attitude && place == again.LocationId && again.Status == NpcStatus.Alive)
+                    return new GmActionApplied(LocalizedText.Empty);
+                again.Attitude = attitude;
+                again.LocationId = place;
+                again.Status = NpcStatus.Alive;
+                return new GmActionApplied(LocalizedText.Create(l => l.Pick(
+                    $"PNJ : {again.Name} ({Label(again.Attitude)[l]})",
+                    $"NPC: {again.Name} ({Label(again.Attitude)[l]})")));
             }
 
             case CreateNpc when world.FindNpc(action.GetText("name")!) is { } known:

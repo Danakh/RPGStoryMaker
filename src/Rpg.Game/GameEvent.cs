@@ -54,6 +54,8 @@ public sealed record GmAnswerRejected(int Attempt, IReadOnlyList<string> Errors,
     public const string RepeatedReward = "repeatedReward";
     /// <summary>A departure from an adventure scene leaving planned rewards neither given nor lost (<see cref="Adventures.AdventureReward"/>).</summary>
     public const string MissedRewards = "missedRewards";
+    /// <summary>A planned fight of the scene that already took place, started again by hand (<see cref="GameMaster.AdventureActions.RepeatedFight"/>).</summary>
+    public const string RepeatedFight = "repeatedFight";
 
     /// <summary>Which engine checks caused the rejection, among the constants above (for reports); empty for other errors.</summary>
     public IReadOnlyList<string> Nets { get; init; } = [];

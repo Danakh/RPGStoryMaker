@@ -230,7 +230,10 @@ public sealed class SettingTests : IDisposable
         Assert.Equal(NpcAttitude.Hostile, npc.Attitude);
         Assert.Equal("L'aubergiste.", npc.Description);
         Assert.Single(world.Npcs, n => n.Name == "Gaspard");
-        Assert.IsType<GmActionRejected>(WorldActions.Apply(GmAction.Create("create_npc", new { name = "Gaspard", description = "x", attitude = "amical" }), world));
+        // Met now: created again = an update, the description kept.
+        Assert.Equal("PNJ : Gaspard (amical)", Assert.IsType<GmActionApplied>(
+            WorldActions.Apply(GmAction.Create("create_npc", new { name = "Gaspard", description = "x", attitude = "amical" }), world)).Note.French);
+        Assert.Equal("L'aubergiste.", npc.Description);
     }
 
     [Fact]
