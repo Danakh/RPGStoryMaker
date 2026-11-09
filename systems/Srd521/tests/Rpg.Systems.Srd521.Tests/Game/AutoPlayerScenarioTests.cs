@@ -47,7 +47,8 @@ public class AutoPlayerScenarioTests
 
         Assert.True(run.Stop.Reason == AutoPlayStopReason.Completed && run.ResponsesLeft == 0, run.Describe());
         var summary = AutoPlaySummary.Of(run.Report);
-        Assert.Equal(0, summary.RejectedAnswers);
+        Assert.Equal(1, summary.RejectedAnswers); // the inn left without its planned reward: asked once, then forgone
+        Assert.Equal(1, summary.Nets[GmAnswerRejected.MissedRewards]);
         Assert.Equal(3, summary.Fights);
         Assert.Equal(4, summary.ScenesReached);
         Assert.Equal(1, summary.AdventuresCompleted);

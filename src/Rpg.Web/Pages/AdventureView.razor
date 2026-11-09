@@ -186,9 +186,29 @@ else
                                 }
                             </ul>
                         }
+                        @if (scene.PlannedRewards is { Count: > 0 })
+                        {
+                            <h4>@T("Récompenses prévues", "Planned rewards")</h4>
+                            <ul>
+                                @foreach (var reward in scene.PlannedRewards)
+                                {
+                                    <li>
+                                        <strong>@reward.Label</strong> — @reward.Grants
+                                        @if (reward.Item is not null)
+                                        {
+                                            <span> (@T("objet posé ici", "item put down here")@Colon @reward.Item)</span>
+                                        }
+                                        @if (reward.Avoids is not null)
+                                        {
+                                            <span> (@T("sans le combat", "without the fight")@Colon @reward.Avoids)</span>
+                                        }
+                                    </li>
+                                }
+                            </ul>
+                        }
                         @if (scene.Rewards is not null)
                         {
-                            <p><strong>@T("Récompenses", "Rewards")@Colon</strong> @scene.Rewards</p>
+                            <p><strong>@(scene.PlannedRewards is { Count: > 0 } ? T("Autres récompenses", "Other rewards") : T("Récompenses", "Rewards"))@Colon</strong> @scene.Rewards</p>
                         }
                         @if (scene.Exits.Count > 0)
                         {

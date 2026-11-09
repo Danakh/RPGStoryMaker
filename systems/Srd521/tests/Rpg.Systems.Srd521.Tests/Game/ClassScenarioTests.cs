@@ -93,8 +93,8 @@ public class ClassScenarioTests
             "The failed pickpocketing starts the fight in melee.");
         Check(run, run.Session.Log.OfType<EncounterEnded>().Count() == 1, "One fight.");
         Check(run, run.Session.Log.OfType<RollResolved>().Count(r => r.Type == "request_check") == 4, "Four checks.");
-        // XP: wolf avoided 50, goblins 50 + 25, rat lured away 25, chalice 50, zombie 50, Toby 50.
-        Check(run, run.Sheet.Experience == 300, $"300 XP (got {run.Sheet.Experience}).");
+        // XP (planned rewards and fights): investigation 25, wolf avoided 50, trail 25, goblins 50 + 25, Toby freed 50, rat lured away 25, chalice 100, zombie 50, Toby back 100.
+        Check(run, run.Sheet.Experience == 500, $"500 XP (got {run.Sheet.Experience}).");
         static int Rations(CharacterSheet sheet) => sheet.Inventory.Where(i => i.ItemId == "rations").Sum(i => i.Quantity);
         Check(run, Rations(run.Sheet) == Rations(before) - 1,
             "One ration thrown to the rat.");
@@ -117,8 +117,8 @@ public class ClassScenarioTests
         Check(run, run.Session.Log.OfType<RollResolved>().Count(r => r.Type == "request_check") == 4, "Four checks.");
         Check(run, run.Session.Log.OfType<ActionApplied>().Any(a => a.Type == "cast_spell" && a.Note.French.Contains("Bénédiction")), "Bless is cast.");
         Check(run, run.Session.Log.OfType<RollResolved>().Any(r => r.Type == "cast_spell" && r.Detail.French.StartsWith("Soins")), "Cure Wounds heals.");
-        // XP: wolf 50, Toby freed 75, rat 25, chalice 50, zombie 50, Toby back 50.
-        Check(run, run.Sheet.Experience == 300, $"300 XP (got {run.Sheet.Experience}).");
+        // XP (planned rewards and fights): investigation 25, wolf 50, trail 25, Toby freed 50 + 75, rat 25, chalice 100, zombie 50, Toby back 100.
+        Check(run, run.Sheet.Experience == 500, $"500 XP (got {run.Sheet.Experience}).");
         Check(run, run.Sheet.ExpendedUses.Count == 0, "The long rest restores slots and free casts.");
     }
 
@@ -140,8 +140,8 @@ public class ClassScenarioTests
         Check(run, run.Session.Log.OfType<RollResolved>().Single(r => r.Type == "rest").Detail.French.Contains("Restauration magique"), "Arcane Recovery.");
         Check(run, run.Session.Log.OfType<RollResolved>().Single(r => r.Type == "cast_spell").Detail.French.Contains("le sort fait effet"),
             "The goblins fail their save against Sleep.");
-        // XP: wolf 50, Toby freed 75, rat avoided 25, chalice 50, zombie 50, Toby back 50.
-        Check(run, run.Sheet.Experience == 300, $"300 XP (got {run.Sheet.Experience}).");
+        // XP (planned rewards and fights): wolf 50, trail 25, Toby freed 50 + 75, rat avoided 25, chalice 100, zombie 50, Toby back 100.
+        Check(run, run.Sheet.Experience == 475, $"475 XP (got {run.Sheet.Experience}).");
     }
 
     /// <summary>Writes the transcript to the directory in RPG_SCENARIO_DUMP, if set (to write or update a scenario).</summary>
@@ -192,9 +192,10 @@ public class ClassScenarioTests
         Check(run, run.Session.Log.OfType<RollResolved>().Count(r => r.Type == "request_check") == 1, "One check.");
         Check(run, run.Session.Log.OfType<RollResolved>().Count(r => r.Type == "rest") == 1, "One short rest, not repeated.");
         Check(run, run.Session.Log.OfType<ActionRejected>().Count(r => r.Type == "give_item") == 1, "The chalice given before the fight is held back.");
-        // XP: wolf 50, goblins 50 + 25, rat 25, chalice 50, zombie 50, Toby 50.
-        Check(run, run.Sheet.Experience == 300, $"300 XP (got {run.Sheet.Experience}).");
-        // 300 XP: level 2 (+9 HP: 6 + CON 3), then the long rest heals to the new maximum.
+        // XP: wolf 50, Toby's trail 25, goblins 50 + 25, Toby freed 50, rat 25, chalice 100, zombie avoided 50, Toby back 100.
+        Check(run, run.Sheet.Experience == 475, $"475 XP (got {run.Sheet.Experience}).");
+        Check(run, run.Session.Log.OfType<RewardsForgone>().Single().Labels.Single().French.StartsWith("Enquête menée"), "The failed investigation earns nothing.");
+        // 475 XP: level 2 (+9 HP: 6 + CON 3), then the long rest heals to the new maximum.
         Check(run, run.Sheet.Level == 2 && run.Sheet.CurrentHitPoints == before.CurrentHitPoints + 9, "Level 2, and the long rest heals.");
         Check(run, !run.Sheet.StoryItems.Any(i => i.Name == "Calice d'argent"), "The chalice is back on the altar.");
     }
@@ -210,7 +211,9 @@ public class ClassScenarioTests
     private static void CommonChecks(Run run, CharacterSheet before, Money extraGold = default)
     {
         Check(run, run.Provider.RemainingResponses == 0, "Every GM answer of the script is used.");
-        Check(run, !run.Session.Log.OfType<GmAnswerRejected>().Any(), "No GM answer is rejected.");
+        // Only the planned rewards net may send an answer back (a scene left without a reward the character did not earn).
+        Check(run, run.Session.Log.OfType<GmAnswerRejected>().All(r => r.Nets.SequenceEqual([GmAnswerRejected.MissedRewards])),
+            "No GM answer is rejected, but for planned rewards not earned.");
         Check(run, !run.Engine.IsOver && run.Engine.Encounter is null && run.Session.PendingRolls.Count == 0, "The game ends calmly.");
         Check(run, run.Session.Adventure!.Completed, "The adventure is completed.");
         Check(run, run.Session.World.Quests.Single().Status == QuestStatus.Completed, "The quest is completed.");

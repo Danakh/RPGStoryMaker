@@ -198,6 +198,7 @@ public static class AutoPlayReportWriter
         AutoPlayEventKind.Net => l.Pick("Filet", "Net"),
         AutoPlayEventKind.RepeatedReward => l.Pick("Récompense répétée", "Repeated reward"),
         AutoPlayEventKind.Found => l.Pick("Découverte", "Found"),
+        AutoPlayEventKind.RewardsForgone => l.Pick("Récompenses perdues", "Rewards forgone"),
         AutoPlayEventKind.Condensed => l.Pick("Mémoire condensée", "Memory condensed"),
         AutoPlayEventKind.ModelFailure => l.Pick("Échec du modèle", "Model failure"),
         _ => kind,

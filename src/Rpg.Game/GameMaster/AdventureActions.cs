@@ -147,6 +147,107 @@ public static class AdventureActions
         return (new GmAction(type, System.Text.Json.JsonSerializer.SerializeToElement(roll)), null);
     }
 
+    /// <summary>
+    /// The current scene's planned rewards still to give, with their key: not given nor forgone yet, and not lost to the fight
+    /// they avoid (<see cref="AdventureReward.Avoids"/>: lost once it started).
+    /// </summary>
+    public static IEnumerable<(AdventureReward Reward, string Key)> AvailableRewards(Adventure adventure, AdventureProgress progress)
+    {
+        var scene = adventure.FindScene(progress.SceneId)!;
+        return scene.PlannedRewards
+            .Select((reward, index) => (reward, AdventureProgress.RewardKey(scene.Id, index)))
+            .Where(r => !progress.Used.Contains(r.Item2) && !Fought(scene, progress, r.reward));
+    }
+
+    /// <summary>The fight a reward avoids has started.</summary>
+    private static bool Fought(AdventureScene scene, AdventureProgress progress, AdventureReward reward) =>
+        reward.Avoids is { } avoided && scene.Encounters.Select((encounter, index) => (encounter, index))
+            .Any(e => Adventure.SameLabel(e.encounter.Label, avoided) && progress.Used.Contains(AdventureProgress.FightKey(scene.Id, e.index)));
+
+    /// <summary>
+    /// Values of the "rewards" field: the current scene's planned rewards still to give; null when there is none, or once the
+    /// adventure is completed (unless the engine is <paramref name="concluding"/> it: the final scene's rewards are asked then).
+    /// </summary>
+    public static IReadOnlyList<string>? RewardChoices(Adventure adventure, AdventureProgress progress, Language l, bool concluding = false)
+    {
+        if (progress.Completed && !concluding)
+            return null;
+        var rewards = AvailableRewards(adventure, progress).Select(r => r.Reward.Label[l]).ToList();
+        return rewards.Count == 0 ? null : rewards;
+    }
+
+    /// <summary>A planned reward named in the "rewards" field, with the actions it grants.</summary>
+    public sealed record GrantedReward(string Key, AdventureReward Reward, IReadOnlyList<GmAction> Grants);
+
+    /// <summary>
+    /// The planned rewards named in the "rewards" field and their actions ("reason" filled with the label); an error for the GM
+    /// when a label is not a reward still to give, or when its item is not lying here (nor put down by <paramref name="answerActions"/>).
+    /// </summary>
+    public static (IReadOnlyList<GrantedReward> Rewards, LocalizedText? Error) PlannedRewards(IReadOnlyList<string>? labels, Adventure adventure,
+        AdventureProgress progress, IReadOnlyList<GmActionDefinition> actions, Language l, WorldState world, IReadOnlyList<GmAction> answerActions,
+        bool concluding = false)
+    {
+        if (labels is not { Count: > 0 })
+            return ([], null);
+        var choices = RewardChoices(adventure, progress, l, concluding) ?? [];
+        var available = AvailableRewards(adventure, progress).ToList();
+        var granted = new List<GrantedReward>();
+        var errors = new List<LocalizedText>();
+        foreach (var label in labels)
+        {
+            var found = available.FirstOrDefault(r => Adventure.SameLabel(r.Reward.Label, label));
+            if (found.Reward is null || choices.Count == 0)
+            {
+                var possible = choices.Count == 0 ? l.Pick("aucune (laisse « rewards » vide)", "none (leave \"rewards\" empty)")
+                    : string.Join(", ", choices.Select(c => l.Pick($"« {c} »", $"\"{c}\"")));
+                errors.Add(LocalizedText.Create(lang => lang.Pick(
+                    $"« rewards » : « {label} » n'est pas une récompense prévue encore à donner dans cette scène (déjà donnée, perdue ou inconnue) ; valeurs possibles : {possible}.",
+                    $"\"rewards\": \"{label}\" is not a planned reward still to give in this scene (already given, lost or unknown); possible values: {possible}.")));
+                continue;
+            }
+            if (granted.Any(g => g.Key == found.Key))
+                continue;
+            if (found.Reward.Item is { } itemId && ItemName(adventure, itemId, world, l) is { } item && !LiesHere(item, world, answerActions))
+            {
+                errors.Add(LocalizedText.Create(lang => lang.Pick(
+                    $"« rewards » : « {label} » demande que « {item} » soit posé ici, et il n'y est pas : si le personnage le pose, ajoute leave_item ; sinon retire cette récompense de « rewards ».",
+                    $"\"rewards\": \"{label}\" needs \"{item}\" to lie here, and it does not: if the character puts it down, add leave_item; otherwise remove this reward from \"rewards\".")));
+                continue;
+            }
+            granted.Add(new GrantedReward(found.Key, found.Reward, [.. found.Reward.Grants.Select(g => Grant(g, found.Reward.Label[l], actions))]));
+        }
+        return errors.Count > 0 ? ([], LocalizedText.Create(lang => string.Join(" ", errors.Select(e => e[lang])))) : (granted, null);
+    }
+
+    /// <summary>A planned reward's action, its "reason" filled with the reward's label when the action has one.</summary>
+    private static GmAction Grant(System.Text.Json.JsonElement grant, string label, IReadOnlyList<GmActionDefinition> actions)
+    {
+        var node = System.Text.Json.Nodes.JsonNode.Parse(grant.GetRawText())!.AsObject();
+        var type = node["type"]!.GetValue<string>();
+        if (node["reason"] is null && actions.FirstOrDefault(a => a.Type == type)?.Parameters.Any(p => p.Name == "reason") == true)
+            node["reason"] = label;
+        return new GmAction(type, System.Text.Json.JsonSerializer.SerializeToElement(node));
+    }
+
+    /// <summary>Name of the adventure's (or its world's) item <paramref name="id"/>, in the game's language.</summary>
+    private static string? ItemName(Adventure adventure, string id, WorldState world, Language l) =>
+        adventure.FindItem(id)?.Name[l] ?? world.Locations.SelectMany(p => p.Items).FirstOrDefault(i => i.Id == id)?.Name;
+
+    /// <summary>The item lies at the character's place (not carried by an NPC), or the answer puts it down there.</summary>
+    private static bool LiesHere(string item, WorldState world, IReadOnlyList<GmAction> answerActions)
+    {
+        if (world.CurrentLocation?.FindItem(item) is { Holder: null })
+            return true;
+        var itemWords = WorldState.NameWords(item).ToHashSet(StringComparer.Ordinal);
+        return answerActions.Any(a => a.Type == WorldActions.LeaveItem && a.GetText("item") is { } left
+            && (WorldState.SameName(left, item) || WorldState.NameWords(left).Where(w => w.Length >= 3).ToList() is { Count: > 0 } words && words.All(itemWords.Contains)));
+    }
+
+    /// <summary>"award_xp 75 ; give_money 25 po": what a planned reward grants, for the GM.</summary>
+    public static string DescribeGrants(AdventureReward reward) => string.Join(" ; ", reward.Grants.Select(g =>
+        string.Join(" ", g.EnumerateObject().Where(p => p.Name != "reason")
+            .Select(p => p.Value.ValueKind == System.Text.Json.JsonValueKind.String ? p.Value.GetString() : p.Value.GetRawText()))));
+
     /// <summary>Values of the "fight" field ("none", then the planned fights the system can start); null when there is none.</summary>
     public static IReadOnlyList<string>? FightChoices(Adventure adventure, AdventureProgress progress, IGameRules rules, Language l, WorldState? world = null)
     {
@@ -423,8 +524,30 @@ public static class AdventureActions
             }
         }
 
+        if (current.PlannedRewards.Count > 0)
+        {
+            sb.AppendLine(l.Pick(
+                "Récompenses prévues (champ « rewards ») : dès que le personnage atteint l'un de ces objectifs, mets son nom dans « rewards » : le moteur donne la récompense, une seule fois. Rien d'autre ne donne de PX pendant l'aventure (hors combats, que le moteur paie).",
+                "Planned rewards (\"rewards\" field): as soon as the character reaches one of these objectives, put its name in \"rewards\": the engine grants the reward, once. Nothing else grants XP during the adventure (except fights, which the engine pays)."));
+            var available = AvailableRewards(adventure, progress).Select(r => r.Key).ToHashSet(StringComparer.Ordinal);
+            foreach (var (reward, index) in current.PlannedRewards.Select((r, i) => (r, i)))
+            {
+                var conditions = new List<string>();
+                if (reward.Item is { } itemId && world is not null && ItemName(adventure, itemId, world, l) is { } item)
+                    conditions.Add(l.Pick($"« {item} » posé ici (leave_item)", $"\"{item}\" put down here (leave_item)"));
+                if (reward.Avoids is { } avoided)
+                    conditions.Add(l.Pick($"sans le combat « {avoided} »", $"without the fight \"{avoided}\""));
+                var state = available.Contains(AdventureProgress.RewardKey(current.Id, index)) ? ""
+                    : progress.Used.Contains(AdventureProgress.RewardKey(current.Id, index)) ? l.Pick(" — déjà donnée", " — already given")
+                    : l.Pick(" — perdue (le combat a eu lieu)", " — lost (the fight took place)");
+                var condition = conditions.Count > 0 ? $" ({string.Join(" ; ", conditions)})" : "";
+                sb.AppendLine($"- « {reward.Label[l]} »{condition} → {DescribeGrants(reward)}{state}");
+            }
+        }
         if (current.Rewards is { } rewards)
-            sb.AppendLine(l.Pick("Récompenses (applique-les avec ces actions dès qu'elles sont méritées) : ", "Rewards (apply them with these actions as soon as they are earned): ") + rewards[l]);
+            sb.AppendLine(current.PlannedRewards.Count > 0
+                ? l.Pick("Autres récompenses (avec leurs actions, quand elles sont méritées) : ", "Other rewards (with their actions, once earned): ") + rewards[l]
+                : l.Pick("Récompenses (applique-les avec ces actions dès qu'elles sont méritées) : ", "Rewards (apply them with these actions as soon as they are earned): ") + rewards[l]);
 
         if (current.IsFinal)
         {
@@ -464,7 +587,15 @@ public static class AdventureActions
         if (progress.Completed)
             return "";
         var current = adventure.FindScene(progress.SceneId)!;
-        var rewards = current.Rewards is { } r ? l.Pick(" Récompenses à appliquer (actions) : ", " Rewards to apply (actions): ") + r[l] : "";
+        var rewards = current.Rewards is { } r
+            ? (current.PlannedRewards.Count > 0 ? l.Pick(" Autres récompenses (actions) : ", " Other rewards (actions): ") : l.Pick(" Récompenses à appliquer (actions) : ", " Rewards to apply (actions): ")) + r[l]
+            : "";
+        var planned = RewardChoices(adventure, progress, l);
+        if (planned is not null)
+            rewards = l.Pick(" Champ « rewards » quand le personnage atteint un objectif (sinon vide) : ", " \"rewards\" field once the character reaches an objective (otherwise empty): ")
+                + string.Join(" ; ", planned.Select(p => $"« {p} »")) + "." + rewards;
+        // Every planned reward given or lost: the scene's goal is reached, the GM may move on.
+        bool rewarded = planned is null && current.PlannedRewards.Count > 0;
         if (current.IsFinal)
         {
             var nudge = sceneInputs < FinalSceneNudge ? ""
@@ -472,7 +603,9 @@ public static class AdventureActions
                     $" This last scene has already lasted {sceneInputs} player actions: if its goal is reached, conclude now (\"{EndLabel[l]}\"); the game goes on afterwards, what follows (new leads, journeys) is played then.");
             return l.Pick(
                 $"Aventure : dernière scène « {current.Title[l]} » ({current.Goal[l]}) ; rien d'autre que ses notes ; champ « scene » : « {EndLabel[l]} » une fois l'histoire conclue.",
-                $"Adventure: last scene \"{current.Title[l]}\" ({current.Goal[l]}); nothing but its notes; \"scene\" field: \"{EndLabel[l]}\" once the story is resolved.") + rewards + nudge;
+                $"Adventure: last scene \"{current.Title[l]}\" ({current.Goal[l]}); nothing but its notes; \"scene\" field: \"{EndLabel[l]}\" once the story is resolved.") + rewards + nudge
+                + (rewarded ? l.Pick($" Toutes les récompenses prévues de cette scène sont données : conclus (« {EndLabel[l]} ») dès que le joueur en a fini ici.",
+                    $" Every planned reward of this scene is given: conclude (\"{EndLabel[l]}\") as soon as the player is done here.") : "");
         }
         var exits = string.Join(" ; ", current.Exits.Select(e => l.Pick(
             $"{e.When[l].TrimEnd('.')} → scene « {adventure.FindScene(e.Scene)!.Title[l]} »",
@@ -491,7 +624,9 @@ public static class AdventureActions
                 $" This scene has already lasted {sceneInputs} player actions: invent nothing new here any more (creature, mystery, lead); bring the story back to its goal, make the way to {exitTitles} clear and offer it first in \"suggestions\".");
         return l.Pick(
             $"Aventure : scène « {current.Title[l]} » ({current.Goal[l]}) ; rien d'autre que ses notes.{checks}{fights}{rewards} Champ « scene » : « {current.Title[l]} » si le personnage y reste ; {exits} (même si le joueur fait autre chose avant de partir) ; en changeant de scène, ta narration s'arrête au départ : ce que le joueur compte faire là-bas va dans « remaining ».",
-            $"Adventure: scene \"{current.Title[l]}\" ({current.Goal[l]}); nothing but its notes.{checks}{fights}{rewards} \"scene\" field: \"{current.Title[l]}\" if the character stays; {exits} (even if the player does something else before leaving); when changing scenes, your narration stops at the departure: what the player means to do over there goes in \"remaining\".") + stalled;
+            $"Adventure: scene \"{current.Title[l]}\" ({current.Goal[l]}); nothing but its notes.{checks}{fights}{rewards} \"scene\" field: \"{current.Title[l]}\" if the character stays; {exits} (even if the player does something else before leaving); when changing scenes, your narration stops at the departure: what the player means to do over there goes in \"remaining\".") + stalled
+            + (rewarded && stalled.Length == 0 ? l.Pick($" Toutes les récompenses prévues de cette scène sont données : son but est atteint ; propose la suite ({exitTitles}) en premier dans « suggestions ».",
+                $" Every planned reward of this scene is given: its goal is reached; offer the way on ({exitTitles}) first in \"suggestions\".") : "");
     }
 
     public static string Opening(Adventure adventure, Language l)
@@ -513,9 +648,15 @@ public static class AdventureActions
 
     /// <summary>The GM chose to conclude the adventure: rewards, then an epilogue.</summary>
     /// <param name="gained">What the rule system already applied in the final scene (money, items, XP…), not to grant again.</param>
-    public static string Ending(AdventureScene scene, Language l, IReadOnlyList<string>? gained = null)
+    /// <param name="planned">The final scene's planned rewards still to give (values of the "rewards" field).</param>
+    public static string Ending(AdventureScene scene, Language l, IReadOnlyList<string>? gained = null, IReadOnlyList<string>? planned = null)
     {
-        var rewards = scene.Rewards is { } r ? l.Pick($" Récompenses prévues : {r[l]}", $" Planned rewards: {r[l]}") : "";
+        var rewards = planned is { Count: > 0 }
+            ? l.Pick($" Récompenses prévues encore à donner : mets dans « rewards » celles que le personnage a méritées ({string.Join(" ; ", planned.Select(p => $"« {p} »"))}) ; les PX ne viennent que de là.",
+                $" Planned rewards still to give: put in \"rewards\" those the character earned ({string.Join("; ", planned.Select(p => $"\"{p}\""))}); XP only come from there.")
+            : "";
+        if (scene.Rewards is { } r)
+            rewards += scene.PlannedRewards.Count > 0 ? l.Pick($" Autres récompenses : {r[l]}", $" Other rewards: {r[l]}") : l.Pick($" Récompenses prévues : {r[l]}", $" Planned rewards: {r[l]}");
         if (gained is { Count: > 0 })
             rewards += l.Pick($" Déjà reçu dans cette scène, ne le redonne pas : {string.Join(" ; ", gained)}.",
                 $" Already received in this scene, do not grant it again: {string.Join("; ", gained)}.");

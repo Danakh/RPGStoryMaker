@@ -130,7 +130,10 @@ public sealed record AdventureNpcViewDto(string Id, string Name, string Descript
 /// <param name="Npcs">NPCs met there (adventure's or world's).</param>
 public sealed record SceneViewDto(string Id, string Title, string Goal, string Notes, string? PlaceId, string? PlaceName, string? PlaceDescription,
     IReadOnlyList<ContentRefDto> Npcs, IReadOnlyList<CheckViewDto> Checks, IReadOnlyList<string> Clues, IReadOnlyList<EncounterViewDto> Encounters,
-    string? Rewards, IReadOnlyList<ExitViewDto> Exits, IReadOnlyList<ItemViewDto> Items);
+    string? Rewards, IReadOnlyList<ExitViewDto> Exits, IReadOnlyList<ItemViewDto> Items, IReadOnlyList<RewardViewDto>? PlannedRewards = null);
+
+/// <summary>A planned reward of a scene: its objective, what it grants, the item it needs put down there, the fight it avoids.</summary>
+public sealed record RewardViewDto(string Label, string Grants, string? Item, string? Avoids);
 
 /// <param name="Check">The roll in the system's terms ("Intimidation, DC 12").</param>
 /// <param name="Planned">The engine requests the roll itself (planned roll).</param>

@@ -205,9 +205,9 @@ public class AdventureContentTests
         foreach (var scene in adventure.Scenes)
         {
             session.Adventure!.SceneId = scene.Id;
-            var prompt = AdventureActions.Prompt(adventure, session.Adventure, Rules, language);
+            var prompt = AdventureActions.Prompt(adventure, session.Adventure, Rules, language, session.World);
             Assert.DoesNotContain(" | ", prompt); // a LocalizedText printed without choosing a language
-            Assert.Contains(prompt.TrimEnd(), GmPrompts.System(session, Rules, character, engine.Actions, adventure));
+            Assert.Contains(prompt.TrimEnd(), GmPrompts.System(session, Rules, character, [.. engine.Actions.Where(a => !a.PlannedOnly)], adventure));
             Assert.Contains(scene.Notes[language], prompt);
             if (scene.Id == "forest")
                 Assert.Contains(wolf, prompt);
@@ -419,14 +419,16 @@ public class AdventureContentTests
         }
 
         Assert.Equal(0, provider.RemainingResponses);
-        Assert.Empty(session.Log.OfType<GmAnswerRejected>());
+        // Leaving the inn without the investigation's planned reward: asked once, the GM sends its answer back, it is forgone.
+        Assert.Equal([GmAnswerRejected.MissedRewards], Assert.Single(session.Log.OfType<GmAnswerRejected>()).Nets);
+        Assert.Equal("inn", Assert.Single(session.Log.OfType<RewardsForgone>()).Scene);
         Assert.Empty(session.Log.OfType<ActionRejected>());
         Assert.Equal(["inn", "forest", "ruins", "return"], session.Adventure!.Visited);
         Assert.True(session.Adventure.Completed);
         Assert.Equal(3, session.Log.OfType<RollResolved>().Count(r => r.Success == true)); // seed 4: every roll succeeds, as narrated
 
         var pip = (Srd521PlayerCharacter)engine.Character;
-        Assert.Equal(175, pip.Sheet.Experience);
+        Assert.Equal(300, pip.Sheet.Experience); // planned rewards: wolf 50, trail 25, Toby freed 50 + 75 without a fight, Toby back 100
         Assert.Equal(Pip().Purse + Money.Gp(25), pip.Sheet.Purse);
         Assert.Contains(pip.Sheet.StoryItems, i => i.Name == "Calice d'argent");
         Assert.Equal(QuestStatus.Completed, Assert.Single(session.World.Quests).Status);

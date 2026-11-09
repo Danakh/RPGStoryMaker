@@ -20,7 +20,12 @@ public sealed class FakeRules : IGameRules
         new("gain_gold", new("Gagne de l'or.", "Gains gold."), [new("amount", GmSchema.Integer(1, 100), new("montant", "amount"))]),
         new("roll", new("Jet de d20.", "d20 roll."), [new("dc", GmSchema.Integer(1, 30), new("DD", "DC"))]),
         new("focus", new("Le personnage se concentre (+1 à son prochain jet).", "The character focuses (+1 to the next roll)."), [], Declared: true),
+        .. WithXp ? [new GmActionDefinition("gain_xp", new("Gagne des PX.", "Gains XP."),
+            [new("amount", GmSchema.Integer(1, 1000), new("PX", "XP")), new("reason", GmSchema.String(), new("raison", "reason"))], PlannedOnly: true)] : Array.Empty<GmActionDefinition>(),
     ];
+
+    /// <summary>Adds "gain_xp", an action only planned rewards grant during an adventure that has some.</summary>
+    public bool WithXp { get; init; }
 
     public IPlayerCharacter LoadCharacter(JsonElement state) => new FakeCharacter(state.Deserialize<FakeCharacter.State>()!);
 
@@ -47,7 +52,7 @@ public sealed class FakeRules : IGameRules
 
 public sealed class FakeCharacter(FakeCharacter.State state) : IPlayerCharacter
 {
-    public sealed record State(string Name, int Gold, bool Focused = false, IReadOnlyList<string>? Items = null, int Downtimes = 0);
+    public sealed record State(string Name, int Gold, bool Focused = false, IReadOnlyList<string>? Items = null, int Downtimes = 0, int Xp = 0);
 
     public LocalizedText? Downtime()
     {
@@ -98,6 +103,7 @@ public sealed class FakeCharacter(FakeCharacter.State state) : IPlayerCharacter
         "gain_gold" => action.GetInt("amount") is >= 1 ? null : new("montant invalide", "invalid amount"),
         "roll" => action.GetInt("dc") is >= 1 ? null : new("DD invalide", "invalid DC"),
         "focus" => null,
+        "gain_xp" => action.GetInt("amount") is >= 1 ? null : new("PX invalides", "invalid XP"),
         _ => throw new ArgumentException(action.Type),
     };
 
@@ -109,6 +115,11 @@ public sealed class FakeCharacter(FakeCharacter.State state) : IPlayerCharacter
         {
             Current = Current with { Focused = true };
             return new GmActionApplied(new("Concentré", "Focused"));
+        }
+        if (action.Type == "gain_xp")
+        {
+            Current = Current with { Xp = Current.Xp + action.GetInt("amount")!.Value };
+            return new GmActionApplied(new($"+{action.GetInt("amount")} PX", $"+{action.GetInt("amount")} XP"));
         }
         if (action.Type == "roll")
             return new GmRollRequired(new($"d20 DD {action.GetInt("dc")}", $"d20 DC {action.GetInt("dc")}"));

@@ -74,7 +74,7 @@
         { "fr": "Un calice d'argent gravé de feuilles de chêne est en vente à l'étal d'Osric, au marché.", "en": "A silver chalice engraved with oak leaves is for sale at Osric's stall, at the market." },
         { "fr": "Le calice aux feuilles de chêne vient de l'ossuaire du chêne foudroyé, dans le Bois Gris : ses morts ne reposent plus.", "en": "The oak-leaf chalice comes from the ossuary of the lightning-struck oak, in Greywood: its dead no longer rest." }
       ],
-      "rewards": { "fr": "Ysolde peut avancer 15 po pour racheter le calice (give_money) ; elle promet 30 po en tout, à donner seulement à la fin.", "en": "Ysolde can advance 15 GP to buy the chalice back (give_money); she promises 30 GP in all, given only at the end." },
+      "rewards": { "fr": "Ysolde peut avancer 15 po pour racheter le calice (give_money) ; elle promet 30 po en tout, à donner seulement à la fin, moins cette avance.", "en": "Ysolde can advance 15 GP to buy the chalice back (give_money); she promises 30 GP in all, given only at the end, minus that advance." },
       "exits": [
         { "scene": "market", "when": { "fr": "Le personnage se rend au marché, chez Osric.", "en": "The character goes to the market, to Osric's stall." } }
       ]
@@ -115,7 +115,10 @@
         { "id": "oak-leaf-chalice", "name": { "fr": "Calice aux feuilles de chêne", "en": "Oak-Leaf Chalice" }, "spot": { "fr": "dans sa vitrine", "en": "in his shop window" }, "holder": "osric" },
         { "id": "silver-censer", "name": { "fr": "Encensoir d'argent", "en": "Silver Censer" }, "spot": { "fr": "sous le comptoir d'Osric", "en": "under Osric's counter" }, "hidden": true, "holder": "osric" }
       ],
-      "rewards": { "fr": "Calice obtenu d'Osric : payé 20 po (take_money) sauf réussite d'un jet ; 25 PX (award_xp). Encensoir rapporté au temple : 25 PX (award_xp) à la fin.", "en": "Chalice obtained from Osric: paid 20 GP (take_money) unless a roll succeeds; 25 XP (award_xp). Censer brought back to the temple: 25 XP (award_xp) at the end." },
+      "plannedRewards": [
+        { "label": { "fr": "Calice obtenu d'Osric", "en": "Chalice obtained from Osric" }, "grants": [{ "type": "award_xp", "amount": 25 }] }
+      ],
+      "rewards": { "fr": "Le calice se paie 20 po (take_money) sauf réussite d'un jet. L'encensoir rapporté au temple est récompensé à la fin.", "en": "The chalice costs 20 GP (take_money) unless a roll succeeds. The censer brought back to the temple is rewarded at the end." },
       "exits": [
         { "scene": "lake-road", "when": { "fr": "Le personnage part sur la route du lac pour rattraper Pell.", "en": "The character sets off along the lake road to catch up with Pell." } },
         { "scene": "greywood", "when": { "fr": "Le personnage sait déjà où campent les pilleurs et part directement pour le Bois Gris.", "en": "The character already knows where the looters camp and heads straight for Greywood." } }
@@ -157,7 +160,11 @@
       "items": [
         { "id": "rope", "name": { "fr": "Corde", "en": "Rope" }, "spot": { "fr": "dans le bât de sa mule", "en": "in his mule's pack" }, "holder": "pell" }
       ],
-      "rewards": { "fr": "Pell, reconnaissant, donne 5 po (give_money) et la corde qu'il porte. Bandits écartés sans combat : 100 PX (award_xp). Un combat gagné donne déjà ses PX. Pell sauvé : 50 PX (award_xp), même après un combat.", "en": "Grateful, Pell gives 5 GP (give_money) and the rope he carries. Bandits driven off without a fight: 100 XP (award_xp). A won fight already grants its XP. Pell saved: 50 XP (award_xp), even after a fight." },
+      "plannedRewards": [
+        { "label": { "fr": "Bandits écartés sans combat", "en": "Bandits driven off without a fight" }, "grants": [{ "type": "award_xp", "amount": 100 }], "avoids": "Combat contre les bandits de la route" },
+        { "label": { "fr": "Pell sauvé", "en": "Pell saved" }, "grants": [{ "type": "award_xp", "amount": 50 }, { "type": "give_money", "amount": 5, "currency": "gp" }] }
+      ],
+      "rewards": { "fr": "Pell, reconnaissant, donne aussi la corde qu'il porte.", "en": "Grateful, Pell also gives the rope he carries." },
       "exits": [
         { "scene": "greywood", "when": { "fr": "Le personnage quitte la route pour le Bois Gris.", "en": "The character leaves the road for Greywood." } }
       ]
@@ -201,7 +208,11 @@
         { "id": "offering-bowl", "name": { "fr": "Coupe d'offrandes", "en": "Offering Bowl" }, "spot": { "fr": "dans la tente de Varek", "en": "in Varek's tent" } },
         { "id": "shrine-map", "name": { "fr": "Carte des sanctuaires du val", "en": "Map of the Vale's Shrines" }, "spot": { "fr": "dans la tente de Varek", "en": "in Varek's tent" } }
       ],
-      "rewards": { "fr": "Dans la tente : 12 po (give_money), la coupe d'offrandes et la carte. Pilleurs chassés ou Varek rendu sans combat : 125 PX (award_xp). Un combat gagné donne déjà ses PX. Camp des pilleurs démantelé (Varek vaincu, rendu ou en fuite) : 50 PX (award_xp), même après un combat.", "en": "In the tent: 12 GP (give_money), the offering bowl and the map. Looters driven off or Varek surrendering without a fight: 125 XP (award_xp). A won fight already grants its XP. Looters' camp broken up (Varek defeated, surrendered or fled): 50 XP (award_xp), even after a fight." },
+      "plannedRewards": [
+        { "label": { "fr": "Pilleurs chassés ou Varek rendu sans combat", "en": "Looters driven off or Varek surrendering without a fight" }, "grants": [{ "type": "award_xp", "amount": 125 }], "avoids": "Combat contre Varek et ses hommes" },
+        { "label": { "fr": "Camp des pilleurs démantelé : Varek vaincu, rendu ou en fuite", "en": "Looters' camp broken up: Varek defeated, surrendered or fled" }, "grants": [{ "type": "award_xp", "amount": 50 }] }
+      ],
+      "rewards": { "fr": "Dans la tente : 12 po (give_money), la coupe d'offrandes et la carte.", "en": "In the tent: 12 GP (give_money), the offering bowl and the map." },
       "exits": [
         { "scene": "ossuary", "when": { "fr": "Le personnage descend par la trappe dans l'ossuaire.", "en": "The character goes down through the trapdoor into the ossuary." } },
         { "scene": "return", "when": { "fr": "Le personnage repart vers Brumelac sans descendre dans l'ossuaire.", "en": "The character heads back to Mistmere without going down into the ossuary." } }
@@ -241,10 +252,10 @@
           "foes": [ { "creature": "zombie", "count": 2, "distance": "near" }, { "creature": "skeleton", "count": 1, "distance": "near" } ]
         }
       ],
-      "rewards": {
-        "fr": "Calice replacé sur l'autel, les morts apaisés : 100 PX (award_xp) et take_item du calice. Morts évités ou repoussés sans combat : 150 PX (award_xp).",
-        "en": "Chalice back on the altar, the dead laid to rest: 100 XP (award_xp) and take_item of the chalice. Dead avoided or turned back without a fight: 150 XP (award_xp)."
-      },
+      "plannedRewards": [
+        { "label": { "fr": "Calice replacé sur l'autel, les morts apaisés", "en": "Chalice back on the altar, the dead laid to rest" }, "grants": [{ "type": "award_xp", "amount": 100 }], "item": "oak-leaf-chalice" },
+        { "label": { "fr": "Morts évités ou repoussés sans combat", "en": "Dead avoided or turned back without a fight" }, "grants": [{ "type": "award_xp", "amount": 150 }], "avoids": "Combat contre les morts de l'ossuaire" }
+      ],
       "exits": [
         { "scene": "return", "when": { "fr": "Le personnage remonte de l'ossuaire et repart vers Brumelac.", "en": "The character climbs out of the ossuary and heads back to Mistmere." } }
       ]
@@ -262,10 +273,13 @@
       "items": [
         { "id": "healers-kit", "name": { "fr": "Trousse de soins", "en": "Healer’s Kit" }, "holder": "sister-ysolde" }
       ],
-      "rewards": {
-        "fr": "Calice replacé : 30 po moins l'avance (give_money), la trousse de soins que porte Ysolde, quête « Les calices de Mélisse » accomplie (update_quest) et 150 PX (award_xp). Varek livré vivant : 10 po (give_money). Encensoir ou coupe d'offrandes rapportés : 25 PX (award_xp) chacun.",
-        "en": "Chalice back in place: 30 GP minus the advance (give_money), the Healer’s Kit Ysolde carries, quest \"Melissa's Chalices\" completed (update_quest) and 150 XP (award_xp). Varek handed over alive: 10 GP (give_money). Censer or offering bowl brought back: 25 XP (award_xp) each."
-      }
+      "plannedRewards": [
+        { "label": { "fr": "Calices de Mélisse rendus à leur place", "en": "Melissa's chalices back in place" }, "grants": [{ "type": "award_xp", "amount": 150 }] },
+        { "label": { "fr": "Varek livré vivant", "en": "Varek handed over alive" }, "grants": [{ "type": "give_money", "amount": 10, "currency": "gp" }] },
+        { "label": { "fr": "Encensoir rapporté au temple", "en": "Censer brought back to the temple" }, "grants": [{ "type": "award_xp", "amount": 25 }] },
+        { "label": { "fr": "Coupe d'offrandes rapportée au temple", "en": "Offering bowl brought back to the temple" }, "grants": [{ "type": "award_xp", "amount": 25 }] }
+      ],
+      "rewards": { "fr": "Calice replacé : 30 po moins l'avance déjà versée (give_money), la trousse de soins que porte Ysolde, quête « Les calices de Mélisse » accomplie (update_quest).", "en": "Chalice back in place: 30 GP minus the advance already paid (give_money), the Healer's Kit Ysolde carries, quest \"Melissa's Chalices\" completed (update_quest)." }
     }
   ]
 }

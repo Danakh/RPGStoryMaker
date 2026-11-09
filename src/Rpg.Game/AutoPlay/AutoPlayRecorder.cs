@@ -172,6 +172,9 @@ public sealed class AutoPlayRecorder(AutoPlayReport report, int maxCorrections =
             case ItemsFound found:
                 Event(AutoPlayEventKind.Found, OneLine(found.Note[l]));
                 break;
+            case RewardsForgone forgone:
+                Event(AutoPlayEventKind.RewardsForgone, string.Join(" ; ", forgone.Labels.Select(label => label[l])));
+                break;
             case StoryCondensed condensed:
                 Event(AutoPlayEventKind.Condensed, condensed.Chapters
                     ? l.Pick($"chapitres {condensed.First}–{condensed.Last}", $"chapters {condensed.First}–{condensed.Last}")

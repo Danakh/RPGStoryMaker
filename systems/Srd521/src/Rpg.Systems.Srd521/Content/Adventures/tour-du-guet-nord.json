@@ -142,10 +142,10 @@
       "items": [
         { "id": "scrawled-map", "name": { "fr": "Carte griffonnée", "en": "Scrawled Map" }, "spot": { "fr": "dans le bât de la mule", "en": "in the mule's pack" }, "hidden": true }
       ],
-      "rewards": {
-        "fr": "Avance de 30 po de la bourse de Pell si le personnage promet de le ramener. Mission acceptée : 200 PX (award_xp).",
-        "en": "An advance of 30 GP from Pell's purse if the character promises to bring him back. Mission accepted: 200 XP (award_xp)."
-      },
+      "plannedRewards": [
+        { "label": { "fr": "Mission acceptée", "en": "Mission accepted" }, "grants": [{ "type": "award_xp", "amount": 200 }] }
+      ],
+      "rewards": { "fr": "Avance de 30 po de la bourse de Pell si le personnage promet de le ramener.", "en": "An advance of 30 GP from Pell's purse if the character promises to bring him back." },
       "exits": [
         {
           "scene": "collines-nord",
@@ -259,10 +259,10 @@
           }
         }
       ],
-      "rewards": {
-        "fr": "Patrouille évitée ou apaisée sans combat : 450 PX (award_xp). Un combat gagné donne déjà ses PX. Piste de Pell retrouvée (patrouille interrogée ou traces suivies jusqu'à la tour) : 150 PX (award_xp).",
-        "en": "Patrol avoided or calmed without a fight: 450 XP (award_xp). A fight won already gives its XP. Pell's trail found (patrol questioned or tracks followed to the tower): 150 XP (award_xp)."
-      },
+      "plannedRewards": [
+        { "label": { "fr": "Patrouille évitée ou apaisée sans combat", "en": "Patrol avoided or calmed without a fight" }, "grants": [{ "type": "award_xp", "amount": 450 }], "avoids": "Patrouille de mercenaires" },
+        { "label": { "fr": "Piste de Pell retrouvée : patrouille interrogée ou traces suivies jusqu'à la tour", "en": "Pell's trail found: patrol questioned or tracks followed to the tower" }, "grants": [{ "type": "award_xp", "amount": 150 }] }
+      ],
       "exits": [
         {
           "scene": "pied-tour",
@@ -359,10 +359,10 @@
       "items": [
         { "id": "snik-horn", "name": { "fr": "Cor en corne", "en": "Horn" }, "holder": "snik" }
       ],
-      "rewards": {
-        "fr": "Porte passée sans combat (ogre trompé, soudoyé ou contourné) : 450 PX (award_xp). Un combat gagné donne déjà ses PX. Entrée dans la tour : 150 PX (award_xp).",
-        "en": "Gate passed without a fight (ogre fooled, bribed or avoided): 450 XP (award_xp). A fight won already gives its XP. Way into the tower: 150 XP (award_xp)."
-      },
+      "plannedRewards": [
+        { "label": { "fr": "Porte passée sans combat : ogre trompé, soudoyé ou contourné", "en": "Gate passed without a fight: ogre fooled, bribed or avoided" }, "grants": [{ "type": "award_xp", "amount": 450 }], "avoids": "Garde de la porte" },
+        { "label": { "fr": "Entrée dans la tour", "en": "Way into the tower" }, "grants": [{ "type": "award_xp", "amount": 150 }] }
+      ],
       "exits": [
         {
           "scene": "negociation",
@@ -511,10 +511,11 @@
           }
         }
       ],
-      "rewards": {
-        "fr": "Pell libéré : 600 PX (award_xp), même après un combat ; par la seule parole, 400 PX de plus. Une promesse tenue peut apaiser les gobelins.",
-        "en": "Pell freed: 600 XP (award_xp), even after a fight; by talking alone, 400 more XP. A promise kept can appease the goblins."
-      },
+      "plannedRewards": [
+        { "label": { "fr": "Pell libéré", "en": "Pell freed" }, "grants": [{ "type": "award_xp", "amount": 600 }] },
+        { "label": { "fr": "Pell libéré par la seule parole", "en": "Pell freed by talking alone" }, "grants": [{ "type": "award_xp", "amount": 400 }], "avoids": "Rupture du marché" }
+      ],
+      "rewards": { "fr": "Une promesse tenue peut apaiser les gobelins.", "en": "A promise kept can appease the goblins." },
       "exits": [
         {
           "scene": "retour-pell",
@@ -655,10 +656,10 @@
       "items": [
         { "id": "cage-key", "name": { "fr": "Clé de la cage", "en": "Cage Key" }, "spot": { "fr": "à la ceinture d'un des gardes gobelins", "en": "on the belt of one of the goblin guards" } }
       ],
-      "rewards": {
-        "fr": "Pell libéré : 600 PX (award_xp), même après un combat ; sans alerte, 400 PX de plus.",
-        "en": "Pell freed: 600 XP (award_xp), even after a fight; without an alarm, 400 more XP."
-      },
+      "plannedRewards": [
+        { "label": { "fr": "Pell libéré", "en": "Pell freed" }, "grants": [{ "type": "award_xp", "amount": 600 }] },
+        { "label": { "fr": "Pell libéré sans alerte", "en": "Pell freed without an alarm" }, "grants": [{ "type": "award_xp", "amount": 400 }], "avoids": "Alerte à la cave" }
+      ],
       "exits": [
         {
           "scene": "retour-pell",
@@ -760,10 +761,10 @@
       "items": [
         { "id": "pell-ledger", "name": { "fr": "Registre de ventes de Pell", "en": "Pell's Sales Ledger" }, "spot": { "fr": "dans le désordre de la salle", "en": "in the mess of the hall" }, "hidden": true }
       ],
-      "rewards": {
-        "fr": "Gobelins vaincus ou en fuite : PX du combat. Pell libéré : 600 PX (award_xp). Bourse de Pell et butin gobelin : environ 120 po.",
-        "en": "Goblins defeated or routed: the fight's XP. Pell freed: 600 XP (award_xp). Pell's purse and the goblin loot: about 120 GP."
-      },
+      "plannedRewards": [
+        { "label": { "fr": "Pell libéré", "en": "Pell freed" }, "grants": [{ "type": "award_xp", "amount": 600 }] }
+      ],
+      "rewards": { "fr": "Bourse de Pell et butin gobelin : environ 120 po (give_money).", "en": "Pell's purse and the goblin loot: about 120 GP (give_money)." },
       "exits": [
         {
           "scene": "retour-pell",
@@ -805,10 +806,10 @@
       "items": [
         { "id": "archivist-letter", "name": { "fr": "Lettre de l'Archiviste", "en": "The Archivist's Letter" }, "spot": { "fr": "dans un double fond de son sac", "en": "in a false bottom of his bag" }, "holder": "pell" }
       ],
-      "rewards": {
-        "fr": "Quête « Faire revenir Pell » accomplie : 1 300 PX (award_xp) et 40 po de la reconnaissance de Pell. La lettre de l'Archiviste.",
-        "en": "Quest \"Bring Pell back\" completed: 1,300 XP (award_xp) and 40 GP from a grateful Pell. The Archivist's letter."
-      },
+      "plannedRewards": [
+        { "label": { "fr": "Quête « Faire revenir Pell » accomplie", "en": "Quest \"Bring Pell back\" completed" }, "grants": [{ "type": "award_xp", "amount": 1300 }, { "type": "give_money", "amount": 40, "currency": "gp" }] }
+      ],
+      "rewards": { "fr": "La lettre de l'Archiviste.", "en": "The Archivist's letter." },
       "exits": []
     }
   ]

@@ -243,6 +243,8 @@ public sealed class GameApiTests : IDisposable
 
         _models.Answers.Enqueue("""{ "narration": "La pluie tombe sur le Saule Penché.", "actions": [] }""");
         _models.Answers.Enqueue("""{ "narration": "Vous partez vers la colline.", "actions": [], "scene": "Le sentier des Ronces" }""");
+        // The inn's planned reward is not earned: the engine asks once, the GM sends its answer back (forgone).
+        _models.Answers.Enqueue("""{ "narration": "Vous partez vers la colline.", "actions": [], "scene": "Le sentier des Ronces" }""");
         _models.Answers.Enqueue("Résumé.");
         _models.Answers.Enqueue("""{ "narration": "Des ronces partout.", "actions": [] }""");
         await Read<GameTurnResponse>(await _client.PostAsync($"{Games}/{created.Id}/start", null));

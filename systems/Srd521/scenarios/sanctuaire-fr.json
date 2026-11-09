@@ -21,7 +21,13 @@
         { "type": "create_npc", "name": "Berthe Moulard", "description": "La meunière, folle d'inquiétude pour son fils Tobie.", "attitude": "amical" }
       ]
     },
-    // Le joueur part : passage à la scène 2.
+    // Le joueur part : passage à la scène 2. La récompense prévue « Enquête menée » n'est pas méritée : le moteur la signale
+    // une fois, le MJ renvoie sa réponse telle quelle (elle est perdue).
+    {
+      "narration": "Berthe vous serre les mains, vous promet vingt-cinq pièces d'or et vous indique le sentier qui monte vers le nord. Vous quittez le hameau alors que le jour décline.",
+      "actions": [],
+      "scene": "Le sentier des Ronces"
+    },
     {
       "narration": "Berthe vous serre les mains, vous promet vingt-cinq pièces d'or et vous indique le sentier qui monte vers le nord. Vous quittez le hameau alors que le jour décline.",
       "actions": [],
@@ -46,9 +52,8 @@
     },
     {
       "narration": "Le loup saisit la viande au vol et disparaît dans les fourrés. Le sentier est libre ; au sommet de la colline, une lueur de feu de camp danse entre des murs en ruine.",
-      "actions": [
-        { "type": "award_xp", "amount": 50, "reason": "loup écarté sans combat" }
-      ],
+      "actions": [],
+      "rewards": ["Loup écarté sans combat", "Piste de Tobie retrouvée : piste suivie ou fronde trouvée"],
       "scene": "Les ruines du sanctuaire"
     },
     "Sur le sentier des Ronces, Pip trouva la fronde de Tobie puis écarta un loup affamé en lui lançant de la nourriture, avant d'atteindre le sommet de la colline.",
@@ -68,9 +73,9 @@
       "narration": "« Hommes-os, là-dessous… toi les tuer, toi prendre petit humain. » Grisk tranche les liens de Tobie et vous lance le calice comme s'il lui brûlait les doigts.",
       "actions": [
         { "type": "update_npc", "name": "Grisk", "attitude": "indifférent", "note": "A échangé Tobie et le calice contre la promesse de nettoyer la crypte." },
-        { "type": "give_item", "item": "Calice d'argent", "quantity": 1 },
-        { "type": "award_xp", "amount": 75, "reason": "Tobie libéré sans combat" }
-      ]
+        { "type": "give_item", "item": "Calice d'argent", "quantity": 1 }
+      ],
+      "rewards": ["Tobie libéré", "Tobie libéré sans combat"]
     },
     {
       "narration": "Grisk vous regarde partir en grommelant. Tobie, encore tremblant, vous suit sur le sentier qui redescend vers les lumières du hameau.",
@@ -83,10 +88,9 @@
       "actions": [
         { "type": "change_location", "location": "Auberge du Saule Penché", "description": "" },
         { "type": "npc_follow", "name": "Tobie", "party": "quitte le personnage" },
-        { "type": "give_money", "amount": 25, "currency": "po" },
-        { "type": "update_quest", "title": "Retrouver Tobie", "status": "accomplie", "note": "Tobie est rentré chez sa mère." },
-        { "type": "award_xp", "amount": 50, "reason": "Tobie ramené au hameau" }
-      ]
+        { "type": "update_quest", "title": "Retrouver Tobie", "status": "accomplie", "note": "Tobie est rentré chez sa mère." }
+      ],
+      "rewards": ["Tobie ramené au hameau"]
     },
     {
       "narration": "La vieille Wenna fixe la colline par la fenêtre de son œil unique. « Le gamin est rentré, c'est bien. Mais tant que ce calice n'est pas à sa place, les morts ne dormiront pas. » Cette nuit-là, au loin, une cloche sonne toute seule dans les ruines…",

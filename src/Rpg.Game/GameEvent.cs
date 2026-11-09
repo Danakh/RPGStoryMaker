@@ -29,6 +29,7 @@ namespace Rpg.Game;
 [JsonDerivedType(typeof(ChoicesMade), "choicesMade")]
 [JsonDerivedType(typeof(CharacterCommanded), "characterCommanded")]
 [JsonDerivedType(typeof(ItemsFound), "itemsFound")]
+[JsonDerivedType(typeof(RewardsForgone), "rewardsForgone")]
 public abstract record GameEvent
 {
     /// <summary>Number of player inputs so far (0 for the opening).</summary>
@@ -51,6 +52,8 @@ public sealed record GmAnswerRejected(int Attempt, IReadOnlyList<string> Errors,
     public const string MissedSceneChange = "missedSceneChange";
     /// <summary>A reward already applied in the adventure, granted again (one per such action).</summary>
     public const string RepeatedReward = "repeatedReward";
+    /// <summary>A departure from an adventure scene leaving planned rewards neither given nor lost (<see cref="Adventures.AdventureReward"/>).</summary>
+    public const string MissedRewards = "missedRewards";
 
     /// <summary>Which engine checks caused the rejection, among the constants above (for reports); empty for other errors.</summary>
     public IReadOnlyList<string> Nets { get; init; } = [];
@@ -63,6 +66,9 @@ public sealed record ActionApplied(string Type, LocalizedText Note) : GameEvent
 }
 
 public sealed record ActionRejected(string Type, LocalizedText Reason) : GameEvent;
+
+/// <summary>Planned rewards of an adventure scene the character left without them (<see cref="Adventures.AdventureReward"/>).</summary>
+public sealed record RewardsForgone(string Scene, IReadOnlyList<LocalizedText> Labels) : GameEvent;
 
 public sealed record RollRequested(string Type, LocalizedText Description) : GameEvent;
 

@@ -16,9 +16,11 @@ namespace Rpg.Game.GameMaster;
 /// <param name="Suggestions">Short actions the player could take next, offered as shortcuts (null when absent).</param>
 /// <param name="Roll">Whether the answer asks for dice or starts a fight (one of <see cref="RollChoices"/>), decided before the
 /// narration so that the engine knows a roll is coming before the narration is generated (null when absent).</param>
+/// <param name="Rewards">During a written adventure: the planned rewards of the scene the character earned in this answer (their
+/// labels, see <see cref="Adventures.AdventureReward"/>); null when absent.</param>
 public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Actions, string? Scene = null, string? Check = null, string? Fight = null,
     IReadOnlyDictionary<string, string>? Decisions = null, IReadOnlyList<string>? Intents = null, IReadOnlyList<string>? Remaining = null,
-    IReadOnlyList<string>? Suggestions = null, string? Roll = null)
+    IReadOnlyList<string>? Suggestions = null, string? Roll = null, IReadOnlyList<string>? Rewards = null)
 {
     /// <summary>
     /// Values of the "roll" field: none (the same label as a planned check's "none"), a dice roll, a fight. Generic on
@@ -36,7 +38,7 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
 
     /// <summary>Properties of the answer handled by the engine itself: a system's decision field cannot use these names.</summary>
     public static IReadOnlySet<string> ReservedNames { get; } = new HashSet<string>(StringComparer.Ordinal)
-        { "intents", "scene", "check", "fight", "roll", "narration", "actions", "remaining", "suggestions" };
+        { "intents", "scene", "check", "fight", "roll", "narration", "actions", "rewards", "remaining", "suggestions" };
 
     /// <summary>The value of the decision field <paramref name="name"/>, or null.</summary>
     public string? Decision(string name) => Decisions is not null && Decisions.TryGetValue(name, out var value) ? value : null;
@@ -60,6 +62,8 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
             root["roll"] = Roll;
         root["narration"] = Narration;
         root["actions"] = actions;
+        if (Rewards is not null)
+            root["rewards"] = new JsonArray(Rewards.Select(i => (JsonNode)JsonValue.Create(i)!).ToArray());
         if (Remaining is not null)
             root["remaining"] = new JsonArray(Remaining.Select(i => (JsonNode)JsonValue.Create(i)!).ToArray());
         if (Suggestions is not null)
@@ -143,7 +147,7 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
             .Where(p => !ReservedNames.Contains(p.Name) && p.Value.ValueKind == JsonValueKind.String)
             .ToDictionary(p => p.Name, p => p.Value.GetString()!, StringComparer.Ordinal);
         response = new GmResponse(narration.GetString()!.Trim(), actions, scene, check, fight, decisions.Count > 0 ? decisions : null,
-            Strings(root, "intents"), Strings(root, "remaining"), Strings(root, "suggestions"), roll);
+            Strings(root, "intents"), Strings(root, "remaining"), Strings(root, "suggestions"), roll, Strings(root, "rewards"));
         error = "";
         return true;
     }
@@ -231,10 +235,13 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
     /// what it has just narrated; placed first, it copied the value of its previous answers).</param>
     /// <param name="suggestions">Require a "suggestions" property after "remaining": up to <see cref="MaxSuggestions"/> short
     /// actions the player could take next (costs tokens: optional).</param>
+    /// <param name="rewards">During a written adventure scene with planned rewards still to give: their labels, as a required
+    /// "rewards" array after the actions (the rewards earned in this answer; usually empty).</param>
     /// <param name="rolls">The values of a required "roll" property just before the narration (<see cref="RollChoices"/>):
     /// whether the answer asks for dice or starts a fight, decided before narrating.</param>
     public static LlmJsonSchema Schema(IEnumerable<GmActionDefinition> actions, IReadOnlyList<string>? scenes = null, IReadOnlyList<string>? checks = null,
-        IReadOnlyList<string>? fights = null, IReadOnlyList<GmDecision>? decisions = null, bool suggestions = false, IReadOnlyList<string>? rolls = null)
+        IReadOnlyList<string>? fights = null, IReadOnlyList<GmDecision>? decisions = null, bool suggestions = false, IReadOnlyList<string>? rolls = null,
+        IReadOnlyList<string>? rewards = null)
     {
         var variants = Variants(actions);
 
@@ -268,6 +275,11 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
         answerProperties["actions"] = new JsonObject { ["type"] = "array", ["items"] = new JsonObject { ["anyOf"] = variants } };
         requiredProperties.Add("narration");
         requiredProperties.Add("actions");
+        if (rewards is { Count: > 0 })
+        {
+            answerProperties["rewards"] = new JsonObject { ["type"] = "array", ["items"] = GmSchema.Enum(rewards), ["maxItems"] = rewards.Count };
+            requiredProperties.Add("rewards");
+        }
         answerProperties["remaining"] = StringArray(6);
         requiredProperties.Add("remaining");
         if (suggestions)

@@ -106,7 +106,9 @@ public static class ContentViews
             [.. scene.Encounters.Select(e => new EncounterViewDto(e.Label[l], e.Description[l], [.. e.Foes.Select(f => Foe(adventure, f, rules, l))]))],
             scene.Rewards?[l],
             [.. scene.Exits.Select(e => new ExitViewDto(new ContentRefDto(e.Scene, adventure.FindScene(e.Scene)?.Title[l]), e.When[l]))],
-            [.. scene.Items.Select(i => Item(i, scene.Checks, id => adventure.FindNpc(id)?.Name[l], l))]);
+            [.. scene.Items.Select(i => Item(i, scene.Checks, id => adventure.FindNpc(id)?.Name[l], l))],
+            [.. scene.PlannedRewards.Select(r => new RewardViewDto(r.Label[l], AdventureActions.DescribeGrants(r),
+                r.Item is { } item ? adventure.FindItem(item)?.Name[l] ?? item : null, r.Avoids))]);
 
     private static string Foe(Adventure adventure, AdventureFoe foe, IGameRules rules, Language l)
     {

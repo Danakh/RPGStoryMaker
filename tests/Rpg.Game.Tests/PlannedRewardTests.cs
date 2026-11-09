@@ -1,0 +1,213 @@
+using System.Text.Json;
+using Rpg.AI;
+using Rpg.Game.Adventures;
+using Rpg.Game.GameMaster;
+using Rpg.Game.Rules;
+using Rpg.Localization;
+
+namespace Rpg.Game.Tests;
+
+/// <summary>Planned rewards of adventure scenes (<see cref="AdventureReward"/>): named by the GM, granted once by the engine.</summary>
+public class PlannedRewardTests
+{
+    private const string Json = """
+        // Two scenes: the camp (a wolf, three planned rewards) → the end (final, its reward and the idol's description).
+        {
+          "id": "reward-adventure",
+          "title": { "fr": "L'idole", "en": "The idol" },
+          "summary": { "fr": "Une idole.", "en": "An idol." },
+          "hook": { "fr": "Rapporter l'idole.", "en": "Bring the idol back." },
+          "background": { "fr": "L'idole protège le camp.", "en": "The idol protects the camp." },
+          "scenes": [
+            { "id": "camp", "title": { "fr": "Le camp", "en": "The camp" }, "goal": { "fr": "Passer le loup.", "en": "Get past the wolf." },
+              "notes": { "fr": "Un loup garde l'autel.", "en": "A wolf guards the altar." },
+              "location": { "name": { "fr": "Camp", "en": "Camp" }, "description": { "fr": "Un camp.", "en": "A camp." } },
+              "encounters": [ { "name": { "fr": "Le loup", "en": "The wolf" }, "description": { "fr": "Le loup.", "en": "The wolf." }, "foes": [ { "creature": "wolf" } ] } ],
+              "plannedRewards": [
+                { "label": { "fr": "Loup évité", "en": "Wolf avoided" }, "grants": [{ "type": "gain_xp", "amount": 50 }], "avoids": "Le loup" },
+                { "label": { "fr": "Idole posée sur l'autel", "en": "Idol put on the altar" }, "grants": [{ "type": "gain_xp", "amount": 100 }], "item": "idol" },
+                { "label": { "fr": "Piste trouvée", "en": "Trail found" }, "grants": [{ "type": "gain_gold", "amount": 5 }] }
+              ],
+              "exits": [ { "scene": "end", "when": { "fr": "Il repart.", "en": "They leave." } } ] },
+            { "id": "end", "title": { "fr": "La fin", "en": "The end" }, "goal": { "fr": "Rentrer.", "en": "Go home." },
+              "notes": { "fr": "Le village fête le héros.", "en": "The village celebrates." },
+              "items": [ { "id": "idol", "name": { "fr": "Idole de jade", "en": "Jade Idol" }, "hidden": true, "spot": { "fr": "sous la table", "en": "under the table" } } ],
+              "plannedRewards": [
+                { "label": { "fr": "Retour au village", "en": "Back at the village" }, "grants": [{ "type": "gain_gold", "amount": 30 }, { "type": "gain_xp", "amount": 40 }] }
+              ],
+              "rewards": { "fr": "Le maire offre un repas.", "en": "The mayor offers a meal." } }
+          ]
+        }
+        """;
+
+    private static readonly Adventure Sample = Adventure.Parse(Json);
+    private static readonly FakeRules Rules = new() { Adventures = [Sample], WithXp = true };
+
+    private static GameSession NewSession(IReadOnlyList<string>? items = null) =>
+        GameSession.Create("test", "Test", Rules, Rules.LoadCharacter(JsonSerializer.SerializeToElement(new FakeCharacter.State("Ana", 0, Items: items))),
+            Language.French, seed: 7, adventure: Sample);
+
+    private static string Gm(string scene, string narration, string[]? rewards = null, params object[] actions) =>
+        JsonSerializer.Serialize(new { scene, narration, actions, rewards = rewards ?? [] });
+
+    private static FakeCharacter.State Ana(GameEngine engine) => ((FakeCharacter)engine.Character).Current;
+
+    private static string SchemaOf(LlmRequest request) => request.JsonSchema!.Schema.GetRawText();
+
+    [Fact]
+    public void Sample_IsValid() => Assert.Empty(Sample.Validate(Rules));
+
+    [Fact]
+    public void Validation_ChecksGrantsItemsAndFights()
+    {
+        var broken = Adventure.Parse(Json
+            .Replace("\"avoids\": \"Le loup\"", "\"avoids\": \"Le dragon\"")
+            .Replace("\"item\": \"idol\"", "\"item\": \"crown\"")
+            .Replace("{ \"type\": \"gain_gold\", \"amount\": 5 }", "{ \"type\": \"record_fact\", \"fact\": \"x\" }")
+            .Replace("\"Retour au village\"", "\"Loup évité\""));
+
+        var errors = broken.Validate(Rules);
+
+        Assert.Contains(errors, e => e.Contains("avoids \"Le dragon\", which is not a planned fight"));
+        Assert.Contains(errors, e => e.Contains("needs the unknown item \"crown\""));
+        Assert.Contains(errors, e => e.Contains("grants \"record_fact\", which is not an action of the rule system"));
+        Assert.DoesNotContain(errors, e => e.Contains("two planned rewards")); // same label in another scene: allowed
+    }
+
+    [Fact]
+    public async Task ANamedReward_IsGrantedOnce_AndLeavesTheChoices()
+    {
+        var provider = new ScriptedProvider([
+            Gm("Le camp", "Un loup garde l'autel."),
+            Gm("Le camp", "Vous trouvez la piste.", ["Piste trouvée"]),
+            Gm("Le camp", "Encore la piste.", ["Piste trouvée"]),
+            Gm("Le camp", "Le loup grogne."),
+        ]);
+        var engine = new GameEngine(NewSession(), Rules, provider);
+        await engine.StartAsync();
+        Assert.Contains("\"rewards\"", SchemaOf(provider.Requests[0]));
+
+        await engine.PlayAsync("Je cherche des traces.");
+        Assert.Equal(5, Ana(engine).Gold);
+        Assert.Contains(AdventureProgress.RewardKey("camp", 2), engine.Session.Adventure!.Used);
+        Assert.Contains(engine.Session.Log.OfType<ActionApplied>(), a => a.Type == "gain_gold" && a.Action?.GetText("reason") == null);
+
+        await engine.PlayAsync("Je cherche encore.");
+        Assert.Equal(5, Ana(engine).Gold);
+        Assert.Contains("« Piste trouvée » n'est pas une récompense prévue encore à donner", provider.Requests[^1].Messages[^1].Content);
+        Assert.DoesNotContain("Piste trouvée", SchemaOf(provider.Requests[^1]));
+        Assert.Equal(["Loup évité", "Idole posée sur l'autel"], AdventureActions.RewardChoices(Sample, engine.Session.Adventure!, Language.French));
+    }
+
+    [Fact]
+    public void AReward_AvoidingAFight_IsLostOnceTheFightStarted()
+    {
+        var progress = AdventureProgress.Start(Sample);
+        Assert.Contains("Loup évité", AdventureActions.RewardChoices(Sample, progress, Language.French)!);
+
+        progress.Used.Add(AdventureProgress.FightKey("camp", 0));
+
+        Assert.DoesNotContain("Loup évité", AdventureActions.RewardChoices(Sample, progress, Language.French)!);
+        Assert.Contains("« Loup évité » (sans le combat « Le loup ») → gain_xp 50 — perdue (le combat a eu lieu)",
+            AdventureActions.Prompt(Sample, progress, Rules, Language.French, NewSession().World));
+    }
+
+    [Fact]
+    public async Task AnItemReward_NeedsTheItemPutDownHere()
+    {
+        var provider = new ScriptedProvider([
+            Gm("Le camp", "Un loup garde l'autel.", null, new { type = "change_location", location = "Camp", description = "Un camp." }),
+            Gm("Le camp", "Vous posez l'idole.", ["Idole posée sur l'autel"]),
+            Gm("Le camp", "Vous posez l'idole sur l'autel.", ["Idole posée sur l'autel"],
+                new { type = "leave_item", item = "Idole de jade", quantity = 1, where = "sur l'autel" }),
+        ]);
+        var engine = new GameEngine(NewSession(items: ["Idole de jade"]), Rules, provider);
+        await engine.StartAsync();
+
+        await engine.PlayAsync("Je pose l'idole sur l'autel.");
+
+        Assert.Contains("demande que « Idole de jade » soit posé ici", provider.Requests[^1].Messages[^1].Content);
+        Assert.Equal(100, Ana(engine).Xp);
+        Assert.Equal("Idole de jade", Assert.Single(engine.Session.World.CurrentLocation!.Items).Name);
+    }
+
+    [Fact]
+    public async Task LeavingWithRewardsLeft_AsksOnce_ThenTheyAreForgone()
+    {
+        var provider = new ScriptedProvider([
+            Gm("Le camp", "Un loup garde l'autel."),
+            Gm("La fin", "Vous repartez.", ["Piste trouvée"]),
+            Gm("La fin", "Vous repartez.", ["Piste trouvée"]),
+            "Résumé.",
+            Gm("La fin", "Le village vous accueille."),
+        ]);
+        var engine = new GameEngine(NewSession(), Rules, provider);
+        await engine.StartAsync();
+
+        await engine.PlayAsync("Je repars.");
+
+        var rejected = Assert.Single(engine.Session.Log.OfType<GmAnswerRejected>());
+        Assert.Equal([GmAnswerRejected.MissedRewards], rejected.Nets);
+        Assert.Contains("sans attribuer ces récompenses prévues : « Loup évité », « Idole posée sur l'autel »", rejected.Errors.Single());
+        Assert.Equal("end", engine.Session.Adventure!.SceneId);
+        Assert.Equal(5, Ana(engine).Gold);
+        var forgone = Assert.Single(engine.Session.Log.OfType<RewardsForgone>());
+        Assert.Equal(["Loup évité", "Idole posée sur l'autel"], forgone.Labels.Select(l => l.French));
+    }
+
+    [Fact]
+    public async Task PlannedOnlyActions_AreRefused_AndLeftOutOfTheSchema()
+    {
+        var provider = new ScriptedProvider([
+            Gm("Le camp", "Un loup garde l'autel."),
+            Gm("Le camp", "Bravo.", null, new { type = "gain_xp", amount = 500, reason = "bravo" }),
+            Gm("Le camp", "Bravo."),
+        ]);
+        var engine = new GameEngine(NewSession(), Rules, provider);
+        await engine.StartAsync();
+
+        await engine.PlayAsync("Je salue le loup.");
+
+        Assert.Equal(0, Ana(engine).Xp);
+        Assert.Contains("gain_xp : pendant cette aventure, cela ne vient que des récompenses prévues", provider.Requests[^1].Messages[^1].Content);
+        Assert.DoesNotContain("\"gain_xp\"", SchemaOf(provider.Requests[^1]));
+        Assert.DoesNotContain("Gagne des PX.", provider.Requests[^1].Messages[0].Content); // not in the action catalog
+    }
+
+    [Fact]
+    public async Task ConcludingTheAdventure_OffersTheFinalRewards()
+    {
+        var session = NewSession();
+        session.Adventure!.SceneId = "end";
+        var provider = new ScriptedProvider([
+            Gm("La fin", "Le village vous accueille."),
+            Gm(AdventureActions.EndLabel.French, "Vous saluez tout le monde."),
+            Gm(AdventureActions.EndLabel.French, "Le maire vous paie, puis la fête dure jusqu'à l'aube.", ["Retour au village"]),
+            "Résumé.",
+            "Résumé du chapitre.",
+        ]);
+        var engine = new GameEngine(session, Rules, provider);
+        await engine.StartAsync();
+
+        await engine.PlayAsync("Je fais mes adieux.");
+
+        Assert.True(engine.Session.Adventure!.Completed);
+        Assert.Contains("Récompenses prévues encore à donner", provider.Requests[2].Messages[^1].Content);
+        Assert.Contains("Retour au village", SchemaOf(provider.Requests[2]));
+        Assert.Equal((30, 40), (Ana(engine).Gold, Ana(engine).Xp));
+        Assert.Empty(engine.Session.Log.OfType<RewardsForgone>());
+    }
+
+    [Fact]
+    public void TheReminder_SaysWhenEveryRewardIsGiven()
+    {
+        var progress = AdventureProgress.Start(Sample);
+        Assert.Contains("Champ « rewards » quand le personnage atteint un objectif", AdventureActions.Reminder(Sample, progress, Language.French));
+
+        progress.Used.AddRange([AdventureProgress.RewardKey("camp", 0), AdventureProgress.RewardKey("camp", 1), AdventureProgress.RewardKey("camp", 2)]);
+
+        var reminder = AdventureActions.Reminder(Sample, progress, Language.French);
+        Assert.DoesNotContain("Champ « rewards »", reminder);
+        Assert.Contains("Toutes les récompenses prévues de cette scène sont données", reminder);
+    }
+}

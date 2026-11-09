@@ -109,6 +109,8 @@ public static class AutoPlayEventKind
     public const string Net = "net";
     public const string RepeatedReward = "repeatedReward";
     public const string Found = "found";
+    /// <summary>Planned rewards of a scene left without them.</summary>
+    public const string RewardsForgone = "rewardsForgone";
     public const string Condensed = "condensed";
     public const string ModelFailure = "modelFailure";
 }

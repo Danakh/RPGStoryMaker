@@ -101,6 +101,8 @@ public sealed class GameEngine
     private readonly LlmJsonSchema _schema;
     /// <summary>A GM answer set <see cref="GameSession.Remaining"/> during this call: shown once the turn hands over to the player.</summary>
     private bool _remainingChanged;
+    /// <summary>The engine asks the GM for the rewards of the adventure it is concluding: the final scene's planned rewards are offered.</summary>
+    private bool _concluding;
     /// <summary>While the GM narrates roll results: the scene change it asked for along with the rolls, applied afterwards.</summary>
     private AdventureScene? _pendingScene;
 
@@ -584,7 +586,28 @@ public sealed class GameEngine
                 $"Actions not applied because given before the result of the roll or fight: {types}. Apply them afterwards, only if the outcome warrants them."));
             Log(new ActionRejected(types, new("Actions données avant le résultat : ignorées.", "Actions given before the result: ignored.")));
         }
-        IReadOnlyList<GmAction> answerActions = [.. response.Actions.Except(deferred), .. decided, .. planned];
+        // Actions only planned rewards may grant during this adventure (a fallback answer may still hold them).
+        var forbidden = response.Actions.Where(a => PlannedOnly(a.Type)).ToList();
+        if (forbidden.Count > 0)
+        {
+            var types = string.Join(", ", forbidden.Select(a => a.Type).Distinct());
+            Log(new ActionRejected(types, new("Hors des récompenses prévues de l'aventure : ignorées.", "Outside the adventure's planned rewards: ignored.")));
+        }
+        // The planned rewards the GM named (current scene, before any scene change): their actions come after the answer's own,
+        // so that an item put down by the answer counts. Named before the dice, they wait like the other rewards.
+        var rewards = Adventure is null ? []
+            : AdventureActions.PlannedRewards(response.Rewards, Adventure, Session.Adventure!, _actions, Language, Session.World, response.Actions, _concluding).Rewards;
+        if (beforeDice && rewards.Count > 0)
+        {
+            var labels = string.Join(", ", rewards.Select(r => Language.Pick($"« {r.Reward.Label[Language]} »", $"\"{r.Reward.Label[Language]}\"")));
+            reports.Add(Language.Pick(
+                $"Récompenses prévues non données car nommées avant le résultat du jet ou du combat : {labels}. Nomme-les dans « rewards » après, seulement si l'issue les justifie.",
+                $"Planned rewards not given because named before the result of the roll or fight: {labels}. Name them in \"rewards\" afterwards, only if the outcome warrants them."));
+            rewards = [];
+        }
+        foreach (var reward in rewards)
+            Session.Adventure!.Used.Add(reward.Key);
+        IReadOnlyList<GmAction> answerActions = [.. response.Actions.Except(deferred).Except(forbidden), .. decided, .. rewards.SelectMany(r => r.Grants), .. planned];
         // Closing the adventure's quest in its final scene, once the player has acted there (not when presenting it), concludes
         // the adventure, even when the "scene" field forgot it.
         bool questClosed = Adventure?.Quest is { } adventureQuest && Session.Adventure is { Completed: false } current
@@ -775,8 +798,10 @@ public sealed class GameEngine
     {
         var progress = Session.Adventure!;
         var current = Adventure!.FindScene(progress.SceneId)!;
-        if (_options.CheckSceneRewards && current.Rewards is not null && !current.IsFinal)
+        // Planned rewards are asked by the MissedRewards net instead.
+        if (_options.CheckSceneRewards && current.Rewards is not null && current.PlannedRewards.Count == 0 && !current.IsFinal)
             await ApplyMissingRewardsAsync(outputs, current, cancellationToken);
+        ForgoRewards();
         await EndSceneAsync(outputs, end?.GetText("title") ?? current.Title[Language], end?.Type == WorldActions.EndChapter, cancellationToken);
 
         progress.SceneId = next.Id;
@@ -802,7 +827,7 @@ public sealed class GameEngine
     /// </summary>
     private async Task ApplyMissingRewardsAsync(TurnOutputs outputs, AdventureScene scene, CancellationToken cancellationToken)
     {
-        var rewards = _actions.Where(a => !WorldActions.Types.Contains(a.Type) && !_plannedTypes.Contains(a.Type) && !a.Declared).ToList();
+        var rewards = _actions.Where(a => !WorldActions.Types.Contains(a.Type) && !_plannedTypes.Contains(a.Type) && !a.Declared && !PlannedOnly(a.Type)).ToList();
         if (rewards.Count == 0)
             return;
         Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, AdventureActions.RewardsCheck(scene, Language, GainedInScene())));
@@ -898,6 +923,49 @@ public sealed class GameEngine
             .Where(w => w.Length >= 3 && !ReasonCommonWords.Contains(w))
             .Select(w => w.Length > 5 ? w[..5] : w).ToHashSet(StringComparer.Ordinal);
 
+    /// <summary>
+    /// An action the GM may not emit itself (<see cref="GmActionDefinition.PlannedOnly"/>, e.g. XP) while an adventure with planned
+    /// rewards is being played: it only comes from those rewards and from the engine.
+    /// </summary>
+    private bool PlannedOnly(string type) =>
+        Adventure is not null && Session.Adventure is { } progress && (!progress.Completed || _concluding)
+        && _actions.Any(a => a.Type == type && a.PlannedOnly) && Adventure.Scenes.Any(s => s.PlannedRewards.Count > 0);
+
+    /// <summary>
+    /// One-shot net: the answer leaves the current adventure scene for another while some of its planned rewards were neither
+    /// given nor lost. The GM names those the character earned, or sends its answer back unchanged: they are then forgone.
+    /// Not when concluding the adventure (the engine asks for the final rewards then) nor with planned rolls or fights.
+    /// </summary>
+    private string? MissedRewards(GmResponse response)
+    {
+        if (Adventure is null || Session.Adventure is not { Completed: false } progress
+            || AdventureActions.Resolve(response.Scene, Adventure, progress).Next is not { } next
+            || DerivedActions(response).Any(a => _plannedTypes.Contains(a.Type)))
+            return null;
+        var left = AdventureActions.AvailableRewards(Adventure, progress)
+            .Where(r => response.Rewards?.Any(named => Adventures.Adventure.SameLabel(r.Reward.Label, named)) != true)
+            .Select(r => r.Reward.Label[Language]).ToList();
+        if (left.Count == 0)
+            return null;
+        var scene = Adventure.FindScene(progress.SceneId)!.Title[Language];
+        var labels = string.Join(", ", left.Select(l => Language.Pick($"« {l} »", $"\"{l}\"")));
+        return Language.Pick(
+            $"ta réponse quitte la scène « {scene} » pour « {next.Title[Language]} » sans attribuer ces récompenses prévues : {labels}. Si le personnage a atteint leur objectif dans cette scène, mets-les dans « rewards » ; sinon renvoie ta réponse telle quelle : elles seront perdues.",
+            $"your answer leaves the scene \"{scene}\" for \"{next.Title[Language]}\" without granting these planned rewards: {labels}. If the character reached their objective in this scene, put them in \"rewards\"; otherwise send your answer back unchanged: they will be forgone.");
+    }
+
+    /// <summary>The current scene's planned rewards still to give are forgone (the character leaves the scene without them).</summary>
+    private void ForgoRewards()
+    {
+        if (Adventure is null || Session.Adventure is not { } progress)
+            return;
+        var left = AdventureActions.AvailableRewards(Adventure, progress).ToList();
+        if (left.Count == 0)
+            return;
+        progress.Used.AddRange(left.Select(r => r.Key));
+        Log(new RewardsForgone(progress.SceneId, [.. left.Select(r => r.Reward.Label)]));
+    }
+
     /// <summary>An action's type and arguments, texts normalized: equal for the same action written twice.</summary>
     private static string SameAction(GmAction action) =>
         action.Type + ":" + (action.Arguments.ValueKind == JsonValueKind.Object
@@ -931,14 +999,25 @@ public sealed class GameEngine
         var final = Adventure!.FindScene(Session.Adventure!.SceneId)!;
         CompleteAdventureIfFinal(outputs);
         var scene = Scene;
-        if (rewardsGiven)
+        // The final scene's planned rewards still to give are offered in this last step only (the adventure is completed).
+        var planned = AdventureActions.RewardChoices(Adventure, Session.Adventure, Language, concluding: true) ?? [];
+        if (rewardsGiven && planned.Count == 0)
             await NarrateOnlyAsync(outputs, AdventureActions.Epilogue(Language), cancellationToken);
         else
         {
-            scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, AdventureActions.Ending(final, Language, GainedInScene())));
-            if (followUp < _options.MaxFollowUps)
-                await GmStepAsync(outputs, followUp + 1, cancellationToken);
+            scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, AdventureActions.Ending(final, Language, GainedInScene(), planned)));
+            _concluding = true;
+            try
+            {
+                if (followUp < _options.MaxFollowUps)
+                    await GmStepAsync(outputs, followUp + 1, cancellationToken);
+            }
+            finally
+            {
+                _concluding = false;
+            }
         }
+        ForgoRewards();
         // Unless the GM already ended it (or a fight started), the chapter of the adventure ends here.
         if (Scene == scene && !scene.IsEnded && Encounter is null && Session.PendingRolls.Count == 0)
             await EndSceneAsync(outputs, Adventure.Title[Language], endChapter: true, cancellationToken);
@@ -1061,7 +1140,14 @@ public sealed class GameEngine
                     errors.Add(checkError[Language]);
                 if (!narrationOnly && Adventure is not null && AdventureActions.PlannedFight(parsed.Fight, Adventure, Session.Adventure!, _rules, Language, Session.World).Error is { } fightError)
                     errors.Add(fightError[Language]);
-                if (!narrationOnly && parsed.Roll is { } rollValue && !GmResponse.RollChoices(Language).Any(c => World.WorldState.SameName(c, rollValue)))
+                if (!narrationOnly && Adventure is not null && AdventureActions.PlannedRewards(parsed.Rewards, Adventure, Session.Adventure!, _actions, Language,
+                    Session.World, parsed.Actions, _concluding).Error is { } rewardError)
+                    errors.Add(rewardError[Language]);
+                if (!narrationOnly && parsed.Actions.Select(a => a.Type).Where(PlannedOnly).Distinct().ToList() is { Count: > 0 } plannedOnly)
+                    errors.Add(Language.Pick(
+                        $"{string.Join(", ", plannedOnly)} : pendant cette aventure, cela ne vient que des récompenses prévues (champ « rewards », quand leur objectif est atteint) et des combats ; retire cette action.",
+                        $"{string.Join(", ", plannedOnly)}: during this adventure, this only comes from the planned rewards (\"rewards\" field, once their objective is reached) and fights; remove this action."));
+                if (!narrationOnly && parsed.Roll is { } rollValue &&!GmResponse.RollChoices(Language).Any(c => World.WorldState.SameName(c, rollValue)))
                     errors.Add(Language.Pick($"« roll » : « {rollValue} » n'est pas une valeur possible ({string.Join(", ", GmResponse.RollChoices(Language).Select(c => $"« {c} »"))})",
                         $"\"roll\": \"{rollValue}\" is not a possible value ({string.Join(", ", GmResponse.RollChoices(Language).Select(c => $"\"{c}\""))})"));
                 if (!narrationOnly)
@@ -1092,6 +1178,11 @@ public sealed class GameEngine
                 {
                     errors.Add(departure[Language]);
                     nets.Add(GmAnswerRejected.MissedSceneChange);
+                }
+                if (attempt == 1 && errors.Count == 0 && !narrationOnly && MissedRewards(parsed) is { } unclaimed)
+                {
+                    errors.Add(unclaimed);
+                    nets.Add(GmAnswerRejected.MissedRewards);
                 }
                 if (errors.Count == 0)
                     return parsed;
@@ -1257,7 +1348,11 @@ public sealed class GameEngine
         var scenes = AdventureActions.SceneChoices(Adventure, Session.Adventure!, Language);
         var checks = AdventureActions.CheckChoices(Adventure, Session.Adventure!, Language);
         var fights = AdventureActions.FightChoices(Adventure, Session.Adventure!, _rules, Language, Session.World);
-        return scenes is null && checks is null && fights is null ? _schema : GmResponse.Schema(_actions, scenes, checks, fights, _decisions, _options.SuggestActions, GmResponse.RollChoices(Language));
+        var rewards = AdventureActions.RewardChoices(Adventure, Session.Adventure!, Language, _concluding);
+        // Actions only planned rewards grant (XP) are left out of the schema while they are forbidden.
+        bool forbidden = _actions.Any(a => PlannedOnly(a.Type));
+        return scenes is null && checks is null && fights is null && rewards is null && !forbidden ? _schema
+            : GmResponse.Schema(_actions.Where(a => !PlannedOnly(a.Type)), scenes, checks, fights, _decisions, _options.SuggestActions, GmResponse.RollChoices(Language), rewards);
     }
 
     /// <summary>System prompt, then the current scene as a conversation (consecutive messages of the same role merged).</summary>
@@ -1265,7 +1360,7 @@ public sealed class GameEngine
     private List<LlmMessage> BuildMessages(string? reminder = null)
     {
         Perceive();
-        var messages = new List<LlmMessage> { LlmMessage.System(GmPrompts.System(Session, _rules, Character, _actions, Adventure, _options.SuggestActions, _options.WorldTools.Count > 0)) };
+        var messages = new List<LlmMessage> { LlmMessage.System(GmPrompts.System(Session, _rules, Character, [.. _actions.Where(a => !PlannedOnly(a.Type))], Adventure, _options.SuggestActions, _options.WorldTools.Count > 0)) };
         foreach (var entry in Scene.Transcript)
         {
             var (role, content) = entry.Role == TranscriptRole.GameMaster

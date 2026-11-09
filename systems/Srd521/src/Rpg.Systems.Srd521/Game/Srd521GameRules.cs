@@ -43,6 +43,8 @@ public sealed class Srd521GameRules : IGameRules
 
     public LocalizedText? ValidateRoll(GmAction roll) => Srd521PlayerCharacter.ValidatePlannedRoll(roll);
 
+    public LocalizedText? ValidateReward(GmAction grant) => Srd521PlayerCharacter.ValidatePlannedReward(grant);
+
     public LocalizedText? ValidateFoe(AdventureFoe foe)
     {
         if (!Catalog.Monsters.ContainsKey(foe.Creature))
@@ -166,7 +168,7 @@ public sealed class Srd521GameRules : IGameRules
         - Jet de sauvegarde (request_save) : pour résister à un piège, un poison, un sort ou un autre danger.
         - Avantage quand les circonstances aident nettement le personnage, Désavantage quand elles le gênent ; sinon « normal ».
         - L'attitude d'un PNJ est Amicale, Indifférente ou Hostile ; un test de Charisme (Persuasion, Intimidation, Tromperie…) peut la faire évoluer.
-        - Points d'expérience (PX) : attribue-les (award_xp) quand un défi est surmonté ; 300 PX font passer du niveau 1 au niveau 2.
+        - Points d'expérience (PX) : attribue-les (award_xp) quand un défi est surmonté ; 300 PX font passer du niveau 1 au niveau 2. Pendant une aventure écrite qui prévoit ses récompenses, les PX viennent seulement de ces récompenses (champ « rewards ») et des combats.
         - Objets : utilise de préférence les noms d'équipement du SRD ; un objet propre à l'histoire (clé, lettre…) est accepté sous n'importe quel nom. Un objet découvert reste où il est jusqu'à ce que le joueur dise que son personnage le prend : un objet de la liste « Objets ici » se prend avec pick_up_item ; give_item pour le reste (un objet qu'on lui remet, une récompense). Un objet posé, replacé ou laissé dans le lieu : leave_item (le moteur le garde dans « Objets ici »). take_item seulement quand l'objet quitte vraiment le personnage ailleurs que dans le lieu (donné et accepté, perdu, consommé) : le montrer, le tendre ou le proposer ne suffit pas.
         - Équipement : seuls les objets équipés (armes en main, armure et bouclier portés, objets portés comme un anneau magique) font effet ; ceux du sac non. Le joueur équipe et range lui-même ses objets (fiche) : ne le fais pas à sa place (sauf les sources de lumière, avec light_source), et un objet magique non équipé ne fait rien.
         - Lumière : chaque lieu a la sienne (paramètre light de change_location et update_location : Ténèbres dans une grotte, une crypte, dehors la nuit même au clair de lune ; Lumière faible au crépuscule, à l'aube, sous la pleine lune). La fiche du personnage dit ce qu'il voit : sans lumière ni Vision dans le noir, dans les Ténèbres il ne voit rien — décris ce qu'il entend, sent et touche, jamais ce qu'il verrait, et pas de test qui demande la vue. En Lumière faible, Désavantage aux tests de Sagesse (Perception) basés sur la vue (le moteur l'applique). Quand le joueur allume, pose ou éteint une torche, une lampe ou une lanterne, utilise light_source : elle occupe une main.
@@ -182,7 +184,7 @@ public sealed class Srd521GameRules : IGameRules
         - Saving throw (request_save): to resist a trap, poison, spell or other danger.
         - Advantage when circumstances clearly help the character, Disadvantage when they hinder; otherwise "normal".
         - An NPC's attitude is Friendly, Indifferent or Hostile; a Charisma check (Persuasion, Intimidation, Deception…) can change it.
-        - Experience Points (XP): award them (award_xp) when a challenge is overcome; 300 XP take a character from level 1 to level 2.
+        - Experience Points (XP): award them (award_xp) when a challenge is overcome; 300 XP take a character from level 1 to level 2. During a written adventure that plans its rewards, XP only come from those rewards ("rewards" field) and fights.
         - Items: prefer SRD equipment names; a story item (key, letter…) is accepted under any name. A discovered item stays where it is until the player says their character takes it: an item of the "Items here" list is taken with pick_up_item; give_item for the rest (an item handed over, a reward). An item put down, put back or left at the place: leave_item (the engine keeps it in "Items here"). take_item only when the item really leaves the character other than at the place (given and accepted, lost, used up): showing, holding out or offering it is not enough.
         - Equipment: only equipped items work (weapons in hand, armor and shield worn, worn items such as a magic ring); those in the pack do not. The player equips and puts away their items themselves (sheet): do not do it for them (except light sources, with light_source), and an unequipped magic item does nothing.
         - Light: every place has its own (light parameter of change_location and update_location: Darkness in a cave, a crypt, outdoors at night even under the moon; Dim Light at twilight, dawn, under a full moon). The character sheet says what the character sees: without light or Darkvision, in Darkness they see nothing — describe what they hear, smell and touch, never what they would see, and no check that needs sight. In Dim Light, Disadvantage on Wisdom (Perception) checks relying on sight (the engine applies it). When the player lights, sets down or puts out a torch, lamp or lantern, use light_source: it takes a hand.
@@ -332,7 +334,7 @@ public sealed class Srd521GameRules : IGameRules
             [
                 new("amount", GmSchema.Integer(1, 10000), new("PX", "XP")),
                 new("reason", GmSchema.String(), new("défi surmonté", "challenge overcome")),
-            ]),
+            ], PlannedOnly: true),
             new(StartCombat, new("Un combat commence contre un groupe d'adversaires (une action par type d'adversaire) ; le moteur le joue.",
                 "A fight starts against a group of enemies (one action per kind of enemy); the engine plays it."),
             [

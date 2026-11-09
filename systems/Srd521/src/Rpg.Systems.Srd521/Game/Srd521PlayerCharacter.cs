@@ -1052,6 +1052,16 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         _ => new($"Un jet prévu est request_check ou request_save, pas {action.Type}.", $"A planned roll is request_check or request_save, not {action.Type}."),
     };
 
+    /// <summary>Error in an action granted by an adventure's planned reward: XP, money or an item, with valid values.</summary>
+    internal static LocalizedText? ValidatePlannedReward(GmAction action) => action.Type switch
+    {
+        AwardXp => action.GetInt("amount") is not (>= 1 and <= 10000) ? Invalid("amount", action.GetInt("amount")?.ToString()) : null,
+        GiveMoney => ParseMoney(action) is null ? Invalid("amount/currency", $"{action.GetInt("amount")} {action.GetString("currency")}") : null,
+        GiveItem => action.GetText("item") is null || action.GetInt("quantity") is not (>= 1 and <= 100)
+            ? Invalid("item/quantity", $"{action.GetString("item")} × {action.GetInt("quantity")}") : null,
+        _ => new($"Une récompense prévue est award_xp, give_money ou give_item, pas {action.Type}.", $"A planned reward is award_xp, give_money or give_item, not {action.Type}."),
+    };
+
     private static LocalizedText? ValidateRoll(GmAction action)
     {
         if (action.GetInt("dc") is not (>= 1 and <= 40))

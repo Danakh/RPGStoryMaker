@@ -69,6 +69,12 @@ public interface IGameRules
     /// </summary>
     LocalizedText? ValidateRoll(GmAction roll) => null;
 
+    /// <summary>
+    /// Error in an action granted by a planned reward of an adventure (<see cref="AdventureReward.Grants"/>: an action that is
+    /// not a reward, an amount out of range…), checked without a character. Null when valid or not checked.
+    /// </summary>
+    LocalizedText? ValidateReward(GmAction grant) => null;
+
     /// <summary>Error when an adventure's foe does not exist in this system (unknown creature, invalid distance). Null when valid.</summary>
     LocalizedText? ValidateFoe(AdventureFoe foe) => null;
 
@@ -300,7 +306,12 @@ public sealed record GmActionParameter(string Name, JsonObject Schema, Localized
 /// <summary>An action the GM may emit in the "actions" array of its answer.</summary>
 /// <param name="Declared">Something the character does as the player declares it (e.g. casting a spell): applied even when the
 /// same answer requests a roll or starts a fight during an adventure, whereas other system actions (rewards…) wait for the result.</param>
-public sealed record GmActionDefinition(string Type, LocalizedText Description, IReadOnlyList<GmActionParameter> Parameters, bool Declared = false);
+/// <param name="PlannedOnly">
+/// During an adventure with planned rewards (<see cref="AdventureReward"/>), the GM may not emit this action itself: it only
+/// comes from the planned rewards (and the engine), e.g. the SRD's award_xp.
+/// </param>
+public sealed record GmActionDefinition(string Type, LocalizedText Description, IReadOnlyList<GmActionParameter> Parameters, bool Declared = false,
+    bool PlannedOnly = false);
 
 /// <summary>Helpers to write parameter schemas.</summary>
 public static class GmSchema

@@ -39,7 +39,7 @@
       "scene": "L'auberge du Saule Penché", "check": "aucun",
       "narration": "Autour du moulin, de petites empreintes de pieds nus et des sacs éventrés : des gobelins volent le grain. Les traces filent vers la colline ; vous les suivez.",
       "actions": [ { "type": "record_fact", "fact": "Des gobelins volent le grain du moulin." } ],
-      "rest": "aucun"
+      "rewards": ["Enquête menée : Aldric a parlé ou les traces du moulin sont lues"], "rest": "aucun"
     },
     "Pip arriva au Gué-aux-Saules, où Berthe Moulard le supplia de retrouver son fils Tobie. Il examina les abords du moulin puis partit vers la colline.",
     {
@@ -56,13 +56,13 @@
     {
       "scene": "Le sentier des Ronces", "check": "aucun", "fight": "aucun",
       "narration": "Vous vous coulez entre les ronces sans faire craquer une branche ; le loup flaire le vent, puis retourne à son os. Le chemin est libre.",
-      "actions": [ { "type": "award_xp", "amount": 50, "reason": "loup évité sans combat" } ],
-      "rest": "aucun"
+      "actions": [],
+      "rewards": ["Loup écarté sans combat"], "rest": "aucun"
     },
     {
       "scene": "Les ruines du sanctuaire", "check": "aucun", "fight": "aucun",
       "narration": "Vous grimpez jusqu'au sommet de la colline, où une lueur de feu danse entre des murs en ruine.",
-      "actions": [], "rest": "aucun"
+      "actions": [], "rewards": ["Piste de Tobie retrouvée : piste suivie ou fronde trouvée"], "rest": "aucun"
     },
     "Sur le sentier des Ronces, Pip contourna sans bruit un loup affamé et grimpa vers le sommet.",
     {
@@ -97,7 +97,7 @@
       "scene": "La crypte de Mélisse", "check": "aucun", "fight": "aucun",
       "narration": "Vous tranchez les liens de Tobie, qui se terre derrière un pilier, et vous descendez l'escalier glacé.",
       "actions": [ { "type": "update_npc", "name": "Tobie", "attitude": "amical", "note": "Libéré, il se cache dans les ruines." } ],
-      "rest": "aucun"
+      "rewards": ["Tobie libéré"], "rest": "aucun"
     },
     "Dans les ruines du sanctuaire, Pip tenta de voler le calice au cou de Grisk ; pris sur le fait, il vainquit les deux gobelins, reprit le calice et libéra Tobie, puis descendit dans la crypte.",
     {
@@ -115,21 +115,18 @@
       "scene": "La crypte de Mélisse", "check": "aucun", "fight": "aucun",
       "narration": "Le rat se jette sur la viande séchée et l'emporte au fond d'une niche, où il la ronge sans plus vous prêter attention.",
       "actions": [
-        { "type": "take_item", "item": "Rations", "quantity": 1 },
-        { "type": "award_xp", "amount": 25, "reason": "rat géant éloigné sans combat" }
+        { "type": "take_item", "item": "Rations", "quantity": 1 }
       ],
-      "rest": "aucun"
+      "rewards": ["Rat géant évité ou apaisé sans combat"], "rest": "aucun"
     },
     {
       "scene": "La crypte de Mélisse", "check": "aucun", "fight": "aucun",
       "narration": "Dans la salle de l'autel, un mort se redresse dans un craquement d'os… Vous posez le calice dans le creux de l'autel : un murmure de blé traverse la salle et le zombi s'effondre pour de bon.",
       "actions": [
-        { "type": "take_item", "item": "Calice d'argent", "quantity": 1 },
-        { "type": "award_xp", "amount": 50, "reason": "calice replacé sur l'autel" },
-        { "type": "award_xp", "amount": 50, "reason": "zombi apaisé sans combat" },
+        { "type": "leave_item", "item": "Calice d'argent", "quantity": 1, "where": "sur l'autel" },
         { "type": "record_fact", "fact": "Le calice est de retour sur l'autel : les morts de la crypte reposent en paix." }
       ],
-      "rest": "aucun"
+      "rewards": ["Calice replacé sur l'autel, les morts apaisés", "Zombi évité ou apaisé sans combat"], "rest": "aucun"
     },
     {
       "scene": "Le retour au Gué-aux-Saules", "check": "aucun", "fight": "aucun",
@@ -142,11 +139,9 @@
       "narration": "Berthe pousse un cri en voyant son fils et le serre à l'étouffer, avant de vous glisser une bourse dans la main.",
       "actions": [
         { "type": "change_location", "location": "Auberge du Saule Penché", "description": "" },
-        { "type": "give_money", "amount": 25, "currency": "po" },
-        { "type": "update_quest", "title": "Retrouver Tobie", "status": "accomplie", "note": "Tobie est rentré chez sa mère." },
-        { "type": "award_xp", "amount": 50, "reason": "Tobie ramené au hameau" }
+        { "type": "update_quest", "title": "Retrouver Tobie", "status": "accomplie", "note": "Tobie est rentré chez sa mère." }
       ],
-      "rest": "aucun"
+      "rewards": ["Tobie ramené au hameau"], "rest": "aucun"
     },
     // Fin de l'aventure sans action : le moteur demande les récompenses restantes et l'épilogue (déjà tout donné ici).
     {

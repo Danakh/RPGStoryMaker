@@ -91,7 +91,10 @@
         { "fr": "Tobie est parti sur la piste du grain volé, vers la colline du sanctuaire au nord.", "en": "Toby followed the trail of stolen grain, toward the shrine hill to the north." },
         { "fr": "Le sanctuaire de Mélisse a été scellé après une épidémie : les morts du hameau reposent dans sa crypte.", "en": "The shrine of Melissa was sealed after a plague: the hamlet's dead rest in its crypt." }
       ],
-      "rewards": { "fr": "Berthe promet 25 po au retour de Tobie (à donner seulement à la fin). Enquête menée (Aldric a parlé ou les traces du moulin sont lues) : 25 PX (award_xp).", "en": "Bertha promises 25 GP for Toby's return (given only at the end). Investigation done (Aldric talked or the mill's tracks were read): 25 XP (award_xp)." },
+      "plannedRewards": [
+        { "label": { "fr": "Enquête menée : Aldric a parlé ou les traces du moulin sont lues", "en": "Investigation done: Aldric talked or the mill's tracks were read" }, "grants": [{ "type": "award_xp", "amount": 25 }] }
+      ],
+      "rewards": { "fr": "Berthe promet 25 po au retour de Tobie (récompense de la dernière scène).", "en": "Bertha promises 25 GP for Toby's return (reward of the last scene)." },
       "exits": [
         { "scene": "forest", "when": { "fr": "Le personnage part vers la colline du sanctuaire.", "en": "The character heads for the shrine hill." } }
       ]
@@ -136,7 +139,10 @@
       "items": [
         { "id": "toby-sling", "name": { "fr": "Fronde de Tobie", "en": "Toby's Sling" }, "spot": { "fr": "dans les ronces, à mi-chemin", "en": "in the brambles, halfway up" } }
       ],
-      "rewards": { "fr": "Loup écarté sans combat : 50 PX (award_xp). Un combat gagné donne déjà ses PX. Piste de Tobie retrouvée (piste suivie ou fronde trouvée) : 25 PX (award_xp).", "en": "Wolf driven off without a fight: 50 XP (award_xp). A won fight already grants its XP. Toby's trail found (trail followed or sling found): 25 XP (award_xp)." },
+      "plannedRewards": [
+        { "label": { "fr": "Loup écarté sans combat", "en": "Wolf driven off without a fight" }, "grants": [{ "type": "award_xp", "amount": 50 }], "avoids": "Combat contre le loup" },
+        { "label": { "fr": "Piste de Tobie retrouvée : piste suivie ou fronde trouvée", "en": "Toby's trail found: trail followed or sling found" }, "grants": [{ "type": "award_xp", "amount": 25 }] }
+      ],
       "exits": [
         { "scene": "ruins", "when": { "fr": "Une fois le loup passé (écarté, évité ou vaincu), le personnage poursuit sa route vers le sommet de la colline.", "en": "Once past the wolf (driven off, avoided or defeated), the character goes on toward the hilltop." } }
       ]
@@ -183,10 +189,11 @@
       "items": [
         { "id": "silver-chalice", "name": { "fr": "Calice d'argent", "en": "Silver Chalice" }, "spot": { "fr": "à son cou", "en": "around his neck" }, "holder": "grisk" }
       ],
-      "rewards": {
-        "fr": "Tobie libéré : 50 PX (award_xp), même après un combat ; sans combat, 75 PX de plus. Tobie libéré suit le personnage jusqu'au hameau (npc_follow, « rejoint le personnage »), même dans la crypte s'il ne le laisse pas attendre dans les ruines. Le calice d'argent que porte Grisk revient au personnage s'il le donne, fuit ou est vaincu. Les sacs de grain peuvent être rendus au moulin.",
-        "en": "Toby freed: 50 XP (award_xp), even after a fight; without a fight, 75 more XP. Once freed, Toby follows the character back to the hamlet (npc_follow, \"joins the character\"), even into the crypt unless left to wait in the ruins. The silver chalice Grisk wears goes to the character if he hands it over, flees or is defeated. The grain sacks can be returned to the mill."
-      },
+      "plannedRewards": [
+        { "label": { "fr": "Tobie libéré", "en": "Toby freed" }, "grants": [{ "type": "award_xp", "amount": 50 }] },
+        { "label": { "fr": "Tobie libéré sans combat", "en": "Toby freed without a fight" }, "grants": [{ "type": "award_xp", "amount": 75 }], "avoids": "Combat contre Grisk et son acolyte" }
+      ],
+      "rewards": { "fr": "Tobie libéré suit le personnage jusqu'au hameau (npc_follow, « rejoint le personnage »), même dans la crypte s'il ne le laisse pas attendre dans les ruines. Le calice d'argent que porte Grisk revient au personnage s'il le donne, fuit ou est vaincu. Les sacs de grain peuvent être rendus au moulin.", "en": "Once freed, Toby follows the character back to the hamlet (npc_follow, \"joins the character\"), even into the crypt unless left to wait in the ruins. The silver chalice Grisk wears goes to the character if he hands it over, flees or is defeated. The grain sacks can be returned to the mill." },
       "exits": [
         { "scene": "crypt", "when": { "fr": "Le personnage descend dans la crypte (pour tenir sa promesse ou rendre le calice).", "en": "The character goes down into the crypt (to keep their promise or return the chalice)." } },
         { "scene": "return", "when": { "fr": "Le personnage repart vers le hameau avec Tobie sans descendre dans la crypte.", "en": "The character heads back to the hamlet with Toby without going down into the crypt." } }
@@ -239,10 +246,11 @@
       "items": [
         { "id": "wheat-holy-symbol", "name": { "fr": "Symbole sacré aux épis", "en": "Wheat Holy Symbol" }, "spot": { "fr": "sous l'autel", "en": "under the altar" }, "hidden": true }
       ],
-      "rewards": {
-        "fr": "Calice replacé sur l'autel, les morts apaisés : 100 PX (award_xp) et leave_item du calice. Une créature évitée ou apaisée sans combat : ses PX avec award_xp (rat géant 25, zombi 50).",
-        "en": "Chalice back on the altar, the dead laid to rest: 100 XP (award_xp) and leave_item of the chalice. A creature avoided or appeased without a fight: its XP with award_xp (giant rat 25, zombie 50)."
-      },
+      "plannedRewards": [
+        { "label": { "fr": "Calice replacé sur l'autel, les morts apaisés", "en": "Chalice back on the altar, the dead laid to rest" }, "grants": [{ "type": "award_xp", "amount": 100 }], "item": "silver-chalice" },
+        { "label": { "fr": "Rat géant évité ou apaisé sans combat", "en": "Giant rat avoided or appeased without a fight" }, "grants": [{ "type": "award_xp", "amount": 25 }], "avoids": "Combat contre le rat géant" },
+        { "label": { "fr": "Zombi évité ou apaisé sans combat", "en": "Zombie avoided or appeased without a fight" }, "grants": [{ "type": "award_xp", "amount": 50 }], "avoids": "Combat contre le zombi" }
+      ],
       "exits": [
         { "scene": "return", "when": { "fr": "Le personnage quitte la crypte et redescend vers le hameau.", "en": "The character leaves the crypt and heads back down to the hamlet." } }
       ]
@@ -256,10 +264,10 @@
         "en": "Back at the Leaning Willow Inn (change_location), the hamlet welcomes the character. If Toby is brought back, Bertha weeps with joy and pays the promised 25 GP; Aldric offers a free meal and bed (Long Rest possible). If the crypt was laid to rest, nothing more is heard on the hill; otherwise, Wenna predicts the dead will return (darker ending). If Grisk was spared and the promise kept, the band leaves the valley. End with a short epilogue then end_chapter."
       },
       "npcs": ["bertha", "aldric", "wenna", "toby"],
-      "rewards": {
-        "fr": "Tobie ramené : 25 po (give_money), quête « Retrouver Tobie » accomplie (update_quest) et 100 PX (award_xp).",
-        "en": "Toby brought back: 25 GP (give_money), quest \"Find Toby\" completed (update_quest) and 100 XP (award_xp)."
-      }
+      "plannedRewards": [
+        { "label": { "fr": "Tobie ramené au hameau", "en": "Toby brought back to the hamlet" }, "grants": [{ "type": "give_money", "amount": 25, "currency": "gp" }, { "type": "award_xp", "amount": 100 }] }
+      ],
+      "rewards": { "fr": "Quête « Retrouver Tobie » accomplie (update_quest).", "en": "Quest \"Find Toby\" completed (update_quest)." }
     }
   ]
 }

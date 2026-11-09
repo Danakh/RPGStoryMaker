@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Text.Json.Serialization;
+using Rpg.Game.GameMaster;
 using Rpg.Game.Rules;
 using Rpg.Game.Settings;
 using Rpg.Game.World;
@@ -231,6 +232,7 @@ public sealed record Adventure
                 errors.Add($"{where}: an encounter has no foe.");
             SettingItem.Validate(scene.Items, where, items, errors,
                 [.. scene.Npcs, .. scene.Encounters.SelectMany(e => e.Foes).Select(f => f.Npc).OfType<string>()]);
+            ValidateRewards(scene, where, rules, setting, errors);
             foreach (var check in scene.Checks.Where(c => c.Reveals is { Count: > 0 }))
             {
                 if (check.Roll is null)
@@ -256,6 +258,52 @@ public sealed record Adventure
             errors.Add($"{Id}/{scene.Id}: unreachable from the first scene.");
         return errors;
     }
+
+    /// <summary>Errors of a scene's planned rewards: labels, grants (checked by the rules), item and fight references.</summary>
+    private void ValidateRewards(AdventureScene scene, string where, IGameRules? rules, ResolvedSetting? setting, List<string> errors)
+    {
+        foreach (var language in Languages.All.Where(Supports))
+            foreach (var label in scene.PlannedRewards.Select(r => r.Label[language]).GroupBy(TextKeys.Normalize).Where(g => g.Count() > 1))
+                errors.Add($"{where}: two planned rewards are named \"{label.First()}\".");
+        foreach (var reward in scene.PlannedRewards)
+        {
+            var name = reward.Label.English.Length > 0 ? reward.Label.English : reward.Label.French;
+            if (reward.Grants.Count == 0)
+                errors.Add($"{where}: the planned reward \"{name}\" grants nothing.");
+            foreach (var grant in reward.Grants)
+            {
+                if (grant.ValueKind != JsonValueKind.Object || !grant.TryGetProperty("type", out var type) || type.ValueKind != JsonValueKind.String)
+                {
+                    errors.Add($"{where}: a grant of \"{name}\" must be an object with a \"type\".");
+                    continue;
+                }
+                if (rules is null)
+                    continue;
+                var definition = rules.Actions(Rpg.Localization.Language.English).FirstOrDefault(a => a.Type == type.GetString());
+                if (definition is null || WorldActions.Types.Contains(type.GetString()!))
+                    errors.Add($"{where}: \"{name}\" grants \"{type.GetString()}\", which is not an action of the rule system.");
+                else
+                {
+                    var missing = definition.Parameters.Select(p => p.Name).Where(p => p != "reason" && !grant.TryGetProperty(p, out _)).ToList();
+                    foreach (var parameter in missing)
+                        errors.Add($"{where}: a grant of \"{name}\" lacks \"{parameter}\".");
+                    if (missing.Count == 0 && rules.ValidateReward(new GmAction(type.GetString()!, grant)) is { } error)
+                        errors.Add($"{where}: a grant of \"{name}\": {error.English}");
+                }
+            }
+            if (reward.Item is { } item && FindItem(item) is null && setting?.Locations.SelectMany(l => l.Items).Any(i => i.Id == item) != true)
+                errors.Add($"{where}: the planned reward \"{name}\" needs the unknown item \"{item}\".");
+            if (reward.Avoids is { } avoided && !scene.Encounters.Any(e => SameLabel(e.Label, avoided)))
+                errors.Add($"{where}: the planned reward \"{name}\" avoids \"{avoided}\", which is not a planned fight of the scene.");
+        }
+    }
+
+    /// <summary>A text equal to one of the languages of <paramref name="label"/> (case, accents and punctuation ignored).</summary>
+    public static bool SameLabel(LocalizedText label, string text) =>
+        WorldState.SameName(label.French, text) || WorldState.SameName(label.English, text);
+
+    /// <summary>An item of the adventure's scenes, by id.</summary>
+    public SettingItem? FindItem(string id) => Scenes.SelectMany(s => s.Items).FirstOrDefault(i => i.Id == id);
 
     /// <summary>An NPC of the adventure, or of its world (assumed when the world was not given).</summary>
     private bool KnowsNpc(string id, ResolvedSetting? setting) =>
@@ -314,7 +362,15 @@ public sealed record AdventureScene
     /// the place the character reaches or is at in the scene) and taken from there.
     /// </summary>
     public IReadOnlyList<SettingItem> Items { get; init; } = [];
-    /// <summary>Rewards (XP, items, money) the GM grants when the scene's challenges are overcome.</summary>
+    /// <summary>
+    /// Rewards of the scene's objectives (XP, money…), known to the engine: the GM names one in the "rewards" field of its
+    /// answer once its objective is reached, the engine applies its actions, once.
+    /// </summary>
+    public IReadOnlyList<AdventureReward> PlannedRewards { get; init; } = [];
+    /// <summary>
+    /// Other rewards for the GM, in words: what NPCs hand over (their carried items), promises, quest updates, companions
+    /// who follow. XP and money planned for an objective go in <see cref="PlannedRewards"/>.
+    /// </summary>
     public LocalizedText? Rewards { get; init; }
     public IReadOnlyList<AdventureExit> Exits { get; init; } = [];
 
@@ -378,6 +434,20 @@ public sealed record AdventureEncounter(LocalizedText Description, IReadOnlyList
 /// </param>
 public sealed record AdventureFoe(string Creature, int Count = 1, string? Distance = null, string? Npc = null);
 
+/// <summary>
+/// A reward planned for an objective of a scene: the GM names it (<paramref name="Label"/>, a value of the "rewards" field of its
+/// answer) once the objective is reached, the engine applies <paramref name="Grants"/>; given once, and lost when the character
+/// leaves the scene without it.
+/// </summary>
+/// <param name="Label">The objective, short ("Chalice put back on the altar"): the value the GM gives.</param>
+/// <param name="Grants">The rule system's actions applied (e.g. <c>{ "type": "award_xp", "amount": 75 }</c>; a missing "reason"
+/// is filled with <paramref name="Label"/>), checked by <see cref="IGameRules.ValidateReward"/>.</param>
+/// <param name="Item">Id of an item of the adventure that must lie where the character is (put down there, e.g. a chalice put
+/// back on its altar) for the reward to be given.</param>
+/// <param name="Avoids">Name of a planned fight of the scene (<see cref="AdventureEncounter.Label"/>, in either language): the reward
+/// of getting past it without fighting, lost once that fight starts (a won fight already grants its XP).</param>
+public sealed record AdventureReward(LocalizedText Label, IReadOnlyList<JsonElement> Grants, string? Item = null, string? Avoids = null);
+
 /// <param name="When">For the GM: when the story moves on to <paramref name="Scene"/>.</param>
 public sealed record AdventureExit(string Scene, LocalizedText When);
 
@@ -423,4 +493,7 @@ public sealed class AdventureProgress
     public static string CheckKey(string sceneId, int index) => $"check:{sceneId}:{index}";
 
     public static string FightKey(string sceneId, int index) => $"fight:{sceneId}:{index}";
+
+    /// <summary>Key of a planned reward in <see cref="Used"/>: given, or forgone when the character left the scene without it.</summary>
+    public static string RewardKey(string sceneId, int index) => $"reward:{sceneId}:{index}";
 }

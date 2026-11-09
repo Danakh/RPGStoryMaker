@@ -320,10 +320,10 @@
         { "id": "silver-key", "name": { "fr": "Clé d'argent à épi", "en": "Silver key with an ear of wheat" }, "spot": { "fr": "sur le squelette en manteau d'archiviste", "en": "on the skeleton in the archivist's coat" } },
         { "id": "crypt-map", "name": { "fr": "Carte de la crypte de Mélisse", "en": "Map of the Crypt of Melissa" }, "spot": { "fr": "dans le manteau du squelette d'archiviste", "en": "in the archivist skeleton's coat" }, "hidden": true }
       ],
-      "rewards": {
-        "fr": "Les PX des combats. Si le registre et les civils sont sauvés sans perte parmi les gardes : 200 PX supplémentaires. Clé d'argent à épi, sur le squelette en manteau d'archiviste.",
-        "en": "The fights' XP. If the register and the civilians are saved without losses among the guards: 200 more XP. Silver key with an ear of wheat, on the skeleton in the archivist's coat."
-      },
+      "plannedRewards": [
+        { "label": { "fr": "Registre et civils sauvés sans perte parmi les gardes", "en": "Register and civilians saved without losses among the guards" }, "grants": [{ "type": "award_xp", "amount": 200 }] }
+      ],
+      "rewards": { "fr": "Clé d'argent à épi, sur le squelette en manteau d'archiviste.", "en": "Silver key with an ear of wheat, on the skeleton in the archivist's coat." },
       "exits": [
         {
           "scene": "matin",
@@ -431,10 +431,10 @@
       "items": [
         { "id": "blessing-scroll", "name": { "fr": "Parchemin de bénédiction de Mélisse", "en": "Scroll of Melissa's blessing" }, "holder": "sister-ysolde" }
       ],
-      "rewards": {
-        "fr": "Parchemin de bénédiction, remis par Ysolde. 100 PX.",
-        "en": "Scroll of blessing, handed over by Ysolde. 100 XP."
-      },
+      "plannedRewards": [
+        { "label": { "fr": "Orlen Vasque compris, descente décidée", "en": "Orlen Vasque understood, descent decided" }, "grants": [{ "type": "award_xp", "amount": 100 }] }
+      ],
+      "rewards": { "fr": "Parchemin de bénédiction, remis par Ysolde.", "en": "Scroll of blessing, handed over by Ysolde." },
       "exits": [
         {
           "scene": "ruines-nuit",
@@ -554,10 +554,9 @@
           }
         }
       ],
-      "rewards": {
-        "fr": "Gardiens vaincus : leurs PX. Atteindre la crypte sans combat : 100 PX.",
-        "en": "Guardians defeated: their XP. Reaching the crypt without a fight: 100 XP."
-      },
+      "plannedRewards": [
+        { "label": { "fr": "Crypte atteinte sans combat", "en": "Crypt reached without a fight" }, "grants": [{ "type": "award_xp", "amount": 100 }], "avoids": "Gardiens des ruines" }
+      ],
       "exits": [
         {
           "scene": "descente",
@@ -677,10 +676,9 @@
           }
         }
       ],
-      "rewards": {
-        "fr": "Gardienne vaincue : ses PX. Avoir compris les murmures : 100 PX.",
-        "en": "Guardian defeated: its XP. Having understood the whispers: 100 XP."
-      },
+      "plannedRewards": [
+        { "label": { "fr": "Murmures compris", "en": "Whispers understood" }, "grants": [{ "type": "award_xp", "amount": 100 }] }
+      ],
       "exits": [
         {
           "scene": "autel",
@@ -844,10 +842,9 @@
       "items": [
         { "id": "ritual-book", "name": { "fr": "Livre de rituel d'Orlen", "en": "Orlen's Ritual Book" }, "spot": { "fr": "à la main", "en": "in his hand" }, "holder": "orlen-vasque" }
       ],
-      "rewards": {
-        "fr": "Orlen apaisé ou vaincu : 300 PX.",
-        "en": "Orlen appeased or defeated: 300 XP."
-      },
+      "plannedRewards": [
+        { "label": { "fr": "Orlen apaisé ou vaincu", "en": "Orlen appeased or defeated" }, "grants": [{ "type": "award_xp", "amount": 300 }] }
+      ],
       "exits": [
         {
           "scene": "choix",
@@ -945,10 +942,10 @@
         }
       ],
       "encounters": [],
-      "rewards": {
-        "fr": "Choix fait : 300 PX. Si Maëlys part en paix ou si Orlen est sauvé de lui-même : 100 PX de plus.",
-        "en": "Choice made: 300 XP. If Maëlys leaves in peace or if Orlen is saved from himself: 100 more XP."
-      },
+      "plannedRewards": [
+        { "label": { "fr": "Choix fait", "en": "Choice made" }, "grants": [{ "type": "award_xp", "amount": 300 }] },
+        { "label": { "fr": "Maëlys part en paix ou Orlen est sauvé de lui-même", "en": "Maëlys leaves in peace or Orlen is saved from himself" }, "grants": [{ "type": "award_xp", "amount": 100 }] }
+      ],
       "exits": [
         {
           "scene": "epilogue",
@@ -981,10 +978,10 @@
       "items": [
         { "id": "melissa-pendant", "name": { "fr": "Pendentif de Mélisse", "en": "Pendant of Melissa" }, "holder": "sister-ysolde" }
       ],
-      "rewards": {
-        "fr": "300 po de la garde et des habitants (give_money), Pendentif de Mélisse remis par Ysolde, quête accomplie (update_quest) et 200 PX.",
-        "en": "300 GP from the watch and the townsfolk (give_money), Pendant of Melissa handed over by Ysolde, quest completed (update_quest) and 200 XP."
-      },
+      "plannedRewards": [
+        { "label": { "fr": "Quête accomplie, récompense de la garde et des habitants", "en": "Quest completed, reward from the watch and the townsfolk" }, "grants": [{ "type": "award_xp", "amount": 200 }, { "type": "give_money", "amount": 300, "currency": "gp" }] }
+      ],
+      "rewards": { "fr": "Pendentif de Mélisse remis par Ysolde, quête accomplie (update_quest).", "en": "Pendant of Melissa handed over by Ysolde, quest completed (update_quest)." },
       "exits": []
     }
   ]
