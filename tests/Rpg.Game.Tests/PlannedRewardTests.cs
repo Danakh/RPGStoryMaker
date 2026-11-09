@@ -156,6 +156,28 @@ public class PlannedRewardTests
     }
 
     [Fact]
+    public async Task TheRewardsNet_StillAsks_AfterAnotherNetSentTheFirstAnswerBack()
+    {
+        var provider = new ScriptedProvider([
+            Gm("Le camp", "Un loup garde l'autel."),
+            Gm("La fin", "Vous prenez le trésor et repartez."),                                             // missed intent (FakeCharacter: "trésor")
+            Gm("La fin", "Vous prenez le trésor et repartez.", null, new { type = "gain_gold", amount = 3 }), // rewards net
+            Gm("La fin", "Vous prenez le trésor et repartez.", null, new { type = "gain_gold", amount = 3 }), // sent back: forgone
+            "Résumé.",
+            Gm("La fin", "Le village vous accueille."),
+        ]);
+        var engine = new GameEngine(NewSession(), Rules, provider);
+        await engine.StartAsync();
+
+        await engine.PlayAsync("Je prends le trésor et je repars.");
+
+        Assert.Equal([[GmAnswerRejected.MissedIntent], [GmAnswerRejected.MissedRewards]],
+            engine.Session.Log.OfType<GmAnswerRejected>().Select(r => r.Nets.ToArray()).ToArray());
+        Assert.Equal("end", engine.Session.Adventure!.SceneId);
+        Assert.Equal(3, Assert.Single(engine.Session.Log.OfType<RewardsForgone>()).Labels.Count);
+    }
+
+    [Fact]
     public async Task PlannedOnlyActions_AreRefused_AndLeftOutOfTheSchema()
     {
         var provider = new ScriptedProvider([

@@ -1102,6 +1102,7 @@ public sealed class GameEngine
             return;
 
         await EndChapterAsync(outputs, Adventure?.Title[Language], cancellationToken);
+        LeaveAdventureCompanions(outputs);
         Session.Adventure = AdventureProgress.Start(next);
         Adventure = next.Bind(Session.Setting.Resolve());
         _plannedTypes = PlannedTypes(next);
@@ -1122,6 +1123,28 @@ public sealed class GameEngine
         }
         Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, opening));
         await GmStepAsync(outputs, 0, cancellationToken);
+    }
+
+    /// <summary>
+    /// The adventure is over: its own NPCs who followed the character (a rescued boy…) stay where they are, the world's NPCs may
+    /// go on with the character. Without it, they followed the character into the next adventures.
+    /// </summary>
+    private void LeaveAdventureCompanions(TurnOutputs outputs)
+    {
+        if (Adventure is null)
+            return;
+        var own = Adventure.Npcs.Where(n => !n.FromWorld).ToList();
+        foreach (var npc in Session.World.Npcs.Where(n => n.Following && n.SourceId is null
+            && own.Any(o => World.WorldState.SameName(o.Name[Language], n.Name))))
+        {
+            npc.Following = false;
+            npc.LocationId = Session.World.CurrentLocationId ?? npc.LocationId;
+            var where = Session.World.CurrentLocation?.Name;
+            var note = new LocalizedText($"{npc.Name} quitte le personnage" + (where is null ? "" : $" (reste à : {where})"),
+                $"{npc.Name} leaves the character" + (where is null ? "" : $" (stays at: {where})"));
+            outputs.Add(new GameOutput(GameOutputKind.Note, note));
+            Log(new ActionApplied(WorldActions.NpcFollow, note));
+        }
     }
 
     /// <summary>Ends the current chapter unless it was just started (nothing played in it yet).</summary>
@@ -1153,6 +1176,8 @@ public sealed class GameEngine
         string lastContent = "";
         // Which engine checks rejected the answer, for the event log (reports).
         var nets = new List<string>();
+        // The planned rewards net asks once per player input, even when another net sent the first answer back.
+        bool rewardsAsked = false;
 
         for (int attempt = 1; attempt <= _options.MaxCorrections + 1; attempt++)
         {
@@ -1240,8 +1265,9 @@ public sealed class GameEngine
                     errors.Add(departure[Language]);
                     nets.Add(GmAnswerRejected.MissedSceneChange);
                 }
-                if (attempt == 1 && errors.Count == 0 && !narrationOnly && MissedRewards(parsed) is { } unclaimed)
+                if (!rewardsAsked && attempt <= _options.MaxCorrections && errors.Count == 0 && !narrationOnly && MissedRewards(parsed) is { } unclaimed)
                 {
+                    rewardsAsked = true;
                     errors.Add(unclaimed);
                     nets.Add(GmAnswerRejected.MissedRewards);
                 }

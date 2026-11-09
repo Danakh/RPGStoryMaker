@@ -48,13 +48,13 @@ public class CampaignTests
     private static readonly Adventure Third = OneScene("third", "Le dragon", "The dragon", "La montagne");
     private static readonly FakeRules Rules = new() { Adventures = [First, Second, Third] };
 
-    private static GameSession NewGame(Adventure? start = null)
+    private static GameSession NewGame(Adventure? start = null, Adventure? first = null)
     {
         var setting = new GameSetting
         {
             World = JsonSerializer.Deserialize<WorldDefinition>(WorldJson, Adventure.JsonOptions),
             Campaign = JsonSerializer.Deserialize<CampaignDefinition>(CampaignJson, Adventure.JsonOptions),
-            Adventures = [First, Second, Third],
+            Adventures = [first ?? First, Second, Third],
         };
         return GameSession.Create("saga", "Saga", Rules, Rules.LoadCharacter(JsonSerializer.SerializeToElement(new FakeCharacter.State("Ana", 0))),
             Language.French, seed: 5, adventure: start, setting: setting);
@@ -74,6 +74,36 @@ public class CampaignTests
         Assert.Null(setting.NextAdventure("third", []));
         Assert.Equal((2, 3), setting.CampaignPosition("second"));
         Assert.Null(new GameSetting { Adventures = [First] }.NextAdventure("first", []));
+    }
+
+    [Fact]
+    public async Task TheAdventuresOwnCompanions_StayBehindWhenItEnds()
+    {
+        var withBoy = First with
+        {
+            Npcs = [new AdventureNpc { Id = "toby", Name = new("Tobie", "Toby"), Description = new("Un garçon.", "A boy."), Attitude = Rpg.Game.World.NpcAttitude.Friendly }],
+        };
+        var provider = new ScriptedProvider([
+            GmIn("Le moulin", "Le moulin grince.",
+                new { type = "create_npc", name = "Tobie", description = "Un garçon.", attitude = "amical" },
+                new { type = "npc_follow", name = "Tobie", party = "rejoint le personnage" }),
+            GmIn("(fin de l'aventure)", "Le rat s'enfuit pour de bon."),
+            Gm("Le meunier vous remercie."),
+            "Résumé du moulin.",
+            "Résumé du chapitre du rat.",
+            GmIn("La forêt", "Quelques jours plus tard, des hurlements montent de la forêt."),
+        ]);
+        var engine = new GameEngine(NewGame(first: withBoy), Rules, provider);
+        await engine.StartAsync();
+        Assert.True(engine.Session.World.FindNpc("Tobie")!.Following);
+
+        var outcome = await engine.PlayAsync("Je chasse le rat.");
+
+        Assert.Equal("second", engine.Session.Adventure!.AdventureId);
+        var toby = engine.Session.World.FindNpc("Tobie")!;
+        Assert.False(toby.Following);
+        Assert.Equal("town", toby.LocationId);
+        Assert.Contains(outcome.Outputs, o => o.Text.French == "Tobie quitte le personnage (reste à : Moulinet)");
     }
 
     [Fact]
