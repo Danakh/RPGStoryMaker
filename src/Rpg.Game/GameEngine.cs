@@ -988,24 +988,36 @@ public sealed class GameEngine
 
     /// <summary>
     /// One-shot net: a rule-system action of the answer (money…) with the same type and amounts as an action of a planned reward
-    /// already given in this adventure — small models pay again what the engine paid ("Bertha pays the promised 25 GP"). The GM
-    /// removes it, or sends its answer back when it is another payment.
+    /// already given in this adventure — small models pay again what the engine paid ("Bertha pays the promised 25 GP") —, or
+    /// still to come (the current scene's, or a later scene's: a promise paid as soon as it is made). The GM removes it, or sends
+    /// its answer back when it is another payment.
     /// </summary>
     private string? RepeatsPlannedReward(GmResponse response)
     {
-        if (Adventure is null || Session.Adventure is not { } progress || progress.Rewarded.Count == 0)
+        if (Adventure is null || Session.Adventure is not { } progress)
             return null;
         var given = AdventureActions.GivenRewards(Adventure, progress).ToList();
+        var upcoming = AdventureActions.UpcomingRewards(Adventure, progress).ToList();
         foreach (var action in response.Actions.Where(a => !WorldActions.Types.Contains(a.Type)))
         {
             var amounts = Amounts(action.Arguments);
             if (amounts.Count == 0)
                 continue;
-            if (given.FirstOrDefault(r => r.Grants.Any(g => g.TryGetProperty("type", out var type) && type.GetString() == action.Type
-                && Amounts(g) is var planned && planned.Count == amounts.Count && planned.All(amounts.Contains))) is { } reward)
+            bool Matches(AdventureReward r) => r.Grants.Any(g => g.TryGetProperty("type", out var type) && type.GetString() == action.Type
+                && Amounts(g) is var planned && planned.Count == amounts.Count && planned.All(amounts.Contains));
+            if (given.FirstOrDefault(Matches) is { } reward)
                 return Language.Pick(
                     $"{action.Type} répète la récompense prévue « {reward.Label[Language]} », déjà donnée par le moteur ({AdventureActions.DescribeGrants(reward)}) : retire cette action. S'il s'agit d'un autre gain, renvoie ta réponse telle quelle.",
                     $"{action.Type} repeats the planned reward \"{reward.Label[Language]}\", already granted by the engine ({AdventureActions.DescribeGrants(reward)}): remove this action. If it is another gain, send your answer back unchanged.");
+            // Paying in advance a reward still to come (a promise paid at once): the engine would give it again later.
+            if (upcoming.FirstOrDefault(r => Matches(r.Reward)) is ({ } coming, var scene))
+                return scene.Id == progress.SceneId
+                    ? Language.Pick(
+                        $"{action.Type} paie toi-même la récompense prévue « {coming.Label[Language]} » ({AdventureActions.DescribeGrants(coming)}) : si son objectif est atteint, nomme-la dans « rewards » à la place (le moteur la donne) et retire cette action. S'il s'agit d'un autre gain, renvoie ta réponse telle quelle.",
+                        $"{action.Type} pays the planned reward \"{coming.Label[Language]}\" yourself ({AdventureActions.DescribeGrants(coming)}): if its objective is reached, name it in \"rewards\" instead (the engine grants it) and remove this action. If it is another gain, send your answer back unchanged.")
+                    : Language.Pick(
+                    $"{action.Type} paie d'avance la récompense prévue « {coming.Label[Language]} » (scène « {scene.Title[Language]} », {AdventureActions.DescribeGrants(coming)}) : le moteur la donne quand son objectif est atteint, par le champ « rewards » de cette scène. Ne la paie pas toi-même : retire cette action. S'il s'agit d'un autre gain, renvoie ta réponse telle quelle.",
+                    $"{action.Type} pays in advance the planned reward \"{coming.Label[Language]}\" (scene \"{scene.Title[Language]}\", {AdventureActions.DescribeGrants(coming)}): the engine grants it once its objective is reached, through that scene's \"rewards\" field. Do not pay it yourself: remove this action. If it is another gain, send your answer back unchanged.");
         }
         return null;
 

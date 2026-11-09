@@ -89,7 +89,7 @@ public class ClassScenarioTests
         var texts = run.Outputs.Select(o => o.Text.French).ToList();
         Check(run, texts.FindIndex(t => t.StartsWith("Test d’Intelligence (Investigation)")) < texts.IndexOf("Aventure : « Le sentier des Ronces »"),
             "The scene changes once the roll is narrated.");
-        Check(run, texts.Contains("Combat : Combattant gobelin (au contact)") && texts.Contains("Combat : Sbire gobelin (au contact)"),
+        Check(run, texts.Contains("Combat : Grisk, Combattant gobelin (au contact)") && texts.Contains("Combat : Sbire gobelin (au contact)"),
             "The failed pickpocketing starts the fight in melee.");
         Check(run, run.Session.Log.OfType<EncounterEnded>().Count() == 1, "One fight.");
         Check(run, run.Session.Log.OfType<RollResolved>().Count(r => r.Type == "request_check") == 4, "Four checks.");

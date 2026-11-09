@@ -132,25 +132,52 @@ public static partial class ContinuityChecks
             .Select(world.FindNpc).OfType<Npc>().ToHashSet();
         // Each sentence with the NPCs it names (the prompt's rules: a word of the name, common words aside).
         var sentences = SentenceSplit().Split(playerInput).Concat(SentenceSplit().Split(answer.Narration))
-            .Select(s => (Words: Words(s).ToHashSet(StringComparer.Ordinal), Npcs: GmPrompts.Mentioned(world, [s])))
-            .Where(s => s.Words.Count > 0)
+            .Select(s => (Ordered: Words(s).ToList(), Npcs: GmPrompts.Mentioned(world, [s])))
+            .Where(s => s.Ordered.Count > 0)
+            .Select(s => (s.Ordered, Words: s.Ordered.ToHashSet(StringComparer.Ordinal), s.Npcs))
             .ToList();
         foreach (var npc in world.Npcs.Where(n => n.Met && n.Status == NpcStatus.Alive && !follows.Contains(n)))
         {
             var subject = Fact.NpcSubject(npc.Id);
-            var about = sentences.Where(s => s.Npcs.Contains(subject)).Select(s => s.Words).ToList();
+            var about = sentences.Where(s => s.Npcs.Contains(subject)).ToList();
             if (about.Count == 0)
                 continue;
-            if (!npc.Following && about.Any(s => s.Overlaps(FollowWords) && !s.Overlaps(LeaveWords)))
+            if (!npc.Following && about.Any(s => s.Words.Overlaps(FollowWords) && !s.Words.Overlaps(LeaveWords)))
                 return LocalizedText.Create(l => l.Pick(
                     $"{npc.Name} accompagne le personnage : ajoute {WorldActions.NpcFollow} (« rejoint le personnage ») pour que le moteur l'emmène avec lui. Sinon, renvoie ta réponse telle quelle.",
                     $"{npc.Name} goes along with the character: add {WorldActions.NpcFollow} (\"joins the character\") so that the engine takes them along. Otherwise, send your answer again unchanged."));
-            if (npc.Following && about.Any(s => s.Overlaps(LeaveWords)))
+            // "Je retourne vers Tobie": the NPC is where the character goes, not someone who leaves.
+            if (npc.Following && about.Any(s => s.Words.Overlaps(LeaveWords) && !IsDestination(s.Ordered, npc.Name)))
                 return LocalizedText.Create(l => l.Pick(
                     $"{npc.Name} quitte le personnage : ajoute {WorldActions.NpcFollow} (« quitte le personnage ») pour que le moteur le laisse ici. S'il reste avec lui, renvoie ta réponse telle quelle.",
                     $"{npc.Name} leaves the character: add {WorldActions.NpcFollow} (\"leaves the character\") so that the engine leaves them here. If they stay with the character, send your answer again unchanged."));
         }
         return null;
+    }
+
+    /// <summary>Words before a name that make it a destination ("vers Tobie", "rejoindre Tobie", "back to Toby").</summary>
+    private static readonly HashSet<string> TowardWords = Set(
+        "vers", "aupres", "chez", "rejoindre", "rejoins", "rejoignez", "rejoignons", "retrouver", "retrouve", "retrouves", "retrouvez", "voir",
+        "to", "toward", "towards", "meet", "rejoin");
+
+    /// <summary>Small words between a toward word and the name ("auprès de la vieille Wenna").</summary>
+    private static readonly HashSet<string> LinkWords = Set("de", "du", "d", "la", "le", "l", "les", "the", "old", "vieille", "vieux", "petit", "petite");
+
+    /// <summary>The sentence names the NPC first right after a toward word: the character goes to them.</summary>
+    private static bool IsDestination(List<string> sentence, string npcName)
+    {
+        var name = ItemWords(npcName).ToHashSet(StringComparer.Ordinal);
+        int at = sentence.FindIndex(name.Contains);
+        if (at < 0)
+            return false;
+        for (int i = at - 1; i >= 0; i--)
+        {
+            if (TowardWords.Contains(sentence[i]))
+                return true;
+            if (!LinkWords.Contains(sentence[i]) && !name.Contains(sentence[i]))
+                return false;
+        }
+        return false;
     }
 
     private static IEnumerable<string> ItemWords(string name) => Words(name).Where(w => w.Length >= 3 && !CommonWords.Contains(w));

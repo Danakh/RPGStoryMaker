@@ -183,7 +183,7 @@
         {
           "name": { "fr": "Combat contre Grisk et son acolyte", "en": "Fight against Grisk and his crony" },
           "description": { "fr": "Si le personnage attaque ou est repéré en libérant Tobie : Grisk (c'est le Combattant gobelin du combat) et son acolyte (le Sbire gobelin). Si Grisk meurt, le personnage trouve le calice sur son corps.", "en": "If the character attacks or is spotted while freeing Toby: Grisk (he is the fight's Goblin Warrior) and his crony (the Goblin Minion). If Grisk dies, the character finds the chalice on his body." },
-          "foes": [ { "creature": "goblin-warrior", "count": 1, "distance": "near" }, { "creature": "goblin-minion", "count": 1, "distance": "near" } ]
+          "foes": [ { "creature": "goblin-warrior", "count": 1, "distance": "near", "npc": "grisk" }, { "creature": "goblin-minion", "count": 1, "distance": "near" } ]
         }
       ],
       "items": [
@@ -259,9 +259,10 @@
       "id": "return",
       "title": { "fr": "Le retour au Gué-aux-Saules", "en": "Back to Willowford" },
       "goal": { "fr": "Ramener Tobie à sa mère et conclure l'aventure.", "en": "Bring Toby back to his mother and conclude the adventure." },
+      "place": "leaning-willow-inn",
       "notes": {
-        "fr": "Retour à l'auberge du Saule Penché (change_location), où le hameau accueille le personnage. Si Tobie est ramené, Berthe pleure de joie et paie les 25 po promises ; Aldric offre un repas et un lit gratuits (Repos long possible). Si la crypte a été apaisée, on n'entend plus rien sur la colline ; sinon, Wenna prédit que les morts reviendront (fin plus sombre). Si Grisk a été épargné et la promesse tenue, la bande quitte la vallée. Termine sur un court épilogue puis end_chapter.",
-        "en": "Back at the Leaning Willow Inn (change_location), the hamlet welcomes the character. If Toby is brought back, Bertha weeps with joy and pays the promised 25 GP; Aldric offers a free meal and bed (Long Rest possible). If the crypt was laid to rest, nothing more is heard on the hill; otherwise, Wenna predicts the dead will return (darker ending). If Grisk was spared and the promise kept, the band leaves the valley. End with a short epilogue then end_chapter."
+        "fr": "Retour à l'auberge du Saule Penché, où le hameau accueille le personnage. Si Tobie est ramené, Berthe pleure de joie et paie les 25 po promises ; Aldric offre un repas et un lit gratuits (Repos long possible). Si la crypte a été apaisée, on n'entend plus rien sur la colline ; sinon, Wenna prédit que les morts reviendront (fin plus sombre). Si Grisk a été épargné et la promesse tenue, la bande quitte la vallée. Termine sur un court épilogue puis end_chapter.",
+        "en": "Back at the Leaning Willow Inn, the hamlet welcomes the character. If Toby is brought back, Bertha weeps with joy and pays the promised 25 GP; Aldric offers a free meal and bed (Long Rest possible). If the crypt was laid to rest, nothing more is heard on the hill; otherwise, Wenna predicts the dead will return (darker ending). If Grisk was spared and the promise kept, the band leaves the valley. End with a short epilogue then end_chapter."
       },
       "npcs": ["bertha", "aldric", "wenna", "toby"],
       "plannedRewards": [

@@ -278,7 +278,7 @@ public class AdventureContentTests
         if (when != "right after")
             outcome = await engine.PlayAsync("Je recule vers l'escalier, puis j'attaque.");
 
-        Assert.Contains($"Combat : Combattant gobelin ({distance})", outcome.Outputs.Select(o => o.Text.French));
+        Assert.Contains($"Combat : Grisk, Combattant gobelin ({distance})", outcome.Outputs.Select(o => o.Text.French));
         Assert.Contains($"Combat : Sbire gobelin ({distance})", outcome.Outputs.Select(o => o.Text.French));
     }
 

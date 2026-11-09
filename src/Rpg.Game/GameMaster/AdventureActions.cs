@@ -164,6 +164,18 @@ public static class AdventureActions
         adventure.Scenes.SelectMany(scene => scene.PlannedRewards.Select((reward, index) => (reward, AdventureProgress.RewardKey(scene.Id, index))))
             .Where(r => progress.Rewarded.Contains(r.Item2)).Select(r => r.reward);
 
+    /// <summary>
+    /// The planned rewards still to come: the current scene's still to give (<see cref="AvailableRewards"/>), and those of the
+    /// scenes not reached yet.
+    /// </summary>
+    public static IEnumerable<(AdventureReward Reward, AdventureScene Scene)> UpcomingRewards(Adventure adventure, AdventureProgress progress)
+    {
+        var scene = adventure.FindScene(progress.SceneId)!;
+        return AvailableRewards(adventure, progress).Select(r => (r.Reward, scene))
+            .Concat(adventure.Scenes.Where(s => s.Id != scene.Id && !progress.Visited.Contains(s.Id))
+                .SelectMany(s => s.PlannedRewards.Select(reward => (reward, s))));
+    }
+
     /// <summary>The fight a reward avoids has started.</summary>
     private static bool Fought(AdventureScene scene, AdventureProgress progress, AdventureReward reward) =>
         reward.Avoids is { } avoided && scene.Encounters.Select((encounter, index) => (encounter, index))

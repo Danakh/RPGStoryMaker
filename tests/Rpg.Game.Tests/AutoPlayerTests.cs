@@ -39,10 +39,13 @@ public class AutoPlayerTests
     {
         private string _save;
 
-        public Harness(IEnumerable<string> answers, Adventure? adventure = null, AutoPlayerOptions? options = null, IAutoPlayerPolicy? policy = null)
+        public Harness(IEnumerable<string> answers, Adventure? adventure = null, AutoPlayerOptions? options = null, IAutoPlayerPolicy? policy = null,
+            string? companion = null)
         {
             var character = Rules.LoadCharacter(JsonSerializer.SerializeToElement(new AutoCharacter.State("Ana")));
-            var session = GameSession.Create("auto", "Auto", Rules, character, Language.French, seed: 3, adventure: adventure);
+            IReadOnlyList<NewCompanion> companions = companion is null ? []
+                : [new NewCompanion(Rules.LoadCharacter(JsonSerializer.SerializeToElement(new AutoCharacter.State(companion))))];
+            var session = GameSession.Create("auto", "Auto", Rules, character, Language.French, seed: 3, adventure: adventure, companions: companions);
             _save = GameRepository.Serialize(session);
             Provider = new ScriptedProvider(answers);
             Report = new AutoPlayReport { GameId = session.Id, Language = Language.French };
@@ -99,6 +102,23 @@ public class AutoPlayerTests
         Assert.Equal(["Regarder l'ombre", SuggestionPolicy.FallbackInput(Language.French), "Je me mets en route : La fin."],
             harness.Report.Inputs.Select(i => i.Text));
         Assert.Equal([AutoPlayInputSource.Suggestion, AutoPlayInputSource.Fallback, AutoPlayInputSource.Exit], harness.Report.Inputs.Select(i => i.Source));
+    }
+
+    [Fact]
+    public async Task ACompanion_IsAskedOncePerScene_AfterTheFirstInput()
+    {
+        var harness = new Harness([
+            Gm("Le départ.", scene: "Le départ", suggestions: ["Regarder l'ombre"]),
+            Gm("Une ombre passe.", scene: "Le départ", suggestions: ["Suivre l'ombre"]),
+            Gm("Mira hausse les épaules.", scene: "Le départ", suggestions: ["Suivre l'ombre"]),
+            Gm("L'ombre file.", scene: "Le départ", suggestions: ["Courir"]),
+        ], Door, new AutoPlayerOptions { MaxInputs = 3 }, companion: "Mira");
+
+        await harness.RunAsync();
+
+        Assert.Equal([AutoPlayInputSource.Suggestion, AutoPlayInputSource.Companion, AutoPlayInputSource.Suggestion], harness.Report.Inputs.Select(i => i.Source));
+        Assert.Contains(harness.Report.Inputs[1].Text, SuggestionPolicy.CompanionRequests(Language.French, "Mira"));
+        Assert.Equal("Suivre l'ombre", harness.Report.Inputs[2].Text);
     }
 
     [Fact]
@@ -272,6 +292,8 @@ public sealed class AutoRules : IGameRules
     public LocalizedText Name { get; } = LocalizedText.Invariant("Fake");
 
     public LocalizedText GmGuidelines { get; } = new("Règles factices.", "Fake rules.");
+
+    public IReadOnlyList<CompanionTacticsOption> CompanionTactics { get; } = [new("default", LocalizedText.Invariant("Default"), LocalizedText.Invariant("Default"))];
 
     public IReadOnlyList<GmActionDefinition> Actions(Language language) =>
     [

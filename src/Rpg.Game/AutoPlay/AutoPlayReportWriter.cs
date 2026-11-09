@@ -221,6 +221,8 @@ public static class AutoPlayReportWriter
         AutoPlayInputSource.Remaining => l.Pick("reste", "remaining"),
         AutoPlayInputSource.Suggestion => l.Pick("proposition", "suggestion"),
         AutoPlayInputSource.Fallback => l.Pick("par défaut", "fallback"),
+        AutoPlayInputSource.Exit => l.Pick("sortie", "exit"),
+        AutoPlayInputSource.Companion => l.Pick("compagnon", "companion"),
         _ => source,
     };
 }

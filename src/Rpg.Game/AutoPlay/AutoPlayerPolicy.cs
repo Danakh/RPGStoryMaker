@@ -17,6 +17,8 @@ public static class AutoPlayInputSource
     public const string Fallback = "fallback";
     /// <summary>Heading for an exit of the current adventure scene, when the GM offered nothing new.</summary>
     public const string Exit = "exit";
+    /// <summary>A request to a companion (<see cref="SuggestionPolicy.CompanionRequests"/>), once per scene.</summary>
+    public const string Companion = "companion";
 }
 
 /// <summary>
@@ -35,7 +37,8 @@ public interface IAutoPlayerPolicy
 /// <summary>
 /// Follows the GM: what it left for later first, else one of its suggestions (the first, or with <paramref name="vary"/> one
 /// picked from the seed and the turn) — in both cases only inputs not already sent in the current adventure scene (or among
-/// the last <see cref="RecentInputs"/> outside adventures), so a GM going round in circles does not hold the player —, else
+/// the last <see cref="RecentInputs"/> outside adventures), so a GM going round in circles does not hold the player; once per
+/// scene, after its first input, a request to a companion comes before the suggestions —, else
 /// a generic input, once per scene, then heading for an exit of the adventure scene (each in turn). Pending choices take the first valid
 /// option of each question (rotated from the seed with <paramref name="vary"/>). Deterministic: the same game state and seed
 /// give the same decisions, across resumed runs.
@@ -49,6 +52,8 @@ public sealed class SuggestionPolicy(ulong seed, bool vary = false) : IAutoPlaye
         var remaining = session.Remaining.FirstOrDefault(r => !sent.Contains(TextKeys.Normalize(r)));
         if (remaining is not null)
             return Task.FromResult(new AutoPlayerInput(remaining, AutoPlayInputSource.Remaining));
+        if (sent.Count > 0 && CompanionInput(engine, sent) is { } request)
+            return Task.FromResult(new AutoPlayerInput(request, AutoPlayInputSource.Companion));
         var fresh = session.Suggestions.Where(s => !sent.Contains(TextKeys.Normalize(s))).ToList();
         if (fresh.Count > 0)
         {
@@ -90,6 +95,34 @@ public sealed class SuggestionPolicy(ulong seed, bool vary = false) : IAutoPlaye
             .Select(title => l.Pick($"Je me mets en route : {title}.", $"I set out: {title}."))
             .FirstOrDefault(input => !sent.Contains(TextKeys.Normalize(input)));
     }
+
+    /// <summary>
+    /// A request to a living companion, once per adventure scene (or among the recent inputs outside adventures), after the
+    /// player's first input there: the companions take part out of fights too. The companion and the request turn with the turn.
+    /// </summary>
+    private static string? CompanionInput(GameEngine engine, HashSet<string> sent)
+    {
+        var session = engine.Session;
+        var names = session.Companions
+            .Select(c => session.World.Npcs.FirstOrDefault(n => n.Id == c.NpcId))
+            .Where(n => n is { Status: World.NpcStatus.Alive })
+            .Select(n => n!.Name).ToList();
+        if (names.Count == 0)
+            return null;
+        var requests = names.SelectMany(name => CompanionRequests(session.Language, name)).ToList();
+        if (requests.Any(r => sent.Contains(TextKeys.Normalize(r))))
+            return null;
+        return requests[(int)((ulong)session.Turn % (ulong)requests.Count)];
+    }
+
+    /// <summary>What the automatic player asks a companion.</summary>
+    public static IReadOnlyList<string> CompanionRequests(Language language, string name) =>
+    [
+        language.Pick($"Je demande à {name} d'observer les environs et de me dire ce qui attire son attention.",
+            $"I ask {name} to look around and tell me what catches their eye."),
+        language.Pick($"Je demande à {name} ce qu'il faut faire maintenant, à son avis.",
+            $"I ask {name} what we should do now, in their view."),
+    ];
 
     public IReadOnlyList<IReadOnlyList<string>>? AnswerChoices(GameEngine engine, ICharacterChoices choices) =>
         AutoChoices.Answer(choices.Next, vary ? (int)(Mix(seed, (ulong)engine.Session.Turn + 7919) % 997) : 0);

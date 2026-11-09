@@ -147,6 +147,10 @@ public class PartyAndItemsTests
         var leaves = ContinuityChecks.Missed("Je renvoie Tobie au village.", Answer("Il s'éloigne."), [], world, []);
         Assert.StartsWith("Tobie quitte le personnage : ajoute npc_follow", leaves?.French);
         Assert.Null(ContinuityChecks.Missed("Je pars vers la crypte.", Answer("Tobie vous suit."), [], world, []));
+        // Tobie is where the character goes, not someone who leaves.
+        Assert.Null(ContinuityChecks.Missed("Je retourne vers Tobie.", Answer("Vous retrouvez Tobie près de l'entrée."), [], world, []));
+        Assert.Null(ContinuityChecks.Missed("I leave the cellar and go back to Tobie.", Answer("Tobie smiles."), [], world, []));
+        Assert.NotNull(ContinuityChecks.Missed("Je reste ici.", Answer("Tobie repart vers le village."), [], world, []));
 
         world.CurrentLocation!.Items.Add(new PlacedItem("Calice d'argent"));
         Assert.StartsWith("le joueur reprend « Calice d'argent »", ContinuityChecks.Missed("Je reprends le calice.", Answer("Voilà."), [], world, [])?.French);

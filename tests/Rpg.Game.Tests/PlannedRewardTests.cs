@@ -241,6 +241,41 @@ public class PlannedRewardTests
     }
 
     [Fact]
+    public async Task PayingInAdvanceALaterSceneReward_IsAskedOnce()
+    {
+        var provider = new ScriptedProvider([
+            Gm("Le camp", "Un loup garde l'autel."),
+            Gm("Le camp", "Le maire vous paie d'avance.", null, new { type = "gain_gold", amount = 30 }),
+            Gm("Le camp", "Le maire promet de vous payer au retour."),
+        ]);
+        var engine = new GameEngine(NewSession(), Rules, provider);
+        await engine.StartAsync();
+
+        await engine.PlayAsync("Je demande au maire une avance.");
+
+        Assert.Contains("gain_gold paie d'avance la récompense prévue « Retour au village » (scène « La fin »", provider.Requests[^1].Messages[^1].Content);
+        Assert.Equal(0, Ana(engine).Gold);
+        Assert.Equal([GmAnswerRejected.RepeatedReward], Assert.Single(engine.Session.Log.OfType<GmAnswerRejected>()).Nets);
+    }
+
+    [Fact]
+    public async Task PayingTheCurrentSceneRewardYourself_AsksToNameIt()
+    {
+        var provider = new ScriptedProvider([
+            Gm("Le camp", "Un loup garde l'autel."),
+            Gm("Le camp", "Le chasseur vous paie pour la piste.", null, new { type = "gain_gold", amount = 5 }),
+            Gm("Le camp", "Le chasseur vous paie pour la piste.", ["Piste trouvée"]),
+        ]);
+        var engine = new GameEngine(NewSession(), Rules, provider);
+        await engine.StartAsync();
+
+        await engine.PlayAsync("Je montre la piste au chasseur.");
+
+        Assert.Contains("gain_gold paie toi-même la récompense prévue « Piste trouvée » (gain_gold 5) : si son objectif est atteint, nomme-la dans « rewards »", provider.Requests[^1].Messages[^1].Content);
+        Assert.Equal(5, Ana(engine).Gold);
+    }
+
+    [Fact]
     public async Task AUniqueItemAlreadyHeld_IsNotGivenAgain()
     {
         var provider = new ScriptedProvider([
