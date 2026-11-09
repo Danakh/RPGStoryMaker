@@ -68,7 +68,16 @@ public sealed record ContentRefDto(string Id, string? Title);
 
 /// <param name="Kind">Localized label ("Région", "Bâtiment"…).</param>
 /// <param name="Parent">Containing place.</param>
-public sealed record LocationViewDto(string Id, string Name, string Description, string Kind, ContentRefDto? Parent, IReadOnlyList<LinkViewDto> Links, string? Secret);
+/// <param name="Items">Notable items lying there (spoilers only).</param>
+public sealed record LocationViewDto(string Id, string Name, string Description, string Kind, ContentRefDto? Parent, IReadOnlyList<LinkViewDto> Links, string? Secret,
+    IReadOnlyList<ItemViewDto> Items);
+
+/// <summary>A notable item written in the content (a place's or a scene's).</summary>
+/// <param name="Spot">Where exactly; for a hidden item, where searching finds it.</param>
+/// <param name="Hidden">Found only by searching the spot (or by a planned check: <c>RevealedBy</c>).</param>
+/// <param name="Holder">The NPC carrying it, who gives, sells or loses it.</param>
+/// <param name="RevealedBy">Actions of the planned checks that find it.</param>
+public sealed record ItemViewDto(string Id, string Name, int Quantity, string? Spot, bool Hidden, ContentRefDto? Holder, IReadOnlyList<string> RevealedBy);
 
 /// <param name="Travel">Narrative travel time and means.</param>
 public sealed record LinkViewDto(ContentRefDto To, string Travel);
@@ -121,7 +130,7 @@ public sealed record AdventureNpcViewDto(string Id, string Name, string Descript
 /// <param name="Npcs">NPCs met there (adventure's or world's).</param>
 public sealed record SceneViewDto(string Id, string Title, string Goal, string Notes, string? PlaceId, string? PlaceName, string? PlaceDescription,
     IReadOnlyList<ContentRefDto> Npcs, IReadOnlyList<CheckViewDto> Checks, IReadOnlyList<string> Clues, IReadOnlyList<EncounterViewDto> Encounters,
-    string? Rewards, IReadOnlyList<ExitViewDto> Exits);
+    string? Rewards, IReadOnlyList<ExitViewDto> Exits, IReadOnlyList<ItemViewDto> Items);
 
 /// <param name="Check">The roll in the system's terms ("Intimidation, DC 12").</param>
 /// <param name="Planned">The engine requests the roll itself (planned roll).</param>

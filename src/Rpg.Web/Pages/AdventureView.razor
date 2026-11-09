@@ -157,6 +157,7 @@ else
                                 }
                             </ul>
                         }
+                        <ItemList Items="scene.Items" NpcHref="@(id => Anchor("npc-" + id))" />
                         @if (scene.Clues.Count > 0)
                         {
                             <h4>@T("Indices", "Clues")</h4>

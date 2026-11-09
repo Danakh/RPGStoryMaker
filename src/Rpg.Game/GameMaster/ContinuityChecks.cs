@@ -87,7 +87,7 @@ public static partial class ContinuityChecks
 
         // An item left here that the player takes back.
         if (world.CurrentLocation is { } here)
-            foreach (var item in here.Items.Where(i => !i.Hidden))
+            foreach (var item in here.Items.Where(i => !i.Hidden && !GmPrompts.IsCarried(world, i)))
             {
                 var words = ItemWords(item.Name).ToList();
                 if (words.Count > 0 && input.Any(s => s.Overlaps(TakeWords) && words.Any(s.Contains)) && !Handled(words))

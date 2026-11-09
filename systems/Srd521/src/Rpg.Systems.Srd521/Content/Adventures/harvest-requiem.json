@@ -172,9 +172,13 @@
         }
       ],
       "encounters": [],
+      "items": [
+        { "id": "holy-water", "name": { "fr": "Eau bénite", "en": "Holy Water" }, "holder": "sister-ysolde" },
+        { "id": "tocsin-potion", "name": { "fr": "Potion de soins", "en": "Potion of Healing" }, "holder": "sister-ysolde" }
+      ],
       "rewards": {
-        "fr": "Ysolde remet une fiole d'eau bénite (give_item « Eau bénite ») et une potion de soins (give_item « Potion de soins »).",
-        "en": "Ysolde hands over a flask of holy water (give_item \"Holy Water\") and a Potion of Healing (give_item \"Potion of Healing\")."
+        "fr": "Ysolde remet la fiole d'eau bénite et la potion de soins qu'elle porte.",
+        "en": "Ysolde hands over the flask of holy water and the Potion of Healing she carries."
       },
       "exits": [
         {
@@ -259,7 +263,7 @@
             "fr": "seulement la clé d'argent ; la carte est détruite",
             "en": "only the silver key; the map is destroyed"
           },
-          "roll": {"type": "request_check", "test": "Investigation", "dc": 12, "mode": "normal"}
+          "roll": {"type": "request_check", "test": "Investigation", "dc": 12, "mode": "normal"}, "reveals": ["crypt-map"]
         }
       ],
       "clues": [
@@ -312,9 +316,13 @@
           }
         }
       ],
+      "items": [
+        { "id": "silver-key", "name": { "fr": "Clé d'argent à épi", "en": "Silver key with an ear of wheat" }, "spot": { "fr": "sur le squelette en manteau d'archiviste", "en": "on the skeleton in the archivist's coat" } },
+        { "id": "crypt-map", "name": { "fr": "Carte de la crypte de Mélisse", "en": "Map of the Crypt of Melissa" }, "spot": { "fr": "dans le manteau du squelette d'archiviste", "en": "in the archivist skeleton's coat" }, "hidden": true }
+      ],
       "rewards": {
-        "fr": "Les PX des combats. Si le registre et les civils sont sauvés sans perte parmi les gardes : 200 PX supplémentaires. Clé d'argent à épi (give_item « Clé d'argent à épi »).",
-        "en": "The fights' XP. If the register and the civilians are saved without losses among the guards: 200 more XP. Silver key with an ear of wheat (give_item \"Silver key with an ear of wheat\")."
+        "fr": "Les PX des combats. Si le registre et les civils sont sauvés sans perte parmi les gardes : 200 PX supplémentaires. Clé d'argent à épi, sur le squelette en manteau d'archiviste.",
+        "en": "The fights' XP. If the register and the civilians are saved without losses among the guards: 200 more XP. Silver key with an ear of wheat, on the skeleton in the archivist's coat."
       },
       "exits": [
         {
@@ -420,9 +428,12 @@
         }
       ],
       "encounters": [],
+      "items": [
+        { "id": "blessing-scroll", "name": { "fr": "Parchemin de bénédiction de Mélisse", "en": "Scroll of Melissa's blessing" }, "holder": "sister-ysolde" }
+      ],
       "rewards": {
-        "fr": "Parchemin de bénédiction (give_item « Parchemin de bénédiction de Mélisse »). 100 PX.",
-        "en": "Scroll of blessing (give_item \"Scroll of Melissa's blessing\"). 100 XP."
+        "fr": "Parchemin de bénédiction, remis par Ysolde. 100 PX.",
+        "en": "Scroll of blessing, handed over by Ysolde. 100 XP."
       },
       "exits": [
         {
@@ -830,6 +841,9 @@
           }
         }
       ],
+      "items": [
+        { "id": "ritual-book", "name": { "fr": "Livre de rituel d'Orlen", "en": "Orlen's Ritual Book" }, "spot": { "fr": "à la main", "en": "in his hand" }, "holder": "orlen-vasque" }
+      ],
       "rewards": {
         "fr": "Orlen apaisé ou vaincu : 300 PX.",
         "en": "Orlen appeased or defeated: 300 XP."
@@ -964,9 +978,12 @@
       "checks": [],
       "clues": [],
       "encounters": [],
+      "items": [
+        { "id": "melissa-pendant", "name": { "fr": "Pendentif de Mélisse", "en": "Pendant of Melissa" }, "holder": "sister-ysolde" }
+      ],
       "rewards": {
-        "fr": "300 po de la garde et des habitants (give_money), Pendentif de Mélisse (give_item « Pendentif de Mélisse »), quête accomplie (update_quest) et 200 PX.",
-        "en": "300 GP from the watch and the townsfolk (give_money), Pendant of Melissa (give_item \"Pendant of Melissa\"), quest completed (update_quest) and 200 XP."
+        "fr": "300 po de la garde et des habitants (give_money), Pendentif de Mélisse remis par Ysolde, quête accomplie (update_quest) et 200 PX.",
+        "en": "300 GP from the watch and the townsfolk (give_money), Pendant of Melissa handed over by Ysolde, quest completed (update_quest) and 200 XP."
       },
       "exits": []
     }

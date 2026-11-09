@@ -183,7 +183,7 @@ public sealed class WorldState
             Facts = [.. setting.Facts.Select(f => new Fact(f[language]))],
         };
         foreach (var place in setting.Locations.Where(p => p.Items.Count > 0))
-            world.LocationById(place.Id)!.Furnish(place.Items, language);
+            world.LocationById(place.Id)!.Furnish(place.Items, language, holderName: id => setting.FindNpc(id)?.Name[language]);
         if (setting.Campaign?.Start is { } start && world.LocationById(start) is { } here)
         {
             world.CurrentLocationId = here.Id;
@@ -287,10 +287,12 @@ public sealed class Location
 
     /// <summary>Puts items of the content here (a place of the world, an adventure scene) in <paramref name="language"/>.</summary>
     /// <param name="checkOnly">Ids of hidden items only a planned check reveals.</param>
-    public void Furnish(IEnumerable<Settings.SettingItem> items, Language language, IReadOnlySet<string>? checkOnly = null)
+    /// <param name="holderName">The name of the NPC carrying an item (<see cref="Settings.SettingItem.Holder"/>), from their id.</param>
+    public void Furnish(IEnumerable<Settings.SettingItem> items, Language language, IReadOnlySet<string>? checkOnly = null, Func<string, string?>? holderName = null)
     {
         foreach (var item in items)
-            Items.Add(new PlacedItem(item.Name[language], item.Quantity, item.Spot?[language], item.Id, item.Hidden, checkOnly?.Contains(item.Id) == true));
+            Items.Add(new PlacedItem(item.Name[language], item.Quantity, item.Spot?[language], item.Id, item.Hidden, checkOnly?.Contains(item.Id) == true,
+                item.Holder is { } holder ? holderName?.Invoke(holder) ?? holder : null));
         Furnished = true;
     }
 
@@ -317,7 +319,12 @@ public sealed class Location
 /// <param name="Id">Id of the content's item (<see cref="Settings.SettingItem"/>); null for an item left by the character.</param>
 /// <param name="Hidden">Not found yet: the GM only knows something is hidden at <paramref name="Spot"/>.</param>
 /// <param name="CheckOnly">Hidden, and only a planned check reveals it (searching the spot does not).</param>
-public sealed record PlacedItem(string Name, int Quantity = 1, string? Spot = null, string? Id = null, bool Hidden = false, bool CheckOnly = false);
+/// <param name="Holder">
+/// Name of the NPC carrying it (content's <see cref="Settings.SettingItem.Holder"/>): it passes to the character when the NPC
+/// gives, sells or loses it; once the NPC is dead it lies on their body.
+/// </param>
+public sealed record PlacedItem(string Name, int Quantity = 1, string? Spot = null, string? Id = null, bool Hidden = false, bool CheckOnly = false,
+    string? Holder = null);
 
 /// <param name="To">Id of the other place.</param>
 /// <param name="Travel">Narrative travel time and means.</param>

@@ -229,7 +229,8 @@ public sealed record Adventure
             }
             if (scene.Encounters.Any(e => e.Foes.Count == 0))
                 errors.Add($"{where}: an encounter has no foe.");
-            SettingItem.Validate(scene.Items, where, items, errors);
+            SettingItem.Validate(scene.Items, where, items, errors,
+                [.. scene.Npcs, .. scene.Encounters.SelectMany(e => e.Foes).Select(f => f.Npc).OfType<string>()]);
             foreach (var check in scene.Checks.Where(c => c.Reveals is { Count: > 0 }))
             {
                 if (check.Roll is null)

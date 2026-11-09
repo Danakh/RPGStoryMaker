@@ -77,7 +77,13 @@ public static class ContentViews
         new(location.Id, location.Name[l], location.Description[l], KindLabel(location.Kind)[l],
             location.Parent is { } parent ? PlaceRef(parent, setting, l) : null,
             [.. location.Links.Select(link => new LinkViewDto(PlaceRef(link.To, setting, l), link.Travel[l]))],
-            spoilers ? location.Secret?[l] : null);
+            spoilers ? location.Secret?[l] : null,
+            spoilers ? [.. location.Items.Select(i => Item(i, [], id => setting?.FindNpc(id)?.Name[l], l))] : []);
+
+    private static ItemViewDto Item(SettingItem item, IEnumerable<AdventureCheck> checks, Func<string, string?> npcName, Language l) =>
+        new(item.Id, item.Name[l], item.Quantity, item.Spot?[l], item.Hidden,
+            item.Holder is { } holder ? new ContentRefDto(holder, npcName(holder)) : null,
+            [.. checks.Where(c => c.Reveals?.Contains(item.Id) == true).Select(c => c.Action[l])]);
 
     private static FactionViewDto Faction(SettingFaction faction, Language l, bool spoilers) =>
         new(faction.Id, faction.Name[l], faction.Description[l], spoilers ? faction.Secret?[l] : null);
@@ -99,7 +105,8 @@ public static class ContentViews
             [.. scene.Clues.Select(c => c[l])],
             [.. scene.Encounters.Select(e => new EncounterViewDto(e.Label[l], e.Description[l], [.. e.Foes.Select(f => Foe(adventure, f, rules, l))]))],
             scene.Rewards?[l],
-            [.. scene.Exits.Select(e => new ExitViewDto(new ContentRefDto(e.Scene, adventure.FindScene(e.Scene)?.Title[l]), e.When[l]))]);
+            [.. scene.Exits.Select(e => new ExitViewDto(new ContentRefDto(e.Scene, adventure.FindScene(e.Scene)?.Title[l]), e.When[l]))],
+            [.. scene.Items.Select(i => Item(i, scene.Checks, id => adventure.FindNpc(id)?.Name[l], l))]);
 
     private static string Foe(Adventure adventure, AdventureFoe foe, IGameRules rules, Language l)
     {

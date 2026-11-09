@@ -102,7 +102,7 @@
             "fr": "on devine seulement que la mule a couru longtemps",
             "en": "all they can tell is that the mule ran for a long time"
           },
-          "roll": {"type": "request_check", "test": "Investigation", "dc": 13, "mode": "normal"}
+          "roll": {"type": "request_check", "test": "Investigation", "dc": 13, "mode": "normal"}, "reveals": ["scrawled-map"]
         },
         {
           "action": {
@@ -139,6 +139,9 @@
         }
       ],
       "encounters": [],
+      "items": [
+        { "id": "scrawled-map", "name": { "fr": "Carte griffonnée", "en": "Scrawled Map" }, "spot": { "fr": "dans le bât de la mule", "en": "in the mule's pack" }, "hidden": true }
+      ],
       "rewards": {
         "fr": "Avance de 30 po de la bourse de Pell si le personnage promet de le ramener. Mission acceptée : 200 PX (award_xp).",
         "en": "An advance of 30 GP from Pell's purse if the character promises to bring him back. Mission accepted: 200 XP (award_xp)."
@@ -352,6 +355,9 @@
             "en": "Gate guard"
           }
         }
+      ],
+      "items": [
+        { "id": "snik-horn", "name": { "fr": "Cor en corne", "en": "Horn" }, "holder": "snik" }
       ],
       "rewards": {
         "fr": "Porte passée sans combat (ogre trompé, soudoyé ou contourné) : 450 PX (award_xp). Un combat gagné donne déjà ses PX. Entrée dans la tour : 150 PX (award_xp).",
@@ -646,6 +652,9 @@
           }
         }
       ],
+      "items": [
+        { "id": "cage-key", "name": { "fr": "Clé de la cage", "en": "Cage Key" }, "spot": { "fr": "à la ceinture d'un des gardes gobelins", "en": "on the belt of one of the goblin guards" } }
+      ],
       "rewards": {
         "fr": "Pell libéré : 600 PX (award_xp), même après un combat ; sans alerte, 400 PX de plus.",
         "en": "Pell freed: 600 XP (award_xp), even after a fight; without an alarm, 400 more XP."
@@ -721,7 +730,7 @@
             "fr": "le désordre cache les objets",
             "en": "the mess hides the objects"
           },
-          "roll": {"type": "request_check", "test": "Investigation", "dc": 13, "mode": "normal"}
+          "roll": {"type": "request_check", "test": "Investigation", "dc": 13, "mode": "normal"}, "reveals": ["pell-ledger"]
         }
       ],
       "clues": [
@@ -748,6 +757,9 @@
           }
         }
       ],
+      "items": [
+        { "id": "pell-ledger", "name": { "fr": "Registre de ventes de Pell", "en": "Pell's Sales Ledger" }, "spot": { "fr": "dans le désordre de la salle", "en": "in the mess of the hall" }, "hidden": true }
+      ],
       "rewards": {
         "fr": "Gobelins vaincus ou en fuite : PX du combat. Pell libéré : 600 PX (award_xp). Bourse de Pell et butin gobelin : environ 120 po.",
         "en": "Goblins defeated or routed: the fight's XP. Pell freed: 600 XP (award_xp). Pell's purse and the goblin loot: about 120 GP."
@@ -773,8 +785,8 @@
         "en": "Bring Pell back to Willowford and conclude the adventure."
       },
       "notes": {
-        "fr": "Pell, épuisé mais jovial, remercie le personnage et jure d'arrêter son commerce douteux. Si Vrikka a obtenu un accord, elle laisse la tour contre quelques sacs de grain ; sinon, les gobelins fuient. À l'auberge du Saule Penché, la mule de Pell retrouve son maître, l'aubergiste offre un repas et un lit (repos long). Pell remet le registre de ses ventes : il pointe d'autres sanctuaires à vérifier. Puis, honteux, il sort d'un double fond de son sac une lettre qu'il a gardée : les objets anciens qu'il revendait finissaient chez un acheteur de Brumelac qui signait « l'Archiviste » et cherchait surtout des calices d'argent des sanctuaires de Mélisse. La lettre, sans adresse précise, réclame de nouveaux calices et promet de les payer très cher ; elle prolonge l'enquête après la chute de la Confrérie de l'Eau Dormante. Donne la lettre au personnage. Termine sur un court épilogue.",
-        "en": "Pell, exhausted but cheerful, thanks the character and swears to stop his shady trade. If Vrikka got a deal, she leaves the tower for a few sacks of grain; otherwise, the goblins flee. At the Leaning Willow Inn, Pell's mule finds its master again, and the innkeeper offers a meal and a bed (Long Rest). Pell hands over the ledger of his sales: it points to other shrines to check. Then, ashamed, he takes from a false bottom of his bag a letter he kept: the old objects he resold ended up with a buyer in Mistmere who signed as \"the Archivist\" and was looking above all for the silver chalices of Melissa's shrines. The letter, without a precise address, asks for more chalices and promises to pay dearly for them; it carries the investigation on after the fall of the Brotherhood of the Sleeping Water. Give the letter to the character. End with a short epilogue."
+        "fr": "Pell, épuisé mais jovial, remercie le personnage et jure d'arrêter son commerce douteux. Si Vrikka a obtenu un accord, elle laisse la tour contre quelques sacs de grain ; sinon, les gobelins fuient. À l'auberge du Saule Penché, la mule de Pell retrouve son maître, l'aubergiste offre un repas et un lit (repos long). Si le personnage n'a pas retrouvé le registre de ses ventes, Pell s'en souvient de mémoire : il pointe d'autres sanctuaires à vérifier. Puis, honteux, il sort d'un double fond de son sac une lettre qu'il a gardée : les objets anciens qu'il revendait finissaient chez un acheteur de Brumelac qui signait « l'Archiviste » et cherchait surtout des calices d'argent des sanctuaires de Mélisse. La lettre, sans adresse précise, réclame de nouveaux calices et promet de les payer très cher ; elle prolonge l'enquête après la chute de la Confrérie de l'Eau Dormante. Donne la lettre au personnage. Termine sur un court épilogue.",
+        "en": "Pell, exhausted but cheerful, thanks the character and swears to stop his shady trade. If Vrikka got a deal, she leaves the tower for a few sacks of grain; otherwise, the goblins flee. At the Leaning Willow Inn, Pell's mule finds its master again, and the innkeeper offers a meal and a bed (Long Rest). If the character did not find the ledger of his sales, Pell recalls it from memory: he points out other shrines to check. Then, ashamed, he takes from a false bottom of his bag a letter he kept: the old objects he resold ended up with a buyer in Mistmere who signed as \"the Archivist\" and was looking above all for the silver chalices of Melissa's shrines. The letter, without a precise address, asks for more chalices and promises to pay dearly for them; it carries the investigation on after the fall of the Brotherhood of the Sleeping Water. Give the letter to the character. End with a short epilogue."
       },
       "place": "willowford",
       "npcs": ["pell"],
@@ -790,6 +802,9 @@
         }
       ],
       "encounters": [],
+      "items": [
+        { "id": "archivist-letter", "name": { "fr": "Lettre de l'Archiviste", "en": "The Archivist's Letter" }, "spot": { "fr": "dans un double fond de son sac", "en": "in a false bottom of his bag" }, "holder": "pell" }
+      ],
       "rewards": {
         "fr": "Quête « Faire revenir Pell » accomplie : 1 300 PX (award_xp) et 40 po de la reconnaissance de Pell. La lettre de l'Archiviste.",
         "en": "Quest \"Bring Pell back\" completed: 1,300 XP (award_xp) and 40 GP from a grateful Pell. The Archivist's letter."

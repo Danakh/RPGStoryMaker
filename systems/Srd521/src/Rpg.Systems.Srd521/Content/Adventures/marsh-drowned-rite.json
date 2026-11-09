@@ -155,6 +155,10 @@
         }
       ],
       "encounters": [],
+      "items": [
+        { "id": "roderic-letter", "name": { "fr": "Lettre de Roderic", "en": "Roderic's Letter" }, "holder": "captain-roderic" },
+        { "id": "roderic-potion", "name": { "fr": "Potion de soins", "en": "Potion of Healing" }, "holder": "captain-roderic" }
+      ],
       "rewards": {
         "fr": "100 PX si le personnage accepte la quête. Potion de soins et lettre de Roderic selon le test.",
         "en": "100 XP if the character accepts the quest. Potion of Healing and Roderic's letter depending on the check."
@@ -542,9 +546,13 @@
           }
         }
       ],
+      "items": [
+        { "id": "cellar-key", "name": { "fr": "Clé de la cave du sanctuaire", "en": "Shrine Cellar Key" }, "spot": { "fr": "à sa ceinture", "en": "on his belt" }, "holder": "hugo" },
+        { "id": "sect-medal", "name": { "fr": "Médaille de l'Eau Dormante", "en": "Sleeping Water Medal" }, "spot": { "fr": "à son cou", "en": "around his neck" }, "holder": "hugo" }
+      ],
       "rewards": {
-        "fr": "Camp passé sans combat : 275 PX (award_xp). Un combat gagné donne déjà ses PX. Hugo ramené à la raison ou capturé vivant : 100 PX (award_xp). Sur les corps : 10 pa et une clé de la cave du sanctuaire.",
-        "en": "Camp passed without a fight: 275 XP (award_xp). A fight won already gives its XP. Hugo brought to his senses or captured alive: 100 XP (award_xp). On the bodies: 10 SP and a key to the shrine's cellar."
+        "fr": "Camp passé sans combat : 275 PX (award_xp). Un combat gagné donne déjà ses PX. Hugo ramené à la raison ou capturé vivant : 100 PX (award_xp). Sur les corps : 10 pa (give_money) ; Hugo porte la clé de la cave du sanctuaire.",
+        "en": "Camp passed without a fight: 275 XP (award_xp). A fight won already gives its XP. Hugo brought to his senses or captured alive: 100 XP (award_xp). On the bodies: 10 SP (give_money); Hugo carries the key to the shrine's cellar."
       },
       "exits": [
         {
@@ -686,6 +694,12 @@
             "en": "The guardians of the shrine"
           }
         }
+      ],
+      "items": [
+        { "id": "drowned-chalice", "name": { "fr": "Calice d'argent", "en": "Silver Chalice" }, "spot": { "fr": "sous sa robe", "en": "under his robe" }, "holder": "orvald" },
+        { "id": "archivist-sealed-letter", "name": { "fr": "Lettre scellée de l'Archiviste", "en": "The Archivist's Sealed Letter" }, "spot": { "fr": "dans sa robe", "en": "inside his robe" }, "holder": "orvald" },
+        { "id": "orvald-accounts", "name": { "fr": "Livre de comptes d'Orvald", "en": "Orvald's Account Book" }, "holder": "orvald" },
+        { "id": "cult-potion", "name": { "fr": "Potion de soins", "en": "Potion of Healing" }, "spot": { "fr": "dans les coffres de la secte", "en": "in the cult's chests" } }
       ],
       "rewards": {
         "fr": "Rite stoppé et captifs libérés : 400 PX (award_xp). Orvald convaincu sans combat : 325 PX (award_xp) ; un combat gagné donne déjà ses PX. Orvald vaincu ou convaincu rend le calice d'argent. Les coffres de la secte contiennent 40 po et une potion de soins.",

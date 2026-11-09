@@ -98,7 +98,7 @@
           "success": { "fr": "Osric blêmit, donne le calice (give_item « Calice aux feuilles de chêne ») et parle du balafré aux bottes de la garde", "en": "Osric turns pale, hands over the chalice (give_item \"Oak-Leaf Chalice\") and talks about the scarred man in watch boots" },
           "failure": { "fr": "Osric appelle la garde et le personnage doit s'expliquer ; s'il n'a pas encore le calice, celui-ci reste en vitrine", "en": "Osric calls the watch and the character must explain themselves; if they do not have the chalice yet, it stays in the window" } },
         { "action": { "fr": "Deviner ce qu'Osric cache", "en": "Guessing what Osric is hiding" }, "check": { "fr": "Intuition, DD 12", "en": "Insight, DC 12" },
-          "roll": { "type": "request_check", "test": "Insight", "dc": 12, "mode": "normal" },
+          "roll": { "type": "request_check", "test": "Insight", "dc": 12, "mode": "normal" }, "reveals": ["silver-censer"],
           "success": { "fr": "il ment sur le colporteur « honnête » et jette des regards vers son comptoir : il y cache un encensoir d'argent du même lot", "en": "he is lying about the \"honest\" peddler and keeps glancing at his counter: he hides a silver censer from the same lot there" },
           "failure": { "fr": "Osric semble n'être qu'un marchand avide", "en": "Osric seems to be nothing but a greedy merchant" } },
         { "action": { "fr": "Subtiliser le calice dans la vitrine", "en": "Lifting the chalice from the window" }, "check": { "fr": "Escamotage, DD 14", "en": "Sleight of Hand, DC 14" },
@@ -111,7 +111,11 @@
         { "fr": "Osric tient le calice de Pell le colporteur, parti ce matin par la route du lac vers le Gué-aux-Saules.", "en": "Osric got the chalice from Pell the peddler, who left this morning by the lake road toward Willowford." },
         { "fr": "Pell a acheté le calice à un balafré qui porte encore les bottes de la garde : Varek, un déserteur.", "en": "Pell bought the chalice from a scarred man who still wears watch boots: Varek, a deserter." }
       ],
-      "rewards": { "fr": "Calice obtenu : give_item « Calice aux feuilles de chêne » ; payé 20 po (take_money) sauf réussite d'un jet ; 25 PX (award_xp). Encensoir rapporté au temple : 25 PX (award_xp) à la fin.", "en": "Chalice obtained: give_item \"Oak-Leaf Chalice\"; paid 20 GP (take_money) unless a roll succeeds; 25 XP (award_xp). Censer brought back to the temple: 25 XP (award_xp) at the end." },
+      "items": [
+        { "id": "oak-leaf-chalice", "name": { "fr": "Calice aux feuilles de chêne", "en": "Oak-Leaf Chalice" }, "spot": { "fr": "dans sa vitrine", "en": "in his shop window" }, "holder": "osric" },
+        { "id": "silver-censer", "name": { "fr": "Encensoir d'argent", "en": "Silver Censer" }, "spot": { "fr": "sous le comptoir d'Osric", "en": "under Osric's counter" }, "hidden": true, "holder": "osric" }
+      ],
+      "rewards": { "fr": "Calice obtenu d'Osric : payé 20 po (take_money) sauf réussite d'un jet ; 25 PX (award_xp). Encensoir rapporté au temple : 25 PX (award_xp) à la fin.", "en": "Chalice obtained from Osric: paid 20 GP (take_money) unless a roll succeeds; 25 XP (award_xp). Censer brought back to the temple: 25 XP (award_xp) at the end." },
       "exits": [
         { "scene": "lake-road", "when": { "fr": "Le personnage part sur la route du lac pour rattraper Pell.", "en": "The character sets off along the lake road to catch up with Pell." } },
         { "scene": "greywood", "when": { "fr": "Le personnage sait déjà où campent les pilleurs et part directement pour le Bois Gris.", "en": "The character already knows where the looters camp and heads straight for Greywood." } }
@@ -150,7 +154,10 @@
       "clues": [
         { "fr": "Varek, le balafré, campe au chêne foudroyé dans le Bois Gris ; Hedda la charbonnière connaît le chemin.", "en": "Varek, the scarred man, camps at the lightning-struck oak in Greywood; Hedda the charcoal burner knows the way." }
       ],
-      "rewards": { "fr": "Pell, reconnaissant, donne 5 po (give_money) et une corde (give_item « Corde »). Bandits écartés sans combat : 100 PX (award_xp). Un combat gagné donne déjà ses PX. Pell sauvé : 50 PX (award_xp), même après un combat.", "en": "Grateful, Pell gives 5 GP (give_money) and a rope (give_item \"Rope\"). Bandits driven off without a fight: 100 XP (award_xp). A won fight already grants its XP. Pell saved: 50 XP (award_xp), even after a fight." },
+      "items": [
+        { "id": "rope", "name": { "fr": "Corde", "en": "Rope" }, "spot": { "fr": "dans le bât de sa mule", "en": "in his mule's pack" }, "holder": "pell" }
+      ],
+      "rewards": { "fr": "Pell, reconnaissant, donne 5 po (give_money) et la corde qu'il porte. Bandits écartés sans combat : 100 PX (award_xp). Un combat gagné donne déjà ses PX. Pell sauvé : 50 PX (award_xp), même après un combat.", "en": "Grateful, Pell gives 5 GP (give_money) and the rope he carries. Bandits driven off without a fight: 100 XP (award_xp). A won fight already grants its XP. Pell saved: 50 XP (award_xp), even after a fight." },
       "exits": [
         { "scene": "greywood", "when": { "fr": "Le personnage quitte la route pour le Bois Gris.", "en": "The character leaves the road for Greywood." } }
       ]
@@ -161,8 +168,8 @@
       "goal": { "fr": "Trouver le camp des pilleurs et mettre Varek hors d'état de nuire.", "en": "Find the looters' camp and put Varek out of action." },
       "place": "greywood",
       "notes": {
-        "fr": "De vieux chênes serrés, un sous-bois sombre ; au fond d'une clairière, un chêne fendu par la foudre, une tente, un feu et un trou fraîchement creusé entre ses racines. Hedda la charbonnière, à l'orée du bois, guide le personnage jusqu'à la clairière s'il lui parle des pilleurs ou de Mélisse (sinon un jet de Survie). Varek et deux bandits creusent entre les racines du chêne, gardés par son chien-loup, une bête maigre et hargneuse ; une trappe de pierre ouverte mène à l'ossuaire, d'où monte un gémissement. Les bandits sont à bout de nerfs. Varek se rend s'il reste seul et blessé, ou si on promet de plaider sa cause devant le capitaine Roderic. S'il est vaincu ou se rend, le personnage trouve dans la tente l'encensoir d'argent (s'il est encore chez Osric, c'est un second objet volé : une coupe d'offrandes), 12 po et une carte grossière des sanctuaires du val. Après le camp, le personnage peut prendre un Repos court avant de descendre.",
-        "en": "Old crowded oaks, dark undergrowth; at the back of a clearing, an oak split by lightning, a tent, a fire and a freshly dug hole between its roots. Hedda the charcoal burner, at the edge of the wood, guides the character to the clearing if they tell her about the looters or Melissa (otherwise a Survival check). Varek and two bandits are digging between the oak's roots, guarded by his wolfhound, a lean, vicious beast; an open stone trapdoor leads down to the ossuary, from which a moan rises. The bandits are at the end of their nerves. Varek surrenders if left alone and wounded, or if promised someone will plead his case before Captain Roderic. If he is defeated or surrenders, the character finds in the tent the silver censer (if it is still at Osric's, another stolen object: an offering bowl), 12 GP and a rough map of the vale's shrines. After the camp, the character can take a Short Rest before going down."
+        "fr": "De vieux chênes serrés, un sous-bois sombre ; au fond d'une clairière, un chêne fendu par la foudre, une tente, un feu et un trou fraîchement creusé entre ses racines. Hedda la charbonnière, à l'orée du bois, guide le personnage jusqu'à la clairière s'il lui parle des pilleurs ou de Mélisse (sinon un jet de Survie). Varek et deux bandits creusent entre les racines du chêne, gardés par son chien-loup, une bête maigre et hargneuse ; une trappe de pierre ouverte mène à l'ossuaire, d'où monte un gémissement. Les bandits sont à bout de nerfs. Varek se rend s'il reste seul et blessé, ou si on promet de plaider sa cause devant le capitaine Roderic. S'il est vaincu ou se rend, le personnage trouve dans la tente une coupe d'offrandes volée, 12 po et une carte grossière des sanctuaires du val. Après le camp, le personnage peut prendre un Repos court avant de descendre.",
+        "en": "Old crowded oaks, dark undergrowth; at the back of a clearing, an oak split by lightning, a tent, a fire and a freshly dug hole between its roots. Hedda the charcoal burner, at the edge of the wood, guides the character to the clearing if they tell her about the looters or Melissa (otherwise a Survival check). Varek and two bandits are digging between the oak's roots, guarded by his wolfhound, a lean, vicious beast; an open stone trapdoor leads down to the ossuary, from which a moan rises. The bandits are at the end of their nerves. Varek surrenders if left alone and wounded, or if promised someone will plead his case before Captain Roderic. If he is defeated or surrenders, the character finds in the tent a stolen offering bowl, 12 GP and a rough map of the vale's shrines. After the camp, the character can take a Short Rest before going down."
       },
       "checks": [
         { "action": { "fr": "Trouver la clairière du chêne foudroyé sans guide", "en": "Finding the lightning oak's clearing without a guide" }, "check": { "fr": "Survie, DD 12", "en": "Survival, DC 12" },
@@ -190,7 +197,11 @@
           "foes": [ { "creature": "guard", "count": 1, "distance": "near", "npc": "varek" }, { "creature": "bandit", "count": 2, "distance": "near" }, { "creature": "wolf", "count": 1, "distance": "near" } ]
         }
       ],
-      "rewards": { "fr": "Dans la tente : 12 po (give_money), l'encensoir d'argent ou la coupe d'offrandes (give_item). Pilleurs chassés ou Varek rendu sans combat : 125 PX (award_xp). Un combat gagné donne déjà ses PX. Camp des pilleurs démantelé (Varek vaincu, rendu ou en fuite) : 50 PX (award_xp), même après un combat.", "en": "In the tent: 12 GP (give_money), the silver censer or the offering bowl (give_item). Looters driven off or Varek surrendering without a fight: 125 XP (award_xp). A won fight already grants its XP. Looters' camp broken up (Varek defeated, surrendered or fled): 50 XP (award_xp), even after a fight." },
+      "items": [
+        { "id": "offering-bowl", "name": { "fr": "Coupe d'offrandes", "en": "Offering Bowl" }, "spot": { "fr": "dans la tente de Varek", "en": "in Varek's tent" } },
+        { "id": "shrine-map", "name": { "fr": "Carte des sanctuaires du val", "en": "Map of the Vale's Shrines" }, "spot": { "fr": "dans la tente de Varek", "en": "in Varek's tent" } }
+      ],
+      "rewards": { "fr": "Dans la tente : 12 po (give_money), la coupe d'offrandes et la carte. Pilleurs chassés ou Varek rendu sans combat : 125 PX (award_xp). Un combat gagné donne déjà ses PX. Camp des pilleurs démantelé (Varek vaincu, rendu ou en fuite) : 50 PX (award_xp), même après un combat.", "en": "In the tent: 12 GP (give_money), the offering bowl and the map. Looters driven off or Varek surrendering without a fight: 125 XP (award_xp). A won fight already grants its XP. Looters' camp broken up (Varek defeated, surrendered or fled): 50 XP (award_xp), even after a fight." },
       "exits": [
         { "scene": "ossuary", "when": { "fr": "Le personnage descend par la trappe dans l'ossuaire.", "en": "The character goes down through the trapdoor into the ossuary." } },
         { "scene": "return", "when": { "fr": "Le personnage repart vers Brumelac sans descendre dans l'ossuaire.", "en": "The character heads back to Mistmere without going down into the ossuary." } }
@@ -242,14 +253,18 @@
       "id": "return",
       "title": { "fr": "Le retour au temple", "en": "Back to the Temple" },
       "goal": { "fr": "Rendre compte à Sœur Ysolde et conclure l'aventure.", "en": "Report to Sister Ysolde and conclude the adventure." },
+      "place": "harvest-temple",
       "notes": {
-        "fr": "Retour au temple des Moissons de Brumelac (change_location). Si le calice est sur son autel, Ysolde remercie le personnage, paie les 30 po promises (moins ce qu'elle a déjà avancé) et lui donne une trousse de soins du temple. Si Varek est livré vivant au capitaine Roderic, celui-ci paie les 10 po de la prime. Si l'encensoir est rapporté, Ysolde le replace sur l'autel du temple. Sans le calice replacé, Ysolde est inquiète et prie pour le Bois Gris (fin plus sombre). En étudiant la carte de Varek, Ysolde pâlit : le sanctuaire de l'île du lac, le plus ancien, n'a pas répondu à ses messages depuis des mois. Termine sur un court épilogue puis end_chapter.",
-        "en": "Back at Mistmere's Harvest Temple (change_location). If the chalice is on its altar, Ysolde thanks the character, pays the promised 30 GP (minus what she already advanced) and gives them a Healer’s Kit from the temple. If Varek is handed over alive to Captain Roderic, he pays the 10 GP bounty. If the censer is brought back, Ysolde sets it on the temple's altar. Without the chalice back in place, Ysolde is worried and prays for Greywood (darker ending). Studying Varek's map, Ysolde turns pale: the island shrine on the lake, the oldest one, has not answered her messages for months. End with a short epilogue then end_chapter."
+        "fr": "Retour au temple des Moissons de Brumelac (change_location). Si le calice est sur son autel, Ysolde remercie le personnage, paie les 30 po promises (moins ce qu'elle a déjà avancé) et lui donne une trousse de soins du temple. Si Varek est livré vivant au capitaine Roderic, celui-ci paie les 10 po de la prime. Si l'encensoir ou la coupe d'offrandes sont rapportés, Ysolde les replace sur l'autel du temple. Sans le calice replacé, Ysolde est inquiète et prie pour le Bois Gris (fin plus sombre). En étudiant la carte de Varek, Ysolde pâlit : le sanctuaire de l'île du lac, le plus ancien, n'a pas répondu à ses messages depuis des mois. Termine sur un court épilogue puis end_chapter.",
+        "en": "Back at Mistmere's Harvest Temple (change_location). If the chalice is on its altar, Ysolde thanks the character, pays the promised 30 GP (minus what she already advanced) and gives them a Healer’s Kit from the temple. If Varek is handed over alive to Captain Roderic, he pays the 10 GP bounty. If the censer or the offering bowl are brought back, Ysolde sets them on the temple's altar. Without the chalice back in place, Ysolde is worried and prays for Greywood (darker ending). Studying Varek's map, Ysolde turns pale: the island shrine on the lake, the oldest one, has not answered her messages for months. End with a short epilogue then end_chapter."
       },
       "npcs": ["sister-ysolde", "captain-roderic"],
+      "items": [
+        { "id": "healers-kit", "name": { "fr": "Trousse de soins", "en": "Healer’s Kit" }, "holder": "sister-ysolde" }
+      ],
       "rewards": {
-        "fr": "Calice replacé : 30 po moins l'avance (give_money), une trousse de soins (give_item « Trousse de soins »), quête « Les calices de Mélisse » accomplie (update_quest) et 150 PX (award_xp). Varek livré vivant : 10 po (give_money). Encensoir rapporté : 25 PX (award_xp).",
-        "en": "Chalice back in place: 30 GP minus the advance (give_money), a Healer’s Kit (give_item \"Healer’s Kit\"), quest \"Melissa's Chalices\" completed (update_quest) and 150 XP (award_xp). Varek handed over alive: 10 GP (give_money). Censer brought back: 25 XP (award_xp)."
+        "fr": "Calice replacé : 30 po moins l'avance (give_money), la trousse de soins que porte Ysolde, quête « Les calices de Mélisse » accomplie (update_quest) et 150 PX (award_xp). Varek livré vivant : 10 po (give_money). Encensoir ou coupe d'offrandes rapportés : 25 PX (award_xp) chacun.",
+        "en": "Chalice back in place: 30 GP minus the advance (give_money), the Healer’s Kit Ysolde carries, quest \"Melissa's Chalices\" completed (update_quest) and 150 XP (award_xp). Varek handed over alive: 10 GP (give_money). Censer or offering bowl brought back: 25 XP (award_xp) each."
       }
     }
   ]

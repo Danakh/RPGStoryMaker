@@ -1,0 +1,32 @@
+@inherits LocalizedComponent
+
+@* Notable items written in a place or an adventure scene (library pages, spoilers only). *@
+@if (Items.Count > 0)
+{
+    <h4>@T("Objets", "Items")</h4>
+    <ul>
+        @foreach (var item in Items)
+        {
+            <li>
+                <strong>@item.Name</strong>@(item.Quantity > 1 ? $" ×{item.Quantity}" : "")@(item.Spot is null ? "" : $" — {item.Spot}")
+                @if (item.Holder is { } holder)
+                {
+                    <span class="small"> (@T("porté par", "carried by") <a href="@NpcHref(holder.Id)">@(holder.Title ?? holder.Id)</a>)</span>
+                }
+                @if (item.Hidden)
+                {
+                    <span class="tag" title="@T("Trouvé en fouillant l'endroit indiqué", "Found by searching the given spot")">@T("caché", "hidden")</span>
+                }
+                @if (item.RevealedBy.Count > 0)
+                {
+                    <div class="small">🔍 @T("Trouvé par", "Found by")@Colon @string.Join(" ; ", item.RevealedBy)</div>
+                }
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    [Parameter] public IReadOnlyList<ItemViewDto> Items { get; set; } = [];
+    [Parameter] public Func<string, string> NpcHref { get; set; } = _ => "";
+}

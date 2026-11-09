@@ -162,11 +162,20 @@ public static class GmPrompts
             near.Add(here.Id);
             if (here.Secret is { } secret)
                 sb.AppendLine(l.Pick("  Secret (MJ) : ", "  Secret (GM): ") + secret);
-            var visible = here.Items.Where(i => !i.Hidden).ToList();
+            var visible = here.Items.Where(i => !i.Hidden && !IsCarried(world, i)).ToList();
+            // Carried by an NPC of the scene (one gone missing took it along).
+            var carried = bounded
+                ? here.Items.Where(i => !i.Hidden && IsCarried(world, i) && world.FindNpc(i.Holder!) is not { Status: NpcStatus.Missing }).ToList()
+                : [];
             if (visible.Count > 0)
                 sb.AppendLine(l.Pick("Objets ici, pas sur le personnage (pick_up_item quand il les prend) : ", "Items here, not on the character (pick_up_item when they take them): ")
-                    + string.Join(", ", visible.Select(PlacedItemLabel)));
-            else if (here.Furnished)
+                    + string.Join(", ", visible.Select(i => PlacedItemLabel(world, i, l))));
+            if (carried.Count > 0)
+                sb.AppendLine(l.Pick(
+                    "Portés par des PNJ (passent au personnage seulement si le PNJ les donne, les vend ou les perd — volés, pris sur lui vaincu — : alors pick_up_item) : ",
+                    "Carried by NPCs (they pass to the character only if the NPC gives, sells or loses them — stolen, taken from them once defeated —: then pick_up_item): ")
+                    + string.Join(", ", carried.Select(i => $"{PlacedItemLabel(i)} — {i.Holder}")));
+            if (visible.Count == 0 && carried.Count == 0 && here.Furnished)
                 sb.AppendLine(l.Pick("Objets ici : aucun.", "Items here: none."));
             // The GM's view only: the spot of what is hidden, never the item (small models reveal what they know).
             var hidden = bounded ? here.Items.Where(i => i.Hidden).ToList() : [];
@@ -332,6 +341,19 @@ public static class GmPrompts
 
     public static string PlacedItemLabel(PlacedItem item) =>
         (item.Quantity > 1 ? $"{item.Name} ×{item.Quantity}" : item.Name) + (item.Spot is { } spot ? $" ({spot})" : "");
+
+    /// <summary>An item lying here: one whose holder is dead lies on their body.</summary>
+    public static string PlacedItemLabel(WorldState world, PlacedItem item, Language l) =>
+        item.Holder is { } holder && world.FindNpc(holder) is { Status: NpcStatus.Dead } npc
+            ? (item.Quantity > 1 ? $"{item.Name} ×{item.Quantity}" : item.Name) + l.Pick($" (sur le corps de {npc.Name})", $" (on {npc.Name}'s body)")
+            : PlacedItemLabel(item);
+
+    /// <summary>
+    /// The item is carried by an NPC who is still alive (or not met yet), or gone missing with it: not lying here
+    /// (<see cref="PlacedItem.Holder"/>).
+    /// </summary>
+    public static bool IsCarried(WorldState world, PlacedItem item) =>
+        item.Holder is { } holder && world.FindNpc(holder) is not { Status: NpcStatus.Dead };
 
     /// <summary>
     /// For the end of the GM conversation: who goes along with the character, and the known NPCs named in

@@ -1359,7 +1359,7 @@ public sealed class GameEngine
         if (place is null)
             return;
         var checkOnly = scene.Checks.SelectMany(c => c.Reveals ?? []).ToHashSet(StringComparer.Ordinal);
-        place.Furnish(scene.Items, Language, checkOnly);
+        place.Furnish(scene.Items, Language, checkOnly, id => Adventure.FindNpc(id)?.Name[Language] ?? Session.World.Npcs.FirstOrDefault(n => n.SourceId == id)?.Name);
         progress.Furnished.Add(scene.Id);
     }
 

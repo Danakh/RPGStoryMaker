@@ -180,9 +180,12 @@
           "foes": [ { "creature": "goblin-warrior", "count": 1, "distance": "near" }, { "creature": "goblin-minion", "count": 1, "distance": "near" } ]
         }
       ],
+      "items": [
+        { "id": "silver-chalice", "name": { "fr": "Calice d'argent", "en": "Silver Chalice" }, "spot": { "fr": "à son cou", "en": "around his neck" }, "holder": "grisk" }
+      ],
       "rewards": {
-        "fr": "Tobie libéré : 50 PX (award_xp), même après un combat ; sans combat, 75 PX de plus. Le calice d'argent (give_item « Calice d'argent ») revient au personnage si Grisk le donne, fuit ou est vaincu. Les sacs de grain peuvent être rendus au moulin.",
-        "en": "Toby freed: 50 XP (award_xp), even after a fight; without a fight, 75 more XP. The silver chalice (give_item \"Silver Chalice\") goes to the character if Grisk hands it over, flees or is defeated. The grain sacks can be returned to the mill."
+        "fr": "Tobie libéré : 50 PX (award_xp), même après un combat ; sans combat, 75 PX de plus. Le calice d'argent que porte Grisk revient au personnage s'il le donne, fuit ou est vaincu. Les sacs de grain peuvent être rendus au moulin.",
+        "en": "Toby freed: 50 XP (award_xp), even after a fight; without a fight, 75 more XP. The silver chalice Grisk wears goes to the character if he hands it over, flees or is defeated. The grain sacks can be returned to the mill."
       },
       "exits": [
         { "scene": "crypt", "when": { "fr": "Le personnage descend dans la crypte (pour tenir sa promesse ou rendre le calice).", "en": "The character goes down into the crypt (to keep their promise or return the chalice)." } },

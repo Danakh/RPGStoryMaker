@@ -53,10 +53,16 @@ public sealed record SettingLocation
 /// The GM only knows that something is hidden at <paramref name="Spot"/>: the engine reveals it when the character searches
 /// there, or when a planned check that lists it in <see cref="AdventureCheck.Reveals"/> succeeds (then only that way).
 /// </param>
-public sealed record SettingItem(string Id, LocalizedText Name, LocalizedText? Spot = null, int Quantity = 1, bool Hidden = false)
+/// <param name="Holder">
+/// Id of the NPC who carries or keeps it (an NPC of the scene, or of the world for a world's place): it passes to the character
+/// only when that NPC gives, sells or loses it (stolen, taken from them once defeated). Also what an NPC hands over as a
+/// reward. A hidden item may have a holder (hidden under their counter): once found, it is still theirs.
+/// </param>
+public sealed record SettingItem(string Id, LocalizedText Name, LocalizedText? Spot = null, int Quantity = 1, bool Hidden = false, string? Holder = null)
 {
     /// <summary>Errors of a list of items (developer-facing, in English); <paramref name="seen"/> collects the ids across lists.</summary>
-    public static void Validate(IEnumerable<SettingItem> items, string where, HashSet<string> seen, List<string> errors)
+    /// <param name="holders">Ids of the NPCs who may carry these items.</param>
+    public static void Validate(IEnumerable<SettingItem> items, string where, HashSet<string> seen, List<string> errors, IReadOnlyCollection<string> holders)
     {
         foreach (var item in items)
         {
@@ -68,6 +74,8 @@ public sealed record SettingItem(string Id, LocalizedText Name, LocalizedText? S
                 errors.Add($"{where}: item \"{item.Id}\": quantity {item.Quantity} must be 1 to 1000.");
             if (item.Hidden && item.Spot is null)
                 errors.Add($"{where}: hidden item \"{item.Id}\" needs a \"spot\" (where searching finds it).");
+            if (item.Holder is { } holder && !holders.Contains(holder))
+                errors.Add($"{where}: item \"{item.Id}\" is carried by \"{holder}\", who is not an NPC there.");
         }
     }
 }
@@ -308,8 +316,9 @@ public sealed class ResolvedSetting
             }
         }
         var items = new HashSet<string>(StringComparer.Ordinal);
+        var npcs = Npcs.Select(n => n.Id).ToHashSet();
         foreach (var location in Locations)
-            SettingItem.Validate(location.Items, $"{owner}/{location.Id}", items, errors);
+            SettingItem.Validate(location.Items, $"{owner}/{location.Id}", items, errors, npcs);
         var factions = Factions.Select(f => f.Id).ToHashSet();
         foreach (var npc in Npcs)
         {
