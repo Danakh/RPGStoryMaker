@@ -386,6 +386,8 @@ public sealed class Srd521Encounter : IEncounter
         _character.Update(sheet);
         if (Fight.Outcome == CombatOutcome.Victory)
             _character.FightWon(Fight.ExperienceEarned);
+        else if (Fight.Outcome is CombatOutcome.Defeat or CombatOutcome.Escaped)
+            _character.FightLost([.. Fight.Enemies.Where(e => !e.Dead).Select(e => e.Monster!.Experience)]);
     }
 
     public LocalizedText Report => LocalizedText.Create(l =>

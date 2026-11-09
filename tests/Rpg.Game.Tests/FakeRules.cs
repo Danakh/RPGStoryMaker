@@ -47,7 +47,13 @@ public sealed class FakeRules : IGameRules
 
 public sealed class FakeCharacter(FakeCharacter.State state) : IPlayerCharacter
 {
-    public sealed record State(string Name, int Gold, bool Focused = false, IReadOnlyList<string>? Items = null);
+    public sealed record State(string Name, int Gold, bool Focused = false, IReadOnlyList<string>? Items = null, int Downtimes = 0);
+
+    public LocalizedText? Downtime()
+    {
+        Current = Current with { Downtimes = Current.Downtimes + 1 };
+        return new("Ana se repose.", "Ana rests.");
+    }
 
     public IReadOnlyList<LocalizedText> CarriedItems => [.. (Current.Items ?? []).Select(LocalizedText.Invariant)];
 

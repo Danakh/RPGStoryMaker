@@ -153,6 +153,39 @@ public class PartyAndItemsTests
     }
 
     [Fact]
+    public void AnItemPutDownOverThere_WaitsForTheNextScene()
+    {
+        IReadOnlyList<LocalizedText> carried = [LocalizedText.Invariant("Calice d'argent")];
+        var answer = new GmResponse("Vous descendez et posez le calice sur l'autel.", []);
+
+        var remark = ContinuityChecks.Missed("Je descends dans la crypte pour rendre le calice.", answer, [], NewWorld(), carried, leaving: true);
+
+        Assert.StartsWith("le joueur veut se séparer de « Calice d'argent », mais ta réponse emmène le personnage ailleurs", remark?.French);
+        Assert.Contains("« remaining »", remark!.French);
+        Assert.Null(ContinuityChecks.Missed("Je descends dans la crypte pour rendre le calice.", answer with { Remaining = ["poser le calice sur l'autel"] },
+            [], NewWorld(), carried, leaving: true));
+    }
+
+    [Fact]
+    public void AnItemLeftElsewhere_CannotBeFoundHere()
+    {
+        var world = NewWorld();
+        world.FindLocation("Crypte")!.Items.Add(new PlacedItem("Calice d'argent", Spot: "sur l'autel"));
+        GmResponse Answer(string narration) => new(narration, []);
+
+        var found = ContinuityChecks.Missed("Je cherche le calice.", Answer("Sous une niche, vous le retirez avec précaution : c'est le calice d'argent cabossé."), [], world, []);
+
+        Assert.StartsWith("« Calice d'argent » est resté à Crypte (sur l'autel) et le personnage ne l'a pas", found?.French);
+        // Only mentioned, carried anyway, or one of the same kind lies here: nothing to say.
+        Assert.Null(ContinuityChecks.Missed("Je pense au calice.", Answer("Le calice d'argent est resté dans la crypte, sur l'autel."), [], world, []));
+        Assert.Null(ContinuityChecks.Missed("Je cherche le calice.", Answer("Vous trouvez le calice d'argent dans votre sac."), [], world,
+            [LocalizedText.Invariant("Calice d'argent")]));
+        world.CurrentLocation!.Items.Add(new PlacedItem("Calice d'argent"));
+        Assert.Null(ContinuityChecks.Missed("Je ramasse le calice.", Answer("Vous trouvez le calice d'argent."),
+            [Action(WorldActions.PickUpItem, new { item = "Calice d'argent", quantity = 1 })], world, []));
+    }
+
+    [Fact]
     public async Task TheEngine_AsksOnce_ThenMovesTheItemToThePlace()
     {
         var session = GameSession.Create("test", "Test", Rules, Rules.LoadCharacter(JsonSerializer.SerializeToElement(new FakeCharacter.State("Ana", 0, Items: ["Calice d'argent"]))), Language.French, seed: 7);

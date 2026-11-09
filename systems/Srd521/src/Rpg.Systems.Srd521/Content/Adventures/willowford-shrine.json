@@ -184,8 +184,8 @@
         { "id": "silver-chalice", "name": { "fr": "Calice d'argent", "en": "Silver Chalice" }, "spot": { "fr": "à son cou", "en": "around his neck" }, "holder": "grisk" }
       ],
       "rewards": {
-        "fr": "Tobie libéré : 50 PX (award_xp), même après un combat ; sans combat, 75 PX de plus. Le calice d'argent que porte Grisk revient au personnage s'il le donne, fuit ou est vaincu. Les sacs de grain peuvent être rendus au moulin.",
-        "en": "Toby freed: 50 XP (award_xp), even after a fight; without a fight, 75 more XP. The silver chalice Grisk wears goes to the character if he hands it over, flees or is defeated. The grain sacks can be returned to the mill."
+        "fr": "Tobie libéré : 50 PX (award_xp), même après un combat ; sans combat, 75 PX de plus. Tobie libéré suit le personnage jusqu'au hameau (npc_follow, « rejoint le personnage »), même dans la crypte s'il ne le laisse pas attendre dans les ruines. Le calice d'argent que porte Grisk revient au personnage s'il le donne, fuit ou est vaincu. Les sacs de grain peuvent être rendus au moulin.",
+        "en": "Toby freed: 50 XP (award_xp), even after a fight; without a fight, 75 more XP. Once freed, Toby follows the character back to the hamlet (npc_follow, \"joins the character\"), even into the crypt unless left to wait in the ruins. The silver chalice Grisk wears goes to the character if he hands it over, flees or is defeated. The grain sacks can be returned to the mill."
       },
       "exits": [
         { "scene": "crypt", "when": { "fr": "Le personnage descend dans la crypte (pour tenir sa promesse ou rendre le calice).", "en": "The character goes down into the crypt (to keep their promise or return the chalice)." } },

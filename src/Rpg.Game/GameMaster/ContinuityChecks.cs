@@ -24,6 +24,11 @@ public static partial class ContinuityChecks
         "saisis", "saisi", "saisit", "saisir", "saisissez", "recupere", "recuperer", "recuperez", "empoche", "empocher", "emporte", "emporter",
         "take", "takes", "grab", "grabs", "pick", "picks", "retrieve", "retrieves", "collect", "collects");
 
+    /// <summary>Words of a narration in which the character finds, takes or holds an item.</summary>
+    private static readonly HashSet<string> FindWords = Set([.. TakeWords,
+        "trouve", "trouves", "trouvez", "trouvons", "retrouve", "retrouves", "retrouvez", "retire", "retires", "retirez", "decouvre", "decouvrez",
+        "mains", "tenez", "tiens", "tient", "find", "finds", "found", "discover", "discovers", "hold", "holds", "holding", "hands"]);
+
     private static readonly HashSet<string> FollowWords = Set(
         "suis", "suit", "suivre", "suivez", "suivent", "accompagne", "accompagnes", "accompagner", "accompagnez", "accompagnent",
         "emmene", "emmener", "emmenez", "follow", "follows", "following", "accompany", "accompanies", "join", "joins");
@@ -67,8 +72,10 @@ public static partial class ContinuityChecks
 
     /// <param name="actions">The answer's actions, including those the engine derives from it.</param>
     /// <param name="carried">What the character carries (<see cref="IPlayerCharacter.CarriedItems"/>).</param>
+    /// <param name="leaving">The answer takes the character to another adventure scene or place: what the player means to do
+    /// with an item over there waits for the next scene (small models narrate it in the departing answer).</param>
     public static LocalizedText? Missed(string playerInput, GmResponse answer, IReadOnlyList<GmAction> actions, WorldState world,
-        IReadOnlyList<LocalizedText> carried)
+        IReadOnlyList<LocalizedText> carried, bool leaving = false)
     {
         var input = Sentences(playerInput);
         var later = (answer.Remaining ?? []).SelectMany(Words).ToHashSet(StringComparer.Ordinal);
@@ -80,7 +87,11 @@ public static partial class ContinuityChecks
         {
             var words = ItemWords(item.French).Concat(ItemWords(item.English)).Distinct().ToList();
             if (words.Count > 0 && input.Any(s => s.Overlaps(DropWords) && words.Any(s.Contains)) && !Handled(words))
-                return LocalizedText.Create(l => l.Pick(
+                return leaving
+                    ? LocalizedText.Create(l => l.Pick(
+                        $"le joueur veut se séparer de « {item[l]} », mais ta réponse emmène le personnage ailleurs : arrête ta narration au départ et mets ce qu'il fera de « {item[l]} » là-bas dans « remaining » (le moteur te donnera ensuite la scène suivante, où tu le raconteras avec l'action qui le lui retire). S'il le pose ici avant de partir, ajoute {WorldActions.LeaveItem}. S'il le garde, renvoie ta réponse telle quelle.",
+                        $"the player means to part with \"{item[l]}\", but your answer takes the character elsewhere: stop your narration at the departure and put what they will do with \"{item[l]}\" over there in \"remaining\" (the engine will then give you the next scene, where you narrate it with the action that takes it away). If they put it down here before leaving, add {WorldActions.LeaveItem}. If they keep it, send your answer again unchanged."))
+                    : LocalizedText.Create(l => l.Pick(
                     $"le joueur se sépare de « {item[l]} » (posé, replacé, donné…) mais aucune action ne le lui retire : ajoute {WorldActions.LeaveItem} s'il reste dans le lieu, ou l'action des règles qui retire un objet s'il est donné, perdu ou consommé (ou mets-le dans « remaining »). S'il le garde, renvoie ta réponse telle quelle.",
                     $"the player parts with \"{item[l]}\" (put down, put back, given…) but no action takes it away: add {WorldActions.LeaveItem} if it stays at the place, or the rules' action that removes an item if it is given away, lost or used up (or put it in \"remaining\"). If they keep it, send your answer again unchanged."));
         }
@@ -95,6 +106,26 @@ public static partial class ContinuityChecks
                         $"le joueur reprend « {item.Name} », laissé ici : ajoute {WorldActions.PickUpItem} (ou mets-le dans « remaining »). S'il ne le prend pas, renvoie ta réponse telle quelle.",
                         $"the player takes back \"{item.Name}\", left here: add {WorldActions.PickUpItem} (or put it in \"remaining\"). If they do not take it, send your answer again unchanged."));
             }
+
+        // An item left at another place that the narration has the character find, take or hold here.
+        if (world.CurrentLocation is { } current)
+        {
+            var narrated = Sentences(answer.Narration);
+            var held = carried.SelectMany(c => ItemWords(c.French).Concat(ItemWords(c.English))).ToHashSet(StringComparer.Ordinal);
+            var present = current.Items.SelectMany(i => ItemWords(i.Name)).ToHashSet(StringComparer.Ordinal);
+            foreach (var place in world.Locations.Where(p => p != current))
+                foreach (var item in place.Items.Where(i => i.Id is null && !i.Hidden && !GmPrompts.IsCarried(world, i)))
+                {
+                    var words = ItemWords(item.Name).ToList();
+                    if (words.Count == 0 || words.All(held.Contains) || words.All(present.Contains) || Handled(words)
+                        || !narrated.Any(s => s.Overlaps(FindWords) && words.All(s.Contains)))
+                        continue;
+                    var spot = item.Spot is { Length: > 0 } where ? $" ({where})" : "";
+                    return LocalizedText.Create(l => l.Pick(
+                        $"« {item.Name} » est resté à {place.Name}{spot} et le personnage ne l'a pas : ta narration ne peut pas le lui faire trouver, prendre ou tenir ici. Corrige-la en tenant compte de l'endroit où il est.",
+                        $"\"{item.Name}\" was left at {place.Name}{spot} and the character does not have it: your narration cannot have them find, take or hold it here. Correct it, keeping in mind where it is."));
+                }
+        }
 
         // An NPC who joins or leaves the character, said by the player or narrated.
         var follows = actions.Where(a => a.Type == WorldActions.NpcFollow).Select(a => a.GetText("name")).OfType<string>()

@@ -490,8 +490,8 @@ public static class AdventureActions
             : l.Pick($" Cette scène dure déjà depuis {sceneInputs} actions du joueur : n'invente plus rien de nouveau ici (créature, mystère, piste) ; ramène l'histoire vers son but, fais apparaître clairement le chemin vers {exitTitles} et propose-le en premier dans « suggestions ».",
                 $" This scene has already lasted {sceneInputs} player actions: invent nothing new here any more (creature, mystery, lead); bring the story back to its goal, make the way to {exitTitles} clear and offer it first in \"suggestions\".");
         return l.Pick(
-            $"Aventure : scène « {current.Title[l]} » ({current.Goal[l]}) ; rien d'autre que ses notes.{checks}{fights}{rewards} Champ « scene » : « {current.Title[l]} » si le personnage y reste ; {exits} (même si le joueur fait autre chose avant de partir).",
-            $"Adventure: scene \"{current.Title[l]}\" ({current.Goal[l]}); nothing but its notes.{checks}{fights}{rewards} \"scene\" field: \"{current.Title[l]}\" if the character stays; {exits} (even if the player does something else before leaving).") + stalled;
+            $"Aventure : scène « {current.Title[l]} » ({current.Goal[l]}) ; rien d'autre que ses notes.{checks}{fights}{rewards} Champ « scene » : « {current.Title[l]} » si le personnage y reste ; {exits} (même si le joueur fait autre chose avant de partir) ; en changeant de scène, ta narration s'arrête au départ : ce que le joueur compte faire là-bas va dans « remaining ».",
+            $"Adventure: scene \"{current.Title[l]}\" ({current.Goal[l]}); nothing but its notes.{checks}{fights}{rewards} \"scene\" field: \"{current.Title[l]}\" if the character stays; {exits} (even if the player does something else before leaving); when changing scenes, your narration stops at the departure: what the player means to do over there goes in \"remaining\".") + stalled;
     }
 
     public static string Opening(Adventure adventure, Language l)

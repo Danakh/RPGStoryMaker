@@ -96,6 +96,16 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
 
     internal void FightWon(int experience) => _fightExperience = experience;
 
+    /// <summary>
+    /// XP amounts of the foes of a fight just lost or fled (each foe still standing, and their total): until the next applied
+    /// action, an award_xp of one of them is the GM rewarding creatures "avoided" or overcome by a fight the character lost.
+    /// It is refused once.
+    /// </summary>
+    private HashSet<int>? _lostFightExperience;
+
+    public void FightLost(IReadOnlyList<int> standing) =>
+        _lostFightExperience = standing.Count == 0 ? null : [.. standing, standing.Sum()];
+
     private CharacterStats Stats()
     {
         var evaluation = CharacterEvaluator.Evaluate(Sheet, catalog);
@@ -395,6 +405,12 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                     return new($"Les {experience} PX de ce combat ont déjà été attribués par le moteur : retire cette action award_xp.",
                         $"The {experience} XP of this fight were already awarded by the engine: remove this award_xp action.");
                 }
+                if (_lostFightExperience is { } lost && lost.Contains(action.GetInt("amount")!.Value))
+                {
+                    _lostFightExperience = null;
+                    return new($"{Sheet.Name} vient de perdre ce combat : ses adversaires n'ont été ni vaincus ni évités, pas de PX pour eux. Retire cette action award_xp (si ces PX récompensent autre chose, renvoie ta réponse telle quelle).",
+                        $"{Sheet.Name} just lost this fight: the foes were neither defeated nor avoided, no XP for them. Remove this award_xp action (if these XP reward something else, send your answer again unchanged).");
+                }
                 return null;
 
             case StartCombat:
@@ -447,6 +463,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         if (Validate(action) is { } error)
             return new GmActionRejected(error);
         _fightExperience = null;
+        _lostFightExperience = null;
 
         switch (action.Type)
         {
@@ -559,6 +576,16 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         }
     }
 
+    /// <summary>Between two adventures of a campaign: a Long Rest (days pass).</summary>
+    public LocalizedText? Downtime()
+    {
+        if (Sheet.Dead || Rests.CannotRest(Sheet, RestKind.Long) is not null)
+            return null;
+        var result = Rests.LongRest(Stats());
+        Sheet = result.Sheet;
+        return RestText(RestKind.Long, result);
+    }
+
     /// <summary>Checks a cast_spell action: known spell, cost, and an effect that can be resolved outside a fight.</summary>
     private LocalizedText? PlanCast(GmAction action, out CastPlan? plan, out bool self)
     {
@@ -623,6 +650,8 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             return LocalizedText.Create(l => l.Pick(
                 $"le joueur dort : une nuit de sommeil est un repos long (rest « nuit de sommeil (repos long) »), pas un repos court. S'il ne fait qu'une courte pause, renvoie ta réponse telle quelle.",
                 $"the player sleeps: a night's sleep is a Long Rest (rest \"night's sleep (long rest)\"), not a Short Rest. If they only take a short break, send your answer again unchanged."));
+        if (MissedRest(words, actions, remaining) is { } rest)
+            return rest;
         if (MissedLight(words, actions) is { } light)
             return light;
         if (MissedConsumable(words, actions, remaining) is { } consumable)
@@ -648,6 +677,65 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         });
 
         static IEnumerable<string[]> Names(SpellDefinition spell) => [Words(spell.Name.French), Words(spell.Name.English)];
+    }
+
+    /// <summary>Pronouns before a reflexive "reposer" ("je me repose", "se reposer"): "reposer le calice" puts it back.</summary>
+    private static readonly HashSet<string> ReflexiveWords = new(StringComparer.Ordinal) { "me", "m", "se", "s", "nous", "te", "t", "vous" };
+
+    /// <summary>Words before "repos" meaning a rest ("un peu de repos", "un court repos"; not "rendre le repos aux morts").</summary>
+    private static readonly HashSet<string> RestArticleWords = new(StringComparer.Ordinal) { "un", "petit", "court", "long", "de", "du" };
+
+    private static readonly HashSet<string> RecoverVerbs = new(StringComparer.Ordinal)
+    {
+        "recuperer", "recupere", "recuperes", "recuperons", "recuperez", "reprendre", "reprends", "reprend", "reprenons", "reprenez",
+        "retrouver", "retrouve", "retrouvons", "regain", "regains", "catch", "recover", "recovers",
+    };
+
+    private static readonly HashSet<string> StrengthWords = new(StringComparer.Ordinal)
+    {
+        "force", "forces", "energie", "energies", "souffle", "strength", "energy", "breath",
+    };
+
+    /// <summary>
+    /// Whether the player's input announces a rest, even without the word ("je me repose", "récupérer un peu d'énergie",
+    /// "panser mes blessures", "take a short rest"), in either language.
+    /// </summary>
+    private static bool AnnouncesRest(string[] words)
+    {
+        for (int i = 0; i < words.Length; i++)
+        {
+            var word = words[i];
+            var before = i > 0 ? words[i - 1] : "";
+            var after = i + 1 < words.Length ? words[i + 1] : "";
+            if (word is "reposer" or "repose" or "reposes" or "reposons" or "reposez" && ReflexiveWords.Contains(before))
+                return true;
+            if (word == "repos" && (RestArticleWords.Contains(before) || after is "court" or "long"))
+                return true;
+            if (word is "pause" or "breather" or "resting" or "recuperate" or "panse" or "panser" or "pansons" or "pansez")
+                return true;
+            if (word == "rest" && before is "i" or "we" or "to" or "a" or "short" or "long" or "and" or "me")
+                return true;
+            // The character sleeps (not the Sleep spell, nor putting goblins to sleep).
+            if (word is "dors" or "dormir" or "dormons" || word is "sleep" && before is "i" or "we" or "to" or "and")
+                return true;
+        }
+        return words.Any(RecoverVerbs.Contains) && words.Any(StrengthWords.Contains);
+    }
+
+    /// <summary>
+    /// A rest the player announces ("je récupère un peu avant de repartir") that the answer narrates without the rest action or
+    /// decision: the character would heal in the story only. Only while something is to be recovered (Hit Points, a feature's
+    /// uses); a fight started by the answer or a rest left for later covers it.
+    /// </summary>
+    private LocalizedText? MissedRest(string[] words, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining)
+    {
+        if (!AnnouncesRest(words) || actions.Any(a => a.Type is Rest or StartCombat) || remaining.Any(r => AnnouncesRest(Words(r))))
+            return null;
+        if (Sheet.CurrentHitPoints >= Stats().MaxHitPoints && Sheet.ExpendedHitDice == 0 && Sheet.ExpendedUses.Values.All(v => v == 0))
+            return null;
+        return LocalizedText.Create(l => l.Pick(
+            $"le joueur se repose : choisis la valeur de « {Rest} » qui correspond (« pause d'une heure (repos court) », « nuit de sommeil (repos long) ») pour que le moteur applique la récupération — ne la raconte pas sans elle. Si ce n'est qu'un court instant ou si un danger l'interrompt, renvoie ta réponse telle quelle.",
+            $"the player rests: pick the matching \"{Rest}\" value (\"one-hour break (short rest)\", \"night's sleep (long rest)\") so that the engine applies the recovery — do not narrate it without it. If it is only a brief moment or a danger interrupts it, send your answer again unchanged."));
     }
 
     /// <summary>Normalized words of a text (accents and case ignored; apostrophes and punctuation separate words).</summary>

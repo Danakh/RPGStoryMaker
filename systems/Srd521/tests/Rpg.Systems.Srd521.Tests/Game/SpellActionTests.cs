@@ -226,6 +226,64 @@ public class SpellActionTests
         Assert.Null(mira.MissedIntent("Je panse mes blessures une heure.", [GmAction.Create("rest", new { kind = "court" })], []));
     }
 
+    [Theory]
+    [InlineData("Je récupère un peu d'énergie avant de repartir.")]
+    [InlineData("Je me repose contre le mur de la crypte.")]
+    [InlineData("Je prends un peu de repos.")]
+    [InlineData("Je panse mes blessures.")]
+    [InlineData("I take a short rest by the fire.")]
+    public void ARestNarratedWithoutTheRestField_IsReported(string input)
+    {
+        var mira = Character(Mira() with { CurrentHitPoints = 1 });
+
+        var missed = mira.MissedIntent(input, [], []);
+
+        Assert.StartsWith("le joueur se repose : choisis la valeur de « rest »", missed?.French);
+        Assert.Null(mira.MissedIntent(input, [GmAction.Create("rest", new { kind = "court" })], []));
+        Assert.Null(mira.MissedIntent(input, [], ["me reposer une heure"]));
+        // Nothing to recover: no remark.
+        Assert.Null(Character(Mira()).MissedIntent(input, [], []));
+    }
+
+    [Theory]
+    [InlineData("Je repose le calice sur l'autel pour rendre le repos aux morts.")]
+    [InlineData("Je lance Sommeil sur les gobelins.")]
+    [InlineData("Je récupère le calice.")]
+    [InlineData("I take the rest of the gold.")]
+    public void NoRestAnnounced_IsNotReported(string input)
+    {
+        Assert.Null(Character(Mira() with { CurrentHitPoints = 1 }).MissedIntent(input, [], []));
+    }
+
+    [Fact]
+    public void AfterALostFight_TheGmCannotAwardTheFoesXp()
+    {
+        var mira = Character(Mira());
+        var award = GmAction.Create(Srd521GameRules.AwardXp, new { amount = 25, reason = "rat évité" });
+
+        mira.FightLost([25]);
+
+        Assert.Contains("vient de perdre ce combat", mira.Validate(award)!.French);
+        // Refused once: if the GM insists, the award is deliberate.
+        Assert.Null(mira.Validate(award));
+        mira.FightLost([25, 50]);
+        Assert.NotNull(mira.Validate(GmAction.Create(Srd521GameRules.AwardXp, new { amount = 75, reason = "x" })));
+        mira.FightLost([25]);
+        Assert.Null(mira.Validate(GmAction.Create(Srd521GameRules.AwardXp, new { amount = 100, reason = "quête" })));
+    }
+
+    [Fact]
+    public void Downtime_IsALongRest()
+    {
+        var mira = Character(Mira() with { CurrentHitPoints = 1 });
+
+        var note = mira.Downtime();
+
+        Assert.NotNull(note);
+        Assert.True(mira.Sheet.CurrentHitPoints > 1);
+        Assert.Null(Character(Mira() with { Dead = true }).Downtime());
+    }
+
     [Fact]
     public void ASpellCastByTheAnswer_OrLeftForLater_OrAFight_IsNotReported()
     {

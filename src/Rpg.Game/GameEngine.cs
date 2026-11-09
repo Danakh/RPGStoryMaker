@@ -925,6 +925,9 @@ public sealed class GameEngine
         outputs.Add(new GameOutput(GameOutputKind.Note, LocalizedText.Create(l => l.Pick($"Aventure terminée : « {title[l]} »", $"Adventure completed: \"{title[l]}\""))));
     }
 
+    /// <summary>Type of the <see cref="ActionApplied"/> event logging the recovery between two adventures.</summary>
+    public const string DowntimeType = "downtime";
+
     /// <summary>
     /// In a campaign, once the current adventure is completed and the player is free to act: its chapter ends (if the GM did
     /// not end it), then the next adventure of the campaign starts in a new chapter — its quest is added and the GM presents
@@ -946,7 +949,16 @@ public sealed class GameEngine
         Session.Suggestions.Clear();
         Log(new AdventureStarted(next.Id, next.Title));
         outputs.Add(new GameOutput(GameOutputKind.Note, LocalizedText.Create(l => l.Pick($"Nouvelle aventure : « {next.Title[l]} »", $"New adventure: \"{next.Title[l]}\""))));
-        Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, AdventureActions.NextOpening(next, Language)));
+        var opening = AdventureActions.NextOpening(next, Language);
+        // Days pass between two adventures: the character recovers as the rules allow.
+        if (Character.Downtime() is { } recovered && recovered[Language].Length > 0)
+        {
+            Sync();
+            outputs.Add(new GameOutput(GameOutputKind.Note, recovered));
+            Log(new ActionApplied(DowntimeType, recovered));
+            opening += "\n" + Language.Pick($"Entre les deux aventures, le personnage a récupéré : {recovered[Language]}", $"Between the two adventures, the character recovered: {recovered[Language]}");
+        }
+        Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, opening));
         await GmStepAsync(outputs, 0, cancellationToken);
     }
 
@@ -1029,13 +1041,13 @@ public sealed class GameEngine
                 if (parsed.Narration.Length == 0 && DerivedActions(parsed).Count == 0)
                     errors.Add(Language.Pick("la narration est vide", "the narration is empty"));
                 if (attempt == 1 && errors.Count == 0 && playerInput is not null
-                    && Character.MissedIntent(playerInput, DerivedActions(parsed), parsed.Remaining ?? []) is { } missed)
+                    && Character.MissedIntent(playerInput, DecidedActions(parsed), parsed.Remaining ?? []) is { } missed)
                 {
                     errors.Add(missed[Language]);
                     nets.Add(GmAnswerRejected.MissedIntent);
                 }
                 if (attempt == 1 && errors.Count == 0 && playerInput is not null
-                    && ContinuityChecks.Missed(playerInput, parsed, DerivedActions(parsed), Session.World, Character.CarriedItems) is { } forgotten)
+                    && ContinuityChecks.Missed(playerInput, parsed, DerivedActions(parsed), Session.World, Character.CarriedItems, Leaves(parsed)) is { } forgotten)
                 {
                     errors.Add(forgotten[Language]);
                     nets.Add(GmAnswerRejected.Continuity);
@@ -1152,6 +1164,24 @@ public sealed class GameEngine
             actions.AddRange(fight);
         return actions;
     }
+
+    /// <summary>
+    /// <see cref="DerivedActions"/> plus the actions of the system's decision fields (a rest chosen in "rest"), for the
+    /// rule system's check of a forgotten intent.
+    /// </summary>
+    private List<GmAction> DecidedActions(GmResponse response)
+    {
+        var actions = DerivedActions(response);
+        foreach (var decision in _decisions)
+            if (decision.Find(response.Decision(decision.Name))?.Action is { } action && actions.All(a => a.Type != action.Type))
+                actions.Add(action);
+        return actions;
+    }
+
+    /// <summary>Whether the answer takes the character away: to another adventure scene, or another place.</summary>
+    private bool Leaves(GmResponse response) =>
+        Adventure is not null && AdventureActions.Resolve(response.Scene, Adventure, Session.Adventure!).Next is not null
+        || response.Actions.Any(a => a.Type is WorldActions.ChangeLocation or WorldActions.Travel);
 
     /// <summary>
     /// What the player announced in the current scene: their last input and the intents listed since (by this answer and the

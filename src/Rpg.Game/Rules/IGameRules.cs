@@ -226,6 +226,12 @@ public interface IPlayerCharacter
     LocalizedText Receive(string item, int quantity) => LocalizedText.Invariant(item);
 
     /// <summary>
+    /// Time passes between two adventures of a campaign (days of travel and quiet): the system lets the character recover as
+    /// its rules allow (SRD: a Long Rest). Returns what changed, for the player and the GM; null when nothing does (default).
+    /// </summary>
+    LocalizedText? Downtime() => null;
+
+    /// <summary>
     /// Choices the character still has to make in play (e.g. new spells after gaining a level), asked like a creation;
     /// null when there is none. Answered through <see cref="ICharacterChoices.Apply"/>, which changes the character.
     /// </summary>

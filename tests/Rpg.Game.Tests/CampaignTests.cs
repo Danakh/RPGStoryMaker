@@ -108,6 +108,11 @@ public class CampaignTests
 
         var opening = provider.Requests[^1];
         Assert.Contains("la campagne continue avec l'aventure « Le loup ». Accroche : Accroche de Le loup.", opening.Messages[^1].Content);
+        // Days pass between two adventures: the character recovered, the GM is told.
+        Assert.Equal(1, ((FakeCharacter)engine.Character).Current.Downtimes);
+        Assert.Contains("Entre les deux aventures, le personnage a récupéré : Ana se repose.", opening.Messages[^1].Content);
+        Assert.Contains(outcome.Outputs, o => o.Text.French == "Ana se repose.");
+        Assert.Contains(engine.Session.Log.OfType<ActionApplied>(), e => e.Type == GameEngine.DowntimeType);
         Assert.Contains("Aventures de la campagne : 1. Le rat (terminée) ; 2. Le loup (en cours) ; 3. Le dragon (à venir)", opening.Messages[0].Content);
         Assert.Contains("La for", opening.JsonSchema!.Schema.GetRawText()); // "ê" is escaped
         Assert.DoesNotContain("Le moulin", opening.JsonSchema.Schema.GetRawText());
