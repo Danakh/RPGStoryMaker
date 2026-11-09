@@ -132,7 +132,8 @@ public sealed record Companion(string Id, IPlayerCharacter Character, string? Ta
 
 /// <summary>A saved character, as listed when starting a game.</summary>
 /// <param name="Summary">One line, e.g. "Dwarf level 1 Fighter".</param>
-public sealed record CharacterSummary(string Id, string Name, LocalizedText Summary);
+/// <param name="Pregenerated">Shipped with the system, listed after the player's own characters; it cannot be changed nor deleted.</param>
+public sealed record CharacterSummary(string Id, string Name, LocalizedText Summary, bool Pregenerated = false);
 
 /// <summary>The character repository of a rule system, as seen by the generic applications (web, CLI <c>play</c>).</summary>
 public interface ICharacterStore
@@ -144,6 +145,12 @@ public interface ICharacterStore
 
     /// <summary>Creates characters into this store, or null when the system has no creation for graphical interfaces.</summary>
     ICharacterCreator? Creator => null;
+
+    /// <summary>
+    /// Ids of the companions the system suggests for the character <paramref name="heroId"/> (tests and automatic games,
+    /// <c>--companions auto</c>); empty by default.
+    /// </summary>
+    IReadOnlyList<string> SuggestedCompanions(string heroId) => [];
 }
 
 /// <summary>The player character of a game, owned by the rule system. Mutated only through GM actions and rolls.</summary>

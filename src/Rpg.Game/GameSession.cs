@@ -49,6 +49,9 @@ public sealed class GameSession
     /// <summary>Player character, in the rule system's own format (<see cref="IPlayerCharacter.Save"/>).</summary>
     public required JsonElement Character { get; set; }
 
+    /// <summary>How many companions may go along with the character.</summary>
+    public const int MaxCompanions = 3;
+
     /// <summary>The player character's companions, in order (each also an NPC of the world).</summary>
     public List<CompanionState> Companions { get; init; } = [];
 
@@ -110,6 +113,8 @@ public sealed class GameSession
         string? premise = null, Adventure? adventure = null, GameSetting? setting = null, IReadOnlyList<NewCompanion>? companions = null)
     {
         companions ??= [];
+        if (companions.Count > MaxCompanions)
+            throw new LocalizedException($"{MaxCompanions} compagnons au plus.", $"{MaxCompanions} companions at most.");
         if (companions.Count > 0 && rules.CompanionTactics.Count == 0)
             throw new LocalizedException("Ce système de règles ne gère pas les compagnons.", "This rule system has no companions.");
         if (companions.Select(c => TextKeys.Normalize(c.Character.Name)).Append(TextKeys.Normalize(character.Name)).Distinct().Count() != companions.Count + 1)

@@ -44,7 +44,7 @@ public static class PlayCommands
                 var (setting, adventure) = Library(context, rules).Setup(cli.Get("world"), cli.Get("campaign"), cli.Get("adventure") ?? script?.Adventure);
                 var title = cli.Get("title") ?? character.Name;
                 var session = GameSession.Create(repository.NewId(title), title, rules, character, language, seed, cli.Get("premise") ?? script?.Premise, adventure, setting,
-                    Companions(context, module, cli));
+                    Companions(context, module, cli, name));
                 return await PlayAsync(session, rules, repository, cli, language, script);
             }
 
@@ -80,10 +80,13 @@ public static class PlayCommands
 
     /// <summary>
     /// <c>--companions "Mira,Pip:fighter"</c>: the player's characters going along with the character, each with its
-    /// tactics after a colon (a preset id; none: the system's default).
+    /// tactics after a colon (a preset id; none: the system's default). <c>--companions auto</c>: the companions the system
+    /// suggests for this character (SRD: the pregenerated Cleric for a Fighter or Rogue, the Fighter for a spellcaster).
     /// </summary>
-    internal static IReadOnlyList<NewCompanion> Companions(CliContext context, ICliModule module, CliArgs cli) =>
+    internal static IReadOnlyList<NewCompanion> Companions(CliContext context, ICliModule module, CliArgs cli, string heroName) =>
         cli.Get("companions") is not { } list ? []
+        : list.Trim().Equals("auto", StringComparison.OrdinalIgnoreCase)
+            ? module.GameRules!.Characters(context.SavesDirectory).SuggestedCompanions(heroName).Select(id => new NewCompanion(module.LoadCharacter(context, id))).ToList()
         : list.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(entry => entry.Split(':', 2, StringSplitOptions.TrimEntries))
             .Select(parts => new NewCompanion(module.LoadCharacter(context, parts[0]), parts.Length > 1 && parts[1].Length > 0 ? parts[1] : null))

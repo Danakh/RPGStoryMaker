@@ -67,14 +67,14 @@
                 <select id="character" @bind="_characterId">
                     @foreach (var character in _characters)
                     {
-                        <option value="@character.Id">@character.Name — @character.Summary</option>
+                        <option value="@character.Id">@character.Name — @character.Summary@(character.Pregenerated ? T(" (prétiré)", " (pregenerated)") : "")</option>
                     }
                 </select>
             </div>
             @if (_tactics is { Count: > 0 } && _characters.Any(c => c.Id != _characterId))
             {
                 <div class="field">
-                    <label>@T("Compagnons (facultatif)", "Companions (optional)")</label>
+                    <label>@T($"Compagnons (facultatif, {MaxCompanions} au plus)", $"Companions (optional, {MaxCompanions} at most)")</label>
                     <p class="muted">@T("D’autres de vos personnages suivent le vôtre et combattent à ses côtés, joués par le moteur selon leur tactique. Le MJ peut les faire parler, mais ils ne décident rien à votre place.",
                         "Other characters of yours follow yours and fight at their side, played by the engine according to their tactics. The GM may have them speak, but they decide nothing for you.")</p>
                     @foreach (var other in _characters.Where(c => c.Id != _characterId))
@@ -82,8 +82,9 @@
                         var id = other.Id;
                         <div class="companion-choice">
                             <label>
-                                <input type="checkbox" checked="@_companions.ContainsKey(id)" @onchange="e => ToggleCompanion(id, e.Value is true)" />
-                                @other.Name — @other.Summary
+                                <input type="checkbox" checked="@_companions.ContainsKey(id)" @onchange="e => ToggleCompanion(id, e.Value is true)"
+                                       disabled="@(!_companions.ContainsKey(id) && _companions.Count(c => c.Key != _characterId) >= MaxCompanions)" />
+                                @other.Name — @other.Summary@(other.Pregenerated ? T(" (prétiré)", " (pregenerated)") : "")
                             </label>
                             @if (_companions.TryGetValue(id, out var chosen))
                             {
@@ -192,6 +193,9 @@
     private List<GameSummaryDto>? _games;
     private List<CharacterSummaryDto>? _characters;
     private List<CompanionTacticsDto>? _tactics;
+    /// <summary>How many companions may go along with the character (Rpg.Game.GameSession.MaxCompanions).</summary>
+    private const int MaxCompanions = 3;
+
     /// <summary>Characters chosen as companions, with their tactics.</summary>
     private readonly Dictionary<string, string> _companions = [];
 

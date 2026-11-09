@@ -90,10 +90,10 @@ public sealed class AccountIsolationTests : IDisposable
         var created = await (await owner.PostAsJsonAsync(Games, new NewGameRequest("thorin", Premise: "Un pont."))).Content.ReadFromJsonAsync<GameStateDto>();
         Assert.True(File.Exists(Path.Combine(AccountSaves.Directory(_saves, System, _ownerId), "games", created!.Id + ".json")));
 
-        // The other account has neither the character nor the game.
-        Assert.Empty((await other.GetFromJsonAsync<List<CharacterSummaryDto>>($"api/systems/{System}/characters"))!);
+        // The other account has neither the character (only the system's pregenerated ones) nor the game.
+        Assert.All((await other.GetFromJsonAsync<List<CharacterSummaryDto>>($"api/systems/{System}/characters"))!, c => Assert.True(c.Pregenerated));
         Assert.Empty((await other.GetFromJsonAsync<List<GameSummaryDto>>(Games))!);
-        Assert.Equal(HttpStatusCode.BadRequest, (await other.PostAsJsonAsync(Games, new NewGameRequest("thorin"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await other.PostAsJsonAsync(Games, new NewGameRequest("borin"))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await other.GetAsync($"{Games}/{created.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await other.PostAsJsonAsync($"{Games}/{created.Id}/input", new PlayerInputRequest("Je vole tout."))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await other.PostAsJsonAsync($"{Games}/{created.Id}/command", new PlayerInputRequest("equip shield"))).StatusCode);

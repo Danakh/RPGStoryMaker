@@ -404,7 +404,10 @@ public sealed class Srd521GameRules : IGameRules
 
     private sealed class CharacterStore(Srd521GameRules rules, CharacterRepository repository) : ICharacterStore
     {
-        public IReadOnlyList<CharacterSummary> List() => repository.List().Select(sheet => new CharacterSummary(sheet.Id, sheet.Name, Summary(sheet))).ToList();
+        public IReadOnlyList<CharacterSummary> List() => repository.All()
+            .Select(sheet => new CharacterSummary(sheet.Id, sheet.Name, Summary(sheet), Pregenerated.IsPregenerated(sheet.Id))).ToList();
+
+        public IReadOnlyList<string> SuggestedCompanions(string heroId) => [Pregenerated.CompanionFor(repository.Find(heroId)).Id];
 
         public IPlayerCharacter Load(string idOrName) => rules.CreateCharacter(repository.Find(idOrName));
 

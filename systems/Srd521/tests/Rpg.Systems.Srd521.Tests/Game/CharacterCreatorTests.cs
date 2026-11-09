@@ -67,7 +67,7 @@ public sealed class CharacterCreatorTests : IDisposable
         Assert.Equal(("brune", "Brune"), (summary.Id, summary.Name));
         var character = _store.Load("brune");
         Assert.Contains("Brune", character.Describe().French);
-        Assert.Equal(summary.Id, Assert.Single(_store.List()).Id);
+        Assert.Equal(summary.Id, Assert.Single(_store.List(), c => !c.Pregenerated).Id);
     }
 
     public static TheoryData<string, string, string> Combinations()

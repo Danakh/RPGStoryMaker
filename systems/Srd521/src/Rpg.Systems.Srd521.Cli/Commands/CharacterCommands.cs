@@ -33,7 +33,7 @@ public static class CharacterCommands
     {
         var (cli, language) = (context.Args, context.Language);
         var catalog = Srd521System.Instance.Catalog;
-        var characters = new CharacterRepository(context.SavesDirectory).List();
+        var characters = new CharacterRepository(context.SavesDirectory).All();
         if (characters.Count == 0)
         {
             Console.WriteLine(language.Pick("Aucun personnage. Créez-en un avec « rpg character create ».", "No character. Create one with \"rpg character create\"."));
@@ -43,7 +43,8 @@ public static class CharacterCommands
         {
             var species = catalog.Species.GetValueOrDefault(sheet.SpeciesId)?.Name[language] ?? sheet.SpeciesId;
             var @class = catalog.Classes.GetValueOrDefault(sheet.ClassId)?.Name[language] ?? sheet.ClassId;
-            Console.WriteLine($"{sheet.Id,-20} {sheet.Name,-20} {species} {@class} {language.Pick("niv.", "lvl")} {sheet.Level}  {language.Pick("PV", "HP")} {sheet.CurrentHitPoints}");
+            Console.WriteLine($"{sheet.Id,-20} {sheet.Name,-20} {species} {@class} {language.Pick("niv.", "lvl")} {sheet.Level}  {language.Pick("PV", "HP")} {sheet.CurrentHitPoints}"
+                + (Pregenerated.IsPregenerated(sheet.Id) ? language.Pick("  (prétiré)", "  (pregenerated)") : ""));
         }
         return 0;
     }

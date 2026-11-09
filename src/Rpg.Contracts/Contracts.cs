@@ -34,7 +34,8 @@ public sealed record RuleSystemDto(
 // ───────────── Games ─────────────
 
 /// <param name="Summary">One line, e.g. "Dwarf, level 1 Fighter".</param>
-public sealed record CharacterSummaryDto(string Id, string Name, string Summary);
+/// <param name="Pregenerated">Shipped with the rule system (after the player's own characters), cannot be changed nor deleted.</param>
+public sealed record CharacterSummaryDto(string Id, string Name, string Summary, bool Pregenerated = false);
 
 /// <param name="Adventure">Title of the written adventure the game follows, if any.</param>
 /// <param name="Campaign">Title of the campaign the game follows, if any.</param>

@@ -1,0 +1,81 @@
+using Rpg.Game;
+using Rpg.Localization;
+using Rpg.Systems.Srd521.Characters;
+using Rpg.Systems.Srd521.Content;
+using Rpg.Systems.Srd521.Game;
+using Rpg.Systems.Srd521.Tests.Combat;
+using Rpg.Systems.Srd521.Tests.Game;
+
+namespace Rpg.Systems.Srd521.Tests.Characters;
+
+public sealed class PregeneratedTests : IDisposable
+{
+    private readonly string _directory = Path.Combine(Path.GetTempPath(), "rpg-pregen-" + Guid.NewGuid().ToString("N"));
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_directory))
+            Directory.Delete(_directory, recursive: true);
+    }
+
+    [Fact]
+    public void ThePregeneratedCharacters_AreValid_AndReadyToPlay()
+    {
+        var catalog = ContentLoader.LoadSrd();
+        Assert.Equal(["fighter", "wizard", "rogue", "cleric"], Pregenerated.All.Select(s => s.ClassId));
+        foreach (var sheet in Pregenerated.All)
+        {
+            var evaluation = CharacterEvaluator.Evaluate(sheet, catalog);
+            Assert.Empty(evaluation.Errors);
+            Assert.Empty(evaluation.PendingChoices);
+            Assert.Equal(evaluation.Stats!.MaxHitPoints, sheet.CurrentHitPoints);
+            Assert.True(Pregenerated.IsPregenerated(sheet.Id));
+        }
+    }
+
+    [Fact]
+    public void ThePregeneratedCharacters_ComeAfterThePlayers_AndCannotBeChangedNorDeleted()
+    {
+        var repository = new CharacterRepository(_directory);
+        repository.Save(SpellActionTests.Mira() with { Id = "zelda", Name = "Zelda" });
+
+        var store = Srd521GameRules.Instance.Characters(_directory);
+        var list = store.List();
+        Assert.Equal(["Zelda", "Thorin", "Elora", "Pip", "Mira"], list.Select(c => c.Name));
+        Assert.False(list[0].Pregenerated);
+        Assert.All(list.Skip(1), c => Assert.True(c.Pregenerated));
+        Assert.Equal("Thorin", store.Load("Thorin").Name);
+
+        var thorin = repository.Find("thorin");
+        Assert.Throws<LocalizedException>(() => repository.Delete(thorin));
+        Assert.Throws<LocalizedException>(() => repository.Save(thorin with { CurrentHitPoints = 1 }));
+        Assert.Single(repository.List());
+
+        // A character of the player with the same name comes first.
+        repository.Save(FightTests.Thorin());
+        Assert.Equal("thorin", repository.Find("Thorin").Id);
+    }
+
+    [Fact]
+    public void TheSuggestedCompanion_IsTheClericForFighters_AndTheFighterForSpellcasters()
+    {
+        var store = Srd521GameRules.Instance.Characters(_directory);
+        Assert.Equal([Pregenerated.ClericId], store.SuggestedCompanions(Pregenerated.FighterId));
+        Assert.Equal([Pregenerated.ClericId], store.SuggestedCompanions(Pregenerated.RogueId));
+        Assert.Equal([Pregenerated.FighterId], store.SuggestedCompanions(Pregenerated.WizardId));
+        Assert.Equal([Pregenerated.FighterId], store.SuggestedCompanions(Pregenerated.ClericId));
+    }
+
+    [Fact]
+    public void AGame_TakesThreeCompanionsAtMost()
+    {
+        var rules = Srd521GameRules.Instance;
+        var store = rules.Characters(_directory);
+        var three = new[] { "Elora", "Pip", "Mira" }.Select(n => new NewCompanion(store.Load(n))).ToList();
+        Assert.Equal(3, GameSession.Create("g", "g", rules, store.Load("Thorin"), Language.French, 1, companions: three).Companions.Count);
+
+        new CharacterRepository(_directory).Save(FightTests.Thorin() with { Id = "borin", Name = "Borin" });
+        Assert.Throws<LocalizedException>(() => GameSession.Create("g", "g", rules, store.Load("Thorin"), Language.French, 1,
+            companions: [.. three, new NewCompanion(store.Load("Borin"))]));
+    }
+}

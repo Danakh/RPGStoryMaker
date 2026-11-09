@@ -63,7 +63,7 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
 
     public IReadOnlyList<CharacterSummaryDto> Characters(string systemId, Language language) =>
         Rules(systemId).Characters(SystemDirectory(systemId)).List()
-            .Select(c => new CharacterSummaryDto(c.Id, c.Name, c.Summary[language]))
+            .Select(c => new CharacterSummaryDto(c.Id, c.Name, c.Summary[language], c.Pregenerated))
             .ToList();
 
     private ICharacterCreator Creator(string systemId) =>
