@@ -12,6 +12,9 @@ public sealed record InventoryEntry(string ItemId, int Quantity = 1, bool Equipp
 /// </summary>
 public sealed record StoryItem(string Name, int Quantity = 1, bool Equipped = false);
 
+/// <summary>A condition inflicted outside fights, ended at the latest by a rest of kind <paramref name="EndsWith"/> (a Long Rest ends them all).</summary>
+public sealed record LastingCondition(Condition Condition, RestKind EndsWith);
+
 /// <summary>
 /// Persisted state of a player character: identity, the player's decisions and mutable state (HP, inventory, conditions).
 /// Everything derivable (modifiers, AC, proficiencies…) is computed by <see cref="CharacterEvaluator"/>, never stored.
@@ -86,6 +89,12 @@ public sealed record CharacterSheet
     public IReadOnlyDictionary<string, int> ItemUsesSpent { get; init; } = new Dictionary<string, int>();
 
     public IReadOnlyList<Condition> ActiveConditions { get; init; } = [];
+
+    /// <summary>
+    /// Conditions inflicted outside fights (a trap's poison, a net…) with the rest that ends them at the latest; they are also
+    /// in <see cref="ActiveConditions"/>. The GM may end them earlier (end_condition).
+    /// </summary>
+    public IReadOnlyList<LastingCondition> LastingConditions { get; init; } = [];
     public int ExhaustionLevel { get; init; }
 
     public ConditionState Conditions => new()

@@ -119,6 +119,25 @@ public class LightTests
     }
 
     [Fact]
+    public void ACompanionsLight_LightsTheCharacterToo_AndTheTileShowsWhatTheCharacterSees()
+    {
+        var hero = Character(Mira() with { Name = "Elsa" });
+        var mira = Character(Mira());
+        hero.JoinCompanions([new Companion("mira", mira, null)]);
+        hero.Perceive(new Surroundings("crypt", LightLevel.Darkness));
+        mira.Perceive(new Surroundings("crypt", LightLevel.Darkness));
+        Assert.Contains("ne voit rien", hero.Situation.French);
+
+        Assert.IsType<GmActionApplied>(mira.Apply(LightSource("torche", "allumée en main")));
+        Assert.Equal(LocalizedText.Empty, hero.Situation);
+        Assert.Contains("Torche (Mira) : Lumière vive sur 6 m", hero.Describe().French);
+        var tile = Assert.Single(hero.View().Stats, s => s.Label.French == "Lumière");
+        Assert.Equal("Lumière vive", tile.Value.French);
+        Assert.StartsWith("Ici : Ténèbres. Vous voyez normalement", tile.Hint!.French);
+        Assert.EndsWith("Torche (Mira)", tile.Hint!.French);
+    }
+
+    [Fact]
     public void Darkvision_SeesInShadesOfGray_WithDisadvantageOnPerception()
     {
         var thorin = Character(FightTests.Thorin()); // dwarf: Darkvision 120 ft.

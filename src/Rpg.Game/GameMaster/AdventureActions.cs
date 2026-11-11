@@ -85,6 +85,24 @@ public static class AdventureActions
     public static IReadOnlyList<string> Reveals(Adventure adventure, AdventureProgress progress, string? reason) =>
         reason is null || progress.Completed ? [] : FindCheck(adventure, progress, reason)?.Reveals ?? [];
 
+    /// <summary>
+    /// The actions applied when the current scene's planned check named <paramref name="reason"/> fails
+    /// (<see cref="AdventureCheck.OnFailure"/>), "reason" filled with the check's action.
+    /// </summary>
+    public static IReadOnlyList<GmAction> FailureActions(Adventure adventure, AdventureProgress progress, string? reason, Language l)
+    {
+        if (reason is null || progress.Completed || FindCheck(adventure, progress, reason) is not { OnFailure: { Count: > 0 } consequences } check)
+            return [];
+        return [.. consequences.Select(c =>
+        {
+            var action = System.Text.Json.Nodes.JsonNode.Parse(c.GetRawText())!.AsObject();
+            var type = action["type"]!.GetValue<string>();
+            action.Remove("type");
+            action["reason"] ??= check.Action[l];
+            return new GmAction(type, System.Text.Json.JsonSerializer.SerializeToElement(action));
+        })];
+    }
+
     /// <summary>The current scene's planned check whose action is <paramref name="reason"/> (the "reason" of its roll).</summary>
     private static AdventureCheck? FindCheck(Adventure adventure, AdventureProgress progress, string reason) => adventure.FindScene(progress.SceneId)!.Checks
         .FirstOrDefault(c => WorldState.SameName(c.Action.French, reason) || WorldState.SameName(c.Action.English, reason));
@@ -537,6 +555,7 @@ public static class AdventureActions
             {
                 var outcomes = (check.Success is { } success ? l.Pick(" Réussite : ", " Success: ") + success[l].TrimEnd('.') + "." : "")
                     + (check.Failure is { } failure ? l.Pick(" Échec : ", " Failure: ") + failure[l].TrimEnd('.') + "." : "")
+                    + (check.OnFailure is { Count: > 0 } ? l.Pick(" Sur un échec, le moteur applique lui-même les dégâts ou l'état (n'en retire rien toi-même).", " On a failure, the engine applies the damage or condition itself (remove nothing yourself).") : "")
                     + check.Surprise switch
                     {
                         Surprised.Foes => l.Pick(" Une réussite surprend les adversaires du combat prévu.", " A success surprises the foes of the planned fight."),

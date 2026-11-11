@@ -427,7 +427,7 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
             ?? language.Pick("personnalisée", "custom");
     }
 
-    private static CharacterViewDto Sheet(CharacterView view, Language l) => new(
+    internal static CharacterViewDto Sheet(CharacterView view, Language l) => new(
         view.Subtitle[l],
         view.Gauges.Select(g => new GaugeDto(g.Label[l], g.Value, g.Maximum)).ToList(),
         Entries(view.Stats, l),
@@ -437,7 +437,7 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
         entries.Select(e => new SheetEntryDto(e.Label[l], e.Value[l], e.Hint?[l],
             e.Commands.Count == 0 ? null : [.. e.Commands.Select(c => new SheetCommandDto(c.Label[l], c.Command, c.Hint?[l], ColorName(c.Color)))])).ToList();
 
-    private static EncounterDto Encounter(IEncounter encounter, Language l)
+    internal static EncounterDto Encounter(IEncounter encounter, Language l)
     {
         var view = encounter.View;
         return new EncounterDto(

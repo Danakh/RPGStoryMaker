@@ -75,6 +75,13 @@ public interface IGameRules
     /// </summary>
     LocalizedText? ValidateReward(GmAction grant) => null;
 
+    /// <summary>
+    /// Error in an action applied when a planned check fails (<see cref="AdventureCheck.OnFailure"/>: SRD, a hazard), checked
+    /// without a character. Null when valid; by default no action is accepted.
+    /// </summary>
+    LocalizedText? ValidateConsequence(GmAction consequence) =>
+        new($"Ce système ne prévoit pas de conséquence d'échec ({consequence.Type}).", $"This system has no consequence on failure ({consequence.Type}).");
+
     /// <summary>Error when an adventure's foe does not exist in this system (unknown creature, invalid distance). Null when valid.</summary>
     LocalizedText? ValidateFoe(AdventureFoe foe) => null;
 

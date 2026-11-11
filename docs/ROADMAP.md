@@ -36,7 +36,7 @@ Le LLM ne calcule rien et ne modifie jamais l'état : il répond un JSON `{ narr
 | Contenu | Monde `willow-vale`, campagne `willow-vale-chronicles` (5 aventures, niveaux 1 à 5) ; création par chatbot (consigne + import), MCP de création, génération par un modèle auteur, révisions, éditeur de formulaires, bibliothèque, import / export en paquets |
 | Applications | CLI `rpg`, serveur + client Blazor, comptes sur invitation (SQLite), pont `oracle-bridge` (Claude Code, Codex, LM Studio, Ollama, Anthropic, OpenAI-compatible), ORACLE Server (publication, sauvegardes, activité), serveur blindé |
 
-Parties réelles : la campagne a été jouée de bout en bout avec Claude Haiku (sauf le siège final) et en grande partie avec Qwen3-14B ; le suivi du scénario est bon avec Claude, encore fragile avec un modèle local.
+Parties réelles : la campagne a été jouée de bout en bout avec Claude Haiku (sauf le siège final) et en grande partie avec Qwen3-14B ; le suivi du scénario est bon avec Claude, encore fragile avec un modèle local (détail : [GM_ISSUES.md](GM_ISSUES.md)).
 
 ## Couverture du SRD 5.2.1
 
@@ -51,7 +51,7 @@ Parties réelles : la campagne a été jouée de bout en bout avec Claude Haiku 
 | Objets magiques (≈ 250) | Potions de guérison (4 degrés) | Tous : autres potions et parchemins d'abord, puis armes / armures +N, objets merveilleux, harmonisation, charges |
 | Monstres (≈ 330 blocs) | 30, FP 0 à 4 | ≈ 300, jusqu'au FP 30 : actions légendaires, d'antre, incantation des monstres, souffles et recharges, capacités aujourd'hui « texte seulement » (paralysie, absorption de vie, possession…) |
 | Règles du jeu | Tests, sauvegardes, conditions, repos, combat (Attaque, Pointe, Désengagement, Esquive, Utilisation, attaques d'Opportunité) | Lutte et Bousculade, Aide, Influence, Furtivité / Recherche / Intention en combat, Assommer, tests d'outils, Inspiration héroïque, effets de taille, couverture |
-| Dangers et environnement | Lumière et vision | Pièges, chute, asphyxie, poisons, maladies, malédictions, froid / chaleur, voyage (allure, marche forcée, navigation), dégâts / soins / états infligés **hors combat** |
+| Dangers et environnement | Lumière et vision ; dangers hors combat (action `hazard` : pièges du SRD, chute, poison, froid extrême ; dégâts, JS, états, Épuisement, 0 PV et mort) | Pièges écrits dans les aventures, asphyxie, poisons à durée, maladies, malédictions, chaleur extrême complète, voyage (allure, marche forcée, navigation), soins par un PNJ |
 
 ## Plan vers l'application complète
 
@@ -65,18 +65,11 @@ Objectif fixé le 2026-11-06 : `willow-vale-chronicles` jouable de bout en bout 
 - [ ] **Équilibre** : simulation des combats prévus des aventures 2 à 5 par classe (comme pour le niveau 1) ; scénario scripté par aventure (`ClassScenarioTests`)
 - [ ] **Siège de `harvest-requiem`** : trop dur seul (5 morts-vivants contre le PJ, les gardes ne combattent pas) — vagues allégées en attendant les alliés (jalon 3) ; issue de défaite écrite
 - [x] **Potions** : la Potion de soins n'est qu'un objet de récit (voir jalon 2, à avancer ici pour elle seule) — fait avec les consommables du jalon 2 (« Potion de guérison », nom officiel, « potion de soins » reconnu)
-- [ ] Problèmes ouverts des parties réelles :
-  - [ ] Action système annoncée avec un test prévu (potion bue avant le test) perdue quand l'échec déclenche un combat — à revoir avec `use_item` (déclarée, mais la potion est un jet en attente, annulé quand la même réponse lance un combat)
-  - [ ] Libellé d'un test prévu qui révèle un secret au joueur → libellé joueur distinct ou consigne d'écriture
-  - [ ] Sorties événementielles (« Les premiers morts émergent… ») jamais déclenchées par le MJ → consigne générique + indication dans la scène `tocsin`
-  - [ ] Narrations de moments décisifs presque identiques dans un long combat
-  - [ ] Qwen3 : reformule la question du joueur sans réponse du PNJ ; indice « donné librement » retenu ; narration de départ qui décrit déjà le lieu suivant autrement que ses notes ; issue prévue non respectée ; « une heure à soigner ses blessures » sans repos court ; surprise accordée sans raison
+- [ ] **Limitations du MJ** : problèmes ouverts des parties réelles, corrections à vérifier, fournisseurs jamais essayés → [GM_ISSUES.md](GM_ISSUES.md)
 - [x] Objets écrits dans le contenu : convertir ceux des aventures 2 à 5 (portés par des PNJ ou donnés en récompense) ; objets montrés dans la bibliothèque (avec spoilers)
   - Fait : `holder` sur les objets du contenu (PNJ qui le porte, le vend ou le remet en récompense ; montré au MJ à part, « sur le corps de » une fois le PNJ mort, emporté s'il disparaît ; caché + porteur possible) ; objets des 5 aventures de la campagne convertis (calices, encensoir, cartes, clés, lettres de l'Archiviste, potions, eau bénite, trousse de soins…) ; bibliothèque : objets des lieux et des scènes avec porteur, « caché » et test qui les révèle
 - [x] Récompenses prévues des scènes (`plannedRewards`) : connues du moteur, données une fois quand le MJ les nomme (champ « rewards »), objet à poser, combat à éviter ; filet en quittant une scène avec des récompenses ni données ni perdues ; rappel « toutes données » ; PX libres interdits pendant une aventure qui en prévoit ; les 5 aventures du SRD converties (2026-11-09)
-  - [ ] À vérifier en partie réelle avec Qwen3 ; plus tard : scènes générées par l'IA auteur quand le joueur sort du cadre (avec récompenses bonus)
-- [ ] Ajouts du 2026-11-03 à vérifier en partie réelle : schéma à 14 actions génériques sur Qwen3 (latence, confusions), mémoire des PNJ (`npc_told` / `npc_learns`, notes montrées au joueur), condensations et souvenirs, faux positifs de la sélection par mention, `travel`, `update_location`, `record_fact` + `about`, PNJ adversaire qui se rend (Varek), transitions de la campagne
-- [ ] Fournisseurs jamais essayés en vrai : Anthropic (schéma du MJ accepté ? cache ? coût par tour), Codex (latence, schéma, limites d'usage), outils MCP du monde avec Claude Code
+  - [ ] Plus tard : scènes générées par l'IA auteur quand le joueur sort du cadre (avec récompenses bonus)
 - [ ] **Finitions** : reprise d'une partie longue (CLI, web), messages d'erreur du modèle compréhensibles, guide de prise en main (installer le pont et un modèle, créer un personnage, lancer la campagne)
 
 ### Jalon 2 — Règles transverses
@@ -86,6 +79,10 @@ Ce qui manque à toute aventure, quel que soit le niveau.
   - Fait : `GearDefinition.Use` (soins, lancer avec JS de Dextérité, antidote, poison sur l'arme, stabilisation ; charges : trousse de soins 10) et `aliases` ; action MJ `use_item` (potion = jet en attente), filet `MissedIntent` (« je bois ma potion » sans use_item) ; en combat : boire / enduire (action Bonus), jeter à la place d'une attaque (main libre, contact ou proche), embrasement, huile enflammée, poison standard au prochain coup ; boutons de fiche et de rencontre ; potion bue par le tour automatique sous un tiers des PV ; anciennes sauvegardes : « Potion de soins » de récit convertie
   - Reste : un consommable lancé hors du combat sur un objet, la trousse de soins sur un allié en combat (jalon 3), le tour automatique qui lance l'eau bénite sur les morts-vivants
 - [ ] **Dégâts, soins et états hors combat** : action MJ validée (type de dégâts, dés, JS éventuel) pour les pièges, chutes, poisons, maladies ; règles de chute, d'asphyxie, de froid et de chaleur ; pièges du SRD utilisables dans les aventures (tests prévus avec dégâts)
+  - Fait (2026-11-11) : action MJ `hazard` (dés de dégâts typés, JS éventuel avec moitié ou aucun effet en cas de réussite, état ou 1 niveau d'Épuisement en cas d'échec, jusqu'au prochain repos court ou long ; jet en attente comme les autres), `end_condition` ; résistance aux dégâts, PV temporaires, 0 PV hors combat (stabilisé par un compagnon conscient, sinon jets contre la mort lancés aussitôt, 1 PV « 1d4 heures plus tard »), dégâts massifs, 6e niveau d'Épuisement = mort, épilogue du MJ ; danger sans dégâts (froid, chaleur) gagné d'office avec la résistance au type ; « by » = le compagnon touché ; consigne MJ avec chute, froid extrême et les pièges du SRD des niveaux 1 à 4 ; `hazard` accepté comme jet prévu d'une aventure (guide d'écriture)
+  - Fait : conséquences d'un test prévu raté (`onFailure` : un hazard appliqué par le moteur, dés lancés aussitôt) ; les 5 issues d'échec des aventures livrées qui annonçaient des dégâts ou un état en clair (puits, autel et murmures de `harvest-requiem`, bourbier et courant de `marsh-drowned-rite`) sont converties ; consignes des IA auteurs à jour (`onFailure`, format `hazard`, pièges du SRD)
+  - Fait : pièges du SRD dans les aventures livrées, repérés par un test prévu de Perception (DD 11) dont l'échec les déclenche (`onFailure`), sinon déclenchés par le MJ selon les notes de scène : filet tombant dans le couloir de la citerne (`tour-du-guet-nord`), voûte effondrable dans la galerie latérale qui contourne la momie (`harvest-requiem`)
+  - Reste : montrer `onFailure` dans la bibliothèque, maladies et poisons à durée (Torpeur 4d6 heures…), asphyxie (niveaux d'Épuisement retirés à la reprise du souffle), chaleur extrême au DD croissant et Désavantage en armure, soins par un PNJ (temple), danger qui touche tout le groupe en une action, états des combats qui restent sur la fiche (Effrayé, Agrippé…) sans fin automatique
 - [ ] **Actions de combat manquantes** : Lutte et Bousculade (Empoigneur complet), Aide, Influence, Furtivité / Recherche (se cacher, état Invisible), Assommer (0 PV non létal), couverture
 - [ ] **Tests d'outils** (crochetage, herboristerie, déguisement…) et Inspiration héroïque (Ingénieux)
 - [ ] **Voyage** : allure, marche forcée, durée et rencontres en route pour `travel` (tables de rencontres par milieu)
@@ -95,6 +92,23 @@ Ce qui manque à toute aventure, quel que soit le niveau.
 ### Jalon 3 — Alliés et positions en combat
 Aujourd'hui les zones sont relatives au PJ et seul le PJ combat de son côté. Il faut des créatures alliées pour les invocations des hauts niveaux, les compagnons de classe et les PNJ du groupe.
 
+- [ ] **Groupe du héros** (refactoring, préalable aux alliés) : aujourd'hui le groupe existe en trois morceaux qui ne se parlent pas — les compagnons du moteur (`GameEngine._companions`, `ActorOf`), le groupe du SRD (`Srd521PlayerCharacter._party`, posé par `JoinCompanions`) et le monde (`Npc.Companion`, `Npc.Following`, `WorldState.Party`) — et tout ce que le moteur demande à `IPlayerCharacter` ne porte que sur le héros. Chaque règle qui dépend du groupe doit donc y penser une par une (bug du 2026-11-10 : la lampe allumée par Mira n'éclairait pas le héros).
+  - Deux notions distinctes :
+    - **Membres** (le héros, ses compagnons) : solidaires, avec une fiche de personnage complète ; ils voient avec les lumières de tous, se reposent ensemble, combattent ensemble, gagnent des PX ; la défaite est celle du groupe.
+    - **Accompagnants** (PNJ qui suivent : Tobie, les gardes qui se battent une fois au côté du héros) : PNJ du monde sans fiche de personnage, au plus une créature ; ils peuvent porter une lumière ou un objet, combattre ponctuellement (joués par la tactique, jamais commandés comme un membre), fuir ou mourir sans que le groupe perde, et partir quand l'histoire le veut.
+  - Cible : un objet `Party` dans le cœur (`Rpg.Game`) construit par le moteur — membres (`IPlayerCharacter` + id de compagnon + PNJ), accompagnants (PNJ) — passé au système à la place de `JoinCompanions` ; requêtes communes : membres vivants, qui est nommé dans une proposition du joueur (aujourd'hui `Srd521PlayerCharacter.Clauses`), acteur d'une action (`by`), perception à tous ; les questions « situation » (`Situation`, `SuggestedInputs`, `MissedIntent`, `CarriedItems`, lumière) posées au groupe, pas au héros.
+  - Fait (2026-11-10, sans le refactoring) : lumière hors combat avec celles des compagnons (vision, tuile « Lumière » = ce que voit le personnage, sources dans les sacs du groupe, suggestion « Mira, allume ta lampe. ») ; fiche compacte de chaque compagnon pour le MJ (équipement, sac, sorts, dés de vie, usages) et budget de rencontre du groupe ; combat improvisé jugé sur le budget du groupe ; filets `MissedIntent` par proposition (« Mira, allume ta lampe » → l'action de Mira, avec `by`) et repos tant qu'un membre a quelque chose à récupérer
+  - Reste, côté membres :
+    - [ ] Objets : `CarriedItems`, `leave_item`, `pick_up_item`, `give_item`/`take_item`, l'argent et les filets de continuité (`ContinuityChecks`, `ItemAlreadyHeld`) ne connaissent que le héros — un objet du sac de Mira ne peut être ni posé ni donné, un objet ramassé va toujours au héros ; échanges entre membres
+    - [ ] Vision : un membre qui a Vision dans le noir voit quand le héros ne voit rien — dire au MJ qui voit quoi (ligne « Vision » du groupe), pas seulement le héros
+    - [ ] Tests : qui fait le test quand le joueur ne le dit pas (le meilleur du groupe ? chacun pour la Discrétion ?) ; Perception passive du groupe
+    - [ ] Dégâts, états et pièges hors combat (jalon 2) : sur quel membre
+    - [ ] PX et niveaux des compagnons (voir plus bas), part des PX
+    - [ ] Web : la fiche et le panneau Compagnons disent ce qui vaut pour le groupe (lumière, repos) ; joueur automatique avec compagnons
+  - Reste, côté accompagnants :
+    - [ ] Lumière portée par un PNJ qui suit (`Npc` + source de lumière, action du MJ) comptée dans la vision du groupe et en combat
+    - [ ] Accompagnants en combat : PNJ qui suit avec une créature → allié ponctuel (voir **Alliés**), hors de la défaite du groupe ; gardes de `harvest-requiem`
+    - [ ] Budget de rencontre : un accompagnant qui combat compte-t-il ? (sans doute à moitié, à régler avec l'équilibre)
 - [ ] **Positions par créature** : chaque combattant a sa zone par rapport aux autres (groupes de mêlée), plutôt que « distance au PJ » ; zones d'effet, allonge, Briseur de hordes, Mot de guérison de groupe sur plusieurs cibles
 - [ ] **Alliés** : PNJ du groupe (`Npc.Following` avec une créature) qui combattent, jouées par la tactique déterministe ou commandées par le joueur ; les monstres répartissent leurs attaques
   - Fait (2026-11-09) : **compagnons** = d'autres personnages du joueur (fiche complète) choisis à la création de la partie, qui suivent le héros (PNJ `Companion` que le MJ ne peut ni renvoyer ni tuer) et combattent à ses côtés avec toutes leurs aptitudes (le combat lit la fiche de « l'acteur ») ; IA scriptée sans LLM (`CompanionTactics` : règles soigner / attaquer / esquiver, 5 tactiques prêtes, JSON personnalisé) ; soins, Épargner les mourants, potion donnée, trousse de soins et Imposition des mains sur un allié ; monstres qui répartissent leurs attaques ; repos partagés ; CLI `--companions`, web (création, panneau Compagnons)
@@ -144,7 +158,7 @@ Chaque tranche ajoute les aptitudes de classe, les sorts, les monstres des FP co
 - **Sorts narratifs** (sans mécanique) : Communication avec les morts, Lumière du jour, Vol, Petite hutte, Dissipation de la magie, Délivrance des malédictions, Silence, Déblocage, Flammes, Tempête de neige… ; Sort prévenant et Sort subtil sans effet ; Fou rire et Nuage nauséabond simplifiés.
 - **Classes** : Savoir primal sans tests de Force ; Savoir du Chasseur sans résistances ; Briseur de hordes sur un adversaire à la même distance ; Esquive instinctive toujours sur la première attaque qui touche ; tour automatique sans Frappe malicieuse ; terrain du Cercle fixe ; la Bête de Forme sauvage ne remplace ni les valeurs physiques ni les JS ; Style de combat non échangeable ; emplacement créé par l'Ensorceleur = emplacement regagné.
 - **Objets** : objets hors catalogue = « objets de l'histoire » (nom seul, sans poids ni règles).
-- **Modèles** : avec Qwen3-14B, `remaining` peu utilisé, récompenses oubliées ou données trop tôt, narration qui décide à la place du joueur, jetons chinois, 30 à 300 s par appel avec un prompt de 8 à 10 k jetons ; genre du personnage inconnu du MJ.
+- **Modèles** : voir [GM_ISSUES.md](GM_ISSUES.md).
 
 ## Stratégie de test
 
@@ -160,7 +174,7 @@ Chaque tranche ajoute les aptitudes de classe, les sorts, les monstres des FP co
 
 | Risque | Parade |
 |---|---|
-| Petit modèle local : JSON invalide, règles inventées, scénario mal suivi | Schéma JSON, champs de décision obligatoires, boucle de correction, filets déterministes, moteur source de vérité |
+| Petit modèle local : JSON invalide, règles inventées, scénario mal suivi | Schéma JSON, champs de décision obligatoires, boucle de correction, filets déterministes, moteur source de vérité ; suivi dans [GM_ISSUES.md](GM_ISSUES.md) |
 | Explosion du périmètre des règles (≈ 340 sorts, ≈ 330 monstres, 20 niveaux) | Effets en données (`Grant`, `SpellEffect`), tranches de niveaux jouables, effets narratifs assumés quand la mécanique n'apporte rien en solo |
 | Le solo déséquilibre les règles prévues pour un groupe | Budget de rencontre par personnage, alliés en combat (jalon 3), simulations d'équilibre |
 | Prompt qui grossit avec le contenu | Sélection du contexte par le moteur, mémoire hiérarchique, outils de requête |

@@ -55,7 +55,7 @@
             }
             else if (_busy)
             {
-                <p class="thinking">@(_state?.Encounter is not null ? T("Résolution…", "Resolving…")
+                <p class="thinking">@(_state?.Encounter is not null && !_encounterUpdated ? T("Résolution…", "Resolving…")
                     : _withheld ? T("Le MJ prépare un jet…", "The GM is setting up a roll…")
                     : T("Le MJ réfléchit…", "The GM is thinking…"))</p>
             }
@@ -239,6 +239,9 @@
     // The GM announced a roll or a fight before its narration: that narration is not streamed (it is dropped before the dice).
     private bool _withheld;
 
+    // The encounter was resolved and sent during the turn ("EncounterUpdated"): the GM is now narrating.
+    private bool _encounterUpdated;
+
     private string ShownStreaming =>
         _retried.Length > 0 && _retried.StartsWith(_streaming, StringComparison.Ordinal) ? _retried : _streaming;
 
@@ -267,6 +270,15 @@
             if (_streaming.Length > 0)
                 _retried = _streaming;
             _streaming = "";
+        }));
+        // The fight as it stands before the GM narrates (an ended one in its last state: the last foe down),
+        // instead of the state before the command until the end of the turn.
+        _hub.On<EncounterUpdateDto>("EncounterUpdated", update => Update(() =>
+        {
+            if (_state is null)
+                return;
+            _state = _state with { Encounter = update.Encounter, Sheet = update.Sheet };
+            _encounterUpdated = true;
         }));
         _hub.On<GameOutputDto>("Output", output => Update(() =>
         {
@@ -485,13 +497,24 @@
         {
             _error = T("Connexion au serveur perdue. Rechargez la page.", "Connection to the server lost. Reload the page.");
         }
-        finally
+        bool shownEncounter = _encounterUpdated;
+        _busy = false;
+        _encounterUpdated = false;
+        _pendingInput = null;
+        _live.Clear();
+        ClearStreaming();
+        _scroll = true;
+        // A failed turn leaves the save as it was: the encounter shown during the turn did not happen.
+        if (_error is not null && shownEncounter)
         {
-            _busy = false;
-            _pendingInput = null;
-            _live.Clear();
-            ClearStreaming();
-            _scroll = true;
+            try
+            {
+                _state = await Api.GetAsync<GameStateDto>(GameUrl);
+            }
+            catch (ApiException)
+            {
+                // The error already shown says enough.
+            }
         }
         // Failed turns are recorded too: their calls show what went wrong.
         await LoadTraceAsync();

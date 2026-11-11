@@ -257,6 +257,8 @@ public sealed class GameEngine
         await GmStepAsync(outputs, 0, cancellationToken);
         if (found.Count > 0)
             outputs.Add(new GameOutput(GameOutputKind.Note, FoundNote(found)));
+        if (await DiedByActionAsync(outputs, cancellationToken))
+            return Finish(outputs);
         await ContinueCampaignAsync(outputs, cancellationToken);
         return Finish(outputs);
     }
@@ -286,6 +288,9 @@ public sealed class GameEngine
             if (Adventure is not null
                 && AdventureActions.PlannedOutcome(Adventure, Session.Adventure!, pending.Action.GetText("reason"), resolution.Success, Language) is { } outcome)
                 reports.Add(outcome);
+            if (Adventure is not null && resolution.Success == false)
+                ApplyFailureActions(AdventureActions.FailureActions(Adventure, Session.Adventure!, pending.Action.GetText("reason"), Language),
+                    actor ?? Character, companion, outputs, reports);
             if (Adventure is not null && resolution.Success == true
                 && AdventureActions.Reveals(Adventure, Session.Adventure!, pending.Action.GetText("reason")) is { Count: > 0 } ids
                 && Session.World.Locations.SelectMany(p => p.Items.Where(i => i.Hidden && i.Id is not null && ids.Contains(i.Id)).Select(i => (Place: p, Item: i))).ToList() is { Count: > 0 } revealed)
@@ -299,6 +304,12 @@ public sealed class GameEngine
         }
         Session.PendingRolls.Clear();
         Sync();
+        // A danger outside a fight (a trap, a fall) killed the character: the GM narrates the epilogue.
+        if (IsOver)
+        {
+            await NarrateDeathAsync(outputs, string.Join("\n", reports), cancellationToken);
+            return Finish(outputs);
+        }
 
         // What the player had announced, from the latest answer that listed it.
         var intents = AnswersSincePlayerInput().FirstOrDefault(a => a.Intents is { Count: > 0 })?.Intents;
@@ -311,6 +322,8 @@ public sealed class GameEngine
         {
             _pendingScene = null;
         }
+        if (await DiedByActionAsync(outputs, cancellationToken))
+            return Finish(outputs);
         // The scene change the GM asked for along with the rolls, if the GM did not move or start a fight since.
         if (pendingScene is not null && Session.Adventure!.SceneId == sceneId && Encounter is null && Session.PendingRolls.Count == 0 && !IsOver)
             await NextAdventureSceneAsync(outputs, pendingScene, null, 0, cancellationToken);
@@ -403,7 +416,10 @@ public sealed class GameEngine
         }
         Sync();
         if (_options.NarrateEncounterHighlights && highlights.Count > 0)
+        {
+            Observer?.EncounterUpdated(Encounter, Character);
             await NarrateHighlightsAsync(outputs, highlights, cancellationToken);
+        }
     }
 
     /// <summary>A short narration of decisive moments, without actions: the encounter goes on.</summary>
@@ -427,12 +443,15 @@ public sealed class GameEngine
 
     private async Task EndEncounterAsync(TurnOutputs outputs, IReadOnlyList<string> highlights, CancellationToken cancellationToken)
     {
-        var report = Encounter!.Report;
-        RecordDeaths(Encounter.Defeated);
-        var survivors = Encounter.Survivors;
+        var ended = Encounter!;
+        var report = ended.Report;
+        RecordDeaths(ended.Defeated);
+        var survivors = ended.Survivors;
         Encounter = null;
         Log(new EncounterEnded(report));
         Sync();
+        // The display shows the fight's last state (the last foe down) while the GM narrates the outcome.
+        Observer?.EncounterUpdated(ended, Character);
         Session.LostEncounter = survivors is { } standing && !Character.IsDead
             ? new LostEncounter(Session.Story.CurrentChapter.Number, Scene.Number, Session.World.CurrentLocationId, standing)
             : null;
@@ -514,6 +533,52 @@ public sealed class GameEngine
             npc.Status = World.NpcStatus.Dead;
             npc.Met = true;
         }
+    }
+
+    /// <summary>
+    /// The consequences of a failed planned check (<see cref="AdventureCheck.OnFailure"/>) on whoever rolled it: applied at
+    /// once, their own dice rolled right away (the player already confirmed the roll).
+    /// </summary>
+    private void ApplyFailureActions(IReadOnlyList<GmAction> actions, IPlayerCharacter target, Companion? companion, TurnOutputs outputs, List<string> reports)
+    {
+        foreach (var action in actions)
+        {
+            if (target.IsDead)
+                return;
+            switch (target.Apply(action))
+            {
+                case GmRollRequired:
+                {
+                    var resolution = target.Roll(action, _random);
+                    outputs.Add(new GameOutput(GameOutputKind.Roll, Done(companion, resolution.Detail)));
+                    reports.Add(Done(companion, resolution.GmReport)[Language]);
+                    Log(new RollResolved(action.Type, resolution.Detail, resolution.Success));
+                    break;
+                }
+                case GmActionApplied applied:
+                    if (applied.Note[Language].Length > 0)
+                        outputs.Add(new GameOutput(GameOutputKind.Note, Done(companion, applied.Note)));
+                    reports.Add(Done(companion, applied.GmReport ?? applied.Note)[Language]);
+                    Log(new ActionApplied(action.Type, applied.Note) { Action = action });
+                    break;
+                case GmActionRejected rejected:
+                    Log(new ActionRejected(action.Type, rejected.Reason));
+                    break;
+            }
+        }
+    }
+
+    /// <summary>
+    /// The character died from an action applied without dice (a sixth level of Exhaustion) and no epilogue was told yet:
+    /// the GM narrates it. Returns whether the game is over.
+    /// </summary>
+    private async Task<bool> DiedByActionAsync(TurnOutputs outputs, CancellationToken cancellationToken)
+    {
+        if (!IsOver)
+            return false;
+        if (!Session.Log.OfType<CharacterDied>().Any())
+            await NarrateDeathAsync(outputs, LocalizedText.Create(l => l.Pick($"{Character.Name} a succombé.", $"{Character.Name} died."))[Language], cancellationToken);
+        return true;
     }
 
     /// <summary>The character died: an epilogue without actions, then the game is over.</summary>

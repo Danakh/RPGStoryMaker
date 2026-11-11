@@ -81,33 +81,63 @@ public sealed partial class Srd521PlayerCharacter
             + string.Join(" ", notes.Select(n => n[l])));
     }
 
-    /// <summary>"Mira ne voit rien ici (Ténèbres) ; dans son sac : Lampe."</summary>
+    /// <summary>"Mira ne voit rien ici (Ténèbres) ; dans son sac : Lampe." — or "dans les sacs du groupe : Lampe, Torche (Thorin)".</summary>
     private LocalizedText DarkNotice()
     {
-        var unlit = Vision.UnlitLights(Sheet, catalog);
+        var unlit = PartyUnlitLights();
         return LocalizedText.Create(l => l.Pick($"{Sheet.Name} ne voit rien ici (Ténèbres, sans lumière ni Vision dans le noir)", $"{Sheet.Name} sees nothing here (Darkness, without light or Darkvision)")
-            + (unlit.Count == 0 ? "." : l.Pick(" ; dans son sac : ", "; in their pack: ") + string.Join(", ", unlit.Select(i => i.Name[l])) + "."));
+            + (unlit.Count == 0 ? "." : l.Pick(" ; ", "; ") + PackLightsLabel(unlit, l) + "."));
     }
 
-    /// <summary>In a darkness the character cannot see in, with a light source in the pack: lighting it.</summary>
+    /// <summary>"dans son sac : Lampe" when they are all the character's, else "dans les sacs du groupe : Lampe, Torche (Mira)".</summary>
+    private string PackLightsLabel(IReadOnlyList<(Srd521PlayerCharacter Member, ItemDefinition Item)> unlit, Language l) =>
+        (unlit.All(u => u.Member == this) ? l.Pick("dans son sac : ", "in their pack: ") : l.Pick("dans les sacs du groupe : ", "in the party's packs: "))
+        + string.Join(", ", unlit.Select(u => OwnedLabel(u.Member, u.Item.Name[l])));
+
+    /// <summary>The light sources in the packs of the living party, the character's first.</summary>
+    private IReadOnlyList<(Srd521PlayerCharacter Member, ItemDefinition Item)> PartyUnlitLights() =>
+        PartyMembers.SelectMany(m => Vision.UnlitLights(m.Sheet, catalog).Select(i => (m, i))).ToList();
+
+    /// <summary>
+    /// In a darkness the character cannot see in, with a light source in a pack: lighting it ("J'allume ma lampe.", or
+    /// "Mira, allume ta lampe." when only a companion has one).
+    /// </summary>
     public IReadOnlyList<LocalizedText> SuggestedInputs =>
         _fight is null && !Sheet.Dead && Ambient != LightLevel.Bright && SeenAround(Stats()) == LightLevel.Darkness
-        && Vision.UnlitLights(Sheet, catalog) is { Count: > 0 } unlit
-            ? [LocalizedText.Create(l => l.Pick($"J'allume ma {Lower(unlit[0].Name[l])}.", $"I light my {Lower(unlit[0].Name[l])}."))]
+        && PartyUnlitLights() is { Count: > 0 } unlit
+            ? [unlit[0] is var (member, item) && member == this
+                ? LocalizedText.Create(l => l.Pick($"J'allume ma {Lower(item.Name[l])}.", $"I light my {Lower(item.Name[l])}."))
+                : LocalizedText.Create(l => l.Pick($"{member.Name}, allume ta {Lower(item.Name[l])}.", $"{member.Name}, light your {Lower(item.Name[l])}."))]
             : [];
 
     private static string Lower(string name) => name.Length == 0 ? name : char.ToLowerInvariant(name[0]) + name[1..];
 
     /// <summary>How the character sees what is around them (a room, <see cref="Vision.Around"/>): bright, dim, or nothing.</summary>
     private LightLevel SeenAround(CharacterStats stats) =>
-        Vision.Seen(Vision.LightAt(Ambient, Vision.Lights(Sheet, catalog), Vision.Around), stats.Darkvision, Vision.Around);
+        Vision.Seen(Vision.LightAt(Ambient, PartyLights(), Vision.Around), stats.Darkvision, Vision.Around);
+
+    /// <summary>
+    /// The lights around the character: their own, then their living companions' (the party stands together), named after
+    /// the companion who brings them ("Lampe (Mira)").
+    /// </summary>
+    private IReadOnlyList<CarriedLight> PartyLights()
+    {
+        var lights = Vision.Lights(Sheet, catalog).ToList();
+        foreach (var member in PartyMembers.Where(p => p != this))
+            lights.AddRange(Vision.Lights(member.Sheet, catalog).Select(x => x with
+            {
+                Name = LocalizedText.Create(l => OwnedLabel(member, x.Name[l])),
+                Held = false,
+            }));
+        return lights;
+    }
 
     /// <summary>For the GM, when the place is not brightly lit: the light, the character's lights and Darkvision, what they see.</summary>
     private string? SightLine(CharacterStats stats, Language l)
     {
         if (Ambient == LightLevel.Bright)
             return null;
-        var lights = Vision.Lights(Sheet, catalog);
+        var lights = PartyLights();
         var parts = new List<string> { Vision.Name(Ambient)[l] + l.Pick(" ici", " here") };
         parts.AddRange(lights.Select(x => Vision.Describe(x)[l]));
         if (stats.Darkvision > 0)
@@ -124,9 +154,11 @@ public sealed partial class Srd521PlayerCharacter
             _ => l.Pick($"il ne voit RIEN (Aveuglé dès qu'il tente de voir) : décris seulement ce qu'il entend, sent et touche, aucun test qui demande la vue",
                 $"they see NOTHING (Blinded when trying to see): only describe what they hear, smell and touch, no check that needs sight"),
         });
-        if (seen != LightLevel.Bright && Vision.UnlitLights(Sheet, catalog) is { Count: > 0 } unlit)
-            parts.Add(l.Pick("dans son sac : ", "in their pack: ") + string.Join(", ", unlit.Select(i => i.Name[l]))
-                + l.Pick(" (à allumer : light_source)", " (to light: light_source)"));
+        if (seen != LightLevel.Bright && PartyUnlitLights() is { Count: > 0 } unlit)
+            parts.Add(PackLightsLabel(unlit, l)
+                + (unlit.All(u => u.Member == this)
+                    ? l.Pick(" (à allumer : light_source)", " (to light: light_source)")
+                    : l.Pick($" (à allumer : light_source, « {GmAction.ActorParameter} » = qui la porte)", $" (to light: light_source, \"{GmAction.ActorParameter}\" = who carries it)")));
         return l.Pick("Vision : ", "Sight: ") + string.Join(" ; ", parts) + ".";
     }
 
@@ -169,14 +201,18 @@ public sealed partial class Srd521PlayerCharacter
         return Quantity(item?.Name[l] ?? entry.ItemId, entry.Quantity) + (Vision.IsLightSource(item) ? l.Pick(" (allumée)", " (lit)") : "");
     }
 
-    /// <summary>The sheet's "Light" tile when the place is not brightly lit.</summary>
+    /// <summary>
+    /// The sheet's "Light" tile when the place is not brightly lit: how the character sees around them (with their lights,
+    /// their companions' and Darkvision); the place's own light in the hint.
+    /// </summary>
     private SheetEntry? LightTile(CharacterStats stats)
     {
         if (Ambient == LightLevel.Bright)
             return null;
         var seen = SeenAround(stats);
-        var lights = Vision.Lights(Sheet, catalog);
-        return new SheetEntry(new("Lumière", "Light"), Vision.Name(Ambient), LocalizedText.Create(l => seen switch
+        var lights = PartyLights();
+        return new SheetEntry(new("Lumière", "Light"), Vision.Name(seen), LocalizedText.Create(l => l.Pick("Ici : ", "Here: ") + Vision.Name(Ambient)[l] + ". "
+            + seen switch
             {
                 LightLevel.Bright => l.Pick("Vous voyez normalement autour de vous", "You see normally around you"),
                 LightLevel.Dim => l.Pick("Visibilité réduite : Désavantage aux tests de Sagesse (Perception)", "Lightly Obscured: Disadvantage on Wisdom (Perception) checks"),

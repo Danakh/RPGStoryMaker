@@ -544,8 +544,8 @@
         "en": "Reach the cellar and free Pell without alerting the tower."
       },
       "notes": {
-        "fr": "La citerne est une cuve de pierre sèche, grille rouillée à l'ouest ouvrant sur un couloir bas jusqu'à la cave. Trois combattants gobelins y jouent aux osselets ; Pell est enfermé dans une cage de bois. La clé est à la ceinture d'un des gardes ; les gobelins sont distraits par un chant au-dessus. On peut les endormir par la ruse, les neutraliser en silence, ou forcer la cage. Si l'alerte est donnée, deux gnolls mercenaires descendent l'escalier, et Vrikka suit.",
-        "en": "The cistern is a dry stone tank, with a rusty grate to the west opening onto a low corridor to the cellar. Three goblin warriors play knucklebones there; Pell is locked in a wooden cage. The key hangs from one guard's belt; the goblins are distracted by singing upstairs. They can be lulled by trickery, silently taken out, or the cage can be forced. If the alarm is raised, two gnoll mercenaries come down the stairs, and Vrikka follows."
+        "fr": "La citerne est une cuve de pierre sèche, grille rouillée à l'ouest ouvrant sur un couloir bas jusqu'à la cave. Trois combattants gobelins y jouent aux osselets ; Pell est enfermé dans une cage de bois. La clé est à la ceinture d'un des gardes ; les gobelins sont distraits par un chant au-dessus. On peut les endormir par la ruse, les neutraliser en silence, ou forcer la cage. Piège (filet tombant) : à mi-couloir, un fil tendu à ras du sol libère un filet lesté pendu à la voûte, avec une clochette. S'il n'est pas repéré (test prévu « Repérer un piège dans le couloir bas »), le premier qui passe le déclenche : action hazard (damage « aucun », save « Dextérité », dc 10, on_success « aucun effet », condition « Entravé », until « repos court »). Un personnage Entravé se dégage avec un test de Force (Athlétisme) DD 10 (end_condition quand il réussit) ; la clochette fait lever la tête aux gobelins, qui viennent voir. Si l'alerte est donnée, deux gnolls mercenaires descendent l'escalier, et Vrikka suit.",
+        "en": "The cistern is a dry stone tank, with a rusty grate to the west opening onto a low corridor to the cellar. Three goblin warriors play knucklebones there; Pell is locked in a wooden cage. The key hangs from one guard's belt; the goblins are distracted by singing upstairs. They can be lulled by trickery, silently taken out, or the cage can be forced. Trap (falling net): halfway down the corridor, a trip wire just above the floor releases a weighted net hung from the ceiling, with a little bell. Unless it is spotted (planned check \"Spot a trap in the low corridor\"), the first one to pass sets it off: hazard action (damage \"none\", save \"Dexterity\", dc 10, on_success \"no effect\", condition \"Restrained\", until \"short rest\"). A Restrained character frees themselves with a DC 10 Strength (Athletics) check (end_condition when they succeed); the bell makes the goblins look up and come to see. If the alarm is raised, two gnoll mercenaries come down the stairs, and Vrikka follows."
       },
       "place": "watchtower-cellar",
       "npcs": ["pell"],
@@ -629,6 +629,26 @@
           },
           "roll": {"type": "request_check", "test": "Deception", "dc": 13, "mode": "normal"},
           "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Repérer un piège dans le couloir bas",
+            "en": "Spot a trap in the low corridor"
+          },
+          "check": {
+            "fr": "Sagesse (Perception), DD 11",
+            "en": "Wisdom (Perception), DC 11"
+          },
+          "success": {
+            "fr": "le personnage voit le fil tendu à ras du sol et le filet roulé contre la voûte : il l'enjambe sans bruit",
+            "en": "the character sees the trip wire just above the floor and the net rolled up against the ceiling: they step over it silently"
+          },
+          "failure": {
+            "fr": "il ne voit rien et heurte le fil : le filet lui tombe dessus et une clochette tinte",
+            "en": "they see nothing and catch the wire: the net falls on them and a little bell rings"
+          },
+          "roll": {"type": "request_check", "test": "Perception", "dc": 11, "mode": "normal"},
+          "onFailure": [{"type": "hazard", "damage": "none", "damage_type": "Bludgeoning", "save": "Dexterity", "dc": 10, "on_success": "no effect", "condition": "Restrained", "until": "short rest"}]
         }
       ],
       "clues": [

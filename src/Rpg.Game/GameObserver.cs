@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Rpg.Game.Rules;
 
 namespace Rpg.Game;
 
@@ -28,6 +29,13 @@ public interface IGameObserver
     /// the dice, so it is not streamed (a display may say that a roll is coming). Nothing by default.
     /// </summary>
     void NarrationWithheld() { }
+
+    /// <summary>
+    /// The encounter changed and the GM is about to be asked (decisive moments, or the end of the encounter): a display may
+    /// show it now instead of waiting for the end of the turn. An ended encounter comes too (its last state: the last foe
+    /// down), although the turn's final state has none. Nothing by default.
+    /// </summary>
+    void EncounterUpdated(IEncounter encounter, IPlayerCharacter character) { }
 
     /// <summary>An output of the turn (narration, note, roll…), as soon as it is produced.</summary>
     void Output(GameOutput output);

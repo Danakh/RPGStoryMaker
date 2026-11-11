@@ -209,6 +209,9 @@ public static class RulesText
     public static bool TryParseCondition(string? text, out Condition condition) =>
         TryParse(text, Enum.GetValues<Condition>(), c => [Name(c)], out condition);
 
+    public static bool TryParseDamageType(string? text, out DamageType type) =>
+        TryParse(text, Enum.GetValues<DamageType>(), t => [Name(t)], out type);
+
     /// <summary>Matches any language's term, or the enum name, ignoring case, accents and spacing.</summary>
     private static bool TryParse<T>(string? text, IEnumerable<T> values, Func<T, LocalizedText[]> names, out T result) where T : struct, Enum
     {

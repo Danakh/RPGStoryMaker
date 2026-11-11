@@ -163,6 +163,8 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             sb.AppendLine(l.Pick("Dés de vie : ", "Hit Point Dice: ") + $"{stats.RemainingHitDice}/{stats.MaxHitDice} (d{stats.HitDie})"
                 + string.Concat(stats.LimitedUses.Select(f => $", {f.Name[l]} {stats.RemainingUses(f)}/{f.Maximum}")) + ".");
             sb.Append(l.Pick("Traits et aptitudes : ", "Traits and features: ") + string.Join(", ", stats.Features.Select(f => f.Name[l]).Distinct()));
+            if (CompanionSheets(l) is { } companions)
+                sb.AppendLine().Append(companions);
             return sb.ToString();
         });
     }
@@ -425,15 +427,15 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                     return Invalid("distance", action.GetString("distance"));
                 if (action.GetString("surprise") is { } surprise && ParseSurprise(surprise) is null)
                     return Invalid("surprise", surprise);
-                // A fight the GM improvises stays within the SRD's High budget for the character: models pick strong
-                // monsters by name ("Capitaine hobgobelin" for the captain of the watch) and kill a low-level character.
+                // A fight the GM improvises stays within the SRD's High budget for the party (the character and their
+                // living companions): models pick strong monsters by name ("Capitaine hobgobelin" for the captain of the
+                // watch) and kill a low-level character.
                 if (action.GetString("planned") != Srd521GameRules.PlannedFight
-                    && Encounters.FindMonster(catalog, name) is { } foe && Sheet.Level is >= 1 and <= 20
-                    && foe.Experience * action.GetInt("count")!.Value is var total
-                    && ChallengeRatings.BudgetPerCharacter[Sheet.Level - 1].High is var high && total > high)
+                    && Encounters.FindMonster(catalog, name) is { } foe && PartyBudget() is { } budget
+                    && foe.Experience * action.GetInt("count")!.Value is var total && total > budget.High)
                     return LocalizedText.Create(l => l.Pick(
-                        $"combat trop dangereux pour {Sheet.Name}, niveau {Sheet.Level} : {total} PX d'adversaires, au-delà du budget Élevé ({high} PX). Choisis des adversaires plus faibles ou moins nombreux, ou règle la situation sans combat.",
-                        $"fight too dangerous for {Sheet.Name}, level {Sheet.Level}: {total} XP of enemies, beyond the High budget ({high} XP). Pick weaker or fewer enemies, or settle the situation without a fight."));
+                        $"combat trop dangereux pour {PartyLabel(l)} : {total} PX d'adversaires, au-delà du budget Élevé ({budget.High} PX). Choisis des adversaires plus faibles ou moins nombreux, ou règle la situation sans combat.",
+                        $"fight too dangerous for {PartyLabel(l)}: {total} XP of enemies, beyond the High budget ({budget.High} XP). Pick weaker or fewer enemies, or settle the situation without a fight."));
                 return Sheet.CurrentHitPoints > 0
                     ? null
                     : new($"{Sheet.Name} est à 0 point de vie et ne peut pas combattre.", $"{Sheet.Name} is at 0 Hit Points and cannot fight.");
@@ -452,6 +454,12 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
 
             case UseItem:
                 return ValidateUseItem(action, out _);
+
+            case Hazard:
+                return ValidateHazard(action, out _);
+
+            case EndCondition:
+                return ValidateEndCondition(action, out _);
 
             default:
                 throw new ArgumentException($"Not an SRD 5.2.1 action: {action.Type}.", nameof(action));
@@ -551,6 +559,12 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
 
             case UseItem:
                 return ApplyUseItem(action);
+
+            case Hazard:
+                return ApplyHazard(action);
+
+            case EndCondition:
+                return ApplyEndCondition(action);
 
             case Rest:
             {
@@ -652,10 +666,71 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                 $"the player sleeps: a night's sleep is a Long Rest (rest \"night's sleep (long rest)\"), not a Short Rest. If they only take a short break, send your answer again unchanged."));
         if (MissedRest(words, actions, remaining) is { } rest)
             return rest;
-        if (MissedLight(words, actions) is { } light)
-            return light;
-        if (MissedConsumable(words, actions, remaining) is { } consumable)
-            return consumable;
+        var companions = LivingCompanions.Select(c => c.Character).ToList();
+        if (companions.Count == 0)
+            return MissedOwn(words, actions, remaining);
+        // With companions, each clause of the input is the deed of the companion it names ("Mira, allume ta lampe",
+        // "je bois ma potion puis Mira lance Bénédiction"), the others the character's; each is checked against the
+        // actions done by that member ("by").
+        var heroWords = new List<string>();
+        var theirWords = companions.ToDictionary(c => c, _ => new List<string>());
+        foreach (var clause in Clauses(playerInput))
+        {
+            var named = companions.FirstOrDefault(c => Words(c.Name) is { Length: > 0 } name && clause.Contains(name[0]));
+            (named is null ? heroWords : theirWords[named]).AddRange(clause);
+        }
+        if (heroWords.Count > 0 && MissedOwn([.. heroWords], ActionsBy(this, actions), remaining) is { } own)
+            return own;
+        foreach (var companion in companions)
+            if (theirWords[companion].Count > 0 && companion.MissedOwn([.. theirWords[companion]], ActionsBy(companion, actions), remaining) is { } theirs)
+                return LocalizedText.Create(l => theirs[l] + l.Pick(
+                    $" C'est {companion.Name} qui agit : « {GmAction.ActorParameter} » = « {companion.Name} ».",
+                    $" {companion.Name} is the one acting: \"{GmAction.ActorParameter}\" = \"{companion.Name}\"."));
+        return null;
+    }
+
+    /// <summary>Words joining two deeds in a player's input ("je bois ma potion puis Mira lance…").</summary>
+    private static readonly HashSet<string> ClauseWords = new(StringComparer.Ordinal) { "et", "puis", "ensuite", "pendant", "and", "then", "while" };
+
+    /// <summary>The input split into clauses (sentences, then "et"/"puis"/"and"/"then"), as normalized words.</summary>
+    private static IEnumerable<string[]> Clauses(string text)
+    {
+        foreach (var sentence in text.Split(['.', ';', '!', '?', '\n'], StringSplitOptions.RemoveEmptyEntries))
+        {
+            var clause = new List<string>();
+            foreach (var word in Words(sentence))
+            {
+                if (ClauseWords.Contains(word))
+                {
+                    if (clause.Count > 0)
+                        yield return [.. clause];
+                    clause.Clear();
+                }
+                else
+                    clause.Add(word);
+            }
+            if (clause.Count > 0)
+                yield return [.. clause];
+        }
+    }
+
+    /// <summary>
+    /// The actions done by <paramref name="member"/>: those whose "by" names them (no "by": the character's), and the
+    /// fights started (they cover any intent, done with the fight's commands).
+    /// </summary>
+    private IReadOnlyList<GmAction> ActionsBy(Srd521PlayerCharacter member, IReadOnlyList<GmAction> actions) => actions
+        .Where(a => a.Type == StartCombat || (a.GetText(GmAction.ActorParameter) is { } by
+            ? SameName(by, member.Name) || SameName(by, member.Name.Split(' ')[0])
+            : member == this))
+        .ToList();
+
+    /// <summary>What this member was asked to do with their own things and spells (a light, a consumable, a spell), without its action.</summary>
+    private LocalizedText? MissedOwn(string[] words, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining) =>
+        MissedLight(words, actions) ?? MissedConsumable(words, actions, remaining) ?? MissedSpell(words, actions, remaining);
+
+    /// <summary>A spell the member can cast outside a fight, named with a casting word, neither cast nor left for later.</summary>
+    private LocalizedText? MissedSpell(string[] words, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining)
+    {
         if (!words.Any(CastingWords.Contains) || actions.Any(a => a.Type == StartCombat))
             return null;
         var cast = actions.Where(a => a.Type == CastSpell).Select(a => Spellcasting.Find(catalog, a.GetString("spell"))).OfType<SpellDefinition>().ToHashSet();
@@ -724,14 +799,14 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
 
     /// <summary>
     /// A rest the player announces ("je récupère un peu avant de repartir") that the answer narrates without the rest action or
-    /// decision: the character would heal in the story only. Only while something is to be recovered (Hit Points, a feature's
-    /// uses); a fight started by the answer or a rest left for later covers it.
+    /// decision: the character would heal in the story only. Only while something is to be recovered by the party (Hit
+    /// Points, a feature's uses — the companions rest along); a fight started by the answer or a rest left for later covers it.
     /// </summary>
     private LocalizedText? MissedRest(string[] words, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining)
     {
         if (!AnnouncesRest(words) || actions.Any(a => a.Type is Rest or StartCombat) || remaining.Any(r => AnnouncesRest(Words(r))))
             return null;
-        if (Sheet.CurrentHitPoints >= Stats().MaxHitPoints && Sheet.ExpendedHitDice == 0 && Sheet.ExpendedUses.Values.All(v => v == 0))
+        if (PartyMembers.All(m => m.Sheet.CurrentHitPoints >= m.Stats().MaxHitPoints && m.Sheet.ExpendedHitDice == 0 && m.Sheet.ExpendedUses.Values.All(v => v == 0)))
             return null;
         return LocalizedText.Create(l => l.Pick(
             $"le joueur se repose : choisis la valeur de « {Rest} » qui correspond (« pause d'une heure (repos court) », « nuit de sommeil (repos long) ») pour que le moteur applique la récupération — ne la raconte pas sans elle. Si ce n'est qu'un court instant ou si un danger l'interrompt, renvoie ta réponse telle quelle.",
@@ -892,7 +967,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
 
     public GmRollResolution Roll(GmAction action, IRandomSource random)
     {
-        if (action.Type is not (RequestCheck or RequestSave or Rest or CastSpell or UseItem) || Validate(action) is not null)
+        if (action.Type is not (RequestCheck or RequestSave or Rest or CastSpell or UseItem or Hazard) || Validate(action) is not null)
             throw new ArgumentException($"Not a valid roll request: {action.Arguments.GetRawText()}.", nameof(action));
 
         if (action.Type == CastSpell)
@@ -900,6 +975,9 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
 
         if (action.Type == UseItem)
             return UseItemWithRoll(action, random);
+
+        if (action.Type == Hazard)
+            return RollHazard(action, random);
 
         if (action.Type == Rest)
         {
@@ -918,10 +996,8 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             setup.AddModifier(new("Assistance", "Guidance"), random.NextInt(1, 4));
             Sheet = Spellcasting.EndEffect(Sheet, "guidance");
         }
-        if (action.Type == RequestSave && Sheet.ActiveSpells.Contains("bless"))
-            setup.AddModifier(new("Bénédiction", "Bless"), random.NextInt(1, 4));
-        if (action.Type == RequestSave && spec.Against == Condition.Poisoned && Consumables.HasEffect(Sheet, Consumables.AntitoxinEffect))
-            setup.AddAdvantage(new("Antidote", "Antitoxin"), RollMode.Advantage);
+        if (action.Type == RequestSave)
+            AddSaveEffects(setup, spec, random);
         var result = D20TestResolver.Resolve(setup, random);
         var tacticalMind = TacticalMind(action, ref result, random);
         var reason = action.GetText("reason");
@@ -932,6 +1008,15 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             label[l] + l.Pick($" DD {spec.Dc}", $" DC {spec.Dc}") + (reason is null ? "" : $" ({reason})")
             + l.Pick($" : total {result.Total}", $": total {result.Total}") + D20TestText.Outcome(result)[l].ToUpper(l.Culture()));
         return new GmRollResolution(detail, report, result.Success);
+    }
+
+    /// <summary>Lasting effects on a saving throw: Bless (+1d4), Antitoxin (Advantage against Poisoned).</summary>
+    private void AddSaveEffects(D20TestSetup setup, D20TestSpec spec, IRandomSource random)
+    {
+        if (Sheet.ActiveSpells.Contains("bless"))
+            setup.AddModifier(new("Bénédiction", "Bless"), random.NextInt(1, 4));
+        if (spec.Against == Condition.Poisoned && Consumables.HasEffect(Sheet, Consumables.AntitoxinEffect))
+            setup.AddAdvantage(new("Antidote", "Antitoxin"), RollMode.Advantage);
     }
 
     /// <summary>
@@ -1053,7 +1138,8 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         RequestSave => !RulesText.TryParseAbility(action.GetString("ability"), out _) ? Invalid("ability", action.GetString("ability"))
             : !TryParseAgainst(action.GetString("against"), out _) ? Invalid("against", action.GetString("against"))
             : ValidateRoll(action),
-        _ => new($"Un jet prévu est request_check ou request_save, pas {action.Type}.", $"A planned roll is request_check or request_save, not {action.Type}."),
+        Hazard => ValidateHazardParameters(action),
+        _ => new($"Un jet prévu est request_check, request_save ou hazard, pas {action.Type}.", $"A planned roll is request_check, request_save or hazard, not {action.Type}."),
     };
 
     /// <summary>Error in an action granted by an adventure's planned reward: XP, money or an item, with valid values.</summary>

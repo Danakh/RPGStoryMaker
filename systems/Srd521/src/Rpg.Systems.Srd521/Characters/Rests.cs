@@ -121,6 +121,7 @@ public static class Rests
             lines.Add(LocalizedText.Create(l => l.Pick($"{memorize[l]} : un sort préparé peut être remplacé par un autre sort du grimoire (choix à faire).",
                 $"{memorize[l]}: a prepared spell can be replaced by another spell of the spellbook (choice to make).")));
         }
+        sheet = EndLastingConditions(sheet, RestKind.Short, lines);
         // An hour goes by: Antitoxin and a coated weapon's poison wear off.
         return new RestResult(Magic.Spellcasting.EndShortEffects(sheet) with { ItemEffects = [] }, lines);
     }
@@ -173,7 +174,25 @@ public static class Rests
             ActiveSpellSlots = new Dictionary<string, int>(),
             MemorizeSpellReady = false,
         };
+        sheet = EndLastingConditions(sheet, RestKind.Long, lines);
         return new RestResult(sheet, lines);
+    }
+
+    /// <summary>Ends the conditions inflicted outside fights that this rest ends (a Long Rest ends them all).</summary>
+    private static CharacterSheet EndLastingConditions(CharacterSheet sheet, RestKind kind, List<LocalizedText> lines)
+    {
+        var ended = sheet.LastingConditions.Where(c => kind == RestKind.Long || c.EndsWith == RestKind.Short).ToList();
+        if (ended.Count == 0)
+            return sheet;
+        var conditions = ended.Select(c => c.Condition).Where(sheet.ActiveConditions.Contains).Distinct().ToList();
+        if (conditions.Count > 0)
+            lines.Add(LocalizedText.Create(l => l.Pick("Fin de l’état : ", "Condition ended: ")
+                + string.Join(", ", conditions.Select(c => Text.RulesText.Name(c)[l])) + "."));
+        return sheet with
+        {
+            ActiveConditions = sheet.ActiveConditions.Where(c => !conditions.Contains(c)).ToList(),
+            LastingConditions = sheet.LastingConditions.Except(ended).ToList(),
+        };
     }
 
     private static LocalizedText Recharged(LimitedUse feature, int remaining) => LocalizedText.Create(l =>

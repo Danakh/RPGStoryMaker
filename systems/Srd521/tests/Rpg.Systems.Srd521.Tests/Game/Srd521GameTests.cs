@@ -330,16 +330,19 @@ public class Srd521GameTests
             return Task.FromResult(new LlmResponse(content, "stop", null));
         }
 
-        public IAsyncEnumerable<string> StreamAsync(LlmRequest request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public async IAsyncEnumerable<string> StreamAsync(LlmRequest request, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            yield return (await CompleteAsync(request, cancellationToken)).Content;
+        }
 
         public Task<IReadOnlyList<string>> ListModelsAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<string>>([]);
     }
 
-    private static async Task<(GameEngine Engine, FightGm Gm, List<GameOutput> Outputs)> FightTwoGoblins(bool narrate, string highlight)
+    private static async Task<(GameEngine Engine, FightGm Gm, List<GameOutput> Outputs)> FightTwoGoblins(bool narrate, string highlight, IGameObserver? observer = null)
     {
         var session = GameSession.Create("goblins", "Gobelins", Rules, Rules.CreateCharacter(Combat.FightTests.Thorin()), Language.French, 3, "Un sentier.");
         var gm = new FightGm(highlight);
-        var engine = new GameEngine(session, Rules, gm, options: new GameEngineOptions { NarrateEncounterHighlights = narrate });
+        var engine = new GameEngine(session, Rules, gm, options: new GameEngineOptions { NarrateEncounterHighlights = narrate }) { Observer = observer };
         var outputs = new List<GameOutput>();
         outputs.AddRange((await engine.PlayAsync("J'avance.")).Outputs);
         for (int i = 0; i < 30 && engine.Encounter is not null; i++)
@@ -377,6 +380,38 @@ public class Srd521GameTests
             """{ "narration": "Un coup terrible !", "actions": [ { "type": "award_xp", "amount": 500, "reason": "bravo" } ] }""");
         Assert.Contains(outputs, o => o.Kind == GameOutputKind.Warning && o.Text.French == "Actions du MJ ignorées pendant le combat.");
         Assert.Equal(100, ((Srd521PlayerCharacter)engine.Character).Sheet.Experience); // two goblins, no extra XP
+    }
+
+    /// <summary>Records the encounters shown during turns, and the narrations.</summary>
+    private sealed class EncounterWatcher : IGameObserver
+    {
+        public List<string> Events { get; } = [];
+
+        public void NarrationDelta(string text) { }
+
+        public void NarrationDiscarded() { }
+
+        public void EncounterUpdated(IEncounter encounter, IPlayerCharacter character) =>
+            Events.Add("encounter " + (encounter.IsOver ? "over" : "on") + ": "
+                + string.Join(", ", encounter.View.Participants.Where(p => !p.IsPlayer).Select(p => p.HitPoints)));
+
+        public void Output(GameOutput output)
+        {
+            if (output.Kind == GameOutputKind.Narration)
+                Events.Add("narration: " + output.Text.French);
+        }
+    }
+
+    [Fact]
+    public async Task EndedFight_IsShownInItsLastState_BeforeTheGmNarratesTheOutcome()
+    {
+        var watcher = new EncounterWatcher();
+        await FightTwoGoblins(narrate: false, "", watcher);
+
+        // The goblins at 0 HP, then the GM's narration (the turn's final state has no encounter any more).
+        int last = watcher.Events.FindLastIndex(e => e.StartsWith("encounter"));
+        Assert.Equal("encounter over: 0, 0", watcher.Events[last]);
+        Assert.Equal("narration: Le silence retombe.", watcher.Events[last + 1]);
     }
 
     private static string RepositoryRoot()

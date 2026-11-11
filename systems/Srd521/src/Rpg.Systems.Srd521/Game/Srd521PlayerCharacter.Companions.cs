@@ -1,8 +1,10 @@
+using System.Text;
 using Rpg.Core.Dice;
 using Rpg.Game.Rules;
 using Rpg.Localization;
 using Rpg.Systems.Srd521.Characters;
 using Rpg.Systems.Srd521.Combat;
+using Rpg.Systems.Srd521.Text;
 
 namespace Rpg.Systems.Srd521.Game;
 
@@ -68,6 +70,78 @@ public sealed partial class Srd521PlayerCharacter
                 $"{stats.Species.Name[l]}, level {Sheet.Level} {stats.Class.Name[l]}, HP {Sheet.CurrentHitPoints}/{stats.MaxHitPoints}")
                 + (Sheet.Dead ? l.Pick(", mort", ", dead") : ""));
         }
+    }
+
+    /// <summary>
+    /// The living members of the party: the character first, then the others (for a companion: the hero, then the other
+    /// companions). Only the character without companions.
+    /// </summary>
+    private IEnumerable<Srd521PlayerCharacter> PartyMembers => [this, .. _party.Where(p => p != this && !p.Sheet.Dead)];
+
+    /// <summary>"Mira" for the character's own things, "Lampe (Mira)" for another member's.</summary>
+    private string OwnedLabel(Srd521PlayerCharacter member, string name) => member == this ? name : $"{name} ({member.Name})";
+
+    /// <summary>The SRD encounter budget of the living party (null for a level the table does not hold).</summary>
+    private EncounterDifficulty? PartyBudget()
+    {
+        var levels = PartyMembers.Select(p => p.Sheet.Level).ToList();
+        return levels.All(level => level is >= 1 and <= 20) ? EncounterDifficulty.Evaluate(levels, []) : null;
+    }
+
+    /// <summary>"Thorin, niveau 3" alone, "le groupe (Thorin niveau 3, Mira niveau 2)" with companions.</summary>
+    private string PartyLabel(Language l)
+    {
+        var members = PartyMembers.ToList();
+        return members.Count == 1
+            ? l.Pick($"{Sheet.Name}, niveau {Sheet.Level}", $"{Sheet.Name}, level {Sheet.Level}")
+            : l.Pick("le groupe (", "the party (") + string.Join(", ", members.Select(m => l.Pick($"{m.Name} niveau {m.Sheet.Level}", $"{m.Name} level {m.Sheet.Level}"))) + ")";
+    }
+
+    /// <summary>
+    /// For the GM, at the end of the character's sheet: each living companion's useful sheet (what they hold, carry and can
+    /// cast), and the party's encounter budget — the GM only knew their class and Hit Points.
+    /// </summary>
+    private string? CompanionSheets(Language l)
+    {
+        var companions = LivingCompanions.Select(c => c.Character).ToList();
+        if (companions.Count == 0)
+            return null;
+        var sb = new StringBuilder();
+        sb.Append(l.Pick($"Compagnons (« {GmAction.ActorParameter} » = celui qui agit) :", $"Companions (\"{GmAction.ActorParameter}\" = who acts):"));
+        foreach (var companion in companions)
+            sb.AppendLine().Append("- ").Append(companion.CompanionLine(l));
+        if (PartyBudget() is { } budget)
+            sb.AppendLine().Append(l.Pick(
+                $"Équilibre pour le groupe : {budget.Low} (facile) à {budget.High} PX (difficile) de monstres ; au-delà, un combat improvisé est refusé.",
+                $"Balance for the party: {budget.Low} (easy) to {budget.High} XP (hard) of monsters; beyond that, an improvised fight is refused."));
+        return sb.ToString();
+    }
+
+    /// <summary>"Mira — Humaine, Clerc niveau 1, PV 10/10, CA 18. Équipé : … Sac : … Sorts … Dés de vie …"</summary>
+    private string CompanionLine(Language l)
+    {
+        var stats = Stats();
+        var worn = Sheet.Inventory.Where(e => e.Equipped).Select(e => ItemLabel(e, l))
+            .Concat(Sheet.StoryItems.Where(i => i.Equipped).Select(i => Quantity(i.Name, i.Quantity))).ToList();
+        var carried = Sheet.Inventory.Where(e => !e.Equipped).Select(e => ItemLabel(e, l))
+            .Concat(Sheet.StoryItems.Where(i => !i.Equipped).Select(i => Quantity(i.Name, i.Quantity))).ToList();
+        var parts = new List<string>
+        {
+            $"{Sheet.Name} — {Summary[l]}" + l.Pick(", CA ", ", AC ") + stats.ArmorClass.Total
+                + (stats.Darkvision > 0 ? l.Pick(", Vision dans le noir ", ", Darkvision ") + RulesText.Distance(stats.Darkvision, l) : ""),
+            l.Pick("Équipé : ", "Equipped: ") + (worn.Count == 0 ? l.Pick("rien", "nothing") : string.Join(", ", worn)),
+            l.Pick("Sac : ", "Pack: ") + (carried.Count == 0 ? l.Pick("rien", "nothing") : string.Join(", ", carried)),
+        };
+        if (Sheet.Ground.Count > 0)
+            parts.Add(l.Pick("Posé au sol ici : ", "Set down here: ") + string.Join(", ", Sheet.Ground.Select(e => GroundLabel(e, l))));
+        var conditions = Sheet.ActiveConditions.Select(c => RulesText.Name(c)[l]).ToList();
+        if (conditions.Count > 0)
+            parts.Add(l.Pick("États : ", "Conditions: ") + string.Join(", ", conditions));
+        if (stats.Spells.Count > 0)
+            parts.Add(SpellsLine(stats, l).TrimEnd('.'));
+        parts.Add(l.Pick("Dés de vie ", "Hit Point Dice ") + $"{stats.RemainingHitDice}/{stats.MaxHitDice}"
+            + string.Concat(stats.LimitedUses.Select(f => $", {f.Name[l]} {stats.RemainingUses(f)}/{f.Maximum}")));
+        return string.Join(". ", parts) + ".";
     }
 
     /// <summary>Whether a living companion would spend Hit Point Dice on a Short Rest (the rest is then rolled).</summary>

@@ -292,6 +292,12 @@ public sealed record GameStateDto(
     string? PendingChoices = null,
     IReadOnlyList<CompanionDto>? Companions = null);
 
+/// <summary>
+/// Sent by the game hub ("EncounterUpdated") during a turn, before the GM is asked: the encounter as it stands (also an
+/// ended one, in its last state) and the character's sheet.
+/// </summary>
+public sealed record EncounterUpdateDto(EncounterDto Encounter, CharacterViewDto Sheet);
+
 /// <summary>The player's text: an action or a line of their character, or a command during an encounter.</summary>
 public sealed record PlayerInputRequest(string Text);
 

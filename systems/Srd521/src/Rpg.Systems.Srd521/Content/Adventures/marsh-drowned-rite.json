@@ -348,10 +348,11 @@
             "en": "the character gets free unharmed"
           },
           "failure": {
-            "fr": "il s'enlise, se débat longuement et perd une ration et 1d6 points de vie d'épuisement",
-            "en": "they sink in, struggle for a long time and lose a ration and 1d6 Hit Points from exhaustion"
+            "fr": "il s'enlise, se débat longuement, s'écorche aux souches et perd une ration (take_item s'il en a une)",
+            "en": "they sink in, struggle for a long time, scrape themselves on the stumps and lose a ration (take_item if they have one)"
           },
-          "roll": {"type": "request_check", "test": "Strength", "dc": 13, "mode": "normal"}
+          "roll": {"type": "request_check", "test": "Strength", "dc": 13, "mode": "normal"},
+          "onFailure": [{"type": "hazard", "damage": "1d6", "damage_type": "Bludgeoning", "save": "none", "dc": 10, "on_success": "half damage", "condition": "none", "until": "long rest"}]
         },
         {
           "action": {
@@ -636,10 +637,11 @@
             "en": "the character dives, puts the chalice back and a murmur of wheat crosses the nave: the dead collapse"
           },
           "failure": {
-            "fr": "le courant l'entraîne : il perd 1d8 points de vie avant de pouvoir réessayer",
-            "en": "the current drags them away: they lose 1d8 Hit Points before they can try again"
+            "fr": "le courant l'entraîne et le projette contre les piliers avant qu'il puisse réessayer",
+            "en": "the current drags them away and throws them against the pillars before they can try again"
           },
-          "roll": {"type": "request_check", "test": "Athletics", "dc": 14, "mode": "normal"}
+          "roll": {"type": "request_check", "test": "Athletics", "dc": 14, "mode": "normal"},
+          "onFailure": [{"type": "hazard", "damage": "1d8", "damage_type": "Bludgeoning", "save": "none", "dc": 10, "on_success": "half damage", "condition": "none", "until": "long rest"}]
         },
         {
           "action": {

@@ -213,6 +213,32 @@ public sealed record Adventure
                         errors.Add($"{where}: the roll of \"{check.Action.English}\": {error.English}");
                 }
             }
+            foreach (var check in scene.Checks.Where(c => c.OnFailure is { Count: > 0 }))
+            {
+                if (check.Roll is null)
+                    errors.Add($"{where}: \"{check.Action.English}\" has consequences on failure but no roll.");
+                foreach (var consequence in check.OnFailure!)
+                {
+                    if (consequence.ValueKind != JsonValueKind.Object || !consequence.TryGetProperty("type", out var type) || type.ValueKind != JsonValueKind.String)
+                    {
+                        errors.Add($"{where}: a consequence of \"{check.Action.English}\" must be an object with a \"type\".");
+                        continue;
+                    }
+                    if (rules is null)
+                        continue;
+                    var definition = rules.Actions(Rpg.Localization.Language.English).FirstOrDefault(a => a.Type == type.GetString());
+                    if (definition is null)
+                    {
+                        errors.Add($"{where}: unknown consequence action \"{type.GetString()}\" for \"{check.Action.English}\".");
+                        continue;
+                    }
+                    var missing = definition.Parameters.Select(p => p.Name).Where(p => p != "reason" && !consequence.TryGetProperty(p, out _)).ToList();
+                    foreach (var parameter in missing)
+                        errors.Add($"{where}: a consequence of \"{check.Action.English}\" lacks \"{parameter}\".");
+                    if (missing.Count == 0 && rules.ValidateConsequence(new GmAction(type.GetString()!, consequence)) is { } error)
+                        errors.Add($"{where}: a consequence of \"{check.Action.English}\": {error.English}");
+                }
+            }
             foreach (var check in scene.Checks.Where(c => c.Distance is not null))
             {
                 if (scene.Encounters.Count == 0)
@@ -397,8 +423,14 @@ public sealed record AdventureScene
 /// changes or another planned check is rolled; the rule system applies it (SRD: Disadvantage on Initiative).
 /// </param>
 /// <param name="Reveals">Ids of hidden items of the scene (<see cref="AdventureScene.Items"/>) the check finds when it succeeds.</param>
+/// <param name="OnFailure">
+/// The rule system's actions the engine applies when the roll fails (SRD: a hazard — the fall down a shaft, the current
+/// throwing the character against the stones), checked by <see cref="Rules.IGameRules.ValidateConsequence"/>; their own dice
+/// are rolled at once (the player already confirmed the roll). A missing "reason" is filled with <paramref name="Action"/>.
+/// </param>
 public sealed record AdventureCheck(LocalizedText Action, LocalizedText Check, LocalizedText? Success = null, LocalizedText? Failure = null,
-    JsonElement? Roll = null, string? Distance = null, Surprised? Surprise = null, IReadOnlyList<string>? Reveals = null)
+    JsonElement? Roll = null, string? Distance = null, Surprised? Surprise = null, IReadOnlyList<string>? Reveals = null,
+    IReadOnlyList<JsonElement>? OnFailure = null)
 {
     /// <summary>Who is surprised after this check's roll, by its result; null when nobody is.</summary>
     public Surprised? SurpriseAfter(bool success) => Surprise switch
