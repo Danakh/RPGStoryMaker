@@ -139,6 +139,12 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                 $"{RulesText.Name(s)[l]} {RulesText.Signed(stats.SkillModifier(s))}")));
             sb.AppendLine(l.Pick("Langues : ", "Languages: ") + string.Join(", ", stats.Languages.Order().Select(id =>
                 catalog.Languages.TryGetValue(id, out var language) ? language.Name[l] : id)));
+            if (stats.ToolProficiencies.Count > 0)
+                sb.AppendLine(l.Pick("Outils maîtrisés : ", "Tool proficiencies: ") + string.Join(", ", stats.ToolProficiencies.Order(StringComparer.Ordinal).Select(id =>
+                    catalog.Items.TryGetValue(id, out var tool) ? tool.Name[l] : id)));
+            if (Sheet.HeroicInspiration)
+                sb.AppendLine(l.Pick("Inspiration héroïque : oui (relance automatique du prochain test ou jet de sauvegarde raté).",
+                    "Heroic Inspiration: yes (automatic reroll of the next failed check or saving throw)."));
 
             var conditions = Sheet.ActiveConditions.Select(c => RulesText.Name(c)[l]).ToList();
             if (Sheet.ExhaustionLevel > 0)
@@ -263,6 +269,9 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         if (Sheet.ExhaustionLevel > 0)
             conditions.Add(new SheetEntry(RulesText.Exhaustion, Text(Sheet.ExhaustionLevel.ToString())));
         conditions.AddRange(Sheet.ItemEffects.Select(effect => new SheetEntry(ItemEffectName(effect), LocalizedText.Empty)));
+        if (Sheet.HeroicInspiration)
+            conditions.Insert(0, new SheetEntry(T("Inspiration héroïque", "Heroic Inspiration"), LocalizedText.Empty,
+                T("Relance le prochain test ou jet de sauvegarde raté", "Rerolls the next failed check or saving throw")));
         if (conditions.Count > 0)
             sections.Add(new(T("États", "Conditions"), conditions));
         sections.Add(new(T("Caractéristiques", "Abilities"), abilities));
@@ -353,8 +362,12 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         switch (action.Type)
         {
             case RequestCheck:
-                if (!TryParseTest(action.GetString("test"), out _, out _))
+                if (!TryParseTest(action.GetString("test"), out _, out _, out var tool))
                     return Invalid("test", action.GetString("test"));
+                if (tool is not null && !Sheet.Inventory.Any(e => e.ItemId == tool.Id))
+                    return LocalizedText.Create(l => l.Pick(
+                        $"{Sheet.Name} n'a pas {tool.Name[l]} sur lui : sans l'outil, ce test est impossible. Choisis une autre approche (une compétence, une caractéristique seule) ou laisse-le trouver l'outil d'abord.",
+                        $"{Sheet.Name} doesn't carry {tool.Name[l]}: without the tool, this check is impossible. Pick another approach (a skill, an ability alone) or let them find the tool first."));
                 return IsAttack(action) ?? ValidateRoll(action);
 
             case RequestSave:
@@ -427,6 +440,8 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                     return Invalid("distance", action.GetString("distance"));
                 if (action.GetString("surprise") is { } surprise && ParseSurprise(surprise) is null)
                     return Invalid("surprise", surprise);
+                if (action.GetString("cover") is { } cover && ParseCover(cover) is null)
+                    return Invalid("cover", cover);
                 // A fight the GM improvises stays within the SRD's High budget for the party (the character and their
                 // living companions): models pick strong monsters by name ("Capitaine hobgobelin" for the captain of the
                 // watch) and kill a low-level character.
@@ -463,6 +478,9 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
 
             case Heal:
                 return ValidateHeal(action, out _, out _);
+
+            case HeroicInspiration:
+                return Sheet.Dead ? new($"{Sheet.Name} est mort.", $"{Sheet.Name} is dead.") : null;
 
             default:
                 throw new ArgumentException($"Not an SRD 5.2.1 action: {action.Type}.", nameof(action));
@@ -571,6 +589,9 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
 
             case Heal:
                 return ApplyHeal(action);
+
+            case HeroicInspiration:
+                return GrantHeroicInspiration();
 
             case Rest:
             {
@@ -1013,10 +1034,13 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             AddSaveEffects(setup, spec, random);
         var result = D20TestResolver.Resolve(setup, random);
         var tacticalMind = TacticalMind(action, ref result, random);
+        var inspired = Inspire(ref result, random);
         var reason = action.GetText("reason");
         var detail = D20TestText.Describe(result, label);
         if (tacticalMind is not null)
             detail = LocalizedText.Create(l => detail[l] + tacticalMind[l]);
+        if (inspired is not null)
+            detail = LocalizedText.Create(l => detail[l] + inspired[l]);
         var report = LocalizedText.Create(l =>
             label[l] + l.Pick($" DD {spec.Dc}", $" DC {spec.Dc}") + (reason is null ? "" : $" ({reason})")
             + l.Pick($" : total {result.Total}", $": total {result.Total}") + D20TestText.Outcome(result)[l].ToUpper(l.Culture()));
@@ -1059,7 +1083,8 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             throw new ArgumentException("Encounters start from valid start_combat actions.", nameof(actions));
         // One fight: the first group that names a surprise sets it for the whole fight.
         var surprise = actions.Select(SurpriseOf).FirstOrDefault(s => s != FightSurprise.None);
-        return new Srd521Encounter(this, Fight.Start(catalog, Sheet, actions.Select(EnemyGroup).ToList(), random, surprise, Ambient, companions: FightCompanions));
+        return new Srd521Encounter(this, Fight.Start(catalog, Sheet, actions.Select(EnemyGroup).ToList(), random, surprise, Ambient, companions: FightCompanions,
+            cover: CoverOf(actions)));
     }
 
     /// <summary>
@@ -1080,7 +1105,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         var intro = LocalizedText.Create(l => l.Pick("Le combat reprend contre les survivants : ", "The fight resumes against the survivors: ")
             + string.Join(", ", standing.Select(s => $"{s.Name ?? catalog.Monsters[s.MonsterId].Name[l]} ({s.HitPoints}/{catalog.Monsters[s.MonsterId].HitPoints} {l.Pick("PV", "HP")})")) + ".");
         var surprise = actions.Select(SurpriseOf).FirstOrDefault(s => s != FightSurprise.None);
-        return new Srd521Encounter(this, Fight.Start(catalog, Sheet, resumed, random, surprise, Ambient, intro, FightCompanions));
+        return new Srd521Encounter(this, Fight.Start(catalog, Sheet, resumed, random, surprise, Ambient, intro, FightCompanions, CoverOf(actions)));
     }
 
     public IEncounter LoadEncounter(JsonElement state, IRandomSource random) =>
@@ -1092,6 +1117,48 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         action.GetInt("count")!.Value,
         ParseDistance(action.GetString("distance"))!.Value,
         action.GetText("name") is { Length: > 0 } name ? name : null);
+
+    /// <summary>The cover of a fight: the best one its start_combat actions name; missing (planned fights, older scripts) = none.</summary>
+    private static FightCover CoverOf(IReadOnlyList<GmAction> actions) =>
+        actions.Select(a => ParseCover(a.GetString("cover")) ?? FightCover.None).DefaultIfEmpty(FightCover.None).Max();
+
+    private static FightCover? ParseCover(string? text) =>
+        text is null ? null
+        : Srd521GameRules.Covers.Where(c => SameName(text, c.Label.French) || SameName(text, c.Label.English)).Select(c => (FightCover?)c.Cover).FirstOrDefault();
+
+    /// <summary>
+    /// heroic_inspiration: the character gains Heroic Inspiration; one who already has it gives it to a party member who lacks
+    /// it (SRD), else nothing changes.
+    /// </summary>
+    private GmActionApplied GrantHeroicInspiration()
+    {
+        if (!Sheet.HeroicInspiration)
+        {
+            Sheet = Sheet with { HeroicInspiration = true };
+            return new GmActionApplied(LocalizedText.Create(l => l.Pick($"{Sheet.Name} reçoit l'Inspiration héroïque.", $"{Sheet.Name} gains Heroic Inspiration.")));
+        }
+        if (PartyMembers.FirstOrDefault(p => p != this && !p.Sheet.HeroicInspiration) is { } other)
+        {
+            other.Sheet = other.Sheet with { HeroicInspiration = true };
+            return new GmActionApplied(LocalizedText.Create(l => l.Pick(
+                $"{Sheet.Name} a déjà l'Inspiration héroïque : il la donne à {other.Sheet.Name}.", $"{Sheet.Name} already has Heroic Inspiration: they give it to {other.Sheet.Name}.")));
+        }
+        return new GmActionApplied(LocalizedText.Empty);
+    }
+
+    /// <summary>
+    /// Heroic Inspiration on a failed ability check or saving throw outside a fight: expended to reroll it, the new roll is kept.
+    /// Returns the line to append to the roll's detail, or null.
+    /// </summary>
+    private LocalizedText? Inspire(ref D20TestResult result, IRandomSource random)
+    {
+        if (result.Success != false || result.AutoFailed || !Sheet.HeroicInspiration)
+            return null;
+        Sheet = Sheet with { HeroicInspiration = false };
+        var first = D20TestText.Describe(result, LocalizedText.Empty);
+        result = D20TestResolver.Resolve(result.Setup, random);
+        return LocalizedText.Create(l => l.Pick($" (Inspiration héroïque dépensée : premier jet {first[l].Trim()}, relancé)", $" (Heroic Inspiration expended: first roll {first[l].Trim()}, rerolled)"));
+    }
 
     /// <summary>The "surprise" of a start_combat action; missing (older scripts) = none.</summary>
     private static FightSurprise SurpriseOf(GmAction action) => ParseSurprise(action.GetString("surprise")) ?? FightSurprise.None;
@@ -1111,7 +1178,11 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         var mode = ParseMode(action.GetString("mode"))!.Value;
         if (action.Type == RequestCheck)
         {
-            TryParseTest(action.GetString("test"), out var skill, out var ability);
+            TryParseTest(action.GetString("test"), out var skill, out var ability, out var tool);
+            if (tool is not null)
+                return (D20TestSpec.Check(ability, dc) with { Situational = mode, Tool = tool.Id }, LocalizedText.Create(l => l.Pick(
+                    $"Test {RulesText.OfAbility(ability)} ({tool.Name[l]})",
+                    $"{RulesText.Name(ability)[l]} ({tool.Name[l]}) check")));
             if (skill is { } s)
             {
                 var a = Skills.AbilityOf(s);
@@ -1147,7 +1218,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
     /// <summary>A planned roll of an adventure (request_check or request_save), checked without a character.</summary>
     internal static LocalizedText? ValidatePlannedRoll(GmAction action) => action.Type switch
     {
-        RequestCheck => !TryParseTest(action.GetString("test"), out _, out _) ? Invalid("test", action.GetString("test")) : ValidateRoll(action),
+        RequestCheck => !TryParseTest(action.GetString("test"), out _, out _, out _) ? Invalid("test", action.GetString("test")) : ValidateRoll(action),
         RequestSave => !RulesText.TryParseAbility(action.GetString("ability"), out _) ? Invalid("ability", action.GetString("ability"))
             : !TryParseAgainst(action.GetString("against"), out _) ? Invalid("against", action.GetString("against"))
             : ValidateRoll(action),
@@ -1172,10 +1243,18 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         return ParseMode(action.GetString("mode")) is null ? Invalid("mode", action.GetString("mode")) : null;
     }
 
-    private static bool TryParseTest(string? text, out Skill? skill, out Ability ability)
+    /// <param name="tool">A tool of the catalog named by <paramref name="text"/> (its ability in <paramref name="ability"/>).</param>
+    private static bool TryParseTest(string? text, out Skill? skill, out Ability ability, out ToolDefinition? tool)
     {
         skill = null;
         ability = default;
+        tool = null;
+        if (text is not null && Srd521GameRules.Instance.Tools.FirstOrDefault(t => t.Id == text || SameName(text, t.Name.French) || SameName(text, t.Name.English)) is { } named)
+        {
+            tool = named;
+            ability = named.Ability!.Value;
+            return true;
+        }
         if (RulesText.TryParseSkill(text, out var parsedSkill))
         {
             skill = parsedSkill;

@@ -157,9 +157,9 @@ public sealed partial class Fight
     /// <param name="companions">The player character's companions (one at 0 Hit Points stays out of the fight).</param>
     public static Fight Start(RulesCatalog catalog, CharacterSheet sheet, IEnumerable<EnemyGroup> enemies, IRandomSource random,
         FightSurprise surprise = FightSurprise.None, LightLevel light = LightLevel.Bright, LocalizedText? intro = null,
-        IReadOnlyList<FightCompanion>? companions = null)
+        IReadOnlyList<FightCompanion>? companions = null, FightCover cover = FightCover.None)
     {
-        var combat = new Fight(catalog, random) { Light = light };
+        var combat = new Fight(catalog, random) { Light = light, Cover = cover };
         combat.Setup(Equipment.Upgrade(sheet, catalog), companions ?? [], enemies.ToList(), surprise, intro);
         return combat;
     }
@@ -174,6 +174,7 @@ public sealed partial class Fight
             _turnIndex = state.TurnIndex,
             _turnCounter = state.TurnCounter,
             Light = state.Light,
+            Cover = state.Cover,
         };
         foreach (var saved in state.Combatants)
         {
@@ -209,6 +210,7 @@ public sealed partial class Fight
         CompanionIds = Companions.Count == 0 ? null : Companions.Select(c => c.Id).ToList(),
         Log = _log.ToList(),
         Light = Light,
+        Cover = Cover,
     };
 
     /// <summary>A party character's combatant from its sheet (its state at the start of the fight).</summary>
@@ -275,6 +277,7 @@ public sealed partial class Fight
         if (intro is not null)
             Say(intro);
         SayLighting();
+        SayCover();
 
         // Initiative: a Dexterity check, with Disadvantage for the surprised. Ties: higher modifier first, then the player
         // character, then creation order.
@@ -427,7 +430,9 @@ public sealed partial class Fight
         {
             if (other.SappedBy == c.Id) other.SappedBy = null;
             if (other.SlowedBy == c.Id) other.SlowedBy = null;
+            if (other.HelpedBy == c.Id) other.HelpedBy = null;
         }
+        CheckGrapples();
         if (c.Lethargic)
         {
             c.Lethargic = false;
@@ -516,7 +521,7 @@ public sealed partial class Fight
                 }
                 else if (c.Conditions.Has(Condition.Charmed))
                     Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]}, charmé, ne combat pas.", $"{c.Name[l]}, charmed, does not fight.")));
-                else if (!PutOutFire(c))
+                else if (!PutOutFire(c) && !EscapeGrapple(c))
                     CombatTactics.PlayMonsterTurn(this, c);
             }
             if (!IsOver)
@@ -636,7 +641,8 @@ public sealed partial class Fight
         c.AttacksLeft--;
         if (option.Light)
             c.LightAttackItemId ??= option.ItemId;
-        ResolveAttack(c, option, target, AttackKind.Normal);
+        bool hit = ResolveAttack(c, option, target, AttackKind.Normal);
+        PunchAndGrab(c, option, target, hit);
         HordeBreaker(c, option, target);
         CheckOutcome();
     }
@@ -702,7 +708,10 @@ public sealed partial class Fight
             : l.Pick($"{mover.Name[l]} s’approche ({to.Name()[l]}).", $"{mover.Name[l]} moves closer ({to.Name()[l]}).")));
         // The Emanation of Spirit Guardians covers the melee band.
         if (to == CombatRange.Melee)
+        {
+            RevealTo(enemy);
             SpiritGuardians(enemy);
+        }
     }
 
     /// <summary>The player character's name, or "… et ses compagnons" when standing companions move with them.</summary>
@@ -721,9 +730,10 @@ public sealed partial class Fight
     private bool FreeRetreat(Combatant c, List<Combatant> living) =>
         c.FreeRetreatTurn == _turnCounter && living.Any(e => e.Range == CombatRange.Melee);
 
+    // Dragging a grappled creature costs 1 extra foot per foot (not with Fast Wrestler).
     private int PlayerRetreatCost(Combatant c, List<Combatant> living) =>
         FreeRetreat(c, living) ? 0
-        : living.All(e => e.Range == CombatRange.Far) || living.Any(e => e.Range == CombatRange.Near) ? 30 : 25;
+        : (living.All(e => e.Range == CombatRange.Far) || living.Any(e => e.Range == CombatRange.Near) ? 30 : 25) * (DragCostsDouble(c) ? 2 : 1);
 
     /// <summary>
     /// Moves one band away: the player character moves away from every enemy (and escapes when they all are far);
@@ -738,6 +748,8 @@ public sealed partial class Fight
         if (c.IsPlayer)
         {
             var living = Enemies.Where(e => !e.Dead).ToList();
+            // A grappled enemy is dragged along: it stays in melee, provokes nothing, and nobody escapes with it.
+            var dragged = living.Where(Dragged).ToList();
             bool escape = living.All(e => e.Range == CombatRange.Far);
             bool free = FreeRetreat(c, living);
             Spend(c, PlayerRetreatCost(c, living));
@@ -746,7 +758,7 @@ public sealed partial class Fight
                 c.FreeRetreatTurn = -1;
                 Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} se dégage sans provoquer d’attaque d’Opportunité.", $"{c.Name[l]} slips away without provoking Opportunity Attacks.")));
             }
-            foreach (var enemy in living.Where(e => e.Range == CombatRange.Melee && !free))
+            foreach (var enemy in living.Where(e => e.Range == CombatRange.Melee && !free && !dragged.Contains(e)))
                 OpportunityAttack(enemy, c);
             if (IsOver || c.IsDown)
                 return;
@@ -757,10 +769,12 @@ public sealed partial class Fight
                 Finish(CombatOutcome.Escaped);
                 return;
             }
-            foreach (var enemy in living)
+            foreach (var enemy in living.Except(dragged))
                 enemy.Range = (CombatRange)Math.Min((int)CombatRange.Far, (int)enemy.Range + 1);
             var group = WithCompanions(c);
-            Say(LocalizedText.Create(l => l.Pick($"{group[l]} recule.", $"{group[l]} backs away.")));
+            var draggedNames = dragged.Select(e => e.Name).ToList();
+            Say(LocalizedText.Create(l => l.Pick($"{group[l]} recule", $"{group[l]} backs away")
+                + (draggedNames.Count == 0 ? "." : l.Pick($" en traînant {string.Join(", ", draggedNames.Select(n => n[l]))} (Agrippé).", $", dragging {string.Join(", ", draggedNames.Select(n => n[l]))} (Grappled)."))));
             return;
         }
 
@@ -1249,7 +1263,7 @@ public sealed partial class Fight
 
     private void OpportunityAttack(Combatant attacker, Combatant target)
     {
-        if (attacker.Incapacitated || attacker.ReactionUsed || target.Disengaged || IsOver)
+        if (attacker.Incapacitated || attacker.ReactionUsed || target.Disengaged || IsOver || target.HideDc > 0)
             return;
         var option = AttacksOf(attacker).Where(o => o.Melee).MaxBy(o => ExpectedDamage(attacker, o, target, CombatRange.Melee));
         if (option is null)
@@ -1321,6 +1335,19 @@ public sealed partial class Fight
         // Sacred Weapon: the Charisma modifier (minimum +1) to attack rolls with melee weapons.
         if (attacker.IsPlayer && attacker.SacredWeapon && option.Melee && option.ItemId is not null)
             setup.AddModifier(new("Arme sacrée", "Sacred Weapon"), Math.Max(1, Stats().AbilityModifier(Ability.Charisma)));
+        // Grappled: Disadvantage on attacks against anyone but the grappler.
+        if (attacker.Conditions.Has(Condition.Grappled) && attacker.GrappledBy is { } grappler && grappler != target.Id)
+            setup.AddAdvantage(new("Agrippé (cible autre que l’agrippeur)", "Grappled (target other than the grappler)"), RollMode.Disadvantage);
+        if (attacker.IsPlayer && target.GrappledBy == attacker.Id && Stats().GrapplerSource is { } grapplerFeat)
+            setup.AddAdvantage(grapplerFeat, RollMode.Advantage);
+        if (attacker.IsPlayer && target.HelpedBy is { } helper && helper != attacker.Id)
+        {
+            var helperName = _order.FirstOrDefault(p => p.Id == helper)?.Name ?? LocalizedText.Empty;
+            setup.AddAdvantage(LocalizedText.Create(l => l.Pick($"Soutien de {helperName[l]}", $"Help from {helperName[l]}")), RollMode.Advantage);
+        }
+        // Cover: the target is behind it against attacks coming from out of melee.
+        if (!option.Melee && CoverAgainst(range) is > 0 and var cover)
+            setup.AddModifier(LocalizedText.Create(l => CoverName(Cover)[l] + l.Pick(" de la cible", " of the target")), -cover);
         AddLightModifiers(setup, attacker, target, range);
         return setup;
     }
@@ -1377,7 +1404,12 @@ public sealed partial class Fight
         if (attacker.Raging)
             attacker.RageKeptTurn = _turnCounter;
         if (attacker.IsPlayer)
+        {
             EndInvisibility();
+            EndHiding(attacker, new("attaque", "attacks"));
+            if (target.HelpedBy is { } helped && helped != attacker.Id)
+                target.HelpedBy = null;
+        }
         if (attacker.SteadyAimTurn == _turnCounter)
             attacker.SteadyAimTurn = -1;
         // Improved Critical: 19 or 20 with weapons and Unarmed Strikes.
@@ -1767,6 +1799,11 @@ public sealed partial class Fight
                         consequences.Add(new("tombe Inconscient à 0 point de vie", "falls Unconscious at 0 Hit Points"));
                     }
                 }
+                else if (KnocksOut(attacker, option, target))
+                {
+                    KnockOutAtZero(target);
+                    consequences.Add(new("assommé : tombe Inconscient à 1 point de vie", "knocked out: falls Unconscious at 1 Hit Point"));
+                }
                 else if (target.Monster!.Traits.OfType<UndeadFortitudeTrait>().FirstOrDefault() is { } fortitude && type != DamageType.Radiant && !critical)
                 {
                     var save = RollSave(target, Ability.Constitution, 5 + damage, null);
@@ -1816,7 +1853,7 @@ public sealed partial class Fight
         else
             OnDamaged(attacker, target, damage);
         // Dark One's Blessing: reducing an enemy to 0 Hit Points.
-        if (attacker.IsPlayer && !target.IsPlayer && target.Dead && damage > 0 && Stats().DarkOnesBlessingSource is { } blessing && !attacker.IsDown)
+        if (attacker.IsPlayer && !target.IsPlayer && target.Killed && damage > 0 && Stats().DarkOnesBlessingSource is { } blessing && !attacker.IsDown)
         {
             int temp = Math.Max(1, Stats().AbilityModifier(Ability.Charisma) + ActorSheet.Level);
             if (temp > attacker.TemporaryHitPoints)
@@ -1841,6 +1878,8 @@ public sealed partial class Fight
         string Crit(Language l) => critical ? l.Pick(" d’un Coup critique", " with a Critical Hit") : "";
         string With(Language l) => $"{option.Name[l]}, {damage} {l.Pick("dégâts", "damage")}";
 
+        if (target.KnockedOut)
+            return LocalizedText.Create(l => l.Pick($"{attacker.Name[l]} assomme {target.Name[l]}{Crit(l)} ({With(l)}) : Inconscient, vivant.", $"{attacker.Name[l]} knocks out {target.Name[l]}{Crit(l)} ({With(l)}): Unconscious, alive."));
         if (target.Dead)
             return target.IsPlayer
                 ? LocalizedText.Create(l => l.Pick($"{attacker.Name[l]} tue {target.Name[l]}{Crit(l)} ({With(l)}).", $"{attacker.Name[l]} kills {target.Name[l]}{Crit(l)} ({With(l)})."))
@@ -1881,7 +1920,10 @@ public sealed partial class Fight
             setup.AddModifier(new("Bénédiction", "Bless"), _random.NextInt(1, 4));
         if (c.IsPlayer && against == Condition.Poisoned && Consumables.HasEffect(ActorSheet, Consumables.AntitoxinEffect))
             setup.AddAdvantage(new("Antidote", "Antitoxin"), RollMode.Advantage);
-        return D20TestResolver.Resolve(setup, _random);
+        // Cover: an enemy out of melee is behind it against the party's effects.
+        if (ability == Ability.Dexterity && !c.IsPlayer && CoverAgainst(c.Range) is > 0 and var cover)
+            setup.AddModifier(CoverName(Cover), cover);
+        return Inspire(c, setup, D20TestResolver.Resolve(setup, _random));
     }
 
     private static D20TestSetup MonsterTest(Combatant c, D20TestSpec spec, LocalizedText source, int modifier)
@@ -1903,6 +1945,7 @@ public sealed partial class Fight
     {
         if (IsOver)
             return;
+        CheckGrapples();
         if (Enemies.All(e => e.Dead))
             Finish(CombatOutcome.Victory);
         // Defeat: the player character is dead (the game is over), or no party character is standing and none is dying any

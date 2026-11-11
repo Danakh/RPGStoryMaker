@@ -132,7 +132,9 @@ public sealed class Srd521CharacterCreator(Srd521GameRules rules, CharacterRepos
         var backgroundOption = Choose(replay, T("Équipement", "Equipment"), LocalizedText.Create(l => l.Pick($"Équipement de départ ({background.Name[l]})", $"Starting equipment ({background.Name[l]})")),
             background.Equipment.ToList(), o => o.Id, o => LocalizedText.Invariant($"Option {o.Id}"), DescribeEquipment, sheet);
         sheet = CharacterCreation.ApplyStartingEquipment(sheet, Catalog, classOption.Id, backgroundOption.Id);
-        return CharacterCreation.WithFullHitPoints(sheet, Catalog);
+        sheet = CharacterCreation.WithFullHitPoints(sheet, Catalog);
+        // Resourceful: a Human starts each day with Heroic Inspiration.
+        return CharacterEvaluator.Evaluate(sheet, Catalog).Stats?.ResourcefulSource is not null ? sheet with { HeroicInspiration = true } : sheet;
     }
 
     private const string Standard = "standard", PointBuy = "pointbuy", RollPrefix = "roll:";

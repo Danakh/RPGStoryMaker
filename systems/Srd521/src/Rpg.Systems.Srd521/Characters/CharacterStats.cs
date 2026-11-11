@@ -78,6 +78,10 @@ public sealed class CharacterStats
     public LocalizedText? TwoWeaponFightingSource { get; internal set; }
     public FeatureDice? SneakAttack { get; internal set; }
     public LocalizedText? SavageAttackerSource { get; internal set; }
+    /// <summary>Grappler feat (Punch and Grab, Attack Advantage, Fast Wrestler).</summary>
+    public LocalizedText? GrapplerSource { get; internal set; }
+    /// <summary>Human Resourceful: Heroic Inspiration after each Long Rest.</summary>
+    public LocalizedText? ResourcefulSource { get; internal set; }
 
     /// <summary>Bonuses to Initiative rolls besides Dexterity (Alert).</summary>
     public List<D20Modifier> InitiativeBonuses { get; } = [];
@@ -318,6 +322,14 @@ public sealed class CharacterStats
                     setup.AddModifier(new("Passage sans trace", "Pass without Trace"), 10);
                 if (skill == Skill.Athletics && spec.Ability == Ability.Strength && RemarkableAthleteSource is { } athlete)
                     setup.AddAdvantage(athlete, RollMode.Advantage);
+                break;
+
+            // A check with a tool: the Proficiency Bonus with tool proficiency (else Jack of All Trades).
+            case D20TestKind.AbilityCheck when spec.Tool is { } tool:
+                if (ToolProficiencies.Contains(tool))
+                    setup.AddModifier(RulesText.ProficiencyBonus, ProficiencyBonus);
+                else if (JackOfAllTradesSource is { } jackOfTools)
+                    setup.AddModifier(jackOfTools, ProficiencyBonus / 2);
                 break;
 
             case D20TestKind.SavingThrow:

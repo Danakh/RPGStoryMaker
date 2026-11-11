@@ -16,6 +16,8 @@ public enum D20TestKind
 public sealed record D20TestSpec(D20TestKind Kind, Ability Ability)
 {
     public Skill? Skill { get; init; }
+    /// <summary>For ability checks made with a tool: its item id (e.g. "thieves-tools"); the tool's ability is <see cref="Ability"/>.</summary>
+    public string? Tool { get; init; }
     /// <summary>Difficulty class (or target AC). Null for open-ended rolls such as contests.</summary>
     public int? Dc { get; init; }
     /// <summary>For saving throws: the condition the save protects against (enables "advantage vs. Poisoned" traits).</summary>

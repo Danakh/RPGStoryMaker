@@ -99,7 +99,8 @@
     },
     "grants": [
       { "kind": "abilityScoreIncreaseChoice", "choiceId": "feat.grappler.increase", "count": 1, "from": ["strength", "dexterity"],
-        "prompt": { "en": "Grappler: +1 to Strength or Dexterity", "fr": "Empoigneur : +1 en Force ou en Dextérité" } }
+        "prompt": { "en": "Grappler: +1 to Strength or Dexterity", "fr": "Empoigneur : +1 en Force ou en Dextérité" } },
+      { "kind": "grappler" }
     ]
   },
 

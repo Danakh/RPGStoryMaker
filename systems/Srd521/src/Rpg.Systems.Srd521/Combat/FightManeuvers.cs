@@ -1,0 +1,559 @@
+using Rpg.Core.Dice;
+using Rpg.Localization;
+using Rpg.Systems.Srd521.Abilities;
+using Rpg.Systems.Srd521.Characters;
+using Rpg.Systems.Srd521.Checks;
+using Rpg.Systems.Srd521.Conditions;
+using Rpg.Systems.Srd521.Definitions;
+using Rpg.Systems.Srd521.Text;
+
+namespace Rpg.Systems.Srd521.Combat;
+
+/// <summary>The cover a fight's place offers (SRD "Cover"): creatures out of melee benefit from it against ranged attacks.</summary>
+public enum FightCover
+{
+    None,
+    /// <summary>Half Cover (« Abri partiel ») : +2 to AC and Dexterity saving throws.</summary>
+    Half,
+    /// <summary>Three-Quarters Cover (« Abri supérieur ») : +5 to AC and Dexterity saving throws; one can hide behind it.</summary>
+    ThreeQuarters,
+}
+
+/// <summary>
+/// The actions every creature has besides attacking (SRD 5.2.1): the Grapple and Shove options of the Unarmed Strike (and
+/// the Grappler feat), Help, Hide (and the enemies' Search), Influence, Knocking Out a Creature, and cover. Zones: a
+/// creature pushed 5 feet away leaves reach (melee → near); a grappled enemy is dragged along when the party retreats.
+/// </summary>
+public sealed partial class Fight
+{
+    /// <summary>The cover the place offers to creatures out of melee of their attacker.</summary>
+    public FightCover Cover { get; private init; }
+
+    /// <summary>Bonus to AC and Dexterity saving throws given by a degree of cover.</summary>
+    public static int CoverBonus(FightCover cover) => cover switch
+    {
+        FightCover.Half => 2,
+        FightCover.ThreeQuarters => 5,
+        _ => 0,
+    };
+
+    /// <summary>Official name of a degree of cover ("Abri partiel" / "Half Cover").</summary>
+    public static LocalizedText CoverName(FightCover cover) => cover switch
+    {
+        FightCover.Half => new("Abri partiel", "Half Cover"),
+        FightCover.ThreeQuarters => new("Abri supérieur", "Three-Quarters Cover"),
+        _ => new("aucun abri", "no cover"),
+    };
+
+    /// <summary>The cover of a target against an attack or effect coming from out of melee (none in melee).</summary>
+    private int CoverAgainst(CombatRange range) => range == CombatRange.Melee ? 0 : CoverBonus(Cover);
+
+    private void SayCover()
+    {
+        if (Cover == FightCover.None)
+            return;
+        var name = CoverName(Cover);
+        int bonus = CoverBonus(Cover);
+        Say(LocalizedText.Create(l => l.Pick(
+            $"Abris : {name[l]} pour qui n’est pas au contact de son assaillant (+{bonus} à la CA contre les attaques à distance et aux jets de sauvegarde de Dextérité).",
+            $"Cover: {name[l]} for whoever is not in melee with their attacker (+{bonus} to AC against ranged attacks and to Dexterity saving throws).")));
+    }
+
+    // ───────────── Grapple and Shove (Unarmed Strike) ─────────────
+
+    /// <summary>
+    /// DC of the Grapple and Shove options of a party character's Unarmed Strike: 8 + Strength modifier + Proficiency Bonus
+    /// (a Monk under Martial Arts may use Dexterity).
+    /// </summary>
+    public int ManeuverDc(Combatant c)
+    {
+        var stats = StatsOf(c);
+        int ability = stats.AbilityModifier(Ability.Strength);
+        if (stats.MartialArtsActive)
+            ability = Math.Max(ability, stats.AbilityModifier(Ability.Dexterity));
+        return 8 + ability + stats.ProficiencyBonus;
+    }
+
+    /// <summary>The enemy a party character grapples, or null.</summary>
+    public Combatant? GrappledByOf(Combatant c) => Enemies.FirstOrDefault(e => !e.Dead && e.GrappledBy == c.Id);
+
+    /// <summary>Null when the current party character can use the Grapple (or Shove) option of its Unarmed Strike on <paramref name="targetId"/>.</summary>
+    public LocalizedText? CanGrapple(string targetId) => Try(() => CheckManeuver(Find(targetId), grapple: true, prone: false));
+
+    /// <param name="prone">Shove: knocking Prone rather than pushing away.</param>
+    public LocalizedText? CanShove(string targetId, bool prone) => Try(() => CheckManeuver(Find(targetId), grapple: false, prone));
+
+    private void CheckManeuver(Combatant target, bool grapple, bool prone)
+    {
+        EnsureCanAct();
+        var c = Current;
+        if (!c.IsPlayer)
+            throw new LocalizedException("Cible invalide.", "Invalid target.");
+        if (c.AttacksLeft == 0 && c.ActionUsed && !CanUseHasteAction)
+            throw new LocalizedException("L’action de ce tour est déjà utilisée.", "This turn’s action is already used.");
+        if (target.Dead || target.IsPlayer)
+            throw new LocalizedException("Cible invalide.", "Invalid target.");
+        if (target.Range != CombatRange.Melee)
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{target.Name[l]} est hors d’allonge : approchez-vous d’abord.", $"{target.Name[l]} is out of reach: move closer first.")));
+        if (Size(target) > Size(c) + 1)
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{target.Name[l]} est trop grand (plus d’une catégorie de taille au-dessus).", $"{target.Name[l]} is too big (more than one size larger).")));
+        if (grapple)
+        {
+            if (c.WildShapeForm is not null)
+                throw new LocalizedException("Pas de Lutte sous une Forme sauvage.", "No grappling in a Wild Shape.");
+            if (GrappledByOf(c) is { } held)
+                throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{c.Name[l]} agrippe déjà {held.Name[l]} (lâcher d’abord).", $"{c.Name[l]} already grapples {held.Name[l]} (release first).")));
+            if (Equipment.FreeHands(c.Sheet, _catalog) == 0)
+                throw new LocalizedException("La Lutte demande une main libre.", "Grappling requires a free hand.");
+            if (target.GrappledBy is not null)
+                throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{target.Name[l]} est déjà Agrippé.", $"{target.Name[l]} is already Grappled.")));
+            if (target.Monster?.ConditionImmunities.Contains(Condition.Grappled) == true)
+                throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{target.Name[l]} ne peut pas être Agrippé.", $"{target.Name[l]} can’t be Grappled.")));
+        }
+        else if (prone)
+        {
+            if (target.Conditions.Has(Condition.Prone))
+                throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{target.Name[l]} est déjà À terre.", $"{target.Name[l]} is already Prone.")));
+            if (target.Monster?.ConditionImmunities.Contains(Condition.Prone) == true)
+                throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{target.Name[l]} ne peut pas être mis À terre.", $"{target.Name[l]} can’t be knocked Prone.")));
+        }
+    }
+
+    /// <summary>One attack of the Attack action (starting it if needed; Haste's action gives one).</summary>
+    private void SpendAttack(Combatant c)
+    {
+        if (c.AttacksLeft == 0)
+        {
+            if (c.ActionUsed && CanUseHasteAction)
+            {
+                c.HasteActionUsed = true;
+                c.AttacksLeft = 1;
+            }
+            else
+            {
+                c.ActionUsed = true;
+                c.AttacksLeft = Stats().AttacksPerAction;
+            }
+        }
+        c.AttacksLeft--;
+        c.AttackManipulations++;
+    }
+
+    /// <summary>
+    /// Unarmed Strike, Grapple option (in place of one attack of the Attack action): the target makes a Strength or Dexterity
+    /// saving throw (its better one) against <see cref="ManeuverDc"/>, or has the Grappled condition (Speed 0, Disadvantage on
+    /// attacks against others than the grappler). A free hand is needed, one creature at a time.
+    /// </summary>
+    public void Grapple(string targetId)
+    {
+        var target = Find(targetId);
+        CheckManeuver(target, grapple: true, prone: false);
+        var c = Current;
+        SpendAttack(c);
+        EndHiding(c, new("lutte", "grapple"));
+        TryGrapple(c, target, new("Lutte", "Grapple"));
+        CheckOutcome();
+    }
+
+    /// <summary>The grapple's saving throw; true when the target is now Grappled by <paramref name="c"/>.</summary>
+    private bool TryGrapple(Combatant c, Combatant target, LocalizedText source)
+    {
+        int dc = ManeuverDc(c);
+        var ability = BetterSave(target, Ability.Strength, Ability.Dexterity);
+        var save = RollSave(target, ability, dc, Condition.Grappled);
+        Say(LocalizedText.Create(l => $"{c.Name[l]} → {target.Name[l]}, {source[l]}{l.Pick(" : ", ": ")}{D20TestText.Describe(save, SaveLabel(target, ability))[l]}"));
+        if (save.Success == true)
+            return false;
+        target.GrappledBy = c.Id;
+        target.GrappleDc = dc;
+        target.MovementLeft = 0;
+        Inflict(target, Condition.Grappled, source);
+        return true;
+    }
+
+    /// <summary>
+    /// Unarmed Strike, Shove option (in place of one attack): Strength or Dexterity saving throw against
+    /// <see cref="ManeuverDc"/>, or the target is knocked Prone (<paramref name="prone"/>) or pushed 5 feet away, out of reach.
+    /// </summary>
+    public void Shove(string targetId, bool prone)
+    {
+        var target = Find(targetId);
+        CheckManeuver(target, grapple: false, prone);
+        var c = Current;
+        SpendAttack(c);
+        EndHiding(c, new("bousculade", "shove"));
+        int dc = ManeuverDc(c);
+        var ability = BetterSave(target, Ability.Strength, Ability.Dexterity);
+        var save = RollSave(target, ability, dc, prone ? Condition.Prone : null);
+        var name = new LocalizedText("Bousculade", "Shove");
+        Say(LocalizedText.Create(l => $"{c.Name[l]} → {target.Name[l]}, {name[l]}{l.Pick(" : ", ": ")}{D20TestText.Describe(save, SaveLabel(target, ability))[l]}"));
+        if (save.Success != true)
+        {
+            if (prone)
+                Inflict(target, Condition.Prone, name);
+            else
+            {
+                target.Range = CombatRange.Near;
+                Say(LocalizedText.Create(l => l.Pick($"{target.Name[l]} est repoussé de {RulesText.Distance(5, l)}, hors d’allonge ({CombatRange.Near.Name()[l]}).",
+                    $"{target.Name[l]} is pushed {RulesText.Distance(5, l)} away, out of reach ({CombatRange.Near.Name()[l]}).")));
+            }
+        }
+        CheckOutcome();
+    }
+
+    /// <summary>The current party character lets go of the creature it grapples (no action).</summary>
+    public void Release()
+    {
+        EnsureNotOver();
+        var c = Current;
+        var held = GrappledByOf(c) ?? throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{c.Name[l]} n’agrippe personne.", $"{c.Name[l]} grapples no one.")));
+        EndGrapple(held, new("lâché", "released"));
+    }
+
+    private void EndGrapple(Combatant target, LocalizedText why)
+    {
+        target.GrappledBy = null;
+        target.GrappleDc = 0;
+        if (target.Dead)
+            return;
+        target.Conditions = target.Conditions.Without(Condition.Grappled);
+        Say(LocalizedText.Create(l => l.Pick($"  {target.Name[l]} n’est plus Agrippé ({why[l]}).", $"  {target.Name[l]} is no longer Grappled ({why[l]}).")));
+    }
+
+    /// <summary>Grapples end when the grappler is down or Incapacitated, or the grappled creature is out of reach (pushed…).</summary>
+    private void CheckGrapples()
+    {
+        foreach (var enemy in Enemies.Where(e => e.GrappledBy is not null).ToList())
+        {
+            var grappler = _order.FirstOrDefault(c => c.Id == enemy.GrappledBy);
+            if (enemy.Dead)
+                EndGrapple(enemy, LocalizedText.Empty);
+            else if (grappler is null || grappler.IsDown || grappler.Incapacitated)
+                EndGrapple(enemy, new("l’agrippeur est Neutralisé", "the grappler is Incapacitated"));
+            else if (enemy.Range != CombatRange.Melee)
+                EndGrapple(enemy, new("hors d’allonge", "out of reach"));
+        }
+    }
+
+    /// <summary>Whether the party drags <paramref name="enemy"/> along when it retreats (grappled by one of them).</summary>
+    private bool Dragged(Combatant enemy) => enemy.GrappledBy is { } by && !enemy.Dead && Party.Any(p => p.Id == by && !p.IsDown);
+
+    /// <summary>Retreating while dragging a grappled creature costs twice the movement (not with Fast Wrestler, up to the grappler's size).</summary>
+    private bool DragCostsDouble(Combatant c) =>
+        GrappledByOf(c) is { } held && !(StatsOf(c).GrapplerSource is not null && Size(held) <= Size(c));
+
+    /// <summary>
+    /// A grappled monster with no melee attack (or fleeing) spends its action on a Strength (Athletics) or Dexterity
+    /// (Acrobatics) check against the escape DC. Returns whether it acted.
+    /// </summary>
+    private bool EscapeGrapple(Combatant monster)
+    {
+        if (monster.GrappledBy is null || monster.Dead || (AttacksOf(monster).Any(o => o.Melee) && !monster.Fleeing))
+            return false;
+        var abilities = monster.Monster!.Abilities;
+        var ability = abilities.Modifier(Ability.Dexterity) > abilities.Modifier(Ability.Strength) ? Ability.Dexterity : Ability.Strength;
+        var skill = ability == Ability.Strength ? Skill.Athletics : Skill.Acrobatics;
+        var setup = MonsterTest(monster, D20TestSpec.Check(skill, monster.GrappleDc), RulesText.Abbreviation(ability), abilities.Modifier(ability));
+        var result = D20TestResolver.Resolve(setup, _random);
+        monster.ActionUsed = true;
+        Say(LocalizedText.Create(l => l.Pick($"{monster.Name[l]} tente de se libérer : ", $"{monster.Name[l]} tries to break free: ")
+            + D20TestText.Describe(result, LocalizedText.Create(lang => $"{monster.Name[lang]}, {RulesText.Name(skill)[lang]}"))[l]));
+        if (result.Success == true)
+            EndGrapple(monster, new("s’est libéré", "broke free"));
+        return true;
+    }
+
+    /// <summary>A creature's better saving throw among two abilities (it chooses).</summary>
+    private Ability BetterSave(Combatant c, Ability first, Ability second)
+    {
+        int Modifier(Ability a) => c.IsPlayer ? StatsOf(c).SavingThrowModifier(a) : c.Monster!.SavingThrow(a);
+        return Modifier(second) > Modifier(first) ? second : first;
+    }
+
+    /// <summary>
+    /// Grappler's Punch and Grab: once per turn, an Unarmed Strike that hits as part of the Attack action may also grapple the
+    /// target (applied when the attacker has a free hand and grapples no one).
+    /// </summary>
+    private void PunchAndGrab(Combatant c, AttackOption option, Combatant target, bool hit)
+    {
+        if (!hit || !c.IsPlayer || option.Id != AttackOptions.UnarmedStrikeId || target.Dead || c.IsDown || IsOver
+            || c.PunchAndGrabTurn == _turnCounter || StatsOf(c).GrapplerSource is not { } grappler
+            || target.GrappledBy is not null || GrappledByOf(c) is not null || c.WildShapeForm is not null
+            || Equipment.FreeHands(c.Sheet, _catalog) == 0 || Size(target) > Size(c) + 1
+            || target.Monster?.ConditionImmunities.Contains(Condition.Grappled) == true)
+            return;
+        c.PunchAndGrabTurn = _turnCounter;
+        TryGrapple(c, target, LocalizedText.Create(l => $"{grappler[l]}, " + l.Pick("Frappe et empoignade", "Punch and Grab")));
+    }
+
+    // ───────────── Help ─────────────
+
+    /// <summary>Null when the current party character can take the Help action against <paramref name="targetId"/> (an enemy in melee).</summary>
+    public LocalizedText? CanHelp(string targetId) => Try(() => CheckHelp(Find(targetId)));
+
+    private void CheckHelp(Combatant target)
+    {
+        EnsureCanAct();
+        if (!Current.IsPlayer || target.Dead || target.IsPlayer)
+            throw new LocalizedException("Cible invalide.", "Invalid target.");
+        if (Current.ActionUsed)
+            throw new LocalizedException("L’action de ce tour est déjà utilisée.", "This turn’s action is already used.");
+        if (target.Range != CombatRange.Melee)
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{target.Name[l]} doit être dans un rayon de 1,50 m.", $"{target.Name[l]} must be within 5 feet.")));
+    }
+
+    /// <summary>
+    /// Help action, assisting an attack roll: the target (an enemy within 5 feet) is distracted — the next attack roll of one
+    /// of the helper's allies against it has Advantage, until the start of the helper's next turn.
+    /// </summary>
+    public void Help(string targetId)
+    {
+        var target = Find(targetId);
+        CheckHelp(target);
+        UseAction();
+        var c = Current;
+        target.HelpedBy = c.Id;
+        Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} entreprend l’action Soutien : {target.Name[l]} est distrait, la prochaine attaque d’un allié contre lui a l’Avantage.",
+            $"{c.Name[l]} takes the Help action: {target.Name[l]} is distracted, an ally’s next attack against it has Advantage.")));
+    }
+
+    // ───────────── Hide and Search ─────────────
+
+    /// <summary>Null when the current party character can take the Hide action (as a Bonus Action with Cunning Action when <paramref name="bonusAction"/>).</summary>
+    public LocalizedText? CanHide(bool bonusAction = false) => Try(() => CheckHide(bonusAction));
+
+    private void CheckHide(bool bonusAction)
+    {
+        EnsureCanAct();
+        var c = Current;
+        if (!c.IsPlayer)
+            throw new LocalizedException("Seul un personnage du groupe peut se cacher ici.", "Only a party character can hide here.");
+        if (c.HideDc > 0)
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{c.Name[l]} est déjà caché.", $"{c.Name[l]} is already hidden.")));
+        if (bonusAction)
+        {
+            if (StatsOf(c).CunningActionSource is null)
+                throw new LocalizedException("Pas d’aptitude permettant de se cacher par une action Bonus.", "No feature allows hiding as a Bonus Action.");
+            if (c.BonusActionUsed)
+                throw new LocalizedException("L’action Bonus de ce tour est déjà utilisée.", "This turn’s Bonus Action is already used.");
+        }
+        else if (c.ActionUsed)
+            throw new LocalizedException("L’action de ce tour est déjà utilisée.", "This turn’s action is already used.");
+        var watchers = Enemies.Where(e => !e.Dead && !e.Incapacitated).ToList();
+        bool unseen = watchers.All(e => !CanSee(e, c));
+        bool behindCover = Cover == FightCover.ThreeQuarters && watchers.All(e => e.Range != CombatRange.Melee);
+        if (!unseen && !behindCover)
+            throw new LocalizedException(
+                "Se cacher demande d’être hors de vue de tous les adversaires : dans les Ténèbres où ils ne voient pas, ou derrière un Abri supérieur sans adversaire au contact.",
+                "Hiding requires being out of every enemy’s sight: in Darkness they can’t see through, or behind Three-Quarters Cover with no enemy in melee.");
+    }
+
+    /// <summary>
+    /// Hide action (SRD "Hide"): a DC 15 Dexterity (Stealth) check; on a success the character has the Invisible condition while
+    /// hidden, and the check's total is the DC of the enemies' Wisdom (Perception) checks to find them. Hiding ends after an
+    /// attack roll, a spell with a Verbal component, or when an enemy finds them (Search, or comes into melee and sees them).
+    /// </summary>
+    public void Hide(bool bonusAction = false)
+    {
+        CheckHide(bonusAction);
+        var c = Current;
+        if (bonusAction)
+            c.BonusActionUsed = true;
+        else
+            UseAction();
+        var result = D20TestResolver.Resolve(StatsOf(c).BuildTest(D20TestSpec.Check(Skill.Stealth, 15)), _random);
+        var label = LocalizedText.Create(l => l.Pick($"{c.Name[l]}, Furtivité", $"{c.Name[l]}, Hide")
+            + (bonusAction ? $" ({StatsOf(c).CunningActionSource![l]})" : ""));
+        Say(D20TestText.Describe(result, label));
+        if (result.Success != true)
+            return;
+        c.HideDc = result.Total;
+        c.Conditions = c.Conditions.With(Condition.Invisible);
+        Say(LocalizedText.Create(l => l.Pick($"  {c.Name[l]} est caché (Invisible ; DD {c.HideDc} pour le trouver).", $"  {c.Name[l]} is hidden (Invisible; DC {c.HideDc} to find them).")));
+    }
+
+    /// <summary>Whether a party character is hidden from the enemies.</summary>
+    public static bool Hidden(Combatant c) => c.HideDc > 0;
+
+    /// <summary>A hidden character stops being hidden (the Invisible condition ends, unless the Invisibility spell gives it).</summary>
+    internal void EndHiding(Combatant c, LocalizedText why)
+    {
+        if (c.HideDc == 0)
+            return;
+        c.HideDc = 0;
+        if (!HasEffect(c, "invisibility"))
+            c.Conditions = c.Conditions.Without(Condition.Invisible);
+        Say(LocalizedText.Create(l => l.Pick($"  {c.Name[l]} n’est plus caché ({why[l]}).", $"  {c.Name[l]} is no longer hidden ({why[l]}).")));
+    }
+
+    /// <summary>An enemy coming into melee with the party finds the hidden characters it can see.</summary>
+    private void RevealTo(Combatant enemy)
+    {
+        foreach (var member in Party.Where(p => p.HideDc > 0 && CanSee(enemy, p)).ToList())
+            EndHiding(member, LocalizedText.Create(l => l.Pick($"{enemy.Name[l]} au contact le voit", $"{enemy.Name[l]} in melee sees them")));
+    }
+
+    /// <summary>
+    /// Search action of a monster that sees no party character to attack: a Wisdom (Perception) check; every hidden character
+    /// whose Hide total it reaches is found.
+    /// </summary>
+    internal void SearchForHidden(Combatant monster)
+    {
+        monster.ActionUsed = true;
+        monster.AttacksLeft = 0;
+        int wisdom = monster.Monster!.Abilities.Modifier(Ability.Wisdom);
+        var hidden = Party.Where(p => p.HideDc > 0 && !p.IsDown).ToList();
+        var setup = MonsterTest(monster, D20TestSpec.Check(Skill.Perception, hidden.Count == 0 ? null : hidden.Min(p => p.HideDc)), RulesText.Abbreviation(Ability.Wisdom), wisdom);
+        var result = D20TestResolver.Resolve(setup, _random);
+        Say(LocalizedText.Create(l => l.Pick($"{monster.Name[l]} entreprend l’action Observation : ", $"{monster.Name[l]} takes the Search action: ")
+            + D20TestText.Describe(result, LocalizedText.Create(lang => $"{monster.Name[lang]}, {RulesText.Name(Skill.Perception)[lang]}"))[l]));
+        foreach (var member in hidden.Where(p => result.Total >= p.HideDc))
+            EndHiding(member, LocalizedText.Create(l => l.Pick($"{monster.Name[l]} le repère", $"{monster.Name[l]} finds them")));
+    }
+
+    // ───────────── Influence ─────────────
+
+    /// <summary>Skills an Influence check may use (SRD "Influence Checks").</summary>
+    public static IReadOnlyList<Skill> InfluenceSkills { get; } = [Skill.Intimidation, Skill.Persuasion, Skill.Deception, Skill.Performance, Skill.AnimalHandling];
+
+    /// <summary>
+    /// How an enemy takes being urged to give up the fight: null when hesitant (an ability check decides), else why it is
+    /// unwilling. Mindless creatures (Intelligence 3 or less), Undead and Constructs never give up; others only once Bloodied,
+    /// or when they are the last of their side standing.
+    /// </summary>
+    public LocalizedText? UnwillingToYield(Combatant enemy)
+    {
+        if (enemy.InfluenceTried)
+            return LocalizedText.Create(l => l.Pick($"{enemy.Name[l]} a déjà refusé de céder.", $"{enemy.Name[l]} already refused to give up."));
+        var monster = enemy.Monster!;
+        if (monster.Abilities.Intelligence <= 3 || monster.IsOfType("Undead") || monster.IsOfType("Construct"))
+            return LocalizedText.Create(l => l.Pick($"{enemy.Name[l]} ne se laisse pas influencer.", $"{enemy.Name[l]} can’t be swayed."));
+        bool alone = Enemies.Count > 1 && Enemies.All(e => e == enemy || e.Dead);
+        if (!enemy.Bloodied && !alone)
+            return LocalizedText.Create(l => l.Pick($"{enemy.Name[l]} n’est pas prêt à céder (ni En péril ni seul).", $"{enemy.Name[l]} isn’t ready to give up (neither Bloodied nor alone)."));
+        return null;
+    }
+
+    /// <summary>Null when the current party character can take the Influence action on <paramref name="targetId"/>.</summary>
+    public LocalizedText? CanInfluence(string targetId) => Try(() => CheckInfluence(Find(targetId)));
+
+    private void CheckInfluence(Combatant target)
+    {
+        EnsureCanAct();
+        if (!Current.IsPlayer || target.Dead || target.IsPlayer)
+            throw new LocalizedException("Cible invalide.", "Invalid target.");
+        if (Current.ActionUsed)
+            throw new LocalizedException("L’action de ce tour est déjà utilisée.", "This turn’s action is already used.");
+        if (UnwillingToYield(target) is { } reason)
+            throw new LocalizedException(reason);
+    }
+
+    /// <summary>The skill an Influence check uses by default: the character's best among those that fit the creature.</summary>
+    public Skill InfluenceSkill(Combatant c, Combatant target)
+    {
+        var stats = StatsOf(c);
+        var skills = target.Monster is { } m && (m.IsOfType("Beast") || m.IsOfType("Monstrosity"))
+            ? new[] { Skill.AnimalHandling, Skill.Intimidation }
+            : new[] { Skill.Intimidation, Skill.Persuasion, Skill.Deception };
+        return skills.MaxBy(stats.SkillModifier);
+    }
+
+    /// <summary>DC of an Influence check against a hesitant enemy: 15 or its Intelligence score, whichever is higher.</summary>
+    public static int InfluenceDc(Combatant target) => Math.Max(15, target.Monster!.Abilities.Intelligence);
+
+    /// <summary>
+    /// Influence action urging an enemy to give up the fight: Charisma (Intimidation, Persuasion, Deception, Performance) or
+    /// Wisdom (Animal Handling) check against <see cref="InfluenceDc"/>. On a success it surrenders (a beast flees): out of the
+    /// fight, alive; on a failure it won't be urged again in this fight.
+    /// </summary>
+    public void Influence(string targetId, Skill? skill = null)
+    {
+        var target = Find(targetId);
+        CheckInfluence(target);
+        var c = Current;
+        var used = skill ?? InfluenceSkill(c, target);
+        if (!InfluenceSkills.Contains(used))
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"L’Influence se fait par {string.Join(", ", InfluenceSkills.Select(s => RulesText.Name(s)[l]))}.",
+                $"Influence uses {string.Join(", ", InfluenceSkills.Select(s => RulesText.Name(s)[l]))}.")));
+        UseAction();
+        EndHiding(c, new("parle", "speaks"));
+        int dc = InfluenceDc(target);
+        var result = D20TestResolver.Resolve(StatsOf(c).BuildTest(D20TestSpec.Check(used, dc)), _random);
+        Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} entreprend l’action Influence : {target.Name[l]} doit cesser le combat. ",
+                $"{c.Name[l]} takes the Influence action: {target.Name[l]} must stop fighting. ")
+            + D20TestText.Describe(result, LocalizedText.Create(lang => $"{c.Name[lang]}, {RulesText.Name(used)[lang]}"))[l]));
+        if (result.Success != true)
+        {
+            target.InfluenceTried = true;
+            Say(LocalizedText.Create(l => l.Pick($"  {target.Name[l]} refuse et continue le combat.", $"  {target.Name[l]} refuses and keeps fighting.")));
+            return;
+        }
+        bool flees = target.Monster!.IsOfType("Beast") || target.Monster.IsOfType("Monstrosity");
+        target.Surrendered = true;
+        target.Dead = true;
+        if (target.GrappledBy is not null)
+            EndGrapple(target, LocalizedText.Empty);
+        Say(LocalizedText.Create(l => flees
+                ? l.Pick($"  {target.Name[l]} renonce au combat et s’enfuit.", $"  {target.Name[l]} gives up the fight and flees.")
+                : l.Pick($"  {target.Name[l]} jette ses armes et se rend.", $"  {target.Name[l]} throws down its weapons and surrenders.")),
+            LocalizedText.Create(l => flees
+                ? l.Pick($"{c.Name[l]} fait renoncer {target.Name[l]}, qui s’enfuit ({RulesText.Name(used)[l]}).", $"{c.Name[l]} makes {target.Name[l]} give up; it flees ({RulesText.Name(used)[l]}).")
+                : l.Pick($"{c.Name[l]} obtient la reddition de {target.Name[l]} ({RulesText.Name(used)[l]}).", $"{c.Name[l]} gets {target.Name[l]} to surrender ({RulesText.Name(used)[l]}).")));
+        CheckOutcome();
+    }
+
+    /// <summary>How an enemy out of the fight ended: dead, knocked out, surrendered (fled for a beast).</summary>
+    public static LocalizedText OutOfFightName(Combatant enemy) =>
+        enemy.KnockedOut ? new("assommé (Inconscient, vivant)", "knocked out (Unconscious, alive)")
+        : enemy.Surrendered ? enemy.Monster is { } m && (m.IsOfType("Beast") || m.IsOfType("Monstrosity"))
+            ? new("enfui (vivant)", "fled (alive)") : new("s’est rendu (vivant)", "surrendered (alive)")
+        : new("mort", "dead");
+
+    // ───────────── Knocking Out a Creature ─────────────
+
+    /// <summary>
+    /// Knocking Out a Creature: the current party character's melee attacks that would reduce an enemy to 0 Hit Points leave
+    /// it at 1 Hit Point and Unconscious instead (out of the fight, alive), or kill again (<paramref name="on"/> false). Free.
+    /// </summary>
+    public void KnockOut(bool on)
+    {
+        EnsureNotOver();
+        var c = Current;
+        if (!c.IsPlayer)
+            throw new LocalizedException("Cible invalide.", "Invalid target.");
+        c.NonLethal = on;
+        Say(LocalizedText.Create(l => on
+            ? l.Pick($"{c.Name[l]} frappe pour assommer : un adversaire réduit à 0 PV au corps à corps tombe Inconscient à 1 PV au lieu de mourir.",
+                $"{c.Name[l]} strikes to knock out: an enemy reduced to 0 HP by a melee attack falls Unconscious at 1 HP instead of dying.")
+            : l.Pick($"{c.Name[l]} frappe de nouveau pour tuer.", $"{c.Name[l]} strikes to kill again.")));
+    }
+
+    /// <summary>Whether a blow reducing <paramref name="target"/> to 0 Hit Points knocks it out instead of killing it.</summary>
+    private static bool KnocksOut(Combatant attacker, AttackOption option, Combatant target) =>
+        attacker.IsPlayer && attacker.NonLethal && option.Melee && !target.IsPlayer
+        && target.Monster?.ConditionImmunities.Contains(Condition.Unconscious) != true;
+
+    private static void KnockOutAtZero(Combatant target)
+    {
+        target.HitPoints = 1;
+        target.KnockedOut = true;
+        target.Dead = true;
+        target.Conditions = target.Conditions.With(Condition.Unconscious).With(Condition.Prone);
+    }
+
+    // ───────────── Heroic Inspiration ─────────────
+
+    /// <summary>
+    /// A party character's failed saving throw is rerolled once with their Heroic Inspiration (expended; the new roll is kept).
+    /// </summary>
+    private D20TestResult Inspire(Combatant c, D20TestSetup setup, D20TestResult result)
+    {
+        if (!c.IsPlayer || result.Success != false || result.AutoFailed || !c.Sheet.HeroicInspiration)
+            return result;
+        c.Sheet = c.Sheet with { HeroicInspiration = false };
+        var first = Dice(result);
+        Say(LocalizedText.Create(l => l.Pick($"  {c.Name[l]} dépense son Inspiration héroïque et relance son jet raté {first}.",
+            $"  {c.Name[l]} expends their Heroic Inspiration and rerolls their failed roll {first}.")));
+        return D20TestResolver.Resolve(setup, _random);
+    }
+}

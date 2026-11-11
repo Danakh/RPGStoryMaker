@@ -20,9 +20,14 @@ public static class CombatTactics
     {
         for (int guard = 0; guard < 10 && !fight.IsOver && !monster.IsDown && (!monster.ActionUsed || monster.AttacksLeft > 0); guard++)
         {
-            var standing = fight.Party.Where(p => !p.IsDown).ToList();
+            // Hidden characters can't be targeted: with nobody else in sight, the monster searches for them.
+            var standing = fight.Party.Where(p => !p.IsDown && !Fight.Hidden(p)).ToList();
             if (standing.Count == 0)
+            {
+                if (!monster.ActionUsed && fight.Party.Any(p => !p.IsDown && Fight.Hidden(p)))
+                    fight.SearchForHidden(monster);
                 return;
+            }
             var preferred = standing[Math.Max(0, fight.Enemies.ToList().IndexOf(monster)) % standing.Count];
             var plan = BestPlan(fight, monster, standing, preferred);
             if (plan is null)
@@ -347,7 +352,7 @@ public static class CombatTactics
         if (!mover.ActionUsed && !fight.IsOver && !mover.IsDown)
         {
             // Arrived without attacking (e.g. after a Dash that was not needed): attack if possible now.
-            var targets = mover.IsPlayer ? fight.Enemies.Where(e => !e.Dead).ToList() : fight.Party.Where(p => !p.IsDown).ToList();
+            var targets = mover.IsPlayer ? fight.Enemies.Where(e => !e.Dead).ToList() : fight.Party.Where(p => !p.IsDown && !Fight.Hidden(p)).ToList();
             var plan = targets.SelectMany(t => fight.AttacksOf(mover).Where(o => fight.CheckAttack(mover, o, t) is null)
                 .Select(o => new Plan(o, t, false, false, fight.ExpectedDamage(mover, o, t, Fight.RangeBetween(mover, t)))))
                 .Where(p => p.Score > 0)

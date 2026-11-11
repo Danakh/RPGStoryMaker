@@ -74,9 +74,10 @@ public sealed class Srd521Encounter : IEncounter
                 return CommandColor.Red;
             case "approach" or "retreat":
                 return CommandColor.Yellow;
-            case "attack" or "dodge" or "touch" or "spark" or "turn" or "lands" or "breath" or "preserve" or "throw":
+            case "attack" or "dodge" or "touch" or "spark" or "turn" or "lands" or "breath" or "preserve" or "throw"
+                or "grapple" or "shove" or "help" or "influence":
                 return CommandColor.Orange;
-            case "dash" or "disengage":
+            case "dash" or "disengage" or "hide":
                 return words[^1] == "bonus" ? CommandColor.Green : CommandColor.Orange;
             case "bonus":
             {
@@ -118,8 +119,10 @@ public sealed class Srd521Encounter : IEncounter
                 LocalizedText.Create(l =>
                 {
                     if (c.Dead)
-                        return l.Pick("mort", "dead");
+                        return c.IsPlayer ? l.Pick("mort", "dead") : Fight.OutOfFightName(c)[l];
                     var parts = new List<string>();
+                    if (c.HideDc > 0)
+                        parts.Add(l.Pick($"caché (DD {c.HideDc})", $"hidden (DC {c.HideDc})"));
                     if (c.IsCompanion)
                         parts.Add(l.Pick("compagnon", "companion") + (c.Tactics is { } tactics ? $" ({tactics.Describe()[l]})" : ""));
                     if (!c.IsPlayer)
@@ -226,6 +229,28 @@ public sealed class Srd521Encounter : IEncounter
                 if (Fight.CanDivineSpark(enemy.Id) is null)
                     commands.Add(new(T("Étincelle divine", "Divine Spark"), $"spark {i + 1}",
                         T("Action Magie, Conduit divin : 1d8 + Sag dégâts radiants (JS de Con pour la moitié)", "Magic action, Channel Divinity: 1d8 + Wis Radiant damage (Con save for half)")));
+                // Unarmed Strike options, Help, Influence.
+                int dc = Fight.ManeuverDc(pc);
+                var attackCost = action ? T("Action", "Action") : T("Action de Hâte", "Haste action");
+                if (Fight.CanGrapple(enemy.Id) is null)
+                    commands.Add(new(T("Lutte", "Grapple"), $"grapple {i + 1}", LocalizedText.Create(l => Costs(attackCost, LocalizedText.Create(lang => lang.Pick(
+                        $"à la place d’une attaque, JS de Force ou de Dextérité DD {dc} ou Agrippé (Vitesse 0) ; une main libre", $"in place of one attack, Strength or Dexterity save DC {dc} or Grappled (Speed 0); a free hand")))[l])));
+                if (Fight.CanShove(enemy.Id, prone: true) is null)
+                    commands.Add(new(T("Bousculade : à terre", "Shove: Prone"), $"shove {i + 1}", LocalizedText.Create(l => Costs(attackCost, LocalizedText.Create(lang => lang.Pick(
+                        $"à la place d’une attaque, JS de Force ou de Dextérité DD {dc} ou À terre", $"in place of one attack, Strength or Dexterity save DC {dc} or Prone")))[l])));
+                if (Fight.CanShove(enemy.Id, prone: false) is null)
+                    commands.Add(new(T("Bousculade : repousser", "Shove: push"), $"shove {i + 1} push", LocalizedText.Create(l => Costs(attackCost, LocalizedText.Create(lang => lang.Pick(
+                        $"à la place d’une attaque, JS de Force ou de Dextérité DD {dc} ou repoussé hors d’allonge", $"in place of one attack, Strength or Dexterity save DC {dc} or pushed out of reach")))[l])));
+                if (Fight.Companions.Any(m => !m.IsDown) && Fight.CanHelp(enemy.Id) is null)
+                    commands.Add(new(T("Soutien", "Help"), $"help {i + 1}",
+                        T("Action : la prochaine attaque d’un compagnon contre lui a l’Avantage", "Action: a companion’s next attack against it has Advantage")));
+                if (Fight.CanInfluence(enemy.Id) is null)
+                {
+                    var skill = Fight.InfluenceSkill(pc, enemy);
+                    int influenceDc = Fight.InfluenceDc(enemy);
+                    commands.Add(new(T("Influence : reddition", "Influence: surrender"), $"influence {i + 1}", LocalizedText.Create(l => l.Pick(
+                        $"Action : test de {RulesText.Name(skill)[l]} DD {influenceDc}, il cesse le combat (vivant)", $"Action: {RulesText.Name(skill)[l]} check DC {influenceDc}, it stops fighting (alive)"))));
+                }
                 if (enemy.Range != CombatRange.Melee && pc.MovementLeft >= Fight.ApproachCost(enemy))
                     commands.Add(new(T("S’approcher", "Approach"), $"approach {i + 1}", MoveHint(Fight.ApproachCost(enemy))));
                 if (canRetreat)
@@ -335,6 +360,15 @@ public sealed class Srd521Encounter : IEncounter
             if (!pc.BonusActionUsed && Fight.RemainingSecondWinds > 0)
                 others.Add(new(LocalizedText.Create(l => l.Pick($"Second souffle (×{Fight.RemainingSecondWinds})", $"Second Wind (×{Fight.RemainingSecondWinds})")), "second wind",
                     T("Action Bonus : 1d10 + niveau PV", "Bonus Action: 1d10 + level HP")));
+            if (Fight.CanHide() is null)
+                others.Add(new(T("Se cacher", "Hide"), "hide", T("Action Furtivité : test de Discrétion DD 15, Invisible tant qu’on ne vous trouve pas", "Hide action: DC 15 Stealth check, Invisible until found")));
+            if (Fight.CanHide(bonusAction: true) is null)
+                others.Add(new(T("Se cacher (Ruse)", "Hide (Cunning Action)"), "hide bonus", T("Action Bonus : test de Discrétion DD 15, Invisible tant qu’on ne vous trouve pas", "Bonus Action: DC 15 Stealth check, Invisible until found")));
+            if (Fight.GrappledByOf(pc) is { } held)
+                others.Add(new(LocalizedText.Create(l => l.Pick($"Lâcher {held.Name[l]}", $"Release {held.Name[l]}")), "release", T("Gratuit : met fin à la lutte", "Free: ends the grapple")));
+            others.Add(pc.NonLethal
+                ? new(T("Frapper pour tuer", "Strike to kill"), "knockout off", T("Gratuit : vos coups au corps à corps tuent de nouveau", "Free: your melee blows kill again"))
+                : new(T("Assommer", "Knock out"), "knockout", T("Gratuit : un adversaire réduit à 0 PV au corps à corps tombe Inconscient à 1 PV au lieu de mourir", "Free: an enemy reduced to 0 HP in melee falls Unconscious at 1 HP instead of dying")));
             if (Fight.CanFlee() is null)
                 others.Add(new(T("Fuir", "Flee"), "flee",
                     T("Pointe, puis courir loin de tous (attaques d’Opportunité au contact) ; s’échappe si le déplacement suffit ; fin du tour",
@@ -435,7 +469,7 @@ public sealed class Srd521Encounter : IEncounter
                 + (ally.Dead ? l.Pick(", mort", ", dead") : ally.HitPoints == 0 ? l.Pick(", hors de combat (1 PV après 1d4 heures)", ", down (1 HP after 1d4 hours)") : "") + ".");
         foreach (var enemy in Fight.Enemies)
             lines.Add($"{enemy.Name[l]}{(enemy.Npc is null ? "" : ", " + enemy.Monster!.Name[l])} ({string.Join(", ", enemy.Monster!.Attacks.Select(a => a.Name[l]))}){l.Pick(" : ", ": ")}" + (enemy.Dead
-                ? l.Pick("mort", "dead")
+                ? Fight.OutOfFightName(enemy)[l]
                 : l.Pick($"vivant, {enemy.HitPoints}/{enemy.MaxHitPoints} PV", $"alive, {enemy.HitPoints}/{enemy.MaxHitPoints} HP")) + ".");
         if (Fight.Outcome == CombatOutcome.Victory)
             lines.Add(l.Pick($"{Fight.ExperienceEarned} PX déjà attribués par le moteur (n'utilise pas award_xp pour ce combat).",
@@ -451,11 +485,14 @@ public sealed class Srd521Encounter : IEncounter
         ? JsonSerializer.SerializeToElement(standing.Select(e => new EnemyGroup(e.Monster!.Id, 1, CombatRange.Near, e.Npc, e.HitPoints)).ToList(), CharacterSheetJson.Options)
         : null;
 
-    public IReadOnlyList<string> Defeated => IsOver ? [.. Fight.Enemies.Where(e => e.Dead && e.Npc is not null).Select(e => e.Npc!).Distinct()] : [];
+    /// <summary>Story NPCs killed in the fight (not those knocked out or who surrendered: they live on).</summary>
+    public IReadOnlyList<string> Defeated => IsOver ? [.. Fight.Enemies.Where(e => e.Killed && e.Npc is not null).Select(e => e.Npc!).Distinct()] : [];
 
     private string OutcomeName(Language l) => Fight.Outcome switch
     {
-        CombatOutcome.Victory => l.Pick("victoire, tous les adversaires sont morts", "victory, every enemy is dead"),
+        CombatOutcome.Victory => Fight.Enemies.All(e => e.Killed)
+            ? l.Pick("victoire, tous les adversaires sont morts", "victory, every enemy is dead")
+            : l.Pick("victoire, tous les adversaires sont hors de combat (morts, assommés ou rendus : voir ci-dessous)", "victory, every enemy is out of the fight (dead, knocked out or surrendered: see below)"),
         CombatOutcome.Defeat when Fight.Player.Dead => l.Pick("défaite, le personnage est mort", "defeat, the character is dead"),
         CombatOutcome.Defeat => l.Pick("défaite, le personnage est hors de combat à la merci des survivants", "defeat, the character is down at the mercy of the survivors"),
         CombatOutcome.Escaped => l.Pick("fuite, le personnage a échappé à ses adversaires", "escape, the character got away from the enemies"),

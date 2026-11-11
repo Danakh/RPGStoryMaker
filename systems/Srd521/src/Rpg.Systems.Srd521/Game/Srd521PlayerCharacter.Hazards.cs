@@ -223,8 +223,10 @@ public sealed partial class Srd521PlayerCharacter
                     && stats.EquippedArmor?.Category is ArmorCategory.Medium or ArmorCategory.Heavy)
                     setup.AddAdvantage(LocalizedText.Create(l => l.Pick("chaleur, ", "heat, ") + RulesText.Name(stats.EquippedArmor.Category)[l]), RollMode.Disadvantage);
                 var result = D20TestResolver.Resolve(setup, random);
+                var inspired = Inspire(ref result, random);
                 success = result.Success;
-                saveText = D20TestText.Describe(result, LocalizedText.Create(l => l.Pick($"Jet de sauvegarde {RulesText.OfAbility(ability)}", $"{RulesText.Name(ability)[l]} saving throw")));
+                var described = D20TestText.Describe(result, LocalizedText.Create(l => l.Pick($"Jet de sauvegarde {RulesText.OfAbility(ability)}", $"{RulesText.Name(ability)[l]} saving throw")));
+                saveText = inspired is null ? described : LocalizedText.Create(l => described[l] + inspired[l]);
             }
         }
         return (success, saveText, Suffer(spec, success != true, rolled, random, halved: success == true));

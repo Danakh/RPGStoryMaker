@@ -75,6 +75,12 @@ public sealed record CharacterSheet
     /// <summary>The character died (third failed Death Saving Throw…): their game is over.</summary>
     public bool Dead { get; init; }
 
+    /// <summary>
+    /// Heroic Inspiration (one at most): given by the GM or Human Resourceful (each Long Rest); the engine spends it to reroll
+    /// the character's next failed ability check or saving throw.
+    /// </summary>
+    public bool HeroicInspiration { get; init; }
+
     /// <summary>Memorize Spell: a Short Rest was just finished, a prepared spell can be replaced (until done, skipped or a Long Rest).</summary>
     public bool MemorizeSpellReady { get; init; }
 

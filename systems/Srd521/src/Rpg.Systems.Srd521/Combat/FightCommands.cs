@@ -278,13 +278,61 @@ public static class FightCommands
                 return true;
             }
             case "aide" or "help" or "h" or "?":
-                // "aide de la terre 2": Land's Aid, else the help.
+                // "aide de la terre 2": Land's Aid; "aide 2" / "help 2": the Help action against enemy 2; else the help.
                 if (command == "aide" && rest.Any(w => RulesText.Normalize(w) == "terre"))
                 {
                     fight.LandsAid(rest.Select(w => int.TryParse(w, out _) ? Target(fight, w).Id : null).FirstOrDefault(id => id is not null));
                     return true;
                 }
+                if (command is "aide" or "help" && rest.Length > 0)
+                {
+                    fight.Help(Target(fight, rest[^1]).Id);
+                    return true;
+                }
                 return false;
+            case "soutien" or "soutenir":
+                fight.Help(Target(fight, rest.ElementAtOrDefault(0)).Id);
+                return true;
+            case "lutte" or "agripper" or "empoigner" or "grapple" or "grab":
+                fight.Grapple(Target(fight, rest.ElementAtOrDefault(0)).Id);
+                return true;
+            case "bousculade" or "bousculer" or "shove":
+            {
+                // "bousculade 2" (À terre by default), "bousculade 2 repousser" / "shove 2 push": pushed out of reach.
+                var push = rest.Any(w => RulesText.Normalize(w) is "repousser" or "pousser" or "repousse" or "push" or "away");
+                var who = rest.FirstOrDefault(w => int.TryParse(w, out _)) ?? rest.FirstOrDefault(w => RulesText.Normalize(w) is not ("repousser" or "pousser" or "repousse" or "push" or "away" or "aterre" or "terre" or "a" or "prone"));
+                fight.Shove(Target(fight, who).Id, prone: !push);
+                return true;
+            }
+            case "lacher" or "liberer" or "release":
+                fight.Release();
+                return true;
+            case "cacher" or "secacher" or "furtivite" or "hide":
+                // "cacher", "se cacher", "hide bonus" (Cunning Action).
+                fight.Hide(bonus);
+                return true;
+            case "se" when rest.Length > 0 && RulesText.Normalize(rest[0]) == "cacher":
+                fight.Hide(bonus);
+                return true;
+            case "influence" or "influencer" or "reddition" or "intimider" or "persuader":
+            {
+                // "influence 2 [intimidation|persuasion|tromperie|représentation|dressage]": the enemy must give up the fight.
+                var who = rest.FirstOrDefault(w => int.TryParse(w, out _)) ?? (rest.Length > 0 && !TryInfluenceSkill(rest[^1], out _) ? rest[0] : null);
+                Abilities.Skill? skill = rest.Select(w => TryInfluenceSkill(w, out var s) ? s : (Abilities.Skill?)null).FirstOrDefault(s => s is not null);
+                if (skill is null && command is "intimider")
+                    skill = Abilities.Skill.Intimidation;
+                if (skill is null && command is "persuader")
+                    skill = Abilities.Skill.Persuasion;
+                fight.Influence(Target(fight, who).Id, skill);
+                return true;
+            }
+            case "assommer" or "knockout" or "knock" or "nonletal" or "nonlethal":
+            {
+                // "assommer" (on), "assommer non" / "knock out off" (off).
+                bool off = rest.Any(w => RulesText.Normalize(w) is "non" or "off" or "tuer" or "kill" or "fin" or "stop");
+                fight.KnockOut(!off);
+                return true;
+            }
             default:
                 throw new LocalizedException($"Commande de combat inconnue : « {words[0]} » (aide pour la liste).", $"Unknown combat command: \"{words[0]}\" (help for the list).");
         }
@@ -303,6 +351,9 @@ public static class FightCommands
             flags.Add(readied.Spell.Name[l] + l.Pick(" prêt", " readied"));
         if (fight.LayOnHandsPool > 0) flags.Add(l.Pick($"Imposition des mains {fight.LayOnHandsPool} PV", $"Lay On Hands {fight.LayOnHandsPool} HP"));
         if (pc.CunningStrike is { } strike) flags.Add(Fight.CunningStrikeEffects.First(e => e.Id == strike).Name[l] + l.Pick(" prévu", " planned"));
+        if (pc.HideDc > 0) flags.Add(l.Pick($"caché (DD {pc.HideDc})", $"hidden (DC {pc.HideDc})"));
+        if (pc.NonLethal) flags.Add(l.Pick("frappe pour assommer", "knocking out"));
+        if (fight.GrappledByOf(pc) is { } held) flags.Add(l.Pick($"agrippe {held.Name[l]}", $"grappling {held.Name[l]}"));
         if (!pc.BonusActionUsed) flags.Add(l.Pick("Action Bonus", "Bonus Action"));
         if (!pc.ReactionUsed) flags.Add(l.Pick("Réaction", "Reaction"));
         var conditions = pc.Conditions.Active.Select(c => RulesText.Name(c)[l]).ToList();
@@ -322,11 +373,13 @@ public static class FightCommands
         };
         if (fight.LightingText is { } lighting)
             lines.Insert(1, lighting[l]);
+        if (fight.Cover != FightCover.None)
+            lines.Insert(1, l.Pick("Abris : ", "Cover: ") + Fight.CoverName(fight.Cover)[l] + l.Pick(" hors du contact", " out of melee"));
         int i = 1;
         foreach (var enemy in fight.Enemies)
         {
             var state = enemy.Dead
-                ? l.Pick("mort", "dead")
+                ? Fight.OutOfFightName(enemy)[l]
                 : $"{enemy.HitPoints}/{enemy.MaxHitPoints} {l.Pick("PV", "HP")}, {l.Pick("CA", "AC")} {enemy.ArmorClass}, {enemy.Range.Name()[l]}"
                   + string.Concat(enemy.Conditions.Active.Select(c => ", " + RulesText.Name(c)[l]));
             lines.Add($"  {i++}. {enemy.DisplayName[l]} — {state}");
@@ -384,6 +437,12 @@ public static class FightCommands
           innée : Sorcellerie innée ; convertir N / emplacement N : Réserve arcanique ; souffle : Souffle du dragon
           sort <nom> … accéléré|renforcé|intensifié|chercheur|ample|jumeau|étendu|transmuté|subtil|prévenant : Métamagie
           sort châtiment divin [niveau N] : prépare le châtiment, lancé au prochain coup au corps à corps qui touche
+          lutte <adversaire> : à la place d’une attaque, JS de Force ou Dextérité ou Agrippé (main libre) ; lâcher
+          bousculade <adversaire> [repousser] : à la place d’une attaque, À terre (ou repoussé hors d’allonge)
+          soutien <adversaire> (aide <adversaire>) : action, Avantage à la prochaine attaque d’un allié contre lui
+          cacher [bonus] : action Furtivité (Discrétion DD 15), hors de vue : Ténèbres ou Abri supérieur sans adversaire au contact
+          influence <adversaire> [intimidation|persuasion|tromperie|représentation|dressage] : action, l’adversaire se rend
+          assommer [non] : vos attaques au corps à corps assomment au lieu de tuer (gratuit)
           fin (f) : fin du tour ; auto : jouer ce tour automatiquement
         """,
         """
@@ -416,8 +475,29 @@ public static class FightCommands
           innate: Innate Sorcery; convert N / slot N: Font of Magic; breath: Dragon’s Breath
           cast <name> … quickened|empowered|heightened|seeking|distant|twinned|extended|transmuted|subtle|careful: Metamagic
           cast divine smite [level N]: readies the smite, cast on the next melee hit
+          grapple <enemy>: in place of one attack, Strength or Dexterity save or Grappled (free hand); release
+          shove <enemy> [push]: in place of one attack, Prone (or pushed out of reach)
+          help <enemy>: action, an ally’s next attack against it has Advantage
+          hide [bonus]: Hide action (DC 15 Stealth), out of sight: Darkness or Three-Quarters Cover with no enemy in melee
+          influence <enemy> [intimidation|persuasion|deception|performance|animal handling]: action, the enemy surrenders
+          knock out [off]: your melee attacks knock out instead of killing (free)
           end (f): end the turn; auto: play this turn automatically
         """);
+
+    /// <summary>A skill an Influence check may use, named in either language ("intimidation", "tromperie", "animal handling"…).</summary>
+    private static bool TryInfluenceSkill(string word, out Abilities.Skill skill)
+    {
+        skill = default;
+        var key = RulesText.Normalize(word);
+        foreach (var candidate in Fight.InfluenceSkills)
+            if (RulesText.Normalize(RulesText.Name(candidate).French) == key || RulesText.Normalize(RulesText.Name(candidate).English) == key
+                || (candidate == Abilities.Skill.AnimalHandling && key is "dressage" or "animal" or "animals"))
+            {
+                skill = candidate;
+                return true;
+            }
+        return false;
+    }
 
     /// <summary>"acide 2" → ("acide", "2"): the item's words, then the enemy's number if the last word is one.</summary>
     private static (string Item, string? Enemy) ItemAndEnemy(string[] rest) =>

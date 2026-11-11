@@ -175,6 +175,12 @@ public static class Rests
             ActiveSpellSlots = new Dictionary<string, int>(),
             MemorizeSpellReady = false,
         };
+        // Resourceful: Heroic Inspiration whenever the Long Rest is finished.
+        if (stats.ResourcefulSource is { } resourceful && !sheet.HeroicInspiration)
+        {
+            sheet = sheet with { HeroicInspiration = true };
+            lines.Add(LocalizedText.Create(l => l.Pick($"{resourceful[l]} : Inspiration héroïque.", $"{resourceful[l]}: Heroic Inspiration.")));
+        }
         sheet = EndLastingConditions(sheet, RestKind.Long, lines);
         return new RestResult(sheet, lines);
     }

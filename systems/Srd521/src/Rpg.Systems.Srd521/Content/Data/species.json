@@ -3,7 +3,8 @@
     "id": "human", "name": { "en": "Human", "fr": "Humain" }, "sizes": ["medium", "small"], "speed": 30,
     "traits": [
       { "id": "resourceful", "name": { "en": "Resourceful", "fr": "Ingénieux" },
-        "description": { "en": "You gain Heroic Inspiration whenever you finish a Long Rest.", "fr": "Vous recevez l’Inspiration héroïque chaque fois que vous terminez un Repos long." } },
+        "description": { "en": "You gain Heroic Inspiration whenever you finish a Long Rest.", "fr": "Vous recevez l’Inspiration héroïque chaque fois que vous terminez un Repos long." },
+        "grants": [ { "kind": "resourceful" } ] },
       { "id": "skillful", "name": { "en": "Skillful", "fr": "Compétent" },
         "description": { "en": "You gain proficiency in one skill of your choice.", "fr": "Vous recevez la maîtrise d’une compétence de votre choix." },
         "grants": [ { "kind": "skillChoice", "choiceId": "species.human.skillful", "count": 1, "from": [],

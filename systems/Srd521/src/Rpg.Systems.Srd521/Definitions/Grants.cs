@@ -39,6 +39,8 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(SecondWindGrant), "secondWind")]
 [JsonDerivedType(typeof(InitiativeProficiencyGrant), "initiativeProficiency")]
 [JsonDerivedType(typeof(SavageAttackerGrant), "savageAttacker")]
+[JsonDerivedType(typeof(GrapplerGrant), "grappler")]
+[JsonDerivedType(typeof(ResourcefulGrant), "resourceful")]
 [JsonDerivedType(typeof(SpellcastingGrant), "spellcasting")]
 [JsonDerivedType(typeof(SpellChoiceGrant), "spellChoice")]
 [JsonDerivedType(typeof(SpellcastingAbilityChoiceGrant), "spellcastingAbilityChoice")]
@@ -155,6 +157,15 @@ public sealed record InitiativeProficiencyGrant : Grant;
 
 /// <summary>Savage Attacker: once per turn, on a weapon hit, roll the weapon's damage dice twice and use either roll (the engine keeps the higher).</summary>
 public sealed record SavageAttackerGrant : Grant;
+
+/// <summary>
+/// Grappler: Punch and Grab (an Unarmed Strike that hits with the Attack action also grapples, once per turn), Advantage on
+/// attack rolls against a creature it grapples, Fast Wrestler (dragging it costs no extra movement).
+/// </summary>
+public sealed record GrapplerGrant : Grant;
+
+/// <summary>Human Resourceful: Heroic Inspiration whenever the character finishes a Long Rest.</summary>
+public sealed record ResourcefulGrant : Grant;
 
 /// <summary>
 /// Fighter Second Wind: Bonus Action, regain 1d10 + Fighter level HP; <see cref="Uses"/> per Long Rest,

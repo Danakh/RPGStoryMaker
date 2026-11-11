@@ -419,6 +419,12 @@ public static class CharacterEvaluator
                 case SavageAttackerGrant:
                     stats.SavageAttackerSource ??= source;
                     break;
+                case GrapplerGrant:
+                    stats.GrapplerSource ??= source;
+                    break;
+                case ResourcefulGrant:
+                    stats.ResourcefulSource ??= source;
+                    break;
                 case SneakAttackGrant:
                     stats.SneakAttack = new FeatureDice((sheet.Level + 1) / 2, source);
                     break;

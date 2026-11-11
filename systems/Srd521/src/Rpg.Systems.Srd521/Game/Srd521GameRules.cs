@@ -150,6 +150,7 @@ public sealed class Srd521GameRules : IGameRules
     public const string Hazard = "hazard";
     public const string EndCondition = "end_condition";
     public const string Heal = "heal";
+    public const string HeroicInspiration = "heroic_inspiration";
 
     private static readonly Lazy<Srd521GameRules> LazyInstance = new(() => new(Srd521System.Instance.Catalog));
 
@@ -192,6 +193,9 @@ public sealed class Srd521GameRules : IGameRules
         Règles (SRD 5.2.1) :
         - Test de caractéristique : d20 + modificateur contre un Degré de difficulté (DD). Degrés de difficulté courants : Très facile 5, Facile 10, Modérée 15, Difficile 20, Très difficile 25, Presque impossible 30.
         - Choisis la compétence qui correspond le mieux à l'action : mentir ou bluffer → Tromperie ; convaincre sincèrement → Persuasion ; menacer → Intimidation ; deviner une intention → Intuition ; fouiller, déduire → Investigation ; repérer → Perception ; se cacher → Discrétion. Une caractéristique seule seulement si aucune compétence ne convient.
+        - Outils : quand l'action demande un outil, le test porte sur l'outil (« test » = son nom) avec sa caractéristique : crocheter une serrure ou désamorcer un piège → Outils de voleur (DD 15) ; identifier une plante → Matériel d'herboriste (DD 10) ; se maquiller ou se grimer → Accessoires de déguisement (DD 10) ; imiter une écriture → Matériel de contrefaçon (DD 15), un sceau de cire (DD 20) ; tracer un cap → Instruments de navigateur (DD 10) ; repérer un objet empoisonné → Matériel d'empoisonneur (DD 10) ; jouer un air → l'instrument (DD 10). Le personnage doit avoir l'outil sur lui (sinon le moteur refuse : propose une autre approche).
+        - Soutien : un compagnon qui aide le personnage dans un test (ou l'inverse) lui donne l'Avantage (mode « avantage »).
+        - Inspiration héroïque (heroic_inspiration) : accorde-la quand le joueur fait quelque chose de particulièrement héroïque, fidèle à son personnage ou amusant ; le moteur la dépense pour relancer son prochain test ou jet de sauvegarde raté.
         - Jet de sauvegarde (request_save) : pour résister à un piège, un poison, un sort ou un autre danger.
         - Avantage quand les circonstances aident nettement le personnage, Désavantage quand elles le gênent ; sinon « normal ».
         - L'attitude d'un PNJ est Amicale, Indifférente ou Hostile ; un test de Charisme (Persuasion, Intimidation, Tromperie…) peut la faire évoluer.
@@ -209,6 +213,9 @@ public sealed class Srd521GameRules : IGameRules
         Rules (SRD 5.2.1):
         - Ability check: d20 + modifier against a Difficulty Class (DC). Typical Difficulty Classes: Very easy 5, Easy 10, Medium 15, Hard 20, Very hard 25, Nearly impossible 30.
         - Pick the skill that best fits the action: lying or bluffing → Deception; sincerely convincing → Persuasion; threatening → Intimidation; reading intentions → Insight; searching, deducing → Investigation; noticing → Perception; hiding → Stealth. An ability alone only when no skill fits.
+        - Tools: when the action needs a tool, the check is made with the tool ("test" = its name) and its ability: picking a lock or disarming a trap → Thieves’ Tools (DC 15); identifying a plant → Herbalism Kit (DC 10); applying makeup or a disguise → Disguise Kit (DC 10); mimicking handwriting → Forgery Kit (DC 15), a wax seal (DC 20); plotting a course → Navigator’s Tools (DC 10); detecting a poisoned object → Poisoner’s Kit (DC 10); playing a tune → the instrument (DC 10). The character must carry the tool (otherwise the engine refuses: suggest another approach).
+        - Help: a companion helping the character with a check (or the other way round) gives them Advantage ("advantage" mode).
+        - Heroic Inspiration (heroic_inspiration): grant it when the player does something particularly heroic, in character or entertaining; the engine spends it to reroll their next failed check or saving throw.
         - Saving throw (request_save): to resist a trap, poison, spell or other danger.
         - Advantage when circumstances clearly help the character, Disadvantage when they hinder; otherwise "normal".
         - An NPC's attitude is Friendly, Indifferent or Hostile; a Charisma check (Persuasion, Intimidation, Deception…) can change it.
@@ -233,11 +240,15 @@ public sealed class Srd521GameRules : IGameRules
             - Combat : quand un affrontement éclate, utilise start_combat (une action par type d'adversaire) et arrête là ta narration. Le moteur joue tout le combat (initiative, attaques, dégâts, mort) : n'en décris pas l'issue, tu recevras un compte rendu à raconter.
             - Adversaires disponibles : {monsters}. Si la créature exacte n'existe pas, prends la plus proche.
             - Équilibre pour un personnage seul : budget de 50 (facile) à 100 PX (difficile) de monstres au niveau 1, 100 à 200 au niveau 2, 150 à 400 au niveau 3. Le combat n'est pas la seule issue : la fuite, la ruse ou la négociation restent possibles avant.
+            - Abri (paramètre cover) : « abri partiel » quand le lieu offre de quoi s'abriter à moitié (caisses, murets, arbres), « abri supérieur » pour des meurtrières, des créneaux ou d'épais rochers ; sinon « aucun abri ». Il protège des attaques à distance qui ne viennent pas du contact, et permet de se cacher.
+            - Le compte rendu peut dire qu'un adversaire a été assommé ou s'est rendu : il est vivant (prisonnier, à interroger) ; raconte-le ainsi.
             """,
             $"""
             - Combat: when a fight breaks out, use start_combat (one action per kind of enemy) and stop your narration there. The engine plays the whole fight (initiative, attacks, damage, death): do not describe its outcome, you will receive a report to narrate.
             - Available enemies: {monsters}. If the exact creature does not exist, pick the closest one.
             - Balance for a lone character: a budget of 50 (easy) to 100 XP (hard) of monsters at level 1, 100 to 200 at level 2, 150 to 400 at level 3. Fighting is not the only way: fleeing, cunning or negotiation remain possible beforehand.
+            - Cover (cover parameter): "half cover" when the place offers something to hide half behind (crates, low walls, trees), "three-quarters cover" for arrow slits, battlements or thick rocks; otherwise "no cover". It protects from ranged attacks that don't come from melee, and lets one hide.
+            - The report may say an enemy was knocked out or surrendered: it is alive (a prisoner, to be questioned); narrate it so.
             """);
     }
 
@@ -246,6 +257,14 @@ public sealed class Srd521GameRules : IGameRules
         (CombatRange.Melee, new("au contact", "melee")),
         (CombatRange.Near, new("proche", "near")),
         (CombatRange.Far, new("loin", "far")),
+    ];
+
+    /// <summary>Values of start_combat's "cover": the cover the place offers to creatures out of melee.</summary>
+    internal static IReadOnlyList<(FightCover Cover, LocalizedText Label)> Covers { get; } =
+    [
+        (FightCover.None, new("aucun abri", "no cover")),
+        (FightCover.Half, new("abri partiel", "half cover")),
+        (FightCover.ThreeQuarters, new("abri supérieur", "three-quarters cover")),
     ];
 
     /// <summary>Values of start_combat's "surprise": who is caught unawares (Disadvantage on Initiative).</summary>
@@ -337,6 +356,9 @@ public sealed class Srd521GameRules : IGameRules
     internal static LocalizedText AbilityAloneLabel(Ability ability) =>
         LocalizedText.Create(l => RulesText.Name(ability)[l] + l.Pick(" (sans compétence)", " (no skill)"));
 
+    /// <summary>The tools of the catalog a check can be made with (« test » of request_check), by name.</summary>
+    internal IReadOnlyList<ToolDefinition> Tools => [.. Catalog.Items.Values.OfType<ToolDefinition>().Where(t => t.Ability is not null).OrderBy(t => t.Id, StringComparer.Ordinal)];
+
     internal static IReadOnlyList<(string Unit, Func<long, Money> Create, LocalizedText Label)> Currencies { get; } =
     [
         ("gp", Money.Gp, new("po", "GP")),
@@ -346,7 +368,8 @@ public sealed class Srd521GameRules : IGameRules
 
     public IReadOnlyList<GmActionDefinition> Actions(Language l)
     {
-        var tests = Skills.All.Select(s => RulesText.Name(s)[l]).Concat(AbilityScores.All.Select(a => AbilityAloneLabel(a)[l]));
+        var tests = Skills.All.Select(s => RulesText.Name(s)[l]).Concat(AbilityScores.All.Select(a => AbilityAloneLabel(a)[l]))
+            .Concat(Tools.Select(t => t.Name[l]));
         var abilities = AbilityScores.All.Select(a => RulesText.Name(a)[l]);
         var conditions = Enum.GetValues<Condition>().Select(c => RulesText.Name(c)[l]).Prepend(NoCondition[l]);
         var modes = GmSchema.Enum(Modes.Select(m => m.Label[l]));
@@ -358,7 +381,7 @@ public sealed class Srd521GameRules : IGameRules
             new(RequestCheck, new("Demande un test de caractéristique au personnage (le moteur lance le dé). Jamais pour une attaque : utilise start_combat.",
                 "Asks the character for an ability check (the engine rolls). Never for an attack: use start_combat."),
             [
-                new("test", GmSchema.Enum(tests), new("compétence, ou caractéristique seule", "skill, or ability alone")),
+                new("test", GmSchema.Enum(tests), new("compétence, caractéristique seule, ou outil utilisé (le personnage doit l'avoir)", "skill, ability alone, or tool used (the character must have it)")),
                 new("dc", GmSchema.Integer(5, 30), new("Degré de difficulté", "Difficulty Class")),
                 new("mode", modes, new("avantage, désavantage ou normal", "advantage, disadvantage or normal")),
                 reason,
@@ -405,6 +428,9 @@ public sealed class Srd521GameRules : IGameRules
                 new("surprise", GmSchema.Enum(Surprises.Select(s => s.Label[l])), new(
                     "qui est pris au dépourvu quand le combat s'engage (embuscade, attaque d'un ennemi qui ne se doute de rien) : Désavantage à son jet d'Initiative ; sinon « aucune »",
                     "who is caught unawares when the fight starts (ambush, attacking an unaware enemy): Disadvantage on their Initiative roll; otherwise \"none\"")),
+                new("cover", GmSchema.Enum(Covers.Select(c => c.Label[l])), new(
+                    "ce que le lieu offre pour s'abriter des tirs (caisses, murets, arbres : partiel ; meurtrières, créneaux : supérieur) ; sinon « aucun abri »",
+                    "what the place offers to take cover from shots (crates, low walls, trees: half; arrow slits, battlements: three-quarters); otherwise \"no cover\"")),
             ]),
             new(CastSpell, new("Le personnage lance un sort hors combat ; le moteur vérifie qu'il le connaît, dépense l'emplacement et applique l'effet.",
                 "The character casts a spell outside a fight; the engine checks the character knows it, spends the slot and applies the effect."),
@@ -461,6 +487,11 @@ public sealed class Srd521GameRules : IGameRules
                 new("hit_points", GmSchema.String(), new($"dés de points de vie rendus (« 2d8+3 », comme le sort lancé par le PNJ) ou « {HealAll[0][l]} »",
                     $"dice of Hit Points regained (\"2d8+3\", like the spell the NPC casts) or \"{HealAll[0][l]}\"")),
                 new("reason", GmSchema.String(), new("qui soigne", "who heals")),
+            ], CompanionsMayAct: true),
+            new(HeroicInspiration, new("Accorde l'Inspiration héroïque au personnage pour un geste particulièrement héroïque, fidèle à son personnage ou amusant (une à la fois ; le moteur la dépense pour relancer un test ou un jet de sauvegarde raté).",
+                "Grants the character Heroic Inspiration for something particularly heroic, in character or entertaining (one at a time; the engine spends it to reroll a failed check or saving throw)."),
+            [
+                new("reason", GmSchema.String(), new("le geste récompensé", "the deed rewarded")),
             ], CompanionsMayAct: true),
             new(Rest, new("Le personnage termine un repos au calme ; le moteur applique la récupération (PV, dés de vie, aptitudes).",
                 "The character finishes a rest in peace; the engine applies the recovery (HP, Hit Point Dice, features)."),

@@ -67,7 +67,17 @@ public sealed class Combatant
     /// <summary>For enemies: distance band to the player character. Unused for the player character.</summary>
     public CombatRange Range { get; internal set; } = CombatRange.Near;
 
+    /// <summary>
+    /// Out of the fight: dead — or, for an enemy, alive but beaten (<see cref="KnockedOut"/>, <see cref="Surrendered"/>);
+    /// <see cref="Killed"/> tells them apart.
+    /// </summary>
     public bool Dead { get; internal set; }
+    /// <summary>An enemy knocked out by a melee attack instead of killed (1 Hit Point, Unconscious): out of the fight, alive.</summary>
+    public bool KnockedOut { get; internal set; }
+    /// <summary>An enemy that gave up the fight after an Influence action (surrendered, or fled for a beast): out of the fight, alive.</summary>
+    public bool Surrendered { get; internal set; }
+    /// <summary>Dead for good (not knocked out nor surrendered).</summary>
+    public bool Killed => Dead && !KnockedOut && !Surrendered;
     /// <summary>At 0 HP but no longer making death saving throws.</summary>
     public bool Stable { get; internal set; }
     public int DeathSaveSuccesses { get; internal set; }
@@ -190,6 +200,22 @@ public sealed class Combatant
     internal bool LightExtraAttackUsed { get; set; }
     /// <summary>Light weapon used with the Attack action this turn (enables the Light property's extra attack).</summary>
     internal string? LightAttackItemId { get; set; }
+
+    // Maneuvers (Unarmed Strike options, Help, Hide, Influence, Knocking Out).
+    /// <summary>Id of the party character grappling this enemy (it has the Grappled condition), or null.</summary>
+    public string? GrappledBy { get; internal set; }
+    /// <summary>Escape DC of the grapple (8 + the grappler's Strength modifier + Proficiency Bonus).</summary>
+    internal int GrappleDc { get; set; }
+    /// <summary>Grappler's Punch and Grab: turn counter when it was last used (once per turn).</summary>
+    internal int PunchAndGrabTurn { get; set; } = -1;
+    /// <summary>Id of the party character whose Help action gives Advantage to the next attack of an ally against this enemy, or null.</summary>
+    public string? HelpedBy { get; internal set; }
+    /// <summary>A party character hidden by the Hide action: its Dexterity (Stealth) total, the DC to find it; 0 when not hidden.</summary>
+    public int HideDc { get; internal set; }
+    /// <summary>A party character knocking enemies out instead of killing them with its melee attacks.</summary>
+    public bool NonLethal { get; internal set; }
+    /// <summary>An enemy already urged to give up by an Influence action that failed (not again in this fight).</summary>
+    internal bool InfluenceTried { get; set; }
 
     // Weapon mastery effects.
     internal string? VexTargetId { get; set; }

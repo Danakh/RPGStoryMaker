@@ -22,6 +22,8 @@ public sealed record FightState
     public required IReadOnlyList<CombatLogEntry> Log { get; init; }
     /// <summary>The light where the fight happens, before the character's own lights (older saves: bright).</summary>
     public Rpg.Game.World.LightLevel Light { get; init; }
+    /// <summary>The cover the place offers to creatures out of melee (older saves: none).</summary>
+    public FightCover Cover { get; init; }
 }
 
 public sealed record CombatantState
@@ -44,6 +46,15 @@ public sealed record CombatantState
     public int ExhaustionLevel { get; init; }
     public CombatRange Range { get; init; }
     public bool Dead { get; init; }
+    public bool KnockedOut { get; init; }
+    public bool Surrendered { get; init; }
+    public string? GrappledBy { get; init; }
+    public int GrappleDc { get; init; }
+    public int PunchAndGrabTurn { get; init; } = -1;
+    public string? HelpedBy { get; init; }
+    public int HideDc { get; init; }
+    public bool NonLethal { get; init; }
+    public bool InfluenceTried { get; init; }
     public bool Stable { get; init; }
     public int DeathSaveSuccesses { get; init; }
     public int DeathSaveFailures { get; init; }
@@ -135,6 +146,8 @@ public sealed record CombatantState
         InnateSorcery = c.InnateSorcery, WildShapeForm = c.WildShapeForm, ExtendedConcentration = c.ExtendedConcentration, Fleeing = c.Fleeing,
         SurgeUsed = c.SurgeUsed, CleaveUsed = c.CleaveUsed, NickUsed = c.NickUsed, FreeInteractionUsed = c.FreeInteractionUsed, AttackManipulations = c.AttackManipulations, LightExtraAttackUsed = c.LightExtraAttackUsed, LightAttackItemId = c.LightAttackItemId,
         VexTargetId = c.VexTargetId, VexTurns = c.VexTurns, SappedBy = c.SappedBy, SlowedBy = c.SlowedBy,
+        KnockedOut = c.KnockedOut, Surrendered = c.Surrendered, GrappledBy = c.GrappledBy, GrappleDc = c.GrappleDc, PunchAndGrabTurn = c.PunchAndGrabTurn,
+        HelpedBy = c.HelpedBy, HideDc = c.HideDc, NonLethal = c.NonLethal, InfluenceTried = c.InfluenceTried,
     };
 
     internal Combatant ToCombatant(Definitions.MonsterDefinition? monster) => new(Id, Name, Side, monster)
@@ -158,5 +171,7 @@ public sealed record CombatantState
         InnateSorcery = InnateSorcery, WildShapeForm = WildShapeForm, ExtendedConcentration = ExtendedConcentration, Fleeing = Fleeing,
         SurgeUsed = SurgeUsed, CleaveUsed = CleaveUsed, NickUsed = NickUsed, FreeInteractionUsed = FreeInteractionUsed, AttackManipulations = AttackManipulations, LightExtraAttackUsed = LightExtraAttackUsed, LightAttackItemId = LightAttackItemId,
         VexTargetId = VexTargetId, VexTurns = VexTurns, SappedBy = SappedBy, SlowedBy = SlowedBy,
+        KnockedOut = KnockedOut, Surrendered = Surrendered, GrappledBy = GrappledBy, GrappleDc = GrappleDc, PunchAndGrabTurn = PunchAndGrabTurn,
+        HelpedBy = HelpedBy, HideDc = HideDc, NonLethal = NonLethal, InfluenceTried = InfluenceTried,
     };
 }

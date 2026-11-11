@@ -260,6 +260,8 @@ public sealed partial class Fight
         // Invisibility ends right after the character casts another spell.
         if (spell.Effect is not SpellSpecialEffect { Id: "invisibility" })
             EndInvisibility();
+        if (spell.Components.Contains('V'))
+            EndHiding(pc, new("sort à composante verbale", "spell with a Verbal component"));
         RefreshPlayerArmorClass();
         CheckOutcome();
     }
