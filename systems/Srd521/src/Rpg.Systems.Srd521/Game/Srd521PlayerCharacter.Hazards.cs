@@ -12,22 +12,28 @@ using static Rpg.Systems.Srd521.Game.Srd521GameRules;
 namespace Rpg.Systems.Srd521.Game;
 
 /// <summary>
-/// Dangers outside fights (SRD "Hazards" and traps): the GM's hazard action — damage dice of a type, an optional saving throw
-/// (half damage or no effect on a success), a condition or a level of Exhaustion on a failure — and end_condition.
+/// Dangers outside fights (SRD "Hazards", traps and poisons): the GM's hazard action — damage dice of a type, an optional
+/// saving throw (half damage or no effect on a success), a condition or a level of Exhaustion on a failure, on one character
+/// or the whole party —, end_condition and heal (an NPC's care).
 /// </summary>
 /// <remarks>
 /// Simplifications: a character dropped to 0 Hit Points outside a fight is stabilized by a conscious companion, else rolls
 /// their Death Saving Throws at once; once Stable, they wake up with 1 HP (1d4 hours later, told to the GM). A hazard
-/// without damage (extreme cold or heat) is automatically resisted by a character with Resistance to its damage type.
+/// without damage (extreme cold or heat) is automatically resisted by a character with Resistance to its damage type, and
+/// extreme heat (Fire, no damage, Exhaustion) is saved with Disadvantage in Medium or Heavy armor. A hazard on the whole
+/// party rolls its damage once; each member saves on their own.
 /// </remarks>
 public sealed partial class Srd521PlayerCharacter
 {
-    /// <summary>Most dice a hazard may roll (a fall: 20d6 at most).</summary>
+    /// <summary>Most dice a hazard or an NPC's healing may roll (a fall: 20d6 at most).</summary>
     internal const int MaxHazardDice = 20;
 
     /// <summary>The parsed parameters of a hazard action.</summary>
     private sealed record HazardSpec(DiceExpression? Damage, DamageType Type, Ability? Save, int Dc, bool HalfOnSuccess,
-        Condition? Condition, bool Exhaustion, RestKind EndsWith, string? Reason);
+        Condition? Condition, bool Exhaustion, bool Suffocation, ConditionEnd EndsWith, bool WholeParty, string? Reason);
+
+    /// <summary>Damage dice rolled once for everyone a hazard hits.</summary>
+    private sealed record RolledDamage(int Amount, string Dice);
 
     private LocalizedText? ValidateHazard(GmAction action, out HazardSpec? spec)
     {
@@ -37,22 +43,17 @@ public sealed partial class Srd521PlayerCharacter
         return ParseHazard(action, out spec);
     }
 
-    /// <summary>A hazard written in an adventure (planned roll), checked without a character.</summary>
+    /// <summary>A hazard written in an adventure (planned roll, consequence of a failed check), checked without a character.</summary>
     internal static LocalizedText? ValidateHazardParameters(GmAction action) => ParseHazard(action, out _);
+
+    /// <summary>"Danger : 2d10 contondants, jet de sauvegarde de Dextérité DD 13 (réussite : moitié des dégâts)" for a hazard written in the content.</summary>
+    internal static LocalizedText? DescribeHazard(GmAction action) => ParseHazard(action, out var spec) is null ? HazardLabel(spec!, withReason: false) : null;
 
     private static LocalizedText? ParseHazard(GmAction action, out HazardSpec? spec)
     {
         spec = null;
-        DiceExpression? damage = null;
-        var damageText = action.GetString("damage");
-        if (!IsNone(damageText))
-        {
-            if (!DiceExpression.TryParse(damageText, out damage) || damage.Terms.OfType<DiceTerm>().Sum(t => t.Count) is var count && (count == 0 || count > MaxHazardDice)
-                || damage.Terms.OfType<DiceTerm>().Any(t => t.Keep is not null))
-                return LocalizedText.Create(l => l.Pick(
-                    $"Valeur invalide pour « damage » : « {damageText} » (des dés comme « 2d10 », {MaxHazardDice} dés au plus, ou « aucun »).",
-                    $"Invalid value for \"damage\": \"{damageText}\" (dice such as \"2d10\", {MaxHazardDice} dice at most, or \"none\")."));
-        }
+        if (ParseDice(action.GetString("damage"), "damage", out var damage) is { } diceError)
+            return diceError;
         if (!RulesText.TryParseDamageType(action.GetString("damage_type"), out var type))
             return Invalid("damage_type", action.GetString("damage_type"));
         Ability? save = null;
@@ -68,28 +69,58 @@ public sealed partial class Srd521PlayerCharacter
         bool half = true;
         if (action.GetString("on_success") is { } onSuccess)
         {
-            if (SaveOutcomes.FirstOrDefault(o => SameName(onSuccess, o.Label.French) || SameName(onSuccess, o.Label.English)).Label is null)
+            if (Find(SaveOutcomes, onSuccess, o => o.Label) is not { } outcome)
                 return Invalid("on_success", onSuccess);
-            half = SaveOutcomes.First(o => SameName(onSuccess, o.Label.French) || SameName(onSuccess, o.Label.English)).Half;
+            half = outcome.Half;
         }
         Condition? condition = null;
-        bool exhaustion = false;
+        bool exhaustion = false, suffocation = false;
         var conditionText = action.GetString("condition");
-        if (conditionText is not null && (SameName(conditionText, RulesText.Exhaustion.French) || SameName(conditionText, RulesText.Exhaustion.English)))
+        if (conditionText is not null && (SameName(conditionText, SuffocationLabel.French) || SameName(conditionText, SuffocationLabel.English)))
+            exhaustion = suffocation = true;
+        else if (conditionText is not null && (SameName(conditionText, RulesText.Exhaustion.French) || SameName(conditionText, RulesText.Exhaustion.English)))
             exhaustion = true;
         else if (!TryParseAgainst(conditionText, out condition) || condition is { } parsed && !HazardConditions.Contains(parsed))
             return Invalid("condition", conditionText);
-        var ends = RestKind.Long;
+        var ends = ConditionEnd.Long;
         if (action.GetString("until") is { } until)
         {
-            if (ConditionEnds.FirstOrDefault(e => SameName(until, e.Label.French) || SameName(until, e.Label.English)).Label is not { } label)
+            if (Find(ConditionEnds, until, e => e.Label) is not { } end)
                 return Invalid("until", until);
-            ends = ConditionEnds.First(e => e.Label == label).Kind;
+            ends = end.End;
+        }
+        bool wholeParty = false;
+        if (action.GetString("targets") is { } targets)
+        {
+            if (Find(HazardTargets, targets, t => t.Label) is not { } target)
+                return Invalid("targets", targets);
+            wholeParty = target.WholeParty;
         }
         if (damage is null && condition is null && !exhaustion)
             return new("Un danger inflige des dégâts (« damage »), un état ou de l'Épuisement (« condition ») ; sinon, raconte-le sans action.",
                 "A hazard deals damage (\"damage\"), a condition or Exhaustion (\"condition\"); otherwise, narrate it without an action.");
-        spec = new(damage, type, save, dc, half, condition, exhaustion, ends, action.GetText("reason"));
+        spec = new(damage, type, save, dc, half, condition, exhaustion, suffocation, ends, wholeParty, action.GetText("reason"));
+        return null;
+    }
+
+    /// <summary>The entry of <paramref name="values"/> whose label (either language) is <paramref name="text"/>, or null.</summary>
+    private static T? Find<T>(IReadOnlyList<T> values, string text, Func<T, LocalizedText> label) where T : struct =>
+        values.Where(v => SameName(text, label(v).French) || SameName(text, label(v).English)).Select(v => (T?)v).FirstOrDefault();
+
+    /// <summary>Damage or healing dice: "2d10", at most <see cref="MaxHazardDice"/> dice, no keep rules; "aucun" = none.</summary>
+    private static LocalizedText? ParseDice(string? text, string parameter, out DiceExpression? dice)
+    {
+        dice = null;
+        if (IsNone(text))
+            return null;
+        if (!DiceExpression.TryParse(text, out dice) || dice.Terms.OfType<DiceTerm>().Sum(t => t.Count) is var count && (count == 0 || count > MaxHazardDice)
+            || dice.Terms.OfType<DiceTerm>().Any(t => t.Keep is not null))
+        {
+            dice = null;
+            return LocalizedText.Create(l => l.Pick(
+                $"Valeur invalide pour « {parameter} » : « {text} » (des dés comme « 2d10 », {MaxHazardDice} dés au plus, ou « aucun »).",
+                $"Invalid value for \"{parameter}\": \"{text}\" (dice such as \"2d10\", {MaxHazardDice} dice at most, or \"none\")."));
+        }
         return null;
     }
 
@@ -97,8 +128,8 @@ public sealed partial class Srd521PlayerCharacter
         text is null || string.IsNullOrWhiteSpace(text) || SameName(text, NoCondition.French) || SameName(text, NoCondition.English)
         || RulesText.Normalize(text) is "0" or "aucune" or "rien" or "nothing";
 
-    /// <summary>"Piège : 2d10 contondants, jet de sauvegarde de Dextérité DD 13 (réussite : moitié des dégâts) — reason".</summary>
-    private static LocalizedText HazardLabel(HazardSpec spec) => LocalizedText.Create(l =>
+    /// <summary>"Danger : 2d10 contondants, jet de sauvegarde de Dextérité DD 13 (réussite : moitié des dégâts), tout le groupe — reason".</summary>
+    private static LocalizedText HazardLabel(HazardSpec spec, bool withReason = true) => LocalizedText.Create(l =>
     {
         var parts = new List<string>();
         if (spec.Damage is not null)
@@ -106,13 +137,18 @@ public sealed partial class Srd521PlayerCharacter
         if (spec.Condition is { } condition)
             parts.Add(RulesText.Name(condition)[l]);
         if (spec.Exhaustion)
-            parts.Add(l.Pick("1 niveau d’Épuisement", "1 Exhaustion level"));
+            parts.Add(spec.Suffocation ? l.Pick("1 niveau d’Épuisement (asphyxie)", "1 Exhaustion level (suffocation)") : l.Pick("1 niveau d’Épuisement", "1 Exhaustion level"));
         var text = l.Pick("Danger : ", "Hazard: ") + string.Join(", ", parts);
         if (spec.Save is { } save)
             text += l.Pick($", jet de sauvegarde {RulesText.OfAbility(save)} DD {spec.Dc}", $", DC {spec.Dc} {RulesText.Name(save)[l]} saving throw")
                 + (spec.Damage is null ? "" : spec.HalfOnSuccess ? l.Pick(" (réussite : moitié des dégâts)", " (success: half damage)") : l.Pick(" (réussite : aucun effet)", " (success: no effect)"));
-        return text + (spec.Reason is null ? "" : $" — {spec.Reason}");
+        if (spec.WholeParty)
+            text += l.Pick(", tout le groupe", ", the whole party");
+        return text + (withReason && spec.Reason is not null ? $" — {spec.Reason}" : "");
     });
+
+    /// <summary>Who the hazard hits: this character, or every living member of the party.</summary>
+    private IReadOnlyList<Srd521PlayerCharacter> HitBy(HazardSpec spec) => spec.WholeParty ? [.. PartyMembers] : [this];
 
     /// <summary>A hazard with dice to roll waits for the player; a condition without save is applied at once.</summary>
     private GmActionResult ApplyHazard(GmAction action)
@@ -120,21 +156,59 @@ public sealed partial class Srd521PlayerCharacter
         ValidateHazard(action, out var spec);
         if (spec!.Damage is not null || spec.Save is not null)
             return new GmRollRequired(HazardLabel(spec!));
-        var outcome = Suffer(spec, failed: true, null);
+        var targets = HitBy(spec);
+        var outcome = Lines(targets.Select(t => Named(t, targets, t.Suffer(spec, failed: true, null, null))));
         return new GmActionApplied(outcome, outcome);
     }
 
-    /// <summary>Rolls a hazard: the saving throw, then the damage and the condition.</summary>
+    /// <summary>Rolls a hazard: the damage once, then each target's saving throw, damage and condition.</summary>
     private GmRollResolution RollHazard(GmAction action, IRandomSource random)
     {
         ValidateHazard(action, out var spec);
         var label = HazardLabel(spec!);
+        RolledDamage? rolled = null;
+        if (spec!.Damage is not null)
+        {
+            var roll = new DiceRoller(random).Roll(spec.Damage);
+            rolled = new(Math.Max(0, roll.Total), string.Join(", ", roll.Terms.SelectMany(t => t.Dice).Select(d => d.Value)));
+        }
+        var targets = HitBy(spec);
+        bool? success = null;
+        var details = new List<LocalizedText>();
+        var reports = new List<LocalizedText>();
+        foreach (var target in targets)
+        {
+            var (saved, saveText, outcome) = target.Undergo(spec, rolled, random);
+            if (target == this)
+                success = saved;
+            details.Add(Named(target, targets, saveText is null ? outcome : Lines([saveText, outcome])));
+            reports.Add(Named(target, targets, LocalizedText.Create(l =>
+                (saved is null ? "" : saved.Value ? l.Pick("RÉUSSITE. ", "SUCCESS. ") : l.Pick("ÉCHEC. ", "FAILURE. ")) + outcome[l])));
+        }
+        var detail = LocalizedText.Create(l => label[l] + "\n" + Lines(details)[l]);
+        var report = LocalizedText.Create(l => label[l] + l.Pick(" : ", ": ") + string.Join(" ", reports.Select(r => r[l])));
+        return new GmRollResolution(detail, report, success);
+    }
+
+    /// <summary>"Mira — …" when the hazard hits several members.</summary>
+    private static LocalizedText Named(Srd521PlayerCharacter member, IReadOnlyList<Srd521PlayerCharacter> targets, LocalizedText text) =>
+        targets.Count == 1 ? text : LocalizedText.Create(l => $"{member.Name} — {text[l]}");
+
+    private static LocalizedText Lines(IEnumerable<LocalizedText> lines)
+    {
+        var list = lines.ToList();
+        return LocalizedText.Create(l => string.Join("\n", list.Select(line => line[l])));
+    }
+
+    /// <summary>This member's saving throw against the hazard, then what it does to them.</summary>
+    private (bool? Success, LocalizedText? SaveText, LocalizedText Outcome) Undergo(HazardSpec spec, RolledDamage? rolled, IRandomSource random)
+    {
         bool? success = null;
         LocalizedText? saveText = null;
-        if (spec!.Save is { } ability)
+        if (spec.Save is { } ability)
         {
-            var resistedType = spec.Damage is null && Stats().Resistances.Contains(spec.Type);
-            if (resistedType)
+            var stats = Stats();
+            if (spec.Damage is null && stats.Resistances.Contains(spec.Type))
             {
                 success = true;
                 saveText = LocalizedText.Create(l => l.Pick($"Résistance ({RulesText.Name(spec.Type)[l]}) : réussite automatique.", $"Resistance ({RulesText.Name(spec.Type)[l]}): automatic success."));
@@ -142,33 +216,31 @@ public sealed partial class Srd521PlayerCharacter
             else
             {
                 var testSpec = D20TestSpec.Save(ability, spec.Dc) with { Against = spec.Condition };
-                var setup = Stats().BuildTest(testSpec);
+                var setup = stats.BuildTest(testSpec);
                 AddSaveEffects(setup, testSpec, random);
+                // Extreme heat: Disadvantage in Medium or Heavy armor.
+                if (spec.Damage is null && spec.Type == DamageType.Fire && spec.Exhaustion
+                    && stats.EquippedArmor?.Category is ArmorCategory.Medium or ArmorCategory.Heavy)
+                    setup.AddAdvantage(LocalizedText.Create(l => l.Pick("chaleur, ", "heat, ") + RulesText.Name(stats.EquippedArmor.Category)[l]), RollMode.Disadvantage);
                 var result = D20TestResolver.Resolve(setup, random);
                 success = result.Success;
                 saveText = D20TestText.Describe(result, LocalizedText.Create(l => l.Pick($"Jet de sauvegarde {RulesText.OfAbility(ability)}", $"{RulesText.Name(ability)[l]} saving throw")));
             }
         }
-        var outcome = Suffer(spec, success != true, random, halved: success == true);
-        var detail = LocalizedText.Create(l => label[l] + "\n" + (saveText is null ? "" : saveText[l] + "\n") + outcome[l]);
-        var report = LocalizedText.Create(l => label[l] + (success is null ? "" : success.Value ? l.Pick(" : RÉUSSITE.", ": SUCCESS.") : l.Pick(" : ÉCHEC.", ": FAILURE.")) + " " + outcome[l]);
-        return new GmRollResolution(detail, report, success);
+        return (success, saveText, Suffer(spec, success != true, rolled, random, halved: success == true));
     }
 
     /// <summary>Damage (halved after a successful save, none when the save avoids it all), then the condition on a failure.</summary>
-    private LocalizedText Suffer(HazardSpec spec, bool failed, IRandomSource? random, bool halved = false)
+    private LocalizedText Suffer(HazardSpec spec, bool failed, RolledDamage? rolled, IRandomSource? random, bool halved = false)
     {
         var lines = new List<LocalizedText>();
-        if (spec.Damage is not null && (failed || spec.HalfOnSuccess))
+        if (rolled is not null && (failed || spec.HalfOnSuccess))
         {
-            var roll = new DiceRoller(random!).Roll(spec.Damage);
-            int amount = Math.Max(0, roll.Total);
-            int taken = halved ? amount / 2 : amount;
+            int taken = halved ? rolled.Amount / 2 : rolled.Amount;
             bool resists = Stats().Resistances.Contains(spec.Type);
             if (resists)
                 taken /= 2;
-            var dice = string.Join(", ", roll.Terms.SelectMany(t => t.Dice).Select(d => d.Value));
-            var steps = LocalizedText.Create(l => $"{spec.Damage} [{dice}] = {amount}"
+            var steps = LocalizedText.Create(l => $"{spec.Damage} [{rolled.Dice}] = {rolled.Amount}"
                 + (halved ? l.Pick(", moitié", ", half") : "")
                 + (resists ? l.Pick($", résistance ({RulesText.Name(spec.Type)[l]})", $", resistance ({RulesText.Name(spec.Type)[l]})") : ""));
             lines.Add(TakeDamage(taken, spec.Type, steps, random!));
@@ -183,21 +255,36 @@ public sealed partial class Srd521PlayerCharacter
                     LastingConditions = [.. Sheet.LastingConditions.Where(c => c.Condition != condition), new LastingCondition(condition, spec.EndsWith)],
                 };
                 lines.Add(LocalizedText.Create(l => l.Pick(
-                    $"{Sheet.Name} subit l’état {RulesText.Name(condition)[l]} (au plus tard jusqu’au prochain {spec.EndsWith.Name()[l].ToLower(l.Culture())}).",
-                    $"{Sheet.Name} has the {RulesText.Name(condition)[l]} condition (until the next {spec.EndsWith.Name()[l]} at the latest).")));
+                    $"{Sheet.Name} subit l’état {RulesText.Name(condition)[l]} ({UntilText(spec.EndsWith)[l]}).",
+                    $"{Sheet.Name} has the {RulesText.Name(condition)[l]} condition ({UntilText(spec.EndsWith)[l]}).")));
             }
             if (spec.Exhaustion)
             {
                 int level = Math.Min(ConditionState.MaxExhaustion, Sheet.ExhaustionLevel + 1);
-                Sheet = Sheet with { ExhaustionLevel = level, Dead = level >= ConditionState.MaxExhaustion };
+                Sheet = Sheet with
+                {
+                    ExhaustionLevel = level,
+                    SuffocationExhaustion = spec.Suffocation ? Sheet.SuffocationExhaustion + 1 : Sheet.SuffocationExhaustion,
+                    Dead = level >= ConditionState.MaxExhaustion,
+                };
                 lines.Add(LocalizedText.Create(l => RulesText.Exhaustion[l] + l.Pick(" : ", ": ") + $"{level - 1} → {level}"
-                    + (Sheet.Dead ? l.Pick($". {Sheet.Name} meurt d’épuisement.", $". {Sheet.Name} dies of exhaustion.") : ".")));
+                    + (Sheet.Dead ? l.Pick($". {Sheet.Name} meurt d’épuisement.", $". {Sheet.Name} dies of exhaustion.")
+                        : spec.Suffocation ? l.Pick(" (retiré quand il respire à nouveau : end_condition « Épuisement (asphyxie) »).", " (removed when they can breathe again: end_condition \"Exhaustion (suffocation)\").")
+                        : ".")));
             }
         }
         if (lines.Count == 0)
             lines.Add(LocalizedText.Create(l => l.Pick($"{Sheet.Name} n’est pas affecté.", $"{Sheet.Name} is unaffected.")));
-        return LocalizedText.Create(l => string.Join("\n", lines.Select(line => line[l])));
+        return Lines(lines);
     }
+
+    /// <summary>"au plus tard jusqu’au prochain repos court" / "jusqu’à ce qu’on le guérisse".</summary>
+    private static LocalizedText UntilText(ConditionEnd end) => end switch
+    {
+        ConditionEnd.Short => new("au plus tard jusqu’au prochain repos court", "until the next Short Rest at the latest"),
+        ConditionEnd.Long => new("au plus tard jusqu’au prochain repos long", "until the next Long Rest at the latest"),
+        _ => new("jusqu’à ce qu’on le guérisse", "until it is cured"),
+    };
 
     /// <summary>
     /// Damage taken outside a fight: Temporary Hit Points first, then Hit Points; at 0 HP, massive damage kills, else the
@@ -272,14 +359,21 @@ public sealed partial class Srd521PlayerCharacter
     private static LocalizedText Sentences(params LocalizedText[] parts) =>
         LocalizedText.Create(l => string.Join(" ", parts.Select(p => p[l])));
 
-    private LocalizedText? ValidateEndCondition(GmAction action, out Condition condition)
+    /// <summary>A condition to end, or (null) the Exhaustion levels gained from suffocating.</summary>
+    private LocalizedText? ValidateEndCondition(GmAction action, out Condition? condition)
     {
-        if (!RulesText.TryParseCondition(action.GetString("condition"), out condition) || !HazardConditions.Contains(condition))
-            return Invalid("condition", action.GetString("condition"));
-        if (Sheet.ActiveConditions.Contains(condition))
+        condition = null;
+        var text = action.GetString("condition");
+        if (text is not null && (SameName(text, SuffocationLabel.French) || SameName(text, SuffocationLabel.English)))
+            return Sheet.SuffocationExhaustion > 0 ? null
+                : new($"{Sheet.Name} n’a pas d’Épuisement dû à l’asphyxie.", $"{Sheet.Name} has no Exhaustion from suffocating.");
+        if (!RulesText.TryParseCondition(text, out var parsed) || !HazardConditions.Contains(parsed))
+            return Invalid("condition", text);
+        condition = parsed;
+        if (Sheet.ActiveConditions.Contains(parsed))
             return null;
         var active = Sheet.ActiveConditions.Where(HazardConditions.Contains).ToList();
-        var name = RulesText.Name(condition);
+        var name = RulesText.Name(parsed);
         return LocalizedText.Create(l => l.Pick(
             $"{Sheet.Name} n’a pas l’état {name[l]} (états : {(active.Count == 0 ? "aucun" : string.Join(", ", active.Select(c => RulesText.Name(c)[l])))}).",
             $"{Sheet.Name} does not have the {name[l]} condition (conditions: {(active.Count == 0 ? "none" : string.Join(", ", active.Select(c => RulesText.Name(c)[l])))})."));
@@ -287,12 +381,60 @@ public sealed partial class Srd521PlayerCharacter
 
     private GmActionResult ApplyEndCondition(GmAction action)
     {
-        ValidateEndCondition(action, out var condition);
+        ValidateEndCondition(action, out var ended);
+        if (ended is not { } condition)
+        {
+            int before = Sheet.ExhaustionLevel;
+            Sheet = Sheet with { ExhaustionLevel = Math.Max(0, before - Sheet.SuffocationExhaustion), SuffocationExhaustion = 0 };
+            return new GmActionApplied(LocalizedText.Create(l => l.Pick($"{Sheet.Name} respire à nouveau : ", $"{Sheet.Name} can breathe again: ")
+                + RulesText.Exhaustion[l] + $" {before} → {Sheet.ExhaustionLevel}."));
+        }
         Sheet = Sheet with
         {
             ActiveConditions = Sheet.ActiveConditions.Where(c => c != condition).ToList(),
             LastingConditions = Sheet.LastingConditions.Where(c => c.Condition != condition).ToList(),
         };
         return new GmActionApplied(LocalizedText.Create(l => l.Pick($"{Sheet.Name} : fin de l’état {RulesText.Name(condition)[l]}.", $"{Sheet.Name}: the {RulesText.Name(condition)[l]} condition ends.")));
+    }
+
+    /// <summary>An NPC's care (a temple priest, a healer, a sacred spring): dice of Hit Points regained, or all of them.</summary>
+    private LocalizedText? ValidateHeal(GmAction action, out DiceExpression? dice, out bool all)
+    {
+        dice = null;
+        var text = action.GetString("hit_points");
+        all = text is not null && HealAll.Any(h => SameName(text, h.French) || SameName(text, h.English));
+        if (Sheet.Dead)
+            return new($"{Sheet.Name} est mort.", $"{Sheet.Name} is dead.");
+        if (!all)
+        {
+            if (ParseDice(text, "hit_points", out dice) is { } error)
+                return error;
+            if (dice is null)
+                return Invalid("hit_points", text);
+        }
+        return Sheet.CurrentHitPoints >= Stats().MaxHitPoints
+            ? new($"{Sheet.Name} a déjà tous ses points de vie.", $"{Sheet.Name} already has all their Hit Points.")
+            : null;
+    }
+
+    private GmActionResult ApplyHeal(GmAction action)
+    {
+        ValidateHeal(action, out var dice, out bool all);
+        var reason = action.GetText("reason");
+        if (!all)
+            return new GmRollRequired(LocalizedText.Create(l => l.Pick("Soins : ", "Healing: ") + dice + (reason is null ? "" : $" — {reason}")));
+        int healed = ReceiveHealing(Stats().MaxHitPoints);
+        return new GmActionApplied(LocalizedText.Create(l => l.Pick("Soins", "Healing") + (reason is null ? "" : $" ({reason})") + HealedText(this, healed)[l]));
+    }
+
+    private GmRollResolution RollHeal(GmAction action, IRandomSource random)
+    {
+        ValidateHeal(action, out var dice, out _);
+        var roll = new DiceRoller(random).Roll(dice!);
+        int healed = ReceiveHealing(Math.Max(0, roll.Total));
+        var values = string.Join(", ", roll.Terms.SelectMany(t => t.Dice).Select(d => d.Value));
+        var reason = action.GetText("reason");
+        var detail = LocalizedText.Create(l => l.Pick("Soins", "Healing") + (reason is null ? "" : $" ({reason})") + l.Pick(" : ", ": ") + $"{dice} [{values}] = {roll.Total}" + HealedText(this, healed)[l]);
+        return new GmRollResolution(detail, detail, null);
     }
 }

@@ -23,8 +23,8 @@ public class HazardTests
     private static Srd521PlayerCharacter Mira(int hitPoints = 10) => Character(SpellActionTests.Mira() with { CurrentHitPoints = hitPoints });
 
     private static GmAction Hazard(string damage = "aucun", string type = "contondants", string save = "aucun", int dc = 10,
-        string onSuccess = "moitié des dégâts", string condition = "aucun", string until = "repos long", string reason = "piège") =>
-        GmAction.Create(Srd521GameRules.Hazard, new { damage, damage_type = type, save, dc, on_success = onSuccess, condition, until, reason });
+        string onSuccess = "moitié des dégâts", string condition = "aucun", string until = "repos long", string reason = "piège", string targets = "un personnage") =>
+        GmAction.Create(Srd521GameRules.Hazard, new { damage, damage_type = type, save, dc, on_success = onSuccess, condition, until, targets, reason });
 
     [Fact]
     public void CollapsingRoof_IsAPendingRoll_FailedSaveTakesTheDamage()
@@ -35,7 +35,7 @@ public class HazardTests
         Assert.Equal("Danger : 2d10 contondants, jet de sauvegarde de Dextérité DD 13 (réussite : moitié des dégâts) — éboulement", roll.Description.French);
         Assert.Equal(10, mira.Sheet.CurrentHitPoints);
 
-        var resolution = mira.Roll(roof, new ScriptedRandomSource([2, 3, 4]));
+        var resolution = mira.Roll(roof, new ScriptedRandomSource([3, 4, 2]));
         Assert.False(resolution.Success);
         Assert.Equal(3, mira.Sheet.CurrentHitPoints);
         Assert.Contains("2d10 [3, 4] = 7 → 7 contondants. Mira : PV 3/10.", resolution.Detail.French);
@@ -46,11 +46,11 @@ public class HazardTests
     public void SuccessfulSave_HalvesTheDamage_OrAvoidsItAll()
     {
         var mira = Mira();
-        mira.Roll(Hazard("2d10", save: "Dextérité", dc: 13), new ScriptedRandomSource([19, 3, 4]));
+        mira.Roll(Hazard("2d10", save: "Dextérité", dc: 13), new ScriptedRandomSource([3, 4, 19]));
         Assert.Equal(7, mira.Sheet.CurrentHitPoints); // 7 halved = 3
 
         var darts = Hazard("1d6", type: "poison", save: "Dextérité", dc: 13, onSuccess: "aucun effet", reason: "fléchettes empoisonnées");
-        var resolution = mira.Roll(darts, new ScriptedRandomSource([19]));
+        var resolution = mira.Roll(darts, new ScriptedRandomSource([5, 19]));
         Assert.True(resolution.Success);
         Assert.Equal(7, mira.Sheet.CurrentHitPoints);
         Assert.Contains("Mira n’est pas affecté.", resolution.Detail.French);
@@ -61,7 +61,7 @@ public class HazardTests
     {
         var mira = Mira();
         var needle = Hazard("1d10", type: "poison", save: "Constitution", dc: 11, condition: "Empoisonné", until: "repos court", reason: "aiguille empoisonnée");
-        var resolution = mira.Roll(needle, new ScriptedRandomSource([3, 4]));
+        var resolution = mira.Roll(needle, new ScriptedRandomSource([4, 3]));
         Assert.Equal(6, mira.Sheet.CurrentHitPoints);
         Assert.Contains(Condition.Poisoned, mira.Sheet.ActiveConditions);
         Assert.Contains("Mira subit l’état Empoisonné (au plus tard jusqu’au prochain repos court).", resolution.Detail.French);
@@ -73,7 +73,7 @@ public class HazardTests
         Assert.Contains("Fin de l’état : Empoisonné.", rested.Text.French);
 
         // The GM may end it sooner; a condition the character does not have is refused.
-        mira.Roll(needle, new ScriptedRandomSource([3, 4]));
+        mira.Roll(needle, new ScriptedRandomSource([4, 3]));
         var end = GmAction.Create(Srd521GameRules.EndCondition, new { condition = "Empoisonné", reason = "le poison se dissipe" });
         Assert.IsType<GmActionApplied>(mira.Apply(end));
         Assert.DoesNotContain(Condition.Poisoned, mira.Sheet.ActiveConditions);
@@ -164,7 +164,7 @@ public class HazardTests
     public void Hazard_IsOfferedToTheGm_AndAllowedAsAPlannedRoll()
     {
         var hazard = Srd521GameRules.Instance.Actions(Language.English).Single(a => a.Type == Srd521GameRules.Hazard);
-        Assert.Equal(["damage", "damage_type", "save", "dc", "on_success", "condition", "until", "reason"], hazard.Parameters.Select(p => p.Name));
+        Assert.Equal(["damage", "damage_type", "save", "dc", "on_success", "condition", "until", "targets", "reason"], hazard.Parameters.Select(p => p.Name));
         Assert.Contains("Exhaustion", hazard.Parameters.Single(p => p.Name == "condition").Schema["enum"]!.AsArray().Select(v => v!.GetValue<string>()));
         Assert.Null(Srd521GameRules.Instance.ValidateRoll(Hazard("2d10", save: "Dextérité", dc: 13)));
         Assert.Contains("Pièges du SRD", Srd521GameRules.Instance.GmGuidelines.French);
@@ -184,7 +184,7 @@ public class HazardTests
               "checks": [ { "action": { "fr": "Descendre par le puits", "en": "Climb down the shaft" }, "check": { "fr": "Acrobaties, DD 30", "en": "Acrobatics, DC 30" },
                             "failure": { "fr": "il tombe", "en": "they fall" },
                             "roll": { "type": "request_check", "test": "Acrobatics", "dc": 30, "mode": "normal" },
-                            "onFailure": [ { "type": "hazard", "damage": "1d6", "damage_type": "Bludgeoning", "save": "none", "dc": 10, "on_success": "half damage", "condition": "none", "until": "long rest" } ] } ],
+                            "onFailure": [ { "type": "hazard", "damage": "1d6", "damage_type": "Bludgeoning", "save": "none", "dc": 10, "on_success": "half damage", "condition": "none", "until": "long rest", "targets": "one character" } ] } ],
               "exits": [ { "scene": "end", "when": { "fr": "En bas.", "en": "Below." } } ] },
             { "id": "end", "title": { "fr": "La crypte", "en": "The crypt" }, "goal": { "fr": "Explorer.", "en": "Explore." }, "notes": { "fr": "Fin.", "en": "End." } }
           ]
@@ -256,7 +256,7 @@ public class HazardTests
         var sheet = FightTests.Thorin() with
         {
             ActiveConditions = [Condition.Frightened, Condition.Grappled, Condition.Poisoned],
-            LastingConditions = [new LastingCondition(Condition.Poisoned, RestKind.Short)],
+            LastingConditions = [new LastingCondition(Condition.Poisoned, ConditionEnd.Short)],
         };
         var thorin = Character(sheet);
         var start = GmAction.Create(Srd521GameRules.StartCombat, new { monster = "Rat géant", count = 1, distance = "au contact", surprise = "aucune" });
@@ -267,11 +267,87 @@ public class HazardTests
         Assert.True(encounter.IsOver);
         Assert.False(thorin.IsDead);
         Assert.Equal([Condition.Poisoned], thorin.Sheet.ActiveConditions);
-        Assert.Equal([new LastingCondition(Condition.Poisoned, RestKind.Short)], thorin.Sheet.LastingConditions);
+        Assert.Equal([new LastingCondition(Condition.Poisoned, ConditionEnd.Short)], thorin.Sheet.LastingConditions);
         var report = encounter.Report.French;
         Assert.Contains("Empoisonné", report);
         Assert.DoesNotContain("Effrayé", report);
         Assert.DoesNotContain("Agrippé", report);
+    }
+
+    [Fact]
+    public void Disease_LastsUntilCured_ALongRestDoesNotEndIt()
+    {
+        var mira = Mira();
+        var resolution = mira.Roll(Hazard(type: "poison", save: "Constitution", dc: 30, condition: "Empoisonné", until: "guérison", reason: "fièvre des marais"), new ScriptedRandomSource([2]));
+        Assert.Contains("Mira subit l’état Empoisonné (jusqu’à ce qu’on le guérisse).", resolution.Detail.French);
+        Assert.Equal([new LastingCondition(Condition.Poisoned, ConditionEnd.Cure)], mira.Sheet.LastingConditions);
+
+        var rested = Rests.LongRest(CharacterEvaluator.Evaluate(mira.Sheet, Catalog).Stats!);
+        Assert.Contains(Condition.Poisoned, rested.Sheet.ActiveConditions);
+        mira.Apply(GmAction.Create(Srd521GameRules.EndCondition, new { condition = "Empoisonné", reason = "le prêtre la soigne" }));
+        Assert.Empty(mira.Sheet.ActiveConditions);
+        Assert.Empty(mira.Sheet.LastingConditions);
+    }
+
+    [Fact]
+    public void Suffocation_AddsExhaustion_AllRemovedWhenBreathingAgain()
+    {
+        var mira = Character(SpellActionTests.Mira() with { ExhaustionLevel = 1 });
+        var choking = Hazard(type: "contondants", condition: "Épuisement (asphyxie)", reason: "noyade");
+        var applied = Assert.IsType<GmActionApplied>(mira.Apply(choking));
+        Assert.Contains("end_condition « Épuisement (asphyxie) »", applied.Note.French);
+        mira.Apply(choking);
+        Assert.Equal((3, 2), (mira.Sheet.ExhaustionLevel, mira.Sheet.SuffocationExhaustion));
+
+        var breathe = GmAction.Create(Srd521GameRules.EndCondition, new { condition = "Épuisement (asphyxie)", reason = "il remonte à la surface" });
+        Assert.Contains("Épuisement 3 → 1", ((GmActionApplied)mira.Apply(breathe)).Note.French);
+        Assert.Equal((1, 0), (mira.Sheet.ExhaustionLevel, mira.Sheet.SuffocationExhaustion));
+        Assert.NotNull(mira.Validate(breathe));
+    }
+
+    [Fact]
+    public void ExtremeHeat_IsSavedWithDisadvantage_InHeavyArmor()
+    {
+        // Mira wears Chain Mail: the 20 is dropped, the 2 kept.
+        var mira = Mira();
+        var heat = Hazard(type: "feu", save: "Constitution", dc: 10, condition: "Épuisement", reason: "chaleur extrême");
+        var resolution = mira.Roll(heat, new ScriptedRandomSource([20, 2]));
+        Assert.False(resolution.Success);
+        Assert.Equal(1, mira.Sheet.ExhaustionLevel);
+        Assert.Contains("chaleur, armures", resolution.Detail.French);
+    }
+
+    [Fact]
+    public void WholePartyHazard_RollsTheDamageOnce_EachMemberSaves()
+    {
+        var hero = Mira();
+        var companion = Character(SpellActionTests.Mira() with { Id = "mira2", Name = "Brune" });
+        hero.JoinCompanions([new Companion("brune", companion, null)]);
+        var roof = Hazard("2d10", save: "Dextérité", dc: 13, targets: "tout le groupe", reason: "éboulement");
+        Assert.Contains("tout le groupe", ((GmRollRequired)hero.Apply(roof)).Description.French);
+
+        // Damage 3 + 4 = 7; Mira fails (2), Brune succeeds (19): 7 and 3.
+        var resolution = hero.Roll(roof, new ScriptedRandomSource([3, 4, 2, 19]));
+        Assert.Equal((3, 7), (hero.Sheet.CurrentHitPoints, companion.Sheet.CurrentHitPoints));
+        Assert.Contains("Mira — ", resolution.Detail.French);
+        Assert.Contains("Brune — ", resolution.Detail.French);
+        Assert.Contains("Brune — RÉUSSITE.", resolution.GmReport.French);
+    }
+
+    [Fact]
+    public void NpcHealing_RollsDice_OrRestoresEverything()
+    {
+        var mira = Mira(hitPoints: 2);
+        var priest = GmAction.Create(Srd521GameRules.Heal, new { hit_points = "2d8+3", reason = "le prêtre du temple" });
+        Assert.Equal("Soins : 2d8+3 — le prêtre du temple", ((GmRollRequired)mira.Apply(priest)).Description.French);
+        var resolution = mira.Roll(priest, new ScriptedRandomSource([1, 2]));
+        Assert.Equal(8, mira.Sheet.CurrentHitPoints);
+        Assert.Contains("[1, 2] = 6", resolution.Detail.French);
+
+        Assert.IsType<GmActionApplied>(mira.Apply(GmAction.Create(Srd521GameRules.Heal, new { hit_points = "tous", reason = "source sacrée" })));
+        Assert.Equal(10, mira.Sheet.CurrentHitPoints);
+        Assert.Contains("déjà tous ses points de vie", mira.Validate(priest)!.French);
+        Assert.NotNull(Mira(1).Validate(GmAction.Create(Srd521GameRules.Heal, new { hit_points = "beaucoup", reason = "x" })));
     }
 
     /// <summary>A trap kills the character: the GM narrates the epilogue and the game is over.</summary>
@@ -283,7 +359,7 @@ public class HazardTests
             Language.French, 1, "Une crypte piégée.");
         var provider = new ScriptedProvider([
             """{ "narration": "La crypte s'ouvre devant vous.", "actions": [] }""",
-            """{ "narration": "Le plafond s'effondre !", "actions": [{ "type": "hazard", "damage": "20d6", "damage_type": "contondants", "save": "aucun", "dc": 10, "on_success": "moitié des dégâts", "condition": "aucun", "until": "repos long", "reason": "éboulement" }] }""",
+            """{ "narration": "Le plafond s'effondre !", "actions": [{ "type": "hazard", "damage": "20d6", "damage_type": "contondants", "save": "aucun", "dc": 10, "on_success": "moitié des dégâts", "condition": "aucun", "until": "repos long", "targets": "un personnage", "reason": "éboulement" }] }""",
             """{ "narration": "Les pierres recouvrent Mira pour toujours.", "actions": [] }""",
         ]);
         var engine = new GameEngine(session, rules, provider);

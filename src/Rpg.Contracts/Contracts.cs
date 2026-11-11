@@ -138,7 +138,8 @@ public sealed record RewardViewDto(string Label, string Grants, string? Item, st
 
 /// <param name="Check">The roll in the system's terms ("Intimidation, DC 12").</param>
 /// <param name="Planned">The engine requests the roll itself (planned roll).</param>
-public sealed record CheckViewDto(string Action, string Check, string? Success, string? Failure, bool Planned, string? Distance);
+/// <param name="OnFailure">What the engine applies when the roll fails (<c>AdventureCheck.OnFailure</c>), in words.</param>
+public sealed record CheckViewDto(string Action, string Check, string? Success, string? Failure, bool Planned, string? Distance, IReadOnlyList<string>? OnFailure = null);
 
 /// <param name="Foes">One line per group ("2 × Wolf (CR 1/4, 50 XP)").</param>
 public sealed record EncounterViewDto(string Name, string Description, IReadOnlyList<string> Foes);

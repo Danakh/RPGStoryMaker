@@ -344,6 +344,10 @@ public sealed class GameApiTests : IDisposable
         Assert.Equal(new ContentRefDto("osric", "Osric Goodpledge"), Assert.Single(market.Items, i => i.Id == "oak-leaf-chalice").Holder);
         var censer = Assert.Single(market.Items, i => i.Id == "silver-censer");
         Assert.Equal((true, "under Osric's counter", "Guessing what Osric is hiding"), (censer.Hidden, censer.Spot, Assert.Single(censer.RevealedBy)));
+        // A failed planned check's consequence, in the rule system's words.
+        var requiem = (await _client.GetFromJsonAsync<AdventureDetailDto>($"{System}/adventures/harvest-requiem?lang=en&spoilers=true"))!;
+        var trap = requiem.Scenes.Single(s => s.Id == "descente").Checks.Single(c => c.Action == "Spot a trap in the side gallery");
+        Assert.Equal("Hazard: 2d10 Bludgeoning, DC 13 Dexterity saving throw (success: half damage), the whole party", Assert.Single(trap.OnFailure!));
         Assert.Contains(relics.Scenes.Single(s => s.Id == "return").Items, i => i.Name == "Healer’s Kit" && i.Holder!.Title == "Sister Ysolde");
         Assert.Contains(adventure.Scenes, s => s.PlaceId is not null && s.PlaceName is not null);
         Assert.Contains(adventure.Scenes.SelectMany(s => s.Encounters).SelectMany(e => e.Foes), f => f.Contains(" XP)"));

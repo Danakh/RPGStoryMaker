@@ -76,6 +76,12 @@ public interface IGameRules
     LocalizedText? ValidateReward(GmAction grant) => null;
 
     /// <summary>
+    /// A system action written in the content, in words for the library (SRD: a hazard, "Danger : 1d6 contondants"); null when
+    /// the system does not describe it.
+    /// </summary>
+    LocalizedText? DescribeAction(GmAction action) => null;
+
+    /// <summary>
     /// Error in an action applied when a planned check fails (<see cref="AdventureCheck.OnFailure"/>: SRD, a hazard), checked
     /// without a character. Null when valid; by default no action is accepted.
     /// </summary>

@@ -648,7 +648,7 @@
             "en": "they see nothing and catch the wire: the net falls on them and a little bell rings"
           },
           "roll": {"type": "request_check", "test": "Perception", "dc": 11, "mode": "normal"},
-          "onFailure": [{"type": "hazard", "damage": "none", "damage_type": "Bludgeoning", "save": "Dexterity", "dc": 10, "on_success": "no effect", "condition": "Restrained", "until": "short rest"}]
+          "onFailure": [{"type": "hazard", "damage": "none", "damage_type": "Bludgeoning", "save": "Dexterity", "dc": 10, "on_success": "no effect", "condition": "Restrained", "until": "short rest", "targets": "one character"}]
         }
       ],
       "clues": [

@@ -461,6 +461,9 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             case EndCondition:
                 return ValidateEndCondition(action, out _);
 
+            case Heal:
+                return ValidateHeal(action, out _, out _);
+
             default:
                 throw new ArgumentException($"Not an SRD 5.2.1 action: {action.Type}.", nameof(action));
         }
@@ -565,6 +568,9 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
 
             case EndCondition:
                 return ApplyEndCondition(action);
+
+            case Heal:
+                return ApplyHeal(action);
 
             case Rest:
             {
@@ -879,7 +885,11 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         if (self && spell.Effect is SpellSpecialEffect { Id: "lesser-restoration" }
             && Spellcasting.RestorableConditions.FirstOrDefault(Sheet.ActiveConditions.Contains) is var condition && Sheet.ActiveConditions.Contains(condition))
         {
-            Sheet = Sheet with { ActiveConditions = Sheet.ActiveConditions.Where(c => c != condition).ToList() };
+            Sheet = Sheet with
+            {
+                ActiveConditions = Sheet.ActiveConditions.Where(c => c != condition).ToList(),
+                LastingConditions = Sheet.LastingConditions.Where(c => c.Condition != condition).ToList(),
+            };
             restored = LocalizedText.Create(l => l.Pick($" Fin de l’état {RulesText.Name(condition)[l]}.", $" The {RulesText.Name(condition)[l]} condition ends."));
         }
         var effect = spell.Effect is SpellSpecialEffect special ? special.Id switch
@@ -967,7 +977,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
 
     public GmRollResolution Roll(GmAction action, IRandomSource random)
     {
-        if (action.Type is not (RequestCheck or RequestSave or Rest or CastSpell or UseItem or Hazard) || Validate(action) is not null)
+        if (action.Type is not (RequestCheck or RequestSave or Rest or CastSpell or UseItem or Hazard or Heal) || Validate(action) is not null)
             throw new ArgumentException($"Not a valid roll request: {action.Arguments.GetRawText()}.", nameof(action));
 
         if (action.Type == CastSpell)
@@ -978,6 +988,9 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
 
         if (action.Type == Hazard)
             return RollHazard(action, random);
+
+        if (action.Type == Heal)
+            return RollHeal(action, random);
 
         if (action.Type == Rest)
         {

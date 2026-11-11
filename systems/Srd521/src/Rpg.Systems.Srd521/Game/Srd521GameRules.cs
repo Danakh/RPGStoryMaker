@@ -46,6 +46,8 @@ public sealed class Srd521GameRules : IGameRules
     public LocalizedText? ValidateReward(GmAction grant) => Srd521PlayerCharacter.ValidatePlannedReward(grant);
 
     /// <summary>What a failed planned check inflicts: a hazard (its saving throw, if any, is rolled at once).</summary>
+    public LocalizedText? DescribeAction(GmAction action) => action.Type == Hazard ? Srd521PlayerCharacter.DescribeHazard(action) : null;
+
     public LocalizedText? ValidateConsequence(GmAction consequence) => consequence.Type == Hazard
         ? Srd521PlayerCharacter.ValidateHazardParameters(consequence)
         : new($"Une conséquence d'échec est un hazard, pas {consequence.Type}.", $"A consequence on failure is a hazard, not {consequence.Type}.");
@@ -147,6 +149,7 @@ public sealed class Srd521GameRules : IGameRules
     public const string UseItem = "use_item";
     public const string Hazard = "hazard";
     public const string EndCondition = "end_condition";
+    public const string Heal = "heal";
 
     private static readonly Lazy<Srd521GameRules> LazyInstance = new(() => new(Srd521System.Instance.Catalog));
 
@@ -197,7 +200,7 @@ public sealed class Srd521GameRules : IGameRules
         - Équipement : seuls les objets équipés (armes en main, armure et bouclier portés, objets portés comme un anneau magique) font effet ; ceux du sac non. Le joueur équipe et range lui-même ses objets (fiche) : ne le fais pas à sa place (sauf les sources de lumière, avec light_source), et un objet magique non équipé ne fait rien.
         - Lumière : chaque lieu a la sienne (paramètre light de change_location et update_location : Ténèbres dans une grotte, une crypte, dehors la nuit même au clair de lune ; Lumière faible au crépuscule, à l'aube, sous la pleine lune). La fiche du personnage dit ce qu'il voit : sans lumière ni Vision dans le noir, dans les Ténèbres il ne voit rien — décris ce qu'il entend, sent et touche, jamais ce qu'il verrait, et pas de test qui demande la vue. En Lumière faible, Désavantage aux tests de Sagesse (Perception) basés sur la vue (le moteur l'applique). Quand le joueur allume, pose ou éteint une torche, une lampe ou une lanterne, utilise light_source : elle occupe une main.
         - Consommables (use_item) : quand le personnage boit une potion de guérison ou un antidote, enduit son arme de poison ou stabilise un blessé avec une trousse de soins hors combat, utilise use_item : le moteur lance les dés, applique l'effet et retire l'objet (pas de take_item en plus, ne donne pas toi-même de PV). Acide, feu grégeois, eau bénite ou huile lancés sur une créature : c'est une attaque, start_combat (le joueur les lance avec les commandes de combat). En combat, le joueur utilise lui-même ses objets.
-        - Dangers (hazard) : piège déclenché, chute, poison, éboulement, froid ou chaleur extrêmes hors combat. Le moteur lance le jet de sauvegarde et les dégâts, et applique l'état : ne retire jamais toi-même de PV et ne demande pas de request_save en plus. Chute : 1d6 contondants par tranche de 3 m (20d6 au plus), sans jet de sauvegarde. Froid extrême (par heure) : JS de Constitution DD 10, Épuisement. Pièges du SRD (niveaux 1 à 4) : éboulement 2d10 contondants (JS Dex DD 13, moitié) ; fosse cachée 1d6 contondants ; fosse à pieux 1d6 contondants puis 2d8 perforants (deux actions) ; fléchettes empoisonnées 1d6 poison par fléchette (JS Dex DD 13, aucun effet) ; aiguille empoisonnée 1d10 poison et Empoisonné (JS Con DD 11, moitié ; repos court) ; filet Entravé (JS Dex DD 10). Repérer un piège avant : request_check (Sagesse (Perception) ou Intelligence (Investigation)). Un état prend fin plus tôt : end_condition.
+        - Dangers (hazard) : piège déclenché, chute, poison, éboulement, froid ou chaleur extrêmes hors combat. Le moteur lance le jet de sauvegarde et les dégâts, et applique l'état : ne retire jamais toi-même de PV et ne demande pas de request_save en plus. Chute : 1d6 contondants par tranche de 3 m (20d6 au plus), sans jet de sauvegarde. Froid extrême (par heure) : JS de Constitution DD 10, Épuisement. Pièges du SRD (niveaux 1 à 4) : éboulement 2d10 contondants (JS Dex DD 13, moitié) ; fosse cachée 1d6 contondants ; fosse à pieux 1d6 contondants puis 2d8 perforants (deux actions) ; fléchettes empoisonnées 1d6 poison par fléchette (JS Dex DD 13, aucun effet) ; aiguille empoisonnée 1d10 poison et Empoisonné (JS Con DD 11, moitié ; repos court) ; filet Entravé (JS Dex DD 10). Repérer un piège avant : request_check (Sagesse (Perception) ou Intelligence (Investigation)). Un état prend fin plus tôt : end_condition. Poisons du SRD (JS de Constitution) : venin de serpent 3d6 poison (DD 11, moitié) ; sang d'assassin 1d12 poison et Empoisonné 24 heures (DD 10, moitié ; repos long) ; malice Empoisonné et Aveuglé 1 heure (DD 15 ; repos court) ; torpeur Empoisonné 4d6 heures (DD 15 ; repos long). Maladie ou malédiction : until « guérison », end_condition quand on la soigne. Chaleur extrême (par heure, sans eau) : JS de Constitution DD 5 + 1 par heure suivante, damage_type feu, Épuisement (Désavantage en armure intermédiaire ou lourde, appliqué par le moteur). Asphyxie : le personnage retient son souffle 1 + modificateur de Constitution minutes, puis 1 niveau d'« Épuisement (asphyxie) » par round ; quand il respire à nouveau, end_condition « Épuisement (asphyxie) ». Un danger qui touche tout le groupe : targets « tout le groupe ». Soins par un PNJ (prêtre du temple, guérisseur) : heal.
         - Monnaie : po (pièce d'or), pa (pièce d'argent), pc (pièce de cuivre).
         - Sorts (cast_spell) : quand le personnage lance un sort hors combat (sort mineur, soins, rituel, Assistance avant un test…). Le moteur vérifie qu'il le connaît, dépense l'emplacement et applique l'effet ; décris ensuite l'effet. En combat, ne l'utilise pas : le joueur lance ses sorts avec les commandes de combat. Un sort offensif contre une créature commence un combat (start_combat).
         - Repos (rest) : quand le personnage se repose au calme, « court » pour au moins 1 heure (dés de vie, certaines aptitudes), « long » pour une nuit de 8 heures (tous les PV, dés de vie, aptitudes, −1 Épuisement ; au plus un par 24 heures). Le moteur applique la récupération : ne donne pas toi-même de PV. Quand le joueur annonce un repos, même sans le mot « repos » (dormir, se poser une heure, panser ses blessures, prier longuement), utilise rest sans raccourcir la durée annoncée. Un danger, des dégâts ou un combat interrompent le repos (pas d'action rest alors).
@@ -214,7 +217,7 @@ public sealed class Srd521GameRules : IGameRules
         - Equipment: only equipped items work (weapons in hand, armor and shield worn, worn items such as a magic ring); those in the pack do not. The player equips and puts away their items themselves (sheet): do not do it for them (except light sources, with light_source), and an unequipped magic item does nothing.
         - Light: every place has its own (light parameter of change_location and update_location: Darkness in a cave, a crypt, outdoors at night even under the moon; Dim Light at twilight, dawn, under a full moon). The character sheet says what the character sees: without light or Darkvision, in Darkness they see nothing — describe what they hear, smell and touch, never what they would see, and no check that needs sight. In Dim Light, Disadvantage on Wisdom (Perception) checks relying on sight (the engine applies it). When the player lights, sets down or puts out a torch, lamp or lantern, use light_source: it takes a hand.
         - Consumables (use_item): when the character drinks a Potion of Healing or Antitoxin, coats their weapon with poison or stabilizes a wounded creature with a Healer's Kit outside a fight, use use_item: the engine rolls, applies the effect and removes the item (no take_item on top, never grant HP yourself). Acid, Alchemist's Fire, Holy Water or Oil thrown at a creature: that is an attack, start_combat (the player throws them with the combat commands). During a fight, the player uses their items themselves.
-        - Hazards (hazard): a trap set off, a fall, poison, a cave-in, extreme cold or heat outside a fight. The engine rolls the saving throw and the damage, and applies the condition: never remove HP yourself and do not add a request_save. Fall: 1d6 Bludgeoning per 10 feet (20d6 at most), no saving throw. Extreme cold (per hour): DC 10 Constitution save, Exhaustion. SRD traps (levels 1–4): collapsing roof 2d10 Bludgeoning (DC 13 Dex save, half); hidden pit 1d6 Bludgeoning; spiked pit 1d6 Bludgeoning then 2d8 Piercing (two actions); poisoned darts 1d6 Poison per dart (DC 13 Dex save, no effect); poisoned needle 1d10 Poison and Poisoned (DC 11 Con save, half; short rest); falling net Restrained (DC 10 Dex save). Spotting a trap beforehand: request_check (Wisdom (Perception) or Intelligence (Investigation)). A condition ends sooner: end_condition.
+        - Hazards (hazard): a trap set off, a fall, poison, a cave-in, extreme cold or heat outside a fight. The engine rolls the saving throw and the damage, and applies the condition: never remove HP yourself and do not add a request_save. Fall: 1d6 Bludgeoning per 10 feet (20d6 at most), no saving throw. Extreme cold (per hour): DC 10 Constitution save, Exhaustion. SRD traps (levels 1–4): collapsing roof 2d10 Bludgeoning (DC 13 Dex save, half); hidden pit 1d6 Bludgeoning; spiked pit 1d6 Bludgeoning then 2d8 Piercing (two actions); poisoned darts 1d6 Poison per dart (DC 13 Dex save, no effect); poisoned needle 1d10 Poison and Poisoned (DC 11 Con save, half; short rest); falling net Restrained (DC 10 Dex save). Spotting a trap beforehand: request_check (Wisdom (Perception) or Intelligence (Investigation)). A condition ends sooner: end_condition. SRD poisons (Constitution save): Serpent Venom 3d6 Poison (DC 11, half); Assassin's Blood 1d12 Poison and Poisoned 24 hours (DC 10, half; long rest); Malice Poisoned and Blinded 1 hour (DC 15; short rest); Torpor Poisoned 4d6 hours (DC 15; long rest). A disease or a curse: until "cure", end_condition when it is treated. Extreme heat (per hour, without water): DC 5 Constitution save + 1 per extra hour, damage_type Fire, Exhaustion (Disadvantage in Medium or Heavy armor, applied by the engine). Suffocation: the character holds their breath for 1 + Constitution modifier minutes, then 1 level of "Exhaustion (suffocation)" per round; when they can breathe again, end_condition "Exhaustion (suffocation)". A danger hitting the whole party: targets "the whole party". An NPC's healing (temple priest, healer): heal.
         - Coins: GP (gold piece), SP (silver piece), CP (copper piece).
         - Spells (cast_spell): when the character casts a spell outside a fight (cantrip, healing, ritual, Guidance before a check…). The engine checks the character knows it, spends the slot and applies the effect; then describe the effect. Never during a fight: the player casts with the combat commands. An offensive spell against a creature starts a fight (start_combat).
         - Rests (rest): when the character rests in peace, "short" for at least 1 hour (Hit Point Dice, some features), "long" for an 8-hour night (all HP, Hit Point Dice, features, −1 Exhaustion; at most one per 24 hours). The engine applies the recovery: never grant HP yourself. When the player announces a rest, even without the word "rest" (sleeping, sitting down for an hour, tending wounds, praying at length), use rest without shortening the announced duration. Danger, damage or a fight interrupts the rest (no rest action then).
@@ -306,12 +309,26 @@ public sealed class Srd521GameRules : IGameRules
         (false, new("aucun effet", "no effect")),
     ];
 
-    /// <summary>Values of hazard's "until": the rest that ends the condition at the latest.</summary>
-    internal static IReadOnlyList<(RestKind Kind, LocalizedText Label)> ConditionEnds { get; } =
+    /// <summary>Values of hazard's "until": what ends the condition at the latest.</summary>
+    internal static IReadOnlyList<(ConditionEnd End, LocalizedText Label)> ConditionEnds { get; } =
     [
-        (RestKind.Short, new("repos court", "short rest")),
-        (RestKind.Long, new("repos long", "long rest")),
+        (ConditionEnd.Short, new("repos court", "short rest")),
+        (ConditionEnd.Long, new("repos long", "long rest")),
+        (ConditionEnd.Cure, new("guérison", "cure")),
     ];
+
+    /// <summary>Values of hazard's "targets": the member hit ("by"), or the whole party.</summary>
+    internal static IReadOnlyList<(bool WholeParty, LocalizedText Label)> HazardTargets { get; } =
+    [
+        (false, new("un personnage", "one character")),
+        (true, new("tout le groupe", "the whole party")),
+    ];
+
+    /// <summary>Value of hazard's "condition" and end_condition's: Exhaustion from suffocating, all removed when breathing again.</summary>
+    internal static LocalizedText SuffocationLabel { get; } = new("Épuisement (asphyxie)", "Exhaustion (suffocation)");
+
+    /// <summary>Values of heal's "hit_points" meaning every Hit Point.</summary>
+    internal static IReadOnlyList<LocalizedText> HealAll { get; } = [new("tous", "all")];
 
     /// <summary>
     /// Ability check without a skill, e.g. "Charisme (sans compétence)": the label steers the GM toward skills,
@@ -421,16 +438,29 @@ public sealed class Srd521GameRules : IGameRules
                 new("save", GmSchema.Enum(abilities.Prepend(NoCondition[l])), new($"jet de sauvegarde pour y échapper, ou « {NoCondition[l]} » (une chute)", $"saving throw to escape it, or \"{NoCondition[l]}\" (a fall)")),
                 new("dc", GmSchema.Integer(5, 30), new("Degré de difficulté du jet de sauvegarde", "Difficulty Class of the saving throw")),
                 new("on_success", GmSchema.Enum(SaveOutcomes.Select(o => o.Label[l])), new("ce que laisse un jet de sauvegarde réussi", "what a successful saving throw leaves")),
-                new("condition", GmSchema.Enum(HazardConditions.Select(c => RulesText.Name(c)[l]).Prepend(RulesText.Exhaustion[l]).Prepend(NoCondition[l])),
+                new("condition", GmSchema.Enum(HazardConditions.Select(c => RulesText.Name(c)[l]).Prepend(SuffocationLabel[l]).Prepend(RulesText.Exhaustion[l]).Prepend(NoCondition[l])),
                     new("état infligé en cas d'échec (ou sans jet de sauvegarde) ; Épuisement = 1 niveau", "condition inflicted on a failure (or without a saving throw); Exhaustion = 1 level")),
-                new("until", GmSchema.Enum(ConditionEnds.Select(e => e.Label[l])), new("l'état prend fin au plus tard avec ce repos (poison d'une heure : repos court)", "the condition ends at the latest with this rest (a one-hour poison: short rest)")),
+                new("until", GmSchema.Enum(ConditionEnds.Select(e => e.Label[l])),
+                    new("ce qui met fin à l'état au plus tard : repos court (poison d'une heure), repos long (plusieurs heures), guérison (maladie, malédiction : seulement end_condition)",
+                        "what ends the condition at the latest: short rest (a one-hour poison), long rest (several hours), cure (a disease, a curse: only end_condition)")),
+                new("targets", GmSchema.Enum(HazardTargets.Select(t => t.Label[l])),
+                    new("un personnage, ou tout le groupe (éboulement, gaz, froid : les dégâts sont lancés une fois, chacun fait son jet de sauvegarde)",
+                        "one character, or the whole party (a cave-in, gas, cold: the damage is rolled once, each makes their own saving throw)")),
                 new("reason", GmSchema.String(), new("le danger", "the danger")),
             ], CompanionsMayAct: true),
             new(EndCondition, new("Un état du personnage prend fin avant le repos prévu (il se libère du filet, le poison se dissipe, on le soigne).",
                 "A condition of the character ends before the planned rest (they free themselves from the net, the poison wears off, they are treated)."),
             [
-                new("condition", GmSchema.Enum(HazardConditions.Select(c => RulesText.Name(c)[l])), new("état qui prend fin", "condition that ends")),
+                new("condition", GmSchema.Enum(HazardConditions.Select(c => RulesText.Name(c)[l]).Append(SuffocationLabel[l])),
+                    new("état qui prend fin ; Épuisement (asphyxie) : il respire à nouveau", "condition that ends; Exhaustion (suffocation): they can breathe again")),
                 new("reason", GmSchema.String(), new("pourquoi", "why")),
+            ], CompanionsMayAct: true),
+            new(Heal, new("Un PNJ ou un lieu soigne le personnage (prêtre du temple contre une offrande, guérisseur, source sacrée) ; jamais pour un repos, un sort ou une potion du personnage.",
+                "An NPC or a place heals the character (a temple priest for an offering, a healer, a sacred spring); never for a rest, nor the character's own spell or potion."),
+            [
+                new("hit_points", GmSchema.String(), new($"dés de points de vie rendus (« 2d8+3 », comme le sort lancé par le PNJ) ou « {HealAll[0][l]} »",
+                    $"dice of Hit Points regained (\"2d8+3\", like the spell the NPC casts) or \"{HealAll[0][l]}\"")),
+                new("reason", GmSchema.String(), new("qui soigne", "who heals")),
             ], CompanionsMayAct: true),
             new(Rest, new("Le personnage termine un repos au calme ; le moteur applique la récupération (PV, dés de vie, aptitudes).",
                 "The character finishes a rest in peace; the engine applies the recovery (HP, Hit Point Dice, features)."),

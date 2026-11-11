@@ -153,6 +153,10 @@ else
                                         {
                                             <div class="small">✘ @check.Failure</div>
                                         }
+                                        @foreach (var consequence in check.OnFailure ?? [])
+                                        {
+                                            <div class="small">✘ @T("Le moteur applique", "The engine applies")@Colon @consequence</div>
+                                        }
                                     </li>
                                 }
                             </ul>

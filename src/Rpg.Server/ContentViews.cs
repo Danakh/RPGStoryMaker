@@ -98,10 +98,17 @@ public static class ContentViews
 
     private static ContentRefDto PlaceRef(string id, ResolvedSetting? setting, Language l) => new(id, setting?.FindLocation(id)?.Name[l]);
 
+    /// <summary>A planned check's consequences on failure, in the rule system's words (its action type when it has none).</summary>
+    private static IReadOnlyList<string>? Consequences(AdventureCheck check, IGameRules rules, Language l) =>
+        check.OnFailure is not { Count: > 0 } actions ? null
+        : [.. actions.Select(a => a.TryGetProperty("type", out var type) && type.ValueKind == System.Text.Json.JsonValueKind.String
+            ? rules.DescribeAction(new GmAction(type.GetString()!, a))?[l] ?? type.GetString()!
+            : a.GetRawText())];
+
     private static SceneViewDto Scene(Adventure adventure, AdventureScene scene, IGameRules rules, Language l) =>
         new(scene.Id, scene.Title[l], scene.Goal[l], scene.Notes[l], scene.Place, scene.Location?.Name[l], scene.Location?.Description[l],
             [.. scene.Npcs.Select(n => new ContentRefDto(n, adventure.FindNpc(n)?.Name[l]))],
-            [.. scene.Checks.Select(c => new CheckViewDto(c.Action[l], c.Check[l], c.Success?[l], c.Failure?[l], c.Roll is not null, c.Distance))],
+            [.. scene.Checks.Select(c => new CheckViewDto(c.Action[l], c.Check[l], c.Success?[l], c.Failure?[l], c.Roll is not null, c.Distance, Consequences(c, rules, l)))],
             [.. scene.Clues.Select(c => c[l])],
             [.. scene.Encounters.Select(e => new EncounterViewDto(e.Label[l], e.Description[l], [.. e.Foes.Select(f => Foe(adventure, f, rules, l))]))],
             scene.Rewards?[l],

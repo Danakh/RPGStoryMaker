@@ -169,6 +169,7 @@ public static class Rests
             ExpendedUses = expendedUses,
             ActiveConditions = conditions,
             ExhaustionLevel = exhaustion,
+            SuffocationExhaustion = Math.Min(sheet.SuffocationExhaustion, exhaustion),
             ActiveSpells = [],
             ItemEffects = [],
             ActiveSpellSlots = new Dictionary<string, int>(),
@@ -178,10 +179,14 @@ public static class Rests
         return new RestResult(sheet, lines);
     }
 
-    /// <summary>Ends the conditions inflicted outside fights that this rest ends (a Long Rest ends them all).</summary>
+    /// <summary>
+    /// Ends the conditions inflicted outside fights that this rest ends (a Long Rest those of both rests; a cure is needed for
+    /// the others), and forgets those already ended otherwise (Lesser Restoration…).
+    /// </summary>
     private static CharacterSheet EndLastingConditions(CharacterSheet sheet, RestKind kind, List<LocalizedText> lines)
     {
-        var ended = sheet.LastingConditions.Where(c => kind == RestKind.Long || c.EndsWith == RestKind.Short).ToList();
+        sheet = sheet with { LastingConditions = sheet.LastingConditions.Where(c => sheet.ActiveConditions.Contains(c.Condition)).ToList() };
+        var ended = sheet.LastingConditions.Where(c => c.EndsWith == ConditionEnd.Short || (kind == RestKind.Long && c.EndsWith == ConditionEnd.Long)).ToList();
         if (ended.Count == 0)
             return sheet;
         var conditions = ended.Select(c => c.Condition).Where(sheet.ActiveConditions.Contains).Distinct().ToList();

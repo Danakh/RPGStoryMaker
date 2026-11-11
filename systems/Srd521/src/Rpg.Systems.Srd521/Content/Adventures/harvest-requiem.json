@@ -521,7 +521,7 @@
             "en": "they fall heavily into the crypt and make noise: the crypt is on alert"
           },
           "roll": {"type": "request_check", "test": "Acrobatics", "dc": 14, "mode": "normal"},
-          "onFailure": [{"type": "hazard", "damage": "1d6", "damage_type": "Bludgeoning", "save": "none", "dc": 10, "on_success": "half damage", "condition": "none", "until": "long rest"}]
+          "onFailure": [{"type": "hazard", "damage": "1d6", "damage_type": "Bludgeoning", "save": "none", "dc": 10, "on_success": "half damage", "condition": "none", "until": "long rest", "targets": "one character"}]
         }
       ],
       "clues": [
@@ -579,8 +579,8 @@
         "en": "Cross the crypt's galleries to the room of the Altar of Sheaves."
       },
       "notes": {
-        "fr": "Un escalier, des galeries voûtées bordées de niches funéraires vides, chacune avec un creux en forme de calice. L'air est froid et chargé de murmures : les âmes enchaînées chuchotent des noms. Une momie, gardienne de la galerie principale, veille là, enveloppée de bandelettes noircies ; une galerie latérale offre un contournement, mais Orlen l'a piégée (voûte effondrable) : un fil tendu à ras du sol abat les étais d'un pan de voûte fissuré. S'il n'est pas repéré (test prévu « Repérer un piège dans la galerie latérale »), qui emprunte la galerie le déclenche : action hazard (damage « 2d10 », damage_type « contondants », save « Dextérité », dc 13, on_success « moitié des dégâts », condition « aucun »), puis la galerie est encombrée de gravats mais praticable ; le fracas n'alerte pas la momie, trop lente. Un Repos court est possible dans une niche vide, mais les murmures troublent le sommeil.",
-        "en": "A staircase, vaulted galleries lined with empty burial niches, each with a hollow shaped like a chalice. The air is cold and full of whispers: the chained souls murmur names. A mummy, guardian of the main gallery, keeps watch there, wrapped in blackened bandages; a side gallery offers a way around, but Orlen trapped it (collapsing roof): a trip wire just above the floor knocks down the props of a cracked section of the ceiling. Unless it is spotted (planned check \"Spot a trap in the side gallery\"), whoever takes the gallery sets it off: hazard action (damage \"2d10\", damage_type \"Bludgeoning\", save \"Dexterity\", dc 13, on_success \"half damage\", condition \"none\"), then the gallery is strewn with rubble but passable; the crash does not alert the mummy, too slow. A Short Rest is possible in an empty niche, but the whispers trouble sleep."
+        "fr": "Un escalier, des galeries voûtées bordées de niches funéraires vides, chacune avec un creux en forme de calice. L'air est froid et chargé de murmures : les âmes enchaînées chuchotent des noms. Une momie, gardienne de la galerie principale, veille là, enveloppée de bandelettes noircies ; une galerie latérale offre un contournement, mais Orlen l'a piégée (voûte effondrable) : un fil tendu à ras du sol abat les étais d'un pan de voûte fissuré. S'il n'est pas repéré (test prévu « Repérer un piège dans la galerie latérale »), qui emprunte la galerie le déclenche : action hazard (damage « 2d10 », damage_type « contondants », save « Dextérité », dc 13, on_success « moitié des dégâts », condition « aucun », targets « tout le groupe »), puis la galerie est encombrée de gravats mais praticable ; le fracas n'alerte pas la momie, trop lente. Un Repos court est possible dans une niche vide, mais les murmures troublent le sommeil.",
+        "en": "A staircase, vaulted galleries lined with empty burial niches, each with a hollow shaped like a chalice. The air is cold and full of whispers: the chained souls murmur names. A mummy, guardian of the main gallery, keeps watch there, wrapped in blackened bandages; a side gallery offers a way around, but Orlen trapped it (collapsing roof): a trip wire just above the floor knocks down the props of a cracked section of the ceiling. Unless it is spotted (planned check \"Spot a trap in the side gallery\"), whoever takes the gallery sets it off: hazard action (damage \"2d10\", damage_type \"Bludgeoning\", save \"Dexterity\", dc 13, on_success \"half damage\", condition \"none\", targets \"the whole party\"), then the gallery is strewn with rubble but passable; the crash does not alert the mummy, too slow. A Short Rest is possible in an empty niche, but the whispers trouble sleep."
       },
       "place": "melissa-crypt",
       "npcs": [],
@@ -621,7 +621,7 @@
             "fr": "les murmures le glacent : il est Effrayé",
             "en": "the whispers chill them: they are Frightened"
           },
-          "roll": {"type": "hazard", "damage": "none", "damage_type": "Psychic", "save": "Wisdom", "dc": 14, "on_success": "no effect", "condition": "Frightened", "until": "short rest"}
+          "roll": {"type": "hazard", "damage": "none", "damage_type": "Psychic", "save": "Wisdom", "dc": 14, "on_success": "no effect", "condition": "Frightened", "until": "short rest", "targets": "one character"}
         },
         {
           "action": {
@@ -661,7 +661,7 @@
             "en": "they see nothing and catch the wire: the props give way and a section of the ceiling collapses on them"
           },
           "roll": {"type": "request_check", "test": "Perception", "dc": 11, "mode": "normal"},
-          "onFailure": [{"type": "hazard", "damage": "2d10", "damage_type": "Bludgeoning", "save": "Dexterity", "dc": 13, "on_success": "half damage", "condition": "none", "until": "long rest"}]
+          "onFailure": [{"type": "hazard", "damage": "2d10", "damage_type": "Bludgeoning", "save": "Dexterity", "dc": 13, "on_success": "half damage", "condition": "none", "until": "long rest", "targets": "the whole party"}]
         }
       ],
       "clues": [
@@ -822,7 +822,7 @@
             "en": "the ritual resists and throws the character back in a flash of force"
           },
           "roll": {"type": "request_check", "test": "Athletics", "dc": 15, "mode": "normal"},
-          "onFailure": [{"type": "hazard", "damage": "2d6", "damage_type": "Force", "save": "none", "dc": 10, "on_success": "half damage", "condition": "none", "until": "long rest"}],
+          "onFailure": [{"type": "hazard", "damage": "2d6", "damage_type": "Force", "save": "none", "dc": 10, "on_success": "half damage", "condition": "none", "until": "long rest", "targets": "one character"}],
           "distance": "melee"
         }
       ],

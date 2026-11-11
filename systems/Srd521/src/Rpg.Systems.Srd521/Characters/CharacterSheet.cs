@@ -12,8 +12,19 @@ public sealed record InventoryEntry(string ItemId, int Quantity = 1, bool Equipp
 /// </summary>
 public sealed record StoryItem(string Name, int Quantity = 1, bool Equipped = false);
 
-/// <summary>A condition inflicted outside fights, ended at the latest by a rest of kind <paramref name="EndsWith"/> (a Long Rest ends them all).</summary>
-public sealed record LastingCondition(Condition Condition, RestKind EndsWith);
+/// <summary>What ends a condition inflicted outside fights at the latest.</summary>
+public enum ConditionEnd
+{
+    /// <summary>The next Short Rest (a one-hour poison) — or Long Rest.</summary>
+    Short,
+    /// <summary>The next Long Rest (a poison of several hours).</summary>
+    Long,
+    /// <summary>Only a cure (the GM's end_condition, Lesser Restoration…): a disease, a curse.</summary>
+    Cure,
+}
+
+/// <summary>A condition inflicted outside fights and what ends it at the latest.</summary>
+public sealed record LastingCondition(Condition Condition, ConditionEnd EndsWith);
 
 /// <summary>
 /// Persisted state of a player character: identity, the player's decisions and mutable state (HP, inventory, conditions).
@@ -96,6 +107,9 @@ public sealed record CharacterSheet
     /// </summary>
     public IReadOnlyList<LastingCondition> LastingConditions { get; init; } = [];
     public int ExhaustionLevel { get; init; }
+
+    /// <summary>Exhaustion levels gained from suffocating (part of <see cref="ExhaustionLevel"/>): all removed when the character can breathe again.</summary>
+    public int SuffocationExhaustion { get; init; }
 
     public ConditionState Conditions => new()
     {
