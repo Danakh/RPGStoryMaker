@@ -24,7 +24,16 @@ public sealed class FakeRules : IGameRules
             [new("amount", GmSchema.Integer(1, 1000), new("PX", "XP")), new("reason", GmSchema.String(), new("raison", "reason"))], PlannedOnly: true),
             new GmActionDefinition("gain_item", new("Reçoit un objet.", "Receives an item."), [new("item", GmSchema.String(), new("objet", "item"))], GrantsItem: true)]
             : Array.Empty<GmActionDefinition>(),
+        .. WithTime ? [new GmActionDefinition("nap", new("Le personnage fait une sieste de deux heures.", "The character naps for two hours."), [])]
+            : Array.Empty<GmActionDefinition>(),
     ];
+
+    /// <summary>Adds "nap" (two hours of game time) and a second travel pace, "allure rapide" (half the time).</summary>
+    public bool WithTime { get; init; }
+
+    public IReadOnlyList<TravelPace> TravelPaces => WithTime
+        ? [TravelPace.Normal, new("fast", new("allure rapide", "fast pace"), 0.5, 8, new("Moins attentif.", "Less watchful."))]
+        : [TravelPace.Normal];
 
     /// <summary>Adds "gain_xp", an action only planned rewards grant during an adventure that has some, and "gain_item".</summary>
     public bool WithXp { get; init; }
@@ -54,7 +63,21 @@ public sealed class FakeRules : IGameRules
 
 public sealed class FakeCharacter(FakeCharacter.State state) : IPlayerCharacter
 {
-    public sealed record State(string Name, int Gold, bool Focused = false, IReadOnlyList<string>? Items = null, int Downtimes = 0, int Xp = 0);
+    public sealed record State(string Name, int Gold, bool Focused = false, IReadOnlyList<string>? Items = null, int Downtimes = 0, int Xp = 0,
+        int Minutes = 0, int UncertainMinutes = 0, int Journeys = 0);
+
+    /// <summary>Counts the game time it was told about (and the end-of-scene part of it).</summary>
+    public LocalizedText TimePasses(int minutes, bool uncertain = false)
+    {
+        Current = Current with { Minutes = Current.Minutes + minutes, UncertainMinutes = Current.UncertainMinutes + (uncertain ? minutes : 0) };
+        return LocalizedText.Empty;
+    }
+
+    public LocalizedText Travel(Journey journey, IRandomSource random)
+    {
+        Current = Current with { Journeys = Current.Journeys + 1 };
+        return new($"Ana marche {journey.Days.Count} jour(s).", $"Ana walks {journey.Days.Count} day(s).");
+    }
 
     public LocalizedText? Downtime()
     {
@@ -107,6 +130,7 @@ public sealed class FakeCharacter(FakeCharacter.State state) : IPlayerCharacter
         "focus" => null,
         "gain_xp" => action.GetInt("amount") is >= 1 ? null : new("PX invalides", "invalid XP"),
         "gain_item" => action.GetText("item") is not null ? null : new("objet manquant", "missing item"),
+        "nap" => null,
         _ => throw new ArgumentException(action.Type),
     };
 
@@ -114,6 +138,8 @@ public sealed class FakeCharacter(FakeCharacter.State state) : IPlayerCharacter
     {
         if (Validate(action) is { } error)
             return new GmActionRejected(error);
+        if (action.Type == "nap")
+            return new GmActionApplied(new("Sieste", "Nap")) { Elapsed = 120 };
         if (action.Type == "focus")
         {
             Current = Current with { Focused = true };

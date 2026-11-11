@@ -416,7 +416,8 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IGameMasterM
             engine.AwaitsPlayer ? [.. session.Suggestions] : [],
             engine.IsOver ? null : engine.Character.PendingChoices?.Title[language],
             engine.Companions.Count == 0 ? null : engine.Companions.Select(c => new CompanionDto(c.Id, c.Character.Name, c.Character.Summary[language], c.Tactics,
-                TacticsName(engine, c.Tactics, language), c.Character.IsDead)).ToList());
+                TacticsName(engine, c.Tactics, language), c.Character.IsDead)).ToList(),
+            Rpg.Game.World.GameTime.Describe(session.Story.Time)[language]);
     }
 
     /// <summary>A companion's tactics in words: the preset's name, "custom", or the default preset's name.</summary>

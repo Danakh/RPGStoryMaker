@@ -27,6 +27,13 @@ public sealed record SpellDefinition
     public LocalizedText? Material { get; init; }
     public bool Concentration { get; init; }
     public required LocalizedText Duration { get; init; }
+
+    /// <summary>
+    /// The duration in game minutes (<see cref="Duration"/> read: "8 hours" = 480, "Concentration, up to 1 hour" = 60), for
+    /// the effects counted down as time passes; null for instantaneous spells and those of a round.
+    /// </summary>
+    [JsonIgnore]
+    public int? DurationMinutes => Rpg.Game.World.GameTime.Parse(Duration.English);
     /// <summary>Class spell lists the spell belongs to: "cleric", "wizard", "druid"…</summary>
     public required IReadOnlyList<string> Lists { get; init; }
     public required LocalizedText Description { get; init; }

@@ -83,9 +83,36 @@ public static class WorldActions
 
     public static LocalizedText Label(QuestStatus status) => Statuses.First(s => s.Value == status).Label;
 
-    public static IReadOnlyList<GmActionDefinition> Definitions(Language l)
+    /// <summary>The pace a travel action names (<see cref="PaceParameter"/>): the first of <paramref name="paces"/> when it names none, null when unknown.</summary>
+    public static TravelPace? PaceOf(GmAction action, IReadOnlyList<TravelPace> paces) =>
+        action.GetText(PaceParameter) is not { } pace ? paces[0]
+            : paces.FirstOrDefault(p => WorldState.SameName(p.Name.French, pace) || WorldState.SameName(p.Name.English, pace) || WorldState.SameName(p.Id, pace));
+
+    /// <summary>The duration an end_scene or end_chapter gives, in minutes (<see cref="GameTime.Parse"/>); null when it gives none.</summary>
+    public static int? DurationOf(GmAction? action) => action is null ? null : GameTime.Parse(action.GetText(DurationParameter));
+
+    /// <summary>Parameter of travel naming the pace (<see cref="IGameRules.TravelPaces"/>), offered when the system has several.</summary>
+    public const string PaceParameter = "pace";
+
+    /// <summary>Parameter of end_scene and end_chapter: how long the scene lasted, in words ("2 heures"), or "".</summary>
+    public const string DurationParameter = "duration";
+
+    /// <param name="paces">The system's travel paces (<see cref="IGameRules.TravelPaces"/>): with several, travel takes a pace.</param>
+    public static IReadOnlyList<GmActionDefinition> Definitions(Language l, IReadOnlyList<TravelPace>? paces = null)
     {
         var attitudes = Attitudes.Select(a => a.Label[l]).ToList();
+        paces ??= [TravelPace.Normal];
+        IReadOnlyList<GmActionParameter> travelParameters = paces.Count > 1
+            ?
+            [
+                new("to", GmSchema.String(), new("nom exact du lieu de destination", "exact name of the destination")),
+                new(PaceParameter, GmSchema.Enum(paces.Select(p => p.Name[l])), LocalizedText.Create(k => k.Pick("allure de voyage : ", "travel pace: ")
+                    + string.Join(k.Pick(" ; ", "; "), paces.Select(p => p.Effect[k].Length > 0 ? $"{p.Name[k]} ({p.Effect[k].TrimEnd('.')})" : p.Name[k])))),
+            ]
+            : [new("to", GmSchema.String(), new("nom exact du lieu de destination", "exact name of the destination"))];
+        var duration = new GmActionParameter(DurationParameter, GmSchema.String(), new(
+            "temps qu'a duré la scène (« 20 minutes », « 2 heures », « une journée ») — le moteur fait avancer l'heure ; \"\" : une heure",
+            "how long the scene lasted (\"20 minutes\", \"2 hours\", \"a day\") — the engine moves the clock; \"\": an hour"));
         return
         [
             new(ChangeLocation, new("Le personnage arrive dans un lieu (nouveau ou déjà connu).", "The character arrives at a place (new or already known)."),
@@ -159,10 +186,9 @@ public static class WorldActions
                 new("fact", GmSchema.String(), new("le fait, en une phrase", "the fact, in one sentence")),
                 new("about", GmSchema.String(), new("noms exacts des PNJ, lieux ou quêtes connus qu'il concerne, séparés par des virgules, ou \"\"", "exact names of the known NPCs, places or quests it is about, separated by commas, or \"\"")),
             ]),
-            new(Travel, new("Le personnage se rend dans un lieu connu éloigné : le moteur trouve l'itinéraire par les chemins connus et te donne les étapes à raconter.", "The character goes to a distant known place: the engine finds the way through the known paths and gives you the stages to narrate."),
-            [
-                new("to", GmSchema.String(), new("nom exact du lieu de destination", "exact name of the destination")),
-            ]),
+            new(Travel, new("Le personnage se rend dans un lieu connu éloigné : le moteur trouve l'itinéraire par les chemins connus, compte la durée du voyage (et les nuits en chemin) et te donne les étapes à raconter.",
+                "The character goes to a distant known place: the engine finds the way through the known paths, counts how long the journey takes (and the nights on the way) and gives you the stages to narrate."),
+                travelParameters),
             new(CreateLocation, new("Ajoute un lieu dont on apprend l'existence, sans que le personnage s'y rende (pour y aller : change_location).", "Adds a place the character learns about, without going there (to go there: change_location)."),
             [
                 new("name", GmSchema.String(), new("nom du nouveau lieu", "name of the new place")),
@@ -180,10 +206,12 @@ public static class WorldActions
             new(EndScene, new("Termine la scène en cours quand le lieu ou le moment change nettement.", "Ends the current scene when the place or time clearly changes."),
             [
                 new("title", GmSchema.String(), new("titre de la scène qui se termine", "title of the scene that ends")),
+                duration,
             ]),
             new(EndChapter, new("Termine le chapitre en cours (et la scène) après une étape majeure de l'histoire.", "Ends the current chapter (and scene) after a major milestone of the story."),
             [
                 new("title", GmSchema.String(), new("titre du chapitre qui se termine", "title of the chapter that ends")),
+                duration,
             ]),
         ];
     }

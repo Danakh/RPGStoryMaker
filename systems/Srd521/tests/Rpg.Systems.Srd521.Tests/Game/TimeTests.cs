@@ -1,0 +1,138 @@
+using Rpg.Core.Dice;
+using Rpg.Game.Rules;
+using Rpg.Systems.Srd521.Characters;
+using Rpg.Systems.Srd521.Conditions;
+using Rpg.Systems.Srd521.Content;
+using Rpg.Systems.Srd521.Definitions;
+using Rpg.Systems.Srd521.Game;
+using Rpg.Systems.Srd521.Tests.Characters;
+
+namespace Rpg.Systems.Srd521.Tests.Game;
+
+/// <summary>Game time for an SRD character: timed effects counted down, rests that take time, journeys and forced marches.</summary>
+public class TimeTests
+{
+    private static readonly RulesCatalog Catalog = ContentLoader.LoadSrd();
+
+    private static Srd521PlayerCharacter Character(CharacterSheet sheet) => (Srd521PlayerCharacter)Srd521GameRules.Instance.CreateCharacter(sheet);
+
+    private static GmAction Cast(string spell) => GmAction.Create(Srd521GameRules.CastSpell, new { spell, target = "soi-même", mode = "normal" });
+
+    [Fact]
+    public void SpellsWithADuration_EndWhenItsTimeIsUp()
+    {
+        Assert.Equal(480, Catalog.Spells["mage-armor"].DurationMinutes);
+        Assert.Equal(10, Catalog.Spells["shield-of-faith"].DurationMinutes);
+        Assert.Null(Catalog.Spells["cure-wounds"].DurationMinutes);
+
+        var elora = Character(MagicTests.Elora());
+        elora.Apply(Cast("Armure du mage"));
+        Assert.Equal("", elora.TimePasses(7 * 60).French);
+        Assert.Contains("mage-armor", elora.Sheet.ActiveSpells);
+        Assert.Contains("Effets en cours (temps restant) : Armure du mage (1 h).", elora.Describe().French);
+
+        var ended = elora.TimePasses(60);
+        Assert.Equal("Fin de : Armure du mage.", ended.French);
+        Assert.DoesNotContain("mage-armor", elora.Sheet.ActiveSpells);
+        Assert.Empty(elora.Sheet.EffectMinutes);
+    }
+
+    [Fact]
+    public void TheEndOfAScene_CountsHalfItsTime_ForAnEffectStartedDuringIt()
+    {
+        var mira = Character(SpellActionTests.Mira());
+        mira.Apply(Cast("Bouclier de la foi"));
+        // Cast during the scene: of its last 15 minutes, 7 count.
+        Assert.Equal("", mira.TimePasses(15, uncertain: true).French);
+        Assert.Equal(3, mira.Sheet.EffectMinutes["shield-of-faith"]);
+        Assert.Empty(mira.Sheet.StartedEffects);
+        // Afterwards it is counted in full.
+        Assert.Equal("Fin de : Bouclier de la foi.", mira.TimePasses(5, uncertain: true).French);
+    }
+
+    [Fact]
+    public void Antitoxin_LastsAnHour()
+    {
+        var mira = Character(Consumables.WithEffect(SpellActionTests.Mira(), Consumables.AntitoxinEffect));
+        Assert.Equal("", mira.TimePasses(59).French);
+        Assert.StartsWith("Fin de : Antidote", mira.TimePasses(1).French);
+        Assert.Empty(mira.Sheet.ItemEffects);
+    }
+
+    [Fact]
+    public void AConditionUntilAShortRest_EndsAfterAnHour_EvenWithoutRest()
+    {
+        var mira = Character(SpellActionTests.Mira() with { HeroicInspiration = false });
+        var needle = GmAction.Create(Srd521GameRules.Hazard, new
+        {
+            damage = "aucun", damage_type = "poison", save = "aucun", dc = 10, on_success = "aucun effet", condition = "Empoisonné",
+            until = "repos court", targets = "un personnage", reason = "aiguille",
+        });
+        Assert.IsType<GmActionApplied>(mira.Apply(needle));
+        Assert.Contains(Condition.Poisoned, mira.Sheet.ActiveConditions);
+        Assert.Equal(60, Assert.Single(mira.Sheet.LastingConditions).Minutes);
+
+        mira.TimePasses(30, uncertain: true);
+        Assert.Equal(45, Assert.Single(mira.Sheet.LastingConditions).Minutes);
+        Assert.Equal("Fin de : Empoisonné.", mira.TimePasses(45).French);
+        Assert.DoesNotContain(Condition.Poisoned, mira.Sheet.ActiveConditions);
+        Assert.Empty(mira.Sheet.LastingConditions);
+    }
+
+    [Fact]
+    public void Rests_TakeTheirTime()
+    {
+        var mira = Character(SpellActionTests.Mira());
+        var shortRest = Assert.IsType<GmActionApplied>(mira.Apply(GmAction.Create(Srd521GameRules.Rest, new { kind = "court" })));
+        Assert.Equal(60, shortRest.Elapsed);
+        var longRest = Assert.IsType<GmActionApplied>(mira.Apply(GmAction.Create(Srd521GameRules.Rest, new { kind = "long" })));
+        Assert.Equal(480, longRest.Elapsed);
+
+        var wounded = Character(SpellActionTests.Mira() with { CurrentHitPoints = 3 });
+        var rest = GmAction.Create(Srd521GameRules.Rest, new { kind = "court" });
+        Assert.IsType<GmRollRequired>(wounded.Apply(rest));
+        Assert.Equal(60, wounded.Roll(rest, new ScriptedRandomSource([5])).Elapsed);
+    }
+
+    [Fact]
+    public void TheSrd_HasItsFourPaces()
+    {
+        var paces = Srd521GameRules.Instance.TravelPaces;
+        Assert.Equal(["normal", "fast", "slow", "forced"], paces.Select(p => p.Id));
+        Assert.Equal("allure rapide", paces[1].Name.French);
+        Assert.Equal(0.75, paces[1].TimeFactor);
+        Assert.Equal(Srd521GameRules.ForcedMarchHours, paces[3].HoursPerDay);
+        Assert.Contains("Désavantage aux tests de Sagesse (Perception ou Survie)", paces[1].Effect.French);
+    }
+
+    [Fact]
+    public void AForcedMarch_AsksAConstitutionSave_ForEachHourPastEight()
+    {
+        var mira = Character(SpellActionTests.Mira() with { HeroicInspiration = false });
+        var forced = Srd521GameRules.Instance.TravelPaces[3];
+        var text = mira.Travel(new Journey(forced, [12 * 60], 12 * 60, []), new ScriptedRandomSource([20, 20, 1, 1])).French;
+
+        Assert.Contains("Voyage prolongé, heure 9 : Jet de sauvegarde de Constitution", text);
+        Assert.Contains("contre DD 11", text);
+        Assert.Contains("contre DD 14", text);
+        Assert.Equal(2, mira.Sheet.ExhaustionLevel);
+        Assert.Contains("Épuisement : 1 → 2.", text);
+
+        // Eight hours a day: no save.
+        var rested = Character(SpellActionTests.Mira());
+        Assert.Equal("", rested.Travel(new Journey(Srd521GameRules.Instance.TravelPaces[0], [8 * 60], 8 * 60, []), new ScriptedRandomSource([])).French);
+    }
+
+    [Fact]
+    public void EachNightOnTheWay_IsALongRest_ForTheParty()
+    {
+        var mira = Character(SpellActionTests.Mira() with { CurrentHitPoints = 4 });
+        var normal = Srd521GameRules.Instance.TravelPaces[0];
+        var text = mira.Travel(new Journey(normal, [8 * 60, 8 * 60, 2 * 60], 2 * 24 * 60 + 120, []), new ScriptedRandomSource([])).French;
+
+        Assert.Contains("Nuit 1 en chemin : ", text);
+        Assert.Contains("Nuit 2 en chemin : ", text);
+        Assert.DoesNotContain("Nuit 3", text);
+        Assert.Equal(CharacterEvaluator.Evaluate(mira.Sheet, Catalog).Stats!.MaxHitPoints, mira.Sheet.CurrentHitPoints);
+    }
+}

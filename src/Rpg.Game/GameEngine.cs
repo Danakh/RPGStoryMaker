@@ -96,6 +96,8 @@ public sealed class GameEngine
     private readonly SeededRandomSource _random;
     private readonly IReadOnlyList<GmActionDefinition> _actions;
     private readonly IReadOnlyList<GmDecision> _decisions;
+    /// <summary>The system's travel paces (<see cref="IGameRules.TravelPaces"/>), the first being the default.</summary>
+    private readonly IReadOnlyList<TravelPace> _paces;
     /// <summary>Action types the adventure uses for its planned checks and fights (e.g. request_check, start_combat).</summary>
     private IReadOnlySet<string> _plannedTypes;
     private readonly LlmJsonSchema _schema;
@@ -137,7 +139,8 @@ public sealed class GameEngine
             if (Adventure.FindScene(progress.SceneId) is null)
                 throw new InvalidDataException($"Game {session.Id}: unknown scene \"{progress.SceneId}\" in adventure {progress.AdventureId}.");
         }
-        _actions = [.. WorldActions.Definitions(session.Language), .. rules.Actions(session.Language).Select(WithActor)];
+        _paces = rules.TravelPaces.Count > 0 ? rules.TravelPaces : [TravelPace.Normal];
+        _actions = [.. WorldActions.Definitions(session.Language, _paces), .. rules.Actions(session.Language).Select(WithActor)];
         var types = _actions.Select(a => a.Type).ToList();
         if (types.Distinct(StringComparer.Ordinal).Count() != types.Count)
             throw new InvalidOperationException($"Duplicate GM action types in system {rules.SystemId}.");
@@ -285,6 +288,11 @@ public sealed class GameEngine
                 resolution = resolution with { Detail = Done(companion, resolution.Detail), GmReport = Done(companion, resolution.GmReport) };
             outputs.Add(new GameOutput(GameOutputKind.Roll, resolution.Detail));
             reports.Add(resolution.GmReport[Language]);
+            if (resolution.Elapsed > 0 && PassTime(resolution.Elapsed) is { } ended && ended != LocalizedText.Empty)
+            {
+                outputs.Add(new GameOutput(GameOutputKind.Note, ended));
+                reports.Add(ended[Language]);
+            }
             if (Adventure is not null
                 && AdventureActions.PlannedOutcome(Adventure, Session.Adventure!, pending.Action.GetText("reason"), resolution.Success, Language) is { } outcome)
                 reports.Add(outcome);
@@ -724,6 +732,8 @@ public sealed class GameEngine
             if (action.Type is WorldActions.ChangeLocation or WorldActions.Travel && next?.Location is not null)
                 continue;
 
+            // A journey is planned from the known way before the character moves along it.
+            var journey = action.Type == WorldActions.Travel ? PlanJourney(action) : null;
             var result = WorldActions.Types.Contains(action.Type)
                 ? WorldActions.Apply(action, Session.World, Session.Story.CurrentChapter.Number, Scene.Number, new ItemHolder(Character, Language))
                 : ActorOf(action) is ({ } actor, var companion, _) ? Done(companion, actor.Apply(action)) : Character.Apply(action);
@@ -755,6 +765,17 @@ public sealed class GameEngine
                         systemNotes.Add(applied.Note[Language]);
                     }
                     Log(new ActionApplied(action.Type, applied.Note) { Action = action });
+                    if (applied.Elapsed > 0 && PassTime(applied.Elapsed) is { } ended && ended != LocalizedText.Empty)
+                    {
+                        answerOutputs.Add(new GameOutput(GameOutputKind.Note, ended));
+                        reports.Add(ended[Language]);
+                    }
+                    if (journey is not null)
+                        foreach (var line in Travel(journey))
+                        {
+                            answerOutputs.Add(new GameOutput(GameOutputKind.Note, line));
+                            reports.Add(line[Language]);
+                        }
                     break;
                 case GmRollRequired roll:
                     Session.PendingRolls.Add(new PendingRoll(action, roll.Description));
@@ -852,7 +873,7 @@ public sealed class GameEngine
 
         if (end is not null)
         {
-            await EndSceneAsync(outputs, end.GetText("title"), end.Type == WorldActions.EndChapter, cancellationToken);
+            await EndSceneAsync(outputs, end.GetText("title"), end.Type == WorldActions.EndChapter, cancellationToken, WorldActions.DurationOf(end));
             CompleteAdventureIfFinal(outputs);
         }
         else if (Scene.Transcript.Count >= _options.MaxSceneEntries)
@@ -899,7 +920,7 @@ public sealed class GameEngine
         if (_options.CheckSceneRewards && current.Rewards is not null && current.PlannedRewards.Count == 0 && !current.IsFinal)
             await ApplyMissingRewardsAsync(outputs, current, cancellationToken);
         ForgoRewards();
-        await EndSceneAsync(outputs, end?.GetText("title") ?? current.Title[Language], end?.Type == WorldActions.EndChapter, cancellationToken);
+        await EndSceneAsync(outputs, end?.GetText("title") ?? current.Title[Language], end?.Type == WorldActions.EndChapter, cancellationToken, WorldActions.DurationOf(end));
 
         progress.SceneId = next.Id;
         progress.FightDistance = null;
@@ -1220,6 +1241,7 @@ public sealed class GameEngine
         outputs.Add(new GameOutput(GameOutputKind.Note, LocalizedText.Create(l => l.Pick($"Nouvelle aventure : « {next.Title[l]} »", $"New adventure: \"{next.Title[l]}\""))));
         var opening = AdventureActions.NextOpening(next, Language);
         // Days pass between two adventures: the character recovers as the rules allow.
+        PassTime(GameTime.MinutesPerDay, inScene: false);
         if (Character.Downtime() is { } recovered && recovered[Language].Length > 0)
         {
             Sync();
@@ -1458,6 +1480,9 @@ public sealed class GameEngine
             if (WorldActions.Types.Contains(action.Type))
             {
                 error = WorldActions.Validate(action, world, Character);
+                if (error is null && action.Type == WorldActions.Travel && WorldActions.PaceOf(action, _paces) is null)
+                    error = LocalizedText.Create(l => l.Pick($"allure inconnue « {action.GetString(WorldActions.PaceParameter)} » : ", $"unknown pace \"{action.GetString(WorldActions.PaceParameter)}\": ")
+                        + string.Join(", ", _paces.Select(p => p.Name[l])));
                 if (error is null && action.Type is not (WorldActions.EndScene or WorldActions.EndChapter))
                     WorldActions.Apply(action, world);
             }
@@ -1644,9 +1669,14 @@ public sealed class GameEngine
         return messages;
     }
 
-    private async Task EndSceneAsync(TurnOutputs outputs, string? title, bool endChapter, CancellationToken cancellationToken)
+    /// <param name="duration">How long the scene lasted according to the GM (end_scene's "duration"), in minutes; null: an
+    /// hour (<see cref="GameTime.DefaultSceneMinutes"/>). The scene lasts at least what the engine counted in it (rests, journeys).</param>
+    private async Task EndSceneAsync(TurnOutputs outputs, string? title, bool endChapter, CancellationToken cancellationToken, int? duration = null)
     {
         var scene = Scene;
+        int lasted = Math.Max(duration ?? GameTime.DefaultSceneMinutes, scene.Elapsed);
+        if (lasted > scene.Elapsed && PassTime(lasted - scene.Elapsed, uncertain: true) is { } ended && ended != LocalizedText.Empty)
+            outputs.Add(new GameOutput(GameOutputKind.Note, ended));
         // Without a title (a scene grown too long): the written adventure's current scene names it, else its number.
         if (string.IsNullOrWhiteSpace(title) && Adventure is not null && Session.Adventure is { Completed: false } progress)
             title = Adventure.FindScene(progress.SceneId)?.Title[Language];
@@ -1732,6 +1762,54 @@ public sealed class GameEngine
             && Adventure.FindScene(progress.SceneId)?.Light is { } sceneLight
             ? sceneLight
             : Session.World.CurrentLocation?.Light ?? LightLevel.Bright;
+
+    /// <summary>
+    /// Moves the game clock by <paramref name="minutes"/> (counted in the current scene's duration unless
+    /// <paramref name="inScene"/> is false) and lets the character's effects run out (<see cref="IPlayerCharacter.TimePasses"/>).
+    /// Returns what ended.
+    /// </summary>
+    /// <param name="uncertain">The rest of a scene's duration, when it ends (<see cref="IPlayerCharacter.TimePasses"/>).</param>
+    private LocalizedText PassTime(int minutes, bool inScene = true, bool uncertain = false)
+    {
+        if (minutes <= 0)
+            return LocalizedText.Empty;
+        Session.Story.Time += minutes;
+        if (inScene)
+            Scene.Elapsed += minutes;
+        var ended = Character.TimePasses(minutes, uncertain);
+        Sync();
+        return ended;
+    }
+
+    /// <summary>The journey of a travel action, planned along the known way from the current place (before the move).</summary>
+    private Journey? PlanJourney(GmAction action)
+    {
+        if (Session.World.CurrentLocation is not { } here || action.GetText("to") is not { } to || Session.World.FindLocation(to) is not { } target
+            || Session.World.Route(here, target) is not { } stages)
+            return null;
+        return Journey.Plan(stages, WorldActions.PaceOf(action, _paces) ?? _paces[0]);
+    }
+
+    /// <summary>
+    /// The character made <paramref name="journey"/>: what it is (duration, pace), what it cost the party (the rule system's
+    /// nights of rest, fatigue), then the clock moves. Returns the lines for the player and the GM.
+    /// </summary>
+    private List<LocalizedText> Travel(Journey journey)
+    {
+        var lines = new List<LocalizedText>();
+        if (journey.Describe() is { } text && text[Language].Length > 0)
+            lines.Add(text);
+        if (journey.Days.Count == 0)
+            return lines;
+        if (Character.Travel(journey, _random) is { } cost && cost[Language].Length > 0)
+            lines.Add(cost);
+        Sync();
+        long arrival = Session.Story.Time + journey.Elapsed;
+        lines.Add(LocalizedText.Create(l => l.Pick("Arrivée : ", "Arrival: ") + GameTime.Describe(arrival)[l] + "."));
+        if (PassTime(journey.Elapsed) is { } ended && ended != LocalizedText.Empty)
+            lines.Add(ended);
+        return lines;
+    }
 
     /// <summary>Tells the character where it is and how lit it is (<see cref="IPlayerCharacter.Perceive"/>).</summary>
     private LocalizedText Perceive()

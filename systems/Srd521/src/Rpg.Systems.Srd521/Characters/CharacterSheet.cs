@@ -24,7 +24,9 @@ public enum ConditionEnd
 }
 
 /// <summary>A condition inflicted outside fights and what ends it at the latest.</summary>
-public sealed record LastingCondition(Condition Condition, ConditionEnd EndsWith);
+/// <param name="Minutes">Game time left before it wears off (<see cref="Game.Srd521PlayerCharacter.TimePasses"/>: a one-hour poison ends
+/// after an hour even without a rest); null: only the rest or cure ends it (older saves).</param>
+public sealed record LastingCondition(Condition Condition, ConditionEnd EndsWith, int? Minutes = null);
 
 /// <summary>
 /// Persisted state of a player character: identity, the player's decisions and mutable state (HP, inventory, conditions).
@@ -95,6 +97,22 @@ public sealed record CharacterSheet
 
     /// <summary>Spell slot level of the active spells cast with a higher-level slot (Aid, Spiritual Weapon, Spirit Guardians…), by id.</summary>
     public IReadOnlyDictionary<string, int> ActiveSpellSlots { get; init; } = new Dictionary<string, int>();
+
+    /// <summary>
+    /// Game time left, in minutes, of the timed effects: active spells by id (Mage Armor: 8 hours), consumables' effects by
+    /// "item:&lt;effect&gt;" (Antitoxin: 1 hour). Counted down as time passes (<see cref="Game.Srd521PlayerCharacter.TimePasses"/>);
+    /// an effect missing here lasts until what ends it otherwise (a rest, the end of a fight).
+    /// </summary>
+    public IReadOnlyDictionary<string, int> EffectMinutes { get; init; } = new Dictionary<string, int>();
+
+    /// <summary>
+    /// Keys of <see cref="EffectMinutes"/> (and "condition:&lt;condition&gt;" for <see cref="LastingConditions"/>) started since
+    /// time last passed: the end of a scene counts half its time for them (cast during the scene, maybe at its very end).
+    /// </summary>
+    public IReadOnlyList<string> StartedEffects { get; init; } = [];
+
+    /// <summary>The effect of <paramref name="key"/> starts now (<see cref="StartedEffects"/>).</summary>
+    public CharacterSheet Started(string key) => StartedEffects.Contains(key) ? this : this with { StartedEffects = [.. StartedEffects, key] };
 
     /// <summary>
     /// Lasting effects of consumables used by the character, by item id: "antitoxin" (1 hour: ended by a rest),

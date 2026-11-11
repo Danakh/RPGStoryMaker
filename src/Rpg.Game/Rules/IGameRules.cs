@@ -41,6 +41,12 @@ public interface IGameRules
     /// </summary>
     IReadOnlyList<GmDecision> Decisions(Language language) => [];
 
+    /// <summary>
+    /// The travel paces the GM may choose for a journey (the travel action's "pace" parameter, offered when there are several),
+    /// the first being the default. By default one: the durations written on the links, 8 hours a day.
+    /// </summary>
+    IReadOnlyList<TravelPace> TravelPaces => [TravelPace.Normal];
+
     /// <summary>Restores a player character saved with <see cref="IPlayerCharacter.Save"/>.</summary>
     IPlayerCharacter LoadCharacter(JsonElement state);
 
@@ -293,6 +299,22 @@ public interface IPlayerCharacter
     LocalizedText? Downtime() => null;
 
     /// <summary>
+    /// The character (and the party) made <paramref name="journey"/> (the travel action): the system applies what it costs —
+    /// SRD: a Long Rest each night on the way, Constitution saves for the hours of a forced march past 8 a day — and returns
+    /// it for the player and the GM; empty when nothing (default). The engine then moves the clock (<see cref="TimePasses"/>).
+    /// </summary>
+    LocalizedText Travel(Journey journey, IRandomSource random) => LocalizedText.Empty;
+
+    /// <summary>
+    /// <paramref name="minutes"/> of game time went by (a scene, a rest, a journey; <see cref="World.GameTime"/>): effects
+    /// lasting a number of minutes or hours are counted down, and those that run out end (the party's too). Returns what
+    /// ended, for the player; empty when nothing did (default).
+    /// </summary>
+    /// <param name="uncertain">The rest of a scene's duration, given when it ends: an effect started since the previous call
+    /// (cast during the scene, maybe just before it ended) ran for part of it only — the SRD counts half.</param>
+    LocalizedText TimePasses(int minutes, bool uncertain = false) => LocalizedText.Empty;
+
+    /// <summary>
     /// Choices the character still has to make in play (e.g. new spells after gaining a level), asked like a creation;
     /// null when there is none. Answered through <see cref="ICharacterChoices.Apply"/>, which changes the character.
     /// </summary>
@@ -425,6 +447,9 @@ public sealed record GmActionApplied(LocalizedText Note, LocalizedText? GmReport
     /// they were left there (<see cref="World.Location.Items"/>), so that an item is never in two places.
     /// </summary>
     public IReadOnlyList<ItemCount> ItemsGained { get; init; } = [];
+
+    /// <summary>Minutes of game time the action took (e.g. a rest), counted in the scene's duration; 0 by default.</summary>
+    public int Elapsed { get; init; }
 }
 
 /// <summary>A quantity of an item, named in both languages (story items: the same name).</summary>
@@ -442,4 +467,8 @@ public sealed record GmEncounterRequired(LocalizedText Description) : GmActionRe
 
 /// <param name="Detail">Shown to the player: dice, modifiers, total, outcome.</param>
 /// <param name="GmReport">Sent back to the GM: what was rolled and whether it succeeded.</param>
-public sealed record GmRollResolution(LocalizedText Detail, LocalizedText GmReport, bool? Success);
+public sealed record GmRollResolution(LocalizedText Detail, LocalizedText GmReport, bool? Success)
+{
+    /// <summary>Minutes of game time the rolled action took (e.g. a Short Rest spending Hit Point Dice); 0 by default.</summary>
+    public int Elapsed { get; init; }
+}

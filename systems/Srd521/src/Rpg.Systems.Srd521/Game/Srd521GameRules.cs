@@ -175,6 +175,27 @@ public sealed class Srd521GameRules : IGameRules
     /// Required "rest" field: players announce rests in passing ("I sit down for an hour, then…") and small models forget
     /// the rest action; a field imposed by the schema makes them decide every time.
     /// </summary>
+    /// <summary>
+    /// The SRD's travel paces ("Travel Pace", "Extended Travel"): Normal (the durations written on the links), Fast (a quarter
+    /// faster: 4 miles an hour instead of 3), Slow (2 miles an hour) and a forced march (Normal pace, 12 hours a day: past 8
+    /// hours, a Constitution save each hour or 1 Exhaustion level, <see cref="Srd521PlayerCharacter.Travel"/>).
+    /// </summary>
+    public IReadOnlyList<TravelPace> TravelPaces { get; } =
+    [
+        new("normal", new("allure normale", "normal pace"), 1, 8,
+            new("En route : Désavantage aux tests de Dextérité (Discrétion).", "On the way: Disadvantage on Dexterity (Stealth) checks.")),
+        new("fast", new("allure rapide", "fast pace"), 0.75, 8,
+            new("En route : Désavantage aux tests de Sagesse (Perception ou Survie) et de Dextérité (Discrétion).", "On the way: Disadvantage on Wisdom (Perception or Survival) and Dexterity (Stealth) checks.")),
+        new("slow", new("allure lente", "slow pace"), 1.5, 8,
+            new("En route : Avantage aux tests de Sagesse (Perception ou Survie), Discrétion possible.", "On the way: Advantage on Wisdom (Perception or Survival) checks, Stealth possible.")),
+        new("forced", new("marche forcée", "forced march"), 1, ForcedMarchHours,
+            new($"Allure normale, {ForcedMarchHours} heures par jour : au-delà de 8 heures, un jet de sauvegarde de Constitution par heure (DD 10 + 1 par heure au-delà de 8) sous peine d'un niveau d'Épuisement.",
+                $"Normal pace, {ForcedMarchHours} hours a day: past 8 hours, a Constitution saving throw each hour (DC 10 + 1 per hour past 8) or 1 Exhaustion level.")),
+    ];
+
+    /// <summary>Hours on the road per day of a forced march.</summary>
+    public const int ForcedMarchHours = 12;
+
     public IReadOnlyList<GmDecision> Decisions(Language language) =>
     [
         new("rest", language.Pick(
@@ -467,8 +488,8 @@ public sealed class Srd521GameRules : IGameRules
                 new("condition", GmSchema.Enum(HazardConditions.Select(c => RulesText.Name(c)[l]).Prepend(SuffocationLabel[l]).Prepend(RulesText.Exhaustion[l]).Prepend(NoCondition[l])),
                     new("état infligé en cas d'échec (ou sans jet de sauvegarde) ; Épuisement = 1 niveau", "condition inflicted on a failure (or without a saving throw); Exhaustion = 1 level")),
                 new("until", GmSchema.Enum(ConditionEnds.Select(e => e.Label[l])),
-                    new("ce qui met fin à l'état au plus tard : repos court (poison d'une heure), repos long (plusieurs heures), guérison (maladie, malédiction : seulement end_condition)",
-                        "what ends the condition at the latest: short rest (a one-hour poison), long rest (several hours), cure (a disease, a curse: only end_condition)")),
+                    new("ce qui met fin à l'état au plus tard : repos court (1 heure au plus : un poison d'une heure), repos long (8 heures au plus), guérison (maladie, malédiction : seulement end_condition)",
+                        "what ends the condition at the latest: short rest (1 hour at most: a one-hour poison), long rest (8 hours at most), cure (a disease, a curse: only end_condition)")),
                 new("targets", GmSchema.Enum(HazardTargets.Select(t => t.Label[l])),
                     new("un personnage, ou tout le groupe (éboulement, gaz, froid : les dégâts sont lancés une fois, chacun fait son jet de sauvegarde)",
                         "one character, or the whole party (a cave-in, gas, cold: the damage is rolled once, each makes their own saving throw)")),

@@ -157,6 +157,13 @@ public static class Spellcasting
         {
             if (!sheet.ActiveSpells.Contains(effect))
                 sheet = sheet with { ActiveSpells = [.. sheet.ActiveSpells, effect] };
+            // Cast again: its duration starts over.
+            var timers = new Dictionary<string, int>(sheet.EffectMinutes);
+            if (spell.DurationMinutes is { } minutes)
+                timers[effect] = minutes;
+            else
+                timers.Remove(effect);
+            sheet = (sheet with { EffectMinutes = timers }).Started(effect);
             // The slot level matters for the effect's later turns (Spiritual Weapon, Spirit Guardians…) and for Aid.
             var slots = new Dictionary<string, int>(sheet.ActiveSpellSlots);
             if (plan.ExtraLevels > 0)

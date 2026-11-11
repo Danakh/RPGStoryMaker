@@ -64,7 +64,7 @@ public class HazardTests
         var resolution = mira.Roll(needle, new ScriptedRandomSource([4, 3]));
         Assert.Equal(6, mira.Sheet.CurrentHitPoints);
         Assert.Contains(Condition.Poisoned, mira.Sheet.ActiveConditions);
-        Assert.Contains("Mira subit l’état Empoisonné (au plus tard jusqu’au prochain repos court).", resolution.Detail.French);
+        Assert.Contains("Mira subit l’état Empoisonné (1 heure au plus, ou jusqu’au prochain repos court).", resolution.Detail.French);
         Assert.Contains("Empoisonné", mira.Describe().French);
 
         var rested = Rests.ShortRest(CharacterEvaluator.Evaluate(mira.Sheet, Catalog).Stats!, new ScriptedRandomSource([5]));

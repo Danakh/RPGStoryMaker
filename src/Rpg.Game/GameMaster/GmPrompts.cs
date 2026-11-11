@@ -49,7 +49,7 @@ public static class GmPrompts
             - Tout changement d'état passe par une action : objets gagnés, perdus ou laissés dans un lieu, argent, PX, lieux, PNJ (dont ceux qui accompagnent le personnage ou le quittent : npc_follow), quêtes, faits importants. Ce qui n'est pas dans une action n'existe pas pour le moteur.
             - Crée chaque PNJ (create_npc) la première fois qu'il apparaît, puis réutilise exactement les noms connus. Un PNJ ne dit que ce qu'il sait (sa description, « Sait », son secret) et se souvient de ce qu'il a déjà dit : quand il révèle au personnage quelque chose d'important, note-le (npc_told).
             - Les messages « {EngineTag(l)} » viennent du moteur (résultats des jets, actions appliquées ou refusées) : respecte-les.
-            - Termine la scène (end_scene) quand le lieu ou le moment change nettement.
+            - Termine la scène (end_scene) quand le lieu ou le moment change nettement, avec le temps qu'elle a duré (« duration ») : le moteur tient l'heure, les repos et les voyages compris.
             - « intents » : ce que tente le joueur dans son dernier message, avec ses mots, une entrée par chose qu'il fait (pas des types d'action). Exemple : « Je lance Assistance puis je persuade le garde » → ["lancer Assistance", "persuader le garde"]. Traite-les dans l'ordre et le plus possible dans la même réponse : chaque entrée reçoit son action ou son jet (un test prévu de la scène reste un test). Quand l'une demande un jet, déclenche un combat ou mène à une autre scène, arrête-toi après elle et mets les suivantes dans « remaining » : le moteur les montre au joueur, qui les redemandera. Ne reporte rien d'autre ; « remaining » est vide quand tout est traité. Sans nouveau message du joueur (résultats, nouvelle scène…), reprends ce qu'il voulait encore faire, ou une liste vide.{suggestionRule}
 
             Format de réponse : un unique objet JSON {"{"} "intents": [ … ], "roll": "…", "narration": "…", "actions": [ … ], "remaining": [ … ]{suggestionFormat} {"}"}. « actions » peut être vide.
@@ -70,7 +70,7 @@ public static class GmPrompts
             - Every change of state goes through an action: items gained, lost or left at a place, money, XP, places, NPCs (including those who go along with the character or leave them: npc_follow), quests, important facts. What is not in an action does not exist for the engine.
             - Create each NPC (create_npc) the first time they appear, then reuse known names exactly. An NPC only says what they know (their description, "Knows", their secret) and remembers what they already said: when they reveal something important to the character, record it (npc_told).
             - "{EngineTag(l)}" messages come from the engine (roll results, applied or rejected actions): respect them.
-            - End the scene (end_scene) when the place or time clearly changes.
+            - End the scene (end_scene) when the place or time clearly changes, with how long it lasted ("duration"): the engine keeps the time, rests and journeys included.
             - "intents": what the player attempts in their last message, in their words, one entry per thing they do (not action types). Example: "I cast Guidance then persuade the guard" → ["cast Guidance", "persuade the guard"]. Handle them in order and as many as you can in the same answer: each entry gets its action or roll (a planned check of the scene stays a check). When one needs a roll, starts a fight or leads to another scene, stop after it and put the next ones in "remaining": the engine shows them to the player, who will ask again. Defer nothing else; "remaining" is empty when everything is handled. Without a new message from the player (results, new scene…), list what they still wanted to do, or an empty list.{suggestionRule}
 
             Answer format: a single JSON object {"{"} "intents": [ … ], "roll": "…", "narration": "…", "actions": [ … ], "remaining": [ … ]{suggestionFormat} {"}"}. "actions" may be empty.
@@ -98,6 +98,7 @@ public static class GmPrompts
 
         sb.AppendLine();
         sb.AppendLine(l.Pick("## Monde", "## World"));
+        sb.AppendLine(l.Pick("Moment : ", "Time: ") + World.GameTime.Describe(session.Story.Time)[l] + ".");
         if (worldTools)
             sb.AppendLine(l.Pick(
                 "Ce qui suit est une sélection. Des outils de consultation (lecture seule) donnent le reste : list_known (tous les noms), lookup_npc, lookup_location, find_route, search_facts, et pour l'histoire passée (résumée ici en bref) search_story, read_chapter. Consulte-les avant de faire revenir un PNJ, un lieu, un fait ou un événement passé seulement nommé ou résumé ici ; les changements passent toujours par les actions de ta réponse.",

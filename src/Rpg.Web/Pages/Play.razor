@@ -17,6 +17,10 @@
             {
                 <span class="muted">@location</span>
             }
+            @if (_state?.Time is { } time)
+            {
+                <span class="muted" title="@T("Moment de la partie", "Game time")">@time</span>
+            }
             @if (_state?.Adventure is { } adventure)
             {
                 <span class="muted" title="@adventure.Title">

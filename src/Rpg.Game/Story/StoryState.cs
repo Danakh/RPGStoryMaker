@@ -20,6 +20,15 @@ public sealed class Scene
     public string? Summary { get; set; }
     public List<TranscriptEntry> Transcript { get; init; } = [];
 
+    /// <summary>Game time when the scene started (<see cref="StoryState.Time"/>); null in older saves.</summary>
+    public long? StartedAt { get; set; }
+
+    /// <summary>
+    /// Minutes the engine already moved the clock during the scene (rests, journeys): the scene lasts at least that long.
+    /// Once ended, its whole duration.
+    /// </summary>
+    public int Elapsed { get; set; }
+
     public bool IsEnded => Summary is not null;
 }
 
@@ -42,7 +51,7 @@ public sealed class Chapter
 
 public sealed class StoryState
 {
-    public List<Chapter> Chapters { get; init; } = [new Chapter { Number = 1, Scenes = [new Scene { Number = 1 }] }];
+    public List<Chapter> Chapters { get; init; } = [new Chapter { Number = 1, Scenes = [new Scene { Number = 1, StartedAt = World.GameTime.StartMinutes }] }];
 
     /// <summary>
     /// Condensed story of the first <see cref="ChronicledChapters"/> chapters (<see cref="StoryMemory"/>): the GM prompt
@@ -50,6 +59,11 @@ public sealed class StoryState
     /// </summary>
     public string? Chronicle { get; set; }
     public int ChronicledChapters { get; set; }
+
+    /// <summary>
+    /// Game time, in minutes since midnight of day 1 (<see cref="World.GameTime"/>): moved by the scenes, the rests and the journeys.
+    /// </summary>
+    public long Time { get; set; } = World.GameTime.StartMinutes;
 
     public Chapter CurrentChapter => Chapters[^1];
 
@@ -59,8 +73,8 @@ public sealed class StoryState
     public int SceneCount => Chapters.Sum(c => c.Scenes.Count);
 
     public void StartScene() =>
-        CurrentChapter.Scenes.Add(new Scene { Number = SceneCount + 1 });
+        CurrentChapter.Scenes.Add(new Scene { Number = SceneCount + 1, StartedAt = Time });
 
     public void StartChapter() =>
-        Chapters.Add(new Chapter { Number = Chapters.Count + 1, Scenes = [new Scene { Number = SceneCount + 1 }] });
+        Chapters.Add(new Chapter { Number = Chapters.Count + 1, Scenes = [new Scene { Number = SceneCount + 1, StartedAt = Time }] });
 }

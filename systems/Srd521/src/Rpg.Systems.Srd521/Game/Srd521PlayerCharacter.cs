@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using Rpg.Core.Dice;
 using Rpg.Game.Rules;
+using Rpg.Game.World;
 using Rpg.Localization;
 using Rpg.Systems.Srd521.Abilities;
 using Rpg.Systems.Srd521.Characters;
@@ -152,6 +153,8 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             sb.AppendLine(l.Pick("États : ", "Conditions: ") + (conditions.Count == 0 ? l.Pick("aucun", "none") : string.Join(", ", conditions)));
             if (ItemEffectsText(l) is { } itemEffects)
                 sb.AppendLine(itemEffects);
+            if (TimedEffectsText(l) is { } timed)
+                sb.AppendLine(timed);
 
             var worn = Sheet.Inventory.Where(e => e.Equipped).Select(e => ItemLabel(e, l))
                 .Concat(Sheet.StoryItems.Where(i => i.Equipped).Select(i => Quantity(i.Name, i.Quantity))).ToList();
@@ -268,7 +271,11 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         var conditions = Sheet.ActiveConditions.Select(c => new SheetEntry(RulesText.Name(c), LocalizedText.Empty)).ToList();
         if (Sheet.ExhaustionLevel > 0)
             conditions.Add(new SheetEntry(RulesText.Exhaustion, Text(Sheet.ExhaustionLevel.ToString())));
-        conditions.AddRange(Sheet.ItemEffects.Select(effect => new SheetEntry(ItemEffectName(effect), LocalizedText.Empty)));
+        conditions.AddRange(Sheet.ItemEffects.Select(effect => new SheetEntry(ItemEffectName(effect),
+            Sheet.EffectMinutes.TryGetValue(Consumables.TimerKey(effect), out int itemLeft) ? GameTime.Duration(itemLeft) : LocalizedText.Empty)));
+        conditions.AddRange(Sheet.ActiveSpells.Where(Sheet.EffectMinutes.ContainsKey).Select(id => new SheetEntry(
+            catalog.Spells.TryGetValue(id, out var spell) ? spell.Name : LocalizedText.Invariant(id), GameTime.Duration(Sheet.EffectMinutes[id]),
+            T("Temps restant", "Time left"))));
         if (Sheet.HeroicInspiration)
             conditions.Insert(0, new SheetEntry(T("Inspiration héroïque", "Heroic Inspiration"), LocalizedText.Empty,
                 T("Relance le prochain test ou jet de sauvegarde raté", "Rerolls the next failed check or saving throw")));
@@ -600,7 +607,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                 {
                     var result = Rests.LongRest(stats);
                     Sheet = result.Sheet;
-                    return new GmActionApplied(Join(RestText(RestKind.Long, result), CompanionsRest(RestKind.Long, null)));
+                    return new GmActionApplied(Join(RestText(RestKind.Long, result), CompanionsRest(RestKind.Long, null))) { Elapsed = LongRestMinutes };
                 }
                 // Hit Point Dice to roll (the character's or a companion's): the player confirms, like any roll.
                 if ((stats.RemainingHitDice > 0 && Sheet.CurrentHitPoints < stats.MaxHitPoints) || CompanionsNeedHitDice)
@@ -609,13 +616,16 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                         $": Hit Point Dice (d{stats.HitDie}, {stats.RemainingHitDice} left, HP {Sheet.CurrentHitPoints}/{stats.MaxHitPoints})")));
                 var shortRest = Rests.ShortRest(stats, NoDice.Instance);
                 Sheet = shortRest.Sheet;
-                return new GmActionApplied(Join(RestText(RestKind.Short, shortRest), CompanionsRest(RestKind.Short, null)));
+                return new GmActionApplied(Join(RestText(RestKind.Short, shortRest), CompanionsRest(RestKind.Short, null))) { Elapsed = ShortRestMinutes };
             }
 
             default:
                 throw new ArgumentException($"Not an SRD 5.2.1 action: {action.Type}.", nameof(action));
         }
     }
+
+    /// <summary>A Short Rest takes 1 hour of game time, a Long Rest 8 hours.</summary>
+    public const int ShortRestMinutes = 60, LongRestMinutes = 8 * 60;
 
     /// <summary>Between two adventures of a campaign: a Long Rest (days pass).</summary>
     public LocalizedText? Downtime()
@@ -1018,7 +1028,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             var rest = Rests.ShortRest(Stats(), random);
             Sheet = rest.Sheet;
             var text = Join(RestText(RestKind.Short, rest), CompanionsRest(RestKind.Short, random));
-            return new GmRollResolution(text, text, null);
+            return new GmRollResolution(text, text, null) { Elapsed = ShortRestMinutes };
         }
 
         var (spec, label) = BuildSpec(action);
