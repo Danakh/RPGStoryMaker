@@ -246,6 +246,34 @@ public class HazardTests
         Assert.Contains("action hazard", adventure.FindScene(sceneId)!.Notes.French);
     }
 
+    /// <summary>
+    /// The fight's conditions end with it (Prone, Frightened…): only those inflicted outside fights remain, on the sheet and in
+    /// the GM's report.
+    /// </summary>
+    [Fact]
+    public void FightConditions_EndWithTheFight_ThoseOfAHazardRemain()
+    {
+        var sheet = FightTests.Thorin() with
+        {
+            ActiveConditions = [Condition.Frightened, Condition.Grappled, Condition.Poisoned],
+            LastingConditions = [new LastingCondition(Condition.Poisoned, RestKind.Short)],
+        };
+        var thorin = Character(sheet);
+        var start = GmAction.Create(Srd521GameRules.StartCombat, new { monster = "Rat géant", count = 1, distance = "au contact", surprise = "aucune" });
+        var encounter = thorin.StartEncounter([start], new SeededRandomSource(1));
+        for (int turn = 0; turn < 50 && !encounter.IsOver; turn++)
+            encounter.Act(encounter.AutoCommand!);
+
+        Assert.True(encounter.IsOver);
+        Assert.False(thorin.IsDead);
+        Assert.Equal([Condition.Poisoned], thorin.Sheet.ActiveConditions);
+        Assert.Equal([new LastingCondition(Condition.Poisoned, RestKind.Short)], thorin.Sheet.LastingConditions);
+        var report = encounter.Report.French;
+        Assert.Contains("Empoisonné", report);
+        Assert.DoesNotContain("Effrayé", report);
+        Assert.DoesNotContain("Agrippé", report);
+    }
+
     /// <summary>A trap kills the character: the GM narrates the epilogue and the game is over.</summary>
     [Fact]
     public async Task DeathByHazard_EndsTheGame_WithAnEpilogue()

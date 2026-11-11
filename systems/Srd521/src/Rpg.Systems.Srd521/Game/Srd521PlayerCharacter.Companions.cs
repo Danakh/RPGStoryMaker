@@ -171,6 +171,26 @@ public sealed partial class Srd521PlayerCharacter
     private static LocalizedText Join(LocalizedText first, LocalizedText then) =>
         then[Language.French].Length == 0 ? first : LocalizedText.Create(l => first[l] + then[l]);
 
+    /// <summary>
+    /// The sheet of a party character once a fight is over: effects lasting about a minute end (spells, a coated weapon), and
+    /// so do the fight's conditions — standing up, the grapple or the effect over: every effect the fight models lasts a minute
+    /// at most —; those inflicted outside fights (<see cref="CharacterSheet.LastingConditions"/>) remain. A character at 0 HP
+    /// who survived (Stable, or still dying while the party won: tended by it) regains 1 HP after 1d4 hours.
+    /// </summary>
+    internal static CharacterSheet AfterFight(CharacterSheet sheet, bool dead)
+    {
+        sheet = Consumables.AfterFight(Magic.Spellcasting.EndShortEffects(sheet, afterFight: true));
+        var lasting = sheet.LastingConditions.Where(c => sheet.ActiveConditions.Contains(c.Condition)).ToList();
+        sheet = sheet with
+        {
+            ActiveConditions = sheet.ActiveConditions.Where(c => lasting.Any(l => l.Condition == c)).ToList(),
+            LastingConditions = lasting,
+        };
+        if (dead)
+            return sheet with { Dead = true };
+        return sheet.CurrentHitPoints == 0 ? sheet with { CurrentHitPoints = 1 } : sheet;
+    }
+
     /// <summary>The companions' sheets follow the fight; when it is over, its consequences stay (death, stabilized, effects ended).</summary>
     internal void UpdateCompanions(Fight fight)
     {
@@ -184,17 +204,7 @@ public sealed partial class Srd521PlayerCharacter
                 companion.Update(sheet, fight);
                 continue;
             }
-            sheet = Consumables.AfterFight(Magic.Spellcasting.EndShortEffects(sheet, afterFight: true));
-            if (combatant.Dead)
-                sheet = sheet with { Dead = true };
-            else if (combatant.HitPoints == 0)
-                // Stable (or still dying when the fight ends: tended by the party): 1 HP after 1d4 hours.
-                sheet = sheet with
-                {
-                    CurrentHitPoints = 1,
-                    ActiveConditions = sheet.ActiveConditions.Where(c => c is not (Conditions.Condition.Unconscious or Conditions.Condition.Prone)).ToList(),
-                };
-            companion.Update(sheet);
+            companion.Update(AfterFight(sheet, combatant.Dead));
         }
     }
 }

@@ -396,28 +396,25 @@ public sealed class Srd521Encounter : IEncounter
             return;
         _applied = true;
         _character.UpdateCompanions(Fight);
-        // Effects lasting about a minute (Bless, Shield of Faith…) end with the fight.
-        var sheet = Characters.Consumables.AfterFight(Magic.Spellcasting.EndShortEffects(Fight.ResultingSheet, afterFight: true));
+        // Effects lasting about a minute (Bless, Shield of Faith…) and the fight's conditions end with it; a Stable character
+        // (or one still dying when the party won) regains 1 HP after 1d4 hours: the story resumes when they wake up.
+        var sheet = Srd521PlayerCharacter.AfterFight(Fight.ResultingSheet, Fight.Player.Dead);
         if (Fight.Outcome == CombatOutcome.Victory)
         {
             sheet = sheet with { Experience = sheet.Experience + Fight.ExperienceEarned };
             (sheet, _levelUp) = Advancement.Apply(sheet, _character.Catalog);
         }
-        if (Fight.Player.Dead)
-            sheet = sheet with { Dead = true };
-        else if (Fight.Player.Stable)
-            // A Stable creature regains 1 HP after 1d4 hours: the story resumes when the character wakes up.
-            sheet = sheet with
-            {
-                CurrentHitPoints = 1,
-                ActiveConditions = sheet.ActiveConditions.Where(c => c is not (Condition.Unconscious or Condition.Prone)).ToList(),
-            };
         _character.Update(sheet);
         if (Fight.Outcome == CombatOutcome.Victory)
             _character.FightWon(Fight.ExperienceEarned);
         else if (Fight.Outcome is CombatOutcome.Defeat or CombatOutcome.Escaped)
             _character.FightLost([.. Fight.Enemies.Where(e => !e.Dead).Select(e => e.Monster!.Experience)]);
     }
+
+    /// <summary>The character's conditions to report: during the fight, all of them; once over, those that outlast it (inflicted outside fights).</summary>
+    private IEnumerable<Condition> ConditionsLeft(Combatant pc) => pc.IsDown ? []
+        : IsOver ? pc.Conditions.Active.Where(c => Fight.ResultingSheet.LastingConditions.Any(l => l.Condition == c)).Order()
+        : pc.Conditions.Active.Order();
 
     public LocalizedText Report => LocalizedText.Create(l =>
     {
@@ -429,8 +426,9 @@ public sealed class Srd521Encounter : IEncounter
                 + (pc.Dead ? l.Pick(", mort", ", dead")
                     : pc.Stable && IsOver ? l.Pick(", stabilisé : il reprend connaissance 1d4 heures plus tard avec 1 PV (décide de ce qu'ont fait ses adversaires entre-temps)",
                         ", stable: they wake up 1d4 hours later with 1 HP (decide what the enemies did in the meantime)")
-                    : pc.Stable ? l.Pick(", inconscient mais stabilisé", ", unconscious but stable") : "")
-                + string.Concat(pc.Conditions.Active.Where(c => !pc.IsDown).Select(c => ", " + RulesText.Name(c)[l])) + ".",
+                    : pc.Stable ? l.Pick(", inconscient mais stabilisé", ", unconscious but stable")
+                    : pc.HitPoints == 0 && IsOver ? l.Pick(", hors de combat, soigné par le groupe : il reprend connaissance 1d4 heures plus tard avec 1 PV", ", down, tended by the party: they wake up 1d4 hours later with 1 HP") : "")
+                + string.Concat(ConditionsLeft(pc).Select(c => ", " + RulesText.Name(c)[l])) + ".",
         };
         foreach (var ally in Fight.Companions)
             lines.Add(l.Pick($"{ally.Name[l]} (compagnon) : {ally.HitPoints}/{ally.MaxHitPoints} PV", $"{ally.Name[l]} (companion): {ally.HitPoints}/{ally.MaxHitPoints} HP")
