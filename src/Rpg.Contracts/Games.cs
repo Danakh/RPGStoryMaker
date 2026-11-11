@@ -1,0 +1,113 @@
+namespace Rpg.Contracts;
+
+/// <param name="Adventure">Title of the written adventure the game follows, if any.</param>
+/// <param name="Campaign">Title of the campaign the game follows, if any.</param>
+public sealed record GameSummaryDto(string Id, string Title, string Language, int Turn, int Scene, string? Location, DateTimeOffset LastPlayed, string? Adventure = null,
+    string? Campaign = null);
+
+/// <param name="Language">"fr" or "en": the language the GM narrates in; defaults to the request's language.</param>
+/// <param name="Seed">Optional, for a reproducible game.</param>
+/// <param name="AdventureId">Written adventure the GM follows (see <see cref="AdventureSummaryDto"/>); null for free play. With a campaign: the one to start with.</param>
+/// <param name="WorldId">World to play in (see <see cref="WorldSummaryDto"/>); implied by a campaign.</param>
+/// <param name="CampaignId">Campaign to play (see <see cref="CampaignSummaryDto"/>): its world and adventures.</param>
+/// <param name="Companions">Other characters of the player going along with the character (copies), fighting at their side.</param>
+public sealed record NewGameRequest(string CharacterId, string? Title = null, string? Premise = null, string? Language = null, ulong? Seed = null, string? AdventureId = null,
+    string? WorldId = null, string? CampaignId = null, IReadOnlyList<NewCompanionDto>? Companions = null);
+
+/// <summary>A companion for a new game: one of the player's characters, and its tactics (a preset id; null: the system's default).</summary>
+public sealed record NewCompanionDto(string CharacterId, string? Tactics = null);
+
+/// <summary>Ready-made tactics of companions (see Rpg.Game.Rules.CompanionTacticsOption).</summary>
+public sealed record CompanionTacticsDto(string Id, string Name, string Description);
+
+/// <summary>A companion of the game's character.</summary>
+/// <param name="Summary">One line: class, level, Hit Points…</param>
+/// <param name="Tactics">The tactics' preset id, or the system's own format for custom tactics; null: the default.</param>
+/// <param name="TacticsName">How it fights, in words.</param>
+public sealed record CompanionDto(string Id, string Name, string Summary, string? Tactics, string TacticsName, bool Dead);
+
+/// <summary>New tactics for a companion (a preset id, or the system's own format).</summary>
+public sealed record CompanionTacticsRequest(string Tactics);
+
+/// <summary>Where a game stands in its written adventure (upcoming scenes are not revealed).</summary>
+/// <param name="Scene">Number of scenes reached so far (the current one included).</param>
+/// <param name="Number">Position of the adventure in the game's campaign (from 1); null outside a campaign.</param>
+/// <param name="Count">Number of adventures of the campaign; null outside a campaign.</param>
+public sealed record AdventureProgressDto(string Title, int Scene, int SceneCount, bool Completed, int? Number = null, int? Count = null);
+
+/// <param name="Kind">"narration", "note", "roll", "warning", "encounter" or "player".</param>
+public sealed record GameOutputDto(string Kind, string Text);
+
+public sealed record GaugeDto(string Label, int Value, int Maximum);
+
+/// <summary>A button of a sheet line (see Rpg.Game.Rules.SheetCommand): out of encounters <see cref="Command"/> goes to
+/// <c>POST games/{id}/command</c>, during one it is sent as the player's input.</summary>
+public sealed record SheetCommandDto(string Label, string Command, string? Hint, string? Color = null);
+
+public sealed record SheetEntryDto(string Label, string Value, string? Hint, IReadOnlyList<SheetCommandDto>? Commands = null);
+
+public sealed record SheetSectionDto(string Title, IReadOnlyList<SheetEntryDto> Entries);
+
+/// <summary>Structured character sheet (see Rpg.Game.Rules.CharacterView).</summary>
+public sealed record CharacterViewDto(string Subtitle, IReadOnlyList<GaugeDto> Gauges, IReadOnlyList<SheetEntryDto> Stats, IReadOnlyList<SheetSectionDto> Sections);
+
+public sealed record EncounterParticipantDto(string Name, bool IsPlayer, int HitPoints, int MaxHitPoints, string State, bool IsActive, bool IsDown);
+
+/// <param name="Command">Text sent as the player's input when the button is clicked.</param>
+/// <param name="Color">Color chosen by the rule system ("red", "orange", "yellow", "green", "blue", "purple"); null = none.</param>
+public sealed record EncounterCommandDto(string Label, string Command, string? Hint, string? Color = null);
+
+public sealed record EncounterCommandGroupDto(string Title, IReadOnlyList<EncounterCommandDto> Commands);
+
+/// <summary>An encounter in progress (a fight): the player's inputs are commands.</summary>
+/// <param name="Status">Situation and options, as text.</param>
+/// <param name="Help">List of the commands, as text.</param>
+/// <param name="Commands">Buttons available now (empty when it is not the player's turn, or for systems without them).</param>
+public sealed record EncounterDto(
+    string Status,
+    string Help,
+    string Title,
+    IReadOnlyList<EncounterParticipantDto> Participants,
+    IReadOnlyList<SheetEntryDto> Resources,
+    IReadOnlyList<EncounterCommandGroupDto> Commands);
+
+/// <summary>A game as shown to the player. Texts are in the request's language, except the GM's narration (game language).</summary>
+/// <param name="Character">Character sheet, as text.</param>
+/// <param name="Sheet">Character sheet, structured.</param>
+/// <param name="PendingRolls">Rolls requested by the GM, waiting for the player's confirmation.</param>
+/// <param name="Remaining">What the GM left for later in the player's last input (game language), offered as suggestions.</param>
+/// <param name="Suggestions">Short actions the GM suggests next (game language), not repeating <paramref name="Remaining"/>.</param>
+/// <param name="PendingChoices">Title of the choices the character still has to make (e.g. after gaining a level), or null.</param>
+/// <param name="Time">Game time in words ("jour 2, après-midi (vers 14 h)"), moved by scenes, rests and journeys.</param>
+public sealed record GameStateDto(
+    string SystemId,
+    string Id,
+    string Title,
+    string Language,
+    bool IsStarted,
+    string CharacterName,
+    string Character,
+    CharacterViewDto Sheet,
+    string? Location,
+    IReadOnlyList<GameOutputDto> History,
+    IReadOnlyList<string> PendingRolls,
+    EncounterDto? Encounter,
+    AdventureProgressDto? Adventure = null,
+    bool IsOver = false,
+    IReadOnlyList<string>? Remaining = null,
+    IReadOnlyList<string>? Suggestions = null,
+    string? PendingChoices = null,
+    IReadOnlyList<CompanionDto>? Companions = null,
+    string? Time = null);
+
+/// <summary>
+/// Sent by the game hub ("EncounterUpdated") during a turn, before the GM is asked: the encounter as it stands (also an
+/// ended one, in its last state) and the character's sheet.
+/// </summary>
+public sealed record EncounterUpdateDto(EncounterDto Encounter, CharacterViewDto Sheet);
+
+/// <summary>The player's text: an action or a line of their character, or a command during an encounter.</summary>
+public sealed record PlayerInputRequest(string Text);
+
+/// <summary>What happened during one turn, then the new state of the game.</summary>
+public sealed record GameTurnResponse(IReadOnlyList<GameOutputDto> Outputs, GameStateDto State);

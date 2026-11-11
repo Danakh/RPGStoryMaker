@@ -305,7 +305,7 @@ public sealed class AutoRules : IGameRules
 
     public IPlayerCharacter LoadCharacter(JsonElement state) => new AutoCharacter(state.Deserialize<AutoCharacter.State>()!);
 
-    public ICharacterStore Characters(string systemSavesDirectory) => throw new NotSupportedException();
+    public ICharacterStore Characters(Rpg.Game.Storage.IDocumentStore store) => throw new NotSupportedException();
 
     public IReadOnlyList<Adventure> Adventures { get; init; } = [];
 }

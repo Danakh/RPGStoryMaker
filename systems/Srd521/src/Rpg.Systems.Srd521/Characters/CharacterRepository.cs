@@ -1,28 +1,28 @@
 using System.Text.Json;
+using Rpg.Game.Storage;
 using Rpg.Localization;
 using Rpg.Systems.Srd521.Text;
 
 namespace Rpg.Systems.Srd521.Characters;
 
 /// <summary>
-/// Stores characters as JSON files (one per character) in a saves directory.
-/// Each game keeps its own copy of the character (see Rpg.Game), so playing never changes these files.
+/// Stores characters, one JSON document per character, in the "characters" collection of a <see cref="IDocumentStore"/>.
+/// Each game keeps its own copy of the character (see Rpg.Game), so playing never changes these documents.
 /// </summary>
-public sealed class CharacterRepository(string directory)
+public sealed class CharacterRepository(IDocumentStore store)
 {
     private static JsonSerializerOptions JsonOptions => CharacterSheetJson.Options;
 
-    public string Directory { get; } = Path.Combine(directory, "characters");
+    /// <summary>The store the characters are kept in.</summary>
+    public IDocumentStore Store => store;
 
-    public IReadOnlyList<CharacterSheet> List()
-    {
-        if (!System.IO.Directory.Exists(Directory))
-            return [];
-        return System.IO.Directory.EnumerateFiles(Directory, "*.json")
-            .Select(Load)
-            .OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase)
-            .ToList();
-    }
+    /// <summary>Where the characters are kept, to tell the user.</summary>
+    public string Location => store.Describe(Collections.Characters);
+
+    public IReadOnlyList<CharacterSheet> List() => store.List(Collections.Characters)
+        .Select(d => Load(d.Id))
+        .OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase)
+        .ToList();
 
     /// <summary>The player's characters (by name), then the <see cref="Pregenerated"/> ones.</summary>
     public IReadOnlyList<CharacterSheet> All() => [.. List(), .. Pregenerated.All];
@@ -45,8 +45,7 @@ public sealed class CharacterRepository(string directory)
     {
         if (Pregenerated.IsPregenerated(sheet.Id))
             throw Pregenerated.ReadOnly(sheet);
-        System.IO.Directory.CreateDirectory(Directory);
-        File.WriteAllText(PathOf(sheet.Id), JsonSerializer.Serialize(sheet, JsonOptions));
+        store.Write(Collections.Characters, sheet.Id, JsonSerializer.Serialize(sheet, JsonOptions));
     }
 
     /// <summary>Deletes a character of the player; pregenerated characters cannot be deleted.</summary>
@@ -54,7 +53,7 @@ public sealed class CharacterRepository(string directory)
     {
         if (Pregenerated.IsPregenerated(sheet.Id))
             throw Pregenerated.ReadOnly(sheet);
-        File.Delete(PathOf(sheet.Id));
+        store.Delete(Collections.Characters, sheet.Id);
     }
 
     /// <summary>Slug of the name, suffixed if already taken.</summary>
@@ -64,14 +63,12 @@ public sealed class CharacterRepository(string directory)
         if (slug.Length == 0 || Pregenerated.IsPregenerated(slug))
             slug = "personnage";
         var id = slug;
-        for (int i = 2; File.Exists(PathOf(id)); i++)
+        for (int i = 2; store.Exists(Collections.Characters, id); i++)
             id = $"{slug}-{i}";
         return id;
     }
 
-    private string PathOf(string id) => Path.Combine(Directory, id + ".json");
-
-    private static CharacterSheet Load(string path) =>
-        JsonSerializer.Deserialize<CharacterSheet>(File.ReadAllText(path), JsonOptions)
-            ?? throw new InvalidDataException($"Empty character file: {path}.");
+    private CharacterSheet Load(string id) =>
+        JsonSerializer.Deserialize<CharacterSheet>(store.Read(Collections.Characters, id) ?? "null", JsonOptions)
+            ?? throw new InvalidDataException($"Empty character document: {id}.");
 }

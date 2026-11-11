@@ -13,6 +13,7 @@ using Rpg.Server.Data;
 using Rpg.Systems.Srd521;
 using Rpg.Systems.Srd521.Abilities;
 using Rpg.Systems.Srd521.Characters;
+using Rpg.Game.Storage;
 
 namespace Rpg.Bridge.Tests;
 
@@ -82,7 +83,7 @@ public sealed class BridgeClientTests : IAsyncLifetime
                 ["class.fighter.weaponMastery"] = ["greatsword", "flail", "javelin"],
             },
         };
-        new CharacterRepository(systemDirectory)
+        new CharacterRepository(new FileDocumentStore(systemDirectory))
             .Save(CharacterCreation.WithFullHitPoints(CharacterCreation.ApplyStartingEquipment(sheet, catalog, "A", "A"), catalog));
     }
 

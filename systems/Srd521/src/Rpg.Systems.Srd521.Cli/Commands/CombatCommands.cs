@@ -18,7 +18,7 @@ public static class CombatCommands
     {
         var (cli, language) = (context.Args, context.Language);
         var catalog = Srd521System.Instance.Catalog;
-        var repository = new CharacterRepository(context.SavesDirectory);
+        var repository = new CharacterRepository(context.Store);
         var sheet = repository.Find(cli.Positional.ElementAtOrDefault(1)
             ?? throw new LocalizedException("Nom du personnage manquant.", "Missing character name."));
         var monsters = cli.Get("monsters")

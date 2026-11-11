@@ -1,0 +1,384 @@
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Text.Json;
+using Rpg.AI;
+using Rpg.Core.Dice;
+using Rpg.Game.Adventures;
+using Rpg.Game.GameMaster;
+using Rpg.Game.Rules;
+using Rpg.Game.Story;
+using Rpg.Game.World;
+using Rpg.Localization;
+
+namespace Rpg.Game;
+
+// Talking to the game master: the prompt and the schema of a call, the correction loop, who acts for an action.
+public sealed partial class GameEngine
+{
+    /// <summary>Sends an engine message and has the GM answer with a narration only (actions are ignored).</summary>
+    private async Task NarrateOnlyAsync(TurnOutputs outputs, string engineMessage, CancellationToken cancellationToken)
+    {
+        Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, engineMessage));
+        var warnings = new List<GameOutput>();
+        var response = await AskGmAsync(warnings, narrationOnly: true, cancellationToken);
+        Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.GameMaster, response.ToJson()));
+        if (response.Narration.Length > 0)
+        {
+            outputs.Add(new GameOutput(GameOutputKind.Narration, LocalizedText.Invariant(response.Narration)));
+            Log(new GmNarrated(response.Narration));
+        }
+        outputs.AddRange(warnings);
+    }
+
+    /// <summary>Asks the GM, validating the answer and sending it back for correction when needed.</summary>
+    /// <param name="narrationOnly">The answer must be a narration without actions (decisive moments of an encounter).</param>
+    private async Task<GmResponse> AskGmAsync(List<GameOutput> warnings, bool narrationOnly, CancellationToken cancellationToken)
+    {
+        var messages = BuildMessages(narrationOnly ? GmPrompts.HighlightReminder(Language) : null);
+        // The first answer to a player input is checked once by the rule system for a part of the input it forgot.
+        var playerInput = !narrationOnly && Scene.Transcript.Count > 0 && Scene.Transcript[^1].Role == TranscriptRole.Player
+            ? Scene.Transcript[^1].Content
+            : null;
+        GmResponse? lastParsed = null;
+        string lastContent = "";
+        // Which engine checks rejected the answer, for the event log (reports).
+        var nets = new List<string>();
+        // The planned rewards net asks once per player input, even when another net sent the first answer back.
+        bool rewardsAsked = false;
+
+        for (int attempt = 1; attempt <= _options.MaxCorrections + 1; attempt++)
+        {
+            var request = new LlmRequest(messages)
+            {
+                JsonSchema = narrationOnly ? GmResponse.NarrationSchema : CurrentSchema(),
+                Temperature = _options.GmTemperature,
+                MaxTokens = _options.GmMaxTokens,
+                McpServers = narrationOnly ? [] : _options.WorldTools,
+                StableSystemPrefix = GmPrompts.StablePrefixLength(messages[0].Content, Language),
+            };
+            lastContent = await CompleteGmAsync(request, cancellationToken);
+
+            List<string> errors;
+            nets.Clear();
+            if (GmResponse.TryParse(lastContent, out var parsed, out var parseError))
+            {
+                if (!narrationOnly && Adventure is not null)
+                    parsed = AdventureActions.AdoptPlannedFight(parsed, Adventure, Session.Adventure!, _rules, _actions, Language, Session.World);
+                if (narrationOnly && parsed.Actions.Count > 0)
+                {
+                    // Not worth a correction: the narration is kept, the actions are ignored.
+                    var reason = new LocalizedText("Actions du MJ ignorées pendant le combat.", "GM actions ignored during the fight.");
+                    warnings.Add(new GameOutput(GameOutputKind.Warning, reason));
+                    Log(new ActionRejected(string.Join(", ", parsed.Actions.Select(a => a.Type)), reason));
+                    parsed = parsed with { Actions = [] };
+                }
+                lastParsed = parsed;
+                errors = ValidateAll(parsed.Actions);
+                var repeated = parsed.Actions.Select(RepeatedReward).OfType<string>().ToList();
+                errors.AddRange(repeated);
+                nets.AddRange(repeated.Select(_ => GmAnswerRejected.RepeatedReward));
+                if (!narrationOnly && Adventure is not null && AdventureActions.Resolve(parsed.Scene, Adventure, Session.Adventure!).Error is { } sceneError)
+                    errors.Add(sceneError[Language]);
+                if (!narrationOnly && Adventure is not null && AdventureActions.PlannedRoll(parsed.Check, Adventure, Session.Adventure!, _actions, Language).Error is { } checkError)
+                    errors.Add(checkError[Language]);
+                if (!narrationOnly && Adventure is not null && AdventureActions.PlannedFight(parsed.Fight, Adventure, Session.Adventure!, _rules, Language, Session.World).Error is { } fightError)
+                    errors.Add(fightError[Language]);
+                if (!narrationOnly && Adventure is not null && AdventureActions.PlannedRewards(parsed.Rewards, Adventure, Session.Adventure!, _actions, Language,
+                    Session.World, parsed.Actions, _concluding).Error is { } rewardError)
+                    errors.Add(rewardError[Language]);
+                if (!narrationOnly && parsed.Actions.Select(a => a.Type).Where(PlannedOnly).Distinct().ToList() is { Count: > 0 } plannedOnly)
+                    errors.Add(Language.Pick(
+                        $"{string.Join(", ", plannedOnly)} : pendant cette aventure, cela ne vient que des récompenses prévues (champ « rewards », quand leur objectif est atteint) et des combats ; retire cette action.",
+                        $"{string.Join(", ", plannedOnly)}: during this adventure, this only comes from the planned rewards (\"rewards\" field, once their objective is reached) and fights; remove this action."));
+                if (!narrationOnly && parsed.Roll is { } rollValue &&!GmResponse.RollChoices(Language).Any(c => World.WorldState.SameName(c, rollValue)))
+                    errors.Add(Language.Pick($"« roll » : « {rollValue} » n'est pas une valeur possible ({string.Join(", ", GmResponse.RollChoices(Language).Select(c => $"« {c} »"))})",
+                        $"\"roll\": \"{rollValue}\" is not a possible value ({string.Join(", ", GmResponse.RollChoices(Language).Select(c => $"\"{c}\""))})"));
+                if (!narrationOnly)
+                    foreach (var decision in _decisions)
+                        if (parsed.Decision(decision.Name) is { } value && decision.Find(value) is null)
+                            errors.Add(Language.Pick($"« {decision.Name} » : « {value} » n'est pas une valeur possible ({string.Join(", ", decision.Choices.Select(c => $"« {c.Value} »"))})",
+                                $"\"{decision.Name}\": \"{value}\" is not a possible value ({string.Join(", ", decision.Choices.Select(c => $"\"{c.Value}\""))})"));
+                // A planned check or fight counts as an action: its narration would be dropped before the dice anyway.
+                if (parsed.Narration.Length == 0 && DerivedActions(parsed).Count == 0)
+                    errors.Add(Language.Pick("la narration est vide", "the narration is empty"));
+                // The nets: an otherwise valid first answer is sent back once by the first check that finds something.
+                if (attempt == 1 && errors.Count == 0)
+                {
+                    var answer = new AnswerContext(parsed, playerInput, narrationOnly);
+                    foreach (var check in FirstAnswerChecks)
+                    {
+                        if (check.Check(answer) is not { } found)
+                            continue;
+                        errors.Add(found);
+                        nets.Add(check.Net);
+                        break;
+                    }
+                }
+                if (!rewardsAsked && attempt <= _options.MaxCorrections && errors.Count == 0 && !narrationOnly && MissedRewards(parsed) is { } unclaimed)
+                {
+                    rewardsAsked = true;
+                    errors.Add(unclaimed);
+                    nets.Add(GmAnswerRejected.MissedRewards);
+                }
+                if (errors.Count == 0)
+                    return parsed;
+            }
+            else
+            {
+                lastParsed = null;
+                errors = [Language.Pick("format invalide (", "invalid format (") + parseError + ")"];
+            }
+
+            Log(new GmAnswerRejected(attempt, errors, lastContent) { Nets = [.. nets] });
+            Observer?.NarrationRetried();
+            messages = [.. messages, LlmMessage.Assistant(lastContent), LlmMessage.User(GmPrompts.Correction(Language, errors))];
+        }
+
+        // Fallback: keep what can be kept rather than blocking the game.
+        if (lastParsed is not null)
+        {
+            // Unknown types are dropped here; other invalid actions are rejected one by one when applied.
+            var known = lastParsed.Actions.Where(a => _actions.Any(d => d.Type == a.Type)).ToList();
+            foreach (var dropped in lastParsed.Actions.Except(known))
+            {
+                var reason = new LocalizedText($"Action inconnue ignorée : {dropped.Type}", $"Unknown action ignored: {dropped.Type}");
+                warnings.Add(new GameOutput(GameOutputKind.Warning, reason));
+                Log(new ActionRejected(dropped.Type, reason));
+            }
+            return lastParsed with { Actions = known };
+        }
+
+        warnings.Add(new GameOutput(GameOutputKind.Warning, new(
+            "Le MJ n'a pas répondu dans le format attendu : sa réponse est affichée telle quelle et aucune action n'est appliquée.",
+            "The GM did not answer in the expected format: its answer is shown as is and no action is applied.")));
+        return new GmResponse(lastContent.Trim(), []);
+    }
+
+    /// <summary>One GM call; streamed when an observer follows the turn, so that the narration shows up as it is generated.</summary>
+    private async Task<string> CompleteGmAsync(LlmRequest request, CancellationToken cancellationToken)
+    {
+        if (Observer is not { } observer)
+            return (await _models.For(ModelRole.GameMaster).CompleteAsync(request, cancellationToken)).Content;
+
+        var content = new StringBuilder();
+        // A roll or fight announced before the narration (planned check or fight, "roll" field): that narration is dropped
+        // before the dice, so the player does not see it appear then vanish.
+        var narration = new NarrationExtractor((name, value) => GmResponse.AnnouncesDice(name, value, Language));
+        bool withheld = false;
+        await foreach (var chunk in _models.For(ModelRole.GameMaster).StreamAsync(request, cancellationToken))
+        {
+            content.Append(chunk);
+            if (narration.Feed(chunk) is { Length: > 0 } text)
+                observer.NarrationDelta(text);
+            if (narration.Withheld && !withheld)
+            {
+                withheld = true;
+                observer.NarrationWithheld();
+            }
+        }
+        return content.ToString();
+    }
+
+    /// <summary>
+    /// Error messages for the GM (in the game's language). World actions are checked in order on a copy of the world,
+    /// so that an answer may create an NPC and update it right away.
+    /// </summary>
+    private List<string> ValidateAll(IReadOnlyList<GmAction> actions)
+    {
+        var errors = new List<string>();
+        var world = Session.World.Clone();
+        foreach (var action in actions)
+        {
+            LocalizedText? error;
+            if (WorldActions.Types.Contains(action.Type))
+            {
+                error = WorldActions.Validate(action, world, Character);
+                if (error is null && action.Type == WorldActions.Travel && WorldActions.PaceOf(action, _paces) is null)
+                    error = LocalizedText.Create(l => l.Pick($"allure inconnue « {action.GetString(WorldActions.PaceParameter)} » : ", $"unknown pace \"{action.GetString(WorldActions.PaceParameter)}\": ")
+                        + string.Join(", ", _paces.Select(p => p.Name[l])));
+                if (error is null && action.Type is not (WorldActions.EndScene or WorldActions.EndChapter))
+                    WorldActions.Apply(action, world);
+            }
+            else if (_actions.Any(a => a.Type == action.Type))
+            {
+                var (actor, _, actorError) = ActorOf(action);
+                error = actorError ?? actor!.Validate(action);
+            }
+            else
+            {
+                errors.Add(Language.Pick($"action inconnue « {action.Type} »", $"unknown action \"{action.Type}\""));
+                continue;
+            }
+            if (error is not null)
+                errors.Add($"{action.Type} : {error[Language]}");
+        }
+        return errors;
+    }
+
+    /// <summary>The answer's actions plus those the engine derives from its planned check and fight fields.</summary>
+    private List<GmAction> DerivedActions(GmResponse response)
+    {
+        var actions = response.Actions.ToList();
+        if (Adventure is null)
+            return actions;
+        if (AdventureActions.PlannedRoll(response.Check, Adventure, Session.Adventure!, _actions, Language, out _).Roll is { } roll)
+            actions.Add(roll);
+        if (AdventureActions.PlannedFight(response.Fight, Adventure, Session.Adventure!, _rules, Language, out _, Session.World).Actions is { } fight)
+            actions.AddRange(fight);
+        return actions;
+    }
+
+    /// <summary>
+    /// <see cref="DerivedActions"/> plus the actions of the system's decision fields (a rest chosen in "rest"), for the
+    /// rule system's check of a forgotten intent.
+    /// </summary>
+    private List<GmAction> DecidedActions(GmResponse response)
+    {
+        var actions = DerivedActions(response);
+        foreach (var decision in _decisions)
+            if (decision.Find(response.Decision(decision.Name))?.Action is { } action && actions.All(a => a.Type != action.Type))
+                actions.Add(action);
+        return actions;
+    }
+
+    /// <summary>Whether the answer takes the character away: to another adventure scene, or another place.</summary>
+    private bool Leaves(GmResponse response) =>
+        Adventure is not null && AdventureActions.Resolve(response.Scene, Adventure, Session.Adventure!).Next is not null
+        || response.Actions.Any(a => a.Type is WorldActions.ChangeLocation or WorldActions.Travel);
+
+    /// <summary>
+    /// What the player announced in the current scene: their last input and the intents listed since (by this answer and the
+    /// earlier ones); empty when the player has not spoken in this scene yet.
+    /// </summary>
+    private List<string> Announced(GmResponse answer)
+    {
+        var input = Scene.Transcript.LastOrDefault(e => e.Role == TranscriptRole.Player)?.Content;
+        if (input is null)
+            return [];
+        return [input, .. answer.Intents ?? [], .. AnswersSincePlayerInput().SelectMany(a => a.Intents ?? [])];
+    }
+
+    /// <summary>The GM's answers in the current scene since the player's last input.</summary>
+    private List<GmResponse> AnswersSincePlayerInput()
+    {
+        var answers = new List<GmResponse>();
+        for (int i = Scene.Transcript.Count - 1; i >= 0 && Scene.Transcript[i].Role != TranscriptRole.Player; i--)
+            if (Scene.Transcript[i].Role == TranscriptRole.GameMaster && GmResponse.TryParse(Scene.Transcript[i].Content, out var answer, out _))
+                answers.Add(answer);
+        return answers;
+    }
+
+    /// <summary>
+    /// What may bring back an NPC who is not with the character: the current scene's transcript and the summary of the scene
+    /// before it (the GM continues from it).
+    /// </summary>
+    private List<string> PartyContext()
+    {
+        var context = Scene.Transcript.Select(e => e.Content).ToList();
+        if (Session.Story.CurrentChapter.Scenes.LastOrDefault(s => s != Scene && s.Summary is not null)?.Summary is { } previous)
+            context.Add(previous);
+        return context;
+    }
+
+    /// <summary>
+    /// In a game with companions, an action a companion may do gets the required parameter "by": who acts (the character
+    /// or a companion, by name).
+    /// </summary>
+    private GmActionDefinition WithActor(GmActionDefinition action) => !action.CompanionsMayAct || Session.Companions.Count == 0 ? action : action with
+    {
+        Parameters =
+        [
+            new GmActionParameter(GmAction.ActorParameter,
+                GmSchema.Enum([Character.Name, .. _companions.Select(c => c.Character.Name)]),
+                new("qui agit : le personnage, ou le compagnon à qui le joueur le demande (ses propres compétences et ressources sont utilisées)",
+                    "who acts: the character, or the companion the player asks to (their own abilities and resources are used)")),
+            .. action.Parameters,
+        ],
+    };
+
+    /// <summary>
+    /// Who does a system action: the companion named by its "by" parameter, or the character. Null with an error when it
+    /// names someone else or a dead companion.
+    /// </summary>
+    private (IPlayerCharacter? Actor, Companion? Companion, LocalizedText? Error) ActorOf(GmAction action)
+    {
+        if (_companions.Count == 0 || action.GetText(GmAction.ActorParameter) is not { } name || World.WorldState.SameName(name, Character.Name))
+            return (Character, null, null);
+        var companion = _companions.FirstOrDefault(c => World.WorldState.SameName(c.Character.Name, name));
+        if (companion is null)
+            return (null, null, LocalizedText.Create(l => l.Pick(
+                $"« {name} » n'est ni le personnage ni un de ses compagnons ({string.Join(", ", _companions.Select(c => c.Character.Name))}).",
+                $"\"{name}\" is neither the character nor one of their companions ({string.Join(", ", _companions.Select(c => c.Character.Name))}).")));
+        if (companion.Character.IsDead)
+            return (null, null, LocalizedText.Create(l => l.Pick($"{companion.Character.Name} est mort.", $"{companion.Character.Name} is dead.")));
+        return (companion.Character, companion, null);
+    }
+
+    /// <summary>"Mira — …": what a companion did, for the player and the GM.</summary>
+    private static LocalizedText Done(Companion? companion, LocalizedText text) =>
+        companion is null || text == LocalizedText.Empty ? text : LocalizedText.Create(l => $"{companion.Character.Name} — {text[l]}");
+
+    private static GmActionResult Done(Companion? companion, GmActionResult result) => companion is null ? result : result switch
+    {
+        GmActionApplied applied => applied with { Note = Done(companion, applied.Note), GmReport = applied.GmReport is { } report ? Done(companion, report) : null },
+        GmRollRequired roll => roll with { Description = Done(companion, roll.Description) },
+        GmActionRejected rejected => rejected with { Reason = Done(companion, rejected.Reason) },
+        _ => result,
+    };
+
+    /// <summary>The answer schema; during an adventure scene with exits, it requires the "scene" field.</summary>
+    private LlmJsonSchema CurrentSchema()
+    {
+        if (Adventure is null)
+            return _schema;
+        var scenes = AdventureActions.SceneChoices(Adventure, Session.Adventure!, Language);
+        var checks = AdventureActions.CheckChoices(Adventure, Session.Adventure!, Language);
+        var fights = AdventureActions.FightChoices(Adventure, Session.Adventure!, _rules, Language, Session.World);
+        var rewards = AdventureActions.RewardChoices(Adventure, Session.Adventure!, Language, _concluding);
+        // Actions only planned rewards grant (XP) are left out of the schema while they are forbidden.
+        bool forbidden = _actions.Any(a => PlannedOnly(a.Type));
+        return scenes is null && checks is null && fights is null && rewards is null && !forbidden ? _schema
+            : GmResponse.Schema(_actions.Where(a => !PlannedOnly(a.Type)), scenes, checks, fights, _decisions, _options.SuggestActions, GmResponse.RollChoices(Language), rewards);
+    }
+
+    /// <summary>System prompt, then the current scene as a conversation (consecutive messages of the same role merged).</summary>
+    /// <param name="reminder">Replaces the usual reminder appended to the last message.</param>
+    private List<LlmMessage> BuildMessages(string? reminder = null)
+    {
+        Perceive();
+        var messages = new List<LlmMessage> { LlmMessage.System(GmPrompts.System(Session, _rules, Character, [.. _actions.Where(a => !PlannedOnly(a.Type))], Adventure, _options.SuggestActions, _options.WorldTools.Count > 0)) };
+        foreach (var entry in Scene.Transcript)
+        {
+            var (role, content) = entry.Role == TranscriptRole.GameMaster
+                ? (LlmRole.Assistant, entry.Content)
+                : (LlmRole.User, entry.Content);
+            if (messages.Count > 1 && messages[^1].Role == role)
+                messages[^1] = messages[^1] with { Content = messages[^1].Content + "\n\n" + content };
+            else
+                messages.Add(new LlmMessage(role, content));
+        }
+
+        // The conversation must start and end with a user message.
+        var continuation = $"{GmPrompts.EngineTag(Language)} {Language.Pick("La partie continue.", "The game goes on.")}";
+        if (messages.Count == 1 || messages[1].Role != LlmRole.User)
+            messages.Insert(1, LlmMessage.User(continuation));
+        if (messages[^1].Role != LlmRole.User)
+            messages.Add(LlmMessage.User(continuation));
+        if (reminder is null)
+        {
+            reminder = GmPrompts.Reminder(Language, Character.Name, _options.SuggestActions);
+            if (_rules.GmReminder[Language] is { Length: > 0 } systemReminder)
+                reminder += " " + systemReminder;
+            foreach (var decision in _decisions)
+                reminder += " " + decision.Instruction;
+            if (Adventure is not null && AdventureActions.Reminder(Adventure, Session.Adventure!, Language, AdventureSceneInputs()) is { Length: > 0 } adventureReminder)
+                reminder += " " + adventureReminder;
+            if (Character.Situation[Language] is { Length: > 0 } situation)
+                reminder += " " + situation;
+            if (GmPrompts.Party(Session.World, Language, PartyContext()) is { Length: > 0 } party)
+                reminder += " " + party;
+        }
+        messages[^1] = messages[^1] with { Content = messages[^1].Content + "\n\n" + reminder };
+        return messages;
+    }
+}

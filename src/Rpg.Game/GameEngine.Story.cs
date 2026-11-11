@@ -1,0 +1,177 @@
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Text.Json;
+using Rpg.AI;
+using Rpg.Core.Dice;
+using Rpg.Game.Adventures;
+using Rpg.Game.GameMaster;
+using Rpg.Game.Rules;
+using Rpg.Game.Story;
+using Rpg.Game.World;
+using Rpg.Localization;
+
+namespace Rpg.Game;
+
+// Scenes and chapters ending, summaries and condensation, game time and journeys.
+public sealed partial class GameEngine
+{
+    /// <summary>Engine message opening the scene that follows <paramref name="scene"/>, cut for its length.</summary>
+    private string SceneCarryOver(Scene scene)
+    {
+        var input = scene.Transcript.LastOrDefault(e => e.Role == TranscriptRole.Player)?.Content;
+        string? narration = null;
+        for (int i = scene.Transcript.Count - 1; i >= 0 && narration is null; i--)
+            if (scene.Transcript[i].Role == TranscriptRole.GameMaster && GmResponse.TryParse(scene.Transcript[i].Content, out var answer, out _)
+                && !string.IsNullOrWhiteSpace(answer.Narration))
+                narration = answer.Narration;
+        return GmPrompts.SceneCarryOver(Language, input, narration, Session.World.CurrentLocation?.Name);
+    }
+
+    /// <summary>Ends the current chapter unless it was just started (nothing played in it yet).</summary>
+    private async Task EndChapterAsync(TurnOutputs outputs, string? title, CancellationToken cancellationToken)
+    {
+        var chapter = Session.Story.CurrentChapter;
+        if (Scene.Transcript.Count > 0)
+        {
+            await EndSceneAsync(outputs, title, endChapter: true, cancellationToken);
+            return;
+        }
+        if (chapter.Scenes.Count == 1)
+            return;
+        // The GM ended the last scene but not the chapter: the empty scene that followed is dropped.
+        chapter.Scenes.RemoveAt(chapter.Scenes.Count - 1);
+        await EndChapterOfEndedSceneAsync(outputs, chapter, title, cancellationToken);
+    }
+
+    /// <param name="duration">How long the scene lasted according to the GM (end_scene's "duration"), in minutes; null: an
+    /// hour (<see cref="GameTime.DefaultSceneMinutes"/>). The scene lasts at least what the engine counted in it (rests, journeys).</param>
+    private async Task EndSceneAsync(TurnOutputs outputs, string? title, bool endChapter, CancellationToken cancellationToken, int? duration = null)
+    {
+        var scene = Scene;
+        int lasted = Math.Max(duration ?? GameTime.DefaultSceneMinutes, scene.Elapsed);
+        if (lasted > scene.Elapsed && PassTime(lasted - scene.Elapsed, uncertain: true) is { } ended && ended != LocalizedText.Empty)
+            outputs.Add(new GameOutput(GameOutputKind.Note, ended));
+        // Without a title (a scene grown too long): the written adventure's current scene names it, else its number.
+        if (string.IsNullOrWhiteSpace(title) && Adventure is not null && Session.Adventure is { Completed: false } progress)
+            title = Adventure.FindScene(progress.SceneId)?.Title[Language];
+        scene.Title = string.IsNullOrWhiteSpace(title) ? Language.Pick($"Scène {scene.Number}", $"Scene {scene.Number}") : title.Trim();
+        scene.Summary = await SummarizeAsync(GmPrompts.SceneToSummarize(Language, scene, Character.Name), cancellationToken);
+        Log(new SceneEnded(scene.Number, scene.Title, scene.Summary));
+        outputs.Add(new GameOutput(GameOutputKind.Note, new($"Fin de la scène « {scene.Title} ».", $"End of scene \"{scene.Title}\".")));
+
+        if (endChapter)
+            await EndChapterOfEndedSceneAsync(outputs, Session.Story.CurrentChapter, scene.Title, cancellationToken);
+        else
+        {
+            Session.Story.StartScene();
+            await CondenseScenesAsync(cancellationToken);
+        }
+    }
+
+    /// <summary>Summarizes and ends <paramref name="chapter"/> (its last scene is ended), then starts the next chapter.</summary>
+    private async Task EndChapterOfEndedSceneAsync(TurnOutputs outputs, Chapter chapter, string? title, CancellationToken cancellationToken)
+    {
+        chapter.Title = string.IsNullOrWhiteSpace(title) ? chapter.Scenes[^1].Title : title.Trim();
+        chapter.Summary = await SummarizeAsync(GmPrompts.ChapterToSummarize(Language, chapter), cancellationToken);
+        Log(new ChapterEnded(chapter.Number, chapter.Title!, chapter.Summary));
+        outputs.Add(new GameOutput(GameOutputKind.Note, new($"Fin du chapitre « {chapter.Title} ».", $"End of chapter \"{chapter.Title}\".")));
+        Session.Story.StartChapter();
+        await CondenseChaptersAsync(cancellationToken);
+    }
+
+    /// <summary>Folds the oldest scene summaries of a long chapter into its digest (<see cref="StoryMemory"/>).</summary>
+    private async Task CondenseScenesAsync(CancellationToken cancellationToken)
+    {
+        var chapter = Session.Story.CurrentChapter;
+        var scenes = StoryMemory.ScenesToFold(chapter);
+        if (scenes.Count == 0 || await CondenseAsync(GmPrompts.ScenesToCondense(Language, chapter.Digest, scenes), cancellationToken) is not { } digest)
+            return;
+        var first = scenes[0].Number;
+        chapter.Digest = digest;
+        chapter.DigestedScenes += scenes.Count;
+        Log(new StoryCondensed(Chapters: false, first, scenes[^1].Number, digest));
+    }
+
+    /// <summary>Folds the oldest chapter summaries into the chronicle (<see cref="StoryMemory"/>).</summary>
+    private async Task CondenseChaptersAsync(CancellationToken cancellationToken)
+    {
+        var story = Session.Story;
+        var chapters = StoryMemory.ChaptersToFold(story);
+        if (chapters.Count == 0 || await CondenseAsync(GmPrompts.ChaptersToCondense(Language, story.Chronicle, chapters), cancellationToken) is not { } chronicle)
+            return;
+        story.Chronicle = chronicle;
+        story.ChronicledChapters += chapters.Count;
+        Log(new StoryCondensed(Chapters: true, 1, chapters[^1].Number, chronicle));
+    }
+
+    /// <summary>The summarizer's condensed text, or null when it gave none (the summaries stay as they are).</summary>
+    private async Task<string?> CondenseAsync(string text, CancellationToken cancellationToken)
+    {
+        var request = new LlmRequest([LlmMessage.System(GmPrompts.CondenseSystem(Language)), LlmMessage.User(text)])
+        {
+            Temperature = _options.SummaryTemperature,
+            MaxTokens = _options.SummaryMaxTokens,
+        };
+        var condensed = (await _models.For(ModelRole.Summarizer).CompleteAsync(request, cancellationToken)).Content.Trim();
+        return condensed.Length > 0 ? condensed : null;
+    }
+
+    private async Task<string> SummarizeAsync(string text, CancellationToken cancellationToken)
+    {
+        var request = new LlmRequest([LlmMessage.System(GmPrompts.SummarizerSystem(Language)), LlmMessage.User(text)])
+        {
+            Temperature = _options.SummaryTemperature,
+            MaxTokens = _options.SummaryMaxTokens,
+        };
+        var summary = (await _models.For(ModelRole.Summarizer).CompleteAsync(request, cancellationToken)).Content.Trim();
+        return summary.Length > 0 ? summary : Language.Pick("(résumé indisponible)", "(summary unavailable)");
+    }
+
+    /// <summary>
+    /// Moves the game clock by <paramref name="minutes"/> (counted in the current scene's duration unless
+    /// <paramref name="inScene"/> is false) and lets the character's effects run out (<see cref="IPlayerCharacter.TimePasses"/>).
+    /// Returns what ended.
+    /// </summary>
+    /// <param name="uncertain">The rest of a scene's duration, when it ends (<see cref="IPlayerCharacter.TimePasses"/>).</param>
+    private LocalizedText PassTime(int minutes, bool inScene = true, bool uncertain = false)
+    {
+        if (minutes <= 0)
+            return LocalizedText.Empty;
+        Session.Story.Time += minutes;
+        if (inScene)
+            Scene.Elapsed += minutes;
+        var ended = Character.TimePasses(minutes, uncertain);
+        Sync();
+        return ended;
+    }
+
+    /// <summary>The journey of a travel action, planned along the known way from the current place (before the move).</summary>
+    private Journey? PlanJourney(GmAction action)
+    {
+        if (Session.World.CurrentLocation is not { } here || action.GetText("to") is not { } to || Session.World.FindLocation(to) is not { } target
+            || Session.World.Route(here, target) is not { } stages)
+            return null;
+        return Journey.Plan(stages, WorldActions.PaceOf(action, _paces) ?? _paces[0]);
+    }
+
+    /// <summary>
+    /// The character made <paramref name="journey"/>: what it is (duration, pace), what it cost the party (the rule system's
+    /// nights of rest, fatigue), then the clock moves. Returns the lines for the player and the GM.
+    /// </summary>
+    private List<LocalizedText> Travel(Journey journey)
+    {
+        var lines = new List<LocalizedText>();
+        if (journey.Describe() is { } text && text[Language].Length > 0)
+            lines.Add(text);
+        if (journey.Days.Count == 0)
+            return lines;
+        if (Character.Travel(journey, _random) is { } cost && cost[Language].Length > 0)
+            lines.Add(cost);
+        Sync();
+        long arrival = Session.Story.Time + journey.Elapsed;
+        lines.Add(LocalizedText.Create(l => l.Pick("Arrivée : ", "Arrival: ") + GameTime.Describe(arrival)[l] + "."));
+        if (PassTime(journey.Elapsed) is { } ended && ended != LocalizedText.Empty)
+            lines.Add(ended);
+        return lines;
+    }
+}

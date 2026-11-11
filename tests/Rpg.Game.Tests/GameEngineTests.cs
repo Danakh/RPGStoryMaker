@@ -5,6 +5,7 @@ using Rpg.Game.GameMaster;
 using Rpg.Game.Story;
 using Rpg.Game.World;
 using Rpg.Localization;
+using Rpg.Game.Storage;
 
 namespace Rpg.Game.Tests;
 
@@ -272,7 +273,7 @@ public class GameEngineTests
         var directory = Path.Combine(Path.GetTempPath(), "rpg-tests-" + Guid.NewGuid().ToString("N"));
         try
         {
-            var repository = new GameRepository(directory);
+            var repository = new GameRepository(new FileDocumentStore(directory));
             var session = NewSession();
             repository.Save(session);
 

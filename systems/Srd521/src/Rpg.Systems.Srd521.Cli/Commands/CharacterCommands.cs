@@ -14,7 +14,7 @@ public static class CharacterCommands
     {
         var (cli, language) = (context.Args, context.Language);
         var catalog = Srd521System.Instance.Catalog;
-        var repository = new CharacterRepository(context.SavesDirectory);
+        var repository = new CharacterRepository(context.Store);
         var wizard = new CharacterWizard(catalog, Console.In, Console.Out, CliOptions.Random(cli), language);
 
         // The id is derived from the name, which the wizard asks first: use a placeholder and fix it afterwards.
@@ -25,7 +25,7 @@ public static class CharacterCommands
         Console.WriteLine();
         Console.WriteLine(new SheetFormatter(language).Format(Evaluate(sheet, catalog), catalog));
         Console.WriteLine();
-        Console.WriteLine(language.Pick("Personnage enregistré : ", "Character saved: ") + Path.Combine(repository.Directory, sheet.Id + ".json"));
+        Console.WriteLine(language.Pick("Personnage enregistré : ", "Character saved: ") + Path.Combine(repository.Location, sheet.Id + ".json"));
         return 0;
     }
 
@@ -33,7 +33,7 @@ public static class CharacterCommands
     {
         var (cli, language) = (context.Args, context.Language);
         var catalog = Srd521System.Instance.Catalog;
-        var characters = new CharacterRepository(context.SavesDirectory).All();
+        var characters = new CharacterRepository(context.Store).All();
         if (characters.Count == 0)
         {
             Console.WriteLine(language.Pick("Aucun personnage. Créez-en un avec « rpg character create ».", "No character. Create one with \"rpg character create\"."));
@@ -53,7 +53,7 @@ public static class CharacterCommands
     {
         var (cli, language) = (context.Args, context.Language);
         var catalog = Srd521System.Instance.Catalog;
-        var sheet = new CharacterRepository(context.SavesDirectory).Find(Required(cli, 2, MissingCharacter));
+        var sheet = new CharacterRepository(context.Store).Find(Required(cli, 2, MissingCharacter));
         Console.WriteLine(new SheetFormatter(language).Format(Evaluate(sheet, catalog), catalog));
         return 0;
     }
@@ -61,7 +61,7 @@ public static class CharacterCommands
     public static int Delete(CliContext context)
     {
         var (cli, language) = (context.Args, context.Language);
-        var repository = new CharacterRepository(context.SavesDirectory);
+        var repository = new CharacterRepository(context.Store);
         var sheet = repository.Find(Required(cli, 2, MissingCharacter));
         repository.Delete(sheet);
         Console.WriteLine(language.Pick($"Personnage supprimé : {sheet.Name}.", $"Character deleted: {sheet.Name}."));
@@ -72,7 +72,7 @@ public static class CharacterCommands
     public static int Condition(CliContext context)
     {
         var (cli, language) = (context.Args, context.Language);
-        var repository = new CharacterRepository(context.SavesDirectory);
+        var repository = new CharacterRepository(context.Store);
         var sheet = repository.Find(Required(cli, 2, MissingCharacter));
         var action = Required(cli, 3, new("Action manquante : add, remove, exhaustion ou clear.", "Missing action: add, remove, exhaustion or clear.")).ToLowerInvariant();
         var state = sheet.Conditions;
@@ -102,7 +102,7 @@ public static class CharacterCommands
     public static int Rest(CliContext context)
     {
         var (cli, language) = (context.Args, context.Language);
-        var repository = new CharacterRepository(context.SavesDirectory);
+        var repository = new CharacterRepository(context.Store);
         var sheet = repository.Find(Required(cli, 1, MissingCharacter));
         var kindText = RulesText.Normalize(Required(cli, 2, new("Type de repos manquant : court ou long.", "Missing rest kind: short or long.")));
         var kind = kindText switch
@@ -130,7 +130,7 @@ public static class CharacterCommands
     {
         var (cli, language) = (context.Args, context.Language);
         var catalog = Srd521System.Instance.Catalog;
-        var sheet = new CharacterRepository(context.SavesDirectory).Find(Required(cli, 1, MissingCharacter));
+        var sheet = new CharacterRepository(context.Store).Find(Required(cli, 1, MissingCharacter));
         var what = Required(cli, 2, new("Compétence ou caractéristique manquante.", "Missing skill or ability."));
 
         D20TestSpec spec;
@@ -167,7 +167,7 @@ public static class CharacterCommands
     {
         var (cli, language) = (context.Args, context.Language);
         var catalog = Srd521System.Instance.Catalog;
-        var sheet = new CharacterRepository(context.SavesDirectory).Find(Required(cli, 1, MissingCharacter));
+        var sheet = new CharacterRepository(context.Store).Find(Required(cli, 1, MissingCharacter));
         var what = Required(cli, 2, new("Caractéristique manquante.", "Missing ability."));
         if (!RulesText.TryParseAbility(what, out var ability))
             throw new LocalizedException($"Caractéristique inconnue : « {what} ».", $"Unknown ability: \"{what}\".");

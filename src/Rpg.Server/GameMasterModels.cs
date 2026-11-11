@@ -4,22 +4,10 @@ using Rpg.Server.Data;
 
 namespace Rpg.Server;
 
-/// <summary>The models one account's games talk to.</summary>
-public interface IGameMasterModels
-{
-    ILlmProvider GameMaster();
-
-    /// <summary>Model for scene and chapter summaries; null to use the game master's.</summary>
-    ILlmProvider? Summarizer() => null;
-
-    /// <summary>Model writing worlds, campaigns and adventures (content creation).</summary>
-    ILlmProvider Author() => GameMaster();
-}
-
-/// <summary>The models of each account (replaced by scripted models in tests).</summary>
+/// <summary>The models of each account, by role (replaced by scripted models in tests).</summary>
 public interface IAccountModels
 {
-    IGameMasterModels For(int accountId);
+    IModelSet For(int accountId);
 }
 
 /// <summary>
@@ -41,7 +29,7 @@ public sealed class AccountModels(AccountService accounts, BridgeRegistry bridge
     /// <summary>Configuration "Bridge:CallTimeout" (default 10 minutes): longest wait for one answer of a bridge.</summary>
     private TimeSpan BridgeTimeout => configuration.GetValue("Bridge:CallTimeout", TimeSpan.FromMinutes(10));
 
-    public IGameMasterModels For(int accountId) => new Models(this, accountId);
+    public IModelSet For(int accountId) => new Models(this, accountId);
 
     /// <summary>
     /// The module each role uses now (a bridge module id, <see cref="ModelChoice.ServerTestModule"/>, or null when nothing is
@@ -86,16 +74,27 @@ public sealed class AccountModels(AccountService accounts, BridgeRegistry bridge
         return new BridgeProvider(bridges, hub, accountId, module, BridgeTimeout);
     }
 
-    private sealed class Models(AccountModels owner, int accountId) : IGameMasterModels
+    /// <summary>The name of a role in the account's choices and in the API.</summary>
+    public static string RoleName(ModelRole role) => role switch
+    {
+        ModelRole.Summarizer => SummarizerRole,
+        ModelRole.Author => AuthorRole,
+        _ => GameMasterRole,
+    };
+
+    /// <summary>One provider per module: roles sharing a module share the provider (the same instance).</summary>
+    private sealed class Models(AccountModels owner, int accountId) : IModelSet
     {
         private readonly IReadOnlyDictionary<string, string?> _effective = owner.Effective(accountId);
+        private readonly Dictionary<string, ILlmProvider> _providers = [];
 
-        public ILlmProvider GameMaster() => new DeferredProvider(() => owner.Provider(accountId, _effective[GameMasterRole]));
-
-        public ILlmProvider? Summarizer() => _effective[SummarizerRole] == _effective[GameMasterRole] ? null
-            : new DeferredProvider(() => owner.Provider(accountId, _effective[SummarizerRole]));
-
-        public ILlmProvider Author() => new DeferredProvider(() => owner.Provider(accountId, _effective[AuthorRole]));
+        public ILlmProvider For(ModelRole role)
+        {
+            var module = _effective[RoleName(role)];
+            if (!_providers.TryGetValue(module ?? "", out var provider))
+                _providers[module ?? ""] = provider = new DeferredProvider(() => owner.Provider(accountId, module));
+            return provider;
+        }
     }
 }
 

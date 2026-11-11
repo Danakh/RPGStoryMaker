@@ -3,6 +3,7 @@ using Rpg.Systems.Srd521.Abilities;
 using Rpg.Systems.Srd521.Characters;
 using Rpg.Systems.Srd521.Conditions;
 using Rpg.Systems.Srd521.Definitions;
+using Rpg.Game.Storage;
 
 namespace Rpg.Systems.Srd521.Cli.Tests;
 
@@ -37,7 +38,7 @@ public sealed class CharacterRepositoryTests : IDisposable
     [Fact]
     public void SaveThenFind_RoundTripsEveryField()
     {
-        var repository = new CharacterRepository(_directory);
+        var repository = new CharacterRepository(new FileDocumentStore(_directory));
         var sheet = Sample("elora", "Élora");
 
         repository.Save(sheet);
@@ -55,7 +56,7 @@ public sealed class CharacterRepositoryTests : IDisposable
     [Fact]
     public void Find_ByNameIgnoresCaseAndAccents()
     {
-        var repository = new CharacterRepository(_directory);
+        var repository = new CharacterRepository(new FileDocumentStore(_directory));
         repository.Save(Sample("elora", "Élora"));
 
         Assert.Equal("elora", repository.Find("ELORA").Id);
@@ -65,7 +66,7 @@ public sealed class CharacterRepositoryTests : IDisposable
     [Fact]
     public void NewId_IsUniqueSlug()
     {
-        var repository = new CharacterRepository(_directory);
+        var repository = new CharacterRepository(new FileDocumentStore(_directory));
         Assert.Equal("elora", repository.NewId("Élora"));
 
         repository.Save(Sample("elora", "Élora"));

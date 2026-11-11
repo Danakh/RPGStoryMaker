@@ -54,4 +54,39 @@ public class IsolationTests
 
         Assert.Empty(offenders);
     }
+
+    /// <summary>Sources of the libraries that may touch the disk: the file store, and what reads or writes a file the user names.</summary>
+    private static readonly string[] FileAccessAllowed =
+    [
+        "src/Rpg.Game/Storage/FileDocumentStore.cs",
+        "src/Rpg.Game/AutoPlay/AutoPlayReportWriter.cs",
+        "src/Rpg.Game/ScenarioScript.cs",
+    ];
+
+    /// <summary>
+    /// Games, characters and content go through <c>IDocumentStore</c>: the game library, the MCP tools and the rule
+    /// systems never read or write files themselves, so that the storage can change (files today, a database later).
+    /// </summary>
+    [Fact]
+    public void GameAndRuleSystemLibraries_ReachStorageOnlyThroughTheDocumentStore()
+    {
+        var root = RepositoryRoot();
+        var separator = Path.DirectorySeparatorChar;
+        var libraries = new[] { Path.Combine(root, "src", "Rpg.Game"), Path.Combine(root, "src", "Rpg.Mcp") }
+            .Concat(Directory.EnumerateDirectories(Path.Combine(root, "systems"))
+                .SelectMany(system => Directory.EnumerateDirectories(Path.Combine(system, "src")))
+                // A system's CLI module is part of an application: it prints and reads the user's files.
+                .Where(project => !project.EndsWith(".Cli", StringComparison.Ordinal)));
+        var fileAccess = new System.Text.RegularExpressions.Regex(@"(?<![\w.])(System\.IO\.)?(File|Directory|FileInfo|DirectoryInfo|StreamWriter|StreamReader|FileStream)\b(\.[A-Z]|\()");
+        var offenders = libraries
+            .SelectMany(library => Directory.EnumerateFiles(library, "*.cs", SearchOption.AllDirectories))
+            .Where(f => !f.Contains($"{separator}obj{separator}") && !f.Contains($"{separator}bin{separator}"))
+            .Select(f => (File: f, Relative: Path.GetRelativePath(root, f).Replace('\\', '/')))
+            .Where(f => !FileAccessAllowed.Contains(f.Relative))
+            .Where(f => File.ReadLines(f.File).Any(line => !line.TrimStart().StartsWith("//") && fileAccess.IsMatch(line)))
+            .Select(f => f.Relative)
+            .ToList();
+
+        Assert.Empty(offenders);
+    }
 }

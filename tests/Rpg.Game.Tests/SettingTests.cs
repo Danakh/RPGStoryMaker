@@ -6,6 +6,7 @@ using Rpg.Game.Rules;
 using Rpg.Game.Settings;
 using Rpg.Game.World;
 using Rpg.Localization;
+using Rpg.Game.Storage;
 
 namespace Rpg.Game.Tests;
 
@@ -85,7 +86,7 @@ public sealed class SettingTests : IDisposable
 
     private GameSession NewGame(Language language = Language.French)
     {
-        var (setting, adventure) = new SettingLibrary(Rules, _saves).Setup(null, "vale-shadows", null);
+        var (setting, adventure) = new SettingLibrary(Rules, new FileDocumentStore(_saves)).Setup(null, "vale-shadows", null);
         return GameSession.Create("test", "Test", Rules, Ana, language, seed: 3, adventure: adventure, setting: setting);
     }
 
@@ -270,7 +271,7 @@ public sealed class SettingTests : IDisposable
     [Fact]
     public void Setup_ResolvesCampaignWorldAndAdventures()
     {
-        var library = new SettingLibrary(Rules, _saves);
+        var library = new SettingLibrary(Rules, new FileDocumentStore(_saves));
 
         var (setting, first) = library.Setup(null, "Les ombres du val", null);
         Assert.Equal("vale", setting!.World!.Id);
@@ -303,7 +304,7 @@ public sealed class SettingTests : IDisposable
         File.WriteAllText(Path.Combine(_saves, "worlds", "clash.json"), """{ "id": "vale", "language": "en", "title": "x", "summary": "x", "description": "x" }""");
         File.WriteAllText(Path.Combine(_saves, "worlds", "broken.json"), "{ nope");
 
-        var library = new SettingLibrary(Rules, _saves);
+        var library = new SettingLibrary(Rules, new FileDocumentStore(_saves));
 
         Assert.Equal(["vale", "isle"], library.Worlds.Select(w => w.Id));
         var isle = library.FindWorld("l'ile");
@@ -322,7 +323,7 @@ public sealed class SettingTests : IDisposable
     [Fact]
     public void PlayerContent_IsSavedAsPlainTexts_AndReloaded()
     {
-        var library = new SettingLibrary(Rules, _saves);
+        var library = new SettingLibrary(Rules, new FileDocumentStore(_saves));
         var world = new WorldDefinition
         {
             Id = "isle",
@@ -335,7 +336,7 @@ public sealed class SettingTests : IDisposable
 
         library.Save(world);
         var json = File.ReadAllText(Path.Combine(_saves, "worlds", "isle.json"));
-        var reloaded = new SettingLibrary(Rules, _saves).FindWorld("isle");
+        var reloaded = new SettingLibrary(Rules, new FileDocumentStore(_saves)).FindWorld("isle");
 
         Assert.Contains("\"title\": \"The Isle\"", json);
         Assert.Contains("\"language\": \"en\"", json);

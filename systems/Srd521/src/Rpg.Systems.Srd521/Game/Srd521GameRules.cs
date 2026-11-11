@@ -11,6 +11,7 @@ using Rpg.Systems.Srd521.Conditions;
 using Rpg.Systems.Srd521.Content;
 using Rpg.Systems.Srd521.Definitions;
 using Rpg.Systems.Srd521.Text;
+using Rpg.Game.Storage;
 
 namespace Rpg.Systems.Srd521.Game;
 
@@ -529,7 +530,7 @@ public sealed class Srd521GameRules : IGameRules
     /// <summary>A character from the character repository, for a new game.</summary>
     public IPlayerCharacter CreateCharacter(CharacterSheet sheet) => new Srd521PlayerCharacter(sheet, Catalog);
 
-    public ICharacterStore Characters(string systemSavesDirectory) => new CharacterStore(this, new CharacterRepository(systemSavesDirectory));
+    public ICharacterStore Characters(IDocumentStore store) => new CharacterStore(this, new CharacterRepository(store));
 
     private sealed class CharacterStore(Srd521GameRules rules, CharacterRepository repository) : ICharacterStore
     {

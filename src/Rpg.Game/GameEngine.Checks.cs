@@ -1,0 +1,202 @@
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Text.Json;
+using Rpg.AI;
+using Rpg.Core.Dice;
+using Rpg.Game.Adventures;
+using Rpg.Game.GameMaster;
+using Rpg.Game.Rules;
+using Rpg.Game.Story;
+using Rpg.Game.World;
+using Rpg.Localization;
+
+namespace Rpg.Game;
+
+// One-shot checks of a GM answer (the engine's nets), and what counts as a repeated reward.
+public sealed partial class GameEngine
+{
+    /// <summary>A GM answer under check: the answer, the player input it answers (null: none, or a narration-only call).</summary>
+    private sealed record AnswerContext(GmResponse Answer, string? PlayerInput, bool NarrationOnly);
+
+    /// <summary>
+    /// A net: a deterministic check of an otherwise valid GM answer, which sends it back once with what it found (the GM may
+    /// keep its answer). <paramref name="Net"/> is its name in <see cref="GmAnswerRejected.Nets"/>, counted by the reports.
+    /// </summary>
+    /// <param name="Check">The message for the GM (in the game's language), or null when the answer passes.</param>
+    private sealed record AnswerCheck(string Net, Func<AnswerContext, string?> Check);
+
+    private IReadOnlyList<AnswerCheck>? _firstAnswerChecks;
+
+    /// <summary>
+    /// The nets applied to the first answer of a GM call, in order: the first one that finds something sends the answer
+    /// back, the others are not asked. A new net is added here.
+    /// </summary>
+    private IReadOnlyList<AnswerCheck> FirstAnswerChecks => _firstAnswerChecks ??=
+    [
+        // A part of the player's input the rule system sees forgotten (a spell named, a rest announced…).
+        new(GmAnswerRejected.MissedIntent, c => c.PlayerInput is null ? null
+            : Character.MissedIntent(c.PlayerInput, DecidedActions(c.Answer), c.Answer.Remaining ?? [])?[Language]),
+        new(GmAnswerRejected.RepeatedReward, c => c.NarrationOnly ? null : RepeatsPlannedReward(c.Answer)),
+        new(GmAnswerRejected.RepeatedFight, c =>
+        {
+            // A fight lost here resumes against its survivors: not a repetition.
+            bool lostHere = Session.LostEncounter is { } lost && lost.Chapter == Session.Story.CurrentChapter.Number && lost.Scene == Scene.Number;
+            return c.NarrationOnly || Adventure is null || lostHere ? null
+                : AdventureActions.RepeatedFight(c.Answer, Adventure, Session.Adventure!, _rules, _actions, Language)?[Language];
+        }),
+        new(GmAnswerRejected.Continuity, c => c.NarrationOnly ? null : ItemAlreadyHeld(c.Answer)),
+        new(GmAnswerRejected.Continuity, c => c.PlayerInput is null ? null
+            : ContinuityChecks.Missed(c.PlayerInput, c.Answer, DerivedActions(c.Answer), Session.World, Character.CarriedItems, Leaves(c.Answer))?[Language]),
+        new(GmAnswerRejected.MissedSceneChange, c => c.NarrationOnly || Adventure is null
+            || DerivedActions(c.Answer).Any(a => _plannedTypes.Contains(a.Type))
+            // A scene change asked along with the rolls happens once their result is narrated (PendingScene).
+            || Session.Adventure!.PendingScene is not null || _pendingScene is not null
+                ? null
+                : AdventureActions.MissedSceneChange(Adventure, Session.Adventure!, c.Answer, Announced(c.Answer))?[Language]),
+    ];
+
+    /// <summary>
+    /// During an adventure, a rule-system action with a reason (a reward: "+300 XP, captives freed") already applied in this
+    /// adventure: small models grant it again when the story moves on, often reworded and with another amount ("Calice replacé
+    /// sur l'autel" then "Le calice a été replacé sur l'autel, apaisant les morts"). Same action, or same type with a reason
+    /// sharing most of its words (<see cref="SameReason"/>). Returns the error for the GM.
+    /// </summary>
+    private string? RepeatedReward(GmAction action)
+    {
+        if (Adventure is null || WorldActions.Types.Contains(action.Type) || action.GetText("reason") is not { } reason)
+            return null;
+        int from = Session.Log.FindLastIndex(e => e is AdventureStarted) + 1;
+        var same = SameAction(action);
+        var earlier = Session.Log.Skip(from).OfType<ActionApplied>().Select(a => a.Action)
+            .FirstOrDefault(done => done is not null && (SameAction(done) == same
+                || done.Type == action.Type && done.GetText("reason") is { } doneReason && SameReason(doneReason, reason)));
+        if (earlier is null)
+            return null;
+        var before = earlier.GetText("reason") is { } text && TextKeys.Normalize(text) != TextKeys.Normalize(reason)
+            ? Language.Pick($" (« {text} »)", $" (\"{text}\")") : "";
+        return Language.Pick($"{action.Type} « {reason} » a déjà été appliqué dans cette aventure{before} : retire cette action.",
+            $"{action.Type} \"{reason}\" was already applied in this adventure{before}: remove this action.");
+    }
+
+    /// <summary>
+    /// Two reasons for the same reward: at least two significant words in common (compared by their first five letters, so that
+    /// "replacé"/"replace", "apaisés"/"apaisant" match), making up two thirds of the shorter reason's words.
+    /// </summary>
+    public static bool SameReason(string a, string b)
+    {
+        var first = ReasonStems(a);
+        var second = ReasonStems(b);
+        int common = first.Intersect(second).Count();
+        return common >= 2 && common * 3 >= Math.Min(first.Count, second.Count) * 2;
+    }
+
+    private static readonly HashSet<string> ReasonCommonWords = new(StringComparer.Ordinal)
+    {
+        "les", "des", "une", "aux", "est", "ete", "ont", "qui", "que", "par", "sur", "son", "ses", "the", "and", "was", "has", "for", "its", "out",
+        "dans", "avec", "pour", "sans", "vers", "chez", "sous", "sont", "etait", "etre", "avoir", "leur", "leurs", "cette", "personnage",
+        "from", "with", "that", "this", "into", "have", "been", "were", "their", "character", "without",
+    };
+
+    private static HashSet<string> ReasonStems(string text) =>
+        Regex.Split(text, @"[^\p{L}\p{N}]+").Select(TextKeys.Normalize)
+            .Where(w => w.Length >= 3 && !ReasonCommonWords.Contains(w))
+            .Select(w => w.Length > 5 ? w[..5] : w).ToHashSet(StringComparer.Ordinal);
+
+    /// <summary>
+    /// An action the GM may not emit itself (<see cref="GmActionDefinition.PlannedOnly"/>, e.g. XP) while an adventure with planned
+    /// rewards is being played: it only comes from those rewards and from the engine.
+    /// </summary>
+    private bool PlannedOnly(string type) =>
+        Adventure is not null && Session.Adventure is { } progress && (!progress.Completed || _concluding)
+        && _actions.Any(a => a.Type == type && a.PlannedOnly) && Adventure.Scenes.Any(s => s.PlannedRewards.Count > 0);
+
+    /// <summary>
+    /// One-shot net: the answer leaves the current adventure scene for another while some of its planned rewards were neither
+    /// given nor lost. The GM names those the character earned, or sends its answer back unchanged: they are then forgone.
+    /// Not when concluding the adventure (the engine asks for the final rewards then) nor with planned rolls or fights.
+    /// </summary>
+    private string? MissedRewards(GmResponse response)
+    {
+        if (Adventure is null || Session.Adventure is not { Completed: false } progress
+            || AdventureActions.Resolve(response.Scene, Adventure, progress).Next is not { } next
+            || DerivedActions(response).Any(a => _plannedTypes.Contains(a.Type)))
+            return null;
+        var left = AdventureActions.AvailableRewards(Adventure, progress)
+            .Where(r => response.Rewards?.Any(named => Adventures.Adventure.SameLabel(r.Reward.Label, named)) != true)
+            .Select(r => r.Reward.Label[Language]).ToList();
+        if (left.Count == 0)
+            return null;
+        var scene = Adventure.FindScene(progress.SceneId)!.Title[Language];
+        var labels = string.Join(", ", left.Select(l => Language.Pick($"« {l} »", $"\"{l}\"")));
+        return Language.Pick(
+            $"ta réponse quitte la scène « {scene} » pour « {next.Title[Language]} » sans attribuer ces récompenses prévues : {labels}. Si le personnage a atteint leur objectif dans cette scène, mets-les dans « rewards » ; sinon renvoie ta réponse telle quelle : elles seront perdues.",
+            $"your answer leaves the scene \"{scene}\" for \"{next.Title[Language]}\" without granting these planned rewards: {labels}. If the character reached their objective in this scene, put them in \"rewards\"; otherwise send your answer back unchanged: they will be forgone.");
+    }
+
+    /// <summary>
+    /// One-shot net: a rule-system action of the answer (money…) with the same type and amounts as an action of a planned reward
+    /// already given in this adventure — small models pay again what the engine paid ("Bertha pays the promised 25 GP") —, or
+    /// still to come (the current scene's, or a later scene's: a promise paid as soon as it is made). The GM removes it, or sends
+    /// its answer back when it is another payment.
+    /// </summary>
+    private string? RepeatsPlannedReward(GmResponse response)
+    {
+        if (Adventure is null || Session.Adventure is not { } progress)
+            return null;
+        var given = AdventureActions.GivenRewards(Adventure, progress).ToList();
+        var upcoming = AdventureActions.UpcomingRewards(Adventure, progress).ToList();
+        foreach (var action in response.Actions.Where(a => !WorldActions.Types.Contains(a.Type)))
+        {
+            var amounts = Amounts(action.Arguments);
+            if (amounts.Count == 0)
+                continue;
+            bool Matches(AdventureReward r) => r.Grants.Any(g => g.TryGetProperty("type", out var type) && type.GetString() == action.Type
+                && Amounts(g) is var planned && planned.Count == amounts.Count && planned.All(amounts.Contains));
+            if (given.FirstOrDefault(Matches) is { } reward)
+                return Language.Pick(
+                    $"{action.Type} répète la récompense prévue « {reward.Label[Language]} », déjà donnée par le moteur ({AdventureActions.DescribeGrants(reward)}) : retire cette action. S'il s'agit d'un autre gain, renvoie ta réponse telle quelle.",
+                    $"{action.Type} repeats the planned reward \"{reward.Label[Language]}\", already granted by the engine ({AdventureActions.DescribeGrants(reward)}): remove this action. If it is another gain, send your answer back unchanged.");
+            // Paying in advance a reward still to come (a promise paid at once): the engine would give it again later.
+            if (upcoming.FirstOrDefault(r => Matches(r.Reward)) is ({ } coming, var scene))
+                return scene.Id == progress.SceneId
+                    ? Language.Pick(
+                        $"{action.Type} paie toi-même la récompense prévue « {coming.Label[Language]} » ({AdventureActions.DescribeGrants(coming)}) : si son objectif est atteint, nomme-la dans « rewards » à la place (le moteur la donne) et retire cette action. S'il s'agit d'un autre gain, renvoie ta réponse telle quelle.",
+                        $"{action.Type} pays the planned reward \"{coming.Label[Language]}\" yourself ({AdventureActions.DescribeGrants(coming)}): if its objective is reached, name it in \"rewards\" instead (the engine grants it) and remove this action. If it is another gain, send your answer back unchanged.")
+                    : Language.Pick(
+                    $"{action.Type} paie d'avance la récompense prévue « {coming.Label[Language]} » (scène « {scene.Title[Language]} », {AdventureActions.DescribeGrants(coming)}) : le moteur la donne quand son objectif est atteint, par le champ « rewards » de cette scène. Ne la paie pas toi-même : retire cette action. S'il s'agit d'un autre gain, renvoie ta réponse telle quelle.",
+                    $"{action.Type} pays in advance the planned reward \"{coming.Label[Language]}\" (scene \"{scene.Title[Language]}\", {AdventureActions.DescribeGrants(coming)}): the engine grants it once its objective is reached, through that scene's \"rewards\" field. Do not pay it yourself: remove this action. If it is another gain, send your answer back unchanged.");
+        }
+        return null;
+
+        static List<(string, decimal)> Amounts(JsonElement arguments) => arguments.ValueKind != JsonValueKind.Object ? []
+            : [.. arguments.EnumerateObject().Where(p => p.Value.ValueKind == JsonValueKind.Number).Select(p => (p.Name, p.Value.GetDecimal()))];
+    }
+
+    /// <summary>
+    /// One-shot net: an action giving the character an item (<see cref="GmActionDefinition.GrantsItem"/>) that is a unique item of
+    /// the content (adventure or world, quantity 1) the character already carries — e.g. a chalice stolen, then "bought" again.
+    /// </summary>
+    private string? ItemAlreadyHeld(GmResponse response)
+    {
+        var carried = Character.CarriedItems.Select(i => i[Language]).ToList();
+        foreach (var action in response.Actions.Where(a => _actions.Any(d => d.Type == a.Type && d.GrantsItem)))
+        {
+            if (action.GetText("item") is not { } item || !carried.Any(c => World.WorldState.SameName(c, item)))
+                continue;
+            bool unique = Adventure?.Scenes.SelectMany(s => s.Items).Any(i => i.Quantity == 1 && World.WorldState.SameName(i.Name[Language], item)) == true
+                || Session.Setting?.Resolve()?.Locations.SelectMany(l => l.Items).Any(i => i.Quantity == 1 && World.WorldState.SameName(i.Name[Language], item)) == true;
+            if (unique)
+                return Language.Pick(
+                    $"{action.Type} : le personnage a déjà « {item} », un objet unique de l'histoire : retire cette action (il ne l'obtient pas une seconde fois). S'il en reçoit vraiment un autre, renvoie ta réponse telle quelle.",
+                    $"{action.Type}: the character already has \"{item}\", a unique item of the story: remove this action (they do not get it a second time). If they really receive another one, send your answer back unchanged.");
+        }
+        return null;
+    }
+
+    /// <summary>An action's type and arguments, texts normalized: equal for the same action written twice.</summary>
+    private static string SameAction(GmAction action) =>
+        action.Type + ":" + (action.Arguments.ValueKind == JsonValueKind.Object
+            ? string.Join("|", action.Arguments.EnumerateObject().OrderBy(p => p.Name, StringComparer.Ordinal)
+                .Select(p => p.Name + "=" + (p.Value.ValueKind == JsonValueKind.String ? TextKeys.Normalize(p.Value.GetString()!) : p.Value.GetRawText())))
+            : action.Arguments.GetRawText());
+}

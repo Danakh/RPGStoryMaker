@@ -16,11 +16,11 @@ namespace Rpg.Mcp;
 /// limited to the player's own content; nothing touches games or the system's content, and nothing is deleted.
 /// The library is read again on every call, so files changed meanwhile are seen.
 /// </summary>
-public sealed class ContentTools(IGameRules rules, string systemSavesDirectory)
+public sealed class ContentTools(IGameRules rules, Rpg.Game.Storage.IDocumentStore store)
 {
     private static readonly JsonSerializerOptions Output = new(Adventure.PlayerJsonOptions) { WriteIndented = false };
 
-    private SettingLibrary Library => new(rules, systemSavesDirectory);
+    private SettingLibrary Library => new(rules, store);
 
     [McpServerTool(Name = "content_guide", Title = "Guide", ReadOnly = true, Idempotent = true)]
     [Description("Call this first. Complete instructions to write a world, a campaign or an adventure for this solo roleplaying game: what it is, the rules, the rule system's creatures and rolls, the JSON schema and an example. Follow them, then check your file with validate_content.")]

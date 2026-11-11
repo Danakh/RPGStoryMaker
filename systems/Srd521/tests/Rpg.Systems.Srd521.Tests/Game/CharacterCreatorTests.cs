@@ -2,6 +2,7 @@ using Rpg.Game.Rules;
 using Rpg.Localization;
 using Rpg.Systems.Srd521.Characters;
 using Rpg.Systems.Srd521.Game;
+using Rpg.Game.Storage;
 
 namespace Rpg.Systems.Srd521.Tests.Game;
 
@@ -13,7 +14,7 @@ public sealed class CharacterCreatorTests : IDisposable
 
     public CharacterCreatorTests()
     {
-        _store = Srd521GameRules.Instance.Characters(_directory);
+        _store = Srd521GameRules.Instance.Characters(new FileDocumentStore(_directory));
         _creator = _store.Creator!;
     }
 
@@ -94,7 +95,7 @@ public sealed class CharacterCreatorTests : IDisposable
         });
 
         var summary = _creator.Create(answers);
-        var sheet = new CharacterRepository(_directory).Find(summary.Id);
+        var sheet = new CharacterRepository(new FileDocumentStore(_directory)).Find(summary.Id);
         Assert.Equal((species, background, @class), (sheet.SpeciesId, sheet.BackgroundId, sheet.ClassId));
         var evaluation = CharacterEvaluator.Evaluate(sheet, Srd521System.Instance.Catalog);
         Assert.Empty(evaluation.Errors);

@@ -5,7 +5,11 @@ using Rpg.Localization;
 namespace Rpg.Cli.Abstractions;
 
 /// <param name="SavesDirectory">Directory reserved to the current system ("&lt;saves&gt;/&lt;system id&gt;"), so systems never share files.</param>
-public sealed record CliContext(CliArgs Args, Language Language, IRuleSystem System, string SavesDirectory);
+public sealed record CliContext(CliArgs Args, Language Language, IRuleSystem System, string SavesDirectory)
+{
+    /// <summary>The games, characters and content of the current system, kept in <see cref="SavesDirectory"/>.</summary>
+    public Rpg.Game.Storage.IDocumentStore Store { get; } = new Rpg.Game.Storage.FileDocumentStore(SavesDirectory);
+}
 
 /// <summary>
 /// Commands contributed by a rule system to the <c>rpg</c> CLI (character creation, checks…).

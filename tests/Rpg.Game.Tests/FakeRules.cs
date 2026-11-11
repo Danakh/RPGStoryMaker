@@ -40,7 +40,7 @@ public sealed class FakeRules : IGameRules
 
     public IPlayerCharacter LoadCharacter(JsonElement state) => new FakeCharacter(state.Deserialize<FakeCharacter.State>()!);
 
-    public ICharacterStore Characters(string systemSavesDirectory) => throw new NotSupportedException();
+    public ICharacterStore Characters(Rpg.Game.Storage.IDocumentStore store) => throw new NotSupportedException();
 
     public IReadOnlyList<Adventure> Adventures { get; init; } = [];
 

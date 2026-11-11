@@ -28,11 +28,11 @@ public static class McpCommands
         {
             var game = context.Args.Positional.ElementAtOrDefault(2) ?? throw new LocalizedException(
                 "Usage : rpg mcp world <partie>", "Usage: rpg mcp world <game>");
-            var repository = new GameRepository(context.SavesDirectory);
+            var repository = new GameRepository(context.Store);
             serve = token => WorldMcpServer.RunStdioAsync(() => repository.Find(game), token);
         }
         else
-            serve = token => ContentMcpServer.RunStdioAsync(rules, context.SavesDirectory, token);
+            serve = token => ContentMcpServer.RunStdioAsync(rules, context.Store, token);
 
         // Standard output belongs to the protocol from here on.
         using var cancellation = new CancellationTokenSource();

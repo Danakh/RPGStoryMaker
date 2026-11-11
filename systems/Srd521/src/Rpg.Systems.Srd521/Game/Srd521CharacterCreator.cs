@@ -43,7 +43,7 @@ public sealed class Srd521CharacterCreator(Srd521GameRules rules, CharacterRepos
         var sheet = Build(answers);
         sheet = sheet with { Id = repository.NewId(sheet.Name) };
         repository.Save(sheet);
-        return rules.Characters(Path.GetDirectoryName(repository.Directory)!).List().Single(c => c.Id == sheet.Id);
+        return rules.Characters(repository.Store).List().Single(c => c.Id == sheet.Id);
     }
 
     /// <summary>The character of complete answers, not saved (its id is "new"). Throws <see cref="LocalizedException"/> otherwise.</summary>

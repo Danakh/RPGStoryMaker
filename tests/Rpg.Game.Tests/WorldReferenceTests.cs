@@ -6,6 +6,7 @@ using Rpg.Game.Rules;
 using Rpg.Game.Settings;
 using Rpg.Game.World;
 using Rpg.Localization;
+using Rpg.Game.Storage;
 
 namespace Rpg.Game.Tests;
 
@@ -142,20 +143,20 @@ public sealed class WorldReferenceTests : IDisposable
     [Fact]
     public void AnAdventureAlone_IsPlayedInItsWorld()
     {
-        var library = new SettingLibrary(Rules, _saves);
+        var library = new SettingLibrary(Rules, new FileDocumentStore(_saves));
 
         var (setting, adventure) = library.Setup(null, null, "debts");
 
         Assert.Equal("vale", setting!.World!.Id);
         Assert.Equal("debts", adventure!.Id);
-        Assert.Throws<LocalizedException>(() => new SettingLibrary(new FakeRules { Adventures = [Debts], Worlds = [World, World with { Id = "other" }] }, _saves)
+        Assert.Throws<LocalizedException>(() => new SettingLibrary(new FakeRules { Adventures = [Debts], Worlds = [World, World with { Id = "other" }] }, new Rpg.Game.Storage.FileDocumentStore(_saves))
             .Setup("other", null, "debts"));
     }
 
     [Fact]
     public void ThePrompt_DescribesTheScenesWorldPlaceAndNpcs_WithTheirState()
     {
-        var (setting, adventure) = new SettingLibrary(Rules, _saves).Setup(null, null, "debts");
+        var (setting, adventure) = new SettingLibrary(Rules, new FileDocumentStore(_saves)).Setup(null, null, "debts");
         var session = GameSession.Create("g", "G", Rules, Ana, Language.French, seed: 1, adventure: adventure, setting: setting);
         var engine = new GameEngine(session, Rules, new ScriptedProvider([]));
 

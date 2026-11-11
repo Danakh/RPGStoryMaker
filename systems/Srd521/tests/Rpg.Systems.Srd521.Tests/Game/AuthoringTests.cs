@@ -19,7 +19,7 @@ public sealed class AuthoringTests : IDisposable
             Directory.Delete(_saves, recursive: true);
     }
 
-    private SettingLibrary Library => new(Rules, _saves);
+    private SettingLibrary Library => new(Rules, new Rpg.Game.Storage.FileDocumentStore(_saves));
 
     [Fact]
     public void AdventurePrompt_HoldsTheSystemsGuide_AndTheWorld()

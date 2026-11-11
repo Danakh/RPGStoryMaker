@@ -5,6 +5,7 @@ using Rpg.Systems.Srd521.Characters;
 using Rpg.Systems.Srd521.Cli.Commands;
 using Rpg.Systems.Srd521.Content;
 using Rpg.Systems.Srd521.Definitions;
+using Rpg.Game.Storage;
 
 namespace Rpg.Systems.Srd521.Cli.Tests;
 
@@ -26,7 +27,7 @@ public sealed class CombatCommandsTests : IDisposable
 
     private (int ExitCode, string Output, CharacterRepository Repository) Run(string commands, params string[] args)
     {
-        var repository = new CharacterRepository(_directory);
+        var repository = new CharacterRepository(new FileDocumentStore(_directory));
         if (repository.List().Count == 0)
         {
             var wizard = new CharacterWizard(Catalog, new StringReader(string.Join('\n', ThorinAnswers) + '\n'), TextWriter.Null, new SeededRandomSource(1), Language.English);

@@ -13,9 +13,9 @@ public static class ContentMcpServer
 {
     public const string Name = "rpg-content";
 
-    public static McpServerOptions Options(IGameRules rules, string systemSavesDirectory)
+    public static McpServerOptions Options(IGameRules rules, Rpg.Game.Storage.IDocumentStore store)
     {
-        var tools = new ContentTools(rules, systemSavesDirectory);
+        var tools = new ContentTools(rules, store);
         var options = new McpServerOptions
         {
             ServerInfo = new Implementation { Name = Name, Title = $"ORACLE — {rules.Name.English}", Version = "1.0.0" },
@@ -33,17 +33,17 @@ public static class ContentMcpServer
     }
 
     /// <summary>Serves over standard input and output until the client disconnects. Nothing else may be written to standard output.</summary>
-    public static async Task RunStdioAsync(IGameRules rules, string systemSavesDirectory, CancellationToken cancellationToken = default)
+    public static async Task RunStdioAsync(IGameRules rules, Rpg.Game.Storage.IDocumentStore store, CancellationToken cancellationToken = default)
     {
-        var options = Options(rules, systemSavesDirectory);
+        var options = Options(rules, store);
         await using var server = McpServer.Create(new StdioServerTransport(options), options);
         await server.RunAsync(cancellationToken);
     }
 
     /// <summary>Serves over the given streams (tests, other hosts).</summary>
-    public static async Task RunAsync(IGameRules rules, string systemSavesDirectory, Stream input, Stream output, CancellationToken cancellationToken = default)
+    public static async Task RunAsync(IGameRules rules, Rpg.Game.Storage.IDocumentStore store, Stream input, Stream output, CancellationToken cancellationToken = default)
     {
-        var options = Options(rules, systemSavesDirectory);
+        var options = Options(rules, store);
         await using var server = McpServer.Create(new StreamServerTransport(input, output, Name), options);
         await server.RunAsync(cancellationToken);
     }

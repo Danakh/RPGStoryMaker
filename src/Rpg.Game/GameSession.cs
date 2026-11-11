@@ -34,6 +34,9 @@ public sealed record NewCompanion(IPlayerCharacter Character, string? Tactics = 
 /// <summary>Everything persisted about a game. Serialized as one JSON file by <see cref="GameRepository"/>.</summary>
 public sealed class GameSession
 {
+    /// <summary>Format of the save (<see cref="SaveMigrations"/>): older saves are upgraded when read.</summary>
+    public int Format { get; init; } = SaveMigrations.Current;
+
     public required string Id { get; init; }
     public required string SystemId { get; init; }
     public required string Title { get; init; }

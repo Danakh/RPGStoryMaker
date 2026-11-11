@@ -16,6 +16,7 @@ using Rpg.Systems.Srd521;
 using Rpg.Systems.Srd521.Abilities;
 using Rpg.Systems.Srd521.Characters;
 using Rpg.Systems.Srd521.Definitions;
+using Rpg.Game.Storage;
 
 namespace Rpg.Server.Tests;
 
@@ -54,7 +55,7 @@ public sealed class GameApiTests : IDisposable
                 ["class.fighter.weaponMastery"] = ["greatsword", "flail", "javelin"],
             },
         };
-        new CharacterRepository(_system)
+        new CharacterRepository(new FileDocumentStore(_system))
             .Save(CharacterCreation.WithFullHitPoints(CharacterCreation.ApplyStartingEquipment(sheet, catalog, "A", "A"), catalog));
 
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
@@ -87,13 +88,13 @@ public sealed class GameApiTests : IDisposable
     }
 
     /// <summary>A GM answering from a shared queue of recorded answers; an empty queue fails like a server that is down.</summary>
-    private sealed class ScriptedModels : IAccountModels, IGameMasterModels, ILlmProvider
+    private sealed class ScriptedModels : IAccountModels, IModelSet, ILlmProvider
     {
         public Queue<string> Answers { get; } = new();
 
-        public IGameMasterModels For(int accountId) => this;
+        public IModelSet For(int accountId) => this;
 
-        public ILlmProvider GameMaster() => this;
+        public ILlmProvider For(ModelRole role) => this;
 
         public Task<LlmResponse> CompleteAsync(LlmRequest request, CancellationToken cancellationToken = default) =>
             Answers.TryDequeue(out var answer)
@@ -120,7 +121,7 @@ public sealed class GameApiTests : IDisposable
     [Fact]
     public async Task AGame_WithACompanion_ShowsIt_AndItsTacticsCanBeChanged()
     {
-        var repository = new CharacterRepository(_system);
+        var repository = new CharacterRepository(new FileDocumentStore(_system));
         repository.Save(repository.Find("thorin") with { Id = "borin", Name = "Borin" });
 
         var tactics = await _client.GetFromJsonAsync<List<CompanionTacticsDto>>("api/systems/srd-5.2.1/companion-tactics");
@@ -210,7 +211,7 @@ public sealed class GameApiTests : IDisposable
                 ["class.cleric.prepared"] = ["cure-wounds", "guiding-bolt", "healing-word", "shield-of-faith"],
             },
         };
-        new CharacterRepository(_system)
+        new CharacterRepository(new FileDocumentStore(_system))
             .Save(CharacterCreation.WithFullHitPoints(CharacterCreation.ApplyStartingEquipment(mira, catalog, "A", "A"), catalog));
         var created = await Read<GameStateDto>(await _client.PostAsJsonAsync(Games, new NewGameRequest("mira", Premise: "Une chapelle.")));
         _models.Answers.Enqueue("""{ "narration": "Une chapelle.", "actions": [] }""");

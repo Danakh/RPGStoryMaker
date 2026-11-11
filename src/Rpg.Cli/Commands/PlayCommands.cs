@@ -18,7 +18,7 @@ public static class PlayCommands
         var rules = module.GameRules ?? throw new LocalizedException(LocalizedText.Create(l => l.Pick(
             $"Le système {context.System.Name[l]} ne peut pas encore être joué.",
             $"The {context.System.Name[l]} system cannot be played yet.")));
-        var repository = new GameRepository(context.SavesDirectory);
+        var repository = new GameRepository(context.Store);
 
         switch (cli.Positional.ElementAtOrDefault(1)?.ToLowerInvariant())
         {
@@ -76,7 +76,7 @@ public static class PlayCommands
     }
 
     /// <summary>The system's worlds, campaigns and adventures, then the player's own ("&lt;saves&gt;/&lt;system id&gt;/worlds"…).</summary>
-    private static SettingLibrary Library(CliContext context, IGameRules rules) => new(rules, context.SavesDirectory);
+    private static SettingLibrary Library(CliContext context, IGameRules rules) => new(rules, context.Store);
 
     /// <summary>
     /// <c>--companions "Mira,Pip:fighter"</c>: the player's characters going along with the character, each with its
@@ -86,7 +86,7 @@ public static class PlayCommands
     internal static IReadOnlyList<NewCompanion> Companions(CliContext context, ICliModule module, CliArgs cli, string heroName) =>
         cli.Get("companions") is not { } list ? []
         : list.Trim().Equals("auto", StringComparison.OrdinalIgnoreCase)
-            ? module.GameRules!.Characters(context.SavesDirectory).SuggestedCompanions(heroName).Select(id => new NewCompanion(module.LoadCharacter(context, id))).ToList()
+            ? module.GameRules!.Characters(context.Store).SuggestedCompanions(heroName).Select(id => new NewCompanion(module.LoadCharacter(context, id))).ToList()
         : list.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(entry => entry.Split(':', 2, StringSplitOptions.TrimEntries))
             .Select(parts => new NewCompanion(module.LoadCharacter(context, parts[0]), parts.Length > 1 && parts[1].Length > 0 ? parts[1] : null))
@@ -133,8 +133,8 @@ public static class PlayCommands
             Console.WriteLine("    " + world.Summary[l]);
         }
         Console.WriteLine(l.Pick(
-            $"Jouer librement dans un monde : rpg play new <personnage> --world <id>. Vos mondes : {library.WorldsDirectory}",
-            $"Play freely in a world: rpg play new <character> --world <id>. Your worlds: {library.WorldsDirectory}"));
+            $"Jouer librement dans un monde : rpg play new <personnage> --world <id>. Vos mondes : {library.WorldsLocation}",
+            $"Play freely in a world: rpg play new <character> --world <id>. Your worlds: {library.WorldsLocation}"));
         return 0;
     }
 
@@ -154,8 +154,8 @@ public static class PlayCommands
                 Console.WriteLine("    " + l.Pick("Aventures : ", "Adventures: ") + adventures);
         }
         Console.WriteLine(l.Pick(
-            $"Jouer : rpg play new <personnage> --campaign <id>. Vos campagnes : {library.CampaignsDirectory}",
-            $"Play: rpg play new <character> --campaign <id>. Your campaigns: {library.CampaignsDirectory}"));
+            $"Jouer : rpg play new <personnage> --campaign <id>. Vos campagnes : {library.CampaignsLocation}",
+            $"Play: rpg play new <character> --campaign <id>. Your campaigns: {library.CampaignsLocation}"));
         return 0;
     }
 

@@ -10,6 +10,7 @@ using Rpg.Server.Data;
 using Rpg.Systems.Srd521;
 using Rpg.Systems.Srd521.Abilities;
 using Rpg.Systems.Srd521.Characters;
+using Rpg.Game.Storage;
 
 namespace Rpg.Server.Tests;
 
@@ -69,7 +70,7 @@ public sealed class AccountIsolationTests : IDisposable
                 ["class.fighter.weaponMastery"] = ["greatsword", "flail", "javelin"],
             },
         };
-        new CharacterRepository(systemDirectory)
+        new CharacterRepository(new FileDocumentStore(systemDirectory))
             .Save(CharacterCreation.WithFullHitPoints(CharacterCreation.ApplyStartingEquipment(sheet, catalog, "A", "A"), catalog));
     }
 

@@ -1,0 +1,82 @@
+using System.Collections.Concurrent;
+using System.Text.RegularExpressions;
+using Rpg.AI;
+using Rpg.Contracts;
+using Rpg.Game;
+using Rpg.Game.Adventures;
+using Rpg.Game.Rules;
+using Rpg.Game.Settings;
+using Rpg.Game.Storage;
+using Rpg.Localization;
+using Rpg.Server.Data;
+
+namespace Rpg.Server;
+
+// What the web client is sent about a game: state, character sheet, encounter, outputs.
+public sealed partial class GameHost
+{
+    private static GameStateDto State(GameEngine engine, Language language)
+    {
+        var session = engine.Session;
+        return new GameStateDto(
+            session.SystemId,
+            session.Id,
+            session.Title,
+            session.Language.Code(),
+            session.IsStarted,
+            engine.Character.Name,
+            engine.Character.Describe()[language],
+            Sheet(engine.Character.View(), language),
+            session.World.CurrentLocation?.Name,
+            Outputs(GameHistory.Replay(session), language),
+            session.PendingRolls.Select(r => r.Description[language]).ToList(),
+            engine.Encounter is { } encounter ? Encounter(encounter, language) : null,
+            engine.Adventure is { } adventure && session.Adventure is { } progress
+                ? new AdventureProgressDto(adventure.Title[language], progress.Visited.Count, adventure.Scenes.Count, progress.Completed,
+                    session.Setting?.CampaignPosition(adventure.Id)?.Number, session.Setting?.CampaignPosition(adventure.Id)?.Count)
+                : null,
+            engine.IsOver,
+            engine.AwaitsPlayer ? [.. session.Remaining] : [],
+            engine.AwaitsPlayer ? [.. session.Suggestions] : [],
+            engine.IsOver ? null : engine.Character.PendingChoices?.Title[language],
+            engine.Companions.Count == 0 ? null : engine.Companions.Select(c => new CompanionDto(c.Id, c.Character.Name, c.Character.Summary[language], c.Tactics,
+                TacticsName(engine, c.Tactics, language), c.Character.IsDead)).ToList(),
+            Rpg.Game.World.GameTime.Describe(session.Story.Time)[language]);
+    }
+
+    /// <summary>A companion's tactics in words: the preset's name, "custom", or the default preset's name.</summary>
+    private static string TacticsName(GameEngine engine, string? tactics, Language language)
+    {
+        var presets = engine.Rules.CompanionTactics;
+        return (tactics is null ? presets.FirstOrDefault() : presets.FirstOrDefault(p => p.Id == tactics))?.Name[language]
+            ?? language.Pick("personnalisée", "custom");
+    }
+
+    internal static CharacterViewDto Sheet(CharacterView view, Language l) => new(
+        view.Subtitle[l],
+        view.Gauges.Select(g => new GaugeDto(g.Label[l], g.Value, g.Maximum)).ToList(),
+        Entries(view.Stats, l),
+        view.Sections.Select(s => new SheetSectionDto(s.Title[l], Entries(s.Entries, l))).ToList());
+
+    private static List<SheetEntryDto> Entries(IEnumerable<SheetEntry> entries, Language l) =>
+        entries.Select(e => new SheetEntryDto(e.Label[l], e.Value[l], e.Hint?[l],
+            e.Commands.Count == 0 ? null : [.. e.Commands.Select(c => new SheetCommandDto(c.Label[l], c.Command, c.Hint?[l], ColorName(c.Color)))])).ToList();
+
+    internal static EncounterDto Encounter(IEncounter encounter, Language l)
+    {
+        var view = encounter.View;
+        return new EncounterDto(
+            encounter.Status[l],
+            encounter.Help[l],
+            view.Title[l],
+            view.Participants.Select(p => new EncounterParticipantDto(p.Name[l], p.IsPlayer, p.HitPoints, p.MaxHitPoints, p.State[l], p.IsActive, p.IsDown)).ToList(),
+            Entries(view.Resources, l),
+            view.Commands.Select(g => new EncounterCommandGroupDto(g.Title[l],
+                g.Commands.Select(c => new EncounterCommandDto(c.Label[l], c.Command, c.Hint?[l], ColorName(c.Color))).ToList())).ToList());
+    }
+
+    private static string? ColorName(CommandColor color) => color == CommandColor.None ? null : color.ToString().ToLowerInvariant();
+
+    private static List<GameOutputDto> Outputs(IEnumerable<GameOutput> outputs, Language language) =>
+        outputs.Select(o => new GameOutputDto(o.Kind.ToString().ToLowerInvariant(), o.Text[language])).ToList();
+}

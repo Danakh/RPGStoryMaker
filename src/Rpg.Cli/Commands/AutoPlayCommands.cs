@@ -52,7 +52,7 @@ internal static class AutoPlayCommands
             bool batch = names.Length > 1;
             // The same seed for every character of a batch: their games differ only by the character.
             var seed = cli.GetULong("seed") ?? (ulong)Random.Shared.NextInt64();
-            var library = new SettingLibrary(rules, context.SavesDirectory);
+            var library = new SettingLibrary(rules, context.Store);
             var results = new List<RunResult>();
             foreach (var name in names)
             {
@@ -85,7 +85,7 @@ internal static class AutoPlayCommands
     private static string ReportBase(GameRepository repository, string gameId, string? requested)
     {
         if (requested is null)
-            return Path.Combine(repository.Directory, "reports", gameId);
+            return Path.Combine(repository.Location, "reports", gameId);
         var extension = Path.GetExtension(requested);
         return extension is ".md" or ".json" ? requested[..^extension.Length] : requested;
     }
@@ -181,7 +181,7 @@ internal static class AutoPlayCommands
             md.AppendLine($"| {result.Character} | {result.GameId} | {stop} | {s.Inputs} | {s.ScenesReached} | {s.AdventuresCompleted} | {s.Fights} | {s.LevelUps} | " +
                 $"{s.CorrectionsPer10Inputs.ToString("0.##", culture)} | {s.MedianSeconds.ToString("0.##", culture)} | {s.MaxPromptCharacters} | {Path.GetFileName(result.ReportPath)} |");
         }
-        var directory = cli.Get("report") ?? Path.Combine(repository.Directory, "reports");
+        var directory = cli.Get("report") ?? Path.Combine(repository.Location, "reports");
         Directory.CreateDirectory(directory);
         var path = Path.Combine(directory, $"batch-{DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture)}.md");
         File.WriteAllText(path, md.ToString());

@@ -16,7 +16,7 @@ public static class AuthorCommands
         var rules = module.GameRules ?? throw new LocalizedException(LocalizedText.Create(language => language.Pick(
             $"Le système {context.System.Name[language]} ne peut pas encore être joué.",
             $"The {context.System.Name[language]} system cannot be played yet.")));
-        var library = new SettingLibrary(rules, context.SavesDirectory);
+        var library = new SettingLibrary(rules, context.Store);
 
         switch (cli.Positional.ElementAtOrDefault(1)?.ToLowerInvariant())
         {
@@ -105,7 +105,7 @@ public static class AuthorCommands
                     Console.WriteLine($"{ContentKinds.Name(kind)[l],-10} {id,-24} {title[l]} [{language!.Value.Code()}]");
                 foreach (var error in library.Errors)
                     Console.Error.WriteLine(l.Pick("Fichier refusé : ", "Rejected file: ") + error);
-                Console.WriteLine(l.Pick($"Dossiers : {library.WorldsDirectory}, …/campaigns, …/adventures", $"Folders: {library.WorldsDirectory}, …/campaigns, …/adventures"));
+                Console.WriteLine(l.Pick($"Dossiers : {library.WorldsLocation}, …/campaigns, …/adventures", $"Folders: {library.WorldsLocation}, …/campaigns, …/adventures"));
                 return 0;
             }
 

@@ -25,19 +25,19 @@ Mesures prises sur le code (lignes ; plusieurs fichiers ont des lignes très lon
 
 | # | Constat | Mesure | Gêne pour |
 |---|---|---|---|
-| T1 | **`GameEngine` fait tout** : dialogue avec le MJ et corrections, filets, application des actions, aventure (scènes, récompenses, enchaînement de campagne), mémoire et résumés, temps, rencontres, compagnons | 1 927 lignes, 116 Ko, `GmStepAsync` ≈ 280 lignes, `AskGmAsync` ≈ 150 | Jalons 1 (banc, scènes générées), 6 (modèle selon le tour), 8 (oracle, événements, limites, retour arrière) : tous s'insèrent dans ce même tour |
+| T1 | **`GameEngine` fait tout** : dialogue avec le MJ et corrections, filets, application des actions, aventure (scènes, récompenses, enchaînement de campagne), mémoire et résumés, temps, rencontres, compagnons — rangé en sept fichiers partiels depuis le jalon 0, mais toujours **une seule classe** et un seul état partagé | ≈ 2 000 lignes en 7 fichiers, `GmStepAsync` ≈ 280 lignes, `AskGmAsync` ≈ 120 | Jalons 1 (banc, scènes générées), 6 (modèle selon le tour), 8 (oracle, événements, limites, retour arrière) : tous s'insèrent dans ce même tour |
 | T2 | **Le groupe existe en trois morceaux** (moteur : `_companions` / `ActorOf` ; SRD : `_party` ; monde : `Npc.Companion` / `Following`) et `IPlayerCharacter` (≈ 30 membres) ne parle que du héros | déjà décrit dans la feuille de route, jalon 3 | Jalons 3, 5, 7 |
 | T3 | **Géométrie du combat = « distance au groupe »** : `Combatant.Range`, lue partout | ≈ 200 usages de `Range` / `CombatRange` dans 28 fichiers du SRD | Jalons 3 (positions par créature), 7 (grille) |
 | T4 | **« Côté du groupe » = « a une fiche »** : `Combatant.IsPlayer` sert aux deux, les règles lisent soit la fiche (`Stats()`), soit le bloc de stats | 161 usages de `IsPlayer` | Alliés à bloc de stats, invocations (3), Forme sauvage complète, monstres lanceurs de sorts (5) |
 | T5 | **Aptitudes de classe et sorts spéciaux écrits dans `Fight`** : une classe partielle en 12 fichiers, un fichier par classe (`FightMonk`, `FightPaladin`…), sorts `special` reconnus par leur id (`"haste"`, `"hex"`…) à plusieurs endroits ; rien n'est utilisable hors combat | `Fight*.cs` ≈ 5 000 lignes, `FightState` 105 propriétés, `Combatant` 40 | Jalons 2 (aptitudes hors combat), 4, 5 (15 niveaux de plus) |
-| T6 | **Persistance en fichiers, sans abstraction ni version** : `GameRepository`, `SettingLibrary`, `CharacterRepository` (dans le SRD), `AccountSaves` touchent le disque ; le contrat `IGameRules.Characters(string dossier)` porte un chemin ; `GameSession` n'a pas de numéro de format ; une partie = un JSON récrit en entier à chaque étape, journal compris ; `GameRepository.List()` désérialise toutes les parties | ≈ 1 Mo par partie après une campagne | Jalons 3 (le format de sauvegarde change), 6 (SQLite, local), 8 (retour arrière, embranchements) |
-| T7 | **Rôles de modèle figés et côté serveur** : `IGameMasterModels` (MJ, résumeur, auteur) est dans `Rpg.Server` ; le moteur reçoit deux `ILlmProvider` ; le CLI a son propre câblage | — | Jalons 1 (juge, auteur appelé par le moteur), 6 (modèle selon le tour, image, voix) |
+| T6 | **Une partie = un seul document JSON récrit en entier à chaque étape**, journal compris ; lister les parties les désérialise toutes (le stockage est abstrait et les sauvegardes versionnées depuis le jalon 0, mais `IDocumentStore` n'a pas encore d'en-tête léger ni d'ajout incrémental) | ≈ 1 Mo par partie après une campagne | Jalons 6 (SQLite, local), 8 (retour arrière, embranchements) |
+| T7 | **Trois rôles de modèle seulement** (`ModelRole` : MJ, résumeur, auteur, dans le cœur depuis le jalon 0) ; le CLI câble encore ses modèles à la main (`--summary-model`) | — | Jalons 1 (juge), 6 (modèle selon le tour, image, voix) |
 | T8 | **Options de partie éparpillées** : `GameEngineOptions` (application), configuration du serveur (`Game:SuggestActions`), drapeaux du CLI ; rien n'est gardé par partie | — | Jalons 7 (mode tactique), 8 (séance zéro, options de campagne, mode de fer) |
 | T9 | **Trois horloges d'effets** sur la fiche SRD : `EffectMinutes`, `LastingCondition.Minutes`, effets de combat (≤ 1 minute, finis avec lui) | — | Jalons 2 (torches), 4 (poison d'une heure d'un monstre), 5 (effets longs) |
 | T10 | **Quatre vocabulaires d'effets** qui disent la même chose (dégâts, JS, état, soin) : `SpellEffect`, `ItemUse`, attaques des monstres, `hazard` | — | Jalons 4 et 5 (monstres et objets magiques en données) |
 | T11 | **Schéma et prompt du MJ proportionnels au catalogue** : `start_combat.monster` énumère tous les monstres, les consignes les listent avec leurs PX | 30 monstres aujourd'hui, ≈ 330 à terme | Jalons 4 et 5, petits modèles sous grammaire |
 | T12 | **Gros fichiers de contenu** édités à la main | `spells.json` 177 Ko, `classes.json` 164 Ko, à multiplier par 3 ou 4 | Jalons 4 et 5 |
-| T13 | **Gros fichiers fourre-tout** : `IGameRules.cs` (tous les contrats du système), `Contracts.cs` (tous les DTO), `GameHost` (personnages, contenu, parties, vues) | 474, 470 et 473 lignes | Lisibilité ; chaque jalon y ajoute |
+| T13 | **`GameHost` reste une seule classe** (personnages, contenu, parties, vues ; rangée en quatre fichiers partiels au jalon 0) | ≈ 530 lignes en 4 fichiers | Lisibilité ; chaque jalon y ajoute |
 
 ### Carte des dépendances entre chantiers
 
@@ -53,60 +53,36 @@ J7  Rpg.Tactics (grille) ─▶ J9 (donjons, régions)
 
 ## 2. Jalon 0 — Préalables
 
-Refactorings **sans changement de comportement**, gardés par les tests existants (les scénarios golden ne doivent pas bouger d'une ligne). Ils sont classés : 0.1 et 0.2 conditionnent le jalon 1, 0.3 et 0.4 le jalon 3 (et se font dans la foulée), 0.5 se fait au fil de l'eau.
+Fait le 2026-11-11, sans changement de comportement (détail dans `CLAUDE.md`) : rôles de modèle dans le cœur (`ModelRole`, `IModelSet`), sauvegardes versionnées (`GameSession.Format`, `SaveMigrations`), stockage derrière `IDocumentStore` avec son test d'architecture, `GameEngine` et `GameHost` rangés en fichiers partiels, filets à un coup dans une liste nommée et ordonnée (`GameEngine.FirstAnswerChecks`), `IGameRules.cs` et `Contracts.cs` découpés par contrat et par domaine.
 
-### 0.1 — Découper le tour du moteur en étapes (T1) — avant le jalon 1
+Ce qui en reste, à faire au jalon qui en a besoin :
 
-`GameEngine` reste la façade publique (`StartAsync`, `PlayAsync`, `RollAsync`, `ActAsync`, `Choose`, `CharacterCommand`) et l'ordonnanceur du tour ; le reste sort dans des classes internes de `Rpg.Game` qui partagent un `TurnContext` (session, règles, groupe, sorties, hasard, options).
+### 0.1 — Du fichier partiel à la classe (T1) — au fil des jalons 1, 6 et 8
 
-| Classe | Reprend | Sert ensuite à |
+Les sept fichiers de `GameEngine` (`.cs` = façade et ordonnancement du tour, `.Dialogue`, `.Checks`, `.Answer`, `.Adventure`, `.Story`, `.Encounters`) partagent encore tous les champs de la classe. Chacun devient une vraie classe **quand un jalon doit s'y brancher**, pas avant : c'est ce besoin qui dit quel état lui appartient.
+
+| Fichier partiel | Classe visée | Déclencheur |
 |---|---|---|
-| `GmDialogue` | `AskGmAsync`, `CompleteGmAsync`, `BuildMessages`, `CurrentSchema`, boucle de correction, streaming | Modèle selon le tour (J6), consignes imposées (J8) |
-| `AnswerChecks` | Les filets à un coup, aujourd'hui des méthodes privées et des classes statiques (`MissedIntent`, `ContinuityChecks`, `MissedSceneChange`, `MissedRewards`, `RepeatsPlannedReward`, `ItemAlreadyHeld`, `RepeatedFight`) derrière une interface `IAnswerCheck { string Name; string? Check(AnswerContext) }`, enregistrés dans une liste ordonnée ; le nom est celui de `GmAnswerRejected.Nets` | Mesures par filet du banc (J1), filets de l'oracle et des limites de contenu (J8) |
-| `AnswerApplier` | Le cœur de `GmStepAsync` : actions prévues, actions différées avant les dés, décisions du système, récompenses, application sur le monde et le personnage | Scènes générées (J1), commerce (J6) |
-| `AdventureDirector` | Changement de scène, récompenses prévues, conclusion, enchaînement de campagne (`NextAdventureSceneAsync`, `ConcludeAdventureAsync`, `ContinueCampaignAsync`…) | Scènes générées (J1), options de campagne (J8) |
-| `StoryKeeper` | Fin de scène et de chapitre, résumés, condensation, `PassTime` | Horloges des menaces (J8 : `PassTime` reste le point de passage unique du temps) |
-| `EncounterRunner` | `ActAsync`, moments décisifs, fin de rencontre, survivants, morts enregistrées | Mode tactique (J7.6) |
+| `.Dialogue` | `GmDialogue` (prompt, schéma, boucle de correction, streaming) | Modèle selon le tour (J6), consignes imposées (J8) |
+| `.Checks` | Filets derrière une interface publique `IAnswerCheck` (aujourd'hui des enregistrements privés) ; y ajouter `MissedRewards`, qui a sa propre règle (une fois par entrée, à toute tentative) | Mesures par filet du banc (J1), filets de l'oracle et des limites de contenu (J8) |
+| `.Answer` | `AnswerApplier` ; découper d'abord `GmStepAsync` (≈ 280 lignes) en étapes nommées | Scènes générées (J1), commerce (J6) |
+| `.Adventure` | `AdventureDirector` | Scènes générées (J1), options de campagne (J8) |
+| `.Story` | `StoryKeeper` (`PassTime` reste le point de passage unique du temps) | Horloges des menaces (J8) |
+| `.Encounters` | `EncounterRunner` | Mode tactique (J7.6) |
 
-Méthode : d'abord des fichiers partiels (déplacement pur, un commit par classe), puis de vraies classes une fois les dépendances entre elles visibles. Ne pas chercher un pipeline générique de « modules de tour » : six classes nommées suffisent.
+L'état partagé à répartir : `_concluding`, `_pendingScene`, `_remainingChanged`, `_plannedTypes`, `_schema`. Ne pas chercher un pipeline générique de « modules de tour » : six classes nommées suffisent. Même démarche pour `GameHost` (`.Characters`, `.Content`, `.Views`) quand le serveur recevra le journal, la carte ou le commerce (J6).
 
-### 0.2 — Rôles de modèle dans le cœur (T7) — avant le jalon 1
+### 0.2 — Câblage des modèles du CLI
 
-- `ModelRole` (enum ouvert par la suite : `GameMaster`, `Summarizer`, `Author`, puis `Judge` au jalon 1, `FastGameMaster`, `Image`, `Speech`, `Transcription` au jalon 6) et `IModelSet { ILlmProvider For(ModelRole role); }` dans `Rpg.AI`, avec les replis actuels (résumeur → MJ, auteur → MJ).
-- `GameEngine(session, rules, IModelSet, options)` remplace les deux `ILlmProvider`. `IGameMasterModels` du serveur devient une implémentation d'`IModelSet` ; le CLI construit la sienne (`--summary-model`, etc.).
-- Les tests gardent leur `ScriptedProvider` par un `IModelSet` trivial.
+Le CLI construit encore ses modèles un par un et passe par la surcharge `GameEngine(session, rules, gm, summarizer)`. À remplacer par un `IModelSet` construit depuis les options quand un quatrième rôle arrive (`Judge`, J1).
 
-### 0.3 — Sauvegardes versionnées (T6) — avant le jalon 3, à faire tout de suite car peu coûteux
+### 0.3 — Un seul compteur de version pour la fiche SRD
 
-- `GameSession.Format` (entier, absent = 1) et une chaîne de migrations `SaveMigrations` dans `Rpg.Game` qui travaillent sur le `JsonNode` avant désérialisation (une fonction par pas de version). Les lectures tolérantes actuelles (`FactJsonConverter`, valeurs par défaut de `Met` / `Visited`) y sont déplacées à mesure qu'on y touche.
-- Côté système : `IGameRules.LoadCharacter` reste responsable de ses propres versions (le SRD a déjà `EquipmentVersion` ; le renommer `SheetVersion` et en faire le seul compteur de la fiche).
-- Test : un dossier `tests/…/Saves/` de sauvegardes de chaque format, chargées et jouées un tour.
+`CharacterSheet.EquipmentVersion` reste le seul compteur de la fiche ; le renommer `SheetVersion` (en lisant l'ancien nom) à la première évolution de la fiche (J2 : horloge d'effets unique). Ajouter alors une sauvegarde de l'ancien format aux tests (`tests/…/Saves/`), comme pour chaque pas de `SaveMigrations`.
 
-### 0.4 — Stockage derrière une interface (T6) — dès le jalon 0, avant tout nouvel accès disque
+### 0.4 — En-tête léger des documents
 
-Une seule abstraction basse dans `Rpg.Game` (ou un petit projet `Rpg.Storage.Abstractions` si `Rpg.Mcp` et les systèmes ne doivent pas tirer le reste) :
-
-```csharp
-public interface IDocumentStore            // un espace = un compte + un système
-{
-    IReadOnlyList<DocumentHeader> List(string collection);          // id, titre, date, en-tête léger
-    string? Read(string collection, string id);
-    void Write(string collection, string id, string json, DocumentHeader header);
-    void Delete(string collection, string id);
-}
-```
-
-- `FileDocumentStore` reproduit exactement l'arborescence actuelle (`games/`, `characters/`, `worlds/`…) ; `GameRepository`, `SettingLibrary` et le `CharacterRepository` du SRD le reçoivent au lieu d'un dossier.
-- `IGameRules.Characters(string systemSavesDirectory)` devient `Characters(IDocumentStore)` : plus aucun chemin dans les contrats.
-- L'en-tête (`DocumentHeader`) porte ce que les listes affichent (titre, personnage, aventure, date) : `GameHost.List` et `rpg play list` ne chargent plus toutes les parties.
-- Test d'architecture ajouté à `IsolationTests` : hors des implémentations de stockage, des applications et des outils de bureau, pas de `File.` / `Directory.` dans `Rpg.Game` ni dans `systems/`.
-
-### 0.5 — Ranger les fourre-tout (T13) — au fil de l'eau
-
-- `Rules/IGameRules.cs` → un fichier par contrat (`IGameRules`, `IPlayerCharacter`, `IEncounter`, `ICharacterStore`, `GmAction*`).
-- `Rpg.Contracts/Contracts.cs` → un fichier par domaine (parties, personnages, contenu, bibliothèque, modèles, pont, administration).
-- `GameHost` → `GameHost` (parties et tours), `CharacterHost`, `ContentHost`, et `GameViews` (les conversions vers les DTO, à côté de `ContentViews`).
-- Dossiers du prototype encore présents sur le disque mais hors du dépôt (`StoryMaker`, `backend`, `frontend`, `LlamaConsole`) : à supprimer localement.
+`IDocumentStore.List` ne rend que l'id et la date : `GameHost.List` et `rpg play list` désérialisent encore chaque partie. L'en-tête (titre, personnage, aventure, tour) viendra avec `SqliteDocumentStore` (J6), où il a une colonne ; l'ajouter au contrat à ce moment-là. `GameHost.Store(systemId)` est le seul endroit du serveur qui choisit le stockage.
 
 ## 3. Jalon 1 — Clore la v1
 
@@ -117,8 +93,8 @@ Pas de refactoring au-delà du jalon 0 ; deux architectures nouvelles.
 Tout dans `Rpg.Game/Evaluation/`, bâti sur le joueur automatique (ne rien dupliquer de `AutoPlayer` / `AutoPlayRecorder`).
 
 - **Cas** (`BenchCase`, JSON dans `systems/<Nom>/bench/`) : personnage prétiré, campagne ou aventure, graine, **suite fixe d'entrées du joueur**, nombre de tours. `ReplayPolicy : IAutoPlayerPolicy` rejoue ces entrées (les jets et les combats restent automatiques).
-- **Mesures du moteur** : `AutoPlaySummary` est déjà la bonne base ; y ajouter le décompte par filet (noms d'`AnswerChecks`, 0.1), les scènes franchies et les récompenses perdues. Aucune mesure ne doit dépendre du texte.
-- **Juge** : `ModelRole.Judge` (0.2), une grille `JudgeRubric` (scénario suivi, règles inventées, continuité, PNJ cohérents ; note bornée + citation de la transcription), réponse contrainte par schéma comme le reste. Le juge lit `GameHistory.Replay` et le contenu avec spoilers, jamais le prompt du MJ.
+- **Mesures du moteur** : `AutoPlaySummary` est déjà la bonne base ; y ajouter le décompte par filet (noms de `GameEngine.FirstAnswerChecks`), les scènes franchies et les récompenses perdues. Aucune mesure ne doit dépendre du texte.
+- **Juge** : `ModelRole.Judge` (un rôle de plus dans `ModelRole`), une grille `JudgeRubric` (scénario suivi, règles inventées, continuité, PNJ cohérents ; note bornée + citation de la transcription), réponse contrainte par schéma comme le reste. Le juge lit `GameHistory.Replay` et le contenu avec spoilers, jamais le prompt du MJ.
 - **Version du prompt** : `GmPrompts.Fingerprint` = empreinte des textes fixes du prompt (règles, catalogue d'actions, consignes du système) calculée sur une session de référence ; elle étiquette chaque exécution sans numéro à tenir à la main.
 - **Résultats** : `bench/<empreinte>/<modèle>/<cas>.json` + tableau comparatif Markdown ; commandes `rpg bench run|compare`. Hors de `dotnet test` (un modèle est requis) ; un test sans modèle rejoue un cas avec `ScriptedProvider` pour garder le banc lui-même en état.
 
@@ -138,7 +114,7 @@ La simulation existe (`CombatTactics.AutoResolve`). L'exposer en commande `rpg s
 
 ### Refactoring : une seule horloge d'effets (T9)
 
-Sur la fiche SRD, remplacer `EffectMinutes` + `LastingCondition.Minutes` par une liste `TimedEffect { Id, Source, Minutes?, EndsWith (repos court / long / guérison / aube) }`, décomptée par `TimePasses` et par les repos. Les premiers utilisateurs nouveaux sont la torche et l'huile (« light:<objet> »), puis les effets des monstres qui survivent au combat (J4) : un combat qui se termine **verse** dans cette liste ce qui dure plus que lui, au lieu de tout éteindre. Migration par `SheetVersion` (0.3).
+Sur la fiche SRD, remplacer `EffectMinutes` + `LastingCondition.Minutes` par une liste `TimedEffect { Id, Source, Minutes?, EndsWith (repos court / long / guérison / aube) }`, décomptée par `TimePasses` et par les repos. Les premiers utilisateurs nouveaux sont la torche et l'huile (« light:<objet> »), puis les effets des monstres qui survivent au combat (J4) : un combat qui se termine **verse** dans cette liste ce qui dure plus que lui, au lieu de tout éteindre. Migration par `SheetVersion` (0.3 : c'est le moment de renommer `EquipmentVersion`).
 
 ### Refactoring : aptitudes activables, en combat et hors combat (T5)
 
@@ -197,7 +173,7 @@ public sealed record Follower(Npc Npc, string? Creature);
 - Côté SRD, `Srd521PlayerCharacter._party` et les partiels `Companions` / `Light` / `Time` se regroupent dans `Srd521Party : IPartyRules` ; `Srd521PlayerCharacter` redevient l'enveloppe d'**une** fiche.
 - Les filets de continuité du cœur (`ContinuityChecks`, `ItemAlreadyHeld`) interrogent `Party` (objets de tous les membres) ; `leave_item` / `pick_up_item` / `give_item` reçoivent l'acteur comme les autres actions (`by`).
 
-**Sauvegarde** : `GameSession.Character` + `Companions` → `GameSession.Party` (liste de membres, le héros en tête). Migration de format (0.3). `Npc.Companion` reste dans le monde comme reflet du membre (c'est par le PNJ que le MJ le voit), tenu à jour par `Party`.
+**Sauvegarde** : `GameSession.Character` + `Companions` → `GameSession.Party` (liste de membres, le héros en tête). Migration de format (un pas de plus dans `SaveMigrations`). `Npc.Companion` reste dans le monde comme reflet du membre (c'est par le PNJ que le MJ le voit), tenu à jour par `Party`.
 
 **Web et API** : `GameStateDto.Sheet` → `Sheets` (une par membre, la première = le héros) ; le panneau Compagnons devient le sélecteur de fiche. Ce changement prépare 7.5 (la fiche montrée est celle du membre actif).
 
@@ -287,7 +263,7 @@ Budget de complexité : avant chaque tranche, vérifier que `Fight` (hors aptitu
 
 Stockage **documentaire** : la sauvegarde reste un document JSON (sa forme change à chaque jalon), SQLite apporte l'index, la transaction et l'ajout incrémental.
 
-- Nouveau projet générique `Rpg.Storage` (`Microsoft.Data.Sqlite`, pas d'EF : peu de tables, pas de modèle objet), implémentation `SqliteDocumentStore` de `IDocumentStore` (0.4). `Rpg.Server.Data` garde les comptes.
+- Nouveau projet générique `Rpg.Storage` (`Microsoft.Data.Sqlite`, pas d'EF : peu de tables, pas de modèle objet), implémentation `SqliteDocumentStore` de `IDocumentStore`, qui gagne alors son en-tête léger (0.4). `Rpg.Server.Data` garde les comptes.
 - Base **distincte** de celle des comptes (`saves.db` à côté d'`oracle.db`) : sauvegardes et restaurations indépendantes, et la même base sert au CLI et à l'installation locale sans notion de compte obligatoire.
 
 | Table | Contenu |
@@ -329,14 +305,14 @@ Les prix sont au système, la boutique est au monde.
 
 ### Image et son
 
-- Ce ne sont pas des `ILlmProvider` : `IImageProvider`, `ISpeechProvider`, `ITranscriptionProvider` dans `Rpg.AI`, rôles `ModelRole` correspondants (0.2).
+- Ce ne sont pas des `ILlmProvider` : `IImageProvider`, `ISpeechProvider`, `ITranscriptionProvider` dans `Rpg.AI`, rôles `ModelRole` correspondants.
 - Protocole du pont : capacités par module (`chat`, `image`, `tts`, `stt`), nouveaux appels ; version incrémentée.
 - Les fichiers vont dans `assets` (jamais dans le JSON de la partie), référencés par id depuis `Npc.ImageId` / `Location.ImageId`.
 - Génération **après** le tour, sans le bloquer : file de tâches par partie (`IBackgroundTasks`), événement de hub `AssetReady`. Un échec ne casse jamais un tour.
 
 ### Modèle selon le tour, budget
 
-- `IModelRouter.Choose(TurnKind)` consulté par `GmDialogue` (0.1) ; `TurnKind` calculé par le moteur (ouverture, début de scène, conclusion, combat narré, tour simple). Réglage par compte : un module par niveau, repli sur le MJ.
+- `IModelRouter.Choose(TurnKind)` consulté par `GmDialogue` (0.1 : la classe est extraite à ce moment) ; `TurnKind` calculé par le moteur (ouverture, début de scène, conclusion, combat narré, tour simple). Réglage par compte : un module par niveau, repli sur le MJ.
 - `LlmUsage` existe déjà dans les réponses : le cumuler dans `usage` ; budgets vérifiés par `GameHost` avec les quotas existants.
 
 ### Web
@@ -417,4 +393,4 @@ Réutilise `Rpg.Tactics` (J7) et le monde existant plutôt que d'ajouter un troi
 | D3 | Registre d'aptitudes (J2) | Migration progressive dès le jalon 2, deux contextes (combat, hors combat) | Continuer dans `Fight` et migrer d'un bloc avant le jalon 5 |
 | D4 | SQLite (J6) | Documents JSON + tables d'index, journal en ajout seul, base séparée des comptes | Modèle relationnel du monde |
 | D5 | Local (J6) | Mode de `Rpg.Server` + lanceur | Application de bureau complète (Blazor Hybrid) |
-| D6 | Stockage abstrait (0.4) | Dès le jalon 0 | Au début du jalon 6 |
+| D6 | Stockage abstrait | Dès le jalon 0 (fait) | Au début du jalon 6 |

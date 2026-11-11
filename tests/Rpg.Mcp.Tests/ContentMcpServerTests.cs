@@ -77,7 +77,7 @@ public sealed class ContentMcpServerTests : IDisposable
     [Fact]
     public void Tools_GuideAndRead()
     {
-        var tools = new ContentTools(Rules, _saves);
+        var tools = new ContentTools(Rules, new Rpg.Game.Storage.FileDocumentStore(_saves));
 
         Assert.Contains("## The campaign's world (\"world\": \"vale\")", tools.ContentGuide("campaign", "en", "Smugglers", world: "vale"));
         Assert.Equal("A campaign is played in a world: choose it.",
@@ -105,7 +105,7 @@ public sealed class ContentMcpServerTests : IDisposable
         private int _id;
 
         public static Task<Client> StartAsync(FakeRules rules, string saves) =>
-            StartAsync((input, output, token) => ContentMcpServer.RunAsync(rules, saves, input, output, token));
+            StartAsync((input, output, token) => ContentMcpServer.RunAsync(rules, new Rpg.Game.Storage.FileDocumentStore(saves), input, output, token));
 
         /// <param name="serve">Runs a server over (input, output) until cancelled.</param>
         public static Task<Client> StartAsync(Func<Stream, Stream, CancellationToken, Task> serve)
