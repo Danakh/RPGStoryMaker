@@ -172,6 +172,8 @@ public sealed partial class Fight
             throw new LocalizedException(LocalizedText.Create(l => l.Pick(
                 $"{target.Name[l]} est hors de portée ({RulesText.Distance(use.RangeFeet, l)}) : approchez-vous d’abord.",
                 $"{target.Name[l]} is out of range ({RulesText.Distance(use.RangeFeet, l)}): move closer first.")));
+        if (BehindTotalCover(target, target.Range) is { } hidden)
+            throw new LocalizedException(hidden);
         if (use.Sight && !CanSee(c, target))
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{c.Name[l]} ne voit pas {target.Name[l]}.", $"{c.Name[l]} cannot see {target.Name[l]}.")));
         return (gear, use, target);

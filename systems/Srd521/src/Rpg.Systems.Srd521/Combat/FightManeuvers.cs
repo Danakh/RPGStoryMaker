@@ -17,6 +17,11 @@ public enum FightCover
     Half,
     /// <summary>Three-Quarters Cover (« Abri supérieur ») : +5 to AC and Dexterity saving throws; one can hide behind it.</summary>
     ThreeQuarters,
+    /// <summary>
+    /// Total Cover (« Abri total ») : can't be targeted directly by an attack or a spell from out of melee (a wall with a
+    /// door, a ruin to dodge around). Zones: an area still reaches them, with +5 to Dexterity saving throws.
+    /// </summary>
+    Total,
 }
 
 /// <summary>
@@ -33,7 +38,7 @@ public sealed partial class Fight
     public static int CoverBonus(FightCover cover) => cover switch
     {
         FightCover.Half => 2,
-        FightCover.ThreeQuarters => 5,
+        FightCover.ThreeQuarters or FightCover.Total => 5,
         _ => 0,
     };
 
@@ -42,11 +47,18 @@ public sealed partial class Fight
     {
         FightCover.Half => new("Abri partiel", "Half Cover"),
         FightCover.ThreeQuarters => new("Abri supérieur", "Three-Quarters Cover"),
+        FightCover.Total => new("Abri total", "Total Cover"),
         _ => new("aucun abri", "no cover"),
     };
 
     /// <summary>The cover of a target against an attack or effect coming from out of melee (none in melee).</summary>
     private int CoverAgainst(CombatRange range) => range == CombatRange.Melee ? 0 : CoverBonus(Cover);
+
+    /// <summary>Total Cover hides <paramref name="target"/> from a direct attack or spell coming from out of melee.</summary>
+    internal LocalizedText? BehindTotalCover(Combatant target, CombatRange range) => Cover == FightCover.Total && range != CombatRange.Melee
+        ? LocalizedText.Create(l => l.Pick($"{target.Name[l]} est derrière un Abri total : on ne peut le viser qu’au contact.",
+            $"{target.Name[l]} is behind Total Cover: it can only be targeted in melee."))
+        : null;
 
     private void SayCover()
     {
@@ -54,6 +66,13 @@ public sealed partial class Fight
             return;
         var name = CoverName(Cover);
         int bonus = CoverBonus(Cover);
+        if (Cover == FightCover.Total)
+        {
+            Say(LocalizedText.Create(l => l.Pick(
+                $"Abris : {name[l]} pour qui n’est pas au contact de son assaillant (on ne peut le viser ni d’une attaque ni d’un sort ; +{bonus} aux jets de sauvegarde de Dextérité contre une zone).",
+                $"Cover: {name[l]} for whoever is not in melee with their attacker (they can't be targeted by an attack or a spell; +{bonus} to Dexterity saving throws against an area).")));
+            return;
+        }
         Say(LocalizedText.Create(l => l.Pick(
             $"Abris : {name[l]} pour qui n’est pas au contact de son assaillant (+{bonus} à la CA contre les attaques à distance et aux jets de sauvegarde de Dextérité).",
             $"Cover: {name[l]} for whoever is not in melee with their attacker (+{bonus} to AC against ranged attacks and to Dexterity saving throws).")));
@@ -341,7 +360,7 @@ public sealed partial class Fight
             throw new LocalizedException("L’action de ce tour est déjà utilisée.", "This turn’s action is already used.");
         var watchers = Enemies.Where(e => !e.Dead && !e.Incapacitated).ToList();
         bool unseen = watchers.All(e => !CanSee(e, c));
-        bool behindCover = Cover == FightCover.ThreeQuarters && watchers.All(e => e.Range != CombatRange.Melee);
+        bool behindCover = Cover is FightCover.ThreeQuarters or FightCover.Total && watchers.All(e => e.Range != CombatRange.Melee);
         if (!unseen && !behindCover)
             throw new LocalizedException(
                 "Se cacher demande d’être hors de vue de tous les adversaires : dans les Ténèbres où ils ne voient pas, ou derrière un Abri supérieur sans adversaire au contact.",

@@ -1169,6 +1169,8 @@ public sealed partial class Fight
             return LocalizedText.Create(l => option.Melee
                 ? l.Pick($"{target.Name[l]} est hors d’allonge ({range.Name()[l]}) : approchez-vous d’abord.", $"{target.Name[l]} is out of reach ({range.Name()[l]}): move closer first.")
                 : l.Pick($"{target.Name[l]} est hors de portée de {option.Name[l]}.", $"{target.Name[l]} is out of range of {option.Name[l]}."));
+        if (!option.Melee && BehindTotalCover(target, range) is { } hidden)
+            return hidden;
         return null;
     }
 

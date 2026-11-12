@@ -160,6 +160,21 @@ public class ManeuverTests
     }
 
     [Fact]
+    public void TotalCover_ForbidsRangedAttacksAndThrowsOutOfMelee_NotMeleeOnes()
+    {
+        var fight = Fight.Start(Catalog, FightTests.Pip(), [new EnemyGroup("goblin-warrior", 1, CombatRange.Near)],
+            new ScriptedRandomSource([20, 1]), cover: FightCover.Total);
+        Assert.Contains("Abri total", Text(fight));
+        var goblin = fight.Enemies[0];
+        var thrown = fight.AttacksOf(fight.Player).Single(o => o.Id == "dagger-thrown");
+        Assert.Contains("Abri total", fight.CheckAttack(fight.Player, thrown, goblin)!.French);
+        Assert.Throws<Rpg.Localization.LocalizedException>(() => fight.Attack("dagger-thrown", goblin.Id));
+        // Behind it one can hide.
+        Assert.Null(fight.CanHide());
+        Assert.Equal(FightCover.Total, Restored(fight).Cover);
+    }
+
+    [Fact]
     public void Cover_ProtectsFromRangedAttacksOutOfMelee_AndDexteritySaves()
     {
         var fight = Fight.Start(Catalog, FightTests.Pip(), [new EnemyGroup("goblin-warrior", 1, CombatRange.Near)], new ScriptedRandomSource([20, 1]),

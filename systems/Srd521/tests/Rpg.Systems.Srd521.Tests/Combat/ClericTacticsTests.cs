@@ -30,7 +30,9 @@ public class ClericTacticsTests
     [Fact]
     public void TheLamp_IsSetDown_ToFightWithTheMace()
     {
+        // Without her Holy Water: against a skeleton she would throw it first (see below).
         var sheet = MiraWithLamp();
+        sheet = sheet with { Inventory = [.. sheet.Inventory.Where(e => e.ItemId != "holy-water")] };
         Assert.Empty(Equipment.WeaponsInHand(sheet, Catalog));
         var fight = FirstTurn(sheet, [new EnemyGroup("skeleton", 1, CombatRange.Melee)]);
 
@@ -41,6 +43,21 @@ public class ClericTacticsTests
         Assert.Contains("Masse d’armes", log);
         Assert.DoesNotContain("mains nues", log);
         Assert.Contains("mace", fight.WeaponsInHand.Select(w => w.Id));
+    }
+
+    [Fact]
+    public void HolyWater_IsThrownAtTheUndead_NotAtOtherCreatures()
+    {
+        Assert.Contains(MiraWithLamp().Inventory, e => e.ItemId == "holy-water");
+        // A zombie: the skeleton is Vulnerable to the mace, which then does better.
+        var undead = FirstTurn(MiraWithLamp(), [new EnemyGroup("zombie", 1, CombatRange.Melee)]);
+        CombatTactics.PlayPlayerTurn(undead);
+        Assert.Contains("Mira lance Eau bénite sur ", Text(undead));
+        Assert.DoesNotContain(undead.ResultingSheet.Inventory, e => e.ItemId == "holy-water");
+
+        var goblin = FirstTurn(MiraWithLamp(), [new EnemyGroup("goblin-warrior", 1, CombatRange.Melee)]);
+        CombatTactics.PlayPlayerTurn(goblin);
+        Assert.DoesNotContain("Eau bénite", Text(goblin));
     }
 
     [Fact]

@@ -267,14 +267,14 @@ public sealed class Srd521GameRules : IGameRules
             - Combat : quand un affrontement éclate, utilise start_combat (une action par type d'adversaire) et arrête là ta narration. Le moteur joue tout le combat (initiative, attaques, dégâts, mort) : n'en décris pas l'issue, tu recevras un compte rendu à raconter.
             - Adversaires disponibles : {monsters}. Si la créature exacte n'existe pas, prends la plus proche.
             - Équilibre pour un personnage seul : budget de 50 (facile) à 100 PX (difficile) de monstres au niveau 1, 100 à 200 au niveau 2, 150 à 400 au niveau 3. Le combat n'est pas la seule issue : la fuite, la ruse ou la négociation restent possibles avant.
-            - Abri (paramètre cover) : « abri partiel » quand le lieu offre de quoi s'abriter à moitié (caisses, murets, arbres), « abri supérieur » pour des meurtrières, des créneaux ou d'épais rochers ; sinon « aucun abri ». Il protège des attaques à distance qui ne viennent pas du contact, et permet de se cacher.
+            - Abri (paramètre cover) : « abri partiel » quand le lieu offre de quoi s'abriter à moitié (caisses, murets, arbres), « abri supérieur » pour des meurtrières, des créneaux ou d'épais rochers, « abri total » quand on peut se mettre entièrement hors de vue (un mur percé d'une porte, des ruines où l'on se dérobe : il faut alors venir au contact pour frapper) ; sinon « aucun abri ». Il protège des attaques à distance qui ne viennent pas du contact, et permet de se cacher.
             - Le compte rendu peut dire qu'un adversaire a été assommé ou s'est rendu : il est vivant (prisonnier, à interroger) ; raconte-le ainsi.
             """,
             $"""
             - Combat: when a fight breaks out, use start_combat (one action per kind of enemy) and stop your narration there. The engine plays the whole fight (initiative, attacks, damage, death): do not describe its outcome, you will receive a report to narrate.
             - Available enemies: {monsters}. If the exact creature does not exist, pick the closest one.
             - Balance for a lone character: a budget of 50 (easy) to 100 XP (hard) of monsters at level 1, 100 to 200 at level 2, 150 to 400 at level 3. Fighting is not the only way: fleeing, cunning or negotiation remain possible beforehand.
-            - Cover (cover parameter): "half cover" when the place offers something to hide half behind (crates, low walls, trees), "three-quarters cover" for arrow slits, battlements or thick rocks; otherwise "no cover". It protects from ranged attacks that don't come from melee, and lets one hide.
+            - Cover (cover parameter): "half cover" when the place offers something to hide half behind (crates, low walls, trees), "three-quarters cover" for arrow slits, battlements or thick rocks, "total cover" when one can get entirely out of sight (a wall with a door, ruins to dodge around: one must then come into melee to strike); otherwise "no cover". It protects from ranged attacks that don't come from melee, and lets one hide.
             - The report may say an enemy was knocked out or surrendered: it is alive (a prisoner, to be questioned); narrate it so.
             """);
     }
@@ -292,6 +292,7 @@ public sealed class Srd521GameRules : IGameRules
         (FightCover.None, new("aucun abri", "no cover")),
         (FightCover.Half, new("abri partiel", "half cover")),
         (FightCover.ThreeQuarters, new("abri supérieur", "three-quarters cover")),
+        (FightCover.Total, new("abri total", "total cover")),
     ];
 
     /// <summary>Values of start_combat's "surprise": who is caught unawares (Disadvantage on Initiative).</summary>

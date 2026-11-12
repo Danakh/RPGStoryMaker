@@ -15,6 +15,10 @@ public enum CompanionAction
     Attack,
     /// <summary>Take the Dodge action when an enemy is in melee and the action is still unused.</summary>
     Dodge,
+    /// <summary>Take the Help action against an enemy in melee: the next attack of an ally against it has Advantage.</summary>
+    Help,
+    /// <summary>Grapple the strongest enemy in melee that nobody holds (one attack of the Attack action; a free hand).</summary>
+    Grapple,
 }
 
 /// <summary>Whom a healing rule looks after.</summary>
@@ -76,6 +80,14 @@ public sealed record CompanionTactics(IReadOnlyList<CompanionRule> Rules)
             new("Se soigne sous la moitié de ses points de vie, aide un mourant, attaque, et esquive s’il n’a rien pu faire.",
                 "Heals themselves under half their Hit Points, helps a dying one, attacks, and dodges when they could do nothing."),
             new([new(CompanionAction.Heal, 50, CompanionWho.Self), new(CompanionAction.Heal, 0, CompanionWho.Party), new(CompanionAction.Attack), new(CompanionAction.Dodge)])),
+        ("second", new("Second", "Second"),
+            new("Aide un mourant, puis épaule le personnage : action Soutien contre un adversaire au contact (Avantage à la prochaine attaque d’un allié), attaque sinon.",
+                "Helps a dying one, then backs the character up: the Help action against an enemy in melee (Advantage on an ally’s next attack), else attacks."),
+            new([new(CompanionAction.Heal, 0, CompanionWho.Party), new(CompanionAction.Help), new(CompanionAction.Attack)])),
+        ("wrestler", new("Lutteur", "Wrestler"),
+            new("Agrippe l’adversaire le plus fort au contact (il ne peut plus s’éloigner et attaque les autres avec Désavantage), puis combat au mieux.",
+                "Grapples the strongest enemy in melee (it cannot move away and attacks the others with Disadvantage), then fights as well as possible."),
+            new([new(CompanionAction.Grapple), new(CompanionAction.Attack)])),
     ];
 
     /// <summary>Same rules in the same order.</summary>
@@ -158,6 +170,8 @@ public sealed record CompanionTactics(IReadOnlyList<CompanionRule> Rules)
                 : l.Pick($"soigne {who} sous {rule.Below} % des PV", $"heals {who} under {rule.Below}% HP");
         }),
         CompanionAction.Dodge => new("esquive", "dodges"),
+        CompanionAction.Help => new("soutient un allié contre un adversaire au contact", "helps an ally against an enemy in melee"),
+        CompanionAction.Grapple => new("agrippe l’adversaire le plus fort au contact", "grapples the strongest enemy in melee"),
         _ => rule.Target switch
         {
             CompanionTarget.Nearest => new("attaque l’adversaire le plus proche", "attacks the nearest enemy"),
@@ -188,9 +202,24 @@ public sealed record CompanionTactics(IReadOnlyList<CompanionRule> Rules)
                     if (!companion.ActionUsed && fight.Enemies.Any(e => !e.Dead && !e.Incapacitated && e.Range == CombatRange.Melee))
                         fight.Dodge();
                     break;
+                case CompanionAction.Help:
+                    // Worth the action only when another member of the party stands to use it.
+                    if (!companion.ActionUsed && fight.Party.Any(p => p != companion && !p.IsDown)
+                        && InMelee(fight).Where(e => e.HelpedBy is null).FirstOrDefault(e => fight.CanHelp(e.Id) is null) is { } helped)
+                        fight.Help(helped.Id);
+                    break;
+                case CompanionAction.Grapple:
+                    if (!fight.Enemies.Any(e => !e.Dead && e.GrappledBy == companion.Id)
+                        && InMelee(fight).Where(e => e.GrappledBy is null).FirstOrDefault(e => fight.CanGrapple(e.Id) is null) is { } held)
+                        fight.Grapple(held.Id);
+                    break;
             }
         }
     }
+
+    /// <summary>The enemies in melee that still fight, the strongest first.</summary>
+    private static IEnumerable<Combatant> InMelee(Fight fight) =>
+        fight.Enemies.Where(e => !e.Dead && !e.Incapacitated && e.Range == CombatRange.Melee).OrderByDescending(e => e.HitPoints);
 
     /// <summary>Who a healing rule would look after now, the dying first, then the most wounded (the player character first on a tie).</summary>
     internal static IReadOnlyList<Combatant> NeedingCare(Fight fight, Combatant healer, CompanionRule rule)

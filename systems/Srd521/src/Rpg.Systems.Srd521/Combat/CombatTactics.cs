@@ -86,6 +86,33 @@ public static class CombatTactics
         return potions.LastOrDefault(p => p.Average <= missing).Item ?? potions.FirstOrDefault().Item;
     }
 
+    /// <summary>
+    /// The thrown consumable made for a creature type (Holy Water) with the best expected damage against one of
+    /// <paramref name="targets"/> of that type: its average damage times the chance that the Dexterity save fails.
+    /// Flasks hurting anyone (Acid, Alchemist's Fire, Oil) are kept for the player to decide.
+    /// </summary>
+    private static (string Item, Combatant Target, double Score)? BestFlask(Fight fight, IReadOnlyList<Combatant> targets)
+    {
+        (string, Combatant, double)? best = null;
+        foreach (var (item, _) in fight.CarriedConsumables)
+        {
+            if (item.Use is not Definitions.ThrownItemUse { CreatureTypes.Count: > 0, Damage: { } damage } use)
+                continue;
+            int dc = Characters.Consumables.ThrowDc(fight.Stats());
+            foreach (var target in targets.Where(t => use.CreatureTypes.Any(type => t.Monster?.IsOfType(type) == true)))
+            {
+                if (fight.CanThrowItem(item.Id, target.Id) is not null)
+                    continue;
+                // d20 + save bonus < DC.
+                double fails = Math.Clamp((dc - 1 - target.Monster!.SavingThrow(Abilities.Ability.Dexterity)) / 20.0, 0.05, 0.95);
+                double score = fails * AttackOption.Average(Rpg.Core.Dice.DiceExpression.Parse(damage));
+                if (best is null || score > best.Value.Item3)
+                    best = (item.Id, target, score);
+            }
+        }
+        return best;
+    }
+
     private static void AttackAsBestAsPossible(Fight fight, Combatant pc, CompanionTarget prefer)
     {
         // Monk: Stunning Strike while Focus Points remain for Flurry of Blows too.
@@ -171,6 +198,22 @@ public static class CombatTactics
                         break;
                     }
                 }
+            // A flask made against what stands there (Holy Water against Undead and Fiends) in place of one attack, when it
+            // does better than the weapon.
+            var flask = BestFlask(fight, targets);
+            // A hand must be free for the throw: the held light is set down for it (free, it keeps lighting).
+            if (flask is null && fight.CanDrop && fight.HeldLights.FirstOrDefault(l => fight.IfDropped(l.Id, () => BestFlask(fight, targets)) is not null) is { } inTheWay
+                && fight.IfDropped(inTheWay.Id, () => BestFlask(fight, targets)) is { } freedFlask
+                && freedFlask.Score > Math.Max(plan?.Score ?? 0, cantrip?.Score ?? 0) + 1e-9)
+            {
+                fight.Drop(inTheWay.Id);
+                flask = freedFlask;
+            }
+            if (flask is { } thrown && thrown.Score > Math.Max(plan?.Score ?? 0, cantrip?.Score ?? 0) + 1e-9)
+            {
+                fight.ThrowItem(thrown.Item, thrown.Target.Id);
+                continue;
+            }
             // Steady Aim before an attack made without moving (Advantage, hence Sneak Attack).
             if (plan is { Approach: false, Disengage: false, Option.SpellId: null } && fight.CanSteadyAim() is null)
                 fight.SteadyAim();
