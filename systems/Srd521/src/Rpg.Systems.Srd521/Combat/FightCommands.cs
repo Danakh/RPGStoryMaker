@@ -24,6 +24,16 @@ public static class FightCommands
         // "pointe bonus" / "dash bonus": the Bonus Action version (Cunning Action).
         bool bonus = rest.Length > 0 && RulesText.Normalize(rest[^1]) == "bonus";
 
+        // Class abilities come from the registry: the definition gives the words naming it and how to read what follows
+        // ("imposition 5 Mira", "forme loup", "frappe repli", "patience credo").
+        if (Features.ActivatedAbilities.ByCommand(command) is { } ability)
+        {
+            var (abilityWords, ally) = ability.TargetsAlly ? TrailingAlly(fight, rest) : (rest, null);
+            int? amount = ability.TakesAmount ? abilityWords.Select(w => int.TryParse(w, out int n) ? n : (int?)null).FirstOrDefault(n => n is not null) : null;
+            fight.UseAbility(ability.Id, new Features.AbilityUse(ally is null || ally == fight.Current ? null : ally.Id, amount, ability.ParseOption?.Invoke(abilityWords)));
+            return true;
+        }
+
         switch (command)
         {
             case "a" or "attaque" or "attaquer" or "attack":
@@ -57,9 +67,6 @@ public static class FightCommands
             case "d" or "desengagement" or "disengage":
                 fight.Disengage(bonus);
                 return true;
-            case "fougue" or "actionsurge" or "surge":
-                fight.ActionSurge();
-                return true;
             case "etincelle" or "divinespark" or "spark":
             {
                 // "étincelle 2": Radiant damage to enemy 2; "étincelle soins" (or no enemy): healing for the character.
@@ -72,14 +79,6 @@ public static class FightCommands
                 || rest.Any(w => RulesText.Normalize(w) is "sacree" or "sacred"):
                 fight.SacredWeapon();
                 return true;
-            case "imposition" or "impositiondesmains" or "lay" or "layonhands":
-            {
-                // "imposition 5", "imposition des mains", "lay on hands 5": the number of Hit Points (default: what is missing).
-                var (handWords, ally) = TrailingAlly(fight, rest);
-                var number = handWords.Select(w => int.TryParse(w, out int n) ? n : (int?)null).FirstOrDefault(n => n is not null);
-                fight.LayOnHands(number, ally?.Id);
-                return true;
-            }
             case "arme" or "armespirituelle" or "weapon" or "spiritualweapon":
             {
                 // "arme 2", "arme spirituelle 2", "weapon 2": the enemy's number (or name) last.
@@ -92,18 +91,6 @@ public static class FightCommands
                 // "caresse 2", "caresse du vampire 2", "touch 2": the enemy's number (or name) last.
                 var who = rest.Where(w => RulesText.Normalize(w) is not ("du" or "vampire" or "touch")).LastOrDefault();
                 fight.VampiricTouch(who is null ? null : Target(fight, who).Id);
-                return true;
-            }
-            case "frappe" or "frappemalicieuse" or "malicieuse" or "strike" or "cunningstrike" or "cunning":
-            {
-                // "frappe croc-en-jambe", "frappe repli", "strike trip", "strike withdraw".
-                var effect = string.Concat(rest.Select(RulesText.Normalize));
-                fight.CunningStrike(effect switch
-                {
-                    _ when effect.Contains("croc", StringComparison.Ordinal) || effect.Contains("trip", StringComparison.Ordinal) => "trip",
-                    _ when effect.Contains("repli", StringComparison.Ordinal) || effect.Contains("withdraw", StringComparison.Ordinal) => "withdraw",
-                    _ => effect,
-                });
                 return true;
             }
             case "mains" or "mainsnues" or "unarmed" or "punch":
@@ -120,60 +107,14 @@ public static class FightCommands
                 fight.FlurryOfBlows(target, effect);
                 return true;
             }
-            case "patience" or "patiencedefensive" or "patient" or "patientdefense":
-                fight.PatientDefense(rest.Any(w => RulesText.Normalize(w) is "credo" or "focus"));
-                return true;
-            case "vent" or "porteparlevent" or "step" or "stepofthewind":
-                fight.StepOfTheWind(rest.Any(w => RulesText.Normalize(w) is "credo" or "focus"));
-                return true;
-            case "etourdir" or "etourdissante" or "frappeetourdissante" or "stun" or "stunningstrike":
-                fight.StunningStrike();
-                return true;
-            case "innee" or "sorcellerieinnee" or "innate" or "innatesorcery":
-                fight.InnateSorcery();
-                return true;
             case "convertir" or "convert":
                 fight.ConvertSlot(rest.Select(w => int.TryParse(w, out int n) ? n : 0).FirstOrDefault(n => n > 0));
                 return true;
             case "emplacement" or "creer" or "slot" or "create":
                 fight.CreateSlot(rest.Select(w => int.TryParse(w, out int n) ? n : 0).FirstOrDefault(n => n > 0));
                 return true;
-            case "souffle" or "breath" or "dragonsbreath":
-                fight.DragonsBreath();
-                return true;
-            case "forme" or "formesauvage" or "wild" or "wildshape" or "shape":
-            {
-                // "forme loup", "forme sauvage loup", "wild shape wolf".
-                var form = string.Join(' ', rest.Where(w => RulesText.Normalize(w) is not ("sauvage" or "shape")));
-                if (RulesText.Normalize(form) is "humaine" or "reprendre" or "fin" or "revert" or "end")
-                    fight.LeaveWildShape();
-                else
-                    fight.WildShape(form);
-                return true;
-            }
-            case "reprendre" or "revert":
-                fight.LeaveWildShape();
-                return true;
             case "aval" or "avaldelaterre" or "terre" or "landsaid" or "lands":
                 fight.LandsAid(rest.Select(w => int.TryParse(w, out _) ? Target(fight, w).Id : null).FirstOrDefault(id => id is not null));
-                return true;
-            case "rage":
-                fight.Rage();
-                return true;
-            case "prolonger" or "prolongerrage" or "extend" or "extendrage":
-                fight.ExtendRage();
-                return true;
-            case "temerite" or "reckless" or "recklessattack":
-                fight.RecklessAttack();
-                return true;
-            case "renvoi" or "turnundead":
-                fight.TurnUndead();
-                return true;
-            case "survivance" or "preservelife" or "preserve":
-                fight.PreserveLife();
-                return true;
-            case "visee" or "viseeappliquee" or "aim" or "steadyaim":
-                fight.SteadyAim();
                 return true;
             case "degainer" or "degaine" or "draw":
                 // "dégainer épée longue", "draw longsword": into a free hand, a manipulation (else the Utilize action).
@@ -202,9 +143,6 @@ public static class FightCommands
                 return true;
             case "e" or "esquive" or "dodge":
                 fight.Dodge();
-                return true;
-            case "s" or "secondsouffle" or "secondwind" or "sw":
-                fight.SecondWind();
                 return true;
             case "f" or "fin" or "end":
                 fight.EndTurn();

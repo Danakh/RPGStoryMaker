@@ -1,6 +1,7 @@
 using Rpg.Core.Dice;
 using Rpg.Localization;
 using Rpg.Systems.Srd521.Characters;
+using Rpg.Systems.Srd521.Combat;
 using Rpg.Systems.Srd521.Text;
 
 namespace Rpg.Systems.Srd521.Features;
@@ -32,8 +33,11 @@ public sealed record AbilityTarget(string Id, LocalizedText Name, int HitPoints,
     public bool Bloodied => HitPoints * 2 <= MaxHitPoints;
 }
 
-/// <summary>How an ability is used: on whom (null = the character) and how much of a pool (null = what is needed).</summary>
-public sealed record AbilityUse(string? TargetId = null, int? Amount = null);
+/// <summary>
+/// How an ability is used: on whom (null = the character), how much of a pool (null = what is needed) and which of its
+/// options (<see cref="AbilityDefinition.Options"/>: a Wild Shape form, a Cunning Strike effect, "focus"…).
+/// </summary>
+public sealed record AbilityUse(string? TargetId = null, int? Amount = null, string? Option = null);
 
 /// <summary>
 /// What an activated ability may read and do, whether a fight is going on (<c>Fight.AbilityContext</c>: turn economy, the
@@ -43,6 +47,12 @@ public sealed record AbilityUse(string? TargetId = null, int? Amount = null);
 public interface IRulesContext
 {
     bool InFight { get; }
+
+    /// <summary>
+    /// The fight going on, for the abilities whose rules are still written in <see cref="Combat.Fight"/> (they only exist in
+    /// fights); null outside fights.
+    /// </summary>
+    Fight? Fight => null;
 
     /// <summary>The character using the ability.</summary>
     LocalizedText ActorName { get; }
@@ -94,10 +104,17 @@ public sealed record AbilityDefinition
     /// <summary>Needs dice: outside fights the GM's action waits for the player's roll.</summary>
     public bool Rolls { get; init; }
 
-    /// <summary>The limited use the character spends, when they have the ability; null when they do not have it.</summary>
-    public required Func<CharacterStats, LimitedUse?> Feature { get; init; }
+    /// <summary>
+    /// The limited use the character spends, when they have the ability; null when they do not have it. Missing for an
+    /// ability whose rules are still in <c>Fight</c> (<see cref="FightCheck"/> / <see cref="FightRun"/>): that code checks
+    /// the feature, its uses and its cost itself.
+    /// </summary>
+    public Func<CharacterStats, LimitedUse?>? Feature { get; init; }
 
-    public required LocalizedText NoUseLeft { get; init; }
+    /// <summary>Whether the character has the ability; by default, whether <see cref="Feature"/> gives its limited use.</summary>
+    public Func<CharacterStats, bool>? Owned { get; init; }
+
+    public LocalizedText NoUseLeft { get; init; } = LocalizedText.Empty;
 
     /// <summary>What it does, for buttons and the GM's catalog.</summary>
     public required LocalizedText Summary { get; init; }
@@ -105,7 +122,33 @@ public sealed record AbilityDefinition
     /// <summary>Why it cannot be used this way now, besides the feature, its uses and its cost; null when it can.</summary>
     public Func<IRulesContext, AbilityUse, LimitedUse, LocalizedText?> Check { get; init; } = (_, _, _) => null;
 
-    public required Action<IRulesContext, AbilityUse, LimitedUse> Run { get; init; }
+    public Action<IRulesContext, AbilityUse, LimitedUse>? Run { get; init; }
+
+    /// <summary>For an ability still written in <c>Fight</c>: why it cannot be used with this option now; null when it can.</summary>
+    public Func<Fight, string?, LocalizedText?>? FightCheck { get; init; }
+
+    /// <summary>For an ability still written in <c>Fight</c>: the method that runs it (and pays for it).</summary>
+    public Action<Fight, string?>? FightRun { get; init; }
+
+    /// <summary>The fight command of its button ("rage", "lay on hands"); an option is added after it.</summary>
+    public required string Command { get; init; }
+
+    /// <summary>First words of the fight command that name it, normalized (either language): "rage", "temerite", "reckless"…</summary>
+    public IReadOnlyList<string> Aliases { get; init; } = [];
+
+    /// <summary>The options offered now (a button each), with what follows the command; null for an ability without options.</summary>
+    public Func<Fight, IReadOnlyList<string>>? Options { get; init; }
+
+    /// <summary>Reads the option from the words after the command; null = none.</summary>
+    public Func<string[], string?>? ParseOption { get; init; }
+
+    /// <summary>The fight button's label (with what is left of its uses); by default <see cref="Name"/>.</summary>
+    public Func<Fight, string?, LocalizedText>? Label { get; init; }
+
+    /// <summary>The fight button's hint, starting with what it spends ("Action Bonus : …"); by default <see cref="Summary"/>.</summary>
+    public Func<Fight, string?, LocalizedText>? Hint { get; init; }
+
+    public bool Has(CharacterStats stats) => Owned?.Invoke(stats) ?? Feature?.Invoke(stats) is not null;
 }
 
 /// <summary>
@@ -124,6 +167,10 @@ public static class ActivatedAbilities
         {
             Id = SecondWind,
             Name = new("Second souffle", "Second Wind"),
+            Command = "second wind",
+            Aliases = ["s", "sw", "secondsouffle", "secondwind"],
+            Label = (fight, _) => LocalizedText.Create(l => l.Pick($"Second souffle (×{fight.RemainingSecondWinds})", $"Second Wind (×{fight.RemainingSecondWinds})")),
+            Hint = (_, _) => new("Action Bonus : 1d10 + niveau PV", "Bonus Action: 1d10 + level HP"),
             Cost = AbilityCost.BonusAction,
             Rolls = true,
             Feature = stats => stats.SecondWind,
@@ -146,6 +193,10 @@ public static class ActivatedAbilities
         {
             Id = LayOnHands,
             Name = new("Imposition des mains", "Lay On Hands"),
+            Command = "lay on hands",
+            Aliases = ["imposition", "impositiondesmains", "lay", "layonhands"],
+            Label = (fight, _) => LocalizedText.Create(l => l.Pick($"Imposition des mains ({fight.LayOnHandsPool} PV)", $"Lay On Hands ({fight.LayOnHandsPool} HP)")),
+            Hint = (_, _) => new("Action Bonus : rend les PV manquants, dans la limite de la réserve", "Bonus Action: restores the missing HP, within the pool"),
             Cost = AbilityCost.BonusAction,
             TargetsAlly = true,
             TakesAmount = true,
@@ -175,6 +226,10 @@ public static class ActivatedAbilities
         {
             Id = PreserveLife,
             Name = new("Survivance", "Preserve Life"),
+            Command = "preserve life",
+            Aliases = ["survivance", "preservelife", "preserve"],
+            Label = (fight, _) => LocalizedText.Create(l => l.Pick($"Survivance (×{fight.RemainingChannelDivinity})", $"Preserve Life (×{fight.RemainingChannelDivinity})")),
+            Hint = (_, _) => new("Action Magie, Conduit divin : soins jusqu’à la moitié de vos PV (5 × niveau au plus)", "Magic action, Channel Divinity: healing up to half your HP (5 × level at most)"),
             Cost = AbilityCost.MagicAction,
             Feature = stats => stats.PreserveLifeSource is null ? null : stats.ChannelDivinity,
             NoUseLeft = new("Plus d’utilisation de Conduit divin (repos nécessaire).", "No Channel Divinity use left (rest needed)."),
@@ -203,6 +258,7 @@ public static class ActivatedAbilities
                         + (healedOnes.Count == 1 ? l.Pick(", au plus la moitié du maximum)", ", at most half the maximum)") : ")"))) + "."));
             },
         },
+        .. FightAbilities.All,
     ];
 
     private static readonly LocalizedText InvalidTarget = new("Cible invalide : un membre du groupe.", "Invalid target: a member of the party.");
@@ -225,7 +281,10 @@ public static class ActivatedAbilities
 
     /// <summary>The abilities of <paramref name="scope"/> the character has.</summary>
     public static IEnumerable<AbilityDefinition> Of(CharacterStats stats, AbilityScope scope) =>
-        All.Where(a => (a.Scope & scope) != 0 && a.Feature(stats) is not null);
+        All.Where(a => (a.Scope & scope) != 0 && a.Has(stats));
+
+    /// <summary>The ability a fight command names by its first word (normalized, <see cref="AbilityDefinition.Aliases"/>).</summary>
+    public static AbilityDefinition? ByCommand(string word) => All.FirstOrDefault(a => a.Aliases.Contains(word));
 
     /// <summary>Why <paramref name="ability"/> cannot be used this way now; null when it can.</summary>
     public static LocalizedText? CannotUse(AbilityDefinition ability, IRulesContext context, AbilityUse? use = null)
@@ -237,7 +296,9 @@ public static class ActivatedAbilities
             return LocalizedText.Create(l => context.InFight
                 ? l.Pick($"{ability.Name[l]} ne s’emploie pas en combat.", $"{ability.Name[l]} is not used in a fight.")
                 : l.Pick($"{ability.Name[l]} ne s’emploie qu’en combat.", $"{ability.Name[l]} is only used in a fight."));
-        if (ability.Feature(context.Stats) is not { } feature)
+        if (ability.FightCheck is { } fightCheck)
+            return fightCheck(context.Fight!, use.Option);
+        if (ability.Feature?.Invoke(context.Stats) is not { } feature)
             return LocalizedText.Create(l => l.Pick($"Aptitude {ability.Name[l]} absente.", $"No {ability.Name[l]} feature."));
         if (context.Stats.RemainingUses(feature) == 0)
             return ability.NoUseLeft;
@@ -253,11 +314,19 @@ public static class ActivatedAbilities
     public static void Use(AbilityDefinition ability, IRulesContext context, AbilityUse? use = null)
     {
         use ??= new AbilityUse();
+        if (ability.FightRun is { } fightRun)
+        {
+            // Still written in Fight: its method checks, pays and runs (and throws its own errors).
+            if (context.Fight is not { } fight)
+                throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{ability.Name[l]} ne s’emploie qu’en combat.", $"{ability.Name[l]} is only used in a fight.")));
+            fightRun(fight, use.Option);
+            return;
+        }
         if (CannotUse(ability, context, use) is { } error)
             throw new LocalizedException(error);
-        var feature = ability.Feature(context.Stats)!;
+        var feature = ability.Feature!(context.Stats)!;
         context.Pay(ability.Cost);
-        ability.Run(context, use, feature);
+        ability.Run!(context, use, feature);
         context.After(ability);
     }
 }

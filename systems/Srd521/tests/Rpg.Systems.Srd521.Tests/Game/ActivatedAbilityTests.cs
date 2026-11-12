@@ -82,4 +82,40 @@ public class ActivatedAbilityTests
         Assert.True(fight.Player.BonusActionUsed);
         Assert.Contains("Bonus", fight.CanUseAbility(ActivatedAbilities.LayOnHands)!.French);
     }
+
+    [Fact]
+    public void EveryAbility_IsNamedByItsOwnCommand_AndNoWordNamesTwo()
+    {
+        var all = ActivatedAbilities.All;
+        Assert.Equal(all.Count, all.Select(a => a.Id).Distinct().Count());
+        var words = all.SelectMany(a => a.Aliases.Select(alias => (alias, a.Id))).ToList();
+        Assert.Equal(words.Count, words.Select(w => w.alias).Distinct().Count());
+        foreach (var ability in all)
+        {
+            // The button's command is read back as this ability: its first word, or its first two joined ("second wind").
+            var command = ability.Command.Split(' ');
+            var named = ActivatedAbilities.ByCommand(command[0]) ?? ActivatedAbilities.ByCommand(string.Concat(command.Take(2)));
+            Assert.Same(ability, named);
+            Assert.True(ability.FightRun is not null || ability.Run is not null, ability.Id);
+        }
+    }
+
+    [Fact]
+    public void FightButtons_ComeFromTheRegistry_AndTheirCommandsWork()
+    {
+        var pip = Character(FightTests.Pip() with { Level = 5 });
+        var encounter = (Srd521Encounter)pip.StartEncounter(
+            [GmAction.Create(Srd521GameRules.StartCombat, new { monster = "Combattant gobelin", count = 1, distance = "proche" })], new SeededRandomSource(4));
+        var fight = encounter.Fight;
+        if (fight.IsOver || fight.Current != fight.Player)
+            return;
+        var usable = fight.UsableAbilities().ToList();
+        var buttons = encounter.View.Commands.SelectMany(g => g.Commands).ToList();
+        foreach (var ability in usable)
+            Assert.Contains(buttons, b => b.Command == ability.Command && b.Label.French == ability.Label.French);
+        // A rogue of level 5 aims: the command of the button is the one the registry reads.
+        var aim = usable.Single(a => a.Ability.Id == "steady-aim");
+        Assert.True(encounter.Act(aim.Command));
+        Assert.DoesNotContain(fight.UsableAbilities(), a => a.Ability.Id == "steady-aim");
+    }
 }

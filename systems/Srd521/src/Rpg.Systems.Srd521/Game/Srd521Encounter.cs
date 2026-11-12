@@ -303,66 +303,21 @@ public sealed class Srd521Encounter : IEncounter
                 others.Add(new(T("Hâte : Pointe", "Haste: Dash"), "dash", T("Action de Hâte : déplacement supplémentaire", "Haste action: extra movement")));
                 others.Add(new(T("Hâte : Désengagement", "Haste: Disengage"), "disengage", T("Action de Hâte : pas d’attaque d’Opportunité", "Haste action: no Opportunity Attacks")));
             }
-            if (pc.ActionUsed && pc.AttacksLeft == 0 && !pc.SurgeUsed && Fight.RemainingActionSurges > 0)
-                others.Add(new(LocalizedText.Create(l => l.Pick($"Fougue (×{Fight.RemainingActionSurges})", $"Action Surge (×{Fight.RemainingActionSurges})")), "action surge",
-                    T("Une action de plus ce tour-ci (pas l’action Magie)", "One more action this turn (not the Magic action)")));
             if (Fight.CanDivineSpark(null) is null)
                 others.Add(new(LocalizedText.Create(l => l.Pick($"Étincelle divine, soins (×{Fight.RemainingChannelDivinity})", $"Divine Spark, healing (×{Fight.RemainingChannelDivinity})")),
                     "spark heal", T("Action Magie, Conduit divin : 1d8 + Sag PV", "Magic action, Channel Divinity: 1d8 + Wis HP")));
-            if (Fight.CanTurnUndead() is null)
-                others.Add(new(LocalizedText.Create(l => l.Pick($"Renvoi des morts-vivants (×{Fight.RemainingChannelDivinity})", $"Turn Undead (×{Fight.RemainingChannelDivinity})")),
-                    "turn undead", T("Action Magie, Conduit divin : les Morts-vivants à 9 m fuient (JS de Sag)", "Magic action, Channel Divinity: Undead within 30 ft flee (Wis save)")));
             if (!pc.BonusActionUsed && Fight.HasCunningAction)
             {
                 others.Add(new(T("Pointe (Ruse)", "Dash (Cunning Action)"), "dash bonus", T("Action Bonus : déplacement supplémentaire", "Bonus Action: extra movement")));
                 others.Add(new(T("Désengagement (Ruse)", "Disengage (Cunning Action)"), "disengage bonus", T("Action Bonus : pas d’attaque d’Opportunité", "Bonus Action: no Opportunity Attacks")));
             }
-            foreach (var form in Fight.Stats().WildShapeForms.Where(f => Fight.CanWildShape(f) is null))
-            {
-                var beast = Fight.Catalog.Monsters[form];
-                others.Add(new(LocalizedText.Create(l => l.Pick($"Forme sauvage : {beast.Name[l]}", $"Wild Shape: {beast.Name[l]}")), $"wild shape {form}",
-                    LocalizedText.Create(l => l.Pick($"Action Bonus : CA {beast.ArmorClass}, Vitesse {RulesText.Distance(beast.Speed, l)}", $"Bonus Action: AC {beast.ArmorClass}, Speed {RulesText.Distance(beast.Speed, l)}"))));
-            }
-            if (Fight.CanLeaveWildShape() is null)
-                others.Add(new(T("Reprendre sa forme", "Revert to your form"), "revert", T("Action Bonus", "Bonus Action")));
-            if (Fight.CanInnateSorcery() is null)
-                others.Add(new(LocalizedText.Create(l => l.Pick($"Sorcellerie innée (×{Fight.RemainingInnateSorcery})", $"Innate Sorcery (×{Fight.RemainingInnateSorcery})")), "innate",
-                    T("Action Bonus : DD des sorts +1, Avantage aux attaques de sort", "Bonus Action: spell save DC +1, Advantage on spell attacks")));
-            if (Fight.CanDragonsBreath() is null)
-                others.Add(new(T("Souffle du dragon", "Dragon’s Breath"), "breath", T("Action Magie : cône de 4,50 m, JS de Dextérité", "Magic action: 15-foot Cone, Dexterity save")));
-            if (Fight.CanMonkMove(false) is null)
-            {
-                others.Add(new(T("Patience défensive", "Patient Defense"), "patient", T("Action Bonus : Désengagement", "Bonus Action: Disengage")));
-                others.Add(new(T("Porté par le vent", "Step of the Wind"), "step", T("Action Bonus : Pointe", "Bonus Action: Dash")));
-            }
-            if (Fight.CanMonkMove(true) is null)
-            {
-                others.Add(new(T("Patience défensive (Credo)", "Patient Defense (Focus)"), "patient focus", T("1 point de Credo : Désengagement et Esquive", "1 Focus Point: Disengage and Dodge")));
-                others.Add(new(T("Porté par le vent (Credo)", "Step of the Wind (Focus)"), "step focus", T("1 point de Credo : Désengagement et Pointe", "1 Focus Point: Disengage and Dash")));
-            }
-            if (Fight.CanStunningStrike() is null)
-                others.Add(new(T("Frappe étourdissante", "Stunning Strike"), "stun", T("Au prochain coup qui touche : 1 point de Credo, JS de Constitution ou Étourdi", "On the next hit: 1 Focus Point, Constitution save or Stunned")));
-            if (Fight.CanLayOnHands() is null)
-                others.Add(new(LocalizedText.Create(l => l.Pick($"Imposition des mains ({Fight.LayOnHandsPool} PV)", $"Lay On Hands ({Fight.LayOnHandsPool} HP)")), "lay on hands",
-                    T("Action Bonus : rend les PV manquants, dans la limite de la réserve", "Bonus Action: restores the missing HP, within the pool")));
-            if (Fight.CanSacredWeapon() is null)
-                others.Add(new(LocalizedText.Create(l => l.Pick($"Arme sacrée (×{Fight.RemainingChannelDivinity})", $"Sacred Weapon (×{Fight.RemainingChannelDivinity})")), "sacred weapon",
-                    T("Conduit divin : + Charisme aux attaques au corps à corps", "Channel Divinity: + Charisma to melee attacks")));
-            if (Fight.CanRage() is null)
-                others.Add(new(LocalizedText.Create(l => $"Rage (×{Fight.RemainingRages})"), "rage",
-                    T("Action Bonus : Résistance aux dégâts contondants, perforants et tranchants, dégâts de Rage", "Bonus Action: Resistance to Bludgeoning, Piercing and Slashing damage, Rage Damage")));
-            if (Fight.CanRecklessAttack() is null)
-                others.Add(new(T("Témérité", "Reckless Attack"), "reckless",
-                    T("Avantage aux attaques de Force jusqu’à votre prochain tour, Avantage aux attaques contre vous", "Advantage on Strength attacks until your next turn, attacks against you have Advantage")));
-            if (Fight.CanExtendRage() is null)
-                others.Add(new(T("Prolonger la Rage", "Extend the Rage"), "extend", T("Action Bonus, sans attaquer", "Bonus Action, without attacking")));
+            // Class abilities used on oneself: label, command and hint come from the registry (Features.ActivatedAbilities).
+            foreach (var usable in Fight.UsableAbilities())
+                others.Add(new(usable.Label, usable.Command, usable.Hint));
             foreach (var (item, quantity) in Fight.CarriedConsumables.Where(c => c.Item.Use is not Definitions.ThrownItemUse))
                 if (Fight.CanUseItem(item.Id) is null)
                     others.Add(new(LocalizedText.Create(l => Consumables.Verb(item)[l] + l.Pick(" : ", ": ") + item.Name[l] + $" (×{quantity})"), $"use {item.Id}",
                         Consumables.Summary(item)));
-            if (!pc.BonusActionUsed && Fight.RemainingSecondWinds > 0)
-                others.Add(new(LocalizedText.Create(l => l.Pick($"Second souffle (×{Fight.RemainingSecondWinds})", $"Second Wind (×{Fight.RemainingSecondWinds})")), "second wind",
-                    T("Action Bonus : 1d10 + niveau PV", "Bonus Action: 1d10 + level HP")));
             if (Fight.CanHide() is null)
                 others.Add(new(T("Se cacher", "Hide"), "hide", T("Action Furtivité : test de Discrétion DD 15, Invisible tant qu’on ne vous trouve pas", "Hide action: DC 15 Stealth check, Invisible until found")));
             if (Fight.CanHide(bonusAction: true) is null)
@@ -376,17 +331,6 @@ public sealed class Srd521Encounter : IEncounter
                 others.Add(new(T("Fuir", "Flee"), "flee",
                     T("Pointe, puis courir loin de tous (attaques d’Opportunité au contact) ; s’échappe si le déplacement suffit ; fin du tour",
                         "Dash, then run away from everyone (Opportunity Attacks in melee); escapes if the movement allows; ends the turn")));
-            if (Fight.CanPreserveLife() is null)
-                others.Add(new(LocalizedText.Create(l => l.Pick($"Survivance (×{Fight.RemainingChannelDivinity})", $"Preserve Life (×{Fight.RemainingChannelDivinity})")), "preserve life",
-                    T("Action Magie, Conduit divin : soins jusqu’à la moitié de vos PV (5 × niveau au plus)", "Magic action, Channel Divinity: healing up to half your HP (5 × level at most)")));
-            foreach (var (effect, name) in Fight.CunningStrikeEffects.Where(e => Fight.CanCunningStrike(e.Id) is null))
-                others.Add(new(LocalizedText.Create(l => l.Pick($"Frappe malicieuse : {name[l]}", $"Cunning Strike: {name[l]}")), $"strike {effect}",
-                    effect == "trip"
-                        ? T("Avec la prochaine Attaque sournoise (1d6 de moins) : JS de Dextérité ou À terre", "With the next Sneak Attack (1d6 less): Dexterity save or Prone")
-                        : T("Avec la prochaine Attaque sournoise (1d6 de moins) : se replier sans attaque d’Opportunité", "With the next Sneak Attack (1d6 less): withdraw without Opportunity Attacks")));
-            if (Fight.CanSteadyAim() is null)
-                others.Add(new(T("Visée appliquée", "Steady Aim"), "aim",
-                    T("Action Bonus : Avantage à la prochaine attaque de ce tour, Vitesse 0", "Bonus Action: Advantage on the next attack this turn, Speed 0")));
             others.Add(new(T("Fin du tour", "End turn"), "end"));
             others.Add(new(T("Tour automatique", "Automatic turn"), "auto", T("Le moteur joue ce tour pour vous", "The engine plays this turn for you")));
             groups.Add(new(T("Autres actions", "Other actions"), others));

@@ -29,9 +29,33 @@ public sealed partial class Fight
     /// <summary>The registry's abilities the current character has and may use in a fight.</summary>
     public IEnumerable<AbilityDefinition> Abilities => Current.IsPlayer ? ActivatedAbilities.Of(Stats(), AbilityScope.Fight) : [];
 
+    /// <summary>
+    /// The abilities the current character can use on themselves right now, one entry per option: the label and hint of the
+    /// button and the fight command it sends. Everything comes from the ability's definition.
+    /// </summary>
+    public IEnumerable<(AbilityDefinition Ability, LocalizedText Label, string Command, LocalizedText Hint)> UsableAbilities()
+    {
+        if (IsOver || !Current.IsPlayer)
+            yield break;
+        foreach (var ability in Abilities)
+        {
+            IReadOnlyList<string?> options = ability.Options is { } offered ? [.. offered(this)] : [null];
+            foreach (var option in options)
+            {
+                if (CanUseAbility(ability.Id, new AbilityUse(Option: option)) is not null)
+                    continue;
+                yield return (ability, ability.Label?.Invoke(this, option) ?? ability.Name,
+                    string.IsNullOrEmpty(option) ? ability.Command : $"{ability.Command} {option}",
+                    ability.Hint?.Invoke(this, option) ?? ability.Summary);
+            }
+        }
+    }
+
     private sealed class AbilityContext(Fight fight) : IRulesContext
     {
         public bool InFight => true;
+
+        Fight? IRulesContext.Fight => fight;
 
         public LocalizedText ActorName => fight.Current.Name;
 

@@ -310,7 +310,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                 .ToList()));
         if (abilityCommands.Count > 0)
             sections.Add(new(T("Aptitudes à utiliser", "Abilities to use"), FieldAbilities(stats)
-                .Select(a => new SheetEntry(a.Name, LocalizedText.Create(l => a.Feature(stats) is { } f ? $"{stats.RemainingUses(f)}/{f.Maximum}" : ""), a.Summary)
+                .Select(a => new SheetEntry(a.Name, LocalizedText.Create(l => a.Feature?.Invoke(stats) is { } f ? $"{stats.RemainingUses(f)}/{f.Maximum}" : ""), a.Summary)
                 {
                     Commands = [.. abilityCommands.Where(c => c.Command.StartsWith($"ability {a.Id}", StringComparison.Ordinal))],
                 })

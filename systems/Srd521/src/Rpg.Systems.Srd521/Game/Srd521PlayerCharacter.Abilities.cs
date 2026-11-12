@@ -22,7 +22,7 @@ public sealed partial class Srd521PlayerCharacter
         use = new AbilityUse();
         ability = ActivatedAbilities.Find(action.GetString("ability"));
         var stats = Stats();
-        if (ability is null || ability.Feature(stats) is null || (ability.Scope & AbilityScope.Field) == 0)
+        if (ability is null || !ability.Has(stats) || (ability.Scope & AbilityScope.Field) == 0)
         {
             var known = FieldAbilities(stats);
             return LocalizedText.Create(l => l.Pick(
@@ -94,7 +94,7 @@ public sealed partial class Srd521PlayerCharacter
         if (_fight is not null || Sheet.Dead)
             return [];
         var commands = new List<SheetCommand>();
-        foreach (var ability in FieldAbilities(stats).Where(a => a.Feature(stats)?.Id == feature.Id))
+        foreach (var ability in FieldAbilities(stats).Where(a => a.Feature?.Invoke(stats)?.Id == feature.Id))
         {
             var context = new FieldContext(this, NoDice.Instance);
             if (ActivatedAbilities.CannotUse(ability, context) is null)
