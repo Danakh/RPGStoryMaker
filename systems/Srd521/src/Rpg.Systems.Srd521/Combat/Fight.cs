@@ -424,6 +424,8 @@ public sealed partial class Fight
         c.PendingSmite = null;
         c.PendingSmiteSlot = null;
         c.StunPending = false;
+        if (c.Readied)
+            EndReady(c);
         if (c.IsPlayer)
             EndStunningStrikes(c);
         foreach (var other in _order)
@@ -645,6 +647,9 @@ public sealed partial class Fight
         PunchAndGrab(c, option, target, hit);
         HordeBreaker(c, option, target);
         CheckOutcome();
+        // A readied attack answers an enemy's attack.
+        if (!c.IsPlayer && !IsOver)
+            TriggerReadied(c);
     }
 
     /// <summary>Extra attack of the Light property: Bonus Action (no action with Nick), with a different Light weapon.</summary>
@@ -710,7 +715,12 @@ public sealed partial class Fight
         if (to == CombatRange.Melee)
         {
             RevealTo(enemy);
+            // A hidden monster the party walks up to is found when they can see it.
+            if (mover.IsPlayer && enemy.HideDc > 0 && Party.Any(p => !p.Incapacitated && CanSee(p, enemy)))
+                EndHiding(enemy, LocalizedText.Create(l => l.Pick($"{mover.Name[l]} au contact le voit", $"{mover.Name[l]} in melee sees it")));
             SpiritGuardians(enemy);
+            if (!mover.IsPlayer)
+                TriggerReadied(enemy);
         }
     }
 
@@ -747,6 +757,7 @@ public sealed partial class Fight
             throw new LocalizedException("Seul le personnage mène le groupe : les compagnons restent à ses côtés.", "Only the character leads the party: companions stay at their side.");
         if (c.IsPlayer)
         {
+            EnsurePartyFree();
             var living = Enemies.Where(e => !e.Dead).ToList();
             // A grappled enemy is dragged along: it stays in melee, provokes nothing, and nobody escapes with it.
             var dragged = living.Where(Dragged).ToList();
@@ -821,6 +832,7 @@ public sealed partial class Fight
             throw new LocalizedException("Seul le personnage peut fuir.", "Only the character can flee.");
         if (c.SteadyAimSpeedZero)
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{c.Name[l]} ne peut pas se déplacer.", $"{c.Name[l]} cannot move.")));
+        EnsurePartyFree();
         if (!c.ActionUsed || CanUseHasteAction)
             return false;
         if (HasCunningAction && !c.BonusActionUsed)
@@ -1241,6 +1253,7 @@ public sealed partial class Fight
         HordeBreaker,
         BonusUnarmed,
         Flurry,
+        Readied,
     }
 
     private void OpportunityAttack(Combatant attacker, Combatant target)
@@ -1391,10 +1404,10 @@ public sealed partial class Fight
         if (attacker.IsPlayer)
         {
             EndInvisibility();
-            EndHiding(attacker, new("attaque", "attacks"));
             if (target.HelpedBy is { } helped && helped != attacker.Id)
                 target.HelpedBy = null;
         }
+        EndHiding(attacker, new("attaque", "attacks"));
         if (attacker.SteadyAimTurn == _turnCounter)
             attacker.SteadyAimTurn = -1;
         // Improved Critical: 19 or 20 with weapons and Unarmed Strikes.
@@ -1429,6 +1442,7 @@ public sealed partial class Fight
             AttackKind.HordeBreaker => new LocalizedText(" (Briseur de hordes)", " (Horde Breaker)"),
             AttackKind.BonusUnarmed => new LocalizedText(" (action Bonus, Arts martiaux)", " (Bonus Action, Martial Arts)"),
             AttackKind.Flurry => new LocalizedText(" (Déluge de coups)", " (Flurry of Blows)"),
+            AttackKind.Readied => new LocalizedText(" (Intention, Réaction)", " (Ready, Reaction)"),
             _ => LocalizedText.Empty,
         };
         var outcome = !hit ? new LocalizedText("raté", "miss") : critical ? new("Coup critique !", "Critical Hit!") : new("touché", "hit");
@@ -1577,6 +1591,7 @@ public sealed partial class Fight
     {
         if (option.ConditionOnHit is { } condition && option.ConditionOnHitMaxSize is { } maxSize && Size(target) <= maxSize && !target.IsDown)
             Inflict(target, condition, LocalizedText.Create(l => option.Name[l]));
+        MonsterGrapple(attacker, option, target);
 
         if (option.Mastery is not { } mastery || kind == AttackKind.Cleave)
             return;
@@ -1694,7 +1709,7 @@ public sealed partial class Fight
         return (total, string.Join(" + ", terms));
     }
 
-    private double DefenseFactor(Combatant target, DamageType type) =>
+    internal double DefenseFactor(Combatant target, DamageType type) =>
         target.Monster is { } monster
             ? monster.Immunities.Contains(type) ? 0 : monster.Resistances.Contains(type) ? 0.5 : monster.Vulnerabilities.Contains(type) ? 2 : 1
             : PlayerResists(type) ? 0.5 : 1;

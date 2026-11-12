@@ -127,7 +127,7 @@ public class ManeuverTests
 
         // Behind Three-Quarters Cover, no enemy in melee: DC 15 Stealth (+7 with Expertise).
         var fight = Fight.Start(Catalog, FightTests.Pip(), [new EnemyGroup("goblin-warrior", 1, CombatRange.Near)],
-            new ScriptedRandomSource([20, 1, /* Stealth */ 10, /* goblin's Search */ 5, /* round 2: thrown dagger */ 15, 4]), cover: FightCover.ThreeQuarters);
+            new ScriptedRandomSource([20, 1, /* Stealth */ 10, /* goblin's Search */ 5, /* then it hides too (Nimble Escape): 2 + 6 fails */ 2, /* round 2: thrown dagger */ 15, 4]), cover: FightCover.ThreeQuarters);
         Assert.Contains("Abri supérieur", Text(fight));
         Assert.True(FightCommands.Execute(fight, "cacher"));
         var pip = fight.Player;
@@ -151,7 +151,7 @@ public class ManeuverTests
     public void Hide_TheMonstersSearch_FindsTheCharacter()
     {
         var fight = Fight.Start(Catalog, FightTests.Pip(), [new EnemyGroup("goblin-warrior", 1, CombatRange.Near)],
-            new ScriptedRandomSource([20, 1, /* Stealth */ 8, /* goblin's Search */ 20]), cover: FightCover.ThreeQuarters);
+            new ScriptedRandomSource([20, 1, /* Stealth */ 8, /* goblin's Search */ 20, /* then it hides too: fails */ 1]), cover: FightCover.ThreeQuarters);
         fight.Hide();
         Assert.Equal(15, fight.Player.HideDc);
         fight.EndTurn();

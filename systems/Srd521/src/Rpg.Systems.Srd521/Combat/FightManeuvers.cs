@@ -236,21 +236,99 @@ public sealed partial class Fight
         if (target.Dead)
             return;
         target.Conditions = target.Conditions.Without(Condition.Grappled);
+        // Free again during its own turn: the Speed it could not use comes back.
+        if (target == Current && !IsOver)
+            target.MovementLeft = Math.Max(target.MovementLeft, Speed(target));
         Say(LocalizedText.Create(l => l.Pick($"  {target.Name[l]} n’est plus Agrippé ({why[l]}).", $"  {target.Name[l]} is no longer Grappled ({why[l]}).")));
     }
 
-    /// <summary>Grapples end when the grappler is down or Incapacitated, or the grappled creature is out of reach (pushed…).</summary>
+    /// <summary>
+    /// Grapples end when the grappler is down or Incapacitated, or the grappled creature is out of reach (pushed, or its
+    /// grappling monster moved away).
+    /// </summary>
     private void CheckGrapples()
     {
-        foreach (var enemy in Enemies.Where(e => e.GrappledBy is not null).ToList())
+        foreach (var held in _order.Where(e => e.GrappledBy is not null).ToList())
         {
-            var grappler = _order.FirstOrDefault(c => c.Id == enemy.GrappledBy);
-            if (enemy.Dead)
-                EndGrapple(enemy, LocalizedText.Empty);
+            var grappler = _order.FirstOrDefault(c => c.Id == held.GrappledBy);
+            if (held.Dead)
+                EndGrapple(held, LocalizedText.Empty);
             else if (grappler is null || grappler.IsDown || grappler.Incapacitated)
-                EndGrapple(enemy, new("l’agrippeur est Neutralisé", "the grappler is Incapacitated"));
-            else if (enemy.Range != CombatRange.Melee)
-                EndGrapple(enemy, new("hors d’allonge", "out of reach"));
+                EndGrapple(held, new("l’agrippeur est Neutralisé", "the grappler is Incapacitated"));
+            else if (RangeBetween(held, grappler) != CombatRange.Melee)
+                EndGrapple(held, new("hors d’allonge", "out of reach"));
+        }
+    }
+
+    /// <summary>The monster grappling a party character, or null.</summary>
+    public Combatant? GrapplerOf(Combatant member) =>
+        member.IsPlayer && member.GrappledBy is { } id ? _order.FirstOrDefault(c => c.Id == id && !c.IsPlayer) : null;
+
+    /// <summary>
+    /// A monster's attack that grapples (the giant frog's Bite) hit a party character in melee: a target small enough has the
+    /// Grappled condition (escape DC of the stat block), unless the monster already holds someone.
+    /// </summary>
+    private void MonsterGrapple(Combatant monster, AttackOption option, Combatant target)
+    {
+        if (option.Grapple is not { } grapple || !option.Melee || monster.IsPlayer || !target.IsPlayer || target.IsDown
+            || target.GrappledBy is not null || Size(target) > grapple.MaxSize || Party.Any(p => p.GrappledBy == monster.Id))
+            return;
+        target.GrappledBy = monster.Id;
+        target.GrappleDc = grapple.EscapeDc;
+        target.MovementLeft = 0;
+        target.Conditions = target.Conditions.With(Condition.Grappled);
+        Say(LocalizedText.Create(l => l.Pick(
+            $"{target.Name[l]} subit l’état Agrippé ({option.Name[l]} de {monster.Name[l]}, évasion DD {grapple.EscapeDc}) : Vitesse 0, Désavantage aux attaques contre un autre que {monster.Name[l]}.",
+            $"{target.Name[l]} has the Grappled condition ({monster.Name[l]}’s {option.Name[l]}, escape DC {grapple.EscapeDc}): Speed 0, Disadvantage on attacks against anyone but {monster.Name[l]}.")));
+    }
+
+    /// <summary>Null when the current party character can try to escape the grapple holding them (action).</summary>
+    public LocalizedText? CanEscape() => Try(() => CheckEscape());
+
+    private Combatant CheckEscape()
+    {
+        EnsureCanAct();
+        var c = Current;
+        var grappler = GrapplerOf(c) ?? throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{c.Name[l]} n’est pas Agrippé.", $"{c.Name[l]} is not Grappled.")));
+        if (c.ActionUsed)
+            throw new LocalizedException("L’action de ce tour est déjà utilisée.", "This turn’s action is already used.");
+        return grappler;
+    }
+
+    /// <summary>The skill a party character escapes a grapple with: the better of Athletics and Acrobatics.</summary>
+    public Skill EscapeSkill(Combatant c)
+    {
+        var stats = StatsOf(c);
+        return stats.SkillModifier(Skill.Acrobatics) > stats.SkillModifier(Skill.Athletics) ? Skill.Acrobatics : Skill.Athletics;
+    }
+
+    /// <summary>
+    /// Escaping a grapple (an action): a Strength (Athletics) or Dexterity (Acrobatics) check against the escape DC; on a
+    /// success the Grappled condition ends.
+    /// </summary>
+    public void Escape()
+    {
+        var grappler = CheckEscape();
+        var c = Current;
+        UseAction();
+        var skill = EscapeSkill(c);
+        var setup = StatsOf(c).BuildTest(D20TestSpec.Check(skill, c.GrappleDc));
+        var result = D20TestResolver.Resolve(setup, _random);
+        Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} tente d’échapper à {grappler.Name[l]} : ", $"{c.Name[l]} tries to escape {grappler.Name[l]}: ")
+            + D20TestText.Describe(result, LocalizedText.Create(lang => $"{c.Name[lang]}, {RulesText.Name(skill)[lang]}"))[l]));
+        if (result.Success == true)
+            EndGrapple(c, new("s’est libéré", "broke free"));
+    }
+
+    /// <summary>A party character held by a monster keeps the party from moving away: the hero won't leave them behind.</summary>
+    private void EnsurePartyFree()
+    {
+        if (Party.FirstOrDefault(p => !p.IsDown && GrapplerOf(p) is not null) is { } held)
+        {
+            var grappler = GrapplerOf(held)!;
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick(
+                $"{held.Name[l]} est Agrippé par {grappler.Name[l]} : le groupe ne peut pas s’éloigner avant qu’il se libère (action Évasion) ou que {grappler.Name[l]} tombe.",
+                $"{held.Name[l]} is Grappled by {grappler.Name[l]}: the party can't move away until they escape or {grappler.Name[l]} falls.")));
         }
     }
 
@@ -269,10 +347,9 @@ public sealed partial class Fight
     {
         if (monster.GrappledBy is null || monster.Dead || (AttacksOf(monster).Any(o => o.Melee) && !monster.Fleeing))
             return false;
-        var abilities = monster.Monster!.Abilities;
-        var ability = abilities.Modifier(Ability.Dexterity) > abilities.Modifier(Ability.Strength) ? Ability.Dexterity : Ability.Strength;
-        var skill = ability == Ability.Strength ? Skill.Athletics : Skill.Acrobatics;
-        var setup = MonsterTest(monster, D20TestSpec.Check(skill, monster.GrappleDc), RulesText.Abbreviation(ability), abilities.Modifier(ability));
+        var skill = monster.Monster!.SkillModifier(Skill.Acrobatics) > monster.Monster.SkillModifier(Skill.Athletics) ? Skill.Acrobatics : Skill.Athletics;
+        var ability = skill == Skill.Athletics ? Ability.Strength : Ability.Dexterity;
+        var setup = MonsterTest(monster, D20TestSpec.Check(skill, monster.GrappleDc), RulesText.Abbreviation(ability), monster.Monster.SkillModifier(skill));
         var result = D20TestResolver.Resolve(setup, _random);
         monster.ActionUsed = true;
         Say(LocalizedText.Create(l => l.Pick($"{monster.Name[l]} tente de se libérer : ", $"{monster.Name[l]} tries to break free: ")
@@ -420,7 +497,7 @@ public sealed partial class Fight
     {
         monster.ActionUsed = true;
         monster.AttacksLeft = 0;
-        int wisdom = monster.Monster!.Abilities.Modifier(Ability.Wisdom);
+        int wisdom = monster.Monster!.SkillModifier(Skill.Perception);
         var hidden = Party.Where(p => p.HideDc > 0 && !p.IsDown).ToList();
         var setup = MonsterTest(monster, D20TestSpec.Check(Skill.Perception, hidden.Count == 0 ? null : hidden.Min(p => p.HideDc)), RulesText.Abbreviation(Ability.Wisdom), wisdom);
         var result = D20TestResolver.Resolve(setup, _random);

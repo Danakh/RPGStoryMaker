@@ -302,6 +302,8 @@ public static class ContentValidator
                 errors.Add($"{attackContext}: ranged attacks need a normal and a long range.");
             if ((attack.ConditionOnHit is null) != (attack.ConditionOnHitMaxSize is null))
                 errors.Add($"{attackContext}: conditionOnHit and conditionOnHitMaxSize go together.");
+            if (attack.Grapple is { } grapple && (grapple.EscapeDc is < 5 or > 30 || !attack.IsMelee))
+                errors.Add($"{attackContext}: a grapple needs a melee attack and an escape DC between 5 and 30.");
         }
     }
 

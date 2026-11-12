@@ -75,6 +75,8 @@
     {"weight": 3, "text": {"fr": "des noyés qui se relèvent de la vase", "en": "drowned dead rising from the mud"}, "value": {"distance": "near", "foes": [{"monster": "zombie", "count": "1d3"}]}},
     {"weight": 3, "text": {"fr": "des rats géants chassés de leur nid par les eaux", "en": "giant rats driven from their nest by the waters"}, "value": {"distance": "near", "foes": [{"monster": "giant-rat", "count": "1d6"}]}},
     {"weight": 2, "text": {"fr": "des squelettes qui gardent encore un gué oublié", "en": "skeletons still guarding a forgotten ford"}, "value": {"distance": "near", "foes": [{"monster": "skeleton", "count": "1d3"}]}},
+    {"weight": 2, "text": {"fr": "des grenouilles géantes tapies dans les roseaux", "en": "giant frogs lurking in the reeds"}, "value": {"distance": "near", "foes": [{"monster": "giant-frog", "count": "1d3"}]}},
+    {"weight": 1, "text": {"fr": "un crapaud géant qui surgit de la vase", "en": "a giant toad bursting out of the mud"}, "value": {"distance": "near", "foes": [{"monster": "giant-toad", "count": "1"}]}},
     {"weight": 1, "text": {"fr": "un feu follet qui attire les marcheurs hors du chemin", "en": "a will-o'-wisp luring walkers off the path"}, "value": {"distance": "near", "foes": [{"monster": "will-o-wisp", "count": "1"}]}},
     {"weight": 1, "text": {"fr": "une guenaude verte sous les traits d'une vieille cueilleuse", "en": "a green hag in the guise of an old herb gatherer"}, "value": {"distance": "near", "foes": [{"monster": "green-hag", "count": "1"}]}}]},
 

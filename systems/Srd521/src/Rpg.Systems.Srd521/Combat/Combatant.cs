@@ -217,6 +217,16 @@ public sealed class Combatant
     /// <summary>An enemy already urged to give up by an Influence action that failed (not again in this fight).</summary>
     internal bool InfluenceTried { get; set; }
 
+    // Ready and Study actions.
+    /// <summary>A party character holding a readied attack (Ready action) until the start of its next turn.</summary>
+    public bool Readied { get; internal set; }
+    /// <summary>The attack readied (null: the best one when the trigger occurs).</summary>
+    internal string? ReadiedOption { get; set; }
+    /// <summary>The enemy whose approach or attack triggers the readied attack (null: any enemy).</summary>
+    internal string? ReadiedTarget { get; set; }
+    /// <summary>An enemy whose kind a party character already studied in this fight (Study action), successfully or not.</summary>
+    internal bool Studied { get; set; }
+
     // Weapon mastery effects.
     internal string? VexTargetId { get; set; }
     internal int VexTurns { get; set; }

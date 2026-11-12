@@ -78,7 +78,7 @@ public sealed class Srd521Encounter : IEncounter
             case "approach" or "retreat":
                 return CommandColor.Yellow;
             case "attack" or "dodge" or "touch" or "spark" or "turn" or "lands" or "breath" or "preserve" or "throw"
-                or "grapple" or "shove" or "help" or "influence":
+                or "grapple" or "shove" or "help" or "influence" or "study" or "ready" or "search" or "escape":
                 return CommandColor.Orange;
             case "dash" or "disengage" or "hide":
                 return words[^1] == "bonus" ? CommandColor.Green : CommandColor.Orange;
@@ -168,7 +168,7 @@ public sealed class Srd521Encounter : IEncounter
             var groups = new List<EncounterCommandGroup>();
             var attacks = Fight.AttacksOf(pc);
             var living = Fight.Enemies.Where(e => !e.Dead).ToList();
-            bool canRetreat = pc.MovementLeft > 0 && pc.MovementLeft >= Fight.RetreatCost;
+            bool canRetreat = pc.MovementLeft > 0 && pc.MovementLeft >= Fight.RetreatCost && Fight.Party.All(p => p.IsDown || Fight.GrapplerOf(p) is null);
             bool allFar = living.All(e => e.Range == CombatRange.Far);
             LocalizedText MoveHint(int feet) => LocalizedText.Create(l => l.Pick($"Déplacement : {RulesText.Distance(feet, l)}", $"Movement: {RulesText.Distance(feet, l)}"));
             // Retreating moves away from every enemy: offered next to each of them, before or after attacking.
@@ -254,6 +254,13 @@ public sealed class Srd521Encounter : IEncounter
                     commands.Add(new(T("Influence : reddition", "Influence: surrender"), $"influence {i + 1}", LocalizedText.Create(l => l.Pick(
                         $"Action : test de {RulesText.Name(skill)[l]} DD {influenceDc}, il cesse le combat (vivant)", $"Action: {RulesText.Name(skill)[l]} check DC {influenceDc}, it stops fighting (alive)"))));
                 }
+                if (Fight.CanStudy(enemy.Id) is null && enemy.Monster is { } studied)
+                    commands.Add(new(T("Étude", "Study"), $"study {i + 1}", LocalizedText.Create(l => l.Pick(
+                        $"Action : test de {RulesText.Name(Fight.StudySkill(studied))[l]} DD {Fight.StudyDc(studied)}, ce qu’on sait de la créature (défenses, aptitudes)",
+                        $"Action: {RulesText.Name(Fight.StudySkill(studied))[l]} check DC {Fight.StudyDc(studied)}, what is known of the creature (defenses, traits)"))));
+                if (Fight.CanReady(targetId: enemy.Id) is null)
+                    commands.Add(new(T("Intention : contre lui", "Ready: against it"), $"ready {i + 1}",
+                        T("Action : une attaque tenue prête (Réaction) s’il s’approche ou attaque avant votre prochain tour", "Action: an attack held ready (Reaction) if it comes close or attacks before your next turn")));
                 if (enemy.Range != CombatRange.Melee && pc.MovementLeft >= Fight.ApproachCost(enemy))
                     commands.Add(new(T("S’approcher", "Approach"), $"approach {i + 1}", MoveHint(Fight.ApproachCost(enemy))));
                 if (canRetreat)
@@ -324,6 +331,17 @@ public sealed class Srd521Encounter : IEncounter
                 others.Add(new(T("Se cacher (Ruse)", "Hide (Cunning Action)"), "hide bonus", T("Action Bonus : test de Discrétion DD 15, Invisible tant qu’on ne vous trouve pas", "Bonus Action: DC 15 Stealth check, Invisible until found")));
             if (Fight.GrappledByOf(pc) is { } held)
                 others.Add(new(LocalizedText.Create(l => l.Pick($"Lâcher {held.Name[l]}", $"Release {held.Name[l]}")), "release", T("Gratuit : met fin à la lutte", "Free: ends the grapple")));
+            if (Fight.CanEscape() is null && Fight.GrapplerOf(pc) is { } holder)
+            {
+                var skill = Fight.EscapeSkill(pc);
+                others.Add(new(LocalizedText.Create(l => l.Pick($"Évasion : {holder.Name[l]}", $"Escape: {holder.Name[l]}")), "escape", LocalizedText.Create(l => l.Pick(
+                    $"Action : test de {RulesText.Name(skill)[l]} DD {pc.GrappleDc}, n’est plus Agrippé", $"Action: {RulesText.Name(skill)[l]} check DC {pc.GrappleDc}, no longer Grappled"))));
+            }
+            if (Fight.CanSearch() is null)
+                others.Add(new(T("Observation", "Search"), "search", T("Action : test de Sagesse (Perception) pour trouver les adversaires cachés", "Action: Wisdom (Perception) check to find hidden enemies")));
+            if (Fight.CanReady() is null)
+                others.Add(new(T("Intention", "Ready"), "ready",
+                    T("Action : une attaque tenue prête (Réaction) contre le premier adversaire qui s’approche ou attaque avant votre prochain tour", "Action: an attack held ready (Reaction) against the first enemy who comes close or attacks before your next turn")));
             others.Add(pc.NonLethal
                 ? new(T("Frapper pour tuer", "Strike to kill"), "knockout off", T("Gratuit : vos coups au corps à corps tuent de nouveau", "Free: your melee blows kill again"))
                 : new(T("Assommer", "Knock out"), "knockout", T("Gratuit : un adversaire réduit à 0 PV au corps à corps tombe Inconscient à 1 PV au lieu de mourir", "Free: an enemy reduced to 0 HP in melee falls Unconscious at 1 HP instead of dying")));
@@ -426,6 +444,10 @@ public sealed class Srd521Encounter : IEncounter
             lines.Add($"{enemy.Name[l]}{(enemy.Npc is null ? "" : ", " + enemy.Monster!.Name[l])} ({string.Join(", ", enemy.Monster!.Attacks.Select(a => a.Name[l]))}){l.Pick(" : ", ": ")}" + (enemy.Dead
                 ? Fight.OutOfFightName(enemy)[l]
                 : l.Pick($"vivant, {enemy.HitPoints}/{enemy.MaxHitPoints} PV", $"alive, {enemy.HitPoints}/{enemy.MaxHitPoints} HP")) + ".");
+        // Knocking Out a Creature: Unconscious through a Short Rest, unless first aid wakes it sooner.
+        if (Fight.Enemies.Any(e => e.KnockedOut))
+            lines.Add(l.Pick("Un adversaire assommé reste Inconscient le temps d'un Repos court (1 heure), puis se réveille ; il se réveille plus tôt s'il récupère des PV, ou si quelqu'un lui administre les premiers secours (une action, test de Sagesse (Médecine) DD 10 : request_check).",
+                "A knocked-out enemy stays Unconscious for a Short Rest (1 hour), then wakes up; sooner if it regains Hit Points, or if someone administers first aid (an action, DC 10 Wisdom (Medicine) check: request_check)."));
         if (Fight.Outcome == CombatOutcome.Victory)
             lines.Add(l.Pick($"{Fight.ExperienceEarned} PX déjà attribués par le moteur (n'utilise pas award_xp pour ce combat).",
                 $"{Fight.ExperienceEarned} XP already awarded by the engine (do not use award_xp for this fight)."));

@@ -41,12 +41,24 @@ public sealed record MonsterAttackDefinition
     public Condition? ConditionOnHit { get; init; }
     /// <summary>Largest size affected by <see cref="ConditionOnHit"/>.</summary>
     public Size? ConditionOnHitMaxSize { get; init; }
+    /// <summary>A hit grapples the target, e.g. the giant frog's Bite: "it has the Grappled condition (escape DC 11)".</summary>
+    public MonsterGrapple? Grapple { get; init; }
 
     [JsonIgnore]
     public DiceExpression DamageExpression => DiceExpression.Parse(Damage);
 
     public bool IsMelee => Kind is MonsterAttackKind.Melee or MonsterAttackKind.MeleeOrRanged;
     public bool IsRanged => Kind is MonsterAttackKind.Ranged or MonsterAttackKind.MeleeOrRanged;
+}
+
+/// <summary>
+/// The grapple of a monster's attack that hits: a target of <see cref="MaxSize"/> or smaller has the Grappled condition,
+/// escaped with a Strength (Athletics) or Dexterity (Acrobatics) check against <see cref="EscapeDc"/>. One creature at a time.
+/// </summary>
+public sealed record MonsterGrapple
+{
+    public required int EscapeDc { get; init; }
+    public Size MaxSize { get; init; } = Size.Medium;
 }
 
 /// <summary>
@@ -103,6 +115,8 @@ public sealed record MonsterDefinition
     public required AbilityScores Abilities { get; init; }
     /// <summary>Saving throw bonuses differing from the ability modifier (e.g. the zombie's Wisdom +0).</summary>
     public IReadOnlyDictionary<Ability, int> SavingThrows { get; init; } = new Dictionary<Ability, int>();
+    /// <summary>Skill bonuses of the stat block ("Skills Perception +5, Stealth +4"); other skills use the ability modifier.</summary>
+    public IReadOnlyDictionary<Skill, int> Skills { get; init; } = new Dictionary<Skill, int>();
     /// <summary>Initiative modifier as written in the stat block.</summary>
     public required int Initiative { get; init; }
     /// <summary>"0", "1/8", "1/4", "1/2", "1", "2"…</summary>
@@ -122,6 +136,10 @@ public sealed record MonsterDefinition
 
     public int SavingThrow(Ability ability) =>
         SavingThrows.TryGetValue(ability, out var bonus) ? bonus : Abilities.Modifier(ability);
+
+    /// <summary>The monster's bonus to an ability check with <paramref name="skill"/>.</summary>
+    public int SkillModifier(Skill skill) =>
+        Skills.TryGetValue(skill, out var bonus) ? bonus : Abilities.Modifier(Rpg.Systems.Srd521.Abilities.Skills.AbilityOf(skill));
 }
 
 /// <summary>Experience Points by Challenge Rating and XP budget per character (SRD 5.2.1, "Combat Encounters").</summary>

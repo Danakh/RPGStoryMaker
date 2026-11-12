@@ -33,6 +33,8 @@ public sealed record AttackOption
     public (DiceExpression Dice, DamageType Type)? ExtraDamage { get; init; }
     public Condition? ConditionOnHit { get; init; }
     public Size? ConditionOnHitMaxSize { get; init; }
+    /// <summary>A monster's attack that grapples what it hits in melee (the giant frog's Bite).</summary>
+    public MonsterGrapple? Grapple { get; init; }
 
     /// <summary>Mastery property the attacker can use with this weapon.</summary>
     public WeaponMastery? Mastery { get; init; }
@@ -129,6 +131,7 @@ public static class AttackOptions
                     ExtraDamage = attack.ExtraDamage is { } other && attack.ExtraDamageType is { } otherType ? (DiceExpression.Parse(other), otherType) : null,
                     ConditionOnHit = attack.ConditionOnHit,
                     ConditionOnHitMaxSize = attack.ConditionOnHitMaxSize,
+                    Grapple = attack.Grapple,
                     ProficiencyBonus = monster.ProficiencyBonus,
                 };
             });

@@ -55,6 +55,10 @@ public sealed record CombatantState
     public int HideDc { get; init; }
     public bool NonLethal { get; init; }
     public bool InfluenceTried { get; init; }
+    public bool Readied { get; init; }
+    public string? ReadiedOption { get; init; }
+    public string? ReadiedTarget { get; init; }
+    public bool Studied { get; init; }
     public bool Stable { get; init; }
     public int DeathSaveSuccesses { get; init; }
     public int DeathSaveFailures { get; init; }
@@ -148,6 +152,7 @@ public sealed record CombatantState
         VexTargetId = c.VexTargetId, VexTurns = c.VexTurns, SappedBy = c.SappedBy, SlowedBy = c.SlowedBy,
         KnockedOut = c.KnockedOut, Surrendered = c.Surrendered, GrappledBy = c.GrappledBy, GrappleDc = c.GrappleDc, PunchAndGrabTurn = c.PunchAndGrabTurn,
         HelpedBy = c.HelpedBy, HideDc = c.HideDc, NonLethal = c.NonLethal, InfluenceTried = c.InfluenceTried,
+        Readied = c.Readied, ReadiedOption = c.ReadiedOption, ReadiedTarget = c.ReadiedTarget, Studied = c.Studied,
     };
 
     internal Combatant ToCombatant(Definitions.MonsterDefinition? monster) => new(Id, Name, Side, monster)
@@ -173,5 +178,6 @@ public sealed record CombatantState
         VexTargetId = VexTargetId, VexTurns = VexTurns, SappedBy = SappedBy, SlowedBy = SlowedBy,
         KnockedOut = KnockedOut, Surrendered = Surrendered, GrappledBy = GrappledBy, GrappleDc = GrappleDc, PunchAndGrabTurn = PunchAndGrabTurn,
         HelpedBy = HelpedBy, HideDc = HideDc, NonLethal = NonLethal, InfluenceTried = InfluenceTried,
+        Readied = Readied, ReadiedOption = ReadiedOption, ReadiedTarget = ReadiedTarget, Studied = Studied,
     };
 }

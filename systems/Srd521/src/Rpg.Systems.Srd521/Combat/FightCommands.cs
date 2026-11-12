@@ -252,6 +252,30 @@ public static class FightCommands
             case "se" when rest.Length > 0 && RulesText.Normalize(rest[0]) == "cacher":
                 fight.Hide(bonus);
                 return true;
+            case "evasion" or "echapper" or "sechapper" or "escape":
+            case "se" when rest.Length > 0 && RulesText.Normalize(rest[0]) is "liberer" or "echapper":
+                fight.Escape();
+                return true;
+            case "intention" or "ready":
+            {
+                // "intention" (the best attack against whoever comes), "intention 2" (enemy 2), "intention 2 1" (with attack 1).
+                var target = rest.Length > 0 ? Target(fight, rest[0]) : null;
+                var attacks = fight.AttacksOf(fight.Current);
+                string? option = null;
+                if (rest.Length > 1)
+                    option = int.TryParse(rest[1], out int n) && n >= 1 && n <= attacks.Count ? attacks[n - 1].Id
+                        : attacks.FirstOrDefault(o => RulesText.Normalize(o.Name.French).StartsWith(RulesText.Normalize(string.Join(' ', rest[1..])), StringComparison.Ordinal)
+                            || RulesText.Normalize(o.Name.English).StartsWith(RulesText.Normalize(string.Join(' ', rest[1..])), StringComparison.Ordinal))?.Id
+                        ?? throw new LocalizedException($"Arme inconnue : « {string.Join(' ', rest[1..])} ».", $"Unknown weapon: \"{string.Join(' ', rest[1..])}\".");
+                fight.Ready(option, target?.Id);
+                return true;
+            }
+            case "etude" or "etudier" or "study":
+                fight.Study(Target(fight, rest.ElementAtOrDefault(0)).Id);
+                return true;
+            case "observation" or "observer" or "chercher" or "fouiller" or "search":
+                fight.Search();
+                return true;
             case "influence" or "influencer" or "reddition" or "intimider" or "persuader":
             {
                 // "influence 2 [intimidation|persuasion|tromperie|représentation|dressage]": the enemy must give up the fight.
@@ -296,6 +320,8 @@ public static class FightCommands
         if (pc.HideDc > 0) flags.Add(l.Pick($"caché (DD {pc.HideDc})", $"hidden (DC {pc.HideDc})"));
         if (pc.NonLethal) flags.Add(l.Pick("frappe pour assommer", "knocking out"));
         if (fight.GrappledByOf(pc) is { } held) flags.Add(l.Pick($"agrippe {held.Name[l]}", $"grappling {held.Name[l]}"));
+        if (fight.GrapplerOf(pc) is { } holder) flags.Add(l.Pick($"agrippé par {holder.Name[l]} (évasion DD {pc.GrappleDc})", $"grappled by {holder.Name[l]} (escape DC {pc.GrappleDc})"));
+        if (pc.Readied) flags.Add(l.Pick("Intention prête", "readied attack"));
         if (!pc.BonusActionUsed) flags.Add(l.Pick("Action Bonus", "Bonus Action"));
         if (!pc.ReactionUsed) flags.Add(l.Pick("Réaction", "Reaction"));
         var conditions = pc.Conditions.Active.Select(c => RulesText.Name(c)[l]).ToList();
@@ -323,7 +349,8 @@ public static class FightCommands
             var state = enemy.Dead
                 ? Fight.OutOfFightName(enemy)[l]
                 : $"{enemy.HitPoints}/{enemy.MaxHitPoints} {l.Pick("PV", "HP")}, {l.Pick("CA", "AC")} {enemy.ArmorClass}, {enemy.Range.Name()[l]}"
-                  + string.Concat(enemy.Conditions.Active.Select(c => ", " + RulesText.Name(c)[l]));
+                  + string.Concat(enemy.Conditions.Active.Select(c => ", " + RulesText.Name(c)[l]))
+                  + (enemy.HideDc > 0 ? l.Pick($", caché (DD {enemy.HideDc} pour le trouver)", $", hidden (DC {enemy.HideDc} to find it)") : "");
             lines.Add($"  {i++}. {enemy.DisplayName[l]} — {state}");
         }
         lines.Add(l.Pick("Attaques :", "Attacks:"));
@@ -385,6 +412,10 @@ public static class FightCommands
           cacher [bonus] : action Furtivité (Discrétion DD 15), hors de vue : Ténèbres ou Abri supérieur sans adversaire au contact
           influence <adversaire> [intimidation|persuasion|tromperie|représentation|dressage] : action, l’adversaire se rend
           assommer [non] : vos attaques au corps à corps assomment au lieu de tuer (gratuit)
+          évasion : action, Athlétisme ou Acrobaties contre le DD d’évasion pour ne plus être Agrippé
+          intention [adversaire] [attaque] : action, une attaque tenue prête (Réaction) contre qui s’approche ou attaque
+          étude <adversaire> : action, test d’Intelligence pour se rappeler ce qu’on sait de la créature
+          observation : action, Sagesse (Perception) pour trouver les adversaires cachés
           fin (f) : fin du tour ; auto : jouer ce tour automatiquement
         """,
         """
@@ -423,6 +454,10 @@ public static class FightCommands
           hide [bonus]: Hide action (DC 15 Stealth), out of sight: Darkness or Three-Quarters Cover with no enemy in melee
           influence <enemy> [intimidation|persuasion|deception|performance|animal handling]: action, the enemy surrenders
           knock out [off]: your melee attacks knock out instead of killing (free)
+          escape: action, Athletics or Acrobatics against the escape DC to end the Grappled condition
+          ready [enemy] [attack]: action, an attack held ready (Reaction) against whoever comes close or attacks
+          study <enemy>: action, Intelligence check to recall what is known of the creature
+          search: action, Wisdom (Perception) to find hidden enemies
           end (f): end the turn; auto: play this turn automatically
         """);
 

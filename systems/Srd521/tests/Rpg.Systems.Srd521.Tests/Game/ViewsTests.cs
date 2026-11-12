@@ -112,7 +112,7 @@ public class ViewsTests
         Assert.DoesNotContain(goblin.Commands, c => c.Label.French == "Javeline (lancer)"); // put away
         Assert.DoesNotContain(goblin.Commands, c => c.Label.French == "Épée à deux mains"); // not in reach
         Assert.Contains(goblin.Commands, c => c.Command == "approach 1");
-        Assert.Equal(["Pointe", "Désengagement", "Esquive", "Second souffle (×2)", "Assommer", "Fuir", "Fin du tour", "Tour automatique"],
+        Assert.Equal(["Pointe", "Désengagement", "Esquive", "Second souffle (×2)", "Intention", "Assommer", "Fuir", "Fin du tour", "Tour automatique"],
             view.Commands[^1].Commands.Select(c => c.Label.French));
     }
 

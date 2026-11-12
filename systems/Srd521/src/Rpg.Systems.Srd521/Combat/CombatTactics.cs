@@ -26,17 +26,21 @@ public static class CombatTactics
             {
                 if (!monster.ActionUsed && fight.Party.Any(p => !p.IsDown && Fight.Hidden(p)))
                     fight.SearchForHidden(monster);
-                return;
+                break;
             }
             var preferred = standing[Math.Max(0, fight.Enemies.ToList().IndexOf(monster)) % standing.Count];
             var plan = BestPlan(fight, monster, standing, preferred);
             if (plan is null)
             {
                 MoveCloserOrDash(fight, monster, preferred);
-                return;
+                break;
             }
             Execute(fight, monster, plan);
         }
+        // Nimble Escape: once it has attacked, out of sight again (Bonus Action) — the party attacks it with Disadvantage,
+        // and its next attack has Advantage.
+        if (!fight.IsOver && fight.CanMonsterHide(monster))
+            fight.MonsterHide(monster);
     }
 
     /// <summary>
@@ -87,31 +91,37 @@ public static class CombatTactics
     }
 
     /// <summary>
-    /// The thrown consumable made for a creature type (Holy Water) with the best expected damage against one of
-    /// <paramref name="targets"/> of that type: its average damage times the chance that the Dexterity save fails.
-    /// Flasks hurting anyone (Acid, Alchemist's Fire, Oil) are kept for the player to decide.
+    /// The thrown flask with the best expected damage against one of <paramref name="targets"/>: Holy Water against the
+    /// creature types it is made for, Acid and Alchemist's Fire against anyone — its average damage (halved by a Resistance…)
+    /// times the chance that the Dexterity save fails, plus one turn of burning for Alchemist's Fire on a creature not
+    /// already alight. Oil, which only readies a fire, is kept for the player to decide.
     /// </summary>
     private static (string Item, Combatant Target, double Score)? BestFlask(Fight fight, IReadOnlyList<Combatant> targets)
     {
         (string, Combatant, double)? best = null;
         foreach (var (item, _) in fight.CarriedConsumables)
         {
-            if (item.Use is not Definitions.ThrownItemUse { CreatureTypes.Count: > 0, Damage: { } damage } use)
+            if (item.Use is not Definitions.ThrownItemUse { Damage: { } damage, DamageType: { } type } use)
                 continue;
             int dc = Characters.Consumables.ThrowDc(fight.Stats());
-            foreach (var target in targets.Where(t => use.CreatureTypes.Any(type => t.Monster?.IsOfType(type) == true)))
+            foreach (var target in targets.Where(t => use.CreatureTypes.Count == 0 || use.CreatureTypes.Any(type => t.Monster?.IsOfType(type) == true)))
             {
                 if (fight.CanThrowItem(item.Id, target.Id) is not null)
                     continue;
                 // d20 + save bonus < DC.
                 double fails = Math.Clamp((dc - 1 - target.Monster!.SavingThrow(Abilities.Ability.Dexterity)) / 20.0, 0.05, 0.95);
-                double score = fails * AttackOption.Average(Rpg.Core.Dice.DiceExpression.Parse(damage));
+                double factor = fight.DefenseFactor(target, type);
+                double hurt = AttackOption.Average(Rpg.Core.Dice.DiceExpression.Parse(damage)) + (use.Burning && !target.Burning ? BurningTurn : 0);
+                double score = fails * factor * hurt;
                 if (best is null || score > best.Value.Item3)
                     best = (item.Id, target, score);
             }
         }
         return best;
     }
+
+    /// <summary>Average Fire damage of one turn of burning (1d4).</summary>
+    private const double BurningTurn = 2.5;
 
     private static void AttackAsBestAsPossible(Fight fight, Combatant pc, CompanionTarget prefer)
     {
@@ -234,6 +244,12 @@ public static class CombatTactics
             }
             if (plan is null)
             {
+                // Held by a monster and nothing to hit from here: break free first.
+                if (fight.CanEscape() is null)
+                {
+                    fight.Escape();
+                    break;
+                }
                 var nearest = targets.First();
                 MoveCloserOrDash(fight, pc, nearest);
                 break;
