@@ -73,6 +73,8 @@ public sealed record GearDefinition : ItemDefinition
     public int Hands { get; init; }
     /// <summary>The light the item sheds once lit (held, or set down on the ground lit); null for gear giving none.</summary>
     public LightEmission? Light { get; init; }
+    /// <summary>Pieces of ammunition in one item ("Arrows (20)": 20), shot one by one (see <c>Characters.Ammunition</c>); 0 for other gear.</summary>
+    public int Pieces { get; init; }
     /// <summary>What using the item does (a consumable: potion, flask, kit…); null for gear without a rules effect.</summary>
     public ItemUse? Use { get; init; }
 }
@@ -127,6 +129,15 @@ public sealed record StabilizeItemUse : ItemUse;
 /// <summary>A light source: Bright Light within <paramref name="Bright"/> feet, Dim Light for <paramref name="Dim"/> feet more.</summary>
 public sealed record LightEmission(int Bright, int Dim)
 {
+    /// <summary>Game minutes it burns (a Torch: 60; a Lamp: 360 on its <see cref="Fuel"/>); null: it never runs out.</summary>
+    public int? Minutes { get; init; }
+
+    /// <summary>
+    /// Id of the item it burns as fuel (Oil: one flask per <see cref="Minutes"/>); null with <see cref="Minutes"/>: the source
+    /// itself is used up (a Torch, a Candle).
+    /// </summary>
+    public string? Fuel { get; init; }
+
     /// <summary>The farthest it lights, in feet (Bright then Dim).</summary>
     public int Reach => Bright + Dim;
 }

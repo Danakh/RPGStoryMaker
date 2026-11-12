@@ -62,4 +62,6 @@ public static class LightLevels
 
     /// <summary>The brighter of two lights.</summary>
     public static LightLevel Brighter(LightLevel a, LightLevel b) => a < b ? a : b;
+
+    public static LightLevel Darker(LightLevel a, LightLevel b) => a > b ? a : b;
 }

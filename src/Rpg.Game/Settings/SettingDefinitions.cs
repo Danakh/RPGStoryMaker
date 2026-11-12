@@ -41,6 +41,11 @@ public sealed record SettingLocation
     public LocalizedText? Secret { get; init; }
     /// <summary>The light there: <c>dim</c> (twilight, a dark night outdoors), <c>darkness</c> (cave, crypt…); bright by default.</summary>
     public World.LightLevel Light { get; init; }
+    /// <summary>
+    /// Id of the land there, among the rule system's terrains (forest, road, marsh…): what may be met on the way to it, and
+    /// whether it lies under the sky (lit by the hour of the day). Missing: the land of the place containing it, indoors.
+    /// </summary>
+    public string? Terrain { get; init; }
     /// <summary>Notable items lying there, visible or hidden.</summary>
     public IReadOnlyList<SettingItem> Items { get; init; } = [];
 }
@@ -82,7 +87,8 @@ public sealed record SettingItem(string Id, LocalizedText Name, LocalizedText? S
 
 /// <param name="To">Id of the other place.</param>
 /// <param name="Travel">Narrative travel time and means ("half a day on foot", "two days by boat").</param>
-public sealed record SettingLink(string To, LocalizedText Travel);
+/// <param name="Terrain">Id of the land crossed on the way (a terrain of the rule system); missing: the land of the place reached.</param>
+public sealed record SettingLink(string To, LocalizedText Travel, string? Terrain = null);
 
 public sealed record SettingFaction
 {
@@ -297,9 +303,13 @@ public sealed class ResolvedSetting
         var errors = new List<string>();
         var owner = Campaign?.Id ?? World.Id;
         var places = Locations.Select(l => l.Id).ToHashSet();
+        var terrains = rules?.Terrains.Select(t => t.Id).ToHashSet();
         foreach (var location in Locations)
         {
             var where = $"{owner}/{location.Id}";
+            foreach (var terrain in location.Links.Select(k => k.Terrain).Prepend(location.Terrain).OfType<string>().Distinct())
+                if (terrains is not null && !terrains.Contains(terrain))
+                    errors.Add($"{where}: unknown terrain \"{terrain}\" (known: {(terrains.Count == 0 ? "none" : string.Join(", ", terrains.Order()))}).");
             if (location.Parent is { } parent)
             {
                 if (!places.Contains(parent))

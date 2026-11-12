@@ -12,8 +12,8 @@ public sealed record InventoryEntry(string ItemId, int Quantity = 1, bool Equipp
 /// </summary>
 public sealed record StoryItem(string Name, int Quantity = 1, bool Equipped = false);
 
-/// <summary>What ends a condition inflicted outside fights at the latest.</summary>
-public enum ConditionEnd
+/// <summary>What ends a timed effect at the latest, besides its minutes running out.</summary>
+public enum EffectEnd
 {
     /// <summary>The next Short Rest (a one-hour poison) — or Long Rest.</summary>
     Short,
@@ -21,12 +21,40 @@ public enum ConditionEnd
     Long,
     /// <summary>Only a cure (the GM's end_condition, Lesser Restoration…): a disease, a curse.</summary>
     Cure,
+    /// <summary>The next dawn.</summary>
+    Dawn,
+    /// <summary>Nothing but its time, or what ends its subject otherwise (a spell ended by a fight or a rest, a torch put out).</summary>
+    Timer,
 }
 
-/// <summary>A condition inflicted outside fights and what ends it at the latest.</summary>
-/// <param name="Minutes">Game time left before it wears off (<see cref="Game.Srd521PlayerCharacter.TimePasses"/>: a one-hour poison ends
-/// after an hour even without a rest); null: only the rest or cure ends it (older saves).</param>
-public sealed record LastingCondition(Condition Condition, ConditionEnd EndsWith, int? Minutes = null);
+/// <summary>
+/// One entry of the character's single clock of effects (<see cref="CharacterSheet.Effects"/>): what it is about
+/// (<paramref name="Id"/>: "spell:&lt;id&gt;" for an active spell, "item:&lt;effect&gt;" for a consumable's effect,
+/// "condition:&lt;Condition&gt;" for a condition inflicted outside fights or outlasting one, "light:&lt;item&gt;" for a burning
+/// light source), the game time left and what ends it otherwise.
+/// </summary>
+/// <param name="Minutes">Game time left (<see cref="Game.Srd521PlayerCharacter.TimePasses"/>); null: no time limit.</param>
+/// <param name="Started">Started since time last passed: the end of a scene counts half its time for it (maybe started at its very end).</param>
+/// <param name="Source">What caused it, for the texts (a monster, a trap); null when the id says it all.</param>
+public sealed record TimedEffect(string Id, EffectEnd EndsWith = EffectEnd.Timer, int? Minutes = null, bool Started = false, string? Source = null)
+{
+    public const string SpellPrefix = "spell:", ItemPrefix = "item:", ConditionPrefix = "condition:", LightPrefix = "light:";
+
+    public static string OfSpell(string spellId) => SpellPrefix + spellId;
+    public static string OfItem(string effect) => ItemPrefix + effect;
+    public static string Of(Condition condition) => ConditionPrefix + condition;
+    public static string OfLight(string itemId) => LightPrefix + itemId;
+
+    /// <summary>The part of the id after <paramref name="prefix"/>, or null when the effect is of another kind.</summary>
+    public string? Subject(string prefix) => Id.StartsWith(prefix, StringComparison.Ordinal) ? Id[prefix.Length..] : null;
+
+    /// <summary>The condition of a "condition:" effect.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public Condition? Condition => Subject(ConditionPrefix) is { } name && Enum.TryParse<Condition>(name, out var condition) ? condition : null;
+}
+
+/// <summary>Older form of a lasting condition (sheets before <see cref="CharacterSheet.CurrentVersion"/> 2), read by <see cref="CharacterSheet.Upgraded"/>.</summary>
+public sealed record LegacyLastingCondition(Condition Condition, EffectEnd EndsWith, int? Minutes = null);
 
 /// <summary>
 /// Persisted state of a player character: identity, the player's decisions and mutable state (HP, inventory, conditions).
@@ -57,8 +85,29 @@ public sealed record CharacterSheet
     /// <summary>Carried items; <see cref="InventoryEntry.Equipped"/> = worn or in hand (see <see cref="Equipment"/>).</summary>
     public IReadOnlyList<InventoryEntry> Inventory { get; init; } = [];
 
-    /// <summary>0 for sheets written before the weapons in hand were tracked (see <see cref="Equipment.Upgrade"/>).</summary>
-    public int EquipmentVersion { get; init; }
+    /// <summary>
+    /// Version of the sheet's shape and rules (<see cref="CurrentVersion"/>): 0 = written before the weapons in hand were
+    /// tracked, 1 = before the single clock of effects. Older sheets are brought up to date on load (<see cref="Equipment.Upgrade"/>).
+    /// </summary>
+    public int SheetVersion { get; init; }
+
+    /// <summary>2: one clock of effects (<see cref="Effects"/>) instead of effectMinutes + lastingConditions.</summary>
+    public const int CurrentVersion = 2;
+
+    /// <summary>Former name of <see cref="SheetVersion"/>, only read.</summary>
+    [System.Text.Json.Serialization.JsonPropertyName("equipmentVersion")]
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? LegacyEquipmentVersion { get; init; }
+
+    /// <summary>Timers of sheets before version 2 (spell id or "item:&lt;effect&gt;" → minutes), only read.</summary>
+    [System.Text.Json.Serialization.JsonPropertyName("effectMinutes")]
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyDictionary<string, int>? LegacyEffectMinutes { get; init; }
+
+    /// <summary>Lasting conditions of sheets before version 2, only read.</summary>
+    [System.Text.Json.Serialization.JsonPropertyName("lastingConditions")]
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<LegacyLastingCondition>? LegacyLastingConditions { get; init; }
     public IReadOnlyList<StoryItem> StoryItems { get; init; } = [];
 
     /// <summary>
@@ -83,6 +132,12 @@ public sealed record CharacterSheet
     /// </summary>
     public bool HeroicInspiration { get; init; }
 
+    /// <summary>
+    /// The player keeps their Heroic Inspiration for later: the engine does not spend it on the next failed roll (default:
+    /// it does). A preference of the player, set from the sheet (command "inspiration"), in or out of fights.
+    /// </summary>
+    public bool KeepInspiration { get; init; }
+
     /// <summary>Memorize Spell: a Short Rest was just finished, a prepared spell can be replaced (until done, skipped or a Long Rest).</summary>
     public bool MemorizeSpellReady { get; init; }
 
@@ -99,20 +154,61 @@ public sealed record CharacterSheet
     public IReadOnlyDictionary<string, int> ActiveSpellSlots { get; init; } = new Dictionary<string, int>();
 
     /// <summary>
-    /// Game time left, in minutes, of the timed effects: active spells by id (Mage Armor: 8 hours), consumables' effects by
-    /// "item:&lt;effect&gt;" (Antitoxin: 1 hour). Counted down as time passes (<see cref="Game.Srd521PlayerCharacter.TimePasses"/>);
-    /// an effect missing here lasts until what ends it otherwise (a rest, the end of a fight).
+    /// The character's single clock: every effect with a time limit or an end other than its subject's (active spells with a
+    /// duration, consumables' effects, conditions inflicted outside fights or outlasting one, burning light sources). Counted
+    /// down as time passes (<see cref="Game.Srd521PlayerCharacter.TimePasses"/>) and ended by rests (<see cref="Rests"/>).
+    /// What an entry is about lives in <see cref="ActiveSpells"/> / <see cref="ItemEffects"/> / <see cref="ActiveConditions"/>:
+    /// an entry whose subject is gone is forgotten (<see cref="WithoutStaleEffects"/>).
     /// </summary>
-    public IReadOnlyDictionary<string, int> EffectMinutes { get; init; } = new Dictionary<string, int>();
+    public IReadOnlyList<TimedEffect> Effects { get; init; } = [];
 
-    /// <summary>
-    /// Keys of <see cref="EffectMinutes"/> (and "condition:&lt;condition&gt;" for <see cref="LastingConditions"/>) started since
-    /// time last passed: the end of a scene counts half its time for them (cast during the scene, maybe at its very end).
-    /// </summary>
-    public IReadOnlyList<string> StartedEffects { get; init; } = [];
+    public TimedEffect? Effect(string id) => Effects.FirstOrDefault(e => e.Id == id);
 
-    /// <summary>The effect of <paramref name="key"/> starts now (<see cref="StartedEffects"/>).</summary>
-    public CharacterSheet Started(string key) => StartedEffects.Contains(key) ? this : this with { StartedEffects = [.. StartedEffects, key] };
+    /// <summary>Game time left of the effect <paramref name="id"/>; null when it has none.</summary>
+    public int? MinutesLeft(string id) => Effect(id)?.Minutes;
+
+    /// <summary>The effect starts now (again: its time starts over).</summary>
+    public CharacterSheet WithEffect(TimedEffect effect) =>
+        this with { Effects = [.. Effects.Where(e => e.Id != effect.Id), effect with { Started = true }] };
+
+    public CharacterSheet WithoutEffect(string id) => Effects.Any(e => e.Id == id) ? this with { Effects = Effects.Where(e => e.Id != id).ToList() } : this;
+
+    /// <summary>True when <paramref name="condition"/> was inflicted outside fights or outlasts them (it has its entry in <see cref="Effects"/>).</summary>
+    public bool Lasting(Condition condition) => Effects.Any(e => e.Id == TimedEffect.Of(condition));
+
+    /// <summary>The condition, kept on the clock until <paramref name="end"/> or for <paramref name="minutes"/>.</summary>
+    public CharacterSheet WithLastingCondition(Condition condition, EffectEnd end, int? minutes = null, string? source = null) =>
+        (this with { ActiveConditions = ActiveConditions.Contains(condition) ? ActiveConditions : [.. ActiveConditions, condition] })
+            .WithEffect(new TimedEffect(TimedEffect.Of(condition), end, minutes, Source: source));
+
+    /// <summary>Ends a condition and its entry on the clock.</summary>
+    public CharacterSheet WithoutCondition(Condition condition) =>
+        (this with { ActiveConditions = ActiveConditions.Where(c => c != condition).ToList() }).WithoutEffect(TimedEffect.Of(condition));
+
+    /// <summary>Forgets the entries whose subject ended otherwise (a spell ended by a fight, a condition cured, a light source no longer carried or set down).</summary>
+    public CharacterSheet WithoutStaleEffects()
+    {
+        var kept = Effects.Where(e =>
+            e.Subject(TimedEffect.SpellPrefix) is { } spell ? ActiveSpells.Contains(spell)
+            : e.Subject(TimedEffect.ItemPrefix) is { } item ? ItemEffects.Contains(item)
+            : e.Condition is { } condition ? ActiveConditions.Contains(condition)
+            : e.Subject(TimedEffect.LightPrefix) is not { } light || Inventory.Concat(Ground).Any(i => i.ItemId == light)).ToList();
+        return kept.Count == Effects.Count ? this : this with { Effects = kept };
+    }
+
+    /// <summary>A sheet of an older <see cref="SheetVersion"/> with its timers and lasting conditions moved to <see cref="Effects"/>.</summary>
+    public CharacterSheet Upgraded()
+    {
+        var sheet = LegacyEquipmentVersion is { } version ? this with { SheetVersion = Math.Max(SheetVersion, version), LegacyEquipmentVersion = null } : this;
+        if (sheet.LegacyEffectMinutes is null && sheet.LegacyLastingConditions is null)
+            return sheet;
+        var effects = sheet.Effects.ToList();
+        foreach (var (key, minutes) in sheet.LegacyEffectMinutes ?? new Dictionary<string, int>())
+            effects.Add(new TimedEffect(key.StartsWith(TimedEffect.ItemPrefix, StringComparison.Ordinal) ? key : TimedEffect.OfSpell(key), EffectEnd.Timer, minutes));
+        foreach (var condition in sheet.LegacyLastingConditions ?? [])
+            effects.Add(new TimedEffect(TimedEffect.Of(condition.Condition), condition.EndsWith, condition.Minutes));
+        return (sheet with { Effects = effects.DistinctBy(e => e.Id).ToList(), LegacyEffectMinutes = null, LegacyLastingConditions = null }).WithoutStaleEffects();
+    }
 
     /// <summary>
     /// Lasting effects of consumables used by the character, by item id: "antitoxin" (1 hour: ended by a rest),
@@ -123,13 +219,15 @@ public sealed record CharacterSheet
     /// <summary>Uses already spent of the carried item with several uses (a Healer's Kit: 3 of 10), by item id.</summary>
     public IReadOnlyDictionary<string, int> ItemUsesSpent { get; init; } = new Dictionary<string, int>();
 
+    /// <summary>
+    /// What the character shot or threw during the fight going on, by item id (pieces of ammunition, weapons thrown): half the
+    /// ammunition and every thrown weapon are recovered when the fight ends with the party holding the field
+    /// (<see cref="Ammunition.Recover"/>).
+    /// </summary>
+    public IReadOnlyDictionary<string, int> SpentInFight { get; init; } = new Dictionary<string, int>();
+
     public IReadOnlyList<Condition> ActiveConditions { get; init; } = [];
 
-    /// <summary>
-    /// Conditions inflicted outside fights (a trap's poison, a net…) with the rest that ends them at the latest; they are also
-    /// in <see cref="ActiveConditions"/>. The GM may end them earlier (end_condition).
-    /// </summary>
-    public IReadOnlyList<LastingCondition> LastingConditions { get; init; } = [];
     public int ExhaustionLevel { get; init; }
 
     /// <summary>Exhaustion levels gained from suffocating (part of <see cref="ExhaustionLevel"/>): all removed when the character can breathe again.</summary>

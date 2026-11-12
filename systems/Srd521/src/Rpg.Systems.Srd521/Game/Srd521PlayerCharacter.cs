@@ -78,6 +78,8 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             "poser" or "lacher" or "drop" when item.Length > 0 => Equipment.Drop(Sheet, catalog, item),
             "ramasser" or "pickup" when item.Length > 0 => Equipment.PickUp(Sheet, catalog, item, inHand: true),
             "eteindre" or "putout" when item.Length > 0 => PutOut(item),
+            "aptitude" or "ability" when item.Length > 0 => AbilityFromSheet(item, random),
+            "inspiration" => Inspiration.Prefer(Sheet, Inspiration.ParseKeep(item.Split(' ', StringSplitOptions.RemoveEmptyEntries))),
             "utiliser" or "utilise" or "use" or "boire" or "bois" or "drink" or "manger" or "mange" or "eat" or "enduire" or "coat" when item.Length > 0 =>
                 UseFromSheet(item, random),
             _ => throw new LocalizedException(LocalizedText.Create(l => l.Pick(
@@ -85,8 +87,9 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                 $"Unknown command: \"{command}\" (equip <item>, unequip <item>, drop <item>, pickup <item>, putout <item>, use <item>)."))),
         };
         Sheet = result.Sheet;
+        var note = TendLights(result.Note);
         Perceive(_surroundings); // what was set down lies here
-        return result.Note;
+        return note;
     }
 
     /// <summary>
@@ -144,8 +147,10 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                 sb.AppendLine(l.Pick("Outils maîtrisés : ", "Tool proficiencies: ") + string.Join(", ", stats.ToolProficiencies.Order(StringComparer.Ordinal).Select(id =>
                     catalog.Items.TryGetValue(id, out var tool) ? tool.Name[l] : id)));
             if (Sheet.HeroicInspiration)
-                sb.AppendLine(l.Pick("Inspiration héroïque : oui (relance automatique du prochain test ou jet de sauvegarde raté).",
-                    "Heroic Inspiration: yes (automatic reroll of the next failed check or saving throw)."));
+                sb.AppendLine(Sheet.KeepInspiration
+                    ? l.Pick("Inspiration héroïque : oui (le joueur la garde pour plus tard : pas de relance automatique).", "Heroic Inspiration: yes (the player keeps it for later: no automatic reroll).")
+                    : l.Pick("Inspiration héroïque : oui (relance automatique du prochain test ou jet de sauvegarde raté).",
+                        "Heroic Inspiration: yes (automatic reroll of the next failed check or saving throw)."));
 
             var conditions = Sheet.ActiveConditions.Select(c => RulesText.Name(c)[l]).ToList();
             if (Sheet.ExhaustionLevel > 0)
@@ -171,6 +176,8 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                 sb.AppendLine(SpellsLine(stats, l));
             sb.AppendLine(l.Pick("Dés de vie : ", "Hit Point Dice: ") + $"{stats.RemainingHitDice}/{stats.MaxHitDice} (d{stats.HitDie})"
                 + string.Concat(stats.LimitedUses.Select(f => $", {f.Name[l]} {stats.RemainingUses(f)}/{f.Maximum}")) + ".");
+            if (!InFight && FieldAbilitiesLine(stats, l) is { } usable)
+                sb.AppendLine(usable);
             sb.Append(l.Pick("Traits et aptitudes : ", "Traits and features: ") + string.Join(", ", stats.Features.Select(f => f.Name[l]).Distinct()));
             if (CompanionSheets(l) is { } companions)
                 sb.AppendLine().Append(companions);
@@ -213,6 +220,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             gauges.Add(new(T("Points de vie temporaires", "Temporary Hit Points"), Sheet.TemporaryHitPoints, Sheet.TemporaryHitPoints));
         gauges.Add(new(LocalizedText.Create(l => l.Pick($"Dés de vie (d{stats.HitDie})", $"Hit Point Dice (d{stats.HitDie})")), stats.RemainingHitDice, stats.MaxHitDice));
         gauges.AddRange(stats.LimitedUses.Select(f => new Gauge(f.Name, stats.RemainingUses(f), f.Maximum)));
+        var abilityCommands = stats.LimitedUses.SelectMany(f => AbilityCommands(stats, f)).ToList();
 
         var statTiles = new List<SheetEntry>
         {
@@ -272,13 +280,20 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         if (Sheet.ExhaustionLevel > 0)
             conditions.Add(new SheetEntry(RulesText.Exhaustion, Text(Sheet.ExhaustionLevel.ToString())));
         conditions.AddRange(Sheet.ItemEffects.Select(effect => new SheetEntry(ItemEffectName(effect),
-            Sheet.EffectMinutes.TryGetValue(Consumables.TimerKey(effect), out int itemLeft) ? GameTime.Duration(itemLeft) : LocalizedText.Empty)));
-        conditions.AddRange(Sheet.ActiveSpells.Where(Sheet.EffectMinutes.ContainsKey).Select(id => new SheetEntry(
-            catalog.Spells.TryGetValue(id, out var spell) ? spell.Name : LocalizedText.Invariant(id), GameTime.Duration(Sheet.EffectMinutes[id]),
+            Sheet.MinutesLeft(TimedEffect.OfItem(effect)) is { } itemLeft ? GameTime.Duration(itemLeft) : LocalizedText.Empty)));
+        conditions.AddRange(Sheet.ActiveSpells.Where(id => Sheet.MinutesLeft(TimedEffect.OfSpell(id)) is not null).Select(id => new SheetEntry(
+            catalog.Spells.TryGetValue(id, out var spell) ? spell.Name : LocalizedText.Invariant(id), GameTime.Duration(Sheet.MinutesLeft(TimedEffect.OfSpell(id))!.Value),
             T("Temps restant", "Time left"))));
         if (Sheet.HeroicInspiration)
-            conditions.Insert(0, new SheetEntry(T("Inspiration héroïque", "Heroic Inspiration"), LocalizedText.Empty,
-                T("Relance le prochain test ou jet de sauvegarde raté", "Rerolls the next failed check or saving throw")));
+            conditions.Insert(0, new SheetEntry(T("Inspiration héroïque", "Heroic Inspiration"),
+                Sheet.KeepInspiration ? T("gardée", "kept") : T("automatique", "automatic"),
+                Sheet.KeepInspiration ? T("Gardée pour plus tard : aucun jet raté n’est relancé", "Kept for later: no failed roll is rerolled")
+                    : T("Relance le prochain test ou jet de sauvegarde raté", "Rerolls the next failed check or saving throw"))
+            {
+                Commands = [Sheet.KeepInspiration
+                    ? new SheetCommand(new("Dépenser au prochain échec", "Spend on the next failure"), "inspiration auto", new("Le prochain test ou jet de sauvegarde raté est relancé", "The next failed check or saving throw is rerolled"))
+                    : new SheetCommand(new("Garder", "Keep"), "inspiration keep", new("Ne pas la dépenser tant que vous ne le décidez pas", "Do not spend it until you decide to"))],
+            });
         if (conditions.Count > 0)
             sections.Add(new(T("États", "Conditions"), conditions));
         sections.Add(new(T("Caractéristiques", "Abilities"), abilities));
@@ -293,6 +308,13 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                 .Concat(stats.Spellbook.Where(b => stats.Spells.All(s => s.Spell != b))
                     .Select(b => new SheetEntry(b.Name, T("grimoire, non préparé", "spellbook, not prepared"), SpellText.Summary(b))))
                 .ToList()));
+        if (abilityCommands.Count > 0)
+            sections.Add(new(T("Aptitudes à utiliser", "Abilities to use"), FieldAbilities(stats)
+                .Select(a => new SheetEntry(a.Name, LocalizedText.Create(l => a.Feature(stats) is { } f ? $"{stats.RemainingUses(f)}/{f.Maximum}" : ""), a.Summary)
+                {
+                    Commands = [.. abilityCommands.Where(c => c.Command.StartsWith($"ability {a.Id}", StringComparison.Ordinal))],
+                })
+                .Where(e => e.Commands.Count > 0).ToList()));
         sections.Add(new(T("Équipement", "Equipment"), equipment));
         sections.Add(new(T("Traits et aptitudes", "Traits and features"),
             stats.Features.DistinctBy(f => f.Name.English).Select(f => new SheetEntry(f.Name, f.Source, f.Description)).ToList()));
@@ -356,8 +378,10 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
     {
         var item = catalog.Items.GetValueOrDefault(entry.ItemId);
         var name = item?.Name[l] ?? entry.ItemId;
+        if (item is GearDefinition { Pieces: > 0 } ammunition)
+            return Quantity(name, entry.Quantity) + l.Pick($" ({Ammunition.Left(Sheet, ammunition)} restantes)", $" ({Ammunition.Left(Sheet, ammunition)} left)");
         return Quantity(name, entry.Quantity) + (entry.Equipped
-            ? Vision.IsLightSource(item) ? l.Pick(" (en main, allumée)", " (in hand, lit)")
+            ? Vision.IsLightSource(item) ? l.Pick(" (en main, allumée", " (in hand, lit") + BurnTime(item, l) + ")"
             : item is WeaponDefinition || Equipment.IsHeldGear(item) ? l.Pick(" (en main)", " (in hand)") : l.Pick(" (équipé)", " (equipped)")
             : "");
     }
@@ -477,6 +501,9 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             case UseItem:
                 return ValidateUseItem(action, out _);
 
+            case UseAbility:
+                return ValidateUseAbility(action, out _, out _);
+
             case Hazard:
                 return ValidateHazard(action, out _);
 
@@ -589,6 +616,9 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
 
             case UseItem:
                 return ApplyUseItem(action);
+
+            case UseAbility:
+                return ApplyUseAbility(action);
 
             case Hazard:
                 return ApplyHazard(action);
@@ -918,11 +948,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         if (self && spell.Effect is SpellSpecialEffect { Id: "lesser-restoration" }
             && Spellcasting.RestorableConditions.FirstOrDefault(Sheet.ActiveConditions.Contains) is var condition && Sheet.ActiveConditions.Contains(condition))
         {
-            Sheet = Sheet with
-            {
-                ActiveConditions = Sheet.ActiveConditions.Where(c => c != condition).ToList(),
-                LastingConditions = Sheet.LastingConditions.Where(c => c.Condition != condition).ToList(),
-            };
+            Sheet = Sheet.WithoutCondition(condition);
             restored = LocalizedText.Create(l => l.Pick($" Fin de l’état {RulesText.Name(condition)[l]}.", $" The {RulesText.Name(condition)[l]} condition ends."));
         }
         var effect = spell.Effect is SpellSpecialEffect special ? special.Id switch
@@ -1010,7 +1036,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
 
     public GmRollResolution Roll(GmAction action, IRandomSource random)
     {
-        if (action.Type is not (RequestCheck or RequestSave or Rest or CastSpell or UseItem or Hazard or Heal) || Validate(action) is not null)
+        if (action.Type is not (RequestCheck or RequestSave or Rest or CastSpell or UseItem or UseAbility or Hazard or Heal) || Validate(action) is not null)
             throw new ArgumentException($"Not a valid roll request: {action.Arguments.GetRawText()}.", nameof(action));
 
         if (action.Type == CastSpell)
@@ -1018,6 +1044,9 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
 
         if (action.Type == UseItem)
             return UseItemWithRoll(action, random);
+
+        if (action.Type == UseAbility)
+            return UseAbilityWithRoll(action, random);
 
         if (action.Type == Hazard)
             return RollHazard(action, random);
@@ -1164,7 +1193,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
     /// </summary>
     private LocalizedText? Inspire(ref D20TestResult result, IRandomSource random)
     {
-        if (result.Success != false || result.AutoFailed || !Sheet.HeroicInspiration)
+        if (result.Success != false || result.AutoFailed || !Sheet.HeroicInspiration || Sheet.KeepInspiration)
             return null;
         Sheet = Sheet with { HeroicInspiration = false };
         var first = D20TestText.Describe(result, LocalizedText.Empty);

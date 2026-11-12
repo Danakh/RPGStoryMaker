@@ -88,6 +88,14 @@ public static class WorldActions
         action.GetText(PaceParameter) is not { } pace ? paces[0]
             : paces.FirstOrDefault(p => WorldState.SameName(p.Name.French, pace) || WorldState.SameName(p.Name.English, pace) || WorldState.SameName(p.Id, pace));
 
+    /// <summary>The same travel action toward another place (a journey stopped on the way).</summary>
+    public static GmAction TravelTo(GmAction action, string place)
+    {
+        var arguments = System.Text.Json.Nodes.JsonNode.Parse(action.Arguments.GetRawText())!.AsObject();
+        arguments["to"] = place;
+        return new GmAction(action.Type, System.Text.Json.JsonSerializer.SerializeToElement(arguments));
+    }
+
     /// <summary>The duration an end_scene or end_chapter gives, in minutes (<see cref="GameTime.Parse"/>); null when it gives none.</summary>
     public static int? DurationOf(GmAction? action) => action is null ? null : GameTime.Parse(action.GetText(DurationParameter));
 

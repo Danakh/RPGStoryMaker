@@ -34,7 +34,7 @@ public class TimeTests
         var ended = elora.TimePasses(60);
         Assert.Equal("Fin de : Armure du mage.", ended.French);
         Assert.DoesNotContain("mage-armor", elora.Sheet.ActiveSpells);
-        Assert.Empty(elora.Sheet.EffectMinutes);
+        Assert.Empty(elora.Sheet.Effects);
     }
 
     [Fact]
@@ -44,8 +44,8 @@ public class TimeTests
         mira.Apply(Cast("Bouclier de la foi"));
         // Cast during the scene: of its last 15 minutes, 7 count.
         Assert.Equal("", mira.TimePasses(15, uncertain: true).French);
-        Assert.Equal(3, mira.Sheet.EffectMinutes["shield-of-faith"]);
-        Assert.Empty(mira.Sheet.StartedEffects);
+        Assert.Equal(3, mira.Sheet.MinutesLeft(TimedEffect.OfSpell("shield-of-faith")));
+        Assert.DoesNotContain(mira.Sheet.Effects, e => e.Started);
         // Afterwards it is counted in full.
         Assert.Equal("Fin de : Bouclier de la foi.", mira.TimePasses(5, uncertain: true).French);
     }
@@ -70,13 +70,13 @@ public class TimeTests
         });
         Assert.IsType<GmActionApplied>(mira.Apply(needle));
         Assert.Contains(Condition.Poisoned, mira.Sheet.ActiveConditions);
-        Assert.Equal(60, Assert.Single(mira.Sheet.LastingConditions).Minutes);
+        Assert.Equal(60, Assert.Single(mira.Sheet.Effects).Minutes);
 
         mira.TimePasses(30, uncertain: true);
-        Assert.Equal(45, Assert.Single(mira.Sheet.LastingConditions).Minutes);
+        Assert.Equal(45, Assert.Single(mira.Sheet.Effects).Minutes);
         Assert.Equal("Fin de : Empoisonné.", mira.TimePasses(45).French);
         Assert.DoesNotContain(Condition.Poisoned, mira.Sheet.ActiveConditions);
-        Assert.Empty(mira.Sheet.LastingConditions);
+        Assert.Empty(mira.Sheet.Effects);
     }
 
     [Fact]
@@ -134,5 +134,68 @@ public class TimeTests
         Assert.Contains("Nuit 2 en chemin : ", text);
         Assert.DoesNotContain("Nuit 3", text);
         Assert.Equal(CharacterEvaluator.Evaluate(mira.Sheet, Catalog).Stats!.MaxHitPoints, mira.Sheet.CurrentHitPoints);
+    }
+
+    [Fact]
+    public void ATorch_BurnsForAnHour_ThenIsGone()
+    {
+        var sheet = SpellActionTests.Mira();
+        var mira = Character(sheet with { Inventory = [.. sheet.Inventory, new InventoryEntry("torch", 2)] });
+        mira.Command("équiper torche");
+        Assert.Equal("", mira.TimePasses(59).French);
+        Assert.Equal(1, mira.Sheet.MinutesLeft(TimedEffect.OfLight("torch")));
+        // Put out, it keeps what is left of it.
+        mira.Command("éteindre torche");
+        Assert.Equal("", mira.TimePasses(30).French);
+        mira.Command("équiper torche");
+        Assert.Contains("Torche de Mira : entièrement consumée, elle s’éteint.", mira.TimePasses(1).French);
+        Assert.Equal(1, mira.Sheet.Inventory.Where(e => e.ItemId == "torch").Sum(e => e.Quantity));
+        Assert.DoesNotContain(mira.Sheet.Inventory, e => e.ItemId == "torch" && e.Equipped);
+        Assert.Empty(Vision.Lights(mira.Sheet, Catalog));
+        // The next torch burns for its own hour.
+        mira.Command("équiper torche");
+        Assert.Equal(60, mira.Sheet.MinutesLeft(TimedEffect.OfLight("torch")));
+    }
+
+    [Fact]
+    public void ALamp_BurnsSixHoursOnAFlaskOfOil_ThenIsRefilledOrGoesOut()
+    {
+        var sheet = SpellActionTests.Mira();
+        var mira = Character(sheet with { Inventory = [.. sheet.Inventory.Where(e => e.ItemId is not ("lamp" or "oil")), new InventoryEntry("lamp"), new InventoryEntry("oil")] });
+        mira.Command("équiper lampe");
+        var refilled = mira.TimePasses(6 * 60).French;
+        Assert.Contains("Mira remplit Lampe (Huile : 0 restante(s)).", refilled);
+        Assert.Single(Vision.Lights(mira.Sheet, Catalog));
+        var empty = mira.TimePasses(6 * 60).French;
+        Assert.Contains("Lampe de Mira est vide et s’éteint", empty);
+        Assert.Empty(Vision.Lights(mira.Sheet, Catalog));
+        // Lit again without oil, it goes out at once.
+        Assert.Contains("est vide", mira.Command("équiper lampe").French);
+        Assert.DoesNotContain(mira.Sheet.Inventory, e => e.ItemId == "lamp" && e.Equipped);
+    }
+
+    [Fact]
+    public void AnOlderSheet_MovesItsTimersAndLastingConditionsToTheClock()
+    {
+        var current = SpellActionTests.Mira() with { ActiveSpells = ["mage-armor"], ItemEffects = [Consumables.AntitoxinEffect], ActiveConditions = [Condition.Poisoned] };
+        var json = System.Text.Json.Nodes.JsonNode.Parse(System.Text.Json.JsonSerializer.Serialize(current, CharacterSheetJson.Options))!.AsObject();
+        json.Remove("sheetVersion");
+        json.Remove("effects");
+        json["equipmentVersion"] = 1;
+        json["effectMinutes"] = new System.Text.Json.Nodes.JsonObject { ["mage-armor"] = 400, ["item:antitoxin"] = 20, ["bless"] = 1 };
+        json["startedEffects"] = new System.Text.Json.Nodes.JsonArray("mage-armor");
+        json["lastingConditions"] = new System.Text.Json.Nodes.JsonArray(new System.Text.Json.Nodes.JsonObject { ["condition"] = "poisoned", ["endsWith"] = "cure" });
+
+        var old = System.Text.Json.JsonSerializer.Deserialize<CharacterSheet>(json.ToJsonString(), CharacterSheetJson.Options)!;
+        var sheet = Character(old).Sheet;
+        Assert.Equal(CharacterSheet.CurrentVersion, sheet.SheetVersion);
+        Assert.Equal(400, sheet.MinutesLeft(TimedEffect.OfSpell("mage-armor")));
+        Assert.Equal(20, sheet.MinutesLeft(TimedEffect.OfItem(Consumables.AntitoxinEffect)));
+        Assert.Equal(EffectEnd.Cure, sheet.Effect(TimedEffect.Of(Condition.Poisoned))!.EndsWith);
+        Assert.Equal(3, sheet.Effects.Count);
+        var saved = System.Text.Json.JsonSerializer.Serialize(sheet, CharacterSheetJson.Options);
+        Assert.DoesNotContain("effectMinutes", saved);
+        Assert.DoesNotContain("equipmentVersion", saved);
+        Assert.DoesNotContain("lastingConditions", saved);
     }
 }

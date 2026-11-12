@@ -69,7 +69,7 @@ public class HazardTests
 
         var rested = Rests.ShortRest(CharacterEvaluator.Evaluate(mira.Sheet, Catalog).Stats!, new ScriptedRandomSource([5]));
         Assert.DoesNotContain(Condition.Poisoned, rested.Sheet.ActiveConditions);
-        Assert.Empty(rested.Sheet.LastingConditions);
+        Assert.Empty(rested.Sheet.Effects);
         Assert.Contains("Fin de l’état : Empoisonné.", rested.Text.French);
 
         // The GM may end it sooner; a condition the character does not have is refused.
@@ -256,7 +256,7 @@ public class HazardTests
         var sheet = FightTests.Thorin() with
         {
             ActiveConditions = [Condition.Frightened, Condition.Grappled, Condition.Poisoned],
-            LastingConditions = [new LastingCondition(Condition.Poisoned, ConditionEnd.Short)],
+            Effects = [new TimedEffect(TimedEffect.Of(Condition.Poisoned), EffectEnd.Short)],
         };
         var thorin = Character(sheet);
         var start = GmAction.Create(Srd521GameRules.StartCombat, new { monster = "Rat géant", count = 1, distance = "au contact", surprise = "aucune" });
@@ -267,7 +267,7 @@ public class HazardTests
         Assert.True(encounter.IsOver);
         Assert.False(thorin.IsDead);
         Assert.Equal([Condition.Poisoned], thorin.Sheet.ActiveConditions);
-        Assert.Equal([new LastingCondition(Condition.Poisoned, ConditionEnd.Short)], thorin.Sheet.LastingConditions);
+        Assert.Equal(EffectEnd.Short, Assert.Single(thorin.Sheet.Effects, e => e.Condition == Condition.Poisoned).EndsWith);
         var report = encounter.Report.French;
         Assert.Contains("Empoisonné", report);
         Assert.DoesNotContain("Effrayé", report);
@@ -280,13 +280,13 @@ public class HazardTests
         var mira = Mira();
         var resolution = mira.Roll(Hazard(type: "poison", save: "Constitution", dc: 30, condition: "Empoisonné", until: "guérison", reason: "fièvre des marais"), new ScriptedRandomSource([2]));
         Assert.Contains("Mira subit l’état Empoisonné (jusqu’à ce qu’on le guérisse).", resolution.Detail.French);
-        Assert.Equal([new LastingCondition(Condition.Poisoned, ConditionEnd.Cure)], mira.Sheet.LastingConditions);
+        Assert.Equal(EffectEnd.Cure, Assert.Single(mira.Sheet.Effects).EndsWith);
 
         var rested = Rests.LongRest(CharacterEvaluator.Evaluate(mira.Sheet, Catalog).Stats!);
         Assert.Contains(Condition.Poisoned, rested.Sheet.ActiveConditions);
         mira.Apply(GmAction.Create(Srd521GameRules.EndCondition, new { condition = "Empoisonné", reason = "le prêtre la soigne" }));
         Assert.Empty(mira.Sheet.ActiveConditions);
-        Assert.Empty(mira.Sheet.LastingConditions);
+        Assert.Empty(mira.Sheet.Effects);
     }
 
     [Fact]

@@ -89,6 +89,29 @@ public sealed class WorldState
         return stages;
     }
 
+    /// <summary>The land of a place (<see cref="Rules.Terrain"/> id): its own, else that of the nearest place containing it.</summary>
+    public string? TerrainOf(Location? place)
+    {
+        for (int depth = 0; place is not null && depth < 16; depth++, place = LocationById(place.ParentId))
+            if (place.Terrain is { } terrain)
+                return terrain;
+        return null;
+    }
+
+    /// <summary>The land crossed going from <paramref name="from"/> to <paramref name="to"/>: the link's (either way), else the land of the place reached.</summary>
+    public string? TerrainBetween(Location from, Location to) =>
+        from.Links.FirstOrDefault(k => k.To == to.Id)?.Terrain ?? to.Links.FirstOrDefault(k => k.To == from.Id)?.Terrain ?? TerrainOf(to);
+
+    /// <summary>
+    /// The light at the current place right now (the scene's, the hour's for a place under the sky), set by the engine before
+    /// each prompt; null: the place's own (<see cref="Location.Light"/>). Not saved.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public LightLevel? CurrentLight { get; set; }
+
+    /// <summary>The light at <paramref name="place"/> as the GM must describe it now.</summary>
+    public LightLevel LightOf(Location place) => place.Id == CurrentLocationId && CurrentLight is { } now ? now : place.Light;
+
     public Location? FindLocation(string name) => Locations.FirstOrDefault(l => SameName(l.Name, name));
 
     /// <summary>
@@ -153,7 +176,8 @@ public sealed class WorldState
                 Kind = l.Kind,
                 Light = l.Light,
                 ParentId = l.Parent,
-                Links = [.. l.Links.Select(k => new LocationLink(k.To, k.Travel[language]))],
+                Terrain = l.Terrain,
+                Links = [.. l.Links.Select(k => new LocationLink(k.To, k.Travel[language], k.Terrain))],
                 Secret = l.Secret?[language],
                 Visited = false,
             })],
@@ -280,6 +304,9 @@ public sealed class Location
     public bool Destroyed { get; set; }
     /// <summary>The light there now (content, then the GM: change_location, update_location; an adventure scene's own light).</summary>
     public LightLevel Light { get; set; }
+
+    /// <summary>Id of the land there (<see cref="Rules.Terrain"/>: forest, road…); null when the content does not say.</summary>
+    public string? Terrain { get; set; }
     /// <summary>Items lying there (from the content, or left by the character with leave_item), until taken: shown to the GM.</summary>
     public List<PlacedItem> Items { get; init; } = [];
     /// <summary>The content listed the notable items of this place: the GM is told not to invent others.</summary>
@@ -328,7 +355,8 @@ public sealed record PlacedItem(string Name, int Quantity = 1, string? Spot = nu
 
 /// <param name="To">Id of the other place.</param>
 /// <param name="Travel">Narrative travel time and means.</param>
-public sealed record LocationLink(string To, string Travel);
+/// <param name="Terrain">Id of the land crossed on the way (<see cref="Rules.Terrain"/>); null: the land of the place reached.</param>
+public sealed record LocationLink(string To, string Travel, string? Terrain = null);
 
 public sealed class Faction
 {

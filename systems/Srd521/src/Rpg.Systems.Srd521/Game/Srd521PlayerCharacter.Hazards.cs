@@ -30,7 +30,7 @@ public sealed partial class Srd521PlayerCharacter
 
     /// <summary>The parsed parameters of a hazard action.</summary>
     private sealed record HazardSpec(DiceExpression? Damage, DamageType Type, Ability? Save, int Dc, bool HalfOnSuccess,
-        Condition? Condition, bool Exhaustion, bool Suffocation, ConditionEnd EndsWith, bool WholeParty, string? Reason);
+        Condition? Condition, bool Exhaustion, bool Suffocation, EffectEnd EndsWith, bool WholeParty, string? Reason);
 
     /// <summary>Damage dice rolled once for everyone a hazard hits.</summary>
     private sealed record RolledDamage(int Amount, string Dice);
@@ -82,7 +82,7 @@ public sealed partial class Srd521PlayerCharacter
             exhaustion = true;
         else if (!TryParseAgainst(conditionText, out condition) || condition is { } parsed && !HazardConditions.Contains(parsed))
             return Invalid("condition", conditionText);
-        var ends = ConditionEnd.Long;
+        var ends = EffectEnd.Long;
         if (action.GetString("until") is { } until)
         {
             if (Find(ConditionEnds, until, e => e.Label) is not { } end)
@@ -251,12 +251,7 @@ public sealed partial class Srd521PlayerCharacter
         {
             if (spec.Condition is { } condition)
             {
-                Sheet = Sheet with
-                {
-                    ActiveConditions = Sheet.ActiveConditions.Contains(condition) ? Sheet.ActiveConditions : [.. Sheet.ActiveConditions, condition],
-                    LastingConditions = [.. Sheet.LastingConditions.Where(c => c.Condition != condition), new LastingCondition(condition, spec.EndsWith, ConditionMinutes(spec.EndsWith))],
-                };
-                Sheet = Sheet.Started(ConditionKey(condition));
+                Sheet = Sheet.WithLastingCondition(condition, spec.EndsWith, ConditionMinutes(spec.EndsWith));
                 lines.Add(LocalizedText.Create(l => l.Pick(
                     $"{Sheet.Name} subit l’état {RulesText.Name(condition)[l]} ({UntilText(spec.EndsWith)[l]}).",
                     $"{Sheet.Name} has the {RulesText.Name(condition)[l]} condition ({UntilText(spec.EndsWith)[l]}).")));
@@ -285,18 +280,18 @@ public sealed partial class Srd521PlayerCharacter
     /// How long a condition inflicted outside a fight lasts at most, in game minutes: 1 hour when a Short Rest ends it, 8 hours
     /// when a Long Rest does (the rest ends it sooner); null for a cure.
     /// </summary>
-    internal static int? ConditionMinutes(ConditionEnd end) => end switch
+    internal static int? ConditionMinutes(EffectEnd end) => end switch
     {
-        ConditionEnd.Short => 60,
-        ConditionEnd.Long => 8 * 60,
+        EffectEnd.Short => 60,
+        EffectEnd.Long => 8 * 60,
         _ => null,
     };
 
     /// <summary>"1 heure au plus (ou jusqu’au prochain repos court)" / "jusqu’à ce qu’on le guérisse".</summary>
-    private static LocalizedText UntilText(ConditionEnd end) => end switch
+    private static LocalizedText UntilText(EffectEnd end) => end switch
     {
-        ConditionEnd.Short => new("1 heure au plus, ou jusqu’au prochain repos court", "1 hour at most, or until the next Short Rest"),
-        ConditionEnd.Long => new("8 heures au plus, ou jusqu’au prochain repos long", "8 hours at most, or until the next Long Rest"),
+        EffectEnd.Short => new("1 heure au plus, ou jusqu’au prochain repos court", "1 hour at most, or until the next Short Rest"),
+        EffectEnd.Long => new("8 heures au plus, ou jusqu’au prochain repos long", "8 hours at most, or until the next Long Rest"),
         _ => new("jusqu’à ce qu’on le guérisse", "until it is cured"),
     };
 
@@ -403,11 +398,7 @@ public sealed partial class Srd521PlayerCharacter
             return new GmActionApplied(LocalizedText.Create(l => l.Pick($"{Sheet.Name} respire à nouveau : ", $"{Sheet.Name} can breathe again: ")
                 + RulesText.Exhaustion[l] + $" {before} → {Sheet.ExhaustionLevel}."));
         }
-        Sheet = Sheet with
-        {
-            ActiveConditions = Sheet.ActiveConditions.Where(c => c != condition).ToList(),
-            LastingConditions = Sheet.LastingConditions.Where(c => c.Condition != condition).ToList(),
-        };
+        Sheet = Sheet.WithoutCondition(condition);
         return new GmActionApplied(LocalizedText.Create(l => l.Pick($"{Sheet.Name} : fin de l’état {RulesText.Name(condition)[l]}.", $"{Sheet.Name}: the {RulesText.Name(condition)[l]} condition ends.")));
     }
 

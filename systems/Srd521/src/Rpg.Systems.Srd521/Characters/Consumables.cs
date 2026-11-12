@@ -102,19 +102,13 @@ public static class Consumables
     /// <summary>Game minutes an item's effect lasts: Antitoxin 1 hour, a coated weapon's poison 1 minute.</summary>
     public static int EffectMinutes(string effect) => effect == AntitoxinEffect ? 60 : 1;
 
-    /// <summary>Key of an item's effect in <see cref="CharacterSheet.EffectMinutes"/>.</summary>
-    public static string TimerKey(string effect) => "item:" + effect;
-
     /// <summary>The effect starts (again: its duration starts over).</summary>
-    public static CharacterSheet WithEffect(CharacterSheet sheet, string effect) => sheet with
-    {
-        ItemEffects = sheet.ItemEffects.Contains(effect) ? sheet.ItemEffects : [.. sheet.ItemEffects, effect],
-        EffectMinutes = new Dictionary<string, int>(sheet.EffectMinutes) { [TimerKey(effect)] = EffectMinutes(effect) },
-        StartedEffects = sheet.StartedEffects.Contains(TimerKey(effect)) ? sheet.StartedEffects : [.. sheet.StartedEffects, TimerKey(effect)],
-    };
+    public static CharacterSheet WithEffect(CharacterSheet sheet, string effect) =>
+        (sheet with { ItemEffects = sheet.ItemEffects.Contains(effect) ? sheet.ItemEffects : [.. sheet.ItemEffects, effect] })
+            .WithEffect(new TimedEffect(TimedEffect.OfItem(effect), EffectEnd.Short, EffectMinutes(effect)));
 
     public static CharacterSheet WithoutEffect(CharacterSheet sheet, string effect) =>
-        sheet with { ItemEffects = sheet.ItemEffects.Where(e => e != effect).ToList() };
+        (sheet with { ItemEffects = sheet.ItemEffects.Where(e => e != effect).ToList() }).WithoutEffect(TimedEffect.OfItem(effect));
 
     /// <summary>The end of a fight: a coated weapon's poison (1 minute) is gone; Antitoxin (1 hour) lasts.</summary>
     public static CharacterSheet AfterFight(CharacterSheet sheet) => WithoutEffect(sheet, WeaponPoisonEffect);

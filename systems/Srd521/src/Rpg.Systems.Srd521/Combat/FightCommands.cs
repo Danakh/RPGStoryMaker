@@ -326,6 +326,10 @@ public static class FightCommands
                 fight.Influence(Target(fight, who).Id, skill);
                 return true;
             }
+            case "inspiration":
+                // "inspiration garder" / "inspiration keep": kept for later; "inspiration auto": spent on the next failed roll.
+                fight.KeepInspiration(Characters.Inspiration.ParseKeep(rest));
+                return true;
             case "assommer" or "knockout" or "knock" or "nonletal" or "nonlethal":
             {
                 // "assommer" (on), "assommer non" / "knock out off" (off).

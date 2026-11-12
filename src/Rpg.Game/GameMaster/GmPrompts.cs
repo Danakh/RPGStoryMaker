@@ -155,7 +155,7 @@ public static class GmPrompts
         var here = world.CurrentLocation;
         sb.AppendLine(here is null
             ? l.Pick("Lieu actuel : non défini (utilise change_location).", "Current location: not set (use change_location).")
-            : l.Pick($"Lieu actuel : {here.Name}{Ruined(here, l)}{Lit(here, l)} — {here.Description}", $"Current location: {here.Name}{Ruined(here, l)}{Lit(here, l)} — {here.Description}"));
+            : l.Pick($"Lieu actuel : {here.Name}{Ruined(here, l)}{Lit(world.LightOf(here), l)} — {here.Description}", $"Current location: {here.Name}{Ruined(here, l)}{Lit(world.LightOf(here), l)} — {here.Description}"));
 
         var near = new HashSet<string>(StringComparer.Ordinal);
         if (here is not null)
@@ -392,7 +392,7 @@ public static class GmPrompts
 
     private static string Ruined(Location place, Language l) => place.Destroyed ? $" ({WorldActions.DestroyedLabel[l]})" : "";
 
-    private static string Lit(Location place, Language l) => place.Light == LightLevel.Bright ? "" : $" ({place.Light.Label()[l]})";
+    private static string Lit(LightLevel light, Language l) => light == LightLevel.Bright ? "" : $" ({light.Label()[l]})";
 
     private static string Names(IReadOnlyList<string> names) =>
         names.Count <= MaxListedNames ? string.Join(", ", names) : string.Join(", ", names.Take(MaxListedNames)) + ", …";

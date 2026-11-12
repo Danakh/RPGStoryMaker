@@ -23,6 +23,7 @@ internal static class Srd521Authoring
         var conditions = string.Join(", ", Enum.GetValues<Condition>().Select(c => RulesText.Name(c)[l]));
         var damageTypes = string.Join(", ", Enum.GetValues<DamageType>().Select(t => RulesText.Name(t)[l]));
         var consumables = string.Join(", ", catalog.Items.Values.OfType<GearDefinition>().Where(g => g.Use is not null && g.Id != "goodberry").Select(g => g.Name[l]));
+        var terrains = string.Join(", ", TravelEncounters.Terrains.Select(t => $"{t.Id} ({t.Name[l]})"));
         var budgets = string.Join(l.Pick(" ; ", "; "), Enumerable.Range(1, 5).Select(level =>
         {
             var (low, moderate, high) = ChallengeRatings.BudgetPerCharacter[level - 1];
@@ -44,6 +45,7 @@ internal static class Srd521Authoring
               DD : très facile 5, facile 10, moyen 15, difficile 20, très difficile 25, presque impossible 30 (au niveau 1, reste entre 10 et 15).
             - Objets à effet : nomme-les exactement ainsi pour que le moteur applique leurs règles (le joueur les boit ou les lance) : {consumables}.
             - Récompenses : PX (seuils cumulés : 300 PX pour le niveau 2, 900 le 3, 2 700 le 4, 6 500 le 5) ; une aventure fait gagner un niveau à un personnage seul : combats + une récompense prévue ("plannedRewards" ; "grants" : award_xp avec "amount", ou give_money avec "amount" et "currency": "gp") pour chaque objectif atteint, aussi sans combattre (un combat évité rapporte autant que gagné), et une bonne part à la conclusion. Monnaie en po, pa, pc ; objets de l'équipement du SRD ou objets propres à l'histoire.
+            - Milieux (champ facultatif "terrain" d'un lieu d'un monde, ou d'un lien entre deux lieux) — utilise uniquement ces ids : {terrains}. Le milieu d'un trajet décide de ce qu'on peut y croiser (rencontres en route) ; un lieu à ciel ouvert (tout milieu sauf "underground") suit l'heure : nuit = Ténèbres. Un bâtiment n'a pas de milieu.
             """,
             $"""
             System: SRD 5.2.1 (roleplaying game rules under the CC-BY-4.0 license). Use its official English terms.
@@ -60,6 +62,7 @@ internal static class Srd521Authoring
               DC: very easy 5, easy 10, medium 15, hard 20, very hard 25, nearly impossible 30 (at level 1, stay between 10 and 15).
             - Items with an effect: name them exactly so for the engine to apply their rules (the player drinks or throws them): {consumables}.
             - Rewards: XP (cumulative thresholds: 300 XP for level 2, 900 for 3, 2,700 for 4, 6,500 for 5); an adventure makes a lone character gain one level: fights + a planned reward ("plannedRewards"; "grants": award_xp with "amount", or give_money with "amount" and "currency": "gp") for each goal reached, also without fighting (a fight avoided is worth as much as one won), and a good share at the conclusion. Coins in GP, SP, CP; SRD equipment or story items.
+            - Terrains (optional "terrain" field of a world's place, or of a link between two places) — only use these ids: {terrains}. The terrain of a journey decides what may be met on the way (travel encounters); a place under the sky (any terrain but "underground") follows the hour: night = Darkness. A building has no terrain.
             """);
     });
 }

@@ -83,6 +83,24 @@ public class ToolAndInspirationTests
     }
 
     [Fact]
+    public void HeroicInspiration_KeptByThePlayer_IsNotSpentOnAFailedRoll()
+    {
+        var mira = Character(SpellActionTests.Mira() with { HeroicInspiration = true });
+        var keep = mira.View().Sections.SelectMany(s => s.Entries).Single(e => e.Label.French == "Inspiration héroïque").Commands.Single();
+        Assert.Equal("inspiration keep", keep.Command);
+        Assert.Equal("Mira garde son Inspiration héroïque pour plus tard.", mira.Command(keep.Command).French);
+        Assert.Contains("le joueur la garde pour plus tard", mira.Describe().French);
+
+        var failed = mira.Roll(Check("Perception", 20, "guetter"), new ScriptedRandomSource([2]));
+        Assert.False(failed.Success);
+        Assert.True(mira.Sheet.HeroicInspiration);
+
+        mira.Command("inspiration auto");
+        Assert.True(mira.Roll(Check("Perception", 20, "guetter"), new ScriptedRandomSource([2, 18])).Success);
+        Assert.False(mira.Sheet.HeroicInspiration);
+    }
+
+    [Fact]
     public void HeroicInspiration_AlreadyHeld_GoesToACompanionWhoLacksIt()
     {
         var thorin = Character(FightTests.Thorin() with { HeroicInspiration = true });

@@ -15,6 +15,9 @@ public sealed class Srd521Encounter : IEncounter
     private readonly Srd521PlayerCharacter _character;
     private int _shown;
     private bool _applied;
+
+    /// <summary>What each party member picked up after the fight (ammunition, thrown weapons), for the report.</summary>
+    private IReadOnlyList<LocalizedText> _recovered = [];
     /// <summary>The level gained with the victory's XP, shown once after the fight's last lines.</summary>
     private LocalizedText? _levelUp;
     private bool _levelUpShown;
@@ -432,7 +435,9 @@ public sealed class Srd521Encounter : IEncounter
         _character.UpdateCompanions(Fight);
         // Effects lasting about a minute (Bless, Shield of Faith…) and the fight's conditions end with it; a Stable character
         // (or one still dying when the party won) regains 1 HP after 1d4 hours: the story resumes when they wake up.
-        var sheet = Srd521PlayerCharacter.AfterFight(Fight.ResultingSheet, Fight.Player.Dead);
+        _recovered = Fight.Party.Select(c => Ammunition.Recover(Fight.ResultingSheetOf(c), _character.Catalog, Fight.Outcome == CombatOutcome.Victory && !c.Dead).Note)
+            .OfType<LocalizedText>().ToList();
+        var sheet = Srd521PlayerCharacter.AfterFight(Fight.ResultingSheet, Fight.Player.Dead, Fight.Outcome == CombatOutcome.Victory);
         if (Fight.Outcome == CombatOutcome.Victory)
         {
             sheet = sheet with { Experience = sheet.Experience + Fight.ExperienceEarned };
@@ -453,7 +458,7 @@ public sealed class Srd521Encounter : IEncounter
 
     /// <summary>The character's conditions to report: during the fight, all of them; once over, those that outlast it (inflicted outside fights).</summary>
     private IEnumerable<Condition> ConditionsLeft(Combatant pc) => pc.IsDown ? []
-        : IsOver ? pc.Conditions.Active.Where(c => Fight.ResultingSheet.LastingConditions.Any(l => l.Condition == c)).Order()
+        : IsOver ? pc.Conditions.Active.Where(c => Fight.ResultingSheet.Lasting(c)).Order()
         : pc.Conditions.Active.Order();
 
     public LocalizedText Report => LocalizedText.Create(l =>
@@ -480,6 +485,7 @@ public sealed class Srd521Encounter : IEncounter
         if (Fight.Outcome == CombatOutcome.Victory)
             lines.Add(l.Pick($"{Fight.ExperienceEarned} PX déjà attribués par le moteur (n'utilise pas award_xp pour ce combat).",
                 $"{Fight.ExperienceEarned} XP already awarded by the engine (do not use award_xp for this fight)."));
+        lines.AddRange(_recovered.Select(r => r[l]));
         if (_levelUp is not null)
             lines.Add(_levelUp[l]);
         return string.Join("\n", lines);

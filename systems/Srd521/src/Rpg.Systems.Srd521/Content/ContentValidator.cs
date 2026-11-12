@@ -112,6 +112,16 @@ public static class ContentValidator
                     foreach (var content in pack.Contents)
                         CheckItem(content.ItemId, $"Pack {pack.Id}");
                     break;
+                case GearDefinition { Light: { } light } source:
+                    if (light.Minutes is <= 0)
+                        errors.Add($"Gear {source.Id}: a light source burns for at least a minute.");
+                    if (light.Fuel is { } fuel)
+                    {
+                        CheckItem(fuel, $"Gear {source.Id}");
+                        if (light.Minutes is null)
+                            errors.Add($"Gear {source.Id}: a light source with fuel needs its burning time.");
+                    }
+                    break;
                 case GearDefinition { Use: { } use } gear:
                     if (use.Uses < 1)
                         errors.Add($"Gear {gear.Id}: uses must be at least 1.");

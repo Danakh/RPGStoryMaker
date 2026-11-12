@@ -208,18 +208,15 @@ public sealed partial class Srd521PlayerCharacter
     /// <summary>
     /// The sheet of a party character once a fight is over: effects lasting about a minute end (spells, a coated weapon), and
     /// so do the fight's conditions — standing up, the grapple or the effect over: every effect the fight models lasts a minute
-    /// at most —; those inflicted outside fights (<see cref="CharacterSheet.LastingConditions"/>) remain. A character at 0 HP
+    /// at most —; those inflicted outside fights (<see cref="CharacterSheet.Lasting"/>) remain. A character at 0 HP
     /// who survived (Stable, or still dying while the party won: tended by it) regains 1 HP after 1d4 hours.
     /// </summary>
-    internal static CharacterSheet AfterFight(CharacterSheet sheet, bool dead)
+    /// <param name="heldTheField">The party stayed where the fight took place (not fled, not beaten): what was shot or thrown is picked up.</param>
+    internal static CharacterSheet AfterFight(CharacterSheet sheet, bool dead, bool heldTheField = true)
     {
+        sheet = Ammunition.Recover(sheet, Content.ContentLoader.LoadSrd(), heldTheField && !dead).Sheet;
         sheet = Consumables.AfterFight(Magic.Spellcasting.EndShortEffects(sheet, afterFight: true));
-        var lasting = sheet.LastingConditions.Where(c => sheet.ActiveConditions.Contains(c.Condition)).ToList();
-        sheet = sheet with
-        {
-            ActiveConditions = sheet.ActiveConditions.Where(c => lasting.Any(l => l.Condition == c)).ToList(),
-            LastingConditions = lasting,
-        };
+        sheet = (sheet with { ActiveConditions = sheet.ActiveConditions.Where(sheet.Lasting).ToList() }).WithoutStaleEffects();
         if (dead)
             return sheet with { Dead = true };
         return sheet.CurrentHitPoints == 0 ? sheet with { CurrentHitPoints = 1 } : sheet;
@@ -238,7 +235,7 @@ public sealed partial class Srd521PlayerCharacter
                 companion.Update(sheet, fight);
                 continue;
             }
-            companion.Update(AfterFight(sheet, combatant.Dead));
+            companion.Update(AfterFight(sheet, combatant.Dead, fight.Outcome == CombatOutcome.Victory));
         }
     }
 }

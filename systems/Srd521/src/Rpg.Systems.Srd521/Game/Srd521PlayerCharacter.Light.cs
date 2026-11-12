@@ -219,8 +219,14 @@ public sealed partial class Srd521PlayerCharacter
     private string GroundLabel(InventoryEntry entry, Language l)
     {
         var item = catalog.Items.GetValueOrDefault(entry.ItemId);
-        return Quantity(item?.Name[l] ?? entry.ItemId, entry.Quantity) + (Vision.IsLightSource(item) ? l.Pick(" (allumée)", " (lit)") : "");
+        return Quantity(item?.Name[l] ?? entry.ItemId, entry.Quantity) + (Vision.IsLightSource(item) ? l.Pick(" (allumée", " (lit") + BurnTime(item, l) + ")" : "");
     }
+
+    /// <summary>", encore 45 min" for a lit source that burns out; "" otherwise.</summary>
+    private string BurnTime(ItemDefinition? item, Language l) =>
+        item is GearDefinition gear && LightSources.MinutesLeft(Sheet, gear) is { } left
+            ? left == 0 ? l.Pick(", vide", ", empty") : l.Pick(", encore ", ", ") + GameTime.Duration(left)[l] + l.Pick("", " left")
+            : "";
 
     /// <summary>
     /// The sheet's "Light" tile when the place is not brightly lit: how the character sees around them (with their lights,
@@ -284,7 +290,7 @@ public sealed partial class Srd521PlayerCharacter
     {
         var item = catalog.Items.GetValueOrDefault(e.ItemId);
         return new SheetEntry(item?.Name ?? LocalizedText.Invariant(e.ItemId),
-            LocalizedText.Create(l => (e.Quantity > 1 ? $"×{e.Quantity} — " : "") + l.Pick("au sol", "on the ground") + (Vision.IsLightSource(item) ? l.Pick(", allumée", ", lit") : "")))
+            LocalizedText.Create(l => (e.Quantity > 1 ? $"×{e.Quantity} — " : "") + l.Pick("au sol", "on the ground") + (Vision.IsLightSource(item) ? l.Pick(", allumée", ", lit") + BurnTime(item, l) : "")))
         {
             Commands = item is null ? [] : GroundCommands(item),
         };
@@ -338,8 +344,9 @@ public sealed partial class Srd521PlayerCharacter
         if (result is not { } changed)
             return new GmActionApplied(LocalizedText.Empty);
         Sheet = changed.Sheet;
+        var note = TendLights(changed.Note);
         Perceive(_surroundings); // what was set down lies here
-        return new GmActionApplied(changed.Note);
+        return new GmActionApplied(note);
     }
 
     private static LightSourceState? ParseLightState(string? text) =>

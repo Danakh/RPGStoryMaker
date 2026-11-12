@@ -202,6 +202,19 @@ public sealed class DiceExpression
     private static LocalizedText L(string french, string english) => new(french, english);
 
     /// <summary>Canonical notation, e.g. "1d20+5" or "2d6-1".</summary>
+    /// <summary>Lowest total the expression can give.</summary>
+    public int Minimum => Terms.Sum(t => Extreme(t, low: true));
+
+    /// <summary>Highest total the expression can give.</summary>
+    public int Maximum => Terms.Sum(t => Extreme(t, low: false));
+
+    private static int Extreme(DiceExpressionTerm term, bool low) => term switch
+    {
+        DiceTerm dice => dice.Sign * (dice.Keep?.Count ?? dice.Count) * (low == dice.Sign > 0 ? 1 : dice.Sides),
+        ConstantTerm constant => constant.Sign * constant.Value,
+        _ => 0,
+    };
+
     public override string ToString()
     {
         var sb = new StringBuilder();

@@ -32,10 +32,10 @@ public static class Vision
     {
         var lights = new List<CarriedLight>();
         foreach (var entry in sheet.Inventory.Where(e => e.Equipped))
-            if (catalog.Items.GetValueOrDefault(entry.ItemId) is GearDefinition { Light: { } light } item)
+            if (catalog.Items.GetValueOrDefault(entry.ItemId) is GearDefinition { Light: { } light } item && !LightSources.IsEmpty(sheet, item))
                 lights.Add(new(item.Name, light, Held: true));
         foreach (var entry in sheet.Ground)
-            if (catalog.Items.GetValueOrDefault(entry.ItemId) is GearDefinition { Light: { } light } item)
+            if (catalog.Items.GetValueOrDefault(entry.ItemId) is GearDefinition { Light: { } light } item && !LightSources.IsEmpty(sheet, item))
                 lights.Add(new(LocalizedText.Create(l => item.Name[l] + l.Pick(" (au sol)", " (on the ground)")), light, Held: false));
         if (sheet.ActiveSpells.Contains("light"))
             lights.Add(new(catalog.Spells.TryGetValue("light", out var spell) ? spell.Name : new("Lumière", "Light"), LightSpell, Held: false));

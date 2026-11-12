@@ -77,7 +77,7 @@ public static class CharacterCreation
             Inventory = inventory,
             Purse = sheet.Purse + classOption.GoldAmount + backgroundOption.GoldAmount,
         };
-        return Equipment.AutoEquipWeapons(AutoEquipArmor(equipped, catalog), catalog) with { EquipmentVersion = Equipment.CurrentVersion };
+        return Equipment.AutoEquipWeapons(AutoEquipArmor(equipped, catalog), catalog) with { SheetVersion = CharacterSheet.CurrentVersion };
     }
 
     private static LocalizedException UnknownOption(LocalizedText owner, string optionId) => new(LocalizedText.Create(l => l.Pick(

@@ -223,47 +223,17 @@ public sealed partial class Fight
     /// Null when the current character can use Lay On Hands now (Bonus Action, Hit Points missing, pool not empty), on
     /// themselves or on <paramref name="targetId"/>, another character of the party.
     /// </summary>
-    public LocalizedText? CanLayOnHands(string? targetId = null) => Try(() => PrepareLayOnHands(targetId));
-
-    private (LimitedUse Pool, Combatant Target) PrepareLayOnHands(string? targetId)
-    {
-        EnsureCanAct();
-        var pc = Current;
-        var target = targetId is null ? pc : Find(targetId);
-        if (!target.IsPlayer || target.Dead)
-            throw new LocalizedException("Cible invalide : un membre du groupe.", "Invalid target: a member of the party.");
-        if (!pc.IsPlayer || Stats().LayOnHands is not { } pool)
-            throw new LocalizedException("Aptitude Imposition des mains absente.", "No Lay On Hands feature.");
-        if (Stats().RemainingUses(pool) == 0)
-            throw new LocalizedException("La réserve d’Imposition des mains est vide (Repos long nécessaire).", "The Lay On Hands pool is empty (Long Rest needed).");
-        if (pc.BonusActionUsed)
-            throw new LocalizedException("L’action Bonus de ce tour est déjà utilisée.", "This turn’s Bonus Action is already used.");
-        if (target.HitPoints >= target.MaxHitPoints)
-            throw new LocalizedException(target == pc
-                ? new LocalizedText("Vous avez déjà tous vos points de vie.", "You already have all your Hit Points.")
-                : LocalizedText.Create(l => l.Pick($"{target.Name[l]} a déjà tous ses points de vie.", $"{target.Name[l]} already has all their Hit Points.")));
-        return (pool, target);
-    }
+    public LocalizedText? CanLayOnHands(string? targetId = null) =>
+        targetId is not null && (Party.FirstOrDefault(c => c.Id == targetId) is not { IsPlayer: true, Dead: false })
+            ? new LocalizedText("Cible invalide : un membre du groupe.", "Invalid target: a member of the party.")
+            : CanUseAbility(Features.ActivatedAbilities.LayOnHands, new Features.AbilityUse(targetId == Current.Id ? null : targetId));
 
     /// <summary>
     /// Lay On Hands (Bonus Action): restores up to <paramref name="amount"/> Hit Points (default: what is missing) from the
-    /// pool, to the current character or <paramref name="targetId"/>.
+    /// pool, to the current character or <paramref name="targetId"/> (<see cref="Features.ActivatedAbilities"/>).
     /// </summary>
-    public void LayOnHands(int? amount = null, string? targetId = null)
-    {
-        var (pool, target) = PrepareLayOnHands(targetId);
-        var pc = Current;
-        int spent = Math.Min(Math.Min(amount ?? int.MaxValue, Stats().RemainingUses(pool)), target.MaxHitPoints - target.HitPoints);
-        if (spent <= 0)
-            throw new LocalizedException("Nombre de points de vie invalide.", "Invalid number of Hit Points.");
-        pc.BonusActionUsed = true;
-        ActorSheet = ActorSheet.WithExpendedUse(pool.Id, spent);
-        int healed = Heal(target, spent);
-        int left = Stats().RemainingUses(pool);
-        var who = target == pc ? LocalizedText.Empty : LocalizedText.Create(l => " → " + target.Name[l]);
-        Say(LocalizedText.Create(l => l.Pick($"{pc.Name[l]} — {pool.Name[l]}{who[l]} : +{healed} PV ({target.HitPoints}/{target.MaxHitPoints}), {left} PV restants dans la réserve.",
-            $"{pc.Name[l]} — {pool.Name[l]}{who[l]}: +{healed} HP ({target.HitPoints}/{target.MaxHitPoints}), {left} HP left in the pool.")));
-    }
+    public void LayOnHands(int? amount = null, string? targetId = null) =>
+        UseAbility(Features.ActivatedAbilities.LayOnHands, new Features.AbilityUse(targetId == Current.Id ? null : targetId, amount));
 
     // ───────────── Sacred Weapon ─────────────
 

@@ -147,6 +147,7 @@ public sealed class Srd521GameRules : IGameRules
     public const string Rest = "rest";
     public const string CastSpell = "cast_spell";
     public const string LightSource = "light_source";
+    public const string UseAbility = "use_ability";
     public const string UseItem = "use_item";
     public const string Hazard = "hazard";
     public const string EndCondition = "end_condition";
@@ -193,6 +194,10 @@ public sealed class Srd521GameRules : IGameRules
             new($"Allure normale, {ForcedMarchHours} heures par jour : au-delà de 8 heures, un jet de sauvegarde de Constitution par heure (DD 10 + 1 par heure au-delà de 8) sous peine d'un niveau d'Épuisement.",
                 $"Normal pace, {ForcedMarchHours} hours a day: past 8 hours, a Constitution saving throw each hour (DC 10 + 1 per hour past 8) or 1 Exhaustion level.")),
     ];
+
+    public IReadOnlyList<Terrain> Terrains => TravelEncounters.Terrains;
+
+    public Rpg.Game.World.LightLevel AmbientLight(long time) => TravelEncounters.AmbientLight(time);
 
     /// <summary>Hours on the road per day of a forced march.</summary>
     public const int ForcedMarchHours = 12;
@@ -351,11 +356,11 @@ public sealed class Srd521GameRules : IGameRules
     ];
 
     /// <summary>Values of hazard's "until": what ends the condition at the latest.</summary>
-    internal static IReadOnlyList<(ConditionEnd End, LocalizedText Label)> ConditionEnds { get; } =
+    internal static IReadOnlyList<(EffectEnd End, LocalizedText Label)> ConditionEnds { get; } =
     [
-        (ConditionEnd.Short, new("repos court", "short rest")),
-        (ConditionEnd.Long, new("repos long", "long rest")),
-        (ConditionEnd.Cure, new("guérison", "cure")),
+        (EffectEnd.Short, new("repos court", "short rest")),
+        (EffectEnd.Long, new("repos long", "long rest")),
+        (EffectEnd.Cure, new("guérison", "cure")),
     ];
 
     /// <summary>Values of hazard's "targets": the member hit ("by"), or the whole party.</summary>
@@ -476,6 +481,13 @@ public sealed class Srd521GameRules : IGameRules
             [
                 new("item", GmSchema.String(), new("nom de l'objet possédé", "name of the owned item")),
                 new("target", GmSchema.String(), new($"qui en bénéficie : « {SelfTarget[l]} » ou le nom d'une créature", $"who benefits: \"{SelfTarget[l]}\" or the name of a creature")),
+            ], Declared: true, CompanionsMayAct: true),
+            new(UseAbility, new("Le personnage emploie hors combat une aptitude de classe qui se dépense (Imposition des mains, Second souffle, Survivance…) ; le moteur dépense l'utilisation et applique l'effet. Les aptitudes possibles sont sur la fiche.",
+                "The character uses, outside a fight, a class ability that is spent (Lay On Hands, Second Wind, Preserve Life…); the engine spends the use and applies the effect. The possible abilities are on the sheet."),
+            [
+                new("ability", GmSchema.Enum(Features.ActivatedAbilities.All.Where(a => (a.Scope & Features.AbilityScope.Field) != 0).Select(a => a.Name[l])), new("nom de l'aptitude", "name of the ability")),
+                new("target", GmSchema.String(), new($"qui en bénéficie : « {SelfTarget[l]} » ou le nom d'un membre du groupe", $"who benefits: \"{SelfTarget[l]}\" or the name of a member of the party")),
+                new("amount", GmSchema.Integer(0, 200), new("points d'une réserve à dépenser (Imposition des mains) ; 0 : ce qu'il faut", "points of a pool to spend (Lay On Hands); 0: what is needed")),
             ], Declared: true, CompanionsMayAct: true),
             new(Hazard, new("Un danger hors combat touche le personnage : piège, chute, poison, éboulement, froid ou chaleur extrêmes. Le moteur lance le jet de sauvegarde et les dégâts, et applique l'état. Une action par personnage touché.",
                 "A danger outside a fight hits the character: a trap, a fall, poison, a cave-in, extreme cold or heat. The engine rolls the saving throw and the damage, and applies the condition. One action per character hit."),

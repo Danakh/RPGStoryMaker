@@ -974,28 +974,8 @@ public sealed partial class Fight
         c.BonusActionUsed = true;
     }
 
-    /// <summary>Fighter's Second Wind: Bonus Action, regain 1d10 + Fighter level Hit Points.</summary>
-    public void SecondWind()
-    {
-        EnsureCanAct();
-        var c = Current;
-        var stats = Stats();
-        if (!c.IsPlayer || stats.SecondWind is not { } feature)
-            throw new LocalizedException("Aptitude Second souffle absente.", "No Second Wind feature.");
-        if (stats.RemainingUses(feature) == 0)
-            throw new LocalizedException("Plus d’utilisation de Second souffle (repos nécessaire).", "No Second Wind use left (rest needed).");
-        if (c.BonusActionUsed)
-            throw new LocalizedException("L’action Bonus de ce tour est déjà utilisée.", "This turn’s Bonus Action is already used.");
-
-        c.BonusActionUsed = true;
-        ActorSheet = ActorSheet.WithExpendedUse(feature.Id);
-        int roll = _random.NextInt(1, 10);
-        int healed = Heal(c, roll + ActorSheet.Level);
-        Say(LocalizedText.Create(l => $"{c.Name[l]} — {feature.Name[l]} : 1d10 [{roll}] + {ActorSheet.Level} = {roll + ActorSheet.Level}"
-            + l.Pick($" → +{healed} PV ({c.HitPoints}/{c.MaxHitPoints}).", $" → +{healed} HP ({c.HitPoints}/{c.MaxHitPoints}).")));
-        if (stats.TacticalShiftSource is { } shift)
-            FreeMove(c, shift);
-    }
+    /// <summary>Fighter's Second Wind: Bonus Action, regain 1d10 + Fighter level Hit Points (<see cref="Features.ActivatedAbilities"/>).</summary>
+    public void SecondWind() => UseAbility(Features.ActivatedAbilities.SecondWind);
 
     /// <summary>
     /// A move of up to half the Speed without provoking Opportunity Attacks (Tactical Shift, Withdraw, Remarkable Athlete).
@@ -1398,6 +1378,9 @@ public sealed partial class Fight
         if (attacker.IsPlayer && HasEffect("bless"))
             setup.AddModifier(new("Bénédiction", "Bless"), _random.NextInt(1, 4));
         var result = D20TestResolver.Resolve(setup, _random);
+        // The arrow is shot, the javelin leaves the hand: recovered after the fight (Ammunition.Recover).
+        if (attacker.IsPlayer)
+            attacker.Sheet = Ammunition.Spend(attacker.Sheet, _catalog, option);
         target.GuidedUntilTurn = -1;
         target.Staggered = false;
         // An attack roll against an enemy keeps the Rage going.

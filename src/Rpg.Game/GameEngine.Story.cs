@@ -137,12 +137,25 @@ public sealed partial class GameEngine
     {
         if (minutes <= 0)
             return LocalizedText.Empty;
+        var light = CurrentLight;
         Session.Story.Time += minutes;
         if (inScene)
             Scene.Elapsed += minutes;
         var ended = Character.TimePasses(minutes, uncertain);
+        // Under the sky the hour changes the light: the character is told as when arriving somewhere.
+        var now = CurrentLight;
+        var notice = Perceive();
         Sync();
-        return ended;
+        if (now == light)
+            return ended;
+        var change = LocalizedText.Create(l => (now, light) switch
+            {
+                (LightLevel.Darkness, _) => l.Pick("La nuit est tombée", "Night has fallen"),
+                (LightLevel.Dim, LightLevel.Bright) => l.Pick("Le jour décline", "The daylight is fading"),
+                (LightLevel.Dim, _) => l.Pick("Le jour se lève", "Day is breaking"),
+                _ => l.Pick("Il fait jour", "It is daylight"),
+            } + l.Pick($" ({now.Label()[l]}).", $" ({now.Label()[l]}).") + (notice[l].Length > 0 ? " " + notice[l] : ""));
+        return ended == LocalizedText.Empty ? change : LocalizedText.Create(l => ended[l] + "\n" + change[l]);
     }
 
     /// <summary>The journey of a travel action, planned along the known way from the current place (before the move).</summary>
@@ -151,7 +164,34 @@ public sealed partial class GameEngine
         if (Session.World.CurrentLocation is not { } here || action.GetText("to") is not { } to || Session.World.FindLocation(to) is not { } target
             || Session.World.Route(here, target) is not { } stages)
             return null;
-        return Journey.Plan(stages, WorldActions.PaceOf(action, _paces) ?? _paces[0]);
+        var terrains = new List<string?>();
+        var from = here;
+        foreach (var (place, _) in stages)
+        {
+            terrains.Add(Session.World.TerrainBetween(from, place));
+            from = place;
+        }
+        return Journey.Plan(stages, WorldActions.PaceOf(action, _paces) ?? _paces[0], terrains);
+    }
+
+    /// <summary>
+    /// What happened on the way (<see cref="IPlayerCharacter.TravelEvents"/>), for the player and the GM: each event with the
+    /// stage it happened on, and the journey cut short by an encounter (<paramref name="destination"/>: where it was going).
+    /// </summary>
+    private List<LocalizedText> TravelEvents(Journey journey, IReadOnlyList<TravelEvent> events, string? destination)
+    {
+        var lines = new List<LocalizedText>();
+        foreach (var happened in events.Where(e => e.Stage < journey.Stages.Count))
+        {
+            var stage = journey.Stages[happened.Stage].Place;
+            lines.Add(LocalizedText.Create(l => l.Pick($"En chemin vers {stage} : ", $"On the way to {stage}: ") + happened.Description[l]));
+            Log(new TravelEventHappened(stage, happened.Description, happened.Encounter.Count > 0));
+        }
+        if (destination is not null)
+            lines.Add(LocalizedText.Create(l => l.Pick(
+                $"Le voyage s'arrête ici, avant {destination} : il reprendra après la rencontre (nouvelle action travel).",
+                $"The journey stops here, short of {destination}: it resumes after the encounter (a new travel action).")));
+        return lines;
     }
 
     /// <summary>

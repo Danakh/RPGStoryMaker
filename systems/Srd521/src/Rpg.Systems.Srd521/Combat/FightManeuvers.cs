@@ -515,6 +515,14 @@ public sealed partial class Fight
     /// Knocking Out a Creature: the current party character's melee attacks that would reduce an enemy to 0 Hit Points leave
     /// it at 1 Hit Point and Unconscious instead (out of the fight, alive), or kill again (<paramref name="on"/> false). Free.
     /// </summary>
+    /// <summary>The player keeps the hero's Heroic Inspiration for later, or lets the engine spend it on the next failed saving throw (free).</summary>
+    public void KeepInspiration(bool keep)
+    {
+        EnsureNotOver();
+        Player.Sheet = Player.Sheet with { KeepInspiration = keep };
+        Say(Inspiration.PreferenceNote(Player.Sheet));
+    }
+
     public void KnockOut(bool on)
     {
         EnsureNotOver();
@@ -548,7 +556,7 @@ public sealed partial class Fight
     /// </summary>
     private D20TestResult Inspire(Combatant c, D20TestSetup setup, D20TestResult result)
     {
-        if (!c.IsPlayer || result.Success != false || result.AutoFailed || !c.Sheet.HeroicInspiration)
+        if (!c.IsPlayer || result.Success != false || result.AutoFailed || !c.Sheet.HeroicInspiration || c.Sheet.KeepInspiration)
             return result;
         c.Sheet = c.Sheet with { HeroicInspiration = false };
         var first = Dice(result);

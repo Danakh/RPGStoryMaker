@@ -42,7 +42,7 @@ public class EquipmentTests
         var thorin = FightTests.Thorin();
         Assert.Equal(["greatsword"], InHand(thorin));
         Assert.True(Equipped(thorin, "chain-mail"));
-        Assert.Equal(Equipment.CurrentVersion, thorin.EquipmentVersion);
+        Assert.Equal(CharacterSheet.CurrentVersion, thorin.SheetVersion);
         // Rogue: the shortsword and a dagger, for two-weapon fighting; the other dagger stays in the pack.
         var pip = FightTests.Pip();
         Assert.Equal(["dagger", "shortsword"], InHand(pip).Order());
@@ -125,11 +125,11 @@ public class EquipmentTests
     [Fact]
     public void AnOlderSheet_GetsItsBestWeaponInHand_ButAWeaponPutAwayStaysPutAway()
     {
-        var old = FightTests.Thorin() with { EquipmentVersion = 0 };
+        var old = FightTests.Thorin() with { SheetVersion = 0 };
         old = old with { Inventory = [.. old.Inventory.Select(e => Catalog.Items[e.ItemId] is WeaponDefinition ? e with { Equipped = false } : e)] };
         var character = (Srd521PlayerCharacter)Rules.CreateCharacter(old);
         Assert.Equal(["greatsword"], InHand(character.Sheet));
-        Assert.Equal(Equipment.CurrentVersion, character.Sheet.EquipmentVersion);
+        Assert.Equal(CharacterSheet.CurrentVersion, character.Sheet.SheetVersion);
 
         // A current sheet without a weapon in hand fights with its fists.
         var unarmed = Equipment.Unequip(FightTests.Thorin(), Catalog, "greatsword").Sheet;
@@ -259,7 +259,61 @@ public class EquipmentTests
         Assert.Equal(("attack 1 draw javelin-thrown", CommandColor.Orange), (throwJavelin.Command, throwJavelin.Color));
         Assert.True(encounter.Act(throwJavelin.Command));
         Assert.Contains("Thorin dégaine Javeline en attaquant.", string.Join("\n", encounter.TakeNewLines().Select(l => l.Text.French)));
-        Assert.Contains(character.Sheet.Inventory, e => e.ItemId == "javelin" && e.Equipped);
+        // Thrown, the javelin left the hand: it is picked up after the fight.
+        Assert.DoesNotContain(character.Sheet.Inventory, e => e.ItemId == "javelin" && e.Equipped);
+        Assert.Equal(7, character.Sheet.Inventory.Single(e => e.ItemId == "javelin").Quantity);
+        Assert.Equal(1, character.Sheet.SpentInFight["thrown:javelin"]);
+    }
+
+    [Fact]
+    public void Ammunition_IsSpentPieceByPiece_AndHalfOfItIsRecoveredAfterTheFight()
+    {
+        var pip = FightTests.Pip();
+        pip = pip with { Inventory = [.. pip.Inventory.Where(e => e.ItemId != "arrows"), new InventoryEntry("arrows", 2)], ItemUsesSpent = new Dictionary<string, int> { ["arrows"] = 18 } };
+        var arrows = (GearDefinition)Catalog.Items["arrows"];
+        Assert.Equal(22, Ammunition.Left(pip, arrows));
+        var shot = new AttackOption
+        {
+            Id = "shortbow", Name = new("Arc court", "Shortbow"), Melee = false, BuildTest = () => throw new InvalidOperationException(),
+            DamageBonus = 0, DamageType = DamageType.Piercing, AmmunitionId = "arrows",
+        };
+        for (int i = 0; i < 5; i++)
+            pip = Ammunition.Spend(pip, Catalog, shot);
+        // The quiver being used emptied after two arrows; three were shot from the next one.
+        Assert.Equal(1, pip.Inventory.Single(e => e.ItemId == "arrows").Quantity);
+        Assert.Equal(17, Ammunition.Left(pip, arrows));
+        Assert.Equal(5, pip.SpentInFight["arrows"]);
+
+        var (kept, note) = Ammunition.Recover(pip, Catalog, heldTheField: true);
+        Assert.Equal(19, Ammunition.Left(kept, arrows));
+        Assert.Empty(kept.SpentInFight);
+        Assert.Contains("Flèches (20) : 5 tirée(s), 2 récupérée(s)", note!.French);
+
+        // Fleeing, nothing is picked up.
+        var (fled, lost) = Ammunition.Recover(pip, Catalog, heldTheField: false);
+        Assert.Equal(17, Ammunition.Left(fled, arrows));
+        Assert.Contains("5 tirée(s), 0 récupérée(s)", lost!.French);
+    }
+
+    [Fact]
+    public void AThrownWeapon_ComesBackAfterAFightWon_InHandWhenTheHandsAreEmpty()
+    {
+        var thorin = FightTests.Thorin();
+        thorin = Equipment.Equip(thorin, Catalog, "javelin").Sheet;
+        var option = new AttackOption
+        {
+            Id = "javelin-thrown", Name = new("Javeline (lancer)", "Javelin (thrown)"), Melee = false, BuildTest = () => throw new InvalidOperationException(),
+            DamageBonus = 0, DamageType = DamageType.Piercing, ThrownWeaponId = "javelin",
+        };
+        var thrown = Ammunition.Spend(thorin, Catalog, option);
+        Assert.Empty(InHand(thrown));
+        Assert.Equal(7, thrown.Inventory.Where(e => e.ItemId == "javelin").Sum(e => e.Quantity));
+
+        var (back, note) = Ammunition.Recover(thrown, Catalog, heldTheField: true);
+        Assert.Equal(8, back.Inventory.Where(e => e.ItemId == "javelin").Sum(e => e.Quantity));
+        Assert.NotEmpty(InHand(back));
+        Assert.Contains("Javeline : 1 ramassée(s)", note!.French);
+        Assert.Contains("Javeline : 1 perdue(s)", Ammunition.Recover(thrown, Catalog, heldTheField: false).Note!.French);
     }
 
     [Fact]

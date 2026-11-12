@@ -29,11 +29,11 @@ Mesures prises sur le code (lignes ; plusieurs fichiers ont des lignes très lon
 | T2 | **Le groupe existe en trois morceaux** (moteur : `_companions` / `ActorOf` ; SRD : `_party` ; monde : `Npc.Companion` / `Following`) et `IPlayerCharacter` (≈ 30 membres) ne parle que du héros | déjà décrit dans la feuille de route, jalon 3 | Jalons 3, 5, 7 |
 | T3 | **Géométrie du combat = « distance au groupe »** : `Combatant.Range`, lue partout | ≈ 200 usages de `Range` / `CombatRange` dans 28 fichiers du SRD | Jalons 3 (positions par créature), 7 (grille) |
 | T4 | **« Côté du groupe » = « a une fiche »** : `Combatant.IsPlayer` sert aux deux, les règles lisent soit la fiche (`Stats()`), soit le bloc de stats | 161 usages de `IsPlayer` | Alliés à bloc de stats, invocations (3), Forme sauvage complète, monstres lanceurs de sorts (5) |
-| T5 | **Aptitudes de classe et sorts spéciaux écrits dans `Fight`** : une classe partielle en 12 fichiers, un fichier par classe (`FightMonk`, `FightPaladin`…), sorts `special` reconnus par leur id (`"haste"`, `"hex"`…) à plusieurs endroits ; rien n'est utilisable hors combat | `Fight*.cs` ≈ 5 000 lignes, `FightState` 105 propriétés, `Combatant` 40 | Jalons 2 (aptitudes hors combat), 4, 5 (15 niveaux de plus) |
+| T5 | **Aptitudes de classe et sorts spéciaux écrits dans `Fight`** : une classe partielle en 12 fichiers, un fichier par classe (`FightMonk`, `FightPaladin`…), sorts `special` reconnus par leur id (`"haste"`, `"hex"`…) à plusieurs endroits ; le registre d'aptitudes (jalon 2) n'en porte encore que trois, les seules utilisables hors combat | `Fight*.cs` ≈ 5 000 lignes, `FightState` 105 propriétés, `Combatant` 40 | Jalons 2 (aptitudes hors combat), 4, 5 (15 niveaux de plus) |
 | T6 | **Une partie = un seul document JSON récrit en entier à chaque étape**, journal compris ; lister les parties les désérialise toutes (le stockage est abstrait et les sauvegardes versionnées depuis le jalon 0, mais `IDocumentStore` n'a pas encore d'en-tête léger ni d'ajout incrémental) | ≈ 1 Mo par partie après une campagne | Jalons 6 (SQLite, local), 8 (retour arrière, embranchements) |
 | T7 | **Trois rôles de modèle seulement** (`ModelRole` : MJ, résumeur, auteur, dans le cœur depuis le jalon 0) ; le CLI câble encore ses modèles à la main (`--summary-model`) | — | Jalons 1 (juge), 6 (modèle selon le tour, image, voix) |
 | T8 | **Options de partie éparpillées** : `GameEngineOptions` (application), configuration du serveur (`Game:SuggestActions`), drapeaux du CLI ; rien n'est gardé par partie | — | Jalons 7 (mode tactique), 8 (séance zéro, options de campagne, mode de fer) |
-| T9 | **Trois horloges d'effets** sur la fiche SRD : `EffectMinutes`, `LastingCondition.Minutes`, effets de combat (≤ 1 minute, finis avec lui) | — | Jalons 2 (torches), 4 (poison d'une heure d'un monstre), 5 (effets longs) |
+| T9 | **Les effets d'un combat ne lui survivent pas** : la fiche SRD n'a plus qu'une horloge (`CharacterSheet.Effects`, jalon 2), mais tout ce qu'un combat modélise s'éteint avec lui | — | Jalons 4 (poison d'une heure d'un monstre), 5 (effets longs) |
 | T10 | **Quatre vocabulaires d'effets** qui disent la même chose (dégâts, JS, état, soin) : `SpellEffect`, `ItemUse`, attaques des monstres, `hazard` | — | Jalons 4 et 5 (monstres et objets magiques en données) |
 | T11 | **Schéma et prompt du MJ proportionnels au catalogue** : `start_combat.monster` énumère tous les monstres, les consignes les listent avec leurs PX | 30 monstres aujourd'hui, ≈ 330 à terme | Jalons 4 et 5, petits modèles sous grammaire |
 | T12 | **Gros fichiers de contenu** édités à la main | `spells.json` 177 Ko, `classes.json` 164 Ko, à multiplier par 3 ou 4 | Jalons 4 et 5 |
@@ -45,7 +45,7 @@ Mesures prises sur le code (lignes ; plusieurs fichiers ont des lignes très lon
 J0  moteur en étapes ─┬─▶ J1 banc, scènes générées ──▶ J8 oracle, événements, limites
     rôles de modèle ──┘                            └─▶ J6 modèle selon le tour
     format versionné, stockage abstrait ─▶ J3 Party (sauvegarde) ─▶ J6 SQLite ─▶ J8 retour arrière
-J2  horloge d'effets unique, tables aléatoires, aptitudes activables ─▶ J4, J5, J8, J9
+J2  horloge d'effets unique (fait), tables aléatoires (fait), aptitudes activables (registre posé, migration en cours) ─▶ J4, J5, J8, J9
 J3  Party ─▶ champ de bataille abstrait (IBattlefield) ─▶ stats de créature communes ─▶ J5 (invocations, monstres lanceurs), J7 (grille)
 J4  effets communs, classes multiples, contenu découpé ─▶ J5
 J7  Rpg.Tactics (grille) ─▶ J9 (donjons, régions)
@@ -76,11 +76,7 @@ L'état partagé à répartir : `_concluding`, `_pendingScene`, `_remainingChang
 
 Le CLI construit encore ses modèles un par un et passe par la surcharge `GameEngine(session, rules, gm, summarizer)`. À remplacer par un `IModelSet` construit depuis les options quand un quatrième rôle arrive (`Judge`, J1).
 
-### 0.3 — Un seul compteur de version pour la fiche SRD
-
-`CharacterSheet.EquipmentVersion` reste le seul compteur de la fiche ; le renommer `SheetVersion` (en lisant l'ancien nom) à la première évolution de la fiche (J2 : horloge d'effets unique). Ajouter alors une sauvegarde de l'ancien format aux tests (`tests/…/Saves/`), comme pour chaque pas de `SaveMigrations`.
-
-### 0.4 — En-tête léger des documents
+### 0.3 — En-tête léger des documents
 
 `IDocumentStore.List` ne rend que l'id et la date : `GameHost.List` et `rpg play list` désérialisent encore chaque partie. L'en-tête (titre, personnage, aventure, tour) viendra avec `SqliteDocumentStore` (J6), où il a une colonne ; l'ajouter au contrat à ce moment-là. `GameHost.Store(systemId)` est le seul endroit du serveur qui choisit le stockage.
 
@@ -112,35 +108,32 @@ La simulation existe (`CombatTactics.AutoResolve`). L'exposer en commande `rpg s
 
 ## 4. Jalon 2 — Règles transverses
 
-### Refactoring : une seule horloge d'effets (T9)
+Posé le 2026-11-12 (détail dans `CLAUDE.md`) : l'horloge d'effets unique de la fiche SRD (`TimedEffect`, `CharacterSheet.Effects`, `SheetVersion` 2), le registre d'aptitudes activables et ses deux contextes (`Features/ActivatedAbilities`, `IRulesContext`, action `use_ability`), les tables aléatoires génériques (`Rpg.Core/Tables`), les étapes de voyage avec leur milieu, les événements en route et la lumière selon l'heure (`Terrain`, `JourneyStage`, `IPlayerCharacter.TravelEvents`, `IGameRules.AmbientLight`), la préférence d'Inspiration héroïque sur la fiche.
 
-Sur la fiche SRD, remplacer `EffectMinutes` + `LastingCondition.Minutes` par une liste `TimedEffect { Id, Source, Minutes?, EndsWith (repos court / long / guérison / aube) }`, décomptée par `TimePasses` et par les repos. Les premiers utilisateurs nouveaux sont la torche et l'huile (« light:<objet> »), puis les effets des monstres qui survivent au combat (J4) : un combat qui se termine **verse** dans cette liste ce qui dure plus que lui, au lieu de tout éteindre. Migration par `SheetVersion` (0.3 : c'est le moment de renommer `EquipmentVersion`).
+Ce qui en reste :
 
-### Refactoring : aptitudes activables, en combat et hors combat (T5)
+### Horloge d'effets : ce qui survit au combat (T9) — au jalon 4
 
-C'est le chantier de fond des jalons 2 à 5. Aujourd'hui chaque aptitude est une méthode de `Fight` ; les dettes du jalon (Imposition des mains, Survivance, Forme sauvage, Rage, Métamagie hors combat) demanderaient de tout écrire une seconde fois.
+`ActiveSpells`, `ItemEffects` et `ActiveConditions` restent les listes de ce qui est actif ; `Effects` ne porte que la durée et la fin. Un combat éteint encore tout ce qu'il modélise : quand un monstre infligera un effet plus long (poison d'une heure, J4), `AfterFight` devra le **verser** dans `Effects` (`WithLastingCondition(état, fin, minutes, source)` existe pour cela) au lieu de l'éteindre. `EffectEnd.Dawn` est lu par les repos mais rien ne le pose encore.
 
-- Un registre `Abilities` dans le SRD : une entrée par aptitude activable (`AbilityDefinition` : id, coût — action, action Bonus, Réaction, utilisation limitée, points —, cibles, où elle s'emploie : combat / hors combat / les deux) et son exécution contre une interface `IRulesContext` (qui agit, cibles possibles, dépenser, infliger, soigner, poser un état, journaliser).
-- Deux contextes : `FightContext` (enveloppe `Fight`) et `FieldContext` (hors combat : le groupe, le temps, les jets en attente).
-- En découlent sans code par aptitude : la commande de combat, le bouton de la vue, l'action du MJ hors combat (`use_ability`, `Declared`, `CompanionsMayAct`), la tactique automatique (score par défaut).
-- Migration **progressive** : les nouvelles aptitudes passent par le registre ; une ancienne y est déplacée quand on y touche. Les fichiers `FightMonk`, `FightPaladin`… se vident peu à peu ; `Fight` garde la résolution (attaque, dégâts, JS, initiative, tours).
-- Les sorts `special` suivent la même voie : un gestionnaire par id enregistré, au lieu de `case "haste":` répartis dans `Fight`, `FightSpells` et `CharacterEvaluator`.
+### Aptitudes activables : poursuivre la migration (T5) — jalons 2 à 5
 
-### Architecture : tables aléatoires génériques
+Trois aptitudes passent par le registre (Second souffle, Imposition des mains, Survivance) ; `Fight.SecondWind` / `LayOnHands` / `PreserveLife` ne font plus qu'y déléguer. À faire, dans cet ordre :
 
-`Rpg.Core/Tables` : `RandomTable<T>` (entrées pondérées ou par tranche de dé, sous-tables, texte bilingue), tirée par `IRandomSource`, chargée depuis le contenu. Posée ici pour les rencontres en route ; réutilisée telle quelle par le butin et les PNJ (J6), les événements aléatoires (J8) et les rencontres errantes (J9). La définir une fois, dans le cœur, évite trois formats.
+- **Dériver ce qui est encore écrit à la main** d'une `AbilityDefinition` : la commande de combat (`FightCommands`), le bouton de `Srd521Encounter.View` et le score de la tactique automatique. Aujourd'hui seuls l'action du MJ, les boutons de la fiche hors combat et les contrôles (`CannotUse`) en découlent.
+- **Élargir `IRulesContext`** quand une aptitude en a besoin, pas avant : cibles adverses, infliger des dégâts, poser un état, jets de sauvegarde. Les dettes de classes hors combat (Forme sauvage, Rage, Métamagie) demandent d'abord un état « aptitude active » hors combat, à poser dans `Effects` (`TimedEffect` « ability:<id> »).
+- **Déplacer une ancienne aptitude quand on y touche** : les fichiers `FightMonk`, `FightPaladin`… se vident peu à peu ; `Fight` garde la résolution (attaque, dégâts, JS, initiative, tours).
+- **Sorts `special`** : même voie, un gestionnaire par id enregistré au lieu de `case "haste":` répartis dans `Fight`, `FightSpells` et `CharacterEvaluator`. Pas commencé.
 
-### Architecture : voyage, suite
+### Voyage, suite
 
-- `Journey` produit des **étapes** que le système peuple : `IGameRules.TravelEvents(étape, milieu, random)` → rencontre (une action `start_combat` engine-only avec distance de rencontre), découverte, rien. Le milieu vient du contenu : `SettingLocation.Terrain` et terrain par lien.
-- Heure et lumière : `Location.Outdoors` + `IGameRules.AmbientLight(time)` ; le moteur recalcule la lumière du lieu dans `PassTime` et appelle `Perceive` comme pour un déplacement.
-- Montures et véhicules : des `TravelPace` supplémentaires fournis par le personnage (`IPartyRules` au jalon 3 ; en attendant `IPlayerCharacter.TravelPaces`).
+- **Milieu des lieux improvisés** : `create_location` et `change_location` ne donnent pas de milieu ; un lieu créé par le MJ n'a donc ni rencontres en route ni nuit. Ajouter un paramètre `terrain` (énumération des `IGameRules.Terrains` + « aucun ») quand le système en a.
+- **Montures et véhicules** : `IPlayerCharacter.TravelPaces` existe (allures ajoutées par le groupe, lues par le moteur à la construction) mais aucun système ne l'emploie ; le SRD n'a pas encore de montures dans son contenu. Passera sur `IPartyRules` au jalon 3.
+- **Table tirée par le moteur plutôt que par le système** : `TravelEncounters` (SRD) tient les tables et l'ajustement au budget du groupe. Si un second système arrive, remonter dans le cœur la boucle « un tirage par tranche d'étape » et ne laisser au système que l'interprétation d'une ligne.
 
-### Choix du joueur pendant une résolution (Inspiration héroïque « au choix »)
+### Choix du joueur pendant une résolution
 
-Ne **pas** suspendre une résolution en plein combat pour poser une question (cela demanderait de rendre `Fight` réentrant). Deux mécanismes, tous deux déjà en germe :
-- hors combat : un jet raté relançable devient un **choix en attente** (même canal que `PendingChoices`) avant que le résultat parte au MJ ;
-- en combat : des **préférences par personnage** sur la fiche (« Inspiration : automatique / jamais », plus tard Bouclier, Esquive instinctive), réglables par des boutons de la fiche.
+La préférence « garder / automatique » est sur la fiche (`CharacterSheet.KeepInspiration`). Reste le choix au cas par cas hors combat : un jet raté relançable devient un **choix en attente** (même canal que `PendingChoices`) avant que le résultat parte au MJ. Ne pas suspendre une résolution en plein combat (cela demanderait de rendre `Fight` réentrant) : en combat, d'autres préférences par personnage viendront au même endroit (Bouclier, Esquive instinctive).
 
 ## 5. Jalon 3 — Groupe du héros et alliés en combat
 
@@ -263,7 +256,7 @@ Budget de complexité : avant chaque tranche, vérifier que `Fight` (hors aptitu
 
 Stockage **documentaire** : la sauvegarde reste un document JSON (sa forme change à chaque jalon), SQLite apporte l'index, la transaction et l'ajout incrémental.
 
-- Nouveau projet générique `Rpg.Storage` (`Microsoft.Data.Sqlite`, pas d'EF : peu de tables, pas de modèle objet), implémentation `SqliteDocumentStore` de `IDocumentStore`, qui gagne alors son en-tête léger (0.4). `Rpg.Server.Data` garde les comptes.
+- Nouveau projet générique `Rpg.Storage` (`Microsoft.Data.Sqlite`, pas d'EF : peu de tables, pas de modèle objet), implémentation `SqliteDocumentStore` de `IDocumentStore`, qui gagne alors son en-tête léger (0.3). `Rpg.Server.Data` garde les comptes.
 - Base **distincte** de celle des comptes (`saves.db` à côté d'`oracle.db`) : sauvegardes et restaurations indépendantes, et la même base sert au CLI et à l'installation locale sans notion de compte obligatoire.
 
 | Table | Contenu |

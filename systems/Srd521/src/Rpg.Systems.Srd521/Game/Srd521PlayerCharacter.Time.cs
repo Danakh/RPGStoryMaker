@@ -27,87 +27,94 @@ public sealed partial class Srd521PlayerCharacter
         var members = PartyMembers.ToList();
         var lines = new List<LocalizedText>();
         foreach (var member in members)
-            if (member.CountDown(minutes, uncertain) is { Count: > 0 } ended)
-            {
-                var names = ended;
+        {
+            var ended = member.CountDown(minutes, uncertain);
+            lines.AddRange(member.TakeLightNotes());
+            if (ended.Count > 0)
                 lines.Add(LocalizedText.Create(l => (members.Count > 1 ? $"{member.Name} — " : "")
-                    + l.Pick("Fin de : ", "Ended: ") + string.Join(", ", names.Select(n => n[l])) + "."));
-            }
+                    + l.Pick("Fin de : ", "Ended: ") + string.Join(", ", ended.Select(n => n[l])) + "."));
+        }
         return lines.Count == 0 ? LocalizedText.Empty : Lines(lines);
     }
 
-    /// <summary>Key of a lasting condition in <see cref="CharacterSheet.StartedEffects"/>.</summary>
-    internal static string ConditionKey(Condition condition) => "condition:" + condition;
-
     /// <summary>
-    /// Counts <paramref name="minutes"/> down on this character's timed effects — half of them, when <paramref name="uncertain"/>,
-    /// for the effects started since time last passed —; returns those that ran out.
+    /// Counts <paramref name="minutes"/> down on this character's clock (<see cref="CharacterSheet.Effects"/>) — half of them,
+    /// when <paramref name="uncertain"/>, for the effects started since time last passed —; ends those that ran out and
+    /// returns their names.
     /// </summary>
     private List<LocalizedText> CountDown(int minutes, bool uncertain)
     {
-        var started = Sheet.StartedEffects;
-        int For(string key) => uncertain && started.Contains(key) ? minutes / 2 : minutes;
+        var (sheet, burnt) = LightSources.Burn(Sheet.WithoutStaleEffects(), catalog, minutes, uncertain);
+        _lightNotes.AddRange(burnt);
+        bool hadAid = sheet.ActiveSpells.Contains("aid");
         var ended = new List<LocalizedText>();
-        var timers = new Dictionary<string, int>();
-        var spells = Sheet.ActiveSpells.ToList();
-        var slots = new Dictionary<string, int>(Sheet.ActiveSpellSlots);
-        var items = Sheet.ItemEffects.ToList();
-        foreach (var (key, left) in Sheet.EffectMinutes)
+        var left = new List<TimedEffect>();
+        foreach (var effect in sheet.Effects)
         {
-            bool item = key.StartsWith("item:", StringComparison.Ordinal);
-            var id = item ? key["item:".Length..] : key;
-            // An effect ended otherwise (a rest, a fight) is forgotten.
-            if (item ? !items.Contains(id) : !spells.Contains(id))
-                continue;
-            if (left > For(key))
+            // Light sources burn only while lit: counted above.
+            if (effect.Subject(TimedEffect.LightPrefix) is not null)
             {
-                timers[key] = left - For(key);
+                left.Add(effect);
                 continue;
             }
-            if (item)
-            {
-                items.Remove(id);
-                ended.Add(ItemEffectName(id));
-            }
+            int passed = uncertain && effect.Started ? minutes / 2 : minutes;
+            if (effect.Minutes is not { } remaining)
+                left.Add(effect with { Started = false });
+            else if (remaining > passed)
+                left.Add(effect with { Minutes = remaining - passed, Started = false });
             else
             {
-                spells.Remove(id);
-                slots.Remove(id);
-                ended.Add(catalog.Spells.TryGetValue(id, out var spell) ? spell.Name : LocalizedText.Invariant(id));
+                ended.Add(EffectName(effect));
+                sheet = EndOf(sheet, effect);
             }
         }
-
-        var conditions = Sheet.ActiveConditions.ToList();
-        var lasting = new List<LastingCondition>();
-        foreach (var condition in Sheet.LastingConditions.Where(c => Sheet.ActiveConditions.Contains(c.Condition)))
-        {
-            if (condition.Minutes is not { } left)
-                lasting.Add(condition);
-            else if (left > For(ConditionKey(condition.Condition)))
-                lasting.Add(condition with { Minutes = left - For(ConditionKey(condition.Condition)) });
-            else
-            {
-                conditions.Remove(condition.Condition);
-                ended.Add(RulesText.Name(condition.Condition));
-            }
-        }
-
-        bool hadAid = Sheet.ActiveSpells.Contains("aid");
-        Sheet = Sheet with
-        {
-            ActiveSpells = spells,
-            ActiveSpellSlots = slots,
-            ItemEffects = items,
-            EffectMinutes = timers,
-            ActiveConditions = conditions,
-            LastingConditions = lasting,
-            StartedEffects = [],
-        };
+        Sheet = sheet with { Effects = left };
         // Aid's Hit Points go with it.
-        if (hadAid && !spells.Contains("aid"))
+        if (hadAid && !Sheet.ActiveSpells.Contains("aid"))
             Sheet = Sheet with { CurrentHitPoints = Math.Min(Sheet.CurrentHitPoints, Stats().MaxHitPoints) };
         return ended;
     }
+
+    /// <summary>The sheet once what <paramref name="effect"/> is about is over (the spell ends, the condition goes, the torch is burnt).</summary>
+    private CharacterSheet EndOf(CharacterSheet sheet, TimedEffect effect)
+    {
+        if (effect.Subject(TimedEffect.SpellPrefix) is { } spell)
+            return sheet with
+            {
+                ActiveSpells = sheet.ActiveSpells.Where(id => id != spell).ToList(),
+                ActiveSpellSlots = sheet.ActiveSpellSlots.Where(s => s.Key != spell).ToDictionary(),
+            };
+        if (effect.Subject(TimedEffect.ItemPrefix) is { } item)
+            return sheet with { ItemEffects = sheet.ItemEffects.Where(e => e != item).ToList() };
+        if (effect.Condition is { } condition)
+            return sheet with { ActiveConditions = sheet.ActiveConditions.Where(c => c != condition).ToList() };
+        return sheet;
+    }
+
+    /// <summary>What happened to the light sources since last asked (a torch burnt out, a lamp refilled), for the player and the GM.</summary>
+    private readonly List<LocalizedText> _lightNotes = [];
+
+    private IReadOnlyList<LocalizedText> TakeLightNotes()
+    {
+        var notes = _lightNotes.ToList();
+        _lightNotes.Clear();
+        return notes;
+    }
+
+    /// <summary>Starts the sources just lit burning, refills an empty lamp from the pack or puts it out; the notes are added to <paramref name="note"/>.</summary>
+    private LocalizedText TendLights(LocalizedText note)
+    {
+        var (sheet, notes) = LightSources.Tend(Sheet, catalog);
+        Sheet = sheet;
+        return notes.Count == 0 ? note : LocalizedText.Create(l => string.Join(" ", new[] { note[l] }.Concat(notes.Select(n => n[l])).Where(t => t.Length > 0)));
+    }
+
+    private LocalizedText EffectName(TimedEffect effect) =>
+        effect.Subject(TimedEffect.SpellPrefix) is { } spell ? catalog.Spells.TryGetValue(spell, out var definition) ? definition.Name : LocalizedText.Invariant(spell)
+        : effect.Subject(TimedEffect.ItemPrefix) is { } item ? ItemEffectName(item)
+        : effect.Condition is { } condition ? RulesText.Name(condition)
+        : effect.Subject(TimedEffect.LightPrefix) is { } light && catalog.Items.TryGetValue(light, out var source) ? source.Name
+        : LocalizedText.Invariant(effect.Id);
 
     /// <summary>
     /// "Effets en cours : Armure du mage (7 h), Antidote (45 min)." for the GM's sheet: the timed effects and what is left of
@@ -115,13 +122,9 @@ public sealed partial class Srd521PlayerCharacter
     /// </summary>
     private string? TimedEffectsText(Language l)
     {
-        var effects = Sheet.EffectMinutes
-            .Select(e => (Key: e.Key, Minutes: e.Value, Item: e.Key.StartsWith("item:", StringComparison.Ordinal)))
-            .Where(e => e.Item ? Sheet.ItemEffects.Contains(e.Key[5..]) : Sheet.ActiveSpells.Contains(e.Key))
-            .Select(e => (e.Item ? ShortItemEffectName(e.Key[5..]) : catalog.Spells.TryGetValue(e.Key, out var spell) ? spell.Name : LocalizedText.Invariant(e.Key))[l]
-                + $" ({GameTime.Duration(e.Minutes)[l]})")
-            .Concat(Sheet.LastingConditions.Where(c => c.Minutes is not null && Sheet.ActiveConditions.Contains(c.Condition))
-                .Select(c => RulesText.Name(c.Condition)[l] + $" ({GameTime.Duration(c.Minutes!.Value)[l]})"))
+        var lit = LightSources.Lit(Sheet, catalog).Select(i => TimedEffect.OfLight(i.Id)).ToHashSet();
+        var effects = Sheet.WithoutStaleEffects().Effects.Where(e => e.Minutes is not null && (e.Subject(TimedEffect.LightPrefix) is null || e.Minutes > 0 && lit.Contains(e.Id)))
+            .Select(e => (e.Subject(TimedEffect.ItemPrefix) is { } item ? ShortItemEffectName(item) : EffectName(e))[l] + $" ({GameTime.Duration(e.Minutes!.Value)[l]})")
             .ToList();
         return effects.Count == 0 ? null : l.Pick("Effets en cours (temps restant) : ", "Ongoing effects (time left): ") + string.Join(", ", effects) + ".";
     }
@@ -168,6 +171,10 @@ public sealed partial class Srd521PlayerCharacter
         }
         return lines.Count == 0 ? LocalizedText.Empty : Lines(lines);
     }
+
+    /// <summary>What the way holds, from the tables of the lands crossed (<see cref="TravelEncounters"/>), fitted to the party.</summary>
+    public IReadOnlyList<TravelEvent> TravelEvents(Journey journey, IRandomSource random) =>
+        TravelEncounters.Draw(journey, PartyMembers.Select(m => m.Sheet.Level).ToList(), random);
 
     /// <summary>One hour of extended travel for this member: the Constitution saving throw, and 1 Exhaustion level on a failure.</summary>
     private LocalizedText TravelFatigue(int dc, IRandomSource random)

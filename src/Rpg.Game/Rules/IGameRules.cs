@@ -47,6 +47,18 @@ public interface IGameRules
     /// </summary>
     IReadOnlyList<TravelPace> TravelPaces => [TravelPace.Normal];
 
+    /// <summary>
+    /// The kinds of land the content may give its places and links (<see cref="Settings.SettingLocation.Terrain"/>); a terrain
+    /// that is not listed is a content error. Empty by default: the system knows no terrain.
+    /// </summary>
+    IReadOnlyList<Terrain> Terrains => [];
+
+    /// <summary>
+    /// The light under the sky at <paramref name="time"/> (minutes since midnight of day 1, <see cref="World.GameTime"/>): a
+    /// place whose terrain is outdoors is never brighter. Bright at any hour by default.
+    /// </summary>
+    World.LightLevel AmbientLight(long time) => World.LightLevel.Bright;
+
     /// <summary>Restores a player character saved with <see cref="IPlayerCharacter.Save"/>.</summary>
     IPlayerCharacter LoadCharacter(JsonElement state);
 

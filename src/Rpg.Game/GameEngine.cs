@@ -144,7 +144,7 @@ public sealed partial class GameEngine
             if (Adventure.FindScene(progress.SceneId) is null)
                 throw new InvalidDataException($"Game {session.Id}: unknown scene \"{progress.SceneId}\" in adventure {progress.AdventureId}.");
         }
-        _paces = rules.TravelPaces.Count > 0 ? rules.TravelPaces : [TravelPace.Normal];
+        _paces = [.. rules.TravelPaces.Count > 0 ? rules.TravelPaces : [TravelPace.Normal], .. Character.TravelPaces];
         _actions = [.. WorldActions.Definitions(session.Language, _paces), .. rules.Actions(session.Language).Select(WithActor)];
         var types = _actions.Select(a => a.Type).ToList();
         if (types.Distinct(StringComparer.Ordinal).Count() != types.Count)
@@ -419,12 +419,17 @@ public sealed partial class GameEngine
         Adventure is not null && Session.Adventure is { Completed: false } progress && progress.LitScene != progress.SceneId
             && Adventure.FindScene(progress.SceneId)?.Light is { } sceneLight
             ? sceneLight
-            : Session.World.CurrentLocation?.Light ?? LightLevel.Bright;
+            : Session.World.CurrentLocation is { } place ? UnderTheSky(place) ? LightLevels.Darker(place.Light, _rules.AmbientLight(Session.Story.Time)) : place.Light
+            : LightLevel.Bright;
+
+    /// <summary>A place whose own terrain is outdoors: the hour of the day lights it (<see cref="IGameRules.AmbientLight"/>).</summary>
+    private bool UnderTheSky(Location place) => place.Terrain is { } terrain && _rules.Terrains.FirstOrDefault(t => t.Id == terrain) is { Outdoors: true };
 
     /// <summary>Tells the character where it is and how lit it is (<see cref="IPlayerCharacter.Perceive"/>).</summary>
     private LocalizedText Perceive()
     {
         var surroundings = new Surroundings(Session.World.CurrentLocationId, CurrentLight);
+        Session.World.CurrentLight = surroundings.Light;
         // Companions are where the character is (what they notice is not told).
         foreach (var companion in _companions.Where(c => !c.Character.IsDead))
             companion.Character.Perceive(surroundings);

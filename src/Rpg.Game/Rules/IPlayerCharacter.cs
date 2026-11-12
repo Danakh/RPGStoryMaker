@@ -150,6 +150,19 @@ public interface IPlayerCharacter
     LocalizedText Travel(Journey journey, IRandomSource random) => LocalizedText.Empty;
 
     /// <summary>
+    /// What happens on the way of <paramref name="journey"/>, asked before the party sets out: the system draws it stage by
+    /// stage from the land crossed (<see cref="JourneyStage.Terrain"/>; SRD: a table per terrain) and stops at the first
+    /// encounter — the journey ends at that stage and the fight starts. None by default.
+    /// </summary>
+    IReadOnlyList<TravelEvent> TravelEvents(Journey journey, IRandomSource random) => [];
+
+    /// <summary>
+    /// Travel paces this character's party adds to the system's (<see cref="IGameRules.TravelPaces"/>): what they ride or
+    /// drive (SRD: mounts). None by default.
+    /// </summary>
+    IReadOnlyList<TravelPace> TravelPaces => [];
+
+    /// <summary>
     /// <paramref name="minutes"/> of game time went by (a scene, a rest, a journey; <see cref="World.GameTime"/>): effects
     /// lasting a number of minutes or hours are counted down, and those that run out end (the party's too). Returns what
     /// ended, for the player; empty when nothing did (default).

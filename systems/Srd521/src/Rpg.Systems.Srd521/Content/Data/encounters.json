@@ -1,0 +1,112 @@
+// Travel events by terrain (Rpg.Core.Tables): the table named after a terrain is rolled for each part of a journey's
+// stage crossing it. A line without value nor text: nothing happens; a text alone: something the GM narrates;
+// a value: an encounter (foes fitted to the party's budget by the engine).
+// These tables are the game's own: the SRD gives none.
+[
+  {"id": "road", "dice": "1d20", "entries": [
+    {"from": 1, "to": 16},
+    {"from": 17, "to": 18, "table": "road-sights"},
+    {"from": 19, "to": 20, "table": "road-foes"}]},
+  {"id": "road-sights", "entries": [
+    {"weight": 3, "text": {"fr": "un colporteur et sa mule, heureux de marcher un moment en compagnie", "en": "a peddler and his mule, glad to walk a while in company"}},
+    {"weight": 2, "text": {"fr": "une charrette au bord du chemin, un essieu brisé, son propriétaire désemparé", "en": "a cart by the wayside, its axle broken, its owner at a loss"}},
+    {"weight": 2, "text": {"fr": "une patrouille de gardes qui demande d'où l'on vient", "en": "a patrol of guards asking where one comes from"}},
+    {"text": {"fr": "les restes d'un campement récent : cendres tièdes, traces de plusieurs marcheurs", "en": "the remains of a recent camp: warm ashes, the tracks of several walkers"}},
+    {"text": {"fr": "un calvaire couvert de rubans et d'offrandes de voyageurs", "en": "a wayside shrine covered with travelers' ribbons and offerings"}}]},
+  {"id": "road-foes", "entries": [
+    {"weight": 3, "text": {"fr": "des bandits embusqués qui réclament un péage", "en": "bandits in ambush demanding a toll"}, "value": {"distance": "near", "foes": [{"monster": "bandit", "count": "1d4+1"}]}},
+    {"weight": 1, "text": {"fr": "une bande de bandits menée par leur capitaine", "en": "a gang of bandits led by their captain"}, "value": {"distance": "near", "foes": [{"monster": "bandit-captain", "count": "1"}, {"monster": "bandit", "count": "1d3"}]}},
+    {"weight": 2, "text": {"fr": "des gobelins qui guettent les voyageurs depuis le talus", "en": "goblins watching for travelers from the bank"}, "value": {"distance": "near", "foes": [{"monster": "goblin-warrior", "count": "1d3"}]}},
+    {"weight": 1, "text": {"fr": "des loups affamés qui suivent la route", "en": "starving wolves following the road"}, "value": {"distance": "far", "foes": [{"monster": "wolf", "count": "1d3"}]}}]},
+
+  {"id": "grassland", "dice": "1d20", "entries": [
+    {"from": 1, "to": 15},
+    {"from": 16, "to": 17, "table": "wild-sights"},
+    {"from": 18, "to": 20, "table": "grassland-foes"}]},
+  {"id": "grassland-foes", "entries": [
+    {"weight": 3, "text": {"fr": "une meute de loups en chasse", "en": "a pack of hunting wolves"}, "value": {"distance": "far", "foes": [{"monster": "wolf", "count": "1d4"}]}},
+    {"weight": 2, "text": {"fr": "des sangliers dérangés qui chargent", "en": "disturbed boars that charge"}, "value": {"distance": "near", "foes": [{"monster": "boar", "count": "1d2"}]}},
+    {"weight": 2, "text": {"fr": "une bande de gobelins en maraude", "en": "a band of marauding goblins"}, "value": {"distance": "far", "foes": [{"monster": "goblin-warrior", "count": "1d4"}]}},
+    {"weight": 2, "text": {"fr": "des gnolls qui rôdent en quête de proies", "en": "gnolls prowling for prey"}, "value": {"distance": "far", "foes": [{"monster": "gnoll-warrior", "count": "1d3"}]}},
+    {"weight": 1, "text": {"fr": "des cavaliers hors-la-loi", "en": "outlaw riders"}, "value": {"distance": "far", "foes": [{"monster": "bandit", "count": "1d4+1"}]}}]},
+
+  {"id": "forest", "dice": "1d20", "entries": [
+    {"from": 1, "to": 14},
+    {"from": 15, "to": 16, "table": "wild-sights"},
+    {"from": 17, "to": 20, "table": "forest-foes"}]},
+  {"id": "forest-foes", "entries": [
+    {"weight": 3, "text": {"fr": "une meute de loups entre les arbres", "en": "a pack of wolves among the trees"}, "value": {"distance": "near", "foes": [{"monster": "wolf", "count": "1d3"}]}},
+    {"weight": 2, "text": {"fr": "un sanglier qui défend sa bauge", "en": "a boar defending its wallow"}, "value": {"distance": "near", "foes": [{"monster": "boar", "count": "1d2"}]}},
+    {"weight": 3, "text": {"fr": "des gobelins embusqués dans les fourrés", "en": "goblins lying in ambush in the thickets"}, "value": {"distance": "near", "foes": [{"monster": "goblin-warrior", "count": "1d2"}, {"monster": "goblin-minion", "count": "1d4"}]}},
+    {"weight": 1, "text": {"fr": "des brigands qui ont fait du bois leur repaire", "en": "brigands who made the wood their lair"}, "value": {"distance": "near", "foes": [{"monster": "bandit", "count": "1d4"}]}},
+    {"weight": 1, "text": {"fr": "un hibours sur son territoire", "en": "an owlbear on its territory"}, "value": {"distance": "near", "foes": [{"monster": "owlbear", "count": "1"}]}}]},
+
+  {"id": "hill", "dice": "1d20", "entries": [
+    {"from": 1, "to": 15},
+    {"from": 16, "to": 17, "table": "wild-sights"},
+    {"from": 18, "to": 20, "table": "hill-foes"}]},
+  {"id": "hill-foes", "entries": [
+    {"weight": 3, "text": {"fr": "des gobelins postés sur une crête", "en": "goblins posted on a ridge"}, "value": {"distance": "far", "foes": [{"monster": "goblin-warrior", "count": "1d4"}]}},
+    {"weight": 2, "text": {"fr": "des loups descendus des hauteurs", "en": "wolves come down from the heights"}, "value": {"distance": "far", "foes": [{"monster": "wolf", "count": "1d3"}]}},
+    {"weight": 2, "text": {"fr": "des gnolls sur la piste d'un troupeau", "en": "gnolls on the trail of a herd"}, "value": {"distance": "far", "foes": [{"monster": "gnoll-warrior", "count": "1d3"}]}},
+    {"weight": 1, "text": {"fr": "un ogre qui barre le sentier", "en": "an ogre barring the path"}, "value": {"distance": "near", "foes": [{"monster": "ogre", "count": "1"}]}},
+    {"weight": 1, "text": {"fr": "une troupe de gobelins menée par un capitaine hobgobelin", "en": "a troop of goblins led by a hobgoblin captain"}, "value": {"distance": "far", "foes": [{"monster": "hobgoblin-captain", "count": "1"}, {"monster": "goblin-warrior", "count": "1d3"}]}}]},
+
+  {"id": "mountain", "dice": "1d20", "entries": [
+    {"from": 1, "to": 15},
+    {"from": 16, "to": 17, "table": "wild-sights"},
+    {"from": 18, "to": 20, "table": "mountain-foes"}]},
+  {"id": "mountain-foes", "entries": [
+    {"weight": 3, "text": {"fr": "des kobolds qui défendent l'entrée de leur terrier", "en": "kobolds defending the mouth of their burrow"}, "value": {"distance": "near", "foes": [{"monster": "kobold-warrior", "count": "1d6"}]}},
+    {"weight": 2, "text": {"fr": "des loups des cimes", "en": "wolves of the peaks"}, "value": {"distance": "far", "foes": [{"monster": "wolf", "count": "1d3"}]}},
+    {"weight": 1, "text": {"fr": "un guerrier des clans, hors de lui", "en": "a clan warrior, beside himself"}, "value": {"distance": "near", "foes": [{"monster": "berserker", "count": "1"}]}},
+    {"weight": 1, "text": {"fr": "un ogre sorti de sa caverne", "en": "an ogre out of its cave"}, "value": {"distance": "near", "foes": [{"monster": "ogre", "count": "1"}]}}]},
+
+  {"id": "swamp", "dice": "1d20", "entries": [
+    {"from": 1, "to": 14},
+    {"from": 15, "to": 16, "table": "swamp-sights"},
+    {"from": 17, "to": 20, "table": "swamp-foes"}]},
+  {"id": "swamp-sights", "entries": [
+    {"weight": 2, "text": {"fr": "des lueurs qui dansent au loin sur l'eau noire, puis s'éteignent", "en": "lights dancing far off over the black water, then going out"}},
+    {"weight": 2, "text": {"fr": "une barque à fond plat échouée dans les roseaux, vide", "en": "a flat-bottomed boat stranded in the reeds, empty"}},
+    {"text": {"fr": "un chemin de rondins à demi englouti qui mène plus loin au sec", "en": "a half-sunken log path leading farther on dry ground"}},
+    {"text": {"fr": "un pêcheur d'anguilles qui connaît les passages sûrs", "en": "an eel fisher who knows the safe ways"}}]},
+  {"id": "swamp-foes", "entries": [
+    {"weight": 3, "text": {"fr": "des noyés qui se relèvent de la vase", "en": "drowned dead rising from the mud"}, "value": {"distance": "near", "foes": [{"monster": "zombie", "count": "1d3"}]}},
+    {"weight": 3, "text": {"fr": "des rats géants chassés de leur nid par les eaux", "en": "giant rats driven from their nest by the waters"}, "value": {"distance": "near", "foes": [{"monster": "giant-rat", "count": "1d6"}]}},
+    {"weight": 2, "text": {"fr": "des squelettes qui gardent encore un gué oublié", "en": "skeletons still guarding a forgotten ford"}, "value": {"distance": "near", "foes": [{"monster": "skeleton", "count": "1d3"}]}},
+    {"weight": 1, "text": {"fr": "un feu follet qui attire les marcheurs hors du chemin", "en": "a will-o'-wisp luring walkers off the path"}, "value": {"distance": "near", "foes": [{"monster": "will-o-wisp", "count": "1"}]}},
+    {"weight": 1, "text": {"fr": "une guenaude verte sous les traits d'une vieille cueilleuse", "en": "a green hag in the guise of an old herb gatherer"}, "value": {"distance": "near", "foes": [{"monster": "green-hag", "count": "1"}]}}]},
+
+  {"id": "coast", "dice": "1d20", "entries": [
+    {"from": 1, "to": 16},
+    {"from": 17, "to": 18, "table": "wild-sights"},
+    {"from": 19, "to": 20, "table": "coast-foes"}]},
+  {"id": "coast-foes", "entries": [
+    {"weight": 3, "text": {"fr": "des naufrageurs qui guettent la grève", "en": "wreckers watching the shore"}, "value": {"distance": "far", "foes": [{"monster": "bandit", "count": "1d4+1"}]}},
+    {"weight": 1, "text": {"fr": "des contrebandiers et leur capitaine, surpris en plein déchargement", "en": "smugglers and their captain, caught unloading"}, "value": {"distance": "near", "foes": [{"monster": "bandit-captain", "count": "1"}, {"monster": "bandit", "count": "1d3"}]}},
+    {"weight": 2, "text": {"fr": "des rats géants dans une épave", "en": "giant rats in a wreck"}, "value": {"distance": "near", "foes": [{"monster": "giant-rat", "count": "1d4"}]}}]},
+
+  {"id": "underground", "dice": "1d20", "entries": [
+    {"from": 1, "to": 14},
+    {"from": 15, "to": 16, "table": "underground-sights"},
+    {"from": 17, "to": 20, "table": "underground-foes"}]},
+  {"id": "underground-sights", "entries": [
+    {"weight": 2, "text": {"fr": "un éboulis récent qui oblige à ramper", "en": "a recent rockfall that forces one to crawl"}},
+    {"weight": 2, "text": {"fr": "des marques gravées à hauteur d'enfant sur la paroi", "en": "marks carved into the wall at a child's height"}},
+    {"text": {"fr": "un courant d'air froid venu d'une faille", "en": "a cold draft coming from a crack"}},
+    {"text": {"fr": "les os blanchis d'un explorateur, son sac vidé depuis longtemps", "en": "the bleached bones of an explorer, the pack emptied long ago"}}]},
+  {"id": "underground-foes", "entries": [
+    {"weight": 3, "text": {"fr": "des rats géants attirés par la lumière", "en": "giant rats drawn by the light"}, "value": {"distance": "near", "foes": [{"monster": "giant-rat", "count": "1d6"}]}},
+    {"weight": 3, "text": {"fr": "des kobolds qui tiennent le passage", "en": "kobolds holding the passage"}, "value": {"distance": "near", "foes": [{"monster": "kobold-warrior", "count": "1d6"}]}},
+    {"weight": 2, "text": {"fr": "des squelettes dressés à l'approche des vivants", "en": "skeletons rising at the approach of the living"}, "value": {"distance": "near", "foes": [{"monster": "skeleton", "count": "1d4"}]}},
+    {"weight": 2, "text": {"fr": "des gobelins en embuscade dans le noir", "en": "goblins in ambush in the dark"}, "value": {"distance": "near", "foes": [{"monster": "goblin-warrior", "count": "1d3"}]}},
+    {"weight": 1, "text": {"fr": "une blême qui ronge des ossements", "en": "a ghast gnawing on bones"}, "value": {"distance": "near", "foes": [{"monster": "ghast", "count": "1"}]}}]},
+
+  {"id": "wild-sights", "entries": [
+    {"weight": 2, "text": {"fr": "une carcasse fraîche et de larges empreintes qui s'éloignent", "en": "a fresh carcass and wide tracks leading away"}},
+    {"weight": 2, "text": {"fr": "un berger ou un chasseur solitaire, méfiant mais bavard", "en": "a lone shepherd or hunter, wary but talkative"}},
+    {"weight": 2, "text": {"fr": "une vieille borne gravée, à demi effacée, qui indique une direction oubliée", "en": "an old carved marker, half worn away, pointing to a forgotten direction"}},
+    {"text": {"fr": "un orage qui éclate et oblige à s'abriter une heure", "en": "a storm breaking and forcing an hour under shelter"}},
+    {"text": {"fr": "une source claire et un coin d'herbe où reprendre son souffle", "en": "a clear spring and a patch of grass to catch one's breath"}}]}
+]

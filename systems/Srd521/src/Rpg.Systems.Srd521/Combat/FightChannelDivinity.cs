@@ -25,36 +25,13 @@ public sealed partial class Fight
     private static readonly LocalizedText PreserveLifeName = new("Survivance", "Preserve Life");
 
     /// <summary>Null when Preserve Life can be used now (the character is Bloodied and below half their Hit Points).</summary>
-    public LocalizedText? CanPreserveLife() => Try(() => PreparePreserveLife());
-
-    private Characters.LimitedUse PreparePreserveLife()
-    {
-        var (feature, _) = PrepareChannel(null, spark: true, healing: false);
-        var pc = Current;
-        if (Stats().PreserveLifeSource is null)
-            throw new LocalizedException("Aptitude Survivance absente.", "No Preserve Life feature.");
-        if (pc.HitPoints >= pc.MaxHitPoints / 2)
-            throw new LocalizedException("Survivance ne soigne qu’une créature En péril, jusqu’à la moitié de ses points de vie.",
-                "Preserve Life only heals a Bloodied creature, up to half its Hit Points.");
-        return feature;
-    }
+    public LocalizedText? CanPreserveLife() => CanUseAbility(Features.ActivatedAbilities.PreserveLife);
 
     /// <summary>
-    /// Preserve Life (Channel Divinity, Magic action): up to 5 × the Cleric level in Hit Points, without going above half the
-    /// character's maximum (the only Bloodied creature of a solo fight).
+    /// Preserve Life (Channel Divinity, Magic action): 5 × the Cleric level in Hit Points divided among the Bloodied members
+    /// of the party, none going above half their maximum (<see cref="Features.ActivatedAbilities"/>).
     /// </summary>
-    public void PreserveLife()
-    {
-        var feature = PreparePreserveLife();
-        var pc = Current;
-        pc.ActionUsed = true;
-        pc.AttacksLeft = 0;
-        ActorSheet = ActorSheet.WithExpendedUse(feature.Id);
-        int pool = 5 * ActorSheet.Level;
-        int healed = Heal(pc, Math.Min(pool, pc.MaxHitPoints / 2 - pc.HitPoints));
-        Say(LocalizedText.Create(l => $"{pc.Name[l]} — {feature.Name[l]}, {PreserveLifeName[l]}"
-            + l.Pick($" : +{healed} PV ({pc.HitPoints}/{pc.MaxHitPoints}, au plus la moitié du maximum).", $": +{healed} HP ({pc.HitPoints}/{pc.MaxHitPoints}, at most half the maximum).")));
-    }
+    public void PreserveLife() => UseAbility(Features.ActivatedAbilities.PreserveLife);
 
     /// <summary>Null when Turn Undead can be used now (an Undead enemy within 30 feet).</summary>
     public LocalizedText? CanTurnUndead() => Try(() => PrepareChannel(null, spark: false, effect: "turnUndead"));

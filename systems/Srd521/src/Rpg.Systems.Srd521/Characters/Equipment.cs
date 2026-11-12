@@ -18,10 +18,10 @@ namespace Rpg.Systems.Srd521.Characters;
 public static class Equipment
 {
     /// <summary>
-    /// <see cref="CharacterSheet.EquipmentVersion"/> of sheets tracking the weapons in hand. Older sheets (0) could attack
+    /// <see cref="CharacterSheet.SheetVersion"/> of sheets tracking the weapons in hand. Older sheets (0) could attack
     /// with any carried weapon: <see cref="Upgrade"/> puts their best weapon in hand.
     /// </summary>
-    public const int CurrentVersion = 1;
+    public const int WeaponsInHandVersion = 1;
 
     /// <summary>Hands an item takes when equipped (0 for armor and story items).</summary>
     public static int HandsOf(ItemDefinition item) => item switch
@@ -339,10 +339,19 @@ public static class Equipment
         return equipped;
     }
 
-    /// <summary>Brings an older sheet (any carried weapon could attack) to the current rules: its best weapon in hand.</summary>
-    public static CharacterSheet Upgrade(CharacterSheet sheet, RulesCatalog catalog) =>
-        sheet.EquipmentVersion >= CurrentVersion ? sheet
-            : AutoEquipWeapons(sheet, catalog) with { EquipmentVersion = CurrentVersion };
+    /// <summary>
+    /// Brings an older sheet to the current one (<see cref="CharacterSheet.CurrentVersion"/>): its best weapon in hand (any
+    /// carried weapon could attack before version 1), its timers and lasting conditions on the single clock (version 2).
+    /// </summary>
+    public static CharacterSheet Upgrade(CharacterSheet sheet, RulesCatalog catalog)
+    {
+        sheet = sheet.Upgraded();
+        if (sheet.SheetVersion >= CharacterSheet.CurrentVersion)
+            return sheet;
+        if (sheet.SheetVersion < WeaponsInHandVersion)
+            sheet = AutoEquipWeapons(sheet, catalog);
+        return sheet with { SheetVersion = CharacterSheet.CurrentVersion };
+    }
 
     /// <summary>A catalog item the character owns, by id or by name in either language (case, accents and spacing ignored).</summary>
     public static ItemDefinition? FindOwned(CharacterSheet sheet, RulesCatalog catalog, string name) => Find(sheet.Inventory, catalog, name);
@@ -375,6 +384,30 @@ public static class Equipment
         .Where(e => e.Equipped)
         .Select(e => catalog.Items.GetValueOrDefault(e.ItemId))
         .OfType<ArmorDefinition>();
+
+    /// <summary>One <paramref name="itemId"/> less: the one in hand, else the one on the ground, else one from the pack.</summary>
+    internal static CharacterSheet Remove(CharacterSheet sheet, string itemId)
+    {
+        if (sheet.Inventory.Any(e => e.ItemId == itemId && e.Equipped))
+            return sheet with { Inventory = Take(sheet.Inventory.ToList(), itemId, equipped: true) };
+        if (sheet.Ground.Any(e => e.ItemId == itemId))
+        {
+            var ground = Take(sheet.Ground.ToList(), itemId, equipped: false);
+            return sheet with { Ground = ground, GroundPlace = ground.Count == 0 ? null : sheet.GroundPlace };
+        }
+        return sheet with { Inventory = Take(sheet.Inventory.ToList(), itemId, equipped: false) };
+    }
+
+    /// <summary>The item in hand or on the ground, back into the pack (a light source put out); unchanged when it is neither.</summary>
+    internal static CharacterSheet Stow(CharacterSheet sheet, string itemId)
+    {
+        if (sheet.Inventory.Any(e => e.ItemId == itemId && e.Equipped))
+            return sheet with { Inventory = Move(sheet.Inventory.ToList(), itemId, equipped: false) };
+        if (!sheet.Ground.Any(e => e.ItemId == itemId))
+            return sheet;
+        var ground = Take(sheet.Ground.ToList(), itemId, equipped: false);
+        return sheet with { Ground = ground, GroundPlace = ground.Count == 0 ? null : sheet.GroundPlace, Inventory = Put(sheet.Inventory.ToList(), itemId) };
+    }
 
     /// <summary>Moves one unit of <paramref name="itemId"/> between the equipped and the carried stacks.</summary>
     private static List<InventoryEntry> Move(List<InventoryEntry> inventory, string itemId, bool equipped)

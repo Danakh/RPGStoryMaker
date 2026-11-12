@@ -46,7 +46,7 @@ public static class ContentLoader
         return catalog;
     }
 
-    private static T Read<T>(string fileName)
+    internal static T Read<T>(string fileName)
     {
         var resourceName = $"Rpg.Systems.Srd521.Data.{fileName}";
         using var stream = typeof(ContentLoader).Assembly.GetManifestResourceStream(resourceName)

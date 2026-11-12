@@ -29,6 +29,7 @@ namespace Rpg.Game;
 [JsonDerivedType(typeof(ChoicesMade), "choicesMade")]
 [JsonDerivedType(typeof(CharacterCommanded), "characterCommanded")]
 [JsonDerivedType(typeof(ItemsFound), "itemsFound")]
+[JsonDerivedType(typeof(TravelEventHappened), "travelEvent")]
 [JsonDerivedType(typeof(RewardsForgone), "rewardsForgone")]
 public abstract record GameEvent
 {
@@ -113,3 +114,6 @@ public sealed record CharacterCommanded(string Command, LocalizedText Note) : Ga
 
 /// <summary>Hidden items found (searching their spot, or a planned check).</summary>
 public sealed record ItemsFound(LocalizedText Note) : GameEvent;
+
+/// <summary>Something happened on a journey, on the way to <paramref name="Stage"/> (<see cref="Rules.TravelEvent"/>); <paramref name="Encounter"/>: a fight followed.</summary>
+public sealed record TravelEventHappened(string Stage, LocalizedText Description, bool Encounter) : GameEvent;

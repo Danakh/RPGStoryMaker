@@ -230,8 +230,19 @@ public sealed partial class GameEngine
 
             // A journey is planned from the known way before the character moves along it.
             var journey = action.Type == WorldActions.Travel ? PlanJourney(action) : null;
+            // What the way holds is drawn before setting out: an encounter stops the journey at its stage.
+            var onTheWay = journey is null || journey.Days.Count == 0 ? [] : Character.TravelEvents(journey, _random);
+            var ambush = onTheWay.FirstOrDefault(e => e.Encounter.Count > 0);
+            string? destination = null;
+            var travelled = action;
+            if (journey is not null && ambush is not null && ambush.Stage < journey.Stages.Count - 1)
+            {
+                destination = journey.Stages[^1].Place;
+                journey = journey.Until(ambush.Stage);
+                travelled = WorldActions.TravelTo(action, journey.Stages[^1].Place);
+            }
             var result = WorldActions.Types.Contains(action.Type)
-                ? WorldActions.Apply(action, Session.World, Session.Story.CurrentChapter.Number, Scene.Number, new ItemHolder(Character, Language))
+                ? WorldActions.Apply(travelled, Session.World, Session.Story.CurrentChapter.Number, Scene.Number, new ItemHolder(Character, Language))
                 : ActorOf(action) is ({ } actor, var companion, _) ? Done(companion, actor.Apply(action)) : Character.Apply(action);
             if (result is GmActionApplied { ItemsGained.Count: > 0 } gained)
                 WorldActions.ItemsGained(Session.World, gained.ItemsGained, Language);
@@ -267,11 +278,17 @@ public sealed partial class GameEngine
                         reports.Add(ended[Language]);
                     }
                     if (journey is not null)
-                        foreach (var line in Travel(journey))
+                    {
+                        foreach (var line in Travel(journey).Concat(TravelEvents(journey, onTheWay, destination)))
                         {
                             answerOutputs.Add(new GameOutput(GameOutputKind.Note, line));
                             reports.Add(line[Language]);
                         }
+                        // The fight of the way: started like one the GM starts, the system's actions already fit the party.
+                        foreach (var foes in ambush?.Encounter ?? [])
+                            if (Character.Apply(foes) is GmEncounterRequired required)
+                                encounter.Add((foes, required.Description));
+                    }
                     break;
                 case GmRollRequired roll:
                     Session.PendingRolls.Add(new PendingRoll(action, roll.Description));

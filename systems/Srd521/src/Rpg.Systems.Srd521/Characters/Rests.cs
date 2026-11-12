@@ -123,7 +123,7 @@ public static class Rests
         }
         sheet = EndLastingConditions(sheet, RestKind.Short, lines);
         // An hour goes by: Antitoxin and a coated weapon's poison wear off.
-        return new RestResult(Magic.Spellcasting.EndShortEffects(sheet) with { ItemEffects = [] }, lines);
+        return new RestResult((Magic.Spellcasting.EndShortEffects(sheet) with { ItemEffects = [] }).WithoutStaleEffects(), lines);
     }
 
     /// <summary>
@@ -182,7 +182,7 @@ public static class Rests
             lines.Add(LocalizedText.Create(l => l.Pick($"{resourceful[l]} : Inspiration héroïque.", $"{resourceful[l]}: Heroic Inspiration.")));
         }
         sheet = EndLastingConditions(sheet, RestKind.Long, lines);
-        return new RestResult(sheet, lines);
+        return new RestResult(sheet.WithoutStaleEffects(), lines);
     }
 
     /// <summary>
@@ -191,18 +191,20 @@ public static class Rests
     /// </summary>
     private static CharacterSheet EndLastingConditions(CharacterSheet sheet, RestKind kind, List<LocalizedText> lines)
     {
-        sheet = sheet with { LastingConditions = sheet.LastingConditions.Where(c => sheet.ActiveConditions.Contains(c.Condition)).ToList() };
-        var ended = sheet.LastingConditions.Where(c => c.EndsWith == ConditionEnd.Short || (kind == RestKind.Long && c.EndsWith == ConditionEnd.Long)).ToList();
+        sheet = sheet.WithoutStaleEffects();
+        // A night's sleep ends at dawn at the latest.
+        var ended = sheet.Effects.Where(e => e.Condition is not null
+            && (e.EndsWith == EffectEnd.Short || kind == RestKind.Long && e.EndsWith is EffectEnd.Long or EffectEnd.Dawn)).ToList();
         if (ended.Count == 0)
             return sheet;
-        var conditions = ended.Select(c => c.Condition).Where(sheet.ActiveConditions.Contains).Distinct().ToList();
+        var conditions = ended.Select(e => e.Condition!.Value).Distinct().ToList();
         if (conditions.Count > 0)
             lines.Add(LocalizedText.Create(l => l.Pick("Fin de l’état : ", "Condition ended: ")
                 + string.Join(", ", conditions.Select(c => Text.RulesText.Name(c)[l])) + "."));
         return sheet with
         {
             ActiveConditions = sheet.ActiveConditions.Where(c => !conditions.Contains(c)).ToList(),
-            LastingConditions = sheet.LastingConditions.Except(ended).ToList(),
+            Effects = sheet.Effects.Except(ended).ToList(),
         };
     }
 

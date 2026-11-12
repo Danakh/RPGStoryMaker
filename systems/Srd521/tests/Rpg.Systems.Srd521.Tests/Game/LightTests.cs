@@ -62,7 +62,7 @@ public class LightTests
         Assert.True(Held(lit, "torch") && Held(lit, "shield"));
         Assert.False(Held(lit, "mace"));
         Assert.Equal(0, Equipment.FreeHands(lit, Catalog));
-        Assert.Contains(Vision.Lights(lit, Catalog), l => l.Held && l.Light == new LightEmission(20, 20));
+        Assert.Contains(Vision.Lights(lit, Catalog), l => l.Held && l.Light is { Bright: 20, Dim: 20, Minutes: 60 });
 
         // Removing it sets it down on the ground, still lit; the other torch stays in the pack.
         var (down, dropped) = Equipment.Unequip(lit, Catalog, "torch");
@@ -114,7 +114,7 @@ public class LightTests
         sheet = mira.Describe().French;
         Assert.Contains("Torche : Lumière vive sur 6 m, Lumière faible sur 6 m de plus", sheet);
         Assert.Contains("il voit normalement autour de lui, rien au-delà de 12 m", sheet);
-        Assert.Contains("Torche (en main, allumée)", sheet);
+        Assert.Contains("Torche (en main, allumée, encore 1 h)", sheet);
         Assert.Equal(LocalizedText.Empty, mira.Situation);
     }
 
@@ -173,10 +173,10 @@ public class LightTests
         mira.Command("équiper torche");
         mira.Command("poser torche");
         Assert.Equal("crypt", mira.Sheet.GroundPlace);
-        Assert.Contains("Posé au sol ici : Torche (allumée) (repris en partant ; pour le laisser ici : leave_item).", mira.Describe().French);
+        Assert.Contains("Posé au sol ici : Torche (allumée, encore 1 h) (repris en partant ; pour le laisser ici : leave_item).", mira.Describe().French);
         Assert.Contains("il voit normalement", mira.Describe().French);
         Assert.Contains(mira.View().Sections.Single(s => s.Title.French == "Équipement").Entries,
-            e => e.Label.French == "Torche" && e.Value.French == "au sol, allumée" && e.Commands.Any(c => c.Command == "pickup torch"));
+            e => e.Label.French == "Torche" && e.Value.French == "au sol, allumée, encore 1 h" && e.Commands.Any(c => c.Command == "pickup torch"));
 
         Assert.Equal(LocalizedText.Empty, mira.Perceive(new Surroundings("crypt", LightLevel.Darkness)));
         Assert.Single(mira.Sheet.Ground);

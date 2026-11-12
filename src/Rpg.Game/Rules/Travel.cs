@@ -19,6 +19,33 @@ public sealed record TravelPace(string Id, LocalizedText Name, double TimeFactor
 }
 
 /// <summary>
+/// A kind of land of the rule system (<see cref="IGameRules.Terrains"/>: forest, road, marsh, underground…), named by the
+/// content on its places and links (<see cref="Settings.SettingLocation.Terrain"/>). The system decides what happens there on
+/// a journey (<see cref="IPlayerCharacter.TravelEvents"/>).
+/// </summary>
+/// <param name="Id">The id the content writes ("forest").</param>
+/// <param name="Outdoors">Under the sky: a place of this terrain is lit by the hour of the day (<see cref="IGameRules.AmbientLight"/>).</param>
+public sealed record Terrain(string Id, LocalizedText Name, bool Outdoors = true);
+
+/// <summary>One stage of a journey: the place reached, the time on the road to it at the journey's pace and the land crossed.</summary>
+/// <param name="Minutes">Minutes on the road (0 when the link gives no duration).</param>
+/// <param name="Terrain">Id of the <see cref="Rules.Terrain"/> crossed; null when the content does not say.</param>
+public sealed record JourneyStage(string PlaceId, string Place, int Minutes, string? Terrain);
+
+/// <summary>
+/// Something that happens on a journey (<see cref="IPlayerCharacter.TravelEvents"/>), during the stage of index
+/// <paramref name="Stage"/>: a discovery or a sign the GM narrates (<paramref name="Description"/> alone), or an encounter —
+/// <paramref name="Encounter"/> holds the system's actions starting it (one per group of foes, like a planned fight); the
+/// journey then stops at that stage and the fight is played.
+/// </summary>
+public sealed record TravelEvent(int Stage, LocalizedText Description, IReadOnlyList<GmAction> Encounter)
+{
+    public TravelEvent(int stage, LocalizedText description) : this(stage, description, [])
+    {
+    }
+}
+
+/// <summary>
 /// A journey of the travel action (<see cref="GameMaster.WorldActions.Travel"/>), planned by the engine from the durations of
 /// the known links (<see cref="LocationLink.Travel"/>, read with <see cref="GameTime.Parse"/>) and the pace. The rule system
 /// applies what it costs (<see cref="IPlayerCharacter.Travel"/>: nights of rest, the fatigue of a forced march…); the engine
@@ -29,6 +56,16 @@ public sealed record TravelPace(string Id, LocalizedText Name, double TimeFactor
 /// <param name="Unknown">Stages whose link gives no duration (counted as nothing).</param>
 public sealed record Journey(TravelPace Pace, IReadOnlyList<int> Days, int Elapsed, IReadOnlyList<string> Unknown)
 {
+    /// <summary>The stages in order, each with its time on the road and the land crossed.</summary>
+    public IReadOnlyList<JourneyStage> Stages { get; init; } = [];
+
+    /// <summary>The same journey stopped once the stage of index <paramref name="stage"/> is done (an encounter on the way).</summary>
+    public Journey Until(int stage)
+    {
+        var kept = Stages.Take(stage + 1).ToList();
+        return Build(Pace, kept, Unknown.Where(name => kept.Any(s => s.Place == name)).ToList());
+    }
+
     /// <summary>Minutes on the road, all days together.</summary>
     public int OnTheRoad => Days.Sum();
 
@@ -39,24 +76,31 @@ public sealed record Journey(TravelPace Pace, IReadOnlyList<int> Days, int Elaps
     /// The journey along <paramref name="stages"/> (from <see cref="WorldState.Route"/>) at <paramref name="pace"/>; a day of
     /// travel written on a link ("une journée de marche") is <see cref="GameTime.TravelDayMinutes"/> on the road.
     /// </summary>
-    public static Journey Plan(IReadOnlyList<(Location Place, string Travel)> stages, TravelPace pace)
+    /// <param name="terrains">The land crossed by each stage (<see cref="WorldState.TerrainBetween"/>), in order; null when unknown.</param>
+    public static Journey Plan(IReadOnlyList<(Location Place, string Travel)> stages, TravelPace pace, IReadOnlyList<string?>? terrains = null)
     {
-        double road = 0;
         var unknown = new List<string>();
-        foreach (var (place, travel) in stages)
+        var planned = new List<JourneyStage>();
+        for (int i = 0; i < stages.Count; i++)
         {
-            if (GameTime.Parse(travel, GameTime.TravelDayMinutes) is { } minutes)
-                road += minutes;
-            else
+            var (place, travel) = stages[i];
+            int? minutes = GameTime.Parse(travel, GameTime.TravelDayMinutes);
+            if (minutes is null)
                 unknown.Add(place.Name);
+            planned.Add(new JourneyStage(place.Id, place.Name, (int)Math.Round((minutes ?? 0) * pace.TimeFactor), terrains?.ElementAtOrDefault(i)));
         }
-        int total = (int)Math.Round(road * pace.TimeFactor);
+        return Build(pace, planned, unknown);
+    }
+
+    private static Journey Build(TravelPace pace, IReadOnlyList<JourneyStage> stages, IReadOnlyList<string> unknown)
+    {
+        int total = stages.Sum(s => s.Minutes);
         int perDay = Math.Max(60, pace.HoursPerDay * 60);
         var days = new List<int>();
         for (int left = total; left > 0; left -= perDay)
             days.Add(Math.Min(left, perDay));
         int elapsed = days.Count == 0 ? 0 : (days.Count - 1) * GameTime.MinutesPerDay + days[^1];
-        return new Journey(pace, days, elapsed, unknown);
+        return new Journey(pace, days, elapsed, unknown) { Stages = stages };
     }
 
     /// <summary>

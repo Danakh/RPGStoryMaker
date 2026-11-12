@@ -54,6 +54,10 @@ public sealed record AttackOption
 
     /// <summary>Set for a spell attack (cast through <see cref="Fight.CastSpell"/>, not the Attack action).</summary>
     public string? SpellId { get; init; }
+    /// <summary>Id of the ammunition a player character's ranged weapon shoots (one piece per attack).</summary>
+    public string? AmmunitionId { get; init; }
+    /// <summary>Id of the weapon a player character throws with this attack: it leaves their hand.</summary>
+    public string? ThrownWeaponId { get; init; }
 
     /// <summary>Whether the target is close enough: melee attacks need the Melee band, ranged attacks the long range.</summary>
     public bool CanReach(CombatRange range) =>
@@ -149,12 +153,12 @@ public static class AttackOptions
             {
                 if (weapon.AmmunitionId is { } ammunition && current.Sheet.Inventory.All(e => e.ItemId != ammunition))
                     continue;
-                options.Add(WeaponOption(weapon, melee: false, weapon.Id, weapon.Name, stats, current, otherHand));
+                options.Add(WeaponOption(weapon, melee: false, weapon.Id, weapon.Name, stats, current, otherHand) with { AmmunitionId = weapon.AmmunitionId });
                 continue;
             }
             options.Add(WeaponOption(weapon, melee: true, weapon.Id, weapon.Name, stats, current, otherHand));
             if (weapon.Has(WeaponProperty.Thrown))
-                options.Add(WeaponOption(weapon, melee: false, weapon.Id + "-thrown", Suffixed(weapon.Name, ThrownSuffix), stats, current, otherHand));
+                options.Add(WeaponOption(weapon, melee: false, weapon.Id + "-thrown", Suffixed(weapon.Name, ThrownSuffix), stats, current, otherHand) with { ThrownWeaponId = weapon.Id });
         }
 
         // Martial Arts: the Martial Arts die and the better of Strength and Dexterity.

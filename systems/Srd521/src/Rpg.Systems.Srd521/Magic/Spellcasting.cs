@@ -158,12 +158,9 @@ public static class Spellcasting
             if (!sheet.ActiveSpells.Contains(effect))
                 sheet = sheet with { ActiveSpells = [.. sheet.ActiveSpells, effect] };
             // Cast again: its duration starts over.
-            var timers = new Dictionary<string, int>(sheet.EffectMinutes);
-            if (spell.DurationMinutes is { } minutes)
-                timers[effect] = minutes;
-            else
-                timers.Remove(effect);
-            sheet = (sheet with { EffectMinutes = timers }).Started(effect);
+            sheet = spell.DurationMinutes is { } minutes
+                ? sheet.WithEffect(new TimedEffect(TimedEffect.OfSpell(effect), EffectEnd.Timer, minutes))
+                : sheet.WithoutEffect(TimedEffect.OfSpell(effect));
             // The slot level matters for the effect's later turns (Spiritual Weapon, Spirit Guardians…) and for Aid.
             var slots = new Dictionary<string, int>(sheet.ActiveSpellSlots);
             if (plan.ExtraLevels > 0)
@@ -183,17 +180,17 @@ public static class Spellcasting
     public static CharacterSheet EndConcentration(CharacterSheet sheet, RulesCatalog? catalog = null)
     {
         catalog ??= Content.ContentLoader.LoadSrd();
-        return sheet with { ActiveSpells = sheet.ActiveSpells.Where(id => catalog.Spells.TryGetValue(id, out var s) && !s.Concentration).ToList() };
+        return (sheet with { ActiveSpells = sheet.ActiveSpells.Where(id => catalog.Spells.TryGetValue(id, out var s) && !s.Concentration).ToList() }).WithoutStaleEffects();
     }
 
     /// <summary>Removes one active effect (e.g. Guidance once its check is rolled).</summary>
     public static CharacterSheet EndEffect(CharacterSheet sheet, string spellId) =>
-        sheet with { ActiveSpells = sheet.ActiveSpells.Where(id => id != spellId).ToList() };
+        (sheet with { ActiveSpells = sheet.ActiveSpells.Where(id => id != spellId).ToList() }).WithoutEffect(TimedEffect.OfSpell(spellId));
 
     /// <summary>Lasting effects that survive the end of a fight but not a rest (Light: 1 hour).</summary>
     public static readonly IReadOnlySet<string> HourEffects = new HashSet<string> { "light" };
 
     /// <summary>Short effects end with a fight or a rest; Mage Armor lasts until a Long Rest, Light (1 hour) survives a fight.</summary>
     public static CharacterSheet EndShortEffects(CharacterSheet sheet, bool afterFight = false) =>
-        sheet with { ActiveSpells = sheet.ActiveSpells.Where(id => LongEffects.Contains(id) || afterFight && HourEffects.Contains(id)).ToList() };
+        (sheet with { ActiveSpells = sheet.ActiveSpells.Where(id => LongEffects.Contains(id) || afterFight && HourEffects.Contains(id)).ToList() }).WithoutStaleEffects();
 }
