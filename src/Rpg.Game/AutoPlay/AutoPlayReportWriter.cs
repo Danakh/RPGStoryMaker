@@ -236,6 +236,7 @@ public static class AutoPlayReportWriter
         AutoPlayInputSource.Fallback => l.Pick("par défaut", "fallback"),
         AutoPlayInputSource.Exit => l.Pick("sortie", "exit"),
         AutoPlayInputSource.Companion => l.Pick("compagnon", "companion"),
+        AutoPlayInputSource.Character => l.Pick("personnage", "character"),
         _ => source,
     };
 }

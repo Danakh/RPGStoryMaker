@@ -252,14 +252,48 @@ public sealed partial class Srd521PlayerCharacter
     {
         if (_fight is not { } fight)
             return equipped
-                ? [new SheetCommand(new("Poser", "Set down"), $"drop {item.Id}", new("Posée au sol, elle reste allumée et éclaire toujours", "Set down on the ground, it stays lit and still lights")),
-                   new SheetCommand(new("Éteindre", "Put out"), $"putout {item.Id}", new("Éteinte et rangée dans le sac", "Put out and stowed in the pack"))]
-                : [new SheetCommand(new("Allumer", "Light"), $"equip {item.Id}", new("En main (une main), allumée ; range une arme si besoin", "In hand (one hand), lit; puts a weapon away if needed"))];
+                ?
+                [
+                    new SheetCommand(new("Poser", "Set down"), $"drop {item.Id}", new("Posée au sol, elle reste allumée et éclaire toujours", "Set down on the ground, it stays lit and still lights")),
+                    new SheetCommand(new("Éteindre", "Put out"), $"putout {item.Id}", new("Éteinte et rangée dans le sac", "Put out and stowed in the pack")),
+                    .. HoodCommand(item, CommandColor.None),
+                    .. RefillCommand(item),
+                ]
+                : [new SheetCommand(new("Allumer", "Light"), $"equip {item.Id}", new("En main (une main), allumée ; range une arme si besoin", "In hand (one hand), lit; puts a weapon away if needed")),
+                   .. RefillCommand(item)];
         if (equipped)
-            return fight.CanDrop
-                ? [new SheetCommand(new("Poser", "Set down"), $"drop {item.Id}", new("Gratuit : posée au sol, elle éclaire toujours (une main libérée)", "Free: set down on the ground, it still lights (a hand freed)"))]
-                : [];
+            return
+            [
+                .. fight.CanDrop
+                    ? [new SheetCommand(new("Poser", "Set down"), $"drop {item.Id}", new("Gratuit : posée au sol, elle éclaire toujours (une main libérée)", "Free: set down on the ground, it still lights (a hand freed)"))]
+                    : Array.Empty<SheetCommand>(),
+                .. fight.CanHood ? HoodCommand(item, CommandColor.Green) : [],
+            ];
         return HandlingCommand(fight, item, new("Allumer", "Light"), $"draw {item.Id}", new("prendre la source de lumière allumée dans une main libre", "take the light source, lit, in a free hand"));
+    }
+
+    /// <summary>"Baisser la capote" / "Relever la capote" for a lit Hooded Lantern; in a fight a Bonus Action (<paramref name="color"/>).</summary>
+    private IReadOnlyList<SheetCommand> HoodCommand(ItemDefinition item, CommandColor color)
+    {
+        if (item is not GearDefinition { Light.Hooded: { } hooded })
+            return [];
+        var cost = color == CommandColor.None ? LocalizedText.Empty : new LocalizedText("Action Bonus : ", "Bonus Action: ");
+        return Sheet.HoodsLowered.Contains(item.Id)
+            ? [new SheetCommand(new("Relever la capote", "Raise the hood"), $"hood {item.Id}", LocalizedText.Create(l => cost[l] + l.Pick("elle éclaire de nouveau pleinement", "it lights fully again")), color)]
+            : [new SheetCommand(new("Baisser la capote", "Lower the hood"), $"hood {item.Id}", LocalizedText.Create(l => cost[l]
+                + l.Pick($"Lumière faible sur {RulesText.Distance(hooded.Reach, l)} seulement (se faire discret)", $"Dim Light within {RulesText.Distance(hooded.Reach, l)} only (keep a low profile)")), color)];
+    }
+
+    /// <summary>"Remplir" for a Lamp or lantern that is not full, with a flask of its fuel in the pack (out of fights).</summary>
+    private IReadOnlyList<SheetCommand> RefillCommand(ItemDefinition item)
+    {
+        if (item is not GearDefinition { Light: { Fuel: { } fuel, Minutes: { } full } } source || LightSources.MinutesLeft(Sheet, source) is not { } left || left >= full
+            || !Sheet.Inventory.Any(e => e.ItemId == fuel && !e.Equipped))
+            return [];
+        var fuelName = catalog.Items.GetValueOrDefault(fuel)?.Name ?? LocalizedText.Invariant(fuel);
+        return [new SheetCommand(new("Remplir", "Refill"), $"refill {item.Id}", LocalizedText.Create(l => l.Pick(
+            $"Verser une flasque de {Lower(fuelName[l])} : {GameTime.Duration(full)[l]} de lumière (ce qui reste dedans est perdu)",
+            $"Pour in a flask of {Lower(fuelName[l])}: {GameTime.Duration(full)[l]} of light (what is left in it is lost)")))];
     }
 
     /// <summary>Buttons of an item lying on the ground.</summary>

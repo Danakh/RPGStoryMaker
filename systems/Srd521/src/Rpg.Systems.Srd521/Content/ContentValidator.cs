@@ -121,6 +121,8 @@ public static class ContentValidator
                         if (light.Minutes is null)
                             errors.Add($"Gear {source.Id}: a light source with fuel needs its burning time.");
                     }
+                    if (light.Hooded is { } hooded && (hooded.Reach == 0 || hooded.Reach > light.Reach))
+                        errors.Add($"Gear {source.Id}: a lowered hood sheds some light, less than the source.");
                     break;
                 case GearDefinition { Use: { } use } gear:
                     if (use.Uses < 1)

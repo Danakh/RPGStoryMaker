@@ -111,6 +111,21 @@ public sealed partial class Fight
         Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} (gratuit) : {note[l]}", $"{c.Name[l]} (free): {note[l]}")));
     }
 
+    /// <summary>Whether the character can lower or raise a lantern's hood now: their turn, the Bonus Action unused.</summary>
+    public bool CanHood => PlayerCanHandle && !Actor.BonusActionUsed;
+
+    /// <summary>Lowers (or raises) the hood of a lit Hooded Lantern: a Bonus Action.</summary>
+    public void Hood(string item)
+    {
+        var c = EnsureHandling();
+        if (c.BonusActionUsed)
+            throw new LocalizedException("L’action Bonus de ce tour est déjà utilisée.", "This turn’s Bonus Action is already used.");
+        var (sheet, note) = LightSources.Hood(ActorSheet, _catalog, item);
+        ActorSheet = sheet;
+        c.BonusActionUsed = true;
+        Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} (action Bonus) : {note[l]}", $"{c.Name[l]} (Bonus Action): {note[l]}")));
+    }
+
     /// <summary>What <paramref name="evaluate"/> gives with the held light source <paramref name="itemId"/> set down (tactics).</summary>
     internal T IfDropped<T>(string itemId, Func<T> evaluate) => WithSheet(Equipment.Drop(ActorSheet, _catalog, itemId).Sheet, evaluate);
 

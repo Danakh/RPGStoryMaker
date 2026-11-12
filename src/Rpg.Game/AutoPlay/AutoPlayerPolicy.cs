@@ -19,6 +19,8 @@ public static class AutoPlayInputSource
     public const string Exit = "exit";
     /// <summary>A request to a companion (<see cref="SuggestionPolicy.CompanionRequests"/>), once per scene.</summary>
     public const string Companion = "companion";
+    /// <summary>What the character's situation calls for (<see cref="Rules.IPlayerCharacter.SuggestedInputs"/>), sent again in a scene.</summary>
+    public const string Character = "character";
 }
 
 /// <summary>
@@ -52,6 +54,15 @@ public sealed class SuggestionPolicy(ulong seed, bool vary = false) : IAutoPlaye
         var remaining = session.Remaining.FirstOrDefault(r => !sent.Contains(TextKeys.Normalize(r)));
         if (remaining is not null)
             return Task.FromResult(new AutoPlayerInput(remaining, AutoPlayInputSource.Remaining));
+        // What the character's situation calls for (a torch burnt out in the dark…) may come back in a scene: sent again,
+        // unless it was the last input (the GM did not act on it) or already sent MaxRepeats times there.
+        var inputs = session.Log.OfType<PlayerActed>().Select(p => TextKeys.Normalize(p.Text)).ToList();
+        var last = inputs.LastOrDefault();
+        var needed = engine.Character.SuggestedInputs.Select(i => i[session.Language])
+            .FirstOrDefault(i => TextKeys.Normalize(i) is var key && sent.Contains(key) && key != last
+                && inputs.Skip(SceneStart(engine)).Count(k => k == key) < MaxRepeats);
+        if (needed is not null)
+            return Task.FromResult(new AutoPlayerInput(needed, AutoPlayInputSource.Character));
         if (sent.Count > 0 && CompanionInput(engine, sent) is { } request)
             return Task.FromResult(new AutoPlayerInput(request, AutoPlayInputSource.Companion));
         var fresh = session.Suggestions.Where(s => !sent.Contains(TextKeys.Normalize(s))).ToList();
@@ -70,17 +81,25 @@ public sealed class SuggestionPolicy(ulong seed, bool vary = false) : IAutoPlaye
     /// <summary>Inputs looked at outside adventures (or once completed) to avoid repeating an input.</summary>
     public const int RecentInputs = 12;
 
-    /// <summary>Normalized inputs already sent in the current adventure scene (else the last <see cref="RecentInputs"/>).</summary>
-    private static HashSet<string> SentInScene(GameEngine engine)
+    /// <summary>Most times an input the character's situation calls for is sent in one scene.</summary>
+    public const int MaxRepeats = 3;
+
+    private static bool InAdventure(GameEngine engine) => engine.Adventure is not null && engine.Session.Adventure is { Completed: false };
+
+    /// <summary>Index, among the player's inputs, of the first one of the current adventure scene (else of the last <see cref="RecentInputs"/>).</summary>
+    private static int SceneStart(GameEngine engine)
     {
         var log = engine.Session.Log;
-        bool inAdventure = engine.Adventure is not null && engine.Session.Adventure is { Completed: false };
-        int from = inAdventure ? log.FindLastIndex(e => e is AdventureSceneStarted or AdventureStarted) + 1 : 0;
-        var inputs = log.Skip(from).OfType<PlayerActed>().Select(p => TextKeys.Normalize(p.Text));
-        if (!inAdventure)
-            inputs = inputs.TakeLast(RecentInputs);
-        return [.. inputs];
+        int count = log.OfType<PlayerActed>().Count();
+        if (!InAdventure(engine))
+            return Math.Max(0, count - RecentInputs);
+        int from = log.FindLastIndex(e => e is AdventureSceneStarted or AdventureStarted) + 1;
+        return count - log.Skip(from).OfType<PlayerActed>().Count();
     }
+
+    /// <summary>Normalized inputs already sent in the current adventure scene (else the last <see cref="RecentInputs"/>).</summary>
+    private static HashSet<string> SentInScene(GameEngine engine) =>
+        [.. engine.Session.Log.OfType<PlayerActed>().Skip(SceneStart(engine)).Select(p => TextKeys.Normalize(p.Text))];
 
     /// <summary>"Je me mets en route : Le sentier des Ronces." for the first exit of the current scene not headed for yet.</summary>
     private static string? ExitInput(GameEngine engine, HashSet<string> sent)

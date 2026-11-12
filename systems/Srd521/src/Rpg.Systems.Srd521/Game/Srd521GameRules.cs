@@ -425,7 +425,7 @@ public sealed class Srd521GameRules : IGameRules
             new(GiveItem, new("Le personnage obtient un objet : il le prend (le joueur l'a dit) ou on le lui remet.", "The character gets an item: they take it (the player said so) or it is handed to them."),
             [
                 new("item", GmSchema.String(), new("nom de l'objet", "item name")),
-                new("quantity", GmSchema.Integer(1, 100), new("quantité", "quantity")),
+                new("quantity", GmSchema.Integer(1, 100), new("quantité (munitions : nombre de flèches, carreaux… ; « Flèches (20) » ×1 = un carquois de 20)", "quantity (ammunition: number of arrows, bolts…; \"Arrows (20)\" ×1 = a quiver of 20)")),
             ], GrantsItem: true),
             new(TakeItem, new("Le personnage perd, donne ou consomme un objet qu'il possède (pas s'il le montre ou le tend seulement ; posé dans le lieu : leave_item ; potion bue, trousse utilisée : use_item).", "The character loses, gives away or uses up an item they own (not when they only show or hold it out; put down at the place: leave_item; a potion drunk, a kit used: use_item)."),
             [

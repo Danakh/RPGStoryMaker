@@ -32,15 +32,26 @@ public static class Vision
     {
         var lights = new List<CarriedLight>();
         foreach (var entry in sheet.Inventory.Where(e => e.Equipped))
-            if (catalog.Items.GetValueOrDefault(entry.ItemId) is GearDefinition { Light: { } light } item && !LightSources.IsEmpty(sheet, item))
-                lights.Add(new(item.Name, light, Held: true));
+            if (catalog.Items.GetValueOrDefault(entry.ItemId) is GearDefinition { Light: not null } item && !LightSources.IsEmpty(sheet, item))
+                lights.Add(new(HoodLabel(sheet, item, ""), LightSources.Emission(sheet, item), Held: true));
         foreach (var entry in sheet.Ground)
-            if (catalog.Items.GetValueOrDefault(entry.ItemId) is GearDefinition { Light: { } light } item && !LightSources.IsEmpty(sheet, item))
-                lights.Add(new(LocalizedText.Create(l => item.Name[l] + l.Pick(" (au sol)", " (on the ground)")), light, Held: false));
+            if (catalog.Items.GetValueOrDefault(entry.ItemId) is GearDefinition { Light: not null } item && !LightSources.IsEmpty(sheet, item))
+                lights.Add(new(HoodLabel(sheet, item, "au sol", "on the ground"), LightSources.Emission(sheet, item), Held: false));
         if (sheet.ActiveSpells.Contains("light"))
             lights.Add(new(catalog.Spells.TryGetValue("light", out var spell) ? spell.Name : new("Lumière", "Light"), LightSpell, Held: false));
         return lights;
     }
+
+    /// <summary>"Lanterne à capote (au sol, capote baissée)": the item's name with where it is and its hood.</summary>
+    private static LocalizedText HoodLabel(CharacterSheet sheet, GearDefinition item, string french, string? english = null) => LocalizedText.Create(l =>
+    {
+        var parts = new List<string>();
+        if (french.Length > 0)
+            parts.Add(l.Pick(french, english ?? french));
+        if (sheet.HoodsLowered.Contains(item.Id) && item.Light!.Hooded is not null)
+            parts.Add(l.Pick("capote baissée", "hood lowered"));
+        return item.Name[l] + (parts.Count == 0 ? "" : $" ({string.Join(", ", parts)})");
+    });
 
     /// <summary>Light sources in the pack, not lit (to take in hand).</summary>
     public static IReadOnlyList<ItemDefinition> UnlitLights(CharacterSheet sheet, RulesCatalog catalog) => sheet.Inventory
@@ -71,9 +82,11 @@ public static class Vision
     public static bool CanSee(LightLevel light, int darkvision, int feet) => Seen(light, darkvision, feet) != LightLevel.Darkness;
 
     /// <summary>"Torche : Lumière vive sur 6 m, Lumière faible sur 6 m de plus".</summary>
-    public static LocalizedText Describe(CarriedLight light) => LocalizedText.Create(l => light.Name[l] + l.Pick(
-        $" : Lumière vive sur {RulesText.Distance(light.Light.Bright, l)}, Lumière faible sur {RulesText.Distance(light.Light.Dim, l)} de plus",
-        $": Bright Light within {RulesText.Distance(light.Light.Bright, l)}, Dim Light for {RulesText.Distance(light.Light.Dim, l)} more"));
+    public static LocalizedText Describe(CarriedLight light) => LocalizedText.Create(l => light.Name[l] + (light.Light.Bright == 0
+        ? l.Pick($" : Lumière faible sur {RulesText.Distance(light.Light.Dim, l)}", $": Dim Light within {RulesText.Distance(light.Light.Dim, l)}")
+        : l.Pick(
+            $" : Lumière vive sur {RulesText.Distance(light.Light.Bright, l)}, Lumière faible sur {RulesText.Distance(light.Light.Dim, l)} de plus",
+            $": Bright Light within {RulesText.Distance(light.Light.Bright, l)}, Dim Light for {RulesText.Distance(light.Light.Dim, l)} more")));
 
     /// <summary>"Ténèbres", "Lumière faible" (the SRD's capitalized terms).</summary>
     public static LocalizedText Name(LightLevel light) => light switch

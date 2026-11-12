@@ -1,5 +1,6 @@
 using Rpg.Core.Dice;
 using Rpg.Game.Rules;
+using Rpg.Localization;
 using Rpg.Systems.Srd521.Characters;
 using Rpg.Systems.Srd521.Conditions;
 using Rpg.Systems.Srd521.Content;
@@ -172,6 +173,52 @@ public class TimeTests
         // Lit again without oil, it goes out at once.
         Assert.Contains("est vide", mira.Command("équiper lampe").French);
         Assert.DoesNotContain(mira.Sheet.Inventory, e => e.ItemId == "lamp" && e.Equipped);
+    }
+
+    [Fact]
+    public void ALamp_IsRefilledWhenThePlayerSaysSo_WhatWasLeftInItBeingLost()
+    {
+        var sheet = SpellActionTests.Mira();
+        var mira = Character(sheet with { Inventory = [.. sheet.Inventory.Where(e => e.ItemId is not ("lamp" or "oil")), new InventoryEntry("lamp"), new InventoryEntry("oil", 2)] });
+        // Never lit, it is full; no button to refill it.
+        Assert.Throws<LocalizedException>(() => mira.Command("remplir lampe"));
+        mira.Command("équiper lampe");
+        mira.TimePasses(5 * 60);
+        Assert.Contains(mira.View().Sections.SelectMany(s => s.Entries).SelectMany(e => e.Commands), c => c.Command == "refill lamp");
+        Assert.Equal("Mira remplit Lampe (Huile : 1 restante(s)).", mira.Command("remplir lampe").French);
+        Assert.Equal(360, mira.Sheet.MinutesLeft(TimedEffect.OfLight("lamp")));
+        Assert.Throws<LocalizedException>(() => mira.Command("refill lamp"));
+        // Put out, it can be filled too, and keeps its oil unburnt.
+        mira.TimePasses(60);
+        mira.Command("éteindre lampe");
+        mira.Command("remplir");
+        Assert.DoesNotContain(mira.Sheet.Inventory, e => e.ItemId == "oil");
+        mira.TimePasses(60);
+        Assert.Equal(360, mira.Sheet.MinutesLeft(TimedEffect.OfLight("lamp")));
+    }
+
+    [Fact]
+    public void AHoodedLantern_LoweredSheds_DimLightInFiveFeet()
+    {
+        var sheet = SpellActionTests.Mira();
+        var mira = Character(sheet with { Inventory = [.. sheet.Inventory.Where(e => e.ItemId is not ("lamp" or "torch")), new InventoryEntry("hooded-lantern")] });
+        mira.Perceive(new Rpg.Game.World.Surroundings("cave", Rpg.Game.World.LightLevel.Darkness));
+        mira.Command("équiper lanterne");
+        Assert.Equal(new LightEmission(30, 30) { Minutes = 360, Fuel = "oil", Hooded = new LightEmission(0, 5) }, Vision.Lights(mira.Sheet, Catalog).Single().Light);
+        Assert.Contains("baisse la capote de Lanterne à capote : Lumière faible sur 1,50 m seulement.", mira.Command("capote").French);
+        var lowered = Vision.Lights(mira.Sheet, Catalog).Single();
+        Assert.Equal(5, lowered.Light.Reach);
+        Assert.Equal("Lanterne à capote (capote baissée) : Lumière faible sur 1,50 m", Vision.Describe(lowered).French);
+        Assert.Contains(mira.View().Sections.SelectMany(s => s.Entries).SelectMany(e => e.Commands), c => c.Label.French == "Relever la capote");
+        // Put out and lit again: the hood is up.
+        mira.Command("éteindre lanterne");
+        Assert.Empty(mira.Sheet.HoodsLowered);
+        mira.Command("équiper lanterne");
+        Assert.Equal(60, Vision.Lights(mira.Sheet, Catalog).Single().Light.Reach);
+        // A lamp has no hood.
+        var lamp = Character(sheet);
+        lamp.Command("équiper lampe");
+        Assert.Throws<LocalizedException>(() => lamp.Command("capote"));
     }
 
     [Fact]

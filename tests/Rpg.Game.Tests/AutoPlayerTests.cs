@@ -40,9 +40,9 @@ public class AutoPlayerTests
         private string _save;
 
         public Harness(IEnumerable<string> answers, Adventure? adventure = null, AutoPlayerOptions? options = null, IAutoPlayerPolicy? policy = null,
-            string? companion = null)
+            string? companion = null, bool lights = false)
         {
-            var character = Rules.LoadCharacter(JsonSerializer.SerializeToElement(new AutoCharacter.State("Ana")));
+            var character = Rules.LoadCharacter(JsonSerializer.SerializeToElement(new AutoCharacter.State("Ana", Lights: lights)));
             IReadOnlyList<NewCompanion> companions = companion is null ? []
                 : [new NewCompanion(Rules.LoadCharacter(JsonSerializer.SerializeToElement(new AutoCharacter.State(companion))))];
             var session = GameSession.Create("auto", "Auto", Rules, character, Language.French, seed: 3, adventure: adventure, companions: companions);
@@ -102,6 +102,24 @@ public class AutoPlayerTests
         Assert.Equal(["Regarder l'ombre", SuggestionPolicy.FallbackInput(Language.French), "Je me mets en route : La fin."],
             harness.Report.Inputs.Select(i => i.Text));
         Assert.Equal([AutoPlayInputSource.Suggestion, AutoPlayInputSource.Fallback, AutoPlayInputSource.Exit], harness.Report.Inputs.Select(i => i.Source));
+    }
+
+    [Fact]
+    public async Task WhatTheCharactersSituationCallsFor_IsSentAgainInTheScene_ATorchBurntOut()
+    {
+        object[] Gold() => [new { type = "gain_gold", amount = 1, reason = "" }];
+        var harness = new Harness([
+            Gm("Il fait noir.", scene: "Le départ", suggestions: ["Regarder"]),
+            Gm("La torche s'allume.", Gold(), scene: "Le départ", suggestions: ["Regarder"]),
+            Gm("La torche s'éteint, consumée.", Gold(), scene: "Le départ", suggestions: ["Regarder"]),
+            Gm("Tu en allumes une autre.", Gold(), scene: "Le départ", suggestions: ["Regarder"]),
+            Gm("Rien de plus."),
+        ], Door, new AutoPlayerOptions { MaxInputs = 4 }, lights: true);
+
+        await harness.RunAsync();
+
+        Assert.Equal(["J'allume ma torche.", "Regarder", "J'allume ma torche.", SuggestionPolicy.FallbackInput(Language.French)], harness.Report.Inputs.Select(i => i.Text));
+        Assert.Equal(AutoPlayInputSource.Character, harness.Report.Inputs[2].Source);
     }
 
     [Fact]
@@ -313,7 +331,7 @@ public sealed class AutoRules : IGameRules
 public sealed class AutoCharacter(AutoCharacter.State state) : IPlayerCharacter
 {
     public sealed record State(string Name, int Gold = 0, int Experience = 0, int CurrentLevel = 1, bool Dead = false, bool Pending = false,
-        string? Feat = null, IReadOnlyList<string>? Skills = null);
+        string? Feat = null, IReadOnlyList<string>? Skills = null, bool Lights = false);
 
     public State Current { get; set; } = state;
 
@@ -326,6 +344,9 @@ public sealed class AutoCharacter(AutoCharacter.State state) : IPlayerCharacter
     public JsonElement Save() => JsonSerializer.SerializeToElement(Current);
 
     public LocalizedText Describe() => LocalizedText.Invariant($"{Name}, niveau {Current.CurrentLevel}");
+
+    /// <summary>An even purse stands for a torch out (none lit, or burnt out): the character asks to light one.</summary>
+    public IReadOnlyList<LocalizedText> SuggestedInputs => Current.Lights && Current.Gold % 2 == 0 ? [new("J'allume ma torche.", "I light my torch.")] : [];
 
     public LocalizedText? Validate(GmAction action) => action.Type switch
     {

@@ -118,6 +118,9 @@ public sealed record CharacterSheet
 
     /// <summary>Id of the place (in the game's world) where <see cref="Ground"/> lies; null when unknown.</summary>
     public string? GroundPlace { get; init; }
+
+    /// <summary>Ids of the lit light sources whose hood is lowered (a Hooded Lantern: <see cref="Definitions.LightEmission.Hooded"/>).</summary>
+    public IReadOnlyList<string> HoodsLowered { get; init; } = [];
     public Money Purse { get; init; }
 
     public int CurrentHitPoints { get; init; }

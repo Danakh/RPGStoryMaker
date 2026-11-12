@@ -145,7 +145,7 @@ public sealed partial class GameEngine
                 throw new InvalidDataException($"Game {session.Id}: unknown scene \"{progress.SceneId}\" in adventure {progress.AdventureId}.");
         }
         _paces = [.. rules.TravelPaces.Count > 0 ? rules.TravelPaces : [TravelPace.Normal], .. Character.TravelPaces];
-        _actions = [.. WorldActions.Definitions(session.Language, _paces), .. rules.Actions(session.Language).Select(WithActor)];
+        _actions = [.. WorldActions.Definitions(session.Language, _paces, rules.Terrains), .. rules.Actions(session.Language).Select(WithActor)];
         var types = _actions.Select(a => a.Type).ToList();
         if (types.Distinct(StringComparer.Ordinal).Count() != types.Count)
             throw new InvalidOperationException($"Duplicate GM action types in system {rules.SystemId}.");

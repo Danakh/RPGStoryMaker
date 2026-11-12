@@ -137,6 +137,38 @@ public class TravelEncounterTests
     }
 
     [Fact]
+    public async Task APlaceTheGmCreates_TakesTheTerrainItNames()
+    {
+        var actions = WorldActions.Definitions(Language.French, Rules.TravelPaces, Rules.Terrains);
+        Assert.Contains(actions.Single(a => a.Type == WorldActions.ChangeLocation).Parameters, p => p.Name == WorldActions.TerrainParameter);
+        Assert.Contains(actions.Single(a => a.Type == WorldActions.CreateLocation).Parameters, p => p.Name == WorldActions.TerrainParameter);
+        Assert.DoesNotContain(WorldActions.Definitions(Language.French).Single(a => a.Type == WorldActions.ChangeLocation).Parameters,
+            p => p.Name == WorldActions.TerrainParameter);
+
+        var session = GameSession.Create("g", "G", Rules, Rules.CreateCharacter(FightTests.Thorin()), Language.French, 1);
+        var engine = new GameEngine(session, Rules, new ScriptedProvider(
+        [
+            Gm("La clairière.", new { type = "change_location", location = "Clairière", description = "Une clairière.", light = "inchangée", terrain = "forêt" },
+                new { type = "create_location", name = "La grotte", description = "Une grotte.", inside = "", near = "Clairière", travel = "une heure", terrain = "underground" },
+                new { type = "create_location", name = "L'auberge", description = "Une auberge.", inside = "", near = "Clairière", travel = "une heure", terrain = "aucun" }),
+            Gm("Un lieu.", new { type = "change_location", location = "Le marécage", description = "Un marais.", light = "inchangée", terrain = "volcan" }),
+            Gm("Un lieu.", new { type = "change_location", location = "Le marécage", description = "Un marais.", light = "inchangée", terrain = "marais" }),
+        ]));
+        await engine.StartAsync();
+        Assert.Equal("forest", session.World.FindLocation("Clairière")!.Terrain);
+        Assert.Equal("underground", session.World.FindLocation("La grotte")!.Terrain);
+        Assert.Null(session.World.FindLocation("L'auberge")!.Terrain);
+
+        // An unknown terrain is sent back with the list.
+        await engine.PlayAsync("Je vais au marais.");
+        Assert.Equal("swamp", session.World.FindLocation("Le marécage")!.Terrain);
+        var rejected = Assert.Single(session.Log.OfType<GmAnswerRejected>());
+        Assert.Contains("milieu inconnu « volcan »", string.Join("\n", rejected.Errors));
+        // The way there crosses the land of the place reached.
+        Assert.Equal("swamp", session.World.TerrainBetween(session.World.FindLocation("Clairière")!, session.World.FindLocation("Le marécage")!));
+    }
+
+    [Fact]
     public async Task UnderTheSky_NightFalls_AndTheCharacterIsTold()
     {
         var session = GameSession.Create("g", "G", Rules, Rules.CreateCharacter(FightTests.Thorin()), Language.French, 1);

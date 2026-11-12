@@ -296,6 +296,43 @@ public class EquipmentTests
     }
 
     [Fact]
+    public void Ammunition_IsFoundOrGivenAwayByThePiece_OrByTheBundleWhenNamedSo()
+    {
+        var pip = FightTests.Pip();
+        var character = (Srd521PlayerCharacter)Rules.CreateCharacter(pip with
+        {
+            Inventory = [.. pip.Inventory.Where(e => e.ItemId != "arrows"), new InventoryEntry("arrows", 1)], ItemUsesSpent = new Dictionary<string, int> { ["arrows"] = 3 },
+        });
+        var arrows = (GearDefinition)Catalog.Items["arrows"];
+        Assert.Equal(17, Ammunition.Left(character.Sheet, arrows));
+
+        // Twelve arrows found: 29, a full quiver and one with 9.
+        var found = Assert.IsType<GmActionApplied>(character.Apply(GmAction.Create(Srd521GameRules.GiveItem, new { item = "flèches", quantity = 12 })));
+        Assert.Equal("Objet obtenu : Flèches ×12 (29 en tout)", found.Note.French);
+        Assert.Equal(29, Ammunition.Left(character.Sheet, arrows));
+        Assert.Equal(2, character.Sheet.Inventory.Single(e => e.ItemId == "arrows").Quantity);
+        Assert.Equal("Flèches", Assert.Single(found.ItemsGained).Name.French);
+
+        // A quiver named by its full name holds 20.
+        character.Apply(GmAction.Create(Srd521GameRules.GiveItem, new { item = "Arrows (20)", quantity = 1 }));
+        Assert.Equal(49, Ammunition.Left(character.Sheet, arrows));
+
+        // Given away by the piece; no more than owned.
+        Assert.Null(character.Validate(GmAction.Create(Srd521GameRules.TakeItem, new { item = "flèche", quantity = 49 })));
+        Assert.NotNull(character.Validate(GmAction.Create(Srd521GameRules.TakeItem, new { item = "flèche", quantity = 50 })));
+        Assert.Equal("Flèches", character.Release("flèches", 40).French);
+        Assert.Equal(9, Ammunition.Left(character.Sheet, arrows));
+        Assert.Equal(1, character.Sheet.Inventory.Single(e => e.ItemId == "arrows").Quantity);
+        character.Release("flèches", 9);
+        Assert.DoesNotContain(character.Sheet.Inventory, e => e.ItemId == "arrows");
+        Assert.False(character.Sheet.ItemUsesSpent.ContainsKey("arrows"));
+
+        // Picked up again from where they were left.
+        Assert.Equal("Flèches", character.Receive("Flèches", 9).French);
+        Assert.Equal(9, Ammunition.Left(character.Sheet, arrows));
+    }
+
+    [Fact]
     public void AThrownWeapon_ComesBackAfterAFightWon_InHandWhenTheHandsAreEmpty()
     {
         var thorin = FightTests.Thorin();

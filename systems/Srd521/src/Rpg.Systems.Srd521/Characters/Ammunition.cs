@@ -1,6 +1,7 @@
 using Rpg.Localization;
 using Rpg.Systems.Srd521.Combat;
 using Rpg.Systems.Srd521.Definitions;
+using Rpg.Systems.Srd521.Text;
 
 namespace Rpg.Systems.Srd521.Characters;
 
@@ -11,7 +12,7 @@ namespace Rpg.Systems.Srd521.Characters;
 /// <see cref="GearDefinition.Pieces"/>); those already shot from the item being used are in
 /// <see cref="CharacterSheet.ItemUsesSpent"/>, like the uses of a Healer's Kit.
 /// </summary>
-public static class Ammunition
+public static partial class Ammunition
 {
     /// <summary>Key of a thrown weapon in <see cref="CharacterSheet.SpentInFight"/>.</summary>
     private const string ThrownPrefix = "thrown:";
@@ -19,6 +20,38 @@ public static class Ammunition
     /// <summary>Pieces of the ammunition the character still has, all items together.</summary>
     public static int Left(CharacterSheet sheet, GearDefinition ammunition) =>
         sheet.Inventory.Where(e => e.ItemId == ammunition.Id).Sum(e => e.Quantity) * ammunition.Pieces - sheet.ItemUsesSpent.GetValueOrDefault(ammunition.Id);
+
+    /// <summary>The ammunition item <paramref name="item"/> is, or null.</summary>
+    public static GearDefinition? Of(ItemDefinition? item) => item is GearDefinition { Pieces: > 0 } ammunition ? ammunition : null;
+
+    /// <summary>
+    /// How many pieces a quantity named in the story means: "Flèches (20)" ×1 (the item's full name) is a bundle of 20,
+    /// "flèches" ×12 (an alias: the pieces) twelve arrows.
+    /// </summary>
+    public static int PiecesNamed(GearDefinition ammunition, string name, int quantity) =>
+        RulesText.Normalize(name) == RulesText.Normalize(ammunition.Name.French) || RulesText.Normalize(name) == RulesText.Normalize(ammunition.Name.English)
+            || name == ammunition.Id
+            ? quantity * ammunition.Pieces
+            : quantity;
+
+    /// <summary>The name of the pieces, without the count of the bundle: "Flèches (20)" → "Flèches".</summary>
+    public static LocalizedText PieceName(GearDefinition ammunition) => LocalizedText.Create(l => BundleCount().Replace(ammunition.Name[l], ""));
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"\s*\(\d+\)\s*$")]
+    private static partial System.Text.RegularExpressions.Regex BundleCount();
+
+    /// <summary>The sheet holding <paramref name="pieces"/> more (or fewer, when negative) pieces of the ammunition, in full bundles and the one being used.</summary>
+    public static CharacterSheet AddPieces(CharacterSheet sheet, GearDefinition ammunition, int pieces)
+    {
+        int total = Math.Max(0, Left(sheet, ammunition) + pieces);
+        int bundles = (total + ammunition.Pieces - 1) / ammunition.Pieces;
+        var inventory = sheet.Inventory.ToList();
+        int first = inventory.FindIndex(e => e.ItemId == ammunition.Id);
+        inventory.RemoveAll(e => e.ItemId == ammunition.Id);
+        if (bundles > 0)
+            inventory.Insert(first < 0 ? inventory.Count : Math.Min(first, inventory.Count), new InventoryEntry(ammunition.Id, bundles));
+        return WithSpent(sheet with { Inventory = inventory }, ammunition.Id, bundles * ammunition.Pieces - total);
+    }
 
     /// <summary>The sheet once <paramref name="option"/> was used for an attack: one piece of ammunition less, or the thrown weapon gone from the hand.</summary>
     public static CharacterSheet Spend(CharacterSheet sheet, RulesCatalog catalog, AttackOption option)

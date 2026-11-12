@@ -134,6 +134,10 @@ public static class FightCommands
                     throw new LocalizedException("Précisez ce que vous posez (torche…).", "Specify what you set down (torch…).");
                 fight.Drop(string.Join(' ', rest));
                 return true;
+            case "capote" or "hood":
+                // "capote", "hood lantern": lowers or raises the hood of the lit Hooded Lantern, a Bonus Action.
+                fight.Hood(string.Join(' ', rest));
+                return true;
             case "ramasser" or "pickup" or "pick":
                 // "ramasser torche", "pick up torch": into a free hand, a manipulation (else the Utilize action).
                 rest = rest.Length > 0 && RulesText.Normalize(rest[0]) == "up" ? rest[1..] : rest;
@@ -405,6 +409,7 @@ public static class FightCommands
           retirer bouclier                     action Utilisation
           poser <torche>                       gratuit : posée au sol, elle éclaire toujours
           ramasser <torche>                    une manipulation (comme dégainer)
+          capote                               action Bonus : baisser ou relever la capote de la lanterne
           bonus <adversaire> [arme]       (b)  attaque supplémentaire avec une autre arme Légère
           approche <adversaire>           (ap) se rapprocher d’un cran (contact ← proche ← loin)
           recule                          (r)  s’éloigner de tous d’un cran ; fuite si tous sont loin
@@ -448,6 +453,7 @@ public static class FightCommands
           doff shield                          Utilize action
           drop <torch>                         free: set down on the ground, it still lights
           pick up <torch>                      a manipulation (like drawing)
+          hood                                 Bonus Action: lower or raise the lantern's hood
           bonus <enemy> [weapon]          (b)  extra attack with another Light weapon
           approach <enemy>                (ap) move one band closer (melee ← near ← far)
           retreat                         (r)  move one band away from everyone; escape when all are far

@@ -78,13 +78,15 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             "poser" or "lacher" or "drop" when item.Length > 0 => Equipment.Drop(Sheet, catalog, item),
             "ramasser" or "pickup" when item.Length > 0 => Equipment.PickUp(Sheet, catalog, item, inHand: true),
             "eteindre" or "putout" when item.Length > 0 => PutOut(item),
+            "capote" or "hood" => LightSources.Hood(Sheet, catalog, item),
+            "remplir" or "refill" or "fill" => LightSources.RefillNow(Sheet, catalog, item),
             "aptitude" or "ability" when item.Length > 0 => AbilityFromSheet(item, random),
             "inspiration" => Inspiration.Prefer(Sheet, Inspiration.ParseKeep(item.Split(' ', StringSplitOptions.RemoveEmptyEntries))),
             "utiliser" or "utilise" or "use" or "boire" or "bois" or "drink" or "manger" or "mange" or "eat" or "enduire" or "coat" when item.Length > 0 =>
                 UseFromSheet(item, random),
             _ => throw new LocalizedException(LocalizedText.Create(l => l.Pick(
-                $"Commande inconnue : « {command} » (équiper <objet>, déséquiper <objet>, poser <objet>, ramasser <objet>, éteindre <objet>, utiliser <objet>).",
-                $"Unknown command: \"{command}\" (equip <item>, unequip <item>, drop <item>, pickup <item>, putout <item>, use <item>)."))),
+                $"Commande inconnue : « {command} » (équiper <objet>, déséquiper <objet>, poser <objet>, ramasser <objet>, éteindre <objet>, capote <lanterne>, remplir <lampe>, utiliser <objet>).",
+                $"Unknown command: \"{command}\" (equip <item>, unequip <item>, drop <item>, pickup <item>, putout <item>, hood <lantern>, refill <lamp>, use <item>)."))),
         };
         Sheet = result.Sheet;
         var note = TendLights(result.Note);
@@ -420,6 +422,8 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                 if (action.GetInt("quantity") is not (>= 1 and var quantity))
                     return Invalid("quantity", action.GetInt("quantity")?.ToString());
                 int owned = OwnedQuantity(name);
+                if (Ammunition.Of(FindCatalogItem(name)) is { } ammunition)
+                    quantity = Ammunition.PiecesNamed(ammunition, name, quantity);
                 if (owned == 0)
                     return LocalizedText.Create(l => l.Pick(
                         $"{Sheet.Name} ne possède pas « {name} ». Objets possédés : {OwnedItems(l)}.",
@@ -544,6 +548,19 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             {
                 var name = action.GetText("item")!;
                 var quantity = action.GetInt("quantity")!.Value;
+                if (Ammunition.Of(FindCatalogItem(name)) is { } ammunition)
+                {
+                    // Ammunition found or bought by the piece: as many arrows as named, not that many quivers.
+                    int pieces = Ammunition.PiecesNamed(ammunition, name, quantity);
+                    Sheet = Ammunition.AddPieces(Sheet, ammunition, pieces);
+                    var pieceName = Ammunition.PieceName(ammunition);
+                    return new GmActionApplied(LocalizedText.Create(l => l.Pick("Objet obtenu : ", "Item gained: ") + Quantity(pieceName[l], pieces)
+                        + l.Pick($" ({Ammunition.Left(Sheet, ammunition)} en tout)", $" ({Ammunition.Left(Sheet, ammunition)} in all)")))
+                    {
+                        // In the unit the story named them (a place holds "Flèches (20)" ×1 or "Flèches" ×12).
+                        ItemsGained = [pieces == quantity ? new ItemCount(pieceName, pieces) : new ItemCount(ammunition.Name, quantity)],
+                    };
+                }
                 if (FindCatalogItem(name) is { } item)
                 {
                     Sheet = Sheet with { Inventory = Add(Sheet.Inventory, item.Id, quantity) };
@@ -1345,6 +1362,8 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
 
     private int OwnedQuantity(string name)
     {
+        if (Ammunition.Of(FindCatalogItem(name)) is { } ammunition)
+            return Ammunition.Left(Sheet, ammunition);
         if (FindCatalogItem(name) is { } item)
             return Sheet.Inventory.Where(e => e.ItemId == item.Id).Sum(e => e.Quantity);
         return Sheet.StoryItems.Where(i => SameName(i.Name, name)).Sum(i => i.Quantity);
@@ -1368,12 +1387,21 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
     public LocalizedText Receive(string item, int quantity)
     {
         Apply(GmAction.Create(GiveItem, new { item, quantity }));
+        if (Ammunition.Of(FindCatalogItem(item)) is { } ammunition && Ammunition.PiecesNamed(ammunition, item, quantity) == quantity)
+            return Ammunition.PieceName(ammunition);
         return FindCatalogItem(item)?.Name ?? LocalizedText.Invariant(item);
     }
 
     /// <summary>Removes items (unequipped stacks first) and returns the item's name.</summary>
     private LocalizedText Remove(string name, int quantity)
     {
+        if (Ammunition.Of(FindCatalogItem(name)) is { } ammunition)
+        {
+            // Named by the bundle ("Flèches (20)"), the quantity counts bundles; else pieces: the name returned keeps that unit.
+            int pieces = Ammunition.PiecesNamed(ammunition, name, quantity);
+            Sheet = Ammunition.AddPieces(Sheet, ammunition, -pieces);
+            return pieces == quantity ? Ammunition.PieceName(ammunition) : ammunition.Name;
+        }
         if (FindCatalogItem(name) is { } item)
         {
             var inventory = Sheet.Inventory.ToList();

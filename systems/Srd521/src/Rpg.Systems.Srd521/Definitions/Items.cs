@@ -138,6 +138,9 @@ public sealed record LightEmission(int Bright, int Dim)
     /// </summary>
     public string? Fuel { get; init; }
 
+    /// <summary>The light it sheds with its hood lowered (a Hooded Lantern: Dim Light in a 5-foot radius); null: it has no hood.</summary>
+    public LightEmission? Hooded { get; init; }
+
     /// <summary>The farthest it lights, in feet (Bright then Dim).</summary>
     public int Reach => Bright + Dim;
 }

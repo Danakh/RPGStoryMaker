@@ -192,12 +192,12 @@ public sealed partial class GameEngine
             LocalizedText? error;
             if (WorldActions.Types.Contains(action.Type))
             {
-                error = WorldActions.Validate(action, world, Character);
+                error = WorldActions.Validate(action, world, Character, _rules.Terrains);
                 if (error is null && action.Type == WorldActions.Travel && WorldActions.PaceOf(action, _paces) is null)
                     error = LocalizedText.Create(l => l.Pick($"allure inconnue « {action.GetString(WorldActions.PaceParameter)} » : ", $"unknown pace \"{action.GetString(WorldActions.PaceParameter)}\": ")
                         + string.Join(", ", _paces.Select(p => p.Name[l])));
                 if (error is null && action.Type is not (WorldActions.EndScene or WorldActions.EndChapter))
-                    WorldActions.Apply(action, world);
+                    WorldActions.Apply(action, world, terrains: _rules.Terrains);
             }
             else if (_actions.Any(a => a.Type == action.Type))
             {

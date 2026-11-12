@@ -105,9 +105,46 @@ public static class WorldActions
     /// <summary>Parameter of end_scene and end_chapter: how long the scene lasted, in words ("2 heures"), or "".</summary>
     public const string DurationParameter = "duration";
 
-    /// <param name="paces">The system's travel paces (<see cref="IGameRules.TravelPaces"/>): with several, travel takes a pace.</param>
-    public static IReadOnlyList<GmActionDefinition> Definitions(Language l, IReadOnlyList<TravelPace>? paces = null)
+    /// <summary>Parameter of change_location and create_location naming the land of a new place (<see cref="IGameRules.Terrains"/>), offered when the system has terrains.</summary>
+    public const string TerrainParameter = "terrain";
+
+    /// <summary>The value of <see cref="TerrainParameter"/> for no terrain (indoors, a place whose land does not matter).</summary>
+    private static readonly LocalizedText NoTerrain = new("aucun", "none");
+
+    /// <summary>
+    /// The terrain a change_location or create_location names (<see cref="TerrainParameter"/>): its id; null when missing,
+    /// "none" or the system has no terrains. <paramref name="known"/> is false when the value names no terrain.
+    /// </summary>
+    public static string? TerrainOf(GmAction action, IReadOnlyList<Terrain>? terrains, out bool known)
     {
+        known = true;
+        if (terrains is not { Count: > 0 } || action.GetText(TerrainParameter) is not { } text || WorldState.SameName(text, NoTerrain.French)
+            || WorldState.SameName(text, NoTerrain.English))
+            return null;
+        var terrain = terrains.FirstOrDefault(t => WorldState.SameName(t.Name.French, text) || WorldState.SameName(t.Name.English, text) || WorldState.SameName(t.Id, text));
+        known = terrain is not null;
+        return terrain?.Id;
+    }
+
+    private static LocalizedText? ValidateTerrain(GmAction action, IReadOnlyList<Terrain>? terrains)
+    {
+        TerrainOf(action, terrains, out var known);
+        return known ? null : LocalizedText.Create(l => l.Pick($"milieu inconnu « {action.GetString(TerrainParameter)} » : ", $"unknown terrain \"{action.GetString(TerrainParameter)}\": ")
+            + string.Join(", ", terrains!.Select(t => t.Name[l]).Append(NoTerrain[l])));
+    }
+
+    /// <param name="paces">The system's travel paces (<see cref="IGameRules.TravelPaces"/>): with several, travel takes a pace.</param>
+    /// <param name="terrains">The system's terrains (<see cref="IGameRules.Terrains"/>): with some, a new place takes one.</param>
+    public static IReadOnlyList<GmActionDefinition> Definitions(Language l, IReadOnlyList<TravelPace>? paces = null, IReadOnlyList<Terrain>? terrains = null)
+    {
+        GmActionParameter[] terrain = terrains is { Count: > 0 }
+            ?
+            [
+                new(TerrainParameter, GmSchema.Enum([.. terrains.Select(t => t.Name[l]), NoTerrain[l]]), new(
+                    "milieu du lieu s'il est nouveau (le moteur en tire les rencontres en route et la lumière du jour) ; aucun : intérieur, ou lieu déjà connu",
+                    "the land of the place if it is new (the engine draws encounters on the way and daylight from it); none: indoors, or a place already known")),
+            ]
+            : [];
         var attitudes = Attitudes.Select(a => a.Label[l]).ToList();
         paces ??= [TravelPace.Normal];
         IReadOnlyList<GmActionParameter> travelParameters = paces.Count > 1
@@ -128,6 +165,7 @@ public static class WorldActions
                 new("location", GmSchema.String(), new("nom du lieu", "name of the place")),
                 new("description", GmSchema.String(), new("description courte si le lieu est nouveau, sinon \"\"", "short description if the place is new, otherwise \"\"")),
                 new("light", LightSchema(l), new("lumière qui y règne maintenant (ténèbres : grotte, crypte, nuit sans lune ; inchangée pour un lieu connu)", "the light there now (darkness: cave, crypt, moonless night; unchanged for a known place)")),
+                .. terrain,
             ]),
             new(CreateNpc, new("Un nouveau personnage non-joueur (PNJ) apparaît.", "A new nonplayer character (NPC) appears."),
             [
@@ -204,6 +242,7 @@ public static class WorldActions
                 new("inside", GmSchema.String(), new("nom exact du lieu connu qui le contient, ou \"\"", "exact name of the known place containing it, or \"\"")),
                 new("near", GmSchema.String(), new("nom exact d'un lieu connu d'où l'on y va, ou \"\"", "exact name of a known place it is reached from, or \"\"")),
                 new("travel", GmSchema.String(), new("trajet depuis ce lieu (« une heure à pied »), ou \"\"", "travel from that place (\"an hour on foot\"), or \"\"")),
+                .. terrain,
             ]),
             new(LinkLocations, new("Indique qu'on peut aller d'un lieu connu à un autre (chemin, route, passage) et en combien de temps.", "States that one can go from a known place to another (path, road, passage) and how long it takes."),
             [
@@ -225,7 +264,8 @@ public static class WorldActions
     }
 
     /// <param name="character">The player character, for the items it hands over (leave_item); null: not checked.</param>
-    public static LocalizedText? Validate(GmAction action, WorldState world, IPlayerCharacter? character = null)
+    /// <param name="terrains">The system's terrains, for the land of a new place (<see cref="TerrainParameter"/>); null: ignored.</param>
+    public static LocalizedText? Validate(GmAction action, WorldState world, IPlayerCharacter? character = null, IReadOnlyList<Terrain>? terrains = null)
     {
         switch (action.Type)
         {
@@ -234,7 +274,7 @@ public static class WorldActions
                     return Missing("location");
                 if (world.FindLocation(location) is null && action.GetText("description") is null)
                     return new($"« {location} » est un lieu nouveau : donne sa description.", $"\"{location}\" is a new place: give its description.");
-                return ValidateLight(action);
+                return ValidateLight(action) ?? ValidateTerrain(action, terrains);
 
             case CreateNpc:
                 if (action.GetText("name") is not { } name)
@@ -286,7 +326,7 @@ public static class WorldActions
                     if (action.GetText(parameter) is { } other && world.FindLocation(other) is null)
                         return UnknownPlace(other);
                 }
-                return null;
+                return ValidateTerrain(action, terrains);
 
             case Travel:
             {
@@ -405,9 +445,10 @@ public static class WorldActions
     /// <param name="scene">Number of the current scene, counted across chapters (0: unknown).</param>
     /// <param name="items">The player character and the game's language, for the items it hands over or takes back; null
     /// (checking an answer on a copy of the world): the character is left as it is.</param>
-    public static GmActionResult Apply(GmAction action, WorldState world, int chapter = 0, int scene = 0, ItemHolder? items = null)
+    /// <param name="terrains">The system's terrains: a new place takes the one named (a known place keeps its own).</param>
+    public static GmActionResult Apply(GmAction action, WorldState world, int chapter = 0, int scene = 0, ItemHolder? items = null, IReadOnlyList<Terrain>? terrains = null)
     {
-        if (Validate(action, world, items?.Character) is { } error)
+        if (Validate(action, world, items?.Character, terrains) is { } error)
             return new GmActionRejected(error);
 
         switch (action.Type)
@@ -425,6 +466,7 @@ public static class WorldActions
                         Id = WorldState.NewId(name, world.Locations.Select(l => l.Id)),
                         Name = name,
                         Description = action.GetText("description")!,
+                        Terrain = TerrainOf(action, terrains, out _),
                     };
                     world.Locations.Add(location);
                     // A new place is reached from where the character was: the two are linked (travel unknown).
@@ -564,6 +606,7 @@ public static class WorldActions
                     Description = action.GetText("description")!,
                     ParentId = action.GetText("inside") is { } inside ? world.FindLocation(inside)!.Id : null,
                     Visited = false,
+                    Terrain = TerrainOf(action, terrains, out _),
                 };
                 world.Locations.Add(location);
                 if (action.GetText("near") is { } near)
