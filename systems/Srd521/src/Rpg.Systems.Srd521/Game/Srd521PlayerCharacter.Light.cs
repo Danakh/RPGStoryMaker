@@ -102,13 +102,34 @@ public sealed partial class Srd521PlayerCharacter
     /// In a darkness the character cannot see in, with a light source in a pack: lighting it ("J'allume ma lampe.", or
     /// "Mira, allume ta lampe." when only a companion has one).
     /// </summary>
-    public IReadOnlyList<LocalizedText> SuggestedInputs =>
+    public IReadOnlyList<LocalizedText> SuggestedInputs => [.. LightInputs, .. RestInputs];
+
+    private IReadOnlyList<LocalizedText> LightInputs =>
         _fight is null && !Sheet.Dead && Ambient != LightLevel.Bright && SeenAround(Stats()) == LightLevel.Darkness
         && PartyUnlitLights() is { Count: > 0 } unlit
             ? [unlit[0] is var (member, item) && member == this
                 ? LocalizedText.Create(l => l.Pick($"J'allume ma {Lower(item.Name[l])}.", $"I light my {Lower(item.Name[l])}."))
                 : LocalizedText.Create(l => l.Pick($"{member.Name}, allume ta {Lower(item.Name[l])}.", $"{member.Name}, light your {Lower(item.Name[l])}."))]
             : [];
+
+    /// <summary>
+    /// A rest when a member of the party has half of their Hit Points or less: a Short Rest while one of the wounded has a
+    /// Hit Point Die to spend, else a Long Rest. Worded so that <see cref="MissedIntent"/> hears a rest.
+    /// </summary>
+    private IReadOnlyList<LocalizedText> RestInputs
+    {
+        get
+        {
+            if (_fight is not null || Sheet.Dead)
+                return [];
+            var wounded = PartyMembers.Where(m => m.Sheet.CurrentHitPoints * 2 <= m.Stats().MaxHitPoints).ToList();
+            if (wounded.Count == 0)
+                return [];
+            return wounded.Any(m => m.Sheet.ExpendedHitDice < m.Sheet.Level)
+                ? [new("Je prends un repos court pour panser les blessures.", "I take a short rest to tend the wounds.")]
+                : [new("Je m'installe pour une nuit de sommeil (repos long).", "I settle down for a night's sleep (long rest).")];
+        }
+    }
 
     private static string Lower(string name) => name.Length == 0 ? name : char.ToLowerInvariant(name[0]) + name[1..];
 

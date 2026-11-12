@@ -341,6 +341,61 @@ public sealed partial class Fight
         return average * (fail + (half ? (1 - fail) / 2 : 0));
     }
 
+    /// <summary>
+    /// Expected damage of a damaging spell of level 1 or more cast now with the Magic action at <paramref name="target"/>, for
+    /// tactics: over every enemy it would reach (area spells), never more than their Hit Points left; 0 when it cannot be cast,
+    /// deals no damage or is not an action.
+    /// </summary>
+    internal double ExpectedSpellDamage(CharacterSpell known, Combatant target)
+    {
+        var spell = known.Spell;
+        if (spell.IsCantrip || spell.CastingTime != SpellCastingTime.Action || target.Monster is null
+            || spell.Effect is not (SpellAttackEffect or SpellMissilesEffect or SpellRaysEffect or SpellSaveEffect { Damage: not null }))
+            return 0;
+        if (PlanCast(spell.Id, NeedsTarget(spell) ? target.Id : null) is not { } plan)
+            return 0;
+        switch (spell.Effect)
+        {
+            case SpellMissilesEffect missiles:
+            {
+                int count = missiles.Count + (spell.Upcast?.Count ?? 0) * plan.ExtraLevels;
+                return Math.Min(target.HitPoints, count * AttackOption.Average(DiceExpression.Parse(missiles.Damage)) * DefenseFactor(target, missiles.DamageType));
+            }
+            case SpellRaysEffect rays:
+            {
+                int count = rays.Count + (spell.Upcast?.Count ?? 0) * plan.ExtraLevels;
+                var option = SpellAttackOption(known, plan.ExtraLevels);
+                return Math.Min(target.HitPoints + 1, count * ExpectedDamage(Actor, option, target, RangeBetween(Actor, target)));
+            }
+            case SpellAttackEffect:
+            {
+                var option = SpellAttackOption(known, plan.ExtraLevels);
+                return CheckAttack(Actor, option, target) is null ? Math.Min(target.HitPoints, ExpectedDamage(Actor, option, target, RangeBetween(Actor, target))) : 0;
+            }
+            case SpellSaveEffect { Damage: { } damage, DamageType: { } type } save:
+            {
+                var reached = save.Area switch
+                {
+                    SpellArea.Melee => Enemies.Where(e => !e.Dead && e.Range == CombatRange.Melee).ToList(),
+                    SpellArea.Near => Enemies.Where(e => !e.Dead && e.Range is CombatRange.Melee or CombatRange.Near).ToList(),
+                    SpellArea.Group => Enemies.Where(e => !e.Dead && e.Range == target.Range).ToList(),
+                    _ => [target],
+                };
+                int dc = Stats().SpellSaveDc(known.Ability) + (InnateFor(known) ? 1 : 0);
+                double average = AttackOption.Average(DiceExpression.Parse(plan.Dice(damage)));
+                double total = 0;
+                foreach (var enemy in reached.Where(e => e.Monster is not null))
+                {
+                    double fail = Math.Clamp((dc - enemy.Monster!.SavingThrow(save.Ability) - 1) / 20.0, 0.05, 0.95);
+                    total += Math.Min(enemy.HitPoints, average * DefenseFactor(enemy, type) * (fail + (save.HalfOnSuccess ? (1 - fail) / 2 : 0)));
+                }
+                return total;
+            }
+            default:
+                return 0;
+        }
+    }
+
     /// <summary>An option standing for a spell in damage logs (no attack roll).</summary>
     private static AttackOption SpellSource(SpellDefinition spell, DamageType type) => new()
     {

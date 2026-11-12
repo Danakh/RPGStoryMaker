@@ -23,7 +23,8 @@ public sealed class PregeneratedTests : IDisposable
     public void ThePregeneratedCharacters_AreValid_AndReadyToPlay()
     {
         var catalog = ContentLoader.LoadSrd();
-        Assert.Equal(["fighter", "wizard", "rogue", "cleric"], Pregenerated.All.Select(s => s.ClassId));
+        Assert.Equal(["fighter", "wizard", "rogue", "cleric", "barbarian", "bard", "druid", "monk", "paladin", "ranger", "sorcerer", "warlock"], Pregenerated.All.Select(s => s.ClassId));
+        Assert.Equal(catalog.Classes.Keys.Order(), Pregenerated.All.Select(s => s.ClassId).Order()); // one per class
         foreach (var sheet in Pregenerated.All)
         {
             var evaluation = CharacterEvaluator.Evaluate(sheet, catalog);
@@ -42,7 +43,7 @@ public sealed class PregeneratedTests : IDisposable
 
         var store = Srd521GameRules.Instance.Characters(new FileDocumentStore(_directory));
         var list = store.List();
-        Assert.Equal(["Zelda", "Thorin", "Elora", "Pip", "Mira"], list.Select(c => c.Name));
+        Assert.Equal(["Zelda", "Thorin", "Elora", "Pip", "Mira", "Korga", "Lirien", "Brin", "Shen", "Sigrun", "Lyra", "Vesper", "Morwen"], list.Select(c => c.Name));
         Assert.False(list[0].Pregenerated);
         Assert.All(list.Skip(1), c => Assert.True(c.Pregenerated));
         Assert.Equal("Thorin", store.Load("Thorin").Name);

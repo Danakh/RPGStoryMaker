@@ -93,10 +93,40 @@ public sealed class AutoPlayRecorder(AutoPlayReport report, int maxCorrections =
             }
         }
 
+        var companions = engine.Companions.Select(c => c.Character.Name).ToList();
         foreach (var gameEvent in events)
+        {
             Record(gameEvent, language);
+            // What a companion did out of fights, and how the party stands after a fight.
+            switch (gameEvent)
+            {
+                case ActionApplied { Action: { } action } applied when action.GetText(Rules.GmAction.ActorParameter) is { } by
+                    && companions.Any(name => World.WorldState.SameName(name, by)):
+                    Event(AutoPlayEventKind.CompanionAction, $"{applied.Type}{Colon(language)}{OneLine(applied.Note[language])}");
+                    break;
+                case RollResolved roll when companions.Any(name => roll.Detail[language].StartsWith(name + " — ", StringComparison.Ordinal)):
+                    Event(AutoPlayEventKind.CompanionAction, $"{roll.Type}{Colon(language)}{OneLine(roll.Detail[language])}");
+                    break;
+                case EncounterEnded when companions.Count > 0:
+                    Event(AutoPlayEventKind.Party, string.Join(" ; ", Party(engine).Select(p => $"{p.Name}{Colon(language)}{p.Summary}")));
+                    break;
+            }
+        }
+        lock (_lock)
+            Report.Party = Party(engine);
         if (engine.Character.Level is { } level && levelBefore is { } before && level > before)
             Event(AutoPlayEventKind.LevelUp, language.Pick($"Niveau {level}", $"Level {level}"));
+    }
+
+    /// <summary>The character, then the companions, as the rule system sums them up.</summary>
+    private static List<AutoPlayPartyMember> Party(GameEngine engine)
+    {
+        var l = engine.Session.Language;
+        return
+        [
+            new(engine.Character.Name, engine.Character.Summary[l], false, engine.Character.IsDead),
+            .. engine.Companions.Select(c => new AutoPlayPartyMember(c.Character.Name, c.Character.Summary[l], true, c.Character.IsDead)),
+        ];
     }
 
     /// <summary>Each rejection belongs to the first call after the previous match whose answer is the rejected content.</summary>

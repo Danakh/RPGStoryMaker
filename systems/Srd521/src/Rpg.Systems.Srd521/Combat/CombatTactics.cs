@@ -174,6 +174,15 @@ public static class CombatTactics
             // Steady Aim before an attack made without moving (Advantage, hence Sneak Attack).
             if (plan is { Approach: false, Disengage: false, Option.SpellId: null } && fight.CanSteadyAim() is null)
                 fight.SteadyAim();
+            // A spell slot when its damage is well above what an attack or a cantrip would do: in a hard spot (Bloodied, or
+            // three enemies or more) as soon as it does half as much again, otherwise only when it does several times more
+            // (an area catching two enemies): slots are not spent on a lone goblin.
+            if (!pc.ActionUsed && !pc.SurgeUsed && BestSlotSpell(fight, targets) is { } slot
+                && slot.Score >= (pc.Bloodied || targets.Count >= 3 ? SlotSpellFactor : CalmSlotSpellFactor) * Math.Max(toBeat, 1))
+            {
+                fight.CastSpell(slot.Spell, slot.Target?.Id);
+                continue;
+            }
             // The cantrip when it does better than any attack.
             if (cantrip is { } spell && (plan is null || spell.Score > plan.Score + 1e-9))
             {
@@ -292,6 +301,24 @@ public static class CombatTactics
             .OrderByDescending(x => x.Score)
             .FirstOrDefault();
         return best.Spell is null ? null : best;
+    }
+
+    /// <summary>A spell slot is spent when the spell is expected to deal this many times the damage of the best attack or cantrip.</summary>
+    public const double SlotSpellFactor = 1.5;
+
+    /// <summary>The same when the character is not hard-pressed (not Bloodied, fewer than three enemies).</summary>
+    public const double CalmSlotSpellFactor = 4;
+
+    /// <summary>The player character's most damaging spell of level 1 or more they can cast now (lowest slot left), and at whom.</summary>
+    private static (string Spell, Combatant? Target, double Score)? BestSlotSpell(Fight fight, IReadOnlyList<Combatant> targets)
+    {
+        var best = fight.CombatSpells()
+            .Where(s => !s.Spell.IsCantrip)
+            .SelectMany(s => targets.Select(t => (Spell: s.Spell, Target: t, Score: fight.ExpectedSpellDamage(s, t))))
+            .Where(x => x.Score > 0)
+            .OrderByDescending(x => x.Score).ThenBy(x => x.Spell.Level)
+            .FirstOrDefault();
+        return best.Spell is null ? null : (best.Spell.Id, Fight.NeedsTarget(best.Spell) ? best.Target : null, best.Score);
     }
 
     private static int Moves(Plan plan) => (plan.Approach ? 1 : 0) + (plan.Disengage ? 1 : 0);

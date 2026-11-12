@@ -440,7 +440,13 @@ public sealed class Srd521Encounter : IEncounter
         }
         _character.Update(sheet);
         if (Fight.Outcome == CombatOutcome.Victory)
+        {
+            // The companions earn what the character earns.
+            var companions = _character.ShareExperience();
+            if (companions != LocalizedText.Empty)
+                _levelUp = _levelUp is { } hero ? LocalizedText.Create(l => hero[l] + " " + companions[l]) : companions;
             _character.FightWon(Fight.ExperienceEarned);
+        }
         else if (Fight.Outcome is CombatOutcome.Defeat or CombatOutcome.Escaped)
             _character.FightLost([.. Fight.Enemies.Where(e => !e.Dead).Select(e => e.Monster!.Experience)]);
     }

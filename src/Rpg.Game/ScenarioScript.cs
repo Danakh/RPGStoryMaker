@@ -14,10 +14,17 @@ namespace Rpg.Game;
 /// }
 /// </code>
 /// "gm" lists every model answer in call order: GM answers (objects, or strings to test invalid output)
-/// and scene/chapter summaries (strings). Rolls are confirmed automatically.
+/// and scene/chapter summaries (strings). Rolls are confirmed automatically. During an encounter the player inputs are its
+/// commands; <see cref="FightToTheEnd"/> ("auto*") plays it automatically until it ends, however many turns it takes.
 /// </summary>
 public sealed record ScenarioScript(string? Premise, IReadOnlyList<string> Player, IReadOnlyList<string> Gm, string? Adventure = null)
 {
+    /// <summary>
+    /// Player input standing for the encounter's automatic command (<see cref="Rules.IEncounter.AutoCommand"/>) repeated until
+    /// the encounter ends; skipped when no encounter is going on.
+    /// </summary>
+    public const string FightToTheEnd = "auto*";
+
     public static ScenarioScript Parse(string json)
     {
         using var document = JsonDocument.Parse(json, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });

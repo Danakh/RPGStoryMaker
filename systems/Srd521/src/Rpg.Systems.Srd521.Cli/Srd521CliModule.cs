@@ -12,7 +12,7 @@ public sealed class Srd521CliModule : ICliModule
 {
     public string SystemId => Srd521System.SystemId;
 
-    public IReadOnlySet<string> Flags { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "sight", "hearing", "auto", "save" };
+    public IReadOnlySet<string> Flags { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "sight", "hearing", "auto", "save", "log" };
 
     public string Usage(Language language) => language.Pick(
         $"""
@@ -38,6 +38,10 @@ public sealed class Srd521CliModule : ICliModule
               Combat contre des monstres du SRD (rpg content monsters), joué tour par tour ou automatiquement (--auto).
               Ex. : rpg combat Thorin --monsters "2 goblin-warrior, wolf:loin" --seed 1
               --save enregistre PV, états, utilisations et PX (victoire) sur la fiche.
+
+          rpg simulate <aventure|all> [--classes guerrier,magicien|all] [--characters Thorin,Pip] [--level N] [--seeds N] [--seed N] [--companions auto|Mira,Pip:fighter] [--log]
+              Équilibre : les combats prévus d'une aventure joués automatiquement (200 fois par défaut) par chaque classe,
+              avec son personnage prétiré monté au niveau de l'aventure. Victoires, PV restants, morts ; --log : le déroulé des combats de la première graine. Sans modèle.
         """,
         $"""
           rpg content <type>
@@ -62,6 +66,10 @@ public sealed class Srd521CliModule : ICliModule
               Fight against SRD monsters (rpg content monsters), played turn by turn or automatically (--auto).
               E.g.: rpg combat Thorin --monsters "2 goblin-warrior, wolf:far" --seed 1
               --save stores HP, conditions, uses and XP (victory) on the sheet.
+
+          rpg simulate <adventure|all> [--classes fighter,wizard|all] [--characters Thorin,Pip] [--level N] [--seeds N] [--seed N] [--companions auto|Mira,Pip:fighter] [--log]
+              Balance: the planned fights of an adventure played automatically (200 times by default) by each class,
+              with its pregenerated character raised to the adventure's level. Wins, HP left, deaths; --log: the fights of the first seed, line by line. No model.
         """);
 
     public IGameRules GameRules => Srd521GameRules.Instance;
@@ -84,6 +92,7 @@ public sealed class Srd521CliModule : ICliModule
             ("check", _) => CharacterCommands.Check(context),
             ("save", _) => CharacterCommands.Save(context),
             ("combat", _) => CombatCommands.Run(context),
+            ("simulate", _) => SimulateCommands.Run(context),
             _ => null,
         };
         return Task.FromResult(result);

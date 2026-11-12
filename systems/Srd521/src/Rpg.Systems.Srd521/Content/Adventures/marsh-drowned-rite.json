@@ -1,5 +1,5 @@
 // Troisième aventure de la campagne « willow-vale-chronicles » : un personnage seul de niveau 3, 6 scènes (marais de la Vasière, au nord de Brumelac).
-// Rencontres (budget SRD au niveau 3 : Faible 150, Modérée 225, Élevée 400 PX) : 5 zombis 250, la garde de la passe (Hugo, 4 bandits, 3 loups) 275, Orvald (bandit), 2 squelettes et 4 zombis 325 ; toutes évitables.
+// Rencontres (budget SRD au niveau 3 : Faible 150, Modérée 225, Élevée 400 PX) : 5 zombis 250, la garde de la passe (Hugo, 2 bandits, 2 loups) 175, Orvald (bandit), 2 squelettes et 2 zombis 225 ; toutes évitables. Allégées le 2026-11-12 d'après `rpg simulate` (un personnage et un compagnon ne gagnaient la passe qu'une fois sur trois).
 // PX : environ 2 000 en tout avec les objectifs (award_xp), avec ou sans combats : le personnage finit au niveau 4 (2 700 PX).
 // Sœur Ysolde et le capitaine Roderic sont des PNJ du monde « willow-vale » ; les lieux (Pontvase, la Vasière, la passe des Hérons, le sanctuaire englouti) sont ceux du monde.
 // Hugo et Orvald sont nommés par les combats (« npc »).
@@ -429,8 +429,8 @@
         "en": "Get past the cult's watch, by trickery, persuasion or force."
       },
       "notes": {
-        "fr": "Sur un îlot de saules, un camp de sectateurs en capes vertes : Hugo Tanguy et quatre fidèles montent la garde, avec une meute de trois chiens de marais (loups). Une planche glissante mène à la porte des roseaux qui descend vers le sanctuaire. Les sectateurs craignent surtout d'être découverts avant le rite. Hugo hésite, il est le maillon faible. Le personnage peut convaincre Hugo de le guider, se faire passer pour un nouvel adepte, intimider les guetteurs, les contourner ou les combattre. Si Hugo est tué, le combat le nomme. Budget du combat : 25 + 100 + 150 = 275 PX, Élevée.",
-        "en": "On an islet of willows, a camp of cultists in green cloaks: Hugo Tanguy and four faithful stand guard, with a pack of three marsh dogs (wolves). A slippery plank leads to the reed door that goes down to the shrine. Above all, the cultists fear being discovered before the rite. Hugo hesitates; he is the weak link. The character can convince Hugo to guide them, pass as a new follower, intimidate the lookouts, sneak around them or fight them. If Hugo is killed, the fight names him. Fight budget: 25 + 100 + 150 = 275 XP, High."
+        "fr": "Sur un îlot de saules, un camp de sectateurs en capes vertes : Hugo Tanguy et deux fidèles montent la garde, avec deux chiens de marais (loups). Une planche glissante mène à la porte des roseaux qui descend vers le sanctuaire. Les sectateurs craignent surtout d'être découverts avant le rite. Hugo hésite, il est le maillon faible. Le personnage peut convaincre Hugo de le guider, se faire passer pour un nouvel adepte, intimider les guetteurs, les contourner ou les combattre. Si Hugo est tué, le combat le nomme. Budget du combat : 25 + 50 + 100 = 175 PX, Modérée.",
+        "en": "On an islet of willows, a camp of cultists in green cloaks: Hugo Tanguy and two faithful stand guard, with two marsh dogs (wolves). A slippery plank leads to the reed door that goes down to the shrine. Above all, the cultists fear being discovered before the rite. Hugo hesitates; he is the weak link. The character can convince Hugo to guide them, pass as a new follower, intimidate the lookouts, sneak around them or fight them. If Hugo is killed, the fight names him. Fight budget: 25 + 50 + 100 = 175 XP, Moderate."
       },
       "place": "heron-pass",
       "npcs": ["hugo"],
@@ -533,13 +533,13 @@
       "encounters": [
         {
           "description": {
-            "fr": "Hugo et quatre sectateurs montent la garde, avec trois chiens de marais. Si Hugo tombe, il implore la pitié.",
-            "en": "Hugo and four cultists stand guard, with three marsh dogs. If Hugo falls, he begs for mercy."
+            "fr": "Hugo et deux sectateurs montent la garde, avec deux chiens de marais. Si Hugo tombe, il implore la pitié.",
+            "en": "Hugo and two cultists stand guard, with two marsh dogs. If Hugo falls, he begs for mercy."
           },
           "foes": [
             {"creature": "bandit", "count": 1, "distance": "near", "npc": "hugo"},
-            {"creature": "bandit", "count": 4, "distance": "near"},
-            {"creature": "wolf", "count": 3, "distance": "near"}
+            {"creature": "bandit", "count": 2, "distance": "near"},
+            {"creature": "wolf", "count": 2, "distance": "near"}
           ],
           "name": {
             "fr": "La garde de la passe",
@@ -577,8 +577,8 @@
         "en": "Free the missing, stop Orvald's rite and put the silver chalice back on the altar."
       },
       "notes": {
-        "fr": "Une nef basse à moitié inondée, aux piliers gravés d'épis ; l'eau monte à la taille. La cave, derrière une grille, contient les captifs (trois adultes et l'enfant vivants). Orvald, deux fidèles et deux squelettes gardiens sont dans la salle de l'autel. Orvald est un fanatique exalté, prêt à se battre jusqu'au bout, mais il peut encore être raisonné : il rendra le calice s'il comprend que l'Archiviste l'a trompé et que les noyés ne rendront aucun mort. S'il perd, il tente de fuir avec le calice. Sans combat : libérer les captifs en silence puis convaincre Orvald. Sur lui, une lettre scellée signée seulement « l'Archiviste » est un indice vers la suite. Budget du combat : Orvald (un érudit, pas un guerrier : bandit), les deux squelettes gardiens et quatre noyés relevés par le rite (zombis) = 325 PX, Élevée. Les deux fidèles s'enfuient par les roseaux dès que le combat éclate.",
-        "en": "A low, half-flooded nave with pillars carved with ears of wheat; the water is waist-deep. The cellar, behind a grate, holds the captives (three adults and the child, alive). Orvald, two faithful and two guardian skeletons are in the altar room. Orvald is an exalted fanatic, ready to fight to the end, but he can still be reasoned with: he will give back the chalice if he understands that the Archivist deceived him and that the drowned will give back no dead. If he loses, he tries to flee with the chalice. Without a fight: free the captives silently, then convince Orvald. On him, a sealed letter signed only \"the Archivist\" is a clue toward the sequel. Fight budget: Orvald (a scholar, not a warrior: bandit), the two guardian skeletons and four drowned raised by the rite (zombies) = 325 XP, High. The two faithful flee through the reeds as soon as the fight breaks out."
+        "fr": "Une nef basse à moitié inondée, aux piliers gravés d'épis ; l'eau monte à la taille. La cave, derrière une grille, contient les captifs (trois adultes et l'enfant vivants). Orvald, deux fidèles et deux squelettes gardiens sont dans la salle de l'autel. Orvald est un fanatique exalté, prêt à se battre jusqu'au bout, mais il peut encore être raisonné : il rendra le calice s'il comprend que l'Archiviste l'a trompé et que les noyés ne rendront aucun mort. S'il perd, il tente de fuir avec le calice. Sans combat : libérer les captifs en silence puis convaincre Orvald. Sur lui, une lettre scellée signée seulement « l'Archiviste » est un indice vers la suite. Budget du combat : Orvald (un érudit, pas un guerrier : bandit), les deux squelettes gardiens et deux noyés relevés par le rite (zombis) = 225 PX, Modérée. Les deux fidèles s'enfuient par les roseaux dès que le combat éclate.",
+        "en": "A low, half-flooded nave with pillars carved with ears of wheat; the water is waist-deep. The cellar, behind a grate, holds the captives (three adults and the child, alive). Orvald, two faithful and two guardian skeletons are in the altar room. Orvald is an exalted fanatic, ready to fight to the end, but he can still be reasoned with: he will give back the chalice if he understands that the Archivist deceived him and that the drowned will give back no dead. If he loses, he tries to flee with the chalice. Without a fight: free the captives silently, then convince Orvald. On him, a sealed letter signed only \"the Archivist\" is a clue toward the sequel. Fight budget: Orvald (a scholar, not a warrior: bandit), the two guardian skeletons and two drowned raised by the rite (zombies) = 225 XP, Moderate. The two faithful flee through the reeds as soon as the fight breaks out."
       },
       "place": "sunken-shrine",
       "npcs": ["orvald"],
@@ -684,13 +684,13 @@
       "encounters": [
         {
           "description": {
-            "fr": "Orvald, fanatique exalté, défend le rite avec les deux squelettes gardiens et quatre noyés relevés. Si Orvald tombe, les morts n'obéissent plus qu'à moitié.",
-            "en": "Orvald, an exalted fanatic, defends the rite with the two guardian skeletons and four risen drowned. If Orvald falls, the dead only half obey."
+            "fr": "Orvald, fanatique exalté, défend le rite avec les deux squelettes gardiens et deux noyés relevés. Si Orvald tombe, les morts n'obéissent plus qu'à moitié.",
+            "en": "Orvald, an exalted fanatic, defends the rite with the two guardian skeletons and two risen drowned. If Orvald falls, the dead only half obey."
           },
           "foes": [
             {"creature": "bandit", "count": 1, "distance": "near", "npc": "orvald"},
             {"creature": "skeleton", "count": 2, "distance": "near"},
-            {"creature": "zombie", "count": 4, "distance": "far"}
+            {"creature": "zombie", "count": 2, "distance": "far"}
           ],
           "name": {
             "fr": "Les gardiens du sanctuaire",

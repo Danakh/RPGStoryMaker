@@ -190,6 +190,9 @@ public static class PlayCommands
                 throw new LocalizedException("--llm mock nécessite --script <scénario.json>.", "--llm mock requires --script <scenario.json>.");
             return new GameModels(script.CreateProvider(), null, "mock", []);
         }
+        // A game master without a model that walks the written adventure through (its engine is set once it exists).
+        if (string.Equals(cli.Get("llm"), WalkthroughGameMaster.Name, StringComparison.OrdinalIgnoreCase))
+            return new GameModels(new WalkthroughGameMaster(), null, WalkthroughGameMaster.Name, []);
         var (provider, options) = await LlmCommands.CreateChatProviderAsync(cli);
         var modelLabel = $"{options.Model} @ {options.BaseUrl}";
         var summarizer = LlmCommands.CreateSummaryProvider(cli, options);
@@ -219,6 +222,8 @@ public static class PlayCommands
         var (provider, summarizer, modelLabel, worldTools) = await CreateModelsAsync(session, rules, cli, l, script);
         var engineOptions = EngineOptions(cli, script, worldTools);
         var engine = new GameEngine(session, rules, provider, summarizer, engineOptions);
+        if (provider is WalkthroughGameMaster walkthrough)
+            walkthrough.Engine = engine;
         var playerInputs = script is null ? null : new Queue<string>(script.Player);
 
         Console.WriteLine($"══ {session.Title} ══");
@@ -247,6 +252,7 @@ public static class PlayCommands
         }
 
         bool showStatus = true;
+        bool fightToTheEnd = false;
         while (true)
         {
             if (engine.IsOver)
@@ -284,8 +290,22 @@ public static class PlayCommands
             string? input;
             if (playerInputs is not null)
             {
-                if (!playerInputs.TryDequeue(out input))
-                    break;
+                // "auto*" plays the fight automatically until it ends (skipped when no fight is going on).
+                if (fightToTheEnd && engine.Encounter?.AutoCommand is { } auto)
+                    input = auto;
+                else
+                {
+                    fightToTheEnd = false;
+                    if (!playerInputs.TryDequeue(out input))
+                        break;
+                    if (input == ScenarioScript.FightToTheEnd)
+                    {
+                        if (engine.Encounter?.AutoCommand is not { } first)
+                            continue;
+                        fightToTheEnd = true;
+                        input = first;
+                    }
+                }
                 Console.WriteLine($"> {input}");
             }
             else

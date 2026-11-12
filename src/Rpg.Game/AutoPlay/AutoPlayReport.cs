@@ -28,11 +28,16 @@ public sealed class AutoPlayReport
     public List<AutoPlayInputRecord> Inputs { get; set; } = [];
     public List<AutoPlayCall> Calls { get; set; } = [];
     public List<AutoPlayEvent> Events { get; set; } = [];
+    /// <summary>The party as it stands (the character first, then the companions), updated after each step.</summary>
+    public List<AutoPlayPartyMember> Party { get; set; } = [];
     /// <summary>Why the last run stopped; null while it goes on.</summary>
     public AutoPlayStop? Stop { get; set; }
     /// <summary>Totals, computed when the report is written.</summary>
     public AutoPlaySummary? Summary { get; set; }
 }
+
+/// <summary>A member of the party: the character or a companion, with the rule system's summary (class, level, hit points).</summary>
+public sealed record AutoPlayPartyMember(string Name, string Summary, bool Companion, bool Dead);
 
 /// <summary>An input sent to the GM: its number (from 1), text and <see cref="AutoPlayInputSource"/>.</summary>
 public sealed record AutoPlayInputRecord(int Index, string Text, string Source, DateTimeOffset At);
@@ -113,6 +118,10 @@ public static class AutoPlayEventKind
     public const string RewardsForgone = "rewardsForgone";
     public const string Condensed = "condensed";
     public const string ModelFailure = "modelFailure";
+    /// <summary>Something a companion did out of fights (an action or a roll "by" them).</summary>
+    public const string CompanionAction = "companionAction";
+    /// <summary>The party's state after a fight (each member's summary), in a game with companions.</summary>
+    public const string Party = "party";
 }
 
 /// <summary>Something notable during the game, after input number <see cref="Input"/>, in the game's language.</summary>
@@ -144,6 +153,14 @@ public sealed record AutoPlaySummary(
     int ScenesReached, int AdventuresStarted, int AdventuresCompleted, int Fights, int LevelUps, bool Died,
     IReadOnlyList<AutoPlayRoleSummary> Roles)
 {
+    /// <summary>Actions and rolls made by companions out of fights.</summary>
+    public int CompanionActions { get; init; }
+
+    /// <summary>Companions in the party / those who died.</summary>
+    public int Companions { get; init; }
+
+    public int CompanionsDead { get; init; }
+
     public static AutoPlaySummary Of(AutoPlayReport report)
     {
         var calls = report.Calls;
@@ -164,7 +181,12 @@ public sealed record AutoPlaySummary(
             events.Count(e => e.Kind == AutoPlayEventKind.LevelUp), events.Any(e => e.Kind == AutoPlayEventKind.Death),
             [.. calls.GroupBy(c => c.Role).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => new AutoPlayRoleSummary(
                 g.Key, g.Count(), Median([.. g.Select(c => c.Seconds)]), g.Max(c => c.Seconds), Math.Round(g.Sum(c => c.Seconds), 1),
-                g.Max(c => c.PromptCharacters), g.Max(c => c.Messages), g.Count(c => c.Rejected), g.Count(c => c.Failure is not null)))]);
+                g.Max(c => c.PromptCharacters), g.Max(c => c.Messages), g.Count(c => c.Rejected), g.Count(c => c.Failure is not null)))])
+        {
+            CompanionActions = events.Count(e => e.Kind == AutoPlayEventKind.CompanionAction),
+            Companions = report.Party.Count(p => p.Companion),
+            CompanionsDead = report.Party.Count(p => p.Companion && p.Dead),
+        };
     }
 
     private static double Median(List<double> values)

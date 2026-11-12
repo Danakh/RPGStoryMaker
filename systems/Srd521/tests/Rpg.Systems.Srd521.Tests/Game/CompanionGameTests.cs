@@ -58,6 +58,49 @@ public class CompanionGameTests
             companions: [new NewCompanion(Rules.CreateCharacter(FightTests.Thorin()))]));
     }
 
+    /// <summary>What the character earns, the companion earns: they gain the level too, their choices made for them.</summary>
+    [Fact]
+    public async Task TheCompanion_SharesTheExperience_AndGainsLevels()
+    {
+        var session = NewGame();
+        var gm = new QueueGm("""{ "narration": "Le village vous acclame.", "actions": [ { "type": "award_xp", "amount": 900, "reason": "Village sauvé" } ] }""");
+        var engine = new GameEngine(session, Rules, gm);
+
+        var lines = (await engine.PlayAsync("Je salue la foule.")).Outputs.Select(o => o.Text.French).ToList();
+
+        Assert.Contains(lines, line => line.Contains("Niveau 3 atteint") && line.Contains("Compagnons — Mira : niveau 3."));
+        var mira = ((Srd521PlayerCharacter)engine.Companions[0].Character).Sheet;
+        Assert.Equal((3, 900), (mira.Level, mira.Experience));
+        var evaluation = CharacterEvaluator.Evaluate(mira, Catalog);
+        Assert.True(evaluation.IsComplete, string.Join(" ", evaluation.PendingChoices.Select(c => c.ChoiceId)));
+        Assert.Equal(["life-domain"], mira.Choices["class.cleric.subclass"]);
+        Assert.Equal(evaluation.Stats!.MaxHitPoints, mira.CurrentHitPoints); // the new Hit Points come with the level
+        Assert.Contains("Clerc niveau 3", session.World.Npcs.Single().Description);
+        // Only the hero has choices to make.
+        Assert.NotNull(engine.Character.PendingChoices);
+    }
+
+    /// <summary>A wounded party is offered a rest: a Short Rest while a Hit Point Die is left, else a Long Rest.</summary>
+    [Fact]
+    public void AWoundedParty_IsOfferedARest()
+    {
+        var hero = (Srd521PlayerCharacter)Rules.CreateCharacter(FightTests.Thorin());
+        var mira = (Srd521PlayerCharacter)Rules.CreateCharacter(SpellActionTests.Mira() with { CurrentHitPoints = 3 });
+        Assert.Empty(hero.SuggestedInputs);
+        hero.JoinCompanions([new Companion("mira", mira, null)]);
+
+        var rest = Assert.Single(hero.SuggestedInputs);
+        Assert.Equal("Je prends un repos court pour panser les blessures.", rest.French);
+        // The rule system hears it as a rest, and the rest decision answers it.
+        Assert.NotNull(hero.MissedIntent(rest.French, [], []));
+        Assert.NotNull(hero.MissedIntent(rest.English, [], []));
+        Assert.Null(hero.MissedIntent(rest.French, [Rules.Decisions(Language.French)[0].Choices[1].Action!], []));
+
+        var spent = (Srd521PlayerCharacter)Rules.CreateCharacter(FightTests.Thorin() with { CurrentHitPoints = 2, ExpendedHitDice = 1 });
+        Assert.Equal("I settle down for a night's sleep (long rest).", Assert.Single(spent.SuggestedInputs).English);
+        Assert.NotNull(spent.MissedIntent(spent.SuggestedInputs[0].French, [], []));
+    }
+
     [Fact]
     public async Task TheCompanion_FightsAtTheCharactersSide_AndKeepsTheFightsConsequences()
     {

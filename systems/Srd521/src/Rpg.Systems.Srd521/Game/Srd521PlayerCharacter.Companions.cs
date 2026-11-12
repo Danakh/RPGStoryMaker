@@ -10,7 +10,8 @@ namespace Rpg.Systems.Srd521.Game;
 
 /// <summary>
 /// Companions of an SRD character (<see cref="Companion"/>): other SRD characters who fight at their side (played by
-/// <see cref="CompanionTactics"/>) and rest with them. They gain no experience yet.
+/// <see cref="CompanionTactics"/>) and rest with them. They share the character's Experience Points
+/// (<see cref="ShareExperience"/>) and make the choices of their new levels by themselves.
 /// </summary>
 public sealed partial class Srd521PlayerCharacter
 {
@@ -48,6 +49,39 @@ public sealed partial class Srd521PlayerCharacter
     /// <summary>"→ Mira +6 PV (8/10)."</summary>
     private static LocalizedText HealedText(Srd521PlayerCharacter who, int healed) => LocalizedText.Create(l => l.Pick(
         $" → {who.Name} +{healed} PV ({who.Sheet.CurrentHitPoints}/{who.Stats().MaxHitPoints}).", $" → {who.Name} +{healed} HP ({who.Sheet.CurrentHitPoints}/{who.Stats().MaxHitPoints})."));
+
+    /// <summary>
+    /// The living companions with fewer Experience Points than the character catch up with them (what the party earns, each
+    /// member earns): they gain the levels that go with them, their choices made by <see cref="Builds.Complete"/> (the player
+    /// only chooses for the hero). Returns what changed ("Mira : niveau 3"), empty when no level was gained.
+    /// </summary>
+    internal LocalizedText ShareExperience()
+    {
+        var notes = new List<LocalizedText>();
+        foreach (var (_, companion) in LivingCompanions)
+        {
+            var sheet = companion.Sheet;
+            if (sheet.Experience >= Sheet.Experience)
+                continue;
+            var (raised, levelUp) = Advancement.Apply(sheet with { Experience = Sheet.Experience }, catalog);
+            if (levelUp is not null)
+            {
+                try
+                {
+                    raised = Builds.Complete(raised, catalog);
+                }
+                catch (Exception ex) when (ex is InvalidOperationException or LocalizedException)
+                {
+                    // No automatic choice found for that level: the companion keeps their level (and their Experience Points).
+                    continue;
+                }
+                notes.Add(LocalizedText.Create(l => l.Pick($"{raised.Name} : niveau {raised.Level}", $"{raised.Name}: level {raised.Level}")));
+            }
+            companion.Sheet = raised;
+        }
+        return notes.Count == 0 ? LocalizedText.Empty
+            : LocalizedText.Create(l => l.Pick("Compagnons — ", "Companions — ") + string.Join(", ", notes.Select(n => n[l])) + ".");
+    }
 
     /// <summary>The living companions, in order.</summary>
     internal IEnumerable<(Companion Companion, Srd521PlayerCharacter Character)> LivingCompanions => _companions.Where(c => !c.Character.Sheet.Dead);

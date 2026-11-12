@@ -558,10 +558,12 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                 Sheet = Sheet with { Experience = Sheet.Experience + amount };
                 var (raised, levelUp) = Advancement.Apply(Sheet, catalog);
                 Sheet = raised;
+                var companions = ShareExperience();
                 var reason = action.GetText("reason");
                 return new GmActionApplied(LocalizedText.Create(l =>
                     $"+{amount} {l.Pick("PX", "XP")}" + (reason is null ? "" : $" ({reason})")
-                    + l.Pick($", total {Sheet.Experience} PX.", $", total {Sheet.Experience} XP.") + (levelUp is null ? "" : " " + levelUp[l])));
+                    + l.Pick($", total {Sheet.Experience} PX.", $", total {Sheet.Experience} XP.") + (levelUp is null ? "" : " " + levelUp[l])
+                    + (companions == LocalizedText.Empty ? "" : " " + companions[l])));
             }
 
             case StartCombat:

@@ -1,0 +1,133 @@
+using Rpg.Game;
+using Rpg.Game.AutoPlay;
+using Rpg.Game.GameMaster;
+using Rpg.Game.Settings;
+using Rpg.Game.Storage;
+using Rpg.Localization;
+using Rpg.Systems.Srd521.Characters;
+using Rpg.Systems.Srd521.Game;
+
+namespace Rpg.Systems.Srd521.Tests.Game;
+
+/// <summary>
+/// The shipped campaign played from its first scene to its last without a model: the walkthrough game master
+/// (<see cref="WalkthroughGameMaster"/>) names every planned check, fight and reward of each scene and takes its way out, the
+/// automatic player follows its suggestions, fights and makes the level choices. One scripted run per adventure, whatever
+/// the content becomes: a scene that cannot be left, a planned roll the rules refuse or a fight that never ends fails here.
+/// </summary>
+public class CampaignWalkthroughTests
+{
+    private static readonly Srd521GameRules Rules = Srd521GameRules.Instance;
+
+    internal sealed record Walk(AutoPlayStop Stop, AutoPlayReport Report, GameEngine Engine)
+    {
+        public GameSession Session => Engine.Session;
+
+        public string Describe() => $"{Stop.Reason} {Stop.Detail}\n" + AutoPlayReportWriter.Markdown(Report, Engine.Session);
+    }
+
+    /// <summary>A campaign (or one adventure) played by a pregenerated character, with its suggested companion or alone.</summary>
+    internal static async Task<Walk> Play(string classId, ulong seed, string? campaign, string? adventure, bool companion, bool fights = true,
+        Language language = Language.French, int maxInputs = 400)
+    {
+        var library = new SettingLibrary(Rules, new FileDocumentStore(Path.Combine(Path.GetTempPath(), "rpg-no-saves-" + Guid.NewGuid().ToString("N"))));
+        var (setting, start) = library.Setup(null, campaign, adventure);
+        // A campaign starts with its first adventure.
+        int level = (start ?? setting!.Adventures[0]).Level;
+        var hero = Builds.AtLevel(Pregenerated.OfClass(classId)!, level, Rules.Catalog);
+        IReadOnlyList<NewCompanion> companions = companion
+            ? [new NewCompanion(Rules.CreateCharacter(Builds.AtLevel(Pregenerated.CompanionFor(hero), level, Rules.Catalog)))]
+            : [];
+        var session = GameSession.Create("walk", "Walk", Rules, Rules.CreateCharacter(hero), language, seed, adventure: start, setting: setting,
+            companions: companions);
+        var save = GameRepository.Serialize(session);
+        var gm = new WalkthroughGameMaster { Fights = fights };
+        var report = new AutoPlayReport { GameId = session.Id, Language = language };
+        var recorder = new AutoPlayRecorder(report);
+        var recorded = recorder.Record(gm, "gm");
+        var player = new AutoPlayer(
+            () => gm.Engine = new GameEngine(GameRepository.Deserialize(save), Rules, recorded, options: new GameEngineOptions { NarrateEncounterHighlights = false }),
+            s => save = GameRepository.Serialize(s), new SuggestionPolicy(seed), recorder, new AutoPlayerOptions { MaxConsecutiveFailures = 1, MaxInputs = maxInputs });
+        var stop = await player.RunAsync();
+        return new Walk(stop, report, gm.Engine!);
+    }
+
+    /// <summary>Without its fights, the campaign is walked through by every class: checks, hazards, rewards, levels, five adventures.</summary>
+    [Theory]
+    [InlineData("fighter")]
+    [InlineData("wizard")]
+    [InlineData("rogue")]
+    [InlineData("cleric")]
+    [InlineData("barbarian")]
+    [InlineData("bard")]
+    [InlineData("druid")]
+    [InlineData("monk")]
+    [InlineData("paladin")]
+    [InlineData("ranger")]
+    [InlineData("sorcerer")]
+    [InlineData("warlock")]
+    public async Task TheCampaign_IsWalkedThrough_ByEveryClass(string classId)
+    {
+        var walk = await Play(classId, seed: 1, "willow-vale-chronicles", null, companion: true, fights: false);
+
+        // A failed planned check may set off a trap that kills: the walk then stops there, which is the rules' doing.
+        if (walk.Stop.Reason == AutoPlayStopReason.Died)
+            return;
+        Assert.True(walk.Stop.Reason == AutoPlayStopReason.Completed, walk.Describe());
+        Assert.Equal(5, walk.Session.CompletedAdventures.Count);
+        Assert.True(walk.Engine.Character.Level >= 4, walk.Describe());
+        Assert.Null(walk.Engine.Character.PendingChoices);
+        // Answers are only sent back by nets (a reward that needs an item put down, a request to a companion the walk ignores),
+        // never for their format or their actions.
+        Assert.All(walk.Session.Log.OfType<GmAnswerRejected>(), r => Assert.NotEmpty(r.Nets));
+    }
+
+    /// <summary>With its fights, a Fighter and his companion reach the end on some seed, in French and in English.</summary>
+    [Theory]
+    [InlineData(Language.French)]
+    [InlineData(Language.English)]
+    public async Task TheCampaign_IsWon_FightsIncluded(Language language)
+    {
+        var stops = new List<string>();
+        for (ulong seed = 1; seed <= 12; seed++)
+        {
+            var walk = await Play("fighter", seed, "willow-vale-chronicles", null, companion: true, language: language);
+            stops.Add($"{seed}: {walk.Stop.Reason} {walk.Stop.Adventure} / {walk.Stop.Scene}");
+            if (walk.Stop.Reason is AutoPlayStopReason.Error or AutoPlayStopReason.Stuck or AutoPlayStopReason.MaxInputs)
+                Assert.Fail(walk.Describe());
+            if (walk.Stop.Reason != AutoPlayStopReason.Completed)
+                continue;
+            Assert.Equal(5, walk.Session.CompletedAdventures.Count);
+            Assert.Equal(5, walk.Engine.Character.Level);
+            Assert.True(walk.Session.Log.OfType<EncounterEnded>().Count() >= 15, walk.Describe());
+            // The report follows the party: the companion gained the levels too, and its state is noted after each fight.
+            var summary = AutoPlaySummary.Of(walk.Report);
+            Assert.Equal(1, summary.Companions);
+            Assert.Equal(2, walk.Report.Party.Count);
+            Assert.True(walk.Report.Party[1].Companion);
+            Assert.Contains(language == Language.French ? "niveau 5" : "level 5", walk.Report.Party[1].Summary);
+            Assert.Contains(walk.Report.Events, e => e.Kind == AutoPlayEventKind.Party);
+            Assert.Contains(language == Language.French ? "### Groupe" : "### Party", walk.Describe());
+            return;
+        }
+        Assert.Fail("No seed reached the end of the campaign:\n" + string.Join("\n", stops));
+    }
+
+    /// <summary>Each adventure alone, from its level, with every planned fight: no engine error, whatever the outcome.</summary>
+    [Theory]
+    [InlineData("willowford-shrine")]
+    [InlineData("mistmere-relics")]
+    [InlineData("marsh-drowned-rite")]
+    [InlineData("tour-du-guet-nord")]
+    [InlineData("harvest-requiem")]
+    public async Task EachAdventure_IsPlayedAlone(string adventure)
+    {
+        foreach (var classId in new[] { "paladin", "sorcerer" })
+        {
+            var walk = await Play(classId, seed: 2, null, adventure, companion: true);
+
+            Assert.True(walk.Stop.Reason is AutoPlayStopReason.Completed or AutoPlayStopReason.Died, walk.Describe());
+            Assert.All(walk.Session.Log.OfType<GmAnswerRejected>(), r => Assert.NotEmpty(r.Nets));
+        }
+    }
+}

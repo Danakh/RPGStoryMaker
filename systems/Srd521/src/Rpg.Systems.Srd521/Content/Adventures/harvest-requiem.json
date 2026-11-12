@@ -201,8 +201,8 @@
         "en": "Drive back two waves of undead and protect the register and the civilians."
       },
       "notes": {
-        "fr": "Première vague : un ogre zombi massif, deux zombis et deux squelettes aux armes rouillées, venus du nord. Seconde vague vers minuit, menée par un blême qui commande quatre squelettes et un zombi ; l'un des squelettes, en manteau d'archiviste, porte une clé d'argent. Les gardes aident mais sont fragiles. Le personnage peut tenir le portail ou reculer dans la nef. Entre les vagues, il peut reprendre son souffle (pas de Repos long). Quand la seconde vague est repoussée, tous les morts tombent d'un coup : Orlen les a rappelés. Le squelette en manteau laisse une clé d'argent gravée d'un épi et un lambeau de carte indiquant la crypte de Mélisse ; le cachet de cire du lambeau reprend le sceau de la lettre signée « l'Archiviste ».",
-        "en": "First wave: a massive ogre zombie, two zombies and two skeletons with rusty weapons, coming from the north. Second wave around midnight, led by a ghast commanding four skeletons and a zombie; one of the skeletons, in an archivist's coat, carries a silver key. The guards help but are fragile. The character can hold the gate or fall back into the nave. Between the waves, they can catch their breath (no Long Rest). When the second wave is driven back, all the dead fall at once: Orlen has called them back. The skeleton in the coat leaves a silver key engraved with an ear of wheat and a scrap of map showing the Crypt of Melissa; the wax seal on the scrap matches the seal of the letter signed \"the Archivist\"."
+        "fr": "Les morts arrivent par dizaines, mais les gardes de Roderic tiennent les fenêtres et le mur du jardin : le personnage n'affronte que ceux qui forcent le portail. Première vague : un ogre zombi massif, un zombi et un squelette aux armes rouillées, venus du nord. Seconde vague vers minuit, menée par un blême qui commande deux squelettes et un zombi ; l'un des squelettes, en manteau d'archiviste, porte une clé d'argent. Les gardes aident mais sont fragiles. Le personnage peut tenir le portail ou reculer dans la nef. Entre les vagues, il peut reprendre son souffle (pas de Repos long). Quand la seconde vague est repoussée, tous les morts tombent d'un coup : Orlen les a rappelés. Si le personnage tombe pendant une vague (défaite) : les gardes le tirent dans la nef et Ysolde le ranime ; Roderic tient la grille jusqu'à l'aube au prix de plusieurs blessés, les morts atteignent la sacristie et lacèrent le registre avant de tomber tous ensemble au premier chant du coq. La récompense « sans perte parmi les gardes » est alors perdue, la clé d'argent se retrouve au matin sur le squelette en manteau, et l'aventure continue : ne relance pas la vague perdue, passe à la suite (la seconde vague si c'était la première et que le personnage tient debout, sinon le matin). Le squelette en manteau laisse une clé d'argent gravée d'un épi et un lambeau de carte indiquant la crypte de Mélisse ; le cachet de cire du lambeau reprend le sceau de la lettre signée « l'Archiviste ».",
+        "en": "The dead come by the dozen, but Roderic's guards hold the windows and the garden wall: the character only faces those forcing the gate. First wave: a massive ogre zombie, a zombie and a skeleton with rusty weapons, coming from the north. Second wave around midnight, led by a ghast commanding two skeletons and a zombie; one of the skeletons, in an archivist's coat, carries a silver key. The guards help but are fragile. The character can hold the gate or fall back into the nave. Between the waves, they can catch their breath (no Long Rest). When the second wave is driven back, all the dead fall at once: Orlen has called them back. If the character falls during a wave (defeat): the guards drag them into the nave and Ysolde revives them; Roderic holds the railing until dawn at the cost of several wounded, the dead reach the sacristy and slash the register before falling all together at the first cockcrow. The reward 'without losses among the guards' is then lost, the silver key is found in the morning on the skeleton in the coat, and the adventure goes on: do not start the lost wave again, move on (the second wave if it was the first and the character is on their feet, else the morning). The skeleton in the coat leaves a silver key engraved with an ear of wheat and a scrap of map showing the Crypt of Melissa; the wax seal on the scrap matches the seal of the letter signed \"the Archivist\"."
       },
       "place": "harvest-temple",
       "light": "dim",
@@ -218,8 +218,8 @@
             "en": "Religion, DC 14"
           },
           "success": {
-            "fr": "un cercle de lumière blonde retient les morts au parvis : retirer 2 squelettes du combat",
-            "en": "a circle of golden light holds the dead at the forecourt: remove 2 skeletons from the fight"
+            "fr": "un cercle de lumière blonde retient une partie des morts au parvis : les gardes tiennent leur poste sans perte",
+            "en": "a circle of golden light holds part of the dead at the forecourt: the guards hold their posts without losses"
           },
           "failure": {
             "fr": "la lumière vacille : les morts atteignent la grille",
@@ -287,13 +287,13 @@
       "encounters": [
         {
           "description": {
-            "fr": "Un ogre zombi massif, deux zombis et deux squelettes émergent de la brume et attaquent le portail.",
-            "en": "A massive ogre zombie, two zombies and two skeletons emerge from the mist and attack the gate."
+            "fr": "Un ogre zombi massif, un zombi et un squelette émergent de la brume et forcent le portail.",
+            "en": "A massive ogre zombie, a zombie and a skeleton emerge from the mist and force the gate."
           },
           "foes": [
             {"creature": "ogre-zombie", "count": 1, "distance": "far"},
-            {"creature": "zombie", "count": 2, "distance": "far"},
-            {"creature": "skeleton", "count": 2, "distance": "near"}
+            {"creature": "zombie", "count": 1, "distance": "far"},
+            {"creature": "skeleton", "count": 1, "distance": "near"}
           ],
           "name": {
             "fr": "Première vague",
@@ -307,7 +307,7 @@
           },
           "foes": [
             {"creature": "ghast", "count": 1, "distance": "far"},
-            {"creature": "skeleton", "count": 4, "distance": "near"},
+            {"creature": "skeleton", "count": 2, "distance": "near"},
             {"creature": "zombie", "count": 1, "distance": "far"}
           ],
           "name": {
@@ -328,8 +328,8 @@
         {
           "scene": "matin",
           "when": {
-            "fr": "La seconde vague est tombée ou repoussée.",
-            "en": "The second wave has fallen or been driven back."
+            "fr": "La seconde vague est tombée ou repoussée, ou le personnage est tombé et les gardes ont tenu jusqu'à l'aube.",
+            "en": "The second wave has fallen or been driven back, or the character fell and the guards held until dawn."
           }
         }
       ]
@@ -853,7 +853,7 @@
           "foes": [
             {"creature": "cultist-fanatic", "count": 1, "distance": "near", "npc": "orlen-vasque"},
             {"creature": "ogre-zombie", "count": 1, "distance": "near"},
-            {"creature": "skeleton", "count": 4, "distance": "far"}
+            {"creature": "skeleton", "count": 2, "distance": "far"}
           ],
           "name": {
             "fr": "Orlen et ses morts",

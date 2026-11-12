@@ -6,7 +6,8 @@ using Rpg.Systems.Srd521.Definitions;
 namespace Rpg.Systems.Srd521.Characters;
 
 /// <summary>
-/// The characters shipped with the system, ready to play (level 1): a Fighter, a Wizard, a Rogue and a Cleric. Listed after
+/// The characters shipped with the system, ready to play (level 1), one per class: first the Fighter, the Wizard, the Rogue
+/// and the Cleric, then the eight other classes. Listed after
 /// the player's own characters (<see cref="CharacterRepository.All"/>), they cannot be changed nor deleted; a game plays a
 /// copy, like any character. Their ids start with <see cref="IdPrefix"/>.
 /// </summary>
@@ -18,6 +19,14 @@ public static class Pregenerated
     public const string WizardId = IdPrefix + "elora";
     public const string RogueId = IdPrefix + "pip";
     public const string ClericId = IdPrefix + "mira";
+    public const string BarbarianId = IdPrefix + "korga";
+    public const string BardId = IdPrefix + "lirien";
+    public const string DruidId = IdPrefix + "brin";
+    public const string MonkId = IdPrefix + "shen";
+    public const string PaladinId = IdPrefix + "sigrun";
+    public const string RangerId = IdPrefix + "lyra";
+    public const string SorcererId = IdPrefix + "vesper";
+    public const string WarlockId = IdPrefix + "morwen";
 
     private static readonly Lazy<IReadOnlyList<CharacterSheet>> Sheets = new(() =>
     {
@@ -115,6 +124,124 @@ public static class Pregenerated
                     ["class.cleric.prepared"] = ["cure-wounds", "guiding-bolt", "healing-word", "shield-of-faith"],
                 },
             }),
+            // Dwarf Barbarian (Soldier): STR 17, no armor, greataxe, handaxes.
+            Ready(new CharacterSheet
+            {
+                Id = BarbarianId, Name = "Korga", SpeciesId = "dwarf", BackgroundId = "soldier", ClassId = "barbarian",
+                BaseAbilityScores = new AbilityScores(Strength: 15, Dexterity: 13, Constitution: 14, Intelligence: 8, Wisdom: 12, Charisma: 10),
+                AbilityIncreases = new Dictionary<Ability, int> { [Ability.Strength] = 2, [Ability.Constitution] = 1 },
+                Choices = new Dictionary<string, IReadOnlyList<string>>
+                {
+                    ["creation.languages"] = ["dwarvish", "giant"],
+                    ["background.soldier.gamingSet"] = ["dice-set"],
+                    ["class.barbarian.skills"] = ["Perception", "Survival"],
+                    ["class.barbarian.weaponMastery"] = ["greataxe", "handaxe"],
+                },
+            }),
+            // Halfling Bard (Criminal): CHA 15, Vicious Mockery, Healing Word, Sleep.
+            Ready(new CharacterSheet
+            {
+                Id = BardId, Name = "Lirien", SpeciesId = "halfling", BackgroundId = "criminal", ClassId = "bard",
+                BaseAbilityScores = new AbilityScores(Strength: 8, Dexterity: 14, Constitution: 13, Intelligence: 10, Wisdom: 12, Charisma: 15),
+                AbilityIncreases = new Dictionary<Ability, int> { [Ability.Dexterity] = 1, [Ability.Constitution] = 1, [Ability.Intelligence] = 1 },
+                Choices = new Dictionary<string, IReadOnlyList<string>>
+                {
+                    ["creation.languages"] = ["halfling", "elvish"],
+                    ["class.bard.skills"] = ["Performance", "Persuasion", "Insight"],
+                    ["class.bard.instruments"] = ["lute", "flute", "drum"],
+                    ["class.bard.instrument"] = ["lute"],
+                    ["class.bard.cantrips"] = ["vicious-mockery", "light"],
+                    ["class.bard.prepared"] = ["healing-word", "charm-person", "dissonant-whispers", "sleep"],
+                },
+            }),
+            // Halfling Druid (Criminal), Warden: WIS 15, Cure Wounds, Entangle, Thunderwave.
+            Ready(new CharacterSheet
+            {
+                Id = DruidId, Name = "Brin", SpeciesId = "halfling", BackgroundId = "criminal", ClassId = "druid",
+                BaseAbilityScores = new AbilityScores(Strength: 8, Dexterity: 14, Constitution: 13, Intelligence: 10, Wisdom: 15, Charisma: 12),
+                AbilityIncreases = new Dictionary<Ability, int> { [Ability.Dexterity] = 1, [Ability.Constitution] = 1, [Ability.Intelligence] = 1 },
+                Choices = new Dictionary<string, IReadOnlyList<string>>
+                {
+                    ["creation.languages"] = ["halfling", "elvish"],
+                    ["class.druid.skills"] = ["Nature", "Perception"],
+                    ["class.druid.cantrips"] = ["starry-wisp", "guidance"],
+                    ["class.druid.prepared"] = ["cure-wounds", "faerie-fire", "entangle", "thunderwave"],
+                    ["class.druid.primalOrder"] = ["warden"],
+                },
+            }),
+            // Halfling Monk (Criminal): DEX 17, WIS 14, Unarmored Defense.
+            Ready(new CharacterSheet
+            {
+                Id = MonkId, Name = "Shen", SpeciesId = "halfling", BackgroundId = "criminal", ClassId = "monk",
+                BaseAbilityScores = new AbilityScores(Strength: 10, Dexterity: 15, Constitution: 13, Intelligence: 8, Wisdom: 14, Charisma: 12),
+                AbilityIncreases = new Dictionary<Ability, int> { [Ability.Dexterity] = 2, [Ability.Constitution] = 1 },
+                Choices = new Dictionary<string, IReadOnlyList<string>>
+                {
+                    ["creation.languages"] = ["halfling", "elvish"],
+                    ["class.monk.skills"] = ["Acrobatics", "Insight"],
+                    ["class.monk.tool"] = ["flute"],
+                },
+            }),
+            // Dwarf Paladin (Soldier): STR 17, CHA 14, chain mail, longsword and shield.
+            Ready(new CharacterSheet
+            {
+                Id = PaladinId, Name = "Sigrun", SpeciesId = "dwarf", BackgroundId = "soldier", ClassId = "paladin",
+                BaseAbilityScores = new AbilityScores(Strength: 15, Dexterity: 10, Constitution: 13, Intelligence: 8, Wisdom: 12, Charisma: 14),
+                AbilityIncreases = new Dictionary<Ability, int> { [Ability.Strength] = 2, [Ability.Constitution] = 1 },
+                Choices = new Dictionary<string, IReadOnlyList<string>>
+                {
+                    ["creation.languages"] = ["dwarvish", "giant"],
+                    ["background.soldier.gamingSet"] = ["dice-set"],
+                    ["class.paladin.skills"] = ["Insight", "Persuasion"],
+                    ["class.paladin.weaponMastery"] = ["longsword", "javelin"],
+                    ["class.paladin.prepared"] = ["searing-smite", "heroism"],
+                },
+            }),
+            // Halfling Ranger (Criminal): DEX 17, longbow, scimitar.
+            Ready(new CharacterSheet
+            {
+                Id = RangerId, Name = "Lyra", SpeciesId = "halfling", BackgroundId = "criminal", ClassId = "ranger",
+                BaseAbilityScores = new AbilityScores(Strength: 10, Dexterity: 15, Constitution: 13, Intelligence: 8, Wisdom: 14, Charisma: 12),
+                AbilityIncreases = new Dictionary<Ability, int> { [Ability.Dexterity] = 2, [Ability.Constitution] = 1 },
+                Choices = new Dictionary<string, IReadOnlyList<string>>
+                {
+                    ["creation.languages"] = ["halfling", "elvish"],
+                    ["class.ranger.skills"] = ["Nature", "Survival", "Perception"],
+                    ["class.ranger.weaponMastery"] = ["longbow", "scimitar"],
+                    ["class.ranger.prepared"] = ["ensnaring-strike", "cure-wounds"],
+                },
+            }),
+            // Halfling Sorcerer (Criminal): CHA 15, Fire Bolt, Magic Missile, Shield.
+            Ready(new CharacterSheet
+            {
+                Id = SorcererId, Name = "Vesper", SpeciesId = "halfling", BackgroundId = "criminal", ClassId = "sorcerer",
+                BaseAbilityScores = new AbilityScores(Strength: 8, Dexterity: 14, Constitution: 13, Intelligence: 10, Wisdom: 12, Charisma: 15),
+                AbilityIncreases = new Dictionary<Ability, int> { [Ability.Dexterity] = 1, [Ability.Constitution] = 1, [Ability.Intelligence] = 1 },
+                Choices = new Dictionary<string, IReadOnlyList<string>>
+                {
+                    ["creation.languages"] = ["halfling", "elvish"],
+                    ["class.sorcerer.skills"] = ["Arcana", "Persuasion"],
+                    ["class.sorcerer.cantrips"] = ["fire-bolt", "sorcerous-burst", "light", "prestidigitation"],
+                    ["class.sorcerer.prepared"] = ["magic-missile", "shield"],
+                },
+            }),
+            // Halfling Warlock (Criminal), Pact of the Tome: CHA 15, Eldritch Blast, Hex, Hellish Rebuke.
+            Ready(new CharacterSheet
+            {
+                Id = WarlockId, Name = "Morwen", SpeciesId = "halfling", BackgroundId = "criminal", ClassId = "warlock",
+                BaseAbilityScores = new AbilityScores(Strength: 8, Dexterity: 14, Constitution: 13, Intelligence: 10, Wisdom: 12, Charisma: 15),
+                AbilityIncreases = new Dictionary<Ability, int> { [Ability.Dexterity] = 1, [Ability.Constitution] = 1, [Ability.Intelligence] = 1 },
+                Choices = new Dictionary<string, IReadOnlyList<string>>
+                {
+                    ["creation.languages"] = ["halfling", "elvish"],
+                    ["class.warlock.skills"] = ["Arcana", "Deception"],
+                    ["class.warlock.cantrips"] = ["eldritch-blast", "prestidigitation"],
+                    ["class.warlock.prepared"] = ["hex", "hellish-rebuke"],
+                    ["class.warlock.invocation1"] = ["pact-of-the-tome"],
+                    ["class.warlock.invocation1/feat.pactOfTheTome.cantrips"] = ["guidance", "sacred-flame", "druidcraft"],
+                    ["class.warlock.invocation1/feat.pactOfTheTome.rituals"] = ["detect-magic", "alarm"],
+                },
+            }),
         ];
     });
 
@@ -132,6 +259,9 @@ public static class Pregenerated
     /// </summary>
     public static CharacterSheet CompanionFor(CharacterSheet hero) =>
         All.First(p => p.Id == (Spellcasters.Contains(hero.ClassId) ? FighterId : ClericId));
+
+    /// <summary>The pregenerated character of a class (by class id), or null.</summary>
+    public static CharacterSheet? OfClass(string classId) => All.FirstOrDefault(p => p.ClassId == classId);
 
     internal static LocalizedException ReadOnly(CharacterSheet sheet) => new(
         $"{sheet.Name} est un personnage prétiré : il ne se modifie ni ne se supprime (une partie en joue une copie).",

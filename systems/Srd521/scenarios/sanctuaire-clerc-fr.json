@@ -1,9 +1,9 @@
 // « Le sanctuaire du Gué-aux-Saules » avec une Clerc, sans modèle (test : ClassScenarioTests, Mira de SpellActionTests) :
-// rpg play new Mira --llm mock --script systems/Srd521/scenarios/sanctuaire-clerc-fr.json --seed 16 --no-highlights
-// Pendant un combat, les entrées du joueur sont des commandes (« auto » joue le tour) : leur nombre dépend de la graine et
-// de la fiche ; avec un autre personnage que celui du test, les combats divergent du script.
-// Avec cette graine : le bailli parle, le dressage du loup échoue (combat, Mot de guérison automatique), Soins après le combat,
-// Grisk accepte le marché, le rat meurt au premier coup, la foi tient le zombi en respect.
+// rpg play new Mira --llm mock --script systems/Srd521/scenarios/sanctuaire-clerc-fr.json --seed 11 --no-highlights
+// Pendant un combat, les entrées du joueur sont des commandes (« auto » joue un tour, « auto* » le combat jusqu'au bout) ;
+// avec un autre personnage ou une autre graine, les jets divergent du script.
+// Avec cette graine : le bailli parle, le dressage du loup échoue (combat), Soins après le combat,
+// Grisk accepte le marché, le rat est tué, la foi tient le zombi en respect.
 {
   "adventure": "willowford-shrine",
   "player": [
@@ -11,13 +11,13 @@
     "Je bénis Berthe et je pars vers la colline.",
     "Je lance Bénédiction sur moi avant d'avancer.",
     "Je tends un morceau de viande séchée au loup en lui parlant doucement.",
-    "auto", "auto", "auto",
+    "auto*",
     "Je lance Soins sur moi.",
     "Je reprends la route vers le sommet.",
     "Je m'avance, les mains ouvertes, et je propose à Grisk de nettoyer la crypte s'il libère Tobie.",
     "Je lance Lumière sur ma masse d'armes et je descends dans la crypte avec le calice, Tobie sur mes talons.",
     "J'attaque le rat.",
-    "auto",
+    "auto*",
     "Je brandis mon symbole sacré face au mort qui se relève et j'invoque Mélisse.",
     "Je pose le calice dans le creux de l'autel.",
     "Je ramène Tobie au hameau.",

@@ -35,6 +35,7 @@ const string GenericUsageFr = """
           dans <sauvegardes>/<système>/games/reports ; --characters : une partie par personnage (même graine) + tableau récapitulatif ;
           --vary : propositions et choix tirés de la graine (sinon les premiers)
           Sans modèle : --llm mock --script <scénario.json> (réponses du MJ et actions du joueur préenregistrées)
+          ou --llm walkthrough (MJ sans modèle qui déroule l'aventure écrite : tests prévus, combats, récompenses, sorties ; « auto* » dans un script = combat jusqu'au bout)
           --no-highlights : en combat, le MJ ne raconte que l’issue (pas les coups décisifs ; moins d’appels au modèle)
           --no-suggestions : le MJ ne propose pas d’actions (réponses plus courtes) ; sinon « 1 », « 2 »… envoie une proposition
           --no-world-tools : avec Claude Code, pas d’outils de consultation du monde (rpg mcp world <partie>)
@@ -76,6 +77,7 @@ const string GenericUsageEn = """
           in <saves>/<system>/games/reports; --characters: one game per character (same seed) + summary table;
           --vary: suggestions and choices drawn from the seed (otherwise the first ones)
           Without a model: --llm mock --script <scenario.json> (recorded GM answers and player inputs)
+          or --llm walkthrough (a game master without a model walking the written adventure through: planned checks, fights, rewards, exits; "auto*" in a script = the fight to its end)
           --no-highlights: in fights, the GM only narrates the outcome (no decisive blows; fewer model calls)
           --no-suggestions: the GM suggests no actions (shorter answers); otherwise "1", "2"… sends a proposal
           --no-world-tools: with Claude Code, no world lookup tools (rpg mcp world <game>)

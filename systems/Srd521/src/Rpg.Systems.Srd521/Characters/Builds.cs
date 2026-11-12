@@ -1,0 +1,145 @@
+using Rpg.Game.AutoPlay;
+using Rpg.Systems.Srd521.Definitions;
+using Rpg.Systems.Srd521.Game;
+
+namespace Rpg.Systems.Srd521.Characters;
+
+/// <summary>
+/// A character raised to a level without a player, for simulations and tests (fights of an adventure written for level 3
+/// played by each class): the choices of each new level follow <see cref="Recommended"/> (a sensible build per class: its
+/// SRD subclass, the main ability raised at level 4, combat spells), any other choice is the first option the rules accept
+/// (<see cref="AutoChoices"/>, like the automatic player).
+/// </summary>
+public static class Builds
+{
+    /// <summary>Choices by class id: choice id → selection. Applied when that choice is pending and offers these options.</summary>
+    private static readonly IReadOnlyDictionary<string, (string Choice, string[] Selection)[]> Recommended = new Dictionary<string, (string, string[])[]>
+    {
+        ["fighter"] =
+        [
+            ("class.fighter.subclass", ["champion"]), ("class.fighter.weaponMastery4", ["longbow"]),
+            ("class.fighter.feat4", ["ability-score-improvement"]), ("class.fighter.feat4/feat.abilityScoreImprovement.increases", ["Strength", "Strength"]),
+        ],
+        ["rogue"] =
+        [
+            ("class.rogue.subclass", ["thief"]),
+            ("class.rogue.feat4", ["ability-score-improvement"]), ("class.rogue.feat4/feat.abilityScoreImprovement.increases", ["Dexterity", "Dexterity"]),
+        ],
+        ["cleric"] =
+        [
+            ("class.cleric.prepared2", ["command"]), ("class.cleric.prepared3", ["spiritual-weapon"]), ("class.cleric.subclass", ["life-domain"]),
+            ("class.cleric.feat4", ["ability-score-improvement"]), ("class.cleric.feat4/feat.abilityScoreImprovement.increases", ["Wisdom", "Constitution"]),
+            ("class.cleric.cantrips4", ["resistance"]), ("class.cleric.prepared4", ["sanctuary"]), ("class.cleric.prepared5", ["spirit-guardians", "dispel-magic"]),
+        ],
+        ["wizard"] =
+        [
+            ("class.wizard.spellbook2", ["shield", "charm-person"]), ("class.wizard.prepared2", ["thunderwave"]), ("class.wizard.scholar", ["Investigation"]),
+            ("class.wizard.spellbook3", ["web", "hold-person"]), ("class.wizard.prepared3", ["web"]), ("class.wizard.subclass", ["evoker"]),
+            ("class.wizard.evocationSavant", ["shatter", "scorching-ray"]),
+            ("class.wizard.feat4", ["ability-score-improvement"]), ("class.wizard.feat4/feat.abilityScoreImprovement.increases", ["Intelligence", "Constitution"]),
+            ("class.wizard.cantrips4", ["minor-illusion"]), ("class.wizard.spellbook4", ["invisibility", "misty-step"]), ("class.wizard.prepared4", ["shatter"]),
+            ("class.wizard.spellbook5", ["fireball", "haste"]), ("class.wizard.prepared5", ["fireball", "haste"]),
+        ],
+        ["barbarian"] =
+        [
+            ("class.barbarian.subclass", ["path-of-the-berserker"]), ("class.barbarian.primalKnowledge", ["AnimalHandling"]),
+            ("class.barbarian.feat4", ["ability-score-improvement"]), ("class.barbarian.feat4/feat.abilityScoreImprovement.increases", ["Strength", "Strength"]),
+            ("class.barbarian.weaponMastery4", ["longsword"]),
+        ],
+        ["bard"] =
+        [
+            ("class.bard.expertise", ["Performance", "Persuasion"]), ("class.bard.prepared2", ["cure-wounds"]),
+            ("class.bard.subclass", ["college-of-lore"]), ("class.bard.loreSkills", ["Arcana", "History", "Medicine"]), ("class.bard.prepared3", ["shatter"]),
+            ("class.bard.cantrips4", ["mage-hand"]), ("class.bard.prepared4", ["invisibility"]),
+            ("class.bard.feat4", ["ability-score-improvement"]), ("class.bard.feat4/feat.abilityScoreImprovement.increases", ["Charisma", "Charisma"]),
+            ("class.bard.prepared5", ["hypnotic-pattern", "fear"]),
+        ],
+        ["druid"] =
+        [
+            ("class.druid.wildShapeForms", ["wolf", "boar", "riding-horse", "rat"]), ("class.druid.prepared2", ["healing-word"]),
+            ("class.druid.subclass", ["circle-of-the-land"]), ("class.druid.land", ["temperate"]), ("class.druid.prepared3", ["barkskin"]),
+            ("class.druid.cantrips4", ["druidcraft"]), ("class.druid.prepared4", ["pass-without-trace"]), ("class.druid.wildShapeForms4", ["giant-rat", "spider"]),
+            ("class.druid.feat4", ["ability-score-improvement"]), ("class.druid.feat4/feat.abilityScoreImprovement.increases", ["Wisdom", "Wisdom"]),
+            ("class.druid.prepared5", ["revivify", "dispel-magic"]),
+        ],
+        ["monk"] =
+        [
+            ("class.monk.subclass", ["warrior-of-the-open-hand"]),
+            ("class.monk.feat4", ["ability-score-improvement"]), ("class.monk.feat4/feat.abilityScoreImprovement.increases", ["Dexterity", "Wisdom"]),
+        ],
+        ["paladin"] =
+        [
+            ("class.paladin.fightingStyle", ["feat"]), ("class.paladin.fightingStyleFeat", ["fighting-style-defense"]), ("class.paladin.prepared2", ["divine-favor"]),
+            ("class.paladin.prepared3", ["bless"]), ("class.paladin.subclass", ["oath-of-devotion"]),
+            ("class.paladin.prepared4", ["cure-wounds"]), ("class.paladin.feat4", ["ability-score-improvement"]),
+            ("class.paladin.feat4/feat.abilityScoreImprovement.increases", ["Charisma", "Charisma"]), ("class.paladin.prepared5", ["shining-smite"]),
+        ],
+        ["ranger"] =
+        [
+            ("class.ranger.expertise", ["Stealth"]), ("class.ranger.languages", ["dwarvish", "giant"]), ("class.ranger.fightingStyle", ["feat"]),
+            ("class.ranger.fightingStyleFeat", ["fighting-style-archery"]), ("class.ranger.prepared2", ["longstrider"]),
+            ("class.ranger.prepared3", ["alarm"]), ("class.ranger.subclass", ["hunter"]), ("class.ranger.huntersPrey", ["colossus-slayer"]),
+            ("class.ranger.prepared4", ["jump"]), ("class.ranger.feat4", ["ability-score-improvement"]),
+            ("class.ranger.feat4/feat.abilityScoreImprovement.increases", ["Dexterity", "Dexterity"]), ("class.ranger.prepared5", ["barkskin"]),
+        ],
+        ["sorcerer"] =
+        [
+            ("class.sorcerer.metamagic", ["quickened", "heightened"]), ("class.sorcerer.prepared2", ["sleep", "burning-hands"]),
+            ("class.sorcerer.subclass", ["draconic-sorcery"]), ("class.sorcerer.prepared3", ["scorching-ray", "hold-person"]),
+            ("class.sorcerer.cantrips4", ["ray-of-frost"]), ("class.sorcerer.prepared4", ["misty-step"]),
+            ("class.sorcerer.feat4", ["ability-score-improvement"]), ("class.sorcerer.feat4/feat.abilityScoreImprovement.increases", ["Charisma", "Charisma"]),
+            ("class.sorcerer.prepared5", ["fireball", "haste"]),
+        ],
+        ["warlock"] =
+        [
+            ("class.warlock.invocation2", ["agonizing-blast"]), ("class.warlock.invocation2b", ["armor-of-shadows"]), ("class.warlock.prepared2", ["charm-person"]),
+            ("class.warlock.subclass", ["fiend-patron"]), ("class.warlock.prepared3", ["hold-person"]),
+            ("class.warlock.cantrips4", ["chill-touch"]), ("class.warlock.prepared4", ["misty-step"]),
+            ("class.warlock.feat4", ["ability-score-improvement"]), ("class.warlock.feat4/feat.abilityScoreImprovement.increases", ["Charisma", "Charisma"]),
+            ("class.warlock.invocation5", ["repelling-blast"]), ("class.warlock.invocation5b", ["eldritch-mind"]), ("class.warlock.prepared5", ["counterspell"]),
+        ],
+    };
+
+    /// <summary>
+    /// <paramref name="sheet"/> at <paramref name="level"/> (never lowered), with the Experience Points of that level, every
+    /// choice made and full Hit Points. Throws <see cref="InvalidOperationException"/> when the choices cannot be completed.
+    /// </summary>
+    public static CharacterSheet AtLevel(CharacterSheet sheet, int level, RulesCatalog catalog)
+    {
+        level = Math.Clamp(level, 1, Advancement.MaxLevel);
+        if (level > sheet.Level)
+            sheet = Advancement.Apply(sheet with { Experience = Math.Max(sheet.Experience, Advancement.ExperienceThresholds[level - 1]) }, catalog).Sheet;
+        sheet = Complete(sheet, catalog);
+        return CharacterCreation.WithFullHitPoints(sheet, catalog);
+    }
+
+    /// <summary>The sheet with its pending choices made: the recommended ones, then the first accepted option.</summary>
+    public static CharacterSheet Complete(CharacterSheet sheet, RulesCatalog catalog)
+    {
+        var recommended = Recommended.GetValueOrDefault(sheet.ClassId) ?? [];
+        var tried = new HashSet<string>(StringComparer.Ordinal);
+        while (true)
+        {
+            var evaluation = CharacterEvaluator.Evaluate(sheet, catalog);
+            var next = evaluation.PendingChoices
+                .Select(pending => (Pending: pending, Pick: recommended.FirstOrDefault(r => r.Choice == pending.ChoiceId)))
+                .FirstOrDefault(p => p.Pick.Selection is not null && tried.Add(p.Pending.ChoiceId));
+            if (next.Pending is null)
+                break;
+            // A recommendation the rules do not offer here (another build of the class) is left to the automatic choice.
+            if (next.Pending.Options.Count > 0 && !next.Pick.Selection.All(s => next.Pending.Options.Any(o => o.Id == s)))
+                continue;
+            var chosen = sheet.WithChoice(next.Pending.ChoiceId, next.Pick.Selection);
+            if (CharacterEvaluator.Evaluate(chosen, catalog).Errors.Count <= evaluation.Errors.Count)
+                sheet = chosen;
+        }
+
+        if (CharacterEvaluator.Evaluate(sheet, catalog).PendingChoices.Count == 0)
+            return sheet;
+        var creator = new Srd521CharacterCreator(new Srd521GameRules(catalog), null);
+        var current = sheet;
+        var answers = AutoChoices.Answer(given => creator.NextChoice(current, given))
+            ?? throw new InvalidOperationException($"No automatic choices found for {sheet.Name} ({sheet.ClassId}) at level {sheet.Level}.");
+        return creator.ResolveChoices(sheet, answers);
+    }
+}

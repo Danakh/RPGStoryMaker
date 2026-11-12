@@ -97,7 +97,18 @@ public static class AutoPlayReportWriter
         Row(l.Pick("Aventures commencées / terminées", "Adventures started / completed"), $"{summary.AdventuresStarted} / {summary.AdventuresCompleted}");
         Row(l.Pick("Combats / niveaux gagnés / mort", "Fights / levels gained / death"),
             $"{summary.Fights} / {summary.LevelUps} / {(summary.Died ? l.Pick("oui", "yes") : l.Pick("non", "no"))}");
+        if (summary.Companions > 0)
+            Row(l.Pick("Compagnons / morts / actions hors combat", "Companions / dead / actions out of fights"),
+                $"{summary.Companions} / {summary.CompanionsDead} / {summary.CompanionActions}");
         md.AppendLine();
+
+        if (report.Party.Count > 0)
+        {
+            md.AppendLine(l.Pick("### Groupe", "### Party")).AppendLine();
+            foreach (var member in report.Party)
+                md.AppendLine($"- **{member.Name}**{(member.Companion ? l.Pick(" (compagnon)", " (companion)") : "")}{l.Pick(" : ", ": ")}{Cell(member.Summary)}");
+            md.AppendLine();
+        }
 
         md.AppendLine(l.Pick("### Appels par rôle", "### Calls by role")).AppendLine();
         md.AppendLine(l.Pick("| Rôle | Appels | Médiane (s) | Max (s) | Total (s) | Prompt max (car.) | Messages max | Rejetés | Échecs |",
@@ -196,6 +207,8 @@ public static class AutoPlayReportWriter
         AutoPlayEventKind.Roll => l.Pick("Jet", "Roll"),
         AutoPlayEventKind.Refused => l.Pick("Refusée", "Refused"),
         AutoPlayEventKind.Net => l.Pick("Filet", "Net"),
+        AutoPlayEventKind.CompanionAction => l.Pick("Compagnon", "Companion"),
+        AutoPlayEventKind.Party => l.Pick("Groupe", "Party"),
         AutoPlayEventKind.RepeatedReward => l.Pick("Récompense répétée", "Repeated reward"),
         AutoPlayEventKind.Found => l.Pick("Découverte", "Found"),
         AutoPlayEventKind.RewardsForgone => l.Pick("Récompenses perdues", "Rewards forgone"),

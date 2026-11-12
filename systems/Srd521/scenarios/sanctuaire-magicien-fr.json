@@ -1,15 +1,15 @@
 // « Le sanctuaire du Gué-aux-Saules » avec une Magicienne, sans modèle (test : ClassScenarioTests, Elora de MagicTests) :
-// rpg play new Elora --llm mock --script systems/Srd521/scenarios/sanctuaire-magicien-fr.json --seed 2 --no-highlights
-// Pendant un combat, les entrées du joueur sont des commandes (« auto » joue le tour) : leur nombre dépend de la graine et
-// de la fiche ; avec un autre personnage que celui du test, les combats divergent du script.
-// Avec cette graine : le loup tombe en 3 tours mais laisse Elora à 1 PV (repos court avec dé de vie et Restauration arcanique),
+// rpg play new Elora --llm mock --script systems/Srd521/scenarios/sanctuaire-magicien-fr.json --seed 4 --no-highlights
+// Pendant un combat, les entrées du joueur sont des commandes (« auto » joue un tour, « auto* » le combat jusqu'au bout) ;
+// avec un autre personnage ou une autre graine, les jets divergent du script.
+// Avec cette graine : le loup blesse Elora avant de tomber (repos court avec dé de vie et Restauration arcanique),
 // les gobelins s'endorment, la discrétion dans la crypte réussit.
 {
   "adventure": "willowford-shrine",
   "player": [
     "Je lance Armure du mage sur moi, puis je promets à Berthe de ramener son fils et je pars vers la colline.",
     "Je lance un trait de feu sur le loup.",
-    "auto", "auto", "auto",
+    "auto*",
     "Je m'assieds une heure contre un chêne pour reprendre mon souffle et relire mon grimoire.",
     "Je continue vers le sommet.",
     "Cachée derrière un pilier, je lance Sommeil sur les gobelins.",

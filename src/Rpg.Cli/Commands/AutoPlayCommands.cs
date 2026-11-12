@@ -115,7 +115,14 @@ internal static class AutoPlayCommands
             MaxInputs = cli.GetInt("max-inputs", new AutoPlayerOptions().MaxInputs),
             MaxConsecutiveFailures = cli.GetInt("max-failures", new AutoPlayerOptions().MaxConsecutiveFailures),
         };
-        var player = new AutoPlayer(() => new GameEngine(repository.Find(session.Id), rules, gm, summarizer, engineOptions),
+        var player = new AutoPlayer(() =>
+            {
+                var engine = new GameEngine(repository.Find(session.Id), rules, gm, summarizer, engineOptions);
+                // The game master without a model reads the engine it answers.
+                if (models.Provider is Rpg.Game.GameMaster.WalkthroughGameMaster walkthrough)
+                    walkthrough.Engine = engine;
+                return engine;
+            },
             repository.Save, new SuggestionPolicy(session.Seed, cli.HasFlag("vary")), recorder, options);
         player.StepPlayed = step => PrintStep(step, l);
         player.ReportChanged = () => AutoPlayReportWriter.Save(report, player.Engine?.Session, basePath);
