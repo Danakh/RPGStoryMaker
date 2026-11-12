@@ -168,7 +168,7 @@ public sealed class Srd521Encounter : IEncounter
             var groups = new List<EncounterCommandGroup>();
             var attacks = Fight.AttacksOf(pc);
             var living = Fight.Enemies.Where(e => !e.Dead).ToList();
-            bool canRetreat = pc.MovementLeft > 0 && pc.MovementLeft >= Fight.RetreatCost && Fight.Party.All(p => p.IsDown || Fight.GrapplerOf(p) is null);
+            bool canRetreat = pc.MovementLeft > 0 && pc.MovementLeft >= Fight.RetreatCost && Fight.Party.All(p => (p.Dead || p.SwallowedBy is null) && (p.IsDown || Fight.GrapplerOf(p) is null));
             bool allFar = living.All(e => e.Range == CombatRange.Far);
             LocalizedText MoveHint(int feet) => LocalizedText.Create(l => l.Pick($"Déplacement : {RulesText.Distance(feet, l)}", $"Movement: {RulesText.Distance(feet, l)}"));
             // Retreating moves away from every enemy: offered next to each of them, before or after attacking.
@@ -261,6 +261,11 @@ public sealed class Srd521Encounter : IEncounter
                 if (Fight.CanReady(targetId: enemy.Id) is null)
                     commands.Add(new(T("Intention : contre lui", "Ready: against it"), $"ready {i + 1}",
                         T("Action : une attaque tenue prête (Réaction) s’il s’approche ou attaque avant votre prochain tour", "Action: an attack held ready (Reaction) if it comes close or attacks before your next turn")));
+                // Cantrips held ready (spells with a slot: the "intention sort" command).
+                foreach (var known in Fight.CombatSpells().Where(s => s.Spell.IsCantrip && Fight.CanBeReadied(s.Spell)))
+                    if (Fight.CanReadySpell(known.Spell.Id, enemy.Id) is null)
+                        commands.Add(new(LocalizedText.Create(l => l.Pick("Intention : ", "Ready: ") + known.Spell.Name[l]), $"ready cast {known.Spell.Id} {i + 1}",
+                            T("Action : le sort est retenu (Concentration) et libéré par la Réaction s’il s’approche ou attaque", "Action: the spell is held (Concentration) and released by the Reaction if it comes close or attacks")));
                 if (enemy.Range != CombatRange.Melee && pc.MovementLeft >= Fight.ApproachCost(enemy))
                     commands.Add(new(T("S’approcher", "Approach"), $"approach {i + 1}", MoveHint(Fight.ApproachCost(enemy))));
                 if (canRetreat)

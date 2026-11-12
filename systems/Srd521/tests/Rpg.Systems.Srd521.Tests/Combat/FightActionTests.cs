@@ -39,7 +39,7 @@ public class FightActionTests
 
         fight.EndTurn();
         var log = Text(fight);
-        Assert.Contains("Thorin entreprend l’action Intention", log);
+        Assert.True(log.Contains("Thorin entreprend l’action Intention"), log);
         int approach = log.IndexOf("Loup s’approche", StringComparison.Ordinal);
         int readied = log.IndexOf("Thorin → Loup, Épée à deux mains (Intention, Réaction)", StringComparison.Ordinal);
         int bite = log.IndexOf("Loup → Thorin", StringComparison.Ordinal);
@@ -164,5 +164,105 @@ public class FightActionTests
         CombatTactics.PlayPlayerTurn(fight);
 
         Assert.Contains("Mira lance Feu grégeois sur Momie", Text(fight));
+    }
+
+    private static void SetHitPoints(Combatant c, int hitPoints) =>
+        typeof(Combatant).GetProperty(nameof(Combatant.HitPoints))!.SetValue(c, hitPoints);
+
+    [Fact]
+    public void Ready_ASpell_IsCastNow_AndReleasedByTheReaction()
+    {
+        // Elora holds Fire Bolt against the wolf; it comes into melee: the bolt flies before its bite.
+        var fight = Start(Characters.MagicTests.Elora(), "wolf", CombatRange.Near, 20, 1, /* spell attack, Disadvantage in melee */ 15, 15, /* 1d10 */ 5, /* bite */ 2);
+        Assert.True(Fight.CanBeReadied(Catalog.Spells["fire-bolt"]));
+        Assert.False(Fight.CanBeReadied(Catalog.Spells["sleep"]));
+        Assert.True(FightCommands.Execute(fight, "intention sort trait de feu 1"));
+        var elora = fight.Player;
+        Assert.True(elora.Readied);
+        Assert.Contains("Trait de feu (sort mineur) retenu par Concentration contre Loup", Text(fight));
+        Assert.True(Restored(fight).Player.Readied);
+
+        fight.EndTurn();
+        var log = Text(fight);
+        Assert.Contains("Elora libère Trait de feu (Intention, Réaction) → Loup.", log);
+        Assert.True(log.IndexOf("libère", StringComparison.Ordinal) < log.IndexOf("Loup → Elora", StringComparison.Ordinal), log);
+        Assert.True(fight.Enemies[0].HitPoints == 11 - 5, log);
+        Assert.False(elora.Readied);
+    }
+
+    [Fact]
+    public void TheGiantFrog_SwallowsASmallCharacter_DigestsAtTheEndOfItsNextTurn_ThenSpitsThemOut()
+    {
+        // The frog first: Bite (Pip grappled), next turn Swallow (Pip is Small), the turn after: 2d4 Acid, then spat out.
+        var fight = Fight.Start(Catalog, FightTests.Pip(), [new EnemyGroup("giant-frog", 1, CombatRange.Melee)],
+            new ScriptedRandomSource([1, 1, 20, /* bite */ 18, 4, /* acid */ 1, 1]));
+        var pip = fight.Player;
+        var frog = fight.Enemies[0];
+        Assert.Equal(frog.Id, pip.GrappledBy);
+
+        fight.EndTurn();
+        Assert.Contains("Grenouille géante engloutit Pip", Text(fight));
+        Assert.Equal(frog.Id, pip.SwallowedBy);
+        Assert.True(pip.Conditions.Has(Condition.Blinded), Text(fight));
+        Assert.True(pip.Conditions.Has(Condition.Restrained));
+        Assert.False(pip.Conditions.Has(Condition.Grappled));
+        Assert.Contains("englouti par Grenouille géante", FightCommands.Status(fight).French);
+        Assert.Throws<LocalizedException>(() => fight.Retreat());
+        Assert.Equal(frog.Id, Restored(fight).Player.SwallowedBy);
+        Assert.Equal(10 - 6, pip.HitPoints); // nothing digested yet
+
+        fight.EndTurn();
+        Assert.Equal(4 - 2, pip.HitPoints);
+        Assert.Contains("Pip sort de l’estomac (Grenouille géante le recrache) et tombe À terre.", Text(fight));
+        Assert.Null(pip.SwallowedBy);
+        Assert.Contains("Pip se relève.", Text(fight)); // Prone, he stands up at the start of his turn
+        Assert.False(pip.Conditions.Has(Condition.Blinded));
+    }
+
+    [Fact]
+    public void ASwallowedCharacter_StrikesOnlyTheSwallower_AndComesOutWhenItDies()
+    {
+        var fight = Fight.Start(Catalog, FightTests.Pip(), [new EnemyGroup("giant-frog", 2, CombatRange.Melee)],
+            new ScriptedRandomSource([1, 1, 20, 19, /* bites */ 18, 4, 2, /* Pip's dagger, Disadvantage */ 20, 20, 1, 1, 1, 1]));
+        var pip = fight.Player;
+        var (first, second) = (fight.Enemies[0], fight.Enemies[1]);
+        fight.EndTurn();
+        Assert.Equal(first.Id, pip.SwallowedBy);
+        var dagger = fight.AttacksOf(pip).First(o => o.Melee);
+        Assert.Contains("ne peut atteindre que", fight.CheckAttack(pip, dagger, second)!.French);
+        Assert.Contains("englouti", fight.CheckAttack(second, fight.AttacksOf(second)[0], pip)!.French);
+
+        SetHitPoints(first, 1);
+        fight.Attack(dagger.Id, first.Id);
+        Assert.True(first.Dead);
+        Assert.Contains("Pip sort de l’estomac (l’engloutisseur est hors de combat) et tombe À terre.", Text(fight));
+        Assert.Null(pip.SwallowedBy);
+    }
+
+    [Fact]
+    public void TheConstrictorSnake_Constricts_WhenItDoesBetterThanItsBite()
+    {
+        // Against Thorin (AC 17, Strength save +5): Constrict (DC 12, 3d4 and Grappled) beats the Bite (+4).
+        var fight = Start(FightTests.Thorin(), "constrictor-snake", CombatRange.Melee, 1, 20, /* save */ 2, /* 3d4 */ 1, 1, 1);
+        var thorin = fight.Player;
+        Assert.Contains("Serpent constricteur → Thorin, Constriction", Text(fight));
+        Assert.Equal(thorin.MaxHitPoints - 3, thorin.HitPoints);
+        Assert.Equal("constrictor-snake", thorin.GrappledBy);
+        Assert.Contains("évasion DD 12", FightCommands.Status(fight).French);
+    }
+
+    [Fact]
+    public void TheAutomaticTurn_ReadiesAnAttack_WhenNothingIsInReach()
+    {
+        // Thorin without his ranged and thrown weapons, a zombie far away: he steps closer and readies the greatsword; the zombie comes.
+        var thorin = FightTests.Thorin();
+        thorin = thorin with { Inventory = [.. thorin.Inventory.Where(e => Catalog.Items.GetValueOrDefault(e.ItemId) is not WeaponDefinition { RangeNormal: not null })] };
+        var fight = Start(thorin, "zombie", CombatRange.Far, 20, 1, /* readied attack */ 15, 3, 3, 3, 3, /* slam */ 2);
+
+        CombatTactics.PlayPlayerTurn(fight);
+
+        var log = Text(fight);
+        Assert.True(log.Contains("Thorin entreprend l’action Intention"), log);
+        Assert.Contains("Thorin → Zombi, Épée à deux mains (Intention, Réaction)", log);
     }
 }

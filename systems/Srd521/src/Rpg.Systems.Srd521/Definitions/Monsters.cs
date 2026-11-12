@@ -71,6 +71,7 @@ public sealed record MonsterGrapple
 [JsonDerivedType(typeof(UndeadFortitudeTrait), "undeadFortitude")]
 [JsonDerivedType(typeof(NimbleEscapeTrait), "nimbleEscape")]
 [JsonDerivedType(typeof(MultiattackTrait), "multiattack")]
+[JsonDerivedType(typeof(SwallowTrait), "swallow")]
 public abstract record MonsterTrait
 {
     public required LocalizedText Name { get; init; }
@@ -92,6 +93,38 @@ public sealed record NimbleEscapeTrait : MonsterTrait;
 public sealed record MultiattackTrait : MonsterTrait
 {
     public required int Count { get; init; }
+}
+
+/// <summary>
+/// Swallow (an action): the monster swallows a target of <see cref="MaxSize"/> or smaller it is grappling — Blinded and
+/// Restrained, Total Cover against everything outside, <see cref="Damage"/> at the end of the monster's turns; with
+/// <see cref="Disgorge"/> (the giant frog) only at the end of its next turn, then it spits the target out Prone if alive.
+/// The monster can't use its attacks while it has a swallowed target; its death frees it (Prone).
+/// </summary>
+public sealed record SwallowTrait : MonsterTrait
+{
+    public required Size MaxSize { get; init; }
+    public required string Damage { get; init; }
+    public required DamageType DamageType { get; init; }
+    public bool Disgorge { get; init; }
+}
+
+/// <summary>
+/// An action of a stat block forcing a saving throw on one creature within 5 feet that the monster can see, e.g. the
+/// constrictor snake's Constrict: "Strength Saving Throw: DC 12, one Medium or smaller creature… Failure: 7 (3d4)
+/// Bludgeoning damage, and the target has the Grappled condition (escape DC 12)".
+/// </summary>
+public sealed record MonsterSaveAttackDefinition
+{
+    public required string Id { get; init; }
+    public required LocalizedText Name { get; init; }
+    public required Ability Ability { get; init; }
+    public required int Dc { get; init; }
+    public Size MaxSize { get; init; } = Size.Gargantuan;
+    public required string Damage { get; init; }
+    public required DamageType DamageType { get; init; }
+    /// <summary>A failed save also grapples the target.</summary>
+    public MonsterGrapple? Grapple { get; init; }
 }
 
 public sealed record MonsterDefinition
@@ -130,6 +163,8 @@ public sealed record MonsterDefinition
     public bool ExhaustionImmunity { get; init; }
     public int Darkvision { get; init; }
     public required IReadOnlyList<MonsterAttackDefinition> Attacks { get; init; }
+    /// <summary>Actions forcing a saving throw instead of an attack roll (Constrict).</summary>
+    public IReadOnlyList<MonsterSaveAttackDefinition> SaveAttacks { get; init; } = [];
     public IReadOnlyList<MonsterTrait> Traits { get; init; } = [];
 
     public bool Has<T>() where T : MonsterTrait => Traits.OfType<T>().Any();

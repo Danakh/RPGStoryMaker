@@ -3,6 +3,7 @@ using Rpg.Systems.Srd521.Abilities;
 using Rpg.Systems.Srd521.Checks;
 using Rpg.Systems.Srd521.Conditions;
 using Rpg.Systems.Srd521.Definitions;
+using Rpg.Systems.Srd521.Magic;
 using Rpg.Systems.Srd521.Text;
 
 namespace Rpg.Systems.Srd521.Combat;
@@ -10,7 +11,7 @@ namespace Rpg.Systems.Srd521.Combat;
 /// <summary>
 /// The SRD actions of the party besides attacking that the other partial files leave out — Ready (« Intention »), Study
 /// (« Étude »), Search (« Observation ») — and the monsters hiding with Nimble Escape (« Fuite agile »).
-/// Zones: a readied attack answers an enemy that steps into melee or attacks; spells can't be readied yet.
+/// Zones: a readied attack or spell answers an enemy that steps into melee or attacks.
 /// </summary>
 public sealed partial class Fight
 {
@@ -59,15 +60,88 @@ public sealed partial class Fight
             + l.Pick(" (Réaction, jusqu’à son prochain tour).", " (Reaction, until their next turn).")));
     }
 
-    private void EndReady(Combatant c)
+    /// <summary>Whether a spell can be readied: cast with an action, aimed at one enemy (attack, missiles, rays, a save), no Concentration of its own.</summary>
+    public static bool CanBeReadied(SpellDefinition spell) =>
+        spell.CastingTime == SpellCastingTime.Action && !spell.Concentration && NeedsTarget(spell)
+        && spell.Effect is SpellAttackEffect { Rider: not ("spiritualWeapon" or "vampiricTouch") } or SpellMissilesEffect or SpellRaysEffect or SpellSaveEffect;
+
+    /// <summary>Null when the current party character can ready <paramref name="spellId"/> against <paramref name="targetId"/>.</summary>
+    public LocalizedText? CanReadySpell(string spellId, string targetId, int? slotLevel = null) => Try(() => PrepareReadySpell(spellId, targetId, slotLevel));
+
+    private CastPlan PrepareReadySpell(string spellId, string targetId, int? slotLevel)
     {
-        c.Readied = false;
-        c.ReadiedOption = null;
-        c.ReadiedTarget = null;
-        Say(LocalizedText.Create(l => l.Pick($"  L’Intention de {c.Name[l]} prend fin sans avoir servi.", $"  {c.Name[l]}’s readied action ends unused.")));
+        CheckReady(null, targetId);
+        var (plan, _) = PrepareCast(spellId, targetId, slotLevel);
+        if (!CanBeReadied(plan.Spell.Spell))
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick(
+                $"{plan.Spell.Spell.Name[l]} ne peut pas être tenu prêt : il faut un sort lancé par une action, visant un adversaire, sans Concentration.",
+                $"{plan.Spell.Spell.Name[l]} can't be readied: it takes a spell cast with an action, aimed at an enemy, without Concentration.")));
+        return plan;
     }
 
-    /// <summary>An enemy stepped into melee or attacked: the party characters holding a readied attack against it make it.</summary>
+    /// <summary>
+    /// Ready action with a spell (« Intention »): the spell is cast now — its spell slot is spent — and its energy held, which
+    /// takes Concentration (any other Concentration spell ends; damage may break it) until the start of the character's next
+    /// turn; the Reaction releases it at <paramref name="targetId"/> when that enemy steps into melee or attacks.
+    /// </summary>
+    public void ReadySpell(string spellId, string targetId, int? slotLevel = null)
+    {
+        var plan = PrepareReadySpell(spellId, targetId, slotLevel);
+        var c = Current;
+        UseAction();
+        if (ConcentrationSpell() is not null)
+            EndConcentration(new("Intention", "Ready"));
+        ActorSheet = Spellcasting.Cast(ActorSheet, plan);
+        if (plan.Cost == CastCost.Slot)
+            c.SlotSpentTurn = _turnCounter;
+        c.Readied = true;
+        c.ReadiedTarget = targetId;
+        c.ReadiedSpell = plan.Spell.Spell.Id;
+        c.ReadiedSpellCost = plan.Cost;
+        c.ReadiedSpellSlot = plan.SlotLevel;
+        var spell = plan.Spell.Spell;
+        var target = Find(targetId);
+        Say(LocalizedText.Create(l => l.Pick(
+            $"{c.Name[l]} entreprend l’action Intention : {spell.Name[l]} ({plan.CostText[l]}) retenu par Concentration contre {target.Name[l]}, s’il s’approche ou attaque (Réaction, jusqu’à son prochain tour).",
+            $"{c.Name[l]} takes the Ready action: {spell.Name[l]} ({plan.CostText[l]}) held with Concentration against {target.Name[l]}, if it comes close or attacks (Reaction, until their next turn).")));
+    }
+
+    private void EndReady(Combatant c, LocalizedText? why = null)
+    {
+        var spell = c.ReadiedSpell is { } id ? _catalog.Spells.GetValueOrDefault(id) : null;
+        ClearReady(c);
+        Say(LocalizedText.Create(l => spell is null
+            ? l.Pick($"  L’Intention de {c.Name[l]} prend fin sans avoir servi.", $"  {c.Name[l]}’s readied action ends unused.")
+            : l.Pick($"  {spell.Name[l]}, retenu par {c.Name[l]}, se dissipe sans effet", $"  {spell.Name[l]}, held by {c.Name[l]}, dissipates without effect")
+                + (why is null ? "." : $" ({why[l]}).")));
+    }
+
+    private static void ClearReady(Combatant c)
+    {
+        c.Readied = false;
+        c.ReadiedOption = c.ReadiedTarget = c.ReadiedSpell = null;
+        c.ReadiedSpellSlot = 0;
+    }
+
+    /// <summary>Damage to a character holding a readied spell: a Constitution save (DC 10 or half the damage) keeps it; 0 HP loses it.</summary>
+    private void HeldSpellCheck(Combatant c, int damage)
+    {
+        if (damage <= 0 || c.ReadiedSpell is null || !c.IsPlayer)
+            return;
+        if (c.HitPoints == 0)
+        {
+            EndReady(c, new("inconscient", "unconscious"));
+            return;
+        }
+        int dc = Math.Min(30, Math.Max(10, damage / 2));
+        var result = As(c, () => RollSave(c, Ability.Constitution, dc, null,
+            c.ExtendedConcentration || StatsOf(c).EldritchMindSource is not null ? Rpg.Core.Dice.RollMode.Advantage : Rpg.Core.Dice.RollMode.Normal));
+        Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, new LocalizedText("Concentration (Constitution)", "Concentration (Constitution)"))[l]));
+        if (result.Success != true)
+            EndReady(c, new("Concentration rompue", "Concentration broken"));
+    }
+
+    /// <summary>An enemy stepped into melee or attacked: the party characters holding a readied attack or spell against it use it.</summary>
     private void TriggerReadied(Combatant enemy)
     {
         foreach (var member in Party.Where(p => p.Readied && (p.ReadiedTarget is null || p.ReadiedTarget == enemy.Id)).ToList())
@@ -76,17 +150,60 @@ public sealed partial class Fight
                 return;
             if (member.IsDown || member.Incapacitated || member.ReactionUsed)
                 continue;
+            if (member.ReadiedSpell is not null)
+            {
+                As(member, () => ReleaseSpell(member, enemy));
+                CheckOutcome();
+                continue;
+            }
             var option = As(member, () => AttacksOf(member)
                 .Where(o => (member.ReadiedOption is null || o.Id == member.ReadiedOption) && CheckAttack(member, o, enemy) is null)
                 .MaxBy(o => ExpectedDamage(member, o, enemy, RangeBetween(member, enemy))));
             if (option is null)
                 continue;
-            member.Readied = false;
-            member.ReadiedOption = member.ReadiedTarget = null;
+            ClearReady(member);
             member.ReactionUsed = true;
             ResolveAttack(member, option, enemy, AttackKind.Readied);
             CheckOutcome();
         }
+    }
+
+    /// <summary>The Reaction releases the held spell at the enemy (out of range: it stays held).</summary>
+    private void ReleaseSpell(Combatant member, Combatant enemy)
+    {
+        var known = Stats().Spells.FirstOrDefault(s => s.Spell.Id == member.ReadiedSpell);
+        if (known is null)
+        {
+            ClearReady(member);
+            return;
+        }
+        var spell = known.Spell;
+        int range = spell.Effect is SpellAttackEffect { Melee: true } ? 5 : (spell.Effect as SpellSaveEffect)?.ReachFeet ?? spell.RangeFeet ?? 0;
+        if (enemy.Range.Feet() > Math.Max(range, 5) || (BehindTotalCover(enemy, enemy.Range) is not null && range > 5))
+            return;
+        var plan = new CastPlan(known, member.ReadiedSpellCost, member.ReadiedSpellSlot);
+        ClearReady(member);
+        member.ReactionUsed = true;
+        Say(LocalizedText.Create(l => l.Pick($"{member.Name[l]} libère {spell.Name[l]} (Intention, Réaction) → {enemy.Name[l]}.",
+            $"{member.Name[l]} releases {spell.Name[l]} (Ready, Reaction) → {enemy.Name[l]}.")));
+        int dc = Stats().SpellSaveDc(known.Ability) + (InnateFor(known) ? 1 : 0);
+        switch (spell.Effect)
+        {
+            case SpellAttackEffect attack:
+                SpellAttack(member, plan, attack, enemy);
+                break;
+            case SpellMissilesEffect missiles:
+                Missiles(member, plan, missiles, enemy);
+                break;
+            case SpellRaysEffect rays:
+                Rays(member, plan, rays, enemy);
+                break;
+            case SpellSaveEffect save:
+                SaveSpell(member, plan, save, dc, enemy);
+                break;
+        }
+        if (spell.Components.Contains('V'))
+            EndHiding(member, new("sort à composante verbale", "spell with a Verbal component"));
     }
 
     // ───────────── Study ─────────────

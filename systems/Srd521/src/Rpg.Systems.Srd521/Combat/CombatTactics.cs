@@ -18,10 +18,18 @@ public static class CombatTactics
     /// </summary>
     public static void PlayMonsterTurn(Fight fight, Combatant monster)
     {
+        // Swallow: a monster with a swallowed target can't use its attacks (it digests); one it grapples is swallowed.
+        if (fight.SwallowedOf(monster) is not null)
+            return;
+        if (fight.SwallowPrey(monster) is { } prey)
+        {
+            fight.Swallow(monster, prey);
+            return;
+        }
         for (int guard = 0; guard < 10 && !fight.IsOver && !monster.IsDown && (!monster.ActionUsed || monster.AttacksLeft > 0); guard++)
         {
             // Hidden characters can't be targeted: with nobody else in sight, the monster searches for them.
-            var standing = fight.Party.Where(p => !p.IsDown && !Fight.Hidden(p)).ToList();
+            var standing = fight.Party.Where(p => !p.IsDown && !Fight.Hidden(p) && p.SwallowedBy is null).ToList();
             if (standing.Count == 0)
             {
                 if (!monster.ActionUsed && fight.Party.Any(p => !p.IsDown && Fight.Hidden(p)))
@@ -30,6 +38,12 @@ public static class CombatTactics
             }
             var preferred = standing[Math.Max(0, fight.Enemies.ToList().IndexOf(monster)) % standing.Count];
             var plan = BestPlan(fight, monster, standing, preferred);
+            // An action forcing a save (Constrict) when it does better than its attacks (before any attack of the turn).
+            if (!monster.ActionUsed && BestSaveAttack(fight, monster) is { } save && save.Score >= (plan?.Score ?? 0))
+            {
+                fight.MonsterSaveAttack(monster, save.Action, save.Target);
+                break;
+            }
             if (plan is null)
             {
                 MoveCloserOrDash(fight, monster, preferred);
@@ -120,6 +134,20 @@ public static class CombatTactics
         return best;
     }
 
+    /// <summary>A monster's best action forcing a save on a party character within 5 feet (the preferred one counts a quarter more).</summary>
+    private static (Definitions.MonsterSaveAttackDefinition Action, Combatant Target, double Score)? BestSaveAttack(Fight fight, Combatant monster)
+    {
+        (Definitions.MonsterSaveAttackDefinition, Combatant, double)? best = null;
+        foreach (var action in monster.Monster?.SaveAttacks ?? [])
+            foreach (var target in fight.SaveAttackTargets(monster, action))
+            {
+                double score = fight.ExpectedSaveAttack(monster, action, target);
+                if (score > 0 && (best is null || score > best.Value.Item3))
+                    best = (action, target, score);
+            }
+        return best;
+    }
+
     /// <summary>Average Fire damage of one turn of burning (1d4).</summary>
     private const double BurningTurn = 2.5;
 
@@ -174,7 +202,8 @@ public static class CombatTactics
 
         for (int guard = 0; guard < 10 && !fight.IsOver && (!pc.ActionUsed || pc.AttacksLeft > 0); guard++)
         {
-            var targets = fight.Enemies.Where(e => !e.Dead).OrderBy(e => e.Range).ThenBy(e => e.HitPoints).ToList();
+            // Swallowed: only the swallower can be struck.
+            var targets = fight.Enemies.Where(e => !e.Dead && (pc.SwallowedBy is null || e.Id == pc.SwallowedBy)).OrderBy(e => e.Range).ThenBy(e => e.HitPoints).ToList();
             var preferred = Preferred(targets, prefer);
             if (preferred is not null && BestPlan(fight, pc, [preferred]) is not null)
                 targets = [preferred];
@@ -251,6 +280,17 @@ public static class CombatTactics
                     break;
                 }
                 var nearest = targets.First();
+                // Out of reach this turn, against enemies that come to fight in melee: step closer without dashing and
+                // wait for them with a readied attack, rather than arriving with the action spent.
+                if (targets.Any(e => e.Monster?.Attacks.Any(a => a.IsMelee) == true) && fight.CanReady() is null)
+                {
+                    MoveCloser(fight, pc, nearest);
+                    if (!fight.IsOver && BestPlan(fight, pc, targets) is not null)
+                        continue;
+                    if (!fight.IsOver && fight.CanReady() is null)
+                        fight.Ready();
+                    break;
+                }
                 MoveCloserOrDash(fight, pc, nearest);
                 break;
             }
@@ -410,6 +450,14 @@ public static class CombatTactics
         fight.Attack(plan.Option.Id, plan.Target.Id, draw ? plan.Option.ItemId : null);
     }
 
+    /// <summary>Moves toward <paramref name="toward"/> with the movement left, without dashing.</summary>
+    private static void MoveCloser(Fight fight, Combatant mover, Combatant toward)
+    {
+        while (fight.Speed(mover) > 0 && !fight.IsOver && !mover.IsDown && Fight.RangeBetween(mover, toward) is var range && range != CombatRange.Melee
+            && mover.MovementLeft >= CombatRanges.StepCost(range, range - 1))
+            fight.Approach(mover.IsPlayer ? toward.Id : null);
+    }
+
     /// <summary>No attack possible this turn: move as close as possible, with the Dash action if needed.</summary>
     private static void MoveCloserOrDash(Fight fight, Combatant mover, Combatant toward)
     {
@@ -438,7 +486,7 @@ public static class CombatTactics
         if (!mover.ActionUsed && !fight.IsOver && !mover.IsDown)
         {
             // Arrived without attacking (e.g. after a Dash that was not needed): attack if possible now.
-            var targets = mover.IsPlayer ? fight.Enemies.Where(e => !e.Dead).ToList() : fight.Party.Where(p => !p.IsDown && !Fight.Hidden(p)).ToList();
+            var targets = mover.IsPlayer ? fight.Enemies.Where(e => !e.Dead).ToList() : fight.Party.Where(p => !p.IsDown && !Fight.Hidden(p) && p.SwallowedBy is null).ToList();
             var plan = targets.SelectMany(t => fight.AttacksOf(mover).Where(o => fight.CheckAttack(mover, o, t) is null)
                 .Select(o => new Plan(o, t, false, false, fight.ExpectedDamage(mover, o, t, Fight.RangeBetween(mover, t)))))
                 .Where(p => p.Score > 0)

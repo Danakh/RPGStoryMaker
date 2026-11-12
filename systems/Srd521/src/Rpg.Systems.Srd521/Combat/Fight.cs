@@ -472,6 +472,8 @@ public sealed partial class Fight
     private void FinishTurn()
     {
         var c = Current;
+        if (!c.IsPlayer)
+            Digest(c);
         EndTurnSpells(c);
         if (c.Raging && (c.RageKeptTurn != _turnCounter || c.Incapacitated))
             EndRage(c, c.Incapacitated ? new("Neutralisé", "Incapacitated") : new("ni attaque ni prolongation à ce tour", "no attack nor extension this turn"));
@@ -1181,6 +1183,8 @@ public sealed partial class Fight
             return LocalizedText.Create(l => option.Melee
                 ? l.Pick($"{target.Name[l]} est hors d’allonge ({range.Name()[l]}) : approchez-vous d’abord.", $"{target.Name[l]} is out of reach ({range.Name()[l]}): move closer first.")
                 : l.Pick($"{target.Name[l]} est hors de portée de {option.Name[l]}.", $"{target.Name[l]} is out of range of {option.Name[l]}."));
+        if (SwallowBlocks(attacker, target) is { } swallowed)
+            return swallowed;
         if (!option.Melee && BehindTotalCover(target, range) is { } hidden)
             return hidden;
         return null;
@@ -1258,7 +1262,7 @@ public sealed partial class Fight
 
     private void OpportunityAttack(Combatant attacker, Combatant target)
     {
-        if (attacker.Incapacitated || attacker.ReactionUsed || target.Disengaged || IsOver || target.HideDc > 0)
+        if (attacker.Incapacitated || attacker.ReactionUsed || target.Disengaged || IsOver || target.HideDc > 0 || SwallowBlocks(attacker, target) is not null)
             return;
         var option = AttacksOf(attacker).Where(o => o.Melee).MaxBy(o => ExpectedDamage(attacker, o, target, CombatRange.Melee));
         if (option is null)
@@ -1666,7 +1670,8 @@ public sealed partial class Fight
             Inflict(target, Condition.Prone, source);
     }
 
-    private static Size Size(Combatant c) => c.Monster?.Size ?? Definitions.Size.Medium;
+    /// <summary>Size category: a monster's, a party character's species size (their Wild Shape beast's).</summary>
+    private Size Size(Combatant c) => c.Monster?.Size ?? (c.IsPlayer ? WildShapeBeastOf(c)?.Size ?? StatsOf(c).Size : Definitions.Size.Medium);
 
     private void Inflict(Combatant target, Condition condition, LocalizedText source)
     {
@@ -1849,7 +1854,10 @@ public sealed partial class Fight
         if (target.IsPlayer && target.HitPoints == 0 && target.WildShapeForm is not null)
             EndWildShape(target, new("0 point de vie", "0 Hit Points"));
         if (target.IsPlayer)
+        {
             ConcentrationCheck(damage);
+            HeldSpellCheck(target, damage);
+        }
         else
             OnDamaged(attacker, target, damage);
         // Dark One's Blessing: reducing an enemy to 0 Hit Points.
@@ -1946,6 +1954,7 @@ public sealed partial class Fight
         if (IsOver)
             return;
         CheckGrapples();
+        CheckSwallowed();
         if (Enemies.All(e => e.Dead))
             Finish(CombatOutcome.Victory);
         // Defeat: the player character is dead (the game is over), or no party character is standing and none is dying any

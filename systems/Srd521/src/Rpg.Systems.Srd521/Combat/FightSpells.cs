@@ -128,6 +128,8 @@ public sealed partial class Fight
             target = Find(targetId);
             if (target.Dead || target.IsPlayer)
                 throw new LocalizedException("Cible invalide.", "Invalid target.");
+            if (SwallowBlocks(pc, target) is { } swallowed)
+                throw new LocalizedException(swallowed);
             int range = spell.Effect is SpellAttackEffect { Melee: true, Rider: not "spiritualWeapon" } ? 5
                 : (spell.Effect as SpellSaveEffect)?.ReachFeet ?? spell.RangeFeet ?? 0;
             // Distant Spell: the range doubles (Touch: 30 feet).

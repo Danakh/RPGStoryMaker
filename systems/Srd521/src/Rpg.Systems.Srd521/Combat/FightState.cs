@@ -59,6 +59,11 @@ public sealed record CombatantState
     public string? ReadiedOption { get; init; }
     public string? ReadiedTarget { get; init; }
     public bool Studied { get; init; }
+    public string? ReadiedSpell { get; init; }
+    public Magic.CastCost ReadiedSpellCost { get; init; }
+    public int ReadiedSpellSlot { get; init; }
+    public string? SwallowedBy { get; init; }
+    public int SwallowedRound { get; init; }
     public bool Stable { get; init; }
     public int DeathSaveSuccesses { get; init; }
     public int DeathSaveFailures { get; init; }
@@ -153,6 +158,7 @@ public sealed record CombatantState
         KnockedOut = c.KnockedOut, Surrendered = c.Surrendered, GrappledBy = c.GrappledBy, GrappleDc = c.GrappleDc, PunchAndGrabTurn = c.PunchAndGrabTurn,
         HelpedBy = c.HelpedBy, HideDc = c.HideDc, NonLethal = c.NonLethal, InfluenceTried = c.InfluenceTried,
         Readied = c.Readied, ReadiedOption = c.ReadiedOption, ReadiedTarget = c.ReadiedTarget, Studied = c.Studied,
+        ReadiedSpell = c.ReadiedSpell, ReadiedSpellCost = c.ReadiedSpellCost, ReadiedSpellSlot = c.ReadiedSpellSlot, SwallowedBy = c.SwallowedBy, SwallowedRound = c.SwallowedRound,
     };
 
     internal Combatant ToCombatant(Definitions.MonsterDefinition? monster) => new(Id, Name, Side, monster)
@@ -179,5 +185,6 @@ public sealed record CombatantState
         KnockedOut = KnockedOut, Surrendered = Surrendered, GrappledBy = GrappledBy, GrappleDc = GrappleDc, PunchAndGrabTurn = PunchAndGrabTurn,
         HelpedBy = HelpedBy, HideDc = HideDc, NonLethal = NonLethal, InfluenceTried = InfluenceTried,
         Readied = Readied, ReadiedOption = ReadiedOption, ReadiedTarget = ReadiedTarget, Studied = Studied,
+        ReadiedSpell = ReadiedSpell, ReadiedSpellCost = ReadiedSpellCost, ReadiedSpellSlot = ReadiedSpellSlot, SwallowedBy = SwallowedBy, SwallowedRound = SwallowedRound,
     };
 }

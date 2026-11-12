@@ -271,7 +271,7 @@ public sealed partial class Fight
     private void MonsterGrapple(Combatant monster, AttackOption option, Combatant target)
     {
         if (option.Grapple is not { } grapple || !option.Melee || monster.IsPlayer || !target.IsPlayer || target.IsDown
-            || target.GrappledBy is not null || Size(target) > grapple.MaxSize || Party.Any(p => p.GrappledBy == monster.Id))
+            || target.GrappledBy is not null || target.SwallowedBy is not null || Size(target) > grapple.MaxSize || Party.Any(p => p.GrappledBy == monster.Id))
             return;
         target.GrappledBy = monster.Id;
         target.GrappleDc = grapple.EscapeDc;
@@ -323,6 +323,13 @@ public sealed partial class Fight
     /// <summary>A party character held by a monster keeps the party from moving away: the hero won't leave them behind.</summary>
     private void EnsurePartyFree()
     {
+        if (Party.FirstOrDefault(p => p.SwallowedBy is not null && !p.Dead) is { } swallowed)
+        {
+            var swallower = Find(swallowed.SwallowedBy!);
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick(
+                $"{swallowed.Name[l]} est englouti par {swallower.Name[l]} : le groupe ne peut pas s’éloigner avant que {swallower.Name[l]} tombe.",
+                $"{swallowed.Name[l]} is swallowed by {swallower.Name[l]}: the party can't move away until {swallower.Name[l]} falls.")));
+        }
         if (Party.FirstOrDefault(p => !p.IsDown && GrapplerOf(p) is not null) is { } held)
         {
             var grappler = GrapplerOf(held)!;

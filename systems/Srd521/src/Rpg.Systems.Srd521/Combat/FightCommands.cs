@@ -258,7 +258,27 @@ public static class FightCommands
                 return true;
             case "intention" or "ready":
             {
-                // "intention" (the best attack against whoever comes), "intention 2" (enemy 2), "intention 2 1" (with attack 1).
+                // "intention" (the best attack against whoever comes), "intention 2" (enemy 2), "intention 2 1" (with attack 1);
+                // "intention sort trait de feu 2 [niveau N]": a spell held against enemy 2.
+                if (rest.Length > 0 && RulesText.Normalize(rest[0]) is "sort" or "spell" or "cast" or "lancer")
+                {
+                    var spellWords = rest[1..];
+                    int? level = null;
+                    for (int k = 0; k + 1 < spellWords.Length; k++)
+                        if (RulesText.Normalize(spellWords[k]) is "niveau" or "niv" or "level" or "lvl" && int.TryParse(spellWords[k + 1], out int lvl))
+                        {
+                            level = lvl;
+                            spellWords = [.. spellWords[..k], .. spellWords[(k + 2)..]];
+                            break;
+                        }
+                    string? enemy = spellWords.Length > 1 && int.TryParse(spellWords[^1], out _) ? spellWords[^1] : null;
+                    if (enemy is not null)
+                        spellWords = spellWords[..^1];
+                    if (spellWords.Length == 0)
+                        throw new LocalizedException("Précisez le sort.", "Specify the spell.");
+                    fight.ReadySpell(string.Join(' ', spellWords), Target(fight, enemy).Id, level);
+                    return true;
+                }
                 var target = rest.Length > 0 ? Target(fight, rest[0]) : null;
                 var attacks = fight.AttacksOf(fight.Current);
                 string? option = null;
@@ -321,7 +341,8 @@ public static class FightCommands
         if (pc.NonLethal) flags.Add(l.Pick("frappe pour assommer", "knocking out"));
         if (fight.GrappledByOf(pc) is { } held) flags.Add(l.Pick($"agrippe {held.Name[l]}", $"grappling {held.Name[l]}"));
         if (fight.GrapplerOf(pc) is { } holder) flags.Add(l.Pick($"agrippé par {holder.Name[l]} (évasion DD {pc.GrappleDc})", $"grappled by {holder.Name[l]} (escape DC {pc.GrappleDc})"));
-        if (pc.Readied) flags.Add(l.Pick("Intention prête", "readied attack"));
+        if (pc.SwallowedBy is { } swallower) flags.Add(l.Pick($"englouti par {fight.Find(swallower).Name[l]}", $"swallowed by {fight.Find(swallower).Name[l]}"));
+        if (pc.Readied) flags.Add(l.Pick("Intention prête", "readied action"));
         if (!pc.BonusActionUsed) flags.Add(l.Pick("Action Bonus", "Bonus Action"));
         if (!pc.ReactionUsed) flags.Add(l.Pick("Réaction", "Reaction"));
         var conditions = pc.Conditions.Active.Select(c => RulesText.Name(c)[l]).ToList();
@@ -414,6 +435,7 @@ public static class FightCommands
           assommer [non] : vos attaques au corps à corps assomment au lieu de tuer (gratuit)
           évasion : action, Athlétisme ou Acrobaties contre le DD d’évasion pour ne plus être Agrippé
           intention [adversaire] [attaque] : action, une attaque tenue prête (Réaction) contre qui s’approche ou attaque
+          intention sort <nom> <adversaire> [niveau N] : action, le sort lancé est retenu (Concentration) et libéré par la Réaction
           étude <adversaire> : action, test d’Intelligence pour se rappeler ce qu’on sait de la créature
           observation : action, Sagesse (Perception) pour trouver les adversaires cachés
           fin (f) : fin du tour ; auto : jouer ce tour automatiquement
@@ -456,6 +478,7 @@ public static class FightCommands
           knock out [off]: your melee attacks knock out instead of killing (free)
           escape: action, Athletics or Acrobatics against the escape DC to end the Grappled condition
           ready [enemy] [attack]: action, an attack held ready (Reaction) against whoever comes close or attacks
+          ready cast <name> <enemy> [level N]: action, the spell cast is held (Concentration) and released by the Reaction
           study <enemy>: action, Intelligence check to recall what is known of the creature
           search: action, Wisdom (Perception) to find hidden enemies
           end (f): end the turn; auto: play this turn automatically

@@ -207,6 +207,21 @@
     ]
   },
   {
+    "id": "constrictor-snake", "name": { "en": "Constrictor Snake", "fr": "Serpent constricteur" },
+    "type": { "en": "Large Beast, Unaligned", "fr": "Bête de taille G, non alignée" },
+    "size": "large", "armorClass": 13, "hitPoints": 13, "hitDice": "2d10+2", "speed": 30, "initiative": 2,
+    "abilities": { "strength": 15, "dexterity": 14, "constitution": 12, "intelligence": 1, "wisdom": 10, "charisma": 3 },
+    "skills": { "perception": 2, "stealth": 4 },
+    "challengeRating": "1/4", "experience": 50,
+    "attacks": [
+      { "id": "bite", "name": { "en": "Bite", "fr": "Morsure" }, "kind": "melee", "bonus": 4, "damage": "1d8+2", "damageType": "piercing" }
+    ],
+    "saveAttacks": [
+      { "id": "constrict", "name": { "en": "Constrict", "fr": "Constriction" }, "ability": "strength", "dc": 12, "maxSize": "medium",
+        "damage": "3d4", "damageType": "bludgeoning", "grapple": { "escapeDc": 12, "maxSize": "medium" } }
+    ]
+  },
+  {
     "id": "giant-frog", "name": { "en": "Giant Frog", "fr": "Grenouille géante" },
     "type": { "en": "Medium Beast, Unaligned", "fr": "Bête de taille M, non alignée" },
     "size": "medium", "armorClass": 11, "hitPoints": 18, "hitDice": "4d8", "speed": 30, "initiative": 1,
@@ -216,7 +231,7 @@
     "traits": [
       { "kind": "text", "name": { "en": "Amphibious", "fr": "Amphibie" },
         "description": { "en": "The frog can breathe air and water.", "fr": "La grenouille peut respirer sous l’eau comme à l’air libre." } },
-      { "kind": "text", "name": { "en": "Swallow", "fr": "Engloutissement" },
+      { "kind": "swallow", "maxSize": "small", "damage": "2d4", "damageType": "acid", "disgorge": true, "name": { "en": "Swallow", "fr": "Engloutissement" },
         "description": { "en": "The frog swallows a Small or smaller target it is grappling. While swallowed, the target isn’t Grappled but has the Blinded and Restrained conditions, and it has Total Cover against attacks and other effects outside the frog. At the end of the frog’s next turn, the swallowed target takes 5 (2d4) Acid damage; if that damage doesn’t kill it, the frog disgorges it, causing it to exit Prone.", "fr": "La grenouille engloutit une cible de taille P ou inférieure qu’elle agrippe. Tant qu’elle est engloutie, la cible n’est pas Agrippée mais subit les états Aveuglé et Entravé, et bénéficie d’un Abri total contre les attaques et autres effets émanant de l’extérieur de la grenouille. À la fin du tour suivant de la grenouille, la cible engloutie subit 5 (2d4) dégâts d’acide ; si ces dégâts ne la tuent pas, la cible est régurgitée par la grenouille, dont elle sort avec l’état À terre." } }
     ],
     "attacks": [
@@ -506,7 +521,7 @@
     "traits": [
       { "kind": "text", "name": { "en": "Amphibious", "fr": "Amphibie" },
         "description": { "en": "The toad can breathe air and water.", "fr": "Le crapaud peut respirer sous l’eau comme à l’air libre." } },
-      { "kind": "text", "name": { "en": "Swallow", "fr": "Engloutissement" },
+      { "kind": "swallow", "maxSize": "medium", "damage": "3d6", "damageType": "acid", "name": { "en": "Swallow", "fr": "Engloutissement" },
         "description": { "en": "The toad swallows a Medium or smaller target it is grappling. While swallowed, the target isn’t Grappled but has the Blinded and Restrained conditions, and it has Total Cover against attacks and other effects outside the toad. In addition, the target takes 10 (3d6) Acid damage at the end of each of the toad’s turns. The toad can have only one target swallowed at a time, and it can’t use Bite while it has a swallowed target.", "fr": "Le crapaud engloutit une cible de taille M ou inférieure qu’il agrippe. Tant qu’elle est engloutie, la cible n’est pas Agrippée mais subit les états Aveuglé et Entravé, et bénéficie d’un Abri total contre les attaques et autres effets émanant de l’extérieur du crapaud. En outre, la cible subit 10 (3d6) dégâts d’acide à la fin de chacun des tours du crapaud. Le crapaud ne peut pas engloutir plus d’une cible à la fois, et il ne peut pas recourir à Morsure quand il maintient une cible engloutie." } }
     ],
     "attacks": [

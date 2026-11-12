@@ -224,6 +224,16 @@ public sealed class Combatant
     internal string? ReadiedOption { get; set; }
     /// <summary>The enemy whose approach or attack triggers the readied attack (null: any enemy).</summary>
     internal string? ReadiedTarget { get; set; }
+    /// <summary>A spell cast with the Ready action and held (Concentration) until released by the Reaction; null for an attack.</summary>
+    internal string? ReadiedSpell { get; set; }
+    /// <summary>How the held spell was paid (its spell slot level for a slot).</summary>
+    internal Magic.CastCost ReadiedSpellCost { get; set; }
+    internal int ReadiedSpellSlot { get; set; }
+
+    /// <summary>Id of the monster that swallowed this party character (Blinded, Restrained, Total Cover outside), or null.</summary>
+    public string? SwallowedBy { get; internal set; }
+    /// <summary>Round when it was swallowed (the giant frog digests at the end of its next turn).</summary>
+    internal int SwallowedRound { get; set; }
     /// <summary>An enemy whose kind a party character already studied in this fight (Study action), successfully or not.</summary>
     internal bool Studied { get; set; }
 

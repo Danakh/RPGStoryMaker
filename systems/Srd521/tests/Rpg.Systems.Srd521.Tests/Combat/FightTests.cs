@@ -94,7 +94,7 @@ public class FightTests
     [Fact]
     public void Monsters_AreLoadedWithTheirStatBlocks()
     {
-        Assert.Equal(32, Catalog.Monsters.Count);
+        Assert.Equal(33, Catalog.Monsters.Count);
         var goblin = Catalog.Monsters["goblin-warrior"];
         Assert.Equal(("Combattant gobelin", "Goblin Warrior"), (goblin.Name.French, goblin.Name.English));
         Assert.Equal((15, 10, 50, "1/4"), (goblin.ArmorClass, goblin.HitPoints, goblin.Experience, goblin.ChallengeRating));

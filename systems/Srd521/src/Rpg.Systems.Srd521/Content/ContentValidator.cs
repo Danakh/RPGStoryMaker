@@ -305,6 +305,20 @@ public static class ContentValidator
             if (attack.Grapple is { } grapple && (grapple.EscapeDc is < 5 or > 30 || !attack.IsMelee))
                 errors.Add($"{attackContext}: a grapple needs a melee attack and an escape DC between 5 and 30.");
         }
+        foreach (var save in monster.SaveAttacks)
+        {
+            TryParseDice(save.Damage, $"{context} / {save.Id}", errors);
+            if (save.Dc is < 5 or > 30 || save.Grapple?.EscapeDc is < 5 or > 30)
+                errors.Add($"{context} / {save.Id}: DCs go from 5 to 30.");
+        }
+        if (monster.SaveAttacks.Select(a => a.Id).Concat(monster.Attacks.Select(a => a.Id)).Distinct().Count() != monster.SaveAttacks.Count + monster.Attacks.Count)
+            errors.Add($"{context}: duplicate attack ids.");
+        foreach (var swallow in monster.Traits.OfType<SwallowTrait>())
+        {
+            TryParseDice(swallow.Damage, $"{context} / swallow", errors);
+            if (!monster.Attacks.Any(a => a.Grapple is not null) && !monster.SaveAttacks.Any(a => a.Grapple is not null))
+                errors.Add($"{context}: Swallow needs an attack that grapples.");
+        }
     }
 
     private static DiceExpression? TryParseDice(string text, string context, List<string> errors)
