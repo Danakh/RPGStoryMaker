@@ -215,23 +215,9 @@ public sealed class Srd521Encounter : IEncounter
                             LocalizedText.Create(l => (action ? T("Action", "Action") : T("Action de Hâte", "Haste action"))[l] + l.Pick(" : ", ": ") + Consumables.Summary(item)[l])));
                 foreach (var known in Fight.CombatSpells().Where(s => Fight.NeedsTarget(s.Spell)))
                     commands.AddRange(SpellCommands(known, enemy.Id, i + 1));
-                if (Fight.CanSpiritualWeapon(enemy.Id) is null)
-                    commands.Add(new(T("Bonus : Arme spirituelle", "Bonus: Spiritual Weapon"), $"weapon {i + 1}",
-                        T("Action Bonus : l’arme spectrale attaque de nouveau : 1d8 + carac. d’incantation dégâts de force", "Bonus Action: the spectral weapon attacks again: 1d8 + spellcasting ability Force damage")));
-                if (Fight.CanFlurryOfBlows(enemy.Id) is null)
-                    commands.Add(new(LocalizedText.Create(l => l.Pick($"Déluge de coups (×{Fight.RemainingFocus})", $"Flurry of Blows (×{Fight.RemainingFocus})")), $"flurry {i + 1}",
-                        T("1 point de Credo, action Bonus : deux attaques à mains nues", "1 Focus Point, Bonus Action: two Unarmed Strikes")));
-                if (Fight.CanBonusUnarmedStrike(enemy.Id) is null)
-                    commands.Add(new(T("Bonus : mains nues", "Bonus: Unarmed Strike"), $"unarmed {i + 1}", T("Arts martiaux : une attaque à mains nues par une action Bonus", "Martial Arts: an Unarmed Strike as a Bonus Action")));
-                if (Fight.CanLandsAid(enemy.Id) is null)
-                    commands.Add(new(LocalizedText.Create(l => l.Pick($"Aval de la terre (×{Fight.RemainingWildShapes})", $"Land’s Aid (×{Fight.RemainingWildShapes})")), $"lands aid {i + 1}",
-                        T("Action Magie, Forme sauvage : JS de Constitution, 2d6 nécrotiques ; 2d6 PV si au contact", "Magic action, Wild Shape: Constitution save, 2d6 Necrotic; 2d6 HP if in melee")));
-                if (Fight.CanVampiricTouch(enemy.Id) is null)
-                    commands.Add(new(T("Caresse du vampire", "Vampiric Touch"), $"touch {i + 1}",
-                        T("Action Magie : attaque de sort au corps à corps, dégâts nécrotiques, récupère la moitié en PV", "Magic action: melee spell attack, Necrotic damage, regain half as HP")));
-                if (Fight.CanDivineSpark(enemy.Id) is null)
-                    commands.Add(new(T("Étincelle divine", "Divine Spark"), $"spark {i + 1}",
-                        T("Action Magie, Conduit divin : 1d8 + Sag dégâts radiants (JS de Con pour la moitié)", "Magic action, Channel Divinity: 1d8 + Wis Radiant damage (Con save for half)")));
+                // Class abilities aimed at this enemy: label, command and hint come from the registry (Features.ActivatedAbilities).
+                foreach (var usable in Fight.UsableAbilitiesOn(enemy.Id, i + 1))
+                    commands.Add(new(usable.Label, usable.Command, usable.Hint));
                 // Unarmed Strike options, Help, Influence.
                 int dc = Fight.ManeuverDc(pc);
                 var attackCost = action ? T("Action", "Action") : T("Action de Hâte", "Haste action");
@@ -315,9 +301,6 @@ public sealed class Srd521Encounter : IEncounter
                 others.Add(new(T("Hâte : Pointe", "Haste: Dash"), "dash", T("Action de Hâte : déplacement supplémentaire", "Haste action: extra movement")));
                 others.Add(new(T("Hâte : Désengagement", "Haste: Disengage"), "disengage", T("Action de Hâte : pas d’attaque d’Opportunité", "Haste action: no Opportunity Attacks")));
             }
-            if (Fight.CanDivineSpark(null) is null)
-                others.Add(new(LocalizedText.Create(l => l.Pick($"Étincelle divine, soins (×{Fight.RemainingChannelDivinity})", $"Divine Spark, healing (×{Fight.RemainingChannelDivinity})")),
-                    "spark heal", T("Action Magie, Conduit divin : 1d8 + Sag PV", "Magic action, Channel Divinity: 1d8 + Wis HP")));
             if (!pc.BonusActionUsed && Fight.HasCunningAction)
             {
                 others.Add(new(T("Pointe (Ruse)", "Dash (Cunning Action)"), "dash bonus", T("Action Bonus : déplacement supplémentaire", "Bonus Action: extra movement")));

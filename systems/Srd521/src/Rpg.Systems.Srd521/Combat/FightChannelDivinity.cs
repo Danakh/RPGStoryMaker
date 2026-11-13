@@ -20,7 +20,8 @@ public sealed partial class Fight
     private static readonly LocalizedText TurnUndeadName = new("Renvoi des morts-vivants", "Turn Undead");
 
     /// <summary>Null when Divine Spark can be used now: at the enemy <paramref name="targetId"/>, or to heal the character when null.</summary>
-    public LocalizedText? CanDivineSpark(string? targetId) => Try(() => PrepareChannel(targetId, spark: true, effect: "divineSpark"));
+    public LocalizedText? CanDivineSpark(string? targetId) =>
+        CanUseAbility(Features.ActivatedAbilities.DivineSpark, new Features.AbilityUse(Option: "heal") { EnemyId = targetId });
 
     private static readonly LocalizedText PreserveLifeName = new("Survivance", "Preserve Life");
 
@@ -74,37 +75,12 @@ public sealed partial class Fight
         return (feature, target);
     }
 
-    /// <summary>Divine Spark: Radiant damage to the enemy <paramref name="targetId"/> (Constitution save for half), or healing for the character when null.</summary>
-    public void DivineSpark(string? targetId)
-    {
-        var (feature, target) = PrepareChannel(targetId, spark: true, effect: "divineSpark");
-        var pc = Current;
-        pc.ActionUsed = true;
-        pc.AttacksLeft = 0;
-        ActorSheet = ActorSheet.WithExpendedUse(feature.Id);
-        int wisdom = Stats().AbilityModifier(Ability.Wisdom);
-        int roll = _random.NextInt(1, 8);
-        int total = Math.Max(0, roll + wisdom);
-        var dice = $"1d8 [{roll}] {Text.RulesText.Signed(wisdom)}";
-        if (target is null)
-        {
-            int healed = Heal(pc, total);
-            Say(LocalizedText.Create(l => $"{pc.Name[l]} — {feature.Name[l]}, {DivineSparkName[l]} : {dice} = {total}"
-                + l.Pick($" → +{healed} PV ({pc.HitPoints}/{pc.MaxHitPoints}).", $" → +{healed} HP ({pc.HitPoints}/{pc.MaxHitPoints}).")));
-            return;
-        }
-
-        EndSanctuary(pc);
-        Say(LocalizedText.Create(l => $"{pc.Name[l]} — {feature.Name[l]}, {DivineSparkName[l]} → {target.Name[l]}."));
-        var save = RollSave(target, Ability.Constitution, Stats().SpellSaveDc(Ability.Wisdom), null);
-        Say(LocalizedText.Create(l => "  " + D20TestText.Describe(save, SaveLabel(target, Ability.Constitution))[l]));
-        bool failed = save.Success != true;
-        int amount = failed ? total : total / 2;
-        if (amount > 0)
-            Damage(pc, ChannelSource(DivineSparkName), target, amount, DamageType.Radiant, critical: false,
-                LocalizedText.Invariant(dice + (failed ? "" : " / 2")));
-        CheckOutcome();
-    }
+    /// <summary>
+    /// Divine Spark: Radiant damage to the enemy <paramref name="targetId"/> (Constitution save for half), or healing for the
+    /// character when null — its rules are the registry's (<see cref="Features.ActivatedAbilities.DivineSpark"/>).
+    /// </summary>
+    public void DivineSpark(string? targetId) =>
+        UseAbility(Features.ActivatedAbilities.DivineSpark, new Features.AbilityUse(Option: "heal") { EnemyId = targetId });
 
     /// <summary>Turn Undead: each Undead within 30 feet makes a Wisdom save or is turned (Frightened and Incapacitated, it flees) for 1 minute.</summary>
     public void TurnUndead()

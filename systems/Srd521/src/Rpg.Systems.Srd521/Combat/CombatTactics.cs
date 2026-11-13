@@ -1,3 +1,5 @@
+using Rpg.Systems.Srd521.Features;
+
 namespace Rpg.Systems.Srd521.Combat;
 
 /// <summary>
@@ -76,10 +78,10 @@ public static class CombatTactics
     internal static void PlayCharacterTurn(Fight fight, Combatant pc, CompanionTarget prefer)
     {
         AttackAsBestAsPossible(fight, pc, prefer);
-        if (!fight.IsOver && !pc.IsDown && fight.RemainingActionSurges > 0 && pc.ActionUsed && pc.AttacksLeft == 0
-            && fight.Enemies.Any(e => !e.Dead))
+        // Action Surge for a second action (the registry's definition says when it can).
+        if (!fight.IsOver && !pc.IsDown && fight.CanUseAbility("action-surge") is null && ActivatedAbilities.Get("action-surge").Tactic!(fight, pc) is { } surge)
         {
-            fight.ActionSurge();
+            fight.UseAbility("action-surge", surge);
             AttackAsBestAsPossible(fight, pc, prefer);
         }
         BonusAttacks(fight, pc);
@@ -153,52 +155,35 @@ public static class CombatTactics
 
     private static void AttackAsBestAsPossible(Fight fight, Combatant pc, CompanionTarget prefer)
     {
-        // Monk: Stunning Strike while Focus Points remain for Flurry of Blows too.
-        if (fight.RemainingFocus > 1 && fight.CanStunningStrike() is null && fight.Enemies.Any(e => !e.Dead && e.Range == CombatRange.Melee))
-            fight.StunningStrike();
+        // The class abilities come from the registry, phase by phase (Features.ActivatedAbilities: Tactic, TacticPhase); the
+        // spells and items the automatic turn uses are interleaved here.
+        fight.UseTacticalAbilities(pc, AbilityTacticPhase.Opening);
         // Ranger: Hunter's Mark on the nearest enemy (Bonus Action).
         if (!pc.BonusActionUsed && !fight.HasEffect("hunters-mark")
             && fight.Enemies.Where(e => !e.Dead).OrderBy(e => e.Range).ThenBy(e => e.HitPoints).FirstOrDefault() is { } prey
             && fight.CombatSpells().Any(s => s.Spell.Id == "hunters-mark") && fight.CanCast("hunters-mark", prey.Id) is null)
             fight.CastSpell("hunters-mark", prey.Id);
-        // Barbarian: Rage first, then Reckless Attack while not Bloodied.
-        if (fight.CanRage() is null)
-            fight.Rage();
-        if (!pc.Bloodied && fight.CanRecklessAttack() is null && fight.Enemies.Any(e => !e.Dead && e.Range != CombatRange.Far))
-            fight.RecklessAttack();
-        if (pc.Bloodied && !pc.BonusActionUsed && fight.RemainingSecondWinds > 0)
-            fight.SecondWind();
-        if (pc.Bloodied && fight.CanLayOnHands() is null)
-            fight.LayOnHands();
+        // Rage, Reckless Attack, Second Wind, Lay On Hands.
+        fight.UseTacticalAbilities(pc, AbilityTacticPhase.Buff);
         // A healing potion (Bonus Action) with a third of the Hit Points or less: the strongest one that heals no more
         // than what is missing, else the weakest.
         if (pc.HitPoints <= pc.MaxHitPoints / 3 && !pc.BonusActionUsed && HealingPotion(fight, pc) is { } potion)
             fight.UseItem(potion.Id);
-        if (fight.CanSacredWeapon() is null && fight.Enemies.Any(e => !e.Dead && e.Range == CombatRange.Melee))
-            fight.SacredWeapon();
+        fight.UseTacticalAbilities(pc, AbilityTacticPhase.Weapon);
         // Healing Word (Bonus Action) when Bloodied, else Mass Healing Word.
         if (pc.Bloodied && !pc.BonusActionUsed
             && fight.CombatSpells().Where(s => s.Spell.Id is "healing-word" or "mass-healing-word").OrderBy(s => s.Spell.Level)
                 .FirstOrDefault(s => fight.CanCast(s.Spell.Id, null) is null) is { } word)
             fight.CastSpell(word.Spell.Id);
         // The Spiritual Weapon attacks again (Bonus Action).
-        if (fight.CanSpiritualWeapon(null) is null)
-            fight.SpiritualWeapon();
+        fight.UseTacticalAbilities(pc, AbilityTacticPhase.Summon);
         if (fight.IsOver)
             return;
-        // Channel Divinity: turn the Undead nearby when Bloodied or facing several of them; when Bloodied, else Preserve Life
-        // when it heals more than Divine Spark would.
-        bool undeadPack = fight.Enemies.Count(e => !e.Dead && e.TurnedUntilRound == 0 && e.Range != CombatRange.Far
-            && e.Monster?.IsOfType("Undead") == true) >= 2;
-        if ((pc.Bloodied || undeadPack) && fight.CanTurnUndead() is null)
-            fight.TurnUndead();
-        else if (pc.Bloodied && fight.CanPreserveLife() is null && pc.MaxHitPoints / 2 - pc.HitPoints > 5 + fight.Stats().AbilityModifier(Abilities.Ability.Wisdom))
-            fight.PreserveLife();
-        else if (pc.Bloodied && fight.CanDivineSpark(null) is null)
-            fight.DivineSpark(null);
+        // Channel Divinity: one of Turn Undead, Preserve Life, Divine Spark.
+        fight.UseTacticalAbilities(pc, AbilityTacticPhase.Channel, exclusive: true);
         // Vampiric Touch again on an enemy in melee (Magic action).
-        if (!fight.IsOver && fight.CanVampiricTouch(null) is null)
-            fight.VampiricTouch();
+        if (!fight.IsOver)
+            fight.UseTacticalAbilities(pc, AbilityTacticPhase.Magic);
 
         for (int guard = 0; guard < 10 && !fight.IsOver && (!pc.ActionUsed || pc.AttacksLeft > 0); guard++)
         {
@@ -326,10 +311,8 @@ public static class CombatTactics
                 fight.LightExtraAttack(extra.Option.Id, extra.Target.Id);
         }
         // Monk: Flurry of Blows, else the Bonus Action Unarmed Strike.
-        if (!fight.IsOver && fight.CanFlurryOfBlows() is null)
-            fight.FlurryOfBlows();
-        else if (!fight.IsOver && fight.CanBonusUnarmedStrike() is null)
-            fight.BonusUnarmedStrike();
+        if (!fight.IsOver)
+            fight.UseTacticalAbilities(pc, AbilityTacticPhase.Bonus, exclusive: true);
         if (!fight.IsOver && fight.CanExtendRage() is null)
             fight.ExtendRage();
     }

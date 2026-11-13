@@ -1,6 +1,9 @@
 using Rpg.Core.Dice;
 using Rpg.Localization;
+using Rpg.Systems.Srd521.Abilities;
 using Rpg.Systems.Srd521.Characters;
+using Rpg.Systems.Srd521.Checks;
+using Rpg.Systems.Srd521.Definitions;
 using Rpg.Systems.Srd521.Features;
 
 namespace Rpg.Systems.Srd521.Combat;
@@ -37,7 +40,7 @@ public sealed partial class Fight
     {
         if (IsOver || !Current.IsPlayer)
             yield break;
-        foreach (var ability in Abilities)
+        foreach (var ability in Abilities.Where(a => a.SelfUse))
         {
             IReadOnlyList<string?> options = ability.Options is { } offered ? [.. offered(this)] : [null];
             foreach (var option in options)
@@ -49,6 +52,45 @@ public sealed partial class Fight
                     ability.Hint?.Invoke(this, option) ?? ability.Summary);
             }
         }
+    }
+
+    /// <summary>
+    /// The abilities the current character can aim at the enemy <paramref name="enemyId"/> right now (its group's buttons):
+    /// label, hint and the fight command, "&lt;command&gt; &lt;number&gt;" (<paramref name="number"/>: the enemy's number).
+    /// </summary>
+    public IEnumerable<(AbilityDefinition Ability, LocalizedText Label, string Command, LocalizedText Hint)> UsableAbilitiesOn(string enemyId, int number)
+    {
+        if (IsOver || !Current.IsPlayer)
+            yield break;
+        foreach (var ability in Abilities.Where(a => a.TargetsEnemy))
+        {
+            if (CanUseAbility(ability.Id, new AbilityUse { EnemyId = enemyId }) is not null)
+                continue;
+            yield return (ability, ability.EnemyLabel?.Invoke(this) ?? ability.Label?.Invoke(this, null) ?? ability.Name, $"{ability.Command} {number}",
+                ability.EnemyHint?.Invoke(this) ?? ability.Hint?.Invoke(this, null) ?? ability.Summary);
+        }
+    }
+
+    /// <summary>
+    /// The automatic turn's use of the registry's abilities of <paramref name="phase"/>, by rank: each one whose
+    /// <see cref="AbilityDefinition.Tactic"/> gives a use that can be made now is used; in an <paramref name="exclusive"/>
+    /// phase, only the first. Returns whether one was used.
+    /// </summary>
+    internal bool UseTacticalAbilities(Combatant pc, AbilityTacticPhase phase, bool exclusive = false)
+    {
+        bool used = false;
+        foreach (var ability in Abilities.Where(a => a.TacticPhase == phase && a.Tactic is not null).OrderBy(a => a.TacticRank))
+        {
+            if (IsOver || pc.IsDown || Current != pc)
+                break;
+            if (ability.Tactic!(this, pc) is not { } use || CanUseAbility(ability.Id, use) is not null)
+                continue;
+            UseAbility(ability.Id, use);
+            used = true;
+            if (exclusive)
+                break;
+        }
+        return used;
     }
 
     private sealed class AbilityContext(Fight fight) : IRulesContext
@@ -108,6 +150,25 @@ public sealed partial class Fight
         }
 
         public void Say(LocalizedText text) => fight.Say(text);
+
+        public IReadOnlyList<AbilityTarget> Enemies =>
+            [.. fight.Enemies.Where(e => !e.Dead).Select(e => new AbilityTarget(e.Id, e.Name, e.HitPoints, e.MaxHitPoints, false) { Enemy = true, Feet = e.Range.Feet() })];
+
+        public bool Save(AbilityTarget target, Ability ability, int dc)
+        {
+            var enemy = fight.Find(target.Id);
+            var save = fight.RollSave(enemy, ability, dc, null);
+            fight.Say(LocalizedText.Create(l => "  " + D20TestText.Describe(save, SaveLabel(enemy, ability))[l]));
+            return save.Success == true;
+        }
+
+        public void Damage(AbilityTarget target, int amount, DamageType type, LocalizedText source, LocalizedText detail)
+        {
+            fight.Damage(fight.Current, ChannelSource(source) with { DamageType = type }, fight.Find(target.Id), amount, type, critical: false, detail);
+            fight.CheckOutcome();
+        }
+
+        public void Hostile() => fight.EndSanctuary(fight.Current);
 
         public void After(AbilityDefinition ability)
         {

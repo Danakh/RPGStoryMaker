@@ -92,11 +92,14 @@ public class ActivatedAbilityTests
         Assert.Equal(words.Count, words.Select(w => w.alias).Distinct().Count());
         foreach (var ability in all)
         {
+            Assert.True(ability.FightRun is not null || ability.Run is not null || ability.EnemyRun is not null, ability.Id);
+            // "weapon" / "arme" is shared with the Sacred Weapon: the fight commands read it themselves.
+            if (ability.Id == "spiritual-weapon")
+                continue;
             // The button's command is read back as this ability: its first word, or its first two joined ("second wind").
             var command = ability.Command.Split(' ');
             var named = ActivatedAbilities.ByCommand(command[0]) ?? ActivatedAbilities.ByCommand(string.Concat(command.Take(2)));
             Assert.Same(ability, named);
-            Assert.True(ability.FightRun is not null || ability.Run is not null, ability.Id);
         }
     }
 
@@ -117,5 +120,57 @@ public class ActivatedAbilityTests
         var aim = usable.Single(a => a.Ability.Id == "steady-aim");
         Assert.True(encounter.Act(aim.Command));
         Assert.DoesNotContain(fight.UsableAbilities(), a => a.Ability.Id == "steady-aim");
+    }
+
+    [Fact]
+    public void DivineSpark_IsWrittenAgainstTheContext_AndHealsAnAllyOutsideFights()
+    {
+        var mira = Character(Combat.Level2FightTests.Level2(SpellActionTests.Mira()));
+        var thorin = Character(FightTests.Thorin() with { CurrentHitPoints = 3 });
+        mira.JoinCompanions([new Companion("thorin", thorin, null)]);
+        var spark = Use("Étincelle divine", "Thorin");
+        Assert.IsType<GmRollRequired>(mira.Apply(spark));
+        var healed = mira.Roll(spark, new ScriptedRandomSource([6]));
+        Assert.Contains("Mira — Conduit divin, Étincelle divine → Thorin : 1d8 [6]", healed.Detail.French);
+        Assert.True(thorin.Sheet.CurrentHitPoints > 3);
+        var definition = ActivatedAbilities.Get(ActivatedAbilities.DivineSpark);
+        Assert.True(definition.TargetsEnemy && definition.TargetsAlly);
+        Assert.Null(definition.FightRun);
+        Assert.NotNull(definition.Run);
+    }
+
+    [Fact]
+    public void EveryAbilityAimedAtAnEnemy_HasItsButtonInTheEnemysGroup_FromTheRegistry()
+    {
+        var aimed = ActivatedAbilities.All.Where(a => a.TargetsEnemy).Select(a => a.Id).ToList();
+        Assert.Equal(["divine-spark", "spiritual-weapon", "flurry-of-blows", "martial-arts-strike", "lands-aid", "vampiric-touch"], aimed);
+        var mira = Character(Combat.Level2FightTests.Level2(SpellActionTests.Mira()));
+        var encounter = (Srd521Encounter)mira.StartEncounter(
+            [GmAction.Create(Srd521GameRules.StartCombat, new { monster = "Combattant gobelin", count = 1, distance = "au contact" })], new SeededRandomSource(3));
+        var fight = encounter.Fight;
+        if (fight.IsOver || fight.Current != fight.Player)
+            return;
+        var spark = Assert.Single(fight.UsableAbilitiesOn(fight.Enemies[0].Id, 1));
+        Assert.Equal("spark 1", spark.Command);
+        Assert.Contains(encounter.View.Commands.SelectMany(g => g.Commands), b => b.Command == "spark 1" && b.Label.French == "Étincelle divine");
+        Assert.True(encounter.Act("spark 1"));
+        Assert.Contains(fight.Log, e => e.Text.French.Contains("Étincelle divine → "));
+    }
+
+    [Fact]
+    public void TheAutomaticTurn_TakesTheAbilitiesFromTheirDefinitions()
+    {
+        Assert.All(ActivatedAbilities.All.Where(a => a.TacticPhase != AbilityTacticPhase.None), a => Assert.NotNull(a.Tactic));
+        Assert.Equal(["turn-undead", "preserve-life", "divine-spark"],
+            ActivatedAbilities.All.Where(a => a.TacticPhase == AbilityTacticPhase.Channel).OrderBy(a => a.TacticRank).Select(a => a.Id));
+    }
+
+    [Fact]
+    public void EverySpecialSpell_OfTheContent_HasItsHandler()
+    {
+        var catalog = Rpg.Systems.Srd521.Content.ContentLoader.LoadSrd();
+        var ids = catalog.Spells.Values.Select(s => s.Effect).OfType<Rpg.Systems.Srd521.Definitions.SpellSpecialEffect>().Select(e => e.Id).Distinct().ToList();
+        Assert.NotEmpty(ids);
+        Assert.All(ids, id => Assert.Contains(id, Rpg.Systems.Srd521.Combat.Fight.SpecialSpellIds));
     }
 }

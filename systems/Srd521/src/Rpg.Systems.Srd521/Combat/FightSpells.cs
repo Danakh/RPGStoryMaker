@@ -23,11 +23,14 @@ public sealed partial class Fight
     /// </summary>
     public IReadOnlyList<CharacterSpell> CombatSpells() =>
         Stats().Spells.Where(s => s.Spell.Effect is not null && s.Spell.CastingTime is SpellCastingTime.Action or SpellCastingTime.BonusAction
-            && s.Spell.Effect is not SpellSpecialEffect { Id: "goodberry" or "guidance" }
-            && (s.Spell.Effect is not SpellSpecialEffect { Id: "stabilize" } || Companions.Count > 0)).ToList();
+            && UsableInThisFight(s.Spell)).ToList();
+
+    /// <summary>A special spell with a use in this fight (its handler says so); every other spell.</summary>
+    private bool UsableInThisFight(SpellDefinition spell) =>
+        SpecialOf(spell) is not { } special || !special.NoUseInFights && special.Offered?.Invoke(this) != false;
 
     /// <summary>Whether the spell may target a character of the party (healing, Spare the Dying); without a target, the caster (or the first one dying).</summary>
-    public static bool TargetsAlly(SpellDefinition spell) => spell.Effect is SpellHealEffect or SpellSpecialEffect { Id: "stabilize" };
+    public static bool TargetsAlly(SpellDefinition spell) => spell.Effect is SpellHealEffect || SpecialOf(spell)?.TargetsAlly == true;
 
     /// <summary>Party characters at 0 Hit Points still making death saving throws.</summary>
     public IEnumerable<Combatant> Dying => Party.Where(p => p.HitPoints == 0 && !p.Dead && !p.Stable);
@@ -37,7 +40,7 @@ public sealed partial class Fight
     {
         SpellAttackEffect or SpellMissilesEffect or SpellRaysEffect => true,
         SpellSaveEffect save => save.Area is not (SpellArea.Melee or SpellArea.Near),
-        SpellSpecialEffect { Id: "command" or "sleep" or "hunters-mark" or "hex" } => true,
+        SpellSpecialEffect => SpecialOf(spell)?.NeedsEnemy == true,
         _ => false,
     };
 
@@ -87,7 +90,7 @@ public sealed partial class Fight
             throw new LocalizedException(LocalizedText.Create(l => l.Pick(
                 $"{spell.Name[l]} ne se lance pas ainsi en combat{(spell.CastingTime == SpellCastingTime.Reaction && spell.Effect is not null ? " (Réaction automatique)" : "")}.",
                 $"{spell.Name[l]} is not cast this way in a fight{(spell.CastingTime == SpellCastingTime.Reaction && spell.Effect is not null ? " (automatic Reaction)" : "")}.")));
-        if (spell.Effect is SpellSpecialEffect { Id: "goodberry" or "guidance" } || (spell.Effect is SpellSpecialEffect { Id: "stabilize" } && Companions.Count == 0))
+        if (SpecialOf(spell) is { } special && (special.NoUseInFights || special.Offered?.Invoke(this) == false))
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{spell.Name[l]} n’a pas d’usage dans ce combat.", $"{spell.Name[l]} has no use in this fight.")));
         if (slotLevel is not null && spell.IsCantrip)
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{spell.Name[l]} est un sort mineur, sans emplacement.", $"{spell.Name[l]} is a cantrip, it uses no spell slot.")));
@@ -111,7 +114,7 @@ public sealed partial class Fight
         Combatant? target = null;
         if (TargetsAlly(spell))
         {
-            bool stabilize = spell.Effect is SpellSpecialEffect { Id: "stabilize" };
+            bool stabilize = SpecialOf(spell)?.TargetsDying == true;
             // An enemy given as the target (the single enemy chosen by default by commands) is ignored.
             target = targetId is not null && Find(targetId) is { IsPlayer: true } ally ? ally : stabilize ? Dying.FirstOrDefault() : null;
             if (stabilize && target is null)
@@ -148,14 +151,9 @@ public sealed partial class Fight
                     $"{spell.Name[l]} ne fonctionne que sur un {CreatureTypeName(type)[l]} : {target.Name[l]} n’en est pas un.",
                     $"{spell.Name[l]} only works on a {CreatureTypeName(type)[l]}: {target.Name[l]} is not one.")));
         }
-        else if (spell.Effect is SpellSpecialEffect { Id: "lesser-restoration" } && !Spellcasting.RestorableConditions.Any(pc.Conditions.Has))
+        else if (SpecialOf(spell)?.Check?.Invoke(this, pc, spell) is { } blocked)
         {
-            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{pc.Name[l]} n’a aucun état que {spell.Name[l]} puisse guérir.",
-                $"{pc.Name[l]} has no condition {spell.Name[l]} can end.")));
-        }
-        else if (spell.Effect is SpellSpecialEffect { Id: "misty-step" } && Enemies.Where(e => !e.Dead).All(e => e.Range == CombatRange.Far))
-        {
-            throw new LocalizedException("Tous les adversaires sont déjà loin.", "Every enemy is already far away.");
+            throw new LocalizedException(blocked);
         }
         else if (spell.Effect is SpellSaveEffect { Area: SpellArea.Near } && !Enemies.Any(e => !e.Dead && e.Range is CombatRange.Melee or CombatRange.Near))
         {
@@ -217,14 +215,13 @@ public sealed partial class Fight
             pc.ExtendedConcentration = false;
 
         var previous = ConcentrationSpell();
-        bool hadAid = HasEffect("aid");
-        bool hadHaste = HasEffect("haste");
+        bool wasActive = HasEffect(spell.Id);
         ActorSheet = Spellcasting.Cast(ActorSheet, plan);
         if (spell.Concentration && previous is not null)
         {
             ClearConcentrationConditions();
-            if (previous.Id == "haste" && spell.Id != "haste")
-                pc.Lethargic = true;
+            if (previous.Id != spell.Id)
+                SpecialOf(previous)?.Ended?.Invoke(this, pc);
         }
         Say(LocalizedText.Create(l => $"{pc.Name[l]} {l.Pick("lance", "casts")} {spell.Name[l]} ({plan.CostText[l]})"
             + (target is null ? "" : $" → {target.Name[l]}") + "."));
@@ -234,14 +231,9 @@ public sealed partial class Fight
         int ability = Stats().AbilityModifier(plan.Spell.Ability);
         // Innate Sorcery: +1 to the save DC of Sorcerer spells.
         int dc = Stats().SpellSaveDc(plan.Spell.Ability) + (InnateFor(plan.Spell) ? 1 : 0);
-        if (spell.Effect is SpellSpecialEffect { Id: "aid" } && !hadAid)
-        {
-            pc.MaxHitPoints = Stats().MaxHitPoints;
-            pc.HitPoints += Spellcasting.AidHitPointsOf(ActorSheet, _catalog);
-        }
-        // Haste doubles the Speed: the movement of this turn too.
-        if (spell.Effect is SpellSpecialEffect { Id: "haste" } && !hadHaste)
-            pc.MovementLeft += Speed(pc) / 2;
+        // A lasting effect that starts now (Aid's Hit Points, Haste's movement this turn).
+        if (!wasActive)
+            SpecialOf(spell)?.Started?.Invoke(this, pc);
         switch (spell.Effect)
         {
             case SpellAttackEffect attack:
@@ -273,8 +265,8 @@ public sealed partial class Fight
             case SpellSaveEffect save:
                 SaveSpell(pc, plan, save, dc, target);
                 break;
-            case SpellSpecialEffect special:
-                SpecialSpell(pc, plan, special.Id, dc, target);
+            case SpellSpecialEffect:
+                SpecialOf(spell)?.Cast(this, new SpecialCast(pc, plan, dc, target));
                 break;
         }
         ClearMetamagic();
@@ -610,160 +602,6 @@ public sealed partial class Fight
                 .OrderBy(e => e.Range.Feet()).Take(extra)];
     }
 
-    private void SpecialSpell(Combatant pc, CastPlan plan, string id, int dc, Combatant? target)
-    {
-        var spell = plan.Spell.Spell;
-        LocalizedText Line(string fr, string en) => LocalizedText.Create(l => $"  {spell.Name[l]}{l.Pick(" : ", ": ")}{l.Pick(fr, en)}");
-        switch (id)
-        {
-            case "stabilize":
-            {
-                var dying = target ?? pc;
-                dying.Stable = true;
-                dying.DeathSaveSuccesses = dying.DeathSaveFailures = 0;
-                Say(LocalizedText.Create(l => $"  {spell.Name[l]}{l.Pick(" : ", ": ")}" + l.Pick($"{dying.Name[l]} est Stabilisé.", $"{dying.Name[l]} is Stable.")));
-                break;
-            }
-            case "bless":
-                Say(Line("+1d4 aux jets d’attaque et de sauvegarde (Concentration).", "+1d4 to attack rolls and saving throws (Concentration)."));
-                break;
-            case "shield-of-faith":
-                Say(Line("+2 à la CA (Concentration).", "+2 to AC (Concentration)."));
-                break;
-            case "mage-armor":
-                Say(Line("CA de base 13 + Dextérité.", "base AC 13 + Dexterity."));
-                break;
-            case "resistance":
-                Say(Line("les prochains dégâts subis sont réduits de 1d4 (une fois par tour, Concentration).", "the next damage taken is reduced by 1d4 (once per turn, Concentration)."));
-                break;
-            case "sanctuary":
-                Say(Line("un adversaire doit réussir un jet de sauvegarde de Sagesse pour vous attaquer ; le sort prend fin si vous attaquez ou infligez des dégâts.",
-                    "an enemy must succeed on a Wisdom saving throw to attack you; the spell ends if you attack or deal damage."));
-                break;
-            case "shillelagh":
-                Say(Line("gourdin ou bâton : caractéristique d’incantation, dé de dégâts d8.", "club or quarterstaff: spellcasting ability, d8 damage die."));
-                break;
-            case "aid":
-                Say(LocalizedText.Create(l => $"  {spell.Name[l]}{l.Pick(" : ", ": ")}"
-                    + l.Pick($"+{Spellcasting.AidHitPoints} PV maximum et actuels pendant 8 heures ({pc.HitPoints}/{pc.MaxHitPoints}).",
-                        $"+{Spellcasting.AidHitPoints} maximum and current HP for 8 hours ({pc.HitPoints}/{pc.MaxHitPoints}).")));
-                break;
-            case "lesser-restoration":
-            {
-                var condition = Spellcasting.RestorableConditions.First(pc.Conditions.Has);
-                pc.Conditions = pc.Conditions.Without(condition);
-                Say(LocalizedText.Create(l => $"  {spell.Name[l]}{l.Pick(" : ", ": ")}" + l.Pick($"fin de l’état {RulesText.Name(condition)[l]}.", $"the {RulesText.Name(condition)[l]} condition ends.")));
-                break;
-            }
-            case "invisibility":
-                pc.Conditions = pc.Conditions.With(Condition.Invisible);
-                Say(Line("Invisible (Concentration) ; le sort prend fin après un jet d’attaque, des dégâts infligés ou un autre sort.",
-                    "Invisible (Concentration); the spell ends after an attack roll, dealing damage or casting another spell."));
-                break;
-            case "hunters-mark":
-                foreach (var enemy in Enemies)
-                    enemy.Marked = false;
-                target!.Marked = true;
-                target.ConcentrationBy = pc.Id;
-                Say(LocalizedText.Create(l => $"  {spell.Name[l]}{l.Pick(" : ", ": ")}" + l.Pick($"+1d6 dégâts de force quand vous touchez {target.Name[l]} (Concentration) ; si la cible tombe, la marque se déplace par une action Bonus.",
-                    $"+1d6 Force damage when you hit {target.Name[l]} (Concentration); if the target drops, the mark moves as a Bonus Action.")));
-                break;
-            case "light":
-                Say(Line("un objet du personnage diffuse une Lumière vive sur 6 m et une Lumière faible sur 6 m de plus (1 heure).",
-                    "an object of the character sheds Bright Light in a 20-foot radius and Dim Light for an additional 20 feet (1 hour)."));
-                break;
-            case "blur":
-                Say(Line("les créatures ont le Désavantage aux jets d’attaque contre vous (Concentration).", "creatures have Disadvantage on attack rolls against you (Concentration)."));
-                break;
-            case "hex":
-                foreach (var enemy in Enemies)
-                    enemy.Hexed = false;
-                target!.Hexed = true;
-                target.ConcentrationBy = pc.Id;
-                Say(LocalizedText.Create(l => $"  {spell.Name[l]}{l.Pick(" : ", ": ")}" + l.Pick($"+1d6 dégâts nécrotiques quand vous touchez {target.Name[l]} (Concentration) ; si la cible tombe, le maléfice se déplace par une action Bonus.",
-                    $"+1d6 Necrotic damage when you hit {target.Name[l]} (Concentration); if the target drops, the hex moves as a Bonus Action.")));
-                break;
-            case "barkskin":
-                Say(Line("la CA ne peut pas être inférieure à 17 (1 heure).", "the AC can’t be lower than 17 (1 hour)."));
-                break;
-            case "longstrider":
-                pc.MovementLeft += 10;
-                Say(Line($"Vitesse +{RulesText.Distance(10, Language.French)} (1 heure).", $"Speed +{RulesText.Distance(10, Language.English)} (1 hour)."));
-                break;
-            case "pass-without-trace":
-                Say(Line("+10 aux tests de Dextérité (Discrétion) (Concentration).", "+10 to Dexterity (Stealth) checks (Concentration)."));
-                break;
-            case "dragons-breath":
-                Say(Line("par l’action Magie à chaque tour, un cône de 4,50 m : JS de Dextérité, 3d6 dégâts (Concentration).",
-                    "as a Magic action each turn, a 15-foot Cone: Dexterity save, 3d6 damage (Concentration)."));
-                break;
-            case "divine-favor":
-                Say(Line("+1d4 dégâts radiants aux attaques avec une arme qui touchent (1 minute).", "+1d4 Radiant damage on weapon hits (1 minute)."));
-                break;
-            case "heroism":
-                Say(Line("immunité contre l’état Effrayé et des points de vie temporaires au début de chaque tour (Concentration).",
-                    "immune to the Frightened condition and Temporary Hit Points at the start of each turn (Concentration)."));
-                Heroism(pc);
-                break;
-            case "protection-from-evil-and-good":
-                Say(Line("Aberrations, Célestes, Élémentaires, Fées, Fiélons et Morts-vivants ont le Désavantage aux attaques contre vous (Concentration).",
-                    "Aberrations, Celestials, Elementals, Fey, Fiends and Undead have Disadvantage on attacks against you (Concentration)."));
-                break;
-            case "magic-weapon":
-                Say(Line("+1 aux jets d’attaque et de dégâts avec vos armes (1 heure).", "+1 to attack and damage rolls with your weapons (1 hour)."));
-                break;
-            case "spirit-guardians":
-                Say(Line("des esprits protecteurs entourent le personnage (Émanation de 4,50 m, Concentration) : un adversaire au contact effectue un jet de sauvegarde de Sagesse quand il y entre ou y termine son tour (3d8 dégâts radiants, la moitié en cas de réussite).",
-                    "protective spirits surround the character (15-foot Emanation, Concentration): an enemy in melee makes a Wisdom saving throw when it enters or ends its turn there (3d8 Radiant damage, half on a success)."));
-                foreach (var enemy in Enemies.Where(e => !e.Dead && e.Range == CombatRange.Melee).ToList())
-                    SpiritGuardians(enemy);
-                break;
-            case "haste":
-                Say(LocalizedText.Create(l => $"  {spell.Name[l]}{l.Pick(" : ", ": ")}" + l.Pick(
-                    $"Vitesse doublée, CA {pc.ArmorClass + 2}, Avantage aux JS de Dextérité, une action de plus à chaque tour (une attaque d’arme, Pointe ou Désengagement) ; léthargie à la fin du sort (Concentration).",
-                    $"Speed doubled, AC {pc.ArmorClass + 2}, Advantage on Dexterity saves, one more action each turn (one weapon attack, Dash or Disengage); lethargy when the spell ends (Concentration).")));
-                break;
-            case "misty-step":
-                // A 30-foot teleport: one band farther from every enemy, without Opportunity Attacks.
-                foreach (var enemy in Enemies.Where(e => !e.Dead))
-                    enemy.Range = (CombatRange)Math.Min((int)CombatRange.Far, (int)enemy.Range + 1);
-                Say(Line($"téléportation à {RulesText.Distance(30, Language.French)}, plus loin de chaque adversaire (sans attaque d’Opportunité).",
-                    $"teleport up to {RulesText.Distance(30, Language.English)}, farther from every enemy (no Opportunity Attacks)."));
-                break;
-            case "command":
-                foreach (var t in WithExtraTargets(plan, target!))
-                {
-                    var result = RollSave(t, Ability.Wisdom, dc, null);
-                    Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, SaveLabel(t, Ability.Wisdom))[l]));
-                    if (result.Success != true)
-                    {
-                        t.SkipTurn = true;
-                        Say(LocalizedText.Create(l => l.Pick($"  « Halte ! » : {t.Name[l]} ne fera rien à son prochain tour.", $"  \"Halt!\": {t.Name[l]} will do nothing on its next turn.")));
-                    }
-                }
-                break;
-            case "sleep":
-                foreach (var t in Enemies.Where(e => !e.Dead && e.Range == target!.Range).ToList())
-                {
-                    if (t.Monster?.ExhaustionImmunity == true)
-                    {
-                        Say(LocalizedText.Create(l => l.Pick($"  {t.Name[l]} ne dort pas (immunisé contre l’Épuisement).", $"  {t.Name[l]} does not sleep (immune to Exhaustion).")));
-                        continue;
-                    }
-                    var result = RollSave(t, Ability.Wisdom, dc, null);
-                    Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, SaveLabel(t, Ability.Wisdom))[l]));
-                    if (result.Success != true)
-                    {
-                        Inflict(t, Condition.Incapacitated, spell.Name);
-                        t.ConcentrationBy = pc.Id;
-                        t.SleepStage = 1;
-                        t.SleepDc = dc;
-                    }
-                }
-                break;
-        }
-    }
-
     // ───────────── Lasting effects ─────────────
 
     private SpellDefinition? ConcentrationSpell() =>
@@ -785,10 +623,7 @@ public sealed partial class Fight
             return;
         ActorSheet = Spellcasting.EndConcentration(ActorSheet, _catalog);
         ClearConcentrationConditions();
-        if (spell.Id == "invisibility")
-            Actor.Conditions = Actor.Conditions.Without(Condition.Invisible);
-        if (spell.Id == "haste" && !Actor.Dead)
-            Actor.Lethargic = true;
+        SpecialOf(spell)?.Ended?.Invoke(this, Actor);
         RefreshPlayerArmorClass();
         Say(LocalizedText.Create(l => l.Pick($"  {Actor.Name[l]} perd sa concentration ({why[l]}) : {spell.Name[l]} prend fin.",
             $"  {Actor.Name[l]} loses concentration ({why[l]}): {spell.Name[l]} ends.")));

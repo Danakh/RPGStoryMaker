@@ -72,7 +72,6 @@ Objectif fixé le 2026-11-06 : `willow-vale-chronicles` jouable de bout en bout 
 ### Jalon 2 — Règles transverses
 Ce qui manque à toute aventure, quel que soit le niveau.
 
-- [ ] **Aptitudes activables** : aptitudes visant un adversaire au registre, tactique automatique dérivée des définitions, règles des aptitudes de combat sorties de `Fight`, sorts `special` derrière un gestionnaire par id → [ARCHITECTURE.md](ARCHITECTURE.md)
 - [ ] Dettes de classes niveaux 1 à 5 qui demandent ces règles : Forme sauvage / Rage / Métamagie hors combat, Lame assoiffée et Pacte de la lame par arme, Contresort (monstres lanceurs de sorts), Esprits gardiens réduisant la Vitesse
 
 ### Jalon 3 — Groupe du héros et alliés en combat

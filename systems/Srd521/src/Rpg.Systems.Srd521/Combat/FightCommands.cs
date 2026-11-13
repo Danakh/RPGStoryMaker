@@ -29,8 +29,18 @@ public static class FightCommands
         if (Features.ActivatedAbilities.ByCommand(command) is { } ability)
         {
             var (abilityWords, ally) = ability.TargetsAlly ? TrailingAlly(fight, rest) : (rest, null);
+            // Aimed at an enemy: its number (or the only enemy left for an ability with no use on oneself).
+            string? enemy = null;
+            if (ability.TargetsEnemy)
+            {
+                if (abilityWords.FirstOrDefault(w => int.TryParse(w, out _)) is { } number)
+                {
+                    enemy = Target(fight, number).Id;
+                    abilityWords = [.. abilityWords.Where(w => w != number)];
+                }
+            }
             int? amount = ability.TakesAmount ? abilityWords.Select(w => int.TryParse(w, out int n) ? n : (int?)null).FirstOrDefault(n => n is not null) : null;
-            fight.UseAbility(ability.Id, new Features.AbilityUse(ally is null || ally == fight.Current ? null : ally.Id, amount, ability.ParseOption?.Invoke(abilityWords)));
+            fight.UseAbility(ability.Id, new Features.AbilityUse(ally is null || ally == fight.Current ? null : ally.Id, amount, ability.ParseOption?.Invoke(abilityWords)) { EnemyId = enemy });
             return true;
         }
 
@@ -67,44 +77,15 @@ public static class FightCommands
             case "d" or "desengagement" or "disengage":
                 fight.Disengage(bonus);
                 return true;
-            case "etincelle" or "divinespark" or "spark":
-            {
-                // "étincelle 2": Radiant damage to enemy 2; "étincelle soins" (or no enemy): healing for the character.
-                var arg = rest.ElementAtOrDefault(0);
-                bool heal = arg is null || RulesText.Normalize(arg) is "soin" or "soins" or "heal" or "moi" or "me";
-                fight.DivineSpark(heal ? null : Target(fight, arg).Id);
-                return true;
-            }
             case "arme" or "weapon" or "sacred" or "sacredweapon" when command is "sacred" or "sacredweapon"
                 || rest.Any(w => RulesText.Normalize(w) is "sacree" or "sacred"):
                 fight.SacredWeapon();
                 return true;
-            case "arme" or "armespirituelle" or "weapon" or "spiritualweapon":
+            case "arme" or "weapon":
             {
-                // "arme 2", "arme spirituelle 2", "weapon 2": the enemy's number (or name) last.
+                // "arme 2", "arme spirituelle 2", "weapon 2": the Spiritual Weapon of the registry, at the enemy named last.
                 var who = rest.Where(w => RulesText.Normalize(w) is not ("spirituelle" or "spiritual")).LastOrDefault();
-                fight.SpiritualWeapon(who is null ? null : Target(fight, who).Id);
-                return true;
-            }
-            case "caresse" or "caressevampire" or "touch" or "vampirictouch" or "vampiric":
-            {
-                // "caresse 2", "caresse du vampire 2", "touch 2": the enemy's number (or name) last.
-                var who = rest.Where(w => RulesText.Normalize(w) is not ("du" or "vampire" or "touch")).LastOrDefault();
-                fight.VampiricTouch(who is null ? null : Target(fight, who).Id);
-                return true;
-            }
-            case "mains" or "mainsnues" or "unarmed" or "punch":
-                fight.BonusUnarmedStrike(rest.Select(w => int.TryParse(w, out _) ? Target(fight, w).Id : null).FirstOrDefault(id => id is not null));
-                return true;
-            case "deluge" or "delugedecoups" or "flurry" or "flurryofblows":
-            {
-                // "déluge 1 renversement", "flurry 1 push": the enemy's number, then the Open Hand Technique effect.
-                var target = rest.Select(w => int.TryParse(w, out _) ? Target(fight, w).Id : null).FirstOrDefault(id => id is not null);
-                var effectWords = rest.Select(RulesText.Normalize).ToList();
-                string? effect = effectWords.Any(w => w is "renversement" or "topple") ? "topple"
-                    : effectWords.Any(w => w is "bourrade" or "push") ? "push"
-                    : effectWords.Any(w => w is "hesitation" or "addle") ? "addle" : null;
-                fight.FlurryOfBlows(target, effect);
+                fight.UseAbility("spiritual-weapon", new Features.AbilityUse { EnemyId = who is null ? null : Target(fight, who).Id });
                 return true;
             }
             case "convertir" or "convert":
@@ -112,9 +93,6 @@ public static class FightCommands
                 return true;
             case "emplacement" or "creer" or "slot" or "create":
                 fight.CreateSlot(rest.Select(w => int.TryParse(w, out int n) ? n : 0).FirstOrDefault(n => n > 0));
-                return true;
-            case "aval" or "avaldelaterre" or "terre" or "landsaid" or "lands":
-                fight.LandsAid(rest.Select(w => int.TryParse(w, out _) ? Target(fight, w).Id : null).FirstOrDefault(id => id is not null));
                 return true;
             case "degainer" or "degaine" or "draw":
                 // "dégainer épée longue", "draw longsword": into a free hand, a manipulation (else the Utilize action).

@@ -8,9 +8,9 @@ namespace Rpg.Systems.Srd521.Features;
 /// The class abilities of the registry whose rules are still written as methods of <see cref="Fight"/> (they only exist in
 /// fights and touch its state: enemies, the turn, the combatant's flags). The registry already holds what the fight derives
 /// from a definition — the command and its aliases, the button and its hint —; their rules move to
-/// <see cref="IRulesContext"/> when the context can express them (docs/ARCHITECTURE.md, T5).
-/// Abilities aimed at an enemy (Divine Spark, Flurry of Blows, Land's Aid…) are not here yet: their buttons belong to each
-/// enemy's group.
+/// <see cref="IRulesContext"/> when the context can express them (docs/ARCHITECTURE.md, T5). Those aimed at an enemy
+/// (<see cref="AbilityDefinition.TargetsEnemy"/>: Flurry of Blows, Land's Aid…) name their method with
+/// <see cref="AbilityDefinition.EnemyCheck"/> / <see cref="AbilityDefinition.EnemyRun"/>; their buttons go to each enemy's group.
 /// </summary>
 internal static class FightAbilities
 {
@@ -30,6 +30,7 @@ internal static class FightAbilities
             Command = "action surge",
             Aliases = ["fougue", "actionsurge", "surge"],
             Owned = stats => stats.ActionSurge is not null,
+            Tactic = (fight, pc) => fight.Enemies.Any(e => !e.Dead) ? new AbilityUse() : null,
             Summary = T("Une action de plus ce tour-ci (pas l’action Magie)", "One more action this turn (not the Magic action)"),
             Label = (fight, _) => LocalizedText.Create(l => l.Pick($"Fougue (×{fight.RemainingActionSurges})", $"Action Surge (×{fight.RemainingActionSurges})")),
             // Offered once the turn's action is spent: it gives one more.
@@ -49,6 +50,11 @@ internal static class FightAbilities
             Label = (fight, _) => LocalizedText.Create(l => l.Pick($"Renvoi des morts-vivants (×{fight.RemainingChannelDivinity})", $"Turn Undead (×{fight.RemainingChannelDivinity})")),
             FightCheck = (fight, _) => fight.CanTurnUndead(),
             FightRun = (fight, _) => fight.TurnUndead(),
+            // When Bloodied or facing several Undead nearby.
+            TacticPhase = AbilityTacticPhase.Channel,
+            TacticRank = 0,
+            Tactic = (fight, pc) => pc.Bloodied || fight.Enemies.Count(e => !e.Dead && e.TurnedUntilRound == 0 && e.Range != CombatRange.Far
+                && e.Monster?.IsOfType("Undead") == true) >= 2 ? new AbilityUse() : null,
         },
         new()
         {
@@ -157,6 +163,9 @@ internal static class FightAbilities
             Summary = T("Au prochain coup qui touche : 1 point de Credo, JS de Constitution ou Étourdi", "On the next hit: 1 Focus Point, Constitution save or Stunned"),
             FightCheck = (fight, _) => fight.CanStunningStrike(),
             FightRun = (fight, _) => fight.StunningStrike(),
+            // While Focus Points remain for Flurry of Blows too.
+            TacticPhase = AbilityTacticPhase.Opening,
+            Tactic = (fight, _) => fight.RemainingFocus > 1 && fight.Enemies.Any(e => !e.Dead && e.Range == CombatRange.Melee) ? new AbilityUse() : null,
         },
         new()
         {
@@ -171,6 +180,8 @@ internal static class FightAbilities
             Label = (fight, _) => LocalizedText.Create(l => l.Pick($"Arme sacrée (×{fight.RemainingChannelDivinity})", $"Sacred Weapon (×{fight.RemainingChannelDivinity})")),
             FightCheck = (fight, _) => fight.CanSacredWeapon(),
             FightRun = (fight, _) => fight.SacredWeapon(),
+            TacticPhase = AbilityTacticPhase.Weapon,
+            Tactic = (fight, _) => fight.Enemies.Any(e => !e.Dead && e.Range == CombatRange.Melee) ? new AbilityUse() : null,
         },
         new()
         {
@@ -184,6 +195,9 @@ internal static class FightAbilities
             Label = (fight, _) => LocalizedText.Create(_ => $"Rage (×{fight.RemainingRages})"),
             FightCheck = (fight, _) => fight.CanRage(),
             FightRun = (fight, _) => fight.Rage(),
+            TacticPhase = AbilityTacticPhase.Buff,
+            TacticRank = 0,
+            Tactic = (_, _) => new AbilityUse(),
         },
         new()
         {
@@ -196,6 +210,10 @@ internal static class FightAbilities
             Summary = T("Avantage aux attaques de Force jusqu’à votre prochain tour, Avantage aux attaques contre vous", "Advantage on Strength attacks until your next turn, attacks against you have Advantage"),
             FightCheck = (fight, _) => fight.CanRecklessAttack(),
             FightRun = (fight, _) => fight.RecklessAttack(),
+            // While not Bloodied, with an enemy within reach of a move.
+            TacticPhase = AbilityTacticPhase.Buff,
+            TacticRank = 1,
+            Tactic = (fight, pc) => !pc.Bloodied && fight.Enemies.Any(e => !e.Dead && e.Range != CombatRange.Far) ? new AbilityUse() : null,
         },
         new()
         {
@@ -246,6 +264,96 @@ internal static class FightAbilities
             Summary = T("Action Bonus : Avantage à la prochaine attaque de ce tour, Vitesse 0", "Bonus Action: Advantage on the next attack this turn, Speed 0"),
             FightCheck = (fight, _) => fight.CanSteadyAim(),
             FightRun = (fight, _) => fight.SteadyAim(),
+        },
+
+        // ───────────── Aimed at an enemy (a button in each enemy's group) ─────────────
+        new()
+        {
+            Id = "spiritual-weapon",
+            Name = T("Arme spirituelle", "Spiritual Weapon"),
+            Scope = AbilityScope.Fight,
+            Command = "weapon",
+            // "arme 2" / "weapon 2" are read by the fight commands themselves ("arme sacrée" is the Sacred Weapon).
+            Aliases = ["armespirituelle", "spiritualweapon"],
+            Owned = _ => true,
+            TargetsEnemy = true,
+            Summary = T("Action Bonus : l’arme spectrale attaque de nouveau : 1d8 + carac. d’incantation dégâts de force", "Bonus Action: the spectral weapon attacks again: 1d8 + spellcasting ability Force damage"),
+            EnemyLabel = _ => T("Bonus : Arme spirituelle", "Bonus: Spiritual Weapon"),
+            EnemyCheck = (fight, enemy, _) => fight.CanSpiritualWeapon(enemy),
+            EnemyRun = (fight, enemy, _) => fight.SpiritualWeapon(enemy),
+            TacticPhase = AbilityTacticPhase.Summon,
+            Tactic = (_, _) => new AbilityUse(),
+        },
+        new()
+        {
+            Id = "flurry-of-blows",
+            Name = T("Déluge de coups", "Flurry of Blows"),
+            Scope = AbilityScope.Fight,
+            Command = "flurry",
+            Aliases = ["deluge", "delugedecoups", "flurry", "flurryofblows"],
+            Owned = stats => stats.MartialArtsActive,
+            TargetsEnemy = true,
+            Summary = T("1 point de Credo, action Bonus : deux attaques à mains nues", "1 Focus Point, Bonus Action: two Unarmed Strikes"),
+            EnemyLabel = fight => LocalizedText.Create(l => l.Pick($"Déluge de coups (×{fight.RemainingFocus})", $"Flurry of Blows (×{fight.RemainingFocus})")),
+            // "déluge 1 renversement", "flurry 1 push": an Open Hand Technique effect.
+            ParseOption = words =>
+            {
+                var effect = words.Select(RulesText.Normalize).ToList();
+                return effect.Any(w => w is "renversement" or "topple") ? "topple"
+                    : effect.Any(w => w is "bourrade" or "push") ? "push"
+                    : effect.Any(w => w is "hesitation" or "addle") ? "addle" : null;
+            },
+            EnemyCheck = (fight, enemy, _) => fight.CanFlurryOfBlows(enemy),
+            EnemyRun = (fight, enemy, effect) => fight.FlurryOfBlows(enemy, effect),
+            TacticPhase = AbilityTacticPhase.Bonus,
+            TacticRank = 0,
+            Tactic = (_, _) => new AbilityUse(),
+        },
+        new()
+        {
+            Id = "martial-arts-strike",
+            Name = T("Mains nues (Arts martiaux)", "Unarmed Strike (Martial Arts)"),
+            Scope = AbilityScope.Fight,
+            Command = "unarmed",
+            Aliases = ["mains", "mainsnues", "unarmed", "punch"],
+            Owned = stats => stats.MartialArtsActive,
+            TargetsEnemy = true,
+            Summary = T("Arts martiaux : une attaque à mains nues par une action Bonus", "Martial Arts: an Unarmed Strike as a Bonus Action"),
+            EnemyLabel = _ => T("Bonus : mains nues", "Bonus: Unarmed Strike"),
+            EnemyCheck = (fight, enemy, _) => fight.CanBonusUnarmedStrike(enemy),
+            EnemyRun = (fight, enemy, _) => fight.BonusUnarmedStrike(enemy),
+            TacticPhase = AbilityTacticPhase.Bonus,
+            TacticRank = 1,
+            Tactic = (_, _) => new AbilityUse(),
+        },
+        new()
+        {
+            Id = "lands-aid",
+            Name = T("Aval de la terre", "Land’s Aid"),
+            Scope = AbilityScope.Fight,
+            Command = "lands aid",
+            Aliases = ["aval", "avaldelaterre", "terre", "landsaid", "lands"],
+            Owned = stats => stats.WildShape is not null,
+            TargetsEnemy = true,
+            Summary = T("Action Magie, Forme sauvage : JS de Constitution, 2d6 nécrotiques ; 2d6 PV si au contact", "Magic action, Wild Shape: Constitution save, 2d6 Necrotic; 2d6 HP if in melee"),
+            EnemyLabel = fight => LocalizedText.Create(l => l.Pick($"Aval de la terre (×{fight.RemainingWildShapes})", $"Land’s Aid (×{fight.RemainingWildShapes})")),
+            EnemyCheck = (fight, enemy, _) => fight.CanLandsAid(enemy),
+            EnemyRun = (fight, enemy, _) => fight.LandsAid(enemy),
+        },
+        new()
+        {
+            Id = "vampiric-touch",
+            Name = T("Caresse du vampire", "Vampiric Touch"),
+            Scope = AbilityScope.Fight,
+            Command = "touch",
+            Aliases = ["caresse", "caressevampire", "caressedu", "touch", "vampirictouch", "vampiric"],
+            Owned = _ => true,
+            TargetsEnemy = true,
+            Summary = T("Action Magie : attaque de sort au corps à corps, dégâts nécrotiques, récupère la moitié en PV", "Magic action: melee spell attack, Necrotic damage, regain half as HP"),
+            EnemyCheck = (fight, enemy, _) => fight.CanVampiricTouch(enemy),
+            EnemyRun = (fight, enemy, _) => fight.VampiricTouch(enemy),
+            TacticPhase = AbilityTacticPhase.Magic,
+            Tactic = (_, _) => new AbilityUse(),
         },
     ];
 }

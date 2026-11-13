@@ -1,6 +1,8 @@
 using Rpg.Core.Dice;
 using Rpg.Localization;
+using Rpg.Systems.Srd521.Abilities;
 using Rpg.Systems.Srd521.Characters;
+using Rpg.Systems.Srd521.Definitions;
 using Rpg.Systems.Srd521.Combat;
 using Rpg.Systems.Srd521.Text;
 
@@ -26,18 +28,52 @@ public enum AbilityScope
     Both = Fight | Field,
 }
 
-/// <summary>A member of the party an ability may be used on, as the context sees them now.</summary>
+/// <summary>A member of the party, or an enemy, an ability may be used on, as the context sees them now.</summary>
 public sealed record AbilityTarget(string Id, LocalizedText Name, int HitPoints, int MaxHitPoints, bool Self)
 {
     /// <summary>SRD "Bloodied": half the Hit Points or fewer.</summary>
     public bool Bloodied => HitPoints * 2 <= MaxHitPoints;
+
+    /// <summary>An enemy (<see cref="IRulesContext.Enemies"/>), not a member of the party.</summary>
+    public bool Enemy { get; init; }
+
+    /// <summary>How far from the actor, in feet (0 for the party).</summary>
+    public int Feet { get; init; }
 }
 
 /// <summary>
 /// How an ability is used: on whom (null = the character), how much of a pool (null = what is needed) and which of its
 /// options (<see cref="AbilityDefinition.Options"/>: a Wild Shape form, a Cunning Strike effect, "focus"…).
 /// </summary>
-public sealed record AbilityUse(string? TargetId = null, int? Amount = null, string? Option = null);
+public sealed record AbilityUse(string? TargetId = null, int? Amount = null, string? Option = null)
+{
+    /// <summary>The enemy aimed at (<see cref="AbilityDefinition.TargetsEnemy"/>); null: none, or the automatic choice of an ability still written in <c>Fight</c>.</summary>
+    public string? EnemyId { get; init; }
+}
+
+/// <summary>
+/// When the automatic turn (<c>CombatTactics</c>) considers an ability, in the order of the turn: abilities of one phase are
+/// tried in the registry's order; in an exclusive phase only the first used counts.
+/// </summary>
+public enum AbilityTacticPhase
+{
+    /// <summary>Never by the automatic turn.</summary>
+    None,
+    /// <summary>Before anything (Stunning Strike).</summary>
+    Opening,
+    /// <summary>After Hunter's Mark: rage, reckless attack, healing oneself.</summary>
+    Buff,
+    /// <summary>After a potion: weapon enhancements (Sacred Weapon).</summary>
+    Weapon,
+    /// <summary>After a healing word: the spectral weapon's attack.</summary>
+    Summon,
+    /// <summary>Channel Divinity and the like (exclusive).</summary>
+    Channel,
+    /// <summary>A Magic action again before attacking (Vampiric Touch).</summary>
+    Magic,
+    /// <summary>After the attacks, the Bonus Action's strikes (exclusive).</summary>
+    Bonus,
+}
 
 /// <summary>
 /// What an activated ability may read and do, whether a fight is going on (<c>Fight.AbilityContext</c>: turn economy, the
@@ -81,6 +117,20 @@ public interface IRulesContext
 
     /// <summary>What the context adds once the ability is used (a fight's free move of Tactical Shift after Second Wind…).</summary>
     void After(AbilityDefinition ability);
+
+    /// <summary>The living enemies the actor may aim at, with their distance; none outside fights.</summary>
+    IReadOnlyList<AbilityTarget> Enemies => [];
+
+    /// <summary>The enemy <paramref name="target"/>'s saving throw against <paramref name="dc"/>, told; whether it succeeds.</summary>
+    bool Save(AbilityTarget target, Ability ability, int dc) => throw new InvalidOperationException("No enemy outside fights.");
+
+    /// <summary>The actor deals <paramref name="amount"/> damage of <paramref name="type"/> to the enemy <paramref name="target"/> (its defenses apply), told with <paramref name="detail"/>.</summary>
+    void Damage(AbilityTarget target, int amount, DamageType type, LocalizedText source, LocalizedText detail) => throw new InvalidOperationException("No enemy outside fights.");
+
+    /// <summary>The actor turns against an enemy (what lasts only while they harm no one ends: Sanctuary).</summary>
+    void Hostile()
+    {
+    }
 }
 
 /// <summary>
@@ -97,6 +147,9 @@ public sealed record AbilityDefinition
 
     /// <summary>May be used on another member of the party.</summary>
     public bool TargetsAlly { get; init; }
+
+    /// <summary>May be aimed at an enemy (<see cref="AbilityUse.EnemyId"/>; its button belongs to each enemy's group).</summary>
+    public bool TargetsEnemy { get; init; }
 
     /// <summary>Takes an amount (Hit Points of a pool).</summary>
     public bool TakesAmount { get; init; }
@@ -130,6 +183,33 @@ public sealed record AbilityDefinition
     /// <summary>For an ability still written in <c>Fight</c>: the method that runs it (and pays for it).</summary>
     public Action<Fight, string?>? FightRun { get; init; }
 
+    /// <summary>
+    /// For an ability still written in <c>Fight</c> aimed at an enemy: why it cannot be used at the enemy (null: the
+    /// automatic choice) with this option now; null when it can.
+    /// </summary>
+    public Func<Fight, string?, string?, LocalizedText?>? EnemyCheck { get; init; }
+
+    /// <summary>For an ability still written in <c>Fight</c> aimed at an enemy: the method that runs it at the enemy (null: the automatic choice).</summary>
+    public Action<Fight, string?, string?>? EnemyRun { get; init; }
+
+    /// <summary>The label of its button in an enemy's group; by default <see cref="Label"/>.</summary>
+    public Func<Fight, LocalizedText>? EnemyLabel { get; init; }
+
+    /// <summary>The hint of its button in an enemy's group; by default <see cref="Hint"/>.</summary>
+    public Func<Fight, LocalizedText>? EnemyHint { get; init; }
+
+    /// <summary>When the automatic turn considers it.</summary>
+    public AbilityTacticPhase TacticPhase { get; init; }
+
+    /// <summary>Its rank within its phase (lower first; then the registry's order).</summary>
+    public int TacticRank { get; init; }
+
+    /// <summary>What the automatic turn does with it now (the use to make), or null when it would not use it.</summary>
+    public Func<Fight, Combatant, AbilityUse?>? Tactic { get; init; }
+
+    /// <summary>Whether the character may use it on themselves or an ally (a button in their own group), not only at an enemy.</summary>
+    public bool SelfUse => FightCheck is not null || Run is not null;
+
     /// <summary>The fight command of its button ("rage", "lay on hands"); an option is added after it.</summary>
     public required string Command { get; init; }
 
@@ -160,6 +240,7 @@ public static class ActivatedAbilities
     public const string SecondWind = "second-wind";
     public const string LayOnHands = "lay-on-hands";
     public const string PreserveLife = "preserve-life";
+    public const string DivineSpark = "divine-spark";
 
     public static IReadOnlyList<AbilityDefinition> All { get; } =
     [
@@ -179,6 +260,9 @@ public static class ActivatedAbilities
             // In a fight it may be used for Tactical Shift alone; outside, only to heal.
             Check = (context, _, _) => !context.InFight && context.Party[0].HitPoints >= context.Party[0].MaxHitPoints
                 ? new("Vous avez déjà tous vos points de vie.", "You already have all your Hit Points.") : null,
+            TacticPhase = AbilityTacticPhase.Buff,
+            TacticRank = 2,
+            Tactic = (fight, pc) => pc.Bloodied && !pc.BonusActionUsed ? new AbilityUse() : null,
             Run = (context, _, feature) =>
             {
                 context.Sheet = context.Sheet.WithExpendedUse(feature.Id);
@@ -203,6 +287,9 @@ public static class ActivatedAbilities
             Feature = stats => stats.LayOnHands,
             NoUseLeft = new("La réserve d’Imposition des mains est vide (Repos long nécessaire).", "The Lay On Hands pool is empty (Long Rest needed)."),
             Summary = new("rend des points de vie de la réserve, à soi ou à un membre du groupe", "restores Hit Points from the pool, to oneself or a member of the party"),
+            TacticPhase = AbilityTacticPhase.Buff,
+            TacticRank = 3,
+            Tactic = (_, pc) => pc.Bloodied ? new AbilityUse() : null,
             Check = (context, use, _) => Target(context, use) is not { } target ? InvalidTarget
                 : target.HitPoints < target.MaxHitPoints ? null
                 : target.Self ? new LocalizedText("Vous avez déjà tous vos points de vie.", "You already have all your Hit Points.")
@@ -235,6 +322,10 @@ public static class ActivatedAbilities
             NoUseLeft = new("Plus d’utilisation de Conduit divin (repos nécessaire).", "No Channel Divinity use left (rest needed)."),
             Summary = new("Conduit divin : 5 × niveau de Clerc points de vie répartis entre les membres du groupe En péril, jusqu’à la moitié de leurs points de vie",
                 "Channel Divinity: 5 × Cleric level Hit Points divided among the Bloodied members of the party, up to half their Hit Points"),
+            // When Bloodied, if it heals more than Divine Spark would.
+            TacticPhase = AbilityTacticPhase.Channel,
+            TacticRank = 1,
+            Tactic = (fight, pc) => pc.Bloodied && pc.MaxHitPoints / 2 - pc.HitPoints > 5 + fight.Stats().AbilityModifier(Ability.Wisdom) ? new AbilityUse() : null,
             Check = (context, _, _) => context.Party.Any(NeedsPreserveLife) ? null
                 : new("Survivance ne soigne qu’une créature En péril, jusqu’à la moitié de ses points de vie.", "Preserve Life only heals a Bloodied creature, up to half its Hit Points."),
             Run = (context, _, feature) =>
@@ -257,6 +348,67 @@ public static class ActivatedAbilities
                         + l.Pick($"+{h.Healed} PV ({h.Now.HitPoints}/{h.Now.MaxHitPoints}", $"+{h.Healed} HP ({h.Now.HitPoints}/{h.Now.MaxHitPoints}")
                         + (healedOnes.Count == 1 ? l.Pick(", au plus la moitié du maximum)", ", at most half the maximum)") : ")"))) + "."));
             },
+        },
+        new()
+        {
+            Id = DivineSpark,
+            Name = new("Étincelle divine", "Divine Spark"),
+            Command = "spark",
+            Aliases = ["etincelle", "etincelledivine", "divinespark", "spark"],
+            Options = _ => ["heal"],
+            ParseOption = _ => "heal",
+            Label = (fight, _) => LocalizedText.Create(l => l.Pick($"Étincelle divine, soins (×{fight.RemainingChannelDivinity})", $"Divine Spark, healing (×{fight.RemainingChannelDivinity})")),
+            Hint = (_, _) => new("Action Magie, Conduit divin : 1d8 + Sag PV", "Magic action, Channel Divinity: 1d8 + Wis HP"),
+            EnemyLabel = _ => new("Étincelle divine", "Divine Spark"),
+            EnemyHint = _ => new("Action Magie, Conduit divin : 1d8 + Sag dégâts radiants (JS de Con pour la moitié)", "Magic action, Channel Divinity: 1d8 + Wis Radiant damage (Con save for half)"),
+            Cost = AbilityCost.MagicAction,
+            TargetsAlly = true,
+            TargetsEnemy = true,
+            Rolls = true,
+            Feature = stats => stats.ChannelDivinityEffects.Contains("divineSpark") ? stats.ChannelDivinity : null,
+            NoUseLeft = new("Plus d’utilisation de Conduit divin (repos nécessaire).", "No Channel Divinity use left (rest needed)."),
+            Summary = new("Conduit divin : 1d8 + modificateur de Sagesse points de vie rendus à soi ou à un membre du groupe, ou dégâts radiants à un adversaire à 9 m (JS de Constitution pour la moitié)",
+                "Channel Divinity: 1d8 + Wisdom modifier Hit Points restored to oneself or a member of the party, or Radiant damage to an enemy within 30 feet (Constitution save for half)"),
+            Check = (context, use, _) =>
+            {
+                if (use.EnemyId is { } enemyId)
+                    return context.Enemies.FirstOrDefault(e => e.Id == enemyId) is not { } enemy ? new LocalizedText("Cible invalide.", "Invalid target.")
+                        : enemy.Feet > 30 ? LocalizedText.Create(l => l.Pick($"{enemy.Name[l]} est à plus de 9 m.", $"{enemy.Name[l]} is more than 30 feet away."))
+                        : null;
+                return Target(context, use) is not { } target ? InvalidTarget
+                    : target.HitPoints < target.MaxHitPoints ? null
+                    : target.Self ? new LocalizedText("Vous avez déjà tous vos points de vie.", "You already have all your Hit Points.")
+                    : LocalizedText.Create(l => l.Pick($"{target.Name[l]} a déjà tous ses points de vie.", $"{target.Name[l]} already has all their Hit Points."));
+            },
+            Run = (context, use, feature) =>
+            {
+                context.Sheet = context.Sheet.WithExpendedUse(feature.Id);
+                var name = new LocalizedText("Étincelle divine", "Divine Spark");
+                int wisdom = context.Stats.AbilityModifier(Ability.Wisdom);
+                int roll = context.Random.NextInt(1, 8);
+                int total = Math.Max(0, roll + wisdom);
+                var dice = $"1d8 [{roll}] {RulesText.Signed(wisdom)}";
+                if (use.EnemyId is { } enemyId)
+                {
+                    var enemy = context.Enemies.First(e => e.Id == enemyId);
+                    context.Hostile();
+                    context.Say(LocalizedText.Create(l => $"{context.ActorName[l]} — {feature.Name[l]}, {name[l]} → {enemy.Name[l]}."));
+                    bool saved = context.Save(enemy, Ability.Constitution, context.Stats.SpellSaveDc(Ability.Wisdom));
+                    int amount = saved ? total / 2 : total;
+                    if (amount > 0)
+                        context.Damage(enemy, amount, DamageType.Radiant, name, LocalizedText.Invariant(dice + (saved ? " / 2" : "")));
+                    return;
+                }
+                var target = Target(context, use)!;
+                var (now, healed) = context.Heal(target, total);
+                var who = target.Self ? LocalizedText.Empty : LocalizedText.Create(l => " → " + target.Name[l]);
+                context.Say(LocalizedText.Create(l => $"{context.ActorName[l]} — {feature.Name[l]}, {name[l]}{who[l]} : {dice} = {total}"
+                    + l.Pick($" → +{healed} PV ({now.HitPoints}/{now.MaxHitPoints}).", $" → +{healed} HP ({now.HitPoints}/{now.MaxHitPoints}).")));
+            },
+            // When Bloodied, after Turn Undead and Preserve Life.
+            TacticPhase = AbilityTacticPhase.Channel,
+            TacticRank = 2,
+            Tactic = (fight, pc) => pc.Bloodied ? new AbilityUse(Option: "heal") : null,
         },
         .. FightAbilities.All,
     ];
@@ -296,6 +448,10 @@ public static class ActivatedAbilities
             return LocalizedText.Create(l => context.InFight
                 ? l.Pick($"{ability.Name[l]} ne s’emploie pas en combat.", $"{ability.Name[l]} is not used in a fight.")
                 : l.Pick($"{ability.Name[l]} ne s’emploie qu’en combat.", $"{ability.Name[l]} is only used in a fight."));
+        if (use.EnemyId is not null && !ability.TargetsEnemy)
+            return LocalizedText.Create(l => l.Pick($"{ability.Name[l]} ne vise pas un adversaire.", $"{ability.Name[l]} is not aimed at an enemy."));
+        if (ability.EnemyCheck is { } enemyCheck && (use.EnemyId is not null || ability.FightCheck is null))
+            return context.Fight is { } aimed ? enemyCheck(aimed, use.EnemyId, use.Option) : LocalizedText.Create(l => l.Pick($"{ability.Name[l]} ne s’emploie qu’en combat.", $"{ability.Name[l]} is only used in a fight."));
         if (ability.FightCheck is { } fightCheck)
             return fightCheck(context.Fight!, use.Option);
         if (ability.Feature?.Invoke(context.Stats) is not { } feature)
@@ -314,6 +470,13 @@ public static class ActivatedAbilities
     public static void Use(AbilityDefinition ability, IRulesContext context, AbilityUse? use = null)
     {
         use ??= new AbilityUse();
+        if (ability.EnemyRun is { } enemyRun && (use.EnemyId is not null || ability.FightRun is null))
+        {
+            if (context.Fight is not { } aimed)
+                throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{ability.Name[l]} ne s’emploie qu’en combat.", $"{ability.Name[l]} is only used in a fight.")));
+            enemyRun(aimed, use.EnemyId, use.Option);
+            return;
+        }
         if (ability.FightRun is { } fightRun)
         {
             // Still written in Fight: its method checks, pays and runs (and throws its own errors).
