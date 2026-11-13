@@ -998,7 +998,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
 
     /// <summary>Spells whose outcome needs dice: healing, or a creature's saving throw.</summary>
     private static bool CastNeedsRoll(SpellDefinition spell) =>
-        spell.Effect is SpellHealEffect or SpellSaveEffect or SpellSpecialEffect { Id: "command" or "sleep" };
+        spell.Effect is SpellHealEffect or SpellSaveEffect or SpellSpecialEffect { Id: "command" or "sleep" or "false-life" };
 
     private bool IsSelf(string? target) =>
         target is null || SameName(target, SelfTarget.French) || SameName(target, SelfTarget.English)
@@ -1177,6 +1177,15 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                     : member is not null ? HealedText(member, healed)[l]
                     : l.Pick($" points de vie rendus à {target}.", $" Hit Points restored to {target}.")));
             return new GmRollResolution(detail, detail, null);
+        }
+
+        if (spell.Effect is SpellSpecialEffect { Id: "false-life" })
+        {
+            var (amount, dice) = Spellcasting.FalseLife(plan, random);
+            Sheet = Sheet with { TemporaryHitPoints = Math.Max(Sheet.TemporaryHitPoints, amount) };
+            var gained = LocalizedText.Create(l => label[l] + l.Pick($" : {dice} = {amount} points de vie temporaires ({Sheet.TemporaryHitPoints}).",
+                $": {dice} = {amount} Temporary Hit Points ({Sheet.TemporaryHitPoints})."));
+            return new GmRollResolution(gained, gained, null);
         }
 
         // A creature's saving throw (Charm Person, Command, Sleep): NPCs have no statistics, they save with +0.

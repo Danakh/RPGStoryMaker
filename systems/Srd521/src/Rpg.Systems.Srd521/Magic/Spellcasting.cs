@@ -41,6 +41,9 @@ public sealed record CastPlan(CharacterSpell Spell, CastCost Cost, int SlotLevel
     /// <summary>Damage or healing dice of the spell cast with this plan.</summary>
     public string Dice(string baseDice) => SpellUpcast.AddDice(baseDice, Spell.Spell.Upcast?.Dice, ExtraLevels);
 
+    /// <summary>Hit Points of the spell (Aid, False Life) increased for the slot used: <see cref="SpellUpcast.HitPoints"/> per level above the spell's.</summary>
+    public int ExtraHitPoints => (Spell.Spell.Upcast?.HitPoints ?? 0) * ExtraLevels;
+
     public LocalizedText CostText => Cost switch
     {
         CastCost.Cantrip => new("sort mineur", "cantrip"),
@@ -74,6 +77,14 @@ public static class Spellcasting
         sheet.ActiveSpells.Contains("aid") && catalog.Spells.TryGetValue("aid", out var aid)
             ? AidHitPoints + (aid.Upcast?.HitPoints ?? 0) * ExtraLevels(sheet, aid)
             : 0;
+
+    /// <summary>False Life: 2d4 + 4 Temporary Hit Points, 5 more per slot level above 1; the total and the dice rolled.</summary>
+    public static (int Amount, string Dice) FalseLife(CastPlan plan, Core.Dice.IRandomSource random)
+    {
+        int first = random.NextInt(1, 4), second = random.NextInt(1, 4);
+        int extra = plan.ExtraHitPoints;
+        return (first + second + 4 + extra, $"2d4 [{first}, {second}] + 4" + (extra > 0 ? $" + {extra}" : ""));
+    }
 
     /// <summary>Spell slot levels above the spell's own level of an active lasting spell (0 when cast with a slot of its level).</summary>
     public static int ExtraLevels(CharacterSheet sheet, SpellDefinition spell) =>

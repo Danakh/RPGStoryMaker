@@ -1349,5 +1349,396 @@
       "damage": "2d8",
       "damageType": "poison"
     }
+  },
+  {
+    "id": "color-spray",
+    "name": {
+      "en": "Color Spray",
+      "fr": "Couleurs dansantes"
+    },
+    "level": 1,
+    "school": "illusion",
+    "castingTime": "action",
+    "components": "V, S, M",
+    "material": {
+      "en": "a pinch of colorful sand",
+      "fr": "une pincée de sable coloré"
+    },
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "bard",
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "You launch a dazzling array of flashing, colorful light. Each creature in a 15-foot Cone originating from you must succeed on a Constitution saving throw or have the Blinded condition until the end of your next turn.",
+      "fr": "Vous projetez une gerbe éblouissante de lumière colorée. Chaque créature prise dans un Cône de 4,50 m émanant de vous doit réussir un jet de sauvegarde de Constitution sous peine de subir l’état Aveuglé jusqu’à la fin de votre tour suivant."
+    },
+    "effect": {
+      "type": "save",
+      "ability": "constitution",
+      "area": "melee",
+      "condition": "blinded",
+      "repeatSave": true
+    }
+  },
+  {
+    "id": "create-or-destroy-water",
+    "name": {
+      "en": "Create or Destroy Water",
+      "fr": "Création ou destruction d’eau"
+    },
+    "level": 1,
+    "school": "transmutation",
+    "castingTime": "action",
+    "rangeFeet": 30,
+    "components": "V, S, M",
+    "material": {
+      "en": "a mix of water and sand",
+      "fr": "un mélange d’eau et de sable"
+    },
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "cleric",
+      "druid"
+    ],
+    "description": {
+      "en": "You do one of the following: Create Water. You create up to 10 gallons of clean water within range in an open container. Alternatively, the water falls as rain in a 30-foot Cube within range, extinguishing exposed flames there. Destroy Water. You destroy up to 10 gallons of water in an open container within range. Alternatively, you destroy fog in a 30-foot Cube within range. Using a Higher-Level Spell Slot. You create or destroy 10 additional gallons of water, or the size of the Cube increases by 5 feet, for each spell slot level above 1.",
+      "fr": "Vous accomplissez l’une des tâches suivantes : Création d’eau. Vous créez jusqu’à 40 litres d’eau propre dans un récipient ouvert à portée. Une autre option consiste à faire pleuvoir cette eau dans un Cube de 9 m à portée, ce qui éteint les flammes nues de la zone. Destruction d’eau. Vous détruisez jusqu’à 40 litres d’eau dans un récipient ouvert à portée. Au lieu de cela, vous pouvez chasser le brouillard dans un Cube de 9 m à portée. Emplacement de niveau supérieur. Vous créez ou détruisez 40 litres supplémentaires d’eau (ou l’arête du Cube augmente de 1,50 m) par niveau d’emplacement au-delà du 1er."
+    }
+  },
+  {
+    "id": "disguise-self",
+    "name": {
+      "en": "Disguise Self",
+      "fr": "Déguisement"
+    },
+    "level": 1,
+    "school": "illusion",
+    "castingTime": "action",
+    "components": "V, S",
+    "duration": {
+      "en": "1 hour",
+      "fr": "1 heure"
+    },
+    "lists": [
+      "bard",
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "You make yourself—including your clothing, armor, weapons, and other belongings on your person— look different until the spell ends. You can seem 1 foot shorter or taller and can appear heavier or lighter. You must adopt a form that has the same basic arrangement of limbs as you have. Otherwise, the extent of the illusion is up to you. The changes wrought by this spell fail to hold up to physical inspection. For example, if you use this spell to add a hat to your outfit, objects pass through the hat, and anyone who touches it would feel nothing. To discern that you are disguised, a creature must take the Study action to inspect your appearance and succeed on an Intelligence (Investigation) check against your spell save DC.",
+      "fr": "Vous vous donnez un aspect différent jusqu’à la fin du sort ; vous pouvez ainsi altérer l’apparence de vos vêtements, de votre armure, de vos armes et autres biens portés. Vous pouvez paraître jusqu’à 30 cm plus grand ou plus petit, sembler plus léger ou plus lourd. Vous devez adopter une forme présentant la même répartition de membres que vous. Pour le reste, les détails de l’illusion vous appartiennent. Les changements apportés par le sort ne résistent pas à un examen physique. Exemple : si le sort ajoute un chapeau à votre accoutrement, ce couvre-chef n’est pas tangible, si bien que quiconque cherche à le toucher ne sentira sous ses doigts que de l’air. Pour comprendre que vous êtes déguisé, une créature doit consacrer l’action Étude à vous examiner et réussir un test d’Intelligence (Investigation) assorti de votre DD de sauvegarde des sorts."
+    }
+  },
+  {
+    "id": "false-life",
+    "name": {
+      "en": "False Life",
+      "fr": "Simulacre de vie"
+    },
+    "level": 1,
+    "school": "necromancy",
+    "castingTime": "action",
+    "components": "V, S, M",
+    "material": {
+      "en": "a drop of alcohol",
+      "fr": "une goutte d’alcool"
+    },
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "You gain 2d4 + 4 Temporary Hit Points. Using a Higher-Level Spell Slot. You gain 5 additional Temporary Hit Points for each spell slot level above 1.",
+      "fr": "Vous recevez 2d4 + 4 points de vie temporaires. Emplacement de niveau supérieur. Vous recevez 5 points de vie temporaires supplémentaires par niveau d’emplacement au-delà du 1er."
+    },
+    "upcast": {
+      "hitPoints": 5
+    },
+    "effect": {
+      "type": "special",
+      "id": "false-life"
+    }
+  },
+  {
+    "id": "feather-fall",
+    "name": {
+      "en": "Feather Fall",
+      "fr": "Feuille morte"
+    },
+    "level": 1,
+    "school": "transmutation",
+    "castingTime": "reaction",
+    "rangeFeet": 60,
+    "components": "V, M",
+    "material": {
+      "en": "a small feather or piece of down",
+      "fr": "une petite plume ou un peu de duvet"
+    },
+    "duration": {
+      "en": "1 minute",
+      "fr": "1 minute"
+    },
+    "lists": [
+      "bard",
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "Choose up to five falling creatures within range. A falling creature’s rate of descent slows to 60 feet per round until the spell ends. If a creature lands before the spell ends, the creature takes no damage from the fall, and the spell ends for that creature.",
+      "fr": "Choisissez jusqu’à cinq créatures qui chutent à portée. La vitesse de chute de chacune passe à 18 m par round jusqu’à la fin du sort. Si la créature atterrit avant la fin du sort, elle ne subit aucun dégât de chute et le sort prend fin en ce qui la concerne."
+    }
+  },
+  {
+    "id": "find-familiar",
+    "name": {
+      "en": "Find Familiar",
+      "fr": "Appel de familier"
+    },
+    "level": 1,
+    "school": "conjuration",
+    "castingTime": "hour",
+    "ritual": true,
+    "rangeFeet": 10,
+    "components": "V, S, M",
+    "material": {
+      "en": "burning incense worth 10+ GP, which the spell consumes",
+      "fr": "de l’encens qui brûle d’une valeur minimale de 10 po, que le sort détruit"
+    },
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "wizard"
+    ],
+    "description": {
+      "en": "You gain the service of a familiar, a spirit that takes an animal form you choose: Bat, Cat, Frog, Hawk, Lizard, Octopus, Owl, Rat, Raven, Spider, Weasel, or another Beast that has a Challenge Rating of 0. Appearing in an unoccupied space within range, the familiar has the statistics of the chosen form (see “Monsters”), though it is a Celestial, Fey, or Fiend (your choice) instead of a Beast. Your familiar acts independently of you, but it obeys your commands. Telepathic Connection. While your familiar is within 100 feet of you, you can communicate with it telepathically. Additionally, as a Bonus Action, you can see through the familiar’s eyes and hear what it hears until the start of your next turn, gaining the benefits of any special senses it has. Finally, when you cast a spell with a range of touch, your familiar can deliver the touch. Your familiar must be within 100 feet of you, and it must take a Reaction to deliver the touch when you cast the spell. Combat. The familiar is an ally to you and your allies. It rolls its own Initiative and acts on its own turn. A familiar can’t attack, but it can take other actions as normal. Disappearance of the Familiar. When the familiar drops to 0 Hit Points, it disappears. It reappears after you cast this spell again. As a Magic action, you can temporarily dismiss the familiar to a pocket dimension. Alternatively, you can dismiss it forever. As a Magic action while it is temporarily dismissed, you can cause it to reappear in an unoccupied space within 30 feet of you. Whenever the familiar drops to 0 Hit Points or disappears into the pocket dimension, it leaves behind in its space anything it was wearing or carrying. One Familiar Only. You can’t have more than one familiar at a time. If you cast this spell while you have a familiar, you instead cause it to adopt a new eligible form.",
+      "fr": "Vous recevez les services d’un familier, esprit qui prend la forme animale de votre choix : Araignée, belette, chat, chauve-souris, chouette, corbeau, faucon, grenouille, lézard, pieuvre, rat ou autre Bête dont le facteur de puissance est de 0. Le familier se présente en un espace inoccupé à portée, avec le profil de jeu de la forme retenue (cf. « Monstres »), si ce n’est qu’il s’agit d’un Céleste, d’une Fée ou d’un Fiélon (à votre convenance) et non d’une Bête. Votre familier agit indépendamment de vous, mais il obéit à vos instructions. Lien télépathique. Tant que votre familier se trouve dans un rayon de 30 m de vous, vous pouvez communiquer avec lui par télépathie. De plus, par une action Bonus, vous pouvez voir par ses yeux et entendre par son ouïe jusqu’au début de votre tour suivant, en bénéficiant de ses éventuels sens spéciaux. Enfin, si vous lancez un sort dont la portée est « contact », votre familier peut appliquer ce contact. Il doit se trouver dans un rayon de 30 m de vous et doit jouer sa Réaction pour appliquer le contact lors de l’incantation. Combat. Le familier est votre allié, ainsi que celui de vos alliés. Il joue sa propre Initiative et agit à son tour. Un familier ne peut pas attaquer, mais il peut entreprendre normalement d’autres actions. Disparition du familier. Quand le familier tombe à 0 point de vie, il disparaît. Il réapparaît si vous relancez ce sort. Au prix de l’action Magie, vous pouvez provisoirement révoquer le familier dans une niche dimensionnelle. Vous pouvez également le révoquer à tout jamais. Au prix de l’action Magie, tant qu’il est provisoirement révoqué, vous pouvez le faire réapparaître en un espace inoccupé dans un rayon de 9 m de vous. Quand le familier tombe à 0 point de vie ou disparaît dans une niche dimensionnelle, il laisse tout ce qu’il porte sur lui dans son espace. Un seul familier. Vous ne pouvez pas disposer de plus d’un familier à la fois. Si vous lancez ce sort alors que vous disposez déjà d’un familier, ce dernier adopte en fait une nouvelle forme adaptée."
+    }
+  },
+  {
+    "id": "floating-disk",
+    "name": {
+      "en": "Floating Disk",
+      "fr": "Disque flottant"
+    },
+    "level": 1,
+    "school": "conjuration",
+    "castingTime": "action",
+    "ritual": true,
+    "rangeFeet": 30,
+    "components": "V, S, M",
+    "material": {
+      "en": "a drop of mercury",
+      "fr": "une goutte de mercure"
+    },
+    "duration": {
+      "en": "1 hour",
+      "fr": "1 heure"
+    },
+    "lists": [
+      "wizard"
+    ],
+    "description": {
+      "en": "This spell creates a circular, horizontal plane of force, 3 feet in diameter and 1 inch thick, that floats 3 feet above the ground in an unoccupied space of your choice that you can see within range. The disk remains for the duration and can hold up to 500 pounds. If more weight is placed on it, the spell ends, and everything on the disk falls to the ground. The disk is immobile while you are within 20 feet of it. If you move more than 20 feet away from it, the disk follows you so that it remains within 20 feet of you. It can move across uneven terrain, up or down stairs, slopes and the like, but it can’t cross an elevation change of 10 feet or more. For example, the disk can’t move across a 10-foot-deep pit, nor could it leave such a pit if it was created at the bottom. If you move more than 100 feet from the disk (typically because it can’t move around an obstacle to follow you), the spell ends.",
+      "fr": "Ce sort crée un plan horizontal et circulaire de force, de 90 cm de diamètre pour 2,5 cm d’épaisseur, qui flotte 90 cm au-dessus du sol en un espace inoccupé que vous voyez et choisissez à portée. Le disque persiste pour toute la durée et supporte 250 kg. Si on y pose un excédent de poids, le sort prend fin et tout ce qui se trouvait sur le disque tombe au sol. Le disque est immobile tant que vous restez dans un rayon de 6 m de lui. Si vous vous en écartez de plus de 6 m, le disque vous suit pour rester dans ce rayon. Il peut traverser un Terrain difficile, monter ou descendre des marches, une pente ou équivalent, mais ne peut pas franchir une dénivellation abrupte de 3 m ou plus. Le disque ne peut ainsi pas franchir une fosse profonde de 3 m, pas plus qu’il ne pourra en sortir s’il a été créé en son fond. Si vous vous éloignez de plus de 30 m du disque (parce qu’il n’a pu contourner un obstacle pour vous suivre, notamment), le sort prend fin."
+    }
+  },
+  {
+    "id": "grease",
+    "name": {
+      "en": "Grease",
+      "fr": "Graisse"
+    },
+    "level": 1,
+    "school": "conjuration",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V, S, M",
+    "material": {
+      "en": "a bit of pork rind or butter",
+      "fr": "un peu de couenne de porc ou de beurre"
+    },
+    "duration": {
+      "en": "1 minute",
+      "fr": "1 minute"
+    },
+    "lists": [
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "Nonflammable grease covers the ground in a 10-foot square centered on a point within range and turns it into Difficult Terrain for the duration. When the grease appears, each creature standing in its area must succeed on a Dexterity saving throw or have the Prone condition. A creature that enters the area or ends its turn there must also succeed on that save or fall Prone.",
+      "fr": "Une graisse glissante non inflammable recouvre le sol sur un carré de 3 m de côté centré sur un point à portée, ce qui en fait un Terrain difficile pour toute la durée. À l’apparition de la graisse, toute créature se tenant debout dans cette zone doit réussir un jet de sauvegarde de Dextérité sous peine de subir l’état À terre. Une créature qui pénètre dans la zone ou qui y termine son tour doit également réussir ce JS sous peine de se retrouver À terre."
+    }
+  },
+  {
+    "id": "ice-knife",
+    "name": {
+      "en": "Ice Knife",
+      "fr": "Couteau de glace"
+    },
+    "level": 1,
+    "school": "conjuration",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "S, M",
+    "material": {
+      "en": "a drop of water or a piece of ice",
+      "fr": "une goutte d’eau ou un morceau de glace"
+    },
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "druid",
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "You create a shard of ice and fling it at one creature within range. Make a ranged spell attack against the target. On a hit, the target takes 1d10 Piercing damage. Hit or miss, the shard then explodes. The target and each creature within 5 feet of it must succeed on a Dexterity saving throw or take 2d6 Cold damage. Using a Higher-Level Spell Slot. The Cold damage increases by 1d6 for each spell slot level above 1.",
+      "fr": "Vous créez un fragment de glace que vous lancez sur une créature à portée. Effectuez une attaque de sort à distance contre la cible. Si l’attaque touche, la cible subit 1d10 dégâts perforants. Que l’attaque touche ou rate, le fragment explose alors. La cible et toutes les créatures situées dans un rayon de 1,50 m d’elle doivent réussir un jet de sauvegarde de Dextérité, sous peine de subir 2d6 dégâts de froid Emplacement de niveau supérieur. Les dégâts de froid augmentent de 1d6 par niveau d’emplacement au-delà du 1er."
+    },
+    "effect": {
+      "type": "attack",
+      "melee": false,
+      "damage": "1d10",
+      "damageType": "piercing"
+    }
+  },
+  {
+    "id": "identify",
+    "name": {
+      "en": "Identify",
+      "fr": "Identification"
+    },
+    "level": 1,
+    "school": "divination",
+    "castingTime": "minute",
+    "ritual": true,
+    "rangeFeet": 0,
+    "components": "V, S, M",
+    "material": {
+      "en": "a pearl worth 100+ GP",
+      "fr": "une perle d’une valeur minimale de 100 po"
+    },
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "bard",
+      "wizard"
+    ],
+    "description": {
+      "en": "You touch an object throughout the spell’s casting. If the object is a magic item or some other magical object, you learn its properties and how to use them, whether it requires Attunement, and how many charges it has, if any. You learn whether any ongoing spells are affecting the item and what they are. If the item was created by a spell, you learn that spell’s name. If you instead touch a creature throughout the casting, you learn which ongoing spells, if any, are currently affecting it.",
+      "fr": "Vous touchez physiquement un objet tout au long de l’incantation. S’il s’agit d’un objet magique ou imprégné de magie, vous en apprenez les propriétés et savez les utiliser ; vous savez également si l’Harmonisation est requise et de combien de charges l’objet dispose, le cas échéant. Vous apprenez aussi quels sorts éventuels affectent l’objet. Si l’objet a été créé par un sort, vous apprenez lequel. Si au lieu d’un objet, vous touchez une créature pendant toute l’incantation, vous apprenez quels sorts éventuels l’affectent."
+    }
+  },
+  {
+    "id": "illusory-script",
+    "name": {
+      "en": "Illusory Script",
+      "fr": "Texte illusoire"
+    },
+    "level": 1,
+    "school": "illusion",
+    "castingTime": "minute",
+    "ritual": true,
+    "rangeFeet": 0,
+    "components": "S, M",
+    "material": {
+      "en": "ink worth 10+ GP, which the spell consumes",
+      "fr": "de l’encre d’une valeur minimale de 10 po, que le sort détruit"
+    },
+    "duration": {
+      "en": "10 days",
+      "fr": "10 jours"
+    },
+    "lists": [
+      "bard",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "You write on parchment, paper, or another suitable material and imbue it with an illusion that lasts for the duration. To you and any creatures you designate when you cast the spell, the writing appears normal, seems to be written in your hand, and conveys whatever meaning you intended when you wrote the text. To all others, the writing appears as if it were written in an unknown or magical script that is unintelligible. Alternatively, the illusion can alter the meaning, handwriting, and language of the text, though the language must be one you know. If the spell is dispelled, the original script and the illusion both disappear. A creature that has Truesight can read the hidden message.",
+      "fr": "Vous écrivez sur du parchemin, du papier ou autre surface adaptée et y insufflez une illusion qui persiste pour toute la durée. À vos yeux, ainsi qu’à ceux de toute créature que vous désignez à l’incantation du sort, le texte paraît normalement écrit, de votre main, et porte le message voulu de votre part. Pour toute autre créature, le texte paraît rédigé selon un alphabet inconnu ou magique, parfaitement incompréhensible. Une autre option consiste à donner un sens différent au message, qui semble écrit par quelqu’un d’autre et dans une autre langue que vous maîtrisez. Si le sort est dissipé, le texte original et l’illusion disparaissent. Une créature dotée de la Vision lucide peut lire le message caché."
+    }
+  },
+  {
+    "id": "inflict-wounds",
+    "name": {
+      "en": "Inflict Wounds",
+      "fr": "Blessure"
+    },
+    "level": 1,
+    "school": "necromancy",
+    "castingTime": "action",
+    "rangeFeet": 0,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "cleric"
+    ],
+    "description": {
+      "en": "A creature you touch makes a Constitution saving throw, taking 2d10 Necrotic damage on a failed save or half as much damage on a successful one. Using a Higher-Level Spell Slot. The damage increases by 1d10 for each spell slot level above 1.",
+      "fr": "La créature que vous touchez physiquement effectue un jet de sauvegarde de Constitution et subit 2d10 dégâts nécrotiques en cas d’échec, la moitié en cas de réussite. Emplacement de niveau supérieur. Les dégâts augmentent de 1d10 par niveau d’emplacement au-delà du 1er."
+    },
+    "upcast": {
+      "dice": "1d10"
+    },
+    "effect": {
+      "type": "save",
+      "ability": "constitution",
+      "damage": "2d10",
+      "damageType": "necrotic",
+      "halfOnSuccess": true
+    }
+  },
+  {
+    "id": "silent-image",
+    "name": {
+      "en": "Silent Image",
+      "fr": "Image silencieuse"
+    },
+    "level": 1,
+    "school": "illusion",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V, S, M",
+    "material": {
+      "en": "a bit of fleece",
+      "fr": "un peu de laine brute"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 10 minutes",
+      "fr": "Concentration, jusqu’à 10 minutes"
+    },
+    "lists": [
+      "bard",
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "You create the image of an object, a creature, or some other visible phenomenon that is no larger than a 15-foot Cube. The image appears at a spot within range and lasts for the duration. The image is purely visual; it isn’t accompanied by sound, smell, or other sensory effects. As a Magic action, you can cause the image to move to any spot within range. As the image changes location, you can alter its appearance so that its movements appear natural for the image. For example, if you create an image of a creature and move it, you can alter the image so that it appears to be walking. Physical interaction with the image reveals it to be an illusion, since things can pass through it. A creature that takes a Study action to examine the image can determine that it is an illusion with a successful Intelligence (Investigation) check against your spell save DC. If a creature discerns the illusion for what it is, the creature can see through the image.",
+      "fr": "Vous créez l’image d’un objet, d’une créature ou autre phénomène visible dont la taille ne dépasse pas celle d’un Cube de 4,50 m. L’image apparaît en un endroit à portée et persiste pour toute la durée. Elle est purement visuelle, dépourvue de son, d’odeur et de tout autre effet sensoriel. Au prix de l’action Magie, vous pouvez déplacer l’image en un point à portée. Lors de ce déplacement, vous pouvez modifier l’aspect de l’image afin que ses mouvements paraissent naturels. Exemple : si vous créez l’image d’une créature que vous faites se déplacer, vous pouvez faire en sorte qu’elle donne l’impression de marcher. Toute interaction physique avec l’image percera l’illusion, car elle n’est pas tangible. Une créature qui entreprend l’action Étude pour examiner l’image peut comprendre qu’il s’agit d’une illusion en réussissant un test d’Intelligence (Investigation) assorti de votre DD de sauvegarde des sorts. Une créature qui perce l’illusion voit à travers l’image."
+    }
   }
 ]

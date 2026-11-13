@@ -87,7 +87,7 @@ public sealed partial class Fight
             throw new LocalizedException("Impossible de lancer un sort sous une Forme sauvage.", "Cannot cast spells in a Wild Shape form.");
         var spell = Spellcasting.Find(_catalog, spellId)
             ?? throw new LocalizedException($"Sort inconnu : « {spellId} ».", $"Unknown spell: \"{spellId}\".");
-        if (spell.CastingTime is SpellCastingTime.Reaction or SpellCastingTime.Minute or SpellCastingTime.TenMinutes)
+        if (spell.CastingTime is SpellCastingTime.Reaction or SpellCastingTime.Minute or SpellCastingTime.TenMinutes or SpellCastingTime.Hour)
             throw new LocalizedException(LocalizedText.Create(l => l.Pick(
                 $"{spell.Name[l]} ne se lance pas ainsi en combat{(spell.CastingTime == SpellCastingTime.Reaction && spell.Effect is not null ? " (Réaction automatique)" : "")}.",
                 $"{spell.Name[l]} is not cast this way in a fight{(spell.CastingTime == SpellCastingTime.Reaction && spell.Effect is not null ? " (automatic Reaction)" : "")}.")));
@@ -402,7 +402,7 @@ public sealed partial class Fight
             case SpellMissilesEffect missiles:
             {
                 int count = missiles.Count + (spell.Upcast?.Count ?? 0) * plan.ExtraLevels;
-                return Math.Min(target.HitPoints, count * AttackOption.Average(DiceExpression.Parse(missiles.Damage)) * DefenseFactor(target, missiles.DamageType));
+                return Math.Min(target.HitPoints, count * AttackOption.Average(DiceExpression.Parse(plan.Dice(missiles.Damage))) * DefenseFactor(target, missiles.DamageType));
             }
             case SpellRaysEffect rays:
             {
@@ -506,7 +506,8 @@ public sealed partial class Fight
     {
         var known = plan.Spell;
         EndSanctuary(pc);
-        var dice = DiceExpression.Parse(missiles.Damage);
+        // Heat Metal: the dice of a higher slot go to the one dart.
+        var dice = DiceExpression.Parse(plan.Dice(missiles.Damage));
         int count = missiles.Count + (known.Spell.Upcast?.Count ?? 0) * plan.ExtraLevels;
         var rolls = Enumerable.Range(0, count).Select(_ => new DiceRoller(_random).Roll(dice)).ToList();
         int total = rolls.Sum(r => r.Total);

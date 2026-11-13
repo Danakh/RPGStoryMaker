@@ -703,5 +703,89 @@
       "en": "A flickering flame appears in your hand and remains there for the duration. While there, the flame emits no heat and ignites nothing, and it sheds Bright Light in a 20-foot radius and Dim Light for an additional 20 feet. The spell ends if you cast it again. Until the spell ends, you can take a Magic action to hurl fire at a creature or an object within 60 feet of you. Make a ranged spell attack. On a hit, the target takes 1d8 Fire damage. Cantrip Upgrade. The damage increases by 1d8 when you reach levels 5 (2d8), 11 (3d8), and 17 (4d8).",
       "fr": "Une flamme vacillante prend vie dans votre main et y persiste pour toute la durée. Tant qu’elles sont dans votre main, les flammes ne produisent pas de chaleur et n’embrasent rien, mais projettent une Lumière vive sur un rayon de 6 m et une Lumière faible sur 6 m de plus. Le sort prend fin si vous le relancez. Jusqu’à la fin du sort, vous pouvez entreprendre l’action Magie pour projeter des flammes sur une créature ou un objet dans un rayon de 18 m. Effectuez une attaque de sort à distance. Si l’attaque touche, la cible subit 1d8 dégâts de feu. Amélioration de sort mineur. Les dégâts augmentent de 1d8 lorsque vous atteignez les niveaux 5 (2d8), 11 (3d8) et 17 (4d8)."
     }
+  },
+  {
+    "id": "elementalism",
+    "name": {
+      "en": "Elementalism",
+      "fr": "Élémentalisme"
+    },
+    "level": 0,
+    "school": "transmutation",
+    "castingTime": "action",
+    "rangeFeet": 30,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "druid",
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "You exert control over the elements, creating one of the following effects within range. Beckon Air. You create a breeze strong enough to ripple cloth, stir dust, rustle leaves, and close open doors and shutters, all in a 5-foot Cube. Doors and shutters being held open by someone or something aren’t affected. Beckon Earth. You create a thin shroud of dust or sand that covers surfaces in a 5-foot-square area, or you cause a single word to appear in your handwriting in a patch of dirt or sand. Beckon Fire. You create a thin cloud of harmless embers and colored, scented smoke in a 5-foot Cube. You choose the color and scent, and the embers can light candles, torches, or lamps in that area. The smoke’s scent lingers for 1 minute. Beckon Water. You create a spray of cool mist that lightly dampens creatures and objects in a 5-foot Cube. Alternatively, you create 1 cup of clean water either in an open container or on a surface, and the water evaporates in 1 minute. Sculpt Element. You cause dirt, sand, fire, smoke, mist, or water that can fit in a 1-foot Cube to assume a crude shape (such as that of a creature) for 1 hour.",
+      "fr": "Vous exercez votre contrôle sur les éléments, ce qui produit l’un des effets suivants à portée. Appel d’air. Vous produisez une brise suffisante pour faire ondoyer les vêtements, soulever la poussière, bruisser les feuilles et fermer les portes et volets ouverts compris dans un Cube de 1,50 m. Les portes et volets maintenus ouverts par quelqu’un ou quelque chose ne sont pas affectés. Appel d’eau. Vous produisez des embruns frais qui humectent les créatures et objets dans un Cube de 1,50 m. Ou bien, vous créez 20 cl d’eau claire dans un récipient ouvert ou sur une surface ; cette eau s’évapore au bout de 1 minute. Appel de feu. Vous produisez un nuage de fumée parfumée, colorée et ardente, mais inoffensive, dans un Cube de 1,50 m. Vous en choisissez la teinte et l’odeur ; les flammèches embrasent les bougies, torches et lampes de la zone. L’odeur de la fumée persiste pendant 1 minute. Appel de terre. Vous produisez un linceul de poussière ou de sable qui tapisse les surfaces d’une zone de 1,50 m de côté ou vous faites apparaître sur la terre ou le sable un mot unique qui reprend votre écriture. Façonnage élémentaire. De la terre, du sable, des flammes, de la fumée, de la brume ou de l’eau qui tiennent dans un Cube de 30 cm adoptent grossièrement une forme (celle d’une créature, par exemple) pendant 1 heure."
+    }
+  },
+  {
+    "id": "message",
+    "name": {
+      "en": "Message",
+      "fr": "Message"
+    },
+    "level": 0,
+    "school": "transmutation",
+    "castingTime": "action",
+    "rangeFeet": 120,
+    "components": "S, M",
+    "material": {
+      "en": "a copper wire",
+      "fr": "du fil de cuivre"
+    },
+    "duration": {
+      "en": "1 round",
+      "fr": "1 round"
+    },
+    "lists": [
+      "bard",
+      "druid",
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "You point toward a creature within range and whisper a message. The target (and only the target) hears the message and can reply in a whisper that only you can hear. You can cast this spell through solid objects if you are familiar with the target and know it is beyond the barrier. Magical silence; 1 foot of stone, metal, or wood; or a thin sheet of lead blocks the spell.",
+      "fr": "Vous pointez le doigt vers une créature à portée et murmurez un message. La cible (et seulement elle) entend votre message et peut y répondre par un murmure audible de votre seule personne. Vous pouvez lancer ce sort à travers des objets solides si vous connaissez la cible et savez qu’elle se trouve derrière ces obstacles. Le silence magique, 30 cm de pierre, de métal ou de bois, ou une simple feuille de plomb suffisent à bloquer le sort."
+    }
+  },
+  {
+    "id": "true-strike",
+    "name": {
+      "en": "True Strike",
+      "fr": "Coup au but"
+    },
+    "level": 0,
+    "school": "divination",
+    "castingTime": "action",
+    "components": "S, M",
+    "material": {
+      "en": "a weapon with which you have proficiency and that is worth 1+ CP",
+      "fr": "une arme dont vous avez la maîtrise, d’une valeur minimale de 1 pc"
+    },
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "bard",
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "Guided by a flash of magical insight, you make one attack with the weapon used in the spell’s casting. The attack uses your spellcasting ability for the attack and damage rolls instead of using Strength or Dexterity. If the attack deals damage, it can be Radiant damage or the weapon’s normal damage type (your choice). Cantrip Upgrade. Whether you deal Radiant damage or the weapon’s normal damage type, the attack deals extra Radiant damage when you reach levels 5 (1d6), 11 (2d6), and 17 (3d6).",
+      "fr": "Une fulgurance magique vous guide pour effectuer une attaque avec l’arme utilisée pour l’incantation. Les jets d’attaque et de dégâts correspondants se basent sur votre caractéristique d’incantation, au lieu de la Force ou la Dextérité. Si l’attaque inflige des dégâts, il peut s’agir de dégâts radiants ou des dégâts normaux de l’arme (à votre convenance). Amélioration de sort mineur. Que vous infligiez des dégâts radiants ou les dégâts normaux de l’arme, l’attaque inflige des dégâts radiants supplémentaires lorsque vous atteignez les niveaux 5 (1d6), 11 (2d6) et 17 (3d6)."
+    }
   }
 ]

@@ -1140,5 +1140,611 @@
       "type": "special",
       "id": "blur"
     }
+  },
+  {
+    "id": "acid-arrow",
+    "name": {
+      "en": "Acid Arrow",
+      "fr": "Flèche acide"
+    },
+    "level": 2,
+    "school": "evocation",
+    "castingTime": "action",
+    "rangeFeet": 90,
+    "components": "V, S, M",
+    "material": {
+      "en": "powdered rhubarb leaf",
+      "fr": "une feuille de rhubarbe en poudre"
+    },
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "wizard"
+    ],
+    "description": {
+      "en": "A shimmering green arrow streaks toward a target within range and bursts in a spray of acid. Make a ranged spell attack against the target. On a hit, the target takes 4d4 Acid damage and 2d4 Acid damage at the end of its next turn. On a miss, the arrow splashes the target with acid for half as much of the initial damage only. Using a Higher-Level Spell Slot. The damage (both initial and later) increases by 1d4 for each spell slot level above 2.",
+      "fr": "Une flèche d’un vert chatoyant fuse vers une cible à portée avant de produire une gerbe d’acide. Effectuez une attaque de sort à distance contre la cible. Si l’attaque touche, la cible subit aussitôt 4d4 dégâts d’acide, puis 2d4 dégâts d’acide à la fin de son tour suivant. Si l’attaque rate, la flèche asperge la cible d’acide en lui infligeant uniquement la moitié des dégâts initiaux. Emplacement de niveau supérieur. Les dégâts (initiaux et consécutifs) augmentent de 1d4 par niveau d’emplacement au-delà du 2e."
+    },
+    "upcast": {
+      "dice": "1d4"
+    },
+    "effect": {
+      "type": "attack",
+      "melee": false,
+      "damage": "4d4",
+      "damageType": "acid"
+    }
+  },
+  {
+    "id": "arcane-lock",
+    "name": {
+      "en": "Arcane Lock",
+      "fr": "Verrou magique"
+    },
+    "level": 2,
+    "school": "abjuration",
+    "castingTime": "action",
+    "rangeFeet": 0,
+    "components": "V, S, M",
+    "material": {
+      "en": "gold dust worth 25+ GP, which the spell consumes",
+      "fr": "poudre d’or d’une valeur minimale de 25 po, que le sort détruit"
+    },
+    "duration": {
+      "en": "Until dispelled",
+      "fr": "Jusqu’à dissipation"
+    },
+    "lists": [
+      "wizard"
+    ],
+    "description": {
+      "en": "You touch a closed door, window, gate, container, or hatch and magically lock it for the duration. This lock can’t be unlocked by any nonmagical means. You and any creatures you designate when you cast the spell can open and close the object despite the lock. You can also set a password that, when spoken within 5 feet of the object, unlocks it for 1 minute.",
+      "fr": "Vous touchez un accès fermé : porte, fenêtre, portail, récipient ou écoutille. L’accès est alors verrouillé magiquement pour toute la durée. Ce verrou résiste à toutes les tentatives d’ouverture non magiques. Vous et toutes les créatures que vous désignez à l’incantation du sort pouvez ouvrir et fermer normalement l’objet malgré le verrou. Vous pouvez également décider d’un mot de passe qui déverrouille l’objet pendant 1 minute s’il est prononcé dans un rayon de 1,50 m de celui-ci."
+    }
+  },
+  {
+    "id": "arcanists-magic-aura",
+    "name": {
+      "en": "Arcanist’s Magic Aura",
+      "fr": "Aura magique de l’arcaniste"
+    },
+    "level": 2,
+    "school": "illusion",
+    "castingTime": "action",
+    "rangeFeet": 0,
+    "components": "V, S, M",
+    "material": {
+      "en": "a small square of silk",
+      "fr": "un petit carré de soie"
+    },
+    "duration": {
+      "en": "24 hours",
+      "fr": "24 heures"
+    },
+    "lists": [
+      "wizard"
+    ],
+    "description": {
+      "en": "With a touch, you place an illusion on a willing creature or an object that isn’t being worn or carried. A creature gains the Mask effect below, and an object gains the False Aura effect below. The effect lasts for the duration. If you cast the spell on the same target every day for 30 days, the illusion lasts until dispelled. Mask (Creature). Choose a creature type other than the target’s actual type. Spells and other magical effects treat the target as if it were a creature of the chosen type. False Aura (Object). You change the way the target appears to spells and magical effects that detect magical auras, such as Detect Magic. You can make a nonmagical object appear magical, make a magic item appear nonmagical, or change the object’s aura so that it appears to belong to a school of magic you choose.",
+      "fr": "D’un contact, vous placez une illusion sur une créature consentante ou un objet qui n’est porté par personne. Une créature reçoit l’effet Masque, tandis qu’un objet reçoit l’effet Aura factice (voir plus loin). Les effets persistent pour toute la durée. Si vous lancez ce sort sur une même créature ou un même objet pendant 30 jours consécutifs, l’illusion persiste jusqu’à dissipation. Masque (créature). Choisissez un type de créature autre que celui de la cible. Les sorts et effets magiques considèrent désormais la cible comme du type retenu. Aura factice (objet). Vous altérez la manière dont la cible se dévoile au gré de sorts et effets magiques qui perçoivent les auras magiques, tels que détection de la magie. Vous pouvez ainsi faire qu’un objet ordinaire paraisse magique, qu’un objet magique paraisse ordinaire, ou modifier l’aura magique d’un objet pour qu’elle soit associée à l’école de magie de votre choix."
+    }
+  },
+  {
+    "id": "augury",
+    "name": {
+      "en": "Augury",
+      "fr": "Augure"
+    },
+    "level": 2,
+    "school": "divination",
+    "castingTime": "minute",
+    "ritual": true,
+    "components": "V, S, M",
+    "material": {
+      "en": "specially marked sticks, bones, cards, or other divinatory tokens worth 25+ GP",
+      "fr": "cartes, os ou bâtonnets gravés spécialement, ou objets divinatoires comparables, d’une valeur minimale de 25 po"
+    },
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "cleric",
+      "druid",
+      "wizard"
+    ],
+    "description": {
+      "en": "You receive an omen from an otherworldly entity about the results of a course of action that you plan to take within the next 30 minutes. The GM chooses the omen from the Omens table. Omens Omen For Results That Will Be … Weal Good Woe Bad Weal and woe Good and bad Indifference Neither good nor bad The spell doesn’t account for circumstances, such as other spells, that might change the results. If you cast the spell more than once before finishing a Long Rest, there is a cumulative 25 percent chance for each casting after the first that you get no answer.",
+      "fr": "Vous recevez un présage d’une entité surnaturelle vous renseignant sur l’issue d’une opération que vous comptez mener dans les 30 minutes. Le MJ choisit une option de la table Présages : Présages Présage Pour une issue qui s’annonce… Fortune favorable Misère défavorable Fortune et misère favorable et défavorable Indifférence ni favorable ni défavorable Le sort ne tient pas compte des conjonctures qui pourraient peser dans la balance, comme l’incantation de nouveaux sorts. Si vous lancez le sort plus d’une fois avant de terminer votre prochain Repos long, vous courez dès la deuxième incantation 25 % de risques cumulatifs qu’il ne vous livre aucune réponse."
+    }
+  },
+  {
+    "id": "blindness-deafness",
+    "name": {
+      "en": "Blindness/Deafness",
+      "fr": "Cécité/surdité"
+    },
+    "level": 2,
+    "school": "transmutation",
+    "castingTime": "action",
+    "rangeFeet": 120,
+    "components": "V",
+    "duration": {
+      "en": "1 minute",
+      "fr": "1 minute"
+    },
+    "lists": [
+      "bard",
+      "cleric",
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "One creature that you can see within range must succeed on a Constitution saving throw, or it has the Blinded or Deafened condition (your choice) for the duration. At the end of each of its turns, the target repeats the save, ending the spell on itself on a success. Using a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 2.",
+      "fr": "Une créature que vous voyez à portée doit réussir un jet de sauvegarde de Constitution, sous peine de subir l’état Assourdi ou Aveuglé (vous choisissez) pour toute la durée. La cible réitère le JS à la fin de chacun de ses tours et met un terme au sort sur elle-même en cas de réussite. Emplacement de niveau supérieur. Vous pouvez cibler une créature supplémentaire par niveau d’emplacement au-delà du 2e."
+    },
+    "upcast": {
+      "targets": 1
+    },
+    "effect": {
+      "type": "save",
+      "ability": "constitution",
+      "condition": "blinded",
+      "repeatSave": true
+    }
+  },
+  {
+    "id": "calm-emotions",
+    "name": {
+      "en": "Calm Emotions",
+      "fr": "Apaisement des émotions"
+    },
+    "level": 2,
+    "school": "enchantment",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V, S",
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "bard",
+      "cleric"
+    ],
+    "description": {
+      "en": "Each Humanoid in a 20-foot-radius Sphere centered on a point you choose within range must succeed on a Charisma saving throw or be affected by one of the following effects (choose for each creature): • The creature has Immunity to the Charmed and Frightened conditions until the spell ends. If the creature was already Charmed or Frightened, those conditions are suppressed for the duration. • The creature becomes Indifferent about creatures of your choice that it’s Hostile toward. This indifference ends if the target takes damage or witnesses its allies taking damage. When the spell ends, the creature’s attitude returns to normal.",
+      "fr": "Chaque Humanoïde pris dans une Sphère de 6 m de rayon centrée sur un point que vous choisissez à portée doit réussir un jet de sauvegarde de Charisme, sous peine d’être affecté par l’un des effets suivants (choisissez pour chaque créature) : • La créature est immunisée contre les états Charmé et Effrayé jusqu’à la fin du sort. Si la créature était déjà Charmée ou Effrayée, ces états sont réprimés pour toute la durée. • Vous pouvez choisir des créatures envers lesquelles la cible est Hostile ; celle-ci devient indifférente à leur égard. Cette indifférence prend fin si la cible subit des dégâts ou est témoin de dégâts subis par ses alliés. Quand le sort prend fin, l’attitude de la créature revient à la normale."
+    }
+  },
+  {
+    "id": "continual-flame",
+    "name": {
+      "en": "Continual Flame",
+      "fr": "Flamme éternelle"
+    },
+    "level": 2,
+    "school": "evocation",
+    "castingTime": "action",
+    "rangeFeet": 0,
+    "components": "V, S, M",
+    "material": {
+      "en": "ruby dust worth 50+ GP, which the spell consumes",
+      "fr": "poudre de rubis d’une valeur minimale de 50 po, que le sort détruit"
+    },
+    "duration": {
+      "en": "Until dispelled",
+      "fr": "Jusqu’à dissipation"
+    },
+    "lists": [
+      "cleric",
+      "druid",
+      "wizard"
+    ],
+    "description": {
+      "en": "A flame springs from an object that you touch. The effect casts Bright Light in a 20-foot radius and Dim Light for an additional 20 feet. It looks like a regular flame, but it creates no heat and consumes no fuel. The flame can be covered or hidden but not smothered or quenched.",
+      "fr": "Une flamme jaillit d’un objet que vous touchez physiquement. L’effet produit une Lumière vive sur un rayon de 6 m et une Lumière faible sur 6 m de plus. La flamme paraît ordinaire, mais elle ne produit aucune chaleur et s’alimente d’elle-même. On peut recouvrir ou cacher la flamme, mais ni l’étouffer ni l’éteindre."
+    }
+  },
+  {
+    "id": "detect-thoughts",
+    "name": {
+      "en": "Detect Thoughts",
+      "fr": "Détection des pensées"
+    },
+    "level": 2,
+    "school": "divination",
+    "castingTime": "action",
+    "components": "V, S, M",
+    "material": {
+      "en": "1 Copper Piece",
+      "fr": "1 pièce de cuivre"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "bard",
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "You activate one of the effects below. Until the spell ends, you can activate either effect as a Magic action on your later turns. Sense Thoughts. You sense the presence of thoughts within 30 feet of yourself that belong to creatures that know languages or are telepathic. You don’t read the thoughts, but you know that a thinking creature is present. The spell is blocked by 1 foot of stone, dirt, or wood; 1 inch of metal; or a thin sheet of lead. Read Thoughts. Target one creature you can see within 30 feet of yourself or one creature within 30 feet of yourself that you detected with the Sense Thoughts option. You learn what is most on the target’s mind right now. If the target doesn’t know any languages and isn’t telepathic, you learn nothing. As a Magic action on your next turn, you can try to probe deeper into the target’s mind. If you probe deeper, the target makes a Wisdom saving throw. On a failed save, you discern the target’s reasoning, emotions, and something that looms large in its mind (such as a worry, love, or hate). On a successful save, the spell ends. Either way, the target knows that you are probing into its mind, and until you shift your attention away from the target’s mind, the target can take an action on its turn to make an Intelligence (Arcana) check against your spell save DC, ending the spell on a success.",
+      "fr": "Vous activez l’un des effets ci-après. À vos tours suivants jusqu’à la fin du sort, vous pouvez activer l’un des deux effets au prix de l’action Magie. Perception des pensées. Vous percevez la présence de pensées dans un rayon de 9 m, si elles émanent de créatures maîtrisant une langue ou télépathes. Vous ne lisez pas les pensées, mais savez qu’une créature pensante est présente, le cas échéant. Le sort est bloqué par 30 cm de pierre, de terre ou de bois, par 2,5 cm de métal (une simple feuille dans le cas du plomb). Lecture des pensées. Dans un rayon de 9 m, ciblez une créature que vous voyez ou une créature que vous avez détectée avec l’option Perception des pensées. Vous savez ce qui occupe son esprit à l’instant présent. Si la cible ne connaît aucune langue et n’est pas télépathe, vous n’apprenez rien. Au prix de l’action Magie à votre tour suivant, vous pouvez tenter de sonder davantage l’esprit de la cible. Dans ce cas, la cible effectue un jet de sauvegarde de Sagesse. En cas d’échec, vous saisissez comment elle raisonne, vous percevez son état émotionnel et ce qui l’anime ou la tracasse (une angoisse, une passion ou une haine, par exemple). En cas de réussite, le sort prend fin. Dans les deux cas, la cible sait que vous sondez son esprit. De plus, à moins que vous reportiez votre attention sur les pensées d’une autre créature, la cible peut consacrer l’action de son tour à effectuer un test d’Intelligence (Arcanes) contre votre DD de sauvegarde des sorts ; en cas de réussite, le sort prend fin."
+    }
+  },
+  {
+    "id": "enlarge-reduce",
+    "name": {
+      "en": "Enlarge/Reduce",
+      "fr": "Agrandissement/rapetissement"
+    },
+    "level": 2,
+    "school": "transmutation",
+    "castingTime": "action",
+    "rangeFeet": 30,
+    "components": "V, S, M",
+    "material": {
+      "en": "a pinch of powdered iron",
+      "fr": "une pincée de poudre de fer"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "bard",
+      "druid",
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "For the duration, the spell enlarges or reduces a creature or an object you can see within range (see the chosen effect below). A targeted object must be neither worn nor carried. If the target is an unwilling creature, it can make a Constitution saving throw. On a successful save, the spell has no effect. Everything that a targeted creature is wearing and carrying changes size with it. Any item it drops returns to normal size at once. A thrown weapon or piece of ammunition returns to normal size immediately after it hits or misses a target. Enlarge. The target’s size increases by one category—from Medium to Large, for example. The target also has Advantage on Strength checks and Strength saving throws. The target’s attacks with its enlarged weapons or Unarmed Strikes deal an extra 1d4 damage on a hit. Reduce. The target’s size decreases by one category—from Medium to Small, for example. The target also has Disadvantage on Strength checks and Strength saving throws. The target’s attacks with its reduced weapons or Unarmed Strikes deal 1d4 less damage on a hit (this can’t reduce the damage below 1).",
+      "fr": "Pour toute la durée, le sort agrandit ou rapetisse une créature ou un objet que vous voyez à portée (voir l’effet retenu ci-après). Dans le cas d’un objet, il ne doit être porté par personne. Si la cible est une créature non consentante, elle effectue un jet de sauvegarde de Constitution. En cas de réussite, le sort est sans effet. Tout ce que porte une créature ciblée change également de taille. Tout objet qu’elle lâche retrouve aussitôt sa taille normale. Les armes lancées et les projectiles retrouvent aussi leur taille dès qu’ils ont touché ou raté leur cible. Agrandissement. La taille de la cible augmente d’une catégorie ; de taille M à G, par exemple. La cible a l’Avantage aux tests de Force et aux jets de sauvegarde de Force. Les attaques que la cible effectue avec une arme agrandie ou à mains nues infligent 1d4 dégâts supplémentaires quand elles touchent. Rapetissement. La taille de la cible diminue d’une catégorie ; de taille M à P, par exemple. La cible subit le Désavantage aux tests de Force et aux jets de sauvegarde de Force. Les attaques que la cible effectue avec une arme rapetissée ou à mains nues infligent 1d4 dégâts de moins quand elles touchent (minimum de 1 dégât)."
+    }
+  },
+  {
+    "id": "enthrall",
+    "name": {
+      "en": "Enthrall",
+      "fr": "Discours captivant"
+    },
+    "level": 2,
+    "school": "enchantment",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V, S",
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "bard",
+      "warlock"
+    ],
+    "description": {
+      "en": "You weave a distracting string of words, causing creatures of your choice that you can see within range to make a Wisdom saving throw. Any creature you or your companions are fighting automatically succeeds on this save. On a failed save, a target has a −10 penalty to Wisdom (Perception) checks and Passive Perception until the spell ends.",
+      "fr": "Vous composez une formulation verbale fascinante qui contraint les créatures de votre choix, parmi celles que vous voyez à portée, à effectuer un jet de sauvegarde de Sagesse. Toute créature que vous ou vos compagnons êtes en train d’affronter réussit automatiquement ce JS. En cas d’échec, la cible subit un malus de –10 aux tests de Sagesse (Perception) et en Perception passive jusqu’à la fin du sort."
+    }
+  },
+  {
+    "id": "flame-blade",
+    "name": {
+      "en": "Flame Blade",
+      "fr": "Lame de feu"
+    },
+    "level": 2,
+    "school": "evocation",
+    "castingTime": "bonusAction",
+    "components": "V, S, M",
+    "material": {
+      "en": "a sumac leaf",
+      "fr": "une feuille d’amarante"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 10 minutes",
+      "fr": "Concentration, jusqu’à 10 minutes"
+    },
+    "lists": [
+      "druid",
+      "sorcerer"
+    ],
+    "description": {
+      "en": "You evoke a fiery blade in your free hand. The blade is similar in size and shape to a scimitar, and it lasts for the duration. If you let go of the blade, it disappears, but you can evoke it again as a Bonus Action. As a Magic action, you can make a melee spell attack with the fiery blade. On a hit, the target takes Fire damage equal to 3d6 plus your spellcasting ability modifier. The flaming blade sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet. Using a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot level above 2.",
+      "fr": "Vous faites apparaître une lame ardente dans votre main libre. La lame est comparable en taille et forme à un cimeterre. Elle persiste pour toute la durée. Si vous la lâchez, la lame disparaît, mais vous pouvez la faire réapparaître par une action Bonus. Au prix de l’action Magie, vous pouvez effectuer une attaque de sort avec la lame enflammée. Si l’attaque touche, la cible subit des dégâts de feu : 3d6 plus votre modificateur de caractéristique d’incantation. La lame ardente projette une Lumière vive sur un rayon de 3 m, et une Lumière faible sur 3 m de plus. Emplacement de niveau supérieur. Les dégâts augmentent de 1d6 par niveau d’emplacement au-delà du 2e."
+    }
+  },
+  {
+    "id": "flaming-sphere",
+    "name": {
+      "en": "Flaming Sphere",
+      "fr": "Sphère de feu"
+    },
+    "level": 2,
+    "school": "conjuration",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V, S, M",
+    "material": {
+      "en": "a ball of wax",
+      "fr": "une boule de cire"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "druid",
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "You create a 5-foot-diameter sphere of fire in an unoccupied space on the ground within range. It lasts for the duration. Any creature that ends its turn within 5 feet of the sphere makes a Dexterity saving throw, taking 2d6 Fire damage on a failed save or half as much damage on a successful one. As a Bonus Action, you can move the sphere up to 30 feet, rolling it along the ground. If you move the sphere into a creature’s space, that creature makes the save against the sphere, and the sphere stops moving for the turn. When you move the sphere, you can direct it over barriers up to 5 feet tall and jump it across pits up to 10 feet wide. Flammable objects that aren’t being worn or carried start burning if touched by the sphere, and it sheds Bright Light in a 20-foot radius and Dim Light for an additional 20 feet. Using a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot level above 2.",
+      "fr": "Vous produisez une Sphère de flammes de 1,50 m de diamètre qui apparaît au sol en un espace inoccupé à portée. Elle persiste pour toute la durée. Toute créature qui termine son tour dans un rayon de 1,50 m de la Sphère effectue un jet de sauvegarde de Dextérité et subit 2d6 dégâts de feu en cas d’échec, la moitié en cas de réussite. Par une action Bonus, vous pouvez déplacer la Sphère d’un maximum de 9 m, en la faisant rouler au sol. Si vous déplacez la Sphère dans l’espace d’une créature, celle-ci effectue un jet de sauvegarde contre les dégâts de la Sphère, puis la Sphère cesse de se déplacer pour ce tour. Lorsque vous déplacez la Sphère, vous pouvez lui faire franchir des obstacles dont la hauteur ne dépasse pas 1,50 m et des fosses d’une largeur maximale de 3 m. La Sphère embrase les objets inflammables qui ne sont portés par personne, produit une Lumière vive sur un rayon de 6 m et une Lumière faible sur 6 m de plus. Emplacement de niveau supérieur. Les dégâts augmentent de 1d6 par niveau d’emplacement au-delà du 2e."
+    },
+    "upcast": {
+      "dice": "1d6"
+    },
+    "effect": {
+      "type": "save",
+      "ability": "dexterity",
+      "damage": "2d6",
+      "damageType": "fire",
+      "halfOnSuccess": true
+    }
+  },
+  {
+    "id": "heat-metal",
+    "name": {
+      "en": "Heat Metal",
+      "fr": "Métal brûlant"
+    },
+    "level": 2,
+    "school": "transmutation",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V, S, M",
+    "material": {
+      "en": "a piece of iron and a flame",
+      "fr": "un bout de fer et une flamme"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "bard",
+      "druid"
+    ],
+    "description": {
+      "en": "Choose a manufactured metal object, such as a metal weapon or a suit of Heavy or Medium metal armor, that you can see within range. You cause the object to glow red-hot. Any creature in physical contact with the object takes 2d8 Fire damage when you cast the spell. Until the spell ends, you can take a Bonus Action on each of your later turns to deal this damage again if the object is within range. If a creature is holding or wearing the object and takes the damage from it, the creature must succeed on a Constitution saving throw or drop the object if it can. If it doesn’t drop the object, it has Disadvantage on attack rolls and ability checks until the start of your next turn. Using a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot level above 2.",
+      "fr": "Choisissez un objet manufacturé en métal, tel qu’une arme, ou une armure métallique intermédiaire ou lourde, que vous voyez à portée. Vous faites chauffer l’objet au rouge incandescent. Toute créature en contact physique avec l’objet subit 2d8 dégâts de feu à l’incantation du sort. Jusqu’à la fin du sort, vous pouvez appliquer de nouveau ces dégâts par une action Bonus à chacun de vos tours suivants, à condition que l’objet soit à portée. Une créature qui tient un tel objet ou en est vêtue et qui subit les dégâts correspondants doit réussir un jet de sauvegarde de Constitution sous peine de lâcher l’objet (si elle en a la possibilité). Si elle ne peut pas le lâcher, elle a le Désavantage à ses jets d’attaque et tests de caractéristique jusqu’au début de votre tour suivant. Emplacement de niveau supérieur. Les dégâts augmentent de 1d8 par niveau d’emplacement au-delà du 2e."
+    },
+    "upcast": {
+      "dice": "1d8"
+    },
+    "effect": {
+      "type": "missiles",
+      "count": 1,
+      "damage": "2d8",
+      "damageType": "fire"
+    }
+  },
+  {
+    "id": "levitate",
+    "name": {
+      "en": "Levitate",
+      "fr": "Lévitation"
+    },
+    "level": 2,
+    "school": "transmutation",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V, S, M",
+    "material": {
+      "en": "a metal spring",
+      "fr": "un ressort métallique"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 10 minutes",
+      "fr": "Concentration, jusqu’à 10 minutes"
+    },
+    "lists": [
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "One creature or loose object of your choice that you can see within range rises vertically up to 20 feet and remains suspended there for the duration. The spell can levitate an object that weighs up to 500 pounds. An unwilling creature that succeeds on a Constitution saving throw is unaffected. The target can move only by pushing or pulling against a fixed object or surface within reach (such as a wall or a ceiling), which allows it to move as if it were climbing. You can change the target’s altitude by up to 20 feet in either direction on your turn. If you are the target, you can move up or down as part of your move. Otherwise, you can take a Magic action to move the target, which must remain within the spell’s range. When the spell ends, the target floats gently to the ground if it is still aloft.",
+      "fr": "Une créature ou un objet de votre choix que vous voyez à portée monte verticalement d’un maximum de 6 m et y reste, en suspension, pour toute la durée. Le sort peut faire léviter un objet dont le poids n’excède pas 250 kg. Une créature non consentante qui réussit un jet de sauvegarde de Constitution n’est pas affectée. La cible ne peut se déplacer qu’en prenant appui sur des objets et surfaces fixes à portée (murs, plafonds, etc.), comme si elle escaladait. À votre tour, vous pouvez modifier l’altitude de la cible d’un maximum de 6 m vers le haut ou vers le bas. Si vous êtes la cible, vous pouvez vous déplacer ainsi dans le cadre de votre déplacement. Sans cela, vous devez entreprendre l’action Magie pour déplacer la cible, qui doit rester à portée du sort. Lorsque le sort prend fin, la cible redescend en flottant vers le sol si elle est toujours dans les airs."
+    }
+  },
+  {
+    "id": "magic-mouth",
+    "name": {
+      "en": "Magic Mouth",
+      "fr": "Bouche magique"
+    },
+    "level": 2,
+    "school": "illusion",
+    "castingTime": "minute",
+    "ritual": true,
+    "rangeFeet": 30,
+    "components": "V, S, M",
+    "material": {
+      "en": "jade dust worth 10+ GP, which the spell consumes",
+      "fr": "poudre de jade d’une valeur minimale de 10 po, que le sort détruit"
+    },
+    "duration": {
+      "en": "Until dispelled",
+      "fr": "Jusqu’à dissipation"
+    },
+    "lists": [
+      "bard",
+      "wizard"
+    ],
+    "description": {
+      "en": "You implant a message within an object in range—a message that is uttered when a trigger condition is met. Choose an object that you can see and that isn’t being worn or carried by another creature. Then speak the message, which must be 25 words or fewer, though it can be delivered over as long as 10 minutes. Finally, determine the circumstance that will trigger the spell to deliver your message. When that trigger occurs, a magical mouth appears on the object and recites the message in your voice and at the same volume you spoke. If the object you chose has a mouth or something that looks like a mouth (for example, the mouth of a statue), the magical mouth appears there, so the words appear to come from the object’s mouth. When you cast this spell, you can have the spell end after it delivers its message, or it can remain and repeat its message whenever the trigger occurs. The trigger can be as general or as detailed as you like, though it must be based on visual or audible conditions that occur within 30 feet of the object. For example, you could instruct the mouth to speak when any creature moves within 30 feet of the object or when a silver bell rings within 30 feet of it.",
+      "fr": "Vous chargez un objet à portée d’un message qui sera prononcé lorsqu’une condition de déclenchement se présentera. Choisissez un objet que vous voyez et qui n’est pas porté par une autre créature. Prononcez alors un message d’un maximum de 25 mots (vous disposez toutefois de 10 minutes pour le peaufiner). Enfin, déterminez les circonstances qui déclencheront la transmission du message par le sort. Quand cette condition se présente, une bouche magique apparaît sur l’objet et récite le message avec votre voix, au même volume que vous. Si l’objet choisi est lui-même doté d’une ouverture qui peut passer pour une bouche (comme sur une statue d’humanoïde), la bouche magique s’y manifeste et les mots semblent en émaner. À l’incantation du sort, vous pouvez décider que le sort prenne fin après avoir livré son message ou qu’il reste en place et répète son annonce chaque fois que le déclencheur se présente. Les circonstances de déclenchement peuvent être générales ou détaillées, à votre convenance, mais doivent correspondre à des conditions visuelles ou auditives intervenant dans un rayon de 9 m de l’objet. Vous pourriez ainsi statuer que la bouche s’exprime quand une créature s’approche à 9 m ou moins de l’objet ou quand une cloche d’argent sonne dans ce même rayon."
+    }
+  },
+  {
+    "id": "moonbeam",
+    "name": {
+      "en": "Moonbeam",
+      "fr": "Rayon de lune"
+    },
+    "level": 2,
+    "school": "evocation",
+    "castingTime": "action",
+    "rangeFeet": 120,
+    "components": "V, S, M",
+    "material": {
+      "en": "a moonseed leaf",
+      "fr": "une feuille de cocculus"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "druid"
+    ],
+    "description": {
+      "en": "A silvery beam of pale light shines down in a 5-foot-radius, 40-foot-high Cylinder centered on a point within range. Until the spell ends, Dim Light fills the Cylinder, and you can take a Magic action on later turns to move the Cylinder up to 60 feet. When the Cylinder appears, each creature in it makes a Constitution saving throw. On a failed save, a creature takes 2d10 Radiant damage, and if the creature is shape-shifted (as a result of the Polymorph spell, for example), it reverts to its true form and can’t shape-shift until it leaves the Cylinder. On a successful save, a creature takes half as much damage only. A creature also makes this save when the spell’s area moves into its space and when it enters the spell’s area or ends its turn there. A creature makes this save only once per turn. Using a Higher-Level Spell Slot. The damage increases by 1d10 for each spell slot level above 2.",
+      "fr": "Un large rayon de lueur argentée ténue plonge sous forme d’un Cylindre de 1,50 m de rayon et 12 m de haut, centré sur un point à portée. Jusqu’à la fin du sort, le Cylindre est empli de Lumière faible et vous pouvez entreprendre l’action Magie à vos tours suivants pour déplacer le Cylindre d’un maximum de 18 m. Lorsque le Cylindre apparaît, chaque créature prise à l’intérieur effectue un jet de sauvegarde de Constitution. En cas d’échec, elle subit 2d10 dégâts radiants et, si elle est métamorphosée (par le sort métamorphose, par exemple), elle reprend sa forme véritable et ne peut plus en changer tant qu’elle reste dans le Cylindre. En cas de réussite, elle subit uniquement la moitié de ces dégâts. Toute créature qui voit la zone du sort se déplacer dans son espace, ou qui pénètre dans la zone ou y termine son tour, est également soumise à ce JS. Une même créature n’effectue en aucun cas ce JS plus d’une fois par tour. Emplacement de niveau supérieur. Les dégâts augmentent de 1d10 par niveau d’emplacement au-delà du 2e."
+    },
+    "upcast": {
+      "dice": "1d10"
+    },
+    "effect": {
+      "type": "save",
+      "ability": "constitution",
+      "area": "group",
+      "damage": "2d10",
+      "damageType": "radiant",
+      "halfOnSuccess": true
+    }
+  },
+  {
+    "id": "phantasmal-force",
+    "name": {
+      "en": "Phantasmal Force",
+      "fr": "Force fantasmagorique"
+    },
+    "level": 2,
+    "school": "illusion",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V, S, M",
+    "material": {
+      "en": "a bit of fleece",
+      "fr": "un peu de laine brute"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "bard",
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "You attempt to craft an illusion in the mind of a creature you can see within range. The target makes an Intelligence saving throw. On a failed save, you create a phantasmal object, creature, or other phenomenon that is no larger than a 10-foot Cube and that is perceivable only to the target for the duration. The phantasm includes sound, temperature, and other stimuli. The target can take a Study action to examine the phantasm with an Intelligence (Investigation) check against your spell save DC. If the check succeeds, the target realizes that the phantasm is an illusion, and the spell ends. While affected by the spell, the target treats the phantasm as if it were real and rationalizes any illogical outcomes from interacting with it. For example, if the target steps through a phantasmal bridge and survives the fall, it believes the bridge exists and something else caused it to fall. An affected target can even take damage from the illusion if the phantasm represents a dangerous creature or hazard. On each of your turns, such a phantasm can deal 2d8 Psychic damage to the target if it is in the phantasm’s area or within 5 feet of the phantasm. The target perceives the damage as a type appropriate to the illusion.",
+      "fr": "Vous tentez de concevoir une illusion dans l’esprit d’une créature que vous voyez à portée. La cible effectue un jet de sauvegarde d’Intelligence. Si elle le rate, vous créez un objet, une créature ou autre forme fantasmatique dont le volume n’excède pas un Cube de 3 m. Seule la cible le perçoit pour toute la durée. L’illusion fait intervenir l’ouïe, la perception de la température et d’autres sens de la créature. Au prix de l’action Étude, la cible peut examiner la manifestation en effectuant un test d’Intelligence (Investigation) contre le DD de sauvegarde du sort. En cas de réussite, elle perce l’illusion et le sort prend fin. Tant qu’elle est affectée par le sort, la cible considère ce qu’elle perçoit comme réel et tout ce qui est incohérent dans ses interactions avec l’illusion se justifie à son sens. Exemple : si une cible foule un pont fantasmatique enjambant un gouffre et survit à la chute, elle reste convaincue de l’existence du pont et attribue sa chute à autre chose. Une cible affectée peut même subir des dégâts de l’illusion si celle-ci représente une créature redoutable ou un danger autre. À chacun de vos tours, si la cible se trouve dans un rayon de 1,50 m de l’illusion ou dans sa zone, une telle force fantasmatique peut lui infliger 2d8 dégâts psychiques. Dans son esprit, les dégâts sont du type adapté à l’illusion."
+    }
+  },
+  {
+    "id": "ray-of-enfeeblement",
+    "name": {
+      "en": "Ray of Enfeeblement",
+      "fr": "Rayon affaiblissant"
+    },
+    "level": 2,
+    "school": "necromancy",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V, S",
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "A beam of enervating energy shoots from you toward a creature within range. The target must make a Constitution saving throw. On a successful save, the target has Disadvantage on the next attack roll it makes until the start of your next turn. On a failed save, the target has Disadvantage on Strength-based D20 Tests for the duration. During that time, it also subtracts 1d8 from all its damage rolls. The target repeats the save at the end of each of its turns, ending the spell on a success.",
+      "fr": "Un rayon débilitant jaillit de vous vers une créature à portée. La cible effectue un jet de sauvegarde de Constitution. En cas de réussite, la cible a le Désavantage à son prochain jet d’attaque intervenant avant le début de votre tour suivant. En cas d’échec, elle a le Désavantage à tous ses Tests d20 basés sur la Force, pour toute la durée. Tout du long, elle soustrait aussi 1d8 à tous ses jets de dégâts. La cible réitère le JS à la fin de chacun de ses tours et met un terme au sort en cas de réussite."
+    }
+  },
+  {
+    "id": "rope-trick",
+    "name": {
+      "en": "Rope Trick",
+      "fr": "Corde enchantée"
+    },
+    "level": 2,
+    "school": "transmutation",
+    "castingTime": "action",
+    "rangeFeet": 0,
+    "components": "V, S, M",
+    "material": {
+      "en": "a segment of rope",
+      "fr": "de la corde"
+    },
+    "duration": {
+      "en": "1 hour",
+      "fr": "1 heure"
+    },
+    "lists": [
+      "wizard"
+    ],
+    "description": {
+      "en": "You touch a rope. One end of it hovers upward until the rope hangs perpendicular to the ground or the rope reaches a ceiling. At the rope’s upper end, an Invisible 3-foot-by-5-foot portal opens to an extra­ dimensional space that lasts until the spell ends. That space can be reached by climbing the rope, which can be pulled into or dropped out of it. The space can hold up to eight Medium or smaller creatures. Attacks, spells, and other effects can’t pass into or out of the space, but creatures inside it can see through the portal. Anything inside the space drops out when the spell ends.",
+      "fr": "Vous touchez une corde. Une extrémité de la corde se dresse dans les airs jusqu’à ce que toute la corde soit perpendiculaire au sol ou qu’elle atteigne un plafond. À son extrémité supérieure, un portail Invisible de 1,50 m sur 90 cm donne sur un espace extradimensionnel qui persiste jusqu’à la fin du sort. On peut accéder à cet espace en grimpant au sommet de la corde qu’on peut haler dans l’espace ou laisser choir de l’ouverture. L’espace peut accueillir un maximum de huit créatures de taille M ou inférieure. Les attaques, sorts et autres effets ne peuvent franchir l’entrée de l’espace extradimensionnel, dans un sens comme dans l’autre, mais ses occupants voient ce qui se passe à l’extérieur. Tout ce qui se trouve à l’intérieur de l’espace tombe quand le sort prend fin."
+    }
+  },
+  {
+    "id": "see-invisibility",
+    "name": {
+      "en": "See Invisibility",
+      "fr": "Détection de l’invisibilité"
+    },
+    "level": 2,
+    "school": "divination",
+    "castingTime": "action",
+    "components": "V, S, M",
+    "material": {
+      "en": "a pinch of talc",
+      "fr": "une pincée de talc"
+    },
+    "duration": {
+      "en": "1 hour",
+      "fr": "1 heure"
+    },
+    "lists": [
+      "bard",
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "For the duration, you see creatures and objects that have the Invisible condition as if they were visible, and you can see into the Ethereal Plane. Creatures and objects there appear ghostly.",
+      "fr": "Pour toute la durée, vous voyez les créatures et objets dotés de l’état Invisible comme s’ils étaient visibles, et vous percevez le Plan Éthéré. Les créatures et objets qui s’y trouvent ont un aspect spectral."
+    }
   }
 ]

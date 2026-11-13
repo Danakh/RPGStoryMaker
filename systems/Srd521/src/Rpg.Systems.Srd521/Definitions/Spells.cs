@@ -8,7 +8,7 @@ namespace Rpg.Systems.Srd521.Definitions;
 
 public enum SpellSchool { Abjuration, Conjuration, Divination, Enchantment, Evocation, Illusion, Necromancy, Transmutation }
 
-public enum SpellCastingTime { Action, BonusAction, Reaction, Minute, TenMinutes }
+public enum SpellCastingTime { Action, BonusAction, Reaction, Minute, TenMinutes, Hour }
 
 /// <summary>A spell of the SRD (content: spells.json). Only the spells the game needs so far are in the catalog.</summary>
 public sealed record SpellDefinition
@@ -127,7 +127,7 @@ public sealed record SpellRaysEffect(int Count, string Damage, DamageType Damage
 /// An effect with its own rules in the engine, by id: "bless", "shield-of-faith", "mage-armor", "shield", "guidance", "sanctuary",
 /// "shillelagh", "stabilize", "sleep", "command", "goodberry", "aid", "lesser-restoration", "invisibility", "misty-step",
 /// "spirit-guardians", "haste", "divine-favor", "heroism", "protection-from-evil-and-good", "magic-weapon",
-/// "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex", "blur".
+/// "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex", "blur", "false-life".
 /// </summary>
 public sealed record SpellSpecialEffect(string Id) : SpellEffect;
 

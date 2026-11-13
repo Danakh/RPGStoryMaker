@@ -74,6 +74,17 @@ public sealed partial class Fight
             },
         },
         new("goodberry") { NoUseInFights = true, Cast = (_, _) => { } },
+        // False Life: 2d4 + 4 Temporary Hit Points (5 more per slot level above 1), kept if the caster already has more.
+        new("false-life")
+        {
+            Cast = (fight, cast) =>
+            {
+                var (amount, dice) = Spellcasting.FalseLife(cast.Plan, fight._random);
+                var pc = cast.Caster;
+                pc.TemporaryHitPoints = Math.Max(pc.TemporaryHitPoints, amount);
+                fight.Say(cast.Line(l => l.Pick($"{dice} = {amount} points de vie temporaires ({pc.TemporaryHitPoints}).", $"{dice} = {amount} Temporary Hit Points ({pc.TemporaryHitPoints}).")));
+            },
+        },
         // The steed of the slot's level joins the party's side, acting after its caster; it stays a follower after the fight (Magic.Summons).
         new("find-steed") { Cast = (fight, cast) => fight.SummonSteed(cast) },
         new("guidance") { NoUseInFights = true, Cast = (_, _) => { } },
