@@ -94,7 +94,8 @@ public sealed class CharacterStats
 
     /// <summary>Every limited-use feature of the character: Second Wind, Action Surge, Channel Divinity, spell slots, free casts, Arcane Recovery.</summary>
     public IEnumerable<LimitedUse> LimitedUses =>
-        new[] { SecondWind, ActionSurge, ChannelDivinity, Rage, LayOnHands, Focus, UncannyMetabolism, InnateSorcery, SorceryPoints, SorcerousRestoration, BardicInspiration, WildShape }.Concat(SpellSlots).Concat(FreeCasts).Append(ArcaneRecovery).OfType<LimitedUse>();
+        new[] { SecondWind, ActionSurge, ChannelDivinity, Rage, LayOnHands, Focus, UncannyMetabolism, InnateSorcery, SorceryPoints, SorcerousRestoration, BardicInspiration, WildShape,
+            BreathWeapon, GiantAncestry, LargeForm, AdrenalineRush, RelentlessEndurance }.Concat(SpellSlots).Concat(FreeCasts).Append(ArcaneRecovery).OfType<LimitedUse>();
 
     public const string ActionSurgeId = "action-surge";
     /// <summary>Fighter Action Surge (level 2).</summary>
@@ -159,6 +160,9 @@ public sealed class CharacterStats
     /// <summary>Advantage on saving throws of an ability unless Incapacitated (Danger Sense).</summary>
     public Dictionary<Ability, LocalizedText> SaveAdvantages { get; } = [];
 
+    /// <summary>Advantage on saving throws of an ability, always (Gnomish Cunning).</summary>
+    public Dictionary<Ability, LocalizedText> AlwaysSaveAdvantages { get; } = [];
+
     /// <summary>Reckless Attack (Barbarian level 2).</summary>
     public LocalizedText? RecklessAttackSource { get; internal set; }
 
@@ -219,6 +223,38 @@ public sealed class CharacterStats
 
     /// <summary>Frenzy (Path of the Berserker).</summary>
     public LocalizedText? FrenzySource { get; internal set; }
+
+    // ───────────── Species ─────────────
+
+    public const string BreathWeaponId = "breath-weapon";
+    /// <summary>Dragonborn Breath Weapon (uses) and its damage type.</summary>
+    public LimitedUse? BreathWeapon { get; internal set; }
+    public DamageType BreathWeaponType { get; internal set; }
+    /// <summary>The Breath Weapon's damage dice: 1d10, 2d10 from level 5 (3d10 at 11, 4d10 at 17).</summary>
+    public string BreathWeaponDice => $"{(Level >= 17 ? 4 : Level >= 11 ? 3 : Level >= 5 ? 2 : 1)}d10";
+
+    public const string GiantAncestryId = "giant-ancestry";
+    /// <summary>Goliath Giant Ancestry (uses) and its boon: "cloud", "fire", "frost", "hill", "stone", "storm".</summary>
+    public LimitedUse? GiantAncestry { get; internal set; }
+    public string? GiantBoon { get; internal set; }
+
+    public const string LargeFormId = "large-form";
+    /// <summary>Goliath Large Form (level 5).</summary>
+    public LimitedUse? LargeForm { get; internal set; }
+    /// <summary>Large Form in effect (ability effect "large-form" on the sheet's clock): Large, Advantage on Strength checks, Speed +10 feet.</summary>
+    public bool InLargeForm => Sheet.Effects.Any(e => e.Id == TimedEffect.OfAbility(LargeFormId));
+    public static readonly LocalizedText LargeFormName = new("Forme de géant", "Large Form");
+
+    /// <summary>Goliath Powerful Build.</summary>
+    public LocalizedText? PowerfulBuildSource { get; internal set; }
+
+    public const string AdrenalineRushId = "adrenaline-rush";
+    /// <summary>Orc Adrenaline Rush.</summary>
+    public LimitedUse? AdrenalineRush { get; internal set; }
+
+    public const string RelentlessEnduranceId = "relentless-endurance";
+    /// <summary>Orc Relentless Endurance.</summary>
+    public LimitedUse? RelentlessEndurance { get; internal set; }
 
     public const string ChannelDivinityId = "channel-divinity";
     /// <summary>Channel Divinity (Cleric level 2, Paladin level 3).</summary>
@@ -283,8 +319,8 @@ public sealed class CharacterStats
     public List<LocalizedText> Warnings { get; } = [];
 
     public decimal CarriedWeight { get; internal set; }
-    /// <summary>Strength × 15 lb for Small and Medium creatures.</summary>
-    public int CarryingCapacity => Abilities.Strength * 15;
+    /// <summary>Strength × 15 lb for Small and Medium creatures, twice as much for a Large one (Powerful Build counts one size larger).</summary>
+    public int CarryingCapacity => Abilities.Strength * 15 * (PowerfulBuildSource is not null || InLargeForm ? 2 : 1);
 
     public int AbilityModifier(Ability ability) => Abilities.Modifier(ability);
 
@@ -353,11 +389,18 @@ public sealed class CharacterStats
                 if (SaveAdvantages.TryGetValue(spec.Ability, out var saveAdvantage) && !Sheet.Conditions.Active.Any(c => c is Condition.Incapacitated
                         or Condition.Paralyzed or Condition.Petrified or Condition.Stunned or Condition.Unconscious))
                     setup.AddAdvantage(saveAdvantage, RollMode.Advantage);
+                if (AlwaysSaveAdvantages.TryGetValue(spec.Ability, out var always))
+                    setup.AddAdvantage(always, RollMode.Advantage);
                 break;
         }
 
         if (Sheet.Raging && spec.Ability == Ability.Strength && spec.Kind is D20TestKind.AbilityCheck or D20TestKind.SavingThrow)
             setup.AddAdvantage(new("Rage", "Rage"), RollMode.Advantage);
+        if (InLargeForm && spec.Ability == Ability.Strength && spec.Kind == D20TestKind.AbilityCheck)
+            setup.AddAdvantage(LargeFormName, RollMode.Advantage);
+        // Powerful Build: Advantage on a check to end the Grappled condition (Fight.Escape asks with D20TestSpec.Against).
+        if (PowerfulBuildSource is { } build && spec.Kind == D20TestKind.AbilityCheck && spec.Against == Condition.Grappled)
+            setup.AddAdvantage(build, RollMode.Advantage);
 
         if (UntrainedArmor is not null && spec.Ability is Ability.Strength or Ability.Dexterity)
             setup.AddAdvantage(LocalizedText.Create(l => $"{UntrainedArmor.Name[l]} ({l.Pick("non maîtrisée", "untrained")})"), RollMode.Disadvantage);

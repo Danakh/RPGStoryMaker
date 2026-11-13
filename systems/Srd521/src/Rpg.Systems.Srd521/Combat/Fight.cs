@@ -1779,6 +1779,7 @@ public sealed partial class Fight
         bool wasHurt = target.HitPoints < target.MaxHitPoints;
         int dealt = Damage(attacker, option, target, total, option.DamageType, critical, detail, other);
         WeaponPoisonDamage(attacker, option, target, dealt, critical);
+        GiantBoonOnHit(attacker, target, dealt);
         Redirect();
         if (attacker.IsPlayer)
             MonkOnHit(attacker, option, target, kind);
@@ -1969,7 +1970,7 @@ public sealed partial class Fight
         if (bondCaster is not null && adjusted > 1 && note is null)
             adjusted /= 2;
         if (target.IsPlayer)
-            adjusted = OnPlayerDamaged(adjusted);
+            adjusted = StonesEndurance(OnPlayerDamaged(adjusted));
         if (attacker.IsPlayer && adjusted > 0)
             EndInvisibility();
         int before = target.HitPoints;
@@ -2007,6 +2008,11 @@ public sealed partial class Fight
                     {
                         target.Dead = true;
                         consequences.Add(new("Dégâts massifs : meurt sur le coup", "Massive damage: dies instantly"));
+                    }
+                    else if (RelentlessEndurance(target))
+                    {
+                        stoodUp = true;
+                        consequences.Add(new("Acharnement : reste à 1 point de vie", "Relentless Endurance: stays at 1 Hit Point"));
                     }
                     else
                     {
@@ -2082,7 +2088,10 @@ public sealed partial class Fight
             }
         }
         if (target.IsPlayer && !attacker.IsPlayer && damage > 0)
+        {
             HellishRebuke(attacker);
+            StormsThunder(attacker);
+        }
         if (bondCaster is not null && damage > 0 && !IsOver)
         {
             Say(LocalizedText.Create(l => l.Pick($"  Lien de protection : {bondCaster.Name[l]} subit autant de dégâts.", $"  Warding Bond: {bondCaster.Name[l]} takes the same damage.")));

@@ -312,7 +312,8 @@ public sealed partial class Fight
         var c = Current;
         UseAction();
         var skill = EscapeSkill(c);
-        var setup = StatsOf(c).BuildTest(D20TestSpec.Check(skill, c.GrappleDc));
+        // Against the Grappled condition: Powerful Build gives Advantage.
+        var setup = StatsOf(c).BuildTest(D20TestSpec.Check(skill, c.GrappleDc) with { Against = Condition.Grappled });
         var result = D20TestResolver.Resolve(setup, _random);
         Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} tente d’échapper à {grappler.Name[l]} : ", $"{c.Name[l]} tries to escape {grappler.Name[l]}: ")
             + D20TestText.Describe(result, LocalizedText.Create(lang => $"{c.Name[lang]}, {RulesText.Name(skill)[lang]}"))[l]));

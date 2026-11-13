@@ -38,19 +38,25 @@
         "description": { "en": "You have Darkvision with a range of 60 feet.", "fr": "Vous disposez de la Vision dans le noir sur 18 m." },
         "grants": [ { "kind": "darkvision", "feet": 60 } ] },
       { "id": "elven-lineage", "name": { "en": "Elven Lineage", "fr": "Lignage elfique" },
-        "description": { "en": "You are part of a lineage that grants you supernatural abilities. You gain the level 1 benefit of your lineage, and learn higher-level spells at character levels 3 and 5.", "fr": "Vous appartenez à un lignage qui vous octroie des aptitudes surnaturelles. Vous recevez le bénéfice du niveau 1 de ce lignage, et apprenez des sorts de niveau supérieur aux niveaux de personnage 3 et 5." },
+        "description": { "en": "You are part of a lineage that grants you supernatural abilities. You gain the level 1 benefit of your lineage. When you reach character levels 3 and 5, you learn a higher-level spell (Drow: Faerie Fire, Darkness; High Elf: Detect Magic, Misty Step; Wood Elf: Longstrider, Pass without Trace). You always have that spell prepared. You can cast it once without a spell slot, and you regain the ability to cast it in that way when you finish a Long Rest. You can also cast the spell using any spell slots you have of the appropriate level.", "fr": "Vous appartenez à un lignage qui vous octroie des aptitudes surnaturelles. Vous recevez le bénéfice du niveau 1 de ce lignage. Lorsque vous atteignez les niveaux de personnage 3 et 5, vous apprenez un sort de niveau supérieur (drow : lueurs féeriques, ténèbres ; haut-elfe : détection de la magie, foulée brumeuse ; elfe sylvestre : grande foulée, passage sans trace). Ce sort est toujours considéré comme préparé pour vous. Vous pouvez le lancer une fois sans dépenser d’emplacement de sort et récupérez cette aptitude en terminant un Repos long. Vous pouvez également le lancer avec vos éventuels emplacements de sort de niveau adéquat." },
         "grants": [ { "kind": "optionChoice", "choiceId": "species.elf.lineage", "count": 1,
           "prompt": { "en": "Choose your Elven Lineage", "fr": "Choisissez votre lignage elfique" },
           "options": [
             { "id": "drow", "name": { "en": "Drow", "fr": "Drow" },
               "description": { "en": "The range of your Darkvision increases to 120 feet. You also know the Dancing Lights cantrip.", "fr": "La portée de votre Vision dans le noir passe à 36 m. Vous connaissez également le sort mineur lumières dansantes." },
-              "grants": [ { "kind": "darkvision", "feet": 120 }, { "kind": "knownSpell", "spell": "dancing-lights", "abilityChoiceId": "species.elf.spellcastingAbility" } ] },
+              "grants": [ { "kind": "darkvision", "feet": 120 }, { "kind": "knownSpell", "spell": "dancing-lights", "abilityChoiceId": "species.elf.spellcastingAbility" },
+                { "kind": "atLevel", "level": 3, "grants": [ { "kind": "knownSpell", "spell": "faerie-fire", "abilityChoiceId": "species.elf.spellcastingAbility", "freeCast": true } ] },
+                { "kind": "atLevel", "level": 5, "grants": [ { "kind": "knownSpell", "spell": "darkness", "abilityChoiceId": "species.elf.spellcastingAbility", "freeCast": true } ] } ] },
             { "id": "high-elf", "name": { "en": "High Elf", "fr": "Haut-elfe" },
               "description": { "en": "You know the Prestidigitation cantrip. Whenever you finish a Long Rest, you can replace it with a different cantrip from the Wizard spell list.", "fr": "Vous connaissez le sort mineur prestidigitation. Chaque fois que vous terminez un Repos long, vous pouvez le remplacer par un autre sort mineur de la liste de sorts du Magicien." },
-              "grants": [ { "kind": "knownSpell", "spell": "prestidigitation", "abilityChoiceId": "species.elf.spellcastingAbility" } ] },
+              "grants": [ { "kind": "knownSpell", "spell": "prestidigitation", "abilityChoiceId": "species.elf.spellcastingAbility" },
+                { "kind": "atLevel", "level": 3, "grants": [ { "kind": "knownSpell", "spell": "detect-magic", "abilityChoiceId": "species.elf.spellcastingAbility", "freeCast": true } ] },
+                { "kind": "atLevel", "level": 5, "grants": [ { "kind": "knownSpell", "spell": "misty-step", "abilityChoiceId": "species.elf.spellcastingAbility", "freeCast": true } ] } ] },
             { "id": "wood-elf", "name": { "en": "Wood Elf", "fr": "Elfe sylvestre" },
               "description": { "en": "Your Speed increases to 35 feet. You also know the Druidcraft cantrip.", "fr": "Votre Vitesse passe à 10,50 m. Vous connaissez également le sort mineur druidisme." },
-              "grants": [ { "kind": "speed", "feet": 35 }, { "kind": "knownSpell", "spell": "druidcraft", "abilityChoiceId": "species.elf.spellcastingAbility" } ] }
+              "grants": [ { "kind": "speed", "feet": 35 }, { "kind": "knownSpell", "spell": "druidcraft", "abilityChoiceId": "species.elf.spellcastingAbility" },
+                { "kind": "atLevel", "level": 3, "grants": [ { "kind": "knownSpell", "spell": "longstrider", "abilityChoiceId": "species.elf.spellcastingAbility", "freeCast": true } ] },
+                { "kind": "atLevel", "level": 5, "grants": [ { "kind": "knownSpell", "spell": "pass-without-trace", "abilityChoiceId": "species.elf.spellcastingAbility", "freeCast": true } ] } ] }
           ] },
           { "kind": "spellcastingAbilityChoice", "choiceId": "species.elf.spellcastingAbility", "from": ["intelligence", "wisdom", "charisma"],
             "prompt": { "en": "Elven Lineage: choose the spellcasting ability of its spells", "fr": "Lignage elfique : choisissez la caractéristique d’incantation de ses sorts" } } ] },
@@ -78,6 +84,146 @@
         "grants": [ { "kind": "rerollNaturalOnes" } ] },
       { "id": "naturally-stealthy", "name": { "en": "Naturally Stealthy", "fr": "Discrétion naturelle" },
         "description": { "en": "You can take the Hide action even when you are obscured only by a creature that is at least one size larger than you.", "fr": "Il vous suffit d’être dans l’ombre d’une créature dont la catégorie de taille est d’au moins un cran supérieure à la vôtre pour pouvoir entreprendre l’action Furtivité." } }
+    ]
+  },
+  {
+    "id": "dragonborn", "name": { "en": "Dragonborn", "fr": "Drakéide" }, "sizes": ["medium"], "speed": 30,
+    "traits": [
+      { "id": "draconic-ancestry", "name": { "en": "Draconic Ancestry", "fr": "Ascendance draconique" },
+        "description": { "en": "Your lineage stems from a dragon progenitor. Choose the kind of dragon from the Draconic Ancestors table. Your choice affects your Breath Weapon and Damage Resistance traits as well as your appearance.", "fr": "Votre lignée remonte à un géniteur dragon. Choisissez le type de dragon dans la table « Ancêtres draconiques ». Ce choix affecte vos traits Souffle et Résistance aux dégâts, ainsi que votre apparence." },
+        "grants": [ { "kind": "optionChoice", "choiceId": "species.dragonborn.ancestry", "count": 1,
+          "prompt": { "en": "Draconic Ancestry: choose your dragon", "fr": "Ascendance draconique : choisissez votre dragon" },
+          "options": [
+            { "id": "black", "name": { "en": "Black", "fr": "Noir" }, "description": { "en": "Acid", "fr": "Acide" }, "grants": [ { "kind": "resistance", "damageType": "acid" }, { "kind": "breathWeapon", "damageType": "acid" } ] },
+            { "id": "blue", "name": { "en": "Blue", "fr": "Bleu" }, "description": { "en": "Lightning", "fr": "Foudre" }, "grants": [ { "kind": "resistance", "damageType": "lightning" }, { "kind": "breathWeapon", "damageType": "lightning" } ] },
+            { "id": "brass", "name": { "en": "Brass", "fr": "Airain" }, "description": { "en": "Fire", "fr": "Feu" }, "grants": [ { "kind": "resistance", "damageType": "fire" }, { "kind": "breathWeapon", "damageType": "fire" } ] },
+            { "id": "bronze", "name": { "en": "Bronze", "fr": "Bronze" }, "description": { "en": "Lightning", "fr": "Foudre" }, "grants": [ { "kind": "resistance", "damageType": "lightning" }, { "kind": "breathWeapon", "damageType": "lightning" } ] },
+            { "id": "copper", "name": { "en": "Copper", "fr": "Cuivre" }, "description": { "en": "Acid", "fr": "Acide" }, "grants": [ { "kind": "resistance", "damageType": "acid" }, { "kind": "breathWeapon", "damageType": "acid" } ] },
+            { "id": "gold", "name": { "en": "Gold", "fr": "Or" }, "description": { "en": "Fire", "fr": "Feu" }, "grants": [ { "kind": "resistance", "damageType": "fire" }, { "kind": "breathWeapon", "damageType": "fire" } ] },
+            { "id": "green", "name": { "en": "Green", "fr": "Vert" }, "description": { "en": "Poison", "fr": "Poison" }, "grants": [ { "kind": "resistance", "damageType": "poison" }, { "kind": "breathWeapon", "damageType": "poison" } ] },
+            { "id": "red", "name": { "en": "Red", "fr": "Rouge" }, "description": { "en": "Fire", "fr": "Feu" }, "grants": [ { "kind": "resistance", "damageType": "fire" }, { "kind": "breathWeapon", "damageType": "fire" } ] },
+            { "id": "silver", "name": { "en": "Silver", "fr": "Argent" }, "description": { "en": "Cold", "fr": "Froid" }, "grants": [ { "kind": "resistance", "damageType": "cold" }, { "kind": "breathWeapon", "damageType": "cold" } ] },
+            { "id": "white", "name": { "en": "White", "fr": "Blanc" }, "description": { "en": "Cold", "fr": "Froid" }, "grants": [ { "kind": "resistance", "damageType": "cold" }, { "kind": "breathWeapon", "damageType": "cold" } ] }
+          ] } ] },
+      { "id": "breath-weapon", "name": { "en": "Breath Weapon", "fr": "Souffle" },
+        "description": { "en": "When you take the Attack action on your turn, you can replace one of your attacks with an exhalation of magical energy in either a 15-foot Cone or a 30-foot Line that is 5 feet wide (choose the shape each time). Each creature in that area must make a Dexterity saving throw (DC 8 plus your Constitution modifier and Proficiency Bonus). On a failed save, a creature takes 1d10 damage of the type determined by your Draconic Ancestry trait. On a successful save, a creature takes half as much damage. This damage increases by 1d10 when you reach character levels 5 (2d10), 11 (3d10), and 17 (4d10). You can use this Breath Weapon a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest.", "fr": "Lorsque vous entreprenez l’action Attaque à votre tour, vous pouvez remplacer l’une de vos attaques par une expiration d’énergie magique sous la forme d’un Cône de 4,50 m ou d’une Ligne de 9 m de long et 1,50 m de large (choisissez la forme à chaque fois). Chaque créature prise dans la zone effectue un jet de sauvegarde de Dextérité (DD 8 + votre modificateur de Constitution + votre bonus de maîtrise). En cas d’échec, la créature subit 1d10 dégâts du type déterminé par votre trait Ascendance draconique. En cas de réussite, elle ne subit que la moitié de ces dégâts. Les dégâts augmentent de 1d10 lorsque vous atteignez les niveaux de personnage 5 (2d10), 11 (3d10) et 17 (4d10). Vous pouvez recourir à ce Souffle autant de fois que votre bonus de maîtrise, et récupérez ce quota en terminant un Repos long." } },
+      { "id": "damage-resistance", "name": { "en": "Damage Resistance", "fr": "Résistance aux dégâts" },
+        "description": { "en": "You have Resistance to the damage type determined by your Draconic Ancestry trait.", "fr": "Vous bénéficiez de la résistance au type de dégâts déterminé par votre trait Ascendance draconique." } },
+      { "id": "darkvision", "name": { "en": "Darkvision", "fr": "Vision dans le noir" },
+        "description": { "en": "You have Darkvision with a range of 60 feet.", "fr": "Vous disposez de la Vision dans le noir sur 18 m." },
+        "grants": [ { "kind": "darkvision", "feet": 60 } ] },
+      { "id": "draconic-flight", "name": { "en": "Draconic Flight", "fr": "Vol draconique" },
+        "description": { "en": "When you reach character level 5, you can channel draconic magic to give yourself temporary flight. As a Bonus Action, you sprout spectral wings on your back that last for 10 minutes or until you retract the wings (no action required) or have the Incapacitated condition. During that time, you have a Fly Speed equal to your Speed. Once you use this trait, you can’t use it again until you finish a Long Rest.", "fr": "Lorsque vous atteignez le niveau de personnage 5, vous pouvez canaliser la magie draconique pour vous octroyer le vol de façon temporaire. Par une action Bonus, il vous pousse des ailes spectrales dans le dos qui persistent 10 minutes ou jusqu’à ce que vous rétractiez ces ailes (pas d’action requise) ou subissiez l’état Neutralisé. Pour toute la durée, vous disposez d’une Vitesse de vol égale à votre Vitesse. Une fois ce trait utilisé, vous devez terminer un Repos long pour pouvoir y recourir de nouveau." } }
+    ]
+  },
+  {
+    "id": "gnome", "name": { "en": "Gnome", "fr": "Gnome" }, "sizes": ["small"], "speed": 30,
+    "traits": [
+      { "id": "darkvision", "name": { "en": "Darkvision", "fr": "Vision dans le noir" },
+        "description": { "en": "You have Darkvision with a range of 60 feet.", "fr": "Vous disposez de la Vision dans le noir sur 18 m." },
+        "grants": [ { "kind": "darkvision", "feet": 60 } ] },
+      { "id": "gnomish-cunning", "name": { "en": "Gnomish Cunning", "fr": "Ruse gnome" },
+        "description": { "en": "You have Advantage on Intelligence, Wisdom, and Charisma saving throws.", "fr": "Vous avez l’Avantage aux jets de sauvegarde d’Intelligence, de Sagesse et de Charisme." },
+        "grants": [ { "kind": "saveAdvantage", "ability": "intelligence", "always": true }, { "kind": "saveAdvantage", "ability": "wisdom", "always": true }, { "kind": "saveAdvantage", "ability": "charisma", "always": true } ] },
+      { "id": "gnomish-lineage", "name": { "en": "Gnomish Lineage", "fr": "Lignage gnome" },
+        "description": { "en": "You are part of a lineage that grants you supernatural abilities. Choose one of the following options; whichever one you choose, Intelligence, Wisdom, or Charisma is your spellcasting ability for the spells you cast with this trait (choose the ability when you select the lineage).", "fr": "Vous appartenez à un lignage qui vous octroie des aptitudes surnaturelles. Choisissez l’une des options ci-après ; quelle que soit celle que vous choisissez, l’Intelligence, la Sagesse ou le Charisme est votre caractéristique d’incantation pour les sorts que vous lancez avec ce trait (décidez de la caractéristique lors de la sélection du lignage)." },
+        "grants": [ { "kind": "optionChoice", "choiceId": "species.gnome.lineage", "count": 1,
+          "prompt": { "en": "Choose your Gnomish Lineage", "fr": "Choisissez votre lignage gnome" },
+          "options": [
+            { "id": "forest-gnome", "name": { "en": "Forest Gnome", "fr": "Gnome des forêts" },
+              "description": { "en": "You know the Minor Illusion cantrip. You also always have the Speak with Animals spell prepared. You can cast it without a spell slot a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest. You can also use any spell slots you have to cast the spell.", "fr": "Vous connaissez le sort mineur illusion mineure. Le sort communication avec les animaux est en outre considéré pour vous comme toujours préparé. Vous pouvez le lancer sans emplacement de sort autant de fois que votre bonus de maîtrise, et récupérez ce quota en terminant un Repos long. Vous pouvez en outre dépenser les emplacements de sort adaptés dont vous disposez pour lancer ce sort." },
+              "grants": [ { "kind": "knownSpell", "spell": "minor-illusion", "abilityChoiceId": "species.gnome.spellcastingAbility" },
+                { "kind": "knownSpell", "spell": "speak-with-animals", "abilityChoiceId": "species.gnome.spellcastingAbility", "proficiencyUses": true } ] },
+            { "id": "rock-gnome", "name": { "en": "Rock Gnome", "fr": "Gnome des roches" },
+              "description": { "en": "You know the Mending and Prestidigitation cantrips. In addition, you can spend 10 minutes casting Prestidigitation to create a Tiny clockwork device (AC 5, 1 HP), such as a toy, fire starter, or music box, that produces one effect of the spell when a creature takes a Bonus Action to activate it with a touch. You can have three such devices at a time; each falls apart 8 hours after its creation or when you dismantle it with a touch as a Utilize action.", "fr": "Vous connaissez les sorts mineurs prestidigitation et réparation. Vous pouvez en outre consacrer 10 minutes à lancer prestidigitation pour créer un appareil mécanique de taille TP (CA 5, 1 pv) tel qu’un jouet, un allume-feu ou une boîte à musique, qui produit un effet du sort chaque fois qu’une créature entreprend une action Bonus pour l’activer par simple contact. Vous pouvez avoir trois appareils actifs de ce type à la fois, et chacun tombe en morceaux 8 heures après sa création ou lorsque vous le démantelez par simple contact en entreprenant l’action Utilisation." },
+              "grants": [ { "kind": "knownSpell", "spell": "mending", "abilityChoiceId": "species.gnome.spellcastingAbility" },
+                { "kind": "knownSpell", "spell": "prestidigitation", "abilityChoiceId": "species.gnome.spellcastingAbility" } ] }
+          ] },
+          { "kind": "spellcastingAbilityChoice", "choiceId": "species.gnome.spellcastingAbility", "from": ["intelligence", "wisdom", "charisma"],
+            "prompt": { "en": "Gnomish Lineage: choose the spellcasting ability of its spells", "fr": "Lignage gnome : choisissez la caractéristique d’incantation de ses sorts" } } ] }
+    ]
+  },
+  {
+    "id": "goliath", "name": { "en": "Goliath", "fr": "Goliath" }, "sizes": ["medium"], "speed": 35,
+    "traits": [
+      { "id": "giant-ancestry", "name": { "en": "Giant Ancestry", "fr": "Ascendance gigante" },
+        "description": { "en": "You are descended from Giants. Choose one of the following benefits—a supernatural boon from your ancestry; you can use the chosen benefit a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest.", "fr": "Vous êtes un lointain descendant des géants. Choisissez l’un des bénéfices ci-après, une faveur surnaturelle liée à vos ancêtres ; vous pouvez recourir à ce bénéfice autant de fois que votre bonus de maîtrise et récupérez ce quota en terminant un Repos long." },
+        "grants": [ { "kind": "optionChoice", "choiceId": "species.goliath.ancestry", "count": 1,
+          "prompt": { "en": "Giant Ancestry: choose your boon", "fr": "Ascendance gigante : choisissez votre faveur" },
+          "options": [
+            { "id": "cloud", "name": { "en": "Cloud’s Jaunt (Cloud Giant)", "fr": "Saut des nuées (géants des nuages)" },
+              "description": { "en": "As a Bonus Action, you magically teleport up to 30 feet to an unoccupied space you can see.", "fr": "Par une action Bonus, vous pouvez vous téléporter magiquement d’un maximum de 9 m dans un espace inoccupé que vous voyez." },
+              "grants": [ { "kind": "giantAncestry", "boon": "cloud" } ] },
+            { "id": "fire", "name": { "en": "Fire’s Burn (Fire Giant)", "fr": "Brûlure ignée (géants du feu)" },
+              "description": { "en": "When you hit a target with an attack roll and deal damage to it, you can also deal 1d10 Fire damage to that target.", "fr": "Lorsque vous touchez une cible avec un jet d’attaque et lui infligez des dégâts, vous pouvez infliger 1d10 dégâts de feu supplémentaires à cette cible." },
+              "grants": [ { "kind": "giantAncestry", "boon": "fire" } ] },
+            { "id": "frost", "name": { "en": "Frost’s Chill (Frost Giant)", "fr": "Froid mordant (géants du givre)" },
+              "description": { "en": "When you hit a target with an attack roll and deal damage to it, you can also deal 1d6 Cold damage to that target and reduce its Speed by 10 feet until the start of your next turn.", "fr": "Lorsque vous touchez une cible avec un jet d’attaque et lui infligez des dégâts, vous pouvez infliger 1d6 dégâts de froid supplémentaires à cette cible et réduire sa vitesse de 3 m jusqu’au début de votre tour suivant." },
+              "grants": [ { "kind": "giantAncestry", "boon": "frost" } ] },
+            { "id": "hill", "name": { "en": "Hill’s Tumble (Hill Giant)", "fr": "Renversement des coteaux (géants des collines)" },
+              "description": { "en": "When you hit a Large or smaller creature with an attack roll and deal damage to it, you can give that target the Prone condition.", "fr": "Lorsque vous touchez une créature de taille G ou inférieure avec un jet d’attaque et lui infligez des dégâts, vous pouvez faire subir à cette cible l’état À terre." },
+              "grants": [ { "kind": "giantAncestry", "boon": "hill" } ] },
+            { "id": "stone", "name": { "en": "Stone’s Endurance (Stone Giant)", "fr": "Endurance de la pierre (géants des pierres)" },
+              "description": { "en": "When you take damage, you can take a Reaction to roll 1d12. Add your Constitution modifier to the number rolled and reduce the damage by that total.", "fr": "Lorsque vous subissez des dégâts, vous pouvez jouer votre Réaction pour lancer 1d12. Ajoutez votre modificateur de Constitution au résultat du dé et réduisez les dégâts de la somme obtenue." },
+              "grants": [ { "kind": "giantAncestry", "boon": "stone" } ] },
+            { "id": "storm", "name": { "en": "Storm’s Thunder (Storm Giant)", "fr": "Tonnerre des cieux (géants des tempêtes)" },
+              "description": { "en": "When you take damage from a creature within 60 feet of you, you can take a Reaction to deal 1d8 Thunder damage to that creature.", "fr": "Lorsque vous subissez des dégâts de la part d’une créature dans un rayon de 18 m, vous pouvez jouer votre Réaction pour lui infliger 1d8 dégâts de tonnerre." },
+              "grants": [ { "kind": "giantAncestry", "boon": "storm" } ] }
+          ] } ] },
+      { "id": "large-form", "name": { "en": "Large Form", "fr": "Forme de géant" },
+        "description": { "en": "Starting at character level 5, you can change your size to Large as a Bonus Action if you’re in a big enough space. This transformation lasts for 10 minutes or until you end it (no action required). For that duration, you have Advantage on Strength checks, and your Speed increases by 10 feet. Once you use this trait, you can’t use it again until you finish a Long Rest.", "fr": "À partir du niveau de personnage 5, vous pouvez changer de catégorie de taille et devenir de taille G par une action Bonus, à condition que l’espace que vous occupez soit suffisamment vaste. Cette transformation dure 10 minutes ou jusqu’à ce que vous y mettiez un terme (pas d’action requise). Pour toute la durée, vous avez l’Avantage aux tests de Force et votre Vitesse augmente de 3 m. Une fois ce trait utilisé, vous devez terminer un Repos long pour pouvoir y recourir de nouveau." },
+        "grants": [ { "kind": "atLevel", "level": 5, "grants": [ { "kind": "largeForm" } ] } ] },
+      { "id": "powerful-build", "name": { "en": "Powerful Build", "fr": "Forte carrure" },
+        "description": { "en": "You have Advantage on any ability check you make to end the Grappled condition. You also count as one size larger when determining your carrying capacity.", "fr": "Vous avez l’Avantage à tous les tests de caractéristique que vous effectuez pour mettre un terme à l’état Agrippé. Votre catégorie de taille est en outre considérée comme du cran immédiatement supérieur pour ce qui est de définir votre capacité de charge." },
+        "grants": [ { "kind": "powerfulBuild" } ] }
+    ]
+  },
+  {
+    "id": "orc", "name": { "en": "Orc", "fr": "Orc" }, "sizes": ["medium"], "speed": 30,
+    "traits": [
+      { "id": "adrenaline-rush", "name": { "en": "Adrenaline Rush", "fr": "Poussée d’adrénaline" },
+        "description": { "en": "You can take the Dash action as a Bonus Action. When you do so, you gain a number of Temporary Hit Points equal to your Proficiency Bonus. You can use this trait a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Short or Long Rest.", "fr": "Vous pouvez entreprendre l’action Pointe par une action Bonus. Quand vous faites ainsi, vous recevez un nombre de points de vie temporaires égal à votre bonus de maîtrise. Vous pouvez recourir à ce trait autant de fois que votre bonus de maîtrise, et récupérez ce quota en terminant un Repos court ou long." },
+        "grants": [ { "kind": "adrenalineRush" } ] },
+      { "id": "darkvision", "name": { "en": "Darkvision", "fr": "Vision dans le noir" },
+        "description": { "en": "You have Darkvision with a range of 120 feet.", "fr": "Vous disposez de la Vision dans le noir sur 36 m." },
+        "grants": [ { "kind": "darkvision", "feet": 120 } ] },
+      { "id": "relentless-endurance", "name": { "en": "Relentless Endurance", "fr": "Acharnement" },
+        "description": { "en": "When you are reduced to 0 Hit Points but not killed outright, you can drop to 1 Hit Point instead. Once you use this trait, you can’t do so again until you finish a Long Rest.", "fr": "Si vous tombez à 0 point de vie sans être tué sur le coup, vous pouvez en fait vous retrouver à 1 point de vie. Une fois ce trait utilisé, vous devez terminer un Repos long pour pouvoir y recourir de nouveau." },
+        "grants": [ { "kind": "relentlessEndurance" } ] }
+    ]
+  },
+  {
+    "id": "tiefling", "name": { "en": "Tiefling", "fr": "Tieffelin" }, "sizes": ["medium", "small"], "speed": 30,
+    "traits": [
+      { "id": "darkvision", "name": { "en": "Darkvision", "fr": "Vision dans le noir" },
+        "description": { "en": "You have Darkvision with a range of 60 feet.", "fr": "Vous disposez de la Vision dans le noir sur 18 m." },
+        "grants": [ { "kind": "darkvision", "feet": 60 } ] },
+      { "id": "fiendish-legacy", "name": { "en": "Fiendish Legacy", "fr": "Héritage fiélon" },
+        "description": { "en": "You are the recipient of a legacy that grants you supernatural abilities. Choose a legacy from the Fiendish Legacies table. You gain the level 1 benefit of the chosen legacy. When you reach character levels 3 and 5, you learn a higher-level spell, as shown on the table. You always have that spell prepared. You can cast it once without a spell slot, and you regain the ability to cast it in that way when you finish a Long Rest. You can also cast the spell using any spell slots you have of the appropriate level. Intelligence, Wisdom, or Charisma is your spellcasting ability for the spells you cast with this trait (choose the ability when you select the legacy).", "fr": "Votre héritage vous octroie des aptitudes surnaturelles. Choisissez un héritage dans la table Héritages fiélons. Vous recevez le bénéfice de niveau 1 de l’héritage choisi. Lorsque vous atteignez les niveaux de personnage 3 et 5, vous apprenez un sort de niveau supérieur, comme indiqué sur la table. Ce sort est toujours considéré comme préparé pour vous. Vous pouvez le lancer une fois sans dépenser d’emplacement de sort et récupérez cette aptitude en terminant un Repos long. Vous pouvez également le lancer avec vos éventuels emplacements de sort de niveau adéquat. L’Intelligence, la Sagesse ou le Charisme est votre caractéristique d’incantation pour les sorts que vous lancez avec ce trait (décidez de la caractéristique lors de la sélection de l’héritage)." },
+        "grants": [ { "kind": "optionChoice", "choiceId": "species.tiefling.legacy", "count": 1,
+          "prompt": { "en": "Choose your Fiendish Legacy", "fr": "Choisissez votre héritage fiélon" },
+          "options": [
+            { "id": "abyssal", "name": { "en": "Abyssal", "fr": "Abyssal" },
+              "description": { "en": "You have Resistance to Poison damage. You also know the Poison Spray cantrip. Level 3: Ray of Sickness; level 5: Hold Person.", "fr": "Vous bénéficiez de la Résistance aux dégâts de poison. Vous connaissez en outre le sort mineur bouffée de poison. Niveau 3 : rayon empoisonné ; niveau 5 : immobilisation de personne." },
+              "grants": [ { "kind": "resistance", "damageType": "poison" }, { "kind": "knownSpell", "spell": "poison-spray", "abilityChoiceId": "species.tiefling.spellcastingAbility" },
+                { "kind": "atLevel", "level": 3, "grants": [ { "kind": "knownSpell", "spell": "ray-of-sickness", "abilityChoiceId": "species.tiefling.spellcastingAbility", "freeCast": true } ] },
+                { "kind": "atLevel", "level": 5, "grants": [ { "kind": "knownSpell", "spell": "hold-person", "abilityChoiceId": "species.tiefling.spellcastingAbility", "freeCast": true } ] } ] },
+            { "id": "chthonic", "name": { "en": "Chthonic", "fr": "Chtonien" },
+              "description": { "en": "You have Resistance to Necrotic damage. You also know the Chill Touch cantrip. Level 3: False Life; level 5: Ray of Enfeeblement.", "fr": "Vous bénéficiez de la Résistance aux dégâts nécrotiques. Vous connaissez en outre le sort mineur contact glacial. Niveau 3 : simulacre de vie ; niveau 5 : rayon affaiblissant." },
+              "grants": [ { "kind": "resistance", "damageType": "necrotic" }, { "kind": "knownSpell", "spell": "chill-touch", "abilityChoiceId": "species.tiefling.spellcastingAbility" },
+                { "kind": "atLevel", "level": 3, "grants": [ { "kind": "knownSpell", "spell": "false-life", "abilityChoiceId": "species.tiefling.spellcastingAbility", "freeCast": true } ] },
+                { "kind": "atLevel", "level": 5, "grants": [ { "kind": "knownSpell", "spell": "ray-of-enfeeblement", "abilityChoiceId": "species.tiefling.spellcastingAbility", "freeCast": true } ] } ] },
+            { "id": "infernal", "name": { "en": "Infernal", "fr": "Infernal" },
+              "description": { "en": "You have Resistance to Fire damage. You also know the Fire Bolt cantrip. Level 3: Hellish Rebuke; level 5: Darkness.", "fr": "Vous bénéficiez de la Résistance aux dégâts de feu. Vous connaissez en outre le sort mineur trait de feu. Niveau 3 : représailles infernales ; niveau 5 : ténèbres." },
+              "grants": [ { "kind": "resistance", "damageType": "fire" }, { "kind": "knownSpell", "spell": "fire-bolt", "abilityChoiceId": "species.tiefling.spellcastingAbility" },
+                { "kind": "atLevel", "level": 3, "grants": [ { "kind": "knownSpell", "spell": "hellish-rebuke", "abilityChoiceId": "species.tiefling.spellcastingAbility", "freeCast": true } ] },
+                { "kind": "atLevel", "level": 5, "grants": [ { "kind": "knownSpell", "spell": "darkness", "abilityChoiceId": "species.tiefling.spellcastingAbility", "freeCast": true } ] } ] }
+          ] },
+          { "kind": "spellcastingAbilityChoice", "choiceId": "species.tiefling.spellcastingAbility", "from": ["intelligence", "wisdom", "charisma"],
+            "prompt": { "en": "Fiendish Legacy: choose the spellcasting ability of its spells", "fr": "Héritage fiélon : choisissez la caractéristique d’incantation de ses sorts" } } ] },
+      { "id": "otherworldly-presence", "name": { "en": "Otherworldly Presence", "fr": "Présence d’outre-monde" },
+        "description": { "en": "You know the Thaumaturgy cantrip. When you cast it with this trait, the spell uses the same spellcasting ability you use for your Fiendish Legacy trait.", "fr": "Vous connaissez le sort mineur thaumaturgie. Lorsque vous le lancez avec ce trait, le sort utilise la même caractéristique d’incantation que celle du trait Héritage fiélon." },
+        "grants": [ { "kind": "knownSpell", "spell": "thaumaturgy", "abilityChoiceId": "species.tiefling.spellcastingAbility" } ] }
     ]
   }
 ]

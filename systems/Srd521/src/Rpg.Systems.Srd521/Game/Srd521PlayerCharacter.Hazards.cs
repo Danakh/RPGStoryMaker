@@ -332,6 +332,12 @@ public sealed partial class Srd521PlayerCharacter
             Sheet = Sheet with { Dead = true };
             return Sentences(line, LocalizedText.Create(l => l.Pick($"Dégâts massifs : {Sheet.Name} meurt sur le coup.", $"Massive damage: {Sheet.Name} dies instantly.")));
         }
+        // Relentless Endurance (Orc): 1 Hit Point instead, once per Long Rest.
+        if (Stats().RelentlessEndurance is { } relentless && Stats().RemainingUses(relentless) > 0)
+        {
+            Sheet = Sheet.WithExpendedUse(relentless.Id) with { CurrentHitPoints = 1 };
+            return Sentences(line, LocalizedText.Create(l => l.Pick($"Acharnement : {Sheet.Name} reste à 1 point de vie.", $"Relentless Endurance: {Sheet.Name} stays at 1 Hit Point.")));
+        }
         return Sentences(line, DropToZero(random));
     }
 

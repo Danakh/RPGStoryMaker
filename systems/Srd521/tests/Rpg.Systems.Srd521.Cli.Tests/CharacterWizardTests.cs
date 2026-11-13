@@ -22,7 +22,7 @@ public class CharacterWizardTests
     private static readonly string[] HalflingRogueAnswers =
     [
         "Pip",
-        "9", "4",                  // species: invalid, then Halfelin
+        "10", "4",                 // species: invalid, then Halfelin
         "2",                       // background: Criminel
         "2",                       // class: Roublard
         "2",                       // point buy
@@ -64,7 +64,7 @@ public class CharacterWizardTests
     {
         var (_, transcript) = Run(HalflingRogueAnswers);
 
-        Assert.Contains("entrez un numéro entre 1 et 4", transcript);
+        Assert.Contains("entrez un numéro entre 1 et 9", transcript);
         Assert.Contains("points dépensés pour un budget de 27", transcript);
         Assert.Contains("numéros distincts", transcript);
     }

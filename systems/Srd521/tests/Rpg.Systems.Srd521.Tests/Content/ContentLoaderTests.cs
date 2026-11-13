@@ -13,7 +13,7 @@ public class ContentLoaderTests
         Assert.Empty(ContentValidator.Validate(Catalog));
         Assert.Equal(38, Catalog.ItemsOf<WeaponDefinition>().Count(w => w.WeaponKind is null));
         Assert.Equal(13, Catalog.ItemsOf<ArmorDefinition>().Count());
-        Assert.Equal(["dwarf", "elf", "halfling", "human"], Catalog.Species.Keys.Order());
+        Assert.Equal(["dragonborn", "dwarf", "elf", "gnome", "goliath", "halfling", "human", "orc", "tiefling"], Catalog.Species.Keys.Order());
         Assert.Equal(["acolyte", "criminal", "sage", "soldier"], Catalog.Backgrounds.Keys.Order());
         Assert.Equal(["barbarian", "bard", "cleric", "druid", "fighter", "monk", "paladin", "ranger", "rogue", "sorcerer", "warlock", "wizard"], Catalog.Classes.Keys.Order());
     }
@@ -54,7 +54,8 @@ public class ContentLoaderTests
         var lineage = elf.Traits.Single(t => t.Id == "elven-lineage").Grants.OfType<OptionChoiceGrant>().Single();
         var woodElf = lineage.Options.Single(o => o.Id == "wood-elf");
 
-        Assert.Equal([new SpeedGrant(35), new KnownSpellGrant("druidcraft", "species.elf.spellcastingAbility")], woodElf.Grants);
+        Assert.Equal([new SpeedGrant(35), new KnownSpellGrant("druidcraft", "species.elf.spellcastingAbility")], woodElf.Grants.Take(2));
+        Assert.Equal([3, 5], woodElf.Grants.OfType<AtLevelGrant>().Select(g => g.Level));
         Assert.IsType<RerollNaturalOnesGrant>(Assert.Single(Catalog.Species["halfling"].Traits.Single(t => t.Id == "luck").Grants));
     }
 

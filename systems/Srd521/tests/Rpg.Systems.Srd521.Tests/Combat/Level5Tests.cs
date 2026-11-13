@@ -171,7 +171,8 @@ public class Level5Tests
     [Fact]
     public void MemorizeSpell_ReplacesAPreparedSpell_AfterAShortRest()
     {
-        var elora = Level3SpellTests.Elora5();
+        // A Wood Elf: a High Elf knows Detect Magic by her lineage from level 3, and it would no longer be offered.
+        var elora = Level3SpellTests.Elora5().WithChoice("species.elf.lineage", ["wood-elf"]);
         var stats = Stats(elora);
         var rested = Rests.ShortRest(stats, new ScriptedRandomSource([]), maxHitDice: 0).Sheet;
         Assert.True(rested.MemorizeSpellReady);

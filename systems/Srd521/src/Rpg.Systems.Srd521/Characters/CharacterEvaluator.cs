@@ -98,6 +98,8 @@ public static class CharacterEvaluator
 
         var pending = walker.Pending;
         ResolveSize(sheet, species, stats, pending, errors);
+        if (stats.InLargeForm)
+            stats.Size = Size.Large;
         ResolveAbilityScores(sheet, background, stats, pending, errors, walker.AbilityIncreases);
         // Bardic Inspiration: as many uses as the final Charisma modifier.
         if (stats.BardicInspirationDie is not null && stats.BardicInspirationSource is { } inspiration)
@@ -200,7 +202,8 @@ public static class CharacterEvaluator
         stats.Speed = (walker.SpeedOverride ?? stats.Species.Speed)
             + walker.SpeedBonuses.Where(b => (!b.NoHeavyArmor || stats.EquippedArmor?.Category != ArmorCategory.Heavy)
                 && (!b.Unarmored || (stats.EquippedArmor is null && stats.EquippedShield is null))).Sum(b => b.FeetAt(sheet.Level))
-            + (sheet.ActiveSpells.Contains("longstrider") ? 10 : 0);
+            + (sheet.ActiveSpells.Contains("longstrider") ? 10 : 0)
+            + (stats.InLargeForm ? 10 : 0);
         if (stats.EquippedArmor is { StrengthRequirement: { } required } heavy && stats.Abilities.Strength < required)
         {
             stats.Speed -= 10;
@@ -573,8 +576,35 @@ public static class CharacterEvaluator
                 case UnarmoredDefenseGrant g:
                     stats.UnarmoredDefense ??= (g, source);
                     break;
+                case SaveAdvantageGrant { Always: true } g:
+                    stats.AlwaysSaveAdvantages.TryAdd(g.Ability, source);
+                    break;
                 case SaveAdvantageGrant g:
                     stats.SaveAdvantages.TryAdd(g.Ability, source);
+                    break;
+                case AtLevelGrant g:
+                    if (sheet.Level >= g.Level)
+                        Process(g.Grants, source);
+                    break;
+                case BreathWeaponGrant g:
+                    stats.BreathWeapon = new LimitedUse(CharacterStats.BreathWeaponId, new LocalizedText("Souffle", "Breath Weapon"), stats.ProficiencyBonus);
+                    stats.BreathWeaponType = g.DamageType;
+                    break;
+                case GiantAncestryGrant g:
+                    stats.GiantAncestry = new LimitedUse(CharacterStats.GiantAncestryId, source, stats.ProficiencyBonus);
+                    stats.GiantBoon = g.Boon;
+                    break;
+                case LargeFormGrant:
+                    stats.LargeForm = new LimitedUse(CharacterStats.LargeFormId, CharacterStats.LargeFormName, 1);
+                    break;
+                case PowerfulBuildGrant:
+                    stats.PowerfulBuildSource ??= source;
+                    break;
+                case AdrenalineRushGrant:
+                    stats.AdrenalineRush = new LimitedUse(CharacterStats.AdrenalineRushId, source, stats.ProficiencyBonus, stats.ProficiencyBonus);
+                    break;
+                case RelentlessEnduranceGrant:
+                    stats.RelentlessEndurance = new LimitedUse(CharacterStats.RelentlessEnduranceId, source, 1);
                     break;
                 case RecklessAttackGrant:
                     stats.RecklessAttackSource ??= source;
@@ -822,7 +852,11 @@ public static class CharacterEvaluator
                     errors.Add(LocalizedText.Create(l => l.Pick($"Sort inconnu : « {grant.Spell} » ({source[l]}).", $"Unknown spell: \"{grant.Spell}\" ({source[l]}).")));
                     continue;
                 }
-                AddSpell(spell, _abilityChoices.GetValueOrDefault(grant.AbilityChoiceId, Ability.Intelligence), source, fromChoice: false, freeCast: false);
+                // A spell of a species trait known already (prepared by a class): its free casts are not given twice.
+                if (stats.Spells.Any(s => s.Spell == spell))
+                    continue;
+                AddSpell(spell, _abilityChoices.GetValueOrDefault(grant.AbilityChoiceId, Ability.Intelligence), source, fromChoice: false,
+                    freeCast: grant.FreeCast || grant.ProficiencyUses, freeCasts: grant.ProficiencyUses ? stats.ProficiencyBonus : 1);
             }
 
             // Spell choices last: they need the class spellcasting and the ability choices.

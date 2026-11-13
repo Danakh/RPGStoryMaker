@@ -98,6 +98,13 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(WildShapeFormsChoiceGrant), "wildShapeForms")]
 [JsonDerivedType(typeof(WildResurgenceGrant), "wildResurgence")]
 [JsonDerivedType(typeof(LandsAidGrant), "landsAid")]
+[JsonDerivedType(typeof(AtLevelGrant), "atLevel")]
+[JsonDerivedType(typeof(BreathWeaponGrant), "breathWeapon")]
+[JsonDerivedType(typeof(GiantAncestryGrant), "giantAncestry")]
+[JsonDerivedType(typeof(LargeFormGrant), "largeForm")]
+[JsonDerivedType(typeof(PowerfulBuildGrant), "powerfulBuild")]
+[JsonDerivedType(typeof(AdrenalineRushGrant), "adrenalineRush")]
+[JsonDerivedType(typeof(RelentlessEnduranceGrant), "relentlessEndurance")]
 public abstract record Grant;
 
 public sealed record SkillProficiencyGrant(IReadOnlyList<Skill> Skills) : Grant;
@@ -362,7 +369,8 @@ public sealed record RageGrant(IReadOnlyList<int> UsesByLevel, IReadOnlyList<int
 public sealed record UnarmoredDefenseGrant(Ability Ability, bool Shield = true) : Grant;
 
 /// <summary>Advantage on saving throws of <see cref="Ability"/> unless Incapacitated (Barbarian Danger Sense).</summary>
-public sealed record SaveAdvantageGrant(Ability Ability) : Grant;
+/// <param name="Always">Even while Incapacitated (Gnomish Cunning).</param>
+public sealed record SaveAdvantageGrant(Ability Ability, bool Always = false) : Grant;
 
 /// <summary>Barbarian Reckless Attack: Advantage on Strength attack rolls until the next turn, attacks against the character have Advantage.</summary>
 public sealed record RecklessAttackGrant : Grant;
@@ -384,7 +392,37 @@ public sealed record RitualAdeptGrant : Grant;
 public sealed record ArcaneRecoveryGrant : Grant;
 
 /// <summary>A spell always known (Elven Lineage cantrip), cast with the ability chosen by <see cref="AbilityChoiceId"/>.</summary>
-public sealed record KnownSpellGrant(string Spell, string AbilityChoiceId) : Grant;
+/// <param name="FreeCast">Cast once per Long Rest without a spell slot (Fiendish Legacy, Elven Lineage spells of levels 3 and 5); spell slots may be used too.</param>
+/// <param name="ProficiencyUses">Cast without a spell slot as many times as the Proficiency Bonus per Long Rest instead of once (Forest Gnome).</param>
+public sealed record KnownSpellGrant(string Spell, string AbilityChoiceId, bool FreeCast = false, bool ProficiencyUses = false) : Grant;
+
+/// <summary>Grants that apply from character level <see cref="Level"/> (a species trait gaining a spell at levels 3 and 5, Large Form at level 5).</summary>
+public sealed record AtLevelGrant(int Level, IReadOnlyList<Grant> Grants) : Grant;
+
+/// <summary>
+/// Dragonborn Breath Weapon: in place of one attack of the Attack action, a 15-foot Cone or a 30-foot Line, Dexterity save
+/// (DC 8 + Constitution + Proficiency Bonus), 1d10 of <see cref="DamageType"/> (2d10 from level 5), half on a success;
+/// as many uses as the Proficiency Bonus per Long Rest.
+/// </summary>
+public sealed record BreathWeaponGrant(DamageType DamageType) : Grant;
+
+/// <summary>Goliath Giant Ancestry: the boon chosen ("cloud", "fire", "frost", "hill", "stone", "storm"), as many uses as the Proficiency Bonus per Long Rest.</summary>
+public sealed record GiantAncestryGrant(string Boon) : Grant
+{
+    public static readonly IReadOnlyList<string> Boons = ["cloud", "fire", "frost", "hill", "stone", "storm"];
+}
+
+/// <summary>Goliath Large Form (level 5): a Bonus Action, once per Long Rest, Large for 10 minutes, Advantage on Strength checks, Speed +10 feet.</summary>
+public sealed record LargeFormGrant : Grant;
+
+/// <summary>Goliath Powerful Build: Advantage on checks to end the Grappled condition, carrying capacity as one size larger.</summary>
+public sealed record PowerfulBuildGrant : Grant;
+
+/// <summary>Orc Adrenaline Rush: Dash as a Bonus Action with Proficiency Bonus Temporary Hit Points; Proficiency Bonus uses per Short or Long Rest.</summary>
+public sealed record AdrenalineRushGrant : Grant;
+
+/// <summary>Orc Relentless Endurance: reduced to 0 Hit Points but not killed outright, drop to 1 instead; once per Long Rest.</summary>
+public sealed record RelentlessEnduranceGrant : Grant;
 
 /// <summary>Base for grants requiring a player decision, stored in the character sheet under <see cref="ChoiceId"/>.</summary>
 public abstract record ChoiceGrant(string ChoiceId, LocalizedText Prompt, int Count) : Grant;

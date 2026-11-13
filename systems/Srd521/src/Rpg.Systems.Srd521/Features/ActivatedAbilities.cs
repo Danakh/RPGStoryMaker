@@ -446,8 +446,31 @@ public static class ActivatedAbilities
             TacticRank = 2,
             Tactic = (fight, pc) => pc.Bloodied ? new AbilityUse(Option: "heal") : null,
         },
+        new()
+        {
+            Id = LargeForm,
+            Name = CharacterStats.LargeFormName,
+            Command = "large form",
+            Aliases = ["formedegeant", "geant", "large", "largeform"],
+            Label = (_, _) => CharacterStats.LargeFormName,
+            Hint = (_, _) => new("Action Bonus : taille G pendant 10 minutes, Avantage aux tests de Force, Vitesse +3 m", "Bonus Action: Large for 10 minutes, Advantage on Strength checks, Speed +10 feet"),
+            Cost = AbilityCost.BonusAction,
+            Feature = stats => stats.LargeForm,
+            NoUseLeft = new("Forme de géant déjà utilisée (Repos long nécessaire).", "Large Form already used (Long Rest needed)."),
+            Summary = new("taille G pendant 10 minutes : Avantage aux tests de Force, Vitesse +3 m", "Large for 10 minutes: Advantage on Strength checks, Speed +10 feet"),
+            Check = (context, _, _) => context.Stats.InLargeForm ? new LocalizedText("Déjà de taille G.", "Already Large.") : null,
+            Run = (context, _, feature) =>
+            {
+                context.Sheet = context.Sheet.WithExpendedUse(feature.Id)
+                    .WithEffect(new TimedEffect(TimedEffect.OfAbility(LargeForm), EffectEnd.Timer, 10));
+                context.Say(LocalizedText.Create(l => l.Pick($"{context.ActorName[l]} — Forme de géant : taille G pendant 10 minutes, Avantage aux tests de Force, Vitesse {RulesText.Distance(context.Stats.Speed, l)}.",
+                    $"{context.ActorName[l]} — Large Form: Large for 10 minutes, Advantage on Strength checks, Speed {RulesText.Distance(context.Stats.Speed, l)}.")));
+            },
+        },
         .. FightAbilities.All,
     ];
+
+    public const string LargeForm = CharacterStats.LargeFormId;
 
     private static readonly LocalizedText InvalidTarget = new("Cible invalide : un membre du groupe.", "Invalid target: a member of the party.");
 

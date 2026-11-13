@@ -304,6 +304,62 @@ internal static class FightAbilities
             FightRun = (fight, _) => fight.SteadyAim(),
         },
 
+        // ───────────── Species traits ─────────────
+        new()
+        {
+            Id = "breath-weapon",
+            Name = T("Souffle", "Breath Weapon"),
+            Scope = AbilityScope.Fight,
+            // "souffle" is the Dragon's Breath spell's: "exhaler cône", "exhale line".
+            Command = "exhale",
+            Aliases = ["exhaler", "exhale", "souffledrakeide", "breathweapon"],
+            Owned = stats => stats.BreathWeapon is not null,
+            Summary = T("À la place d’une attaque : Cône de 4,50 m ou Ligne de 9 m, JS de Dextérité, dégâts de l’ascendance", "In place of an attack: 15-foot Cone or 30-foot Line, Dexterity save, the ancestry’s damage"),
+            Options = _ => ["cone", "line"],
+            ParseOption = words => Has(words, "ligne", "line") ? "line" : "cone",
+            Label = (fight, shape) => LocalizedText.Create(l => (shape == "line" ? l.Pick("Souffle : ligne", "Breath Weapon: line") : l.Pick("Souffle : cône", "Breath Weapon: cone"))
+                + $" (×{fight.RemainingBreathWeapons})"),
+            Hint = (fight, shape) => LocalizedText.Create(l => l.Pick("Attaque (une des attaques) : ", "Attack (one of the attacks): ")
+                + (shape == "line" ? l.Pick("Ligne de 9 m, les deux adversaires les plus proches", "30-foot Line, the two nearest enemies") : l.Pick("Cône de 4,50 m, les adversaires au contact", "15-foot Cone, the enemies in melee"))
+                + $", {fight.Stats().BreathWeaponDice} {RulesText.Name(fight.Stats().BreathWeaponType)[l]}"),
+            FightCheck = (fight, shape) => fight.CanBreathWeapon(shape),
+            FightRun = (fight, shape) => fight.BreathWeapon(shape),
+            // With two enemies or more in its reach.
+            TacticPhase = AbilityTacticPhase.Opening,
+            TacticRank = 1,
+            Tactic = (fight, _) => fight.Enemies.Count(e => !e.Dead && fight.RangeOf(e) == CombatRange.Melee) >= 2 ? new AbilityUse(Option: "cone") : null,
+        },
+        new()
+        {
+            Id = "clouds-jaunt",
+            Name = T("Saut des nuées", "Cloud’s Jaunt"),
+            Scope = AbilityScope.Fight,
+            Command = "jaunt",
+            Aliases = ["saut", "sautdesnuees", "nuees", "jaunt", "cloudsjaunt"],
+            Owned = stats => stats.GiantBoon == "cloud",
+            Summary = T("Action Bonus : téléportation à 9 m, plus loin de chaque adversaire", "Bonus Action: teleport 30 feet, farther from every enemy"),
+            Label = (fight, _) => LocalizedText.Create(l => l.Pick($"Saut des nuées (×{fight.RemainingGiantAncestry})", $"Cloud’s Jaunt (×{fight.RemainingGiantAncestry})")),
+            FightCheck = (fight, _) => fight.CanCloudsJaunt(),
+            FightRun = (fight, _) => fight.CloudsJaunt(),
+        },
+        new()
+        {
+            Id = "adrenaline-rush",
+            Name = T("Poussée d’adrénaline", "Adrenaline Rush"),
+            Scope = AbilityScope.Fight,
+            Command = "adrenaline",
+            Aliases = ["adrenaline", "pousseedadrenaline", "pousseeadrenaline", "adrenalinerush", "rush"],
+            Owned = stats => stats.AdrenalineRush is not null,
+            Summary = T("Action Bonus : Pointe et PV temporaires (bonus de maîtrise)", "Bonus Action: Dash and Temporary HP (Proficiency Bonus)"),
+            Label = (fight, _) => LocalizedText.Create(l => l.Pick($"Poussée d’adrénaline (×{fight.RemainingAdrenalineRushes})", $"Adrenaline Rush (×{fight.RemainingAdrenalineRushes})")),
+            FightCheck = (fight, _) => fight.CanAdrenalineRush(),
+            FightRun = (fight, _) => fight.AdrenalineRush(),
+            // To reach an enemy too far for one move.
+            TacticPhase = AbilityTacticPhase.Buff,
+            TacticRank = 5,
+            Tactic = (fight, _) => fight.Enemies.Where(e => !e.Dead).All(e => fight.RangeOf(e) == CombatRange.Far) ? new AbilityUse() : null,
+        },
+
         // ───────────── Aimed at an enemy (a button in each enemy's group) ─────────────
         new()
         {

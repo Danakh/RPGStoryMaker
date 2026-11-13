@@ -79,6 +79,14 @@ public static class ContentValidator
                             errors.Add($"{context}: unknown spell \"{g.Spell}\".");
                         spellChoiceReferences.Add((g.AbilityChoiceId, context));
                         break;
+                    case AtLevelGrant g:
+                        if (g.Level is < 2 or > 20)
+                            errors.Add($"{context}: level {g.Level} out of 2–20.");
+                        CheckGrants(g.Grants, $"{context} / level {g.Level}");
+                        break;
+                    case GiantAncestryGrant g when !GiantAncestryGrant.Boons.Contains(g.Boon):
+                        errors.Add($"{context}: unknown Giant Ancestry boon \"{g.Boon}\".");
+                        break;
                 }
             }
         }
