@@ -26,9 +26,9 @@ Mesures prises sur le code (lignes ; plusieurs fichiers ont des lignes très lon
 | # | Constat | Mesure | Gêne pour |
 |---|---|---|---|
 | T1 | **`GameEngine` fait tout** : dialogue avec le MJ et corrections, filets, application des actions, aventure (scènes, récompenses, enchaînement de campagne), mémoire et résumés, temps, rencontres, compagnons — rangé en sept fichiers partiels depuis le jalon 0, mais toujours **une seule classe** et un seul état partagé | ≈ 2 000 lignes en 7 fichiers, `GmStepAsync` ≈ 280 lignes, `AskGmAsync` ≈ 120 | Jalons 1 (banc, scènes générées), 6 (modèle selon le tour), 8 (oracle, événements, limites, retour arrière) : tous s'insèrent dans ce même tour |
-| T2 | **Le groupe existe en trois morceaux** (moteur : `_companions` / `ActorOf` ; SRD : `_party` ; monde : `Npc.Companion` / `Following`) et `IPlayerCharacter` (≈ 30 membres) ne parle que du héros | déjà décrit dans la feuille de route, jalon 3 | Jalons 3, 5, 7 |
+| T2 | **Le groupe** : `Party` et `IPartyRules` sont dans le cœur (jalon 3), mais côté SRD le code « groupe » vit encore dans les partiels de `Srd521PlayerCharacter` (`_party`, `Companions` / `Light` / `Time`), que `Srd521Party` ne fait que relayer ; la sauvegarde garde `Character` + `Companions` | — | Jalons 5, 7 |
 | T3 | **Géométrie du combat = « distance au groupe »** : `Combatant.Range`, lue partout | ≈ 200 usages de `Range` / `CombatRange` dans 28 fichiers du SRD | Jalons 3 (positions par créature), 7 (grille) |
-| T4 | **« Côté du groupe » = « a une fiche »** : `Combatant.IsPlayer` sert aux deux, les règles lisent soit la fiche (`Stats()`), soit le bloc de stats | 161 usages de `IsPlayer` | Alliés à bloc de stats, invocations (3), Forme sauvage complète, monstres lanceurs de sorts (5) |
+| T4 | **« Côté du groupe » et « a une fiche »** : séparés depuis le jalon 3 (`CombatSide.Ally`, `OnPartySide` / `IsEnemy`, `IsPlayer` = a une fiche), mais les règles lisent encore soit la fiche (`Stats()`), soit le bloc de stats, sans `ICreatureStats` commun | 160 usages de `IsPlayer`, relus pour le côté | Invocations en combat, Forme sauvage complète, monstres lanceurs de sorts (5) |
 | T5 | **Aptitudes de classe écrites dans `Fight`** : une classe partielle en 12 fichiers, un fichier par classe (`FightMonk`, `FightPaladin`…) ; le registre d'aptitudes (jalon 2) porte les 24 aptitudes de classe (commande, boutons et tactique dérivés), dont quatre seulement ont leurs règles hors de `Fight` (plus la partie hors combat de Forme sauvage et Rage) ; les sorts `special` ont un gestionnaire par id (`Fight.SpecialSpells`), sauf ce que lit l'évaluateur de la fiche (CA, PV d'Aide) | `Fight*.cs` ≈ 5 000 lignes, `FightState` 105 propriétés, `Combatant` 40 | Jalons 2 (aptitudes hors combat), 4, 5 (15 niveaux de plus) |
 | T6 | **Une partie = un seul document JSON récrit en entier à chaque étape**, journal compris ; lister les parties les désérialise toutes (le stockage est abstrait et les sauvegardes versionnées depuis le jalon 0, mais `IDocumentStore` n'a pas encore d'en-tête léger ni d'ajout incrémental) | ≈ 1 Mo par partie après une campagne | Jalons 6 (SQLite, local), 8 (retour arrière, embranchements) |
 | T7 | **Trois rôles de modèle seulement** (`ModelRole` : MJ, résumeur, auteur, dans le cœur depuis le jalon 0) ; le CLI câble encore ses modèles à la main (`--summary-model`) | — | Jalons 1 (juge), 6 (modèle selon le tour, image, voix) |
@@ -46,7 +46,7 @@ J0  moteur en étapes ─┬─▶ J1 banc, scènes générées ──▶ J8 ora
     rôles de modèle ──┘                            └─▶ J6 modèle selon le tour
     format versionné, stockage abstrait ─▶ J3 Party (sauvegarde) ─▶ J6 SQLite ─▶ J8 retour arrière
 J2  horloge d'effets unique (fait), tables aléatoires (fait), aptitudes activables (registre posé, migration en cours) ─▶ J4, J5, J8, J9
-J3  Party ─▶ champ de bataille abstrait (IBattlefield) ─▶ stats de créature communes ─▶ J5 (invocations, monstres lanceurs), J7 (grille)
+J3  Party (fait) ─▶ champ de bataille abstrait (IBattlefield) ─▶ stats de créature communes ─▶ J5 (invocations, monstres lanceurs), J7 (grille)
 J4  effets communs, classes multiples, contenu découpé ─▶ J5
 J7  Rpg.Tactics (grille) ─▶ J9 (donjons, régions)
 ```
@@ -126,7 +126,7 @@ Le registre porte 24 aptitudes de classe ; la commande de combat, les boutons (s
 
 ### Voyage, suite
 
-- **Montures** : `IPlayerCharacter.Ride` (allure du groupe selon ses montures) et `TravelPaces` passeront sur `IPartyRules` au jalon 3 ; les montures restent des objets possédés, pas encore des créatures du groupe (combat monté).
+- **Montures** : `IPartyRules.Ride` et `TravelPaces` (jalon 3) ; les montures restent des objets possédés, pas encore des créatures du groupe (combat monté) — la monture d'Appel de destrier est un accompagnant, pas encore chevauchée.
 - **Table tirée par le moteur plutôt que par le système** : `TravelEncounters` (SRD) tient les tables et l'ajustement au budget du groupe. Si un second système arrive, remonter dans le cœur la boucle « un tirage par tranche d'étape » et ne laisser au système que l'interprétation d'une ligne.
 
 ### Choix du joueur pendant une résolution
@@ -135,45 +135,19 @@ Hors combat, un jet peut attendre un choix du joueur (`GmRollResolution.Held` + 
 
 ## 5. Jalon 3 — Groupe du héros et alliés en combat
 
-Le plus gros changement de structure du plan. Ordre imposé : `Party` → stats de créature communes → champ de bataille abstrait → alliés.
+Posé le 2026-11-13 (détail dans `CLAUDE.md`) : `Party` (membres, accompagnants) et `IPartyRules` dans le cœur, obtenu par `IGameRules.Party`, `SoloPartyRules` par défaut, `IPlayerCharacter` réduit à une fiche ; `Srd521Party` ; acteur `by` sur les objets du monde, `pass_item`, `npc_light`, `recruit_companion`, invocations (`GmActionApplied.Summons`) ; côté allié dans `Fight` (`CombatSide.Ally`, `OnPartySide` / `IsEnemy`, `Allies`, `PartySide`, `Bystanders`, `IEncounter.FallenFollowers`) ; sorts reçus d'un autre membre (`CharacterSheet.ReceivedSpells`, `ConcentrationElsewhere`) ; moral des monstres. Ce qui en reste, dans l'ordre :
 
-### 3.1 — `Party` dans le cœur (T2)
+### 3.1 — Finir `Party` (T2)
 
-```csharp
-public sealed class Party                    // construit par le moteur à chaque chargement
-{
-    public PartyMember Hero { get; }
-    public IReadOnlyList<PartyMember> Members { get; }      // héros d'abord ; fiche complète
-    public IReadOnlyList<Follower> Followers { get; }       // PNJ du monde qui suivent, au plus une créature
-    public IEnumerable<PartyMember> Living { get; }
-    public PartyMember? Named(string text);                 // qui est nommé dans une proposition du joueur
-    public PartyMember ActorOf(GmAction action);            // paramètre « by »
-}
-public sealed record PartyMember(string Id, IPlayerCharacter Character, string? NpcId, string? Tactics, bool IsHero);
-public sealed record Follower(Npc Npc, string? Creature);
-```
+- **Code SRD du groupe dans `Srd521Party`** : aujourd'hui `Srd521Party` relaie à la fiche du héros, qui garde `_party` et les partiels `Companions` / `Light` / `Time` (perception, lumières, temps, voyage, repos partagés, fiches compactes). Les y déplacer pour que `Srd521PlayerCharacter` redevienne l'enveloppe d'**une** fiche ; les membres se connaissent par `Srd521Party`, plus par `_party`.
+- **Sauvegarde** : `GameSession.Character` + `Companions` → `GameSession.Party` (liste de membres, le héros en tête), un pas de plus dans `SaveMigrations`. `Npc.Companion` reste le reflet du membre dans le monde.
+- **Web et API** : `GameStateDto.Sheet` → `Sheets` (une par membre) et sélecteur de fiche à la place du panneau Compagnons (les compagnons ont déjà leur fiche dans `CompanionDto.Sheet`) ; prépare 7.5.
 
-**Contrats** : `IPlayerCharacter` est scindé.
+### 3.2 — Stats de créature communes, contrôle explicite (T4)
 
-| Contrat | Portée | Membres |
-|---|---|---|
-| `IPlayerCharacter` | une fiche | `Name`, `Save`, `Describe`, `Summary`, `View`, `Validate` / `Apply` / `Roll`, `Command`, objets (`CarriedItems`, `CanRelease`, `Release`, `Receive`), `PendingChoices`, `IsDead`, `Level` |
-| `IPartyRules` (nouveau, obtenu par `IGameRules.Party(Party)`) | le groupe | `Perceive`, `Situation`, `SuggestedInputs`, `MissedIntent`, `Describe` (fiches compactes, vision de chacun, budget), `Downtime`, `Travel`, `TimePasses`, `StartEncounter` / `LoadEncounter`, qui fait un test non attribué, sur qui tombe un danger non attribué, partage des PX |
-
-- `SoloPartyRules` (cœur) renvoie tout au héros : un système simple n'implémente rien de plus qu'aujourd'hui. `JoinCompanions` disparaît.
-- Côté SRD, `Srd521PlayerCharacter._party` et les partiels `Companions` / `Light` / `Time` se regroupent dans `Srd521Party : IPartyRules` ; `Srd521PlayerCharacter` redevient l'enveloppe d'**une** fiche.
-- Les filets de continuité du cœur (`ContinuityChecks`, `ItemAlreadyHeld`) interrogent `Party` (objets de tous les membres) ; `leave_item` / `pick_up_item` / `give_item` reçoivent l'acteur comme les autres actions (`by`).
-
-**Sauvegarde** : `GameSession.Character` + `Companions` → `GameSession.Party` (liste de membres, le héros en tête). Migration de format (un pas de plus dans `SaveMigrations`). `Npc.Companion` reste dans le monde comme reflet du membre (c'est par le PNJ que le MJ le voit), tenu à jour par `Party`.
-
-**Web et API** : `GameStateDto.Sheet` → `Sheets` (une par membre, la première = le héros) ; le panneau Compagnons devient le sélecteur de fiche. Ce changement prépare 7.5 (la fiche montrée est celle du membre actif).
-
-### 3.2 — Stats de créature communes, côtés explicites (T4)
-
-- `ICreatureStats` (SRD) : CA, PV max, Vitesse, JS, résistances, sens, attaques, DD et bonus d'attaque des sorts — implémentée par un adaptateur sur `CharacterStats` et un sur `MonsterDefinition`. `Combatant.Stats` remplace les branches « fiche ou bloc de stats ».
-- `Combatant.Side` (`Party` / `Enemies`) et `Combatant.Control` (`Player`, `Tactics`) remplacent les sens mêlés de `IsPlayer` / `IsHero` / `IsCompanion`. `IsPlayer` devient `Sheet is not null` et ne décide plus du côté.
-- Défaite = membres seulement ; un accompagnant ou une invocation qui tombe ne compte pas.
-- C'est ce qui permet : accompagnants avec créature, invocations (bloc de stats du côté du groupe, `SummonedBy`, fin avec la concentration), Forme sauvage qui remplace vraiment les valeurs physiques, et au jalon 5 les monstres qui lancent des sorts par le même `CastSpell`.
+- Le côté est posé (`CombatSide.Player` = fiche, `Ally` = bloc de stats du côté du groupe, `Enemy`) ; `IsPlayer` ne veut plus dire que « a une fiche ». Reste `ICreatureStats` (CA, PV max, Vitesse, JS, résistances, sens, attaques, DD et bonus d'attaque des sorts — adaptateurs sur `CharacterStats` et `MonsterDefinition`) pour supprimer les branches « fiche ou bloc de stats », et `Combatant.Control` (`Player`, `Tactics`) le jour où le joueur commandera plusieurs membres (7.5).
+- **Invocations en combat** : un allié ajouté pendant le combat (`Fight.AddAlly`, `SummonedBy`, fin avec la Concentration du lanceur ou à 0 PV), sauvegardé dans `FightState` comme les autres alliés ; Arme spirituelle en créature. Les invocations hors combat passent déjà par un accompagnant (`SummonedFollower`).
+- Les alliés ne subissent pas les zones des monstres ni leurs sorts (cibles : les personnages du groupe) ; à revoir avec 3.3.
 
 ### 3.3 — Champ de bataille abstrait (T3) — préalable commun aux positions par créature et à la grille
 
@@ -195,18 +169,18 @@ public interface IBattlefield
 }
 ```
 
-   Première implémentation : `PartyRelativeField`, le comportement actuel à l'identique (tests de combat inchangés).
+   Première implémentation : `PartyRelativeField`, le comportement actuel à l'identique (tests de combat inchangés). `Fight.RangeBetween` et `Opponents` lisent déjà les côtés : ce sont les premiers points de passage.
 
-2. **Positions par créature** : `LineField` — chaque combattant a une position sur un axe, par pas de 1,50 m ; distance = écart des positions ; le groupe part de 0, les adversaires à 9 m ou 18 m selon `distance`, une embuscade peut en placer des deux côtés. Cela donne, sans géométrie 2D : positions séparées dans le groupe, allonge de 3 m, poussée réelle, zones d'effet par intervalle, Briseur de hordes, plusieurs mêlées. Les mots « au contact / proche / loin » restent, calculés **par rapport au combattant actif**, donc commandes, vues et narration ne changent pas de vocabulaire. Alternative écartée : un graphe de zones nommées, plus riche mais qui demande au MJ ou au contenu de décrire les zones — c'est le rôle de la grille.
+2. **Positions par créature** : `LineField` — chaque combattant a une position sur un axe, par pas de 1,50 m ; distance = écart des positions ; le groupe part de 0, les adversaires à 9 m ou 18 m selon `distance`, une embuscade peut en placer des deux côtés. Cela donne, sans géométrie 2D : positions séparées dans le groupe (un allié qui s'avance seul, un compagnon qui reste en retrait), allonge de 3 m, poussée réelle, zones d'effet par intervalle, Briseur de hordes, plusieurs mêlées. Les mots « au contact / proche / loin » restent, calculés **par rapport au combattant actif**, donc commandes, vues et narration ne changent pas de vocabulaire. Alternative écartée : un graphe de zones nommées, plus riche mais qui demande au MJ ou au contenu de décrire les zones — c'est le rôle de la grille.
 3. Au jalon 7, `GridField` est la troisième implémentation ; `Fight` ne change plus.
 
 `FightState.Field` est polymorphe (`"kind"`) ; un combat en cours garde son champ (un combat ne change pas de mode).
 
-### 3.4 — Cibles alliées et alliés ponctuels
+### 3.4 — Ciblage en données
 
-- Ciblage en données : `TargetSpec` sur les effets de sort et d'aptitude (soi, allié, adversaire, créature ; nombre ; portée). Les commandes acceptent une cible par numéro quel que soit le côté ; `FightCommands.TrailingAlly` disparaît. Bénédiction, Aide, Inspiration bardique, Lien de protection n'ont alors pas de code de ciblage propre.
-- Accompagnants : `Follower.Creature` → `Combatant` du côté du groupe, `Control.Tactics`, hors de la défaite ; lumière portée : `Npc.Light` (générique : niveau + rayon fournis par le système).
-- Moral : donnée du bloc de stats (`morale`) lue par `CombatTactics`, issue « fuite » déjà prévue par `OutOfFightName`.
+- Les sorts durables sur un allié passent par `Spellcasting.AllyEffects` et `Receive` ; le jour où d'autres effets en auront besoin (nombre de cibles par niveau d'emplacement, cible créature quelconque), passer à un `TargetSpec` sur les effets de sort et d'aptitude (soi, allié, adversaire, créature ; nombre ; portée) ; les commandes accepteront alors une cible par numéro quel que soit le côté et `FightCommands.TrailingAlly` disparaîtra.
+- Moral : règle du moteur (`Fight.HasMorale`, `MoraleDc`) ; une donnée `morale` du bloc de stats ne viendra que si des monstres doivent y déroger (sans peur, lâches).
+
 
 ## 6. Jalon 4 — Contenu SRD complet, niveaux 1 à 5
 
