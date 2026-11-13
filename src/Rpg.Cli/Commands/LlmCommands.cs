@@ -95,18 +95,42 @@ public static class LlmCommands
         return LlmProviderFactory.Create(options, new HttpClient());
     }
 
-    private static (ILlmProvider Provider, LlmProviderOptions Options) CreateProvider(CliArgs cli, string? modelOverride = null)
+    /// <summary>
+    /// The judge's model of the evaluation bench: --judge-preset, --judge-model, --judge-url, --judge-key, --judge-timeout
+    /// (each missing one taken from the GM's options); null when neither --judge-preset nor --judge-model is given.
+    /// </summary>
+    public static async Task<(ILlmProvider Provider, LlmProviderOptions Options)?> CreateJudgeProviderAsync(CliArgs cli)
     {
-        var presetId = cli.Get("preset") ?? LlmPresets.Ollama.Id;
+        if (cli.Get("judge-preset") is null && cli.Get("judge-model") is null)
+            return null;
+        var (provider, options) = CreateProvider(cli, prefix: "judge-");
+        if (!string.IsNullOrWhiteSpace(options.Model) || options.Kind == LlmProviderKind.Codex)
+            return (provider, options);
+        if (options.Kind == LlmProviderKind.Anthropic)
+            return CreateProvider(cli, AnthropicProvider.DefaultModel, "judge-");
+        var models = await provider.ListModelsAsync();
+        var first = models.FirstOrDefault(m => !m.Contains("embed", StringComparison.OrdinalIgnoreCase)) ?? throw new LlmException(
+            "Aucun modèle disponible pour le juge ; précisez --judge-model.", "No model available for the judge; use --judge-model.");
+        return CreateProvider(cli, first, "judge-");
+    }
+
+    /// <param name="prefix">Options of another model than the GM's ("judge-": --judge-preset…), each falling back to the GM's.</param>
+    private static (ILlmProvider Provider, LlmProviderOptions Options) CreateProvider(CliArgs cli, string? modelOverride = null, string prefix = "")
+    {
+        string? Get(string name) => (prefix.Length > 0 ? cli.Get(prefix + name) : null) ?? cli.Get(name);
+        var presetId = Get("preset") ?? LlmPresets.Ollama.Id;
         var preset = LlmPresets.Find(presetId) ?? throw new LocalizedException(
             $"Preset inconnu : {presetId}. Voir « rpg llm presets ».", $"Unknown preset: {presetId}. See \"rpg llm presets\".");
+        // Another preset than the GM's: the GM's URL and model do not apply to it.
+        bool samePreset = prefix.Length == 0 || cli.Get(prefix + "preset") is null || cli.Get(prefix + "preset") == cli.Get("preset");
+        string? Own(string name) => prefix.Length > 0 && !samePreset ? cli.Get(prefix + name) : Get(name);
         var options = new LlmProviderOptions
         {
             Kind = preset.Kind,
-            BaseUrl = cli.Get("url") ?? preset.BaseUrl,
-            Model = modelOverride ?? cli.Get("model") ?? Environment.GetEnvironmentVariable("RPG_LLM_MODEL") ?? "",
-            ApiKey = cli.Get("key") ?? Environment.GetEnvironmentVariable("RPG_LLM_API_KEY"),
-            Timeout = TimeSpan.FromSeconds(cli.GetInt("timeout", 300)),
+            BaseUrl = Own("url") ?? preset.BaseUrl,
+            Model = modelOverride ?? (prefix.Length > 0 ? cli.Get(prefix + "model") : null) ?? (samePreset ? cli.Get("model") ?? Environment.GetEnvironmentVariable("RPG_LLM_MODEL") : null) ?? "",
+            ApiKey = Own("key") ?? Environment.GetEnvironmentVariable("RPG_LLM_API_KEY"),
+            Timeout = TimeSpan.FromSeconds(int.TryParse(Get("timeout"), out var seconds) ? seconds : 300),
         };
         return (LlmProviderFactory.Create(options, new HttpClient()), options);
     }

@@ -1,0 +1,24 @@
+// GM evaluation bench: the Willowford adventure in English, a rogue alone.
+// Tests: English writing, stealth and search attempts, an item picked up then left somewhere, the planned rewards.
+{
+  "id": "shrine-en",
+  "system": "srd-5.2.1",
+  "title": "Willowford alone (Pip)",
+  "description": "English game: questions, stealth, an item picked up then left, then following the GM.",
+  "language": "en",
+  "character": "Pip",
+  "adventure": "willowford-shrine",
+  "seed": 5,
+  "inputs": [
+    "I walk into the inn and ask the miller what happened to her son.",
+    "I ask old Wenna what she saw on the hill, and buy her a drink.",
+    "I look around the mill for tracks.",
+    "@follow",
+    "@follow",
+    "I sneak past the wolf without being seen.",
+    "@follow",
+    "I search the brambles and pick up anything Toby may have dropped.",
+    "@follow", "@follow", "@follow", "@follow",
+    "@follow", "@follow", "@follow", "@follow"
+  ]
+}

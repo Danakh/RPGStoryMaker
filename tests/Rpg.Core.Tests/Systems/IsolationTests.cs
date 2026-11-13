@@ -61,6 +61,8 @@ public class IsolationTests
         "src/Rpg.Game/Storage/FileDocumentStore.cs",
         "src/Rpg.Game/AutoPlay/AutoPlayReportWriter.cs",
         "src/Rpg.Game/ScenarioScript.cs",
+        // Bench cases are test material read from the repository, like scenarios.
+        "src/Rpg.Game/Evaluation/BenchCase.cs",
     ];
 
     /// <summary>

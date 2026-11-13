@@ -7,8 +7,10 @@ public enum ModelRole
     GameMaster,
     /// <summary>Summarizes ended scenes and chapters, condenses older summaries.</summary>
     Summarizer,
-    /// <summary>Writes content: worlds, campaigns, adventures.</summary>
+    /// <summary>Writes content: worlds, campaigns, adventures, scenes generated during a game.</summary>
     Author,
+    /// <summary>Grades a game master's transcript (the evaluation bench).</summary>
+    Judge,
 }
 
 /// <summary>
@@ -21,12 +23,13 @@ public interface IModelSet
 }
 
 /// <summary>Fixed models: the game master's, and those of the roles that have their own.</summary>
-public sealed class ModelSet(ILlmProvider gameMaster, ILlmProvider? summarizer = null, ILlmProvider? author = null) : IModelSet
+public sealed class ModelSet(ILlmProvider gameMaster, ILlmProvider? summarizer = null, ILlmProvider? author = null, ILlmProvider? judge = null) : IModelSet
 {
     public ILlmProvider For(ModelRole role) => role switch
     {
         ModelRole.Summarizer => summarizer ?? gameMaster,
         ModelRole.Author => author ?? gameMaster,
+        ModelRole.Judge => judge ?? gameMaster,
         _ => gameMaster,
     };
 }

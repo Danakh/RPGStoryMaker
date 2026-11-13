@@ -233,6 +233,9 @@ public sealed partial class GameEngine
 
     public IReadOnlyList<GmActionDefinition> Actions => _actions;
 
+    /// <summary>The version of the GM's fixed texts of this rule system with these options (<see cref="GmPrompts.Fingerprint(IGameRules, bool)"/>): the same for every game.</summary>
+    public string PromptFingerprint => GmPrompts.Fingerprint(_rules, _options.SuggestActions);
+
     /// <summary>
     /// The written adventure the game follows (progress in <see cref="GameSession.Adventure"/>); null for free play. In a
     /// campaign, the next adventure replaces it once it is completed.

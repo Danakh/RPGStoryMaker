@@ -84,6 +84,23 @@ public class GameEngineTests
     }
 
     [Fact]
+    public async Task ANarration_WithLettersOfAnotherScript_IsSentBackOnce()
+    {
+        var (engine, provider) = Engine(Gm("Vous entrez dans la 酒馆 enfumée."), Gm("Vous entrez dans la taverne enfumée."));
+
+        await engine.StartAsync();
+
+        Assert.Equal(2, provider.Requests.Count);
+        var rejected = Assert.Single(engine.Session.Log.OfType<GmAnswerRejected>());
+        Assert.Equal([GmAnswerRejected.ForeignScript], rejected.Nets);
+        Assert.Contains("酒馆", provider.Requests[1].Messages[^1].Content);
+        Assert.Equal("Vous entrez dans la taverne enfumée.", engine.Session.Log.OfType<GmNarrated>().Single().Narration);
+        // Accents, ligatures and typography are Latin.
+        Assert.Empty(ScriptCheck.ForeignLetters("Œuvre déjà vue — « ça » ! Æsir, ﬁn, 1 m 50, ⚔"));
+        Assert.Equal(["Д", "а"], ScriptCheck.ForeignLetters("Да."));
+    }
+
+    [Fact]
     public async Task AfterTooManyCorrections_KeepsNarrationAndRejectsInvalidActions()
     {
         var invalid = Gm("Il pleut.", new { type = "gain_gold", amount = 5 }, new { type = "update_npc", name = "Personne", attitude = "hostile", note = "" }, new { type = "fly" });

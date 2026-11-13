@@ -12,7 +12,7 @@ public sealed class Srd521CliModule : ICliModule
 {
     public string SystemId => Srd521System.SystemId;
 
-    public IReadOnlySet<string> Flags { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "sight", "hearing", "auto", "save", "log" };
+    public IReadOnlySet<string> Flags { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "sight", "hearing", "auto", "save", "log", "allies", "scene-light" };
 
     public string Usage(Language language) => language.Pick(
         $"""
@@ -39,7 +39,7 @@ public sealed class Srd521CliModule : ICliModule
               Ex. : rpg combat Thorin --monsters "2 goblin-warrior, wolf:loin" --seed 1
               --save enregistre PV, états, utilisations et PX (victoire) sur la fiche.
 
-          rpg simulate <aventure|all> [--classes guerrier,magicien|all] [--characters Thorin,Pip] [--level N] [--seeds N] [--seed N] [--companions auto|Mira,Pip:fighter] [--log]
+          rpg simulate <aventure|all> [--classes guerrier,magicien|all] [--characters Thorin,Pip] [--level N] [--seeds N] [--seed N] [--companions auto|Mira,Pip:fighter] [--allies] [--scene-light] [--log]
               Équilibre : les combats prévus d'une aventure joués automatiquement (200 fois par défaut) par chaque classe,
               avec son personnage prétiré monté au niveau de l'aventure. Victoires, PV restants, morts ; --log : le déroulé des combats de la première graine. Sans modèle.
         """,
@@ -67,7 +67,7 @@ public sealed class Srd521CliModule : ICliModule
               E.g.: rpg combat Thorin --monsters "2 goblin-warrior, wolf:far" --seed 1
               --save stores HP, conditions, uses and XP (victory) on the sheet.
 
-          rpg simulate <adventure|all> [--classes fighter,wizard|all] [--characters Thorin,Pip] [--level N] [--seeds N] [--seed N] [--companions auto|Mira,Pip:fighter] [--log]
+          rpg simulate <adventure|all> [--classes fighter,wizard|all] [--characters Thorin,Pip] [--level N] [--seeds N] [--seed N] [--companions auto|Mira,Pip:fighter] [--allies] [--scene-light] [--log]
               Balance: the planned fights of an adventure played automatically (200 times by default) by each class,
               with its pregenerated character raised to the adventure's level. Wins, HP left, deaths; --log: the fights of the first seed, line by line. No model.
         """);

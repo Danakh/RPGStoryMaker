@@ -422,6 +422,38 @@ public class Srd521GameTests
         return directory?.FullName ?? throw new InvalidOperationException("Repository root not found.");
     }
 
+    /// <summary>A potion drunk in the answer that starts a fight is drunk (rolled at once), not lost with the cancelled rolls.</summary>
+    [Fact]
+    public async Task APotionDrunk_AsTheFightBreaksOut_IsStillDrunk()
+    {
+        var sheet = Pip();
+        sheet = sheet with
+        {
+            Inventory = [.. sheet.Inventory, new InventoryEntry("potion-of-healing", 1)],
+            CurrentHitPoints = 1,
+        };
+        var session = GameSession.Create("potion", "Potion", Rules, Rules.CreateCharacter(sheet), Language.French, 3);
+        string Answer(string narration, params object[] actions) => JsonSerializer.Serialize(new { narration, actions });
+        var provider = new ScriptedProvider([
+            Answer("Un loup surgit."),
+            Answer("Vous buvez votre potion tandis que le loup bondit.",
+                new { type = Srd521GameRules.UseItem, item = "Potion de guérison", target = "soi-même" },
+                new { type = "start_combat", monster = "Loup", count = 1, distance = "proche" }),
+        ]);
+        var engine = new GameEngine(session, Rules, provider, options: new GameEngineOptions { NarrateEncounterHighlights = false });
+        await engine.StartAsync();
+
+        var outcome = await engine.PlayAsync("Je bois ma potion de guérison.");
+
+        Assert.NotNull(engine.Encounter);
+        Assert.Empty(engine.Session.PendingRolls);
+        Assert.Contains(engine.Session.Log.OfType<RollResolved>(), r => r.Type == Srd521GameRules.UseItem);
+        Assert.DoesNotContain(outcome.Outputs, o => o.Text.French.Contains("Jet annulé"));
+        var pip = (Srd521PlayerCharacter)engine.Character;
+        Assert.DoesNotContain(pip.Sheet.Inventory, e => e.ItemId == "potion-of-healing");
+        Assert.True(pip.Sheet.CurrentHitPoints > 1);
+    }
+
     private static async Task<GameEngine> PlayScenario(ulong seed)
     {
         var script = ScenarioScript.Load(Path.Combine(RepositoryRoot(), "systems", "Srd521", "scenarios", "cave-fr.json"));

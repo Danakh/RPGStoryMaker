@@ -53,6 +53,13 @@ const string GenericUsageFr = """
           Serveur MCP de création (stdio) pour un chatbot à outils (Claude Desktop, Claude Code…) ; config : la configuration à lui donner
       rpg mcp world <partie>
           Serveur MCP en lecture seule sur le monde d’une partie (lancé par rpg play avec Claude Code)
+
+      rpg bench list | run <cas|all> [--judge-preset <id>] [--judge-model <id>] [--cases <dossier>] [--out <dossier>] [options LLM]
+          Banc d'évaluation du MJ : parties de référence (systems/*/bench/*.json, mêmes entrées et même graine) rejouées sur le modèle,
+          mesures du moteur (rejets, filets, actions refusées, scènes, récompenses perdues) et notes d'un modèle juge (--judge-*)
+          dans <sauvegardes>/<système>/bench/<empreinte du prompt>/<modèle>/ ; sans modèle : --llm walkthrough
+      rpg bench judge --judge-preset <id> [--judge-model <id>] [--fingerprint F] [--model M] [--all]   Note les parties déjà jouées
+      rpg bench compare [--fingerprint F] [--model M] [--report <fichier>]   Tableau comparatif par modèle et version du prompt
     """;
 
 const string GenericUsageEn = """
@@ -95,6 +102,13 @@ const string GenericUsageEn = """
           Content creation MCP server (stdio) for a chatbot with tools (Claude Desktop, Claude Code…); config: the configuration to give it
       rpg mcp world <game>
           Read-only MCP server over a game's world (started by rpg play with Claude Code)
+
+      rpg bench list | run <case|all> [--judge-preset <id>] [--judge-model <id>] [--cases <folder>] [--out <folder>] [LLM options]
+          GM evaluation bench: reference games (systems/*/bench/*.json, same inputs and seed) replayed on the model, the engine's
+          measures (rejections, nets, refused actions, scenes, rewards lost) and a judge model's grades (--judge-*)
+          in <saves>/<system>/bench/<prompt fingerprint>/<model>/; without a model: --llm walkthrough
+      rpg bench judge --judge-preset <id> [--judge-model <id>] [--fingerprint F] [--model M] [--all]   Grades games already played
+      rpg bench compare [--fingerprint F] [--model M] [--report <file>]   Comparison table by model and prompt version
     """;
 
 const string OptionsFr = """
@@ -169,6 +183,8 @@ try
             return await AuthorCommands.RunAsync(context, systemModule);
         if (cli.Positional[0].Equals("mcp", StringComparison.OrdinalIgnoreCase))
             return await McpCommands.RunAsync(context, systemModule);
+        if (cli.Positional[0].Equals("bench", StringComparison.OrdinalIgnoreCase))
+            return await BenchCommands.RunAsync(context, systemModule);
         if (await systemModule.RunAsync(context) is { } exitCode)
             return exitCode;
     }

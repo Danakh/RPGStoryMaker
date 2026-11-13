@@ -10,7 +10,7 @@ namespace Rpg.Systems.Srd521.Cli.Commands;
 
 /// <summary>
 /// rpg simulate &lt;adventure|all&gt; [--classes fighter,wizard|all] [--characters Thorin,Pip] [--level N] [--seeds N] [--seed first]
-/// [--companions auto|Mira,Pip:fighter] [--log]: the planned fights of an adventure played automatically many times by each class
+/// [--companions auto|Mira,Pip:fighter] [--allies] [--scene-light] [--log]: the planned fights of an adventure played automatically many times by each class
 /// (its pregenerated character raised to the adventure's level, <see cref="Builds"/>) — win rate and Hit Points left. No model.
 /// </summary>
 public static class SimulateCommands
@@ -49,6 +49,7 @@ public static class SimulateCommands
             }
         }
         var companionsOption = cli.Get("companions");
+        bool allies = cli.HasFlag("allies"), sceneLight = cli.HasFlag("scene-light");
 
         foreach (var adventure in adventures)
         {
@@ -67,13 +68,13 @@ public static class SimulateCommands
                     foreach (var (scene, encounter) in adventure.Scenes.SelectMany(s => s.Encounters.Select(e => (s, e))))
                     {
                         output.WriteLine($"### {raised.Name} — {scene.Id} : {encounter.Label[language]}");
-                        foreach (var line in FightSimulation.Log(catalog, raised, companions, adventure, encounter, first))
+                        foreach (var line in FightSimulation.Log(catalog, raised, companions, adventure, scene, encounter, first, allies, sceneLight))
                             output.WriteLine(line[language]);
                         output.WriteLine();
                     }
                     continue;
                 }
-                results.Add((raised, FightSimulation.Run(catalog, raised, companions, adventure, runs, first)));
+                results.Add((raised, FightSimulation.Run(catalog, raised, companions, adventure, runs, first, allies, sceneLight)));
             }
             if (results.Count == 0 || results[0].Fights.Count == 0)
             {
@@ -96,6 +97,9 @@ public static class SimulateCommands
             output.WriteLine(language.Pick(
                 "Case : victoires % (PV restants après une victoire) † morts %. Chaque combat part de ressources pleines.",
                 "Cell: wins % (HP left after a victory) † deaths %. Each fight starts from full resources."));
+            foreach (var fight in results[0].Fights.Where(f => f.Allies.Length > 0))
+                output.WriteLine(language.Pick($"Aux côtés du groupe ({fight.SceneId} : {fight.Label[language]}) : {fight.Allies}.",
+                    $"At the party's side ({fight.SceneId}: {fight.Label[language]}): {fight.Allies}."));
             output.WriteLine();
         }
         return 0;

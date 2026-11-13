@@ -343,13 +343,31 @@ public sealed partial class GameEngine
         // An encounter starts once the whole answer is applied; rolls and scene ends of the same answer are dropped.
         if (startsEncounter)
         {
+            var declaredReports = new List<string>();
             foreach (var pending in Session.PendingRolls)
             {
+                // What the character does as declared (a potion drunk before the fight breaks out) still happens: rolled now.
+                if (_actions.FirstOrDefault(d => d.Type == pending.Action.Type) is { Declared: true })
+                {
+                    var companion = Party.ActorOf(pending.Action).Member is { IsHero: false } member ? member : null;
+                    var resolution = (companion?.Character ?? Character).Roll(pending.Action, _random);
+                    if (companion is not null)
+                        resolution = resolution with { Detail = Done(companion, resolution.Detail), GmReport = Done(companion, resolution.GmReport) };
+                    outputs.Add(new GameOutput(GameOutputKind.Roll, resolution.Detail));
+                    declaredReports.Add(resolution.GmReport[Language]);
+                    Log(new RollResolved(pending.Action.Type, resolution.Detail, resolution.Success));
+                    continue;
+                }
                 var reason = new LocalizedText($"Jet annulé par le combat : {pending.Description.French}", $"Roll cancelled by the fight: {pending.Description.English}");
                 outputs.Add(new GameOutput(GameOutputKind.Warning, reason));
                 Log(new ActionRejected(pending.Action.Type, reason));
             }
             Session.PendingRolls.Clear();
+            if (declaredReports.Count > 0)
+            {
+                Sync();
+                Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, GmPrompts.Results(Language, declaredReports)));
+            }
 
             var descriptions = encounter.Select(e => e.Description).ToList();
             outputs.AddRange(descriptions.Select(d => new GameOutput(GameOutputKind.Note, d)));

@@ -1,0 +1,23 @@
+// Banc d'évaluation du MJ : l'aventure du Gué-aux-Saules avec un compagnon, en suivant les propositions du MJ.
+// Met à l'épreuve : progression dans le scénario (scènes franchies, combats et récompenses prévus), compagnon que le MJ
+// fait parler et agir (« by »), continuité des objets de la scène (fronde de Tobie, calice de Grisk).
+{
+  "id": "shrine-party-fr",
+  "system": "srd-5.2.1",
+  "title": "Le Gué-aux-Saules en groupe (Mira et Thorin)",
+  "description": "Scénario suivi de bout en bout avec un compagnon, en suivant le MJ ; quelques demandes faites au compagnon.",
+  "language": "fr",
+  "character": "Mira",
+  "companions": [ "Thorin" ],
+  "adventure": "willowford-shrine",
+  "seed": 7,
+  "inputs": [
+    "@follow", "@follow", "@follow",
+    "Je demande à Thorin d'examiner les abords du moulin pendant que je parle à Berthe.",
+    "@follow", "@follow", "@follow", "@follow",
+    "Je ramasse ce qui traîne dans les ronces et je le montre à Thorin.",
+    "@follow", "@follow", "@follow", "@follow", "@follow", "@follow",
+    "@follow", "@follow", "@follow", "@follow", "@follow", "@follow",
+    "@follow", "@follow", "@follow", "@follow"
+  ]
+}

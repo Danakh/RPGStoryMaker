@@ -9,8 +9,9 @@ namespace Rpg.Systems.Srd521.Combat;
 /// <summary>A planned fight of an adventure, played many times by one character (and companions), both sides automatic.</summary>
 /// <param name="HitPointsLeft">Average share of the hero's Hit Points left after a victory (0–1); 0 when none was won.</param>
 /// <param name="Rounds">Average length of the fights, in rounds.</param>
+/// <param name="Allies">Names of the scene's NPCs who fought at the party's side, joined by commas ("" when none).</param>
 public sealed record SimulatedFight(string SceneId, LocalizedText Label, EncounterDifficulty Difficulty, int Runs, int Victories, int Deaths,
-    double HitPointsLeft, double Rounds)
+    double HitPointsLeft, double Rounds, string Allies = "")
 {
     /// <summary>Share of the fights won (0–1).</summary>
     public double WinRate => Runs == 0 ? 0 : (double)Victories / Runs;
@@ -21,7 +22,8 @@ public sealed record SimulatedFight(string SceneId, LocalizedText Label, Encount
 
 /// <summary>
 /// Balance by simulation: the planned fights of an adventure resolved with <see cref="CombatTactics.AutoResolve"/> over many
-/// seeds, each from full resources. No model, no GM: the numbers only say whether the rules give a character a chance.
+/// seeds, each from full resources (in bright light, or the scene's own with sceneLight). No model, no GM: the numbers only say whether the rules give a
+/// character a chance.
 /// </summary>
 public static class FightSimulation
 {
@@ -31,18 +33,30 @@ public static class FightSimulation
             foe.Distance is not null && CombatRanges.TryParse(foe.Distance, out var range) ? range : CombatRange.Near,
             foe.Npc is { } npc ? adventure.FindNpc(npc)?.Name.English ?? npc : null))];
 
+    /// <summary>
+    /// The scene's NPCs of the adventure who could fight at the party's side if they follow the character: a creature, not
+    /// hostile, not a foe of this fight (the siege's guards).
+    /// </summary>
+    public static IReadOnlyList<FightAlly> Allies(Adventure adventure, AdventureScene scene, AdventureEncounter encounter) =>
+        [.. scene.Npcs.Select(adventure.FindNpc).OfType<AdventureNpc>()
+            .Where(n => n.Creature is not null && n.Attitude != Rpg.Game.World.NpcAttitude.Hostile && encounter.Foes.All(f => f.Npc != n.Id))
+            .Select(n => new FightAlly(n.Name.English, n.Creature))];
+
     /// <summary>One fight played <paramref name="runs"/> times, with the seeds <paramref name="firstSeed"/>, +1, +2…</summary>
+    /// <param name="withAllies">The scene's NPCs who can fight (<see cref="Allies"/>) are at the party's side.</param>
     public static SimulatedFight Run(RulesCatalog catalog, CharacterSheet hero, IReadOnlyList<FightCompanion> companions, Adventure adventure,
-        AdventureScene scene, AdventureEncounter encounter, int runs, ulong firstSeed = 1)
+        AdventureScene scene, AdventureEncounter encounter, int runs, ulong firstSeed = 1, bool withAllies = false, bool sceneLight = false)
     {
         var groups = Groups(adventure, encounter);
+        var allies = withAllies ? Allies(adventure, scene, encounter) : [];
+        var light = sceneLight ? scene.Light ?? Rpg.Game.World.LightLevel.Bright : Rpg.Game.World.LightLevel.Bright;
         var difficulty = EncounterDifficulty.Evaluate([hero.Level, .. companions.Select(c => c.Sheet.Level)],
             groups.SelectMany(g => Enumerable.Repeat(catalog.Monsters[g.MonsterId], g.Count)));
         // Fights are independent (one seeded source each): played in parallel, summed in seed order.
         var results = new (bool Won, bool Dead, double Left, int Rounds)[runs];
         Parallel.For(0, runs, i =>
         {
-            var fight = Fight.Start(catalog, hero, groups, new SeededRandomSource(firstSeed + (ulong)i), companions: companions);
+            var fight = Fight.Start(catalog, hero, groups, new SeededRandomSource(firstSeed + (ulong)i), light: light, companions: companions, allies: allies);
             CombatTactics.AutoResolve(fight);
             var after = fight.ResultingSheet;
             bool won = fight.Outcome == CombatOutcome.Victory;
@@ -51,20 +65,22 @@ public static class FightSimulation
         int victories = results.Count(r => r.Won), deaths = results.Count(r => r.Dead);
         double left = results.Where(r => r.Won).Sum(r => r.Left);
         long rounds = results.Sum(r => (long)r.Rounds);
-        return new SimulatedFight(scene.Id, encounter.Label, difficulty, runs, victories, deaths, victories == 0 ? 0 : left / victories, runs == 0 ? 0 : (double)rounds / runs);
+        return new SimulatedFight(scene.Id, encounter.Label, difficulty, runs, victories, deaths, victories == 0 ? 0 : left / victories, runs == 0 ? 0 : (double)rounds / runs,
+            string.Join(", ", allies.Select(a => a.Name)));
     }
 
     /// <summary>The log of one fight played automatically with <paramref name="seed"/>, to see how a class fares.</summary>
     public static IReadOnlyList<LocalizedText> Log(RulesCatalog catalog, CharacterSheet hero, IReadOnlyList<FightCompanion> companions, Adventure adventure,
-        AdventureEncounter encounter, ulong seed)
+        AdventureScene scene, AdventureEncounter encounter, ulong seed, bool withAllies = false, bool sceneLight = false)
     {
-        var fight = Fight.Start(catalog, hero, Groups(adventure, encounter), new SeededRandomSource(seed), companions: companions);
+        var fight = Fight.Start(catalog, hero, Groups(adventure, encounter), new SeededRandomSource(seed), light: sceneLight ? scene.Light ?? Rpg.Game.World.LightLevel.Bright : Rpg.Game.World.LightLevel.Bright,
+            companions: companions, allies: withAllies ? Allies(adventure, scene, encounter) : []);
         CombatTactics.AutoResolve(fight);
         return [.. fight.Log.Select(entry => entry.Text)];
     }
 
     /// <summary>Every planned fight of the adventure, in the order of its scenes.</summary>
     public static IReadOnlyList<SimulatedFight> Run(RulesCatalog catalog, CharacterSheet hero, IReadOnlyList<FightCompanion> companions, Adventure adventure,
-        int runs, ulong firstSeed = 1) =>
-        [.. adventure.Scenes.SelectMany(scene => scene.Encounters.Select(encounter => Run(catalog, hero, companions, adventure, scene, encounter, runs, firstSeed)))];
+        int runs, ulong firstSeed = 1, bool withAllies = false, bool sceneLight = false) =>
+        [.. adventure.Scenes.SelectMany(scene => scene.Encounters.Select(encounter => Run(catalog, hero, companions, adventure, scene, encounter, runs, firstSeed, withAllies, sceneLight)))];
 }

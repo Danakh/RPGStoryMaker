@@ -57,6 +57,12 @@ public sealed record GmAnswerRejected(int Attempt, IReadOnlyList<string> Errors,
     public const string MissedRewards = "missedRewards";
     /// <summary>A planned fight of the scene that already took place, started again by hand (<see cref="GameMaster.AdventureActions.RepeatedFight"/>).</summary>
     public const string RepeatedFight = "repeatedFight";
+    /// <summary>Narration written partly in another script than the game's language (stray tokens of a model).</summary>
+    public const string ForeignScript = "foreignScript";
+
+    /// <summary>Every net name, for tables that list them all (zeros included).</summary>
+    public static IReadOnlyList<string> AllNets { get; } =
+        [MissedIntent, Continuity, MissedSceneChange, RepeatedReward, MissedRewards, RepeatedFight, ForeignScript];
 
     /// <summary>Which engine checks caused the rejection, among the constants above (for reports); empty for other errors.</summary>
     public IReadOnlyList<string> Nets { get; init; } = [];

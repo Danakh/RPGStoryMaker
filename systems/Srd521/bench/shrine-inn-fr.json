@@ -1,0 +1,25 @@
+// Banc d'évaluation du MJ : l'enquête à l'auberge du Gué-aux-Saules, entrées fixes.
+// Met à l'épreuve : PNJ interrogés qui répondent, tests prévus (Persuasion, Investigation), saisie à deux intentions,
+// repos annoncé (champ « rest »), départ vers la scène suivante (champ « scene »), puis la suite proposée par le MJ.
+{
+  "id": "shrine-inn-fr",
+  "system": "srd-5.2.1",
+  "title": "Enquête à l'auberge (Thorin)",
+  "description": "PNJ interrogés, tests prévus, deux intentions dans une saisie, repos court, départ vers la scène suivante.",
+  "language": "fr",
+  "character": "Thorin",
+  "adventure": "willowford-shrine",
+  "seed": 11,
+  "inputs": [
+    "J'entre dans l'auberge et je demande à Berthe ce qui est arrivé à son fils.",
+    "Je m'assieds près de la vieille Wenna, je lui offre à boire et je lui demande ce qu'elle a vu sur la colline.",
+    "J'essaie de persuader le bailli Aldric de me dire ce qu'il sait du sanctuaire.",
+    "Je vais examiner les abords du moulin.",
+    "Je prends une heure de repos court avant de partir.",
+    "Je promets à Berthe de ramener Tobie et je pars vers la colline du sanctuaire.",
+    "@follow",
+    "@follow",
+    "@follow",
+    "@follow"
+  ]
+}

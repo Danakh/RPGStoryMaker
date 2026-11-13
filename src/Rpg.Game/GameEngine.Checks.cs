@@ -33,6 +33,8 @@ public sealed partial class GameEngine
     /// </summary>
     private IReadOnlyList<AnswerCheck> FirstAnswerChecks => _firstAnswerChecks ??=
     [
+        // Stray letters of another script in the narration (Chinese tokens of a small model).
+        new(GmAnswerRejected.ForeignScript, c => ScriptCheck.Check(c.Answer.Narration, Language)),
         // A part of the player's input the rule system sees forgotten (a spell named, a rest announced…).
         new(GmAnswerRejected.MissedIntent, c => c.PlayerInput is null ? null
             : PartyRules.MissedIntent(c.PlayerInput, DecidedActions(c.Answer), c.Answer.Remaining ?? [])?[Language]),
