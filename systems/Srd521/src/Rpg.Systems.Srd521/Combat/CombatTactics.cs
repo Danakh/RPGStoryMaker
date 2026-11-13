@@ -368,7 +368,7 @@ public static class CombatTactics
                     Consider(new Plan(option, target, true, false, Weight(target) * fight.ExpectedDamage(attacker, option, target, range - 1)));
 
                 // Nimble Escape: disengage as a Bonus Action and step back to shoot without Disadvantage (not companions: they stay with the party).
-                if (!attacker.IsCompanion && !attacker.ActionUsed && !option.Melee && range == CombatRange.Melee && !attacker.BonusActionUsed
+                if (attacker.IsEnemy && !attacker.ActionUsed && !option.Melee && range == CombatRange.Melee && !attacker.BonusActionUsed
                     && fight.CanDisengageAsBonus(attacker) && canStillMove
                     && attacker.MovementLeft >= CombatRanges.StepCost(CombatRange.Melee, CombatRange.Near))
                     Consider(new Plan(option, target, false, true, Weight(target) * fight.ExpectedDamage(attacker, option, target, CombatRange.Near)));

@@ -608,6 +608,7 @@ public sealed partial class Fight
     /// <summary>How an enemy out of the fight ended: dead, knocked out, surrendered (fled for a beast).</summary>
     public static LocalizedText OutOfFightName(Combatant enemy) =>
         enemy.KnockedOut ? new("assommé (Inconscient, vivant)", "knocked out (Unconscious, alive)")
+        : enemy.Fled ? new("enfui (vivant)", "fled (alive)")
         : enemy.Surrendered ? enemy.Monster is { } m && (m.IsOfType("Beast") || m.IsOfType("Monstrosity"))
             ? new("enfui (vivant)", "fled (alive)") : new("s’est rendu (vivant)", "surrendered (alive)")
         : new("mort", "dead");

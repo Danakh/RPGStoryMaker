@@ -91,7 +91,13 @@ public sealed class Combatant
     /// <summary>An enemy that gave up the fight after an Influence action (surrendered, or fled for a beast): out of the fight, alive.</summary>
     public bool Surrendered { get; internal set; }
     /// <summary>Dead for good (not knocked out nor surrendered).</summary>
-    public bool Killed => Dead && !KnockedOut && !Surrendered;
+    public bool Killed => Dead && !KnockedOut && !Surrendered && !Fled;
+    /// <summary>An enemy whose morale broke and who got away (<see cref="Fight.MoraleDc"/>): out of the fight, alive.</summary>
+    public bool Fled { get; internal set; }
+    /// <summary>Its morale was tested in this fight (once).</summary>
+    internal bool MoraleChecked { get; set; }
+    /// <summary>Fleeing because its morale broke (not because of Fear or Turn Undead): it leaves the fight once far.</summary>
+    internal bool Routed { get; set; }
     /// <summary>At 0 HP but no longer making death saving throws.</summary>
     public bool Stable { get; internal set; }
     public int DeathSaveSuccesses { get; internal set; }
