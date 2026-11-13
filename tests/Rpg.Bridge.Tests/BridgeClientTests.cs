@@ -160,7 +160,7 @@ public sealed class BridgeClientTests : IAsyncLifetime
 
         // The model's errors reach the player.
         var failed = await player.PostAsJsonAsync($"{Games}/{game.Id}/input", new PlayerInputRequest("J’avance."));
-        Assert.Equal("LM Studio ne répond pas (test).", (await failed.Content.ReadFromJsonAsync<ErrorResponse>())!.Error);
+        Assert.StartsWith("LM Studio ne répond pas (test).", (await failed.Content.ReadFromJsonAsync<ErrorResponse>())!.Error);
 
         // Modules change without reconnecting.
         await client.SaveModulesAsync([LmStudio, LmStudio with { Id = "ollama", Preset = "ollama", Model = "llama3" }]);

@@ -2,7 +2,7 @@
 
 Ce que les modèles font mal en tenant le rôle de MJ, observé en parties réelles (humaines ou `rpg play auto`). Le moteur arbitre ; quand un modèle se trompe, la parade est d'abord déterministe (champ de décision obligatoire, filet à un coup, consigne dans le rappel), jamais un calcul confié au modèle.
 
-Sortie de la feuille de route le 2026-11-11 ([ROADMAP.md](ROADMAP.md) y renvoie). Quand un point est vérifié en partie réelle, le passer dans la section 3 avec la date et le modèle.
+Sortie de la feuille de route le 2026-11-11 ([ROADMAP.md](ROADMAP.md) y renvoie). Quand un point est vérifié en partie réelle, le passer dans la section 3 avec la date et le modèle. Pour chiffrer un problème ou une correction : `rpg bench run all` puis `rpg bench compare` (rejets par filet, actions refusées, récompenses perdues, notes du juge, par modèle et par empreinte du prompt).
 
 ## Modèles observés
 
@@ -27,7 +27,6 @@ Sortie de la feuille de route le 2026-11-11 ([ROADMAP.md](ROADMAP.md) y renvoie)
 | Narration qui décide à la place du joueur | Qwen3-14B | — |
 | Sorties événementielles (« Les premiers morts émergent… ») jamais déclenchées par le MJ | Non noté (scène `tocsin` de `harvest-requiem`) | Consigne générique sur les sorties déclenchées par un événement + indication dans la scène |
 | Narrations de moments décisifs presque identiques dans un long combat | Non noté | Passer au MJ ses dernières narrations de moments décisifs, demander de varier |
-| Jetons chinois dans la narration | Qwen3-14B | Filet de caractères hors alphabet de la langue de la partie → correction |
 | Genre du personnage inconnu du MJ (accords au hasard) | Tous | Donnée du personnage (pronoms) dans la fiche ; ce n'est pas une faute du modèle |
 
 ### Règles et actions
@@ -37,7 +36,6 @@ Sortie de la feuille de route le 2026-11-11 ([ROADMAP.md](ROADMAP.md) y renvoie)
 | « Une heure à soigner ses blessures » sans repos court | Qwen3-14B | Le filet `AnnouncesRest` couvre l'entrée du joueur, pas une durée racontée par le MJ : étendre à la narration |
 | Surprise accordée sans raison (`surprise` sur un combat improvisé) | Qwen3-14B | Refuser la surprise d'un combat improvisé sans test de Discrétion réussi dans la scène ? |
 | `remaining` peu utilisé (intentions du joueur oubliées après un jet ou un combat) | Qwen3-14B | — |
-| Action système annoncée avec un test prévu (potion bue avant le test) perdue quand l'échec déclenche un combat | Non noté | Moteur : `use_item` est déclarée, mais la potion est un jet en attente annulé quand la même réponse lance un combat |
 
 ### Contenu
 
@@ -49,6 +47,8 @@ Sortie de la feuille de route le 2026-11-11 ([ROADMAP.md](ROADMAP.md) y renvoie)
 
 | Problème observé | Modèle | Correction | Date |
 |---|---|---|---|
+| Jetons chinois dans la narration | Qwen3-14B | Filet `foreignScript` (lettres d'une autre écriture que le latin, renvoyé une fois) | 2026-11-13 |
+| Potion bue dans la réponse qui lance un combat, perdue avec les jets annulés | Non noté | Une action déclarée (`use_item`…) en attente est jouée tout de suite au lieu d'être annulée | 2026-11-13 |
 | Réponse complète (JSON du format habituel) écrite dans le champ `narration` quand on ne demande qu'une narration (moments décisifs) | Claude Haiku | `GmResponse.TryParse` lit la réponse intérieure | 2026-11-09 |
 | Recrée les PNJ de chaque scène avec `create_npc` | Qwen3-14B | `create_npc` sur un PNJ déjà rencontré = mise à jour, plus une erreur | 2026-11-09 |
 | Relance à la main un combat prévu déjà livré dans la scène | Non noté | Filet `repeatedFight` (renvoyé une fois) | 2026-11-09 |

@@ -81,29 +81,11 @@ Le CLI construit encore ses modèles un par un et passe par la surcharge `GameEn
 
 ## 3. Jalon 1 — Clore la v1
 
-Pas de refactoring au-delà du jalon 0 ; deux architectures nouvelles.
+Posé le 2026-11-13 (détail dans `CLAUDE.md`) : banc d'évaluation dans `Rpg.Game/Evaluation` (`BenchCase`, `ReplayPolicy`, `BenchMetrics`, `GmJudge` sur `ModelRole.Judge`, `GmPrompts.Fingerprint`, `rpg bench`), scènes générées (`SceneGenerator`, valeur « hors du cadre » du champ `scene`, `IGameRules.ValidateGeneratedScene`), simulation avec les accompagnants (`rpg simulate --allies`). Ce qui en reste :
 
-### Banc d'évaluation du MJ
-
-Tout dans `Rpg.Game/Evaluation/`, bâti sur le joueur automatique (ne rien dupliquer de `AutoPlayer` / `AutoPlayRecorder`).
-
-- **Cas** (`BenchCase`, JSON dans `systems/<Nom>/bench/`) : personnage prétiré, campagne ou aventure, graine, **suite fixe d'entrées du joueur**, nombre de tours. `ReplayPolicy : IAutoPlayerPolicy` rejoue ces entrées (les jets et les combats restent automatiques).
-- **Mesures du moteur** : `AutoPlaySummary` est déjà la bonne base ; y ajouter le décompte par filet (noms de `GameEngine.FirstAnswerChecks`), les scènes franchies et les récompenses perdues. Aucune mesure ne doit dépendre du texte.
-- **Juge** : `ModelRole.Judge` (un rôle de plus dans `ModelRole`), une grille `JudgeRubric` (scénario suivi, règles inventées, continuité, PNJ cohérents ; note bornée + citation de la transcription), réponse contrainte par schéma comme le reste. Le juge lit `GameHistory.Replay` et le contenu avec spoilers, jamais le prompt du MJ.
-- **Version du prompt** : `GmPrompts.Fingerprint` = empreinte des textes fixes du prompt (règles, catalogue d'actions, consignes du système) calculée sur une session de référence ; elle étiquette chaque exécution sans numéro à tenir à la main.
-- **Résultats** : `bench/<empreinte>/<modèle>/<cas>.json` + tableau comparatif Markdown ; commandes `rpg bench run|compare`. Hors de `dotnet test` (un modèle est requis) ; un test sans modèle rejoue un cas avec `ScriptedProvider` pour garder le banc lui-même en état.
-
-### Scènes générées quand le joueur sort du cadre
-
-- L'aventure jouée est déjà une **copie propre à la partie** (`GameSession.Setting`) : une scène générée s'y ajoute sans toucher au contenu d'origine. `AdventureScene.Generated = true`, sorties obligatoires vers la scène quittée ou une de ses suites (le graphe reste valide : `Adventure.Validate` est rejoué sur la copie).
-- Déclencheur : une valeur de plus dans le champ obligatoire `scene` (« hors du cadre »), jamais une détection par mots.
-- `SceneGenerator` (à côté de `ContentGenerator`) : consigne = l'aventure, la scène quittée, l'intention du joueur ; modèle `Author` ; mêmes validations et corrections que l'import de contenu.
-- Récompenses bonus bornées par le système : `IGameRules.BonusRewardBudget(niveau)` et `ValidateReward` ; les adversaires par `ValidateFoe` et le budget de rencontre.
-- Sans modèle auteur disponible ou après échec : repli sur le comportement actuel (le MJ improvise dans la scène courante).
-
-### Équilibre
-
-La simulation existe (`CombatTactics.AutoResolve`). L'exposer en commande `rpg simulate <aventure> --classes … --seeds N` (module CLI du SRD) plutôt qu'en test seulement : elle resservira aux jalons 3 (accompagnants), 4 (monstres) et 7.4 (grille contre zones).
+- **Filets derrière une interface** (0.1, `.Checks`) : le banc compte les rejets par nom de filet (`GmAnswerRejected.AllNets`) ; `IAnswerCheck` public quand le jalon 8 ajoutera ses propres filets.
+- **Modèles du CLI** (0.2) : le banc construit un `ModelSet` avec le juge ; `rpg play` passe encore par la surcharge `gm, summarizer` (l'auteur des scènes générées y est le MJ). À unifier quand un rôle de plus arrive au jeu (J6).
+- **Scènes générées** : `AdventureScene` n'a pas de marque propre (les ids `generated-N` en tiennent lieu) ; les PNJ qu'elles introduisent sont créés par le MJ, pas définis dans la scène.
 
 ## 4. Jalon 2 — Règles transverses
 
