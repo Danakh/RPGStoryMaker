@@ -26,7 +26,6 @@ Mesures prises sur le code (lignes ; plusieurs fichiers ont des lignes très lon
 | # | Constat | Mesure | Gêne pour |
 |---|---|---|---|
 | T1 | **`GameEngine` fait tout** : dialogue avec le MJ et corrections, filets, application des actions, aventure (scènes, récompenses, enchaînement de campagne), mémoire et résumés, temps, rencontres, compagnons — rangé en sept fichiers partiels depuis le jalon 0, mais toujours **une seule classe** et un seul état partagé | ≈ 2 000 lignes en 7 fichiers, `GmStepAsync` ≈ 280 lignes, `AskGmAsync` ≈ 120 | Jalons 1 (banc, scènes générées), 6 (modèle selon le tour), 8 (oracle, événements, limites, retour arrière) : tous s'insèrent dans ce même tour |
-| T2 | **Le groupe** : `Party` et `IPartyRules` sont dans le cœur (jalon 3), mais côté SRD le code « groupe » vit encore dans les partiels de `Srd521PlayerCharacter` (`_party`, `Companions` / `Light` / `Time`), que `Srd521Party` ne fait que relayer ; la sauvegarde garde `Character` + `Companions` | — | Jalons 5, 7 |
 | T3 | **Géométrie du combat = « distance au groupe »** : `Combatant.Range`, lue partout | ≈ 200 usages de `Range` / `CombatRange` dans 28 fichiers du SRD | Jalons 3 (positions par créature), 7 (grille) |
 | T4 | **« Côté du groupe » et « a une fiche »** : séparés depuis le jalon 3 (`CombatSide.Ally`, `OnPartySide` / `IsEnemy`, `IsPlayer` = a une fiche), mais les règles lisent encore soit la fiche (`Stats()`), soit le bloc de stats, sans `ICreatureStats` commun | 160 usages de `IsPlayer`, relus pour le côté | Invocations en combat, Forme sauvage complète, monstres lanceurs de sorts (5) |
 | T5 | **Aptitudes de classe écrites dans `Fight`** : une classe partielle en 12 fichiers, un fichier par classe (`FightMonk`, `FightPaladin`…) ; le registre d'aptitudes (jalon 2) porte les 24 aptitudes de classe (commande, boutons et tactique dérivés), dont quatre seulement ont leurs règles hors de `Fight` (plus la partie hors combat de Forme sauvage et Rage) ; les sorts `special` ont un gestionnaire par id (`Fight.SpecialSpells`), sauf ce que lit l'évaluateur de la fiche (CA, PV d'Aide) | `Fight*.cs` ≈ 5 000 lignes, `FightState` 105 propriétés, `Combatant` 40 | Jalons 2 (aptitudes hors combat), 4, 5 (15 niveaux de plus) |
@@ -44,7 +43,7 @@ Mesures prises sur le code (lignes ; plusieurs fichiers ont des lignes très lon
 ```
 J0  moteur en étapes ─┬─▶ J1 banc, scènes générées ──▶ J8 oracle, événements, limites
     rôles de modèle ──┘                            └─▶ J6 modèle selon le tour
-    format versionné, stockage abstrait ─▶ J3 Party (sauvegarde) ─▶ J6 SQLite ─▶ J8 retour arrière
+    format versionné, stockage abstrait ─▶ J3 Party (fait) ─▶ J6 SQLite ─▶ J8 retour arrière
 J2  horloge d'effets unique (fait), tables aléatoires (fait), aptitudes activables (registre posé, migration en cours) ─▶ J4, J5, J8, J9
 J3  Party (fait) ─▶ champ de bataille abstrait (IBattlefield) ─▶ stats de créature communes ─▶ J5 (invocations, monstres lanceurs), J7 (grille)
 J4  effets communs, classes multiples, contenu découpé ─▶ J5
@@ -135,13 +134,7 @@ Hors combat, un jet peut attendre un choix du joueur (`GmRollResolution.Held` + 
 
 ## 5. Jalon 3 — Groupe du héros et alliés en combat
 
-Posé le 2026-11-13 (détail dans `CLAUDE.md`) : `Party` (membres, accompagnants) et `IPartyRules` dans le cœur, obtenu par `IGameRules.Party`, `SoloPartyRules` par défaut, `IPlayerCharacter` réduit à une fiche ; `Srd521Party` ; acteur `by` sur les objets du monde, `pass_item`, `npc_light`, `recruit_companion`, invocations (`GmActionApplied.Summons`) ; côté allié dans `Fight` (`CombatSide.Ally`, `OnPartySide` / `IsEnemy`, `Allies`, `PartySide`, `Bystanders`, `IEncounter.FallenFollowers`) ; sorts reçus d'un autre membre (`CharacterSheet.ReceivedSpells`, `ConcentrationElsewhere`) ; moral des monstres. Ce qui en reste, dans l'ordre :
-
-### 3.1 — Finir `Party` (T2)
-
-- **Code SRD du groupe dans `Srd521Party`** : aujourd'hui `Srd521Party` relaie à la fiche du héros, qui garde `_party` et les partiels `Companions` / `Light` / `Time` (perception, lumières, temps, voyage, repos partagés, fiches compactes). Les y déplacer pour que `Srd521PlayerCharacter` redevienne l'enveloppe d'**une** fiche ; les membres se connaissent par `Srd521Party`, plus par `_party`.
-- **Sauvegarde** : `GameSession.Character` + `Companions` → `GameSession.Party` (liste de membres, le héros en tête), un pas de plus dans `SaveMigrations`. `Npc.Companion` reste le reflet du membre dans le monde.
-- **Web et API** : `GameStateDto.Sheet` → `Sheets` (une par membre) et sélecteur de fiche à la place du panneau Compagnons (les compagnons ont déjà leur fiche dans `CompanionDto.Sheet`) ; prépare 7.5.
+Posé le 2026-11-13 (détail dans `CLAUDE.md`) : `Party` (membres, accompagnants) et `IPartyRules` dans le cœur, obtenu par `IGameRules.Party`, `SoloPartyRules` par défaut, `IPlayerCharacter` réduit à une fiche ; `Srd521Party` ; acteur `by` sur les objets du monde, `pass_item`, `npc_light`, `recruit_companion`, invocations (`GmActionApplied.Summons`) ; côté allié dans `Fight` (`CombatSide.Ally`, `OnPartySide` / `IsEnemy`, `Allies`, `PartySide`, `Bystanders`, `IEncounter.FallenFollowers`) ; sorts reçus d'un autre membre (`CharacterSheet.ReceivedSpells`, `ConcentrationElsewhere`) ; moral des monstres ; code SRD du groupe dans `Srd521Party`, sauvegarde `GameSession.Party` (format 2), un onglet de fiche par membre dans le web. Ce qui en reste, dans l'ordre :
 
 ### 3.2 — Stats de créature communes, contrôle explicite (T4)
 
@@ -293,7 +286,7 @@ La feuille de route en fixe déjà les étapes ; voici comment elles s'accrochen
 - **Branchement sur le combat** : `GridField : IBattlefield` (3.3). Attaques, sorts, états, aptitudes ne voient que l'interface ; les zones d'effet passent par `InArea` avec les gabarits de `Rpg.Tactics`. Si une règle du mode grille demande de modifier `Fight` ailleurs que dans le champ de bataille, l'interface est à compléter plutôt qu'à contourner.
 - **Contenu** (7.2) : `TacticalMapDefinition` dans `Rpg.Game/Settings`, porté par `SettingLocation.Map` et `AdventureEncounter.Map` ; passe par l'import, le schéma d'auteur et l'éditeur comme le reste.
 - **Vues** : `EncounterView.Map` (`TacticalMapView` : cases, jetons, cases atteignables, visibles, gabarit en aperçu) → `EncounterDto.Map` ; l'événement de hub `EncounterUpdated` suffit. Les commandes restent du texte (`move e5`) : CLI, web et joueur automatique gardent la même voie.
-- **Contrôle du groupe** (7.5) : repose sur `Combatant.Control` (3.2) et sur `GameStateDto.Sheets` (3.1) ; la délégation d'un compagnon est une option de partie (voir `GameOptions`, jalon 8).
+- **Contrôle du groupe** (7.5) : repose sur `Combatant.Control` (3.2) et sur les fiches par membre (`PartySheetsPanel`, fait au jalon 3) ; la délégation d'un compagnon est une option de partie (voir `GameOptions`, jalon 8).
 - **Mode de la partie** (7.6) : première option gardée par partie — c'est le moment d'introduire `GameOptions` s'il ne l'est pas encore.
 
 ## 10. Jalon 8 — Outils du jeu solo

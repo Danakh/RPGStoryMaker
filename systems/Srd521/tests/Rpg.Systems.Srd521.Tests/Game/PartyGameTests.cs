@@ -317,10 +317,38 @@ public class PartyGameTests
         var reloaded = new GameEngine(session, Rules, new QueueGm());
         Assert.Equal("Brune", Assert.Single(reloaded.Companions).Name);
 
-        var raised = (Srd521PlayerCharacter)Rules.CreateCompanion("Osric", "Paladin", 3)!;
+        var raised = (Srd521PlayerCharacter)Rules.CreateCompanion(Recruit("Osric", "Paladin", 3))!;
         Assert.Equal(3, raised.Sheet.Level);
         Assert.Equal("Osric", raised.Name);
-        Assert.Null(Rules.CreateCompanion("Osric", "Nécromancien", 3));
+        Assert.Null(Rules.CreateCompanion(Recruit("Osric", "Nécromancien", 3)));
+    }
+
+    private static Recruit Recruit(string name, string characterClass, int level, string description = "", string? species = null, string? background = null) =>
+        new(name, characterClass, level, description, new Dictionary<string, string>
+        {
+            [Srd521GameRules.RecruitSpecies] = species ?? "comme sa classe",
+            [Srd521GameRules.RecruitBackground] = background ?? "comme sa classe",
+        });
+
+    /// <summary>The recruit looks like the NPC: the species and background named, the weapons and armor of their description.</summary>
+    [Fact]
+    public void ARecruit_HasTheSpeciesBackgroundAndGearOfTheNpc()
+    {
+        var recruit = (Srd521PlayerCharacter)Rules.CreateCompanion(Recruit("Varek", "Guerrier", 2,
+            "Un nain bourru en cotte de mailles, une hache d'armes à la ceinture et un arc long dans le dos.", "Nain", "Criminel"))!;
+
+        Assert.Equal(("dwarf", "criminal", 2), (recruit.Sheet.SpeciesId, recruit.Sheet.BackgroundId, recruit.Sheet.Level));
+        Assert.Contains(recruit.Sheet.Inventory, e => e.ItemId == "chain-mail" && e.Equipped);
+        Assert.Contains(recruit.Sheet.Inventory, e => e.ItemId == "battleaxe" && e.Equipped);
+        Assert.Contains(recruit.Sheet.Inventory, e => e.ItemId == "longbow");
+        Assert.Empty(CharacterEvaluator.Evaluate(recruit.Sheet, Catalog).Errors);
+        Assert.Equal(CharacterEvaluator.Evaluate(recruit.Sheet, Catalog).Stats!.MaxHitPoints, recruit.Sheet.CurrentHitPoints);
+
+        // A species the GM names wrong is refused with the list; "as their class" keeps the pregenerated character's.
+        Assert.NotNull(Rules.ValidateRecruit(Recruit("Varek", "Guerrier", 2, species: "Orque")));
+        Assert.Null(Rules.ValidateRecruit(Recruit("Varek", "Guerrier", 2)));
+        var plain = (Srd521PlayerCharacter)Rules.CreateCompanion(Recruit("Varek", "Guerrier", 1))!;
+        Assert.Equal(Pregenerated.OfClass("fighter")!.SpeciesId, plain.Sheet.SpeciesId);
     }
 
     [Fact]

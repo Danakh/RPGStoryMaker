@@ -565,24 +565,128 @@ public sealed class Srd521GameRules : IGameRules
         .OrderBy(c => c.Id, StringComparer.Ordinal)
         .Select(c => c.Name[language])];
 
-    /// <summary>
-    /// A recruit's sheet: the pregenerated character of the class (species, background, scores, equipment), renamed, raised to
-    /// <paramref name="level"/> with the recommended choices (<see cref="Builds.Complete"/>).
-    /// </summary>
-    public IPlayerCharacter? CreateCompanion(string name, string characterClass, int level)
+    /// <summary>Parameters of recruit_companion naming the recruit's species and background.</summary>
+    public const string RecruitSpecies = "species", RecruitBackground = "background";
+
+    /// <summary>« comme sa classe » / "as their class": the species or background of the class's pregenerated character.</summary>
+    private static string AsTheClass(Language l) => l.Pick("comme sa classe", "as their class");
+
+    /// <summary>The recruit's species and background, so that the sheet matches the NPC.</summary>
+    public IReadOnlyList<GmActionParameter> RecruitParameters(Language language) =>
+    [
+        new(RecruitSpecies, GmSchema.Enum([.. Catalog.Species.Values.OrderBy(s => s.Id, StringComparer.Ordinal).Select(s => s.Name[language]), AsTheClass(language)]),
+            new($"son espèce, d'après sa description (« {AsTheClass(Language.French)} » si elle n'est pas dans la liste)",
+                $"their species, after their description (\"{AsTheClass(Language.English)}\" when it is not in the list)")),
+        new(RecruitBackground, GmSchema.Enum([.. Catalog.Backgrounds.Values.OrderBy(b => b.Id, StringComparer.Ordinal).Select(b => b.Name[language]), AsTheClass(language)]),
+            new($"son historique, d'après son passé (« {AsTheClass(Language.French)} » si aucun ne convient)",
+                $"their background, after their past (\"{AsTheClass(Language.English)}\" when none fits)")),
+    ];
+
+    public LocalizedText? ValidateRecruit(Recruit recruit)
     {
-        var classId = Catalog.Classes.Values.FirstOrDefault(c => RulesText.Normalize(c.Name.French) == RulesText.Normalize(characterClass)
-            || RulesText.Normalize(c.Name.English) == RulesText.Normalize(characterClass) || c.Id == characterClass)?.Id;
+        if (recruit.Option(RecruitSpecies) is { } species && !IsAsTheClass(species) && FindNamed(Catalog.Species.Values, s => s.Name, species) is null)
+            return LocalizedText.Create(l => l.Pick($"espèce inconnue « {species} » : ", $"unknown species \"{species}\": ")
+                + string.Join(", ", Catalog.Species.Values.Select(s => s.Name[l])));
+        if (recruit.Option(RecruitBackground) is { } background && !IsAsTheClass(background) && FindNamed(Catalog.Backgrounds.Values, b => b.Name, background) is null)
+            return LocalizedText.Create(l => l.Pick($"historique inconnu « {background} » : ", $"unknown background \"{background}\": ")
+                + string.Join(", ", Catalog.Backgrounds.Values.Select(b => b.Name[l])));
+        return null;
+    }
+
+    private static bool IsAsTheClass(string value) =>
+        RulesText.Normalize(value) == RulesText.Normalize(AsTheClass(Language.French)) || RulesText.Normalize(value) == RulesText.Normalize(AsTheClass(Language.English));
+
+    private static T? FindNamed<T>(IEnumerable<T> items, Func<T, LocalizedText> name, string wanted) where T : class =>
+        items.FirstOrDefault(i => RulesText.Normalize(name(i).French) == RulesText.Normalize(wanted) || RulesText.Normalize(name(i).English) == RulesText.Normalize(wanted));
+
+    /// <summary>
+    /// A recruit's sheet, as close to the NPC as the catalog allows: the pregenerated character of the class (scores, class
+    /// choices, equipment) renamed, with the species and background the GM named (their choices made again, the background's
+    /// ability increases on the abilities the class values most), the weapons, armor and shield the NPC's description names
+    /// added and worn when the class is trained with them; raised to the hero's level with the recommended choices
+    /// (<see cref="Builds.Complete"/>).
+    /// </summary>
+    public IPlayerCharacter? CreateCompanion(Recruit recruit)
+    {
+        var classId = Catalog.Classes.Values.FirstOrDefault(c => RulesText.Normalize(c.Name.French) == RulesText.Normalize(recruit.Class)
+            || RulesText.Normalize(c.Name.English) == RulesText.Normalize(recruit.Class) || c.Id == recruit.Class)?.Id;
         if (classId is null || Pregenerated.OfClass(classId) is not { } template)
             return null;
-        var sheet = template with { Id = "recruit-" + Rpg.Game.World.WorldState.NewId(name, []), Name = name };
-        level = Math.Clamp(level, 1, Advancement.MaxLevel);
+        var sheet = template with { Id = "recruit-" + Rpg.Game.World.WorldState.NewId(recruit.Name, []), Name = recruit.Name };
+        if (recruit.Option(RecruitSpecies) is { } speciesName && FindNamed(Catalog.Species.Values, s => s.Name, speciesName) is { } species && species.Id != sheet.SpeciesId)
+            sheet = WithoutChoices(sheet, "species.") with { SpeciesId = species.Id, Size = species.Sizes[0] };
+        if (recruit.Option(RecruitBackground) is { } backgroundName && FindNamed(Catalog.Backgrounds.Values, b => b.Name, backgroundName) is { } background && background.Id != sheet.BackgroundId)
+        {
+            var oldFeat = Catalog.Backgrounds[sheet.BackgroundId].FeatId;
+            sheet = WithoutChoices(WithoutChoices(sheet, "background."), $"feat.{oldFeat}") with
+            {
+                BackgroundId = background.Id,
+                AbilityIncreases = BackgroundIncreases(sheet, background),
+            };
+        }
+        sheet = Builds.Complete(sheet, Catalog);
+        int level = Math.Clamp(recruit.Level, 1, Advancement.MaxLevel);
         if (level > 1)
         {
             (sheet, _) = Advancement.Apply(sheet with { Experience = Advancement.ExperienceThresholds[level - 1] }, Catalog);
             sheet = Builds.Complete(sheet, Catalog);
         }
+        sheet = CharacterCreation.WithFullHitPoints(Described(sheet, recruit.Description), Catalog);
         return CreateCharacter(sheet);
+    }
+
+    /// <summary>Where <paramref name="item"/> is first named in <paramref name="text"/> (normalized), any of its names.</summary>
+    private static int FirstMention(string text, ItemDefinition item) => new[] { item.Name.French, item.Name.English }.Concat(item.Aliases)
+        .Select(n => text.IndexOf(" " + Words(n) + " ", StringComparison.Ordinal)).Where(i => i >= 0).DefaultIfEmpty(int.MaxValue).Min();
+
+    /// <summary>The words of <paramref name="text"/>, lowercase and without accents, one space between them ("hache d armes").</summary>
+    private static string Words(string text) =>
+        string.Join(' ', text.Split(text.Where(c => !char.IsLetterOrDigit(c)).Distinct().ToArray(), StringSplitOptions.RemoveEmptyEntries).Select(RulesText.Normalize));
+
+    private static CharacterSheet WithoutChoices(CharacterSheet sheet, string prefix) =>
+        sheet with { Choices = sheet.Choices.Where(c => !c.Key.StartsWith(prefix, StringComparison.Ordinal)).ToDictionary() };
+
+    /// <summary>The background's +2 / +1 on its two abilities the sheet's scores put highest (what the class values most).</summary>
+    private static IReadOnlyDictionary<Abilities.Ability, int> BackgroundIncreases(CharacterSheet sheet, BackgroundDefinition background)
+    {
+        var ranked = background.Abilities.OrderByDescending(a => sheet.BaseAbilityScores[a]).ToList();
+        return new Dictionary<Abilities.Ability, int> { [ranked[0]] = 2, [ranked[1]] = 1 };
+    }
+
+    /// <summary>
+    /// The weapons, armor and shields named in <paramref name="description"/> (catalog names and aliases in either language,
+    /// whole words) added to the sheet; those the class is trained with are taken in hand or worn.
+    /// </summary>
+    private CharacterSheet Described(CharacterSheet sheet, string description)
+    {
+        var text = " " + Words(description) + " ";
+        var named = Catalog.Items.Values
+            .Where(i => i is WeaponDefinition or ArmorDefinition)
+            .Where(i => new[] { i.Name.French, i.Name.English }.Concat(i.Aliases)
+                .Any(n => n.Length >= 3 && text.Contains(" " + Words(n) + " ", StringComparison.Ordinal)))
+            .ToList();
+        // A name inside another found ("épée" inside "épée longue") is the longer one only.
+        named = [.. named.Where(i => !named.Any(o => o != i && RulesText.Normalize(o.Name.French).Contains(RulesText.Normalize(i.Name.French), StringComparison.Ordinal)
+            && RulesText.Normalize(o.Name.French).Length > RulesText.Normalize(i.Name.French).Length))];
+        if (named.Count == 0)
+            return sheet;
+        var stats = CharacterEvaluator.Evaluate(sheet, Catalog).Stats;
+        bool armed = false;
+        foreach (var item in named.OrderBy(i => FirstMention(text, i)))
+        {
+            if (sheet.Inventory.All(e => e.ItemId != item.Id))
+                sheet = sheet with { Inventory = [.. sheet.Inventory, new InventoryEntry(item.Id)] };
+            // The first weapon named is the one in hand; the others are carried.
+            bool trained = item switch
+            {
+                WeaponDefinition weapon => !armed && (armed = stats?.IsProficientWith(weapon) == true),
+                ArmorDefinition armor => stats?.ArmorTraining.Contains(armor.Category) == true,
+                _ => false,
+            };
+            if (trained && sheet.Inventory.Any(e => e.ItemId == item.Id && !e.Equipped))
+                sheet = Equipment.Equip(sheet, Catalog, item.Id).Sheet;
+        }
+        return sheet;
     }
 
     /// <summary>The catalog's light sources held in hand (torch, lamp, lanterns, candle), for a follower's npc_light.</summary>

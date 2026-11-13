@@ -73,11 +73,23 @@ public interface IGameRules
     IReadOnlyList<string> RecruitClasses(Language language) => [];
 
     /// <summary>
-    /// A character sheet generated for an NPC who becomes a companion: named <paramref name="name"/>, of
-    /// <paramref name="characterClass"/> (one of <see cref="RecruitClasses"/>, either language), at <paramref name="level"/>
-    /// with the system's own choices. Null when the system cannot make one.
+    /// What the GM says of a recruit besides their name and class, so that the sheet looks like the NPC (SRD: species,
+    /// background): extra required parameters of <c>recruit_companion</c>, read back in <see cref="Recruit.Options"/>. None by default.
     /// </summary>
-    IPlayerCharacter? CreateCompanion(string name, string characterClass, int level) => null;
+    IReadOnlyList<GmActionParameter> RecruitParameters(Language language) => [];
+
+    /// <summary>
+    /// Checks the system's own parameters of a recruit (<see cref="RecruitParameters"/>); null when they are valid.
+    /// </summary>
+    LocalizedText? ValidateRecruit(Recruit recruit) => null;
+
+    /// <summary>
+    /// A character sheet generated for an NPC who becomes a companion (<paramref name="recruit"/>: name, class among
+    /// <see cref="RecruitClasses"/> in either language, the hero's level, the NPC's description, the system's own parameters),
+    /// with the system's own choices — as close to the NPC as the system can (what they carry after their description). Null
+    /// when the system cannot make one.
+    /// </summary>
+    IPlayerCharacter? CreateCompanion(Recruit recruit) => null;
 
     /// <summary>Restores a player character saved with <see cref="IPlayerCharacter.Save"/>.</summary>
     IPlayerCharacter LoadCharacter(JsonElement state);
@@ -177,3 +189,12 @@ public interface IGameRules
 
 /// <summary>Ready-made tactics of a companion (<see cref="IGameRules.CompanionTactics"/>).</summary>
 public sealed record CompanionTacticsOption(string Id, LocalizedText Name, LocalizedText Description);
+
+/// <summary>An NPC recruited as a companion (the engine's <c>recruit_companion</c>), for <see cref="IGameRules.CreateCompanion"/>.</summary>
+/// <param name="Description">What the world says of the NPC (their look, their gear), in the game's language.</param>
+/// <param name="Options">The values of the system's own parameters (<see cref="IGameRules.RecruitParameters"/>), by parameter name.</param>
+public sealed record Recruit(string Name, string Class, int Level, string Description, IReadOnlyDictionary<string, string> Options)
+{
+    /// <summary>The value of the system's parameter <paramref name="name"/>, or null.</summary>
+    public string? Option(string name) => Options.TryGetValue(name, out var value) && !string.IsNullOrWhiteSpace(value) ? value.Trim() : null;
+}
