@@ -249,6 +249,7 @@ public sealed partial class GameEngine
                 ? Done(actor, WorldActions.Apply(travelled, Session.World, Session.Story.CurrentChapter.Number, Scene.Number, new ItemHolder(actor.Character, Language), _rules.Terrains))
                 : action.Type == PassItem ? ApplyPassItem(action)
                 : action.Type == NpcLight ? ApplyNpcLight(action)
+                : action.Type == RecruitCompanionAction ? RecruitCompanion(action)
                 : Done(actor, actor.Character.Apply(action));
             if (result is GmActionApplied { ItemsGained.Count: > 0 } gained)
                 WorldActions.ItemsGained(Session.World, gained.ItemsGained, Language);

@@ -289,6 +289,40 @@ public class PartyGameTests
         Assert.Equal("otherworldly-steed-2", Assert.Single(fight.Allies).Monster!.Id);
     }
 
+    /// <summary>An NPC of the world joins the party for good: a sheet generated at the hero's level, a companion like the others.</summary>
+    [Fact]
+    public async Task AnNpc_IsRecruitedAsACompanion_WithAGeneratedSheet()
+    {
+        var session = GameSession.Create("recrue", "La recrue", Rules, Rules.CreateCharacter(FightTests.Thorin()), Language.French, 3, "Une auberge.");
+        session.World.Locations.Add(new Location { Id = "salle", Name = "Salle commune", Description = "Enfumée." });
+        session.World.CurrentLocationId = "salle";
+        session.World.Npcs.Add(new Npc { Id = "brune", Name = "Brune", Description = "Une prêtresse errante.", LocationId = "salle", Attitude = NpcAttitude.Friendly });
+        session.World.Npcs.Add(new Npc { Id = "grol", Name = "Grol", Description = "Un brigand.", LocationId = "salle", Attitude = NpcAttitude.Hostile });
+        var gm = new QueueGm(
+            """{ "narration": "Grol ricane.", "actions": [ { "type": "recruit_companion", "name": "Grol", "class": "Guerrier" } ] }""",
+            """{ "narration": "Brune accepte de vous suivre.", "actions": [ { "type": "recruit_companion", "name": "Brune", "class": "Clerc" } ] }""");
+        var engine = new GameEngine(session, Rules, gm);
+        Assert.DoesNotContain(engine.Actions.Single(a => a.Type == Srd521GameRules.RequestCheck).Parameters, p => p.Name == GmAction.ActorParameter);
+
+        var outputs = (await engine.PlayAsync("Brune, voulez-vous vous joindre à nous ?")).Outputs.Select(o => o.Text.French).ToList();
+
+        Assert.Contains("Grol est hostile", gm.Requests[1].Messages[^1].Content);
+        Assert.Contains(outputs, o => o.StartsWith("Brune rejoint le groupe comme compagnon : ", StringComparison.Ordinal) && o.Contains("Clerc niveau 1"));
+        var brune = Assert.Single(engine.Companions);
+        Assert.Equal("brune", brune.Id);
+        Assert.Equal("Brune", brune.Name);
+        Assert.True(session.World.FindNpc("Brune") is { Companion: true, Following: true });
+        Assert.Contains("Brune", engine.Actions.Single(a => a.Type == Srd521GameRules.RequestCheck).Parameters.Single(p => p.Name == GmAction.ActorParameter).Schema.ToJsonString());
+        // Saved with the game.
+        var reloaded = new GameEngine(session, Rules, new QueueGm());
+        Assert.Equal("Brune", Assert.Single(reloaded.Companions).Name);
+
+        var raised = (Srd521PlayerCharacter)Rules.CreateCompanion("Osric", "Paladin", 3)!;
+        Assert.Equal(3, raised.Sheet.Level);
+        Assert.Equal("Osric", raised.Name);
+        Assert.Null(Rules.CreateCompanion("Osric", "Nécromancien", 3));
+    }
+
     [Fact]
     public async Task TheContinuityNet_KnowsWhatTheCompanionsCarry()
     {

@@ -559,6 +559,32 @@ public sealed class Srd521GameRules : IGameRules
 
     public IPartyRules Party(Party party) => new Srd521Party(party);
 
+    /// <summary>The classes of the catalog that have a pregenerated character to start a recruit's sheet from.</summary>
+    public IReadOnlyList<string> RecruitClasses(Language language) => [.. Catalog.Classes.Values
+        .Where(c => Pregenerated.OfClass(c.Id) is not null)
+        .OrderBy(c => c.Id, StringComparer.Ordinal)
+        .Select(c => c.Name[language])];
+
+    /// <summary>
+    /// A recruit's sheet: the pregenerated character of the class (species, background, scores, equipment), renamed, raised to
+    /// <paramref name="level"/> with the recommended choices (<see cref="Builds.Complete"/>).
+    /// </summary>
+    public IPlayerCharacter? CreateCompanion(string name, string characterClass, int level)
+    {
+        var classId = Catalog.Classes.Values.FirstOrDefault(c => RulesText.Normalize(c.Name.French) == RulesText.Normalize(characterClass)
+            || RulesText.Normalize(c.Name.English) == RulesText.Normalize(characterClass) || c.Id == characterClass)?.Id;
+        if (classId is null || Pregenerated.OfClass(classId) is not { } template)
+            return null;
+        var sheet = template with { Id = "recruit-" + Rpg.Game.World.WorldState.NewId(name, []), Name = name };
+        level = Math.Clamp(level, 1, Advancement.MaxLevel);
+        if (level > 1)
+        {
+            (sheet, _) = Advancement.Apply(sheet with { Experience = Advancement.ExperienceThresholds[level - 1] }, Catalog);
+            sheet = Builds.Complete(sheet, Catalog);
+        }
+        return CreateCharacter(sheet);
+    }
+
     /// <summary>The catalog's light sources held in hand (torch, lamp, lanterns, candle), for a follower's npc_light.</summary>
     public IReadOnlyList<string> LightSources(Language language) => [.. Catalog.Items.Values
         .Where(Vision.IsLightSource)

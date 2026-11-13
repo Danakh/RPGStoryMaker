@@ -93,13 +93,13 @@ public sealed partial class GameEngine
     private readonly IModelSet _models;
     private readonly GameEngineOptions _options;
     private readonly SeededRandomSource _random;
-    private readonly IReadOnlyList<GmActionDefinition> _actions;
+    private IReadOnlyList<GmActionDefinition> _actions;
     private readonly IReadOnlyList<GmDecision> _decisions;
     /// <summary>The system's travel paces (<see cref="IGameRules.TravelPaces"/>), the first being the default.</summary>
     private readonly IReadOnlyList<TravelPace> _paces;
     /// <summary>Action types the adventure uses for its planned checks and fights (e.g. request_check, start_combat).</summary>
     private IReadOnlySet<string> _plannedTypes;
-    private readonly LlmJsonSchema _schema;
+    private LlmJsonSchema _schema;
     /// <summary>A GM answer set <see cref="GameSession.Remaining"/> during this call: shown once the turn hands over to the player.</summary>
     private bool _remainingChanged;
     /// <summary>The engine asks the GM for the rewards of the adventure it is concluding: the final scene's planned rewards are offered.</summary>
@@ -145,8 +145,7 @@ public sealed partial class GameEngine
                 throw new InvalidDataException($"Game {session.Id}: unknown scene \"{progress.SceneId}\" in adventure {progress.AdventureId}.");
         }
         _paces = [.. rules.TravelPaces.Count > 0 ? rules.TravelPaces : [TravelPace.Normal], .. PartyRules.TravelPaces];
-        _actions = [.. WorldActions.Definitions(session.Language, _paces, rules.Terrains).Select(WithActor), .. rules.Actions(session.Language).Select(WithActor),
-            .. PartyActions()];
+        _actions = BuildActions();
         var types = _actions.Select(a => a.Type).ToList();
         if (types.Distinct(StringComparer.Ordinal).Count() != types.Count)
             throw new InvalidOperationException($"Duplicate GM action types in system {rules.SystemId}.");
@@ -159,6 +158,14 @@ public sealed partial class GameEngine
         FurnishScene(atCurrentPlace: false);
         Perceive();
     }
+
+    /// <summary>
+    /// The GM's actions: the world's and the system's (with "by" in a game with companions), then the engine's about the party.
+    /// Built again when a companion joins (<see cref="RecruitCompanion"/>).
+    /// </summary>
+    private IReadOnlyList<GmActionDefinition> BuildActions() =>
+        [.. WorldActions.Definitions(Session.Language, _paces, _rules.Terrains).Select(WithActor), .. _rules.Actions(Session.Language).Select(WithActor),
+            .. PartyActions()];
 
     /// <summary>
     /// The world a game without a copied setting (created without the library) resolves its adventure's references in:

@@ -66,6 +66,19 @@ public interface IGameRules
     /// </summary>
     IReadOnlyList<string> LightSources(Language language) => [];
 
+    /// <summary>
+    /// The classes (or archetypes) an NPC recruited as a companion may get, named in <paramref name="language"/> (the engine's
+    /// <c>recruit_companion</c> action). Empty by default: no recruiting.
+    /// </summary>
+    IReadOnlyList<string> RecruitClasses(Language language) => [];
+
+    /// <summary>
+    /// A character sheet generated for an NPC who becomes a companion: named <paramref name="name"/>, of
+    /// <paramref name="characterClass"/> (one of <see cref="RecruitClasses"/>, either language), at <paramref name="level"/>
+    /// with the system's own choices. Null when the system cannot make one.
+    /// </summary>
+    IPlayerCharacter? CreateCompanion(string name, string characterClass, int level) => null;
+
     /// <summary>Restores a player character saved with <see cref="IPlayerCharacter.Save"/>.</summary>
     IPlayerCharacter LoadCharacter(JsonElement state);
 
