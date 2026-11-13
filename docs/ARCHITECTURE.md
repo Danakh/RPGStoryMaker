@@ -139,7 +139,6 @@ Posé le 2026-11-13 (détail dans `CLAUDE.md`) : `Party` (membres, accompagnants
 ### 3.2 — Stats de créature communes, contrôle explicite (T4)
 
 - Le côté est posé (`CombatSide.Player` = fiche, `Ally` = bloc de stats du côté du groupe, `Enemy`) ; `IsPlayer` ne veut plus dire que « a une fiche ». Reste `ICreatureStats` (CA, PV max, Vitesse, JS, résistances, sens, attaques, DD et bonus d'attaque des sorts — adaptateurs sur `CharacterStats` et `MonsterDefinition`) pour supprimer les branches « fiche ou bloc de stats », et `Combatant.Control` (`Player`, `Tactics`) le jour où le joueur commandera plusieurs membres (7.5).
-- **Invocations en combat** : un allié ajouté pendant le combat (`Fight.AddAlly`, `SummonedBy`, fin avec la Concentration du lanceur ou à 0 PV), sauvegardé dans `FightState` comme les autres alliés ; Arme spirituelle en créature. Les invocations hors combat passent déjà par un accompagnant (`SummonedFollower`).
 - Les alliés ne subissent pas les zones des monstres ni leurs sorts (cibles : les personnages du groupe) ; à revoir avec 3.3.
 
 ### 3.3 — Champ de bataille abstrait (T3) — préalable commun aux positions par créature et à la grille

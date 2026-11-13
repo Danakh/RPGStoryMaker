@@ -76,7 +76,11 @@ public sealed partial class Srd521Party
     /// </summary>
     internal IReadOnlyList<FightAlly> FightAllies => [.. Followers.Select(f => new FightAlly(f.Name,
         f.Creature is { } creature && Hero.Catalog.Monsters.ContainsKey(creature) ? creature : null,
-        f.Npc.Light is { } light && Consumables.FindInCatalog(Hero.Catalog, light) is Definitions.GearDefinition { Light: not null } item ? item.Id : null))];
+        f.Npc.Light is { } light && Consumables.FindInCatalog(Hero.Catalog, light) is Definitions.GearDefinition { Light: not null } item ? item.Id : null,
+        f.Npc.SourceId is { } source && source.StartsWith(SummonPrefix, StringComparison.Ordinal) ? source[SummonPrefix.Length..] : null))];
+
+    /// <summary>The <see cref="Rpg.Game.World.Npc.SourceId"/> of a summoned follower: this prefix, then the summon's key.</summary>
+    private const string SummonPrefix = "summon:";
 
     /// <summary>The followers who fight (a creature of the catalog): their XP, for the party's encounter budget.</summary>
     private int FightingFollowersXp => Followers.Where(f => f.Creature is { } c && Hero.Catalog.Monsters.ContainsKey(c)).Sum(f => Hero.Catalog.Monsters[f.Creature!].Experience);

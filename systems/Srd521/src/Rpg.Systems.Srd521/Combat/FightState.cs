@@ -39,6 +39,11 @@ public sealed record CombatantState
     public string? Npc { get; init; }
     /// <summary>An ally's light source (<see cref="Combatant.LightItemId"/>).</summary>
     public string? LightItemId { get; init; }
+    /// <summary>A summoned creature's summoner, key and Concentration spell (<see cref="Combatant.SummonedBy"/>…), and whether it vanished.</summary>
+    public string? SummonedBy { get; init; }
+    public string? SummonKey { get; init; }
+    public string? SummonSpell { get; init; }
+    public bool Vanished { get; init; }
     /// <summary>A companion's character sheet (the player character's is <see cref="FightState.Sheet"/>).</summary>
     public CharacterSheet? Sheet { get; init; }
     public CompanionTactics? Tactics { get; init; }
@@ -147,6 +152,7 @@ public sealed record CombatantState
     internal static CombatantState From(Combatant c) => new()
     {
         Id = c.Id, Name = c.Name, Side = c.Side, MonsterId = c.Monster?.Id, Npc = c.Npc, LightItemId = c.LightItemId,
+        SummonedBy = c.SummonedBy, SummonKey = c.SummonKey, SummonSpell = c.SummonSpell, Vanished = c.Vanished,
         Sheet = c.IsCompanion ? c.Sheet : null, Tactics = c.Tactics,
         Initiative = c.Initiative, InitiativeModifier = c.InitiativeModifier,
         HitPoints = c.HitPoints, MaxHitPoints = c.MaxHitPoints, TemporaryHitPoints = c.TemporaryHitPoints, ArmorClass = c.ArmorClass,
@@ -176,6 +182,7 @@ public sealed record CombatantState
     {
         Npc = Npc,
         LightItemId = LightItemId,
+        SummonedBy = SummonedBy, SummonKey = SummonKey, SummonSpell = SummonSpell, Vanished = Vanished,
         Tactics = Tactics,
         Initiative = Initiative, InitiativeModifier = InitiativeModifier,
         HitPoints = HitPoints, MaxHitPoints = MaxHitPoints, TemporaryHitPoints = TemporaryHitPoints, ArmorClass = ArmorClass,

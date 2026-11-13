@@ -51,7 +51,8 @@ public sealed record CombatLogEntry(int Round, LocalizedText Text, LocalizedText
 /// </summary>
 /// <param name="Name">The NPC's name (given back by <see cref="Fight.FallenAllies"/> when it dies).</param>
 /// <param name="LightItemId">Id of a light source it holds lit, or null.</param>
-public sealed record FightAlly(string Name, string? MonsterId, string? LightItemId = null);
+/// <param name="SummonKey">For a creature a spell summoned before the fight: what summoned it (a new one of the same key replaces it).</param>
+public sealed record FightAlly(string Name, string? MonsterId, string? LightItemId = null, string? SummonKey = null);
 
 /// <summary>A companion joining a fight on the player character's side: its id in the game, sheet and tactics.</summary>
 /// <param name="Id">Id of the companion in the game (given back by <see cref="Fight.CompanionId"/>), a slug.</param>
@@ -105,7 +106,56 @@ public sealed partial class Fight
     /// <summary>Followers who do not fight (no creature): they only bring the light they hold.</summary>
     public IReadOnlyList<FightAlly> Bystanders { get; private set; } = [];
     /// <summary>Names of the allies killed in this fight (followers who died).</summary>
-    public IReadOnlyList<string> FallenAllies => [.. Allies.Where(a => a.Killed).Select(a => a.Npc ?? a.Name[Language.French])];
+    public IReadOnlyList<string> FallenAllies => [.. Allies.Where(a => a.Killed && a.Npc is not null).Select(a => a.Npc!)];
+
+    /// <summary>
+    /// The creatures summoned during this fight still here and not held by a Concentration (Find Steed's steed): they stay with
+    /// the party once it is over.
+    /// </summary>
+    public IReadOnlyList<Combatant> Summoned => [.. Allies.Where(a => a.SummonKey is not null && a.Npc is null && a.SummonSpell is null && !a.Dead)];
+
+    /// <summary>
+    /// A creature summoned to the party's side during the fight (<paramref name="monster"/>'s stat block): it acts right after
+    /// <paramref name="summoner"/> in the initiative order, played by the tactics like the other allies; it replaces the one
+    /// the same <paramref name="key"/> summoned before, and vanishes when <paramref name="summoner"/>'s Concentration on
+    /// <paramref name="concentrationSpell"/> ends (null: at 0 Hit Points, or with the fight).
+    /// </summary>
+    public Combatant AddAlly(LocalizedText name, MonsterDefinition monster, Combatant summoner, string key, string? concentrationSpell = null)
+    {
+        foreach (var previous in Allies.Where(a => a.SummonKey == key && !a.Dead).ToList())
+            Vanish(previous);
+        var ally = new Combatant(AllyPrefix + Rpg.Game.World.WorldState.NewId(name[Language.French], _order.Where(c => c.IsAlly).Select(c => c.Id[AllyPrefix.Length..])),
+            name, CombatSide.Ally, monster)
+        {
+            SummonedBy = summoner.Id,
+            SummonKey = key,
+            SummonSpell = concentrationSpell,
+            HitPoints = monster.HitPoints,
+            MaxHitPoints = monster.HitPoints,
+            ArmorClass = monster.ArmorClass,
+            InitiativeModifier = monster.Initiative,
+            Initiative = summoner.Initiative,
+        };
+        _monsterOptions[ally.Id] = AttackOptions.ForMonster(monster, () => ally.Conditions);
+        int at = _order.IndexOf(summoner) + 1;
+        _order.Insert(at, ally);
+        if (at <= _turnIndex)
+            _turnIndex++;
+        Allies = [.. Allies, ally];
+        Say(LocalizedText.Create(l => l.Pick($"  {name[l]} apparaît aux côtés du groupe ({monster.Name[l]}, PV {ally.HitPoints}, CA {ally.ArmorClass}) ; il agit après {summoner.Name[l]}.",
+            $"  {name[l]} appears at the party's side ({monster.Name[l]}, HP {ally.HitPoints}, AC {ally.ArmorClass}); it acts after {summoner.Name[l]}.")));
+        return ally;
+    }
+
+    /// <summary>A summoned creature disappears (its spell ended, or a new one replaces it): out of the fight, not killed.</summary>
+    private void Vanish(Combatant summoned)
+    {
+        summoned.Dead = true;
+        summoned.Vanished = true;
+        foreach (var held in _order.Where(c => c.GrappledBy == summoned.Id))
+            held.GrappledBy = null;
+        Say(LocalizedText.Create(l => l.Pick($"  {summoned.Name[l]} disparaît.", $"  {summoned.Name[l]} disappears.")));
+    }
     /// <summary>Initiative order.</summary>
     public IReadOnlyList<Combatant> Order => _order;
     public int Round { get; private set; } = 1;
@@ -321,6 +371,7 @@ public sealed partial class Fight
             {
                 Npc = ally.Name,
                 LightItemId = ally.LightItemId,
+                SummonKey = ally.SummonKey,
                 HitPoints = monster.HitPoints,
                 MaxHitPoints = monster.HitPoints,
                 ArmorClass = monster.ArmorClass,

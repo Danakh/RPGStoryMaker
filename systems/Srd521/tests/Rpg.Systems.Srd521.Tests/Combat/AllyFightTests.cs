@@ -78,6 +78,63 @@ public class AllyFightTests
         Assert.Equal(CombatSide.Ally, varek.Side);
     }
 
+    /// <summary>A level 5 Paladin (Find Steed always prepared) whose turn it is, against goblins far away.</summary>
+    private static Fight PaladinsTurn()
+    {
+        var paladin = Rpg.Systems.Srd521.Characters.Builds.AtLevel(Rpg.Systems.Srd521.Characters.Pregenerated.OfClass("paladin")!, 5, Catalog);
+        for (ulong seed = 1; seed <= 60; seed++)
+        {
+            var fight = Fight.Start(Catalog, paladin, [new EnemyGroup("goblin-warrior", 2, CombatRange.Far)], new SeededRandomSource(seed));
+            if (fight.Current.IsHero && !fight.IsOver)
+                return fight;
+        }
+        throw new InvalidOperationException("No seed gives the Paladin the first turn.");
+    }
+
+    /// <summary>Find Steed cast in a fight: the steed joins the party's side right after its caster, and stays once the fight is won.</summary>
+    [Fact]
+    public void FindSteed_InAFight_SummonsAnAllyActingAfterItsCaster()
+    {
+        var fight = PaladinsTurn();
+
+        FightCommands.Execute(fight, "sort appel de destrier");
+
+        var steed = Assert.Single(fight.Allies);
+        Assert.Equal("Monture de " + fight.Player.Name.French, steed.Name.French);
+        Assert.Equal(Fight.HeroId, steed.SummonedBy);
+        Assert.StartsWith("find-steed:", steed.SummonKey);
+        Assert.StartsWith("otherworldly-steed-", steed.Monster!.Id);
+        Assert.Equal(fight.Order.ToList().IndexOf(fight.Player) + 1, fight.Order.ToList().IndexOf(steed));
+        var restored = Fight.Restore(Catalog, fight.Save(), new SeededRandomSource(1));
+        Assert.Equal(steed.SummonKey, Assert.Single(restored.Allies).SummonKey);
+
+        CombatTactics.AutoResolve(fight);
+        Assert.Equal(steed.Dead ? [] : [steed], fight.Summoned);
+        Assert.Empty(fight.FallenAllies);
+    }
+
+    /// <summary>A creature a Concentration spell holds vanishes when that Concentration ends; a new summon of the same key replaces the old.</summary>
+    [Fact]
+    public void ASummonHeldByConcentration_VanishesWithIt()
+    {
+        var fight = PaladinsTurn();
+        FightCommands.Execute(fight, "sort bénédiction");
+        var wolf = fight.AddAlly(new("Loup spectral", "Spectral Wolf"), Catalog.Monsters["wolf"], fight.Player, "test:wolf", "bless");
+        var other = fight.AddAlly(new("Garde", "Guard"), Catalog.Monsters["guard"], fight.Player, "test:guard");
+        Assert.Equal(2, fight.Allies.Count);
+
+        // Another Concentration spell: Bless ends, and the wolf with it; the guard stays.
+        fight.EndTurn();
+        Assert.True(fight.Current.IsHero && !fight.IsOver);
+        FightCommands.Execute(fight, "sort bouclier de la foi");
+
+        Assert.True(wolf is { Dead: true, Vanished: true, Killed: false });
+        Assert.False(other.Dead);
+        var replaced = fight.AddAlly(new("Garde", "Guard"), Catalog.Monsters["guard"], fight.Player, "test:guard");
+        Assert.True(other.Vanished);
+        Assert.False(replaced.Dead);
+    }
+
     /// <summary>A follower's torch lights the fight: carried by an ally, or by a follower who does not fight.</summary>
     [Fact]
     public void AFollowersTorch_LightsTheFight()

@@ -50,6 +50,14 @@ public sealed class Combatant
     public bool IsAlly => Side == CombatSide.Ally;
     /// <summary>For an ally: id of the light source it holds lit (the follower's light), or null.</summary>
     public string? LightItemId { get; internal init; }
+    /// <summary>For a creature summoned to the party's side: id of the combatant who summoned it; null otherwise.</summary>
+    public string? SummonedBy { get; internal init; }
+    /// <summary>What summoned it, the same for its replacement ("find-steed:thorin", <see cref="Rpg.Game.Rules.SummonedFollower.Key"/>); null otherwise.</summary>
+    public string? SummonKey { get; internal init; }
+    /// <summary>The Concentration spell that keeps a summoned creature here: it vanishes when the summoner's Concentration ends; null: until 0 HP.</summary>
+    public string? SummonSpell { get; internal init; }
+    /// <summary>A summoned creature gone (its spell ended, replaced by a new one): out of the fight, not killed.</summary>
+    public bool Vanished { get; internal set; }
 
     private Characters.CharacterSheet? ActorSheet;
 
@@ -91,7 +99,7 @@ public sealed class Combatant
     /// <summary>An enemy that gave up the fight after an Influence action (surrendered, or fled for a beast): out of the fight, alive.</summary>
     public bool Surrendered { get; internal set; }
     /// <summary>Dead for good (not knocked out nor surrendered).</summary>
-    public bool Killed => Dead && !KnockedOut && !Surrendered && !Fled;
+    public bool Killed => Dead && !KnockedOut && !Surrendered && !Fled && !Vanished;
     /// <summary>An enemy whose morale broke and who got away (<see cref="Fight.MoraleDc"/>): out of the fight, alive.</summary>
     public bool Fled { get; internal set; }
     /// <summary>Its morale was tested in this fight (once).</summary>

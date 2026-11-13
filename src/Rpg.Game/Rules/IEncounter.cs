@@ -59,6 +59,12 @@ public interface IEncounter
     IReadOnlyList<string> FallenFollowers => [];
 
     /// <summary>
+    /// Once the encounter is over: the creatures summoned during it that stay with the party afterwards (a spell without
+    /// Concentration, SRD Find Steed); the engine makes them followers (<see cref="GmActionApplied.Summons"/>). None by default.
+    /// </summary>
+    IReadOnlyList<SummonedFollower> Summoned => [];
+
+    /// <summary>
     /// Once the encounter is over, when the character lost it and is still alive: the foes left standing (with their wounds),
     /// in the system's own format. A fight the GM starts again in the same scene and place resumes against them
     /// (<see cref="IPartyRules.StartEncounter"/>). Null otherwise.

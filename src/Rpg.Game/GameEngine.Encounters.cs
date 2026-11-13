@@ -85,6 +85,8 @@ public sealed partial class GameEngine
                 fallen.Following = false;
                 fallen.Light = null;
             }
+        foreach (var summoned in ended.Summoned)
+            Summon(summoned);
         var survivors = ended.Survivors;
         Encounter = null;
         Log(new EncounterEnded(report));

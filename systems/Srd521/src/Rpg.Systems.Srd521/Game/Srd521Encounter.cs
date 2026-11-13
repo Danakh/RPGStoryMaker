@@ -459,6 +459,11 @@ public sealed class Srd521Encounter : IEncounter
     /// <summary>Followers who fought at the party's side and died.</summary>
     public IReadOnlyList<string> FallenFollowers => IsOver ? Fight.FallenAllies : [];
 
+    /// <summary>Creatures summoned during the fight that stay with the party (Find Steed): followers from now on.</summary>
+    public IReadOnlyList<SummonedFollower> Summoned => !IsOver ? [] : [.. Fight.Summoned.Select(s => new SummonedFollower(s.SummonKey!, s.Name,
+        new LocalizedText("Monture d’outre-monde céleste, loyale, appelée par le sort Appel de destrier ; disparaît à 0 PV.", "A loyal celestial Otherworldly Steed, called by the Find Steed spell; disappears at 0 HP."),
+        s.Monster!.Id))];
+
     /// <summary>Story NPCs killed in the fight (not those knocked out or who surrendered: they live on).</summary>
     public IReadOnlyList<string> Defeated => IsOver ? [.. Fight.Enemies.Where(e => e.Killed && e.Npc is not null).Select(e => e.Npc!).Distinct()] : [];
 

@@ -699,6 +699,9 @@ public sealed partial class Fight
     /// <summary>The <see cref="Actor"/>'s Concentration spell ends: what it did to the enemies ends too.</summary>
     private void ClearConcentrationConditions()
     {
+        // What the Concentration kept summoned vanishes.
+        foreach (var summoned in Allies.Where(a => a.SummonedBy == Actor.Id && a.SummonSpell is not null && !a.Dead).ToList())
+            Vanish(summoned);
         foreach (var enemy in Enemies.Where(e => (e.ConcentrationBy ?? HeroId) == Actor.Id))
         {
             enemy.ConcentrationBy = null;
