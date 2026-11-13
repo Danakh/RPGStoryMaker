@@ -14,5 +14,390 @@
       { "id": "rend", "name": { "en": "Rend", "fr": "Saignée" }, "kind": "melee", "bonus": 4, "damage": "1d6+2", "damageType": "piercing" },
       { "id": "bone-bow", "name": { "en": "Bone Bow", "fr": "Arc en os" }, "kind": "ranged", "bonus": 3, "rangeNormal": 150, "rangeLong": 600, "damage": "1d10+1", "damageType": "piercing" }
     ]
+  },
+  {
+    "id": "cockatrice", "name": {"en": "Cockatrice", "fr": "Cockatrice"},
+    "type": {"en": "Small Monstrosity, Unaligned", "fr": "Monstruosité de taille P, non alignée"},
+    "size": "small", "armorClass": 11, "hitPoints": 22, "hitDice": "5d6+5", "speed": 20, "flySpeed": 40, "initiative": 1,
+    "abilities": {"strength": 6, "dexterity": 12, "constitution": 12, "intelligence": 2, "wisdom": 13, "charisma": 5},
+    "challengeRating": "1/2", "experience": 100, "darkvision": 60,
+    "conditionImmunities": ["petrified"],
+    "attacks": [
+      {"id": "petrifying-bite", "name": {"en": "Petrifying Bite", "fr": "Morsure pétrifiante"}, "kind": "melee", "bonus": 3, "damage": "1d4+1", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "darkmantle", "name": {"en": "Darkmantle", "fr": "Mante obscure"},
+    "type": {"en": "Small Aberration, Unaligned", "fr": "Aberration de taille P, non alignée"},
+    "size": "small", "armorClass": 11, "hitPoints": 22, "hitDice": "5d6+5", "speed": 10, "flySpeed": 30, "initiative": 3,
+    "abilities": {"strength": 16, "dexterity": 12, "constitution": 13, "intelligence": 2, "wisdom": 10, "charisma": 5},
+    "skills": {"stealth": 3},
+    "challengeRating": "1/2", "experience": 100,
+    "traits": [
+      {"kind": "text", "name": {"en": "Darkness Aura (1/Day)", "fr": "Aura de ténèbres (1/jour)"}, "description": {"en": "Magical Darkness fills a 15-foot Emanation originating from the darkmantle. This effect lasts while the darkmantle maintains Concentration on it, up to 10 minutes. Darkvision can’t penetrate this area, and no light can illuminate it.", "fr": "Des ténèbres magiques emplissent une Émanation de 4,50 m centrée sur la mante obscure. Cet effet persiste tant que la mante obscure maintient sa Concentration, à concurrence de 10 minutes. La Vision dans le noir échoue à percer cette zone, qu’aucune source de lumière ne parvient à éclairer."}}
+    ],
+    "attacks": [
+      {"id": "crush", "name": {"en": "Crush", "fr": "Écrasement"}, "kind": "melee", "bonus": 5, "damage": "1d6+3", "damageType": "bludgeoning"}
+    ]
+  },
+  {
+    "id": "gray-ooze", "name": {"en": "Gray Ooze", "fr": "Vase grise"},
+    "type": {"en": "Medium Ooze, Unaligned", "fr": "Vase de taille M, non alignée"},
+    "size": "medium", "armorClass": 9, "hitPoints": 22, "hitDice": "3d8+9", "speed": 10, "initiative": -2,
+    "abilities": {"strength": 12, "dexterity": 6, "constitution": 16, "intelligence": 1, "wisdom": 6, "charisma": 2},
+    "skills": {"stealth": 2},
+    "challengeRating": "1/2", "experience": 100,
+    "resistances": ["acid", "cold", "fire"], "conditionImmunities": ["blinded", "charmed", "deafened", "frightened", "grappled", "prone", "restrained"], "exhaustionImmunity": true,
+    "traits": [
+      {"kind": "text", "name": {"en": "Amorphous", "fr": "Informe"}, "description": {"en": "The ooze can move through a space as narrow as 1 inch without expending extra movement to do so.", "fr": "La vase peut se déplacer dans un espace étroit d’une largeur minimale de 2,5 cm sans dépense supplémentaire en déplacement."}},
+      {"kind": "text", "name": {"en": "Corrosive Form", "fr": "Masse corrosive"}, "description": {"en": "Nonmagical ammunition is destroyed immediately after hitting the ooze and dealing any damage. Any nonmagical weapon takes a cumulative -1 penalty to attack rolls immediately after dealing damage to the ooze and coming into contact with it. The weapon is destroyed if the penalty reaches -5. The penalty can be removed by casting the Mending spell on the weapon. The ooze can eat through 2-inch-thick, nonmagical metal or wood in 1 round.", "fr": "Les projectiles non magiques sont détruits dès qu’ils ont touché la vase et infligé le moindre dégât. Toute arme non magique qui inflige des dégâts à la vase en la touchant physiquement subit aussitôt un malus cumulatif de –1 aux jets d’attaque. L’arme est détruite si ce malus atteint –5. On peut annuler ce malus en lançant le sort réparation sur l’arme. La vase ronge le métal et le bois non magiques à raison de 5 cm d’épaisseur par round."}}
+    ],
+    "attacks": [
+      {"id": "pseudopod", "name": {"en": "Pseudopod", "fr": "Pseudopode"}, "kind": "melee", "bonus": 3, "damage": "2d8+1", "damageType": "acid"}
+    ]
+  },
+  {
+    "id": "hobgoblin-warrior", "name": {"en": "Hobgoblin Warrior", "fr": "Combattant hobgobelin"},
+    "type": {"en": "Medium Fey (Goblinoid), Lawful Evil", "fr": "Fée (Gobelinoïde) de taille M, Loyale Mauvaise"},
+    "size": "medium", "armorClass": 18, "hitPoints": 11, "hitDice": "2d8+2", "speed": 30, "initiative": 3,
+    "abilities": {"strength": 13, "dexterity": 12, "constitution": 12, "intelligence": 10, "wisdom": 10, "charisma": 9},
+    "challengeRating": "1/2", "experience": 100, "darkvision": 60,
+    "traits": [
+      {"kind": "packTactics", "name": {"en": "Pack Tactics", "fr": "Tactique de meute"}, "description": {"en": "The hobgoblin has Advantage on an attack roll against a creature if at least one of the hobgoblin’s allies is within 5 feet of the creature and the ally doesn’t have the Incapacitated condition.", "fr": "Quand au moins un de ses alliés non Neutralisés se situe dans un rayon de 1,50 m de la créature qu’il cible, le hobgobelin a l’Avantage au jet d’attaque correspondant contre cette créature."}}
+    ],
+    "attacks": [
+      {"id": "longsword", "name": {"en": "Longsword", "fr": "Épée longue"}, "kind": "melee", "bonus": 3, "damage": "2d10+1", "damageType": "slashing"},
+      {"id": "longbow", "name": {"en": "Longbow", "fr": "Arc long"}, "kind": "ranged", "bonus": 3, "rangeNormal": 150, "rangeLong": 600, "damage": "1d8+1", "damageType": "piercing", "extraDamage": "3d4", "extraDamageType": "poison"}
+    ]
+  },
+  {
+    "id": "magmin", "name": {"en": "Magmin", "fr": "Magmatique"},
+    "type": {"en": "Small Elemental, Chaotic Neutral", "fr": "Élémentaire de taille P, Chaotique Neutre"},
+    "size": "small", "armorClass": 14, "hitPoints": 13, "hitDice": "3d6+3", "speed": 30, "initiative": 2,
+    "abilities": {"strength": 7, "dexterity": 15, "constitution": 12, "intelligence": 8, "wisdom": 11, "charisma": 10},
+    "challengeRating": "1/2", "experience": 100, "darkvision": 60,
+    "immunities": ["fire"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Death Burst", "fr": "Explosion finale"}, "description": {"en": "The magmin explodes when it dies. Dexterity Saving Throw: DC 11, each creature in a 10-foot Emanation originating from the magmin. Failure: 7 (2d6) Fire damage. Success: Half damage.", "fr": "Le magmatique explose quand il meurt. JS Dextérité : DD 11, chaque créature dans une Émanation de 3 m centrée sur le magmatique. Échec : 7 (2d6) dégâts de feu. Réussite : demi-dégâts."}},
+      {"kind": "text", "name": {"en": "Ignited Illumination", "fr": "Illumination embrasée"}, "description": {"en": "Bonus Action. The magmin sets itself ablaze or extinguishes its flames. While ablaze, the magmin sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.", "fr": "Action Bonus. Le magmatique s’embrase ou éteint ses flammes. Embrasé, le magmatique produit une Lumière vive sur un rayon de 3 m et une Lumière faible sur 3 m de plus."}}
+    ],
+    "attacks": [
+      {"id": "touch", "name": {"en": "Touch", "fr": "Contact"}, "kind": "melee", "bonus": 4, "damage": "2d4+2", "damageType": "fire"}
+    ]
+  },
+  {
+    "id": "dust-mephit", "name": {"en": "Dust Mephit", "fr": "Méphite poussiéreux"},
+    "type": {"en": "Small Elemental, Neutral Evil", "fr": "Élémentaire de taille P, Neutre Mauvais"},
+    "size": "small", "armorClass": 12, "hitPoints": 17, "hitDice": "5d6", "speed": 30, "flySpeed": 30, "initiative": 2,
+    "abilities": {"strength": 5, "dexterity": 14, "constitution": 10, "intelligence": 9, "wisdom": 11, "charisma": 10},
+    "skills": {"perception": 2, "stealth": 4},
+    "challengeRating": "1/2", "experience": 100, "darkvision": 60,
+    "vulnerabilities": ["fire"], "immunities": ["poison"], "conditionImmunities": ["poisoned"], "exhaustionImmunity": true,
+    "traits": [
+      {"kind": "text", "name": {"en": "Death Burst", "fr": "Explosion finale"}, "description": {"en": "The mephit explodes when it dies. Dexterity Saving Throw: DC 10, each creature in a 5-foot Emanation originating from the mephit. Failure: 5 (2d4) Bludgeoning damage. Success: Half damage.", "fr": "Le méphite explose quand il meurt. JS Dextérité : DD 10, chaque créature dans une Émanation de 1,50 m centrée sur le méphite. Échec : 5 (2d4) dégâts contondants. Réussite : demi-dégâts."}},
+      {"kind": "text", "name": {"en": "Sleep (1/Day)", "fr": "Souffle aveuglant (recharge 6)"}, "description": {"en": "The mephit casts the Sleep spell, requiring no spell components and using Charisma as the spellcasting ability (spell save DC 10).", "fr": "JS Dextérité : DD 10, chaque créature dans un Cône de 4,50 m. Échec : la cible subit l’état Aveuglé jusqu’à la fin du tour suivant du méphite."}}
+    ],
+    "attacks": [
+      {"id": "claw", "name": {"en": "Claw", "fr": "Griffe"}, "kind": "melee", "bonus": 4, "damage": "1d4+2", "damageType": "slashing"}
+    ],
+    "saveAttacks": [
+      {"id": "blinding-breath", "name": {"en": "Blinding Breath", "fr": "Sommeil"}, "ability": "dexterity", "dc": 10, "area": "melee", "condition": "blinded", "repeatSave": true, "recharge": 6}
+    ]
+  },
+  {
+    "id": "ice-mephit", "name": {"en": "Ice Mephit", "fr": "Méphite gelé"},
+    "type": {"en": "Small Elemental, Neutral Evil", "fr": "Élémentaire de taille P, Neutre Mauvais"},
+    "size": "small", "armorClass": 11, "hitPoints": 21, "hitDice": "6d6", "speed": 30, "flySpeed": 30, "initiative": 1,
+    "abilities": {"strength": 7, "dexterity": 13, "constitution": 10, "intelligence": 9, "wisdom": 11, "charisma": 12},
+    "skills": {"perception": 2, "stealth": 3},
+    "challengeRating": "1/2", "experience": 100, "darkvision": 60,
+    "vulnerabilities": ["fire"], "immunities": ["cold", "poison"], "conditionImmunities": ["poisoned"], "exhaustionImmunity": true,
+    "traits": [
+      {"kind": "text", "name": {"en": "Death Burst", "fr": "Explosion finale"}, "description": {"en": "The mephit explodes when it dies. Constitution Saving Throw: DC 10, each creature in a 5-foot Emanation originating from the mephit. Failure: 5 (2d4) Cold damage. Success: Half damage.", "fr": "Le méphite explose quand il meurt. JS Constitution : DD 10, chaque créature dans une Émanation de 1,50 m centrée sur le méphite. Échec : 5 (2d4) dégâts de froid. Réussite : demi-dégâts."}},
+      {"kind": "text", "name": {"en": "Fog Cloud (1/Day)", "fr": "Nappe de brouillard (1/jour)"}, "description": {"en": "The mephit casts Fog Cloud, requiring no spell components and using Charisma as the spellcasting ability.", "fr": "Le méphite lance nappe de brouillard sans composantes de sort, le Charisme étant sa caractéristique d’incantation."}}
+    ],
+    "attacks": [
+      {"id": "claw", "name": {"en": "Claw", "fr": "Griffe"}, "kind": "melee", "bonus": 3, "damage": "1d4+1", "damageType": "slashing", "extraDamage": "1d4", "extraDamageType": "cold"}
+    ],
+    "saveAttacks": [
+      {"id": "frost-breath", "name": {"en": "Frost Breath", "fr": "Souffle de givre"}, "ability": "constitution", "dc": 10, "area": "melee", "damage": "3d4", "damageType": "cold", "halfOnSuccess": true, "recharge": 6}
+    ]
+  },
+  {
+    "id": "magma-mephit", "name": {"en": "Magma Mephit", "fr": "Méphite magmatique"},
+    "type": {"en": "Small Elemental, Neutral Evil", "fr": "Élémentaire de taille P, Neutre Mauvais"},
+    "size": "small", "armorClass": 11, "hitPoints": 18, "hitDice": "4d6+4", "speed": 30, "flySpeed": 30, "initiative": 1,
+    "abilities": {"strength": 8, "dexterity": 12, "constitution": 12, "intelligence": 7, "wisdom": 10, "charisma": 10},
+    "skills": {"stealth": 3},
+    "challengeRating": "1/2", "experience": 100, "darkvision": 60,
+    "vulnerabilities": ["cold"], "immunities": ["fire", "poison"], "conditionImmunities": ["poisoned"], "exhaustionImmunity": true,
+    "traits": [
+      {"kind": "text", "name": {"en": "Death Burst", "fr": "Explosion finale"}, "description": {"en": "The mephit explodes when it dies. Dexterity Saving Throw: DC 11, each creature in a 5-foot Emanation originating from the mephit. Failure: 7 (2d6) Fire damage. Success: Half damage.", "fr": "Le méphite explose quand il meurt. JS Dextérité : DD 11, chaque créature dans une Émanation de 1,50 m centrée sur le méphite. Échec : 7 (2d6) dégâts de feu. Réussite : demi-dégâts."}}
+    ],
+    "attacks": [
+      {"id": "claw", "name": {"en": "Claw", "fr": "Griffe"}, "kind": "melee", "bonus": 3, "damage": "1d4+1", "damageType": "slashing", "extraDamage": "1d6", "extraDamageType": "fire"}
+    ],
+    "saveAttacks": [
+      {"id": "fire-breath", "name": {"en": "Fire Breath", "fr": "Souffle de feu"}, "ability": "dexterity", "dc": 11, "area": "melee", "damage": "2d6", "damageType": "fire", "halfOnSuccess": true, "recharge": 6}
+    ]
+  },
+  {
+    "id": "rust-monster", "name": {"en": "Rust Monster", "fr": "Oxydeur"},
+    "type": {"en": "Medium Monstrosity, Unaligned", "fr": "Monstruosité de taille M, non alignée"},
+    "size": "medium", "armorClass": 14, "hitPoints": 33, "hitDice": "6d8+6", "speed": 40, "initiative": 1,
+    "abilities": {"strength": 13, "dexterity": 12, "constitution": 13, "intelligence": 2, "wisdom": 13, "charisma": 6},
+    "challengeRating": "1/2", "experience": 100, "darkvision": 60,
+    "traits": [
+      {"kind": "text", "name": {"en": "Iron Scent", "fr": "Perception du fer"}, "description": {"en": "The rust monster can pinpoint the location of ferrous metal within 30 feet of itself.", "fr": "L’oxydeur perçoit précisément la position de tout métal ferreux dans un rayon de 9 m."}},
+      {"kind": "text", "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The rust monster makes one Bite attack and uses Antennae twice.", "fr": "L’oxydeur effectue une attaque de Morsure et recourt deux fois à Antennes."}},
+      {"kind": "text", "name": {"en": "Antennae", "fr": "Antennes"}, "description": {"en": "The rust monster targets one nonmagical metal object—armor or a weapon—worn or carried by a creature within 5 feet of itself. Dexterity Saving Throw: DC 11, the creature with the object. Failure: The object takes a -1 penalty to the AC it offers (armor) or to its attack rolls (weapon). Armor is destroyed if the penalty reduces its AC to 10, and a weapon is destroyed if its penalty reaches -5. The penalty can be removed by casting the Mending spell on the armor or weapon.", "fr": "L’oxydeur cible un objet en métal non magique, armure ou arme, porté par une créature dans un rayon de 1,50 m. JS Dextérité : DD 11, la créature porteuse de l’objet. Échec : l’objet subit un malus de -1 à la CA qu’il octroie (armure) ou à ses jets d’attaque (arme). L’armure est détruite si ce malus réduit sa CA à 10, et l’arme est détruite quand le malus cumulé atteint -5. On peut annuler ce malus en lançant le sort réparation sur l’arme ou l’armure concernée."}},
+      {"kind": "text", "name": {"en": "Destroy Metal", "fr": "Destruction du métal"}, "description": {"en": "The rust monster touches a nonmagical metal object within 5 feet of itself that isn’t being worn or carried. The touch destroys a 1-foot Cube of the object.", "fr": "L’oxydeur touche un objet en métal non magique dans un rayon de 1,50 m qui n’est porté par personne. Ce contact détruit un Cube de 30 cm de l’objet."}},
+      {"kind": "text", "name": {"en": "Reflexive Antennae", "fr": "Antennes réactives"}, "description": {"en": "Reaction. Trigger: An attack roll hits the rust monster. Response: The rust monster uses Antennae. Sahuagin", "fr": "Réaction. Déclencheur : un jet d’attaque touche l’oxydeur. Conséquences : l’oxydeur recourt à Antennes."}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 3, "damage": "1d8+1", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "sahuagin-warrior", "name": {"en": "Sahuagin Warrior", "fr": "Combattant sahuagin"},
+    "type": {"en": "Medium Fiend, Lawful Evil", "fr": "Fiélon de taille M, Loyal Mauvais"},
+    "size": "medium", "armorClass": 12, "hitPoints": 22, "hitDice": "4d8+4", "speed": 30, "initiative": 0,
+    "abilities": {"strength": 13, "dexterity": 11, "constitution": 12, "intelligence": 12, "wisdom": 13, "charisma": 9},
+    "skills": {"perception": 5},
+    "challengeRating": "1/2", "experience": 100, "darkvision": 120,
+    "resistances": ["acid", "cold"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Blood Frenzy", "fr": "Amphibiose partielle"}, "description": {"en": "The sahuagin has Advantage on attack rolls against any creature that doesn’t have all its Hit Points.", "fr": "Capable de respirer aussi bien sous l’eau qu’à l’air libre, le sahuagin doit s’immerger dans l’eau au moins une fois toutes les 4 heures sous peine de s’asphyxier."}},
+      {"kind": "text", "name": {"en": "Limited Amphibiousness", "fr": "Frénésie sanguinaire"}, "description": {"en": "The sahuagin can breathe air and water, but it must be submerged at least once every 4 hours to avoid suffocating outside water.", "fr": "Le sahuagin a l’Avantage aux jets d’attaque contre toute créature à laquelle il manque des points de vie."}},
+      {"kind": "text", "name": {"en": "Shark Telepathy", "fr": "Télépathie avec les requins"}, "description": {"en": "The sahuagin can magically control sharks within 120 feet of itself, using a special telepathy.", "fr": "Le sahuagin peut contrôler magiquement les requins dans un rayon de 36 m, par le biais d’une télépathie spéciale."}},
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The sahuagin makes two Claw attacks.", "fr": "Le sahuagin effectue deux attaques de Griffe."}},
+      {"kind": "text", "name": {"en": "Aquatic Charge", "fr": "Charge aquatique"}, "description": {"en": "Bonus Action. The sahuagin swims up to its Swim Speed straight toward an enemy it can see.", "fr": "Action Bonus. Le sahuagin nage en ligne droite dans les limites de sa Vitesse de nage vers un ennemi qu’il voit."}}
+    ],
+    "attacks": [
+      {"id": "claw", "name": {"en": "Claw", "fr": "Griffe"}, "kind": "melee", "bonus": 3, "damage": "1d6+1", "damageType": "slashing"}
+    ]
+  },
+  {
+    "id": "satyr", "name": {"en": "Satyr", "fr": "Satyre"},
+    "type": {"en": "Medium Fey, Chaotic Neutral", "fr": "Fée de taille M, Chaotique Neutre"},
+    "size": "medium", "armorClass": 13, "hitPoints": 31, "hitDice": "7d8", "speed": 40, "initiative": 3,
+    "abilities": {"strength": 12, "dexterity": 16, "constitution": 11, "intelligence": 12, "wisdom": 10, "charisma": 14},
+    "skills": {"perception": 2, "performance": 6, "stealth": 5},
+    "challengeRating": "1/2", "experience": 100,
+    "traits": [
+      {"kind": "text", "name": {"en": "Magic Resistance", "fr": "Résistance à la magie"}, "description": {"en": "The satyr has Advantage on saving throws against spells and other magical effects.", "fr": "Le satyre a l’Avantage aux jets de sauvegarde contre les sorts et autres effets magiques."}}
+    ],
+    "attacks": [
+      {"id": "hooves", "name": {"en": "Hooves", "fr": "Sabots"}, "kind": "melee", "bonus": 5, "damage": "1d4+3", "damageType": "bludgeoning"}
+    ],
+    "saveAttacks": [
+      {"id": "mockery", "name": {"en": "Mockery", "fr": "Moquerie"}, "ability": "wisdom", "dc": 12, "rangeFeet": 90, "damage": "1d6+2", "damageType": "psychic"}
+    ]
+  },
+  {
+    "id": "scout", "name": {"en": "Scout", "fr": "Éclaireur"},
+    "type": {"en": "Medium or Small Humanoid, Neutral", "fr": "Humanoïde de taille M ou P, Neutre"},
+    "size": "medium", "armorClass": 13, "hitPoints": 16, "hitDice": "3d8+3", "speed": 30, "initiative": 2,
+    "abilities": {"strength": 11, "dexterity": 14, "constitution": 12, "intelligence": 11, "wisdom": 13, "charisma": 11},
+    "skills": {"nature": 4, "perception": 5, "stealth": 6, "survival": 5},
+    "challengeRating": "1/2", "experience": 100,
+    "traits": [
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The scout makes two attacks, using Shortsword and Longbow in any combination.", "fr": "L’éclaireur effectue deux attaques, réparties à sa guise entre Épée courte et Arc long."}}
+    ],
+    "attacks": [
+      {"id": "shortsword", "name": {"en": "Shortsword", "fr": "Épée courte"}, "kind": "melee", "bonus": 4, "damage": "1d6+2", "damageType": "piercing"},
+      {"id": "longbow", "name": {"en": "Longbow", "fr": "Arc long"}, "kind": "ranged", "bonus": 4, "rangeNormal": 150, "rangeLong": 600, "damage": "1d8+2", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "shadow", "name": {"en": "Shadow", "fr": "Ombre"},
+    "type": {"en": "Medium Undead, Chaotic Evil", "fr": "Mort-vivant de taille M, Chaotique Mauvais"},
+    "size": "medium", "armorClass": 12, "hitPoints": 27, "hitDice": "5d8+5", "speed": 40, "initiative": 2,
+    "abilities": {"strength": 6, "dexterity": 14, "constitution": 13, "intelligence": 6, "wisdom": 10, "charisma": 8},
+    "skills": {"stealth": 6},
+    "challengeRating": "1/2", "experience": 100, "darkvision": 60,
+    "vulnerabilities": ["radiant"], "resistances": ["acid", "cold", "fire", "lightning", "thunder"], "immunities": ["necrotic", "poison"], "conditionImmunities": ["frightened", "grappled", "paralyzed", "petrified", "poisoned", "prone", "restrained", "unconscious"], "exhaustionImmunity": true,
+    "traits": [
+      {"kind": "text", "name": {"en": "Amorphous", "fr": "Informe"}, "description": {"en": "The shadow can move through a space as narrow as 1 inch without expending extra movement to do so.", "fr": "L’ombre peut se déplacer dans un espace étroit d’une largeur minimale de 2,5 cm sans dépense supplémentaire en déplacement."}},
+      {"kind": "text", "name": {"en": "Sunlight Weakness", "fr": "Morsure du soleil"}, "description": {"en": "While in sunlight, the shadow has Disadvantage on D20 Tests.", "fr": "Tant qu’elle est exposée à la lumière du soleil, l’ombre subit le Désavantage aux Tests d20."}},
+      {"kind": "text", "name": {"en": "Shadow Stealth", "fr": "Discrétion dans les ombres"}, "description": {"en": "Bonus Action. While in Dim Light or Darkness, the shadow takes the Hide action.", "fr": "Action Bonus. Tant qu’elle reste dans les Ténèbres ou sous une Lumière faible, l’ombre peut entreprendre l’action Furtivité."}}
+    ],
+    "attacks": [
+      {"id": "draining-swipe", "name": {"en": "Draining Swipe", "fr": "Caresse dévitalisante"}, "kind": "melee", "bonus": 4, "damage": "1d6+2", "damageType": "necrotic"}
+    ]
+  },
+  {
+    "id": "warhorse-skeleton", "name": {"en": "Warhorse Skeleton", "fr": "Destrier squelette"},
+    "type": {"en": "Large Undead, Lawful Evil", "fr": "Mort-vivant de taille G, Loyal Mauvais"},
+    "size": "large", "armorClass": 13, "hitPoints": 22, "hitDice": "3d10+6", "speed": 60, "initiative": 1,
+    "abilities": {"strength": 18, "dexterity": 12, "constitution": 15, "intelligence": 2, "wisdom": 8, "charisma": 5},
+    "challengeRating": "1/2", "experience": 100, "darkvision": 60,
+    "vulnerabilities": ["bludgeoning"], "immunities": ["poison"], "conditionImmunities": ["poisoned"], "exhaustionImmunity": true,
+    "attacks": [
+      {"id": "hooves", "name": {"en": "Hooves", "fr": "Sabots"}, "kind": "melee", "bonus": 6, "damage": "1d6+4", "damageType": "bludgeoning", "conditionOnHit": "prone", "conditionOnHitMaxSize": "gargantuan"}
+    ]
+  },
+  {
+    "id": "tough", "name": {"en": "Tough", "fr": "Gros-bras"},
+    "type": {"en": "Medium or Small Humanoid, Neutral", "fr": "Humanoïde de taille M ou P, Neutre"},
+    "size": "medium", "armorClass": 12, "hitPoints": 32, "hitDice": "5d8+10", "speed": 30, "initiative": 1,
+    "abilities": {"strength": 15, "dexterity": 12, "constitution": 14, "intelligence": 10, "wisdom": 10, "charisma": 11},
+    "challengeRating": "1/2", "experience": 100,
+    "traits": [
+      {"kind": "packTactics", "name": {"en": "Pack Tactics", "fr": "Tactique de meute"}, "description": {"en": "The tough has Advantage on an attack roll against a creature if at least one of the tough’s allies is within 5 feet of the creature and the ally doesn’t have the Incapacitated condition.", "fr": "Quand au moins un de ses alliés non Neutralisés se situe dans un rayon de 1,50 m de la créature qu’il cible, le gros-bras a l’Avantage au jet d’attaque correspondant."}}
+    ],
+    "attacks": [
+      {"id": "mace", "name": {"en": "Mace", "fr": "Masse d’armes"}, "kind": "melee", "bonus": 4, "damage": "1d6+2", "damageType": "bludgeoning"},
+      {"id": "heavy-crossbow", "name": {"en": "Heavy Crossbow", "fr": "Arbalète lourde"}, "kind": "ranged", "bonus": 3, "rangeNormal": 100, "rangeLong": 400, "damage": "1d10+1", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "troll-limb", "name": {"en": "Troll Limb", "fr": "Abattis de troll"},
+    "type": {"en": "Small Giant, Chaotic Evil", "fr": "Géant de taille P, Chaotique Mauvais"},
+    "size": "small", "armorClass": 13, "hitPoints": 14, "hitDice": "4d6", "speed": 20, "initiative": 1,
+    "abilities": {"strength": 18, "dexterity": 12, "constitution": 10, "intelligence": 1, "wisdom": 9, "charisma": 1},
+    "challengeRating": "1/2", "experience": 100, "darkvision": 60,
+    "traits": [
+      {"kind": "text", "name": {"en": "Regeneration", "fr": "Régénération"}, "description": {"en": "The limb regains 5 Hit Points at the start of each of its turns. If the limb takes Acid or Fire damage, this trait doesn’t function on the limb’s next turn. The limb dies only if it starts its turn with 0 Hit Points and doesn’t regenerate.", "fr": "L’abattis récupère 5 points de vie au début de chacun de ses tours. S’il subit des dégâts d’acide ou de feu, ce trait ne fonctionne pas à son tour suivant. L’abattis ne meurt que s’il commence son tour à 0 point de vie et ne se régénère pas."}},
+      {"kind": "text", "name": {"en": "Troll Spawn", "fr": "Trollesquerie"}, "description": {"en": "The limb uncannily has the same senses as a whole troll. If the limb isn’t destroyed within 24 hours, roll 1d12. On a 12, the limb turns into a Troll. Otherwise, the limb withers away.", "fr": "L’abattis dispose des mêmes sens que le troll dont il est issu. Si l’abattis n’est pas détruit dans les 24 heures, lancez 1d12. Sur un résultat de 12, l’abattis devient un troll à part entière. Sinon, le membre dépérit."}}
+    ],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 6, "damage": "2d4+4", "damageType": "slashing"}
+    ]
+  },
+  {
+    "id": "worg", "name": {"en": "Worg", "fr": "Worg"},
+    "type": {"en": "Large Fey, Neutral Evil", "fr": "Fée de taille G, Neutre Mauvaise"},
+    "size": "large", "armorClass": 13, "hitPoints": 26, "hitDice": "4d10+4", "speed": 50, "initiative": 1,
+    "abilities": {"strength": 16, "dexterity": 13, "constitution": 13, "intelligence": 7, "wisdom": 11, "charisma": 8},
+    "skills": {"perception": 4},
+    "challengeRating": "1/2", "experience": 100, "darkvision": 60,
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 5, "damage": "1d8+3", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "ape", "name": {"en": "Ape", "fr": "Grand singe"},
+    "type": {"en": "Medium Beast, Unaligned", "fr": "Bête de taille M, non alignée"},
+    "size": "medium", "armorClass": 12, "hitPoints": 19, "hitDice": "3d8+6", "speed": 30, "initiative": 2,
+    "abilities": {"strength": 16, "dexterity": 14, "constitution": 14, "intelligence": 6, "wisdom": 12, "charisma": 7},
+    "skills": {"athletics": 5, "perception": 3},
+    "challengeRating": "1/2", "experience": 100,
+    "traits": [
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The ape makes two Fist attacks.", "fr": "Le singe effectue deux attaques de Poing."}}
+    ],
+    "attacks": [
+      {"id": "fist", "name": {"en": "Fist", "fr": "Poing"}, "kind": "melee", "bonus": 5, "damage": "1d4+3", "damageType": "bludgeoning"},
+      {"id": "rock", "name": {"en": "Rock", "fr": "Rocher"}, "kind": "ranged", "bonus": 5, "rangeNormal": 25, "rangeLong": 50, "damage": "2d6+3", "damageType": "bludgeoning"}
+    ]
+  },
+  {
+    "id": "black-bear", "name": {"en": "Black Bear", "fr": "Ours noir"},
+    "type": {"en": "Medium Beast, Unaligned", "fr": "Bête de taille M, non alignée"},
+    "size": "medium", "armorClass": 11, "hitPoints": 19, "hitDice": "3d8+6", "speed": 30, "initiative": 1,
+    "abilities": {"strength": 15, "dexterity": 12, "constitution": 14, "intelligence": 2, "wisdom": 12, "charisma": 7},
+    "skills": {"perception": 5},
+    "challengeRating": "1/2", "experience": 100, "darkvision": 60,
+    "traits": [
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The bear makes two Rend attacks.", "fr": "L’ours effectue deux attaques de Saignée."}}
+    ],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 4, "damage": "1d6+2", "damageType": "slashing"}
+    ]
+  },
+  {
+    "id": "crocodile", "name": {"en": "Crocodile", "fr": "Crocodile"},
+    "type": {"en": "Large Beast, Unaligned", "fr": "Bête de taille G, non alignée"},
+    "size": "large", "armorClass": 12, "hitPoints": 13, "hitDice": "2d10+2", "speed": 20, "initiative": 0,
+    "abilities": {"strength": 15, "dexterity": 10, "constitution": 13, "intelligence": 2, "wisdom": 10, "charisma": 5},
+    "skills": {"stealth": 2},
+    "savingThrows": {"constitution": 3},
+    "challengeRating": "1/2", "experience": 100,
+    "traits": [
+      {"kind": "text", "name": {"en": "Hold Breath", "fr": "Apnée"}, "description": {"en": "The crocodile can hold its breath for 1 hour.", "fr": "Le crocodile peut retenir son souffle pendant 1 heure."}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 4, "damage": "1d8+2", "damageType": "piercing", "grapple": {"escapeDc": 12, "maxSize": "medium"}}
+    ]
+  },
+  {
+    "id": "giant-goat", "name": {"en": "Giant Goat", "fr": "Chèvre géante"},
+    "type": {"en": "Large Beast, Unaligned", "fr": "Bête de taille G, non alignée"},
+    "size": "large", "armorClass": 11, "hitPoints": 19, "hitDice": "3d10+3", "speed": 40, "initiative": 1,
+    "abilities": {"strength": 17, "dexterity": 13, "constitution": 12, "intelligence": 3, "wisdom": 12, "charisma": 6},
+    "skills": {"perception": 3},
+    "savingThrows": {"strength": 5},
+    "challengeRating": "1/2", "experience": 100, "darkvision": 60,
+    "attacks": [
+      {"id": "ram", "name": {"en": "Ram", "fr": "Coup de bélier"}, "kind": "melee", "bonus": 5, "damage": "1d6+3", "damageType": "bludgeoning"}
+    ]
+  },
+  {
+    "id": "giant-seahorse", "name": {"en": "Giant Seahorse", "fr": "Hippocampe géant"},
+    "type": {"en": "Large Beast, Unaligned", "fr": "Bête de taille G, non alignée"},
+    "size": "large", "armorClass": 14, "hitPoints": 16, "hitDice": "3d10", "speed": 5, "initiative": 1,
+    "abilities": {"strength": 15, "dexterity": 12, "constitution": 11, "intelligence": 2, "wisdom": 12, "charisma": 5},
+    "challengeRating": "1/2", "experience": 100,
+    "traits": [
+      {"kind": "text", "name": {"en": "Water Breathing", "fr": "Respiration aquatique"}, "description": {"en": "The seahorse can breathe only underwater.", "fr": "L’hippocampe ne peut respirer que sous l’eau."}},
+      {"kind": "text", "name": {"en": "Bubble Dash", "fr": "Accélération bulleuse"}, "description": {"en": "Bonus Action. While underwater, the seahorse moves up to half its Swim Speed without provoking Opportunity Attacks.", "fr": "Action Bonus. Alors qu’il est sous l’eau, l’hippocampe se déplace à concurrence de la moitié de sa Vitesse de nage sans provoquer d’attaques d’Opportunité."}}
+    ],
+    "attacks": [
+      {"id": "ram", "name": {"en": "Ram", "fr": "Coup de bélier"}, "kind": "melee", "bonus": 4, "damage": "2d6+2", "damageType": "bludgeoning"}
+    ]
+  },
+  {
+    "id": "giant-wasp", "name": {"en": "Giant Wasp", "fr": "Guêpe géante"},
+    "type": {"en": "Medium Beast, Unaligned", "fr": "Bête de taille M, non alignée"},
+    "size": "medium", "armorClass": 13, "hitPoints": 22, "hitDice": "5d8", "speed": 10, "flySpeed": 50, "initiative": 2,
+    "abilities": {"strength": 10, "dexterity": 14, "constitution": 10, "intelligence": 1, "wisdom": 10, "charisma": 3},
+    "challengeRating": "1/2", "experience": 100,
+    "traits": [
+      {"kind": "text", "name": {"en": "Flyby", "fr": "Repli aérien"}, "description": {"en": "The wasp doesn’t provoke an Opportunity Attack when it flies out of an enemy’s reach.", "fr": "La guêpe ne provoque pas d’attaque d’Opportunité lorsqu’elle quitte la zone d’allonge d’un ennemi en volant."}}
+    ],
+    "attacks": [
+      {"id": "sting", "name": {"en": "Sting", "fr": "Dard"}, "kind": "melee", "bonus": 4, "damage": "1d6+2", "damageType": "piercing", "extraDamage": "2d4", "extraDamageType": "poison"}
+    ]
+  },
+  {
+    "id": "reef-shark", "name": {"en": "Reef Shark", "fr": "Requin de récif"},
+    "type": {"en": "Medium Beast, Unaligned", "fr": "Bête de taille M, non alignée"},
+    "size": "medium", "armorClass": 12, "hitPoints": 22, "hitDice": "4d8+4", "speed": 5, "initiative": 2,
+    "abilities": {"strength": 14, "dexterity": 15, "constitution": 13, "intelligence": 1, "wisdom": 10, "charisma": 4},
+    "skills": {"perception": 2},
+    "challengeRating": "1/2", "experience": 100,
+    "traits": [
+      {"kind": "packTactics", "name": {"en": "Pack Tactics", "fr": "Respiration aquatique"}, "description": {"en": "The shark has Advantage on an attack roll against a creature if at least one of the shark’s allies is within 5 feet of the creature and the ally doesn’t have the Incapacitated condition.", "fr": "Le requin ne peut respirer que sous l’eau."}},
+      {"kind": "text", "name": {"en": "Water Breathing", "fr": "Tactique de meute"}, "description": {"en": "The shark can breathe only underwater.", "fr": "Quand au moins un de ses alliés non Neutralisés se situe dans un rayon de 1,50 m de la créature qu’il cible, le requin a l’Avantage au jet d’attaque correspondant."}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 4, "damage": "2d4+2", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "swarm-of-insects", "name": {"en": "Swarm of Insects", "fr": "Nuée d’insectes"},
+    "type": {"en": "Medium Swarm of Tiny Beasts, Unaligned", "fr": "Nuée de taille M de Bêtes de taille TP, non alignée"},
+    "size": "medium", "armorClass": 11, "hitPoints": 19, "hitDice": "3d8+6", "speed": 20, "flySpeed": 20, "initiative": 1,
+    "abilities": {"strength": 3, "dexterity": 13, "constitution": 14, "intelligence": 1, "wisdom": 7, "charisma": 1},
+    "challengeRating": "1/2", "experience": 100,
+    "resistances": ["bludgeoning", "piercing", "slashing"], "conditionImmunities": ["charmed", "frightened", "grappled", "paralyzed", "petrified", "prone", "restrained", "stunned"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Spider Climb", "fr": "Nuée"}, "description": {"en": "If the swarm has a Climb Speed, the swarm can climb difficult surfaces, including along ceilings, without needing to make an ability check.", "fr": "La nuée peut occuper l’espace d’une autre créature et réciproquement, et elle peut se déplacer par toute ouverture assez large pour un insecte de taille TP. La nuée ne peut ni récupérer de points de vie ni recevoir de points de vie temporaires."}},
+      {"kind": "text", "name": {"en": "Swarm", "fr": "Pattes d’araignée"}, "description": {"en": "The swarm can occupy another creature’s space and vice versa, and the swarm can move through any opening large enough for a Tiny insect. The swarm can’t regain Hit Points or gain Temporary Hit Points.", "fr": "Si la nuée dispose d’une Vitesse d’escalade, la nuée peut peut parcourir les parois les plus difficiles, y compris les plafonds, sans passer par un test de caractéristique."}}
+    ],
+    "attacks": [
+      {"id": "bites", "name": {"en": "Bites", "fr": "Morsures"}, "kind": "melee", "bonus": 3, "damage": "2d4+1", "damageType": "poison"}
+    ]
+  },
+  {
+    "id": "warhorse", "name": {"en": "Warhorse", "fr": "Destrier"},
+    "type": {"en": "Large Beast, Unaligned", "fr": "Bête de taille G, non alignée"},
+    "size": "large", "armorClass": 11, "hitPoints": 19, "hitDice": "3d10+3", "speed": 60, "initiative": 1,
+    "abilities": {"strength": 18, "dexterity": 12, "constitution": 13, "intelligence": 2, "wisdom": 12, "charisma": 7},
+    "savingThrows": {"wisdom": 3},
+    "challengeRating": "1/2", "experience": 100,
+    "attacks": [
+      {"id": "hooves", "name": {"en": "Hooves", "fr": "Sabots"}, "kind": "melee", "bonus": 6, "damage": "2d4+4", "damageType": "bludgeoning"}
+    ]
   }
 ]

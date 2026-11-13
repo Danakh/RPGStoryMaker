@@ -609,7 +609,7 @@ public sealed partial class Fight
                 if (save.Flee)
                     t.Fleeing = true;
                 if (save.RepeatSave)
-                    t.HoldDc = dc;
+                    Hold(t, dc, condition, save.Ability);
             }
             if (save.Push && RangeOf(t) == CombatRange.Melee)
             {
@@ -710,6 +710,8 @@ public sealed partial class Fight
                 enemy.Conditions = enemy.Conditions.Without(Enum.Parse<Condition>(condition));
             enemy.SpellConditions = [];
             enemy.HoldDc = 0;
+            enemy.HoldCondition = null;
+            enemy.HoldAbility = null;
             enemy.Shining = false;
             enemy.Marked = false;
             enemy.Hexed = false;
@@ -737,21 +739,33 @@ public sealed partial class Fight
         Say(new("  Invisibilité prend fin.", "  Invisibility ends."));
     }
 
-    /// <summary>End of a combatant's turn: an enemy in Spirit Guardians saves, a creature held by Hold Person repeats its Wisdom save.</summary>
+    /// <summary>A condition <paramref name="c"/> ends with a <paramref name="ability"/> save against <paramref name="dc"/> repeated at the end of each of its turns.</summary>
+    internal static void Hold(Combatant c, int dc, Condition condition, Ability ability)
+    {
+        c.HoldDc = dc;
+        c.HoldCondition = condition;
+        c.HoldAbility = ability;
+    }
+
+    /// <summary>End of a combatant's turn: an enemy in Spirit Guardians saves, a creature held by a condition (Hold Person…) repeats its save.</summary>
     internal void EndTurnSpells(Combatant c)
     {
         if (!c.IsPlayer && !c.Dead && c.Range == CombatRange.Melee)
             SpiritGuardians(c);
-        if (c.HoldDc <= 0 || c.Dead || !c.Conditions.Has(Condition.Paralyzed))
+        var condition = c.HoldCondition ?? Condition.Paralyzed;
+        var ability = c.HoldAbility ?? Ability.Wisdom;
+        if (c.HoldDc <= 0 || c.Dead || !c.Conditions.Has(condition))
             return;
-        var result = RollSave(c, Ability.Wisdom, c.HoldDc, Condition.Paralyzed);
-        Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, SaveLabel(c, Ability.Wisdom))[l] + l.Pick(" (Immobilisation de personne)", " (Hold Person)")));
+        var result = RollSave(c, ability, c.HoldDc, condition);
+        Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, SaveLabel(c, ability))[l] + l.Pick($" (état {RulesText.Name(condition)[l]})", $" ({RulesText.Name(condition)[l]} condition)")));
         if (result.Success != true)
             return;
         c.HoldDc = 0;
-        c.Conditions = c.Conditions.Without(Condition.Paralyzed);
-        c.SpellConditions = c.SpellConditions.Where(x => x != nameof(Condition.Paralyzed)).ToList();
-        Say(LocalizedText.Create(l => l.Pick($"  {c.Name[l]} n’est plus paralysé.", $"  {c.Name[l]} is no longer paralyzed.")));
+        c.HoldCondition = null;
+        c.HoldAbility = null;
+        c.Conditions = c.Conditions.Without(condition);
+        c.SpellConditions = c.SpellConditions.Where(x => x != condition.ToString()).ToList();
+        Say(LocalizedText.Create(l => l.Pick($"  {c.Name[l]} n’a plus l’état {RulesText.Name(condition)[l]}.", $"  {c.Name[l]} no longer has the {RulesText.Name(condition)[l]} condition.")));
     }
 
     /// <summary>

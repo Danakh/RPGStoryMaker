@@ -341,7 +341,8 @@ public sealed partial class GameEngine
     private List<LlmMessage> BuildMessages(string? reminder = null)
     {
         Perceive();
-        var messages = new List<LlmMessage> { LlmMessage.System(GmPrompts.System(Session, _rules, Character, [.. _actions.Where(a => !PlannedOnly(a.Type))], Adventure, _options.SuggestActions, _options.WorldTools.Count > 0, PartyRules)) };
+        RefreshCatalog();
+        var messages = new List<LlmMessage> { LlmMessage.System(GmPrompts.System(Session, _rules, Character, [.. _actions.Where(a => !PlannedOnly(a.Type))], Adventure, _options.SuggestActions, _options.WorldTools.Count > 0, PartyRules, catalog: _context)) };
         foreach (var entry in Scene.Transcript)
         {
             var (role, content) = entry.Role == TranscriptRole.GameMaster

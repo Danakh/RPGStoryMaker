@@ -90,7 +90,7 @@ public class Level2SpellTests
         Assert.True(fight.Enemies[0].Conditions.Has(Condition.Paralyzed));
 
         fight.EndTurn();
-        Assert.Contains("Bandit n’est plus paralysé.", Text(fight));
+        Assert.Contains("Bandit n’a plus l’état Paralysé.", Text(fight));
         Assert.False(fight.Enemies[0].Conditions.Has(Condition.Paralyzed));
         Assert.Equal(fight.Player, fight.Current);
     }

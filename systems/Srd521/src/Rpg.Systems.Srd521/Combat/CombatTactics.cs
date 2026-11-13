@@ -20,6 +20,7 @@ public static class CombatTactics
     /// </summary>
     public static void PlayMonsterTurn(Fight fight, Combatant monster)
     {
+        fight.RechargeActions(monster);
         // Swallow: a monster with a swallowed target can't use its attacks (it digests); one it grapples is swallowed.
         if (fight.SwallowedOf(monster) is not null)
             return;

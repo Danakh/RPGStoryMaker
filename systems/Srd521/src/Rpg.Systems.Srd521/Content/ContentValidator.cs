@@ -305,8 +305,6 @@ public static class ContentValidator
             errors.Add($"{context}: {monster.HitPoints} HP does not match the average of {monster.HitDice} ({Average(hitDice)}).");
         if (monster.ArmorClass is < 1 or > 30 || monster.Speed < 0)
             errors.Add($"{context}: invalid AC or speed.");
-        if (monster.Attacks.Count == 0)
-            errors.Add($"{context}: at least one attack expected.");
         if (monster.Attacks.Select(a => a.Id).Distinct().Count() != monster.Attacks.Count)
             errors.Add($"{context}: duplicate attack ids.");
         foreach (var trait in monster.Traits.OfType<MultiattackTrait>().Where(t => t.Count < 2))
@@ -331,9 +329,20 @@ public static class ContentValidator
         }
         foreach (var save in monster.SaveAttacks)
         {
-            TryParseDice(save.Damage, $"{context} / {save.Id}", errors);
+            if (save.Damage is { } damage)
+                TryParseDice(damage, $"{context} / {save.Id}", errors);
+            if ((save.Damage is null) != (save.DamageType is null))
+                errors.Add($"{context} / {save.Id}: damage and damageType go together.");
+            if (save.Damage is null && save.Condition is null)
+                errors.Add($"{context} / {save.Id}: a save action deals damage or inflicts a condition.");
+            if (save.RepeatSave && save.Condition is null)
+                errors.Add($"{context} / {save.Id}: repeatSave needs a condition.");
+            if (save.Grapple is not null && save.Area != MonsterArea.Single)
+                errors.Add($"{context} / {save.Id}: only a single-target save action grapples.");
             if (save.Dc is < 5 or > 30 || save.Grapple?.EscapeDc is < 5 or > 30)
                 errors.Add($"{context} / {save.Id}: DCs go from 5 to 30.");
+            if (save.Recharge is < 2 or > 6 || save.PerDay is < 1 || save.RangeFeet < 5)
+                errors.Add($"{context} / {save.Id}: invalid recharge, uses per day or range.");
         }
         if (monster.SaveAttacks.Select(a => a.Id).Concat(monster.Attacks.Select(a => a.Id)).Distinct().Count() != monster.SaveAttacks.Count + monster.Attacks.Count)
             errors.Add($"{context}: duplicate attack ids.");

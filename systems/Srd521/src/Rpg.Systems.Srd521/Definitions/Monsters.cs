@@ -109,10 +109,24 @@ public sealed record SwallowTrait : MonsterTrait
     public bool Disgorge { get; init; }
 }
 
+/// <summary>Who a monster's action forcing a saving throw reaches, measured from the monster on the line of zones.</summary>
+public enum MonsterArea
+{
+    /// <summary>One creature within <see cref="MonsterSaveAttackDefinition.RangeFeet"/> that the monster can see.</summary>
+    Single,
+    /// <summary>Every party character in melee with the monster (a Cone of 15 feet or less, an Emanation).</summary>
+    Melee,
+    /// <summary>Every party character within 30 feet of the monster (a longer Cone, a Line).</summary>
+    Near,
+    /// <summary>Every party character at the distance of the one aimed at, within range (a Sphere or a Cube on a point).</summary>
+    Group,
+}
+
 /// <summary>
-/// An action of a stat block forcing a saving throw on one creature within 5 feet that the monster can see, e.g. the
-/// constrictor snake's Constrict: "Strength Saving Throw: DC 12, one Medium or smaller creature… Failure: 7 (3d4)
-/// Bludgeoning damage, and the target has the Grappled condition (escape DC 12)".
+/// An action of a stat block forcing a saving throw, e.g. the constrictor snake's Constrict: "Strength Saving Throw: DC 12,
+/// one Medium or smaller creature… Failure: 7 (3d4) Bludgeoning damage, and the target has the Grappled condition (escape
+/// DC 12)", or a dragon wyrmling's "Fire Breath (Recharge 5–6). Dexterity Saving Throw: DC 13, each creature in a 15-foot
+/// Cone. Failure: 24 (7d6) Fire damage. Success: Half damage."
 /// </summary>
 public sealed record MonsterSaveAttackDefinition
 {
@@ -121,10 +135,24 @@ public sealed record MonsterSaveAttackDefinition
     public required Ability Ability { get; init; }
     public required int Dc { get; init; }
     public Size MaxSize { get; init; } = Size.Gargantuan;
-    public required string Damage { get; init; }
-    public required DamageType DamageType { get; init; }
-    /// <summary>A failed save also grapples the target.</summary>
+    /// <summary>Damage on a failure; null for an action that only inflicts a condition.</summary>
+    public string? Damage { get; init; }
+    public DamageType? DamageType { get; init; }
+    /// <summary>A failed save also grapples the target (one creature only).</summary>
     public MonsterGrapple? Grapple { get; init; }
+    public MonsterArea Area { get; init; } = MonsterArea.Single;
+    /// <summary>The range of a <see cref="MonsterArea.Single"/> or <see cref="MonsterArea.Group"/> action, in feet.</summary>
+    public int RangeFeet { get; init; } = 5;
+    /// <summary>"Recharge 5–6": 5; usable again when a d6 at the start of the monster's turn rolls this or more.</summary>
+    public int? Recharge { get; init; }
+    /// <summary>"(1/Day)": uses per day (per fight).</summary>
+    public int? PerDay { get; init; }
+    /// <summary>"Success: Half damage."</summary>
+    public bool HalfOnSuccess { get; init; }
+    /// <summary>A condition inflicted on a failure.</summary>
+    public Condition? Condition { get; init; }
+    /// <summary>The target repeats the save at the end of each of its turns, ending the condition on a success.</summary>
+    public bool RepeatSave { get; init; }
 }
 
 /// <summary>

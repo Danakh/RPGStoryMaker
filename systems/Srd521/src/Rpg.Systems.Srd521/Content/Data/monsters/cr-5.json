@@ -1,0 +1,451 @@
+// Monster stat blocks of SRD 5.2.1 ("Monsters A–Z" and "Animals"), checked against both PDFs.
+[
+  {
+    "id": "air-elemental", "name": {"en": "Air Elemental", "fr": "Élémentaire de l’air"},
+    "type": {"en": "Large Elemental, Neutral", "fr": "Élémentaire de taille G, Neutre"},
+    "size": "large", "armorClass": 15, "hitPoints": 90, "hitDice": "12d10+24", "speed": 10, "flySpeed": 90, "initiative": 5,
+    "abilities": {"strength": 14, "dexterity": 20, "constitution": 14, "intelligence": 6, "wisdom": 10, "charisma": 6},
+    "challengeRating": "5", "experience": 1800, "proficiencyBonus": 3, "darkvision": 60,
+    "resistances": ["bludgeoning", "lightning", "piercing", "slashing"], "immunities": ["poison", "thunder"], "conditionImmunities": ["grappled", "paralyzed", "petrified", "poisoned", "prone", "restrained", "unconscious"], "exhaustionImmunity": true,
+    "traits": [
+      {"kind": "text", "name": {"en": "Air Form", "fr": "Corps d’air"}, "description": {"en": "The elemental can enter a creature’s space and stop there. It can move through a space as narrow as 1 inch without expending extra movement to do so.", "fr": "L’élémentaire peut entrer dans l’espace d’une créature et s’y arrêter. Il peut se déplacer dans un espace étroit d’une largeur minimale de 2,5 cm sans dépense supplémentaire en déplacement."}},
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The elemental makes two Thunderous Slam attacks.", "fr": "L’élémentaire effectue deux attaques de Coup tonitruant."}}
+    ],
+    "attacks": [
+      {"id": "thunderous-slam", "name": {"en": "Thunderous Slam", "fr": "Coup tonitruant"}, "kind": "melee", "bonus": 8, "reach": 10, "damage": "2d8+5", "damageType": "thunder"}
+    ],
+    "saveAttacks": [
+      {"id": "whirlwind", "name": {"en": "Whirlwind", "fr": "Tourbillon"}, "ability": "strength", "dc": 13, "maxSize": "medium", "damage": "4d10+2", "damageType": "thunder", "halfOnSuccess": true, "condition": "prone", "recharge": 4}
+    ]
+  },
+  {
+    "id": "barbed-devil", "name": {"en": "Barbed Devil", "fr": "Diable barbelé"},
+    "type": {"en": "Medium Fiend (Devil), Lawful Evil", "fr": "Fiélon (Diable) de taille M, Loyal Mauvais"},
+    "size": "medium", "armorClass": 15, "hitPoints": 110, "hitDice": "13d8+52", "speed": 30, "initiative": 3,
+    "abilities": {"strength": 16, "dexterity": 17, "constitution": 18, "intelligence": 12, "wisdom": 14, "charisma": 14},
+    "skills": {"deception": 5, "insight": 5, "perception": 8},
+    "savingThrows": {"strength": 6, "constitution": 7, "wisdom": 5, "charisma": 5},
+    "challengeRating": "5", "experience": 1800, "proficiencyBonus": 3, "darkvision": 120,
+    "resistances": ["cold"], "immunities": ["fire", "poison"], "conditionImmunities": ["poisoned"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Barbed Hide", "fr": "Peau barbelée"}, "description": {"en": "At the start of each of its turns, the devil deals 5 (1d10) Piercing damage to any creature it is grappling or any creature grappling it.", "fr": "Au début de chacun de ses tours, le diable barbelé inflige 5 (1d10) dégâts perforants à toute créature qui l’agrippe ou que lui-même agrippe."}},
+      {"kind": "text", "name": {"en": "Diabolical Restoration", "fr": "Résistance à la magie"}, "description": {"en": "If the devil dies outside the Nine Hells, its body disappears in sulfurous smoke, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Nine Hells.", "fr": "Le diable a l’Avantage aux jets de sauvegarde contre les sorts et autres effets magiques."}},
+      {"kind": "text", "name": {"en": "Magic Resistance", "fr": "Restauration diabolique"}, "description": {"en": "The devil has Advantage on saving throws against spells and other magical effects.", "fr": "Si le diable meurt hors des Neuf Enfers, son corps disparaît dans un nuage de fumée sulfureuse, tandis qu’il en acquiert aussitôt un nouveau et revient à la vie avec tous ses pv quelque part dans les Neuf Enfers."}},
+      {"kind": "multiattack", "count": 4, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The devil makes one Claws attack and one Tail attack, or it makes two Hurl Flame attacks.", "fr": "Le diable effectue une attaque de Griffes et une de Queue, ou bien il effectue deux attaques de Jet de flammes."}}
+    ],
+    "attacks": [
+      {"id": "claws", "name": {"en": "Claws", "fr": "Griffes"}, "kind": "melee", "bonus": 6, "damage": "2d6+3", "damageType": "piercing", "grapple": {"escapeDc": 13, "maxSize": "large"}},
+      {"id": "tail", "name": {"en": "Tail", "fr": "Queue"}, "kind": "melee", "bonus": 6, "reach": 10, "damage": "2d10+3", "damageType": "slashing"},
+      {"id": "hurl-flame", "name": {"en": "Hurl Flame", "fr": "Jet de flammes"}, "kind": "ranged", "bonus": 5, "rangeNormal": 150, "rangeLong": 150, "damage": "5d6", "damageType": "fire"}
+    ]
+  },
+  {
+    "id": "bulette", "name": {"en": "Bulette", "fr": "Bulette"},
+    "type": {"en": "Large Monstrosity, Unaligned", "fr": "Monstruosité de taille G, non alignée"},
+    "size": "large", "armorClass": 17, "hitPoints": 94, "hitDice": "9d10+45", "speed": 40, "initiative": 0,
+    "abilities": {"strength": 19, "dexterity": 11, "constitution": 21, "intelligence": 2, "wisdom": 10, "charisma": 5},
+    "skills": {"perception": 6},
+    "challengeRating": "5", "experience": 1800, "proficiencyBonus": 3, "darkvision": 60,
+    "traits": [
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The bulette makes two Bite attacks.", "fr": "La bulette effectue deux attaques de Morsure."}},
+      {"kind": "text", "name": {"en": "Deadly Leap", "fr": "Saut meurtrier"}, "description": {"en": "The bulette spends 5 feet of movement to jump to a space within 15 feet that contains one or more Large or smaller creatures. Dexterity Saving Throw: DC 15, each creature in the bulette’s destination space. Failure: 19 (3d12) Bludgeoning damage, and the target has the Prone condition. Success: Half damage, and the target is pushed 5 feet straight away from the bulette.", "fr": "Au prix de 1,50 m de déplacement, la bulette saute en un espace situé dans un rayon de 4,50 m et contenant une ou plusieurs créatures de taille G ou inférieure. JS Dextérité : DD 15, chaque créature dans l’espace de destination de la bulette. Échec : 19 (3d12) dégâts contondants, et la cible subit l’état À terre. Réussite : demi-dégâts, et la cible est repoussée sur 1,50 m en ligne droite de la bulette."}},
+      {"kind": "text", "name": {"en": "Leap", "fr": "Bond"}, "description": {"en": "Bonus Action. The bulette jumps up to 30 feet by spending 10 feet of movement. Centaur", "fr": "Action Bonus. La bulette effectue un saut d’un maximum de 9 m en dépensant 3 m de déplacement. Centaure"}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 7, "damage": "2d12+4", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "earth-elemental", "name": {"en": "Earth Elemental", "fr": "Élémentaire de la terre"},
+    "type": {"en": "Large Elemental, Neutral", "fr": "Élémentaire de taille G, Neutre"},
+    "size": "large", "armorClass": 17, "hitPoints": 147, "hitDice": "14d10+70", "speed": 30, "initiative": -1,
+    "abilities": {"strength": 20, "dexterity": 8, "constitution": 20, "intelligence": 5, "wisdom": 10, "charisma": 5},
+    "challengeRating": "5", "experience": 1800, "proficiencyBonus": 3, "darkvision": 60,
+    "vulnerabilities": ["thunder"], "immunities": ["poison"], "conditionImmunities": ["paralyzed", "petrified", "poisoned", "unconscious"], "exhaustionImmunity": true,
+    "traits": [
+      {"kind": "text", "name": {"en": "Earth Glide", "fr": "Déplacement tellurique"}, "description": {"en": "The elemental can burrow through nonmagical, unworked earth and stone. While doing so, the elemental doesn’t disturb the material it moves through.", "fr": "L’élémentaire peut se déplacer par fouissement dans la pierre et la terre brutes et non magiques. Ce faisant, il laisse intacte la structure de ce qu’il traverse."}},
+      {"kind": "text", "name": {"en": "Siege Monster", "fr": "Monstre de siège"}, "description": {"en": "The elemental deals double damage to objects and structures.", "fr": "L’élémentaire inflige des dégâts doublés aux objets et aux structures."}},
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The elemental makes two attacks, using Slam or Rock Launch in any combination.", "fr": "L’élémentaire effectue deux attaques, réparties à sa guise entre Coup et Projection de rocher."}}
+    ],
+    "attacks": [
+      {"id": "slam", "name": {"en": "Slam", "fr": "Coup"}, "kind": "melee", "bonus": 8, "reach": 10, "damage": "2d8+5", "damageType": "bludgeoning"},
+      {"id": "rock-launch", "name": {"en": "Rock Launch", "fr": "Projection de rocher"}, "kind": "ranged", "bonus": 8, "rangeNormal": 60, "rangeLong": 60, "damage": "1d6+5", "damageType": "bludgeoning", "conditionOnHit": "prone", "conditionOnHitMaxSize": "large"}
+    ]
+  },
+  {
+    "id": "fire-elemental", "name": {"en": "Fire Elemental", "fr": "Élémentaire du feu"},
+    "type": {"en": "Large Elemental, Neutral", "fr": "Élémentaire de taille G, Neutre"},
+    "size": "large", "armorClass": 13, "hitPoints": 93, "hitDice": "11d10+33", "speed": 50, "initiative": 3,
+    "abilities": {"strength": 10, "dexterity": 17, "constitution": 16, "intelligence": 6, "wisdom": 10, "charisma": 7},
+    "challengeRating": "5", "experience": 1800, "proficiencyBonus": 3, "darkvision": 60,
+    "resistances": ["bludgeoning", "piercing", "slashing"], "immunities": ["fire", "poison"], "conditionImmunities": ["grappled", "paralyzed", "petrified", "poisoned", "prone", "restrained", "unconscious"], "exhaustionImmunity": true,
+    "traits": [
+      {"kind": "text", "name": {"en": "Fire Aura", "fr": "Aura de feu"}, "description": {"en": "At the end of each of the elemental’s turns, each creature in a 10-foot Emanation originating from the elemental takes 5 (1d10) Fire damage. Creatures and flammable objects in the Emanation start burning.", "fr": "À la fin de chacun des tours de l’élémentaire, chaque créature dans une Émanation de 3 m centrée sur lui subit 5 (1d10) dégâts de feu. Les créatures et objets inflammables dans l’Émanation s’embrasent."}},
+      {"kind": "text", "name": {"en": "Fire Form", "fr": "Corps de feu"}, "description": {"en": "The elemental can move through a space as narrow as 1 inch without expending extra movement to do so, and it can enter a creature’s space and stop there. The first time it enters a creature’s space on a turn, that creature takes 5 (1d10) Fire damage.", "fr": "L’élémentaire peut se déplacer dans un espace étroit d’une largeur minimale de 2,5 cm sans dépense supplémentaire en déplacement, et il peut entrer dans l’espace d’une créature et s’y arrêter. La première fois d’un tour qu’il entre dans l’espace d’une créature donnée, celle-ci subit 5 (1d10) dégâts de feu."}},
+      {"kind": "text", "name": {"en": "Illumination", "fr": "Illumination"}, "description": {"en": "The elemental sheds Bright Light in a 30foot radius and Dim Light for an additional 30 feet.", "fr": "L’élémentaire émet une Lumière vive sur un rayon de 9 m et une Lumière faible sur 9 m de plus."}},
+      {"kind": "text", "name": {"en": "Water Susceptibility", "fr": "Vulnérabilité à l’eau"}, "description": {"en": "The elemental takes 3 (1d6) Cold damage for every 5 feet the elemental moves in water or for every gallon of water splashed on it.", "fr": "L’élémentaire subit 3 (1d6) dégâts de froid par tranche de 1,50 m qu’il parcourt dans l’eau, ainsi que par tranche de 4 litres d’eau dont on l’asperge."}},
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The elemental makes two Burn attacks.", "fr": "L’élémentaire effectue deux attaques de Brûlure."}}
+    ],
+    "attacks": [
+      {"id": "burn", "name": {"en": "Burn", "fr": "Brûlure"}, "kind": "melee", "bonus": 6, "damage": "2d6+3", "damageType": "fire"}
+    ]
+  },
+  {
+    "id": "flesh-golem", "name": {"en": "Flesh Golem", "fr": "Golem de chair"},
+    "type": {"en": "Medium Construct, Neutral", "fr": "Artificiel de taille M, Neutre"},
+    "size": "medium", "armorClass": 9, "hitPoints": 127, "hitDice": "15d8+60", "speed": 30, "initiative": -1,
+    "abilities": {"strength": 19, "dexterity": 9, "constitution": 18, "intelligence": 6, "wisdom": 10, "charisma": 5},
+    "challengeRating": "5", "experience": 1800, "proficiencyBonus": 3, "darkvision": 60,
+    "immunities": ["lightning", "poison"], "conditionImmunities": ["charmed", "frightened", "paralyzed", "petrified", "poisoned"], "exhaustionImmunity": true,
+    "traits": [
+      {"kind": "text", "name": {"en": "Aversion to Fire", "fr": "Absorption de la foudre"}, "description": {"en": "If the golem takes Fire damage, it has Disadvantage on attack rolls and ability checks until the end of its next turn.", "fr": "Chaque fois que le golem est soumis à des dégâts de foudre, il récupère en fait autant de points de vie que les dégâts de foudre infligés."}},
+      {"kind": "text", "name": {"en": "Berserk", "fr": "Aversion des flammes"}, "description": {"en": "Whenever the golem starts its turn Bloodied, roll 1d6. On a 6, the golem goes berserk. On each of its turns while berserk, the golem attacks the nearest creature it can see. If no creature is near enough to move to and attack, the golem attacks an object. Once the golem goes berserk, it remains so until it is destroyed or it is no longer Bloodied. The golem’s creator, if within 60 feet of the berserk golem, can try to calm it by taking an action to make a DC 15 Charisma (Persuasion) check; the golem must be able to hear its creator. If this check succeeds, the golem ceases being berserk until the start of its next turn, at which point it resumes rolling for the Berserk trait again if it is still Bloodied.", "fr": "Si le golem subit des dégâts de feu, il subit le Désavantage aux jets d’attaque et tests de caractéristique jusqu’à la fin de son tour suivant."}},
+      {"kind": "text", "name": {"en": "Immutable Form", "fr": "Folie furieuse"}, "description": {"en": "The golem can’t shape-shift.", "fr": "Chaque fois que le golem commence son tour En péril, lancez 1d6. Sur un résultat de 6, il devient fou. À chacun de ses tours tant qu’il est dans cet état, le golem attaque la créature la plus proche qu’il voit. Si aucune créature n’est assez proche pour qu’il puisse se déplacer et l’attaquer, le golem s’en prend à un objet. Une fois le golem devenu fou, il le reste jusqu’à sa destruction ou qu’il ne soit plus En péril. Le créateur du golem, s’il est dans un rayon de 18 m du golem fou furieux, peut tenter de l’apaiser au prix d’une action et d’un test de Charisme (Persuasion) DD 15 à condition que le golem l’entende. En cas de réussite, la folie furieuse cesse pour le golem jusqu’au début de son tour suivant, après quoi il est de nouveau soumis aux jets de 1d6 du trait s’il est encore En péril."}},
+      {"kind": "text", "name": {"en": "Lightning Absorption", "fr": "Forme immuable"}, "description": {"en": "Whenever the golem is subjected to Lightning damage, it regains a number of Hit Points equal to the Lightning damage dealt.", "fr": "Le golem ne peut pas être métamorphosé."}},
+      {"kind": "text", "name": {"en": "Magic Resistance", "fr": "Résistance à la magie"}, "description": {"en": "The golem has Advantage on saving throws against spells and other magical effects.", "fr": "Le golem a l’Avantage aux jets de sauvegarde contre les sorts et autres effets magiques."}},
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The golem makes two Slam attacks.", "fr": "Le golem effectue deux attaques de Coup."}}
+    ],
+    "attacks": [
+      {"id": "slam", "name": {"en": "Slam", "fr": "Coup"}, "kind": "melee", "bonus": 7, "damage": "2d8+4", "damageType": "bludgeoning", "extraDamage": "1d8", "extraDamageType": "lightning"}
+    ]
+  },
+  {
+    "id": "gladiator", "name": {"en": "Gladiator", "fr": "Gladiateur"},
+    "type": {"en": "Medium or Small Humanoid, Neutral", "fr": "Humanoïde de taille M ou P, Neutre"},
+    "size": "medium", "armorClass": 16, "hitPoints": 112, "hitDice": "15d8+45", "speed": 30, "initiative": 5,
+    "abilities": {"strength": 18, "dexterity": 15, "constitution": 16, "intelligence": 10, "wisdom": 12, "charisma": 15},
+    "skills": {"athletics": 10, "performance": 5},
+    "savingThrows": {"strength": 7, "dexterity": 5, "constitution": 6, "wisdom": 4},
+    "challengeRating": "5", "experience": 1800, "proficiencyBonus": 3,
+    "traits": [
+      {"kind": "multiattack", "count": 3, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The gladiator makes three Spear attacks. It can replace one attack with a use of Shield Bash.", "fr": "Le gladiateur effectue trois attaques de Lance. Il peut remplacer l’une de ces attaques par une utilisation de Coup de bouclier."}},
+      {"kind": "text", "name": {"en": "Parry", "fr": "Parade"}, "description": {"en": "Reaction. Trigger: The gladiator is hit by a melee attack roll while holding a weapon. Response: The gladiator adds 3 to its AC against that attack, possibly causing it to miss. Gnoll", "fr": "Réaction. Déclencheur : le gladiateur est touché par un jet d’attaque de corps à corps alors qu’il tient une arme. Conséquences : le gladiateur ajoute 3 à sa CA contre cette attaque, ce qui peut la faire rater. Gnoll"}}
+    ],
+    "attacks": [
+      {"id": "spear", "name": {"en": "Spear", "fr": "Lance"}, "kind": "meleeOrRanged", "bonus": 7, "rangeNormal": 20, "rangeLong": 60, "damage": "2d6+4", "damageType": "piercing"}
+    ],
+    "saveAttacks": [
+      {"id": "shield-bash", "name": {"en": "Shield Bash", "fr": "Coup de bouclier"}, "ability": "strength", "dc": 15, "damage": "2d4+4", "damageType": "bludgeoning", "condition": "prone"}
+    ]
+  },
+  {
+    "id": "gorgon", "name": {"en": "Gorgon", "fr": "Gorgone"},
+    "type": {"en": "Large Construct, Unaligned", "fr": "Artificiel de taille G, non aligné"},
+    "size": "large", "armorClass": 19, "hitPoints": 114, "hitDice": "12d10+48", "speed": 40, "initiative": 0,
+    "abilities": {"strength": 20, "dexterity": 11, "constitution": 18, "intelligence": 2, "wisdom": 12, "charisma": 7},
+    "skills": {"perception": 7},
+    "challengeRating": "5", "experience": 1800, "proficiencyBonus": 3, "darkvision": 60,
+    "conditionImmunities": ["petrified"], "exhaustionImmunity": true,
+    "traits": [
+      {"kind": "text", "name": {"en": "Trample", "fr": "Piétinement"}, "description": {"en": "Bonus Action. Dexterity Saving Throw: DC 16, one creature within 5 feet that has the Prone condition. Failure: 16 (2d10 + 5) Bludgeoning damage. Success: Half damage.", "fr": "Action Bonus. JS Dextérité : DD 16, une créature subissant l’état À terre dans un rayon de 1,50 m. Échec : 16 (2d10 + 5) dégâts contondants. Réussite : demi-dégâts."}}
+    ],
+    "attacks": [
+      {"id": "gore", "name": {"en": "Gore", "fr": "Coup de corne"}, "kind": "melee", "bonus": 8, "damage": "2d12+5", "damageType": "piercing", "conditionOnHit": "prone", "conditionOnHitMaxSize": "gargantuan"}
+    ],
+    "saveAttacks": [
+      {"id": "petrifying-breath", "name": {"en": "Petrifying Breath", "fr": "Souffle pétrifiant"}, "ability": "constitution", "dc": 15, "area": "near", "condition": "restrained", "repeatSave": true, "recharge": 5}
+    ]
+  },
+  {
+    "id": "half-dragon", "name": {"en": "Half-Dragon", "fr": "Demi-dragon"},
+    "type": {"en": "Medium Dragon, Neutral", "fr": "Dragon de taille M, Neutre"},
+    "size": "medium", "armorClass": 18, "hitPoints": 105, "hitDice": "14d8+42", "speed": 40, "initiative": 5,
+    "abilities": {"strength": 19, "dexterity": 14, "constitution": 16, "intelligence": 10, "wisdom": 15, "charisma": 14},
+    "skills": {"athletics": 7, "perception": 5, "stealth": 5},
+    "savingThrows": {"dexterity": 5, "wisdom": 5},
+    "challengeRating": "5", "experience": 1800, "proficiencyBonus": 3, "darkvision": 60,
+    "traits": [
+      {"kind": "text", "name": {"en": "Draconic Origin", "fr": "Origine draconique"}, "description": {"en": "The half-dragon is related to a type of dragon associated with one of the following damage types (GM’s choice): Acid, Cold, Fire, Lightning, or Poison. This choice affects other aspects of the stat block.", "fr": "Le demi-dragon est lié à un type de dragon associé à l’un des types de dégâts suivants (au choix du MJ) : acide, feu, foudre, froid ou poison. Ce choix influe sur d’autres aspects du profil."}},
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The half-dragon makes two Claw attacks.", "fr": "Le demi-dragon effectue deux attaques de Griffe."}},
+      {"kind": "text", "name": {"en": "Dragon’s Breath (Recharge 5–6)", "fr": "Souffle du dragon (recharge 5–6)"}, "description": {"en": "Dexterity Saving Throw: DC 14, each creature in a 30-foot Cone. Failure: 28 (8d6) damage of the type chosen for the Draconic Origin trait. Success: Half damage.", "fr": "JS Dextérité : DD 14, chaque créature dans un Cône de 9 m. Échec : 28 (8d6) dégâts du type choisi pour le trait Origine draconique. Réussite : demi-dégâts."}},
+      {"kind": "text", "name": {"en": "Leap", "fr": "Bond"}, "description": {"en": "Bonus Action. The half-dragon jumps up to 30 feet by spending 10 feet of movement.", "fr": "Action Bonus. Le demi-dragon effectue un saut d’un maximum de 9 m en dépensant 3 m de déplacement."}}
+    ],
+    "attacks": [
+      {"id": "claw", "name": {"en": "Claw", "fr": "Griffe"}, "kind": "melee", "bonus": 7, "reach": 10, "damage": "1d4+4", "damageType": "slashing"}
+    ]
+  },
+  {
+    "id": "hill-giant", "name": {"en": "Hill Giant", "fr": "Géant des collines"},
+    "type": {"en": "Huge Giant, Chaotic Evil", "fr": "Géant de taille TG, Chaotique Mauvais"},
+    "size": "huge", "armorClass": 13, "hitPoints": 105, "hitDice": "10d12+40", "speed": 40, "initiative": 2,
+    "abilities": {"strength": 21, "dexterity": 8, "constitution": 19, "intelligence": 5, "wisdom": 9, "charisma": 6},
+    "skills": {"perception": 2},
+    "challengeRating": "5", "experience": 1800, "proficiencyBonus": 3,
+    "traits": [
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The giant makes two attacks, using Tree Club or Trash Lob in any combination.", "fr": "Le géant effectue deux attaques, réparties à sa guise entre Arbre-massue et Lancer de détritus."}}
+    ],
+    "attacks": [
+      {"id": "tree-club", "name": {"en": "Tree Club", "fr": "Arbre-massue"}, "kind": "melee", "bonus": 8, "reach": 10, "damage": "3d8+5", "damageType": "bludgeoning", "conditionOnHit": "prone", "conditionOnHitMaxSize": "large"},
+      {"id": "trash-lob", "name": {"en": "Trash Lob", "fr": "Lancer de détritus"}, "kind": "ranged", "bonus": 8, "rangeNormal": 60, "rangeLong": 240, "damage": "2d10+5", "damageType": "bludgeoning", "conditionOnHit": "poisoned", "conditionOnHitMaxSize": "gargantuan"}
+    ]
+  },
+  {
+    "id": "night-hag", "name": {"en": "Night Hag", "fr": "Guenaude nocturne"},
+    "type": {"en": "Medium Fiend, Neutral Evil", "fr": "Fiélon de taille M, Neutre Mauvais"},
+    "size": "medium", "armorClass": 17, "hitPoints": 112, "hitDice": "15d8+45", "speed": 30, "initiative": 5,
+    "abilities": {"strength": 18, "dexterity": 15, "constitution": 16, "intelligence": 16, "wisdom": 14, "charisma": 16},
+    "skills": {"deception": 6, "insight": 5, "perception": 5, "stealth": 5},
+    "challengeRating": "5", "experience": 1800, "proficiencyBonus": 3, "darkvision": 120,
+    "resistances": ["cold", "fire"], "conditionImmunities": ["charmed"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Coven Magic", "fr": "Magie d’assemblée"}, "description": {"en": "While within 30 feet of at least two hag allies, the hag can cast one of the following spells, requiring no Material components, using the spell’s normal casting time, and using Intelligence as the spellcasting ability (spell save DC 14): Augury, Find Familiar, Identify, Locate Object, Scrying, or Unseen Servant. The hag must finish a Long Rest before using this trait to cast that spell again.", "fr": "Tant qu’elle se trouve dans un rayon de 9 m d’au moins deux alliés guenaudes, la guenaude peut lancer l’un des sorts suivants sans composantes matérielles, avec le temps d’incantation normal, l’Intelligence étant sa caractéristique d’incantation (DD de sauvegarde 14) : appel de familier, augure, identification, localisation d’objet, scrutation, serviteur invisible. La guenaude doit terminer un Repos long avant de pouvoir relancer ce sort par ce trait."}},
+      {"kind": "text", "name": {"en": "Magic Resistance", "fr": "Résistance à la magie"}, "description": {"en": "The hag has Advantage on saving throws against spells and other magical effects.", "fr": "La guenaude a l’Avantage aux jets de sauvegarde contre les sorts et autres effets magiques."}},
+      {"kind": "text", "name": {"en": "Soul Bag", "fr": "Sac des âmes"}, "description": {"en": "The hag has a soul bag. While holding or carrying the bag, the hag can use its Nightmare Haunting action. The bag has AC 15, HP 20, and Resistance to all damage. The bag turns to dust if reduced to 0 Hit Points. If the bag is destroyed, any souls the bag is holding are released. The hag can create a new bag after 7 days.", "fr": "La guenaude possède un sac des âmes. Tant qu’elle brandit ou porte ce sac, la guenaude peut recourir à l’action Cauchemars accablants. Le profil du sac est le suivant : CA 15, 20 Pv et Résistance à tous les dégâts. Le sac tombe en poussière s’il est réduit à 0 point de vie. Si le sac est détruit, les âmes qu’il contenait sont libérées. Il faut 7 jours à la guenaude pour créer un nouveau sac."}},
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The hag makes two Claw attacks.", "fr": "La guenaude effectue deux attaques de Griffe."}},
+      {"kind": "text", "name": {"en": "Nightmare Haunting (1/Day; Requires Soul Bag)", "fr": "Cauchemars accablants (1/jour ; sac des âmes requis)"}, "description": {"en": "While on the Ethereal Plane, the hag casts Dream, using the same spellcasting ability as Spellcasting. Only the hag can serve as the spell’s messenger, and the target must be a creature the hag can see on the Material Plane. The spell fails and is wasted if the target is under the effect of the Protection from Evil and Good spell or within a Magic Circle spell. If the target takes damage from the Dream spell, the target’s Hit Point maximum decreases by an amount equal to that damage. If the spell kills the target, its soul is trapped in the hag’s soul bag, and the target can’t be raised from the dead until its soul is released.", "fr": "Alors qu’elle se trouve sur le Plan Éthéré, la guenaude lance songe avec la même caractéristique d’incantation que pour Incantation. Seule la guenaude peut faire office de messager du sort, et la cible doit être une créature que la guenaude voit sur le Plan Matériel. Le sort échoue et il est gaspillé si la cible est sous l’effet du sort protection contre le mal et le bien ou dans la zone du sort cercle magique. Si le sort songe inflige des dégâts à la cible, le maximum de points de vie de celle-ci est réduit d’un montant égal aux dégâts subis. Si le sort tue la cible, son âme se retrouve piégée dans le sac des âmes de la guenaude, et la cible ne peut pas revenir à la vie tant que son âme n’a pas été libérée."}},
+      {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The hag casts one of the following spells, requiring no Material components and using Intelligence as the spellcasting ability (spell save DC 14): At Will: Detect Magic, Etherealness, Magic Missile (level 4 version) 2/Day Each: Phantasmal Killer, Plane Shift (self only)", "fr": "La guenaude lance l’un des sorts suivants, sans composantes matérielles, l’Intelligence étant sa caractéristique d’incantation (DD de sauvegarde 14) : À volonté : détection de la magie, forme éthérée, projectile magique (au 4e niveau) 2/jour chacun : assassin imaginaire, changement de plan (soi-même uniquement)"}},
+      {"kind": "text", "name": {"en": "Shape-Shift", "fr": "Changement d’aspect"}, "description": {"en": "Bonus Action. The hag shape-shifts into a Small or Medium Humanoid, or it returns to its true form. Other than its size, its game statistics are the same in each form. Any equipment it is wearing or carrying isn’t transformed.", "fr": "Action Bonus. La guenaude se transforme en Humanoïde de taille P ou M, ou bien retrouve sa forme véritable. Hormis sa catégorie de taille, son profil reste le même, quelle que soit sa forme. Rien de ce qu’elle porte n’est transformé."}}
+    ],
+    "attacks": [
+      {"id": "claw", "name": {"en": "Claw", "fr": "Griffe"}, "kind": "melee", "bonus": 7, "damage": "2d8+4", "damageType": "slashing"}
+    ]
+  },
+  {
+    "id": "otyugh", "name": {"en": "Otyugh", "fr": "Otyugh"},
+    "type": {"en": "Large Aberration, Neutral", "fr": "Aberration de taille G, Neutre"},
+    "size": "large", "armorClass": 14, "hitPoints": 104, "hitDice": "11d10+44", "speed": 30, "initiative": 0,
+    "abilities": {"strength": 16, "dexterity": 11, "constitution": 19, "intelligence": 6, "wisdom": 13, "charisma": 6},
+    "savingThrows": {"constitution": 7},
+    "challengeRating": "5", "experience": 1800, "proficiencyBonus": 3, "darkvision": 120,
+    "traits": [
+      {"kind": "multiattack", "count": 3, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The otyugh makes one Bite attack and two Tentacle attacks.", "fr": "L’otyugh effectue une attaque de Morsure et deux de Tentacule."}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 6, "damage": "2d8+3", "damageType": "piercing", "conditionOnHit": "poisoned", "conditionOnHitMaxSize": "gargantuan"},
+      {"id": "tentacle", "name": {"en": "Tentacle", "fr": "Morsure"}, "kind": "melee", "bonus": 6, "reach": 10, "damage": "2d8+3", "damageType": "piercing", "grapple": {"escapeDc": 13, "maxSize": "medium"}}
+    ],
+    "saveAttacks": [
+      {"id": "tentacle-slam", "name": {"en": "Tentacle Slam", "fr": "Coup de tentacule"}, "ability": "constitution", "dc": 14, "area": "group", "damage": "3d8+3", "damageType": "bludgeoning", "halfOnSuccess": true, "condition": "stunned", "repeatSave": true}
+    ]
+  },
+  {
+    "id": "roper", "name": {"en": "Roper", "fr": "Enlaceur"},
+    "type": {"en": "Large Aberration, Neutral Evil", "fr": "Aberration de taille G, Neutre Mauvaise"},
+    "size": "large", "armorClass": 20, "hitPoints": 93, "hitDice": "11d10+33", "speed": 10, "initiative": 5,
+    "abilities": {"strength": 18, "dexterity": 8, "constitution": 17, "intelligence": 7, "wisdom": 16, "charisma": 6},
+    "skills": {"perception": 6, "stealth": 5},
+    "challengeRating": "5", "experience": 1800, "proficiencyBonus": 3, "darkvision": 60,
+    "traits": [
+      {"kind": "text", "name": {"en": "Spider Climb", "fr": "Pattes d’araignée"}, "description": {"en": "The roper can climb difficult surfaces, including along ceilings, without needing to make an ability check.", "fr": "L’enlaceur peut parcourir les parois les plus difficiles à escalader, y compris les plafonds, sans passer par un test de caractéristique."}},
+      {"kind": "multiattack", "count": 4, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The roper makes two Tentacle attacks, uses Reel, and makes two Bite attacks.", "fr": "L’enlaceur effectue deux attaques de Tentacule, recourt à Traction et effectue deux attaques de Morsure."}},
+      {"kind": "text", "name": {"en": "Tentacle", "fr": "Tentacule"}, "description": {"en": "Melee Attack Roll: +7, reach 60 ft. Hit: The target has the Grappled condition (escape DC 14) from one of six tentacles, and the target has the Poisoned condition until the grapple ends. The tentacle can be damaged, freeing a creature it has Grappled when destroyed (AC 20, HP 10, Immunity to Poison and Psychic damage). Damaging the tentacle deals no damage to the roper, and a destroyed tentacle regrows at the start of the roper’s next turn.", "fr": "Corps à corps : +7, allonge 18 m. Touché : la cible subit l’état Agrippé (évasion DD 14) par l’un des six tentacules, ainsi que l’état Empoisonné tant qu’elle est Agrippée. Le tentacule peut subir des dégâts et libère la créature Agrippée s’il est détruit (CA 20, 10 pv, Immunité contre les dégâts psychiques et de poison). Infliger des dégâts à un tentacule n’en inflige aucun à l’enlaceur, et tout tentacule ainsi détruit repousse au début du tour suivant de l’enlaceur."}},
+      {"kind": "text", "name": {"en": "Reel", "fr": "Traction"}, "description": {"en": "The roper pulls each creature Grappled by it up to 30 feet straight toward it.", "fr": "L’enlaceur tire vers lui chaque créature Agrippée, en ligne droite, d’un maximum de 9 m."}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 7, "damage": "3d8+4", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "salamander", "name": {"en": "Salamander", "fr": "Salamandre"},
+    "type": {"en": "Large Elemental, Neutral Evil", "fr": "Élémentaire de taille G, Neutre Mauvais"},
+    "size": "large", "armorClass": 15, "hitPoints": 90, "hitDice": "12d10+24", "speed": 30, "initiative": 2,
+    "abilities": {"strength": 18, "dexterity": 14, "constitution": 15, "intelligence": 11, "wisdom": 10, "charisma": 12},
+    "challengeRating": "5", "experience": 1800, "proficiencyBonus": 3, "darkvision": 60,
+    "vulnerabilities": ["cold"], "immunities": ["fire"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Fire Aura", "fr": "Aura de feu"}, "description": {"en": "At the end of each of the salamander’s turns, each creature of the salamander’s choice in a 5-foot Emanation originating from the salamander takes 7 (2d6) Fire damage.", "fr": "À la fin de chacun des tours de la salamandre, chaque créature choisie par la salamandre dans une Émanation de 1,50 m centrée sur elle subit 7 (2d6) dégâts de feu."}},
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The salamander makes two Flame Spear attacks. It can replace one attack with a use of Constrict.", "fr": "La salamandre effectue deux attaques de Lance de flammes. Elle peut remplacer l’une de ces attaques par une utilisation de Constriction."}}
+    ],
+    "attacks": [
+      {"id": "flame-spear", "name": {"en": "Flame Spear", "fr": "Lance de flammes"}, "kind": "meleeOrRanged", "bonus": 7, "rangeNormal": 20, "rangeLong": 60, "damage": "2d8+4", "damageType": "piercing", "extraDamage": "2d6", "extraDamageType": "fire"}
+    ],
+    "saveAttacks": [
+      {"id": "constrict", "name": {"en": "Constrict", "fr": "Constriction"}, "ability": "strength", "dc": 15, "rangeFeet": 10, "maxSize": "large", "damage": "2d6+4", "damageType": "bludgeoning", "grapple": {"escapeDc": 14, "maxSize": "large"}}
+    ]
+  },
+  {
+    "id": "shambling-mound", "name": {"en": "Shambling Mound", "fr": "Tertre errant"},
+    "type": {"en": "Large Plant, Unaligned", "fr": "Plante de taille G, non alignée"},
+    "size": "large", "armorClass": 15, "hitPoints": 110, "hitDice": "13d10+39", "speed": 30, "initiative": -1,
+    "abilities": {"strength": 18, "dexterity": 8, "constitution": 16, "intelligence": 5, "wisdom": 10, "charisma": 5},
+    "skills": {"stealth": 3},
+    "challengeRating": "5", "experience": 1800, "proficiencyBonus": 3,
+    "resistances": ["cold", "fire"], "immunities": ["lightning"], "conditionImmunities": ["deafened"], "exhaustionImmunity": true,
+    "traits": [
+      {"kind": "text", "name": {"en": "Lightning Absorption", "fr": "Absorption de la foudre"}, "description": {"en": "Whenever the shambling mound is subjected to Lightning damage, it regains a number of Hit Points equal to the Lightning damage dealt.", "fr": "Chaque fois que le tertre errant est soumis à des dégâts de foudre, il récupère en fait autant de points de vie que les dégâts de foudre infligés."}},
+      {"kind": "multiattack", "count": 3, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The shambling mound makes three Charged Tendril attacks. It can replace one attack with a use of Engulf.", "fr": "Le tertre errant effectue trois attaques de Vrille électrisée. Il peut remplacer l’une de ces attaques par une utilisation d’Enveloppement."}},
+      {"kind": "text", "name": {"en": "Engulf", "fr": "Enveloppement"}, "description": {"en": "Strength Saving Throw: DC 15, one Medium or smaller creature within 5 feet. Failure: The target is pulled into the shambling mound’s space and has the Grappled condition (escape DC 14). Until the grapple ends, the target has the Blinded and Restrained conditions, and it takes 10 (3d6) Lightning damage at the start of each of its turns. When the shambling mound moves, the Grappled target moves with it, costing it no extra movement. The shambling mound can have only one creature Grappled by this action at a time.", "fr": "JS Force : DD 15, une créature de taille M ou inférieure dans un rayon de 1,50 m. Échec : la cible est tirée dans l’espace du tertre errant et subit l’état Agrippé (évasion DD 14). Tant qu’elle est Agrippée, la cible subit les états Aveuglé et Entravé, ainsi que 10 (3d6) dégâts de foudre au début de chacun de ses tours. Quand le tertre errant se déplace, la cible Agrippée l’accompagne, sans dépense supplémentaire en déplacement. Si le tertre errant a déjà une créature Agrippée par cette action, il ne peut pas en avoir une autre. Thalasséen (homme-poisson)"}}
+    ],
+    "attacks": [
+      {"id": "charged-tendril", "name": {"en": "Charged Tendril", "fr": "Vrille électrisée"}, "kind": "melee", "bonus": 7, "reach": 10, "damage": "1d6+4", "damageType": "bludgeoning", "extraDamage": "2d4", "extraDamageType": "lightning"}
+    ]
+  },
+  {
+    "id": "troll", "name": {"en": "Troll", "fr": "Troll"},
+    "type": {"en": "Large Giant, Chaotic Evil", "fr": "Géant de taille G, Chaotique Mauvais"},
+    "size": "large", "armorClass": 15, "hitPoints": 94, "hitDice": "9d10+45", "speed": 30, "initiative": 1,
+    "abilities": {"strength": 18, "dexterity": 13, "constitution": 20, "intelligence": 7, "wisdom": 9, "charisma": 7},
+    "skills": {"perception": 5},
+    "challengeRating": "5", "experience": 1800, "proficiencyBonus": 3, "darkvision": 60,
+    "traits": [
+      {"kind": "text", "name": {"en": "Loathsome Limbs (4/Day)", "fr": "Membres abominables (4/jour)"}, "description": {"en": "If the troll ends any turn Bloodied and took 15+ Slashing damage during that turn, one of the troll’s limbs is severed, falls into the troll’s space, and becomes a Troll Limb. The limb acts immediately after the troll’s turn. The troll has 1 Exhaustion level for each missing limb, and it grows replacement limbs the next time it regains Hit Points.", "fr": "Si le troll termine un tour En péril et subit au moins 15 dégâts tranchants à ce tour, l’un de ses membres est sectionné et tombe dans l’espace du monstre, pour devenir un abattis de troll, sorte de membre autonome. L’abattis agit juste après le tour du troll. Le troll subit 1 niveau d’Épuisement par membre manquant, sachant qu’un nouveau membre pousse pour le remplacer la prochaine fois qu’il récupère des points de vie."}},
+      {"kind": "text", "name": {"en": "Regeneration", "fr": "Régénération"}, "description": {"en": "The troll regains 15 Hit Points at the start of each of its turns. If the troll takes Acid or Fire damage, this trait doesn’t function on the troll’s next turn. The troll dies only if it starts its turn with 0 Hit Points and doesn’t regenerate.", "fr": "Le troll récupère 15 points de vie au début de chacun de ses tours. S’il subit des dégâts d’acide ou de feu, ce trait ne fonctionne pas à son tour suivant. Le troll ne meurt que s’il commence son tour à 0 point de vie et ne se régénère pas."}},
+      {"kind": "multiattack", "count": 3, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The troll makes three Rend attacks.", "fr": "Le troll effectue trois attaques de Saignée."}},
+      {"kind": "text", "name": {"en": "Charge", "fr": "Charge"}, "description": {"en": "Bonus Action. The troll moves up to half its Speed straight toward an enemy it can see.", "fr": "Action Bonus. Le troll se déplace à concurrence de la moitié de sa Vitesse en ligne droite vers un ennemi qu’il voit."}}
+    ],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 7, "reach": 10, "damage": "2d6+4", "damageType": "slashing"}
+    ]
+  },
+  {
+    "id": "unicorn", "name": {"en": "Unicorn", "fr": "Licorne"},
+    "type": {"en": "Large Celestial, Lawful Good", "fr": "Céleste de taille G, Loyal Bon"},
+    "size": "large", "armorClass": 12, "hitPoints": 97, "hitDice": "13d10+26", "speed": 50, "initiative": 8,
+    "abilities": {"strength": 18, "dexterity": 14, "constitution": 15, "intelligence": 11, "wisdom": 17, "charisma": 16},
+    "challengeRating": "5", "experience": 1800, "proficiencyBonus": 3, "darkvision": 60,
+    "immunities": ["poison"], "conditionImmunities": ["charmed", "paralyzed", "poisoned"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Legendary Resistance (3/Day)", "fr": "Résistance à la magie"}, "description": {"en": "If the unicorn fails a saving throw, it can choose to succeed instead.", "fr": "La licorne a l’Avantage aux jets de sauvegarde contre les sorts et autres effets magiques."}},
+      {"kind": "text", "name": {"en": "Magic Resistance", "fr": "Résistance légendaire (3/jour)"}, "description": {"en": "The unicorn has Advantage on saving throws against spells and other magical effects.", "fr": "Si la licorne rate un jet de sauvegarde, elle peut décider de le réussir tout de même."}},
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The unicorn makes one Hooves attack and one Radiant Horn attack.", "fr": "La licorne effectue une attaque de Corne radiante et une de Sabots."}},
+      {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The unicorn casts one of the following spells, requiring no spell components and using Charisma as the spellcasting ability (spell save DC 14): At Will: Detect Evil and Good, Druidcraft 1/Day Each: Calm Emotions, Dispel Evil and Good, Entangle, Pass without Trace, Word of Recall", "fr": "La licorne lance l’un des sorts suivants, sans composantes de sort, le Charisme étant sa caractéristique d’incantation (DD de sauvegarde 14) : À volonté : détection du mal et du bien, druidisme 1/jour chacun : apaisement des émotions, dissipation du mal et du bien, enchevêtrement, mot de retour, passage sans trace"}},
+      {"kind": "text", "name": {"en": "Unicorn’s Blessing (3/Day)", "fr": "Faveur de la licorne (3/jour)"}, "description": {"en": "Bonus Action. The unicorn touches another creature with its horn and casts Cure Wounds or Lesser Restoration on that creature, using the same spellcasting ability as Spellcasting.", "fr": "Action Bonus. La licorne touche physiquement une autre créature avec sa corne et lance restauration partielle ou soins sur cette créature, avec la même caractéristique d’incantation que pour Incantation. Actions Légendaires Utilisations d’action Légendaire : 3. Aussitôt après le tour d’une autre créature, la licorne peut dépenser une utilisation pour entreprendre l’une des actions ci-après. La licorne récupère toutes ses utilisations dépensées au début de chacun de ses tours."}},
+      {"kind": "text", "name": {"en": "Charging Horn", "fr": "Charging Horn"}, "description": {"en": "Legendary Action. The unicorn moves up to half its Speed without provoking Opportunity Attacks, and it makes one Radiant Horn attack.", "fr": "Action légendaire. The unicorn moves up to half its Speed without provoking Opportunity Attacks, and it makes one Radiant Horn attack."}},
+      {"kind": "text", "name": {"en": "Shimmering Shield", "fr": "Shimmering Shield"}, "description": {"en": "Legendary Action. The unicorn targets itself or one creature it can see within 60 feet of itself. The target gains 10 (3d6) Temporary Hit Points, and its AC increases by 2 until the end of the unicorn’s next turn. The unicorn can’t take this action again until the start of its next turn. Vampires", "fr": "Action légendaire. The unicorn targets itself or one creature it can see within 60 feet of itself. The target gains 10 (3d6) Temporary Hit Points, and its AC increases by 2 until the end of the unicorn’s next turn. The unicorn can’t take this action again until the start of its next turn. Vampires"}}
+    ],
+    "attacks": [
+      {"id": "hooves", "name": {"en": "Hooves", "fr": "Sabots"}, "kind": "melee", "bonus": 7, "damage": "2d6+4", "damageType": "bludgeoning"},
+      {"id": "radiant-horn", "name": {"en": "Radiant Horn", "fr": "Corne radiante"}, "kind": "melee", "bonus": 7, "damage": "1d10+4", "damageType": "radiant"}
+    ]
+  },
+  {
+    "id": "vampire-spawn", "name": {"en": "Vampire Spawn", "fr": "Vampirien"},
+    "type": {"en": "Medium or Small Undead, Neutral Evil", "fr": "Mort-vivant de taille M ou P, Neutre Mauvais"},
+    "size": "medium", "armorClass": 16, "hitPoints": 90, "hitDice": "12d8+36", "speed": 30, "initiative": 3,
+    "abilities": {"strength": 16, "dexterity": 16, "constitution": 16, "intelligence": 11, "wisdom": 10, "charisma": 12},
+    "skills": {"perception": 3, "stealth": 6},
+    "savingThrows": {"dexterity": 6, "wisdom": 3},
+    "challengeRating": "5", "experience": 1800, "proficiencyBonus": 3, "darkvision": 60,
+    "resistances": ["necrotic"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Spider Climb", "fr": "Faiblesses des vampires"}, "description": {"en": "The vampire can climb difficult surfaces, including along ceilings, without needing to make an ability check.", "fr": "Le vampire présente les faiblesses suivantes : Défense d’entrer. Le vampire ne peut pas entrer dans une habitation sans y avoir été invité par l’un de ses occupants."}},
+      {"kind": "text", "name": {"en": "Vampire Weakness", "fr": "Eau vive"}, "description": {"en": "The vampire has these weaknesses: Forbiddance. The vampire can’t enter a residence without an invitation from an occupant.", "fr": "Le vampire subit 20 dégâts d’acide s’il termine son tour dans l’eau vive."}},
+      {"kind": "text", "name": {"en": "Running Water", "fr": "Lumière du soleil"}, "description": {"en": "The vampire takes 20 Acid damage if it ends its turn in running water.", "fr": "Le vampire subit 20 dégâts radiants lorsqu’il commence son tour exposé au soleil. Exposé à la lumière du soleil, il subit le Désavantage aux jets d’attaque ainsi qu’aux tests de caractéristique."}},
+      {"kind": "text", "name": {"en": "Stake to the Heart", "fr": "Pieu dans le cœur"}, "description": {"en": "The vampire is destroyed if a weapon that deals Piercing damage is driven into the vampire’s heart while the vampire has the Incapacitated condition.", "fr": "Le vampire est détruit si une arme infligeant des dégâts perforants est fichée dans son cœur alors qu’il subit l’état Neutralisé."}},
+      {"kind": "text", "name": {"en": "Sunlight", "fr": "Pattes d’araignée"}, "description": {"en": "The vampire takes 20 Radiant damage if it starts its turn in sunlight. While in sunlight, it has Disadvantage on attack rolls and ability checks.", "fr": "Le vampire peut parcourir les parois les plus difficiles à escalader, y compris les plafonds, sans passer par un test de caractéristique."}},
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The vampire makes two Claw attacks and uses Bite.", "fr": "Le vampire effectue deux attaques de Griffe et recourt à Morsure."}},
+      {"kind": "text", "name": {"en": "Deathless Agility", "fr": "Agilité immortelle"}, "description": {"en": "Bonus Action. The vampire takes the Dash or Disengage action.", "fr": "Action Bonus. Le vampire effectue l’action Désengagement ou Pointe."}}
+    ],
+    "attacks": [
+      {"id": "claw", "name": {"en": "Claw", "fr": "Griffe"}, "kind": "melee", "bonus": 6, "damage": "2d4+3", "damageType": "slashing", "grapple": {"escapeDc": 13, "maxSize": "medium"}}
+    ],
+    "saveAttacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "ability": "constitution", "dc": 14, "damage": "1d4+3", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "water-elemental", "name": {"en": "Water Elemental", "fr": "Élémentaire de l’eau"},
+    "type": {"en": "Large Elemental, Neutral", "fr": "Élémentaire de taille G, Neutre"},
+    "size": "large", "armorClass": 14, "hitPoints": 114, "hitDice": "12d10+48", "speed": 30, "initiative": 2,
+    "abilities": {"strength": 18, "dexterity": 14, "constitution": 18, "intelligence": 5, "wisdom": 10, "charisma": 8},
+    "challengeRating": "5", "experience": 1800, "proficiencyBonus": 3, "darkvision": 60,
+    "resistances": ["acid", "fire"], "immunities": ["poison"], "conditionImmunities": ["grappled", "paralyzed", "petrified", "poisoned", "prone", "restrained", "unconscious"], "exhaustionImmunity": true,
+    "traits": [
+      {"kind": "text", "name": {"en": "Freeze", "fr": "Gel"}, "description": {"en": "If the elemental takes Cold damage, its Speed decreases by 20 feet until the end of its next turn.", "fr": "Si l’élémentaire subit des dégâts de froid, sa Vitesse est réduite de 6 m jusqu’à la fin de son tour suivant."}},
+      {"kind": "text", "name": {"en": "Water Form", "fr": "Corps d’eau"}, "description": {"en": "The elemental can enter an enemy’s space and stop there. It can move through a space as narrow as 1 inch without expending extra movement to do so.", "fr": "L’élémentaire peut pénétrer dans un espace occupé par un ennemi et s’y arrêter. Il peut se déplacer dans un espace étroit d’une largeur minimale de 2,5 cm sans dépense supplémentaire en déplacement."}},
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The elemental makes two Slam attacks.", "fr": "L’élémentaire effectue deux attaques de Coup."}}
+    ],
+    "attacks": [
+      {"id": "slam", "name": {"en": "Slam", "fr": "Coup"}, "kind": "melee", "bonus": 7, "damage": "2d8+4", "damageType": "bludgeoning", "conditionOnHit": "prone", "conditionOnHitMaxSize": "medium"}
+    ],
+    "saveAttacks": [
+      {"id": "whelm", "name": {"en": "Whelm", "fr": "Déluge"}, "ability": "strength", "dc": 15, "area": "group", "damage": "4d8+4", "damageType": "bludgeoning", "halfOnSuccess": true, "recharge": 4}
+    ]
+  },
+  {
+    "id": "werebear", "name": {"en": "Werebear", "fr": "Ours-garou"},
+    "type": {"en": "Medium or Small Monstrosity (Lycanthrope), Neutral Good", "fr": "Monstruosité (Lycanthrope) de taille M ou P, Neutre Bonne"},
+    "size": "medium", "armorClass": 15, "hitPoints": 135, "hitDice": "18d8+54", "speed": 30, "initiative": 3,
+    "abilities": {"strength": 19, "dexterity": 10, "constitution": 17, "intelligence": 11, "wisdom": 12, "charisma": 12},
+    "skills": {"perception": 7},
+    "challengeRating": "5", "experience": 1800, "proficiencyBonus": 3, "darkvision": 60,
+    "traits": [
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The werebear makes two attacks, using Handaxe or Rend in any combination. It can replace one attack with a Bite attack.", "fr": "L’ours-garou effectue deux attaques, réparties à sa guise entre Hachette et Saignée. Il peut en remplacer une par une attaque de Morsure."}},
+      {"kind": "text", "name": {"en": "Shape-Shift", "fr": "Changement d’aspect"}, "description": {"en": "Bonus Action. The werebear shape-shifts into a Large bear-humanoid hybrid form or a Large bear, or it returns to its true humanoid form. Its game statistics, other than its size, are the same in each form. Any equipment it is wearing or carrying isn’t transformed.", "fr": "Action Bonus. L’ours-garou se transforme en hybride ours-humanoïde de taille G ou en ours de taille G, ou bien retrouve sa forme véritable d’humanoïde. En dehors de sa catégorie de taille, son profil reste le même, quelle que soit la forme. Rien de ce qu’il porte n’est transformé."}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 7, "damage": "2d12+4", "damageType": "piercing"},
+      {"id": "handaxe", "name": {"en": "Handaxe", "fr": "Hachette"}, "kind": "meleeOrRanged", "bonus": 7, "rangeNormal": 20, "rangeLong": 60, "damage": "3d6+4", "damageType": "slashing"},
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 7, "damage": "2d8+4", "damageType": "slashing"}
+    ]
+  },
+  {
+    "id": "wraith", "name": {"en": "Wraith", "fr": "Âme-en-peine"},
+    "type": {"en": "Medium or Small Undead, Neutral Evil", "fr": "Mort-vivant de taille M ou P, Neutre Mauvais"},
+    "size": "medium", "armorClass": 13, "hitPoints": 67, "hitDice": "9d8+27", "speed": 5, "flySpeed": 60, "initiative": 3,
+    "abilities": {"strength": 6, "dexterity": 16, "constitution": 16, "intelligence": 12, "wisdom": 14, "charisma": 15},
+    "challengeRating": "5", "experience": 1800, "proficiencyBonus": 3, "darkvision": 60,
+    "resistances": ["acid", "bludgeoning", "cold", "fire", "piercing", "slashing"], "immunities": ["necrotic", "poison"], "conditionImmunities": ["charmed", "grappled", "paralyzed", "petrified", "poisoned", "prone", "restrained", "unconscious"], "exhaustionImmunity": true,
+    "traits": [
+      {"kind": "text", "name": {"en": "Incorporeal Movement", "fr": "Déplacement intangible"}, "description": {"en": "The wraith can move through other creatures and objects as if they were Difficult Terrain. It takes 5 (1d10) Force damage if it ends its turn inside an object.", "fr": "L’âme-en-peine peut traverser d’autres créatures et objets comme s’il s’agissait d’un Terrain difficile. Elle subit 5 (1d10) dégâts de force si elle termine son tour à l’intérieur d’un objet."}},
+      {"kind": "text", "name": {"en": "Sunlight Sensitivity", "fr": "Sensibilité au soleil"}, "description": {"en": "While in sunlight, the wraith has Disadvantage on ability checks and attack rolls.", "fr": "Tant qu’elle est exposée à la lumière du soleil, l’âme-en-peine subit le Désavantage aux tests de caractéristique et aux jets d’attaque."}},
+      {"kind": "text", "name": {"en": "Create Specter", "fr": "Création de spectre"}, "description": {"en": "The wraith targets a Humanoid corpse within 10 feet of itself that has been dead for no longer than 1 minute. The target’s spirit rises as a Specter in the space of its corpse or in the nearest unoccupied space. The specter is under the wraith’s control. The wraith can have no more than seven specters under its control at a time.", "fr": "L’âme-en-peine cible un Humanoïde dans un rayon de 3 m, mort depuis moins de 1 minute. L’esprit de la cible émerge sous forme de spectre de l’espace de son cadavre ou dans l’espace inoccupé le plus proche. Le spectre est sous le contrôle de l’âme-en-peine. L’âme-en-peine ne peut ainsi contrôler plus de sept spectres à la fois."}}
+    ],
+    "attacks": [
+      {"id": "life-drain", "name": {"en": "Life Drain", "fr": "Absorption de vie"}, "kind": "melee", "bonus": 6, "damage": "4d8+3", "damageType": "necrotic"}
+    ]
+  },
+  {
+    "id": "xorn", "name": {"en": "Xorn", "fr": "Xorn"},
+    "type": {"en": "Medium Elemental, Neutral", "fr": "Élémentaire de taille M, Neutre"},
+    "size": "medium", "armorClass": 19, "hitPoints": 84, "hitDice": "8d8+48", "speed": 20, "initiative": 0,
+    "abilities": {"strength": 17, "dexterity": 10, "constitution": 22, "intelligence": 11, "wisdom": 10, "charisma": 11},
+    "skills": {"perception": 6, "stealth": 6},
+    "challengeRating": "5", "experience": 1800, "proficiencyBonus": 3, "darkvision": 60,
+    "immunities": ["poison"], "conditionImmunities": ["paralyzed", "petrified", "poisoned"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Earth Glide", "fr": "Déplacement tellurique"}, "description": {"en": "The xorn can burrow through nonmagical, unworked earth and stone. While doing so, the xorn doesn’t disturb the material it moves through.", "fr": "Le xorn peut se déplacer par fouissement dans la pierre et la terre brutes et non magiques. Ce faisant, il laisse intacte la structure de ce qu’il traverse."}},
+      {"kind": "text", "name": {"en": "Treasure Sense", "fr": "Perception des trésors"}, "description": {"en": "The xorn can pinpoint the location of precious metals and stones within 60 feet of itself.", "fr": "Le xorn localise précisément les pierres et métaux précieux dans un rayon de 18 m."}},
+      {"kind": "multiattack", "count": 4, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The xorn makes one Bite attack and three Claw attacks.", "fr": "Le xorn effectue trois attaques de Griffe et une de Morsure."}},
+      {"kind": "text", "name": {"en": "Charge", "fr": "Charge"}, "description": {"en": "Bonus Action. The xorn moves up to its Speed or Burrow Speed straight toward an enemy it can sense. Zombies", "fr": "Action Bonus. Le xorn se déplace en ligne droite dans les limites de sa Vitesse ou de sa Vitesse de fouissement vers un ennemi qu’il perçoit. Zombis"}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 6, "damage": "4d6+3", "damageType": "piercing"},
+      {"id": "claw", "name": {"en": "Claw", "fr": "Griffe"}, "kind": "melee", "bonus": 6, "damage": "1d10+3", "damageType": "slashing"}
+    ]
+  },
+  {
+    "id": "giant-crocodile", "name": {"en": "Giant Crocodile", "fr": "Crocodile géant"},
+    "type": {"en": "Huge Beast, Unaligned", "fr": "Bête de taille TG, non alignée"},
+    "size": "huge", "armorClass": 14, "hitPoints": 85, "hitDice": "9d12+27", "speed": 30, "initiative": -1,
+    "abilities": {"strength": 21, "dexterity": 9, "constitution": 17, "intelligence": 2, "wisdom": 10, "charisma": 7},
+    "skills": {"stealth": 5},
+    "challengeRating": "5", "experience": 1800, "proficiencyBonus": 3,
+    "traits": [
+      {"kind": "text", "name": {"en": "Hold Breath", "fr": "Apnée"}, "description": {"en": "The crocodile can hold its breath for 1 hour.", "fr": "Le crocodile peut retenir son souffle pendant 1 heure."}},
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The crocodile makes one Bite attack and one Tail attack.", "fr": "Le crocodile effectue une attaque de Morsure et une de Queue."}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 8, "damage": "3d10+5", "damageType": "piercing", "grapple": {"escapeDc": 15, "maxSize": "large"}},
+      {"id": "tail", "name": {"en": "Tail", "fr": "Queue"}, "kind": "melee", "bonus": 8, "reach": 10, "damage": "3d8+5", "damageType": "bludgeoning", "conditionOnHit": "prone", "conditionOnHitMaxSize": "large"}
+    ]
+  },
+  {
+    "id": "giant-shark", "name": {"en": "Giant Shark", "fr": "Requin géant"},
+    "type": {"en": "Huge Beast, Unaligned", "fr": "Bête de taille TG, non alignée"},
+    "size": "huge", "armorClass": 13, "hitPoints": 92, "hitDice": "8d12+40", "speed": 5, "initiative": 3,
+    "abilities": {"strength": 23, "dexterity": 11, "constitution": 21, "intelligence": 1, "wisdom": 10, "charisma": 5},
+    "skills": {"perception": 3},
+    "challengeRating": "5", "experience": 1800, "proficiencyBonus": 3,
+    "traits": [
+      {"kind": "text", "name": {"en": "Water Breathing", "fr": "Respiration aquatique"}, "description": {"en": "The shark can breathe only underwater.", "fr": "Le requin ne peut respirer que sous l’eau."}},
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The shark makes two Bite attacks.", "fr": "Le requin effectue deux attaques de Morsure."}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 9, "damage": "3d10+6", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "triceratops", "name": {"en": "Triceratops", "fr": "Tricératops"},
+    "type": {"en": "Huge Beast (Dinosaur), Unaligned", "fr": "Bête (Dinosaure) de taille TG, non alignée"},
+    "size": "huge", "armorClass": 14, "hitPoints": 114, "hitDice": "12d12+36", "speed": 50, "initiative": -1,
+    "abilities": {"strength": 22, "dexterity": 9, "constitution": 17, "intelligence": 2, "wisdom": 11, "charisma": 5},
+    "challengeRating": "5", "experience": 1800, "proficiencyBonus": 3,
+    "traits": [
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The triceratops makes two Gore attacks.", "fr": "Le tricératops effectue deux attaques de Coup de corne."}}
+    ],
+    "attacks": [
+      {"id": "gore", "name": {"en": "Gore", "fr": "Coup de corne"}, "kind": "melee", "bonus": 9, "damage": "2d12+6", "damageType": "piercing"}
+    ]
+  }
+]

@@ -152,8 +152,13 @@ public sealed class Combatant
     /// <summary>Sleep: 1 = Incapacitated, saves again at the start of its turn; 2 = Unconscious until damaged or the spell ends.</summary>
     internal int SleepStage { get; set; }
     internal int SleepDc { get; set; }
-    /// <summary>Hold Person: DC of the Wisdom save repeated at the end of each of its turns to end Paralyzed; 0 when not held.</summary>
+    /// <summary>
+    /// A condition ended by a save repeated at the end of each of its turns (Hold Person, Blindness/Deafness, a monster's
+    /// action): the DC; 0 when none. <see cref="HoldCondition"/> / <see cref="HoldAbility"/>: null = Paralyzed / Wisdom (Hold Person, older saves).
+    /// </summary>
     internal int HoldDc { get; set; }
+    internal Condition? HoldCondition { get; set; }
+    internal Abilities.Ability? HoldAbility { get; set; }
     /// <summary>Turn Undead: turned (Frightened, Incapacitated, it flees) until the end of this round; 0 when not turned.</summary>
     internal int TurnedUntilRound { get; set; }
     /// <summary>Command ("Halt"): does nothing on its next turn.</summary>

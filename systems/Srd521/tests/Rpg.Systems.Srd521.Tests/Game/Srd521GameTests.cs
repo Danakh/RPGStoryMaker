@@ -223,7 +223,27 @@ public class Srd521GameTests
         var monsters = Rules.Actions(Language.English).Single(a => a.Type == Srd521GameRules.StartCombat)
             .Parameters.Single(p => p.Name == "monster").Schema["enum"]!.AsArray().Select(v => v!.GetValue<string>()).ToList();
         Assert.Contains("Goblin Warrior", monsters);
-        Assert.Contains("Combattant gobelin (50 PX)", Rules.GmGuidelines.French);
+        Assert.Contains("FP 1/4 (50 PX) : ", Rules.GmGuidelines.French);
+        Assert.Contains("Combattant gobelin", Rules.GmGuidelines.French);
+    }
+
+    [Fact]
+    public void StartCombat_OffersTheCreaturesWithinTheParty_AndThoseTheContentNames()
+    {
+        // A lone level 1 character: High budget 100 XP; the Ogre (CR 2) only because an NPC of the world is one.
+        var context = new GmContext([1], new HashSet<string> { "ogre" });
+        var monsters = Rules.Actions(Language.English, context).Single(a => a.Type == Srd521GameRules.StartCombat)
+            .Parameters.Single(p => p.Name == "monster").Schema["enum"]!.AsArray().Select(v => v!.GetValue<string>()).ToList();
+        Assert.Contains("Goblin Warrior", monsters);
+        Assert.Contains("Ogre", monsters);
+        Assert.DoesNotContain("Bugbear Warrior", monsters); // CR 1
+        Assert.DoesNotContain("Red Dragon Wyrmling", monsters);
+        var guidelines = Rules.Guidelines(context).English;
+        Assert.DoesNotContain("CR 5", guidelines);
+        Assert.Contains("CR 2 (450 XP): Ogre", guidelines);
+        // A party of four level 5 characters: everything up to CR 5.
+        Assert.Contains("Red Dragon Wyrmling", Rules.Actions(Language.English, new GmContext([5, 5, 5, 5], new HashSet<string>()))
+            .Single(a => a.Type == Srd521GameRules.StartCombat).Parameters.Single(p => p.Name == "monster").Schema["enum"]!.AsArray().Select(v => v!.GetValue<string>()));
     }
 
     private static async Task<(GameEngine Engine, ScriptedProvider Provider)> PlayAmbush(ulong seed, bool reloadDuringFight = false)

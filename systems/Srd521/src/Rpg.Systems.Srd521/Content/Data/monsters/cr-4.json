@@ -42,5 +42,250 @@
       { "id": "warhammer", "name": {"en": "Warhammer", "fr": "Marteau de guerre"}, "kind": "melee", "bonus": 5, "damage": "2d8+3", "damageType": "bludgeoning" },
       { "id": "heavy-crossbow", "name": {"en": "Heavy Crossbow", "fr": "Arbalète lourde"}, "kind": "ranged", "bonus": 4, "rangeNormal": 100, "rangeLong": 400, "damage": "2d10+2", "damageType": "piercing" }
     ]
+  },
+  {
+    "id": "black-pudding", "name": {"en": "Black Pudding", "fr": "Pouding noir"},
+    "type": {"en": "Large Ooze, Unaligned", "fr": "Vase de taille G, non alignée"},
+    "size": "large", "armorClass": 7, "hitPoints": 68, "hitDice": "8d10+24", "speed": 20, "initiative": -3,
+    "abilities": {"strength": 16, "dexterity": 5, "constitution": 16, "intelligence": 1, "wisdom": 6, "charisma": 1},
+    "challengeRating": "4", "experience": 1100,
+    "immunities": ["acid", "cold", "lightning", "slashing"], "conditionImmunities": ["charmed", "deafened", "frightened", "grappled", "prone", "restrained"], "exhaustionImmunity": true,
+    "traits": [
+      {"kind": "text", "name": {"en": "Amorphous", "fr": "Informe"}, "description": {"en": "The pudding can move through a space as narrow as 1 inch without expending extra movement to do so.", "fr": "Le pouding peut se déplacer dans un espace étroit d’une largeur minimale de 2,5 cm sans dépense supplémentaire en déplacement."}},
+      {"kind": "text", "name": {"en": "Corrosive Form", "fr": "Masse corrosive"}, "description": {"en": "A creature that hits the pudding with a melee attack roll takes 4 (1d8) Acid damage. Nonmagical ammunition is destroyed immediately after hitting the pudding and dealing any damage. Any nonmagical weapon takes a cumulative -1 penalty to attack rolls immediately after dealing damage to the pudding and coming into contact with it. The weapon is destroyed if the penalty reaches -5. The penalty can be removed by casting the Mending spell on the weapon. In 1 minute, the pudding can eat through 2 feet of nonmagical wood or metal.", "fr": "Une créature qui touche le pouding par un jet d’attaque de corps à corps subit 4 (1d8) dégâts d’acide. Les projectiles non magiques sont détruits dès qu’ils ont touché le pouding et infligé le moindre dégât. Toute arme non magique qui inflige le moindre dégât au pouding en le touchant physiquement subit aussitôt un malus cumulatif de –1 aux jets d’attaque. L’arme est détruite si ce malus atteint –5. On peut annuler ce malus en lançant le sort réparation sur l’arme. En 1 minute, le pouding peut dévorer une épaisseur de 60 cm de bois ou métal non magique."}},
+      {"kind": "text", "name": {"en": "Spider Climb", "fr": "Pattes d’araignée"}, "description": {"en": "The pudding can climb difficult surfaces, including along ceilings, without needing to make an ability check.", "fr": "Le pouding peut parcourir les parois les plus difficiles à escalader, y compris les plafonds, sans passer par un test de caractéristique."}},
+      {"kind": "text", "name": {"en": "Split", "fr": "Division"}, "description": {"en": "Reaction. Trigger: While the pudding is Large or Medium and has 10+ Hit Points, it becomes Bloodied or is subjected to Lightning or Slashing damage. Response: The pudding splits into two new Black Puddings. Each new pudding is one size smaller than the original pudding and acts on its Initiative. The original pudding’s Hit Points are divided evenly between the new puddings (round down).", "fr": "Réaction. Déclencheur : alors que le pouding est de taille G ou M et dispose d’au moins 10 points de vie, il se retrouve En péril ou subit des dégâts de foudre ou tranchants. Conséquences : le pouding se scinde en deux nouveaux poudings noirs. Chaque nouveau pouding présente une catégorie de taille de moins que le pouding dont il est issu et agit au même rang d’Initiative. Les points de vie du pouding « parent » sont divisés équitablement entre les deux nouveaux poudings (arrondir à l’inférieur). Prêtres"}}
+    ],
+    "attacks": [
+      {"id": "dissolving-pseudopod", "name": {"en": "Dissolving Pseudopod", "fr": "Pseudopode caustique"}, "kind": "melee", "bonus": 5, "reach": 10, "damage": "4d6+3", "damageType": "acid"}
+    ]
+  },
+  {
+    "id": "chuul", "name": {"en": "Chuul", "fr": "Chtuul"},
+    "type": {"en": "Large Aberration, Chaotic Evil", "fr": "Aberration de taille G, Chaotique Mauvaise"},
+    "size": "large", "armorClass": 16, "hitPoints": 76, "hitDice": "9d10+27", "speed": 30, "initiative": 0,
+    "abilities": {"strength": 19, "dexterity": 10, "constitution": 16, "intelligence": 5, "wisdom": 11, "charisma": 5},
+    "skills": {"perception": 4},
+    "challengeRating": "4", "experience": 1100, "darkvision": 60,
+    "immunities": ["poison"], "conditionImmunities": ["poisoned"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Amphibious", "fr": "Amphibie"}, "description": {"en": "The chuul can breathe air and water.", "fr": "Le cthuul peut respirer sous l’eau comme à l’air libre."}},
+      {"kind": "text", "name": {"en": "Sense Magic", "fr": "Perception de la magie"}, "description": {"en": "The chuul senses magic within 120 feet of itself. This trait otherwise works like the Detect Magic spell but isn’t itself magical.", "fr": "Le cthuul perçoit la magie dans un rayon de 36 m. Ce trait fonctionne pour le reste comme le sort détection de la magie, même s’il n’est pas magique en lui-même."}},
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The chuul makes two Pincer attacks and uses Paralyzing Tentacles.", "fr": "Le cthuul effectue deux attaques de Pince et recourt à Tentacules paralysants."}}
+    ],
+    "attacks": [
+      {"id": "pincer", "name": {"en": "Pincer", "fr": "Pince"}, "kind": "melee", "bonus": 6, "reach": 10, "damage": "1d10+4", "damageType": "bludgeoning", "grapple": {"escapeDc": 14, "maxSize": "large"}}
+    ],
+    "saveAttacks": [
+      {"id": "paralyzing-tentacles", "name": {"en": "Paralyzing Tentacles", "fr": "Tentacules paralysants"}, "ability": "constitution", "dc": 13, "condition": "poisoned", "repeatSave": true}
+    ]
+  },
+  {
+    "id": "couatl", "name": {"en": "Couatl", "fr": "Couatl"},
+    "type": {"en": "Medium Celestial, Lawful Good", "fr": "Céleste de taille M, Loyal Bon"},
+    "size": "medium", "armorClass": 19, "hitPoints": 60, "hitDice": "8d8+24", "speed": 30, "flySpeed": 90, "initiative": 5,
+    "abilities": {"strength": 16, "dexterity": 20, "constitution": 17, "intelligence": 18, "wisdom": 20, "charisma": 18},
+    "savingThrows": {"constitution": 5, "wisdom": 7},
+    "challengeRating": "4", "experience": 1100,
+    "resistances": ["bludgeoning", "piercing", "slashing"], "immunities": ["psychic", "radiant"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Shielded Mind", "fr": "Esprit protégé"}, "description": {"en": "The couatl’s thoughts can’t be read by any means, and other creatures can communicate with it telepathically only if it allows them.", "fr": "Rien ne peut lire les pensées du couatl, et les autres créatures ne peuvent communiquer avec lui par télépathie que s’il le permet."}},
+      {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The couatl casts one of the following spells, requiring no spell components and using Wisdom as the spellcasting ability (spell save DC 15): At Will: Detect Evil and Good, Detect Magic, Detect Thoughts, Shapechange (Beast or Humanoid form only, no Temporary Hit Points gained from the spell, and no Concentration or Temporary Hit Points required to maintain the spell) 1/Day Each: Create Food and Water, Dream, Greater Restoration, Scrying, Sleep", "fr": "Le couatl lance l’un des sorts suivants sans la moindre composante, la Sagesse étant sa caractéristique d’incantation (DD de sauvegarde 15) : À volonté : changement de forme (Bête ou Humanoïde uniquement, le sort ne fait pas gagner de points de vie temporaires, ni Concentration ni points de vie temporaires nécessaires pour maintenir le sort), détection de la magie, détection des pensées, détection du mal et du bien 1/jour chacun : création de nourriture et d’eau, restauration suprême, scrutation, sommeil, songe"}},
+      {"kind": "text", "name": {"en": "Divine Aid (2/Day)", "fr": "Soutien divin (2/jour)"}, "description": {"en": "Bonus Action. The couatl casts Bless, Lesser Restoration, or Sanctuary, requiring no spell components and using the same spellcasting ability as Spellcasting. Crawling Claw", "fr": "Action Bonus. Le couatl lance bénédiction, restauration partielle ou sanctuaire sans la moindre composante et avec la même caractéristique d’incantation que pour Incantation."}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 7, "damage": "1d12+5", "damageType": "piercing", "conditionOnHit": "poisoned", "conditionOnHitMaxSize": "gargantuan"}
+    ],
+    "saveAttacks": [
+      {"id": "constrict", "name": {"en": "Constrict", "fr": "Constriction"}, "ability": "strength", "dc": 15, "maxSize": "medium", "damage": "1d6+5", "damageType": "bludgeoning", "grapple": {"escapeDc": 13, "maxSize": "medium"}}
+    ]
+  },
+  {
+    "id": "ettin", "name": {"en": "Ettin", "fr": "Ettin"},
+    "type": {"en": "Large Giant, Chaotic Evil", "fr": "Géant de taille G, Chaotique Mauvais"},
+    "size": "large", "armorClass": 12, "hitPoints": 85, "hitDice": "10d10+30", "speed": 40, "initiative": -1,
+    "abilities": {"strength": 21, "dexterity": 8, "constitution": 17, "intelligence": 6, "wisdom": 10, "charisma": 8},
+    "skills": {"perception": 4},
+    "challengeRating": "4", "experience": 1100, "darkvision": 60,
+    "conditionImmunities": ["blinded", "charmed", "deafened", "frightened", "stunned", "unconscious"],
+    "traits": [
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The ettin makes one Battleaxe attack and one Morningstar attack.", "fr": "L’ettin effectue une attaque de Hache d’armes et une de Morgenstern."}}
+    ],
+    "attacks": [
+      {"id": "battleaxe", "name": {"en": "Battleaxe", "fr": "Hache d’armes"}, "kind": "melee", "bonus": 7, "damage": "2d8+5", "damageType": "slashing", "conditionOnHit": "prone", "conditionOnHitMaxSize": "large"},
+      {"id": "morningstar", "name": {"en": "Morningstar", "fr": "Hache d’armes"}, "kind": "melee", "bonus": 7, "damage": "2d8+5", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "guard-captain", "name": {"en": "Guard Captain", "fr": "Capitaine de la garde"},
+    "type": {"en": "Medium or Small Humanoid, Neutral", "fr": "Humanoïde de taille M ou P, Neutre"},
+    "size": "medium", "armorClass": 18, "hitPoints": 75, "hitDice": "10d8+30", "speed": 30, "initiative": 4,
+    "abilities": {"strength": 18, "dexterity": 14, "constitution": 16, "intelligence": 12, "wisdom": 14, "charisma": 13},
+    "skills": {"athletics": 6, "perception": 4},
+    "challengeRating": "4", "experience": 1100,
+    "traits": [
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The guard makes two attacks, using Javelin or Longsword in any combination.", "fr": "Le garde effectue deux attaques, réparties à sa guise entre Épée longue et Javeline."}}
+    ],
+    "attacks": [
+      {"id": "javelin", "name": {"en": "Javelin", "fr": "Javeline"}, "kind": "meleeOrRanged", "bonus": 6, "rangeNormal": 30, "rangeLong": 120, "damage": "3d6+4", "damageType": "piercing"},
+      {"id": "longsword", "name": {"en": "Longsword", "fr": "Épée longue"}, "kind": "melee", "bonus": 6, "damage": "2d10+4", "damageType": "slashing"}
+    ]
+  },
+  {
+    "id": "incubus", "name": {"en": "Incubus", "fr": "Incube"},
+    "type": {"en": "Medium Fiend, Neutral Evil", "fr": "Fiélon de taille M, Neutre Mauvais"},
+    "size": "medium", "armorClass": 15, "hitPoints": 66, "hitDice": "12d8+12", "speed": 30, "flySpeed": 60, "initiative": 3,
+    "abilities": {"strength": 8, "dexterity": 17, "constitution": 13, "intelligence": 15, "wisdom": 12, "charisma": 20},
+    "skills": {"deception": 9, "insight": 5, "perception": 5, "persuasion": 9, "stealth": 7},
+    "challengeRating": "4", "experience": 1100, "darkvision": 60,
+    "resistances": ["cold", "fire", "poison", "psychic"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Succubus Form", "fr": "Forme de succube"}, "description": {"en": "When the incubus finishes a Long Rest, it can shape-shift into a Succubus, using that stat block instead of this one. Any equipment it is wearing or carrying isn’t transformed.", "fr": "Lorsque l’incube termine un Repos long, il peut se transformer en succube, le profil de celle-ci remplaçant alors le sien. Rien de ce qu’il porte n’est transformé."}},
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The incubus makes two Restless Touch attacks.", "fr": "L’incube effectue deux attaques de Contact fébrile."}},
+      {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The incubus casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 15): At Will: Disguise Self, Etherealness 1/Day Each: Dream, Hypnotic Pattern", "fr": "L’incube lance l’un des sorts suivants sans composantes matérielles, le Charisme étant sa caractéristique d’incantation (DD de sauvegarde 15) : À volonté : déguisement, forme éthérée 1/jour chacun : motif hypnotique, songe"}},
+      {"kind": "text", "name": {"en": "Nightmare (Recharge 6)", "fr": "Cauchemar (recharge 6)"}, "description": {"en": "Bonus Action. Wisdom Saving Throw: DC 15, one creature the incubus can see within 60 feet. Failure: If the target has 20 Hit Points or fewer, it has the Unconscious condition for 1 hour, until it takes damage, or until a creature within 5 feet of it takes an action to wake it. Otherwise, the target takes 18 (4d8) Psychic damage.", "fr": "Action Bonus. JS Sagesse : DD 15, une créature que l’incube voit dans un rayon de 18 m. Échec : si la cible a 20 points de vie ou moins, elle subit l’état Inconscient pendant 1 heure, jusqu’à ce qu’elle subisse des dégâts ou qu’une créature dans un rayon de 1,50 m consacre une action à la réveiller. Sinon, la cible subit 18 (4d8) dégâts psychiques. Kobold"}}
+    ],
+    "attacks": [
+      {"id": "restless-touch", "name": {"en": "Restless Touch", "fr": "Contact fébrile"}, "kind": "melee", "bonus": 7, "damage": "3d6+5", "damageType": "psychic"}
+    ]
+  },
+  {
+    "id": "lamia", "name": {"en": "Lamia", "fr": "Lamie"},
+    "type": {"en": "Large Fiend, Chaotic Evil", "fr": "Fiélon de taille G, Chaotique Mauvais"},
+    "size": "large", "armorClass": 13, "hitPoints": 97, "hitDice": "13d10+26", "speed": 40, "initiative": 1,
+    "abilities": {"strength": 16, "dexterity": 13, "constitution": 15, "intelligence": 14, "wisdom": 15, "charisma": 16},
+    "skills": {"deception": 7, "insight": 4, "stealth": 5},
+    "challengeRating": "4", "experience": 1100, "darkvision": 60,
+    "traits": [
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The lamia makes two Claw attacks. It can replace one attack with a use of Corrupting Touch.", "fr": "La lamie effectue deux attaques de Griffe. Elle peut remplacer l’une de ces attaques par une utilisation de Contact corrupteur."}},
+      {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The lamia casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 13): At Will: Disguise Self (can appear as a Large or Medium biped), Minor Illusion 1/Day Each: Geas, Major Image, Scrying", "fr": "La lamie lance l’un des sorts suivants sans composantes matérielles, le Charisme étant sa caractéristique d’incantation (DD de sauvegarde 13) : À volonté : déguisement (comme bipède de taille M ou G), illusion mineure 1/jour chacun : image majeure, quête, scrutation"}},
+      {"kind": "text", "name": {"en": "Leap", "fr": "Bond"}, "description": {"en": "Bonus Action. The lamia jumps up to 30 feet by spending 10 feet of movement.", "fr": "Action Bonus. La lamie effectue un saut d’un maximum de 9 m en dépensant 3 m de déplacement."}}
+    ],
+    "attacks": [
+      {"id": "claw", "name": {"en": "Claw", "fr": "Griffe"}, "kind": "melee", "bonus": 5, "damage": "1d8+3", "damageType": "slashing", "extraDamage": "2d6", "extraDamageType": "psychic"}
+    ],
+    "saveAttacks": [
+      {"id": "corrupting-touch", "name": {"en": "Corrupting Touch", "fr": "Contact corrupteur"}, "ability": "wisdom", "dc": 13, "damage": "3d8", "damageType": "psychic"}
+    ]
+  },
+  {
+    "id": "red-dragon-wyrmling", "name": {"en": "Red Dragon Wyrmling", "fr": "Dragonnet rouge"},
+    "type": {"en": "Medium Dragon (Chromatic), Chaotic Evil", "fr": "Dragon (Chromatique) de taille M, Chaotique Mauvais"},
+    "size": "medium", "armorClass": 17, "hitPoints": 75, "hitDice": "10d8+30", "speed": 30, "flySpeed": 60, "initiative": 2,
+    "abilities": {"strength": 19, "dexterity": 10, "constitution": 17, "intelligence": 12, "wisdom": 11, "charisma": 15},
+    "skills": {"perception": 4, "stealth": 2},
+    "savingThrows": {"dexterity": 2, "wisdom": 2},
+    "challengeRating": "4", "experience": 1100, "darkvision": 60,
+    "immunities": ["fire"],
+    "traits": [
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The dragon makes two Rend attacks.", "fr": "Le dragon effectue deux attaques de Saignée."}}
+    ],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 6, "damage": "1d10+4", "damageType": "slashing", "extraDamage": "1d6", "extraDamageType": "fire"}
+    ],
+    "saveAttacks": [
+      {"id": "fire-breath", "name": {"en": "Fire Breath", "fr": "Souffle de feu"}, "ability": "dexterity", "dc": 13, "area": "melee", "damage": "7d6", "damageType": "fire", "halfOnSuccess": true, "recharge": 5}
+    ]
+  },
+  {
+    "id": "succubus", "name": {"en": "Succubus", "fr": "Succube"},
+    "type": {"en": "Medium Fiend, Neutral Evil", "fr": "Fiélon de taille M, Neutre Mauvais"},
+    "size": "medium", "armorClass": 15, "hitPoints": 71, "hitDice": "13d8+13", "speed": 30, "flySpeed": 60, "initiative": 3,
+    "abilities": {"strength": 8, "dexterity": 17, "constitution": 13, "intelligence": 15, "wisdom": 12, "charisma": 20},
+    "skills": {"deception": 9, "insight": 5, "perception": 5, "persuasion": 9, "stealth": 7},
+    "challengeRating": "4", "experience": 1100, "darkvision": 60,
+    "resistances": ["cold", "fire", "poison", "psychic"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Incubus Form", "fr": "Forme d’incube"}, "description": {"en": "When the succubus finishes a Long Rest, it can shape-shift into an Incubus, using that stat block instead of this one.", "fr": "Lorsque le succube termine un Repos long, il peut se transformer en incube, le profil de celui-ci remplaçant alors le sien."}},
+      {"kind": "text", "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The succubus makes one Fiendish Touch attack and uses Charm or Draining Kiss.", "fr": "Le succube effectue une attaque de Contact fiélon et recourt à Baiser dévitalisant ou Charme."}},
+      {"kind": "text", "name": {"en": "Charm", "fr": "Charme"}, "description": {"en": "The succubus casts Dominate Person (level 8 version), requiring no spell components and using Charisma as the spellcasting ability (spell save DC 15).", "fr": "Le succube lance domination de personne (au 8e niveau), sans composantes de sort, le Charisme étant sa caractéristique d’incantation (DD de sauvegarde 15)."}},
+      {"kind": "text", "name": {"en": "Shape-Shift", "fr": "Changement d’aspect"}, "description": {"en": "Bonus Action. The succubus shape-shifts into a Medium or Small Humanoid, or it returns to its true form. Its game statistics are the same in each form, except its Fly Speed is available only in its true form. Any equipment it is wearing or carrying isn’t transformed.", "fr": "Action Bonus. Le succube se transforme en Humanoïde de taille M ou P, ou bien reprend sa forme véritable. En dehors de sa catégorie de taille, son profil de jeu reste le même sous toutes les formes, si ce n’est la Vitesse de vol propre à sa forme véritable. Rien de ce qu’il porte n’est transformé."}}
+    ],
+    "attacks": [
+      {"id": "fiendish-touch", "name": {"en": "Fiendish Touch", "fr": "Contact fiélon"}, "kind": "melee", "bonus": 7, "damage": "2d10+5", "damageType": "psychic"}
+    ],
+    "saveAttacks": [
+      {"id": "draining-kiss", "name": {"en": "Draining Kiss", "fr": "Baiser dévitalisant"}, "ability": "constitution", "dc": 15, "damage": "3d8", "damageType": "psychic", "halfOnSuccess": true}
+    ]
+  },
+  {
+    "id": "wereboar", "name": {"en": "Wereboar", "fr": "Sanglier-garou"},
+    "type": {"en": "Medium or Small Monstrosity (Lycanthrope), Neutral Evil", "fr": "Monstruosité (Lycanthrope) de taille M ou P, Neutre Mauvaise"},
+    "size": "medium", "armorClass": 15, "hitPoints": 97, "hitDice": "15d8+30", "speed": 30, "initiative": 2,
+    "abilities": {"strength": 17, "dexterity": 10, "constitution": 15, "intelligence": 10, "wisdom": 11, "charisma": 8},
+    "skills": {"perception": 2},
+    "challengeRating": "4", "experience": 1100,
+    "traits": [
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The wereboar makes two attacks, using Javelin or Tusk in any combination. It can replace one attack with a Gore attack.", "fr": "Le sanglier-garou effectue deux attaques, réparties à sa guise entre Défense et Javeline. Il peut en remplacer une par une attaque de Coup de défense. Coup de défense (forme de sanglier ou hybride uniquement). Corps à corps : +5, allonge 1,50 m. Touché : 12 (2d8 + 3) dégâts perforants. Si la cible est un Humanoïde, elle est soumise à l’effet suivant. JS Constitution : DD 12. Échec : la cible est maudite. Si la cible maudite tombe à 0 point de vie, elle se retrouve en fait à 10 pv et devient un sanglier-garou sous le contrôle du MJ. Réussite : la cible est immunisée contre la malédiction de ce sanglier-garou pendant 24 heures."}},
+      {"kind": "text", "name": {"en": "Shape-Shift", "fr": "Changement d’aspect"}, "description": {"en": "Bonus Action. The wereboar shape-shifts into a Medium boar-humanoid hybrid or a Small boar, or it returns to its true humanoid form. Its game statistics, other than its size, are the same in each form. Any equipment it is wearing or carrying isn’t transformed.", "fr": "Action Bonus. Le sanglier-garou se transforme en hybride sanglier-humanoïde de taille M ou en sanglier de taille P, ou bien retrouve sa forme véritable d’humanoïde. En dehors de sa catégorie de taille, son profil reste le même, quelle que soit la forme."}}
+    ],
+    "attacks": [
+      {"id": "gore", "name": {"en": "Gore", "fr": "Attaques multiples"}, "kind": "melee", "bonus": 5, "damage": "2d8+3", "damageType": "piercing"},
+      {"id": "javelin", "name": {"en": "Javelin", "fr": "Javeline"}, "kind": "meleeOrRanged", "bonus": 5, "rangeNormal": 30, "rangeLong": 120, "damage": "3d6+3", "damageType": "piercing"},
+      {"id": "tusk", "name": {"en": "Tusk", "fr": "Défense"}, "kind": "melee", "bonus": 5, "damage": "2d6+3", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "weretiger", "name": {"en": "Weretiger", "fr": "Tigre-garou"},
+    "type": {"en": "Medium or Small Monstrosity (Lycanthrope), Neutral", "fr": "Monstruosité (Lycanthrope) de taille M ou P, Neutre"},
+    "size": "medium", "armorClass": 12, "hitPoints": 120, "hitDice": "16d8+48", "speed": 30, "initiative": 2,
+    "abilities": {"strength": 17, "dexterity": 15, "constitution": 16, "intelligence": 10, "wisdom": 13, "charisma": 11},
+    "skills": {"perception": 5, "stealth": 4},
+    "challengeRating": "4", "experience": 1100, "darkvision": 60,
+    "traits": [
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The weretiger makes two attacks, using Scratch or Longbow in any combination. It can replace one attack with a Bite attack.", "fr": "Le tigre-garou effectue deux attaques, réparties à sa guise entre Éraflure et Arc long. Il peut en remplacer une par une attaque de Morsure."}},
+      {"kind": "text", "name": {"en": "Prowl (Tiger or Hybrid Form Only)", "fr": "Affût (forme de tigre ou hybride uniquement)"}, "description": {"en": "Bonus Action. The weretiger moves up to its Speed without provoking Opportunity Attacks. At the end of this movement, the weretiger can take the Hide action.", "fr": "Action Bonus. Le tigre-garou se déplace dans les limites de sa Vitesse sans provoquer d’attaques d’Opportunité. À la fin de ce déplacement, il peut entreprendre l’action Furtivité."}},
+      {"kind": "text", "name": {"en": "Shape-Shift", "fr": "Changement d’aspect"}, "description": {"en": "Bonus Action. The weretiger shape-shifts into a Large tiger-humanoid hybrid or a Large tiger, or it returns to its true humanoid form. Its game statistics, other than its size, are the same in each form. Any equipment it is wearing or carrying isn’t transformed.", "fr": "Action Bonus. Le tigre-garou se transforme en hybride tigre-humanoïde de taille G ou en tigre de taille G, ou bien retrouve sa forme véritable d’humanoïde. En dehors de sa catégorie de taille, son profil reste le même, quelle que soit la forme. Rien de ce qu’il porte n’est transformé."}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 5, "damage": "2d8+3", "damageType": "piercing"},
+      {"id": "scratch", "name": {"en": "Scratch", "fr": "Éraflure"}, "kind": "melee", "bonus": 5, "damage": "2d6+3", "damageType": "slashing"},
+      {"id": "longbow", "name": {"en": "Longbow", "fr": "Arc long"}, "kind": "ranged", "bonus": 4, "rangeNormal": 150, "rangeLong": 600, "damage": "2d8+2", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "archelon", "name": {"en": "Archelon", "fr": "Archélon"},
+    "type": {"en": "Huge Beast (Dinosaur), Unaligned", "fr": "Bête (Dinosaure) de taille TG, non alignée"},
+    "size": "huge", "armorClass": 17, "hitPoints": 90, "hitDice": "12d12+12", "speed": 20, "initiative": 3,
+    "abilities": {"strength": 18, "dexterity": 16, "constitution": 13, "intelligence": 4, "wisdom": 14, "charisma": 6},
+    "skills": {"stealth": 5},
+    "challengeRating": "4", "experience": 1100,
+    "traits": [
+      {"kind": "text", "name": {"en": "Amphibious", "fr": "Amphibie"}, "description": {"en": "The archelon can breathe air and water.", "fr": "L’archélon peut respirer sous l’eau comme à l’air libre."}},
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The archelon makes two Bite attacks.", "fr": "L’archélon effectue deux attaques de Morsure."}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 6, "damage": "3d6+4", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "elephant", "name": {"en": "Elephant", "fr": "Éléphant"},
+    "type": {"en": "Huge Beast, Unaligned", "fr": "Bête de taille TG, non alignée"},
+    "size": "huge", "armorClass": 12, "hitPoints": 76, "hitDice": "8d12+24", "speed": 40, "initiative": -1,
+    "abilities": {"strength": 22, "dexterity": 9, "constitution": 17, "intelligence": 3, "wisdom": 11, "charisma": 6},
+    "challengeRating": "4", "experience": 1100,
+    "traits": [
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The elephant makes two Gore attacks.", "fr": "L’éléphant effectue deux attaques de Coup de défense."}},
+      {"kind": "text", "name": {"en": "Trample", "fr": "Piétinement"}, "description": {"en": "Bonus Action. Dexterity Saving Throw: DC 16, one creature within 5 feet that has the Prone condition. Failure: 17 (2d10 + 6) Bludgeoning damage. Success: Half damage.", "fr": "Action Bonus. JS Dextérité : DD 16, une créature subissant l’état À terre dans un rayon de 1,50 m. Échec : 17 (2d10 + 6) dégâts contondants. Réussite : demi-dégâts."}}
+    ],
+    "attacks": [
+      {"id": "gore", "name": {"en": "Gore", "fr": "Coup de défense"}, "kind": "melee", "bonus": 8, "damage": "2d8+6", "damageType": "piercing", "conditionOnHit": "prone", "conditionOnHitMaxSize": "gargantuan"}
+    ]
+  },
+  {
+    "id": "hippopotamus", "name": {"en": "Hippopotamus", "fr": "Hippopotame"},
+    "type": {"en": "Large Beast, Unaligned", "fr": "Bête de taille G, non alignée"},
+    "size": "large", "armorClass": 14, "hitPoints": 82, "hitDice": "11d10+22", "speed": 30, "initiative": -2,
+    "abilities": {"strength": 21, "dexterity": 7, "constitution": 15, "intelligence": 2, "wisdom": 12, "charisma": 4},
+    "skills": {"perception": 3},
+    "savingThrows": {"strength": 7},
+    "challengeRating": "4", "experience": 1100,
+    "traits": [
+      {"kind": "text", "name": {"en": "Hold Breath", "fr": "Apnée"}, "description": {"en": "The hippopotamus can hold its breath for 10 minutes.", "fr": "L’hippopotame peut retenir son souffle pendant 10 minutes."}},
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The hippopotamus makes two Bite attacks.", "fr": "L’hippopotame effectue deux attaques de Morsure."}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 7, "damage": "2d10+5", "damageType": "piercing"}
+    ]
   }
 ]

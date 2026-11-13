@@ -153,7 +153,7 @@ public interface IBattlefield
 
 ### Refactoring : vocabulaire d'effets commun (T10)
 
-Une petite famille de primitives SRD — `Damage`, `Save` (réussite / échec → effets), `ApplyCondition` (durée, JS répété, fin), `Heal`, `TemporaryHitPoints`, `Push`, `Recharge` — que référencent les effets de sort, les usages d'objet, les **actions de monstre** et `hazard`. Les monstres sont le premier client complet : `MonsterAction` polymorphe (attaque avec effet au toucher, zone avec JS et recharge, attaques multiples, empoignade au toucher). Les capacités « texte seulement » (paralysie, absorption de vie, souffles) deviennent des données. Comme pour les aptitudes : le neuf utilise les primitives, l'ancien migre quand on y touche.
+Commencé le 2026-11-13 par les monstres : `MonsterSaveAttackDefinition` porte zone, portée, recharge, utilisations par jour, moitié des dégâts, état et JS répété (`Fight.Hold`, généralisé à tout état), ce qui couvre les souffles et la plupart des actions à JS du bestiaire FP 0–5. Reste la famille commune : une petite famille de primitives SRD — `Damage`, `Save` (réussite / échec → effets), `ApplyCondition` (durée, JS répété, fin), `Heal`, `TemporaryHitPoints`, `Push`, `Recharge` — que référencent les effets de sort, les usages d'objet, les **actions de monstre** et `hazard`. Les monstres sont le premier client complet : `MonsterAction` polymorphe (attaque avec effet au toucher, zone avec JS et recharge, attaques multiples, empoignade au toucher). Les capacités « texte seulement » (paralysie, absorption de vie, souffles) deviennent des données. Comme pour les aptitudes : le neuf utilise les primitives, l'ancien migre quand on y touche.
 
 ### Refactoring : la fiche porte des classes, pas une classe (multiclassage)
 
@@ -170,7 +170,7 @@ Une petite famille de primitives SRD — `Damage`, `Save` (réussite / échec �
 
 ### Architecture : catalogue par contexte dans le schéma et le prompt (T11)
 
-Le schéma de `start_combat` et les consignes ne listent plus tout le bestiaire : `IGameRules.Actions(language, context)` reçoit de quoi restreindre (créatures du monde et de l'aventure, FP compatibles avec le budget du groupe, milieu du lieu). Le reste s'obtient par un outil de recherche (MCP du monde) pour les modèles qui savent s'en servir, ou par une correction qui propose les noms proches. Même principe pour les objets (`give_item`) quand le catalogue grossit.
+Fait le 2026-11-13 pour `start_combat` (`GmContext` : niveaux du groupe, créatures nommées par le contenu en jeu ; voir `CLAUDE.md`). Reste : le milieu du lieu dans le contexte, et le reste s'obtient par un outil de recherche (MCP du monde) pour les modèles qui savent s'en servir, ou par une correction qui propose les noms proches. Même principe pour les objets (`give_item`) quand le catalogue grossit.
 
 ### Contenu : découpage et vérification (T12)
 

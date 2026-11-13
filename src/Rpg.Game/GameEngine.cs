@@ -154,6 +154,7 @@ public sealed partial class GameEngine
                 throw new InvalidDataException($"Game {session.Id}: unknown scene \"{progress.SceneId}\" in adventure {progress.AdventureId}.");
         }
         _paces = [.. rules.TravelPaces.Count > 0 ? rules.TravelPaces : [TravelPace.Normal], .. PartyRules.TravelPaces];
+        _context = CatalogContext();
         _actions = BuildActions();
         var types = _actions.Select(a => a.Type).ToList();
         if (types.Distinct(StringComparer.Ordinal).Count() != types.Count)
@@ -173,8 +174,39 @@ public sealed partial class GameEngine
     /// Built again when a companion joins (<see cref="RecruitCompanion"/>).
     /// </summary>
     private IReadOnlyList<GmActionDefinition> BuildActions() =>
-        [.. WorldActions.Definitions(Session.Language, _paces, _rules.Terrains).Select(WithActor), .. _rules.Actions(Session.Language).Select(WithActor),
+        [.. WorldActions.Definitions(Session.Language, _paces, _rules.Terrains).Select(WithActor), .. _rules.Actions(Session.Language, _context).Select(WithActor),
             .. PartyActions()];
+
+    /// <summary>What the system's catalog is narrowed to now (<see cref="GmContext"/>): the party's levels, the creatures the content in play names.</summary>
+    private GmContext _context;
+
+    private GmContext CatalogContext()
+    {
+        var creatures = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var npc in Session.World.Npcs)
+            if (npc.Creature is { } creature)
+                creatures.Add(creature);
+        if (Adventure is { } adventure)
+        {
+            foreach (var foe in adventure.Scenes.SelectMany(s => s.Encounters).SelectMany(e => e.Foes))
+                creatures.Add(foe.Creature);
+            foreach (var npc in adventure.Npcs)
+                if (npc.Creature is { } creature)
+                    creatures.Add(creature);
+        }
+        return new GmContext([.. Party.Living.Select(m => m.Character.Level ?? 1)], creatures);
+    }
+
+    /// <summary>The GM's actions and schema built again when the catalog's context changed (a level gained, an adventure begun).</summary>
+    private void RefreshCatalog()
+    {
+        var context = CatalogContext();
+        if (context.SameAs(_context))
+            return;
+        _context = context;
+        _actions = BuildActions();
+        _schema = GmResponse.Schema(_actions, decisions: _decisions, suggestions: _options.SuggestActions, rolls: GmResponse.RollChoices(Language));
+    }
 
     /// <summary>
     /// The world a game without a copied setting (created without the library) resolves its adventure's references in:

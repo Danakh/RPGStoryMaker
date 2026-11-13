@@ -118,5 +118,556 @@
     "attacks": [
       { "id": "shock", "name": {"en": "Shock", "fr": "Décharge"}, "kind": "melee", "bonus": 4, "damage": "2d8+2", "damageType": "lightning" }
     ]
+  },
+  {
+    "id": "animated-rug-of-smothering", "name": {"en": "Animated Rug of Smothering", "fr": "Tapis étrangleur"},
+    "type": {"en": "Large Construct, Unaligned", "fr": "Artificiel de taille G, non aligné"},
+    "size": "large", "armorClass": 12, "hitPoints": 27, "hitDice": "5d10", "speed": 10, "initiative": 4,
+    "abilities": {"strength": 17, "dexterity": 14, "constitution": 10, "intelligence": 1, "wisdom": 3, "charisma": 1},
+    "challengeRating": "2", "experience": 450,
+    "immunities": ["poison", "psychic"], "conditionImmunities": ["charmed", "deafened", "frightened", "paralyzed", "petrified", "poisoned"], "exhaustionImmunity": true,
+    "attacks": [
+      {"id": "smother", "name": {"en": "Smother", "fr": "Étouffement"}, "kind": "melee", "bonus": 5, "damage": "2d6+3", "damageType": "bludgeoning"}
+    ]
+  },
+  {
+    "id": "ankheg", "name": {"en": "Ankheg", "fr": "Ankheg"},
+    "type": {"en": "Large Monstrosity, Unaligned", "fr": "Monstruosité de taille G, non alignée"},
+    "size": "large", "armorClass": 14, "hitPoints": 45, "hitDice": "6d10+12", "speed": 30, "initiative": 0,
+    "abilities": {"strength": 17, "dexterity": 11, "constitution": 14, "intelligence": 1, "wisdom": 13, "charisma": 6},
+    "challengeRating": "2", "experience": 450, "darkvision": 60,
+    "traits": [
+      {"kind": "text", "name": {"en": "Tunneler", "fr": "Fouisseur"}, "description": {"en": "The ankheg can burrow through solid rock at half its Burrow Speed and leaves a 10-foot-diameter tunnel in its wake.", "fr": "L’ankheg peut creuser à travers la roche à concurrence de la moitié de sa Vitesse de fouissement en laissant un tunnel de 3 m de diamètre dans son sillage."}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 5, "damage": "2d6+3", "damageType": "slashing", "extraDamage": "1d6", "extraDamageType": "acid", "grapple": {"escapeDc": 13, "maxSize": "large"}}
+    ],
+    "saveAttacks": [
+      {"id": "acid-spray", "name": {"en": "Acid Spray", "fr": "Aspersion acide"}, "ability": "dexterity", "dc": 12, "area": "near", "damage": "4d6", "damageType": "acid", "halfOnSuccess": true, "recharge": 6}
+    ]
+  },
+  {
+    "id": "awakened-tree", "name": {"en": "Awakened Tree", "fr": "Arbre éveillé"},
+    "type": {"en": "Huge Plant, Neutral", "fr": "Plante de taille TG, Neutre"},
+    "size": "huge", "armorClass": 13, "hitPoints": 59, "hitDice": "7d12+14", "speed": 20, "initiative": -2,
+    "abilities": {"strength": 19, "dexterity": 6, "constitution": 15, "intelligence": 10, "wisdom": 10, "charisma": 7},
+    "challengeRating": "2", "experience": 450,
+    "vulnerabilities": ["fire"], "resistances": ["bludgeoning", "piercing"],
+    "attacks": [
+      {"id": "slam", "name": {"en": "Slam", "fr": "Coup"}, "kind": "melee", "bonus": 6, "reach": 10, "damage": "3d6+4", "damageType": "bludgeoning"}
+    ]
+  },
+  {
+    "id": "azer-sentinel", "name": {"en": "Azer Sentinel", "fr": "Sentinelle azer"},
+    "type": {"en": "Medium Elemental, Lawful Neutral", "fr": "Élémentaire de taille M, Loyal Neutre"},
+    "size": "medium", "armorClass": 17, "hitPoints": 39, "hitDice": "6d8+12", "speed": 30, "initiative": 1,
+    "abilities": {"strength": 17, "dexterity": 12, "constitution": 15, "intelligence": 12, "wisdom": 13, "charisma": 10},
+    "savingThrows": {"constitution": 4},
+    "challengeRating": "2", "experience": 450,
+    "immunities": ["fire", "poison"], "conditionImmunities": ["poisoned"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Fire Aura", "fr": "Aura de feu"}, "description": {"en": "At the end of each of the azer’s turns, each creature of the azer’s choice in a 5-foot Emanation originating from the azer takes 5 (1d10) Fire damage unless the azer has the Incapacitated condition.", "fr": "À la fin de chaque tour de l’azer, chaque créature qu’il choisit dans une Émanation de 1,50 m centrée sur lui subit 5 (1d10) dégâts de feu, sauf si cet azer subit l’état Neutralisé."}},
+      {"kind": "text", "name": {"en": "Illumination", "fr": "Illumination"}, "description": {"en": "The azer sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.", "fr": "L’azer projette une Lumière vive sur un rayon de 3 m, et une Lumière faible sur 3 m de plus."}}
+    ],
+    "attacks": [
+      {"id": "burning-hammer", "name": {"en": "Burning Hammer", "fr": "Marteau ardent"}, "kind": "melee", "bonus": 5, "damage": "1d10+3", "damageType": "bludgeoning", "extraDamage": "1d6", "extraDamageType": "fire"}
+    ]
+  },
+  {
+    "id": "black-dragon-wyrmling", "name": {"en": "Black Dragon Wyrmling", "fr": "Dragonnet noir"},
+    "type": {"en": "Medium Dragon (Chromatic), Chaotic Evil", "fr": "Dragon (Chromatique) de taille M, Chaotique Mauvais"},
+    "size": "medium", "armorClass": 17, "hitPoints": 33, "hitDice": "6d8+6", "speed": 30, "flySpeed": 60, "initiative": 4,
+    "abilities": {"strength": 15, "dexterity": 14, "constitution": 13, "intelligence": 10, "wisdom": 11, "charisma": 13},
+    "skills": {"perception": 4, "stealth": 4},
+    "savingThrows": {"dexterity": 4, "wisdom": 2},
+    "challengeRating": "2", "experience": 450, "darkvision": 60,
+    "immunities": ["acid"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Amphibious", "fr": "Amphibie"}, "description": {"en": "The dragon can breathe air and water.", "fr": "Le dragon peut respirer sous l’eau comme à l’air libre."}},
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The dragon makes two Rend attacks.", "fr": "Le dragon effectue deux attaques de Saignée."}}
+    ],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 4, "damage": "1d6+2", "damageType": "slashing", "extraDamage": "1d4", "extraDamageType": "acid"}
+    ],
+    "saveAttacks": [
+      {"id": "acid-breath", "name": {"en": "Acid Breath", "fr": "Souffle d’acide"}, "ability": "dexterity", "dc": 11, "area": "near", "damage": "5d8", "damageType": "acid", "halfOnSuccess": true, "recharge": 5}
+    ]
+  },
+  {
+    "id": "bronze-dragon-wyrmling", "name": {"en": "Bronze Dragon Wyrmling", "fr": "Dragonnet de bronze"},
+    "type": {"en": "Medium Dragon (Metallic), Lawful Good", "fr": "Dragon (Métallique) de taille M, Loyal Bon"},
+    "size": "medium", "armorClass": 15, "hitPoints": 39, "hitDice": "6d8+12", "speed": 30, "flySpeed": 60, "initiative": 2,
+    "abilities": {"strength": 17, "dexterity": 10, "constitution": 15, "intelligence": 12, "wisdom": 11, "charisma": 15},
+    "skills": {"perception": 4, "stealth": 2},
+    "savingThrows": {"dexterity": 2, "wisdom": 2},
+    "challengeRating": "2", "experience": 450, "darkvision": 60,
+    "immunities": ["lightning"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Amphibious", "fr": "Amphibie"}, "description": {"en": "The dragon can breathe air and water.", "fr": "Le dragon peut respirer sous l’eau comme à l’air libre."}},
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The dragon makes two Rend attacks.", "fr": "Le dragon effectue deux attaques de Saignée."}}
+    ],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 5, "damage": "1d10+3", "damageType": "slashing"}
+    ],
+    "saveAttacks": [
+      {"id": "lightning-breath", "name": {"en": "Lightning Breath", "fr": "Souffle de foudre"}, "ability": "dexterity", "dc": 12, "area": "near", "damage": "3d10", "damageType": "lightning", "halfOnSuccess": true, "recharge": 5},
+      {"id": "repulsion-breath", "name": {"en": "Repulsion Breath", "fr": "Souffle répulsif"}, "ability": "strength", "dc": 12, "area": "near", "condition": "prone"}
+    ]
+  },
+  {
+    "id": "centaur-trooper", "name": {"en": "Centaur Trooper", "fr": "Soldat centaure"},
+    "type": {"en": "Large Fey, Neutral Good", "fr": "Fée de taille G, Neutre Bonne"},
+    "size": "large", "armorClass": 16, "hitPoints": 45, "hitDice": "6d10+12", "speed": 50, "initiative": 2,
+    "abilities": {"strength": 18, "dexterity": 14, "constitution": 14, "intelligence": 9, "wisdom": 13, "charisma": 11},
+    "skills": {"athletics": 6, "perception": 3},
+    "challengeRating": "2", "experience": 450,
+    "traits": [
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The centaur makes two attacks, using Pike or Longbow in any combination.", "fr": "Le centaure effectue deux attaques, réparties à sa guise entre Pique et Arc long."}},
+      {"kind": "text", "name": {"en": "Trampling Charge (Recharge 5–6)", "fr": "Charge écrasante (recharge 5–6)"}, "description": {"en": "Bonus Action. The centaur moves up to its Speed without provoking Opportunity Attacks and can move through the spaces of Medium or smaller creatures. Each creature whose space the centaur enters is targeted once by the following effect. Strength Saving Throw: DC 14. Failure: 7 (1d6 + 4) Bludgeoning damage, and the target has the Prone condition.", "fr": "Action Bonus. Le centaure se déplace dans les limites de sa Vitesse sans provoquer d’attaques d’Opportunité et peut traverser les espaces des créatures de taille M ou inférieure. Chaque créature dont l’espace est traversé par le centaure est la cible de l’effet suivant. JS Force : DD 14. Échec : 7 (1d6 + 4) dégâts contondants, et la cible subit l’état À terre. Champignons"}}
+    ],
+    "attacks": [
+      {"id": "pike", "name": {"en": "Pike", "fr": "Pique"}, "kind": "melee", "bonus": 6, "reach": 10, "damage": "1d10+4", "damageType": "piercing"},
+      {"id": "longbow", "name": {"en": "Longbow", "fr": "Arc long"}, "kind": "ranged", "bonus": 4, "rangeNormal": 150, "rangeLong": 600, "damage": "1d8+2", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "druid", "name": {"en": "Druid", "fr": "Druide"},
+    "type": {"en": "Medium or Small Humanoid (Druid), Neutral", "fr": "Humanoïde (Druide) de taille M ou P, Neutre"},
+    "size": "medium", "armorClass": 13, "hitPoints": 44, "hitDice": "8d8+8", "speed": 30, "initiative": 1,
+    "abilities": {"strength": 10, "dexterity": 12, "constitution": 13, "intelligence": 12, "wisdom": 16, "charisma": 11},
+    "skills": {"medicine": 5, "nature": 3, "perception": 5},
+    "challengeRating": "2", "experience": 450,
+    "traits": [
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The druid makes two attacks, using Vine Staff or Verdant Wisp in any combination.", "fr": "Le druide effectue deux attaques, réparties à sa guise entre Bâton-lierre et Éclat verdoyant."}},
+      {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The druid casts one of the following spells, using Wisdom as the spellcasting ability (spell save DC 13): At Will: Druidcraft, Speak with Animals 2/Day Each: Entangle, Thunderwave 1/Day Each: Animal Messenger, Longstrider, Moonbeam", "fr": "Le druide lance l’un des sorts suivants, la Sagesse étant sa caractéristique d’incantation (DD de sauvegarde 13) : À volonté : communication avec les animaux, druidisme 2/jour chacun : enchevêtrement, vague tonnante 1/jour chacun : grande foulée, messager animal, rayon de lune"}}
+    ],
+    "attacks": [
+      {"id": "vine-staff", "name": {"en": "Vine Staff", "fr": "Bâton-lierre"}, "kind": "melee", "bonus": 5, "damage": "1d8+3", "damageType": "bludgeoning", "extraDamage": "1d4", "extraDamageType": "poison"},
+      {"id": "verdant-wisp", "name": {"en": "Verdant Wisp", "fr": "Éclat verdoyant"}, "kind": "ranged", "bonus": 5, "rangeNormal": 90, "rangeLong": 90, "damage": "3d6", "damageType": "radiant"}
+    ]
+  },
+  {
+    "id": "ettercap", "name": {"en": "Ettercap", "fr": "Ettercap"},
+    "type": {"en": "Medium Monstrosity, Neutral Evil", "fr": "Monstruosité de taille M, Neutre Mauvaise"},
+    "size": "medium", "armorClass": 13, "hitPoints": 44, "hitDice": "8d8+8", "speed": 30, "initiative": 2,
+    "abilities": {"strength": 14, "dexterity": 15, "constitution": 13, "intelligence": 7, "wisdom": 12, "charisma": 8},
+    "skills": {"perception": 3, "stealth": 4, "survival": 3},
+    "challengeRating": "2", "experience": 450, "darkvision": 60,
+    "traits": [
+      {"kind": "text", "name": {"en": "Spider Climb", "fr": "Marche dans les toiles"}, "description": {"en": "The ettercap can climb difficult surfaces, including along ceilings, without needing to make an ability check.", "fr": "L’ettercap n’est pas soumis aux contraintes de déplacement imposées par les toiles et connaît la position de toute autre créature en contact avec la même toile que lui."}},
+      {"kind": "text", "name": {"en": "Web Walker", "fr": "Pattes d’araignée"}, "description": {"en": "The ettercap ignores movement restrictions caused by webs, and the ettercap knows the location of any other creature in contact with the same web.", "fr": "L’ettercap peut parcourir les parois les plus difficiles à escalader, y compris les plafonds, sans passer par un test de caractéristique."}},
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The ettercap makes one Bite attack and one Claw attack.", "fr": "L’ettercap effectue une attaque de Griffe et une de Morsure."}},
+      {"kind": "text", "name": {"en": "Reel", "fr": "Traction"}, "description": {"en": "Bonus Action. The ettercap pulls one creature within 30 feet of itself that is Restrained by its Web Strand up to 25 feet straight toward itself.", "fr": "Action Bonus. L’ettercap tire vers lui en ligne droite une créature Entravée par sa Filandre et située dans un rayon de 9 m, en la déplaçant d’un maximum de 7,50 m."}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 4, "damage": "1d6+2", "damageType": "piercing", "extraDamage": "1d4", "extraDamageType": "poison", "conditionOnHit": "poisoned", "conditionOnHitMaxSize": "gargantuan"},
+      {"id": "claw", "name": {"en": "Claw", "fr": "Griffe"}, "kind": "melee", "bonus": 4, "damage": "2d4+2", "damageType": "slashing"}
+    ],
+    "saveAttacks": [
+      {"id": "web-strand", "name": {"en": "Web Strand", "fr": "Filandre"}, "ability": "dexterity", "dc": 12, "rangeFeet": 30, "maxSize": "large", "condition": "restrained", "recharge": 5}
+    ]
+  },
+  {
+    "id": "gargoyle", "name": {"en": "Gargoyle", "fr": "Gargouille"},
+    "type": {"en": "Medium Elemental, Chaotic Evil", "fr": "Élémentaire de taille M, Chaotique Mauvais"},
+    "size": "medium", "armorClass": 15, "hitPoints": 67, "hitDice": "9d8+27", "speed": 30, "flySpeed": 60, "initiative": 2,
+    "abilities": {"strength": 15, "dexterity": 11, "constitution": 16, "intelligence": 6, "wisdom": 11, "charisma": 7},
+    "skills": {"stealth": 4},
+    "challengeRating": "2", "experience": 450, "darkvision": 60,
+    "immunities": ["poison"], "conditionImmunities": ["petrified", "poisoned"], "exhaustionImmunity": true,
+    "traits": [
+      {"kind": "text", "name": {"en": "Flyby", "fr": "Repli aérien"}, "description": {"en": "The gargoyle doesn’t provoke an Opportunity Attack when it flies out of an enemy’s reach.", "fr": "La gargouille ne provoque pas d’attaque d’Opportunité lorsqu’elle quitte la zone d’allonge d’un ennemi en volant."}},
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The gargoyle makes two Claw attacks.", "fr": "La gargouille effectue deux attaques de Griffe."}}
+    ],
+    "attacks": [
+      {"id": "claw", "name": {"en": "Claw", "fr": "Griffe"}, "kind": "melee", "bonus": 4, "damage": "2d4+2", "damageType": "slashing"}
+    ]
+  },
+  {
+    "id": "gelatinous-cube", "name": {"en": "Gelatinous Cube", "fr": "Cube gélatineux"},
+    "type": {"en": "Large Ooze, Unaligned", "fr": "Vase de taille G, non alignée"},
+    "size": "large", "armorClass": 6, "hitPoints": 63, "hitDice": "6d10+30", "speed": 15, "initiative": -4,
+    "abilities": {"strength": 14, "dexterity": 3, "constitution": 20, "intelligence": 1, "wisdom": 6, "charisma": 1},
+    "challengeRating": "2", "experience": 450,
+    "immunities": ["acid"], "conditionImmunities": ["blinded", "charmed", "deafened", "frightened", "prone"], "exhaustionImmunity": true,
+    "traits": [
+      {"kind": "text", "name": {"en": "Ooze Cube", "fr": "Cube de vase"}, "description": {"en": "The cube fills its entire space and is transparent. Other creatures can enter that space, but a creature that does so is subjected to the cube’s Engulf and has Disadvantage on the saving throw. Creatures inside the cube have Total Cover, and the cube can hold one Large creature or up to four Medium or Small creatures inside itself at a time. As an action, a creature within 5 feet of the cube can pull a creature or an object out of the cube by succeeding on a DC 12 Strength (Athletics) check, and the puller takes 10 (3d6) Acid damage.", "fr": "Le cube emplit la totalité de son espace et il est transparent. D’autres créatures peuvent entrer dans cet espace, mais ce faisant, elles se soumettent à l’Enveloppement du cube en subissant le Désavantage au jet de sauvegarde. Les créatures dans le cube bénéficient d’un Abri total, sachant que le cube peut contenir une créature de taille G ou jusqu’à quatre créatures de taille M ou P. Au prix d’une action, une créature dans un rayon de 1,50 m du cube peut en extraire une autre ou un objet à condition de réussir un test de Force (Athlétisme) DD 12, l’opération lui infligeant 10 (3d6) dégâts d’acide."}},
+      {"kind": "text", "name": {"en": "Transparent", "fr": "Transparent"}, "description": {"en": "Even when the cube is in plain sight, a creature must succeed on a DC 15 Wisdom (Perception) check to notice the cube if the creature hasn’t witnessed the cube move or otherwise act.", "fr": "Même lorsque rien ne cache le cube, une créature doit réussir un test de Sagesse (Perception) DD 15 pour remarquer sa présence si elle ne l’a pas déjà vu se déplacer ni agir."}},
+      {"kind": "text", "name": {"en": "Engulf", "fr": "Enveloppement"}, "description": {"en": "The cube moves up to its Speed without provoking Opportunity Attacks. The cube can move through the spaces of Large or smaller creatures if it has room inside itself to contain them (see the Ooze Cube trait). Dexterity Saving Throw: DC 12, each creature whose space the cube enters for the first time during this move. Failure: 10 (3d6) Acid damage, and the target is engulfed. An engulfed target is suffocating, can’t cast spells with a Verbal component, has the Restrained condition, and takes 10 (3d6) Acid damage at the start of each of the cube’s turns. When the cube moves, the engulfed target moves with it. An engulfed target can try to escape by taking an action to make a DC 12 Strength (Athletics) check. On a successful check, the target escapes and enters the nearest unoccupied space. Success: Half damage, and the target moves to an unoccupied space within 5 feet of the cube. If there is no unoccupied space, the target fails the save instead.", "fr": "Le cube se déplace dans les limites de sa Vitesse sans provoquer d’attaques d’Opportunité. Il peut se déplacer à travers les espaces de créatures de taille G ou inférieure s’il a encore de la place pour les accueillir dans sa masse (voir le trait Cube de vase). JS Dextérité : DD 12, chaque créature dans l’espace de laquelle le cube pénètre pour la première fois de ce déplacement. Échec : 10 (3d6) dégâts d’acide, et la cible est enveloppée. Une cible enveloppée s’asphyxie, ne peut pas lancer de sorts à composante verbale, subit l’état Entravé, ainsi que 10 (3d6) dégâts d’acide au début de chacun des tours du cube. Quand le cube se déplace, la cible enveloppée l’accompagne. Une créature enveloppée peut tenter de s’extraire du cube au prix d’une action et d’un test de Force (Athlétisme) DD 12. En cas de réussite, la cible s’évade dans l’espace inoccupé le plus proche. Réussite : demi-dégâts, et la cible se déplace en un espace inoccupé dans un rayon de 1,50 m du cube. S’il n’y a pas d’espace inoccupé dans ce rayon, la cible rate en fait son JS."}}
+    ],
+    "attacks": [
+      {"id": "pseudopod", "name": {"en": "Pseudopod", "fr": "Pseudopode"}, "kind": "melee", "bonus": 4, "damage": "3d6+2", "damageType": "acid"}
+    ]
+  },
+  {
+    "id": "gibbering-mouther", "name": {"en": "Gibbering Mouther", "fr": "Babélien"},
+    "type": {"en": "Medium Aberration, Chaotic Neutral", "fr": "Aberration de taille M, Chaotique Neutre"},
+    "size": "medium", "armorClass": 9, "hitPoints": 52, "hitDice": "7d8+21", "speed": 20, "initiative": -1,
+    "abilities": {"strength": 10, "dexterity": 8, "constitution": 16, "intelligence": 3, "wisdom": 10, "charisma": 6},
+    "challengeRating": "2", "experience": 450, "darkvision": 60,
+    "conditionImmunities": ["prone"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Aberrant Ground", "fr": "Charabia"}, "description": {"en": "The ground in a 10-foot Emanation originating from the mouther is Difficult Terrain.", "fr": "Le babélien bredouille de façon incohérente tant qu’il ne subit pas l’état Neutralisé. JS Sagesse : DD 10, toute créature qui commence son tour dans un rayon de 6 m du babélien alors qu’il bredouille. Échec : la cible lance 1d8 pour déterminer ce qu’elle fait pour le tour en cours : 1–4. La cible ne fait rien. 5–6. La cible n’entreprend ni action ni action Bonus, et consacre tout son déplacement dans une direction aléatoire. 7–8. La cible effectue une attaque de corps à corps contre une créature déterminée aléatoirement à portée d’allonge (elle ne fait rien si une telle attaque n’est pas possible)."}},
+      {"kind": "text", "name": {"en": "Gibbering", "fr": "Sol aberrant"}, "description": {"en": "The mouther babbles incoherently while it doesn’t have the Incapacitated condition. Wisdom Saving Throw: DC 10, any creature that starts its turn within 20 feet of the mouther while it is babbling. Failure: The target rolls 1d8 to determine what it does during the current turn: 1–4. The target does nothing. 5–6. The target takes no action or Bonus Action and uses all its movement to move in a random direction. 7–8. The target makes a melee attack against a randomly determined creature within its reach or does nothing if it can’t make such an attack.", "fr": "Le sol dans une Émanation de 3 m centrée sur le babélien est un Terrain difficile."}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 2, "damage": "2d6", "damageType": "piercing", "conditionOnHit": "prone", "conditionOnHitMaxSize": "medium"}
+    ],
+    "saveAttacks": [
+      {"id": "blinding-spittle", "name": {"en": "Blinding Spittle", "fr": "Crachat aveuglant"}, "ability": "dexterity", "dc": 10, "area": "group", "rangeFeet": 30, "damage": "2d6", "damageType": "radiant", "condition": "blinded", "repeatSave": true, "recharge": 5}
+    ]
+  },
+  {
+    "id": "green-dragon-wyrmling", "name": {"en": "Green Dragon Wyrmling", "fr": "Dragonnet vert"},
+    "type": {"en": "Medium Dragon (Chromatic), Lawful Evil", "fr": "Dragon (Chromatique) de taille M, Loyal Mauvais"},
+    "size": "medium", "armorClass": 17, "hitPoints": 38, "hitDice": "7d8+7", "speed": 30, "flySpeed": 60, "initiative": 3,
+    "abilities": {"strength": 15, "dexterity": 12, "constitution": 13, "intelligence": 14, "wisdom": 11, "charisma": 13},
+    "skills": {"perception": 4, "stealth": 3},
+    "savingThrows": {"dexterity": 3, "wisdom": 2},
+    "challengeRating": "2", "experience": 450, "darkvision": 60,
+    "immunities": ["poison"], "conditionImmunities": ["poisoned"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Amphibious", "fr": "Amphibie"}, "description": {"en": "The dragon can breathe air and water.", "fr": "Le dragon peut respirer sous l’eau comme à l’air libre."}},
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The dragon makes two Rend attacks.", "fr": "Le dragon effectue deux attaques de Saignée."}}
+    ],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 4, "damage": "1d10+2", "damageType": "slashing", "extraDamage": "1d6", "extraDamageType": "poison"}
+    ],
+    "saveAttacks": [
+      {"id": "poison-breath", "name": {"en": "Poison Breath", "fr": "Souffle empoisonné"}, "ability": "constitution", "dc": 11, "area": "melee", "damage": "6d6", "damageType": "poison", "halfOnSuccess": true, "recharge": 5}
+    ]
+  },
+  {
+    "id": "grick", "name": {"en": "Grick", "fr": "Grick"},
+    "type": {"en": "Medium Aberration, Unaligned", "fr": "Aberration de taille M, non alignée"},
+    "size": "medium", "armorClass": 14, "hitPoints": 54, "hitDice": "12d8", "speed": 30, "initiative": 2,
+    "abilities": {"strength": 14, "dexterity": 14, "constitution": 11, "intelligence": 3, "wisdom": 14, "charisma": 5},
+    "skills": {"stealth": 4},
+    "challengeRating": "2", "experience": 450, "darkvision": 60,
+    "traits": [
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The grick makes one Beak attack and one Tentacles attack.", "fr": "Le grick effectue une attaque de Bec et une de Tentacules."}}
+    ],
+    "attacks": [
+      {"id": "beak", "name": {"en": "Beak", "fr": "Bec"}, "kind": "melee", "bonus": 4, "damage": "2d6+2", "damageType": "piercing"},
+      {"id": "tentacles", "name": {"en": "Tentacles", "fr": "Tentacules"}, "kind": "melee", "bonus": 4, "damage": "1d10+2", "damageType": "slashing", "grapple": {"escapeDc": 12, "maxSize": "medium"}}
+    ]
+  },
+  {
+    "id": "griffon", "name": {"en": "Griffon", "fr": "Griffon"},
+    "type": {"en": "Large Monstrosity, Unaligned", "fr": "Monstruosité de taille G, non alignée"},
+    "size": "large", "armorClass": 12, "hitPoints": 59, "hitDice": "7d10+21", "speed": 30, "flySpeed": 80, "initiative": 2,
+    "abilities": {"strength": 18, "dexterity": 15, "constitution": 16, "intelligence": 2, "wisdom": 13, "charisma": 8},
+    "skills": {"perception": 5},
+    "challengeRating": "2", "experience": 450, "darkvision": 60,
+    "traits": [
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The griffon makes two Rend attacks.", "fr": "Le griffon effectue deux attaques de Saignée."}}
+    ],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 6, "damage": "1d8+4", "damageType": "piercing", "grapple": {"escapeDc": 14, "maxSize": "medium"}}
+    ]
+  },
+  {
+    "id": "merrow", "name": {"en": "Merrow", "fr": "Merrow"},
+    "type": {"en": "Large Monstrosity, Chaotic Evil", "fr": "Monstruosité de taille G, Chaotique Mauvaise"},
+    "size": "large", "armorClass": 13, "hitPoints": 45, "hitDice": "6d10+12", "speed": 10, "initiative": 2,
+    "abilities": {"strength": 18, "dexterity": 15, "constitution": 15, "intelligence": 8, "wisdom": 10, "charisma": 9},
+    "challengeRating": "2", "experience": 450, "darkvision": 60,
+    "traits": [
+      {"kind": "text", "name": {"en": "Amphibious", "fr": "Amphibie"}, "description": {"en": "The merrow can breathe air and water.", "fr": "Le merrow peut respirer sous l’eau comme à l’air libre."}},
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The merrow makes two attacks, using Bite, Claw, or Harpoon in any combination.", "fr": "Le merrow effectue deux attaques, réparties à sa guise entre Griffe, Morsure et Harpon."}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 6, "damage": "1d4+4", "damageType": "piercing", "conditionOnHit": "poisoned", "conditionOnHitMaxSize": "gargantuan"},
+      {"id": "claw", "name": {"en": "Claw", "fr": "Griffe"}, "kind": "melee", "bonus": 6, "damage": "2d4+4", "damageType": "slashing"},
+      {"id": "harpoon", "name": {"en": "Harpoon", "fr": "Harpon"}, "kind": "meleeOrRanged", "bonus": 6, "rangeNormal": 20, "rangeLong": 60, "damage": "2d6+4", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "mimic", "name": {"en": "Mimic", "fr": "Mimique"},
+    "type": {"en": "Medium Monstrosity, Neutral", "fr": "Monstruosité de taille M, Neutre"},
+    "size": "medium", "armorClass": 12, "hitPoints": 58, "hitDice": "9d8+18", "speed": 20, "initiative": 3,
+    "abilities": {"strength": 17, "dexterity": 12, "constitution": 15, "intelligence": 5, "wisdom": 13, "charisma": 8},
+    "skills": {"stealth": 5},
+    "challengeRating": "2", "experience": 450, "darkvision": 60,
+    "immunities": ["acid"], "conditionImmunities": ["prone"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Adhesive (Object Form Only)", "fr": "Engluage (forme d’objet uniquement)"}, "description": {"en": "The mimic adheres to anything that touches it. A Huge or smaller creature adhered to the mimic has the Grappled condition (escape DC 13). Ability checks made to escape this grapple have Disadvantage.", "fr": "La mimique adhère à tout ce qui la touche. Une créature de taille TG ou inférieure à laquelle la mimique adhère subit l’état Agrippé (évasion DD 13). Les tests de caractéristique visant à s’extraire de cette prise subissent le Désavantage."}},
+      {"kind": "text", "name": {"en": "Shape-Shift", "fr": "Changement d’aspect"}, "description": {"en": "Bonus Action. The mimic shape-shifts to resemble a Medium or Small object while retaining its game statistics, or it returns to its true blob form. Any equipment it is wearing or carrying isn’t transformed.", "fr": "Action Bonus. La mimique se transforme en objet de taille M ou P, tout en conservant son profil de jeu, ou bien retrouve son aspect véritable de masse informe. Rien de ce qu’elle porte n’est transformé."}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 5, "damage": "1d8+3", "damageType": "piercing"},
+      {"id": "pseudopod", "name": {"en": "Pseudopod", "fr": "Morsure"}, "kind": "melee", "bonus": 5, "damage": "1d8+3", "damageType": "bludgeoning", "extraDamage": "1d8", "extraDamageType": "acid", "grapple": {"escapeDc": 13, "maxSize": "large"}}
+    ]
+  },
+  {
+    "id": "ochre-jelly", "name": {"en": "Ochre Jelly", "fr": "Gelée ocre"},
+    "type": {"en": "Large Ooze, Unaligned", "fr": "Vase de taille G, non alignée"},
+    "size": "large", "armorClass": 8, "hitPoints": 52, "hitDice": "7d10+14", "speed": 20, "initiative": -2,
+    "abilities": {"strength": 15, "dexterity": 6, "constitution": 14, "intelligence": 2, "wisdom": 6, "charisma": 1},
+    "challengeRating": "2", "experience": 450,
+    "resistances": ["acid"], "immunities": ["lightning", "slashing"], "conditionImmunities": ["charmed", "deafened", "frightened", "grappled", "prone", "restrained"], "exhaustionImmunity": true,
+    "traits": [
+      {"kind": "text", "name": {"en": "Amorphous", "fr": "Informe"}, "description": {"en": "The jelly can move through a space as narrow as 1 inch without expending extra movement to do so.", "fr": "La gelée peut se déplacer dans un espace étroit d’une largeur minimale de 2,5 cm sans dépense supplémentaire en déplacement."}},
+      {"kind": "text", "name": {"en": "Spider Climb", "fr": "Pattes d’araignée"}, "description": {"en": "The jelly can climb difficult surfaces, including along ceilings, without needing to make an ability check.", "fr": "La gelée peut parcourir les parois les plus difficiles à escalader, y compris les plafonds, sans passer par un test de caractéristique."}},
+      {"kind": "text", "name": {"en": "Split", "fr": "Division"}, "description": {"en": "Reaction. Trigger: While the jelly is Large or Medium and has 10+ Hit Points, it becomes Bloodied or is subjected to Lightning or Slashing damage. Response: The jelly splits into two new Ochre Jellies. Each new jelly is one size smaller than the original jelly and acts on its Initiative. The original jelly’s Hit Points are divided evenly between the new jellies (round down).", "fr": "Réaction. Déclencheur : alors que la gelée est de taille G ou M et dispose d’au moins 10 points de vie, elle se retrouve En péril ou subit des dégâts de foudre ou tranchants. Conséquences : la gelée se divise en deux nouvelles gelées ocres. Chaque nouvelle gelée présente une catégorie de taille de moins que la gelée dont elle est issue et agit au même rang d’Initiative. Les points de vie de la gelée d’origine sont divisés équitablement entre les deux nouvelles (arrondis à l’inférieur)."}}
+    ],
+    "attacks": [
+      {"id": "pseudopod", "name": {"en": "Pseudopod", "fr": "Pseudopode"}, "kind": "melee", "bonus": 4, "damage": "3d6+2", "damageType": "acid"}
+    ]
+  },
+  {
+    "id": "pegasus", "name": {"en": "Pegasus", "fr": "Pégase"},
+    "type": {"en": "Large Celestial, Chaotic Good", "fr": "Céleste de taille G, Chaotique Bon"},
+    "size": "large", "armorClass": 12, "hitPoints": 59, "hitDice": "7d10+21", "speed": 60, "flySpeed": 90, "initiative": 2,
+    "abilities": {"strength": 18, "dexterity": 15, "constitution": 16, "intelligence": 10, "wisdom": 15, "charisma": 13},
+    "skills": {"perception": 6},
+    "savingThrows": {"dexterity": 4, "constitution": 5, "wisdom": 4, "charisma": 3},
+    "challengeRating": "2", "experience": 450,
+    "attacks": [
+      {"id": "hooves", "name": {"en": "Hooves", "fr": "Sabots"}, "kind": "melee", "bonus": 6, "damage": "1d6+4", "damageType": "bludgeoning", "extraDamage": "2d4", "extraDamageType": "radiant"}
+    ]
+  },
+  {
+    "id": "priest", "name": {"en": "Priest", "fr": "Prêtre"},
+    "type": {"en": "Medium or Small Humanoid (Cleric), Neutral", "fr": "Humanoïde (Clerc) de taille P ou M, Neutre"},
+    "size": "medium", "armorClass": 13, "hitPoints": 38, "hitDice": "7d8+7", "speed": 30, "initiative": 0,
+    "abilities": {"strength": 16, "dexterity": 10, "constitution": 12, "intelligence": 13, "wisdom": 16, "charisma": 13},
+    "skills": {"medicine": 7, "perception": 5, "religion": 5},
+    "challengeRating": "2", "experience": 450,
+    "traits": [
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The priest makes two attacks, using Mace or Radiant Flame in any combination.", "fr": "Le prêtre effectue deux attaques, réparties à sa guise entre Masse d’armes et Flamme radiante."}},
+      {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The priest casts one of the following spells, using Wisdom as the spellcasting ability (spell save DC 13): At Will: Light, Thaumaturgy 1/Day: Spirit Guardians", "fr": "Le prêtre lance l’un des sorts suivants, la Sagesse étant sa caractéristique d’incantation (DD de sauvegarde 13) : À volonté : lumière, thaumaturgie 1/jour : esprits gardiens"}},
+      {"kind": "text", "name": {"en": "Divine Aid (3/Day)", "fr": "Soutien divin (3/jour)"}, "description": {"en": "Bonus Action. The priest casts Bless, Dispel Magic, Healing Word, or Lesser Restoration, using the same spellcasting ability as Spellcasting.", "fr": "Action Bonus. Le prêtre lance bénédiction, dissipation de la magie, mot de guérison ou restauration partielle, avec la même caractéristique d’incantation que pour Incantation."}}
+    ],
+    "attacks": [
+      {"id": "mace", "name": {"en": "Mace", "fr": "Masse d’armes"}, "kind": "melee", "bonus": 5, "damage": "1d6+3", "damageType": "bludgeoning", "extraDamage": "2d4", "extraDamageType": "radiant"},
+      {"id": "radiant-flame", "name": {"en": "Radiant Flame", "fr": "Flamme radiante"}, "kind": "ranged", "bonus": 5, "rangeNormal": 60, "rangeLong": 60, "damage": "2d10", "damageType": "radiant"}
+    ]
+  },
+  {
+    "id": "sea-hag", "name": {"en": "Sea Hag", "fr": "Guenaude marine"},
+    "type": {"en": "Medium Fey, Chaotic Evil", "fr": "Fée de taille M, Chaotique Mauvaise"},
+    "size": "medium", "armorClass": 14, "hitPoints": 52, "hitDice": "7d8+21", "speed": 30, "initiative": 1,
+    "abilities": {"strength": 16, "dexterity": 13, "constitution": 16, "intelligence": 12, "wisdom": 12, "charisma": 13},
+    "challengeRating": "2", "experience": 450, "darkvision": 60,
+    "traits": [
+      {"kind": "text", "name": {"en": "Amphibious", "fr": "Amphibie"}, "description": {"en": "The hag can breathe air and water.", "fr": "La guenaude peut respirer sous l’eau comme à l’air libre."}},
+      {"kind": "text", "name": {"en": "Coven Magic", "fr": "Laideur effroyable"}, "description": {"en": "While within 30 feet of at least two hag allies, the hag can cast one of the following spells, requiring no Material components, using the spell’s normal casting time, and using Intelligence as the spellcasting ability (spell save DC 11): Augury, Find Familiar, Identify, Locate Object, Scrying, or Unseen Servant. The hag must finish a Long Rest before using this trait to cast that spell again.", "fr": "JS Sagesse : DD 11, tout Humanoïde ou Bête qui commence son tour dans un rayon de 9 m de la guenaude et qui voit sa forme véritable. Échec : la cible subit l’état Effrayé jusqu’au début de son tour suivant. Réussite : la cible est immunisée contre la Laideur effroyable de cette guenaude pendant 24 heures."}},
+      {"kind": "text", "name": {"en": "Vile Appearance", "fr": "Magie d’assemblée"}, "description": {"en": "Wisdom Saving Throw: DC 11, any Beast or Humanoid that starts its turn within 30 feet of the hag and can see the hag’s true form. Failure: The target has the Frightened condition until the start of its next turn. Success: The target is immune to this hag’s Vile Appearance for 24 hours.", "fr": "Tant qu’elle se trouve dans un rayon de 9 m d’au moins deux alliées guenaudes, la guenaude peut lancer l’un des sorts suivants sans composantes matérielles, avec le temps d’incantation normal, l’Intelligence étant sa caractéristique d’incantation (DD de sauvegarde 11) : appel de familier, augure, identification, localisation d’objet, scrutation, serviteur invisible. La guenaude doit terminer un Repos long avant de pouvoir relancer ce sort par ce trait."}},
+      {"kind": "text", "name": {"en": "Death Glare (Recharge 5–6)", "fr": "Regard mortel (recharge 5–6)"}, "description": {"en": "Wisdom Saving Throw: DC 11, one Frightened creature the hag can see within 30 feet. Failure: If the target has 20 Hit Points or fewer, it drops to 0 Hit Points. Otherwise, the target takes 13 (3d8) Psychic damage.", "fr": "JS Sagesse : DD 11, une créature Effrayée que la guenaude voit dans un rayon de 9 m. Échec : si la cible a 20 points de vie ou moins, elle tombe à 0 point de vie. Sinon, la cible subit 13 (3d8) dégâts psychiques."}},
+      {"kind": "text", "name": {"en": "Illusory Appearance", "fr": "Apparence illusoire"}, "description": {"en": "The hag casts Disguise Self, using Constitution as the spellcasting ability (spell save DC 13). The spell’s duration is 24 hours.", "fr": "La guenaude lance déguisement, la Constitution étant sa caractéristique d’incantation (DD de sauvegarde 13). La durée du sort est de 24 heures. Guenaude nocturne (tormante)"}}
+    ],
+    "attacks": [
+      {"id": "claw", "name": {"en": "Claw", "fr": "Griffe"}, "kind": "melee", "bonus": 5, "damage": "2d6+3", "damageType": "slashing"}
+    ]
+  },
+  {
+    "id": "silver-dragon-wyrmling", "name": {"en": "Silver Dragon Wyrmling", "fr": "Dragonnet d’argent"},
+    "type": {"en": "Medium Dragon (Metallic), Lawful Good", "fr": "Dragon (Métallique) de taille M, Loyal Bon"},
+    "size": "medium", "armorClass": 17, "hitPoints": 45, "hitDice": "6d8+18", "speed": 30, "flySpeed": 60, "initiative": 2,
+    "abilities": {"strength": 19, "dexterity": 10, "constitution": 17, "intelligence": 12, "wisdom": 11, "charisma": 15},
+    "skills": {"perception": 4, "stealth": 2},
+    "savingThrows": {"dexterity": 2, "wisdom": 2},
+    "challengeRating": "2", "experience": 450, "darkvision": 60,
+    "immunities": ["cold"],
+    "traits": [
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The dragon makes two Rend attacks.", "fr": "Le dragon effectue deux attaques de Saignée."}}
+    ],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 6, "damage": "1d10+4", "damageType": "piercing"}
+    ],
+    "saveAttacks": [
+      {"id": "cold-breath", "name": {"en": "Cold Breath", "fr": "Souffle glacial"}, "ability": "constitution", "dc": 13, "area": "melee", "damage": "4d8", "damageType": "cold", "halfOnSuccess": true, "recharge": 5},
+      {"id": "paralyzing-breath", "name": {"en": "Paralyzing Breath", "fr": "Souffle paralysant"}, "ability": "constitution", "dc": 13, "area": "melee", "condition": "incapacitated", "repeatSave": true}
+    ]
+  },
+  {
+    "id": "minotaur-skeleton", "name": {"en": "Minotaur Skeleton", "fr": "Minotaure squelette"},
+    "type": {"en": "Large Undead, Lawful Evil", "fr": "Mort-vivant de taille G, Loyal Mauvais"},
+    "size": "large", "armorClass": 12, "hitPoints": 45, "hitDice": "6d10+12", "speed": 40, "initiative": 0,
+    "abilities": {"strength": 18, "dexterity": 11, "constitution": 15, "intelligence": 6, "wisdom": 8, "charisma": 5},
+    "challengeRating": "2", "experience": 450, "darkvision": 60,
+    "vulnerabilities": ["bludgeoning"], "immunities": ["poison"], "conditionImmunities": ["poisoned"], "exhaustionImmunity": true,
+    "attacks": [
+      {"id": "gore", "name": {"en": "Gore", "fr": "Coup de corne"}, "kind": "melee", "bonus": 6, "damage": "2d6+4", "damageType": "piercing"},
+      {"id": "slam", "name": {"en": "Slam", "fr": "Coup"}, "kind": "melee", "bonus": 6, "damage": "2d10+4", "damageType": "bludgeoning"}
+    ]
+  },
+  {
+    "id": "wererat", "name": {"en": "Wererat", "fr": "Rat-garou"},
+    "type": {"en": "Medium or Small Monstrosity (Lycanthrope), Lawful Evil", "fr": "Monstruosité (Lycanthrope) de taille M ou P, Loyale Mauvaise"},
+    "size": "medium", "armorClass": 13, "hitPoints": 60, "hitDice": "11d8+11", "speed": 30, "initiative": 3,
+    "abilities": {"strength": 10, "dexterity": 16, "constitution": 12, "intelligence": 11, "wisdom": 10, "charisma": 8},
+    "skills": {"perception": 4, "stealth": 5},
+    "challengeRating": "2", "experience": 450, "darkvision": 60,
+    "traits": [
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The wererat makes two attacks, using Scratch or Hand Crossbow in any combination. It can replace one attack with a Bite attack.", "fr": "Le rat-garou effectue deux attaques, réparties à sa guise entre Éraflure et Arbalète de poing. Il peut en remplacer une par une attaque de Morsure."}},
+      {"kind": "text", "name": {"en": "Shape-Shift", "fr": "Changement d’aspect"}, "description": {"en": "Bonus Action. The wererat shape-shifts into a Medium rat-humanoid hybrid or a Small rat, or it returns to its true humanoid form. Its game statistics, other than its size, are the same in each form. Any equipment it is wearing or carrying isn’t transformed.", "fr": "Action Bonus. Le rat-garou se transforme en hybride rat-humanoïde de taille M ou en rat de taille P, ou bien retrouve sa forme véritable d’humanoïde. En dehors de sa catégorie de taille, son profil reste le même, quelle que soit la forme. Rien de ce qu’il porte n’est transformé."}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 5, "damage": "2d4+3", "damageType": "piercing"},
+      {"id": "scratch", "name": {"en": "Scratch", "fr": "Éraflure"}, "kind": "melee", "bonus": 5, "damage": "1d6+3", "damageType": "slashing"},
+      {"id": "hand-crossbow", "name": {"en": "Hand Crossbow", "fr": "Arbalète de poing"}, "kind": "ranged", "bonus": 5, "rangeNormal": 30, "rangeLong": 120, "damage": "1d6+3", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "white-dragon-wyrmling", "name": {"en": "White Dragon Wyrmling", "fr": "Dragonnet blanc"},
+    "type": {"en": "Medium Dragon (Chromatic), Chaotic Evil", "fr": "Dragon (Chromatique) de taille M, Chaotique Mauvais"},
+    "size": "medium", "armorClass": 16, "hitPoints": 32, "hitDice": "5d8+10", "speed": 30, "flySpeed": 60, "initiative": 2,
+    "abilities": {"strength": 14, "dexterity": 10, "constitution": 14, "intelligence": 5, "wisdom": 10, "charisma": 11},
+    "skills": {"perception": 4, "stealth": 2},
+    "savingThrows": {"dexterity": 2, "wisdom": 2},
+    "challengeRating": "2", "experience": 450, "darkvision": 60,
+    "immunities": ["cold"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Ice Walk", "fr": "Marche sur la glace"}, "description": {"en": "The dragon can move across and climb icy surfaces without needing to make an ability check. Additionally, Difficult Terrain composed of ice or snow doesn’t cost it extra movement.", "fr": "Le dragon peut parcourir et gravir toute surface gelée sans passer par le moindre test de caractéristique. En outre, tout Terrain difficile composé de glace ou de neige ne lui demande aucune dépense de déplacement supplémentaire."}},
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The dragon makes two Rend attacks.", "fr": "Le dragon effectue deux attaques de Saignée."}}
+    ],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 4, "damage": "1d8+2", "damageType": "slashing", "extraDamage": "1d4", "extraDamageType": "cold"}
+    ],
+    "saveAttacks": [
+      {"id": "cold-breath", "name": {"en": "Cold Breath", "fr": "Souffle glacial"}, "ability": "constitution", "dc": 12, "area": "melee", "damage": "5d8", "damageType": "cold", "halfOnSuccess": true, "recharge": 5}
+    ]
+  },
+  {
+    "id": "allosaurus", "name": {"en": "Allosaurus", "fr": "Allosaure"},
+    "type": {"en": "Large Beast (Dinosaur), Unaligned", "fr": "Bête (Dinosaure) de taille G, non alignée"},
+    "size": "large", "armorClass": 13, "hitPoints": 51, "hitDice": "6d10+18", "speed": 60, "initiative": 1,
+    "abilities": {"strength": 19, "dexterity": 13, "constitution": 17, "intelligence": 2, "wisdom": 12, "charisma": 5},
+    "skills": {"perception": 5},
+    "challengeRating": "2", "experience": 450,
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 6, "damage": "2d10+4", "damageType": "piercing"},
+      {"id": "claws", "name": {"en": "Claws", "fr": "Griffes"}, "kind": "melee", "bonus": 6, "damage": "1d8+4", "damageType": "slashing", "conditionOnHit": "prone", "conditionOnHitMaxSize": "gargantuan"}
+    ]
+  },
+  {
+    "id": "giant-boar", "name": {"en": "Giant Boar", "fr": "Sanglier géant"},
+    "type": {"en": "Large Beast, Unaligned", "fr": "Bête de taille G, non alignée"},
+    "size": "large", "armorClass": 13, "hitPoints": 42, "hitDice": "5d10+15", "speed": 40, "initiative": 0,
+    "abilities": {"strength": 17, "dexterity": 10, "constitution": 16, "intelligence": 2, "wisdom": 7, "charisma": 5},
+    "savingThrows": {"strength": 5},
+    "challengeRating": "2", "experience": 450,
+    "traits": [
+      {"kind": "text", "name": {"en": "Bloodied Fury", "fr": "Fureur du péril"}, "description": {"en": "The boar has Advantage on melee attack rolls while it is Bloodied.", "fr": "Le sanglier a l’Avantage aux jets d’attaque de corps à corps lorsqu’il est En péril."}}
+    ],
+    "attacks": [
+      {"id": "gore", "name": {"en": "Gore", "fr": "Coup de défense"}, "kind": "melee", "bonus": 5, "damage": "2d6+3", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "giant-constrictor-snake", "name": {"en": "Giant Constrictor Snake", "fr": "Serpent constricteur géant"},
+    "type": {"en": "Huge Beast, Unaligned", "fr": "Bête de taille TG, non alignée"},
+    "size": "huge", "armorClass": 12, "hitPoints": 60, "hitDice": "8d12+8", "speed": 30, "initiative": 2,
+    "abilities": {"strength": 19, "dexterity": 14, "constitution": 12, "intelligence": 1, "wisdom": 10, "charisma": 3},
+    "skills": {"perception": 2},
+    "challengeRating": "2", "experience": 450,
+    "traits": [
+      {"kind": "text", "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The snake makes one Bite attack and uses Constrict.", "fr": "Le serpent effectue une attaque de Morsure et recourt à Constriction."}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 6, "reach": 10, "damage": "2d6+4", "damageType": "piercing"}
+    ],
+    "saveAttacks": [
+      {"id": "constrict", "name": {"en": "Constrict", "fr": "Constriction"}, "ability": "strength", "dc": 14, "rangeFeet": 10, "maxSize": "large", "damage": "2d8+4", "damageType": "bludgeoning", "grapple": {"escapeDc": 14, "maxSize": "large"}}
+    ]
+  },
+  {
+    "id": "giant-elk", "name": {"en": "Giant Elk", "fr": "Cervidé géant"},
+    "type": {"en": "Huge Celestial, Neutral Good", "fr": "Céleste de taille TG, Neutre Bon"},
+    "size": "huge", "armorClass": 14, "hitPoints": 42, "hitDice": "5d12+10", "speed": 60, "initiative": 6,
+    "abilities": {"strength": 19, "dexterity": 18, "constitution": 14, "intelligence": 7, "wisdom": 14, "charisma": 10},
+    "skills": {"perception": 4},
+    "savingThrows": {"strength": 6, "dexterity": 6},
+    "challengeRating": "2", "experience": 450, "darkvision": 90,
+    "resistances": ["necrotic", "radiant"],
+    "attacks": [
+      {"id": "ram", "name": {"en": "Ram", "fr": "Ramure"}, "kind": "melee", "bonus": 6, "reach": 10, "damage": "2d6+4", "damageType": "bludgeoning", "extraDamage": "2d4", "extraDamageType": "radiant"}
+    ]
+  },
+  {
+    "id": "hunter-shark", "name": {"en": "Hunter Shark", "fr": "Requin-chasseur"},
+    "type": {"en": "Large Beast, Unaligned", "fr": "Bête de taille G, non alignée"},
+    "size": "large", "armorClass": 12, "hitPoints": 45, "hitDice": "6d10+12", "speed": 5, "initiative": 2,
+    "abilities": {"strength": 18, "dexterity": 14, "constitution": 15, "intelligence": 1, "wisdom": 10, "charisma": 4},
+    "skills": {"perception": 2},
+    "challengeRating": "2", "experience": 450,
+    "traits": [
+      {"kind": "text", "name": {"en": "Water Breathing", "fr": "Respiration aquatique"}, "description": {"en": "The shark can breathe only underwater.", "fr": "Le requin ne peut respirer que sous l’eau."}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 6, "damage": "3d6+4", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "plesiosaurus", "name": {"en": "Plesiosaurus", "fr": "Plésiosaure"},
+    "type": {"en": "Large Beast (Dinosaur), Unaligned", "fr": "Bête (Dinosaure) de taille G, non alignée"},
+    "size": "large", "armorClass": 13, "hitPoints": 68, "hitDice": "8d10+24", "speed": 20, "initiative": 2,
+    "abilities": {"strength": 18, "dexterity": 15, "constitution": 16, "intelligence": 2, "wisdom": 12, "charisma": 5},
+    "skills": {"perception": 3, "stealth": 4},
+    "challengeRating": "2", "experience": 450,
+    "traits": [
+      {"kind": "text", "name": {"en": "Hold Breath", "fr": "Apnée"}, "description": {"en": "The plesiosaurus can hold its breath for 1 hour.", "fr": "Le plésiosaure peut retenir son souffle pendant 1 heure."}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 6, "reach": 10, "damage": "2d6+4", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "polar-bear", "name": {"en": "Polar Bear", "fr": "Ours polaire"},
+    "type": {"en": "Large Beast, Unaligned", "fr": "Bête de taille G, non alignée"},
+    "size": "large", "armorClass": 12, "hitPoints": 42, "hitDice": "5d10+15", "speed": 40, "initiative": 2,
+    "abilities": {"strength": 20, "dexterity": 14, "constitution": 16, "intelligence": 2, "wisdom": 13, "charisma": 7},
+    "skills": {"perception": 5, "stealth": 4},
+    "challengeRating": "2", "experience": 450, "darkvision": 60,
+    "resistances": ["cold"],
+    "traits": [
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The bear makes two Rend attacks.", "fr": "L’ours effectue deux attaques de Saignée."}}
+    ],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 7, "damage": "1d8+5", "damageType": "slashing"}
+    ]
+  },
+  {
+    "id": "rhinoceros", "name": {"en": "Rhinoceros", "fr": "Rhinocéros"},
+    "type": {"en": "Large Beast, Unaligned", "fr": "Bête de taille G, non alignée"},
+    "size": "large", "armorClass": 13, "hitPoints": 45, "hitDice": "6d10+12", "speed": 40, "initiative": -1,
+    "abilities": {"strength": 21, "dexterity": 8, "constitution": 15, "intelligence": 2, "wisdom": 12, "charisma": 6},
+    "challengeRating": "2", "experience": 450,
+    "attacks": [
+      {"id": "gore", "name": {"en": "Gore", "fr": "Coup de corne"}, "kind": "melee", "bonus": 7, "damage": "2d8+5", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "saber-toothed-tiger", "name": {"en": "Saber-Toothed Tiger", "fr": "Tigre à dents de sabre"},
+    "type": {"en": "Large Beast, Unaligned", "fr": "Bête de taille G, non alignée"},
+    "size": "large", "armorClass": 13, "hitPoints": 52, "hitDice": "7d10+14", "speed": 40, "initiative": 3,
+    "abilities": {"strength": 18, "dexterity": 17, "constitution": 15, "intelligence": 3, "wisdom": 12, "charisma": 8},
+    "skills": {"perception": 5, "stealth": 7},
+    "savingThrows": {"strength": 6, "dexterity": 5},
+    "challengeRating": "2", "experience": 450, "darkvision": 60,
+    "traits": [
+      {"kind": "text", "name": {"en": "Running Leap", "fr": "Saut avec élan"}, "description": {"en": "With a 10-foot running start, the tiger can Long Jump up to 25 feet.", "fr": "Avec une prise d’élan de 3 m, le tigre peut franchir jusqu’à 7,50 m lors d’un saut en longueur."}},
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The tiger makes two Rend attacks.", "fr": "Le tigre effectue deux attaques de Saignée."}},
+      {"kind": "nimbleEscape", "name": {"en": "Nimble Escape", "fr": "Fuite agile"}, "description": {"en": "Bonus Action. The tiger takes the Disengage or Hide action.", "fr": "Action Bonus. Le tigre entreprend l’action Désengagement ou Furtivité."}}
+    ],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 6, "damage": "2d6+4", "damageType": "slashing"}
+    ]
+  },
+  {
+    "id": "swarm-of-venomous-snakes", "name": {"en": "Swarm of Venomous Snakes", "fr": "Nuée de serpents venimeux"},
+    "type": {"en": "Medium Swarm of Tiny Beasts, Unaligned", "fr": "Nuée de taille M de Bêtes de taille TP, non alignée"},
+    "size": "medium", "armorClass": 14, "hitPoints": 36, "hitDice": "8d8", "speed": 30, "initiative": 4,
+    "abilities": {"strength": 8, "dexterity": 18, "constitution": 11, "intelligence": 1, "wisdom": 10, "charisma": 3},
+    "challengeRating": "2", "experience": 450,
+    "resistances": ["bludgeoning", "piercing", "slashing"], "conditionImmunities": ["charmed", "frightened", "grappled", "paralyzed", "petrified", "prone", "restrained", "stunned"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Swarm", "fr": "Nuée"}, "description": {"en": "The swarm can occupy another creature’s space and vice versa, and the swarm can move through any opening large enough for a Tiny snake. The swarm can’t regain Hit Points or gain Temporary Hit Points.", "fr": "La nuée peut occuper l’espace d’une autre créature et réciproquement, et elle peut se déplacer par toute ouverture assez large pour un serpent de taille TP. La nuée ne peut ni récupérer de points de vie ni recevoir de points de vie temporaires."}}
+    ],
+    "attacks": [
+      {"id": "bites", "name": {"en": "Bites", "fr": "Morsures"}, "kind": "melee", "bonus": 6, "damage": "1d8+4", "damageType": "piercing"}
+    ]
   }
 ]

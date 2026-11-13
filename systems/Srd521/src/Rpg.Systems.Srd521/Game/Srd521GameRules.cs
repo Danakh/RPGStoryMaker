@@ -21,7 +21,7 @@ public sealed class Srd521GameRules : IGameRules
     public Srd521GameRules(RulesCatalog catalog)
     {
         Catalog = catalog;
-        GmGuidelines = LocalizedText.Create(l => BaseGuidelines[l].TrimEnd() + "\n" + CombatGuidelines(l).TrimEnd());
+        GmGuidelines = Guidelines(GmContext.None);
         _adventures = new(() => AdventureLoader.LoadEmbedded(this));
         _worlds = new(() => AdventureLoader.LoadWorlds(this));
         _campaigns = new(() => AdventureLoader.LoadCampaigns(this));
@@ -262,11 +262,36 @@ public sealed class Srd521GameRules : IGameRules
         - Rests (rest): when the character rests in peace, "short" for at least 1 hour (Hit Point Dice, some features), "long" for an 8-hour night (all HP, Hit Point Dice, features, −1 Exhaustion; at most one per 24 hours). The engine applies the recovery: never grant HP yourself. When the player announces a rest, even without the word "rest" (sleeping, sitting down for an hour, tending wounds, praying at length), use rest without shortening the announced duration. Danger, damage or a fight interrupts the rest (no rest action then).
         """);
 
-    private string CombatGuidelines(Language l)
+    public LocalizedText Guidelines(GmContext context)
     {
-        var monsters = string.Join(", ", Catalog.Monsters.Values.Where(m => !m.Summoned)
-            .OrderBy(m => m.Experience).ThenBy(m => m.Name[l])
-            .Select(m => l.Pick($"{m.Name[l]} ({m.Experience} PX)", $"{m.Name[l]} ({m.Experience} XP)")));
+        var offered = OfferedMonsters(context);
+        return LocalizedText.Create(l => BaseGuidelines[l].TrimEnd() + "\n" + CombatGuidelines(l, offered).TrimEnd());
+    }
+
+    /// <summary>
+    /// The creatures the GM is offered for start_combat (docs/ARCHITECTURE.md, T11): those a party of these levels may face —
+    /// XP within its High budget, a stronger one being refused anyway — and those the content in play names; every creature
+    /// when the party is unknown.
+    /// </summary>
+    internal IReadOnlyList<MonsterDefinition> OfferedMonsters(GmContext context)
+    {
+        var monsters = Catalog.Monsters.Values.Where(m => !m.Summoned);
+        if (context.Levels.Count > 0)
+        {
+            int budget = context.Levels.Sum(level => ChallengeRatings.BudgetPerCharacter[Math.Clamp(level, 1, 20) - 1].High);
+            monsters = monsters.Where(m => m.Experience <= budget || context.Creatures.Contains(m.Id));
+        }
+        return [.. monsters];
+    }
+
+    private static readonly StringComparer FrenchOrder = StringComparer.Create(new System.Globalization.CultureInfo("fr-FR"), false);
+
+    private string CombatGuidelines(Language l, IReadOnlyList<MonsterDefinition> offered)
+    {
+        // By Challenge Rating: "CR 1/4 (50 XP): Skeleton, Wolf…".
+        var monsters = string.Join(" ; ", offered.GroupBy(m => m.ChallengeRating).OrderBy(g => ChallengeRatings.Value(g.Key))
+            .Select(g => l.Pick($"FP {g.Key} ({g.First().Experience} PX) : ", $"CR {g.Key} ({g.First().Experience} XP): ")
+                + string.Join(", ", g.Select(m => m.Name[l]).Order(l == Language.French ? FrenchOrder : StringComparer.Ordinal))));
         return l.Pick(
             $"""
             - Combat : quand un affrontement éclate, utilise start_combat (une action par type d'adversaire) et arrête là ta narration. Le moteur joue tout le combat (initiative, attaques, dégâts, mort) : n'en décris pas l'issue, tu recevras un compte rendu à raconter.
@@ -408,7 +433,9 @@ public sealed class Srd521GameRules : IGameRules
         ("cp", Money.Cp, new("pc", "CP")),
     ];
 
-    public IReadOnlyList<GmActionDefinition> Actions(Language l)
+    public IReadOnlyList<GmActionDefinition> Actions(Language l) => Actions(l, GmContext.None);
+
+    public IReadOnlyList<GmActionDefinition> Actions(Language l, GmContext context)
     {
         var tests = Skills.All.Select(s => RulesText.Name(s)[l]).Concat(AbilityScores.All.Select(a => AbilityAloneLabel(a)[l]))
             .Concat(Tools.Select(t => t.Name[l]));
@@ -464,7 +491,7 @@ public sealed class Srd521GameRules : IGameRules
             new(StartCombat, new("Un combat commence contre un groupe d'adversaires (une action par type d'adversaire) ; le moteur le joue.",
                 "A fight starts against a group of enemies (one action per kind of enemy); the engine plays it."),
             [
-                new("monster", GmSchema.Enum(Catalog.Monsters.Values.Where(m => !m.Summoned).Select(m => m.Name[l]).Order()), new("type d'adversaire", "kind of enemy")),
+                new("monster", GmSchema.Enum(OfferedMonsters(context).Select(m => m.Name[l]).Order()), new("type d'adversaire", "kind of enemy")),
                 new("count", GmSchema.Integer(1, 10), new("nombre", "how many")),
                 new("distance", GmSchema.Enum(Distances.Select(d => d.Label[l])), new("distance au personnage au début du combat", "distance to the character when the fight starts")),
                 new("surprise", GmSchema.Enum(Surprises.Select(s => s.Label[l])), new(

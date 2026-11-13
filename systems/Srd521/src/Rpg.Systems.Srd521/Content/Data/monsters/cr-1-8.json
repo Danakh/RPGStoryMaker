@@ -68,5 +68,177 @@
     "attacks": [
       { "id": "dagger", "name": { "en": "Dagger", "fr": "Dague" }, "kind": "meleeOrRanged", "bonus": 4, "rangeNormal": 20, "rangeLong": 60, "damage": "1d4+2", "damageType": "piercing" }
     ]
+  },
+  {
+    "id": "cultist", "name": {"en": "Cultist", "fr": "Sectateur"},
+    "type": {"en": "Medium or Small Humanoid, Neutral", "fr": "Humanoïde de taille M ou P, Neutre"},
+    "size": "medium", "armorClass": 12, "hitPoints": 9, "hitDice": "2d8", "speed": 30, "initiative": 1,
+    "abilities": {"strength": 11, "dexterity": 12, "constitution": 10, "intelligence": 10, "wisdom": 11, "charisma": 10},
+    "skills": {"deception": 2, "religion": 2},
+    "savingThrows": {"wisdom": 2},
+    "challengeRating": "1/8", "experience": 25,
+    "attacks": [
+      {"id": "ritual-sickle", "name": {"en": "Ritual Sickle", "fr": "Serpe rituelle"}, "kind": "melee", "bonus": 3, "damage": "1d4+1", "damageType": "slashing", "extraDamage": "1", "extraDamageType": "necrotic"}
+    ]
+  },
+  {
+    "id": "merfolk-skirmisher", "name": {"en": "Merfolk Skirmisher", "fr": "Tirailleur thalasséen"},
+    "type": {"en": "Medium Elemental, Neutral", "fr": "Élémentaire de taille M, Neutre"},
+    "size": "medium", "armorClass": 11, "hitPoints": 11, "hitDice": "2d8+2", "speed": 10, "initiative": 1,
+    "abilities": {"strength": 10, "dexterity": 13, "constitution": 12, "intelligence": 11, "wisdom": 14, "charisma": 12},
+    "challengeRating": "1/8", "experience": 25,
+    "traits": [
+      {"kind": "text", "name": {"en": "Amphibious", "fr": "Amphibie"}, "description": {"en": "The merfolk can breathe air and water.", "fr": "Le thalasséen peut respirer sous l’eau comme à l’air libre."}}
+    ],
+    "attacks": [
+      {"id": "ocean-spear", "name": {"en": "Ocean Spear", "fr": "Lance océanique"}, "kind": "meleeOrRanged", "bonus": 2, "rangeNormal": 20, "rangeLong": 60, "damage": "1d6", "damageType": "piercing", "extraDamage": "1d4", "extraDamageType": "cold"}
+    ]
+  },
+  {
+    "id": "noble", "name": {"en": "Noble", "fr": "Noble"},
+    "type": {"en": "Medium or Small Humanoid, Neutral", "fr": "Humanoïde de taille M ou P, Neutre"},
+    "size": "medium", "armorClass": 15, "hitPoints": 9, "hitDice": "2d8", "speed": 30, "initiative": 1,
+    "abilities": {"strength": 11, "dexterity": 12, "constitution": 11, "intelligence": 12, "wisdom": 14, "charisma": 16},
+    "skills": {"deception": 5, "insight": 4, "persuasion": 5},
+    "challengeRating": "1/8", "experience": 25,
+    "traits": [
+      {"kind": "text", "name": {"en": "Parry", "fr": "Parade"}, "description": {"en": "Reaction. Trigger: The noble is hit by a melee attack roll while holding a weapon. Response: The noble adds 2 to its AC against that attack, possibly causing it to miss.", "fr": "Réaction. Déclencheur : le noble est touché par un jet d’attaque de corps à corps alors qu’il tient une arme. Conséquences : le noble ajoute 2 à sa CA contre cette attaque, ce qui peut la faire rater. Objets animés"}}
+    ],
+    "attacks": [
+      {"id": "rapier", "name": {"en": "Rapier", "fr": "Rapière"}, "kind": "melee", "bonus": 3, "damage": "1d8+1", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "stirge", "name": {"en": "Stirge", "fr": "Strige"},
+    "type": {"en": "Tiny Monstrosity, Unaligned", "fr": "Monstruosité de taille TP, non alignée"},
+    "size": "tiny", "armorClass": 13, "hitPoints": 5, "hitDice": "2d4", "speed": 10, "flySpeed": 40, "initiative": 3,
+    "abilities": {"strength": 4, "dexterity": 16, "constitution": 11, "intelligence": 2, "wisdom": 8, "charisma": 6},
+    "challengeRating": "1/8", "experience": 25, "darkvision": 60,
+    "attacks": [
+      {"id": "proboscis", "name": {"en": "Proboscis", "fr": "Trompe"}, "kind": "melee", "bonus": 5, "damage": "1d6+3", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "warrior-infantry", "name": {"en": "Warrior Infantry", "fr": "Fantassin"},
+    "type": {"en": "Medium or Small Humanoid, Neutral", "fr": "Humanoïde de taille M ou P, Neutre"},
+    "size": "medium", "armorClass": 13, "hitPoints": 9, "hitDice": "2d8", "speed": 30, "initiative": 0,
+    "abilities": {"strength": 13, "dexterity": 11, "constitution": 11, "intelligence": 8, "wisdom": 11, "charisma": 8},
+    "challengeRating": "1/8", "experience": 25,
+    "traits": [
+      {"kind": "packTactics", "name": {"en": "Pack Tactics", "fr": "Tactique de meute"}, "description": {"en": "The warrior has Advantage on an attack roll against a creature if at least one of the warrior’s allies is within 5 feet of the creature and the ally doesn’t have the Incapacitated condition.", "fr": "Quand au moins un de ses alliés non Neutralisés se situe dans un rayon de 1,50 m de la créature qu’il cible, le soldat a l’Avantage au jet d’attaque correspondant."}}
+    ],
+    "attacks": [
+      {"id": "spear", "name": {"en": "Spear", "fr": "Lance"}, "kind": "meleeOrRanged", "bonus": 3, "rangeNormal": 20, "rangeLong": 60, "damage": "1d6+1", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "blood-hawk", "name": {"en": "Blood Hawk", "fr": "Faucon de sang"},
+    "type": {"en": "Small Beast, Unaligned", "fr": "Bête de taille P, non alignée"},
+    "size": "small", "armorClass": 12, "hitPoints": 7, "hitDice": "2d6", "speed": 10, "flySpeed": 60, "initiative": 2,
+    "abilities": {"strength": 6, "dexterity": 14, "constitution": 10, "intelligence": 3, "wisdom": 14, "charisma": 5},
+    "skills": {"perception": 6},
+    "challengeRating": "1/8", "experience": 25,
+    "traits": [
+      {"kind": "packTactics", "name": {"en": "Pack Tactics", "fr": "Tactique de meute"}, "description": {"en": "The hawk has Advantage on an attack roll against a creature if at least one of the hawk’s allies is within 5 feet of the creature and the ally doesn’t have the Incapacitated condition.", "fr": "Quand au moins un de ses alliés non Neutralisés se situe dans un rayon de 1,50 m de la créature qu’il cible, le faucon a l’Avantage au jet d’attaque correspondant."}}
+    ],
+    "attacks": [
+      {"id": "beak", "name": {"en": "Beak", "fr": "Bec"}, "kind": "melee", "bonus": 4, "damage": "1d4+2", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "camel", "name": {"en": "Camel", "fr": "Chameau"},
+    "type": {"en": "Large Beast, Unaligned", "fr": "Bête de taille G, non alignée"},
+    "size": "large", "armorClass": 10, "hitPoints": 17, "hitDice": "2d10+6", "speed": 50, "initiative": -1,
+    "abilities": {"strength": 15, "dexterity": 8, "constitution": 17, "intelligence": 2, "wisdom": 11, "charisma": 5},
+    "savingThrows": {"constitution": 5},
+    "challengeRating": "1/8", "experience": 25, "darkvision": 60,
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 4, "damage": "1d4+2", "damageType": "bludgeoning"}
+    ]
+  },
+  {
+    "id": "flying-snake", "name": {"en": "Flying Snake", "fr": "Serpent volant"},
+    "type": {"en": "Tiny Monstrosity, Unaligned", "fr": "Monstruosité de taille TP, non alignée"},
+    "size": "tiny", "armorClass": 14, "hitPoints": 5, "hitDice": "2d4", "speed": 30, "flySpeed": 60, "initiative": 2,
+    "abilities": {"strength": 4, "dexterity": 15, "constitution": 11, "intelligence": 2, "wisdom": 12, "charisma": 5},
+    "challengeRating": "1/8", "experience": 25,
+    "traits": [
+      {"kind": "text", "name": {"en": "Flyby", "fr": "Repli aérien"}, "description": {"en": "The snake doesn’t provoke an Opportunity Attack when it flies out of an enemy’s reach.", "fr": "Le serpent ne provoque pas d’attaque d’Opportunité lorsqu’il quitte la zone d’allonge d’un ennemi en volant."}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 4, "damage": "1", "damageType": "piercing", "extraDamage": "2d4", "extraDamageType": "poison"}
+    ]
+  },
+  {
+    "id": "giant-crab", "name": {"en": "Giant Crab", "fr": "Crabe géant"},
+    "type": {"en": "Medium Beast, Unaligned", "fr": "Bête de taille M, non alignée"},
+    "size": "medium", "armorClass": 15, "hitPoints": 13, "hitDice": "3d8", "speed": 30, "initiative": 1,
+    "abilities": {"strength": 13, "dexterity": 13, "constitution": 11, "intelligence": 1, "wisdom": 9, "charisma": 3},
+    "skills": {"stealth": 3},
+    "challengeRating": "1/8", "experience": 25,
+    "traits": [
+      {"kind": "text", "name": {"en": "Amphibious", "fr": "Amphibie"}, "description": {"en": "The crab can breathe air and water.", "fr": "Le crabe peut respirer sous l’eau comme à l’air libre."}}
+    ],
+    "attacks": [
+      {"id": "claw", "name": {"en": "Claw", "fr": "Griffe"}, "kind": "melee", "bonus": 3, "damage": "1d6+1", "damageType": "bludgeoning", "grapple": {"escapeDc": 11, "maxSize": "medium"}}
+    ]
+  },
+  {
+    "id": "giant-weasel", "name": {"en": "Giant Weasel", "fr": "Belette géante"},
+    "type": {"en": "Medium Beast, Unaligned", "fr": "Bête de taille M, non alignée"},
+    "size": "medium", "armorClass": 13, "hitPoints": 9, "hitDice": "2d8", "speed": 40, "initiative": 3,
+    "abilities": {"strength": 11, "dexterity": 17, "constitution": 10, "intelligence": 4, "wisdom": 12, "charisma": 5},
+    "skills": {"acrobatics": 5, "perception": 3, "stealth": 5},
+    "challengeRating": "1/8", "experience": 25, "darkvision": 60,
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 5, "damage": "1d4+3", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "mastiff", "name": {"en": "Mastiff", "fr": "Molosse"},
+    "type": {"en": "Medium Beast, Unaligned", "fr": "Bête de taille M, non alignée"},
+    "size": "medium", "armorClass": 12, "hitPoints": 5, "hitDice": "1d8+1", "speed": 40, "initiative": 2,
+    "abilities": {"strength": 13, "dexterity": 14, "constitution": 12, "intelligence": 3, "wisdom": 12, "charisma": 7},
+    "skills": {"perception": 5},
+    "savingThrows": {"wisdom": 3},
+    "challengeRating": "1/8", "experience": 25, "darkvision": 60,
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 3, "damage": "1d6+1", "damageType": "piercing", "conditionOnHit": "prone", "conditionOnHitMaxSize": "medium"}
+    ]
+  },
+  {
+    "id": "mule", "name": {"en": "Mule", "fr": "Mule"},
+    "type": {"en": "Medium Beast, Unaligned", "fr": "Bête de taille M, non alignée"},
+    "size": "medium", "armorClass": 10, "hitPoints": 11, "hitDice": "2d8+2", "speed": 40, "initiative": 0,
+    "abilities": {"strength": 14, "dexterity": 10, "constitution": 13, "intelligence": 2, "wisdom": 10, "charisma": 5},
+    "savingThrows": {"strength": 4},
+    "challengeRating": "1/8", "experience": 25,
+    "traits": [
+      {"kind": "text", "name": {"en": "Beast of Burden", "fr": "Bête de somme"}, "description": {"en": "The mule counts as one size larger for the purpose of determining its carrying capacity.", "fr": "La mule est considérée comme d’une catégorie de taille de plus que la réalité lorsqu’il s’agit de déterminer sa capacité de charge."}}
+    ],
+    "attacks": [
+      {"id": "hooves", "name": {"en": "Hooves", "fr": "Sabots"}, "kind": "melee", "bonus": 4, "damage": "1d4+2", "damageType": "bludgeoning"}
+    ]
+  },
+  {
+    "id": "pony", "name": {"en": "Pony", "fr": "Poney"},
+    "type": {"en": "Medium Beast, Unaligned", "fr": "Bête de taille M, non alignée"},
+    "size": "medium", "armorClass": 10, "hitPoints": 11, "hitDice": "2d8+2", "speed": 40, "initiative": 0,
+    "abilities": {"strength": 15, "dexterity": 10, "constitution": 13, "intelligence": 2, "wisdom": 11, "charisma": 7},
+    "savingThrows": {"strength": 4},
+    "challengeRating": "1/8", "experience": 25,
+    "attacks": [
+      {"id": "hooves", "name": {"en": "Hooves", "fr": "Sabots"}, "kind": "melee", "bonus": 4, "damage": "1d4+2", "damageType": "bludgeoning"}
+    ]
+  },
+  {
+    "id": "venomous-snake", "name": {"en": "Venomous Snake", "fr": "Serpent venimeux"},
+    "type": {"en": "Tiny Beast, Unaligned", "fr": "Bête de taille TP, non alignée"},
+    "size": "tiny", "armorClass": 12, "hitPoints": 5, "hitDice": "2d4", "speed": 30, "initiative": 2,
+    "abilities": {"strength": 2, "dexterity": 15, "constitution": 11, "intelligence": 1, "wisdom": 10, "charisma": 3},
+    "challengeRating": "1/8", "experience": 25,
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 4, "damage": "1d4+2", "damageType": "piercing", "extraDamage": "1d6", "extraDamageType": "poison"}
+    ]
   }
 ]

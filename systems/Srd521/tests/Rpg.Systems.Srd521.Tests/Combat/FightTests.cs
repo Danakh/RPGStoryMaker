@@ -94,7 +94,9 @@ public class FightTests
     [Fact]
     public void Monsters_AreLoadedWithTheirStatBlocks()
     {
-        Assert.Equal(33, Catalog.Monsters.Values.Count(m => !m.Summoned));
+        // Every stat block of the SRD up to CR 5 (the Giant Fly of the Figurine of Wondrous Power aside).
+        Assert.Equal(242, Catalog.Monsters.Values.Count(m => !m.Summoned));
+        Assert.All(Catalog.Monsters.Values.Where(m => !m.Summoned), m => Assert.True(ChallengeRatings.Value(m.ChallengeRating) <= 5));
         Assert.Equal(4, Catalog.Monsters.Values.Count(m => m.Summoned)); // Find Steed, spell levels 2 to 5
         var goblin = Catalog.Monsters["goblin-warrior"];
         Assert.Equal(("Combattant gobelin", "Goblin Warrior"), (goblin.Name.French, goblin.Name.English));

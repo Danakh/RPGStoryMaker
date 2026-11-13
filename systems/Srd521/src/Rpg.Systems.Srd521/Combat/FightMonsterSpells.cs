@@ -113,7 +113,7 @@ public sealed partial class Fight
                     Inflict(target, condition, definition.Name);
                     // Repeated at the end of each of the target's turns (Hold Person).
                     if (save.RepeatSave)
-                        target.HoldDc = spell.Dc;
+                        Hold(target, spell.Dc, condition, save.Ability);
                 }
                 break;
             }

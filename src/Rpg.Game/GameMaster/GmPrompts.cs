@@ -27,12 +27,13 @@ public static class GmPrompts
 
     /// <param name="worldTools">The GM can call the read-only world tools (<c>rpg-world</c> MCP server): told how to use them.</param>
     /// <param name="party">What the rule system says of the party after the character's sheet (<see cref="IPartyRules.Describe"/>).</param>
+    /// <param name="catalog">What the system's catalog is narrowed to (<see cref="IGameRules.Guidelines"/>); null: the whole catalog.</param>
     public static string System(GameSession session, IGameRules rules, IPlayerCharacter character, IReadOnlyList<GmActionDefinition> actions, Adventure? adventure = null,
-        bool suggestions = false, bool worldTools = false, IPartyRules? party = null)
+        bool suggestions = false, bool worldTools = false, IPartyRules? party = null, GmContext? catalog = null)
     {
         var l = session.Language;
         var sb = new StringBuilder();
-        AppendRules(sb, rules, character.Name, actions, suggestions, l);
+        AppendRules(sb, rules, character.Name, actions, suggestions, l, catalog);
 
         sb.AppendLine();
         sb.AppendLine(l.Pick("## Personnage du joueur", "## Player character"));
@@ -118,7 +119,8 @@ public static class GmPrompts
     }
 
     /// <summary>The start of the GM prompt that does not change during a game: rules of the GM, action catalog, system guidelines.</summary>
-    private static void AppendRules(StringBuilder sb, IGameRules rules, string characterName, IReadOnlyList<GmActionDefinition> actions, bool suggestions, Language l)
+    private static void AppendRules(StringBuilder sb, IGameRules rules, string characterName, IReadOnlyList<GmActionDefinition> actions, bool suggestions, Language l,
+        GmContext? context = null)
     {
         var suggestionRule = suggestions ? Environment.NewLine + SuggestionRule(l) : "";
         var suggestionFormat = suggestions ? ", \"suggestions\": [ … ]" : "";
@@ -173,7 +175,7 @@ public static class GmPrompts
         }
 
         sb.AppendLine();
-        sb.AppendLine(rules.GmGuidelines[l]);
+        sb.AppendLine((context is null ? rules.GmGuidelines : rules.Guidelines(context))[l]);
     }
 
     private static string EnumValues(GmActionParameter parameter, Language l) =>

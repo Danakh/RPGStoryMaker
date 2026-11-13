@@ -112,5 +112,333 @@
       { "id": "bite", "name": { "en": "Bite", "fr": "Morsure" }, "kind": "melee", "bonus": 3, "damage": "1d6+2", "damageType": "piercing",
         "grapple": { "escapeDc": 11, "maxSize": "medium" } }
     ]
+  },
+  {
+    "id": "animated-flying-sword", "name": {"en": "Animated Flying Sword", "fr": "Épée volante"},
+    "type": {"en": "Small Construct, Unaligned", "fr": "Artificiel de taille P, non aligné"},
+    "size": "small", "armorClass": 17, "hitPoints": 14, "hitDice": "4d6", "speed": 5, "flySpeed": 50, "initiative": 4,
+    "abilities": {"strength": 12, "dexterity": 15, "constitution": 11, "intelligence": 1, "wisdom": 5, "charisma": 1},
+    "savingThrows": {"dexterity": 4},
+    "challengeRating": "1/4", "experience": 50,
+    "immunities": ["poison", "psychic"], "conditionImmunities": ["charmed", "deafened", "frightened", "paralyzed", "petrified", "poisoned"], "exhaustionImmunity": true,
+    "attacks": [
+      {"id": "slash", "name": {"en": "Slash", "fr": "Taillade"}, "kind": "melee", "bonus": 4, "damage": "1d8+2", "damageType": "slashing"}
+    ]
+  },
+  {
+    "id": "axe-beak", "name": {"en": "Axe Beak", "fr": "Autrache"},
+    "type": {"en": "Large Monstrosity, Unaligned", "fr": "Monstruosité de taille G, non alignée"},
+    "size": "large", "armorClass": 11, "hitPoints": 19, "hitDice": "3d10+3", "speed": 50, "initiative": 1,
+    "abilities": {"strength": 14, "dexterity": 12, "constitution": 12, "intelligence": 2, "wisdom": 10, "charisma": 5},
+    "challengeRating": "1/4", "experience": 50,
+    "attacks": [
+      {"id": "beak", "name": {"en": "Beak", "fr": "Bec"}, "kind": "melee", "bonus": 4, "damage": "1d8+2", "damageType": "slashing"}
+    ]
+  },
+  {
+    "id": "blink-dog", "name": {"en": "Blink Dog", "fr": "Chien esquiveur"},
+    "type": {"en": "Medium Fey, Lawful Good", "fr": "Fée de taille M, Loyale Bonne"},
+    "size": "medium", "armorClass": 13, "hitPoints": 22, "hitDice": "4d8+4", "speed": 40, "initiative": 3,
+    "abilities": {"strength": 12, "dexterity": 17, "constitution": 12, "intelligence": 10, "wisdom": 13, "charisma": 11},
+    "skills": {"perception": 5, "stealth": 5},
+    "challengeRating": "1/4", "experience": 50, "darkvision": 60,
+    "traits": [
+      {"kind": "text", "name": {"en": "Teleport (Recharge 4–6)", "fr": "Téléportation (recharge 4–6)"}, "description": {"en": "Bonus Action. The dog teleports up to 40 feet to an unoccupied space it can see. Blue Dragons", "fr": "Action Bonus. Le chien se téléporte d’un maximum de 12 m dans un espace inoccupé qu’il voit."}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 5, "damage": "1d4+3", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "dretch", "name": {"en": "Dretch", "fr": "Dretch"},
+    "type": {"en": "Small Fiend (Demon), Chaotic Evil", "fr": "Fiélon (Démon) de taille P, Chaotique Mauvais"},
+    "size": "small", "armorClass": 11, "hitPoints": 18, "hitDice": "4d6+4", "speed": 20, "initiative": 0,
+    "abilities": {"strength": 12, "dexterity": 11, "constitution": 12, "intelligence": 5, "wisdom": 8, "charisma": 3},
+    "challengeRating": "1/4", "experience": 50, "darkvision": 60,
+    "resistances": ["cold", "fire", "lightning"], "immunities": ["poison"], "conditionImmunities": ["poisoned"],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 3, "damage": "1d6+1", "damageType": "slashing"}
+    ],
+    "saveAttacks": [
+      {"id": "fetid-cloud", "name": {"en": "Fetid Cloud", "fr": "Nuage fétide"}, "ability": "constitution", "dc": 11, "area": "melee", "condition": "poisoned", "repeatSave": true, "perDay": 1}
+    ]
+  },
+  {
+    "id": "violet-fungus", "name": {"en": "Violet Fungus", "fr": "Thallophyte violette"},
+    "type": {"en": "Medium Plant, Unaligned", "fr": "Plante de taille M, non alignée"},
+    "size": "medium", "armorClass": 5, "hitPoints": 18, "hitDice": "4d8", "speed": 5, "initiative": -5,
+    "abilities": {"strength": 3, "dexterity": 1, "constitution": 10, "intelligence": 1, "wisdom": 3, "charisma": 1},
+    "challengeRating": "1/4", "experience": 50,
+    "conditionImmunities": ["blinded", "charmed", "deafened", "frightened"],
+    "traits": [
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The fungus makes two Rotting Touch attacks.", "fr": "Le champignon effectue deux attaques de Contact putréfiant."}}
+    ],
+    "attacks": [
+      {"id": "rotting-touch", "name": {"en": "Rotting Touch", "fr": "Contact putréfiant"}, "kind": "melee", "bonus": 2, "reach": 10, "damage": "1d8", "damageType": "necrotic"}
+    ]
+  },
+  {
+    "id": "grimlock", "name": {"en": "Grimlock", "fr": "Torve"},
+    "type": {"en": "Medium Aberration, Neutral Evil", "fr": "Aberration de taille M, Neutre Mauvaise"},
+    "size": "medium", "armorClass": 11, "hitPoints": 11, "hitDice": "2d8+2", "speed": 30, "initiative": 1,
+    "abilities": {"strength": 16, "dexterity": 12, "constitution": 12, "intelligence": 9, "wisdom": 8, "charisma": 6},
+    "skills": {"athletics": 5, "perception": 3, "stealth": 5},
+    "challengeRating": "1/4", "experience": 50,
+    "attacks": [
+      {"id": "bone-cudgel", "name": {"en": "Bone Cudgel", "fr": "Gourdin en os"}, "kind": "melee", "bonus": 5, "damage": "1d6+3", "damageType": "bludgeoning", "extraDamage": "1d4", "extraDamageType": "psychic"}
+    ]
+  },
+  {
+    "id": "steam-mephit", "name": {"en": "Steam Mephit", "fr": "Méphite vaporeux"},
+    "type": {"en": "Small Elemental, Neutral Evil", "fr": "Élémentaire de taille P, Neutre Mauvais"},
+    "size": "small", "armorClass": 10, "hitPoints": 17, "hitDice": "5d6", "speed": 30, "flySpeed": 30, "initiative": 0,
+    "abilities": {"strength": 5, "dexterity": 11, "constitution": 10, "intelligence": 11, "wisdom": 10, "charisma": 12},
+    "skills": {"stealth": 2},
+    "challengeRating": "1/4", "experience": 50, "darkvision": 60,
+    "immunities": ["fire", "poison"], "conditionImmunities": ["poisoned"], "exhaustionImmunity": true,
+    "traits": [
+      {"kind": "text", "name": {"en": "Blurred Form", "fr": "Explosion finale"}, "description": {"en": "Attack rolls against the mephit are made with Disadvantage unless the mephit has the Incapacitated condition.", "fr": "Le méphite explose quand il meurt. JS Dextérité : DD 10, chaque créature dans une Émanation de 1,50 m centrée sur le méphite. Échec : 5 (2d4) dégâts de feu. Réussite : demi-dégâts."}},
+      {"kind": "text", "name": {"en": "Death Burst", "fr": "Forme floue"}, "description": {"en": "The mephit explodes when it dies. Dexterity Saving Throw: DC 10, each creature in a 5-foot Emanation originating from the mephit. Failure: 5 (2d4) Fire damage. Success: Half damage.", "fr": "Les jets d’attaque contre le méphite subissent le Désavantage sauf si le méphite subit l’état Neutralisé."}}
+    ],
+    "attacks": [
+      {"id": "claw", "name": {"en": "Claw", "fr": "Griffe"}, "kind": "melee", "bonus": 2, "damage": "1d4", "damageType": "slashing", "extraDamage": "1d4", "extraDamageType": "fire"}
+    ],
+    "saveAttacks": [
+      {"id": "steam-breath", "name": {"en": "Steam Breath", "fr": "Souffle de vapeur"}, "ability": "constitution", "dc": 10, "area": "melee", "damage": "2d4", "damageType": "fire", "halfOnSuccess": true, "recharge": 6}
+    ]
+  },
+  {
+    "id": "priest-acolyte", "name": {"en": "Priest Acolyte", "fr": "Acolyte"},
+    "type": {"en": "Medium or Small Humanoid (Cleric), Neutral", "fr": "Humanoïde (Clerc) de taille P ou M, Neutre"},
+    "size": "medium", "armorClass": 13, "hitPoints": 11, "hitDice": "2d8+2", "speed": 30, "initiative": 0,
+    "abilities": {"strength": 14, "dexterity": 10, "constitution": 12, "intelligence": 10, "wisdom": 14, "charisma": 11},
+    "skills": {"medicine": 4, "religion": 2},
+    "challengeRating": "1/4", "experience": 50,
+    "traits": [
+      {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The priest casts one of the following spells, using Wisdom as the spellcasting ability: At Will: Light, Thaumaturgy", "fr": "Le prêtre lance l’un des sorts suivants, la Sagesse étant sa caractéristique d’incantation : À volonté : lumière, thaumaturgie"}},
+      {"kind": "text", "name": {"en": "Divine Aid (1/Day)", "fr": "Soutien divin (1/jour)"}, "description": {"en": "Bonus Action. The priest casts Bless, Healing Word, or Sanctuary, using the same spellcasting ability as Spellcasting.", "fr": "Action Bonus. L’acolyte lance bénédiction, mot de guérison ou sanctuaire, avec la même caractéristique d’incantation que pour Incantation."}}
+    ],
+    "attacks": [
+      {"id": "mace", "name": {"en": "Mace", "fr": "Masse d’armes"}, "kind": "melee", "bonus": 4, "damage": "1d6+2", "damageType": "bludgeoning", "extraDamage": "1d4", "extraDamageType": "radiant"},
+      {"id": "radiant-flame", "name": {"en": "Radiant Flame", "fr": "Flamme radiante"}, "kind": "ranged", "bonus": 4, "rangeNormal": 60, "rangeLong": 60, "damage": "2d6", "damageType": "radiant"}
+    ]
+  },
+  {
+    "id": "pseudodragon", "name": {"en": "Pseudodragon", "fr": "Pseudodragon"},
+    "type": {"en": "Tiny Dragon, Neutral Good", "fr": "Dragon de taille TP, Neutre Bon"},
+    "size": "tiny", "armorClass": 14, "hitPoints": 10, "hitDice": "3d4+3", "speed": 15, "flySpeed": 60, "initiative": 2,
+    "abilities": {"strength": 6, "dexterity": 15, "constitution": 13, "intelligence": 10, "wisdom": 12, "charisma": 10},
+    "skills": {"perception": 5, "stealth": 4},
+    "challengeRating": "1/4", "experience": 50, "darkvision": 60,
+    "traits": [
+      {"kind": "text", "name": {"en": "Magic Resistance", "fr": "Résistance à la magie"}, "description": {"en": "The pseudodragon has Advantage on saving throws against spells and other magical effects.", "fr": "Le pseudodragon a l’Avantage aux jets de sauvegarde contre les sorts et autres effets magiques."}},
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The pseudodragon makes two Bite attacks.", "fr": "Le pseudodragon effectue deux attaques de Morsure."}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 4, "damage": "1d4+2", "damageType": "piercing"}
+    ],
+    "saveAttacks": [
+      {"id": "sting", "name": {"en": "Sting", "fr": "Dard"}, "ability": "constitution", "dc": 12, "damage": "2d4", "damageType": "poison", "condition": "poisoned"}
+    ]
+  },
+  {
+    "id": "sprite", "name": {"en": "Sprite", "fr": "Esprit follet"},
+    "type": {"en": "Tiny Fey, Neutral Good", "fr": "Fée de taille TP, Neutre Bonne"},
+    "size": "tiny", "armorClass": 15, "hitPoints": 10, "hitDice": "4d4", "speed": 10, "flySpeed": 40, "initiative": 4,
+    "abilities": {"strength": 3, "dexterity": 18, "constitution": 10, "intelligence": 14, "wisdom": 13, "charisma": 11},
+    "skills": {"perception": 3, "stealth": 8},
+    "challengeRating": "1/4", "experience": 50,
+    "traits": [
+      {"kind": "text", "name": {"en": "Heart Sight", "fr": "Invisibilité"}, "description": {"en": "Charisma Saving Throw: DC 10, one creature within 5 feet the sprite can see (Celestials, Fiends, and Undead automatically fail the save). Failure: The sprite knows the target’s emotions and alignment.", "fr": "L’esprit follet lance invisibilité sur lui-même, sans composante matérielle, le Charisme étant sa caractéristique d’incantation."}},
+      {"kind": "text", "name": {"en": "Invisibility", "fr": "Perception du for intérieur"}, "description": {"en": "The sprite casts Invisibility on itself, requiring no spell components and using Charisma as the spellcasting ability.", "fr": "JS Charisme : DD 10, une créature que l’esprit follet voit dans un rayon de 1,50 m (Célestes, Fiélons et Morts-vivants ratent automatiquement ce JS). Échec : l’esprit follet perçoit l’alignement et l’affect actuel de la cible."}}
+    ],
+    "attacks": [
+      {"id": "needle-sword", "name": {"en": "Needle Sword", "fr": "Épée-ingle"}, "kind": "melee", "bonus": 6, "damage": "1d4+4", "damageType": "piercing"},
+      {"id": "enchanting-bow", "name": {"en": "Enchanting Bow", "fr": "Arc enchanté"}, "kind": "ranged", "bonus": 6, "rangeNormal": 40, "rangeLong": 160, "damage": "1", "damageType": "piercing", "conditionOnHit": "charmed", "conditionOnHitMaxSize": "gargantuan"}
+    ]
+  },
+  {
+    "id": "draft-horse", "name": {"en": "Draft Horse", "fr": "Cheval de trait"},
+    "type": {"en": "Large Beast, Unaligned", "fr": "Bête de taille G, non alignée"},
+    "size": "large", "armorClass": 10, "hitPoints": 15, "hitDice": "2d10+4", "speed": 40, "initiative": 0,
+    "abilities": {"strength": 18, "dexterity": 10, "constitution": 15, "intelligence": 2, "wisdom": 11, "charisma": 7},
+    "challengeRating": "1/4", "experience": 50,
+    "attacks": [
+      {"id": "hooves", "name": {"en": "Hooves", "fr": "Sabots"}, "kind": "melee", "bonus": 6, "damage": "1d4+4", "damageType": "bludgeoning"}
+    ]
+  },
+  {
+    "id": "elk", "name": {"en": "Elk", "fr": "Grand cervidé"},
+    "type": {"en": "Large Beast, Unaligned", "fr": "Bête de taille G, non alignée"},
+    "size": "large", "armorClass": 10, "hitPoints": 11, "hitDice": "2d10", "speed": 50, "initiative": 0,
+    "abilities": {"strength": 16, "dexterity": 10, "constitution": 11, "intelligence": 2, "wisdom": 10, "charisma": 6},
+    "skills": {"perception": 2},
+    "challengeRating": "1/4", "experience": 50, "darkvision": 60,
+    "attacks": [
+      {"id": "ram", "name": {"en": "Ram", "fr": "Ramure"}, "kind": "melee", "bonus": 5, "damage": "1d6+3", "damageType": "bludgeoning"}
+    ]
+  },
+  {
+    "id": "giant-badger", "name": {"en": "Giant Badger", "fr": "Blaireau géant"},
+    "type": {"en": "Medium Beast, Unaligned", "fr": "Bête de taille M, non alignée"},
+    "size": "medium", "armorClass": 13, "hitPoints": 15, "hitDice": "2d8+6", "speed": 30, "initiative": 0,
+    "abilities": {"strength": 13, "dexterity": 10, "constitution": 17, "intelligence": 2, "wisdom": 12, "charisma": 5},
+    "skills": {"perception": 3},
+    "challengeRating": "1/4", "experience": 50, "darkvision": 60,
+    "resistances": ["poison"],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 3, "damage": "2d4+1", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "giant-bat", "name": {"en": "Giant Bat", "fr": "Chauve-souris géante"},
+    "type": {"en": "Large Beast, Unaligned", "fr": "Bête de taille G, non alignée"},
+    "size": "large", "armorClass": 13, "hitPoints": 22, "hitDice": "4d10", "speed": 10, "flySpeed": 60, "initiative": 3,
+    "abilities": {"strength": 15, "dexterity": 16, "constitution": 11, "intelligence": 2, "wisdom": 12, "charisma": 6},
+    "challengeRating": "1/4", "experience": 50,
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 5, "damage": "1d6+3", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "giant-centipede", "name": {"en": "Giant Centipede", "fr": "Mille-pattes géant"},
+    "type": {"en": "Small Beast, Unaligned", "fr": "Bête de taille P, non alignée"},
+    "size": "small", "armorClass": 14, "hitPoints": 9, "hitDice": "2d6+2", "speed": 30, "initiative": 2,
+    "abilities": {"strength": 5, "dexterity": 14, "constitution": 12, "intelligence": 1, "wisdom": 7, "charisma": 3},
+    "challengeRating": "1/4", "experience": 50,
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 4, "damage": "1d4+2", "damageType": "piercing", "conditionOnHit": "poisoned", "conditionOnHitMaxSize": "gargantuan"}
+    ]
+  },
+  {
+    "id": "giant-lizard", "name": {"en": "Giant Lizard", "fr": "Lézard géant"},
+    "type": {"en": "Large Beast, Unaligned", "fr": "Bête de taille G, non alignée"},
+    "size": "large", "armorClass": 12, "hitPoints": 19, "hitDice": "3d10+3", "speed": 40, "initiative": 1,
+    "abilities": {"strength": 15, "dexterity": 12, "constitution": 13, "intelligence": 2, "wisdom": 10, "charisma": 5},
+    "savingThrows": {"dexterity": 3},
+    "challengeRating": "1/4", "experience": 50, "darkvision": 60,
+    "traits": [
+      {"kind": "text", "name": {"en": "Spider Climb", "fr": "Pattes d’araignée"}, "description": {"en": "The lizard can climb difficult surfaces, including along ceilings, without needing to make an ability check.", "fr": "Le lézard peut parcourir les parois les plus difficiles à escalader, y compris les plafonds, sans passer par un test de caractéristique."}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 4, "damage": "1d8+2", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "giant-owl", "name": {"en": "Giant Owl", "fr": "Chouette géante"},
+    "type": {"en": "Large Celestial, Neutral", "fr": "Céleste de taille G, Neutre"},
+    "size": "large", "armorClass": 12, "hitPoints": 19, "hitDice": "3d10+3", "speed": 5, "flySpeed": 60, "initiative": 2,
+    "abilities": {"strength": 13, "dexterity": 15, "constitution": 12, "intelligence": 10, "wisdom": 14, "charisma": 10},
+    "skills": {"perception": 6, "stealth": 6},
+    "savingThrows": {"wisdom": 4},
+    "challengeRating": "1/4", "experience": 50, "darkvision": 120,
+    "resistances": ["necrotic", "radiant"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Flyby", "fr": "Repli aérien"}, "description": {"en": "The owl doesn’t provoke an Opportunity Attack when it flies out of an enemy’s reach.", "fr": "La chouette ne provoque pas d’attaque d’Opportunité lorsqu’elle quitte la zone d’allonge d’un ennemi en volant."}},
+      {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The owl casts one of the following spells, requiring no spell components and using Wisdom as the spellcasting ability: At Will: Detect Evil and Good, Detect Magic 1/Day: Clairvoyance", "fr": "La chouette lance l’un des sorts suivants sans composantes, la Sagesse étant sa caractéristique d’incantation : À volonté : détection de la magie, détection du mal et du bien 1/jour : clairvoyance"}}
+    ],
+    "attacks": [
+      {"id": "talons", "name": {"en": "Talons", "fr": "Serres"}, "kind": "melee", "bonus": 4, "damage": "1d10+2", "damageType": "slashing"}
+    ]
+  },
+  {
+    "id": "giant-venomous-snake", "name": {"en": "Giant Venomous Snake", "fr": "Serpent venimeux géant"},
+    "type": {"en": "Medium Beast, Unaligned", "fr": "Bête de taille M, non alignée"},
+    "size": "medium", "armorClass": 14, "hitPoints": 11, "hitDice": "2d8+2", "speed": 40, "initiative": 4,
+    "abilities": {"strength": 10, "dexterity": 18, "constitution": 13, "intelligence": 2, "wisdom": 10, "charisma": 3},
+    "skills": {"perception": 2},
+    "challengeRating": "1/4", "experience": 50,
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 6, "reach": 10, "damage": "1d4+4", "damageType": "piercing", "extraDamage": "1d8", "extraDamageType": "poison"}
+    ]
+  },
+  {
+    "id": "giant-wolf-spider", "name": {"en": "Giant Wolf Spider", "fr": "Araignée-loup géante"},
+    "type": {"en": "Medium Beast, Unaligned", "fr": "Bête de taille M, non alignée"},
+    "size": "medium", "armorClass": 13, "hitPoints": 11, "hitDice": "2d8+2", "speed": 40, "initiative": 3,
+    "abilities": {"strength": 12, "dexterity": 16, "constitution": 13, "intelligence": 3, "wisdom": 12, "charisma": 4},
+    "skills": {"perception": 3, "stealth": 7},
+    "challengeRating": "1/4", "experience": 50, "darkvision": 60,
+    "traits": [
+      {"kind": "text", "name": {"en": "Spider Climb", "fr": "Pattes d’araignée"}, "description": {"en": "The spider can climb difficult surfaces, including along ceilings, without needing to make an ability check.", "fr": "L’araignée peut parcourir les parois les plus difficiles à escalader, y compris les plafonds, sans passer par un test de caractéristique."}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 5, "damage": "1d4+3", "damageType": "piercing", "extraDamage": "2d4", "extraDamageType": "poison"}
+    ]
+  },
+  {
+    "id": "panther", "name": {"en": "Panther", "fr": "Panthère"},
+    "type": {"en": "Medium Beast, Unaligned", "fr": "Bête de taille M, non alignée"},
+    "size": "medium", "armorClass": 13, "hitPoints": 13, "hitDice": "3d8", "speed": 50, "initiative": 3,
+    "abilities": {"strength": 14, "dexterity": 16, "constitution": 10, "intelligence": 3, "wisdom": 14, "charisma": 7},
+    "skills": {"perception": 4, "stealth": 7},
+    "challengeRating": "1/4", "experience": 50, "darkvision": 60,
+    "traits": [
+      {"kind": "nimbleEscape", "name": {"en": "Nimble Escape", "fr": "Fuite agile"}, "description": {"en": "Bonus Action. The panther takes the Disengage or Hide action.", "fr": "Action Bonus. La panthère entreprend l’action Désengagement ou Furtivité."}}
+    ],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 5, "damage": "1d6+3", "damageType": "slashing"}
+    ]
+  },
+  {
+    "id": "pteranodon", "name": {"en": "Pteranodon", "fr": "Ptéranodon"},
+    "type": {"en": "Medium Beast (Dinosaur), Unaligned", "fr": "Bête (Dinosaure) de taille M, non alignée"},
+    "size": "medium", "armorClass": 13, "hitPoints": 13, "hitDice": "3d8", "speed": 10, "flySpeed": 60, "initiative": 2,
+    "abilities": {"strength": 12, "dexterity": 15, "constitution": 10, "intelligence": 2, "wisdom": 9, "charisma": 5},
+    "skills": {"perception": 1},
+    "challengeRating": "1/4", "experience": 50,
+    "traits": [
+      {"kind": "text", "name": {"en": "Flyby", "fr": "Repli aérien"}, "description": {"en": "The pteranodon doesn’t provoke an Opportunity Attack when it flies out of an enemy’s reach.", "fr": "Le ptéranodon ne provoque pas d’attaque d’Opportunité lorsqu’il quitte la zone d’allonge d’un ennemi en volant."}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 4, "damage": "1d8+2", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "swarm-of-bats", "name": {"en": "Swarm of Bats", "fr": "Nuée de chauves-souris"},
+    "type": {"en": "Large Swarm of Tiny Beasts, Unaligned", "fr": "Nuée de taille G de Bêtes de taille TP, non alignée"},
+    "size": "large", "armorClass": 12, "hitPoints": 11, "hitDice": "2d10", "speed": 5, "flySpeed": 30, "initiative": 2,
+    "abilities": {"strength": 5, "dexterity": 15, "constitution": 10, "intelligence": 2, "wisdom": 12, "charisma": 4},
+    "challengeRating": "1/4", "experience": 50,
+    "resistances": ["bludgeoning", "piercing", "slashing"], "conditionImmunities": ["charmed", "frightened", "grappled", "paralyzed", "petrified", "prone", "restrained", "stunned"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Swarm", "fr": "Nuée"}, "description": {"en": "The swarm can occupy another creature’s space and vice versa, and the swarm can move through any opening large enough for a Tiny bat. The swarm can’t regain Hit Points or gain Temporary Hit Points.", "fr": "La nuée peut occuper l’espace d’une autre créature et réciproquement, et elle peut se déplacer par toute ouverture assez large pour une chauve-souris de taille TP. La nuée ne peut ni récupérer de points de vie ni recevoir de points de vie temporaires."}}
+    ],
+    "attacks": [
+      {"id": "bites", "name": {"en": "Bites", "fr": "Morsures"}, "kind": "melee", "bonus": 4, "damage": "2d4", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "swarm-of-rats", "name": {"en": "Swarm of Rats", "fr": "Nuée de rats"},
+    "type": {"en": "Medium Swarm of Tiny Beasts, Unaligned", "fr": "Nuée de taille M de Bêtes de taille TP, non alignée"},
+    "size": "medium", "armorClass": 10, "hitPoints": 14, "hitDice": "4d8-4", "speed": 30, "initiative": 0,
+    "abilities": {"strength": 9, "dexterity": 11, "constitution": 9, "intelligence": 2, "wisdom": 10, "charisma": 3},
+    "savingThrows": {"dexterity": 2},
+    "challengeRating": "1/4", "experience": 50, "darkvision": 30,
+    "resistances": ["bludgeoning", "piercing", "slashing"], "conditionImmunities": ["charmed", "frightened", "grappled", "paralyzed", "petrified", "prone", "restrained", "stunned"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Swarm", "fr": "Nuée"}, "description": {"en": "The swarm can occupy another creature’s space and vice versa, and the swarm can move through any opening large enough for a Tiny rat. The swarm can’t regain Hit Points or gain Temporary Hit Points.", "fr": "La nuée peut occuper l’espace d’une autre créature et réciproquement, et elle peut se déplacer par toute ouverture assez large pour un rat de taille TP. La nuée ne peut ni récupérer de points de vie ni recevoir de points de vie temporaires."}}
+    ],
+    "attacks": [
+      {"id": "bites", "name": {"en": "Bites", "fr": "Morsures"}, "kind": "melee", "bonus": 2, "damage": "2d4", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "swarm-of-ravens", "name": {"en": "Swarm of Ravens", "fr": "Nuée de corbeaux"},
+    "type": {"en": "Medium Swarm of Tiny Beasts, Unaligned", "fr": "Nuée de taille M de Bêtes de taille TP, non alignée"},
+    "size": "medium", "armorClass": 12, "hitPoints": 11, "hitDice": "2d8+2", "speed": 10, "flySpeed": 50, "initiative": 2,
+    "abilities": {"strength": 6, "dexterity": 14, "constitution": 12, "intelligence": 5, "wisdom": 12, "charisma": 6},
+    "skills": {"perception": 5},
+    "challengeRating": "1/4", "experience": 50,
+    "resistances": ["bludgeoning", "piercing", "slashing"], "conditionImmunities": ["charmed", "frightened", "grappled", "paralyzed", "petrified", "prone", "restrained", "stunned"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Swarm", "fr": "Nuée"}, "description": {"en": "The swarm can occupy another creature’s space and vice versa, and the swarm can move through any opening large enough for a Tiny raven. The swarm can’t regain Hit Points or gain Temporary Hit Points.", "fr": "La nuée peut occuper l’espace d’une autre créature et réciproquement, et elle peut se déplacer par toute ouverture assez large pour un corbeau de taille TP. La nuée ne peut ni récupérer de points de vie ni recevoir de points de vie temporaires."}}
+    ],
+    "attacks": [
+      {"id": "beaks", "name": {"en": "Beaks", "fr": "Becs"}, "kind": "melee", "bonus": 4, "damage": "1d6+2", "damageType": "piercing"}
+    ],
+    "saveAttacks": [
+      {"id": "cacophony", "name": {"en": "Cacophony", "fr": "Cacophonie"}, "ability": "wisdom", "dc": 10, "condition": "deafened", "repeatSave": true, "recharge": 6}
+    ]
   }
 ]

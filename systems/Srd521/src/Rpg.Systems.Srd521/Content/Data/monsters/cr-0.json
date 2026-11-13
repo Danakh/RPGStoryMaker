@@ -21,5 +21,354 @@
     "attacks": [
       { "id": "bite", "name": { "en": "Bite", "fr": "Morsure" }, "kind": "melee", "bonus": 4, "damage": "1d4+1", "damageType": "poison" }
     ]
+  },
+  {
+    "id": "awakened-shrub", "name": {"en": "Awakened Shrub", "fr": "Arbuste éveillé"},
+    "type": {"en": "Small Plant, Neutral", "fr": "Plante de taille P, Neutre"},
+    "size": "small", "armorClass": 9, "hitPoints": 10, "hitDice": "3d6", "speed": 20, "initiative": -1,
+    "abilities": {"strength": 3, "dexterity": 8, "constitution": 11, "intelligence": 10, "wisdom": 10, "charisma": 6},
+    "challengeRating": "0", "experience": 10,
+    "vulnerabilities": ["fire"], "resistances": ["piercing"],
+    "attacks": [
+      {"id": "rake", "name": {"en": "Rake", "fr": "Ratissage"}, "kind": "melee", "bonus": 1, "damage": "1", "damageType": "slashing"}
+    ]
+  },
+  {
+    "id": "commoner", "name": {"en": "Commoner", "fr": "Roturier"},
+    "type": {"en": "Medium or Small Humanoid, Neutral", "fr": "Humanoïde de taille M ou P, Neutre"},
+    "size": "medium", "armorClass": 10, "hitPoints": 4, "hitDice": "1d8", "speed": 30, "initiative": 0,
+    "abilities": {"strength": 10, "dexterity": 10, "constitution": 10, "intelligence": 10, "wisdom": 10, "charisma": 10},
+    "challengeRating": "0", "experience": 10,
+    "traits": [
+      {"kind": "text", "name": {"en": "Training", "fr": "Formation"}, "description": {"en": "The commoner has proficiency in one skill of the GM’s choice and has Advantage whenever it makes an ability check using that skill.", "fr": "Le roturier possède la maîtrise d’une compétence au choix du MJ et a l’Avantage chaque fois qu’il effectue un test de caractéristique s’appuyant sur cette compétence."}}
+    ],
+    "attacks": [
+      {"id": "club", "name": {"en": "Club", "fr": "Gourdin"}, "kind": "melee", "bonus": 2, "damage": "1d4", "damageType": "bludgeoning"}
+    ]
+  },
+  {
+    "id": "shrieker-fungus", "name": {"en": "Shrieker Fungus", "fr": "Criard"},
+    "type": {"en": "Medium Plant, Unaligned", "fr": "Plante de taille M, non alignée"},
+    "size": "medium", "armorClass": 5, "hitPoints": 13, "hitDice": "3d8", "speed": 5, "initiative": -5,
+    "abilities": {"strength": 1, "dexterity": 1, "constitution": 10, "intelligence": 1, "wisdom": 3, "charisma": 1},
+    "challengeRating": "0", "experience": 0,
+    "conditionImmunities": ["blinded", "charmed", "deafened", "frightened"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Shriek", "fr": "Hurlement"}, "description": {"en": "Reaction. Trigger: A creature or a source of Bright Light moves within 30 feet of the shrieker. Response: The shrieker emits a shriek audible within 300 feet of itself for 1 minute or until the shrieker dies.", "fr": "Réaction. Déclencheur : une créature ou une source de Lumière vive se déplace dans un rayon de 9 m du criard. Conséquences : le criard émet un hurlement audible dans un rayon de 90 m pendant 1 minute (le cri cesse s’il meurt)."}}
+    ],
+    "attacks": []
+  },
+  {
+    "id": "homunculus", "name": {"en": "Homunculus", "fr": "Homoncule"},
+    "type": {"en": "Tiny Construct, Neutral", "fr": "Artificiel de taille TP, Neutre"},
+    "size": "tiny", "armorClass": 13, "hitPoints": 4, "hitDice": "1d4+2", "speed": 20, "flySpeed": 40, "initiative": 2,
+    "abilities": {"strength": 4, "dexterity": 15, "constitution": 14, "intelligence": 10, "wisdom": 10, "charisma": 7},
+    "savingThrows": {"wisdom": 2, "charisma": 0},
+    "challengeRating": "0", "experience": 10, "darkvision": 60,
+    "immunities": ["poison"], "conditionImmunities": ["charmed", "poisoned"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Telepathic Bond", "fr": "Lien télépathique"}, "description": {"en": "While the homunculus is on the same plane of existence as its master, the two of them can communicate telepathically with each other.", "fr": "Tant que l’homoncule et son maître se trouvent sur le même plan d’existence, ils peuvent communiquer entre eux par télépathie."}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 4, "damage": "1", "damageType": "piercing", "conditionOnHit": "unconscious", "conditionOnHitMaxSize": "gargantuan"}
+    ]
+  },
+  {
+    "id": "lemure", "name": {"en": "Lemure", "fr": "Lémure"},
+    "type": {"en": "Medium Fiend (Devil), Lawful Evil", "fr": "Fiélon (Diable) de taille M, Loyal Mauvais"},
+    "size": "medium", "armorClass": 9, "hitPoints": 9, "hitDice": "2d8", "speed": 20, "initiative": -3,
+    "abilities": {"strength": 10, "dexterity": 5, "constitution": 11, "intelligence": 1, "wisdom": 11, "charisma": 3},
+    "challengeRating": "0", "experience": 10, "darkvision": 120,
+    "resistances": ["cold"], "immunities": ["fire", "poison"], "conditionImmunities": ["charmed", "frightened", "poisoned"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Hellish Restoration", "fr": "Restauration infernale"}, "description": {"en": "If the lemure dies in the Nine Hells, it revives with all its Hit Points in 1d10 days unless it is killed by a creature under the effects of a Bless spell or its remains are sprinkled with Holy Water.", "fr": "Si le lémure meurt dans les Neuf Enfers, il revient à la vie avec tous ses pv en 1d10 jours sauf s’il est tué par une créature sous les effets du sort bénédiction ou si ce qu’il en reste est aspergé d’eau bénite."}}
+    ],
+    "attacks": [
+      {"id": "vile-slime", "name": {"en": "Vile Slime", "fr": "Limon abject"}, "kind": "melee", "bonus": 2, "damage": "1d4", "damageType": "poison"}
+    ]
+  },
+  {
+    "id": "baboon", "name": {"en": "Baboon", "fr": "Babouin"},
+    "type": {"en": "Small Beast, Unaligned", "fr": "Bête de taille P, non alignée"},
+    "size": "small", "armorClass": 12, "hitPoints": 3, "hitDice": "1d6", "speed": 30, "initiative": 2,
+    "abilities": {"strength": 8, "dexterity": 14, "constitution": 11, "intelligence": 4, "wisdom": 12, "charisma": 6},
+    "challengeRating": "0", "experience": 10,
+    "traits": [
+      {"kind": "packTactics", "name": {"en": "Pack Tactics", "fr": "Tactique de meute"}, "description": {"en": "The baboon has Advantage on an attack roll against a creature if at least one of the baboon’s allies is within 5 feet of the creature and the ally doesn’t have the Incapacitated condition.", "fr": "Quand au moins un de ses alliés non Neutralisés se situe dans un rayon de 1,50 m de la créature qu’il cible, le babouin a l’Avantage au jet d’attaque correspondant."}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 1, "damage": "1d4-1", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "badger", "name": {"en": "Badger", "fr": "Blaireau"},
+    "type": {"en": "Tiny Beast, Unaligned", "fr": "Bête de taille TP, non alignée"},
+    "size": "tiny", "armorClass": 11, "hitPoints": 5, "hitDice": "1d4+3", "speed": 20, "initiative": 0,
+    "abilities": {"strength": 10, "dexterity": 11, "constitution": 16, "intelligence": 2, "wisdom": 12, "charisma": 5},
+    "skills": {"perception": 3},
+    "challengeRating": "0", "experience": 10, "darkvision": 30,
+    "resistances": ["poison"],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 2, "damage": "1", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "bat", "name": {"en": "Bat", "fr": "Chauve-souris"},
+    "type": {"en": "Tiny Beast, Unaligned", "fr": "Bête de taille TP, non alignée"},
+    "size": "tiny", "armorClass": 12, "hitPoints": 1, "hitDice": "1d4-1", "speed": 5, "flySpeed": 30, "initiative": 2,
+    "abilities": {"strength": 2, "dexterity": 15, "constitution": 8, "intelligence": 2, "wisdom": 12, "charisma": 4},
+    "challengeRating": "0", "experience": 10,
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 4, "damage": "1", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "cat", "name": {"en": "Cat", "fr": "Chat"},
+    "type": {"en": "Tiny Beast, Unaligned", "fr": "Bête de taille TP, non alignée"},
+    "size": "tiny", "armorClass": 12, "hitPoints": 2, "hitDice": "1d4", "speed": 40, "initiative": 2,
+    "abilities": {"strength": 3, "dexterity": 15, "constitution": 10, "intelligence": 3, "wisdom": 12, "charisma": 7},
+    "skills": {"perception": 3, "stealth": 4},
+    "savingThrows": {"dexterity": 4},
+    "challengeRating": "0", "experience": 10, "darkvision": 60,
+    "traits": [
+      {"kind": "text", "name": {"en": "Jumper", "fr": "Sauteur"}, "description": {"en": "The cat’s jump distance is determined using its Dexterity rather than its Strength.", "fr": "La distance de saut du chat se base sur la Dextérité au lieu de la Force."}}
+    ],
+    "attacks": [
+      {"id": "scratch", "name": {"en": "Scratch", "fr": "Éraflure"}, "kind": "melee", "bonus": 4, "damage": "1", "damageType": "slashing"}
+    ]
+  },
+  {
+    "id": "crab", "name": {"en": "Crab", "fr": "Crabe"},
+    "type": {"en": "Tiny Beast, Unaligned", "fr": "Bête de taille TP, non alignée"},
+    "size": "tiny", "armorClass": 11, "hitPoints": 3, "hitDice": "1d4+1", "speed": 20, "initiative": 0,
+    "abilities": {"strength": 6, "dexterity": 11, "constitution": 12, "intelligence": 1, "wisdom": 8, "charisma": 2},
+    "skills": {"stealth": 2},
+    "challengeRating": "0", "experience": 10,
+    "traits": [
+      {"kind": "text", "name": {"en": "Amphibious", "fr": "Amphibie"}, "description": {"en": "The crab can breathe air and water.", "fr": "Le crabe peut respirer sous l’eau comme à l’air libre."}}
+    ],
+    "attacks": [
+      {"id": "claw", "name": {"en": "Claw", "fr": "Griffe"}, "kind": "melee", "bonus": 2, "damage": "1", "damageType": "bludgeoning"}
+    ]
+  },
+  {
+    "id": "deer", "name": {"en": "Deer", "fr": "Petit cervidé"},
+    "type": {"en": "Medium Beast, Unaligned", "fr": "Bête de taille M, non alignée"},
+    "size": "medium", "armorClass": 13, "hitPoints": 4, "hitDice": "1d8", "speed": 50, "initiative": 3,
+    "abilities": {"strength": 11, "dexterity": 16, "constitution": 11, "intelligence": 2, "wisdom": 14, "charisma": 5},
+    "skills": {"perception": 4},
+    "challengeRating": "0", "experience": 10, "darkvision": 60,
+    "traits": [
+      {"kind": "text", "name": {"en": "Agile", "fr": "Agile"}, "description": {"en": "The deer doesn’t provoke an Opportunity Attack when it moves out of an enemy’s reach.", "fr": "Le cervidé ne provoque pas d’attaque d’Opportunité lorsqu’il quitte l’allonge d’un ennemi en se déplaçant."}}
+    ],
+    "attacks": [
+      {"id": "ram", "name": {"en": "Ram", "fr": "Coup de bélier"}, "kind": "melee", "bonus": 2, "damage": "1d4", "damageType": "bludgeoning"}
+    ]
+  },
+  {
+    "id": "eagle", "name": {"en": "Eagle", "fr": "Aigle"},
+    "type": {"en": "Small Beast, Unaligned", "fr": "Bête de taille P, non alignée"},
+    "size": "small", "armorClass": 12, "hitPoints": 4, "hitDice": "1d6+1", "speed": 10, "flySpeed": 60, "initiative": 2,
+    "abilities": {"strength": 6, "dexterity": 15, "constitution": 12, "intelligence": 2, "wisdom": 14, "charisma": 7},
+    "skills": {"perception": 6},
+    "challengeRating": "0", "experience": 10,
+    "attacks": [
+      {"id": "talons", "name": {"en": "Talons", "fr": "Serres"}, "kind": "melee", "bonus": 4, "damage": "1d4+2", "damageType": "slashing"}
+    ]
+  },
+  {
+    "id": "frog", "name": {"en": "Frog", "fr": "Grenouille"},
+    "type": {"en": "Tiny Beast, Unaligned", "fr": "Bête de taille TP, non alignée"},
+    "size": "tiny", "armorClass": 11, "hitPoints": 1, "hitDice": "1d4-1", "speed": 20, "initiative": 1,
+    "abilities": {"strength": 1, "dexterity": 13, "constitution": 8, "intelligence": 1, "wisdom": 8, "charisma": 3},
+    "skills": {"perception": 1, "stealth": 3},
+    "challengeRating": "0", "experience": 10, "darkvision": 30,
+    "traits": [
+      {"kind": "text", "name": {"en": "Amphibious", "fr": "Amphibie"}, "description": {"en": "The frog can breathe air and water.", "fr": "La grenouille peut respirer sous l’eau comme à l’air libre."}},
+      {"kind": "text", "name": {"en": "Standing Leap", "fr": "Saut sans élan"}, "description": {"en": "The frog’s Long Jump is up to 10 feet and its High Jump is up to 5 feet with or without a running start.", "fr": "Les sauts en longueur de la grenouille peuvent atteindre 3 m et ses sauts en hauteur 1,50 m, avec ou sans élan."}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 3, "damage": "1", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "giant-fire-beetle", "name": {"en": "Giant Fire Beetle", "fr": "Scarabée de feu géant"},
+    "type": {"en": "Small Beast, Unaligned", "fr": "Bête de taille P, non alignée"},
+    "size": "small", "armorClass": 13, "hitPoints": 4, "hitDice": "1d6+1", "speed": 30, "initiative": 0,
+    "abilities": {"strength": 8, "dexterity": 10, "constitution": 12, "intelligence": 1, "wisdom": 7, "charisma": 3},
+    "challengeRating": "0", "experience": 10,
+    "resistances": ["fire"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Illumination", "fr": "Illumination"}, "description": {"en": "The beetle sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.", "fr": "Le scarabée projette une Lumière vive sur un rayon de 3 m et une Lumière faible sur 3 m de plus."}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 1, "damage": "1", "damageType": "fire"}
+    ]
+  },
+  {
+    "id": "goat", "name": {"en": "Goat", "fr": "Chèvre"},
+    "type": {"en": "Medium Beast, Unaligned", "fr": "Bête de taille M, non alignée"},
+    "size": "medium", "armorClass": 10, "hitPoints": 4, "hitDice": "1d8", "speed": 40, "initiative": 0,
+    "abilities": {"strength": 11, "dexterity": 10, "constitution": 11, "intelligence": 2, "wisdom": 10, "charisma": 5},
+    "skills": {"perception": 2},
+    "savingThrows": {"strength": 2},
+    "challengeRating": "0", "experience": 10, "darkvision": 60,
+    "attacks": [
+      {"id": "ram", "name": {"en": "Ram", "fr": "Coup de bélier"}, "kind": "melee", "bonus": 2, "damage": "1", "damageType": "bludgeoning"}
+    ]
+  },
+  {
+    "id": "hawk", "name": {"en": "Hawk", "fr": "Faucon"},
+    "type": {"en": "Tiny Beast, Unaligned", "fr": "Bête de taille TP, non alignée"},
+    "size": "tiny", "armorClass": 13, "hitPoints": 1, "hitDice": "1d4-1", "speed": 10, "flySpeed": 60, "initiative": 3,
+    "abilities": {"strength": 5, "dexterity": 16, "constitution": 8, "intelligence": 2, "wisdom": 14, "charisma": 6},
+    "skills": {"perception": 6},
+    "challengeRating": "0", "experience": 10,
+    "attacks": [
+      {"id": "talons", "name": {"en": "Talons", "fr": "Serres"}, "kind": "melee", "bonus": 5, "damage": "1", "damageType": "slashing"}
+    ]
+  },
+  {
+    "id": "hyena", "name": {"en": "Hyena", "fr": "Hyène"},
+    "type": {"en": "Medium Beast, Unaligned", "fr": "Bête de taille M, non alignée"},
+    "size": "medium", "armorClass": 11, "hitPoints": 5, "hitDice": "1d8+1", "speed": 50, "initiative": 1,
+    "abilities": {"strength": 11, "dexterity": 13, "constitution": 12, "intelligence": 2, "wisdom": 12, "charisma": 5},
+    "skills": {"perception": 3},
+    "challengeRating": "0", "experience": 10, "darkvision": 60,
+    "traits": [
+      {"kind": "packTactics", "name": {"en": "Pack Tactics", "fr": "Tactique de meute"}, "description": {"en": "The hyena has Advantage on an attack roll against a creature if at least one of the hyena’s allies is within 5 feet of the creature and the ally doesn’t have the Incapacitated condition.", "fr": "Quand au moins un de ses alliés non Neutralisés se situe dans un rayon de 1,50 m de la créature qu’elle cible, la hyène a l’Avantage au jet d’attaque correspondant."}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 2, "damage": "1d6", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "jackal", "name": {"en": "Jackal", "fr": "Chacal"},
+    "type": {"en": "Small Beast, Unaligned", "fr": "Bête de taille P, non alignée"},
+    "size": "small", "armorClass": 12, "hitPoints": 3, "hitDice": "1d6", "speed": 40, "initiative": 2,
+    "abilities": {"strength": 8, "dexterity": 15, "constitution": 11, "intelligence": 3, "wisdom": 12, "charisma": 6},
+    "skills": {"perception": 5, "stealth": 4},
+    "challengeRating": "0", "experience": 10, "darkvision": 90,
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 1, "damage": "1d4-1", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "lizard", "name": {"en": "Lizard", "fr": "Lézard"},
+    "type": {"en": "Tiny Beast, Unaligned", "fr": "Bête de taille TP, non alignée"},
+    "size": "tiny", "armorClass": 10, "hitPoints": 2, "hitDice": "1d4", "speed": 20, "initiative": 0,
+    "abilities": {"strength": 2, "dexterity": 11, "constitution": 10, "intelligence": 1, "wisdom": 8, "charisma": 3},
+    "challengeRating": "0", "experience": 10, "darkvision": 30,
+    "traits": [
+      {"kind": "text", "name": {"en": "Spider Climb", "fr": "Pattes d’araignée"}, "description": {"en": "The lizard can climb difficult surfaces, including along ceilings, without needing to make an ability check.", "fr": "Le lézard peut parcourir les parois les plus difficiles à escalader, y compris les plafonds, sans passer par un test de caractéristique."}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 2, "damage": "1", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "octopus", "name": {"en": "Octopus", "fr": "Pieuvre"},
+    "type": {"en": "Small Beast, Unaligned", "fr": "Bête de taille P, non alignée"},
+    "size": "small", "armorClass": 12, "hitPoints": 3, "hitDice": "1d6", "speed": 5, "initiative": 2,
+    "abilities": {"strength": 4, "dexterity": 15, "constitution": 11, "intelligence": 3, "wisdom": 10, "charisma": 4},
+    "skills": {"perception": 2, "stealth": 6},
+    "challengeRating": "0", "experience": 10, "darkvision": 30,
+    "traits": [
+      {"kind": "text", "name": {"en": "Compression", "fr": "Compression"}, "description": {"en": "The octopus can move through a space as narrow as 1 inch without expending extra movement to do so.", "fr": "La pieuvre peut se déplacer dans un espace étroit d’une largeur minimale de 2,5 cm sans dépense supplémentaire en déplacement."}},
+      {"kind": "text", "name": {"en": "Water Breathing", "fr": "Respiration aquatique"}, "description": {"en": "The octopus can breathe only underwater.", "fr": "La pieuvre ne peut respirer que sous l’eau."}},
+      {"kind": "text", "name": {"en": "Ink Cloud (1/Day)", "fr": "Nuage d’encre (1/jour)"}, "description": {"en": "Reaction. Trigger: A creature ends its turn within 5 feet of the octopus while underwater. Response: The octopus releases ink that fills a 5-foot Cube centered on itself, and the octopus moves up to its Swim Speed. The Cube is Heavily Obscured for 1 minute or until a strong current or similar effect disperses the ink.", "fr": "Réaction. Déclencheur : une créature termine son tour dans un rayon de 1,50 m de la pieuvre qui est sous l’eau. Conséquences : La pieuvre libère de l’encre sous forme d’un Cube de 1,50 m centré sur elle, et elle se déplace dans les limites de sa Vitesse de nage. Le Cube constitue une zone à Visibilité nulle pendant 1 minute, mais un courant important ou effet comparable disperse l’encre."}}
+    ],
+    "attacks": [
+      {"id": "tentacles", "name": {"en": "Tentacles", "fr": "Tentacules"}, "kind": "melee", "bonus": 4, "damage": "1", "damageType": "bludgeoning"}
+    ]
+  },
+  {
+    "id": "owl", "name": {"en": "Owl", "fr": "Chouette"},
+    "type": {"en": "Tiny Beast, Unaligned", "fr": "Bête de taille TP, non alignée"},
+    "size": "tiny", "armorClass": 11, "hitPoints": 1, "hitDice": "1d4-1", "speed": 5, "flySpeed": 60, "initiative": 1,
+    "abilities": {"strength": 3, "dexterity": 13, "constitution": 8, "intelligence": 2, "wisdom": 12, "charisma": 7},
+    "skills": {"perception": 5, "stealth": 5},
+    "challengeRating": "0", "experience": 10, "darkvision": 120,
+    "traits": [
+      {"kind": "text", "name": {"en": "Flyby", "fr": "Repli aérien"}, "description": {"en": "The owl doesn’t provoke an Opportunity Attack when it flies out of an enemy’s reach.", "fr": "La chouette ne provoque pas d’attaque d’Opportunité lorsqu’elle quitte la zone d’allonge d’un ennemi en volant."}}
+    ],
+    "attacks": [
+      {"id": "talons", "name": {"en": "Talons", "fr": "Serres"}, "kind": "melee", "bonus": 3, "damage": "1", "damageType": "slashing"}
+    ]
+  },
+  {
+    "id": "piranha", "name": {"en": "Piranha", "fr": "Piranha"},
+    "type": {"en": "Tiny Beast, Unaligned", "fr": "Bête de taille TP, non alignée"},
+    "size": "tiny", "armorClass": 13, "hitPoints": 1, "hitDice": "1d4-1", "speed": 5, "initiative": 3,
+    "abilities": {"strength": 2, "dexterity": 16, "constitution": 9, "intelligence": 1, "wisdom": 7, "charisma": 2},
+    "challengeRating": "0", "experience": 10, "darkvision": 60,
+    "traits": [
+      {"kind": "text", "name": {"en": "Water Breathing", "fr": "Respiration aquatique"}, "description": {"en": "The piranha can breathe only underwater.", "fr": "Le piranha ne peut respirer que sous l’eau."}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 5, "damage": "1", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "raven", "name": {"en": "Raven", "fr": "Corbeau"},
+    "type": {"en": "Tiny Beast, Unaligned", "fr": "Bête de taille TP, non alignée"},
+    "size": "tiny", "armorClass": 12, "hitPoints": 2, "hitDice": "1d4", "speed": 10, "flySpeed": 50, "initiative": 2,
+    "abilities": {"strength": 2, "dexterity": 14, "constitution": 10, "intelligence": 5, "wisdom": 13, "charisma": 6},
+    "skills": {"perception": 3},
+    "challengeRating": "0", "experience": 10,
+    "traits": [
+      {"kind": "text", "name": {"en": "Mimicry", "fr": "Imitation"}, "description": {"en": "The raven can mimic simple sounds it has heard, such as a whisper or chitter. A hearer can discern the sounds are imitations with a successful DC 10 Wisdom (Insight) check.", "fr": "Le corbeau peut imiter des bruits simples qu’il a entendus, comme un murmure ou des pépiements. Une créature qui l’entend peut se rendre compte qu’il s’agit d’imitations en réussissant un test de Sagesse (Intuition) DD 10."}}
+    ],
+    "attacks": [
+      {"id": "beak", "name": {"en": "Beak", "fr": "Bec"}, "kind": "melee", "bonus": 4, "damage": "1", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "scorpion", "name": {"en": "Scorpion", "fr": "Scorpion"},
+    "type": {"en": "Tiny Beast, Unaligned", "fr": "Bête de taille TP, non alignée"},
+    "size": "tiny", "armorClass": 11, "hitPoints": 1, "hitDice": "1d4-1", "speed": 10, "initiative": 0,
+    "abilities": {"strength": 2, "dexterity": 11, "constitution": 8, "intelligence": 1, "wisdom": 8, "charisma": 2},
+    "challengeRating": "0", "experience": 10,
+    "attacks": [
+      {"id": "sting", "name": {"en": "Sting", "fr": "Dard"}, "kind": "melee", "bonus": 2, "damage": "1", "damageType": "piercing", "extraDamage": "1d6", "extraDamageType": "poison"}
+    ]
+  },
+  {
+    "id": "seahorse", "name": {"en": "Seahorse", "fr": "Hippocampe"},
+    "type": {"en": "Tiny Beast, Unaligned", "fr": "Bête de taille TP, non alignée"},
+    "size": "tiny", "armorClass": 12, "hitPoints": 1, "hitDice": "1d4-1", "speed": 5, "initiative": 1,
+    "abilities": {"strength": 1, "dexterity": 12, "constitution": 8, "intelligence": 1, "wisdom": 10, "charisma": 2},
+    "skills": {"perception": 2, "stealth": 5},
+    "challengeRating": "0", "experience": 0,
+    "traits": [
+      {"kind": "text", "name": {"en": "Water Breathing", "fr": "Respiration aquatique"}, "description": {"en": "The seahorse can breathe only underwater.", "fr": "L’hippocampe ne peut respirer que sous l’eau."}},
+      {"kind": "text", "name": {"en": "Bubble Dash", "fr": "Accélération bulleuse"}, "description": {"en": "While underwater, the seahorse moves up to its Swim Speed without provoking Opportunity Attacks.", "fr": "Alors qu’il est sous l’eau, l’hippocampe se déplace à concurrence de sa Vitesse de nage sans provoquer d’attaques d’Opportunité."}}
+    ],
+    "attacks": []
+  },
+  {
+    "id": "vulture", "name": {"en": "Vulture", "fr": "Vautour"},
+    "type": {"en": "Medium Beast, Unaligned", "fr": "Bête de taille M, non alignée"},
+    "size": "medium", "armorClass": 10, "hitPoints": 5, "hitDice": "1d8+1", "speed": 10, "flySpeed": 50, "initiative": 0,
+    "abilities": {"strength": 7, "dexterity": 10, "constitution": 13, "intelligence": 2, "wisdom": 12, "charisma": 4},
+    "skills": {"perception": 3},
+    "challengeRating": "0", "experience": 10,
+    "traits": [
+      {"kind": "packTactics", "name": {"en": "Pack Tactics", "fr": "Tactique de meute"}, "description": {"en": "The vulture has Advantage on an attack roll against a creature if at least one of the vulture’s allies is within 5 feet of the creature and the ally doesn’t have the Incapacitated condition.", "fr": "Quand au moins un de ses alliés non Neutralisés se situe dans un rayon de 1,50 m de la créature qu’il cible, le vautour a l’Avantage au jet d’attaque correspondant."}}
+    ],
+    "attacks": [
+      {"id": "beak", "name": {"en": "Beak", "fr": "Bec"}, "kind": "melee", "bonus": 2, "damage": "1d4", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "weasel", "name": {"en": "Weasel", "fr": "Belette"},
+    "type": {"en": "Tiny Beast, Unaligned", "fr": "Bête de taille TP, non alignée"},
+    "size": "tiny", "armorClass": 13, "hitPoints": 1, "hitDice": "1d4-1", "speed": 30, "initiative": 3,
+    "abilities": {"strength": 3, "dexterity": 16, "constitution": 8, "intelligence": 2, "wisdom": 12, "charisma": 3},
+    "skills": {"acrobatics": 5, "perception": 3, "stealth": 5},
+    "challengeRating": "0", "experience": 10, "darkvision": 60,
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 5, "damage": "1", "damageType": "piercing"}
+    ]
   }
 ]

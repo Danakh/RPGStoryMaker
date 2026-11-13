@@ -36,6 +36,16 @@ public interface IGameRules
     IReadOnlyList<GmActionDefinition> Actions(Language language);
 
     /// <summary>
+    /// The system's GM actions for a game in <paramref name="context"/>: the enums of their parameters may be narrowed to what
+    /// the party may meet (creatures within its strength, those the content names). The engine asks again whenever the
+    /// context changes. By default the whole catalog (<see cref="Actions(Language)"/>).
+    /// </summary>
+    IReadOnlyList<GmActionDefinition> Actions(Language language, GmContext context) => Actions(language);
+
+    /// <summary>The guidelines of <see cref="GmGuidelines"/> for a game in <paramref name="context"/> (the creatures listed narrowed as in <see cref="Actions(Language, GmContext)"/>).</summary>
+    LocalizedText Guidelines(GmContext context) => GmGuidelines;
+
+    /// <summary>
     /// Required fields the system adds to every GM answer (e.g. whether the character rests), in <paramref name="language"/>.
     /// Empty by default.
     /// </summary>
