@@ -463,6 +463,9 @@ public static class CharacterEvaluator
                 case PotentCantripGrant:
                     stats.PotentCantripSource ??= new LocalizedText("Sort mineur appuyé", "Potent Cantrip");
                     break;
+                case ExtraAttackGrant { PactWeapon: true } pact:
+                    stats.PactWeaponAttacks = Math.Max(stats.PactWeaponAttacks, pact.Attacks);
+                    break;
                 case ExtraAttackGrant g:
                     stats.AttacksPerAction = Math.Max(stats.AttacksPerAction, g.Attacks);
                     break;

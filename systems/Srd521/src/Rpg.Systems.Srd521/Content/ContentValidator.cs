@@ -182,7 +182,18 @@ public static class ContentValidator
             CheckGrants(feat.Grants, $"Feat {feat.Id}");
 
         foreach (var monster in catalog.Monsters.Values)
+        {
             CheckMonster(monster, errors);
+            foreach (var spell in monster.Spells)
+            {
+                if (!catalog.Spells.TryGetValue(spell.Spell, out var definition))
+                    errors.Add($"Monster {monster.Id}: unknown spell \"{spell.Spell}\".");
+                else if (spell.Level < definition.Level)
+                    errors.Add($"Monster {monster.Id}: {spell.Spell} cast below its level.");
+                else if (definition.Effect is not (SpellAttackEffect or SpellSaveEffect { Condition: not null, Area: SpellArea.Single } or SpellSpecialEffect { Id: "command" }))
+                    errors.Add($"Monster {monster.Id}: {spell.Spell} has an effect the engine does not play for monsters.");
+            }
+        }
 
         foreach (var spell in catalog.Spells.Values)
             CheckSpell(spell, errors);

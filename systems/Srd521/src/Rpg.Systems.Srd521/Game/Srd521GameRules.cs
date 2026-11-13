@@ -330,6 +330,12 @@ public sealed class Srd521GameRules : IGameRules
         .. Enumerable.Range(2, 8).Select(n => (false, (int?)n, new LocalizedText($"niveau {n}", $"level {n}"))),
     ];
 
+    /// <summary>Metamagic options a Sorcerer may use outside fights (the others change only what a fight models).</summary>
+    internal static readonly string[] FieldMetamagic = ["extended", "subtle", "distant"];
+
+    /// <summary>The cast_spell metamagic value meaning none.</summary>
+    internal static readonly LocalizedText NoMetamagic = new("aucune", "none");
+
     /// <summary>The cast_spell mode reading the spell from a Spell Scroll the character carries.</summary>
     internal static readonly LocalizedText ScrollMode = new("parchemin", "scroll");
 
@@ -475,6 +481,9 @@ public sealed class Srd521GameRules : IGameRules
                             $"normal, ritual (10 more minutes, no slot), a higher-level spell slot asked by the player (\"level 2\"), or \"{ScrollMode.English}\" (read from a spell scroll they carry, which crumbles to dust)")
                         : new($"normal, rituel (10 minutes de plus, sans emplacement), ou « {ScrollMode.French} » (lu sur un parchemin de sort qu'il porte)",
                             $"normal, ritual (10 more minutes, no slot), or \"{ScrollMode.English}\" (read from a spell scroll they carry)")),
+                new("metamagic", GmSchema.Enum(Combat.Fight.MetamagicOptions.Where(o => FieldMetamagic.Contains(o.Id)).Select(o => o.Name[l]).Prepend(NoMetamagic[l])),
+                    new($"Métamagie d'un Ensorceleur qui la demande (points de sorcellerie) ; sinon « {NoMetamagic.French} »",
+                        $"Metamagic of a Sorcerer who asks for it (Sorcery Points); otherwise \"{NoMetamagic.English}\"")),
             ], Declared: true, CompanionsMayAct: true),
             new(LightSource, new("Le personnage allume et prend en main, pose au sol (allumée) ou éteint et range une source de lumière qu'il possède (torche, lampe, lanterne, bougie) ; elle occupe une main.",
                 "The character lights and takes in hand, sets down on the ground (lit) or puts out and stows a light source they own (torch, lamp, lantern, candle); it takes a hand."),

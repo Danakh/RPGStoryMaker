@@ -60,7 +60,34 @@ internal static class FightAbilities
         {
             Id = "wild-shape",
             Name = T("Forme sauvage", "Wild Shape"),
-            Scope = AbilityScope.Fight,
+            // Outside fights too: the form lasts its hours and goes on in the next fight.
+            Scope = AbilityScope.Both,
+            Feature = stats => stats.WildShape,
+            NoUseLeft = T("Plus d’utilisation de Forme sauvage (repos nécessaire).", "No Wild Shape use left (rest needed)."),
+            Check = (context, use, _) =>
+            {
+                var forms = context.Stats.WildShapeForms;
+                var catalog = Content.ContentLoader.LoadSrd();
+                var key = RulesText.Normalize(use.Option ?? "");
+                if (forms.FirstOrDefault(id => id == use.Option || RulesText.Normalize(catalog.Monsters[id].Name.French) == key || RulesText.Normalize(catalog.Monsters[id].Name.English) == key) is not { } form)
+                    return LocalizedText.Create(l => l.Pick($"Forme inconnue : « {use.Option} ». Formes connues : {string.Join(", ", forms.Select(id => catalog.Monsters[id].Name[l]))}.",
+                        $"Unknown form: \"{use.Option}\". Known forms: {string.Join(", ", forms.Select(id => catalog.Monsters[id].Name[l]))}."));
+                return context.Sheet.WildShapeForm == form ? T("Vous avez déjà cette forme.", "You already have this form.") : null;
+            },
+            Run = (context, use, feature) =>
+            {
+                var catalog = Content.ContentLoader.LoadSrd();
+                var key = RulesText.Normalize(use.Option ?? "");
+                var beast = context.Stats.WildShapeForms.Select(id => catalog.Monsters[id])
+                    .First(m => m.Id == use.Option || RulesText.Normalize(m.Name.French) == key || RulesText.Normalize(m.Name.English) == key);
+                // SRD "Wild Shape": hours equal to half the Druid level.
+                int minutes = Math.Max(1, context.Sheet.Level / 2) * 60;
+                context.Sheet = (context.Sheet.WithExpendedUse(feature.Id) with { WildShapeForm = beast.Id })
+                    .WithEffect(new Characters.TimedEffect(Characters.TimedEffect.OfAbility("wild-shape"), Characters.EffectEnd.Timer, minutes));
+                context.Say(LocalizedText.Create(l => l.Pick(
+                    $"{context.ActorName[l]} prend la forme d’un {beast.Name[l]} (Forme sauvage, {minutes / 60} h) : Vitesse {RulesText.Distance(beast.Speed, l)}, sens et mouvements de la bête ; pas de sorts. « reprendre » met fin à la forme.",
+                    $"{context.ActorName[l]} takes the form of a {beast.Name[l]} (Wild Shape, {minutes / 60} h): Speed {RulesText.Distance(beast.Speed, l)}, the beast’s senses and movements; no spells. \"revert\" ends the form.")));
+            },
             Command = "wild shape",
             Aliases = ["forme", "formesauvage", "wild", "wildshape", "shape"],
             Owned = stats => stats.WildShape is not null,
@@ -187,7 +214,18 @@ internal static class FightAbilities
         {
             Id = "rage",
             Name = T("Rage", "Rage"),
-            Scope = AbilityScope.Fight,
+            // Outside fights too (forcing a door): 10 minutes, Advantage on Strength checks and saves; it goes on in the next fight.
+            Scope = AbilityScope.Both,
+            Feature = stats => stats.Rage,
+            NoUseLeft = T("Plus d’utilisation de Rage (repos nécessaire).", "No Rage use left (rest needed)."),
+            Check = (context, _, _) => context.Sheet.Raging ? T("Déjà en Rage.", "Already raging.") : null,
+            Run = (context, _, feature) =>
+            {
+                context.Sheet = (context.Sheet.WithExpendedUse(feature.Id) with { Raging = true })
+                    .WithEffect(new Characters.TimedEffect(Characters.TimedEffect.OfAbility("rage"), Characters.EffectEnd.Timer, 10));
+                context.Say(LocalizedText.Create(l => l.Pick($"{context.ActorName[l]} entre en Rage (10 minutes) : Avantage aux tests et jets de sauvegarde de Force ; la Rage continue si un combat éclate.",
+                    $"{context.ActorName[l]} enters a Rage (10 minutes): Advantage on Strength checks and saving throws; the Rage goes on if a fight breaks out.")));
+            },
             Command = "rage",
             Aliases = ["rage"],
             Owned = stats => stats.Rage is not null,

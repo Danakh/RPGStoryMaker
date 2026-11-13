@@ -82,7 +82,9 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             "capote" or "hood" => LightSources.Hood(Sheet, catalog, item),
             "remplir" or "refill" or "fill" => LightSources.RefillNow(Sheet, catalog, item),
             "aptitude" or "ability" when item.Length > 0 => AbilityFromSheet(item, random),
+            "reprendre" or "revert" when Sheet.WildShapeForm is not null => (Sheet with { WildShapeForm = null }, new LocalizedText($"{Sheet.Name} reprend sa forme.", $"{Sheet.Name} reverts to their form.")),
             "inspiration" => Inspiration.Prefer(Sheet, item.Split(' ', StringSplitOptions.RemoveEmptyEntries)),
+            "pacte" or "pact" or "lier" or "bond" when item.Length > 0 => PactWeapon.Bond(Stats(), catalog, item, inHand: true),
             "utiliser" or "utilise" or "use" or "boire" or "bois" or "drink" or "manger" or "mange" or "eat" or "enduire" or "coat" when item.Length > 0 =>
                 UseFromSheet(item, random),
             _ => throw new LocalizedException(LocalizedText.Create(l => l.Pick(
@@ -267,7 +269,8 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                 var state = ItemState(e.Quantity, e.Equipped, item is WeaponDefinition || Equipment.IsHeldGear(item), Vision.IsLightSource(item));
                 if (item is GearDefinition gear && Consumables.UsesLeft(Sheet, gear) is { } left)
                     state = LocalizedText.Create(l => string.Join(" — ", new[] { state[l], l.Pick($"{left}/{gear.Use!.Uses} utilisations", $"{left}/{gear.Use!.Uses} uses") }.Where(s => s.Length > 0)));
-                return new SheetEntry(item?.Name ?? Text(e.ItemId), state, item is GearDefinition { Use: not null } consumable ? Consumables.Summary(consumable) : null)
+                var shown = item?.Name is { } named ? LocalizedText.Create(l => named[l] + PactWeapon.Tag(Sheet, e.ItemId)[l]) : Text(e.ItemId);
+                return new SheetEntry(shown, state, item is GearDefinition { Use: not null } consumable ? Consumables.Summary(consumable) : null)
                 {
                     Commands = item is null ? [] : ItemCommands(item, e.Equipped),
                 };
@@ -387,7 +390,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
     private string ItemLabel(InventoryEntry entry, Language l)
     {
         var item = catalog.Items.GetValueOrDefault(entry.ItemId);
-        var name = item?.Name[l] ?? entry.ItemId;
+        var name = (item?.Name[l] ?? entry.ItemId) + PactWeapon.Tag(Sheet, entry.ItemId)[l];
         if (item is GearDefinition { Pieces: > 0 } ammunition)
             return Quantity(name, entry.Quantity) + l.Pick($" ({Ammunition.Left(Sheet, ammunition)} restantes)", $" ({Ammunition.Left(Sheet, ammunition)} left)");
         return Quantity(name, entry.Quantity) + (entry.Equipped
@@ -636,7 +639,10 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                 PlanCast(action, out var plan, out bool self);
                 if (CastNeedsRoll(plan!.Spell.Spell) || plan.ScrollCheckDc is not null)
                     return new GmRollRequired(LocalizedText.Create(l => l.Pick("Sort : ", "Spell: ") + CastLabel(plan, action.GetText("target"), self)[l]));
-                return CastWithoutRoll(plan, action.GetText("target"), self);
+                var cast = (GmActionApplied)CastWithoutRoll(plan, action.GetText("target"), self);
+                var meta = ApplyMetamagic(action, plan);
+                return meta == LocalizedText.Empty ? cast
+                    : new GmActionApplied(LocalizedText.Create(l => cast.Note[l] + meta[l]), LocalizedText.Create(l => (cast.GmReport ?? cast.Note)[l] + meta[l]));
             }
 
             case LightSource:
@@ -715,6 +721,10 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         var mode = fromScroll ? (Ritual: false, SlotLevel: (int?)null) : ParseCastMode(action.GetString("mode"))!.Value;
         if (Sheet.CurrentHitPoints == 0)
             return new($"{Sheet.Name} est à 0 point de vie et ne peut pas lancer de sort.", $"{Sheet.Name} is at 0 Hit Points and cannot cast spells.");
+        if (Sheet.WildShapeForm is not null)
+            return new($"{Sheet.Name} est sous une Forme sauvage : pas de sorts (« reprendre » pour reprendre sa forme).", $"{Sheet.Name} is in a Wild Shape form: no spells (\"revert\" to change back).");
+        if (Sheet.Raging)
+            return new($"{Sheet.Name} est en Rage : pas de sorts.", $"{Sheet.Name} is raging: no spells.");
         if (spell.CastingTime == SpellCastingTime.Reaction)
             return LocalizedText.Create(l => l.Pick($"{spell.Name[l]} se lance en Réaction, pendant un combat.", $"{spell.Name[l]} is cast as a Reaction, during a fight."));
         if (spell.Effect is SpellSmiteEffect)
@@ -731,12 +741,57 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             if (mode.SlotLevel is not null && spell.IsCantrip)
                 return LocalizedText.Create(l => l.Pick($"{spell.Name[l]} est un sort mineur, sans emplacement : mode « normal ».", $"{spell.Name[l]} is a cantrip, without spell slot: mode \"normal\"."));
             plan = fromScroll ? Spellcasting.PlanScroll(stats, spell) : Spellcasting.Plan(stats, spell, mode.Ritual, mode.SlotLevel);
-            return null;
+            return CheckMetamagic(action, stats);
         }
         catch (LocalizedException ex)
         {
             return ex.Text;
         }
+    }
+
+    /// <summary>The cast_spell action's Metamagic option (its id), or null for none (or missing).</summary>
+    private static (string Id, LocalizedText Name, int Cost)? MetamagicOf(GmAction action) =>
+        action.GetString("metamagic") is { } text && !SameName(text, NoMetamagic.French) && !SameName(text, NoMetamagic.English)
+            ? Combat.Fight.MetamagicOptions.Where(o => SameName(text, o.Name.French) || SameName(text, o.Name.English) || o.Words.Contains(RulesText.Normalize(text)))
+                .Select(o => ((string, LocalizedText, int)?)(o.Id, o.Name, o.Cost)).FirstOrDefault() ?? ("?", LocalizedText.Invariant(text), 0)
+            : null;
+
+    /// <summary>A Metamagic option outside fights: a Sorcerer's, one that matters outside fights, with the Sorcery Points.</summary>
+    private static LocalizedText? CheckMetamagic(GmAction action, CharacterStats stats)
+    {
+        if (MetamagicOf(action) is not { } meta)
+            return null;
+        if (stats.SorceryPoints is not { } points)
+            return new($"{stats.Sheet.Name} n'a pas de Métamagie.", $"{stats.Sheet.Name} has no Metamagic.");
+        if (!FieldMetamagic.Contains(meta.Id))
+            return LocalizedText.Create(l => l.Pick($"Métamagie hors combat : {string.Join(", ", Combat.Fight.MetamagicOptions.Where(o => FieldMetamagic.Contains(o.Id)).Select(o => o.Name[l]))} ; « {meta.Name[l]} » ne sert qu'en combat.",
+                $"Metamagic outside fights: {string.Join(", ", Combat.Fight.MetamagicOptions.Where(o => FieldMetamagic.Contains(o.Id)).Select(o => o.Name[l]))}; \"{meta.Name[l]}\" only matters in a fight."));
+        if (!stats.Metamagic.Contains(meta.Id))
+            return LocalizedText.Create(l => l.Pick($"{stats.Sheet.Name} ne connaît pas {meta.Name[l]}.", $"{stats.Sheet.Name} doesn’t know {meta.Name[l]}."));
+        if (stats.RemainingUses(points) < meta.Cost)
+            return new("Pas assez de points de sorcellerie.", "Not enough Sorcery Points.");
+        return null;
+    }
+
+    /// <summary>
+    /// Pays the cast's Metamagic (Sorcery Points) and applies it: Extended Spell doubles the duration of the lasting effect;
+    /// Subtle and Distant Spell are for the GM to narrate. Returns the note, empty without Metamagic.
+    /// </summary>
+    private LocalizedText ApplyMetamagic(GmAction action, CastPlan plan)
+    {
+        if (MetamagicOf(action) is not { } meta || Stats().SorceryPoints is not { } points)
+            return LocalizedText.Empty;
+        Sheet = Sheet.WithExpendedUse(points.Id, meta.Cost);
+        var spellId = plan.Spell.Spell.Id;
+        if (meta.Id == "extended" && Sheet.MinutesLeft(TimedEffect.OfSpell(spellId)) is { } minutes)
+            Sheet = Sheet.WithEffect(new TimedEffect(TimedEffect.OfSpell(spellId), EffectEnd.Timer, minutes * 2));
+        int left = Stats().RemainingUses(points);
+        return LocalizedText.Create(l => " " + meta.Name[l] + meta.Id switch
+        {
+            "extended" => l.Pick(" : durée doublée", ": duration doubled"),
+            "subtle" => l.Pick(" : sans composantes verbales, somatiques ni matérielles (personne ne voit qu'un sort est lancé)", ": no Verbal, Somatic or Material components (nobody sees a spell being cast)"),
+            _ => l.Pick(" : portée doublée (contact : 9 m)", ": range doubled (touch: 30 feet)"),
+        } + l.Pick($" ({meta.Cost} point(s) de sorcellerie, {left} restant(s)).", $" ({meta.Cost} Sorcery Point(s), {left} left)."));
     }
 
     /// <summary>Words announcing a spell in a player's input (normalized, either language).</summary>
@@ -1039,6 +1094,12 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         }
         Sheet = Spellcasting.Cast(Sheet, plan);
 
+        var metamagic = ApplyMetamagic(action, plan);
+        if (metamagic != LocalizedText.Empty)
+        {
+            var spoken = label;
+            label = LocalizedText.Create(l => spoken[l] + metamagic[l]);
+        }
         if (spell.Effect is SpellHealEffect heal)
         {
             var healDice = plan.Dice(heal.Dice);

@@ -210,6 +210,9 @@ public sealed record AbilityDefinition
     /// <summary>Whether the character may use it on themselves or an ally (a button in their own group), not only at an enemy.</summary>
     public bool SelfUse => FightCheck is not null || Run is not null;
 
+    /// <summary>Its button or command in a fight goes to its <c>Fight</c> method (<see cref="FightRun"/>) when it has one, else to <see cref="Run"/>.</summary>
+    public bool FightRules => FightRun is not null;
+
     /// <summary>The fight command of its button ("rage", "lay on hands"); an option is added after it.</summary>
     public required string Command { get; init; }
 
@@ -452,7 +455,7 @@ public static class ActivatedAbilities
             return LocalizedText.Create(l => l.Pick($"{ability.Name[l]} ne vise pas un adversaire.", $"{ability.Name[l]} is not aimed at an enemy."));
         if (ability.EnemyCheck is { } enemyCheck && (use.EnemyId is not null || ability.FightCheck is null))
             return context.Fight is { } aimed ? enemyCheck(aimed, use.EnemyId, use.Option) : LocalizedText.Create(l => l.Pick($"{ability.Name[l]} ne s’emploie qu’en combat.", $"{ability.Name[l]} is only used in a fight."));
-        if (ability.FightCheck is { } fightCheck)
+        if (ability.FightCheck is { } fightCheck && context.InFight)
             return fightCheck(context.Fight!, use.Option);
         if (ability.Feature?.Invoke(context.Stats) is not { } feature)
             return LocalizedText.Create(l => l.Pick($"Aptitude {ability.Name[l]} absente.", $"No {ability.Name[l]} feature."));
@@ -477,7 +480,7 @@ public static class ActivatedAbilities
             enemyRun(aimed, use.EnemyId, use.Option);
             return;
         }
-        if (ability.FightRun is { } fightRun)
+        if (ability.FightRun is { } fightRun && context.InFight)
         {
             // Still written in Fight: its method checks, pays and runs (and throws its own errors).
             if (context.Fight is not { } fight)

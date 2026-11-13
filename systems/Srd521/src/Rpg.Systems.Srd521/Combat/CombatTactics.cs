@@ -40,6 +40,13 @@ public static class CombatTactics
             }
             var preferred = standing[Math.Max(0, fight.Enemies.ToList().IndexOf(monster)) % standing.Count];
             var plan = BestPlan(fight, monster, standing, preferred);
+            // A spell of its Spellcasting (before any attack of the turn): a limited spell that hinders on its first chance, an
+            // attack spell when it does better than its attacks.
+            if (!monster.ActionUsed && fight.BestMonsterSpell(monster, standing, preferred, plan?.Score ?? 0) is { } spell)
+            {
+                fight.MonsterCastSpell(monster, spell.Spell, spell.Target);
+                break;
+            }
             // An action forcing a save (Constrict) when it does better than its attacks (before any attack of the turn).
             if (!monster.ActionUsed && BestSaveAttack(fight, monster) is { } save && save.Score >= (plan?.Score ?? 0))
             {
@@ -333,7 +340,7 @@ public static class CombatTactics
 
                 // One step closer first (only before attacking: a Multiattack is not split around a move).
                 if (!attacker.ActionUsed && canStillMove && range != CombatRange.Melee
-                    && attacker.MovementLeft >= CombatRanges.StepCost(range, range - 1) && option.CanReach(range - 1))
+                    && attacker.MovementLeft >= fight.StepCostFor(attacker, range, range - 1) && option.CanReach(range - 1))
                     Consider(new Plan(option, target, true, false, Weight(target) * fight.ExpectedDamage(attacker, option, target, range - 1)));
 
                 // Nimble Escape: disengage as a Bonus Action and step back to shoot without Disadvantage (not companions: they stay with the party).
@@ -437,7 +444,7 @@ public static class CombatTactics
     private static void MoveCloser(Fight fight, Combatant mover, Combatant toward)
     {
         while (fight.Speed(mover) > 0 && !fight.IsOver && !mover.IsDown && Fight.RangeBetween(mover, toward) is var range && range != CombatRange.Melee
-            && mover.MovementLeft >= CombatRanges.StepCost(range, range - 1))
+            && mover.MovementLeft >= fight.StepCostFor(mover, range, range - 1))
             fight.Approach(mover.IsPlayer ? toward.Id : null);
     }
 
@@ -450,7 +457,7 @@ public static class CombatTactics
         while (Fight.RangeBetween(mover, toward) != CombatRange.Melee && !fight.IsOver && !mover.IsDown)
         {
             var range = Fight.RangeBetween(mover, toward);
-            if (mover.MovementLeft >= CombatRanges.StepCost(range, range - 1))
+            if (mover.MovementLeft >= fight.StepCostFor(mover, range, range - 1))
             {
                 fight.Approach(mover.IsPlayer ? toward.Id : null);
                 continue;

@@ -84,6 +84,7 @@ public sealed record CombatantState
     public bool SkipTurn { get; init; }
     public int TurnedUntilRound { get; init; }
     public IReadOnlyList<string> SpellConditions { get; init; } = [];
+    public IReadOnlyDictionary<string, int> SpellsCast { get; init; } = new Dictionary<string, int>();
     public bool ShieldActive { get; init; }
     public int SlotSpentTurn { get; init; } = -1;
     public int ResistanceTurn { get; init; } = -1;
@@ -144,7 +145,7 @@ public sealed record CombatantState
         Range = c.Range, Dead = c.Dead, Stable = c.Stable, DeathSaveSuccesses = c.DeathSaveSuccesses, DeathSaveFailures = c.DeathSaveFailures,
         ActionUsed = c.ActionUsed, BonusActionUsed = c.BonusActionUsed, ReactionUsed = c.ReactionUsed, MovementLeft = c.MovementLeft,
         Disengaged = c.Disengaged, Dodging = c.Dodging, AttacksLeft = c.AttacksLeft, SneakAttackTurn = c.SneakAttackTurn, SavageAttackerTurn = c.SavageAttackerTurn,
-        GuidedUntilTurn = c.GuidedUntilTurn, SleepStage = c.SleepStage, SleepDc = c.SleepDc, HoldDc = c.HoldDc, SteadyAimTurn = c.SteadyAimTurn, SkipTurn = c.SkipTurn, TurnedUntilRound = c.TurnedUntilRound, SpellConditions = c.SpellConditions,
+        GuidedUntilTurn = c.GuidedUntilTurn, SleepStage = c.SleepStage, SleepDc = c.SleepDc, HoldDc = c.HoldDc, SteadyAimTurn = c.SteadyAimTurn, SkipTurn = c.SkipTurn, TurnedUntilRound = c.TurnedUntilRound, SpellConditions = c.SpellConditions, SpellsCast = c.SpellsCast,
         ShieldActive = c.ShieldActive, SlotSpentTurn = c.SlotSpentTurn, ResistanceTurn = c.ResistanceTurn,
         GuardiansTurn = c.GuardiansTurn, HasteActionUsed = c.HasteActionUsed, Lethargic = c.Lethargic, LethargyActive = c.LethargyActive,
         FreeRetreatTurn = c.FreeRetreatTurn, CunningStrike = c.CunningStrike, SteadyAimSpeedZero = c.SteadyAimSpeedZero,
@@ -171,7 +172,7 @@ public sealed record CombatantState
         Range = Range, Dead = Dead, Stable = Stable, DeathSaveSuccesses = DeathSaveSuccesses, DeathSaveFailures = DeathSaveFailures,
         ActionUsed = ActionUsed, BonusActionUsed = BonusActionUsed, ReactionUsed = ReactionUsed, MovementLeft = MovementLeft,
         Disengaged = Disengaged, Dodging = Dodging, AttacksLeft = AttacksLeft, SneakAttackTurn = SneakAttackTurn, SavageAttackerTurn = SavageAttackerTurn,
-        GuidedUntilTurn = GuidedUntilTurn, SleepStage = SleepStage, SleepDc = SleepDc, HoldDc = HoldDc, SteadyAimTurn = SteadyAimTurn, SkipTurn = SkipTurn, TurnedUntilRound = TurnedUntilRound, SpellConditions = SpellConditions,
+        GuidedUntilTurn = GuidedUntilTurn, SleepStage = SleepStage, SleepDc = SleepDc, HoldDc = HoldDc, SteadyAimTurn = SteadyAimTurn, SkipTurn = SkipTurn, TurnedUntilRound = TurnedUntilRound, SpellConditions = SpellConditions, SpellsCast = SpellsCast,
         ShieldActive = ShieldActive, SlotSpentTurn = SlotSpentTurn, ResistanceTurn = ResistanceTurn,
         GuardiansTurn = GuardiansTurn, HasteActionUsed = HasteActionUsed, Lethargic = Lethargic, LethargyActive = LethargyActive,
         FreeRetreatTurn = FreeRetreatTurn, CunningStrike = CunningStrike, SteadyAimSpeedZero = SteadyAimSpeedZero,

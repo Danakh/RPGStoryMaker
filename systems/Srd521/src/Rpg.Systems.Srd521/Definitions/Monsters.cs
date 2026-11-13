@@ -127,6 +127,14 @@ public sealed record MonsterSaveAttackDefinition
     public MonsterGrapple? Grapple { get; init; }
 }
 
+/// <summary>
+/// A spell of a stat block's "Spellcasting" that the engine plays: a spell of the catalog cast at <see cref="Level"/> (its
+/// slot level: the green hag's "Ray of Sickness (level 3 version)"), with the stat block's save DC and spell attack bonus,
+/// <see cref="PerDay"/> times a day (null: at will). Its effect must be one the engine resolves for a monster: a spell attack,
+/// a saving throw that inflicts a condition, or Command.
+/// </summary>
+public sealed record MonsterSpellDefinition(string Spell, int Level, int Dc, int AttackBonus, int? PerDay = null);
+
 public sealed record MonsterDefinition
 {
     public required string Id { get; init; }
@@ -165,6 +173,8 @@ public sealed record MonsterDefinition
     public required IReadOnlyList<MonsterAttackDefinition> Attacks { get; init; }
     /// <summary>Actions forcing a saving throw instead of an attack roll (Constrict).</summary>
     public IReadOnlyList<MonsterSaveAttackDefinition> SaveAttacks { get; init; } = [];
+    /// <summary>The spells of its "Spellcasting" the engine plays (a party character may Counterspell them).</summary>
+    public IReadOnlyList<MonsterSpellDefinition> Spells { get; init; } = [];
     public IReadOnlyList<MonsterTrait> Traits { get; init; } = [];
 
     public bool Has<T>() where T : MonsterTrait => Traits.OfType<T>().Any();

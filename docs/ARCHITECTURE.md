@@ -241,7 +241,7 @@ Le schéma de `start_combat` et les consignes ne listent plus tout le bestiaire 
 Aucune architecture nouvelle si les jalons 2 à 4 sont faits : c'est le test de ces choix. Trois ajouts au moteur de combat :
 
 - **Ordre des tours enrichi** : `TurnOrder` fait de créneaux (`TurnSlot` : tour d'un combattant, action d'antre à l'initiative 20, action légendaire après le tour d'un autre) au lieu d'une liste de combattants ; sauvegardé dans `FightState`.
-- **Monstres lanceurs de sorts** : par `ICreatureStats` (3.2), un monstre lance un `SpellDefinition` par le même chemin qu'un personnage ; Contresort devient une Réaction ordinaire.
+- **Monstres lanceurs de sorts** : posés au jalon 2 pour trois effets (`MonsterDefinition.Spells`, `Fight.MonsterCastSpell`, Contresort automatique) ; par `ICreatureStats` (3.2), un monstre lancera tout `SpellDefinition` par le même chemin qu'un personnage, et Contresort deviendra une Réaction ordinaire.
 - **Mort réversible** : la mort d'un membre n'est plus définitive (résurrection) ; la partie ne se termine que sur la mort du héros sans recours — `GameEngine.IsOver` interroge `IPartyRules`.
 
 Outillage de test : `Pregenerated.AtLevel(n)` (choix automatiques par `AutoChoices`) pour lancer scénarios et simulations à tout niveau ; une passe du joueur automatique par tranche.

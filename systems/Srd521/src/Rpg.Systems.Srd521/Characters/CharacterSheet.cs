@@ -45,7 +45,10 @@ public enum EffectEnd
 /// <param name="Source">What caused it, for the texts (a monster, a trap); null when the id says it all.</param>
 public sealed record TimedEffect(string Id, EffectEnd EndsWith = EffectEnd.Timer, int? Minutes = null, bool Started = false, string? Source = null)
 {
-    public const string SpellPrefix = "spell:", ItemPrefix = "item:", ConditionPrefix = "condition:", LightPrefix = "light:";
+    public const string SpellPrefix = "spell:", ItemPrefix = "item:", ConditionPrefix = "condition:", LightPrefix = "light:", AbilityPrefix = "ability:";
+
+    /// <summary>A class ability active outside fights ("ability:wild-shape", "ability:rage").</summary>
+    public static string OfAbility(string abilityId) => AbilityPrefix + abilityId;
 
     public static string OfSpell(string spellId) => SpellPrefix + spellId;
     public static string OfItem(string effect) => ItemPrefix + effect;
@@ -155,6 +158,18 @@ public sealed record CharacterSheet
     /// </summary>
     public bool AskInspiration { get; init; }
 
+    /// <summary>Wild Shape taken outside a fight: the Beast's monster id (its time on the clock, "ability:wild-shape"); null otherwise.</summary>
+    public string? WildShapeForm { get; init; }
+
+    /// <summary>A Rage begun outside a fight (10 minutes on the clock, "ability:rage"): Advantage on Strength checks and saves; it goes on in the next fight.</summary>
+    public bool Raging { get; init; }
+
+    /// <summary>Pact of the Blade: the item id of the weapon the Warlock is bonded with; null without a bond.</summary>
+    public string? PactWeapon { get; init; }
+
+    /// <summary>The pact weapon was conjured: it disappears when the bond ends.</summary>
+    public bool PactWeaponConjured { get; init; }
+
     /// <summary>A failed roll held for the player's choice (reroll with Heroic Inspiration or not); null otherwise.</summary>
     public HeldRoll? HeldRoll { get; init; }
 
@@ -212,6 +227,7 @@ public sealed record CharacterSheet
             e.Subject(TimedEffect.SpellPrefix) is { } spell ? ActiveSpells.Contains(spell)
             : e.Subject(TimedEffect.ItemPrefix) is { } item ? ItemEffects.Contains(item)
             : e.Condition is { } condition ? ActiveConditions.Contains(condition)
+            : e.Subject(TimedEffect.AbilityPrefix) is { } ability ? ability switch { "wild-shape" => WildShapeForm is not null, "rage" => Raging, _ => true }
             : e.Subject(TimedEffect.LightPrefix) is not { } light || Inventory.Concat(Ground).Any(i => i.ItemId == light)).ToList();
         return kept.Count == Effects.Count ? this : this with { Effects = kept };
     }

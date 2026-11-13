@@ -115,6 +115,18 @@ public sealed partial class Fight
     public bool CanHood => PlayerCanHandle && !Actor.BonusActionUsed;
 
     /// <summary>Lowers (or raises) the hood of a lit Hooded Lantern: a Bonus Action.</summary>
+    /// <summary>Pact of the Blade (Bonus Action): bonds with a melee weapon, or conjures one into the hand.</summary>
+    public void BondPactWeapon(string weapon)
+    {
+        var c = EnsureHandling();
+        if (c.BonusActionUsed)
+            throw new LocalizedException("L’action Bonus de ce tour est déjà utilisée.", "This turn’s Bonus Action is already used.");
+        var (sheet, note) = PactWeapon.Bond(Stats(), _catalog, weapon, inHand: true);
+        ActorSheet = sheet;
+        c.BonusActionUsed = true;
+        Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} (action Bonus) : {note[l]}", $"{c.Name[l]} (Bonus Action): {note[l]}")));
+    }
+
     public void Hood(string item)
     {
         var c = EnsureHandling();

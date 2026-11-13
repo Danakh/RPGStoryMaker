@@ -327,7 +327,11 @@ public sealed record PreserveLifeGrant : Grant;
 public sealed record PotentCantripGrant : Grant;
 
 /// <summary>Extra Attack: <see cref="Attacks"/> attacks instead of one whenever the character takes the Attack action.</summary>
-public sealed record ExtraAttackGrant(int Attacks = 2) : Grant;
+public sealed record ExtraAttackGrant(int Attacks = 2) : Grant
+{
+    /// <summary>Only with the pact weapon (Thirsting Blade): both attacks of the Attack action with it.</summary>
+    public bool PactWeapon { get; init; }
+}
 
 /// <summary>Fighter Tactical Shift: Second Wind used, the character can move up to half its Speed without provoking Opportunity Attacks.</summary>
 public sealed record TacticalShiftGrant : Grant;

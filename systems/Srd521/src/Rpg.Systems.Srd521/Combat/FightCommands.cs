@@ -112,6 +112,10 @@ public static class FightCommands
                     throw new LocalizedException("Précisez ce que vous posez (torche…).", "Specify what you set down (torch…).");
                 fight.Drop(string.Join(' ', rest));
                 return true;
+            case "pacte" or "pact" or "lier" or "bond":
+                // "pacte épée longue", "pact longsword": Pact of the Blade, a Bonus Action.
+                fight.BondPactWeapon(string.Join(' ', rest));
+                return true;
             case "capote" or "hood":
                 // "capote", "hood lantern": lowers or raises the hood of the lit Hooded Lantern, a Bonus Action.
                 fight.Hood(string.Join(' ', rest));

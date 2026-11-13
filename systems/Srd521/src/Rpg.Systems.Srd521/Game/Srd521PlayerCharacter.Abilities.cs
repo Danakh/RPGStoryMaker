@@ -30,7 +30,10 @@ public sealed partial class Srd521PlayerCharacter
                 $"{Sheet.Name} has no ability \"{action.GetString("ability")}\" usable outside a fight. Possible abilities: {(known.Count == 0 ? "none" : string.Join(", ", known.Select(a => a.Name[l])))}."));
         }
         var target = action.GetText("target");
-        if (!IsSelf(target))
+        // An ability with options (Wild Shape): the target names the option (the Beast).
+        if (!IsSelf(target) && ability.ParseOption is { } parse && PartyMember(target) is null)
+            use = use with { Option = parse(target!.Split(' ', StringSplitOptions.RemoveEmptyEntries)) };
+        else if (!IsSelf(target))
         {
             var name = ability.Name;
             if (PartyMember(target) is not { } member)

@@ -151,6 +151,9 @@ public sealed partial class Fight
     {
         CurrentHitPoints = c.HitPoints,
         TemporaryHitPoints = c.TemporaryHitPoints,
+        // Wild Shape lasts its hours unless left in the fight; a Rage ends with it (no more attacks to keep it).
+        WildShapeForm = c.WildShapeForm,
+        Raging = false,
     };
 
     /// <summary>Creates the combatants, rolls initiative and plays the monsters (and companions) acting before the player character.</summary>
@@ -228,6 +231,15 @@ public sealed partial class Fight
             InitiativeModifier = stats.InitiativeModifier,
         };
         c.Sheet = sheet;
+        // Wild Shape or a Rage taken before the fight goes on in it.
+        if (sheet.WildShapeForm is { } form && _catalog.Monsters.ContainsKey(form))
+        {
+            c.WildShapeForm = form;
+            c.TemporaryHitPoints = Math.Max(c.TemporaryHitPoints, sheet.Level);
+            c.ArmorClass = _catalog.Monsters[form].ArmorClass;
+        }
+        if (sheet.Raging)
+            c.Raging = true;
         return c;
     }
 
@@ -391,8 +403,24 @@ public sealed partial class Fight
             speed *= 2;
         if (combatant.LethargyActive)
             speed = 0;
+        // Spirit Guardians: an enemy's Speed is halved in the Emanation (the melee band).
+        if (!combatant.IsPlayer && combatant.Range == CombatRange.Melee && SpiritGuardiansUp)
+            speed /= 2;
         return Math.Max(0, speed);
     }
+
+    /// <summary>A party character's Spirit Guardians are up (their Emanation covers the melee band).</summary>
+    public bool SpiritGuardiansUp => Party.Any(p => !p.Dead && HasEffect(p, SpiritGuardiansId));
+
+    private const string SpiritGuardiansId = "spirit-guardians";
+
+    /// <summary>
+    /// Movement <paramref name="mover"/> needs to go from <paramref name="from"/> to the adjacent band <paramref name="to"/>:
+    /// <see cref="CombatRanges.StepCost"/>, and for an enemy stepping into melee while Spirit Guardians are up, 10 feet more
+    /// (the last 10 feet are inside the 15-foot Emanation, where its Speed is halved: the game's reading on bands).
+    /// </summary>
+    public int StepCostFor(Combatant mover, CombatRange from, CombatRange to) =>
+        CombatRanges.StepCost(from, to) + (!mover.IsPlayer && to == CombatRange.Melee && from == CombatRange.Near && SpiritGuardiansUp ? 10 : 0);
 
     public int RemainingSecondWinds => Stats().SecondWind is { } feature ? Stats().RemainingUses(feature) : 0;
 
@@ -503,6 +531,14 @@ public sealed partial class Fight
         while (!IsOver)
         {
             var c = Current;
+            // A party character who obeys a monster's Command does nothing this turn.
+            if (c.IsPlayer && c.SkipTurn && !c.IsDown)
+            {
+                c.SkipTurn = false;
+                Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} obéit à l’Injonction et ne fait rien.", $"{c.Name[l]} obeys the Command and does nothing.")));
+                FinishTurn();
+                continue;
+            }
             if (c.IsHero && !c.Incapacitated)
                 return;
             if (c.IsPlayer)
@@ -620,9 +656,14 @@ public sealed partial class Fight
                 else
                 {
                     c.ActionUsed = true;
-                    // Multiattack, Extra Attack.
-                    c.AttacksLeft = c.Monster?.Traits.OfType<MultiattackTrait>().FirstOrDefault()?.Count ?? (c.IsPlayer ? Stats().AttacksPerAction : 1);
+                    // Multiattack, Extra Attack (Thirsting Blade with the pact weapon).
+                    c.AttacksLeft = c.Monster?.Traits.OfType<MultiattackTrait>().FirstOrDefault()?.Count ?? (c.IsPlayer ? Stats().AttacksWith(option.ItemId) : 1);
                 }
+            }
+            // Thirsting Blade: the attacks beyond the first are the pact weapon's only.
+            else if (c.IsPlayer && Stats() is { AttacksPerAction: 1, PactWeaponAttacks: > 1 } stats && !PactWeapon.IsPactWeapon(stats, option.ItemId))
+            {
+                throw new LocalizedException("Lame assoiffée : la seconde attaque se fait avec l’arme de pacte.", "Thirsting Blade: the second attack is made with the pact weapon.");
             }
             else if (CheckAttack(c, option, target) is { } error)
             {
@@ -707,7 +748,7 @@ public sealed partial class Fight
         if (enemy.Range == CombatRange.Melee)
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{enemy.Name[l]} est déjà au contact.", $"{enemy.Name[l]} is already in melee.")));
         var to = enemy.Range - 1;
-        Spend(c, CombatRanges.StepCost(enemy.Range, to));
+        Spend(c, StepCostFor(c, enemy.Range, to));
         enemy.Range = to;
         var mover = c;
         Say(LocalizedText.Create(l => mover.IsPlayer

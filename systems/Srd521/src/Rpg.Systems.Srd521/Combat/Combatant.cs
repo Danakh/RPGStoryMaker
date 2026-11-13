@@ -119,6 +119,9 @@ public sealed class Combatant
     internal bool SkipTurn { get; set; }
     /// <summary>Conditions imposed by the player's Concentration spell, removed when it ends.</summary>
     internal IReadOnlyList<string> SpellConditions { get; set; } = [];
+
+    /// <summary>A monster's spells cast with a daily limit (<see cref="MonsterSpellDefinition.PerDay"/>): spell id → casts.</summary>
+    internal IReadOnlyDictionary<string, int> SpellsCast { get; set; } = new Dictionary<string, int>();
     /// <summary>Player character: Shield (+5 AC) until the start of its next turn.</summary>
     internal bool ShieldActive { get; set; }
     /// <summary>Player character: turn when a spell slot was expended (one per turn).</summary>

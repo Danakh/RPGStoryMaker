@@ -216,7 +216,7 @@ public sealed partial class Srd521PlayerCharacter
     {
         sheet = Ammunition.Recover(sheet, Content.ContentLoader.LoadSrd(), heldTheField && !dead).Sheet;
         sheet = Consumables.AfterFight(Magic.Spellcasting.EndShortEffects(sheet, afterFight: true));
-        sheet = (sheet with { ActiveConditions = sheet.ActiveConditions.Where(sheet.Lasting).ToList() }).WithoutStaleEffects();
+        sheet = (sheet with { ActiveConditions = sheet.ActiveConditions.Where(sheet.Lasting).ToList(), Raging = false }).WithoutStaleEffects();
         if (dead)
             return sheet with { Dead = true };
         return sheet.CurrentHitPoints == 0 ? sheet with { CurrentHitPoints = 1 } : sheet;

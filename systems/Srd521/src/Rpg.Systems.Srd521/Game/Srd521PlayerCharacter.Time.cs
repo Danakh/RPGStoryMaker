@@ -89,7 +89,12 @@ public sealed partial class Srd521PlayerCharacter
             return sheet with { ItemEffects = sheet.ItemEffects.Where(e => e != item).ToList() };
         if (effect.Condition is { } condition)
             return sheet with { ActiveConditions = sheet.ActiveConditions.Where(c => c != condition).ToList() };
-        return sheet;
+        return effect.Subject(TimedEffect.AbilityPrefix) switch
+        {
+            "wild-shape" => sheet with { WildShapeForm = null },
+            "rage" => sheet with { Raging = false },
+            _ => sheet,
+        };
     }
 
     /// <summary>What happened to the light sources since last asked (a torch burnt out, a lamp refilled), for the player and the GM.</summary>
@@ -115,6 +120,8 @@ public sealed partial class Srd521PlayerCharacter
         : effect.Subject(TimedEffect.ItemPrefix) is { } item ? ItemEffectName(item)
         : effect.Condition is { } condition ? RulesText.Name(condition)
         : effect.Subject(TimedEffect.LightPrefix) is { } light && catalog.Items.TryGetValue(light, out var source) ? source.Name
+        : effect.Subject(TimedEffect.AbilityPrefix) is "wild-shape" ? new("Forme sauvage", "Wild Shape")
+        : effect.Subject(TimedEffect.AbilityPrefix) is "rage" ? new("Rage", "Rage")
         : LocalizedText.Invariant(effect.Id);
 
     /// <summary>

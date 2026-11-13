@@ -127,6 +127,12 @@ public sealed class CharacterStats
     /// <summary>Attacks made with the Attack action (2 with Extra Attack).</summary>
     public int AttacksPerAction { get; internal set; } = 1;
 
+    /// <summary>Attacks of the Attack action made with the pact weapon (Thirsting Blade: 2); see <see cref="PactWeapon"/>.</summary>
+    public int PactWeaponAttacks { get; internal set; } = 1;
+
+    /// <summary>Attacks of the Attack action begun with <paramref name="weaponId"/>: Extra Attack, or Thirsting Blade with the pact weapon.</summary>
+    public int AttacksWith(string? weaponId) => Characters.PactWeapon.IsPactWeapon(this, weaponId) ? Math.Max(AttacksPerAction, PactWeaponAttacks) : AttacksPerAction;
+
     /// <summary>Tactical Shift (Fighter level 5): a free move without Opportunity Attacks after Second Wind.</summary>
     public LocalizedText? TacticalShiftSource { get; internal set; }
 
@@ -347,6 +353,9 @@ public sealed class CharacterStats
                     setup.AddAdvantage(saveAdvantage, RollMode.Advantage);
                 break;
         }
+
+        if (Sheet.Raging && spec.Ability == Ability.Strength && spec.Kind is D20TestKind.AbilityCheck or D20TestKind.SavingThrow)
+            setup.AddAdvantage(new("Rage", "Rage"), RollMode.Advantage);
 
         if (UntrainedArmor is not null && spec.Ability is Ability.Strength or Ability.Dexterity)
             setup.AddAdvantage(LocalizedText.Create(l => $"{UntrainedArmor.Name[l]} ({l.Pick("non maîtrisée", "untrained")})"), RollMode.Disadvantage);

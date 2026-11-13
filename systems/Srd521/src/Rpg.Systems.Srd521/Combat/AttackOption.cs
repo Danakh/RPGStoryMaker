@@ -96,7 +96,7 @@ public static class AttackOptions
 {
     public const string UnarmedStrikeId = "unarmed-strike";
 
-    private static readonly LocalizedText AttackBonus = new("Bonus d’attaque", "Attack bonus");
+    internal static readonly LocalizedText AttackBonus = new("Bonus d’attaque", "Attack bonus");
     private static readonly LocalizedText ThrownSuffix = new(" (lancer)", " (thrown)");
 
     public static IReadOnlyList<AttackOption> ForMonster(MonsterDefinition monster, Func<ConditionState> conditions) =>
@@ -190,7 +190,7 @@ public static class AttackOptions
         var ability = weapon.Ranged ? Ability.Dexterity
             : weapon.Has(WeaponProperty.Finesse) && current.AbilityModifier(Ability.Dexterity) > current.AbilityModifier(Ability.Strength) ? Ability.Dexterity
             : Ability.Strength;
-        bool proficient = current.IsProficientWith(weapon) || (current.PactOfTheBladeSource is not null && !weapon.Ranged);
+        bool proficient = current.IsProficientWith(weapon) || PactWeapon.IsPactWeapon(current, weapon.Id);
         // otherHand: a shield or a second weapon.
         bool twoHanded = !weapon.Ranged && (weapon.Has(WeaponProperty.TwoHanded) || (weapon.Has(WeaponProperty.Versatile) && !otherHand));
         var damage = melee && twoHanded && weapon.VersatileDamage is { } versatile ? versatile : weapon.Damage;
@@ -205,8 +205,8 @@ public static class AttackOptions
             name = LocalizedText.Create(l => $"{weaponName[l]} ({shillelagh.Spell.Name[l]})");
         }
         bool monk = current.MartialArtsActive && current.IsMonkWeapon(weapon);
-        // Pact of the Blade: Charisma for the pact weapon (every melee weapon in hand, simplification), with proficiency.
-        bool pact = current.PactOfTheBladeSource is not null && !weapon.Ranged;
+        // Pact of the Blade: Charisma for the bonded weapon, with proficiency.
+        bool pact = PactWeapon.IsPactWeapon(current, weapon.Id);
         if (pact && current.AbilityModifier(Ability.Charisma) > current.AbilityModifier(ability))
             ability = Ability.Charisma;
         if (monk && current.AbilityModifier(Ability.Dexterity) > current.AbilityModifier(ability))
