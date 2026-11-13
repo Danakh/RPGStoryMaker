@@ -95,6 +95,11 @@ public sealed class Combatant
     /// </summary>
     public int Advance { get; internal set; }
 
+    /// <summary>For a party character in the saddle: id of the ally it rides (<see cref="Fight.Mount"/>); null on foot.</summary>
+    public string? MountId { get; internal set; }
+    /// <summary>For a rider: its controlled mount already took its action (Dash, Disengage, Dodge) this turn.</summary>
+    public bool MountActionUsed { get; internal set; }
+
     /// <summary>
     /// Out of the fight: dead — or, for an enemy, alive but beaten (<see cref="KnockedOut"/>, <see cref="Surrendered"/>);
     /// <see cref="Killed"/> tells them apart.

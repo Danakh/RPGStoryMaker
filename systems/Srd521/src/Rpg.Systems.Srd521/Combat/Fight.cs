@@ -512,6 +512,9 @@ public sealed partial class Fight
     {
         if (combatant.Conditions.Has(Condition.Grappled) || combatant.Conditions.Has(Condition.Restrained))
             return 0;
+        // In the saddle, the rider moves at the mount's Speed.
+        if (MountOf(combatant) is { IsDown: false } mount)
+            return Speed(mount);
         int speed = !combatant.IsPlayer ? Math.Max(combatant.Monster!.Speed, combatant.Monster.FlySpeed)
             : (WildShapeBeastOf(combatant)?.Speed ?? StatsOf(combatant).Speed) - 5 * combatant.Conditions.ExhaustionLevel;
         if (combatant.SlowedBy is not null)
@@ -584,6 +587,8 @@ public sealed partial class Fight
             if (other.HelpedBy == c.Id) other.HelpedBy = null;
         }
         CheckGrapples();
+        c.MountActionUsed = false;
+        CheckRiders();
         if (c.Lethargic)
         {
             c.Lethargic = false;
@@ -662,6 +667,12 @@ public sealed partial class Fight
             }
             if (c.IsHero && !c.Incapacitated)
                 return;
+            // A controlled mount acts on its rider's turn.
+            if (c.IsAlly && !c.Dead && RiderOf(c) is not null)
+            {
+                FinishTurn();
+                continue;
+            }
             if (c.IsPlayer)
             {
                 if (!c.IsDown && c.Incapacitated)
@@ -2166,6 +2177,7 @@ public sealed partial class Fight
         if (IsOver)
             return;
         CheckGrapples();
+        CheckRiders();
         CheckSwallowed();
         if (Enemies.All(e => e.Dead))
             Finish(CombatOutcome.Victory);

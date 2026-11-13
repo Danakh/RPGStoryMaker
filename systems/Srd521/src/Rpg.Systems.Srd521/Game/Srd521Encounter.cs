@@ -75,7 +75,7 @@ public sealed class Srd521Encounter : IEncounter
         {
             case "flee":
                 return CommandColor.Red;
-            case "approach" or "retreat":
+            case "approach" or "retreat" or "mount" or "dismount":
                 return CommandColor.Yellow;
             case "attack" or "dodge" or "touch" or "spark" or "turn" or "lands" or "breath" or "preserve" or "throw"
                 or "grapple" or "shove" or "help" or "influence" or "study" or "ready" or "search" or "escape":
@@ -346,6 +346,24 @@ public sealed class Srd521Encounter : IEncounter
                 others.Add(new(T("Fuir", "Flee"), "flee",
                     T("Pointe, puis courir loin de tous (attaques d’Opportunité au contact) ; s’échappe si le déplacement suffit ; fin du tour",
                         "Dash, then run away from everyone (Opportunity Attacks in melee); escapes if the movement allows; ends the turn")));
+            // Mounted combat: in the saddle of an ally large enough within reach, and the controlled mount's action.
+            foreach (var mount in Fight.Mountable())
+                others.Add(new(LocalizedText.Create(l => l.Pick($"Monter : {mount.Name[l]}", $"Mount: {mount.Name[l]}")), $"mount {mount.Id}",
+                    T("Déplacement : la moitié de votre Vitesse ; la monture vous porte ensuite à sa Vitesse et agit à votre tour", "Movement: half your Speed; the mount then carries you at its Speed and acts on your turn")));
+            if (Fight.MountOf(pc) is { } ridden)
+            {
+                if (Fight.CanDismount() is null)
+                    others.Add(new(LocalizedText.Create(l => l.Pick($"Descendre : {ridden.Name[l]}", $"Dismount: {ridden.Name[l]}")), "dismount", T("Déplacement : la moitié de votre Vitesse", "Movement: half your Speed")));
+                foreach (var (act, word, label, hint) in new[]
+                {
+                    (Fight.MountAction.Dash, "dash", T("Pointe", "Dash"), T("déplacement supplémentaire à sa Vitesse", "extra movement at its Speed")),
+                    (Fight.MountAction.Disengage, "disengage", T("Désengagement", "Disengage"), T("pas d’attaque d’Opportunité en partant", "no Opportunity Attacks when leaving")),
+                    (Fight.MountAction.Dodge, "dodge", T("Esquive", "Dodge"), T("Désavantage aux attaques contre elle", "Disadvantage on attacks against it")),
+                })
+                    if (Fight.CanMountAct(act) is null)
+                        others.Add(new(LocalizedText.Create(l => l.Pick($"Monture : {label[l]}", $"Mount: {label[l]}")), $"steed {word}",
+                            LocalizedText.Create(l => l.Pick("Action de la monture : ", "The mount's action: ") + hint[l])));
+            }
             others.Add(new(T("Fin du tour", "End turn"), "end"));
             others.Add(new(T("Tour automatique", "Automatic turn"), "auto", T("Le moteur joue ce tour pour vous", "The engine plays this turn for you")));
             groups.Add(new(T("Autres actions", "Other actions"), others));

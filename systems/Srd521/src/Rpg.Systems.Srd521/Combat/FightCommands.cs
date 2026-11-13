@@ -240,6 +240,21 @@ public static class FightCommands
             case "lacher" or "liberer" or "release":
                 fight.Release();
                 return true;
+            case "monter" or "enselle" or "mount" or "ride":
+                fight.Mount(Ally(fight, string.Join(' ', rest)).Id);
+                return true;
+            case "descendre" or "dismount":
+                fight.Dismount();
+                return true;
+            case "monture" or "steed":
+                fight.MountAct(RulesText.Normalize(rest.FirstOrDefault() ?? "") switch
+                {
+                    "pointe" or "dash" => Fight.MountAction.Dash,
+                    "desengagement" or "disengage" => Fight.MountAction.Disengage,
+                    "esquive" or "dodge" => Fight.MountAction.Dodge,
+                    _ => throw new LocalizedException("Action de la monture : pointe, désengagement ou esquive.", "The mount's action: dash, disengage or dodge."),
+                });
+                return true;
             case "cacher" or "secacher" or "furtivite" or "hide":
                 // "cacher", "se cacher", "hide bonus" (Cunning Action).
                 fight.Hide(bonus);
@@ -430,6 +445,7 @@ public static class FightCommands
           influence <adversaire> [intimidation|persuasion|tromperie|représentation|dressage] : action, l’adversaire se rend
           assommer [non] : vos attaques au corps à corps assomment au lieu de tuer (gratuit)
           évasion : action, Athlétisme ou Acrobaties contre le DD d’évasion pour ne plus être Agrippé
+          monter [allié] : en selle sur un allié plus grand au contact (moitié de la Vitesse) ; descendre ; monture pointe|désengagement|esquive : l’action de la monture
           intention [adversaire] [attaque] : action, une attaque tenue prête (Réaction) contre qui s’approche ou attaque
           intention sort <nom> <adversaire> [niveau N] : action, le sort lancé est retenu (Concentration) et libéré par la Réaction
           étude <adversaire> : action, test d’Intelligence pour se rappeler ce qu’on sait de la créature
@@ -470,6 +486,7 @@ public static class FightCommands
           grapple <enemy>: in place of one attack, Strength or Dexterity save or Grappled (free hand); release
           shove <enemy> [push]: in place of one attack, Prone (or pushed out of reach)
           help <enemy>: action, an ally’s next attack against it has Advantage
+          mount [ally]: ride a larger ally within reach (half your Speed); dismount; steed dash|disengage|dodge: the mount’s action
           hide [bonus]: Hide action (DC 15 Stealth), out of sight: Darkness or Three-Quarters Cover with no enemy in melee
           influence <enemy> [intimidation|persuasion|deception|performance|animal handling]: action, the enemy surrenders
           knock out [off]: your melee attacks knock out instead of killing (free)
@@ -516,6 +533,18 @@ public static class FightCommands
                 return (rest[..^take], ally);
         }
         return (rest, null);
+    }
+
+    /// <summary>The ally named by <paramref name="text"/> (its id, its name or a part of it); the only one when empty.</summary>
+    private static Combatant Ally(Fight fight, string text)
+    {
+        var allies = fight.Allies.Where(a => !a.Dead).ToList();
+        if (text.Length == 0)
+            return allies.Count == 1 ? allies[0] : throw new LocalizedException("Précisez la monture.", "Specify the mount.");
+        var key = RulesText.Normalize(text);
+        return allies.FirstOrDefault(a => a.Id == text || RulesText.Normalize(a.Name.French) == key || RulesText.Normalize(a.Name.English) == key)
+            ?? allies.FirstOrDefault(a => RulesText.Normalize(a.Name.French).Contains(key, StringComparison.Ordinal) || RulesText.Normalize(a.Name.English).Contains(key, StringComparison.Ordinal))
+            ?? throw new LocalizedException(LocalizedText.Create(l => l.Pick($"Pas d’allié « {text} ».", $"No ally \"{text}\".")));
     }
 
     private static Combatant Target(Fight fight, string? text)

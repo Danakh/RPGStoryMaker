@@ -36,7 +36,11 @@ public sealed partial class Fight
         if (mover.IsDown || IsOver)
             return;
         if (mover.OnPartySide)
+        {
             mover.Advance = Math.Clamp(mover.Advance + direction, 0, (int)CombatRange.Far);
+            if (MountOf(mover) is { } mount)
+                mount.Advance = mover.Advance;
+        }
         else
             mover.Range = (CombatRange)Math.Clamp((int)mover.Range + direction, (int)CombatRange.Melee, (int)CombatRange.Far);
         Say(LocalizedText.Create(l => target.OnPartySide && mover.OnPartySide

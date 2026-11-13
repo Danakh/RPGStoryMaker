@@ -125,7 +125,7 @@ Le registre porte 24 aptitudes de classe ; la commande de combat, les boutons (s
 
 ### Voyage, suite
 
-- **Montures** : `IPartyRules.Ride` et `TravelPaces` (jalon 3) ; les montures restent des objets possédés, pas encore des créatures du groupe (combat monté) — la monture d'Appel de destrier est un accompagnant, pas encore chevauchée.
+- **Montures** : `IPartyRules.Ride` et `TravelPaces` (jalon 3) ; les montures possédées restent des objets (galop en voyage) ; en combat, seul un allié du côté du groupe se chevauche (`Fight.Mount`) ; une monture possédée n'est pas encore une créature du groupe (à faire quand une aventure en aura besoin : un accompagnant de plus, comme la monture d'Appel de destrier).
 - **Table tirée par le moteur plutôt que par le système** : `TravelEncounters` (SRD) tient les tables et l'ajustement au budget du groupe. Si un second système arrive, remonter dans le cœur la boucle « un tirage par tranche d'étape » et ne laisser au système que l'interprétation d'une ligne.
 
 ### Choix du joueur pendant une résolution
@@ -136,7 +136,7 @@ Hors combat, un jet peut attendre un choix du joueur (`GmRollResolution.Held` + 
 
 Posé le 2026-11-13 (détail dans `CLAUDE.md`) : `Party` (membres, accompagnants) et `IPartyRules` dans le cœur, obtenu par `IGameRules.Party`, `SoloPartyRules` par défaut, `IPlayerCharacter` réduit à une fiche ; `Srd521Party` ; acteur `by` sur les objets du monde, `pass_item`, `npc_light`, `recruit_companion`, invocations (`GmActionApplied.Summons`) ; côté allié dans `Fight` (`CombatSide.Ally`, `OnPartySide` / `IsEnemy`, `Allies`, `PartySide`, `Bystanders`, `IEncounter.FallenFollowers`) ; sorts reçus d'un autre membre (`CharacterSheet.ReceivedSpells`, `ConcentrationElsewhere`) ; moral des monstres ; code SRD du groupe dans `Srd521Party`, sauvegarde `GameSession.Party` (format 2), un onglet de fiche par membre dans le web. Ce qui en reste, dans l'ordre :
 
-### 3.2 — Stats de créature communes, contrôle explicite (T4)
+### 3.2 — Stats de créature communes, contrôle explicite (T4) — aux jalons 5 et 7
 
 - Le côté est posé (`CombatSide.Player` = fiche, `Ally` = bloc de stats du côté du groupe, `Enemy`) ; `IsPlayer` ne veut plus dire que « a une fiche ». Reste `ICreatureStats` (CA, PV max, Vitesse, JS, résistances, sens, attaques, DD et bonus d'attaque des sorts — adaptateurs sur `CharacterStats` et `MonsterDefinition`) pour supprimer les branches « fiche ou bloc de stats », et `Combatant.Control` (`Player`, `Tactics`) le jour où le joueur commandera plusieurs membres (7.5).
 - Les alliés ne subissent pas les zones des monstres ni leurs sorts (cibles : les personnages du groupe) ; à revoir avec 3.3.
