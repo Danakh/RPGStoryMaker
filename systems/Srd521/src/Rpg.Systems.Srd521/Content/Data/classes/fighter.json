@@ -1,0 +1,76 @@
+[
+  {
+    "id": "fighter", "name": { "en": "Fighter", "fr": "Guerrier" },
+    "hitDie": 10,
+    "primaryAbilities": ["strength", "dexterity"],
+    "proficiencies": [
+      { "kind": "savingThrows", "abilities": ["strength", "constitution"] },
+      { "kind": "skillChoice", "choiceId": "class.fighter.skills", "count": 2,
+        "prompt": { "en": "Fighter: choose two skills", "fr": "Guerrier : choisissez deux compétences" },
+        "from": ["acrobatics", "animalHandling", "athletics", "history", "insight", "intimidation", "persuasion", "perception", "survival"] },
+      { "kind": "weapons", "categories": ["simple", "martial"] },
+      { "kind": "armorTraining", "categories": ["light", "medium", "heavy", "shield"] }
+    ],
+    "features": [
+      { "level": 1, "feature": { "id": "fighting-style",
+        "name": { "en": "Fighting Style", "fr": "Style de combat" },
+        "description": { "en": "You gain a Fighting Style feat of your choice. Defense is recommended. Whenever you gain a Fighter level, you can replace it with a different Fighting Style feat.", "fr": "Vous recevez le don de Style de combat de votre choix. Défense est recommandé. Chaque fois que vous recevez un niveau de Guerrier, vous pouvez le remplacer par un don différent de Style de combat." },
+        "grants": [ { "kind": "featChoice", "choiceId": "class.fighter.fightingStyle", "category": "fightingStyle",
+          "prompt": { "en": "Choose a Fighting Style feat", "fr": "Choisissez un don de Style de combat" } } ] } },
+      { "level": 1, "feature": { "id": "second-wind",
+        "name": { "en": "Second Wind", "fr": "Second souffle" },
+        "description": { "en": "As a Bonus Action, you regain Hit Points equal to 1d10 plus your Fighter level. Two uses; you regain one on a Short Rest and all on a Long Rest.", "fr": "Par une action Bonus, vous récupérez des points de vie égaux à 1d10 + votre niveau de Guerrier. Deux utilisations ; vous en regagnez une en terminant un Repos court et tout le quota en terminant un Repos long." },
+        "grants": [ { "kind": "secondWind", "uses": 2, "shortRestRecovery": 1, "usesByLevel": [2, 2, 2, 3] } ] } },
+      { "level": 1, "feature": { "id": "weapon-mastery",
+        "name": { "en": "Weapon Mastery", "fr": "Bottes d’arme" },
+        "description": { "en": "You can use the mastery properties of three kinds of Simple or Martial weapons of your choice. Whenever you finish a Long Rest, you can change one of those choices.", "fr": "Vous pouvez recourir à la botte de trois types d’arme courante ou de guerre de votre choix. Chaque fois que vous terminez un Repos long, vous pouvez changer l’un de ces choix." },
+        "grants": [ { "kind": "weaponMasteryChoice", "choiceId": "class.fighter.weaponMastery", "count": 3,
+          "prompt": { "en": "Weapon Mastery: choose three kinds of weapons", "fr": "Bottes d’arme : choisissez trois types d’arme" } } ] } },
+      { "level": 2, "feature": { "id": "action-surge",
+        "name": { "en": "Action Surge", "fr": "Fougue" },
+        "description": { "en": "On your turn, you can take one additional action, except the Magic action. Once you use this feature, you can’t do so again until you finish a Short or Long Rest.", "fr": "À votre tour, vous pouvez entreprendre une action supplémentaire, hormis l’action Magie. Une fois cette aptitude utilisée, vous devez terminer un Repos court ou long pour pouvoir y recourir de nouveau." },
+        "grants": [ { "kind": "actionSurge", "uses": 1 } ] } },
+      { "level": 2, "feature": { "id": "tactical-mind",
+        "name": { "en": "Tactical Mind", "fr": "Sens tactique" },
+        "description": { "en": "When you fail an ability check, you can expend a use of your Second Wind to roll 1d10 and add it to the check, potentially turning it into a success. If the check still fails, this use of Second Wind isn’t expended.", "fr": "Lorsque vous ratez un test de caractéristique, vous pouvez dépenser une utilisation de Second souffle pour lancer 1d10 et en ajouter le résultat à votre test, ce qui peut le convertir en réussite. Si le test rate malgré tout, cette utilisation de Second souffle n’est pas dépensée." },
+        "grants": [ { "kind": "tacticalMind" } ] } },
+      { "level": 3, "feature": { "id": "fighter-subclass",
+        "name": { "en": "Fighter Subclass", "fr": "Sous-classe de Guerrier" },
+        "description": { "en": "You gain a Fighter subclass of your choice (Champion in this document). A subclass is a specialization that grants you features at certain Fighter levels.", "fr": "Vous recevez la sous-classe de Guerrier de votre choix (Champion dans ce document). Une sous-classe est une spécialisation qui vous octroie des aptitudes à certains niveaux de Guerrier." },
+        "grants": [ { "kind": "optionChoice", "choiceId": "class.fighter.subclass", "count": 1,
+          "prompt": { "en": "Choose your Fighter subclass", "fr": "Choisissez votre sous-classe de Guerrier" },
+          "options": [
+            { "id": "champion", "name": { "en": "Champion", "fr": "Champion" },
+              "description": { "en": "Improved Critical: your attack rolls with weapons and Unarmed Strikes can score a Critical Hit on a roll of 19 or 20 on the d20. Remarkable Athlete: you have Advantage on Initiative rolls and Strength (Athletics) checks; in addition, immediately after you score a Critical Hit, you can move up to half your Speed without provoking Opportunity Attacks.", "fr": "Critique amélioré : vos jets d’attaque avec des armes et à mains nues obtiennent un Coup critique sur un résultat de 19 ou 20 sur le d20. Athlète accompli : vous avez l’Avantage aux jets d’Initiative et aux tests de Force (Athlétisme) ; de plus, aussitôt après avoir obtenu un Coup critique, vous pouvez vous déplacer à concurrence de la moitié de votre Vitesse sans provoquer d’attaques d’Opportunité." },
+              "grants": [ { "kind": "improvedCritical", "minimum": 19 }, { "kind": "remarkableAthlete" } ] }
+          ] } ] } },
+      { "level": 4, "feature": { "id": "ability-score-improvement",
+        "name": { "en": "Ability Score Improvement", "fr": "Amélioration de caractéristique" },
+        "description": { "en": "You gain the Ability Score Improvement feat or another feat of your choice for which you qualify. You gain this feature again at Fighter levels 6, 8, 12, 14, and 16.", "fr": "Vous recevez le don Amélioration de caractéristique ou un autre don de votre choix pour lequel vous remplissez les conditions. Vous recevez de nouveau cette aptitude aux niveaux de Guerrier 6, 8, 12, 14 et 16." },
+        "grants": [ { "kind": "featChoice", "choiceId": "class.fighter.feat4", "categories": ["general", "origin", "fightingStyle"], "scoped": true,
+          "prompt": { "en": "Level 4: choose a feat (Ability Score Improvement or another)", "fr": "Niveau 4 : choisissez un don (Amélioration de caractéristique ou un autre)" } } ] } },
+      { "level": 4, "feature": { "id": "fighter-4",
+        "name": { "en": "Fighter level 4", "fr": "Guerrier niveau 4" },
+        "description": { "en": "Second Wind: three uses. Weapon Mastery: you can use the mastery properties of four kinds of weapons.", "fr": "Second souffle : trois utilisations. Bottes d’arme : vous pouvez recourir à la botte de quatre types d’arme." },
+        "grants": [ { "kind": "weaponMasteryChoice", "choiceId": "class.fighter.weaponMastery4", "count": 1,
+          "prompt": { "en": "Weapon Mastery: choose a fourth kind of weapon", "fr": "Bottes d’arme : choisissez un quatrième type d’arme" } } ] } },
+      { "level": 5, "feature": { "id": "extra-attack",
+        "name": { "en": "Extra Attack", "fr": "Attaque supplémentaire" },
+        "description": { "en": "You can attack twice instead of once whenever you take the Attack action on your turn.", "fr": "Vous pouvez attaquer deux fois au lieu d’une lorsque vous entreprenez l’action Attaque à votre tour." },
+        "grants": [ { "kind": "extraAttack", "attacks": 2 } ] } },
+      { "level": 5, "feature": { "id": "tactical-shift",
+        "name": { "en": "Tactical Shift", "fr": "Décalage tactique" },
+        "description": { "en": "Whenever you activate your Second Wind with a Bonus Action, you can move up to half your Speed without provoking Opportunity Attacks.", "fr": "Chaque fois que vous activez votre Second souffle par une action Bonus, vous pouvez vous déplacer à concurrence de la moitié de votre Vitesse, sans provoquer d’attaques d’Opportunité." },
+        "grants": [ { "kind": "tacticalShift" } ] } }
+    ],
+    "equipment": [
+      { "id": "A", "gold": "4 gp", "items": [
+        { "itemId": "chain-mail" }, { "itemId": "greatsword" }, { "itemId": "flail" },
+        { "itemId": "javelin", "quantity": 8 }, { "itemId": "dungeoneers-pack" } ] },
+      { "id": "B", "gold": "11 gp", "items": [
+        { "itemId": "studded-leather-armor" }, { "itemId": "scimitar" }, { "itemId": "shortsword" }, { "itemId": "longbow" },
+        { "itemId": "arrows" }, { "itemId": "quiver" }, { "itemId": "dungeoneers-pack" } ] },
+      { "id": "C", "gold": "155 gp", "items": [] }
+    ]
+  }
+]

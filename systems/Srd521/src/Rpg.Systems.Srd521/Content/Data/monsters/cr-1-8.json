@@ -1,0 +1,72 @@
+// Monster stat blocks of SRD 5.2.1 ("Monsters A–Z" and "Animals"), checked against both PDFs.
+[
+  {
+    "id": "bandit", "name": { "en": "Bandit", "fr": "Bandit" },
+    "type": { "en": "Medium or Small Humanoid, Neutral", "fr": "Humanoïde de taille M ou P, Neutre" },
+    "size": "medium", "armorClass": 12, "hitPoints": 11, "hitDice": "2d8+2", "speed": 30, "initiative": 1,
+    "abilities": { "strength": 11, "dexterity": 12, "constitution": 12, "intelligence": 10, "wisdom": 10, "charisma": 10 },
+    "challengeRating": "1/8", "experience": 25,
+    "attacks": [
+      { "id": "scimitar", "name": { "en": "Scimitar", "fr": "Cimeterre" }, "kind": "melee", "bonus": 3, "damage": "1d6+1", "damageType": "slashing" },
+      { "id": "light-crossbow", "name": { "en": "Light Crossbow", "fr": "Arbalète légère" }, "kind": "ranged", "bonus": 3, "rangeNormal": 80, "rangeLong": 320, "damage": "1d8+1", "damageType": "piercing" }
+    ]
+  },
+  {
+    "id": "giant-rat", "name": { "en": "Giant Rat", "fr": "Rat géant" },
+    "type": { "en": "Small Beast, Unaligned", "fr": "Bête de taille P, non alignée" },
+    "size": "small", "armorClass": 13, "hitPoints": 7, "hitDice": "2d6", "speed": 30, "initiative": 3,
+    "abilities": { "strength": 7, "dexterity": 16, "constitution": 11, "intelligence": 2, "wisdom": 10, "charisma": 4 },
+    "skills": { "perception": 2 },
+    "savingThrows": { "dexterity": 5 },
+    "challengeRating": "1/8", "experience": 25, "darkvision": 60,
+    "traits": [
+      { "kind": "packTactics", "name": { "en": "Pack Tactics", "fr": "Tactique de meute" },
+        "description": { "en": "The rat has Advantage on an attack roll against a creature if at least one of the rat’s allies is within 5 feet of the creature and the ally doesn’t have the Incapacitated condition.", "fr": "Quand au moins un de ses alliés non Neutralisés se situe dans un rayon de 1,50 m de la créature qu’il cible, le rat a l’Avantage au jet d’attaque correspondant." } }
+    ],
+    "attacks": [
+      { "id": "bite", "name": { "en": "Bite", "fr": "Morsure" }, "kind": "melee", "bonus": 5, "damage": "1d4+3", "damageType": "piercing" }
+    ]
+  },
+  {
+    "id": "goblin-minion", "name": { "en": "Goblin Minion", "fr": "Sbire gobelin" },
+    "type": { "en": "Small Fey (Goblinoid), Chaotic Neutral", "fr": "Fée (Gobelinoïde) de taille P, Chaotique Neutre" },
+    "size": "small", "armorClass": 12, "hitPoints": 7, "hitDice": "2d6", "speed": 30, "initiative": 2,
+    "abilities": { "strength": 8, "dexterity": 15, "constitution": 10, "intelligence": 10, "wisdom": 8, "charisma": 8 },
+    "skills": { "stealth": 6 },
+    "challengeRating": "1/8", "experience": 25, "darkvision": 60,
+    "traits": [
+      { "kind": "nimbleEscape", "name": { "en": "Nimble Escape", "fr": "Fuite agile" },
+        "description": { "en": "Bonus Action. The goblin takes the Disengage or Hide action.", "fr": "Action Bonus. Le gobelin entreprend l’action Désengagement ou Furtivité." } }
+    ],
+    "attacks": [
+      { "id": "dagger", "name": { "en": "Dagger", "fr": "Dague" }, "kind": "meleeOrRanged", "bonus": 4, "rangeNormal": 20, "rangeLong": 60, "damage": "1d4+2", "damageType": "piercing" }
+    ]
+  },
+  {
+    "id": "guard", "name": { "en": "Guard", "fr": "Garde" },
+    "type": { "en": "Medium or Small Humanoid, Neutral", "fr": "Humanoïde de taille M ou P, Neutre" },
+    "size": "medium", "armorClass": 16, "hitPoints": 11, "hitDice": "2d8+2", "speed": 30, "initiative": 1,
+    "abilities": { "strength": 13, "dexterity": 12, "constitution": 12, "intelligence": 10, "wisdom": 11, "charisma": 10 },
+    "skills": { "perception": 2 },
+    "challengeRating": "1/8", "experience": 25,
+    "attacks": [
+      { "id": "spear", "name": { "en": "Spear", "fr": "Lance" }, "kind": "meleeOrRanged", "bonus": 3, "rangeNormal": 20, "rangeLong": 60, "damage": "1d6+1", "damageType": "piercing" }
+    ]
+  },
+  {
+    "id": "kobold-warrior", "name": { "en": "Kobold Warrior", "fr": "Combattant kobold" },
+    "type": { "en": "Small Dragon, Neutral", "fr": "Dragon de taille P, Neutre" },
+    "size": "small", "armorClass": 14, "hitPoints": 7, "hitDice": "3d6-3", "speed": 30, "initiative": 2,
+    "abilities": { "strength": 7, "dexterity": 15, "constitution": 9, "intelligence": 8, "wisdom": 7, "charisma": 8 },
+    "challengeRating": "1/8", "experience": 25, "darkvision": 60,
+    "traits": [
+      { "kind": "packTactics", "name": { "en": "Pack Tactics", "fr": "Tactique de meute" },
+        "description": { "en": "The kobold has Advantage on an attack roll against a creature if at least one of the kobold’s allies is within 5 feet of the creature and the ally doesn’t have the Incapacitated condition.", "fr": "Quand au moins un de ses alliés non Neutralisés se situe dans un rayon de 1,50 m de la créature qu’il cible, le kobold a l’Avantage au jet d’attaque correspondant." } },
+      { "kind": "text", "name": { "en": "Sunlight Sensitivity", "fr": "Sensibilité au soleil" },
+        "description": { "en": "While in sunlight, the kobold has Disadvantage on ability checks and attack rolls.", "fr": "Tant qu’il est exposé à la lumière du soleil, le kobold subit le Désavantage aux tests de caractéristique et aux jets d’attaque." } }
+    ],
+    "attacks": [
+      { "id": "dagger", "name": { "en": "Dagger", "fr": "Dague" }, "kind": "meleeOrRanged", "bonus": 4, "rangeNormal": 20, "rangeLong": 60, "damage": "1d4+2", "damageType": "piercing" }
+    ]
+  }
+]

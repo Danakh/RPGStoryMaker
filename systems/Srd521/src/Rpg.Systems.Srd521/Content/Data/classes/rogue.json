@@ -1,0 +1,77 @@
+[
+  {
+    "id": "rogue", "name": { "en": "Rogue", "fr": "Roublard" },
+    "hitDie": 8,
+    "primaryAbilities": ["dexterity"],
+    "proficiencies": [
+      { "kind": "savingThrows", "abilities": ["dexterity", "intelligence"] },
+      { "kind": "skillChoice", "choiceId": "class.rogue.skills", "count": 4,
+        "prompt": { "en": "Rogue: choose four skills", "fr": "Roublard : choisissez quatre compétences" },
+        "from": ["acrobatics", "athletics", "deception", "insight", "intimidation", "investigation", "perception", "persuasion", "sleightOfHand", "stealth"] },
+      { "kind": "weapons", "categories": ["simple"], "martialWithAnyProperty": ["finesse", "light"] },
+      { "kind": "armorTraining", "categories": ["light"] },
+      { "kind": "tools", "tools": ["thieves-tools"] }
+    ],
+    "features": [
+      { "level": 1, "feature": { "id": "expertise",
+        "name": { "en": "Expertise", "fr": "Expertise" },
+        "description": { "en": "You gain Expertise in two of your skill proficiencies of your choice. Sleight of Hand and Stealth are recommended if you have proficiency in them.", "fr": "Vous recevez l’Expertise dans deux de vos maîtrises de compétence au choix. Escamotage et Discrétion sont recommandés si vous en avez la maîtrise." },
+        "grants": [ { "kind": "expertiseChoice", "choiceId": "class.rogue.expertise", "count": 2,
+          "prompt": { "en": "Expertise: choose two of your skill proficiencies", "fr": "Expertise : choisissez deux de vos maîtrises de compétence" } } ] } },
+      { "level": 1, "feature": { "id": "sneak-attack",
+        "name": { "en": "Sneak Attack", "fr": "Attaque sournoise" },
+        "description": { "en": "Once per turn, you can deal an extra 1d6 damage to one creature you hit with an attack roll if you have Advantage on the roll and the attack uses a Finesse or a Ranged weapon. You don’t need Advantage if an ally (without the Incapacitated condition) is within 5 feet of the target and you don’t have Disadvantage.", "fr": "Une fois par tour, avec une arme dotée de la propriété Finesse ou À distance, vous pouvez infliger 1d6 dégâts supplémentaires à une créature que vous touchez avec un jet d’attaque pour lequel vous avez l’Avantage. L’Avantage n’est pas nécessaire si un allié (ne subissant pas l’état Neutralisé) se trouve à 1,50 m de la cible et que vous n’êtes pas désavantagé." },
+        "grants": [ { "kind": "sneakAttack" } ] } },
+      { "level": 1, "feature": { "id": "thieves-cant",
+        "name": { "en": "Thieves’ Cant", "fr": "Argot des voleurs" },
+        "description": { "en": "You know Thieves’ Cant and one other language of your choice.", "fr": "Vous connaissez l’argot des voleurs et une autre langue au choix." },
+        "grants": [
+          { "kind": "languages", "languages": ["thieves-cant"] },
+          { "kind": "languageChoice", "choiceId": "class.rogue.language", "count": 1, "standardOnly": false,
+            "prompt": { "en": "Thieves’ Cant: choose one other language", "fr": "Argot des voleurs : choisissez une autre langue" } }
+        ] } },
+      { "level": 1, "feature": { "id": "weapon-mastery",
+        "name": { "en": "Weapon Mastery", "fr": "Bottes d’arme" },
+        "description": { "en": "You can use the mastery properties of two kinds of weapons of your choice with which you have proficiency, such as Daggers and Shortbows. Whenever you finish a Long Rest, you can change those choices.", "fr": "Vous pouvez recourir à la botte de deux types d’arme de votre choix parmi celles dont vous avez la maîtrise, par exemple la dague et l’arc court. Chaque fois que vous terminez un Repos long, vous pouvez changer ces choix." },
+        "grants": [ { "kind": "weaponMasteryChoice", "choiceId": "class.rogue.weaponMastery", "count": 2,
+          "prompt": { "en": "Weapon Mastery: choose two kinds of weapons", "fr": "Bottes d’arme : choisissez deux types d’arme" } } ] } },
+      { "level": 2, "feature": { "id": "cunning-action",
+        "name": { "en": "Cunning Action", "fr": "Ruse" },
+        "description": { "en": "On your turn, you can take one of the following actions as a Bonus Action: Dash, Disengage, or Hide.", "fr": "À votre tour, vous pouvez effectuer l’une des actions suivantes par une action Bonus : Désengagement, Furtivité ou Pointe." },
+        "grants": [ { "kind": "cunningAction" } ] } },
+      { "level": 3, "feature": { "id": "steady-aim",
+        "name": { "en": "Steady Aim", "fr": "Visée appliquée" },
+        "description": { "en": "As a Bonus Action, you give yourself Advantage on your next attack roll on the current turn. You can use this feature only if you haven’t moved during this turn, and after you use it, your Speed is 0 until the end of the current turn.", "fr": "Par une action Bonus, vous vous octroyez l’Avantage à votre prochain jet d’attaque du tour. Vous ne pouvez recourir à cette aptitude que si vous ne vous êtes pas déplacé à ce tour, et votre Vitesse est réduite à 0 jusqu’à la fin du tour." },
+        "grants": [ { "kind": "steadyAim" } ] } },
+      { "level": 3, "feature": { "id": "rogue-subclass",
+        "name": { "en": "Rogue Subclass", "fr": "Sous-classe de Roublard" },
+        "description": { "en": "You gain a Rogue subclass of your choice (Thief in this document). A subclass is a specialization that grants you features at certain Rogue levels.", "fr": "Vous recevez la sous-classe de Roublard de votre choix (Voleur dans ce document). Une sous-classe est une spécialisation qui vous octroie des aptitudes à certains niveaux de Roublard." },
+        "grants": [ { "kind": "optionChoice", "choiceId": "class.rogue.subclass", "count": 1,
+          "prompt": { "en": "Choose your Rogue subclass", "fr": "Choisissez votre sous-classe de Roublard" },
+          "options": [
+            { "id": "thief", "name": { "en": "Thief", "fr": "Voleur" },
+              "description": { "en": "Fast Hands: as a Bonus Action, you can make a Dexterity (Sleight of Hand) check to pick a lock or disarm a trap with Thieves’ Tools or to pick a pocket, or take the Utilize action, or the Magic action to use a magic item that requires that action. Second-Story Work: you gain a Climb Speed equal to your Speed, and you can determine your jump distance using your Dexterity rather than your Strength.", "fr": "Mains lestes : par une action Bonus, vous effectuez un test de Dextérité (Escamotage) pour crocheter une serrure, désamorcer un piège avec les outils de voleur ou faire les poches, ou l’action Utilisation, ou l’action Magie pour utiliser un objet magique qui la nécessite. Monte-en-l’air : vous recevez une Vitesse d’escalade égale à votre Vitesse et vous pouvez déterminer votre distance de saut en utilisant votre Dextérité plutôt que votre Force." },
+              "grants": [] }
+          ] } ] } },
+      { "level": 4, "feature": { "id": "ability-score-improvement",
+        "name": { "en": "Ability Score Improvement", "fr": "Amélioration de caractéristique" },
+        "description": { "en": "You gain the Ability Score Improvement feat or another feat of your choice for which you qualify. You gain this feature again at Rogue levels 8, 10, 12, and 16.", "fr": "Vous recevez le don Amélioration de caractéristique ou un autre don de votre choix pour lequel vous remplissez les conditions. Vous recevez de nouveau cette aptitude aux niveaux de Roublard 8, 10, 12 et 16." },
+        "grants": [ { "kind": "featChoice", "choiceId": "class.rogue.feat4", "categories": ["general", "origin"], "scoped": true,
+          "prompt": { "en": "Level 4: choose a feat (Ability Score Improvement or another)", "fr": "Niveau 4 : choisissez un don (Amélioration de caractéristique ou un autre)" } } ] } },
+      { "level": 5, "feature": { "id": "cunning-strike",
+        "name": { "en": "Cunning Strike", "fr": "Frappe malicieuse" },
+        "description": { "en": "When you deal Sneak Attack damage, you can add one of the following Cunning Strike effects by forgoing one of the Sneak Attack dice (removed before rolling; the effect occurs right after the damage). A saving throw’s DC equals 8 plus your Dexterity modifier and Proficiency Bonus. Poison (Cost: 1d6; requires a Poisoner’s Kit): the target makes a Constitution save or has the Poisoned condition for 1 minute, repeating the save at the end of each of its turns. Trip (Cost: 1d6): a Large or smaller target must succeed on a Dexterity save or have the Prone condition. Withdraw (Cost: 1d6): immediately after the attack, you move up to half your Speed without provoking Opportunity Attacks.", "fr": "Lorsque vous infligez des dégâts d’Attaque sournoise, vous pouvez ajouter l’un des effets de Frappe malicieuse ci-après en renonçant à l’un des dés d’Attaque sournoise (retiré avant le lancer ; l’effet se produit aussitôt après les dégâts). Le DD d’un jet de sauvegarde est égal à 8 + votre modificateur de Dextérité + votre bonus de maîtrise. Croc-en-jambe (coût : 1d6) : une cible de taille G ou inférieure doit réussir un jet de sauvegarde de Dextérité sous peine de subir l’état À terre. Poison (coût : 1d6 ; matériel d’empoisonneur requis) : la cible effectue un jet de sauvegarde de Constitution sous peine de subir l’état Empoisonné pendant 1 minute ; elle réitère le JS à la fin de chacun de ses tours. Repli (coût : 1d6) : aussitôt après l’attaque, vous vous déplacez à concurrence de la moitié de votre Vitesse sans provoquer d’attaques d’Opportunité." },
+        "grants": [ { "kind": "cunningStrike" } ] } },
+      { "level": 5, "feature": { "id": "uncanny-dodge",
+        "name": { "en": "Uncanny Dodge", "fr": "Esquive instinctive" },
+        "description": { "en": "When an attacker that you can see hits you with an attack roll, you can take a Reaction to halve the attack’s damage against you (round down).", "fr": "Lorsqu’un assaillant que vous voyez vous touche avec un jet d’attaque, vous pouvez jouer votre Réaction pour réduire de moitié les dégâts de cette attaque (arrondir à l’inférieur)." },
+        "grants": [ { "kind": "uncannyDodge" } ] } }
+    ],
+    "equipment": [
+      { "id": "A", "gold": "8 gp", "items": [
+        { "itemId": "leather-armor" }, { "itemId": "dagger", "quantity": 2 }, { "itemId": "shortsword" }, { "itemId": "shortbow" },
+        { "itemId": "arrows" }, { "itemId": "quiver" }, { "itemId": "thieves-tools" }, { "itemId": "burglars-pack" } ] },
+      { "id": "B", "gold": "100 gp", "items": [] }
+    ]
+  }
+]

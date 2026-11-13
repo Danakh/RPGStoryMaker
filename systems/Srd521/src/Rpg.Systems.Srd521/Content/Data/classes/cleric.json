@@ -1,0 +1,95 @@
+[
+  {
+    "id": "cleric", "name": { "en": "Cleric", "fr": "Clerc" },
+    "hitDie": 8,
+    "primaryAbilities": ["wisdom"],
+    "proficiencies": [
+      { "kind": "savingThrows", "abilities": ["wisdom", "charisma"] },
+      { "kind": "skillChoice", "choiceId": "class.cleric.skills", "count": 2,
+        "prompt": { "en": "Cleric: choose two skills", "fr": "Clerc : choisissez deux compétences" },
+        "from": ["history", "insight", "medicine", "persuasion", "religion"] },
+      { "kind": "weapons", "categories": ["simple"] },
+      { "kind": "armorTraining", "categories": ["light", "medium", "shield"] }
+    ],
+    "features": [
+      { "level": 1, "feature": { "id": "spellcasting",
+        "name": { "en": "Spellcasting", "fr": "Sorts" },
+        "description": { "en": "You have learned to cast spells through prayer and meditation, using Wisdom and a Holy Symbol as a Spellcasting Focus. You know three cantrips, prepare four level 1 spells from the Cleric list and have two level 1 spell slots; you regain expended slots on a Long Rest.", "fr": "Vous avez appris à lancer des sorts grâce à la prière et à la méditation, avec la Sagesse et un symbole sacré comme focaliseur d’incantation. Vous connaissez trois sorts mineurs, préparez quatre sorts du niveau 1 de la liste du Clerc et disposez de deux emplacements de sorts du niveau 1, récupérés au terme d’un Repos long." },
+        "grants": [
+          { "kind": "spellcasting", "ability": "wisdom", "list": "cleric", "slots": [[2], [3], [4, 2], [4, 3], [4, 3, 2]] },
+          { "kind": "spellChoice", "choiceId": "class.cleric.cantrips", "count": 3, "list": "cleric", "level": 0,
+            "prompt": { "en": "Cleric: choose three cantrips", "fr": "Clerc : choisissez trois sorts mineurs" } },
+          { "kind": "spellChoice", "choiceId": "class.cleric.prepared", "count": 4, "list": "cleric", "level": 1,
+            "prompt": { "en": "Cleric: choose four level 1 spells to prepare", "fr": "Clerc : choisissez quatre sorts du niveau 1 à préparer" } } ] } },
+      { "level": 1, "feature": { "id": "divine-order",
+        "name": { "en": "Divine Order", "fr": "Ordre divin" },
+        "description": { "en": "You have dedicated yourself to one of the following sacred roles of your choice.", "fr": "Vous consacrez votre existence à l’un des rôles sacrés suivants, au choix." },
+        "grants": [ { "kind": "optionChoice", "choiceId": "class.cleric.divineOrder", "count": 1,
+          "prompt": { "en": "Choose your Divine Order", "fr": "Choisissez votre ordre divin" },
+          "options": [
+            { "id": "protector", "name": { "en": "Protector", "fr": "Protecteur" },
+              "description": { "en": "Trained for battle, you gain proficiency with Martial weapons and training with Heavy armor.", "fr": "Combattant chevronné, vous recevez la maîtrise des armes de guerre et la formation aux armures lourdes." },
+              "grants": [ { "kind": "weapons", "categories": ["martial"] }, { "kind": "armorTraining", "categories": ["heavy"] } ] },
+            { "id": "thaumaturge", "name": { "en": "Thaumaturge", "fr": "Thaumaturge" },
+              "description": { "en": "You know one extra cantrip from the Cleric spell list. In addition, you gain a bonus to your Intelligence (Arcana or Religion) checks equal to your Wisdom modifier (minimum of +1).", "fr": "Vous connaissez un sort mineur supplémentaire issu de la liste du Clerc. De plus, vous recevez un bonus aux tests d’Intelligence (Arcanes et Religion) égal à votre modificateur de Sagesse (minimum +1)." },
+              "grants": [ { "kind": "skillBonusFromAbility", "skills": ["arcana", "religion"], "ability": "wisdom", "minimum": 1 },
+                { "kind": "spellChoice", "choiceId": "class.cleric.thaumaturgeCantrip", "count": 1, "list": "cleric", "level": 0,
+                  "prompt": { "en": "Thaumaturge: choose an extra Cleric cantrip", "fr": "Thaumaturge : choisissez un sort mineur supplémentaire du Clerc" } } ] }
+          ] } ] } },
+      { "level": 2, "feature": { "id": "spellcasting-2",
+        "name": { "en": "Spellcasting (level 2)", "fr": "Sorts (niveau 2)" },
+        "description": { "en": "You prepare five level 1 spells and have three level 1 spell slots.", "fr": "Vous préparez cinq sorts du niveau 1 et disposez de trois emplacements de sorts du niveau 1." },
+        "grants": [ { "kind": "spellChoice", "choiceId": "class.cleric.prepared2", "count": 1, "list": "cleric", "level": 1,
+          "prompt": { "en": "Cleric level 2: choose one more level 1 spell to prepare", "fr": "Clerc niveau 2 : choisissez un sort du niveau 1 de plus à préparer" } } ] } },
+      { "level": 3, "feature": { "id": "spellcasting-3",
+        "name": { "en": "Spellcasting (level 3)", "fr": "Sorts (niveau 3)" },
+        "description": { "en": "You prepare six spells of levels 1 and 2 and have four level 1 and two level 2 spell slots.", "fr": "Vous préparez six sorts des niveaux 1 et 2 et disposez de quatre emplacements de sorts du niveau 1 et de deux du niveau 2." },
+        "grants": [ { "kind": "spellChoice", "choiceId": "class.cleric.prepared3", "count": 1, "list": "cleric", "level": 2, "upToLevel": true,
+          "prompt": { "en": "Cleric level 3: choose one more spell of level 1 or 2 to prepare", "fr": "Clerc niveau 3 : choisissez un sort de plus, du niveau 1 ou 2, à préparer" } } ] } },
+      { "level": 2, "feature": { "id": "channel-divinity",
+        "name": { "en": "Channel Divinity", "fr": "Conduit divin" },
+        "description": { "en": "You can channel divine energy twice per Long Rest (one use regained on a Short Rest). Divine Spark: as a Magic action, point your Holy Symbol at a creature within 30 feet; roll 1d8 + your Wisdom modifier and restore that many Hit Points, or force a Constitution saving throw (Necrotic or Radiant damage equal to the total, half on a success). Turn Undead: as a Magic action, each Undead of your choice within 30 feet makes a Wisdom saving throw; on a failure it is Frightened and Incapacitated for 1 minute and flees, until it takes damage.", "fr": "Vous pouvez canaliser l’énergie divine deux fois par Repos long (une utilisation regagnée par Repos court). Étincelle divine : au prix de l’action Magie, vous pointez votre symbole sacré vers une créature dans un rayon de 9 m ; lancez 1d8 + votre modificateur de Sagesse et restituez-lui autant de points de vie, ou contraignez-la à un jet de sauvegarde de Constitution (dégâts nécrotiques ou radiants égaux au total, la moitié en cas de réussite). Renvoi des morts-vivants : au prix de l’action Magie, chaque Mort-vivant de votre choix dans un rayon de 9 m effectue un jet de sauvegarde de Sagesse ; s’il le rate, il subit les états Effrayé et Neutralisé pendant 1 minute et s’éloigne de vous, jusqu’à ce qu’il subisse des dégâts." },
+        "grants": [ { "kind": "channelDivinity", "uses": 2, "shortRestRecovery": 1, "effects": ["divineSpark", "turnUndead"] } ] } },
+      { "level": 3, "feature": { "id": "cleric-subclass",
+        "name": { "en": "Cleric Subclass", "fr": "Sous-classe de Clerc" },
+        "description": { "en": "You gain a Cleric subclass of your choice (Life Domain in this document). A subclass is a specialization that grants you features at certain Cleric levels.", "fr": "Vous recevez la sous-classe de Clerc de votre choix (Domaine de la Vie dans ce document). Une sous-classe est une spécialisation qui vous octroie des aptitudes à certains niveaux de Clerc." },
+        "grants": [ { "kind": "optionChoice", "choiceId": "class.cleric.subclass", "count": 1,
+          "prompt": { "en": "Choose your Cleric subclass", "fr": "Choisissez votre sous-classe de Clerc" },
+          "options": [
+            { "id": "life-domain", "name": { "en": "Life Domain", "fr": "Domaine de la Vie" },
+              "description": { "en": "Disciple of Life: when a spell you cast with a spell slot restores Hit Points to a creature, that creature regains 2 plus the spell slot’s level additional Hit Points. Life Domain Spells: you always have Aid, Bless, Cure Wounds and Lesser Restoration prepared, and Mass Healing Word and Revivify from Cleric level 5. Preserve Life: as a Magic action, you expend a use of your Channel Divinity to restore Hit Points equal to five times your Cleric level, divided among Bloodied creatures within 30 feet of yourself (which can include you); a creature can’t be restored to more than half its Hit Point maximum.", "fr": "Disciple de la Vie : lorsqu’un sort que vous lancez par un emplacement restitue des points de vie à une créature, celle-ci récupère 2 plus le niveau de l’emplacement de sort en points de vie supplémentaires. Sorts du Domaine de la Vie : aide, bénédiction, restauration partielle et soins sont toujours préparés pour vous, ainsi que mot de guérison de groupe et retour à la vie à partir du niveau 5 de Clerc. Survivance : au prix de l’action Magie, vous dépensez une utilisation de Conduit divin pour restituer autant de points de vie que le quintuple de votre niveau de Clerc, répartis entre des créatures En péril dans un rayon de 9 m (vous pouvez vous inclure) ; une créature ne peut pas dépasser la moitié de son maximum de points de vie." },
+              "grants": [ { "kind": "discipleOfLife" },
+                { "kind": "alwaysPreparedSpells", "list": "cleric", "spells": ["aid", "bless", "cure-wounds", "lesser-restoration"] },
+                { "kind": "alwaysPreparedSpells", "list": "cleric", "spells": ["mass-healing-word", "revivify"], "level": 5 },
+                { "kind": "preserveLife" } ] }
+          ] } ] } },
+      { "level": 4, "feature": { "id": "spellcasting-4",
+        "name": { "en": "Spellcasting (level 4)", "fr": "Sorts (niveau 4)" },
+        "description": { "en": "You know four cantrips, prepare seven spells of levels 1 and 2 and have four level 1 and three level 2 spell slots.", "fr": "Vous connaissez quatre sorts mineurs, préparez sept sorts des niveaux 1 et 2 et disposez de quatre emplacements de sorts du niveau 1 et de trois du niveau 2." },
+        "grants": [
+          { "kind": "spellChoice", "choiceId": "class.cleric.cantrips4", "count": 1, "list": "cleric", "level": 0,
+            "prompt": { "en": "Cleric level 4: choose one more cantrip", "fr": "Clerc niveau 4 : choisissez un sort mineur de plus" } },
+          { "kind": "spellChoice", "choiceId": "class.cleric.prepared4", "count": 1, "list": "cleric", "level": 2, "upToLevel": true,
+            "prompt": { "en": "Cleric level 4: choose one more spell of level 1 or 2 to prepare", "fr": "Clerc niveau 4 : choisissez un sort de plus, du niveau 1 ou 2, à préparer" } } ] } },
+      { "level": 5, "feature": { "id": "spellcasting-5",
+        "name": { "en": "Spellcasting (level 5)", "fr": "Sorts (niveau 5)" },
+        "description": { "en": "You prepare nine spells of levels 1 to 3 and have four level 1, three level 2 and two level 3 spell slots.", "fr": "Vous préparez neuf sorts des niveaux 1 à 3 et disposez de quatre emplacements de sorts du niveau 1, de trois du niveau 2 et de deux du niveau 3." },
+        "grants": [ { "kind": "spellChoice", "choiceId": "class.cleric.prepared5", "count": 2, "list": "cleric", "level": 3, "upToLevel": true,
+          "prompt": { "en": "Cleric level 5: choose two more spells of levels 1 to 3 to prepare", "fr": "Clerc niveau 5 : choisissez deux sorts de plus, des niveaux 1 à 3, à préparer" } } ] } },
+      { "level": 4, "feature": { "id": "ability-score-improvement",
+        "name": { "en": "Ability Score Improvement", "fr": "Amélioration de caractéristique" },
+        "description": { "en": "You gain the Ability Score Improvement feat or another feat of your choice for which you qualify. You gain this feature again at Cleric levels 8, 12, and 16.", "fr": "Vous recevez le don Amélioration de caractéristique ou un autre don de votre choix pour lequel vous remplissez les conditions. Vous recevez de nouveau cette aptitude aux niveaux de Clerc 8, 12 et 16." },
+        "grants": [ { "kind": "featChoice", "choiceId": "class.cleric.feat4", "categories": ["general", "origin"], "scoped": true,
+          "prompt": { "en": "Level 4: choose a feat (Ability Score Improvement or another)", "fr": "Niveau 4 : choisissez un don (Amélioration de caractéristique ou un autre)" } } ] } },
+      { "level": 5, "feature": { "id": "sear-undead",
+        "name": { "en": "Sear Undead", "fr": "Calcination de Mort-vivant" },
+        "description": { "en": "Whenever you use Turn Undead, you can roll a number of d8s equal to your Wisdom modifier (minimum of 1d8) and add the rolls together. Each Undead that fails its saving throw against that use of Turn Undead takes Radiant damage equal to the roll’s total. This damage doesn’t end the turn effect.", "fr": "Chaque fois que vous recourez à Renvoi des morts-vivants, vous pouvez lancer autant de d8 que votre modificateur de Sagesse (minimum 1d8) et les ajouter. Chaque Mort-vivant qui rate son JS contre cette utilisation de Renvoi des morts-vivants subit autant de dégâts radiants que le total de ces dés. Ces dégâts ne mettent pas fin aux effets du renvoi." },
+        "grants": [ { "kind": "searUndead" } ] } }
+    ],
+    "equipment": [
+      { "id": "A", "gold": "7 gp", "items": [
+        { "itemId": "chain-shirt" }, { "itemId": "shield" }, { "itemId": "mace" }, { "itemId": "holy-symbol" }, { "itemId": "priests-pack" } ] },
+      { "id": "B", "gold": "110 gp", "items": [] }
+    ]
+  }
+]

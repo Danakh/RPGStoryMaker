@@ -1,0 +1,1144 @@
+[
+  {
+    "id": "aid",
+    "name": {
+      "en": "Aid",
+      "fr": "Aide"
+    },
+    "level": 2,
+    "school": "abjuration",
+    "castingTime": "action",
+    "rangeFeet": 30,
+    "components": "V, S, M",
+    "material": {
+      "en": "a strip of white cloth",
+      "fr": "une bandelette de tissu blanc"
+    },
+    "duration": {
+      "en": "8 hours",
+      "fr": "8 heures"
+    },
+    "lists": [
+      "bard",
+      "cleric",
+      "druid",
+      "paladin",
+      "ranger"
+    ],
+    "description": {
+      "en": "Choose up to three creatures within range. Each target’s Hit Point maximum and current Hit Points increase by 5 for the duration. Using a Higher-Level Spell Slot. Each target’s Hit Points increase by 5 for each spell slot level above 2.",
+      "fr": "Choisissez jusqu’à trois créatures à portée. Le maximum de points de vie de chaque cible et ses points de vie actuels augmentent de 5 pour toute la durée. Emplacement de niveau supérieur. Les points de vie de chaque cible augmentent de 5 de plus par niveau d’emplacement au-delà du 2e."
+    },
+    "upcast": { "hitPoints": 5 },
+    "effect": {
+      "type": "special",
+      "id": "aid"
+    }
+  },
+  {
+    "id": "hold-person",
+    "name": {
+      "en": "Hold Person",
+      "fr": "Immobilisation de personne"
+    },
+    "level": 2,
+    "school": "enchantment",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V, S, M",
+    "material": {
+      "en": "a straight piece of iron",
+      "fr": "un brin de fer"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "bard",
+      "cleric",
+      "druid",
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "Choose a Humanoid that you can see within range. The target must succeed on a Wisdom saving throw or have the Paralyzed condition for the duration. At the end of each of its turns, the target repeats the save, ending the spell on itself on a success. Using a Higher-Level Spell Slot. You can target one additional Humanoid for each spell slot level above 2.",
+      "fr": "Choisissez un Humanoïde que vous voyez à portée. La cible doit réussir un jet de sauvegarde de Sagesse sous peine de subir l’état Paralysé pour toute la durée du sort. La cible réitère le JS à la fin de chacun de ses tours et met un terme au sort sur elle-même en cas de réussite. Emplacement de niveau supérieur. Vous pouvez cibler un Humanoïde supplémentaire par niveau d’emplacement au-delà du 2e."
+    },
+    "upcast": {
+      "targets": 1
+    },
+    "effect": {
+      "type": "save",
+      "ability": "wisdom",
+      "condition": "paralyzed",
+      "creatureType": "Humanoid",
+      "repeatSave": true
+    }
+  },
+  {
+    "id": "lesser-restoration",
+    "name": {
+      "en": "Lesser Restoration",
+      "fr": "Restauration partielle"
+    },
+    "level": 2,
+    "school": "abjuration",
+    "castingTime": "bonusAction",
+    "rangeFeet": 0,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "bard",
+      "cleric",
+      "druid",
+      "paladin",
+      "ranger"
+    ],
+    "description": {
+      "en": "You touch a creature and end one condition on it: Blinded, Deafened, Paralyzed, or Poisoned.",
+      "fr": "Vous touchez physiquement une créature pour mettre fin à un état qui l’affecte parmi : Assourdi, Aveuglé, Empoisonné et Paralysé."
+    },
+    "effect": {
+      "type": "special",
+      "id": "lesser-restoration"
+    }
+  },
+  {
+    "id": "prayer-of-healing",
+    "name": {
+      "en": "Prayer of Healing",
+      "fr": "Prière de guérison"
+    },
+    "level": 2,
+    "school": "abjuration",
+    "castingTime": "tenMinutes",
+    "rangeFeet": 30,
+    "components": "V",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "cleric",
+      "paladin"
+    ],
+    "description": {
+      "en": "Up to five creatures of your choice who remain within range for the spell’s entire casting gain the benefits of a Short Rest and also regain 2d8 Hit Points. A creature can’t be affected by this spell again until that creature finishes a Long Rest. Using a Higher-Level Spell Slot. The healing increases by 1d8 for each spell slot level above 2.",
+      "fr": "Un maximum de cinq créatures que vous choisissez parmi celles qui restent à portée pendant toute l’incantation reçoivent les bénéfices d’un Repos court et récupèrent chacune 2d8 points de vie. Une créature qui profite de ce sort doit terminer un Repos long pour pouvoir en profiter à nouveau. Emplacement de niveau supérieur. Les soins augmentent de 1d8 par niveau d’emplacement au-delà du 2e."
+    },
+    "upcast": {
+      "dice": "1d8"
+    },
+    "effect": {
+      "type": "heal",
+      "dice": "2d8",
+      "addModifier": false
+    }
+  },
+  {
+    "id": "spiritual-weapon",
+    "name": {
+      "en": "Spiritual Weapon",
+      "fr": "Arme spirituelle"
+    },
+    "level": 2,
+    "school": "evocation",
+    "castingTime": "bonusAction",
+    "rangeFeet": 60,
+    "components": "V, S",
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "cleric"
+    ],
+    "description": {
+      "en": "You create a floating, spectral force that resembles a weapon of your choice and lasts for the duration. The force appears within range in a space of your choice, and you can immediately make one melee spell attack against one creature within 5 feet of the force. On a hit, the target takes Force damage equal to 1d8 plus your spellcasting ability modifier. As a Bonus Action on your later turns, you can move the force up to 20 feet and repeat the attack against a creature within 5 feet of it. Using a Higher-Level Spell Slot. The damage increases by 1d8 for every slot level above 2.",
+      "fr": "Vous créez une arme spectrale et flottante à l’image de l’arme de votre choix, qui persiste pour toute la durée. L’arme apparaît à portée dans l’espace de votre choix et vous pouvez aussitôt effectuer une attaque de sort au corps à corps contre une créature située dans un rayon de 1,50 m de l’arme. Si l’attaque touche, la cible subit des dégâts de force égaux à 1d8 + votre modificateur de caractéristique d’incantation. Par une action Bonus à chaque tour consécutif, vous pouvez déplacer l’arme d’un maximum de 6 m et répéter l’attaque contre une créature située dans un rayon de 1,50 m de l’arme. Emplacement de niveau supérieur. Les dégâts augmentent de 1d8 par niveau d’emplacement au-delà du 2e."
+    },
+    "upcast": {
+      "dice": "1d8"
+    },
+    "effect": {
+      "type": "attack",
+      "melee": true,
+      "damage": "1d8",
+      "damageType": "force",
+      "addModifier": true,
+      "rider": "spiritualWeapon"
+    }
+  },
+  {
+    "id": "silence",
+    "name": {
+      "en": "Silence",
+      "fr": "Silence"
+    },
+    "level": 2,
+    "school": "illusion",
+    "castingTime": "action",
+    "ritual": true,
+    "rangeFeet": 120,
+    "components": "V, S",
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 10 minutes",
+      "fr": "Concentration, jusqu’à 10 minutes"
+    },
+    "lists": [
+      "bard",
+      "cleric",
+      "ranger"
+    ],
+    "description": {
+      "en": "For the duration, no sound can be created within or pass through a 20-foot-radius Sphere centered on a point you choose within range. Any creature or object entirely inside the Sphere has Immunity to Thunder damage, and creatures have the Deafened condition while entirely inside it. Casting a spell that includes a Verbal component is impossible there.",
+      "fr": "Pour toute la durée, nul son ne peut être produit dans une Sphère de 6 m de rayon centrée sur un point que vous choisissez à portée. Les créatures et objets entièrement compris dans la Sphère ont l’Immunité contre les dégâts de tonnerre ; les créatures y subissent l’état Assourdi. Il est impossible de lancer un sort doté d’une composante verbale depuis l’intérieur de cette Sphère."
+    }
+  },
+  {
+    "id": "invisibility",
+    "name": {
+      "en": "Invisibility",
+      "fr": "Invisibilité"
+    },
+    "level": 2,
+    "school": "illusion",
+    "castingTime": "action",
+    "rangeFeet": 0,
+    "components": "V, S, M",
+    "material": {
+      "en": "an eyelash in gum arabic",
+      "fr": "un cil dans de la sève"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 hour",
+      "fr": "Concentration, jusqu’à 1 heure"
+    },
+    "lists": [
+      "bard",
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "A creature you touch has the Invisible condition until the spell ends. The spell ends early immediately after the target makes an attack roll, deals damage, or casts a spell. Using a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 2.",
+      "fr": "La créature que vous touchez physiquement reçoit l’état Invisible jusqu’à la fin du sort. Le sort prend fin prématurément si la cible effectue un jet d’attaque, inflige des dégâts ou lance un sort. Emplacement de niveau supérieur. Vous pouvez cibler une créature supplémentaire par niveau d’emplacement au-delà du 2e."
+    },
+    "upcast": {
+      "targets": 1
+    },
+    "effect": {
+      "type": "special",
+      "id": "invisibility"
+    }
+  },
+  {
+    "id": "misty-step",
+    "name": {
+      "en": "Misty Step",
+      "fr": "Foulée brumeuse"
+    },
+    "level": 2,
+    "school": "conjuration",
+    "castingTime": "bonusAction",
+    "components": "V",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "Briefly surrounded by silvery mist, you teleport up to 30 feet to an unoccupied space you can see.",
+      "fr": "Une brume argentée vous enveloppe brièvement et vous vous téléportez d’un maximum de 9 m vers un espace inoccupé que vous voyez."
+    },
+    "effect": {
+      "type": "special",
+      "id": "misty-step"
+    }
+  },
+  {
+    "id": "scorching-ray",
+    "name": {
+      "en": "Scorching Ray",
+      "fr": "Rayon ardent"
+    },
+    "level": 2,
+    "school": "evocation",
+    "castingTime": "action",
+    "rangeFeet": 120,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "You hurl three fiery rays. You can hurl them at one target within range or at several. Make a ranged spell attack for each ray. On a hit, the target takes 2d6 Fire damage. Using a Higher-Level Spell Slot. You create one additional ray for each spell slot level above 2.",
+      "fr": "Vous projetez trois rayons de flammes. Vous pouvez cibler une seule cible à portée ou bien plusieurs. Effectuez une attaque de sort à distance pour chaque rayon. Une attaque qui touche sa cible lui inflige 2d6 dégâts de feu. Emplacement de niveau supérieur. Vous produisez un rayon supplémentaire par niveau d’emplacement au-delà du 2e."
+    },
+    "upcast": {
+      "count": 1
+    },
+    "effect": {
+      "type": "rays",
+      "count": 3,
+      "damage": "2d6",
+      "damageType": "fire"
+    }
+  },
+  {
+    "id": "shatter",
+    "name": {
+      "en": "Shatter",
+      "fr": "Fracassement"
+    },
+    "level": 2,
+    "school": "evocation",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V, S, M",
+    "material": {
+      "en": "a chip of mica",
+      "fr": "un fragment de mica"
+    },
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "bard",
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "A loud noise erupts from a point of your choice within range. Each creature in a 10-foot-radius Sphere centered there makes a Constitution saving throw, taking 3d8 Thunder damage on a failed save or half as much damage on a successful one. A Construct has Disadvantage on the save. A nonmagical object that isn’t being worn or carried also takes the damage if it’s in the spell’s area. Using a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot level above 2.",
+      "fr": "Un vacarme éclate en un point que vous choisissez à portée. Chaque créature prise dans une Sphère de 3 m de rayon centrée sur ce point effectue un jet de sauvegarde de Constitution et subit 3d8 dégâts de tonnerre en cas d’échec, la moitié en cas de réussite. Un Artificiel a le Désavantage à ce JS. Un objet non magique qui n’est porté par personne subit lui aussi les dégâts s’il est dans la zone d’effet du sort. Emplacement de niveau supérieur. Les dégâts augmentent de 1d8 par niveau d’emplacement au-delà du 2e."
+    },
+    "upcast": {
+      "dice": "1d8"
+    },
+    "effect": {
+      "type": "save",
+      "ability": "constitution",
+      "area": "group",
+      "damage": "3d8",
+      "damageType": "thunder",
+      "halfOnSuccess": true
+    }
+  },
+  {
+    "id": "web",
+    "name": {
+      "en": "Web",
+      "fr": "Toile d’araignée"
+    },
+    "level": 2,
+    "school": "conjuration",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V, S, M",
+    "material": {
+      "en": "a bit of spiderweb",
+      "fr": "quelques filandres de toile d’araignée"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 hour",
+      "fr": "Concentration, jusqu’à 1 heure"
+    },
+    "lists": [
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "You conjure a mass of sticky webbing in a 20-foot Cube within range; it is Difficult Terrain and Lightly Obscured (it collapses at the start of your next turn unless anchored or layered on a surface). The first time a creature enters the webs on a turn or starts its turn there, it must succeed on a Dexterity saving throw or have the Restrained condition while in the webs or until it breaks free, by taking an action to make a Strength (Athletics) check against your spell save DC. The webs are flammable.",
+      "fr": "Vous invoquez une masse gluante de fils d’araignée qui remplit un Cube de 6 m à portée ; elle constitue un Terrain difficile et la Visibilité y est réduite (elle s’effondre au début de votre tour suivant si elle n’est ni fixée ni posée sur une surface). Quand une créature pénètre pour la première fois d’un tour dans la toile ou qu’elle y commence son tour, elle doit réussir un jet de sauvegarde de Dextérité sous peine de subir l’état Entravé tant qu’elle reste dans la toile et ne s’en est pas libérée, par une action et un test de Force (Athlétisme) contre le DD de sauvegarde de vos sorts. La toile est inflammable."
+    },
+    "effect": {
+      "type": "save",
+      "ability": "dexterity",
+      "area": "group",
+      "condition": "restrained"
+    }
+  },
+  {
+    "id": "knock",
+    "name": {
+      "en": "Knock",
+      "fr": "Déblocage"
+    },
+    "level": 2,
+    "school": "transmutation",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "bard",
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "Choose an object that you can see within range: a door, a box, a chest, a set of manacles, a padlock, or another object that contains a mundane or magical means that prevents access. A target held shut by a mundane lock or that is stuck or barred becomes unlocked, unstuck, or unbarred (only one lock if it has several); Arcane Lock is suppressed for 10 minutes. When you cast the spell, a loud knock, audible up to 300 feet away, emanates from the target.",
+      "fr": "Choisissez un objet que vous voyez à portée : une porte, une boîte, un coffre, des menottes, un cadenas ou autre objet muni d’un système de fermeture, magique ou non. Une cible verrouillée par une serrure ordinaire, barrée ou coincée est aussitôt déverrouillée, débloquée ou décoincée (un seul verrou si elle en a plusieurs) ; un verrou magique est réprimé pendant 10 minutes. À l’incantation du sort, un cognement sonore audible à 90 m émane de la cible."
+    }
+  },
+  {
+    "id": "find-steed",
+    "name": {
+      "en": "Find Steed",
+      "fr": "Appel de destrier"
+    },
+    "level": 2,
+    "school": "conjuration",
+    "castingTime": "action",
+    "rangeFeet": 30,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "paladin"
+    ],
+    "description": {
+      "en": "You summon an otherworldly being that appears as a loyal steed in an unoccupied space of your choice within range. This creature uses the Otherworldly Steed stat block. If you already have a steed from this spell, the steed is replaced by the new one. The steed resembles a Large, rideable animal of your choice, such as a horse, a camel, a dire wolf, or an elk. Whenever you cast the spell, choose the steed’s creature type—Celestial, Fey, or Fiend— which determines certain traits in the stat block. Combat. The steed is an ally to you and your allies. In combat, it shares your Initiative count, and it functions as a controlled mount while you ride it (as defined in the rules on mounted combat). If you have the Incapacitated condition, the steed takes its turn immediately after yours and acts independently, focusing on protecting you. Disappearance of the Steed. The steed disappears if it drops to 0 Hit Points or if you die. When it disappears, it leaves behind anything it was wearing or carrying. If you cast this spell again, you decide whether you summon the steed that disappeared or a different one. Using a Higher-Level Spell Slot. Use the spell slot’s level for the spell’s level in the stat block. face a choice of paths along the way there, you know which path is the most direct.",
+      "fr": "Vous convoquez un être d’outre-monde qui se présente comme une monture fidèle en un espace inoccupé que vous choisissez à portée. Cette créature reprend le profil de la monture d’outre-monde. Si vous disposez déjà d’une telle monture par le biais de ce sort, elle est remplacée par la nouvelle. Vous choisissez l’aspect de votre monture, un animal que l’on peut monter de taille G, comme un cheval, un chameau, un loup sanguinaire ou un grand cervidé. Chaque fois que vous lancez le sort, choisissez le type de créature de la monture : Céleste, Fée ou Fiélon, qui détermine certains traits du profil. Combat. La monture constitue un allié pour vous et vos alliés. Au combat, elle partage votre rang d’Initiative et se gère comme une monture contrôlée lorsque vous la chevauchez (comme décrit dans les règles du combat monté). Si vous subissez l’état Neutralisé, la monture joue son tour juste après vous et agit de manière autonome en veillant à vous protéger. Disparition de la monture. La monture disparaît si elle tombe à 0 point de vie ou si vous mourez. À sa disparition, elle laisse derrière elle tout ce qu’elle portait. Si vous relancez ce sort, vous décidez si vous convoquez la monture disparue ou une autre. Emplacement de niveau supérieur. Le niveau de l’emplacement de sort s’applique chaque fois que le profil de jeu y fait référence. Monture d’outre-monde Céleste, Fée ou Fiélon (à votre convenance) de taille G, Neutre CA 10 + 1 par niveau du sort Pv 5 + 10 par niveau du sort (la monture dispose d’un nombre de DV [d10] égal au niveau du sort) Vitesse 18 m, vol 18 m (sort du 4e niveau ou plus) MOD JS MOD JS MOD JS For 18 +4 +4 Dex 12 +1 +1 Con 14 +2 +2 Int 6 −2 −2 Sag 12 +1 +1 Cha 8 −1 −1 Sens Perception passive 11 Langues télépathie 1,5 km (fonctionne uniquement avec vous) FP aucun (PX 0 ; BM égal à votre bonus de maîtrise) Traits Lien vital. Lorsque vous récupérez des points de vie par un sort du 1er niveau ou supérieur, la monture en récupère autant si vous vous trouvez à 1,50 m ou moins d’elle. Actions Coup d’outre-monde. Corps à corps : bonus égal à votre modificateur d’attaque des sorts, allonge 1,50 m. Touché : 1d8 plus le niveau du sort dégâts radiants (Céleste), psychiques (Fée) ou nécrotiques (Fiélon). Actions Bonus Contact guérisseur (Céleste uniquement ; recharge après un Repos long). Une créature dans un rayon de 1,50 m de la monture récupère un nombre de points de vie égal à 2d8 + le niveau du sort. Foulée féerique (Fée uniquement ; recharge après un Repos long). La monture se téléporte avec son cavalier en un espace inoccupé de votre choix dans un rayon de 18 m. Regard fiélon (Fiélon uniquement ; recharge après un Repos long). JS Sagesse : votre DD de sauvegarde des sorts, une créature dans un rayon de 18 m que la monture voit. Échec : la cible subit l’état Effrayé jusqu’à la fin de votre tour suivant."
+    },
+    "effect": {
+      "type": "special",
+      "id": "find-steed"
+    }
+  },
+  {
+    "id": "magic-weapon",
+    "name": {
+      "en": "Magic Weapon",
+      "fr": "Arme magique"
+    },
+    "level": 2,
+    "school": "transmutation",
+    "castingTime": "bonusAction",
+    "rangeFeet": 0,
+    "components": "V, S",
+    "duration": {
+      "en": "1 hour",
+      "fr": "1 heure"
+    },
+    "lists": [
+      "paladin",
+      "ranger",
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "You touch a nonmagical weapon. Until the spell ends, that weapon becomes a magic weapon with a +1 bonus to attack rolls and damage rolls. The spell ends early if you cast it again. Using a Higher-Level Spell Slot. The bonus increases to +2 with a level 3–5 spell slot. The bonus increases to +3 with a level 6+ spell slot.",
+      "fr": "Vous touchez une arme non magique. Jusqu’à la fin du sort, l’arme devient magique, dotée d’un bonus de +1 aux jets d’attaque et aux jets de dégâts. Le sort prend fin prématurément si vous le relancez. Emplacement de niveau supérieur. Le bonus passe à +2 avec un emplacement du 3e, 4e ou 5e niveau. Il passe à +3 avec un emplacement du 6e niveau ou supérieur."
+    },
+    "effect": {
+      "type": "special",
+      "id": "magic-weapon"
+    }
+  },
+  {
+    "id": "shining-smite",
+    "name": {
+      "en": "Shining Smite",
+      "fr": "Châtiment de révélation"
+    },
+    "level": 2,
+    "school": "transmutation",
+    "castingTime": "bonusAction",
+    "components": "V",
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "paladin"
+    ],
+    "description": {
+      "en": "Casting Time: Bonus Action, which you take immediately after hitting a creature with a Melee weapon or an Unarmed Strike. The target hit by the strike takes an extra 2d6 Radiant damage from the attack. Until the spell ends, the target sheds Bright Light in a 5-foot radius, attack rolls against it have Advantage, and it can’t benefit from the Invisible condition. Using a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot level above 2.",
+      "fr": "Temps d’incantation : action Bonus, que vous entreprenez aussitôt après avoir touché une créature avec une arme de corps à corps ou une attaque à mains nues. La cible touchée par l’attaque subit 2d6 dégâts radiants supplémentaires. Jusqu’à la fin du sort, la cible émet une Lumière vive dans un rayon de 1,50 m, les jets d’attaque contre elle ont l’Avantage et elle ne peut pas bénéficier de l’état Invisible. Emplacement de niveau supérieur. Les dégâts augmentent de 1d6 par niveau d’emplacement au-delà du 2e."
+    },
+    "upcast": { "dice": "1d6" },
+    "effect": {
+      "type": "smite",
+      "damage": "2d6",
+      "damageType": "radiant",
+      "rider": "shining"
+    }
+  },
+  {
+    "id": "zone-of-truth",
+    "name": {
+      "en": "Zone of Truth",
+      "fr": "Zone de vérité"
+    },
+    "level": 2,
+    "school": "enchantment",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V, S",
+    "duration": {
+      "en": "10 minutes",
+      "fr": "10 minutes"
+    },
+    "lists": [
+      "bard",
+      "cleric",
+      "paladin"
+    ],
+    "description": {
+      "en": "You create a magical zone that guards against deception in a 15-foot-radius Sphere centered on a point within range. Until the spell ends, a creature that enters the spell’s area for the first time on a turn or starts its turn there makes a Charisma saving throw. On a failed save, a creature can’t speak a deliberate lie while in the radius. You know whether a creature succeeds or fails on this save. An affected creature is aware of the spell and can avoid answering questions to which it would normally respond with a lie. Such a creature can be evasive yet must be truthful.",
+      "fr": "Vous créez une zone magique qui interdit les mensonges dans une Sphère de 4,50 m de rayon centrée sur un point à portée. Jusqu’à la fin du sort, quand une créature entre dans la zone du sort pour la première fois d’un tour ou y commence son tour, elle effectue un jet de sauvegarde de Charisme. En cas d’échec, elle ne peut mentir sciemment tant qu’elle est dans la zone. Vous savez si une telle créature a raté ou réussi son jet de sauvegarde. Une créature affectée a conscience du sort et peut éluder les questions auxquelles elle répondrait normalement par un mensonge. Elle peut se montrer évasive, mais ce qu’elle dit doit rester vrai dans son esprit."
+    }
+  },
+  {
+    "id": "warding-bond",
+    "name": {
+      "en": "Warding Bond",
+      "fr": "Lien de protection"
+    },
+    "level": 2,
+    "school": "abjuration",
+    "castingTime": "action",
+    "rangeFeet": 0,
+    "components": "V, S, M",
+    "material": {
+      "en": "a pair of platinum rings worth 50+ GP each, which you and the target must wear for the duration",
+      "fr": "deux bagues de platine d’une valeur de 50 po chacune, que la cible et vous devez porter pour toute la durée"
+    },
+    "duration": {
+      "en": "1 hour",
+      "fr": "1 heure"
+    },
+    "lists": [
+      "cleric",
+      "paladin"
+    ],
+    "description": {
+      "en": "You touch another creature that is willing and create a mystic connection between you and the target until the spell ends. While the target is within 60 feet of you, it gains a +1 bonus to AC and saving throws, and it has Resistance to all damage. Also, each time it takes damage, you take the same amount of damage. The spell ends if you drop to 0 Hit Points or if you and the target become separated by more than 60 feet. It also ends if the spell is cast again on either of the connected creatures.",
+      "fr": "Vous touchez physiquement une créature consentante pour forger un lien magique entre elle et vous jusqu’à la fin du sort. Tant que la cible se trouve dans un rayon de 18 m de vous, elle reçoit un bonus de +1 à la CA et aux jets de sauvegarde, et bénéficie de la Résistance à tous les dégâts. Par ailleurs, chaque fois qu’elle subit des dégâts, vous en subissez autant. Le sort prend fin si vous tombez à 0 point de vie ou si la cible et vous vous retrouvez distants de plus de 18 m. Il prend également fin s’il est relancé sur l’une des deux créatures ainsi liées."
+    },
+    "effect": {
+      "type": "special",
+      "id": "warding-bond"
+    }
+  },
+  {
+    "id": "gentle-repose",
+    "name": {
+      "en": "Gentle Repose",
+      "fr": "Doux repos"
+    },
+    "level": 2,
+    "school": "necromancy",
+    "castingTime": "action",
+    "ritual": true,
+    "rangeFeet": 0,
+    "components": "V, S, M",
+    "material": {
+      "en": "2 Copper Pieces, which the spell consumes",
+      "fr": "2 pièces de cuivre, que le sort détruit"
+    },
+    "duration": {
+      "en": "10 days",
+      "fr": "10 jours"
+    },
+    "lists": [
+      "cleric",
+      "paladin",
+      "wizard"
+    ],
+    "description": {
+      "en": "You touch a corpse or other remains. For the duration, the target is protected from decay and can’t become Undead. The spell also effectively extends the time limit on raising the target from the dead, since days spent under the influence of this spell don’t count against the time limit of spells such as Raise Dead.",
+      "fr": "Vous touchez physiquement un cadavre ou autre dépouille. Pour toute la durée, la cible est protégée contre la putréfaction et rien ne peut en faire un Mort-vivant. Ce sort prolonge également le délai au-delà duquel la cible ne pourra plus être ramenée d’entre les morts, les jours passés sous l’influence de ce sort n’étant pas décomptés dans le cadre de sorts tels que rappel à la vie."
+    }
+  },
+  {
+    "id": "locate-object",
+    "name": {
+      "en": "Locate Object",
+      "fr": "Localisation d’objet"
+    },
+    "level": 2,
+    "school": "divination",
+    "castingTime": "action",
+    "components": "V, S, M",
+    "material": {
+      "en": "a forked twig",
+      "fr": "une brindille fourchue"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 10 minutes",
+      "fr": "Concentration, jusqu’à 10 minutes"
+    },
+    "lists": [
+      "bard",
+      "cleric",
+      "druid",
+      "paladin",
+      "ranger",
+      "wizard"
+    ],
+    "description": {
+      "en": "Describe or name an object that is familiar to you. You sense the direction to the object’s location if that object is within 1,000 feet of you. If the object is in motion, you know the direction of its movement. The spell can locate a specific object known to you if you have seen it up close—within 30 feet—at least once. Alternatively, the spell can locate the nearest object of a particular kind, such as a certain kind of apparel, jewelry, furniture, tool, or weapon. This spell can’t locate an object if any thickness of lead blocks a direct path between you and the object.",
+      "fr": "Décrivez ou nommez un objet qui vous est familier. Vous percevez dans quelle direction l’objet se trouve, à condition qu’il soit situé dans un rayon de 300 m. Si l’objet est en mouvement, vous savez dans quelle direction il se déplace. Le sort peut localiser un objet donné que vous connaissez, à condition que vous l’ayez déjà vu de près (9 m ou moins). Une autre option vous permet de localiser l’objet d’une certaine catégorie le plus proche, en mentionnant par exemple un certain genre de vêtement, de bijou, de meuble, d’outil ou d’arme. Ce sort ne trouve pas l’objet si la moindre épaisseur de plomb vous en sépare."
+    }
+  },
+  {
+    "id": "protection-from-poison",
+    "name": {
+      "en": "Protection from Poison",
+      "fr": "Protection contre le poison"
+    },
+    "level": 2,
+    "school": "abjuration",
+    "castingTime": "action",
+    "rangeFeet": 0,
+    "components": "V, S",
+    "duration": {
+      "en": "1 hour",
+      "fr": "1 heure"
+    },
+    "lists": [
+      "cleric",
+      "druid",
+      "paladin",
+      "ranger"
+    ],
+    "description": {
+      "en": "You touch a creature and end the Poisoned condition on it. For the duration, the target has Advantage on saving throws to avoid or end the Poisoned condition, and it has Resistance to Poison damage.",
+      "fr": "Vous touchez physiquement une créature pour mettre fin sur elle à l’état Empoisonné. Pour toute la durée, la cible a l’Avantage aux jets de sauvegarde pour éviter l’état Empoisonné ou y mettre fin, et bénéficie de la Résistance aux dégâts de poison."
+    }
+  },
+  {
+    "id": "animal-messenger",
+    "name": {
+      "en": "Animal Messenger",
+      "fr": "Messager animal"
+    },
+    "level": 2,
+    "school": "enchantment",
+    "castingTime": "action",
+    "ritual": true,
+    "rangeFeet": 30,
+    "components": "V, S, M",
+    "material": {
+      "en": "a morsel of food",
+      "fr": "un peu de nourriture"
+    },
+    "duration": {
+      "en": "24 hours",
+      "fr": "24 heures"
+    },
+    "lists": [
+      "bard",
+      "druid",
+      "ranger"
+    ],
+    "description": {
+      "en": "A Tiny Beast of your choice that you can see within range must succeed on a Charisma saving throw, or it attempts to deliver a message for you (if the target’s Challenge Rating isn’t 0, it automatically succeeds). You specify a location you have visited and a recipient who matches a general description, such as “a person dressed in the uniform of the town guard” or “a red-haired dwarf wearing a pointed hat.” You also communicate a message of up to twenty-five words. The Beast travels for the duration toward the specified location, covering about 25 miles per 24 hours or 50 miles if the Beast can fly. When the Beast arrives, it delivers your message to the creature that you described, mimicking your communication. If the Beast doesn’t reach its destination before the spell ends, the message is lost, and the Beast returns to where you cast the spell. Using a Higher-Level Spell Slot. The spell’s duration increases by 48 hours for each spell slot level above 2.",
+      "fr": "La Bête de taille TP de votre choix parmi celles que vous voyez à portée doit réussir un jet de sauvegarde de Charisme, sans quoi elle s’efforce de livrer le message que vous lui confiez (si son facteur de puissance n’est pas 0, elle réussit automatiquement). Vous spécifiez un lieu que vous avez déjà visité et un destinataire qui correspond à une description générale, tel que « une personne vêtue de l’uniforme du guet » ou « un nain roux coiffé d’un chapeau pointu. » Vous lui communiquez de plus un message limité à vingt-cinq mots. La Bête voyage vers le lieu spécifié tant que le sort est actif, ce qui lui permet de parcourir 75 km en 24 heures dans le cas d’un animal volant, 37,5 km sinon. Quand la Bête arrive à destination, elle livre votre message à la créature décrite, en imitant votre manière de communiquer. Si elle ne parvient pas à destination avant la fin du sort, le message est perdu et la Bête revient à l’endroit de l’incantation. Emplacement de niveau supérieur. La durée augmente de 48 heures par niveau d’emplacement au-delà du 2e."
+    }
+  },
+  {
+    "id": "barkskin",
+    "name": {
+      "en": "Barkskin",
+      "fr": "Peau d’écorce"
+    },
+    "level": 2,
+    "school": "transmutation",
+    "castingTime": "bonusAction",
+    "rangeFeet": 0,
+    "components": "V, S, M",
+    "material": {
+      "en": "a handful of bark",
+      "fr": "une poignée d’écorce"
+    },
+    "duration": {
+      "en": "1 hour",
+      "fr": "1 heure"
+    },
+    "lists": [
+      "druid",
+      "ranger"
+    ],
+    "description": {
+      "en": "You touch a willing creature. Until the spell ends, the target’s skin assumes a bark-like appearance, and the target has an Armor Class of 17 if its AC is lower than that.",
+      "fr": "Vous touchez une créature consentante. Jusqu’à la fin du sort, la peau de la cible adopte un aspect d’écorce et sa classe d’armure passe à 17 si elle est inférieure à cette valeur."
+    },
+    "upcast": { "targets": 1 },
+    "effect": {
+      "type": "special",
+      "id": "barkskin"
+    }
+  },
+  {
+    "id": "darkvision",
+    "name": {
+      "en": "Darkvision",
+      "fr": "Vision dans le noir"
+    },
+    "level": 2,
+    "school": "transmutation",
+    "castingTime": "action",
+    "rangeFeet": 0,
+    "components": "V, S, M",
+    "material": {
+      "en": "a dried carrot",
+      "fr": "une carotte séchée"
+    },
+    "duration": {
+      "en": "8 hours",
+      "fr": "8 heures"
+    },
+    "lists": [
+      "druid",
+      "ranger",
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "For the duration, a willing creature you touch has Darkvision with a range of 150 feet.",
+      "fr": "Pour toute la durée, une créature consentante que vous touchez physiquement acquiert la Vision dans le noir sur 45 m."
+    }
+  },
+  {
+    "id": "enhance-ability",
+    "name": {
+      "en": "Enhance Ability",
+      "fr": "Amélioration de caractéristique"
+    },
+    "level": 2,
+    "school": "transmutation",
+    "castingTime": "action",
+    "rangeFeet": 0,
+    "components": "V, S, M",
+    "material": {
+      "en": "fur or a feather",
+      "fr": "une plume ou une touffe de fourrure"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 hour",
+      "fr": "Concentration, jusqu’à 1 heure"
+    },
+    "lists": [
+      "bard",
+      "cleric",
+      "druid",
+      "ranger",
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "You touch a creature and choose Strength, Dexterity, Intelligence, Wisdom, or Charisma. For the duration, the target has Advantage on ability checks using the chosen ability. Using a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 2. You can choose a different ability for each target.",
+      "fr": "Vous touchez physiquement une créature et choisissez entre Force, Dextérité, Intelligence, Sagesse et Charisme. Pour toute la durée, la cible a l’Avantage aux tests de caractéristique associés à la caractéristique retenue. Emplacement de niveau supérieur. Vous pouvez cibler une créature supplémentaire par niveau d’emplacement au-delà du 2e. Vous pouvez opter pour une caractéristique différente pour chaque cible."
+    }
+  },
+  {
+    "id": "find-traps",
+    "name": {
+      "en": "Find Traps",
+      "fr": "Détection des pièges"
+    },
+    "level": 2,
+    "school": "divination",
+    "castingTime": "action",
+    "rangeFeet": 120,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "cleric",
+      "druid",
+      "ranger"
+    ],
+    "description": {
+      "en": "You sense any trap within range that is within line of sight. A trap, for the purpose of this spell, includes any object or mechanism that was created to cause damage or other danger. Thus, the spell would sense the Alarm or Glyph of Warding spell or a mechanical pit trap, but it wouldn’t reveal a natural weakness in the floor, an unstable ceiling, or a hidden sinkhole. This spell reveals that a trap is present but not its location. You do learn the general nature of the danger posed by a trap you sense.",
+      "fr": "Vous percevez la présence de tout piège à la fois à portée et dans votre champ de vision. Un piège, dans le cadre de ce sort, correspond à tout objet ou mécanisme conçu pour infliger des dégâts ou présenter un danger. Dans ces conditions, ce sort peut percevoir le sort alarme, un glyphe de garde ou une fosse qui s’ouvre mécaniquement, mais il ne révèle pas l’usure d’un plancher, l’instabilité d’un plafond ou un gouffre naturel caché par l’environnement. Le sort se contente de révéler la présence d’un piège, pas son emplacement. Vous avez une notion de la nature du danger qu’il présente."
+    }
+  },
+  {
+    "id": "gust-of-wind",
+    "name": {
+      "en": "Gust of Wind",
+      "fr": "Bourrasque"
+    },
+    "level": 2,
+    "school": "evocation",
+    "castingTime": "action",
+    "components": "V, S, M",
+    "material": {
+      "en": "a legume seed",
+      "fr": "une graine de légumineuse"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "druid",
+      "ranger",
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "A Line of strong wind 60 feet long and 10 feet wide blasts from you in a direction you choose for the duration. Each creature in the Line must succeed on a Strength saving throw or be pushed 15 feet away from you in a direction following the Line. A creature that ends its turn in the Line must make the same save. Any creature in the Line must spend 2 feet of movement for every 1 foot it moves when moving closer to you. The gust disperses gas or vapor, and it extinguishes candles and similar unprotected flames in the area. It causes protected flames, such as those of lanterns, to dance wildly and has a 50 percent chance to extinguish them. As a Bonus Action on your later turns, you can change the direction in which the Line blasts from you.",
+      "fr": "Une Ligne de vent fort longue de 18 m et large de 3 m souffle depuis vous dans la direction de votre choix pour toute la durée. Toute créature prise dans la Ligne doit réussir un jet de sauvegarde de Force sous peine d’être repoussée de 4,50 m de vous selon la direction de la Ligne. Une créature qui termine son tour dans la Ligne est soumise au même JS. Toute créature prise dans la Ligne qui se déplace vers vous doit consacrer le double du déplacement normal pour toute distance parcourue. La bourrasque disperse les gaz et vapeurs, éteint les bougies et autres flammes exposées de la zone. Les flammes protégées, comme celles des lanternes, vacillent vigoureusement avec un risque de 50 % de s’éteindre. Par une action Bonus à vos tours suivants, vous pouvez changer la direction dans laquelle la Ligne jaillit de vous."
+    }
+  },
+  {
+    "id": "locate-animals-or-plants",
+    "name": {
+      "en": "Locate Animals or Plants",
+      "fr": "Localisation d’animaux ou de plantes"
+    },
+    "level": 2,
+    "school": "divination",
+    "castingTime": "action",
+    "ritual": true,
+    "components": "V, S, M",
+    "material": {
+      "en": "fur from a bloodhound",
+      "fr": "une touffe de poils de limier"
+    },
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "bard",
+      "druid",
+      "ranger"
+    ],
+    "description": {
+      "en": "Describe or name a specific kind of Beast, Plant creature, or nonmagical plant. You learn the direction and distance to the closest creature or plant of that kind within 5 miles, if any are present.",
+      "fr": "Décrivez ou nommez une sorte de créature de type Bête ou Plante, ou une plante non magique. Vous savez alors dans quelle direction et à quelle distance se trouve, le cas échéant, la créature ou la plante de cette sorte la plus proche dans un rayon de 7,5 km."
+    }
+  },
+  {
+    "id": "pass-without-trace",
+    "name": {
+      "en": "Pass without Trace",
+      "fr": "Passage sans trace"
+    },
+    "level": 2,
+    "school": "abjuration",
+    "castingTime": "action",
+    "components": "V, S, M",
+    "material": {
+      "en": "ashes from burned mistletoe",
+      "fr": "les cendres d’une feuille de gui calcinée"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 hour",
+      "fr": "Concentration, jusqu’à 1 heure"
+    },
+    "lists": [
+      "druid",
+      "ranger"
+    ],
+    "description": {
+      "en": "You radiate a concealing aura in a 30-foot Emanation for the duration. While in the aura, you and each creature you choose have a +10 bonus to Dexterity (Stealth) checks and leave no tracks.",
+      "fr": "Vous projetez pour toute la durée une aura de camouflage sous forme d’une Émanation de 9 m. Pour toute la durée, chaque créature que vous désignez dans un rayon de 9 m (y compris vous) bénéficie d’un bonus de +10 aux tests de Dextérité (Discrétion) et ne laisse pas de traces."
+    },
+    "effect": {
+      "type": "special",
+      "id": "pass-without-trace"
+    }
+  },
+  {
+    "id": "spike-growth",
+    "name": {
+      "en": "Spike Growth",
+      "fr": "Croissance d’épines"
+    },
+    "level": 2,
+    "school": "transmutation",
+    "castingTime": "action",
+    "rangeFeet": 150,
+    "components": "V, S, M",
+    "material": {
+      "en": "seven thorns",
+      "fr": "sept épines"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 10 minutes",
+      "fr": "Concentration, jusqu’à 10 minutes"
+    },
+    "lists": [
+      "druid",
+      "ranger"
+    ],
+    "description": {
+      "en": "The ground in a 20-foot-radius Sphere centered on a point within range sprouts hard spikes and thorns. The area becomes Difficult Terrain for the duration. When a creature moves into or within the area, it takes 2d4 Piercing damage for every 5 feet it travels. The transformation of the ground is camouflaged to look natural. Any creature that can’t see the area when the spell is cast must take a Search action and succeed on a Wisdom (Perception or Survival) check against your spell save DC to recognize the terrain as hazardous before entering it.",
+      "fr": "Le sol dans une Sphère de 6 m de rayon centrée sur un point à portée laisse émerger des pointes et épines coriaces. La zone devient un Terrain difficile pour toute la durée. Lorsqu’une créature pénètre dans la zone ou s’y déplace, elle subit 2d4 dégâts perforants par tranche de 1,50 m qu’elle y parcourt. La transformation du sol paraît naturelle. Toute créature qui ne voit pas la zone au moment de l’incantation doit entreprendre l’action Observation et réussir un test de Sagesse (Perception ou Survie) assorti de votre DD de sauvegarde des sorts pour reconnaître le danger avant de fouler ce sol."
+    }
+  },
+  {
+    "id": "alter-self",
+    "name": {
+      "en": "Alter Self",
+      "fr": "Modification d’apparence"
+    },
+    "level": 2,
+    "school": "transmutation",
+    "castingTime": "action",
+    "components": "V, S",
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 hour",
+      "fr": "Concentration, jusqu’à 1 heure"
+    },
+    "lists": [
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "You alter your physical form. Choose one of the following options. Its effects last for the duration, during which you can take a Magic action to replace the option you chose with a different one. Aquatic Adaptation. You sprout gills and grow webs between your fingers. You can breathe underwater and gain a Swim Speed equal to your Speed. Change Appearance. You alter your appearance. You decide what you look like, including your height, weight, facial features, sound of your voice, hair length, coloration, and other distinguishing characteristics. You can make yourself appear as a member of another species, though none of your statistics change. You can’t appear as a creature of a different size, and your basic shape stays the same; if you’re bipedal, you can’t use this spell to become quadrupedal, for instance. For the duration, you can take a Magic action to change your appearance in this way again. Natural Weapons. You grow claws (Slashing), fangs (Piercing), horns (Piercing), or hooves (Bludgeoning). When you use your Unarmed Strike to deal damage with that new growth, it deals 1d6 damage of the type in parentheses instead of dealing the normal damage for your Unarmed Strike, and you use your spellcasting ability modifier for the attack and damage rolls rather than using Strength.",
+      "fr": "Vous altérez votre forme physique. Choisissez l’une des options suivantes. Les effets persistent pour toute la durée, durant laquelle vous pouvez entreprendre l’action Magie pour changer d’option. Adaptation aquatique. Vous vous dotez de branchies et vos doigts deviennent palmés. Vous recevez une Vitesse de nage égale à votre Vitesse et pouvez respirer sous l’eau. Armes naturelles. Vous vous dotez de griffes (dégâts tranchants), de crocs (perforants), de cornes (perforants) ou de sabots (contondants). Lorsque vous recourez à votre attaque à mains nues pour infliger des dégâts avec ces nouveaux appendices, ils infligent 1d6 dégâts quand ils touchent, du type indiqué entre parenthèses, et vous ajoutez votre modificateur de caractéristique d’incantation aux jets d’attaque et de dégâts, au lieu de recourir à la Force. Changement d’aspect. Vous transformez votre aspect. Vous décidez de votre apparence, notamment de votre taille, votre poids, les traits de votre visage, le timbre de votre voix, la longueur de vos cheveux, votre teint et autres attributs. Vous pouvez vous faire passer pour un membre d’une autre espèce, mais cela n’influe pas sur votre profil de jeu. Vous ne pouvez pas prendre l’aspect d’une créature dont la catégorie de taille est différente de la vôtre et votre structure corporelle doit rester la même ; si vous êtes bipède, vous ne pouvez pas profiter de ce sort pour devenir quadrupède, par exemple. Pour toute la durée du sort, vous pouvez entreprendre l’action Magie pour changer à nouveau votre aspect de cette manière."
+    }
+  },
+  {
+    "id": "dragons-breath",
+    "name": {
+      "en": "Dragon’s Breath",
+      "fr": "Souffle du dragon"
+    },
+    "level": 2,
+    "school": "transmutation",
+    "castingTime": "bonusAction",
+    "rangeFeet": 0,
+    "components": "V, S, M",
+    "material": {
+      "en": "a hot pepper",
+      "fr": "un piment"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "You touch one willing creature, and choose Acid, Cold, Fire, Lightning, or Poison. Until the spell ends, the target can take a Magic action to exhale a 15-foot Cone. Each creature in that area makes a Dexterity saving throw, taking 3d6 damage of the chosen type on a failed save or half as much damage on a successful one. Using a Higher-Level Spell Slot. The damage increases by 1d6 for each spell slot level above 2.",
+      "fr": "Vous touchez physiquement une créature consentante et choisissez entre acide, feu, foudre, froid ou poison. Jusqu’à la fin du sort, la cible peut entreprendre l’action Magie pour exhaler un Cône de 4,50 m. Chaque créature prise dans la zone effectue un jet de sauvegarde de Dextérité, et subit 3d6 dégâts du type choisi en cas d’échec, la moitié en cas de réussite. Emplacement de niveau supérieur. Les dégâts augmentent de 1d6 par niveau d’emplacement au-delà du 2e."
+    },
+    "upcast": { "dice": "1d6" },
+    "effect": {
+      "type": "special",
+      "id": "dragons-breath"
+    }
+  },
+  {
+    "id": "darkness",
+    "name": {
+      "en": "Darkness",
+      "fr": "Ténèbres"
+    },
+    "level": 2,
+    "school": "evocation",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V, M",
+    "material": {
+      "en": "bat fur and a piece of coal",
+      "fr": "une touffe de fourrure de chauve-souris et un bout de charbon"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 10 minutes",
+      "fr": "Concentration, jusqu’à 10 minutes"
+    },
+    "lists": [
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "For the duration, magical Darkness spreads from a point within range and fills a 15-foot-radius Sphere. Darkvision can’t see through it, and nonmagical light can’t illuminate it. Alternatively, you cast the spell on an object that isn’t being worn or carried, causing the Darkness to fill a 15-foot Emanation originating from that object. Covering that object with something opaque, such as a bowl or helm, blocks the Darkness. If any of this spell’s area overlaps with an area of Bright Light or Dim Light created by a spell of level 2 or lower, that other spell is dispelled.",
+      "fr": "Pour toute la durée, des Ténèbres magiques se déploient depuis un point à portée en remplissant une Sphère de 4,50 m de rayon. La Vision dans le noir ne perce pas ces ténèbres et les lumières non magiques n’illuminent pas dans la Sphère. Au lieu de cela, vous pouvez lancer le sort sur un objet porté par personne, de manière à ce que les Ténèbres emplissent une Émanation de 4,50 m centrée sur l’objet. Il suffit de recouvrir cet objet d’une surface opaque, comme une gamelle ou un heaume, pour bloquer les Ténèbres. Si tout ou partie de ce sort chevauche la zone de Lumière vive ou faible créée par un sort du 2e niveau ou inférieur, l’effet qui produit cette lumière est dissipé."
+    }
+  },
+  {
+    "id": "mirror-image",
+    "name": {
+      "en": "Mirror Image",
+      "fr": "Image miroir"
+    },
+    "level": 2,
+    "school": "illusion",
+    "castingTime": "action",
+    "components": "V, S",
+    "duration": {
+      "en": "1 minute",
+      "fr": "1 minute"
+    },
+    "lists": [
+      "bard",
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "Three illusory duplicates of yourself appear in your space. Until the spell ends, the duplicates move with you and mimic your actions, shifting position so it’s impossible to track which image is real. Each time a creature hits you with an attack roll during the spell’s duration, roll a d6 for each of your remaining duplicates. If any of the d6s rolls a 3 or higher, one of the duplicates is hit instead of you, and the duplicate is destroyed. The duplicates otherwise ignore all other damage and effects. The spell ends when all three duplicates are destroyed. A creature is unaffected by this spell if it has the Blinded condition, Blindsight, or Truesight.",
+      "fr": "Trois répliques illusoires de vous-même apparaissent dans votre espace. Jusqu’à la fin du sort, les répliques se déplacent avec vous et reproduisent vos actions en changeant constamment de position, si bien qu’il est impossible de savoir quelle version est réelle. Chaque fois qu’une créature vous touche avec une attaque avant la fin du sort, lancez un d6 pour chacune de vos répliques. Si au moins l’un de ces d6 obtient un résultat de 3 ou plus, c’est l’une des répliques qui est touchée à votre place et qui est détruite. Pour le reste, les dégâts et effets ne s’appliquent pas aux répliques. Le sort prend fin quand les trois répliques sont détruites. Toute créature subissant l’état Aveuglé, ou dotée de la Vision aveugle ou de la Vision lucide, n’est pas affectée par ce sort."
+    }
+  },
+  {
+    "id": "suggestion",
+    "name": {
+      "en": "Suggestion",
+      "fr": "Suggestion"
+    },
+    "level": 2,
+    "school": "enchantment",
+    "castingTime": "action",
+    "rangeFeet": 30,
+    "components": "V, M",
+    "material": {
+      "en": "a drop of honey",
+      "fr": "une goutte de miel"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 8 hours",
+      "fr": "Concentration, jusqu’à 8 heures"
+    },
+    "lists": [
+      "bard",
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "You suggest a course of activity—described in no more than 25 words—to one creature you can see within range that can hear and understand you. The suggestion must sound achievable and not involve anything that would obviously deal damage to the target or its allies. For example, you could say, “Fetch the key to the cult’s treasure vault, and give the key to me.” Or you could say, “Stop fighting, leave this library peacefully, and don’t return.” The target must succeed on a Wisdom saving throw or have the Charmed condition for the duration or until you or your allies deal damage to the target. The Charmed target pursues the suggestion to the best of its ability. The suggested activity can continue for the entire duration, but if the suggested activity can be completed in a shorter time, the spell ends for the target upon completing it.",
+      "fr": "Vous suggérez une ligne de conduite par 25 mots ou moins afin d’influencer magiquement une créature que vous voyez à portée, qui vous entend et vous comprend. La suggestion doit paraître raisonnable et ne pas présenter de risque évident d’infliger des dégâts à la cible ni à ses alliés. Vous pourriez ainsi formuler : « Récupère la clef de la chambre forte de la secte et apporte-la-moi. » Ou bien : « Cesse de combattre, quitte la bibliothèque sans faire d’histoires et ne reviens pas. » La cible doit réussir un jet de sauvegarde de Sagesse sous peine de subir l’état Charmé pour toute la durée ou jusqu’à que vous ou l’un de vos alliés lui infligiez des dégâts. La cible Charmée se soumet à la suggestion de son mieux. L’activité suggérée peut s’étendre sur toute la durée, mais s’il est possible de l’accomplir plus tôt, le sort prend fin sur la cible dès qu’elle en a terminé."
+    }
+  },
+  {
+    "id": "spider-climb",
+    "name": {
+      "en": "Spider Climb",
+      "fr": "Pattes d’araignée"
+    },
+    "level": 2,
+    "school": "transmutation",
+    "castingTime": "action",
+    "rangeFeet": 0,
+    "components": "V, S, M",
+    "material": {
+      "en": "a drop of bitumen and a spider",
+      "fr": "une goutte de bitume et une araignée"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 hour",
+      "fr": "Concentration, jusqu’à 1 heure"
+    },
+    "lists": [
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "Until the spell ends, one willing creature you touch gains the ability to move up, down, and across vertical surfaces and along ceilings, while leaving its hands free. The target also gains a Climb Speed equal to its Speed. Using a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 2.",
+      "fr": "Jusqu’à la fin du sort, une créature consentante que vous touchez reçoit la capacité de se déplacer dans toutes les directions le long des surfaces verticales, ainsi que sur les plafonds, tout en gardant les mains libres. La cible acquiert en outre une Vitesse d’escalade égale à sa Vitesse. Emplacement de niveau supérieur. Vous pouvez cibler une créature supplémentaire par niveau d’emplacement au-delà du 2e."
+    }
+  },
+  {
+    "id": "mind-spike",
+    "name": {
+      "en": "Mind Spike",
+      "fr": "Épine mentale"
+    },
+    "level": 2,
+    "school": "divination",
+    "castingTime": "action",
+    "rangeFeet": 120,
+    "components": "S",
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 hour",
+      "fr": "Concentration, jusqu’à 1 heure"
+    },
+    "lists": [
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "You drive a spike of psionic energy into the mind of one creature you can see within range. The target makes a Wisdom saving throw, taking 3d8 Psychic damage on a failed save or half as much damage on a successful one. On a failed save, you also always know the target’s location until the spell ends, but only while the two of you are on the same plane of existence. While you have this knowledge, the target can’t become hidden from you, and if it has the Invisible condition, it gains no benefit from that condition against you. Using a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot level above 2.",
+      "fr": "Vous enfoncez une pointe d’énergie psionique dans l’esprit d’une créature que vous voyez à portée. La cible effectue un jet de sauvegarde de Sagesse et subit 3d8 dégâts psychiques en cas d’échec, la moitié en cas de réussite. En cas d’échec, vous connaissez également la position de la cible tant que le sort persiste et que vous demeurez tous deux sur le même plan d’existence. Tant que vous savez par ce biais où se trouve la cible, elle ne peut être cachée vis-à-vis de vous et ne tire aucun bénéfice de l’état Invisible vis-àvis de vous. Emplacement de niveau supérieur. Les dégâts augmentent de 1d8 par niveau d’emplacement au-delà du 2e."
+    },
+    "upcast": { "dice": "1d8" },
+    "effect": {
+      "type": "save",
+      "ability": "wisdom",
+      "damage": "3d8",
+      "damageType": "psychic",
+      "halfOnSuccess": true
+    }
+  },
+  {
+    "id": "blur",
+    "name": {
+      "en": "Blur",
+      "fr": "Flou"
+    },
+    "level": 2,
+    "school": "illusion",
+    "castingTime": "action",
+    "components": "V",
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "Your body becomes blurred. For the duration, any creature has Disadvantage on attack rolls against you. An attacker is immune to this effect if it perceives you with Blindsight or Truesight.",
+      "fr": "Votre corps devient flou. Pour toute la durée, les créatures ont le Désavantage aux jets d’attaque contre vous. Un assaillant qui vous perçoit par la Vision aveugle ou la Vision lucide est immunisé contre cet effet."
+    },
+    "effect": {
+      "type": "special",
+      "id": "blur"
+    }
+  }
+]

@@ -1,0 +1,18 @@
+// Monster stat blocks of SRD 5.2.1 ("Monsters A–Z" and "Animals"), checked against both PDFs.
+[
+  {
+    "id": "gnoll-warrior", "name": { "en": "Gnoll Warrior", "fr": "Combattant gnoll" },
+    "type": { "en": "Medium Fiend, Chaotic Evil", "fr": "Fiélon de taille M, Chaotique Mauvais" },
+    "size": "medium", "armorClass": 15, "hitPoints": 27, "hitDice": "6d8", "speed": 30, "initiative": 1,
+    "abilities": { "strength": 14, "dexterity": 12, "constitution": 11, "intelligence": 6, "wisdom": 10, "charisma": 7 },
+    "challengeRating": "1/2", "experience": 100, "darkvision": 60,
+    "traits": [
+      { "kind": "text", "name": { "en": "Rampage (1/Day)", "fr": "Déchaînement (1/jour)" },
+        "description": { "en": "Bonus Action. Immediately after dealing damage to a creature that is already Bloodied, the gnoll moves up to half its Speed, and it makes one Rend attack.", "fr": "Action Bonus. Aussitôt après avoir infligé des dégâts à une créature déjà En péril, le gnoll se déplace à concurrence de la moitié de sa Vitesse et effectue une attaque de Saignée." } }
+    ],
+    "attacks": [
+      { "id": "rend", "name": { "en": "Rend", "fr": "Saignée" }, "kind": "melee", "bonus": 4, "damage": "1d6+2", "damageType": "piercing" },
+      { "id": "bone-bow", "name": { "en": "Bone Bow", "fr": "Arc en os" }, "kind": "ranged", "bonus": 3, "rangeNormal": 150, "rangeLong": 600, "damage": "1d10+1", "damageType": "piercing" }
+    ]
+  }
+]

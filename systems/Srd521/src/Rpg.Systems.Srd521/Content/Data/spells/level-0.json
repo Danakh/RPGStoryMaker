@@ -1,0 +1,707 @@
+[
+  {
+    "id": "guidance",
+    "name": {
+      "en": "Guidance",
+      "fr": "Assistance"
+    },
+    "level": 0,
+    "school": "divination",
+    "castingTime": "action",
+    "rangeFeet": 0,
+    "components": "V, S",
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "cleric",
+      "druid"
+    ],
+    "description": {
+      "en": "You touch a willing creature and choose a skill. Until the spell ends, the creature adds 1d4 to any ability check using the chosen skill.",
+      "fr": "Vous touchez une créature consentante et choisissez une compétence. Jusqu’à la fin du sort, la créature ajoute 1d4 à ses tests de caractéristique utilisant cette compétence."
+    },
+    "effect": {
+      "type": "special",
+      "id": "guidance"
+    }
+  },
+  {
+    "id": "light",
+    "name": {
+      "en": "Light",
+      "fr": "Lumière"
+    },
+    "level": 0,
+    "school": "evocation",
+    "castingTime": "action",
+    "rangeFeet": 0,
+    "components": "V, M",
+    "material": {
+      "en": "a firefly or phosphorescent moss",
+      "fr": "une luciole ou de la mousse phosphorescente"
+    },
+    "duration": {
+      "en": "1 hour",
+      "fr": "1 heure"
+    },
+    "lists": [
+      "bard",
+      "cleric",
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "You touch one Large or smaller object not worn or carried by someone else. It sheds Bright Light in a 20-foot radius and Dim Light for an additional 20 feet.",
+      "fr": "Vous touchez un objet de taille G ou inférieure qui n’est ni porté ni tenu par autrui. Il diffuse une lumière vive dans un rayon de 6 m et une lumière faible sur 6 m de plus."
+    },
+    "effect": {
+      "type": "special",
+      "id": "light"
+    }
+  },
+  {
+    "id": "sacred-flame",
+    "name": {
+      "en": "Sacred Flame",
+      "fr": "Flamme sacrée"
+    },
+    "level": 0,
+    "school": "evocation",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "cleric"
+    ],
+    "description": {
+      "en": "Flame-like radiance descends on a creature you can see within range. It must succeed on a Dexterity saving throw or take 1d8 Radiant damage.",
+      "fr": "Un éclat semblable à une flamme descend sur une créature visible à portée. Elle doit réussir un jet de sauvegarde de Dextérité ou subir 1d8 dégâts radiants."
+    },
+    "effect": {
+      "type": "save",
+      "ability": "dexterity",
+      "damage": "1d8",
+      "damageType": "radiant",
+      "scaling": true
+    }
+  },
+  {
+    "id": "thaumaturgy",
+    "name": {
+      "en": "Thaumaturgy",
+      "fr": "Thaumaturgie"
+    },
+    "level": 0,
+    "school": "transmutation",
+    "castingTime": "action",
+    "rangeFeet": 30,
+    "components": "V",
+    "duration": {
+      "en": "Up to 1 minute",
+      "fr": "Jusqu’à 1 minute"
+    },
+    "lists": [
+      "cleric"
+    ],
+    "description": {
+      "en": "You manifest a minor wonder: altered eyes, a booming voice (Advantage on Charisma (Intimidation) checks), flickering flames, a door flying open, a phantom sound or tremors.",
+      "fr": "Vous manifestez un prodige mineur : yeux altérés, voix tonitruante (Avantage aux tests de Charisme (Intimidation)), flammes vacillantes, porte qui s’ouvre brusquement, bruit fantôme ou tremblements."
+    }
+  },
+  {
+    "id": "spare-the-dying",
+    "name": {
+      "en": "Spare the Dying",
+      "fr": "Stabilisation"
+    },
+    "level": 0,
+    "school": "necromancy",
+    "castingTime": "action",
+    "rangeFeet": 15,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "cleric",
+      "druid"
+    ],
+    "description": {
+      "en": "Choose a creature within range that has 0 Hit Points and isn’t dead. The creature becomes Stable.",
+      "fr": "Choisissez une créature à portée qui est à 0 point de vie et n’est pas morte. Elle est stabilisée."
+    },
+    "effect": {
+      "type": "special",
+      "id": "stabilize"
+    }
+  },
+  {
+    "id": "resistance",
+    "name": {
+      "en": "Resistance",
+      "fr": "Résistance"
+    },
+    "level": 0,
+    "school": "abjuration",
+    "castingTime": "action",
+    "rangeFeet": 0,
+    "components": "V, S",
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "cleric",
+      "druid"
+    ],
+    "description": {
+      "en": "You touch a willing creature and choose a damage type. When the creature takes damage of that type before the spell ends, it reduces the total damage taken by 1d4 (once per turn).",
+      "fr": "Vous touchez une créature consentante et choisissez un type de dégâts. Quand elle subit des dégâts de ce type avant la fin du sort, elle réduit le total des dégâts subis de 1d4 (une fois par tour)."
+    },
+    "effect": {
+      "type": "special",
+      "id": "resistance"
+    }
+  },
+  {
+    "id": "mending",
+    "name": {
+      "en": "Mending",
+      "fr": "Réparation"
+    },
+    "level": 0,
+    "school": "transmutation",
+    "castingTime": "minute",
+    "rangeFeet": 0,
+    "components": "V, S, M",
+    "material": {
+      "en": "two lodestones",
+      "fr": "deux magnétites"
+    },
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "bard",
+      "cleric",
+      "druid",
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "This spell repairs a single break or tear in an object you touch, such as a broken chain link, two halves of a broken key or a torn cloak, leaving no trace.",
+      "fr": "Ce sort répare une unique cassure ou déchirure sur un objet que vous touchez, comme un maillon de chaîne brisé, les deux moitiés d’une clé cassée ou un manteau déchiré, sans laisser de trace."
+    }
+  },
+  {
+    "id": "fire-bolt",
+    "name": {
+      "en": "Fire Bolt",
+      "fr": "Trait de feu"
+    },
+    "level": 0,
+    "school": "evocation",
+    "castingTime": "action",
+    "rangeFeet": 120,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "You hurl a mote of fire at a creature or an object within range. Make a ranged spell attack. On a hit, the target takes 1d10 Fire damage.",
+      "fr": "Vous lancez une flammèche sur une créature ou un objet à portée. Effectuez une attaque de sort à distance. En cas de réussite, la cible subit 1d10 dégâts de feu."
+    },
+    "effect": {
+      "type": "attack",
+      "melee": false,
+      "damage": "1d10",
+      "damageType": "fire",
+      "scaling": true
+    }
+  },
+  {
+    "id": "ray-of-frost",
+    "name": {
+      "en": "Ray of Frost",
+      "fr": "Rayon de givre"
+    },
+    "level": 0,
+    "school": "evocation",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "Make a ranged spell attack against a creature within range. On a hit, it takes 1d8 Cold damage, and its Speed is reduced by 10 feet until the start of your next turn.",
+      "fr": "Effectuez une attaque de sort à distance contre une créature à portée. En cas de réussite, elle subit 1d8 dégâts de froid et sa Vitesse est réduite de 3 m jusqu’au début de votre prochain tour."
+    },
+    "effect": {
+      "type": "attack",
+      "melee": false,
+      "damage": "1d8",
+      "damageType": "cold",
+      "scaling": true,
+      "rider": "slow10"
+    }
+  },
+  {
+    "id": "shocking-grasp",
+    "name": {
+      "en": "Shocking Grasp",
+      "fr": "Poigne électrique"
+    },
+    "level": 0,
+    "school": "evocation",
+    "castingTime": "action",
+    "rangeFeet": 0,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "Make a melee spell attack against one creature within reach. On a hit, it takes 1d8 Lightning damage, and it can’t make Opportunity Attacks until the start of its next turn.",
+      "fr": "Effectuez une attaque de sort au corps à corps contre une créature à votre allonge. En cas de réussite, elle subit 1d8 dégâts de foudre et ne peut pas faire d’attaque d’Opportunité jusqu’au début de son prochain tour."
+    },
+    "effect": {
+      "type": "attack",
+      "melee": true,
+      "damage": "1d8",
+      "damageType": "lightning",
+      "scaling": true,
+      "rider": "noOpportunityAttacks"
+    }
+  },
+  {
+    "id": "mage-hand",
+    "name": {
+      "en": "Mage Hand",
+      "fr": "Main du mage"
+    },
+    "level": 0,
+    "school": "conjuration",
+    "castingTime": "action",
+    "rangeFeet": 30,
+    "components": "V, S",
+    "duration": {
+      "en": "1 minute",
+      "fr": "1 minute"
+    },
+    "lists": [
+      "bard",
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "A spectral, floating hand appears within range. You can use it to manipulate an object, open an unlocked door or container, or retrieve an item (up to 10 pounds). It can’t attack or activate magic items.",
+      "fr": "Une main spectrale flottante apparaît à portée. Vous pouvez l’utiliser pour manipuler un objet, ouvrir une porte ou un contenant non verrouillé, ou récupérer un objet (5 kg au plus). Elle ne peut ni attaquer ni activer d’objet magique."
+    }
+  },
+  {
+    "id": "minor-illusion",
+    "name": {
+      "en": "Minor Illusion",
+      "fr": "Illusion mineure"
+    },
+    "level": 0,
+    "school": "illusion",
+    "castingTime": "action",
+    "rangeFeet": 30,
+    "components": "S, M",
+    "material": {
+      "en": "a bit of fleece",
+      "fr": "un bout de laine"
+    },
+    "duration": {
+      "en": "1 minute",
+      "fr": "1 minute"
+    },
+    "lists": [
+      "bard",
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "You create a sound or an image of an object (no larger than a 5-foot Cube) within range. A creature that takes a Study action can see through it with a successful Intelligence (Investigation) check against your spell save DC.",
+      "fr": "Vous créez un son ou l’image d’un objet (cube de 1,50 m au plus) à portée. Une créature qui entreprend l’action Étude peut percer l’illusion en réussissant un test d’Intelligence (Investigation) contre le DD de sauvegarde de vos sorts."
+    }
+  },
+  {
+    "id": "prestidigitation",
+    "name": {
+      "en": "Prestidigitation",
+      "fr": "Prestidigitation"
+    },
+    "level": 0,
+    "school": "transmutation",
+    "castingTime": "action",
+    "rangeFeet": 10,
+    "components": "V, S",
+    "duration": {
+      "en": "Up to 1 hour",
+      "fr": "Jusqu’à 1 heure"
+    },
+    "lists": [
+      "bard",
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "A minor magical trick: a harmless sensory effect, lighting or snuffing a small flame, cleaning or soiling an object, chilling or warming it, a small mark or symbol, or a trinket or illusory image that fits in your hand.",
+      "fr": "Un petit tour de magie : effet sensoriel inoffensif, allumer ou éteindre une petite flamme, nettoyer ou salir un objet, le refroidir ou le réchauffer, une petite marque ou un symbole, ou une babiole ou image illusoire qui tient dans la main."
+    }
+  },
+  {
+    "id": "dancing-lights",
+    "name": {
+      "en": "Dancing Lights",
+      "fr": "Lumières dansantes"
+    },
+    "level": 0,
+    "school": "illusion",
+    "castingTime": "action",
+    "rangeFeet": 120,
+    "components": "V, S, M",
+    "concentration": true,
+    "material": {
+      "en": "a bit of phosphorus",
+      "fr": "un peu de phosphore"
+    },
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "bard",
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "You create up to four torch-size lights within range that hover for the duration, each shedding Dim Light in a 10-foot radius. You can move them as a Bonus Action.",
+      "fr": "Vous créez jusqu’à quatre lumières de la taille d’une torche qui flottent à portée pour la durée du sort, chacune diffusant une lumière faible dans un rayon de 3 m. Vous pouvez les déplacer par une action Bonus."
+    }
+  },
+  {
+    "id": "druidcraft",
+    "name": {
+      "en": "Druidcraft",
+      "fr": "Druidisme"
+    },
+    "level": 0,
+    "school": "transmutation",
+    "castingTime": "action",
+    "rangeFeet": 30,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "druid"
+    ],
+    "description": {
+      "en": "Whispering to the spirits of nature: you predict the weather for the next 24 hours, make a flower bloom or a seed pod open, create a harmless sensory effect, or light or snuff out a small flame.",
+      "fr": "En murmurant aux esprits de la nature : vous prédisez le temps des prochaines 24 heures, faites éclore une fleur ou s’ouvrir une gousse, créez un effet sensoriel inoffensif, ou allumez ou éteignez une petite flamme."
+    }
+  },
+  {
+    "id": "shillelagh",
+    "name": {
+      "en": "Shillelagh",
+      "fr": "Crosse des druides"
+    },
+    "level": 0,
+    "school": "transmutation",
+    "castingTime": "bonusAction",
+    "components": "V, S, M",
+    "material": {
+      "en": "mistletoe",
+      "fr": "du gui"
+    },
+    "duration": {
+      "en": "1 minute",
+      "fr": "1 minute"
+    },
+    "lists": [
+      "druid"
+    ],
+    "description": {
+      "en": "A Club or Quarterstaff you are holding is imbued with nature’s power: you can use your spellcasting ability for its melee attack and damage rolls, and its damage die becomes a d8.",
+      "fr": "Le gourdin ou le bâton de combat que vous tenez est imprégné de la puissance de la nature : vous pouvez utiliser votre caractéristique d’incantation pour ses jets d’attaque et de dégâts au corps à corps, et son dé de dégâts devient un d8."
+    },
+    "effect": {
+      "type": "special",
+      "id": "shillelagh"
+    }
+  },
+  {
+    "id": "sorcerous-burst",
+    "name": {
+      "en": "Sorcerous Burst",
+      "fr": "Éruption ensorcelée"
+    },
+    "level": 0,
+    "school": "evocation",
+    "castingTime": "action",
+    "rangeFeet": 120,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "sorcerer"
+    ],
+    "description": {
+      "en": "You cast sorcerous energy at one creature or object within range. Make a ranged spell attack against the target. On a hit, the target takes 1d8 damage of a type you choose: Acid, Cold, Fire, Lightning, Poison, Psychic, or Thunder. If you roll an 8 on a d8 for this spell, you can roll another d8, and add it to the damage. When you cast this spell, the maximum number of these d8s you can add to the spell’s damage equals your spellcasting ability modifier. Cantrip Upgrade. The damage increases by 1d8 when you reach levels 5 (2d8), 11 (3d8), and 17 (4d8).",
+      "fr": "Vous projetez des énergies ensorcelées vers une créature ou un objet à portée. Effectuez une attaque de sort à distance contre la cible. Si l’attaque touche, la cible subit 1d8 dégâts du type choisi : acide, feu, foudre, froid, poison, psychiques ou tonnerre. Si vous obtenez un 8 sur un d8 du sort, vous pouvez en lancer un autre pour l’ajouter aux dégâts. Quand vous lancez ce sort, le maximum de d8 supplémentaires que vous pouvez ainsi ajouter aux dégâts du sort est égal à votre modificateur de caractéristique d’incantation. Amélioration de sort mineur. Les dégâts augmentent de 1d8 lorsque vous atteignez les niveaux 5 (2d8), 11 (3d8) et 17 (4d8)."
+    },
+    "effect": {
+      "type": "attack",
+      "melee": false,
+      "damage": "1d8",
+      "damageType": "fire",
+      "scaling": true,
+      "rider": "chromatic"
+    }
+  },
+  {
+    "id": "chill-touch",
+    "name": {
+      "en": "Chill Touch",
+      "fr": "Contact glacial"
+    },
+    "level": 0,
+    "school": "necromancy",
+    "castingTime": "action",
+    "rangeFeet": 0,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "Channeling the chill of the grave, make a melee spell attack against a target within reach. On a hit, the target takes 1d10 Necrotic damage, and it can’t regain Hit Points until the end of your next turn. Cantrip Upgrade. The damage increases by 1d10 when you reach levels 5 (2d10), 11 (3d10), and 17 (4d10).",
+      "fr": "Vous canalisez l’étreinte d’outre-tombe et effectuez une attaque de sort au corps à corps contre une cible à portée d’allonge. Si l’attaque touche, la cible subit 1d10 dégâts nécrotiques et ne peut pas récupérer de points de vie jusqu’à la fin de votre tour suivant Amélioration de sort mineur. Les dégâts augmentent de 1d10 lorsque vous atteignez les niveaux 5 (2d10), 11 (3d10) et 17 (4d10)."
+    },
+    "effect": {
+      "type": "attack",
+      "melee": true,
+      "damage": "1d10",
+      "damageType": "necrotic",
+      "scaling": true
+    }
+  },
+  {
+    "id": "poison-spray",
+    "name": {
+      "en": "Poison Spray",
+      "fr": "Bouffée de poison"
+    },
+    "level": 0,
+    "school": "necromancy",
+    "castingTime": "action",
+    "rangeFeet": 30,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "druid",
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "You spray toxic mist at a creature within range. Make a ranged spell attack against the target. On a hit, the target takes 1d12 Poison damage. Cantrip Upgrade. The damage increases by 1d12 when you reach levels 5 (2d12), 11 (3d12), and 17 (4d12).",
+      "fr": "Vous projetez une brume toxique vers une créature à portée. Effectuez une attaque de sort à distance contre la cible. Si l’attaque touche, la cible subit 1d12 dégâts de poison. Amélioration de sort mineur. Les dégâts augmentent de 1d12 lorsque vous atteignez les niveaux 5 (2d12), 11 (3d12) et 17 (4d12)."
+    },
+    "effect": {
+      "type": "attack",
+      "melee": false,
+      "damage": "1d12",
+      "damageType": "poison",
+      "scaling": true
+    }
+  },
+  {
+    "id": "acid-splash",
+    "name": {
+      "en": "Acid Splash",
+      "fr": "Aspersion acide"
+    },
+    "level": 0,
+    "school": "evocation",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "You create an acidic bubble at a point within range, where it explodes in a 5-foot-radius Sphere. Each creature in that Sphere must succeed on a Dexterity saving throw or take 1d6 Acid damage. Cantrip Upgrade. The damage increases by 1d6 when you reach levels 5 (2d6), 11 (3d6), and 17 (4d6).",
+      "fr": "Vous créez une bulle acide en un point à portée, où elle explose sous forme de Sphère de 1,50 m de rayon. Chaque créature prise dans la Sphère doit réussir un jet de sauvegarde de Dextérité sous peine de subir 1d6 dégâts d’acide. Amélioration de sort mineur. Les dégâts augmentent de 1d6 lorsque vous atteignez les niveaux 5 (2d6), 11 (3d6) et 17 (4d6)."
+    },
+    "effect": {
+      "type": "save",
+      "ability": "dexterity",
+      "damage": "1d6",
+      "damageType": "acid",
+      "scaling": true
+    }
+  },
+  {
+    "id": "eldritch-blast",
+    "name": {
+      "en": "Eldritch Blast",
+      "fr": "Décharge occulte"
+    },
+    "level": 0,
+    "school": "evocation",
+    "castingTime": "action",
+    "rangeFeet": 120,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "warlock"
+    ],
+    "description": {
+      "en": "You hurl a beam of crackling energy. Make a ranged spell attack against one creature or object in range. On a hit, the target takes 1d10 Force damage. Cantrip Upgrade. The spell creates two beams at level 5, three beams at level 11, and four beams at level 17. You can direct the beams at the same target or at different ones. Make a separate attack roll for each beam.",
+      "fr": "Vous projetez un rayon d’énergie crépitante. Effectuez une attaque de sort à distance contre une créature ou un objet à portée. Si l’attaque touche, la cible subit 1d10 dégâts de force. Amélioration de sort mineur. Le sort produit deux rayons au niveau 5, trois au niveau 11 et quatre au niveau 17. Vous pouvez viser la même cible avec ces rayons ou les répartir entre plusieurs cibles. Effectuez un jet d’attaque séparé pour chaque rayon."
+    },
+    "effect": {
+      "type": "rays",
+      "count": 1,
+      "damage": "1d10",
+      "damageType": "force",
+      "beams": true
+    }
+  },
+  {
+    "id": "vicious-mockery",
+    "name": {
+      "en": "Vicious Mockery",
+      "fr": "Moquerie cruelle"
+    },
+    "level": 0,
+    "school": "enchantment",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "bard"
+    ],
+    "description": {
+      "en": "You unleash a string of insults laced with subtle enchantments at one creature you can see or hear within range. The target must succeed on a Wisdom saving throw or take 1d6 Psychic damage and have Disadvantage on the next attack roll it makes before the end of its next turn. Cantrip Upgrade. The damage increases by 1d6 when you reach levels 5 (2d6), 11 (3d6), and 17 (4d6).",
+      "fr": "Vous adressez un chapelet d’insultes assaisonnées de subtils enchantements à une créature que vous voyez ou entendez à portée. La cible doit réussir un jet de sauvegarde de Sagesse sous peine de subir 1d6 dégâts psychiques, ainsi que le Désavantage à son prochain jet d’attaque intervenant avant la fin de son tour suivant. Amélioration de sort mineur. Les dégâts augmentent de 1d6 lorsque vous atteignez les niveaux 5 (2d6), 11 (3d6) et 17 (4d6)."
+    },
+    "effect": {
+      "type": "save",
+      "ability": "wisdom",
+      "damage": "1d6",
+      "damageType": "psychic",
+      "scaling": true,
+      "sap": true
+    }
+  },
+  {
+    "id": "starry-wisp",
+    "name": {
+      "en": "Starry Wisp",
+      "fr": "Poussière d’étoile"
+    },
+    "level": 0,
+    "school": "evocation",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "Instantanée"
+    },
+    "lists": [
+      "bard",
+      "druid"
+    ],
+    "description": {
+      "en": "You launch a mote of light at one creature or object within range. Make a ranged spell attack against the target. On a hit, the target takes 1d8 Radiant damage, and until the end of your next turn, it emits Dim Light in a 10-foot radius and can’t benefit from the Invisible condition. Cantrip Upgrade. The damage increases by 1d8 when you reach levels 5 (2d8), 11 (3d8), and 17 (4d8).",
+      "fr": "Vous projetez une particule de lumière vers une créature ou un objet à portée. Effectuez une attaque de sort à distance contre la cible. Si l’attaque touche, la cible subit 1d8 dégâts radiants et, jusqu’à la fin de votre tour suivant, elle émet une Lumière faible dans un rayon de 3 m et ne peut bénéficier de l’état Invisible. Amélioration de sort mineur. Les dégâts augmentent de 1d8 lorsque vous atteignez les niveaux 5 (2d8), 11 (3d8) et 17 (4d8)."
+    },
+    "effect": {
+      "type": "attack",
+      "melee": false,
+      "damage": "1d8",
+      "damageType": "radiant",
+      "scaling": true
+    }
+  },
+  {
+    "id": "produce-flame",
+    "name": {
+      "en": "Produce Flame",
+      "fr": "Flammes"
+    },
+    "level": 0,
+    "school": "conjuration",
+    "castingTime": "bonusAction",
+    "components": "V, S",
+    "duration": {
+      "en": "10 minutes",
+      "fr": "10 minutes"
+    },
+    "lists": [
+      "druid"
+    ],
+    "description": {
+      "en": "A flickering flame appears in your hand and remains there for the duration. While there, the flame emits no heat and ignites nothing, and it sheds Bright Light in a 20-foot radius and Dim Light for an additional 20 feet. The spell ends if you cast it again. Until the spell ends, you can take a Magic action to hurl fire at a creature or an object within 60 feet of you. Make a ranged spell attack. On a hit, the target takes 1d8 Fire damage. Cantrip Upgrade. The damage increases by 1d8 when you reach levels 5 (2d8), 11 (3d8), and 17 (4d8).",
+      "fr": "Une flamme vacillante prend vie dans votre main et y persiste pour toute la durée. Tant qu’elles sont dans votre main, les flammes ne produisent pas de chaleur et n’embrasent rien, mais projettent une Lumière vive sur un rayon de 6 m et une Lumière faible sur 6 m de plus. Le sort prend fin si vous le relancez. Jusqu’à la fin du sort, vous pouvez entreprendre l’action Magie pour projeter des flammes sur une créature ou un objet dans un rayon de 18 m. Effectuez une attaque de sort à distance. Si l’attaque touche, la cible subit 1d8 dégâts de feu. Amélioration de sort mineur. Les dégâts augmentent de 1d8 lorsque vous atteignez les niveaux 5 (2d8), 11 (3d8) et 17 (4d8)."
+    }
+  }
+]

@@ -174,8 +174,7 @@ Le schéma de `start_combat` et les consignes ne listent plus tout le bestiaire 
 
 ### Contenu : découpage et vérification (T12)
 
-- `Content/Data/classes/<classe>.json`, `spells/level-<n>.json`, `monsters/cr-<n>.json`, `magic-items/<rareté>.json` ; `ContentLoader` fusionne un dossier ; ids uniques vérifiés sur l'ensemble.
-- Texte extrait des deux PDF versionné à côté d'eux (`pdftotext -raw -enc UTF-8`) et **test de terminologie** : chaque nom FR / EN du catalogue se retrouve dans le texte de son document. Indispensable à ≈ 300 monstres et ≈ 250 objets saisis à la main.
+Fait le 2026-11-13 (dossiers `classes/`, `spells/`, `monsters/`, texte des PDF et test de terminologie : voir `CLAUDE.md`). Les objets magiques iront dans `magic-items/<rareté>.json`.
 
 ## 7. Jalon 5 — Niveaux 6 à 20
 

@@ -1,0 +1,116 @@
+// Monster stat blocks of SRD 5.2.1 ("Monsters A–Z" and "Animals"), checked against both PDFs.
+[
+  {
+    "id": "goblin-warrior", "name": { "en": "Goblin Warrior", "fr": "Combattant gobelin" },
+    "type": { "en": "Small Fey (Goblinoid), Chaotic Neutral", "fr": "Fée (Gobelinoïde) de taille P, Chaotique Neutre" },
+    "size": "small", "armorClass": 15, "hitPoints": 10, "hitDice": "3d6", "speed": 30, "initiative": 2,
+    "abilities": { "strength": 8, "dexterity": 15, "constitution": 10, "intelligence": 10, "wisdom": 8, "charisma": 8 },
+    "skills": { "stealth": 6 },
+    "challengeRating": "1/4", "experience": 50, "darkvision": 60,
+    "traits": [
+      { "kind": "nimbleEscape", "name": { "en": "Nimble Escape", "fr": "Fuite agile" },
+        "description": { "en": "Bonus Action. The goblin takes the Disengage or Hide action.", "fr": "Action Bonus. Le gobelin entreprend l’action Désengagement ou Furtivité." } }
+    ],
+    "attacks": [
+      { "id": "scimitar", "name": { "en": "Scimitar", "fr": "Cimeterre" }, "kind": "melee", "bonus": 4, "damage": "1d6+2", "damageType": "slashing", "extraDamageWithAdvantage": "1d4" },
+      { "id": "shortbow", "name": { "en": "Shortbow", "fr": "Arc court" }, "kind": "ranged", "bonus": 4, "rangeNormal": 80, "rangeLong": 320, "damage": "1d6+2", "damageType": "piercing", "extraDamageWithAdvantage": "1d4" }
+    ]
+  },
+  {
+    "id": "skeleton", "name": { "en": "Skeleton", "fr": "Squelette" },
+    "type": { "en": "Medium Undead, Lawful Evil", "fr": "Mort-vivant de taille M, Loyal Mauvais" },
+    "size": "medium", "armorClass": 14, "hitPoints": 13, "hitDice": "2d8+4", "speed": 30, "initiative": 3,
+    "abilities": { "strength": 10, "dexterity": 16, "constitution": 15, "intelligence": 6, "wisdom": 8, "charisma": 5 },
+    "challengeRating": "1/4", "experience": 50, "darkvision": 60,
+    "vulnerabilities": ["bludgeoning"], "immunities": ["poison"], "conditionImmunities": ["poisoned"], "exhaustionImmunity": true,
+    "attacks": [
+      { "id": "shortsword", "name": { "en": "Shortsword", "fr": "Épée courte" }, "kind": "melee", "bonus": 5, "damage": "1d6+3", "damageType": "piercing" },
+      { "id": "shortbow", "name": { "en": "Shortbow", "fr": "Arc court" }, "kind": "ranged", "bonus": 5, "rangeNormal": 80, "rangeLong": 320, "damage": "1d6+3", "damageType": "piercing" }
+    ]
+  },
+  {
+    "id": "wolf", "name": { "en": "Wolf", "fr": "Loup" },
+    "type": { "en": "Medium Beast, Unaligned", "fr": "Bête de taille M, non alignée" },
+    "size": "medium", "armorClass": 12, "hitPoints": 11, "hitDice": "2d8+2", "speed": 40, "initiative": 2,
+    "abilities": { "strength": 14, "dexterity": 15, "constitution": 12, "intelligence": 3, "wisdom": 12, "charisma": 6 },
+    "skills": { "perception": 5, "stealth": 4 },
+    "challengeRating": "1/4", "experience": 50, "darkvision": 60,
+    "traits": [
+      { "kind": "packTactics", "name": { "en": "Pack Tactics", "fr": "Tactique de meute" },
+        "description": { "en": "The wolf has Advantage on attack rolls against a creature if at least one of the wolf’s allies is within 5 feet of the creature and the ally doesn’t have the Incapacitated condition.", "fr": "Quand au moins un de ses alliés non Neutralisés se situe dans un rayon de 1,50 m de la créature qu’il cible, le loup a l’Avantage au jet d’attaque correspondant." } }
+    ],
+    "attacks": [
+      { "id": "bite", "name": { "en": "Bite", "fr": "Morsure" }, "kind": "melee", "bonus": 4, "damage": "1d6+2", "damageType": "piercing",
+        "conditionOnHit": "prone", "conditionOnHitMaxSize": "medium" }
+    ]
+  },
+  {
+    "id": "zombie", "name": { "en": "Zombie", "fr": "Zombi" },
+    "type": { "en": "Medium Undead, Neutral Evil", "fr": "Mort-vivant de taille M, Neutre Mauvais" },
+    "size": "medium", "armorClass": 8, "hitPoints": 15, "hitDice": "2d8+6", "speed": 20, "initiative": -2,
+    "abilities": { "strength": 13, "dexterity": 6, "constitution": 16, "intelligence": 3, "wisdom": 6, "charisma": 5 },
+    "savingThrows": { "wisdom": 0 },
+    "challengeRating": "1/4", "experience": 50, "darkvision": 60,
+    "immunities": ["poison"], "conditionImmunities": ["poisoned"], "exhaustionImmunity": true,
+    "traits": [
+      { "kind": "undeadFortitude", "name": { "en": "Undead Fortitude", "fr": "Robustesse de la non-vie" },
+        "description": { "en": "If damage reduces the zombie to 0 Hit Points, it makes a Constitution saving throw (DC 5 plus the damage taken) unless the damage is Radiant or from a Critical Hit. On a successful save, the zombie drops to 1 Hit Point instead.", "fr": "Si des dégâts font tomber le zombi à 0 point de vie, il effectue un jet de sauvegarde de Constitution (DD 5 + les dégâts subis), sauf en cas de dégâts radiants ou de Coup critique. En cas de réussite, le zombi se retrouve en fait à 1 point de vie." } }
+    ],
+    "attacks": [
+      { "id": "slam", "name": { "en": "Slam", "fr": "Coup" }, "kind": "melee", "bonus": 3, "damage": "1d8+1", "damageType": "bludgeoning" }
+    ]
+  },
+  {
+    "id": "riding-horse", "name": { "en": "Riding Horse", "fr": "Cheval de selle" },
+    "type": { "en": "Large Beast, Unaligned", "fr": "Bête de taille G, non alignée" },
+    "size": "large", "armorClass": 11, "hitPoints": 13, "hitDice": "2d10+2", "speed": 60, "initiative": 1,
+    "abilities": { "strength": 16, "dexterity": 13, "constitution": 12, "intelligence": 2, "wisdom": 11, "charisma": 7 },
+    "challengeRating": "1/4", "experience": 50,
+    "attacks": [
+      { "id": "hooves", "name": { "en": "Hooves", "fr": "Sabots" }, "kind": "melee", "bonus": 5, "damage": "1d8+3", "damageType": "bludgeoning" }
+    ]
+  },
+  {
+    "id": "boar", "name": { "en": "Boar", "fr": "Sanglier" },
+    "type": { "en": "Medium Beast, Unaligned", "fr": "Bête de taille M, non alignée" },
+    "size": "medium", "armorClass": 11, "hitPoints": 13, "hitDice": "2d8+4", "speed": 40, "initiative": 0,
+    "abilities": { "strength": 13, "dexterity": 11, "constitution": 14, "intelligence": 2, "wisdom": 9, "charisma": 5 },
+    "challengeRating": "1/4", "experience": 50,
+    "attacks": [
+      { "id": "gore", "name": { "en": "Gore", "fr": "Coup de défense" }, "kind": "melee", "bonus": 3, "damage": "1d6+1", "damageType": "piercing" }
+    ]
+  },
+  {
+    "id": "constrictor-snake", "name": { "en": "Constrictor Snake", "fr": "Serpent constricteur" },
+    "type": { "en": "Large Beast, Unaligned", "fr": "Bête de taille G, non alignée" },
+    "size": "large", "armorClass": 13, "hitPoints": 13, "hitDice": "2d10+2", "speed": 30, "initiative": 2,
+    "abilities": { "strength": 15, "dexterity": 14, "constitution": 12, "intelligence": 1, "wisdom": 10, "charisma": 3 },
+    "skills": { "perception": 2, "stealth": 4 },
+    "challengeRating": "1/4", "experience": 50,
+    "attacks": [
+      { "id": "bite", "name": { "en": "Bite", "fr": "Morsure" }, "kind": "melee", "bonus": 4, "damage": "1d8+2", "damageType": "piercing" }
+    ],
+    "saveAttacks": [
+      { "id": "constrict", "name": { "en": "Constrict", "fr": "Constriction" }, "ability": "strength", "dc": 12, "maxSize": "medium",
+        "damage": "3d4", "damageType": "bludgeoning", "grapple": { "escapeDc": 12, "maxSize": "medium" } }
+    ]
+  },
+  {
+    "id": "giant-frog", "name": { "en": "Giant Frog", "fr": "Grenouille géante" },
+    "type": { "en": "Medium Beast, Unaligned", "fr": "Bête de taille M, non alignée" },
+    "size": "medium", "armorClass": 11, "hitPoints": 18, "hitDice": "4d8", "speed": 30, "initiative": 1,
+    "abilities": { "strength": 12, "dexterity": 13, "constitution": 11, "intelligence": 2, "wisdom": 10, "charisma": 3 },
+    "skills": { "perception": 2, "stealth": 4 },
+    "challengeRating": "1/4", "experience": 50, "darkvision": 30,
+    "traits": [
+      { "kind": "text", "name": { "en": "Amphibious", "fr": "Amphibie" },
+        "description": { "en": "The frog can breathe air and water.", "fr": "La grenouille peut respirer sous l’eau comme à l’air libre." } },
+      { "kind": "swallow", "maxSize": "small", "damage": "2d4", "damageType": "acid", "disgorge": true, "name": { "en": "Swallow", "fr": "Engloutissement" },
+        "description": { "en": "The frog swallows a Small or smaller target it is grappling. While swallowed, the target isn’t Grappled but has the Blinded and Restrained conditions, and it has Total Cover against attacks and other effects outside the frog. At the end of the frog’s next turn, the swallowed target takes 5 (2d4) Acid damage; if that damage doesn’t kill it, the frog disgorges it, causing it to exit Prone.", "fr": "La grenouille engloutit une cible de taille P ou inférieure qu’elle agrippe. Tant qu’elle est engloutie, la cible n’est pas Agrippée mais subit les états Aveuglé et Entravé, et bénéficie d’un Abri total contre les attaques et autres effets émanant de l’extérieur de la grenouille. À la fin du tour suivant de la grenouille, la cible engloutie subit 5 (2d4) dégâts d’acide ; si ces dégâts ne la tuent pas, la cible est régurgitée par la grenouille, dont elle sort avec l’état À terre." } }
+    ],
+    "attacks": [
+      { "id": "bite", "name": { "en": "Bite", "fr": "Morsure" }, "kind": "melee", "bonus": 3, "damage": "1d6+2", "damageType": "piercing",
+        "grapple": { "escapeDc": 11, "maxSize": "medium" } }
+    ]
+  }
+]

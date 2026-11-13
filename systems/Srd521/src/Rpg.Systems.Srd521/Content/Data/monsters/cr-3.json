@@ -1,0 +1,116 @@
+// Monster stat blocks of SRD 5.2.1 ("Monsters A–Z" and "Animals"), checked against both PDFs.
+[
+  {
+    "id": "wight", "name": {"en": "Wight", "fr": "Nécronte"},
+    "type": {"en": "Medium Undead, Neutral Evil", "fr": "Mort-vivant de taille M, Neutre Mauvais"},
+    "size": "medium", "armorClass": 14, "hitPoints": 82, "hitDice": "11d8+33", "speed": 30, "initiative": 4,
+    "abilities": {"strength": 15, "dexterity": 14, "constitution": 16, "intelligence": 10, "wisdom": 13, "charisma": 15},
+    "skills": { "perception": 3, "stealth": 4 },
+    "challengeRating": "3", "experience": 700, "darkvision": 60,
+    "resistances": ["necrotic"], "immunities": ["poison"], "conditionImmunities": ["poisoned"], "exhaustionImmunity": true,
+    "traits": [
+      { "kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"},
+        "description": {"en": "The wight makes two attacks, using Necrotic Sword or Necrotic Bow in any combination. It can replace one attack with a use of Life Drain.", "fr": "Le nécronte effectue deux attaques, réparties à sa guise entre Épée nécrotique et Arc nécrotique. Il peut remplacer l’une de ces attaques par une utilisation d’Absorption de vie."} },
+      { "kind": "text", "name": {"en": "Sunlight Sensitivity", "fr": "Sensibilité au soleil"},
+        "description": {"en": "While in sunlight, the wight has Disadvantage on ability checks and attack rolls.", "fr": "Tant qu’il est exposé à la lumière du soleil, le nécronte subit le Désavantage aux tests de caractéristique et aux jets d’attaque."} },
+      { "kind": "text", "name": {"en": "Life Drain", "fr": "Absorption de vie"},
+        "description": {"en": "Constitution Saving Throw: DC 13, one creature within 5 feet. Failure: 6 (1d8 + 2) Necrotic damage, and the target’s Hit Point maximum decreases by an amount equal to the damage taken. A Humanoid slain by this attack rises 24 hours later as a Zombie under the wight’s control, unless the Humanoid is restored to life or its body is destroyed. The wight can have no more than twelve zombies under its control at a time.", "fr": "JS Constitution : DD 13, une créature dans un rayon de 1,50 m. Échec : 6 (1d8 + 2) dégâts nécrotiques, et le maximum de points de vie de la cible est réduit d’un montant égal aux dégâts nécrotiques subis. Un Humanoïde tué par cette attaque se relève 24 heures plus tard comme zombi sous le contrôle du nécronte, sauf si l’Humanoïde est préalablement ramené à la vie ou si son corps est détruit. Le nécronte ne peut ainsi contrôler plus de douze zombis à la fois."} }
+    ],
+    "attacks": [
+      { "id": "necrotic-sword", "name": {"en": "Necrotic Sword", "fr": "Épée nécrotique"}, "kind": "melee", "bonus": 4, "damage": "1d8+2", "damageType": "slashing", "extraDamage": "1d8", "extraDamageType": "necrotic" },
+      { "id": "necrotic-bow", "name": {"en": "Necrotic Bow", "fr": "Arc nécrotique"}, "kind": "ranged", "bonus": 4, "rangeNormal": 150, "rangeLong": 600, "damage": "1d8+2", "damageType": "piercing", "extraDamage": "1d8", "extraDamageType": "necrotic" }
+    ]
+  },
+  {
+    "id": "mummy", "name": {"en": "Mummy", "fr": "Momie"},
+    "type": {"en": "Medium or Small Undead, Lawful Evil", "fr": "Mort-vivant de taille M ou P, Loyal Mauvais"},
+    "size": "medium", "armorClass": 11, "hitPoints": 58, "hitDice": "9d8+18", "speed": 20, "initiative": -1,
+    "abilities": {"strength": 16, "dexterity": 8, "constitution": 15, "intelligence": 6, "wisdom": 12, "charisma": 12},
+    "savingThrows": {"wisdom": 3},
+    "challengeRating": "3", "experience": 700, "darkvision": 60,
+    "vulnerabilities": ["fire"], "immunities": ["necrotic", "poison"], "conditionImmunities": ["charmed", "frightened", "paralyzed", "poisoned"], "exhaustionImmunity": true,
+    "traits": [
+      { "kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"},
+        "description": {"en": "The mummy makes two Rotting Fist attacks and uses Dreadful Glare.", "fr": "La momie effectue deux attaques de Poing putréfié et recourt à Regard effroyable."} },
+      { "kind": "text", "name": {"en": "Rotting Fist", "fr": "Poing putréfié"},
+        "description": {"en": "If the target is a creature, it is cursed. While cursed, the target can’t regain Hit Points, its Hit Point maximum doesn’t return to normal when finishing a Long Rest, and its Hit Point maximum decreases by 10 (3d6) every 24 hours that elapse. A creature dies and turns to dust if reduced to 0 Hit Points by this attack.", "fr": "Si la cible est une créature, elle est maudite. Ainsi maudite, la cible ne peut pas récupérer de points de vie, son maximum de points de vie ne revient pas à la normale quand elle termine un Repos long, et diminue même de 10 (3d6) toutes les 24 heures. Une créature que cette attaque fait tomber à 0 point de vie meurt, réduite en poussière."} },
+      { "kind": "text", "name": {"en": "Dreadful Glare", "fr": "Regard effroyable"},
+        "description": {"en": "Wisdom Saving Throw: DC 11, one creature the mummy can see within 60 feet. Failure: The target has the Frightened condition until the end of the mummy’s next turn. Success: The target is immune to this mummy’s Dreadful Glare for 24 hours.", "fr": "JS Sagesse : DD 11, une créature que la momie voit dans un rayon de 18 m. Échec : la cible subit l’état Effrayé jusqu’à la fin du tour suivant de la momie. Réussite : la cible est immunisée contre le Regard effroyable de cette momie pendant 24 heures."} }
+    ],
+    "attacks": [
+      { "id": "rotting-fist", "name": {"en": "Rotting Fist", "fr": "Poing putréfié"}, "kind": "melee", "bonus": 5, "damage": "1d10+3", "damageType": "bludgeoning", "extraDamage": "3d6", "extraDamageType": "necrotic" }
+    ]
+  },
+  {
+    "id": "owlbear", "name": {"en": "Owlbear", "fr": "Hibours"},
+    "type": {"en": "Large Monstrosity, Unaligned", "fr": "Monstruosité de taille G, non alignée"},
+    "size": "large", "armorClass": 13, "hitPoints": 59, "hitDice": "7d10+21", "speed": 40, "initiative": 1,
+    "abilities": {"strength": 20, "dexterity": 12, "constitution": 17, "intelligence": 3, "wisdom": 12, "charisma": 7},
+    "skills": { "perception": 5 },
+    "challengeRating": "3", "experience": 700, "darkvision": 60,
+    "traits": [
+      { "kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"},
+        "description": {"en": "The owlbear makes two Rend attacks.", "fr": "Le hibours effectue deux attaques de Saignée."} }
+    ],
+    "attacks": [
+      { "id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 7, "damage": "2d8+5", "damageType": "slashing" }
+    ]
+  },
+  {
+    "id": "warrior-veteran", "name": {"en": "Warrior Veteran", "fr": "Vétéran"},
+    "type": {"en": "Medium or Small Humanoid, Neutral", "fr": "Humanoïde de taille M ou P, Neutre"},
+    "size": "medium", "armorClass": 17, "hitPoints": 65, "hitDice": "10d8+20", "speed": 30, "initiative": 3,
+    "abilities": {"strength": 16, "dexterity": 13, "constitution": 14, "intelligence": 10, "wisdom": 11, "charisma": 10},
+    "skills": { "athletics": 5, "perception": 2 },
+    "challengeRating": "3", "experience": 700,
+    "traits": [
+      { "kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"},
+        "description": {"en": "The warrior makes two Greatsword or Heavy Crossbow attacks.", "fr": "Le soldat effectue deux attaques d’Épée à deux mains ou d’Arbalète lourde."} },
+      { "kind": "text", "name": {"en": "Parry", "fr": "Parade"},
+        "description": {"en": "Reaction. Trigger: The warrior is hit by a melee attack roll while holding a weapon. Response: The warrior adds 2 to its AC against that attack, possibly causing it to miss.", "fr": "Réaction. Déclencheur : le soldat est touché par un jet d’attaque de corps à corps alors qu’il tient une arme. Conséquences : le soldat ajoute 2 à sa CA contre cette attaque, ce qui peut la faire rater."} }
+    ],
+    "attacks": [
+      { "id": "greatsword", "name": {"en": "Greatsword", "fr": "Épée à deux mains"}, "kind": "melee", "bonus": 5, "damage": "2d6+3", "damageType": "slashing" },
+      { "id": "heavy-crossbow", "name": {"en": "Heavy Crossbow", "fr": "Arbalète lourde"}, "kind": "ranged", "bonus": 3, "rangeNormal": 100, "rangeLong": 400, "damage": "2d10+1", "damageType": "piercing" }
+    ]
+  },
+  {
+    "id": "hobgoblin-captain", "name": {"en": "Hobgoblin Captain", "fr": "Capitaine hobgobelin"},
+    "type": {"en": "Medium Fey (Goblinoid), Lawful Evil", "fr": "Fée (Gobelinoïde) de taille M, Loyale Mauvaise"},
+    "size": "medium", "armorClass": 17, "hitPoints": 58, "hitDice": "9d8+18", "speed": 30, "initiative": 4,
+    "abilities": {"strength": 15, "dexterity": 14, "constitution": 14, "intelligence": 12, "wisdom": 10, "charisma": 13},
+    "challengeRating": "3", "experience": 700, "darkvision": 60,
+    "traits": [
+      { "kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"},
+        "description": {"en": "The hobgoblin makes two attacks, using Greatsword or Longbow in any combination.", "fr": "Le hobgobelin effectue deux attaques, réparties à sa guise entre Épée à deux mains et Arc long."} },
+      { "kind": "text", "name": {"en": "Aura of Authority", "fr": "Aura d’autorité"},
+        "description": {"en": "While in a 10-foot Emanation originating from the hobgoblin, the hobgoblin and its allies have Advantage on attack rolls and saving throws, provided the hobgoblin doesn’t have the Incapacitated condition.", "fr": "Tant qu’ils se trouvent dans une Émanation de 3 m centrée sur le hobgobelin et à condition que celui-ci ne subisse pas l’état Neutralisé, le hobgobelin et ses alliés ont l’Avantage aux jets d’attaque et jets de sauvegarde."} }
+    ],
+    "attacks": [
+      { "id": "greatsword", "name": {"en": "Greatsword", "fr": "Épée à deux mains"}, "kind": "melee", "bonus": 4, "damage": "2d6+2", "damageType": "slashing", "extraDamage": "1d6", "extraDamageType": "poison" },
+      { "id": "longbow", "name": {"en": "Longbow", "fr": "Arc long"}, "kind": "ranged", "bonus": 4, "rangeNormal": 150, "rangeLong": 600, "damage": "1d8+2", "damageType": "piercing", "extraDamage": "2d4", "extraDamageType": "poison" }
+    ]
+  },
+  {
+    "id": "green-hag", "name": {"en": "Green Hag", "fr": "Guenaude verte"},
+    "type": {"en": "Medium Fey, Neutral Evil", "fr": "Fée de taille M, Neutre Mauvaise"},
+    "size": "medium", "armorClass": 17, "hitPoints": 82, "hitDice": "11d8+33", "speed": 30, "initiative": 1,
+    "abilities": {"strength": 18, "dexterity": 12, "constitution": 16, "intelligence": 13, "wisdom": 14, "charisma": 14},
+    "skills": { "arcana": 5, "deception": 4, "perception": 4, "stealth": 3 },
+    "challengeRating": "3", "experience": 700, "darkvision": 60,
+    "traits": [
+      { "kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"},
+        "description": {"en": "The hag makes two Claw attacks.", "fr": "La guenaude effectue deux attaques de Griffe."} },
+      { "kind": "text", "name": {"en": "Amphibious", "fr": "Amphibie"},
+        "description": {"en": "The hag can breathe air and water.", "fr": "La guenaude peut respirer sous l’eau comme à l’air libre."} },
+      { "kind": "text", "name": {"en": "Mimicry", "fr": "Imitation"},
+        "description": {"en": "The hag can mimic animal sounds and humanoid voices. A creature that hears the sounds can tell they are imitations only with a successful DC 14 Wisdom (Insight) check.", "fr": "La guenaude imite à merveille les bruits des animaux et les voix humanoïdes. Une créature qui l’entend se rend compte qu’il s’agit d’une imitation si elle réussit un test de Sagesse (Intuition) DD 14."} },
+      { "kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"},
+        "description": {"en": "The hag casts one of the following spells, requiring no Material components and using Wisdom as the spellcasting ability (spell save DC 12, +4 to hit with spell attacks): At Will: Dancing Lights, Disguise Self (24-hour duration), Invisibility (self only, and the hag leaves no tracks while Invisible), Minor Illusion, Ray of Sickness (level 3 version).", "fr": "La guenaude lance l’un des sorts suivants sans composantes matérielles, la Sagesse étant sa caractéristique d’incantation (DD de sauvegarde 12, +4 pour toucher) : à volonté : déguisement (durée : 24 heures), illusion mineure, invisibilité (soi-même uniquement ; la guenaude ne laisse aucune trace tant qu’elle est Invisible), lumières dansantes, rayon empoisonné (au 3e niveau)."} }
+    ],
+    "spells": [{"spell": "ray-of-sickness", "level": 3, "dc": 12, "attackBonus": 4}],
+    "attacks": [
+      { "id": "claw", "name": {"en": "Claw", "fr": "Griffe"}, "kind": "melee", "bonus": 6, "damage": "1d8+4", "damageType": "slashing", "extraDamage": "1d6", "extraDamageType": "poison" }
+    ]
+  }
+]
