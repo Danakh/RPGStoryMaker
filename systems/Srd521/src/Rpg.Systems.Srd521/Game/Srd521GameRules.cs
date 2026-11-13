@@ -557,12 +557,14 @@ public sealed class Srd521GameRules : IGameRules
         ];
     }
 
+    public IPartyRules Party(Party party) => new Srd521Party(party);
+
     public IPlayerCharacter LoadCharacter(JsonElement state) =>
         new Srd521PlayerCharacter(state.Deserialize<CharacterSheet>(CharacterSheetJson.Options)
             ?? throw new InvalidDataException("Empty character in game save."), Catalog);
 
     /// <summary>A character from the character repository, for a new game.</summary>
-    public IPlayerCharacter CreateCharacter(CharacterSheet sheet) => new Srd521PlayerCharacter(sheet, Catalog);
+    public Srd521PlayerCharacter CreateCharacter(CharacterSheet sheet) => new(sheet, Catalog);
 
     public ICharacterStore Characters(IDocumentStore store) => new CharacterStore(this, new CharacterRepository(store));
 

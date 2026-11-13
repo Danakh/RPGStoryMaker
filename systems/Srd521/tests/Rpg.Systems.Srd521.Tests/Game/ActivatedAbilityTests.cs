@@ -22,7 +22,7 @@ public class ActivatedAbilityTests
     {
         var sigrun = Character(PaladinTests.Sigrun() with { CurrentHitPoints = 4 });
         var mira = Character(SpellActionTests.Mira() with { CurrentHitPoints = 2 });
-        sigrun.JoinCompanions([new Companion("mira", mira, null)]);
+        _ = new Srd521Party(new Party(sigrun, [new PartyMember("mira", mira)]));
         Assert.Contains("Aptitudes utilisables hors combat (use_ability) : Imposition des mains", sigrun.Describe().French);
 
         // Three points for the companion, then what is left for oneself.
@@ -127,7 +127,7 @@ public class ActivatedAbilityTests
     {
         var mira = Character(Combat.Level2FightTests.Level2(SpellActionTests.Mira()));
         var thorin = Character(FightTests.Thorin() with { CurrentHitPoints = 3 });
-        mira.JoinCompanions([new Companion("thorin", thorin, null)]);
+        _ = new Srd521Party(new Party(mira, [new PartyMember("thorin", thorin)]));
         var spark = Use("Étincelle divine", "Thorin");
         Assert.IsType<GmRollRequired>(mira.Apply(spark));
         var healed = mira.Roll(spark, new ScriptedRandomSource([6]));

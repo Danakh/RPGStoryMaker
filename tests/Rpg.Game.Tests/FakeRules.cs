@@ -40,6 +40,29 @@ public sealed class FakeRules : IGameRules
 
     public IPlayerCharacter LoadCharacter(JsonElement state) => new FakeCharacter(state.Deserialize<FakeCharacter.State>()!);
 
+    public IPartyRules Party(Party party) => new FakeParty(party);
+
+    /// <summary>The party of a <see cref="FakeCharacter"/>: everything is asked of the hero.</summary>
+    private sealed class FakeParty(Party party) : IPartyRules
+    {
+        public Party Party => party;
+
+        private FakeCharacter Hero => (FakeCharacter)party.Hero.Character;
+
+        public LocalizedText Perceive(Rpg.Game.World.Surroundings surroundings) => Hero.Perceive(surroundings);
+
+        public LocalizedText Situation => Hero.Situation;
+
+        public LocalizedText? MissedIntent(string playerInput, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining) =>
+            Hero.MissedIntent(playerInput, actions, remaining);
+
+        public LocalizedText? Downtime() => Hero.Downtime();
+
+        public LocalizedText Travel(Journey journey, IRandomSource random) => Hero.Travel(journey, random);
+
+        public LocalizedText TimePasses(int minutes, bool uncertain = false) => Hero.TimePasses(minutes, uncertain);
+    }
+
     public ICharacterStore Characters(Rpg.Game.Storage.IDocumentStore store) => throw new NotSupportedException();
 
     public IReadOnlyList<Adventure> Adventures { get; init; } = [];

@@ -73,7 +73,7 @@ public sealed partial class GameEngine
     /// The consequences of a failed planned check (<see cref="AdventureCheck.OnFailure"/>) on whoever rolled it: applied at
     /// once, their own dice rolled right away (the player already confirmed the roll).
     /// </summary>
-    private void ApplyFailureActions(IReadOnlyList<GmAction> actions, IPlayerCharacter target, Companion? companion, TurnOutputs outputs, List<string> reports)
+    private void ApplyFailureActions(IReadOnlyList<GmAction> actions, IPlayerCharacter target, PartyMember? companion, TurnOutputs outputs, List<string> reports)
     {
         foreach (var action in actions)
         {
@@ -231,7 +231,7 @@ public sealed partial class GameEngine
             // A journey is planned from the known way before the character moves along it.
             var journey = action.Type == WorldActions.Travel ? PlanJourney(action) : action.Type == WorldActions.ChangeLocation ? PlanLeap(action) : null;
             // What the way holds is drawn before setting out: an encounter stops the journey at its stage.
-            var onTheWay = journey is null || journey.Elapsed == 0 ? [] : Character.TravelEvents(journey, _random);
+            var onTheWay = journey is null || journey.Elapsed == 0 ? [] : PartyRules.TravelEvents(journey, _random);
             // A party that lost its way takes longer on that stage.
             foreach (var lost in onTheWay.Where(e => e.Delay > 0))
                 journey = journey!.Delayed(lost.Stage, lost.Delay);
@@ -246,7 +246,7 @@ public sealed partial class GameEngine
             }
             var result = WorldActions.Types.Contains(action.Type)
                 ? WorldActions.Apply(travelled, Session.World, Session.Story.CurrentChapter.Number, Scene.Number, new ItemHolder(Character, Language), _rules.Terrains)
-                : ActorOf(action) is ({ } actor, var companion, _) ? Done(companion, actor.Apply(action)) : Character.Apply(action);
+                : Party.ActorOf(action).Member is { } actor ? Done(actor, actor.Character.Apply(action)) : Character.Apply(action);
             if (result is GmActionApplied { ItemsGained.Count: > 0 } gained)
                 WorldActions.ItemsGained(Session.World, gained.ItemsGained, Language);
             if (action.Type is WorldActions.ChangeLocation or WorldActions.Travel && result is GmActionApplied)
@@ -346,7 +346,7 @@ public sealed partial class GameEngine
             var survivors = Session.LostEncounter is { } lost && lost.Chapter == Session.Story.CurrentChapter.Number
                 && lost.Scene == Scene.Number && lost.LocationId == Session.World.CurrentLocationId ? lost.Survivors : (JsonElement?)null;
             Session.LostEncounter = null;
-            Encounter = Character.StartEncounter(encounter.Select(e => e.Action).ToList(), _random, survivors);
+            Encounter = PartyRules.StartEncounter(encounter.Select(e => e.Action).ToList(), _random, survivors);
             // Where a planned check left the character, and whom it surprised, only hold for the fight that follows it.
             if (Session.Adventure is not null)
             {

@@ -55,7 +55,7 @@ public interface IEncounter
     /// <summary>
     /// Once the encounter is over, when the character lost it and is still alive: the foes left standing (with their wounds),
     /// in the system's own format. A fight the GM starts again in the same scene and place resumes against them
-    /// (<see cref="IPlayerCharacter.StartEncounter(IReadOnlyList{GmAction}, IRandomSource, JsonElement?)"/>). Null otherwise.
+    /// (<see cref="IPartyRules.StartEncounter"/>). Null otherwise.
     /// </summary>
     JsonElement? Survivors => null;
 

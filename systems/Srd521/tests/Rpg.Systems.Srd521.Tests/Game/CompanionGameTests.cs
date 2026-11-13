@@ -87,7 +87,7 @@ public class CompanionGameTests
         var hero = (Srd521PlayerCharacter)Rules.CreateCharacter(FightTests.Thorin());
         var mira = (Srd521PlayerCharacter)Rules.CreateCharacter(SpellActionTests.Mira() with { CurrentHitPoints = 3 });
         Assert.Empty(hero.SuggestedInputs);
-        hero.JoinCompanions([new Companion("mira", mira, null)]);
+        _ = new Srd521Party(new Party(hero, [new PartyMember("mira", mira)]));
 
         var rest = Assert.Single(hero.SuggestedInputs);
         Assert.Equal("Je prends un repos court pour panser les blessures.", rest.French);

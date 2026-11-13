@@ -322,7 +322,7 @@ public class HazardTests
     {
         var hero = Mira();
         var companion = Character(SpellActionTests.Mira() with { Id = "mira2", Name = "Brune" });
-        hero.JoinCompanions([new Companion("brune", companion, null)]);
+        _ = new Srd521Party(new Party(hero, [new PartyMember("brune", companion)]));
         var roof = Hazard("2d10", save: "Dextérité", dc: 13, targets: "tout le groupe", reason: "éboulement");
         Assert.Contains("tout le groupe", ((GmRollRequired)hero.Apply(roof)).Description.French);
 

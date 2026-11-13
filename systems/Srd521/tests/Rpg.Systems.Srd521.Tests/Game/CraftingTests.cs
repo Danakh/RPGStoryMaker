@@ -76,7 +76,7 @@ public class CraftingTests
     {
         var mira = Character(Mira());
         var elora = Character(MagicTests.Elora()); // Sage: Calligrapher's Supplies too
-        mira.JoinCompanions([new Companion("elora", elora, null)]);
+        _ = new Srd521Party(new Party(mira, [new PartyMember("elora", elora)]));
         var applied = Assert.IsType<GmActionApplied>(mira.Apply(Craft("Encre", 4)));
         Assert.Contains("aidé par Elora", applied.Note.French);
         Assert.Contains("2 jour(s) de travail", applied.Note.French);

@@ -9,24 +9,32 @@ using Rpg.Systems.Srd521.Text;
 namespace Rpg.Systems.Srd521.Game;
 
 /// <summary>
-/// Companions of an SRD character (<see cref="Companion"/>): other SRD characters who fight at their side (played by
+/// Companions of an SRD character (<see cref="PartyMember"/>): other SRD characters who fight at their side (played by
 /// <see cref="CompanionTactics"/>) and rest with them. They share the character's Experience Points
 /// (<see cref="ShareExperience"/>) and make the choices of their new levels by themselves.
 /// </summary>
 public sealed partial class Srd521PlayerCharacter
 {
-    private IReadOnlyList<(Companion Companion, Srd521PlayerCharacter Character)> _companions = [];
+    private IReadOnlyList<(PartyMember Companion, Srd521PlayerCharacter Character)> _companions = [];
 
-    public void JoinCompanions(IReadOnlyList<Companion> companions)
+    /// <summary>The followers of the party (NPCs following the hero, <see cref="Follower"/>), set by <see cref="Srd521Party"/>.</summary>
+    internal IReadOnlyList<Follower> Followers { get; private set; } = [];
+
+    /// <summary>
+    /// Links the members of <paramref name="party"/> (the hero being this character): each knows the others
+    /// (<see cref="PartyMembers"/>), and the hero knows the companions and the followers. Called by <see cref="Srd521Party"/>.
+    /// </summary>
+    internal void JoinParty(Party party)
     {
-        _companions = companions.Select(c => (c, c.Character as Srd521PlayerCharacter
-            ?? throw new ArgumentException($"Companion {c.Id} is not an SRD 5.2.1 character.", nameof(companions)))).ToList();
-        IReadOnlyList<Srd521PlayerCharacter> party = [this, .. _companions.Select(c => c.Character)];
-        foreach (var member in party)
-            member._party = party;
+        _companions = party.Companions.Where(c => !c.Character.IsDead).Select(c => (c, c.Character as Srd521PlayerCharacter
+            ?? throw new ArgumentException($"Companion {c.Id} is not an SRD 5.2.1 character.", nameof(party)))).ToList();
+        Followers = party.Followers;
+        IReadOnlyList<Srd521PlayerCharacter> members = [this, .. _companions.Select(c => c.Character)];
+        foreach (var member in members)
+            member._party = members;
     }
 
-    /// <summary>The character and their companions (set on each of them by <see cref="JoinCompanions"/>); empty without companions.</summary>
+    /// <summary>The character and their companions (set on each of them by <see cref="JoinParty"/>); empty without companions.</summary>
     private IReadOnlyList<Srd521PlayerCharacter> _party = [];
 
     /// <summary>
@@ -84,7 +92,7 @@ public sealed partial class Srd521PlayerCharacter
     }
 
     /// <summary>The living companions, in order.</summary>
-    internal IEnumerable<(Companion Companion, Srd521PlayerCharacter Character)> LivingCompanions => _companions.Where(c => !c.Character.Sheet.Dead);
+    internal IEnumerable<(PartyMember Companion, Srd521PlayerCharacter Character)> LivingCompanions => _companions.Where(c => !c.Character.Sheet.Dead);
 
     /// <summary>The companion of id <paramref name="id"/> in the game, or null.</summary>
     internal Srd521PlayerCharacter? CompanionCharacter(string id) => _companions.FirstOrDefault(c => c.Companion.Id == id).Character;
@@ -135,7 +143,7 @@ public sealed partial class Srd521PlayerCharacter
     /// For the GM, at the end of the character's sheet: each living companion's useful sheet (what they hold, carry and can
     /// cast), and the party's encounter budget — the GM only knew their class and Hit Points.
     /// </summary>
-    private string? CompanionSheets(Language l)
+    internal string? CompanionSheets(Language l)
     {
         var companions = LivingCompanions.Select(c => c.Character).ToList();
         if (companions.Count == 0)

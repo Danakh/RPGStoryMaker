@@ -15,7 +15,7 @@ public class PartyTests
         var elsa = mira with { Name = "Elsa", Inventory = [.. mira.Inventory.Where(e => e.ItemId is not ("lamp" or "torch"))] };
         var hero = Character(elsa);
         var companion = Character(mira with { Inventory = [.. mira.Inventory, new InventoryEntry("torch")], CurrentHitPoints = miraHitPoints ?? mira.CurrentHitPoints });
-        hero.JoinCompanions([new Companion("mira", companion, null)]);
+        _ = new Srd521Party(new Party(hero, [new PartyMember("mira", companion)]));
         return (hero, companion);
     }
 
@@ -26,8 +26,9 @@ public class PartyTests
     [Fact]
     public void TheGm_SeesTheCompanionsSheets_AndThePartysBudget()
     {
-        var (hero, _) = Party();
-        var sheet = hero.Describe().French;
+        var (hero, mira) = Party();
+        Assert.DoesNotContain("Compagnons", hero.Describe().French);
+        var sheet = new Srd521Party(new Party(hero, [new PartyMember("mira", mira)])).Describe().French;
         Assert.Contains("Compagnons (« by » = celui qui agit) :", sheet);
         Assert.Contains("- Mira — ", sheet);
         Assert.Contains("Sac : ", sheet);

@@ -15,7 +15,7 @@ public sealed record PendingRoll(GmAction Action, LocalizedText Description);
 /// <summary>Foes left standing by a lost encounter (<see cref="IEncounter.Survivors"/>), where and when it was lost.</summary>
 public sealed record LostEncounter(int Chapter, int Scene, string? LocationId, JsonElement Survivors);
 
-/// <summary>A companion of the player character in a game (<see cref="Companion"/>), as saved.</summary>
+/// <summary>A companion of the player character in a game (<see cref="PartyMember"/>), as saved.</summary>
 public sealed class CompanionState
 {
     /// <summary>Id in the game (a slug of the name).</summary>
@@ -24,7 +24,7 @@ public sealed class CompanionState
     public required string NpcId { get; init; }
     /// <summary>The companion's character, in the rule system's own format.</summary>
     public required JsonElement Character { get; set; }
-    /// <summary>How the companion fights (<see cref="Companion.Tactics"/>); null: the system's default.</summary>
+    /// <summary>How the companion fights (<see cref="PartyMember.Tactics"/>); null: the system's default.</summary>
     public string? Tactics { get; set; }
 }
 
@@ -161,7 +161,7 @@ public sealed class GameSession
             world.Npcs.Add(npc);
             companionStates.Add(new CompanionState
             {
-                Id = WorldState.NewId(companion.Character.Name, companionStates.Select(c => c.Id)),
+                Id = WorldState.NewId(companion.Character.Name, [Party.HeroId, .. companionStates.Select(c => c.Id)]),
                 NpcId = npc.Id,
                 Character = companion.Character.Save(),
                 Tactics = companion.Tactics,

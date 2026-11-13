@@ -62,6 +62,12 @@ public interface IGameRules
     /// <summary>Restores a player character saved with <see cref="IPlayerCharacter.Save"/>.</summary>
     IPlayerCharacter LoadCharacter(JsonElement state);
 
+    /// <summary>
+    /// The system's answers about <paramref name="party"/> as a whole (what it sees, time, travel, encounters), built by the
+    /// engine after loading the game and whenever the party changes. By default the system has none (<see cref="SoloPartyRules"/>).
+    /// </summary>
+    IPartyRules Party(Party party) => new SoloPartyRules(party);
+
     /// <summary>The player's characters kept in <paramref name="store"/> (and those shipped with the system), to start games.</summary>
     ICharacterStore Characters(Storage.IDocumentStore store);
 
@@ -138,7 +144,7 @@ public interface IGameRules
     IReadOnlyList<GmAction>? NameFoe(GmAction action, string creature, string name) => null;
 
     /// <summary>
-    /// Ready-made tactics for the player character's companions (<see cref="Companion"/>), the first being the default;
+    /// Ready-made tactics for the player character's companions (<see cref="PartyMember"/>), the first being the default;
     /// empty when the system has no companions.
     /// </summary>
     IReadOnlyList<CompanionTacticsOption> CompanionTactics => [];

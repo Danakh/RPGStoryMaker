@@ -107,7 +107,7 @@ public class ToolAndInspirationTests
     {
         var thorin = Character(FightTests.Thorin() with { HeroicInspiration = true });
         var mira = Character(SpellActionTests.Mira());
-        thorin.JoinCompanions([new Companion("mira", mira, null)]);
+        _ = new Srd521Party(new Party(thorin, [new PartyMember("mira", mira)]));
         var applied = Assert.IsType<GmActionApplied>(thorin.Apply(GmAction.Create(Srd521GameRules.HeroicInspiration, new { reason = "bravoure" })));
         Assert.Contains("il la donne à Mira", applied.Note.French);
         Assert.True(mira.Sheet.HeroicInspiration);

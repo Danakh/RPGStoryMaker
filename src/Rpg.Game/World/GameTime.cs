@@ -7,7 +7,7 @@ namespace Rpg.Game.World;
 /// <summary>
 /// The game's clock, kept roughly (<see cref="Story.StoryState.Time"/>): minutes since midnight of day 1. Time passes with
 /// the scenes (the duration the GM gives when ending one, else <see cref="DefaultSceneMinutes"/>), the rests and the journeys
-/// counted by the engine; effects lasting a number of hours are counted down from it (<see cref="Rules.IPlayerCharacter.TimePasses"/>).
+/// counted by the engine; effects lasting a number of hours are counted down from it (<see cref="Rules.IPartyRules.TimePasses"/>).
 /// </summary>
 public static partial class GameTime
 {

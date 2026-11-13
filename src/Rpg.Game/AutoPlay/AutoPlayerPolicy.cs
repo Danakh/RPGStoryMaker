@@ -19,7 +19,7 @@ public static class AutoPlayInputSource
     public const string Exit = "exit";
     /// <summary>A request to a companion (<see cref="SuggestionPolicy.CompanionRequests"/>), once per scene.</summary>
     public const string Companion = "companion";
-    /// <summary>What the character's situation calls for (<see cref="Rules.IPlayerCharacter.SuggestedInputs"/>), sent again in a scene.</summary>
+    /// <summary>What the character's situation calls for (<see cref="Rules.IPartyRules.SuggestedInputs"/>), sent again in a scene.</summary>
     public const string Character = "character";
 }
 
@@ -58,7 +58,7 @@ public sealed class SuggestionPolicy(ulong seed, bool vary = false) : IAutoPlaye
         // unless it was the last input (the GM did not act on it) or already sent MaxRepeats times there.
         var inputs = session.Log.OfType<PlayerActed>().Select(p => TextKeys.Normalize(p.Text)).ToList();
         var last = inputs.LastOrDefault();
-        var needed = engine.Character.SuggestedInputs.Select(i => i[session.Language])
+        var needed = engine.PartyRules.SuggestedInputs.Select(i => i[session.Language])
             .FirstOrDefault(i => TextKeys.Normalize(i) is var key && sent.Contains(key) && key != last
                 && inputs.Skip(SceneStart(engine)).Count(k => k == key) < MaxRepeats);
         if (needed is not null)

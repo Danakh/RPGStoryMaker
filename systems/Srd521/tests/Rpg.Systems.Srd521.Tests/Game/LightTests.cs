@@ -123,7 +123,7 @@ public class LightTests
     {
         var hero = Character(Mira() with { Name = "Elsa" });
         var mira = Character(Mira());
-        hero.JoinCompanions([new Companion("mira", mira, null)]);
+        _ = new Srd521Party(new Party(hero, [new PartyMember("mira", mira)]));
         hero.Perceive(new Surroundings("crypt", LightLevel.Darkness));
         mira.Perceive(new Surroundings("crypt", LightLevel.Darkness));
         Assert.Contains("ne voit rien", hero.Situation.French);

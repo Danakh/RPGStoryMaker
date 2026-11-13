@@ -45,7 +45,7 @@ public sealed record GmNarrated(string Narration) : GameEvent;
 public sealed record GmAnswerRejected(int Attempt, IReadOnlyList<string> Errors, string Content) : GameEvent
 {
     /// <summary>A rejection by the engine's one-shot continuity nets (absent from older saves): what the player asked for and the
-    /// answer forgot (<see cref="Rules.IPlayerCharacter.MissedIntent"/>).</summary>
+    /// answer forgot (<see cref="Rules.IPartyRules.MissedIntent"/>).</summary>
     public const string MissedIntent = "missedIntent";
     /// <summary>An item or companion the narration moved without its action (<see cref="GameMaster.ContinuityChecks"/>).</summary>
     public const string Continuity = "continuity";

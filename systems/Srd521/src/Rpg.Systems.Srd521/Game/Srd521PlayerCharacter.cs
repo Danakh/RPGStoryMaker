@@ -186,8 +186,6 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             if (!InFight && FieldAbilitiesLine(stats, l) is { } usable)
                 sb.AppendLine(usable);
             sb.Append(l.Pick("Traits et aptitudes : ", "Traits and features: ") + string.Join(", ", stats.Features.Select(f => f.Name[l]).Distinct()));
-            if (CompanionSheets(l) is { } companions)
-                sb.AppendLine().Append(companions);
             return sb.ToString();
         });
     }

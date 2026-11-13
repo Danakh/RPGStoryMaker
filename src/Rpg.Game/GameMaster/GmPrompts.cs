@@ -26,8 +26,9 @@ public static class GmPrompts
     }
 
     /// <param name="worldTools">The GM can call the read-only world tools (<c>rpg-world</c> MCP server): told how to use them.</param>
+    /// <param name="party">What the rule system says of the party after the character's sheet (<see cref="IPartyRules.Describe"/>).</param>
     public static string System(GameSession session, IGameRules rules, IPlayerCharacter character, IReadOnlyList<GmActionDefinition> actions, Adventure? adventure = null,
-        bool suggestions = false, bool worldTools = false)
+        bool suggestions = false, bool worldTools = false, IPartyRules? party = null)
     {
         var l = session.Language;
         var sb = new StringBuilder();
@@ -89,6 +90,8 @@ public static class GmPrompts
         sb.AppendLine();
         sb.AppendLine(l.Pick("## Personnage du joueur", "## Player character"));
         sb.AppendLine(character.Describe()[l]);
+        if (party?.Describe()[l] is { Length: > 0 } partySheet)
+            sb.AppendLine(partySheet);
 
         if (DescribeSetting(session) is { Length: > 0 } setting)
         {

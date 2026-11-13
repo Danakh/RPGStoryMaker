@@ -137,17 +137,17 @@ public sealed class WalkthroughGameMaster : ILlmProvider
 
     /// <summary>
     /// The decision field of the rule system (<see cref="Rules.IGameRules.Decisions"/>) the player's input asks for, if any:
-    /// the rule system hears an intent the answer would forget (<see cref="Rules.IPlayerCharacter.MissedIntent"/>) and a
+    /// the rule system hears an intent the answer would forget (<see cref="Rules.IPartyRules.MissedIntent"/>) and a
     /// decision's action answers it. Among several (a short or a long rest), the value sharing the most words with the input.
     /// </summary>
     private static (string Field, string Value)? DecisionFor(GameEngine engine, string input)
     {
-        if (engine.Character.MissedIntent(input, [], []) is null)
+        if (engine.PartyRules.MissedIntent(input, [], []) is null)
             return null;
         var words = World.WorldState.NameWords(input).ToHashSet(StringComparer.Ordinal);
         var best = engine.Rules.Decisions(engine.Session.Language)
             .SelectMany(d => d.Choices.Where(c => c.Action is not null).Select(c => (d.Name, c.Value, Action: c.Action!)))
-            .Where(c => engine.Character.MissedIntent(input, [c.Action], []) is null)
+            .Where(c => engine.PartyRules.MissedIntent(input, [c.Action], []) is null)
             .Select((c, index) => (c.Name, c.Value, index, Common: World.WorldState.NameWords(c.Value).Count(words.Contains)))
             .OrderByDescending(c => c.Common).ThenBy(c => c.index)
             .FirstOrDefault();

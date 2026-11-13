@@ -91,7 +91,7 @@ public sealed record GmRollRequired(LocalizedText Description) : GmActionResult;
 
 public sealed record GmActionRejected(LocalizedText Reason) : GmActionResult;
 
-/// <summary>The action starts an encounter (see <see cref="IPlayerCharacter.StartEncounter"/>), once every action of the answer is applied.</summary>
+/// <summary>The action starts an encounter (see <see cref="IPartyRules.StartEncounter"/>), once every action of the answer is applied.</summary>
 /// <param name="Description">What starts, e.g. "Fight: 2 × Goblin Warrior (near)".</param>
 public sealed record GmEncounterRequired(LocalizedText Description) : GmActionResult;
 

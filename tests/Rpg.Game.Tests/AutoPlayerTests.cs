@@ -323,6 +323,22 @@ public sealed class AutoRules : IGameRules
 
     public IPlayerCharacter LoadCharacter(JsonElement state) => new AutoCharacter(state.Deserialize<AutoCharacter.State>()!);
 
+    public IPartyRules Party(Party party) => new AutoParty(party);
+
+    /// <summary>The party of an <see cref="AutoCharacter"/>: its suggestions and its fights.</summary>
+    private sealed class AutoParty(Party party) : IPartyRules
+    {
+        public Party Party => party;
+
+        private AutoCharacter Hero => (AutoCharacter)party.Hero.Character;
+
+        public IReadOnlyList<LocalizedText> SuggestedInputs => Hero.SuggestedInputs;
+
+        public IEncounter StartEncounter(IReadOnlyList<GmAction> actions, IRandomSource random, JsonElement? survivors = null) => Hero.StartEncounter(actions, random);
+
+        public IEncounter LoadEncounter(JsonElement state, IRandomSource random) => Hero.LoadEncounter(state, random);
+    }
+
     public ICharacterStore Characters(Rpg.Game.Storage.IDocumentStore store) => throw new NotSupportedException();
 
     public IReadOnlyList<Adventure> Adventures { get; init; } = [];

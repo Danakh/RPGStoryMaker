@@ -125,11 +125,11 @@ public sealed partial class GameEngine
         _options = options ?? new GameEngineOptions();
         _random = SeededRandomSource.FromState(session.Random);
         Character = rules.LoadCharacter(session.Character);
-        _companions = session.Companions.Select(c => new Companion(c.Id, rules.LoadCharacter(c.Character), c.Tactics)).ToList();
-        Character.JoinCompanions(Companions.Where(c => !c.Character.IsDead).ToList());
+        _companions = session.Companions.Select(c => new PartyMember(c.Id, rules.LoadCharacter(c.Character), c.NpcId, c.Tactics)).ToList();
+        RefreshParty();
         if (session.Encounter is { } encounter)
         {
-            Encounter = Character.LoadEncounter(encounter, _random);
+            Encounter = PartyRules.LoadEncounter(encounter, _random);
             // Lines produced before the save were already shown.
             Encounter.TakeNewLines();
         }
@@ -144,7 +144,7 @@ public sealed partial class GameEngine
             if (Adventure.FindScene(progress.SceneId) is null)
                 throw new InvalidDataException($"Game {session.Id}: unknown scene \"{progress.SceneId}\" in adventure {progress.AdventureId}.");
         }
-        _paces = [.. rules.TravelPaces.Count > 0 ? rules.TravelPaces : [TravelPace.Normal], .. Character.TravelPaces];
+        _paces = [.. rules.TravelPaces.Count > 0 ? rules.TravelPaces : [TravelPace.Normal], .. PartyRules.TravelPaces];
         _actions = [.. WorldActions.Definitions(session.Language, _paces, rules.Terrains), .. rules.Actions(session.Language).Select(WithActor)];
         var types = _actions.Select(a => a.Type).ToList();
         if (types.Distinct(StringComparer.Ordinal).Count() != types.Count)
@@ -183,9 +183,26 @@ public sealed partial class GameEngine
     public IGameRules Rules => _rules;
 
     /// <summary>The player character's companions (<see cref="GameSession.Companions"/>), dead ones included.</summary>
-    public IReadOnlyList<Companion> Companions => _companions;
+    public IReadOnlyList<PartyMember> Companions => _companions;
 
-    private readonly List<Companion> _companions;
+    private readonly List<PartyMember> _companions;
+
+    /// <summary>The hero's party: the hero, their companions and the NPCs following them (rebuilt by <see cref="RefreshParty"/>).</summary>
+    public Party Party { get; private set; } = null!;
+
+    /// <summary>The rule system's answers about <see cref="Party"/> (<see cref="IGameRules.Party"/>).</summary>
+    public IPartyRules PartyRules { get; private set; } = null!;
+
+    /// <summary>
+    /// Builds the party again from the companions and the world's followers (alive, following, not companions), and has the
+    /// rule system answer for it: after loading, and whenever the state is synchronized (an NPC may have joined or left).
+    /// </summary>
+    private void RefreshParty()
+    {
+        var followers = Session.World.Party.Where(n => !n.Companion).Select(n => new Follower(n));
+        Party = new Party(Character, _companions, followers);
+        PartyRules = _rules.Party(Party);
+    }
 
     /// <summary>
     /// Changes how a companion fights (a preset of <see cref="IGameRules.CompanionTactics"/> or the system's own format):
@@ -200,7 +217,7 @@ public sealed partial class GameEngine
             throw new LocalizedException(error);
         _companions[index] = _companions[index] with { Tactics = tactics };
         Session.Companions.First(c => c.Id == companionId).Tactics = tactics;
-        Character.JoinCompanions(_companions.Where(c => !c.Character.IsDead).ToList());
+        RefreshParty();
     }
 
     /// <summary>Encounter in progress (a fight): the player's inputs go to <see cref="ActAsync"/>.</summary>
@@ -290,8 +307,9 @@ public sealed partial class GameEngine
         for (int index = 0; index < Session.PendingRolls.Count; index++)
         {
             var pending = Session.PendingRolls[index];
-            var (actor, companion, _) = ActorOf(pending.Action);
-            var resolution = (actor ?? Character).Roll(pending.Action, _random);
+            var companion = Party.ActorOf(pending.Action).Member is { IsHero: false } member ? member : null;
+            var actor = companion?.Character ?? Character;
+            var resolution = actor.Roll(pending.Action, _random);
             if (companion is not null)
                 resolution = resolution with { Detail = Done(companion, resolution.Detail), GmReport = Done(companion, resolution.GmReport) };
             outputs.Add(new GameOutput(GameOutputKind.Roll, resolution.Detail));
@@ -317,7 +335,7 @@ public sealed partial class GameEngine
                 reports.Add(outcome);
             if (Adventure is not null && resolution.Success == false)
                 ApplyFailureActions(AdventureActions.FailureActions(Adventure, Session.Adventure!, pending.Action.GetText("reason"), Language),
-                    actor ?? Character, companion, outputs, reports);
+                    actor, companion, outputs, reports);
             if (Adventure is not null && resolution.Success == true
                 && AdventureActions.Reveals(Adventure, Session.Adventure!, pending.Action.GetText("reason")) is { Count: > 0 } ids
                 && Session.World.Locations.SelectMany(p => p.Items.Where(i => i.Hidden && i.Id is not null && ids.Contains(i.Id)).Select(i => (Place: p, Item: i))).ToList() is { Count: > 0 } revealed)
@@ -439,22 +457,20 @@ public sealed partial class GameEngine
     /// <summary>A place whose own terrain is outdoors: the hour of the day lights it (<see cref="IGameRules.AmbientLight"/>).</summary>
     private bool UnderTheSky(Location place) => place.Terrain is { } terrain && _rules.Terrains.FirstOrDefault(t => t.Id == terrain) is { Outdoors: true };
 
-    /// <summary>Tells the character where it is and how lit it is (<see cref="IPlayerCharacter.Perceive"/>).</summary>
+    /// <summary>Tells the party where it is and how lit it is (<see cref="IPartyRules.Perceive"/>).</summary>
     private LocalizedText Perceive()
     {
         var surroundings = new Surroundings(Session.World.CurrentLocationId, CurrentLight);
         Session.World.CurrentLight = surroundings.Light;
         var land = Session.World.TerrainOf(Session.World.CurrentLocation);
         Session.World.CurrentTerrain = _rules.Terrains.FirstOrDefault(t => t.Id == land);
-        // Companions are where the character is (what they notice is not told).
-        foreach (var companion in _companions.Where(c => !c.Character.IsDead))
-            companion.Character.Perceive(surroundings);
-        return Character.Perceive(surroundings);
+        return PartyRules.Perceive(surroundings);
     }
 
     /// <summary>Copies the mutable runtime state (character, dice) back into the session before it is saved.</summary>
     private void Sync()
     {
+        RefreshParty();
         Perceive();
         Session.Character = Character.Save();
         SyncCompanions();
@@ -495,7 +511,7 @@ public sealed partial class GameEngine
         if (AwaitsPlayer)
         {
             Perceive();
-            foreach (var suggested in Character.SuggestedInputs.Reverse())
+            foreach (var suggested in PartyRules.SuggestedInputs.Reverse())
                 if (!Session.Suggestions.Any(s => World.WorldState.SameName(s, suggested[Language])))
                     Session.Suggestions.Insert(0, suggested[Language]);
         }

@@ -201,8 +201,8 @@ public sealed partial class GameEngine
             }
             else if (_actions.Any(a => a.Type == action.Type))
             {
-                var (actor, _, actorError) = ActorOf(action);
-                error = actorError ?? actor!.Validate(action);
+                var (actor, actorError) = Party.ActorOf(action);
+                error = actorError ?? actor!.Character.Validate(action);
             }
             else
             {
@@ -296,29 +296,11 @@ public sealed partial class GameEngine
         ],
     };
 
-    /// <summary>
-    /// Who does a system action: the companion named by its "by" parameter, or the character. Null with an error when it
-    /// names someone else or a dead companion.
-    /// </summary>
-    private (IPlayerCharacter? Actor, Companion? Companion, LocalizedText? Error) ActorOf(GmAction action)
-    {
-        if (_companions.Count == 0 || action.GetText(GmAction.ActorParameter) is not { } name || World.WorldState.SameName(name, Character.Name))
-            return (Character, null, null);
-        var companion = _companions.FirstOrDefault(c => World.WorldState.SameName(c.Character.Name, name));
-        if (companion is null)
-            return (null, null, LocalizedText.Create(l => l.Pick(
-                $"« {name} » n'est ni le personnage ni un de ses compagnons ({string.Join(", ", _companions.Select(c => c.Character.Name))}).",
-                $"\"{name}\" is neither the character nor one of their companions ({string.Join(", ", _companions.Select(c => c.Character.Name))}).")));
-        if (companion.Character.IsDead)
-            return (null, null, LocalizedText.Create(l => l.Pick($"{companion.Character.Name} est mort.", $"{companion.Character.Name} is dead.")));
-        return (companion.Character, companion, null);
-    }
-
     /// <summary>"Mira — …": what a companion did, for the player and the GM.</summary>
-    private static LocalizedText Done(Companion? companion, LocalizedText text) =>
-        companion is null || text == LocalizedText.Empty ? text : LocalizedText.Create(l => $"{companion.Character.Name} — {text[l]}");
+    private static LocalizedText Done(PartyMember? companion, LocalizedText text) =>
+        companion is null || companion.IsHero || text == LocalizedText.Empty ? text : LocalizedText.Create(l => $"{companion.Name} — {text[l]}");
 
-    private static GmActionResult Done(Companion? companion, GmActionResult result) => companion is null ? result : result switch
+    private static GmActionResult Done(PartyMember? companion, GmActionResult result) => companion is null || companion.IsHero ? result : result switch
     {
         GmActionApplied applied => applied with { Note = Done(companion, applied.Note), GmReport = applied.GmReport is { } report ? Done(companion, report) : null },
         GmRollRequired roll => roll with { Description = Done(companion, roll.Description) },
@@ -346,7 +328,7 @@ public sealed partial class GameEngine
     private List<LlmMessage> BuildMessages(string? reminder = null)
     {
         Perceive();
-        var messages = new List<LlmMessage> { LlmMessage.System(GmPrompts.System(Session, _rules, Character, [.. _actions.Where(a => !PlannedOnly(a.Type))], Adventure, _options.SuggestActions, _options.WorldTools.Count > 0)) };
+        var messages = new List<LlmMessage> { LlmMessage.System(GmPrompts.System(Session, _rules, Character, [.. _actions.Where(a => !PlannedOnly(a.Type))], Adventure, _options.SuggestActions, _options.WorldTools.Count > 0, PartyRules)) };
         foreach (var entry in Scene.Transcript)
         {
             var (role, content) = entry.Role == TranscriptRole.GameMaster
@@ -373,7 +355,7 @@ public sealed partial class GameEngine
                 reminder += " " + decision.Instruction;
             if (Adventure is not null && AdventureActions.Reminder(Adventure, Session.Adventure!, Language, AdventureSceneInputs()) is { Length: > 0 } adventureReminder)
                 reminder += " " + adventureReminder;
-            if (Character.Situation[Language] is { Length: > 0 } situation)
+            if (PartyRules.Situation[Language] is { Length: > 0 } situation)
                 reminder += " " + situation;
             if (GmPrompts.Party(Session.World, Language, PartyContext()) is { Length: > 0 } party)
                 reminder += " " + party;

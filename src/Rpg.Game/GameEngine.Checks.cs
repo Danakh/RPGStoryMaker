@@ -35,7 +35,7 @@ public sealed partial class GameEngine
     [
         // A part of the player's input the rule system sees forgotten (a spell named, a rest announced…).
         new(GmAnswerRejected.MissedIntent, c => c.PlayerInput is null ? null
-            : Character.MissedIntent(c.PlayerInput, DecidedActions(c.Answer), c.Answer.Remaining ?? [])?[Language]),
+            : PartyRules.MissedIntent(c.PlayerInput, DecidedActions(c.Answer), c.Answer.Remaining ?? [])?[Language]),
         new(GmAnswerRejected.RepeatedReward, c => c.NarrationOnly ? null : RepeatsPlannedReward(c.Answer)),
         new(GmAnswerRejected.RepeatedFight, c =>
         {

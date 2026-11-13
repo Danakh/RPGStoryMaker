@@ -129,10 +129,10 @@ public sealed partial class GameEngine
 
     /// <summary>
     /// Moves the game clock by <paramref name="minutes"/> (counted in the current scene's duration unless
-    /// <paramref name="inScene"/> is false) and lets the character's effects run out (<see cref="IPlayerCharacter.TimePasses"/>).
+    /// <paramref name="inScene"/> is false) and lets the character's effects run out (<see cref="IPartyRules.TimePasses"/>).
     /// Returns what ended.
     /// </summary>
-    /// <param name="uncertain">The rest of a scene's duration, when it ends (<see cref="IPlayerCharacter.TimePasses"/>).</param>
+    /// <param name="uncertain">The rest of a scene's duration, when it ends (<see cref="IPartyRules.TimePasses"/>).</param>
     private LocalizedText PassTime(int minutes, bool inScene = true, bool uncertain = false)
     {
         if (minutes <= 0)
@@ -141,7 +141,7 @@ public sealed partial class GameEngine
         Session.Story.Time += minutes;
         if (inScene)
             Scene.Elapsed += minutes;
-        var ended = Character.TimePasses(minutes, uncertain);
+        var ended = PartyRules.TimePasses(minutes, uncertain);
         // Under the sky the hour changes the light: the character is told as when arriving somewhere.
         var now = CurrentLight;
         var notice = Perceive();
@@ -174,8 +174,8 @@ public sealed partial class GameEngine
         return Journey.Plan(stages, PaceOf(action), terrains, _rules.Terrains, _paces) with { Departure = Session.Story.Time };
     }
 
-    /// <summary>The pace of a travel action as the party goes (riding its mounts: <see cref="IPlayerCharacter.Ride"/>).</summary>
-    private TravelPace PaceOf(GmAction action) => Character.Ride(WorldActions.PaceOf(action, _paces) ?? _paces[0]);
+    /// <summary>The pace of a travel action as the party goes (riding its mounts: <see cref="IPartyRules.Ride"/>).</summary>
+    private TravelPace PaceOf(GmAction action) => PartyRules.Ride(WorldActions.PaceOf(action, _paces) ?? _paces[0]);
 
     /// <summary>
     /// The journey of a change_location to a place no known way leads to, when the GM gives how long the way takes
@@ -194,7 +194,7 @@ public sealed partial class GameEngine
     }
 
     /// <summary>
-    /// What happened on the way (<see cref="IPlayerCharacter.TravelEvents"/>), for the player and the GM: each event with the
+    /// What happened on the way (<see cref="IPartyRules.TravelEvents"/>), for the player and the GM: each event with the
     /// stage it happened on, and the journey cut short by an encounter (<paramref name="destination"/>: where it was going).
     /// </summary>
     private List<LocalizedText> TravelEvents(Journey journey, IReadOnlyList<TravelEvent> events, string? destination)
@@ -224,7 +224,7 @@ public sealed partial class GameEngine
             lines.Add(text);
         if (journey.Elapsed == 0)
             return lines;
-        if (Character.Travel(journey, _random) is { } cost && cost[Language].Length > 0)
+        if (PartyRules.Travel(journey, _random) is { } cost && cost[Language].Length > 0)
             lines.Add(cost);
         Sync();
         long arrival = Session.Story.Time + journey.Elapsed;

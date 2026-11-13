@@ -199,7 +199,7 @@ public sealed partial class GameEngine
         var opening = AdventureActions.NextOpening(next, Language);
         // Days pass between two adventures: the character recovers as the rules allow.
         PassTime(GameTime.MinutesPerDay, inScene: false);
-        if (Character.Downtime() is { } recovered && recovered[Language].Length > 0)
+        if (PartyRules.Downtime() is { } recovered && recovered[Language].Length > 0)
         {
             Sync();
             outputs.Add(new GameOutput(GameOutputKind.Note, recovered));

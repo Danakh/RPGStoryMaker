@@ -16,7 +16,7 @@ public sealed record TravelPace(string Id, LocalizedText Name, double TimeFactor
 {
     /// <summary>
     /// Minutes at the start of each day of the journey that cover twice the road (riding mounts: SRD "Travel Pace", twice the
-    /// distance for 1 hour, then the mounts need a rest); 0 on foot. Set by <see cref="IPlayerCharacter.Ride"/>.
+    /// distance for 1 hour, then the mounts need a rest); 0 on foot. Set by <see cref="IPartyRules.Ride"/>.
     /// </summary>
     public int GallopMinutes { get; init; }
 
@@ -27,7 +27,7 @@ public sealed record TravelPace(string Id, LocalizedText Name, double TimeFactor
 /// <summary>
 /// A kind of land of the rule system (<see cref="IGameRules.Terrains"/>: forest, road, marsh, underground…), named by the
 /// content on its places and links (<see cref="Settings.SettingLocation.Terrain"/>). The system decides what happens there on
-/// a journey (<see cref="IPlayerCharacter.TravelEvents"/>).
+/// a journey (<see cref="IPartyRules.TravelEvents"/>).
 /// </summary>
 /// <param name="Id">The id the content writes ("forest").</param>
 /// <param name="Outdoors">Under the sky: a place of this terrain is lit by the hour of the day (<see cref="IGameRules.AmbientLight"/>).</param>
@@ -68,7 +68,7 @@ public sealed record JourneyStage(string PlaceId, string Place, int Minutes, str
 }
 
 /// <summary>
-/// Something that happens on a journey (<see cref="IPlayerCharacter.TravelEvents"/>), during the stage of index
+/// Something that happens on a journey (<see cref="IPartyRules.TravelEvents"/>), during the stage of index
 /// <paramref name="Stage"/>: a discovery or a sign the GM narrates (<paramref name="Description"/> alone), or an encounter —
 /// <paramref name="Encounter"/> holds the system's actions starting it (one per group of foes, like a planned fight); the
 /// journey then stops at that stage and the fight is played.
@@ -96,7 +96,7 @@ public sealed record TravelEvent(int Stage, LocalizedText Description, IReadOnly
 /// <summary>
 /// A journey of the travel action (<see cref="GameMaster.WorldActions.Travel"/>), planned by the engine from the durations of
 /// the known links (<see cref="LocationLink.Travel"/>, read with <see cref="GameTime.Parse"/>) and the pace. The rule system
-/// applies what it costs (<see cref="IPlayerCharacter.Travel"/>: nights of rest, the fatigue of a forced march…); the engine
+/// applies what it costs (<see cref="IPartyRules.Travel"/>: nights of rest, the fatigue of a forced march…); the engine
 /// moves the clock by <see cref="Elapsed"/>.
 /// </summary>
 /// <param name="Days">Minutes on the road each day of the journey, in order (several days: a night of rest between two).</param>
