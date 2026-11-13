@@ -423,7 +423,7 @@ public sealed class Srd521GameRules : IGameRules
                 new("dc", GmSchema.Integer(5, 30), new("Degré de difficulté", "Difficulty Class")),
                 new("mode", modes, new("avantage, désavantage ou normal", "advantage, disadvantage or normal")),
                 reason,
-            ], CompanionsMayAct: true),
+            ], CompanionsMayAct: true, GroupMayAct: true),
             new(RequestSave, new("Demande un jet de sauvegarde pour résister à un danger.", "Asks for a saving throw to resist a danger."),
             [
                 new("ability", GmSchema.Enum(abilities), new("caractéristique", "ability")),
@@ -436,22 +436,22 @@ public sealed class Srd521GameRules : IGameRules
             [
                 new("item", GmSchema.String(), new("nom de l'objet", "item name")),
                 new("quantity", GmSchema.Integer(1, 100), new("quantité (munitions : nombre de flèches, carreaux… ; « Flèches (20) » ×1 = un carquois de 20)", "quantity (ammunition: number of arrows, bolts…; \"Arrows (20)\" ×1 = a quiver of 20)")),
-            ], GrantsItem: true),
+            ], GrantsItem: true, CompanionsMayAct: true),
             new(TakeItem, new("Le personnage perd, donne ou consomme un objet qu'il possède (pas s'il le montre ou le tend seulement ; posé dans le lieu : leave_item ; potion bue, trousse utilisée : use_item).", "The character loses, gives away or uses up an item they own (not when they only show or hold it out; put down at the place: leave_item; a potion drunk, a kit used: use_item)."),
             [
                 new("item", GmSchema.String(), new("nom de l'objet possédé", "name of the owned item")),
                 new("quantity", GmSchema.Integer(1, 100), new("quantité", "quantity")),
-            ]),
+            ], CompanionsMayAct: true),
             new(GiveMoney, new("Le personnage reçoit de l'argent.", "The character receives money."),
             [
                 new("amount", GmSchema.Integer(1, 100000), new("montant", "amount")),
                 new("currency", currencies, new("monnaie", "currency")),
-            ]),
+            ], CompanionsMayAct: true),
             new(TakeMoney, new("Le personnage paie ou perd de l'argent.", "The character pays or loses money."),
             [
                 new("amount", GmSchema.Integer(1, 100000), new("montant", "amount")),
                 new("currency", currencies, new("monnaie", "currency")),
-            ]),
+            ], CompanionsMayAct: true),
             new(AwardXp, new("Attribue des points d'expérience.", "Awards Experience Points."),
             [
                 new("amount", GmSchema.Integer(1, 10000), new("PX", "XP")),

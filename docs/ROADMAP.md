@@ -75,18 +75,9 @@ Terminé le 2026-11-13 (voyage, outils et objets, artisanat, aptitudes activable
 ### Jalon 3 — Groupe du héros et alliés en combat
 Aujourd'hui les zones sont relatives au groupe, qui se déplace en bloc derrière le héros, et seuls le héros et ses compagnons combattent de son côté. Il faut des créatures alliées pour les invocations des hauts niveaux, les compagnons de classe et les PNJ du groupe.
 
-- [ ] **Groupe du héros** (refactoring, préalable aux alliés) : aujourd'hui le groupe existe en trois morceaux qui ne se parlent pas — les compagnons du moteur (`GameEngine._companions`, `ActorOf`), le groupe du SRD (`Srd521PlayerCharacter._party`, posé par `JoinCompanions`) et le monde (`Npc.Companion`, `Npc.Following`, `WorldState.Party`) — et tout ce que le moteur demande à `IPlayerCharacter` ne porte que sur le héros. Chaque règle qui dépend du groupe doit donc y penser une par une (bug du 2026-11-10 : la lampe allumée par Mira n'éclairait pas le héros ; la lumière, les fiches compactes, le budget de rencontre et les filets `MissedIntent` passent déjà par le groupe du SRD, à reprendre dans l'objet commun).
-  - Deux notions distinctes :
-    - **Membres** (le héros, ses compagnons) : solidaires, avec une fiche de personnage complète ; ils voient avec les lumières de tous, se reposent ensemble, combattent ensemble, gagnent des PX ; la défaite est celle du groupe.
-    - **Accompagnants** (PNJ qui suivent : Tobie, les gardes qui se battent une fois au côté du héros) : PNJ du monde sans fiche de personnage, au plus une créature ; ils peuvent porter une lumière ou un objet, combattre ponctuellement (joués par la tactique, jamais commandés comme un membre), fuir ou mourir sans que le groupe perde, et partir quand l'histoire le veut.
-  - Cible : un objet `Party` dans le cœur (`Rpg.Game`) construit par le moteur — membres (`IPlayerCharacter` + id de compagnon + PNJ), accompagnants (PNJ) — passé au système à la place de `JoinCompanions` ; requêtes communes : membres vivants, qui est nommé dans une proposition du joueur (aujourd'hui `Srd521PlayerCharacter.Clauses`), acteur d'une action (`by`), perception à tous ; les questions « situation » (`Situation`, `SuggestedInputs`, `MissedIntent`, `CarriedItems`, lumière) posées au groupe, pas au héros.
+- [ ] **Groupe du héros** : l'objet `Party` du cœur (membres et accompagnants) et `IPartyRules` sont posés ; les membres posent, ramassent, donnent et s'échangent leurs objets (`by`, `pass_item`), les filets voient les sacs de tous, le MJ sait qui voit quoi, « le groupe » fait des tests de groupe, la Perception passive est celle du groupe, la fiche de chaque compagnon est dans le web et `/groupe`, `/tactique` dans le CLI. Reste :
   - Côté membres :
-    - [ ] Objets : `CarriedItems`, `leave_item`, `pick_up_item`, `give_item`/`take_item`, l'argent et les filets de continuité (`ContinuityChecks`, `ItemAlreadyHeld`) ne connaissent que le héros — un objet du sac de Mira ne peut être ni posé ni donné, un objet ramassé va toujours au héros ; échanges entre membres
-    - [ ] Vision : un membre qui a Vision dans le noir voit quand le héros ne voit rien — dire au MJ qui voit quoi (ligne « Vision » du groupe), pas seulement le héros
-    - [ ] Tests : qui fait le test quand le joueur ne le dit pas (le meilleur du groupe ? chacun pour la Discrétion ?) ; Perception passive du groupe
-    - [ ] Dégâts, états et pièges hors combat : sur quel membre quand le MJ ne le dit pas
-    - [ ] PX et montée de niveau des compagnons (choix automatiques), part des PX
-    - [ ] Web : la fiche et le panneau Compagnons disent ce qui vaut pour le groupe (lumière, repos) ; tactique modifiable depuis la CLI en jeu
+    - [ ] Dégâts, états et pièges hors combat : conséquence d'un test de groupe raté (aujourd'hui sur le héros seul)
   - Côté accompagnants :
     - [ ] Lumière portée par un PNJ qui suit (`Npc` + source de lumière, action du MJ) comptée dans la vision du groupe et en combat
     - [ ] Accompagnants en combat : PNJ qui suit avec une créature → allié ponctuel joué par la tactique, hors de la défaite du groupe ; gardes de `harvest-requiem`

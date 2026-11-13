@@ -363,6 +363,8 @@ public static class PlayCommands
             if (input.StartsWith('/'))
             {
                 Command(input, engine, l);
+                // A companion's tactics may have changed.
+                repository.Save(session);
                 showStatus = false;
                 continue;
             }
@@ -475,12 +477,30 @@ public static class PlayCommands
     private static List<string> Choices(GameSession session) => [.. session.Remaining, .. session.Suggestions];
 
     private static bool IsKnownCommand(string input) =>
-        TextKeys.Normalize(input) is "fiche" or "sheet" or "monde" or "world" or "aide" or "help";
+        TextKeys.Normalize(input) is "fiche" or "sheet" or "monde" or "world" or "aide" or "help" or "groupe" or "party"
+        || TextKeys.Normalize(input).Split(' ')[0] is "tactique" or "tactics";
 
     private static void Command(string input, GameEngine engine, Language l)
     {
+        var words = input.TrimStart('/').Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length > 0 && TextKeys.Normalize(words[0]) is "tactique" or "tactics")
+        {
+            Tactics(words[1..], engine, l);
+            Console.WriteLine();
+            return;
+        }
         switch (TextKeys.Normalize(input))
         {
+            case "groupe" or "party":
+                foreach (var companion in engine.Companions)
+                {
+                    Console.WriteLine(companion.Character.Describe()[l]);
+                    var tactics = engine.Rules.CompanionTactics.FirstOrDefault(t => t.Id == (companion.Tactics ?? engine.Rules.CompanionTactics.FirstOrDefault()?.Id));
+                    Console.WriteLine(l.Pick("Tactique : ", "Tactics: ") + (tactics?.Name[l] ?? companion.Tactics ?? "—"));
+                    Console.WriteLine();
+                }
+                Console.WriteLine(engine.PartyRules.Describe()[l]);
+                break;
             case "fiche" or "sheet":
                 Console.WriteLine(engine.Character.Describe()[l]);
                 break;
@@ -495,11 +515,42 @@ public static class PlayCommands
                 break;
             default:
                 Console.WriteLine(l.Pick(
-                    "/fiche : fiche du personnage ; /monde : lieux, PNJ, quêtes et faits ; /équiper <objet>, /déséquiper <objet> : armes en main, armure, bouclier, objets portés (hors combat ; en combat : dégainer <arme>) ; /utiliser <objet> : boire une potion, un antidote, enduire son arme de poison (en combat : boire <potion>, jeter <fiole> <adversaire>) ; choix : choix en attente du personnage (nouveau niveau) ; /quitter : sauvegarder et quitter. Tout autre texte est une action ou une réplique de votre personnage.",
-                    "/sheet: character sheet; /world: places, NPCs, quests and facts; /equip <item>, /unequip <item>: weapons in hand, armor, shield, worn items (out of fights; in a fight: draw <weapon>); /use <item>: drink a potion, Antitoxin, coat your weapon with poison (in a fight: drink <potion>, throw <flask> <enemy>); choices: the character's pending choices (new level); /quit: save and quit. Any other text is an action or a line of your character."));
+                    "/fiche : fiche du personnage ; /groupe : fiches des compagnons et ce qui vaut pour le groupe ; /tactique <compagnon> <tactique> : comment un compagnon combat ; /monde : lieux, PNJ, quêtes et faits ; /équiper <objet>, /déséquiper <objet> : armes en main, armure, bouclier, objets portés (hors combat ; en combat : dégainer <arme>) ; /utiliser <objet> : boire une potion, un antidote, enduire son arme de poison (en combat : boire <potion>, jeter <fiole> <adversaire>) ; choix : choix en attente du personnage (nouveau niveau) ; /quitter : sauvegarder et quitter. Tout autre texte est une action ou une réplique de votre personnage.",
+                    "/sheet: character sheet; /party: the companions' sheets and what holds for the party; /tactics <companion> <tactics>: how a companion fights; /world: places, NPCs, quests and facts; /equip <item>, /unequip <item>: weapons in hand, armor, shield, worn items (out of fights; in a fight: draw <weapon>); /use <item>: drink a potion, Antitoxin, coat your weapon with poison (in a fight: drink <potion>, throw <flask> <enemy>); choices: the character's pending choices (new level); /quit: save and quit. Any other text is an action or a line of your character."));
                 break;
         }
         Console.WriteLine();
+    }
+
+    /// <summary>"/tactique Mira guérisseur": sets a companion's tactics (a preset id or name); without arguments, lists them.</summary>
+    private static void Tactics(string[] arguments, GameEngine engine, Language l)
+    {
+        var presets = engine.Rules.CompanionTactics;
+        if (engine.Companions.Count == 0 || presets.Count == 0)
+        {
+            Console.WriteLine(l.Pick("Pas de compagnon dans cette partie.", "No companion in this game."));
+            return;
+        }
+        var companion = arguments.Length == 0 ? null : engine.Party.Find(arguments[0]) is { IsHero: false } found ? found : null;
+        var wanted = string.Join(' ', arguments.Skip(1));
+        var preset = presets.FirstOrDefault(t => TextKeys.Normalize(t.Id) == TextKeys.Normalize(wanted) || TextKeys.Normalize(t.Name[l]) == TextKeys.Normalize(wanted));
+        if (companion is null || preset is null)
+        {
+            Console.WriteLine(l.Pick("Usage : /tactique <compagnon> <tactique>. Compagnons : ", "Usage: /tactics <companion> <tactics>. Companions: ")
+                + string.Join(", ", engine.Companions.Select(c => c.Name)) + ".");
+            foreach (var option in presets)
+                Console.WriteLine($"  {option.Id} — {option.Name[l]} : {option.Description[l]}");
+            return;
+        }
+        try
+        {
+            engine.SetCompanionTactics(companion.Id, preset.Id);
+            Console.WriteLine(l.Pick($"{companion.Name} : tactique « {preset.Name[l]} » (à partir du prochain combat).", $"{companion.Name}: tactics \"{preset.Name[l]}\" (from the next fight)."));
+        }
+        catch (LocalizedException ex)
+        {
+            Console.WriteLine(ex.Text[l]);
+        }
     }
 
     /// <summary>"Aventure : « Titre », scène 2 sur 5" (or completed). Upcoming scene titles are not shown: they are spoilers.</summary>

@@ -23,8 +23,12 @@ public sealed record GmActionParameter(string Name, JsonObject Schema, Localized
 /// required parameter <see cref="GmAction.ActorParameter"/> (who acts) and has the action validated, applied and rolled by
 /// that companion's character, with their own abilities.
 /// </param>
+/// <param name="GroupMayAct">
+/// With <paramref name="CompanionsMayAct"/>, the whole party may do it together (a group check): the actor parameter also
+/// offers <see cref="Party.GroupName"/>, and the action goes to the hero, whose rule system lets every member take part.
+/// </param>
 public sealed record GmActionDefinition(string Type, LocalizedText Description, IReadOnlyList<GmActionParameter> Parameters, bool Declared = false,
-    bool PlannedOnly = false, bool GrantsItem = false, bool CompanionsMayAct = false);
+    bool PlannedOnly = false, bool GrantsItem = false, bool CompanionsMayAct = false, bool GroupMayAct = false);
 
 /// <summary>Helpers to write parameter schemas.</summary>
 public static class GmSchema

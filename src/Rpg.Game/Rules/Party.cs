@@ -45,6 +45,16 @@ public sealed class Party
     /// <summary>Id of the player character among the members.</summary>
     public const string HeroId = "hero";
 
+    /// <summary>The value of the actor parameter meaning the whole party (<see cref="GmActionDefinition.GroupMayAct"/>).</summary>
+    public static string GroupName(Language language) => language.Pick("le groupe", "the party");
+
+    /// <summary>Whether <paramref name="name"/> names the whole party (in either language).</summary>
+    public static bool IsGroup(string? name) => name is not null
+        && (WorldState.SameName(name, GroupName(Language.French)) || WorldState.SameName(name, GroupName(Language.English)));
+
+    /// <summary>Whether <paramref name="action"/> is done by the whole party together (its actor parameter, <see cref="IsGroup"/>).</summary>
+    public static bool ByGroup(GmAction action) => IsGroup(action.GetText(GmAction.ActorParameter));
+
     private readonly List<PartyMember> _members;
     private readonly List<Follower> _followers;
 
@@ -102,7 +112,7 @@ public sealed class Party
     /// </summary>
     public (PartyMember? Member, LocalizedText? Error) ActorOf(GmAction action)
     {
-        if (_members.Count == 1 || action.GetText(GmAction.ActorParameter) is not { } name || WorldState.SameName(name, Hero.Name))
+        if (_members.Count == 1 || action.GetText(GmAction.ActorParameter) is not { } name || WorldState.SameName(name, Hero.Name) || IsGroup(name))
             return (Hero, null);
         var member = Find(name);
         if (member is null)

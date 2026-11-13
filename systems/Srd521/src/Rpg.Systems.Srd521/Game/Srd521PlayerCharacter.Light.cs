@@ -133,6 +133,25 @@ public sealed partial class Srd521PlayerCharacter
 
     private static string Lower(string name) => name.Length == 0 ? name : char.ToLowerInvariant(name[0]) + name[1..];
 
+    /// <summary>How the character sees around them now, with the party's lights and their Darkvision (outside fights).</summary>
+    internal LightLevel Sees => SeenAround(Stats());
+
+    /// <summary>Whether the character is in a fight (the fight tells what each combatant sees).</summary>
+    internal bool InFightNow => _fight is not null;
+
+    /// <summary>"voit normalement", "Lumière faible (Vision dans le noir 18 m)", "rien (Ténèbres)": what the character sees, for the party's sight line.</summary>
+    internal string SightSummary(Language l)
+    {
+        var stats = Stats();
+        var darkvision = stats.Darkvision > 0 ? l.Pick($" (Vision dans le noir {RulesText.Distance(stats.Darkvision, l)})", $" (Darkvision {RulesText.Distance(stats.Darkvision, l)})") : "";
+        return SeenAround(stats) switch
+        {
+            LightLevel.Bright => l.Pick("voit normalement", "sees normally") + darkvision,
+            LightLevel.Dim => l.Pick("voit en Lumière faible", "sees in Dim Light") + darkvision,
+            _ => l.Pick("ne voit rien", "sees nothing"),
+        };
+    }
+
     /// <summary>How the character sees what is around them (a room, <see cref="Vision.Around"/>): bright, dim, or nothing.</summary>
     private LightLevel SeenAround(CharacterStats stats) =>
         Vision.Seen(Vision.LightAt(Ambient, PartyLights(), Vision.Around), stats.Darkvision, Vision.Around);

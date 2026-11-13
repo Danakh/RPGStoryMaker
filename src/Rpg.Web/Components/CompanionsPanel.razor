@@ -27,6 +27,13 @@
                 </label>
                 <span class="muted">@(Tactics.FirstOrDefault(t => t.Id == (companion.Tactics ?? Tactics[0].Id))?.Description)</span>
             }
+            @if (!companion.Dead && companion.Sheet is { } sheet)
+            {
+                <details class="companion-sheet">
+                    <summary>@T("Fiche", "Sheet")</summary>
+                    <CharacterSheetPanel Name="@companion.Name" Sheet="sheet" />
+                </details>
+            }
         </div>
     }
 </section>

@@ -24,7 +24,8 @@ public sealed record CompanionTacticsDto(string Id, string Name, string Descript
 /// <param name="Summary">One line: class, level, Hit Points…</param>
 /// <param name="Tactics">The tactics' preset id, or the system's own format for custom tactics; null: the default.</param>
 /// <param name="TacticsName">How it fights, in words.</param>
-public sealed record CompanionDto(string Id, string Name, string Summary, string? Tactics, string TacticsName, bool Dead);
+/// <param name="Sheet">The companion's full sheet (what they hold, carry and can cast), shown on demand.</param>
+public sealed record CompanionDto(string Id, string Name, string Summary, string? Tactics, string TacticsName, bool Dead, CharacterViewDto? Sheet = null);
 
 /// <summary>New tactics for a companion (a preset id, or the system's own format).</summary>
 public sealed record CompanionTacticsRequest(string Tactics);

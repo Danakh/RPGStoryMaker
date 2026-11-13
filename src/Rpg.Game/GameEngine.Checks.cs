@@ -46,7 +46,7 @@ public sealed partial class GameEngine
         }),
         new(GmAnswerRejected.Continuity, c => c.NarrationOnly ? null : ItemAlreadyHeld(c.Answer)),
         new(GmAnswerRejected.Continuity, c => c.PlayerInput is null ? null
-            : ContinuityChecks.Missed(c.PlayerInput, c.Answer, DerivedActions(c.Answer), Session.World, Character.CarriedItems, Leaves(c.Answer))?[Language]),
+            : ContinuityChecks.Missed(c.PlayerInput, c.Answer, DerivedActions(c.Answer), Session.World, PartyCarriedItems, Leaves(c.Answer))?[Language]),
         new(GmAnswerRejected.MissedSceneChange, c => c.NarrationOnly || Adventure is null
             || DerivedActions(c.Answer).Any(a => _plannedTypes.Contains(a.Type))
             // A scene change asked along with the rolls happens once their result is narrated (PendingScene).
@@ -178,7 +178,7 @@ public sealed partial class GameEngine
     /// </summary>
     private string? ItemAlreadyHeld(GmResponse response)
     {
-        var carried = Character.CarriedItems.Select(i => i[Language]).ToList();
+        var carried = PartyCarriedItems.Select(i => i[Language]).ToList();
         foreach (var action in response.Actions.Where(a => _actions.Any(d => d.Type == a.Type && d.GrantsItem)))
         {
             if (action.GetText("item") is not { } item || !carried.Any(c => World.WorldState.SameName(c, item)))
@@ -196,7 +196,7 @@ public sealed partial class GameEngine
     /// <summary>An action's type and arguments, texts normalized: equal for the same action written twice.</summary>
     private static string SameAction(GmAction action) =>
         action.Type + ":" + (action.Arguments.ValueKind == JsonValueKind.Object
-            ? string.Join("|", action.Arguments.EnumerateObject().OrderBy(p => p.Name, StringComparer.Ordinal)
+            ? string.Join("|", action.Arguments.EnumerateObject().Where(p => p.Name != GmAction.ActorParameter).OrderBy(p => p.Name, StringComparer.Ordinal)
                 .Select(p => p.Name + "=" + (p.Value.ValueKind == JsonValueKind.String ? TextKeys.Normalize(p.Value.GetString()!) : p.Value.GetRawText())))
             : action.Arguments.GetRawText());
 }

@@ -115,7 +115,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
     public void FightLost(IReadOnlyList<int> standing) =>
         _lostFightExperience = standing.Count == 0 ? null : [.. standing, standing.Sum()];
 
-    private CharacterStats Stats()
+    internal CharacterStats Stats()
     {
         var evaluation = CharacterEvaluator.Evaluate(Sheet, catalog);
         if (evaluation.Stats is null || evaluation.Errors.Count > 0)
@@ -406,6 +406,9 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             case RequestCheck:
                 if (!TryParseTest(action.GetString("test"), out _, out _, out var tool))
                     return Invalid("test", action.GetString("test"));
+                if (tool is not null && Rpg.Game.Rules.Party.ByGroup(action) && PartyMembers.Skip(1).Any())
+                    return new("un test d'outil se fait par un seul membre du groupe (« by » = celui qui a l'outil).",
+                        "a tool check is made by a single member of the party (\"by\" = who has the tool).");
                 if (tool is not null && !Sheet.Inventory.Any(e => e.ItemId == tool.Id))
                     return LocalizedText.Create(l => l.Pick(
                         $"{Sheet.Name} n'a pas {tool.Name[l]} sur lui : sans l'outil, ce test est impossible. Choisis une autre approche (une compétence, une caractéristique seule) ou laisse-le trouver l'outil d'abord.",
@@ -550,8 +553,9 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             {
                 var (spec, label) = BuildSpec(action);
                 var mode = spec.Situational == RollMode.Normal ? null : spec.Situational.Name();
+                bool group = action.Type == RequestCheck && IsGroupCheck(action);
                 return new GmRollRequired(LocalizedText.Create(l =>
-                    $"{label[l]}{l.Pick($", DD {spec.Dc}", $", DC {spec.Dc}")}"
+                    (group ? l.Pick("Test de groupe — ", "Group check — ") : "") + $"{label[l]}{l.Pick($", DD {spec.Dc}", $", DC {spec.Dc}")}"
                     + (mode is null ? "" : $" ({mode[l]})")
                     + (action.GetText("reason") is { } reason ? $" — {reason}" : "")));
             }
@@ -1146,10 +1150,40 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         public int NextInt(int minInclusive, int maxInclusive) => throw new InvalidOperationException("No roll expected.");
     }
 
-    public GmRollResolution Roll(GmAction action, IRandomSource random)
+    public GmRollResolution Roll(GmAction action, IRandomSource random) => Roll(action, random, mayHold: true);
+
+    /// <summary>A check the whole party makes together (<see cref="Rpg.Game.Rules.Party.ByGroup"/>), with at least one companion alive.</summary>
+    private bool IsGroupCheck(GmAction action) => Rpg.Game.Rules.Party.ByGroup(action) && PartyMembers.Skip(1).Any();
+
+    /// <summary>
+    /// A group check: every living member of the party makes the check with their own sheet; the party succeeds if at least
+    /// half of them do (the game's rule, as for a group's Stealth on a journey — the SRD sets none). No roll is held for a
+    /// choice of Heroic Inspiration (a member's Inspiration still rerolls their own failure as they prefer).
+    /// </summary>
+    private GmRollResolution GroupCheck(GmAction action, IRandomSource random)
+    {
+        var results = PartyMembers.ToList().Select(m => (Member: m, Result: m.Roll(action, random, mayHold: false, group: false))).ToList();
+        int successes = results.Count(r => r.Result.Success == true);
+        bool success = successes * 2 >= results.Count;
+        var (spec, label) = BuildSpec(action);
+        var reason = action.GetText("reason");
+        var detail = LocalizedText.Create(l => l.Pick("Test de groupe — ", "Group check — ") + label[l] + l.Pick($" DD {spec.Dc} : ", $" DC {spec.Dc}: ")
+            + string.Join(" ; ", results.Select(r => $"{r.Member.Name}{(r.Result.Detail[l].StartsWith(label[l], StringComparison.Ordinal) ? r.Result.Detail[l][label[l].Length..] : " : " + r.Result.Detail[l])}"))
+            + l.Pick($" → {successes}/{results.Count} réussites : ", $" → {successes}/{results.Count} successes: ") + (success ? l.Pick("RÉUSSITE", "SUCCESS") : l.Pick("ÉCHEC", "FAILURE")) + ".");
+        var report = LocalizedText.Create(l => l.Pick("Test de groupe — ", "Group check — ") + label[l] + l.Pick($" DD {spec.Dc}", $" DC {spec.Dc}") + (reason is null ? "" : $" ({reason})")
+            + l.Pick($" : {successes} sur {results.Count} réussissent ({string.Join(", ", results.Select(r => $"{r.Member.Name} {(r.Result.Success == true ? "réussit" : "échoue")}"))}) → ",
+                $": {successes} of {results.Count} succeed ({string.Join(", ", results.Select(r => $"{r.Member.Name} {(r.Result.Success == true ? "succeeds" : "fails")}"))}) → ")
+            + (success ? l.Pick("RÉUSSITE DU GROUPE", "THE PARTY SUCCEEDS") : l.Pick("ÉCHEC DU GROUPE", "THE PARTY FAILS")));
+        return new GmRollResolution(detail, report, success);
+    }
+
+    private GmRollResolution Roll(GmAction action, IRandomSource random, bool mayHold, bool group = true)
     {
         if (action.Type is not (RequestCheck or RequestSave or Rest or CastSpell or UseItem or UseAbility or Hazard or Heal) || Validate(action) is not null)
             throw new ArgumentException($"Not a valid roll request: {action.Arguments.GetRawText()}.", nameof(action));
+
+        if (group && action.Type == RequestCheck && IsGroupCheck(action))
+            return GroupCheck(action, random);
 
         if (action.Type == CastSpell)
             return CastWithRoll(action, random);
@@ -1198,7 +1232,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         var result = D20TestResolver.Resolve(setup, random);
         var tacticalMind = first is null ? TacticalMind(action, ref result, random) : null;
         // Asked at each failure: the failed roll waits for the player's choice instead of being rerolled at once.
-        bool ask = first is null && Sheet.AskInspiration && !Sheet.KeepInspiration && Sheet.HeroicInspiration && result.Success == false && !result.AutoFailed;
+        bool ask = mayHold && first is null && Sheet.AskInspiration && !Sheet.KeepInspiration && Sheet.HeroicInspiration && result.Success == false && !result.AutoFailed;
         var inspired = first is not null || ask ? null : Inspire(ref result, random);
         var reason = action.GetText("reason");
         var detail = D20TestText.Describe(result, label);

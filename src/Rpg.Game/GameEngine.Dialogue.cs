@@ -192,13 +192,16 @@ public sealed partial class GameEngine
             LocalizedText? error;
             if (WorldActions.Types.Contains(action.Type))
             {
-                error = WorldActions.Validate(action, world, Character, _rules.Terrains);
+                var (holder, holderError) = Party.ActorOf(action);
+                error = holderError ?? WorldActions.Validate(action, world, holder!.Character, _rules.Terrains);
                 if (error is null && action.Type == WorldActions.Travel && WorldActions.PaceOf(action, _paces) is null)
                     error = LocalizedText.Create(l => l.Pick($"allure inconnue « {action.GetString(WorldActions.PaceParameter)} » : ", $"unknown pace \"{action.GetString(WorldActions.PaceParameter)}\": ")
                         + string.Join(", ", _paces.Select(p => p.Name[l])));
                 if (error is null && action.Type is not (WorldActions.EndScene or WorldActions.EndChapter))
                     WorldActions.Apply(action, world, terrains: _rules.Terrains);
             }
+            else if (action.Type == PassItem)
+                error = ValidatePassItem(action);
             else if (_actions.Any(a => a.Type == action.Type))
             {
                 var (actor, actorError) = Party.ActorOf(action);
@@ -289,9 +292,12 @@ public sealed partial class GameEngine
         Parameters =
         [
             new GmActionParameter(GmAction.ActorParameter,
-                GmSchema.Enum([Character.Name, .. _companions.Select(c => c.Character.Name)]),
-                new("qui agit : le personnage, ou le compagnon à qui le joueur le demande (ses propres compétences et ressources sont utilisées)",
-                    "who acts: the character, or the companion the player asks to (their own abilities and resources are used)")),
+                GmSchema.Enum([Character.Name, .. _companions.Select(c => c.Character.Name), .. action.GroupMayAct ? [Party.GroupName(Language)] : Array.Empty<string>()]),
+                action.GroupMayAct
+                    ? new($"qui agit : le personnage, ou le compagnon à qui le joueur le demande (ses propres compétences et ressources sont utilisées), ou « {Party.GroupName(Language.French)} » quand tous le font ensemble (se faufiler, escalader, chercher à plusieurs) : chacun fait le test, réussi si au moins la moitié réussit",
+                        $"who acts: the character, or the companion the player asks to (their own abilities and resources are used), or \"{Party.GroupName(Language.English)}\" when they all do it together (sneaking, climbing, searching together): each makes the check, a success if at least half succeed")
+                    : new("qui agit : le personnage, ou le compagnon à qui le joueur le demande (ses propres compétences et ressources sont utilisées)",
+                        "who acts: the character, or the companion the player asks to (their own abilities and resources are used)")),
             .. action.Parameters,
         ],
     };

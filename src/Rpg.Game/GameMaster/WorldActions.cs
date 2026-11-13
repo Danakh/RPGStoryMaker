@@ -238,12 +238,12 @@ public static class WorldActions
                 new("item", GmSchema.String(), new("nom de l'objet", "item name")),
                 new("quantity", GmSchema.Integer(1, 1000), new("nombre", "how many")),
                 new("where", GmSchema.String(), new("où exactement (« sur l'autel »), ou \"\"", "where exactly (\"on the altar\"), or \"\"")),
-            ]),
+            ], CompanionsMayAct: true),
             new(PickUpItem, new("Le personnage prend un objet de la liste « Objets ici » du lieu actuel.", "The character takes an item of the current place's \"Items here\" list."),
             [
                 new("item", GmSchema.String(), new("nom exact de l'objet dans « Objets ici »", "exact name of the item in \"Items here\"")),
                 new("quantity", GmSchema.Integer(1, 1000), new("nombre", "how many")),
-            ]),
+            ], CompanionsMayAct: true),
             new(UpdateLocation, new("Un lieu connu change (incendie, effondrement, travaux, nouvel occupant, lumière…).", "A known place changes (fire, collapse, works, new occupant, light…)."),
             [
                 new("name", GmSchema.String(), new("nom exact du lieu", "exact name of the place")),

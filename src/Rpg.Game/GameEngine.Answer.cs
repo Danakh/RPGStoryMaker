@@ -244,9 +244,11 @@ public sealed partial class GameEngine
                 journey = journey.Until(ambush.Stage);
                 travelled = WorldActions.TravelTo(action, journey.Stages[^1].Place);
             }
+            var actor = Party.ActorOf(action).Member ?? Party.Hero;
             var result = WorldActions.Types.Contains(action.Type)
-                ? WorldActions.Apply(travelled, Session.World, Session.Story.CurrentChapter.Number, Scene.Number, new ItemHolder(Character, Language), _rules.Terrains)
-                : Party.ActorOf(action).Member is { } actor ? Done(actor, actor.Character.Apply(action)) : Character.Apply(action);
+                ? Done(actor, WorldActions.Apply(travelled, Session.World, Session.Story.CurrentChapter.Number, Scene.Number, new ItemHolder(actor.Character, Language), _rules.Terrains))
+                : action.Type == PassItem ? ApplyPassItem(action)
+                : Done(actor, actor.Character.Apply(action));
             if (result is GmActionApplied { ItemsGained.Count: > 0 } gained)
                 WorldActions.ItemsGained(Session.World, gained.ItemsGained, Language);
             if (action.Type is WorldActions.ChangeLocation or WorldActions.Travel && result is GmActionApplied)

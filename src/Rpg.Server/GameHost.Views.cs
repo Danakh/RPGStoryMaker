@@ -40,7 +40,7 @@ public sealed partial class GameHost
             engine.AwaitsPlayer ? [.. session.Suggestions] : [],
             engine.IsOver ? null : engine.Character.PendingChoices?.Title[language],
             engine.Companions.Count == 0 ? null : engine.Companions.Select(c => new CompanionDto(c.Id, c.Character.Name, c.Character.Summary[language], c.Tactics,
-                TacticsName(engine, c.Tactics, language), c.Character.IsDead)).ToList(),
+                TacticsName(engine, c.Tactics, language), c.Character.IsDead, Sheet(c.Character.View(), language))).ToList(),
             Rpg.Game.World.GameTime.Describe(session.Story.Time)[language]);
     }
 

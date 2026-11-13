@@ -38,9 +38,51 @@ public sealed class Srd521Party : IPartyRules
 
     public IReadOnlyList<LocalizedText> SuggestedInputs => Hero.SuggestedInputs;
 
-    public LocalizedText Situation => Hero.Situation;
+    /// <summary>
+    /// When the hero sees nothing: alone or with nobody seeing either, the hero's own note; when a companion sees (Darkvision),
+    /// who sees and who does not — what the party sees comes through them.
+    /// </summary>
+    public LocalizedText Situation
+    {
+        get
+        {
+            var members = Members.ToList();
+            if (members.Count == 1 || Hero.Ambient == LightLevel.Bright || Hero.InFightNow)
+                return Hero.Situation;
+            var blind = members.Where(m => m.Sees == LightLevel.Darkness).ToList();
+            if (blind.Count == 0)
+                return LocalizedText.Empty;
+            if (blind.Count == members.Count)
+                return LocalizedText.Create(l => l.Pick(
+                    "Le groupe est dans les Ténèbres sans lumière ni Vision dans le noir : personne ne voit rien, décris seulement ce qu'ils entendent, sentent et touchent.",
+                    "The party is in Darkness without light or Darkvision: nobody sees anything, only describe what they hear, smell and touch."));
+            var seeing = members.Except(blind).ToList();
+            return LocalizedText.Create(l => l.Pick(
+                $"{Names(blind, l)} ne {(blind.Count > 1 ? "voient" : "voit")} rien (Ténèbres) ; {Names(seeing, l)} {(seeing.Count > 1 ? "voient" : "voit")} : ce que le groupe voit passe par {(seeing.Count > 1 ? "eux" : "lui")}, et un test qui demande la vue est fait par {(seeing.Count > 1 ? "l'un d'eux" : "lui")} (« {GmAction.ActorParameter} »).",
+                $"{Names(blind, l)} {(blind.Count > 1 ? "see" : "sees")} nothing (Darkness); {Names(seeing, l)} {(seeing.Count > 1 ? "see" : "sees")}: what the party sees comes through {(seeing.Count > 1 ? "them" : "them")}, and a check that needs sight is made by {(seeing.Count > 1 ? "one of them" : "them")} (\"{GmAction.ActorParameter}\")."));
+        }
+    }
 
-    public LocalizedText Describe() => LocalizedText.Create(l => Hero.CompanionSheets(l) ?? "");
+    private static string Names(IEnumerable<Srd521PlayerCharacter> members, Language l) => string.Join(l.Pick(" et ", " and "), members.Select(m => m.Name));
+
+    /// <summary>The companions' sheets and the party's budget, then, where the place is not brightly lit, what each member sees.</summary>
+    public LocalizedText Describe() => LocalizedText.Create(l =>
+    {
+        var parts = new List<string>();
+        if (Hero.CompanionSheets(l) is { } sheets)
+            parts.Add(sheets);
+        var members = Members.ToList();
+        if (members.Count > 1)
+        {
+            var watch = members.Select(m => (m.Name, Passive: m.Stats().PassivePerception)).MaxBy(m => m.Passive);
+            parts.Add(l.Pick(
+                $"Perception passive du groupe : {watch.Passive} ({watch.Name}). Tests faits ensemble (se faufiler, escalader, fouiller à plusieurs) : « {GmAction.ActorParameter} » = « {Rpg.Game.Rules.Party.GroupName(l)} ».",
+                $"The party's Passive Perception: {watch.Passive} ({watch.Name}). Checks made together (sneaking, climbing, searching together): \"{GmAction.ActorParameter}\" = \"{Rpg.Game.Rules.Party.GroupName(l)}\"."));
+        }
+        if (members.Count > 1 && Hero.Ambient != LightLevel.Bright && !Hero.InFightNow)
+            parts.Add(l.Pick("Vision du groupe : ", "The party's sight: ") + string.Join(" ; ", members.Select(m => $"{m.Name} {m.SightSummary(l)}")) + ".");
+        return string.Join(Environment.NewLine, parts);
+    });
 
     public LocalizedText? MissedIntent(string playerInput, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining) =>
         Hero.MissedIntent(playerInput, actions, remaining);
