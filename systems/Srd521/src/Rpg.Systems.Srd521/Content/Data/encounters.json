@@ -90,6 +90,49 @@
     {"weight": 1, "text": {"fr": "des contrebandiers et leur capitaine, surpris en plein déchargement", "en": "smugglers and their captain, caught unloading"}, "value": {"distance": "near", "foes": [{"monster": "bandit-captain", "count": "1"}, {"monster": "bandit", "count": "1d3"}]}},
     {"weight": 2, "text": {"fr": "des rats géants dans une épave", "en": "giant rats in a wreck"}, "value": {"distance": "near", "foes": [{"monster": "giant-rat", "count": "1d4"}]}}]},
 
+  {"id": "arctic", "dice": "1d20", "entries": [
+    {"from": 1, "to": 15},
+    {"from": 16, "to": 17, "table": "arctic-sights"},
+    {"from": 18, "to": 20, "table": "arctic-foes"}]},
+  {"id": "arctic-sights", "entries": [
+    {"weight": 2, "text": {"fr": "un blizzard qui se lève et oblige à s'abriter derrière un rocher une heure durant", "en": "a blizzard rising and forcing an hour of shelter behind a rock"}},
+    {"weight": 2, "text": {"fr": "une crevasse cachée sous la neige, repérée de justesse", "en": "a crevasse hidden under the snow, spotted just in time"}},
+    {"text": {"fr": "un trappeur emmitouflé qui tire un traîneau de fourrures", "en": "a bundled-up trapper pulling a sled of furs"}},
+    {"text": {"fr": "un cairn de pierres dressé par des voyageurs d'autrefois", "en": "a stone cairn raised by travelers of old"}}]},
+  {"id": "arctic-foes", "entries": [
+    {"weight": 3, "text": {"fr": "une meute de loups affamés par l'hiver", "en": "a pack of wolves starved by winter"}, "value": {"distance": "far", "foes": [{"monster": "wolf", "count": "1d4+1"}]}},
+    {"weight": 2, "text": {"fr": "des berserkers des glaces qui défendent leur territoire", "en": "ice berserkers defending their land"}, "value": {"distance": "near", "foes": [{"monster": "berserker", "count": "1d2"}]}},
+    {"weight": 1, "text": {"fr": "un ogre qui chasse dans la neige", "en": "an ogre hunting in the snow"}, "value": {"distance": "far", "foes": [{"monster": "ogre", "count": "1"}]}}]},
+
+  {"id": "desert", "dice": "1d20", "entries": [
+    {"from": 1, "to": 15},
+    {"from": 16, "to": 17, "table": "desert-sights"},
+    {"from": 18, "to": 20, "table": "desert-foes"}]},
+  {"id": "desert-sights", "entries": [
+    {"weight": 2, "text": {"fr": "une tempête de sable qui voile l'horizon et oblige à se couvrir le visage", "en": "a sandstorm veiling the horizon, forcing one to cover the face"}},
+    {"weight": 2, "text": {"fr": "une caravane de marchands qui propose de l'eau contre des nouvelles", "en": "a merchant caravan offering water for news"}},
+    {"text": {"fr": "un puits à demi ensablé autour de quelques palmiers", "en": "a half-buried well among a few palm trees"}},
+    {"text": {"fr": "les ruines d'un tombeau qui affleurent entre deux dunes", "en": "the ruins of a tomb rising between two dunes"}}]},
+  {"id": "desert-foes", "entries": [
+    {"weight": 3, "text": {"fr": "des gnolls en maraude qui suivent la piste", "en": "marauding gnolls following the trail"}, "value": {"distance": "far", "foes": [{"monster": "gnoll-warrior", "count": "1d3"}]}},
+    {"weight": 2, "text": {"fr": "des pillards du désert qui attendent les caravanes", "en": "desert raiders waiting for caravans"}, "value": {"distance": "near", "foes": [{"monster": "bandit", "count": "1d4+1"}]}},
+    {"weight": 1, "text": {"fr": "une momie sortie d'un tombeau ensablé", "en": "a mummy risen from a buried tomb"}, "value": {"distance": "near", "foes": [{"monster": "mummy", "count": "1"}]}}]},
+
+  {"id": "water", "dice": "1d20", "entries": [
+    {"from": 1, "to": 16},
+    {"from": 17, "to": 18, "table": "water-sights"},
+    {"from": 19, "to": 20, "table": "water-foes"}]},
+  {"id": "water-sights", "entries": [
+    {"weight": 2, "text": {"fr": "un coup de vent qui fait tanguer le bateau et ralentit la traversée", "en": "a gust of wind rocking the boat and slowing the crossing"}},
+    {"weight": 2, "text": {"fr": "une barque de pêcheurs qui échange du poisson contre des nouvelles", "en": "a fishing boat trading fish for news"}},
+    {"text": {"fr": "une épave qui dérive, sa cargaison éventrée", "en": "a drifting wreck, its cargo torn open"}},
+    {"text": {"fr": "un brouillard épais où l'on avance au son de la cloche", "en": "a thick fog where one goes by the sound of the bell"}}]},
+  {"id": "water-foes", "entries": [
+    {"weight": 3, "text": {"fr": "des pirates qui abordent depuis une barque rapide", "en": "pirates boarding from a swift boat"}, "value": {"distance": "near", "foes": [{"monster": "bandit", "count": "1d4+1"}]}},
+    {"weight": 1, "text": {"fr": "des pirates et leur capitaine, pavillon hissé", "en": "pirates and their captain, flag raised"}, "value": {"distance": "far", "foes": [{"monster": "bandit-captain", "count": "1"}, {"monster": "bandit", "count": "1d3"}]}},
+    {"weight": 2, "text": {"fr": "des grenouilles géantes qui jaillissent des roseaux de la rive", "en": "giant frogs leaping from the reeds of the bank"}, "value": {"distance": "near", "foes": [{"monster": "giant-frog", "count": "1d3"}]}},
+    {"weight": 1, "text": {"fr": "un serpent constricteur qui glisse sur le plat-bord", "en": "a constrictor snake sliding over the gunwale"}, "value": {"distance": "melee", "foes": [{"monster": "constrictor-snake", "count": "1"}]}}]},
+
   {"id": "underground", "dice": "1d20", "entries": [
     {"from": 1, "to": 14},
     {"from": 15, "to": 16, "table": "underground-sights"},

@@ -127,8 +127,7 @@ Le registre porte 18 aptitudes de classe employées sur soi ; la commande de com
 
 ### Voyage, suite
 
-- **Milieu des chemins improvisés** : `create_location` / `change_location` prennent `terrain` (fait) ; `link_locations` pas encore — un chemin créé par le MJ traverse le milieu du lieu atteint. Même paramètre à ajouter, et le milieu des lieux à montrer au MJ dans le prompt (aujourd'hui il ne le voit pas).
-- **Montures et véhicules** : `IPlayerCharacter.TravelPaces` existe (allures ajoutées par le groupe, lues par le moteur à la construction) mais aucun système ne l'emploie ; le SRD n'a pas encore de montures dans son contenu. Passera sur `IPartyRules` au jalon 3.
+- **Montures** : `IPlayerCharacter.Ride` (allure du groupe selon ses montures) et `TravelPaces` passeront sur `IPartyRules` au jalon 3 ; les montures restent des objets possédés, pas encore des créatures du groupe (combat monté).
 - **Table tirée par le moteur plutôt que par le système** : `TravelEncounters` (SRD) tient les tables et l'ajustement au budget du groupe. Si un second système arrive, remonter dans le cœur la boucle « un tirage par tranche d'étape » et ne laisser au système que l'interprétation d'une ligne.
 
 ### Choix du joueur pendant une résolution

@@ -22,7 +22,7 @@ public static class ContentViews
         var setting = new ResolvedSetting(world, null);
         return new WorldDetailDto(world.Id, world.Title[l], world.Summary[l], world.Language?.Code(), IsOwn(library, ContentKind.World, world.Id),
             world.Description[l],
-            [.. world.Locations.Select(x => Location(x, setting, l, spoilers))],
+            [.. world.Locations.Select(x => Location(x, setting, rules, l, spoilers))],
             [.. world.Factions.Select(x => Faction(x, l, spoilers))],
             [.. world.Npcs.Select(x => Npc(x, setting, rules, l, spoilers))],
             [.. world.Facts.Select(f => f[l])],
@@ -44,7 +44,7 @@ public static class ContentViews
             new ContentRefDto(campaign.World, world?.Title[l]), campaign.Level,
             campaign.Hook?[l], spoilers ? campaign.Background?[l] : null,
             campaign.Start is { } start ? new ContentRefDto(start, setting?.FindLocation(start)?.Name[l]) : null,
-            [.. campaign.Locations.Select(x => Location(x, setting, l, spoilers))],
+            [.. campaign.Locations.Select(x => Location(x, setting, rules, l, spoilers))],
             [.. campaign.Factions.Select(x => Faction(x, l, spoilers))],
             [.. campaign.Npcs.Select(x => Npc(x, setting, rules, l, spoilers))],
             [.. campaign.Facts.Select(f => f[l])],
@@ -73,12 +73,17 @@ public static class ContentViews
 
     private static bool IsOwn(SettingLibrary library, ContentKind kind, string id) => library.IsPlayerContent(kind, id);
 
-    private static LocationViewDto Location(SettingLocation location, ResolvedSetting? setting, Language l, bool spoilers) =>
+    private static LocationViewDto Location(SettingLocation location, ResolvedSetting? setting, IGameRules rules, Language l, bool spoilers) =>
         new(location.Id, location.Name[l], location.Description[l], KindLabel(location.Kind)[l],
             location.Parent is { } parent ? PlaceRef(parent, setting, l) : null,
-            [.. location.Links.Select(link => new LinkViewDto(PlaceRef(link.To, setting, l), link.Travel[l]))],
+            [.. location.Links.Select(link => new LinkViewDto(PlaceRef(link.To, setting, l), link.Travel[l], TerrainName(link.Terrain, rules, l)))],
             spoilers ? location.Secret?[l] : null,
-            spoilers ? [.. location.Items.Select(i => Item(i, [], id => setting?.FindNpc(id)?.Name[l], l))] : []);
+            spoilers ? [.. location.Items.Select(i => Item(i, [], id => setting?.FindNpc(id)?.Name[l], l))] : [],
+            TerrainName(location.Terrain, rules, l));
+
+    /// <summary>A terrain id in the rule system's words (the id itself when the system does not know it).</summary>
+    private static string? TerrainName(string? terrain, IGameRules rules, Language l) =>
+        terrain is null ? null : rules.Terrains.FirstOrDefault(t => t.Id == terrain)?.Name[l] ?? terrain;
 
     private static ItemViewDto Item(SettingItem item, IEnumerable<AdventureCheck> checks, Func<string, string?> npcName, Language l) =>
         new(item.Id, item.Name[l], item.Quantity, item.Spot?[l], item.Hidden,

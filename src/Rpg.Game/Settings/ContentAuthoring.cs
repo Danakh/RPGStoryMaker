@@ -136,6 +136,40 @@ public static class ContentAuthoring
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
     };
 
+    /// <summary>
+    /// JSON schema of a kind of content, as written by players (texts are plain strings); with <paramref name="rules"/>, the
+    /// "terrain" fields of places and links list the rule system's terrains.
+    /// </summary>
+    public static JsonNode Schema(ContentKind kind, IGameRules? rules = null)
+    {
+        var schema = Schema(kind);
+        if (rules is { Terrains.Count: > 0 })
+            ListTerrains(schema, [.. rules.Terrains.Select(t => t.Id)]);
+        return schema;
+    }
+
+    /// <summary>Every "terrain" property (a place's, a link's) takes one of <paramref name="terrains"/>, or nothing.</summary>
+    private static void ListTerrains(JsonNode? node, IReadOnlyList<string> terrains)
+    {
+        switch (node)
+        {
+            case JsonObject obj:
+                if (obj["properties"] is JsonObject properties && properties["terrain"] is JsonObject terrain)
+                {
+                    var values = new JsonArray([.. terrains.Select(t => (JsonNode)JsonValue.Create(t))]);
+                    values.Add(null);
+                    terrain["enum"] = values;
+                }
+                foreach (var (_, child) in obj.ToList())
+                    ListTerrains(child, terrains);
+                break;
+            case JsonArray array:
+                foreach (var child in array.ToList())
+                    ListTerrains(child, terrains);
+                break;
+        }
+    }
+
     /// <summary>JSON schema of a kind of content, as written by players (texts are plain strings).</summary>
     public static JsonNode Schema(ContentKind kind)
     {

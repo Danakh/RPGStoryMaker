@@ -171,8 +171,11 @@ public sealed partial class GameEngine
             terrains.Add(Session.World.TerrainBetween(from, place));
             from = place;
         }
-        return Journey.Plan(stages, WorldActions.PaceOf(action, _paces) ?? _paces[0], terrains, _rules.Terrains, _paces);
+        return Journey.Plan(stages, PaceOf(action), terrains, _rules.Terrains, _paces) with { Departure = Session.Story.Time };
     }
+
+    /// <summary>The pace of a travel action as the party goes (riding its mounts: <see cref="IPlayerCharacter.Ride"/>).</summary>
+    private TravelPace PaceOf(GmAction action) => Character.Ride(WorldActions.PaceOf(action, _paces) ?? _paces[0]);
 
     /// <summary>
     /// The journey of a change_location to a place no known way leads to, when the GM gives how long the way takes
@@ -187,7 +190,7 @@ public sealed partial class GameEngine
         var target = world.FindLocation(name);
         var terrain = target is not null ? world.TerrainOf(target) : WorldActions.TerrainOf(action, _rules.Terrains, out _);
         var stage = target ?? new Location { Id = "", Name = name, Description = "" };
-        return Journey.Plan([(stage, travel)], WorldActions.PaceOf(action, _paces) ?? _paces[0], [terrain], _rules.Terrains, _paces);
+        return Journey.Plan([(stage, travel)], PaceOf(action), [terrain], _rules.Terrains, _paces) with { Departure = Session.Story.Time };
     }
 
     /// <summary>
@@ -219,7 +222,7 @@ public sealed partial class GameEngine
         var lines = new List<LocalizedText>();
         if (journey.Describe() is { } text && text[Language].Length > 0)
             lines.Add(text);
-        if (journey.Days.Count == 0)
+        if (journey.Elapsed == 0)
             return lines;
         if (Character.Travel(journey, _random) is { } cost && cost[Language].Length > 0)
             lines.Add(cost);

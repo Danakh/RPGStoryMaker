@@ -6,6 +6,7 @@ using Rpg.Systems.Srd521.Abilities;
 using Rpg.Systems.Srd521.Characters;
 using Rpg.Systems.Srd521.Checks;
 using Rpg.Systems.Srd521.Conditions;
+using Rpg.Systems.Srd521.Definitions;
 using Rpg.Systems.Srd521.Text;
 
 namespace Rpg.Systems.Srd521.Game;
@@ -144,9 +145,10 @@ public sealed partial class Srd521PlayerCharacter
     public LocalizedText Travel(Journey journey, IRandomSource random)
     {
         var lines = new List<LocalizedText>();
-        for (int day = 0; day < journey.Days.Count && !Sheet.Dead; day++)
+        int days = Math.Max(journey.Days.Count, journey.Nights + 1);
+        for (int day = 0; day < days && !Sheet.Dead; day++)
         {
-            int extra = journey.Days[day] / 60 - TravelHoursBeforeFatigue;
+            int extra = (day < journey.Days.Count ? journey.Days[day] : 0) / 60 - TravelHoursBeforeFatigue;
             for (int hour = 1; hour <= extra; hour++)
             {
                 int dc = 10 + hour;
@@ -160,25 +162,153 @@ public sealed partial class Srd521PlayerCharacter
                 if (Sheet.Dead)
                     break;
             }
-            if (day < journey.Days.Count - 1 && !Sheet.Dead)
+            if (day < journey.Nights && !Sheet.Dead)
             {
+                int night = day + 1;
+                var members = PartyMembers.ToList();
+                var meal = Supper(journey, night, members, random);
+                var exhausted = members.ToDictionary(m => m, m => m.Sheet.ExhaustionLevel);
                 var result = Rests.LongRest(Stats());
                 Sheet = result.Sheet;
-                int night = day + 1;
                 var rest = Join(RestText(RestKind.Long, result), CompanionsRest(RestKind.Long, null));
-                lines.Add(LocalizedText.Create(l => l.Pick($"Nuit {night} en chemin : ", $"Night {night} on the way: ") + rest[l]));
+                lines.Add(LocalizedText.Create(l => l.Pick($"Nuit {night} en chemin : ", $"Night {night} on the way: ") + (meal[l].Length > 0 ? meal[l] + " " : "") + rest[l]));
+                foreach (var starving in Starve(members, exhausted))
+                    lines.Add(starving);
             }
         }
         return lines.Count == 0 ? LocalizedText.Empty : Lines(lines);
     }
 
-    /// <summary>What the way holds, from the tables of the lands crossed (<see cref="TravelEncounters"/>), fitted to the party.</summary>
+    /// <summary>
+    /// The evening meal of the night <paramref name="night"/> on the way. Aboard a vessel, the ship's fare. On land, at a
+    /// Normal or Slow pace, the guide forages (the game's reading of the "Foraging DC" of "Travel Terrain": a Wisdom (Survival)
+    /// check — Advantage at a Slow pace — against the land's DC; success: food and water for the whole party that day);
+    /// otherwise each member eats one of their Rations (or one shared by another member). Who eats nothing counts a day
+    /// without food (<see cref="CharacterSheet.DaysWithoutFood"/>).
+    /// </summary>
+    private LocalizedText Supper(Journey journey, int night, List<Srd521PlayerCharacter> members, IRandomSource random)
+    {
+        int evening = night * GameTime.MinutesPerDay;
+        var stage = journey.Stages.LastOrDefault(s => s.Start < evening);
+        if (stage is null || stage.Aboard)
+        {
+            foreach (var member in members)
+                member.Sheet = member.Sheet with { DaysWithoutFood = 0 };
+            return stage is null ? LocalizedText.Empty : new("Repas à bord.", "A meal aboard.");
+        }
+        var pace = journey.PaceOf(stage);
+        if (pace.Id is "normal" or "slow" && stage.Terrain is { } terrain && TravelEncounters.TerrainTable.TryGetValue(terrain, out var land))
+        {
+            var guide = members.MaxBy(m => m.Stats().SkillModifier(Skill.Survival))!;
+            var (found, roll) = guide.SurvivalCheck(land.ForagingDc, TravelEncounters.SurvivalMode(pace, dark: false), random, members.Count > 1);
+            if (found)
+            {
+                foreach (var member in members)
+                    member.Sheet = member.Sheet with { DaysWithoutFood = 0 };
+                return LocalizedText.Create(l => l.Pick($"Le groupe vit de ce qu'il trouve en chemin (alimentation DD {land.ForagingDc} : {roll[l]}).",
+                    $"The party lives off the land (Foraging DC {land.ForagingDc}: {roll[l]})."));
+            }
+        }
+        var hungry = new List<string>();
+        int eaten = 0;
+        foreach (var member in members)
+        {
+            var giver = members.Prepend(member).FirstOrDefault(m => m.Sheet.Inventory.Any(e => e.ItemId == RationsId && !e.Equipped));
+            if (giver is null)
+            {
+                member.Sheet = member.Sheet with { DaysWithoutFood = member.Sheet.DaysWithoutFood + 1 };
+                hungry.Add(member.Sheet.Name);
+                continue;
+            }
+            giver.Sheet = Equipment.Remove(giver.Sheet, RationsId);
+            member.Sheet = member.Sheet with { DaysWithoutFood = 0 };
+            eaten++;
+        }
+        var left = members.Sum(m => m.Sheet.Inventory.Where(e => e.ItemId == RationsId).Sum(e => e.Quantity));
+        return LocalizedText.Create(l => (eaten == 0 ? "" : l.Pick($"{eaten} ration(s) mangée(s), {left} restante(s).", $"{eaten} ration(s) eaten, {left} left."))
+            + (hungry.Count == 0 ? "" : (eaten == 0 ? "" : " ") + l.Pick($"Sans rien à manger : {string.Join(", ", hungry)}.", $"Nothing to eat: {string.Join(", ", hungry)}.")));
+    }
+
+    /// <summary>The catalog id of Rations, eaten on journeys.</summary>
+    private const string RationsId = "rations";
+
+    /// <summary>Days without food before Malnutrition gives Exhaustion (SRD: at the end of the fifth day).</summary>
+    public const int DaysBeforeStarving = 5;
+
+    /// <summary>
+    /// SRD "Malnutrition": a member who has eaten nothing for <see cref="DaysBeforeStarving"/> days gains 1 Exhaustion level,
+    /// which the night's rest does not remove (<paramref name="before"/>: the levels before it).
+    /// </summary>
+    private static IEnumerable<LocalizedText> Starve(List<Srd521PlayerCharacter> members, Dictionary<Srd521PlayerCharacter, int> before)
+    {
+        foreach (var member in members.Where(m => m.Sheet.DaysWithoutFood >= DaysBeforeStarving && !m.Sheet.Dead))
+        {
+            int level = Math.Min(ConditionState.MaxExhaustion, before[member] + 1);
+            member.Sheet = member.Sheet with { ExhaustionLevel = level, Dead = level >= ConditionState.MaxExhaustion };
+            bool dead = member.Sheet.Dead;
+            int days = member.Sheet.DaysWithoutFood;
+            yield return LocalizedText.Create(l => l.Pick($"{member.Sheet.Name} n'a rien mangé depuis {days} jours (malnutrition) : ", $"{member.Sheet.Name} has eaten nothing for {days} days (malnutrition): ")
+                + RulesText.Exhaustion[l] + $" {before[member]} → {level}" + (dead ? l.Pick($". {member.Sheet.Name} meurt de faim.", $". {member.Sheet.Name} starves to death.") : "."));
+        }
+    }
+
+    /// <summary>
+    /// What the way holds, from the tables of the lands crossed (<see cref="TravelEncounters"/>), fitted to the party: who
+    /// watches best in the light of the hour, whether a light gives the party away, and who finds the way.
+    /// </summary>
     public IReadOnlyList<TravelEvent> TravelEvents(Journey journey, IRandomSource random)
     {
         var members = PartyMembers.ToList();
+        var guide = members.MaxBy(m => m.Stats().SkillModifier(Skill.Survival))!;
         return TravelEncounters.Draw(journey, new TravelParty([.. members.Select(m => m.Sheet.Level)], members.Max(m => m.Stats().PassivePerception),
-            (dc, mode, dice) => GroupStealth(members, dc, mode, dice)), random);
+            (dc, mode, dice) => GroupStealth(members, dc, mode, dice))
+        {
+            WatchIn = light => members.Max(m => m.Stats().PassivePerception + SightPenalty(Vision.Seen(light, m.Stats().Darkvision, WatchFeet))),
+            SeesIn = light => members.Any(m => Vision.CanSee(light, m.Stats().Darkvision, WatchFeet)),
+            Lit = members.Any(m => Vision.Lights(m.Sheet, catalog).Count > 0),
+            Survival = (dc, mode, dice) => guide.SurvivalCheck(dc, mode, dice, members.Count > 1),
+        }, random);
     }
+
+    /// <summary>How far the watch looks for what comes on the way (the fight's far band).</summary>
+    private const int WatchFeet = 60;
+
+    /// <summary>
+    /// What the light takes from a Passive Perception (the game's reading of "Vision and Light"): Dim Light, Disadvantage
+    /// (−5); Darkness, nothing seen — only what is heard (−10).
+    /// </summary>
+    private static int SightPenalty(LightLevel seen) => seen switch { LightLevel.Dim => -5, LightLevel.Darkness => -10, _ => 0 };
+
+    /// <summary>This member's Wisdom (Survival) check (finding the way, foraging), with the roll for the GM, named in a party.</summary>
+    private (bool Success, LocalizedText Roll) SurvivalCheck(int dc, RollMode mode, IRandomSource random, bool named)
+    {
+        var result = D20TestResolver.Resolve(Stats().BuildTest(D20TestSpec.Check(Skill.Survival, dc) with { Situational = mode }), random);
+        var described = D20TestText.Describe(result, RulesText.Name(Skill.Survival));
+        return (result.Success == true, named ? LocalizedText.Create(l => $"{Sheet.Name} — {described[l]}") : described);
+    }
+
+    /// <summary>
+    /// Every living member owns a mount they can ride (a Mastiff only for a Small rider): twice the distance for the first
+    /// hour of each day (SRD "Travel Pace": then the mounts need a rest — the night's). On foot otherwise; never at a forced
+    /// march (the mounts rest when the riders do).
+    /// </summary>
+    public TravelPace Ride(TravelPace pace)
+    {
+        var members = PartyMembers.ToList();
+        if (pace.GallopMinutes > 0 || pace.HoursPerDay > TravelHoursBeforeFatigue || !members.All(m => m.Mount() is not null))
+            return pace;
+        return pace with
+        {
+            GallopMinutes = 60,
+            Name = LocalizedText.Create(l => pace.Name[l] + l.Pick(" sur des montures", " on mounts")),
+        };
+    }
+
+    /// <summary>The mount this character owns and can ride, or null.</summary>
+    internal GearDefinition? Mount() => Sheet.Inventory
+        .Select(e => catalog.Items.GetValueOrDefault(e.ItemId))
+        .OfType<GearDefinition>()
+        .FirstOrDefault(g => g.MountCapacity is not null && (!g.SmallRiders || Stats().Size == Size.Small));
 
     /// <summary>
     /// The party's group Dexterity (Stealth) check against <paramref name="dc"/> (SRD "Group Ability Checks": success when at

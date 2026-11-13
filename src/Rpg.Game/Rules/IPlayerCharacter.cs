@@ -157,10 +157,16 @@ public interface IPlayerCharacter
     IReadOnlyList<TravelEvent> TravelEvents(Journey journey, IRandomSource random) => [];
 
     /// <summary>
-    /// Travel paces this character's party adds to the system's (<see cref="IGameRules.TravelPaces"/>): what they ride or
-    /// drive (SRD: mounts). None by default.
+    /// Travel paces this character's party adds to the system's (<see cref="IGameRules.TravelPaces"/>): ways of travelling
+    /// of its own (a vehicle that sets its own speed). None by default.
     /// </summary>
     IReadOnlyList<TravelPace> TravelPaces => [];
+
+    /// <summary>
+    /// <paramref name="pace"/> as the party goes, asked when a journey is planned: what it rides changes it (SRD: every member
+    /// mounted → <see cref="TravelPace.GallopMinutes"/>). The pace unchanged by default.
+    /// </summary>
+    TravelPace Ride(TravelPace pace) => pace;
 
     /// <summary>
     /// <paramref name="minutes"/> of game time went by (a scene, a rest, a journey; <see cref="World.GameTime"/>): effects

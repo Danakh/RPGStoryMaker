@@ -14,6 +14,12 @@ namespace Rpg.Game.Rules;
 /// <param name="Effect">What the pace changes on the way, for the GM (e.g. Disadvantage on Perception); empty when nothing.</param>
 public sealed record TravelPace(string Id, LocalizedText Name, double TimeFactor, int HoursPerDay, LocalizedText Effect)
 {
+    /// <summary>
+    /// Minutes at the start of each day of the journey that cover twice the road (riding mounts: SRD "Travel Pace", twice the
+    /// distance for 1 hour, then the mounts need a rest); 0 on foot. Set by <see cref="IPlayerCharacter.Ride"/>.
+    /// </summary>
+    public int GallopMinutes { get; init; }
+
     /// <summary>The pace of a system that has only one: link durations as written, 8 hours a day.</summary>
     public static TravelPace Normal { get; } = new("normal", new("allure normale", "normal pace"), 1, 8, LocalizedText.Empty);
 }
@@ -35,6 +41,12 @@ public sealed record Terrain(string Id, LocalizedText Name, bool Outdoors = true
 
     /// <summary>What the GM must know of this land (difficulties of foraging, finding one's way…); shown with the current place.</summary>
     public LocalizedText Guidance { get; init; } = LocalizedText.Empty;
+
+    /// <summary>
+    /// Crossed aboard a vessel (SRD "Waterborne": no travel pace, the vessel's speed): a stage across it takes the time written
+    /// on the link whatever the pace, a day written there being a whole day — a crewed ship sails day and night.
+    /// </summary>
+    public bool Aboard { get; init; }
 }
 
 /// <summary>One stage of a journey: the place reached, the time on the road to it at the journey's pace and the land crossed.</summary>
@@ -44,6 +56,15 @@ public sealed record JourneyStage(string PlaceId, string Place, int Minutes, str
 {
     /// <summary>The pace on this stage: the journey's, or slower when the land allows no faster (<see cref="Rules.Terrain.MaxPace"/>); null: the journey's.</summary>
     public TravelPace? Pace { get; init; }
+
+    /// <summary>The place reached had been visited before setting out: the way to it is known (nobody gets lost there).</summary>
+    public bool Known { get; init; }
+
+    /// <summary>Crossed aboard a vessel (<see cref="Rules.Terrain.Aboard"/>): no pace, day and night.</summary>
+    public bool Aboard { get; init; }
+
+    /// <summary>Minutes between the departure and the start of this stage (nights included).</summary>
+    public int Start { get; init; }
 }
 
 /// <summary>
@@ -67,6 +88,9 @@ public sealed record TravelEvent(int Stage, LocalizedText Description, IReadOnly
         get => field || Encounter.Count > 0;
         init;
     }
+
+    /// <summary>Minutes this stage takes beyond the planned time (the party lost its way); 0 when none.</summary>
+    public int Delay { get; init; }
 }
 
 /// <summary>
@@ -83,18 +107,34 @@ public sealed record Journey(TravelPace Pace, IReadOnlyList<int> Days, int Elaps
     /// <summary>The stages in order, each with its time on the road and the land crossed.</summary>
     public IReadOnlyList<JourneyStage> Stages { get; init; } = [];
 
+    /// <summary>The game time of the departure (<see cref="StoryState.Time"/>), set by the engine: the hour of each stage; null when unknown.</summary>
+    public long? Departure { get; init; }
+
     /// <summary>The same journey stopped once the stage of index <paramref name="stage"/> is done (an encounter on the way).</summary>
     public Journey Until(int stage)
     {
         var kept = Stages.Take(stage + 1).ToList();
-        return Build(Pace, kept, Unknown.Where(name => kept.Any(s => s.Place == name)).ToList());
+        return Build(Pace, kept, Unknown.Where(name => kept.Any(s => s.Place == name)).ToList()) with { Departure = Departure };
     }
 
-    /// <summary>Minutes on the road, all days together.</summary>
+    /// <summary>The same journey with <paramref name="minutes"/> more on the stage of index <paramref name="stage"/> (lost on the way).</summary>
+    public Journey Delayed(int stage, int minutes)
+    {
+        if (minutes <= 0 || stage < 0 || stage >= Stages.Count)
+            return this;
+        var stages = Stages.Select((s, i) => i == stage ? s with { Minutes = s.Minutes + minutes } : s).ToList();
+        return Build(Pace, stages, Unknown) with { Departure = Departure };
+    }
+
+    /// <summary>The game time <paramref name="minutes"/> after the start of the stage of index <paramref name="stage"/>; null when the departure is unknown.</summary>
+    public long? ClockAt(int stage, int minutes) =>
+        Departure + (stage >= 0 && stage < Stages.Count ? Stages[stage].Start : Elapsed) + Math.Max(0, minutes);
+
+    /// <summary>Minutes on the road, all days together (aboard a vessel not counted).</summary>
     public int OnTheRoad => Days.Sum();
 
-    /// <summary>Nights spent on the way.</summary>
-    public int Nights => Math.Max(0, Days.Count - 1);
+    /// <summary>Nights spent on the way (on the road or aboard).</summary>
+    public int Nights => Elapsed / GameTime.MinutesPerDay;
 
     /// <summary>
     /// The journey along <paramref name="stages"/> (from <see cref="WorldState.Route"/>) at <paramref name="pace"/>; a day of
@@ -111,12 +151,20 @@ public sealed record Journey(TravelPace Pace, IReadOnlyList<int> Days, int Elaps
         for (int i = 0; i < stages.Count; i++)
         {
             var (place, travel) = stages[i];
-            int? minutes = GameTime.Parse(travel, GameTime.TravelDayMinutes);
+            var terrain = terrains?.ElementAtOrDefault(i);
+            var land = lands?.FirstOrDefault(t => t.Id == terrain);
+            bool aboard = land?.Aboard == true;
+            // Aboard, a day written on the link is a whole day of sailing; on foot, a day on the road.
+            int? minutes = GameTime.Parse(travel, aboard ? GameTime.MinutesPerDay : GameTime.TravelDayMinutes);
             if (minutes is null)
                 unknown.Add(place.Name);
-            var terrain = terrains?.ElementAtOrDefault(i);
-            var stagePace = PaceAcross(pace, lands?.FirstOrDefault(t => t.Id == terrain), paces);
-            planned.Add(new JourneyStage(place.Id, place.Name, (int)Math.Round((minutes ?? 0) * stagePace.TimeFactor), terrain) { Pace = stagePace });
+            var stagePace = aboard ? pace : PaceAcross(pace, land, paces);
+            planned.Add(new JourneyStage(place.Id, place.Name, (int)Math.Round((minutes ?? 0) * (aboard ? 1 : stagePace.TimeFactor)), terrain)
+            {
+                Pace = aboard ? null : stagePace,
+                Known = place.Visited && place.Id.Length > 0,
+                Aboard = aboard,
+            });
         }
         return Build(pace, planned, unknown);
     }
@@ -128,15 +176,66 @@ public sealed record Journey(TravelPace Pace, IReadOnlyList<int> Days, int Elaps
     /// <summary>The pace on <paramref name="stage"/>.</summary>
     public TravelPace PaceOf(JourneyStage stage) => stage.Pace ?? Pace;
 
+    /// <summary>
+    /// Walks the stages on the clock: on the road, <see cref="TravelPace.HoursPerDay"/> hours a day (the first
+    /// <see cref="TravelPace.GallopMinutes"/> of each day cover twice the road), a night between two days; aboard a vessel,
+    /// day and night, the next day on the road starting on landing.
+    /// </summary>
     private static Journey Build(TravelPace pace, IReadOnlyList<JourneyStage> stages, IReadOnlyList<string> unknown)
     {
-        int total = stages.Sum(s => s.Minutes);
         int perDay = Math.Max(60, pace.HoursPerDay * 60);
+        int gallop = Math.Clamp(pace.GallopMinutes, 0, perDay);
         var days = new List<int>();
-        for (int left = total; left > 0; left -= perDay)
-            days.Add(Math.Min(left, perDay));
-        int elapsed = days.Count == 0 ? 0 : (days.Count - 1) * GameTime.MinutesPerDay + days[^1];
-        return new Journey(pace, days, elapsed, unknown) { Stages = stages };
+        var timed = new List<JourneyStage>();
+        int position = 0, dayStart = 0, today = 0, galloped = 0;
+        void CloseDay()
+        {
+            days.Add(today);
+            dayStart += GameTime.MinutesPerDay;
+            position = dayStart;
+            today = 0;
+            galloped = 0;
+        }
+        foreach (var stage in stages)
+        {
+            if (stage.Aboard)
+            {
+                if (today > 0)
+                    days.Add(today);
+                timed.Add(stage with { Start = position });
+                position += stage.Minutes;
+                dayStart = position;
+                today = galloped = 0;
+                continue;
+            }
+            if (today >= perDay && stage.Minutes > 0)
+                CloseDay();
+            timed.Add(stage with { Start = position });
+            // The road left, in minutes at the pace; galloping covers two of them per minute.
+            int road = stage.Minutes;
+            while (road > 0)
+            {
+                if (today >= perDay)
+                    CloseDay();
+                int take;
+                if (galloped < gallop)
+                {
+                    take = Math.Min(gallop - galloped, (road + 1) / 2);
+                    galloped += take;
+                    road -= Math.Min(road, take * 2);
+                }
+                else
+                {
+                    take = Math.Min(road, perDay - today);
+                    road -= take;
+                }
+                today += take;
+                position += take;
+            }
+        }
+        if (today > 0)
+            days.Add(today);
+        return new Journey(pace, days, position, unknown) { Stages = timed };
     }
 
     /// <summary>
@@ -145,14 +244,20 @@ public sealed record Journey(TravelPace Pace, IReadOnlyList<int> Days, int Elaps
     /// </summary>
     public LocalizedText Describe() => LocalizedText.Create(l =>
     {
-        if (Days.Count == 0)
+        if (Elapsed == 0)
             return Unknown.Count == 0 ? "" : l.Pick($"Durée du trajet inconnue (jusqu'à {string.Join(", ", Unknown)}).",
                 $"Unknown travel time (to {string.Join(", ", Unknown)}).");
-        var text = l.Pick($"Voyage, {Pace.Name[l]} : ", $"Journey, {Pace.Name[l]}: ")
-            + (Days.Count == 1 ? GameTime.Duration(OnTheRoad)[l] + l.Pick(" de route", " on the road")
-                : GameTime.Duration(Elapsed)[l] + l.Pick($" ({GameTime.Duration(OnTheRoad)[l]} de route, {Nights} nuit(s) en chemin)",
-                    $" ({GameTime.Duration(OnTheRoad)[l]} on the road, {Nights} night(s) on the way)"))
+        bool afloat = Stages.Any(s => s.Aboard && s.Minutes > 0);
+        var road = OnTheRoad > 0 ? GameTime.Duration(OnTheRoad)[l] + l.Pick(" de route", " on the road") : "";
+        var aboard = afloat ? GameTime.Duration(Stages.Where(s => s.Aboard).Sum(s => s.Minutes))[l] + l.Pick(" à bord", " aboard") : "";
+        var parts = string.Join(", ", new[] { road, aboard }.Where(p => p.Length > 0));
+        var text = (OnTheRoad > 0 ? l.Pick($"Voyage, {Pace.Name[l]} : ", $"Journey, {Pace.Name[l]}: ") : l.Pick("Voyage : ", "Journey: "))
+            + (Nights == 0 && !afloat ? parts
+                : Nights == 0 ? GameTime.Duration(Elapsed)[l] + $" ({parts})"
+                : GameTime.Duration(Elapsed)[l] + l.Pick($" ({parts}, {Nights} nuit(s) en chemin)", $" ({parts}, {Nights} night(s) on the way)"))
             + ".";
+        if (Pace.GallopMinutes > 0 && OnTheRoad > 0)
+            text += l.Pick($" Montures au galop la première heure de chaque jour (double distance).", $" Mounts at a gallop the first hour of each day (twice the distance).");
         if (Unknown.Count > 0)
             text += l.Pick($" Durée inconnue jusqu'à : {string.Join(", ", Unknown)}.", $" Unknown time to: {string.Join(", ", Unknown)}.");
         foreach (var slowed in Stages.Where(s => s.Pace is { } p && p.Id != Pace.Id).GroupBy(s => s.Pace!.Id))

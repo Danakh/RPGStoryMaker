@@ -72,8 +72,8 @@ public static class Endpoints
             Run(context, () => Results.Ok(host.ImportPackage(system, request, LanguageOf(context), save: false))));
         games.MapPost("/content/package", (string system, ContentPackageRequest request, GameHost host, HttpContext context) =>
             Run(context, () => Results.Ok(host.ImportPackage(system, request, LanguageOf(context), save: true))));
-        games.MapGet("/content/schema/{kind}", (string kind, HttpContext context) =>
-            Run(context, () => Results.Content(GameHost.ContentSchema(kind), "application/json")));
+        games.MapGet("/content/schema/{kind}", (string system, string kind, GameHost host, HttpContext context) =>
+            Run(context, () => Results.Content(host.ContentSchema(system, kind), "application/json")));
         games.MapGet("/content/{kind}/{id}", (string system, string kind, string id, GameHost host, HttpContext context) =>
             Run(context, () => Results.Ok(host.ContentFile(system, kind, id))));
         games.MapDelete("/content/{kind}/{id}", (string system, string kind, string id, GameHost host, HttpContext context) =>

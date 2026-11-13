@@ -77,6 +77,13 @@ public sealed record GearDefinition : ItemDefinition
     public int Pieces { get; init; }
     /// <summary>What using the item does (a consumable: potion, flask, kit…); null for gear without a rules effect.</summary>
     public ItemUse? Use { get; init; }
+    /// <summary>
+    /// A mount ("Mounts and Other Animals"): its carrying capacity in pounds; null for other gear. Owned like an item (weight
+    /// 0: it walks), it lets its owner ride on journeys (<c>Srd521PlayerCharacter.Ride</c>).
+    /// </summary>
+    public decimal? MountCapacity { get; init; }
+    /// <summary>A mount that only a Small rider can ride (the Mastiff).</summary>
+    public bool SmallRiders { get; init; }
 }
 
 /// <summary>

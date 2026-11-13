@@ -319,6 +319,10 @@ public sealed class GameApiTests : IDisposable
         Assert.Equal(("Willow Vale", false, null), (world.Title, world.Own, world.Language));
         var oak = Assert.Single(world.Locations, l => l.Id == "lightning-oak");
         Assert.Equal(("Site", "greywood", "Greywood", null), (oak.Kind, oak.Parent!.Id, oak.Parent.Title, oak.Secret));
+        // The land, in the rule system's words; the form editor lists the system's terrains.
+        Assert.Equal("forest", oak.Terrain);
+        var schema = await _client.GetStringAsync($"{System}/content/schema/world");
+        Assert.Contains("\"enum\":[\"road\",", schema);
         var roderic = Assert.Single(world.Npcs, n => n.Id == "captain-roderic");
         Assert.Equal(("Mistmere", "Guard (CR 1/8, 25 XP)", true), (roderic.Location!.Title, roderic.Creature, roderic.Alive));
         Assert.Contains(world.Campaigns, c => c.Id == "willow-vale-chronicles");

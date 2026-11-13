@@ -2,6 +2,7 @@ using Rpg.Core.Dice;
 using Rpg.Core.Tables;
 using Rpg.Game.Adventures;
 using Rpg.Game.Rules;
+using Rpg.Game.World;
 using Rpg.Localization;
 using Rpg.Systems.Srd521.Abilities;
 using Rpg.Systems.Srd521.Combat;
@@ -21,7 +22,20 @@ public sealed record TravelFoes(string Monster, string Count = "1");
 /// <param name="PassivePerception">The best Passive Perception of the living members (before the pace).</param>
 /// <param name="Sneak">The group's Dexterity (Stealth) check against a DC, at a roll mode: success when at least half the
 /// members succeed (SRD "Group Ability Checks"); with the rolls, for the GM.</param>
-public sealed record TravelParty(IReadOnlyList<int> Levels, int PassivePerception, Func<int, RollMode, IRandomSource, (bool Success, LocalizedText Rolls)> Sneak);
+public sealed record TravelParty(IReadOnlyList<int> Levels, int PassivePerception, Func<int, RollMode, IRandomSource, (bool Success, LocalizedText Rolls)> Sneak)
+{
+    /// <summary>The best Passive Perception of the living members in a light (Disadvantage of Dim Light, Darkness, Darkvision); null: <see cref="PassivePerception"/> whatever the light.</summary>
+    public Func<LightLevel, int>? WatchIn { get; init; }
+
+    /// <summary>Whether a member sees anything at a distance in a light (Darkvision); null: always.</summary>
+    public Func<LightLevel, bool>? SeesIn { get; init; }
+
+    /// <summary>A member holds a lit light source: seen from afar when it is not broad daylight.</summary>
+    public bool Lit { get; init; }
+
+    /// <summary>The guide's Wisdom (Survival) check against a DC at a roll mode (finding the way); null: nobody guides, no check.</summary>
+    public Func<int, RollMode, IRandomSource, (bool Success, LocalizedText Roll)>? Survival { get; init; }
+}
 
 /// <summary>What a line of a travel table gives when it is an encounter: the foes and how far they are first seen.</summary>
 /// <param name="Distance">melee / near / far (<see cref="CombatRanges.TryParse"/>).</param>
@@ -45,14 +59,19 @@ public static class TravelEncounters
     /// A line of the SRD's "Travel Terrain" table: the fastest pace, how far apart an encounter starts (dice × 10 feet) and the
     /// DCs of foraging, finding the way and searching there.
     /// </summary>
-    public sealed record TerrainRules(string MaxPace, string EncounterDistance, int ForagingDc, int NavigationDc, int SearchDc);
+    /// <param name="MaxPace">Null aboard a vessel: no pace (its speed).</param>
+    public sealed record TerrainRules(string? MaxPace, string EncounterDistance, int ForagingDc, int NavigationDc, int SearchDc);
 
     /// <summary>
     /// The SRD's "Travel Terrain" lines of each terrain. A road is the game's own reading of "Good Roads" (one step faster than
-    /// the land: Fast), with Grassland's other values; underground is the Underdark's line; settlements, Urban.
+    /// the land: Fast), with Grassland's other values; underground is the Underdark's line; settlements, Urban. Arctic is
+    /// Fast in the table only with equipment such as skis, which the game does not model: Normal.
     /// </summary>
     public static IReadOnlyDictionary<string, TerrainRules> TerrainTable { get; } = new Dictionary<string, TerrainRules>
     {
+        ["arctic"] = new("normal", "6d6", 20, 10, 10),
+        ["desert"] = new("normal", "6d6", 20, 10, 10),
+        ["water"] = new(null, "6d6", 15, 10, 15),
         ["road"] = new("fast", "6d6", 15, 5, 15),
         ["grassland"] = new("fast", "6d6", 15, 5, 15),
         ["forest"] = new("normal", "2d8", 10, 15, 15),
@@ -83,19 +102,34 @@ public static class TravelEncounters
         Land("coast", new("côte", "coast")),
         Land("urban", new("ville ou village", "town or village")),
         Land("underground", new("souterrain", "underground"), outdoors: false),
+        Land("arctic", new("arctique", "arctic")),
+        Land("desert", new("désert", "desert")),
+        Land("water", new("voie d’eau", "waterborne")),
     ];
+
+    /// <summary>Lands where a road or the streets lead the way: nobody gets lost there.</summary>
+    private static readonly HashSet<string> Signposted = ["road", "urban"];
 
     private static Terrain Land(string id, LocalizedText name, bool outdoors = true)
     {
         var rules = TerrainTable[id];
+        var pace = LocalizedText.Create(l => rules.MaxPace is { } max
+            ? l.Pick($"allure maximale {PaceNames[max][l]}", $"maximum pace {PaceNames[max][l]}")
+            : l.Pick("à bord d’un bateau : pas d’allure, la durée écrite sur le chemin (de jour comme de nuit avec un équipage)",
+                "aboard a vessel: no pace, the time written on the way (day and night with a crew)"));
         return new Terrain(id, name, outdoors)
         {
             MaxPace = rules.MaxPace,
+            Aboard = rules.MaxPace is null,
             Guidance = LocalizedText.Create(l => l.Pick(
-                $"allure maximale {PaceNames[rules.MaxPace][l]} ; DD d’alimentation {rules.ForagingDc}, DD d’orientation {rules.NavigationDc} (Sagesse (Survie)), DD d’observation {rules.SearchDc} (Sagesse (Perception)).",
-                $"maximum pace {PaceNames[rules.MaxPace][l]}; Foraging DC {rules.ForagingDc}, Navigation DC {rules.NavigationDc} (Wisdom (Survival)), Search DC {rules.SearchDc} (Wisdom (Perception)).")),
+                $"{pace[l]} ; DD d’alimentation {rules.ForagingDc}, DD d’orientation {rules.NavigationDc} (Sagesse (Survie)), DD d’observation {rules.SearchDc} (Sagesse (Perception)).",
+                $"{pace[l]}; Foraging DC {rules.ForagingDc}, Navigation DC {rules.NavigationDc} (Wisdom (Survival)), Search DC {rules.SearchDc} (Wisdom (Perception)).")),
         };
     }
+
+    /// <summary>The light under the sky of <paramref name="terrain"/> at <paramref name="time"/> (daylight when unknown); Darkness underground.</summary>
+    public static LightLevel LightOf(string? terrain, long? time) =>
+        Terrains.FirstOrDefault(t => t.Id == terrain) is { Outdoors: false } ? LightLevel.Darkness : time is { } at ? AmbientLight(at) : LightLevel.Bright;
 
     /// <summary>
     /// How far apart the party and the creatures of an encounter are when one side notices the other (SRD "Travel Terrain":
@@ -160,11 +194,18 @@ public static class TravelEncounters
         var budget = levels.All(level => level is >= 1 and <= 20) ? EncounterDifficulty.Evaluate(levels, []) : null;
         for (int stage = 0; stage < journey.Stages.Count; stage++)
         {
-            if (journey.Stages[stage].Terrain is not { } terrain || Tables.Find(terrain) is null)
+            var step = journey.Stages[stage];
+            if (step.Terrain is not { } terrain)
                 continue;
-            int rolls = Math.Clamp((journey.Stages[stage].Minutes + PartMinutes - 1) / PartMinutes, 1, MaxRollsPerStage);
+            if (party is not null && FindWay(journey, stage, party, random) is { } lost)
+                events.Add(lost);
+            if (Tables.Find(terrain) is null)
+                continue;
+            int rolls = Math.Clamp((step.Minutes + PartMinutes - 1) / PartMinutes, 1, MaxRollsPerStage);
             for (int roll = 0; roll < rolls; roll++)
             {
+                int into = roll * PartMinutes + Math.Min(PartMinutes, Math.Max(0, step.Minutes - roll * PartMinutes)) / 2;
+                var light = LightOf(terrain, journey.ClockAt(stage, into));
                 var drawn = Tables.Draw(terrain, random);
                 if (drawn.Text is not { } text)
                     continue;
@@ -179,13 +220,47 @@ public static class TravelEncounters
                     events.Add(new TravelEvent(stage, LocalizedText.Create(l => l.Pick("les traces de : ", "the tracks of: ") + text[l] + l.Pick(" — passés par là il y a peu, déjà loin.", " — gone by not long ago, already far."))));
                     continue;
                 }
-                var met = Meet(stage, text, encounter, foes, party, journey.PaceOf(journey.Stages[stage]), terrain, random);
+                var met = Meet(stage, text, encounter, foes, party, journey.PaceOf(step), terrain, light, random);
                 events.Add(met);
                 if (met.Halts)
                     return events;
             }
         }
         return events;
+    }
+
+    /// <summary>
+    /// Finding the way to a place never visited (the game's reading of the "Navigation DC" of "Travel Terrain"; the SRD gives
+    /// the DC, not the procedure): the guide — the member with the best Wisdom (Survival) — makes one check per stage against
+    /// the land's Navigation DC, with the pace's Advantage or Disadvantage ("Travel Pace") and Disadvantage when nobody sees in
+    /// the dark without a light. A failure: the party wanders and the stage takes half its time again (an hour at least).
+    /// None on a road or in a settlement, aboard a vessel (the crew steers) or to a place already visited.
+    /// </summary>
+    private static TravelEvent? FindWay(Journey journey, int stage, TravelParty party, IRandomSource random)
+    {
+        var step = journey.Stages[stage];
+        if (party.Survival is not { } survival || step.Known || step.Aboard || step.Minutes <= 0 || step.Terrain is not { } terrain
+            || Signposted.Contains(terrain) || !TerrainTable.TryGetValue(terrain, out var rules))
+            return null;
+        var light = LightOf(terrain, journey.ClockAt(stage, step.Minutes / 2));
+        bool blind = !party.Lit && party.SeesIn?.Invoke(light) == false;
+        var mode = SurvivalMode(journey.PaceOf(step), blind);
+        var (found, roll) = survival(rules.NavigationDc, mode, random);
+        if (found)
+            return null;
+        int delay = Math.Max(60, step.Minutes / 2);
+        return new TravelEvent(stage, LocalizedText.Create(l => l.Pick(
+            $"le groupe s'égare et tourne en rond avant de retrouver son chemin ({GameTime.Duration(delay)[l]} de plus{(blind ? ", dans le noir" : "")}) — orientation DD {rules.NavigationDc} : {roll[l]}.",
+            $"the party loses its way and wanders before finding it again ({GameTime.Duration(delay)[l]} more{(blind ? ", in the dark" : "")}) — Navigation DC {rules.NavigationDc}: {roll[l]}.")))
+        { Delay = delay };
+    }
+
+    /// <summary>Wisdom (Survival) at <paramref name="pace"/> (SRD "Travel Pace": Disadvantage at Fast, Advantage at Slow), with Disadvantage in the dark.</summary>
+    public static RollMode SurvivalMode(TravelPace pace, bool dark)
+    {
+        bool advantage = pace.Id == "slow";
+        bool disadvantage = pace.Id == "fast" || dark;
+        return advantage == disadvantage ? RollMode.Normal : advantage ? RollMode.Advantage : RollMode.Disadvantage;
     }
 
     /// <summary>Paces that give Disadvantage on Dexterity (Stealth) checks (SRD "Travel Pace": Fast and Normal).</summary>
@@ -212,9 +287,10 @@ public static class TravelEncounters
     /// (<see cref="EncounterFeet"/>).
     /// </summary>
     private static TravelEvent Meet(int stage, LocalizedText text, TravelEncounter encounter, List<(MonsterDefinition Monster, int Count)> foes,
-        TravelParty? party, TravelPace pace, string terrain, IRandomSource random)
+        TravelParty? party, TravelPace pace, string terrain, LightLevel light, IRandomSource random)
     {
-        var names = LocalizedText.Create(l => " (" + string.Join(", ", foes.Select(f => f.Count > 1 ? $"{f.Monster.Name[l]} ×{f.Count}" : f.Monster.Name[l])) + ")");
+        var names = LocalizedText.Create(l => " (" + string.Join(", ", foes.Select(f => f.Count > 1 ? $"{f.Monster.Name[l]} ×{f.Count}" : f.Monster.Name[l]))
+            + (light == LightLevel.Bright ? "" : ", " + light.Label()[l]) + ")");
         List<GmAction> Fight(Surprised? surprise, string distance) =>
             [.. foes.Select(f => Srd521GameRules.Instance.FoeAction(new AdventureFoe(f.Monster.Id, f.Count, distance), Language.French, surprise: surprise)).OfType<GmAction>()];
         if (party is null)
@@ -222,23 +298,33 @@ public static class TravelEncounters
 
         int stealth = foes.Min(f => f.Monster.SkillModifier(Skill.Stealth));
         int ambush = new DiceRoller(random).Roll("1d20").Total + stealth;
-        int watch = PassiveAt(party.PassivePerception, pace);
+        int watch = PassiveAt(party.WatchIn?.Invoke(light) ?? party.PassivePerception, pace);
         if (ambush >= watch)
             return new TravelEvent(stage, LocalizedText.Create(l => l.Pick("embuscade : ", "ambush: ") + text[l] + names[l]
                 + l.Pick($" — le groupe est surpris (Discrétion des adversaires {ambush} contre Perception passive {watch}).",
                     $" — the party is surprised (the foes' Stealth {ambush} against Passive Perception {watch}).")), Fight(Surprised.Character, encounter.Distance));
 
         int lookout = foes.Max(f => 10 + f.Monster.SkillModifier(Skill.Perception));
-        var (sneaked, rolls) = party.Sneak(lookout, StealthMode(pace), random);
+        // A light carried when it is not broad daylight gives the party away from afar.
+        bool betrayed = party.Lit && light != LightLevel.Bright;
+        var (sneaked, rolls) = betrayed ? (false, LocalizedText.Create(l => l.Pick("leur lumière les trahit de loin", "their light gives them away from afar")))
+            : party.Sneak(lookout, StealthMode(pace), random);
         var seen = LocalizedText.Create(l => l.Pick($"Perception passive {watch} contre Discrétion des adversaires {ambush}", $"Passive Perception {watch} against the foes' Stealth {ambush}"));
-        var sneak = LocalizedText.Create(l => l.Pick($"Discrétion du groupe contre Perception passive {lookout} : ", $"party's Stealth against Passive Perception {lookout}: ") + rolls[l]);
-        if (sneaked)
-            return new TravelEvent(stage, LocalizedText.Create(l => l.Pick("rencontre évitée : ", "encounter avoided: ") + text[l] + names[l]
-                + l.Pick(" — repérés à temps, le groupe passe sans être vu", " — spotted in time, the party slips past unseen") + $" ({seen[l]} ; {sneak[l]})."));
+        var sneak = LocalizedText.Create(l => betrayed ? rolls[l]
+            : l.Pick($"Discrétion du groupe contre Perception passive {lookout} : ", $"party's Stealth against Passive Perception {lookout}: ") + rolls[l]);
 
         int feet = EncounterFeet(terrain, random);
         var band = BandOf(feet);
         var label = Srd521GameRules.Distances.First(d => d.Range == band).Label;
+        // Seen first and unseen: the player chooses to slip past or to strike first.
+        if (sneaked)
+        {
+            var surprised = Srd521GameRules.Surprises.First(s => s.Surprise == FightSurprise.Enemies).Label;
+            return new TravelEvent(stage, LocalizedText.Create(l => l.Pick("adversaires repérés : ", "foes spotted: ") + text[l] + names[l]
+                + l.Pick($" — le groupe les a vus à {RulesText.Distance(feet, l)} sans être vu ({seen[l]} ; {sneak[l]}). Le voyage s'arrête le temps que le joueur choisisse : passer son chemin sans bruit (le voyage reprend : nouvelle action travel), ou les attaquer par surprise (start_combat contre ces adversaires, surprise « {surprised[l]} », distance « {label[l]} »). Ne décide pas à sa place.",
+                    $" — the party saw them {RulesText.Distance(feet, l)} away without being seen ({seen[l]}; {sneak[l]}). The journey stops while the player chooses: slip past quietly (the journey resumes: a new travel action), or attack them by surprise (start_combat against these foes, surprise \"{surprised[l]}\", distance \"{label[l]}\"). Do not decide for them.")))
+            { Halts = true };
+        }
         if (foes.All(f => f.Monster.Abilities.Intelligence >= 7 && !f.Monster.IsOfType("Undead")))
             return new TravelEvent(stage, LocalizedText.Create(l => l.Pick("rencontre : ", "encounter: ") + text[l] + names[l]
                 + l.Pick($" — chaque camp a vu l'autre à {RulesText.Distance(feet, l)} ({seen[l]} ; {sneak[l]}). Ils s'arrêtent à distance : parlementer, exiger un péage, menacer ou attaquer, à toi de jouer la rencontre. Si le combat éclate : start_combat contre ces adversaires, distance « {label[l]} ».",

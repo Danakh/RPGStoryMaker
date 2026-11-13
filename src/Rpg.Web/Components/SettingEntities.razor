@@ -8,7 +8,7 @@
         @foreach (var location in Ordered())
         {
             <article class="entity" id="place-@location.Id" style="margin-left: @(Depth(location) * 20)px">
-                <h3>@location.Name <span class="tag">@location.Kind</span> @ReplacedTag(location.Id)</h3>
+                <h3>@location.Name <span class="tag">@location.Kind</span> @if (location.Terrain is { } terrain) { <span class="tag">@terrain</span> } @ReplacedTag(location.Id)</h3>
                 <p>@location.Description</p>
                 @if (location.Parent is { } parent)
                 {
@@ -21,7 +21,7 @@
                         @for (var i = 0; i < location.Links.Count; i++)
                         {
                             var link = location.Links[i];
-                            @(i > 0 ? " · " : "")<a href="@PlaceHref(link.To.Id)">@Name(link.To)</a>@(string.IsNullOrWhiteSpace(link.Travel) ? "" : $" ({link.Travel})")
+                            @(i > 0 ? " · " : "")<a href="@PlaceHref(link.To.Id)">@Name(link.To)</a>@(LinkDetail(link))
                         }
                     </p>
                 }
@@ -110,6 +110,13 @@
 }
 
 @code {
+    /// <summary>" (2 heures, forêt)": the way's travel time and the land it crosses, when the content gives them.</summary>
+    private static string LinkDetail(LinkViewDto link)
+    {
+        var parts = new[] { link.Travel, link.Terrain }.Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
+        return parts.Count == 0 ? "" : $" ({string.Join(", ", parts)})";
+    }
+
     [Parameter] public IReadOnlyList<LocationViewDto> Locations { get; set; } = [];
     [Parameter] public IReadOnlyList<FactionViewDto> Factions { get; set; } = [];
     [Parameter] public IReadOnlyList<NpcViewDto> Npcs { get; set; } = [];

@@ -28,8 +28,9 @@ public sealed record ContentRefDto(string Id, string? Title);
 /// <param name="Kind">Localized label ("Région", "Bâtiment"…).</param>
 /// <param name="Parent">Containing place.</param>
 /// <param name="Items">Notable items lying there (spoilers only).</param>
+/// <param name="Terrain">The land there, in the rule system's words ("forêt"); null when the content names none.</param>
 public sealed record LocationViewDto(string Id, string Name, string Description, string Kind, ContentRefDto? Parent, IReadOnlyList<LinkViewDto> Links, string? Secret,
-    IReadOnlyList<ItemViewDto> Items);
+    IReadOnlyList<ItemViewDto> Items, string? Terrain = null);
 
 /// <summary>A notable item written in the content (a place's or a scene's).</summary>
 /// <param name="Spot">Where exactly; for a hidden item, where searching finds it.</param>
@@ -39,7 +40,8 @@ public sealed record LocationViewDto(string Id, string Name, string Description,
 public sealed record ItemViewDto(string Id, string Name, int Quantity, string? Spot, bool Hidden, ContentRefDto? Holder, IReadOnlyList<string> RevealedBy);
 
 /// <param name="Travel">Narrative travel time and means.</param>
-public sealed record LinkViewDto(ContentRefDto To, string Travel);
+/// <param name="Terrain">The land the way crosses, in the rule system's words; null: that of the place reached.</param>
+public sealed record LinkViewDto(ContentRefDto To, string Travel, string? Terrain = null);
 
 public sealed record FactionViewDto(string Id, string Name, string Description, string? Secret);
 

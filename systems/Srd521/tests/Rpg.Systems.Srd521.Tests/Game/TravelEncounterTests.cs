@@ -87,15 +87,19 @@ public class TravelEncounterTests
     }
 
     [Fact]
-    public void FoesSeenFirst_AreAvoidedByTheGroupsStealth_AndTheJourneyGoesOn()
+    public void FoesSeenFirst_Unseen_StopTheJourney_ThePlayerChoosesToSlipPastOrStrikeFirst()
     {
-        // The foes roll 1: seen first. The party sneaks past; the second part of the day is quiet (3).
+        // The foes roll 1: seen first. The party is unseen (group Stealth); the road's distance, 6d6 × 10: 6 → 60 feet, far.
         var asked = new List<(int Dc, RollMode Mode)>();
-        var events = TravelEncounters.Draw(Road("road", 8 * 60), Watcher(10, true, asked), new ScriptedRandomSource(19, 1, 4, 1, 3));
-        var avoided = Assert.Single(events);
-        Assert.False(avoided.Halts);
-        Assert.Empty(avoided.Encounter);
-        Assert.StartsWith("rencontre évitée : ", avoided.Description.French);
+        var events = TravelEncounters.Draw(Road("road", 8 * 60), Watcher(10, true, asked), new ScriptedRandomSource(19, 1, 4, 1, 1, 1, 1, 1, 1, 1));
+        var spotted = Assert.Single(events);
+        Assert.True(spotted.Halts);
+        Assert.Empty(spotted.Encounter);
+        Assert.StartsWith("adversaires repérés : ", spotted.Description.French);
+        Assert.Contains("sans être vu", spotted.Description.French);
+        Assert.Contains("passer son chemin", spotted.Description.French);
+        Assert.Contains("surprise « adversaires surpris », distance « loin »", spotted.Description.French);
+        Assert.Contains("surprise \"enemies surprised\"", spotted.Description.English);
         // A normal pace: Disadvantage on Stealth, against the bandits' best Passive Perception.
         var bandit = Rpg.Systems.Srd521.Content.ContentLoader.LoadSrd().Monsters["bandit"];
         Assert.Equal((10 + bandit.SkillModifier(Rpg.Systems.Srd521.Abilities.Skill.Perception), RollMode.Disadvantage), Assert.Single(asked));

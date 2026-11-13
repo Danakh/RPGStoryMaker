@@ -134,8 +134,8 @@ public sealed partial class GameHost
 
     public void DeleteContent(string systemId, string kind, string id) => Library(systemId).Delete(Kind(kind), id);
 
-    /// <summary>JSON schema of a kind of content (texts as plain strings), for the form editor.</summary>
-    public static string ContentSchema(string kind) => ContentAuthoring.Schema(Kind(kind)).ToJsonString();
+    /// <summary>JSON schema of a kind of content (texts as plain strings, the system's terrains listed), for the form editor.</summary>
+    public string ContentSchema(string systemId, string kind) => ContentAuthoring.Schema(Kind(kind), Rules(systemId)).ToJsonString();
 
     /// <summary>One of the player's own pieces of content as written in its file.</summary>
     public ContentFileDto ContentFile(string systemId, string kind, string id)

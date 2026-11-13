@@ -28,7 +28,7 @@ public static class ContentGenerator
     {
         var messages = new List<LlmMessage> { LlmMessage.User(ContentAuthoring.Prompt(request, rules, library)) };
         var schema = useSchema
-            ? new LlmJsonSchema(request.Kind.ToString().ToLowerInvariant(), JsonSerializer.SerializeToElement(ContentAuthoring.Schema(request.Kind)))
+            ? new LlmJsonSchema(request.Kind.ToString().ToLowerInvariant(), JsonSerializer.SerializeToElement(ContentAuthoring.Schema(request.Kind, rules)))
             : null;
         for (int attempt = 1; ; attempt++)
         {

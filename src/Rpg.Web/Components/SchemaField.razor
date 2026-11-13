@@ -173,7 +173,7 @@
 
     private bool Optional => !Required || Types.Contains("null");
 
-    private IReadOnlyList<string> Enum => Schema["enum"] is JsonArray values ? [.. values.Select(v => v!.GetValue<string>())] : [];
+    private IReadOnlyList<string> Enum => Schema["enum"] is JsonArray values ? [.. values.OfType<JsonNode>().Select(v => v.GetValue<string>())] : [];
 
     private string Kind => Enum.Count > 0 ? "enum"
         : Types.FirstOrDefault(t => t != "null") is { } type ? type
@@ -202,8 +202,8 @@
     {
         if (schema["default"] is JsonValue fallback)
             return fallback.DeepClone();
-        if (schema["enum"] is JsonArray values && values.Count > 0)
-            return values[0]!.DeepClone();
+        if (schema["enum"] is JsonArray values && values.OfType<JsonNode>().FirstOrDefault() is { } first)
+            return first.DeepClone();
         var type = schema["type"] switch
         {
             JsonValue value => value.GetValue<string>(),

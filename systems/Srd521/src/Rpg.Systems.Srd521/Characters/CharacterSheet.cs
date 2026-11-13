@@ -236,6 +236,12 @@ public sealed record CharacterSheet
     /// <summary>Exhaustion levels gained from suffocating (part of <see cref="ExhaustionLevel"/>): all removed when the character can breathe again.</summary>
     public int SuffocationExhaustion { get; init; }
 
+    /// <summary>
+    /// Days in a row without food on journeys (SRD "Malnutrition": past 5, 1 Exhaustion level a day, not removed by rest
+    /// until the character eats); back to 0 when the character eats.
+    /// </summary>
+    public int DaysWithoutFood { get; init; }
+
     public ConditionState Conditions => new()
     {
         Active = ActiveConditions.ToHashSet(),

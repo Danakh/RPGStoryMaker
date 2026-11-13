@@ -231,7 +231,10 @@ public sealed partial class GameEngine
             // A journey is planned from the known way before the character moves along it.
             var journey = action.Type == WorldActions.Travel ? PlanJourney(action) : action.Type == WorldActions.ChangeLocation ? PlanLeap(action) : null;
             // What the way holds is drawn before setting out: an encounter stops the journey at its stage.
-            var onTheWay = journey is null || journey.Days.Count == 0 ? [] : Character.TravelEvents(journey, _random);
+            var onTheWay = journey is null || journey.Elapsed == 0 ? [] : Character.TravelEvents(journey, _random);
+            // A party that lost its way takes longer on that stage.
+            foreach (var lost in onTheWay.Where(e => e.Delay > 0))
+                journey = journey!.Delayed(lost.Stage, lost.Delay);
             var ambush = onTheWay.FirstOrDefault(e => e.Halts);
             string? destination = null;
             var travelled = action;
