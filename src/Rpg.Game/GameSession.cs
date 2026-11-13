@@ -63,6 +63,12 @@ public sealed class GameSession
     public List<GameEvent> Log { get; init; } = [];
     public List<PendingRoll> PendingRolls { get; init; } = [];
 
+    /// <summary>
+    /// Reports for the GM of the rolls already resolved when a later one was held (<see cref="GmRollResolution.Held"/>): sent
+    /// with the others once every roll is final. Empty most of the time (older saves have none).
+    /// </summary>
+    public List<string> HeldReports { get; init; } = [];
+
     /// <summary>Encounter in progress (a fight), in the rule system's own format (<see cref="IEncounter.Save"/>); null otherwise.</summary>
     public JsonElement? Encounter { get; set; }
 

@@ -45,11 +45,11 @@ public sealed partial class Fight
     /// Null when the player character can cast <paramref name="spellId"/> now (at <paramref name="targetId"/> if it needs one,
     /// with a spell slot of <paramref name="slotLevel"/> if given).
     /// </summary>
-    public LocalizedText? CanCast(string spellId, string? targetId, int? slotLevel = null, string? metamagic = null)
+    public LocalizedText? CanCast(string spellId, string? targetId, int? slotLevel = null, string? metamagic = null, bool scroll = false)
     {
         try
         {
-            PrepareCast(spellId, targetId, slotLevel, metamagic);
+            PrepareCast(spellId, targetId, slotLevel, metamagic, scroll);
             return null;
         }
         catch (LocalizedException ex)
@@ -71,7 +71,7 @@ public sealed partial class Fight
         }
     }
 
-    private (CastPlan Plan, Combatant? Target) PrepareCast(string spellId, string? targetId, int? slotLevel, string? metamagic = null)
+    private (CastPlan Plan, Combatant? Target) PrepareCast(string spellId, string? targetId, int? slotLevel, string? metamagic = null, bool scroll = false)
     {
         EnsureCanAct();
         var pc = Current;
@@ -91,7 +91,9 @@ public sealed partial class Fight
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{spell.Name[l]} n’a pas d’usage dans ce combat.", $"{spell.Name[l]} has no use in this fight.")));
         if (slotLevel is not null && spell.IsCantrip)
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{spell.Name[l]} est un sort mineur, sans emplacement.", $"{spell.Name[l]} is a cantrip, it uses no spell slot.")));
-        var plan = Spellcasting.Plan(Stats(), spell, ritual: false, slotLevel);
+        if (scroll && slotLevel is not null)
+            throw new LocalizedException("Un parchemin se lit au niveau de son sort.", "A scroll is read at its spell’s level.");
+        var plan = scroll ? Spellcasting.PlanScroll(Stats(), spell) : Spellcasting.Plan(Stats(), spell, ritual: false, slotLevel);
         var meta = CheckMetamagic(spell, metamagic);
         bool bonus = spell.CastingTime == SpellCastingTime.BonusAction || meta?.Id == "quickened";
 
@@ -170,17 +172,32 @@ public sealed partial class Fight
     /// The player character casts a spell (at an enemy for spells that need a target), with the lowest spell slot left
     /// or one of <paramref name="slotLevel"/> (a higher-level slot strengthens some spells).
     /// </summary>
-    public void CastSpell(string spellId, string? targetId = null, int? slotLevel = null, string? metamagic = null)
+    public void CastSpell(string spellId, string? targetId = null, int? slotLevel = null, string? metamagic = null, bool scroll = false)
     {
-        if (slotLevel is null && Spellcasting.Find(_catalog, spellId) is { } moved && MovesHuntersMark(moved))
+        if (!scroll && slotLevel is null && Spellcasting.Find(_catalog, spellId) is { } moved && MovesHuntersMark(moved))
         {
             MoveHuntersMark(moved, targetId);
             return;
         }
-        var (plan, target) = PrepareCast(spellId, targetId, slotLevel, metamagic);
+        var (plan, target) = PrepareCast(spellId, targetId, slotLevel, metamagic, scroll);
         var pc = Current;
         var spell = plan.Spell.Spell;
         var meta = CheckMetamagic(spell, metamagic);
+        // A scroll of a spell beyond the reader's slots: an ability check, or the spell vanishes and the action is lost.
+        if (plan.ScrollCheckDc is { } scrollDc)
+        {
+            var check = D20TestResolver.Resolve(Stats().BuildTest(D20TestSpec.Check(plan.Spell.Ability, scrollDc)), _random);
+            Say(LocalizedText.Create(l => $"{pc.Name[l]} — " + D20TestText.Describe(check, LocalizedText.Create(x => x.Pick($"Test {RulesText.OfAbility(plan.Spell.Ability)} (parchemin de {spell.Name[x]})",
+                $"{RulesText.Name(plan.Spell.Ability)[x]} check (scroll of {spell.Name[x]})")))[l]));
+            if (check.Success != true)
+            {
+                ActorSheet = Equipment.Remove(ActorSheet, plan.ScrollId!);
+                pc.ActionUsed = true;
+                pc.AttacksLeft = 0;
+                Say(LocalizedText.Create(l => l.Pick($"Le sort s’efface du parchemin sans effet.", $"The spell vanishes from the scroll with no effect.")));
+                return;
+            }
+        }
         // A smite is cast right after a melee hit: readied now, cast (and paid) by the hit.
         if (spell.Effect is SpellSmiteEffect)
         {

@@ -190,6 +190,15 @@ public static class FightCommands
                         rest = [.. rest[..k], .. rest[(k + 2)..]];
                         break;
                     }
+                // "parchemin" / "scroll" anywhere: read from a Spell Scroll.
+                bool scroll = false;
+                for (int k = 0; k < rest.Length; k++)
+                    if (RulesText.Normalize(rest[k]) is "parchemin" or "scroll")
+                    {
+                        scroll = true;
+                        rest = [.. rest[..k], .. rest[(k + 1)..]];
+                        break;
+                    }
                 // A Metamagic option anywhere ("accéléré", "quickened"…).
                 string? metamagic = null;
                 for (int k = 0; k < rest.Length; k++)
@@ -216,7 +225,7 @@ public static class FightCommands
                 var spellName = string.Join(' ', rest);
                 if (targetId is null && fight.Enemies.Count(e => !e.Dead) == 1)
                     targetId = fight.Enemies.First(e => !e.Dead).Id;
-                fight.CastSpell(spellName, targetId, slotLevel, metamagic);
+                fight.CastSpell(spellName, targetId, slotLevel, metamagic, scroll);
                 return true;
             }
             case "aide" or "help" or "h" or "?":
@@ -414,7 +423,7 @@ public static class FightCommands
           approche <adversaire>           (ap) se rapprocher d’un cran (contact ← proche ← loin)
           recule                          (r)  s’éloigner de tous d’un cran ; fuite si tous sont loin
           fuir                                 Pointe et courir loin de tous (fin du tour) ; pas après une attaque
-          sort <nom> [adversaire] [niveau N]   lancer un sort (ex. sort trait de feu 2, sort soins niveau 2)
+          sort <nom> [adversaire] [niveau N]   lancer un sort (ex. sort trait de feu 2, sort soins niveau 2 ; « parchemin » : lu sur un parchemin de sort)
           boire <potion>, enduire              action Bonus : potion de guérison, antidote ; poison standard sur l’arme
           … <compagnon>                        soigner un compagnon : sort soins Mira, utiliser potion Mira, imposition Mira
           jeter <objet> <adversaire>           à la place d’une attaque : acide, feu grégeois, eau bénite, huile (main libre)
@@ -458,7 +467,7 @@ public static class FightCommands
           approach <enemy>                (ap) move one band closer (melee ← near ← far)
           retreat                         (r)  move one band away from everyone; escape when all are far
           flee                                 Dash and run away from everyone (ends the turn); not after an attack
-          cast <name> [enemy] [level N]        cast a spell (e.g. cast fire bolt 2, cast cure wounds level 2)
+          cast <name> [enemy] [level N]        cast a spell (e.g. cast fire bolt 2, cast cure wounds level 2; "scroll": read from a spell scroll)
           drink <potion>, coat                 Bonus Action: Potion of Healing, Antitoxin; Basic Poison on the weapon
           … <companion>                        heal a companion: cast cure wounds Mira, use potion Mira, lay on hands Mira
           throw <item> <enemy>                 in place of one attack: acid, alchemist’s fire, holy water, oil (free hand)

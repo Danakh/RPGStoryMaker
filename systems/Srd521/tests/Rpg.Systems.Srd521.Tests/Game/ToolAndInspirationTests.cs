@@ -37,9 +37,11 @@ public class ToolAndInspirationTests
         Assert.Equal("Test de Dextérité (Outils de voleur), DD 15 — crocheter la serrure", required.Description.French);
         Assert.Equal("Dexterity (Thieves’ Tools) check, DC 15 — crocheter la serrure", required.Description.English);
 
-        var resolution = pip.Roll(pick, new ScriptedRandomSource([10]));
+        // Proficient in Sleight of Hand too, a skill used with the tools: Advantage ("Tool Proficiency").
+        var resolution = pip.Roll(pick, new ScriptedRandomSource([4, 10]));
         Assert.True(resolution.Success);
-        Assert.Contains("[10] +3 Dex +2 Maîtrise = 15 contre DD 15 → réussite", resolution.Detail.French);
+        Assert.Contains("+3 Dex +2 Maîtrise = 15 contre DD 15 → réussite", resolution.Detail.French);
+        Assert.Contains("maîtrise d’Escamotage", resolution.Detail.French);
         Assert.Contains("Thieves’ Tools", TestEnum(Language.English));
         Assert.Contains("Accessoires de déguisement", TestEnum(Language.French));
         Assert.Contains("Outils maîtrisés : Outils de voleur", pip.Describe().French);
@@ -86,7 +88,7 @@ public class ToolAndInspirationTests
     public void HeroicInspiration_KeptByThePlayer_IsNotSpentOnAFailedRoll()
     {
         var mira = Character(SpellActionTests.Mira() with { HeroicInspiration = true });
-        var keep = mira.View().Sections.SelectMany(s => s.Entries).Single(e => e.Label.French == "Inspiration héroïque").Commands.Single();
+        var keep = mira.View().Sections.SelectMany(s => s.Entries).Single(e => e.Label.French == "Inspiration héroïque").Commands.First();
         Assert.Equal("inspiration keep", keep.Command);
         Assert.Equal("Mira garde son Inspiration héroïque pour plus tard.", mira.Command(keep.Command).French);
         Assert.Contains("le joueur la garde pour plus tard", mira.Describe().French);

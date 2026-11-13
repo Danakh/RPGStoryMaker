@@ -123,6 +123,7 @@ public static class Consumables
         HealItemUse or AntitoxinItemUse => new("Boire", "Drink"),
         WeaponPoisonItemUse => new("Enduire son arme", "Coat weapon"),
         ThrownItemUse => new("Lancer", "Throw"),
+        ScrollItemUse => new("Lire", "Read"),
         _ => new("Utiliser", "Use"),
     };
 
@@ -138,6 +139,8 @@ public static class Consumables
             + RulesText.Distance(thrown.RangeFeet, l) + l.Pick(" : JS de Dextérité (DD 8 + Dex + maîtrise) ou ", ": Dexterity save (DC 8 + Dex + proficiency) or ")
             + ThrownEffect(thrown, l),
         StabilizeItemUse => l.Pick("Action Utilisation : stabilise une créature inconsciente à 0 point de vie", "Utilize action: stabilizes an Unconscious creature at 0 Hit Points"),
+        ScrollItemUse => l.Pick("Temps d’incantation du sort : le lance sans emplacement s’il est sur la liste de sorts du lecteur, puis tombe en poussière",
+            "The spell’s casting time: casts it without a spell slot if it is on the reader’s spell list, then crumbles to dust"),
         _ => "",
     });
 

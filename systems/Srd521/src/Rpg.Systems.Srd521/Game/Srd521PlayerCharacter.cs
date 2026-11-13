@@ -41,6 +41,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
 
     public ICharacterChoices? PendingChoices =>
         Sheet.Dead ? null
+        : Sheet.HeldRoll is { Reroll: null } ? new Srd521InspirationChoice(this)
         : CharacterEvaluator.Evaluate(Sheet, catalog).PendingChoices.Count > 0 ? new Srd521PendingChoices(this)
         : Sheet.MemorizeSpellReady && Stats().MemorizeSpellSource is not null ? new Srd521MemorizeSpell(this)
         : null;
@@ -81,7 +82,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             "capote" or "hood" => LightSources.Hood(Sheet, catalog, item),
             "remplir" or "refill" or "fill" => LightSources.RefillNow(Sheet, catalog, item),
             "aptitude" or "ability" when item.Length > 0 => AbilityFromSheet(item, random),
-            "inspiration" => Inspiration.Prefer(Sheet, Inspiration.ParseKeep(item.Split(' ', StringSplitOptions.RemoveEmptyEntries))),
+            "inspiration" => Inspiration.Prefer(Sheet, item.Split(' ', StringSplitOptions.RemoveEmptyEntries)),
             "utiliser" or "utilise" or "use" or "boire" or "bois" or "drink" or "manger" or "mange" or "eat" or "enduire" or "coat" when item.Length > 0 =>
                 UseFromSheet(item, random),
             _ => throw new LocalizedException(LocalizedText.Create(l => l.Pick(
@@ -151,6 +152,8 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             if (Sheet.HeroicInspiration)
                 sb.AppendLine(Sheet.KeepInspiration
                     ? l.Pick("Inspiration héroïque : oui (le joueur la garde pour plus tard : pas de relance automatique).", "Heroic Inspiration: yes (the player keeps it for later: no automatic reroll).")
+                    : Sheet.AskInspiration
+                    ? l.Pick("Inspiration héroïque : oui (hors combat, le joueur choisit de relancer ou non un jet raté).", "Heroic Inspiration: yes (out of fights, the player chooses whether to reroll a failed roll).")
                     : l.Pick("Inspiration héroïque : oui (relance automatique du prochain test ou jet de sauvegarde raté).",
                         "Heroic Inspiration: yes (automatic reroll of the next failed check or saving throw)."));
 
@@ -287,15 +290,20 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             catalog.Spells.TryGetValue(id, out var spell) ? spell.Name : LocalizedText.Invariant(id), GameTime.Duration(Sheet.MinutesLeft(TimedEffect.OfSpell(id))!.Value),
             T("Temps restant", "Time left"))));
         if (Sheet.HeroicInspiration)
+        {
+            var keep = new SheetCommand(new("Garder", "Keep"), "inspiration keep", new("Ne pas la dépenser tant que vous ne le décidez pas", "Do not spend it until you decide to"));
+            var auto = new SheetCommand(new("Dépenser au prochain échec", "Spend on the next failure"), "inspiration auto", new("Le prochain test ou jet de sauvegarde raté est relancé", "The next failed check or saving throw is rerolled"));
+            var ask = new SheetCommand(new("Demander à chaque échec", "Ask at each failure"), "inspiration ask", new("Hors combat, un jet raté attend votre choix : relancer ou non", "Out of fights, a failed roll waits for your choice: reroll or not"));
             conditions.Insert(0, new SheetEntry(T("Inspiration héroïque", "Heroic Inspiration"),
-                Sheet.KeepInspiration ? T("gardée", "kept") : T("automatique", "automatic"),
+                Sheet.KeepInspiration ? T("gardée", "kept") : Sheet.AskInspiration ? T("au choix", "on request") : T("automatique", "automatic"),
                 Sheet.KeepInspiration ? T("Gardée pour plus tard : aucun jet raté n’est relancé", "Kept for later: no failed roll is rerolled")
+                    : Sheet.AskInspiration ? T("Hors combat, vous choisissez de relancer ou non un jet raté ; en combat, le prochain jet de sauvegarde raté est relancé",
+                        "Out of fights, you choose whether to reroll a failed roll; in fights, the next failed saving throw is rerolled")
                     : T("Relance le prochain test ou jet de sauvegarde raté", "Rerolls the next failed check or saving throw"))
             {
-                Commands = [Sheet.KeepInspiration
-                    ? new SheetCommand(new("Dépenser au prochain échec", "Spend on the next failure"), "inspiration auto", new("Le prochain test ou jet de sauvegarde raté est relancé", "The next failed check or saving throw is rerolled"))
-                    : new SheetCommand(new("Garder", "Keep"), "inspiration keep", new("Ne pas la dépenser tant que vous ne le décidez pas", "Do not spend it until you decide to"))],
+                Commands = Sheet.KeepInspiration ? [auto, ask] : Sheet.AskInspiration ? [keep, auto] : [keep, ask],
             });
+        }
         if (conditions.Count > 0)
             sections.Add(new(T("États", "Conditions"), conditions));
         sections.Add(new(T("Caractéristiques", "Abilities"), abilities));
@@ -520,6 +528,9 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             case HeroicInspiration:
                 return Sheet.Dead ? new($"{Sheet.Name} est mort.", $"{Sheet.Name} is dead.") : null;
 
+            case Craft:
+                return PlanCraft(action, out _);
+
             default:
                 throw new ArgumentException($"Not an SRD 5.2.1 action: {action.Type}.", nameof(action));
         }
@@ -623,7 +634,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             case CastSpell:
             {
                 PlanCast(action, out var plan, out bool self);
-                if (CastNeedsRoll(plan!.Spell.Spell))
+                if (CastNeedsRoll(plan!.Spell.Spell) || plan.ScrollCheckDc is not null)
                     return new GmRollRequired(LocalizedText.Create(l => l.Pick("Sort : ", "Spell: ") + CastLabel(plan, action.GetText("target"), self)[l]));
                 return CastWithoutRoll(plan, action.GetText("target"), self);
             }
@@ -648,6 +659,9 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
 
             case HeroicInspiration:
                 return GrantHeroicInspiration();
+
+            case Craft:
+                return ApplyCraft(action);
 
             case Rest:
             {
@@ -695,8 +709,10 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         if (Spellcasting.Find(catalog, action.GetString("spell")) is not { } spell)
             return LocalizedText.Create(l => l.Pick($"Sort inconnu « {action.GetString("spell")} ». Sorts disponibles : {Spellcasting.Castable(stats, l)}.",
                 $"Unknown spell \"{action.GetString("spell")}\". Available spells: {Spellcasting.Castable(stats, l)}."));
-        if (ParseCastMode(action.GetString("mode")) is not { } mode)
+        bool fromScroll = action.GetString("mode") is { } modeText && (SameName(modeText, ScrollMode.French) || SameName(modeText, ScrollMode.English));
+        if (!fromScroll && ParseCastMode(action.GetString("mode")) is null)
             return Invalid("mode", action.GetString("mode"));
+        var mode = fromScroll ? (Ritual: false, SlotLevel: (int?)null) : ParseCastMode(action.GetString("mode"))!.Value;
         if (Sheet.CurrentHitPoints == 0)
             return new($"{Sheet.Name} est à 0 point de vie et ne peut pas lancer de sort.", $"{Sheet.Name} is at 0 Hit Points and cannot cast spells.");
         if (spell.CastingTime == SpellCastingTime.Reaction)
@@ -714,7 +730,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         {
             if (mode.SlotLevel is not null && spell.IsCantrip)
                 return LocalizedText.Create(l => l.Pick($"{spell.Name[l]} est un sort mineur, sans emplacement : mode « normal ».", $"{spell.Name[l]} is a cantrip, without spell slot: mode \"normal\"."));
-            plan = Spellcasting.Plan(stats, spell, mode.Ritual, mode.SlotLevel);
+            plan = fromScroll ? Spellcasting.PlanScroll(stats, spell) : Spellcasting.Plan(stats, spell, mode.Ritual, mode.SlotLevel);
             return null;
         }
         catch (LocalizedException ex)
@@ -1001,6 +1017,26 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         var spell = plan!.Spell.Spell;
         var target = action.GetText("target");
         var label = CastLabel(plan, target, self);
+        // A scroll of a spell beyond the reader's slots: an ability check decides whether it is cast.
+        if (plan.ScrollCheckDc is { } scrollDc)
+        {
+            var result = D20TestResolver.Resolve(stats.BuildTest(D20TestSpec.Check(plan.Spell.Ability, scrollDc)), random);
+            var described = D20TestText.Describe(result, LocalizedText.Create(l => l.Pick($"Test {RulesText.OfAbility(plan.Spell.Ability)} (parchemin)", $"{RulesText.Name(plan.Spell.Ability)[l]} check (scroll)")));
+            if (result.Success != true)
+            {
+                Sheet = Equipment.Remove(Sheet, plan.ScrollId!);
+                var lost = LocalizedText.Create(l => label[l] + l.Pick(" : ", ": ") + described[l]
+                    + l.Pick(" — le sort s'efface du parchemin sans effet.", " — the spell vanishes from the scroll with no effect."));
+                return new GmRollResolution(lost, lost, false);
+            }
+            if (!CastNeedsRoll(spell))
+            {
+                var cast = CastWithoutRoll(plan, target, self) as GmActionApplied;
+                var done = LocalizedText.Create(l => described[l] + " — " + cast!.Note[l]);
+                return new GmRollResolution(done, LocalizedText.Create(l => described[l] + " — " + (cast!.GmReport ?? cast.Note)[l]), true);
+            }
+            label = LocalizedText.Create(l => described[l] + " — " + CastLabel(plan, target, self)[l]);
+        }
         Sheet = Spellcasting.Cast(Sheet, plan);
 
         if (spell.Effect is SpellHealEffect heal)
@@ -1079,6 +1115,16 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             return new GmRollResolution(text, text, null) { Elapsed = ShortRestMinutes };
         }
 
+        // A failed roll held for the player's choice: kept as it was, or rerolled with Heroic Inspiration.
+        LocalizedText? first = null;
+        if (Sheet.HeldRoll is { } held && held.Action == HeldKey(action))
+        {
+            Sheet = Sheet with { HeldRoll = null };
+            if (held.Reroll != true || !Sheet.HeroicInspiration)
+                return new GmRollResolution(new(held.DetailFr, held.DetailEn), new(held.ReportFr, held.ReportEn), false);
+            Sheet = Sheet with { HeroicInspiration = false };
+            first = new(held.DetailFr, held.DetailEn);
+        }
         var (spec, label) = BuildSpec(action);
         var setup = Stats().BuildTest(spec);
         AddSightPenalty(setup);
@@ -1091,17 +1137,27 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         if (action.Type == RequestSave)
             AddSaveEffects(setup, spec, random);
         var result = D20TestResolver.Resolve(setup, random);
-        var tacticalMind = TacticalMind(action, ref result, random);
-        var inspired = Inspire(ref result, random);
+        var tacticalMind = first is null ? TacticalMind(action, ref result, random) : null;
+        // Asked at each failure: the failed roll waits for the player's choice instead of being rerolled at once.
+        bool ask = first is null && Sheet.AskInspiration && !Sheet.KeepInspiration && Sheet.HeroicInspiration && result.Success == false && !result.AutoFailed;
+        var inspired = first is not null || ask ? null : Inspire(ref result, random);
         var reason = action.GetText("reason");
         var detail = D20TestText.Describe(result, label);
         if (tacticalMind is not null)
             detail = LocalizedText.Create(l => detail[l] + tacticalMind[l]);
         if (inspired is not null)
             detail = LocalizedText.Create(l => detail[l] + inspired[l]);
+        if (first is not null)
+            detail = LocalizedText.Create(l => detail[l] + l.Pick($" (Inspiration héroïque dépensée, premier jet : {first[l]})", $" (Heroic Inspiration expended, first roll: {first[l]})"));
         var report = LocalizedText.Create(l =>
             label[l] + l.Pick($" DD {spec.Dc}", $" DC {spec.Dc}") + (reason is null ? "" : $" ({reason})")
             + l.Pick($" : total {result.Total}", $": total {result.Total}") + D20TestText.Outcome(result)[l].ToUpper(l.Culture()));
+        if (ask)
+        {
+            Sheet = Sheet with { HeldRoll = new HeldRoll(HeldKey(action), detail.French, detail.English, report.French, report.English) };
+            return new GmRollResolution(LocalizedText.Create(l => detail[l] + l.Pick(" — relancer avec l’Inspiration héroïque ? (choix en attente, puis confirmez le jet)",
+                " — reroll with Heroic Inspiration? (choice pending, then confirm the roll)")), report, false) { Held = true };
+        }
         return new GmRollResolution(detail, report, result.Success);
     }
 
@@ -1208,6 +1264,9 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
     /// Heroic Inspiration on a failed ability check or saving throw outside a fight: expended to reroll it, the new roll is kept.
     /// Returns the line to append to the roll's detail, or null.
     /// </summary>
+    /// <summary>What identifies the action of a held roll: its type and arguments.</summary>
+    private static string HeldKey(GmAction action) => action.Type + " " + action.Arguments.GetRawText();
+
     private LocalizedText? Inspire(ref D20TestResult result, IRandomSource random)
     {
         if (result.Success != false || result.AutoFailed || !Sheet.HeroicInspiration || Sheet.KeepInspiration)
@@ -1238,7 +1297,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         {
             TryParseTest(action.GetString("test"), out var skill, out var ability, out var tool);
             if (tool is not null)
-                return (D20TestSpec.Check(ability, dc) with { Situational = mode, Tool = tool.Id }, LocalizedText.Create(l => l.Pick(
+                return (D20TestSpec.Check(ability, dc) with { Situational = mode, Tool = tool.Id, ToolSkills = tool.Skills }, LocalizedText.Create(l => l.Pick(
                     $"Test {RulesText.OfAbility(ability)} ({tool.Name[l]})",
                     $"{RulesText.Name(ability)[l]} ({tool.Name[l]}) check")));
             if (skill is { } s)

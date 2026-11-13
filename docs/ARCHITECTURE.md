@@ -132,7 +132,7 @@ Le registre porte 18 aptitudes de classe employées sur soi ; la commande de com
 
 ### Choix du joueur pendant une résolution
 
-La préférence « garder / automatique » est sur la fiche (`CharacterSheet.KeepInspiration`). Reste le choix au cas par cas hors combat : un jet raté relançable devient un **choix en attente** (même canal que `PendingChoices`) avant que le résultat parte au MJ. Ne pas suspendre une résolution en plein combat (cela demanderait de rendre `Fight` réentrant) : en combat, d'autres préférences par personnage viendront au même endroit (Bouclier, Esquive instinctive).
+Hors combat, un jet peut attendre un choix du joueur (`GmRollResolution.Held` + `PendingChoices`, fait pour l'Inspiration héroïque). En combat, ne pas suspendre une résolution (cela demanderait de rendre `Fight` réentrant) : d'autres préférences par personnage viendront sur la fiche (Bouclier, Esquive instinctive).
 
 ## 5. Jalon 3 — Groupe du héros et alliés en combat
 

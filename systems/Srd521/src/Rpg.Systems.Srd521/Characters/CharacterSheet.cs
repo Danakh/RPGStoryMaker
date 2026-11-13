@@ -7,6 +7,13 @@ namespace Rpg.Systems.Srd521.Characters;
 public sealed record InventoryEntry(string ItemId, int Quantity = 1, bool Equipped = false);
 
 /// <summary>
+/// A failed check or saving throw out of fights, held until the player decides whether Heroic Inspiration rerolls it
+/// (<see cref="CharacterSheet.AskInspiration"/>): the action it answers (type and arguments), its result for the player and
+/// for the GM in both languages, and the decision (null: none yet — confirming the roll keeps the failure).
+/// </summary>
+public sealed record HeldRoll(string Action, string DetailFr, string DetailEn, string ReportFr, string ReportEn, bool? Reroll = null);
+
+/// <summary>
 /// An item of the story that is not in the rules catalog (a sealed letter, a key, a magic amulet…), named by the GM.
 /// No weight, no rules; <paramref name="Equipped"/> (worn, in hand) tells the GM whether it can work.
 /// </summary>
@@ -140,6 +147,16 @@ public sealed record CharacterSheet
     /// it does). A preference of the player, set from the sheet (command "inspiration"), in or out of fights.
     /// </summary>
     public bool KeepInspiration { get; init; }
+
+    /// <summary>
+    /// Out of fights, a failed check or saving throw that Heroic Inspiration could reroll waits for the player's choice
+    /// (<see cref="HeldRoll"/>) instead of being rerolled at once; in fights the engine spends it as without this preference
+    /// (a fight is not stopped). Ignored while <see cref="KeepInspiration"/>.
+    /// </summary>
+    public bool AskInspiration { get; init; }
+
+    /// <summary>A failed roll held for the player's choice (reroll with Heroic Inspiration or not); null otherwise.</summary>
+    public HeldRoll? HeldRoll { get; init; }
 
     /// <summary>Memorize Spell: a Short Rest was just finished, a prepared spell can be replaced (until done, skipped or a Long Rest).</summary>
     public bool MemorizeSpellReady { get; init; }

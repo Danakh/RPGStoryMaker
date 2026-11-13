@@ -1,4 +1,5 @@
 using Rpg.Localization;
+using Rpg.Systems.Srd521.Abilities;
 using Rpg.Systems.Srd521.Characters;
 using Rpg.Systems.Srd521.Definitions;
 using Rpg.Systems.Srd521.Text;
@@ -16,6 +17,8 @@ public enum CastCost
     FreeCast,
     /// <summary>Without a spell slot, at will (Eldritch Invocations).</summary>
     AtWill,
+    /// <summary>Read from a Spell Scroll, which crumbles to dust (<see cref="CastPlan.ScrollId"/>).</summary>
+    Scroll,
     /// <summary>A spell slot of the spell's level.</summary>
     Slot,
 }
@@ -23,6 +26,15 @@ public enum CastCost
 /// <summary>A spell the character is able to cast now, what it costs and the spell slot level used (the spell's level unless upcast).</summary>
 public sealed record CastPlan(CharacterSpell Spell, CastCost Cost, int SlotLevel = 0)
 {
+    /// <summary>The Spell Scroll read (<see cref="CastCost.Scroll"/>): its item id, used up by the cast.</summary>
+    public string? ScrollId { get; init; }
+
+    /// <summary>
+    /// A scroll of a spell of a higher level than the reader can cast: the DC of the ability check (spellcasting ability) that
+    /// decides whether it is cast (10 + the spell's level); a failure, the spell vanishes from the scroll. Null otherwise.
+    /// </summary>
+    public int? ScrollCheckDc { get; init; }
+
     /// <summary>Spell slot levels above the spell's level ("Using a Higher-Level Spell Slot").</summary>
     public int ExtraLevels => Cost == CastCost.Slot ? Math.Max(0, SlotLevel - Spell.Spell.Level) : 0;
 
@@ -35,6 +47,7 @@ public sealed record CastPlan(CharacterSpell Spell, CastCost Cost, int SlotLevel
         CastCost.Ritual => new("rituel, sans emplacement (10 minutes de plus)", "ritual, no spell slot (10 more minutes)"),
         CastCost.FreeCast => new("sans emplacement (une fois par Repos long)", "no spell slot (once per Long Rest)"),
         CastCost.AtWill => new("à volonté, sans emplacement", "at will, no spell slot"),
+        CastCost.Scroll => new("parchemin de sort, sans emplacement", "spell scroll, no spell slot"),
         _ => LocalizedText.Create(l => l.Pick($"emplacement du niveau {SlotLevel}", $"level {SlotLevel} spell slot")),
     };
 }
@@ -141,6 +154,34 @@ public static class Spellcasting
             + (spell.Ritual && !ritual ? l.Pick(" Il peut être lancé comme rituel.", " It can be cast as a ritual.") : "")));
     }
 
+    /// <summary>
+    /// Reading a Spell Scroll of <paramref name="spell"/> the character carries ("Spell Scroll"): the spell must be on one of
+    /// their class's spell lists (else the scroll is unintelligible), cast with that list's ability; a spell of a higher level
+    /// than any spell slot they have asks an ability check (<see cref="CastPlan.ScrollCheckDc"/>). The scroll's own save DC and
+    /// attack bonus are not used: the reader's apply (the game's simplification).
+    /// </summary>
+    /// <exception cref="LocalizedException">No such scroll carried, or a spell not on the character's lists.</exception>
+    public static CastPlan PlanScroll(CharacterStats stats, SpellDefinition spell)
+    {
+        var scrollId = Crafting.ScrollId(spell.Id);
+        if (!stats.Sheet.Inventory.Any(e => e.ItemId == scrollId))
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick(
+                $"{stats.Sheet.Name} n’a pas de parchemin de {spell.Name[l]}.", $"{stats.Sheet.Name} has no scroll of {spell.Name[l]}.")));
+        if (stats.UntrainedArmor is { } armor)
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick(
+                $"Impossible de lancer un sort en portant {armor.Name[l]} sans formation.", $"Cannot cast spells while wearing {armor.Name[l]} without training.")));
+        if (spell.Lists.Where(stats.SpellcastingAbilities.ContainsKey).Select(list => (Ability?)stats.SpellcastingAbilities[list]).FirstOrDefault() is not { } ability)
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick(
+                $"{spell.Name[l]} n’est pas sur la liste de sorts de {stats.Sheet.Name} : le parchemin lui est inintelligible.",
+                $"{spell.Name[l]} is not on {stats.Sheet.Name}’s spell list: the scroll is unintelligible to them.")));
+        int highest = Enumerable.Range(1, stats.SpellSlots.Count).Where(level => stats.SpellSlots[level - 1].Maximum > 0).DefaultIfEmpty(0).Max();
+        return new CastPlan(new CharacterSpell(spell, ability, new("Parchemin de sort", "Spell Scroll")), CastCost.Scroll, spell.Level)
+        {
+            ScrollId = scrollId,
+            ScrollCheckDc = spell.Level > highest && !spell.IsCantrip ? 10 + spell.Level : null,
+        };
+    }
+
     /// <summary>Spends what the cast costs and records its lasting effect (ending the previous Concentration spell).</summary>
     public static CharacterSheet Cast(CharacterSheet sheet, CastPlan plan)
     {
@@ -148,6 +189,7 @@ public static class Spellcasting
         {
             CastCost.FreeCast => sheet.WithExpendedUse(plan.Spell.FreeCastId!),
             CastCost.Slot => sheet.WithExpendedUse(CharacterStats.SpellSlotId(plan.SlotLevel)),
+            CastCost.Scroll => Equipment.Remove(sheet, plan.ScrollId!),
             _ => sheet,
         };
         var spell = plan.Spell.Spell;

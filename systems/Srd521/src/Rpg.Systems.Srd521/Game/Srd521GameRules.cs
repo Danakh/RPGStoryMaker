@@ -153,6 +153,7 @@ public sealed class Srd521GameRules : IGameRules
     public const string EndCondition = "end_condition";
     public const string Heal = "heal";
     public const string HeroicInspiration = "heroic_inspiration";
+    public const string Craft = "craft";
 
     private static readonly Lazy<Srd521GameRules> LazyInstance = new(() => new(Srd521System.Instance.Catalog));
 
@@ -329,6 +330,9 @@ public sealed class Srd521GameRules : IGameRules
         .. Enumerable.Range(2, 8).Select(n => (false, (int?)n, new LocalizedText($"niveau {n}", $"level {n}"))),
     ];
 
+    /// <summary>The cast_spell mode reading the spell from a Spell Scroll the character carries.</summary>
+    internal static readonly LocalizedText ScrollMode = new("parchemin", "scroll");
+
     /// <summary>Highest spell slot level a character can have with the content (cast modes offered to the GM).</summary>
     private int MaxSlotLevel => Catalog.Classes.Values.SelectMany(c => c.Features).SelectMany(f => f.Feature.Grants)
         .OfType<SpellcastingGrant>().Select(g => g.Slots.Max(row => row.Count)).DefaultIfEmpty(1).Max();
@@ -465,11 +469,12 @@ public sealed class Srd521GameRules : IGameRules
             [
                 new("spell", GmSchema.Enum(Catalog.Spells.Values.Select(s => s.Name[l]).Order()), new("sort", "spell")),
                 new("target", GmSchema.String(), new($"cible : « {SelfTarget[l]} » ou le nom d'une créature ou d'un objet", $"target: \"{SelfTarget[l]}\" or the name of a creature or object")),
-                new("mode", GmSchema.Enum(CastModes.Where(m => (m.SlotLevel ?? 0) <= MaxSlotLevel).Select(m => m.Label[l])),
+                new("mode", GmSchema.Enum(CastModes.Where(m => (m.SlotLevel ?? 0) <= MaxSlotLevel).Select(m => m.Label[l]).Append(ScrollMode[l])),
                     MaxSlotLevel >= 2
-                        ? new("normal, rituel (10 minutes de plus, sans emplacement), ou un emplacement de niveau supérieur demandé par le joueur (« niveau 2 »)",
-                            "normal, ritual (10 more minutes, no slot), or a higher-level spell slot asked by the player (\"level 2\")")
-                        : new("normal, ou rituel (10 minutes de plus, sans emplacement)", "normal, or ritual (10 more minutes, no slot)")),
+                        ? new($"normal, rituel (10 minutes de plus, sans emplacement), un emplacement de niveau supérieur demandé par le joueur (« niveau 2 »), ou « {ScrollMode.French} » (lu sur un parchemin de sort qu'il porte, qui tombe en poussière)",
+                            $"normal, ritual (10 more minutes, no slot), a higher-level spell slot asked by the player (\"level 2\"), or \"{ScrollMode.English}\" (read from a spell scroll they carry, which crumbles to dust)")
+                        : new($"normal, rituel (10 minutes de plus, sans emplacement), ou « {ScrollMode.French} » (lu sur un parchemin de sort qu'il porte)",
+                            $"normal, ritual (10 more minutes, no slot), or \"{ScrollMode.English}\" (read from a spell scroll they carry)")),
             ], Declared: true, CompanionsMayAct: true),
             new(LightSource, new("Le personnage allume et prend en main, pose au sol (allumée) ou éteint et range une source de lumière qu'il possède (torche, lampe, lanterne, bougie) ; elle occupe une main.",
                 "The character lights and takes in hand, sets down on the ground (lit) or puts out and stows a light source they own (torch, lamp, lantern, candle); it takes a hand."),
@@ -477,11 +482,12 @@ public sealed class Srd521GameRules : IGameRules
                 new("item", GmSchema.String(), new("nom de la source de lumière", "name of the light source")),
                 new("state", GmSchema.Enum(LightStates.Select(s => s.Label[l])), new("ce qu'il en fait", "what they do with it")),
             ], Declared: true, CompanionsMayAct: true),
-            new(UseItem, new("Le personnage utilise hors combat un consommable qu'il possède (boire une potion ou un antidote, enduire son arme de poison, stabiliser un blessé avec une trousse de soins) ; le moteur applique l'effet et retire l'objet.",
-                "The character uses a consumable they own outside a fight (drink a potion or Antitoxin, coat their weapon with poison, stabilize a wounded creature with a Healer's Kit); the engine applies the effect and removes the item."),
+            new(UseItem, new("Le personnage utilise hors combat un consommable qu'il possède (boire une potion ou un antidote, enduire son arme de poison, stabiliser un blessé avec une trousse de soins, lancer une flasque sur un objet) ; le moteur applique l'effet et retire l'objet.",
+                "The character uses a consumable they own outside a fight (drink a potion or Antitoxin, coat their weapon with poison, stabilize a wounded creature with a Healer's Kit, throw a flask at an object); the engine applies the effect and removes the item."),
             [
                 new("item", GmSchema.String(), new("nom de l'objet possédé", "name of the owned item")),
-                new("target", GmSchema.String(), new($"qui en bénéficie : « {SelfTarget[l]} » ou le nom d'une créature", $"who benefits: \"{SelfTarget[l]}\" or the name of a creature")),
+                new("target", GmSchema.String(), new($"qui en bénéficie : « {SelfTarget[l]} » ou le nom d'une créature ; une flasque lancée sur un objet (acide sur une serrure, feu grégeois sur une porte) : « objet : <l'objet> »",
+                    $"who benefits: \"{SelfTarget[l]}\" or the name of a creature; a flask thrown at an object (acid on a lock, alchemist's fire on a door): \"object: <the object>\"")),
             ], Declared: true, CompanionsMayAct: true),
             new(UseAbility, new("Le personnage emploie hors combat une aptitude de classe qui se dépense (Imposition des mains, Second souffle, Survivance…) ; le moteur dépense l'utilisation et applique l'effet. Les aptitudes possibles sont sur la fiche.",
                 "The character uses, outside a fight, a class ability that is spent (Lay On Hands, Second Wind, Preserve Life…); the engine spends the use and applies the effect. The possible abilities are on the sheet."),
@@ -527,6 +533,12 @@ public sealed class Srd521GameRules : IGameRules
                 "Grants the character Heroic Inspiration for something particularly heroic, in character or entertaining (one at a time; the engine spends it to reroll a failed check or saving throw)."),
             [
                 new("reason", GmSchema.String(), new("le geste récompensé", "the deed rewarded")),
+            ], CompanionsMayAct: true),
+            new(Craft, new("Le personnage fabrique un objet (artisanat : objet ordinaire avec l'outil qu'il maîtrise, potion de guérison avec un matériel d'herboriste, parchemin d'un sort préparé) ; le moteur vérifie l'outil et la maîtrise, paie les matières premières et fait passer les jours de travail.",
+                "The character crafts an item (an ordinary item with a tool they are proficient with, a Potion of Healing with an Herbalism Kit, a scroll of a prepared spell); the engine checks the tool and proficiency, pays the raw materials and makes the days of work pass."),
+            [
+                new("item", GmSchema.String(), new("objet fabriqué (« Flèches (20) », « Potion de guérison », « Parchemin de sort (Soins) »)", "item crafted (\"Arrows (20)\", \"Potion of Healing\", \"Spell Scroll (Cure Wounds)\")")),
+                new("quantity", GmSchema.Integer(1, 20), new("combien", "how many")),
             ], CompanionsMayAct: true),
             new(Rest, new("Le personnage termine un repos au calme ; le moteur applique la récupération (PV, dés de vie, aptitudes).",
                 "The character finishes a rest in peace; the engine applies the recovery (HP, Hit Point Dice, features)."),

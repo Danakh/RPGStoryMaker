@@ -324,10 +324,15 @@ public sealed class CharacterStats
                     setup.AddAdvantage(athlete, RollMode.Advantage);
                 break;
 
-            // A check with a tool: the Proficiency Bonus with tool proficiency (else Jack of All Trades).
+            // A check with a tool: the Proficiency Bonus with tool proficiency (else Jack of All Trades); proficient with the
+            // tool and with a skill used with it, Advantage too ("Tool Proficiency").
             case D20TestKind.AbilityCheck when spec.Tool is { } tool:
                 if (ToolProficiencies.Contains(tool))
+                {
                     setup.AddModifier(RulesText.ProficiencyBonus, ProficiencyBonus);
+                    if (spec.ToolSkills.FirstOrDefault(SkillProficiencies.Contains) is var used && SkillProficiencies.Contains(used))
+                        setup.AddAdvantage(LocalizedText.Create(l => l.Pick($"maîtrise {RulesText.Of(RulesText.Name(used).French)}", $"{RulesText.Name(used)[l]} proficiency")), RollMode.Advantage);
+                }
                 else if (JackOfAllTradesSource is { } jackOfTools)
                     setup.AddModifier(jackOfTools, ProficiencyBonus / 2);
                 break;

@@ -26,9 +26,12 @@ public static class ContentLoader
 
     private static RulesCatalog LoadSrdUncached()
     {
+        var spells = Read<List<SpellDefinition>>("spells.json");
+        // Spell Scrolls: one item per spell, generated.
         var items = Read<List<ItemDefinition>>("weapons.json")
             .Concat(Read<List<ItemDefinition>>("armor.json"))
-            .Concat(Read<List<ItemDefinition>>("gear.json"));
+            .Concat(Read<List<ItemDefinition>>("gear.json"))
+            .Concat(Characters.Crafting.ScrollItems(spells));
 
         var catalog = new RulesCatalog(
             items,
@@ -38,7 +41,7 @@ public static class ContentLoader
             Read<List<FeatDefinition>>("feats.json"),
             Read<List<LanguageDefinition>>("languages.json"),
             Read<List<MonsterDefinition>>("monsters.json"),
-            Read<List<SpellDefinition>>("spells.json"));
+            spells);
 
         var errors = ContentValidator.Validate(catalog);
         if (errors.Count > 0)

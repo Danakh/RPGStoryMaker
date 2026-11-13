@@ -279,19 +279,33 @@ public sealed partial class GameEngine
         ThrowIfOver();
 
         var outputs = new TurnOutputs(Observer);
-        var reports = new List<string>();
+        // Rolls resolved before one was held for the player's choice come first.
+        var reports = new List<string>(Session.HeldReports);
+        Session.HeldReports.Clear();
         var sceneId = Session.Adventure?.SceneId;
         var pendingScene = Session.Adventure?.PendingScene is { } id ? Adventure?.FindScene(id) : null;
         if (Session.Adventure is not null)
             Session.Adventure.PendingScene = null;
         _pendingScene = pendingScene;
-        foreach (var pending in Session.PendingRolls)
+        for (int index = 0; index < Session.PendingRolls.Count; index++)
         {
+            var pending = Session.PendingRolls[index];
             var (actor, companion, _) = ActorOf(pending.Action);
             var resolution = (actor ?? Character).Roll(pending.Action, _random);
             if (companion is not null)
                 resolution = resolution with { Detail = Done(companion, resolution.Detail), GmReport = Done(companion, resolution.GmReport) };
             outputs.Add(new GameOutput(GameOutputKind.Roll, resolution.Detail));
+            // The player decides first (a reroll): the roll stays pending, those resolved before it wait with it.
+            if (resolution.Held)
+            {
+                Session.PendingRolls.RemoveRange(0, index);
+                Session.HeldReports.AddRange(reports);
+                if (Session.Adventure is not null)
+                    Session.Adventure.PendingScene = pendingScene?.Id;
+                _pendingScene = null;
+                Sync();
+                return Finish(outputs);
+            }
             reports.Add(resolution.GmReport[Language]);
             if (resolution.Elapsed > 0 && PassTime(resolution.Elapsed) is { } ended && ended != LocalizedText.Empty)
             {

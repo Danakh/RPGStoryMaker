@@ -188,6 +188,7 @@ public static class ContentValidator
             CheckSpell(spell, errors);
         foreach (var (choiceId, context) in spellChoiceReferences.Where(r => r.ChoiceId is not null && !choiceIds.Contains(r.ChoiceId)))
             errors.Add($"{context}: unknown choice \"{choiceId}\".");
+        errors.AddRange(Characters.Crafting.Validate(catalog));
 
         return errors;
 

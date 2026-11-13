@@ -35,7 +35,21 @@ public sealed partial class Fight
     // ───────────── Drinking, coating (Bonus Action) ─────────────
 
     /// <param name="targetId">A healing item given to another character of the party, or the Healer's Kit used on one who is dying; null: the user.</param>
-    public LocalizedText? CanUseItem(string item, string? targetId = null) => Try(() => PrepareUse(item, targetId));
+    public LocalizedText? CanUseItem(string item, string? targetId = null) =>
+        ScrollOf(item) is { } scroll ? CanCast(scroll.Spell, targetId, scroll: true) : Try(() => PrepareUse(item, targetId));
+
+    /// <summary>The Spell Scroll <paramref name="item"/> names among the carried ones, or null.</summary>
+    private ScrollItemUse? ScrollOf(string item)
+    {
+        try
+        {
+            return Consumables.Find(ActorSheet, _catalog, item).Use as ScrollItemUse;
+        }
+        catch (LocalizedException)
+        {
+            return null;
+        }
+    }
 
     private (GearDefinition Gear, Combatant Target) PrepareUse(string item, string? targetId)
     {
@@ -92,6 +106,12 @@ public sealed partial class Fight
     /// </summary>
     public void UseItem(string item, string? targetId = null)
     {
+        // A Spell Scroll is read: its spell is cast.
+        if (ScrollOf(item) is { } scroll)
+        {
+            CastSpell(scroll.Spell, targetId, scroll: true);
+            return;
+        }
         var (gear, target) = PrepareUse(item, targetId);
         var c = Current;
         if (gear.Use is StabilizeItemUse)

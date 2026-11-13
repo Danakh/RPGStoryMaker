@@ -96,6 +96,7 @@ public sealed record GearDefinition : ItemDefinition
 [JsonDerivedType(typeof(AntitoxinItemUse), "antitoxin")]
 [JsonDerivedType(typeof(WeaponPoisonItemUse), "weaponPoison")]
 [JsonDerivedType(typeof(StabilizeItemUse), "stabilize")]
+[JsonDerivedType(typeof(ScrollItemUse), "scroll")]
 public abstract record ItemUse
 {
     /// <summary>Uses of one item before it is used up (a Healer's Kit: 10).</summary>
@@ -133,6 +134,13 @@ public sealed record WeaponPoisonItemUse(string Dice) : ItemUse;
 /// <summary>Utilize action (Healer's Kit): stabilizes an Unconscious creature at 0 Hit Points without a Wisdom (Medicine) check.</summary>
 public sealed record StabilizeItemUse : ItemUse;
 
+/// <summary>
+/// A Spell Scroll ("Spell Scroll"): read to cast <paramref name="Spell"/> (a spell id) without a spell slot when it is on the
+/// reader's spell list; it crumbles to dust once cast (<c>Magic.Spellcasting.PlanScroll</c>). Generated for every spell of
+/// the catalog (<c>Characters.Crafting.ScrollItems</c>).
+/// </summary>
+public sealed record ScrollItemUse(string Spell) : ItemUse;
+
 /// <summary>A light source: Bright Light within <paramref name="Bright"/> feet, Dim Light for <paramref name="Dim"/> feet more.</summary>
 public sealed record LightEmission(int Bright, int Dim)
 {
@@ -158,6 +166,16 @@ public sealed record ToolDefinition : ItemDefinition
     public Abilities.Ability? Ability { get; init; }
     /// <summary>Tools sharing a group (e.g. "gaming-set") can be offered as a single choice.</summary>
     public string? Group { get; init; }
+    /// <summary>
+    /// Skills used with the tool's checks (the game's reading of "Tool Proficiency": proficiency in one of them gives
+    /// Advantage on a check with the tool the character is proficient with). The SRD names none.
+    /// </summary>
+    public IReadOnlyList<Abilities.Skill> Skills { get; init; } = [];
+    /// <summary>
+    /// What the tool crafts ("Craft"): item ids, "weapons:melee" / "weapons:ranged" / "armor:light|medium|heavy" for a whole
+    /// category, "-id" to leave one out (<c>Characters.Crafting.Crafts</c>).
+    /// </summary>
+    public IReadOnlyList<string> Crafts { get; init; } = [];
 }
 
 public sealed record WeaponDefinition : ItemDefinition

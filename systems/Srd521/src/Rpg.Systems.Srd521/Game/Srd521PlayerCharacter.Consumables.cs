@@ -4,6 +4,7 @@ using Rpg.Localization;
 using Rpg.Systems.Srd521.Characters;
 using Rpg.Systems.Srd521.Conditions;
 using Rpg.Systems.Srd521.Definitions;
+using Rpg.Systems.Srd521.Text;
 using static Rpg.Systems.Srd521.Game.Srd521GameRules;
 
 namespace Rpg.Systems.Srd521.Game;
@@ -33,9 +34,12 @@ public sealed partial class Srd521PlayerCharacter
         bool self = IsSelf(action.GetText("target"));
         return item.Use switch
         {
-            ThrownItemUse => LocalizedText.Create(l => l.Pick(
-                $"{gear.Name[l]} se lance : sur une créature, c'est une attaque (start_combat ; le joueur le lance avec les commandes de combat) ; versé ou jeté ailleurs, take_item.",
-                $"{gear.Name[l]} is thrown: at a creature, that is an attack (start_combat; the player throws it with the combat commands); poured or thrown elsewhere, take_item.")),
+            ScrollItemUse => LocalizedText.Create(l => l.Pick(
+                $"{gear.Name[l]} se lit : cast_spell avec le sort du parchemin et le mode « {ScrollMode.French} ».",
+                $"{gear.Name[l]} is read: cast_spell with the scroll's spell and the mode \"{ScrollMode.English}\".")),
+            ThrownItemUse when ObjectTarget(action.GetText("target")) is null => LocalizedText.Create(l => l.Pick(
+                $"{gear.Name[l]} se lance : sur une créature, c'est une attaque (start_combat ; le joueur le lance avec les commandes de combat) ; sur un objet (une serrure, une porte, des cordes), target « objet : <l'objet> ».",
+                $"{gear.Name[l]} is thrown: at a creature, that is an attack (start_combat; the player throws it with the combat commands); at an object (a lock, a door, ropes), target \"object: <the object>\".")),
             StabilizeItemUse when self => LocalizedText.Create(l => l.Pick(
                 $"{gear.Name[l]} stabilise une autre créature inconsciente à 0 point de vie : nomme-la dans « target ».",
                 $"{gear.Name[l]} stabilizes another Unconscious creature at 0 Hit Points: name it in \"target\".")),
@@ -61,6 +65,10 @@ public sealed partial class Srd521PlayerCharacter
         // Healing dice: the player confirms the roll, like a healing spell.
         if (gear.Use is HealItemUse heal)
             return new GmRollRequired(LocalizedText.Create(l => $"{gear.Name[l]} ({heal.Dice})" + (self ? "" : l.Pick($" pour {target}", $" for {target}"))));
+        // A flask thrown at an object: its damage is rolled once the player confirms (an object makes no saving throw).
+        if (gear.Use is ThrownItemUse { Damage: { } damage, CreatureTypes.Count: 0 } thrown && ObjectTarget(target) is { } thing)
+            return new GmRollRequired(LocalizedText.Create(l => l.Pick($"Lancer : {gear.Name[l]} sur {thing} ({damage} {RulesText.Name(thrown.DamageType!.Value)[l].ToLowerInvariant()})",
+                $"Throw: {gear.Name[l]} at {thing} ({damage} {RulesText.Name(thrown.DamageType!.Value)[l]})")));
 
         Sheet = Consumables.Spend(Sheet, gear);
         LocalizedText note;
@@ -80,6 +88,14 @@ public sealed partial class Srd521PlayerCharacter
                 note = LocalizedText.Create(l => l.Pick($"{target} boit {gear.Name[l]} : Avantage aux jets de sauvegarde contre l’état Empoisonné pendant 1 heure.",
                     $"{target} drinks {gear.Name[l]}: Advantage on saving throws against the Poisoned condition for 1 hour."));
                 break;
+            case ThrownItemUse { Oil: true } when ObjectTarget(target) is { } oiled:
+                note = LocalizedText.Create(l => l.Pick($"{Sheet.Name} répand {gear.Name[l]} sur {oiled} : les prochains dégâts de feu qu'il subit dans la minute augmentent de 5.",
+                    $"{Sheet.Name} splashes {gear.Name[l]} over {oiled}: the next Fire damage it takes within a minute increases by 5."));
+                break;
+            case ThrownItemUse when ObjectTarget(target) is { } untouched:
+                note = LocalizedText.Create(l => l.Pick($"{Sheet.Name} jette {gear.Name[l]} sur {untouched} : sans effet sur un objet.",
+                    $"{Sheet.Name} throws {gear.Name[l]} at {untouched}: no effect on an object."));
+                break;
             case WeaponPoisonItemUse poison:
                 Sheet = Consumables.WithEffect(Sheet, Consumables.WeaponPoisonEffect);
                 note = LocalizedText.Create(l => l.Pick($"{Sheet.Name} enduit son arme de {gear.Name[l]} : son prochain coup perforant ou tranchant (dans la minute) inflige {poison.Dice} dégâts de poison de plus.",
@@ -97,6 +113,21 @@ public sealed partial class Srd521PlayerCharacter
         return new GmActionApplied(note);
     }
 
+    /// <summary>
+    /// The object a flask is thrown at: the use_item target written "objet : la serrure" / "object: the lock" (the rest of
+    /// the text); null when the target is a creature.
+    /// </summary>
+    internal static string? ObjectTarget(string? target)
+    {
+        if (target is null)
+            return null;
+        foreach (var prefix in new[] { "objet", "object" })
+            if (target.TrimStart().StartsWith(prefix, StringComparison.OrdinalIgnoreCase) && target.TrimStart()[prefix.Length..] is var rest
+                && (rest.Length == 0 || rest[0] is ':' or ' '))
+                return rest.TrimStart(':', ' ') is { Length: > 0 } thing ? thing : prefix;
+        return null;
+    }
+
     /// <summary>A potion of the GM's use_item, rolled after the player confirmed: the item is used up, the Hit Points regained.</summary>
     private GmRollResolution UseItemWithRoll(GmAction action, IRandomSource random)
     {
@@ -105,6 +136,18 @@ public sealed partial class Srd521PlayerCharacter
         var target = action.GetText("target");
         bool self = IsSelf(target);
         Sheet = Consumables.Spend(Sheet, gear);
+        if (gear.Use is ThrownItemUse thrown && ObjectTarget(target) is { } thing)
+        {
+            var damage = new DiceRoller(random).Roll(DiceExpression.Parse(thrown.Damage!));
+            var type = RulesText.Name(thrown.DamageType!.Value);
+            var hit = LocalizedText.Create(l => l.Pick($"{gear.Name[l]} lancé sur {thing} : {damage.Describe(l)} → {Math.Max(0, damage.Total)} dégâts {RulesText.Of(type[l].ToLowerInvariant())}",
+                    $"{gear.Name[l]} thrown at {thing}: {damage.Describe(l)} → {Math.Max(0, damage.Total)} {type[l]} damage")
+                + (thrown.Burning ? l.Pick(" ; l'objet prend feu (1d4 dégâts de feu par round tant qu'on ne l'éteint pas).", "; the object catches fire (1d4 Fire damage each round until put out).") : "."));
+            var forGm = LocalizedText.Create(l => hit[l] + l.Pick(
+                " Un objet n'a pas de jet de sauvegarde ; à toi de dire s'il cède, selon sa solidité (SRD « Objets » : CA 11 à 19, PV selon sa taille, fragile ou résistant).",
+                " An object makes no saving throw; you say whether it gives way, by its toughness (SRD \"Objects\": AC 11 to 19, HP by its size, fragile or resilient)."));
+            return new GmRollResolution(hit, forGm, null);
+        }
         var (roll, healed) = DrinkHealing(gear, random, self);
         var member = self ? null : PartyMember(target);
         if (member is not null)
@@ -139,6 +182,9 @@ public sealed partial class Srd521PlayerCharacter
         if (gear.Use is StabilizeItemUse)
             throw new LocalizedException(LocalizedText.Create(l => l.Pick(
                 $"{gear.Name[l]} stabilise une autre créature : dites au MJ qui vous soignez.", $"{gear.Name[l]} stabilizes another creature: tell the GM whom you tend.")));
+        if (gear.Use is ScrollItemUse)
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick(
+                $"{gear.Name[l]} se lit : dites au MJ quel sort vous lancez.", $"{gear.Name[l]} is read: tell the GM which spell you cast.")));
         var action = GmAction.Create(UseItem, new { item = gear.Id, target = SelfTarget.English });
         if (ValidateUseItem(action, out _) is { } error)
             throw new LocalizedException(error);
@@ -160,9 +206,9 @@ public sealed partial class Srd521PlayerCharacter
     {
         if (_fight is { } fight)
             return item.Use is not ThrownItemUse && fight.CanUseItem(item.Id) is null
-                ? [new SheetCommand(Consumables.Verb(item), $"use {item.Id}", Consumables.Summary(item), CommandColor.Green)]
+                ? [new SheetCommand(Consumables.Verb(item), $"use {item.Id}", Consumables.Summary(item), item.Use is ScrollItemUse ? CommandColor.Orange : CommandColor.Green)]
                 : [];
-        if (item.Use is ThrownItemUse or StabilizeItemUse)
+        if (item.Use is ThrownItemUse or StabilizeItemUse or ScrollItemUse)
             return [];
         return ValidateUseItem(GmAction.Create(UseItem, new { item = item.Id, target = SelfTarget.English }), out _) is null
             ? [new SheetCommand(Consumables.Verb(item), $"use {item.Id}", Consumables.Summary(item))]
@@ -199,7 +245,7 @@ public sealed partial class Srd521PlayerCharacter
         var used = actions.Where(a => a.Type == UseItem).Select(a => FindCatalogItem(a.GetString("item") ?? "")).OfType<ItemDefinition>().ToHashSet();
         var later = remaining.Select(Words).ToList();
         var missed = Consumables.Carried(Sheet, catalog).Select(c => c.Item)
-            .Where(i => i.Use is not ThrownItemUse && !used.Contains(i))
+            .Where(i => i.Use is not (ThrownItemUse or ScrollItemUse) && !used.Contains(i))
             .Where(i => ItemNames(i).Any(name => Contains(words, name)) && !later.Any(r => ItemNames(i).Any(name => Contains(r, name))))
             .ToList();
         if (missed.Count == 0)

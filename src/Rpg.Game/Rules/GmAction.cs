@@ -101,4 +101,11 @@ public sealed record GmRollResolution(LocalizedText Detail, LocalizedText GmRepo
 {
     /// <summary>Minutes of game time the rolled action took (e.g. a Short Rest spending Hit Point Dice); 0 by default.</summary>
     public int Elapsed { get; init; }
+
+    /// <summary>
+    /// The system holds this result until the player decides something about it (<see cref="IPlayerCharacter.PendingChoices"/>:
+    /// SRD, reroll a failed check with Heroic Inspiration): it is shown but not sent to the GM, the roll stays pending, and
+    /// the next <see cref="GameEngine.RollAsync"/> asks the system for it again — then final.
+    /// </summary>
+    public bool Held { get; init; }
 }

@@ -22,7 +22,7 @@ internal static class Srd521Authoring
         var alone = string.Join(", ", AbilityScores.All.Select(a => Srd521GameRules.AbilityAloneLabel(a)[l]));
         var conditions = string.Join(", ", Enum.GetValues<Condition>().Select(c => RulesText.Name(c)[l]));
         var damageTypes = string.Join(", ", Enum.GetValues<DamageType>().Select(t => RulesText.Name(t)[l]));
-        var consumables = string.Join(", ", catalog.Items.Values.OfType<GearDefinition>().Where(g => g.Use is not null && g.Id != "goodberry").Select(g => g.Name[l]));
+        var consumables = string.Join(", ", catalog.Items.Values.OfType<GearDefinition>().Where(g => g.Use is not (null or ScrollItemUse) && g.Id != "goodberry").Select(g => g.Name[l]));
         var terrains = string.Join(", ", TravelEncounters.Terrains.Select(t => $"{t.Id} ({t.Name[l]})"));
         var budgets = string.Join(l.Pick(" ; ", "; "), Enumerable.Range(1, 5).Select(level =>
         {
