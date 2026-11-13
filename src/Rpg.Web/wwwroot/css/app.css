@@ -413,6 +413,22 @@ button.small {
     line-height: 1.5;
 }
 
+.recap {
+    border-left: 3px solid var(--border);
+    padding: 0.25rem 0.75rem;
+    margin-bottom: 0.75rem;
+    color: var(--muted);
+}
+
+    .recap summary {
+        cursor: pointer;
+        color: var(--accent);
+    }
+
+    .recap p {
+        margin: 0.4rem 0;
+    }
+
 .narration p {
     margin: 0.5rem 0;
     font-family: Georgia, "Times New Roman", serif;

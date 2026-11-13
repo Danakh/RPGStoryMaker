@@ -35,6 +35,20 @@
         <div class="story-log" id="story-log">
             @if (_state is not null)
             {
+                @if (_state.Recap is { Length: > 0 } recap)
+                {
+                    <details class="recap" open="@(_state.EarlierOutputs > 0)">
+                        <summary>@T("Précédemment…", "Previously…")</summary>
+                        @foreach (var paragraph in recap.Split("\n\n", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                        {
+                            <p>@paragraph</p>
+                        }
+                    </details>
+                }
+                @if (_state.EarlierOutputs > 0)
+                {
+                    <p class="muted">@T($"({_state.EarlierOutputs} lignes plus anciennes de la partie ne sont pas affichées.)", $"({_state.EarlierOutputs} older lines of the game are not shown.)")</p>
+                }
                 @foreach (var output in _state.History)
                 {
                     <GameOutputLine Output="output" />

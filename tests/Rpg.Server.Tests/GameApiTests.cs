@@ -480,7 +480,7 @@ public sealed class GameApiTests : IDisposable
 
         var failed = await _client.PostAsync($"{Games}/{created.Id}/start", null);
         Assert.Equal(HttpStatusCode.BadGateway, failed.StatusCode);
-        Assert.Equal("Modèle injoignable (test).", (await failed.Content.ReadFromJsonAsync<ErrorResponse>())!.Error);
+        Assert.StartsWith("Modèle injoignable (test).", (await failed.Content.ReadFromJsonAsync<ErrorResponse>())!.Error);
 
         var state = await Read<GameStateDto>(await _client.GetAsync($"{Games}/{created.Id}"));
         Assert.False(state.IsStarted);
@@ -516,7 +516,8 @@ public sealed class GameApiTests : IDisposable
 
         // Errors come back in the requested language.
         var error = await Assert.ThrowsAsync<HubException>(() => hub.InvokeAsync<GameTurnResponse>("Input", "srd-5.2.1", created.Id, "Bonjour", "en"));
-        Assert.EndsWith("Model unreachable (test).", error.Message);
+        Assert.Contains("Model unreachable (test).", error.Message);
+        Assert.EndsWith("The game did not change: send your last action again.", error.Message);
     }
 
     [Fact]

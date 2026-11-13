@@ -59,6 +59,14 @@ public class StoryMemoryTests
         Assert.Contains("Résumé-7.", prompt);
         Assert.DoesNotContain("Résumé-1.", prompt);
         Assert.Equal(0, provider.RemainingResponses);
+
+        // Coming back to the game: the recap tells the digest and the last scenes, then where the story stands.
+        var recap = GameHistory.Recap(engine.Session).French;
+        Assert.StartsWith("Début condensé.", recap);
+        Assert.Contains("Scène 7 — Titre 7 : Résumé-7.", recap);
+        Assert.DoesNotContain("Résumé-4.", recap);
+        Assert.Contains("Moment : jour 1", recap);
+        Assert.Equal("", GameHistory.Recap(NewSession()).French);
     }
 
     [Fact]

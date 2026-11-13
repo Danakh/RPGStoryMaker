@@ -246,7 +246,9 @@ public static class PlayCommands
         }
         else
         {
-            // Remind the player where the story stands.
+            // Remind the player where the story stands: the recap of a long game, then the last narration.
+            if (GameHistory.Recap(session)[l] is { Length: > 0 } recap)
+                Console.WriteLine(l.Pick("── Précédemment ──", "── Previously ──") + "\n" + Wrap(recap) + "\n");
             var last = session.Log.OfType<GmNarrated>().LastOrDefault();
             if (last is not null)
                 Console.WriteLine(Wrap(last.Narration) + "\n");
@@ -417,7 +419,7 @@ public static class PlayCommands
         }
         catch (LlmException ex)
         {
-            Console.Error.WriteLine(l.Pick("Erreur du modèle : ", "Model error: ") + ex.Text[l]);
+            Console.Error.WriteLine(l.Pick("Erreur du modèle : ", "Model error: ") + LlmErrors.Explain(ex)[l]);
             return false;
         }
         finally

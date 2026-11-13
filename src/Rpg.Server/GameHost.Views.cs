@@ -15,9 +15,15 @@ namespace Rpg.Server;
 // What the web client is sent about a game: state, character sheet, encounter, outputs.
 public sealed partial class GameHost
 {
+    /// <summary>Outputs of a game sent at most (the last ones): a long game keeps its start in the recap.</summary>
+    public const int MaxHistoryOutputs = 400;
+
     private static GameStateDto State(GameEngine engine, Language language)
     {
         var session = engine.Session;
+        var history = GameHistory.Replay(session);
+        int earlier = Math.Max(0, history.Count - MaxHistoryOutputs);
+        var recap = GameHistory.Recap(session)[language];
         return new GameStateDto(
             session.SystemId,
             session.Id,
@@ -28,7 +34,7 @@ public sealed partial class GameHost
             engine.Character.Describe()[language],
             Sheet(engine.Character.View(), language),
             session.World.CurrentLocation?.Name,
-            Outputs(GameHistory.Replay(session), language),
+            Outputs(history.Skip(earlier), language),
             session.PendingRolls.Select(r => r.Description[language]).ToList(),
             engine.Encounter is { } encounter ? Encounter(encounter, language) : null,
             engine.Adventure is { } adventure && session.Adventure is { } progress
@@ -41,7 +47,9 @@ public sealed partial class GameHost
             engine.IsOver ? null : engine.Character.PendingChoices?.Title[language],
             engine.Companions.Count == 0 ? null : engine.Companions.Select(c => new CompanionDto(c.Id, c.Character.Name, c.Character.Summary[language], c.Tactics,
                 TacticsName(engine, c.Tactics, language), c.Character.IsDead, Sheet(c.Character.View(), language))).ToList(),
-            Rpg.Game.World.GameTime.Describe(session.Story.Time)[language]);
+            Rpg.Game.World.GameTime.Describe(session.Story.Time)[language],
+            recap.Length == 0 ? null : recap,
+            earlier);
     }
 
     /// <summary>A companion's tactics in words: the preset's name, "custom", or the default preset's name.</summary>

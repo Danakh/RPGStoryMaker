@@ -80,6 +80,8 @@ public sealed record EncounterDto(
 /// <param name="Suggestions">Short actions the GM suggests next (game language), not repeating <paramref name="Remaining"/>.</param>
 /// <param name="PendingChoices">Title of the choices the character still has to make (e.g. after gaining a level), or null.</param>
 /// <param name="Time">Game time in words ("jour 2, après-midi (vers 14 h)"), moved by scenes, rests and journeys.</param>
+/// <param name="Recap">"Previously…" of a game whose scenes have ended (<c>GameHistory.Recap</c>), for a player coming back to it; null before.</param>
+/// <param name="EarlierOutputs">Outputs of the start of a long game left out of <paramref name="History"/> (its last ones are sent).</param>
 public sealed record GameStateDto(
     string SystemId,
     string Id,
@@ -99,7 +101,9 @@ public sealed record GameStateDto(
     IReadOnlyList<string>? Suggestions = null,
     string? PendingChoices = null,
     IReadOnlyList<CompanionDto>? Companions = null,
-    string? Time = null);
+    string? Time = null,
+    string? Recap = null,
+    int EarlierOutputs = 0);
 
 /// <summary>
 /// Sent by the game hub ("EncounterUpdated") during a turn, before the GM is asked: the encounter as it stands (also an

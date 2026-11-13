@@ -158,7 +158,9 @@ public sealed class BridgeTests : IAsyncLifetime
         Assert.False(bridge.Calls[1].Stream);
         var failed = await player.PostAsJsonAsync($"{Games}/{created.Id}/input", new PlayerInputRequest("Je saute."));
         Assert.Equal(HttpStatusCode.BadGateway, failed.StatusCode);
-        Assert.Equal("LM Studio ne répond pas (pont de test).", (await failed.Content.ReadFromJsonAsync<ErrorResponse>())!.Error);
+        var error = (await failed.Content.ReadFromJsonAsync<ErrorResponse>())!.Error;
+        Assert.StartsWith("LM Studio ne répond pas (pont de test).", error);
+        Assert.EndsWith("La partie n'a pas changé : renvoyez votre dernière action.", error);
     }
 
     [Fact]

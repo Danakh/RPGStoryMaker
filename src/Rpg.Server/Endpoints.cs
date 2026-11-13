@@ -216,7 +216,7 @@ public static class Endpoints
     }
 
     private static IResult Error(HttpContext context, LocalizedException ex) => Results.Json(
-        new ErrorResponse(ex.Text[LanguageOf(context)]),
+        new ErrorResponse((ex is LlmException model ? LlmErrors.Explain(model, viaBridge: true, inGame: context.Request.Path.Value?.Contains("/games/", StringComparison.Ordinal) == true) : ex.Text)[LanguageOf(context)]),
         statusCode: ex is LlmException ? StatusCodes.Status502BadGateway : StatusCodes.Status400BadRequest);
 
     private static IResult RollDice(DiceRollRequest request, HttpContext context)

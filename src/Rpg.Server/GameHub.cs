@@ -1,3 +1,4 @@
+using Rpg.AI;
 using Microsoft.AspNetCore.SignalR;
 using Rpg.Contracts;
 using Rpg.Game;
@@ -56,6 +57,10 @@ public sealed class GameHub(GameHostFactory hosts, PlayerConnections players, Hu
         {
             // A closed tab cancels the model call: the save is left as it was.
             return await turn(language, observer, Context.ConnectionAborted);
+        }
+        catch (LlmException ex)
+        {
+            throw new HubException(LlmErrors.Explain(ex, viaBridge: true)[language]);
         }
         catch (LocalizedException ex)
         {
