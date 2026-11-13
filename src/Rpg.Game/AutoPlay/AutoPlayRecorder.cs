@@ -57,6 +57,7 @@ public sealed class AutoPlayRecorder(AutoPlayReport report, int maxCorrections =
             : AutoPlayRole.Summary,
         var name when name == GmResponse.NarrationSchema.Name => AutoPlayRole.Narration,
         "gm_actions" => AutoPlayRole.Rewards,
+        "adventure_scene" => AutoPlayRole.Scene,
         _ => AutoPlayRole.Gm,
     };
 
@@ -173,6 +174,9 @@ public sealed class AutoPlayRecorder(AutoPlayReport report, int maxCorrections =
                 break;
             case AdventureSceneStarted scene:
                 Event(AutoPlayEventKind.Scene, scene.Title[l]);
+                break;
+            case SceneGenerated generated:
+                Event(AutoPlayEventKind.GeneratedScene, $"{generated.Title} ({generated.SceneId}){Colon(l)}{OneLine(generated.Intent)}");
                 break;
             case AdventureStarted adventure:
                 Event(AutoPlayEventKind.Adventure, adventure.Title[l]);

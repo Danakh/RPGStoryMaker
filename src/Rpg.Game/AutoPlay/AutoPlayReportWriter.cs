@@ -94,6 +94,8 @@ public static class AutoPlayReportWriter
         Row(l.Pick("Actions refusées", "Refused actions"), summary.RefusedActions.ToString(CultureInfo.InvariantCulture));
         Row(l.Pick("Filets de continuité", "Continuity nets"), summary.Nets.Count == 0 ? "0" : string.Join(", ", summary.Nets.Select(n => $"{n.Key} {n.Value}")));
         Row(l.Pick("Scènes d'aventure atteintes", "Adventure scenes reached"), summary.ScenesReached.ToString(CultureInfo.InvariantCulture));
+        if (summary.GeneratedScenes > 0)
+            Row(l.Pick("Scènes écrites hors du cadre", "Scenes written off the script"), summary.GeneratedScenes.ToString(CultureInfo.InvariantCulture));
         Row(l.Pick("Aventures commencées / terminées", "Adventures started / completed"), $"{summary.AdventuresStarted} / {summary.AdventuresCompleted}");
         Row(l.Pick("Combats / niveaux gagnés / mort", "Fights / levels gained / death"),
             $"{summary.Fights} / {summary.LevelUps} / {(summary.Died ? l.Pick("oui", "yes") : l.Pick("non", "no"))}");
@@ -209,6 +211,7 @@ public static class AutoPlayReportWriter
         AutoPlayEventKind.Net => l.Pick("Filet", "Net"),
         AutoPlayEventKind.CompanionAction => l.Pick("Compagnon", "Companion"),
         AutoPlayEventKind.Party => l.Pick("Groupe", "Party"),
+        AutoPlayEventKind.GeneratedScene => l.Pick("Scène écrite hors du cadre", "Scene written off the script"),
         AutoPlayEventKind.RepeatedReward => l.Pick("Récompense répétée", "Repeated reward"),
         AutoPlayEventKind.Found => l.Pick("Découverte", "Found"),
         AutoPlayEventKind.RewardsForgone => l.Pick("Récompenses perdues", "Rewards forgone"),

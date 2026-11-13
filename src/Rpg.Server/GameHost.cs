@@ -200,11 +200,13 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
     }
 
     /// <summary>Configuration "Game:SuggestActions" (default true): the GM suggests 2 or 3 next actions in each answer;
-    /// "Game:CheckSceneRewards" (default false): leaving an adventure scene, the GM applies its forgotten rewards.</summary>
+    /// "Game:CheckSceneRewards" (default false): leaving an adventure scene, the GM applies its forgotten rewards;
+    /// "Game:GenerateScenes" (default false): out of an adventure's frame, the author model writes a scene.</summary>
     private readonly GameEngineOptions _engineOptions = new()
     {
         SuggestActions = configuration.GetValue("Game:SuggestActions", true),
         CheckSceneRewards = configuration.GetValue("Game:CheckSceneRewards", false),
+        GenerateScenes = configuration.GetValue("Game:GenerateScenes", false),
     };
 
     /// <param name="trace">Records the model calls of the turn.</param>

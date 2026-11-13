@@ -77,7 +77,8 @@ public sealed partial class GameEngine
                 var repeated = parsed.Actions.Select(RepeatedReward).OfType<string>().ToList();
                 errors.AddRange(repeated);
                 nets.AddRange(repeated.Select(_ => GmAnswerRejected.RepeatedReward));
-                if (!narrationOnly && Adventure is not null && AdventureActions.Resolve(parsed.Scene, Adventure, Session.Adventure!).Error is { } sceneError)
+                if (!narrationOnly && Adventure is not null && !(CanGenerateScene && AdventureActions.IsOffScript(parsed.Scene))
+                    && AdventureActions.Resolve(parsed.Scene, Adventure, Session.Adventure!).Error is { } sceneError)
                     errors.Add(sceneError[Language]);
                 if (!narrationOnly && Adventure is not null && AdventureActions.PlannedRoll(parsed.Check, Adventure, Session.Adventure!, _actions, Language).Error is { } checkError)
                     errors.Add(checkError[Language]);
@@ -250,7 +251,7 @@ public sealed partial class GameEngine
 
     /// <summary>Whether the answer takes the character away: to another adventure scene, or another place.</summary>
     private bool Leaves(GmResponse response) =>
-        Adventure is not null && AdventureActions.Resolve(response.Scene, Adventure, Session.Adventure!).Next is not null
+        Adventure is not null && (AdventureActions.Resolve(response.Scene, Adventure, Session.Adventure!).Next is not null || CanGenerateScene && AdventureActions.IsOffScript(response.Scene))
         || response.Actions.Any(a => a.Type is WorldActions.ChangeLocation or WorldActions.Travel);
 
     /// <summary>
@@ -324,6 +325,8 @@ public sealed partial class GameEngine
         if (Adventure is null)
             return _schema;
         var scenes = AdventureActions.SceneChoices(Adventure, Session.Adventure!, Language);
+        if (scenes is not null && CanGenerateScene)
+            scenes = [.. scenes, AdventureActions.OffScriptLabel[Language]];
         var checks = AdventureActions.CheckChoices(Adventure, Session.Adventure!, Language);
         var fights = AdventureActions.FightChoices(Adventure, Session.Adventure!, _rules, Language, Session.World);
         var rewards = AdventureActions.RewardChoices(Adventure, Session.Adventure!, Language, _concluding);
@@ -365,6 +368,8 @@ public sealed partial class GameEngine
                 reminder += " " + decision.Instruction;
             if (Adventure is not null && AdventureActions.Reminder(Adventure, Session.Adventure!, Language, AdventureSceneInputs()) is { Length: > 0 } adventureReminder)
                 reminder += " " + adventureReminder;
+            if (CanGenerateScene)
+                reminder += " " + AdventureActions.OffScriptReminder(Language);
             if (PartyRules.Situation[Language] is { Length: > 0 } situation)
                 reminder += " " + situation;
             if (GmPrompts.Party(Session.World, Language, PartyContext()) is { Length: > 0 } party)

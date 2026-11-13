@@ -40,6 +40,7 @@ const string GenericUsageFr = """
           --no-suggestions : le MJ ne propose pas d’actions (réponses plus courtes) ; sinon « 1 », « 2 »… envoie une proposition
           --no-world-tools : avec Claude Code, pas d’outils de consultation du monde (rpg mcp world <partie>)
           --summary-model <id> [--summary-url <url>] : modèle (plus léger) pour les résumés de scène ; par défaut celui du MJ
+          --generate-scenes : hors du cadre de l'aventure, le modèle écrit une scène de détour (bornée : combats et récompenses modestes)
 
       rpg author prompt world|campaign|adventure [--request "<souhaits>"] [--world <id>] [--campaign <id>] [--revise <id>] [--no-example] [--out <fichier>]
           --revise <id> : modifier un contenu existant (« ajoute 5 villages à cette région ») ; l'import liste ce qui a changé
@@ -89,6 +90,7 @@ const string GenericUsageEn = """
           --no-suggestions: the GM suggests no actions (shorter answers); otherwise "1", "2"… sends a proposal
           --no-world-tools: with Claude Code, no world lookup tools (rpg mcp world <game>)
           --summary-model <id> [--summary-url <url>]: (lighter) model for scene summaries; the GM's by default
+          --generate-scenes: out of the adventure's frame, the model writes a detour scene (bounded: modest fights and rewards)
 
       rpg author prompt world|campaign|adventure [--request "<wishes>"] [--world <id>] [--campaign <id>] [--revise <id>] [--no-example] [--out <file>]
           --revise <id>: change an existing content ("add 5 villages to this region"); the import lists what changed

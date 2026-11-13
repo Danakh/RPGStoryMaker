@@ -55,6 +55,8 @@ public static class AutoPlayRole
     public const string Summary = "summary";
     /// <summary>Old summaries folded into one (hierarchical memory).</summary>
     public const string Condensation = "condensation";
+    /// <summary>A scene written by the author model out of the adventure's frame.</summary>
+    public const string Scene = "scene";
 
     /// <summary>Calls whose answers the engine validates (and may reject).</summary>
     public static bool IsChecked(string role) => role is Gm or Narration or Rewards;
@@ -122,6 +124,8 @@ public static class AutoPlayEventKind
     public const string CompanionAction = "companionAction";
     /// <summary>The party's state after a fight (each member's summary), in a game with companions.</summary>
     public const string Party = "party";
+    /// <summary>A scene written for the game out of the adventure's frame.</summary>
+    public const string GeneratedScene = "generatedScene";
 }
 
 /// <summary>Something notable during the game, after input number <see cref="Input"/>, in the game's language.</summary>
@@ -161,6 +165,9 @@ public sealed record AutoPlaySummary(
 
     public int CompanionsDead { get; init; }
 
+    /// <summary>Scenes written for the game out of the adventure's frame.</summary>
+    public int GeneratedScenes { get; init; }
+
     public static AutoPlaySummary Of(AutoPlayReport report)
     {
         var calls = report.Calls;
@@ -186,6 +193,7 @@ public sealed record AutoPlaySummary(
             CompanionActions = events.Count(e => e.Kind == AutoPlayEventKind.CompanionAction),
             Companions = report.Party.Count(p => p.Companion),
             CompanionsDead = report.Party.Count(p => p.Companion && p.Dead),
+            GeneratedScenes = events.Count(e => e.Kind == AutoPlayEventKind.GeneratedScene),
         };
     }
 

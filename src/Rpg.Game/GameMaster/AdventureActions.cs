@@ -17,6 +17,24 @@ public static class AdventureActions
     public static LocalizedText EndLabel { get; } = new("(fin de l'aventure)", "(end of the adventure)");
 
     /// <summary>
+    /// Value of the "scene" field when the player leaves the adventure's frame (offered with <see cref="GameEngineOptions.GenerateScenes"/>):
+    /// the engine has a scene written for it.
+    /// </summary>
+    public static LocalizedText OffScriptLabel { get; } = new("(hors du cadre : nouvelle scène)", "(off the script: new scene)");
+
+    /// <summary>Whether the "scene" field asks for a scene outside the adventure's frame.</summary>
+    public static bool IsOffScript(string? title) =>
+        title is not null && (WorldState.SameName(title, OffScriptLabel.French) || WorldState.SameName(title, OffScriptLabel.English));
+
+    /// <summary>Prefix of the ids of scenes written during a game (<see cref="Settings.SceneGenerator"/>).</summary>
+    public const string GeneratedScenePrefix = "generated-";
+
+    /// <summary>For the reminder, while a scene may be written: when to answer <see cref="OffScriptLabel"/>.</summary>
+    public static string OffScriptReminder(Language l) => l.Pick(
+        $"« scene » = « {OffScriptLabel[l]} » seulement quand le joueur part, de lui-même, vers un lieu ou une piste qu'aucune scène de l'aventure ne prévoit : une scène sera écrite pour la suite ; sinon garde les scènes prévues.",
+        $"\"scene\" = \"{OffScriptLabel[l]}\" only when the player heads, of their own accord, for a place or a lead no scene of the adventure plans: a scene will be written for what follows; otherwise keep to the planned scenes.");
+
+    /// <summary>
     /// Values allowed in the "scene" field: the current scene first, then its exits (or, in the last scene, <see cref="EndLabel"/>);
     /// null once the adventure is completed.
     /// </summary>

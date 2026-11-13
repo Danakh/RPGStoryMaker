@@ -80,6 +80,15 @@ public sealed record GameEngineOptions
     /// supports tools (Claude Code); the GM prompt then tells it how to use them. Empty: none.
     /// </summary>
     public IReadOnlyList<McpServerSpec> WorldTools { get; init; } = [];
+    /// <summary>
+    /// During a written adventure, the "scene" field also offers "out of the frame": when the player heads somewhere the
+    /// adventure did not plan, the author model (<see cref="ModelRole.Author"/>) writes a scene for it
+    /// (<see cref="Settings.SceneGenerator"/>), added to the game's copy of the adventure with its way back. Off by default
+    /// (one more, longer call; to try per model with the evaluation bench).
+    /// </summary>
+    public bool GenerateScenes { get; init; }
+    /// <summary>Scenes written that way per adventure, at most.</summary>
+    public int MaxGeneratedScenes { get; init; } = 3;
 }
 
 /// <summary>

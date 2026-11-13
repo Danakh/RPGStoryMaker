@@ -146,7 +146,7 @@ public static class GmJudge
         foreach (var adventure in played.Select(id => session.Setting?.FindAdventure(id)).OfType<Adventure>())
         {
             sb.AppendLine(l.Pick($"## Aventure écrite : {adventure.Title[l]} (avec ses secrets)", $"## Written adventure: {adventure.Title[l]} (secrets included)"));
-            sb.AppendLine(AdventureJson(adventure, l)).AppendLine();
+            sb.AppendLine(ContentAuthoring.InLanguage(adventure, l)).AppendLine();
         }
         if (played.Count == 0)
             sb.AppendLine(l.Pick("(Partie libre, sans aventure écrite.)", "(Free play, no written adventure.)")).AppendLine();
@@ -181,13 +181,6 @@ public static class GmJudge
             sb.AppendLine($"[{tag}] {text}").AppendLine();
         }
         return sb.ToString();
-    }
-
-    private static string AdventureJson(Adventure adventure, Language l)
-    {
-        var options = new JsonSerializerOptions(adventure.Language is null ? Adventure.JsonOptions : Adventure.PlayerJsonOptions) { WriteIndented = false };
-        var node = JsonSerializer.SerializeToNode(adventure, options)!;
-        return ContentAuthoring.ToLanguage(node, l).ToJsonString(new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
     }
 
     public static bool TryParse(string content, out JudgeVerdict? verdict, out string? error)

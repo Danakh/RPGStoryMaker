@@ -53,6 +53,10 @@ public sealed class Srd521GameRules : IGameRules
         ? Srd521PlayerCharacter.ValidateHazardParameters(consequence)
         : new($"Une conséquence d'échec est un hazard, pas {consequence.Type}.", $"A consequence on failure is a hazard, not {consequence.Type}.");
 
+    public IReadOnlyList<LocalizedText> ValidateGeneratedScene(AdventureScene scene, IReadOnlyList<int> levels) => GeneratedScenes.Validate(Catalog, scene, levels);
+
+    public LocalizedText GeneratedSceneGuide(IReadOnlyList<int> levels) => GeneratedScenes.Guide(levels);
+
     public LocalizedText? ValidateFoe(AdventureFoe foe)
     {
         if (!Catalog.Monsters.TryGetValue(foe.Creature, out var known) || known.Summoned)

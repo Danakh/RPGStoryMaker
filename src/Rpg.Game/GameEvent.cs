@@ -31,6 +31,7 @@ namespace Rpg.Game;
 [JsonDerivedType(typeof(ItemsFound), "itemsFound")]
 [JsonDerivedType(typeof(TravelEventHappened), "travelEvent")]
 [JsonDerivedType(typeof(RewardsForgone), "rewardsForgone")]
+[JsonDerivedType(typeof(SceneGenerated), "sceneGenerated")]
 public abstract record GameEvent
 {
     /// <summary>Number of player inputs so far (0 for the opening).</summary>
@@ -38,6 +39,9 @@ public abstract record GameEvent
 }
 
 public sealed record PlayerActed(string Text) : GameEvent;
+
+/// <summary>A scene written during the game for an input out of the adventure's frame, added to the game's copy of the adventure.</summary>
+public sealed record SceneGenerated(string AdventureId, string SceneId, string Title, string Intent) : GameEvent;
 
 public sealed record GmNarrated(string Narration) : GameEvent;
 

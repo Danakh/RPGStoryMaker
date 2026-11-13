@@ -49,7 +49,7 @@ public sealed partial class GameEngine
         new(GmAnswerRejected.Continuity, c => c.NarrationOnly ? null : ItemAlreadyHeld(c.Answer)),
         new(GmAnswerRejected.Continuity, c => c.PlayerInput is null ? null
             : ContinuityChecks.Missed(c.PlayerInput, c.Answer, DerivedActions(c.Answer), Session.World, PartyCarriedItems, Leaves(c.Answer))?[Language]),
-        new(GmAnswerRejected.MissedSceneChange, c => c.NarrationOnly || Adventure is null
+        new(GmAnswerRejected.MissedSceneChange, c => c.NarrationOnly || Adventure is null || CanGenerateScene && AdventureActions.IsOffScript(c.Answer.Scene)
             || DerivedActions(c.Answer).Any(a => _plannedTypes.Contains(a.Type))
             // A scene change asked along with the rolls happens once their result is narrated (PendingScene).
             || Session.Adventure!.PendingScene is not null || _pendingScene is not null

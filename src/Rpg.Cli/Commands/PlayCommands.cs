@@ -208,12 +208,13 @@ public static class PlayCommands
         return new GameModels(provider, summarizer, modelLabel, worldTools);
     }
 
-    /// <summary>The engine options set by the command line (--no-highlights, --no-suggestions, --check-rewards).</summary>
+    /// <summary>The engine options set by the command line (--no-highlights, --no-suggestions, --check-rewards, --generate-scenes).</summary>
     internal static GameEngineOptions EngineOptions(CliArgs cli, ScenarioScript? script, IReadOnlyList<McpServerSpec> worldTools) => new()
     {
         NarrateEncounterHighlights = !cli.HasFlag("no-highlights"),
         SuggestActions = !cli.HasFlag("no-suggestions"),
         CheckSceneRewards = script is null && cli.HasFlag("check-rewards"),
+        GenerateScenes = cli.HasFlag("generate-scenes"),
         WorldTools = worldTools,
     };
 

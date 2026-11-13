@@ -171,10 +171,20 @@ public static class ContentAuthoring
     }
 
     /// <summary>JSON schema of a kind of content, as written by players (texts are plain strings).</summary>
-    public static JsonNode Schema(ContentKind kind)
+    public static JsonNode Schema(ContentKind kind) => SchemaOf(ContentKinds.TypeOf(kind));
+
+    /// <summary>JSON schema of a part of the content (an adventure scene…), as written by players; terrains listed with <paramref name="rules"/>.</summary>
+    public static JsonNode SchemaOf(Type type, IGameRules? rules)
+    {
+        var schema = SchemaOf(type);
+        if (rules is { Terrains.Count: > 0 })
+            ListTerrains(schema, [.. rules.Terrains.Select(t => t.Id)]);
+        return schema;
+    }
+
+    private static JsonNode SchemaOf(Type type)
     {
         var options = new JsonSerializerOptions(ImportJsonOptions) { TypeInfoResolver = new DefaultJsonTypeInfoResolver() };
-        var type = ContentKinds.TypeOf(kind);
         return Complete(options.GetJsonSchemaAsNode(type, new JsonSchemaExporterOptions
         {
             TreatNullObliviousAsNonNullable = true,
@@ -485,6 +495,14 @@ public static class ContentAuthoring
         var start = text.IndexOf('{');
         var end = text.LastIndexOf('}');
         return start >= 0 && end > start ? text[start..(end + 1)] : null;
+    }
+
+    /// <summary>An adventure (system's or player's) as compact JSON in one language, secrets included: for a model that reads it.</summary>
+    public static string InLanguage(Adventure adventure, Language language)
+    {
+        var options = new JsonSerializerOptions(adventure.Language is null ? Adventure.JsonOptions : Adventure.PlayerJsonOptions) { WriteIndented = false };
+        var node = JsonSerializer.SerializeToNode(adventure, options)!;
+        return ToLanguage(node, language).ToJsonString(Compact);
     }
 
     /// <summary>Bilingual content as a player would write it in <paramref name="language"/>: every { "fr", "en" } object becomes its text.</summary>

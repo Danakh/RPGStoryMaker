@@ -1560,7 +1560,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
     private static RollMode? ParseMode(string? text) =>
         text is null ? null : Modes.Where(m => SameName(text, m.Label.French) || SameName(text, m.Label.English)).Select(m => (RollMode?)m.Mode).FirstOrDefault();
 
-    private static Money? ParseMoney(GmAction action)
+    internal static Money? ParseMoney(GmAction action)
     {
         if (action.GetInt("amount") is not (>= 1 and var amount) || action.GetString("currency") is not { } currency)
             return null;

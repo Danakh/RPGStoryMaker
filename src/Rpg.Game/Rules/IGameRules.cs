@@ -148,6 +148,17 @@ public interface IGameRules
     LocalizedText? ValidateFoe(AdventureFoe foe) => null;
 
     /// <summary>
+    /// Bounds of a scene written during a game by the author model (<see cref="Settings.SceneGenerator"/>) when the player
+    /// leaves the adventure's frame: its planned fights within what a party of these <paramref name="levels"/> may face, its
+    /// planned rewards within a bonus budget (smaller than the adventure's own). The errors, empty when the scene fits.
+    /// Content checks (<see cref="ValidateFoe"/>, <see cref="ValidateReward"/>) apply too.
+    /// </summary>
+    IReadOnlyList<LocalizedText> ValidateGeneratedScene(AdventureScene scene, IReadOnlyList<int> levels) => [];
+
+    /// <summary>For the author model writing such a scene: the bounds of <see cref="ValidateGeneratedScene"/>, in words.</summary>
+    LocalizedText GeneratedSceneGuide(IReadOnlyList<int> levels) => LocalizedText.Empty;
+
+    /// <summary>
     /// A foe of an adventure for the GM prompt, in the system's terms: name, strength and how to start the fight
     /// (e.g. the parameters of the system's combat action).
     /// </summary>

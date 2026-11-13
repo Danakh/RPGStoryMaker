@@ -36,7 +36,9 @@ public sealed partial class GameEngine
         // Planned rewards are asked by the MissedRewards net instead.
         if (_options.CheckSceneRewards && current.Rewards is not null && current.PlannedRewards.Count == 0 && !current.IsFinal)
             await ApplyMissingRewardsAsync(outputs, current, cancellationToken);
-        ForgoRewards();
+        // A detour into a scene written for the game keeps the scene left open: its rewards wait for the way back.
+        if (!next.Id.StartsWith(AdventureActions.GeneratedScenePrefix, StringComparison.Ordinal))
+            ForgoRewards();
         await EndSceneAsync(outputs, end?.GetText("title") ?? current.Title[Language], end?.Type == WorldActions.EndChapter, cancellationToken, WorldActions.DurationOf(end));
 
         progress.SceneId = next.Id;
