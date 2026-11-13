@@ -12,7 +12,7 @@ internal static class Srd521Authoring
 {
     public static LocalizedText Guide(RulesCatalog catalog) => LocalizedText.Create(l =>
     {
-        var creatures = string.Join("\n", catalog.Monsters.Values
+        var creatures = string.Join("\n", catalog.Monsters.Values.Where(m => !m.Summoned)
             .OrderBy(m => m.Experience).ThenBy(m => m.Id, StringComparer.Ordinal)
             .Select(m => l.Pick(
                 $"- {m.Id} : {m.Name[l]} ({m.Type[l]}, FP {m.ChallengeRating}, {m.Experience} PX)",

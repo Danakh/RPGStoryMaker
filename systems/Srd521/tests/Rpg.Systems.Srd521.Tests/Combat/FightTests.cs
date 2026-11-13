@@ -94,7 +94,8 @@ public class FightTests
     [Fact]
     public void Monsters_AreLoadedWithTheirStatBlocks()
     {
-        Assert.Equal(33, Catalog.Monsters.Count);
+        Assert.Equal(33, Catalog.Monsters.Values.Count(m => !m.Summoned));
+        Assert.Equal(4, Catalog.Monsters.Values.Count(m => m.Summoned)); // Find Steed, spell levels 2 to 5
         var goblin = Catalog.Monsters["goblin-warrior"];
         Assert.Equal(("Combattant gobelin", "Goblin Warrior"), (goblin.Name.French, goblin.Name.English));
         Assert.Equal((15, 10, 50, "1/4"), (goblin.ArmorClass, goblin.HitPoints, goblin.Experience, goblin.ChallengeRating));

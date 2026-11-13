@@ -1114,6 +1114,16 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             Sheet = Sheet with { Inventory = Add(Sheet.Inventory, "goodberry", 10) };
         var note = LocalizedText.Create(l => l.Pick("Sort lancé : ", "Spell cast: ") + CastLabel(plan, target, self)[l] + "." + effect[l]);
         var report = LocalizedText.Create(l => note[l] + $" {spell.Description[l]}");
+        // Find Steed: the Otherworldly Steed of the slot's level joins the party (replacing the previous one).
+        if (spell.Effect is SpellSpecialEffect { Id: "find-steed" })
+            return new GmActionApplied(LocalizedText.Create(l => note[l] + l.Pick(" La monture rejoint le groupe et combat à ses côtés.", " The steed joins the party and fights at its side.")), report)
+            {
+                Summons = new SummonedFollower("find-steed:" + Sheet.Id,
+                    LocalizedText.Create(l => l.Pick($"Monture de {Sheet.Name}", $"{Sheet.Name}’s Steed")),
+                    LocalizedText.Create(l => l.Pick("Monture d’outre-monde céleste, loyale, appelée par le sort Appel de destrier ; disparaît à 0 PV.",
+                        "A loyal celestial Otherworldly Steed, called by the Find Steed spell; disappears at 0 HP.")),
+                    Summons.SteedId(plan.SlotLevel)),
+            };
         return new GmActionApplied(note, report);
     }
 

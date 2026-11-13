@@ -259,6 +259,36 @@ public class PartyGameTests
         Assert.Contains(engine.Party.Fighters, f => f.Name == "Aldric");
     }
 
+    /// <summary>Find Steed: the Otherworldly Steed joins the party as a follower who fights; cast again, it replaces the first.</summary>
+    [Fact]
+    public async Task FindSteed_SummonsAFollowerWhoFights()
+    {
+        var (raised, _) = Advancement.Apply(Pregenerated.OfClass("paladin")! with { Experience = 6500 }, Catalog);
+        raised = Builds.Complete(raised, Catalog);
+        Assert.Equal(5, raised.Level);
+        var session = GameSession.Create("steed", "Le destrier", Rules, Rules.CreateCharacter(raised), Language.French, 3, "Une plaine.");
+        var cast = """{ "narration": "Une monture apparaît.", "actions": [ { "type": "cast_spell", "spell": "Appel de destrier", "target": "soi", "mode": "normal" } ] }""";
+        var gm = new QueueGm(cast, cast,
+            """{ "narration": "Des gobelins !", "roll": "combat", "actions": [ { "type": "start_combat", "monster": "Combattant gobelin", "count": 1, "distance": "proche" } ] }""");
+        var engine = new GameEngine(session, Rules, gm);
+
+        var outputs = (await engine.PlayAsync("J'appelle mon destrier.")).Outputs.Select(o => o.Text.French).ToList();
+
+        Assert.Contains(outputs, o => o.Contains("La monture rejoint le groupe", StringComparison.Ordinal));
+        var steed = Assert.Single(engine.Party.Followers);
+        Assert.Equal($"Monture de {raised.Name}", steed.Name);
+        Assert.Equal("otherworldly-steed-2", steed.Creature);
+        Assert.DoesNotContain("Monture d’outre-monde", engine.Actions.Single(a => a.Type == Srd521GameRules.StartCombat).Parameters[0].Schema.ToJsonString());
+
+        await engine.PlayAsync("Je l'appelle encore.");
+        Assert.Single(engine.Party.Followers);
+        Assert.Equal(2, session.World.Npcs.Count(n => n.SourceId == $"summon:find-steed:{raised.Id}"));
+
+        await engine.PlayAsync("J'avance.");
+        var fight = Assert.IsType<Srd521Encounter>(engine.Encounter).Fight;
+        Assert.Equal("otherworldly-steed-2", Assert.Single(fight.Allies).Monster!.Id);
+    }
+
     [Fact]
     public async Task TheContinuityNet_KnowsWhatTheCompanionsCarry()
     {

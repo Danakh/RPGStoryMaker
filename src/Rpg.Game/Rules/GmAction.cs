@@ -82,12 +82,23 @@ public sealed record GmActionApplied(LocalizedText Note, LocalizedText? GmReport
     /// </summary>
     public IReadOnlyList<ItemCount> ItemsGained { get; init; } = [];
 
+    /// <summary>A creature the action summons to follow the party (<see cref="SummonedFollower"/>); null: none.</summary>
+    public SummonedFollower? Summons { get; init; }
+
     /// <summary>Minutes of game time the action took (e.g. a rest), counted in the scene's duration; 0 by default.</summary>
     public int Elapsed { get; init; }
 }
 
 /// <summary>A quantity of an item, named in both languages (story items: the same name).</summary>
 public sealed record ItemCount(LocalizedText Name, int Quantity);
+
+/// <summary>
+/// A creature an action summons to follow the party (SRD: Find Steed's steed): the engine makes it an NPC of the world who
+/// follows the hero with <paramref name="Creature"/> — a follower who fights at the party's side —, replacing the one the same
+/// <paramref name="Key"/> summoned before.
+/// </summary>
+/// <param name="Key">What summoned it, the same for its replacement ("find-steed:thorin").</param>
+public sealed record SummonedFollower(string Key, LocalizedText Name, LocalizedText Description, string Creature);
 
 /// <summary>The action needs a roll, which the player confirms before the engine resolves it with <see cref="IPlayerCharacter.Roll"/>.</summary>
 /// <param name="Description">What is rolled, e.g. "Wisdom (Perception) check, DC 15".</param>

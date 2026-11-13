@@ -94,6 +94,35 @@ public sealed partial class GameEngine
             : LocalizedText.Create(l => l.Pick($"{npc.Name} porte : {light} (allumée).", $"{npc.Name} carries: {light} (lit).")));
     }
 
+    /// <summary>
+    /// A creature summoned to follow the party (<see cref="GmActionApplied.Summons"/>): an NPC following the hero with its creature,
+    /// here and met; the one summoned before by the same key is gone.
+    /// </summary>
+    private void Summon(SummonedFollower summoned)
+    {
+        var world = Session.World;
+        var source = "summon:" + summoned.Key;
+        foreach (var previous in world.Npcs.Where(n => n.SourceId == source && n.Status == World.NpcStatus.Alive))
+        {
+            previous.Status = World.NpcStatus.Missing;
+            previous.Following = false;
+            previous.Light = null;
+        }
+        world.Npcs.Add(new World.Npc
+        {
+            Id = World.WorldState.NewId(summoned.Name[Language], world.Npcs.Select(n => n.Id)),
+            Name = summoned.Name[Language],
+            Description = summoned.Description[Language],
+            Attitude = World.NpcAttitude.Friendly,
+            Following = true,
+            Met = true,
+            LocationId = world.CurrentLocationId,
+            Creature = summoned.Creature,
+            SourceId = source,
+        });
+        RefreshParty();
+    }
+
     private LocalizedText? ValidatePassItem(GmAction action)
     {
         var (from, fromError) = MemberOf(action, "from");

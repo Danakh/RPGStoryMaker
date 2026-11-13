@@ -16,8 +16,10 @@ public static partial class Encounters
             return null;
         bool Matches(MonsterDefinition m, string k) =>
             RulesText.Normalize(m.Id) == k || RulesText.Normalize(m.Name.French) == k || RulesText.Normalize(m.Name.English) == k;
-        return catalog.Monsters.Values.FirstOrDefault(m => Matches(m, key))
-            ?? (key.EndsWith('s') || key.EndsWith('x') ? catalog.Monsters.Values.FirstOrDefault(m => Matches(m, key[..^1])) : null);
+        // Summoned stat blocks (Find Steed's steed) are never foes.
+        var foes = catalog.Monsters.Values.Where(m => !m.Summoned).ToList();
+        return foes.FirstOrDefault(m => Matches(m, key))
+            ?? (key.EndsWith('s') || key.EndsWith('x') ? foes.FirstOrDefault(m => Matches(m, key[..^1])) : null);
     }
 
     /// <summary>

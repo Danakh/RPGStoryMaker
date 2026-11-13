@@ -40,7 +40,7 @@ public static class ContentLoader
             Read<List<ClassDefinition>>("classes.json"),
             Read<List<FeatDefinition>>("feats.json"),
             Read<List<LanguageDefinition>>("languages.json"),
-            Read<List<MonsterDefinition>>("monsters.json"),
+            [.. Read<List<MonsterDefinition>>("monsters.json"), .. Magic.Summons.StatBlocks],
             spells);
 
         var errors = ContentValidator.Validate(catalog);

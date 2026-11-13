@@ -252,6 +252,8 @@ public sealed partial class GameEngine
                 : Done(actor, actor.Character.Apply(action));
             if (result is GmActionApplied { ItemsGained.Count: > 0 } gained)
                 WorldActions.ItemsGained(Session.World, gained.ItemsGained, Language);
+            if (result is GmActionApplied { Summons: { } summoned })
+                Summon(summoned);
             // An adventure NPC introduced by the GM gets the creature the adventure gives it (a guard who may fight with the party).
             if (action.Type == WorldActions.CreateNpc && result is GmActionApplied && Adventure is not null && action.GetText("name") is { } introduced
                 && Adventure.Npcs.FirstOrDefault(n => n.Creature is not null && Languages.All.Any(l => World.WorldState.SameName(n.Name[l], introduced))) is { } written

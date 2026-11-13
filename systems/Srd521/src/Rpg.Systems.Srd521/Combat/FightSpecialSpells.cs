@@ -74,6 +74,8 @@ public sealed partial class Fight
             },
         },
         new("goodberry") { NoUseInFights = true, Cast = (_, _) => { } },
+        // Summoned outside fights: the steed joins the party as a follower (Magic.Summons).
+        new("find-steed") { NoUseInFights = true, Cast = (_, _) => { } },
         new("guidance") { NoUseInFights = true, Cast = (_, _) => { } },
         // Cast as a Reaction by the engine (Fight.TryShield).
         new("shield") { NoUseInFights = true, Cast = (_, _) => { } },

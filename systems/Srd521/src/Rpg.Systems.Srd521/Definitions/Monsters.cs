@@ -176,6 +176,11 @@ public sealed record MonsterDefinition
     /// <summary>The spells of its "Spellcasting" the engine plays (a party character may Counterspell them).</summary>
     public IReadOnlyList<MonsterSpellDefinition> Spells { get; init; } = [];
     public IReadOnlyList<MonsterTrait> Traits { get; init; } = [];
+    /// <summary>
+    /// A stat block a spell summons (Find Steed's Otherworldly Steed, generated per spell level): no CR, never a foe the GM
+    /// may start a fight against, left out of the GM's monster lists.
+    /// </summary>
+    public bool Summoned { get; init; }
 
     public bool Has<T>() where T : MonsterTrait => Traits.OfType<T>().Any();
 

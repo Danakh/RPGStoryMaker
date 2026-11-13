@@ -55,7 +55,7 @@ public sealed class Srd521GameRules : IGameRules
 
     public LocalizedText? ValidateFoe(AdventureFoe foe)
     {
-        if (!Catalog.Monsters.ContainsKey(foe.Creature))
+        if (!Catalog.Monsters.TryGetValue(foe.Creature, out var known) || known.Summoned)
             return new($"Monstre inconnu : « {foe.Creature} ».", $"Unknown monster: \"{foe.Creature}\".");
         return foe.Distance is not null && !CombatRanges.TryParse(foe.Distance, out _)
             ? new($"Distance invalide : « {foe.Distance} ».", $"Invalid distance: \"{foe.Distance}\".")
@@ -260,7 +260,7 @@ public sealed class Srd521GameRules : IGameRules
 
     private string CombatGuidelines(Language l)
     {
-        var monsters = string.Join(", ", Catalog.Monsters.Values
+        var monsters = string.Join(", ", Catalog.Monsters.Values.Where(m => !m.Summoned)
             .OrderBy(m => m.Experience).ThenBy(m => m.Name[l])
             .Select(m => l.Pick($"{m.Name[l]} ({m.Experience} PX)", $"{m.Name[l]} ({m.Experience} XP)")));
         return l.Pick(
@@ -460,7 +460,7 @@ public sealed class Srd521GameRules : IGameRules
             new(StartCombat, new("Un combat commence contre un groupe d'adversaires (une action par type d'adversaire) ; le moteur le joue.",
                 "A fight starts against a group of enemies (one action per kind of enemy); the engine plays it."),
             [
-                new("monster", GmSchema.Enum(Catalog.Monsters.Values.Select(m => m.Name[l]).Order()), new("type d'adversaire", "kind of enemy")),
+                new("monster", GmSchema.Enum(Catalog.Monsters.Values.Where(m => !m.Summoned).Select(m => m.Name[l]).Order()), new("type d'adversaire", "kind of enemy")),
                 new("count", GmSchema.Integer(1, 10), new("nombre", "how many")),
                 new("distance", GmSchema.Enum(Distances.Select(d => d.Label[l])), new("distance au personnage au début du combat", "distance to the character when the fight starts")),
                 new("surprise", GmSchema.Enum(Surprises.Select(s => s.Label[l])), new(
