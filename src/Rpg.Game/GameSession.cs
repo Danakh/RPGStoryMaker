@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Rpg.Core.Dice;
 using Rpg.Game.Adventures;
 using Rpg.Game.Rules;
@@ -15,16 +16,16 @@ public sealed record PendingRoll(GmAction Action, LocalizedText Description);
 /// <summary>Foes left standing by a lost encounter (<see cref="IEncounter.Survivors"/>), where and when it was lost.</summary>
 public sealed record LostEncounter(int Chapter, int Scene, string? LocationId, JsonElement Survivors);
 
-/// <summary>A companion of the player character in a game (<see cref="PartyMember"/>), as saved.</summary>
-public sealed class CompanionState
+/// <summary>A member of the hero's party in a game (<see cref="PartyMember"/>), as saved: the player character or a companion.</summary>
+public sealed class MemberState
 {
-    /// <summary>Id in the game (a slug of the name).</summary>
+    /// <summary>Id in the game: <see cref="Rules.Party.HeroId"/> for the player character, a slug of the name for a companion.</summary>
     public required string Id { get; init; }
-    /// <summary>Id of the companion's NPC in the world (<see cref="Npc.Companion"/>), through which the GM sees them.</summary>
-    public required string NpcId { get; init; }
-    /// <summary>The companion's character, in the rule system's own format.</summary>
+    /// <summary>Id of a companion's NPC in the world (<see cref="Npc.Companion"/>), through which the GM sees them; null for the hero.</summary>
+    public string? NpcId { get; init; }
+    /// <summary>The member's character, in the rule system's own format (<see cref="IPlayerCharacter.Save"/>).</summary>
     public required JsonElement Character { get; set; }
-    /// <summary>How the companion fights (<see cref="PartyMember.Tactics"/>); null: the system's default.</summary>
+    /// <summary>How a companion fights (<see cref="PartyMember.Tactics"/>); null: the system's default.</summary>
     public string? Tactics { get; set; }
 }
 
@@ -49,14 +50,32 @@ public sealed class GameSession
     /// <summary>Dice generator state, so a loaded game continues the exact same sequence.</summary>
     public required RandomState Random { get; set; }
 
-    /// <summary>Player character, in the rule system's own format (<see cref="IPlayerCharacter.Save"/>).</summary>
-    public required JsonElement Character { get; set; }
+    /// <summary>
+    /// The hero's party: the player character first (<see cref="Rules.Party.HeroId"/>), then their companions in order (each
+    /// also an NPC of the world).
+    /// </summary>
+    public List<MemberState> Party { get; init; } = [];
+
+    /// <summary>The player character, in the rule system's own format: the first member of <see cref="Party"/>.</summary>
+    [JsonIgnore]
+    public JsonElement Character
+    {
+        get => Party.Count > 0 ? Party[0].Character : throw new InvalidDataException("The saved game has no player character.");
+        set
+        {
+            if (Party.Count == 0)
+                Party.Add(new MemberState { Id = Rules.Party.HeroId, Character = value });
+            else
+                Party[0].Character = value;
+        }
+    }
 
     /// <summary>How many companions may go along with the character.</summary>
     public const int MaxCompanions = 3;
 
-    /// <summary>The player character's companions, in order (each also an NPC of the world).</summary>
-    public List<CompanionState> Companions { get; init; } = [];
+    /// <summary>The player character's companions, in order: the members after the hero.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<MemberState> Companions => Party.Skip(1).ToList();
 
     public WorldState World { get; init; } = new();
     public StoryState Story { get; init; } = new();
@@ -145,7 +164,7 @@ public sealed class GameSession
         var world = setting?.Resolve() is { } resolved ? WorldState.From(resolved, language) : new WorldState();
         if (adventure is not null)
             AddQuest(world, adventure, language);
-        var companionStates = new List<CompanionState>();
+        var companionStates = new List<MemberState>();
         foreach (var companion in companions)
         {
             var npc = new Npc
@@ -159,9 +178,9 @@ public sealed class GameSession
                 LocationId = world.CurrentLocationId,
             };
             world.Npcs.Add(npc);
-            companionStates.Add(new CompanionState
+            companionStates.Add(new MemberState
             {
-                Id = WorldState.NewId(companion.Character.Name, [Party.HeroId, .. companionStates.Select(c => c.Id)]),
+                Id = WorldState.NewId(companion.Character.Name, [Rules.Party.HeroId, .. companionStates.Select(c => c.Id)]),
                 NpcId = npc.Id,
                 Character = companion.Character.Save(),
                 Tactics = companion.Tactics,
@@ -169,7 +188,7 @@ public sealed class GameSession
         }
         return new GameSession
         {
-            Companions = companionStates,
+            Party = [new MemberState { Id = Rules.Party.HeroId, Character = character.Save() }, .. companionStates],
             Id = id,
             SystemId = rules.SystemId,
             Title = title,
@@ -177,7 +196,6 @@ public sealed class GameSession
             Premise = string.IsNullOrWhiteSpace(premise) ? null : premise.Trim(),
             Seed = seed,
             Random = new SeededRandomSource(seed).GetState(),
-            Character = character.Save(),
             World = world,
             Setting = setting,
             Adventure = adventure is null ? null : AdventureProgress.Start(adventure),

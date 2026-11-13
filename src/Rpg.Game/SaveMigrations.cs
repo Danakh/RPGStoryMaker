@@ -13,7 +13,29 @@ public static class SaveMigrations
     public const string FormatProperty = "format";
 
     /// <summary>Steps[i] turns a save of format i + 1 into format i + 2.</summary>
-    private static readonly IReadOnlyList<Action<JsonObject>> Steps = [];
+    private static readonly IReadOnlyList<Action<JsonObject>> Steps = [PartyOfMembers];
+
+    /// <summary>
+    /// Format 2: the player character ("character") and the companions ("companions") become one list of members ("party"),
+    /// the hero first with the id "hero".
+    /// </summary>
+    private static void PartyOfMembers(JsonObject save)
+    {
+        if (save["character"] is not { } character)
+            return;
+        save.Remove("character");
+        var party = new JsonArray(new JsonObject { ["id"] = Rules.Party.HeroId, ["character"] = character });
+        if (save["companions"] is JsonArray companions)
+        {
+            save.Remove("companions");
+            foreach (var companion in companions.ToList())
+            {
+                companions.Remove(companion);
+                party.Add(companion);
+            }
+        }
+        save["party"] = party;
+    }
 
     /// <summary>Format written by this version.</summary>
     public static int Current => Steps.Count + 1;

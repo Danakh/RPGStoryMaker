@@ -172,7 +172,7 @@ public sealed partial class GameEngine
         if (character is null)
             return new GmActionRejected(LocalizedText.Create(l => l.Pick($"Le système ne sait pas créer la fiche de {npc.Name}.", $"The system cannot create {npc.Name}'s sheet.")));
         var id = World.WorldState.NewId(npc.Name, [Party.HeroId, .. Session.Companions.Select(c => c.Id)]);
-        Session.Companions.Add(new CompanionState { Id = id, NpcId = npc.Id, Character = character.Save() });
+        Session.Party.Add(new MemberState { Id = id, NpcId = npc.Id, Character = character.Save() });
         _companions.Add(new PartyMember(id, character, npc.Id));
         npc.Companion = true;
         npc.Following = true;

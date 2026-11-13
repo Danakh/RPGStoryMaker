@@ -1,0 +1,76 @@
+@inherits LocalizedComponent
+
+@* The sheets of the party: one tab per member (the hero first), the sheet of the chosen one below; a companion's tab also
+   says how they fight (tactics chosen here, applied from the next fight). Alone, the hero's sheet only. *@
+@if (Companions.Count > 0)
+{
+    <nav class="sheet-tabs" role="tablist" aria-label="@T("Fiches du groupe", "The party's sheets")">
+        <button type="button" role="tab" aria-selected="@(_selected is null)" class="@(_selected is null ? "active" : "")"
+                @onclick="() => _selected = null">@Name</button>
+        @foreach (var companion in Companions)
+        {
+            var id = companion.Id;
+            <button type="button" role="tab" aria-selected="@(_selected == id)" class="@(_selected == id ? "active" : "") @(companion.Dead ? "dead" : "")"
+                    @onclick="() => _selected = id">@companion.Name</button>
+        }
+    </nav>
+}
+@if (Companions.FirstOrDefault(c => c.Id == _selected) is { } chosen)
+{
+    @if (chosen.Sheet is { } sheet && !chosen.Dead)
+    {
+        <CharacterSheetPanel Name="@chosen.Name" Sheet="sheet" />
+    }
+    else
+    {
+        <section class="panel sheet-panel">
+            <h2>@chosen.Name</h2>
+            <p class="muted">@chosen.Summary</p>
+        </section>
+    }
+    @if (!chosen.Dead && Tactics.Count > 0)
+    {
+        var id = chosen.Id;
+        <section class="panel companions">
+            <label class="companion-tactics">
+                @T("Tactique en combat", "Tactics in fights")
+                <select value="@(chosen.Tactics ?? Tactics[0].Id)" disabled="@Busy"
+                        @onchange="e => OnTactics.InvokeAsync((id, e.Value?.ToString() ?? Tactics[0].Id))">
+                    @if (chosen.Tactics is { } custom && Tactics.All(t => t.Id != custom))
+                    {
+                        <option value="@custom">@chosen.TacticsName</option>
+                    }
+                    @foreach (var tactics in Tactics)
+                    {
+                        <option value="@tactics.Id" title="@tactics.Description">@tactics.Name</option>
+                    }
+                </select>
+            </label>
+            <span class="muted">@(Tactics.FirstOrDefault(t => t.Id == (chosen.Tactics ?? Tactics[0].Id))?.Description)</span>
+        </section>
+    }
+}
+else if (OnCommand.HasDelegate)
+{
+    <CharacterSheetPanel Name="@Name" Sheet="Sheet" Busy="Busy" OnCommand="OnCommand" />
+}
+else
+{
+    <CharacterSheetPanel Name="@Name" Sheet="Sheet" />
+}
+
+@code {
+    /// <summary>The hero's name and sheet.</summary>
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+    [Parameter, EditorRequired] public CharacterViewDto Sheet { get; set; } = default!;
+    [Parameter] public IReadOnlyList<CompanionDto> Companions { get; set; } = [];
+    [Parameter] public IReadOnlyList<CompanionTacticsDto> Tactics { get; set; } = [];
+    [Parameter] public bool Busy { get; set; }
+    /// <summary>A button of the hero's sheet; none when the game is over.</summary>
+    [Parameter] public EventCallback<string> OnCommand { get; set; }
+    /// <summary>A companion's new tactics: (companion id, preset id).</summary>
+    [Parameter] public EventCallback<(string Companion, string Tactics)> OnTactics { get; set; }
+
+    /// <summary>Id of the companion whose sheet is shown; null: the hero's.</summary>
+    private string? _selected;
+}

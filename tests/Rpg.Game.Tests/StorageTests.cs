@@ -88,6 +88,29 @@ public sealed class StorageTests : IDisposable
     }
 
     [Fact]
+    public void AFormat1Save_HasItsCharacterAndCompanions_TurnedIntoTheParty()
+    {
+        var json = JsonNode.Parse(GameRepository.Serialize(NewSession()))!.AsObject();
+        var hero = json["party"]![0]!["character"]!.DeepClone();
+        json.Remove("party");
+        json.Remove(SaveMigrations.FormatProperty);
+        json["character"] = hero;
+        json["companions"] = new JsonArray(new JsonObject
+        {
+            ["id"] = "bo", ["npcId"] = "bo", ["tactics"] = "healer",
+            ["character"] = JsonSerializer.SerializeToNode(new FakeCharacter.State("Bo", 0)),
+        });
+
+        var session = GameRepository.Deserialize(json.ToJsonString());
+
+        Assert.Equal(["hero", "bo"], session.Party.Select(m => m.Id));
+        Assert.Equal("Ana", session.Character.GetProperty("Name").GetString());
+        var companion = Assert.Single(session.Companions);
+        Assert.Equal(("bo", "healer"), (companion.NpcId, companion.Tactics));
+        Assert.Equal("Bo", companion.Character.GetProperty("Name").GetString());
+    }
+
+    [Fact]
     public void Upgrade_AppliesTheStepsFromTheSaveFormat_InOrder()
     {
         Action<JsonObject>[] steps =

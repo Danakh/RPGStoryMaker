@@ -1097,11 +1097,31 @@ button.trace-toggle {
     font-weight: normal;
 }
 
-.companions .companion {
+.sheet-tabs {
     display: flex;
-    flex-direction: column;
-    gap: 0.2rem;
-    margin-bottom: 0.75rem;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin-bottom: 0.5rem;
+}
+
+.sheet-tabs button {
+    background: var(--panel);
+    color: var(--ink);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 0.2rem 0.75rem;
+    cursor: pointer;
+}
+
+.sheet-tabs button.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+}
+
+.sheet-tabs button.dead {
+    text-decoration: line-through;
+    color: var(--muted);
 }
 
 .companions .companion-tactics {
