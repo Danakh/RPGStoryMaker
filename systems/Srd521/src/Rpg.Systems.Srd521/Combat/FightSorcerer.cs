@@ -210,7 +210,7 @@ public sealed partial class Fight
             throw new LocalizedException("L’action de ce tour est déjà utilisée.", "This turn’s action is already used.");
         if (c.SurgeUsed)
             throw new LocalizedException("L’action donnée par Fougue ne peut pas être l’action Magie.", "The action given by Action Surge cannot be the Magic action.");
-        if (!Enemies.Any(e => !e.Dead && e.Range == CombatRange.Melee))
+        if (!Enemies.Any(e => !e.Dead && RangeOf(e) == CombatRange.Melee))
             throw new LocalizedException("Aucun adversaire dans le cône de 4,50 m.", "No enemy in the 15-foot Cone.");
     });
 
@@ -224,7 +224,7 @@ public sealed partial class Fight
         pc.AttacksLeft = 0;
         var known = Stats().Spells.First(s => s.Spell.Id == "dragons-breath");
         var spell = known.Spell;
-        var targets = Enemies.Where(e => !e.Dead && e.Range == CombatRange.Melee).ToList();
+        var targets = Enemies.Where(e => !e.Dead && RangeOf(e) == CombatRange.Melee).ToList();
         var type = BestElement(targets[0], DamageType.Fire);
         var dice = DiceExpression.Parse(SpellUpcast.AddDice("3d6", spell.Upcast?.Dice, Spellcasting.ExtraLevels(ActorSheet, spell)));
         var (value, text) = RollDamage(dice, critical: false, greatWeapon: false);

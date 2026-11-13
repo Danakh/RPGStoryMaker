@@ -86,8 +86,14 @@ public sealed class Combatant
     public int ArmorClass { get; internal set; }
     public ConditionState Conditions { get; internal set; } = ConditionState.None;
 
-    /// <summary>For enemies: distance band to the party. Unused for party characters and allies (they stand with the party).</summary>
+    /// <summary>For enemies: distance band to the player character (and the party standing with them). Unused for the party's side.</summary>
     public CombatRange Range { get; internal set; } = CombatRange.Near;
+
+    /// <summary>
+    /// For a member of the party's side (a companion, an ally): how many bands it stepped forward from the player character
+    /// toward the enemies on its own (<see cref="Fight.RangeBetween"/>); 0 when it stands with them.
+    /// </summary>
+    public int Advance { get; internal set; }
 
     /// <summary>
     /// Out of the fight: dead — or, for an enemy, alive but beaten (<see cref="KnockedOut"/>, <see cref="Surrendered"/>);

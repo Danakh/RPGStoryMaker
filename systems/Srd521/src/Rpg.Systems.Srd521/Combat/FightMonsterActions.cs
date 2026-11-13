@@ -18,7 +18,7 @@ public sealed partial class Fight
 
     /// <summary>The party characters a monster's save attack can be used on now: within 5 feet, seen, small enough.</summary>
     internal IReadOnlyList<Combatant> SaveAttackTargets(Combatant monster, MonsterSaveAttackDefinition action) =>
-        Party.Where(p => !p.IsDown && !Hidden(p) && p.SwallowedBy is null && monster.Range == CombatRange.Melee
+        Party.Where(p => !p.IsDown && !Hidden(p) && p.SwallowedBy is null && RangeBetween(monster, p) == CombatRange.Melee
             && CanSee(monster, p) && Size(p) <= action.MaxSize).ToList();
 
     /// <summary>Chance × average damage of a monster's save attack on <paramref name="target"/> (a grapple counts a quarter more).</summary>

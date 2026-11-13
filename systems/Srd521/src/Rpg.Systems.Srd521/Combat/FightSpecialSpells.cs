@@ -204,7 +204,7 @@ public sealed partial class Fight
             {
                 fight.Say(cast.Line("des esprits protecteurs entourent le personnage (Émanation de 4,50 m, Concentration) : un adversaire au contact effectue un jet de sauvegarde de Sagesse quand il y entre ou y termine son tour (3d8 dégâts radiants, la moitié en cas de réussite).",
                     "protective spirits surround the character (15-foot Emanation, Concentration): an enemy in melee makes a Wisdom saving throw when it enters or ends its turn there (3d8 Radiant damage, half on a success)."));
-                foreach (var enemy in fight.Enemies.Where(e => !e.Dead && e.Range == CombatRange.Melee).ToList())
+                foreach (var enemy in fight.Enemies.Where(e => !e.Dead && fight.RangeOf(e) == CombatRange.Melee).ToList())
                     fight.SpiritGuardians(enemy);
             },
         },
@@ -223,13 +223,13 @@ public sealed partial class Fight
         },
         new("misty-step")
         {
-            Check = (fight, _, _) => fight.Enemies.Where(e => !e.Dead).All(e => e.Range == CombatRange.Far)
+            Check = (fight, _, _) => fight.Enemies.Where(e => !e.Dead).All(e => fight.RangeOf(e) == CombatRange.Far)
                 ? new LocalizedText("Tous les adversaires sont déjà loin.", "Every enemy is already far away.") : null,
             // A 30-foot teleport: one band farther from every enemy, without Opportunity Attacks.
             Cast = (fight, cast) =>
             {
                 foreach (var enemy in fight.Enemies.Where(e => !e.Dead))
-                    enemy.Range = (CombatRange)Math.Min((int)CombatRange.Far, (int)enemy.Range + 1);
+                    PushAway(fight.Actor, enemy);
                 fight.Say(cast.Line($"téléportation à {RulesText.Distance(30, Language.French)}, plus loin de chaque adversaire (sans attaque d’Opportunité).",
                     $"teleport up to {RulesText.Distance(30, Language.English)}, farther from every enemy (no Opportunity Attacks)."));
             },
@@ -256,7 +256,7 @@ public sealed partial class Fight
             NeedsEnemy = true,
             Cast = (fight, cast) =>
             {
-                foreach (var t in fight.Enemies.Where(e => !e.Dead && e.Range == cast.Target!.Range).ToList())
+                foreach (var t in fight.Enemies.Where(e => !e.Dead && fight.RangeOf(e) == fight.RangeOf(cast.Target!)).ToList())
                 {
                     if (t.Monster?.ExhaustionImmunity == true)
                     {

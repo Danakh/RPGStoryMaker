@@ -480,9 +480,30 @@ public sealed partial class Fight
         _order.FirstOrDefault(c => c.Id == id)
         ?? throw new LocalizedException($"Combattant inconnu : « {id} ».", $"Unknown combatant: \"{id}\".");
 
-    /// <summary>Distance band between the party's side and an enemy (the enemy's band); the party's side stands together.</summary>
+    /// <summary>
+    /// Distance band between two combatants. The battlefield is a line of bands seen from the player character (who stays at
+    /// 0): an enemy stands at its <see cref="Combatant.Range"/> (0 melee, 1 near, 2 far), a member of the party's side at its
+    /// <see cref="Combatant.Advance"/> (0 with the player character, more when it stepped forward on its own); the band
+    /// between two of them is how many bands apart they are (far at most).
+    /// </summary>
     public static CombatRange RangeBetween(Combatant a, Combatant b) =>
-        a.OnPartySide && b.OnPartySide ? CombatRange.Melee : a.OnPartySide ? b.Range : a.Range;
+        (CombatRange)Math.Min((int)CombatRange.Far, Math.Abs(BandIndex(a) - BandIndex(b)));
+
+    /// <summary>Where a combatant stands on the line of bands (<see cref="RangeBetween"/>).</summary>
+    internal static int BandIndex(Combatant c) => c.OnPartySide ? c.Advance : (int)c.Range;
+
+    /// <summary>The band between the <see cref="Actor"/> (the party character acting now) and <paramref name="other"/>.</summary>
+    internal CombatRange RangeOf(Combatant other) => RangeBetween(Actor, other);
+
+    /// <summary>
+    /// <paramref name="enemy"/> pushed one band away from <paramref name="from"/> (a shove, Push, a thunderous blast): beyond
+    /// it on the line, farther from the party when it stood with them.
+    /// </summary>
+    internal static void PushAway(Combatant from, Combatant enemy)
+    {
+        int at = BandIndex(enemy), source = BandIndex(from);
+        enemy.Range = (CombatRange)Math.Clamp(at >= source ? at + 1 : at - 1, (int)CombatRange.Melee, (int)CombatRange.Far);
+    }
 
     public IEnumerable<Combatant> Opponents(Combatant combatant) =>
         combatant.OnPartySide ? Enemies.Where(e => !e.Dead) : PartySide.Where(p => !p.Dead);
@@ -500,13 +521,17 @@ public sealed partial class Fight
         if (combatant.LethargyActive)
             speed = 0;
         // Spirit Guardians: an enemy's Speed is halved in the Emanation (the melee band).
-        if (combatant.IsEnemy && combatant.Range == CombatRange.Melee && SpiritGuardiansUp)
+        if (combatant.IsEnemy && InSpiritGuardians(combatant))
             speed /= 2;
         return Math.Max(0, speed);
     }
 
     /// <summary>A party character's Spirit Guardians are up (their Emanation covers the melee band).</summary>
     public bool SpiritGuardiansUp => Party.Any(p => !p.Dead && HasEffect(p, SpiritGuardiansId));
+
+    /// <summary>Whether <paramref name="enemy"/> stands in the Emanation of a party character's Spirit Guardians (in melee with them).</summary>
+    public bool InSpiritGuardians(Combatant enemy) =>
+        Party.Any(p => !p.Dead && HasEffect(p, SpiritGuardiansId) && RangeBetween(p, enemy) == CombatRange.Melee);
 
     private const string SpiritGuardiansId = "spirit-guardians";
 
@@ -843,14 +868,23 @@ public sealed partial class Fight
         return null;
     }
 
-    /// <summary>Moves one band closer to an enemy (the player character) or to the player character (a monster).</summary>
+    /// <summary>
+    /// Moves one band closer to <paramref name="targetId"/>. The player character leads the party: the enemy and the party
+    /// close in on each other (the party moves as one). Anyone else steps on their own along the line of bands
+    /// (<see cref="RangeBetween"/>): a companion or an ally toward an enemy (it stands apart from the party then) or back to a
+    /// member of the party, a monster toward the party character it goes for (the player character by default). Leaving the
+    /// melee of an opponent provokes its Opportunity Attack.
+    /// </summary>
     public void Approach(string? targetId = null)
     {
         EnsureCanMove();
         var c = Current;
-        var enemy = c.OnPartySide
-            ? Find(targetId ?? throw new LocalizedException("Cible manquante.", "Missing target."))
-            : c;
+        if (!c.IsHero)
+        {
+            Step(c, targetId is null ? (c.IsEnemy ? Player : throw new LocalizedException("Cible manquante.", "Missing target.")) : Find(targetId));
+            return;
+        }
+        var enemy = Find(targetId ?? throw new LocalizedException("Cible manquante.", "Missing target."));
         if (enemy.OnPartySide || enemy.Dead)
             throw new LocalizedException("Cible invalide.", "Invalid target.");
         if (enemy.Range == CombatRange.Melee)
@@ -909,6 +943,9 @@ public sealed partial class Fight
         if (c.IsPlayer)
         {
             EnsurePartyFree();
+            GatherParty();
+            if (IsOver || c.IsDown)
+                return;
             var living = Enemies.Where(e => !e.Dead).ToList();
             // A grappled enemy is dragged along: it stays in melee, provokes nothing, and nobody escapes with it.
             var dragged = living.Where(Dragged).ToList();
@@ -1447,8 +1484,8 @@ public sealed partial class Fight
         if (!option.Melee)
         {
             bool hostileAdjacent = attacker.OnPartySide
-                ? Enemies.Any(e => !e.Incapacitated && (e == target ? range : e.Range) == CombatRange.Melee)
-                : range == CombatRange.Melee && PartySide.Any(p => !p.Incapacitated);
+                ? Enemies.Any(e => !e.Incapacitated && (e == target ? range : RangeBetween(attacker, e)) == CombatRange.Melee)
+                : PartySide.Any(p => !p.Dead && !p.Incapacitated && RangeBetween(attacker, p) == CombatRange.Melee);
             if (hostileAdjacent)
                 setup.AddAdvantage(new("ennemi au contact", "enemy within 5 ft."), RollMode.Disadvantage);
             if (option.IsLongRange(range))
@@ -1456,7 +1493,7 @@ public sealed partial class Fight
         }
 
         if (attacker.Monster?.Traits.OfType<PackTacticsTrait>().FirstOrDefault() is { } pack && target.IsPlayer
-            && Enemies.Any(e => e != attacker && !e.Incapacitated && e.Range == CombatRange.Melee))
+            && Enemies.Any(e => e != attacker && !e.Dead && !e.Incapacitated && RangeBetween(e, target) == CombatRange.Melee))
             setup.AddAdvantage(pack.Name, RollMode.Advantage);
 
         if (attacker.VexTargetId == target.Id)
@@ -1778,8 +1815,8 @@ public sealed partial class Fight
                 Say(LocalizedText.Create(l => l.Pick($"{name[l]} : Vitesse de {target.Name[l]} réduite de {RulesText.Distance(10, l)}.",
                     $"{name[l]}: {target.Name[l]}’s Speed is reduced by {RulesText.Distance(10, l)}.")));
                 break;
-            case WeaponMastery.Push when target.IsEnemy && Size(target) <= Definitions.Size.Large && target.Range == CombatRange.Melee && !target.IsDown:
-                target.Range = CombatRange.Near;
+            case WeaponMastery.Push when target.IsEnemy && Size(target) <= Definitions.Size.Large && RangeOf(target) == CombatRange.Melee && !target.IsDown:
+                PushAway(Actor, target);
                 Say(LocalizedText.Create(l => l.Pick($"{name[l]} : {target.Name[l]} est repoussé ({CombatRange.Near.Name()[l]}).",
                     $"{name[l]}: {target.Name[l]} is pushed away ({CombatRange.Near.Name()[l]}).")));
                 break;
@@ -1795,7 +1832,7 @@ public sealed partial class Fight
             }
             case WeaponMastery.Cleave when option.Melee && !attacker.CleaveUsed && attacker.IsPlayer:
             {
-                var second = Enemies.FirstOrDefault(e => e != target && !e.Dead && e.Range == CombatRange.Melee);
+                var second = Enemies.FirstOrDefault(e => e != target && !e.Dead && RangeOf(e) == CombatRange.Melee);
                 if (second is null)
                     break;
                 attacker.CleaveUsed = true;
@@ -2104,7 +2141,7 @@ public sealed partial class Fight
         if (c.IsPlayer && against == Condition.Poisoned && Consumables.HasEffect(ActorSheet, Consumables.AntitoxinEffect))
             setup.AddAdvantage(new("Antidote", "Antitoxin"), RollMode.Advantage);
         // Cover: an enemy out of melee is behind it against the party's effects.
-        if (ability == Ability.Dexterity && c.IsEnemy && CoverAgainst(c.Range) is > 0 and var cover)
+        if (ability == Ability.Dexterity && c.IsEnemy && CoverAgainst(RangeOf(c)) is > 0 and var cover)
             setup.AddModifier(CoverName(Cover), cover);
         return Inspire(c, setup, D20TestResolver.Resolve(setup, _random));
     }

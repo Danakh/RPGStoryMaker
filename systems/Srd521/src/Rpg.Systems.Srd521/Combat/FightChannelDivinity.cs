@@ -39,7 +39,7 @@ public sealed partial class Fight
 
 
     /// <summary>Within 30 feet of the player character: in melee or near.</summary>
-    private static bool Within30Feet(Combatant enemy) => enemy.Range is CombatRange.Melee or CombatRange.Near;
+    private bool Within30Feet(Combatant enemy) => RangeOf(enemy) is CombatRange.Melee or CombatRange.Near;
 
     private static bool IsUndead(Combatant c) => c.Monster?.IsOfType("Undead") == true;
 

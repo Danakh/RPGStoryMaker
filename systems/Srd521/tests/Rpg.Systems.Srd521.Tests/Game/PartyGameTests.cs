@@ -217,7 +217,7 @@ public class PartyGameTests
         var varek = Assert.Single(encounter.Fight.Allies);
         Assert.Equal("Varek", varek.Npc);
         Assert.Contains(encounter.Fight.Lights, x => x.Name.French == "Torche (Varek)");
-        Assert.Contains(encounter.View.Participants, p => p.Name.French == "Varek : Garde" && p.IsPlayer && p.State.French.StartsWith("accompagnant, CA 16", StringComparison.Ordinal));
+        Assert.Contains(encounter.View.Participants, p => p.Name.French == "Varek : Garde" && p.IsPlayer && p.State.French.StartsWith("accompagnant", StringComparison.Ordinal) && p.State.French.Contains("CA 16", StringComparison.Ordinal));
         Assert.Empty(encounter.Fight.Bystanders); // Tobie has no light
         // Saved and loaded with the game.
         var reloaded = new GameEngine(session, Rules, new QueueGm());

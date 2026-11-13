@@ -135,10 +135,10 @@ public sealed partial class Fight
             throw new LocalizedException("L’action donnée par Fougue ne peut pas être l’action Magie.", "The action given by Action Surge cannot be the Magic action.");
         if (!CanSpendWildShape())
             throw new LocalizedException("Plus d’utilisation de Forme sauvage (repos nécessaire).", "No Wild Shape use left (rest needed).");
-        var target = targetId is null ? Enemies.Where(e => !e.Dead).OrderBy(e => e.Range).FirstOrDefault() : Find(targetId);
+        var target = targetId is null ? Enemies.Where(e => !e.Dead).OrderBy(e => RangeOf(e)).FirstOrDefault() : Find(targetId);
         if (target is null || target.Dead || target.IsPlayer)
             throw new LocalizedException("Cible invalide.", "Invalid target.");
-        if (target.Range.Feet() > 60)
+        if (RangeOf(target).Feet() > 60)
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{target.Name[l]} est à plus de 18 m.", $"{target.Name[l]} is more than 60 feet away.")));
         return target;
     }
@@ -158,8 +158,8 @@ public sealed partial class Fight
         int dc = Stats().SpellSaveDc(Ability.Wisdom);
         Say(LocalizedText.Create(l => l.Pick($"{pc.Name[l]} — {source[l]} (une utilisation de Forme sauvage).", $"{pc.Name[l]} — {source[l]} (a use of Wild Shape).")));
         var (value, text) = RollDamage(DiceExpression.Parse("2d6"), critical: false, greatWeapon: false);
-        bool includesPc = target.Range == CombatRange.Melee;
-        foreach (var t in Enemies.Where(e => !e.Dead && e.Range == target.Range).ToList())
+        bool includesPc = RangeOf(target) == CombatRange.Melee;
+        foreach (var t in Enemies.Where(e => !e.Dead && RangeOf(e) == RangeOf(target)).ToList())
         {
             var save = RollSave(t, Ability.Constitution, dc, null);
             Say(LocalizedText.Create(l => "  " + D20TestText.Describe(save, SaveLabel(t, Ability.Constitution))[l]));

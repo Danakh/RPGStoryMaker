@@ -112,7 +112,7 @@ public sealed partial class Fight
             throw new LocalizedException("L’action de ce tour est déjà utilisée.", "This turn’s action is already used.");
         if (target.Dead || target.IsPlayer)
             throw new LocalizedException("Cible invalide.", "Invalid target.");
-        if (target.Range != CombatRange.Melee)
+        if (RangeOf(target) != CombatRange.Melee)
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{target.Name[l]} est hors d’allonge : approchez-vous d’abord.", $"{target.Name[l]} is out of reach: move closer first.")));
         if (Size(target) > Size(c) + 1)
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{target.Name[l]} est trop grand (plus d’une catégorie de taille au-dessus).", $"{target.Name[l]} is too big (more than one size larger).")));
@@ -212,7 +212,7 @@ public sealed partial class Fight
                 Inflict(target, Condition.Prone, name);
             else
             {
-                target.Range = CombatRange.Near;
+                PushAway(Actor, target);
                 Say(LocalizedText.Create(l => l.Pick($"{target.Name[l]} est repoussé de {RulesText.Distance(5, l)}, hors d’allonge ({CombatRange.Near.Name()[l]}).",
                     $"{target.Name[l]} is pushed {RulesText.Distance(5, l)} away, out of reach ({CombatRange.Near.Name()[l]}).")));
             }
@@ -401,7 +401,7 @@ public sealed partial class Fight
             throw new LocalizedException("Cible invalide.", "Invalid target.");
         if (Current.ActionUsed)
             throw new LocalizedException("L’action de ce tour est déjà utilisée.", "This turn’s action is already used.");
-        if (target.Range != CombatRange.Melee)
+        if (RangeOf(target) != CombatRange.Melee)
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{target.Name[l]} doit être dans un rayon de 1,50 m.", $"{target.Name[l]} must be within 5 feet.")));
     }
 
@@ -444,7 +444,7 @@ public sealed partial class Fight
             throw new LocalizedException("L’action de ce tour est déjà utilisée.", "This turn’s action is already used.");
         var watchers = Enemies.Where(e => !e.Dead && !e.Incapacitated).ToList();
         bool unseen = watchers.All(e => !CanSee(e, c));
-        bool behindCover = Cover is FightCover.ThreeQuarters or FightCover.Total && watchers.All(e => e.Range != CombatRange.Melee);
+        bool behindCover = Cover is FightCover.ThreeQuarters or FightCover.Total && watchers.All(e => RangeOf(e) != CombatRange.Melee);
         if (!unseen && !behindCover)
             throw new LocalizedException(
                 "Se cacher demande d’être hors de vue de tous les adversaires : dans les Ténèbres où ils ne voient pas, ou derrière un Abri supérieur sans adversaire au contact.",

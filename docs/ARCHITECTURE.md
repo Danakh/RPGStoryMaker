@@ -26,7 +26,7 @@ Mesures prises sur le code (lignes ; plusieurs fichiers ont des lignes très lon
 | # | Constat | Mesure | Gêne pour |
 |---|---|---|---|
 | T1 | **`GameEngine` fait tout** : dialogue avec le MJ et corrections, filets, application des actions, aventure (scènes, récompenses, enchaînement de campagne), mémoire et résumés, temps, rencontres, compagnons — rangé en sept fichiers partiels depuis le jalon 0, mais toujours **une seule classe** et un seul état partagé | ≈ 2 000 lignes en 7 fichiers, `GmStepAsync` ≈ 280 lignes, `AskGmAsync` ≈ 120 | Jalons 1 (banc, scènes générées), 6 (modèle selon le tour), 8 (oracle, événements, limites, retour arrière) : tous s'insèrent dans ce même tour |
-| T3 | **Géométrie du combat = « distance au groupe »** : `Combatant.Range`, lue partout | ≈ 200 usages de `Range` / `CombatRange` dans 28 fichiers du SRD | Jalons 3 (positions par créature), 7 (grille) |
+| T3 | **Géométrie du combat dans `Fight`** : positions par créature faites (ligne de zones, `RangeBetween` entre deux combattants), mais lues et écrites directement dans `Fight` et `Combatant` | `Range` / `Advance` / `RangeBetween` dans 28 fichiers du SRD | Jalon 7 (grille) |
 | T4 | **« Côté du groupe » et « a une fiche »** : séparés depuis le jalon 3 (`CombatSide.Ally`, `OnPartySide` / `IsEnemy`, `IsPlayer` = a une fiche), mais les règles lisent encore soit la fiche (`Stats()`), soit le bloc de stats, sans `ICreatureStats` commun | 160 usages de `IsPlayer`, relus pour le côté | Invocations en combat, Forme sauvage complète, monstres lanceurs de sorts (5) |
 | T5 | **Aptitudes de classe écrites dans `Fight`** : une classe partielle en 12 fichiers, un fichier par classe (`FightMonk`, `FightPaladin`…) ; le registre d'aptitudes (jalon 2) porte les 24 aptitudes de classe (commande, boutons et tactique dérivés), dont quatre seulement ont leurs règles hors de `Fight` (plus la partie hors combat de Forme sauvage et Rage) ; les sorts `special` ont un gestionnaire par id (`Fight.SpecialSpells`), sauf ce que lit l'évaluateur de la fiche (CA, PV d'Aide) | `Fight*.cs` ≈ 5 000 lignes, `FightState` 105 propriétés, `Combatant` 40 | Jalons 2 (aptitudes hors combat), 4, 5 (15 niveaux de plus) |
 | T6 | **Une partie = un seul document JSON récrit en entier à chaque étape**, journal compris ; lister les parties les désérialise toutes (le stockage est abstrait et les sauvegardes versionnées depuis le jalon 0, mais `IDocumentStore` n'a pas encore d'en-tête léger ni d'ajout incrémental) | ≈ 1 Mo par partie après une campagne | Jalons 6 (SQLite, local), 8 (retour arrière, embranchements) |
@@ -141,11 +141,9 @@ Posé le 2026-11-13 (détail dans `CLAUDE.md`) : `Party` (membres, accompagnants
 - Le côté est posé (`CombatSide.Player` = fiche, `Ally` = bloc de stats du côté du groupe, `Enemy`) ; `IsPlayer` ne veut plus dire que « a une fiche ». Reste `ICreatureStats` (CA, PV max, Vitesse, JS, résistances, sens, attaques, DD et bonus d'attaque des sorts — adaptateurs sur `CharacterStats` et `MonsterDefinition`) pour supprimer les branches « fiche ou bloc de stats », et `Combatant.Control` (`Player`, `Tactics`) le jour où le joueur commandera plusieurs membres (7.5).
 - Les alliés ne subissent pas les zones des monstres ni leurs sorts (cibles : les personnages du groupe) ; à revoir avec 3.3.
 
-### 3.3 — Champ de bataille abstrait (T3) — préalable commun aux positions par créature et à la grille
+### 3.3 — Champ de bataille abstrait (T3) — au début du jalon 7
 
-En deux temps, le premier purement mécanique.
-
-1. **Passer par une interface** : toute lecture ou écriture de `Combatant.Range` passe par `IBattlefield`, détenu par `Fight`.
+Les positions par créature sont faites au jalon 3, à l'échelle des zones : une ligne de zones vue du héros (toujours en 0), les adversaires à leur `Range`, les membres du côté du groupe à leur `Combatant.Advance` ; toute distance passe par `Fight.RangeBetween` / `RangeOf` (deux combattants), les mouvements par `Approach` (le héros mène, le groupe suit), `Step` (chacun pour soi), `Rejoin`, `GatherParty`, `PushAway`. Ce qui reste, quand la grille arrive : sortir cette géométrie de `Fight` derrière une interface, la ligne de zones devenant la première implémentation (`LineField`, comportement actuel à l'identique) et la grille la seconde (`GridField`).
 
 ```csharp
 public interface IBattlefield
@@ -161,12 +159,7 @@ public interface IBattlefield
 }
 ```
 
-   Première implémentation : `PartyRelativeField`, le comportement actuel à l'identique (tests de combat inchangés). `Fight.RangeBetween` et `Opponents` lisent déjà les côtés : ce sont les premiers points de passage.
-
-2. **Positions par créature** : `LineField` — chaque combattant a une position sur un axe, par pas de 1,50 m ; distance = écart des positions ; le groupe part de 0, les adversaires à 9 m ou 18 m selon `distance`, une embuscade peut en placer des deux côtés. Cela donne, sans géométrie 2D : positions séparées dans le groupe (un allié qui s'avance seul, un compagnon qui reste en retrait), allonge de 3 m, poussée réelle, zones d'effet par intervalle, Briseur de hordes, plusieurs mêlées. Les mots « au contact / proche / loin » restent, calculés **par rapport au combattant actif**, donc commandes, vues et narration ne changent pas de vocabulaire. Alternative écartée : un graphe de zones nommées, plus riche mais qui demande au MJ ou au contenu de décrire les zones — c'est le rôle de la grille.
-3. Au jalon 7, `GridField` est la troisième implémentation ; `Fight` ne change plus.
-
-`FightState.Field` est polymorphe (`"kind"`) ; un combat en cours garde son champ (un combat ne change pas de mode).
+`FightState.Field` sera polymorphe (`"kind"`) ; un combat en cours garde son champ (un combat ne change pas de mode). L'allonge de 3 m et plusieurs mêlées distinctes dans une même zone n'ont de sens qu'à cette échelle.
 
 ### 3.4 — Ciblage en données — avec les sorts du jalon 4
 

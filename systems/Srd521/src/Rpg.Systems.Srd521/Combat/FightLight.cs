@@ -33,7 +33,7 @@ public sealed partial class Fight
 
     /// <summary>The light where <paramref name="c"/> stands: the character's spot, or an enemy's band.</summary>
     public LightLevel LightAt(Combatant c) => Light == LightLevel.Bright ? LightLevel.Bright
-        : Vision.LightAt(Light, Lights, c.OnPartySide ? 0 : c.Range.Feet());
+        : Vision.LightAt(Light, Lights, c.OnPartySide ? (c.Advance == 0 ? 0 : ((CombatRange)c.Advance).Feet()) : c.Range.Feet());
 
     private readonly Dictionary<string, int> _darkvision = [];
 
@@ -51,7 +51,7 @@ public sealed partial class Fight
     {
         if (Light == LightLevel.Bright || viewer == target || viewer.OnPartySide == target.OnPartySide)
             return true;
-        var band = range ?? (viewer.OnPartySide ? target.Range : viewer.Range);
+        var band = range ?? RangeBetween(viewer, target);
         var light = target.OnPartySide ? LightAt(target) : Vision.LightAt(Light, Lights, band.Feet());
         return Vision.CanSee(light, DarkvisionOf(viewer), band.Feet());
     }

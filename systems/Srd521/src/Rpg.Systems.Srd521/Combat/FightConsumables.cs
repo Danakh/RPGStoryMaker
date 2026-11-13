@@ -65,6 +65,8 @@ public sealed partial class Fight
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{gear.Name[l]} ne s’utilise que sur soi.", $"{gear.Name[l]} is only used on oneself.")));
         if (gear.Use is StabilizeItemUse && targetId is null)
             target = Dying.FirstOrDefault(p => p != c) ?? c;
+        if (target != c && RangeBetween(c, target) != CombatRange.Melee)
+            throw new LocalizedException(OutOfReach(c, target));
         switch (gear.Use)
         {
             case ThrownItemUse:
@@ -188,11 +190,11 @@ public sealed partial class Fight
         if (target.Dead || target.Side == c.Side)
             throw new LocalizedException("Cible invalide.", "Invalid target.");
         // Zones: the 20-foot throw reaches an enemy in melee or near (the near band stands for a few steps), not a far one.
-        if (target.Range == CombatRange.Far)
+        if (RangeOf(target) == CombatRange.Far)
             throw new LocalizedException(LocalizedText.Create(l => l.Pick(
                 $"{target.Name[l]} est hors de portée ({RulesText.Distance(use.RangeFeet, l)}) : approchez-vous d’abord.",
                 $"{target.Name[l]} is out of range ({RulesText.Distance(use.RangeFeet, l)}): move closer first.")));
-        if (BehindTotalCover(target, target.Range) is { } hidden)
+        if (BehindTotalCover(target, RangeOf(target)) is { } hidden)
             throw new LocalizedException(hidden);
         if (use.Sight && !CanSee(c, target))
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{c.Name[l]} ne voit pas {target.Name[l]}.", $"{c.Name[l]} cannot see {target.Name[l]}.")));

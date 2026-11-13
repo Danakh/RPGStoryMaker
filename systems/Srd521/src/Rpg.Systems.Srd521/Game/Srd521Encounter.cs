@@ -132,6 +132,13 @@ public sealed class Srd521Encounter : IEncounter
                         parts.Add(l.Pick("accompagnant", "follower"));
                     if (c.IsEnemy)
                         parts.Add(c.Range.Name()[l]);
+                    // Gone ahead of the party: how far from the character, and who it is in melee with.
+                    if (Fight.Apart(c))
+                    {
+                        var engaged = Fight.Enemies.Where(e => !e.Dead && Fight.RangeBetween(c, e) == CombatRange.Melee).Select(e => e.Name[l]).ToList();
+                        parts.Add(l.Pick($"en avant ({Fight.RangeBetween(c, pc).Name()[l]} du personnage)", $"ahead ({Fight.RangeBetween(c, pc).Name()[l]} from the character)")
+                            + (engaged.Count == 0 ? "" : l.Pick(", au contact de ", ", in melee with ") + string.Join(", ", engaged)));
+                    }
                     if (c.IsEnemy && !Fight.CanSee(pc, c))
                         parts.Add(l.Pick("invisible dans les Ténèbres", "unseen in Darkness"));
                     if (c.IsEnemy && !Fight.CanSee(c, pc))

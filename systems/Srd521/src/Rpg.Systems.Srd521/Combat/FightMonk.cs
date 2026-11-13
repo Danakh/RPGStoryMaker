@@ -36,7 +36,7 @@ public sealed partial class Fight
             throw new LocalizedException("L’action Bonus de ce tour est déjà utilisée.", "This turn’s Bonus Action is already used.");
         if (flurry && RemainingFocus == 0)
             throw new LocalizedException("Plus de point de Credo (repos nécessaire).", "No Focus Point left (rest needed).");
-        var target = targetId is null ? Enemies.Where(e => !e.Dead && e.Range == CombatRange.Melee).OrderBy(e => e.HitPoints).FirstOrDefault() : Find(targetId);
+        var target = targetId is null ? Enemies.Where(e => !e.Dead && RangeOf(e) == CombatRange.Melee).OrderBy(e => e.HitPoints).FirstOrDefault() : Find(targetId);
         if (target is null || target.Dead || target.IsPlayer)
             throw new LocalizedException("Aucun adversaire au contact.", "No enemy in melee.");
         if (CheckAttack(pc, UnarmedStrike(), target) is { } error)
@@ -71,10 +71,10 @@ public sealed partial class Fight
         pc.OpenHandEffect = effect ?? "topple";
         for (int i = 0; i < 2 && !IsOver && !pc.IsDown; i++)
         {
-            if (target.Dead && Enemies.Where(e => !e.Dead && e.Range == CombatRange.Melee).OrderBy(e => e.HitPoints).FirstOrDefault() is not { } next)
+            if (target.Dead && Enemies.Where(e => !e.Dead && RangeOf(e) == CombatRange.Melee).OrderBy(e => e.HitPoints).FirstOrDefault() is not { } next)
                 break;
             else if (target.Dead)
-                target = Enemies.Where(e => !e.Dead && e.Range == CombatRange.Melee).OrderBy(e => e.HitPoints).First();
+                target = Enemies.Where(e => !e.Dead && RangeOf(e) == CombatRange.Melee).OrderBy(e => e.HitPoints).First();
             ResolveAttack(pc, UnarmedStrike(), target, AttackKind.Flurry);
         }
         pc.OpenHandEffect = null;
@@ -247,13 +247,13 @@ public sealed partial class Fight
                 Say(LocalizedText.Create(l => l.Pick($"  {label[l]} : {target.Name[l]} ne peut pas faire d’attaque d’Opportunité avant son prochain tour.",
                     $"  {label[l]}: {target.Name[l]} can’t make Opportunity Attacks until its next turn.")));
                 break;
-            case "push" when target.Range == CombatRange.Melee:
+            case "push" when RangeOf(target) == CombatRange.Melee:
             {
                 var save = RollSave(target, Ability.Strength, MonkDc(), null);
                 Say(LocalizedText.Create(l => $"  {label[l]}{l.Pick(" : ", ": ")}{D20TestText.Describe(save, SaveLabel(target, Ability.Strength))[l]}"));
                 if (save.Success != true)
                 {
-                    target.Range = CombatRange.Near;
+                    PushAway(Actor, target);
                     Say(LocalizedText.Create(l => l.Pick($"  {target.Name[l]} est repoussé ({CombatRange.Near.Name()[l]}).", $"  {target.Name[l]} is pushed away ({CombatRange.Near.Name()[l]}).")));
                 }
                 break;

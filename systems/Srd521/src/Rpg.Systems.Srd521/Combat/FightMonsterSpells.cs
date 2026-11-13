@@ -37,7 +37,7 @@ public sealed partial class Fight
         {
             var definition = _catalog.Spells[spell.Spell];
             int range = Math.Max(definition.RangeFeet ?? 5, 5);
-            var targets = standing.Where(t => monster.Range.Feet() <= range && CanSee(monster, t)).ToList();
+            var targets = standing.Where(t => RangeBetween(monster, t).Feet() <= range && CanSee(monster, t)).ToList();
             if (targets.Count == 0)
                 continue;
             switch (definition.Effect)
@@ -54,7 +54,7 @@ public sealed partial class Fight
                     foreach (var target in targets)
                     {
                         var option = SpellAttackOf(monster, spell, definition);
-                        double score = ExpectedDamage(monster, option, target, monster.Range);
+                        double score = ExpectedDamage(monster, option, target, RangeBetween(monster, target));
                         if (score > planScore && (best is null || score > best.Value.Item3))
                             best = (spell, target, score);
                     }

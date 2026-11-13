@@ -83,7 +83,7 @@ public static class CombatTactics
             var plan = BestPlan(fight, ally, targets);
             if (plan is null)
             {
-                MoveCloserOrDash(fight, ally, targets.OrderBy(e => e.Range).ThenBy(e => e.HitPoints).First());
+                MoveCloserOrDash(fight, ally, targets.OrderBy(e => Fight.RangeBetween(ally, e)).ThenBy(e => e.HitPoints).First());
                 break;
             }
             Execute(fight, ally, plan);
@@ -119,11 +119,11 @@ public static class CombatTactics
     }
 
     /// <summary>The enemy <paramref name="prefer"/> designates among <paramref name="targets"/>, or null for the best attack.</summary>
-    private static Combatant? Preferred(IReadOnlyList<Combatant> targets, CompanionTarget prefer) => prefer switch
+    private static Combatant? Preferred(Combatant pc, IReadOnlyList<Combatant> targets, CompanionTarget prefer) => prefer switch
     {
-        CompanionTarget.Nearest => targets.OrderBy(e => e.Range).ThenBy(e => e.HitPoints).FirstOrDefault(),
-        CompanionTarget.Weakest => targets.OrderBy(e => e.HitPoints).ThenBy(e => e.Range).FirstOrDefault(),
-        CompanionTarget.Strongest => targets.OrderByDescending(e => e.HitPoints).ThenBy(e => e.Range).FirstOrDefault(),
+        CompanionTarget.Nearest => targets.OrderBy(e => Fight.RangeBetween(pc, e)).ThenBy(e => e.HitPoints).FirstOrDefault(),
+        CompanionTarget.Weakest => targets.OrderBy(e => e.HitPoints).ThenBy(e => Fight.RangeBetween(pc, e)).FirstOrDefault(),
+        CompanionTarget.Strongest => targets.OrderByDescending(e => e.HitPoints).ThenBy(e => Fight.RangeBetween(pc, e)).FirstOrDefault(),
         _ => null,
     };
 
@@ -191,7 +191,7 @@ public static class CombatTactics
         fight.UseTacticalAbilities(pc, AbilityTacticPhase.Opening);
         // Ranger: Hunter's Mark on the nearest enemy (Bonus Action).
         if (!pc.BonusActionUsed && !fight.HasEffect("hunters-mark")
-            && fight.Enemies.Where(e => !e.Dead).OrderBy(e => e.Range).ThenBy(e => e.HitPoints).FirstOrDefault() is { } prey
+            && fight.Enemies.Where(e => !e.Dead).OrderBy(e => Fight.RangeBetween(pc, e)).ThenBy(e => e.HitPoints).FirstOrDefault() is { } prey
             && fight.CombatSpells().Any(s => s.Spell.Id == "hunters-mark") && fight.CanCast("hunters-mark", prey.Id) is null)
             fight.CastSpell("hunters-mark", prey.Id);
         // Rage, Reckless Attack, Second Wind, Lay On Hands.
@@ -219,8 +219,8 @@ public static class CombatTactics
         for (int guard = 0; guard < 10 && !fight.IsOver && (!pc.ActionUsed || pc.AttacksLeft > 0); guard++)
         {
             // Swallowed: only the swallower can be struck.
-            var targets = fight.Enemies.Where(e => !e.Dead && (pc.SwallowedBy is null || e.Id == pc.SwallowedBy)).OrderBy(e => e.Range).ThenBy(e => e.HitPoints).ToList();
-            var preferred = Preferred(targets, prefer);
+            var targets = fight.Enemies.Where(e => !e.Dead && (pc.SwallowedBy is null || e.Id == pc.SwallowedBy)).OrderBy(e => Fight.RangeBetween(pc, e)).ThenBy(e => e.HitPoints).ToList();
+            var preferred = Preferred(pc, targets, prefer);
             if (preferred is not null && BestPlan(fight, pc, [preferred]) is not null)
                 targets = [preferred];
             var plan = BestPlan(fight, pc, targets);
@@ -445,7 +445,7 @@ public static class CombatTactics
         }
         else if (plan.Approach)
         {
-            fight.Approach(attacker.OnPartySide ? plan.Target.Id : null);
+            fight.Approach(plan.Target.Id);
         }
         if (fight.IsOver || attacker.IsDown || plan.Target.Dead)
             return;
@@ -469,7 +469,7 @@ public static class CombatTactics
     {
         while (fight.Speed(mover) > 0 && !fight.IsOver && !mover.IsDown && Fight.RangeBetween(mover, toward) is var range && range != CombatRange.Melee
             && mover.MovementLeft >= fight.StepCostFor(mover, range, range - 1))
-            fight.Approach(mover.OnPartySide ? toward.Id : null);
+            fight.Approach(toward.Id);
     }
 
     /// <summary>No attack possible this turn: move as close as possible, with the Dash action if needed.</summary>
@@ -483,7 +483,7 @@ public static class CombatTactics
             var range = Fight.RangeBetween(mover, toward);
             if (mover.MovementLeft >= fight.StepCostFor(mover, range, range - 1))
             {
-                fight.Approach(mover.OnPartySide ? toward.Id : null);
+                fight.Approach(toward.Id);
                 continue;
             }
             if (dashed)

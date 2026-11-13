@@ -160,7 +160,7 @@ public sealed partial class Fight
         public bool HasBardicDie(AbilityTarget target) => fight.Find(target.Id).Sheet.BardicDie is not null;
 
         public IReadOnlyList<AbilityTarget> Enemies =>
-            [.. fight.Enemies.Where(e => !e.Dead).Select(e => new AbilityTarget(e.Id, e.Name, e.HitPoints, e.MaxHitPoints, false) { Enemy = true, Feet = e.Range.Feet() })];
+            [.. fight.Enemies.Where(e => !e.Dead).Select(e => new AbilityTarget(e.Id, e.Name, e.HitPoints, e.MaxHitPoints, false) { Enemy = true, Feet = fight.RangeOf(e).Feet() })];
 
         public bool Save(AbilityTarget target, Ability ability, int dc)
         {

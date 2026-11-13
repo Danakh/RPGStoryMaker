@@ -194,7 +194,7 @@ public sealed partial class Fight
     {
         if (!pc.IsPlayer || option.ItemId is null || pc.HordeTurn == _turnCounter || IsOver || pc.IsDown || Stats().HordeBreakerSource is null)
             return;
-        var other = Enemies.Where(e => e != target && !e.Dead && e.Range == target.Range && option.CanReach(e.Range)).OrderBy(e => e.HitPoints).FirstOrDefault();
+        var other = Enemies.Where(e => e != target && !e.Dead && RangeOf(e) == RangeOf(target) && option.CanReach(RangeOf(e))).OrderBy(e => e.HitPoints).FirstOrDefault();
         if (other is null)
             return;
         pc.HordeTurn = _turnCounter;
@@ -226,6 +226,7 @@ public sealed partial class Fight
     public LocalizedText? CanLayOnHands(string? targetId = null) =>
         targetId is not null && (Party.FirstOrDefault(c => c.Id == targetId) is not { IsPlayer: true, Dead: false })
             ? new LocalizedText("Cible invalide : un membre du groupe.", "Invalid target: a member of the party.")
+            : targetId is not null && targetId != Current.Id && RangeBetween(Current, Find(targetId)) != CombatRange.Melee ? OutOfReach(Current, Find(targetId))
             : CanUseAbility(Features.ActivatedAbilities.LayOnHands, new Features.AbilityUse(targetId == Current.Id ? null : targetId));
 
     /// <summary>

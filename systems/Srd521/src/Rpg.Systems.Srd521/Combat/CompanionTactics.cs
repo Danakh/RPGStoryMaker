@@ -199,18 +199,18 @@ public sealed record CompanionTactics(IReadOnlyList<CompanionRule> Rules)
                     CombatTactics.PlayCharacterTurn(fight, companion, rule.Target);
                     break;
                 case CompanionAction.Dodge:
-                    if (!companion.ActionUsed && fight.Enemies.Any(e => !e.Dead && !e.Incapacitated && e.Range == CombatRange.Melee))
+                    if (!companion.ActionUsed && fight.Enemies.Any(e => !e.Dead && !e.Incapacitated && Fight.RangeBetween(companion, e) == CombatRange.Melee))
                         fight.Dodge();
                     break;
                 case CompanionAction.Help:
                     // Worth the action only when another member of the party stands to use it.
                     if (!companion.ActionUsed && fight.Party.Any(p => p != companion && !p.IsDown)
-                        && InMelee(fight).Where(e => e.HelpedBy is null).FirstOrDefault(e => fight.CanHelp(e.Id) is null) is { } helped)
+                        && InMelee(fight, companion).Where(e => e.HelpedBy is null).FirstOrDefault(e => fight.CanHelp(e.Id) is null) is { } helped)
                         fight.Help(helped.Id);
                     break;
                 case CompanionAction.Grapple:
                     if (!fight.Enemies.Any(e => !e.Dead && e.GrappledBy == companion.Id)
-                        && InMelee(fight).Where(e => e.GrappledBy is null).FirstOrDefault(e => fight.CanGrapple(e.Id) is null) is { } held)
+                        && InMelee(fight, companion).Where(e => e.GrappledBy is null).FirstOrDefault(e => fight.CanGrapple(e.Id) is null) is { } held)
                         fight.Grapple(held.Id);
                     break;
             }
@@ -218,8 +218,8 @@ public sealed record CompanionTactics(IReadOnlyList<CompanionRule> Rules)
     }
 
     /// <summary>The enemies in melee that still fight, the strongest first.</summary>
-    private static IEnumerable<Combatant> InMelee(Fight fight) =>
-        fight.Enemies.Where(e => !e.Dead && !e.Incapacitated && e.Range == CombatRange.Melee).OrderByDescending(e => e.HitPoints);
+    private static IEnumerable<Combatant> InMelee(Fight fight, Combatant companion) =>
+        fight.Enemies.Where(e => !e.Dead && !e.Incapacitated && Fight.RangeBetween(companion, e) == CombatRange.Melee).OrderByDescending(e => e.HitPoints);
 
     /// <summary>Who a healing rule would look after now, the dying first, then the most wounded (the player character first on a tie).</summary>
     internal static IReadOnlyList<Combatant> NeedingCare(Fight fight, Combatant healer, CompanionRule rule)
@@ -240,9 +240,18 @@ public sealed record CompanionTactics(IReadOnlyList<CompanionRule> Rules)
 
     private static void Heal(Fight fight, Combatant healer, CompanionRule rule)
     {
-        foreach (var patient in NeedingCare(fight, healer, rule))
+        var patients = NeedingCare(fight, healer, rule);
+        foreach (var patient in patients)
             if (TryHeal(fight, healer, patient))
                 return;
+        // Gone ahead, nothing reaches the wounded from there: step back toward them, and try again.
+        if (patients.FirstOrDefault(p => p != healer && Fight.RangeBetween(healer, p) != CombatRange.Melee) is { } far
+            && fight.CanRejoin() is null && fight.Speed(healer) > 0 && healer.MovementLeft >= CombatRanges.StepCost(CombatRange.Near, CombatRange.Melee))
+        {
+            fight.Rejoin();
+            if (!fight.IsOver && !healer.IsDown)
+                TryHeal(fight, healer, far);
+        }
     }
 
     /// <summary>The first healing the companion can give <paramref name="patient"/>: Bonus Action first (Healing Word, Lay On Hands, a potion), then the action; a dying one is at least stabilized.</summary>
