@@ -131,7 +131,7 @@ public class ClassDebtTests
         Assert.Equal("wolf", fight.Player.WildShapeForm);
 
         // An hour later the form ends.
-        Assert.Contains("Fin de : Forme sauvage", brin.TimePasses(60).French);
+        Assert.Contains("Fin de : Forme sauvage", brin.Group.TimePasses(60).French);
         Assert.Null(brin.Sheet.WildShapeForm);
         Assert.Contains("Forme inconnue", brin.Validate(Use("Forme sauvage", "Dragon"))!.French);
     }
@@ -150,7 +150,7 @@ public class ClassDebtTests
         var fight = Fight.Start(Catalog, korga.Sheet, [new EnemyGroup("goblin-warrior", 1, CombatRange.Far)], new ThenTen([20, 1]));
         Assert.True(fight.Player.Raging);
         Assert.False(fight.ResultingSheet.Raging);
-        Assert.Contains("Fin de : Rage", Character(korga.Sheet).TimePasses(10).French);
+        Assert.Contains("Fin de : Rage", Character(korga.Sheet).Group.TimePasses(10).French);
     }
 
     private static GmAction Cast(string spell, string metamagic) =>

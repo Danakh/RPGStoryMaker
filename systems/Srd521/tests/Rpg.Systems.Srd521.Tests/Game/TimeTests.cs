@@ -28,11 +28,11 @@ public class TimeTests
 
         var elora = Character(MagicTests.Elora());
         elora.Apply(Cast("Armure du mage"));
-        Assert.Equal("", elora.TimePasses(7 * 60).French);
+        Assert.Equal("", elora.Group.TimePasses(7 * 60).French);
         Assert.Contains("mage-armor", elora.Sheet.ActiveSpells);
         Assert.Contains("Effets en cours (temps restant) : Armure du mage (1 h).", elora.Describe().French);
 
-        var ended = elora.TimePasses(60);
+        var ended = elora.Group.TimePasses(60);
         Assert.Equal("Fin de : Armure du mage.", ended.French);
         Assert.DoesNotContain("mage-armor", elora.Sheet.ActiveSpells);
         Assert.Empty(elora.Sheet.Effects);
@@ -44,19 +44,19 @@ public class TimeTests
         var mira = Character(SpellActionTests.Mira());
         mira.Apply(Cast("Bouclier de la foi"));
         // Cast during the scene: of its last 15 minutes, 7 count.
-        Assert.Equal("", mira.TimePasses(15, uncertain: true).French);
+        Assert.Equal("", mira.Group.TimePasses(15, uncertain: true).French);
         Assert.Equal(3, mira.Sheet.MinutesLeft(TimedEffect.OfSpell("shield-of-faith")));
         Assert.DoesNotContain(mira.Sheet.Effects, e => e.Started);
         // Afterwards it is counted in full.
-        Assert.Equal("Fin de : Bouclier de la foi.", mira.TimePasses(5, uncertain: true).French);
+        Assert.Equal("Fin de : Bouclier de la foi.", mira.Group.TimePasses(5, uncertain: true).French);
     }
 
     [Fact]
     public void Antitoxin_LastsAnHour()
     {
         var mira = Character(Consumables.WithEffect(SpellActionTests.Mira(), Consumables.AntitoxinEffect));
-        Assert.Equal("", mira.TimePasses(59).French);
-        Assert.StartsWith("Fin de : Antidote", mira.TimePasses(1).French);
+        Assert.Equal("", mira.Group.TimePasses(59).French);
+        Assert.StartsWith("Fin de : Antidote", mira.Group.TimePasses(1).French);
         Assert.Empty(mira.Sheet.ItemEffects);
     }
 
@@ -73,9 +73,9 @@ public class TimeTests
         Assert.Contains(Condition.Poisoned, mira.Sheet.ActiveConditions);
         Assert.Equal(60, Assert.Single(mira.Sheet.Effects).Minutes);
 
-        mira.TimePasses(30, uncertain: true);
+        mira.Group.TimePasses(30, uncertain: true);
         Assert.Equal(45, Assert.Single(mira.Sheet.Effects).Minutes);
-        Assert.Equal("Fin de : Empoisonné.", mira.TimePasses(45).French);
+        Assert.Equal("Fin de : Empoisonné.", mira.Group.TimePasses(45).French);
         Assert.DoesNotContain(Condition.Poisoned, mira.Sheet.ActiveConditions);
         Assert.Empty(mira.Sheet.Effects);
     }
@@ -111,7 +111,7 @@ public class TimeTests
     {
         var mira = Character(SpellActionTests.Mira() with { HeroicInspiration = false });
         var forced = Srd521GameRules.Instance.TravelPaces[3];
-        var text = mira.Travel(new Journey(forced, [12 * 60], 12 * 60, []), new ScriptedRandomSource([20, 20, 1, 1])).French;
+        var text = mira.Group.Travel(new Journey(forced, [12 * 60], 12 * 60, []), new ScriptedRandomSource([20, 20, 1, 1])).French;
 
         Assert.Contains("Voyage prolongé, heure 9 : Jet de sauvegarde de Constitution", text);
         Assert.Contains("contre DD 11", text);
@@ -121,7 +121,7 @@ public class TimeTests
 
         // Eight hours a day: no save.
         var rested = Character(SpellActionTests.Mira());
-        Assert.Equal("", rested.Travel(new Journey(Srd521GameRules.Instance.TravelPaces[0], [8 * 60], 8 * 60, []), new ScriptedRandomSource([])).French);
+        Assert.Equal("", rested.Group.Travel(new Journey(Srd521GameRules.Instance.TravelPaces[0], [8 * 60], 8 * 60, []), new ScriptedRandomSource([])).French);
     }
 
     [Fact]
@@ -129,7 +129,7 @@ public class TimeTests
     {
         var mira = Character(SpellActionTests.Mira() with { CurrentHitPoints = 4 });
         var normal = Srd521GameRules.Instance.TravelPaces[0];
-        var text = mira.Travel(new Journey(normal, [8 * 60, 8 * 60, 2 * 60], 2 * 24 * 60 + 120, []), new ScriptedRandomSource([])).French;
+        var text = mira.Group.Travel(new Journey(normal, [8 * 60, 8 * 60, 2 * 60], 2 * 24 * 60 + 120, []), new ScriptedRandomSource([])).French;
 
         Assert.Contains("Nuit 1 en chemin : ", text);
         Assert.Contains("Nuit 2 en chemin : ", text);
@@ -143,13 +143,13 @@ public class TimeTests
         var sheet = SpellActionTests.Mira();
         var mira = Character(sheet with { Inventory = [.. sheet.Inventory, new InventoryEntry("torch", 2)] });
         mira.Command("équiper torche");
-        Assert.Equal("", mira.TimePasses(59).French);
+        Assert.Equal("", mira.Group.TimePasses(59).French);
         Assert.Equal(1, mira.Sheet.MinutesLeft(TimedEffect.OfLight("torch")));
         // Put out, it keeps what is left of it.
         mira.Command("éteindre torche");
-        Assert.Equal("", mira.TimePasses(30).French);
+        Assert.Equal("", mira.Group.TimePasses(30).French);
         mira.Command("équiper torche");
-        Assert.Contains("Torche de Mira : entièrement consumée, elle s’éteint.", mira.TimePasses(1).French);
+        Assert.Contains("Torche de Mira : entièrement consumée, elle s’éteint.", mira.Group.TimePasses(1).French);
         Assert.Equal(1, mira.Sheet.Inventory.Where(e => e.ItemId == "torch").Sum(e => e.Quantity));
         Assert.DoesNotContain(mira.Sheet.Inventory, e => e.ItemId == "torch" && e.Equipped);
         Assert.Empty(Vision.Lights(mira.Sheet, Catalog));
@@ -164,10 +164,10 @@ public class TimeTests
         var sheet = SpellActionTests.Mira();
         var mira = Character(sheet with { Inventory = [.. sheet.Inventory.Where(e => e.ItemId is not ("lamp" or "oil")), new InventoryEntry("lamp"), new InventoryEntry("oil")] });
         mira.Command("équiper lampe");
-        var refilled = mira.TimePasses(6 * 60).French;
+        var refilled = mira.Group.TimePasses(6 * 60).French;
         Assert.Contains("Mira remplit Lampe (Huile : 0 restante(s)).", refilled);
         Assert.Single(Vision.Lights(mira.Sheet, Catalog));
-        var empty = mira.TimePasses(6 * 60).French;
+        var empty = mira.Group.TimePasses(6 * 60).French;
         Assert.Contains("Lampe de Mira est vide et s’éteint", empty);
         Assert.Empty(Vision.Lights(mira.Sheet, Catalog));
         // Lit again without oil, it goes out at once.
@@ -183,17 +183,17 @@ public class TimeTests
         // Never lit, it is full; no button to refill it.
         Assert.Throws<LocalizedException>(() => mira.Command("remplir lampe"));
         mira.Command("équiper lampe");
-        mira.TimePasses(5 * 60);
+        mira.Group.TimePasses(5 * 60);
         Assert.Contains(mira.View().Sections.SelectMany(s => s.Entries).SelectMany(e => e.Commands), c => c.Command == "refill lamp");
         Assert.Equal("Mira remplit Lampe (Huile : 1 restante(s)).", mira.Command("remplir lampe").French);
         Assert.Equal(360, mira.Sheet.MinutesLeft(TimedEffect.OfLight("lamp")));
         Assert.Throws<LocalizedException>(() => mira.Command("refill lamp"));
         // Put out, it can be filled too, and keeps its oil unburnt.
-        mira.TimePasses(60);
+        mira.Group.TimePasses(60);
         mira.Command("éteindre lampe");
         mira.Command("remplir");
         Assert.DoesNotContain(mira.Sheet.Inventory, e => e.ItemId == "oil");
-        mira.TimePasses(60);
+        mira.Group.TimePasses(60);
         Assert.Equal(360, mira.Sheet.MinutesLeft(TimedEffect.OfLight("lamp")));
     }
 

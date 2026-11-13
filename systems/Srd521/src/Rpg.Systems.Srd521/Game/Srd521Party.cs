@@ -7,26 +7,70 @@ using Rpg.Localization;
 namespace Rpg.Systems.Srd521.Game;
 
 /// <summary>
-/// The SRD party (<see cref="IPartyRules"/>): the hero and their companions are linked (each sees with the others' lights,
-/// rests, travels and fights with them), the followers go along. Built by <see cref="Srd521GameRules.Party"/>.
+/// The SRD party (<see cref="IPartyRules"/>): the hero and their companions, linked (each member's <see cref="Srd521PlayerCharacter.Group"/>
+/// is this party: they see with each other's lights, heal each other, rest, travel and fight together), and the followers who go
+/// along. Built by <see cref="Srd521GameRules.Party"/>; a character outside any game party is alone in one of its own. What
+/// concerns the party as a whole (time, journeys, rests shared, experience shared, the companions in fights, the budget of an
+/// improvised fight) lives here; what concerns one sheet stays in <see cref="Srd521PlayerCharacter"/>.
 /// </summary>
-public sealed class Srd521Party : IPartyRules
+public sealed partial class Srd521Party : IPartyRules
 {
+    private readonly List<(PartyMember Member, Srd521PlayerCharacter Character)> _companions;
+
     public Srd521Party(Party party)
     {
         Party = party;
         Hero = party.Hero.Character as Srd521PlayerCharacter
             ?? throw new ArgumentException("The hero is not an SRD 5.2.1 character.", nameof(party));
-        Hero.JoinParty(party);
+        _companions = party.Companions.Where(c => !c.Character.IsDead).Select(c => (c, c.Character as Srd521PlayerCharacter
+            ?? throw new ArgumentException($"Companion {c.Id} is not an SRD 5.2.1 character.", nameof(party)))).ToList();
+        foreach (var member in Sheets)
+            member.JoinGroup(this);
+        DropOrphanedSpells();
     }
+
+    /// <summary>A character alone (no companion, no follower).</summary>
+    public static Srd521Party Alone(Srd521PlayerCharacter character) => new(new Party(character));
 
     public Party Party { get; }
 
-    /// <summary>The hero's sheet, through which the party's rules are applied.</summary>
+    /// <summary>The hero's sheet.</summary>
     public Srd521PlayerCharacter Hero { get; }
 
+    /// <summary>The members linked when the party was built (the hero first), dead ones since included.</summary>
+    internal IReadOnlyList<Srd521PlayerCharacter> Sheets => [Hero, .. _companions.Select(c => c.Character)];
+
     /// <summary>The living members' sheets, the hero first.</summary>
-    public IEnumerable<Srd521PlayerCharacter> Members => Party.Living.Select(m => (Srd521PlayerCharacter)m.Character);
+    public IEnumerable<Srd521PlayerCharacter> Members => Sheets.Where(m => !m.Sheet.Dead);
+
+    /// <summary>The living members, <paramref name="first"/> first (for a companion: themselves, then the hero, then the others).</summary>
+    internal IEnumerable<Srd521PlayerCharacter> MembersFrom(Srd521PlayerCharacter first) => [first, .. Members.Where(m => m != first)];
+
+    /// <summary>The living companions, in order.</summary>
+    internal IEnumerable<(PartyMember Member, Srd521PlayerCharacter Character)> LivingCompanions => _companions.Where(c => !c.Character.Sheet.Dead);
+
+    /// <summary>The companion of id <paramref name="id"/> in the game, or null.</summary>
+    internal Srd521PlayerCharacter? Companion(string id) => _companions.FirstOrDefault(c => c.Member.Id == id).Character;
+
+    /// <summary>The followers (NPCs going along who are not members).</summary>
+    internal IReadOnlyList<Follower> Followers => Party.Followers;
+
+    /// <summary>
+    /// Another living member than <paramref name="self"/> named by <paramref name="name"/> (full name or first name), or null:
+    /// what a spell or an item does to them changes their sheet.
+    /// </summary>
+    internal Srd521PlayerCharacter? Other(Srd521PlayerCharacter self, string? name) => name is null ? null
+        : Members.FirstOrDefault(p => p != self && (SameName(name, p.Name) || SameName(name, p.Name.Split(' ')[0])));
+
+    private static bool SameName(string a, string b) => Text.RulesText.Normalize(a) == Text.RulesText.Normalize(b);
+
+    /// <summary>Spells received from a member who no longer keeps them up end (<see cref="Magic.Spellcasting.DropOrphanedSpells"/>).</summary>
+    internal void DropOrphanedSpells()
+    {
+        var sheets = Sheets.GroupBy(m => m.Name).ToDictionary(g => g.Key, g => g.First().Sheet);
+        foreach (var member in Sheets)
+            member.Sheet = Magic.Spellcasting.DropOrphanedSpells(member.Sheet, sheets, member.Catalog);
+    }
 
     public LocalizedText Perceive(Surroundings surroundings)
     {
@@ -69,11 +113,11 @@ public sealed class Srd521Party : IPartyRules
     public LocalizedText Describe() => LocalizedText.Create(l =>
     {
         var parts = new List<string>();
-        if (Hero.CompanionSheets(l) is { } sheets)
+        if (CompanionSheets(l) is { } sheets)
             parts.Add(sheets);
-        if (Party.Followers.Count > 0)
+        if (Followers.Count > 0)
             parts.Add(l.Pick("Accompagnants (PNJ qui suivent, joués par le moteur en combat) : ", "Followers (NPCs going along, played by the engine in fights): ")
-                + string.Join(", ", Party.Followers.Select(f => f.Name + " (" + (f.Creature is { } c && Srd521GameRules.Instance.Catalog.Monsters.TryGetValue(c, out var creature)
+                + string.Join(", ", Followers.Select(f => f.Name + " (" + (f.Creature is { } c && Hero.Catalog.Monsters.TryGetValue(c, out var creature)
                     ? l.Pick($"{creature.Name[l]}, combat aux côtés du groupe", $"{creature.Name[l]}, fights at the party's side")
                     : l.Pick("ne combat pas", "does not fight")) + ")")) + ".");
         var members = Members.ToList();
@@ -92,15 +136,13 @@ public sealed class Srd521Party : IPartyRules
     public LocalizedText? MissedIntent(string playerInput, IReadOnlyList<GmAction> actions, IReadOnlyList<string> remaining) =>
         Hero.MissedIntent(playerInput, actions, remaining);
 
-    public LocalizedText? Downtime() => Hero.Downtime();
-
-    public LocalizedText Travel(Journey journey, IRandomSource random) => Hero.Travel(journey, random);
-
-    public IReadOnlyList<TravelEvent> TravelEvents(Journey journey, IRandomSource random) => Hero.TravelEvents(journey, random);
-
-    public TravelPace Ride(TravelPace pace) => Hero.Ride(pace);
-
-    public LocalizedText TimePasses(int minutes, bool uncertain = false) => Hero.TimePasses(minutes, uncertain);
+    /// <summary>Between two adventures of a campaign: a Long Rest for every member (days pass).</summary>
+    public LocalizedText? Downtime()
+    {
+        if (Hero.Sheet.Dead || Characters.Rests.CannotRest(Hero.Sheet, Characters.RestKind.Long) is not null)
+            return null;
+        return Srd521PlayerCharacter.Join(Hero.LongRest(), Rest(Characters.RestKind.Long, null));
+    }
 
     public IEncounter StartEncounter(IReadOnlyList<GmAction> actions, IRandomSource random, JsonElement? survivors = null) =>
         Hero.StartEncounter(actions, random, survivors);

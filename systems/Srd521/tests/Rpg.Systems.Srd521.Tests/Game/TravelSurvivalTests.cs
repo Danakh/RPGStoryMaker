@@ -108,14 +108,14 @@ public class TravelSurvivalTests
 
         // The party rides when every member owns a mount they can ride.
         var thorin = Character(FightTests.Thorin() with { Inventory = [.. FightTests.Thorin().Inventory, new InventoryEntry("riding-horse", 1)] });
-        var ridden = thorin.Ride(Paces["normal"]);
+        var ridden = thorin.Group.Ride(Paces["normal"]);
         Assert.Equal(60, ridden.GallopMinutes);
         Assert.Equal("allure normale sur des montures", ridden.Name.French);
-        Assert.Equal(0, thorin.Ride(Paces["forced"]).GallopMinutes);
-        Assert.Equal(0, Character(FightTests.Thorin()).Ride(Paces["normal"]).GallopMinutes);
+        Assert.Equal(0, thorin.Group.Ride(Paces["forced"]).GallopMinutes);
+        Assert.Equal(0, Character(FightTests.Thorin()).Group.Ride(Paces["normal"]).GallopMinutes);
         // A Mastiff carries only a Small rider.
         var onADog = Character(FightTests.Thorin() with { Inventory = [.. FightTests.Thorin().Inventory, new InventoryEntry("mastiff", 1)] });
-        Assert.Equal(0, onADog.Ride(Paces["normal"]).GallopMinutes);
+        Assert.Equal(0, onADog.Group.Ride(Paces["normal"]).GallopMinutes);
     }
 
     [Fact]
@@ -154,13 +154,13 @@ public class TravelSurvivalTests
 
         // The foraging check fails (1): a Ration is eaten.
         var thorin = Character(WithRations(FightTests.Thorin(), 3));
-        var text = thorin.Travel(journey, new ScriptedRandomSource(1)).French;
+        var text = thorin.Group.Travel(journey, new ScriptedRandomSource(1)).French;
         Assert.Equal(2, Rations(thorin.Sheet));
         Assert.Contains("1 ration(s) mangée(s), 2 restante(s).", text);
 
         // It succeeds (20): the party lives off the land.
         var fed = Character(WithRations(FightTests.Thorin(), 3));
-        text = fed.Travel(journey, new ScriptedRandomSource(20)).French;
+        text = fed.Group.Travel(journey, new ScriptedRandomSource(20)).French;
         Assert.Equal(3, Rations(fed.Sheet));
         Assert.Contains("Le groupe vit de ce qu'il trouve en chemin (alimentation DD 10 : ", text);
     }
@@ -171,7 +171,7 @@ public class TravelSurvivalTests
         // A fast pace on a road: no foraging. No Rations left, four days already without food.
         var road = Journey.Plan([(Place("r", "Route"), "deux jours de marche")], Paces["fast"], ["road"], Rules.Terrains, Rules.TravelPaces);
         var thorin = Character(WithRations(FightTests.Thorin(), 0) with { DaysWithoutFood = 4, ExhaustionLevel = 1 });
-        var text = thorin.Travel(road, new ScriptedRandomSource()).French;
+        var text = thorin.Group.Travel(road, new ScriptedRandomSource()).French;
         Assert.Contains("Sans rien à manger : Thorin.", text);
         Assert.Contains("n'a rien mangé depuis 5 jours (malnutrition)", text);
         Assert.Equal(5, thorin.Sheet.DaysWithoutFood);
@@ -179,7 +179,7 @@ public class TravelSurvivalTests
 
         // Eating again resets the count.
         var eats = Character(WithRations(FightTests.Thorin(), 1) with { DaysWithoutFood = 4 });
-        eats.Travel(road, new ScriptedRandomSource());
+        eats.Group.Travel(road, new ScriptedRandomSource());
         Assert.Equal(0, eats.Sheet.DaysWithoutFood);
         Assert.Equal(0, Rations(eats.Sheet));
     }

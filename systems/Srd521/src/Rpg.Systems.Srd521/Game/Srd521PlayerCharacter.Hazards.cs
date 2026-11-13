@@ -194,7 +194,7 @@ public sealed partial class Srd521PlayerCharacter
     private static LocalizedText Named(Srd521PlayerCharacter member, IReadOnlyList<Srd521PlayerCharacter> targets, LocalizedText text) =>
         targets.Count == 1 ? text : LocalizedText.Create(l => $"{member.Name} — {text[l]}");
 
-    private static LocalizedText Lines(IEnumerable<LocalizedText> lines)
+    internal static LocalizedText Lines(IEnumerable<LocalizedText> lines)
     {
         var list = lines.ToList();
         return LocalizedText.Create(l => string.Join("\n", list.Select(line => line[l])));
@@ -326,7 +326,7 @@ public sealed partial class Srd521PlayerCharacter
     {
         Sheet = Sheet with { ActiveConditions = Sheet.ActiveConditions.Contains(Condition.Unconscious) ? Sheet.ActiveConditions : [.. Sheet.ActiveConditions, Condition.Unconscious] };
         var fall = LocalizedText.Create(l => l.Pick($"{Sheet.Name} tombe Inconscient à 0 point de vie.", $"{Sheet.Name} falls Unconscious at 0 Hit Points."));
-        if (_party.FirstOrDefault(p => p != this && !p.Sheet.Dead && p.Sheet.CurrentHitPoints > 0) is { } helper)
+        if (PartyMembers.FirstOrDefault(p => p != this && p.Sheet.CurrentHitPoints > 0) is { } helper)
             return Sentences(fall, Wake(LocalizedText.Create(l => l.Pick($"{helper.Name} le stabilise.", $"{helper.Name} stabilizes them."))));
 
         int successes = 0, failures = 0;

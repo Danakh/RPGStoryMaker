@@ -277,11 +277,11 @@ public class SpellActionTests
     {
         var mira = Character(Mira() with { CurrentHitPoints = 1 });
 
-        var note = mira.Downtime();
+        var note = mira.Group.Downtime();
 
         Assert.NotNull(note);
         Assert.True(mira.Sheet.CurrentHitPoints > 1);
-        Assert.Null(Character(Mira() with { Dead = true }).Downtime());
+        Assert.Null(Character(Mira() with { Dead = true }).Group.Downtime());
     }
 
     [Fact]

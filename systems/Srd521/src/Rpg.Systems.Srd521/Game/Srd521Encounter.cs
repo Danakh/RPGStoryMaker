@@ -378,13 +378,13 @@ public sealed class Srd521Encounter : IEncounter
         if (!IsOver)
         {
             _character.Update(Fight.ResultingSheet, Fight);
-            _character.UpdateCompanions(Fight);
+            _character.Group.UpdateCompanions(Fight);
             return;
         }
         if (_applied)
             return;
         _applied = true;
-        _character.UpdateCompanions(Fight);
+        _character.Group.UpdateCompanions(Fight);
         // Effects lasting about a minute (Bless, Shield of Faith…) and the fight's conditions end with it; a Stable character
         // (or one still dying when the party won) regains 1 HP after 1d4 hours: the story resumes when they wake up.
         _recovered = Fight.Party.Select(c => Ammunition.Recover(Fight.ResultingSheetOf(c), _character.Catalog, Fight.Outcome == CombatOutcome.Victory && !c.Dead).Note)
@@ -399,7 +399,7 @@ public sealed class Srd521Encounter : IEncounter
         if (Fight.Outcome == CombatOutcome.Victory)
         {
             // The companions earn what the character earns.
-            var companions = _character.ShareExperience();
+            var companions = _character.Group.ShareExperience();
             if (companions != LocalizedText.Empty)
                 _levelUp = _levelUp is { } hero ? LocalizedText.Create(l => hero[l] + " " + companions[l]) : companions;
             _character.FightWon(Fight.ExperienceEarned);

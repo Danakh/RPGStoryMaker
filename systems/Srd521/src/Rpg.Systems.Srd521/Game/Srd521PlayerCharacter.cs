@@ -19,7 +19,7 @@ namespace Rpg.Systems.Srd521.Game;
 /// <summary>An SRD 5.2.1 character in a game: resolves the GM's system actions against its <see cref="CharacterSheet"/>.</summary>
 public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog catalog) : IPlayerCharacter
 {
-    public CharacterSheet Sheet { get; private set; } = AdoptCatalogItems(Equipment.Upgrade(sheet, catalog), catalog);
+    public CharacterSheet Sheet { get; internal set; } = AdoptCatalogItems(Equipment.Upgrade(sheet, catalog), catalog);
 
     /// <summary>
     /// Story items that are catalog items under another name (a "Potion de soins" given before potions were in the catalog)
@@ -493,11 +493,11 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                 // living companions): models pick strong monsters by name ("Capitaine hobgobelin" for the captain of the
                 // watch) and kill a low-level character.
                 if (action.GetString("planned") != Srd521GameRules.PlannedFight
-                    && Encounters.FindMonster(catalog, name) is { } foe && PartyBudget() is { } budget
+                    && Encounters.FindMonster(catalog, name) is { } foe && Group.Budget() is { } budget
                     && foe.Experience * action.GetInt("count")!.Value is var total && total > budget.High)
                     return LocalizedText.Create(l => l.Pick(
-                        $"combat trop dangereux pour {PartyLabel(l)} : {total} PX d'adversaires, au-delà du budget Élevé ({budget.High} PX). Choisis des adversaires plus faibles ou moins nombreux, ou règle la situation sans combat.",
-                        $"fight too dangerous for {PartyLabel(l)}: {total} XP of enemies, beyond the High budget ({budget.High} XP). Pick weaker or fewer enemies, or settle the situation without a fight."));
+                        $"combat trop dangereux pour {Group.Label(l)} : {total} PX d'adversaires, au-delà du budget Élevé ({budget.High} PX). Choisis des adversaires plus faibles ou moins nombreux, ou règle la situation sans combat.",
+                        $"fight too dangerous for {Group.Label(l)}: {total} XP of enemies, beyond the High budget ({budget.High} XP). Pick weaker or fewer enemies, or settle the situation without a fight."));
                 return Sheet.CurrentHitPoints > 0
                     ? null
                     : new($"{Sheet.Name} est à 0 point de vie et ne peut pas combattre.", $"{Sheet.Name} is at 0 Hit Points and cannot fight.");
@@ -618,7 +618,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                 Sheet = Sheet with { Experience = Sheet.Experience + amount };
                 var (raised, levelUp) = Advancement.Apply(Sheet, catalog);
                 Sheet = raised;
-                var companions = ShareExperience();
+                var companions = Group.ShareExperience();
                 var reason = action.GetText("reason");
                 return new GmActionApplied(LocalizedText.Create(l =>
                     $"+{amount} {l.Pick("PX", "XP")}" + (reason is null ? "" : $" ({reason})")
@@ -678,16 +678,16 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                 {
                     var result = Rests.LongRest(stats);
                     Sheet = result.Sheet;
-                    return new GmActionApplied(Join(RestText(RestKind.Long, result), CompanionsRest(RestKind.Long, null))) { Elapsed = LongRestMinutes };
+                    return new GmActionApplied(Join(RestText(RestKind.Long, result), Group.Rest(RestKind.Long, null))) { Elapsed = LongRestMinutes };
                 }
                 // Hit Point Dice to roll (the character's or a companion's): the player confirms, like any roll.
-                if ((stats.RemainingHitDice > 0 && Sheet.CurrentHitPoints < stats.MaxHitPoints) || CompanionsNeedHitDice)
+                if ((stats.RemainingHitDice > 0 && Sheet.CurrentHitPoints < stats.MaxHitPoints) || Group.CompanionsNeedHitDice)
                     return new GmRollRequired(LocalizedText.Create(l => RestKind.Short.Name()[l] + l.Pick(
                         $" : dés de vie (d{stats.HitDie}, {stats.RemainingHitDice} restant(s), PV {Sheet.CurrentHitPoints}/{stats.MaxHitPoints})",
                         $": Hit Point Dice (d{stats.HitDie}, {stats.RemainingHitDice} left, HP {Sheet.CurrentHitPoints}/{stats.MaxHitPoints})")));
                 var shortRest = Rests.ShortRest(stats, NoDice.Instance);
                 Sheet = shortRest.Sheet;
-                return new GmActionApplied(Join(RestText(RestKind.Short, shortRest), CompanionsRest(RestKind.Short, null))) { Elapsed = ShortRestMinutes };
+                return new GmActionApplied(Join(RestText(RestKind.Short, shortRest), Group.Rest(RestKind.Short, null))) { Elapsed = ShortRestMinutes };
             }
 
             default:
@@ -697,16 +697,6 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
 
     /// <summary>A Short Rest takes 1 hour of game time, a Long Rest 8 hours.</summary>
     public const int ShortRestMinutes = 60, LongRestMinutes = 8 * 60;
-
-    /// <summary>Between two adventures of a campaign: a Long Rest (days pass).</summary>
-    public LocalizedText? Downtime()
-    {
-        if (Sheet.Dead || Rests.CannotRest(Sheet, RestKind.Long) is not null)
-            return null;
-        var result = Rests.LongRest(Stats());
-        Sheet = result.Sheet;
-        return Join(RestText(RestKind.Long, result), CompanionsRest(RestKind.Long, null));
-    }
 
     /// <summary>Checks a cast_spell action: known spell, cost, and an effect that can be resolved outside a fight.</summary>
     private LocalizedText? PlanCast(GmAction action, out CastPlan? plan, out bool self)
@@ -825,7 +815,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                 $"the player sleeps: a night's sleep is a Long Rest (rest \"night's sleep (long rest)\"), not a Short Rest. If they only take a short break, send your answer again unchanged."));
         if (MissedRest(words, actions, remaining) is { } rest)
             return rest;
-        var companions = LivingCompanions.Select(c => c.Character).ToList();
+        var companions = Group.LivingCompanions.Select(c => c.Character).ToList();
         if (companions.Count == 0)
             return MissedOwn(words, actions, remaining);
         // With companions, each clause of the input is the deed of the companion it names ("Mira, allume ta lampe",
@@ -1024,7 +1014,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
     /// </summary>
     private List<Srd521PlayerCharacter> PartyTargets(string? target, SpellDefinition spell)
     {
-        if (target is null || _party.Count == 0)
+        if (target is null || !HasCompanions)
             return [];
         var names = System.Text.RegularExpressions.Regex.Split(target, @"\s*(?:,|;|\bet\b|\band\b|&)\s*", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
             .Where(n => n.Length > 0).ToList();
@@ -1205,7 +1195,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         LocalizedText.Create(l => kind.Name()[l] + l.Pick(" terminé.\n", " finished.\n") + result.Text[l]);
 
     /// <summary>For a Short Rest spending no Hit Point Die.</summary>
-    private sealed class NoDice : IRandomSource
+    internal sealed class NoDice : IRandomSource
     {
         public static readonly NoDice Instance = new();
         public int NextInt(int minInclusive, int maxInclusive) => throw new InvalidOperationException("No roll expected.");
@@ -1265,7 +1255,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         {
             var rest = Rests.ShortRest(Stats(), random);
             Sheet = rest.Sheet;
-            var text = Join(RestText(RestKind.Short, rest), CompanionsRest(RestKind.Short, random));
+            var text = Join(RestText(RestKind.Short, rest), Group.Rest(RestKind.Short, random));
             return new GmRollResolution(text, text, null) { Elapsed = ShortRestMinutes };
         }
 
@@ -1360,8 +1350,8 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             throw new ArgumentException("Encounters start from valid start_combat actions.", nameof(actions));
         // One fight: the first group that names a surprise sets it for the whole fight.
         var surprise = actions.Select(SurpriseOf).FirstOrDefault(s => s != FightSurprise.None);
-        return new Srd521Encounter(this, Fight.Start(catalog, Sheet, actions.Select(EnemyGroup).ToList(), random, surprise, Ambient, companions: FightCompanions,
-            cover: CoverOf(actions), allies: FightAllies));
+        return new Srd521Encounter(this, Fight.Start(catalog, Sheet, actions.Select(EnemyGroup).ToList(), random, surprise, Ambient, companions: Group.FightCompanions,
+            cover: CoverOf(actions), allies: Group.FightAllies));
     }
 
     /// <summary>
@@ -1382,7 +1372,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         var intro = LocalizedText.Create(l => l.Pick("Le combat reprend contre les survivants : ", "The fight resumes against the survivors: ")
             + string.Join(", ", standing.Select(s => $"{s.Name ?? catalog.Monsters[s.MonsterId].Name[l]} ({s.HitPoints}/{catalog.Monsters[s.MonsterId].HitPoints} {l.Pick("PV", "HP")})")) + ".");
         var surprise = actions.Select(SurpriseOf).FirstOrDefault(s => s != FightSurprise.None);
-        return new Srd521Encounter(this, Fight.Start(catalog, Sheet, resumed, random, surprise, Ambient, intro, FightCompanions, CoverOf(actions), FightAllies));
+        return new Srd521Encounter(this, Fight.Start(catalog, Sheet, resumed, random, surprise, Ambient, intro, Group.FightCompanions, CoverOf(actions), Group.FightAllies));
     }
 
     public IEncounter LoadEncounter(JsonElement state, IRandomSource random) =>
