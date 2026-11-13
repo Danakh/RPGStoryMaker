@@ -12,6 +12,7 @@
       { "kind": "armorTraining", "categories": ["light"] },
       { "kind": "tools", "tools": ["thieves-tools"] }
     ],
+    "multiclass": [ { "kind": "skillChoice", "choiceId": "class.rogue.multiclass.skill", "count": 1, "from": ["acrobatics", "athletics", "deception", "insight", "intimidation", "investigation", "perception", "persuasion", "sleightOfHand", "stealth"], "prompt": { "en": "Rogue (multiclass): choose a skill", "fr": "Roublard (multiclassage) : choisissez une compétence" } }, { "kind": "tools", "tools": ["thieves-tools"] }, { "kind": "armorTraining", "categories": ["light"] } ],
     "features": [
       { "level": 1, "feature": { "id": "expertise",
         "name": { "en": "Expertise", "fr": "Expertise" },

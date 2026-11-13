@@ -189,9 +189,21 @@ public sealed record SecondWindGrant(int Uses, int ShortRestRecovery = 0, IReadO
 /// of the same list, and spell slots by character level: <see cref="Slots"/>[level - 1][0] = level 1 slots (the last row
 /// applies to higher levels).
 /// </summary>
-/// <param name="ShortRest">Pact Magic: the spell slots are regained on a Short Rest too.</param>
-public sealed record SpellcastingGrant(Ability Ability, string List, IReadOnlyList<IReadOnlyList<int>> Slots, bool ShortRest = false) : Grant
+/// <param name="ShortRest">Pact Magic: the spell slots are regained on a Short Rest too (kept apart from the multiclass table).</param>
+/// <param name="Caster">How the class's levels count in the Multiclass Spellcaster table: all of them, or half (rounded up: Paladin, Ranger).</param>
+public sealed record SpellcastingGrant(Ability Ability, string List, IReadOnlyList<IReadOnlyList<int>> Slots, bool ShortRest = false, CasterKind Caster = CasterKind.Full) : Grant
 {
+    /// <summary>The Multiclass Spellcaster table (SRD 5.2.1), spell slots per spell level by combined caster level 1 to 20.</summary>
+    public static readonly IReadOnlyList<IReadOnlyList<int>> MulticlassSlots =
+    [
+        [2], [3], [4, 2], [4, 3], [4, 3, 2], [4, 3, 3], [4, 3, 3, 1], [4, 3, 3, 2], [4, 3, 3, 3, 1], [4, 3, 3, 3, 2],
+        [4, 3, 3, 3, 2, 1], [4, 3, 3, 3, 2, 1], [4, 3, 3, 3, 2, 1, 1], [4, 3, 3, 3, 2, 1, 1], [4, 3, 3, 3, 2, 1, 1, 1], [4, 3, 3, 3, 2, 1, 1, 1],
+        [4, 3, 3, 3, 2, 1, 1, 1, 1], [4, 3, 3, 3, 3, 1, 1, 1, 1], [4, 3, 3, 3, 3, 2, 1, 1, 1], [4, 3, 3, 3, 3, 2, 2, 1, 1],
+    ];
+
+    /// <summary>The class levels this class adds to the combined caster level.</summary>
+    public int CasterLevels(int classLevel) => Caster == CasterKind.Half ? (classLevel + 1) / 2 : classLevel;
+
     /// <summary>Spell slots per spell level at character level <paramref name="level"/>.</summary>
     public IReadOnlyList<int> SlotsAt(int level) => Slots.Count == 0 ? [] : Slots[Math.Clamp(level, 1, Slots.Count) - 1];
 }
@@ -482,6 +494,8 @@ public sealed record SpellChoiceGrant(string ChoiceId, LocalizedText Prompt, int
         (List == "any" || spell.Lists.Contains(List)) && (UpToLevel ? spell.Level >= 1 && spell.Level <= Level : spell.Level == Level)
         && (School is null || spell.School == School) && (!Ritual || spell.Ritual);
 }
+
+public enum CasterKind { Full, Half }
 
 public sealed record ChoiceOption(string Id, LocalizedText Name, LocalizedText? Description = null)
 {

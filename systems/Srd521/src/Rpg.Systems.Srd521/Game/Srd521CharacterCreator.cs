@@ -122,6 +122,8 @@ public sealed class Srd521CharacterCreator(Srd521GameRules rules, CharacterRepos
             SpeciesId = species.Id,
             BackgroundId = background.Id,
             ClassId = @class.Id,
+            // The player's own characters may take a level in another class when they gain one.
+            Multiclassing = true,
             BaseAbilityScores = AbilityScores(replay, @class),
         };
 

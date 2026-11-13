@@ -81,7 +81,7 @@ internal static class FightAbilities
                 var beast = context.Stats.WildShapeForms.Select(id => catalog.Monsters[id])
                     .First(m => m.Id == use.Option || RulesText.Normalize(m.Name.French) == key || RulesText.Normalize(m.Name.English) == key);
                 // SRD "Wild Shape": hours equal to half the Druid level.
-                int minutes = Math.Max(1, context.Sheet.Level / 2) * 60;
+                int minutes = Math.Max(1, context.Stats.ClassLevel("druid") / 2) * 60;
                 context.Sheet = (context.Sheet.WithExpendedUse(feature.Id) with { WildShapeForm = beast.Id })
                     .WithEffect(new Characters.TimedEffect(Characters.TimedEffect.OfAbility("wild-shape"), Characters.EffectEnd.Timer, minutes));
                 context.Say(LocalizedText.Create(l => l.Pick(

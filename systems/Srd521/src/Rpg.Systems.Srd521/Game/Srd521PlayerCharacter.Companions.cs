@@ -57,8 +57,8 @@ public sealed partial class Srd521PlayerCharacter
         {
             var stats = Stats();
             return LocalizedText.Create(l => l.Pick(
-                $"{stats.Species.Name[l]}, {stats.Class.Name[l]} niveau {Sheet.Level}, PV {Sheet.CurrentHitPoints}/{stats.MaxHitPoints}",
-                $"{stats.Species.Name[l]}, level {Sheet.Level} {stats.Class.Name[l]}, HP {Sheet.CurrentHitPoints}/{stats.MaxHitPoints}")
+                $"{stats.Species.Name[l]}, {stats.ClassLabel[l]} niveau {Sheet.Level}, PV {Sheet.CurrentHitPoints}/{stats.MaxHitPoints}",
+                $"{stats.Species.Name[l]}, level {Sheet.Level} {stats.ClassLabel[l]}, HP {Sheet.CurrentHitPoints}/{stats.MaxHitPoints}")
                 + (Sheet.Dead ? l.Pick(", mort", ", dead") : ""));
         }
     }

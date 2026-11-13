@@ -184,7 +184,7 @@ public sealed partial class Fight
         var stats = Stats();
         if (!c.IsPlayer || stats.SorceryPoints is null)
             throw new LocalizedException("Aptitude Réserve arcanique absente.", "No Font of Magic feature.");
-        if (!SlotCreation.TryGetValue(level, out var rule) || ActorSheet.Level < rule.Level || level > stats.SpellSlots.Count)
+        if (!SlotCreation.TryGetValue(level, out var rule) || stats.ClassLevel("sorcerer") < rule.Level || level > stats.SpellSlots.Count)
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"Impossible de créer un emplacement du niveau {level}.", $"Cannot create a level {level} spell slot.")));
         if (RemainingSorceryPoints < rule.Cost)
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"Il faut {rule.Cost} points de Sorcellerie.", $"{rule.Cost} Sorcery Points are needed.")));

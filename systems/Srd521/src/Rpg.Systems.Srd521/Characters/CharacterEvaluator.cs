@@ -78,6 +78,8 @@ public static class CharacterEvaluator
             return new CharacterEvaluation { PendingChoices = [], Errors = errors };
 
         var stats = new CharacterStats(sheet, species!, background!, @class!);
+        var levels = ClassOfEachLevel(sheet, catalog, errors);
+        stats.Classes = [.. levels.GroupBy(c => c.Id).Select(g => (g.First(), g.Count()))];
         var walker = new GrantWalker(sheet, catalog, stats, errors);
 
         walker.Process(CreationGrants, CreationSource);
@@ -88,12 +90,18 @@ public static class CharacterEvaluator
         }
         walker.Process(background!.Grants, background.Name);
         walker.ProcessFeat(background.FeatId, background.Name);
-        walker.Process(@class!.Proficiencies, @class.Name);
-        foreach (var feature in @class.Features.Where(f => f.Level <= sheet.Level).Select(f => f.Feature))
+        // Each class at its own level (the initial one with its starting proficiencies, the others with their multiclass ones).
+        foreach (var (classDefinition, classLevel) in stats.Classes)
         {
-            stats.Features.Add(new FeatureEntry(feature.Name, feature.Description, @class.Name));
-            walker.Process(feature.Grants, feature.Name);
+            walker.ClassLevel = classLevel;
+            walker.Process(classDefinition == @class ? classDefinition.Proficiencies : classDefinition.Multiclass, classDefinition.Name);
+            foreach (var feature in classDefinition.Features.Where(f => f.Level <= classLevel).Select(f => f.Feature))
+            {
+                stats.Features.Add(new FeatureEntry(feature.Name, feature.Description, classDefinition.Name));
+                walker.Process(feature.Grants, feature.Name);
+            }
         }
+        walker.ClassLevel = sheet.Level;
         walker.Finish();
 
         var pending = walker.Pending;
@@ -101,6 +109,7 @@ public static class CharacterEvaluator
         if (stats.InLargeForm)
             stats.Size = Size.Large;
         ResolveAbilityScores(sheet, background, stats, pending, errors, walker.AbilityIncreases);
+        CheckMulticlassing(sheet, catalog, stats, pending, errors);
         // Bardic Inspiration: as many uses as the final Charisma modifier.
         if (stats.BardicInspirationDie is not null && stats.BardicInspirationSource is { } inspiration)
         {
@@ -110,6 +119,58 @@ public static class CharacterEvaluator
         ComputeDerived(sheet, catalog, stats, walker, errors);
 
         return new CharacterEvaluation { Stats = stats, PendingChoices = pending, Errors = errors };
+    }
+
+    /// <summary>The class of each character level: the initial class, then each level's class choice (the initial class when none).</summary>
+    private static List<ClassDefinition> ClassOfEachLevel(CharacterSheet sheet, RulesCatalog catalog, List<LocalizedText> errors)
+    {
+        var initial = catalog.Classes[sheet.ClassId];
+        var levels = new List<ClassDefinition> { initial };
+        for (int level = 2; level <= sheet.Level; level++)
+        {
+            var chosen = sheet.Choices.GetValueOrDefault(CharacterSheet.ClassChoiceId(level)) is [var id] ? id : null;
+            if (chosen is not null && !catalog.Classes.ContainsKey(chosen))
+                errors.Add(L($"Classe inconnue au niveau {level} : « {chosen} ».", $"Unknown class at level {level}: \"{chosen}\"."));
+            levels.Add(chosen is not null && catalog.Classes.TryGetValue(chosen, out var other) ? other : initial);
+        }
+        return levels;
+    }
+
+    /// <summary>
+    /// Multiclassing: every class taken after the first needs 13 in its primary ability and in the initial class's; when the
+    /// character has just gained a level whose class they have not chosen and they qualify for another class, that is a
+    /// pending choice (first, the initial class first).
+    /// </summary>
+    private static void CheckMulticlassing(CharacterSheet sheet, RulesCatalog catalog, CharacterStats stats, List<PendingChoice> pending, List<LocalizedText> errors)
+    {
+        int Score(Ability ability) => stats.Abilities[ability];
+        var initial = stats.Class;
+        foreach (var (other, _) in stats.Classes.Skip(1))
+            if (!other.Qualifies(Score) || !initial.Qualifies(Score))
+                errors.Add(LocalizedText.Create(l => l.Pick(
+                    $"Multiclassage en {other.Name[l]} : il faut au moins 13 en {string.Join(other.PrimaryAbilitiesAny ? " ou " : " et ", other.PrimaryAbilities.Select(a => RulesText.Name(a)[l]))} et en {string.Join(initial.PrimaryAbilitiesAny ? " ou " : " et ", initial.PrimaryAbilities.Select(a => RulesText.Name(a)[l]))}.",
+                    $"Multiclassing into {other.Name[l]}: 13 or more is needed in {string.Join(other.PrimaryAbilitiesAny ? " or " : " and ", other.PrimaryAbilities.Select(a => RulesText.Name(a)[l]))} and in {string.Join(initial.PrimaryAbilitiesAny ? " or " : " and ", initial.PrimaryAbilities.Select(a => RulesText.Name(a)[l]))}.")));
+
+        if (!sheet.Multiclassing || sheet.Level < 2 || sheet.Choices.ContainsKey(CharacterSheet.ClassChoiceId(sheet.Level)))
+            return;
+        var current = stats.Classes.Select(c => c.Class).ToList();
+        var offered = initial.Qualifies(Score)
+            ? current.Concat(catalog.Classes.Values.Where(c => !current.Contains(c) && c.Qualifies(Score))).ToList()
+            : current;
+        if (offered.Count < 2)
+            return;
+        int lvl = sheet.Level;
+        pending.Insert(0, new PendingChoice(CharacterSheet.ClassChoiceId(lvl), PendingChoiceKind.Option,
+            LocalizedText.Create(l => l.Pick($"Niveau {lvl} : la classe qui gagne ce niveau", $"Level {lvl}: the class that gains this level")), 1,
+            // Until chosen, the new level counts for the initial class.
+            [.. offered.Select(c =>
+            {
+                int reached = c == initial ? stats.ClassLevel(c.Id) : stats.ClassLevel(c.Id) + 1;
+                return new ChoiceOptionView(c.Id, c.Name, current.Contains(c)
+                    ? LocalizedText.Create(l => l.Pick($"{c.Name[l]} niveau {reached}", $"{c.Name[l]} level {reached}"))
+                    : LocalizedText.Create(l => l.Pick($"{c.Name[l]} niveau 1 (multiclassage : une partie de ses maîtrises seulement)", $"{c.Name[l]} level 1 (multiclassing: some of its proficiencies only)")));
+            })],
+            new LocalizedText("Multiclassage", "Multiclassing")));
     }
 
     private static void ResolveSize(CharacterSheet sheet, SpeciesDefinition species, CharacterStats stats, List<PendingChoice> pending, List<LocalizedText> errors)
@@ -170,10 +231,11 @@ public static class CharacterEvaluator
     private static void ComputeDerived(CharacterSheet sheet, RulesCatalog catalog, CharacterStats stats, GrantWalker walker, List<LocalizedText> errors)
     {
         int conModifier = stats.AbilityModifier(Ability.Constitution);
-        int hitDie = stats.Class.HitDie;
-        int maxHp = hitDie + conModifier;
+        // The initial class's die at level 1, then the fixed Hit Points of each level's class.
+        var levels = ClassOfEachLevel(sheet, catalog, []);
+        int maxHp = stats.Class.HitDie + conModifier;
         for (int level = 2; level <= sheet.Level; level++)
-            maxHp += Math.Max(1, hitDie / 2 + 1 + conModifier);
+            maxHp += Math.Max(1, levels[level - 1].HitDie / 2 + 1 + conModifier);
         stats.AidHitPoints = Magic.Spellcasting.AidHitPointsOf(sheet, catalog);
         stats.MaxHitPoints = Math.Max(1, maxHp + walker.HitPointsPerLevel * sheet.Level) + stats.AidHitPoints;
 
@@ -286,11 +348,14 @@ public static class CharacterEvaluator
         private readonly Dictionary<string, List<(LocalizedText Source, bool FromChoice)>> _spellSources = [];
         private readonly Dictionary<string, Ability> _abilityChoices = [];
         private readonly List<(KnownSpellGrant Grant, LocalizedText Source)> _knownSpells = [];
-        private readonly List<(AlwaysPreparedSpellsGrant Grant, LocalizedText Source)> _alwaysPrepared = [];
+        private readonly List<(AlwaysPreparedSpellsGrant Grant, LocalizedText Source, int ClassLevel)> _alwaysPrepared = [];
         private readonly List<(ChoiceGrant Grant, LocalizedText Source)> _deferred = [];
         private readonly List<(ChoiceGrant Grant, LocalizedText Source)> _unresolved = [];
 
         public List<PendingChoice> Pending { get; } = [];
+        /// <summary>The level of the class whose features are walked (the character level for species, background and feats).</summary>
+        public int ClassLevel { get; set; } = sheet.Level;
+        private readonly List<(SpellcastingGrant Grant, int ClassLevel)> _spellcasting = [];
         public int HitPointsPerLevel { get; private set; }
         public int? SpeedOverride { get; private set; }
         public List<SpeedBonusGrant> SpeedBonuses { get; } = [];
@@ -431,10 +496,10 @@ public static class CharacterEvaluator
                     stats.ResourcefulSource ??= source;
                     break;
                 case SneakAttackGrant:
-                    stats.SneakAttack = new FeatureDice((sheet.Level + 1) / 2, source);
+                    stats.SneakAttack = new FeatureDice((ClassLevel + 1) / 2, source);
                     break;
                 case SecondWindGrant g:
-                    stats.SecondWind = new LimitedUse(CharacterStats.SecondWindId, source, g.UsesAt(sheet.Level), g.ShortRestRecovery);
+                    stats.SecondWind = new LimitedUse(CharacterStats.SecondWindId, source, g.UsesAt(ClassLevel), g.ShortRestRecovery);
                     break;
                 case ActionSurgeGrant g:
                     stats.ActionSurge = new LimitedUse(CharacterStats.ActionSurgeId, source, g.Uses, g.Uses);
@@ -490,11 +555,11 @@ public static class CharacterEvaluator
                     stats.MemorizeSpellSource ??= source;
                     break;
                 case MartialArtsGrant g:
-                    stats.MartialArtsDie = g.DieAt(sheet.Level);
+                    stats.MartialArtsDie = g.DieAt(ClassLevel);
                     stats.MartialArtsSource ??= source;
                     break;
                 case FocusPointsGrant:
-                    stats.Focus = new LimitedUse(CharacterStats.FocusId, new LocalizedText("Points de Credo", "Focus Points"), sheet.Level, sheet.Level);
+                    stats.Focus = new LimitedUse(CharacterStats.FocusId, new LocalizedText("Points de Credo", "Focus Points"), ClassLevel, ClassLevel);
                     break;
                 case UncannyMetabolismGrant:
                     stats.UncannyMetabolism = new LimitedUse(CharacterStats.UncannyMetabolismId, source, 1);
@@ -518,7 +583,7 @@ public static class CharacterEvaluator
                     stats.LandsAidSource ??= new LocalizedText("Aval de la terre", "Land’s Aid");
                     break;
                 case BardicInspirationGrant g:
-                    stats.BardicInspirationDie = g.DieAt(sheet.Level);
+                    stats.BardicInspirationDie = g.DieAt(ClassLevel);
                     stats.BardicInspirationSource ??= source;
                     break;
                 case FontOfInspirationGrant:
@@ -549,7 +614,7 @@ public static class CharacterEvaluator
                     stats.InnateSorcery = new LimitedUse(CharacterStats.InnateSorceryId, source, g.Uses);
                     break;
                 case SorceryPointsGrant:
-                    stats.SorceryPoints = new LimitedUse(CharacterStats.SorceryPointsId, new LocalizedText("Points de Sorcellerie", "Sorcery Points"), sheet.Level);
+                    stats.SorceryPoints = new LimitedUse(CharacterStats.SorceryPointsId, new LocalizedText("Points de Sorcellerie", "Sorcery Points"), ClassLevel);
                     break;
                 case MetamagicGrant g:
                     stats.Metamagic.Add(g.Option);
@@ -567,11 +632,11 @@ public static class CharacterEvaluator
                     stats.ChannelDivinityEffects.Add(g.Effect);
                     break;
                 case LayOnHandsGrant g:
-                    stats.LayOnHands = new LimitedUse(CharacterStats.LayOnHandsId, source, g.PerLevel * sheet.Level);
+                    stats.LayOnHands = new LimitedUse(CharacterStats.LayOnHandsId, source, g.PerLevel * ClassLevel);
                     break;
                 case RageGrant g:
-                    stats.Rage = new LimitedUse(CharacterStats.RageId, source, g.UsesAt(sheet.Level), g.ShortRestRecovery);
-                    stats.RageDamage = g.DamageAt(sheet.Level);
+                    stats.Rage = new LimitedUse(CharacterStats.RageId, source, g.UsesAt(ClassLevel), g.ShortRestRecovery);
+                    stats.RageDamage = g.DamageAt(ClassLevel);
                     break;
                 case UnarmoredDefenseGrant g:
                     stats.UnarmoredDefense ??= (g, source);
@@ -617,22 +682,12 @@ public static class CharacterEvaluator
                     break;
                 case AlwaysPreparedSpellsGrant g:
                     // Added once every other spell is known: a spell already prepared is not added twice.
-                    _alwaysPrepared.Add((g, source));
+                    _alwaysPrepared.Add((g, source, ClassLevel));
                     break;
                 case SpellcastingGrant g:
                     stats.SpellcastingAbilities[g.List] = g.Ability;
-                    var slotCounts = g.SlotsAt(sheet.Level);
-                    for (int level = 1; level <= slotCounts.Count; level++)
-                    {
-                        int lvl = level;
-                        var slots = new LimitedUse(CharacterStats.SpellSlotId(level),
-                            LocalizedText.Create(l => l.Pick($"Emplacements de sorts du niveau {lvl}", $"Level {lvl} spell slots")), slotCounts[level - 1],
-                            g.ShortRest ? slotCounts[level - 1] : 0);
-                        if (stats.SpellSlots.Count >= level)
-                            stats.SpellSlots[level - 1] = slots with { Maximum = stats.SpellSlots[level - 1].Maximum + slots.Maximum };
-                        else
-                            stats.SpellSlots.Add(slots);
-                    }
+                    // The slots once every class is walked: a single class's table, else the Multiclass Spellcaster table.
+                    _spellcasting.Add((g, ClassLevel));
                     break;
                 case RitualAdeptGrant:
                     stats.RitualAdept = true;
@@ -842,9 +897,37 @@ public static class CharacterEvaluator
             return list;
         }
 
+        private void AddSlots(IReadOnlyList<int> slotCounts, bool shortRest)
+        {
+            for (int level = 1; level <= slotCounts.Count; level++)
+            {
+                int lvl = level;
+                var slots = new LimitedUse(CharacterStats.SpellSlotId(level),
+                    LocalizedText.Create(l => l.Pick($"Emplacements de sorts du niveau {lvl}", $"Level {lvl} spell slots")), slotCounts[level - 1],
+                    shortRest ? slotCounts[level - 1] : 0);
+                if (stats.SpellSlots.Count >= level)
+                    stats.SpellSlots[level - 1] = slots with
+                    {
+                        Maximum = stats.SpellSlots[level - 1].Maximum + slots.Maximum,
+                        ShortRestRecovery = stats.SpellSlots[level - 1].ShortRestRecovery + slots.ShortRestRecovery,
+                    };
+                else
+                    stats.SpellSlots.Add(slots);
+            }
+        }
+
         /// <summary>Resolves deferred choices, reports duplicates, and builds the pending choice list with valid options.</summary>
         public void Finish()
         {
+            var regular = _spellcasting.Where(s => !s.Grant.ShortRest).ToList();
+            if (regular.Count == 1)
+                AddSlots(regular[0].Grant.SlotsAt(regular[0].ClassLevel), shortRest: false);
+            else if (regular.Count > 1)
+                AddSlots(SpellcastingGrant.MulticlassSlots[Math.Clamp(regular.Sum(s => s.Grant.CasterLevels(s.ClassLevel)), 1, 20) - 1], shortRest: false);
+            // Pact Magic stays apart: its slots are regained on a Short Rest (counted on the slots of the same level).
+            foreach (var (pact, level) in _spellcasting.Where(s => s.Grant.ShortRest))
+                AddSlots(pact.SlotsAt(level), shortRest: true);
+
             foreach (var (grant, source) in _knownSpells)
             {
                 if (!catalog.Spells.TryGetValue(grant.Spell, out var spell))
@@ -869,7 +952,7 @@ public static class CharacterEvaluator
                     _unresolved.Add((grant, source));
             }
 
-            foreach (var (grant, source) in _alwaysPrepared.Where(p => sheet.Level >= p.Grant.Level))
+            foreach (var (grant, source, classLevel) in _alwaysPrepared.Where(p => p.ClassLevel >= p.Grant.Level))
                 foreach (var id in grant.Spells)
                 {
                     if (!catalog.Spells.TryGetValue(id, out var spell))
@@ -878,7 +961,7 @@ public static class CharacterEvaluator
                         stats.Spells[index] = stats.Spells[index] with { AtWill = true };
                     else if (!stats.Spells.Any(s => s.Spell == spell))
                         AddSpell(spell, stats.SpellcastingAbilities.GetValueOrDefault(grant.List, Ability.Wisdom), source, fromChoice: false,
-                            freeCast: grant.FreeCastsAt(sheet.Level) > 0, freeCasts: grant.FreeCastsAt(sheet.Level), atWill: grant.AtWill);
+                            freeCast: grant.FreeCastsAt(classLevel) > 0, freeCasts: grant.FreeCastsAt(classLevel), atWill: grant.AtWill);
                 }
 
             ReportDuplicates(_skillSources, RulesText.Name, new("La compétence", "Skill"));

@@ -11,6 +11,7 @@
       { "kind": "weapons", "categories": ["simple", "martial"] },
       { "kind": "armorTraining", "categories": ["light", "medium", "heavy", "shield"] }
     ],
+    "multiclass": [ { "kind": "weapons", "categories": ["martial"] }, { "kind": "armorTraining", "categories": ["light", "medium", "shield"] } ],
     "features": [
       { "level": 1, "feature": { "id": "lay-on-hands",
         "name": { "en": "Lay On Hands", "fr": "Imposition des mains" },
@@ -20,7 +21,7 @@
         "name": { "en": "Spellcasting", "fr": "Sorts" },
         "description": { "en": "You have learned to cast spells through prayer and meditation, using Charisma and a Holy Symbol as a Spellcasting Focus. You prepare two level 1 Paladin spells and have two level 1 spell slots, regained on a Long Rest; the number of prepared spells and slots grows with your Paladin level.", "fr": "Vous avez appris à lancer des sorts grâce à la prière et à la méditation, avec le Charisme et un symbole sacré comme focaliseur d’incantation. Vous préparez deux sorts de Paladin du 1er niveau et disposez de deux emplacements de sorts du 1er niveau, récupérés au terme d’un Repos long ; le nombre de sorts préparés et d’emplacements augmente avec votre niveau de Paladin." },
         "grants": [
-          { "kind": "spellcasting", "ability": "charisma", "list": "paladin", "slots": [[2], [2], [3], [3], [4, 2]] },
+          { "kind": "spellcasting", "caster": "half", "ability": "charisma", "list": "paladin", "slots": [[2], [2], [3], [3], [4, 2]] },
           { "kind": "spellChoice", "choiceId": "class.paladin.prepared", "count": 2, "list": "paladin", "level": 1,
             "prompt": { "en": "Paladin: choose two level 1 spells to prepare", "fr": "Paladin : choisissez deux sorts du 1er niveau à préparer" } } ] } },
       { "level": 1, "feature": { "id": "weapon-mastery",

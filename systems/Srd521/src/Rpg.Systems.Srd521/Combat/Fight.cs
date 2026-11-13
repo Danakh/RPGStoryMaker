@@ -308,7 +308,7 @@ public sealed partial class Fight
         if (sheet.WildShapeForm is { } form && _catalog.Monsters.ContainsKey(form))
         {
             c.WildShapeForm = form;
-            c.TemporaryHitPoints = Math.Max(c.TemporaryHitPoints, sheet.Level);
+            c.TemporaryHitPoints = Math.Max(c.TemporaryHitPoints, Math.Max(1, StatsOf(c).ClassLevel("druid")));
             c.ArmorClass = _catalog.Monsters[form].ArmorClass;
         }
         if (sheet.Raging)
@@ -2080,7 +2080,7 @@ public sealed partial class Fight
         // Dark One's Blessing: reducing an enemy to 0 Hit Points.
         if (attacker.IsPlayer && target.IsEnemy && target.Killed && damage > 0 && Stats().DarkOnesBlessingSource is { } blessing && !attacker.IsDown)
         {
-            int temp = Math.Max(1, Stats().AbilityModifier(Ability.Charisma) + ActorSheet.Level);
+            int temp = Math.Max(1, Stats().AbilityModifier(Ability.Charisma) + Stats().ClassLevel("warlock"));
             if (temp > attacker.TemporaryHitPoints)
             {
                 attacker.TemporaryHitPoints = temp;

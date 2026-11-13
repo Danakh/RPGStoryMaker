@@ -2,7 +2,7 @@
   {
     "id": "fighter", "name": { "en": "Fighter", "fr": "Guerrier" },
     "hitDie": 10,
-    "primaryAbilities": ["strength", "dexterity"],
+    "primaryAbilities": ["strength", "dexterity"], "primaryAbilitiesAny": true,
     "proficiencies": [
       { "kind": "savingThrows", "abilities": ["strength", "constitution"] },
       { "kind": "skillChoice", "choiceId": "class.fighter.skills", "count": 2,
@@ -11,6 +11,7 @@
       { "kind": "weapons", "categories": ["simple", "martial"] },
       { "kind": "armorTraining", "categories": ["light", "medium", "heavy", "shield"] }
     ],
+    "multiclass": [ { "kind": "weapons", "categories": ["martial"] }, { "kind": "armorTraining", "categories": ["light", "medium", "shield"] } ],
     "features": [
       { "level": 1, "feature": { "id": "fighting-style",
         "name": { "en": "Fighting Style", "fr": "Style de combat" },

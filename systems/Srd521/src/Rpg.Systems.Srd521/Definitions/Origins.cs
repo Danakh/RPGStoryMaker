@@ -41,8 +41,16 @@ public sealed record ClassDefinition
     public LocalizedText? Description { get; init; }
     public required int HitDie { get; init; }
     public required IReadOnlyList<Ability> PrimaryAbilities { get; init; }
+    /// <summary>One of <see cref="PrimaryAbilities"/> is enough (Fighter: Strength or Dexterity); else all of them (Monk: Dexterity and Wisdom).</summary>
+    public bool PrimaryAbilitiesAny { get; init; }
     /// <summary>Proficiencies gained when taking the class at level 1 (saves, skills, weapons, armor, tools).</summary>
     public required IReadOnlyList<Grant> Proficiencies { get; init; }
+    /// <summary>The proficiencies gained when the class is taken after the first one ("As a Multiclass Character").</summary>
+    public IReadOnlyList<Grant> Multiclass { get; init; } = [];
+
+    /// <summary>Multiclassing prerequisite: a score of at least 13 in the class's primary ability (or abilities).</summary>
+    public bool Qualifies(Func<Ability, int> score) =>
+        PrimaryAbilitiesAny ? PrimaryAbilities.Any(a => score(a) >= 13) : PrimaryAbilities.All(a => score(a) >= 13);
     public IReadOnlyList<ClassFeatureDefinition> Features { get; init; } = [];
     public required IReadOnlyList<EquipmentOption> Equipment { get; init; }
 }

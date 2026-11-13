@@ -9,11 +9,12 @@
       {"kind": "weapons", "categories": ["simple", "martial"]},
       {"kind": "armorTraining", "categories": ["light", "medium", "shield"]}
     ],
+    "multiclass": [ { "kind": "weapons", "categories": ["martial"] }, { "kind": "skillChoice", "choiceId": "class.ranger.multiclass.skill", "count": 1, "from": ["animalHandling", "athletics", "insight", "investigation", "nature", "perception", "stealth", "survival"], "prompt": { "en": "Ranger (multiclass): choose a skill", "fr": "Rôdeur (multiclassage) : choisissez une compétence" } }, { "kind": "armorTraining", "categories": ["light", "medium", "shield"] } ],
     "features": [
       { "level": 1, "feature": { "id": "spellcasting",
         "name": {"en": "Spellcasting", "fr": "Sorts"},
         "description": {"en": "You have learned to channel the magical essence of nature to cast spells, using Wisdom and a Druidic Focus as a Spellcasting Focus. You prepare two level 1 Ranger spells and have two level 1 spell slots, regained on a Long Rest; the number of prepared spells and slots grows with your Ranger level.", "fr": "Vous avez appris à canaliser l’essence magique de la nature pour lancer des sorts, avec la Sagesse et un focaliseur druidique comme focaliseur d’incantation. Vous préparez deux sorts de Rôdeur du 1er niveau et disposez de deux emplacements de sorts du 1er niveau, récupérés au terme d’un Repos long ; le nombre de sorts préparés et d’emplacements augmente avec votre niveau de Rôdeur."},
-        "grants": [ {"kind": "spellcasting", "ability": "wisdom", "list": "ranger", "slots": [[2], [2], [3], [3], [4, 2]]},
+        "grants": [ {"kind": "spellcasting", "caster": "half", "ability": "wisdom", "list": "ranger", "slots": [[2], [2], [3], [3], [4, 2]]},
           {"kind": "spellChoice", "choiceId": "class.ranger.prepared", "count": 2, "list": "ranger", "level": 1, "prompt": {"en": "Ranger: choose two level 1 spells to prepare", "fr": "Rôdeur : choisissez deux sorts du 1er niveau à préparer"}} ] } },
       { "level": 1, "feature": { "id": "favored-enemy",
         "name": {"en": "Favored Enemy", "fr": "Ennemi juré"},

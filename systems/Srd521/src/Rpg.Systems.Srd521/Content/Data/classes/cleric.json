@@ -11,6 +11,7 @@
       { "kind": "weapons", "categories": ["simple"] },
       { "kind": "armorTraining", "categories": ["light", "medium", "shield"] }
     ],
+    "multiclass": [ { "kind": "armorTraining", "categories": ["light", "medium", "shield"] } ],
     "features": [
       { "level": 1, "feature": { "id": "spellcasting",
         "name": { "en": "Spellcasting", "fr": "Sorts" },

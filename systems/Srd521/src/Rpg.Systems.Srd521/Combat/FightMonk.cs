@@ -141,9 +141,10 @@ public sealed partial class Fight
         expended.Remove(focus.Id);
         ActorSheet = (ActorSheet with { ExpendedUses = expended }).WithExpendedUse(feature.Id);
         var (roll, text) = RollDamage(DiceExpression.Parse(stats.MartialArtsDie ?? "1d6"), critical: false, greatWeapon: false);
-        int healed = Heal(Actor, roll + ActorSheet.Level);
-        Say(LocalizedText.Create(l => l.Pick($"{Actor.Name[l]} — {feature.Name[l]} : tous les points de Credo regagnés, {text} + {ActorSheet.Level} → +{healed} PV ({Actor.HitPoints}/{Actor.MaxHitPoints}).",
-            $"{Actor.Name[l]} — {feature.Name[l]}: every Focus Point regained, {text} + {ActorSheet.Level} → +{healed} HP ({Actor.HitPoints}/{Actor.MaxHitPoints}).")));
+        int monk = Stats().ClassLevel("monk");
+        int healed = Heal(Actor, roll + monk);
+        Say(LocalizedText.Create(l => l.Pick($"{Actor.Name[l]} — {feature.Name[l]} : tous les points de Credo regagnés, {text} + {monk} → +{healed} PV ({Actor.HitPoints}/{Actor.MaxHitPoints}).",
+            $"{Actor.Name[l]} — {feature.Name[l]}: every Focus Point regained, {text} + {monk} → +{healed} HP ({Actor.HitPoints}/{Actor.MaxHitPoints}).")));
     }
 
     /// <summary>Deflect Attacks (Reaction): the damage of a hit dealing Bludgeoning, Piercing or Slashing damage is reduced; at 0, 1 Focus Point redirects it.</summary>
@@ -155,8 +156,9 @@ public sealed partial class Fight
             return total;
         target.ReactionUsed = true;
         int roll = _random.NextInt(1, 10);
-        int reduction = roll + Stats().AbilityModifier(Ability.Dexterity) + ActorSheet.Level;
-        parts.Add(LocalizedText.Create(l => $"− {deflect[l]} 1d10 [{roll}] + {Stats().AbilityModifier(Ability.Dexterity)} + {ActorSheet.Level}"));
+        int monkLevel = Stats().ClassLevel("monk");
+        int reduction = roll + Stats().AbilityModifier(Ability.Dexterity) + monkLevel;
+        parts.Add(LocalizedText.Create(l => $"− {deflect[l]} 1d10 [{roll}] + {Stats().AbilityModifier(Ability.Dexterity)} + {monkLevel}"));
         total = Math.Max(0, total - reduction);
         if (total == 0 && RemainingFocus > 0 && !attacker.Dead)
             _pendingRedirect = (attacker, option.DamageType);

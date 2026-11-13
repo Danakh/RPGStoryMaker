@@ -276,7 +276,7 @@ public static class ActivatedAbilities
             Run = (context, _, feature) =>
             {
                 context.Sheet = context.Sheet.WithExpendedUse(feature.Id);
-                int level = context.Sheet.Level;
+                int level = context.Stats.ClassLevel("fighter");
                 int roll = context.Random.NextInt(1, 10);
                 var (now, healed) = context.Heal(context.Party[0], roll + level);
                 context.Say(LocalizedText.Create(l => $"{context.ActorName[l]} — {feature.Name[l]} : 1d10 [{roll}] + {level} = {roll + level}"
@@ -367,7 +367,7 @@ public static class ActivatedAbilities
             Run = (context, _, feature) =>
             {
                 context.Sheet = context.Sheet.WithExpendedUse(feature.Id);
-                int pool = 5 * context.Sheet.Level;
+                int pool = 5 * context.Stats.ClassLevel("cleric");
                 var healedOnes = new List<(AbilityTarget Now, int Healed)>();
                 // The actor first, then the most wounded.
                 foreach (var target in context.Party.Where(NeedsPreserveLife).OrderByDescending(t => t.Self).ThenBy(t => t.HitPoints))

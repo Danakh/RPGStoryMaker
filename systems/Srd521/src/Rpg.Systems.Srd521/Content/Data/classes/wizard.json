@@ -10,6 +10,7 @@
         "from": ["arcana", "history", "insight", "investigation", "medicine", "nature", "religion"] },
       { "kind": "weapons", "categories": ["simple"] }
     ],
+    "multiclass": [],
     "features": [
       { "level": 1, "feature": { "id": "spellcasting",
         "name": { "en": "Spellcasting", "fr": "Sorts" },

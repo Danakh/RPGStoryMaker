@@ -9,6 +9,7 @@
       {"kind": "weapons", "categories": ["simple"]},
       {"kind": "armorTraining", "categories": ["light"]}
     ],
+    "multiclass": [ { "kind": "armorTraining", "categories": ["light"] } ],
     "features": [
       { "level": 1, "feature": { "id": "eldritch-invocations",
         "name": {"en": "Eldritch Invocations", "fr": "Manifestations occultes"},

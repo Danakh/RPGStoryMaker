@@ -76,9 +76,20 @@ public sealed record CharacterSheet
     public required string Name { get; init; }
     public required string SpeciesId { get; init; }
     public required string BackgroundId { get; init; }
+    /// <summary>The initial class: every level goes to it unless a level's class choice says otherwise (<see cref="ClassChoiceId"/>).</summary>
     public required string ClassId { get; init; }
+    /// <summary>The character level (all classes together).</summary>
     public int Level { get; init; } = 1;
     public int Experience { get; init; }
+
+    /// <summary>
+    /// Multiclassing allowed: when the character gains a level (from 2), its class is a pending choice among the classes they
+    /// qualify for. Off for the pregenerated characters, the recruits and older sheets: every level goes to the initial class.
+    /// </summary>
+    public bool Multiclassing { get; init; }
+
+    /// <summary>The choice holding the class of character level <paramref name="level"/> (2 and more): a class id.</summary>
+    public static string ClassChoiceId(int level) => $"advancement.level{level}";
 
     /// <summary>Only for species offering several sizes (Human).</summary>
     public Size? Size { get; init; }

@@ -10,6 +10,7 @@
       {"kind": "armorTraining", "categories": ["light", "shield"]},
       {"kind": "tools", "tools": ["herbalism-kit"]}
     ],
+    "multiclass": [ { "kind": "armorTraining", "categories": ["light", "shield"] } ],
     "features": [
       { "level": 1, "feature": { "id": "spellcasting",
         "name": {"en": "Spellcasting", "fr": "Sorts"},

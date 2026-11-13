@@ -82,7 +82,7 @@ public sealed partial class Fight
         int speedBefore = Speed(c);
         c.WildShapeForm = beast.Id;
         c.MovementLeft = Math.Max(0, c.MovementLeft + Speed(c) - speedBefore);
-        c.TemporaryHitPoints = Math.Max(c.TemporaryHitPoints, ActorSheet.Level);
+        c.TemporaryHitPoints = Math.Max(c.TemporaryHitPoints, Math.Max(1, Stats().ClassLevel("druid")));
         RefreshPlayerArmorClass();
         Say(LocalizedText.Create(l => l.Pick(
             $"{c.Name[l]} prend la forme d’un {beast.Name[l]} (Forme sauvage) : CA {c.ArmorClass}, Vitesse {RulesText.Distance(beast.Speed, l)}, {c.TemporaryHitPoints} PV temporaires ; pas de sorts.",

@@ -8,6 +8,7 @@
       {"kind": "skillChoice", "choiceId": "class.sorcerer.skills", "count": 2, "prompt": {"en": "Sorcerer: choose two skills", "fr": "Ensorceleur : choisissez deux compétences"}, "from": ["arcana", "deception", "insight", "intimidation", "persuasion", "religion"]},
       {"kind": "weapons", "categories": ["simple"]}
     ],
+    "multiclass": [],
     "features": [
       { "level": 1, "feature": { "id": "spellcasting",
         "name": {"en": "Spellcasting", "fr": "Sorts"},

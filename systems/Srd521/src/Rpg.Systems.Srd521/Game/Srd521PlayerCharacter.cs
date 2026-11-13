@@ -132,8 +132,8 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         {
             var sb = new StringBuilder();
             sb.AppendLine(l.Pick(
-                $"{Sheet.Name} — {stats.Species.Name[l]}, {stats.Class.Name[l]} niveau {Sheet.Level}, historique {stats.Background.Name[l]}. PX : {Sheet.Experience}.",
-                $"{Sheet.Name} — {stats.Species.Name[l]}, level {Sheet.Level} {stats.Class.Name[l]}, {stats.Background.Name[l]} background. XP: {Sheet.Experience}."));
+                $"{Sheet.Name} — {stats.Species.Name[l]}, {stats.ClassLabel[l]} niveau {Sheet.Level}, historique {stats.Background.Name[l]}. PX : {Sheet.Experience}.",
+                $"{Sheet.Name} — {stats.Species.Name[l]}, level {Sheet.Level} {stats.ClassLabel[l]}, {stats.Background.Name[l]} background. XP: {Sheet.Experience}."));
             sb.AppendLine(l.Pick("PV ", "HP ") + $"{Sheet.CurrentHitPoints}/{stats.MaxHitPoints}"
                 + l.Pick(", CA ", ", AC ") + stats.ArmorClass.Total
                 + l.Pick(", Vitesse ", ", Speed ") + RulesText.Distance(stats.Speed, l)
@@ -217,8 +217,8 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         static LocalizedText Text(string value) => LocalizedText.Invariant(value);
 
         var subtitle = LocalizedText.Create(l => l.Pick(
-            $"{stats.Species.Name[l]}, {stats.Class.Name[l]} niveau {Sheet.Level} — historique {stats.Background.Name[l]} — {Sheet.Experience} PX",
-            $"{stats.Species.Name[l]}, level {Sheet.Level} {stats.Class.Name[l]} — {stats.Background.Name[l]} background — {Sheet.Experience} XP"));
+            $"{stats.Species.Name[l]}, {stats.ClassLabel[l]} niveau {Sheet.Level} — historique {stats.Background.Name[l]} — {Sheet.Experience} PX",
+            $"{stats.Species.Name[l]}, level {Sheet.Level} {stats.ClassLabel[l]} — {stats.Background.Name[l]} background — {Sheet.Experience} XP"));
 
         var gauges = new List<Gauge> { new(T("Points de vie", "Hit Points"), Sheet.CurrentHitPoints, stats.MaxHitPoints) };
         if (Sheet.TemporaryHitPoints > 0)

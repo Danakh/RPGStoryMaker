@@ -84,7 +84,7 @@ public static class Rests
         // Arcane Recovery: once per Long Rest, expended spell slots with a combined level up to half the level (rounded up).
         if (stats.ArcaneRecovery is { } recovery && sheet.ExpendedUses.GetValueOrDefault(recovery.Id) < recovery.Maximum)
         {
-            int budget = (sheet.Level + 1) / 2;
+            int budget = (stats.ClassLevel("wizard") + 1) / 2;
             int recovered = 0;
             for (int level = Math.Min(budget, stats.SpellSlots.Count); level >= 1 && budget > 0; level--)
             {
@@ -108,7 +108,7 @@ public static class Rests
         if (stats.SorcerousRestoration is { } restoration && stats.SorceryPoints is { } points
             && sheet.ExpendedUses.GetValueOrDefault(restoration.Id) == 0 && sheet.ExpendedUses.GetValueOrDefault(points.Id) > 0)
         {
-            int regained = Math.Min(sheet.ExpendedUses[points.Id], sheet.Level / 2);
+            int regained = Math.Min(sheet.ExpendedUses[points.Id], stats.ClassLevel("sorcerer") / 2);
             if (regained > 0)
             {
                 sheet = sheet.WithExpendedUse(points.Id, -regained).WithExpendedUse(restoration.Id);

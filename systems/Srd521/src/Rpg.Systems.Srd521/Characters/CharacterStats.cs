@@ -44,7 +44,23 @@ public sealed class CharacterStats
     public BackgroundDefinition Background { get; }
     public ClassDefinition Class { get; }
 
+    /// <summary>The character level (Proficiency Bonus, XP, cantrips): every class together.</summary>
     public int Level => Sheet.Level;
+
+    /// <summary>The classes and their levels, the initial class first (one entry for a single-class character).</summary>
+    public IReadOnlyList<(ClassDefinition Class, int Level)> Classes { get; internal set; } = [];
+
+    /// <summary>The character's level in a class (0 when they have none): what class features count (Sneak Attack, Second Wind…).</summary>
+    public int ClassLevel(string classId) => Classes.FirstOrDefault(c => c.Class.Id == classId).Level;
+
+    /// <summary>Several classes.</summary>
+    public bool Multiclassed => Classes.Count > 1;
+
+    /// <summary>"Guerrier 3 / Magicien 2", or "Guerrier" for a single class (the level is told apart).</summary>
+    public LocalizedText ClassLabel => Multiclassed
+        ? LocalizedText.Create(l => string.Join(" / ", Classes.Select(c => $"{c.Class.Name[l]} {c.Level}")))
+        : Class.Name;
+
     public int ProficiencyBonus { get; }
     public AbilityScores Abilities { get; internal set; } = null!;
     public Size Size { get; internal set; }

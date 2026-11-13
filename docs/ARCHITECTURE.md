@@ -155,12 +155,9 @@ public interface IBattlefield
 
 Commencé le 2026-11-13 par les monstres : `MonsterSaveAttackDefinition` porte zone, portée, recharge, utilisations par jour, moitié des dégâts, état et JS répété (`Fight.Hold`, généralisé à tout état), ce qui couvre les souffles et la plupart des actions à JS du bestiaire FP 0–5. Reste la famille commune : une petite famille de primitives SRD — `Damage`, `Save` (réussite / échec → effets), `ApplyCondition` (durée, JS répété, fin), `Heal`, `TemporaryHitPoints`, `Push`, `Recharge` — que référencent les effets de sort, les usages d'objet, les **actions de monstre** et `hazard`. Les monstres sont le premier client complet : `MonsterAction` polymorphe (attaque avec effet au toucher, zone avec JS et recharge, attaques multiples, empoignade au toucher). Les capacités « texte seulement » (paralysie, absorption de vie, souffles) deviennent des données. Comme pour les aptitudes : le neuf utilise les primitives, l'ancien migre quand on y touche.
 
-### Refactoring : la fiche porte des classes, pas une classe (multiclassage)
+### La fiche porte des classes (multiclassage)
 
-À faire **avant** le jalon 5, pour écrire les niveaux 6 à 20 directement contre le niveau de classe.
-- `CharacterSheet.Classes` (liste ordonnée classe + niveau) ; niveau de personnage = somme ; `SheetVersion` migre les fiches.
-- Revue de tout ce qui lit « le niveau » : bonus de maîtrise et PX → niveau de personnage ; `usesByLevel`, tables d'aptitudes, dés de vie → niveau de classe ; emplacements → table combinée des lanceurs (la magie de pacte reste à part).
-- Les ids de choix sont déjà préfixés par la classe (`class.<classe>.…`) : pas de collision.
+Fait le 2026-11-13 sans changer la forme de la fiche : la classe de chaque niveau est un choix (`advancement.level<N>`), le niveau de personnage reste `Level` ; les aptitudes lisent le niveau de leur classe (`CharacterStats.ClassLevel`, `GrantWalker.ClassLevel`). Les niveaux 6 à 20 s'écrivent contre le niveau de classe ; tout nouveau calcul « par niveau » d'une aptitude de classe passe par `ClassLevel`. Reste : un pool de dés de vie par type de dé (aujourd'hui ceux de la classe initiale).
 
 ### Architecture : objets magiques
 
