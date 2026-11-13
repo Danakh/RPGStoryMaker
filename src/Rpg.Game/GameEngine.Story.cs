@@ -175,6 +175,22 @@ public sealed partial class GameEngine
     }
 
     /// <summary>
+    /// The journey of a change_location to a place no known way leads to, when the GM gives how long the way takes
+    /// (<see cref="WorldActions.LeapTravel"/>): one stage at the system's first pace, across the land of the place reached.
+    /// </summary>
+    private Journey? PlanLeap(GmAction action)
+    {
+        var world = Session.World;
+        if (WorldActions.LeapTravel(action, world) is not { } travel || WorldActions.Validate(action, world, terrains: _rules.Terrains) is not null)
+            return null;
+        var name = action.GetText("location")!;
+        var target = world.FindLocation(name);
+        var terrain = target is not null ? world.TerrainOf(target) : WorldActions.TerrainOf(action, _rules.Terrains, out _);
+        var stage = target ?? new Location { Id = "", Name = name, Description = "" };
+        return Journey.Plan([(stage, travel)], WorldActions.PaceOf(action, _paces) ?? _paces[0], [terrain]);
+    }
+
+    /// <summary>
     /// What happened on the way (<see cref="IPlayerCharacter.TravelEvents"/>), for the player and the GM: each event with the
     /// stage it happened on, and the journey cut short by an encounter (<paramref name="destination"/>: where it was going).
     /// </summary>

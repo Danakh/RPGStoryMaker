@@ -173,8 +173,31 @@ public sealed partial class Srd521PlayerCharacter
     }
 
     /// <summary>What the way holds, from the tables of the lands crossed (<see cref="TravelEncounters"/>), fitted to the party.</summary>
-    public IReadOnlyList<TravelEvent> TravelEvents(Journey journey, IRandomSource random) =>
-        TravelEncounters.Draw(journey, PartyMembers.Select(m => m.Sheet.Level).ToList(), random);
+    public IReadOnlyList<TravelEvent> TravelEvents(Journey journey, IRandomSource random)
+    {
+        var members = PartyMembers.ToList();
+        return TravelEncounters.Draw(journey, new TravelParty([.. members.Select(m => m.Sheet.Level)], members.Max(m => m.Stats().PassivePerception),
+            (dc, mode, dice) => GroupStealth(members, dc, mode, dice)), random);
+    }
+
+    /// <summary>
+    /// The party's group Dexterity (Stealth) check against <paramref name="dc"/> (SRD "Group Ability Checks": success when at
+    /// least half the members succeed); each member's roll, named when the party has several.
+    /// </summary>
+    private static (bool Success, LocalizedText Rolls) GroupStealth(List<Srd521PlayerCharacter> members, int dc, RollMode mode, IRandomSource random)
+    {
+        var lines = new List<LocalizedText>();
+        int succeeded = 0;
+        foreach (var member in members)
+        {
+            var result = D20TestResolver.Resolve(member.Stats().BuildTest(D20TestSpec.Check(Skill.Stealth, dc) with { Situational = mode }), random);
+            if (result.Success == true)
+                succeeded++;
+            var described = D20TestText.Describe(result, RulesText.Name(Skill.Stealth));
+            lines.Add(members.Count > 1 ? LocalizedText.Create(l => $"{member.Name} — {described[l]}") : described);
+        }
+        return (succeeded * 2 >= members.Count, LocalizedText.Create(l => string.Join(l.Pick(" ; ", "; "), lines.Select(t => t[l]))));
+    }
 
     /// <summary>One hour of extended travel for this member: the Constitution saving throw, and 1 Exhaustion level on a failure.</summary>
     private LocalizedText TravelFatigue(int dc, IRandomSource random)

@@ -229,10 +229,10 @@ public sealed partial class GameEngine
                 continue;
 
             // A journey is planned from the known way before the character moves along it.
-            var journey = action.Type == WorldActions.Travel ? PlanJourney(action) : null;
+            var journey = action.Type == WorldActions.Travel ? PlanJourney(action) : action.Type == WorldActions.ChangeLocation ? PlanLeap(action) : null;
             // What the way holds is drawn before setting out: an encounter stops the journey at its stage.
             var onTheWay = journey is null || journey.Days.Count == 0 ? [] : Character.TravelEvents(journey, _random);
-            var ambush = onTheWay.FirstOrDefault(e => e.Encounter.Count > 0);
+            var ambush = onTheWay.FirstOrDefault(e => e.Halts);
             string? destination = null;
             var travelled = action;
             if (journey is not null && ambush is not null && ambush.Stage < journey.Stages.Count - 1)

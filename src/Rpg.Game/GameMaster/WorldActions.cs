@@ -112,6 +112,25 @@ public static class WorldActions
     private static readonly LocalizedText NoTerrain = new("aucun", "none");
 
     /// <summary>
+    /// Parameter of change_location, create_location and link_locations: the duration of the way, in words ("deux jours de
+    /// marche"), or "". On change_location it counts only when no known way leads there (<see cref="LeapTravel"/>).
+    /// </summary>
+    public const string TravelParameter = "travel";
+
+    /// <summary>
+    /// The way a change_location makes when no known way leads to the place (a new place, or a known one with no
+    /// <see cref="WorldState.Route"/>): its duration in words, which the engine counts as a journey; null when the move is
+    /// along a known way, gives no duration, or there is no current place.
+    /// </summary>
+    public static string? LeapTravel(GmAction action, WorldState world)
+    {
+        if (action.Type != ChangeLocation || action.GetText(TravelParameter) is not { } travel || world.CurrentLocation is not { } here
+            || action.GetText("location") is not { } name)
+            return null;
+        return world.FindLocation(name) is { } target && (target == here || world.Route(here, target) is not null) ? null : travel;
+    }
+
+    /// <summary>
     /// The terrain a change_location or create_location names (<see cref="TerrainParameter"/>): its id; null when missing,
     /// "none" or the system has no terrains. <paramref name="known"/> is false when the value names no terrain.
     /// </summary>
@@ -145,6 +164,14 @@ public static class WorldActions
                     "the land of the place if it is new (the engine draws encounters on the way and daylight from it); none: indoors, or a place already known")),
             ]
             : [];
+        GmActionParameter[] linkTerrain = terrains is { Count: > 0 }
+            ?
+            [
+                new(TerrainParameter, GmSchema.Enum([.. terrains.Select(t => t.Name[l]), NoTerrain[l]]), new(
+                    "milieu que traverse le chemin (le moteur en tire les rencontres en route) ; aucun : celui du lieu atteint",
+                    "the land the way crosses (the engine draws encounters on the way from it); none: that of the place reached")),
+            ]
+            : [];
         var attitudes = Attitudes.Select(a => a.Label[l]).ToList();
         paces ??= [TravelPace.Normal];
         IReadOnlyList<GmActionParameter> travelParameters = paces.Count > 1
@@ -166,6 +193,9 @@ public static class WorldActions
                 new("description", GmSchema.String(), new("description courte si le lieu est nouveau, sinon \"\"", "short description if the place is new, otherwise \"\"")),
                 new("light", LightSchema(l), new("lumière qui y règne maintenant (ténèbres : grotte, crypte, nuit sans lune ; inchangée pour un lieu connu)", "the light there now (darkness: cave, crypt, moonless night; unchanged for a known place)")),
                 .. terrain,
+                new(TravelParameter, GmSchema.String(), new(
+                    "durée du trajet depuis le lieu quitté quand aucun chemin connu n'y mène (« trois jours de marche ») — le moteur compte le voyage ; \"\" : tout près, ou chemin connu",
+                    "how long the way from the place left takes when no known way leads there (\"three days on foot\") — the engine counts the journey; \"\": close by, or a known way")),
             ]),
             new(CreateNpc, new("Un nouveau personnage non-joueur (PNJ) apparaît.", "A new nonplayer character (NPC) appears."),
             [
@@ -249,6 +279,7 @@ public static class WorldActions
                 new("from", GmSchema.String(), new("nom exact du premier lieu", "exact name of the first place")),
                 new("to", GmSchema.String(), new("nom exact du second lieu", "exact name of the second place")),
                 new("travel", GmSchema.String(), new("trajet (« deux jours à cheval »), ou \"\"", "travel (\"two days on horseback\"), or \"\"")),
+                .. linkTerrain,
             ]),
             new(EndScene, new("Termine la scène en cours quand le lieu ou le moment change nettement.", "Ends the current scene when the place or time clearly changes."),
             [
@@ -354,7 +385,7 @@ public static class WorldActions
                     return UnknownPlace(from);
                 if (world.FindLocation(to) is not { } end)
                     return UnknownPlace(to);
-                return start == end ? new("Un lien relie deux lieux différents.", "A link joins two different places.") : null;
+                return start == end ? new("Un lien relie deux lieux différents.", "A link joins two different places.") : ValidateTerrain(action, terrains);
 
             case NpcTold or NpcLearns:
                 if (action.GetText("name") is not { } speaker)
@@ -457,8 +488,14 @@ public static class WorldActions
             {
                 var name = action.GetText("location")!;
                 var location = world.FindLocation(name);
+                var leap = LeapTravel(action, world);
                 if (location is not null)
+                {
                     location.Visited = true;
+                    // A known place no known way led to: the way made is now known, with its duration.
+                    if (leap is not null && world.CurrentLocation is { } left)
+                        left.Links.Add(new LocationLink(location.Id, leap));
+                }
                 if (location is null)
                 {
                     location = new Location
@@ -469,9 +506,9 @@ public static class WorldActions
                         Terrain = TerrainOf(action, terrains, out _),
                     };
                     world.Locations.Add(location);
-                    // A new place is reached from where the character was: the two are linked (travel unknown).
+                    // A new place is reached from where the character was: the two are linked (with the travel given, if any).
                     if (world.CurrentLocation is { } previous && !previous.Links.Any(k => k.To == location.Id))
-                        previous.Links.Add(new LocationLink(location.Id, ""));
+                        previous.Links.Add(new LocationLink(location.Id, leap ?? ""));
                 }
                 world.CurrentLocationId = location.Id;
                 MoveParty(world);
@@ -619,19 +656,23 @@ public static class WorldActions
                 var from = world.FindLocation(action.GetText("from")!)!;
                 var to = world.FindLocation(action.GetText("to")!)!;
                 var travel = action.GetText("travel") ?? "";
+                var terrain = TerrainOf(action, terrains, out _);
                 // One link per pair, whichever way it was written.
                 var existing = from.Links.FirstOrDefault(k => k.To == to.Id) is { } forward ? (from, forward)
                     : to.Links.FirstOrDefault(k => k.To == from.Id) is { } backward ? (to, backward)
                     : default;
                 if (existing.Item2 is { } link)
                 {
-                    if (travel.Length == 0 || link.Travel == travel)
+                    // What is not said is kept: an empty travel, no terrain.
+                    var updated = link with { Travel = travel.Length > 0 ? travel : link.Travel, Terrain = terrain ?? link.Terrain };
+                    if (updated == link)
                         return new GmActionApplied(LocalizedText.Empty);
                     existing.Item1.Links.Remove(link);
-                    existing.Item1.Links.Add(link with { Travel = travel });
+                    existing.Item1.Links.Add(updated);
+                    travel = updated.Travel;
                 }
                 else
-                    from.Links.Add(new LocationLink(to.Id, travel));
+                    from.Links.Add(new LocationLink(to.Id, travel, terrain));
                 return new GmActionApplied(new($"Chemin : {from.Name} — {to.Name}" + (travel.Length > 0 ? $" ({travel})" : ""),
                     $"Way: {from.Name} — {to.Name}" + (travel.Length > 0 ? $" ({travel})" : "")));
             }

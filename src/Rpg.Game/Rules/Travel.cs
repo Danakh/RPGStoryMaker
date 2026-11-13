@@ -43,6 +43,16 @@ public sealed record TravelEvent(int Stage, LocalizedText Description, IReadOnly
     public TravelEvent(int stage, LocalizedText description) : this(stage, description, [])
     {
     }
+
+    /// <summary>
+    /// The journey stops at this stage without a fight (creatures that stop to talk, a way blocked): the GM narrates it and
+    /// the player decides what comes next. Always true with an <see cref="Encounter"/>.
+    /// </summary>
+    public bool Halts
+    {
+        get => field || Encounter.Count > 0;
+        init;
+    }
 }
 
 /// <summary>

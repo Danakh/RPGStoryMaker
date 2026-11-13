@@ -67,6 +67,61 @@ public class TravelEncounterTests
         Assert.Equal(5, Assert.Single(all.Encounter).GetInt("count"));
     }
 
+    /// <summary>A lone level 1 watcher of Passive Perception <paramref name="passive"/> whose group Stealth gives <paramref name="sneaks"/>.</summary>
+    private static TravelParty Watcher(int passive, bool sneaks, List<(int Dc, RollMode Mode)>? asked = null) =>
+        new([1], passive, (dc, mode, _) =>
+        {
+            asked?.Add((dc, mode));
+            return (sneaks, LocalizedText.Invariant(sneaks ? "réussite" : "échec"));
+        });
+
+    [Fact]
+    public void FoesBeatingThePartysWatch_AmbushIt_TheCharacterSurprised()
+    {
+        // 19: foes; 1: bandits, 4 → 5 cut down to 3; the foes' Stealth: 20 + their modifier, beyond a Passive Perception of 10.
+        var ambush = Assert.Single(TravelEncounters.Draw(Road("road", 8 * 60), Watcher(10, true), new ScriptedRandomSource(19, 1, 4, 20)));
+        Assert.True(ambush.Halts);
+        Assert.StartsWith("embuscade : ", ambush.Description.French);
+        Assert.Contains("le groupe est surpris", ambush.Description.French);
+        Assert.All(ambush.Encounter, a => Assert.Equal("personnage surpris", a.GetString("surprise")));
+    }
+
+    [Fact]
+    public void FoesSeenFirst_AreAvoidedByTheGroupsStealth_AndTheJourneyGoesOn()
+    {
+        // The foes roll 1: seen first. The party sneaks past; the second part of the day is quiet (3).
+        var asked = new List<(int Dc, RollMode Mode)>();
+        var events = TravelEncounters.Draw(Road("road", 8 * 60), Watcher(10, true, asked), new ScriptedRandomSource(19, 1, 4, 1, 3));
+        var avoided = Assert.Single(events);
+        Assert.False(avoided.Halts);
+        Assert.Empty(avoided.Encounter);
+        Assert.StartsWith("rencontre évitée : ", avoided.Description.French);
+        // A normal pace: Disadvantage on Stealth, against the bandits' best Passive Perception.
+        var bandit = Rpg.Systems.Srd521.Content.ContentLoader.LoadSrd().Monsters["bandit"];
+        Assert.Equal((10 + bandit.SkillModifier(Rpg.Systems.Srd521.Abilities.Skill.Perception), RollMode.Disadvantage), Assert.Single(asked));
+    }
+
+    [Fact]
+    public void FoesWhoTalk_StopAtADistance_WhenEachSideHasSeenTheOther()
+    {
+        var parley = Assert.Single(TravelEncounters.Draw(Road("road", 8 * 60), Watcher(10, false), new ScriptedRandomSource(19, 1, 4, 1)));
+        Assert.True(parley.Halts);
+        Assert.Empty(parley.Encounter);
+        Assert.Contains("Ils s'arrêtent à distance", parley.Description.French);
+        Assert.Contains("Bandit ×3", parley.Description.French);
+    }
+
+    [Fact]
+    public void ThePace_ChangesTheWatchAndTheStealth()
+    {
+        var paces = Rules.TravelPaces.ToDictionary(p => p.Id);
+        Assert.Equal(15, TravelEncounters.PassiveAt(10, paces["slow"]));
+        Assert.Equal(5, TravelEncounters.PassiveAt(10, paces["fast"]));
+        Assert.Equal(10, TravelEncounters.PassiveAt(10, paces["normal"]));
+        Assert.Equal(RollMode.Normal, TravelEncounters.StealthMode(paces["slow"]));
+        Assert.Equal(RollMode.Disadvantage, TravelEncounters.StealthMode(paces["forced"]));
+    }
+
     [Fact]
     public void FoesTooStrongEvenAlone_OnlyLeaveTheirTracks()
     {
@@ -115,6 +170,12 @@ public class TravelEncounterTests
             var outcome = await engine.PlayAsync("Je pars pour la tour.");
             var notes = string.Join("\n", outcome.Outputs.Select(o => o.Text.French));
             var here = engine.Session.World.CurrentLocation!.Name;
+            if (!outcome.InEncounter && notes.Contains("Ils s'arrêtent à distance", StringComparison.Ordinal))
+            {
+                // Creatures that talk stop: the journey halts there without a fight.
+                Assert.DoesNotContain(engine.Session.Log.OfType<TravelEventHappened>(), e => e.Encounter);
+                continue;
+            }
             if (!outcome.InEncounter)
             {
                 arrived = true;
@@ -122,7 +183,7 @@ public class TravelEncounterTests
                 Assert.DoesNotContain("Le voyage s'arrête ici", notes);
                 continue;
             }
-            Assert.Contains("rencontre : ", notes);
+            Assert.Matches("(rencontre|embuscade) : ", notes);
             Assert.Single(engine.Session.Log.OfType<TravelEventHappened>(), e => e.Encounter);
             if (here == "La tour")
                 continue;
@@ -166,6 +227,63 @@ public class TravelEncounterTests
         Assert.Contains("milieu inconnu « volcan »", string.Join("\n", rejected.Errors));
         // The way there crosses the land of the place reached.
         Assert.Equal("swamp", session.World.TerrainBetween(session.World.FindLocation("Clairière")!, session.World.FindLocation("Le marécage")!));
+    }
+
+    [Fact]
+    public async Task AWayTheGmLinks_TakesTheTerrainItNames()
+    {
+        Assert.Contains(WorldActions.Definitions(Language.French, Rules.TravelPaces, Rules.Terrains).Single(a => a.Type == WorldActions.LinkLocations).Parameters,
+            p => p.Name == WorldActions.TerrainParameter);
+
+        var session = GameSession.Create("g", "G", Rules, Rules.CreateCharacter(FightTests.Thorin()), Language.French, 1);
+        var engine = new GameEngine(session, Rules, new ScriptedProvider(
+        [
+            Gm("Le village.", new { type = "change_location", location = "Moulinet", description = "Un village.", light = "inchangée", terrain = "aucun" },
+                new { type = "create_location", name = "Le col", description = "Un col.", inside = "", near = "", travel = "", terrain = "montagne" },
+                new { type = "link_locations", from = "Moulinet", to = "Le col", travel = "une journée de marche", terrain = "forêt" }),
+            Gm("Un chemin.", new { type = "link_locations", from = "Le col", to = "Moulinet", travel = "", terrain = "volcan" }),
+            Gm("Un chemin.", new { type = "link_locations", from = "Le col", to = "Moulinet", travel = "", terrain = "collines" }),
+        ]));
+        await engine.StartAsync();
+        var world = session.World;
+        var (village, pass) = (world.FindLocation("Moulinet")!, world.FindLocation("Le col")!);
+        Assert.Equal("forest", world.TerrainBetween(village, pass));
+        Assert.Equal("forest", world.TerrainBetween(pass, village));
+
+        // An unknown terrain is sent back; a link named again keeps its travel and takes the new terrain.
+        await engine.PlayAsync("Je regarde le chemin.");
+        Assert.Contains("milieu inconnu « volcan »", string.Join("\n", Assert.Single(session.Log.OfType<GmAnswerRejected>()).Errors));
+        Assert.Equal("hill", world.TerrainBetween(village, pass));
+        Assert.Equal("une journée de marche", Assert.Single(village.Links).Travel);
+    }
+
+    [Fact]
+    public async Task AChangeOfPlace_WithNoKnownWay_IsCountedAsAJourney()
+    {
+        var session = GameSession.Create("g", "G", Rules, Rules.CreateCharacter(FightTests.Thorin()), Language.French, 1);
+        var engine = new GameEngine(session, Rules, new ScriptedProvider(
+        [
+            Gm("Le village.", new { type = "change_location", location = "Moulinet", description = "Un village.", light = "inchangée", terrain = "aucun", travel = "" }),
+            Gm("Vous partez.", new { type = "change_location", location = "La capitale", description = "Une cité.", light = "inchangée", terrain = "aucun", travel = "deux jours de marche" }),
+            Gm("Vous revenez.", new { type = "change_location", location = "Moulinet", description = "", light = "inchangée", terrain = "aucun", travel = "trois jours" }),
+        ]));
+        await engine.StartAsync();
+        long start = session.Story.Time;
+
+        // Two days of walking: 16 hours on the road, a night on the way.
+        var outcome = await engine.PlayAsync("Je pars pour la capitale.");
+        var notes = string.Join("\n", outcome.Outputs.Select(o => o.Text.French));
+        Assert.Contains("Voyage, allure normale : 1 jour et 8 h (16 h de route, 1 nuit(s) en chemin).", notes);
+        Assert.Equal(start + GameTime.MinutesPerDay + 8 * 60, session.Story.Time);
+        var village = session.World.FindLocation("Moulinet")!;
+        Assert.Equal("deux jours de marche", Assert.Single(village.Links).Travel);
+
+        // Back along the known way: change_location counts nothing more (travel is the action for it).
+        long before = session.Story.Time;
+        outcome = await engine.PlayAsync("Je rentre.");
+        Assert.DoesNotContain(outcome.Outputs, o => o.Text.French.StartsWith("Voyage", StringComparison.Ordinal));
+        Assert.Equal(before, session.Story.Time);
+        Assert.Empty(session.World.FindLocation("La capitale")!.Links);
     }
 
     [Fact]
