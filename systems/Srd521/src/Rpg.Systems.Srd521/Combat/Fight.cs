@@ -1855,6 +1855,10 @@ public sealed partial class Fight
             (var otherAdjusted, otherNote) = AdjustForDefenses(target, second.Amount, second.Type);
             adjusted += otherAdjusted;
         }
+        // Warding Bond: Resistance to all damage while its caster stands; the caster takes the same damage afterwards.
+        var bondCaster = WardingBondCaster(target);
+        if (bondCaster is not null && adjusted > 1 && note is null)
+            adjusted /= 2;
         if (target.IsPlayer)
             adjusted = OnPlayerDamaged(adjusted);
         if (attacker.IsPlayer && adjusted > 0)
@@ -1970,11 +1974,23 @@ public sealed partial class Fight
         }
         if (target.IsPlayer && !attacker.IsPlayer && damage > 0)
             HellishRebuke(attacker);
+        if (bondCaster is not null && damage > 0 && !IsOver)
+        {
+            Say(LocalizedText.Create(l => l.Pick($"  Lien de protection : {bondCaster.Name[l]} subit autant de dégâts.", $"  Warding Bond: {bondCaster.Name[l]} takes the same damage.")));
+            DamageCore(attacker, option, bondCaster, damage, type, critical: false, LocalizedText.Invariant(damage.ToString()), null);
+            DropOrphanedSpells();
+        }
         // Oil: Fire damage sets it alight.
         IgniteOil(attacker, target, adjusted > 0 && (type == DamageType.Fire || other?.Type == DamageType.Fire));
         CheckOutcome();
         return damage;
     }
+
+    /// <summary>The party character whose Warding Bond protects <paramref name="target"/> (standing), or null.</summary>
+    private Combatant? WardingBondCaster(Combatant target) =>
+        target.IsPlayer && target.Sheet.ActiveSpells.Contains("warding-bond") && target.Sheet.ReceivedSpells.TryGetValue("warding-bond", out var by)
+            && Party.FirstOrDefault(p => p != target && p.Sheet.Name == by) is { Dead: false, HitPoints: > 0 } caster
+            ? caster : null;
 
     /// <summary>What the GM narrates of a damage roll, or null when it is not decisive.</summary>
     private static LocalizedText? DamageHighlight(Combatant attacker, AttackOption option, Combatant target, int before, int damage, bool critical, bool stoodUp)

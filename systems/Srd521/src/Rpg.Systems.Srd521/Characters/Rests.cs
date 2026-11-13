@@ -171,6 +171,8 @@ public static class Rests
             ExhaustionLevel = exhaustion,
             SuffocationExhaustion = Math.Min(sheet.SuffocationExhaustion, exhaustion),
             ActiveSpells = [],
+            ReceivedSpells = new Dictionary<string, string>(),
+            ConcentrationElsewhere = null,
             ItemEffects = [],
             ActiveSpellSlots = new Dictionary<string, int>(),
             MemorizeSpellReady = false,

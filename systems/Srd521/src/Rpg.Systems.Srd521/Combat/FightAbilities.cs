@@ -151,6 +151,14 @@ public sealed partial class Fight
 
         public void Say(LocalizedText text) => fight.Say(text);
 
+        public void GiveBardicDie(AbilityTarget target, string die)
+        {
+            var c = fight.Find(target.Id);
+            c.Sheet = c.Sheet with { BardicDie = die };
+        }
+
+        public bool HasBardicDie(AbilityTarget target) => fight.Find(target.Id).Sheet.BardicDie is not null;
+
         public IReadOnlyList<AbilityTarget> Enemies =>
             [.. fight.Enemies.Where(e => !e.Dead).Select(e => new AbilityTarget(e.Id, e.Name, e.HitPoints, e.MaxHitPoints, false) { Enemy = true, Feet = e.Range.Feet() })];
 

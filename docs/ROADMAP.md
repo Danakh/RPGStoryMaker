@@ -81,7 +81,7 @@ Aujourd'hui les zones sont relatives au groupe, qui se déplace en bloc derrièr
   - Côté accompagnants (lumière portée par `npc_light`, combat aux côtés du groupe avec une créature, demi-budget de rencontre, gardes de `harvest-requiem` : faits) :
     - [ ] PNJ du monde ou recrutés en jeu qui deviennent compagnons (fiche générée)
 - [ ] **Positions par créature** : chaque combattant a sa zone par rapport aux autres (groupes de mêlée), plutôt que « distance au groupe » ; positions séparées dans le groupe, zones d'effet, allonge, Briseur de hordes, Mot de guérison de groupe sur plusieurs cibles ; préalable au mode tactique sur grille (jalon 7)
-- [ ] **Aptitudes qui visent un allié** : Bénédiction, Aide, Inspiration bardique, Lien de protection…
+- [ ] **Aptitudes qui visent un allié** : sorts durables posés sur la fiche d'un autre membre (Bénédiction, Aide, Bouclier de la foi, Héroïsme, Hâte…, Concentration du lanceur), Lien de protection et Inspiration bardique faits ; reste : un ciblage en données (`TargetSpec`) pour les sorts et aptitudes à venir, l'Inspiration bardique sur les jets d'attaque, le Lien de protection hors combat (dangers)
 - [ ] **Compagnons de classe et invocations** : Fidèle destrier, Compagnon sauvage, Arme spirituelle comme créature, puis les invocations des niveaux supérieurs (Invocation d'animaux, Animation des morts…)
 
 

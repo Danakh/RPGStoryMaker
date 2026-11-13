@@ -346,6 +346,8 @@ public sealed class CharacterStats
             case D20TestKind.SavingThrow:
                 if (SavingThrowProficiencies.Contains(spec.Ability))
                     setup.AddModifier(RulesText.ProficiencyBonus, ProficiencyBonus);
+                if (Sheet.ActiveSpells.Contains("warding-bond"))
+                    setup.AddModifier(new("Lien de protection", "Warding Bond"), 1);
                 if (spec.Against is { } condition && SaveAdvantageAgainst.TryGetValue(condition, out var advantageSource))
                     setup.AddAdvantage(advantageSource, RollMode.Advantage);
                 if (SaveAdvantages.TryGetValue(spec.Ability, out var saveAdvantage) && !Sheet.Conditions.Active.Any(c => c is Condition.Incapacitated

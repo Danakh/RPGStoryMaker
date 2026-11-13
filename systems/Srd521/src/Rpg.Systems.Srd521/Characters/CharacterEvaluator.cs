@@ -255,6 +255,8 @@ public static class CharacterEvaluator
             parts.Add(new D20Modifier(new("Bouclier de la foi", "Shield of Faith"), 2));
         if (stats.Sheet.ActiveSpells.Contains("haste"))
             parts.Add(new D20Modifier(new("Hâte", "Haste"), 2));
+        if (stats.Sheet.ActiveSpells.Contains("warding-bond"))
+            parts.Add(new D20Modifier(new("Lien de protection", "Warding Bond"), 1));
 
         if (stats.EquippedShield is { } shield)
         {

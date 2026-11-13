@@ -474,7 +474,7 @@ public sealed class Srd521GameRules : IGameRules
                 "The character casts a spell outside a fight; the engine checks the character knows it, spends the slot and applies the effect."),
             [
                 new("spell", GmSchema.Enum(Catalog.Spells.Values.Select(s => s.Name[l]).Order()), new("sort", "spell")),
-                new("target", GmSchema.String(), new($"cible : « {SelfTarget[l]} » ou le nom d'une créature ou d'un objet", $"target: \"{SelfTarget[l]}\" or the name of a creature or object")),
+                new("target", GmSchema.String(), new($"cible : « {SelfTarget[l]} » ou le nom d'une créature ou d'un objet ; un membre du groupe reçoit l'effet sur sa fiche (Bénédiction, Aide : jusqu'à trois noms, « Mira et Thorin »)", $"target: \"{SelfTarget[l]}\" or the name of a creature or object; a member of the party gets the effect on their sheet (Bless, Aid: up to three names, \"Mira and Thorin\")")),
                 new("mode", GmSchema.Enum(CastModes.Where(m => (m.SlotLevel ?? 0) <= MaxSlotLevel).Select(m => m.Label[l]).Append(ScrollMode[l])),
                     MaxSlotLevel >= 2
                         ? new($"normal, rituel (10 minutes de plus, sans emplacement), un emplacement de niveau supérieur demandé par le joueur (« niveau 2 »), ou « {ScrollMode.French} » (lu sur un parchemin de sort qu'il porte, qui tombe en poussière)",

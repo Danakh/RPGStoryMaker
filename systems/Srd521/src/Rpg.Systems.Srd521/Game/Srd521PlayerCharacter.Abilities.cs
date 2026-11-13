@@ -160,6 +160,14 @@ public sealed partial class Srd521PlayerCharacter
 
         public void Say(LocalizedText text) => Lines.Add(text);
 
+        public void GiveBardicDie(AbilityTarget target, string die)
+        {
+            var member = actor.PartyMembers.First(m => m.Sheet.Id == target.Id);
+            member.Sheet = member.Sheet with { BardicDie = die };
+        }
+
+        public bool HasBardicDie(AbilityTarget target) => actor.PartyMembers.First(m => m.Sheet.Id == target.Id).Sheet.BardicDie is not null;
+
         public void After(AbilityDefinition ability)
         {
         }

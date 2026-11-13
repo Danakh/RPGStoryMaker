@@ -2237,6 +2237,10 @@
     "description": {
       "en": "You touch another creature that is willing and create a mystic connection between you and the target until the spell ends. While the target is within 60 feet of you, it gains a +1 bonus to AC and saving throws, and it has Resistance to all damage. Also, each time it takes damage, you take the same amount of damage. The spell ends if you drop to 0 Hit Points or if you and the target become separated by more than 60 feet. It also ends if the spell is cast again on either of the connected creatures.",
       "fr": "Vous touchez physiquement une créature consentante pour forger un lien magique entre elle et vous jusqu’à la fin du sort. Tant que la cible se trouve dans un rayon de 18 m de vous, elle reçoit un bonus de +1 à la CA et aux jets de sauvegarde, et bénéficie de la Résistance à tous les dégâts. Par ailleurs, chaque fois qu’elle subit des dégâts, vous en subissez autant. Le sort prend fin si vous tombez à 0 point de vie ou si la cible et vous vous retrouvez distants de plus de 18 m. Il prend également fin s’il est relancé sur l’une des deux créatures ainsi liées."
+    },
+    "effect": {
+      "type": "special",
+      "id": "warding-bond"
     }
   },
   {

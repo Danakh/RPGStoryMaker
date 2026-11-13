@@ -61,10 +61,10 @@ public static class Spellcasting
     /// <summary>Spells whose effect lasts and is tracked on the sheet once cast.</summary>
     public static readonly IReadOnlySet<string> LastingEffects = new HashSet<string>
         { "bless", "shield-of-faith", "mage-armor", "guidance", "resistance", "sanctuary", "shillelagh", "aid", "invisibility", "spiritual-weapon", "spirit-guardians", "haste",
-          "divine-favor", "heroism", "protection-from-evil-and-good", "magic-weapon", "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex", "blur", "light" };
+          "divine-favor", "heroism", "protection-from-evil-and-good", "magic-weapon", "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex", "blur", "light", "warding-bond" };
 
     /// <summary>Lasting effects that survive a Short Rest and the end of a fight (Mage Armor, Aid: 8 hours).</summary>
-    public static readonly IReadOnlySet<string> LongEffects = new HashSet<string> { "mage-armor", "aid", "magic-weapon", "barkskin", "longstrider" };
+    public static readonly IReadOnlySet<string> LongEffects = new HashSet<string> { "mage-armor", "aid", "magic-weapon", "barkskin", "longstrider", "warding-bond" };
 
     /// <summary>Aid: Hit Point maximum and current Hit Points increased by 5 with a level 2 slot (5 more per slot level above).</summary>
     public const int AidHitPoints = 5;
@@ -222,7 +222,88 @@ public static class Spellcasting
     public static CharacterSheet EndConcentration(CharacterSheet sheet, RulesCatalog? catalog = null)
     {
         catalog ??= Content.ContentLoader.LoadSrd();
-        return (sheet with { ActiveSpells = sheet.ActiveSpells.Where(id => catalog.Spells.TryGetValue(id, out var s) && !s.Concentration).ToList() }).WithoutStaleEffects();
+        // Spells received from another member are kept: their Concentration is the caster's.
+        return (sheet with
+        {
+            ActiveSpells = sheet.ActiveSpells.Where(id => sheet.ReceivedSpells.ContainsKey(id) || (catalog.Spells.TryGetValue(id, out var s) && !s.Concentration)).ToList(),
+            ConcentrationElsewhere = null,
+        }).WithoutStaleEffects();
+    }
+
+    /// <summary>The Concentration spell the character keeps up: one on themselves (not received), else one on someone else.</summary>
+    public static SpellDefinition? ConcentrationOf(CharacterSheet sheet, RulesCatalog catalog) =>
+        sheet.ActiveSpells.Where(id => !sheet.ReceivedSpells.ContainsKey(id)).Select(id => catalog.Spells.GetValueOrDefault(id)).FirstOrDefault(s => s?.Concentration == true)
+        ?? (sheet.ConcentrationElsewhere is { } elsewhere ? catalog.Spells.GetValueOrDefault(elsewhere) : null);
+
+    /// <summary>Spells whose effect may be cast on another member of the party and kept on their sheet.</summary>
+    public static readonly IReadOnlySet<string> AllyEffects = new HashSet<string>
+        { "bless", "shield-of-faith", "mage-armor", "guidance", "resistance", "sanctuary", "aid", "invisibility", "haste", "heroism",
+          "protection-from-evil-and-good", "barkskin", "longstrider", "warding-bond" };
+
+    /// <summary>
+    /// <paramref name="target"/> receives the lasting effect of a spell <paramref name="caster"/> cast on them (the cost was paid
+    /// by the caster): recorded like the caster's own (duration, slot level), marked as received when it needs the caster's
+    /// Concentration (or when it is bound to the caster, Warding Bond); Aid's Hit Points are added.
+    /// </summary>
+    public static CharacterSheet Receive(CharacterSheet target, CastPlan plan, string caster, RulesCatalog catalog)
+    {
+        var spell = plan.Spell.Spell;
+        if (LastingEffect(spell) is not { } effect)
+            return target;
+        bool hadAid = effect == "aid" && target.ActiveSpells.Contains("aid");
+        if (!target.ActiveSpells.Contains(effect))
+            target = target with { ActiveSpells = [.. target.ActiveSpells, effect] };
+        target = spell.DurationMinutes is { } minutes
+            ? target.WithEffect(new TimedEffect(TimedEffect.OfSpell(effect), EffectEnd.Timer, minutes))
+            : target.WithoutEffect(TimedEffect.OfSpell(effect));
+        var slots = new Dictionary<string, int>(target.ActiveSpellSlots);
+        if (plan.ExtraLevels > 0)
+            slots[effect] = plan.SlotLevel;
+        else
+            slots.Remove(effect);
+        var received = new Dictionary<string, string>(target.ReceivedSpells);
+        if (spell.Concentration || effect == "warding-bond")
+            received[effect] = caster;
+        else
+            received.Remove(effect);
+        target = target with { ActiveSpellSlots = slots, ReceivedSpells = received };
+        if (effect == "aid" && !hadAid)
+            target = target with { CurrentHitPoints = target.CurrentHitPoints + AidHitPointsOf(target, catalog) };
+        return target;
+    }
+
+    /// <summary>
+    /// The caster of a spell cast on another member: its effect is not on the caster (Bless excepted, whose blessing may include
+    /// them), and a Concentration spell is kept up elsewhere.
+    /// </summary>
+    public static CharacterSheet CastOnAnother(CharacterSheet caster, SpellDefinition spell, bool hadEffect)
+    {
+        if (spell.Id != "bless" && !hadEffect)
+            caster = EndEffect(caster, spell.Id);
+        return spell.Concentration && !caster.ActiveSpells.Contains(spell.Id) ? caster with { ConcentrationElsewhere = spell.Id } : caster;
+    }
+
+    /// <summary>
+    /// Received spells whose caster no longer keeps them up end: a Concentration spell when the caster's Concentration ended
+    /// (or the caster is gone, dead, or out of the party), Warding Bond when the caster drops to 0 Hit Points.
+    /// </summary>
+    /// <param name="members">Every member's sheet, by name.</param>
+    public static CharacterSheet DropOrphanedSpells(CharacterSheet target, IReadOnlyDictionary<string, CharacterSheet> members, RulesCatalog catalog)
+    {
+        if (target.ReceivedSpells.Count == 0)
+            return target;
+        var kept = new Dictionary<string, string>();
+        foreach (var (spell, casterName) in target.ReceivedSpells)
+        {
+            bool holds = target.ActiveSpells.Contains(spell) && members.TryGetValue(casterName, out var caster) && !caster.Dead
+                && (spell == "warding-bond" ? caster.CurrentHitPoints > 0
+                    : caster.ActiveSpells.Contains(spell) && !caster.ReceivedSpells.ContainsKey(spell) || caster.ConcentrationElsewhere == spell);
+            if (holds)
+                kept[spell] = casterName;
+            else
+                target = EndEffect(target, spell);
+        }
+        return target with { ReceivedSpells = kept };
     }
 
     /// <summary>Removes one active effect (e.g. Guidance once its check is rolled).</summary>
@@ -233,6 +314,15 @@ public static class Spellcasting
     public static readonly IReadOnlySet<string> HourEffects = new HashSet<string> { "light" };
 
     /// <summary>Short effects end with a fight or a rest; Mage Armor lasts until a Long Rest, Light (1 hour) survives a fight.</summary>
-    public static CharacterSheet EndShortEffects(CharacterSheet sheet, bool afterFight = false) =>
-        (sheet with { ActiveSpells = sheet.ActiveSpells.Where(id => LongEffects.Contains(id) || afterFight && HourEffects.Contains(id)).ToList() }).WithoutStaleEffects();
+    public static CharacterSheet EndShortEffects(CharacterSheet sheet, bool afterFight = false)
+    {
+        var kept = sheet.ActiveSpells.Where(id => LongEffects.Contains(id) || afterFight && HourEffects.Contains(id)).ToList();
+        var concentration = sheet.ConcentrationElsewhere is { } elsewhere && (LongEffects.Contains(elsewhere) || afterFight && HourEffects.Contains(elsewhere)) ? elsewhere : null;
+        return (sheet with
+        {
+            ActiveSpells = kept,
+            ReceivedSpells = sheet.ReceivedSpells.Where(r => kept.Contains(r.Key)).ToDictionary(r => r.Key, r => r.Value),
+            ConcentrationElsewhere = concentration,
+        }).WithoutStaleEffects();
+    }
 }

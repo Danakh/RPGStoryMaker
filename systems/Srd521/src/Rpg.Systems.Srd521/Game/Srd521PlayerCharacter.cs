@@ -1018,6 +1018,54 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         text is null ? null : CastModes.Where(m => SameName(text, m.Label.French) || SameName(text, m.Label.English))
             .Select(m => ((bool, int?)?)(m.Ritual, m.SlotLevel)).FirstOrDefault();
 
+    /// <summary>
+    /// The members of the party a spell's target names ("Mira", "Mira et Thorin", "Thorin, Mira"), the caster included when
+    /// named; as many as the spell takes (Bless, Aid: three, one more per slot level above for Bless). Empty when it names none.
+    /// </summary>
+    private List<Srd521PlayerCharacter> PartyTargets(string? target, SpellDefinition spell)
+    {
+        if (target is null || _party.Count == 0)
+            return [];
+        var names = System.Text.RegularExpressions.Regex.Split(target, @"\s*(?:,|;|\bet\b|\band\b|&)\s*", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+            .Where(n => n.Length > 0).ToList();
+        var members = names.Select(n => IsSelf(n) ? this : PartyMember(n)).ToList();
+        if (members.Count == 0 || members.Any(m => m is null))
+            return [];
+        int count = spell.Id is "bless" or "aid" ? 3 : 1;
+        return [.. members.OfType<Srd521PlayerCharacter>().Distinct().Take(count)];
+    }
+
+    /// <summary>
+    /// A lasting spell cast on members of the party: each receives its effect (<see cref="Spellcasting.Receive"/>, Aid's Hit
+    /// Points), the caster keeps up the Concentration — and has the effect only if they are among the targets.
+    /// </summary>
+    private GmActionResult CastOnAllies(CastPlan plan, IReadOnlyList<Srd521PlayerCharacter> allies, string? target, bool hadEffect, bool hadAid)
+    {
+        var spell = plan.Spell.Spell;
+        bool selfToo = allies.Contains(this);
+        if (!selfToo)
+            Sheet = Spellcasting.CastOnAnother(Sheet, spell, hadEffect);
+        else if (spell.Id == "aid" && !hadAid)
+            Sheet = Sheet with { CurrentHitPoints = Sheet.CurrentHitPoints + Spellcasting.AidHitPointsOf(Sheet, catalog) };
+        var lines = new List<LocalizedText>();
+        foreach (var ally in allies.Where(a => a != this))
+        {
+            // Warding Bond cast again on either creature ends the previous bond.
+            ally.Sheet = Spellcasting.Receive(ally.Sheet, plan, Sheet.Name, catalog);
+            var stats = ally.Stats();
+            lines.Add(spell.Id switch
+            {
+                "aid" => LocalizedText.Create(l => l.Pick($" {ally.Name} : PV {ally.Sheet.CurrentHitPoints}/{stats.MaxHitPoints}.", $" {ally.Name}: HP {ally.Sheet.CurrentHitPoints}/{stats.MaxHitPoints}.")),
+                "shield-of-faith" or "haste" or "warding-bond" or "mage-armor" or "barkskin" => LocalizedText.Create(l => l.Pick($" {ally.Name} : CA {stats.ArmorClass.Total}.", $" {ally.Name}: AC {stats.ArmorClass.Total}.")),
+                _ => LocalizedText.Create(l => $" {ally.Name}" + l.Pick(" en bénéficie.", " benefits from it.")),
+            });
+        }
+        if (selfToo)
+            lines.Insert(0, LocalizedText.Create(l => l.Pick($" {Sheet.Name} en bénéficie aussi.", $" {Sheet.Name} benefits too.")));
+        var note = LocalizedText.Create(l => l.Pick("Sort lancé : ", "Spell cast: ") + CastLabel(plan, target, self: false)[l] + "." + string.Concat(lines.Select(x => x[l])));
+        return new GmActionApplied(note, LocalizedText.Create(l => note[l] + $" {spell.Description[l]}"));
+    }
+
     private LocalizedText CastLabel(CastPlan plan, string? target, bool self) => LocalizedText.Create(l =>
         $"{plan.Spell.Spell.Name[l]} ({plan.CostText[l]})" + (self ? "" : l.Pick($" sur {target}", $" on {target}")));
 
@@ -1028,6 +1076,9 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         bool hadEffect = Sheet.ActiveSpells.Contains(plan.Spell.Spell.Id);
         Sheet = Spellcasting.Cast(Sheet, plan);
         var spell = plan.Spell.Spell;
+        // On members of the party: the effect goes on their sheets, the caster keeps up the Concentration.
+        if (!self && Spellcasting.AllyEffects.Contains(spell.Id) && PartyTargets(target, spell) is { Count: > 0 } allies)
+            return CastOnAllies(plan, allies, target, hadEffect, hadAid);
         // On another creature, a lasting effect is not the character's (Bless excepted: it can include the caster; Light: its
         // target is an object, the character's or near them).
         if (!self && spell.Id is not ("bless" or "light") && !hadEffect)
@@ -1234,6 +1285,15 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         // Asked at each failure: the failed roll waits for the player's choice instead of being rerolled at once.
         bool ask = mayHold && first is null && Sheet.AskInspiration && !Sheet.KeepInspiration && Sheet.HeroicInspiration && result.Success == false && !result.AutoFailed;
         var inspired = first is not null || ask ? null : Inspire(ref result, random);
+        if (!ask)
+        {
+            var sheet = Sheet;
+            if (BardicDice.Boost(ref sheet, ref result, random) is { } bardic)
+            {
+                Sheet = sheet;
+                inspired = inspired is null ? bardic : LocalizedText.Create(l => inspired[l] + bardic[l]);
+            }
+        }
         var reason = action.GetText("reason");
         var detail = D20TestText.Describe(result, label);
         if (tacticalMind is not null)

@@ -79,6 +79,13 @@ public sealed partial class Fight
         new("shield") { NoUseInFights = true, Cast = (_, _) => { } },
         new("bless") { Cast = (fight, cast) => fight.Say(cast.Line("+1d4 aux jets d’attaque et de sauvegarde (Concentration).", "+1d4 to attack rolls and saving throws (Concentration).")) },
         new("shield-of-faith") { Cast = (fight, cast) => fight.Say(cast.Line("+2 à la CA (Concentration).", "+2 to AC (Concentration).")) },
+        // Always on another member of the party (Fight.PrepareCast refuses it without one): handled as a received spell.
+        new("warding-bond")
+        {
+            Offered = fight => fight.Companions.Any(c => !c.Dead),
+            Cast = (fight, cast) => fight.Say(cast.Line("+1 à la CA et aux JS de la cible, Résistance à tous les dégâts ; le lanceur subit les mêmes dégâts qu’elle.",
+                "+1 to the target’s AC and saving throws, Resistance to all damage; the caster takes the same damage as it.")),
+        },
         new("mage-armor") { Cast = (fight, cast) => fight.Say(cast.Line("CA de base 13 + Dextérité.", "base AC 13 + Dexterity.")) },
         new("resistance")
         {

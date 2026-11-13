@@ -35,6 +35,16 @@ public sealed partial class Srd521PlayerCharacter
             member._party = members;
             member.Followers = party.Followers;
         }
+        DropOrphanedSpells();
+    }
+
+    /// <summary>Spells received from a member who no longer keeps them up end (<see cref="Magic.Spellcasting.DropOrphanedSpells"/>).</summary>
+    internal void DropOrphanedSpells()
+    {
+        IReadOnlyList<Srd521PlayerCharacter> members = _party.Count == 0 ? [this] : _party;
+        var sheets = members.GroupBy(m => m.Name).ToDictionary(g => g.Key, g => g.First().Sheet);
+        foreach (var member in members)
+            member.Sheet = Magic.Spellcasting.DropOrphanedSpells(member.Sheet, sheets, catalog);
     }
 
     /// <summary>The character and their companions (set on each of them by <see cref="JoinParty"/>); empty without companions.</summary>

@@ -30,7 +30,8 @@ public sealed partial class Fight
         SpecialOf(spell) is not { } special || !special.NoUseInFights && special.Offered?.Invoke(this) != false;
 
     /// <summary>Whether the spell may target a character of the party (healing, Spare the Dying); without a target, the caster (or the first one dying).</summary>
-    public static bool TargetsAlly(SpellDefinition spell) => spell.Effect is SpellHealEffect || SpecialOf(spell)?.TargetsAlly == true;
+    public static bool TargetsAlly(SpellDefinition spell) => spell.Effect is SpellHealEffect || SpecialOf(spell)?.TargetsAlly == true
+        || (spell.Effect is SpellSpecialEffect special && Spellcasting.AllyEffects.Contains(special.Id));
 
     /// <summary>Party characters at 0 Hit Points still making death saving throws.</summary>
     public IEnumerable<Combatant> Dying => Party.Where(p => p.HitPoints == 0 && !p.Dead && !p.Stable);
@@ -125,6 +126,8 @@ public sealed partial class Fight
                 throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{target.Name[l]} n’est pas mourant.", $"{target.Name[l]} is not dying.")));
             if (target == pc)
                 target = null;
+            if (target is null && spell.Effect is SpellSpecialEffect { Id: "warding-bond" })
+                throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{spell.Name[l]} se lance sur un autre membre du groupe.", $"{spell.Name[l]} is cast on another member of the party.")));
         }
         else if (NeedsTarget(spell))
         {
@@ -216,15 +219,42 @@ public sealed partial class Fight
 
         var previous = ConcentrationSpell();
         bool wasActive = HasEffect(spell.Id);
+        // Lasting effects kept on another member: the previous Concentration's (on oneself or elsewhere) end with it.
+        var previousHolders = previous is null ? [] : ReceivedFrom(pc, previous.Id);
         ActorSheet = Spellcasting.Cast(ActorSheet, plan);
         if (spell.Concentration && previous is not null)
         {
             ClearConcentrationConditions();
             if (previous.Id != spell.Id)
                 SpecialOf(previous)?.Ended?.Invoke(this, pc);
+            DropOrphanedSpells(previous, previousHolders);
         }
         Say(LocalizedText.Create(l => $"{pc.Name[l]} {l.Pick("lance", "casts")} {spell.Name[l]} ({plan.CostText[l]})"
             + (target is null ? "" : $" → {target.Name[l]}") + "."));
+        // A lasting spell on another member of the party: the effect is theirs, the caster keeps up the Concentration.
+        if (target is { IsPlayer: true } ally && ally != pc && spell.Effect is SpellSpecialEffect { Id: var allyEffect } && Spellcasting.AllyEffects.Contains(allyEffect))
+        {
+            bool allyHad = HasEffect(ally, spell.Id);
+            ActorSheet = Spellcasting.CastOnAnother(ActorSheet, spell, wasActive);
+            ally.Sheet = Spellcasting.Receive(ally.Sheet, plan, pc.Sheet.Name, _catalog);
+            As(ally, () =>
+            {
+                if (!allyHad && allyEffect != "aid")
+                    SpecialOf(spell)?.Started?.Invoke(this, ally);
+                if (allyEffect == "aid")
+                    ally.MaxHitPoints = Stats().MaxHitPoints;
+                if (allyEffect == "invisibility")
+                    ally.Conditions = ally.Conditions.With(Condition.Invisible);
+                RefreshPlayerArmorClass();
+            });
+            if (allyEffect == "aid" && !allyHad)
+                ally.HitPoints += Spellcasting.AidHitPointsOf(ally.Sheet, _catalog);
+            RefreshPlayerArmorClass();
+            Say(LocalizedText.Create(l => l.Pick($"  {spell.Name[l]} : l’effet est sur {ally.Name[l]} (CA {ally.ArmorClass}, {ally.HitPoints}/{ally.MaxHitPoints} PV){(spell.Concentration ? $", Concentration de {pc.Name[l]}" : "")}.",
+                $"  {spell.Name[l]}: the effect is on {ally.Name[l]} (AC {ally.ArmorClass}, {ally.HitPoints}/{ally.MaxHitPoints} HP){(spell.Concentration ? $", {pc.Name[l]}’s Concentration" : "")}.")));
+            CheckOutcome();
+            return;
+        }
         if (meta is { } option)
             ApplyMetamagic(pc, spell, option);
 
@@ -604,8 +634,41 @@ public sealed partial class Fight
 
     // ───────────── Lasting effects ─────────────
 
-    private SpellDefinition? ConcentrationSpell() =>
-        ActorSheet.ActiveSpells.Select(id => _catalog.Spells.GetValueOrDefault(id)).FirstOrDefault(s => s?.Concentration == true);
+    private SpellDefinition? ConcentrationSpell() => Spellcasting.ConcentrationOf(ActorSheet, _catalog);
+
+    /// <summary>The other party characters on whom <paramref name="caster"/>'s spell <paramref name="spellId"/> is kept.</summary>
+    private List<Combatant> ReceivedFrom(Combatant caster, string spellId) =>
+        [.. Party.Where(p => p != caster && p.Sheet.ReceivedSpells.TryGetValue(spellId, out var by) && by == caster.Sheet.Name)];
+
+    /// <summary>
+    /// Spells received from a party character who no longer keeps them up end on <paramref name="holders"/> (or every party
+    /// character): what their end does (<see cref="SpecialSpell.Ended"/>), their AC again.
+    /// </summary>
+    private void DropOrphanedSpells(SpellDefinition? ended = null, IReadOnlyList<Combatant>? holders = null)
+    {
+        var sheets = Party.GroupBy(p => p.Sheet.Name).ToDictionary(g => g.Key, g => g.First().Sheet with { CurrentHitPoints = g.First().HitPoints, Dead = g.First().Dead });
+        foreach (var member in holders ?? [.. Party])
+        {
+            var before = member.Sheet.ReceivedSpells.Keys.ToList();
+            member.Sheet = Spellcasting.DropOrphanedSpells(member.Sheet, sheets, _catalog);
+            var lost = before.Where(id => !member.Sheet.ReceivedSpells.ContainsKey(id)).ToList();
+            if (lost.Count == 0)
+                continue;
+            As(member, () =>
+            {
+                foreach (var id in lost)
+                    if (_catalog.Spells.GetValueOrDefault(id) is { } spell)
+                    {
+                        SpecialOf(spell)?.Ended?.Invoke(this, member);
+                        if (id == "aid")
+                            member.MaxHitPoints = Stats().MaxHitPoints;
+                    }
+                RefreshPlayerArmorClass();
+            });
+            Say(LocalizedText.Create(l => l.Pick($"  Sur {member.Name[l]}, fin de : ", $"  On {member.Name[l]}, ends: ")
+                + string.Join(", ", lost.Select(id => _catalog.Spells.GetValueOrDefault(id)?.Name[l] ?? id)) + "."));
+        }
+    }
 
     internal bool HasEffect(string spellId) => HasEffect(Actor, spellId);
 
@@ -621,12 +684,16 @@ public sealed partial class Fight
     {
         if (ConcentrationSpell() is not { } spell)
             return;
+        bool elsewhere = ActorSheet.ConcentrationElsewhere == spell.Id;
+        var holders = ReceivedFrom(Actor, spell.Id);
         ActorSheet = Spellcasting.EndConcentration(ActorSheet, _catalog);
         ClearConcentrationConditions();
-        SpecialOf(spell)?.Ended?.Invoke(this, Actor);
+        if (!elsewhere)
+            SpecialOf(spell)?.Ended?.Invoke(this, Actor);
         RefreshPlayerArmorClass();
         Say(LocalizedText.Create(l => l.Pick($"  {Actor.Name[l]} perd sa concentration ({why[l]}) : {spell.Name[l]} prend fin.",
             $"  {Actor.Name[l]} loses concentration ({why[l]}): {spell.Name[l]} ends.")));
+        DropOrphanedSpells(spell, holders);
     }
 
     /// <summary>The <see cref="Actor"/>'s Concentration spell ends: what it did to the enemies ends too.</summary>

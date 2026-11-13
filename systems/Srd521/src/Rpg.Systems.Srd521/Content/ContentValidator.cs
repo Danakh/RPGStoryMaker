@@ -235,7 +235,7 @@ public static class ContentValidator
 
     private static readonly string[] SpecialSpellEffects =
         ["bless", "shield-of-faith", "mage-armor", "shield", "guidance", "resistance", "sanctuary", "shillelagh", "stabilize", "sleep", "command", "goodberry",
-         "aid", "lesser-restoration", "invisibility", "misty-step", "spirit-guardians", "haste",
+         "aid", "lesser-restoration", "invisibility", "misty-step", "spirit-guardians", "haste", "warding-bond",
          "divine-favor", "heroism", "protection-from-evil-and-good", "magic-weapon", "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex", "blur", "light"];
 
     private static void CheckSpell(SpellDefinition spell, List<string> errors)

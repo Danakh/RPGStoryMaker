@@ -121,6 +121,12 @@ public interface IRulesContext
     /// <summary>The living enemies the actor may aim at, with their distance; none outside fights.</summary>
     IReadOnlyList<AbilityTarget> Enemies => [];
 
+    /// <summary>Gives a party member a Bardic Inspiration die (<see cref="CharacterSheet.BardicDie"/>).</summary>
+    void GiveBardicDie(AbilityTarget target, string die);
+
+    /// <summary>Whether a party member already holds a Bardic Inspiration die.</summary>
+    bool HasBardicDie(AbilityTarget target);
+
     /// <summary>The enemy <paramref name="target"/>'s saving throw against <paramref name="dc"/>, told; whether it succeeds.</summary>
     bool Save(AbilityTarget target, Ability ability, int dc) => throw new InvalidOperationException("No enemy outside fights.");
 
@@ -242,6 +248,7 @@ public static class ActivatedAbilities
 {
     public const string SecondWind = "second-wind";
     public const string LayOnHands = "lay-on-hands";
+    public const string BardicInspiration = "bardic-inspiration";
     public const string PreserveLife = "preserve-life";
     public const string DivineSpark = "divine-spark";
 
@@ -310,6 +317,32 @@ public static class ActivatedAbilities
                 context.Say(LocalizedText.Create(l => l.Pick(
                     $"{context.ActorName[l]} — {pool.Name[l]}{who[l]} : +{healed} PV ({now.HitPoints}/{now.MaxHitPoints}), {left} PV restants dans la réserve.",
                     $"{context.ActorName[l]} — {pool.Name[l]}{who[l]}: +{healed} HP ({now.HitPoints}/{now.MaxHitPoints}), {left} HP left in the pool.")));
+            },
+        },
+        new()
+        {
+            Id = BardicInspiration,
+            Name = new("Inspiration bardique", "Bardic Inspiration"),
+            Command = "bardic",
+            Aliases = ["bardic", "inspirationbardique", "bardique", "bardicinspiration", "inspirer", "inspire"],
+            Label = (fight, _) => LocalizedText.Create(l => l.Pick($"Inspiration bardique (×{fight.RemainingBardicInspiration})", $"Bardic Inspiration (×{fight.RemainingBardicInspiration})")),
+            Hint = (_, _) => new("Action Bonus : un dé d’Inspiration bardique à un allié (ajouté à son prochain JS ou test raté)", "Bonus Action: a Bardic Inspiration die to an ally (added to their next failed save or check)"),
+            Cost = AbilityCost.BonusAction,
+            TargetsAlly = true,
+            Feature = stats => stats.BardicInspiration,
+            NoUseLeft = new("Plus d’utilisation d’Inspiration bardique (repos nécessaire).", "No Bardic Inspiration use left (rest needed)."),
+            Summary = new("donne un dé d’Inspiration bardique à un autre membre du groupe", "gives a Bardic Inspiration die to another member of the party"),
+            Check = (context, use, _) => Target(context, use) is not { } target ? InvalidTarget
+                : target.Self ? new LocalizedText("L’Inspiration bardique se donne à une autre créature.", "Bardic Inspiration is given to another creature.")
+                : context.HasBardicDie(target) ? LocalizedText.Create(l => l.Pick($"{target.Name[l]} a déjà un dé d’Inspiration bardique.", $"{target.Name[l]} already has a Bardic Inspiration die."))
+                : null,
+            Run = (context, use, feature) =>
+            {
+                var target = Target(context, use)!;
+                var die = context.Stats.BardicInspirationDie ?? "d6";
+                context.Sheet = context.Sheet.WithExpendedUse(feature.Id);
+                context.GiveBardicDie(target, die);
+                context.Say(LocalizedText.Create(l => l.Pick($"{context.ActorName[l]} — {feature.Name[l]} → {target.Name[l]} : {die}.", $"{context.ActorName[l]} — {feature.Name[l]} → {target.Name[l]}: {die}.")));
             },
         },
         new()

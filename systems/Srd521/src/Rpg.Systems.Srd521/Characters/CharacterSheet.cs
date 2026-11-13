@@ -189,6 +189,21 @@ public sealed record CharacterSheet
     public IReadOnlyDictionary<string, int> ActiveSpellSlots { get; init; } = new Dictionary<string, int>();
 
     /// <summary>
+    /// Active spells another member of the party cast on this character (Bless, Shield of Faith, Aid…), by id → the caster's
+    /// name: their Concentration is the caster's, not this character's (<c>Magic.Spellcasting.Receive</c>).
+    /// </summary>
+    public IReadOnlyDictionary<string, string> ReceivedSpells { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>
+    /// The Concentration spell the character keeps up on someone else (Shield of Faith on a companion), whose effect is not on
+    /// this sheet; null when none (a Concentration spell on themselves is in <see cref="ActiveSpells"/>).
+    /// </summary>
+    public string? ConcentrationElsewhere { get; init; }
+
+    /// <summary>A Bardic Inspiration die given by a member of the party ("d6"), spent on the next failed D20 Test it can turn; null when none.</summary>
+    public string? BardicDie { get; init; }
+
+    /// <summary>
     /// The character's single clock: every effect with a time limit or an end other than its subject's (active spells with a
     /// duration, consumables' effects, conditions inflicted outside fights or outlasting one, burning light sources). Counted
     /// down as time passes (<see cref="Game.Srd521PlayerCharacter.TimePasses"/>) and ended by rests (<see cref="Rests"/>).

@@ -660,12 +660,23 @@ public sealed partial class Fight
     /// </summary>
     private D20TestResult Inspire(Combatant c, D20TestSetup setup, D20TestResult result)
     {
-        if (!c.IsPlayer || result.Success != false || result.AutoFailed || !c.Sheet.HeroicInspiration || c.Sheet.KeepInspiration)
+        if (!c.IsPlayer || result.Success != false || result.AutoFailed)
             return result;
-        c.Sheet = c.Sheet with { HeroicInspiration = false };
-        var first = Dice(result);
-        Say(LocalizedText.Create(l => l.Pick($"  {c.Name[l]} dépense son Inspiration héroïque et relance son jet raté {first}.",
-            $"  {c.Name[l]} expends their Heroic Inspiration and rerolls their failed roll {first}.")));
-        return D20TestResolver.Resolve(setup, _random);
+        if (c.Sheet.HeroicInspiration && !c.Sheet.KeepInspiration)
+        {
+            c.Sheet = c.Sheet with { HeroicInspiration = false };
+            var first = Dice(result);
+            Say(LocalizedText.Create(l => l.Pick($"  {c.Name[l]} dépense son Inspiration héroïque et relance son jet raté {first}.",
+                $"  {c.Name[l]} expends their Heroic Inspiration and rerolls their failed roll {first}.")));
+            result = D20TestResolver.Resolve(setup, _random);
+        }
+        // A Bardic Inspiration die that can turn the failure.
+        var sheet = c.Sheet;
+        if (Characters.BardicDice.Boost(ref sheet, ref result, _random) is { } bardic)
+        {
+            c.Sheet = sheet;
+            Say(LocalizedText.Create(l => $"  {c.Name[l]}{bardic[l]}"));
+        }
+        return result;
     }
 }
