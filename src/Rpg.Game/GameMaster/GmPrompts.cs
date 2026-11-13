@@ -99,6 +99,7 @@ public static class GmPrompts
             var schema = GmResponse.Schema(actions, decisions: rules.Decisions(l), suggestions: suggestions, rolls: GmResponse.RollChoices(l));
             AppendFingerprint(sb, rules, actions, schema, l, suggestions);
             sb.AppendLine(Reminder(l, "{character}", suggestions));
+            sb.AppendLine(TimeReminder(l, World.GameTime.StartMinutes));
         }
         return Hash(sb);
     }
@@ -576,6 +577,14 @@ public static class GmPrompts
     public static string Reminder(Language l, string characterName, bool suggestions = false) => l.Pick(
         $"{EngineTag(l)} Rappel : narration à la deuxième personne (« vous »), sans décider à la place de {characterName} ; un jet seulement pour une action annoncée par le joueur ; « roll » = ce que cette réponse demande (jet ou combat : narration courte, sans l'issue) ; tout objet, argent ou PX gagné ou perdu passe par une action ; « intents » = chaque chose que tente le joueur dans son dernier message (ses mots, chacune traitée par une action ou un jet), « remaining » = celles qui attendent un jet, un combat ou une autre scène{(suggestions ? " ; « suggestions » = idées d'actions suivantes, sans issue" : "")} ; réponse en JSON.",
         $"{EngineTag(l)} Reminder: second-person narration (\"you\"), never deciding for {characterName}; a roll only for an action the player declared; \"roll\" = what this answer requests (roll or fight: short narration, without the outcome); every item, money or XP gained or lost goes through an action; \"intents\" = each thing the player attempts in their last message (their words, each handled by an action or a roll), \"remaining\" = those waiting for a roll, a fight or another scene{(suggestions ? "; \"suggestions\" = ideas for next actions, without outcome" : "")}; answer in JSON.");
+
+    /// <summary>
+    /// The game's hour, repeated in the reminder: models describe the sky from habit (a sunset at the first scene, a morning
+    /// after dusk) while the hour stays deep in the world section of the system prompt.
+    /// </summary>
+    public static string TimeReminder(Language l, long time) => l.Pick(
+        $"Moment : {World.GameTime.Describe(time)[l]} ; le ciel, la lumière du jour et ce que font les gens suivent cette heure (le temps n'avance que par les durées : fin de scène, repos, trajets).",
+        $"Time: {World.GameTime.Describe(time)[l]}; the sky, daylight and what people are doing follow this hour (time only moves on through durations: end of scene, rests, journeys).");
 
     /// <summary>Shown to the player when the GM leaves part of their input for later (<see cref="GmResponse.Remaining"/>).</summary>
     public static LocalizedText Deferred(IReadOnlyList<string> remaining) => LocalizedText.Create(l => l.Pick(

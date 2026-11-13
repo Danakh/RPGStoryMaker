@@ -362,6 +362,7 @@ public sealed partial class GameEngine
         if (reminder is null)
         {
             reminder = GmPrompts.Reminder(Language, Character.Name, _options.SuggestActions);
+            reminder += " " + GmPrompts.TimeReminder(Language, Session.Story.Time);
             if (_rules.GmReminder[Language] is { Length: > 0 } systemReminder)
                 reminder += " " + systemReminder;
             foreach (var decision in _decisions)

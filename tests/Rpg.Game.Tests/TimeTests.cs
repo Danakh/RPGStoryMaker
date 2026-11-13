@@ -119,6 +119,8 @@ public class TimeTests
         Assert.Equal(180 + 60 + 120, Ana(engine).UncertainMinutes);
         // The GM sees the time in its prompt (before the last answer: 2 pm).
         Assert.Contains(_provider.Requests, r => r.Messages[0].Content.Contains("Moment : jour 1, après-midi (vers 14 h)."));
+        // ... and again in the reminder of the last message, where models read it.
+        Assert.Contains(_provider.Requests, r => r.Messages[^1].Content.Contains("Moment : jour 1, après-midi (vers 14 h) ; le ciel"));
     }
 
     [Fact]

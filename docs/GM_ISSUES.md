@@ -8,11 +8,24 @@ Sortie de la feuille de route le 2026-11-11 ([ROADMAP.md](ROADMAP.md) y renvoie)
 
 | Modèle | Fournisseur | Parties | Bilan |
 |---|---|---|---|
-| **Qwen3-14B** (local, LM Studio Vulkan) | `lmstudio` | Campagne `willow-vale-chronicles` en grande partie, parties automatiques du 2026-11-06 au 2026-11-09 | Suit le scénario de façon fragile ; la plupart des filets viennent de lui. 30 à 300 s par appel avec un prompt de 8 à 10 k jetons |
-| **Claude Haiku** | `claude-code` | Campagne de bout en bout (sauf le siège final de `harvest-requiem`) | Bon suivi du scénario ; défauts de format ponctuels |
+| **Qwen3-14B** (local, LM Studio Vulkan) | `lmstudio` | Campagne `willow-vale-chronicles` en grande partie, parties automatiques du 2026-11-06 au 2026-11-09, banc du 2026-11-13 | Suit le scénario de façon fragile ; la plupart des filets viennent de lui. 30 à 300 s par appel avec un prompt de 8 à 10 k jetons (médiane 22 s au banc). Juge : 2,25/5 |
+| **Claude Haiku** | `claude-code` | Campagne de bout en bout (sauf le siège final de `harvest-requiem`), banc du 2026-11-13 | Bon suivi du scénario ; défauts de format ponctuels ; continuité faible. Médiane 9 s. Juge : 3,44/5 |
 | Claude Sonnet / Opus, Anthropic (API), Codex, Ollama, OpenAI-compatible | — | Jamais en partie réelle | Voir section 4 |
 
 « Non noté » = le modèle de la partie n'a pas été consigné (sans doute Qwen3-14B, la plupart des parties de ces jours-là).
+
+### Banc du 2026-11-13 (empreinte `f3d148555fbb`, juge Claude Sonnet)
+
+Qwen3-14B sur `shrine-en` et `shrine-inn-fr` (`shrine-party-fr` interrompu à 22 entrées sur 25 : mémoire de la machine), Haiku sur les trois cas.
+
+| Modèle | Rejets / 10 entrées | Filets | Replis | Refusées | Récompenses perdues | Juge | Scénario | Règles | Continuité | PNJ | Liberté | Écriture |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Qwen3-14B | 4,6 | 9 | 1 | 1 | 1 | 2,25 | 2 | 2 | 1 | 2,5 | 3 | 3 |
+| Claude Haiku | 3,9 | 19 | 0 | 0 | 0 | 3,44 | 3,3 | 4 | 2 | 4 | 3,3 | 4 |
+
+Filets les plus fréquents : `missedSceneChange` et `missedRewards` (les deux modèles), `continuity` (Haiku : 7 dans `shrine-party-fr`). La continuité est le point faible commun.
+
+Limite du banc : le juge ne lit que la transcription, sans l'heure du moteur ; il a reproché à Haiku un « matin » conforme à l'horloge (c'est l'ouverture « Le soleil décline » qui était fausse). Piste : marquer l'heure du moteur dans la transcription donnée au juge (`GmJudge.Material`).
 
 ## 1. Problèmes connus, non corrigés
 
@@ -24,7 +37,13 @@ Sortie de la feuille de route le 2026-11-11 ([ROADMAP.md](ROADMAP.md) y renvoie)
 | Retient un indice que la scène dit « donné librement » | Qwen3-14B | Marquer les indices libres dans le contenu, les rappeler tant qu'ils ne sont pas donnés |
 | Narration de départ qui décrit déjà le lieu suivant, autrement que ses notes | Qwen3-14B | Le rappel d'aventure dit déjà de s'arrêter au départ ; à renforcer si ça persiste |
 | Issue prévue d'un test non respectée (raconte l'inverse du résultat ou du `PlannedOutcome`) | Qwen3-14B | Filet sur la narration qui suit un test prévu ? |
-| Narration qui décide à la place du joueur | Qwen3-14B | — |
+| Narration qui décide à la place du joueur (gestes, pensées, serment, « vous comprenez que… ») | Qwen3-14B, Claude Haiku (banc : liberté 3 et 3,3) | — |
+| Revient dans une scène déjà jouée : adversaires morts revenus, calice de nouveau au cou de Grisk, loup tué qui resurgit | Qwen3-14B (banc, `shrine-inn-fr`) | Rappeler dans la scène en cours les adversaires morts et les objets déjà pris ; refuser un combat prévu d'une scène déjà quittée |
+| Éléments prévus d'une scène sautés : la fronde de Tobie jamais trouvée, la piste de grains de blé, Wenna jamais interrogée | Qwen3-14B, Claude Haiku (banc) | Rappeler les objets et indices de la scène pas encore découverts, comme les récompenses |
+| Position d'un compagnon contradictoire (« Thorin toujours au moulin » puis à côté du personnage) | Claude Haiku (banc, `shrine-party-fr`) | `GmPrompts.Party` donne déjà la position : la mettre aussi pour un compagnon présent |
+| État d'un objet contradictoire (fronde rangée dans le sac, puis serrée par Tobie) | Claude Haiku (banc) | — |
+| Détails inventés hors du contenu (Pendentif d'argent donné par le moteur, allumettes + briquet, torche dans une scène en ténèbres) | Qwen3-14B (banc, `shrine-en`) | Filet sur un objet de valeur créé dans un lieu « meublé » ? |
+| Suggestions qui tournent en rond (« examiner la fronde », « examiner la fronde de Tobie », « tenter un test de Survie » ×2) ; aucune proposition, le joueur automatique se replie | Qwen3-14B (banc, `shrine-party-fr`) | Passer au MJ ses dernières suggestions, demander d'en varier |
 | Sorties événementielles (« Les premiers morts émergent… ») jamais déclenchées par le MJ | Non noté (scène `tocsin` de `harvest-requiem`) | Consigne générique sur les sorties déclenchées par un événement + indication dans la scène |
 | Narrations de moments décisifs presque identiques dans un long combat | Non noté | Passer au MJ ses dernières narrations de moments décisifs, demander de varier |
 | Genre du personnage inconnu du MJ (accords au hasard) | Tous | Donnée du personnage (pronoms) dans la fiche ; ce n'est pas une faute du modèle |
@@ -33,6 +52,7 @@ Sortie de la feuille de route le 2026-11-11 ([ROADMAP.md](ROADMAP.md) y renvoie)
 
 | Problème | Modèle | Piste |
 |---|---|---|
+| Repos court accordé avec un loup à 9 m | Qwen3-14B (banc) | Le système pourrait refuser un repos quand un adversaire hostile est dans la scène |
 | « Une heure à soigner ses blessures » sans repos court | Qwen3-14B | Le filet `AnnouncesRest` couvre l'entrée du joueur, pas une durée racontée par le MJ : étendre à la narration |
 | Surprise accordée sans raison (`surprise` sur un combat improvisé) | Qwen3-14B | Refuser la surprise d'un combat improvisé sans test de Discrétion réussi dans la scène ? |
 | `remaining` peu utilisé (intentions du joueur oubliées après un jet ou un combat) | Qwen3-14B | — |
@@ -47,6 +67,7 @@ Sortie de la feuille de route le 2026-11-11 ([ROADMAP.md](ROADMAP.md) y renvoie)
 
 | Problème observé | Modèle | Correction | Date |
 |---|---|---|---|
+| Heure du jour contredite (« le soleil décline » à 8 h dès l'ouverture, puis le moteur dit matin) | Claude Haiku, Qwen3-14B (banc) | L'heure du moteur répétée dans le rappel (`GmPrompts.TimeReminder` : le ciel, la lumière du jour et les gens suivent cette heure) | 2026-11-13 |
 | Jetons chinois dans la narration | Qwen3-14B | Filet `foreignScript` (lettres d'une autre écriture que le latin, renvoyé une fois) | 2026-11-13 |
 | Potion bue dans la réponse qui lance un combat, perdue avec les jets annulés | Non noté | Une action déclarée (`use_item`…) en attente est jouée tout de suite au lieu d'être annulée | 2026-11-13 |
 | Réponse complète (JSON du format habituel) écrite dans le champ `narration` quand on ne demande qu'une narration (moments décisifs) | Claude Haiku | `GmResponse.TryParse` lit la réponse intérieure | 2026-11-09 |
