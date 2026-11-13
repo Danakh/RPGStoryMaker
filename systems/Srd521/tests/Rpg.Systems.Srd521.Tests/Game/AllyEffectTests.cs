@@ -156,6 +156,46 @@ public class AllyEffectTests
     }
 
     [Fact]
+    public void ABardicDie_TurnsAMissIntoAHit_ButNotANatural1()
+    {
+        var sheet = FightTests.Thorin() with { BardicDie = "d6" };
+        var miss = D20TestResolver.Resolve(new D20TestSetup(D20TestSpec.Check(Rpg.Systems.Srd521.Abilities.Skill.Athletics)), new ScriptedRandomSource([12]));
+
+        Assert.NotNull(BardicDice.BoostAttack(ref sheet, ref miss, armorClass: 15, new ScriptedRandomSource([5])));
+        Assert.True(miss.Total >= 15);
+        Assert.Null(sheet.BardicDie);
+
+        var fumble = FightTests.Thorin() with { BardicDie = "d6" };
+        var one = D20TestResolver.Resolve(new D20TestSetup(D20TestSpec.Check(Rpg.Systems.Srd521.Abilities.Skill.Athletics)), new ScriptedRandomSource([1]));
+        Assert.Null(BardicDice.BoostAttack(ref fumble, ref one, armorClass: 2, new ScriptedRandomSource([6])));
+        Assert.Equal("d6", fumble.BardicDie);
+    }
+
+    /// <summary>Outside fights, a hazard hitting the bonded member is halved, and the caster takes the same damage.</summary>
+    [Fact]
+    public void WardingBond_OutsideFights_HalvesAHazard_AndTheCasterSharesIt()
+    {
+        var thorin = Srd521GameRules.Instance.CreateCharacter(FightTests.Thorin() with
+        {
+            ActiveSpells = ["warding-bond"], ReceivedSpells = new Dictionary<string, string> { ["warding-bond"] = "Mira" },
+        });
+        var mira = Srd521GameRules.Instance.CreateCharacter(SpellActionTests.Mira());
+        _ = new Srd521Party(new Party(thorin, [new PartyMember("mira", mira)]));
+        int thorinBefore = thorin.Sheet.CurrentHitPoints, miraBefore = mira.Sheet.CurrentHitPoints;
+        var fall = GmAction.Create(Srd521GameRules.Hazard, new
+        {
+            damage = "2d6", damage_type = "contondants", save = "aucun", dc = 10, on_success = "moitié des dégâts",
+            condition = "aucun", until = "repos long", targets = "un personnage", reason = "chute",
+        });
+
+        var resolution = thorin.Roll(fall, new ScriptedRandomSource([4, 4]));
+
+        Assert.Contains("Lien de protection de Mira", resolution.Detail.French);
+        Assert.Equal(thorinBefore - 4, thorin.Sheet.CurrentHitPoints);
+        Assert.Equal(miraBefore - 4, mira.Sheet.CurrentHitPoints);
+    }
+
+    [Fact]
     public void ABard_GivesInspiration_ToACompanion_OutsideFights()
     {
         var bard = Srd521GameRules.Instance.CreateCharacter(Pregenerated.OfClass("bard")!);

@@ -1525,6 +1525,16 @@ public sealed partial class Fight
             naturalCritical = result.Natural >= criticalMinimum;
             hit = !result.AutoFailed && (naturalCritical || (result.Natural != 1 && result.Total >= target.ArmorClass));
         }
+        // Bardic Inspiration: the die a Bard gave turns a miss into a hit when it can.
+        if (!hit && attacker.IsPlayer)
+        {
+            var sheet = attacker.Sheet;
+            if (BardicDice.BoostAttack(ref sheet, ref result, target.ArmorClass, _random) is not null)
+            {
+                attacker.Sheet = sheet;
+                hit = result.Total >= target.ArmorClass;
+            }
+        }
         if (hit && target.IsPlayer && !attacker.IsPlayer && TryShield(result.Total, naturalCritical))
             hit = result.Total >= target.ArmorClass;
         if (hit && target.IsPlayer && !attacker.IsPlayer && !naturalCritical && CuttingWords(result.Total) is { } reduced)

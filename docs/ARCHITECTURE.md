@@ -169,7 +169,7 @@ public interface IBattlefield
 
 `FightState.Field` est polymorphe (`"kind"`) ; un combat en cours garde son champ (un combat ne change pas de mode).
 
-### 3.4 — Ciblage en données
+### 3.4 — Ciblage en données — avec les sorts du jalon 4
 
 - Les sorts durables sur un allié passent par `Spellcasting.AllyEffects` et `Receive` ; le jour où d'autres effets en auront besoin (nombre de cibles par niveau d'emplacement, cible créature quelconque), passer à un `TargetSpec` sur les effets de sort et d'aptitude (soi, allié, adversaire, créature ; nombre ; portée) ; les commandes accepteront alors une cible par numéro quel que soit le côté et `FightCommands.TrailingAlly` disparaîtra.
 - Moral : règle du moteur (`Fight.HasMorale`, `MoraleDc`) ; une donnée `morale` du bloc de stats ne viendra que si des monstres doivent y déroger (sans peur, lâches).

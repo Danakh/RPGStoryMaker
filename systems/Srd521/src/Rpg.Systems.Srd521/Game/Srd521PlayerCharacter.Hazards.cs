@@ -240,12 +240,20 @@ public sealed partial class Srd521PlayerCharacter
         {
             int taken = halved ? rolled.Amount / 2 : rolled.Amount;
             bool resists = Stats().Resistances.Contains(spec.Type);
-            if (resists)
+            // Warding Bond: Resistance to all damage while its caster stands; the caster takes the same damage.
+            var bond = resists ? null : WardingBondCaster();
+            if (resists || bond is not null)
                 taken /= 2;
             var steps = LocalizedText.Create(l => $"{spec.Damage} [{rolled.Dice}] = {rolled.Amount}"
                 + (halved ? l.Pick(", moitié", ", half") : "")
-                + (resists ? l.Pick($", résistance ({RulesText.Name(spec.Type)[l]})", $", resistance ({RulesText.Name(spec.Type)[l]})") : ""));
+                + (resists ? l.Pick($", résistance ({RulesText.Name(spec.Type)[l]})", $", resistance ({RulesText.Name(spec.Type)[l]})") : "")
+                + (bond is not null ? l.Pick($", Lien de protection de {bond.Name}", $", {bond.Name}'s Warding Bond") : ""));
             lines.Add(TakeDamage(taken, spec.Type, steps, random!));
+            if (bond is not null && taken > 0)
+            {
+                var shared = bond.TakeDamage(taken, spec.Type, LocalizedText.Create(l => l.Pick($"Lien de protection avec {Sheet.Name}", $"Warding Bond with {Sheet.Name}")), random!);
+                lines.Add(LocalizedText.Create(l => $"{bond.Name} — {shared[l]}"));
+            }
         }
         if (failed && !Sheet.Dead)
         {
@@ -275,6 +283,12 @@ public sealed partial class Srd521PlayerCharacter
             lines.Add(LocalizedText.Create(l => l.Pick($"{Sheet.Name} n’est pas affecté.", $"{Sheet.Name} is unaffected.")));
         return Lines(lines);
     }
+
+    /// <summary>The living member whose Warding Bond is on this character, while they stand (above 0 HP); null otherwise.</summary>
+    private Srd521PlayerCharacter? WardingBondCaster() =>
+        Sheet.ActiveSpells.Contains("warding-bond") && Sheet.ReceivedSpells.TryGetValue("warding-bond", out var by)
+            ? PartyMembers.FirstOrDefault(m => m != this && m.Name == by && m.Sheet.CurrentHitPoints > 0)
+            : null;
 
     /// <summary>
     /// How long a condition inflicted outside a fight lasts at most, in game minutes: 1 hour when a Short Rest ends it, 8 hours
