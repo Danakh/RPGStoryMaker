@@ -430,6 +430,8 @@ public sealed partial class GameEngine
     {
         var surroundings = new Surroundings(Session.World.CurrentLocationId, CurrentLight);
         Session.World.CurrentLight = surroundings.Light;
+        var land = Session.World.TerrainOf(Session.World.CurrentLocation);
+        Session.World.CurrentTerrain = _rules.Terrains.FirstOrDefault(t => t.Id == land);
         // Companions are where the character is (what they notice is not told).
         foreach (var companion in _companions.Where(c => !c.Character.IsDead))
             companion.Character.Perceive(surroundings);

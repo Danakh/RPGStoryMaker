@@ -7,6 +7,7 @@ using Rpg.Systems.Srd521.Abilities;
 using Rpg.Systems.Srd521.Combat;
 using Rpg.Systems.Srd521.Content;
 using Rpg.Systems.Srd521.Definitions;
+using Rpg.Systems.Srd521.Text;
 
 namespace Rpg.Systems.Srd521.Game;
 
@@ -40,19 +41,71 @@ public static class TravelEncounters
     /// <summary>Rolls for one stage at most (a week on the same road is not seven days of ambushes).</summary>
     public const int MaxRollsPerStage = 4;
 
+    /// <summary>
+    /// A line of the SRD's "Travel Terrain" table: the fastest pace, how far apart an encounter starts (dice × 10 feet) and the
+    /// DCs of foraging, finding the way and searching there.
+    /// </summary>
+    public sealed record TerrainRules(string MaxPace, string EncounterDistance, int ForagingDc, int NavigationDc, int SearchDc);
+
+    /// <summary>
+    /// The SRD's "Travel Terrain" lines of each terrain. A road is the game's own reading of "Good Roads" (one step faster than
+    /// the land: Fast), with Grassland's other values; underground is the Underdark's line; settlements, Urban.
+    /// </summary>
+    public static IReadOnlyDictionary<string, TerrainRules> TerrainTable { get; } = new Dictionary<string, TerrainRules>
+    {
+        ["road"] = new("fast", "6d6", 15, 5, 15),
+        ["grassland"] = new("fast", "6d6", 15, 5, 15),
+        ["forest"] = new("normal", "2d8", 10, 15, 15),
+        ["hill"] = new("normal", "2d10", 15, 10, 15),
+        ["mountain"] = new("slow", "4d10", 20, 15, 20),
+        ["swamp"] = new("slow", "2d8", 10, 15, 20),
+        ["coast"] = new("normal", "2d10", 10, 5, 15),
+        ["urban"] = new("normal", "2d6", 20, 15, 15),
+        ["underground"] = new("normal", "2d6", 20, 10, 20),
+    };
+
+    private static readonly Dictionary<string, LocalizedText> PaceNames = new()
+    {
+        ["fast"] = new("rapide", "Fast"),
+        ["normal"] = new("normale", "Normal"),
+        ["slow"] = new("lente", "Slow"),
+    };
+
     /// <summary>The terrains the content may name: under the sky (lit by the hour) except underground; settlements have no table.</summary>
     public static IReadOnlyList<Terrain> Terrains { get; } =
     [
-        new("road", new("route", "road")),
-        new("grassland", new("plaine", "grassland")),
-        new("forest", new("forêt", "forest")),
-        new("hill", new("collines", "hills")),
-        new("mountain", new("montagne", "mountain")),
-        new("swamp", new("marais", "swamp")),
-        new("coast", new("côte", "coast")),
-        new("urban", new("ville ou village", "town or village")),
-        new("underground", new("souterrain", "underground"), Outdoors: false),
+        Land("road", new("route", "road")),
+        Land("grassland", new("plaine", "grassland")),
+        Land("forest", new("forêt", "forest")),
+        Land("hill", new("collines", "hills")),
+        Land("mountain", new("montagne", "mountain")),
+        Land("swamp", new("marais", "swamp")),
+        Land("coast", new("côte", "coast")),
+        Land("urban", new("ville ou village", "town or village")),
+        Land("underground", new("souterrain", "underground"), outdoors: false),
     ];
+
+    private static Terrain Land(string id, LocalizedText name, bool outdoors = true)
+    {
+        var rules = TerrainTable[id];
+        return new Terrain(id, name, outdoors)
+        {
+            MaxPace = rules.MaxPace,
+            Guidance = LocalizedText.Create(l => l.Pick(
+                $"allure maximale {PaceNames[rules.MaxPace][l]} ; DD d’alimentation {rules.ForagingDc}, DD d’orientation {rules.NavigationDc} (Sagesse (Survie)), DD d’observation {rules.SearchDc} (Sagesse (Perception)).",
+                $"maximum pace {PaceNames[rules.MaxPace][l]}; Foraging DC {rules.ForagingDc}, Navigation DC {rules.NavigationDc} (Wisdom (Survival)), Search DC {rules.SearchDc} (Wisdom (Perception)).")),
+        };
+    }
+
+    /// <summary>
+    /// How far apart the party and the creatures of an encounter are when one side notices the other (SRD "Travel Terrain":
+    /// the terrain's dice × 10 feet; 6d6 × 10 when the land is unknown).
+    /// </summary>
+    public static int EncounterFeet(string? terrain, IRandomSource random) =>
+        new DiceRoller(random).Roll(terrain is not null && TerrainTable.TryGetValue(terrain, out var rules) ? rules.EncounterDistance : "6d6").Total * 10;
+
+    /// <summary>The fight's band for a distance in feet: melee within 5 feet, near up to 45, far beyond.</summary>
+    public static CombatRange BandOf(int feet) => feet <= 5 ? CombatRange.Melee : feet <= 45 ? CombatRange.Near : CombatRange.Far;
 
     private static readonly Lazy<RandomTableSet<TravelEncounter>> Loaded = new(Load);
 
@@ -126,7 +179,7 @@ public static class TravelEncounters
                     events.Add(new TravelEvent(stage, LocalizedText.Create(l => l.Pick("les traces de : ", "the tracks of: ") + text[l] + l.Pick(" — passés par là il y a peu, déjà loin.", " — gone by not long ago, already far."))));
                     continue;
                 }
-                var met = Meet(stage, text, encounter, foes, party, journey.Pace, random);
+                var met = Meet(stage, text, encounter, foes, party, journey.PaceOf(journey.Stages[stage]), terrain, random);
                 events.Add(met);
                 if (met.Halts)
                     return events;
@@ -154,16 +207,18 @@ public static class TravelEncounters
     /// the party is surprised. Else the party saw them first and tries to slip past: a group Dexterity (Stealth) check
     /// (Disadvantage unless at a Slow pace) against the foes' best Passive Perception — success: they are avoided, the
     /// journey goes on. Failure: each side has seen the other; creatures that can talk (Intelligence 7 or more, not Undead)
-    /// stop at a distance — the journey halts, the GM plays the meeting —, the others attack.
+    /// stop at a distance — the journey halts, the GM plays the meeting —, the others attack. An ambush starts where the foes
+    /// chose (the table's distance); when both sides have seen each other, they are as far apart as the land allows
+    /// (<see cref="EncounterFeet"/>).
     /// </summary>
     private static TravelEvent Meet(int stage, LocalizedText text, TravelEncounter encounter, List<(MonsterDefinition Monster, int Count)> foes,
-        TravelParty? party, TravelPace pace, IRandomSource random)
+        TravelParty? party, TravelPace pace, string terrain, IRandomSource random)
     {
         var names = LocalizedText.Create(l => " (" + string.Join(", ", foes.Select(f => f.Count > 1 ? $"{f.Monster.Name[l]} ×{f.Count}" : f.Monster.Name[l])) + ")");
-        List<GmAction> Fight(Surprised? surprise) =>
-            [.. foes.Select(f => Srd521GameRules.Instance.FoeAction(new AdventureFoe(f.Monster.Id, f.Count, encounter.Distance), Language.French, surprise: surprise)).OfType<GmAction>()];
+        List<GmAction> Fight(Surprised? surprise, string distance) =>
+            [.. foes.Select(f => Srd521GameRules.Instance.FoeAction(new AdventureFoe(f.Monster.Id, f.Count, distance), Language.French, surprise: surprise)).OfType<GmAction>()];
         if (party is null)
-            return new TravelEvent(stage, LocalizedText.Create(l => l.Pick("rencontre : ", "encounter: ") + text[l] + names[l] + "."), Fight(null));
+            return new TravelEvent(stage, LocalizedText.Create(l => l.Pick("rencontre : ", "encounter: ") + text[l] + names[l] + "."), Fight(null, encounter.Distance));
 
         int stealth = foes.Min(f => f.Monster.SkillModifier(Skill.Stealth));
         int ambush = new DiceRoller(random).Roll("1d20").Total + stealth;
@@ -171,7 +226,7 @@ public static class TravelEncounters
         if (ambush >= watch)
             return new TravelEvent(stage, LocalizedText.Create(l => l.Pick("embuscade : ", "ambush: ") + text[l] + names[l]
                 + l.Pick($" — le groupe est surpris (Discrétion des adversaires {ambush} contre Perception passive {watch}).",
-                    $" — the party is surprised (the foes' Stealth {ambush} against Passive Perception {watch}).")), Fight(Surprised.Character));
+                    $" — the party is surprised (the foes' Stealth {ambush} against Passive Perception {watch}).")), Fight(Surprised.Character, encounter.Distance));
 
         int lookout = foes.Max(f => 10 + f.Monster.SkillModifier(Skill.Perception));
         var (sneaked, rolls) = party.Sneak(lookout, StealthMode(pace), random);
@@ -181,17 +236,17 @@ public static class TravelEncounters
             return new TravelEvent(stage, LocalizedText.Create(l => l.Pick("rencontre évitée : ", "encounter avoided: ") + text[l] + names[l]
                 + l.Pick(" — repérés à temps, le groupe passe sans être vu", " — spotted in time, the party slips past unseen") + $" ({seen[l]} ; {sneak[l]})."));
 
+        int feet = EncounterFeet(terrain, random);
+        var band = BandOf(feet);
+        var label = Srd521GameRules.Distances.First(d => d.Range == band).Label;
         if (foes.All(f => f.Monster.Abilities.Intelligence >= 7 && !f.Monster.IsOfType("Undead")))
-        {
-            var distance = CombatRanges.TryParse(encounter.Distance, out var range) ? range : CombatRange.Near;
             return new TravelEvent(stage, LocalizedText.Create(l => l.Pick("rencontre : ", "encounter: ") + text[l] + names[l]
-                + l.Pick($" — chaque camp a vu l'autre ({seen[l]} ; {sneak[l]}). Ils s'arrêtent à distance ({distance.Name()[l]}) : parlementer, exiger un péage, menacer ou attaquer, à toi de jouer la rencontre. Si le combat éclate : start_combat contre ces adversaires.",
-                    $" — each side has seen the other ({seen[l]}; {sneak[l]}). They stop at a distance ({distance.Name()[l]}): parley, demand a toll, threaten or attack, you play the meeting. If a fight breaks out: start_combat against these foes.")))
+                + l.Pick($" — chaque camp a vu l'autre à {RulesText.Distance(feet, l)} ({seen[l]} ; {sneak[l]}). Ils s'arrêtent à distance : parlementer, exiger un péage, menacer ou attaquer, à toi de jouer la rencontre. Si le combat éclate : start_combat contre ces adversaires, distance « {label[l]} ».",
+                    $" — each side has seen the other {RulesText.Distance(feet, l)} away ({seen[l]}; {sneak[l]}). They stop at a distance: parley, demand a toll, threaten or attack, you play the meeting. If a fight breaks out: start_combat against these foes, distance \"{label[l]}\".")))
             { Halts = true };
-        }
         return new TravelEvent(stage, LocalizedText.Create(l => l.Pick("rencontre : ", "encounter: ") + text[l] + names[l]
-            + l.Pick($" — ils ont vu le groupe et attaquent ({seen[l]} ; {sneak[l]}).", $" — they have seen the party and attack ({seen[l]}; {sneak[l]})."))
-            , Fight(null));
+            + l.Pick($" — ils ont vu le groupe à {RulesText.Distance(feet, l)} et attaquent ({seen[l]} ; {sneak[l]}).", $" — they have seen the party {RulesText.Distance(feet, l)} away and attack ({seen[l]}; {sneak[l]})."))
+            , Fight(null, band.ToString().ToLowerInvariant()));
     }
 
     private static LocalizedText Sentence(LocalizedText text) => LocalizedText.Create(l => text[l] + ".");

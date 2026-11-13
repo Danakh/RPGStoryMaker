@@ -109,6 +109,10 @@ public sealed class WorldState
     [System.Text.Json.Serialization.JsonIgnore]
     public LightLevel? CurrentLight { get; set; }
 
+    /// <summary>The land at the current place (<see cref="TerrainOf"/>, as the rule system defines it), set by the engine before each prompt. Not saved.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public Rules.Terrain? CurrentTerrain { get; set; }
+
     /// <summary>The light at <paramref name="place"/> as the GM must describe it now.</summary>
     public LightLevel LightOf(Location place) => place.Id == CurrentLocationId && CurrentLight is { } now ? now : place.Light;
 

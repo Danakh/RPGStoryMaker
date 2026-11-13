@@ -171,7 +171,7 @@ public sealed partial class GameEngine
             terrains.Add(Session.World.TerrainBetween(from, place));
             from = place;
         }
-        return Journey.Plan(stages, WorldActions.PaceOf(action, _paces) ?? _paces[0], terrains);
+        return Journey.Plan(stages, WorldActions.PaceOf(action, _paces) ?? _paces[0], terrains, _rules.Terrains, _paces);
     }
 
     /// <summary>
@@ -187,7 +187,7 @@ public sealed partial class GameEngine
         var target = world.FindLocation(name);
         var terrain = target is not null ? world.TerrainOf(target) : WorldActions.TerrainOf(action, _rules.Terrains, out _);
         var stage = target ?? new Location { Id = "", Name = name, Description = "" };
-        return Journey.Plan([(stage, travel)], WorldActions.PaceOf(action, _paces) ?? _paces[0], [terrain]);
+        return Journey.Plan([(stage, travel)], WorldActions.PaceOf(action, _paces) ?? _paces[0], [terrain], _rules.Terrains, _paces);
     }
 
     /// <summary>

@@ -104,11 +104,49 @@ public class TravelEncounterTests
     [Fact]
     public void FoesWhoTalk_StopAtADistance_WhenEachSideHasSeenTheOther()
     {
-        var parley = Assert.Single(TravelEncounters.Draw(Road("road", 8 * 60), Watcher(10, false), new ScriptedRandomSource(19, 1, 4, 1)));
+        // Then the road's encounter distance, 6d6 × 10 feet: 7 → 70 feet (21 m), far.
+        var parley = Assert.Single(TravelEncounters.Draw(Road("road", 8 * 60), Watcher(10, false), new ScriptedRandomSource(19, 1, 4, 1, 1, 1, 1, 1, 1, 2)));
         Assert.True(parley.Halts);
         Assert.Empty(parley.Encounter);
+        Assert.Contains("chaque camp a vu l'autre à 21 m", parley.Description.French);
         Assert.Contains("Ils s'arrêtent à distance", parley.Description.French);
+        Assert.Contains("distance « loin »", parley.Description.French);
+        Assert.Contains("70 ft. away", parley.Description.English);
         Assert.Contains("Bandit ×3", parley.Description.French);
+    }
+
+    [Fact]
+    public void TheEncounterDistance_FollowsTheLand()
+    {
+        // Underground and towns: 2d6 × 10 feet; 2 → 20 feet, near. A mountain: 4d10.
+        Assert.Equal(20, TravelEncounters.EncounterFeet("underground", new ScriptedRandomSource(1, 1)));
+        Assert.Equal(400, TravelEncounters.EncounterFeet("mountain", new ScriptedRandomSource(10, 10, 10, 10)));
+        Assert.Equal(Rpg.Systems.Srd521.Combat.CombatRange.Melee, TravelEncounters.BandOf(5));
+        Assert.Equal(Rpg.Systems.Srd521.Combat.CombatRange.Near, TravelEncounters.BandOf(20));
+        Assert.Equal(Rpg.Systems.Srd521.Combat.CombatRange.Far, TravelEncounters.BandOf(70));
+    }
+
+    [Fact]
+    public void TheLand_SetsTheFastestPace_AStageGoesNoFaster()
+    {
+        var paces = Rules.TravelPaces.ToDictionary(p => p.Id);
+        var lands = Rules.Terrains.ToDictionary(t => t.Id);
+        Assert.Equal("slow", lands["swamp"].MaxPace);
+        Assert.Equal("fast", lands["road"].MaxPace);
+        Assert.Equal("normal", lands["forest"].MaxPace);
+        Assert.Contains("DD d’alimentation 10", lands["swamp"].Guidance.French);
+        Assert.Contains("Navigation DC 15", lands["forest"].Guidance.English);
+
+        // Fast: 3 hours of road at a fast pace, then 2 hours of marsh at a slow one (the land allows no faster).
+        var road = new Location { Id = "a", Name = "Gué", Description = "" };
+        var marsh = new Location { Id = "b", Name = "Tourbière", Description = "" };
+        var journey = Journey.Plan([(road, "4 heures"), (marsh, "2 heures")], paces["fast"], ["road", "swamp"], Rules.Terrains, Rules.TravelPaces);
+        Assert.Equal([3 * 60, 3 * 60], journey.Stages.Select(s => s.Minutes));
+        Assert.Equal("fast", journey.PaceOf(journey.Stages[0]).Id);
+        Assert.Equal("slow", journey.PaceOf(journey.Stages[1]).Id);
+        Assert.Contains("Le terrain impose l'allure lente jusqu'à : Tourbière.", journey.Describe().French);
+        // A slow pace stays slow on a road.
+        Assert.Equal("slow", Journey.Plan([(road, "4 heures")], paces["slow"], ["road"], Rules.Terrains, Rules.TravelPaces).Stages[0].Pace!.Id);
     }
 
     [Fact]
@@ -207,14 +245,15 @@ public class TravelEncounterTests
             p => p.Name == WorldActions.TerrainParameter);
 
         var session = GameSession.Create("g", "G", Rules, Rules.CreateCharacter(FightTests.Thorin()), Language.French, 1);
-        var engine = new GameEngine(session, Rules, new ScriptedProvider(
+        var provider = new ScriptedProvider(
         [
             Gm("La clairière.", new { type = "change_location", location = "Clairière", description = "Une clairière.", light = "inchangée", terrain = "forêt" },
                 new { type = "create_location", name = "La grotte", description = "Une grotte.", inside = "", near = "Clairière", travel = "une heure", terrain = "underground" },
                 new { type = "create_location", name = "L'auberge", description = "Une auberge.", inside = "", near = "Clairière", travel = "une heure", terrain = "aucun" }),
             Gm("Un lieu.", new { type = "change_location", location = "Le marécage", description = "Un marais.", light = "inchangée", terrain = "volcan" }),
             Gm("Un lieu.", new { type = "change_location", location = "Le marécage", description = "Un marais.", light = "inchangée", terrain = "marais" }),
-        ]));
+        ]);
+        var engine = new GameEngine(session, Rules, provider);
         await engine.StartAsync();
         Assert.Equal("forest", session.World.FindLocation("Clairière")!.Terrain);
         Assert.Equal("underground", session.World.FindLocation("La grotte")!.Terrain);
@@ -222,6 +261,9 @@ public class TravelEncounterTests
 
         // An unknown terrain is sent back with the list.
         await engine.PlayAsync("Je vais au marais.");
+        // The GM is told the land where the character stands and what it asks (SRD "Travel Terrain").
+        Assert.Contains("Milieu : forêt — allure maximale normale ; DD d’alimentation 10, DD d’orientation 15",
+            string.Join("\n", provider.Requests[1].Messages.Select(m => m.Content)));
         Assert.Equal("swamp", session.World.FindLocation("Le marécage")!.Terrain);
         var rejected = Assert.Single(session.Log.OfType<GmAnswerRejected>());
         Assert.Contains("milieu inconnu « volcan »", string.Join("\n", rejected.Errors));

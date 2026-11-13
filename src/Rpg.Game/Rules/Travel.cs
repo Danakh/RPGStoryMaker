@@ -25,12 +25,26 @@ public sealed record TravelPace(string Id, LocalizedText Name, double TimeFactor
 /// </summary>
 /// <param name="Id">The id the content writes ("forest").</param>
 /// <param name="Outdoors">Under the sky: a place of this terrain is lit by the hour of the day (<see cref="IGameRules.AmbientLight"/>).</param>
-public sealed record Terrain(string Id, LocalizedText Name, bool Outdoors = true);
+public sealed record Terrain(string Id, LocalizedText Name, bool Outdoors = true)
+{
+    /// <summary>
+    /// Id of the fastest <see cref="TravelPace"/> this land allows (SRD "Travel Terrain": Slow in a swamp); null: any. A
+    /// journey's stage across it at a faster pace goes at this one (<see cref="JourneyStage.Pace"/>).
+    /// </summary>
+    public string? MaxPace { get; init; }
+
+    /// <summary>What the GM must know of this land (difficulties of foraging, finding one's way…); shown with the current place.</summary>
+    public LocalizedText Guidance { get; init; } = LocalizedText.Empty;
+}
 
 /// <summary>One stage of a journey: the place reached, the time on the road to it at the journey's pace and the land crossed.</summary>
 /// <param name="Minutes">Minutes on the road (0 when the link gives no duration).</param>
 /// <param name="Terrain">Id of the <see cref="Rules.Terrain"/> crossed; null when the content does not say.</param>
-public sealed record JourneyStage(string PlaceId, string Place, int Minutes, string? Terrain);
+public sealed record JourneyStage(string PlaceId, string Place, int Minutes, string? Terrain)
+{
+    /// <summary>The pace on this stage: the journey's, or slower when the land allows no faster (<see cref="Rules.Terrain.MaxPace"/>); null: the journey's.</summary>
+    public TravelPace? Pace { get; init; }
+}
 
 /// <summary>
 /// Something that happens on a journey (<see cref="IPlayerCharacter.TravelEvents"/>), during the stage of index
@@ -87,7 +101,10 @@ public sealed record Journey(TravelPace Pace, IReadOnlyList<int> Days, int Elaps
     /// travel written on a link ("une journée de marche") is <see cref="GameTime.TravelDayMinutes"/> on the road.
     /// </summary>
     /// <param name="terrains">The land crossed by each stage (<see cref="WorldState.TerrainBetween"/>), in order; null when unknown.</param>
-    public static Journey Plan(IReadOnlyList<(Location Place, string Travel)> stages, TravelPace pace, IReadOnlyList<string?>? terrains = null)
+    /// <param name="lands">The system's terrains (<see cref="IGameRules.Terrains"/>), for the pace each allows (<see cref="Terrain.MaxPace"/>).</param>
+    /// <param name="paces">The paces the <see cref="Terrain.MaxPace"/> ids name.</param>
+    public static Journey Plan(IReadOnlyList<(Location Place, string Travel)> stages, TravelPace pace, IReadOnlyList<string?>? terrains = null,
+        IReadOnlyList<Terrain>? lands = null, IReadOnlyList<TravelPace>? paces = null)
     {
         var unknown = new List<string>();
         var planned = new List<JourneyStage>();
@@ -97,10 +114,19 @@ public sealed record Journey(TravelPace Pace, IReadOnlyList<int> Days, int Elaps
             int? minutes = GameTime.Parse(travel, GameTime.TravelDayMinutes);
             if (minutes is null)
                 unknown.Add(place.Name);
-            planned.Add(new JourneyStage(place.Id, place.Name, (int)Math.Round((minutes ?? 0) * pace.TimeFactor), terrains?.ElementAtOrDefault(i)));
+            var terrain = terrains?.ElementAtOrDefault(i);
+            var stagePace = PaceAcross(pace, lands?.FirstOrDefault(t => t.Id == terrain), paces);
+            planned.Add(new JourneyStage(place.Id, place.Name, (int)Math.Round((minutes ?? 0) * stagePace.TimeFactor), terrain) { Pace = stagePace });
         }
         return Build(pace, planned, unknown);
     }
+
+    /// <summary><paramref name="pace"/>, or the land's fastest pace when that one is slower (a longer time on the road).</summary>
+    public static TravelPace PaceAcross(TravelPace pace, Terrain? land, IReadOnlyList<TravelPace>? paces) =>
+        land?.MaxPace is { } id && paces?.FirstOrDefault(p => p.Id == id) is { } limit && limit.TimeFactor > pace.TimeFactor ? limit : pace;
+
+    /// <summary>The pace on <paramref name="stage"/>.</summary>
+    public TravelPace PaceOf(JourneyStage stage) => stage.Pace ?? Pace;
 
     private static Journey Build(TravelPace pace, IReadOnlyList<JourneyStage> stages, IReadOnlyList<string> unknown)
     {
@@ -129,6 +155,12 @@ public sealed record Journey(TravelPace Pace, IReadOnlyList<int> Days, int Elaps
             + ".";
         if (Unknown.Count > 0)
             text += l.Pick($" Durée inconnue jusqu'à : {string.Join(", ", Unknown)}.", $" Unknown time to: {string.Join(", ", Unknown)}.");
+        foreach (var slowed in Stages.Where(s => s.Pace is { } p && p.Id != Pace.Id).GroupBy(s => s.Pace!.Id))
+        {
+            var places = string.Join(", ", slowed.Select(s => s.Place));
+            var name = slowed.First().Pace!.Name[l];
+            text += l.Pick($" Le terrain impose l'{name} jusqu'à : {places}.", $" The land allows only a {name} to: {places}.");
+        }
         if (Pace.Effect[l].Length > 0)
             text += " " + Pace.Effect[l];
         return text;

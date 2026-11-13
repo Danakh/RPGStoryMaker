@@ -156,6 +156,8 @@ public static class GmPrompts
         sb.AppendLine(here is null
             ? l.Pick("Lieu actuel : non défini (utilise change_location).", "Current location: not set (use change_location).")
             : l.Pick($"Lieu actuel : {here.Name}{Ruined(here, l)}{Lit(world.LightOf(here), l)} — {here.Description}", $"Current location: {here.Name}{Ruined(here, l)}{Lit(world.LightOf(here), l)} — {here.Description}"));
+        if (bounded && here is not null && world.CurrentTerrain is { } land)
+            sb.AppendLine(l.Pick($"Milieu : {land.Name[l]}", $"Terrain: {land.Name[l]}") + (land.Guidance[l].Length > 0 ? " — " + land.Guidance[l] : ""));
 
         var near = new HashSet<string>(StringComparer.Ordinal);
         if (here is not null)
