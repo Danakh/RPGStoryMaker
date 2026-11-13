@@ -59,6 +59,13 @@ public interface IGameRules
     /// </summary>
     World.LightLevel AmbientLight(long time) => World.LightLevel.Bright;
 
+    /// <summary>
+    /// The light sources an NPC following the hero may carry lit (the engine's <c>npc_light</c> action), named in
+    /// <paramref name="language"/>; the system counts them in what the party sees (<see cref="IPartyRules.Perceive"/>) and in
+    /// fights. Empty by default: no such action.
+    /// </summary>
+    IReadOnlyList<string> LightSources(Language language) => [];
+
     /// <summary>Restores a player character saved with <see cref="IPlayerCharacter.Save"/>.</summary>
     IPlayerCharacter LoadCharacter(JsonElement state);
 

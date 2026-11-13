@@ -6,8 +6,14 @@ namespace Rpg.Systems.Srd521.Combat;
 
 public enum CombatSide
 {
+    /// <summary>A character of the player's party, with a character sheet (the player character or a companion).</summary>
     Player,
     Enemy,
+    /// <summary>
+    /// A creature fighting on the party's side with a stat block and no sheet: an NPC following the hero (a follower), played
+    /// by the tactics, never commanded; it may flee or die without the party losing.
+    /// </summary>
+    Ally,
 }
 
 /// <summary>
@@ -36,6 +42,14 @@ public sealed class Combatant
     public bool IsHero => Id == Fight.HeroId;
     /// <summary>A companion of the player character, played by <see cref="CompanionTactics"/>.</summary>
     public bool IsCompanion => IsPlayer && !IsHero;
+    /// <summary>On the party's side: a party character or an ally.</summary>
+    public bool OnPartySide => Side != CombatSide.Enemy;
+    /// <summary>An enemy of the party.</summary>
+    public bool IsEnemy => Side == CombatSide.Enemy;
+    /// <summary>A creature with a stat block fighting on the party's side (<see cref="CombatSide.Ally"/>).</summary>
+    public bool IsAlly => Side == CombatSide.Ally;
+    /// <summary>For an ally: id of the light source it holds lit (the follower's light), or null.</summary>
+    public string? LightItemId { get; internal init; }
 
     private Characters.CharacterSheet? ActorSheet;
 
@@ -64,7 +78,7 @@ public sealed class Combatant
     public int ArmorClass { get; internal set; }
     public ConditionState Conditions { get; internal set; } = ConditionState.None;
 
-    /// <summary>For enemies: distance band to the player character. Unused for the player character.</summary>
+    /// <summary>For enemies: distance band to the party. Unused for party characters and allies (they stand with the party).</summary>
     public CombatRange Range { get; internal set; } = CombatRange.Near;
 
     /// <summary>

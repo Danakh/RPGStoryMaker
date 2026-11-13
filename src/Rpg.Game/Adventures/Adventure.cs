@@ -154,6 +154,9 @@ public sealed record Adventure
 
         Duplicates(Scenes.Select(s => s.Id), "scene", errors);
         Duplicates(Npcs.Select(n => n.Id), "NPC", errors);
+        foreach (var npc in Npcs.Where(n => n.Creature is not null))
+            if (rules?.ValidateFoe(new AdventureFoe(npc.Creature!)) is { } creatureError)
+                errors.Add($"{Id}: NPC \"{npc.Id}\": {creatureError.English}");
         var items = new HashSet<string>(StringComparer.Ordinal);
         foreach (var scene in Scenes)
         {
@@ -353,6 +356,11 @@ public sealed record AdventureNpc
     public NpcAttitude Attitude { get; init; } = NpcAttitude.Indifferent;
     /// <summary>What the NPC knows or hides, for the GM.</summary>
     public LocalizedText? Secret { get; init; }
+    /// <summary>
+    /// Id of a creature of the rule system giving the NPC's statistics (a guard who may follow the character and fight at
+    /// their side, a foe met before the fight): given to the world's NPC when the GM introduces it. Null: none.
+    /// </summary>
+    public string? Creature { get; init; }
     /// <summary>An NPC of the world added by <see cref="Adventure.Bind"/> (never written in adventure files).</summary>
     [JsonIgnore]
     public bool FromWorld { get; init; }

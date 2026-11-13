@@ -248,9 +248,15 @@ public sealed partial class GameEngine
             var result = WorldActions.Types.Contains(action.Type)
                 ? Done(actor, WorldActions.Apply(travelled, Session.World, Session.Story.CurrentChapter.Number, Scene.Number, new ItemHolder(actor.Character, Language), _rules.Terrains))
                 : action.Type == PassItem ? ApplyPassItem(action)
+                : action.Type == NpcLight ? ApplyNpcLight(action)
                 : Done(actor, actor.Character.Apply(action));
             if (result is GmActionApplied { ItemsGained.Count: > 0 } gained)
                 WorldActions.ItemsGained(Session.World, gained.ItemsGained, Language);
+            // An adventure NPC introduced by the GM gets the creature the adventure gives it (a guard who may fight with the party).
+            if (action.Type == WorldActions.CreateNpc && result is GmActionApplied && Adventure is not null && action.GetText("name") is { } introduced
+                && Adventure.Npcs.FirstOrDefault(n => n.Creature is not null && Languages.All.Any(l => World.WorldState.SameName(n.Name[l], introduced))) is { } written
+                && Session.World.FindNpc(introduced) is { Creature: null } met)
+                met.Creature = written.Creature;
             if (action.Type is WorldActions.ChangeLocation or WorldActions.Travel && result is GmActionApplied)
             {
                 LightScenePlace();

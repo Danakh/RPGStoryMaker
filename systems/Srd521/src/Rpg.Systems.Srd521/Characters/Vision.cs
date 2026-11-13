@@ -53,6 +53,15 @@ public static class Vision
         return item.Name[l] + (parts.Count == 0 ? "" : $" ({string.Join(", ", parts)})");
     });
 
+    /// <summary>
+    /// The light a follower holds lit (<see cref="Rpg.Game.World.Npc.Light"/>, named in either language), "Torche (Tobie)";
+    /// null when the name is no light source of the catalog.
+    /// </summary>
+    public static CarriedLight? FollowerLight(string holder, string light, RulesCatalog catalog) =>
+        Consumables.FindInCatalog(catalog, light) is GearDefinition { Light: { } emission } item
+            ? new CarriedLight(LocalizedText.Create(l => $"{item.Name[l]} ({holder})"), emission, Held: false)
+            : null;
+
     /// <summary>Light sources in the pack, not lit (to take in hand).</summary>
     public static IReadOnlyList<ItemDefinition> UnlitLights(CharacterSheet sheet, RulesCatalog catalog) => sheet.Inventory
         .Where(e => !e.Equipped)

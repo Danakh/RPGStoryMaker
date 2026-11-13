@@ -71,6 +71,11 @@ public sealed class Srd521Party : IPartyRules
         var parts = new List<string>();
         if (Hero.CompanionSheets(l) is { } sheets)
             parts.Add(sheets);
+        if (Party.Followers.Count > 0)
+            parts.Add(l.Pick("Accompagnants (PNJ qui suivent, joués par le moteur en combat) : ", "Followers (NPCs going along, played by the engine in fights): ")
+                + string.Join(", ", Party.Followers.Select(f => f.Name + " (" + (f.Creature is { } c && Srd521GameRules.Instance.Catalog.Monsters.TryGetValue(c, out var creature)
+                    ? l.Pick($"{creature.Name[l]}, combat aux côtés du groupe", $"{creature.Name[l]}, fights at the party's side")
+                    : l.Pick("ne combat pas", "does not fight")) + ")")) + ".");
         var members = Members.ToList();
         if (members.Count > 1)
         {

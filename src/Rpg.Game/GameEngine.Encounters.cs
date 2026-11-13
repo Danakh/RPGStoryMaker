@@ -78,6 +78,13 @@ public sealed partial class GameEngine
         var ended = Encounter!;
         var report = ended.Report;
         RecordDeaths(ended.Defeated);
+        foreach (var name in ended.FallenFollowers)
+            if (Session.World.FindNpc(name) is { Status: World.NpcStatus.Alive, Companion: false } fallen)
+            {
+                fallen.Status = World.NpcStatus.Dead;
+                fallen.Following = false;
+                fallen.Light = null;
+            }
         var survivors = ended.Survivors;
         Encounter = null;
         Log(new EncounterEnded(report));

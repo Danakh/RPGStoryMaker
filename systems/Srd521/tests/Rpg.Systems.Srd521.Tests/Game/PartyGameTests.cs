@@ -155,6 +155,110 @@ public class PartyGameTests
         Assert.Contains("Test de groupe — ", gm.Requests[^1].Messages[^1].Content);
     }
 
+    /// <summary>Mira alone at night with Tobie (a boy following her) and Varek (a guard: a creature that fights).</summary>
+    private static GameSession WithFollowers()
+    {
+        var session = GameSession.Create("suite", "La suite", Rules, Rules.CreateCharacter(SpellActionTests.Mira() with
+        {
+            Inventory = [.. SpellActionTests.Mira().Inventory.Where(e => e.ItemId is not ("lamp" or "torch"))],
+        }), Language.French, 5, "Une crypte.");
+        session.World.Locations.Add(new Location { Id = "crypte", Name = "Crypte", Description = "Noire.", Light = LightLevel.Darkness });
+        session.World.CurrentLocationId = "crypte";
+        session.World.Npcs.Add(new Npc { Id = "tobie", Name = "Tobie", Description = "Un garçon.", Following = true, LocationId = "crypte" });
+        session.World.Npcs.Add(new Npc { Id = "varek", Name = "Varek", Description = "Un garde.", Following = true, LocationId = "crypte", Creature = "guard" });
+        return session;
+    }
+
+    [Fact]
+    public async Task AFollower_CarriesALight_ForTheWholeParty()
+    {
+        var session = WithFollowers();
+        var gm = new QueueGm("""{ "narration": "Tobie allume sa torche.", "actions": [ { "type": "npc_light", "name": "Tobie", "light": "Torche" } ] }""");
+        var engine = new GameEngine(session, Rules, gm);
+        Assert.Contains("Mira est dans les Ténèbres", engine.PartyRules.Situation.French);
+        Assert.Contains("Torche", engine.Actions.Single(a => a.Type == GameEngine.NpcLight).Parameters[1].Schema.ToJsonString());
+        Assert.Equal(["Tobie", "Varek"], engine.Party.Followers.Select(f => f.Name));
+
+        var outputs = (await engine.PlayAsync("Tobie, allume ta torche.")).Outputs.Select(o => o.Text.French).ToList();
+
+        Assert.Contains("Tobie porte : Torche (allumée).", outputs);
+        Assert.Equal("Torche", session.World.Npcs.Single(n => n.Id == "tobie").Light);
+        Assert.Equal("", engine.PartyRules.Situation.French);
+        Assert.Contains("Torche (Tobie)", engine.Character.Describe().French);
+        Assert.Contains("Tobie (Torche allumée)", GmPrompts.Party(session.World, Language.French, []));
+    }
+
+    [Fact]
+    public async Task ACompanion_HasNoNpcLight_AndAnNpcNotFollowing_NeitherDoes()
+    {
+        var session = NewGame();
+        session.World.Npcs.Add(new Npc { Id = "bram", Name = "Bram", Description = "Un aubergiste.", LocationId = "salle" });
+        var gm = new QueueGm(
+            """{ "narration": "…", "actions": [ { "type": "npc_light", "name": "Mira", "light": "Torche" }, { "type": "npc_light", "name": "Bram", "light": "Torche" } ] }""",
+            """{ "narration": "Rien.", "actions": [] }""");
+        var engine = new GameEngine(session, Rules, gm);
+        await engine.PlayAsync("Éclairez-moi.");
+        var correction = gm.Requests[1].Messages[^1].Content;
+        Assert.Contains("Mira est un compagnon", correction);
+        Assert.Contains("Bram n'accompagne pas le personnage", correction);
+    }
+
+    [Fact]
+    public async Task AFollowerWithACreature_FightsAtThePartysSide_AndTheirTorchLightsTheFight()
+    {
+        var session = WithFollowers();
+        session.World.Npcs.Single(n => n.Id == "varek").Light = "Torche";
+        var gm = new QueueGm("""{ "narration": "Des gobelins surgissent !", "roll": "combat", "actions": [ { "type": "start_combat", "monster": "Combattant gobelin", "count": 1, "distance": "proche" } ] }""");
+        var engine = new GameEngine(session, Rules, gm);
+
+        await engine.PlayAsync("J'avance.");
+
+        var encounter = Assert.IsType<Srd521Encounter>(engine.Encounter);
+        var varek = Assert.Single(encounter.Fight.Allies);
+        Assert.Equal("Varek", varek.Npc);
+        Assert.Contains(encounter.Fight.Lights, x => x.Name.French == "Torche (Varek)");
+        Assert.Contains(encounter.View.Participants, p => p.Name.French == "Varek : Garde" && p.IsPlayer && p.State.French.StartsWith("accompagnant, CA 16", StringComparison.Ordinal));
+        Assert.Empty(encounter.Fight.Bystanders); // Tobie has no light
+        // Saved and loaded with the game.
+        var reloaded = new GameEngine(session, Rules, new QueueGm());
+        Assert.Single(((Srd521Encounter)reloaded.Encounter!).Fight.Allies);
+    }
+
+    [Fact]
+    public void FightingFollowers_RaiseThePartysBudget()
+    {
+        var alone = WithFollowers();
+        alone.World.Npcs.RemoveAll(n => n.Id == "varek");
+        var budget = new GameEngine(alone, Rules, new QueueGm()).PartyRules.Describe().French;
+        var withGuard = new GameEngine(WithFollowers(), Rules, new QueueGm()).PartyRules.Describe().French;
+        Assert.Equal("Accompagnants (PNJ qui suivent, joués par le moteur en combat) : Tobie (ne combat pas).", budget);
+        Assert.Contains("Varek (Garde, combat aux côtés du groupe)", withGuard);
+        var hero = (Srd521PlayerCharacter)new GameEngine(WithFollowers(), Rules, new QueueGm()).Character;
+        var fight = GmAction.Create(Srd521GameRules.StartCombat, new { monster = "Combattant gobelin", count = 2, distance = "proche" });
+        Assert.Null(hero.Validate(fight));
+        var soloHero = (Srd521PlayerCharacter)new GameEngine(alone, Rules, new QueueGm()).Character;
+        Assert.NotNull(soloHero.Validate(GmAction.Create(Srd521GameRules.StartCombat, new { monster = "Combattant gobelin", count = 3, distance = "proche" })));
+    }
+
+    /// <summary>harvest-requiem's guards have a creature: introduced by the GM, they can follow the character and fight.</summary>
+    [Fact]
+    public async Task AnAdventureNpcWithACreature_KeepsItWhenIntroduced()
+    {
+        var adventure = Rules.Adventures.Single(a => a.Id == "harvest-requiem");
+        Assert.Equal("guard", adventure.FindNpc("guard-aldric")!.Creature);
+        var broken = adventure with { Npcs = [.. adventure.Npcs.Select(n => n.Id == "guard-aldric" ? n with { Creature = "dragon" } : n)] };
+        Assert.Contains(broken.Validate(Rules), e => e.Contains("NPC \"guard-aldric\""));
+
+        var session = GameSession.Create("siege", "Le siège", Rules, Rules.CreateCharacter(FightTests.Thorin()), Language.French, 3, adventure: adventure);
+        var gm = new QueueGm("""{ "narration": "Aldric vous salue.", "actions": [ { "type": "create_npc", "name": "Aldric", "description": "Un garde.", "attitude": "amical" }, { "type": "npc_follow", "name": "Aldric", "party": "rejoint le personnage" } ], "scene": "Le tocsin dans la brume", "check": "aucun", "fight": "aucun", "rewards": [] }""");
+        var engine = new GameEngine(session, Rules, gm);
+        await engine.PlayAsync("Je demande à Aldric de m'accompagner.");
+
+        var aldric = session.World.FindNpc("Aldric")!;
+        Assert.Equal("guard", aldric.Creature);
+        Assert.Contains(engine.Party.Fighters, f => f.Name == "Aldric");
+    }
+
     [Fact]
     public async Task TheContinuityNet_KnowsWhatTheCompanionsCarry()
     {

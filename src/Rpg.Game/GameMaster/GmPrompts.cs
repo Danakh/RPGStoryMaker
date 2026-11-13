@@ -387,8 +387,10 @@ public static class GmPrompts
         return with + absent;
     }
 
-    /// <summary>An NPC of the party, "(compagnon)" for a companion of the player character.</summary>
-    private static string PartyName(Npc npc, Language l) => npc.Companion ? npc.Name + l.Pick(" (compagnon)", " (companion)") : npc.Name;
+    /// <summary>An NPC of the party, "(compagnon)" for a companion of the player character, "(Torche allumée)" for a light it carries.</summary>
+    private static string PartyName(Npc npc, Language l) =>
+        (npc.Companion ? npc.Name + l.Pick(" (compagnon)", " (companion)") : npc.Name)
+        + (npc.Light is { } light ? l.Pick($" ({light} allumée)", $" ({light}, lit)") : "");
 
     /// <summary>How the GM treats the player character's companions.</summary>
     public static string CompanionRule(Language l) => l.Pick(

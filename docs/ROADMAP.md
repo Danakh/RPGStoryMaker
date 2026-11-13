@@ -63,7 +63,7 @@ Objectif fixé le 2026-11-06 : `willow-vale-chronicles` jouable de bout en bout 
 
 - [ ] **Passe du joueur automatique** : lancer les 12 classes avec Qwen3-14B et avec Claude (`rpg play auto --characters …`), puis avec un compagnon (rapport à compléter : actions des compagnons, PV du groupe)
 - [ ] **Équilibre** : simulation des combats prévus des aventures 2 à 5 par classe (comme pour le niveau 1) ; scénario scripté par aventure (`ClassScenarioTests`)
-- [ ] **Siège de `harvest-requiem`** : trop dur seul (5 morts-vivants contre le PJ, les gardes ne combattent pas) — vagues allégées en attendant les accompagnants en combat (jalon 3) ; issue de défaite écrite
+- [ ] **Siège de `harvest-requiem`** : trop dur seul (5 morts-vivants contre le PJ) — les gardes Aldric et Berthe combattent désormais à ses côtés s'il les garde avec lui (jalon 3) : vérifier l'équilibre des vagues avec eux par la simulation ; issue de défaite écrite
 - [ ] **Limitations du MJ** : problèmes ouverts des parties réelles, corrections à vérifier, fournisseurs jamais essayés → [GM_ISSUES.md](GM_ISSUES.md)
 - [ ] **Banc d'évaluation du MJ** : un jeu de parties de référence (mêmes entrées du joueur, même graine) rejoué sur chaque modèle, noté par des mesures du moteur (corrections, filets, actions refusées, scènes franchies, récompenses perdues) et par un modèle juge sur la transcription (scénario suivi, règles inventées, continuité, PNJ cohérents) ; tableau comparatif par modèle et par version du prompt, pour chiffrer [GM_ISSUES.md](GM_ISSUES.md) et détecter les régressions du prompt
 - [ ] Scènes générées par l'IA auteur quand le joueur sort du cadre de l'aventure (avec récompenses bonus)
@@ -78,10 +78,7 @@ Aujourd'hui les zones sont relatives au groupe, qui se déplace en bloc derrièr
 - [ ] **Groupe du héros** : l'objet `Party` du cœur (membres et accompagnants) et `IPartyRules` sont posés ; les membres posent, ramassent, donnent et s'échangent leurs objets (`by`, `pass_item`), les filets voient les sacs de tous, le MJ sait qui voit quoi, « le groupe » fait des tests de groupe, la Perception passive est celle du groupe, la fiche de chaque compagnon est dans le web et `/groupe`, `/tactique` dans le CLI. Reste :
   - Côté membres :
     - [ ] Dégâts, états et pièges hors combat : conséquence d'un test de groupe raté (aujourd'hui sur le héros seul)
-  - Côté accompagnants :
-    - [ ] Lumière portée par un PNJ qui suit (`Npc` + source de lumière, action du MJ) comptée dans la vision du groupe et en combat
-    - [ ] Accompagnants en combat : PNJ qui suit avec une créature → allié ponctuel joué par la tactique, hors de la défaite du groupe ; gardes de `harvest-requiem`
-    - [ ] Budget de rencontre : un accompagnant qui combat compte-t-il ? (sans doute à moitié, à régler avec l'équilibre)
+  - Côté accompagnants (lumière portée par `npc_light`, combat aux côtés du groupe avec une créature, demi-budget de rencontre, gardes de `harvest-requiem` : faits) :
     - [ ] PNJ du monde ou recrutés en jeu qui deviennent compagnons (fiche générée)
 - [ ] **Positions par créature** : chaque combattant a sa zone par rapport aux autres (groupes de mêlée), plutôt que « distance au groupe » ; positions séparées dans le groupe, zones d'effet, allonge, Briseur de hordes, Mot de guérison de groupe sur plusieurs cibles ; préalable au mode tactique sur grille (jalon 7)
 - [ ] **Aptitudes qui visent un allié** : Bénédiction, Aide, Inspiration bardique, Lien de protection…

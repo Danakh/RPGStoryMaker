@@ -559,6 +559,12 @@ public sealed class Srd521GameRules : IGameRules
 
     public IPartyRules Party(Party party) => new Srd521Party(party);
 
+    /// <summary>The catalog's light sources held in hand (torch, lamp, lanterns, candle), for a follower's npc_light.</summary>
+    public IReadOnlyList<string> LightSources(Language language) => [.. Catalog.Items.Values
+        .Where(Vision.IsLightSource)
+        .OrderBy(i => i.Id, StringComparer.Ordinal)
+        .Select(i => i.Name[language])];
+
     public IPlayerCharacter LoadCharacter(JsonElement state) =>
         new Srd521PlayerCharacter(state.Deserialize<CharacterSheet>(CharacterSheetJson.Options)
             ?? throw new InvalidDataException("Empty character in game save."), Catalog);

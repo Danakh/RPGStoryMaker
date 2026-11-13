@@ -22,11 +22,18 @@ public sealed partial class Fight
     public LightLevel Light { get; private init; } = LightLevel.Bright;
 
     /// <summary>The party's lights now (held, set down here, Light cantrip): the party stands together.</summary>
-    public IReadOnlyList<CarriedLight> Lights => Party.SelectMany(p => Vision.Lights(p.Sheet, _catalog)).ToList();
+    public IReadOnlyList<CarriedLight> Lights => [.. Party.SelectMany(p => Vision.Lights(p.Sheet, _catalog)), .. AllyLights];
+
+    /// <summary>The lights the followers hold (a torch): allies while they stand, bystanders throughout.</summary>
+    private IEnumerable<CarriedLight> AllyLights => Allies.Where(a => !a.Dead).Select(a => (Holder: a.Name[Language.French], a.LightItemId))
+        .Concat(Bystanders.Select(b => (Holder: b.Name, b.LightItemId)))
+        .Where(x => x.LightItemId is { } id && _catalog.Items.GetValueOrDefault(id) is GearDefinition { Light: not null })
+        .Select(x => (Gear: (GearDefinition)_catalog.Items[x.LightItemId!], x.Holder))
+        .Select(x => new CarriedLight(LocalizedText.Create(l => $"{x.Gear.Name[l]} ({x.Holder})"), x.Gear.Light!, false));
 
     /// <summary>The light where <paramref name="c"/> stands: the character's spot, or an enemy's band.</summary>
     public LightLevel LightAt(Combatant c) => Light == LightLevel.Bright ? LightLevel.Bright
-        : Vision.LightAt(Light, Lights, c.IsPlayer ? 0 : c.Range.Feet());
+        : Vision.LightAt(Light, Lights, c.OnPartySide ? 0 : c.Range.Feet());
 
     private readonly Dictionary<string, int> _darkvision = [];
 
@@ -42,10 +49,10 @@ public sealed partial class Fight
     /// <param name="range">The enemy's band, when it differs from its current one (planning a move).</param>
     public bool CanSee(Combatant viewer, Combatant target, CombatRange? range = null)
     {
-        if (Light == LightLevel.Bright || viewer == target || (!viewer.IsPlayer && !target.IsPlayer))
+        if (Light == LightLevel.Bright || viewer == target || viewer.OnPartySide == target.OnPartySide)
             return true;
-        var band = range ?? (viewer.IsPlayer ? target.Range : viewer.Range);
-        var light = target.IsPlayer ? LightAt(target) : Vision.LightAt(Light, Lights, band.Feet());
+        var band = range ?? (viewer.OnPartySide ? target.Range : viewer.Range);
+        var light = target.OnPartySide ? LightAt(target) : Vision.LightAt(Light, Lights, band.Feet());
         return Vision.CanSee(light, DarkvisionOf(viewer), band.Feet());
     }
 

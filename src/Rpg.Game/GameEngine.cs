@@ -335,8 +335,12 @@ public sealed partial class GameEngine
                 && AdventureActions.PlannedOutcome(Adventure, Session.Adventure!, pending.Action.GetText("reason"), resolution.Success, Language) is { } outcome)
                 reports.Add(outcome);
             if (Adventure is not null && resolution.Success == false)
-                ApplyFailureActions(AdventureActions.FailureActions(Adventure, Session.Adventure!, pending.Action.GetText("reason"), Language),
-                    actor, companion, outputs, reports);
+            {
+                var consequences = AdventureActions.FailureActions(Adventure, Session.Adventure!, pending.Action.GetText("reason"), Language);
+                // A group check failed: what follows befalls every member.
+                foreach (var victim in Party.ByGroup(pending.Action) ? Party.Living.ToList() : [companion ?? Party.Hero])
+                    ApplyFailureActions(consequences, victim.Character, victim, outputs, reports);
+            }
             if (Adventure is not null && resolution.Success == true
                 && AdventureActions.Reveals(Adventure, Session.Adventure!, pending.Action.GetText("reason")) is { Count: > 0 } ids
                 && Session.World.Locations.SelectMany(p => p.Items.Where(i => i.Hidden && i.Id is not null && ids.Contains(i.Id)).Select(i => (Place: p, Item: i))).ToList() is { Count: > 0 } revealed)

@@ -10,12 +10,29 @@ public sealed partial class GameEngine
     /// <summary>A member hands items to another member (games with companions only).</summary>
     public const string PassItem = "pass_item";
 
+    /// <summary>An NPC following the hero carries a light source lit, or puts it out (offered when the system has light sources).</summary>
+    public const string NpcLight = "npc_light";
+
     /// <summary>The items every living member carries (<see cref="IPlayerCharacter.CarriedItems"/>), for the continuity nets.</summary>
     private IReadOnlyList<LocalizedText> PartyCarriedItems => [.. Party.Living.SelectMany(m => m.Character.CarriedItems)];
 
-    /// <summary>The engine's own actions about the party: <see cref="PassItem"/> when the hero has companions.</summary>
+    /// <summary>The value of npc_light's "light" parameter that puts the light out.</summary>
+    private static string NoLight(Language l) => l.Pick("aucune", "none");
+
+    /// <summary>
+    /// The engine's own actions about the party: <see cref="NpcLight"/> when the system has light sources,
+    /// <see cref="PassItem"/> when the hero has companions.
+    /// </summary>
     private IEnumerable<GmActionDefinition> PartyActions()
     {
+        if (_rules.LightSources(Language) is { Count: > 0 } lights)
+            yield return new GmActionDefinition(NpcLight,
+                new("Un PNJ qui accompagne le personnage (pas un compagnon : light_source pour eux) porte une source de lumière allumée (il l'a, ou le personnage la lui confie), ou l'éteint : le moteur compte sa lumière pour tout le groupe, combats compris.",
+                    "An NPC going along with the character (not a companion: light_source for them) carries a light source lit (they have one, or the character hands it to them), or puts it out: the engine counts its light for the whole party, fights included."),
+                [
+                    new("name", GmSchema.String(), new("nom exact du PNJ", "exact NPC name")),
+                    new("light", GmSchema.Enum([.. lights, NoLight(Language)]), new($"la lumière qu'il tient allumée, ou « {NoLight(Language.French)} »", $"the light they hold lit, or \"{NoLight(Language.English)}\"")),
+                ]);
         if (Session.Companions.Count == 0)
             yield break;
         var names = GmSchema.Enum([Character.Name, .. _companions.Select(c => c.Name)]);
@@ -42,6 +59,39 @@ public sealed partial class GameEngine
         return member.Character.IsDead
             ? (null, LocalizedText.Create(l => l.Pick($"{member.Name} est mort.", $"{member.Name} is dead.")))
             : (member, null);
+    }
+
+    /// <param name="world">The world as the answer's earlier actions left it (validation), else the game's.</param>
+    private LocalizedText? ValidateNpcLight(GmAction action, World.WorldState? world = null)
+    {
+        if (action.GetText("name") is not { } name)
+            return new("« name » manque", "\"name\" is missing");
+        if ((world ?? Session.World).FindNpc(name) is not { } npc)
+            return LocalizedText.Create(l => l.Pick($"PNJ inconnu : « {name} ».", $"Unknown NPC: \"{name}\"."));
+        if (npc.Companion)
+            return LocalizedText.Create(l => l.Pick($"{npc.Name} est un compagnon : sa lumière passe par light_source (« by » = {npc.Name}).",
+                $"{npc.Name} is a companion: their light goes through light_source (\"by\" = {npc.Name})."));
+        if (!npc.Following || npc.Status != World.NpcStatus.Alive)
+            return LocalizedText.Create(l => l.Pick($"{npc.Name} n'accompagne pas le personnage (npc_follow d'abord).", $"{npc.Name} does not go along with the character (npc_follow first)."));
+        var light = action.GetText("light");
+        if (light is null || (!World.WorldState.SameName(light, NoLight(Language)) && !_rules.LightSources(Language).Any(s => World.WorldState.SameName(s, light))))
+            return LocalizedText.Create(l => l.Pick($"lumière inconnue « {light} » : ", $"unknown light \"{light}\": ") + string.Join(", ", [.. _rules.LightSources(Language), NoLight(Language)]));
+        return null;
+    }
+
+    private GmActionResult ApplyNpcLight(GmAction action)
+    {
+        if (ValidateNpcLight(action) is { } error)
+            return new GmActionRejected(error);
+        var npc = Session.World.FindNpc(action.GetText("name")!)!;
+        var wanted = action.GetText("light")!;
+        var light = _rules.LightSources(Language).FirstOrDefault(s => World.WorldState.SameName(s, wanted));
+        if (light == npc.Light)
+            return new GmActionApplied(LocalizedText.Empty);
+        npc.Light = light;
+        return new GmActionApplied(light is null
+            ? LocalizedText.Create(l => l.Pick($"{npc.Name} éteint sa lumière.", $"{npc.Name} puts out their light."))
+            : LocalizedText.Create(l => l.Pick($"{npc.Name} porte : {light} (allumée).", $"{npc.Name} carries: {light} (lit).")));
     }
 
     private LocalizedText? ValidatePassItem(GmAction action)

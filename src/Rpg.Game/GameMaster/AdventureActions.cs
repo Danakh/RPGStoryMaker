@@ -407,6 +407,7 @@ public static class AdventureActions
             Description = npc.Description[Languages.All.First(l => WorldState.SameName(npc.Name[l], name))],
             Attitude = npc.Attitude,
             LocationId = world.CurrentLocationId,
+            Creature = npc.Creature,
         };
         world.Npcs.Add(added);
         return added;

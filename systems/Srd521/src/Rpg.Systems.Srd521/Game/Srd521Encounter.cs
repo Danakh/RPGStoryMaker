@@ -118,7 +118,7 @@ public sealed class Srd521Encounter : IEncounter
             var title = LocalizedText.Create(l => $"Round {Fight.Round}" + (playerTurn ? l.Pick(" — à vous de jouer", " — your turn") : ""));
 
             var participants = Fight.Order.Select(c => new EncounterParticipant(
-                c.DisplayName, c.IsPlayer, c.HitPoints, c.MaxHitPoints,
+                c.DisplayName, c.OnPartySide, c.HitPoints, c.MaxHitPoints,
                 LocalizedText.Create(l =>
                 {
                     if (c.Dead)
@@ -128,11 +128,13 @@ public sealed class Srd521Encounter : IEncounter
                         parts.Add(l.Pick($"caché (DD {c.HideDc})", $"hidden (DC {c.HideDc})"));
                     if (c.IsCompanion)
                         parts.Add(l.Pick("compagnon", "companion") + (c.Tactics is { } tactics ? $" ({tactics.Describe()[l]})" : ""));
-                    if (!c.IsPlayer)
+                    if (c.IsAlly)
+                        parts.Add(l.Pick("accompagnant", "follower"));
+                    if (c.IsEnemy)
                         parts.Add(c.Range.Name()[l]);
-                    if (!c.IsPlayer && !Fight.CanSee(pc, c))
+                    if (c.IsEnemy && !Fight.CanSee(pc, c))
                         parts.Add(l.Pick("invisible dans les Ténèbres", "unseen in Darkness"));
-                    if (!c.IsPlayer && !Fight.CanSee(c, pc))
+                    if (c.IsEnemy && !Fight.CanSee(c, pc))
                         parts.Add(l.Pick("ne vous voit pas", "can't see you"));
                     parts.Add(l.Pick($"CA {c.ArmorClass}", $"AC {c.ArmorClass}"));
                     if (c.TemporaryHitPoints > 0)
@@ -428,6 +430,9 @@ public sealed class Srd521Encounter : IEncounter
         foreach (var ally in Fight.Companions)
             lines.Add(l.Pick($"{ally.Name[l]} (compagnon) : {ally.HitPoints}/{ally.MaxHitPoints} PV", $"{ally.Name[l]} (companion): {ally.HitPoints}/{ally.MaxHitPoints} HP")
                 + (ally.Dead ? l.Pick(", mort", ", dead") : ally.HitPoints == 0 ? l.Pick(", hors de combat (1 PV après 1d4 heures)", ", down (1 HP after 1d4 hours)") : "") + ".");
+        foreach (var ally in Fight.Allies)
+            lines.Add(l.Pick($"{ally.Name[l]} (accompagnant, {ally.Monster!.Name[l]}) : ", $"{ally.Name[l]} (follower, {ally.Monster!.Name[l]}): ")
+                + (ally.Dead ? l.Pick("mort", "dead") : l.Pick($"{ally.HitPoints}/{ally.MaxHitPoints} PV", $"{ally.HitPoints}/{ally.MaxHitPoints} HP")) + ".");
         foreach (var enemy in Fight.Enemies)
             lines.Add($"{enemy.Name[l]}{(enemy.Npc is null ? "" : ", " + enemy.Monster!.Name[l])} ({string.Join(", ", enemy.Monster!.Attacks.Select(a => a.Name[l]))}){l.Pick(" : ", ": ")}" + (enemy.Dead
                 ? Fight.OutOfFightName(enemy)[l]
@@ -450,6 +455,9 @@ public sealed class Srd521Encounter : IEncounter
         && Fight.Enemies.Where(e => !e.Dead && e.HitPoints > 0 && e.Monster is not null).ToList() is { Count: > 0 } standing
         ? JsonSerializer.SerializeToElement(standing.Select(e => new EnemyGroup(e.Monster!.Id, 1, CombatRange.Near, e.Npc, e.HitPoints)).ToList(), CharacterSheetJson.Options)
         : null;
+
+    /// <summary>Followers who fought at the party's side and died.</summary>
+    public IReadOnlyList<string> FallenFollowers => IsOver ? Fight.FallenAllies : [];
 
     /// <summary>Story NPCs killed in the fight (not those knocked out or who surrendered: they live on).</summary>
     public IReadOnlyList<string> Defeated => IsOver ? [.. Fight.Enemies.Where(e => e.Killed && e.Npc is not null).Select(e => e.Npc!).Distinct()] : [];

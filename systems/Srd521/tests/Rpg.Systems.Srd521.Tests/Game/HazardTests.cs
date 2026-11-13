@@ -232,6 +232,31 @@ public class HazardTests
         Assert.Contains("Danger : 1d6 contondants", provider.Requests[^1].Messages[^1].Content);
     }
 
+    /// <summary>The whole party failed the check together: the consequence befalls every member.</summary>
+    [Fact]
+    public async Task FailedGroupCheck_AppliesItsHazard_ToEveryMember()
+    {
+        var rules = Srd521GameRules.Instance;
+        var adventure = Rpg.Game.Adventures.Adventure.Parse(ShaftAdventure);
+        var session = GameSession.Create("puits", "Le puits", rules, rules.CreateCharacter(FightTests.Thorin()), Language.French, 3, adventure: adventure,
+            companions: [new NewCompanion(rules.CreateCharacter(SpellActionTests.Mira()))]);
+        var provider = new ScriptedProvider([
+            """{ "narration": "Un puits s'ouvre sous vos pieds.", "actions": [], "scene": "Le puits", "check": "aucun" }""",
+            """{ "narration": "Vous descendez ensemble.", "roll": "jet de dés", "actions": [ { "type": "request_check", "by": "le groupe", "test": "Acrobaties", "dc": 30, "mode": "normal", "reason": "Descendre par le puits" } ], "scene": "Le puits", "check": "aucun" }""",
+            """{ "narration": "Vous glissez et heurtez le fond.", "actions": [], "scene": "Le puits", "check": "aucun" }""",
+        ]);
+        var engine = new GameEngine(session, rules, provider);
+        await engine.StartAsync();
+        await engine.PlayAsync("Nous descendons tous par le puits.");
+
+        var outcome = await engine.RollAsync();
+
+        var dangers = outcome.Outputs.Where(o => o.Kind == GameOutputKind.Roll && o.Text.French.Contains("Danger : 1d6 contondants")).Select(o => o.Text.French).ToList();
+        Assert.Equal(2, dangers.Count);
+        Assert.Contains(dangers, d => d.StartsWith("Mira — ", StringComparison.Ordinal));
+        Assert.True(((Srd521PlayerCharacter)engine.Companions[0].Character).Sheet.CurrentHitPoints < SpellActionTests.Mira().CurrentHitPoints);
+    }
+
     [Theory]
     [InlineData("tour-du-guet-nord", "infiltration", "Repérer un piège dans le couloir bas", "Entravé")]
     [InlineData("harvest-requiem", "descente", "Repérer un piège dans la galerie latérale", "2d10 contondants")]

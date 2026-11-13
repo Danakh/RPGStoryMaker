@@ -31,7 +31,8 @@ public static class CombatTactics
         for (int guard = 0; guard < 10 && !fight.IsOver && !monster.IsDown && (!monster.ActionUsed || monster.AttacksLeft > 0); guard++)
         {
             // Hidden characters can't be targeted: with nobody else in sight, the monster searches for them.
-            var standing = fight.Party.Where(p => !p.IsDown && !Fight.Hidden(p) && p.SwallowedBy is null).ToList();
+            // The party's side: its characters, then the allies standing with them.
+            var standing = fight.PartySide.Where(p => !p.IsDown && !Fight.Hidden(p) && p.SwallowedBy is null).ToList();
             if (standing.Count == 0)
             {
                 if (!monster.ActionUsed && fight.Party.Any(p => !p.IsDown && Fight.Hidden(p)))
@@ -41,8 +42,10 @@ public static class CombatTactics
             var preferred = standing[Math.Max(0, fight.Enemies.ToList().IndexOf(monster)) % standing.Count];
             var plan = BestPlan(fight, monster, standing, preferred);
             // A spell of its Spellcasting (before any attack of the turn): a limited spell that hinders on its first chance, an
-            // attack spell when it does better than its attacks.
-            if (!monster.ActionUsed && fight.BestMonsterSpell(monster, standing, preferred, plan?.Score ?? 0) is { } spell)
+            // attack spell when it does better than its attacks — at party characters only.
+            var characters = standing.Where(p => p.IsPlayer).ToList();
+            if (!monster.ActionUsed && characters.Count > 0
+                && fight.BestMonsterSpell(monster, characters, characters.Contains(preferred) ? preferred : characters[0], plan?.Score ?? 0) is { } spell)
             {
                 fight.MonsterCastSpell(monster, spell.Spell, spell.Target);
                 break;
@@ -64,6 +67,27 @@ public static class CombatTactics
         // and its next attack has Advantage.
         if (!fight.IsOver && fight.CanMonsterHide(monster))
             fight.MonsterHide(monster);
+    }
+
+    /// <summary>
+    /// The turn of an ally (a follower fighting with the party, <see cref="CombatSide.Ally"/>): its best attack against the
+    /// enemies, stepping closer (the party's side moves toward the enemy) when none is in reach, else the Dodge action.
+    /// </summary>
+    public static void PlayAllyTurn(Fight fight, Combatant ally)
+    {
+        for (int guard = 0; guard < 10 && !fight.IsOver && !ally.IsDown && (!ally.ActionUsed || ally.AttacksLeft > 0); guard++)
+        {
+            var targets = fight.Enemies.Where(e => !e.Dead && !Fight.Hidden(e)).ToList();
+            if (targets.Count == 0)
+                break;
+            var plan = BestPlan(fight, ally, targets);
+            if (plan is null)
+            {
+                MoveCloserOrDash(fight, ally, targets.OrderBy(e => e.Range).ThenBy(e => e.HitPoints).First());
+                break;
+            }
+            Execute(fight, ally, plan);
+        }
     }
 
     /// <summary>
@@ -421,7 +445,7 @@ public static class CombatTactics
         }
         else if (plan.Approach)
         {
-            fight.Approach(attacker.IsPlayer ? plan.Target.Id : null);
+            fight.Approach(attacker.OnPartySide ? plan.Target.Id : null);
         }
         if (fight.IsOver || attacker.IsDown || plan.Target.Dead)
             return;
@@ -445,7 +469,7 @@ public static class CombatTactics
     {
         while (fight.Speed(mover) > 0 && !fight.IsOver && !mover.IsDown && Fight.RangeBetween(mover, toward) is var range && range != CombatRange.Melee
             && mover.MovementLeft >= fight.StepCostFor(mover, range, range - 1))
-            fight.Approach(mover.IsPlayer ? toward.Id : null);
+            fight.Approach(mover.OnPartySide ? toward.Id : null);
     }
 
     /// <summary>No attack possible this turn: move as close as possible, with the Dash action if needed.</summary>
@@ -459,7 +483,7 @@ public static class CombatTactics
             var range = Fight.RangeBetween(mover, toward);
             if (mover.MovementLeft >= fight.StepCostFor(mover, range, range - 1))
             {
-                fight.Approach(mover.IsPlayer ? toward.Id : null);
+                fight.Approach(mover.OnPartySide ? toward.Id : null);
                 continue;
             }
             if (dashed)
@@ -476,7 +500,7 @@ public static class CombatTactics
         if (!mover.ActionUsed && !fight.IsOver && !mover.IsDown)
         {
             // Arrived without attacking (e.g. after a Dash that was not needed): attack if possible now.
-            var targets = mover.IsPlayer ? fight.Enemies.Where(e => !e.Dead).ToList() : fight.Party.Where(p => !p.IsDown && !Fight.Hidden(p) && p.SwallowedBy is null).ToList();
+            var targets = mover.OnPartySide ? fight.Enemies.Where(e => !e.Dead && !Fight.Hidden(e)).ToList() : fight.PartySide.Where(p => !p.IsDown && !Fight.Hidden(p) && p.SwallowedBy is null).ToList();
             var plan = targets.SelectMany(t => fight.AttacksOf(mover).Where(o => fight.CheckAttack(mover, o, t) is null)
                 .Select(o => new Plan(o, t, false, false, fight.ExpectedDamage(mover, o, t, Fight.RangeBetween(mover, t)))))
                 .Where(p => p.Score > 0)

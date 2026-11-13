@@ -31,7 +31,10 @@ public sealed partial class Srd521PlayerCharacter
         Followers = party.Followers;
         IReadOnlyList<Srd521PlayerCharacter> members = [this, .. _companions.Select(c => c.Character)];
         foreach (var member in members)
+        {
             member._party = members;
+            member.Followers = party.Followers;
+        }
     }
 
     /// <summary>The character and their companions (set on each of them by <see cref="JoinParty"/>); empty without companions.</summary>
@@ -97,6 +100,17 @@ public sealed partial class Srd521PlayerCharacter
     /// <summary>The companion of id <paramref name="id"/> in the game, or null.</summary>
     internal Srd521PlayerCharacter? CompanionCharacter(string id) => _companions.FirstOrDefault(c => c.Companion.Id == id).Character;
 
+    /// <summary>
+    /// The followers as they join a fight: those with a creature of the catalog fight at the party's side (allies), the others
+    /// only bring the light they hold (<see cref="Fight.Bystanders"/>).
+    /// </summary>
+    private IReadOnlyList<FightAlly> FightAllies => [.. Followers.Select(f => new FightAlly(f.Name,
+        f.Creature is { } creature && catalog.Monsters.ContainsKey(creature) ? creature : null,
+        f.Npc.Light is { } light && Consumables.FindInCatalog(catalog, light) is Definitions.GearDefinition { Light: not null } item ? item.Id : null))];
+
+    /// <summary>The followers who fight (a creature of the catalog): their XP, for the party's encounter budget.</summary>
+    private int FightingFollowersXp => Followers.Where(f => f.Creature is { } c && catalog.Monsters.ContainsKey(c)).Sum(f => catalog.Monsters[f.Creature!].Experience);
+
     /// <summary>The living companions as they join a fight.</summary>
     private IReadOnlyList<FightCompanion> FightCompanions => LivingCompanions
         .Select(c => new FightCompanion(c.Companion.Id, c.Character.Sheet, c.Companion.Tactics is { } tactics ? CompanionTactics.Parse(tactics) : CompanionTactics.Default))
@@ -123,11 +137,18 @@ public sealed partial class Srd521PlayerCharacter
     /// <summary>"Mira" for the character's own things, "Lampe (Mira)" for another member's.</summary>
     private string OwnedLabel(Srd521PlayerCharacter member, string name) => member == this ? name : $"{name} ({member.Name})";
 
-    /// <summary>The SRD encounter budget of the living party (null for a level the table does not hold).</summary>
+    /// <summary>
+    /// The SRD encounter budget of the living party (null for a level the table does not hold); followers who fight add half
+    /// their XP to each threshold (the game's reading: an ally helps without counting as a member).
+    /// </summary>
     private EncounterDifficulty? PartyBudget()
     {
         var levels = PartyMembers.Select(p => p.Sheet.Level).ToList();
-        return levels.All(level => level is >= 1 and <= 20) ? EncounterDifficulty.Evaluate(levels, []) : null;
+        if (!levels.All(level => level is >= 1 and <= 20))
+            return null;
+        var budget = EncounterDifficulty.Evaluate(levels, []);
+        int bonus = FightingFollowersXp / 2;
+        return bonus == 0 ? budget : budget with { Low = budget.Low + bonus, Moderate = budget.Moderate + bonus, High = budget.High + bonus };
     }
 
     /// <summary>"Thorin, niveau 3" alone, "le groupe (Thorin niveau 3, Mira niveau 2)" with companions.</summary>

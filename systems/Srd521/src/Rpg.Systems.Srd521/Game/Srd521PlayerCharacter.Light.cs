@@ -169,6 +169,10 @@ public sealed partial class Srd521PlayerCharacter
                 Name = LocalizedText.Create(l => OwnedLabel(member, x.Name[l])),
                 Held = false,
             }));
+        // Followers carrying a light (npc_light) stand with the party too.
+        foreach (var follower in Followers)
+            if (follower.Npc.Light is { } light && Vision.FollowerLight(follower.Name, light, catalog) is { } carried)
+                lights.Add(carried);
         return lights;
     }
 

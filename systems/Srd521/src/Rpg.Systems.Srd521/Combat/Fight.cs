@@ -44,6 +44,15 @@ public enum FightSurprise
 /// </param>
 public sealed record CombatLogEntry(int Round, LocalizedText Text, LocalizedText? Highlight = null);
 
+/// <summary>
+/// An NPC following the hero (a follower): with the stat block of <paramref name="MonsterId"/>, it fights at the party's side,
+/// played by the tactics, never commanded, out of the party's defeat; without one (null), it stays out of the fight and only
+/// brings the light it holds (<see cref="Fight.Bystanders"/>).
+/// </summary>
+/// <param name="Name">The NPC's name (given back by <see cref="Fight.FallenAllies"/> when it dies).</param>
+/// <param name="LightItemId">Id of a light source it holds lit, or null.</param>
+public sealed record FightAlly(string Name, string? MonsterId, string? LightItemId = null);
+
 /// <summary>A companion joining a fight on the player character's side: its id in the game, sheet and tactics.</summary>
 /// <param name="Id">Id of the companion in the game (given back by <see cref="Fight.CompanionId"/>), a slug.</param>
 public sealed record FightCompanion(string Id, CharacterSheet Sheet, CompanionTactics Tactics);
@@ -63,6 +72,7 @@ public sealed partial class Fight
     /// <summary>Id of the player character's combatant.</summary>
     public const string HeroId = "pc";
     private const string CompanionPrefix = "companion:";
+    private const string AllyPrefix = "ally:";
 
     private readonly RulesCatalog _catalog;
     private readonly IRandomSource _random;
@@ -88,6 +98,14 @@ public sealed partial class Fight
     public IReadOnlyList<Combatant> Companions { get; private set; } = [];
     /// <summary>The player character then the companions.</summary>
     public IEnumerable<Combatant> Party => Companions.Prepend(Player);
+    /// <summary>The creatures fighting on the party's side with a stat block (followers), in their order.</summary>
+    public IReadOnlyList<Combatant> Allies { get; private set; } = [];
+    /// <summary>Everyone on the party's side: the party characters, then the allies.</summary>
+    public IEnumerable<Combatant> PartySide => Party.Concat(Allies);
+    /// <summary>Followers who do not fight (no creature): they only bring the light they hold.</summary>
+    public IReadOnlyList<FightAlly> Bystanders { get; private set; } = [];
+    /// <summary>Names of the allies killed in this fight (followers who died).</summary>
+    public IReadOnlyList<string> FallenAllies => [.. Allies.Where(a => a.Killed).Select(a => a.Npc ?? a.Name[Language.French])];
     /// <summary>Initiative order.</summary>
     public IReadOnlyList<Combatant> Order => _order;
     public int Round { get; private set; } = 1;
@@ -158,12 +176,13 @@ public sealed partial class Fight
 
     /// <summary>Creates the combatants, rolls initiative and plays the monsters (and companions) acting before the player character.</summary>
     /// <param name="companions">The player character's companions (one at 0 Hit Points stays out of the fight).</param>
+    /// <param name="allies">NPCs following the hero who fight at the party's side (<see cref="FightAlly"/>).</param>
     public static Fight Start(RulesCatalog catalog, CharacterSheet sheet, IEnumerable<EnemyGroup> enemies, IRandomSource random,
         FightSurprise surprise = FightSurprise.None, LightLevel light = LightLevel.Bright, LocalizedText? intro = null,
-        IReadOnlyList<FightCompanion>? companions = null, FightCover cover = FightCover.None)
+        IReadOnlyList<FightCompanion>? companions = null, FightCover cover = FightCover.None, IReadOnlyList<FightAlly>? allies = null)
     {
         var combat = new Fight(catalog, random) { Light = light, Cover = cover };
-        combat.Setup(Equipment.Upgrade(sheet, catalog), companions ?? [], enemies.ToList(), surprise, intro);
+        combat.Setup(Equipment.Upgrade(sheet, catalog), companions ?? [], enemies.ToList(), surprise, intro, allies ?? []);
         return combat;
     }
 
@@ -197,6 +216,8 @@ public sealed partial class Fight
         var companionOrder = state.CompanionIds ?? [];
         fight.Companions = fight._order.Where(c => c.IsCompanion).OrderBy(c => companionOrder.ToList().IndexOf(c.Id)).ToList();
         fight.Enemies = state.EnemyIds.Select(fight.Find).ToList();
+        fight.Allies = (state.AllyIds ?? []).Select(fight.Find).ToList();
+        fight.Bystanders = state.Bystanders ?? [];
         fight._log.AddRange(state.Log);
         return fight;
     }
@@ -211,6 +232,8 @@ public sealed partial class Fight
         Combatants = _order.Select(CombatantState.From).ToList(),
         EnemyIds = Enemies.Select(e => e.Id).ToList(),
         CompanionIds = Companions.Count == 0 ? null : Companions.Select(c => c.Id).ToList(),
+        AllyIds = Allies.Count == 0 ? null : Allies.Select(c => c.Id).ToList(),
+        Bystanders = Bystanders.Count == 0 ? null : Bystanders,
         Log = _log.ToList(),
         Light = Light,
         Cover = Cover,
@@ -243,7 +266,8 @@ public sealed partial class Fight
         return c;
     }
 
-    private void Setup(CharacterSheet sheet, IReadOnlyList<FightCompanion> companions, List<EnemyGroup> groups, FightSurprise surprise, LocalizedText? intro)
+    private void Setup(CharacterSheet sheet, IReadOnlyList<FightCompanion> companions, List<EnemyGroup> groups, FightSurprise surprise, LocalizedText? intro,
+        IReadOnlyList<FightAlly> allies)
     {
         if (groups.Count == 0 || groups.Sum(g => g.Count) == 0)
             throw new LocalizedException("Un combat demande au moins un adversaire.", "A fight needs at least one enemy.");
@@ -286,6 +310,27 @@ public sealed partial class Fight
         }
         Enemies = enemies;
 
+        var allyCombatants = new List<Combatant>();
+        Bystanders = [.. allies.Where(a => a.MonsterId is null && a.LightItemId is not null)];
+        foreach (var ally in allies.Where(a => a.MonsterId is not null))
+        {
+            var monster = _catalog.Monsters.GetValueOrDefault(ally.MonsterId!)
+                ?? throw new LocalizedException($"Monstre inconnu : « {ally.MonsterId} ».", $"Unknown monster: \"{ally.MonsterId}\".");
+            var combatant = new Combatant(AllyPrefix + Rpg.Game.World.WorldState.NewId(ally.Name, allyCombatants.Select(a => a.Id[AllyPrefix.Length..])),
+                LocalizedText.Invariant(ally.Name), CombatSide.Ally, monster)
+            {
+                Npc = ally.Name,
+                LightItemId = ally.LightItemId,
+                HitPoints = monster.HitPoints,
+                MaxHitPoints = monster.HitPoints,
+                ArmorClass = monster.ArmorClass,
+                InitiativeModifier = monster.Initiative,
+            };
+            _monsterOptions[combatant.Id] = AttackOptions.ForMonster(monster, () => combatant.Conditions);
+            allyCombatants.Add(combatant);
+        }
+        Allies = allyCombatants;
+
         if (intro is not null)
             Say(intro);
         SayLighting();
@@ -304,7 +349,7 @@ public sealed partial class Fight
                         $"Surprise: {Player.Name[l]} and their companions are caught unawares (Disadvantage on their Initiative roll).")));
         // Ties: the player character, then the companions, then the enemies, in creation order.
         var rolls = new List<(Combatant Combatant, int Index)>();
-        foreach (var member in Party.ToList())
+        foreach (var member in PartySide.ToList())
         {
             member.Initiative = RollInitiative(member, surprise == FightSurprise.Player);
             rolls.Add((member, rolls.Count));
@@ -384,12 +429,12 @@ public sealed partial class Fight
         _order.FirstOrDefault(c => c.Id == id)
         ?? throw new LocalizedException($"Combattant inconnu : « {id} ».", $"Unknown combatant: \"{id}\".");
 
-    /// <summary>Distance band between a party character and an enemy (the enemy's band); party characters stand together.</summary>
+    /// <summary>Distance band between the party's side and an enemy (the enemy's band); the party's side stands together.</summary>
     public static CombatRange RangeBetween(Combatant a, Combatant b) =>
-        a.IsPlayer && b.IsPlayer ? CombatRange.Melee : a.IsPlayer ? b.Range : a.Range;
+        a.OnPartySide && b.OnPartySide ? CombatRange.Melee : a.OnPartySide ? b.Range : a.Range;
 
     public IEnumerable<Combatant> Opponents(Combatant combatant) =>
-        combatant.IsPlayer ? Enemies.Where(e => !e.Dead) : Party.Where(p => !p.Dead);
+        combatant.OnPartySide ? Enemies.Where(e => !e.Dead) : PartySide.Where(p => !p.Dead);
 
     public int Speed(Combatant combatant)
     {
@@ -404,7 +449,7 @@ public sealed partial class Fight
         if (combatant.LethargyActive)
             speed = 0;
         // Spirit Guardians: an enemy's Speed is halved in the Emanation (the melee band).
-        if (!combatant.IsPlayer && combatant.Range == CombatRange.Melee && SpiritGuardiansUp)
+        if (combatant.IsEnemy && combatant.Range == CombatRange.Melee && SpiritGuardiansUp)
             speed /= 2;
         return Math.Max(0, speed);
     }
@@ -420,7 +465,7 @@ public sealed partial class Fight
     /// (the last 10 feet are inside the 15-foot Emanation, where its Speed is halved: the game's reading on bands).
     /// </summary>
     public int StepCostFor(Combatant mover, CombatRange from, CombatRange to) =>
-        CombatRanges.StepCost(from, to) + (!mover.IsPlayer && to == CombatRange.Melee && from == CombatRange.Near && SpiritGuardiansUp ? 10 : 0);
+        CombatRanges.StepCost(from, to) + (mover.IsEnemy && to == CombatRange.Melee && from == CombatRange.Near && SpiritGuardiansUp ? 10 : 0);
 
     public int RemainingSecondWinds => Stats().SecondWind is { } feature ? Stats().RemainingUses(feature) : 0;
 
@@ -500,7 +545,7 @@ public sealed partial class Fight
     private void FinishTurn()
     {
         var c = Current;
-        if (!c.IsPlayer)
+        if (c.IsEnemy)
             Digest(c);
         EndTurnSpells(c);
         if (c.Raging && (c.RageKeptTurn != _turnCounter || c.Incapacitated))
@@ -547,6 +592,16 @@ public sealed partial class Fight
                     Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} ne peut pas agir.", $"{c.Name[l]} cannot act.")));
                 else if (!c.IsDown)
                     CompanionTactics.PlayTurn(this, c);
+            }
+            else if (c.IsAlly)
+            {
+                if (!c.Dead && (c.Incapacitated || c.SkipTurn))
+                {
+                    c.SkipTurn = false;
+                    Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} ne peut pas agir.", $"{c.Name[l]} cannot act.")));
+                }
+                else if (!c.Dead && !PutOutFire(c) && !EscapeGrapple(c))
+                    CombatTactics.PlayAllyTurn(this, c);
             }
             else if (!c.Dead)
             {
@@ -691,7 +746,7 @@ public sealed partial class Fight
         HordeBreaker(c, option, target);
         CheckOutcome();
         // A readied attack answers an enemy's attack.
-        if (!c.IsPlayer && !IsOver)
+        if (c.IsEnemy && !IsOver)
             TriggerReadied(c);
     }
 
@@ -740,10 +795,10 @@ public sealed partial class Fight
     {
         EnsureCanMove();
         var c = Current;
-        var enemy = c.IsPlayer
+        var enemy = c.OnPartySide
             ? Find(targetId ?? throw new LocalizedException("Cible manquante.", "Missing target."))
             : c;
-        if (enemy.IsPlayer || enemy.Dead)
+        if (enemy.OnPartySide || enemy.Dead)
             throw new LocalizedException("Cible invalide.", "Invalid target.");
         if (enemy.Range == CombatRange.Melee)
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{enemy.Name[l]} est déjà au contact.", $"{enemy.Name[l]} is already in melee.")));
@@ -751,7 +806,7 @@ public sealed partial class Fight
         Spend(c, StepCostFor(c, enemy.Range, to));
         enemy.Range = to;
         var mover = c;
-        Say(LocalizedText.Create(l => mover.IsPlayer
+        Say(LocalizedText.Create(l => mover.OnPartySide
             ? l.Pick($"{mover.Name[l]} s’approche de {enemy.Name[l]} ({to.Name()[l]}).", $"{mover.Name[l]} moves toward {enemy.Name[l]} ({to.Name()[l]}).")
             : l.Pick($"{mover.Name[l]} s’approche ({to.Name()[l]}).", $"{mover.Name[l]} moves closer ({to.Name()[l]}).")));
         // The Emanation of Spirit Guardians covers the melee band.
@@ -759,10 +814,10 @@ public sealed partial class Fight
         {
             RevealTo(enemy);
             // A hidden monster the party walks up to is found when they can see it.
-            if (mover.IsPlayer && enemy.HideDc > 0 && Party.Any(p => !p.Incapacitated && CanSee(p, enemy)))
+            if (mover.OnPartySide && enemy.HideDc > 0 && Party.Any(p => !p.Incapacitated && CanSee(p, enemy)))
                 EndHiding(enemy, LocalizedText.Create(l => l.Pick($"{mover.Name[l]} au contact le voit", $"{mover.Name[l]} in melee sees it")));
             SpiritGuardians(enemy);
-            if (!mover.IsPlayer)
+            if (mover.IsEnemy)
                 TriggerReadied(enemy);
         }
     }
@@ -1338,9 +1393,9 @@ public sealed partial class Fight
 
         if (!option.Melee)
         {
-            bool hostileAdjacent = attacker.IsPlayer
+            bool hostileAdjacent = attacker.OnPartySide
                 ? Enemies.Any(e => !e.Incapacitated && (e == target ? range : e.Range) == CombatRange.Melee)
-                : range == CombatRange.Melee && Party.Any(p => !p.Incapacitated);
+                : range == CombatRange.Melee && PartySide.Any(p => !p.Incapacitated);
             if (hostileAdjacent)
                 setup.AddAdvantage(new("ennemi au contact", "enemy within 5 ft."), RollMode.Disadvantage);
             if (option.IsLongRange(range))
@@ -1660,7 +1715,7 @@ public sealed partial class Fight
                 Say(LocalizedText.Create(l => l.Pick($"{name[l]} : Vitesse de {target.Name[l]} réduite de {RulesText.Distance(10, l)}.",
                     $"{name[l]}: {target.Name[l]}’s Speed is reduced by {RulesText.Distance(10, l)}.")));
                 break;
-            case WeaponMastery.Push when !target.IsPlayer && Size(target) <= Definitions.Size.Large && target.Range == CombatRange.Melee && !target.IsDown:
+            case WeaponMastery.Push when target.IsEnemy && Size(target) <= Definitions.Size.Large && target.Range == CombatRange.Melee && !target.IsDown:
                 target.Range = CombatRange.Near;
                 Say(LocalizedText.Create(l => l.Pick($"{name[l]} : {target.Name[l]} est repoussé ({CombatRange.Near.Name()[l]}).",
                     $"{name[l]}: {target.Name[l]} is pushed away ({CombatRange.Near.Name()[l]}).")));
@@ -1902,7 +1957,7 @@ public sealed partial class Fight
         else
             OnDamaged(attacker, target, damage);
         // Dark One's Blessing: reducing an enemy to 0 Hit Points.
-        if (attacker.IsPlayer && !target.IsPlayer && target.Killed && damage > 0 && Stats().DarkOnesBlessingSource is { } blessing && !attacker.IsDown)
+        if (attacker.IsPlayer && target.IsEnemy && target.Killed && damage > 0 && Stats().DarkOnesBlessingSource is { } blessing && !attacker.IsDown)
         {
             int temp = Math.Max(1, Stats().AbilityModifier(Ability.Charisma) + ActorSheet.Level);
             if (temp > attacker.TemporaryHitPoints)
@@ -1970,7 +2025,7 @@ public sealed partial class Fight
         if (c.IsPlayer && against == Condition.Poisoned && Consumables.HasEffect(ActorSheet, Consumables.AntitoxinEffect))
             setup.AddAdvantage(new("Antidote", "Antitoxin"), RollMode.Advantage);
         // Cover: an enemy out of melee is behind it against the party's effects.
-        if (ability == Ability.Dexterity && !c.IsPlayer && CoverAgainst(c.Range) is > 0 and var cover)
+        if (ability == Ability.Dexterity && c.IsEnemy && CoverAgainst(c.Range) is > 0 and var cover)
             setup.AddModifier(CoverName(Cover), cover);
         return Inspire(c, setup, D20TestResolver.Resolve(setup, _random));
     }

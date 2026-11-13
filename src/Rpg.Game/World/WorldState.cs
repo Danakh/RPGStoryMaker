@@ -414,6 +414,11 @@ public sealed class Npc
     public string? Secret { get; set; }
     /// <summary>Id of a creature of the rule system giving the NPC's statistics.</summary>
     public string? Creature { get; set; }
+    /// <summary>
+    /// The light source the NPC holds lit (a follower carrying a torch: <c>npc_light</c>), named as the rule system names it
+    /// in the game's language (<see cref="Rules.IGameRules.LightSources"/>); null when none.
+    /// </summary>
+    public string? Light { get; set; }
     /// <summary>What the NPC knows (learned during the game), for the GM: they can only say what they know.</summary>
     public List<string> Knows { get; init; } = [];
     /// <summary>What the NPC told the player character, with when: they remember it and do not contradict it.</summary>

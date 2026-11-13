@@ -19,6 +19,10 @@ public sealed record FightState
     public required IReadOnlyList<string> EnemyIds { get; init; }
     /// <summary>Ids of the companions in their order of the game; null without companions.</summary>
     public IReadOnlyList<string>? CompanionIds { get; init; }
+    /// <summary>Ids of the allies (followers fighting with the party) in their order; null without allies.</summary>
+    public IReadOnlyList<string>? AllyIds { get; init; }
+    /// <summary>Followers out of the fight who bring a light (<see cref="Fight.Bystanders"/>); null without.</summary>
+    public IReadOnlyList<FightAlly>? Bystanders { get; init; }
     public required IReadOnlyList<CombatLogEntry> Log { get; init; }
     /// <summary>The light where the fight happens, before the character's own lights (older saves: bright).</summary>
     public Rpg.Game.World.LightLevel Light { get; init; }
@@ -33,6 +37,8 @@ public sealed record CombatantState
     public required CombatSide Side { get; init; }
     public string? MonsterId { get; init; }
     public string? Npc { get; init; }
+    /// <summary>An ally's light source (<see cref="Combatant.LightItemId"/>).</summary>
+    public string? LightItemId { get; init; }
     /// <summary>A companion's character sheet (the player character's is <see cref="FightState.Sheet"/>).</summary>
     public CharacterSheet? Sheet { get; init; }
     public CompanionTactics? Tactics { get; init; }
@@ -137,7 +143,7 @@ public sealed record CombatantState
 
     internal static CombatantState From(Combatant c) => new()
     {
-        Id = c.Id, Name = c.Name, Side = c.Side, MonsterId = c.Monster?.Id, Npc = c.Npc,
+        Id = c.Id, Name = c.Name, Side = c.Side, MonsterId = c.Monster?.Id, Npc = c.Npc, LightItemId = c.LightItemId,
         Sheet = c.IsCompanion ? c.Sheet : null, Tactics = c.Tactics,
         Initiative = c.Initiative, InitiativeModifier = c.InitiativeModifier,
         HitPoints = c.HitPoints, MaxHitPoints = c.MaxHitPoints, TemporaryHitPoints = c.TemporaryHitPoints, ArmorClass = c.ArmorClass,
@@ -165,6 +171,7 @@ public sealed record CombatantState
     internal Combatant ToCombatant(Definitions.MonsterDefinition? monster) => new(Id, Name, Side, monster)
     {
         Npc = Npc,
+        LightItemId = LightItemId,
         Tactics = Tactics,
         Initiative = Initiative, InitiativeModifier = InitiativeModifier,
         HitPoints = HitPoints, MaxHitPoints = MaxHitPoints, TemporaryHitPoints = TemporaryHitPoints, ArmorClass = ArmorClass,

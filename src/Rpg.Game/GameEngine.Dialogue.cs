@@ -202,6 +202,8 @@ public sealed partial class GameEngine
             }
             else if (action.Type == PassItem)
                 error = ValidatePassItem(action);
+            else if (action.Type == NpcLight)
+                error = ValidateNpcLight(action, world);
             else if (_actions.Any(a => a.Type == action.Type))
             {
                 var (actor, actorError) = Party.ActorOf(action);
