@@ -37,6 +37,8 @@ public sealed record AttackOption
     public MonsterGrapple? Grapple { get; init; }
     /// <summary>A monster's attack whose target saves against a condition when hit (the ghast's Claw).</summary>
     public MonsterHitSave? SaveOnHit { get; init; }
+    /// <summary>A monster's attack that curses the creature it hits (<see cref="MonsterAttackDefinition.Curse"/>).</summary>
+    public MonsterCurse? Curse { get; init; }
 
     /// <summary>Mastery property the attacker can use with this weapon.</summary>
     public WeaponMastery? Mastery { get; init; }
@@ -135,6 +137,7 @@ public static class AttackOptions
                     ConditionOnHitMaxSize = attack.ConditionOnHitMaxSize,
                     Grapple = attack.Grapple,
                     SaveOnHit = attack.SaveOnHit,
+                    Curse = attack.Curse,
                     ProficiencyBonus = monster.ProficiencyBonus,
                 };
             });

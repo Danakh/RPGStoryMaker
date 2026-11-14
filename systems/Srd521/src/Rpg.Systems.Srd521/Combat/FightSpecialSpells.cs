@@ -1,5 +1,6 @@
 using Rpg.Localization;
 using Rpg.Systems.Srd521.Abilities;
+using Rpg.Systems.Srd521.Characters;
 using Rpg.Systems.Srd521.Checks;
 using Rpg.Systems.Srd521.Conditions;
 using Rpg.Systems.Srd521.Definitions;
@@ -132,6 +133,20 @@ public sealed partial class Fight
                 var condition = Spellcasting.RestorableConditions.First(pc.Conditions.Has);
                 pc.Conditions = pc.Conditions.Without(condition);
                 fight.Say(cast.Line(l => l.Pick($"fin de l’état {RulesText.Name(condition)[l]}.", $"the {RulesText.Name(condition)[l]} condition ends.")));
+            },
+        },
+        // Remove Curse: every curse on the touched member of the party ends (a mummy's Rotting Fist).
+        new("remove-curse")
+        {
+            TargetsAlly = true,
+            Check = (_, who, spell) => Curses.Of(who.Sheet).Count > 0 ? null
+                : LocalizedText.Create(l => l.Pick($"{who.Name[l]} n’est sous le coup d’aucune malédiction que {spell.Name[l]} puisse lever.", $"{who.Name[l]} has no curse {spell.Name[l]} can end.")),
+            Cast = (fight, cast) =>
+            {
+                var who = cast.Target ?? cast.Caster;
+                var (sheet, lifted) = Curses.Lift(who.Sheet);
+                who.Sheet = sheet;
+                fight.Say(cast.Line(l => $"{who.Name[l]} — {lifted?[l]}"));
             },
         },
         new("invisibility")

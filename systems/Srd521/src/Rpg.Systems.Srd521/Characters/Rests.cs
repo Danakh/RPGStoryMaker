@@ -49,7 +49,10 @@ public static class Rests
         int hp = sheet.CurrentHitPoints;
         int spent = 0;
         int available = Math.Min(stats.RemainingHitDice, maxHitDice ?? int.MaxValue);
-        while (spent < available && hp < stats.MaxHitPoints)
+        if (sheet.CannotRegainHitPoints && hp < stats.MaxHitPoints)
+            lines.Add(LocalizedText.Create(l => l.Pick($"{sheet.Name} ne peut pas récupérer de points de vie ({Curses.Name(Curses.MummyRot)[l]}).",
+                $"{sheet.Name} can’t regain Hit Points ({Curses.Name(Curses.MummyRot)[l]}).")));
+        while (spent < available && hp < stats.MaxHitPoints && !sheet.CannotRegainHitPoints)
         {
             int roll = random.NextInt(1, stats.HitDie);
             int healed = Math.Min(Math.Max(1, roll + con), stats.MaxHitPoints - hp);
@@ -135,19 +138,27 @@ public static class Rests
         var sheet = stats.Sheet;
         var lines = new List<LocalizedText>();
 
-        if (sheet.CurrentHitPoints == 0)
+        // A mummy's curse keeps the character from regaining Hit Points: one at 0 stays down.
+        bool cursed = sheet.CannotRegainHitPoints;
+        if (sheet.CurrentHitPoints == 0 && !cursed)
             lines.Add(new($"{sheet.Name} reprend connaissance (Stabilisé, 1 PV après 1d4 heures).",
                 $"{sheet.Name} regains consciousness (Stable, 1 HP after 1d4 hours)."));
         var conditions = sheet.ActiveConditions;
-        if (sheet.CurrentHitPoints == 0)
+        if (sheet.CurrentHitPoints == 0 && !cursed)
             conditions = conditions.Where(c => c is not (Condition.Unconscious or Condition.Prone)).ToList();
 
-        // Aid ends with the Long Rest (8 hours): its Hit Points go; a reduced maximum returns to normal.
-        int max = stats.MaxHitPoints - stats.AidHitPoints + sheet.HitPointMaximumReduction;
-        int healed = max - sheet.CurrentHitPoints;
+        // Aid ends with the Long Rest (8 hours): its Hit Points go; a reduced maximum returns to normal — not under a mummy's
+        // curse.
+        int reduction = cursed ? sheet.HitPointMaximumReduction : 0;
+        int max = stats.MaxHitPoints - stats.AidHitPoints + sheet.HitPointMaximumReduction - reduction;
+        int current = cursed ? Math.Min(sheet.CurrentHitPoints, max) : max;
+        int healed = current - sheet.CurrentHitPoints;
         lines.Add(LocalizedText.Create(l => l.Pick(
-            $"Points de vie : {max}/{max}" + (healed > 0 ? $" (+{healed})." : "."),
-            $"Hit Points: {max}/{max}" + (healed > 0 ? $" (+{healed})." : "."))));
+            $"Points de vie : {current}/{max}" + (healed > 0 ? $" (+{healed})." : "."),
+            $"Hit Points: {current}/{max}" + (healed > 0 ? $" (+{healed})." : "."))));
+        if (cursed)
+            lines.Add(LocalizedText.Create(l => l.Pick($"{sheet.Name} ne récupère aucun point de vie et son maximum ne revient pas à la normale ({Curses.Name(Curses.MummyRot)[l]}).",
+                $"{sheet.Name} regains no Hit Points and their maximum doesn’t return to normal ({Curses.Name(Curses.MummyRot)[l]}).")));
         lines.Add(LocalizedText.Create(l => l.Pick(
             $"Dés de vie : {stats.MaxHitDice}/{stats.MaxHitDice}.",
             $"Hit Point Dice: {stats.MaxHitDice}/{stats.MaxHitDice}.")));
@@ -163,9 +174,9 @@ public static class Rests
 
         sheet = sheet with
         {
-            CurrentHitPoints = max,
+            CurrentHitPoints = current,
             TemporaryHitPoints = 0,
-            HitPointMaximumReduction = 0,
+            HitPointMaximumReduction = reduction,
             ExpendedHitDice = 0,
             ExpendedUses = expendedUses,
             ActiveConditions = conditions,

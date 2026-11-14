@@ -200,6 +200,10 @@
     "description": {
       "en": "At your touch, all curses affecting one creature or object end. If the object is a cursed magic item, its curse remains, but the spell breaks its owner’s Attunement to the object so it can be removed or discarded.",
       "fr": "À votre contact, toutes les malédictions qui affectent une créature ou un objet prennent fin. Si la cible est un objet magique maudit, la malédiction reste en place, mais le sort rompt l’Harmonisation du propriétaire avec l’objet, si bien que celui-ci peut s’en défaire ou s’en débarrasser."
+    },
+    "effect": {
+      "type": "special",
+      "id": "remove-curse"
     }
   },
   {

@@ -1380,6 +1380,12 @@ public sealed partial class Fight
 
     private int Heal(Combatant c, int amount)
     {
+        if (c.IsPlayer && c.Sheet.CannotRegainHitPoints && amount > 0)
+        {
+            Say(LocalizedText.Create(l => l.Pick($"  {c.Name[l]} ne peut pas récupérer de points de vie ({Curses.Name(Curses.MummyRot)[l]}).",
+                $"  {c.Name[l]} can’t regain Hit Points ({Curses.Name(Curses.MummyRot)[l]}).")));
+            return 0;
+        }
         int before = c.HitPoints;
         c.HitPoints = Math.Min(c.MaxHitPoints, c.HitPoints + amount);
         if (before == 0 && c.HitPoints > 0)
@@ -1844,6 +1850,13 @@ public sealed partial class Fight
             Inflict(target, condition, LocalizedText.Create(l => option.Name[l]));
         MonsterGrapple(attacker, option, target);
         SaveOnHit(attacker, option, target);
+        if (option.Curse is { } curse && target.IsPlayer && Curses.Of(target.Sheet).Count == 0)
+        {
+            target.Sheet = Curses.Lay(target.Sheet, curse);
+            Say(LocalizedText.Create(l => l.Pick($"  {target.Name[l]} est maudit ({option.Name[l]}) : plus aucun point de vie récupéré, et son maximum de points de vie diminue de {Curses.MummyRotDecrease} toutes les 24 heures, jusqu’à ce que la malédiction soit levée.",
+                $"  {target.Name[l]} is cursed ({option.Name[l]}): no Hit Points can be regained, and their Hit Point maximum decreases by {Curses.MummyRotDecrease} every 24 hours, until the curse is lifted.")),
+                LocalizedText.Create(l => l.Pick($"La malédiction de la momie ronge {target.Name[l]}.", $"The mummy’s curse eats into {target.Name[l]}.")));
+        }
 
         if (option.Mastery is not { } mastery || kind == AttackKind.Cleave)
             return;
@@ -2066,7 +2079,12 @@ public sealed partial class Fight
                 int excess = damage - before;
                 if (target.IsPlayer)
                 {
-                    if (excess >= target.MaxHitPoints)
+                    if (option.Curse == MonsterCurse.MummyRot)
+                    {
+                        target.Dead = true;
+                        consequences.Add(LocalizedText.Create(l => l.Pick($"{option.Name[l]} : meurt, réduit en poussière", $"{option.Name[l]}: dies and turns to dust")));
+                    }
+                    else if (excess >= target.MaxHitPoints)
                     {
                         target.Dead = true;
                         consequences.Add(new("Dégâts massifs : meurt sur le coup", "Massive damage: dies instantly"));

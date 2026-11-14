@@ -162,6 +162,9 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             var conditions = Sheet.ActiveConditions.Select(c => RulesText.Name(c)[l]).ToList();
             if (Sheet.ExhaustionLevel > 0)
                 conditions.Add($"{RulesText.Exhaustion[l]} {Sheet.ExhaustionLevel}");
+            conditions.AddRange(Curses.Of(Sheet).Select(c => Curses.Name(c)[l] + (c == Curses.MummyRot
+                ? l.Pick($" (ne récupère aucun PV, maximum −{Curses.MummyRotDecrease} toutes les 24 heures ; levée par Délivrance des malédictions ou end_condition)",
+                    $" (regains no HP, maximum −{Curses.MummyRotDecrease} every 24 hours; lifted by Remove Curse or end_condition)") : "")));
             sb.AppendLine(l.Pick("États : ", "Conditions: ") + (conditions.Count == 0 ? l.Pick("aucun", "none") : string.Join(", ", conditions)));
             if (ItemEffectsText(l) is { } itemEffects)
                 sb.AppendLine(itemEffects);
@@ -285,6 +288,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         var conditions = Sheet.ActiveConditions.Select(c => new SheetEntry(RulesText.Name(c), LocalizedText.Empty)).ToList();
         if (Sheet.ExhaustionLevel > 0)
             conditions.Add(new SheetEntry(RulesText.Exhaustion, Text(Sheet.ExhaustionLevel.ToString())));
+        conditions.AddRange(Curses.Of(Sheet).Select(c => new SheetEntry(Curses.Name(c), LocalizedText.Empty)));
         conditions.AddRange(Sheet.ItemEffects.Select(effect => new SheetEntry(ItemEffectName(effect),
             Sheet.MinutesLeft(TimedEffect.OfItem(effect)) is { } itemLeft ? GameTime.Duration(itemLeft) : LocalizedText.Empty)));
         conditions.AddRange(Sheet.ActiveSpells.Where(id => Sheet.MinutesLeft(TimedEffect.OfSpell(id)) is not null).Select(id => new SheetEntry(
@@ -1082,8 +1086,17 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             Sheet = Sheet.WithoutCondition(condition);
             restored = LocalizedText.Create(l => l.Pick($" Fin de l’état {RulesText.Name(condition)[l]}.", $" The {RulesText.Name(condition)[l]} condition ends."));
         }
+        // Remove Curse on the character or a member of the party: their curses end (on anyone else: the GM's end_condition).
+        if (spell.Effect is SpellSpecialEffect { Id: "remove-curse" } && (self ? this : PartyMember(target)) is { } touched)
+        {
+            var (lifted, ended) = Curses.Lift(touched.Sheet);
+            touched.Sheet = lifted;
+            restored = ended is null ? new LocalizedText($" {touched.Name} n’était sous le coup d’aucune malédiction.", $" {touched.Name} had no curse.")
+                : LocalizedText.Create(l => $" {touched.Name} — {ended[l]}");
+        }
         var effect = spell.Effect is SpellSpecialEffect special ? special.Id switch
         {
+            "remove-curse" => restored ?? LocalizedText.Empty,
             "guidance" when self => new LocalizedText(" Assistance : +1d4 au prochain test de caractéristique.", " Guidance: +1d4 to the next ability check."),
             "mage-armor" when self => LocalizedText.Create(l => l.Pick($" CA {Stats().ArmorClass.Total}.", $" AC {Stats().ArmorClass.Total}.")),
             "shield-of-faith" when self => LocalizedText.Create(l => l.Pick($" CA {Stats().ArmorClass.Total}.", $" AC {Stats().ArmorClass.Total}.")),
@@ -1163,17 +1176,12 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             int healed = amount;
             var member = self ? null : PartyMember(target);
             if (self)
-            {
-                healed = Math.Min(amount, stats.MaxHitPoints - Sheet.CurrentHitPoints);
-                Sheet = Sheet with { CurrentHitPoints = Sheet.CurrentHitPoints + healed };
-                if (healed > 0 && Sheet.ActiveConditions.Contains(Condition.Unconscious))
-                    Sheet = Sheet with { ActiveConditions = Sheet.ActiveConditions.Where(c => c != Condition.Unconscious).ToList() };
-            }
+                healed = ReceiveHealing(amount);
             else if (member is not null)
                 healed = member.ReceiveHealing(amount);
             var dice = string.Join(", ", roll.Terms.SelectMany(t => t.Dice).Select(d => d.Value));
             var detail = LocalizedText.Create(l => label[l] + l.Pick(" : ", ": ") + $"{healDice} [{dice}] {RulesText.Signed(modifier)}" + (disciple > 0 ? l.Pick($" +{disciple} Disciple de la Vie", $" +{disciple} Disciple of Life") : "") + $" = {amount}"
-                + (self ? l.Pick($" → +{healed} PV ({Sheet.CurrentHitPoints}/{stats.MaxHitPoints}).", $" → +{healed} HP ({Sheet.CurrentHitPoints}/{stats.MaxHitPoints}).")
+                + (self ? (Sheet.CannotRegainHitPoints ? HealedText(this, healed)[l] : l.Pick($" → +{healed} PV ({Sheet.CurrentHitPoints}/{stats.MaxHitPoints}).", $" → +{healed} HP ({Sheet.CurrentHitPoints}/{stats.MaxHitPoints})."))
                     : member is not null ? HealedText(member, healed)[l]
                     : l.Pick($" points de vie rendus à {target}.", $" Hit Points restored to {target}.")));
             return new GmRollResolution(detail, detail, null);

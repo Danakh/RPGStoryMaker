@@ -26,7 +26,7 @@ public sealed partial class Srd521PlayerCharacter
     internal List<LocalizedText> CountDown(int minutes, bool uncertain)
     {
         var (sheet, burnt) = LightSources.Burn(Sheet.WithoutStaleEffects(), catalog, minutes, uncertain);
-        _lightNotes.AddRange(burnt);
+        _clockNotes.AddRange(burnt);
         bool hadAid = sheet.ActiveSpells.Contains("aid");
         var ended = new List<LocalizedText>();
         var left = new List<TimedEffect>();
@@ -39,6 +39,16 @@ public sealed partial class Srd521PlayerCharacter
                 continue;
             }
             int passed = uncertain && effect.Started ? minutes / 2 : minutes;
+            if (effect.Subject(TimedEffect.CursePrefix) == Curses.MummyRot && effect.Minutes is { } untilDecrease)
+            {
+                int left24 = untilDecrease - passed, decreases = 0;
+                for (; left24 <= 0; left24 += Curses.MummyRotMinutes)
+                    decreases++;
+                left.Add(effect with { Minutes = left24, Started = false });
+                if (decreases > 0)
+                    sheet = Rot(sheet, decreases * Curses.MummyRotDecrease);
+                continue;
+            }
             if (effect.Minutes is not { } remaining)
                 left.Add(effect with { Started = false });
             else if (remaining > passed)
@@ -54,6 +64,21 @@ public sealed partial class Srd521PlayerCharacter
         if (hadAid && !Sheet.ActiveSpells.Contains("aid"))
             Sheet = Sheet with { CurrentHitPoints = Math.Min(Sheet.CurrentHitPoints, Stats().MaxHitPoints) };
         return ended;
+    }
+
+    /// <summary>A mummy's curse lowers the Hit Point maximum by <paramref name="amount"/>; the character dies when it reaches 0.</summary>
+    private CharacterSheet Rot(CharacterSheet sheet, int amount)
+    {
+        int before = CharacterEvaluator.Evaluate(sheet, catalog).Stats?.MaxHitPoints ?? 0;
+        int maximum = Math.Max(0, before - amount);
+        sheet = sheet with { HitPointMaximumReduction = sheet.HitPointMaximumReduction + (before - maximum), CurrentHitPoints = Math.Min(sheet.CurrentHitPoints, maximum) };
+        var name = Curses.Name(Curses.MummyRot);
+        _clockNotes.Add(LocalizedText.Create(l => l.Pick($"{sheet.Name} — {name[l]} : maximum de points de vie {before} → {maximum}.",
+            $"{sheet.Name} — {name[l]}: Hit Point maximum {before} → {maximum}.")));
+        if (maximum > 0 || sheet.Dead)
+            return sheet;
+        _clockNotes.Add(LocalizedText.Create(l => l.Pick($"{sheet.Name} meurt : son maximum de points de vie atteint 0.", $"{sheet.Name} dies: their Hit Point maximum reaches 0.")));
+        return sheet with { Dead = true };
     }
 
     /// <summary>The sheet once what <paramref name="effect"/> is about is over (the spell ends, the condition goes, the torch is burnt).</summary>
@@ -78,12 +103,12 @@ public sealed partial class Srd521PlayerCharacter
     }
 
     /// <summary>What happened to the light sources since last asked (a torch burnt out, a lamp refilled), for the player and the GM.</summary>
-    private readonly List<LocalizedText> _lightNotes = [];
+    private readonly List<LocalizedText> _clockNotes = [];
 
-    internal IReadOnlyList<LocalizedText> TakeLightNotes()
+    internal IReadOnlyList<LocalizedText> TakeClockNotes()
     {
-        var notes = _lightNotes.ToList();
-        _lightNotes.Clear();
+        var notes = _clockNotes.ToList();
+        _clockNotes.Clear();
         return notes;
     }
 
@@ -102,6 +127,7 @@ public sealed partial class Srd521PlayerCharacter
         : effect.Subject(TimedEffect.LightPrefix) is { } light && catalog.Items.TryGetValue(light, out var source) ? source.Name
         : effect.Subject(TimedEffect.AbilityPrefix) is "wild-shape" ? new("Forme sauvage", "Wild Shape")
         : effect.Subject(TimedEffect.AbilityPrefix) is "rage" ? new("Rage", "Rage")
+        : effect.Subject(TimedEffect.CursePrefix) is { } curse ? Curses.Name(curse)
         : LocalizedText.Invariant(effect.Id);
 
     /// <summary>
@@ -111,7 +137,7 @@ public sealed partial class Srd521PlayerCharacter
     private string? TimedEffectsText(Language l)
     {
         var lit = LightSources.Lit(Sheet, catalog).Select(i => TimedEffect.OfLight(i.Id)).ToHashSet();
-        var effects = Sheet.WithoutStaleEffects().Effects.Where(e => e.Minutes is not null && (e.Subject(TimedEffect.LightPrefix) is null || e.Minutes > 0 && lit.Contains(e.Id)))
+        var effects = Sheet.WithoutStaleEffects().Effects.Where(e => e.Minutes is not null && e.Subject(TimedEffect.CursePrefix) is null && (e.Subject(TimedEffect.LightPrefix) is null || e.Minutes > 0 && lit.Contains(e.Id)))
             .Select(e => (e.Subject(TimedEffect.ItemPrefix) is { } item ? ShortItemEffectName(item) : EffectName(e))[l] + $" ({GameTime.Duration(e.Minutes!.Value)[l]})")
             .ToList();
         return effects.Count == 0 ? null : l.Pick("Effets en cours (temps restant) : ", "Ongoing effects (time left): ") + string.Join(", ", effects) + ".";

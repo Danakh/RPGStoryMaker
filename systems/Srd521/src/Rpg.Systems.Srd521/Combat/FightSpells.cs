@@ -128,6 +128,8 @@ public sealed partial class Fight
                 target = null;
             if (target is null && spell.Effect is SpellSpecialEffect { Id: "warding-bond" })
                 throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{spell.Name[l]} se lance sur un autre membre du groupe.", $"{spell.Name[l]} is cast on another member of the party.")));
+            if (SpecialOf(spell)?.Check?.Invoke(this, target ?? pc, spell) is { } cannot)
+                throw new LocalizedException(cannot);
         }
         else if (NeedsTarget(spell))
         {

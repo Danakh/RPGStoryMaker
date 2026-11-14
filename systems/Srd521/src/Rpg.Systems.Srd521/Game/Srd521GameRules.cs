@@ -413,6 +413,9 @@ public sealed class Srd521GameRules : IGameRules
     /// <summary>Value of hazard's "condition" and end_condition's: Exhaustion from suffocating, all removed when breathing again.</summary>
     internal static LocalizedText SuffocationLabel { get; } = new("Épuisement (asphyxie)", "Exhaustion (suffocation)");
 
+    /// <summary>end_condition on a curse (<see cref="Characters.Curses"/>): it is lifted.</summary>
+    internal static LocalizedText CurseLabel { get; } = new("malédiction", "curse");
+
     /// <summary>Values of heal's "hit_points" meaning every Hit Point.</summary>
     internal static IReadOnlyList<LocalizedText> HealAll { get; } = [new("tous", "all")];
 
@@ -558,8 +561,9 @@ public sealed class Srd521GameRules : IGameRules
             new(EndCondition, new("Un état du personnage prend fin avant le repos prévu (il se libère du filet, le poison se dissipe, on le soigne).",
                 "A condition of the character ends before the planned rest (they free themselves from the net, the poison wears off, they are treated)."),
             [
-                new("condition", GmSchema.Enum(HazardConditions.Select(c => RulesText.Name(c)[l]).Append(SuffocationLabel[l])),
-                    new("état qui prend fin ; Épuisement (asphyxie) : il respire à nouveau", "condition that ends; Exhaustion (suffocation): they can breathe again")),
+                new("condition", GmSchema.Enum(HazardConditions.Select(c => RulesText.Name(c)[l]).Append(SuffocationLabel[l]).Append(CurseLabel[l])),
+                    new("état qui prend fin ; Épuisement (asphyxie) : il respire à nouveau ; malédiction : levée (Délivrance des malédictions d'un PNJ)",
+                        "condition that ends; Exhaustion (suffocation): they can breathe again; curse: lifted (an NPC's Remove Curse)")),
                 new("reason", GmSchema.String(), new("pourquoi", "why")),
             ], CompanionsMayAct: true),
             new(Heal, new("Un PNJ ou un lieu soigne le personnage (prêtre du temple contre une offrande, guérisseur, source sacrée) ; jamais pour un repos, un sort ou une potion du personnage.",

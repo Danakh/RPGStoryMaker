@@ -16,6 +16,13 @@ public enum MonsterAttackKind
     MeleeOrRanged,
 }
 
+/// <summary>A curse laid by a monster's attack (<see cref="Characters.Curses"/>).</summary>
+public enum MonsterCurse
+{
+    /// <summary>The mummy's Rotting Fist: no Hit Points regained, the Hit Point maximum decreases every 24 hours, death and dust at 0 Hit Points.</summary>
+    MummyRot,
+}
+
 /// <summary>One attack of a monster's stat block, e.g. "Scimitar. Melee Attack Roll: +4, reach 5 ft. Hit: 5 (1d6 + 2) Slashing damage".</summary>
 public sealed record MonsterAttackDefinition
 {
@@ -45,6 +52,8 @@ public sealed record MonsterAttackDefinition
     public MonsterGrapple? Grapple { get; init; }
     /// <summary>A saving throw the target of a hit makes, e.g. the ghast's Claw: "Constitution Saving Throw: DC 10. Failure: Paralyzed until the end of its next turn".</summary>
     public MonsterHitSave? SaveOnHit { get; init; }
+    /// <summary>A curse laid on a creature it hits (the mummy's Rotting Fist); a character it drops to 0 Hit Points dies.</summary>
+    public MonsterCurse? Curse { get; init; }
 
     [JsonIgnore]
     public DiceExpression DamageExpression => DiceExpression.Parse(Damage);

@@ -37,7 +37,7 @@ public sealed partial class Srd521Party
         foreach (var member in members)
         {
             var ended = member.CountDown(minutes, uncertain);
-            lines.AddRange(member.TakeLightNotes());
+            lines.AddRange(member.TakeClockNotes());
             if (ended.Count > 0)
                 lines.Add(LocalizedText.Create(l => (members.Count > 1 ? $"{member.Name} — " : "")
                     + l.Pick("Fin de : ", "Ended: ") + string.Join(", ", ended.Select(n => n[l])) + "."));

@@ -393,6 +393,9 @@ public sealed partial class Srd521PlayerCharacter
     {
         condition = null;
         var text = action.GetString("condition");
+        if (text is not null && Curses.Names(text))
+            return Curses.Of(Sheet).Count > 0 ? null
+                : new($"{Sheet.Name} n’est sous le coup d’aucune malédiction.", $"{Sheet.Name} is under no curse.");
         if (text is not null && (SameName(text, SuffocationLabel.French) || SameName(text, SuffocationLabel.English)))
             return Sheet.SuffocationExhaustion > 0 ? null
                 : new($"{Sheet.Name} n’a pas d’Épuisement dû à l’asphyxie.", $"{Sheet.Name} has no Exhaustion from suffocating.");
@@ -410,6 +413,12 @@ public sealed partial class Srd521PlayerCharacter
 
     private GmActionResult ApplyEndCondition(GmAction action)
     {
+        if (action.GetString("condition") is { } named && Curses.Names(named))
+        {
+            var (lifted, liftedText) = Curses.Lift(Sheet);
+            Sheet = lifted;
+            return new GmActionApplied(LocalizedText.Create(l => $"{Sheet.Name} — {liftedText![l]}"));
+        }
         ValidateEndCondition(action, out var ended);
         if (ended is not { } condition)
         {
@@ -437,6 +446,9 @@ public sealed partial class Srd521PlayerCharacter
             if (dice is null)
                 return Invalid("hit_points", text);
         }
+        if (Sheet.CannotRegainHitPoints)
+            return new($"{Sheet.Name} est maudit et ne peut pas récupérer de points de vie tant que la malédiction n’est pas levée (Délivrance des malédictions, ou end_condition « malédiction »).",
+                $"{Sheet.Name} is cursed and can’t regain Hit Points until the curse is lifted (Remove Curse, or end_condition \"curse\").");
         return Sheet.CurrentHitPoints >= Stats().MaxHitPoints
             ? new($"{Sheet.Name} a déjà tous ses points de vie.", $"{Sheet.Name} already has all their Hit Points.")
             : null;

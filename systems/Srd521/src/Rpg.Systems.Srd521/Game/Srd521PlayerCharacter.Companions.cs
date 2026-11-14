@@ -40,6 +40,8 @@ public sealed partial class Srd521PlayerCharacter
     /// <summary>Regains up to <paramref name="amount"/> Hit Points (an Unconscious character wakes up); returns how many.</summary>
     private int ReceiveHealing(int amount)
     {
+        if (Sheet.CannotRegainHitPoints)
+            return 0;
         int healed = Math.Clamp(amount, 0, Stats().MaxHitPoints - Sheet.CurrentHitPoints);
         Sheet = Sheet with { CurrentHitPoints = Sheet.CurrentHitPoints + healed };
         if (Sheet.CurrentHitPoints > 0 && Sheet.ActiveConditions.Contains(Conditions.Condition.Unconscious))
@@ -48,7 +50,10 @@ public sealed partial class Srd521PlayerCharacter
     }
 
     /// <summary>"→ Mira +6 PV (8/10)."</summary>
-    private static LocalizedText HealedText(Srd521PlayerCharacter who, int healed) => LocalizedText.Create(l => l.Pick(
+    private static LocalizedText HealedText(Srd521PlayerCharacter who, int healed) => who.Sheet.CannotRegainHitPoints
+        ? LocalizedText.Create(l => l.Pick($" → {who.Name} ne peut pas récupérer de points de vie ({Curses.Name(Curses.MummyRot)[l]}).",
+            $" → {who.Name} can’t regain Hit Points ({Curses.Name(Curses.MummyRot)[l]})."))
+        : LocalizedText.Create(l => l.Pick(
         $" → {who.Name} +{healed} PV ({who.Sheet.CurrentHitPoints}/{who.Stats().MaxHitPoints}).", $" → {who.Name} +{healed} HP ({who.Sheet.CurrentHitPoints}/{who.Stats().MaxHitPoints})."));
 
     public LocalizedText Summary

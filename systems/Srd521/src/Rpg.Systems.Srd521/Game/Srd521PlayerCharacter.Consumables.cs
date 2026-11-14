@@ -162,8 +162,8 @@ public sealed partial class Srd521PlayerCharacter
         var member = self ? null : PartyMember(target);
         if (member is not null)
             healed = member.ReceiveHealing(Math.Max(0, roll.Total));
-        var detail = LocalizedText.Create(l => $"{gear.Name[l]}{l.Pick(" : ", ": ")}{roll.Describe(l)}" + (self
-            ? l.Pick($" → +{healed} PV ({Sheet.CurrentHitPoints}/{Stats().MaxHitPoints}).", $" → +{healed} HP ({Sheet.CurrentHitPoints}/{Stats().MaxHitPoints}).")
+        var detail = LocalizedText.Create(l => $"{gear.Name[l]}{l.Pick(" : ", ": ")}{roll.Describe(l)}" + (self && Sheet.CannotRegainHitPoints ? HealedText(this, healed)[l]
+            : self ? l.Pick($" → +{healed} PV ({Sheet.CurrentHitPoints}/{Stats().MaxHitPoints}).", $" → +{healed} HP ({Sheet.CurrentHitPoints}/{Stats().MaxHitPoints}).")
             : member is not null ? HealedText(member, healed)[l]
             : l.Pick($" points de vie rendus à {target}.", $" Hit Points restored to {target}.")));
         return new GmRollResolution(detail, detail, null);
@@ -175,11 +175,7 @@ public sealed partial class Srd521PlayerCharacter
         var roll = new DiceRoller(random).Roll(DiceExpression.Parse(((HealItemUse)gear.Use!).Dice));
         if (!self)
             return (roll, 0);
-        int healed = Math.Min(Math.Max(0, roll.Total), Stats().MaxHitPoints - Sheet.CurrentHitPoints);
-        Sheet = Sheet with { CurrentHitPoints = Sheet.CurrentHitPoints + healed };
-        if (Sheet.CurrentHitPoints > 0 && Sheet.ActiveConditions.Contains(Condition.Unconscious))
-            Sheet = Sheet with { ActiveConditions = Sheet.ActiveConditions.Where(c => c != Condition.Unconscious).ToList() };
-        return (roll, healed);
+        return (roll, ReceiveHealing(Math.Max(0, roll.Total)));
     }
 
     /// <summary>"use &lt;item&gt;" from the sheet, outside fights, for the character: a potion, Antitoxin, Basic Poison.</summary>

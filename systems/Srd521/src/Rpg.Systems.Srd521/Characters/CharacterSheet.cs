@@ -45,7 +45,10 @@ public enum EffectEnd
 /// <param name="Source">What caused it, for the texts (a monster, a trap); null when the id says it all.</param>
 public sealed record TimedEffect(string Id, EffectEnd EndsWith = EffectEnd.Timer, int? Minutes = null, bool Started = false, string? Source = null)
 {
-    public const string SpellPrefix = "spell:", ItemPrefix = "item:", ConditionPrefix = "condition:", LightPrefix = "light:", AbilityPrefix = "ability:";
+    public const string SpellPrefix = "spell:", ItemPrefix = "item:", ConditionPrefix = "condition:", LightPrefix = "light:", AbilityPrefix = "ability:", CursePrefix = "curse:";
+
+    /// <summary>A curse (<see cref="Characters.Curses"/>): only a cure ends it.</summary>
+    public static string OfCurse(string curseId) => CursePrefix + curseId;
 
     /// <summary>A class ability active outside fights ("ability:wild-shape", "ability:rage").</summary>
     public static string OfAbility(string abilityId) => AbilityPrefix + abilityId;
@@ -148,6 +151,10 @@ public sealed record CharacterSheet
     public int TemporaryHitPoints { get; init; }
     /// <summary>How much an effect reduced the Hit Point maximum (a wight's Life Drain); it returns to normal with a Long Rest.</summary>
     public int HitPointMaximumReduction { get; init; }
+
+    /// <summary>A curse (a mummy's Rotting Fist) keeps the character from regaining Hit Points.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool CannotRegainHitPoints => Effects.Any(e => e.Id == TimedEffect.OfCurse(Curses.MummyRot));
 
     /// <summary>The character died (third failed Death Saving Throw…): their game is over.</summary>
     public bool Dead { get; init; }

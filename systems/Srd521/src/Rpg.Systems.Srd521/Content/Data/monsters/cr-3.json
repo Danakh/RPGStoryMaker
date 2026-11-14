@@ -32,12 +32,10 @@
     "vulnerabilities": ["fire"], "immunities": ["necrotic", "poison"], "conditionImmunities": ["charmed", "frightened", "paralyzed", "poisoned"], "exhaustionImmunity": true,
     "traits": [
       { "kind": "multiattack", "count": 2, "with": ["dreadful-glare"], "name": {"en": "Multiattack", "fr": "Attaques multiples"},
-        "description": {"en": "The mummy makes two Rotting Fist attacks and uses Dreadful Glare.", "fr": "La momie effectue deux attaques de Poing putréfié et recourt à Regard effroyable."} },
-      { "kind": "text", "name": {"en": "Rotting Fist", "fr": "Poing putréfié"},
-        "description": {"en": "If the target is a creature, it is cursed. While cursed, the target can’t regain Hit Points, its Hit Point maximum doesn’t return to normal when finishing a Long Rest, and its Hit Point maximum decreases by 10 (3d6) every 24 hours that elapse. A creature dies and turns to dust if reduced to 0 Hit Points by this attack.", "fr": "Si la cible est une créature, elle est maudite. Ainsi maudite, la cible ne peut pas récupérer de points de vie, son maximum de points de vie ne revient pas à la normale quand elle termine un Repos long, et diminue même de 10 (3d6) toutes les 24 heures. Une créature que cette attaque fait tomber à 0 point de vie meurt, réduite en poussière."} }
+        "description": {"en": "The mummy makes two Rotting Fist attacks and uses Dreadful Glare.", "fr": "La momie effectue deux attaques de Poing putréfié et recourt à Regard effroyable."} }
     ],
     "attacks": [
-      { "id": "rotting-fist", "name": {"en": "Rotting Fist", "fr": "Poing putréfié"}, "kind": "melee", "bonus": 5, "damage": "1d10+3", "damageType": "bludgeoning", "extraDamage": "3d6", "extraDamageType": "necrotic" }
+      { "id": "rotting-fist", "name": {"en": "Rotting Fist", "fr": "Poing putréfié"}, "kind": "melee", "bonus": 5, "damage": "1d10+3", "damageType": "bludgeoning", "extraDamage": "3d6", "extraDamageType": "necrotic", "curse": "mummyRot" }
     ],
     "saveAttacks": [
       {"id": "dreadful-glare", "name": {"en": "Dreadful Glare", "fr": "Regard effroyable"}, "ability": "wisdom", "dc": 11, "rangeFeet": 60, "condition": "frightened", "until": "sourceTurnEnd", "immuneOnSuccess": true}
