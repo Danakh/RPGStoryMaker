@@ -2,7 +2,7 @@
 
 Jeu de rôle solo, jouable dans le navigateur et testable en ligne de commande. Un LLM tient le rôle de MJ ; un **moteur de règles déterministe** arbitre tout le reste. Plusieurs systèmes de règles possibles, un seul aujourd'hui : le **SRD 5.2.1** (CC-BY-4.0). **Bilingue français / anglais** avec les termes officiels de chaque version du SRD.
 
-Cette page dit où en est le projet et ce qui reste à faire ; les points terminés en sortent. Le détail de ce qui est fait est dans `CLAUDE.md` (composants) et dans l'historique git (journal des phases 0 à 8 jusqu'au commit `fb1d7ca`, puis messages de commit ; les jalons cochés avant le 2026-11-11 sont dans l'historique de ce fichier).
+Cette page dit où en est le projet et ce qui reste à faire ; les points terminés en sortent. Le détail de ce qui est fait est dans les `CLAUDE.md` (racine et un par projet : composants) et dans l'historique git (journal des phases 0 à 8 jusqu'au commit `fb1d7ca`, puis messages de commit ; les jalons cochés avant le 2026-11-11 sont dans l'historique de ce fichier).
 
 ## Principe directeur : le moteur arbitre, le LLM raconte
 
@@ -188,4 +188,4 @@ Après le jalon 7 (les plans servent aussi hors combat).
 - Tout nouveau texte visible existe dans les deux langues, avec la terminologie des deux PDF.
 - Toute fonctionnalité générique définit son interface dans le cœur et l'implémente dans chaque système ; jamais de référence au SRD depuis `src/` hors applications.
 - Toute règle ajoutée a son test unitaire ; toute règle qui touche au MJ a son scénario scripté.
-- Un point terminé sort de cette page (son détail va dans `CLAUDE.md` et le message de commit) ; ce qui en reste y est reformulé.
+- Un point terminé sort de cette page (son détail va dans le `CLAUDE.md` du projet concerné et le message de commit) ; ce qui en reste y est reformulé.

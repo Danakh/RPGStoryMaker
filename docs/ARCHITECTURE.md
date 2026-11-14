@@ -2,7 +2,7 @@
 
 Ce document accompagne la [feuille de route](ROADMAP.md) : pour chaque jalon, il dit **ce qu'il faut restructurer dans l'existant** et **quelle architecture poser** avant d'écrire les fonctionnalités. Il ne décrit pas ce qui est fait (voir `CLAUDE.md`) ni le détail fonctionnel (voir la feuille de route). Écrit le 2026-11-11 d'après le code du commit `3d6b823`.
 
-Comme la feuille de route, il ne garde que ce qui reste : un chantier terminé sort de cette page, son résultat est décrit dans `CLAUDE.md`.
+Comme la feuille de route, il ne garde que ce qui reste : un chantier terminé sort de cette page, son résultat est décrit dans le `CLAUDE.md` du projet concerné.
 
 Les choix structurants ont été validés le 2026-11-11 ; ils sont rassemblés à la fin avec l'alternative écartée.
 
