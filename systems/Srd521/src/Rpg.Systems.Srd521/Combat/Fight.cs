@@ -214,8 +214,9 @@ public sealed partial class Fight
     /// <summary>A party character's sheet with the combat's consequences: hit points, conditions, expended uses.</summary>
     // Invisible comes only from the Invisibility spell, tracked in ActiveSpells (it ends with the fight).
     // Haste's lethargy lasts one turn of the fight.
-    public CharacterSheet ResultingSheetOf(Combatant c) => c.Sheet.WithConditions(c.Conditions.Without(Condition.Invisible)
-        .Without(c.LethargyActive ? Condition.Incapacitated : Condition.Invisible)) with
+    // A monster's condition that ends by itself at the start or end of a turn lasts no longer than the fight.
+    public CharacterSheet ResultingSheetOf(Combatant c) => c.Sheet.WithConditions(c.TimedConditions.Aggregate(c.Conditions.Without(Condition.Invisible)
+        .Without(c.LethargyActive ? Condition.Incapacitated : Condition.Invisible), (state, timed) => state.Without(timed.Condition))) with
     {
         CurrentHitPoints = c.HitPoints,
         TemporaryHitPoints = c.TemporaryHitPoints,
@@ -601,6 +602,9 @@ public sealed partial class Fight
         c.MovementLeft = Speed(c);
         BeginTurnSpells(c);
         BurnAtTurnStart(c);
+        ExpireConditions(c, atEnd: false);
+        Regenerate(c);
+        TurnStartAuras(c);
 
         if (c.IsPlayer && c.HitPoints == 0 && !c.Dead && !c.Stable)
             DeathSave(c);
@@ -630,7 +634,10 @@ public sealed partial class Fight
         var c = Current;
         if (c.IsEnemy)
             Digest(c);
+        if (!c.IsPlayer)
+            DamageAuras(c);
         EndTurnSpells(c);
+        ExpireConditions(c, atEnd: true);
         if (c.Raging && (c.RageKeptTurn != _turnCounter || c.Incapacitated))
             EndRage(c, c.Incapacitated ? new("Neutralisé", "Incapacitated") : new("ni attaque ni prolongation à ce tour", "no attack nor extension this turn"));
         if (c.LethargyActive)
@@ -1461,7 +1468,8 @@ public sealed partial class Fight
 
     private void OpportunityAttack(Combatant attacker, Combatant target)
     {
-        if (attacker.Incapacitated || attacker.ReactionUsed || target.Disengaged || IsOver || target.HideDc > 0 || SwallowBlocks(attacker, target) is not null)
+        if (attacker.Incapacitated || attacker.ReactionUsed || target.Disengaged || IsOver || target.HideDc > 0 || SwallowBlocks(attacker, target) is not null
+            || target.Monster?.Has<NoOpportunityAttacksTrait>() == true)
             return;
         var option = AttacksOf(attacker).Where(o => o.Melee).MaxBy(o => ExpectedDamage(attacker, o, target, CombatRange.Melee));
         if (option is null)
@@ -1546,6 +1554,7 @@ public sealed partial class Fight
         // Cover: the target is behind it against attacks coming from out of melee.
         if (!option.Melee && CoverAgainst(range) is > 0 and var cover)
             setup.AddModifier(LocalizedText.Create(l => CoverName(Cover)[l] + l.Pick(" de la cible", " of the target")), -cover);
+        AddMonsterTraitModifiers(setup, attacker, option, target);
         AddLightModifiers(setup, attacker, target, range);
         return setup;
     }
@@ -1640,6 +1649,8 @@ public sealed partial class Fight
             hit = result.Total >= target.ArmorClass;
         if (hit && target.IsPlayer && !attacker.IsPlayer && !naturalCritical && CuttingWords(result.Total) is { } reduced)
             hit = reduced >= target.ArmorClass;
+        if (hit && Parry(target, option, result.Total, naturalCritical))
+            hit = false;
         bool critical = hit && (naturalCritical
             || (range == CombatRange.Melee && (target.Conditions.Has(Condition.Paralyzed) || target.Conditions.Has(Condition.Unconscious))));
 
@@ -1806,6 +1817,7 @@ public sealed partial class Fight
         if (option.ConditionOnHit is { } condition && option.ConditionOnHitMaxSize is { } maxSize && Size(target) <= maxSize && !target.IsDown)
             Inflict(target, condition, LocalizedText.Create(l => option.Name[l]));
         MonsterGrapple(attacker, option, target);
+        SaveOnHit(attacker, option, target);
 
         if (option.Mastery is not { } mastery || kind == AttackKind.Cleave)
             return;
@@ -1960,12 +1972,34 @@ public sealed partial class Fight
     private int DamageCore(Combatant attacker, AttackOption option, Combatant target, int amount, DamageType type, bool critical, LocalizedText detail,
         (int Amount, DamageType Type, string Detail)? other)
     {
+        // Lightning Absorption: that damage heals the monster instead.
+        int absorbed = Absorbs(target, type, amount);
+        int otherAbsorbed = other is { } absorbedOther ? Absorbs(target, absorbedOther.Type, absorbedOther.Amount) : 0;
+        if (absorbed > 0 || otherAbsorbed > 0)
+        {
+            if (absorbed > 0)
+                AbsorbDamage(target, type, absorbed);
+            if (otherAbsorbed > 0)
+                AbsorbDamage(target, other!.Value.Type, otherAbsorbed);
+            if (absorbed > 0 && (other is null || otherAbsorbed > 0))
+                return 0;
+            if (absorbed > 0)
+                return DamageCore(attacker, option, target, other!.Value.Amount, other.Value.Type, critical, LocalizedText.Invariant(other.Value.Detail), null);
+            other = null;
+        }
+        bool wasDead = target.Dead;
         var (adjusted, note) = AdjustForDefenses(target, amount, type);
         LocalizedText? otherNote = null;
         if (other is { } second)
         {
             (var otherAdjusted, otherNote) = AdjustForDefenses(target, second.Amount, second.Type);
             adjusted += otherAdjusted;
+        }
+        if (adjusted > 0)
+        {
+            StopRegeneration(target, type);
+            if (other is { } stopping)
+                StopRegeneration(target, stopping.Type);
         }
         // Warding Bond: Resistance to all damage while its caster stands; the caster takes the same damage afterwards.
         var bondCaster = WardingBondCaster(target);
@@ -1976,9 +2010,9 @@ public sealed partial class Fight
         if (attacker.IsPlayer && adjusted > 0)
             EndInvisibility();
         int before = target.HitPoints;
-        int absorbed = Math.Min(target.TemporaryHitPoints, adjusted);
-        target.TemporaryHitPoints -= absorbed;
-        int damage = adjusted - absorbed;
+        int temporary = Math.Min(target.TemporaryHitPoints, adjusted);
+        target.TemporaryHitPoints -= temporary;
+        int damage = adjusted - temporary;
         var consequences = new List<LocalizedText>();
         bool stoodUp = false;
 
@@ -2028,6 +2062,11 @@ public sealed partial class Fight
                     KnockOutAtZero(target);
                     consequences.Add(new("assommé : tombe Inconscient à 1 point de vie", "knocked out: falls Unconscious at 1 Hit Point"));
                 }
+                else if (Regenerates(target))
+                {
+                    var regeneration = target.Monster!.Traits.OfType<RegenerationTrait>().First();
+                    consequences.Add(LocalizedText.Create(l => l.Pick($"à terre à 0 point de vie, mais vivant ({regeneration.Name[l]})", $"down at 0 Hit Points, but alive ({regeneration.Name[l]})")));
+                }
                 else if (target.Monster!.Traits.OfType<UndeadFortitudeTrait>().FirstOrDefault() is { } fortitude && type != DamageType.Radiant && !critical)
                 {
                     var save = RollSave(target, Ability.Constitution, 5 + damage, null);
@@ -2061,8 +2100,8 @@ public sealed partial class Fight
             var notes = new[] { note, otherNote }.OfType<LocalizedText>().Select(n => n[l]).ToList();
             if (notes.Count > 0)
                 sb.Append($" ({string.Join(", ", notes)} → {adjusted})");
-            if (absorbed > 0)
-                sb.Append(l.Pick($", {absorbed} absorbés par les PV temporaires", $", {absorbed} absorbed by Temporary Hit Points"));
+            if (temporary > 0)
+                sb.Append(l.Pick($", {temporary} absorbés par les PV temporaires", $", {temporary} absorbed by Temporary Hit Points"));
             sb.Append($". {target.Name[l]}{l.Pick(" : ", ": ")}{before} → {target.HitPoints} {l.Pick("PV", "HP")}");
             foreach (var consequence in consequences)
                 sb.Append(", ").Append(consequence[l]);
@@ -2102,6 +2141,8 @@ public sealed partial class Fight
         }
         // Oil: Fire damage sets it alight.
         IgniteOil(attacker, target, adjusted > 0 && (type == DamageType.Fire || other?.Type == DamageType.Fire));
+        if (!wasDead && target.Killed && !target.IsPlayer && !IsOver)
+            DeathBurst(target);
         CheckOutcome();
         return damage;
     }
@@ -2141,10 +2182,11 @@ public sealed partial class Fight
         return null;
     }
 
-    private D20TestResult RollSave(Combatant c, Ability ability, int dc, Condition? against, RollMode mode = RollMode.Normal) =>
-        As(c, () => RollSaveCore(c, ability, dc, against, mode));
+    /// <param name="magical">A save against a spell or another magical effect (Magic Resistance).</param>
+    private D20TestResult RollSave(Combatant c, Ability ability, int dc, Condition? against, RollMode mode = RollMode.Normal, bool magical = false) =>
+        As(c, () => RollSaveCore(c, ability, dc, against, mode, magical));
 
-    private D20TestResult RollSaveCore(Combatant c, Ability ability, int dc, Condition? against, RollMode mode)
+    private D20TestResult RollSaveCore(Combatant c, Ability ability, int dc, Condition? against, RollMode mode, bool magical)
     {
         var spec = D20TestSpec.Save(ability, dc) with { Against = against };
         var setup = c.IsPlayer
@@ -2165,7 +2207,8 @@ public sealed partial class Fight
         // Cover: an enemy out of melee is behind it against the party's effects.
         if (ability == Ability.Dexterity && c.IsEnemy && CoverAgainst(RangeOf(c)) is > 0 and var cover)
             setup.AddModifier(CoverName(Cover), cover);
-        return Inspire(c, setup, D20TestResolver.Resolve(setup, _random));
+        AddMonsterSaveModifiers(setup, c, magical);
+        return LegendaryResistance(c, Inspire(c, setup, D20TestResolver.Resolve(setup, _random)));
     }
 
     private static D20TestSetup MonsterTest(Combatant c, D20TestSpec spec, LocalizedText source, int modifier)
@@ -2193,8 +2236,8 @@ public sealed partial class Fight
         if (Enemies.All(e => e.Dead))
             Finish(CombatOutcome.Victory);
         // Defeat: the player character is dead (the game is over), or no party character is standing and none is dying any
-        // more (dead, or Stable at the mercy of the enemies).
-        else if (Player.Dead || Party.All(p => p.Dead || (p.HitPoints == 0 && p.Stable)))
+        // more (dead, or Stable at the mercy of the enemies), or turned to stone (Petrified).
+        else if (Player.Dead || Party.All(p => p.Dead || (p.HitPoints == 0 && p.Stable) || p.Conditions.Has(Condition.Petrified)))
             Finish(CombatOutcome.Defeat);
     }
 

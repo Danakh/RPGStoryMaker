@@ -159,6 +159,14 @@ public sealed class Combatant
     internal int HoldDc { get; set; }
     internal Condition? HoldCondition { get; set; }
     internal Abilities.Ability? HoldAbility { get; set; }
+    /// <summary>The condition a failed repeated save turns <see cref="HoldCondition"/> into (Petrifying Gaze: Petrified), ending the repeats; null otherwise.</summary>
+    internal Condition? HoldWorsens { get; set; }
+    /// <summary>Conditions a monster inflicted that end by themselves at the start or end of a turn.</summary>
+    internal IReadOnlyList<TimedCondition> TimedConditions { get; set; } = [];
+    /// <summary>Monster effects this creature saved against and is immune to for 24 hours: "monster id:action id" ("aura" for an aura).</summary>
+    internal IReadOnlyList<string> ImmuneTo { get; set; } = [];
+    /// <summary>A monster with Regeneration took Acid or Fire damage: it doesn't regenerate on its next turn.</summary>
+    internal bool RegenerationStopped { get; set; }
     /// <summary>Turn Undead: turned (Frightened, Incapacitated, it flees) until the end of this round; 0 when not turned.</summary>
     internal int TurnedUntilRound { get; set; }
     /// <summary>Command ("Halt"): does nothing on its next turn.</summary>

@@ -1,0 +1,125 @@
+using Rpg.Core.Dice;
+using Rpg.Systems.Srd521.Characters;
+using Rpg.Systems.Srd521.Combat;
+using Rpg.Systems.Srd521.Conditions;
+using Rpg.Systems.Srd521.Content;
+using Rpg.Systems.Srd521.Definitions;
+
+namespace Rpg.Systems.Srd521.Tests.Combat;
+
+/// <summary>
+/// Monster traits of the bestiary the engine plays instead of showing as text (milestone 4): Regeneration, Death Burst,
+/// Parry, auras, conditions on a hit that worsen, Life Drain, Multiattack with an action, Bonus Actions forcing a save.
+/// </summary>
+public class MonsterTraitTests
+{
+    private static readonly RulesCatalog Catalog = ContentLoader.LoadSrd();
+
+    private static string Text(Fight fight) => string.Join("\n", fight.Log.Select(e => e.Text.French));
+
+    private static Fight Start(CharacterSheet sheet, EnemyGroup group, params int[] dice) =>
+        Fight.Start(Catalog, sheet, [group], new ScriptedRandomSource(dice));
+
+    [Fact]
+    public void TheBestiary_ModelsItsCombatTraits()
+    {
+        var m = Catalog.Monsters;
+        Assert.True(m["imp"].Has<MagicResistanceTrait>());
+        Assert.Equal(3, m["unicorn"].Traits.OfType<LegendaryResistanceTrait>().Single().PerDay);
+        Assert.Equal(3, m["gladiator"].Traits.OfType<ParryTrait>().Single().Bonus);
+        Assert.DoesNotContain("Gnoll", m["gladiator"].Traits.OfType<ParryTrait>().Single().Description.English);
+        Assert.True(m["giant-boar"].Traits.OfType<BloodiedAdvantageTrait>().Single().MeleeOnly);
+        Assert.True(m["owl"].Has<NoOpportunityAttacksTrait>());
+        Assert.Equal(DamageType.Lightning, m["flesh-golem"].Traits.OfType<DamageAbsorptionTrait>().Single().DamageType);
+        Assert.Equal("2d6", m["salamander"].Traits.OfType<DamageAuraTrait>().Single().Damage);
+        Assert.Equal((Condition.Frightened, 30), m["sea-hag"].Traits.OfType<TurnStartAuraTrait>().Select(a => (a.Condition, a.RangeFeet)).Single());
+        Assert.False(m["vampire-spawn"].Traits.OfType<NimbleEscapeTrait>().Single().Hide);
+
+        var glare = m["mummy"].SaveAttacks.Single(a => a.Id == "dreadful-glare");
+        Assert.Equal((ConditionEnd.SourceTurnEnd, true), (glare.Until!.Value, glare.ImmuneOnSuccess));
+        Assert.Equal(["dreadful-glare"], m["mummy"].Traits.OfType<MultiattackTrait>().Single().With);
+        Assert.Equal(["life-drain"], m["wight"].Traits.OfType<MultiattackTrait>().Single().Replace);
+        Assert.Equal((1, "constrict"), m["giant-constrictor-snake"].Traits.OfType<MultiattackTrait>().Select(t => (t.Count, t.With.Single())).Single());
+        Assert.Equal(Condition.Petrified, m["basilisk"].SaveAttacks.Single().Worsens);
+        Assert.True(m["elephant"].SaveAttacks.Single(a => a.Id == "trample").BonusAction);
+        Assert.Equal(20, m["sea-hag"].SaveAttacks.Single(a => a.Id == "death-glare").DropsToZeroAt);
+        Assert.Equal(Condition.Paralyzed, m["ghast"].Attacks.Single(a => a.Id == "claw").SaveOnHit!.Condition);
+        // What became data is no longer a text trait.
+        Assert.DoesNotContain(m["wight"].Traits, t => t is TextTrait && t.Name.English == "Life Drain");
+        Assert.DoesNotContain(m["ghast"].Traits, t => t is TextTrait);
+    }
+
+    [Fact]
+    public void ATroll_AtZeroHitPoints_StaysAlive_AndRegeneratesOnItsTurn()
+    {
+        // Thorin (20) acts before the troll (1) and fells it: 19 + 5 hits, 2d6 [3, 3] (Savage Attacker [3, 3]) + 3. On its
+        // turn the troll regains 15 Hit Points and misses its three attacks [1, 1, 1].
+        var fight = Start(FightTests.Thorin(), new EnemyGroup("troll", 1, CombatRange.Melee, HitPoints: 1), 20, 1, 19, 3, 3, 3, 3, 1, 1, 1);
+        fight.Attack("greatsword", "troll");
+        var troll = fight.Enemies[0];
+        Assert.False(troll.Dead, Text(fight));
+        Assert.Equal(0, troll.HitPoints);
+        Assert.Null(fight.Outcome);
+        Assert.Contains("à terre à 0 point de vie, mais vivant (Régénération)", Text(fight));
+
+        fight.EndTurn();
+        Assert.Equal(15, troll.HitPoints);
+        Assert.Contains("Troll se régénère (Régénération) : 0 → 15 PV.", Text(fight));
+    }
+
+    [Fact]
+    public void TheTrollsRegeneration_IsStoppedByAcidAndFire()
+    {
+        var troll = Catalog.Monsters["troll"].Traits.OfType<RegenerationTrait>().Single();
+        Assert.Equal(15, troll.HitPoints);
+        Assert.Equal([DamageType.Acid, DamageType.Fire], troll.StoppedBy);
+    }
+
+    [Fact]
+    public void AMagmin_ExplodesWhenItDies()
+    {
+        // Thorin kills the magmin (1 HP): its Death Burst rolls 2d6 [3, 3] Fire, Thorin fails his Dexterity save [1].
+        var fight = Start(FightTests.Thorin(), new EnemyGroup("magmin", 1, CombatRange.Melee, HitPoints: 1), 20, 1, 19, 3, 3, 3, 3, /* burst */ 3, 3, /* save */ 1);
+        int max = fight.Player.MaxHitPoints;
+        fight.Attack("greatsword", "magmin");
+        Assert.True(Text(fight).Contains("Magmatique explose (Explosion finale) : Thorin."), Text(fight));
+        Assert.Equal(max - 6, fight.Player.HitPoints);
+        Assert.Equal(CombatOutcome.Victory, fight.Outcome);
+    }
+
+    [Fact]
+    public void ANoble_ParriesAHitThatItsBonusTurnsIntoAMiss()
+    {
+        // Thorin’s 10 + 5 = 15 hits AC 15, but the noble’s Parry (+2) makes it miss; only the greatsword’s Graze (3) lands.
+        var fight = Start(FightTests.Thorin(), new EnemyGroup("noble", 1, CombatRange.Melee), 20, 1, 10);
+        fight.Attack("greatsword", "noble");
+        Assert.Contains("Noble pare (Parade, Réaction) : CA 17 contre cette attaque → raté.", Text(fight));
+        Assert.Equal(fight.Enemies[0].MaxHitPoints - 3, fight.Enemies[0].HitPoints);
+    }
+
+    [Fact]
+    public void ACockatricesBite_Restrains_ThenPetrifiesOnASecondFailure()
+    {
+        // The cockatrice (20) bites Thorin (1): 19 hits, 1d4 [1] + 1, Constitution save [1] → Restrained; at the end of
+        // Thorin's turn the repeated save [1] fails → Petrified, and the lone hero has lost.
+        var fight = Start(FightTests.Thorin(), new EnemyGroup("cockatrice", 1, CombatRange.Melee), 1, 20, 19, 1, 1, /* repeated save */ 1);
+        Assert.True(fight.Player.Conditions.Has(Condition.Restrained), Text(fight));
+        fight.EndTurn();
+        Assert.True(fight.Player.Conditions.Has(Condition.Petrified), Text(fight));
+        Assert.False(fight.Player.Conditions.Has(Condition.Restrained));
+        Assert.Equal(CombatOutcome.Defeat, fight.Outcome);
+    }
+
+    [Fact]
+    public void LifeDrain_LowersTheHitPointMaximum_UntilALongRest()
+    {
+        var sheet = FightTests.Thorin() with { HitPointMaximumReduction = 5 };
+        var stats = CharacterEvaluator.Evaluate(sheet, Catalog).Stats!;
+        int full = CharacterEvaluator.Evaluate(FightTests.Thorin(), Catalog).Stats!.MaxHitPoints;
+        Assert.Equal(full - 5, stats.MaxHitPoints);
+
+        var rested = Rests.LongRest(stats).Sheet;
+        Assert.Equal(0, rested.HitPointMaximumReduction);
+        Assert.Equal(full, rested.CurrentHitPoints);
+    }
+}

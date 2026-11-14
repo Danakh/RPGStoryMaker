@@ -327,7 +327,7 @@ public sealed partial class Fight
     public bool CanMonsterHide(Combatant monster)
     {
         if (monster.IsPlayer || monster.Dead || monster.Incapacitated || monster.BonusActionUsed || monster.HideDc > 0
-            || monster.Monster?.Has<NimbleEscapeTrait>() != true)
+            || monster.Monster?.Traits.OfType<NimbleEscapeTrait>().FirstOrDefault() is not { Hide: true })
             return false;
         var watchers = Party.Where(p => !p.IsDown && !p.Incapacitated).ToList();
         if (watchers.Count == 0)

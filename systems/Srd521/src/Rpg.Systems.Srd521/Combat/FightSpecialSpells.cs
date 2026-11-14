@@ -252,7 +252,7 @@ public sealed partial class Fight
             {
                 foreach (var t in fight.WithExtraTargets(cast.Plan, cast.Target!))
                 {
-                    var result = fight.RollSave(t, Ability.Wisdom, cast.Dc, null);
+                    var result = fight.RollSave(t, Ability.Wisdom, cast.Dc, null, magical: true);
                     fight.Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, SaveLabel(t, Ability.Wisdom))[l]));
                     if (result.Success != true)
                     {
@@ -274,7 +274,7 @@ public sealed partial class Fight
                         fight.Say(LocalizedText.Create(l => l.Pick($"  {t.Name[l]} ne dort pas (immunisé contre l’Épuisement).", $"  {t.Name[l]} does not sleep (immune to Exhaustion).")));
                         continue;
                     }
-                    var result = fight.RollSave(t, Ability.Wisdom, cast.Dc, null);
+                    var result = fight.RollSave(t, Ability.Wisdom, cast.Dc, null, magical: true);
                     fight.Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, SaveLabel(t, Ability.Wisdom))[l]));
                     if (result.Success != true)
                     {

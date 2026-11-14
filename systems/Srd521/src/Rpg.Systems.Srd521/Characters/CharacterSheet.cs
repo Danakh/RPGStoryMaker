@@ -146,6 +146,8 @@ public sealed record CharacterSheet
 
     public int CurrentHitPoints { get; init; }
     public int TemporaryHitPoints { get; init; }
+    /// <summary>How much an effect reduced the Hit Point maximum (a wight's Life Drain); it returns to normal with a Long Rest.</summary>
+    public int HitPointMaximumReduction { get; init; }
 
     /// <summary>The character died (third failed Death Saving Throw…): their game is over.</summary>
     public bool Dead { get; init; }

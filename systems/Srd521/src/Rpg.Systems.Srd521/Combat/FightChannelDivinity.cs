@@ -96,7 +96,7 @@ public sealed partial class Fight
         (int Value, string Text)? sear = null;
         foreach (var undead in Enemies.Where(e => !e.Dead && IsUndead(e) && Within30Feet(e) && e.TurnedUntilRound == 0).ToList())
         {
-            var save = RollSave(undead, Ability.Wisdom, dc, Condition.Frightened);
+            var save = RollSave(undead, Ability.Wisdom, dc, Condition.Frightened, magical: true);
             Say(LocalizedText.Create(l => "  " + D20TestText.Describe(save, SaveLabel(undead, Ability.Wisdom))[l]));
             if (save.Success == true)
                 continue;

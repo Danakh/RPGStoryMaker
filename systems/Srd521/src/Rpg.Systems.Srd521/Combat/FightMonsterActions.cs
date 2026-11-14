@@ -49,13 +49,19 @@ public sealed partial class Fight
     {
         if (!ActionAvailable(monster, action))
             return [];
-        return Party.Where(p => !p.IsDown && !Hidden(p) && p.SwallowedBy is null && CanSee(monster, p) && Size(p) <= action.MaxSize && Reaches(monster, action, p)).ToList();
+        return Party.Where(p => !p.IsDown && !Hidden(p) && p.SwallowedBy is null && CanSee(monster, p) && Size(p) <= action.MaxSize && Reaches(monster, action, p)
+            && (action.TargetCondition is not { } needed || p.Conditions.Has(needed)) && !Immune(monster, action, p)).ToList();
     }
+
+    /// <summary>A creature that succeeded on its save against an action of this monster that grants immunity (Dreadful Glare).</summary>
+    private static bool Immune(Combatant monster, MonsterSaveAttackDefinition action, Combatant p) =>
+        action.ImmuneOnSuccess && ImmuneTo(p, monster, action.Id);
 
     private bool Reaches(Combatant monster, MonsterSaveAttackDefinition action, Combatant p) => action.Area switch
     {
         MonsterArea.Melee => RangeBetween(monster, p) == CombatRange.Melee,
         MonsterArea.Near => RangeBetween(monster, p) != CombatRange.Far,
+        MonsterArea.Far => RangeBetween(monster, p).Feet() <= 60,
         _ when action.RangeFeet <= 5 => RangeBetween(monster, p) == CombatRange.Melee,
         _ => RangeBetween(monster, p).Feet() <= action.RangeFeet,
     };
@@ -64,8 +70,8 @@ public sealed partial class Fight
     private List<Combatant> SaveAttackArea(Combatant monster, MonsterSaveAttackDefinition action, Combatant target) => action.Area switch
     {
         MonsterArea.Single => [target],
-        MonsterArea.Group => [.. Party.Where(p => !p.Dead && p.SwallowedBy is null && RangeBetween(monster, p) == RangeBetween(monster, target) && Size(p) <= action.MaxSize)],
-        _ => [.. Party.Where(p => !p.Dead && p.SwallowedBy is null && Size(p) <= action.MaxSize && Reaches(monster, action, p))],
+        MonsterArea.Group => [.. Party.Where(p => !p.Dead && p.SwallowedBy is null && RangeBetween(monster, p) == RangeBetween(monster, target) && Size(p) <= action.MaxSize && !Immune(monster, action, p))],
+        _ => [.. Party.Where(p => !p.Dead && p.SwallowedBy is null && Size(p) <= action.MaxSize && Reaches(monster, action, p) && !Immune(monster, action, p))],
     };
 
     /// <summary>
@@ -81,6 +87,11 @@ public sealed partial class Fight
             int bonus = StatsOf(p).SavingThrowModifier(action.Ability);
             double fails = Math.Clamp((action.Dc - 1 - bonus) / 20.0, 0.05, 0.95);
             double damage = action.Damage is { } dice && action.DamageType is { } type ? AttackOption.Average(DiceExpression.Parse(dice)) * DefenseFactor(p, type) : 0;
+            // Death Glare: a target with few Hit Points drops to 0; Life Drain also lowers the maximum.
+            if (action.DropsToZeroAt is { } threshold && p.HitPoints <= threshold)
+                damage = p.HitPoints + 5;
+            if (action.DrainsMaximum)
+                damage *= 1.25;
             double expected = fails * damage + (action.HalfOnSuccess ? (1 - fails) * damage / 2 : 0);
             if (action.Condition is { } condition && !p.Conditions.Has(condition))
                 expected += fails * 5;
@@ -95,10 +106,18 @@ public sealed partial class Fight
     /// failure (half on a success when the action says so), its condition, and the Grappled condition when the action
     /// grapples (one creature per monster). A limited action is spent (recharge, uses per day).
     /// </summary>
-    internal void MonsterSaveAttack(Combatant monster, MonsterSaveAttackDefinition action, Combatant target)
+    /// <param name="partOfAttack">Used as part of the Multiattack (it costs nothing more).</param>
+    internal void MonsterSaveAttack(Combatant monster, MonsterSaveAttackDefinition action, Combatant target, bool partOfAttack = false)
     {
-        monster.ActionUsed = true;
-        monster.AttacksLeft = 0;
+        if (action.BonusAction)
+        {
+            monster.BonusActionUsed = true;
+        }
+        else if (!partOfAttack)
+        {
+            monster.ActionUsed = true;
+            monster.AttacksLeft = 0;
+        }
         EndHiding(monster, new("attaque", "attacks"));
         if (action.Recharge is not null || action.PerDay is not null)
             monster.SpellsCast = new Dictionary<string, int>(monster.SpellsCast) { [ActionKey(action)] = monster.SpellsCast.GetValueOrDefault(ActionKey(action)) + 1 };
@@ -118,20 +137,38 @@ public sealed partial class Fight
                 ? LocalizedText.Create(l => $"{monster.Name[l]} → {t.Name[l]}, {action.Name[l]}{l.Pick(" : ", ": ")}{described[l]}")
                 : LocalizedText.Create(l => "  " + described[l]));
             bool failed = save.Success != true;
+            if (!failed && action.ImmuneOnSuccess)
+            {
+                MakeImmune(t, monster, action.Id);
+                Say(LocalizedText.Create(l => l.Pick($"  {t.Name[l]} est immunisé contre {action.Name[l]} de {monster.Name[l]} pour 24 heures.",
+                    $"  {t.Name[l]} is immune to {monster.Name[l]}’s {action.Name[l]} for 24 hours.")));
+            }
+            if (failed && action.DropsToZeroAt is { } threshold && t.HitPoints <= threshold && !t.IsDown)
+            {
+                DropToZero(monster, t, action.Name);
+                continue;
+            }
             if (action.Damage is { } dice && action.DamageType is { } type && (failed || action.HalfOnSuccess))
             {
                 var rolled = damage ??= RollDamage(DiceExpression.Parse(dice), critical: false, greatWeapon: false);
                 int amount = failed ? rolled.Value : rolled.Value / 2;
                 if (amount > 0)
-                    Damage(monster, source, t, amount, type, critical: false, LocalizedText.Invariant(rolled.Text + (failed ? "" : " / 2")));
+                {
+                    int dealt = Damage(monster, source, t, amount, type, critical: false, LocalizedText.Invariant(rolled.Text + (failed ? "" : " / 2")));
+                    if (action.DrainsMaximum && t.IsPlayer)
+                        DrainMaximum(t, dealt, action.Name);
+                }
             }
             if (!failed || IsOver || t.Dead)
                 continue;
-            if (action.Condition is { } condition && !t.IsDown)
+            if (action.Condition is { } condition && !t.IsDown && !t.Conditions.Has(condition))
             {
-                Inflict(t, condition, action.Name);
-                if (action.RepeatSave)
+                InflictUntil(t, condition, action.Name, action.Until, monster);
+                if (action.RepeatSave && t.Conditions.Has(condition))
+                {
                     Hold(t, action.Dc, condition, action.Ability);
+                    t.HoldWorsens = action.Worsens;
+                }
             }
             if (action.Grapple is not null && !t.IsDown)
                 MonsterGrapple(monster, source, t);

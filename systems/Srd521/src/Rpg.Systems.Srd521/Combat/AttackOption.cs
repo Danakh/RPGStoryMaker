@@ -35,6 +35,8 @@ public sealed record AttackOption
     public Size? ConditionOnHitMaxSize { get; init; }
     /// <summary>A monster's attack that grapples what it hits in melee (the giant frog's Bite).</summary>
     public MonsterGrapple? Grapple { get; init; }
+    /// <summary>A monster's attack whose target saves against a condition when hit (the ghast's Claw).</summary>
+    public MonsterHitSave? SaveOnHit { get; init; }
 
     /// <summary>Mastery property the attacker can use with this weapon.</summary>
     public WeaponMastery? Mastery { get; init; }
@@ -132,6 +134,7 @@ public static class AttackOptions
                     ConditionOnHit = attack.ConditionOnHit,
                     ConditionOnHitMaxSize = attack.ConditionOnHitMaxSize,
                     Grapple = attack.Grapple,
+                    SaveOnHit = attack.SaveOnHit,
                     ProficiencyBonus = monster.ProficiencyBonus,
                 };
             });

@@ -43,6 +43,8 @@ public sealed record MonsterAttackDefinition
     public Size? ConditionOnHitMaxSize { get; init; }
     /// <summary>A hit grapples the target, e.g. the giant frog's Bite: "it has the Grappled condition (escape DC 11)".</summary>
     public MonsterGrapple? Grapple { get; init; }
+    /// <summary>A saving throw the target of a hit makes, e.g. the ghast's Claw: "Constitution Saving Throw: DC 10. Failure: Paralyzed until the end of its next turn".</summary>
+    public MonsterHitSave? SaveOnHit { get; init; }
 
     [JsonIgnore]
     public DiceExpression DamageExpression => DiceExpression.Parse(Damage);
@@ -61,6 +63,33 @@ public sealed record MonsterGrapple
     public Size MaxSize { get; init; } = Size.Medium;
 }
 
+/// <summary>When a condition inflicted by a monster ends by itself ("until the end of its next turn").</summary>
+public enum ConditionEnd
+{
+    /// <summary>Until the start of the target's next turn.</summary>
+    TargetTurnStart,
+    /// <summary>Until the end of the target's next turn.</summary>
+    TargetTurnEnd,
+    /// <summary>Until the start of the monster's next turn.</summary>
+    SourceTurnStart,
+    /// <summary>Until the end of the monster's next turn.</summary>
+    SourceTurnEnd,
+}
+
+/// <summary>The saving throw a creature hit by a monster's attack makes against a condition (the ghast's Claw: Paralyzed).</summary>
+public sealed record MonsterHitSave
+{
+    public required Ability Ability { get; init; }
+    public required int Dc { get; init; }
+    public required Condition Condition { get; init; }
+    /// <summary>When the condition ends by itself; null: it lasts (until cured, a repeated save or the fight ends).</summary>
+    public ConditionEnd? Until { get; init; }
+    /// <summary>The target repeats the save at the end of each of its turns, ending the condition on a success.</summary>
+    public bool RepeatSave { get; init; }
+    /// <summary>With <see cref="RepeatSave"/>: the condition a failed repeated save turns it into (the cockatrice: Petrified).</summary>
+    public Condition? Worsens { get; init; }
+}
+
 /// <summary>
 /// A trait, bonus action or reaction of a stat block. The "kind" selects the rule applied by the combat engine;
 /// <see cref="TextTrait"/> is shown but has no mechanical effect yet.
@@ -72,6 +101,19 @@ public sealed record MonsterGrapple
 [JsonDerivedType(typeof(NimbleEscapeTrait), "nimbleEscape")]
 [JsonDerivedType(typeof(MultiattackTrait), "multiattack")]
 [JsonDerivedType(typeof(SwallowTrait), "swallow")]
+[JsonDerivedType(typeof(MagicResistanceTrait), "magicResistance")]
+[JsonDerivedType(typeof(LegendaryResistanceTrait), "legendaryResistance")]
+[JsonDerivedType(typeof(ParryTrait), "parry")]
+[JsonDerivedType(typeof(BloodiedAdvantageTrait), "bloodiedAdvantage")]
+[JsonDerivedType(typeof(BloodFrenzyTrait), "bloodFrenzy")]
+[JsonDerivedType(typeof(AuraOfAuthorityTrait), "auraOfAuthority")]
+[JsonDerivedType(typeof(BlurredFormTrait), "blurredForm")]
+[JsonDerivedType(typeof(NoOpportunityAttacksTrait), "noOpportunityAttacks")]
+[JsonDerivedType(typeof(RegenerationTrait), "regeneration")]
+[JsonDerivedType(typeof(DamageAbsorptionTrait), "damageAbsorption")]
+[JsonDerivedType(typeof(DamageAuraTrait), "damageAura")]
+[JsonDerivedType(typeof(TurnStartAuraTrait), "turnStartAura")]
+[JsonDerivedType(typeof(DeathBurstTrait), "deathBurst")]
 public abstract record MonsterTrait
 {
     public required LocalizedText Name { get; init; }
@@ -86,13 +128,110 @@ public sealed record PackTacticsTrait : MonsterTrait;
 /// <summary>Constitution save (DC 5 + damage) to drop to 1 HP instead of 0, unless Radiant damage or a Critical Hit.</summary>
 public sealed record UndeadFortitudeTrait : MonsterTrait;
 
-/// <summary>Bonus Action: Disengage or Hide.</summary>
-public sealed record NimbleEscapeTrait : MonsterTrait;
+/// <summary>Bonus Action: Disengage or Hide (Nimble Escape, Cunning Action); Disengage only without <see cref="Hide"/> (Deathless Agility).</summary>
+public sealed record NimbleEscapeTrait : MonsterTrait
+{
+    public bool Hide { get; init; } = true;
+}
 
-/// <summary>The monster makes <see cref="Count"/> attacks with the Attack action.</summary>
+/// <summary>
+/// The monster makes <see cref="Count"/> attacks with the Attack action, then uses each action of <see cref="With"/> (the
+/// mummy's Dreadful Glare); it may replace one attack with an action of <see cref="Replace"/> (the wight's Life Drain).
+/// </summary>
 public sealed record MultiattackTrait : MonsterTrait
 {
     public required int Count { get; init; }
+    /// <summary>Ids of <see cref="MonsterDefinition.SaveAttacks"/> used as part of the Multiattack, after the attacks.</summary>
+    public IReadOnlyList<string> With { get; init; } = [];
+    /// <summary>Ids of <see cref="MonsterDefinition.SaveAttacks"/> that may replace one of the attacks.</summary>
+    public IReadOnlyList<string> Replace { get; init; } = [];
+}
+
+/// <summary>Advantage on saving throws against spells and other magical effects.</summary>
+public sealed record MagicResistanceTrait : MonsterTrait;
+
+/// <summary>"If the monster fails a saving throw, it can choose to succeed instead", <see cref="PerDay"/> times a day.</summary>
+public sealed record LegendaryResistanceTrait : MonsterTrait
+{
+    public required int PerDay { get; init; }
+}
+
+/// <summary>Reaction when hit by a melee attack roll while holding a weapon: +<see cref="Bonus"/> AC against that attack.</summary>
+public sealed record ParryTrait : MonsterTrait
+{
+    public required int Bonus { get; init; }
+}
+
+/// <summary>While Bloodied: Advantage on attack rolls (melee ones only with <see cref="MeleeOnly"/>) and, with <see cref="Saves"/>, saving throws.</summary>
+public sealed record BloodiedAdvantageTrait : MonsterTrait
+{
+    public bool MeleeOnly { get; init; }
+    public bool Saves { get; init; }
+}
+
+/// <summary>Advantage on attack rolls against any creature that doesn't have all its Hit Points (Blood Frenzy).</summary>
+public sealed record BloodFrenzyTrait : MonsterTrait;
+
+/// <summary>
+/// The monster and its allies within 10 feet of it (the same band) have Advantage on attack rolls and saving throws,
+/// unless it has the Incapacitated condition.
+/// </summary>
+public sealed record AuraOfAuthorityTrait : MonsterTrait;
+
+/// <summary>Attack rolls against the monster have Disadvantage unless it has the Incapacitated condition.</summary>
+public sealed record BlurredFormTrait : MonsterTrait;
+
+/// <summary>The monster doesn't provoke Opportunity Attacks when it leaves an enemy's reach (Flyby, Agile).</summary>
+public sealed record NoOpportunityAttacksTrait : MonsterTrait;
+
+/// <summary>
+/// Regains <see cref="HitPoints"/> at the start of each of its turns, except the turn after taking damage of a type of
+/// <see cref="StoppedBy"/>; it dies only if it starts its turn with 0 Hit Points and doesn't regenerate.
+/// </summary>
+public sealed record RegenerationTrait : MonsterTrait
+{
+    public required int HitPoints { get; init; }
+    public IReadOnlyList<DamageType> StoppedBy { get; init; } = [];
+}
+
+/// <summary>Damage of <see cref="DamageType"/> heals the monster instead (Lightning Absorption).</summary>
+public sealed record DamageAbsorptionTrait : MonsterTrait
+{
+    public required DamageType DamageType { get; init; }
+}
+
+/// <summary>
+/// At the end of each of the monster's turns, each enemy in melee with it takes <see cref="Damage"/> (Fire Aura), unless it
+/// has the Incapacitated condition.
+/// </summary>
+public sealed record DamageAuraTrait : MonsterTrait
+{
+    public required string Damage { get; init; }
+    public required DamageType DamageType { get; init; }
+}
+
+/// <summary>
+/// A saving throw for each enemy that starts its turn near the monster (the ghast's Stench, the sea hag's Vile Appearance):
+/// on a failure <see cref="Condition"/> until the start of its next turn, on a success immunity for 24 hours (the fight).
+/// </summary>
+public sealed record TurnStartAuraTrait : MonsterTrait
+{
+    public required Ability Ability { get; init; }
+    public required int Dc { get; init; }
+    public required Condition Condition { get; init; }
+    /// <summary>5: in melee with the monster; more: within that distance.</summary>
+    public int RangeFeet { get; init; } = 5;
+    /// <summary>Only a creature that can see the monster is affected.</summary>
+    public bool Sight { get; init; }
+}
+
+/// <summary>When the monster dies it explodes: a saving throw for every creature in melee with it, half damage on a success (mephits, magmin).</summary>
+public sealed record DeathBurstTrait : MonsterTrait
+{
+    public required Ability Ability { get; init; }
+    public required int Dc { get; init; }
+    public required string Damage { get; init; }
+    public required DamageType DamageType { get; init; }
 }
 
 /// <summary>
@@ -120,6 +259,8 @@ public enum MonsterArea
     Near,
     /// <summary>Every party character at the distance of the one aimed at, within range (a Sphere or a Cube on a point).</summary>
     Group,
+    /// <summary>Every party character within 60 feet of the monster (a 60-foot Cone).</summary>
+    Far,
 }
 
 /// <summary>
@@ -153,6 +294,23 @@ public sealed record MonsterSaveAttackDefinition
     public Condition? Condition { get; init; }
     /// <summary>The target repeats the save at the end of each of its turns, ending the condition on a success.</summary>
     public bool RepeatSave { get; init; }
+    /// <summary>
+    /// With <see cref="RepeatSave"/>: the condition a failed repeated save turns <see cref="Condition"/> into, ending the
+    /// repeats (the basilisk's Petrifying Gaze: Restrained, then Petrified).
+    /// </summary>
+    public Condition? Worsens { get; init; }
+    /// <summary>When <see cref="Condition"/> ends by itself; null: it lasts (or until a repeated save).</summary>
+    public ConditionEnd? Until { get; init; }
+    /// <summary>A Bonus Action instead of an action (Trample, Quick Grapple).</summary>
+    public bool BonusAction { get; init; }
+    /// <summary>A target that succeeds is immune to this action of this monster for 24 hours (the fight).</summary>
+    public bool ImmuneOnSuccess { get; init; }
+    /// <summary>Only a target that has this condition (Trample: Prone; Death Glare: Frightened).</summary>
+    public Condition? TargetCondition { get; init; }
+    /// <summary>A target with this many Hit Points or fewer drops to 0 Hit Points on a failure instead of taking the damage (Death Glare: 20).</summary>
+    public int? DropsToZeroAt { get; init; }
+    /// <summary>The target's Hit Point maximum decreases by the damage it takes (Life Drain), until it finishes a Long Rest.</summary>
+    public bool DrainsMaximum { get; init; }
 }
 
 /// <summary>

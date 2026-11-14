@@ -261,6 +261,8 @@ public static class CharacterEvaluator
             maxHp += Math.Max(1, levels[level - 1].HitDie / 2 + 1 + conModifier);
         stats.AidHitPoints = Magic.Spellcasting.AidHitPointsOf(sheet, catalog);
         stats.MaxHitPoints = Math.Max(1, maxHp + walker.HitPointsPerLevel * sheet.Level) + stats.AidHitPoints;
+        // A drained maximum (Life Drain) until a Long Rest; a creature whose maximum reaches 0 dies (handled where it happens).
+        stats.MaxHitPoints = Math.Max(0, stats.MaxHitPoints - sheet.HitPointMaximumReduction);
 
         decimal weight = 0;
         var armors = new List<ArmorDefinition>();

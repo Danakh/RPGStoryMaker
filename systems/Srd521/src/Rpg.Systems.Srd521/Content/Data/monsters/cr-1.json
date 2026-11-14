@@ -65,7 +65,7 @@
     ],
     "saveAttacks": [
       {"id": "fire-breath", "name": {"en": "Fire Breath", "fr": "Souffle de feu"}, "ability": "dexterity", "dc": 11, "area": "near", "damage": "4d6", "damageType": "fire", "halfOnSuccess": true, "recharge": 5},
-      {"id": "sleep-breath", "name": {"en": "Sleep Breath", "fr": "Souffle soporifique"}, "ability": "constitution", "dc": 11, "area": "melee", "condition": "incapacitated", "repeatSave": true}
+      {"id": "sleep-breath", "name": {"en": "Sleep Breath", "fr": "Souffle soporifique"}, "ability": "constitution", "dc": 11, "area": "melee", "condition": "incapacitated", "repeatSave": true, "worsens": "unconscious"}
     ]
   },
   {
@@ -125,7 +125,7 @@
     "skills": {"perception": 4, "stealth": 5},
     "challengeRating": "1", "experience": 200, "darkvision": 60,
     "traits": [
-      {"kind": "text", "name": {"en": "Magic Resistance", "fr": "Communication avec les bêtes et les plantes"}, "description": {"en": "The dryad has Advantage on saving throws against spells and other magical effects.", "fr": "La dryade peut communiquer avec les Bêtes et les Plantes comme si elles parlaient la même langue."}},
+      {"kind": "magicResistance", "name": {"en": "Magic Resistance", "fr": "Communication avec les bêtes et les plantes"}, "description": {"en": "The dryad has Advantage on saving throws against spells and other magical effects.", "fr": "La dryade peut communiquer avec les Bêtes et les Plantes comme si elles parlaient la même langue."}},
       {"kind": "text", "name": {"en": "Speak with Beasts and Plants", "fr": "Résistance à la magie"}, "description": {"en": "The dryad can communicate with Beasts and Plants as if they shared a language.", "fr": "La dryade a l’Avantage aux jets de sauvegarde contre les sorts et autres effets magiques."}},
       {"kind": "text", "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The dryad makes one Vine Lash or Thorn Burst attack, and it can use Spellcasting to cast Charm Monster.", "fr": "La dryade effectue une attaque de Vrille cinglante ou de Décharge d’épines, et peut recourir à Incantation pour lancer charme-monstre."}},
       {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The dryad casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 14): At Will: Animal Friendship, Charm Monster (lasts 24 hours; ends early if the dryad casts the spell again), Druidcraft 1/Day Each: Entangle, Pass without Trace", "fr": "La dryade lance l’un des sorts suivants sans composantes matérielles, le Charisme étant sa caractéristique d’incantation (DD de sauvegarde 14) : À volonté : amitié avec les animaux, charme-monstre (dure 24 heures ; se termine prématurément si la dryade relance le sort), druidisme 1/jour chacun : enchevêtrement, passage sans trace"}},
@@ -172,7 +172,7 @@
     "skills": {"perception": 5},
     "challengeRating": "1", "experience": 200,
     "traits": [
-      {"kind": "text", "name": {"en": "Flyby", "fr": "Repli aérien"}, "description": {"en": "The hippogriff doesn’t provoke an Opportunity Attack when it flies out of an enemy’s reach.", "fr": "L’hippogriffe ne provoque pas d’attaque d’Opportunité lorsqu’il quitte la zone d’allonge d’un ennemi en volant."}},
+      {"kind": "noOpportunityAttacks", "name": {"en": "Flyby", "fr": "Repli aérien"}, "description": {"en": "The hippogriff doesn’t provoke an Opportunity Attack when it flies out of an enemy’s reach.", "fr": "L’hippogriffe ne provoque pas d’attaque d’Opportunité lorsqu’il quitte la zone d’allonge d’un ennemi en volant."}},
       {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The hippogriff makes two Rend attacks.", "fr": "L’hippogriffe effectue deux attaques de Saignée."}}
     ],
     "attacks": [
@@ -188,7 +188,7 @@
     "challengeRating": "1", "experience": 200, "darkvision": 120,
     "resistances": ["cold"], "immunities": ["fire", "poison"], "conditionImmunities": ["poisoned"],
     "traits": [
-      {"kind": "text", "name": {"en": "Magic Resistance", "fr": "Résistance à la magie"}, "description": {"en": "The imp has Advantage on saving throws against spells and other magical effects.", "fr": "Le diablotin a l’Avantage aux jets de sauvegarde contre les sorts et autres effets magiques."}},
+      {"kind": "magicResistance", "name": {"en": "Magic Resistance", "fr": "Résistance à la magie"}, "description": {"en": "The imp has Advantage on saving throws against spells and other magical effects.", "fr": "Le diablotin a l’Avantage aux jets de sauvegarde contre les sorts et autres effets magiques."}},
       {"kind": "text", "name": {"en": "Invisibility", "fr": "Changement d’aspect"}, "description": {"en": "The imp casts Invisibility on itself, requiring no spell components and using Charisma as the spellcasting ability.", "fr": "Le diablotin se métamorphose en prenant l’aspect d’un rat (Vitesse 6 m), d’un corbeau (6 m, vol 18 m) ou d’une araignée (6 m, escalade 6 m) ou reprend sa forme véritable. Son profil reste le même sous chaque forme, à l’exception de sa Vitesse. Rien de ce qu’il porte n’est transformé."}},
       {"kind": "text", "name": {"en": "Shape-Shift", "fr": "Invisibilité"}, "description": {"en": "The imp shape-shifts to resemble a rat (Speed 20 ft.), a raven (20 ft., Fly 60 ft.), or a spider (20 ft., Climb 20 ft.), or it returns to its true form. Its game statistics are the same in each form, except for its Speed. Any equipment it is wearing or carrying isn’t transformed.", "fr": "Le diablotin lance invisibilité sur lui-même, sans composante matérielle, le Charisme étant sa caractéristique d’incantation."}}
     ],
@@ -222,7 +222,7 @@
     "challengeRating": "1", "experience": 200, "darkvision": 120,
     "resistances": ["cold", "fire", "lightning"], "immunities": ["poison"], "conditionImmunities": ["poisoned"],
     "traits": [
-      {"kind": "text", "name": {"en": "Magic Resistance", "fr": "Résistance à la magie"}, "description": {"en": "The quasit has Advantage on saving throws against spells and other magical effects.", "fr": "Le quasit a l’Avantage aux jets de sauvegarde contre les sorts et autres effets magiques."}},
+      {"kind": "magicResistance", "name": {"en": "Magic Resistance", "fr": "Résistance à la magie"}, "description": {"en": "The quasit has Advantage on saving throws against spells and other magical effects.", "fr": "Le quasit a l’Avantage aux jets de sauvegarde contre les sorts et autres effets magiques."}},
       {"kind": "text", "name": {"en": "Invisibility", "fr": "Changement d’aspect"}, "description": {"en": "The quasit casts Invisibility on itself, requiring no spell components and using Charisma as the spellcasting ability.", "fr": "Le quasit se métamorphose en prenant l’aspect d’une chauve-souris (Vitesse 3 m, vol 12 m), d’un mille-pattes (12 m, escalade 12 m) ou d’un crapaud (12 m, nage 12 m) ou reprend sa forme véritable. Son profil reste le même sous chaque forme, à l’exception de sa Vitesse. Rien de ce qu’il porte n’est transformé."}},
       {"kind": "text", "name": {"en": "Shape-Shift", "fr": "Invisibilité"}, "description": {"en": "The quasit shape-shifts to resemble a bat (Speed 10 ft., Fly 40 ft.), a centipede (40 ft., Climb 40 ft.), or a toad (40 ft., Swim 40 ft.), or it returns to its true form. Its game statistics are the same in each form, except for its Speed. Any equipment it is wearing or carrying isn’t transformed.", "fr": "Le quasit lance invisibilité sur lui-même, sans composante matérielle, le Charisme étant sa caractéristique d’incantation."}}
     ],
@@ -257,7 +257,7 @@
     "challengeRating": "1", "experience": 200, "darkvision": 60,
     "resistances": ["necrotic", "psychic", "radiant"],
     "traits": [
-      {"kind": "text", "name": {"en": "Magic Resistance", "fr": "Résistance à la magie"}, "description": {"en": "The sphinx has Advantage on saving throws against spells and other magical effects.", "fr": "Le sphinx a l’Avantage aux jets de sauvegarde contre les sorts et autres effets magiques."}},
+      {"kind": "magicResistance", "name": {"en": "Magic Resistance", "fr": "Résistance à la magie"}, "description": {"en": "The sphinx has Advantage on saving throws against spells and other magical effects.", "fr": "Le sphinx a l’Avantage aux jets de sauvegarde contre les sorts et autres effets magiques."}},
       {"kind": "text", "name": {"en": "Burst of Ingenuity (2/Day)", "fr": "Accès d’ingéniosité (2/jour)"}, "description": {"en": "Reaction. Trigger: The sphinx or another creature within 30 feet makes an ability check or a saving throw. Response: The sphinx adds 2 to the roll.", "fr": "Réaction. Déclencheur : le sphinx ou une autre créature dans un rayon de 9 m effectue un jet de sauvegarde ou un test de caractéristique. Conséquences : le sphinx ajoute 2 au jet."}}
     ],
     "attacks": [
@@ -272,7 +272,7 @@
     "skills": {"deception": 5, "insight": 4, "investigation": 5, "perception": 6, "sleightOfHand": 4, "stealth": 6},
     "challengeRating": "1", "experience": 200,
     "traits": [
-      {"kind": "text", "name": {"en": "Cunning Action", "fr": "Ruse"}, "description": {"en": "Bonus Action. The spy takes the Dash, Disengage, or Hide action.", "fr": "Action Bonus. L’espion entreprend l’action Désengagement, Furtivité ou Pointe."}}
+      {"kind": "nimbleEscape", "name": {"en": "Cunning Action", "fr": "Ruse"}, "description": {"en": "Bonus Action. The spy takes the Dash, Disengage, or Hide action.", "fr": "Action Bonus. L’espion entreprend l’action Désengagement, Furtivité ou Pointe."}}
     ],
     "attacks": [
       {"id": "shortsword", "name": {"en": "Shortsword", "fr": "Épée courte"}, "kind": "melee", "bonus": 4, "damage": "1d6+2", "damageType": "piercing", "extraDamage": "2d6", "extraDamageType": "poison"},

@@ -9,14 +9,12 @@
     "challengeRating": "2", "experience": 450, "darkvision": 60,
     "resistances": ["necrotic"], "immunities": ["poison"], "conditionImmunities": ["charmed", "poisoned"], "exhaustionImmunity": true,
     "traits": [
-      { "kind": "text", "name": {"en": "Stench", "fr": "Puanteur"},
-        "description": {"en": "Constitution Saving Throw: DC 10, any creature that starts its turn in a 5-foot Emanation originating from the ghast. Failure: The target has the Poisoned condition until the start of its next turn. Success: The target is immune to this ghast’s Stench for 24 hours.", "fr": "JS Constitution : DD 10, toute créature qui commence son tour dans une Émanation de 1,50 m centrée sur la blême. Échec : la cible subit l’état Empoisonné jusqu’au début de son tour suivant. Réussite : la cible est immunisée contre la puanteur de cette blême pendant 24 heures."} },
-      { "kind": "text", "name": {"en": "Claw", "fr": "Griffe"},
-        "description": {"en": "If the target is a non-Undead creature, it is subjected to the following effect. Constitution Saving Throw: DC 10. Failure: The target has the Paralyzed condition until the end of its next turn.", "fr": "Si la cible est une créature autre qu’un Mort-vivant, elle est soumise à l’effet suivant. JS Constitution : DD 10. Échec : la cible subit l’état Paralysé jusqu’à la fin de son tour suivant."} }
+      { "kind": "turnStartAura", "ability": "constitution", "dc": 10, "condition": "poisoned", "name": {"en": "Stench", "fr": "Puanteur"},
+        "description": {"en": "Constitution Saving Throw: DC 10, any creature that starts its turn in a 5-foot Emanation originating from the ghast. Failure: The target has the Poisoned condition until the start of its next turn. Success: The target is immune to this ghast’s Stench for 24 hours.", "fr": "JS Constitution : DD 10, toute créature qui commence son tour dans une Émanation de 1,50 m centrée sur la blême. Échec : la cible subit l’état Empoisonné jusqu’au début de son tour suivant. Réussite : la cible est immunisée contre la puanteur de cette blême pendant 24 heures."} }
     ],
     "attacks": [
       { "id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 5, "damage": "1d8+3", "damageType": "piercing", "extraDamage": "2d8", "extraDamageType": "necrotic" },
-      { "id": "claw", "name": {"en": "Claw", "fr": "Griffe"}, "kind": "melee", "bonus": 5, "damage": "2d6+3", "damageType": "slashing" }
+      { "id": "claw", "name": {"en": "Claw", "fr": "Griffe"}, "kind": "melee", "bonus": 5, "damage": "2d6+3", "damageType": "slashing", "saveOnHit": {"ability": "constitution", "dc": 10, "condition": "paralyzed", "until": "targetTurnEnd"} }
     ]
   },
   {
@@ -57,7 +55,7 @@
     "traits": [
       { "kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"},
         "description": {"en": "The bandit makes two attacks, using Scimitar and Pistol in any combination.", "fr": "Le bandit effectue deux attaques, réparties à sa guise entre Cimeterre et Pistolet."} },
-      { "kind": "text", "name": {"en": "Parry", "fr": "Parade"},
+      { "kind": "parry", "bonus": 2, "name": {"en": "Parry", "fr": "Parade"},
         "description": {"en": "Reaction. Trigger: The bandit is hit by a melee attack roll while holding a weapon. Response: The bandit adds 2 to its AC against that attack, possibly causing it to miss.", "fr": "Réaction. Déclencheur : le bandit est touché par un jet d’attaque de corps à corps alors qu’il tient une arme. Conséquences : le bandit ajoute 2 à sa CA contre cette attaque, ce qui peut la faire rater."} }
     ],
     "attacks": [
@@ -72,7 +70,7 @@
     "abilities": {"strength": 16, "dexterity": 12, "constitution": 17, "intelligence": 9, "wisdom": 11, "charisma": 9},
     "challengeRating": "2", "experience": 450,
     "traits": [
-      { "kind": "text", "name": {"en": "Bloodied Frenzy", "fr": "Frénésie du péril"},
+      { "kind": "bloodiedAdvantage", "saves": true, "name": {"en": "Bloodied Frenzy", "fr": "Frénésie du péril"},
         "description": {"en": "While Bloodied, the berserker has Advantage on attack rolls and saving throws.", "fr": "Tant qu’il est En péril, le berserker a l’Avantage aux jets d’attaque et jets de sauvegarde."} }
     ],
     "attacks": [
@@ -166,7 +164,7 @@
     "challengeRating": "2", "experience": 450,
     "immunities": ["fire", "poison"], "conditionImmunities": ["poisoned"],
     "traits": [
-      {"kind": "text", "name": {"en": "Fire Aura", "fr": "Aura de feu"}, "description": {"en": "At the end of each of the azer’s turns, each creature of the azer’s choice in a 5-foot Emanation originating from the azer takes 5 (1d10) Fire damage unless the azer has the Incapacitated condition.", "fr": "À la fin de chaque tour de l’azer, chaque créature qu’il choisit dans une Émanation de 1,50 m centrée sur lui subit 5 (1d10) dégâts de feu, sauf si cet azer subit l’état Neutralisé."}},
+      {"kind": "damageAura", "damage": "1d10", "damageType": "fire", "name": {"en": "Fire Aura", "fr": "Aura de feu"}, "description": {"en": "At the end of each of the azer’s turns, each creature of the azer’s choice in a 5-foot Emanation originating from the azer takes 5 (1d10) Fire damage unless the azer has the Incapacitated condition.", "fr": "À la fin de chaque tour de l’azer, chaque créature qu’il choisit dans une Émanation de 1,50 m centrée sur lui subit 5 (1d10) dégâts de feu, sauf si cet azer subit l’état Neutralisé."}},
       {"kind": "text", "name": {"en": "Illumination", "fr": "Illumination"}, "description": {"en": "The azer sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.", "fr": "L’azer projette une Lumière vive sur un rayon de 3 m, et une Lumière faible sur 3 m de plus."}}
     ],
     "attacks": [
@@ -222,12 +220,14 @@
     "skills": {"athletics": 6, "perception": 3},
     "challengeRating": "2", "experience": 450,
     "traits": [
-      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The centaur makes two attacks, using Pike or Longbow in any combination.", "fr": "Le centaure effectue deux attaques, réparties à sa guise entre Pique et Arc long."}},
-      {"kind": "text", "name": {"en": "Trampling Charge (Recharge 5–6)", "fr": "Charge écrasante (recharge 5–6)"}, "description": {"en": "Bonus Action. The centaur moves up to its Speed without provoking Opportunity Attacks and can move through the spaces of Medium or smaller creatures. Each creature whose space the centaur enters is targeted once by the following effect. Strength Saving Throw: DC 14. Failure: 7 (1d6 + 4) Bludgeoning damage, and the target has the Prone condition.", "fr": "Action Bonus. Le centaure se déplace dans les limites de sa Vitesse sans provoquer d’attaques d’Opportunité et peut traverser les espaces des créatures de taille M ou inférieure. Chaque créature dont l’espace est traversé par le centaure est la cible de l’effet suivant. JS Force : DD 14. Échec : 7 (1d6 + 4) dégâts contondants, et la cible subit l’état À terre. Champignons"}}
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The centaur makes two attacks, using Pike or Longbow in any combination.", "fr": "Le centaure effectue deux attaques, réparties à sa guise entre Pique et Arc long."}}
     ],
     "attacks": [
       {"id": "pike", "name": {"en": "Pike", "fr": "Pique"}, "kind": "melee", "bonus": 6, "reach": 10, "damage": "1d10+4", "damageType": "piercing"},
       {"id": "longbow", "name": {"en": "Longbow", "fr": "Arc long"}, "kind": "ranged", "bonus": 4, "rangeNormal": 150, "rangeLong": 600, "damage": "1d8+2", "damageType": "piercing"}
+    ],
+    "saveAttacks": [
+      {"id": "trampling-charge", "name": {"en": "Trampling Charge", "fr": "Charge écrasante"}, "ability": "strength", "dc": 14, "bonusAction": true, "recharge": 5, "area": "near", "maxSize": "medium", "damage": "1d6+4", "damageType": "bludgeoning", "condition": "prone"}
     ]
   },
   {
@@ -276,7 +276,7 @@
     "challengeRating": "2", "experience": 450, "darkvision": 60,
     "immunities": ["poison"], "conditionImmunities": ["petrified", "poisoned"], "exhaustionImmunity": true,
     "traits": [
-      {"kind": "text", "name": {"en": "Flyby", "fr": "Repli aérien"}, "description": {"en": "The gargoyle doesn’t provoke an Opportunity Attack when it flies out of an enemy’s reach.", "fr": "La gargouille ne provoque pas d’attaque d’Opportunité lorsqu’elle quitte la zone d’allonge d’un ennemi en volant."}},
+      {"kind": "noOpportunityAttacks", "name": {"en": "Flyby", "fr": "Repli aérien"}, "description": {"en": "The gargoyle doesn’t provoke an Opportunity Attack when it flies out of an enemy’s reach.", "fr": "La gargouille ne provoque pas d’attaque d’Opportunité lorsqu’elle quitte la zone d’allonge d’un ennemi en volant."}},
       {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The gargoyle makes two Claw attacks.", "fr": "La gargouille effectue deux attaques de Griffe."}}
     ],
     "attacks": [
@@ -453,12 +453,14 @@
     "traits": [
       {"kind": "text", "name": {"en": "Amphibious", "fr": "Amphibie"}, "description": {"en": "The hag can breathe air and water.", "fr": "La guenaude peut respirer sous l’eau comme à l’air libre."}},
       {"kind": "text", "name": {"en": "Coven Magic", "fr": "Laideur effroyable"}, "description": {"en": "While within 30 feet of at least two hag allies, the hag can cast one of the following spells, requiring no Material components, using the spell’s normal casting time, and using Intelligence as the spellcasting ability (spell save DC 11): Augury, Find Familiar, Identify, Locate Object, Scrying, or Unseen Servant. The hag must finish a Long Rest before using this trait to cast that spell again.", "fr": "JS Sagesse : DD 11, tout Humanoïde ou Bête qui commence son tour dans un rayon de 9 m de la guenaude et qui voit sa forme véritable. Échec : la cible subit l’état Effrayé jusqu’au début de son tour suivant. Réussite : la cible est immunisée contre la Laideur effroyable de cette guenaude pendant 24 heures."}},
-      {"kind": "text", "name": {"en": "Vile Appearance", "fr": "Magie d’assemblée"}, "description": {"en": "Wisdom Saving Throw: DC 11, any Beast or Humanoid that starts its turn within 30 feet of the hag and can see the hag’s true form. Failure: The target has the Frightened condition until the start of its next turn. Success: The target is immune to this hag’s Vile Appearance for 24 hours.", "fr": "Tant qu’elle se trouve dans un rayon de 9 m d’au moins deux alliées guenaudes, la guenaude peut lancer l’un des sorts suivants sans composantes matérielles, avec le temps d’incantation normal, l’Intelligence étant sa caractéristique d’incantation (DD de sauvegarde 11) : appel de familier, augure, identification, localisation d’objet, scrutation, serviteur invisible. La guenaude doit terminer un Repos long avant de pouvoir relancer ce sort par ce trait."}},
-      {"kind": "text", "name": {"en": "Death Glare (Recharge 5–6)", "fr": "Regard mortel (recharge 5–6)"}, "description": {"en": "Wisdom Saving Throw: DC 11, one Frightened creature the hag can see within 30 feet. Failure: If the target has 20 Hit Points or fewer, it drops to 0 Hit Points. Otherwise, the target takes 13 (3d8) Psychic damage.", "fr": "JS Sagesse : DD 11, une créature Effrayée que la guenaude voit dans un rayon de 9 m. Échec : si la cible a 20 points de vie ou moins, elle tombe à 0 point de vie. Sinon, la cible subit 13 (3d8) dégâts psychiques."}},
+      {"kind": "turnStartAura", "ability": "wisdom", "dc": 11, "condition": "frightened", "rangeFeet": 30, "sight": true, "name": {"en": "Vile Appearance", "fr": "Magie d’assemblée"}, "description": {"en": "Wisdom Saving Throw: DC 11, any Beast or Humanoid that starts its turn within 30 feet of the hag and can see the hag’s true form. Failure: The target has the Frightened condition until the start of its next turn. Success: The target is immune to this hag’s Vile Appearance for 24 hours.", "fr": "Tant qu’elle se trouve dans un rayon de 9 m d’au moins deux alliées guenaudes, la guenaude peut lancer l’un des sorts suivants sans composantes matérielles, avec le temps d’incantation normal, l’Intelligence étant sa caractéristique d’incantation (DD de sauvegarde 11) : appel de familier, augure, identification, localisation d’objet, scrutation, serviteur invisible. La guenaude doit terminer un Repos long avant de pouvoir relancer ce sort par ce trait."}},
       {"kind": "text", "name": {"en": "Illusory Appearance", "fr": "Apparence illusoire"}, "description": {"en": "The hag casts Disguise Self, using Constitution as the spellcasting ability (spell save DC 13). The spell’s duration is 24 hours.", "fr": "La guenaude lance déguisement, la Constitution étant sa caractéristique d’incantation (DD de sauvegarde 13). La durée du sort est de 24 heures. Guenaude nocturne (tormante)"}}
     ],
     "attacks": [
       {"id": "claw", "name": {"en": "Claw", "fr": "Griffe"}, "kind": "melee", "bonus": 5, "damage": "2d6+3", "damageType": "slashing"}
+    ],
+    "saveAttacks": [
+      {"id": "death-glare", "name": {"en": "Death Glare", "fr": "Regard mortel"}, "ability": "wisdom", "dc": 11, "rangeFeet": 30, "recharge": 5, "targetCondition": "frightened", "dropsToZeroAt": 20, "damage": "3d8", "damageType": "psychic"}
     ]
   },
   {
@@ -478,7 +480,7 @@
     ],
     "saveAttacks": [
       {"id": "cold-breath", "name": {"en": "Cold Breath", "fr": "Souffle glacial"}, "ability": "constitution", "dc": 13, "area": "melee", "damage": "4d8", "damageType": "cold", "halfOnSuccess": true, "recharge": 5},
-      {"id": "paralyzing-breath", "name": {"en": "Paralyzing Breath", "fr": "Souffle paralysant"}, "ability": "constitution", "dc": 13, "area": "melee", "condition": "incapacitated", "repeatSave": true}
+      {"id": "paralyzing-breath", "name": {"en": "Paralyzing Breath", "fr": "Souffle paralysant"}, "ability": "constitution", "dc": 13, "area": "melee", "condition": "incapacitated", "repeatSave": true, "worsens": "paralyzed"}
     ]
   },
   {
@@ -550,7 +552,7 @@
     "savingThrows": {"strength": 5},
     "challengeRating": "2", "experience": 450,
     "traits": [
-      {"kind": "text", "name": {"en": "Bloodied Fury", "fr": "Fureur du péril"}, "description": {"en": "The boar has Advantage on melee attack rolls while it is Bloodied.", "fr": "Le sanglier a l’Avantage aux jets d’attaque de corps à corps lorsqu’il est En péril."}}
+      {"kind": "bloodiedAdvantage", "meleeOnly": true, "name": {"en": "Bloodied Fury", "fr": "Fureur du péril"}, "description": {"en": "The boar has Advantage on melee attack rolls while it is Bloodied.", "fr": "Le sanglier a l’Avantage aux jets d’attaque de corps à corps lorsqu’il est En péril."}}
     ],
     "attacks": [
       {"id": "gore", "name": {"en": "Gore", "fr": "Coup de défense"}, "kind": "melee", "bonus": 5, "damage": "2d6+3", "damageType": "piercing"}
@@ -564,7 +566,7 @@
     "skills": {"perception": 2},
     "challengeRating": "2", "experience": 450,
     "traits": [
-      {"kind": "text", "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The snake makes one Bite attack and uses Constrict.", "fr": "Le serpent effectue une attaque de Morsure et recourt à Constriction."}}
+      {"kind": "multiattack", "count": 1, "with": ["constrict"], "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The snake makes one Bite attack and uses Constrict.", "fr": "Le serpent effectue une attaque de Morsure et recourt à Constriction."}}
     ],
     "attacks": [
       {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 6, "reach": 10, "damage": "2d6+4", "damageType": "piercing"}

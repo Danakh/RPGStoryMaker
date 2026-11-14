@@ -97,7 +97,7 @@ public sealed partial class Fight
             case "ensnaring":
             {
                 int dc = Stats().SpellSaveDc(plan.Spell.Ability);
-                var save = RollSave(target, Ability.Strength, dc, Condition.Restrained);
+                var save = RollSave(target, Ability.Strength, dc, Condition.Restrained, magical: true);
                 Say(LocalizedText.Create(l => "  " + D20TestText.Describe(save, SaveLabel(target, Ability.Strength))[l] + $" ({spell.Name[l]})"));
                 if (save.Success == true)
                     break;
@@ -125,7 +125,7 @@ public sealed partial class Fight
             Damage(Player, SpellSource(spell, DamageType.Fire), c, value, DamageType.Fire, critical: false, LocalizedText.Create(l => $"{spell.Name[l]} {text}"));
             if (!c.Dead)
             {
-                var save = RollSave(c, Ability.Constitution, c.SearingDc, null);
+                var save = RollSave(c, Ability.Constitution, c.SearingDc, null, magical: true);
                 Say(LocalizedText.Create(l => "  " + D20TestText.Describe(save, SaveLabel(c, Ability.Constitution))[l] + $" ({spell.Name[l]})"));
                 if (save.Success == true)
                 {

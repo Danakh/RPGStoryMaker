@@ -197,8 +197,8 @@
     "challengeRating": "1/4", "experience": 50, "darkvision": 60,
     "immunities": ["fire", "poison"], "conditionImmunities": ["poisoned"], "exhaustionImmunity": true,
     "traits": [
-      {"kind": "text", "name": {"en": "Blurred Form", "fr": "Explosion finale"}, "description": {"en": "Attack rolls against the mephit are made with Disadvantage unless the mephit has the Incapacitated condition.", "fr": "Le méphite explose quand il meurt. JS Dextérité : DD 10, chaque créature dans une Émanation de 1,50 m centrée sur le méphite. Échec : 5 (2d4) dégâts de feu. Réussite : demi-dégâts."}},
-      {"kind": "text", "name": {"en": "Death Burst", "fr": "Forme floue"}, "description": {"en": "The mephit explodes when it dies. Dexterity Saving Throw: DC 10, each creature in a 5-foot Emanation originating from the mephit. Failure: 5 (2d4) Fire damage. Success: Half damage.", "fr": "Les jets d’attaque contre le méphite subissent le Désavantage sauf si le méphite subit l’état Neutralisé."}}
+      {"kind": "blurredForm", "name": {"en": "Blurred Form", "fr": "Explosion finale"}, "description": {"en": "Attack rolls against the mephit are made with Disadvantage unless the mephit has the Incapacitated condition.", "fr": "Le méphite explose quand il meurt. JS Dextérité : DD 10, chaque créature dans une Émanation de 1,50 m centrée sur le méphite. Échec : 5 (2d4) dégâts de feu. Réussite : demi-dégâts."}},
+      {"kind": "deathBurst", "ability": "dexterity", "dc": 10, "damage": "2d4", "damageType": "fire", "name": {"en": "Death Burst", "fr": "Forme floue"}, "description": {"en": "The mephit explodes when it dies. Dexterity Saving Throw: DC 10, each creature in a 5-foot Emanation originating from the mephit. Failure: 5 (2d4) Fire damage. Success: Half damage.", "fr": "Les jets d’attaque contre le méphite subissent le Désavantage sauf si le méphite subit l’état Neutralisé."}}
     ],
     "attacks": [
       {"id": "claw", "name": {"en": "Claw", "fr": "Griffe"}, "kind": "melee", "bonus": 2, "damage": "1d4", "damageType": "slashing", "extraDamage": "1d4", "extraDamageType": "fire"}
@@ -231,7 +231,7 @@
     "skills": {"perception": 5, "stealth": 4},
     "challengeRating": "1/4", "experience": 50, "darkvision": 60,
     "traits": [
-      {"kind": "text", "name": {"en": "Magic Resistance", "fr": "Résistance à la magie"}, "description": {"en": "The pseudodragon has Advantage on saving throws against spells and other magical effects.", "fr": "Le pseudodragon a l’Avantage aux jets de sauvegarde contre les sorts et autres effets magiques."}},
+      {"kind": "magicResistance", "name": {"en": "Magic Resistance", "fr": "Résistance à la magie"}, "description": {"en": "The pseudodragon has Advantage on saving throws against spells and other magical effects.", "fr": "Le pseudodragon a l’Avantage aux jets de sauvegarde contre les sorts et autres effets magiques."}},
       {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The pseudodragon makes two Bite attacks.", "fr": "Le pseudodragon effectue deux attaques de Morsure."}}
     ],
     "attacks": [
@@ -334,7 +334,7 @@
     "challengeRating": "1/4", "experience": 50, "darkvision": 120,
     "resistances": ["necrotic", "radiant"],
     "traits": [
-      {"kind": "text", "name": {"en": "Flyby", "fr": "Repli aérien"}, "description": {"en": "The owl doesn’t provoke an Opportunity Attack when it flies out of an enemy’s reach.", "fr": "La chouette ne provoque pas d’attaque d’Opportunité lorsqu’elle quitte la zone d’allonge d’un ennemi en volant."}},
+      {"kind": "noOpportunityAttacks", "name": {"en": "Flyby", "fr": "Repli aérien"}, "description": {"en": "The owl doesn’t provoke an Opportunity Attack when it flies out of an enemy’s reach.", "fr": "La chouette ne provoque pas d’attaque d’Opportunité lorsqu’elle quitte la zone d’allonge d’un ennemi en volant."}},
       {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The owl casts one of the following spells, requiring no spell components and using Wisdom as the spellcasting ability: At Will: Detect Evil and Good, Detect Magic 1/Day: Clairvoyance", "fr": "La chouette lance l’un des sorts suivants sans composantes, la Sagesse étant sa caractéristique d’incantation : À volonté : détection de la magie, détection du mal et du bien 1/jour : clairvoyance"}}
     ],
     "attacks": [
@@ -388,7 +388,7 @@
     "skills": {"perception": 1},
     "challengeRating": "1/4", "experience": 50,
     "traits": [
-      {"kind": "text", "name": {"en": "Flyby", "fr": "Repli aérien"}, "description": {"en": "The pteranodon doesn’t provoke an Opportunity Attack when it flies out of an enemy’s reach.", "fr": "Le ptéranodon ne provoque pas d’attaque d’Opportunité lorsqu’il quitte la zone d’allonge d’un ennemi en volant."}}
+      {"kind": "noOpportunityAttacks", "name": {"en": "Flyby", "fr": "Repli aérien"}, "description": {"en": "The pteranodon doesn’t provoke an Opportunity Attack when it flies out of an enemy’s reach.", "fr": "Le ptéranodon ne provoque pas d’attaque d’Opportunité lorsqu’il quitte la zone d’allonge d’un ennemi en volant."}}
     ],
     "attacks": [
       {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 4, "damage": "1d8+2", "damageType": "piercing"}

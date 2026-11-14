@@ -161,7 +161,7 @@ public sealed partial class Fight
         bool includesPc = RangeOf(target) == CombatRange.Melee;
         foreach (var t in Enemies.Where(e => !e.Dead && RangeOf(e) == RangeOf(target)).ToList())
         {
-            var save = RollSave(t, Ability.Constitution, dc, null);
+            var save = RollSave(t, Ability.Constitution, dc, null, magical: true);
             Say(LocalizedText.Create(l => "  " + D20TestText.Describe(save, SaveLabel(t, Ability.Constitution))[l]));
             bool failed = save.Success != true;
             int amount = failed ? value : value / 2;

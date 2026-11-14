@@ -97,11 +97,16 @@ public sealed record D20TestResult(
 {
     public D20TestSpec Spec => Setup.Spec;
 
+    /// <summary>A failed save turned into a success by a feature (a monster's Legendary Resistance).</summary>
+    public bool ForcedSuccess { get; init; }
+
     /// <summary>Null when there is no DC (contests, open rolls).</summary>
     public bool? Success
     {
         get
         {
+            if (ForcedSuccess)
+                return true;
             if (AutoFailed)
                 return false;
             if (Spec.Kind == D20TestKind.AttackRoll)

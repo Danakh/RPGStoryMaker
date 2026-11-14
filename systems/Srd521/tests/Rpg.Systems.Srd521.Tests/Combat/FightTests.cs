@@ -179,10 +179,12 @@ public class FightTests
     public void MonsterAttack_AddsItsExtraDamageOfAnotherType()
     {
         // Pip rolls Initiative with Advantage [1, 1]; the ghast (20 + 3) acts first and bites (better expected damage than its Claw): 1d8 [1] + 3 Piercing + 2d8 [1, 1] Necrotic.
-        var fight = Start(Pip(), "ghast", CombatRange.Melee, 1, 1, 20, /* bite */ 15, 1, 1, 1);
+        // Pip then starts their turn in its Stench: Constitution save [20], immune for 24 hours.
+        var fight = Start(Pip(), "ghast", CombatRange.Melee, 1, 1, 20, /* bite */ 15, 1, 1, 1, /* Stench */ 20);
         Assert.True(10 - 6 == fight.Player.HitPoints, Text(fight));
         Assert.Contains("Blême → Pip, Morsure", Text(fight));
         Assert.Matches(@"= 4 perforants? [+] .* = 2 nécrotiques?", Text(fight));
+        Assert.Contains("Pip est immunisé contre Puanteur de Blême pour 24 heures.", Text(fight));
         Assert.Equal(450, Catalog.Monsters["ghast"].Experience);
     }
 

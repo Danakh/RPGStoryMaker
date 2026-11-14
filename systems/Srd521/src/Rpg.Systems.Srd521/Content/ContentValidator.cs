@@ -307,8 +307,35 @@ public static class ContentValidator
             errors.Add($"{context}: invalid AC or speed.");
         if (monster.Attacks.Select(a => a.Id).Distinct().Count() != monster.Attacks.Count)
             errors.Add($"{context}: duplicate attack ids.");
-        foreach (var trait in monster.Traits.OfType<MultiattackTrait>().Where(t => t.Count < 2))
-            errors.Add($"{context}: multiattack with fewer than two attacks.");
+        foreach (var trait in monster.Traits.OfType<MultiattackTrait>())
+        {
+            if (trait.Count < (trait.With.Count > 0 ? 1 : 2))
+                errors.Add($"{context}: multiattack with fewer than two attacks (or one attack and an action).");
+            foreach (var id in trait.With.Concat(trait.Replace).Where(id => monster.SaveAttacks.All(a => a.Id != id)))
+                errors.Add($"{context}: multiattack names an unknown save action \"{id}\".");
+        }
+        foreach (var trait in monster.Traits)
+        {
+            switch (trait)
+            {
+                case DamageAuraTrait aura:
+                    TryParseDice(aura.Damage, $"{context} / aura", errors);
+                    break;
+                case DeathBurstTrait burst:
+                    TryParseDice(burst.Damage, $"{context} / death burst", errors);
+                    if (burst.Dc is < 5 or > 30)
+                        errors.Add($"{context} / death burst: DCs go from 5 to 30.");
+                    break;
+                case TurnStartAuraTrait start when start.Dc is < 5 or > 30 || start.RangeFeet < 5:
+                    errors.Add($"{context} / aura: invalid DC or range.");
+                    break;
+                case RegenerationTrait { HitPoints: < 1 }:
+                case ParryTrait { Bonus: < 1 }:
+                case LegendaryResistanceTrait { PerDay: < 1 }:
+                    errors.Add($"{context} / {trait.Name.English}: invalid value.");
+                    break;
+            }
+        }
 
         foreach (var attack in monster.Attacks)
         {
@@ -326,6 +353,8 @@ public static class ContentValidator
                 errors.Add($"{attackContext}: conditionOnHit and conditionOnHitMaxSize go together.");
             if (attack.Grapple is { } grapple && (grapple.EscapeDc is < 5 or > 30 || !attack.IsMelee))
                 errors.Add($"{attackContext}: a grapple needs a melee attack and an escape DC between 5 and 30.");
+            if (attack.SaveOnHit is { Dc: < 5 or > 30 })
+                errors.Add($"{attackContext}: DCs go from 5 to 30.");
         }
         foreach (var save in monster.SaveAttacks)
         {
@@ -333,10 +362,16 @@ public static class ContentValidator
                 TryParseDice(damage, $"{context} / {save.Id}", errors);
             if ((save.Damage is null) != (save.DamageType is null))
                 errors.Add($"{context} / {save.Id}: damage and damageType go together.");
-            if (save.Damage is null && save.Condition is null)
-                errors.Add($"{context} / {save.Id}: a save action deals damage or inflicts a condition.");
+            if (save.Damage is null && save.Condition is null && save.Grapple is null)
+                errors.Add($"{context} / {save.Id}: a save action deals damage, inflicts a condition or grapples.");
             if (save.RepeatSave && save.Condition is null)
                 errors.Add($"{context} / {save.Id}: repeatSave needs a condition.");
+            if (save.Worsens is not null && !save.RepeatSave)
+                errors.Add($"{context} / {save.Id}: worsens needs repeatSave.");
+            if (save.Until is not null && save.Condition is null)
+                errors.Add($"{context} / {save.Id}: until needs a condition.");
+            if ((save.DropsToZeroAt is not null || save.DrainsMaximum) && save.Damage is null)
+                errors.Add($"{context} / {save.Id}: dropsToZeroAt and drainsMaximum need damage.");
             if (save.Grapple is not null && save.Area != MonsterArea.Single)
                 errors.Add($"{context} / {save.Id}: only a single-target save action grapples.");
             if (save.Dc is < 5 or > 30 || save.Grapple?.EscapeDc is < 5 or > 30)

@@ -142,8 +142,8 @@ public static class Rests
         if (sheet.CurrentHitPoints == 0)
             conditions = conditions.Where(c => c is not (Condition.Unconscious or Condition.Prone)).ToList();
 
-        // Aid ends with the Long Rest (8 hours): its Hit Points go.
-        int max = stats.MaxHitPoints - stats.AidHitPoints;
+        // Aid ends with the Long Rest (8 hours): its Hit Points go; a reduced maximum returns to normal.
+        int max = stats.MaxHitPoints - stats.AidHitPoints + sheet.HitPointMaximumReduction;
         int healed = max - sheet.CurrentHitPoints;
         lines.Add(LocalizedText.Create(l => l.Pick(
             $"Points de vie : {max}/{max}" + (healed > 0 ? $" (+{healed})." : "."),
@@ -165,6 +165,7 @@ public static class Rests
         {
             CurrentHitPoints = max,
             TemporaryHitPoints = 0,
+            HitPointMaximumReduction = 0,
             ExpendedHitDice = 0,
             ExpendedUses = expendedUses,
             ActiveConditions = conditions,

@@ -234,7 +234,7 @@ public sealed partial class Fight
         {
             if (t.Dead)
                 continue;
-            var save = RollSave(t, Ability.Dexterity, dc, null);
+            var save = RollSave(t, Ability.Dexterity, dc, null, magical: true);
             Say(LocalizedText.Create(l => "  " + D20TestText.Describe(save, SaveLabel(t, Ability.Dexterity))[l]));
             bool failed = save.Success != true;
             int amount = failed ? value : value / 2;

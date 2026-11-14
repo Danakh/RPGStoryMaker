@@ -29,6 +29,8 @@ public static class CombatTactics
             fight.Swallow(monster, prey);
             return;
         }
+        var multiattack = monster.Monster?.Traits.OfType<Definitions.MultiattackTrait>().FirstOrDefault();
+        bool attacked = false, replaced = false;
         for (int guard = 0; guard < 10 && !fight.IsOver && !monster.IsDown && (!monster.ActionUsed || monster.AttacksLeft > 0); guard++)
         {
             // Hidden characters can't be targeted: with nobody else in sight, the monster searches for them.
@@ -52,7 +54,7 @@ public static class CombatTactics
                 break;
             }
             // An action forcing a save (Constrict) when it does better than its attacks (before any attack of the turn).
-            if (!monster.ActionUsed && BestSaveAttack(fight, monster) is { } save && save.Score >= (plan?.Score ?? 0))
+            if (!monster.ActionUsed && BestSaveAttack(fight, monster, a => !a.BonusAction) is { } save && save.Score >= (plan?.Score ?? 0))
             {
                 fight.MonsterSaveAttack(monster, save.Action, save.Target);
                 break;
@@ -63,7 +65,25 @@ public static class CombatTactics
                 break;
             }
             Execute(fight, monster, plan);
+            attacked |= monster.ActionUsed;
+            // Multiattack: one attack replaced by an action that does better (the wight's Life Drain).
+            if (!replaced && multiattack is { Replace.Count: > 0 } && monster.ActionUsed && monster.AttacksLeft > 0 && !fight.IsOver
+                && BestSaveAttack(fight, monster, a => multiattack.Replace.Contains(a.Id)) is { } replacing && replacing.Score >= plan.Score)
+            {
+                replaced = true;
+                monster.AttacksLeft--;
+                fight.MonsterSaveAttack(monster, replacing.Action, replacing.Target, partOfAttack: true);
+            }
         }
+        // Multiattack: the actions used with the attacks (the mummy's Dreadful Glare, the giant constrictor snake's Constrict).
+        if (attacked && multiattack is { With.Count: > 0 })
+            foreach (var id in multiattack.With)
+                if (!fight.IsOver && !monster.IsDown && BestSaveAttack(fight, monster, a => a.Id == id) is { } with)
+                    fight.MonsterSaveAttack(monster, with.Action, with.Target, partOfAttack: true);
+        // A Bonus Action forcing a save (Trample on a Prone target, Quick Grapple, Petrifying Gaze).
+        if (!fight.IsOver && !monster.IsDown && !monster.Incapacitated && !monster.BonusActionUsed
+            && BestSaveAttack(fight, monster, a => a.BonusAction) is { } bonus)
+            fight.MonsterSaveAttack(monster, bonus.Action, bonus.Target);
         // Nimble Escape: once it has attacked, out of sight again (Bonus Action) — the party attacks it with Disadvantage,
         // and its next attack has Advantage.
         if (!fight.IsOver && fight.CanMonsterHide(monster))
@@ -169,10 +189,11 @@ public static class CombatTactics
     }
 
     /// <summary>A monster's best action forcing a save on a party character within 5 feet (the preferred one counts a quarter more).</summary>
-    private static (Definitions.MonsterSaveAttackDefinition Action, Combatant Target, double Score)? BestSaveAttack(Fight fight, Combatant monster)
+    private static (Definitions.MonsterSaveAttackDefinition Action, Combatant Target, double Score)? BestSaveAttack(Fight fight, Combatant monster,
+        Func<Definitions.MonsterSaveAttackDefinition, bool> which)
     {
         (Definitions.MonsterSaveAttackDefinition, Combatant, double)? best = null;
-        foreach (var action in monster.Monster?.SaveAttacks ?? [])
+        foreach (var action in (monster.Monster?.SaveAttacks ?? []).Where(which))
             foreach (var target in fight.SaveAttackTargets(monster, action))
             {
                 double score = fight.ExpectedSaveAttack(monster, action, target);

@@ -9,16 +9,17 @@
     "challengeRating": "3", "experience": 700, "darkvision": 60,
     "resistances": ["necrotic"], "immunities": ["poison"], "conditionImmunities": ["poisoned"], "exhaustionImmunity": true,
     "traits": [
-      { "kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"},
+      { "kind": "multiattack", "count": 2, "replace": ["life-drain"], "name": {"en": "Multiattack", "fr": "Attaques multiples"},
         "description": {"en": "The wight makes two attacks, using Necrotic Sword or Necrotic Bow in any combination. It can replace one attack with a use of Life Drain.", "fr": "Le nécronte effectue deux attaques, réparties à sa guise entre Épée nécrotique et Arc nécrotique. Il peut remplacer l’une de ces attaques par une utilisation d’Absorption de vie."} },
       { "kind": "text", "name": {"en": "Sunlight Sensitivity", "fr": "Sensibilité au soleil"},
-        "description": {"en": "While in sunlight, the wight has Disadvantage on ability checks and attack rolls.", "fr": "Tant qu’il est exposé à la lumière du soleil, le nécronte subit le Désavantage aux tests de caractéristique et aux jets d’attaque."} },
-      { "kind": "text", "name": {"en": "Life Drain", "fr": "Absorption de vie"},
-        "description": {"en": "Constitution Saving Throw: DC 13, one creature within 5 feet. Failure: 6 (1d8 + 2) Necrotic damage, and the target’s Hit Point maximum decreases by an amount equal to the damage taken. A Humanoid slain by this attack rises 24 hours later as a Zombie under the wight’s control, unless the Humanoid is restored to life or its body is destroyed. The wight can have no more than twelve zombies under its control at a time.", "fr": "JS Constitution : DD 13, une créature dans un rayon de 1,50 m. Échec : 6 (1d8 + 2) dégâts nécrotiques, et le maximum de points de vie de la cible est réduit d’un montant égal aux dégâts nécrotiques subis. Un Humanoïde tué par cette attaque se relève 24 heures plus tard comme zombi sous le contrôle du nécronte, sauf si l’Humanoïde est préalablement ramené à la vie ou si son corps est détruit. Le nécronte ne peut ainsi contrôler plus de douze zombis à la fois."} }
+        "description": {"en": "While in sunlight, the wight has Disadvantage on ability checks and attack rolls.", "fr": "Tant qu’il est exposé à la lumière du soleil, le nécronte subit le Désavantage aux tests de caractéristique et aux jets d’attaque."} }
     ],
     "attacks": [
       { "id": "necrotic-sword", "name": {"en": "Necrotic Sword", "fr": "Épée nécrotique"}, "kind": "melee", "bonus": 4, "damage": "1d8+2", "damageType": "slashing", "extraDamage": "1d8", "extraDamageType": "necrotic" },
       { "id": "necrotic-bow", "name": {"en": "Necrotic Bow", "fr": "Arc nécrotique"}, "kind": "ranged", "bonus": 4, "rangeNormal": 150, "rangeLong": 600, "damage": "1d8+2", "damageType": "piercing", "extraDamage": "1d8", "extraDamageType": "necrotic" }
+    ],
+    "saveAttacks": [
+      {"id": "life-drain", "name": {"en": "Life Drain", "fr": "Absorption de vie"}, "ability": "constitution", "dc": 13, "damage": "1d8+2", "damageType": "necrotic", "drainsMaximum": true}
     ]
   },
   {
@@ -30,15 +31,16 @@
     "challengeRating": "3", "experience": 700, "darkvision": 60,
     "vulnerabilities": ["fire"], "immunities": ["necrotic", "poison"], "conditionImmunities": ["charmed", "frightened", "paralyzed", "poisoned"], "exhaustionImmunity": true,
     "traits": [
-      { "kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"},
+      { "kind": "multiattack", "count": 2, "with": ["dreadful-glare"], "name": {"en": "Multiattack", "fr": "Attaques multiples"},
         "description": {"en": "The mummy makes two Rotting Fist attacks and uses Dreadful Glare.", "fr": "La momie effectue deux attaques de Poing putréfié et recourt à Regard effroyable."} },
       { "kind": "text", "name": {"en": "Rotting Fist", "fr": "Poing putréfié"},
-        "description": {"en": "If the target is a creature, it is cursed. While cursed, the target can’t regain Hit Points, its Hit Point maximum doesn’t return to normal when finishing a Long Rest, and its Hit Point maximum decreases by 10 (3d6) every 24 hours that elapse. A creature dies and turns to dust if reduced to 0 Hit Points by this attack.", "fr": "Si la cible est une créature, elle est maudite. Ainsi maudite, la cible ne peut pas récupérer de points de vie, son maximum de points de vie ne revient pas à la normale quand elle termine un Repos long, et diminue même de 10 (3d6) toutes les 24 heures. Une créature que cette attaque fait tomber à 0 point de vie meurt, réduite en poussière."} },
-      { "kind": "text", "name": {"en": "Dreadful Glare", "fr": "Regard effroyable"},
-        "description": {"en": "Wisdom Saving Throw: DC 11, one creature the mummy can see within 60 feet. Failure: The target has the Frightened condition until the end of the mummy’s next turn. Success: The target is immune to this mummy’s Dreadful Glare for 24 hours.", "fr": "JS Sagesse : DD 11, une créature que la momie voit dans un rayon de 18 m. Échec : la cible subit l’état Effrayé jusqu’à la fin du tour suivant de la momie. Réussite : la cible est immunisée contre le Regard effroyable de cette momie pendant 24 heures."} }
+        "description": {"en": "If the target is a creature, it is cursed. While cursed, the target can’t regain Hit Points, its Hit Point maximum doesn’t return to normal when finishing a Long Rest, and its Hit Point maximum decreases by 10 (3d6) every 24 hours that elapse. A creature dies and turns to dust if reduced to 0 Hit Points by this attack.", "fr": "Si la cible est une créature, elle est maudite. Ainsi maudite, la cible ne peut pas récupérer de points de vie, son maximum de points de vie ne revient pas à la normale quand elle termine un Repos long, et diminue même de 10 (3d6) toutes les 24 heures. Une créature que cette attaque fait tomber à 0 point de vie meurt, réduite en poussière."} }
     ],
     "attacks": [
       { "id": "rotting-fist", "name": {"en": "Rotting Fist", "fr": "Poing putréfié"}, "kind": "melee", "bonus": 5, "damage": "1d10+3", "damageType": "bludgeoning", "extraDamage": "3d6", "extraDamageType": "necrotic" }
+    ],
+    "saveAttacks": [
+      {"id": "dreadful-glare", "name": {"en": "Dreadful Glare", "fr": "Regard effroyable"}, "ability": "wisdom", "dc": 11, "rangeFeet": 60, "condition": "frightened", "until": "sourceTurnEnd", "immuneOnSuccess": true}
     ]
   },
   {
@@ -66,7 +68,7 @@
     "traits": [
       { "kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"},
         "description": {"en": "The warrior makes two Greatsword or Heavy Crossbow attacks.", "fr": "Le soldat effectue deux attaques d’Épée à deux mains ou d’Arbalète lourde."} },
-      { "kind": "text", "name": {"en": "Parry", "fr": "Parade"},
+      { "kind": "parry", "bonus": 2, "name": {"en": "Parry", "fr": "Parade"},
         "description": {"en": "Reaction. Trigger: The warrior is hit by a melee attack roll while holding a weapon. Response: The warrior adds 2 to its AC against that attack, possibly causing it to miss.", "fr": "Réaction. Déclencheur : le soldat est touché par un jet d’attaque de corps à corps alors qu’il tient une arme. Conséquences : le soldat ajoute 2 à sa CA contre cette attaque, ce qui peut la faire rater."} }
     ],
     "attacks": [
@@ -83,7 +85,7 @@
     "traits": [
       { "kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"},
         "description": {"en": "The hobgoblin makes two attacks, using Greatsword or Longbow in any combination.", "fr": "Le hobgobelin effectue deux attaques, réparties à sa guise entre Épée à deux mains et Arc long."} },
-      { "kind": "text", "name": {"en": "Aura of Authority", "fr": "Aura d’autorité"},
+      { "kind": "auraOfAuthority", "name": {"en": "Aura of Authority", "fr": "Aura d’autorité"},
         "description": {"en": "While in a 10-foot Emanation originating from the hobgoblin, the hobgoblin and its allies have Advantage on attack rolls and saving throws, provided the hobgoblin doesn’t have the Incapacitated condition.", "fr": "Tant qu’ils se trouvent dans une Émanation de 3 m centrée sur le hobgobelin et à condition que celui-ci ne subisse pas l’état Neutralisé, le hobgobelin et ses alliés ont l’Avantage aux jets d’attaque et jets de sauvegarde."} }
     ],
     "attacks": [
@@ -119,11 +121,11 @@
     "size": "medium", "armorClass": 15, "hitPoints": 52, "hitDice": "8d8+16", "speed": 20, "initiative": -1,
     "abilities": {"strength": 16, "dexterity": 8, "constitution": 15, "intelligence": 2, "wisdom": 8, "charisma": 7},
     "challengeRating": "3", "experience": 700, "darkvision": 60,
-    "traits": [
-      {"kind": "text", "name": {"en": "Petrifying Gaze (Recharge 4–6)", "fr": "Regard pétrifiant (recharge 4–6)"}, "description": {"en": "Bonus Action. Constitution Saving Throw: DC 12, each creature in a 30-foot Cone. If the basilisk sees its reflection in the Cone, the basilisk must make this save. First Failure: The target has the Restrained condition and repeats the save at the end of its next turn if it is still Restrained, ending the effect on itself on a success. Second Failure: The target has the Petrified condition instead of the Restrained condition.", "fr": "Action Bonus. JS Constitution : DD 12, chaque créature dans un Cône de 9 m. Si le basilic voit son reflet dans le Cône, il effectue ce JS. Premier échec : la cible subit l’état Entravé et réitère le JS à la fin de son tour suivant si elle est toujours Entravée ; elle met un terme à l’effet sur elle-même en cas de réussite. Deuxième échec : la cible subit l’état Pétrifié qui remplace l’état Entravé."}}
-    ],
     "attacks": [
       {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 5, "damage": "2d6+3", "damageType": "piercing", "extraDamage": "2d6", "extraDamageType": "poison"}
+    ],
+    "saveAttacks": [
+      {"id": "petrifying-gaze", "name": {"en": "Petrifying Gaze", "fr": "Regard pétrifiant"}, "ability": "constitution", "dc": 12, "bonusAction": true, "recharge": 4, "area": "near", "condition": "restrained", "repeatSave": true, "worsens": "petrified"}
     ]
   },
   {
@@ -135,7 +137,7 @@
     "challengeRating": "3", "experience": 700, "darkvision": 120,
     "resistances": ["cold"], "immunities": ["fire", "poison"], "conditionImmunities": ["frightened", "poisoned"],
     "traits": [
-      {"kind": "text", "name": {"en": "Magic Resistance", "fr": "Résistance à la magie"}, "description": {"en": "The devil has Advantage on saving throws against spells and other magical effects.", "fr": "Le diable a l’Avantage aux jets de sauvegarde contre les sorts et autres effets magiques."}},
+      {"kind": "magicResistance", "name": {"en": "Magic Resistance", "fr": "Résistance à la magie"}, "description": {"en": "The devil has Advantage on saving throws against spells and other magical effects.", "fr": "Le diable a l’Avantage aux jets de sauvegarde contre les sorts et autres effets magiques."}},
       {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The devil makes one Beard attack and one Infernal Glaive attack.", "fr": "Le diable effectue une attaque de Barbe et une de Coutille infernale."}}
     ],
     "attacks": [
@@ -172,12 +174,14 @@
     "challengeRating": "3", "experience": 700, "darkvision": 60,
     "traits": [
       {"kind": "text", "name": {"en": "Abduct", "fr": "Rapt"}, "description": {"en": "The bugbear needn’t spend extra movement to move a creature it is grappling.", "fr": "Le gobelours n’a pas besoin de dépenser de déplacement supplémentaire pour déplacer une créature qu’il agrippe."}},
-      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The bugbear makes two Javelin or Morningstar attacks.", "fr": "Le gobelours effectue deux attaques de Javeline ou de Morgenstern."}},
-      {"kind": "text", "name": {"en": "Quick Grapple", "fr": "Lutte rapide"}, "description": {"en": "Bonus Action. Dexterity Saving Throw: DC 13, one Medium or smaller creature the bugbear can see within 10 feet. Failure: The target has the Grappled condition (escape DC 13).", "fr": "Action Bonus. JS Dextérité : DD 13, une créature de taille M ou inférieure que le gobelours voit dans un rayon de 3 m. Échec : la cible subit l’état Agrippé (évasion DD 13)."}}
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The bugbear makes two Javelin or Morningstar attacks.", "fr": "Le gobelours effectue deux attaques de Javeline ou de Morgenstern."}}
     ],
     "attacks": [
       {"id": "javelin", "name": {"en": "Javelin", "fr": "Javeline"}, "kind": "meleeOrRanged", "bonus": 5, "reach": 10, "rangeNormal": 30, "rangeLong": 120, "damage": "3d6+3", "damageType": "piercing"},
       {"id": "morningstar", "name": {"en": "Morningstar", "fr": "Morgenstern"}, "kind": "melee", "bonus": 5, "reach": 10, "damage": "2d8+3", "damageType": "piercing"}
+    ],
+    "saveAttacks": [
+      {"id": "quick-grapple", "name": {"en": "Quick Grapple", "fr": "Lutte rapide"}, "ability": "dexterity", "dc": 13, "bonusAction": true, "rangeFeet": 10, "maxSize": "medium", "grapple": {"escapeDc": 13, "maxSize": "medium"}}
     ]
   },
   {
@@ -264,7 +268,7 @@
     "conditionImmunities": ["frightened"],
     "traits": [
       {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The knight makes two attacks, using Greatsword or Heavy Crossbow in any combination.", "fr": "Le chevalier effectue deux attaques, réparties à sa guise entre Épée à deux mains et Arbalète lourde."}},
-      {"kind": "text", "name": {"en": "Parry", "fr": "Parade"}, "description": {"en": "Reaction. Trigger: The knight is hit by a melee attack roll while holding a weapon. Response: The knight adds 2 to its AC against that attack, possibly causing it to miss. Kobold", "fr": "Réaction. Déclencheur : le Chevalier est touché par un jet d’attaque de corps à corps alors qu’il tient une arme. Conséquences : le chevalier ajoute 2 à sa CA contre cette attaque, ce qui peut la faire rater."}}
+      {"kind": "parry", "bonus": 2, "name": {"en": "Parry", "fr": "Parade"}, "description": {"en": "Reaction. Trigger: The knight is hit by a melee attack roll while holding a weapon. Response: The knight adds 2 to its AC against that attack, possibly causing it to miss.", "fr": "Réaction. Déclencheur : le Chevalier est touché par un jet d’attaque de corps à corps alors qu’il tient une arme. Conséquences : le chevalier ajoute 2 à sa CA contre cette attaque, ce qui peut la faire rater."}}
     ],
     "attacks": [
       {"id": "greatsword", "name": {"en": "Greatsword", "fr": "Épée à deux mains"}, "kind": "melee", "bonus": 5, "damage": "2d6+3", "damageType": "slashing", "extraDamage": "1d8", "extraDamageType": "radiant"},
@@ -343,7 +347,7 @@
     "traits": [
       {"kind": "text", "name": {"en": "Vampiric Connection", "fr": "Lien vampirique"}, "description": {"en": "While the familiar and its vampire master are on the same plane of existence, the vampire can communicate with the familiar telepathically, and the vampire can perceive through the familiar’s senses.", "fr": "Tant que le familier et son maître vampire sont sur le même plan d’existence, le vampire peut communiquer avec son familier par télépathie et percevoir l’environnement du familier par les sens de ce dernier."}},
       {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The familiar makes two Umbral Dagger attacks.", "fr": "Le familier effectue deux attaques de Dague des ombres."}},
-      {"kind": "text", "name": {"en": "Deathless Agility", "fr": "Agilité immortelle"}, "description": {"en": "Bonus Action. The familiar takes the Dash or Disengage action.", "fr": "Action Bonus. Le familier effectue l’action Désengagement ou Pointe."}}
+      {"kind": "nimbleEscape", "hide": false, "name": {"en": "Deathless Agility", "fr": "Agilité immortelle"}, "description": {"en": "Bonus Action. The familiar takes the Dash or Disengage action.", "fr": "Action Bonus. Le familier effectue l’action Désengagement ou Pointe."}}
     ],
     "attacks": [
       {"id": "umbral-dagger", "name": {"en": "Umbral Dagger", "fr": "Dague des ombres"}, "kind": "meleeOrRanged", "bonus": 5, "rangeNormal": 20, "rangeLong": 60, "damage": "1d4+3", "damageType": "piercing", "extraDamage": "3d4", "extraDamageType": "necrotic", "conditionOnHit": "paralyzed", "conditionOnHitMaxSize": "gargantuan"}

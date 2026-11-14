@@ -23,7 +23,7 @@
     "challengeRating": "1/2", "experience": 100, "darkvision": 60,
     "conditionImmunities": ["petrified"],
     "attacks": [
-      {"id": "petrifying-bite", "name": {"en": "Petrifying Bite", "fr": "Morsure pétrifiante"}, "kind": "melee", "bonus": 3, "damage": "1d4+1", "damageType": "piercing"}
+      {"id": "petrifying-bite", "name": {"en": "Petrifying Bite", "fr": "Morsure pétrifiante"}, "kind": "melee", "bonus": 3, "damage": "1d4+1", "damageType": "piercing", "saveOnHit": {"ability": "constitution", "dc": 11, "condition": "restrained", "repeatSave": true, "worsens": "petrified"}}
     ]
   },
   {
@@ -78,7 +78,7 @@
     "challengeRating": "1/2", "experience": 100, "darkvision": 60,
     "immunities": ["fire"],
     "traits": [
-      {"kind": "text", "name": {"en": "Death Burst", "fr": "Explosion finale"}, "description": {"en": "The magmin explodes when it dies. Dexterity Saving Throw: DC 11, each creature in a 10-foot Emanation originating from the magmin. Failure: 7 (2d6) Fire damage. Success: Half damage.", "fr": "Le magmatique explose quand il meurt. JS Dextérité : DD 11, chaque créature dans une Émanation de 3 m centrée sur le magmatique. Échec : 7 (2d6) dégâts de feu. Réussite : demi-dégâts."}},
+      {"kind": "deathBurst", "ability": "dexterity", "dc": 11, "damage": "2d6", "damageType": "fire", "name": {"en": "Death Burst", "fr": "Explosion finale"}, "description": {"en": "The magmin explodes when it dies. Dexterity Saving Throw: DC 11, each creature in a 10-foot Emanation originating from the magmin. Failure: 7 (2d6) Fire damage. Success: Half damage.", "fr": "Le magmatique explose quand il meurt. JS Dextérité : DD 11, chaque créature dans une Émanation de 3 m centrée sur le magmatique. Échec : 7 (2d6) dégâts de feu. Réussite : demi-dégâts."}},
       {"kind": "text", "name": {"en": "Ignited Illumination", "fr": "Illumination embrasée"}, "description": {"en": "Bonus Action. The magmin sets itself ablaze or extinguishes its flames. While ablaze, the magmin sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.", "fr": "Action Bonus. Le magmatique s’embrase ou éteint ses flammes. Embrasé, le magmatique produit une Lumière vive sur un rayon de 3 m et une Lumière faible sur 3 m de plus."}}
     ],
     "attacks": [
@@ -94,7 +94,7 @@
     "challengeRating": "1/2", "experience": 100, "darkvision": 60,
     "vulnerabilities": ["fire"], "immunities": ["poison"], "conditionImmunities": ["poisoned"], "exhaustionImmunity": true,
     "traits": [
-      {"kind": "text", "name": {"en": "Death Burst", "fr": "Explosion finale"}, "description": {"en": "The mephit explodes when it dies. Dexterity Saving Throw: DC 10, each creature in a 5-foot Emanation originating from the mephit. Failure: 5 (2d4) Bludgeoning damage. Success: Half damage.", "fr": "Le méphite explose quand il meurt. JS Dextérité : DD 10, chaque créature dans une Émanation de 1,50 m centrée sur le méphite. Échec : 5 (2d4) dégâts contondants. Réussite : demi-dégâts."}},
+      {"kind": "deathBurst", "ability": "dexterity", "dc": 10, "damage": "2d4", "damageType": "bludgeoning", "name": {"en": "Death Burst", "fr": "Explosion finale"}, "description": {"en": "The mephit explodes when it dies. Dexterity Saving Throw: DC 10, each creature in a 5-foot Emanation originating from the mephit. Failure: 5 (2d4) Bludgeoning damage. Success: Half damage.", "fr": "Le méphite explose quand il meurt. JS Dextérité : DD 10, chaque créature dans une Émanation de 1,50 m centrée sur le méphite. Échec : 5 (2d4) dégâts contondants. Réussite : demi-dégâts."}},
       {"kind": "text", "name": {"en": "Sleep (1/Day)", "fr": "Souffle aveuglant (recharge 6)"}, "description": {"en": "The mephit casts the Sleep spell, requiring no spell components and using Charisma as the spellcasting ability (spell save DC 10).", "fr": "JS Dextérité : DD 10, chaque créature dans un Cône de 4,50 m. Échec : la cible subit l’état Aveuglé jusqu’à la fin du tour suivant du méphite."}}
     ],
     "attacks": [
@@ -113,7 +113,7 @@
     "challengeRating": "1/2", "experience": 100, "darkvision": 60,
     "vulnerabilities": ["fire"], "immunities": ["cold", "poison"], "conditionImmunities": ["poisoned"], "exhaustionImmunity": true,
     "traits": [
-      {"kind": "text", "name": {"en": "Death Burst", "fr": "Explosion finale"}, "description": {"en": "The mephit explodes when it dies. Constitution Saving Throw: DC 10, each creature in a 5-foot Emanation originating from the mephit. Failure: 5 (2d4) Cold damage. Success: Half damage.", "fr": "Le méphite explose quand il meurt. JS Constitution : DD 10, chaque créature dans une Émanation de 1,50 m centrée sur le méphite. Échec : 5 (2d4) dégâts de froid. Réussite : demi-dégâts."}},
+      {"kind": "deathBurst", "ability": "constitution", "dc": 10, "damage": "2d4", "damageType": "cold", "name": {"en": "Death Burst", "fr": "Explosion finale"}, "description": {"en": "The mephit explodes when it dies. Constitution Saving Throw: DC 10, each creature in a 5-foot Emanation originating from the mephit. Failure: 5 (2d4) Cold damage. Success: Half damage.", "fr": "Le méphite explose quand il meurt. JS Constitution : DD 10, chaque créature dans une Émanation de 1,50 m centrée sur le méphite. Échec : 5 (2d4) dégâts de froid. Réussite : demi-dégâts."}},
       {"kind": "text", "name": {"en": "Fog Cloud (1/Day)", "fr": "Nappe de brouillard (1/jour)"}, "description": {"en": "The mephit casts Fog Cloud, requiring no spell components and using Charisma as the spellcasting ability.", "fr": "Le méphite lance nappe de brouillard sans composantes de sort, le Charisme étant sa caractéristique d’incantation."}}
     ],
     "attacks": [
@@ -132,7 +132,7 @@
     "challengeRating": "1/2", "experience": 100, "darkvision": 60,
     "vulnerabilities": ["cold"], "immunities": ["fire", "poison"], "conditionImmunities": ["poisoned"], "exhaustionImmunity": true,
     "traits": [
-      {"kind": "text", "name": {"en": "Death Burst", "fr": "Explosion finale"}, "description": {"en": "The mephit explodes when it dies. Dexterity Saving Throw: DC 11, each creature in a 5-foot Emanation originating from the mephit. Failure: 7 (2d6) Fire damage. Success: Half damage.", "fr": "Le méphite explose quand il meurt. JS Dextérité : DD 11, chaque créature dans une Émanation de 1,50 m centrée sur le méphite. Échec : 7 (2d6) dégâts de feu. Réussite : demi-dégâts."}}
+      {"kind": "deathBurst", "ability": "dexterity", "dc": 11, "damage": "2d6", "damageType": "fire", "name": {"en": "Death Burst", "fr": "Explosion finale"}, "description": {"en": "The mephit explodes when it dies. Dexterity Saving Throw: DC 11, each creature in a 5-foot Emanation originating from the mephit. Failure: 7 (2d6) Fire damage. Success: Half damage.", "fr": "Le méphite explose quand il meurt. JS Dextérité : DD 11, chaque créature dans une Émanation de 1,50 m centrée sur le méphite. Échec : 7 (2d6) dégâts de feu. Réussite : demi-dégâts."}}
     ],
     "attacks": [
       {"id": "claw", "name": {"en": "Claw", "fr": "Griffe"}, "kind": "melee", "bonus": 3, "damage": "1d4+1", "damageType": "slashing", "extraDamage": "1d6", "extraDamageType": "fire"}
@@ -167,7 +167,7 @@
     "challengeRating": "1/2", "experience": 100, "darkvision": 120,
     "resistances": ["acid", "cold"],
     "traits": [
-      {"kind": "text", "name": {"en": "Blood Frenzy", "fr": "Amphibiose partielle"}, "description": {"en": "The sahuagin has Advantage on attack rolls against any creature that doesn’t have all its Hit Points.", "fr": "Capable de respirer aussi bien sous l’eau qu’à l’air libre, le sahuagin doit s’immerger dans l’eau au moins une fois toutes les 4 heures sous peine de s’asphyxier."}},
+      {"kind": "bloodFrenzy", "name": {"en": "Blood Frenzy", "fr": "Amphibiose partielle"}, "description": {"en": "The sahuagin has Advantage on attack rolls against any creature that doesn’t have all its Hit Points.", "fr": "Capable de respirer aussi bien sous l’eau qu’à l’air libre, le sahuagin doit s’immerger dans l’eau au moins une fois toutes les 4 heures sous peine de s’asphyxier."}},
       {"kind": "text", "name": {"en": "Limited Amphibiousness", "fr": "Frénésie sanguinaire"}, "description": {"en": "The sahuagin can breathe air and water, but it must be submerged at least once every 4 hours to avoid suffocating outside water.", "fr": "Le sahuagin a l’Avantage aux jets d’attaque contre toute créature à laquelle il manque des points de vie."}},
       {"kind": "text", "name": {"en": "Shark Telepathy", "fr": "Télépathie avec les requins"}, "description": {"en": "The sahuagin can magically control sharks within 120 feet of itself, using a special telepathy.", "fr": "Le sahuagin peut contrôler magiquement les requins dans un rayon de 36 m, par le biais d’une télépathie spéciale."}},
       {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The sahuagin makes two Claw attacks.", "fr": "Le sahuagin effectue deux attaques de Griffe."}},
@@ -185,7 +185,7 @@
     "skills": {"perception": 2, "performance": 6, "stealth": 5},
     "challengeRating": "1/2", "experience": 100,
     "traits": [
-      {"kind": "text", "name": {"en": "Magic Resistance", "fr": "Résistance à la magie"}, "description": {"en": "The satyr has Advantage on saving throws against spells and other magical effects.", "fr": "Le satyre a l’Avantage aux jets de sauvegarde contre les sorts et autres effets magiques."}}
+      {"kind": "magicResistance", "name": {"en": "Magic Resistance", "fr": "Résistance à la magie"}, "description": {"en": "The satyr has Advantage on saving throws against spells and other magical effects.", "fr": "Le satyre a l’Avantage aux jets de sauvegarde contre les sorts et autres effets magiques."}}
     ],
     "attacks": [
       {"id": "hooves", "name": {"en": "Hooves", "fr": "Sabots"}, "kind": "melee", "bonus": 5, "damage": "1d4+3", "damageType": "bludgeoning"}
@@ -258,7 +258,7 @@
     "abilities": {"strength": 18, "dexterity": 12, "constitution": 10, "intelligence": 1, "wisdom": 9, "charisma": 1},
     "challengeRating": "1/2", "experience": 100, "darkvision": 60,
     "traits": [
-      {"kind": "text", "name": {"en": "Regeneration", "fr": "Régénération"}, "description": {"en": "The limb regains 5 Hit Points at the start of each of its turns. If the limb takes Acid or Fire damage, this trait doesn’t function on the limb’s next turn. The limb dies only if it starts its turn with 0 Hit Points and doesn’t regenerate.", "fr": "L’abattis récupère 5 points de vie au début de chacun de ses tours. S’il subit des dégâts d’acide ou de feu, ce trait ne fonctionne pas à son tour suivant. L’abattis ne meurt que s’il commence son tour à 0 point de vie et ne se régénère pas."}},
+      {"kind": "regeneration", "hitPoints": 5, "stoppedBy": ["acid", "fire"], "name": {"en": "Regeneration", "fr": "Régénération"}, "description": {"en": "The limb regains 5 Hit Points at the start of each of its turns. If the limb takes Acid or Fire damage, this trait doesn’t function on the limb’s next turn. The limb dies only if it starts its turn with 0 Hit Points and doesn’t regenerate.", "fr": "L’abattis récupère 5 points de vie au début de chacun de ses tours. S’il subit des dégâts d’acide ou de feu, ce trait ne fonctionne pas à son tour suivant. L’abattis ne meurt que s’il commence son tour à 0 point de vie et ne se régénère pas."}},
       {"kind": "text", "name": {"en": "Troll Spawn", "fr": "Trollesquerie"}, "description": {"en": "The limb uncannily has the same senses as a whole troll. If the limb isn’t destroyed within 24 hours, roll 1d12. On a 12, the limb turns into a Troll. Otherwise, the limb withers away.", "fr": "L’abattis dispose des mêmes sens que le troll dont il est issu. Si l’abattis n’est pas détruit dans les 24 heures, lancez 1d12. Sur un résultat de 12, l’abattis devient un troll à part entière. Sinon, le membre dépérit."}}
     ],
     "attacks": [
@@ -353,7 +353,7 @@
     "abilities": {"strength": 10, "dexterity": 14, "constitution": 10, "intelligence": 1, "wisdom": 10, "charisma": 3},
     "challengeRating": "1/2", "experience": 100,
     "traits": [
-      {"kind": "text", "name": {"en": "Flyby", "fr": "Repli aérien"}, "description": {"en": "The wasp doesn’t provoke an Opportunity Attack when it flies out of an enemy’s reach.", "fr": "La guêpe ne provoque pas d’attaque d’Opportunité lorsqu’elle quitte la zone d’allonge d’un ennemi en volant."}}
+      {"kind": "noOpportunityAttacks", "name": {"en": "Flyby", "fr": "Repli aérien"}, "description": {"en": "The wasp doesn’t provoke an Opportunity Attack when it flies out of an enemy’s reach.", "fr": "La guêpe ne provoque pas d’attaque d’Opportunité lorsqu’elle quitte la zone d’allonge d’un ennemi en volant."}}
     ],
     "attacks": [
       {"id": "sting", "name": {"en": "Sting", "fr": "Dard"}, "kind": "melee", "bonus": 4, "damage": "1d6+2", "damageType": "piercing", "extraDamage": "2d4", "extraDamageType": "poison"}

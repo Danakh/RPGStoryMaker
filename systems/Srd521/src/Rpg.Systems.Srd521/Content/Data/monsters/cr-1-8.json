@@ -102,7 +102,7 @@
     "skills": {"deception": 5, "insight": 4, "persuasion": 5},
     "challengeRating": "1/8", "experience": 25,
     "traits": [
-      {"kind": "text", "name": {"en": "Parry", "fr": "Parade"}, "description": {"en": "Reaction. Trigger: The noble is hit by a melee attack roll while holding a weapon. Response: The noble adds 2 to its AC against that attack, possibly causing it to miss.", "fr": "Réaction. Déclencheur : le noble est touché par un jet d’attaque de corps à corps alors qu’il tient une arme. Conséquences : le noble ajoute 2 à sa CA contre cette attaque, ce qui peut la faire rater. Objets animés"}}
+      {"kind": "parry", "bonus": 2, "name": {"en": "Parry", "fr": "Parade"}, "description": {"en": "Reaction. Trigger: The noble is hit by a melee attack roll while holding a weapon. Response: The noble adds 2 to its AC against that attack, possibly causing it to miss.", "fr": "Réaction. Déclencheur : le noble est touché par un jet d’attaque de corps à corps alors qu’il tient une arme. Conséquences : le noble ajoute 2 à sa CA contre cette attaque, ce qui peut la faire rater. Objets animés"}}
     ],
     "attacks": [
       {"id": "rapier", "name": {"en": "Rapier", "fr": "Rapière"}, "kind": "melee", "bonus": 3, "damage": "1d8+1", "damageType": "piercing"}
@@ -163,7 +163,7 @@
     "abilities": {"strength": 4, "dexterity": 15, "constitution": 11, "intelligence": 2, "wisdom": 12, "charisma": 5},
     "challengeRating": "1/8", "experience": 25,
     "traits": [
-      {"kind": "text", "name": {"en": "Flyby", "fr": "Repli aérien"}, "description": {"en": "The snake doesn’t provoke an Opportunity Attack when it flies out of an enemy’s reach.", "fr": "Le serpent ne provoque pas d’attaque d’Opportunité lorsqu’il quitte la zone d’allonge d’un ennemi en volant."}}
+      {"kind": "noOpportunityAttacks", "name": {"en": "Flyby", "fr": "Repli aérien"}, "description": {"en": "The snake doesn’t provoke an Opportunity Attack when it flies out of an enemy’s reach.", "fr": "Le serpent ne provoque pas d’attaque d’Opportunité lorsqu’il quitte la zone d’allonge d’un ennemi en volant."}}
     ],
     "attacks": [
       {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 4, "damage": "1", "damageType": "piercing", "extraDamage": "2d4", "extraDamageType": "poison"}

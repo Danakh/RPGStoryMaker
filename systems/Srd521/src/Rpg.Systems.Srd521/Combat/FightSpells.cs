@@ -574,7 +574,7 @@ public sealed partial class Fight
                 heightened = false;
                 mode = mode == RollMode.Advantage ? RollMode.Normal : RollMode.Disadvantage;
             }
-            var result = RollSave(t, save.Ability, dc, save.Condition, mode);
+            var result = RollSave(t, save.Ability, dc, save.Condition, mode, magical: true);
             Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, SaveLabel(t, save.Ability))[l]));
             bool failed = result.Success != true;
             if (damage is { } rolled)
@@ -745,6 +745,7 @@ public sealed partial class Fight
         c.HoldDc = dc;
         c.HoldCondition = condition;
         c.HoldAbility = ability;
+        c.HoldWorsens = null;
     }
 
     /// <summary>End of a combatant's turn: an enemy in Spirit Guardians saves, a creature held by a condition (Hold Person…) repeats its save.</summary>
@@ -756,13 +757,27 @@ public sealed partial class Fight
         var ability = c.HoldAbility ?? Ability.Wisdom;
         if (c.HoldDc <= 0 || c.Dead || !c.Conditions.Has(condition))
             return;
-        var result = RollSave(c, ability, c.HoldDc, condition);
+        var result = RollSave(c, ability, c.HoldDc, condition, magical: c.IsEnemy);
         Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, SaveLabel(c, ability))[l] + l.Pick($" (état {RulesText.Name(condition)[l]})", $" ({RulesText.Name(condition)[l]} condition)")));
         if (result.Success != true)
+        {
+            // Petrifying Gaze: the second failure turns Restrained into Petrified, for good.
+            if (c.HoldWorsens is { } worse)
+            {
+                c.HoldDc = 0;
+                c.HoldCondition = null;
+                c.HoldAbility = null;
+                c.HoldWorsens = null;
+                c.Conditions = c.Conditions.Without(condition);
+                Inflict(c, worse, LocalizedText.Create(l => l.Pick($"second échec, au lieu de {RulesText.Name(condition)[l]}", $"second failure, instead of {RulesText.Name(condition)[l]}")));
+                CheckOutcome();
+            }
             return;
+        }
         c.HoldDc = 0;
         c.HoldCondition = null;
         c.HoldAbility = null;
+        c.HoldWorsens = null;
         c.Conditions = c.Conditions.Without(condition);
         c.SpellConditions = c.SpellConditions.Where(x => x != condition.ToString()).ToList();
         Say(LocalizedText.Create(l => l.Pick($"  {c.Name[l]} n’a plus l’état {RulesText.Name(condition)[l]}.", $"  {c.Name[l]} no longer has the {RulesText.Name(condition)[l]} condition.")));
@@ -788,7 +803,7 @@ public sealed partial class Fight
         enemy.GuardiansTurn = _turnCounter;
         var spell = known.Spell;
         var dice = DiceExpression.Parse(SpellUpcast.AddDice("3d8", spell.Upcast?.Dice, Spellcasting.ExtraLevels(ActorSheet, spell)));
-        var result = RollSave(enemy, Ability.Wisdom, Stats().SpellSaveDc(known.Ability), null);
+        var result = RollSave(enemy, Ability.Wisdom, Stats().SpellSaveDc(known.Ability), null, magical: true);
         Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, SaveLabel(enemy, Ability.Wisdom))[l] + $" ({spell.Name[l]})"));
         var (value, text) = RollDamage(dice, critical: false, greatWeapon: false);
         bool failed = result.Success != true;
@@ -995,7 +1010,7 @@ public sealed partial class Fight
             EndTurned(c, new("1 minute écoulée", "1 minute elapsed"));
         if (c.SleepStage == 1)
         {
-            var result = RollSave(c, Ability.Wisdom, c.SleepDc, null);
+            var result = RollSave(c, Ability.Wisdom, c.SleepDc, null, magical: true);
             Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, SaveLabel(c, Ability.Wisdom))[l] + l.Pick(" (Sommeil)", " (Sleep)")));
             if (result.Success == true)
                 WakeUp(c);

@@ -33,7 +33,7 @@ public sealed partial class Fight
         Say(LocalizedText.Create(l => l.Pick($"  {pc.Name[l]} lance {spell.Name[l]} en Réaction ({plan.CostText[l]}) → {attacker.Name[l]}.",
             $"  {pc.Name[l]} casts {spell.Name[l]} as a Reaction ({plan.CostText[l]}) → {attacker.Name[l]}.")));
         int dc = Stats().SpellSaveDc(known.Ability);
-        var result = RollSave(attacker, save.Ability, dc, null);
+        var result = RollSave(attacker, save.Ability, dc, null, magical: true);
         Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, SaveLabel(attacker, save.Ability))[l]));
         var (value, text) = RollDamage(DiceExpression.Parse(plan.Dice(save.Damage!)), critical: false, greatWeapon: false);
         bool failed = result.Success != true;

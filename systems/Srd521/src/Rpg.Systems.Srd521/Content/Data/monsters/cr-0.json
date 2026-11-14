@@ -159,7 +159,7 @@
     "skills": {"perception": 4},
     "challengeRating": "0", "experience": 10, "darkvision": 60,
     "traits": [
-      {"kind": "text", "name": {"en": "Agile", "fr": "Agile"}, "description": {"en": "The deer doesn’t provoke an Opportunity Attack when it moves out of an enemy’s reach.", "fr": "Le cervidé ne provoque pas d’attaque d’Opportunité lorsqu’il quitte l’allonge d’un ennemi en se déplaçant."}}
+      {"kind": "noOpportunityAttacks", "name": {"en": "Agile", "fr": "Agile"}, "description": {"en": "The deer doesn’t provoke an Opportunity Attack when it moves out of an enemy’s reach.", "fr": "Le cervidé ne provoque pas d’attaque d’Opportunité lorsqu’il quitte l’allonge d’un ennemi en se déplaçant."}}
     ],
     "attacks": [
       {"id": "ram", "name": {"en": "Ram", "fr": "Coup de bélier"}, "kind": "melee", "bonus": 2, "damage": "1d4", "damageType": "bludgeoning"}
@@ -290,7 +290,7 @@
     "skills": {"perception": 5, "stealth": 5},
     "challengeRating": "0", "experience": 10, "darkvision": 120,
     "traits": [
-      {"kind": "text", "name": {"en": "Flyby", "fr": "Repli aérien"}, "description": {"en": "The owl doesn’t provoke an Opportunity Attack when it flies out of an enemy’s reach.", "fr": "La chouette ne provoque pas d’attaque d’Opportunité lorsqu’elle quitte la zone d’allonge d’un ennemi en volant."}}
+      {"kind": "noOpportunityAttacks", "name": {"en": "Flyby", "fr": "Repli aérien"}, "description": {"en": "The owl doesn’t provoke an Opportunity Attack when it flies out of an enemy’s reach.", "fr": "La chouette ne provoque pas d’attaque d’Opportunité lorsqu’elle quitte la zone d’allonge d’un ennemi en volant."}}
     ],
     "attacks": [
       {"id": "talons", "name": {"en": "Talons", "fr": "Serres"}, "kind": "melee", "bonus": 3, "damage": "1", "damageType": "slashing"}
