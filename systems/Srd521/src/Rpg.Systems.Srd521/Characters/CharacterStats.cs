@@ -295,6 +295,10 @@ public sealed class CharacterStats
     public int SwimSpeed { get; internal set; }
     /// <summary>Climb Speed in feet (Slippers of Spider Climbing, Potion of Climbing); 0: none.</summary>
     public int ClimbSpeed { get; internal set; }
+    /// <summary>Fly Speed in feet (Winged Boots, Broom of Flying, the Fly spell); 0: none. Fights use the better of Speed and Fly Speed.</summary>
+    public int FlySpeed { get; internal set; }
+    /// <summary>What gives the character the effect of Freedom of Movement (Oil of Slipperiness), or null.</summary>
+    public LocalizedText? FreedomOfMovementSource { get; internal set; }
     /// <summary>What lets the character breathe underwater (Cloak of the Manta Ray, Potion of Water Breathing), or null.</summary>
     public LocalizedText? WaterBreathingSource { get; internal set; }
     /// <summary>What lets the character breathe normally in any environment (Necklace of Adaptation), or null.</summary>

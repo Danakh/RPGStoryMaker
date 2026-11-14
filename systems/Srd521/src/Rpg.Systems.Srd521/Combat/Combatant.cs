@@ -220,6 +220,10 @@ public sealed class Combatant
     internal int SanctuaryDc { get; set; }
     /// <summary>A creature without a sheet made Invisible by a party character's dust (Dust of Disappearance) until it attacks, deals damage or casts a spell.</summary>
     internal bool ItemInvisible { get; set; }
+    /// <summary>A party character played pipes calling creatures this turn (Pipes of the Sewers): the swarms it sways stay friendly.</summary>
+    internal bool PlayedPipes { get; set; }
+    /// <summary>An enemy: the party characters that attacked or harmed it (rats are no longer Indifferent to the piper, <see cref="Fight.IndifferentTo"/>).</summary>
+    internal IReadOnlyList<string> ThreatenedBy { get; set; } = [];
     /// <summary>Player character: Shield (+5 AC) until the start of its next turn.</summary>
     internal bool ShieldActive { get; set; }
     /// <summary>Player character: turn when a spell slot was expended (one per turn).</summary>

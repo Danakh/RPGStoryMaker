@@ -248,6 +248,17 @@ public sealed partial class Fight
             Cast = (fight, cast) => fight.Say(cast.Line("agrandissement : une catégorie de taille de plus, Avantage aux tests et jets de sauvegarde de Force, +1d4 dégâts avec les armes et à mains nues (Concentration, 1 minute).",
                 "enlarge: one size category larger, Advantage on Strength checks and saving throws, +1d4 damage with weapons and Unarmed Strikes (Concentration, 1 minute).")),
         },
+        // Fly: a Fly Speed of 60 feet on the caster or a willing member of the party (CharacterStats.FlySpeed, read by Fight.Speed).
+        new(Magic.Spellcasting.FlyEffect)
+        {
+            Cast = (fight, cast) => fight.Say(cast.Line("Vitesse de vol de 18 m, vol stationnaire (Concentration, 10 minutes).", "Fly Speed of 60 feet, can hover (Concentration, 10 minutes).")),
+        },
+        // See Invisibility: the caster's attacks ignore an Invisible target's condition, and an Invisible attacker gains nothing against them (Fight.SeesInvisible).
+        new(Magic.Spellcasting.SeeInvisibilityEffect)
+        {
+            Cast = (fight, cast) => fight.Say(cast.Line("vous voyez les créatures et objets Invisibles comme s’ils étaient visibles (1 heure).",
+                "you see Invisible creatures and objects as if they were visible (1 hour).")),
+        },
         new("magic-weapon") { Cast = (fight, cast) => fight.Say(cast.Line("+1 aux jets d’attaque et de dégâts avec vos armes (1 heure).", "+1 to attack and damage rolls with your weapons (1 hour).")) },
         new("spirit-guardians")
         {

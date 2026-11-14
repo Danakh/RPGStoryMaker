@@ -200,7 +200,11 @@ public sealed partial class Fight
                 CorrodeMetal(t, action);
             if (action.Possesses && !t.IsDown && Possessable(monster, t))
                 Possess(monster, t, action.Name);
-            if (action.Condition is { } condition && !t.IsDown && !t.Conditions.Has(condition))
+            // Freedom of Movement: no Paralyzed nor Restrained condition from a spell or another magical effect.
+            if (action.Condition is Condition.Paralyzed or Condition.Restrained && action.Magical && FreedomOfMovement(t) is { } free)
+                Say(LocalizedText.Create(l => l.Pick($"  {t.Name[l]} ne subit pas l’état {RulesText.Name(action.Condition!.Value)[l]} ({free[l]}).",
+                    $"  {t.Name[l]} doesn’t have the {RulesText.Name(action.Condition!.Value)[l]} condition ({free[l]}).")));
+            else if (action.Condition is { } condition && !t.IsDown && !t.Conditions.Has(condition))
             {
                 InflictUntil(t, condition, action.Name, action.Until, monster);
                 if (action.RepeatSave && t.Conditions.Has(condition))

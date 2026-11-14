@@ -155,6 +155,16 @@ public static class ContentValidator
                         errors.Add($"Gear {gear.Id}: a save item needs a DC and a range, one target or an area, and a Cone only as a second use costing at most its charges.");
                     if (use is SummonItemUse summon && (summon.Creatures.Count == 0 || summon.Creatures.Any(m => !catalog.Monsters.ContainsKey(m))))
                         errors.Add($"Gear {gear.Id}: a summoning item needs creatures of the catalog.");
+                    if (use is CallItemUse call && (!catalog.Monsters.ContainsKey(call.Creature) || call.Indifferent.Any(m => !catalog.Monsters.ContainsKey(m))
+                        || call.Dc <= 0 || call.MaxCharges < 1 || call.MaxCharges > gear.Charges))
+                        errors.Add($"Gear {gear.Id}: pipes calling creatures need creatures of the catalog, a DC and charges.");
+                    if (use is LastingItemUse { Poured: { } poured } && (!catalog.Spells.TryGetValue(poured, out var pouredSpell)
+                        || pouredSpell.Effect is not SpellSaveEffect { Condition: not null, Lingers: true }))
+                        errors.Add($"Gear {gear.Id}: an oil poured duplicates a spell leaving an area with a condition (Grease).");
+                    if (use is LastingItemUse { Magic: true, ApplyMinutes: > 0 })
+                        errors.Add($"Gear {gear.Id}: an item used with the Magic action is not applied over minutes.");
+                    if (use is SpellItemUse { OncePerDawn: true } && gear.Charges > 0)
+                        errors.Add($"Gear {gear.Id}: an item casting each spell once per dawn has no charges.");
                     break;
             }
         }
@@ -255,7 +265,7 @@ public static class ContentValidator
     private static readonly string[] SpecialSpellEffects =
         ["bless", "shield-of-faith", "mage-armor", "shield", "guidance", "resistance", "sanctuary", "shillelagh", "stabilize", "sleep", "command", "goodberry",
          "aid", "lesser-restoration", "invisibility", "misty-step", "spirit-guardians", "haste", "warding-bond", "find-steed",
-         "divine-favor", "heroism", "protection-from-evil-and-good", "magic-weapon", "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex", "blur", "light", "false-life", "remove-curse", "mending", "dispel-magic", "enlarge-reduce"];
+         "divine-favor", "heroism", "protection-from-evil-and-good", "magic-weapon", "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex", "blur", "light", "false-life", "remove-curse", "mending", "dispel-magic", "enlarge-reduce", "fly", "see-invisibility"];
 
     private static void CheckSpell(SpellDefinition spell, List<string> errors)
     {

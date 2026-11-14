@@ -408,7 +408,11 @@
       "en": "You touch a willing creature. For the duration, the target gains a Fly Speed of 60 feet and can hover. When the spell ends, the target falls if it is still aloft unless it can stop the fall. Using a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 3.",
       "fr": "Vous touchez une créature consentante. Pour toute la durée, la cible acquiert une Vitesse de vol de 18 m et bénéficie du vol stationnaire. Lorsque le sort prend fin, la cible tombe si elle est toujours dans les airs, à moins de pouvoir arrêter sa chute. Emplacement de niveau supérieur. Vous pouvez cibler une créature supplémentaire par niveau d’emplacement au-delà du 3e."
     },
-    "upcast": { "targets": 1 }
+    "upcast": { "targets": 1 },
+    "effect": {
+      "type": "special",
+      "id": "fly"
+    }
   },
   {
     "id": "vampiric-touch",

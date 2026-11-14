@@ -133,6 +133,7 @@ public sealed record GearDefinition : ItemDefinition
 [JsonDerivedType(typeof(SaveItemUse), "save")]
 [JsonDerivedType(typeof(SummonItemUse), "summon")]
 [JsonDerivedType(typeof(InvisibilityItemUse), "invisibility")]
+[JsonDerivedType(typeof(CallItemUse), "call")]
 public abstract record ItemUse
 {
     /// <summary>Uses of one item before it is used up (a Healer's Kit: 10).</summary>
@@ -187,13 +188,40 @@ public sealed record ScrollItemUse(string Spell) : ItemUse;
 /// </remarks>
 /// <param name="AttackBonus">The item's own spell attack bonus (Circlet of Blasting: +5); null: the user's.</param>
 /// <param name="SelfOnly">The spell can target only the user (Ring of Jumping).</param>
-public sealed record SpellItemUse(string Spell, int? Dc = null, int? AttackBonus = null, bool SelfOnly = false) : ItemUse;
+public sealed record SpellItemUse(string Spell, int? Dc = null, int? AttackBonus = null, bool SelfOnly = false) : ItemUse
+{
+    /// <summary>The other spells the item casts (Helm of Telepathy: Suggestion besides Detect Thoughts).</summary>
+    public IReadOnlyList<string> OtherSpells { get; init; } = [];
+    /// <summary>Each spell is cast from the item once, then not until the next dawn (Helm of Telepathy); the item has no charges.</summary>
+    public bool OncePerDawn { get; init; }
+
+    /// <summary>Every spell the item casts.</summary>
+    [JsonIgnore]
+    public IEnumerable<string> Spells => [Spell, .. OtherSpells];
+
+    /// <summary>Whether the item casts <paramref name="spellId"/>.</summary>
+    public bool Casts(string spellId) => Spell == spellId || OtherSpells.Contains(spellId);
+}
 
 /// <summary>
 /// Drunk as a Bonus Action (Potion of Climbing, Potion of Water Breathing): <see cref="Grants"/> for <see cref="Minutes"/>
 /// game minutes (item effect = the item's id on the sheet's clock, not ended by a rest).
 /// </summary>
-public sealed record LastingItemUse(int Minutes, IReadOnlyList<Grant> Grants) : ItemUse;
+public sealed record LastingItemUse(int Minutes, IReadOnlyList<Grant> Grants) : ItemUse
+{
+    /// <summary>
+    /// Used with the Magic action, and the item stays (Winged Boots: one of its charges; Broom of Flying: at will, the game's
+    /// reading of "until you land": an hour aloft, then the Magic action again).
+    /// </summary>
+    public bool Magic { get; init; }
+    /// <summary>Applied in that many minutes rather than drunk (Oil of Slipperiness: 10): never in a fight.</summary>
+    public int ApplyMinutes { get; init; }
+    /// <summary>
+    /// What the item does poured on the ground in a fight instead (Oil of Slipperiness: the Grease spell's effect, as a Magic
+    /// action, on the enemies in melee), a spell id; null: nothing.
+    /// </summary>
+    public string? Poured { get; init; }
+}
 
 /// <summary>
 /// A Magic action (Pearl of Power): regains one expended spell slot of <see cref="MaxLevel"/> or lower (the highest one);
@@ -263,6 +291,20 @@ public sealed record SummonItemUse(IReadOnlyList<string> Creatures) : ItemUse
     public bool Returns { get; init; }
 }
 
+/// <summary>
+/// Pipes calling creatures (Pipes of the Sewers): played as a Magic action, with a Bonus Action spending 1 to
+/// <see cref="MaxCharges"/> charges, each calling one <see cref="Creature"/> (a monster id). The game's reading in fights: a
+/// called creature comes at once (enough rats are assumed nearby; the GM narrates otherwise) and makes the
+/// <see cref="Ability"/> save against <see cref="Dc"/>: on a failure it fights at the user's side while the user plays the pipes
+/// each round (the Magic action; a turn without leaves it free, and it goes), on a success it goes its way. While attuned,
+/// <see cref="Indifferent"/> creatures (monster ids) don't attack the user unless the user attacked or harmed them.
+/// </summary>
+public sealed record CallItemUse(string Creature, Abilities.Ability Ability, int Dc) : ItemUse
+{
+    public int MaxCharges { get; init; } = 3;
+    public IReadOnlyList<string> Indifferent { get; init; } = [];
+}
+
 /// <summary>Drunk as a Bonus Action (Potion of Resistance): Resistance to <paramref name="DamageType"/> for 1 hour.</summary>
 public sealed record ResistanceItemUse(DamageType DamageType) : ItemUse;
 
@@ -277,6 +319,9 @@ public sealed record LightEmission(int Bright, int Dim)
     /// itself is used up (a Torch, a Candle).
     /// </summary>
     public string? Fuel { get; init; }
+
+    /// <summary>Invisible creatures and objects are visible in its Bright Light (Lantern of Revealing).</summary>
+    public bool RevealsInvisible { get; init; }
 
     /// <summary>The light it sheds with its hood lowered (a Hooded Lantern: Dim Light in a 5-foot radius); null: it has no hood.</summary>
     public LightEmission? Hooded { get; init; }

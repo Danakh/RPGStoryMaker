@@ -115,6 +115,8 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(RangedWeaponDamageBonusGrant), "rangedWeaponDamageBonus")]
 [JsonDerivedType(typeof(SwimSpeedGrant), "swimSpeed")]
 [JsonDerivedType(typeof(ClimbSpeedGrant), "climbSpeed")]
+[JsonDerivedType(typeof(FlySpeedGrant), "flySpeed")]
+[JsonDerivedType(typeof(FreedomOfMovementGrant), "freedomOfMovement")]
 [JsonDerivedType(typeof(BreathingGrant), "breathing")]
 [JsonDerivedType(typeof(MinimumSpeedGrant), "minimumSpeed")]
 [JsonDerivedType(typeof(SpellDamageImmunityGrant), "spellDamageImmunity")]
@@ -484,6 +486,16 @@ public sealed record SwimSpeedGrant(int? Feet = null) : Grant;
 
 /// <summary>A Climb Speed of <see cref="Feet"/>, or equal to the Speed when null (Slippers of Spider Climbing, Potion of Climbing); the highest wins.</summary>
 public sealed record ClimbSpeedGrant(int? Feet = null) : Grant;
+
+/// <summary>A Fly Speed of <see cref="Feet"/> (Winged Boots: 30, Broom of Flying: 50, the Fly spell: 60); the highest wins.</summary>
+public sealed record FlySpeedGrant(int Feet) : Grant;
+
+/// <summary>
+/// The effect of the Freedom of Movement spell (Oil of Slipperiness): Difficult Terrain costs no extra movement, spells and
+/// other magical effects can neither reduce the Speed nor give the Paralyzed or Restrained condition, and 5 feet of movement
+/// end the Grappled condition (or nonmagical restraints) automatically.
+/// </summary>
+public sealed record FreedomOfMovementGrant : Grant;
 
 /// <summary>
 /// Breathing underwater (Cloak of the Manta Ray, Potion of Water Breathing), or normally in any environment when

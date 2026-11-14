@@ -142,6 +142,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                 + (stats.Darkvision > 0 ? l.Pick(", Vision dans le noir ", ", Darkvision ") + RulesText.Distance(stats.Darkvision, l) : "")
                 + (stats.SwimSpeed > 0 ? l.Pick(", Vitesse de nage ", ", Swim Speed ") + RulesText.Distance(stats.SwimSpeed, l) : "")
                 + (stats.ClimbSpeed > 0 ? l.Pick(", Vitesse d’escalade ", ", Climb Speed ") + RulesText.Distance(stats.ClimbSpeed, l) : "")
+                + (stats.FlySpeed > 0 ? l.Pick(", Vitesse de vol ", ", Fly Speed ") + RulesText.Distance(stats.FlySpeed, l) : "")
                 + (stats.BreathAnywhereSource is not null ? l.Pick(", respire dans tout environnement", ", breathes in any environment")
                     : stats.WaterBreathingSource is not null ? l.Pick(", respire sous l’eau", ", breathes underwater") : "") + ".");
             sb.AppendLine(l.Pick("Caractéristiques : ", "Abilities: ") + string.Join(", ", AbilityScores.All.Select(a =>
@@ -252,6 +253,8 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             statTiles.Add(new(T("Vitesse de nage", "Swim Speed"), LocalizedText.Create(l => RulesText.Distance(stats.SwimSpeed, l))));
         if (stats.ClimbSpeed > 0)
             statTiles.Add(new(T("Vitesse d’escalade", "Climb Speed"), LocalizedText.Create(l => RulesText.Distance(stats.ClimbSpeed, l))));
+        if (stats.FlySpeed > 0)
+            statTiles.Add(new(T("Vitesse de vol", "Fly Speed"), LocalizedText.Create(l => RulesText.Distance(stats.FlySpeed, l))));
         if (LightTile(stats) is { } light)
             statTiles.Add(light);
         if (stats.Spells.Count > 0)
@@ -1132,6 +1135,9 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                 $" AC {Stats().ArmorClass.Total}, Speed doubled (Concentration, 1 minute).")),
             "enlarge-reduce" when self => new LocalizedText(" Agrandissement : taille supérieure d’une catégorie, Avantage aux tests et jets de sauvegarde de Force, +1d4 dégâts avec les armes et à mains nues (Concentration, 1 minute).",
                 " Enlarge: one size category larger, Advantage on Strength checks and saving throws, +1d4 damage with weapons and Unarmed Strikes (Concentration, 1 minute)."),
+            Spellcasting.FlyEffect when self => new LocalizedText(" Vitesse de vol de 18 m, vol stationnaire (Concentration, 10 minutes).", " Fly Speed of 60 feet, can hover (Concentration, 10 minutes)."),
+            Spellcasting.SeeInvisibilityEffect => new LocalizedText(" Le personnage voit les créatures et objets Invisibles comme s’ils étaient visibles (1 heure).",
+                " The character sees Invisible creatures and objects as if they were visible (1 hour)."),
             "lesser-restoration" when self => restored ?? new LocalizedText(" Aucun état à guérir.", " No condition to end."),
             "invisibility" when self => new LocalizedText(" Le personnage est Invisible jusqu’à ce qu’il attaque, inflige des dégâts ou lance un sort (Concentration, 1 heure).",
                 " The character is Invisible until they attack, deal damage or cast a spell (Concentration, 1 hour)."),

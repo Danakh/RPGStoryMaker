@@ -166,6 +166,10 @@ public static class FightCommands
                 else if (command is "jeter" or "jette" or "throw")
                     throw new LocalizedException($"« {item} » n’est pas un objet à lancer que vous portez (acide, feu grégeois, eau bénite, huile).",
                         $"\"{item}\" is not a throwable item you carry (acid, alchemist’s fire, holy water, oil).");
+                else if (fight.FindConsumable(item) is { Use: Definitions.CallItemUse } pipes)
+                    // "utiliser flûte des égouts 2": two charges, two swarms called.
+                    fight.UseItem(pipes.Id, count: enemy is null ? null : int.TryParse(enemy, out int charges) ? charges
+                        : throw new LocalizedException($"« {enemy} » : un nombre de charges.", $"\"{enemy}\": a number of charges."));
                 else if (fight.FindConsumable(item) is { Use: Definitions.SaveItemUse } saveItem)
                     fight.UseItem(saveItem.Id, enemy is null ? null : Target(fight, enemy).Id, cone);
                 else
@@ -441,7 +445,7 @@ public static class FightCommands
           boire <potion>, enduire              action Bonus : potion de guérison, antidote ; poison standard sur l’arme
           … <compagnon>                        soigner un compagnon : sort soins Mira, utiliser potion Mira, imposition Mira
           jeter <objet> <adversaire>           à la place d’une attaque : acide, feu grégeois, eau bénite, huile (main libre)
-          utiliser <objet> [adversaire|cône]   objet magique : flûte terrifiante, gemme d’illumination 2, gemme cône, poudre à éternuer
+          utiliser <objet> [adversaire|cône]   objet magique : flûte terrifiante, gemme d’illumination 2, gemme cône, poudre à éternuer, flûte des égouts 2 (charges)
           pointe (p), désengagement (d), esquive (e), second souffle (s), fougue
           pointe bonus, désengagement bonus : par une action Bonus (Ruse)
           étincelle <adversaire> | étincelle soins, renvoi : Conduit divin (Étincelle divine, Renvoi des morts-vivants)
@@ -489,7 +493,7 @@ public static class FightCommands
           drink <potion>, coat                 Bonus Action: Potion of Healing, Antitoxin; Basic Poison on the weapon
           … <companion>                        heal a companion: cast cure wounds Mira, use potion Mira, lay on hands Mira
           throw <item> <enemy>                 in place of one attack: acid, alchemist’s fire, holy water, oil (free hand)
-          use <item> [enemy|cone]              magic item: pipes of haunting, gem of brightness 2, gem cone, dust of sneezing
+          use <item> [enemy|cone]              magic item: pipes of haunting, gem of brightness 2, gem cone, dust of sneezing, pipes of the sewers 2 (charges)
           dash (p), disengage (d), dodge (e), second wind (s), action surge
           dash bonus, disengage bonus: as a Bonus Action (Cunning Action)
           spark <enemy> | spark heal, turn undead: Channel Divinity (Divine Spark, Turn Undead)

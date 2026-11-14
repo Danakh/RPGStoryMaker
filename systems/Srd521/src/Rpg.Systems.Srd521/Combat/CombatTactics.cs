@@ -45,7 +45,8 @@ public static class CombatTactics
                 reeled = true;
             // Hidden characters can't be targeted: with nobody else in sight, the monster searches for them.
             // The party's side: its characters, then the allies standing with them.
-            var standing = fight.PartySide.Where(p => !p.IsDown && !Fight.Hidden(p) && p.SwallowedBy is null && p.PossessedBy is null).ToList();
+            // Rats leave alone a piper who has not threatened them (Pipes of the Sewers).
+            var standing = fight.PartySide.Where(p => !p.IsDown && !Fight.Hidden(p) && p.SwallowedBy is null && p.PossessedBy is null && !fight.IndifferentTo(monster, p)).ToList();
             if (standing.Count == 0)
             {
                 if (!monster.ActionUsed && fight.Party.Any(p => !p.IsDown && Fight.Hidden(p)))

@@ -565,6 +565,12 @@ public sealed partial class Fight
     private void SaveSpell(Combatant pc, CastPlan plan, SpellSaveEffect save, int dc, Combatant? target)
     {
         var spell = plan.Spell.Spell;
+        // Grease: the area on the ground at the target's distance, then for the rest of the fight.
+        if (save.Lingers && save.Condition is { } lingering)
+        {
+            LayArea(new LingeringArea(target!.Range, save.Ability, dc, lingering, spell.Name));
+            return;
+        }
         var targets = save.Area switch
         {
             SpellArea.Melee => Enemies.Where(e => !e.Dead && !Absent(e) && RangeOf(e) == CombatRange.Melee).ToList(),

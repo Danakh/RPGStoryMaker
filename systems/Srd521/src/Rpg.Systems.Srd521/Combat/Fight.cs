@@ -263,6 +263,7 @@ public sealed partial class Fight
             Underwater = state.Underwater,
             Cover = state.Cover,
         };
+        fight._lingering.AddRange(state.LingeringAreas ?? []);
         foreach (var saved in state.Combatants)
         {
             var monster = saved.MonsterId is { } id
@@ -304,6 +305,7 @@ public sealed partial class Fight
         Sunlight = Sunlight,
         Underwater = Underwater,
         Cover = Cover,
+        LingeringAreas = _lingering.Count == 0 ? null : _lingering.ToList(),
     };
 
     /// <summary>A party character's combatant from its sheet (its state at the start of the fight).</summary>
@@ -529,13 +531,17 @@ public sealed partial class Fight
 
     public int Speed(Combatant combatant)
     {
-        if (combatant.Conditions.Has(Condition.Grappled) || combatant.Conditions.Has(Condition.Restrained))
+        // Freedom of Movement: a grappled creature slips free for 5 feet of its movement (BeginTurn, Escape).
+        if (combatant.Conditions.Has(Condition.Restrained)
+            || combatant.Conditions.Has(Condition.Grappled) && (FreedomOfMovement(combatant) is null || combatant.SwallowedBy is not null))
             return 0;
         // In the saddle, the rider moves at the mount's Speed.
         if (MountOf(combatant) is { IsDown: false } mount)
             return Speed(mount);
+        // A Fly Speed (a monster's, a character's: Winged Boots, Fly): the better of the two.
         int speed = !combatant.IsPlayer ? Math.Max(FormOf(combatant)?.Speed ?? combatant.Monster!.Speed, combatant.Monster!.FlySpeed)
-            : (WildShapeBeastOf(combatant)?.Speed ?? StatsOf(combatant).Speed) - 5 * combatant.Conditions.ExhaustionLevel;
+            : (WildShapeBeastOf(combatant) is { } beast ? Math.Max(beast.Speed, beast.FlySpeed) : Math.Max(StatsOf(combatant).Speed, StatsOf(combatant).FlySpeed))
+                - 5 * combatant.Conditions.ExhaustionLevel;
         // Underwater: the Swim Speed, or half the Speed without one (swimming costs 1 extra foot per foot).
         if (Underwater)
             speed = SwimSpeed(combatant) is > 0 and var swim ? swim - (combatant.IsPlayer ? 5 * combatant.Conditions.ExhaustionLevel : 0) : speed / 2;
@@ -569,10 +575,12 @@ public sealed partial class Fight
     /// <summary>
     /// Movement <paramref name="mover"/> needs to go from <paramref name="from"/> to the adjacent band <paramref name="to"/>:
     /// <see cref="CombatRanges.StepCost"/>, and for an enemy stepping into melee while Spirit Guardians are up, 10 feet more
-    /// (the last 10 feet are inside the 15-foot Emanation, where its Speed is halved: the game's reading on bands).
+    /// (the last 10 feet are inside the 15-foot Emanation, where its Speed is halved: the game's reading on bands), and 10 feet
+    /// more for an enemy on the ground stepping into an area left there (Grease's Difficult Terrain, a 10-foot square).
     /// </summary>
     public int StepCostFor(Combatant mover, CombatRange from, CombatRange to) =>
-        CombatRanges.StepCost(from, to) + (mover.IsEnemy && to == CombatRange.Melee && from == CombatRange.Near && SpiritGuardiansUp ? 10 : 0);
+        CombatRanges.StepCost(from, to) + (mover.IsEnemy && to == CombatRange.Melee && from == CombatRange.Near && SpiritGuardiansUp ? 10 : 0)
+            + (mover.IsEnemy && _lingering.Any(a => a.Band == to) && OnTheGround(mover) ? 10 : 0);
 
     public int RemainingSecondWinds => Stats().SecondWind is { } feature ? Stats().RemainingUses(feature) : 0;
 
@@ -601,6 +609,7 @@ public sealed partial class Fight
         c.LightAttackItemId = null;
         c.CunningStrike = null;
         c.SteadyAimSpeedZero = false;
+        c.PlayedPipes = false;
         c.Reckless = false;
         c.PendingSmite = null;
         c.PendingSmiteSlot = null;
@@ -625,7 +634,14 @@ public sealed partial class Fight
             c.Conditions = c.Conditions.With(Condition.Incapacitated);
             Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} est en proie à la léthargie de Hâte (Neutralisé, Vitesse 0).", $"{c.Name[l]} is struck by Haste’s lethargy (Incapacitated, Speed 0).")));
         }
-        c.MovementLeft = Speed(c);
+        // Freedom of Movement: a grappled character (restrained by the hold too) slips free at once, for 5 feet of movement.
+        bool slips = !c.Incapacitated && FreedomOfMovement(c) is not null && GrapplerOf(c) is not null && c.SwallowedBy is null;
+        if (slips)
+        {
+            c.MovementLeft = FreedomEscapeFeet;
+            FreeFromGrapple(c, FreedomOfMovement(c)!);
+        }
+        c.MovementLeft = Math.Max(0, Speed(c) - (slips ? FreedomEscapeFeet : 0));
         BeginTurnSpells(c);
         BurnAtTurnStart(c);
         ExpireConditions(c, atEnd: false);
@@ -667,6 +683,8 @@ public sealed partial class Fight
         if (!c.IsPlayer)
             DamageAuras(c);
         EndTurnSpells(c);
+        LingeringAtTurnEnd(c);
+        PipesAtTurnEnd(c);
         ExpireConditions(c, atEnd: true);
         EndHindrances(c);
         SeverLimbs();
@@ -1535,6 +1553,7 @@ public sealed partial class Fight
     private void OpportunityAttack(Combatant attacker, Combatant target)
     {
         if (attacker.Incapacitated || attacker.ReactionUsed || target.Disengaged || IsOver || target.HideDc > 0 || SwallowBlocks(attacker, target) is not null
+            || IndifferentTo(attacker, target)
             || target.Monster?.Has<NoOpportunityAttacksTrait>() == true)
             return;
         var option = AttacksOf(attacker).Where(o => o.Melee).MaxBy(o => ExpectedDamage(attacker, o, target, CombatRange.Melee));
@@ -1565,8 +1584,11 @@ public sealed partial class Fight
         if (t.Has(Condition.Prone))
             setup.AddAdvantage(LocalizedText.Create(l => l.Pick("cible ", "target ") + RulesText.Name(Condition.Prone)[l]),
                 range == CombatRange.Melee ? RollMode.Advantage : RollMode.Disadvantage);
-        if (t.Has(Condition.Invisible))
+        if (t.Has(Condition.Invisible) && !SeesInvisible(attacker, target))
             setup.AddAdvantage(LocalizedText.Create(l => l.Pick("cible ", "target ") + RulesText.Name(Condition.Invisible)[l]), RollMode.Disadvantage);
+        // An Invisible attacker the target sees anyway (See Invisibility, Lantern of Revealing): no Advantage from it.
+        if (attacker.Conditions.Has(Condition.Invisible) && SeesInvisible(target, attacker))
+            setup.AdvantageSources.RemoveAll(a => a.Mode == RollMode.Advantage && a.Source.French == RulesText.Name(Condition.Invisible).French);
 
         if (!option.Melee)
         {
@@ -1695,6 +1717,7 @@ public sealed partial class Fight
 
     private bool ResolveAttackCore(Combatant attacker, AttackOption option, Combatant target, AttackKind kind)
     {
+        Threaten(attacker, target);
         if (target.IsPlayer && StoppedBySanctuary(attacker))
             return false;
         if (StoppedByMonsterSanctuary(attacker, target))
@@ -2103,6 +2126,7 @@ public sealed partial class Fight
     private int DamageCore(Combatant attacker, AttackOption option, Combatant target, int amount, DamageType type, bool critical, LocalizedText detail,
         (int Amount, DamageType Type, string Detail)? other)
     {
+        Threaten(attacker, target);
         target.Noticed = true;
         // Lightning Absorption: that damage heals the monster instead.
         int absorbed = Absorbs(target, type, amount);

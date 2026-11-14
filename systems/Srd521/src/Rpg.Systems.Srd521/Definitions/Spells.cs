@@ -109,9 +109,10 @@ public sealed record SpellAttackEffect(bool Melee, string Damage, DamageType Dam
 /// <param name="Flee">Creatures failing the save flee on their turns (Fear), until the spell ends.</param>
 /// <param name="Sap">A creature failing the save has Disadvantage on its next attack roll (Vicious Mockery).</param>
 /// <param name="Outline">A creature failing the save is outlined: attack rolls against it have Advantage while the spell lasts (Faerie Fire).</param>
+/// <param name="Lingers">The area stays on the ground (Grease): an enemy ending its turn there saves again (<c>Combat.LingeringArea</c>).</param>
 public sealed record SpellSaveEffect(Ability Ability, SpellArea Area = SpellArea.Single, string? Damage = null, DamageType? DamageType = null,
     bool HalfOnSuccess = false, bool Scaling = false, Condition? Condition = null, bool Push = false, string? CreatureType = null, bool RepeatSave = false,
-    bool FightAdvantage = false, int? ReachFeet = null, bool Flee = false, bool Sap = false, bool Outline = false) : SpellEffect;
+    bool FightAdvantage = false, int? ReachFeet = null, bool Flee = false, bool Sap = false, bool Outline = false, bool Lingers = false) : SpellEffect;
 
 /// <summary>Healing: dice plus the spellcasting ability modifier.</summary>
 public sealed record SpellHealEffect(string Dice, bool AddModifier = true) : SpellEffect;
@@ -127,7 +128,7 @@ public sealed record SpellRaysEffect(int Count, string Damage, DamageType Damage
 /// An effect with its own rules in the engine, by id: "bless", "shield-of-faith", "mage-armor", "shield", "guidance", "sanctuary",
 /// "shillelagh", "stabilize", "sleep", "command", "goodberry", "aid", "lesser-restoration", "invisibility", "misty-step",
 /// "spirit-guardians", "haste", "divine-favor", "heroism", "protection-from-evil-and-good", "magic-weapon",
-/// "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex", "blur", "false-life", "remove-curse", "mending", "dispel-magic", "enlarge-reduce".
+/// "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex", "blur", "false-life", "remove-curse", "mending", "dispel-magic", "enlarge-reduce", "fly", "see-invisibility".
 /// </summary>
 public sealed record SpellSpecialEffect(string Id) : SpellEffect;
 

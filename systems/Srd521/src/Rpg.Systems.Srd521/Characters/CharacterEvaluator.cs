@@ -319,6 +319,10 @@ public static class CharacterEvaluator
             stats.Speed = Math.Max(stats.Speed, minimum);
         stats.SwimSpeed = walker.SwimSpeeds.Select(feet => feet ?? stats.Speed).DefaultIfEmpty(0).Max();
         stats.ClimbSpeed = walker.ClimbSpeeds.Select(feet => feet ?? stats.Speed).DefaultIfEmpty(0).Max();
+        // The Fly spell on the character (cast by them or received): a Fly Speed of 60 feet.
+        if (sheet.ActiveSpells.Contains(Magic.Spellcasting.FlyEffect))
+            walker.FlySpeeds.Add(Magic.Spellcasting.FlySpeed);
+        stats.FlySpeed = walker.FlySpeeds.DefaultIfEmpty(0).Max();
         if (weight > stats.CarryingCapacity)
             stats.Warnings.Add(LocalizedText.Create(l => l.Pick(
                 $"Charge transportée ({RulesText.Weight(weight, l)}) supérieure à la capacité de charge ({RulesText.Weight(stats.CarryingCapacity, l)}).",
@@ -414,6 +418,7 @@ public static class CharacterEvaluator
         /// <summary>Swim and Climb Speeds granted (null: equal to the Speed), applied once the Speed is known.</summary>
         public List<int?> SwimSpeeds { get; } = [];
         public List<int?> ClimbSpeeds { get; } = [];
+        public List<int> FlySpeeds { get; } = [];
         /// <summary>A Speed the character has at least, not reduced by Heavy armor (Boots of Striding and Springing).</summary>
         public int? MinimumSpeed { get; private set; }
         public List<SpeedBonusGrant> SpeedBonuses { get; } = [];
@@ -755,6 +760,12 @@ public static class CharacterEvaluator
                     break;
                 case ClimbSpeedGrant g:
                     ClimbSpeeds.Add(g.Feet);
+                    break;
+                case FlySpeedGrant g:
+                    FlySpeeds.Add(g.Feet);
+                    break;
+                case FreedomOfMovementGrant:
+                    stats.FreedomOfMovementSource ??= source;
                     break;
                 case BreathingGrant { Anywhere: true }:
                     stats.BreathAnywhereSource ??= source;

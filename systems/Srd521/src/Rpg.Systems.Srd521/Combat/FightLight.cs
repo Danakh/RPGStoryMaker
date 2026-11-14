@@ -65,6 +65,20 @@ public sealed partial class Fight
         return Vision.CanSee(light, DarkvisionOf(viewer), band.Feet());
     }
 
+    /// <summary>
+    /// Whether <paramref name="viewer"/> sees <paramref name="target"/> despite the Invisible condition: See Invisibility on
+    /// the viewer, or the target in the Bright Light of a light revealing the invisible (Lantern of Revealing, lit and unhooded).
+    /// </summary>
+    public bool SeesInvisible(Combatant viewer, Combatant target) =>
+        HasEffect(viewer, Magic.Spellcasting.SeeInvisibilityEffect) || Revealed(target);
+
+    /// <summary>Whether <paramref name="c"/> stands in the Bright Light of a light revealing Invisible creatures (the party's lights).</summary>
+    public bool Revealed(Combatant c)
+    {
+        int feet = c.OnPartySide ? (c.Advance == 0 ? 0 : ((CombatRange)c.Advance).Feet()) : c.Range.Feet();
+        return Lights.Any(x => x.Light.RevealsInvisible && feet <= x.Light.Bright);
+    }
+
     /// <summary>Disadvantage against a target the attacker can't see, Advantage for an attacker the target can't see.</summary>
     private void AddLightModifiers(D20TestSetup setup, Combatant attacker, Combatant target, CombatRange range)
     {

@@ -418,4 +418,187 @@ public class MagicItemTests
         Assert.False(snake.Killed);
         Assert.Contains(fight.ResultingSheet.Inventory, e => e.ItemId == "staff-of-the-python" && !e.Equipped);
     }
+
+    [Fact]
+    public void WingedBootsAndTheBroom_GiveAFlySpeed_ThatFightsUse()
+    {
+        // Winged Boots: Magic action, one charge, a Fly Speed of 30 feet for an hour.
+        var boots = Wearing(FightTests.Thorin(), "winged-boots");
+        var fight = Fight.Start(Catalog, boots, [new EnemyGroup("goblin-warrior", 1, CombatRange.Far)], new ScriptedRandomSource([20, 1]));
+        Assert.True(FightCommands.Execute(fight, "utiliser bottes ailées"), Log(fight));
+        Assert.True(fight.Player.ActionUsed);
+        Assert.Contains("Thorin utilise Bottes ailées (action Magie) : Vitesse de vol de 9 m pendant 1 h — 3 charge(s) restante(s).", Log(fight));
+        Assert.Equal(30, Stats(fight.ResultingSheet).FlySpeed);
+        Assert.Equal(3, MagicItems.ChargesLeft(fight.ResultingSheet, Catalog.Items["winged-boots"]));
+        Assert.Contains(fight.ResultingSheet.Effects, e => e.Id == TimedEffect.OfItem("winged-boots") && e.Minutes == 60);
+
+        // Broom of Flying: at will, 50 feet; fights move at the better of Speed and Fly Speed.
+        var pc = Character(Wearing(FightTests.Thorin(), "broom-of-flying"));
+        var result = Use(pc, "Balai volant");
+        Assert.True(result is GmActionApplied, (result as GmActionRejected)?.Reason.French);
+        Assert.Contains(pc.Sheet.Inventory, e => e.ItemId == "broom-of-flying");
+        Assert.Equal(50, Stats(pc.Sheet).FlySpeed);
+        var flying = Fight.Start(Catalog, pc.Sheet, [new EnemyGroup("goblin-warrior", 1, CombatRange.Far)], new ScriptedRandomSource([20, 1]));
+        Assert.Equal(50, flying.Speed(flying.Player));
+        // Not attuned (in the pack): no flight.
+        Assert.IsType<GmActionRejected>(Use(Character(Owning(FightTests.Thorin(), "winged-boots")), "winged-boots"));
+        // The Fly spell: 60 feet.
+        Assert.Equal(Spellcasting.FlySpeed, Stats(FightTests.Thorin() with { ActiveSpells = [Spellcasting.FlyEffect] }).FlySpeed);
+    }
+
+    [Fact]
+    public void TheLanternOfRevealing_AndSeeInvisibility_ShowInvisibleCreatures()
+    {
+        var thorin = Owning(FightTests.Thorin(), "dust-of-disappearance");
+        // The dust makes Thorin and the goblin in melee Invisible.
+        Fight Dusted(CharacterSheet sheet)
+        {
+            var fight = Fight.Start(Catalog, sheet, [new EnemyGroup("goblin-warrior", 1, CombatRange.Melee)], new ScriptedRandomSource([20, 1, 3, 2]));
+            Assert.True(FightCommands.Execute(fight, "utiliser poussière de disparition"), Log(fight));
+            return fight;
+        }
+        bool TargetUnseen(Fight fight) => fight.BuildAttack(fight.Player, fight.AttacksOf(fight.Player)[0], fight.Enemies[0], CombatRange.Melee)
+            .AdvantageSources.Any(a => a.Source.French == "cible Invisible");
+        bool AttackerUnseen(Fight fight) => fight.BuildAttack(fight.Enemies[0], fight.AttacksOf(fight.Enemies[0])[0], fight.Player, CombatRange.Melee)
+            .AdvantageSources.Any(a => a.Mode == RollMode.Advantage && a.Source.French == "Invisible");
+
+        var plain = Dusted(thorin);
+        Assert.True(TargetUnseen(plain));
+        Assert.True(AttackerUnseen(plain));
+
+        // A lit Lantern of Revealing set down: everyone in its Bright Light (30 feet) is seen.
+        var lantern = Dusted(thorin with { Ground = [new InventoryEntry("lantern-of-revealing")] });
+        Assert.True(lantern.Revealed(lantern.Enemies[0]));
+        Assert.False(TargetUnseen(lantern));
+        Assert.False(AttackerUnseen(lantern));
+
+        // See Invisibility: the caster sees the goblin; the goblin does not see Thorin.
+        var spell = Dusted(thorin with { ActiveSpells = [Spellcasting.SeeInvisibilityEffect] });
+        Assert.False(TargetUnseen(spell));
+        Assert.Contains(spell.BuildAttack(spell.Player, spell.AttacksOf(spell.Player)[0], spell.Enemies[0], CombatRange.Melee).AdvantageSources,
+            a => a.Mode == RollMode.Advantage && a.Source.French == "Invisible");
+        // See Invisibility lasts an hour: it survives the fight.
+        Assert.Contains(Spellcasting.SeeInvisibilityEffect, Spellcasting.EndShortEffects(thorin with { ActiveSpells = [Spellcasting.SeeInvisibilityEffect] }, afterFight: true).ActiveSpells);
+    }
+
+    [Fact]
+    public void OilOfSlipperiness_GivesFreedomOfMovement_OrIsPouredAsGrease()
+    {
+        // Outside fights: 10 minutes to apply, Freedom of Movement for 8 hours.
+        var pc = Character(Owning(FightTests.Thorin(), "oil-of-slipperiness"));
+        var result = Use(pc, "Huile d’insaisissabilité");
+        Assert.True(result is GmActionApplied, (result as GmActionRejected)?.Reason.French);
+        Assert.Contains("s’enduit de Huile d’insaisissabilité (10 minutes)", ((GmActionApplied)result).Note.French);
+        Assert.NotNull(Stats(pc.Sheet).FreedomOfMovementSource);
+        Assert.Contains(pc.Sheet.Effects, e => e.Id == TimedEffect.OfItem("oil-of-slipperiness") && e.Minutes == 8 * 60);
+
+        // In a fight: poured on the ground (Magic action), Grease on the enemies in melee; DC 8 + Dex + proficiency.
+        var thorin = Owning(FightTests.Thorin(), "oil-of-slipperiness");
+        var fight = Fight.Start(Catalog, thorin, [new EnemyGroup("goblin-warrior", 1, CombatRange.Melee), new EnemyGroup("goblin-warrior", 1, CombatRange.Near)],
+            new ScriptedRandomSource([20, 1, 1, 1]));
+        Assert.True(FightCommands.Execute(fight, "utiliser huile d’insaisissabilité"), Log(fight));
+        Assert.True(fight.Player.ActionUsed);
+        Assert.DoesNotContain(fight.ResultingSheet.Inventory, e => e.ItemId == "oil-of-slipperiness");
+        Assert.True(fight.Enemies[0].Conditions.Has(Condition.Prone));
+        Assert.False(fight.Enemies[1].Conditions.Has(Condition.Prone));
+        var area = Assert.Single(fight.LingeringAreas);
+        Assert.Equal((CombatRange.Melee, Consumables.ThrowDc(Stats(thorin))), (area.Band, area.Dc));
+        Assert.Single(Fight.Restore(Catalog, fight.Save(), new SeededRandomSource(1)).LingeringAreas);
+        // Difficult Terrain: stepping into it costs the enemies 10 feet more.
+        var bare = Fight.Start(Catalog, thorin, [new EnemyGroup("goblin-warrior", 1, CombatRange.Near)], new ScriptedRandomSource([20, 1]));
+        Assert.Equal(bare.StepCostFor(bare.Enemies[0], CombatRange.Near, CombatRange.Melee) + 10, fight.StepCostFor(fight.Enemies[1], CombatRange.Near, CombatRange.Melee));
+    }
+
+    [Fact]
+    public void FreedomOfMovement_SlipsOutOfAGrapple_AtTheStartOfTheTurn()
+    {
+        var sheet = Consumables.WithLastingEffect(FightTests.Thorin(), (GearDefinition)Catalog.Items["oil-of-slipperiness"]);
+        Assert.NotNull(Stats(sheet).FreedomOfMovementSource);
+        for (ulong seed = 1; seed <= 20; seed++)
+        {
+            var fight = Fight.Start(Catalog, sheet, [new EnemyGroup("giant-constrictor-snake", 1, CombatRange.Melee)], new SeededRandomSource(seed));
+            for (int turn = 0; turn < 8 && !fight.IsOver; turn++)
+            {
+                // Each turn of Thorin starts free of any grapple.
+                Assert.False(fight.Player.Conditions.Has(Condition.Grappled), Log(fight));
+                fight.EndTurn();
+            }
+            if (Log(fight).Contains("glisse hors de la prise"))
+                return;
+        }
+        Assert.Fail("The snake never grappled Thorin.");
+    }
+
+    [Fact]
+    public void TheHelmOfTelepathy_CastsEachOfItsSpells_OncePerDawn()
+    {
+        var stats = Stats(Wearing(FightTests.Thorin(), "helm-of-telepathy"));
+        var plan = Spellcasting.PlanScroll(stats, Catalog.Spells["suggestion"]);
+        Assert.Equal((CastCost.Daily, 13), (plan.Cost, plan.FixedDc!.Value));
+        var sheet = Spellcasting.Cast(stats.Sheet, plan);
+        Assert.Null(MagicItems.WandOf(Stats(sheet), "suggestion"));
+        Assert.NotNull(MagicItems.WandOf(Stats(sheet), "detect-thoughts"));
+        var (dawn, notes) = MagicItems.Dawn(sheet, Catalog, new ScriptedRandomSource([1]));
+        Assert.NotNull(MagicItems.WandOf(Stats(dawn), "suggestion"));
+        Assert.Single(notes);
+    }
+
+    [Fact]
+    public void ThePipesOfTheSewers_CallSwarmsOfRats_ThatFollowWhileThePiperPlays()
+    {
+        var thorin = Wearing(FightTests.Thorin(), "pipes-of-the-sewers");
+        // Initiative 20, 1; the first swarm fails its Wisdom save (1), the second succeeds (20).
+        var fight = Fight.Start(Catalog, thorin, [new EnemyGroup("ogre", 1, CombatRange.Far)], new ScriptedRandomSource([20, 1, 1, 20, .. Enumerable.Repeat(1, 40)]));
+        Assert.True(FightCommands.Execute(fight, "utiliser flûte des égouts 2"), Log(fight));
+        Assert.True(fight.Player.ActionUsed && fight.Player.BonusActionUsed);
+        var swarm = Assert.Single(fight.Allies);
+        Assert.Equal("swarm-of-rats", swarm.Monster!.Id);
+        Assert.Contains("résiste à la mélodie et s’en va", Log(fight));
+        Assert.Equal(1, MagicItems.ChargesLeft(fight.ResultingSheet, Catalog.Items["pipes-of-the-sewers"]));
+        Assert.NotNull(fight.CanUseItem("pipes-of-the-sewers", count: 2));
+
+        // Thorin played this turn: the swarm stays; on his next turn, ending it without playing lets it go.
+        fight.EndTurn();
+        Assert.False(swarm.Dead, Log(fight));
+        while (fight.Current != fight.Player && !fight.IsOver)
+            fight.EndTurn();
+        Assert.Null(fight.CanUseItem("pipes-of-the-sewers"));
+        fight.EndTurn();
+        Assert.True(swarm.Vanished, Log(fight));
+        Assert.Contains("ne joue plus de la flûte", Log(fight));
+    }
+
+    [Fact]
+    public void ThePipesOfTheSewers_KeepRatsIndifferent_UntilThePiperHarmsThem()
+    {
+        var thorin = Wearing(FightTests.Thorin(), "pipes-of-the-sewers");
+        var fight = Fight.Start(Catalog, thorin, [new EnemyGroup("giant-rat", 2, CombatRange.Melee)], new SeededRandomSource(2));
+        Assert.True(fight.IndifferentTo(fight.Enemies[0], fight.Player));
+        int hp = fight.Player.HitPoints;
+        while (fight.Current != fight.Player)
+            fight.EndTurn();
+        Assert.Equal(hp, fight.Player.HitPoints);
+        var unpiped = Fight.Start(Catalog, FightTests.Thorin(), [new EnemyGroup("giant-rat", 1, CombatRange.Melee)], new SeededRandomSource(2));
+        Assert.False(unpiped.IndifferentTo(unpiped.Enemies[0], unpiped.Player));
+        fight.Attack("greatsword", fight.Enemies[0].Id);
+        Assert.False(fight.IndifferentTo(fight.Enemies[0], fight.Player));
+        Assert.True(fight.IndifferentTo(fight.Enemies[1], fight.Player));
+    }
+
+    [Fact]
+    public void TheGreaseSpell_TopplesTheEnemiesThere_AndThoseEndingTheirTurnInIt()
+    {
+        var elora = Owning(Pregenerated.OfClass("wizard")!, Crafting.ScrollId("grease"));
+        var fight = Fight.Start(Catalog, elora, [new EnemyGroup("zombie", 2, CombatRange.Melee)], new SeededRandomSource(4));
+        while (fight.Current != fight.Player)
+            fight.EndTurn();
+        fight.CastSpell("grease", fight.Enemies[0].Id, scroll: true);
+        var area = Assert.Single(fight.LingeringAreas);
+        Assert.Equal((CombatRange.Melee, Stats(elora).SpellSaveDc(Ability.Intelligence)), (area.Band, area.Dc));
+        Assert.Contains("Graisse couvre le sol", Log(fight));
+        // A zombie ending its turn in the grease saves again (unless already Prone).
+        for (int turn = 0; turn < 3 && !fight.IsOver; turn++)
+            fight.EndTurn();
+        Assert.Contains("  Graisse : Zombi", Log(fight));
+    }
 }

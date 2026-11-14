@@ -77,6 +77,9 @@ public static class Consumables
         // An item with charges (Pearl of Power) spends one and stays.
         if (item.Charges > 0)
             return MagicItems.SpendCharge(sheet, item.Id);
+        // An item used at will (Broom of Flying) stays as it is.
+        if (item.Use is LastingItemUse { Magic: true })
+            return sheet;
         int uses = item.Use?.Uses ?? 1;
         int spent = sheet.ItemUsesSpent.GetValueOrDefault(item.Id) + 1;
         var spentUses = new Dictionary<string, int>(sheet.ItemUsesSpent);
@@ -139,6 +142,20 @@ public static class Consumables
     public static string LastingText(LastingItemUse lasting, Language l) =>
         string.Join(l.Pick(" et ", " and "), lasting.Grants.Select(g => GrantText(g, l))) + l.Pick(" pendant ", " for ") + Rpg.Game.World.GameTime.Duration(lasting.Minutes)[l];
 
+    /// <summary>"Thorin boit Potion d’escalade : …", "Thorin utilise Bottes ailées (action Magie) : …", "Thorin s’enduit d’Huile d’insaisissabilité (10 minutes) : …".</summary>
+    /// <param name="chargesLeft">The item's charges left once used (Winged Boots).</param>
+    public static LocalizedText LastingNote(LocalizedText who, GearDefinition item, int chargesLeft = 0) => LocalizedText.Create(l =>
+    {
+        var lasting = (LastingItemUse)item.Use!;
+        var effect = LastingText(lasting, l);
+        if (lasting.ApplyMinutes > 0)
+            return l.Pick($"{who[l]} s’enduit de {item.Name[l]} ({lasting.ApplyMinutes} minutes) : {effect}.", $"{who[l]} applies {item.Name[l]} ({lasting.ApplyMinutes} minutes): {effect}.");
+        if (lasting.Magic)
+            return l.Pick($"{who[l]} utilise {item.Name[l]} (action Magie) : {effect}", $"{who[l]} uses {item.Name[l]} (Magic action): {effect}")
+                + (item.Charges > 0 ? l.Pick($" — {chargesLeft} charge(s) restante(s).", $" — {chargesLeft} charge(s) left.") : ".");
+        return l.Pick($"{who[l]} boit {item.Name[l]} : {effect}.", $"{who[l]} drinks {item.Name[l]}: {effect}.");
+    });
+
     /// <summary>A lasting potion's grant, for the sheet's item effects.</summary>
     public static LocalizedText GrantName(Grant grant) => LocalizedText.Create(l => GrantText(grant, l));
 
@@ -148,6 +165,9 @@ public static class Consumables
         ClimbSpeedGrant c => l.Pick("Vitesse d’escalade de ", "a Climb Speed of ") + RulesText.Distance(c.Feet!.Value, l),
         SwimSpeedGrant { Feet: null } => l.Pick("Vitesse de nage égale à sa Vitesse", "a Swim Speed equal to their Speed"),
         SwimSpeedGrant s => l.Pick("Vitesse de nage de ", "a Swim Speed of ") + RulesText.Distance(s.Feet!.Value, l),
+        FlySpeedGrant f => l.Pick("Vitesse de vol de ", "a Fly Speed of ") + RulesText.Distance(f.Feet, l),
+        FreedomOfMovementGrant => l.Pick("l’effet de liberté de mouvement (Terrain difficile sans surcoût, ni Vitesse réduite ni état Entravé ou Paralysé par la magie, état Agrippé quitté pour 1,50 m de déplacement)",
+            "the effect of Freedom of Movement (no extra cost for Difficult Terrain, no Speed reduced nor Restrained or Paralyzed condition by magic, the Grappled condition ended for 5 feet of movement)"),
         BreathingGrant { Anywhere: true } => l.Pick("respire normalement dans tout environnement", "breathes normally in any environment"),
         BreathingGrant => l.Pick("respire sous l’eau", "breathes underwater"),
         SkillAdvantageGrant s => l.Pick($"Avantage aux tests de {RulesText.Name(s.Skill)[l]}", $"Advantage on {RulesText.Name(s.Skill)[l]} checks"),
@@ -175,6 +195,8 @@ public static class Consumables
     {
         HealItemUse when item.Id == "goodberry" => new("Manger", "Eat"),
         HealItemUse when item.Charges > 0 => new("Utiliser", "Use"),
+        LastingItemUse { ApplyMinutes: > 0 } => new("Appliquer", "Apply"),
+        LastingItemUse { Magic: true } => new("Utiliser", "Use"),
         HealItemUse or AntitoxinItemUse or ResistanceItemUse or LastingItemUse => new("Boire", "Drink"),
         WeaponPoisonItemUse => new("Enduire son arme", "Coat weapon"),
         ThrownItemUse => new("Lancer", "Throw"),
@@ -182,6 +204,7 @@ public static class Consumables
         SaveItemUse { Utilize: true } => new("Lancer en l’air", "Throw into the air"),
         SummonItemUse { Utilize: true } => new("Briser", "Break"),
         InvisibilityItemUse => new("Lancer en l’air", "Throw into the air"),
+        CallItemUse => new("Jouer", "Play"),
         _ => new("Utiliser", "Use"),
     };
 
@@ -190,11 +213,15 @@ public static class Consumables
     {
         HealItemUse heal when item.Charges > 0 => l.Pick($"Action Magie : récupère {heal.Dice} PV, une fois par aube", $"Magic action: regain {heal.Dice} HP, once per dawn"),
         HealItemUse heal => l.Pick($"Action Bonus : récupère {heal.Dice} PV", $"Bonus Action: regain {heal.Dice} HP"),
+        LastingItemUse { ApplyMinutes: > 0 } lasting => l.Pick($"{lasting.ApplyMinutes} minutes pour l’appliquer, hors combat : ", $"{lasting.ApplyMinutes} minutes to apply, outside fights: ") + LastingText(lasting, l)
+            + (lasting.Poured is not null ? l.Pick(" ; en combat, versée au sol (action Magie) : l’effet de graisse sur les adversaires au contact", "; in a fight, poured on the ground (Magic action): the effect of Grease on the enemies in melee") : ""),
+        LastingItemUse { Magic: true } lasting => l.Pick("Action Magie", "Magic action") + (item.Charges > 0 ? l.Pick(", une charge", ", one charge") : "") + l.Pick(" : ", ": ") + LastingText(lasting, l),
         LastingItemUse lasting => l.Pick("Action Bonus : ", "Bonus Action: ") + LastingText(lasting, l),
         SpellSlotItemUse slot => l.Pick($"Action Magie : regagne un emplacement de sort dépensé du niveau {slot.MaxLevel} ou moins, une fois par aube",
             $"Magic action: regain one expended spell slot of level {slot.MaxLevel} or lower, once per dawn"),
         ResistanceItemUse resist => l.Pick($"Action Bonus : Résistance aux dégâts {RulesText.Name(resist.DamageType)[l].ToLowerInvariant()} pendant 1 heure",
             $"Bonus Action: Resistance to {RulesText.Name(resist.DamageType)[l]} damage for 1 hour"),
+        SpellItemUse { OncePerDawn: true } => l.Pick("Lance chacun des sorts de l’objet une fois par aube", "Casts each of the item’s spells once per dawn"),
         SpellItemUse when item.Charges == 0 => l.Pick("Lance le sort de l’objet à volonté", "Casts the item’s spell at will"),
         SpellItemUse wand => l.Pick("Une charge : lance le sort de l’objet", "One charge: casts the item’s spell"),
         AntitoxinItemUse => l.Pick("Action Bonus : Avantage aux jets de sauvegarde contre l’état Empoisonné pendant 1 heure",
@@ -206,6 +233,7 @@ public static class Consumables
             + ThrownEffect(thrown, l),
         SaveItemUse save => SaveText(item, save, cone: false, l),
         SummonItemUse summon => SummonText(item, summon, l),
+        CallItemUse call => CallText(call, l),
         InvisibilityItemUse invisible => l.Pick($"Action Utilisation : vous et chaque créature à {RulesText.Distance(invisible.RadiusFeet, l)} au plus êtes Invisibles pendant {invisible.Minutes} minutes ; l’état prend fin pour une créature dès qu’elle attaque, inflige des dégâts ou lance un sort",
             $"Utilize action: you and each creature within {RulesText.Distance(invisible.RadiusFeet, l)} have the Invisible condition for {invisible.Minutes} minutes; it ends for a creature right after it attacks, deals damage or casts a spell"),
         StabilizeItemUse => l.Pick("Action Utilisation : stabilise une créature inconsciente à 0 point de vie", "Utilize action: stabilizes an Unconscious creature at 0 Hit Points"),
@@ -241,6 +269,16 @@ public static class Consumables
         var returns = summon.Returns ? l.Pick(" ; l’objet revient s’il survit, détruit s’il meurt", "; the item comes back if it survives, destroyed if it dies") : "";
         return l.Pick($"{action}{cost} : invoque {creature}, qui combat aux côtés du groupe et agit après vous jusqu’à la fin du combat{returns}",
             $"{action}{cost}: summons {creature}, fighting at the party’s side and acting after you until the end of the fight{returns}");
+    }
+
+    private static string CallText(CallItemUse call, Language l)
+    {
+        var monsters = Content.ContentLoader.LoadSrd().Monsters;
+        var creature = monsters[call.Creature].Name[l];
+        var indifferent = call.Indifferent.Count == 0 ? "" : l.Pick(" ; ", "; ") + string.Join(l.Pick(" et ", " and "), call.Indifferent.Select(m => monsters[m].Name[l]))
+            + l.Pick(" vous sont Indifférents tant que vous ne les menacez pas", " are Indifferent to you unless you threaten them");
+        return l.Pick($"Action Magie pour en jouer, action Bonus pour dépenser 1 à {call.MaxCharges} charges : une {creature} par charge, JS de {RulesText.Name(call.Ability)[l]} DD {call.Dc} ou elle combat à vos côtés tant que vous jouez à chaque round{indifferent}",
+            $"Magic action to play, Bonus Action to spend 1 to {call.MaxCharges} charges: one {creature} per charge, DC {call.Dc} {RulesText.Name(call.Ability)[l]} save or it fights at your side while you play each round{indifferent}");
     }
 
     private static string ThrownEffect(ThrownItemUse thrown, Language l)

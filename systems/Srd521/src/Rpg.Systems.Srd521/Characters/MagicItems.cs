@@ -89,9 +89,17 @@ public static class MagicItems
         var catalog = Content.ContentLoader.LoadSrd();
         return stats.Sheet.Inventory.Where(e => catalog.Items.GetValueOrDefault(e.ItemId) is { Worn: false } || e.Equipped)
             .Select(e => catalog.Items.GetValueOrDefault(e.ItemId))
-            .FirstOrDefault(i => i is GearDefinition { Use: SpellItemUse use } && use.Spell == spellId && (i.Charges == 0 || ChargesLeft(stats.Sheet, i) > 0)
+            .FirstOrDefault(i => i is GearDefinition { Use: SpellItemUse use } && use.Casts(spellId)
+                && (use.OncePerDawn ? !stats.Sheet.ItemUsesSpent.ContainsKey(DailyKey(i.Id, spellId)) : i.Charges == 0 || ChargesLeft(stats.Sheet, i) > 0)
                 && (!i.Attunement || stats.Attuned.Contains(i)));
     }
+
+    /// <summary>The key of a spell an item casts once per dawn (<see cref="SpellItemUse.OncePerDawn"/>) in <c>CharacterSheet.ItemUsesSpent</c>: "helm-of-telepathy:suggestion".</summary>
+    public static string DailyKey(string itemId, string spellId) => $"{itemId}:{spellId}";
+
+    /// <summary>The item whose once-per-dawn spell <paramref name="key"/> stands for (<see cref="DailyKey"/>), or null.</summary>
+    private static ItemDefinition? DailyItem(string key, RulesCatalog catalog) =>
+        key.IndexOf(':', StringComparison.Ordinal) is > 0 and var at && catalog.Items.GetValueOrDefault(key[..at]) is GearDefinition { Use: SpellItemUse { OncePerDawn: true } } item ? item : null;
 
     /// <summary>
     /// Pearl of Power (<see cref="SpellSlotItemUse"/>): the highest expended spell slot of <paramref name="maxLevel"/> or lower
@@ -126,6 +134,12 @@ public static class MagicItems
     public static (CharacterSheet Sheet, IReadOnlyList<LocalizedText> Notes) Dawn(CharacterSheet sheet, RulesCatalog catalog, IRandomSource random)
     {
         var notes = new List<LocalizedText>();
+        // Spells cast once per dawn (Helm of Telepathy): each can be cast again.
+        var daily = sheet.ItemUsesSpent.Keys.Where(k => DailyItem(k, catalog) is not null).ToList();
+        foreach (var item in daily.Select(k => DailyItem(k, catalog)!).Distinct())
+            notes.Add(LocalizedText.Create(l => l.Pick($"{item.Name[l]} : ses sorts peuvent de nouveau être lancés.", $"{item.Name[l]}: its spells can be cast again.")));
+        if (daily.Count > 0)
+            sheet = sheet with { ItemUsesSpent = sheet.ItemUsesSpent.Where(e => !daily.Contains(e.Key)).ToDictionary(e => e.Key, e => e.Value) };
         foreach (var item in sheet.Inventory.Select(e => catalog.Items.GetValueOrDefault(e.ItemId)).OfType<ItemDefinition>().Distinct()
             .Where(i => i.Charges > 0 && i.ChargesRegain is not null && sheet.ItemUsesSpent.GetValueOrDefault(i.Id) > 0))
         {

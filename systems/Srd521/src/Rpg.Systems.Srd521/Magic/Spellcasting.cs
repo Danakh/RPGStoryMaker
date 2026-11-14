@@ -21,6 +21,11 @@ public enum CastCost
     Scroll,
     /// <summary>A charge of a magic item (a wand: <see cref="CastPlan.ScrollId"/> is its id).</summary>
     Charge,
+    /// <summary>
+    /// Once per dawn from a magic item, each of its spells (Helm of Telepathy: <see cref="CastPlan.ScrollId"/> is the use's key,
+    /// <see cref="MagicItems.DailyKey"/>).
+    /// </summary>
+    Daily,
     /// <summary>A spell slot of the spell's level.</summary>
     Slot,
 }
@@ -60,6 +65,7 @@ public sealed record CastPlan(CharacterSpell Spell, CastCost Cost, int SlotLevel
         CastCost.AtWill => new("à volonté, sans emplacement", "at will, no spell slot"),
         CastCost.Scroll => new("parchemin de sort, sans emplacement", "spell scroll, no spell slot"),
         CastCost.Charge => new("une charge de l’objet, sans emplacement", "one charge of the item, no spell slot"),
+        CastCost.Daily => new("une fois par aube par l’objet, sans emplacement", "once per dawn from the item, no spell slot"),
         _ => LocalizedText.Create(l => l.Pick($"emplacement du niveau {SlotLevel}", $"level {SlotLevel} spell slot")),
     };
 }
@@ -73,7 +79,8 @@ public static class Spellcasting
     /// <summary>Spells whose effect lasts and is tracked on the sheet once cast.</summary>
     public static readonly IReadOnlySet<string> LastingEffects = new HashSet<string>
         { "bless", "shield-of-faith", "mage-armor", "guidance", "resistance", "sanctuary", "shillelagh", "aid", "invisibility", "spiritual-weapon", "spirit-guardians", "haste",
-          "divine-favor", "heroism", "protection-from-evil-and-good", "magic-weapon", "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex", "blur", "light", "warding-bond", EnlargeEffect };
+          "divine-favor", "heroism", "protection-from-evil-and-good", "magic-weapon", "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex", "blur", "light", "warding-bond", EnlargeEffect,
+          FlyEffect, SeeInvisibilityEffect };
 
     /// <summary>Lasting effects that survive a Short Rest and the end of a fight (Mage Armor, Aid: 8 hours).</summary>
     public static readonly IReadOnlySet<string> LongEffects = new HashSet<string> { "mage-armor", "aid", "magic-weapon", "barkskin", "longstrider", "warding-bond" };
@@ -190,9 +197,9 @@ public static class Spellcasting
             var use = (SpellItemUse)((GearDefinition)wand).Use!;
             var wandAbility = spell.Lists.Where(stats.SpellcastingAbilities.ContainsKey).Select(list => (Ability?)stats.SpellcastingAbilities[list]).FirstOrDefault()
                 ?? stats.SpellcastingAbilities.Values.Cast<Ability?>().FirstOrDefault() ?? Ability.Charisma;
-            return new CastPlan(new CharacterSpell(spell, wandAbility, wand.Name) { FixedAttackBonus = use.AttackBonus }, wand.Charges > 0 ? CastCost.Charge : CastCost.AtWill, spell.Level)
+            return new CastPlan(new CharacterSpell(spell, wandAbility, wand.Name) { FixedAttackBonus = use.AttackBonus }, use.OncePerDawn ? CastCost.Daily : wand.Charges > 0 ? CastCost.Charge : CastCost.AtWill, spell.Level)
             {
-                ScrollId = wand.Id, FixedDc = use.Dc, SelfOnly = use.SelfOnly,
+                ScrollId = use.OncePerDawn ? MagicItems.DailyKey(wand.Id, spell.Id) : wand.Id, FixedDc = use.Dc, SelfOnly = use.SelfOnly,
             };
         }
         if (!stats.Sheet.Inventory.Any(e => e.ItemId == scrollId))
@@ -221,7 +228,7 @@ public static class Spellcasting
             CastCost.FreeCast => sheet.WithExpendedUse(plan.Spell.FreeCastId!),
             CastCost.Slot => sheet.WithExpendedUse(CharacterStats.SpellSlotId(plan.SlotLevel)),
             CastCost.Scroll => Equipment.Remove(sheet, plan.ScrollId!),
-            CastCost.Charge => MagicItems.SpendCharge(sheet, plan.ScrollId!),
+            CastCost.Charge or CastCost.Daily => MagicItems.SpendCharge(sheet, plan.ScrollId!),
             _ => sheet,
         };
         var spell = plan.Spell.Spell;
@@ -270,10 +277,17 @@ public static class Spellcasting
     /// <summary>Spells whose effect may be cast on another member of the party and kept on their sheet.</summary>
     public static readonly IReadOnlySet<string> AllyEffects = new HashSet<string>
         { "bless", "shield-of-faith", "mage-armor", "guidance", "resistance", "sanctuary", "aid", "invisibility", "haste", "heroism",
-          "protection-from-evil-and-good", "barkskin", "longstrider", "warding-bond", EnlargeEffect };
+          "protection-from-evil-and-good", "barkskin", "longstrider", "warding-bond", EnlargeEffect, FlyEffect };
 
     /// <summary>Enlarge/Reduce: its "enlarge" effect on a willing member of the party (the "reduce" effect stays told by the GM).</summary>
     public const string EnlargeEffect = "enlarge-reduce";
+
+    /// <summary>Fly: a Fly Speed of <see cref="FlySpeed"/> feet on the caster or a willing member of the party (<c>CharacterStats.FlySpeed</c>).</summary>
+    public const string FlyEffect = "fly";
+    public const int FlySpeed = 60;
+
+    /// <summary>See Invisibility: the caster sees Invisible creatures as if visible (1 hour, it survives a fight).</summary>
+    public const string SeeInvisibilityEffect = "see-invisibility";
 
     /// <summary>
     /// <paramref name="target"/> receives the lasting effect of a spell <paramref name="caster"/> cast on them (the cost was paid
@@ -346,7 +360,7 @@ public static class Spellcasting
         (sheet with { ActiveSpells = sheet.ActiveSpells.Where(id => id != spellId).ToList() }).WithoutEffect(TimedEffect.OfSpell(spellId));
 
     /// <summary>Lasting effects that survive the end of a fight but not a rest (Light: 1 hour).</summary>
-    public static readonly IReadOnlySet<string> HourEffects = new HashSet<string> { "light" };
+    public static readonly IReadOnlySet<string> HourEffects = new HashSet<string> { "light", SeeInvisibilityEffect };
 
     /// <summary>Short effects end with a fight or a rest; Mage Armor lasts until a Long Rest, Light (1 hour) survives a fight.</summary>
     public static CharacterSheet EndShortEffects(CharacterSheet sheet, bool afterFight = false)

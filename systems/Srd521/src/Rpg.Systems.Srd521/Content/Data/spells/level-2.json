@@ -1749,6 +1749,10 @@
     "description": {
       "en": "For the duration, you see creatures and objects that have the Invisible condition as if they were visible, and you can see into the Ethereal Plane. Creatures and objects there appear ghostly.",
       "fr": "Pour toute la durée, vous voyez les créatures et objets dotés de l’état Invisible comme s’ils étaient visibles, et vous percevez le Plan Éthéré. Les créatures et objets qui s’y trouvent ont un aspect spectral."
+    },
+    "effect": {
+      "type": "special",
+      "id": "see-invisibility"
     }
   }
 ]

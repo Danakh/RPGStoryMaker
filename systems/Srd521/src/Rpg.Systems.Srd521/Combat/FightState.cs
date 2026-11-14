@@ -30,6 +30,8 @@ public sealed record FightState
     public bool Underwater { get; init; }
     /// <summary>The cover the place offers to creatures out of melee (older saves: none).</summary>
     public FightCover Cover { get; init; }
+    /// <summary>Areas left on the ground (Grease, an oil poured); null without.</summary>
+    public IReadOnlyList<LingeringArea>? LingeringAreas { get; init; }
 }
 
 public sealed record CombatantState
@@ -129,6 +131,8 @@ public sealed record CombatantState
     public string? BlessedBy { get; init; }
     public int SanctuaryDc { get; init; }
     public bool ItemInvisible { get; init; }
+    public bool PlayedPipes { get; init; }
+    public IReadOnlyList<string>? ThreatenedBy { get; init; }
     public bool ShieldActive { get; init; }
     public int SlotSpentTurn { get; init; } = -1;
     public int ResistanceTurn { get; init; } = -1;
@@ -193,7 +197,7 @@ public sealed record CombatantState
         Range = c.Range, Advance = c.Advance, MountId = c.MountId, MountActionUsed = c.MountActionUsed, Dead = c.Dead, Stable = c.Stable, DeathSaveSuccesses = c.DeathSaveSuccesses, DeathSaveFailures = c.DeathSaveFailures,
         ActionUsed = c.ActionUsed, BonusActionUsed = c.BonusActionUsed, ReactionUsed = c.ReactionUsed, MovementLeft = c.MovementLeft,
         Disengaged = c.Disengaged, Dodging = c.Dodging, AttacksLeft = c.AttacksLeft, AttacksMade = c.AttacksMade, SneakAttackTurn = c.SneakAttackTurn, SavageAttackerTurn = c.SavageAttackerTurn, GiantBoonTurn = c.GiantBoonTurn,
-        GuidedUntilTurn = c.GuidedUntilTurn, SleepStage = c.SleepStage, SleepDc = c.SleepDc, HoldDc = c.HoldDc, HoldCondition = c.HoldCondition, HoldAbility = c.HoldAbility, HoldWorsens = c.HoldWorsens, TimedConditions = c.TimedConditions, ImmuneTo = c.ImmuneTo, RegenerationStopped = c.RegenerationStopped, Hindrances = c.Hindrances, Choking = c.Choking, ChokingExhaustion = c.ChokingExhaustion, Shrink = c.Shrink, SplitFrom = c.SplitFrom, BecameMonster = c.BecameMonster, LimbDamage = c.LimbDamage, SeveredLimbs = c.SeveredLimbs, Possessing = c.Possessing, PossessedBy = c.PossessedBy, Form = c.Form, SteadyAimTurn = c.SteadyAimTurn, SkipTurn = c.SkipTurn, TurnedUntilRound = c.TurnedUntilRound, SpellConditions = c.SpellConditions, SpellsCast = c.SpellsCast, Concentration = c.Concentration, BlessedBy = c.BlessedBy, SanctuaryDc = c.SanctuaryDc, ItemInvisible = c.ItemInvisible,
+        GuidedUntilTurn = c.GuidedUntilTurn, SleepStage = c.SleepStage, SleepDc = c.SleepDc, HoldDc = c.HoldDc, HoldCondition = c.HoldCondition, HoldAbility = c.HoldAbility, HoldWorsens = c.HoldWorsens, TimedConditions = c.TimedConditions, ImmuneTo = c.ImmuneTo, RegenerationStopped = c.RegenerationStopped, Hindrances = c.Hindrances, Choking = c.Choking, ChokingExhaustion = c.ChokingExhaustion, Shrink = c.Shrink, SplitFrom = c.SplitFrom, BecameMonster = c.BecameMonster, LimbDamage = c.LimbDamage, SeveredLimbs = c.SeveredLimbs, Possessing = c.Possessing, PossessedBy = c.PossessedBy, Form = c.Form, SteadyAimTurn = c.SteadyAimTurn, SkipTurn = c.SkipTurn, TurnedUntilRound = c.TurnedUntilRound, SpellConditions = c.SpellConditions, SpellsCast = c.SpellsCast, Concentration = c.Concentration, BlessedBy = c.BlessedBy, SanctuaryDc = c.SanctuaryDc, ItemInvisible = c.ItemInvisible, PlayedPipes = c.PlayedPipes, ThreatenedBy = c.ThreatenedBy.Count == 0 ? null : c.ThreatenedBy,
         ShieldActive = c.ShieldActive, SlotSpentTurn = c.SlotSpentTurn, ResistanceTurn = c.ResistanceTurn,
         GuardiansTurn = c.GuardiansTurn, HasteActionUsed = c.HasteActionUsed, Lethargic = c.Lethargic, LethargyActive = c.LethargyActive,
         FreeRetreatTurn = c.FreeRetreatTurn, CunningStrike = c.CunningStrike, SteadyAimSpeedZero = c.SteadyAimSpeedZero,
@@ -223,7 +227,7 @@ public sealed record CombatantState
         Range = Range, Advance = Advance, MountId = MountId, MountActionUsed = MountActionUsed, Dead = Dead, Stable = Stable, DeathSaveSuccesses = DeathSaveSuccesses, DeathSaveFailures = DeathSaveFailures,
         ActionUsed = ActionUsed, BonusActionUsed = BonusActionUsed, ReactionUsed = ReactionUsed, MovementLeft = MovementLeft,
         Disengaged = Disengaged, Dodging = Dodging, AttacksLeft = AttacksLeft, AttacksMade = AttacksMade, SneakAttackTurn = SneakAttackTurn, SavageAttackerTurn = SavageAttackerTurn, GiantBoonTurn = GiantBoonTurn,
-        GuidedUntilTurn = GuidedUntilTurn, SleepStage = SleepStage, SleepDc = SleepDc, HoldDc = HoldDc, HoldCondition = HoldCondition, HoldAbility = HoldAbility, HoldWorsens = HoldWorsens, TimedConditions = TimedConditions, ImmuneTo = ImmuneTo, RegenerationStopped = RegenerationStopped, Hindrances = Hindrances, Choking = Choking, ChokingExhaustion = ChokingExhaustion, Shrink = Shrink, SplitFrom = SplitFrom, BecameMonster = BecameMonster, LimbDamage = LimbDamage, SeveredLimbs = SeveredLimbs, Possessing = Possessing, PossessedBy = PossessedBy, Form = Form, SteadyAimTurn = SteadyAimTurn, SkipTurn = SkipTurn, TurnedUntilRound = TurnedUntilRound, SpellConditions = SpellConditions, SpellsCast = SpellsCast, Concentration = Concentration, BlessedBy = BlessedBy, SanctuaryDc = SanctuaryDc, ItemInvisible = ItemInvisible,
+        GuidedUntilTurn = GuidedUntilTurn, SleepStage = SleepStage, SleepDc = SleepDc, HoldDc = HoldDc, HoldCondition = HoldCondition, HoldAbility = HoldAbility, HoldWorsens = HoldWorsens, TimedConditions = TimedConditions, ImmuneTo = ImmuneTo, RegenerationStopped = RegenerationStopped, Hindrances = Hindrances, Choking = Choking, ChokingExhaustion = ChokingExhaustion, Shrink = Shrink, SplitFrom = SplitFrom, BecameMonster = BecameMonster, LimbDamage = LimbDamage, SeveredLimbs = SeveredLimbs, Possessing = Possessing, PossessedBy = PossessedBy, Form = Form, SteadyAimTurn = SteadyAimTurn, SkipTurn = SkipTurn, TurnedUntilRound = TurnedUntilRound, SpellConditions = SpellConditions, SpellsCast = SpellsCast, Concentration = Concentration, BlessedBy = BlessedBy, SanctuaryDc = SanctuaryDc, ItemInvisible = ItemInvisible, PlayedPipes = PlayedPipes, ThreatenedBy = ThreatenedBy ?? [],
         ShieldActive = ShieldActive, SlotSpentTurn = SlotSpentTurn, ResistanceTurn = ResistanceTurn,
         GuardiansTurn = GuardiansTurn, HasteActionUsed = HasteActionUsed, Lethargic = Lethargic, LethargyActive = LethargyActive,
         FreeRetreatTurn = FreeRetreatTurn, CunningStrike = CunningStrike, SteadyAimSpeedZero = SteadyAimSpeedZero,

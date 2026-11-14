@@ -382,6 +382,9 @@ public sealed partial class Fight
         EnsureCanAct();
         var c = Current;
         var grappler = GrapplerOf(c) ?? throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{c.Name[l]} n’est pas Agrippé.", $"{c.Name[l]} is not Grappled.")));
+        if (FreedomOfMovement(c) is not null)
+            return c.MovementLeft >= FreedomEscapeFeet ? grappler
+                : throw new LocalizedException(LocalizedText.Create(l => l.Pick($"Il faut {RulesText.Distance(FreedomEscapeFeet, l)} de déplacement pour se libérer.", $"It takes {RulesText.Distance(FreedomEscapeFeet, l)} of movement to break free.")));
         if (c.ActionUsed)
             throw new LocalizedException("L’action de ce tour est déjà utilisée.", "This turn’s action is already used.");
         return grappler;
@@ -402,6 +405,11 @@ public sealed partial class Fight
     {
         var grappler = CheckEscape();
         var c = Current;
+        if (FreedomOfMovement(c) is { } free)
+        {
+            FreeFromGrapple(c, free);
+            return;
+        }
         UseAction();
         var skill = EscapeSkill(c);
         // Against the Grappled condition: Powerful Build gives Advantage.
@@ -413,6 +421,22 @@ public sealed partial class Fight
             + D20TestText.Describe(result, LocalizedText.Create(lang => $"{c.Name[lang]}, {RulesText.Name(skill)[lang]}"))[l]));
         if (result.Success == true)
             EndGrapple(c, new("s’est libéré", "broke free"));
+    }
+
+    /// <summary>Feet of movement a creature with Freedom of Movement spends to end the Grappled condition.</summary>
+    private const int FreedomEscapeFeet = 5;
+
+    /// <summary>What gives a party character the effect of Freedom of Movement (Oil of Slipperiness), or null.</summary>
+    internal LocalizedText? FreedomOfMovement(Combatant c) => c.IsPlayer ? StatsOf(c).FreedomOfMovementSource : null;
+
+    /// <summary>Freedom of Movement: 5 feet of movement end the Grappled condition, without a check nor an action.</summary>
+    private void FreeFromGrapple(Combatant c, LocalizedText source)
+    {
+        var grappler = GrapplerOf(c)!;
+        c.MovementLeft -= FreedomEscapeFeet;
+        Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} glisse hors de la prise de {grappler.Name[l]} ({source[l]}, {RulesText.Distance(FreedomEscapeFeet, l)} de déplacement).",
+            $"{c.Name[l]} slips out of {grappler.Name[l]}’s grasp ({source[l]}, {RulesText.Distance(FreedomEscapeFeet, l)} of movement).")));
+        EndGrapple(c, new("liberté de mouvement", "freedom of movement"));
     }
 
     /// <summary>"Ability checks made to escape this grapple have Disadvantage" (the mimic's Pseudopod and Adhesive).</summary>
