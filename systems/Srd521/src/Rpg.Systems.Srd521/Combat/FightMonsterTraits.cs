@@ -265,6 +265,8 @@ public sealed partial class Fight
         }
         if (AuthorityOver(attacker) is { } authority)
             setup.AddAdvantage(authority, RollMode.Advantage);
+        if (option.SpellId is null && option.Ability is { } ability)
+            AddWeakness(setup, attacker, ability);
         if (target.Monster?.Traits.OfType<BlurredFormTrait>().FirstOrDefault() is { } blurred && !target.Incapacitated)
             setup.AddAdvantage(blurred.Name, RollMode.Disadvantage);
     }

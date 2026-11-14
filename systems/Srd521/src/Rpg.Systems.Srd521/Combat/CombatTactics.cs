@@ -61,6 +61,9 @@ public static class CombatTactics
             }
             if (plan is null)
             {
+                // Charge, Leap: a Bonus Action to close in, then the plan is weighed again.
+                if (fight.BonusMove(monster))
+                    continue;
                 MoveCloserOrDash(fight, monster, preferred);
                 break;
             }
@@ -80,6 +83,8 @@ public static class CombatTactics
             foreach (var id in multiattack.With)
                 if (!fight.IsOver && !monster.IsDown && BestSaveAttack(fight, monster, a => a.Id == id) is { } with)
                     fight.MonsterSaveAttack(monster, with.Action, with.Target, partOfAttack: true);
+        // Rampage: after damaging a creature already Bloodied, half its Speed and one more attack (Bonus Action).
+        fight.Rampage(monster);
         // A Bonus Action forcing a save (Trample on a Prone target, Quick Grapple, Petrifying Gaze).
         if (!fight.IsOver && !monster.IsDown && !monster.Incapacitated && !monster.BonusActionUsed
             && BestSaveAttack(fight, monster, a => a.BonusAction) is { } bonus)

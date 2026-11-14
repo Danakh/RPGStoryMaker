@@ -50,12 +50,15 @@ public sealed partial class Fight
         if (!ActionAvailable(monster, action))
             return [];
         return Party.Where(p => !p.IsDown && !Hidden(p) && p.SwallowedBy is null && CanSee(monster, p) && Size(p) <= action.MaxSize && Reaches(monster, action, p)
-            && (action.TargetCondition is not { } needed || p.Conditions.Has(needed)) && !Immune(monster, action, p)).ToList();
+            && (action.TargetCondition is not { } needed || p.Conditions.Has(needed)) && !Immune(monster, action, p) && !Hindered(action, p)).ToList();
     }
 
     /// <summary>A creature that succeeded on its save against an action of this monster that grants immunity (Dreadful Glare).</summary>
     private static bool Immune(Combatant monster, MonsterSaveAttackDefinition action, Combatant p) =>
         action.ImmuneOnSuccess && ImmuneTo(p, monster, action.Id);
+
+    /// <summary>A creature already under the hindrance of the action (Weakening Breath: "each creature that isn't currently affected").</summary>
+    private static bool Hindered(MonsterSaveAttackDefinition action, Combatant p) => action.Hindrance is { } kind && p.Has(kind);
 
     private bool Reaches(Combatant monster, MonsterSaveAttackDefinition action, Combatant p) => action.Area switch
     {
@@ -70,8 +73,8 @@ public sealed partial class Fight
     private List<Combatant> SaveAttackArea(Combatant monster, MonsterSaveAttackDefinition action, Combatant target) => action.Area switch
     {
         MonsterArea.Single => [target],
-        MonsterArea.Group => [.. Party.Where(p => !p.Dead && p.SwallowedBy is null && RangeBetween(monster, p) == RangeBetween(monster, target) && Size(p) <= action.MaxSize && !Immune(monster, action, p))],
-        _ => [.. Party.Where(p => !p.Dead && p.SwallowedBy is null && Size(p) <= action.MaxSize && Reaches(monster, action, p) && !Immune(monster, action, p))],
+        MonsterArea.Group => [.. Party.Where(p => !p.Dead && p.SwallowedBy is null && RangeBetween(monster, p) == RangeBetween(monster, target) && Size(p) <= action.MaxSize && !Immune(monster, action, p) && !Hindered(action, p))],
+        _ => [.. Party.Where(p => !p.Dead && p.SwallowedBy is null && Size(p) <= action.MaxSize && Reaches(monster, action, p) && !Immune(monster, action, p) && !Hindered(action, p))],
     };
 
     /// <summary>
@@ -94,6 +97,8 @@ public sealed partial class Fight
                 damage *= 1.25;
             double expected = fails * damage + (action.HalfOnSuccess ? (1 - fails) * damage / 2 : 0);
             if (action.Condition is { } condition && !p.Conditions.Has(condition))
+                expected += fails * 5;
+            if (action.Hindrance is not null && !p.IsDown)
                 expected += fails * 5;
             bool grapples = action.Grapple is not null && p.GrappledBy is null && !Party.Any(x => x.GrappledBy == monster.Id);
             total += expected * (grapples ? 1.25 : 1);
@@ -172,6 +177,8 @@ public sealed partial class Fight
             }
             if (action.Grapple is not null && !t.IsDown)
                 MonsterGrapple(monster, source, t);
+            if (action.Hindrance is { } hindrance && !t.IsDown)
+                Hinder(t, monster, action, hindrance);
         }
         CheckOutcome();
         if (!IsOver)

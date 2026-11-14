@@ -7,7 +7,7 @@
     "abilities": { "strength": 14, "dexterity": 12, "constitution": 11, "intelligence": 6, "wisdom": 10, "charisma": 7 },
     "challengeRating": "1/2", "experience": 100, "darkvision": 60,
     "traits": [
-      { "kind": "text", "name": { "en": "Rampage (1/Day)", "fr": "Déchaînement (1/jour)" },
+      { "kind": "rampage", "attack": "rend", "name": { "en": "Rampage (1/Day)", "fr": "Déchaînement (1/jour)" },
         "description": { "en": "Bonus Action. Immediately after dealing damage to a creature that is already Bloodied, the gnoll moves up to half its Speed, and it makes one Rend attack.", "fr": "Action Bonus. Aussitôt après avoir infligé des dégâts à une créature déjà En péril, le gnoll se déplace à concurrence de la moitié de sa Vitesse et effectue une attaque de Saignée." } }
     ],
     "attacks": [

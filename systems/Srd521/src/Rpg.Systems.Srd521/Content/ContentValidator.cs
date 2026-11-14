@@ -329,6 +329,10 @@ public static class ContentValidator
                 case TurnStartAuraTrait start when start.Dc is < 5 or > 30 || start.RangeFeet < 5:
                     errors.Add($"{context} / aura: invalid DC or range.");
                     break;
+                case RampageTrait rampage when monster.Attacks.All(a => a.Id != rampage.Attack) || rampage.PerDay < 1:
+                    errors.Add($"{context} / {trait.Name.English}: unknown attack \"{rampage.Attack}\" or invalid uses.");
+                    break;
+                case BonusMoveTrait { Feet: < 5 }:
                 case RegenerationTrait { HitPoints: < 1 }:
                 case ParryTrait { Bonus: < 1 }:
                 case LegendaryResistanceTrait { PerDay: < 1 }:
@@ -362,8 +366,8 @@ public static class ContentValidator
                 TryParseDice(damage, $"{context} / {save.Id}", errors);
             if ((save.Damage is null) != (save.DamageType is null))
                 errors.Add($"{context} / {save.Id}: damage and damageType go together.");
-            if (save.Damage is null && save.Condition is null && save.Grapple is null)
-                errors.Add($"{context} / {save.Id}: a save action deals damage, inflicts a condition or grapples.");
+            if (save.Damage is null && save.Condition is null && save.Grapple is null && save.Hindrance is null)
+                errors.Add($"{context} / {save.Id}: a save action deals damage, inflicts a condition or a hindrance, or grapples.");
             if (save.RepeatSave && save.Condition is null)
                 errors.Add($"{context} / {save.Id}: repeatSave needs a condition.");
             if (save.Worsens is not null && !save.RepeatSave)

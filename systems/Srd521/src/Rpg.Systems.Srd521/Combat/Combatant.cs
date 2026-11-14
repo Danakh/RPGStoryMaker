@@ -130,9 +130,11 @@ public sealed class Combatant
         or Condition.Petrified or Condition.Stunned or Condition.Unconscious);
 
     // State of the current turn.
-    public bool ActionUsed { get; internal set; }
-    public bool BonusActionUsed { get; internal set; }
-    public bool ReactionUsed { get; internal set; }
+    // Slowing Breath: an action or a Bonus Action, not both, and no Reactions.
+    private bool _actionUsed, _bonusActionUsed, _reactionUsed;
+    public bool ActionUsed { get => _actionUsed || (Slowed && _bonusActionUsed); internal set => _actionUsed = value; }
+    public bool BonusActionUsed { get => _bonusActionUsed || (Slowed && _actionUsed); internal set => _bonusActionUsed = value; }
+    public bool ReactionUsed { get => _reactionUsed || Slowed; internal set => _reactionUsed = value; }
     public int MovementLeft { get; internal set; }
     public bool Disengaged { get; internal set; }
     /// <summary>Dodge action: lasts until the start of the creature's next turn.</summary>
@@ -167,6 +169,17 @@ public sealed class Combatant
     internal IReadOnlyList<string> ImmuneTo { get; set; } = [];
     /// <summary>A monster with Regeneration took Acid or Fire damage: it doesn't regenerate on its next turn.</summary>
     internal bool RegenerationStopped { get; set; }
+    /// <summary>Effects of monsters' actions that are not conditions (Slowing Breath, Weakening Breath).</summary>
+    internal IReadOnlyList<Hindrance> Hindrances { get; set; } = [];
+    public bool Slowed => Has(Definitions.MonsterHindrance.Slowed);
+    public bool Weakened => Has(Definitions.MonsterHindrance.Weakened);
+    internal bool Has(Definitions.MonsterHindrance kind) => Hindrances.Any(h => h.Kind == kind);
+    /// <summary>Rampage: it just damaged a creature that was already Bloodied, during its turn (not saved: the turn of a monster runs at once).</summary>
+    internal bool RampageReady { get; set; }
+    /// <summary>Size categories lost by splitting (Split).</summary>
+    internal int Shrink { get; set; }
+    /// <summary>The combatant it split from (Split): it is worth no XP of its own.</summary>
+    internal string? SplitFrom { get; set; }
     /// <summary>Turn Undead: turned (Frightened, Incapacitated, it flees) until the end of this round; 0 when not turned.</summary>
     internal int TurnedUntilRound { get; set; }
     /// <summary>Command ("Halt"): does nothing on its next turn.</summary>

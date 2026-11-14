@@ -206,7 +206,7 @@ public sealed partial class Fight
     public Combatant? CompanionOf(string companionId) => Companions.FirstOrDefault(c => c.Id == CompanionPrefix + companionId);
 
     /// <summary>XP of the defeated enemies.</summary>
-    public int ExperienceEarned => Enemies.Where(e => e.Dead).Sum(e => e.Monster!.Experience);
+    public int ExperienceEarned => Enemies.Where(e => e.Dead).Sum(ExperienceOf);
 
     /// <summary>The player character's sheet with the combat's consequences: hit points, conditions, expended uses.</summary>
     public CharacterSheet ResultingSheet => ResultingSheetOf(Player);
@@ -526,6 +526,9 @@ public sealed partial class Fight
             speed *= 2;
         if (combatant.LethargyActive)
             speed = 0;
+        // Slowing Breath.
+        if (combatant.Slowed)
+            speed /= 2;
         // Spirit Guardians: an enemy's Speed is halved in the Emanation (the melee band).
         if (combatant.IsEnemy && InSpiritGuardians(combatant))
             speed /= 2;
@@ -638,6 +641,7 @@ public sealed partial class Fight
             DamageAuras(c);
         EndTurnSpells(c);
         ExpireConditions(c, atEnd: true);
+        EndHindrances(c);
         if (c.Raging && (c.RageKeptTurn != _turnCounter || c.Incapacitated))
             EndRage(c, c.Incapacitated ? new("Neutralisé", "Incapacitated") : new("ni attaque ni prolongation à ce tour", "no attack nor extension this turn"));
         if (c.LethargyActive)
@@ -839,6 +843,7 @@ public sealed partial class Fight
         c.AttacksLeft--;
         if (option.Light)
             c.LightAttackItemId ??= option.ItemId;
+        target = RedirectAttack(c, target);
         bool hit = ResolveAttack(c, option, target, AttackKind.Normal);
         PunchAndGrab(c, option, target, hit);
         HordeBreaker(c, option, target);
@@ -1464,6 +1469,8 @@ public sealed partial class Fight
         BonusUnarmed,
         Flurry,
         Readied,
+        /// <summary>An attack made with a monster's Bonus Action (Rampage).</summary>
+        Bonus,
     }
 
     private void OpportunityAttack(Combatant attacker, Combatant target)
@@ -1591,8 +1598,11 @@ public sealed partial class Fight
     }
 
     /// <summary>Resolves one attack roll and its damage. Returns whether it hit.</summary>
-    private bool ResolveAttack(Combatant attacker, AttackOption option, Combatant target, AttackKind kind) =>
-        As(PartyMemberOf(attacker, target), () => ResolveAttackCore(attacker, option, target, kind));
+    private bool ResolveAttack(Combatant attacker, AttackOption option, Combatant target, AttackKind kind)
+    {
+        target = RedirectAttack(attacker, target);
+        return As(PartyMemberOf(attacker, target), () => ResolveAttackCore(attacker, option, target, kind));
+    }
 
     private bool ResolveAttackCore(Combatant attacker, AttackOption option, Combatant target, AttackKind kind)
     {
@@ -1667,6 +1677,7 @@ public sealed partial class Fight
             AttackKind.BonusUnarmed => new LocalizedText(" (action Bonus, Arts martiaux)", " (Bonus Action, Martial Arts)"),
             AttackKind.Flurry => new LocalizedText(" (Déluge de coups)", " (Flurry of Blows)"),
             AttackKind.Readied => new LocalizedText(" (Intention, Réaction)", " (Ready, Reaction)"),
+            AttackKind.Bonus => new LocalizedText(" (action Bonus)", " (Bonus Action)"),
             _ => LocalizedText.Empty,
         };
         var outcome = !hit ? new LocalizedText("raté", "miss") : critical ? new("Coup critique !", "Critical Hit!") : new("touché", "hit");
@@ -1769,7 +1780,7 @@ public sealed partial class Fight
                 parts.Add(LocalizedText.Create(l => $"+ {sneak.Source[l]} {text}"));
             }
         }
-        total = Math.Max(0, total);
+        total = Weaken(attacker, Math.Max(0, total), parts);
         total = DeflectAttacks(attacker, option, target, total, parts);
         // Damage of another type (Necrotic Bite…), resisted on its own.
         (int Amount, DamageType Type, string Detail)? other = null;
@@ -1790,7 +1801,9 @@ public sealed partial class Fight
         }
         var detail = LocalizedText.Create(l => string.Join(" ", parts.Select(p => p[l])));
         bool wasHurt = target.HitPoints < target.MaxHitPoints;
+        bool wasBloodied = target.Bloodied;
         int dealt = Damage(attacker, option, target, total, option.DamageType, critical, detail, other);
+        ArmRampage(attacker, wasBloodied, dealt);
         WeaponPoisonDamage(attacker, option, target, dealt, critical);
         GiantBoonOnHit(attacker, target, dealt);
         Redirect();
@@ -1893,7 +1906,7 @@ public sealed partial class Fight
     }
 
     /// <summary>Size category: a monster's, a party character's species size (their Wild Shape beast's).</summary>
-    private Size Size(Combatant c) => c.Monster?.Size ?? (c.IsPlayer ? WildShapeBeastOf(c)?.Size ?? StatsOf(c).Size : Definitions.Size.Medium);
+    private Size Size(Combatant c) => c.Monster is { } monster ? (Size)Math.Max(0, (int)monster.Size - c.Shrink) : (c.IsPlayer ? WildShapeBeastOf(c)?.Size ?? StatsOf(c).Size : Definitions.Size.Medium);
 
     private void Inflict(Combatant target, Condition condition, LocalizedText source)
     {
@@ -2117,7 +2130,10 @@ public sealed partial class Fight
             HeldSpellCheck(target, damage);
         }
         else
+        {
             OnDamaged(attacker, target, damage);
+            Split(target, before, type, other?.Type);
+        }
         // Dark One's Blessing: reducing an enemy to 0 Hit Points.
         if (attacker.IsPlayer && target.IsEnemy && target.Killed && damage > 0 && Stats().DarkOnesBlessingSource is { } blessing && !attacker.IsDown)
         {
@@ -2200,6 +2216,7 @@ public sealed partial class Fight
             setup.AddAdvantage(new("Hâte", "Haste"), RollMode.Advantage);
         if (c.Raging && ability == Ability.Strength)
             setup.AddAdvantage(new("Rage", "Rage"), RollMode.Advantage);
+        AddWeakness(setup, c, ability);
         if (c.IsPlayer && HasEffect("bless"))
             setup.AddModifier(new("Bénédiction", "Bless"), _random.NextInt(1, 4));
         if (c.IsPlayer && against == Condition.Poisoned && Consumables.HasEffect(ActorSheet, Consumables.AntitoxinEffect))

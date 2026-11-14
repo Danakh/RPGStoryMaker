@@ -430,7 +430,7 @@ public sealed class Srd521Encounter : IEncounter
             _character.FightWon(Fight.ExperienceEarned);
         }
         else if (Fight.Outcome is CombatOutcome.Defeat or CombatOutcome.Escaped)
-            _character.FightLost([.. Fight.Enemies.Where(e => !e.Dead).Select(e => e.Monster!.Experience)]);
+            _character.FightLost([.. Fight.Enemies.Where(e => !e.Dead).Select(Fight.ExperienceOf)]);
     }
 
     /// <summary>The character's conditions to report: during the fight, all of them; once over, those that outlast it (inflicted outside fights).</summary>

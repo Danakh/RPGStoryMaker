@@ -114,6 +114,10 @@ public sealed record MonsterHitSave
 [JsonDerivedType(typeof(DamageAuraTrait), "damageAura")]
 [JsonDerivedType(typeof(TurnStartAuraTrait), "turnStartAura")]
 [JsonDerivedType(typeof(DeathBurstTrait), "deathBurst")]
+[JsonDerivedType(typeof(RampageTrait), "rampage")]
+[JsonDerivedType(typeof(RedirectAttackTrait), "redirectAttack")]
+[JsonDerivedType(typeof(BonusMoveTrait), "bonusMove")]
+[JsonDerivedType(typeof(SplitTrait), "split")]
 public abstract record MonsterTrait
 {
     public required LocalizedText Name { get; init; }
@@ -235,6 +239,42 @@ public sealed record DeathBurstTrait : MonsterTrait
 }
 
 /// <summary>
+/// Bonus Action, <see cref="PerDay"/> times a day, right after the monster damages a creature that was already Bloodied: it
+/// moves up to half its Speed and makes one <see cref="Attack"/> attack (the gnoll's and the hyena's Rampage).
+/// </summary>
+public sealed record RampageTrait : MonsterTrait
+{
+    /// <summary>Id of the attack of <see cref="MonsterDefinition.Attacks"/> it makes.</summary>
+    public required string Attack { get; init; }
+    public int PerDay { get; init; } = 1;
+}
+
+/// <summary>
+/// Reaction when a creature it can see makes an attack roll against it: a Small or Medium ally within 5 feet (the same band)
+/// swaps places with it and becomes the target instead (the goblin boss's Redirect Attack).
+/// </summary>
+public sealed record RedirectAttackTrait : MonsterTrait;
+
+/// <summary>
+/// Bonus Action that brings the monster closer: <see cref="Feet"/> more movement this turn (the troll's Charge: half its Speed;
+/// Leap: a 30-foot jump for 10 feet of movement, 20 feet gained). Used when no attack is within reach.
+/// </summary>
+public sealed record BonusMoveTrait : MonsterTrait
+{
+    public required int Feet { get; init; }
+}
+
+/// <summary>
+/// Reaction while Large or Medium with 10+ Hit Points, when it becomes Bloodied or is subjected to one of
+/// <see cref="Triggers"/>: the monster splits into two, one size smaller, sharing its Hit Points (rounded down) and its
+/// Initiative (the ochre jelly's and the black pudding's Split).
+/// </summary>
+public sealed record SplitTrait : MonsterTrait
+{
+    public IReadOnlyList<DamageType> Triggers { get; init; } = [DamageType.Lightning, DamageType.Slashing];
+}
+
+/// <summary>
 /// Swallow (an action): the monster swallows a target of <see cref="MaxSize"/> or smaller it is grappling — Blinded and
 /// Restrained, Total Cover against everything outside, <see cref="Damage"/> at the end of the monster's turns; with
 /// <see cref="Disgorge"/> (the giant frog) only at the end of its next turn, then it spits the target out Prone if alive.
@@ -246,6 +286,18 @@ public sealed record SwallowTrait : MonsterTrait
     public required string Damage { get; init; }
     public required DamageType DamageType { get; init; }
     public bool Disgorge { get; init; }
+}
+
+/// <summary>An effect of a monster's action that is not one of the conditions of the rules (a metallic dragon's breath).</summary>
+public enum MonsterHindrance
+{
+    /// <summary>Slowing Breath: no Reactions, Speed halved, an action or a Bonus Action but not both, until the end of its next turn.</summary>
+    Slowed,
+    /// <summary>
+    /// Weakening Breath: Disadvantage on Strength-based D20 Tests and 1d4 subtracted from its damage rolls; the target repeats
+    /// the save at the end of each of its turns, ending the effect on a success.
+    /// </summary>
+    Weakened,
 }
 
 /// <summary>Who a monster's action forcing a saving throw reaches, measured from the monster on the line of zones.</summary>
@@ -311,6 +363,8 @@ public sealed record MonsterSaveAttackDefinition
     public int? DropsToZeroAt { get; init; }
     /// <summary>The target's Hit Point maximum decreases by the damage it takes (Life Drain), until it finishes a Long Rest.</summary>
     public bool DrainsMaximum { get; init; }
+    /// <summary>An effect inflicted on a failure besides the conditions (Slowing Breath, Weakening Breath); a target already under it is left out.</summary>
+    public MonsterHindrance? Hindrance { get; init; }
 }
 
 /// <summary>

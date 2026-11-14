@@ -229,14 +229,14 @@
     "immunities": ["fire"],
     "traits": [
       {"kind": "text", "name": {"en": "Amphibious", "fr": "Amphibie"}, "description": {"en": "The dragon can breathe air and water.", "fr": "Le dragon peut respirer sous l’eau comme à l’air libre."}},
-      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The dragon makes two Rend attacks.", "fr": "Le dragon effectue deux attaques de Saignée."}},
-      {"kind": "text", "name": {"en": "Weakening Breath", "fr": "Souffle de feu (recharge 5–6)"}, "description": {"en": "Strength Saving Throw: DC 13, each creature that isn’t currently affected by this breath in a 15-foot Cone. Failure: The target has Disadvantage on Strength-based D20 Tests and subtracts 2 (1d4) from its damage rolls. It repeats the save at the end of each of its turns, ending the effect on itself on a success. After 1 minute, it succeeds automatically.", "fr": "JS Dextérité : DD 13, chaque créature dans un Cône de 4,50 m. Échec : 22 (4d10) dégâts de feu. Réussite : demi-dégâts."}}
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The dragon makes two Rend attacks.", "fr": "Le dragon effectue deux attaques de Saignée."}}
     ],
     "attacks": [
       {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 6, "damage": "1d10+4", "damageType": "slashing"}
     ],
     "saveAttacks": [
-      {"id": "fire-breath", "name": {"en": "Fire Breath", "fr": "Souffle affaiblissant"}, "ability": "dexterity", "dc": 13, "area": "melee", "damage": "4d10", "damageType": "fire", "halfOnSuccess": true, "recharge": 5}
+      {"id": "fire-breath", "name": {"en": "Fire Breath", "fr": "Souffle de feu"}, "ability": "dexterity", "dc": 13, "area": "melee", "damage": "4d10", "damageType": "fire", "halfOnSuccess": true, "recharge": 5},
+      {"id": "weakening-breath", "name": {"en": "Weakening Breath", "fr": "Souffle affaiblissant"}, "ability": "strength", "dc": 13, "area": "melee", "hindrance": "weakened"}
     ]
   },
   {
