@@ -29,6 +29,8 @@ public sealed partial class Fight
     private const string SleepId = "sleep";
     private const string BlessId = "bless";
     private const string SanctuaryId = "sanctuary";
+    private const string LesserRestorationId = "lesser-restoration";
+    private const string DispelMagicId = "dispel-magic";
 
     /// <summary>The key of a spell's daily casts in <see cref="Combatant.SpellsCast"/>: its pool, or the spell itself.</summary>
     private static string CastKey(MonsterSpellDefinition spell) => spell.Pool is { } pool ? "pool:" + pool : spell.Spell;
@@ -262,6 +264,26 @@ public sealed partial class Fight
                     + l.Pick(" : +1d4 aux jets d’attaque et de sauvegarde (Concentration).", ": +1d4 to attack rolls and saving throws (Concentration).")));
                 break;
             }
+            case SpellSpecialEffect { Id: LesserRestorationId }:
+                if (Restorable(target) is { } restored)
+                {
+                    target.Conditions = target.Conditions.Without(restored);
+                    target.SpellConditions = [.. target.SpellConditions.Where(c => c != restored.ToString())];
+                    if (target.HoldCondition == restored)
+                    {
+                        target.HoldDc = 0;
+                        target.HoldCondition = null;
+                    }
+                    Say(LocalizedText.Create(l => l.Pick($"  {target.Name[l]} n’a plus l’état {RulesText.Name(restored)[l]}.", $"  {target.Name[l]} no longer has the {RulesText.Name(restored)[l]} condition.")));
+                }
+                break;
+            case SpellSpecialEffect { Id: DispelMagicId }:
+                if (DispellableCaster(target) is { } caster)
+                {
+                    var dispelled = definition.Name;
+                    As(caster, () => EndConcentration(LocalizedText.Create(l => l.Pick($"{dispelled[l]} de {monster.Name[l]}", $"{monster.Name[l]}’s {dispelled[l]}"))));
+                }
+                break;
             case SpellSpecialEffect { Id: SanctuaryId }:
                 target.SanctuaryDc = spell.Dc;
                 Say(LocalizedText.Create(l => l.Pick($"  Pour attaquer {target.Name[l]} ou le viser d’un sort, il faut réussir un jet de sauvegarde de Sagesse (DD {spell.Dc}) ; le sort prend fin si {target.Name[l]} attaque, lance un sort ou inflige des dégâts.",
@@ -320,6 +342,22 @@ public sealed partial class Fight
                         continue;
                     MonsterCastSpell(monster, spell, target);
                     return true;
+                // Lesser Restoration on an ally (or itself) with a condition it ends, the Paralyzed first.
+                case SpellSpecialEffect { Id: LesserRestorationId }:
+                    var afflicted = SpellTargets(monster, definition, Enemies.Where(e => !e.IsDown && Restorable(e) is not null && (!spell.OthersOnly || e != monster)))
+                        .OrderBy(e => Spellcasting.RestorableConditions.ToList().IndexOf(Restorable(e)!.Value)).FirstOrDefault();
+                    if (afflicted is null)
+                        continue;
+                    MonsterCastSpell(monster, spell, afflicted);
+                    return true;
+                // Dispel Magic on an ally held by a party character's Concentration spell (Hold Person, Hunter's Mark…).
+                case SpellSpecialEffect { Id: DispelMagicId }:
+                    var spellbound = SpellTargets(monster, definition, Enemies.Where(e => !e.IsDown && DispellableCaster(e) is not null))
+                        .OrderByDescending(e => e.Incapacitated).ThenByDescending(e => e.SpellConditions.Count).FirstOrDefault();
+                    if (spellbound is null)
+                        continue;
+                    MonsterCastSpell(monster, spell, spellbound);
+                    return true;
                 // Sanctuary on the Bloodied ally (or itself) missing the most Hit Points, when no healing was cast.
                 case SpellSpecialEffect { Id: SanctuaryId }:
                     var warded = SpellTargets(monster, definition, Enemies.Where(e => e.Bloodied && e.HitPoints > 0 && e.SanctuaryDc == 0))
@@ -358,6 +396,32 @@ public sealed partial class Fight
         }
         return false;
     }
+
+    /// <summary>A party character's Dispel Magic on a monster: its Concentration spell, its Sanctuary and the Bless it received end.</summary>
+    internal void DispelOn(Combatant target, LocalizedText dispel)
+    {
+        EndMonsterConcentration(target, dispel, lost: false);
+        if (target.SanctuaryDc > 0)
+        {
+            target.SanctuaryDc = 0;
+            var sanctuary = _catalog.Spells[SanctuaryId].Name;
+            Say(LocalizedText.Create(l => l.Pick($"  {sanctuary[l]} de {target.Name[l]} prend fin.", $"  {target.Name[l]}’s {sanctuary[l]} ends.")));
+        }
+        if (target.BlessedBy is not null)
+        {
+            target.BlessedBy = null;
+            var bless = _catalog.Spells[BlessId].Name;
+            Say(LocalizedText.Create(l => l.Pick($"  {bless[l]} prend fin sur {target.Name[l]}.", $"  {bless[l]} ends on {target.Name[l]}.")));
+        }
+    }
+
+    /// <summary>The condition Lesser Restoration would end on <paramref name="c"/> (Paralyzed, Poisoned, Blinded, Deafened), or null.</summary>
+    private static Condition? Restorable(Combatant c) =>
+        Spellcasting.RestorableConditions.Where(c.Conditions.Has).Select(x => (Condition?)x).FirstOrDefault();
+
+    /// <summary>The party character whose Concentration spell holds <paramref name="c"/> (a monster), or null: what Dispel Magic ends.</summary>
+    private Combatant? DispellableCaster(Combatant c) =>
+        c.ConcentrationBy is { } id && Party.FirstOrDefault(p => p.Id == id && !p.Dead) is { } caster && As(caster, () => ConcentrationSpell()) is not null ? caster : null;
 
     /// <summary>Bless: the monster and the two standing allies within the spell's range nearest to the party.</summary>
     private List<Combatant> BlessTargets(Combatant monster, SpellDefinition definition) =>

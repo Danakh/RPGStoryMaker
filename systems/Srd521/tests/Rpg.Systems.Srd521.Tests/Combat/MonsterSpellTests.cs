@@ -1,3 +1,5 @@
+using Rpg.Localization;
+using Rpg.Systems.Srd521.Characters;
 using Rpg.Core.Dice;
 using Rpg.Systems.Srd521.Combat;
 using Rpg.Systems.Srd521.Conditions;
@@ -365,5 +367,50 @@ public class MonsterSpellTests
                 ended++;
         }
         Assert.True(stopped > 0 && ended > 0);
+    }
+
+    /// <summary>A fight against a priest and a bandit, with the bandit's saved state changed by <paramref name="bandit"/>.</summary>
+    private static Fight PriestAndBandit(CharacterSheet hero, Func<CombatantState, CombatantState> bandit, ulong seed = 1, CombatRange priestAt = CombatRange.Melee)
+    {
+        var fight = Fight.Start(Catalog, hero, [new EnemyGroup("priest", 1, priestAt), new EnemyGroup("bandit", 1, CombatRange.Melee)], new SeededRandomSource(seed));
+        var state = fight.Save();
+        return Fight.Restore(Catalog, state with { Combatants = [.. state.Combatants.Select(c => c.MonsterId == "bandit" ? bandit(c) : c)] }, new SeededRandomSource(seed));
+    }
+
+    [Fact]
+    public void APriest_EndsAnAllysParalysis_WithLesserRestoration()
+    {
+        var fight = PriestAndBandit(FightTests.Thorin(), c => c with { Conditions = [Condition.Paralyzed] });
+        var priest = fight.Enemies.Single(e => e.Monster!.Id == "priest");
+        var bandit = fight.Enemies.Single(e => e.Monster!.Id == "bandit");
+        CombatTactics.PlayMonsterTurn(fight, priest);
+        Assert.False(bandit.Conditions.Has(Condition.Paralyzed), Text(fight));
+        Assert.Contains("Prêtre lance Restauration partielle sur Bandit (action Bonus).", Text(fight));
+    }
+
+    [Fact]
+    public void APriest_DispelsTheConcentrationSpellHoldingAnAlly()
+    {
+        var mira = SpellActionTests.Mira() with { ActiveSpells = ["bless"] };
+        // The priest far away: its Spirit Guardians reach nobody.
+        var fight = PriestAndBandit(mira, c => c with { ConcentrationBy = "pc" }, priestAt: CombatRange.Far);
+        Assert.Equal(fight.Player, fight.Current);
+        fight.EndTurn();
+        Assert.True(Text(fight).Contains("Prêtre lance Dissipation de la magie sur Bandit (action Bonus)."), Text(fight));
+        Assert.DoesNotContain("bless", fight.ResultingSheet.ActiveSpells);
+    }
+
+    [Fact]
+    public void DispelMagic_EndsTheBlessOnAMonster()
+    {
+        var cleric = Builds.AtLevel(Pregenerated.OfClass("cleric")!, 5, Catalog);
+        var prepared = cleric.Choices["class.cleric.prepared5"];
+        cleric = cleric with { Choices = new Dictionary<string, IReadOnlyList<string>>(cleric.Choices) { ["class.cleric.prepared5"] = prepared.Contains("dispel-magic") ? prepared : [.. prepared.Skip(1), "dispel-magic"] } };
+        var fight = PriestAndBandit(cleric, c => c with { BlessedBy = "x" }, seed: 3);
+        while (fight.Current != fight.Player)
+            CombatTactics.PlayMonsterTurn(fight, fight.Current);
+        var bandit = fight.Enemies.Single(e => e.Monster!.Id == "bandit");
+        FightCommands.Execute(fight, $"sort dissipation de la magie {fight.Enemies.ToList().IndexOf(bandit) + 1}");
+        Assert.Contains("Bénédiction prend fin sur Bandit.", Text(fight));
     }
 }

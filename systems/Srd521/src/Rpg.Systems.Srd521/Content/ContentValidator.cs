@@ -199,7 +199,7 @@ public static class ContentValidator
                 else if (spell.Level < definition.Level)
                     errors.Add($"Monster {monster.Id}: {spell.Spell} cast below its level.");
                 else if (spell.BonusAction
-                    ? definition.Effect is not (SpellHealEffect or SpellAttackEffect { Rider: "spiritualWeapon" } or SpellSpecialEffect { Id: "bless" or "sanctuary" })
+                    ? definition.Effect is not (SpellHealEffect or SpellAttackEffect { Rider: "spiritualWeapon" } or SpellSpecialEffect { Id: "bless" or "sanctuary" or "lesser-restoration" or "dispel-magic" })
                     : definition.Effect is not (SpellAttackEffect { Rider: null } or SpellSaveEffect { Flee: false, Sap: false, Outline: false } or SpellMissilesEffect or SpellSpecialEffect { Id: "command" or "sleep" or "invisibility" or "spirit-guardians" }))
                     errors.Add($"Monster {monster.Id}: {spell.Spell} has an effect the engine does not play for monsters{(spell.BonusAction ? " as a Bonus Action" : "")}.");
                 else if (spell.Pool is not null && spell.PerDay is null)
@@ -248,7 +248,7 @@ public static class ContentValidator
     private static readonly string[] SpecialSpellEffects =
         ["bless", "shield-of-faith", "mage-armor", "shield", "guidance", "resistance", "sanctuary", "shillelagh", "stabilize", "sleep", "command", "goodberry",
          "aid", "lesser-restoration", "invisibility", "misty-step", "spirit-guardians", "haste", "warding-bond", "find-steed",
-         "divine-favor", "heroism", "protection-from-evil-and-good", "magic-weapon", "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex", "blur", "light", "false-life", "remove-curse", "mending"];
+         "divine-favor", "heroism", "protection-from-evil-and-good", "magic-weapon", "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex", "blur", "light", "false-life", "remove-curse", "mending", "dispel-magic"];
 
     private static void CheckSpell(SpellDefinition spell, List<string> errors)
     {

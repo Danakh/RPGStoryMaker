@@ -151,6 +151,8 @@ public sealed partial class Fight
                     $"{target.Name[l]} is out of range of {spell.Name[l]} ({SpellText.Range(spell)[l]}).")));
             if (BehindTotalCover(target, RangeOf(target)) is { } hidden && range > 5)
                 throw new LocalizedException(hidden);
+            if (SpecialOf(spell)?.Check?.Invoke(this, target, spell) is { } nothing)
+                throw new LocalizedException(nothing);
             if (spell.Effect is SpellSaveEffect { CreatureType: { } type } && target.Monster?.IsOfType(type) != true)
                 throw new LocalizedException(LocalizedText.Create(l => l.Pick(
                     $"{spell.Name[l]} ne fonctionne que sur un {CreatureTypeName(type)[l]} : {target.Name[l]} n’en est pas un.",

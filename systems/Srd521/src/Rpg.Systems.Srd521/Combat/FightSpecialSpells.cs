@@ -32,7 +32,10 @@ internal sealed record SpecialSpell(string Id)
     /// <summary>Whether it is offered in this fight at all (Spare the Dying: only with companions); null: always.</summary>
     public Func<Fight, bool>? Offered { get; init; }
 
-    /// <summary>Why the caster cannot cast it now (nothing to cure, every enemy already far); null when they can.</summary>
+    /// <summary>
+    /// Why it cannot be cast now at the creature given (its target — enemy or ally —, else the caster): nothing to cure,
+    /// nothing to dispel, every enemy already far; null when it can.
+    /// </summary>
     public Func<Fight, Combatant, SpellDefinition, LocalizedText?>? Check { get; init; }
 
     /// <summary>When its lasting effect starts (cast while not active): Aid's Hit Points, Haste's movement.</summary>
@@ -149,6 +152,20 @@ public sealed partial class Fight
                 var (sheet, lifted) = Curses.Lift(who.Sheet);
                 who.Sheet = sheet;
                 fight.Say(cast.Line(l => $"{who.Name[l]} — {lifted?[l]}"));
+            },
+        },
+        // Dispel Magic on an enemy: its Concentration spell ends (every spell of a monster is of level 3 or lower here), the
+        // Sanctuary warding it and the Bless another monster gave it.
+        new("dispel-magic")
+        {
+            NeedsEnemy = true,
+            Check = (_, target, spell) => target.Concentration is not null || target.SanctuaryDc > 0 || target.BlessedBy is not null ? null
+                : LocalizedText.Create(l => l.Pick($"Aucun sort à dissiper sur {target.Name[l]}.", $"No spell to dispel on {target.Name[l]}.")),
+            Cast = (fight, cast) =>
+            {
+                var target = cast.Target!;
+                fight.Say(cast.Line(l => target.Name[l] + "."));
+                fight.DispelOn(target, cast.Spell.Name);
             },
         },
         new("invisibility")
