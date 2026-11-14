@@ -48,7 +48,7 @@ public sealed partial class Fight
     private GearDefinition? SaveItemOf(string item) => FindConsumable(item) is { Use: SaveItemUse } gear ? gear : null;
 
     /// <summary>Whether using <paramref name="gear"/> takes the turn's action (Magic or Utilize action), not a Bonus Action.</summary>
-    public static bool TakesAction(GearDefinition gear) => MagicAction(gear) || gear.Use is StabilizeItemUse or SaveItemUse;
+    public static bool TakesAction(GearDefinition gear) => MagicAction(gear) || gear.Use is StabilizeItemUse or SaveItemUse or SummonItemUse;
 
     /// <summary>The Spell Scroll or the wand <paramref name="item"/> names among the carried ones (its spell), or null.</summary>
     private ScrollItemUse? ScrollOf(string item)
@@ -101,6 +101,8 @@ public sealed partial class Fight
                 if (WildShapeBeast is not null)
                     throw new LocalizedException("Impossible en Forme sauvage.", "Impossible in Wild Shape.");
                 return (gear, target);
+            case SummonItemUse { Utilize: true } when c.ActionUsed:
+                throw new LocalizedException("L’action de ce tour est déjà utilisée (action Utilisation).", "This turn’s action is already used (Utilize action).");
             case SpellSlotItemUse slotUse when MagicItems.RegainSlot(Stats(), slotUse.MaxLevel).Level is null:
                 throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{c.Name[l]} n’a dépensé aucun emplacement de sort du niveau {slotUse.MaxLevel} ou moins.",
                     $"{c.Name[l]} has no expended spell slot of level {slotUse.MaxLevel} or lower.")));
@@ -127,7 +129,7 @@ public sealed partial class Fight
     }
 
     /// <summary>A magic item used with the Magic action (Pearl of Power, Periapt of Health), not a Bonus Action.</summary>
-    private static bool MagicAction(GearDefinition gear) => gear.Use is SpellSlotItemUse || gear.Use is HealItemUse && gear.Charges > 0;
+    private static bool MagicAction(GearDefinition gear) => gear.Use is SpellSlotItemUse or SummonItemUse || gear.Use is HealItemUse && gear.Charges > 0;
 
     private bool PoisonableWeaponInHand() =>
         Equipment.WeaponsInHand(ActorSheet, _catalog).Any(w => w.DamageType is DamageType.Piercing or DamageType.Slashing);
@@ -182,6 +184,9 @@ public sealed partial class Fight
                 ActorSheet = Consumables.WithLastingEffect(ActorSheet, gear);
                 Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} boit {gear.Name[l]} : {Consumables.LastingText(lasting, l)}.",
                     $"{c.Name[l]} drinks {gear.Name[l]}: {Consumables.LastingText(lasting, l)}.")));
+                break;
+            case SummonItemUse summon:
+                SummonFromItem(gear, summon);
                 break;
             case SpellSlotItemUse slotUse:
             {

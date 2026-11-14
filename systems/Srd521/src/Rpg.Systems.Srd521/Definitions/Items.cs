@@ -131,6 +131,7 @@ public sealed record GearDefinition : ItemDefinition
 [JsonDerivedType(typeof(LastingItemUse), "lasting")]
 [JsonDerivedType(typeof(SpellSlotItemUse), "spellSlot")]
 [JsonDerivedType(typeof(SaveItemUse), "save")]
+[JsonDerivedType(typeof(SummonItemUse), "summon")]
 public abstract record ItemUse
 {
     /// <summary>Uses of one item before it is used up (a Healer's Kit: 10).</summary>
@@ -228,6 +229,24 @@ public sealed record SaveItemUse(Abilities.Ability Ability, int Dc, Conditions.C
     public int? ConeCharges { get; init; }
     /// <summary>The Cone's length in feet.</summary>
     public int ConeFeet { get; init; } = 30;
+}
+
+/// <summary>
+/// An action (Magic, or Utilize for <see cref="Utilize"/>) summoning a creature to the party's side (Elemental Gem, Bag of
+/// Tricks, Staff of the Python): one of <paramref name="Creatures"/> (monster ids), rolled at random when there are several
+/// (1d4, 1d8). It acts right after the user and is played by the tactics. The game keeps it for the fight only (the SRD's
+/// durations — 1 hour, until the next dawn — outlast a fight; the GM narrates what follows). An item with charges spends one
+/// (Bag of Tricks), another is used up (the gem breaks).
+/// </summary>
+public sealed record SummonItemUse(IReadOnlyList<string> Creatures) : ItemUse
+{
+    /// <summary>The Utilize action (a gem broken) rather than the Magic action.</summary>
+    public bool Utilize { get; init; }
+    /// <summary>
+    /// The item becomes the creature and comes back when it does not die (Staff of the Python): back in the user's hands at
+    /// the end of the fight, destroyed if the creature drops to 0 Hit Points.
+    /// </summary>
+    public bool Returns { get; init; }
 }
 
 /// <summary>Drunk as a Bonus Action (Potion of Resistance): Resistance to <paramref name="DamageType"/> for 1 hour.</summary>

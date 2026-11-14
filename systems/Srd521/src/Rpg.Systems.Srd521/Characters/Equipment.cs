@@ -35,8 +35,11 @@ public static class Equipment
     /// <summary>Gear held in hand when equipped: light sources (torch, lamp, lantern, candle), lit while held.</summary>
     public static bool IsHeldGear(ItemDefinition? item) => item is GearDefinition { Hands: > 0 };
 
-    /// <summary>Whether the item can be equipped (weapons, armor, shields, held gear such as a torch; story items too).</summary>
-    public static bool IsEquippable(ItemDefinition item) => item is WeaponDefinition or ArmorDefinition || IsHeldGear(item) || item.Worn;
+    /// <summary>
+    /// Whether the item can be equipped (weapons, armor, shields, held gear such as a torch, worn items; story items too), or
+    /// attuned: equipping attunes (Wand of Web, Staff of the Python).
+    /// </summary>
+    public static bool IsEquippable(ItemDefinition item) => item is WeaponDefinition or ArmorDefinition || IsHeldGear(item) || item.Worn || item.Attunement;
 
     /// <summary>The weapons in hand, one per unit (two daggers in hand = twice the dagger).</summary>
     public static IReadOnlyList<WeaponDefinition> WeaponsInHand(CharacterSheet sheet, RulesCatalog catalog) => sheet.Inventory

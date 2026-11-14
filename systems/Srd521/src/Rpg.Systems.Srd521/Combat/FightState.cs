@@ -45,6 +45,7 @@ public sealed record CombatantState
     public string? SummonedBy { get; init; }
     public string? SummonKey { get; init; }
     public string? SummonSpell { get; init; }
+    public string? SummonItem { get; init; }
     public bool Vanished { get; init; }
     /// <summary>A member of the party's side stepped forward (<see cref="Combatant.Advance"/>).</summary>
     public int Advance { get; init; }
@@ -183,7 +184,7 @@ public sealed record CombatantState
     internal static CombatantState From(Combatant c) => new()
     {
         Id = c.Id, Name = c.Name, Side = c.Side, MonsterId = c.Monster?.Id, Npc = c.Npc, LightItemId = c.LightItemId,
-        SummonedBy = c.SummonedBy, SummonKey = c.SummonKey, SummonSpell = c.SummonSpell, Vanished = c.Vanished,
+        SummonedBy = c.SummonedBy, SummonKey = c.SummonKey, SummonSpell = c.SummonSpell, SummonItem = c.SummonItem, Vanished = c.Vanished,
         Sheet = c.IsCompanion ? c.Sheet : null, Tactics = c.Tactics,
         Initiative = c.Initiative, InitiativeModifier = c.InitiativeModifier,
         HitPoints = c.HitPoints, MaxHitPoints = c.MaxHitPoints, TemporaryHitPoints = c.TemporaryHitPoints, ArmorClass = c.ArmorClass,
@@ -213,7 +214,7 @@ public sealed record CombatantState
     {
         Npc = Npc,
         LightItemId = LightItemId,
-        SummonedBy = SummonedBy, SummonKey = SummonKey, SummonSpell = SummonSpell, Vanished = Vanished,
+        SummonedBy = SummonedBy, SummonKey = SummonKey, SummonSpell = SummonSpell, SummonItem = SummonItem, Vanished = Vanished,
         Tactics = Tactics,
         Initiative = Initiative, InitiativeModifier = InitiativeModifier,
         HitPoints = HitPoints, MaxHitPoints = MaxHitPoints, TemporaryHitPoints = TemporaryHitPoints, ArmorClass = ArmorClass,

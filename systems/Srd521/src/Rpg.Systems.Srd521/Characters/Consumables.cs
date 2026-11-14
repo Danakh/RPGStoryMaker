@@ -43,8 +43,9 @@ public static class Consumables
         var item = FindInCatalog(catalog, name);
         if (item is not null && carried.Contains(item))
             return (GearDefinition)item;
-        // "flûte": a carried item starting so (Pipes of Haunting) before the catalog's other one (a Flute).
-        if (item is not GearDefinition { Use: not null })
+        // "flûte": a carried item starting so (Pipes of Haunting) before the catalog's other one (a Flute); "gemme élémentaire":
+        // the carried Elemental Gem (Blue Sapphire) rather than the plain one.
+        if (item is null || !carried.Contains(item))
         {
             var key = RulesText.Normalize(name);
             var started = carried.Where(i => key.Length >= 3 && (RulesText.Normalize(i.Name.French).StartsWith(key, StringComparison.Ordinal)
@@ -168,6 +169,7 @@ public static class Consumables
         ThrownItemUse => new("Lancer", "Throw"),
         ScrollItemUse => new("Lire", "Read"),
         SaveItemUse { Utilize: true } => new("Lancer en l’air", "Throw into the air"),
+        SummonItemUse { Utilize: true } => new("Briser", "Break"),
         _ => new("Utiliser", "Use"),
     };
 
@@ -191,6 +193,7 @@ public static class Consumables
             + RulesText.Distance(thrown.RangeFeet, l) + l.Pick(" : JS de Dextérité (DD 8 + Dex + maîtrise) ou ", ": Dexterity save (DC 8 + Dex + proficiency) or ")
             + ThrownEffect(thrown, l),
         SaveItemUse save => SaveText(item, save, cone: false, l),
+        SummonItemUse summon => SummonText(item, summon, l),
         StabilizeItemUse => l.Pick("Action Utilisation : stabilise une créature inconsciente à 0 point de vie", "Utilize action: stabilizes an Unconscious creature at 0 Hit Points"),
         ScrollItemUse => l.Pick("Temps d’incantation du sort : le lance sans emplacement s’il est sur la liste de sorts du lecteur, puis tombe en poussière",
             "The spell’s casting time: casts it without a spell slot if it is on the reader’s spell list, then crumbles to dust"),
@@ -211,6 +214,19 @@ public static class Consumables
         var condition = RulesText.Name(save.Condition)[l] + (save.Choking ? l.Pick(" et s’asphyxie", " and choking") : "");
         return l.Pick($"{action}{cost} : {who}, JS de {RulesText.Name(save.Ability)[l]} DD {save.Dc} ou {condition} (JS répété à la fin de chacun de ses tours)",
             $"{action}{cost}: {who}, DC {save.Dc} {RulesText.Name(save.Ability)[l]} save or {condition} (save repeated at the end of each of its turns)");
+    }
+
+    private static string SummonText(GearDefinition item, SummonItemUse summon, Language l)
+    {
+        var action = summon.Utilize ? l.Pick("Action Utilisation", "Utilize action") : l.Pick("Action Magie", "Magic action");
+        var cost = item.Charges > 0 ? l.Pick(", une charge", ", one charge") : "";
+        var monsters = Content.ContentLoader.LoadSrd().Monsters;
+        var creature = summon.Creatures.Count == 1 ? monsters[summon.Creatures[0]].Name[l]
+            : l.Pick($"une créature tirée au 1d{summon.Creatures.Count} (", $"a creature rolled on 1d{summon.Creatures.Count} (")
+                + string.Join(", ", summon.Creatures.Select(m => monsters[m].Name[l])) + ")";
+        var returns = summon.Returns ? l.Pick(" ; l’objet revient s’il survit, détruit s’il meurt", "; the item comes back if it survives, destroyed if it dies") : "";
+        return l.Pick($"{action}{cost} : invoque {creature}, qui combat aux côtés du groupe et agit après vous jusqu’à la fin du combat{returns}",
+            $"{action}{cost}: summons {creature}, fighting at the party’s side and acting after you until the end of the fight{returns}");
     }
 
     private static string ThrownEffect(ThrownItemUse thrown, Language l)

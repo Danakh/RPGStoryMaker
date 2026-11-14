@@ -53,6 +53,9 @@ public sealed partial class Srd521PlayerCharacter
             SaveItemUse => LocalizedText.Create(l => l.Pick(
                 $"{gear.Name[l]} impose un jet de sauvegarde : sur des adversaires, c'est un combat (start_combat ; le joueur l'utilise avec les commandes de combat) ; sinon, raconte-le sans use_item.",
                 $"{gear.Name[l]} forces a saving throw: against enemies, that is a fight (start_combat; the player uses it with the combat commands); otherwise, narrate it without use_item.")),
+            SummonItemUse => LocalizedText.Create(l => l.Pick(
+                $"{gear.Name[l]} invoque une créature qui combat : contre des adversaires, c'est un combat (start_combat ; le joueur l'utilise avec les commandes de combat) ; sinon, raconte-le sans use_item.",
+                $"{gear.Name[l]} summons a creature that fights: against enemies, that is a fight (start_combat; the player uses it with the combat commands); otherwise, narrate it without use_item.")),
             StabilizeItemUse when self =>LocalizedText.Create(l => l.Pick(
                 $"{gear.Name[l]} stabilise une autre créature inconsciente à 0 point de vie : nomme-la dans « target ».",
                 $"{gear.Name[l]} stabilizes another Unconscious creature at 0 Hit Points: name it in \"target\".")),

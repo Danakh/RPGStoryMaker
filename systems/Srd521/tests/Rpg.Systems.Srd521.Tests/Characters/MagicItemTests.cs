@@ -307,4 +307,55 @@ public class MagicItemTests
         Assert.False(fight.Player.Conditions.Has(Condition.Incapacitated));
         Assert.Equal(0, fight.Player.Conditions.ExhaustionLevel);
     }
+
+    [Fact]
+    public void AnElementalGem_IsBrokenToSummonItsElemental_ForTheFight()
+    {
+        var thorin = Owning(FightTests.Thorin(), "elemental-gem-blue-sapphire");
+        var fight = Fight.Start(Catalog, thorin, [new EnemyGroup("goblin-warrior", 1, CombatRange.Near)], new ScriptedRandomSource([20, 1]));
+        Assert.True(FightCommands.Execute(fight, "utiliser gemme élémentaire"));
+        var elemental = Assert.Single(fight.Allies);
+        Assert.Equal("air-elemental", elemental.Monster!.Id);
+        Assert.Equal(fight.Order.ToList().IndexOf(fight.Player) + 1, fight.Order.ToList().IndexOf(elemental));
+        Assert.True(fight.Player.ActionUsed);
+        Assert.Contains("Gemme élémentaire (saphir bleu) (action Utilisation).", Log(fight));
+        Assert.DoesNotContain(fight.ResultingSheet.Inventory, e => e.ItemId == "elemental-gem-blue-sapphire");
+        // It leaves with the fight: never a follower; saved with the fight.
+        Assert.Empty(fight.Summoned);
+        Assert.Equal("elemental-gem-blue-sapphire", Fight.Restore(Catalog, fight.Save(), new SeededRandomSource(1)).Allies.Single().SummonItem);
+        // Out of fights, the GM narrates it.
+        Assert.IsType<GmActionRejected>(Use(Character(thorin), "elemental-gem-blue-sapphire"));
+    }
+
+    [Fact]
+    public void TheBagOfTricks_RollsItsCreature_ThreeTimesADawn()
+    {
+        var thorin = Owning(FightTests.Thorin(), "bag-of-tricks");
+        // Initiative 20, 1; the gray bag's 1d8 gives 7: a Dire Wolf.
+        var fight = Fight.Start(Catalog, thorin, [new EnemyGroup("goblin-warrior", 1, CombatRange.Near)], new ScriptedRandomSource([20, 1, 7]));
+        Assert.True(FightCommands.Execute(fight, "utiliser sac à malices"));
+        Assert.Equal("dire-wolf", Assert.Single(fight.Allies).Monster!.Id);
+        Assert.Equal(2, MagicItems.ChargesLeft(fight.ResultingSheet, Catalog.Items["bag-of-tricks"]));
+        Assert.Contains(fight.ResultingSheet.Inventory, e => e.ItemId == "bag-of-tricks");
+        Assert.NotNull(fight.CanUseItem("bag-of-tricks"));
+    }
+
+    [Fact]
+    public void TheStaffOfThePython_BecomesASnake_AndComesBackUnlessItDies()
+    {
+        var thorin = Wearing(FightTests.Thorin(), "staff-of-the-python");
+        var fight = Fight.Start(Catalog, thorin, [new EnemyGroup("goblin-warrior", 1, CombatRange.Near)], new SeededRandomSource(5));
+        while (fight.Current != fight.Player)
+            fight.EndTurn();
+        Assert.True(FightCommands.Execute(fight, "utiliser bâton du python"));
+        var snake = Assert.Single(fight.Allies);
+        Assert.Equal("giant-constrictor-snake", snake.Monster!.Id);
+        // A snake while the fight goes on.
+        Assert.DoesNotContain(fight.ResultingSheet.Inventory, e => e.ItemId == "staff-of-the-python");
+        CombatTactics.AutoResolve(fight);
+        Assert.True(fight.IsOver);
+        // The snake lived: the staff is picked up again (unequipped).
+        Assert.False(snake.Killed);
+        Assert.Contains(fight.ResultingSheet.Inventory, e => e.ItemId == "staff-of-the-python" && !e.Equipped);
+    }
 }

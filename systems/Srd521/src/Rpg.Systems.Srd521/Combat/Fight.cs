@@ -112,15 +112,16 @@ public sealed partial class Fight
     /// The creatures summoned during this fight still here and not held by a Concentration (Find Steed's steed): they stay with
     /// the party once it is over.
     /// </summary>
-    public IReadOnlyList<Combatant> Summoned => [.. Allies.Where(a => a.SummonKey is not null && a.Npc is null && a.SummonSpell is null && !a.Dead)];
+    public IReadOnlyList<Combatant> Summoned => [.. Allies.Where(a => a.SummonKey is not null && a.Npc is null && a.SummonSpell is null && a.SummonItem is null && !a.Dead)];
 
     /// <summary>
     /// A creature summoned to the party's side during the fight (<paramref name="monster"/>'s stat block): it acts right after
     /// <paramref name="summoner"/> in the initiative order, played by the tactics like the other allies; it replaces the one
     /// the same <paramref name="key"/> summoned before, and vanishes when <paramref name="summoner"/>'s Concentration on
-    /// <paramref name="concentrationSpell"/> ends (null: at 0 Hit Points, or with the fight).
+    /// <paramref name="concentrationSpell"/> ends (null: at 0 Hit Points, or with the fight); <paramref name="item"/>: the magic
+    /// item that summoned it (it leaves with the fight).
     /// </summary>
-    public Combatant AddAlly(LocalizedText name, MonsterDefinition monster, Combatant summoner, string key, string? concentrationSpell = null)
+    public Combatant AddAlly(LocalizedText name, MonsterDefinition monster, Combatant summoner, string key, string? concentrationSpell = null, string? item = null)
     {
         foreach (var previous in Allies.Where(a => a.SummonKey == key && !a.Dead).ToList())
             Vanish(previous);
@@ -130,6 +131,7 @@ public sealed partial class Fight
             SummonedBy = summoner.Id,
             SummonKey = key,
             SummonSpell = concentrationSpell,
+            SummonItem = item,
             HitPoints = monster.HitPoints,
             MaxHitPoints = monster.HitPoints,
             ArmorClass = monster.ArmorClass,
@@ -226,6 +228,8 @@ public sealed partial class Fight
         CurrentHitPoints = c.HitPoints,
         TemporaryHitPoints = c.TemporaryHitPoints,
         BecameMonster = c.BecameMonster ?? c.Sheet.BecameMonster,
+        // The Staff of the Python whose snake lives on is picked up again.
+        Inventory = [.. c.Sheet.Inventory, .. ReturningItems(c).Select(item => new InventoryEntry(item))],
         // Wild Shape lasts its hours unless left in the fight; a Rage ends with it (no more attacks to keep it).
         WildShapeForm = c.WildShapeForm,
         Raging = false,

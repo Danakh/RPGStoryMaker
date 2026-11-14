@@ -153,6 +153,8 @@ public static class ContentValidator
                     if (use is SaveItemUse save && (save.Dc <= 0 || save.RangeFeet <= 0 || save.SingleTarget && save.Everyone
                         || save.ConeCharges is { } cone && (cone > gear.Charges || save.SingleTarget is false)))
                         errors.Add($"Gear {gear.Id}: a save item needs a DC and a range, one target or an area, and a Cone only as a second use costing at most its charges.");
+                    if (use is SummonItemUse summon && (summon.Creatures.Count == 0 || summon.Creatures.Any(m => !catalog.Monsters.ContainsKey(m))))
+                        errors.Add($"Gear {gear.Id}: a summoning item needs creatures of the catalog.");
                     break;
             }
         }

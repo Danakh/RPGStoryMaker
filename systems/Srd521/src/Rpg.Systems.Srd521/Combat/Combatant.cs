@@ -56,6 +56,8 @@ public sealed class Combatant
     public string? SummonKey { get; internal init; }
     /// <summary>The Concentration spell that keeps a summoned creature here: it vanishes when the summoner's Concentration ends; null: until 0 HP.</summary>
     public string? SummonSpell { get; internal init; }
+    /// <summary>The magic item that summoned it (<see cref="Definitions.SummonItemUse"/>): it leaves with the fight, never a follower; null otherwise.</summary>
+    public string? SummonItem { get; internal init; }
     /// <summary>A summoned creature gone (its spell ended, replaced by a new one): out of the fight, not killed.</summary>
     public bool Vanished { get; internal set; }
 
