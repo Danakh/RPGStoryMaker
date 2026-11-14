@@ -128,6 +128,8 @@ public sealed record MonsterHitSave
 [JsonDerivedType(typeof(BonusMoveTrait), "bonusMove")]
 [JsonDerivedType(typeof(SplitTrait), "split")]
 [JsonDerivedType(typeof(SunlightSensitivityTrait), "sunlightSensitivity")]
+[JsonDerivedType(typeof(CorrosiveFormTrait), "corrosiveForm")]
+[JsonDerivedType(typeof(ReactionOnHitTrait), "reactionOnHit")]
 public abstract record MonsterTrait
 {
     public required LocalizedText Name { get; init; }
@@ -197,6 +199,22 @@ public sealed record BlurredFormTrait : MonsterTrait;
 
 /// <summary>The monster doesn't provoke Opportunity Attacks when it leaves an enemy's reach (Flyby, Agile).</summary>
 public sealed record NoOpportunityAttacksTrait : MonsterTrait;
+
+/// <summary>
+/// Corrosive Form of oozes: the nonmagical weapon that damages the monster takes a cumulative -1 to attack rolls (destroyed at
+/// -5), the ammunition is destroyed, and a creature hitting it in melee takes <see cref="Damage"/> (black pudding).
+/// </summary>
+public sealed record CorrosiveFormTrait : MonsterTrait
+{
+    public string? Damage { get; init; }
+    public DamageType? DamageType { get; init; }
+}
+
+/// <summary>A Reaction when an attack roll hits the monster: it uses the save action <see cref="Action"/> on the attacker within 5 feet (Reflexive Antennae).</summary>
+public sealed record ReactionOnHitTrait : MonsterTrait
+{
+    public required string Action { get; init; }
+}
 
 /// <summary>"While in sunlight, the monster has Disadvantage on ability checks and attack rolls" (<see cref="Combat.Fight.Sunlight"/>).</summary>
 public sealed record SunlightSensitivityTrait : MonsterTrait;
@@ -377,7 +395,10 @@ public sealed record MonsterSaveAttackDefinition
     /// <summary>The target's Hit Point maximum decreases by the damage it takes (Life Drain), until it finishes a Long Rest.</summary>
     public bool DrainsMaximum { get; init; }
     /// <summary>An effect inflicted on a failure besides the conditions (Slowing Breath, Weakening Breath); a target already under it is left out.</summary>
-    public MonsterHindrance? Hindrance { get; init; }    /// <summary>A magical effect (a spell cast by the monster): Magic Resistance applies to the save.</summary>
+    public MonsterHindrance? Hindrance { get; init; }
+    /// <summary>A failed save eats away a nonmagical metal item of the target (a rust monster's Antennae, <see cref="Characters.Corrosion"/>).</summary>
+    public bool CorrodesMetal { get; init; }
+    /// <summary>A magical effect (a spell cast by the monster): Magic Resistance applies to the save.</summary>
     public bool Magical { get; init; }
 }
 

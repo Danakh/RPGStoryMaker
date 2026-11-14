@@ -248,7 +248,7 @@ public static class ContentValidator
     private static readonly string[] SpecialSpellEffects =
         ["bless", "shield-of-faith", "mage-armor", "shield", "guidance", "resistance", "sanctuary", "shillelagh", "stabilize", "sleep", "command", "goodberry",
          "aid", "lesser-restoration", "invisibility", "misty-step", "spirit-guardians", "haste", "warding-bond", "find-steed",
-         "divine-favor", "heroism", "protection-from-evil-and-good", "magic-weapon", "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex", "blur", "light", "false-life", "remove-curse"];
+         "divine-favor", "heroism", "protection-from-evil-and-good", "magic-weapon", "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex", "blur", "light", "false-life", "remove-curse", "mending"];
 
     private static void CheckSpell(SpellDefinition spell, List<string> errors)
     {
@@ -370,8 +370,8 @@ public static class ContentValidator
                 TryParseDice(damage, $"{context} / {save.Id}", errors);
             if ((save.Damage is null) != (save.DamageType is null))
                 errors.Add($"{context} / {save.Id}: damage and damageType go together.");
-            if (save.Damage is null && save.Condition is null && save.Grapple is null && save.Hindrance is null)
-                errors.Add($"{context} / {save.Id}: a save action deals damage, inflicts a condition or a hindrance, or grapples.");
+            if (save.Damage is null && save.Condition is null && save.Grapple is null && save.Hindrance is null && !save.CorrodesMetal)
+                errors.Add($"{context} / {save.Id}: a save action deals damage, inflicts a condition or a hindrance, grapples or corrodes metal.");
             if (save.RepeatSave && save.Condition is null)
                 errors.Add($"{context} / {save.Id}: repeatSave needs a condition.");
             if (save.Worsens is not null && !save.RepeatSave)

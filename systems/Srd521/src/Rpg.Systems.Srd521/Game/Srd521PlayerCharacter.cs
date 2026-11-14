@@ -392,7 +392,8 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
     private string ItemLabel(InventoryEntry entry, Language l)
     {
         var item = catalog.Items.GetValueOrDefault(entry.ItemId);
-        var name = (item?.Name[l] ?? entry.ItemId) + PactWeapon.Tag(Sheet, entry.ItemId)[l];
+        var name = (item?.Name[l] ?? entry.ItemId) + PactWeapon.Tag(Sheet, entry.ItemId)[l]
+            + (Corrosion.Of(Sheet, entry.ItemId) is > 0 and var eaten ? l.Pick($" (rongé : −{eaten}, Réparation l’efface)", $" (eaten away: −{eaten}, Mending removes it)") : "");
         if (item is GearDefinition { Pieces: > 0 } ammunition)
             return Quantity(name, entry.Quantity) + l.Pick($" ({Ammunition.Left(Sheet, ammunition)} restantes)", $" ({Ammunition.Left(Sheet, ammunition)} left)");
         return Quantity(name, entry.Quantity) + (entry.Equipped
@@ -1094,9 +1095,18 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             restored = ended is null ? new LocalizedText($" {touched.Name} n’était sous le coup d’aucune malédiction.", $" {touched.Name} had no curse.")
                 : LocalizedText.Create(l => $" {touched.Name} — {ended[l]}");
         }
+        // Mending on a weapon or armor of the party eaten away by a monster: its penalty goes.
+        if (spell.Effect is SpellSpecialEffect { Id: "mending" } && target is not null)
+            foreach (var member in PartyMembers)
+                if (Equipment.FindOwned(member.Sheet, catalog, target) is { } item && Corrosion.Mend(member.Sheet, item.Id) is { } mended)
+                {
+                    member.Sheet = mended;
+                    restored = LocalizedText.Create(l => l.Pick($" {item.Name[l]} ({member.Name}) n’a plus de malus.", $" {item.Name[l]} ({member.Name}) has no penalty any more."));
+                    break;
+                }
         var effect = spell.Effect is SpellSpecialEffect special ? special.Id switch
         {
-            "remove-curse" => restored ?? LocalizedText.Empty,
+            "remove-curse" or "mending" => restored ?? LocalizedText.Empty,
             "guidance" when self => new LocalizedText(" Assistance : +1d4 au prochain test de caractéristique.", " Guidance: +1d4 to the next ability check."),
             "mage-armor" when self => LocalizedText.Create(l => l.Pick($" CA {Stats().ArmorClass.Total}.", $" AC {Stats().ArmorClass.Total}.")),
             "shield-of-faith" when self => LocalizedText.Create(l => l.Pick($" CA {Stats().ArmorClass.Total}.", $" AC {Stats().ArmorClass.Total}.")),

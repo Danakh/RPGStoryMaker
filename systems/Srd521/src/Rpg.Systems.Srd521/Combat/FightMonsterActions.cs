@@ -100,6 +100,8 @@ public sealed partial class Fight
                 expected += fails * 5;
             if (action.Hindrance is not null && !p.IsDown)
                 expected += fails * 5;
+            if (action.CorrodesMetal && MetalTarget(p) is not null)
+                expected += fails * 4;
             bool grapples = action.Grapple is not null && p.GrappledBy is null && !Party.Any(x => x.GrappledBy == monster.Id);
             total += expected * (grapples ? 1.25 : 1);
         }
@@ -179,6 +181,8 @@ public sealed partial class Fight
             }
             if (!failed || IsOver || t.Dead)
                 continue;
+            if (action.CorrodesMetal)
+                CorrodeMetal(t, action);
             if (action.Condition is { } condition && !t.IsDown && !t.Conditions.Has(condition))
             {
                 InflictUntil(t, condition, action.Name, action.Until, monster);

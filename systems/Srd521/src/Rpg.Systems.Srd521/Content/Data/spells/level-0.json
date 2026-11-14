@@ -201,6 +201,10 @@
     "description": {
       "en": "This spell repairs a single break or tear in an object you touch, such as a broken chain link, two halves of a broken key or a torn cloak, leaving no trace.",
       "fr": "Ce sort répare une unique cassure ou déchirure sur un objet que vous touchez, comme un maillon de chaîne brisé, les deux moitiés d’une clé cassée ou un manteau déchiré, sans laisser de trace."
+    },
+    "effect": {
+      "type": "special",
+      "id": "mending"
     }
   },
   {

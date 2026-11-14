@@ -313,6 +313,8 @@ public static class CharacterEvaluator
         if (stats.EquippedArmor is { } armor)
         {
             parts.Add(new D20Modifier(armor.Name, armor.ArmorClass));
+            if (Corrosion.Of(stats.Sheet, armor.Id) is > 0 and var eaten)
+                parts.Add(new D20Modifier(Corrosion.Label(armor), -eaten));
             if (armor.AddDexterity)
                 parts.Add(new D20Modifier(dexLabel, armor.MaxDexterityBonus is { } cap ? Math.Min(dex, cap) : dex));
             if (!stats.ArmorTraining.Contains(armor.Category))
@@ -352,7 +354,11 @@ public static class CharacterEvaluator
         if (stats.EquippedShield is { } shield)
         {
             if (stats.ArmorTraining.Contains(ArmorCategory.Shield))
+            {
                 parts.Add(new D20Modifier(shield.Name, shield.ArmorClass));
+                if (Corrosion.Of(stats.Sheet, shield.Id) is > 0 and var eaten)
+                    parts.Add(new D20Modifier(Corrosion.Label(shield), -eaten));
+            }
             else
                 stats.Warnings.Add(LocalizedText.Create(l => l.Pick(
                     $"{shield.Name[l]} : sans formation, aucun bonus à la CA.",

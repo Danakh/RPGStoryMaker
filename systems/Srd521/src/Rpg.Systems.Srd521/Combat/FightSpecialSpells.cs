@@ -75,6 +75,8 @@ public sealed partial class Fight
             },
         },
         new("goodberry") { NoUseInFights = true, Cast = (_, _) => { } },
+        // Mending (1 minute): out of fights, it removes a corroded weapon's or armor's penalty (Characters.Corrosion).
+        new("mending") { NoUseInFights = true, Cast = (_, _) => { } },
         // False Life: 2d4 + 4 Temporary Hit Points (5 more per slot level above 1), kept if the caster already has more.
         new("false-life")
         {

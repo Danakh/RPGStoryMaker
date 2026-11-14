@@ -242,6 +242,8 @@ public static class AttackOptions
                     setup.AddModifier(RulesText.ProficiencyBonus, current.ProficiencyBonus);
                 if (magic > 0)
                     setup.AddModifier(weapon.MagicBonus > 0 ? weapon.Name : new("Arme magique", "Magic Weapon"), magic);
+                if (Corrosion.Of(stats().Sheet, weapon.Id) is > 0 and var eaten)
+                    setup.AddModifier(Corrosion.Label(weapon), -eaten);
                 if (weapon.Ranged)
                     foreach (var bonus in current.RangedAttackBonuses)
                         setup.AddModifier(bonus.Source, bonus.Value);

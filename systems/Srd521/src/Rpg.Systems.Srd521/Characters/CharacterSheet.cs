@@ -297,6 +297,9 @@ public sealed record CharacterSheet
     /// </summary>
     public IReadOnlyDictionary<string, int> SpentInFight { get; init; } = new Dictionary<string, int>();
 
+    /// <summary>Penalties of weapons and armor eaten away by a monster, by item id (<see cref="Characters.Corrosion"/>).</summary>
+    public IReadOnlyDictionary<string, int> Corrosion { get; init; } = new Dictionary<string, int>();
+
     public IReadOnlyList<Condition> ActiveConditions { get; init; } = [];
 
     public int ExhaustionLevel { get; init; }

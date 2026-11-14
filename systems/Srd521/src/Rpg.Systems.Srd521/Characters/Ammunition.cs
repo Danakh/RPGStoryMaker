@@ -72,6 +72,20 @@ public static partial class Ammunition
         return sheet;
     }
 
+    /// <summary>A piece of ammunition shot in this fight is destroyed (an ooze's Corrosive Form): it can't be recovered.</summary>
+    public static CharacterSheet Destroy(CharacterSheet sheet, string ammunitionId)
+    {
+        int shot = sheet.SpentInFight.GetValueOrDefault(ammunitionId);
+        if (shot == 0)
+            return sheet;
+        var spent = new Dictionary<string, int>(sheet.SpentInFight);
+        if (shot == 1)
+            spent.Remove(ammunitionId);
+        else
+            spent[ammunitionId] = shot - 1;
+        return sheet with { SpentInFight = spent };
+    }
+
     /// <summary>
     /// The fight is over: when the character can search the place (<paramref name="heldTheField"/>), half the ammunition shot
     /// (rounded down) and every weapon thrown come back — a weapon in hand again when the hands are empty —; otherwise all of

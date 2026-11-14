@@ -1825,6 +1825,8 @@ public sealed partial class Fight
         bool wasHurt = target.HitPoints < target.MaxHitPoints;
         bool wasBloodied = target.Bloodied;
         int dealt = Damage(attacker, option, target, total, option.DamageType, critical, detail, other);
+        CorrosiveContact(attacker, option, target, dealt);
+        ReactToHit(attacker, target);
         ArmRampage(attacker, wasBloodied, dealt);
         WeaponPoisonDamage(attacker, option, target, dealt, critical);
         GiantBoonOnHit(attacker, target, dealt);
