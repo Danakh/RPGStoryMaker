@@ -143,11 +143,12 @@ public sealed partial class Srd521PlayerCharacter
         return effects.Count == 0 ? null : l.Pick("Effets en cours (temps restant) : ", "Ongoing effects (time left): ") + string.Join(", ", effects) + ".";
     }
 
-    private static LocalizedText ShortItemEffectName(string effect) => effect switch
+    private LocalizedText ShortItemEffectName(string effect) => effect switch
     {
         Consumables.AntitoxinEffect => new("Antidote", "Antitoxin"),
         Consumables.WeaponPoisonEffect => new("Arme enduite de poison", "Weapon coated with poison"),
-        _ => LocalizedText.Invariant(effect),
+        _ when catalog.Items.TryGetValue(effect, out var potion) => potion.Name,
+        _ => ItemEffectName(effect),
     };
 
 

@@ -123,6 +123,10 @@ public static class CharacterEvaluator
         foreach (var effect in sheet.ItemEffects.Where(e => e.StartsWith("resistance:", StringComparison.Ordinal)))
             if (Enum.TryParse<DamageType>(effect["resistance:".Length..], ignoreCase: true, out var resisted))
                 stats.Resistances.Add(resisted);
+        // Potions with a lasting effect drunk (Potion of Climbing, of Water Breathing): their grants while it lasts (item effect = the item's id).
+        foreach (var effect in sheet.ItemEffects)
+            if (catalog.Items.GetValueOrDefault(effect) is GearDefinition { Use: LastingItemUse lasting } potion)
+                walker.Process(lasting.Grants, potion.Name);
         walker.Finish();
 
         var pending = walker.Pending;
@@ -278,6 +282,14 @@ public static class CharacterEvaluator
             if (entry.Equipped && item is ArmorDefinition armor)
                 (armor.Category == ArmorCategory.Shield ? shields : armors).Add(armor);
         }
+        // A Bag of Holding carried: what it holds weighs nothing (the game's reading: unequipped items up to its capacity, the bag aside).
+        if (sheet.Inventory.Select(e => catalog.Items.GetValueOrDefault(e.ItemId)).OfType<GearDefinition>().Where(g => g.Holds > 0).Select(g => (g.Id, Holds: g.Holds!.Value)).ToList() is { Count: > 0 } bags)
+        {
+            var bagIds = bags.Select(b => b.Id).ToHashSet();
+            decimal stowable = sheet.Inventory.Where(e => !e.Equipped && !bagIds.Contains(e.ItemId))
+                .Sum(e => (catalog.Items.GetValueOrDefault(e.ItemId)?.Weight ?? 0) * e.Quantity);
+            weight -= Math.Min(stowable, bags.Sum(b => b.Holds));
+        }
         stats.CarriedWeight = weight;
         if (armors.Count > 1) errors.Add(L("Une seule armure peut être portée à la fois.", "Only one suit of armor can be worn at a time."));
         if (shields.Count > 1) errors.Add(L("Un seul bouclier peut être porté à la fois.", "Only one shield can be wielded at a time."));
@@ -291,13 +303,17 @@ public static class CharacterEvaluator
                 && (!b.Unarmored || (stats.EquippedArmor is null && stats.EquippedShield is null))).Sum(b => b.FeetAt(sheet.Level))
             + (sheet.ActiveSpells.Contains("longstrider") ? 10 : 0)
             + (stats.InLargeForm ? 10 : 0);
-        if (stats.EquippedArmor is { StrengthRequirement: { } required } heavy && stats.Abilities.Strength < required)
+        if (stats.EquippedArmor is { StrengthRequirement: { } required } heavy && stats.Abilities.Strength < required && walker.MinimumSpeed is null)
         {
             stats.Speed -= 10;
             stats.Warnings.Add(LocalizedText.Create(l => l.Pick(
                 $"{heavy.Name[l]} : Force {required} requise, Vitesse réduite de {RulesText.Distance(10, l)}.",
                 $"{heavy.Name[l]}: Strength {required} required, Speed reduced by {RulesText.Distance(10, l)}")));
         }
+        if (walker.MinimumSpeed is { } minimum)
+            stats.Speed = Math.Max(stats.Speed, minimum);
+        stats.SwimSpeed = walker.SwimSpeeds.Select(feet => feet ?? stats.Speed).DefaultIfEmpty(0).Max();
+        stats.ClimbSpeed = walker.ClimbSpeeds.Select(feet => feet ?? stats.Speed).DefaultIfEmpty(0).Max();
         if (weight > stats.CarryingCapacity)
             stats.Warnings.Add(LocalizedText.Create(l => l.Pick(
                 $"Charge transportée ({RulesText.Weight(weight, l)}) supérieure à la capacité de charge ({RulesText.Weight(stats.CarryingCapacity, l)}).",
@@ -390,6 +406,11 @@ public static class CharacterEvaluator
         private readonly List<(SpellcastingGrant Grant, int ClassLevel)> _spellcasting = [];
         public int HitPointsPerLevel { get; private set; }
         public int? SpeedOverride { get; private set; }
+        /// <summary>Swim and Climb Speeds granted (null: equal to the Speed), applied once the Speed is known.</summary>
+        public List<int?> SwimSpeeds { get; } = [];
+        public List<int?> ClimbSpeeds { get; } = [];
+        /// <summary>A Speed the character has at least, not reduced by Heavy armor (Boots of Striding and Springing).</summary>
+        public int? MinimumSpeed { get; private set; }
         public List<SpeedBonusGrant> SpeedBonuses { get; } = [];
         public List<(int Bonus, LocalizedText Source)> ArmoredArmorClassBonuses { get; } = [];
         /// <summary>Ability score increases of feats (Ability Score Improvement…), on top of the background's.</summary>
@@ -720,6 +741,35 @@ public static class CharacterEvaluator
                     break;
                 case RangedWeaponDamageBonusGrant g:
                     stats.RangedWeaponDamageBonus = Math.Max(stats.RangedWeaponDamageBonus, g.Bonus);
+                    break;
+                case SwimSpeedGrant g:
+                    SwimSpeeds.Add(g.Feet);
+                    break;
+                case ClimbSpeedGrant g:
+                    ClimbSpeeds.Add(g.Feet);
+                    break;
+                case BreathingGrant { Anywhere: true }:
+                    stats.BreathAnywhereSource ??= source;
+                    stats.WaterBreathingSource ??= source;
+                    break;
+                case BreathingGrant:
+                    stats.WaterBreathingSource ??= source;
+                    break;
+                case MinimumSpeedGrant g:
+                    MinimumSpeed = Math.Max(MinimumSpeed ?? 0, g.Feet);
+                    break;
+                case SpellDamageImmunityGrant g:
+                    stats.SpellDamageImmunities.Add(g.Spell);
+                    break;
+                case MissileSnaringGrant:
+                    stats.MissileSnaringSource ??= source;
+                    break;
+                case DeathSaveMinimumGrant g:
+                    if (stats.DeathSaveMinimum is not { } current || current.Minimum < g.Minimum)
+                        stats.DeathSaveMinimum = (g.Minimum, source);
+                    break;
+                case DoubleHitDieHealingGrant:
+                    stats.DoubleHitDieHealingSource ??= source;
                     break;
                 case RelentlessEnduranceGrant:
                     stats.RelentlessEndurance = new LimitedUse(CharacterStats.RelentlessEnduranceId, source, 1);

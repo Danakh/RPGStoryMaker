@@ -80,13 +80,39 @@ public static class MagicItems
     /// <summary>Charges left of <paramref name="item"/> on the sheet.</summary>
     public static int ChargesLeft(CharacterSheet sheet, ItemDefinition item) => Math.Max(0, item.Charges - sheet.ItemUsesSpent.GetValueOrDefault(item.Id));
 
-    /// <summary>A wand of <paramref name="spellId"/> the character carries, with a charge left; null when none.</summary>
+    /// <summary>
+    /// A wand (or another item casting <paramref name="spellId"/>) the character carries, with a charge left or casting it at
+    /// will (no charges), equipped when it is worn and attuned when it asks for it; null when none.
+    /// </summary>
     public static ItemDefinition? WandOf(CharacterStats stats, string spellId)
     {
         var catalog = Content.ContentLoader.LoadSrd();
-        return stats.Sheet.Inventory.Select(e => catalog.Items.GetValueOrDefault(e.ItemId))
-            .FirstOrDefault(i => i is GearDefinition { Use: SpellItemUse use } && use.Spell == spellId && ChargesLeft(stats.Sheet, i) > 0
+        return stats.Sheet.Inventory.Where(e => catalog.Items.GetValueOrDefault(e.ItemId) is { Worn: false } || e.Equipped)
+            .Select(e => catalog.Items.GetValueOrDefault(e.ItemId))
+            .FirstOrDefault(i => i is GearDefinition { Use: SpellItemUse use } && use.Spell == spellId && (i.Charges == 0 || ChargesLeft(stats.Sheet, i) > 0)
                 && (!i.Attunement || stats.Attuned.Contains(i)));
+    }
+
+    /// <summary>
+    /// Pearl of Power (<see cref="SpellSlotItemUse"/>): the highest expended spell slot of <paramref name="maxLevel"/> or lower
+    /// is regained; the sheet and its level (null: no such slot expended).
+    /// </summary>
+    public static (CharacterSheet Sheet, int? Level) RegainSlot(CharacterStats stats, int maxLevel)
+    {
+        for (int level = Math.Min(maxLevel, stats.SpellSlots.Count); level >= 1; level--)
+        {
+            var id = CharacterStats.SpellSlotId(level);
+            int expended = stats.Sheet.ExpendedUses.GetValueOrDefault(id);
+            if (expended == 0)
+                continue;
+            var uses = new Dictionary<string, int>(stats.Sheet.ExpendedUses);
+            if (expended == 1)
+                uses.Remove(id);
+            else
+                uses[id] = expended - 1;
+            return (stats.Sheet with { ExpendedUses = uses }, level);
+        }
+        return (stats.Sheet, null);
     }
 
     /// <summary>One charge of <paramref name="itemId"/> spent.</summary>

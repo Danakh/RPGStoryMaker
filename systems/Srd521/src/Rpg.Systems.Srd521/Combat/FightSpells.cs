@@ -126,6 +126,8 @@ public sealed partial class Fight
                 throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{target.Name[l]} n’est pas mourant.", $"{target.Name[l]} is not dying.")));
             if (target == pc)
                 target = null;
+            if (target is not null && plan.SelfOnly)
+                throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{plan.Spell.Source[l]} ne lance {spell.Name[l]} que sur son porteur.", $"{plan.Spell.Source[l]} casts {spell.Name[l]} only on its wearer.")));
             if (target is null && spell.Effect is SpellSpecialEffect { Id: "warding-bond" })
                 throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{spell.Name[l]} se lance sur un autre membre du groupe.", $"{spell.Name[l]} is cast on another member of the party.")));
             if (SpecialOf(spell)?.Check?.Invoke(this, target ?? pc, spell) is { } cannot)
@@ -359,9 +361,13 @@ public sealed partial class Fight
             BuildTest = () =>
             {
                 var stats = StatsOf(caster);
-                var setup = new D20TestSetup(new D20TestSpec(D20TestKind.AttackRoll, known.Ability))
-                    .AddModifier(RulesText.Abbreviation(known.Ability), stats.AbilityModifier(known.Ability))
-                    .AddModifier(new("Maîtrise", "Proficiency"), stats.ProficiencyBonus);
+                var setup = new D20TestSetup(new D20TestSpec(D20TestKind.AttackRoll, known.Ability));
+                // An item's own attack bonus (Circlet of Blasting) replaces the caster's.
+                if (known.FixedAttackBonus is { } fixedBonus)
+                    setup.AddModifier(known.Source, fixedBonus);
+                else
+                    setup.AddModifier(RulesText.Abbreviation(known.Ability), stats.AbilityModifier(known.Ability))
+                        .AddModifier(new("Maîtrise", "Proficiency"), stats.ProficiencyBonus);
                 ConditionRules.ApplyToOwnTest(setup, caster.Conditions);
                 if (InnateFor(known))
                     setup.AddAdvantage(new("Sorcellerie innée", "Innate Sorcery"), RollMode.Advantage);

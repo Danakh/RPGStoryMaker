@@ -25,6 +25,9 @@ public sealed partial class Srd521Party
     /// <summary>The catalog id of Rations, eaten on journeys.</summary>
     private const string RationsId = "rations";
 
+    /// <summary>The Bead of Nourishment: as much nourishment as 1 day of Rations.</summary>
+    private const string NourishmentId = "bead-of-nourishment";
+
     /// <summary>How far the watch looks for what comes on the way (the fight's far band).</summary>
     private const int WatchFeet = 60;
 
@@ -133,7 +136,15 @@ public sealed partial class Srd521Party
         int eaten = 0;
         foreach (var member in members)
         {
+            // Rations first; a Bead of Nourishment counts as 1 day of Rations.
             var giver = members.Prepend(member).FirstOrDefault(m => m.Sheet.Inventory.Any(e => e.ItemId == RationsId && !e.Equipped));
+            if (giver is null && members.Prepend(member).FirstOrDefault(m => m.Sheet.Inventory.Any(e => e.ItemId == NourishmentId)) is { } beadGiver)
+            {
+                beadGiver.Sheet = Equipment.Remove(beadGiver.Sheet, NourishmentId);
+                member.Sheet = member.Sheet with { DaysWithoutFood = 0 };
+                eaten++;
+                continue;
+            }
             if (giver is null)
             {
                 member.Sheet = member.Sheet with { DaysWithoutFood = member.Sheet.DaysWithoutFood + 1 };

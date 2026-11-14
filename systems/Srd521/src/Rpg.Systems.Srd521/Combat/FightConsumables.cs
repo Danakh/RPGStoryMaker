@@ -66,7 +66,9 @@ public sealed partial class Fight
         var target = targetId is null ? c : Find(targetId);
         if (!target.IsPlayer || target.Dead)
             throw new LocalizedException("Cible invalide : un membre du groupe.", "Invalid target: a member of the party.");
-        if (target != c && gear.Use is not (HealItemUse or StabilizeItemUse))
+        if (Consumables.CannotUse(Stats(), gear) is { } unusable)
+            throw new LocalizedException(unusable);
+        if (target != c && (gear.Use is not (HealItemUse or StabilizeItemUse) || gear.Charges > 0))
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{gear.Name[l]} ne s’utilise que sur soi.", $"{gear.Name[l]} is only used on oneself.")));
         if (gear.Use is StabilizeItemUse && targetId is null)
             target = Dying.FirstOrDefault(p => p != c) ?? c;
@@ -87,6 +89,9 @@ public sealed partial class Fight
                 if (WildShapeBeast is not null)
                     throw new LocalizedException("Impossible en Forme sauvage.", "Impossible in Wild Shape.");
                 return (gear, target);
+            case SpellSlotItemUse slotUse when MagicItems.RegainSlot(Stats(), slotUse.MaxLevel).Level is null:
+                throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{c.Name[l]} n’a dépensé aucun emplacement de sort du niveau {slotUse.MaxLevel} ou moins.",
+                    $"{c.Name[l]} has no expended spell slot of level {slotUse.MaxLevel} or lower.")));
             case HealItemUse when target.HitPoints >= target.MaxHitPoints:
                 throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{target.Name[l]} a déjà tous ses points de vie.", $"{target.Name[l]} already has all their Hit Points.")));
             case AntitoxinItemUse when Consumables.HasEffect(ActorSheet, Consumables.AntitoxinEffect):
@@ -98,10 +103,19 @@ public sealed partial class Fight
         }
         if (WildShapeBeast is not null)
             throw new LocalizedException("Impossible en Forme sauvage.", "Impossible in Wild Shape.");
+        if (MagicAction(gear))
+        {
+            if (c.ActionUsed)
+                throw new LocalizedException("L’action de ce tour est déjà utilisée (action Magie).", "This turn’s action is already used (Magic action).");
+            return (gear, target);
+        }
         if (c.BonusActionUsed)
             throw new LocalizedException("L’action Bonus de ce tour est déjà utilisée.", "This turn’s Bonus Action is already used.");
         return (gear, target);
     }
+
+    /// <summary>A magic item used with the Magic action (Pearl of Power, Periapt of Health), not a Bonus Action.</summary>
+    private static bool MagicAction(GearDefinition gear) => gear.Use is SpellSlotItemUse || gear.Use is HealItemUse && gear.Charges > 0;
 
     private bool PoisonableWeaponInHand() =>
         Equipment.WeaponsInHand(ActorSheet, _catalog).Any(w => w.DamageType is DamageType.Piercing or DamageType.Slashing);
@@ -121,7 +135,7 @@ public sealed partial class Fight
         }
         var (gear, target) = PrepareUse(item, targetId);
         var c = Current;
-        if (gear.Use is StabilizeItemUse)
+        if (gear.Use is StabilizeItemUse || MagicAction(gear))
             UseAction();
         else
             c.BonusActionUsed = true;
@@ -147,6 +161,19 @@ public sealed partial class Fight
                 Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} boit {gear.Name[l]} : Résistance aux dégâts {RulesText.Name(resist.DamageType)[l].ToLowerInvariant()} pendant 1 heure.",
                     $"{c.Name[l]} drinks {gear.Name[l]}: Resistance to {RulesText.Name(resist.DamageType)[l]} damage for 1 hour.")));
                 break;
+            case LastingItemUse lasting:
+                ActorSheet = Consumables.WithLastingEffect(ActorSheet, gear);
+                Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} boit {gear.Name[l]} : {Consumables.LastingText(lasting, l)}.",
+                    $"{c.Name[l]} drinks {gear.Name[l]}: {Consumables.LastingText(lasting, l)}.")));
+                break;
+            case SpellSlotItemUse slotUse:
+            {
+                var (regained, level) = MagicItems.RegainSlot(Stats(), slotUse.MaxLevel);
+                ActorSheet = regained;
+                Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} — {gear.Name[l]} (action Magie) : un emplacement de sort du niveau {level} regagné.",
+                    $"{c.Name[l]} — {gear.Name[l]} (Magic action): one level {level} spell slot regained.")));
+                break;
+            }
             case AntitoxinItemUse:
                 ActorSheet = Consumables.WithEffect(ActorSheet, Consumables.AntitoxinEffect);
                 Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} boit {gear.Name[l]} : Avantage aux jets de sauvegarde contre l’état Empoisonné pendant 1 heure.",

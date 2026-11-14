@@ -165,6 +165,22 @@ public sealed partial class Fight
         return total;
     }
 
+    /// <summary>
+    /// Gloves of Missile Snaring (Reaction, a free hand): the damage of a hit by a Ranged or Thrown weapon is reduced by 1d10 +
+    /// the Dexterity modifier.
+    /// </summary>
+    private int SnareMissile(Combatant attacker, AttackOption option, Combatant target, int total, List<LocalizedText> parts)
+    {
+        if (!target.IsPlayer || attacker.OnPartySide || total <= 0 || target.ReactionUsed || target.Incapacitated || option.Melee || option.SpellId is not null
+            || StatsOf(target) is not { MissileSnaringSource: { } gloves } stats || Equipment.FreeHands(target.Sheet, _catalog) == 0)
+            return total;
+        target.ReactionUsed = true;
+        int roll = _random.NextInt(1, 10);
+        int dex = stats.AbilityModifier(Ability.Dexterity);
+        parts.Add(LocalizedText.Create(l => $"− {gloves[l]} 1d10 [{roll}] {RulesText.Signed(dex)}"));
+        return Math.Max(0, total - Math.Max(0, roll + dex));
+    }
+
     private (Combatant Attacker, Definitions.DamageType Type)? _pendingRedirect;
 
     /// <summary>Deflect Attacks reduced the damage to 0: 1 Focus Point redirects the force to the attacker (Dexterity save).</summary>

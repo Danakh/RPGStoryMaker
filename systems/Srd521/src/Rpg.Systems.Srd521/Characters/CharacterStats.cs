@@ -23,7 +23,11 @@ public sealed record LimitedUse(string Id, LocalizedText Name, int Maximum, int 
 /// <summary>A spell the character can cast: a cantrip, a prepared (or always prepared) spell.</summary>
 /// <param name="FreeCastId">Limited use allowing one cast without a spell slot per Long Rest (Magic Initiate), if any.</param>
 /// <param name="AtWill">Cast without a spell slot, at will (Eldritch Invocations such as Armor of Shadows).</param>
-public sealed record CharacterSpell(SpellDefinition Spell, Ability Ability, LocalizedText Source, string? FreeCastId = null, bool AtWill = false);
+public sealed record CharacterSpell(SpellDefinition Spell, Ability Ability, LocalizedText Source, string? FreeCastId = null, bool AtWill = false)
+{
+    /// <summary>The spell attack bonus of the item casting it (Circlet of Blasting: +5); null: the caster's own.</summary>
+    public int? FixedAttackBonus { get; init; }
+}
 
 public sealed record ArmorClassBreakdown(int Total, IReadOnlyList<D20Modifier> Parts);
 
@@ -278,6 +282,22 @@ public sealed class CharacterStats
     public LocalizedText? InitiativeAdvantageSource { get; internal set; }
     /// <summary>Damage bonus with ranged weapons (Bracers of Archery).</summary>
     public int RangedWeaponDamageBonus { get; internal set; }
+    /// <summary>Swim Speed in feet (Ring of Swimming, Cloak of the Manta Ray); 0: none (swimming costs double).</summary>
+    public int SwimSpeed { get; internal set; }
+    /// <summary>Climb Speed in feet (Slippers of Spider Climbing, Potion of Climbing); 0: none.</summary>
+    public int ClimbSpeed { get; internal set; }
+    /// <summary>What lets the character breathe underwater (Cloak of the Manta Ray, Potion of Water Breathing), or null.</summary>
+    public LocalizedText? WaterBreathingSource { get; internal set; }
+    /// <summary>What lets the character breathe normally in any environment (Necklace of Adaptation), or null.</summary>
+    public LocalizedText? BreathAnywhereSource { get; internal set; }
+    /// <summary>Spells whose damage the character is immune to (Brooch of Shielding: Magic Missile).</summary>
+    public HashSet<string> SpellDamageImmunities { get; } = [];
+    /// <summary>Gloves of Missile Snaring.</summary>
+    public LocalizedText? MissileSnaringSource { get; internal set; }
+    /// <summary>A Death Saving Throw below this counts as this (Periapt of Wound Closure: 10), with its source; null: none.</summary>
+    public (int Minimum, LocalizedText Source)? DeathSaveMinimum { get; internal set; }
+    /// <summary>Hit Point Dice restore twice as many Hit Points (Periapt of Wound Closure).</summary>
+    public LocalizedText? DoubleHitDieHealingSource { get; internal set; }
 
     /// <summary>Goliath Powerful Build.</summary>
     public LocalizedText? PowerfulBuildSource { get; internal set; }

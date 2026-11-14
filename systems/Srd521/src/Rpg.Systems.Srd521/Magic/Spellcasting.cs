@@ -40,6 +40,9 @@ public sealed record CastPlan(CharacterSpell Spell, CastCost Cost, int SlotLevel
     /// <summary>The save DC an item sets for the spell it casts (Wand of Web: 15); null: the caster's.</summary>
     public int? FixedDc { get; init; }
 
+    /// <summary>An item's spell that can target only its user (Ring of Jumping).</summary>
+    public bool SelfOnly { get; init; }
+
     /// <summary>Spell slot levels above the spell's level ("Using a Higher-Level Spell Slot").</summary>
     public int ExtraLevels => Cost == CastCost.Slot ? Math.Max(0, SlotLevel - Spell.Spell.Level) : 0;
 
@@ -187,7 +190,10 @@ public static class Spellcasting
             var use = (SpellItemUse)((GearDefinition)wand).Use!;
             var wandAbility = spell.Lists.Where(stats.SpellcastingAbilities.ContainsKey).Select(list => (Ability?)stats.SpellcastingAbilities[list]).FirstOrDefault()
                 ?? stats.SpellcastingAbilities.Values.Cast<Ability?>().FirstOrDefault() ?? Ability.Charisma;
-            return new CastPlan(new CharacterSpell(spell, wandAbility, wand.Name), CastCost.Charge, spell.Level) { ScrollId = wand.Id, FixedDc = use.Dc };
+            return new CastPlan(new CharacterSpell(spell, wandAbility, wand.Name) { FixedAttackBonus = use.AttackBonus }, wand.Charges > 0 ? CastCost.Charge : CastCost.AtWill, spell.Level)
+            {
+                ScrollId = wand.Id, FixedDc = use.Dc, SelfOnly = use.SelfOnly,
+            };
         }
         if (!stats.Sheet.Inventory.Any(e => e.ItemId == scrollId))
             throw new LocalizedException(LocalizedText.Create(l => l.Pick(

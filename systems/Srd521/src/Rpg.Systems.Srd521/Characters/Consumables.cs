@@ -74,6 +74,9 @@ public static class Consumables
     /// <summary>Spends one use of <paramref name="item"/>: one item is removed once its last use is spent.</summary>
     public static CharacterSheet Spend(CharacterSheet sheet, GearDefinition item)
     {
+        // An item with charges (Pearl of Power) spends one and stays.
+        if (item.Charges > 0)
+            return MagicItems.SpendCharge(sheet, item.Id);
         int uses = item.Use?.Uses ?? 1;
         int spent = sheet.ItemUsesSpent.GetValueOrDefault(item.Id) + 1;
         var spentUses = new Dictionary<string, int>(sheet.ItemUsesSpent);
@@ -105,6 +108,43 @@ public static class Consumables
     /// <summary>The item effect of a Potion of Resistance: "resistance:fire" (read by <c>CharacterEvaluator</c>).</summary>
     public static string ResistanceEffect(DamageType type) => "resistance:" + type.ToString().ToLowerInvariant();
 
+    /// <summary>
+    /// Null when <paramref name="item"/> can be used now: an item with charges needs one left (and to be equipped when worn
+    /// and attuned when it asks for it); otherwise why not.
+    /// </summary>
+    public static LocalizedText? CannotUse(CharacterStats stats, GearDefinition item)
+    {
+        if (item.Charges > 0 && MagicItems.ChargesLeft(stats.Sheet, item) == 0)
+            return LocalizedText.Create(l => l.Pick($"{item.Name[l]} n’a plus de charge (elle revient à l’aube).", $"{item.Name[l]} has no charge left (it returns at dawn)."));
+        if (item.Attunement && !stats.Attuned.Contains(item))
+            return LocalizedText.Create(l => l.Pick($"{item.Name[l]} demande d’être équipé et harmonisé.", $"{item.Name[l]} must be equipped and attuned."));
+        return null;
+    }
+
+    /// <summary>A potion with a lasting effect drunk (<see cref="LastingItemUse"/>): its grants for its duration, even through a rest.</summary>
+    public static CharacterSheet WithLastingEffect(CharacterSheet sheet, GearDefinition potion) =>
+        (sheet with { ItemEffects = sheet.ItemEffects.Contains(potion.Id) ? sheet.ItemEffects : [.. sheet.ItemEffects, potion.Id] })
+            .WithEffect(new TimedEffect(TimedEffect.OfItem(potion.Id), EffectEnd.Timer, ((LastingItemUse)potion.Use!).Minutes));
+
+    /// <summary>"Vitesse d’escalade égale à la Vitesse, 1 heure": what a lasting potion gives, for texts.</summary>
+    public static string LastingText(LastingItemUse lasting, Language l) =>
+        string.Join(l.Pick(" et ", " and "), lasting.Grants.Select(g => GrantText(g, l))) + l.Pick(" pendant ", " for ") + Rpg.Game.World.GameTime.Duration(lasting.Minutes)[l];
+
+    /// <summary>A lasting potion's grant, for the sheet's item effects.</summary>
+    public static LocalizedText GrantName(Grant grant) => LocalizedText.Create(l => GrantText(grant, l));
+
+    private static string GrantText(Grant grant, Language l) => grant switch
+    {
+        ClimbSpeedGrant { Feet: null } => l.Pick("Vitesse d’escalade égale à sa Vitesse", "a Climb Speed equal to their Speed"),
+        ClimbSpeedGrant c => l.Pick("Vitesse d’escalade de ", "a Climb Speed of ") + RulesText.Distance(c.Feet!.Value, l),
+        SwimSpeedGrant { Feet: null } => l.Pick("Vitesse de nage égale à sa Vitesse", "a Swim Speed equal to their Speed"),
+        SwimSpeedGrant s => l.Pick("Vitesse de nage de ", "a Swim Speed of ") + RulesText.Distance(s.Feet!.Value, l),
+        BreathingGrant { Anywhere: true } => l.Pick("respire normalement dans tout environnement", "breathes normally in any environment"),
+        BreathingGrant => l.Pick("respire sous l’eau", "breathes underwater"),
+        SkillAdvantageGrant s => l.Pick($"Avantage aux tests de {RulesText.Name(s.Skill)[l]}", $"Advantage on {RulesText.Name(s.Skill)[l]} checks"),
+        _ => grant.GetType().Name,
+    };
+
     /// <summary>The effect starts (again: its duration starts over).</summary>
     public static CharacterSheet WithEffect(CharacterSheet sheet, string effect) =>
         (sheet with { ItemEffects = sheet.ItemEffects.Contains(effect) ? sheet.ItemEffects : [.. sheet.ItemEffects, effect] })
@@ -123,7 +163,8 @@ public static class Consumables
     public static LocalizedText Verb(GearDefinition item) => item.Use switch
     {
         HealItemUse when item.Id == "goodberry" => new("Manger", "Eat"),
-        HealItemUse or AntitoxinItemUse or ResistanceItemUse => new("Boire", "Drink"),
+        HealItemUse when item.Charges > 0 => new("Utiliser", "Use"),
+        HealItemUse or AntitoxinItemUse or ResistanceItemUse or LastingItemUse => new("Boire", "Drink"),
         WeaponPoisonItemUse => new("Enduire son arme", "Coat weapon"),
         ThrownItemUse => new("Lancer", "Throw"),
         ScrollItemUse => new("Lire", "Read"),
@@ -133,9 +174,14 @@ public static class Consumables
     /// <summary>What the item does, starting with what using it spends (hints of buttons, GM reports).</summary>
     public static LocalizedText Summary(GearDefinition item) => LocalizedText.Create(l => item.Use switch
     {
+        HealItemUse heal when item.Charges > 0 => l.Pick($"Action Magie : récupère {heal.Dice} PV, une fois par aube", $"Magic action: regain {heal.Dice} HP, once per dawn"),
         HealItemUse heal => l.Pick($"Action Bonus : récupère {heal.Dice} PV", $"Bonus Action: regain {heal.Dice} HP"),
+        LastingItemUse lasting => l.Pick("Action Bonus : ", "Bonus Action: ") + LastingText(lasting, l),
+        SpellSlotItemUse slot => l.Pick($"Action Magie : regagne un emplacement de sort dépensé du niveau {slot.MaxLevel} ou moins, une fois par aube",
+            $"Magic action: regain one expended spell slot of level {slot.MaxLevel} or lower, once per dawn"),
         ResistanceItemUse resist => l.Pick($"Action Bonus : Résistance aux dégâts {RulesText.Name(resist.DamageType)[l].ToLowerInvariant()} pendant 1 heure",
             $"Bonus Action: Resistance to {RulesText.Name(resist.DamageType)[l]} damage for 1 hour"),
+        SpellItemUse when item.Charges == 0 => l.Pick("Lance le sort de l’objet à volonté", "Casts the item’s spell at will"),
         SpellItemUse wand => l.Pick("Une charge : lance le sort de l’objet", "One charge: casts the item’s spell"),
         AntitoxinItemUse => l.Pick("Action Bonus : Avantage aux jets de sauvegarde contre l’état Empoisonné pendant 1 heure",
             "Bonus Action: Advantage on saving throws against the Poisoned condition for 1 hour"),

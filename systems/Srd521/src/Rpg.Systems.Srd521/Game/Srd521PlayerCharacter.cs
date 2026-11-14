@@ -139,7 +139,11 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                 + l.Pick(", Vitesse ", ", Speed ") + RulesText.Distance(stats.Speed, l)
                 + l.Pick(", Bonus de maîtrise ", ", Proficiency Bonus ") + RulesText.Signed(stats.ProficiencyBonus)
                 + l.Pick(", Perception passive ", ", Passive Perception ") + stats.PassivePerception
-                + (stats.Darkvision > 0 ? l.Pick(", Vision dans le noir ", ", Darkvision ") + RulesText.Distance(stats.Darkvision, l) : "") + ".");
+                + (stats.Darkvision > 0 ? l.Pick(", Vision dans le noir ", ", Darkvision ") + RulesText.Distance(stats.Darkvision, l) : "")
+                + (stats.SwimSpeed > 0 ? l.Pick(", Vitesse de nage ", ", Swim Speed ") + RulesText.Distance(stats.SwimSpeed, l) : "")
+                + (stats.ClimbSpeed > 0 ? l.Pick(", Vitesse d’escalade ", ", Climb Speed ") + RulesText.Distance(stats.ClimbSpeed, l) : "")
+                + (stats.BreathAnywhereSource is not null ? l.Pick(", respire dans tout environnement", ", breathes in any environment")
+                    : stats.WaterBreathingSource is not null ? l.Pick(", respire sous l’eau", ", breathes underwater") : "") + ".");
             sb.AppendLine(l.Pick("Caractéristiques : ", "Abilities: ") + string.Join(", ", AbilityScores.All.Select(a =>
                 $"{RulesText.Abbreviation(a)[l]} {stats.Abilities[a]} ({RulesText.Signed(stats.AbilityModifier(a))})")));
             sb.AppendLine(l.Pick("Jets de sauvegarde maîtrisés : ", "Proficient saving throws: ") + string.Join(", ", stats.SavingThrowProficiencies.Order().Select(a =>
@@ -244,6 +248,10 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         };
         if (stats.Darkvision > 0)
             statTiles.Add(new(T("Vision dans le noir", "Darkvision"), LocalizedText.Create(l => RulesText.Distance(stats.Darkvision, l))));
+        if (stats.SwimSpeed > 0)
+            statTiles.Add(new(T("Vitesse de nage", "Swim Speed"), LocalizedText.Create(l => RulesText.Distance(stats.SwimSpeed, l))));
+        if (stats.ClimbSpeed > 0)
+            statTiles.Add(new(T("Vitesse d’escalade", "Climb Speed"), LocalizedText.Create(l => RulesText.Distance(stats.ClimbSpeed, l))));
         if (LightTile(stats) is { } light)
             statTiles.Add(light);
         if (stats.Spells.Count > 0)
@@ -743,6 +751,8 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             if (mode.SlotLevel is not null && spell.IsCantrip)
                 return LocalizedText.Create(l => l.Pick($"{spell.Name[l]} est un sort mineur, sans emplacement : mode « normal ».", $"{spell.Name[l]} is a cantrip, without spell slot: mode \"normal\"."));
             plan = fromScroll ? Spellcasting.PlanScroll(stats, spell) : Spellcasting.Plan(stats, spell, mode.Ritual, mode.SlotLevel);
+            if (plan.SelfOnly && !self && plan.Spell.Source is var itemName)
+                return LocalizedText.Create(l => l.Pick($"{itemName[l]} ne lance {spell.Name[l]} que sur son porteur.", $"{itemName[l]} casts {spell.Name[l]} only on its wearer."));
             return CheckMetamagic(action, stats);
         }
         catch (LocalizedException ex)

@@ -108,6 +108,11 @@ public sealed record GearDefinition : ItemDefinition
     public decimal? MountCapacity { get; init; }
     /// <summary>A mount that only a Small rider can ride (the Mastiff).</summary>
     public bool SmallRiders { get; init; }
+    /// <summary>
+    /// An extradimensional container (Bag of Holding: 500 pounds): carried, the weight it holds does not count (the game's
+    /// reading: unequipped items up to that weight); null for other gear.
+    /// </summary>
+    public decimal? Holds { get; init; }
 }
 
 /// <summary>
@@ -123,6 +128,8 @@ public sealed record GearDefinition : ItemDefinition
 [JsonDerivedType(typeof(ScrollItemUse), "scroll")]
 [JsonDerivedType(typeof(SpellItemUse), "spell")]
 [JsonDerivedType(typeof(ResistanceItemUse), "resistance")]
+[JsonDerivedType(typeof(LastingItemUse), "lasting")]
+[JsonDerivedType(typeof(SpellSlotItemUse), "spellSlot")]
 public abstract record ItemUse
 {
     /// <summary>Uses of one item before it is used up (a Healer's Kit: 10).</summary>
@@ -171,7 +178,25 @@ public sealed record ScrollItemUse(string Spell) : ItemUse;
 /// A wand or a staff: one charge (<see cref="ItemDefinition.Charges"/>) casts <paramref name="Spell"/> (a spell id), whatever
 /// the user's spell list; with the item's <paramref name="Dc"/> when it sets one, else the user's spell save DC.
 /// </summary>
-public sealed record SpellItemUse(string Spell, int? Dc = null) : ItemUse;
+/// <remarks>
+/// An item without <see cref="ItemDefinition.Charges"/> casts its spell at will (Hat of Disguise); one worn (<see cref="ItemDefinition.Worn"/>)
+/// casts only while equipped.
+/// </remarks>
+/// <param name="AttackBonus">The item's own spell attack bonus (Circlet of Blasting: +5); null: the user's.</param>
+/// <param name="SelfOnly">The spell can target only the user (Ring of Jumping).</param>
+public sealed record SpellItemUse(string Spell, int? Dc = null, int? AttackBonus = null, bool SelfOnly = false) : ItemUse;
+
+/// <summary>
+/// Drunk as a Bonus Action (Potion of Climbing, Potion of Water Breathing): <see cref="Grants"/> for <see cref="Minutes"/>
+/// game minutes (item effect = the item's id on the sheet's clock, not ended by a rest).
+/// </summary>
+public sealed record LastingItemUse(int Minutes, IReadOnlyList<Grant> Grants) : ItemUse;
+
+/// <summary>
+/// A Magic action (Pearl of Power): regains one expended spell slot of <see cref="MaxLevel"/> or lower (the highest one);
+/// spends one of the item's charges.
+/// </summary>
+public sealed record SpellSlotItemUse(int MaxLevel) : ItemUse;
 
 /// <summary>Drunk as a Bonus Action (Potion of Resistance): Resistance to <paramref name="DamageType"/> for 1 hour.</summary>
 public sealed record ResistanceItemUse(DamageType DamageType) : ItemUse;

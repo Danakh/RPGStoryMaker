@@ -102,7 +102,7 @@ public sealed partial class Fight
                     break;
                 }
                 case SpellMissilesEffect missiles:
-                    foreach (var target in targets)
+                    foreach (var target in targets.Where(t => !t.IsPlayer || !StatsOf(t).SpellDamageImmunities.Contains(spell.Spell)))
                         Consider(spell, target, MissileCount(spell, definition, missiles) * AttackOption.Average(DiceExpression.Parse(missiles.Damage)) * DefenseFactor(target, missiles.DamageType));
                     break;
                 case SpellAttackEffect { Rider: not "spiritualWeapon" }:
@@ -221,6 +221,12 @@ public sealed partial class Fight
                 break;
             case SpellMissilesEffect missiles:
             {
+                // Brooch of Shielding: Immunity to Magic Missile's damage.
+                if (target.IsPlayer && StatsOf(target).SpellDamageImmunities.Contains(spell.Spell))
+                {
+                    Say(LocalizedText.Create(l => l.Pick($"  {definition.Name[l]} : {target.Name[l]} est immunisé contre ses dégâts.", $"  {definition.Name[l]}: {target.Name[l]} is immune to its damage.")));
+                    break;
+                }
                 var dice = DiceExpression.Parse(missiles.Damage);
                 var rolls = Enumerable.Range(0, MissileCount(spell, definition, missiles)).Select(_ => new DiceRoller(_random).Roll(dice)).ToList();
                 var detail = LocalizedText.Invariant(string.Join(" + ", rolls.Select(r => $"{dice}[{string.Join(", ", r.Terms.SelectMany(t => t.Dice).Select(d => d.Value))}]")));

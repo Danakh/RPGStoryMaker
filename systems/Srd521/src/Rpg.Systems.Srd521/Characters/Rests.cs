@@ -34,6 +34,10 @@ public static class Rests
                 $"{sheet.Name} is at 0 Hit Points: a Short Rest requires at least 1 Hit Point (a Long Rest remains possible).")
             : null;
 
+    /// <summary>The item effects only time ends (a Potion of Water Breathing's 24 hours): a rest does not end them, the clock does.</summary>
+    private static List<string> TimedItemEffects(CharacterSheet sheet) =>
+        sheet.ItemEffects.Where(e => sheet.Effects.Any(t => t.Id == TimedEffect.OfItem(e) && t.EndsWith == EffectEnd.Timer)).ToList();
+
     /// <summary>
     /// Short Rest: spends Hit Point Dice one at a time while Hit Points are missing (at most <paramref name="maxHitDice"/>),
     /// each healing the die + Constitution modifier (minimum 1); then limited-use features recharge.
@@ -55,12 +59,15 @@ public static class Rests
         while (spent < available && hp < stats.MaxHitPoints && !sheet.CannotRegainHitPoints)
         {
             int roll = random.NextInt(1, stats.HitDie);
-            int healed = Math.Min(Math.Max(1, roll + con), stats.MaxHitPoints - hp);
+            // Periapt of Wound Closure: the die restores twice as many Hit Points.
+            int factor = stats.DoubleHitDieHealingSource is null ? 1 : 2;
+            int healed = Math.Min(Math.Max(1, roll + con) * factor, stats.MaxHitPoints - hp);
             hp += healed;
             spent++;
             int current = hp;
             lines.Add(LocalizedText.Create(l => l.Pick("Dé de vie : ", "Hit Point Die: ")
                 + $"1d{stats.HitDie} [{roll}]{(con != 0 ? " " + RulesText.Signed(con) : "")}"
+                + (factor == 2 ? $" × 2 ({stats.DoubleHitDieHealingSource![l]})" : "")
                 + l.Pick($" → +{healed} PV ({current}/{stats.MaxHitPoints}).", $" → +{healed} HP ({current}/{stats.MaxHitPoints}).")));
         }
 
@@ -126,7 +133,7 @@ public static class Rests
         }
         sheet = EndLastingConditions(sheet, RestKind.Short, lines);
         // An hour goes by: Antitoxin and a coated weapon's poison wear off.
-        return new RestResult((Magic.Spellcasting.EndShortEffects(sheet) with { ItemEffects = [] }).WithoutStaleEffects(), lines);
+        return new RestResult((Magic.Spellcasting.EndShortEffects(sheet) with { ItemEffects = TimedItemEffects(sheet) }).WithoutStaleEffects(), lines);
     }
 
     /// <summary>
@@ -185,7 +192,7 @@ public static class Rests
             ActiveSpells = [],
             ReceivedSpells = new Dictionary<string, string>(),
             ConcentrationElsewhere = null,
-            ItemEffects = [],
+            ItemEffects = TimedItemEffects(sheet),
             ActiveSpellSlots = new Dictionary<string, int>(),
             MemorizeSpellReady = false,
         };

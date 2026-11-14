@@ -749,8 +749,17 @@ public sealed partial class Fight
 
     private void DeathSave(Combatant c)
     {
-        var setup = new D20TestSetup(D20TestSpec.Save(Ability.Constitution, 10)) { RerollNaturalOnesSource = Stats().RerollNaturalOnesSource };
+        var stats = StatsOf(c);
+        var setup = new D20TestSetup(D20TestSpec.Save(Ability.Constitution, 10)) { RerollNaturalOnesSource = stats.RerollNaturalOnesSource };
         var result = D20TestResolver.Resolve(setup, _random);
+        // Periapt of Wound Closure: a roll of 9 or lower becomes a 10.
+        int natural = result.Natural;
+        LocalizedText raised = LocalizedText.Empty;
+        if (stats.DeathSaveMinimum is { } floor && natural < floor.Minimum)
+        {
+            natural = floor.Minimum;
+            raised = LocalizedText.Create(l => $" → {floor.Minimum} ({floor.Source[l]})");
+        }
         LocalizedText outcome;
         LocalizedText? highlight = null;
         if (result.Natural == 20)
@@ -765,10 +774,10 @@ public sealed partial class Fight
         }
         else
         {
-            if (result.Natural >= 10)
+            if (natural >= 10)
                 c.DeathSaveSuccesses++;
             else
-                c.DeathSaveFailures += result.Natural == 1 ? 2 : 1;
+                c.DeathSaveFailures += natural == 1 ? 2 : 1;
 
             if (c.DeathSaveFailures >= 3)
             {
@@ -784,12 +793,12 @@ public sealed partial class Fight
             }
             else
             {
-                outcome = LocalizedText.Create(l => (result.Natural >= 10 ? l.Pick("réussite", "success") : l.Pick("échec", "failure"))
+                outcome = LocalizedText.Create(l => (natural >= 10 ? l.Pick("réussite", "success") : l.Pick("échec", "failure"))
                     + l.Pick($" ({c.DeathSaveSuccesses} réussite(s), {c.DeathSaveFailures} échec(s)).", $" ({c.DeathSaveSuccesses} success(es), {c.DeathSaveFailures} failure(s))."));
             }
         }
         Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} — jet de sauvegarde contre la mort : ", $"{c.Name[l]} — death saving throw: ")
-            + Dice(result) + " → " + outcome[l]), highlight);
+            + Dice(result) + raised[l] + " → " + outcome[l]), highlight);
         CheckOutcome();
     }
 
@@ -1866,6 +1875,7 @@ public sealed partial class Fight
         }
         total = Weaken(attacker, Math.Max(0, total), parts);
         total = DeflectAttacks(attacker, option, target, total, parts);
+        total = SnareMissile(attacker, option, target, total, parts);
         // Damage of another type (Necrotic Bite…), resisted on its own.
         (int Amount, DamageType Type, string Detail)? other = null;
         if (option.ExtraDamage is { } extraDamage)
@@ -2046,8 +2056,8 @@ public sealed partial class Fight
     /// <summary>Underwater Combat: anything underwater has Resistance to Fire damage.</summary>
     private bool WaterResists(DamageType type) => Underwater && type == DamageType.Fire;
 
-    /// <summary>A combatant's Swim Speed: a monster's (or a Wild Shape beast's), none for a character.</summary>
-    public int SwimSpeed(Combatant c) => c.IsPlayer ? WildShapeBeastOf(c)?.SwimSpeed ?? 0 : c.Monster?.SwimSpeed ?? 0;
+    /// <summary>A combatant's Swim Speed: a monster's, a Wild Shape beast's, or a character's (Ring of Swimming…).</summary>
+    public int SwimSpeed(Combatant c) => c.IsPlayer ? WildShapeBeastOf(c)?.SwimSpeed ?? StatsOf(c).SwimSpeed : c.Monster?.SwimSpeed ?? 0;
 
     /// <summary>The <see cref="Actor"/>'s Resistances: the sheet's, plus Bludgeoning, Piercing and Slashing while raging.</summary>
     private bool PlayerResists(DamageType type) =>

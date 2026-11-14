@@ -1,4 +1,5 @@
 using Rpg.Core.Dice;
+using Rpg.Game.Rules;
 using Rpg.Game.World;
 using Rpg.Systems.Srd521.Abilities;
 using Rpg.Systems.Srd521.Characters;
@@ -6,6 +7,8 @@ using Rpg.Systems.Srd521.Checks;
 using Rpg.Systems.Srd521.Combat;
 using Rpg.Systems.Srd521.Content;
 using Rpg.Systems.Srd521.Definitions;
+using Rpg.Systems.Srd521.Game;
+using Rpg.Systems.Srd521.Magic;
 using Rpg.Systems.Srd521.Tests.Combat;
 
 namespace Rpg.Systems.Srd521.Tests.Characters;
@@ -102,5 +105,149 @@ public class MagicItemTests
         Assert.True(result is Rpg.Game.Rules.GmActionApplied, (result as Rpg.Game.Rules.GmActionRejected)?.Reason.French);
         Assert.Contains(DamageType.Fire, Stats(pc.Sheet).Resistances);
         Assert.DoesNotContain(pc.Sheet.Inventory, e => e.ItemId == "potion-of-resistance-fire");
+    }
+
+    private static CharacterSheet Wearing(CharacterSheet sheet, params string[] items)
+    {
+        sheet = Owning(sheet, items);
+        foreach (var item in items)
+            sheet = Equipment.Equip(sheet, Catalog, item).Sheet;
+        return sheet;
+    }
+
+    private static Srd521PlayerCharacter Character(CharacterSheet sheet) => (Srd521PlayerCharacter)Srd521GameRules.Instance.CreateCharacter(sheet);
+
+    private static GmActionResult Use(Srd521PlayerCharacter pc, string item) =>
+        pc.Apply(GmAction.Create(Srd521GameRules.UseItem, new { item, target = "soi-même" }));
+
+    private static string Log(Fight fight) => string.Join("\n", fight.Log.Select(e => e.Text.French));
+
+    [Fact]
+    public void MovementItems_GiveSwimAndClimbSpeeds_AndAMinimumSpeed()
+    {
+        Assert.Equal(40, Stats(Wearing(FightTests.Thorin(), "ring-of-swimming")).SwimSpeed);
+        var manta = Stats(Wearing(FightTests.Thorin(), "cloak-of-the-manta-ray"));
+        Assert.Equal(60, manta.SwimSpeed);
+        Assert.NotNull(manta.WaterBreathingSource);
+        Assert.Null(manta.BreathAnywhereSource);
+        var gloves = Stats(Wearing(FightTests.Thorin(), "gloves-of-swimming-and-climbing"));
+        Assert.Equal((gloves.Speed, gloves.Speed), (gloves.SwimSpeed, gloves.ClimbSpeed));
+        Assert.Equal(0, Stats(FightTests.Thorin()).SwimSpeed);
+        Assert.NotNull(Stats(Wearing(FightTests.Thorin(), "necklace-of-adaptation")).BreathAnywhereSource);
+
+        // Boots of Striding and Springing: Plate Armor without the Strength it asks no longer slows the wearer.
+        var thorin = FightTests.Thorin();
+        var weak = thorin with
+        {
+            BaseAbilityScores = thorin.BaseAbilityScores with { Strength = 8 },
+            Inventory = [.. thorin.Inventory.Where(e => Catalog.Items[e.ItemId] is not ArmorDefinition { Category: not ArmorCategory.Shield }), new InventoryEntry("plate-armor") { Equipped = true }],
+        };
+        int slowed = Stats(weak).Speed;
+        Assert.Equal(slowed + 10, Stats(Wearing(weak, "boots-of-striding-and-springing")).Speed);
+    }
+
+    [Fact]
+    public void ACharacterWithASwimSpeed_SwimsAtIt_InAnUnderwaterFight()
+    {
+        var fight = Fight.Start(Catalog, Wearing(FightTests.Thorin(), "ring-of-swimming"), [new EnemyGroup("zombie", 1, CombatRange.Far)], new ScriptedRandomSource([20, 1]), underwater: true);
+        Assert.Equal(40, fight.SwimSpeed(fight.Player));
+    }
+
+    [Fact]
+    public void LastingPotions_LastTheirTime_ThroughARest()
+    {
+        var pc = Character(Owning(FightTests.Thorin(), "potion-of-water-breathing", "potion-of-climbing"));
+        var result = Use(pc, "Potion de respiration aquatique");
+        Assert.True(result is GmActionApplied, (result as GmActionRejected)?.Reason.French);
+        Assert.Contains("respire sous l’eau pendant 1 jour", ((GmActionApplied)result).Note.French);
+        Assert.IsType<GmActionApplied>(Use(pc, "potion-of-climbing"));
+        var stats = Stats(pc.Sheet);
+        Assert.NotNull(stats.WaterBreathingSource);
+        Assert.Equal(stats.Speed, stats.ClimbSpeed);
+        Assert.Contains(pc.Sheet.Effects, e => e.Id == TimedEffect.OfItem("potion-of-water-breathing") && e.Minutes == 24 * 60);
+
+        var rested = Rests.ShortRest(stats, new ScriptedRandomSource([1, 1, 1, 1, 1])).Sheet;
+        Assert.NotNull(Stats(rested).WaterBreathingSource);
+    }
+
+    [Fact]
+    public void ThePearlOfPower_RegainsASpellSlot_OncePerDawn()
+    {
+        var elora = Pregenerated.OfClass("wizard")!;
+        var pc = Character(Wearing(elora with { ExpendedUses = new Dictionary<string, int> { [CharacterStats.SpellSlotId(1)] = 2 } }, "pearl-of-power"));
+        var result = Use(pc, "Perle de thaumaturgie");
+        Assert.True(result is GmActionApplied, (result as GmActionRejected)?.Reason.French);
+        Assert.Equal(1, pc.Sheet.ExpendedUses[CharacterStats.SpellSlotId(1)]);
+        Assert.Contains(pc.Sheet.Inventory, e => e.ItemId == "pearl-of-power");
+        var again = Use(pc, "pearl-of-power");
+        Assert.Contains("plus de charge", ((GmActionRejected)again).Reason.French);
+        var (dawn, _) = MagicItems.Dawn(pc.Sheet, Catalog, new ScriptedRandomSource([1]));
+        Assert.Equal(1, MagicItems.ChargesLeft(dawn, Catalog.Items["pearl-of-power"]));
+    }
+
+    [Fact]
+    public void ThePeriaptOfWoundClosure_TurnsLowDeathSavesIntoSuccesses_AndDoublesHitDice()
+    {
+        var hurt = Wearing(FightTests.Pip(), "periapt-of-wound-closure") with { CurrentHitPoints = 1 };
+        // The goblin's shortbow drops Pip; three death saves of 5 become 10s.
+        var fight = Fight.Start(Catalog, hurt, [new EnemyGroup("goblin-warrior", 1, CombatRange.Near)], new ScriptedRandomSource([2, 20, 15, 3, 5, 5, 5]));
+        Assert.False(fight.Player.Dead);
+        Assert.True(fight.Player.Stable);
+        Assert.Contains("→ 10 (Amulette de cicatrisation)", Log(fight));
+
+        var wounded = Wearing(FightTests.Thorin(), "periapt-of-wound-closure") with { CurrentHitPoints = 1 };
+        var stats = Stats(wounded);
+        int con = stats.AbilityModifier(Ability.Constitution);
+        var rested = Rests.ShortRest(stats, new ScriptedRandomSource([3]), maxHitDice: 1).Sheet;
+        Assert.Equal(1 + (3 + con) * 2, rested.CurrentHitPoints);
+    }
+
+    [Fact]
+    public void TheBroochOfShielding_IgnoresMagicMissile_AndGlovesSnareMissiles()
+    {
+        var brooch = Stats(Wearing(FightTests.Thorin(), "brooch-of-shielding"));
+        Assert.Contains("magic-missile", brooch.SpellDamageImmunities);
+        Assert.Contains(DamageType.Force, brooch.Resistances);
+
+        // Pip, hit by the goblin's shortbow for 5: the gloves take 1d10 [3] + Dex off it.
+        var pip = Wearing(FightTests.Pip(), "gloves-of-missile-snaring");
+        Assert.NotNull(Stats(pip).MissileSnaringSource);
+        // A hand free: the weapons put away.
+        pip = pip with { Inventory = [.. pip.Inventory.Select(e => Catalog.Items[e.ItemId] is WeaponDefinition ? e with { Equipped = false } : e)] };
+        Assert.True(Equipment.FreeHands(pip, Catalog) > 0);
+        var fight = Fight.Start(Catalog, pip, [new EnemyGroup("goblin-warrior", 1, CombatRange.Near)], new ScriptedRandomSource([2, 20, 15, 3, 3]));
+        Assert.Contains("Gants piégeurs de projectiles 1d10 [3]", Log(fight));
+        Assert.Equal(Stats(pip).MaxHitPoints, fight.Player.HitPoints);
+    }
+
+    [Fact]
+    public void ItemsCastingSpells_AtWill_OrWithTheirOwnAttackBonus()
+    {
+        var hat = Stats(Wearing(FightTests.Thorin(), "hat-of-disguise"));
+        var plan = Spellcasting.PlanScroll(hat, Catalog.Spells["disguise-self"]);
+        Assert.Equal(CastCost.AtWill, plan.Cost);
+        // Not worn, the hat casts nothing.
+        Assert.Throws<Rpg.Localization.LocalizedException>(() => Spellcasting.PlanScroll(Stats(Owning(FightTests.Thorin(), "hat-of-disguise")), Catalog.Spells["disguise-self"]));
+
+        var circlet = Wearing(FightTests.Thorin(), "circlet-of-blasting");
+        var blast = Spellcasting.PlanScroll(Stats(circlet), Catalog.Spells["scorching-ray"]);
+        Assert.Equal((CastCost.Charge, 5), (blast.Cost, blast.Spell.FixedAttackBonus!.Value));
+        var fight = Fight.Start(Catalog, circlet, [new EnemyGroup("zombie", 1, CombatRange.Near)], new ScriptedRandomSource([20, 1, 10, 1, 1, 10, 1, 1, 10, 1, 1, 1, 1]));
+        fight.CastSpell("scorching-ray", fight.Enemies[0].Id, scroll: true);
+        Assert.Contains("+5 Diadème de destruction", Log(fight));
+        Assert.Equal(0, MagicItems.ChargesLeft(fight.ResultingSheet, Catalog.Items["circlet-of-blasting"]));
+
+        // The Ring of Jumping casts Jump on its wearer only.
+        var ring = Character(Wearing(FightTests.Thorin(), "ring-of-jumping"));
+        var other = ring.Apply(GmAction.Create(Srd521GameRules.CastSpell, new { spell = "jump", mode = "parchemin", target = "Mira" }));
+        Assert.Contains("que sur son porteur", ((GmActionRejected)other).Reason.French);
+    }
+
+    [Fact]
+    public void TheBagOfHolding_CarriesWeightForFree()
+    {
+        var sheet = Owning(FightTests.Thorin(), "crowbar", "crowbar", "crowbar");
+        decimal before = Stats(sheet).CarriedWeight;
+        Assert.True(Stats(Owning(sheet, "bag-of-holding")).CarriedWeight <= before - 15 + 5);
     }
 }

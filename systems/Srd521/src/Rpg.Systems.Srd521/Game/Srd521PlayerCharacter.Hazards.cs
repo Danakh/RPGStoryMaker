@@ -205,6 +205,9 @@ public sealed partial class Srd521PlayerCharacter
     {
         bool? success = null;
         LocalizedText? saveText = null;
+        // Necklace of Adaptation: breathing normally in any environment, no suffocation.
+        if (spec.Suffocation && Stats().BreathAnywhereSource is { } breath)
+            return (null, null, LocalizedText.Create(l => l.Pick($"{Sheet.Name} respire normalement ({breath[l]}) : pas d’asphyxie.", $"{Sheet.Name} breathes normally ({breath[l]}): no suffocation.")));
         if (spec.Save is { } ability)
         {
             var stats = Stats();
@@ -358,9 +361,11 @@ public sealed partial class Srd521PlayerCharacter
 
         int successes = 0, failures = 0;
         var rolls = new List<int>();
+        // Periapt of Wound Closure: a roll of 9 or lower becomes a 10 (always Stable).
+        int floor = Stats().DeathSaveMinimum?.Minimum ?? 1;
         while (successes < 3 && failures < 3)
         {
-            int d20 = random.NextInt(1, 20);
+            int d20 = Math.Max(floor, random.NextInt(1, 20));
             rolls.Add(d20);
             if (d20 == 20)
             {

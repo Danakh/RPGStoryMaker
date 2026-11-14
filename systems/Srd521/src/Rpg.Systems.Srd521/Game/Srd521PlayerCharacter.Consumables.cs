@@ -32,11 +32,21 @@ public sealed partial class Srd521PlayerCharacter
         }
         var gear = item;
         bool self = IsSelf(action.GetText("target"));
+        if (item.Use is not (ScrollItemUse or SpellItemUse) && Consumables.CannotUse(Stats(), item) is { } unusable)
+            return unusable;
         return item.Use switch
         {
             ScrollItemUse => LocalizedText.Create(l => l.Pick(
                 $"{gear.Name[l]} se lit : cast_spell avec le sort du parchemin et le mode « {ScrollMode.French} ».",
                 $"{gear.Name[l]} is read: cast_spell with the scroll's spell and the mode \"{ScrollMode.English}\".")),
+            SpellItemUse spellUse => LocalizedText.Create(l => l.Pick(
+                $"{gear.Name[l]} lance un sort : cast_spell avec « {catalog.Spells.GetValueOrDefault(spellUse.Spell)?.Name[l] ?? spellUse.Spell} » et le mode « {ScrollMode.French} ».",
+                $"{gear.Name[l]} casts a spell: cast_spell with \"{catalog.Spells.GetValueOrDefault(spellUse.Spell)?.Name[l] ?? spellUse.Spell}\" and the mode \"{ScrollMode.English}\".")),
+            HealItemUse or SpellSlotItemUse when gear.Charges > 0 && !self => LocalizedText.Create(l => l.Pick(
+                $"{gear.Name[l]} ne sert qu’à son porteur.", $"{gear.Name[l]} only serves its wearer.")),
+            SpellSlotItemUse slotUse when MagicItems.RegainSlot(Stats(), slotUse.MaxLevel).Level is null => LocalizedText.Create(l => l.Pick(
+                $"{Sheet.Name} n’a dépensé aucun emplacement de sort du niveau {slotUse.MaxLevel} ou moins.",
+                $"{Sheet.Name} has no expended spell slot of level {slotUse.MaxLevel} or lower.")),
             ThrownItemUse when ObjectTarget(action.GetText("target")) is null => LocalizedText.Create(l => l.Pick(
                 $"{gear.Name[l]} se lance : sur une créature, c'est une attaque (start_combat ; le joueur le lance avec les commandes de combat) ; sur un objet (une serrure, une porte, des cordes), target « objet : <l'objet> ».",
                 $"{gear.Name[l]} is thrown: at a creature, that is an attack (start_combat; the player throws it with the combat commands); at an object (a lock, a door, ropes), target \"object: <the object>\".")),
@@ -111,6 +121,24 @@ public sealed partial class Srd521PlayerCharacter
                 note = LocalizedText.Create(l => l.Pick($"{Sheet.Name} enduit son arme de {gear.Name[l]} : son prochain coup perforant ou tranchant (dans la minute) inflige {poison.Dice} dégâts de poison de plus.",
                     $"{Sheet.Name} coats their weapon with {gear.Name[l]}: its next Piercing or Slashing hit (within a minute) deals {poison.Dice} more Poison damage."));
                 break;
+            case LastingItemUse lasting:
+            {
+                var drinker = self ? this : PartyMember(target);
+                if (drinker is not null)
+                    drinker.Sheet = Consumables.WithLastingEffect(drinker.Sheet, gear);
+                var who = drinker?.Name ?? target ?? Sheet.Name;
+                note = LocalizedText.Create(l => l.Pick($"{who} boit {gear.Name[l]} : {Consumables.LastingText(lasting, l)}.",
+                    $"{who} drinks {gear.Name[l]}: {Consumables.LastingText(lasting, l)}."));
+                break;
+            }
+            case SpellSlotItemUse slotUse:
+            {
+                var (regained, level) = MagicItems.RegainSlot(Stats(), slotUse.MaxLevel);
+                Sheet = regained;
+                note = LocalizedText.Create(l => l.Pick($"{Sheet.Name} utilise {gear.Name[l]} (action Magie) : un emplacement de sort du niveau {level} regagné ; l’objet resservira à l’aube.",
+                    $"{Sheet.Name} uses {gear.Name[l]} (Magic action): one level {level} spell slot regained; the item works again at dawn."));
+                break;
+            }
             default: // Healer's Kit
             {
                 var left = Sheet.Inventory.Any(e => e.ItemId == gear.Id) ? Consumables.UsesLeft(Sheet, gear) ?? gear.Use!.Uses : 0;
@@ -188,9 +216,9 @@ public sealed partial class Srd521PlayerCharacter
         if (gear.Use is StabilizeItemUse)
             throw new LocalizedException(LocalizedText.Create(l => l.Pick(
                 $"{gear.Name[l]} stabilise une autre créature : dites au MJ qui vous soignez.", $"{gear.Name[l]} stabilizes another creature: tell the GM whom you tend.")));
-        if (gear.Use is ScrollItemUse)
+        if (gear.Use is ScrollItemUse or SpellItemUse)
             throw new LocalizedException(LocalizedText.Create(l => l.Pick(
-                $"{gear.Name[l]} se lit : dites au MJ quel sort vous lancez.", $"{gear.Name[l]} is read: tell the GM which spell you cast.")));
+                $"{gear.Name[l]} lance un sort : dites au MJ quel sort vous lancez.", $"{gear.Name[l]} casts a spell: tell the GM which spell you cast.")));
         var action = GmAction.Create(UseItem, new { item = gear.Id, target = SelfTarget.English });
         if (ValidateUseItem(action, out _) is { } error)
             throw new LocalizedException(error);
@@ -214,15 +242,19 @@ public sealed partial class Srd521PlayerCharacter
             return item.Use is not ThrownItemUse && fight.CanUseItem(item.Id) is null
                 ? [new SheetCommand(Consumables.Verb(item), $"use {item.Id}", Consumables.Summary(item), item.Use is ScrollItemUse ? CommandColor.Orange : CommandColor.Green)]
                 : [];
-        if (item.Use is ThrownItemUse or StabilizeItemUse or ScrollItemUse)
+        if (item.Use is ThrownItemUse or StabilizeItemUse or ScrollItemUse or SpellItemUse)
             return [];
         return ValidateUseItem(GmAction.Create(UseItem, new { item = item.Id, target = SelfTarget.English }), out _) is null
             ? [new SheetCommand(Consumables.Verb(item), $"use {item.Id}", Consumables.Summary(item))]
             : [];
     }
 
-    private static LocalizedText ItemEffectName(string effect) => effect switch
+    private LocalizedText ItemEffectName(string effect) => effect switch
     {
+        _ when catalog.Items.GetValueOrDefault(effect) is GearDefinition { Use: LastingItemUse lasting } potion
+            => LocalizedText.Create(l => $"{potion.Name[l]} ({string.Join(", ", lasting.Grants.Select(g => Consumables.GrantName(g)[l]))})"),
+        _ when effect.StartsWith("resistance:", StringComparison.Ordinal) && Enum.TryParse<DamageType>(effect["resistance:".Length..], ignoreCase: true, out var resisted)
+            => LocalizedText.Create(l => l.Pick($"Résistance aux dégâts {RulesText.Name(resisted)[l].ToLowerInvariant()}", $"Resistance to {RulesText.Name(resisted)[l]} damage")),
         Consumables.AntitoxinEffect => new("Antidote (Avantage aux JS contre l’état Empoisonné)", "Antitoxin (Advantage on saves against the Poisoned condition)"),
         Consumables.WeaponPoisonEffect => new("Arme enduite de poison (+1d4 poison au prochain coup)", "Weapon coated with poison (+1d4 Poison on the next hit)"),
         _ => LocalizedText.Invariant(effect),

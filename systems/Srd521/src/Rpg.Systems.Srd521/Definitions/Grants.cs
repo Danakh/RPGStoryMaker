@@ -112,6 +112,14 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(SkillAdvantageGrant), "skillAdvantage")]
 [JsonDerivedType(typeof(InitiativeAdvantageGrant), "initiativeAdvantage")]
 [JsonDerivedType(typeof(RangedWeaponDamageBonusGrant), "rangedWeaponDamageBonus")]
+[JsonDerivedType(typeof(SwimSpeedGrant), "swimSpeed")]
+[JsonDerivedType(typeof(ClimbSpeedGrant), "climbSpeed")]
+[JsonDerivedType(typeof(BreathingGrant), "breathing")]
+[JsonDerivedType(typeof(MinimumSpeedGrant), "minimumSpeed")]
+[JsonDerivedType(typeof(SpellDamageImmunityGrant), "spellDamageImmunity")]
+[JsonDerivedType(typeof(MissileSnaringGrant), "missileSnaring")]
+[JsonDerivedType(typeof(DeathSaveMinimumGrant), "deathSaveMinimum")]
+[JsonDerivedType(typeof(DoubleHitDieHealingGrant), "doubleHitDieHealing")]
 public abstract record Grant;
 
 public sealed record SkillProficiencyGrant(IReadOnlyList<Skill> Skills) : Grant;
@@ -463,6 +471,39 @@ public sealed record InitiativeAdvantageGrant : Grant;
 
 /// <summary>A bonus to the damage of attacks with ranged weapons (Bracers of Archery: +2).</summary>
 public sealed record RangedWeaponDamageBonusGrant(int Bonus) : Grant;
+
+/// <summary>A Swim Speed of <see cref="Feet"/> (Ring of Swimming: 40), or equal to the Speed when null (Gloves of Swimming and Climbing); the highest wins.</summary>
+public sealed record SwimSpeedGrant(int? Feet = null) : Grant;
+
+/// <summary>A Climb Speed of <see cref="Feet"/>, or equal to the Speed when null (Slippers of Spider Climbing, Potion of Climbing); the highest wins.</summary>
+public sealed record ClimbSpeedGrant(int? Feet = null) : Grant;
+
+/// <summary>
+/// Breathing underwater (Cloak of the Manta Ray, Potion of Water Breathing), or normally in any environment when
+/// <see cref="Anywhere"/> (Necklace of Adaptation): no suffocation hazard affects such a character.
+/// </summary>
+public sealed record BreathingGrant(bool Anywhere = false) : Grant;
+
+/// <summary>
+/// The Speed is at least <see cref="Feet"/> and is not reduced by Heavy armor nor by the carried weight (Boots of Striding
+/// and Springing: 30 feet).
+/// </summary>
+public sealed record MinimumSpeedGrant(int Feet) : Grant;
+
+/// <summary>Immunity to the damage of one spell (Brooch of Shielding: Magic Missile).</summary>
+public sealed record SpellDamageImmunityGrant(string Spell) : Grant;
+
+/// <summary>
+/// Gloves of Missile Snaring: hit by a Ranged or Thrown weapon attack with a free hand, the Reaction reduces the damage by
+/// 1d10 + the Dexterity modifier.
+/// </summary>
+public sealed record MissileSnaringGrant : Grant;
+
+/// <summary>A Death Saving Throw of <see cref="Minimum"/> − 1 or lower counts as <see cref="Minimum"/> (Periapt of Wound Closure: 10).</summary>
+public sealed record DeathSaveMinimumGrant(int Minimum) : Grant;
+
+/// <summary>A Hit Point Die rolled to regain Hit Points restores twice as many (Periapt of Wound Closure).</summary>
+public sealed record DoubleHitDieHealingGrant : Grant;
 
 /// <summary>Base for grants requiring a player decision, stored in the character sheet under <see cref="ChoiceId"/>.</summary>
 public abstract record ChoiceGrant(string ChoiceId, LocalizedText Prompt, int Count) : Grant;
