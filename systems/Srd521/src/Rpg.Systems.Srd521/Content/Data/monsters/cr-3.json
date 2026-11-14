@@ -176,7 +176,7 @@
     ],
     "attacks": [
       {"id": "javelin", "name": {"en": "Javelin", "fr": "Javeline"}, "kind": "meleeOrRanged", "bonus": 5, "reach": 10, "rangeNormal": 30, "rangeLong": 120, "damage": "3d6+3", "damageType": "piercing"},
-      {"id": "morningstar", "name": {"en": "Morningstar", "fr": "Morgenstern"}, "kind": "melee", "bonus": 5, "reach": 10, "damage": "2d8+3", "damageType": "piercing"}
+      {"id": "morningstar", "name": {"en": "Morningstar", "fr": "Morgenstern"}, "kind": "melee", "bonus": 5, "reach": 10, "damage": "2d8+3", "damageType": "piercing", "advantageIfGrappled": true}
     ],
     "saveAttacks": [
       {"id": "quick-grapple", "name": {"en": "Quick Grapple", "fr": "Lutte rapide"}, "ability": "dexterity", "dc": 13, "bonusAction": true, "rangeFeet": 10, "maxSize": "medium", "grapple": {"escapeDc": 13, "maxSize": "medium"}}

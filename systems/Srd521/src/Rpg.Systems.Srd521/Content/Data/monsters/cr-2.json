@@ -138,7 +138,7 @@
       {"kind": "text", "name": {"en": "Tunneler", "fr": "Fouisseur"}, "description": {"en": "The ankheg can burrow through solid rock at half its Burrow Speed and leaves a 10-foot-diameter tunnel in its wake.", "fr": "L’ankheg peut creuser à travers la roche à concurrence de la moitié de sa Vitesse de fouissement en laissant un tunnel de 3 m de diamètre dans son sillage."}}
     ],
     "attacks": [
-      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 5, "damage": "2d6+3", "damageType": "slashing", "extraDamage": "1d6", "extraDamageType": "acid", "grapple": {"escapeDc": 13, "maxSize": "large"}}
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 5, "damage": "2d6+3", "damageType": "slashing", "extraDamage": "1d6", "extraDamageType": "acid", "advantageIfGrappled": true, "grapple": {"escapeDc": 13, "maxSize": "large"}}
     ],
     "saveAttacks": [
       {"id": "acid-spray", "name": {"en": "Acid Spray", "fr": "Aspersion acide"}, "ability": "dexterity", "dc": 12, "area": "near", "damage": "4d6", "damageType": "acid", "halfOnSuccess": true, "recharge": 6}
@@ -395,12 +395,12 @@
     "challengeRating": "2", "experience": 450, "darkvision": 60,
     "immunities": ["acid"], "conditionImmunities": ["prone"],
     "traits": [
-      {"kind": "text", "name": {"en": "Adhesive (Object Form Only)", "fr": "Engluage (forme d’objet uniquement)"}, "description": {"en": "The mimic adheres to anything that touches it. A Huge or smaller creature adhered to the mimic has the Grappled condition (escape DC 13). Ability checks made to escape this grapple have Disadvantage.", "fr": "La mimique adhère à tout ce qui la touche. Une créature de taille TG ou inférieure à laquelle la mimique adhère subit l’état Agrippé (évasion DD 13). Les tests de caractéristique visant à s’extraire de cette prise subissent le Désavantage."}},
-      {"kind": "text", "name": {"en": "Shape-Shift", "fr": "Changement d’aspect"}, "description": {"en": "Bonus Action. The mimic shape-shifts to resemble a Medium or Small object while retaining its game statistics, or it returns to its true blob form. Any equipment it is wearing or carrying isn’t transformed.", "fr": "Action Bonus. La mimique se transforme en objet de taille M ou P, tout en conservant son profil de jeu, ou bien retrouve son aspect véritable de masse informe. Rien de ce qu’elle porte n’est transformé."}}
+      {"kind": "adhesive", "escapeDc": 13, "maxSize": "huge", "form": "object", "name": {"en": "Adhesive (Object Form Only)", "fr": "Engluage (forme d’objet uniquement)"}, "description": {"en": "The mimic adheres to anything that touches it. A Huge or smaller creature adhered to the mimic has the Grappled condition (escape DC 13). Ability checks made to escape this grapple have Disadvantage.", "fr": "La mimique adhère à tout ce qui la touche. Une créature de taille TG ou inférieure à laquelle la mimique adhère subit l’état Agrippé (évasion DD 13). Les tests de caractéristique visant à s’extraire de cette prise subissent le Désavantage."}},
+      {"kind": "shapeShift", "forms": [{"id": "object", "name": {"en": "object form", "fr": "forme d’objet"}}, {"id": "blob", "name": {"en": "blob form", "fr": "masse informe"}}], "name": {"en": "Shape-Shift", "fr": "Changement d’aspect"}, "description": {"en": "Bonus Action. The mimic shape-shifts to resemble a Medium or Small object while retaining its game statistics, or it returns to its true blob form. Any equipment it is wearing or carrying isn’t transformed.", "fr": "Action Bonus. La mimique se transforme en objet de taille M ou P, tout en conservant son profil de jeu, ou bien retrouve son aspect véritable de masse informe. Rien de ce qu’elle porte n’est transformé."}}
     ],
     "attacks": [
-      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 5, "damage": "1d8+3", "damageType": "piercing"},
-      {"id": "pseudopod", "name": {"en": "Pseudopod", "fr": "Pseudopode"}, "kind": "melee", "bonus": 5, "damage": "1d8+3", "damageType": "bludgeoning", "extraDamage": "1d8", "extraDamageType": "acid", "grapple": {"escapeDc": 13, "maxSize": "large"}}
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 5, "damage": "1d8+3", "damageType": "piercing", "extraDamage": "1d8", "extraDamageType": "acid", "advantageIfGrappled": true, "damageIfGrappled": "2d8+3"},
+      {"id": "pseudopod", "name": {"en": "Pseudopod", "fr": "Pseudopode"}, "kind": "melee", "bonus": 5, "damage": "1d8+3", "damageType": "bludgeoning", "extraDamage": "1d8", "extraDamageType": "acid", "grapple": {"escapeDc": 13, "maxSize": "large", "escapeDisadvantage": true}}
     ]
   },
   {

@@ -252,6 +252,7 @@ public sealed partial class Fight
         monster.AttacksLeft = 0;
         prey.GrappledBy = null;
         prey.GrappleDc = 0;
+        prey.GrappleEscapeDisadvantage = false;
         prey.SwallowedBy = monster.Id;
         prey.SwallowedRound = Round;
         prey.MovementLeft = 0;

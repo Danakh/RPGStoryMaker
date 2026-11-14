@@ -62,6 +62,10 @@ public sealed record MonsterAttackDefinition
     public MonsterCurse? Curse { get; init; }
     /// <summary>The Constitution saving throw DC against <see cref="Curse"/>, for a curse that allows one (lycanthropy); null: no save (the mummy's).</summary>
     public int? CurseDc { get; init; }
+    /// <summary>"With Advantage if the target is Grappled by the monster" (the mimic's Bite).</summary>
+    public bool AdvantageIfGrappled { get; init; }
+    /// <summary>The damage that replaces <see cref="Damage"/> against a target the monster grapples (the mimic's Bite: "2d8+3").</summary>
+    public string? DamageIfGrappled { get; init; }
     /// <summary>The forms of a shape-shifter in which it can make this attack ("Bite (Wolf or Hybrid Form Only)"); empty: every form.</summary>
     public IReadOnlyList<string> Forms { get; init; } = [];
 
@@ -93,6 +97,8 @@ public sealed record MonsterGrapple
     public bool OnHolderTurn { get; init; }
     /// <summary>How many creatures the monster can hold at once (the gelatinous cube: four).</summary>
     public int Limit { get; init; } = 1;
+    /// <summary>"Ability checks made to escape this grapple have Disadvantage" (the mimic).</summary>
+    public bool EscapeDisadvantage { get; init; }
 }
 
 /// <summary>When a condition inflicted by a monster ends by itself ("until the end of its next turn").</summary>
@@ -158,6 +164,7 @@ public sealed record MonsterHitSave
 [JsonDerivedType(typeof(LoathsomeLimbsTrait), "loathsomeLimbs")]
 [JsonDerivedType(typeof(ShapeShiftTrait), "shapeShift")]
 [JsonDerivedType(typeof(TransparentTrait), "transparent")]
+[JsonDerivedType(typeof(AdhesiveTrait), "adhesive")]
 public abstract record MonsterTrait
 {
     public required LocalizedText Name { get; init; }
@@ -297,8 +304,8 @@ public sealed record MonsterForm
 }
 
 /// <summary>
-/// Shape-Shift (a lycanthrope), a Bonus Action: it takes one of <see cref="Forms"/> — the first is its true form, the one it
-/// starts a fight in. The form sets its size, its Speed and the attacks it can make (<see cref="MonsterAttackDefinition.Forms"/>).
+/// Shape-Shift (a lycanthrope, the mimic), a Bonus Action: it takes one of <see cref="Forms"/> — the first is the one it
+/// starts a fight in (a lycanthrope's true form, the mimic's object form). The form sets its size, its Speed and the attacks it can make (<see cref="MonsterAttackDefinition.Forms"/>).
 /// </summary>
 public sealed record ShapeShiftTrait : MonsterTrait
 {
@@ -312,6 +319,19 @@ public sealed record ShapeShiftTrait : MonsterTrait
 public sealed record TransparentTrait : MonsterTrait
 {
     public required int Dc { get; init; }
+}
+
+/// <summary>
+/// Adhesive (the mimic), while in its form <see cref="Form"/>: it adheres to anything that touches it — a creature of
+/// <see cref="MaxSize"/> or smaller that hits it with a melee attack has the Grappled condition (escape DC <see cref="EscapeDc"/>,
+/// checks to escape with Disadvantage). The game reads "touches" as a melee attack that hits it.
+/// </summary>
+public sealed record AdhesiveTrait : MonsterTrait
+{
+    public required int EscapeDc { get; init; }
+    public Size MaxSize { get; init; } = Size.Huge;
+    /// <summary>The <see cref="ShapeShiftTrait"/> form it adheres in; null: every form.</summary>
+    public string? Form { get; init; }
 }
 
 /// <summary>"While in sunlight, the monster has Disadvantage on ability checks and attack rolls" (<see cref="Combat.Fight.Sunlight"/>).</summary>

@@ -80,7 +80,7 @@
     ],
     "attacks": [
       {"id": "grab", "name": {"en": "Grab", "fr": "Empoignade"}, "kind": "melee", "bonus": 4, "reach": 10, "damage": "2d6+2", "damageType": "bludgeoning", "grapple": {"escapeDc": 12, "maxSize": "medium"}},
-      {"id": "light-hammer", "name": {"en": "Light Hammer", "fr": "Marteau léger"}, "kind": "meleeOrRanged", "bonus": 4, "reach": 10, "rangeNormal": 20, "rangeLong": 60, "damage": "3d4+2", "damageType": "bludgeoning"}
+      {"id": "light-hammer", "name": {"en": "Light Hammer", "fr": "Marteau léger"}, "kind": "meleeOrRanged", "bonus": 4, "reach": 10, "rangeNormal": 20, "rangeLong": 60, "damage": "3d4+2", "damageType": "bludgeoning", "advantageIfGrappled": true}
     ]
   },
   {

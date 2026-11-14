@@ -47,6 +47,10 @@ public sealed record AttackOption
     public MonsterCurse? Curse { get; init; }
     /// <summary>The Constitution save against <see cref="Curse"/> (lycanthropy), or null.</summary>
     public int? CurseDc { get; init; }
+    /// <summary>A monster's attack with Advantage against a target it grapples (the mimic's Bite).</summary>
+    public bool AdvantageIfGrappled { get; init; }
+    /// <summary>The damage dice and bonus that replace the attack's against a target the monster grapples (the mimic's Bite).</summary>
+    public (DiceExpression? Dice, int Bonus)? DamageIfGrappled { get; init; }
 
     /// <summary>Mastery property the attacker can use with this weapon.</summary>
     public WeaponMastery? Mastery { get; init; }
@@ -150,6 +154,8 @@ public static class AttackOptions
                     SaveOnHit = attack.SaveOnHit,
                     Curse = attack.Curse,
                     CurseDc = attack.CurseDc,
+                    AdvantageIfGrappled = attack.AdvantageIfGrappled,
+                    DamageIfGrappled = attack.DamageIfGrappled is { } grappled ? Split(DiceExpression.Parse(grappled)) : null,
                     ProficiencyBonus = monster.ProficiencyBonus,
                 };
             });

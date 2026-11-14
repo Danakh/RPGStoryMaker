@@ -234,6 +234,7 @@ public sealed partial class Fight
         var hold = HoldOf(target);
         target.GrappledBy = null;
         target.GrappleDc = 0;
+        target.GrappleEscapeDisadvantage = false;
         if (target.Dead)
             return;
         target.Conditions = target.Conditions.Without(Condition.Grappled);
@@ -354,6 +355,7 @@ public sealed partial class Fight
             return;
         target.GrappledBy = monster.Id;
         target.GrappleDc = grapple.EscapeDc;
+        target.GrappleEscapeDisadvantage = grapple.EscapeDisadvantage;
         target.MovementLeft = 0;
         target.Conditions = target.Conditions.With(Condition.Grappled);
         Say(LocalizedText.Create(l => l.Pick(
@@ -405,11 +407,19 @@ public sealed partial class Fight
         // Against the Grappled condition: Powerful Build gives Advantage.
         var setup = StatsOf(c).BuildTest(D20TestSpec.Check(skill, c.GrappleDc) with { Against = Condition.Grappled });
         AddWeakness(setup, c, skill == Skill.Athletics ? Ability.Strength : Ability.Dexterity);
+        AddEscapeDisadvantage(setup, c);
         var result = D20TestResolver.Resolve(setup, _random);
         Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} tente d’échapper à {grappler.Name[l]} : ", $"{c.Name[l]} tries to escape {grappler.Name[l]}: ")
             + D20TestText.Describe(result, LocalizedText.Create(lang => $"{c.Name[lang]}, {RulesText.Name(skill)[lang]}"))[l]));
         if (result.Success == true)
             EndGrapple(c, new("s’est libéré", "broke free"));
+    }
+
+    /// <summary>"Ability checks made to escape this grapple have Disadvantage" (the mimic's Pseudopod and Adhesive).</summary>
+    private void AddEscapeDisadvantage(D20TestSetup setup, Combatant held)
+    {
+        if (held.GrappleEscapeDisadvantage && Find(held.GrappledBy!) is { } grappler)
+            setup.AddAdvantage(LocalizedText.Create(l => l.Pick($"prise de {grappler.Name[l]}", $"{grappler.Name[l]}’s hold")), RollMode.Disadvantage);
     }
 
     /// <summary>A member of the party's side held by a monster keeps the party from moving away: the hero won't leave them behind.</summary>
@@ -449,6 +459,7 @@ public sealed partial class Fight
         var skill = monster.Monster!.SkillModifier(Skill.Acrobatics) > monster.Monster.SkillModifier(Skill.Athletics) ? Skill.Acrobatics : Skill.Athletics;
         var ability = skill == Skill.Athletics ? Ability.Strength : Ability.Dexterity;
         var setup = MonsterTest(monster, D20TestSpec.Check(skill, monster.GrappleDc), RulesText.Abbreviation(ability), monster.Monster.SkillModifier(skill));
+        AddEscapeDisadvantage(setup, monster);
         var result = D20TestResolver.Resolve(setup, _random);
         monster.ActionUsed = true;
         Say(LocalizedText.Create(l => l.Pick($"{monster.Name[l]} tente de se libérer : ", $"{monster.Name[l]} tries to break free: ")

@@ -1605,6 +1605,8 @@ public sealed partial class Fight
         // Grappled: Disadvantage on attacks against anyone but the grappler.
         if (attacker.Conditions.Has(Condition.Grappled) && attacker.GrappledBy is { } grappler && grappler != target.Id)
             setup.AddAdvantage(new("Agrippé (cible autre que l’agrippeur)", "Grappled (target other than the grappler)"), RollMode.Disadvantage);
+        if (option.AdvantageIfGrappled && target.GrappledBy == attacker.Id)
+            setup.AddAdvantage(LocalizedText.Create(l => l.Pick("cible Agrippée par ", "target Grappled by ") + attacker.Name[l]), RollMode.Advantage);
         if (attacker.IsPlayer && target.GrappledBy == attacker.Id && Stats().GrapplerSource is { } grapplerFeat)
             setup.AddAdvantage(grapplerFeat, RollMode.Advantage);
         if (attacker.IsPlayer && target.HelpedBy is { } helper && helper != attacker.Id)
@@ -1626,6 +1628,7 @@ public sealed partial class Fight
 
     private double ExpectedDamageCore(Combatant attacker, AttackOption option, Combatant target, CombatRange range)
     {
+        option = AgainstTarget(attacker, option, target);
         var setup = BuildAttack(attacker, option, target, range);
         if (setup.AutoFailSources.Count > 0)
             return 0;
@@ -1652,8 +1655,20 @@ public sealed partial class Fight
         if (option.NoDamage && option.Grapple is { } grapple && target.GrappledBy is null && Size(target) <= grapple.MaxSize
             && PartySide.Count(x => x.GrappledBy == attacker.Id) < grapple.Limit)
             damage += 5 + 5 * grapple.While.Count(c => !target.Conditions.Has(c));
+        // A grapple that sets up a better attack (the mimic's Pseudopod before its Bite, the bugbear's Grab before its Light
+        // Hammer): worth 5 more, the game's heuristic.
+        else if (!option.NoDamage && option.Grapple is { } setUp && target.GrappledBy is null && Size(target) <= setUp.MaxSize
+            && PartySide.Count(x => x.GrappledBy == attacker.Id) < setUp.Limit
+            && AttacksOf(attacker).Any(o => o.AdvantageIfGrappled || o.DamageIfGrappled is not null))
+            damage += 5;
         return p * damage;
     }
+
+    /// <summary>The attack as it is made against <paramref name="target"/>: its damage against a target the monster grapples (the mimic's Bite).</summary>
+    private static AttackOption AgainstTarget(Combatant attacker, AttackOption option, Combatant target) =>
+        option.DamageIfGrappled is { } grappled && target.GrappledBy == attacker.Id
+            ? option with { DamageDice = grappled.Dice, DamageBonus = grappled.Bonus }
+            : option;
 
     /// <summary>Resolves one attack roll and its damage. Returns whether it hit.</summary>
     private bool ResolveAttack(Combatant attacker, AttackOption option, Combatant target, AttackKind kind)
@@ -1668,6 +1683,7 @@ public sealed partial class Fight
             return false;
         if (StoppedByMonsterSanctuary(attacker, target))
             return false;
+        option = AgainstTarget(attacker, option, target);
         if (attacker.IsPlayer && option.SpellId is null)
             EndSanctuary(attacker);
         var range = RangeBetween(attacker, target);
@@ -1872,6 +1888,8 @@ public sealed partial class Fight
         bool wasBloodied = target.Bloodied;
         int dealt = Damage(attacker, option, target, total, option.DamageType, critical, detail, other);
         CorrosiveContact(attacker, option, target, dealt);
+        if (!target.Dead)
+            Adhere(attacker, option, target);
         ReactToHit(attacker, target);
         ArmRampage(attacker, wasBloodied, dealt);
         WeaponPoisonDamage(attacker, option, target, dealt, critical);

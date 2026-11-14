@@ -350,6 +350,11 @@ public static class ContentValidator
                 case ShapeShiftTrait shift when shift.Forms.Count < 2 || shift.Forms.Select(f => f.Id).Distinct().Count() != shift.Forms.Count:
                     errors.Add($"{context} / {trait.Name.English}: a shape-shifter needs two forms or more, with distinct ids.");
                     break;
+                case AdhesiveTrait adhesive when adhesive.Form is { } adhesiveForm
+                    && !monster.Traits.OfType<ShapeShiftTrait>().Any(t => t.Forms.Any(f => f.Id == adhesiveForm)):
+                    errors.Add($"{context} / {trait.Name.English}: unknown form \"{adhesiveForm}\".");
+                    break;
+                case AdhesiveTrait { EscapeDc: < 5 or > 30 }:
                 case ReelTrait { Feet: < 5 }:
                 case BonusMoveTrait { Feet: < 5 }:
                 case RegenerationTrait { HitPoints: < 1 }:
@@ -368,6 +373,8 @@ public static class ContentValidator
             foreach (var form in attack.Forms.Where(f => !forms.Contains(f)))
                 errors.Add($"{attackContext}: unknown form \"{form}\".");
             TryParseDice(attack.Damage, attackContext, errors);
+            if (attack.DamageIfGrappled is { } grappledDamage)
+                TryParseDice(grappledDamage, attackContext, errors);
             if (attack.ExtraDamageWithAdvantage is { } extra)
                 TryParseDice(extra, attackContext, errors);
             if (attack.ExtraDamage is { } other)

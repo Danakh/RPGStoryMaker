@@ -2,6 +2,7 @@ using Rpg.Core.Dice;
 using Rpg.Localization;
 using Rpg.Systems.Srd521.Abilities;
 using Rpg.Systems.Srd521.Checks;
+using Rpg.Systems.Srd521.Conditions;
 using Rpg.Systems.Srd521.Definitions;
 using Rpg.Systems.Srd521.Text;
 
@@ -267,6 +268,30 @@ public sealed partial class Fight
         Say(LocalizedText.Create(l => l.Pick($"{monster.Name[l]} : {shift.Name[l]} (action Bonus) → {form.Name[l]} (taille {size[l]}, Vitesse {RulesText.Distance(Speed(monster), l)}).",
                 $"{monster.Name[l]}: {shift.Name[l]} (Bonus Action) → {form.Name[l]} ({size[l]}, Speed {RulesText.Distance(Speed(monster), l)}).")),
             LocalizedText.Create(l => l.Pick($"{monster.Name[l]} prend sa {form.Name[l]} !", $"{monster.Name[l]} takes its {form.Name[l]}!")));
+    }
+
+    // ───────────── Adhesive ─────────────
+
+    /// <summary>
+    /// Adhesive (the mimic in object form): a member of the party's side that hits it with a melee attack sticks to it — the
+    /// Grappled condition (escape DC of the trait, checks to escape with Disadvantage), whatever else the mimic holds.
+    /// </summary>
+    private void Adhere(Combatant attacker, AttackOption option, Combatant mimic)
+    {
+        if (!option.Melee || option.SpellId is not null || !attacker.OnPartySide || !mimic.IsEnemy || mimic.Dead || attacker.Dead || IsOver
+            || mimic.Monster?.Traits.OfType<AdhesiveTrait>().FirstOrDefault() is not { } adhesive
+            || (adhesive.Form is { } form && FormOf(mimic)?.Id != form)
+            || attacker.GrappledBy is not null || attacker.SwallowedBy is not null || Size(attacker) > adhesive.MaxSize)
+            return;
+        attacker.GrappledBy = mimic.Id;
+        attacker.GrappleDc = adhesive.EscapeDc;
+        attacker.GrappleEscapeDisadvantage = true;
+        attacker.MovementLeft = 0;
+        attacker.Conditions = attacker.Conditions.With(Condition.Grappled);
+        Say(LocalizedText.Create(l => l.Pick(
+                $"  {mimic.Name[l]} — {adhesive.Name[l]} : {attacker.Name[l]} reste collé et subit l’état Agrippé (évasion DD {adhesive.EscapeDc}, tests avec Désavantage).",
+                $"  {mimic.Name[l]} — {adhesive.Name[l]}: {attacker.Name[l]} sticks to it and has the Grappled condition (escape DC {adhesive.EscapeDc}, checks with Disadvantage).")),
+            LocalizedText.Create(l => l.Pick($"{attacker.Name[l]} reste collé à {mimic.Name[l]} !", $"{attacker.Name[l]} is stuck to {mimic.Name[l]}!")));
     }
 
     // ───────────── Loathsome Limbs ─────────────

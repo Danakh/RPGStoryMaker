@@ -300,6 +300,8 @@ public sealed class Combatant
     public string? GrappledBy { get; internal set; }
     /// <summary>Escape DC of the grapple (8 + the grappler's Strength modifier + Proficiency Bonus).</summary>
     internal int GrappleDc { get; set; }
+    /// <summary>Ability checks made to escape the grapple have Disadvantage (the mimic).</summary>
+    internal bool GrappleEscapeDisadvantage { get; set; }
     /// <summary>Grappler's Punch and Grab: turn counter when it was last used (once per turn).</summary>
     internal int PunchAndGrabTurn { get; set; } = -1;
     /// <summary>Id of the party character whose Help action gives Advantage to the next attack of an ally against this enemy, or null.</summary>
