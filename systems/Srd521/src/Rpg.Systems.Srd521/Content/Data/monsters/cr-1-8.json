@@ -102,7 +102,7 @@
     "skills": {"deception": 5, "insight": 4, "persuasion": 5},
     "challengeRating": "1/8", "experience": 25,
     "traits": [
-      {"kind": "parry", "bonus": 2, "name": {"en": "Parry", "fr": "Parade"}, "description": {"en": "Reaction. Trigger: The noble is hit by a melee attack roll while holding a weapon. Response: The noble adds 2 to its AC against that attack, possibly causing it to miss.", "fr": "Réaction. Déclencheur : le noble est touché par un jet d’attaque de corps à corps alors qu’il tient une arme. Conséquences : le noble ajoute 2 à sa CA contre cette attaque, ce qui peut la faire rater. Objets animés"}}
+      {"kind": "parry", "bonus": 2, "name": {"en": "Parry", "fr": "Parade"}, "description": {"en": "Reaction. Trigger: The noble is hit by a melee attack roll while holding a weapon. Response: The noble adds 2 to its AC against that attack, possibly causing it to miss.", "fr": "Réaction. Déclencheur : le noble est touché par un jet d’attaque de corps à corps alors qu’il tient une arme. Conséquences : le noble ajoute 2 à sa CA contre cette attaque, ce qui peut la faire rater."}}
     ],
     "attacks": [
       {"id": "rapier", "name": {"en": "Rapier", "fr": "Rapière"}, "kind": "melee", "bonus": 3, "damage": "1d8+1", "damageType": "piercing"}

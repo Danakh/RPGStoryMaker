@@ -126,6 +126,19 @@ public sealed partial class Fight
         EndHiding(monster, new("attaque", "attacks"));
         if (action.Recharge is not null || action.PerDay is not null)
             monster.SpellsCast = new Dictionary<string, int>(monster.SpellsCast) { [ActionKey(action)] = monster.SpellsCast.GetValueOrDefault(ActionKey(action)) + 1 };
+        ResolveSaveAction(monster, action, target);
+        CheckOutcome();
+        if (!IsOver)
+            TriggerReadied(monster);
+    }
+
+    /// <summary>
+    /// What a monster's action forcing a save does to everyone it reaches when aimed at <paramref name="target"/> (its cost
+    /// already paid). <paramref name="concentration"/>: the Concentration spell it comes from — the conditions it inflicts
+    /// end with the monster's Concentration.
+    /// </summary>
+    private void ResolveSaveAction(Combatant monster, MonsterSaveAttackDefinition action, Combatant target, string? concentration = null)
+    {
         var targets = SaveAttackArea(monster, action, target);
         if (action.Area != MonsterArea.Single)
             Say(LocalizedText.Create(l => $"{monster.Name[l]} — {action.Name[l]}" + l.Pick(" : ", ": ") + string.Join(", ", targets.Select(t => t.Name[l])) + "."));
@@ -136,7 +149,7 @@ public sealed partial class Fight
         {
             if (t.Dead || IsOver)
                 continue;
-            var save = RollSave(t, action.Ability, action.Dc, action.Condition ?? (action.Grapple is null ? null : Condition.Grappled));
+            var save = RollSave(t, action.Ability, action.Dc, action.Condition ?? (action.Grapple is null ? null : Condition.Grappled), magical: action.Magical);
             var described = D20TestText.Describe(save, SaveLabel(t, action.Ability));
             Say(action.Area == MonsterArea.Single
                 ? LocalizedText.Create(l => $"{monster.Name[l]} → {t.Name[l]}, {action.Name[l]}{l.Pick(" : ", ": ")}{described[l]}")
@@ -174,15 +187,17 @@ public sealed partial class Fight
                     Hold(t, action.Dc, condition, action.Ability);
                     t.HoldWorsens = action.Worsens;
                 }
+                if (concentration is not null && t.Conditions.Has(condition))
+                {
+                    t.ConcentrationBy = monster.Id;
+                    t.SpellConditions = [.. t.SpellConditions, condition.ToString()];
+                }
             }
             if (action.Grapple is not null && !t.IsDown)
                 MonsterGrapple(monster, source, t);
             if (action.Hindrance is { } hindrance && !t.IsDown)
                 Hinder(t, monster, action, hindrance);
         }
-        CheckOutcome();
-        if (!IsOver)
-            TriggerReadied(monster);
     }
 
     /// <summary>An option standing for a monster's action in damage logs (no attack roll).</summary>

@@ -85,6 +85,8 @@ public static class CombatTactics
                     fight.MonsterSaveAttack(monster, with.Action, with.Target, partOfAttack: true);
         // Rampage: after damaging a creature already Bloodied, half its Speed and one more attack (Bonus Action).
         fight.Rampage(monster);
+        // A spell cast as a Bonus Action: healing on a Bloodied ally (Divine Aid), Spiritual Weapon.
+        fight.MonsterBonusSpell(monster, [.. fight.Party.Where(p => !p.IsDown && !Fight.Hidden(p) && p.SwallowedBy is null)]);
         // A Bonus Action forcing a save (Trample on a Prone target, Quick Grapple, Petrifying Gaze).
         if (!fight.IsOver && !monster.IsDown && !monster.Incapacitated && !monster.BonusActionUsed
             && BestSaveAttack(fight, monster, a => a.BonusAction) is { } bonus)

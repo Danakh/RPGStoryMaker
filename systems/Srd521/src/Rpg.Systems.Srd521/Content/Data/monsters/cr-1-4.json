@@ -143,7 +143,7 @@
     "skills": {"perception": 5, "stealth": 5},
     "challengeRating": "1/4", "experience": 50, "darkvision": 60,
     "traits": [
-      {"kind": "text", "name": {"en": "Teleport (Recharge 4–6)", "fr": "Téléportation (recharge 4–6)"}, "description": {"en": "Bonus Action. The dog teleports up to 40 feet to an unoccupied space it can see. Blue Dragons", "fr": "Action Bonus. Le chien se téléporte d’un maximum de 12 m dans un espace inoccupé qu’il voit."}}
+      {"kind": "text", "name": {"en": "Teleport (Recharge 4–6)", "fr": "Téléportation (recharge 4–6)"}, "description": {"en": "Bonus Action. The dog teleports up to 40 feet to an unoccupied space it can see.", "fr": "Action Bonus. Le chien se téléporte d’un maximum de 12 m dans un espace inoccupé qu’il voit."}}
     ],
     "attacks": [
       {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 5, "damage": "1d4+3", "damageType": "piercing"}
@@ -197,8 +197,8 @@
     "challengeRating": "1/4", "experience": 50, "darkvision": 60,
     "immunities": ["fire", "poison"], "conditionImmunities": ["poisoned"], "exhaustionImmunity": true,
     "traits": [
-      {"kind": "blurredForm", "name": {"en": "Blurred Form", "fr": "Explosion finale"}, "description": {"en": "Attack rolls against the mephit are made with Disadvantage unless the mephit has the Incapacitated condition.", "fr": "Le méphite explose quand il meurt. JS Dextérité : DD 10, chaque créature dans une Émanation de 1,50 m centrée sur le méphite. Échec : 5 (2d4) dégâts de feu. Réussite : demi-dégâts."}},
-      {"kind": "deathBurst", "ability": "dexterity", "dc": 10, "damage": "2d4", "damageType": "fire", "name": {"en": "Death Burst", "fr": "Forme floue"}, "description": {"en": "The mephit explodes when it dies. Dexterity Saving Throw: DC 10, each creature in a 5-foot Emanation originating from the mephit. Failure: 5 (2d4) Fire damage. Success: Half damage.", "fr": "Les jets d’attaque contre le méphite subissent le Désavantage sauf si le méphite subit l’état Neutralisé."}}
+      {"kind": "blurredForm", "name": {"en": "Blurred Form", "fr": "Forme floue"}, "description": {"en": "Attack rolls against the mephit are made with Disadvantage unless the mephit has the Incapacitated condition.", "fr": "Les jets d’attaque contre le méphite subissent le Désavantage sauf si le méphite subit l’état Neutralisé."}},
+      {"kind": "deathBurst", "ability": "dexterity", "dc": 10, "damage": "2d4", "damageType": "fire", "name": {"en": "Death Burst", "fr": "Explosion finale"}, "description": {"en": "The mephit explodes when it dies. Dexterity Saving Throw: DC 10, each creature in a 5-foot Emanation originating from the mephit. Failure: 5 (2d4) Fire damage. Success: Half damage.", "fr": "Le méphite explose quand il meurt. JS Dextérité : DD 10, chaque créature dans une Émanation de 1,50 m centrée sur le méphite. Échec : 5 (2d4) dégâts de feu. Réussite : demi-dégâts."}}
     ],
     "attacks": [
       {"id": "claw", "name": {"en": "Claw", "fr": "Griffe"}, "kind": "melee", "bonus": 2, "damage": "1d4", "damageType": "slashing", "extraDamage": "1d4", "extraDamageType": "fire"}
@@ -218,6 +218,7 @@
       {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The priest casts one of the following spells, using Wisdom as the spellcasting ability: At Will: Light, Thaumaturgy", "fr": "Le prêtre lance l’un des sorts suivants, la Sagesse étant sa caractéristique d’incantation : À volonté : lumière, thaumaturgie"}},
       {"kind": "text", "name": {"en": "Divine Aid (1/Day)", "fr": "Soutien divin (1/jour)"}, "description": {"en": "Bonus Action. The priest casts Bless, Healing Word, or Sanctuary, using the same spellcasting ability as Spellcasting.", "fr": "Action Bonus. L’acolyte lance bénédiction, mot de guérison ou sanctuaire, avec la même caractéristique d’incantation que pour Incantation."}}
     ],
+    "spells": [{"spell": "healing-word", "level": 1, "dc": 12, "attackBonus": 4, "perDay": 1, "bonusAction": true, "pool": "divine-aid"}],
     "attacks": [
       {"id": "mace", "name": {"en": "Mace", "fr": "Masse d’armes"}, "kind": "melee", "bonus": 4, "damage": "1d6+2", "damageType": "bludgeoning", "extraDamage": "1d4", "extraDamageType": "radiant"},
       {"id": "radiant-flame", "name": {"en": "Radiant Flame", "fr": "Flamme radiante"}, "kind": "ranged", "bonus": 4, "rangeNormal": 60, "rangeLong": 60, "damage": "2d6", "damageType": "radiant"}
@@ -249,8 +250,8 @@
     "skills": {"perception": 3, "stealth": 8},
     "challengeRating": "1/4", "experience": 50,
     "traits": [
-      {"kind": "text", "name": {"en": "Heart Sight", "fr": "Invisibilité"}, "description": {"en": "Charisma Saving Throw: DC 10, one creature within 5 feet the sprite can see (Celestials, Fiends, and Undead automatically fail the save). Failure: The sprite knows the target’s emotions and alignment.", "fr": "L’esprit follet lance invisibilité sur lui-même, sans composante matérielle, le Charisme étant sa caractéristique d’incantation."}},
-      {"kind": "text", "name": {"en": "Invisibility", "fr": "Perception du for intérieur"}, "description": {"en": "The sprite casts Invisibility on itself, requiring no spell components and using Charisma as the spellcasting ability.", "fr": "JS Charisme : DD 10, une créature que l’esprit follet voit dans un rayon de 1,50 m (Célestes, Fiélons et Morts-vivants ratent automatiquement ce JS). Échec : l’esprit follet perçoit l’alignement et l’affect actuel de la cible."}}
+      {"kind": "text", "name": {"en": "Heart Sight", "fr": "Perception du for intérieur"}, "description": {"en": "Charisma Saving Throw: DC 10, one creature within 5 feet the sprite can see (Celestials, Fiends, and Undead automatically fail the save). Failure: The sprite knows the target’s emotions and alignment.", "fr": "JS Charisme : DD 10, une créature que l’esprit follet voit dans un rayon de 1,50 m (Célestes, Fiélons et Morts-vivants ratent automatiquement ce JS). Échec : l’esprit follet perçoit l’alignement et l’affect actuel de la cible."}},
+      {"kind": "text", "name": {"en": "Invisibility", "fr": "Invisibilité"}, "description": {"en": "The sprite casts Invisibility on itself, requiring no spell components and using Charisma as the spellcasting ability.", "fr": "L’esprit follet lance invisibilité sur lui-même, sans composante matérielle, le Charisme étant sa caractéristique d’incantation."}}
     ],
     "attacks": [
       {"id": "needle-sword", "name": {"en": "Needle Sword", "fr": "Épée-ingle"}, "kind": "melee", "bonus": 6, "damage": "1d4+4", "damageType": "piercing"},

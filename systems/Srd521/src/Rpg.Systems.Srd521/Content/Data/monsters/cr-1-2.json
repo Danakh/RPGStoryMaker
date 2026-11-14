@@ -95,13 +95,13 @@
     "vulnerabilities": ["fire"], "immunities": ["poison"], "conditionImmunities": ["poisoned"], "exhaustionImmunity": true,
     "traits": [
       {"kind": "deathBurst", "ability": "dexterity", "dc": 10, "damage": "2d4", "damageType": "bludgeoning", "name": {"en": "Death Burst", "fr": "Explosion finale"}, "description": {"en": "The mephit explodes when it dies. Dexterity Saving Throw: DC 10, each creature in a 5-foot Emanation originating from the mephit. Failure: 5 (2d4) Bludgeoning damage. Success: Half damage.", "fr": "Le méphite explose quand il meurt. JS Dextérité : DD 10, chaque créature dans une Émanation de 1,50 m centrée sur le méphite. Échec : 5 (2d4) dégâts contondants. Réussite : demi-dégâts."}},
-      {"kind": "text", "name": {"en": "Sleep (1/Day)", "fr": "Souffle aveuglant (recharge 6)"}, "description": {"en": "The mephit casts the Sleep spell, requiring no spell components and using Charisma as the spellcasting ability (spell save DC 10).", "fr": "JS Dextérité : DD 10, chaque créature dans un Cône de 4,50 m. Échec : la cible subit l’état Aveuglé jusqu’à la fin du tour suivant du méphite."}}
+      {"kind": "text", "name": {"en": "Sleep (1/Day)", "fr": "Sommeil (1/jour)"}, "description": {"en": "The mephit casts the Sleep spell, requiring no spell components and using Charisma as the spellcasting ability (spell save DC 10).", "fr": "Le méphite lance sommeil sans composantes de sort, le Charisme étant sa caractéristique d’incantation (DD de sauvegarde 10)."}}
     ],
     "attacks": [
       {"id": "claw", "name": {"en": "Claw", "fr": "Griffe"}, "kind": "melee", "bonus": 4, "damage": "1d4+2", "damageType": "slashing"}
     ],
     "saveAttacks": [
-      {"id": "blinding-breath", "name": {"en": "Blinding Breath", "fr": "Sommeil"}, "ability": "dexterity", "dc": 10, "area": "melee", "condition": "blinded", "repeatSave": true, "recharge": 6}
+      {"id": "blinding-breath", "name": {"en": "Blinding Breath", "fr": "Souffle aveuglant"}, "ability": "dexterity", "dc": 10, "area": "melee", "condition": "blinded", "repeatSave": true, "recharge": 6}
     ]
   },
   {
@@ -152,7 +152,7 @@
       {"kind": "text", "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The rust monster makes one Bite attack and uses Antennae twice.", "fr": "L’oxydeur effectue une attaque de Morsure et recourt deux fois à Antennes."}},
       {"kind": "text", "name": {"en": "Antennae", "fr": "Antennes"}, "description": {"en": "The rust monster targets one nonmagical metal object—armor or a weapon—worn or carried by a creature within 5 feet of itself. Dexterity Saving Throw: DC 11, the creature with the object. Failure: The object takes a -1 penalty to the AC it offers (armor) or to its attack rolls (weapon). Armor is destroyed if the penalty reduces its AC to 10, and a weapon is destroyed if its penalty reaches -5. The penalty can be removed by casting the Mending spell on the armor or weapon.", "fr": "L’oxydeur cible un objet en métal non magique, armure ou arme, porté par une créature dans un rayon de 1,50 m. JS Dextérité : DD 11, la créature porteuse de l’objet. Échec : l’objet subit un malus de -1 à la CA qu’il octroie (armure) ou à ses jets d’attaque (arme). L’armure est détruite si ce malus réduit sa CA à 10, et l’arme est détruite quand le malus cumulé atteint -5. On peut annuler ce malus en lançant le sort réparation sur l’arme ou l’armure concernée."}},
       {"kind": "text", "name": {"en": "Destroy Metal", "fr": "Destruction du métal"}, "description": {"en": "The rust monster touches a nonmagical metal object within 5 feet of itself that isn’t being worn or carried. The touch destroys a 1-foot Cube of the object.", "fr": "L’oxydeur touche un objet en métal non magique dans un rayon de 1,50 m qui n’est porté par personne. Ce contact détruit un Cube de 30 cm de l’objet."}},
-      {"kind": "text", "name": {"en": "Reflexive Antennae", "fr": "Antennes réactives"}, "description": {"en": "Reaction. Trigger: An attack roll hits the rust monster. Response: The rust monster uses Antennae. Sahuagin", "fr": "Réaction. Déclencheur : un jet d’attaque touche l’oxydeur. Conséquences : l’oxydeur recourt à Antennes."}}
+      {"kind": "text", "name": {"en": "Reflexive Antennae", "fr": "Antennes réactives"}, "description": {"en": "Reaction. Trigger: An attack roll hits the rust monster. Response: The rust monster uses Antennae.", "fr": "Réaction. Déclencheur : un jet d’attaque touche l’oxydeur. Conséquences : l’oxydeur recourt à Antennes."}}
     ],
     "attacks": [
       {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 3, "damage": "1d8+1", "damageType": "piercing"}
@@ -367,8 +367,8 @@
     "skills": {"perception": 2},
     "challengeRating": "1/2", "experience": 100,
     "traits": [
-      {"kind": "packTactics", "name": {"en": "Pack Tactics", "fr": "Respiration aquatique"}, "description": {"en": "The shark has Advantage on an attack roll against a creature if at least one of the shark’s allies is within 5 feet of the creature and the ally doesn’t have the Incapacitated condition.", "fr": "Le requin ne peut respirer que sous l’eau."}},
-      {"kind": "text", "name": {"en": "Water Breathing", "fr": "Tactique de meute"}, "description": {"en": "The shark can breathe only underwater.", "fr": "Quand au moins un de ses alliés non Neutralisés se situe dans un rayon de 1,50 m de la créature qu’il cible, le requin a l’Avantage au jet d’attaque correspondant."}}
+      {"kind": "packTactics", "name": {"en": "Pack Tactics", "fr": "Tactique de meute"}, "description": {"en": "The shark has Advantage on an attack roll against a creature if at least one of the shark’s allies is within 5 feet of the creature and the ally doesn’t have the Incapacitated condition.", "fr": "Quand au moins un de ses alliés non Neutralisés se situe dans un rayon de 1,50 m de la créature qu’il cible, le requin a l’Avantage au jet d’attaque correspondant."}},
+      {"kind": "text", "name": {"en": "Water Breathing", "fr": "Respiration aquatique"}, "description": {"en": "The shark can breathe only underwater.", "fr": "Le requin ne peut respirer que sous l’eau."}}
     ],
     "attacks": [
       {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 4, "damage": "2d4+2", "damageType": "piercing"}
@@ -382,8 +382,8 @@
     "challengeRating": "1/2", "experience": 100,
     "resistances": ["bludgeoning", "piercing", "slashing"], "conditionImmunities": ["charmed", "frightened", "grappled", "paralyzed", "petrified", "prone", "restrained", "stunned"],
     "traits": [
-      {"kind": "text", "name": {"en": "Spider Climb", "fr": "Nuée"}, "description": {"en": "If the swarm has a Climb Speed, the swarm can climb difficult surfaces, including along ceilings, without needing to make an ability check.", "fr": "La nuée peut occuper l’espace d’une autre créature et réciproquement, et elle peut se déplacer par toute ouverture assez large pour un insecte de taille TP. La nuée ne peut ni récupérer de points de vie ni recevoir de points de vie temporaires."}},
-      {"kind": "text", "name": {"en": "Swarm", "fr": "Pattes d’araignée"}, "description": {"en": "The swarm can occupy another creature’s space and vice versa, and the swarm can move through any opening large enough for a Tiny insect. The swarm can’t regain Hit Points or gain Temporary Hit Points.", "fr": "Si la nuée dispose d’une Vitesse d’escalade, la nuée peut peut parcourir les parois les plus difficiles, y compris les plafonds, sans passer par un test de caractéristique."}}
+      {"kind": "text", "name": {"en": "Spider Climb", "fr": "Pattes d’araignée"}, "description": {"en": "If the swarm has a Climb Speed, the swarm can climb difficult surfaces, including along ceilings, without needing to make an ability check.", "fr": "Si la nuée dispose d’une Vitesse d’escalade, la nuée peut peut parcourir les parois les plus difficiles, y compris les plafonds, sans passer par un test de caractéristique."}},
+      {"kind": "text", "name": {"en": "Swarm", "fr": "Nuée"}, "description": {"en": "The swarm can occupy another creature’s space and vice versa, and the swarm can move through any opening large enough for a Tiny insect. The swarm can’t regain Hit Points or gain Temporary Hit Points.", "fr": "La nuée peut occuper l’espace d’une autre créature et réciproquement, et elle peut se déplacer par toute ouverture assez large pour un insecte de taille TP. La nuée ne peut ni récupérer de points de vie ni recevoir de points de vie temporaires."}}
     ],
     "attacks": [
       {"id": "bites", "name": {"en": "Bites", "fr": "Morsures"}, "kind": "melee", "bonus": 3, "damage": "2d4+1", "damageType": "poison"}

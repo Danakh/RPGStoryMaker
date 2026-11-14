@@ -2132,6 +2132,7 @@ public sealed partial class Fight
         else
         {
             OnDamaged(attacker, target, damage);
+            MonsterConcentrationCheck(target, damage);
             Split(target, before, type, other?.Type);
         }
         // Dark One's Blessing: reducing an enemy to 0 Hit Points.
@@ -2250,6 +2251,7 @@ public sealed partial class Fight
         CheckGrapples();
         CheckRiders();
         CheckSwallowed();
+        CheckMonsterConcentration();
         if (Enemies.All(e => e.Dead))
             Finish(CombatOutcome.Victory);
         // Defeat: the player character is dead (the game is over), or no party character is standing and none is dying any

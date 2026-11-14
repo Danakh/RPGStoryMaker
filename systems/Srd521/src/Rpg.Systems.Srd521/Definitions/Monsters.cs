@@ -364,16 +364,31 @@ public sealed record MonsterSaveAttackDefinition
     /// <summary>The target's Hit Point maximum decreases by the damage it takes (Life Drain), until it finishes a Long Rest.</summary>
     public bool DrainsMaximum { get; init; }
     /// <summary>An effect inflicted on a failure besides the conditions (Slowing Breath, Weakening Breath); a target already under it is left out.</summary>
-    public MonsterHindrance? Hindrance { get; init; }
+    public MonsterHindrance? Hindrance { get; init; }    /// <summary>A magical effect (a spell cast by the monster): Magic Resistance applies to the save.</summary>
+    public bool Magical { get; init; }
 }
 
 /// <summary>
-/// A spell of a stat block's "Spellcasting" that the engine plays: a spell of the catalog cast at <see cref="Level"/> (its
-/// slot level: the green hag's "Ray of Sickness (level 3 version)"), with the stat block's save DC and spell attack bonus,
-/// <see cref="PerDay"/> times a day (null: at will). Its effect must be one the engine resolves for a monster: a spell attack,
-/// a saving throw that inflicts a condition, or Command.
+/// A spell of a stat block's "Spellcasting" (or of a trait casting spells, like Divine Aid) that the engine plays: a spell of
+/// the catalog cast at <see cref="Level"/> (its slot level: the green hag's "Ray of Sickness (level 3 version)"), with the
+/// stat block's save DC and spell attack bonus, <see cref="PerDay"/> times a day (null: at will). Its effect must be one the
+/// engine resolves for a monster: a spell attack (Spiritual Weapon too), a saving throw (damage and/or a condition, any
+/// area), Magic Missile's darts, healing, or Command.
 /// </summary>
-public sealed record MonsterSpellDefinition(string Spell, int Level, int Dc, int AttackBonus, int? PerDay = null);
+public sealed record MonsterSpellDefinition(string Spell, int Level, int Dc, int AttackBonus, int? PerDay = null)
+{
+    /// <summary>Cast as a Bonus Action (Divine Aid, the cultist's Spiritual Weapon, Unicorn’s Blessing).</summary>
+    public bool BonusAction { get; init; }
+    /// <summary>
+    /// The daily uses are shared by every spell of the stat block with the same pool ("Divine Aid (3/Day). … casts Bless,
+    /// Healing Word, or Sanctuary"); null: counted per spell ("2/Day Each").
+    /// </summary>
+    public string? Pool { get; init; }
+    /// <summary>The spellcasting ability, for what adds its modifier (healing, Spiritual Weapon's damage).</summary>
+    public Ability Ability { get; init; } = Ability.Wisdom;
+    /// <summary>Only on another creature (Unicorn’s Blessing: "touches another creature").</summary>
+    public bool OthersOnly { get; init; }
+}
 
 public sealed record MonsterDefinition
 {

@@ -184,11 +184,16 @@ public sealed class Combatant
     internal int TurnedUntilRound { get; set; }
     /// <summary>Command ("Halt"): does nothing on its next turn.</summary>
     internal bool SkipTurn { get; set; }
-    /// <summary>Conditions imposed by the player's Concentration spell, removed when it ends.</summary>
+    /// <summary>Conditions imposed by a Concentration spell (see <see cref="ConcentrationBy"/>), removed when it ends.</summary>
     internal IReadOnlyList<string> SpellConditions { get; set; } = [];
 
     /// <summary>A monster's spells cast with a daily limit (<see cref="MonsterSpellDefinition.PerDay"/>): spell id → casts.</summary>
     internal IReadOnlyDictionary<string, int> SpellsCast { get; set; } = new Dictionary<string, int>();
+    /// <summary>
+    /// A monster's Concentration spell (its id), whose conditions on party characters (<see cref="ConcentrationBy"/> = this
+    /// monster) end with it; null when it concentrates on nothing.
+    /// </summary>
+    internal string? Concentration { get; set; }
     /// <summary>Player character: Shield (+5 AC) until the start of its next turn.</summary>
     internal bool ShieldActive { get; set; }
     /// <summary>Player character: turn when a spell slot was expended (one per turn).</summary>
@@ -240,7 +245,8 @@ public sealed class Combatant
     internal string? StunnedBy { get; set; }
     /// <summary>
     /// Id of the party character whose Concentration spell imposed this creature's spell effects (conditions, marks, Hold
-    /// Person, Faerie Fire…): they end with that spell. Null: the player character (older saves) or none.
+    /// Person, Faerie Fire…): they end with that spell. Null: the player character (older saves) or none. On a party
+    /// character: the monster whose Concentration spell (<see cref="Concentration"/>) imposed its <see cref="SpellConditions"/>.
     /// </summary>
     internal string? ConcentrationBy { get; set; }
     /// <summary>Saved against Stunning Strike: the next attack roll against it has Advantage (until the player character's next turn).</summary>
