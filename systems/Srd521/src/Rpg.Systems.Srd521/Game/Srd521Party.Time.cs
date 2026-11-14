@@ -45,6 +45,20 @@ public sealed partial class Srd521Party
         return lines.Count == 0 ? LocalizedText.Empty : Srd521PlayerCharacter.Lines(lines);
     }
 
+    /// <summary>At dawn, every member's magic items regain their charges ("The Next Dawn").</summary>
+    public LocalizedText Dawn(IRandomSource random)
+    {
+        var members = Members.ToList();
+        var lines = new List<LocalizedText>();
+        foreach (var member in members)
+        {
+            var (sheet, notes) = Characters.MagicItems.Dawn(member.Sheet, member.Catalog, random);
+            member.Sheet = sheet;
+            lines.AddRange(notes.Select(n => members.Count > 1 ? LocalizedText.Create(l => $"{member.Name} — {n[l]}") : n));
+        }
+        return lines.Count == 0 ? LocalizedText.Empty : Srd521PlayerCharacter.Lines(lines);
+    }
+
     /// <summary>
     /// A journey: each day past <see cref="TravelHoursBeforeFatigue"/> hours on the road, every living member of the party makes
     /// a Constitution saving throw per extra hour (DC 10 + 1 per hour past 8) or gains 1 Exhaustion level; each night on the way

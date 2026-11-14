@@ -138,10 +138,14 @@ public sealed partial class GameEngine
         if (minutes <= 0)
             return LocalizedText.Empty;
         var light = CurrentLight;
+        long before = Session.Story.Time;
         Session.Story.Time += minutes;
         if (inScene)
             Scene.Elapsed += minutes;
         var ended = PartyRules.TimePasses(minutes, uncertain);
+        // Dawn: what comes back "at dawn", once however many dawns went by.
+        if (World.GameTime.DawnsBetween(before, Session.Story.Time) > 0 && PartyRules.Dawn(_random) is var dawn && dawn != LocalizedText.Empty)
+            ended = ended == LocalizedText.Empty ? dawn : LocalizedText.Create(l => ended[l] + "\n" + dawn[l]);
         // Under the sky the hour changes the light: the character is told as when arriving somewhere.
         var now = CurrentLight;
         var notice = Perceive();

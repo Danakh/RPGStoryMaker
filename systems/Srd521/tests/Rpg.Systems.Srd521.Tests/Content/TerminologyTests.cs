@@ -37,7 +37,8 @@ public class TerminologyTests
             .. catalog.Feats.Values.Select(f => ("feat", f.Id, f.Name)),
             .. catalog.Spells.Values.Select(s => ("spell", s.Id, s.Name)),
             .. catalog.Monsters.Values.Where(m => !m.Summoned).Select(m => ("monster", m.Id, m.Name)),
-            .. catalog.Items.Values.Where(i => !i.Id.StartsWith("spell-scroll-", StringComparison.Ordinal)).Select(i => ("item", i.Id, i.Name)),
+            // Spell scrolls and +1 / +2 / +3 weapons and armor are generated: the base item and the magic item are checked.
+            .. catalog.Items.Values.Where(i => !i.Id.StartsWith("spell-scroll-", StringComparison.Ordinal) && !Rpg.Systems.Srd521.Characters.MagicItems.IsGenerated(i)).Select(i => ("item", i.Id, i.Name)),
         ];
         return all.Select(n => new object[] { n.Kind, n.Id, n.Name.English, n.Name.French });
     }

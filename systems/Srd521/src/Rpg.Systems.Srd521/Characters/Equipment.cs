@@ -36,7 +36,7 @@ public static class Equipment
     public static bool IsHeldGear(ItemDefinition? item) => item is GearDefinition { Hands: > 0 };
 
     /// <summary>Whether the item can be equipped (weapons, armor, shields, held gear such as a torch; story items too).</summary>
-    public static bool IsEquippable(ItemDefinition item) => item is WeaponDefinition or ArmorDefinition || IsHeldGear(item);
+    public static bool IsEquippable(ItemDefinition item) => item is WeaponDefinition or ArmorDefinition || IsHeldGear(item) || item.Worn;
 
     /// <summary>The weapons in hand, one per unit (two daggers in hand = twice the dagger).</summary>
     public static IReadOnlyList<WeaponDefinition> WeaponsInHand(CharacterSheet sheet, RulesCatalog catalog) => sheet.Inventory
@@ -125,6 +125,11 @@ public static class Equipment
                 $"{item.Name[l]} cannot be equipped: only weapons, armor, shields, light sources and special (magic…) items can.")));
         if (!sheet.Inventory.Any(e => e.ItemId == item.Id && !e.Equipped))
             throw AlreadyEquipped(item.Name);
+        // Attunement: equipping the item attunes the character to it, 3 items at most.
+        if (item.Attunement && sheet.Inventory.Where(e => e.Equipped).Sum(e => catalog.Items.GetValueOrDefault(e.ItemId)?.Attunement == true ? e.Quantity : 0) >= CharacterStats.MaxAttuned)
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick(
+                $"{item.Name[l]} demande une harmonisation : le personnage est déjà harmonisé avec {CharacterStats.MaxAttuned} objets (en retirer un d’abord).",
+                $"{item.Name[l]} requires attunement: the character is already attuned to {CharacterStats.MaxAttuned} items (take one off first).")));
         return EquipOwned(sheet, catalog, item);
     }
 

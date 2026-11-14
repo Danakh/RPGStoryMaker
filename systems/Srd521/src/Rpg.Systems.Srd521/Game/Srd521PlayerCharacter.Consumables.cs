@@ -74,6 +74,16 @@ public sealed partial class Srd521PlayerCharacter
         LocalizedText note;
         switch (gear.Use)
         {
+            case ResistanceItemUse resist:
+            {
+                var drinker = self ? this : PartyMember(target);
+                if (drinker is not null)
+                    drinker.Sheet = Consumables.WithEffect(drinker.Sheet, Consumables.ResistanceEffect(resist.DamageType));
+                var who = drinker?.Name ?? target ?? Sheet.Name;
+                note = LocalizedText.Create(l => l.Pick($"{who} boit {gear.Name[l]} : Résistance aux dégâts {RulesText.Name(resist.DamageType)[l].ToLowerInvariant()} pendant 1 heure.",
+                    $"{who} drinks {gear.Name[l]}: Resistance to {RulesText.Name(resist.DamageType)[l]} damage for 1 hour."));
+                break;
+            }
             case AntitoxinItemUse when self:
                 Sheet = Consumables.WithEffect(Sheet, Consumables.AntitoxinEffect);
                 note = LocalizedText.Create(l => l.Pick($"{Sheet.Name} boit {gear.Name[l]} : Avantage aux jets de sauvegarde contre l’état Empoisonné pendant 1 heure.",

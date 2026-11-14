@@ -102,6 +102,27 @@ public static class CharacterEvaluator
             }
         }
         walker.ClassLevel = sheet.Level;
+        // Magic items equipped (and attuned when they ask for it, 3 at most): their grants.
+        foreach (var entry in sheet.Inventory.Where(e => e.Equipped))
+        {
+            if (!catalog.Items.TryGetValue(entry.ItemId, out var item) || item.Grants.Count == 0 && !item.Attunement)
+                continue;
+            if (item.Attunement)
+            {
+                if (stats.Attuned.Count >= CharacterStats.MaxAttuned)
+                {
+                    stats.Warnings.Add(LocalizedText.Create(l => l.Pick($"{item.Name[l]} : déjà {CharacterStats.MaxAttuned} objets harmonisés, il reste sans effet.",
+                        $"{item.Name[l]}: already {CharacterStats.MaxAttuned} attuned items, it has no effect.")));
+                    continue;
+                }
+                stats.Attuned.Add(item);
+            }
+            walker.Process(item.Grants, item.Name);
+        }
+        // Potions of Resistance drunk: their effect lasts (CharacterSheet.ItemEffects "resistance:<type>").
+        foreach (var effect in sheet.ItemEffects.Where(e => e.StartsWith("resistance:", StringComparison.Ordinal)))
+            if (Enum.TryParse<DamageType>(effect["resistance:".Length..], ignoreCase: true, out var resisted))
+                stats.Resistances.Add(resisted);
         walker.Finish();
 
         var pending = walker.Pending;
@@ -109,6 +130,8 @@ public static class CharacterEvaluator
         if (stats.InLargeForm)
             stats.Size = Size.Large;
         ResolveAbilityScores(sheet, background, stats, pending, errors, walker.AbilityIncreases);
+        foreach (var (ability, score) in stats.AbilityMinimums.Where(m => stats.Abilities[m.Key] < m.Value).ToList())
+            stats.Abilities = stats.Abilities.Add(new Dictionary<Ability, int> { [ability] = score - stats.Abilities[ability] });
         CheckMulticlassing(sheet, catalog, stats, pending, errors);
         // Bardic Inspiration: as many uses as the final Charisma modifier.
         if (stats.BardicInspirationDie is not null && stats.BardicInspirationSource is { } inspiration)
@@ -318,6 +341,7 @@ public static class CharacterEvaluator
         }
         if (stats.Sheet.ActiveSpells.Contains("shield-of-faith"))
             parts.Add(new D20Modifier(new("Bouclier de la foi", "Shield of Faith"), 2));
+        parts.AddRange(stats.ArmorClassBonuses);
         if (stats.Sheet.ActiveSpells.Contains("haste"))
             parts.Add(new D20Modifier(new("Hâte", "Haste"), 2));
         if (stats.Sheet.ActiveSpells.Contains("warding-bond"))
@@ -667,6 +691,27 @@ public static class CharacterEvaluator
                     break;
                 case AdrenalineRushGrant:
                     stats.AdrenalineRush = new LimitedUse(CharacterStats.AdrenalineRushId, source, stats.ProficiencyBonus, stats.ProficiencyBonus);
+                    break;
+                case ArmorClassBonusGrant g:
+                    stats.ArmorClassBonuses.Add(new D20Modifier(source, g.Bonus));
+                    break;
+                case SavingThrowBonusGrant g:
+                    stats.SavingThrowBonuses.Add(new D20Modifier(source, g.Bonus));
+                    break;
+                case AbilityCheckBonusGrant g:
+                    stats.AbilityCheckBonuses.Add(new D20Modifier(source, g.Bonus));
+                    break;
+                case AbilityScoreMinimumGrant g:
+                    stats.AbilityMinimums[g.Ability] = Math.Max(stats.AbilityMinimums.GetValueOrDefault(g.Ability), g.Score);
+                    break;
+                case SkillAdvantageGrant g:
+                    stats.SkillAdvantages.TryAdd(g.Skill, source);
+                    break;
+                case InitiativeAdvantageGrant:
+                    stats.InitiativeAdvantageSource ??= source;
+                    break;
+                case RangedWeaponDamageBonusGrant g:
+                    stats.RangedWeaponDamageBonus = Math.Max(stats.RangedWeaponDamageBonus, g.Bonus);
                     break;
                 case RelentlessEnduranceGrant:
                     stats.RelentlessEndurance = new LimitedUse(CharacterStats.RelentlessEnduranceId, source, 1);

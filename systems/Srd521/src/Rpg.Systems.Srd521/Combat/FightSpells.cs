@@ -260,7 +260,7 @@ public sealed partial class Fight
 
         int ability = Stats().AbilityModifier(plan.Spell.Ability);
         // Innate Sorcery: +1 to the save DC of Sorcerer spells.
-        int dc = Stats().SpellSaveDc(plan.Spell.Ability) + (InnateFor(plan.Spell) ? 1 : 0);
+        int dc = plan.FixedDc ?? Stats().SpellSaveDc(plan.Spell.Ability) + (InnateFor(plan.Spell) ? 1 : 0);
         // A lasting effect that starts now (Aid's Hit Points, Haste's movement this turn).
         if (!wasActive)
             SpecialOf(spell)?.Started?.Invoke(this, pc);

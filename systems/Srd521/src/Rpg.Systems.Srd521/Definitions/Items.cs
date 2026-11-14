@@ -63,9 +63,33 @@ public abstract record ItemDefinition
     /// <summary>Other names the item goes by, in either language ("Potion de soins" for the Potion of Healing).</summary>
     public IReadOnlyList<string> Aliases { get; init; } = [];
 
+    /// <summary>A magic item's rarity; null for a mundane item.</summary>
+    public Rarity? Rarity { get; init; }
+
+    /// <summary>
+    /// Works only once attuned: equipping it attunes the character to it (3 items at most), putting it away ends the
+    /// attunement (the game's simplification of "Attunement").
+    /// </summary>
+    public bool Attunement { get; init; }
+
+    /// <summary>Worn without a hand (a cloak, a ring, boots): it can be equipped.</summary>
+    public bool Worn { get; init; }
+
+    /// <summary>What the item gives while equipped (and attuned when it asks for it): grants like those of features.</summary>
+    public IReadOnlyList<Grant> Grants { get; init; } = [];
+
+    /// <summary>Charges of the item (a wand: 7); spent ones in <c>CharacterSheet.ItemUsesSpent</c>; 0 for an item without.</summary>
+    public int Charges { get; init; }
+
+    /// <summary>Charges regained at dawn ("1d6+1"); null: none.</summary>
+    public string? ChargesRegain { get; init; }
+
     [JsonIgnore]
     public Money Price => Money.Parse(Cost);
 }
+
+/// <summary>A magic item's rarity ("Magic Item Rarities and Values").</summary>
+public enum Rarity { Common, Uncommon, Rare, VeryRare, Legendary, Artifact }
 
 public sealed record GearDefinition : ItemDefinition
 {
@@ -97,6 +121,8 @@ public sealed record GearDefinition : ItemDefinition
 [JsonDerivedType(typeof(WeaponPoisonItemUse), "weaponPoison")]
 [JsonDerivedType(typeof(StabilizeItemUse), "stabilize")]
 [JsonDerivedType(typeof(ScrollItemUse), "scroll")]
+[JsonDerivedType(typeof(SpellItemUse), "spell")]
+[JsonDerivedType(typeof(ResistanceItemUse), "resistance")]
 public abstract record ItemUse
 {
     /// <summary>Uses of one item before it is used up (a Healer's Kit: 10).</summary>
@@ -140,6 +166,15 @@ public sealed record StabilizeItemUse : ItemUse;
 /// the catalog (<c>Characters.Crafting.ScrollItems</c>).
 /// </summary>
 public sealed record ScrollItemUse(string Spell) : ItemUse;
+
+/// <summary>
+/// A wand or a staff: one charge (<see cref="ItemDefinition.Charges"/>) casts <paramref name="Spell"/> (a spell id), whatever
+/// the user's spell list; with the item's <paramref name="Dc"/> when it sets one, else the user's spell save DC.
+/// </summary>
+public sealed record SpellItemUse(string Spell, int? Dc = null) : ItemUse;
+
+/// <summary>Drunk as a Bonus Action (Potion of Resistance): Resistance to <paramref name="DamageType"/> for 1 hour.</summary>
+public sealed record ResistanceItemUse(DamageType DamageType) : ItemUse;
 
 /// <summary>A light source: Bright Light within <paramref name="Bright"/> feet, Dim Light for <paramref name="Dim"/> feet more.</summary>
 public sealed record LightEmission(int Bright, int Dim)
@@ -199,6 +234,9 @@ public sealed record WeaponDefinition : ItemDefinition
     /// Weapon Mastery applies to kinds of weapons, so variants share their base weapon's mastery choice.
     /// </summary>
     public string? WeaponKind { get; init; }
+
+    /// <summary>A magic weapon's bonus to its attack and damage rolls ("Weapon, +1, +2, or +3").</summary>
+    public int MagicBonus { get; init; }
 
     [JsonIgnore]
     public string Kind => WeaponKind ?? Id;

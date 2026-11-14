@@ -38,12 +38,17 @@ public sealed partial class Fight
     public LocalizedText? CanUseItem(string item, string? targetId = null) =>
         ScrollOf(item) is { } scroll ? CanCast(scroll.Spell, targetId, scroll: true) : Try(() => PrepareUse(item, targetId));
 
-    /// <summary>The Spell Scroll <paramref name="item"/> names among the carried ones, or null.</summary>
+    /// <summary>The Spell Scroll or the wand <paramref name="item"/> names among the carried ones (its spell), or null.</summary>
     private ScrollItemUse? ScrollOf(string item)
     {
         try
         {
-            return Consumables.Find(ActorSheet, _catalog, item).Use as ScrollItemUse;
+            return Consumables.Find(ActorSheet, _catalog, item).Use switch
+            {
+                ScrollItemUse scroll => scroll,
+                SpellItemUse wand => new ScrollItemUse(wand.Spell),
+                _ => null,
+            };
         }
         catch (LocalizedException)
         {
@@ -137,6 +142,11 @@ public sealed partial class Fight
                     + l.Pick($" → +{healed} PV ({target.HitPoints}/{target.MaxHitPoints}).", $" → +{healed} HP ({target.HitPoints}/{target.MaxHitPoints}).")));
                 break;
             }
+            case ResistanceItemUse resist:
+                ActorSheet = Consumables.WithEffect(ActorSheet, Consumables.ResistanceEffect(resist.DamageType));
+                Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} boit {gear.Name[l]} : Résistance aux dégâts {RulesText.Name(resist.DamageType)[l].ToLowerInvariant()} pendant 1 heure.",
+                    $"{c.Name[l]} drinks {gear.Name[l]}: Resistance to {RulesText.Name(resist.DamageType)[l]} damage for 1 hour.")));
+                break;
             case AntitoxinItemUse:
                 ActorSheet = Consumables.WithEffect(ActorSheet, Consumables.AntitoxinEffect);
                 Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} boit {gear.Name[l]} : Avantage aux jets de sauvegarde contre l’état Empoisonné pendant 1 heure.",

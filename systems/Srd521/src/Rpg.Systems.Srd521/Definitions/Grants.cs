@@ -105,6 +105,13 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(PowerfulBuildGrant), "powerfulBuild")]
 [JsonDerivedType(typeof(AdrenalineRushGrant), "adrenalineRush")]
 [JsonDerivedType(typeof(RelentlessEnduranceGrant), "relentlessEndurance")]
+[JsonDerivedType(typeof(ArmorClassBonusGrant), "armorClassBonus")]
+[JsonDerivedType(typeof(SavingThrowBonusGrant), "savingThrowBonus")]
+[JsonDerivedType(typeof(AbilityCheckBonusGrant), "abilityCheckBonus")]
+[JsonDerivedType(typeof(AbilityScoreMinimumGrant), "abilityScoreMinimum")]
+[JsonDerivedType(typeof(SkillAdvantageGrant), "skillAdvantage")]
+[JsonDerivedType(typeof(InitiativeAdvantageGrant), "initiativeAdvantage")]
+[JsonDerivedType(typeof(RangedWeaponDamageBonusGrant), "rangedWeaponDamageBonus")]
 public abstract record Grant;
 
 public sealed record SkillProficiencyGrant(IReadOnlyList<Skill> Skills) : Grant;
@@ -435,6 +442,27 @@ public sealed record AdrenalineRushGrant : Grant;
 
 /// <summary>Orc Relentless Endurance: reduced to 0 Hit Points but not killed outright, drop to 1 instead; once per Long Rest.</summary>
 public sealed record RelentlessEnduranceGrant : Grant;
+
+/// <summary>A bonus to Armor Class (Cloak of Protection, Ring of Protection: +1).</summary>
+public sealed record ArmorClassBonusGrant(int Bonus) : Grant;
+
+/// <summary>A bonus to every saving throw (Cloak of Protection, Stone of Good Luck: +1).</summary>
+public sealed record SavingThrowBonusGrant(int Bonus) : Grant;
+
+/// <summary>A bonus to every ability check (Stone of Good Luck: +1).</summary>
+public sealed record AbilityCheckBonusGrant(int Bonus) : Grant;
+
+/// <summary>An ability score of <see cref="Score"/> unless it is already higher (Gauntlets of Ogre Power: Strength 19).</summary>
+public sealed record AbilityScoreMinimumGrant(Ability Ability, int Score) : Grant;
+
+/// <summary>Advantage on ability checks with a skill (Boots of Elvenkind: Stealth).</summary>
+public sealed record SkillAdvantageGrant(Skill Skill) : Grant;
+
+/// <summary>Advantage on Initiative rolls (Sentinel Shield, Weapon of Warning).</summary>
+public sealed record InitiativeAdvantageGrant : Grant;
+
+/// <summary>A bonus to the damage of attacks with ranged weapons (Bracers of Archery: +2).</summary>
+public sealed record RangedWeaponDamageBonusGrant(int Bonus) : Grant;
 
 /// <summary>Base for grants requiring a player decision, stored in the character sheet under <see cref="ChoiceId"/>.</summary>
 public abstract record ChoiceGrant(string ChoiceId, LocalizedText Prompt, int Count) : Grant;

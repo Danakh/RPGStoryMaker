@@ -12,7 +12,9 @@ public class ContentLoaderTests
     {
         Assert.Empty(ContentValidator.Validate(Catalog));
         Assert.Equal(38, Catalog.ItemsOf<WeaponDefinition>().Count(w => w.WeaponKind is null));
-        Assert.Equal(13, Catalog.ItemsOf<ArmorDefinition>().Count());
+        Assert.Equal(13, Catalog.ItemsOf<ArmorDefinition>().Count(a => a.Rarity is null));
+        // Armor and shields +1, +2 and +3.
+        Assert.Equal(13 * 3, Catalog.ItemsOf<ArmorDefinition>().Count(a => a.Rarity is not null));
         Assert.Equal(["dragonborn", "dwarf", "elf", "gnome", "goliath", "halfling", "human", "orc", "tiefling"], Catalog.Species.Keys.Order());
         Assert.Equal(["acolyte", "criminal", "sage", "soldier"], Catalog.Backgrounds.Keys.Order());
         Assert.Equal(["barbarian", "bard", "cleric", "druid", "fighter", "monk", "paladin", "ranger", "rogue", "sorcerer", "warlock", "wizard"], Catalog.Classes.Keys.Order());

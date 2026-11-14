@@ -25,6 +25,13 @@ public static partial class GameTime
     /// <summary>The day number (1 = the first day of the game).</summary>
     public static int Day(long time) => (int)(time / MinutesPerDay) + 1;
 
+    /// <summary>"The next dawn": 6 am, the moment things regained at dawn come back.</summary>
+    public const int DawnMinutes = 6 * 60;
+
+    /// <summary>How many dawns the clock passes going from <paramref name="from"/> to <paramref name="to"/> (dawn itself reached counts).</summary>
+    public static int DawnsBetween(long from, long to) =>
+        to <= from ? 0 : (int)(Math.Floor((to - DawnMinutes) / (double)MinutesPerDay) - Math.Floor((from - DawnMinutes) / (double)MinutesPerDay));
+
     /// <summary>"jour 2, après-midi (vers 14 h)" / "day 2, afternoon (around 2 pm)".</summary>
     public static LocalizedText Describe(long time)
     {

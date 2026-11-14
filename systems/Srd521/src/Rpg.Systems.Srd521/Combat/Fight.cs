@@ -448,6 +448,8 @@ public sealed partial class Fight
         var setup = Stats().BuildTest(D20TestSpec.Check(Ability.Dexterity));
         if (Stats().RemarkableAthleteSource is { } athlete)
             setup.AddAdvantage(athlete, RollMode.Advantage);
+        if (Stats().InitiativeAdvantageSource is { } warned)
+            setup.AddAdvantage(warned, RollMode.Advantage);
         foreach (var bonus in Stats().InitiativeBonuses)
             setup.AddModifier(bonus.Source, bonus.Value);
         return setup;

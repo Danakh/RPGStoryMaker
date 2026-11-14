@@ -22,7 +22,10 @@ internal static class Srd521Authoring
         var alone = string.Join(", ", AbilityScores.All.Select(a => Srd521GameRules.AbilityAloneLabel(a)[l]));
         var conditions = string.Join(", ", Enum.GetValues<Condition>().Select(c => RulesText.Name(c)[l]));
         var damageTypes = string.Join(", ", Enum.GetValues<DamageType>().Select(t => RulesText.Name(t)[l]));
-        var consumables = string.Join(", ", catalog.Items.Values.OfType<GearDefinition>().Where(g => g.Use is not (null or ScrollItemUse) && g.Id != "goodberry").Select(g => g.Name[l]));
+        var consumables = string.Join(", ", catalog.Items.Values.OfType<GearDefinition>().Where(g => g.Use is not (null or ScrollItemUse) && g.Rarity is null && g.Id != "goodberry").Select(g => g.Name[l]));
+        // Magic items (rewards, treasures): by rarity, the generated +1 versions in one line.
+        var magic = string.Join(" ; ", catalog.Items.Values.Where(i => i.Rarity is { } r && r <= Rarity.Rare && !Characters.MagicItems.IsGenerated(i)).GroupBy(i => i.Rarity!.Value).OrderBy(g => g.Key)
+            .Select(g => $"{g.Key}: " + string.Join(", ", g.Select(i => i.Name[l]))));
         var terrains = string.Join(", ", TravelEncounters.Terrains.Select(t => $"{t.Id} ({t.Name[l]})"));
         var budgets = string.Join(l.Pick(" ; ", "; "), Enumerable.Range(1, 5).Select(level =>
         {
@@ -44,6 +47,7 @@ internal static class Srd521Authoring
               Compétences : {skills}. Caractéristique seule : {alone}. Caractéristiques : {abilities}. États : {conditions}.
               DD : très facile 5, facile 10, moyen 15, difficile 20, très difficile 25, presque impossible 30 (au niveau 1, reste entre 10 et 15).
             - Objets à effet : nomme-les exactement ainsi pour que le moteur applique leurs règles (le joueur les boit ou les lance) : {consumables}.
+            - Objets magiques (récompenses, trésors ; une arme, armure ou un bouclier +1 se nomme « Épée longue +1 », « Cotte de mailles +1 ») : {magic}. Au niveau 1 à 4, plutôt des objets courants et peu courants ; un objet rare est une récompense de fin de campagne.
             - Récompenses : PX (seuils cumulés : 300 PX pour le niveau 2, 900 le 3, 2 700 le 4, 6 500 le 5) ; une aventure fait gagner un niveau à un personnage seul : combats + une récompense prévue ("plannedRewards" ; "grants" : award_xp avec "amount", ou give_money avec "amount" et "currency": "gp") pour chaque objectif atteint, aussi sans combattre (un combat évité rapporte autant que gagné), et une bonne part à la conclusion. Monnaie en po, pa, pc ; objets de l'équipement du SRD ou objets propres à l'histoire.
             - Milieux (champ facultatif "terrain" d'un lieu d'un monde, ou d'un lien entre deux lieux) — utilise uniquement ces ids : {terrains}. Le milieu d'un trajet décide de ce qu'on peut y croiser (rencontres en route) ; un lieu à ciel ouvert (tout milieu sauf "underground") suit l'heure : nuit = Ténèbres. Un bâtiment n'a pas de milieu. Un lien "water" se fait en bateau : sa durée ("deux jours") compte des journées entières de navigation, de jour comme de nuit. Le moteur fait trouver son chemin vers un lieu jamais visité (hors route et localité) et chercher de quoi manger chaque soir avec les DD du milieu.
             """,
@@ -61,6 +65,7 @@ internal static class Srd521Authoring
               Skills: {skills}. Ability alone: {alone}. Abilities: {abilities}. Conditions: {conditions}.
               DC: very easy 5, easy 10, medium 15, hard 20, very hard 25, nearly impossible 30 (at level 1, stay between 10 and 15).
             - Items with an effect: name them exactly so for the engine to apply their rules (the player drinks or throws them): {consumables}.
+            - Magic items (rewards, treasures; a +1 weapon, armor or shield is named "Longsword +1", "Chain Mail +1"): {magic}. At levels 1 to 4, rather common and uncommon items; a rare item is an end-of-campaign reward.
             - Rewards: XP (cumulative thresholds: 300 XP for level 2, 900 for 3, 2,700 for 4, 6,500 for 5); an adventure makes a lone character gain one level: fights + a planned reward ("plannedRewards"; "grants": award_xp with "amount", or give_money with "amount" and "currency": "gp") for each goal reached, also without fighting (a fight avoided is worth as much as one won), and a good share at the conclusion. Coins in GP, SP, CP; SRD equipment or story items.
             - Terrains (optional "terrain" field of a world's place, or of a link between two places) — only use these ids: {terrains}. The terrain of a journey decides what may be met on the way (travel encounters); a place under the sky (any terrain but "underground") follows the hour: night = Darkness. A building has no terrain. A "water" link is travelled by boat: its time ("two days") counts whole days of sailing, day and night. The engine makes the party find its way to a place never visited (off roads and settlements) and forage each evening with the terrain's DCs.
             """);

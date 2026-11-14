@@ -1190,7 +1190,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
 
         // A creature's saving throw (Charm Person, Command, Sleep): NPCs have no statistics, they save with +0.
         var ability = spell.Effect is SpellSaveEffect save ? save.Ability : Abilities.Ability.Wisdom;
-        int dc = stats.SpellSaveDc(plan.Spell.Ability);
+        int dc = plan.FixedDc ?? stats.SpellSaveDc(plan.Spell.Ability);
         int d20 = random.NextInt(1, 20);
         bool resisted = d20 >= dc;
         var outcome = LocalizedText.Create(l => label[l] + l.Pick(

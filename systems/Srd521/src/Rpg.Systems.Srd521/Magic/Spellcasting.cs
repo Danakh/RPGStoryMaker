@@ -19,6 +19,8 @@ public enum CastCost
     AtWill,
     /// <summary>Read from a Spell Scroll, which crumbles to dust (<see cref="CastPlan.ScrollId"/>).</summary>
     Scroll,
+    /// <summary>A charge of a magic item (a wand: <see cref="CastPlan.ScrollId"/> is its id).</summary>
+    Charge,
     /// <summary>A spell slot of the spell's level.</summary>
     Slot,
 }
@@ -34,6 +36,9 @@ public sealed record CastPlan(CharacterSpell Spell, CastCost Cost, int SlotLevel
     /// decides whether it is cast (10 + the spell's level); a failure, the spell vanishes from the scroll. Null otherwise.
     /// </summary>
     public int? ScrollCheckDc { get; init; }
+
+    /// <summary>The save DC an item sets for the spell it casts (Wand of Web: 15); null: the caster's.</summary>
+    public int? FixedDc { get; init; }
 
     /// <summary>Spell slot levels above the spell's level ("Using a Higher-Level Spell Slot").</summary>
     public int ExtraLevels => Cost == CastCost.Slot ? Math.Max(0, SlotLevel - Spell.Spell.Level) : 0;
@@ -51,6 +56,7 @@ public sealed record CastPlan(CharacterSpell Spell, CastCost Cost, int SlotLevel
         CastCost.FreeCast => new("sans emplacement (une fois par Repos long)", "no spell slot (once per Long Rest)"),
         CastCost.AtWill => new("à volonté, sans emplacement", "at will, no spell slot"),
         CastCost.Scroll => new("parchemin de sort, sans emplacement", "spell scroll, no spell slot"),
+        CastCost.Charge => new("une charge de l’objet, sans emplacement", "one charge of the item, no spell slot"),
         _ => LocalizedText.Create(l => l.Pick($"emplacement du niveau {SlotLevel}", $"level {SlotLevel} spell slot")),
     };
 }
@@ -175,6 +181,14 @@ public static class Spellcasting
     public static CastPlan PlanScroll(CharacterStats stats, SpellDefinition spell)
     {
         var scrollId = Crafting.ScrollId(spell.Id);
+        // No scroll, but a wand of the spell with a charge left: any user casts it (with the wand's DC when it sets one).
+        if (!stats.Sheet.Inventory.Any(e => e.ItemId == scrollId) && MagicItems.WandOf(stats, spell.Id) is { } wand)
+        {
+            var use = (SpellItemUse)((GearDefinition)wand).Use!;
+            var wandAbility = spell.Lists.Where(stats.SpellcastingAbilities.ContainsKey).Select(list => (Ability?)stats.SpellcastingAbilities[list]).FirstOrDefault()
+                ?? stats.SpellcastingAbilities.Values.Cast<Ability?>().FirstOrDefault() ?? Ability.Charisma;
+            return new CastPlan(new CharacterSpell(spell, wandAbility, wand.Name), CastCost.Charge, spell.Level) { ScrollId = wand.Id, FixedDc = use.Dc };
+        }
         if (!stats.Sheet.Inventory.Any(e => e.ItemId == scrollId))
             throw new LocalizedException(LocalizedText.Create(l => l.Pick(
                 $"{stats.Sheet.Name} n’a pas de parchemin de {spell.Name[l]}.", $"{stats.Sheet.Name} has no scroll of {spell.Name[l]}.")));
@@ -201,6 +215,7 @@ public static class Spellcasting
             CastCost.FreeCast => sheet.WithExpendedUse(plan.Spell.FreeCastId!),
             CastCost.Slot => sheet.WithExpendedUse(CharacterStats.SpellSlotId(plan.SlotLevel)),
             CastCost.Scroll => Equipment.Remove(sheet, plan.ScrollId!),
+            CastCost.Charge => MagicItems.SpendCharge(sheet, plan.ScrollId!),
             _ => sheet,
         };
         var spell = plan.Spell.Spell;

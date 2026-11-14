@@ -100,7 +100,10 @@ public static class Consumables
     public static bool HasEffect(CharacterSheet sheet, string effect) => sheet.ItemEffects.Contains(effect);
 
     /// <summary>Game minutes an item's effect lasts: Antitoxin 1 hour, a coated weapon's poison 1 minute.</summary>
-    public static int EffectMinutes(string effect) => effect == AntitoxinEffect ? 60 : 1;
+    public static int EffectMinutes(string effect) => effect == AntitoxinEffect || effect.StartsWith("resistance:", StringComparison.Ordinal) ? 60 : 1;
+
+    /// <summary>The item effect of a Potion of Resistance: "resistance:fire" (read by <c>CharacterEvaluator</c>).</summary>
+    public static string ResistanceEffect(DamageType type) => "resistance:" + type.ToString().ToLowerInvariant();
 
     /// <summary>The effect starts (again: its duration starts over).</summary>
     public static CharacterSheet WithEffect(CharacterSheet sheet, string effect) =>
@@ -120,7 +123,7 @@ public static class Consumables
     public static LocalizedText Verb(GearDefinition item) => item.Use switch
     {
         HealItemUse when item.Id == "goodberry" => new("Manger", "Eat"),
-        HealItemUse or AntitoxinItemUse => new("Boire", "Drink"),
+        HealItemUse or AntitoxinItemUse or ResistanceItemUse => new("Boire", "Drink"),
         WeaponPoisonItemUse => new("Enduire son arme", "Coat weapon"),
         ThrownItemUse => new("Lancer", "Throw"),
         ScrollItemUse => new("Lire", "Read"),
@@ -131,6 +134,9 @@ public static class Consumables
     public static LocalizedText Summary(GearDefinition item) => LocalizedText.Create(l => item.Use switch
     {
         HealItemUse heal => l.Pick($"Action Bonus : récupère {heal.Dice} PV", $"Bonus Action: regain {heal.Dice} HP"),
+        ResistanceItemUse resist => l.Pick($"Action Bonus : Résistance aux dégâts {RulesText.Name(resist.DamageType)[l].ToLowerInvariant()} pendant 1 heure",
+            $"Bonus Action: Resistance to {RulesText.Name(resist.DamageType)[l]} damage for 1 hour"),
+        SpellItemUse wand => l.Pick("Une charge : lance le sort de l’objet", "One charge: casts the item’s spell"),
         AntitoxinItemUse => l.Pick("Action Bonus : Avantage aux jets de sauvegarde contre l’état Empoisonné pendant 1 heure",
             "Bonus Action: Advantage on saving throws against the Poisoned condition for 1 hour"),
         WeaponPoisonItemUse poison => l.Pick($"Action Bonus : le prochain coup perforant ou tranchant de l’arme inflige {poison.Dice} dégâts de poison de plus (1 minute)",

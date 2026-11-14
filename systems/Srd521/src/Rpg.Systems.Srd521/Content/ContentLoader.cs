@@ -31,7 +31,10 @@ public static class ContentLoader
         var items = Read<List<ItemDefinition>>("weapons.json")
             .Concat(Read<List<ItemDefinition>>("armor.json"))
             .Concat(Read<List<ItemDefinition>>("gear.json"))
-            .Concat(Characters.Crafting.ScrollItems(spells));
+            .Concat(Characters.Crafting.ScrollItems(spells))
+            .ToList();
+        // Magic items: written ones, then the +1, +2 and +3 weapons, armor and shields.
+        items = [.. items, .. ReadFolder<ItemDefinition>("magic-items"), .. Characters.MagicItems.Variants(items)];
 
         var catalog = new RulesCatalog(
             items,

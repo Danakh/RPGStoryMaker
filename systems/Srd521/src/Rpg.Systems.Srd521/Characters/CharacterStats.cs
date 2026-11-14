@@ -261,6 +261,24 @@ public sealed class CharacterStats
     public bool InLargeForm => Sheet.Effects.Any(e => e.Id == TimedEffect.OfAbility(LargeFormId));
     public static readonly LocalizedText LargeFormName = new("Forme de géant", "Large Form");
 
+    // ───────────── Magic items ─────────────
+
+    /// <summary>The magic items the character is attuned to: those equipped that ask for it, 3 at most.</summary>
+    public List<ItemDefinition> Attuned { get; } = [];
+    public const int MaxAttuned = 3;
+    /// <summary>Bonuses of magic items to Armor Class, saving throws and ability checks.</summary>
+    public List<D20Modifier> ArmorClassBonuses { get; } = [];
+    public List<D20Modifier> SavingThrowBonuses { get; } = [];
+    public List<D20Modifier> AbilityCheckBonuses { get; } = [];
+    /// <summary>Scores an item sets (Gauntlets of Ogre Power: Strength 19), applied when higher.</summary>
+    public Dictionary<Ability, int> AbilityMinimums { get; } = [];
+    /// <summary>Advantage on checks with a skill (Boots of Elvenkind).</summary>
+    public Dictionary<Skill, LocalizedText> SkillAdvantages { get; } = [];
+    /// <summary>Advantage on Initiative rolls (Sentinel Shield).</summary>
+    public LocalizedText? InitiativeAdvantageSource { get; internal set; }
+    /// <summary>Damage bonus with ranged weapons (Bracers of Archery).</summary>
+    public int RangedWeaponDamageBonus { get; internal set; }
+
     /// <summary>Goliath Powerful Build.</summary>
     public LocalizedText? PowerfulBuildSource { get; internal set; }
 
@@ -398,6 +416,8 @@ public sealed class CharacterStats
             case D20TestKind.SavingThrow:
                 if (SavingThrowProficiencies.Contains(spec.Ability))
                     setup.AddModifier(RulesText.ProficiencyBonus, ProficiencyBonus);
+                foreach (var bonus in SavingThrowBonuses)
+                    setup.AddModifier(bonus.Source, bonus.Value);
                 if (Sheet.ActiveSpells.Contains("warding-bond"))
                     setup.AddModifier(new("Lien de protection", "Warding Bond"), 1);
                 if (spec.Against is { } condition && SaveAdvantageAgainst.TryGetValue(condition, out var advantageSource))
@@ -408,6 +428,14 @@ public sealed class CharacterStats
                 if (AlwaysSaveAdvantages.TryGetValue(spec.Ability, out var always))
                     setup.AddAdvantage(always, RollMode.Advantage);
                 break;
+        }
+
+        if (spec.Kind == D20TestKind.AbilityCheck)
+        {
+            foreach (var bonus in AbilityCheckBonuses)
+                setup.AddModifier(bonus.Source, bonus.Value);
+            if (spec.Skill is { } advantaged && SkillAdvantages.TryGetValue(advantaged, out var item))
+                setup.AddAdvantage(item, RollMode.Advantage);
         }
 
         if (Sheet.Raging && spec.Ability == Ability.Strength && spec.Kind is D20TestKind.AbilityCheck or D20TestKind.SavingThrow)

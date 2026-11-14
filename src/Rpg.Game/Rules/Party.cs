@@ -217,6 +217,12 @@ public interface IPartyRules
     LocalizedText TimePasses(int minutes, bool uncertain = false) => LocalizedText.Empty;
 
     /// <summary>
+    /// The clock passed dawn (<see cref="World.GameTime.DawnMinutes"/>): what is regained "at dawn" (SRD: magic items' charges).
+    /// Returns what changed, for the player and the GM; empty by default.
+    /// </summary>
+    LocalizedText Dawn(Core.Dice.IRandomSource random) => LocalizedText.Empty;
+
+    /// <summary>
     /// Starts the encounter requested by the actions of one GM answer for which <see cref="IPlayerCharacter.Apply"/> returned
     /// <see cref="GmEncounterRequired"/> (e.g. one action per group of enemies), the living members fighting together and the
     /// followers who fight at their side. The encounter updates the members when it ends.

@@ -161,9 +161,7 @@ Fait le 2026-11-13 sans changer la forme de la fiche : la classe de chaque nivea
 
 ### Architecture : objets magiques
 
-- `MagicItemDefinition` (rareté, harmonisation, charges) dont les effets sont des **`Grant`** appliqués quand l'objet est équipé et, s'il le demande, harmonisé (`CharacterSheet.Attuned`, 3 au plus) : une arme +1 n'est qu'un grant de bonus. `GrantWalker` parcourt les objets après les classes.
-- Charges = `LimitedUse` avec une récupération « à l'aube » : `TimedEffect.EndsWith = aube` (J2) et un événement d'aube émis par `PassTime` quand l'horloge franchit le matin.
-- Parchemin = `ItemUse` « lancer un sort » ; potions = primitives d'effet.
+Fait le 2026-11-13 (voir `CLAUDE.md`) : rareté, harmonisation, `Grants`, charges sur `ItemDefinition`, aube générique (`IPartyRules.Dawn`, `GameTime.DawnsBetween`). Reste : les potions et objets dont l'effet n'est qu'une primitive commune (T10) quand celle-ci existera.
 
 ### Architecture : catalogue par contexte dans le schéma et le prompt (T11)
 
