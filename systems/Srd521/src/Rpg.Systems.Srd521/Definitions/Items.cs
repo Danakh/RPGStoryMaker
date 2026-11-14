@@ -132,6 +132,7 @@ public sealed record GearDefinition : ItemDefinition
 [JsonDerivedType(typeof(SpellSlotItemUse), "spellSlot")]
 [JsonDerivedType(typeof(SaveItemUse), "save")]
 [JsonDerivedType(typeof(SummonItemUse), "summon")]
+[JsonDerivedType(typeof(InvisibilityItemUse), "invisibility")]
 public abstract record ItemUse
 {
     /// <summary>Uses of one item before it is used up (a Healer's Kit: 10).</summary>
@@ -229,6 +230,19 @@ public sealed record SaveItemUse(Abilities.Ability Ability, int Dc, Conditions.C
     public int? ConeCharges { get; init; }
     /// <summary>The Cone's length in feet.</summary>
     public int ConeFeet { get; init; } = 30;
+}
+
+/// <summary>
+/// A Utilize action (Dust of Disappearance, used up): the user and each creature within <see cref="RadiusFeet"/> (an Emanation)
+/// have the Invisible condition for <see cref="Minutes"/> (rolled once, the same for all); it ends for a creature right after
+/// it makes an attack roll, deals damage or casts a spell. In a fight, the creatures in the user's band (melee: within 10 feet),
+/// enemies included; outside fights, the party. On a party character it is the item's effect on the sheet's clock.
+/// </summary>
+public sealed record InvisibilityItemUse : ItemUse
+{
+    /// <summary>The duration in minutes, rolled ("2d4").</summary>
+    public string Minutes { get; init; } = "2d4";
+    public int RadiusFeet { get; init; } = 10;
 }
 
 /// <summary>

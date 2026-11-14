@@ -214,7 +214,8 @@ public sealed partial class Fight
     public CharacterSheet ResultingSheet => ResultingSheetOf(Player);
 
     /// <summary>A party character's sheet with the combat's consequences: hit points, conditions, expended uses.</summary>
-    // Invisible comes only from the Invisibility spell, tracked in ActiveSpells (it ends with the fight).
+    // Invisible comes only from the Invisibility spell, tracked in ActiveSpells (it ends with the fight), or from Dust of
+    // Disappearance, an item effect on the sheet's clock.
     // Haste's lethargy lasts one turn of the fight.
     // A monster's condition that ends by itself at the start or end of a turn lasts no longer than the fight.
     // A monster's spell (Hold Person, Sleep) lasts no longer than the fight either, nor an item's (Dust of Sneezing and Choking:
@@ -316,7 +317,7 @@ public sealed partial class Fight
             MaxHitPoints = stats.MaxHitPoints,
             TemporaryHitPoints = sheet.TemporaryHitPoints,
             ArmorClass = stats.ArmorClass.Total,
-            Conditions = sheet.ActiveSpells.Contains("invisibility") ? sheet.Conditions.With(Condition.Invisible) : sheet.Conditions,
+            Conditions = sheet.ActiveSpells.Contains("invisibility") || Consumables.InvisibleBy(sheet, _catalog) is not null ? sheet.Conditions.With(Condition.Invisible) : sheet.Conditions,
             InitiativeModifier = stats.InitiativeModifier,
         };
         c.Sheet = sheet;

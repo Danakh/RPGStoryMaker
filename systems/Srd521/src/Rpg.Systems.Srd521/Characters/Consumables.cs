@@ -126,6 +126,15 @@ public static class Consumables
         (sheet with { ItemEffects = sheet.ItemEffects.Contains(potion.Id) ? sheet.ItemEffects : [.. sheet.ItemEffects, potion.Id] })
             .WithEffect(new TimedEffect(TimedEffect.OfItem(potion.Id), EffectEnd.Timer, ((LastingItemUse)potion.Use!).Minutes));
 
+    /// <summary>The Invisible condition of a dust thrown into the air (<see cref="InvisibilityItemUse"/>) for <paramref name="minutes"/>: the item's effect on the clock.</summary>
+    public static CharacterSheet WithItemInvisibility(CharacterSheet sheet, GearDefinition dust, int minutes) =>
+        (sheet with { ItemEffects = sheet.ItemEffects.Contains(dust.Id) ? sheet.ItemEffects : [.. sheet.ItemEffects, dust.Id] })
+            .WithEffect(new TimedEffect(TimedEffect.OfItem(dust.Id), EffectEnd.Timer, minutes));
+
+    /// <summary>The item whose dust makes the character Invisible now (<see cref="InvisibilityItemUse"/>), or null.</summary>
+    public static GearDefinition? InvisibleBy(CharacterSheet sheet, RulesCatalog catalog) =>
+        sheet.ItemEffects.Select(e => catalog.Items.GetValueOrDefault(e)).OfType<GearDefinition>().FirstOrDefault(g => g.Use is InvisibilityItemUse);
+
     /// <summary>"Vitesse d’escalade égale à la Vitesse, 1 heure": what a lasting potion gives, for texts.</summary>
     public static string LastingText(LastingItemUse lasting, Language l) =>
         string.Join(l.Pick(" et ", " and "), lasting.Grants.Select(g => GrantText(g, l))) + l.Pick(" pendant ", " for ") + Rpg.Game.World.GameTime.Duration(lasting.Minutes)[l];
@@ -172,6 +181,7 @@ public static class Consumables
         ScrollItemUse => new("Lire", "Read"),
         SaveItemUse { Utilize: true } => new("Lancer en l’air", "Throw into the air"),
         SummonItemUse { Utilize: true } => new("Briser", "Break"),
+        InvisibilityItemUse => new("Lancer en l’air", "Throw into the air"),
         _ => new("Utiliser", "Use"),
     };
 
@@ -196,6 +206,8 @@ public static class Consumables
             + ThrownEffect(thrown, l),
         SaveItemUse save => SaveText(item, save, cone: false, l),
         SummonItemUse summon => SummonText(item, summon, l),
+        InvisibilityItemUse invisible => l.Pick($"Action Utilisation : vous et chaque créature à {RulesText.Distance(invisible.RadiusFeet, l)} au plus êtes Invisibles pendant {invisible.Minutes} minutes ; l’état prend fin pour une créature dès qu’elle attaque, inflige des dégâts ou lance un sort",
+            $"Utilize action: you and each creature within {RulesText.Distance(invisible.RadiusFeet, l)} have the Invisible condition for {invisible.Minutes} minutes; it ends for a creature right after it attacks, deals damage or casts a spell"),
         StabilizeItemUse => l.Pick("Action Utilisation : stabilise une créature inconsciente à 0 point de vie", "Utilize action: stabilizes an Unconscious creature at 0 Hit Points"),
         ScrollItemUse => l.Pick("Temps d’incantation du sort : le lance sans emplacement s’il est sur la liste de sorts du lecteur, puis tombe en poussière",
             "The spell’s casting time: casts it without a spell slot if it is on the reader’s spell list, then crumbles to dust"),

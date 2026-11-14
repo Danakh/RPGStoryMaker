@@ -348,6 +348,46 @@ public class MagicItemTests
     }
 
     [Fact]
+    public void DustOfDisappearance_MakesEveryoneInMeleeInvisible_UntilTheyAttack()
+    {
+        var thorin = Owning(FightTests.Thorin(), "dust-of-disappearance");
+        // Initiative 20, 1, 1; the dust's 2d4: 3 + 2 minutes.
+        var fight = Fight.Start(Catalog, thorin, [new EnemyGroup("goblin-warrior", 1, CombatRange.Melee), new EnemyGroup("goblin-warrior", 1, CombatRange.Far)],
+            new ScriptedRandomSource([20, 1, 1, 3, 2]));
+        Assert.True(FightCommands.Execute(fight, "utiliser poussière de disparition"), Log(fight));
+        Assert.True(fight.Player.ActionUsed);
+        Assert.Contains("Invisibles pendant 2d4 [3, 2] = 5 minutes", Log(fight));
+        Assert.True(fight.Player.Conditions.Has(Condition.Invisible));
+        Assert.True(fight.Enemies[0].Conditions.Has(Condition.Invisible));
+        Assert.False(fight.Enemies[1].Conditions.Has(Condition.Invisible));
+        Assert.Contains(fight.ResultingSheet.Effects, e => e.Id == TimedEffect.OfItem("dust-of-disappearance") && e.Minutes == 5);
+        Assert.DoesNotContain(fight.ResultingSheet.Inventory, e => e.ItemId == "dust-of-disappearance");
+        Assert.True(Fight.Restore(Catalog, fight.Save(), new SeededRandomSource(1)).Enemies[0].Conditions.Has(Condition.Invisible));
+
+        // Still Invisible in the next fight, until the character attacks (with Advantage).
+        var next = Fight.Start(Catalog, fight.ResultingSheet, [new EnemyGroup("goblin-warrior", 1, CombatRange.Melee)],
+            new ScriptedRandomSource([20, 1, 15, 3, 1, 1, 1, 1, 1, 1, 1, 1]));
+        Assert.True(next.Player.Conditions.Has(Condition.Invisible));
+        next.Attack("greatsword", next.Enemies[0].Id);
+        Assert.Contains("Avantage", Log(next));
+        Assert.Contains("Poussière de disparition : Thorin n’est plus Invisible.", Log(next));
+        Assert.False(next.Player.Conditions.Has(Condition.Invisible));
+        Assert.Empty(next.ResultingSheet.ItemEffects);
+    }
+
+    [Fact]
+    public void DustOfDisappearance_OutsideFights_HidesTheParty_ForTheRolledMinutes()
+    {
+        var pc = Character(Owning(FightTests.Thorin(), "dust-of-disappearance"));
+        var action = GmAction.Create(Srd521GameRules.UseItem, new { item = "Poussière de disparition", target = "soi-même" });
+        Assert.IsType<GmRollRequired>(pc.Apply(action));
+        var resolution = pc.Roll(action, new ScriptedRandomSource([2, 2]));
+        Assert.Contains("2d4 [2, 2] = 4 minutes", resolution.Detail.French);
+        Assert.Contains(pc.Sheet.Effects, e => e.Id == TimedEffect.OfItem("dust-of-disappearance") && e.Minutes == 4);
+        Assert.DoesNotContain(pc.Sheet.Inventory, e => e.ItemId == "dust-of-disappearance");
+    }
+
+    [Fact]
     public void TheBagOfTricks_RollsItsCreature_ThreeTimesADawn()
     {
         var thorin = Owning(FightTests.Thorin(), "bag-of-tricks");

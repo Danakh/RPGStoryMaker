@@ -48,7 +48,7 @@ public sealed partial class Fight
     private GearDefinition? SaveItemOf(string item) => FindConsumable(item) is { Use: SaveItemUse } gear ? gear : null;
 
     /// <summary>Whether using <paramref name="gear"/> takes the turn's action (Magic or Utilize action), not a Bonus Action.</summary>
-    public static bool TakesAction(GearDefinition gear) => MagicAction(gear) || gear.Use is StabilizeItemUse or SaveItemUse or SummonItemUse;
+    public static bool TakesAction(GearDefinition gear) => MagicAction(gear) || gear.Use is StabilizeItemUse or SaveItemUse or SummonItemUse or InvisibilityItemUse;
 
     /// <summary>The Spell Scroll or the wand <paramref name="item"/> names among the carried ones (its spell), or null.</summary>
     private ScrollItemUse? ScrollOf(string item)
@@ -101,7 +101,7 @@ public sealed partial class Fight
                 if (WildShapeBeast is not null)
                     throw new LocalizedException("Impossible en Forme sauvage.", "Impossible in Wild Shape.");
                 return (gear, target);
-            case SummonItemUse { Utilize: true } when c.ActionUsed:
+            case SummonItemUse { Utilize: true } or InvisibilityItemUse when c.ActionUsed:
                 throw new LocalizedException("L’action de ce tour est déjà utilisée (action Utilisation).", "This turn’s action is already used (Utilize action).");
             case SpellSlotItemUse slotUse when MagicItems.RegainSlot(Stats(), slotUse.MaxLevel).Level is null:
                 throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{c.Name[l]} n’a dépensé aucun emplacement de sort du niveau {slotUse.MaxLevel} ou moins.",
@@ -154,7 +154,7 @@ public sealed partial class Fight
         }
         var (gear, target) = PrepareUse(item, targetId);
         var c = Current;
-        if (gear.Use is StabilizeItemUse || MagicAction(gear))
+        if (gear.Use is StabilizeItemUse or InvisibilityItemUse || MagicAction(gear))
             UseAction();
         else
             c.BonusActionUsed = true;
@@ -188,6 +188,9 @@ public sealed partial class Fight
             case SummonItemUse summon:
                 SummonFromItem(gear, summon);
                 break;
+            case InvisibilityItemUse invisible:
+                Disappear(gear, invisible);
+                break;
             case SpellSlotItemUse slotUse:
             {
                 var (regained, level) = MagicItems.RegainSlot(Stats(), slotUse.MaxLevel);
@@ -207,6 +210,31 @@ public sealed partial class Fight
                     $"{c.Name[l]} coats their weapon with {gear.Name[l]}: the next Piercing or Slashing hit deals {poison.Dice} more Poison damage.")));
                 break;
         }
+    }
+
+    /// <summary>
+    /// Dust of Disappearance thrown into the air (Utilize action, the dust is already spent): the user and every creature in its
+    /// band within the dust's Emanation (the melee band), whatever its side, have the Invisible condition for the rolled minutes;
+    /// a party character keeps it as the item's effect on the clock, another creature until it acts (<see cref="MonsterActed"/>).
+    /// </summary>
+    private void Disappear(GearDefinition gear, InvisibilityItemUse use)
+    {
+        var c = Current;
+        var roll = new DiceRoller(_random).Roll(DiceExpression.Parse(use.Minutes));
+        int minutes = Math.Max(1, roll.Total);
+        var touched = _order.Where(o => !o.Dead && o.HitPoints > 0 && !Absent(o) && (o == c || RangeBetween(c, o) == CombatRange.Melee)).ToList();
+        foreach (var o in touched)
+        {
+            if (o.IsPlayer)
+                As(o, () => ActorSheet = Consumables.WithItemInvisibility(ActorSheet, gear, minutes));
+            else
+                o.ItemInvisible = true;
+            o.Conditions = o.Conditions.With(Condition.Invisible);
+        }
+        Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} lance {gear.Name[l]} en l’air (action Utilisation) : ", $"{c.Name[l]} throws {gear.Name[l]} into the air (Utilize action): ")
+            + string.Join(", ", touched.Select(o => o.Name[l])) + l.Pick(touched.Count > 1 ? " Invisibles pendant " : " Invisible pendant ", " Invisible for ")
+            + $"{use.Minutes} [{string.Join(", ", roll.Terms.SelectMany(t => t.Dice).Select(d => d.Value))}] = {minutes} minute{(minutes > 1 ? "s" : "")}"
+            + l.Pick(" (jusqu’à ce que chacun attaque, inflige des dégâts ou lance un sort).", " (until each one attacks, deals damage or casts a spell).")));
     }
 
     /// <summary>Basic Poison on the weapon: a Piercing or Slashing weapon hit that dealt damage adds its Poison damage, then it is gone.</summary>

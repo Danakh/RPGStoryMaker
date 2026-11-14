@@ -752,12 +752,25 @@ public sealed partial class Fight
     /// <summary>Invisibility ends right after the character makes an attack roll, deals damage or casts a spell.</summary>
     internal void EndInvisibility()
     {
+        // Dust of Disappearance: the same end, an item effect on the sheet.
+        if (Actor.IsPlayer && Consumables.InvisibleBy(ActorSheet, _catalog) is { } dust)
+        {
+            ActorSheet = Consumables.WithoutEffect(ActorSheet, dust.Id);
+            if (!HasEffect("invisibility") && Actor.HideDc == 0)
+                Actor.Conditions = Actor.Conditions.Without(Condition.Invisible);
+            Say(LocalizedText.Create(l => l.Pick($"  {dust.Name[l]} : {Actor.Name[l]} n’est plus Invisible.", $"  {dust.Name[l]}: {Actor.Name[l]} is no longer Invisible.")));
+        }
         if (!HasEffect("invisibility"))
             return;
         ActorSheet = Spellcasting.EndEffect(ActorSheet, "invisibility");
-        Actor.Conditions = Actor.Conditions.Without(Condition.Invisible);
+        if (Actor.HideDc == 0)
+            Actor.Conditions = Actor.Conditions.Without(Condition.Invisible);
         Say(new("  Invisibilité prend fin.", "  Invisibility ends."));
     }
+
+    /// <summary>Whether <paramref name="c"/> is Invisible by magic, not only hidden: the Invisibility spell (its own or a monster's) or a dust.</summary>
+    internal bool MagicallyInvisible(Combatant c) =>
+        HasEffect(c, "invisibility") || c.Concentration == MonsterInvisibilityId || c.ItemInvisible || (c.IsPlayer && Consumables.InvisibleBy(c.Sheet, _catalog) is not null);
 
     /// <summary>A condition <paramref name="c"/> ends with a <paramref name="ability"/> save against <paramref name="dc"/> repeated at the end of each of its turns.</summary>
     internal static void Hold(Combatant c, int dc, Condition condition, Ability ability)

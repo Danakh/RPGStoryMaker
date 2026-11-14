@@ -218,6 +218,8 @@ public sealed class Combatant
     internal string? BlessedBy { get; set; }
     /// <summary>A monster warded by a monster's Sanctuary: the spell save DC an attacker's Wisdom save must beat (0: none).</summary>
     internal int SanctuaryDc { get; set; }
+    /// <summary>A creature without a sheet made Invisible by a party character's dust (Dust of Disappearance) until it attacks, deals damage or casts a spell.</summary>
+    internal bool ItemInvisible { get; set; }
     /// <summary>Player character: Shield (+5 AC) until the start of its next turn.</summary>
     internal bool ShieldActive { get; set; }
     /// <summary>Player character: turn when a spell slot was expended (one per turn).</summary>

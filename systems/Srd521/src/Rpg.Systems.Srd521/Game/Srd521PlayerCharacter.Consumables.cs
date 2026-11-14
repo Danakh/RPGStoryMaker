@@ -78,6 +78,9 @@ public sealed partial class Srd521PlayerCharacter
         var gear = item!;
         var target = action.GetText("target");
         bool self = IsSelf(target);
+        // Dust of Disappearance: its duration is rolled once the player confirms.
+        if (gear.Use is InvisibilityItemUse invisible)
+            return new GmRollRequired(LocalizedText.Create(l => $"{gear.Name[l]} ({invisible.Minutes} minutes)"));
         // Healing dice: the player confirms the roll, like a healing spell.
         if (gear.Use is HealItemUse heal)
             return new GmRollRequired(LocalizedText.Create(l => $"{gear.Name[l]} ({heal.Dice})" + (self ? "" : l.Pick($" pour {target}", $" for {target}"))));
@@ -180,6 +183,11 @@ public sealed partial class Srd521PlayerCharacter
         var target = action.GetText("target");
         bool self = IsSelf(target);
         Sheet = Consumables.Spend(Sheet, gear);
+        if (gear.Use is InvisibilityItemUse)
+        {
+            var dust = Disappear(gear, random);
+            return new GmRollResolution(dust, dust, null);
+        }
         if (gear.Use is ThrownItemUse thrown && ObjectTarget(target) is { } thing)
         {
             var damage = new DiceRoller(random).Roll(DiceExpression.Parse(thrown.Damage!));
@@ -201,6 +209,25 @@ public sealed partial class Srd521PlayerCharacter
             : member is not null ? HealedText(member, healed)[l]
             : l.Pick($" points de vie rendus à {target}.", $" Hit Points restored to {target}.")));
         return new GmRollResolution(detail, detail, null);
+    }
+
+    /// <summary>
+    /// Dust of Disappearance thrown into the air outside fights (already spent): every member of the party has the Invisible
+    /// condition for the rolled minutes (the item's effect on each sheet's clock), until they attack, deal damage or cast a spell.
+    /// </summary>
+    private LocalizedText Disappear(GearDefinition gear, IRandomSource random)
+    {
+        var use = (InvisibilityItemUse)gear.Use!;
+        var roll = new DiceRoller(random).Roll(DiceExpression.Parse(use.Minutes));
+        int minutes = Math.Max(1, roll.Total);
+        var members = PartyMembers.Where(m => !m.Sheet.Dead).ToList();
+        foreach (var member in members)
+            member.Sheet = Consumables.WithItemInvisibility(member.Sheet, gear, minutes);
+        var names = string.Join(", ", members.Select(m => m.Name));
+        return LocalizedText.Create(l => l.Pick($"{Sheet.Name} lance {gear.Name[l]} en l’air : {names} et chaque créature ou objet à {RulesText.Distance(use.RadiusFeet, l)} deviennent Invisibles pendant ",
+                $"{Sheet.Name} throws {gear.Name[l]} into the air: {names} and each creature or object within {RulesText.Distance(use.RadiusFeet, l)} have the Invisible condition for ")
+            + $"{use.Minutes} [{string.Join(", ", roll.Terms.SelectMany(t => t.Dice).Select(d => d.Value))}] = {minutes} minute{(minutes > 1 ? "s" : "")}"
+            + l.Pick(" ; l’état prend fin pour une créature dès qu’elle attaque, inflige des dégâts ou lance un sort.", "; it ends for a creature right after it attacks, deals damage or casts a spell."));
     }
 
     /// <summary>Rolls a healing consumable's dice; for the character (<paramref name="self"/>) the Hit Points are regained.</summary>
@@ -228,11 +255,13 @@ public sealed partial class Srd521PlayerCharacter
         var action = GmAction.Create(UseItem, new { item = gear.Id, target = SelfTarget.English });
         if (ValidateUseItem(action, out _) is { } error)
             throw new LocalizedException(error);
-        if (gear.Use is not HealItemUse)
+        if (gear.Use is not (HealItemUse or InvisibilityItemUse))
             return (Sheet, ((GmActionApplied)ApplyUseItem(action)).Note);
         if (random is null)
             throw new InvalidOperationException("A healing item needs dice.");
         Sheet = Consumables.Spend(Sheet, gear);
+        if (gear.Use is InvisibilityItemUse)
+            return (Sheet, Disappear(gear, random));
         var (roll, healed) = DrinkHealing(gear, random, self: true);
         return (Sheet, LocalizedText.Create(l => $"{gear.Name[l]}{l.Pick(" : ", ": ")}{roll.Describe(l)}"
             + l.Pick($" → +{healed} PV ({Sheet.CurrentHitPoints}/{Stats().MaxHitPoints}).", $" → +{healed} HP ({Sheet.CurrentHitPoints}/{Stats().MaxHitPoints}).")));

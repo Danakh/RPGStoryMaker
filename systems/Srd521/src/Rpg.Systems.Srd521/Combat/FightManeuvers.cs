@@ -620,7 +620,7 @@ public sealed partial class Fight
         if (c.HideDc == 0)
             return;
         c.HideDc = 0;
-        if (!HasEffect(c, "invisibility") && c.Concentration != MonsterInvisibilityId)
+        if (!MagicallyInvisible(c))
             c.Conditions = c.Conditions.Without(Condition.Invisible);
         Say(LocalizedText.Create(l => l.Pick($"  {c.Name[l]} n’est plus caché ({why[l]}).", $"  {c.Name[l]} is no longer hidden ({why[l]}).")));
     }

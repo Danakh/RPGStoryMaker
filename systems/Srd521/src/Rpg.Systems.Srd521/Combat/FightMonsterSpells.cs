@@ -441,6 +441,13 @@ public sealed partial class Fight
             return;
         if (monster.Concentration == MonsterInvisibilityId)
             EndMonsterConcentration(monster, why, lost: false);
+        if (monster.ItemInvisible)
+        {
+            monster.ItemInvisible = false;
+            if (monster.HideDc == 0 && monster.Concentration != MonsterInvisibilityId)
+                monster.Conditions = monster.Conditions.Without(Condition.Invisible);
+            Say(LocalizedText.Create(l => l.Pick($"  {monster.Name[l]} n’est plus Invisible ({why[l]}).", $"  {monster.Name[l]} is no longer Invisible ({why[l]}).")));
+        }
         if (monster.SanctuaryDc > 0)
         {
             monster.SanctuaryDc = 0;
@@ -571,7 +578,7 @@ public sealed partial class Fight
         Say(lost
             ? LocalizedText.Create(l => l.Pick($"  {monster.Name[l]} perd sa concentration ({why[l]}) : {name[l]} prend fin.", $"  {monster.Name[l]} loses concentration ({why[l]}): {name[l]} ends."))
             : LocalizedText.Create(l => l.Pick($"  {name[l]} de {monster.Name[l]} prend fin ({why[l]}).", $"  {monster.Name[l]}’s {name[l]} ends ({why[l]}).")));
-        if (spellId == MonsterInvisibilityId && monster.HideDc == 0)
+        if (spellId == MonsterInvisibilityId && monster.HideDc == 0 && !monster.ItemInvisible)
             monster.Conditions = monster.Conditions.Without(Condition.Invisible);
         foreach (var blessed in _order.Where(c => c.BlessedBy == monster.Id))
             blessed.BlessedBy = null;
