@@ -656,6 +656,7 @@ public sealed partial class Fight
         EndTurnSpells(c);
         ExpireConditions(c, atEnd: true);
         EndHindrances(c);
+        SeverLimbs();
         if (c.Raging && (c.RageKeptTurn != _turnCounter || c.Incapacitated))
             EndRage(c, c.Incapacitated ? new("Neutralisé", "Incapacitated") : new("ni attaque ni prolongation à ce tour", "no attack nor extension this turn"));
         if (c.LethargyActive)
@@ -1404,6 +1405,8 @@ public sealed partial class Fight
         }
         int before = c.HitPoints;
         c.HitPoints = Math.Min(c.MaxHitPoints, c.HitPoints + amount);
+        if (c.HitPoints > before)
+            RegrowLimbs(c);
         if (before == 0 && c.HitPoints > 0)
         {
             c.Stable = false;
@@ -2057,10 +2060,12 @@ public sealed partial class Fight
         }
         bool wasDead = target.Dead;
         var (adjusted, note) = AdjustForDefenses(target, amount, type);
+        CountLimbDamage(target, type, adjusted);
         LocalizedText? otherNote = null;
         if (other is { } second)
         {
             (var otherAdjusted, otherNote) = AdjustForDefenses(target, second.Amount, second.Type);
+            CountLimbDamage(target, second.Type, otherAdjusted);
             adjusted += otherAdjusted;
         }
         if (adjusted > 0)

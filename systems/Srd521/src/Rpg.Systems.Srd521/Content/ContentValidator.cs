@@ -192,6 +192,8 @@ public static class ContentValidator
         foreach (var monster in catalog.Monsters.Values)
         {
             CheckMonster(monster, errors);
+            foreach (var limbs in monster.Traits.OfType<LoathsomeLimbsTrait>().Where(t => !catalog.Monsters.ContainsKey(t.Limb)))
+                errors.Add($"Monster {monster.Id} / {limbs.Name.English}: unknown limb \"{limbs.Limb}\".");
             foreach (var spell in monster.Spells)
             {
                 if (!catalog.Spells.TryGetValue(spell.Spell, out var definition))
@@ -344,6 +346,7 @@ public static class ContentValidator
                     if (monster.SaveAttacks.FirstOrDefault(a => a.Id == ooze.Engulf) is not { Grapple: not null })
                         errors.Add($"{context} / ooze cube: \"{ooze.Engulf}\" is not a grappling save action.");
                     break;
+                case LoathsomeLimbsTrait { PerDay: < 1 } or LoathsomeLimbsTrait { Threshold: < 1 }:
                 case ReelTrait { Feet: < 5 }:
                 case BonusMoveTrait { Feet: < 5 }:
                 case RegenerationTrait { HitPoints: < 1 }:

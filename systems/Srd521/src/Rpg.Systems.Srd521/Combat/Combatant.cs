@@ -180,8 +180,12 @@ public sealed class Combatant
     internal bool RampageReady { get; set; }
     /// <summary>Size categories lost by splitting (Split).</summary>
     internal int Shrink { get; set; }
-    /// <summary>The combatant it split from (Split): it is worth no XP of its own.</summary>
+    /// <summary>The combatant it split from (Split) or was severed from (Loathsome Limbs): it is worth no XP of its own.</summary>
     internal string? SplitFrom { get; set; }
+    /// <summary>Loathsome Limbs: damage of the trait's type taken during the current turn (anyone's).</summary>
+    internal int LimbDamage { get; set; }
+    /// <summary>Loathsome Limbs: limbs missing, each an Exhaustion level, until it regains Hit Points.</summary>
+    internal int SeveredLimbs { get; set; }
     /// <summary>Turn Undead: turned (Frightened, Incapacitated, it flees) until the end of this round; 0 when not turned.</summary>
     internal int TurnedUntilRound { get; set; }
     /// <summary>Command ("Halt"): does nothing on its next turn.</summary>

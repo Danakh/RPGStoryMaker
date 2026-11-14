@@ -225,20 +225,89 @@ public sealed partial class Fight
         target.ReactionUsed = true;
         target.HitPoints = target.MaxHitPoints = half;
         target.Shrink++;
-        _monsterOptions[twin.Id] = AttackOptions.ForMonster(monster, () => twin.Conditions);
-        int at = _order.IndexOf(target) + 1;
-        _order.Insert(at, twin);
-        if (at <= _turnIndex)
-            _turnIndex++;
-        if (target.IsEnemy)
-            Enemies = [.. Enemies, twin];
-        else
-            Allies = [.. Allies, twin];
+        InsertAfter(target, twin);
         var size = RulesText.Name(Size(target));
         Say(LocalizedText.Create(l => l.Pick($"  {target.Name[l]} se divise ({split.Name[l]}, Réaction) : {target.Name[l]} et {twin.Name[l]}, de taille {size[l]}, {half} PV chacun.",
                 $"  {target.Name[l]} splits ({split.Name[l]}, Reaction): {target.Name[l]} and {twin.Name[l]}, {size[l]}, {half} HP each.")),
             LocalizedText.Create(l => l.Pick($"{target.Name[l]} se divise en deux !", $"{target.Name[l]} splits in two!")));
     }
+
+    /// <summary>Adds a creature born from <paramref name="origin"/> (Split, Loathsome Limbs) to its side, acting right after it.</summary>
+    private void InsertAfter(Combatant origin, Combatant born)
+    {
+        _monsterOptions[born.Id] = AttackOptions.ForMonster(born.Monster!, () => born.Conditions);
+        int at = _order.IndexOf(origin) + 1;
+        _order.Insert(at, born);
+        if (at <= _turnIndex)
+            _turnIndex++;
+        if (origin.IsEnemy)
+            Enemies = [.. Enemies, born];
+        else
+            Allies = [.. Allies, born];
+    }
+
+    // ───────────── Loathsome Limbs ─────────────
+
+    private static LoathsomeLimbsTrait? LoathsomeLimbs(Combatant c) => c.Monster?.Traits.OfType<LoathsomeLimbsTrait>().FirstOrDefault();
+
+    /// <summary>Loathsome Limbs: damage of the trait's type a troll takes counts toward severing a limb this turn.</summary>
+    private static void CountLimbDamage(Combatant target, DamageType type, int amount)
+    {
+        if (amount > 0 && LoathsomeLimbs(target) is { } limbs && limbs.DamageType == type)
+            target.LimbDamage += amount;
+    }
+
+    /// <summary>
+    /// The end of any turn: each troll still in the fight that is Bloodied and took 15+ Slashing damage during the turn loses
+    /// a limb (a use a day), which becomes a Troll Limb acting right after it; the troll gains an Exhaustion level per missing
+    /// limb. Then the damage counts start again for the next turn.
+    /// </summary>
+    private void SeverLimbs()
+    {
+        foreach (var troll in _order.Where(c => c.LimbDamage > 0).ToList())
+        {
+            int taken = troll.LimbDamage;
+            troll.LimbDamage = 0;
+            if (troll.Dead || IsOver || !troll.Bloodied || LoathsomeLimbs(troll) is not { } limbs || taken < limbs.Threshold
+                || troll.SpellsCast.GetValueOrDefault(LimbsKey) >= limbs.PerDay || !_catalog.Monsters.TryGetValue(limbs.Limb, out var limbMonster))
+                continue;
+            troll.SpellsCast = new Dictionary<string, int>(troll.SpellsCast) { [LimbsKey] = troll.SpellsCast.GetValueOrDefault(LimbsKey) + 1 };
+            troll.SeveredLimbs++;
+            troll.Conditions = troll.Conditions.WithExhaustion(troll.Conditions.ExhaustionLevel + 1);
+            int number = 1;
+            while (_order.Any(c => c.Id == $"{limbMonster.Id}-{number}"))
+                number++;
+            var limb = new Combatant($"{limbMonster.Id}-{number}", LocalizedText.Create(l => $"{limbMonster.Name[l]} {number}"), troll.Side, limbMonster)
+            {
+                HitPoints = limbMonster.HitPoints,
+                MaxHitPoints = limbMonster.HitPoints,
+                ArmorClass = limbMonster.ArmorClass,
+                InitiativeModifier = troll.InitiativeModifier,
+                Initiative = troll.Initiative,
+                Range = troll.Range,
+                Advance = troll.Advance,
+                SplitFrom = troll.Id,
+            };
+            InsertAfter(troll, limb);
+            Say(LocalizedText.Create(l => l.Pick(
+                    $"{troll.Name[l]} — {limbs.Name[l]} : un membre tranché ({taken} dégâts tranchants ce tour) tombe et devient {limb.Name[l]}, qui agit juste après lui ; {troll.Name[l]} subit 1 niveau d’Épuisement par membre manquant ({troll.SeveredLimbs}).",
+                    $"{troll.Name[l]} — {limbs.Name[l]}: a severed limb ({taken} Slashing damage this turn) falls and becomes {limb.Name[l]}, acting right after it; {troll.Name[l]} has 1 Exhaustion level per missing limb ({troll.SeveredLimbs}).")),
+                LocalizedText.Create(l => l.Pick($"Un membre tranché de {troll.Name[l]} se met à combattre seul !", $"A severed limb of {troll.Name[l]} fights on its own!")));
+        }
+    }
+
+    /// <summary>Loathsome Limbs: a troll that regains Hit Points grows its missing limbs back (their Exhaustion levels end).</summary>
+    private void RegrowLimbs(Combatant troll)
+    {
+        if (troll.SeveredLimbs == 0)
+            return;
+        int missing = troll.SeveredLimbs;
+        troll.SeveredLimbs = 0;
+        troll.Conditions = troll.Conditions.WithExhaustion(troll.Conditions.ExhaustionLevel - missing);
+        Say(LocalizedText.Create(l => l.Pick($"  Les membres manquants de {troll.Name[l]} repoussent (Épuisement −{missing}).", $"  {troll.Name[l]}’s missing limbs grow back (Exhaustion −{missing}).")));
+    }
+
+    private const string LimbsKey = "trait:loathsome-limbs";
 
     /// <summary>The XP an enemy is worth when defeated: none for one that split from another (Split).</summary>
     public static int ExperienceOf(Combatant enemy) => enemy.SplitFrom is null ? enemy.Monster?.Experience ?? 0 : 0;

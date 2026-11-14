@@ -145,6 +145,7 @@ public sealed record MonsterHitSave
 [JsonDerivedType(typeof(ReactionOnHitTrait), "reactionOnHit")]
 [JsonDerivedType(typeof(OozeCubeTrait), "oozeCube")]
 [JsonDerivedType(typeof(ReelTrait), "reel")]
+[JsonDerivedType(typeof(LoathsomeLimbsTrait), "loathsomeLimbs")]
 [JsonDerivedType(typeof(TransparentTrait), "transparent")]
 public abstract record MonsterTrait
 {
@@ -259,6 +260,20 @@ public sealed record ReelTrait : MonsterTrait
     public required int Feet { get; init; }
     /// <summary>Attacks of the Multiattack made before reeling ("two Tentacle attacks, uses Reel, and makes two Bite attacks").</summary>
     public int After { get; init; } = 2;
+}
+
+/// <summary>
+/// Loathsome Limbs (the troll), <see cref="PerDay"/> times a day: when it ends any turn Bloodied after taking
+/// <see cref="Threshold"/>+ damage of <see cref="DamageType"/> during that turn, a limb is severed and becomes the monster
+/// <see cref="Limb"/>, acting right after the troll; the troll has 1 Exhaustion level per missing limb until it next regains
+/// Hit Points (they grow back).
+/// </summary>
+public sealed record LoathsomeLimbsTrait : MonsterTrait
+{
+    public required int PerDay { get; init; }
+    public required int Threshold { get; init; }
+    public required DamageType DamageType { get; init; }
+    public required string Limb { get; init; }
 }
 
 /// <summary>

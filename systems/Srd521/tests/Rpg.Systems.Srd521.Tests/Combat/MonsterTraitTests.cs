@@ -296,4 +296,49 @@ public class MonsterTraitTests
         }
         Assert.Fail("no grapple from afar");
     }
+    [Fact]
+    public void ATrollCutBadly_LosesALimb_ThatFightsOnItsOwn_AndGrowsItBackWhenItRegenerates()
+    {
+        var limbs = Catalog.Monsters["troll"].Traits.OfType<LoathsomeLimbsTrait>().Single();
+        Assert.Equal((4, 15, DamageType.Slashing, "troll-limb"), (limbs.PerDay, limbs.Threshold, limbs.DamageType, limbs.Limb));
+        var fighter = Builds.AtLevel(FightTests.Thorin() with { HeroicInspiration = false }, 5, Catalog);
+        int severed = 0;
+        for (ulong seed = 1; seed <= 60 && severed < 2; seed++)
+        {
+            var fight = Fight.Start(Catalog, fighter, [new EnemyGroup("troll", 1, CombatRange.Melee, HitPoints: 50)], new SeededRandomSource(seed));
+            if (fight.IsOver || fight.Current != fight.Player)
+                continue;
+            var troll = fight.Enemies[0];
+            var sword = fight.AttacksOf(fight.Player).First(o => o.Melee);
+            do
+                fight.Attack(sword.Id, troll.Id);
+            while (!fight.IsOver && fight.Player.AttacksLeft > 0);
+            int logged = fight.Log.Count;
+            int hitPoints = troll.HitPoints;
+            bool cut = troll.Bloodied && 50 - hitPoints >= 15 && !troll.Dead;
+            fight.EndTurn();
+            var after = string.Join("\n", fight.Log.Skip(logged).Select(e => e.Text.French));
+            if (!cut)
+            {
+                Assert.DoesNotContain("Membres abominables", after);
+                continue;
+            }
+            severed++;
+            Assert.Contains("Troll — Membres abominables (4/jour) : un membre tranché", after);
+            var limb = fight.Enemies.Single(e => e.Monster!.Id == "troll-limb");
+            Assert.Equal(0, Fight.ExperienceOf(limb));
+            // It acts right after the troll, whose regeneration grew the limb back first.
+            Assert.Equal(fight.Order.ToList().IndexOf(troll) + 1, fight.Order.ToList().IndexOf(limb));
+            Assert.Contains("Les membres manquants de Troll repoussent (Épuisement −1).", after);
+            Assert.Contains("Troll se régénère", after);
+            Assert.Equal(0, troll.Conditions.ExhaustionLevel);
+            Assert.Contains("Abattis de troll 1 →", after);
+            Assert.Equal("troll-limb", Restored(fight).Enemies.Single(e => e.Id == limb.Id).Monster!.Id);
+        }
+        Assert.True(severed > 0);
+    }
+
+    private static Fight Restored(Fight fight) =>
+        Fight.Restore(Catalog, System.Text.Json.JsonSerializer.Deserialize<FightState>(System.Text.Json.JsonSerializer.Serialize(fight.Save(), CharacterSheetJson.Options), CharacterSheetJson.Options)!,
+            new ScriptedRandomSource([1]));
 }
