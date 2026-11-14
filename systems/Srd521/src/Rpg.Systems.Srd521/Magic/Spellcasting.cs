@@ -73,7 +73,7 @@ public static class Spellcasting
     /// <summary>Spells whose effect lasts and is tracked on the sheet once cast.</summary>
     public static readonly IReadOnlySet<string> LastingEffects = new HashSet<string>
         { "bless", "shield-of-faith", "mage-armor", "guidance", "resistance", "sanctuary", "shillelagh", "aid", "invisibility", "spiritual-weapon", "spirit-guardians", "haste",
-          "divine-favor", "heroism", "protection-from-evil-and-good", "magic-weapon", "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex", "blur", "light", "warding-bond" };
+          "divine-favor", "heroism", "protection-from-evil-and-good", "magic-weapon", "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex", "blur", "light", "warding-bond", EnlargeEffect };
 
     /// <summary>Lasting effects that survive a Short Rest and the end of a fight (Mage Armor, Aid: 8 hours).</summary>
     public static readonly IReadOnlySet<string> LongEffects = new HashSet<string> { "mage-armor", "aid", "magic-weapon", "barkskin", "longstrider", "warding-bond" };
@@ -270,7 +270,10 @@ public static class Spellcasting
     /// <summary>Spells whose effect may be cast on another member of the party and kept on their sheet.</summary>
     public static readonly IReadOnlySet<string> AllyEffects = new HashSet<string>
         { "bless", "shield-of-faith", "mage-armor", "guidance", "resistance", "sanctuary", "aid", "invisibility", "haste", "heroism",
-          "protection-from-evil-and-good", "barkskin", "longstrider", "warding-bond" };
+          "protection-from-evil-and-good", "barkskin", "longstrider", "warding-bond", EnlargeEffect };
+
+    /// <summary>Enlarge/Reduce: its "enlarge" effect on a willing member of the party (the "reduce" effect stays told by the GM).</summary>
+    public const string EnlargeEffect = "enlarge-reduce";
 
     /// <summary>
     /// <paramref name="target"/> receives the lasting effect of a spell <paramref name="caster"/> cast on them (the cost was paid

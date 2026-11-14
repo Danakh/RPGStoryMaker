@@ -242,6 +242,12 @@ public sealed partial class Fight
             Cast = (fight, cast) => fight.Say(cast.Line("Aberrations, Célestes, Élémentaires, Fées, Fiélons et Morts-vivants ont le Désavantage aux attaques contre vous (Concentration).",
                 "Aberrations, Celestials, Elementals, Fey, Fiends and Undead have Disadvantage on attacks against you (Concentration).")),
         },
+        // Enlarge/Reduce: the "enlarge" effect on the caster or a willing member of the party (CharacterStats.EnlargedBy); "reduce" is told by the GM.
+        new("enlarge-reduce")
+        {
+            Cast = (fight, cast) => fight.Say(cast.Line("agrandissement : une catégorie de taille de plus, Avantage aux tests et jets de sauvegarde de Force, +1d4 dégâts avec les armes et à mains nues (Concentration, 1 minute).",
+                "enlarge: one size category larger, Advantage on Strength checks and saving throws, +1d4 damage with weapons and Unarmed Strikes (Concentration, 1 minute).")),
+        },
         new("magic-weapon") { Cast = (fight, cast) => fight.Say(cast.Line("+1 aux jets d’attaque et de dégâts avec vos armes (1 heure).", "+1 to attack and damage rolls with your weapons (1 hour).")) },
         new("spirit-guardians")
         {

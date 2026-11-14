@@ -133,6 +133,11 @@ public static class CharacterEvaluator
         ResolveSize(sheet, species, stats, pending, errors);
         if (stats.InLargeForm)
             stats.Size = Size.Large;
+        // Enlarge/Reduce ("enlarge" effect) on the character: one size category larger (from Large Form's too).
+        if (stats.EnlargedBy is null && sheet.ActiveSpells.Contains(Magic.Spellcasting.EnlargeEffect) && catalog.Spells.TryGetValue(Magic.Spellcasting.EnlargeEffect, out var enlarge))
+            stats.EnlargedBy = enlarge.Name;
+        if (stats.EnlargedBy is not null && stats.Size < Size.Gargantuan)
+            stats.Size++;
         ResolveAbilityScores(sheet, background, stats, pending, errors, walker.AbilityIncreases);
         foreach (var (ability, score) in stats.AbilityMinimums.Where(m => stats.Abilities[m.Key] < m.Value).ToList())
             stats.Abilities = stats.Abilities.Add(new Dictionary<Ability, int> { [ability] = score - stats.Abilities[ability] });
@@ -714,6 +719,9 @@ public static class CharacterEvaluator
                     break;
                 case LargeFormGrant:
                     stats.LargeForm = new LimitedUse(CharacterStats.LargeFormId, CharacterStats.LargeFormName, 1);
+                    break;
+                case EnlargeGrant:
+                    stats.EnlargedBy ??= source;
                     break;
                 case PowerfulBuildGrant:
                     stats.PowerfulBuildSource ??= source;

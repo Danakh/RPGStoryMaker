@@ -142,6 +142,8 @@ public static class Consumables
         BreathingGrant { Anywhere: true } => l.Pick("respire normalement dans tout environnement", "breathes normally in any environment"),
         BreathingGrant => l.Pick("respire sous l’eau", "breathes underwater"),
         SkillAdvantageGrant s => l.Pick($"Avantage aux tests de {RulesText.Name(s.Skill)[l]}", $"Advantage on {RulesText.Name(s.Skill)[l]} checks"),
+        EnlargeGrant => l.Pick("l’effet « agrandissement » d’agrandissement/rapetissement (taille supérieure d’une catégorie, Avantage aux tests et jets de sauvegarde de Force, +1d4 dégâts avec les armes et à mains nues)",
+            "the “enlarge” effect of Enlarge/Reduce (one size larger, Advantage on Strength checks and saving throws, +1d4 damage with weapons and Unarmed Strikes)"),
         _ => grant.GetType().Name,
     };
 

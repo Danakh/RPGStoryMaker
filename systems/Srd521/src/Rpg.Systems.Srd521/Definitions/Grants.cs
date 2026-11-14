@@ -102,6 +102,7 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(BreathWeaponGrant), "breathWeapon")]
 [JsonDerivedType(typeof(GiantAncestryGrant), "giantAncestry")]
 [JsonDerivedType(typeof(LargeFormGrant), "largeForm")]
+[JsonDerivedType(typeof(EnlargeGrant), "enlarge")]
 [JsonDerivedType(typeof(PowerfulBuildGrant), "powerfulBuild")]
 [JsonDerivedType(typeof(AdrenalineRushGrant), "adrenalineRush")]
 [JsonDerivedType(typeof(RelentlessEnduranceGrant), "relentlessEndurance")]
@@ -441,6 +442,12 @@ public sealed record GiantAncestryGrant(string Boon) : Grant
 
 /// <summary>Goliath Large Form (level 5): a Bonus Action, once per Long Rest, Large for 10 minutes, Advantage on Strength checks, Speed +10 feet.</summary>
 public sealed record LargeFormGrant : Grant;
+
+/// <summary>
+/// The "enlarge" effect of Enlarge/Reduce (Potion of Growth): one size category larger, Advantage on Strength checks and
+/// Strength saving throws, 1d4 more damage with weapons and Unarmed Strikes.
+/// </summary>
+public sealed record EnlargeGrant : Grant;
 
 /// <summary>Goliath Powerful Build: Advantage on checks to end the Grappled condition, carrying capacity as one size larger.</summary>
 public sealed record PowerfulBuildGrant : Grant;

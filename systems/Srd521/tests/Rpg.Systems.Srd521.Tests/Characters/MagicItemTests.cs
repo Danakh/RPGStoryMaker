@@ -172,6 +172,26 @@ public class MagicItemTests
     }
 
     [Fact]
+    public void APotionOfGrowth_Enlarges_ForTenMinutes()
+    {
+        var pc = Character(Owning(FightTests.Thorin(), "potion-of-growth"));
+        var result = Use(pc, "Potion d’agrandissement");
+        Assert.True(result is GmActionApplied, (result as GmActionRejected)?.Reason.French);
+        Assert.Contains("agrandissement", ((GmActionApplied)result).Note.French);
+        Assert.Contains(pc.Sheet.Effects, e => e.Id == TimedEffect.OfItem("potion-of-growth") && e.Minutes == 10);
+        var stats = Stats(pc.Sheet);
+        Assert.Equal(Size.Large, stats.Size);
+        Assert.Contains(stats.BuildTest(D20TestSpec.Save(Ability.Strength, 10)).AdvantageSources, a => a.Source.English == "Potion of Growth");
+        Assert.Contains(stats.BuildTest(D20TestSpec.Check(Skill.Athletics)).AdvantageSources, a => a.Source.English == "Potion of Growth");
+
+        // Greatsword: 2d6 + 1d4 (each die rolled twice by Savage Attacker) + 3.
+        var fight = Fight.Start(Catalog, pc.Sheet, [new EnemyGroup("zombie", 1, CombatRange.Melee)], new ScriptedRandomSource([20, 1, 10, 1, 1, 1, 1, 1, 1]));
+        fight.Attack("greatsword", "zombie");
+        Assert.Contains("2d6 [1, 1] + 1d4 [1]", Log(fight));
+        Assert.Equal(15 - (3 + 3), fight.Enemies[0].HitPoints);
+    }
+
+    [Fact]
     public void ThePearlOfPower_RegainsASpellSlot_OncePerDawn()
     {
         var elora = Pregenerated.OfClass("wizard")!;

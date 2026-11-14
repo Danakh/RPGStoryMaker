@@ -1130,6 +1130,8 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                 $" HP {Sheet.CurrentHitPoints}/{Stats().MaxHitPoints} (+{Spellcasting.AidHitPointsOf(Sheet, catalog)} for 8 hours).")),
             "haste" when self => LocalizedText.Create(l => l.Pick($" CA {Stats().ArmorClass.Total}, Vitesse doublée (Concentration, 1 minute).",
                 $" AC {Stats().ArmorClass.Total}, Speed doubled (Concentration, 1 minute).")),
+            "enlarge-reduce" when self => new LocalizedText(" Agrandissement : taille supérieure d’une catégorie, Avantage aux tests et jets de sauvegarde de Force, +1d4 dégâts avec les armes et à mains nues (Concentration, 1 minute).",
+                " Enlarge: one size category larger, Advantage on Strength checks and saving throws, +1d4 damage with weapons and Unarmed Strikes (Concentration, 1 minute)."),
             "lesser-restoration" when self => restored ?? new LocalizedText(" Aucun état à guérir.", " No condition to end."),
             "invisibility" when self => new LocalizedText(" Le personnage est Invisible jusqu’à ce qu’il attaque, inflige des dégâts ou lance un sort (Concentration, 1 heure).",
                 " The character is Invisible until they attack, deal damage or cast a spell (Concentration, 1 hour)."),

@@ -265,6 +265,15 @@ public sealed class CharacterStats
     public bool InLargeForm => Sheet.Effects.Any(e => e.Id == TimedEffect.OfAbility(LargeFormId));
     public static readonly LocalizedText LargeFormName = new("Forme de géant", "Large Form");
 
+    /// <summary>
+    /// What enlarges the character (Enlarge/Reduce, Potion of Growth), or null: one size larger, Advantage on Strength checks
+    /// and saves, 1d4 more damage with weapons and Unarmed Strikes.
+    /// </summary>
+    public LocalizedText? EnlargedBy { get; internal set; }
+
+    /// <summary>The extra damage die of an enlarged character's weapons and Unarmed Strikes.</summary>
+    public const string EnlargeDamage = "1d4";
+
     // ───────────── Magic items ─────────────
 
     /// <summary>The magic items the character is attuned to: those equipped that ask for it, 3 at most.</summary>
@@ -462,6 +471,8 @@ public sealed class CharacterStats
             setup.AddAdvantage(new("Rage", "Rage"), RollMode.Advantage);
         if (InLargeForm && spec.Ability == Ability.Strength && spec.Kind == D20TestKind.AbilityCheck)
             setup.AddAdvantage(LargeFormName, RollMode.Advantage);
+        if (EnlargedBy is { } enlarged && spec.Ability == Ability.Strength && spec.Kind is D20TestKind.AbilityCheck or D20TestKind.SavingThrow)
+            setup.AddAdvantage(enlarged, RollMode.Advantage);
         // Powerful Build: Advantage on a check to end the Grappled condition (Fight.Escape asks with D20TestSpec.Against).
         if (PowerfulBuildSource is { } build && spec.Kind == D20TestKind.AbilityCheck && spec.Against == Condition.Grappled)
             setup.AddAdvantage(build, RollMode.Advantage);

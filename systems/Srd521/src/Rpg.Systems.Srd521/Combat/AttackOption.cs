@@ -198,7 +198,8 @@ public static class AttackOptions
             Name = new("Attaque à mains nues", "Unarmed Strike"),
             Melee = true,
             BuildTest = () => stats().BuildTest(new D20TestSpec(D20TestKind.AttackRoll, unarmedAbility)).AddModifier(RulesText.ProficiencyBonus, current.ProficiencyBonus),
-            DamageDice = martial ? DiceExpression.Parse(current.MartialArtsDie!) : null,
+            DamageDice = current.EnlargedBy is not null ? Enlarged(martial ? DiceExpression.Parse(current.MartialArtsDie!) : null)
+                : martial ? DiceExpression.Parse(current.MartialArtsDie!) : null,
             DamageBonus = (martial ? 0 : 1) + unarmedModifier,
             DamageType = DamageType.Bludgeoning,
             Ability = unarmedAbility,
@@ -245,6 +246,9 @@ public static class AttackOptions
         // Bracers of Archery: more damage with ranged weapons.
         if (weapon.Ranged)
             flat += current.RangedWeaponDamageBonus;
+        // Enlarge: the enlarged weapon (and its ammunition) deals 1d4 more damage.
+        if (current.EnlargedBy is not null)
+            dice = Enlarged(dice);
 
         return new AttackOption
         {
@@ -281,6 +285,10 @@ public static class AttackOptions
             MonkWeapon = monk,
         };
     }
+
+    /// <summary>Damage dice of an enlarged character's weapon or Unarmed Strike: 1d4 more.</summary>
+    private static DiceExpression Enlarged(DiceExpression? dice) =>
+        DiceExpression.Parse(dice is null ? CharacterStats.EnlargeDamage : $"{dice}+{CharacterStats.EnlargeDamage}");
 
     /// <summary>Separates the dice from the flat bonus: "1d6+2" → (1d6, 2); "1" → (null, 1).</summary>
     private static (DiceExpression? Dice, int Bonus) Split(DiceExpression expression)

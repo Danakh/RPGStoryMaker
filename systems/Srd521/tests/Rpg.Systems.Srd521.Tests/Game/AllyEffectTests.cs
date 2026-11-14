@@ -1,5 +1,6 @@
 using Rpg.Core.Dice;
 using Rpg.Game.Rules;
+using Rpg.Systems.Srd521.Abilities;
 using Rpg.Systems.Srd521.Characters;
 using Rpg.Systems.Srd521.Checks;
 using Rpg.Systems.Srd521.Combat;
@@ -107,6 +108,24 @@ public class AllyEffectTests
         var before = string.Join(",", fight.ResultingSheet.ReceivedSpells.Keys) + "|" + string.Join(",", fight.ResultingSheet.ActiveSpells);
         CombatTactics.AutoResolve(fight);
         return before + Environment.NewLine + string.Join(Environment.NewLine, fight.Log.Select(e => e.Text.French));
+    }
+
+    [Fact]
+    public void EnlargeReduce_OnACompanion_EnlargesThem_WhileTheCasterConcentrates()
+    {
+        var thorin = Srd521GameRules.Instance.CreateCharacter(FightTests.Thorin());
+        var elora = Srd521GameRules.Instance.CreateCharacter(Level3SpellTests.Elora5("enlarge-reduce", "haste"));
+        _ = new Srd521Party(new Party(elora, [new PartyMember("thorin", thorin)]));
+        var before = Stats(thorin);
+
+        var applied = Assert.IsType<GmActionApplied>(elora.Apply(Cast("Agrandissement/rapetissement", "Thorin")));
+
+        Assert.Equal("Elora", thorin.Sheet.ReceivedSpells["enlarge-reduce"]);
+        Assert.Equal("enlarge-reduce", elora.Sheet.ConcentrationElsewhere);
+        var stats = Stats(thorin);
+        Assert.Equal((Size.Medium, Size.Large), (before.Size, stats.Size));
+        Assert.Contains(stats.BuildTest(D20TestSpec.Save(Ability.Strength, 10)).AdvantageSources, a => a.Source.English == "Enlarge/Reduce");
+        Assert.Contains("Thorin", applied.Note.French);
     }
 
     [Fact]
