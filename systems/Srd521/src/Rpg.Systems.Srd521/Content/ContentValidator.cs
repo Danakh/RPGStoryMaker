@@ -383,8 +383,8 @@ public static class ContentValidator
                 TryParseDice(damage, $"{context} / {save.Id}", errors);
             if ((save.Damage is null) != (save.DamageType is null))
                 errors.Add($"{context} / {save.Id}: damage and damageType go together.");
-            if (save.Damage is null && save.Condition is null && save.Grapple is null && save.Hindrance is null && !save.CorrodesMetal)
-                errors.Add($"{context} / {save.Id}: a save action deals damage, inflicts a condition or a hindrance, grapples or corrodes metal.");
+            if (save.Damage is null && save.Condition is null && save.Grapple is null && save.Hindrance is null && !save.CorrodesMetal && !save.Possesses)
+                errors.Add($"{context} / {save.Id}: a save action deals damage, inflicts a condition or a hindrance, grapples, corrodes metal or possesses.");
             if (save.RepeatSave && save.Condition is null)
                 errors.Add($"{context} / {save.Id}: repeatSave needs a condition.");
             if (save.Worsens is not null && !save.RepeatSave)

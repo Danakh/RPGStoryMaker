@@ -21,6 +21,9 @@ public static class CombatTactics
     public static void PlayMonsterTurn(Fight fight, Combatant monster)
     {
         fight.RechargeActions(monster);
+        // Possession: inside a body, the monster strikes through it.
+        if (fight.PossessedTurn(monster))
+            return;
         // Swallow: a monster with a swallowed target can't use its attacks (it digests); one it grapples is swallowed.
         if (fight.SwallowedOf(monster) is not null)
             return;
@@ -40,7 +43,7 @@ public static class CombatTactics
                 reeled = true;
             // Hidden characters can't be targeted: with nobody else in sight, the monster searches for them.
             // The party's side: its characters, then the allies standing with them.
-            var standing = fight.PartySide.Where(p => !p.IsDown && !Fight.Hidden(p) && p.SwallowedBy is null).ToList();
+            var standing = fight.PartySide.Where(p => !p.IsDown && !Fight.Hidden(p) && p.SwallowedBy is null && p.PossessedBy is null).ToList();
             if (standing.Count == 0)
             {
                 if (!monster.ActionUsed && fight.Party.Any(p => !p.IsDown && Fight.Hidden(p)))
@@ -123,6 +126,8 @@ public static class CombatTactics
         {
             // Swallowed: only the swallower can be struck.
             var targets = fight.Enemies.Where(e => !e.Dead && !Fight.Hidden(e) && (ally.SwallowedBy is null || e.Id == ally.SwallowedBy)).ToList();
+            if (targets.Count == 0)
+                targets = [.. fight.PartySide.Where(p => p != ally && !p.IsDown && p.PossessedBy is not null)];
             if (targets.Count == 0)
                 break;
             var plan = BestPlan(fight, ally, targets);
@@ -270,7 +275,10 @@ public static class CombatTactics
         for (int guard = 0; guard < 10 && !fight.IsOver && (!pc.ActionUsed || pc.AttacksLeft > 0); guard++)
         {
             // Swallowed: only the swallower can be struck.
-            var targets = fight.Enemies.Where(e => !e.Dead && (pc.SwallowedBy is null || e.Id == pc.SwallowedBy)).OrderBy(e => Fight.RangeBetween(pc, e)).ThenBy(e => e.HitPoints).ToList();
+            var targets = fight.Enemies.Where(e => !e.Dead && !Fight.Absent(e) && (pc.SwallowedBy is null || e.Id == pc.SwallowedBy)).OrderBy(e => Fight.RangeBetween(pc, e)).ThenBy(e => e.HitPoints).ToList();
+            // Possession: with no enemy left to strike, the body a ghost hides in is beaten down to free it.
+            if (targets.Count == 0)
+                targets = [.. fight.PartySide.Where(p => p != pc && !p.IsDown && p.PossessedBy is not null)];
             var preferred = Preferred(pc, targets, prefer);
             if (preferred is not null && BestPlan(fight, pc, [preferred]) is not null)
                 targets = [preferred];

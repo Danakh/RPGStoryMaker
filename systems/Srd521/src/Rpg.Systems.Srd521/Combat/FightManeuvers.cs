@@ -601,7 +601,7 @@ public sealed partial class Fight
     }
 
     /// <summary>Whether a party character is hidden from the enemies.</summary>
-    public static bool Hidden(Combatant c) => c.HideDc > 0;
+    public static bool Hidden(Combatant c) => c.HideDc > 0 || Absent(c);
 
     /// <summary>A hidden character stops being hidden (the Invisible condition ends, unless the Invisibility spell gives it).</summary>
     internal void EndHiding(Combatant c, LocalizedText why)

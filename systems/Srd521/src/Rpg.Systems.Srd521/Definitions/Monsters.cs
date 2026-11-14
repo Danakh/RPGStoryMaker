@@ -465,6 +465,8 @@ public sealed record MonsterSaveAttackDefinition
     public bool DrainsMaximum { get; init; }
     /// <summary>An effect inflicted on a failure besides the conditions (Slowing Breath, Weakening Breath); a target already under it is left out.</summary>
     public MonsterHindrance? Hindrance { get; init; }
+    /// <summary>A failed save lets the monster possess the target (the ghost's Possession, <see cref="Combat.Fight.Absent"/>).</summary>
+    public bool Possesses { get; init; }
     /// <summary>A failed save eats away a nonmagical metal item of the target (a rust monster's Antennae, <see cref="Characters.Corrosion"/>).</summary>
     public bool CorrodesMetal { get; init; }
     /// <summary>A magical effect (a spell cast by the monster): Magic Resistance applies to the save.</summary>

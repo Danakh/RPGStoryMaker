@@ -191,7 +191,7 @@ public sealed class Srd521Encounter : IEncounter
             for (int i = 0; i < Fight.Enemies.Count; i++)
             {
                 var enemy = Fight.Enemies[i];
-                if (enemy.Dead)
+                if (enemy.Dead || Fight.Absent(enemy))
                     continue;
                 var commands = new List<EncounterCommand>();
                 for (int j = 0; j < attacks.Count; j++)
@@ -267,6 +267,21 @@ public sealed class Srd521Encounter : IEncounter
                     commands.Add(retreat);
                 if (commands.Count > 0)
                     groups.Add(new(LocalizedText.Create(l => $"{enemy.DisplayName[l]} ({enemy.Range.Name()[l]})"), commands));
+            }
+
+            // A member of the party a ghost possesses: struck down to 0 Hit Points to free them.
+            foreach (var body in Fight.PartySide.Where(p => p.PossessedBy is not null && p != pc && !p.IsDown))
+            {
+                var strikes = new List<EncounterCommand>();
+                for (int j = 0; j < attacks.Count; j++)
+                {
+                    var option = attacks[j];
+                    if ((action || haste) && Fight.CheckAttack(pc, option, body) is null)
+                        strikes.Add(new(option.Name, $"attack {body.Id} {j + 1}", Costs(action ? T("Action", "Action") : T("Action de Hâte", "Haste action"), LocalizedText.Create(l =>
+                            option.Describe()[l] + l.Pick(" — à 0 point de vie, le corps est libéré de la possession", " — at 0 Hit Points, the body is freed from the possession")))));
+                }
+                if (strikes.Count > 0)
+                    groups.Add(new(LocalizedText.Create(l => l.Pick($"{body.Name[l]} (possédé par {Fight.Find(body.PossessedBy!).Name[l]})", $"{body.Name[l]} (possessed by {Fight.Find(body.PossessedBy!).Name[l]})")), strikes));
             }
 
             var spells = Fight.CombatSpells().Where(s => !Fight.NeedsTarget(s.Spell)).SelectMany(s => SpellCommands(s, null, null)).ToList();

@@ -589,13 +589,15 @@ public static class FightCommands
 
     private static Combatant Target(Fight fight, string? text)
     {
-        var living = fight.Enemies.Where(e => !e.Dead).ToList();
+        var living = fight.Enemies.Where(e => !e.Dead && !Fight.Absent(e)).ToList();
         if (text is null)
             return living.Count == 1 ? living[0] : throw new LocalizedException("Précisez l’adversaire (numéro).", "Specify the enemy (number).");
         if (int.TryParse(text, out var number) && number >= 1 && number <= fight.Enemies.Count)
             return fight.Enemies[number - 1];
         var key = RulesText.Normalize(text);
         return fight.Enemies.FirstOrDefault(e => !e.Dead && (e.Id == text || RulesText.Normalize(e.Name.French) == key || RulesText.Normalize(e.Name.English) == key))
+            // A possessed member of the party (the ghost's Possession) may be struck too.
+            ?? fight.PartySide.FirstOrDefault(p => p.PossessedBy is not null && (p.Id == text || RulesText.Normalize(p.Name.French) == key || RulesText.Normalize(p.Name.English) == key))
             ?? throw new LocalizedException($"Adversaire inconnu : « {text} ».", $"Unknown enemy: \"{text}\".");
     }
 

@@ -338,6 +338,81 @@ public class MonsterTraitTests
         Assert.True(severed > 0);
     }
 
+    [Fact]
+    public void AGhost_PossessesACompanion_StrikesThroughTheBody_UntilItDropsToZero()
+    {
+        var possession = Catalog.Monsters["ghost"].SaveAttacks.Single(a => a.Id == "possession");
+        Assert.True(possession is { Possesses: true, Dc: 13, Recharge: 6, ImmuneOnSuccess: true });
+        Assert.DoesNotContain(Catalog.Monsters["ghost"].Traits, t => t is TextTrait && t.Name.English.StartsWith("Possession"));
+        int possessed = 0;
+        for (ulong seed = 1; seed <= 80 && possessed < 2; seed++)
+        {
+            var companions = new List<FightCompanion> { new("pip", FightTests.Pip(), CompanionTactics.Parse("fighter")) };
+            var fight = Fight.Start(Catalog, FightTests.Thorin() with { HeroicInspiration = false }, [new EnemyGroup("ghost", 1, CombatRange.Melee)],
+                new SeededRandomSource(seed), companions: companions);
+            var ghost = fight.Enemies[0];
+            for (int turn = 0; turn < 3 && !fight.IsOver && ghost.Possessing is null; turn++)
+                fight.EndTurn();
+            if (ghost.Possessing is not { } bodyId || fight.IsOver || fight.Current != fight.Player)
+                continue;
+            var body = fight.Find(bodyId);
+            if (body == fight.Player)
+                continue;
+            possessed++;
+            Assert.Equal(ghost.Id, body.PossessedBy);
+            Assert.True(body.Conditions.Has(Condition.Incapacitated));
+            Assert.Contains("Fantôme possède Pip !", string.Join("\n", fight.Log.Select(e => e.Highlight?.French ?? "")));
+            var sword = fight.AttacksOf(fight.Player).First(o => o.Melee);
+            Assert.Contains("a disparu dans le corps de Pip", fight.CheckAttack(fight.Player, sword, ghost)!.French);
+            Assert.Equal(bodyId, Restored(fight).Enemies[0].Possessing);
+            // Thorin strikes Pip's body down to free him: the ghost comes out.
+            Assert.Null(fight.CheckAttack(fight.Player, sword, body));
+            typeof(Combatant).GetProperty(nameof(Combatant.HitPoints))!.SetValue(body, 1);
+            for (int i = 0; i < 3 && body.HitPoints > 0 && fight.CheckAttack(fight.Player, sword, body) is null && (fight.Player.AttacksLeft > 0 || !fight.Player.ActionUsed); i++)
+                FightCommands.Execute(fight, $"attaque {body.Id} {sword.Id}");
+            if (body.HitPoints == 0)
+            {
+                Assert.Null(ghost.Possessing);
+                Assert.Null(body.PossessedBy);
+                Assert.Contains("Fantôme quitte le corps de Pip (le corps tombe à 0 point de vie)", Text(fight));
+                Assert.Null(fight.CheckAttack(fight.Player, sword, ghost));
+            }
+        }
+        Assert.True(possessed > 0);
+    }
+
+    [Fact]
+    public void AGhost_StrikesThroughThePossessedBody_AndNeverPossessesALoneHero()
+    {
+        for (ulong seed = 1; seed <= 20; seed++)
+        {
+            var alone = Fight.Start(Catalog, FightTests.Thorin() with { HeroicInspiration = false }, [new EnemyGroup("ghost", 1, CombatRange.Melee)], new SeededRandomSource(seed));
+            for (int turn = 0; turn < 3 && !alone.IsOver; turn++)
+                alone.EndTurn();
+            Assert.Null(alone.Enemies[0].Possessing);
+        }
+        for (ulong seed = 1; seed <= 80; seed++)
+        {
+            var companions = new List<FightCompanion> { new("pip", FightTests.Pip(), CompanionTactics.Parse("fighter")) };
+            var fight = Fight.Start(Catalog, FightTests.Thorin() with { HeroicInspiration = false }, [new EnemyGroup("ghost", 1, CombatRange.Melee)],
+                new SeededRandomSource(seed), companions: companions);
+            var ghost = fight.Enemies[0];
+            for (int turn = 0; turn < 3 && !fight.IsOver && ghost.Possessing is null; turn++)
+                fight.EndTurn();
+            if (ghost.Possessing is null || fight.IsOver)
+                continue;
+            int logged = fight.Log.Count;
+            fight.EndTurn();
+            var later = string.Join("\n", fight.Log.Skip(logged).Select(e => e.Text.French));
+            if (!later.Contains("Fantôme fait frapper Pip :"))
+                continue;
+            Assert.Contains("Pip ne peut pas agir.", later);
+            Assert.Contains("Fantôme → Thorin, ", later);
+            return;
+        }
+        Assert.Fail("the ghost never struck through a body");
+    }
+
     private static Fight Restored(Fight fight) =>
         Fight.Restore(Catalog, System.Text.Json.JsonSerializer.Deserialize<FightState>(System.Text.Json.JsonSerializer.Serialize(fight.Save(), CharacterSheetJson.Options), CharacterSheetJson.Options)!,
             new ScriptedRandomSource([1]));

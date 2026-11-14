@@ -184,6 +184,10 @@ public sealed class Combatant
     internal string? SplitFrom { get; set; }
     /// <summary>Loathsome Limbs: damage of the trait's type taken during the current turn (anyone's).</summary>
     internal int LimbDamage { get; set; }
+    /// <summary>The ghost's Possession: the body this monster is inside (it can't be targeted), or null.</summary>
+    public string? Possessing { get; internal set; }
+    /// <summary>The monster possessing this party character (Incapacitated, its body driven by the monster), or null.</summary>
+    public string? PossessedBy { get; internal set; }
     /// <summary>Loathsome Limbs: limbs missing, each an Exhaustion level, until it regains Hit Points.</summary>
     internal int SeveredLimbs { get; set; }
     /// <summary>Turn Undead: turned (Frightened, Incapacitated, it flees) until the end of this round; 0 when not turned.</summary>

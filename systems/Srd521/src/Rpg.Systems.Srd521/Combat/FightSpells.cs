@@ -140,6 +140,8 @@ public sealed partial class Fight
                 throw new LocalizedException("Cible invalide.", "Invalid target.");
             if (SwallowBlocks(pc, target) is { } swallowed)
                 throw new LocalizedException(swallowed);
+            if (Absent(target))
+                throw new LocalizedException("Cible invalide.", "Invalid target.");
             int range = spell.Effect is SpellAttackEffect { Melee: true, Rider: not "spiritualWeapon" } ? 5
                 : (spell.Effect as SpellSaveEffect)?.ReachFeet ?? spell.RangeFeet ?? 0;
             // Distant Spell: the range doubles (Touch: 30 feet).
@@ -427,9 +429,9 @@ public sealed partial class Fight
             {
                 var reached = save.Area switch
                 {
-                    SpellArea.Melee => Enemies.Where(e => !e.Dead && RangeOf(e) == CombatRange.Melee).ToList(),
-                    SpellArea.Near => Enemies.Where(e => !e.Dead && RangeOf(e) is CombatRange.Melee or CombatRange.Near).ToList(),
-                    SpellArea.Group => Enemies.Where(e => !e.Dead && RangeOf(e) == RangeOf(target)).ToList(),
+                    SpellArea.Melee => Enemies.Where(e => !e.Dead && !Absent(e) && RangeOf(e) == CombatRange.Melee).ToList(),
+                    SpellArea.Near => Enemies.Where(e => !e.Dead && !Absent(e) && RangeOf(e) is CombatRange.Melee or CombatRange.Near).ToList(),
+                    SpellArea.Group => Enemies.Where(e => !e.Dead && !Absent(e) && RangeOf(e) == RangeOf(target)).ToList(),
                     _ => [target],
                 };
                 int dc = Stats().SpellSaveDc(known.Ability) + (InnateFor(known) ? 1 : 0);
@@ -531,10 +533,10 @@ public sealed partial class Fight
         int range = plan.Spell.Spell.RangeFeet ?? 0;
         for (int i = 0; i < count && !IsOver; i++)
         {
-            if (target.Dead && Enemies.Where(e => !e.Dead && RangeOf(e).Feet() <= range).OrderBy(e => RangeOf(e)).FirstOrDefault() is not { } next)
+            if (target.Dead && Enemies.Where(e => !e.Dead && !Absent(e) && RangeOf(e).Feet() <= range).OrderBy(e => RangeOf(e)).FirstOrDefault() is not { } next)
                 break;
             else if (target.Dead)
-                target = Enemies.Where(e => !e.Dead && RangeOf(e).Feet() <= range).OrderBy(e => RangeOf(e)).First();
+                target = Enemies.Where(e => !e.Dead && !Absent(e) && RangeOf(e).Feet() <= range).OrderBy(e => RangeOf(e)).First();
             bool hit = ResolveAttack(pc, option, target, AttackKind.Normal);
             // Repelling Blast: a Large or smaller creature is pushed 10 feet away (from melee to near).
             if (hit && rays.Beams && !target.Dead && Stats().RepellingBlastSource is { } repelling && RangeOf(target) == CombatRange.Melee
@@ -559,9 +561,9 @@ public sealed partial class Fight
         var spell = plan.Spell.Spell;
         var targets = save.Area switch
         {
-            SpellArea.Melee => Enemies.Where(e => !e.Dead && RangeOf(e) == CombatRange.Melee).ToList(),
-            SpellArea.Near => Enemies.Where(e => !e.Dead && RangeOf(e) is CombatRange.Melee or CombatRange.Near).ToList(),
-            SpellArea.Group => Enemies.Where(e => !e.Dead && RangeOf(e) == RangeOf(target!)).ToList(),
+            SpellArea.Melee => Enemies.Where(e => !e.Dead && !Absent(e) && RangeOf(e) == CombatRange.Melee).ToList(),
+            SpellArea.Near => Enemies.Where(e => !e.Dead && !Absent(e) && RangeOf(e) is CombatRange.Melee or CombatRange.Near).ToList(),
+            SpellArea.Group => Enemies.Where(e => !e.Dead && !Absent(e) && RangeOf(e) == RangeOf(target!)).ToList(),
             _ => WithExtraTargets(plan, target!),
         };
         if (save.Damage is not null)
@@ -637,7 +639,7 @@ public sealed partial class Fight
         int range = Math.Max(plan.Spell.Spell.RangeFeet ?? 0, 5);
         var type = (plan.Spell.Spell.Effect as SpellSaveEffect)?.CreatureType;
         return extra == 0 ? [target]
-            : [target, .. Enemies.Where(e => e != target && !e.Dead && RangeOf(e).Feet() <= range && (type is null || e.Monster?.IsOfType(type) == true))
+            : [target, .. Enemies.Where(e => e != target && !e.Dead && !Absent(e) && RangeOf(e).Feet() <= range && (type is null || e.Monster?.IsOfType(type) == true))
                 .OrderBy(e => RangeOf(e).Feet()).Take(extra)];
     }
 
@@ -861,7 +863,7 @@ public sealed partial class Fight
             throw new LocalizedException("L’action de ce tour est déjà utilisée.", "This turn’s action is already used.");
         if (pc.SurgeUsed)
             throw new LocalizedException("L’action donnée par Fougue ne peut pas être l’action Magie.", "The action given by Action Surge cannot be the Magic action.");
-        var target = targetId is null ? Enemies.Where(e => !e.Dead && RangeOf(e) == CombatRange.Melee).OrderBy(e => e.HitPoints).FirstOrDefault() : Find(targetId);
+        var target = targetId is null ? Enemies.Where(e => !e.Dead && !Absent(e) && RangeOf(e) == CombatRange.Melee).OrderBy(e => e.HitPoints).FirstOrDefault() : Find(targetId);
         if (target is null || target.Dead || target.IsPlayer)
             throw new LocalizedException("Aucun adversaire au contact.", "No enemy in melee.");
         if (RangeOf(target) != CombatRange.Melee)

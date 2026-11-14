@@ -1421,8 +1421,11 @@ public sealed partial class Fight
     /// <summary>Null if <paramref name="attacker"/> can attack <paramref name="target"/> with <paramref name="option"/> right now (action aside).</summary>
     public LocalizedText? CheckAttack(Combatant attacker, AttackOption option, Combatant target)
     {
-        if (target.Dead || target.Side == attacker.Side)
+        // A possessed member of the party may be struck by their own side, to drop the body to 0 Hit Points.
+        if (target.Dead || (target.Side == attacker.Side && !(target.PossessedBy is not null && attacker.OnPartySide && attacker != target)))
             return new("Cible invalide.", "Invalid target.");
+        if (Absent(target))
+            return LocalizedText.Create(l => l.Pick($"{target.Name[l]} a disparu dans le corps de {Find(target.Possessing!).Name[l]}.", $"{target.Name[l]} vanished into {Find(target.Possessing!).Name[l]}’s body."));
         var range = RangeBetween(attacker, target);
         if (!option.CanReach(range))
             return LocalizedText.Create(l => option.Melee
@@ -2037,7 +2040,7 @@ public sealed partial class Fight
     /// <param name="other">Damage of another type dealt by the same hit (rolled, its type, the roll's text): resisted on its own.</param>
     private int Damage(Combatant attacker, AttackOption option, Combatant target, int amount, DamageType type, bool critical, LocalizedText detail,
         (int Amount, DamageType Type, string Detail)? other = null) =>
-        As(PartyMemberOf(attacker, target), () => DamageCore(attacker, option, target, amount, type, critical, detail, other));
+        As(target.IsPlayer && target.PossessedBy is not null ? target : PartyMemberOf(attacker, target), () => DamageCore(attacker, option, target, amount, type, critical, detail, other));
 
     private int DamageCore(Combatant attacker, AttackOption option, Combatant target, int amount, DamageType type, bool critical, LocalizedText detail,
         (int Amount, DamageType Type, string Detail)? other)
@@ -2323,6 +2326,7 @@ public sealed partial class Fight
         CheckGrapples();
         CheckRiders();
         CheckSwallowed();
+        CheckPossessions();
         CheckMonsterConcentration();
         if (Enemies.All(e => e.Dead))
             Finish(CombatOutcome.Victory);

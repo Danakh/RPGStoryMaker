@@ -51,7 +51,8 @@ public sealed partial class Fight
     {
         if (!ActionAvailable(monster, action))
             return [];
-        return Party.Where(p => !p.IsDown && !Hidden(p) && p.SwallowedBy is null && !Holds(monster, action, p) && CanSee(monster, p) && Size(p) <= action.MaxSize && Reaches(monster, action, p)
+        return Party.Where(p => !p.IsDown && !Hidden(p) && p.SwallowedBy is null && p.PossessedBy is null && !Holds(monster, action, p)
+            && (!action.Possesses || Possessable(monster, p)) && CanSee(monster, p) && Size(p) <= action.MaxSize && Reaches(monster, action, p)
             && (action.TargetCondition is not { } needed || p.Conditions.Has(needed)) && !Immune(monster, action, p) && !Hindered(action, p)).ToList();
     }
 
@@ -107,6 +108,9 @@ public sealed partial class Fight
                 expected += fails * 5;
             if (action.CorrodesMetal && MetalTarget(p) is not null)
                 expected += fails * 4;
+            // Possession: a character taken out of the fight and turned against the party (the game's valuation).
+            if (action.Possesses && Possessable(monster, p))
+                expected += fails * 40;
             bool grapples = action.Grapple is { } held && p.GrappledBy is null && PartySide.Count(x => x.GrappledBy == monster.Id) < held.Limit;
             // A grapple that blinds, restrains or burns (Engulf): its conditions and one turn of its damage.
             if (grapples && action.Grapple is { } hold && Size(p) <= hold.MaxSize)
@@ -194,6 +198,8 @@ public sealed partial class Fight
                 continue;
             if (action.CorrodesMetal)
                 CorrodeMetal(t, action);
+            if (action.Possesses && !t.IsDown && Possessable(monster, t))
+                Possess(monster, t, action.Name);
             if (action.Condition is { } condition && !t.IsDown && !t.Conditions.Has(condition))
             {
                 InflictUntil(t, condition, action.Name, action.Until, monster);
