@@ -50,7 +50,10 @@ public sealed partial class Srd521PlayerCharacter
             ThrownItemUse when ObjectTarget(action.GetText("target")) is null => LocalizedText.Create(l => l.Pick(
                 $"{gear.Name[l]} se lance : sur une créature, c'est une attaque (start_combat ; le joueur le lance avec les commandes de combat) ; sur un objet (une serrure, une porte, des cordes), target « objet : <l'objet> ».",
                 $"{gear.Name[l]} is thrown: at a creature, that is an attack (start_combat; the player throws it with the combat commands); at an object (a lock, a door, ropes), target \"object: <the object>\".")),
-            StabilizeItemUse when self => LocalizedText.Create(l => l.Pick(
+            SaveItemUse => LocalizedText.Create(l => l.Pick(
+                $"{gear.Name[l]} impose un jet de sauvegarde : sur des adversaires, c'est un combat (start_combat ; le joueur l'utilise avec les commandes de combat) ; sinon, raconte-le sans use_item.",
+                $"{gear.Name[l]} forces a saving throw: against enemies, that is a fight (start_combat; the player uses it with the combat commands); otherwise, narrate it without use_item.")),
+            StabilizeItemUse when self =>LocalizedText.Create(l => l.Pick(
                 $"{gear.Name[l]} stabilise une autre créature inconsciente à 0 point de vie : nomme-la dans « target ».",
                 $"{gear.Name[l]} stabilizes another Unconscious creature at 0 Hit Points: name it in \"target\".")),
             HealItemUse when self && Sheet.CurrentHitPoints >= Stats().MaxHitPoints => new(

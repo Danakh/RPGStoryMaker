@@ -94,8 +94,11 @@ public sealed class Srd521Encounter : IEncounter
                 return words.Contains("quickened") || (Fight.Catalog.Spells.TryGetValue(words[1], out var spell) && spell.CastingTime == Definitions.SpellCastingTime.BonusAction)
                     ? CommandColor.Green : CommandColor.Orange;
             case "weapon" or "flurry" or "unarmed" or "second" or "wild" or "revert" or "innate" or "patient" or "step" or "lay"
-                or "rage" or "extend" or "aim" or "use":
+                or "rage" or "extend" or "aim":
                 return CommandColor.Green;
+            case "use":
+                // Healer's Kit, Pearl of Power, Pipes of Haunting…: the action; potions: a Bonus Action.
+                return Fight.FindConsumable(words.ElementAtOrDefault(1) ?? "") is { } used && Fight.TakesAction(used) ? CommandColor.Orange : CommandColor.Green;
             default:
                 return CommandColor.None;
         }
@@ -222,6 +225,10 @@ public sealed class Srd521Encounter : IEncounter
                     if (Fight.CanThrowItem(item.Id, enemy.Id) is null)
                         commands.Add(new(LocalizedText.Create(l => l.Pick("Lancer : ", "Throw: ") + item.Name[l] + $" (×{quantity})"), $"throw {item.Id} {i + 1}",
                             LocalizedText.Create(l => (action ? T("Action", "Action") : T("Action de Hâte", "Haste action"))[l] + l.Pick(" : ", ": ") + Consumables.Summary(item)[l])));
+                // Magic items aimed at one creature (the Gem of Brightness's beam).
+                foreach (var (item, _) in Fight.CarriedConsumables.Where(c => c.Item.Use is Definitions.SaveItemUse { SingleTarget: true }))
+                    if (Fight.CanUseItem(item.Id, enemy.Id) is null)
+                        commands.Add(new(LocalizedText.Create(l => Consumables.Verb(item)[l] + l.Pick(" : ", ": ") + item.Name[l]), $"use {item.Id} {i + 1}", Consumables.Summary(item)));
                 foreach (var known in Fight.CombatSpells().Where(s => Fight.NeedsTarget(s.Spell)))
                     commands.AddRange(SpellCommands(known, enemy.Id, i + 1));
                 // Class abilities aimed at this enemy: label, command and hint come from the registry (Features.ActivatedAbilities).
@@ -339,10 +346,14 @@ public sealed class Srd521Encounter : IEncounter
             // Class abilities used on oneself: label, command and hint come from the registry (Features.ActivatedAbilities).
             foreach (var usable in Fight.UsableAbilities())
                 others.Add(new(usable.Label, usable.Command, usable.Hint));
-            foreach (var (item, quantity) in Fight.CarriedConsumables.Where(c => c.Item.Use is not Definitions.ThrownItemUse))
+            foreach (var (item, quantity) in Fight.CarriedConsumables.Where(c => c.Item.Use is not (Definitions.ThrownItemUse or Definitions.SaveItemUse { SingleTarget: true })))
                 if (Fight.CanUseItem(item.Id) is null)
                     others.Add(new(LocalizedText.Create(l => Consumables.Verb(item)[l] + l.Pick(" : ", ": ") + item.Name[l] + $" (×{quantity})"), $"use {item.Id}",
                         Consumables.Summary(item)));
+            // The Cone of an item that has one (Gem of Brightness).
+            foreach (var (item, _) in Fight.CarriedConsumables.Where(c => c.Item.Use is Definitions.SaveItemUse { ConeCharges: not null }))
+                if (Fight.CanUseItem(item.Id, cone: true) is null)
+                    others.Add(new(LocalizedText.Create(l => item.Name[l] + l.Pick(" : cône", ": Cone")), $"use {item.Id} cone", Consumables.SaveSummary(item, cone: true)));
             if (Fight.CanHide() is null)
                 others.Add(new(T("Se cacher", "Hide"), "hide", T("Action Furtivité : test de Discrétion DD 15, Invisible tant qu’on ne vous trouve pas", "Hide action: DC 15 Stealth check, Invisible until found")));
             if (Fight.CanHide(bonusAction: true) is null)

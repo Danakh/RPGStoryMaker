@@ -40,14 +40,11 @@ public static class Consumables
     public static GearDefinition Find(CharacterSheet sheet, RulesCatalog catalog, string name)
     {
         var carried = Carried(sheet, catalog).Select(c => c.Item).ToList();
-        if (FindInCatalog(catalog, name) is { } item)
-        {
-            if (carried.Contains(item))
-                return (GearDefinition)item;
-            if (item is not GearDefinition { Use: not null })
-                throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{item.Name[l]} ne s’utilise pas ainsi (pas de consommable).", $"{item.Name[l]} cannot be used that way (not a consumable).")));
-        }
-        else
+        var item = FindInCatalog(catalog, name);
+        if (item is not null && carried.Contains(item))
+            return (GearDefinition)item;
+        // "flûte": a carried item starting so (Pipes of Haunting) before the catalog's other one (a Flute).
+        if (item is not GearDefinition { Use: not null })
         {
             var key = RulesText.Normalize(name);
             var started = carried.Where(i => key.Length >= 3 && (RulesText.Normalize(i.Name.French).StartsWith(key, StringComparison.Ordinal)
@@ -59,6 +56,8 @@ public static class Consumables
             if (started.Count > 1 && started.All(i => i.Use is HealItemUse))
                 return started.MinBy(i => AttackOption.Average(DiceExpression.Parse(((HealItemUse)i.Use!).Dice)))!;
         }
+        if (item is not null and not GearDefinition { Use: not null })
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{item.Name[l]} ne s’utilise pas ainsi (pas de consommable).", $"{item.Name[l]} cannot be used that way (not a consumable).")));
         throw new LocalizedException(LocalizedText.Create(l => l.Pick(
             $"{sheet.Name} n’a pas « {name} » parmi ses consommables ({List(sheet, catalog, l)}).",
             $"{sheet.Name} has no \"{name}\" among their consumables ({List(sheet, catalog, l)}).")));
@@ -168,6 +167,7 @@ public static class Consumables
         WeaponPoisonItemUse => new("Enduire son arme", "Coat weapon"),
         ThrownItemUse => new("Lancer", "Throw"),
         ScrollItemUse => new("Lire", "Read"),
+        SaveItemUse { Utilize: true } => new("Lancer en l’air", "Throw into the air"),
         _ => new("Utiliser", "Use"),
     };
 
@@ -190,11 +190,28 @@ public static class Consumables
         ThrownItemUse thrown => l.Pick("Remplace une attaque de l’action Attaque, ", "Replaces one attack of the Attack action, ")
             + RulesText.Distance(thrown.RangeFeet, l) + l.Pick(" : JS de Dextérité (DD 8 + Dex + maîtrise) ou ", ": Dexterity save (DC 8 + Dex + proficiency) or ")
             + ThrownEffect(thrown, l),
+        SaveItemUse save => SaveText(item, save, cone: false, l),
         StabilizeItemUse => l.Pick("Action Utilisation : stabilise une créature inconsciente à 0 point de vie", "Utilize action: stabilizes an Unconscious creature at 0 Hit Points"),
         ScrollItemUse => l.Pick("Temps d’incantation du sort : le lance sans emplacement s’il est sur la liste de sorts du lecteur, puis tombe en poussière",
             "The spell’s casting time: casts it without a spell slot if it is on the reader’s spell list, then crumbles to dust"),
         _ => "",
     });
+
+    /// <summary>What an item forcing a save does, or its Cone (<see cref="SaveItemUse.ConeCharges"/>).</summary>
+    public static LocalizedText SaveSummary(GearDefinition item, bool cone) => LocalizedText.Create(l => SaveText(item, (SaveItemUse)item.Use!, cone, l));
+
+    private static string SaveText(GearDefinition item, SaveItemUse save, bool cone, Language l)
+    {
+        var action = save.Utilize ? l.Pick("Action Utilisation", "Utilize action") : l.Pick("Action Magie", "Magic action");
+        var cost = cone ? l.Pick($", {save.ConeCharges} charges", $", {save.ConeCharges} charges") : item.Charges > 0 ? l.Pick(", une charge", ", one charge") : "";
+        var who = cone ? l.Pick($"chaque adversaire dans un cône de {RulesText.Distance(save.ConeFeet, l)}", $"each enemy in a {RulesText.Distance(save.ConeFeet, l)} Cone")
+            : save.SingleTarget ? l.Pick($"une créature visible à {RulesText.Distance(save.RangeFeet, l)} au plus", $"one creature you can see within {RulesText.Distance(save.RangeFeet, l)}")
+            : save.Everyone ? l.Pick($"vous et chaque créature à {RulesText.Distance(save.RangeFeet, l)} au plus, alliés compris", $"you and every creature within {RulesText.Distance(save.RangeFeet, l)}, allies included")
+            : l.Pick($"chaque adversaire à {RulesText.Distance(save.RangeFeet, l)} au plus", $"each enemy within {RulesText.Distance(save.RangeFeet, l)}");
+        var condition = RulesText.Name(save.Condition)[l] + (save.Choking ? l.Pick(" et s’asphyxie", " and choking") : "");
+        return l.Pick($"{action}{cost} : {who}, JS de {RulesText.Name(save.Ability)[l]} DD {save.Dc} ou {condition} (JS répété à la fin de chacun de ses tours)",
+            $"{action}{cost}: {who}, DC {save.Dc} {RulesText.Name(save.Ability)[l]} save or {condition} (save repeated at the end of each of its turns)");
+    }
 
     private static string ThrownEffect(ThrownItemUse thrown, Language l)
     {
@@ -216,6 +233,10 @@ public static class Consumables
         "Fiend" => new("Fiélon", "Fiend"),
         "Humanoid" => new("Humanoïde", "Humanoid"),
         "Beast" => new("Bête", "Beast"),
+        "Construct" => new("Artificiel", "Construct"),
+        "Elemental" => new("Élémentaire", "Elemental"),
+        "Ooze" => new("Vase", "Ooze"),
+        "Plant" => new("Plante", "Plant"),
         _ => LocalizedText.Invariant(type),
     };
 

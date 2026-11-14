@@ -724,10 +724,14 @@ public sealed partial class Fight
             enemy.ConcentrationBy = null;
             foreach (var condition in enemy.SpellConditions)
                 enemy.Conditions = enemy.Conditions.Without(Enum.Parse<Condition>(condition));
+            // A condition held by a save of another source (an item: Pipes of Haunting) goes on.
+            if (enemy.SpellConditions.Contains((enemy.HoldCondition ?? Condition.Paralyzed).ToString()))
+            {
+                enemy.HoldDc = 0;
+                enemy.HoldCondition = null;
+                enemy.HoldAbility = null;
+            }
             enemy.SpellConditions = [];
-            enemy.HoldDc = 0;
-            enemy.HoldCondition = null;
-            enemy.HoldAbility = null;
             enemy.Shining = false;
             enemy.Marked = false;
             enemy.Hexed = false;
@@ -775,7 +779,11 @@ public sealed partial class Fight
         var condition = c.HoldCondition ?? Condition.Paralyzed;
         var ability = c.HoldAbility ?? Ability.Wisdom;
         if (c.HoldDc <= 0 || c.Dead || !c.Conditions.Has(condition))
+        {
+            StopChoking(c);
             return;
+        }
+        Choke(c);
         var result = RollSave(c, ability, c.HoldDc, condition, magical: c.IsEnemy);
         Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, SaveLabel(c, ability))[l] + l.Pick($" (état {RulesText.Name(condition)[l]})", $" ({RulesText.Name(condition)[l]} condition)")));
         if (result.Success != true)
@@ -799,6 +807,7 @@ public sealed partial class Fight
         c.HoldWorsens = null;
         c.Conditions = c.Conditions.Without(condition);
         c.SpellConditions = c.SpellConditions.Where(x => x != condition.ToString()).ToList();
+        StopChoking(c);
         Say(LocalizedText.Create(l => l.Pick($"  {c.Name[l]} n’a plus l’état {RulesText.Name(condition)[l]}.", $"  {c.Name[l]} no longer has the {RulesText.Name(condition)[l]} condition.")));
     }
 

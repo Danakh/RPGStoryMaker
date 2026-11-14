@@ -173,6 +173,10 @@ public sealed class Combatant
     internal bool RegenerationStopped { get; set; }
     /// <summary>Effects of monsters' actions that are not conditions (Slowing Breath, Weakening Breath).</summary>
     internal IReadOnlyList<Hindrance> Hindrances { get; set; } = [];
+    /// <summary>Dust of Sneezing and Choking: choking while its condition lasts (1 Exhaustion level at the end of each of its turns).</summary>
+    internal bool Choking { get; set; }
+    /// <summary>Exhaustion levels gained from choking, all removed when it can breathe again.</summary>
+    internal int ChokingExhaustion { get; set; }
     public bool Slowed => Has(Definitions.MonsterHindrance.Slowed);
     public bool Weakened => Has(Definitions.MonsterHindrance.Weakened);
     internal bool Has(Definitions.MonsterHindrance kind) => Hindrances.Any(h => h.Kind == kind);

@@ -130,6 +130,7 @@ public sealed record GearDefinition : ItemDefinition
 [JsonDerivedType(typeof(ResistanceItemUse), "resistance")]
 [JsonDerivedType(typeof(LastingItemUse), "lasting")]
 [JsonDerivedType(typeof(SpellSlotItemUse), "spellSlot")]
+[JsonDerivedType(typeof(SaveItemUse), "save")]
 public abstract record ItemUse
 {
     /// <summary>Uses of one item before it is used up (a Healer's Kit: 10).</summary>
@@ -197,6 +198,37 @@ public sealed record LastingItemUse(int Minutes, IReadOnlyList<Grant> Grants) : 
 /// spends one of the item's charges.
 /// </summary>
 public sealed record SpellSlotItemUse(int MaxLevel) : ItemUse;
+
+/// <summary>
+/// An action (Magic, or Utilize for <see cref="Utilize"/>) forcing a saving throw (Pipes of Haunting, Gem of Brightness, Dust of
+/// Sneezing and Choking): each creature affected makes a <paramref name="Ability"/> save against <paramref name="Dc"/> or has
+/// <paramref name="Condition"/> for 1 minute, repeating the save at the end of each of its turns (a fight lasts less than that).
+/// An item with charges spends one, another is used up.
+/// </summary>
+public sealed record SaveItemUse(Abilities.Ability Ability, int Dc, Conditions.Condition Condition) : ItemUse
+{
+    /// <summary>How far it reaches from the user, in feet (an Emanation, or the range of the single target).</summary>
+    public int RangeFeet { get; init; } = 30;
+    /// <summary>One creature the user can see (the Gem of Brightness's beam); otherwise every creature of the user's choice in range: the enemies.</summary>
+    public bool SingleTarget { get; init; }
+    /// <summary>The user and every creature in range, its own party included (Dust of Sneezing and Choking), not creatures of its choice.</summary>
+    public bool Everyone { get; init; }
+    /// <summary>Creature types that succeed on the save automatically (Construct, Elemental, Ooze, Plant, Undead).</summary>
+    public IReadOnlyList<string> UnaffectedTypes { get; init; } = [];
+    /// <summary>A creature that succeeds is immune to the item for 24 hours (the game keeps it for the fight).</summary>
+    public bool ImmuneOnSuccess { get; init; }
+    /// <summary>A creature that fails is choking too: 1 Exhaustion level at the end of each of its turns, all removed when the effect ends.</summary>
+    public bool Choking { get; init; }
+    /// <summary>The Utilize action (a dust thrown into the air) rather than the Magic action.</summary>
+    public bool Utilize { get; init; }
+    /// <summary>
+    /// The item's other use against every enemy in a Cone of <see cref="RangeFeet"/> (the Gem of Brightness: 5 charges, a 30-foot
+    /// Cone, the enemies of the melee and near bands); null when it has none.
+    /// </summary>
+    public int? ConeCharges { get; init; }
+    /// <summary>The Cone's length in feet.</summary>
+    public int ConeFeet { get; init; } = 30;
+}
 
 /// <summary>Drunk as a Bonus Action (Potion of Resistance): Resistance to <paramref name="DamageType"/> for 1 hour.</summary>
 public sealed record ResistanceItemUse(DamageType DamageType) : ItemUse;

@@ -34,9 +34,21 @@ public sealed partial class Fight
 
     // ───────────── Drinking, coating (Bonus Action) ─────────────
 
-    /// <param name="targetId">A healing item given to another character of the party, or the Healer's Kit used on one who is dying; null: the user.</param>
-    public LocalizedText? CanUseItem(string item, string? targetId = null) =>
-        ScrollOf(item) is { } scroll ? CanCast(scroll.Spell, targetId, scroll: true) : Try(() => PrepareUse(item, targetId));
+    /// <param name="targetId">
+    /// A healing item given to another character of the party, or the Healer's Kit used on one who is dying; the creature an
+    /// item forcing a save aims at (<see cref="SaveItemUse.SingleTarget"/>); null: the user.
+    /// </param>
+    /// <param name="cone">The Cone of an item forcing a save that has one (Gem of Brightness).</param>
+    public LocalizedText? CanUseItem(string item, string? targetId = null, bool cone = false) =>
+        ScrollOf(item) is { } scroll ? CanCast(scroll.Spell, targetId, scroll: true)
+        : SaveItemOf(item) is { } saveItem ? Try(() => PrepareSaveItem(saveItem, targetId, cone))
+        : Try(() => PrepareUse(item, targetId));
+
+    /// <summary>The carried item forcing a save that <paramref name="item"/> names, or null.</summary>
+    private GearDefinition? SaveItemOf(string item) => FindConsumable(item) is { Use: SaveItemUse } gear ? gear : null;
+
+    /// <summary>Whether using <paramref name="gear"/> takes the turn's action (Magic or Utilize action), not a Bonus Action.</summary>
+    public static bool TakesAction(GearDefinition gear) => MagicAction(gear) || gear.Use is StabilizeItemUse or SaveItemUse;
 
     /// <summary>The Spell Scroll or the wand <paramref name="item"/> names among the carried ones (its spell), or null.</summary>
     private ScrollItemUse? ScrollOf(string item)
@@ -125,8 +137,13 @@ public sealed partial class Fight
     /// item may be given to another character of the party (<paramref name="targetId"/>, a Bonus Action too); the Healer's Kit
     /// stabilizes a dying one (Utilize action).
     /// </summary>
-    public void UseItem(string item, string? targetId = null)
+    public void UseItem(string item, string? targetId = null, bool cone = false)
     {
+        if (SaveItemOf(item) is { } saveItem)
+        {
+            UseSaveItem(saveItem, targetId, cone);
+            return;
+        }
         // A Spell Scroll is read: its spell is cast.
         if (ScrollOf(item) is { } scroll)
         {

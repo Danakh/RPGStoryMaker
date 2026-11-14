@@ -151,6 +151,10 @@ public static class FightCommands
             {
                 // "boire potion", "use potion-of-healing", "enduire" (the Basic Poison carried), "jeter acide 2", "throw acid 2";
                 // "utiliser potion Mira", "utiliser trousse Mira": given to a companion.
+                // "utiliser gemme 2": the beam at enemy 2; "utiliser gemme cône": its Cone.
+                bool cone = rest.Length > 1 && RulesText.Normalize(rest[^1]) is "cone";
+                if (cone)
+                    rest = rest[..^1];
                 var (itemWords, receiver) = TrailingAlly(fight, rest);
                 var (item, enemy) = ItemAndEnemy(itemWords);
                 if (item.Length == 0 && command is "enduire" or "coat")
@@ -162,6 +166,8 @@ public static class FightCommands
                 else if (command is "jeter" or "jette" or "throw")
                     throw new LocalizedException($"« {item} » n’est pas un objet à lancer que vous portez (acide, feu grégeois, eau bénite, huile).",
                         $"\"{item}\" is not a throwable item you carry (acid, alchemist’s fire, holy water, oil).");
+                else if (fight.FindConsumable(item) is { Use: Definitions.SaveItemUse } saveItem)
+                    fight.UseItem(saveItem.Id, enemy is null ? null : Target(fight, enemy).Id, cone);
                 else
                     fight.UseItem(item, receiver?.Id);
                 return true;
@@ -435,6 +441,7 @@ public static class FightCommands
           boire <potion>, enduire              action Bonus : potion de guérison, antidote ; poison standard sur l’arme
           … <compagnon>                        soigner un compagnon : sort soins Mira, utiliser potion Mira, imposition Mira
           jeter <objet> <adversaire>           à la place d’une attaque : acide, feu grégeois, eau bénite, huile (main libre)
+          utiliser <objet> [adversaire|cône]   objet magique : flûte terrifiante, gemme d’illumination 2, gemme cône, poudre à éternuer
           pointe (p), désengagement (d), esquive (e), second souffle (s), fougue
           pointe bonus, désengagement bonus : par une action Bonus (Ruse)
           étincelle <adversaire> | étincelle soins, renvoi : Conduit divin (Étincelle divine, Renvoi des morts-vivants)
@@ -482,6 +489,7 @@ public static class FightCommands
           drink <potion>, coat                 Bonus Action: Potion of Healing, Antitoxin; Basic Poison on the weapon
           … <companion>                        heal a companion: cast cure wounds Mira, use potion Mira, lay on hands Mira
           throw <item> <enemy>                 in place of one attack: acid, alchemist’s fire, holy water, oil (free hand)
+          use <item> [enemy|cone]              magic item: pipes of haunting, gem of brightness 2, gem cone, dust of sneezing
           dash (p), disengage (d), dodge (e), second wind (s), action surge
           dash bonus, disengage bonus: as a Bonus Action (Cunning Action)
           spark <enemy> | spark heal, turn undead: Channel Divinity (Divine Spark, Turn Undead)

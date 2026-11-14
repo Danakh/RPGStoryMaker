@@ -5,6 +5,7 @@ using Rpg.Systems.Srd521.Abilities;
 using Rpg.Systems.Srd521.Characters;
 using Rpg.Systems.Srd521.Checks;
 using Rpg.Systems.Srd521.Combat;
+using Rpg.Systems.Srd521.Conditions;
 using Rpg.Systems.Srd521.Content;
 using Rpg.Systems.Srd521.Definitions;
 using Rpg.Systems.Srd521.Game;
@@ -249,5 +250,61 @@ public class MagicItemTests
         var sheet = Owning(FightTests.Thorin(), "crowbar", "crowbar", "crowbar");
         decimal before = Stats(sheet).CarriedWeight;
         Assert.True(Stats(Owning(sheet, "bag-of-holding")).CarriedWeight <= before - 15 + 5);
+    }
+    [Fact]
+    public void ThePipesOfHaunting_FrightenTheEnemiesWithin30Feet_AndASuccessGivesImmunity()
+    {
+        var thorin = Owning(FightTests.Thorin(), "pipes-of-haunting");
+        // Initiative 20, 1, 1; the first goblin fails its Wisdom save (1), the second succeeds (20).
+        var fight = Fight.Start(Catalog, thorin, [new EnemyGroup("goblin-warrior", 2, CombatRange.Near)], new ScriptedRandomSource([20, 1, 1, 1, 20]));
+        Assert.True(FightCommands.Execute(fight, "utiliser flûte"));
+        Assert.True(fight.Enemies[0].Conditions.Has(Condition.Frightened));
+        Assert.False(fight.Enemies[1].Conditions.Has(Condition.Frightened));
+        Assert.Contains("Flûte terrifiante (action Magie) : JS de Sagesse DD 15 ou Effrayé — 2 charge(s) restante(s).", Log(fight));
+        Assert.True(fight.Player.ActionUsed);
+        Assert.Equal(2, MagicItems.ChargesLeft(fight.ResultingSheet, Catalog.Items["pipes-of-haunting"]));
+        // Out of fights, the GM narrates it.
+        Assert.IsType<GmActionRejected>(Use(Character(thorin), "pipes-of-haunting"));
+    }
+
+    [Fact]
+    public void TheGemOfBrightness_BlindsOneCreature_OrEveryEnemyInItsCone()
+    {
+        var thorin = Owning(FightTests.Thorin(), "gem-of-brightness");
+        var gem = Catalog.Items["gem-of-brightness"];
+        var beam = Fight.Start(Catalog, thorin, [new EnemyGroup("goblin-warrior", 1, CombatRange.Far)], new ScriptedRandomSource([20, 1, 1]));
+        Assert.True(FightCommands.Execute(beam, "utiliser gemme 1"));
+        Assert.True(beam.Enemies[0].Conditions.Has(Condition.Blinded));
+        Assert.Equal(49, MagicItems.ChargesLeft(beam.ResultingSheet, gem));
+
+        // The Cone (5 charges) reaches the melee and near bands, not the far one.
+        var cone = Fight.Start(Catalog, thorin, [new EnemyGroup("goblin-warrior", 1, CombatRange.Melee), new EnemyGroup("goblin-warrior", 1, CombatRange.Near),
+            new EnemyGroup("goblin-warrior", 1, CombatRange.Far)], new ScriptedRandomSource([20, 1, 1, 1, 1, 1]));
+        Assert.Null(cone.CanUseItem("gem-of-brightness", cone: true));
+        Assert.True(FightCommands.Execute(cone, "utiliser gemme cône"));
+        Assert.Equal([true, true, false], cone.Enemies.Select(e => e.Conditions.Has(Condition.Blinded)));
+        Assert.Equal(45, MagicItems.ChargesLeft(cone.ResultingSheet, gem));
+    }
+
+    [Fact]
+    public void TheDustOfSneezingAndChoking_TakesEveryoneWithin30Feet_AndChokingExhaustionEndsWithIt()
+    {
+        var thorin = Owning(FightTests.Thorin(), "dust-of-sneezing-and-choking");
+        // Initiative 20, 1, 1; Thorin fails (1), the zombie (Undead) succeeds automatically, the goblin succeeds (20).
+        var fight = Fight.Start(Catalog, thorin, [new EnemyGroup("zombie", 1, CombatRange.Melee), new EnemyGroup("goblin-warrior", 1, CombatRange.Near)],
+            new ScriptedRandomSource([20, 1, 1, 1, 20, 20, 1, 1, 1, 1, 1, 1]));
+        Assert.True(FightCommands.Execute(fight, "utiliser poudre à éternuer"));
+        Assert.DoesNotContain(fight.ResultingSheet.Inventory, e => e.ItemId == "dust-of-sneezing-and-choking");
+        Assert.Contains("Zombi (Mort-vivant) réussit automatiquement.", Log(fight));
+        Assert.True(fight.Player.Conditions.Has(Condition.Incapacitated));
+        Assert.False(fight.Enemies[1].Conditions.Has(Condition.Incapacitated));
+        // The fight would not leave the condition on the sheet.
+        Assert.DoesNotContain(Condition.Incapacitated, fight.ResultingSheet.ActiveConditions);
+
+        // End of Thorin's turn: 1 Exhaustion level for choking, then the save (20) ends both.
+        fight.EndTurn();
+        Assert.Contains("s’asphyxie : Épuisement 1", Log(fight));
+        Assert.False(fight.Player.Conditions.Has(Condition.Incapacitated));
+        Assert.Equal(0, fight.Player.Conditions.ExhaustionLevel);
     }
 }

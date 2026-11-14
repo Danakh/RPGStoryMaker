@@ -215,11 +215,13 @@ public sealed partial class Fight
     // Invisible comes only from the Invisibility spell, tracked in ActiveSpells (it ends with the fight).
     // Haste's lethargy lasts one turn of the fight.
     // A monster's condition that ends by itself at the start or end of a turn lasts no longer than the fight.
-    // A monster's spell (Hold Person, Sleep) lasts no longer than the fight either.
+    // A monster's spell (Hold Person, Sleep) lasts no longer than the fight either, nor an item's (Dust of Sneezing and Choking:
+    // the character breathes again, the Exhaustion levels of choking are removed).
     public CharacterSheet ResultingSheetOf(Combatant c) => c.Sheet.WithConditions(c.SpellConditions.Select(Enum.Parse<Condition>)
         .Concat(c.SleepStage > 0 ? [Condition.Incapacitated, Condition.Unconscious] : [])
         .Aggregate(c.TimedConditions.Aggregate(c.Conditions.Without(Condition.Invisible)
-        .Without(c.LethargyActive ? Condition.Incapacitated : Condition.Invisible), (state, timed) => state.Without(timed.Condition)), (state, spell) => state.Without(spell))) with
+        .Without(c.LethargyActive ? Condition.Incapacitated : Condition.Invisible), (state, timed) => state.Without(timed.Condition)), (state, spell) => state.Without(spell))
+        is var kept && c.ChokingExhaustion > 0 ? kept.WithExhaustion(Math.Max(0, kept.ExhaustionLevel - c.ChokingExhaustion)) : kept) with
     {
         CurrentHitPoints = c.HitPoints,
         TemporaryHitPoints = c.TemporaryHitPoints,
