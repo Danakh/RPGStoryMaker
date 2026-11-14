@@ -23,7 +23,7 @@ Le LLM ne calcule rien et ne modifie jamais l'état : il répond un JSON `{ narr
 5. **Contenu figé, état dynamique** : monde → campagne → aventure → scène, copiés dans la sauvegarde à la création de la partie. Contenu du système bilingue, contenu des joueurs monolingue.
 6. **Utile aux petits modèles** : le moteur sélectionne le contexte et pose des filets déterministes ; les outils (MCP) ne sont qu'un bonus pour les modèles qui savent s'en servir.
 
-## État au 2026-11-13 : prototype complet, règles transverses et groupe du héros faits
+## État au 2026-11-13 : prototype complet, règles transverses, groupe du héros et contenu SRD des niveaux 1 à 5 faits
 
 | Domaine | Fait |
 |---|---|
@@ -76,9 +76,11 @@ Terminé le 2026-11-13 (voyage, outils et objets, artisanat, aptitudes activable
 Terminé le 2026-11-13 (compagnons et recrues fidèles au PNJ, accompagnants et invocations qui combattent, positions par créature sur une ligne de zones, sorts et aptitudes sur un allié, combat monté, moral des monstres) : détail dans `CLAUDE.md` et les messages de commit ; ce qui reste de son architecture (stats de créature communes, champ de bataille derrière une interface, ciblage en données) est dans [ARCHITECTURE.md](ARCHITECTURE.md), rattaché aux jalons 4, 5 et 7 qui en ont besoin.
 
 ### Jalon 4 — Contenu SRD complet pour les niveaux 1 à 5
+Contenu du SRD fait le 2026-11-13 (les 9 espèces, les 183 sorts des niveaux 0 à 3, les 242 monstres du FP 0 au FP 5, les objets magiques courants et peu courants, le multiclassage ; catalogue du MJ selon le contexte) : détail dans `systems/Srd521/CLAUDE.md` et les messages de commit. Reste :
+
 - [ ] **Monstres** : capacités encore « texte seulement » du bestiaire FP 0–5 à modéliser quand le moteur le permet (absorption de vie — maximum de PV réduit —, engloutissement des autres créatures, Enveloppement du cube gélatineux et du tertre errant, attaques qui empoignent sans dégâts comme les tentacules de l’enlaceur, incantation des monstres lanceurs de sorts)
 - [ ] **Objets magiques** : placer des récompenses et trésors magiques dans les aventures (le catalogue courant et peu courant est fait) ; mécaniques encore racontées par le MJ (Sac sans fond, Bottes de sept lieues, Perle de thaumaturgie, Amulette de cicatrisation…)
-- [ ] Deuxième campagne livrée (niveaux 1 à 5, autre région du monde ou autre monde) écrite avec les outils de création, pour éprouver le contenu
+- [ ] Deuxième campagne livrée (niveaux 1 à 5, autre région du monde ou autre monde) écrite avec les outils de création et un modèle auteur (`rpg author generate`), pour éprouver le contenu : nouveaux monstres, espèces et objets magiques en récompense
 
 ### Jalon 5 — Niveaux 6 à 20, par tranches
 Chaque tranche ajoute les aptitudes de classe, les sorts, les monstres des FP correspondants et une campagne courte pour la jouer ; elle se termine par une passe du joueur automatique.
