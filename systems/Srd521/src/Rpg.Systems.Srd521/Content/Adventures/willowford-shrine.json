@@ -3,6 +3,7 @@
 // PX : environ 500 en tout (325 sans la crypte) avec les objectifs (award_xp) : le personnage finit au niveau 2 (300 PX).
 // Pas de squelette : son arc court (+5, 1d6+3) tuait trop souvent un personnage de 8 à 10 PV.
 // Chaque combat peut être évité (ruse, discrétion, négociation, rituel) ; un Repos court est possible entre les scènes 3 et 4.
+// Trésor : une Potion de guérison cachée dans une niche de la crypte.
 {
   "id": "willowford-shrine",
   "title": { "fr": "Le sanctuaire du Gué-aux-Saules", "en": "The Willowford Shrine" },
@@ -244,7 +245,8 @@
         }
       ],
       "items": [
-        { "id": "wheat-holy-symbol", "name": { "fr": "Symbole sacré aux épis", "en": "Wheat Holy Symbol" }, "spot": { "fr": "sous l'autel", "en": "under the altar" }, "hidden": true }
+        { "id": "wheat-holy-symbol", "name": { "fr": "Symbole sacré aux épis", "en": "Wheat Holy Symbol" }, "spot": { "fr": "sous l'autel", "en": "under the altar" }, "hidden": true },
+        { "id": "crypt-potion", "name": { "fr": "Potion de guérison", "en": "Potion of Healing" }, "spot": { "fr": "dans une niche d'offrandes, derrière une urne", "en": "in an offering niche, behind an urn" }, "hidden": true }
       ],
       "plannedRewards": [
         { "label": { "fr": "Calice replacé sur l'autel, les morts apaisés", "en": "Chalice back on the altar, the dead laid to rest" }, "grants": [{ "type": "award_xp", "amount": 100 }], "item": "silver-chalice" },

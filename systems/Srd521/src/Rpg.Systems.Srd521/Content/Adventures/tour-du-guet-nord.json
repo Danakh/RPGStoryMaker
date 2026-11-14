@@ -3,6 +3,7 @@
 // Pell est un PNJ du monde « willow-vale » ; la tour, sa grande salle et sa cave sont des lieux du monde. L'aventure introduit la lettre de « l'Archiviste », reprise par « harvest-requiem ».
 // Rencontres (budget SRD au niveau 4 : Faible 250, Modérée 375, Élevée 500 PX) : patrouille 475, porte 500, marché rompu 375, alerte à la cave 350, assaut 475.
 // PX : environ 3 700 à 3 900 en tout avec les objectifs (award_xp), par la parole ou par les armes : le personnage finit au niveau 5 (6 500 PX).
+// Trésor : les Bottes elfiques (peu courant) que Pell offre à son retour, quelle que soit la voie prise.
 {
   "id": "tour-du-guet-nord",
   "title": {
@@ -357,7 +358,7 @@
         }
       ],
       "items": [
-        { "id": "snik-horn", "name": { "fr": "Cor en corne", "en": "Horn" }, "holder": "snik" }
+        { "id": "snik-horn", "name": { "fr": "Cor en corne", "en": "Goblin Horn" }, "holder": "snik" }
       ],
       "plannedRewards": [
         { "label": { "fr": "Porte passée sans combat : ogre trompé, soudoyé ou contourné", "en": "Gate passed without a fight: ogre fooled, bribed or avoided" }, "grants": [{ "type": "award_xp", "amount": 450 }], "avoids": "Garde de la porte" },
@@ -824,12 +825,13 @@
       ],
       "encounters": [],
       "items": [
-        { "id": "archivist-letter", "name": { "fr": "Lettre de l'Archiviste", "en": "The Archivist's Letter" }, "spot": { "fr": "dans un double fond de son sac", "en": "in a false bottom of his bag" }, "holder": "pell" }
+        { "id": "archivist-letter", "name": { "fr": "Lettre de l'Archiviste", "en": "The Archivist's Letter" }, "spot": { "fr": "dans un double fond de son sac", "en": "in a false bottom of his bag" }, "holder": "pell" },
+        { "id": "pell-boots", "name": { "fr": "Bottes elfiques", "en": "Boots of Elvenkind" }, "spot": { "fr": "enveloppées dans une toile, au fond de son sac", "en": "wrapped in canvas, at the bottom of his bag" }, "holder": "pell" }
       ],
       "plannedRewards": [
         { "label": { "fr": "Quête « Faire revenir Pell » accomplie", "en": "Quest \"Bring Pell back\" completed" }, "grants": [{ "type": "award_xp", "amount": 1300 }, { "type": "give_money", "amount": 40, "currency": "gp" }] }
       ],
-      "rewards": { "fr": "La lettre de l'Archiviste.", "en": "The Archivist's letter." },
+      "rewards": { "fr": "La lettre de l'Archiviste ; Pell, reconnaissant, offre aussi les Bottes elfiques qu'il gardait d'un sanctuaire et n'osait plus vendre (objet magique : Avantage aux tests de Dextérité (Discrétion)).", "en": "The Archivist's letter; grateful, Pell also offers the Boots of Elvenkind he had kept from a shrine and no longer dared to sell (magic item: Advantage on Dexterity (Stealth) checks)." },
       "exits": []
     }
   ]

@@ -1,8 +1,9 @@
 // Première campagne livrée : le Val des Saules, du niveau 1 au niveau 5 — « willowford-shrine » (1), « mistmere-relics » (2),
 // « marsh-drowned-rite » (3), « tour-du-guet-nord » (4), « harvest-requiem » (5, dénouement face à l'Archiviste).
+// Version 1.2 : un objet magique peu courant par aventure à partir de la deuxième, choisi parmi ceux dont le moteur applique l'effet.
 {
   "id": "willow-vale-chronicles",
-  "version": "1.1",
+  "version": "1.2",
   "world": "willow-vale",
   "worldVersion": "1.1",
   "title": { "fr": "Chroniques du Val des Saules", "en": "Willow Vale Chronicles" },

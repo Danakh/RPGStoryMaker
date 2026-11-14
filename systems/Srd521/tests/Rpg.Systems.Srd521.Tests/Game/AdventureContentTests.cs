@@ -83,6 +83,36 @@ public class AdventureContentTests
         Assert.Contains("willowford-shrine", campaign.Adventures);
     }
 
+    /// <summary>
+    /// An item placed by an adventure becomes a rules item through its name: both names must name the same catalog item
+    /// (a typo would turn a magic item into a story item without effect).
+    /// </summary>
+    [Fact]
+    public void AdventureItems_NamedLikeRulesItems_AreTheSameItemInBothLanguages()
+    {
+        foreach (var item in Rules.Adventures.SelectMany(a => a.Scenes).SelectMany(s => s.Items))
+        {
+            var french = Consumables.FindInCatalog(Rules.Catalog, item.Name.French);
+            var english = Consumables.FindInCatalog(Rules.Catalog, item.Name.English);
+            Assert.True(french?.Id == english?.Id, $"{item.Id}: {french?.Id ?? "story item"} / {english?.Id ?? "story item"}");
+        }
+    }
+
+    /// <summary>From its second adventure on, the first campaign rewards the character with magic items the engine applies.</summary>
+    [Fact]
+    public void TheFirstCampaign_PlacesMagicItemsInItsAdventures()
+    {
+        var campaign = Rules.Campaigns.Single(c => c.Id == "willow-vale-chronicles");
+        var magic = campaign.Adventures.ToDictionary(id => id, id => Rules.Adventures.Single(a => a.Id == id).Scenes
+            .SelectMany(s => s.Items)
+            .Select(i => Consumables.FindInCatalog(Rules.Catalog, i.Name.English))
+            .Where(i => i?.Rarity is not null).Select(i => i!.Id).ToList());
+        Assert.Equal(["goggles-of-night"], magic["mistmere-relics"]);
+        Assert.Equal(["cloak-of-protection"], magic["marsh-drowned-rite"]);
+        Assert.Equal(["boots-of-elvenkind"], magic["tour-du-guet-nord"]);
+        Assert.Equal(["potion-of-resistance-necrotic", "stone-of-good-luck"], magic["harvest-requiem"]);
+    }
+
     /// <summary>The campaign's adventures are written for its world: their scenes are set in the world's places.</summary>
     [Fact]
     public void CampaignAdventures_UseTheWorldsPlaces()

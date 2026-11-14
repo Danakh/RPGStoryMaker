@@ -3,6 +3,7 @@
 // PX : environ 2 000 en tout avec les objectifs (award_xp), avec ou sans combats : le personnage finit au niveau 4 (2 700 PX).
 // Sœur Ysolde et le capitaine Roderic sont des PNJ du monde « willow-vale » ; les lieux (Pontvase, la Vasière, la passe des Hérons, le sanctuaire englouti) sont ceux du monde.
 // Hugo et Orvald sont nommés par les combats (« npc »).
+// Trésor : la Cape de protection (peu courant, harmonisation) que porte Orvald, sur son corps ou remise s'il est convaincu ; deux Potions de guérison.
 {
   "id": "marsh-drowned-rite",
   "title": {
@@ -702,13 +703,14 @@
         { "id": "drowned-chalice", "name": { "fr": "Calice d'argent", "en": "Silver Chalice" }, "spot": { "fr": "sous sa robe", "en": "under his robe" }, "holder": "orvald" },
         { "id": "archivist-sealed-letter", "name": { "fr": "Lettre scellée de l'Archiviste", "en": "The Archivist's Sealed Letter" }, "spot": { "fr": "dans sa robe", "en": "inside his robe" }, "holder": "orvald" },
         { "id": "orvald-accounts", "name": { "fr": "Livre de comptes d'Orvald", "en": "Orvald's Account Book" }, "holder": "orvald" },
+        { "id": "orvald-cloak", "name": { "fr": "Cape de protection", "en": "Cloak of Protection" }, "spot": { "fr": "sur ses épaules", "en": "on his shoulders" }, "holder": "orvald" },
         { "id": "cult-potion", "name": { "fr": "Potion de guérison", "en": "Potion of Healing" }, "spot": { "fr": "dans les coffres de la secte", "en": "in the cult's chests" } }
       ],
       "plannedRewards": [
         { "label": { "fr": "Rite stoppé et captifs libérés", "en": "Rite stopped and captives freed" }, "grants": [{ "type": "award_xp", "amount": 400 }] },
         { "label": { "fr": "Orvald convaincu sans combat", "en": "Orvald convinced without a fight" }, "grants": [{ "type": "award_xp", "amount": 325 }], "avoids": "Les gardiens du sanctuaire" }
       ],
-      "rewards": { "fr": "Orvald vaincu ou convaincu rend le calice d'argent. Les coffres de la secte contiennent 40 po et une potion de guérison.", "en": "Orvald, defeated or convinced, gives back the silver chalice. The cult's chests hold 40 GP and a Potion of Healing." },
+      "rewards": { "fr": "Orvald vaincu ou convaincu rend le calice d'argent ; vaincu, il laisse sa Cape de protection (objet magique, harmonisation) ; convaincu, il la remet en gage de sa bonne foi. Les coffres de la secte contiennent 40 po et une potion de guérison.", "en": "Orvald, defeated or convinced, gives back the silver chalice; defeated, he leaves his Cloak of Protection (magic item, attunement); convinced, he hands it over as a pledge of good faith. The cult's chests hold 40 GP and a Potion of Healing." },
       "exits": [
         {
           "scene": "return-to-mistmere",

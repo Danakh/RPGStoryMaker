@@ -5,6 +5,7 @@
 // Sœur Ysolde, Pell et le capitaine Roderic sont des PNJ du monde « willow-vale » : les scènes y renvoient par leur id (« npcs ») sans les redéfinir.
 // Les lieux des scènes sont ceux du monde (« place ») ; Varek est le garde du combat du Bois Gris (« npc » : sa mort est enregistrée).
 // Les lieux portent les noms de ceux du monde (Brumelac, le temple des Moissons, le Bois Gris, le chêne foudroyé).
+// Trésor : des Lunettes du nyctalope (peu courant, Vision dans le noir) cachées sous la paillasse de Varek, utiles dans les cryptes qui suivent.
 {
   "id": "mistmere-relics",
   "title": { "fr": "Les reliques de Brumelac", "en": "The Mistmere Relics" },
@@ -206,13 +207,14 @@
       ],
       "items": [
         { "id": "offering-bowl", "name": { "fr": "Coupe d'offrandes", "en": "Offering Bowl" }, "spot": { "fr": "dans la tente de Varek", "en": "in Varek's tent" } },
-        { "id": "shrine-map", "name": { "fr": "Carte des sanctuaires du val", "en": "Map of the Vale's Shrines" }, "spot": { "fr": "dans la tente de Varek", "en": "in Varek's tent" } }
+        { "id": "shrine-map", "name": { "fr": "Carte des sanctuaires du val", "en": "Map of the Vale's Shrines" }, "spot": { "fr": "dans la tente de Varek", "en": "in Varek's tent" } },
+        { "id": "varek-goggles", "name": { "fr": "Lunettes du nyctalope", "en": "Goggles of Night" }, "spot": { "fr": "dans un coffret sous la paillasse de Varek", "en": "in a small chest under Varek's pallet" }, "hidden": true }
       ],
       "plannedRewards": [
         { "label": { "fr": "Pilleurs chassés ou Varek rendu sans combat", "en": "Looters driven off or Varek surrendering without a fight" }, "grants": [{ "type": "award_xp", "amount": 125 }], "avoids": "Combat contre Varek et ses hommes" },
         { "label": { "fr": "Camp des pilleurs démantelé : Varek vaincu, rendu ou en fuite", "en": "Looters' camp broken up: Varek defeated, surrendered or fled" }, "grants": [{ "type": "award_xp", "amount": 50 }] }
       ],
-      "rewards": { "fr": "Dans la tente : 12 po (give_money), la coupe d'offrandes et la carte.", "en": "In the tent: 12 GP (give_money), the offering bowl and the map." },
+      "rewards": { "fr": "Dans la tente : 12 po (give_money), la coupe d'offrandes et la carte ; fouillée, la paillasse cache des Lunettes du nyctalope pillées dans un sanctuaire (objet magique : Vision dans le noir tant qu'on les porte).", "en": "In the tent: 12 GP (give_money), the offering bowl and the map; searched, the pallet hides Goggles of Night looted from a shrine (magic item: Darkvision while worn)." },
       "exits": [
         { "scene": "ossuary", "when": { "fr": "Le personnage descend par la trappe dans l'ossuaire.", "en": "The character goes down through the trapdoor into the ossuary." } },
         { "scene": "return", "when": { "fr": "Le personnage repart vers Brumelac sans descendre dans l'ossuaire.", "en": "The character heads back to Mistmere without going down into the ossuary." } }

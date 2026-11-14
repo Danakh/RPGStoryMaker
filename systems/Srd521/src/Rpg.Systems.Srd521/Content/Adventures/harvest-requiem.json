@@ -1,6 +1,7 @@
 // Cinquième et dernière aventure de la campagne « willow-vale-chronicles » : un personnage seul de niveau 5, 8 scènes.
 // Siège du temple des Moissons (deux vagues), ruines et crypte de Mélisse, confrontation avec Orlen Vasque (« l'Archiviste ») et choix final.
 // Sœur Ysolde, le capitaine Roderic et Pell sont des PNJ du monde « willow-vale » ; Orlen est nommé par le combat de l'autel (« npc »).
+// Trésor : une Potion de résistance (nécrotique) remise par Ysolde avant la descente, une Pierre porte-bonheur (peu courant, harmonisation) cachée sur un gisant de la crypte.
 {
   "id": "harvest-requiem",
   "title": {
@@ -443,12 +444,13 @@
       ],
       "encounters": [],
       "items": [
-        { "id": "blessing-scroll", "name": { "fr": "Parchemin de bénédiction de Mélisse", "en": "Scroll of Melissa's blessing" }, "holder": "sister-ysolde" }
+        { "id": "blessing-scroll", "name": { "fr": "Parchemin de bénédiction de Mélisse", "en": "Scroll of Melissa's blessing" }, "holder": "sister-ysolde" },
+        { "id": "necrotic-potion", "name": { "fr": "Potion de résistance (nécrotique)", "en": "Potion of Resistance (Necrotic)" }, "holder": "sister-ysolde" }
       ],
       "plannedRewards": [
         { "label": { "fr": "Orlen Vasque compris, descente décidée", "en": "Orlen Vasque understood, descent decided" }, "grants": [{ "type": "award_xp", "amount": 100 }] }
       ],
-      "rewards": { "fr": "Parchemin de bénédiction, remis par Ysolde.", "en": "Scroll of blessing, handed over by Ysolde." },
+      "rewards": { "fr": "Parchemin de bénédiction et Potion de résistance (nécrotique), remis par Ysolde contre la magie d'Orlen.", "en": "Scroll of blessing and Potion of Resistance (Necrotic), handed over by Ysolde against Orlen's magic." },
       "exits": [
         {
           "scene": "ruines-nuit",
@@ -711,6 +713,10 @@
           }
         }
       ],
+      "items": [
+        { "id": "priestess-stone", "name": { "fr": "Pierre porte-bonheur", "en": "Stone of Good Luck" }, "spot": { "fr": "sur le gisant de la dernière prêtresse de Mélisse, dans la seule niche encore occupée", "en": "on the effigy of Melissa's last priestess, in the only niche still occupied" }, "hidden": true }
+      ],
+      "rewards": { "fr": "La Pierre porte-bonheur du gisant (objet magique, harmonisation : +1 aux tests de caractéristique et aux jets de sauvegarde) ; la prendre avec respect ne réveille personne.", "en": "The Stone of Good Luck on the effigy (magic item, attunement: +1 to ability checks and saving throws); taking it respectfully wakes no one." },
       "plannedRewards": [
         { "label": { "fr": "Murmures compris", "en": "Whispers understood" }, "grants": [{ "type": "award_xp", "amount": 100 }] }
       ],
