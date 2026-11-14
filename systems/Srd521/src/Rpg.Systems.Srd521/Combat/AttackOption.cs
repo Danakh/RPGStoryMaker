@@ -26,6 +26,8 @@ public sealed record AttackOption
     public int Reach { get; init; } = 5;
     /// <summary>A hit deals no damage, only its effects (the roper's Tentacle grapples).</summary>
     public bool NoDamage { get; init; }
+    /// <summary>The shape-shifter's forms that can make this attack (<see cref="MonsterAttackDefinition.Forms"/>); empty: every form.</summary>
+    public IReadOnlyList<string> Forms { get; init; } = [];
     /// <summary>Attack roll modifiers that do not depend on the target (ability, proficiency, Archery, conditions…).</summary>
     public required Func<D20TestSetup> BuildTest { get; init; }
     /// <summary>Damage dice without the flat bonus; null for a flat amount (Unarmed Strike).</summary>
@@ -128,6 +130,7 @@ public static class AttackOptions
                     RangeLong = mode.Melee ? null : attack.RangeLong,
                     Reach = mode.Melee ? attack.Reach : 5,
                     NoDamage = attack.NoDamage,
+                    Forms = attack.Forms,
                     BuildTest = () =>
                     {
                         var setup = new D20TestSetup(new D20TestSpec(D20TestKind.AttackRoll, Ability.Strength)).AddModifier(AttackBonus, attack.Bonus);

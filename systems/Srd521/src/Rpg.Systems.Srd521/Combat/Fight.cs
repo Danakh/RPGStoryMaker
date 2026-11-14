@@ -482,7 +482,7 @@ public sealed partial class Fight
     }
 
     public IReadOnlyList<AttackOption> AttacksOf(Combatant combatant) =>
-        !combatant.IsPlayer ? _monsterOptions[combatant.Id]
+        !combatant.IsPlayer ? FormOf(combatant) is { } form ? [.. _monsterOptions[combatant.Id].Where(o => o.Forms.Count == 0 || o.Forms.Contains(form.Id))] : _monsterOptions[combatant.Id]
         // Wild Shape: the Beast's attacks.
         : WildShapeBeastOf(combatant) is { } beast ? AttackOptions.ForMonster(beast, () => combatant.Conditions)
         : AttackOptions.ForCharacter(() => StatsOf(combatant), _catalog);
@@ -526,7 +526,7 @@ public sealed partial class Fight
         // In the saddle, the rider moves at the mount's Speed.
         if (MountOf(combatant) is { IsDown: false } mount)
             return Speed(mount);
-        int speed = !combatant.IsPlayer ? Math.Max(combatant.Monster!.Speed, combatant.Monster.FlySpeed)
+        int speed = !combatant.IsPlayer ? Math.Max(FormOf(combatant)?.Speed ?? combatant.Monster!.Speed, combatant.Monster!.FlySpeed)
             : (WildShapeBeastOf(combatant)?.Speed ?? StatsOf(combatant).Speed) - 5 * combatant.Conditions.ExhaustionLevel;
         // Underwater: the Swim Speed, or half the Speed without one (swimming costs 1 extra foot per foot).
         if (Underwater)
@@ -1982,7 +1982,7 @@ public sealed partial class Fight
     }
 
     /// <summary>Size category: a monster's, a party character's species size (their Wild Shape beast's).</summary>
-    private Size Size(Combatant c) => c.Monster is { } monster ? (Size)Math.Max(0, (int)monster.Size - c.Shrink) : (c.IsPlayer ? WildShapeBeastOf(c)?.Size ?? StatsOf(c).Size : Definitions.Size.Medium);
+    private Size Size(Combatant c) => c.Monster is { } monster ? (Size)Math.Max(0, (int)(FormOf(c)?.Size ?? monster.Size) - c.Shrink) : (c.IsPlayer ? WildShapeBeastOf(c)?.Size ?? StatsOf(c).Size : Definitions.Size.Medium);
 
     private void Inflict(Combatant target, Condition condition, LocalizedText source)
     {

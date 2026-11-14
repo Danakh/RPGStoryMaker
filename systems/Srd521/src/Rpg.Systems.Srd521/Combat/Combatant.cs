@@ -184,6 +184,8 @@ public sealed class Combatant
     internal string? SplitFrom { get; set; }
     /// <summary>Loathsome Limbs: damage of the trait's type taken during the current turn (anyone's).</summary>
     internal int LimbDamage { get; set; }
+    /// <summary>Shape-Shift: the id of the form a shape-shifter has taken; null = its true form.</summary>
+    public string? Form { get; internal set; }
     /// <summary>The ghost's Possession: the body this monster is inside (it can't be targeted), or null.</summary>
     public string? Possessing { get; internal set; }
     /// <summary>The monster possessing this party character (Incapacitated, its body driven by the monster), or null.</summary>

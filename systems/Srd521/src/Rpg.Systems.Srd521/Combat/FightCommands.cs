@@ -390,6 +390,7 @@ public static class FightCommands
             var state = enemy.Dead
                 ? Fight.OutOfFightName(enemy)[l]
                 : $"{enemy.HitPoints}/{enemy.MaxHitPoints} {l.Pick("PV", "HP")}, {l.Pick("CA", "AC")} {enemy.ArmorClass}, {enemy.Range.Name()[l]}"
+                  + (enemy.Form is not null && Fight.FormOf(enemy) is { } form ? ", " + form.Name[l] : "")
                   + string.Concat(enemy.Conditions.Active.Select(c => ", " + RulesText.Name(c)[l]))
                   + (enemy.HideDc > 0 ? l.Pick($", caché (DD {enemy.HideDc} pour le trouver)", $", hidden (DC {enemy.HideDc} to find it)") : "");
             lines.Add($"  {i++}. {enemy.DisplayName[l]} — {state}");

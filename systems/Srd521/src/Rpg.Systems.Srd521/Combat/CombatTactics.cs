@@ -34,6 +34,8 @@ public static class CombatTactics
         }
         // A spell cast as a Bonus Action before attacking: Bless (Divine Aid).
         fight.MonsterOpeningSpell(monster);
+        // Shape-Shift (Bonus Action): the form whose attacks do the most this turn.
+        ShapeShiftForTurn(fight, monster);
         var multiattack = monster.Monster?.Traits.OfType<Definitions.MultiattackTrait>().FirstOrDefault();
         bool attacked = false, replaced = false, reeled = false;
         for (int guard = 0; guard < 10 && !fight.IsOver && !monster.IsDown && (!monster.ActionUsed || monster.AttacksLeft > 0); guard++)
@@ -114,6 +116,36 @@ public static class CombatTactics
         // and its next attack has Advantage.
         if (!fight.IsOver && fight.CanMonsterHide(monster))
             fight.MonsterHide(monster);
+    }
+
+    /// <summary>
+    /// Shape-Shift before attacking: each form is weighed by the best plan its attacks (and Speed) allow against the party's
+    /// standing members; the monster shifts when another form does strictly better than the one it has.
+    /// </summary>
+    private static void ShapeShiftForTurn(Fight fight, Combatant monster)
+    {
+        if (monster.BonusActionUsed || monster.Incapacitated || monster.Monster?.Traits.OfType<Definitions.ShapeShiftTrait>().FirstOrDefault() is not { } shift)
+            return;
+        var standing = fight.PartySide.Where(p => !p.IsDown && !Fight.Hidden(p) && p.SwallowedBy is null && p.PossessedBy is null).ToList();
+        if (standing.Count == 0)
+            return;
+        var current = monster.Form;
+        int movement = monster.MovementLeft;
+        double Score(Definitions.MonsterForm form)
+        {
+            int before = fight.Speed(monster);
+            monster.Form = form.Id == shift.Forms[0].Id ? null : form.Id;
+            monster.MovementLeft = Math.Max(0, movement + fight.Speed(monster) - before);
+            double score = BestPlan(fight, monster, standing)?.Score ?? 0;
+            monster.Form = current;
+            monster.MovementLeft = movement;
+            return score;
+        }
+        var now = Fight.FormOf(monster)!;
+        double kept = Score(now);
+        var best = shift.Forms.Where(f => f != now).Select(f => (Form: f, Score: Score(f))).OrderByDescending(f => f.Score).FirstOrDefault();
+        if (best.Form is not null && best.Score > kept + 1e-9)
+            fight.ShapeShift(monster, best.Form.Id);
     }
 
     /// <summary>

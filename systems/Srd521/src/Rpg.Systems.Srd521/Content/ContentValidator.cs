@@ -347,6 +347,9 @@ public static class ContentValidator
                         errors.Add($"{context} / ooze cube: \"{ooze.Engulf}\" is not a grappling save action.");
                     break;
                 case LoathsomeLimbsTrait { PerDay: < 1 } or LoathsomeLimbsTrait { Threshold: < 1 }:
+                case ShapeShiftTrait shift when shift.Forms.Count < 2 || shift.Forms.Select(f => f.Id).Distinct().Count() != shift.Forms.Count:
+                    errors.Add($"{context} / {trait.Name.English}: a shape-shifter needs two forms or more, with distinct ids.");
+                    break;
                 case ReelTrait { Feet: < 5 }:
                 case BonusMoveTrait { Feet: < 5 }:
                 case RegenerationTrait { HitPoints: < 1 }:
@@ -358,9 +361,12 @@ public static class ContentValidator
             }
         }
 
+        var forms = monster.Traits.OfType<ShapeShiftTrait>().SelectMany(t => t.Forms).Select(f => f.Id).ToHashSet();
         foreach (var attack in monster.Attacks)
         {
             var attackContext = $"{context} / {attack.Id}";
+            foreach (var form in attack.Forms.Where(f => !forms.Contains(f)))
+                errors.Add($"{attackContext}: unknown form \"{form}\".");
             TryParseDice(attack.Damage, attackContext, errors);
             if (attack.ExtraDamageWithAdvantage is { } extra)
                 TryParseDice(extra, attackContext, errors);

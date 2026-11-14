@@ -54,6 +54,8 @@ public sealed record MonsterAttackDefinition
     public MonsterHitSave? SaveOnHit { get; init; }
     /// <summary>A curse laid on a creature it hits (the mummy's Rotting Fist); a character it drops to 0 Hit Points dies.</summary>
     public MonsterCurse? Curse { get; init; }
+    /// <summary>The forms of a shape-shifter in which it can make this attack ("Bite (Wolf or Hybrid Form Only)"); empty: every form.</summary>
+    public IReadOnlyList<string> Forms { get; init; } = [];
 
     [JsonIgnore]
     public DiceExpression DamageExpression => DiceExpression.Parse(Damage);
@@ -146,6 +148,7 @@ public sealed record MonsterHitSave
 [JsonDerivedType(typeof(OozeCubeTrait), "oozeCube")]
 [JsonDerivedType(typeof(ReelTrait), "reel")]
 [JsonDerivedType(typeof(LoathsomeLimbsTrait), "loathsomeLimbs")]
+[JsonDerivedType(typeof(ShapeShiftTrait), "shapeShift")]
 [JsonDerivedType(typeof(TransparentTrait), "transparent")]
 public abstract record MonsterTrait
 {
@@ -274,6 +277,24 @@ public sealed record LoathsomeLimbsTrait : MonsterTrait
     public required int Threshold { get; init; }
     public required DamageType DamageType { get; init; }
     public required string Limb { get; init; }
+}
+
+/// <summary>One form of a shape-shifter: its size and Speed when they differ from the stat block's.</summary>
+public sealed record MonsterForm
+{
+    public required string Id { get; init; }
+    public required LocalizedText Name { get; init; }
+    public Size? Size { get; init; }
+    public int? Speed { get; init; }
+}
+
+/// <summary>
+/// Shape-Shift (a lycanthrope), a Bonus Action: it takes one of <see cref="Forms"/> — the first is its true form, the one it
+/// starts a fight in. The form sets its size, its Speed and the attacks it can make (<see cref="MonsterAttackDefinition.Forms"/>).
+/// </summary>
+public sealed record ShapeShiftTrait : MonsterTrait
+{
+    public required IReadOnlyList<MonsterForm> Forms { get; init; }
 }
 
 /// <summary>

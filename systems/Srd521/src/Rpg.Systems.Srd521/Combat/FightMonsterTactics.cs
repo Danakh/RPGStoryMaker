@@ -246,6 +246,29 @@ public sealed partial class Fight
             Allies = [.. Allies, born];
     }
 
+    // ───────────── Shape-Shift ─────────────
+
+    /// <summary>The form a shape-shifter has now (its true form until it shifts), or null for a monster without Shape-Shift.</summary>
+    public static MonsterForm? FormOf(Combatant c) =>
+        c.Monster?.Traits.OfType<ShapeShiftTrait>().FirstOrDefault() is { Forms.Count: > 0 } shift
+            ? shift.Forms.FirstOrDefault(f => f.Id == c.Form) ?? shift.Forms[0]
+            : null;
+
+    /// <summary>Shape-Shift (Bonus Action): the monster takes another of its forms; its Speed this turn follows the new form.</summary>
+    internal void ShapeShift(Combatant monster, string formId)
+    {
+        var shift = monster.Monster!.Traits.OfType<ShapeShiftTrait>().First();
+        var form = shift.Forms.First(f => f.Id == formId);
+        int before = Speed(monster);
+        monster.BonusActionUsed = true;
+        monster.Form = formId == shift.Forms[0].Id ? null : formId;
+        monster.MovementLeft = Math.Max(0, monster.MovementLeft + Speed(monster) - before);
+        var size = RulesText.Name(Size(monster));
+        Say(LocalizedText.Create(l => l.Pick($"{monster.Name[l]} : {shift.Name[l]} (action Bonus) → {form.Name[l]} (taille {size[l]}, Vitesse {RulesText.Distance(Speed(monster), l)}).",
+                $"{monster.Name[l]}: {shift.Name[l]} (Bonus Action) → {form.Name[l]} ({size[l]}, Speed {RulesText.Distance(Speed(monster), l)}).")),
+            LocalizedText.Create(l => l.Pick($"{monster.Name[l]} prend sa {form.Name[l]} !", $"{monster.Name[l]} takes its {form.Name[l]}!")));
+    }
+
     // ───────────── Loathsome Limbs ─────────────
 
     private static LoathsomeLimbsTrait? LoathsomeLimbs(Combatant c) => c.Monster?.Traits.OfType<LoathsomeLimbsTrait>().FirstOrDefault();

@@ -482,6 +482,44 @@ public class MonsterTraitTests
         Assert.True(encounter.Fight.Underwater);
     }
 
+    [Fact]
+    public void AWerewolf_ShiftsIntoTheFormWhoseAttacksDoTheMost_AndBitesOnlyInIt()
+    {
+        var werewolf = Catalog.Monsters["werewolf"];
+        var shift = werewolf.Traits.OfType<ShapeShiftTrait>().Single();
+        Assert.Equal(["humanoid", "hybrid", "wolf"], shift.Forms.Select(f => f.Id));
+        Assert.Equal((Size.Large, (int?)null), (shift.Forms[1].Size!.Value, shift.Forms[1].Speed));
+        Assert.Equal(40, shift.Forms[2].Speed);
+        Assert.Equal(["wolf", "hybrid"], werewolf.Attacks.Single(a => a.Id == "bite").Forms);
+        Assert.Equal(1, werewolf.Traits.OfType<MultiattackTrait>().Single().Limits["bite"]);
+        foreach (var id in new[] { "werebear", "wereboar", "wererat", "weretiger" })
+            Assert.DoesNotContain(Catalog.Monsters[id].Traits, t => t is TextTrait && t.Name.English == "Shape-Shift");
+
+        int shifted = 0;
+        for (ulong seed = 1; seed <= 30 && shifted < 2; seed++)
+        {
+            var fight = Fight.Start(Catalog, FightTests.Thorin() with { HeroicInspiration = false }, [new EnemyGroup("werewolf", 1, CombatRange.Melee)], new SeededRandomSource(seed));
+            var wolf = fight.Enemies[0];
+            // In its true form, it can't bite.
+            if (wolf.Form is null)
+                Assert.DoesNotContain(fight.AttacksOf(wolf), o => o.Id == "bite");
+            if (fight.IsOver || fight.Current != fight.Player || wolf.Form is not null)
+                continue;
+            int logged = fight.Log.Count;
+            fight.EndTurn();
+            var turn = string.Join("\n", fight.Log.Skip(logged).Select(e => e.Text.French));
+            if (wolf.Dead || !turn.Contains("Loup-garou : Changement d’aspect (action Bonus) → forme hybride (taille G"))
+                continue;
+            shifted++;
+            Assert.Equal("hybrid", wolf.Form);
+            Assert.Contains(fight.AttacksOf(wolf), o => o.Id == "bite");
+            Assert.True(turn.Split("Loup-garou → Thorin, Morsure").Length - 1 <= 1, turn);
+            Assert.Contains("forme hybride", FightCommands.Status(fight).French);
+            Assert.Equal("hybrid", Restored(fight).Enemies[0].Form);
+        }
+        Assert.True(shifted > 0);
+    }
+
     private static Fight Restored(Fight fight) =>
         Fight.Restore(Catalog, System.Text.Json.JsonSerializer.Deserialize<FightState>(System.Text.Json.JsonSerializer.Serialize(fight.Save(), CharacterSheetJson.Options), CharacterSheetJson.Options)!,
             new ScriptedRandomSource([1]));
