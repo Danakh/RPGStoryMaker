@@ -422,6 +422,39 @@ public sealed partial class Fight
             $"{c.Name[l]} takes the Help action: {target.Name[l]} is distracted, an ally’s next attack against it has Advantage.")));
     }
 
+    // ───────────── Waking a sleeper ─────────────
+
+    /// <summary>The members of the party's side asleep by the Sleep spell (a monster's) whom the current character could shake awake now.</summary>
+    public IReadOnlyList<Combatant> Wakeable => Party.Concat(Allies).Where(p => CanWake(p.Id) is null).ToList();
+
+    /// <summary>Null when the current party character can shake <paramref name="sleeperId"/> out of Sleep (an action, within 5 feet).</summary>
+    public LocalizedText? CanWake(string sleeperId) => Try(() => CheckWake(Find(sleeperId)));
+
+    private void CheckWake(Combatant sleeper)
+    {
+        EnsureCanAct();
+        var c = Current;
+        if (!c.OnPartySide || !sleeper.OnPartySide || sleeper == c || sleeper.Dead)
+            throw new LocalizedException("Cible invalide : un membre du groupe endormi.", "Invalid target: a sleeping member of the party.");
+        if (sleeper.SleepStage == 0)
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{sleeper.Name[l]} n’est pas endormi par un sort.", $"{sleeper.Name[l]} is not asleep by a spell.")));
+        if (c.ActionUsed)
+            throw new LocalizedException("L’action de ce tour est déjà utilisée.", "This turn’s action is already used.");
+        if (RangeBetween(c, sleeper) != CombatRange.Melee)
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{sleeper.Name[l]} doit être dans un rayon de 1,50 m.", $"{sleeper.Name[l]} must be within 5 feet.")));
+    }
+
+    /// <summary>Sleep: "the spell ends on a target if someone within 5 feet of it takes an action to shake it out of the spell's effect".</summary>
+    public void Wake(string sleeperId)
+    {
+        var sleeper = Find(sleeperId);
+        CheckWake(sleeper);
+        UseAction();
+        var c = Current;
+        Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} secoue {sleeper.Name[l]} pour le tirer du sommeil magique (action).", $"{c.Name[l]} shakes {sleeper.Name[l]} out of the magical sleep (action).")));
+        WakeUp(sleeper);
+    }
+
     // ───────────── Hide and Search ─────────────
 
     /// <summary>Null when the current party character can take the Hide action (as a Bonus Action with Cunning Action when <paramref name="bonusAction"/>).</summary>

@@ -143,6 +143,9 @@ public static class CombatTactics
     /// </summary>
     internal static void PlayCharacterTurn(Fight fight, Combatant pc, CompanionTarget prefer)
     {
+        // A member of the party put to sleep within reach is woken first: an action against a minute lost.
+        if (fight.Wakeable.FirstOrDefault() is { } sleeper)
+            fight.Wake(sleeper.Id);
         AttackAsBestAsPossible(fight, pc, prefer);
         // Action Surge for a second action (the registry's definition says when it can).
         if (!fight.IsOver && !pc.IsDown && fight.CanUseAbility("action-surge") is null && ActivatedAbilities.Get("action-surge").Tactic!(fight, pc) is { } surge)

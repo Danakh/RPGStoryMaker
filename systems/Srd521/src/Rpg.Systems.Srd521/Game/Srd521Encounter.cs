@@ -77,7 +77,7 @@ public sealed class Srd521Encounter : IEncounter
                 return CommandColor.Red;
             case "approach" or "retreat" or "mount" or "dismount":
                 return CommandColor.Yellow;
-            case "attack" or "dodge" or "touch" or "spark" or "turn" or "lands" or "breath" or "preserve" or "throw"
+            case "attack" or "dodge" or "wake" or "touch" or "spark" or "turn" or "lands" or "breath" or "preserve" or "throw"
                 or "grapple" or "shove" or "help" or "influence" or "study" or "ready" or "search" or "escape":
                 return CommandColor.Orange;
             case "dash" or "disengage" or "hide":
@@ -304,6 +304,9 @@ public sealed class Srd521Encounter : IEncounter
                 others.Add(new(T("Pointe", "Dash"), "dash", T("Action : déplacement supplémentaire", "Action: extra movement")));
                 others.Add(new(T("Désengagement", "Disengage"), "disengage", T("Action : pas d’attaque d’Opportunité", "Action: no Opportunity Attacks")));
                 others.Add(new(T("Esquive", "Dodge"), "dodge", T("Action : Désavantage aux attaques contre vous", "Action: Disadvantage on attacks against you")));
+                foreach (var sleeper in Fight.Wakeable)
+                    others.Add(new(LocalizedText.Create(l => l.Pick($"Réveiller {sleeper.Name[l]}", $"Wake {sleeper.Name[l]}")), $"wake {sleeper.Id}",
+                        T("Action : le tire du Sommeil", "Action: shakes them out of Sleep")));
             }
             else if (haste)
             {

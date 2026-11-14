@@ -231,6 +231,31 @@ public class MonsterSpellTests
     }
 
     [Fact]
+    public void ASleeper_IsShakenAwake_ByAMemberOfThePartyWithinReach()
+    {
+        int woken = 0;
+        for (ulong seed = 1; seed <= 80 && woken < 2; seed++)
+        {
+            var fight = Fight.Start(Catalog, FightTests.Thorin(), [new EnemyGroup("dust-mephit", 1, CombatRange.Melee)], new SeededRandomSource(seed), companions: Companions());
+            if (MonstersActed(fight))
+                continue;
+            var mephit = fight.Enemies[0];
+            var chosen = fight.BestMonsterSpell(mephit, [.. fight.Party], fight.Player, 100);
+            fight.MonsterCastSpell(mephit, chosen!.Value.Spell, chosen.Value.Target);
+            if (fight.Player.Incapacitated || fight.Companions.FirstOrDefault(c => fight.Save().Combatants.Single(s => s.Id == c.Id).SleepStage > 0) is not { } sleeper)
+                continue;
+            woken++;
+            Assert.Contains(sleeper, fight.Wakeable);
+            Assert.True(FightCommands.Execute(fight, "réveiller " + sleeper.Name.French));
+            Assert.False(sleeper.Incapacitated, Text(fight));
+            Assert.Contains($"Thorin secoue {sleeper.Name.French} pour le tirer du sommeil magique (action).", Text(fight));
+            Assert.True(fight.Player.ActionUsed);
+            Assert.Empty(fight.Wakeable);
+        }
+        Assert.True(woken > 0);
+    }
+
+    [Fact]
     public void Sleep_CantPutAnElfToSleep()
     {
         int tried = 0;

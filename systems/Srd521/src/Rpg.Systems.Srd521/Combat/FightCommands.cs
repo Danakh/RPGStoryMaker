@@ -130,6 +130,9 @@ public static class FightCommands
             case "e" or "esquive" or "dodge":
                 fight.Dodge();
                 return true;
+            case "reveiller" or "secouer" or "wake" or "shake":
+                fight.Wake(Sleeper(fight, string.Join(' ', rest)).Id);
+                return true;
             case "f" or "fin" or "end":
                 fight.EndTurn();
                 return true;
@@ -441,6 +444,7 @@ public static class FightCommands
           lutte <adversaire> : à la place d’une attaque, JS de Force ou Dextérité ou Agrippé (main libre) ; lâcher
           bousculade <adversaire> [repousser] : à la place d’une attaque, À terre (ou repoussé hors d’allonge)
           soutien <adversaire> (aide <adversaire>) : action, Avantage à la prochaine attaque d’un allié contre lui
+          réveiller [allié] : action, tire du Sommeil un membre du groupe à 1,50 m
           cacher [bonus] : action Furtivité (Discrétion DD 15), hors de vue : Ténèbres ou Abri supérieur sans adversaire au contact
           influence <adversaire> [intimidation|persuasion|tromperie|représentation|dressage] : action, l’adversaire se rend
           assommer [non] : vos attaques au corps à corps assomment au lieu de tuer (gratuit)
@@ -486,6 +490,7 @@ public static class FightCommands
           grapple <enemy>: in place of one attack, Strength or Dexterity save or Grappled (free hand); release
           shove <enemy> [push]: in place of one attack, Prone (or pushed out of reach)
           help <enemy>: action, an ally’s next attack against it has Advantage
+          wake [ally]: action, shakes a member of the party within 5 feet out of Sleep
           mount [ally]: ride a larger ally within reach (half your Speed); dismount; steed dash|disengage|dodge: the mount’s action
           hide [bonus]: Hide action (DC 15 Stealth), out of sight: Darkness or Three-Quarters Cover with no enemy in melee
           influence <enemy> [intimidation|persuasion|deception|performance|animal handling]: action, the enemy surrenders
@@ -536,6 +541,19 @@ public static class FightCommands
     }
 
     /// <summary>The ally named by <paramref name="text"/> (its id, its name or a part of it); the only one when empty.</summary>
+    /// <summary>The sleeping member of the party's side named by <paramref name="text"/> (id or name), or the only one within reach.</summary>
+    private static Combatant Sleeper(Fight fight, string text)
+    {
+        var sleepers = fight.Party.Concat(fight.Allies).Where(p => p.SleepStage > 0 && !p.Dead).ToList();
+        if (text.Length == 0)
+            return fight.Wakeable.Count == 1 ? fight.Wakeable[0] : sleepers.Count == 1 ? sleepers[0]
+                : throw new LocalizedException("Précisez qui réveiller.", "Specify whom to wake.");
+        var key = RulesText.Normalize(text);
+        return sleepers.FirstOrDefault(p => p.Id == text || RulesText.Normalize(p.Name.French) == key || RulesText.Normalize(p.Name.English) == key)
+            ?? sleepers.FirstOrDefault(p => RulesText.Normalize(p.Name.French).Contains(key, StringComparison.Ordinal))
+            ?? throw new LocalizedException(LocalizedText.Create(l => l.Pick($"Personne d’endormi ne s’appelle « {text} ».", $"Nobody asleep is called \"{text}\".")));
+    }
+
     private static Combatant Ally(Fight fight, string text)
     {
         var allies = fight.Allies.Where(a => !a.Dead).ToList();
