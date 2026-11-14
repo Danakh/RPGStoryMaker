@@ -230,6 +230,12 @@ public sealed partial class Fight
     /// <summary>A failed save against Death Glare: the target drops to 0 Hit Points.</summary>
     private void DropToZero(Combatant monster, Combatant target, LocalizedText source)
     {
+        if (BecomeLycanthrope(target) is { } turned)
+        {
+            Say(LocalizedText.Create(l => $"  {target.Name[l]}{l.Pick(" — ", " — ")}{source[l]}{l.Pick(" : ", ": ")}{turned[l]}."), TurnedHighlight(target));
+            CheckOutcome();
+            return;
+        }
         target.TemporaryHitPoints = 0;
         target.HitPoints = 0;
         if (target.IsPlayer)

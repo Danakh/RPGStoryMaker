@@ -370,7 +370,7 @@
       {"kind": "shapeShift", "forms": [{"id": "humanoid", "name": {"en": "humanoid form", "fr": "forme humanoïde"}}, {"id": "hybrid", "name": {"en": "hybrid form", "fr": "forme hybride"}, "size": "large"}, {"id": "bear", "name": {"en": "bear form", "fr": "forme d’ours"}, "size": "large", "speed": 40}], "name": {"en": "Shape-Shift", "fr": "Changement d’aspect"}, "description": {"en": "Bonus Action. The werebear shape-shifts into a Large bear-humanoid hybrid form or a Large bear, or it returns to its true humanoid form. Its game statistics, other than its size, are the same in each form. Any equipment it is wearing or carrying isn’t transformed.", "fr": "Action Bonus. L’ours-garou se transforme en hybride ours-humanoïde de taille G ou en ours de taille G, ou bien retrouve sa forme véritable d’humanoïde. En dehors de sa catégorie de taille, son profil reste le même, quelle que soit la forme. Rien de ce qu’il porte n’est transformé."}}
     ],
     "attacks": [
-      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 7, "damage": "2d12+4", "damageType": "piercing", "forms": ["bear", "hybrid"]},
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 7, "damage": "2d12+4", "damageType": "piercing", "forms": ["bear", "hybrid"], "curse": "lycanthropy", "curseDc": 14},
       {"id": "handaxe", "name": {"en": "Handaxe", "fr": "Hachette"}, "kind": "meleeOrRanged", "bonus": 7, "rangeNormal": 20, "rangeLong": 60, "damage": "3d6+4", "damageType": "slashing", "forms": ["humanoid", "hybrid"]},
       {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 7, "damage": "2d8+4", "damageType": "slashing", "forms": ["bear", "hybrid"]}
     ]

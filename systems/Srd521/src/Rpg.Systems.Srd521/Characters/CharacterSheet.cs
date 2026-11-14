@@ -160,6 +160,12 @@ public sealed record CharacterSheet
     public bool Dead { get; init; }
 
     /// <summary>
+    /// The monster the character turned into (a lycanthrope's curse at 0 Hit Points): they are now under the GM's control,
+    /// lost to the party like a dead character (<see cref="Dead"/> is true as well); null otherwise.
+    /// </summary>
+    public string? BecameMonster { get; init; }
+
+    /// <summary>
     /// Heroic Inspiration (one at most): given by the GM or Human Resourceful (each Long Rest); the engine spends it to reroll
     /// the character's next failed ability check or saving throw.
     /// </summary>

@@ -45,6 +45,8 @@ public sealed record AttackOption
     public MonsterHitSave? SaveOnHit { get; init; }
     /// <summary>A monster's attack that curses the creature it hits (<see cref="MonsterAttackDefinition.Curse"/>).</summary>
     public MonsterCurse? Curse { get; init; }
+    /// <summary>The Constitution save against <see cref="Curse"/> (lycanthropy), or null.</summary>
+    public int? CurseDc { get; init; }
 
     /// <summary>Mastery property the attacker can use with this weapon.</summary>
     public WeaponMastery? Mastery { get; init; }
@@ -147,6 +149,7 @@ public static class AttackOptions
                     Grapple = attack.Grapple,
                     SaveOnHit = attack.SaveOnHit,
                     Curse = attack.Curse,
+                    CurseDc = attack.CurseDc,
                     ProficiencyBonus = monster.ProficiencyBonus,
                 };
             });

@@ -466,7 +466,8 @@ public sealed class Srd521Encounter : IEncounter
         {
             l.Pick($"Issue : {OutcomeName(l)} après {Fight.Round} round(s).", $"Outcome: {OutcomeName(l)} after {Fight.Round} round(s)."),
             l.Pick($"{pc.Name[l]} : {pc.HitPoints}/{pc.MaxHitPoints} PV", $"{pc.Name[l]}: {pc.HitPoints}/{pc.MaxHitPoints} HP")
-                + (pc.Dead ? l.Pick(", mort", ", dead")
+                + (pc.BecameMonster is not null ? Turned(pc, l)
+                    : pc.Dead ? l.Pick(", mort", ", dead")
                     : pc.Stable && IsOver ? l.Pick(", stabilisé : il reprend connaissance 1d4 heures plus tard avec 1 PV (décide de ce qu'ont fait ses adversaires entre-temps)",
                         ", stable: they wake up 1d4 hours later with 1 HP (decide what the enemies did in the meantime)")
                     : pc.Stable ? l.Pick(", inconscient mais stabilisé", ", unconscious but stable")
@@ -475,7 +476,7 @@ public sealed class Srd521Encounter : IEncounter
         };
         foreach (var ally in Fight.Companions)
             lines.Add(l.Pick($"{ally.Name[l]} (compagnon) : {ally.HitPoints}/{ally.MaxHitPoints} PV", $"{ally.Name[l]} (companion): {ally.HitPoints}/{ally.MaxHitPoints} HP")
-                + (ally.Dead ? l.Pick(", mort", ", dead") : ally.HitPoints == 0 ? l.Pick(", hors de combat (1 PV après 1d4 heures)", ", down (1 HP after 1d4 hours)") : "") + ".");
+                + (ally.BecameMonster is not null ? Turned(ally, l) : ally.Dead ? l.Pick(", mort", ", dead") : ally.HitPoints == 0 ? l.Pick(", hors de combat (1 PV après 1d4 heures)", ", down (1 HP after 1d4 hours)") : "") + ".");
         foreach (var ally in Fight.Allies)
             lines.Add(l.Pick($"{ally.Name[l]} (accompagnant, {ally.Monster!.Name[l]}) : ", $"{ally.Name[l]} (follower, {ally.Monster!.Name[l]}): ")
                 + (ally.Dead ? l.Pick("mort", "dead") : l.Pick($"{ally.HitPoints}/{ally.MaxHitPoints} PV", $"{ally.HitPoints}/{ally.MaxHitPoints} HP")) + ".");
@@ -513,11 +514,17 @@ public sealed class Srd521Encounter : IEncounter
     /// <summary>Story NPCs killed in the fight (not those knocked out or who surrendered: they live on).</summary>
     public IReadOnlyList<string> Defeated => IsOver ? [.. Fight.Enemies.Where(e => e.Killed && e.Npc is not null).Select(e => e.Npc!).Distinct()] : [];
 
+    /// <summary>A party character turned into a lycanthrope (<see cref="Combat.Combatant.BecameMonster"/>): now one of the enemies.</summary>
+    private static string Turned(Combat.Combatant c, Language l) =>
+        l.Pick($", devenu {Content.ContentLoader.LoadSrd().Monsters[c.BecameMonster!].Name[l]} sous le contrôle du MJ (lycanthropie) : il combat désormais contre le groupe",
+            $", became a {Content.ContentLoader.LoadSrd().Monsters[c.BecameMonster!].Name[l]} under the GM’s control (lycanthropy): now fighting against the party");
+
     private string OutcomeName(Language l) => Fight.Outcome switch
     {
         CombatOutcome.Victory => Fight.Enemies.All(e => e.Killed)
             ? l.Pick("victoire, tous les adversaires sont morts", "victory, every enemy is dead")
             : l.Pick("victoire, tous les adversaires sont hors de combat (morts, assommés ou rendus : voir ci-dessous)", "victory, every enemy is out of the fight (dead, knocked out or surrendered: see below)"),
+        CombatOutcome.Defeat when Fight.Player.BecameMonster is not null => l.Pick("défaite, le personnage est devenu un lycanthrope sous le contrôle du MJ", "defeat, the character became a lycanthrope under the GM’s control"),
         CombatOutcome.Defeat when Fight.Player.Dead => l.Pick("défaite, le personnage est mort", "defeat, the character is dead"),
         CombatOutcome.Defeat => l.Pick("défaite, le personnage est hors de combat à la merci des survivants", "defeat, the character is down at the mercy of the survivors"),
         CombatOutcome.Escaped => l.Pick("fuite, le personnage a échappé à ses adversaires", "escape, the character got away from the enemies"),

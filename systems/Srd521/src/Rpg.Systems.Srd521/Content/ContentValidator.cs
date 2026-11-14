@@ -380,8 +380,10 @@ public static class ContentValidator
                 errors.Add($"{attackContext}: conditionOnHit and conditionOnHitMaxSize go together.");
             if (attack.Grapple is { } grapple && (grapple.EscapeDc is < 5 or > 30 || !attack.IsMelee))
                 errors.Add($"{attackContext}: a grapple needs a melee attack and an escape DC between 5 and 30.");
-            if (attack.SaveOnHit is { Dc: < 5 or > 30 })
+            if (attack.SaveOnHit is { Dc: < 5 or > 30 } || attack.CurseDc is < 5 or > 30)
                 errors.Add($"{attackContext}: DCs go from 5 to 30.");
+            if ((attack.Curse == MonsterCurse.Lycanthropy) != (attack.CurseDc is not null))
+                errors.Add($"{attackContext}: a lycanthropy curse needs a curseDc, and only it has one.");
         }
         foreach (var save in monster.SaveAttacks)
         {

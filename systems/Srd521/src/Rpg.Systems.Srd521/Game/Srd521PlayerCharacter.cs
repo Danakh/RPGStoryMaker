@@ -164,7 +164,10 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                 conditions.Add($"{RulesText.Exhaustion[l]} {Sheet.ExhaustionLevel}");
             conditions.AddRange(Curses.Of(Sheet).Select(c => Curses.Name(c)[l] + (c == Curses.MummyRot
                 ? l.Pick($" (ne récupère aucun PV, maximum −{Curses.MummyRotDecrease} toutes les 24 heures ; levée par Délivrance des malédictions ou end_condition)",
-                    $" (regains no HP, maximum −{Curses.MummyRotDecrease} every 24 hours; lifted by Remove Curse or end_condition)") : "")));
+                    $" (regains no HP, maximum −{Curses.MummyRotDecrease} every 24 hours; lifted by Remove Curse or end_condition)")
+                : Curses.Lycanthrope(c) is { } lycanthrope
+                ? l.Pick($" (à 0 point de vie, devient {lycanthrope.Name[l]} sous le contrôle du MJ ; levée par Délivrance des malédictions ou end_condition)",
+                    $" (at 0 Hit Points, becomes a {lycanthrope.Name[l]} under the GM’s control; lifted by Remove Curse or end_condition)") : "")));
             sb.AppendLine(l.Pick("États : ", "Conditions: ") + (conditions.Count == 0 ? l.Pick("aucun", "none") : string.Join(", ", conditions)));
             if (ItemEffectsText(l) is { } itemEffects)
                 sb.AppendLine(itemEffects);

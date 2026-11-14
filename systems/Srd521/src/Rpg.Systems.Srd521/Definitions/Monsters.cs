@@ -21,6 +21,12 @@ public enum MonsterCurse
 {
     /// <summary>The mummy's Rotting Fist: no Hit Points regained, the Hit Point maximum decreases every 24 hours, death and dust at 0 Hit Points.</summary>
     MummyRot,
+    /// <summary>
+    /// A lycanthrope's Bite: a Humanoid hit makes a Constitution save (<see cref="MonsterAttackDefinition.CurseDc"/>); failure: cursed,
+    /// and if it then drops to 0 Hit Points it becomes a lycanthrope of the biter's kind under the GM's control, with 10 Hit Points;
+    /// success: immune to this lycanthrope's curse for 24 hours.
+    /// </summary>
+    Lycanthropy,
 }
 
 /// <summary>One attack of a monster's stat block, e.g. "Scimitar. Melee Attack Roll: +4, reach 5 ft. Hit: 5 (1d6 + 2) Slashing damage".</summary>
@@ -54,6 +60,8 @@ public sealed record MonsterAttackDefinition
     public MonsterHitSave? SaveOnHit { get; init; }
     /// <summary>A curse laid on a creature it hits (the mummy's Rotting Fist); a character it drops to 0 Hit Points dies.</summary>
     public MonsterCurse? Curse { get; init; }
+    /// <summary>The Constitution saving throw DC against <see cref="Curse"/>, for a curse that allows one (lycanthropy); null: no save (the mummy's).</summary>
+    public int? CurseDc { get; init; }
     /// <summary>The forms of a shape-shifter in which it can make this attack ("Bite (Wolf or Hybrid Form Only)"); empty: every form.</summary>
     public IReadOnlyList<string> Forms { get; init; } = [];
 

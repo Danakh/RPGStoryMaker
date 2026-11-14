@@ -223,6 +223,7 @@ public sealed partial class Fight
     {
         CurrentHitPoints = c.HitPoints,
         TemporaryHitPoints = c.TemporaryHitPoints,
+        BecameMonster = c.BecameMonster ?? c.Sheet.BecameMonster,
         // Wild Shape lasts its hours unless left in the fight; a Rage ends with it (no more attacks to keep it).
         WildShapeForm = c.WildShapeForm,
         Raging = false,
@@ -1900,13 +1901,7 @@ public sealed partial class Fight
             Inflict(target, condition, LocalizedText.Create(l => option.Name[l]));
         MonsterGrapple(attacker, option, target);
         SaveOnHit(attacker, option, target);
-        if (option.Curse is { } curse && target.IsPlayer && Curses.Of(target.Sheet).Count == 0)
-        {
-            target.Sheet = Curses.Lay(target.Sheet, curse);
-            Say(LocalizedText.Create(l => l.Pick($"  {target.Name[l]} est maudit ({option.Name[l]}) : plus aucun point de vie récupéré, et son maximum de points de vie diminue de {Curses.MummyRotDecrease} toutes les 24 heures, jusqu’à ce que la malédiction soit levée.",
-                $"  {target.Name[l]} is cursed ({option.Name[l]}): no Hit Points can be regained, and their Hit Point maximum decreases by {Curses.MummyRotDecrease} every 24 hours, until the curse is lifted.")),
-                LocalizedText.Create(l => l.Pick($"La malédiction de la momie ronge {target.Name[l]}.", $"The mummy’s curse eats into {target.Name[l]}.")));
-        }
+        Curse(attacker, option, target);
 
         if (option.Mastery is not { } mastery || kind == AttackKind.Cleave)
             return;
@@ -2149,6 +2144,10 @@ public sealed partial class Fight
                         target.Dead = true;
                         consequences.Add(LocalizedText.Create(l => l.Pick($"{option.Name[l]} : meurt, réduit en poussière", $"{option.Name[l]}: dies and turns to dust")));
                     }
+                    else if (BecomeLycanthrope(target) is { } turned)
+                    {
+                        consequences.Add(turned);
+                    }
                     else if (excess >= target.MaxHitPoints)
                     {
                         target.Dead = true;
@@ -2280,6 +2279,8 @@ public sealed partial class Fight
 
         if (target.KnockedOut)
             return LocalizedText.Create(l => l.Pick($"{attacker.Name[l]} assomme {target.Name[l]}{Crit(l)} ({With(l)}) : Inconscient, vivant.", $"{attacker.Name[l]} knocks out {target.Name[l]}{Crit(l)} ({With(l)}): Unconscious, alive."));
+        if (target.BecameMonster is not null)
+            return TurnedHighlight(target);
         if (target.Dead)
             return target.IsPlayer
                 ? LocalizedText.Create(l => l.Pick($"{attacker.Name[l]} tue {target.Name[l]}{Crit(l)} ({With(l)}).", $"{attacker.Name[l]} kills {target.Name[l]}{Crit(l)} ({With(l)})."))

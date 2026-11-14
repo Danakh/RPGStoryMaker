@@ -364,7 +364,7 @@
       {"kind": "shapeShift", "forms": [{"id": "humanoid", "name": {"en": "humanoid form", "fr": "forme humanoïde"}}, {"id": "hybrid", "name": {"en": "hybrid form", "fr": "forme hybride"}, "size": "large"}, {"id": "wolf", "name": {"en": "wolf form", "fr": "forme de loup"}, "size": "medium", "speed": 40}], "name": {"en": "Shape-Shift", "fr": "Changement d’aspect"}, "description": {"en": "Bonus Action. The werewolf shape-shifts into a Large wolf-humanoid hybrid or a Medium wolf, or it returns to its true humanoid form. Its game statistics, other than its size, are the same in each form. Any equipment it is wearing or carrying isn’t transformed.", "fr": "Action Bonus. Le loup-garou se transforme en hybride loup-humanoïde de taille G ou en loup de taille M, ou bien retrouve sa forme véritable d’humanoïde. En dehors de sa catégorie de taille, son profil reste le même, quelle que soit la forme. Rien de ce qu’il porte n’est transformé."}}
     ],
     "attacks": [
-      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 5, "damage": "2d8+3", "damageType": "piercing", "forms": ["wolf", "hybrid"]},
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 5, "damage": "2d8+3", "damageType": "piercing", "forms": ["wolf", "hybrid"], "curse": "lycanthropy", "curseDc": 12},
       {"id": "scratch", "name": {"en": "Scratch", "fr": "Éraflure"}, "kind": "melee", "bonus": 5, "damage": "2d6+3", "damageType": "slashing"},
       {"id": "longbow", "name": {"en": "Longbow", "fr": "Arc long"}, "kind": "ranged", "bonus": 4, "rangeNormal": 150, "rangeLong": 600, "damage": "2d8+2", "damageType": "piercing", "forms": ["humanoid", "hybrid"]}
     ]

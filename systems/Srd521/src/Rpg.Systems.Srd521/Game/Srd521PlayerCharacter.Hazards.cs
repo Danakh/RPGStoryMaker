@@ -326,6 +326,13 @@ public sealed partial class Srd521PlayerCharacter
             + l.Pick($". {Sheet.Name} : PV {hitPoints}/{max}.", $". {Sheet.Name}: HP {hitPoints}/{max}."));
         if (damage == 0 || hitPoints > 0)
             return line;
+        // Lycanthropy: a cursed character who drops to 0 Hit Points becomes a lycanthrope under the GM's control instead.
+        if (before > 0 && Characters.Curses.LycanthropyOf(Sheet) is { } lycanthrope)
+        {
+            Sheet = Sheet with { Dead = true, BecameMonster = lycanthrope.Id, CurrentHitPoints = Characters.Curses.LycanthropeHitPoints };
+            return Sentences(line, LocalizedText.Create(l => l.Pick($"Au lieu de tomber à 0 point de vie, {Sheet.Name} devient {lycanthrope.Name[l]} sous le contrôle du MJ (lycanthropie).",
+                $"Instead of dropping to 0 Hit Points, {Sheet.Name} becomes a {lycanthrope.Name[l]} under the GM’s control (lycanthropy).")));
+        }
         // Massive damage: what is left after dropping to 0 equals the HP maximum (or any damage at 0 HP that does).
         if (damage - before >= max || before == 0 && damage >= max)
         {

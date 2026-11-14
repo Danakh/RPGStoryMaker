@@ -182,6 +182,8 @@ public sealed class Combatant
     internal int Shrink { get; set; }
     /// <summary>The combatant it split from (Split) or was severed from (Loathsome Limbs): it is worth no XP of its own.</summary>
     internal string? SplitFrom { get; set; }
+    /// <summary>A party character turned into this monster (a lycanthrope's curse at 0 Hit Points): out of the party, <see cref="Dead"/> too.</summary>
+    public string? BecameMonster { get; internal set; }
     /// <summary>Loathsome Limbs: damage of the trait's type taken during the current turn (anyone's).</summary>
     internal int LimbDamage { get; set; }
     /// <summary>Shape-Shift: the id of the form a shape-shifter has taken; null = its true form.</summary>
