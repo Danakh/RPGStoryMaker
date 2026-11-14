@@ -23,7 +23,7 @@
   {
     "id": "giant-toad", "name": { "en": "Giant Toad", "fr": "Crapaud géant" },
     "type": { "en": "Large Beast, Unaligned", "fr": "Bête de taille G, non alignée" },
-    "size": "large", "armorClass": 11, "hitPoints": 39, "hitDice": "6d10+6", "speed": 30, "initiative": 1,
+    "size": "large", "armorClass": 11, "hitPoints": 39, "hitDice": "6d10+6", "speed": 30, "swimSpeed": 30, "initiative": 1,
     "abilities": { "strength": 15, "dexterity": 13, "constitution": 13, "intelligence": 2, "wisdom": 10, "charisma": 3 },
     "challengeRating": "1", "experience": 200, "darkvision": 60,
     "traits": [
@@ -341,7 +341,7 @@
   {
     "id": "giant-octopus", "name": {"en": "Giant Octopus", "fr": "Pieuvre géante"},
     "type": {"en": "Large Beast, Unaligned", "fr": "Bête de taille G, non alignée"},
-    "size": "large", "armorClass": 11, "hitPoints": 45, "hitDice": "7d10+7", "speed": 10, "initiative": 1,
+    "size": "large", "armorClass": 11, "hitPoints": 45, "hitDice": "7d10+7", "speed": 10, "swimSpeed": 60, "initiative": 1,
     "abilities": {"strength": 17, "dexterity": 13, "constitution": 13, "intelligence": 5, "wisdom": 10, "charisma": 4},
     "skills": {"perception": 4, "stealth": 5},
     "challengeRating": "1", "experience": 200, "darkvision": 60,
@@ -408,7 +408,7 @@
   {
     "id": "swarm-of-piranhas", "name": {"en": "Swarm of Piranhas", "fr": "Nuée de piranhas"},
     "type": {"en": "Medium Swarm of Tiny Beasts, Unaligned", "fr": "Nuée de taille M de Bêtes de taille TP, non alignée"},
-    "size": "medium", "armorClass": 13, "hitPoints": 28, "hitDice": "8d8-8", "speed": 5, "initiative": 3,
+    "size": "medium", "armorClass": 13, "hitPoints": 28, "hitDice": "8d8-8", "speed": 5, "swimSpeed": 40, "initiative": 3,
     "abilities": {"strength": 13, "dexterity": 16, "constitution": 9, "intelligence": 1, "wisdom": 7, "charisma": 2},
     "challengeRating": "1", "experience": 200, "darkvision": 60,
     "resistances": ["bludgeoning", "piercing", "slashing"], "conditionImmunities": ["charmed", "frightened", "grappled", "paralyzed", "petrified", "prone", "restrained", "stunned"],

@@ -234,9 +234,9 @@ public sealed partial class Fight
     public static Fight Start(RulesCatalog catalog, CharacterSheet sheet, IEnumerable<EnemyGroup> enemies, IRandomSource random,
         FightSurprise surprise = FightSurprise.None, LightLevel light = LightLevel.Bright, LocalizedText? intro = null,
         IReadOnlyList<FightCompanion>? companions = null, FightCover cover = FightCover.None, IReadOnlyList<FightAlly>? allies = null,
-        bool sunlight = false)
+        bool sunlight = false, bool underwater = false)
     {
-        var combat = new Fight(catalog, random) { Light = light, Sunlight = sunlight && light == LightLevel.Bright, Cover = cover };
+        var combat = new Fight(catalog, random) { Light = light, Sunlight = sunlight && light == LightLevel.Bright && !underwater, Underwater = underwater, Cover = cover };
         combat.Setup(Equipment.Upgrade(sheet, catalog), companions ?? [], enemies.ToList(), surprise, intro, allies ?? []);
         return combat;
     }
@@ -252,6 +252,7 @@ public sealed partial class Fight
             _turnCounter = state.TurnCounter,
             Light = state.Light,
             Sunlight = state.Sunlight,
+            Underwater = state.Underwater,
             Cover = state.Cover,
         };
         foreach (var saved in state.Combatants)
@@ -293,6 +294,7 @@ public sealed partial class Fight
         Log = _log.ToList(),
         Light = Light,
         Sunlight = Sunlight,
+        Underwater = Underwater,
         Cover = Cover,
     };
 
@@ -526,6 +528,9 @@ public sealed partial class Fight
             return Speed(mount);
         int speed = !combatant.IsPlayer ? Math.Max(combatant.Monster!.Speed, combatant.Monster.FlySpeed)
             : (WildShapeBeastOf(combatant)?.Speed ?? StatsOf(combatant).Speed) - 5 * combatant.Conditions.ExhaustionLevel;
+        // Underwater: the Swim Speed, or half the Speed without one (swimming costs 1 extra foot per foot).
+        if (Underwater)
+            speed = SwimSpeed(combatant) is > 0 and var swim ? swim - (combatant.IsPlayer ? 5 * combatant.Conditions.ExhaustionLevel : 0) : speed / 2;
         if (combatant.SlowedBy is not null)
             speed -= 10;
         if (combatant.IsPlayer && HasEffect(combatant, "haste"))
@@ -1557,6 +1562,17 @@ public sealed partial class Fight
                 setup.AddAdvantage(new("longue portée", "long range"), RollMode.Disadvantage);
         }
 
+        // Underwater Combat: impeded weapons (spells are not weapons).
+        if (Underwater && option.SpellId is null)
+        {
+            if (option.Melee && option.DamageType != DamageType.Piercing && SwimSpeed(attacker) == 0)
+                setup.AddAdvantage(new("sous l’eau, sans Vitesse de nage", "underwater, no Swim Speed"), RollMode.Disadvantage);
+            if (!option.Melee && range.Feet() > (option.RangeNormal ?? 0))
+                setup.AutoFailSources.Add(new("sous l’eau, au-delà de la portée normale", "underwater, beyond normal range"));
+            else if (!option.Melee)
+                setup.AddAdvantage(new("sous l’eau", "underwater"), RollMode.Disadvantage);
+        }
+
         if (attacker.Monster?.Traits.OfType<PackTacticsTrait>().FirstOrDefault() is { } pack && target.IsPlayer
             && Enemies.Any(e => e != attacker && !e.Dead && !e.Incapacitated && RangeBetween(e, target) == CombatRange.Melee))
             setup.AddAdvantage(pack.Name, RollMode.Advantage);
@@ -2011,8 +2027,14 @@ public sealed partial class Fight
 
     internal double DefenseFactor(Combatant target, DamageType type) =>
         target.Monster is { } monster
-            ? monster.Immunities.Contains(type) ? 0 : monster.Resistances.Contains(type) ? 0.5 : monster.Vulnerabilities.Contains(type) ? 2 : 1
-            : PlayerResists(type) ? 0.5 : 1;
+            ? monster.Immunities.Contains(type) ? 0 : monster.Resistances.Contains(type) || WaterResists(type) ? (monster.Vulnerabilities.Contains(type) ? 1 : 0.5) : monster.Vulnerabilities.Contains(type) ? 2 : 1
+            : PlayerResists(type) || WaterResists(type) ? 0.5 : 1;
+
+    /// <summary>Underwater Combat: anything underwater has Resistance to Fire damage.</summary>
+    private bool WaterResists(DamageType type) => Underwater && type == DamageType.Fire;
+
+    /// <summary>A combatant's Swim Speed: a monster's (or a Wild Shape beast's), none for a character.</summary>
+    public int SwimSpeed(Combatant c) => c.IsPlayer ? WildShapeBeastOf(c)?.SwimSpeed ?? 0 : c.Monster?.SwimSpeed ?? 0;
 
     /// <summary>The <see cref="Actor"/>'s Resistances: the sheet's, plus Bludgeoning, Piercing and Slashing while raging.</summary>
     private bool PlayerResists(DamageType type) =>
@@ -2025,14 +2047,20 @@ public sealed partial class Fight
         {
             if (monster.Immunities.Contains(type))
                 return (0, LocalizedText.Create(l => l.Pick($"immunité ({name[l]})", $"immunity ({name[l]})")));
-            if (monster.Resistances.Contains(type))
-                return (amount / 2, LocalizedText.Create(l => l.Pick($"résistance ({name[l]})", $"resistance ({name[l]})")));
+            bool resists = monster.Resistances.Contains(type) || WaterResists(type);
+            // Resistance and Vulnerability to the same damage cancel out (underwater Fire on a creature vulnerable to it).
+            if (resists && monster.Vulnerabilities.Contains(type))
+                return (amount, LocalizedText.Create(l => l.Pick($"résistance sous l’eau et vulnérabilité ({name[l]})", $"underwater resistance and vulnerability ({name[l]})")));
+            if (resists)
+                return (amount / 2, LocalizedText.Create(l => l.Pick($"résistance ({name[l]}{(WaterResists(type) && !monster.Resistances.Contains(type) ? ", sous l’eau" : "")})",
+                    $"resistance ({name[l]}{(WaterResists(type) && !monster.Resistances.Contains(type) ? ", underwater" : "")})")));
             if (monster.Vulnerabilities.Contains(type))
                 return (amount * 2, LocalizedText.Create(l => l.Pick($"vulnérabilité ({name[l]})", $"vulnerability ({name[l]})")));
             return (amount, null);
         }
-        return PlayerResists(type)
-            ? (amount / 2, LocalizedText.Create(l => l.Pick($"résistance ({name[l]})", $"resistance ({name[l]})")))
+        return PlayerResists(type) || WaterResists(type)
+            ? (amount / 2, LocalizedText.Create(l => l.Pick($"résistance ({name[l]}{(WaterResists(type) && !PlayerResists(type) ? ", sous l’eau" : "")})",
+                $"resistance ({name[l]}{(WaterResists(type) && !PlayerResists(type) ? ", underwater" : "")})")))
             : (amount, null);
     }
 

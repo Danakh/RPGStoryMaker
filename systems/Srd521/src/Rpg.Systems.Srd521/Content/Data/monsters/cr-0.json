@@ -140,7 +140,7 @@
   {
     "id": "crab", "name": {"en": "Crab", "fr": "Crabe"},
     "type": {"en": "Tiny Beast, Unaligned", "fr": "Bête de taille TP, non alignée"},
-    "size": "tiny", "armorClass": 11, "hitPoints": 3, "hitDice": "1d4+1", "speed": 20, "initiative": 0,
+    "size": "tiny", "armorClass": 11, "hitPoints": 3, "hitDice": "1d4+1", "speed": 20, "swimSpeed": 20, "initiative": 0,
     "abilities": {"strength": 6, "dexterity": 11, "constitution": 12, "intelligence": 1, "wisdom": 8, "charisma": 2},
     "skills": {"stealth": 2},
     "challengeRating": "0", "experience": 10,
@@ -179,7 +179,7 @@
   {
     "id": "frog", "name": {"en": "Frog", "fr": "Grenouille"},
     "type": {"en": "Tiny Beast, Unaligned", "fr": "Bête de taille TP, non alignée"},
-    "size": "tiny", "armorClass": 11, "hitPoints": 1, "hitDice": "1d4-1", "speed": 20, "initiative": 1,
+    "size": "tiny", "armorClass": 11, "hitPoints": 1, "hitDice": "1d4-1", "speed": 20, "swimSpeed": 20, "initiative": 1,
     "abilities": {"strength": 1, "dexterity": 13, "constitution": 8, "intelligence": 1, "wisdom": 8, "charisma": 3},
     "skills": {"perception": 1, "stealth": 3},
     "challengeRating": "0", "experience": 10, "darkvision": 30,
@@ -269,7 +269,7 @@
   {
     "id": "octopus", "name": {"en": "Octopus", "fr": "Pieuvre"},
     "type": {"en": "Small Beast, Unaligned", "fr": "Bête de taille P, non alignée"},
-    "size": "small", "armorClass": 12, "hitPoints": 3, "hitDice": "1d6", "speed": 5, "initiative": 2,
+    "size": "small", "armorClass": 12, "hitPoints": 3, "hitDice": "1d6", "speed": 5, "swimSpeed": 30, "initiative": 2,
     "abilities": {"strength": 4, "dexterity": 15, "constitution": 11, "intelligence": 3, "wisdom": 10, "charisma": 4},
     "skills": {"perception": 2, "stealth": 6},
     "challengeRating": "0", "experience": 10, "darkvision": 30,
@@ -299,7 +299,7 @@
   {
     "id": "piranha", "name": {"en": "Piranha", "fr": "Piranha"},
     "type": {"en": "Tiny Beast, Unaligned", "fr": "Bête de taille TP, non alignée"},
-    "size": "tiny", "armorClass": 13, "hitPoints": 1, "hitDice": "1d4-1", "speed": 5, "initiative": 3,
+    "size": "tiny", "armorClass": 13, "hitPoints": 1, "hitDice": "1d4-1", "speed": 5, "swimSpeed": 40, "initiative": 3,
     "abilities": {"strength": 2, "dexterity": 16, "constitution": 9, "intelligence": 1, "wisdom": 7, "charisma": 2},
     "challengeRating": "0", "experience": 10, "darkvision": 60,
     "traits": [
@@ -336,13 +336,13 @@
   {
     "id": "seahorse", "name": {"en": "Seahorse", "fr": "Hippocampe"},
     "type": {"en": "Tiny Beast, Unaligned", "fr": "Bête de taille TP, non alignée"},
-    "size": "tiny", "armorClass": 12, "hitPoints": 1, "hitDice": "1d4-1", "speed": 5, "initiative": 1,
+    "size": "tiny", "armorClass": 12, "hitPoints": 1, "hitDice": "1d4-1", "speed": 5, "swimSpeed": 20, "initiative": 1,
     "abilities": {"strength": 1, "dexterity": 12, "constitution": 8, "intelligence": 1, "wisdom": 10, "charisma": 2},
     "skills": {"perception": 2, "stealth": 5},
     "challengeRating": "0", "experience": 0,
     "traits": [
       {"kind": "text", "name": {"en": "Water Breathing", "fr": "Respiration aquatique"}, "description": {"en": "The seahorse can breathe only underwater.", "fr": "L’hippocampe ne peut respirer que sous l’eau."}},
-      {"kind": "text", "name": {"en": "Bubble Dash", "fr": "Accélération bulleuse"}, "description": {"en": "While underwater, the seahorse moves up to its Swim Speed without provoking Opportunity Attacks.", "fr": "Alors qu’il est sous l’eau, l’hippocampe se déplace à concurrence de sa Vitesse de nage sans provoquer d’attaques d’Opportunité."}}
+      {"kind": "bonusMove", "feet": 10, "underwater": true, "name": {"en": "Bubble Dash", "fr": "Accélération bulleuse"}, "description": {"en": "While underwater, the seahorse moves up to its Swim Speed without provoking Opportunity Attacks.", "fr": "Alors qu’il est sous l’eau, l’hippocampe se déplace à concurrence de sa Vitesse de nage sans provoquer d’attaques d’Opportunité."}}
     ],
     "attacks": []
   },

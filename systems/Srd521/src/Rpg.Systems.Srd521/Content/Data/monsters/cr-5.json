@@ -258,7 +258,7 @@
   {
     "id": "shambling-mound", "name": {"en": "Shambling Mound", "fr": "Tertre errant"},
     "type": {"en": "Large Plant, Unaligned", "fr": "Plante de taille G, non alignée"},
-    "size": "large", "armorClass": 15, "hitPoints": 110, "hitDice": "13d10+39", "speed": 30, "initiative": -1,
+    "size": "large", "armorClass": 15, "hitPoints": 110, "hitDice": "13d10+39", "speed": 30, "swimSpeed": 20, "initiative": -1,
     "abilities": {"strength": 18, "dexterity": 8, "constitution": 16, "intelligence": 5, "wisdom": 10, "charisma": 5},
     "skills": {"stealth": 3},
     "challengeRating": "5", "experience": 1800, "proficiencyBonus": 3,
@@ -342,7 +342,7 @@
   {
     "id": "water-elemental", "name": {"en": "Water Elemental", "fr": "Élémentaire de l’eau"},
     "type": {"en": "Large Elemental, Neutral", "fr": "Élémentaire de taille G, Neutre"},
-    "size": "large", "armorClass": 14, "hitPoints": 114, "hitDice": "12d10+48", "speed": 30, "initiative": 2,
+    "size": "large", "armorClass": 14, "hitPoints": 114, "hitDice": "12d10+48", "speed": 30, "swimSpeed": 90, "initiative": 2,
     "abilities": {"strength": 18, "dexterity": 14, "constitution": 18, "intelligence": 5, "wisdom": 10, "charisma": 8},
     "challengeRating": "5", "experience": 1800, "proficiencyBonus": 3, "darkvision": 60,
     "resistances": ["acid", "fire"], "immunities": ["poison"], "conditionImmunities": ["grappled", "paralyzed", "petrified", "poisoned", "prone", "restrained", "unconscious"], "exhaustionImmunity": true,
@@ -413,7 +413,7 @@
   {
     "id": "giant-crocodile", "name": {"en": "Giant Crocodile", "fr": "Crocodile géant"},
     "type": {"en": "Huge Beast, Unaligned", "fr": "Bête de taille TG, non alignée"},
-    "size": "huge", "armorClass": 14, "hitPoints": 85, "hitDice": "9d12+27", "speed": 30, "initiative": -1,
+    "size": "huge", "armorClass": 14, "hitPoints": 85, "hitDice": "9d12+27", "speed": 30, "swimSpeed": 50, "initiative": -1,
     "abilities": {"strength": 21, "dexterity": 9, "constitution": 17, "intelligence": 2, "wisdom": 10, "charisma": 7},
     "skills": {"stealth": 5},
     "challengeRating": "5", "experience": 1800, "proficiencyBonus": 3,
@@ -429,7 +429,7 @@
   {
     "id": "giant-shark", "name": {"en": "Giant Shark", "fr": "Requin géant"},
     "type": {"en": "Huge Beast, Unaligned", "fr": "Bête de taille TG, non alignée"},
-    "size": "huge", "armorClass": 13, "hitPoints": 92, "hitDice": "8d12+40", "speed": 5, "initiative": 3,
+    "size": "huge", "armorClass": 13, "hitPoints": 92, "hitDice": "8d12+40", "speed": 5, "swimSpeed": 60, "initiative": 3,
     "abilities": {"strength": 23, "dexterity": 11, "constitution": 21, "intelligence": 1, "wisdom": 10, "charisma": 5},
     "skills": {"perception": 3},
     "challengeRating": "5", "experience": 1800, "proficiencyBonus": 3,

@@ -84,7 +84,7 @@
   {
     "id": "merfolk-skirmisher", "name": {"en": "Merfolk Skirmisher", "fr": "Tirailleur thalasséen"},
     "type": {"en": "Medium Elemental, Neutral", "fr": "Élémentaire de taille M, Neutre"},
-    "size": "medium", "armorClass": 11, "hitPoints": 11, "hitDice": "2d8+2", "speed": 10, "initiative": 1,
+    "size": "medium", "armorClass": 11, "hitPoints": 11, "hitDice": "2d8+2", "speed": 10, "swimSpeed": 40, "initiative": 1,
     "abilities": {"strength": 10, "dexterity": 13, "constitution": 12, "intelligence": 11, "wisdom": 14, "charisma": 12},
     "challengeRating": "1/8", "experience": 25,
     "traits": [
@@ -159,7 +159,7 @@
   {
     "id": "flying-snake", "name": {"en": "Flying Snake", "fr": "Serpent volant"},
     "type": {"en": "Tiny Monstrosity, Unaligned", "fr": "Monstruosité de taille TP, non alignée"},
-    "size": "tiny", "armorClass": 14, "hitPoints": 5, "hitDice": "2d4", "speed": 30, "flySpeed": 60, "initiative": 2,
+    "size": "tiny", "armorClass": 14, "hitPoints": 5, "hitDice": "2d4", "speed": 30, "flySpeed": 60, "swimSpeed": 30, "initiative": 2,
     "abilities": {"strength": 4, "dexterity": 15, "constitution": 11, "intelligence": 2, "wisdom": 12, "charisma": 5},
     "challengeRating": "1/8", "experience": 25,
     "traits": [
@@ -172,7 +172,7 @@
   {
     "id": "giant-crab", "name": {"en": "Giant Crab", "fr": "Crabe géant"},
     "type": {"en": "Medium Beast, Unaligned", "fr": "Bête de taille M, non alignée"},
-    "size": "medium", "armorClass": 15, "hitPoints": 13, "hitDice": "3d8", "speed": 30, "initiative": 1,
+    "size": "medium", "armorClass": 15, "hitPoints": 13, "hitDice": "3d8", "speed": 30, "swimSpeed": 30, "initiative": 1,
     "abilities": {"strength": 13, "dexterity": 13, "constitution": 11, "intelligence": 1, "wisdom": 9, "charisma": 3},
     "skills": {"stealth": 3},
     "challengeRating": "1/8", "experience": 25,
@@ -234,7 +234,7 @@
   {
     "id": "venomous-snake", "name": {"en": "Venomous Snake", "fr": "Serpent venimeux"},
     "type": {"en": "Tiny Beast, Unaligned", "fr": "Bête de taille TP, non alignée"},
-    "size": "tiny", "armorClass": 12, "hitPoints": 5, "hitDice": "2d4", "speed": 30, "initiative": 2,
+    "size": "tiny", "armorClass": 12, "hitPoints": 5, "hitDice": "2d4", "speed": 30, "swimSpeed": 30, "initiative": 2,
     "abilities": {"strength": 2, "dexterity": 15, "constitution": 11, "intelligence": 1, "wisdom": 10, "charisma": 3},
     "challengeRating": "1/8", "experience": 25,
     "attacks": [

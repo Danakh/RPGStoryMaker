@@ -179,7 +179,7 @@ public sealed partial class Fight
     internal bool BonusMove(Combatant monster)
     {
         if (monster.BonusActionUsed || monster.Incapacitated || Speed(monster) == 0
-            || monster.Monster?.Traits.OfType<BonusMoveTrait>().FirstOrDefault() is not { } move
+            || monster.Monster?.Traits.OfType<BonusMoveTrait>().FirstOrDefault(m => !m.Underwater || Underwater) is not { } move
             || Opponents(monster).Any(o => !o.IsDown && RangeBetween(monster, o) == CombatRange.Melee))
             return false;
         monster.BonusActionUsed = true;

@@ -63,7 +63,7 @@
   {
     "id": "chuul", "name": {"en": "Chuul", "fr": "Chtuul"},
     "type": {"en": "Large Aberration, Chaotic Evil", "fr": "Aberration de taille G, Chaotique Mauvaise"},
-    "size": "large", "armorClass": 16, "hitPoints": 76, "hitDice": "9d10+27", "speed": 30, "initiative": 0,
+    "size": "large", "armorClass": 16, "hitPoints": 76, "hitDice": "9d10+27", "speed": 30, "swimSpeed": 30, "initiative": 0,
     "abilities": {"strength": 19, "dexterity": 10, "constitution": 16, "intelligence": 5, "wisdom": 11, "charisma": 5},
     "skills": {"perception": 4},
     "challengeRating": "4", "experience": 1100, "darkvision": 60,
@@ -248,7 +248,7 @@
   {
     "id": "archelon", "name": {"en": "Archelon", "fr": "Archélon"},
     "type": {"en": "Huge Beast (Dinosaur), Unaligned", "fr": "Bête (Dinosaure) de taille TG, non alignée"},
-    "size": "huge", "armorClass": 17, "hitPoints": 90, "hitDice": "12d12+12", "speed": 20, "initiative": 3,
+    "size": "huge", "armorClass": 17, "hitPoints": 90, "hitDice": "12d12+12", "speed": 20, "swimSpeed": 80, "initiative": 3,
     "abilities": {"strength": 18, "dexterity": 16, "constitution": 13, "intelligence": 4, "wisdom": 14, "charisma": 6},
     "skills": {"stealth": 5},
     "challengeRating": "4", "experience": 1100,
@@ -279,7 +279,7 @@
   {
     "id": "hippopotamus", "name": {"en": "Hippopotamus", "fr": "Hippopotame"},
     "type": {"en": "Large Beast, Unaligned", "fr": "Bête de taille G, non alignée"},
-    "size": "large", "armorClass": 14, "hitPoints": 82, "hitDice": "11d10+22", "speed": 30, "initiative": -2,
+    "size": "large", "armorClass": 14, "hitPoints": 82, "hitDice": "11d10+22", "speed": 30, "swimSpeed": 30, "initiative": -2,
     "abilities": {"strength": 21, "dexterity": 7, "constitution": 15, "intelligence": 2, "wisdom": 12, "charisma": 4},
     "skills": {"perception": 3},
     "savingThrows": {"strength": 7},

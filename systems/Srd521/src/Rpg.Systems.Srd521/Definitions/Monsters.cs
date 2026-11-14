@@ -362,6 +362,8 @@ public sealed record RedirectAttackTrait : MonsterTrait;
 public sealed record BonusMoveTrait : MonsterTrait
 {
     public required int Feet { get; init; }
+    /// <summary>Only in an underwater fight (the sahuagin's Aquatic Charge, the seahorse's Bubble Dash).</summary>
+    public bool Underwater { get; init; }
 }
 
 /// <summary>
@@ -513,6 +515,8 @@ public sealed record MonsterDefinition
     public required int Speed { get; init; }
     /// <summary>Fly speed in feet (0: none). Fights use the better of the two speeds.</summary>
     public int FlySpeed { get; init; }
+    /// <summary>Swim Speed in feet (0: none): the speed of an underwater fight, where its weapons are not impeded.</summary>
+    public int SwimSpeed { get; init; }
     public required AbilityScores Abilities { get; init; }
     /// <summary>Saving throw bonuses differing from the ability modifier (e.g. the zombie's Wisdom +0).</summary>
     public IReadOnlyDictionary<Ability, int> SavingThrows { get; init; } = new Dictionary<Ability, int>();

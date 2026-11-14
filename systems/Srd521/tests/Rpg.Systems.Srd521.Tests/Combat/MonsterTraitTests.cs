@@ -413,6 +413,75 @@ public class MonsterTraitTests
         Assert.Fail("the ghost never struck through a body");
     }
 
+    [Fact]
+    public void AnUnderwaterFight_ImpedesWeapons_ResistsFire_AndLetsTheSahuaginCharge()
+    {
+        var sahuagin = Catalog.Monsters["sahuagin-warrior"];
+        Assert.Equal(40, sahuagin.SwimSpeed);
+        Assert.True(sahuagin.Traits.OfType<BonusMoveTrait>().Single() is { Feet: 40, Underwater: true });
+        Assert.Equal("Frénésie sanguinaire", sahuagin.Traits.OfType<BloodFrenzyTrait>().Single().Name.French);
+        Assert.Equal(10, Catalog.Monsters["seahorse"].Traits.OfType<BonusMoveTrait>().Single().Feet);
+
+        var fight = Fight.Start(Catalog, FightTests.Thorin(), [new EnemyGroup("sahuagin-warrior", 1, CombatRange.Melee)], new SeededRandomSource(1), underwater: true);
+        Assert.Contains("Combat sous l’eau", Text(fight));
+        Assert.Equal(15, fight.Speed(fight.Player)); // no Swim Speed: half of 30 feet
+        var enemy = fight.Enemies[0];
+        Assert.Equal(40, fight.Speed(enemy));
+        var sword = fight.AttacksOf(fight.Player).First(o => o.Melee && o.DamageType == DamageType.Slashing);
+        Assert.Contains(fight.BuildAttack(fight.Player, sword, enemy, CombatRange.Melee).AdvantageSources, s => s.Source.French == "sous l’eau, sans Vitesse de nage");
+        // The sahuagin swims: its Claws are not impeded.
+        var claw = fight.AttacksOf(enemy).First(o => o.Melee);
+        Assert.DoesNotContain(fight.BuildAttack(enemy, claw, fight.Player, CombatRange.Melee).AdvantageSources, s => s.Source.French.StartsWith("sous l’eau"));
+        Assert.True(Restored(fight).Underwater);
+
+        // A ranged weapon misses beyond its normal range; Fire Bolt (a spell) is not impeded, but the water resists its fire.
+        var wizard = Pregenerated.OfClass("wizard")!;
+        int burnt = 0;
+        for (ulong seed = 1; seed <= 30 && burnt == 0; seed++)
+        {
+            var elora = Fight.Start(Catalog, wizard, [new EnemyGroup("sahuagin-warrior", 1, CombatRange.Far)], new SeededRandomSource(seed), underwater: true);
+            if (elora.IsOver || elora.Current != elora.Player)
+                continue;
+            if (elora.AttacksOf(elora.Player).FirstOrDefault(o => !o.Melee && o.SpellId is null && o.RangeNormal < 60) is { } shot)
+                Assert.NotEmpty(elora.BuildAttack(elora.Player, shot, elora.Enemies[0], CombatRange.Far).AutoFailSources);
+            elora.CastSpell("fire-bolt", elora.Enemies[0].Id);
+            if (Text(elora).Contains("sous l’eau)"))
+                burnt++;
+        }
+        Assert.True(burnt > 0);
+
+        // Aquatic Charge only underwater: from 30 feet away, the Bonus Action brings it into melee.
+        int charged = 0;
+        for (ulong seed = 1; seed <= 20; seed++)
+        {
+            foreach (bool water in new[] { true, false })
+            {
+                var far = Fight.Start(Catalog, FightTests.Thorin() with { HeroicInspiration = false }, [new EnemyGroup("sahuagin-warrior", 1, CombatRange.Far)], new SeededRandomSource(seed), underwater: water);
+                if (far.IsOver || far.Current != far.Player)
+                    continue;
+                far.EndTurn();
+                bool used = Text(far).Contains("Combattant sahuagin : Charge aquatique (action Bonus)");
+                if (!water)
+                    Assert.False(used, Text(far));
+                else if (used)
+                    charged++;
+            }
+        }
+        Assert.True(charged > 0);
+    }
+
+    [Fact]
+    public void TheGm_StartsAnUnderwaterFight()
+    {
+        var character = Rpg.Systems.Srd521.Game.Srd521GameRules.Instance.CreateCharacter(FightTests.Pip());
+        var wet = Rpg.Game.Rules.GmAction.Create(Rpg.Systems.Srd521.Game.Srd521GameRules.StartCombat, new { monster = "Combattant sahuagin", count = 1, distance = "au contact", underwater = "sous l'eau" });
+        Assert.Null(character.Validate(wet));
+        var bad = Rpg.Game.Rules.GmAction.Create(Rpg.Systems.Srd521.Game.Srd521GameRules.StartCombat, new { monster = "Combattant sahuagin", count = 1, distance = "au contact", underwater = "dans la boue" });
+        Assert.NotNull(character.Validate(bad));
+        var encounter = (Rpg.Systems.Srd521.Game.Srd521Encounter)character.StartEncounter([wet], new SeededRandomSource(2));
+        Assert.True(encounter.Fight.Underwater);
+    }
+
     private static Fight Restored(Fight fight) =>
         Fight.Restore(Catalog, System.Text.Json.JsonSerializer.Deserialize<FightState>(System.Text.Json.JsonSerializer.Serialize(fight.Save(), CharacterSheetJson.Options), CharacterSheetJson.Options)!,
             new ScriptedRandomSource([1]));

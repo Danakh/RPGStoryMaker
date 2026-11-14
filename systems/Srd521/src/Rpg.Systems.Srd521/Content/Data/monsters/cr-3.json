@@ -94,7 +94,7 @@
   {
     "id": "green-hag", "name": {"en": "Green Hag", "fr": "Guenaude verte"},
     "type": {"en": "Medium Fey, Neutral Evil", "fr": "Fée de taille M, Neutre Mauvaise"},
-    "size": "medium", "armorClass": 17, "hitPoints": 82, "hitDice": "11d8+33", "speed": 30, "initiative": 1,
+    "size": "medium", "armorClass": 17, "hitPoints": 82, "hitDice": "11d8+33", "speed": 30, "swimSpeed": 30, "initiative": 1,
     "abilities": {"strength": 18, "dexterity": 12, "constitution": 16, "intelligence": 13, "wisdom": 14, "charisma": 14},
     "skills": { "arcana": 5, "deception": 4, "perception": 4, "stealth": 3 },
     "challengeRating": "3", "experience": 700, "darkvision": 60,
@@ -219,7 +219,7 @@
   {
     "id": "gold-dragon-wyrmling", "name": {"en": "Gold Dragon Wyrmling", "fr": "Dragonnet d’or"},
     "type": {"en": "Medium Dragon (Metallic), Lawful Good", "fr": "Dragon (Métallique) de taille M, Loyal Bon"},
-    "size": "medium", "armorClass": 17, "hitPoints": 60, "hitDice": "8d8+24", "speed": 30, "flySpeed": 60, "initiative": 4,
+    "size": "medium", "armorClass": 17, "hitPoints": 60, "hitDice": "8d8+24", "speed": 30, "flySpeed": 60, "swimSpeed": 30, "initiative": 4,
     "abilities": {"strength": 19, "dexterity": 14, "constitution": 17, "intelligence": 14, "wisdom": 11, "charisma": 16},
     "skills": {"perception": 4, "stealth": 4},
     "savingThrows": {"dexterity": 4, "wisdom": 2},
@@ -418,7 +418,7 @@
   {
     "id": "killer-whale", "name": {"en": "Killer Whale", "fr": "Épaulard"},
     "type": {"en": "Huge Beast, Unaligned", "fr": "Bête de taille TG, non alignée"},
-    "size": "huge", "armorClass": 12, "hitPoints": 90, "hitDice": "12d12+12", "speed": 5, "initiative": 2,
+    "size": "huge", "armorClass": 12, "hitPoints": 90, "hitDice": "12d12+12", "speed": 5, "swimSpeed": 60, "initiative": 2,
     "abilities": {"strength": 19, "dexterity": 14, "constitution": 13, "intelligence": 3, "wisdom": 12, "charisma": 7},
     "skills": {"perception": 3, "stealth": 4},
     "challengeRating": "3", "experience": 700,

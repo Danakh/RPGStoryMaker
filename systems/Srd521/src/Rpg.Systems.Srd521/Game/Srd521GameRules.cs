@@ -325,6 +325,13 @@ public sealed class Srd521GameRules : IGameRules
         (FightCover.Total, new("abri total", "total cover")),
     ];
 
+    /// <summary>Values of start_combat's "underwater": whether the fight takes place underwater (Underwater Combat).</summary>
+    internal static IReadOnlyList<(bool Underwater, LocalizedText Label)> Waters { get; } =
+    [
+        (false, new("hors de l’eau", "out of the water")),
+        (true, new("sous l’eau", "underwater")),
+    ];
+
     /// <summary>Values of start_combat's "surprise": who is caught unawares (Disadvantage on Initiative).</summary>
     internal static IReadOnlyList<(FightSurprise Surprise, LocalizedText Label)> Surprises { get; } =
     [
@@ -503,6 +510,9 @@ public sealed class Srd521GameRules : IGameRules
                 new("cover", GmSchema.Enum(Covers.Select(c => c.Label[l])), new(
                     "ce que le lieu offre pour s'abriter des tirs (caisses, murets, arbres : partiel ; meurtrières, créneaux : supérieur) ; sinon « aucun abri »",
                     "what the place offers to take cover from shots (crates, low walls, trees: half; arrow slits, battlements: three-quarters); otherwise \"no cover\"")),
+                new("underwater", GmSchema.Enum(Waters.Select(w => w.Label[l])), new(
+                    "« sous l'eau » quand le combat se déroule immergé (lac, mer, grotte inondée : armes gênées, résistance au feu) ; sinon « hors de l'eau »",
+                    "\"underwater\" when the fight takes place submerged (lake, sea, flooded cave: impeded weapons, resistance to fire); otherwise \"out of the water\"")),
             ]),
             new(CastSpell, new("Le personnage lance un sort hors combat ; le moteur vérifie qu'il le connaît, dépense l'emplacement et applique l'effet.",
                 "The character casts a spell outside a fight; the engine checks the character knows it, spends the slot and applies the effect."),

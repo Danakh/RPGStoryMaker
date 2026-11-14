@@ -174,7 +174,7 @@
   {
     "id": "black-dragon-wyrmling", "name": {"en": "Black Dragon Wyrmling", "fr": "Dragonnet noir"},
     "type": {"en": "Medium Dragon (Chromatic), Chaotic Evil", "fr": "Dragon (Chromatique) de taille M, Chaotique Mauvais"},
-    "size": "medium", "armorClass": 17, "hitPoints": 33, "hitDice": "6d8+6", "speed": 30, "flySpeed": 60, "initiative": 4,
+    "size": "medium", "armorClass": 17, "hitPoints": 33, "hitDice": "6d8+6", "speed": 30, "flySpeed": 60, "swimSpeed": 30, "initiative": 4,
     "abilities": {"strength": 15, "dexterity": 14, "constitution": 13, "intelligence": 10, "wisdom": 11, "charisma": 13},
     "skills": {"perception": 4, "stealth": 4},
     "savingThrows": {"dexterity": 4, "wisdom": 2},
@@ -194,7 +194,7 @@
   {
     "id": "bronze-dragon-wyrmling", "name": {"en": "Bronze Dragon Wyrmling", "fr": "Dragonnet de bronze"},
     "type": {"en": "Medium Dragon (Metallic), Lawful Good", "fr": "Dragon (Métallique) de taille M, Loyal Bon"},
-    "size": "medium", "armorClass": 15, "hitPoints": 39, "hitDice": "6d8+12", "speed": 30, "flySpeed": 60, "initiative": 2,
+    "size": "medium", "armorClass": 15, "hitPoints": 39, "hitDice": "6d8+12", "speed": 30, "flySpeed": 60, "swimSpeed": 30, "initiative": 2,
     "abilities": {"strength": 17, "dexterity": 10, "constitution": 15, "intelligence": 12, "wisdom": 11, "charisma": 15},
     "skills": {"perception": 4, "stealth": 2},
     "savingThrows": {"dexterity": 2, "wisdom": 2},
@@ -306,7 +306,7 @@
   {
     "id": "gibbering-mouther", "name": {"en": "Gibbering Mouther", "fr": "Babélien"},
     "type": {"en": "Medium Aberration, Chaotic Neutral", "fr": "Aberration de taille M, Chaotique Neutre"},
-    "size": "medium", "armorClass": 9, "hitPoints": 52, "hitDice": "7d8+21", "speed": 20, "initiative": -1,
+    "size": "medium", "armorClass": 9, "hitPoints": 52, "hitDice": "7d8+21", "speed": 20, "swimSpeed": 20, "initiative": -1,
     "abilities": {"strength": 10, "dexterity": 8, "constitution": 16, "intelligence": 3, "wisdom": 10, "charisma": 6},
     "challengeRating": "2", "experience": 450, "darkvision": 60,
     "conditionImmunities": ["prone"],
@@ -324,7 +324,7 @@
   {
     "id": "green-dragon-wyrmling", "name": {"en": "Green Dragon Wyrmling", "fr": "Dragonnet vert"},
     "type": {"en": "Medium Dragon (Chromatic), Lawful Evil", "fr": "Dragon (Chromatique) de taille M, Loyal Mauvais"},
-    "size": "medium", "armorClass": 17, "hitPoints": 38, "hitDice": "7d8+7", "speed": 30, "flySpeed": 60, "initiative": 3,
+    "size": "medium", "armorClass": 17, "hitPoints": 38, "hitDice": "7d8+7", "speed": 30, "flySpeed": 60, "swimSpeed": 30, "initiative": 3,
     "abilities": {"strength": 15, "dexterity": 12, "constitution": 13, "intelligence": 14, "wisdom": 11, "charisma": 13},
     "skills": {"perception": 4, "stealth": 3},
     "savingThrows": {"dexterity": 3, "wisdom": 2},
@@ -373,7 +373,7 @@
   {
     "id": "merrow", "name": {"en": "Merrow", "fr": "Merrow"},
     "type": {"en": "Large Monstrosity, Chaotic Evil", "fr": "Monstruosité de taille G, Chaotique Mauvaise"},
-    "size": "large", "armorClass": 13, "hitPoints": 45, "hitDice": "6d10+12", "speed": 10, "initiative": 2,
+    "size": "large", "armorClass": 13, "hitPoints": 45, "hitDice": "6d10+12", "speed": 10, "swimSpeed": 40, "initiative": 2,
     "abilities": {"strength": 18, "dexterity": 15, "constitution": 15, "intelligence": 8, "wisdom": 10, "charisma": 9},
     "challengeRating": "2", "experience": 450, "darkvision": 60,
     "traits": [
@@ -452,7 +452,7 @@
   {
     "id": "sea-hag", "name": {"en": "Sea Hag", "fr": "Guenaude marine"},
     "type": {"en": "Medium Fey, Chaotic Evil", "fr": "Fée de taille M, Chaotique Mauvaise"},
-    "size": "medium", "armorClass": 14, "hitPoints": 52, "hitDice": "7d8+21", "speed": 30, "initiative": 1,
+    "size": "medium", "armorClass": 14, "hitPoints": 52, "hitDice": "7d8+21", "speed": 30, "swimSpeed": 40, "initiative": 1,
     "abilities": {"strength": 16, "dexterity": 13, "constitution": 16, "intelligence": 12, "wisdom": 12, "charisma": 13},
     "challengeRating": "2", "experience": 450, "darkvision": 60,
     "traits": [
@@ -520,7 +520,7 @@
   {
     "id": "white-dragon-wyrmling", "name": {"en": "White Dragon Wyrmling", "fr": "Dragonnet blanc"},
     "type": {"en": "Medium Dragon (Chromatic), Chaotic Evil", "fr": "Dragon (Chromatique) de taille M, Chaotique Mauvais"},
-    "size": "medium", "armorClass": 16, "hitPoints": 32, "hitDice": "5d8+10", "speed": 30, "flySpeed": 60, "initiative": 2,
+    "size": "medium", "armorClass": 16, "hitPoints": 32, "hitDice": "5d8+10", "speed": 30, "flySpeed": 60, "swimSpeed": 30, "initiative": 2,
     "abilities": {"strength": 14, "dexterity": 10, "constitution": 14, "intelligence": 5, "wisdom": 10, "charisma": 11},
     "skills": {"perception": 4, "stealth": 2},
     "savingThrows": {"dexterity": 2, "wisdom": 2},
@@ -566,7 +566,7 @@
   {
     "id": "giant-constrictor-snake", "name": {"en": "Giant Constrictor Snake", "fr": "Serpent constricteur géant"},
     "type": {"en": "Huge Beast, Unaligned", "fr": "Bête de taille TG, non alignée"},
-    "size": "huge", "armorClass": 12, "hitPoints": 60, "hitDice": "8d12+8", "speed": 30, "initiative": 2,
+    "size": "huge", "armorClass": 12, "hitPoints": 60, "hitDice": "8d12+8", "speed": 30, "swimSpeed": 30, "initiative": 2,
     "abilities": {"strength": 19, "dexterity": 14, "constitution": 12, "intelligence": 1, "wisdom": 10, "charisma": 3},
     "skills": {"perception": 2},
     "challengeRating": "2", "experience": 450,
@@ -596,7 +596,7 @@
   {
     "id": "hunter-shark", "name": {"en": "Hunter Shark", "fr": "Requin-chasseur"},
     "type": {"en": "Large Beast, Unaligned", "fr": "Bête de taille G, non alignée"},
-    "size": "large", "armorClass": 12, "hitPoints": 45, "hitDice": "6d10+12", "speed": 5, "initiative": 2,
+    "size": "large", "armorClass": 12, "hitPoints": 45, "hitDice": "6d10+12", "speed": 5, "swimSpeed": 40, "initiative": 2,
     "abilities": {"strength": 18, "dexterity": 14, "constitution": 15, "intelligence": 1, "wisdom": 10, "charisma": 4},
     "skills": {"perception": 2},
     "challengeRating": "2", "experience": 450,
@@ -610,7 +610,7 @@
   {
     "id": "plesiosaurus", "name": {"en": "Plesiosaurus", "fr": "Plésiosaure"},
     "type": {"en": "Large Beast (Dinosaur), Unaligned", "fr": "Bête (Dinosaure) de taille G, non alignée"},
-    "size": "large", "armorClass": 13, "hitPoints": 68, "hitDice": "8d10+24", "speed": 20, "initiative": 2,
+    "size": "large", "armorClass": 13, "hitPoints": 68, "hitDice": "8d10+24", "speed": 20, "swimSpeed": 40, "initiative": 2,
     "abilities": {"strength": 18, "dexterity": 15, "constitution": 16, "intelligence": 2, "wisdom": 12, "charisma": 5},
     "skills": {"perception": 3, "stealth": 4},
     "challengeRating": "2", "experience": 450,
@@ -624,7 +624,7 @@
   {
     "id": "polar-bear", "name": {"en": "Polar Bear", "fr": "Ours polaire"},
     "type": {"en": "Large Beast, Unaligned", "fr": "Bête de taille G, non alignée"},
-    "size": "large", "armorClass": 12, "hitPoints": 42, "hitDice": "5d10+15", "speed": 40, "initiative": 2,
+    "size": "large", "armorClass": 12, "hitPoints": 42, "hitDice": "5d10+15", "speed": 40, "swimSpeed": 40, "initiative": 2,
     "abilities": {"strength": 20, "dexterity": 14, "constitution": 16, "intelligence": 2, "wisdom": 13, "charisma": 7},
     "skills": {"perception": 5, "stealth": 4},
     "challengeRating": "2", "experience": 450, "darkvision": 60,
@@ -666,7 +666,7 @@
   {
     "id": "swarm-of-venomous-snakes", "name": {"en": "Swarm of Venomous Snakes", "fr": "Nuée de serpents venimeux"},
     "type": {"en": "Medium Swarm of Tiny Beasts, Unaligned", "fr": "Nuée de taille M de Bêtes de taille TP, non alignée"},
-    "size": "medium", "armorClass": 14, "hitPoints": 36, "hitDice": "8d8", "speed": 30, "initiative": 4,
+    "size": "medium", "armorClass": 14, "hitPoints": 36, "hitDice": "8d8", "speed": 30, "swimSpeed": 30, "initiative": 4,
     "abilities": {"strength": 8, "dexterity": 18, "constitution": 11, "intelligence": 1, "wisdom": 10, "charisma": 3},
     "challengeRating": "2", "experience": 450,
     "resistances": ["bludgeoning", "piercing", "slashing"], "conditionImmunities": ["charmed", "frightened", "grappled", "paralyzed", "petrified", "prone", "restrained", "stunned"],

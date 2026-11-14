@@ -83,7 +83,7 @@
   {
     "id": "constrictor-snake", "name": { "en": "Constrictor Snake", "fr": "Serpent constricteur" },
     "type": { "en": "Large Beast, Unaligned", "fr": "Bête de taille G, non alignée" },
-    "size": "large", "armorClass": 13, "hitPoints": 13, "hitDice": "2d10+2", "speed": 30, "initiative": 2,
+    "size": "large", "armorClass": 13, "hitPoints": 13, "hitDice": "2d10+2", "speed": 30, "swimSpeed": 30, "initiative": 2,
     "abilities": { "strength": 15, "dexterity": 14, "constitution": 12, "intelligence": 1, "wisdom": 10, "charisma": 3 },
     "skills": { "perception": 2, "stealth": 4 },
     "challengeRating": "1/4", "experience": 50,
@@ -98,7 +98,7 @@
   {
     "id": "giant-frog", "name": { "en": "Giant Frog", "fr": "Grenouille géante" },
     "type": { "en": "Medium Beast, Unaligned", "fr": "Bête de taille M, non alignée" },
-    "size": "medium", "armorClass": 11, "hitPoints": 18, "hitDice": "4d8", "speed": 30, "initiative": 1,
+    "size": "medium", "armorClass": 11, "hitPoints": 18, "hitDice": "4d8", "speed": 30, "swimSpeed": 30, "initiative": 1,
     "abilities": { "strength": 12, "dexterity": 13, "constitution": 11, "intelligence": 2, "wisdom": 10, "charisma": 3 },
     "skills": { "perception": 2, "stealth": 4 },
     "challengeRating": "1/4", "experience": 50, "darkvision": 30,
@@ -346,7 +346,7 @@
   {
     "id": "giant-venomous-snake", "name": {"en": "Giant Venomous Snake", "fr": "Serpent venimeux géant"},
     "type": {"en": "Medium Beast, Unaligned", "fr": "Bête de taille M, non alignée"},
-    "size": "medium", "armorClass": 14, "hitPoints": 11, "hitDice": "2d8+2", "speed": 40, "initiative": 4,
+    "size": "medium", "armorClass": 14, "hitPoints": 11, "hitDice": "2d8+2", "speed": 40, "swimSpeed": 40, "initiative": 4,
     "abilities": {"strength": 10, "dexterity": 18, "constitution": 13, "intelligence": 2, "wisdom": 10, "charisma": 3},
     "skills": {"perception": 2},
     "challengeRating": "1/4", "experience": 50,

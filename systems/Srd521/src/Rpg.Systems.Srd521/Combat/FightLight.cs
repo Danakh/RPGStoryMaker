@@ -23,6 +23,12 @@ public sealed partial class Fight
 
     /// <summary>The fight takes place in sunlight (outdoors by day): monsters with Sunlight Sensitivity fare worse.</summary>
     public bool Sunlight { get; private init; }
+    /// <summary>
+    /// An underwater fight (SRD "Underwater Combat"): melee weapon attacks of a creature without a Swim Speed have Disadvantage
+    /// unless Piercing, ranged weapon attacks miss beyond their normal range and have Disadvantage within it, everything has
+    /// Resistance to Fire. The game's reading of movement: a creature swims at its Swim Speed, or half its Speed without one.
+    /// </summary>
+    public bool Underwater { get; private init; }
 
     /// <summary>The party's lights now (held, set down here, Light cantrip): the party stands together.</summary>
     public IReadOnlyList<CarriedLight> Lights => [.. Party.SelectMany(p => Vision.Lights(p.Sheet, _catalog)), .. AllyLights];
@@ -97,6 +103,9 @@ public sealed partial class Fight
         if (LightingText is { } text)
             Say(new LocalizedText(text[Language.French], text[Language.English]));
         var sensitive = Enemies.Concat(Allies).Where(c => c.Monster?.Traits.OfType<SunlightSensitivityTrait>().Any() == true).Select(c => c.Monster!.Name).DistinctBy(n => n.French).ToList();
+        if (Underwater)
+            Say(new LocalizedText("Combat sous l’eau : sans Vitesse de nage, Désavantage aux attaques d’arme au corps à corps qui n’infligent pas de dégâts perforants ; attaques d’arme à distance ratées au-delà de la portée normale, Désavantage en deçà ; Résistance aux dégâts de feu pour tous.",
+                "Underwater fight: without a Swim Speed, Disadvantage on melee weapon attacks that don’t deal Piercing damage; ranged weapon attacks miss beyond normal range, Disadvantage within it; Resistance to Fire damage for everyone."));
         if (Sunlight && sensitive.Count > 0)
             Say(LocalizedText.Create(l => l.Pick("Lumière du soleil : ", "Sunlight: ") + string.Join(", ", sensitive.Select(n => n[l]))
                 + l.Pick(" subit le Désavantage aux tests de caractéristique et aux jets d’attaque (Sensibilité au soleil).",
