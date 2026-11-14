@@ -336,8 +336,14 @@ public static class ContentValidator
                 case RampageTrait rampage when monster.Attacks.All(a => a.Id != rampage.Attack) || rampage.PerDay < 1:
                     errors.Add($"{context} / {trait.Name.English}: unknown attack \"{rampage.Attack}\" or invalid uses.");
                     break;
+                case OozeCubeTrait ooze:
+                    TryParseDice(ooze.PullDamage, $"{context} / ooze cube", errors);
+                    if (monster.SaveAttacks.FirstOrDefault(a => a.Id == ooze.Engulf) is not { Grapple: not null })
+                        errors.Add($"{context} / ooze cube: \"{ooze.Engulf}\" is not a grappling save action.");
+                    break;
                 case BonusMoveTrait { Feet: < 5 }:
                 case RegenerationTrait { HitPoints: < 1 }:
+                case TransparentTrait { Dc: < 5 or > 30 }:
                 case ParryTrait { Bonus: < 1 }:
                 case LegendaryResistanceTrait { PerDay: < 1 }:
                     errors.Add($"{context} / {trait.Name.English}: invalid value.");

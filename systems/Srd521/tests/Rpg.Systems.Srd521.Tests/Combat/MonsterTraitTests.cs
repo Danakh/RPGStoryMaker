@@ -1,4 +1,5 @@
 using Rpg.Core.Dice;
+using Rpg.Localization;
 using Rpg.Systems.Srd521.Characters;
 using Rpg.Systems.Srd521.Combat;
 using Rpg.Systems.Srd521.Conditions;
@@ -199,5 +200,43 @@ public class MonsterTraitTests
             Assert.DoesNotContain($"Enveloppement : {held[0].Name.French}, jet", later);
         }
         Assert.True(engulfed > 0);
+    }
+
+    [Fact]
+    public void AnUnnoticedGelatinousCube_IsWalkedInto_AndSomeoneInsideCanBePulledOut()
+    {
+        var cube = Catalog.Monsters["gelatinous-cube"];
+        Assert.Equal((12, "3d6"), cube.Traits.OfType<OozeCubeTrait>().Select(t => (t.PullDc, t.PullDamage)).Single());
+        Assert.Equal(15, cube.Traits.OfType<TransparentTrait>().Single().Dc);
+        int walkedIn = 0, pulled = 0;
+        for (ulong seed = 1; seed <= 60 && (walkedIn < 2 || pulled < 1); seed++)
+        {
+            var companions = new List<FightCompanion> { new("thorin", FightTests.Thorin() with { HeroicInspiration = false }, CompanionTactics.Parse("fighter")) };
+            var fight = Fight.Start(Catalog, FightTests.Pip(), [new EnemyGroup("gelatinous-cube", 1, CombatRange.Near)],
+                new SeededRandomSource(seed), companions: companions);
+            var ooze = fight.Enemies[0];
+            if (fight.IsOver || fight.Current != fight.Player || ooze.Noticed)
+                continue;
+            fight.Approach(ooze.Id);
+            Assert.True(ooze.Noticed);
+            var log = Text(fight);
+            // Thorin's passive Perception (13) misses it: he walks in, with Disadvantage on the save.
+            Assert.Contains("Thorin ne voit pas Cube gélatineux (Perception passive 13, DD 15) et entre dedans !", log);
+            Assert.Contains("entré dans Cube gélatineux", log);
+            walkedIn++;
+            // Pip (the hero) sees it in time and pulls Thorin out when he is caught.
+            Assert.Contains("Pip remarque à temps Cube gélatineux", log);
+            var caught = fight.Companions[0];
+            if (caught.GrappledBy != ooze.Id || fight.Player.GrappledBy == ooze.Id || fight.IsOver || fight.Player.IsDown)
+                continue;
+            Assert.Equal(caught, Assert.Single(fight.PullableOut));
+            int before = fight.Player.HitPoints;
+            FightCommands.Execute(fight, "extraire");
+            Assert.Contains("Pip plonge les bras dans Cube gélatineux pour en extraire Thorin", Text(fight));
+            Assert.True(fight.Player.HitPoints < before || fight.Player.IsDown, Text(fight));
+            Assert.Throws<LocalizedException>(() => fight.PullOut(caught.Id)); // the action is spent
+            pulled++;
+        }
+        Assert.True(walkedIn > 0 && pulled > 0, $"{walkedIn} {pulled}");
     }
 }

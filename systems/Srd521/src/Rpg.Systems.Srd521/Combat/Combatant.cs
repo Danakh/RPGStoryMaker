@@ -314,6 +314,8 @@ public sealed class Combatant
     public string? SwallowedBy { get; internal set; }
     /// <summary>Round when it was swallowed (the giant frog digests at the end of its next turn).</summary>
     internal int SwallowedRound { get; set; }
+    /// <summary>A Transparent monster (the gelatinous cube) that has moved, acted or been struck: the party has seen it.</summary>
+    public bool Noticed { get; internal set; }
     /// <summary>An enemy whose kind a party character already studied in this fight (Study action), successfully or not.</summary>
     internal bool Studied { get; set; }
 

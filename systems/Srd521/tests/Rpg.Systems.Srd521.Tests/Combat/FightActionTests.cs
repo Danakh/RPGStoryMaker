@@ -240,6 +240,41 @@ public class FightActionTests
     }
 
     [Fact]
+    public void AGiantToad_GrapplesAndSwallowsAnAlly_TooAndThePartyWaitsForIt()
+    {
+        int swallowed = 0;
+        for (ulong seed = 1; seed <= 80 && swallowed < 2; seed++)
+        {
+            var fight = Fight.Start(Catalog, FightTests.Thorin() with { HeroicInspiration = false }, [new EnemyGroup("giant-toad", 3, CombatRange.Melee)],
+                new SeededRandomSource(seed), allies: [new FightAlly("Varek", "knight")]);
+            var varek = fight.Allies[0];
+            for (int turn = 0; turn < 3 && !fight.IsOver && varek.SwallowedBy is null; turn++)
+                fight.EndTurn();
+            if (varek.SwallowedBy is not { } toadId || fight.IsOver || varek.Dead || fight.Current != fight.Player)
+                continue;
+            swallowed++;
+            Assert.True(varek.Conditions.Has(Condition.Blinded) && varek.Conditions.Has(Condition.Restrained), Text(fight));
+            Assert.Contains("engloutit Varek", Text(fight));
+            Assert.Throws<LocalizedException>(() => fight.Retreat());
+            Assert.Equal(toadId, Restored(fight).Allies[0].SwallowedBy);
+            // The toad falls: Varek comes out, Prone.
+            var toad = fight.Find(toadId);
+            SetHitPoints(toad, 1);
+            if (fight.AttacksOf(fight.Player).First(o => o.Melee) is { } sword && fight.CheckAttack(fight.Player, sword, toad) is null)
+            {
+                for (int i = 0; i < 3 && !toad.Dead && fight.CheckAttack(fight.Player, sword, toad) is null; i++)
+                    fight.Attack(sword.Id, toad.Id);
+                if (toad.Dead)
+                {
+                    Assert.Null(varek.SwallowedBy);
+                    Assert.Contains("Varek sort de l’estomac", Text(fight));
+                }
+            }
+        }
+        Assert.True(swallowed > 0);
+    }
+
+    [Fact]
     public void TheConstrictorSnake_Constricts_WhenItDoesBetterThanItsBite()
     {
         // Against Thorin (AC 17, Strength save +5): Constrict (DC 12, 3d4 and Grappled) beats the Bite (+4).

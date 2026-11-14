@@ -133,6 +133,13 @@ public static class FightCommands
             case "reveiller" or "secouer" or "wake" or "shake":
                 fight.Wake(Sleeper(fight, string.Join(' ', rest)).Id);
                 return true;
+            case "extraire" or "pull":
+            {
+                // "extraire [allié]" / "pull [out] [ally]": out of a gelatinous cube.
+                var named = rest.Length > 0 && RulesText.Normalize(rest[0]) == "out" ? rest[1..] : rest;
+                fight.PullOut(Caught(fight, string.Join(' ', named)).Id);
+                return true;
+            }
             case "f" or "fin" or "end":
                 fight.EndTurn();
                 return true;
@@ -445,6 +452,7 @@ public static class FightCommands
           bousculade <adversaire> [repousser] : à la place d’une attaque, À terre (ou repoussé hors d’allonge)
           soutien <adversaire> (aide <adversaire>) : action, Avantage à la prochaine attaque d’un allié contre lui
           réveiller [allié] : action, tire du Sommeil un membre du groupe à 1,50 m
+          extraire [allié] : action, Force (Athlétisme) DD 12 pour tirer un membre du groupe hors d’un cube gélatineux (3d6 d’acide)
           cacher [bonus] : action Furtivité (Discrétion DD 15), hors de vue : Ténèbres ou Abri supérieur sans adversaire au contact
           influence <adversaire> [intimidation|persuasion|tromperie|représentation|dressage] : action, l’adversaire se rend
           assommer [non] : vos attaques au corps à corps assomment au lieu de tuer (gratuit)
@@ -491,6 +499,7 @@ public static class FightCommands
           shove <enemy> [push]: in place of one attack, Prone (or pushed out of reach)
           help <enemy>: action, an ally’s next attack against it has Advantage
           wake [ally]: action, shakes a member of the party within 5 feet out of Sleep
+          pull [ally]: action, DC 12 Strength (Athletics) to pull a member of the party out of a gelatinous cube (3d6 Acid)
           mount [ally]: ride a larger ally within reach (half your Speed); dismount; steed dash|disengage|dodge: the mount’s action
           hide [bonus]: Hide action (DC 15 Stealth), out of sight: Darkness or Three-Quarters Cover with no enemy in melee
           influence <enemy> [intimidation|persuasion|deception|performance|animal handling]: action, the enemy surrenders
@@ -541,6 +550,19 @@ public static class FightCommands
     }
 
     /// <summary>The ally named by <paramref name="text"/> (its id, its name or a part of it); the only one when empty.</summary>
+    /// <summary>The member of the party's side caught in an Ooze Cube named by <paramref name="text"/> (id or name), or the only one.</summary>
+    private static Combatant Caught(Fight fight, string text)
+    {
+        var caught = fight.PartySide.Where(p => p.GrappledBy is not null && !p.Dead && p != fight.Current).ToList();
+        if (text.Length == 0)
+            return fight.PullableOut.Count == 1 ? fight.PullableOut[0] : caught.Count == 1 ? caught[0]
+                : throw new LocalizedException("Précisez qui extraire.", "Specify whom to pull out.");
+        var key = RulesText.Normalize(text);
+        return caught.FirstOrDefault(p => p.Id == text || RulesText.Normalize(p.Name.French) == key || RulesText.Normalize(p.Name.English) == key)
+            ?? caught.FirstOrDefault(p => RulesText.Normalize(p.Name.French).Contains(key, StringComparison.Ordinal) || RulesText.Normalize(p.Name.English).Contains(key, StringComparison.Ordinal))
+            ?? throw new LocalizedException(LocalizedText.Create(l => l.Pick($"Personne de pris ne s’appelle « {text} ».", $"Nobody caught is called \"{text}\".")));
+    }
+
     /// <summary>The sleeping member of the party's side named by <paramref name="text"/> (id or name), or the only one within reach.</summary>
     private static Combatant Sleeper(Fight fight, string text)
     {

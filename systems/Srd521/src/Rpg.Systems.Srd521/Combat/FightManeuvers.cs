@@ -299,18 +299,19 @@ public sealed partial class Fight
         }
     }
 
-    /// <summary>The monster grappling a party character, or null.</summary>
+    /// <summary>The monster grappling a member of the party's side (a character or an ally), or null.</summary>
     public Combatant? GrapplerOf(Combatant member) =>
-        member.IsPlayer && member.GrappledBy is { } id ? _order.FirstOrDefault(c => c.Id == id && !c.IsPlayer) : null;
+        member.OnPartySide && member.GrappledBy is { } id ? _order.FirstOrDefault(c => c.Id == id && c.IsEnemy) : null;
 
     /// <summary>
-    /// A monster's attack that grapples (the giant frog's Bite) hit a party character in melee: a target small enough has the
-    /// Grappled condition (escape DC of the stat block), unless the monster already holds someone.
+    /// A monster's attack that grapples (the giant frog's Bite) hit a member of the party's side in melee (a character or an
+    /// ally): a target small enough has the Grappled condition (escape DC of the stat block), unless the monster already holds
+    /// as many creatures as it can.
     /// </summary>
     private void MonsterGrapple(Combatant monster, AttackOption option, Combatant target)
     {
-        if (option.Grapple is not { } grapple || !option.Melee || monster.IsPlayer || !target.IsPlayer || target.IsDown
-            || target.GrappledBy is not null || target.SwallowedBy is not null || Size(target) > grapple.MaxSize || Party.Count(p => p.GrappledBy == monster.Id) >= grapple.Limit)
+        if (option.Grapple is not { } grapple || !option.Melee || !monster.IsEnemy || !target.OnPartySide || target.IsDown
+            || target.GrappledBy is not null || target.SwallowedBy is not null || Size(target) > grapple.MaxSize || PartySide.Count(p => p.GrappledBy == monster.Id) >= grapple.Limit)
             return;
         target.GrappledBy = monster.Id;
         target.GrappleDc = grapple.EscapeDc;
@@ -372,17 +373,17 @@ public sealed partial class Fight
             EndGrapple(c, new("s’est libéré", "broke free"));
     }
 
-    /// <summary>A party character held by a monster keeps the party from moving away: the hero won't leave them behind.</summary>
+    /// <summary>A member of the party's side held by a monster keeps the party from moving away: the hero won't leave them behind.</summary>
     private void EnsurePartyFree()
     {
-        if (Party.FirstOrDefault(p => p.SwallowedBy is not null && !p.Dead) is { } swallowed)
+        if (PartySide.FirstOrDefault(p => p.SwallowedBy is not null && !p.Dead) is { } swallowed)
         {
             var swallower = Find(swallowed.SwallowedBy!);
             throw new LocalizedException(LocalizedText.Create(l => l.Pick(
                 $"{swallowed.Name[l]} est englouti par {swallower.Name[l]} : le groupe ne peut pas s’éloigner avant que {swallower.Name[l]} tombe.",
                 $"{swallowed.Name[l]} is swallowed by {swallower.Name[l]}: the party can't move away until {swallower.Name[l]} falls.")));
         }
-        if (Party.FirstOrDefault(p => !p.IsDown && GrapplerOf(p) is not null) is { } held)
+        if (PartySide.FirstOrDefault(p => !p.IsDown && GrapplerOf(p) is not null) is { } held)
         {
             var grappler = GrapplerOf(held)!;
             throw new LocalizedException(LocalizedText.Create(l => l.Pick(

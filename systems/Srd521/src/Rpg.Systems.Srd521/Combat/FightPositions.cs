@@ -25,6 +25,7 @@ public sealed partial class Fight
         var to = range - 1;
         Spend(mover, StepCostFor(mover, range, to));
         int from = BandIndex(mover);
+        var inMelee = Opponents(mover).Where(o => !o.Dead && RangeBetween(mover, o) == CombatRange.Melee).ToList();
         // Whoever stands in melee with the mover and will not any more takes its chance.
         var left = Opponents(mover).Where(o => !o.Dead && RangeBetween(mover, o) == CombatRange.Melee && BandIndex(o) != from + direction).ToList();
         foreach (var opponent in left)
@@ -62,6 +63,10 @@ public sealed partial class Fight
                 break;
             }
         }
+        // An unnoticed gelatinous cube it steps up to: it walks into it.
+        if (mover.OnPartySide)
+            foreach (var cube in Opponents(mover).Where(o => !o.Dead && RangeBetween(mover, o) == CombatRange.Melee && !inMelee.Contains(o)).ToList())
+                WalkIntoCube(cube, [mover]);
         // A monster's Spirit Guardians: its Emanation reaches whoever is now in melee with it.
         foreach (var opponent in Opponents(mover).Where(o => !o.Dead && RangeBetween(mover, o) == CombatRange.Melee).ToList())
             MonsterSpiritGuardians(mover.IsEnemy ? mover : opponent, mover.IsEnemy ? opponent : mover);

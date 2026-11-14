@@ -112,7 +112,8 @@ public static class CombatTactics
     {
         for (int guard = 0; guard < 10 && !fight.IsOver && !ally.IsDown && (!ally.ActionUsed || ally.AttacksLeft > 0); guard++)
         {
-            var targets = fight.Enemies.Where(e => !e.Dead && !Fight.Hidden(e)).ToList();
+            // Swallowed: only the swallower can be struck.
+            var targets = fight.Enemies.Where(e => !e.Dead && !Fight.Hidden(e) && (ally.SwallowedBy is null || e.Id == ally.SwallowedBy)).ToList();
             if (targets.Count == 0)
                 break;
             var plan = BestPlan(fight, ally, targets);

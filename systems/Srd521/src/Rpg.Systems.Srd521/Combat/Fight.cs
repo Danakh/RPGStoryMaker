@@ -647,6 +647,9 @@ public sealed partial class Fight
         var c = Current;
         if (c.IsEnemy)
             Digest(c);
+        // A Transparent monster that took its turn has moved or acted: the party has seen it.
+        if (c.IsEnemy && !c.Incapacitated)
+            c.Noticed = true;
         if (!c.IsPlayer)
             DamageAuras(c);
         EndTurnSpells(c);
@@ -942,6 +945,9 @@ public sealed partial class Fight
             if (mover.OnPartySide)
                 foreach (var walker in PartySide.Where(p => !p.Dead && RangeBetween(p, enemy) == CombatRange.Melee).ToList())
                     MonsterSpiritGuardians(enemy, walker);
+            // An unnoticed gelatinous cube: the party walks into it.
+            if (mover.OnPartySide)
+                WalkIntoCube(enemy, PartySide.Where(p => !p.Dead && RangeBetween(p, enemy) == CombatRange.Melee));
             if (mover.IsEnemy)
                 TriggerReadied(enemy);
         }
@@ -2017,6 +2023,7 @@ public sealed partial class Fight
     private int DamageCore(Combatant attacker, AttackOption option, Combatant target, int amount, DamageType type, bool critical, LocalizedText detail,
         (int Amount, DamageType Type, string Detail)? other)
     {
+        target.Noticed = true;
         // Lightning Absorption: that damage heals the monster instead.
         int absorbed = Absorbs(target, type, amount);
         int otherAbsorbed = other is { } absorbedOther ? Absorbs(target, absorbedOther.Type, absorbedOther.Amount) : 0;
@@ -2241,10 +2248,11 @@ public sealed partial class Fight
     }
 
     /// <param name="magical">A save against a spell or another magical effect (Magic Resistance).</param>
-    private D20TestResult RollSave(Combatant c, Ability ability, int dc, Condition? against, RollMode mode = RollMode.Normal, bool magical = false) =>
-        As(c, () => RollSaveCore(c, ability, dc, against, mode, magical));
+    /// <param name="modeSource">What gives <paramref name="mode"/> (shown with the roll); "fighting" by default.</param>
+    private D20TestResult RollSave(Combatant c, Ability ability, int dc, Condition? against, RollMode mode = RollMode.Normal, bool magical = false, LocalizedText? modeSource = null) =>
+        As(c, () => RollSaveCore(c, ability, dc, against, mode, magical, modeSource));
 
-    private D20TestResult RollSaveCore(Combatant c, Ability ability, int dc, Condition? against, RollMode mode, bool magical)
+    private D20TestResult RollSaveCore(Combatant c, Ability ability, int dc, Condition? against, RollMode mode, bool magical, LocalizedText? modeSource)
     {
         var spec = D20TestSpec.Save(ability, dc) with { Against = against };
         var setup = c.IsPlayer
@@ -2253,7 +2261,7 @@ public sealed partial class Fight
         if (c.Dodging && ability == Ability.Dexterity && !c.Incapacitated)
             setup.AddAdvantage(new("Esquive", "Dodge"), RollMode.Advantage);
         if (mode != RollMode.Normal)
-            setup.AddAdvantage(new("combat en cours", "fighting"), mode);
+            setup.AddAdvantage(modeSource ?? new("combat en cours", "fighting"), mode);
         if (c.IsPlayer && ability == Ability.Dexterity && HasEffect("haste"))
             setup.AddAdvantage(new("Hâte", "Haste"), RollMode.Advantage);
         if (c.Raging && ability == Ability.Strength)

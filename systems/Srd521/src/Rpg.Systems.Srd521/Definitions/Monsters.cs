@@ -139,6 +139,8 @@ public sealed record MonsterHitSave
 [JsonDerivedType(typeof(SunlightSensitivityTrait), "sunlightSensitivity")]
 [JsonDerivedType(typeof(CorrosiveFormTrait), "corrosiveForm")]
 [JsonDerivedType(typeof(ReactionOnHitTrait), "reactionOnHit")]
+[JsonDerivedType(typeof(OozeCubeTrait), "oozeCube")]
+[JsonDerivedType(typeof(TransparentTrait), "transparent")]
 public abstract record MonsterTrait
 {
     public required LocalizedText Name { get; init; }
@@ -223,6 +225,28 @@ public sealed record CorrosiveFormTrait : MonsterTrait
 public sealed record ReactionOnHitTrait : MonsterTrait
 {
     public required string Action { get; init; }
+}
+
+/// <summary>
+/// Ooze Cube (the gelatinous cube): a creature that enters its space is subjected to its grappling save action
+/// <see cref="Engulf"/> with Disadvantage; as an action, a creature within 5 feet pulls someone out of it with a Strength
+/// (Athletics) check against <see cref="PullDc"/>, taking <see cref="PullDamage"/>.
+/// </summary>
+public sealed record OozeCubeTrait : MonsterTrait
+{
+    public required string Engulf { get; init; }
+    public required int PullDc { get; init; }
+    public required string PullDamage { get; init; }
+    public required DamageType PullDamageType { get; init; }
+}
+
+/// <summary>
+/// Transparent (the gelatinous cube): until it has moved or acted, a creature notices it only with a Wisdom (Perception)
+/// check against <see cref="Dc"/> — the game reads the passive Perception of whoever steps up to it.
+/// </summary>
+public sealed record TransparentTrait : MonsterTrait
+{
+    public required int Dc { get; init; }
 }
 
 /// <summary>"While in sunlight, the monster has Disadvantage on ability checks and attack rolls" (<see cref="Combat.Fight.Sunlight"/>).</summary>

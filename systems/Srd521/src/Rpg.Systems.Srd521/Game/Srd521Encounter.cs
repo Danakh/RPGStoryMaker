@@ -78,7 +78,7 @@ public sealed class Srd521Encounter : IEncounter
             case "approach" or "retreat" or "mount" or "dismount":
                 return CommandColor.Yellow;
             case "attack" or "dodge" or "wake" or "touch" or "spark" or "turn" or "lands" or "breath" or "preserve" or "throw"
-                or "grapple" or "shove" or "help" or "influence" or "study" or "ready" or "search" or "escape":
+                or "grapple" or "shove" or "help" or "influence" or "study" or "ready" or "search" or "escape" or "pull":
                 return CommandColor.Orange;
             case "dash" or "disengage" or "hide":
                 return words[^1] == "bonus" ? CommandColor.Green : CommandColor.Orange;
@@ -177,7 +177,7 @@ public sealed class Srd521Encounter : IEncounter
             var groups = new List<EncounterCommandGroup>();
             var attacks = Fight.AttacksOf(pc);
             var living = Fight.Enemies.Where(e => !e.Dead).ToList();
-            bool canRetreat = pc.MovementLeft > 0 && pc.MovementLeft >= Fight.RetreatCost && Fight.Party.All(p => (p.Dead || p.SwallowedBy is null) && (p.IsDown || Fight.GrapplerOf(p) is null));
+            bool canRetreat = pc.MovementLeft > 0 && pc.MovementLeft >= Fight.RetreatCost && Fight.PartySide.All(p => (p.Dead || p.SwallowedBy is null) && (p.IsDown || Fight.GrapplerOf(p) is null));
             bool allFar = living.All(e => e.Range == CombatRange.Far);
             LocalizedText MoveHint(int feet) => LocalizedText.Create(l => l.Pick($"Déplacement : {RulesText.Distance(feet, l)}", $"Movement: {RulesText.Distance(feet, l)}"));
             // Retreating moves away from every enemy: offered next to each of them, before or after attacking.
@@ -307,6 +307,9 @@ public sealed class Srd521Encounter : IEncounter
                 foreach (var sleeper in Fight.Wakeable)
                     others.Add(new(LocalizedText.Create(l => l.Pick($"Réveiller {sleeper.Name[l]}", $"Wake {sleeper.Name[l]}")), $"wake {sleeper.Id}",
                         T("Action : le tire du Sommeil", "Action: shakes them out of Sleep")));
+                foreach (var caught in Fight.PullableOut)
+                    others.Add(new(LocalizedText.Create(l => l.Pick($"Extraire {caught.Name[l]}", $"Pull out {caught.Name[l]}")), $"pull {caught.Id}",
+                        T("Action : Force (Athlétisme) DD 12 pour le tirer hors du cube ; 3d6 dégâts d’acide", "Action: DC 12 Strength (Athletics) to pull them out of the cube; 3d6 Acid damage")));
             }
             else if (haste)
             {
