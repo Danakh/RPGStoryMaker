@@ -31,7 +31,7 @@ public sealed record MonsterAttackDefinition
     public required MonsterAttackKind Kind { get; init; }
     /// <summary>Attack roll bonus as written in the stat block.</summary>
     public required int Bonus { get; init; }
-    /// <summary>In feet, for melee attacks.</summary>
+    /// <summary>In feet, for melee attacks: beyond 5 feet the attack reaches the bands it covers (the roper's Tentacle, 60 feet).</summary>
     public int Reach { get; init; } = 5;
     /// <summary>Normal / long range in feet, for ranged attacks.</summary>
     public int? RangeNormal { get; init; }
@@ -57,6 +57,10 @@ public sealed record MonsterAttackDefinition
 
     [JsonIgnore]
     public DiceExpression DamageExpression => DiceExpression.Parse(Damage);
+
+    /// <summary>"0": a hit deals no damage, it only does what the attack says (the roper's Tentacle grapples and poisons).</summary>
+    [JsonIgnore]
+    public bool NoDamage => Damage == "0";
 
     public bool IsMelee => Kind is MonsterAttackKind.Melee or MonsterAttackKind.MeleeOrRanged;
     public bool IsRanged => Kind is MonsterAttackKind.Ranged or MonsterAttackKind.MeleeOrRanged;
@@ -140,6 +144,7 @@ public sealed record MonsterHitSave
 [JsonDerivedType(typeof(CorrosiveFormTrait), "corrosiveForm")]
 [JsonDerivedType(typeof(ReactionOnHitTrait), "reactionOnHit")]
 [JsonDerivedType(typeof(OozeCubeTrait), "oozeCube")]
+[JsonDerivedType(typeof(ReelTrait), "reel")]
 [JsonDerivedType(typeof(TransparentTrait), "transparent")]
 public abstract record MonsterTrait
 {
@@ -172,6 +177,11 @@ public sealed record MultiattackTrait : MonsterTrait
     public IReadOnlyList<string> With { get; init; } = [];
     /// <summary>Ids of <see cref="MonsterDefinition.SaveAttacks"/> that may replace one of the attacks.</summary>
     public IReadOnlyList<string> Replace { get; init; } = [];
+    /// <summary>
+    /// The most times an attack is made in one Multiattack ("two Tentacle attacks … and two Bite attacks"); an attack not
+    /// listed is not limited.
+    /// </summary>
+    public IReadOnlyDictionary<string, int> Limits { get; init; } = new Dictionary<string, int>();
 }
 
 /// <summary>Advantage on saving throws against spells and other magical effects.</summary>
@@ -238,6 +248,17 @@ public sealed record OozeCubeTrait : MonsterTrait
     public required int PullDc { get; init; }
     public required string PullDamage { get; init; }
     public required DamageType PullDamageType { get; init; }
+}
+
+/// <summary>
+/// Reel (the roper), part of its Multiattack after its first attacks: each creature it grapples is pulled up to
+/// <see cref="Feet"/> straight toward it — one band closer.
+/// </summary>
+public sealed record ReelTrait : MonsterTrait
+{
+    public required int Feet { get; init; }
+    /// <summary>Attacks of the Multiattack made before reeling ("two Tentacle attacks, uses Reel, and makes two Bite attacks").</summary>
+    public int After { get; init; } = 2;
 }
 
 /// <summary>

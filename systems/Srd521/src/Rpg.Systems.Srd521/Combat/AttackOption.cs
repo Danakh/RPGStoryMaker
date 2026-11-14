@@ -22,6 +22,10 @@ public sealed record AttackOption
     public required bool Melee { get; init; }
     public int? RangeNormal { get; init; }
     public int? RangeLong { get; init; }
+    /// <summary>Reach in feet of a melee attack: 5 or 10 feet stay in the melee band, 60 feet reach every band (the roper's Tentacle).</summary>
+    public int Reach { get; init; } = 5;
+    /// <summary>A hit deals no damage, only its effects (the roper's Tentacle grapples).</summary>
+    public bool NoDamage { get; init; }
     /// <summary>Attack roll modifiers that do not depend on the target (ability, proficiency, Archery, conditions…).</summary>
     public required Func<D20TestSetup> BuildTest { get; init; }
     /// <summary>Damage dice without the flat bonus; null for a flat amount (Unarmed Strike).</summary>
@@ -67,7 +71,7 @@ public sealed record AttackOption
 
     /// <summary>Whether the target is close enough: melee attacks need the Melee band, ranged attacks the long range.</summary>
     public bool CanReach(CombatRange range) =>
-        Melee ? range == CombatRange.Melee : range.Feet() <= (RangeLong ?? 0);
+        Melee ? range.Feet() <= Math.Max(5, Reach) : range.Feet() <= (RangeLong ?? 0);
 
     public bool IsLongRange(CombatRange range) => !Melee && range.Feet() > (RangeNormal ?? 0);
 
@@ -122,6 +126,8 @@ public static class AttackOptions
                     Melee = mode.Melee,
                     RangeNormal = mode.Melee ? null : attack.RangeNormal,
                     RangeLong = mode.Melee ? null : attack.RangeLong,
+                    Reach = mode.Melee ? attack.Reach : 5,
+                    NoDamage = attack.NoDamage,
                     BuildTest = () =>
                     {
                         var setup = new D20TestSetup(new D20TestSpec(D20TestKind.AttackRoll, Ability.Strength)).AddModifier(AttackBonus, attack.Bonus);

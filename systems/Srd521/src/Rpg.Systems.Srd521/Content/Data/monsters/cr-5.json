@@ -228,11 +228,12 @@
     "challengeRating": "5", "experience": 1800, "proficiencyBonus": 3, "darkvision": 60,
     "traits": [
       {"kind": "text", "name": {"en": "Spider Climb", "fr": "Pattes d’araignée"}, "description": {"en": "The roper can climb difficult surfaces, including along ceilings, without needing to make an ability check.", "fr": "L’enlaceur peut parcourir les parois les plus difficiles à escalader, y compris les plafonds, sans passer par un test de caractéristique."}},
-      {"kind": "multiattack", "count": 4, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The roper makes two Tentacle attacks, uses Reel, and makes two Bite attacks.", "fr": "L’enlaceur effectue deux attaques de Tentacule, recourt à Traction et effectue deux attaques de Morsure."}},
-      {"kind": "text", "name": {"en": "Tentacle", "fr": "Tentacule"}, "description": {"en": "Melee Attack Roll: +7, reach 60 ft. Hit: The target has the Grappled condition (escape DC 14) from one of six tentacles, and the target has the Poisoned condition until the grapple ends. The tentacle can be damaged, freeing a creature it has Grappled when destroyed (AC 20, HP 10, Immunity to Poison and Psychic damage). Damaging the tentacle deals no damage to the roper, and a destroyed tentacle regrows at the start of the roper’s next turn.", "fr": "Corps à corps : +7, allonge 18 m. Touché : la cible subit l’état Agrippé (évasion DD 14) par l’un des six tentacules, ainsi que l’état Empoisonné tant qu’elle est Agrippée. Le tentacule peut subir des dégâts et libère la créature Agrippée s’il est détruit (CA 20, 10 pv, Immunité contre les dégâts psychiques et de poison). Infliger des dégâts à un tentacule n’en inflige aucun à l’enlaceur, et tout tentacule ainsi détruit repousse au début du tour suivant de l’enlaceur."}},
-      {"kind": "text", "name": {"en": "Reel", "fr": "Traction"}, "description": {"en": "The roper pulls each creature Grappled by it up to 30 feet straight toward it.", "fr": "L’enlaceur tire vers lui chaque créature Agrippée, en ligne droite, d’un maximum de 9 m."}}
+      {"kind": "multiattack", "count": 4, "limits": {"tentacle": 2, "bite": 2}, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The roper makes two Tentacle attacks, uses Reel, and makes two Bite attacks.", "fr": "L’enlaceur effectue deux attaques de Tentacule, recourt à Traction et effectue deux attaques de Morsure."}},
+      {"kind": "reel", "feet": 30, "name": {"en": "Reel", "fr": "Traction"}, "description": {"en": "The roper pulls each creature Grappled by it up to 30 feet straight toward it.", "fr": "L’enlaceur tire vers lui chaque créature Agrippée, en ligne droite, d’un maximum de 9 m."}}
     ],
     "attacks": [
+      {"id": "tentacle", "name": {"en": "Tentacle", "fr": "Tentacule"}, "kind": "melee", "bonus": 7, "reach": 60, "damage": "0", "damageType": "bludgeoning",
+        "grapple": {"escapeDc": 14, "maxSize": "gargantuan", "while": ["poisoned"], "limit": 6}},
       {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 7, "damage": "3d8+4", "damageType": "piercing"}
     ]
   },

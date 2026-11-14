@@ -32,9 +32,12 @@ public static class CombatTactics
         // A spell cast as a Bonus Action before attacking: Bless (Divine Aid).
         fight.MonsterOpeningSpell(monster);
         var multiattack = monster.Monster?.Traits.OfType<Definitions.MultiattackTrait>().FirstOrDefault();
-        bool attacked = false, replaced = false;
+        bool attacked = false, replaced = false, reeled = false;
         for (int guard = 0; guard < 10 && !fight.IsOver && !monster.IsDown && (!monster.ActionUsed || monster.AttacksLeft > 0); guard++)
         {
+            // Reel, part of the Multiattack: those its first attacks grappled are pulled within reach of the others.
+            if (!reeled && fight.Reel(monster))
+                reeled = true;
             // Hidden characters can't be targeted: with nobody else in sight, the monster searches for them.
             // The party's side: its characters, then the allies standing with them.
             var standing = fight.PartySide.Where(p => !p.IsDown && !Fight.Hidden(p) && p.SwallowedBy is null).ToList();
@@ -68,6 +71,12 @@ public static class CombatTactics
             }
             if (plan is null)
             {
+                // Nothing left in reach of its Multiattack: Reel brings those it grapples closer, then it goes on.
+                if (!reeled && fight.Reel(monster, early: true))
+                {
+                    reeled = true;
+                    continue;
+                }
                 // Charge, Leap: a Bonus Action to close in, then the plan is weighed again.
                 if (fight.BonusMove(monster))
                     continue;
@@ -437,7 +446,8 @@ public static class CombatTactics
     /// </summary>
     private static IEnumerable<AttackOption> OptionsOf(Fight fight, Combatant attacker)
     {
-        var options = fight.AttacksOf(attacker).Concat(fight.DrawableAttacksOf(attacker));
+        // A Multiattack that limits an attack ("two Bite attacks"): spent ones are left out.
+        var options = fight.AttacksOf(attacker).Where(o => !Fight.AttackSpent(attacker, o)).Concat(fight.DrawableAttacksOf(attacker));
         // Not with the action of Action Surge (no Magic action).
         if (attacker.IsPlayer && !attacker.ActionUsed && !attacker.SurgeUsed)
             options = options.Concat(fight.CombatSpells()

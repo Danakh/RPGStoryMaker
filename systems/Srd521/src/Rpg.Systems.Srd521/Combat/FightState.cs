@@ -92,6 +92,7 @@ public sealed record CombatantState
     public bool Disengaged { get; init; }
     public bool Dodging { get; init; }
     public int AttacksLeft { get; init; }
+    public IReadOnlyList<string> AttacksMade { get; init; } = [];
     public int SneakAttackTurn { get; init; }
     public int SavageAttackerTurn { get; init; } = -1;
     public int GiantBoonTurn { get; init; } = -1;
@@ -179,7 +180,7 @@ public sealed record CombatantState
         Conditions = c.Conditions.Active.Order().ToList(), ExhaustionLevel = c.Conditions.ExhaustionLevel,
         Range = c.Range, Advance = c.Advance, MountId = c.MountId, MountActionUsed = c.MountActionUsed, Dead = c.Dead, Stable = c.Stable, DeathSaveSuccesses = c.DeathSaveSuccesses, DeathSaveFailures = c.DeathSaveFailures,
         ActionUsed = c.ActionUsed, BonusActionUsed = c.BonusActionUsed, ReactionUsed = c.ReactionUsed, MovementLeft = c.MovementLeft,
-        Disengaged = c.Disengaged, Dodging = c.Dodging, AttacksLeft = c.AttacksLeft, SneakAttackTurn = c.SneakAttackTurn, SavageAttackerTurn = c.SavageAttackerTurn, GiantBoonTurn = c.GiantBoonTurn,
+        Disengaged = c.Disengaged, Dodging = c.Dodging, AttacksLeft = c.AttacksLeft, AttacksMade = c.AttacksMade, SneakAttackTurn = c.SneakAttackTurn, SavageAttackerTurn = c.SavageAttackerTurn, GiantBoonTurn = c.GiantBoonTurn,
         GuidedUntilTurn = c.GuidedUntilTurn, SleepStage = c.SleepStage, SleepDc = c.SleepDc, HoldDc = c.HoldDc, HoldCondition = c.HoldCondition, HoldAbility = c.HoldAbility, HoldWorsens = c.HoldWorsens, TimedConditions = c.TimedConditions, ImmuneTo = c.ImmuneTo, RegenerationStopped = c.RegenerationStopped, Hindrances = c.Hindrances, Shrink = c.Shrink, SplitFrom = c.SplitFrom, SteadyAimTurn = c.SteadyAimTurn, SkipTurn = c.SkipTurn, TurnedUntilRound = c.TurnedUntilRound, SpellConditions = c.SpellConditions, SpellsCast = c.SpellsCast, Concentration = c.Concentration, BlessedBy = c.BlessedBy, SanctuaryDc = c.SanctuaryDc,
         ShieldActive = c.ShieldActive, SlotSpentTurn = c.SlotSpentTurn, ResistanceTurn = c.ResistanceTurn,
         GuardiansTurn = c.GuardiansTurn, HasteActionUsed = c.HasteActionUsed, Lethargic = c.Lethargic, LethargyActive = c.LethargyActive,
@@ -209,7 +210,7 @@ public sealed record CombatantState
         Conditions = new ConditionState { Active = Conditions.ToHashSet(), ExhaustionLevel = ExhaustionLevel },
         Range = Range, Advance = Advance, MountId = MountId, MountActionUsed = MountActionUsed, Dead = Dead, Stable = Stable, DeathSaveSuccesses = DeathSaveSuccesses, DeathSaveFailures = DeathSaveFailures,
         ActionUsed = ActionUsed, BonusActionUsed = BonusActionUsed, ReactionUsed = ReactionUsed, MovementLeft = MovementLeft,
-        Disengaged = Disengaged, Dodging = Dodging, AttacksLeft = AttacksLeft, SneakAttackTurn = SneakAttackTurn, SavageAttackerTurn = SavageAttackerTurn, GiantBoonTurn = GiantBoonTurn,
+        Disengaged = Disengaged, Dodging = Dodging, AttacksLeft = AttacksLeft, AttacksMade = AttacksMade, SneakAttackTurn = SneakAttackTurn, SavageAttackerTurn = SavageAttackerTurn, GiantBoonTurn = GiantBoonTurn,
         GuidedUntilTurn = GuidedUntilTurn, SleepStage = SleepStage, SleepDc = SleepDc, HoldDc = HoldDc, HoldCondition = HoldCondition, HoldAbility = HoldAbility, HoldWorsens = HoldWorsens, TimedConditions = TimedConditions, ImmuneTo = ImmuneTo, RegenerationStopped = RegenerationStopped, Hindrances = Hindrances, Shrink = Shrink, SplitFrom = SplitFrom, SteadyAimTurn = SteadyAimTurn, SkipTurn = SkipTurn, TurnedUntilRound = TurnedUntilRound, SpellConditions = SpellConditions, SpellsCast = SpellsCast, Concentration = Concentration, BlessedBy = BlessedBy, SanctuaryDc = SanctuaryDc,
         ShieldActive = ShieldActive, SlotSpentTurn = SlotSpentTurn, ResistanceTurn = ResistanceTurn,
         GuardiansTurn = GuardiansTurn, HasteActionUsed = HasteActionUsed, Lethargic = Lethargic, LethargyActive = LethargyActive,

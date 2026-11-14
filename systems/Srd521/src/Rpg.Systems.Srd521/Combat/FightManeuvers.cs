@@ -258,9 +258,48 @@ public sealed partial class Fight
                 EndGrapple(held, LocalizedText.Empty);
             else if (grappler is null || grappler.IsDown || grappler.Incapacitated)
                 EndGrapple(held, new("l’agrippeur est Neutralisé", "the grappler is Incapacitated"));
-            else if (RangeBetween(held, grappler) != CombatRange.Melee)
+            else if (RangeBetween(held, grappler).Feet() > GrappleReach(grappler))
                 EndGrapple(held, new("hors d’allonge", "out of reach"));
         }
+    }
+
+    /// <summary>How far a grappler holds what it grapples: 5 feet, or the reach of a monster's grappling attack (the roper's Tentacle, 60 feet).</summary>
+    private static int GrappleReach(Combatant grappler) =>
+        Math.Max(5, grappler.IsPlayer ? 5 : grappler.Monster?.Attacks.Where(a => a.Grapple is not null && a.IsMelee).Select(a => a.Reach).DefaultIfEmpty(5).Max() ?? 5);
+
+    /// <summary>Whether a monster made all the attacks of <paramref name="option"/>'s kind its Multiattack allows this turn.</summary>
+    internal static bool AttackSpent(Combatant monster, AttackOption option) =>
+        monster.Monster?.Traits.OfType<MultiattackTrait>().FirstOrDefault() is { } multiattack && multiattack.Limits.TryGetValue(option.Id, out int limit)
+        && monster.AttacksMade.Count(id => id == option.Id) >= limit;
+
+    /// <summary>
+    /// Reel (the roper), after its first attacks: each member of the party's side it grapples farther than 5 feet is pulled
+    /// one band toward it (forced movement: no Opportunity Attack). A companion or an ally steps out of the party toward it;
+    /// the hero, who leads the party, is pulled with it — the game's reading of a line of bands. Returns whether it reeled.
+    /// </summary>
+    /// <param name="early">Before <see cref="ReelTrait.After"/> attacks: the monster has nothing else to strike in reach.</param>
+    internal bool Reel(Combatant monster, bool early = false)
+    {
+        if (monster.Monster?.Traits.OfType<ReelTrait>().FirstOrDefault() is not { } reel || monster.Incapacitated || !monster.ActionUsed
+            || (!early && monster.AttacksMade.Count < reel.After))
+            return false;
+        var held = PartySide.Where(p => p.GrappledBy == monster.Id && !p.Dead && RangeBetween(p, monster) != CombatRange.Melee).ToList();
+        if (held.Count == 0)
+            return false;
+        foreach (var p in held)
+        {
+            int bands = Math.Max(1, reel.Feet / 30);
+            for (int i = 0; i < bands && RangeBetween(p, monster) != CombatRange.Melee; i++)
+            {
+                if (p.IsHero)
+                    monster.Range--;
+                else
+                    p.Advance = Math.Clamp(p.Advance + Math.Sign(BandIndex(monster) - BandIndex(p)), 0, (int)CombatRange.Far);
+            }
+            Say(LocalizedText.Create(l => l.Pick($"{monster.Name[l]} — {reel.Name[l]} : {p.Name[l]} est tiré vers lui ({RangeBetween(p, monster).Name()[l]}).",
+                $"{monster.Name[l]} — {reel.Name[l]}: {p.Name[l]} is pulled toward it ({RangeBetween(p, monster).Name()[l]}).")));
+        }
+        return true;
     }
 
     /// <summary>

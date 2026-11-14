@@ -317,6 +317,9 @@ public static class ContentValidator
                 errors.Add($"{context}: multiattack with fewer than two attacks (or one attack and an action).");
             foreach (var id in trait.With.Concat(trait.Replace).Where(id => monster.SaveAttacks.All(a => a.Id != id)))
                 errors.Add($"{context}: multiattack names an unknown save action \"{id}\".");
+            foreach (var (id, limit) in trait.Limits)
+                if (monster.Attacks.All(a => a.Id != id) || limit < 1)
+                    errors.Add($"{context}: multiattack limits an unknown attack \"{id}\" (or less than once).");
         }
         foreach (var trait in monster.Traits)
         {
@@ -341,6 +344,7 @@ public static class ContentValidator
                     if (monster.SaveAttacks.FirstOrDefault(a => a.Id == ooze.Engulf) is not { Grapple: not null })
                         errors.Add($"{context} / ooze cube: \"{ooze.Engulf}\" is not a grappling save action.");
                     break;
+                case ReelTrait { Feet: < 5 }:
                 case BonusMoveTrait { Feet: < 5 }:
                 case RegenerationTrait { HitPoints: < 1 }:
                 case TransparentTrait { Dc: < 5 or > 30 }:

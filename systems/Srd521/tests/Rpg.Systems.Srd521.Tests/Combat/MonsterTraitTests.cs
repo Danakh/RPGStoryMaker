@@ -239,4 +239,61 @@ public class MonsterTraitTests
         }
         Assert.True(walkedIn > 0 && pulled > 0, $"{walkedIn} {pulled}");
     }
+
+    [Fact]
+    public void ARoper_GrapplesFromAfarWithItsTentacles_ReelsThemIn_ThenBitesTwice()
+    {
+        var roper = Catalog.Monsters["roper"];
+        var tentacle = roper.Attacks.Single(a => a.Id == "tentacle");
+        Assert.True(tentacle.NoDamage);
+        Assert.Equal((60, 14, Condition.Poisoned), (tentacle.Reach, tentacle.Grapple!.EscapeDc, tentacle.Grapple.While.Single()));
+        Assert.Equal(2, roper.Traits.OfType<MultiattackTrait>().Single().Limits["bite"]);
+        Assert.DoesNotContain(roper.Traits, t => t is TextTrait && t.Name.English is "Tentacle" or "Reel");
+        int reeled = 0;
+        for (ulong seed = 1; seed <= 60 && reeled < 2; seed++)
+        {
+            var fight = Fight.Start(Catalog, FightTests.Thorin() with { HeroicInspiration = false }, [new EnemyGroup("roper", 1, CombatRange.Near)], new SeededRandomSource(seed));
+            if (fight.IsOver || fight.Current != fight.Player)
+                continue;
+            int logged = fight.Log.Count;
+            fight.EndTurn();
+            var lines = fight.Log.Skip(logged).Select(e => e.Text.French).ToList();
+            var turn = string.Join("\n", lines);
+            Assert.True(turn.Split("Enlaceur → Thorin, Morsure").Length - 1 <= 2, turn);
+            if (!turn.Contains("Traction : Thorin est tiré vers lui (au contact)."))
+                continue;
+            reeled++;
+            Assert.Contains("Enlaceur → Thorin, Tentacule", turn);
+            Assert.Contains("Thorin subit l’état Agrippé (Tentacule de Enlaceur, évasion DD 14)", turn);
+            Assert.Contains("Tant que dure l’empoignade : Empoisonné.", turn);
+            Assert.DoesNotContain("Tentacule : touché →", turn);
+            // The tentacle hit dealt no damage: the line of the hit is followed by the grapple, not by damage.
+            int hit = lines.FindIndex(line => line.StartsWith("Enlaceur → Thorin, Tentacule") && line.EndsWith("touché"));
+            Assert.Contains("Agrippé", lines[hit + 1]);
+            Assert.True(fight.Enemies[0].Range == CombatRange.Melee || fight.Player.IsDown, turn);
+        }
+        Assert.True(reeled > 0);
+    }
+
+    [Fact]
+    public void ARopersTentacle_HoldsAPartyMemberBeyondMelee()
+    {
+        // Pip, a companion who stays with the party, is grappled from 30 feet; the grapple is not ended for being out of melee.
+        for (ulong seed = 1; seed <= 80; seed++)
+        {
+            var companions = new List<FightCompanion> { new("pip", FightTests.Pip(), CompanionTactics.Parse("fighter")) };
+            var fight = Fight.Start(Catalog, FightTests.Thorin() with { HeroicInspiration = false }, [new EnemyGroup("roper", 1, CombatRange.Far)],
+                new SeededRandomSource(seed), companions: companions);
+            if (fight.IsOver || fight.Current != fight.Player)
+                continue;
+            fight.EndTurn();
+            var held = fight.Party.FirstOrDefault(p => p.GrappledBy == fight.Enemies[0].Id && Fight.RangeBetween(p, fight.Enemies[0]) != CombatRange.Melee);
+            if (held is null || fight.IsOver)
+                continue;
+            Assert.True(held.Conditions.Has(Condition.Grappled) && held.Conditions.Has(Condition.Poisoned), Text(fight));
+            Assert.Throws<LocalizedException>(() => fight.Retreat());
+            return;
+        }
+        Assert.Fail("no grapple from afar");
+    }
 }

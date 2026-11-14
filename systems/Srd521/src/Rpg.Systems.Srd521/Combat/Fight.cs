@@ -582,6 +582,7 @@ public sealed partial class Fight
         c.ActionUsed = c.BonusActionUsed = c.ReactionUsed = c.Disengaged = c.Dodging = false;
         c.CleaveUsed = c.NickUsed = c.LightExtraAttackUsed = c.SurgeUsed = c.HasteActionUsed = false;
         c.AttacksLeft = 0;
+        c.AttacksMade = [];
         c.FreeInteractionUsed = false;
         c.AttackManipulations = 0;
         c.LightAttackItemId = null;
@@ -839,6 +840,9 @@ public sealed partial class Fight
             {
                 throw new LocalizedException(error);
             }
+            if (AttackSpent(c, option))
+                throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{option.Name[l]} : plus d’attaque de ce genre dans les Attaques multiples de ce tour.",
+                    $"{option.Name[l]}: no attack of that kind left in this turn’s Multiattack.")));
         }
         catch (LocalizedException)
         {
@@ -854,6 +858,8 @@ public sealed partial class Fight
         else if (c.IsPlayer)
             c.AttackManipulations++;
         c.AttacksLeft--;
+        if (!c.IsPlayer)
+            c.AttacksMade = [.. c.AttacksMade, option.Id];
         if (option.Light)
             c.LightAttackItemId ??= option.ItemId;
         target = RedirectAttack(c, target);
@@ -1619,6 +1625,10 @@ public sealed partial class Fight
         damage *= DefenseFactor(target, option.DamageType);
         if (option.ExtraDamage is { } other)
             damage += AttackOption.Average(other.Dice) * DefenseFactor(target, other.Type);
+        // An attack that only grapples (the roper's Tentacle): the Grappled condition and the ones it brings, 5 each.
+        if (option.NoDamage && option.Grapple is { } grapple && target.GrappledBy is null && Size(target) <= grapple.MaxSize
+            && PartySide.Count(x => x.GrappledBy == attacker.Id) < grapple.Limit)
+            damage += 5 + 5 * grapple.While.Count(c => !target.Conditions.Has(c));
         return p * damage;
     }
 
@@ -1727,6 +1737,12 @@ public sealed partial class Fight
         });
         Say(line);
 
+        // An attack that deals no damage (the roper's Tentacle): only what a hit does.
+        if (hit && option.NoDamage)
+        {
+            ApplyOnHit(attacker, option, target, 0, kind);
+            return true;
+        }
         if (!hit)
         {
             if (option.Mastery == WeaponMastery.Graze && option.AbilityModifier > 0 && kind != AttackKind.Cleave)

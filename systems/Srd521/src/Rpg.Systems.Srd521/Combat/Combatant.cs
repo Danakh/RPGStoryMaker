@@ -141,6 +141,8 @@ public sealed class Combatant
     public bool Dodging { get; internal set; }
     /// <summary>Attacks left in the current Attack action (Multiattack).</summary>
     public int AttacksLeft { get; internal set; }
+    /// <summary>Ids of the attacks a monster made this turn with the Attack action (<see cref="Definitions.MultiattackTrait.Limits"/>).</summary>
+    public IReadOnlyList<string> AttacksMade { get; internal set; } = [];
     internal int SneakAttackTurn { get; set; } = -1;
     internal int SavageAttackerTurn { get; set; } = -1;
     /// <summary>The turn Giant Ancestry's Fire's Burn, Frost's Chill or Hill's Tumble was last used (once per turn).</summary>
