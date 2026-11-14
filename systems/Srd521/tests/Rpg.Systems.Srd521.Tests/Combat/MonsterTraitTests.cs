@@ -168,4 +168,36 @@ public class MonsterTraitTests
         }
         Assert.True(engulfed > 0);
     }
+
+    [Fact]
+    public void AGelatinousCube_EngulfsEveryoneInMelee_AndBurnsThemOnItsTurns()
+    {
+        Assert.Equal(4, Catalog.Monsters["gelatinous-cube"].SaveAttacks.Single(a => a.Id == "engulf").Grapple!.Limit);
+        int engulfed = 0;
+        for (ulong seed = 1; seed <= 60 && engulfed < 2; seed++)
+        {
+            var companions = new List<FightCompanion> { new("pip", FightTests.Pip(), CompanionTactics.Parse("fighter")) };
+            var fight = Fight.Start(Catalog, FightTests.Thorin() with { HeroicInspiration = false }, [new EnemyGroup("gelatinous-cube", 1, CombatRange.Melee)],
+                new SeededRandomSource(seed), companions: companions);
+            if (fight.IsOver || fight.Current != fight.Player || fight.Party.Any(p => p.Conditions.Has(Condition.Grappled)))
+                continue;
+            fight.EndTurn();
+            var held = fight.Party.Where(p => p.Conditions.Has(Condition.Grappled)).ToList();
+            if (held.Count == 0 || fight.IsOver || fight.Party.Any(p => p.IsDown))
+                continue;
+            engulfed++;
+            Assert.All(held, p => Assert.True(p.Conditions.Has(Condition.Restrained)));
+            Assert.True(Text(fight).Contains("Tant que dure l’empoignade : Entravé ; 3d6 dégâts d’acide au début de chacun des tours de Cube gélatineux."), Text(fight));
+            // Its next turn: those it holds burn first, and it does not engulf them again.
+            int before = held[0].HitPoints;
+            int logged = fight.Log.Count;
+            while (!fight.IsOver && fight.Current != fight.Enemies[0] && fight.Current == fight.Player)
+                fight.EndTurn();
+            var later = string.Join(" | ", fight.Log.Skip(logged).Select(e => e.Text.French));
+            if (held[0].Conditions.Has(Condition.Grappled) && !held[0].IsDown)
+                Assert.True(held[0].HitPoints < before || later.Contains("acide"), later);
+            Assert.DoesNotContain($"Enveloppement : {held[0].Name.French}, jet", later);
+        }
+        Assert.True(engulfed > 0);
+    }
 }

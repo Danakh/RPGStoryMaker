@@ -75,6 +75,10 @@ public sealed record MonsterGrapple
     /// <summary>Damage the target takes at the start of each of its turns while grappled (the shambling mound's Engulf: 3d6 Lightning).</summary>
     public string? TurnDamage { get; init; }
     public DamageType? TurnDamageType { get; init; }
+    /// <summary><see cref="TurnDamage"/> comes at the start of each of the monster's turns instead (the gelatinous cube's Engulf).</summary>
+    public bool OnHolderTurn { get; init; }
+    /// <summary>How many creatures the monster can hold at once (the gelatinous cube: four).</summary>
+    public int Limit { get; init; } = 1;
 }
 
 /// <summary>When a condition inflicted by a monster ends by itself ("until the end of its next turn").</summary>

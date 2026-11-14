@@ -380,8 +380,8 @@ public static class ContentValidator
                 errors.Add($"{context} / {save.Id}: until needs a condition.");
             if ((save.DropsToZeroAt is not null || save.DrainsMaximum) && save.Damage is null)
                 errors.Add($"{context} / {save.Id}: dropsToZeroAt and drainsMaximum need damage.");
-            if (save.Grapple is not null && save.Area != MonsterArea.Single)
-                errors.Add($"{context} / {save.Id}: only a single-target save action grapples.");
+            if (save.Grapple is not null && save.Area != MonsterArea.Single && save.Grapple.Limit == 1)
+                errors.Add($"{context} / {save.Id}: only a single-target save action grapples, unless its grapple holds several creatures.");
             if (save.Dc is < 5 or > 30 || save.Grapple?.EscapeDc is < 5 or > 30)
                 errors.Add($"{context} / {save.Id}: DCs go from 5 to 30.");
             if (save.Recharge is < 2 or > 6 || save.PerDay is < 1 || save.RangeFeet < 5)

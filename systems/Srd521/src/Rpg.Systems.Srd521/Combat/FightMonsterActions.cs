@@ -49,7 +49,7 @@ public sealed partial class Fight
     {
         if (!ActionAvailable(monster, action))
             return [];
-        return Party.Where(p => !p.IsDown && !Hidden(p) && p.SwallowedBy is null && CanSee(monster, p) && Size(p) <= action.MaxSize && Reaches(monster, action, p)
+        return Party.Where(p => !p.IsDown && !Hidden(p) && p.SwallowedBy is null && !Holds(monster, action, p) && CanSee(monster, p) && Size(p) <= action.MaxSize && Reaches(monster, action, p)
             && (action.TargetCondition is not { } needed || p.Conditions.Has(needed)) && !Immune(monster, action, p) && !Hindered(action, p)).ToList();
     }
 
@@ -73,9 +73,12 @@ public sealed partial class Fight
     private List<Combatant> SaveAttackArea(Combatant monster, MonsterSaveAttackDefinition action, Combatant target) => action.Area switch
     {
         MonsterArea.Single => [target],
-        MonsterArea.Group => [.. Party.Where(p => !p.Dead && p.SwallowedBy is null && RangeBetween(monster, p) == RangeBetween(monster, target) && Size(p) <= action.MaxSize && !Immune(monster, action, p) && !Hindered(action, p))],
-        _ => [.. Party.Where(p => !p.Dead && p.SwallowedBy is null && Size(p) <= action.MaxSize && Reaches(monster, action, p) && !Immune(monster, action, p) && !Hindered(action, p))],
+        MonsterArea.Group => [.. Party.Where(p => !p.Dead && p.SwallowedBy is null && !Holds(monster, action, p) && RangeBetween(monster, p) == RangeBetween(monster, target) && Size(p) <= action.MaxSize && !Immune(monster, action, p) && !Hindered(action, p))],
+        _ => [.. Party.Where(p => !p.Dead && p.SwallowedBy is null && !Holds(monster, action, p) && Size(p) <= action.MaxSize && Reaches(monster, action, p) && !Immune(monster, action, p) && !Hindered(action, p))],
     };
+
+    /// <summary>A creature the monster already holds is not caught again by its grappling action (an engulfed creature).</summary>
+    private static bool Holds(Combatant monster, MonsterSaveAttackDefinition action, Combatant p) => action.Grapple is not null && p.GrappledBy == monster.Id;
 
     /// <summary>
     /// Chance × average damage of a monster's save attack aimed at <paramref name="target"/>, over every character it reaches
@@ -102,7 +105,7 @@ public sealed partial class Fight
                 expected += fails * 5;
             if (action.CorrodesMetal && MetalTarget(p) is not null)
                 expected += fails * 4;
-            bool grapples = action.Grapple is not null && p.GrappledBy is null && !Party.Any(x => x.GrappledBy == monster.Id);
+            bool grapples = action.Grapple is { } held && p.GrappledBy is null && Party.Count(x => x.GrappledBy == monster.Id) < held.Limit;
             // A grapple that blinds, restrains or burns (Engulf): its conditions and one turn of its damage.
             if (grapples && action.Grapple is { } hold && Size(p) <= hold.MaxSize)
                 expected += fails * (5 * hold.While.Count(c => !p.Conditions.Has(c))
