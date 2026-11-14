@@ -191,6 +191,7 @@
       {"kind": "text", "name": {"en": "Invisibility", "fr": "Invisibilité"}, "description": {"en": "The imp casts Invisibility on itself, requiring no spell components and using Charisma as the spellcasting ability.", "fr": "Le diablotin lance invisibilité sur lui-même, sans composante matérielle, le Charisme étant sa caractéristique d’incantation."}},
       {"kind": "text", "name": {"en": "Shape-Shift", "fr": "Changement d’aspect"}, "description": {"en": "The imp shape-shifts to resemble a rat (Speed 20 ft.), a raven (20 ft., Fly 60 ft.), or a spider (20 ft., Climb 20 ft.), or it returns to its true form. Its game statistics are the same in each form, except for its Speed. Any equipment it is wearing or carrying isn’t transformed.", "fr": "Le diablotin se métamorphose en prenant l’aspect d’un rat (Vitesse 6 m), d’un corbeau (6 m, vol 18 m) ou d’une araignée (6 m, escalade 6 m) ou reprend sa forme véritable. Son profil reste le même sous chaque forme, à l’exception de sa Vitesse. Rien de ce qu’il porte n’est transformé."}}
     ],
+    "spells": [{"spell": "invisibility", "level": 2, "dc": 12, "attackBonus": 4, "ability": "charisma"}],
     "attacks": [
       {"id": "sting", "name": {"en": "Sting", "fr": "Dard"}, "kind": "melee", "bonus": 5, "damage": "1d6+3", "damageType": "piercing", "extraDamage": "2d6", "extraDamageType": "poison"}
     ]
@@ -225,6 +226,7 @@
       {"kind": "text", "name": {"en": "Invisibility", "fr": "Invisibilité"}, "description": {"en": "The quasit casts Invisibility on itself, requiring no spell components and using Charisma as the spellcasting ability.", "fr": "Le quasit lance invisibilité sur lui-même, sans composante matérielle, le Charisme étant sa caractéristique d’incantation."}},
       {"kind": "text", "name": {"en": "Shape-Shift", "fr": "Changement d’aspect"}, "description": {"en": "The quasit shape-shifts to resemble a bat (Speed 10 ft., Fly 40 ft.), a centipede (40 ft., Climb 40 ft.), or a toad (40 ft., Swim 40 ft.), or it returns to its true form. Its game statistics are the same in each form, except for its Speed. Any equipment it is wearing or carrying isn’t transformed.", "fr": "Le quasit se métamorphose en prenant l’aspect d’une chauve-souris (Vitesse 3 m, vol 12 m), d’un mille-pattes (12 m, escalade 12 m) ou d’un crapaud (12 m, nage 12 m) ou reprend sa forme véritable. Son profil reste le même sous chaque forme, à l’exception de sa Vitesse. Rien de ce qu’il porte n’est transformé."}}
     ],
+    "spells": [{"spell": "invisibility", "level": 2, "dc": 10, "attackBonus": 2, "ability": "charisma"}],
     "attacks": [
       {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 5, "damage": "1d4+3", "damageType": "slashing", "conditionOnHit": "poisoned", "conditionOnHitMaxSize": "gargantuan"}
     ],

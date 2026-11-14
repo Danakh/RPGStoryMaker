@@ -110,7 +110,7 @@
       { "kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"},
         "description": {"en": "The hag casts one of the following spells, requiring no Material components and using Wisdom as the spellcasting ability (spell save DC 12, +4 to hit with spell attacks): At Will: Dancing Lights, Disguise Self (24-hour duration), Invisibility (self only, and the hag leaves no tracks while Invisible), Minor Illusion, Ray of Sickness (level 3 version).", "fr": "La guenaude lance l’un des sorts suivants sans composantes matérielles, la Sagesse étant sa caractéristique d’incantation (DD de sauvegarde 12, +4 pour toucher) : à volonté : déguisement (durée : 24 heures), illusion mineure, invisibilité (soi-même uniquement ; la guenaude ne laisse aucune trace tant qu’elle est Invisible), lumières dansantes, rayon empoisonné (au 3e niveau)."} }
     ],
-    "spells": [{"spell": "ray-of-sickness", "level": 3, "dc": 12, "attackBonus": 4}],
+    "spells": [{"spell": "ray-of-sickness", "level": 3, "dc": 12, "attackBonus": 4}, {"spell": "invisibility", "level": 2, "dc": 12, "attackBonus": 4}],
     "attacks": [
       { "id": "claw", "name": {"en": "Claw", "fr": "Griffe"}, "kind": "melee", "bonus": 6, "damage": "1d8+4", "damageType": "slashing", "extraDamage": "1d6", "extraDamageType": "poison" }
     ]

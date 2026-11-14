@@ -373,7 +373,7 @@ public sealed record MonsterSaveAttackDefinition
 /// the catalog cast at <see cref="Level"/> (its slot level: the green hag's "Ray of Sickness (level 3 version)"), with the
 /// stat block's save DC and spell attack bonus, <see cref="PerDay"/> times a day (null: at will). Its effect must be one the
 /// engine resolves for a monster: a spell attack (Spiritual Weapon too), a saving throw (damage and/or a condition, any
-/// area), Magic Missile's darts, healing, or Command.
+/// area), Magic Missile's darts, healing, Command, Sleep, Invisibility (on itself), Spirit Guardians, Bless or Sanctuary.
 /// </summary>
 public sealed record MonsterSpellDefinition(string Spell, int Level, int Dc, int AttackBonus, int? PerDay = null)
 {

@@ -218,7 +218,7 @@
       {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The priest casts one of the following spells, using Wisdom as the spellcasting ability: At Will: Light, Thaumaturgy", "fr": "Le prêtre lance l’un des sorts suivants, la Sagesse étant sa caractéristique d’incantation : À volonté : lumière, thaumaturgie"}},
       {"kind": "text", "name": {"en": "Divine Aid (1/Day)", "fr": "Soutien divin (1/jour)"}, "description": {"en": "Bonus Action. The priest casts Bless, Healing Word, or Sanctuary, using the same spellcasting ability as Spellcasting.", "fr": "Action Bonus. L’acolyte lance bénédiction, mot de guérison ou sanctuaire, avec la même caractéristique d’incantation que pour Incantation."}}
     ],
-    "spells": [{"spell": "healing-word", "level": 1, "dc": 12, "attackBonus": 4, "perDay": 1, "bonusAction": true, "pool": "divine-aid"}],
+    "spells": [{"spell": "healing-word", "level": 1, "dc": 12, "attackBonus": 4, "perDay": 1, "bonusAction": true, "pool": "divine-aid"}, {"spell": "bless", "level": 1, "dc": 12, "attackBonus": 4, "perDay": 1, "bonusAction": true, "pool": "divine-aid"}, {"spell": "sanctuary", "level": 1, "dc": 12, "attackBonus": 4, "perDay": 1, "bonusAction": true, "pool": "divine-aid"}],
     "attacks": [
       {"id": "mace", "name": {"en": "Mace", "fr": "Masse d’armes"}, "kind": "melee", "bonus": 4, "damage": "1d6+2", "damageType": "bludgeoning", "extraDamage": "1d4", "extraDamageType": "radiant"},
       {"id": "radiant-flame", "name": {"en": "Radiant Flame", "fr": "Flamme radiante"}, "kind": "ranged", "bonus": 4, "rangeNormal": 60, "rangeLong": 60, "damage": "2d6", "damageType": "radiant"}
@@ -253,6 +253,7 @@
       {"kind": "text", "name": {"en": "Heart Sight", "fr": "Perception du for intérieur"}, "description": {"en": "Charisma Saving Throw: DC 10, one creature within 5 feet the sprite can see (Celestials, Fiends, and Undead automatically fail the save). Failure: The sprite knows the target’s emotions and alignment.", "fr": "JS Charisme : DD 10, une créature que l’esprit follet voit dans un rayon de 1,50 m (Célestes, Fiélons et Morts-vivants ratent automatiquement ce JS). Échec : l’esprit follet perçoit l’alignement et l’affect actuel de la cible."}},
       {"kind": "text", "name": {"en": "Invisibility", "fr": "Invisibilité"}, "description": {"en": "The sprite casts Invisibility on itself, requiring no spell components and using Charisma as the spellcasting ability.", "fr": "L’esprit follet lance invisibilité sur lui-même, sans composante matérielle, le Charisme étant sa caractéristique d’incantation."}}
     ],
+    "spells": [{"spell": "invisibility", "level": 2, "dc": 10, "attackBonus": 2, "ability": "charisma"}],
     "attacks": [
       {"id": "needle-sword", "name": {"en": "Needle Sword", "fr": "Épée-ingle"}, "kind": "melee", "bonus": 6, "damage": "1d4+4", "damageType": "piercing"},
       {"id": "enchanting-bow", "name": {"en": "Enchanting Bow", "fr": "Arc enchanté"}, "kind": "ranged", "bonus": 6, "rangeNormal": 40, "rangeLong": 160, "damage": "1", "damageType": "piercing", "conditionOnHit": "charmed", "conditionOnHitMaxSize": "gargantuan"}

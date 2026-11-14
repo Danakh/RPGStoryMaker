@@ -97,6 +97,7 @@
       {"kind": "deathBurst", "ability": "dexterity", "dc": 10, "damage": "2d4", "damageType": "bludgeoning", "name": {"en": "Death Burst", "fr": "Explosion finale"}, "description": {"en": "The mephit explodes when it dies. Dexterity Saving Throw: DC 10, each creature in a 5-foot Emanation originating from the mephit. Failure: 5 (2d4) Bludgeoning damage. Success: Half damage.", "fr": "Le méphite explose quand il meurt. JS Dextérité : DD 10, chaque créature dans une Émanation de 1,50 m centrée sur le méphite. Échec : 5 (2d4) dégâts contondants. Réussite : demi-dégâts."}},
       {"kind": "text", "name": {"en": "Sleep (1/Day)", "fr": "Sommeil (1/jour)"}, "description": {"en": "The mephit casts the Sleep spell, requiring no spell components and using Charisma as the spellcasting ability (spell save DC 10).", "fr": "Le méphite lance sommeil sans composantes de sort, le Charisme étant sa caractéristique d’incantation (DD de sauvegarde 10)."}}
     ],
+    "spells": [{"spell": "sleep", "level": 1, "dc": 10, "attackBonus": 2, "perDay": 1, "ability": "charisma"}],
     "attacks": [
       {"id": "claw", "name": {"en": "Claw", "fr": "Griffe"}, "kind": "melee", "bonus": 4, "damage": "1d4+2", "damageType": "slashing"}
     ],

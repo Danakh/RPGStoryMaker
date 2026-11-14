@@ -264,7 +264,11 @@ public sealed partial class Fight
         // A lasting effect that starts now (Aid's Hit Points, Haste's movement this turn).
         if (!wasActive)
             SpecialOf(spell)?.Started?.Invoke(this, pc);
-        switch (spell.Effect)
+        // A monster warded by Sanctuary: a harmful spell aimed at it may be lost (attack rolls are checked by the attack).
+        bool warded = target is { IsEnemy: true, SanctuaryDc: > 0 }
+            && (spell.Effect is SpellSaveEffect or SpellMissilesEffect || SpecialOf(spell) is { NeedsEnemy: true })
+            && StoppedByMonsterSanctuary(pc, target);
+        switch (warded ? null : spell.Effect)
         {
             case SpellAttackEffect attack:
                 SpellAttack(pc, plan, attack, target!);
@@ -753,6 +757,9 @@ public sealed partial class Fight
     {
         if (!c.IsPlayer && !c.Dead && c.Range == CombatRange.Melee)
             SpiritGuardians(c);
+        if (c.OnPartySide && !c.Dead)
+            foreach (var guarded in Enemies.Where(e => RangeBetween(e, c) == CombatRange.Melee).ToList())
+                MonsterSpiritGuardians(guarded, c);
         var condition = c.HoldCondition ?? Condition.Paralyzed;
         var ability = c.HoldAbility ?? Ability.Wisdom;
         if (c.HoldDc <= 0 || c.Dead || !c.Conditions.Has(condition))
@@ -1026,10 +1033,10 @@ public sealed partial class Fight
     /// <summary>A creature takes damage: sleepers wake up, a charmed monster hurt by the player character is no longer charmed.</summary>
     internal void OnDamaged(Combatant attacker, Combatant target, int damage)
     {
+        if (damage > 0 && target.SleepStage > 0 && !target.Dead)
+            WakeUp(target);
         if (damage <= 0 || target.IsPlayer)
             return;
-        if (target.SleepStage > 0 && !target.Dead)
-            WakeUp(target);
         if (target.TurnedUntilRound > 0 && !target.Dead)
             EndTurned(target, new("dégâts", "damage"));
         if (attacker.IsPlayer && target.Conditions.Has(Condition.Charmed) && !target.Dead)

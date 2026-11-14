@@ -5,6 +5,7 @@ using Rpg.Systems.Srd521.Checks;
 using Rpg.Systems.Srd521.Conditions;
 using Rpg.Systems.Srd521.Definitions;
 using Rpg.Systems.Srd521.Magic;
+using Rpg.Systems.Srd521.Text;
 
 namespace Rpg.Systems.Srd521.Combat;
 
@@ -12,8 +13,10 @@ namespace Rpg.Systems.Srd521.Combat;
 /// Monsters that cast spells (<see cref="MonsterDefinition.Spells"/>), with the stat block's DC and attack bonus and a daily
 /// limit counted on the combatant (per spell, or per pool: Divine Aid): a spell attack, a saving throw (damage and/or a
 /// condition, on one creature or an area — played as a monster action, <see cref="MonsterSaveAttackDefinition"/>), Magic
-/// Missile's darts, Command; as a Bonus Action, healing on a Bloodied ally (Divine Aid's Healing Word, Unicorn’s Blessing) or
-/// Spiritual Weapon, which strikes again as a Bonus Action on later turns. A monster keeps one Concentration spell
+/// Missile's darts, Command, Sleep, Invisibility on itself (ended by its attack roll, damage or spell), Spirit Guardians; as
+/// a Bonus Action, healing on a Bloodied ally (Divine Aid's Healing Word, Unicorn’s Blessing), Spiritual Weapon, which
+/// strikes again as a Bonus Action on later turns, Bless before its action (<see cref="Combatant.BlessedBy"/>) and
+/// Sanctuary on a Bloodied ally (<see cref="Combatant.SanctuaryDc"/>). A monster keeps one Concentration spell
 /// (<see cref="Combatant.Concentration"/>): the conditions it inflicted end when the monster is out of the fight, fails a
 /// Constitution save after taking damage, or casts another Concentration spell. A party character who has Counterspell
 /// prepared, a spell slot of level 3 or more, their Reaction and the caster in sight answers it automatically (SRD
@@ -22,6 +25,10 @@ namespace Rpg.Systems.Srd521.Combat;
 public sealed partial class Fight
 {
     private const string CounterspellId = "counterspell";
+    private const string MonsterInvisibilityId = "invisibility";
+    private const string SleepId = "sleep";
+    private const string BlessId = "bless";
+    private const string SanctuaryId = "sanctuary";
 
     /// <summary>The key of a spell's daily casts in <see cref="Combatant.SpellsCast"/>: its pool, or the spell itself.</summary>
     private static string CastKey(MonsterSpellDefinition spell) => spell.Pool is { } pool ? "pool:" + pool : spell.Spell;
@@ -54,6 +61,18 @@ public sealed partial class Fight
             var definition = _catalog.Spells[spell.Spell];
             if (definition.Concentration && monster.Concentration is not null)
                 continue;
+            switch (definition.Effect)
+            {
+                // Invisibility on itself when nothing is within reach of its attacks: it closes in unseen, its next attack has Advantage.
+                case SpellSpecialEffect { Id: MonsterInvisibilityId }:
+                    if (planScore <= 0 && !monster.Conditions.Has(Condition.Invisible))
+                        return (spell, monster);
+                    continue;
+                // Spirit Guardians: the expected damage of three rounds on those in melee with it.
+                case SpellSpecialEffect { Id: SpiritGuardiansId }:
+                    Consider(spell, monster, 3 * Party.Where(p => !p.IsDown && RangeBetween(monster, p) == CombatRange.Melee).Sum(p => ExpectedGuardians(spell, definition, p)));
+                    continue;
+            }
             var targets = SpellTargets(monster, definition, standing);
             if (targets.Count == 0)
                 continue;
@@ -62,6 +81,12 @@ public sealed partial class Fight
                 case SpellSaveEffect { Condition: { } condition, Damage: null, Area: SpellArea.Single } when spell.PerDay is not null:
                     if ((targets.Contains(preferred) ? preferred : targets.FirstOrDefault(t => !t.Conditions.Has(condition))) is { } held && !held.Conditions.Has(condition))
                         return (spell, held);
+                    break;
+                // Sleep: the 5-foot Sphere on the point that puts the most party characters to sleep (the preferred one first).
+                case SpellSpecialEffect { Id: SleepId }:
+                    if (targets.OrderByDescending(t => SleepArea(monster, t).Count(CanFallAsleep) * 2 + (t == preferred ? 1 : 0)).FirstOrDefault() is { } aimed
+                        && SleepArea(monster, aimed).Any(CanFallAsleep))
+                        return (spell, aimed);
                     break;
                 case SpellSpecialEffect { Id: "command" } when spell.PerDay is not null:
                     if ((targets.Contains(preferred) ? preferred : targets[0]) is { SkipTurn: false } commanded)
@@ -165,7 +190,10 @@ public sealed partial class Fight
             monster.AttacksLeft = 0;
         }
         EndHiding(monster, new("sort", "spell"));
-        Say(LocalizedText.Create(l => l.Pick($"{monster.Name[l]} lance {definition.Name[l]} sur {target.Name[l]}", $"{monster.Name[l]} casts {definition.Name[l]} at {target.Name[l]}")
+        MonsterActed(monster, new("sort lancé", "casts a spell"));
+        Say(LocalizedText.Create(l => (target == monster
+                ? l.Pick($"{monster.Name[l]} lance {definition.Name[l]}", $"{monster.Name[l]} casts {definition.Name[l]}")
+                : l.Pick($"{monster.Name[l]} lance {definition.Name[l]} sur {target.Name[l]}", $"{monster.Name[l]} casts {definition.Name[l]} at {target.Name[l]}"))
             + (spell.BonusAction ? l.Pick(" (action Bonus).", " (Bonus Action).") : ".")));
         if (Counterspell(monster, definition))
             return;
@@ -208,6 +236,37 @@ public sealed partial class Fight
                     $"  {target.Name[l]} regains {healed} HP ({rolled}): {target.HitPoints}/{target.MaxHitPoints}.")));
                 break;
             }
+            case SpellSpecialEffect { Id: SleepId }:
+                MonsterSleep(monster, spell, definition, target);
+                break;
+            case SpellSpecialEffect { Id: MonsterInvisibilityId }:
+                monster.Concentration = spell.Spell;
+                monster.Conditions = monster.Conditions.With(Condition.Invisible);
+                Say(LocalizedText.Create(l => l.Pick($"  {monster.Name[l]} devient Invisible (Concentration) ; le sort prend fin quand il effectue un jet d’attaque, inflige des dégâts ou lance un sort.",
+                    $"  {monster.Name[l]} turns Invisible (Concentration); the spell ends when it makes an attack roll, deals damage or casts a spell.")));
+                break;
+            case SpellSpecialEffect { Id: SpiritGuardiansId }:
+                monster.Concentration = spell.Spell;
+                Say(LocalizedText.Create(l => l.Pick($"  Des esprits protecteurs entourent {monster.Name[l]} (Émanation de {RulesText.Distance(15, l)}, Concentration) : qui est à son contact effectue un jet de sauvegarde de Sagesse quand il y entre ou y termine son tour, et sa Vitesse y est réduite de moitié.",
+                    $"  Protective spirits surround {monster.Name[l]} ({RulesText.Distance(15, l)} Emanation, Concentration): whoever is in melee with it makes a Wisdom saving throw on entering or ending its turn there, and its Speed is halved there.")));
+                foreach (var p in PartySide.Where(p => !p.Dead && RangeBetween(monster, p) == CombatRange.Melee).ToList())
+                    MonsterSpiritGuardians(monster, p);
+                break;
+            case SpellSpecialEffect { Id: BlessId }:
+            {
+                monster.Concentration = spell.Spell;
+                var blessed = BlessTargets(monster, definition);
+                foreach (var b in blessed)
+                    b.BlessedBy = monster.Id;
+                Say(LocalizedText.Create(l => "  " + string.Join(", ", blessed.Select(b => b.Name[l]))
+                    + l.Pick(" : +1d4 aux jets d’attaque et de sauvegarde (Concentration).", ": +1d4 to attack rolls and saving throws (Concentration).")));
+                break;
+            }
+            case SpellSpecialEffect { Id: SanctuaryId }:
+                target.SanctuaryDc = spell.Dc;
+                Say(LocalizedText.Create(l => l.Pick($"  Pour attaquer {target.Name[l]} ou le viser d’un sort, il faut réussir un jet de sauvegarde de Sagesse (DD {spell.Dc}) ; le sort prend fin si {target.Name[l]} attaque, lance un sort ou inflige des dégâts.",
+                    $"  To attack {target.Name[l]} or target it with a spell, a creature must succeed on a Wisdom saving throw (DC {spell.Dc}); the spell ends if {target.Name[l]} attacks, casts a spell or deals damage.")));
+                break;
             case SpellSpecialEffect { Id: "command" }:
             {
                 var result = RollSave(target, Ability.Wisdom, spell.Dc, null, magical: true);
@@ -261,9 +320,164 @@ public sealed partial class Fight
                         continue;
                     MonsterCastSpell(monster, spell, target);
                     return true;
+                // Sanctuary on the Bloodied ally (or itself) missing the most Hit Points, when no healing was cast.
+                case SpellSpecialEffect { Id: SanctuaryId }:
+                    var warded = SpellTargets(monster, definition, Enemies.Where(e => e.Bloodied && e.HitPoints > 0 && e.SanctuaryDc == 0))
+                        .OrderByDescending(e => e.MaxHitPoints - e.HitPoints).FirstOrDefault();
+                    if (warded is null)
+                        continue;
+                    MonsterCastSpell(monster, spell, warded);
+                    return true;
             }
         }
         return false;
+    }
+
+    /// <summary>
+    /// The monster's Bonus Action spell before its action, if it has one to use now: Bless (itself and two allies within 30
+    /// feet) when it keeps no Concentration spell and has none left to cast with its action, and, when it shares its uses
+    /// with a healing spell, only with two uses left or two allies to bless. Whether it used its Bonus Action.
+    /// </summary>
+    internal bool MonsterOpeningSpell(Combatant monster)
+    {
+        if (IsOver || monster.IsDown || monster.Incapacitated || monster.BonusActionUsed || monster.Concentration is not null
+            || monster.Monster is not { Spells.Count: > 0 } stats || !Party.Any(p => !p.IsDown))
+            return false;
+        if (stats.Spells.Any(s => !s.BonusAction && CastsLeft(monster, s) is not 0 && _catalog.Spells[s.Spell].Concentration))
+            return false;
+        foreach (var spell in stats.Spells.Where(s => s.BonusAction && CastsLeft(monster, s) is not 0))
+        {
+            var definition = _catalog.Spells[spell.Spell];
+            if (definition.Effect is not SpellSpecialEffect { Id: BlessId })
+                continue;
+            bool sharesWithHealing = spell.Pool is { } pool && stats.Spells.Any(s => s.Pool == pool && _catalog.Spells[s.Spell].Effect is SpellHealEffect);
+            if (sharesWithHealing && CastsLeft(monster, spell) < 2 && BlessTargets(monster, definition).Count < 3)
+                continue;
+            MonsterCastSpell(monster, spell, monster);
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>Bless: the monster and the two standing allies within the spell's range nearest to the party.</summary>
+    private List<Combatant> BlessTargets(Combatant monster, SpellDefinition definition) =>
+        [monster, .. Enemies.Where(e => e != monster && !e.IsDown && e.BlessedBy is null && RangeBetween(monster, e).Feet() <= (definition.RangeFeet ?? 30))
+            .OrderBy(e => e.Range).Take(2)];
+
+    /// <summary>The monster made an attack roll, dealt damage or cast a spell: its Invisibility ends, and the Sanctuary warding it.</summary>
+    internal void MonsterActed(Combatant monster, LocalizedText why)
+    {
+        if (monster.IsPlayer)
+            return;
+        if (monster.Concentration == MonsterInvisibilityId)
+            EndMonsterConcentration(monster, why, lost: false);
+        if (monster.SanctuaryDc > 0)
+        {
+            monster.SanctuaryDc = 0;
+            var name = _catalog.Spells[SanctuaryId].Name;
+            Say(LocalizedText.Create(l => l.Pick($"  {name[l]} de {monster.Name[l]} prend fin ({why[l]}).", $"  {monster.Name[l]}’s {name[l]} ends ({why[l]}).")));
+        }
+    }
+
+    /// <summary>
+    /// A creature of the party's side attacks a monster warded by Sanctuary, or targets it with a harmful spell: a Wisdom save,
+    /// or the attack or spell is lost. Whether it is stopped.
+    /// </summary>
+    internal bool StoppedByMonsterSanctuary(Combatant attacker, Combatant target)
+    {
+        if (target.SanctuaryDc <= 0 || !target.IsEnemy || !attacker.OnPartySide)
+            return false;
+        var name = _catalog.Spells[SanctuaryId].Name;
+        var result = RollSave(attacker, Ability.Wisdom, target.SanctuaryDc, null, magical: true);
+        Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, SaveLabel(attacker, Ability.Wisdom))[l] + $" ({name[l]})"));
+        if (result.Success == true)
+            return false;
+        Say(LocalizedText.Create(l => l.Pick($"  {attacker.Name[l]} ne peut se résoudre à s’en prendre à {target.Name[l]} : l’attaque ou le sort est perdu.",
+            $"  {attacker.Name[l]} can’t bring themselves to harm {target.Name[l]}: the attack or spell is lost.")));
+        return true;
+    }
+
+    // ───────────── Sleep ─────────────
+
+    /// <summary>Sleep's 5-foot Sphere on a point: the party characters at the distance of the one aimed at.</summary>
+    private List<Combatant> SleepArea(Combatant monster, Combatant aimed) =>
+        [.. Party.Where(p => !p.Dead && p.SwallowedBy is null && RangeBetween(monster, p) == RangeBetween(monster, aimed))];
+
+    /// <summary>A creature Sleep can affect now: awake, not Incapacitated, and one that sleeps.</summary>
+    private bool CanFallAsleep(Combatant c) => !c.IsDown && c.SleepStage == 0 && !c.Incapacitated && !NeverSleeps(c);
+
+    /// <summary>"Creatures that don't sleep, such as elves (Trance: magic can't put you to sleep), or that have Immunity to Exhaustion automatically succeed."</summary>
+    private bool NeverSleeps(Combatant c) =>
+        c.IsPlayer ? StatsOf(c).Species.Traits.Any(t => t.Id == "trance") : c.Monster?.ExhaustionImmunity == true;
+
+    /// <summary>
+    /// A monster's Sleep: a Wisdom save for each party character in the Sphere — on a failure Incapacitated, then a second
+    /// save at the start of its next turn (Unconscious on a failure); damage wakes it, and the monster's Concentration ends it.
+    /// </summary>
+    private void MonsterSleep(Combatant monster, MonsterSpellDefinition spell, SpellDefinition definition, Combatant aimed)
+    {
+        var targets = SleepArea(monster, aimed);
+        Say(LocalizedText.Create(l => $"  {definition.Name[l]}{l.Pick(" : ", ": ")}" + string.Join(", ", targets.Select(t => t.Name[l])) + "."));
+        foreach (var t in targets.Where(t => !t.IsDown && t.SleepStage == 0))
+        {
+            if (NeverSleeps(t))
+            {
+                Say(LocalizedText.Create(l => l.Pick($"  {t.Name[l]} ne peut pas être endormi par la magie.", $"  {t.Name[l]} can’t be put to sleep by magic.")));
+                continue;
+            }
+            var result = RollSave(t, Ability.Wisdom, spell.Dc, null, magical: true);
+            Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, SaveLabel(t, Ability.Wisdom))[l]));
+            if (result.Success == true)
+                continue;
+            Inflict(t, Condition.Incapacitated, definition.Name);
+            if (!t.Conditions.Has(Condition.Incapacitated))
+                continue;
+            t.SleepStage = 1;
+            t.SleepDc = spell.Dc;
+            t.ConcentrationBy = monster.Id;
+        }
+        if (Party.Any(p => p.ConcentrationBy == monster.Id && p.SleepStage > 0))
+            monster.Concentration = spell.Spell;
+    }
+
+    // ───────────── Spirit Guardians ─────────────
+
+    /// <summary>Whether a creature of the party's side stands in a monster's Spirit Guardians (in melee with it).</summary>
+    public bool InMonsterSpiritGuardians(Combatant c) =>
+        Enemies.Any(e => !e.Dead && e.Concentration == SpiritGuardiansId && RangeBetween(e, c) == CombatRange.Melee);
+
+    /// <summary>The damage of the spell's Wisdom save on <paramref name="target"/> (half on a success), weighed by its chance.</summary>
+    private double ExpectedGuardians(MonsterSpellDefinition spell, SpellDefinition definition, Combatant target)
+    {
+        double fails = Math.Clamp((spell.Dc - 1 - StatsOf(target).SavingThrowModifier(Ability.Wisdom)) / 20.0, 0.05, 0.95);
+        double damage = AttackOption.Average(GuardiansDice(spell, definition)) * DefenseFactor(target, DamageType.Radiant);
+        return fails * damage + (1 - fails) * damage / 2;
+    }
+
+    private static DiceExpression GuardiansDice(MonsterSpellDefinition spell, SpellDefinition definition) =>
+        DiceExpression.Parse(SpellUpcast.AddDice("3d8", definition.Upcast?.Dice, spell.Level - definition.Level));
+
+    /// <summary>
+    /// A monster's Spirit Guardians reach a creature of the party's side in melee with it (cast, entering, ending its turn
+    /// there): a Wisdom save, 3d8 Radiant damage, half on a success — once per turn.
+    /// </summary>
+    private void MonsterSpiritGuardians(Combatant caster, Combatant target)
+    {
+        if (IsOver || caster.Dead || caster.Concentration != SpiritGuardiansId || !target.OnPartySide || target.Dead
+            || target.GuardiansTurn == _turnCounter || RangeBetween(caster, target) != CombatRange.Melee
+            || caster.Monster?.Spells.FirstOrDefault(s => s.Spell == SpiritGuardiansId) is not { } spell)
+            return;
+        target.GuardiansTurn = _turnCounter;
+        var definition = _catalog.Spells[SpiritGuardiansId];
+        var result = RollSave(target, Ability.Wisdom, spell.Dc, null, magical: true);
+        Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, SaveLabel(target, Ability.Wisdom))[l] + $" ({definition.Name[l]})"));
+        var (value, text) = RollDamage(GuardiansDice(spell, definition), critical: false, greatWeapon: false);
+        bool failed = result.Success != true;
+        int amount = failed ? value : value / 2;
+        if (amount > 0)
+            Damage(caster, MonsterActionSource("spell:" + SpiritGuardiansId, definition.Name, DamageType.Radiant, null), target, amount, DamageType.Radiant, critical: false,
+                LocalizedText.Invariant(text + (failed ? "" : " / 2")));
+        CheckOutcome();
     }
 
     /// <summary>The standing party character within the spell's range the Spiritual Weapon does the most damage to (it appears next to its target).</summary>
@@ -277,13 +491,24 @@ public sealed partial class Fight
     /// A monster's Concentration spell ends (<paramref name="why"/>): the conditions it inflicted on party characters end
     /// with it, Spiritual Weapon vanishes.
     /// </summary>
-    private void EndMonsterConcentration(Combatant monster, LocalizedText why)
+    /// <param name="lost">Concentration is lost (damage, out of the fight, another spell); else the spell itself ends (Invisibility after an attack).</param>
+    private void EndMonsterConcentration(Combatant monster, LocalizedText why, bool lost = true)
     {
         if (monster.Concentration is not { } spellId)
             return;
         monster.Concentration = null;
+        var name = _catalog.Spells.GetValueOrDefault(spellId)?.Name ?? LocalizedText.Invariant(spellId);
+        Say(lost
+            ? LocalizedText.Create(l => l.Pick($"  {monster.Name[l]} perd sa concentration ({why[l]}) : {name[l]} prend fin.", $"  {monster.Name[l]} loses concentration ({why[l]}): {name[l]} ends."))
+            : LocalizedText.Create(l => l.Pick($"  {name[l]} de {monster.Name[l]} prend fin ({why[l]}).", $"  {monster.Name[l]}’s {name[l]} ends ({why[l]}).")));
+        if (spellId == MonsterInvisibilityId && monster.HideDc == 0)
+            monster.Conditions = monster.Conditions.Without(Condition.Invisible);
+        foreach (var blessed in _order.Where(c => c.BlessedBy == monster.Id))
+            blessed.BlessedBy = null;
         foreach (var held in Party.Where(p => p.ConcentrationBy == monster.Id))
         {
+            if (held.SleepStage > 0)
+                WakeUp(held);
             foreach (var condition in held.SpellConditions)
                 held.Conditions = held.Conditions.Without(Enum.Parse<Condition>(condition));
             held.SpellConditions = [];
@@ -293,9 +518,6 @@ public sealed partial class Fight
             held.HoldAbility = null;
             held.HoldWorsens = null;
         }
-        var name = _catalog.Spells.GetValueOrDefault(spellId)?.Name ?? LocalizedText.Invariant(spellId);
-        Say(LocalizedText.Create(l => l.Pick($"  {monster.Name[l]} perd sa concentration ({why[l]}) : {name[l]} prend fin.",
-            $"  {monster.Name[l]} loses concentration ({why[l]}): {name[l]} ends.")));
     }
 
     /// <summary>A monster keeping a Concentration spell takes damage: a Constitution save (DC 10 or half the damage, up to 30) or the spell ends.</summary>

@@ -215,8 +215,11 @@ public sealed partial class Fight
     // Invisible comes only from the Invisibility spell, tracked in ActiveSpells (it ends with the fight).
     // Haste's lethargy lasts one turn of the fight.
     // A monster's condition that ends by itself at the start or end of a turn lasts no longer than the fight.
-    public CharacterSheet ResultingSheetOf(Combatant c) => c.Sheet.WithConditions(c.TimedConditions.Aggregate(c.Conditions.Without(Condition.Invisible)
-        .Without(c.LethargyActive ? Condition.Incapacitated : Condition.Invisible), (state, timed) => state.Without(timed.Condition))) with
+    // A monster's spell (Hold Person, Sleep) lasts no longer than the fight either.
+    public CharacterSheet ResultingSheetOf(Combatant c) => c.Sheet.WithConditions(c.SpellConditions.Select(Enum.Parse<Condition>)
+        .Concat(c.SleepStage > 0 ? [Condition.Incapacitated, Condition.Unconscious] : [])
+        .Aggregate(c.TimedConditions.Aggregate(c.Conditions.Without(Condition.Invisible)
+        .Without(c.LethargyActive ? Condition.Incapacitated : Condition.Invisible), (state, timed) => state.Without(timed.Condition)), (state, spell) => state.Without(spell))) with
     {
         CurrentHitPoints = c.HitPoints,
         TemporaryHitPoints = c.TemporaryHitPoints,
@@ -531,6 +534,9 @@ public sealed partial class Fight
             speed /= 2;
         // Spirit Guardians: an enemy's Speed is halved in the Emanation (the melee band).
         if (combatant.IsEnemy && InSpiritGuardians(combatant))
+            speed /= 2;
+        // A monster's Spirit Guardians: a party creature's Speed is halved in melee with it.
+        if (combatant.OnPartySide && InMonsterSpiritGuardians(combatant))
             speed /= 2;
         return Math.Max(0, speed);
     }
@@ -929,6 +935,9 @@ public sealed partial class Fight
             if (mover.OnPartySide && enemy.HideDc > 0 && Party.Any(p => !p.Incapacitated && CanSee(p, enemy)))
                 EndHiding(enemy, LocalizedText.Create(l => l.Pick($"{mover.Name[l]} au contact le voit", $"{mover.Name[l]} in melee sees it")));
             SpiritGuardians(enemy);
+            if (mover.OnPartySide)
+                foreach (var walker in PartySide.Where(p => !p.Dead && RangeBetween(p, enemy) == CombatRange.Melee).ToList())
+                    MonsterSpiritGuardians(enemy, walker);
             if (mover.IsEnemy)
                 TriggerReadied(enemy);
         }
@@ -1608,11 +1617,13 @@ public sealed partial class Fight
     {
         if (target.IsPlayer && StoppedBySanctuary(attacker))
             return false;
+        if (StoppedByMonsterSanctuary(attacker, target))
+            return false;
         if (attacker.IsPlayer && option.SpellId is null)
             EndSanctuary(attacker);
         var range = RangeBetween(attacker, target);
         var setup = BuildAttack(attacker, option, target, range);
-        if (attacker.IsPlayer && HasEffect("bless"))
+        if (attacker.IsPlayer ? HasEffect("bless") : attacker.BlessedBy is not null)
             setup.AddModifier(new("Bénédiction", "Bless"), _random.NextInt(1, 4));
         var result = D20TestResolver.Resolve(setup, _random);
         // The arrow is shot, the javelin leaves the hand: recovered after the fight (Ammunition.Recover).
@@ -1629,6 +1640,8 @@ public sealed partial class Fight
             if (target.HelpedBy is { } helped && helped != attacker.Id)
                 target.HelpedBy = null;
         }
+        else
+            MonsterActed(attacker, new("jet d’attaque", "attack roll"));
         EndHiding(attacker, new("attaque", "attacks"));
         if (attacker.SteadyAimTurn == _turnCounter)
             attacker.SteadyAimTurn = -1;
@@ -2124,8 +2137,12 @@ public sealed partial class Fight
         }), DamageHighlight(attacker, option, target, before, damage, critical, stoodUp));
         if (target.IsPlayer && target.HitPoints == 0 && target.WildShapeForm is not null)
             EndWildShape(target, new("0 point de vie", "0 Hit Points"));
+        // Invisibility and Sanctuary of a monster end when it deals damage.
+        if (!attacker.IsPlayer && attacker != target && damage > 0)
+            MonsterActed(attacker, new("dégâts infligés", "deals damage"));
         if (target.IsPlayer)
         {
+            OnDamaged(attacker, target, damage);
             ConcentrationCheck(damage);
             HeldSpellCheck(target, damage);
         }
@@ -2218,7 +2235,7 @@ public sealed partial class Fight
         if (c.Raging && ability == Ability.Strength)
             setup.AddAdvantage(new("Rage", "Rage"), RollMode.Advantage);
         AddWeakness(setup, c, ability);
-        if (c.IsPlayer && HasEffect("bless"))
+        if (c.IsPlayer ? HasEffect("bless") : c.BlessedBy is not null)
             setup.AddModifier(new("Bénédiction", "Bless"), _random.NextInt(1, 4));
         if (c.IsPlayer && against == Condition.Poisoned && Consumables.HasEffect(ActorSheet, Consumables.AntitoxinEffect))
             setup.AddAdvantage(new("Antidote", "Antitoxin"), RollMode.Advantage);

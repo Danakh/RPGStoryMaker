@@ -3,6 +3,7 @@ using Rpg.Systems.Srd521.Combat;
 using Rpg.Systems.Srd521.Conditions;
 using Rpg.Systems.Srd521.Content;
 using Rpg.Systems.Srd521.Definitions;
+using Rpg.Systems.Srd521.Tests.Characters;
 using Rpg.Systems.Srd521.Tests.Game;
 
 namespace Rpg.Systems.Srd521.Tests.Combat;
@@ -175,5 +176,169 @@ public class MonsterSpellTests
         // Six darts of 1d4 + 1 that hit automatically.
         Assert.Equal(6, log.Split("1d4+1[").Length - 1);
         Assert.InRange(before - fight.Player.HitPoints, Math.Min(before, 12), Math.Min(before, 30));
+    }
+
+    [Fact]
+    public void TheBestiary_CastsSleepInvisibilitySpiritGuardiansBlessAndSanctuary()
+    {
+        Assert.Equal(1, SpellOf("dust-mephit", "sleep").PerDay);
+        Assert.Equal((15, 1), (SpellOf("couatl", "sleep").Dc, SpellOf("couatl", "sleep").PerDay));
+        foreach (var monster in new[] { "imp", "quasit", "sprite", "green-hag" })
+            Assert.Null(SpellOf(monster, "invisibility").PerDay);
+        Assert.Equal((3, 1), (SpellOf("priest", "spirit-guardians").Level, SpellOf("priest", "spirit-guardians").PerDay));
+        foreach (var (monster, spell) in new[] { ("priest", "bless"), ("priest-acolyte", "bless"), ("priest-acolyte", "sanctuary"), ("couatl", "bless"), ("couatl", "sanctuary") })
+        {
+            Assert.True(SpellOf(monster, spell).BonusAction);
+            Assert.Equal("divine-aid", SpellOf(monster, spell).Pool);
+        }
+    }
+
+    /// <summary>Whether a monster already acted before the player character's first turn (the test then tries another seed).</summary>
+    private static bool MonstersActed(Fight fight) =>
+        fight.IsOver || fight.Round > 1 || fight.Current != fight.Player || fight.Enemies.Any(e => e.ActionUsed || e.BonusActionUsed) || fight.Party.Any(p => p.HitPoints < p.MaxHitPoints);
+
+    [Fact]
+    public void ADustMephitsSleep_PutsCharactersToSleep_UntilItsConcentrationEnds()
+    {
+        int slept = 0, ended = 0;
+        for (ulong seed = 1; seed <= 60 && ended < 2; seed++)
+        {
+            var fight = Fight.Start(Catalog, FightTests.Thorin(), [new EnemyGroup("dust-mephit", 1, CombatRange.Melee)], new SeededRandomSource(seed), companions: Companions());
+            if (MonstersActed(fight))
+                continue;
+            var mephit = fight.Enemies[0];
+            var chosen = fight.BestMonsterSpell(mephit, [.. fight.Party], fight.Player, 100);
+            Assert.Equal("sleep", chosen?.Spell.Spell);
+            fight.MonsterCastSpell(mephit, chosen!.Value.Spell, chosen.Value.Target);
+            var state = fight.Save();
+            var asleep = state.Combatants.Where(c => c.SleepStage > 0).ToList();
+            if (asleep.Count == 0)
+                continue;
+            slept++;
+            Assert.Equal("sleep", state.Combatants.Single(c => c.Id == mephit.Id).Concentration);
+            Assert.All(asleep, c => Assert.Equal(mephit.Id, c.ConcentrationBy));
+            Assert.All(fight.Party.Where(p => asleep.Any(a => a.Id == p.Id)), p => Assert.True(p.Conditions.Has(Condition.Incapacitated)));
+            // The mephit at 1 Hit Point: once it is out of the fight, nobody sleeps any more, and no sheet keeps the spell's conditions.
+            var weak = Fight.Restore(Catalog, state with { Combatants = [.. state.Combatants.Select(c => c.Id == mephit.Id ? c with { HitPoints = 1 } : c)] }, new SeededRandomSource(seed));
+            CombatTactics.AutoResolve(weak);
+            if (weak.Outcome != CombatOutcome.Victory)
+                continue;
+            ended++;
+            Assert.DoesNotContain(weak.Save().Combatants, c => c.SleepStage > 0);
+            Assert.All(weak.Party.Where(p => p.HitPoints > 0), p => Assert.False(weak.ResultingSheetOf(p).Conditions.Has(Condition.Unconscious), Text(weak)));
+        }
+        Assert.True(slept > 0 && ended > 0);
+    }
+
+    [Fact]
+    public void Sleep_CantPutAnElfToSleep()
+    {
+        int tried = 0;
+        for (ulong seed = 1; seed <= 40 && tried < 3; seed++)
+        {
+            var fight = Fight.Start(Catalog, MagicTests.Elora(), [new EnemyGroup("couatl", 1, CombatRange.Near)], new SeededRandomSource(seed));
+            if (MonstersActed(fight))
+                continue;
+            tried++;
+            Assert.NotEqual("sleep", fight.BestMonsterSpell(fight.Enemies[0], [fight.Player], fight.Player, 100)?.Spell.Spell);
+            fight.MonsterCastSpell(fight.Enemies[0], SpellOf("couatl", "sleep"), fight.Player);
+            Assert.True(Text(fight).Contains("Elora ne peut pas être endormi par la magie."), Text(fight));
+            Assert.False(fight.Player.Conditions.Has(Condition.Incapacitated));
+        }
+        Assert.True(tried > 0);
+    }
+
+    [Fact]
+    public void AnImp_TurnsInvisibleOutOfReach_AndItsAttackRollEndsTheSpell()
+    {
+        var fight = Fight.Start(Catalog, FightTests.Thorin(), [new EnemyGroup("imp", 1, CombatRange.Far)], new SeededRandomSource(1));
+        var imp = fight.Enemies[0];
+        if (!MonstersActed(fight))
+        {
+            Assert.Equal("invisibility", fight.BestMonsterSpell(imp, [fight.Player], fight.Player, 0)?.Spell.Spell);
+            Assert.Null(fight.BestMonsterSpell(imp, [fight.Player], fight.Player, 5));
+        }
+        int ended = 0;
+        for (ulong seed = 1; seed <= 30; seed++)
+        {
+            var played = Fight.Start(Catalog, FightTests.Thorin(), [new EnemyGroup("imp", 1, CombatRange.Far)], new SeededRandomSource(seed));
+            CombatTactics.AutoResolve(played);
+            var log = Text(played);
+            if (!log.Contains("Diablotin lance Invisibilité."))
+                continue;
+            Assert.Contains("Diablotin devient Invisible (Concentration)", log);
+            if (log.Contains("Invisibilité de Diablotin prend fin (jet d’attaque)."))
+                ended++;
+        }
+        Assert.True(ended > 0);
+    }
+
+    [Fact]
+    public void APriestsSpiritGuardians_StrikeThoseInMelee_AndHalveTheirSpeed()
+    {
+        int cast = 0;
+        for (ulong seed = 1; seed <= 40 && cast < 3; seed++)
+        {
+            var fight = Fight.Start(Catalog, FightTests.Thorin(), [new EnemyGroup("priest", 1, CombatRange.Melee)], new SeededRandomSource(seed), companions: Companions());
+            if (MonstersActed(fight))
+                continue;
+            cast++;
+            var priest = fight.Enemies[0];
+            var chosen = fight.BestMonsterSpell(priest, [.. fight.Party], fight.Player, 15);
+            Assert.Equal("spirit-guardians", chosen?.Spell.Spell);
+            int speed = fight.Speed(fight.Player);
+            fight.MonsterCastSpell(priest, chosen!.Value.Spell, priest);
+            var log = Text(fight);
+            Assert.Contains("Prêtre lance Esprits gardiens.", log);
+            Assert.Equal(fight.Party.Count(), log.Split("(Esprits gardiens)").Length - 1);
+            Assert.All(fight.Party, p => Assert.True(fight.InMonsterSpiritGuardians(p)));
+            Assert.Equal(speed / 2, fight.Speed(fight.Player));
+            Assert.Equal("spirit-guardians", fight.Save().Combatants.Single(c => c.Id == priest.Id).Concentration);
+        }
+        Assert.True(cast > 0);
+    }
+
+    [Fact]
+    public void AnAcolyte_BlessesItsAllies_BeforeAttacking()
+    {
+        int blessed = 0;
+        for (ulong seed = 1; seed <= 20; seed++)
+        {
+            var fight = Fight.Start(Catalog, FightTests.Thorin(), [new EnemyGroup("priest-acolyte", 1, CombatRange.Near), new EnemyGroup("bandit", 2, CombatRange.Melee)], new SeededRandomSource(seed));
+            CombatTactics.AutoResolve(fight);
+            var log = Text(fight);
+            if (!log.Contains("Acolyte lance Bénédiction (action Bonus)."))
+                continue;
+            blessed++;
+            Assert.Contains("+1d4 aux jets d’attaque et de sauvegarde (Concentration).", log);
+            Assert.DoesNotContain("Acolyte lance Mot de guérison", log);
+        }
+        Assert.True(blessed > 0);
+    }
+
+    [Fact]
+    public void ACouatlsSanctuary_MayStopTheAttack_AndEndsWhenItAttacks()
+    {
+        int stopped = 0, ended = 0;
+        for (ulong seed = 1; seed <= 40 && (stopped == 0 || ended == 0); seed++)
+        {
+            var fight = Fight.Start(Catalog, FightTests.Thorin(), [new EnemyGroup("couatl", 1, CombatRange.Melee)], new SeededRandomSource(seed));
+            if (MonstersActed(fight))
+                continue;
+            var couatl = fight.Enemies[0];
+            fight.MonsterCastSpell(couatl, SpellOf("couatl", "sanctuary"), couatl);
+            var state = fight.Save();
+            Assert.Equal(15, state.Combatants.Single(c => c.Id == couatl.Id).SanctuaryDc);
+            // Thorin attacks: a failed Wisdom save (DC 15) loses the attack.
+            var tried = Fight.Restore(Catalog, state, new SeededRandomSource(seed));
+            tried.Attack(tried.AttacksOf(tried.Player)[0].Id, tried.Enemies[0].Id);
+            if (Text(tried).Contains("l’attaque ou le sort est perdu"))
+                stopped++;
+            // When the couatl attacks, its Sanctuary ends.
+            CombatTactics.AutoResolve(tried);
+            if (Text(tried).Contains("Sanctuaire de Couatl prend fin"))
+                ended++;
+        }
+        Assert.True(stopped > 0 && ended > 0);
     }
 }

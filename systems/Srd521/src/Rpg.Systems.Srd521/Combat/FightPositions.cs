@@ -62,6 +62,9 @@ public sealed partial class Fight
                 break;
             }
         }
+        // A monster's Spirit Guardians: its Emanation reaches whoever is now in melee with it.
+        foreach (var opponent in Opponents(mover).Where(o => !o.Dead && RangeBetween(mover, o) == CombatRange.Melee).ToList())
+            MonsterSpiritGuardians(mover.IsEnemy ? mover : opponent, mover.IsEnemy ? opponent : mover);
     }
 
     /// <summary>"Mira est trop loin de Thorin (proche) : il faut être au contact."</summary>

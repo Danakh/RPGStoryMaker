@@ -29,6 +29,8 @@ public static class CombatTactics
             fight.Swallow(monster, prey);
             return;
         }
+        // A spell cast as a Bonus Action before attacking: Bless (Divine Aid).
+        fight.MonsterOpeningSpell(monster);
         var multiattack = monster.Monster?.Traits.OfType<Definitions.MultiattackTrait>().FirstOrDefault();
         bool attacked = false, replaced = false;
         for (int guard = 0; guard < 10 && !fight.IsOver && !monster.IsDown && (!monster.ActionUsed || monster.AttacksLeft > 0); guard++)
@@ -51,6 +53,9 @@ public static class CombatTactics
                 && fight.BestMonsterSpell(monster, characters, characters.Contains(preferred) ? preferred : characters[0], plan?.Score ?? 0) is { } spell)
             {
                 fight.MonsterCastSpell(monster, spell.Spell, spell.Target);
+                // Invisible, it still closes in.
+                if (spell.Spell.Spell == "invisibility" && !fight.IsOver && !monster.IsDown)
+                    MoveCloserOrDash(fight, monster, preferred);
                 break;
             }
             // An action forcing a save (Constrict) when it does better than its attacks (before any attack of the turn).
@@ -125,7 +130,9 @@ public static class CombatTactics
     /// </summary>
     public static void PlayPlayerTurn(Fight fight)
     {
-        PlayCharacterTurn(fight, fight.Current, CompanionTarget.Best);
+        // A character put to sleep or paralyzed during their own turn (a restored fight) can only end it.
+        if (!fight.Current.Incapacitated)
+            PlayCharacterTurn(fight, fight.Current, CompanionTarget.Best);
         if (!fight.IsOver)
             fight.EndTurn();
     }
