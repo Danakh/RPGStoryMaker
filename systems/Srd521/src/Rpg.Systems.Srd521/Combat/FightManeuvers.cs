@@ -231,11 +231,14 @@ public sealed partial class Fight
 
     private void EndGrapple(Combatant target, LocalizedText why)
     {
+        var hold = HoldOf(target);
         target.GrappledBy = null;
         target.GrappleDc = 0;
         if (target.Dead)
             return;
         target.Conditions = target.Conditions.Without(Condition.Grappled);
+        foreach (var condition in hold?.While ?? [])
+            target.Conditions = target.Conditions.Without(condition);
         // Free again during its own turn: the Speed it could not use comes back.
         if (target == Current && !IsOver)
             target.MovementLeft = Math.Max(target.MovementLeft, Speed(target));
@@ -260,6 +263,27 @@ public sealed partial class Fight
         }
     }
 
+    /// <summary>
+    /// The grapple of the monster holding <paramref name="target"/> when it does more than grapple (conditions until it ends,
+    /// damage at the start of the target's turns), or null.
+    /// </summary>
+    private MonsterGrapple? HoldOf(Combatant target) =>
+        target.GrappledBy is { } id && _order.FirstOrDefault(c => c.Id == id)?.Monster is { } monster
+            ? monster.Attacks.Select(a => a.Grapple).Concat(monster.SaveAttacks.Select(a => a.Grapple))
+                .FirstOrDefault(g => g is not null && (g.While.Count > 0 || g.TurnDamage is not null))
+            : null;
+
+    /// <summary>The start of a grappled creature's turn: the damage of the grapple holding it (the shambling mound's Engulf).</summary>
+    private void HoldDamage(Combatant c)
+    {
+        if (HoldOf(c) is not { TurnDamage: { } dice, TurnDamageType: { } type } || c.Dead || IsOver)
+            return;
+        var grappler = Find(c.GrappledBy!);
+        var (value, text) = RollDamage(DiceExpression.Parse(dice), critical: false, greatWeapon: false);
+        Damage(grappler, MonsterActionSource("hold", grappler.Name, type, null), c, value, type, critical: false, LocalizedText.Invariant(text));
+        CheckOutcome();
+    }
+
     /// <summary>The monster grappling a party character, or null.</summary>
     public Combatant? GrapplerOf(Combatant member) =>
         member.IsPlayer && member.GrappledBy is { } id ? _order.FirstOrDefault(c => c.Id == id && !c.IsPlayer) : null;
@@ -280,6 +304,15 @@ public sealed partial class Fight
         Say(LocalizedText.Create(l => l.Pick(
             $"{target.Name[l]} subit l’état Agrippé ({option.Name[l]} de {monster.Name[l]}, évasion DD {grapple.EscapeDc}) : Vitesse 0, Désavantage aux attaques contre un autre que {monster.Name[l]}.",
             $"{target.Name[l]} has the Grappled condition ({monster.Name[l]}’s {option.Name[l]}, escape DC {grapple.EscapeDc}): Speed 0, Disadvantage on attacks against anyone but {monster.Name[l]}.")));
+        var also = grapple.While.Where(c => !target.Conditions.Has(c)).ToList();
+        foreach (var condition in also)
+            target.Conditions = target.Conditions.With(condition);
+        if (also.Count > 0 || grapple.TurnDamage is not null)
+            Say(LocalizedText.Create(l => l.Pick("  Tant que dure l’empoignade : ", "  Until the grapple ends: ")
+                + string.Join(", ", also.Select(c => RulesText.Name(c)[l]))
+                + (grapple.TurnDamage is { } dice && grapple.TurnDamageType is { } type
+                    ? (also.Count > 0 ? l.Pick(" ; ", "; ") : "") + l.Pick($"{dice} dégâts {RulesText.Of(RulesText.Name(type)[l].ToLowerInvariant())} au début de chacun de ses tours", $"{dice} {RulesText.Name(type)[l]} damage at the start of each of its turns")
+                    : "") + "."));
     }
 
     /// <summary>Null when the current party character can try to escape the grapple holding them (action).</summary>

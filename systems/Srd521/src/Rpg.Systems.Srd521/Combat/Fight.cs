@@ -152,8 +152,8 @@ public sealed partial class Fight
     {
         summoned.Dead = true;
         summoned.Vanished = true;
-        foreach (var held in _order.Where(c => c.GrappledBy == summoned.Id))
-            held.GrappledBy = null;
+        foreach (var held in _order.Where(c => c.GrappledBy == summoned.Id).ToList())
+            EndGrapple(held, new("l’agrippeur a disparu", "the grappler vanished"));
         Say(LocalizedText.Create(l => l.Pick($"  {summoned.Name[l]} disparaît.", $"  {summoned.Name[l]} disappears.")));
     }
     /// <summary>Initiative order.</summary>
@@ -617,6 +617,7 @@ public sealed partial class Fight
         ExpireConditions(c, atEnd: false);
         Regenerate(c);
         TurnStartAuras(c);
+        HoldDamage(c);
 
         if (c.IsPlayer && c.HitPoints == 0 && !c.Dead && !c.Stable)
             DeathSave(c);

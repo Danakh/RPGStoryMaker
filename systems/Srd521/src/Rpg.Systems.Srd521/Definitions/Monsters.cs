@@ -70,6 +70,11 @@ public sealed record MonsterGrapple
 {
     public required int EscapeDc { get; init; }
     public Size MaxSize { get; init; } = Size.Medium;
+    /// <summary>Conditions the target has until the grapple ends (the shambling mound's Engulf: Blinded and Restrained).</summary>
+    public IReadOnlyList<Condition> While { get; init; } = [];
+    /// <summary>Damage the target takes at the start of each of its turns while grappled (the shambling mound's Engulf: 3d6 Lightning).</summary>
+    public string? TurnDamage { get; init; }
+    public DamageType? TurnDamageType { get; init; }
 }
 
 /// <summary>When a condition inflicted by a monster ends by itself ("until the end of its next turn").</summary>

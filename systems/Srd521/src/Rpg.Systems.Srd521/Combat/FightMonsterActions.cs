@@ -103,6 +103,10 @@ public sealed partial class Fight
             if (action.CorrodesMetal && MetalTarget(p) is not null)
                 expected += fails * 4;
             bool grapples = action.Grapple is not null && p.GrappledBy is null && !Party.Any(x => x.GrappledBy == monster.Id);
+            // A grapple that blinds, restrains or burns (Engulf): its conditions and one turn of its damage.
+            if (grapples && action.Grapple is { } hold && Size(p) <= hold.MaxSize)
+                expected += fails * (5 * hold.While.Count(c => !p.Conditions.Has(c))
+                    + (hold.TurnDamage is { } turn && hold.TurnDamageType is { } turnType ? AttackOption.Average(DiceExpression.Parse(turn)) * DefenseFactor(p, turnType) : 0));
             total += expected * (grapples ? 1.25 : 1);
         }
         return total;

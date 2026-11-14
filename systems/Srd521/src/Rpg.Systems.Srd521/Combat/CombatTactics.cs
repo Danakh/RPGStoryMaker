@@ -58,8 +58,10 @@ public static class CombatTactics
                     MoveCloserOrDash(fight, monster, preferred);
                 break;
             }
-            // An action forcing a save (Constrict) when it does better than its attacks (before any attack of the turn).
-            if (!monster.ActionUsed && BestSaveAttack(fight, monster, a => !a.BonusAction) is { } save && save.Score >= (plan?.Score ?? 0))
+            // An action forcing a save (Constrict) when it does better than its attacks (before any attack of the turn); one that
+            // can replace an attack of the Multiattack (Life Drain, Engulf) does so below while attacks are in reach.
+            if (!monster.ActionUsed && BestSaveAttack(fight, monster, a => !a.BonusAction && (plan is null || multiattack?.Replace.Contains(a.Id) != true)) is { } save
+                && save.Score >= (plan?.Score ?? 0))
             {
                 fight.MonsterSaveAttack(monster, save.Action, save.Target);
                 break;

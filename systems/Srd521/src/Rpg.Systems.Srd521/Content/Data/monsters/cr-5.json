@@ -264,11 +264,14 @@
     "resistances": ["cold", "fire"], "immunities": ["lightning"], "conditionImmunities": ["deafened"], "exhaustionImmunity": true,
     "traits": [
       {"kind": "damageAbsorption", "damageType": "lightning", "name": {"en": "Lightning Absorption", "fr": "Absorption de la foudre"}, "description": {"en": "Whenever the shambling mound is subjected to Lightning damage, it regains a number of Hit Points equal to the Lightning damage dealt.", "fr": "Chaque fois que le tertre errant est soumis à des dégâts de foudre, il récupère en fait autant de points de vie que les dégâts de foudre infligés."}},
-      {"kind": "multiattack", "count": 3, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The shambling mound makes three Charged Tendril attacks. It can replace one attack with a use of Engulf.", "fr": "Le tertre errant effectue trois attaques de Vrille électrisée. Il peut remplacer l’une de ces attaques par une utilisation d’Enveloppement."}},
-      {"kind": "text", "name": {"en": "Engulf", "fr": "Enveloppement"}, "description": {"en": "Strength Saving Throw: DC 15, one Medium or smaller creature within 5 feet. Failure: The target is pulled into the shambling mound’s space and has the Grappled condition (escape DC 14). Until the grapple ends, the target has the Blinded and Restrained conditions, and it takes 10 (3d6) Lightning damage at the start of each of its turns. When the shambling mound moves, the Grappled target moves with it, costing it no extra movement. The shambling mound can have only one creature Grappled by this action at a time.", "fr": "JS Force : DD 15, une créature de taille M ou inférieure dans un rayon de 1,50 m. Échec : la cible est tirée dans l’espace du tertre errant et subit l’état Agrippé (évasion DD 14). Tant qu’elle est Agrippée, la cible subit les états Aveuglé et Entravé, ainsi que 10 (3d6) dégâts de foudre au début de chacun de ses tours. Quand le tertre errant se déplace, la cible Agrippée l’accompagne, sans dépense supplémentaire en déplacement. Si le tertre errant a déjà une créature Agrippée par cette action, il ne peut pas en avoir une autre. Thalasséen (homme-poisson)"}}
+      {"kind": "multiattack", "count": 3, "replace": ["engulf"], "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The shambling mound makes three Charged Tendril attacks. It can replace one attack with a use of Engulf.", "fr": "Le tertre errant effectue trois attaques de Vrille électrisée. Il peut remplacer l’une de ces attaques par une utilisation d’Enveloppement."}}
     ],
     "attacks": [
       {"id": "charged-tendril", "name": {"en": "Charged Tendril", "fr": "Vrille électrisée"}, "kind": "melee", "bonus": 7, "reach": 10, "damage": "1d6+4", "damageType": "bludgeoning", "extraDamage": "2d4", "extraDamageType": "lightning"}
+    ],
+    "saveAttacks": [
+      {"id": "engulf", "name": {"en": "Engulf", "fr": "Enveloppement"}, "ability": "strength", "dc": 15, "maxSize": "medium",
+        "grapple": {"escapeDc": 14, "maxSize": "medium", "while": ["blinded", "restrained"], "turnDamage": "3d6", "turnDamageType": "lightning"}}
     ]
   },
   {

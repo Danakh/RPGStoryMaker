@@ -96,10 +96,7 @@ public sealed partial class Fight
     /// <summary>A creature leaving the fight lets go of whoever it grapples.</summary>
     private void ReleaseHolds(Combatant c)
     {
-        foreach (var other in _order.Where(o => o.GrappledBy == c.Id))
-        {
-            other.GrappledBy = null;
-            other.Conditions = other.Conditions.Without(Conditions.Condition.Grappled);
-        }
+        foreach (var other in _order.Where(o => o.GrappledBy == c.Id).ToList())
+            EndGrapple(other, new("l’agrippeur s’en va", "the grappler leaves"));
     }
 }

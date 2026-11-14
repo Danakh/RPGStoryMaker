@@ -138,4 +138,34 @@ public class MonsterTraitTests
             Assert.Contains("Sensibilité au soleil", Text(fight));
         Assert.Contains(expected, Text(fight));
     }
+
+    [Fact]
+    public void AShamblingMoundsEngulf_BlindsRestrainsAndBurns_UntilTheGrappleEnds()
+    {
+        var engulf = Catalog.Monsters["shambling-mound"].SaveAttacks.Single(a => a.Id == "engulf");
+        Assert.Equal([Condition.Blinded, Condition.Restrained], engulf.Grapple!.While);
+        Assert.Equal(["engulf"], Catalog.Monsters["shambling-mound"].Traits.OfType<MultiattackTrait>().Single().Replace);
+        int engulfed = 0;
+        for (ulong seed = 1; seed <= 40 && engulfed < 2; seed++)
+        {
+            var fight = Fight.Start(Catalog, FightTests.Thorin() with { HeroicInspiration = false }, [new EnemyGroup("shambling-mound", 1, CombatRange.Melee)], new SeededRandomSource(seed));
+            if (fight.IsOver || fight.Current != fight.Player || fight.Player.Conditions.Has(Condition.Grappled))
+                continue;
+            fight.EndTurn();
+            if (!fight.Player.Conditions.Has(Condition.Grappled) || fight.IsOver)
+                continue;
+            engulfed++;
+            Assert.True(fight.Player.Conditions.Has(Condition.Blinded) && fight.Player.Conditions.Has(Condition.Restrained), Text(fight));
+            Assert.True(Text(fight).Contains("Tant que dure l’empoignade : Aveuglé, Entravé ; 3d6 dégâts de foudre au début de chacun de ses tours."), Text(fight));
+            // The mound's Lightning at the start of Thorin's turn, then an escape: the grapple's conditions end with it.
+            Assert.Contains(" foudre.", Text(fight));
+            if (fight.Current == fight.Player && !fight.Player.IsDown && fight.CanEscape() is null)
+            {
+                FightCommands.Execute(fight, "évasion");
+                if (!fight.Player.Conditions.Has(Condition.Grappled))
+                    Assert.False(fight.Player.Conditions.Has(Condition.Blinded) || fight.Player.Conditions.Has(Condition.Restrained), Text(fight));
+            }
+        }
+        Assert.True(engulfed > 0);
+    }
 }
