@@ -6,7 +6,7 @@ using Rpg.Systems.Srd521.Combat;
 namespace Rpg.Systems.Srd521.Cli.Commands;
 
 /// <summary>
-/// rpg combat &lt;name&gt; --monsters "2 goblin-warrior, wolf:far" [--companions "Mira,Pip:fighter"] [--distance near] [--light darkness] [--auto] [--save] [--seed N]:
+/// rpg combat &lt;name&gt; --monsters "2 goblin-warrior, wolf:far" [--companions "Mira,Pip:fighter"] [--distance near] [--light darkness|sunlight] [--auto] [--save] [--seed N]:
 /// a fight against SRD monsters, played turn by turn on the console (or automatically with --auto).
 /// The saved character is unchanged unless --save is given (hit points, conditions, uses, XP on a victory).
 /// </summary>
@@ -39,11 +39,12 @@ public static class CombatCommands
         output.WriteLine(difficulty.Describe()[language]);
 
         var light = Rpg.Game.World.LightLevel.Bright;
-        if (cli.Get("light") is { } lightText)
+        bool sunlight = cli.Get("light") is "soleil" or "sunlight";
+        if (cli.Get("light") is { } lightText && !sunlight)
             light = Rpg.Game.World.LightLevels.Parse(lightText)
-                ?? throw new LocalizedException("--light : vive, faible ou ténèbres.", "--light: bright, dim or darkness.");
+                ?? throw new LocalizedException("--light : vive, soleil, faible ou ténèbres.", "--light: bright, sunlight, dim or darkness.");
 
-        var fight = Fight.Start(catalog, sheet, groups, CliOptions.Random(cli), light: light, companions: companions);
+        var fight = Fight.Start(catalog, sheet, groups, CliOptions.Random(cli), light: light, companions: companions, sunlight: sunlight);
         int printed = 0;
         void Flush()
         {

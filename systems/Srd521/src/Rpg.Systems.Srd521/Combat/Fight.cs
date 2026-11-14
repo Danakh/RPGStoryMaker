@@ -233,9 +233,10 @@ public sealed partial class Fight
     /// <param name="allies">NPCs following the hero who fight at the party's side (<see cref="FightAlly"/>).</param>
     public static Fight Start(RulesCatalog catalog, CharacterSheet sheet, IEnumerable<EnemyGroup> enemies, IRandomSource random,
         FightSurprise surprise = FightSurprise.None, LightLevel light = LightLevel.Bright, LocalizedText? intro = null,
-        IReadOnlyList<FightCompanion>? companions = null, FightCover cover = FightCover.None, IReadOnlyList<FightAlly>? allies = null)
+        IReadOnlyList<FightCompanion>? companions = null, FightCover cover = FightCover.None, IReadOnlyList<FightAlly>? allies = null,
+        bool sunlight = false)
     {
-        var combat = new Fight(catalog, random) { Light = light, Cover = cover };
+        var combat = new Fight(catalog, random) { Light = light, Sunlight = sunlight && light == LightLevel.Bright, Cover = cover };
         combat.Setup(Equipment.Upgrade(sheet, catalog), companions ?? [], enemies.ToList(), surprise, intro, allies ?? []);
         return combat;
     }
@@ -250,6 +251,7 @@ public sealed partial class Fight
             _turnIndex = state.TurnIndex,
             _turnCounter = state.TurnCounter,
             Light = state.Light,
+            Sunlight = state.Sunlight,
             Cover = state.Cover,
         };
         foreach (var saved in state.Combatants)
@@ -290,6 +292,7 @@ public sealed partial class Fight
         Bystanders = Bystanders.Count == 0 ? null : Bystanders,
         Log = _log.ToList(),
         Light = Light,
+        Sunlight = Sunlight,
         Cover = Cover,
     };
 
@@ -2264,10 +2267,12 @@ public sealed partial class Fight
         return LegendaryResistance(c, Inspire(c, setup, D20TestResolver.Resolve(setup, _random)));
     }
 
-    private static D20TestSetup MonsterTest(Combatant c, D20TestSpec spec, LocalizedText source, int modifier)
+    private D20TestSetup MonsterTest(Combatant c, D20TestSpec spec, LocalizedText source, int modifier)
     {
         var setup = new D20TestSetup(spec).AddModifier(source, modifier);
         ConditionRules.ApplyToOwnTest(setup, c.Conditions);
+        if (spec.Kind == D20TestKind.AbilityCheck)
+            AddSunlightSensitivity(setup, c);
         return setup;
     }
 

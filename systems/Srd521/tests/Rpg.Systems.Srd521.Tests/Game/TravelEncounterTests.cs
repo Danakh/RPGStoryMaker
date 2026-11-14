@@ -353,4 +353,23 @@ public class TravelEncounterTests
         session.World.CurrentLocation!.Terrain = null;
         Assert.Equal(LightLevel.Bright, engine.CurrentLight);
     }
+
+    [Fact]
+    public async Task UnderTheSky_ByDay_TheFightIsInSunlight()
+    {
+        var session = GameSession.Create("g", "G", Rules, Rules.CreateCharacter(FightTests.Thorin()), Language.French, 1);
+        var engine = new GameEngine(session, Rules, new ScriptedProvider(
+        [
+            Gm("La clairière.", new { type = "change_location", location = "Clairière", description = "Une clairière.", light = "inchangée" }),
+            Gm("Une heure passe.", new { type = "end_scene", title = "L'attente", duration = "1 heure" }), "Résumé.",
+            Gm("Des kobolds !", new { type = "start_combat", monster = "Combattant kobold", count = 1, distance = "proche" }),
+        ]));
+        await engine.StartAsync();
+        session.World.CurrentLocation!.Terrain = "forest";
+        await engine.PlayAsync("J'attends.");
+        await engine.PlayAsync("J'avance.");
+        var fight = Assert.IsType<Srd521Encounter>(engine.Encounter).Fight;
+        Assert.True(fight.Sunlight);
+        Assert.Contains(fight.Log, e => e.Text.French.StartsWith("Lumière du soleil : Combattant kobold subit le Désavantage", StringComparison.Ordinal));
+    }
 }

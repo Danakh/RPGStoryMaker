@@ -21,6 +21,9 @@ public sealed partial class Fight
     /// <summary>The light where the fight happens, before the character's own lights.</summary>
     public LightLevel Light { get; private init; } = LightLevel.Bright;
 
+    /// <summary>The fight takes place in sunlight (outdoors by day): monsters with Sunlight Sensitivity fare worse.</summary>
+    public bool Sunlight { get; private init; }
+
     /// <summary>The party's lights now (held, set down here, Light cantrip): the party stands together.</summary>
     public IReadOnlyList<CarriedLight> Lights => [.. Party.SelectMany(p => Vision.Lights(p.Sheet, _catalog)), .. AllyLights];
 
@@ -93,6 +96,11 @@ public sealed partial class Fight
         // Rendered now: the log keeps how it was at the start.
         if (LightingText is { } text)
             Say(new LocalizedText(text[Language.French], text[Language.English]));
+        var sensitive = Enemies.Concat(Allies).Where(c => c.Monster?.Traits.OfType<SunlightSensitivityTrait>().Any() == true).Select(c => c.Monster!.Name).DistinctBy(n => n.French).ToList();
+        if (Sunlight && sensitive.Count > 0)
+            Say(LocalizedText.Create(l => l.Pick("Lumière du soleil : ", "Sunlight: ") + string.Join(", ", sensitive.Select(n => n[l]))
+                + l.Pick(" subit le Désavantage aux tests de caractéristique et aux jets d’attaque (Sensibilité au soleil).",
+                    " has Disadvantage on ability checks and attack rolls (Sunlight Sensitivity).")));
     }
 
     /// <summary>Light sources held by the character (once each).</summary>

@@ -32,6 +32,9 @@ public sealed partial class Srd521PlayerCharacter
     /// <summary>The light where the character is, before their own lights.</summary>
     public LightLevel Ambient => _surroundings.Light;
 
+    /// <summary>The character is outdoors by day (<see cref="Surroundings.Sunlight"/>).</summary>
+    public bool Sunlit => _surroundings.Sunlight;
+
     /// <summary>
     /// Keeps the place and its light. Items set down at the character's feet (a lamp to free a hand) are taken back when
     /// they leave: a light source lit in hand (a weapon put away if needed), the rest into the pack — to leave something

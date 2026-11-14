@@ -20,7 +20,8 @@ public enum LightLevel
 /// <summary>Where the player character is, as the engine tells the rule system (<see cref="Rules.IPartyRules.Perceive"/>).</summary>
 /// <param name="Place">Id of the current place in the world state (<see cref="Location.Id"/>); null when not set.</param>
 /// <param name="Light">The light there, before the character's own light sources.</param>
-public sealed record Surroundings(string? Place, LightLevel Light)
+/// <param name="Sunlight">Daylight under the sky (an outdoor place by day): some creatures fare worse in it.</param>
+public sealed record Surroundings(string? Place, LightLevel Light, bool Sunlight = false)
 {
     public static Surroundings Unknown { get; } = new(null, LightLevel.Bright);
 }

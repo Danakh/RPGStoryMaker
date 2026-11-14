@@ -26,6 +26,7 @@ public sealed record FightState
     public required IReadOnlyList<CombatLogEntry> Log { get; init; }
     /// <summary>The light where the fight happens, before the character's own lights (older saves: bright).</summary>
     public Rpg.Game.World.LightLevel Light { get; init; }
+    public bool Sunlight { get; init; }
     /// <summary>The cover the place offers to creatures out of melee (older saves: none).</summary>
     public FightCover Cover { get; init; }
 }

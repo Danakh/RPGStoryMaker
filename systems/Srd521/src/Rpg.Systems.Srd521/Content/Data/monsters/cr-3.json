@@ -11,7 +11,7 @@
     "traits": [
       { "kind": "multiattack", "count": 2, "replace": ["life-drain"], "name": {"en": "Multiattack", "fr": "Attaques multiples"},
         "description": {"en": "The wight makes two attacks, using Necrotic Sword or Necrotic Bow in any combination. It can replace one attack with a use of Life Drain.", "fr": "Le nécronte effectue deux attaques, réparties à sa guise entre Épée nécrotique et Arc nécrotique. Il peut remplacer l’une de ces attaques par une utilisation d’Absorption de vie."} },
-      { "kind": "text", "name": {"en": "Sunlight Sensitivity", "fr": "Sensibilité au soleil"},
+      { "kind": "sunlightSensitivity", "name": {"en": "Sunlight Sensitivity", "fr": "Sensibilité au soleil"},
         "description": {"en": "While in sunlight, the wight has Disadvantage on ability checks and attack rolls.", "fr": "Tant qu’il est exposé à la lumière du soleil, le nécronte subit le Désavantage aux tests de caractéristique et aux jets d’attaque."} }
     ],
     "attacks": [

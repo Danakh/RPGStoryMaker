@@ -62,7 +62,7 @@
     "traits": [
       { "kind": "packTactics", "name": { "en": "Pack Tactics", "fr": "Tactique de meute" },
         "description": { "en": "The kobold has Advantage on an attack roll against a creature if at least one of the kobold’s allies is within 5 feet of the creature and the ally doesn’t have the Incapacitated condition.", "fr": "Quand au moins un de ses alliés non Neutralisés se situe dans un rayon de 1,50 m de la créature qu’il cible, le kobold a l’Avantage au jet d’attaque correspondant." } },
-      { "kind": "text", "name": { "en": "Sunlight Sensitivity", "fr": "Sensibilité au soleil" },
+      { "kind": "sunlightSensitivity", "name": { "en": "Sunlight Sensitivity", "fr": "Sensibilité au soleil" },
         "description": { "en": "While in sunlight, the kobold has Disadvantage on ability checks and attack rolls.", "fr": "Tant qu’il est exposé à la lumière du soleil, le kobold subit le Désavantage aux tests de caractéristique et aux jets d’attaque." } }
     ],
     "attacks": [

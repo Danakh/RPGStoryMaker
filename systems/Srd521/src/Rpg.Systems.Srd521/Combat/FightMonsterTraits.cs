@@ -254,6 +254,13 @@ public sealed partial class Fight
     // ───────────── Attack rolls and saving throws ─────────────
 
     /// <summary>The Advantage and Disadvantage a monster's traits give an attack roll (its own, or against it).</summary>
+    /// <summary>Sunlight Sensitivity: Disadvantage on the monster's ability checks and attack rolls in sunlight.</summary>
+    private void AddSunlightSensitivity(D20TestSetup setup, Combatant c)
+    {
+        if (Sunlight && c.Monster?.Traits.OfType<SunlightSensitivityTrait>().FirstOrDefault() is { } sensitivity)
+            setup.AddAdvantage(sensitivity.Name, RollMode.Disadvantage);
+    }
+
     private void AddMonsterTraitModifiers(D20TestSetup setup, Combatant attacker, AttackOption option, Combatant target)
     {
         if (attacker.Monster is { } monster && !attacker.OnPartySide)
@@ -265,6 +272,7 @@ public sealed partial class Fight
         }
         if (AuthorityOver(attacker) is { } authority)
             setup.AddAdvantage(authority, RollMode.Advantage);
+        AddSunlightSensitivity(setup, attacker);
         if (option.SpellId is null && option.Ability is { } ability)
             AddWeakness(setup, attacker, ability);
         if (target.Monster?.Traits.OfType<BlurredFormTrait>().FirstOrDefault() is { } blurred && !target.Incapacitated)

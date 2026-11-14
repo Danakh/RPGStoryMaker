@@ -127,6 +127,7 @@ public sealed record MonsterHitSave
 [JsonDerivedType(typeof(RedirectAttackTrait), "redirectAttack")]
 [JsonDerivedType(typeof(BonusMoveTrait), "bonusMove")]
 [JsonDerivedType(typeof(SplitTrait), "split")]
+[JsonDerivedType(typeof(SunlightSensitivityTrait), "sunlightSensitivity")]
 public abstract record MonsterTrait
 {
     public required LocalizedText Name { get; init; }
@@ -196,6 +197,9 @@ public sealed record BlurredFormTrait : MonsterTrait;
 
 /// <summary>The monster doesn't provoke Opportunity Attacks when it leaves an enemy's reach (Flyby, Agile).</summary>
 public sealed record NoOpportunityAttacksTrait : MonsterTrait;
+
+/// <summary>"While in sunlight, the monster has Disadvantage on ability checks and attack rolls" (<see cref="Combat.Fight.Sunlight"/>).</summary>
+public sealed record SunlightSensitivityTrait : MonsterTrait;
 
 /// <summary>
 /// Regains <see cref="HitPoints"/> at the start of each of its turns, except the turn after taking damage of a type of

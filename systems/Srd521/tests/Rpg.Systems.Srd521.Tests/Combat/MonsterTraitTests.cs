@@ -122,4 +122,20 @@ public class MonsterTraitTests
         Assert.Equal(0, rested.HitPointMaximumReduction);
         Assert.Equal(full, rested.CurrentHitPoints);
     }
+
+    [Theory]
+    [InlineData(true, "Désavantage")]
+    [InlineData(false, "")]
+    public void SunlightSensitivity_GivesDisadvantageInSunlight(bool sunlight, string expected)
+    {
+        Assert.True(Catalog.Monsters["kobold-warrior"].Has<SunlightSensitivityTrait>());
+        // The kobold (20) attacks Thorin (1) first: [20, 1] with Disadvantage misses; without, the 20 is a Critical Hit.
+        var fight = Fight.Start(Catalog, FightTests.Thorin(), [new EnemyGroup("kobold-warrior", 1, CombatRange.Melee)],
+            new ScriptedRandomSource(1, 20, 20, 1, 1, 1, 1, 1), sunlight: sunlight);
+        Assert.Equal(sunlight, fight.Sunlight);
+        Assert.Equal(sunlight, fight.Player.HitPoints == fight.Player.MaxHitPoints);
+        if (sunlight)
+            Assert.Contains("Sensibilité au soleil", Text(fight));
+        Assert.Contains(expected, Text(fight));
+    }
 }
