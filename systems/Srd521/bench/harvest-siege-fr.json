@@ -1,0 +1,26 @@
+// Banc d'évaluation du MJ : le dénouement de la campagne du Val des Saules, au niveau 5, avec un compagnon.
+// Met à l'épreuve : sorties déclenchées par un événement (le tocsin, « les premiers morts émergent »), le siège et ses deux
+// combats prévus racontés par le MJ (moments décisifs variés), un compagnon qui agit, l'heure de la nuit tenue.
+{
+  "id": "harvest-siege-fr",
+  "system": "srd-5.2.1",
+  "title": "Le siège de Brumelac (Thorin et Mira, niveau 5)",
+  "description": "Début de la dernière aventure de la campagne au niveau 5 : tocsin, siège du temple et ses combats racontés, en suivant le MJ.",
+  "language": "fr",
+  "character": "Thorin",
+  "companions": [ "Mira" ],
+  "campaign": "willow-vale-chronicles",
+  "adventure": "harvest-requiem",
+  "seed": 11,
+  "setup": [
+    { "type": "award_xp", "amount": 6500, "reason": "les quatre premières aventures de la campagne" }
+  ],
+  "inputs": [
+    "@follow", "@follow", "@follow",
+    "Je demande à Mira ce qu'elle sait des morts qui se relèvent, puis je cours vers le temple.",
+    "@follow", "@follow", "@follow", "@follow", "@follow",
+    "Je demande à Mira de soigner les blessés pendant que je tiens la porte.",
+    "@follow", "@follow", "@follow", "@follow", "@follow",
+    "@follow", "@follow", "@follow", "@follow", "@follow"
+  ]
+}

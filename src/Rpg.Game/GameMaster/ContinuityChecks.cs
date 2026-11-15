@@ -86,7 +86,8 @@ public static partial class ContinuityChecks
         foreach (var item in carried)
         {
             var words = ItemWords(item.French).Concat(ItemWords(item.English)).Distinct().ToList();
-            if (words.Count > 0 && input.Any(s => s.Overlaps(DropWords) && words.Any(s.Contains)) && !Handled(words))
+            // A word of the item that is itself a drop word does not name it ("I set out" is not about the Gaming Set).
+            if (words.Count > 0 && input.Any(s => s.Overlaps(DropWords) && words.Any(w => s.Contains(w) && !DropWords.Contains(w))) && !Handled(words))
                 return leaving
                     ? LocalizedText.Create(l => l.Pick(
                         $"le joueur veut se séparer de « {item[l]} », mais ta réponse emmène le personnage ailleurs : arrête ta narration au départ et mets ce qu'il fera de « {item[l]} » là-bas dans « remaining » (le moteur te donnera ensuite la scène suivante, où tu le raconteras avec l'action qui le lui retire). Ne le pose pas ici (pas de {WorldActions.LeaveItem}), sauf si le joueur dit bien le laisser ici avant de partir. S'il le garde, renvoie ta réponse telle quelle.",

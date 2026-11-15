@@ -27,8 +27,12 @@ public sealed record GmActionParameter(string Name, JsonObject Schema, Localized
 /// With <paramref name="CompanionsMayAct"/>, the whole party may do it together (a group check): the actor parameter also
 /// offers <see cref="Party.GroupName"/>, and the action goes to the hero, whose rule system lets every member take part.
 /// </param>
+/// <param name="Peaceful">
+/// Only done in peace (e.g. the SRD's rest): an answer applying it while a hostile creature is here is sent back once
+/// (net <see cref="GmAnswerRejected.PeacefulNearFoe"/>).
+/// </param>
 public sealed record GmActionDefinition(string Type, LocalizedText Description, IReadOnlyList<GmActionParameter> Parameters, bool Declared = false,
-    bool PlannedOnly = false, bool GrantsItem = false, bool CompanionsMayAct = false, bool GroupMayAct = false);
+    bool PlannedOnly = false, bool GrantsItem = false, bool CompanionsMayAct = false, bool GroupMayAct = false, bool Peaceful = false);
 
 /// <summary>Helpers to write parameter schemas.</summary>
 public static class GmSchema

@@ -131,7 +131,14 @@
       "narration": "Le rat géant gît dans la poussière, mais sa morsure vous brûle la jambe. Au fond, la salle de l'autel reste silencieuse.",
       "actions": [], "rest": "aucun"
     },
-    // Repos court (champ « rest ») : le moteur demande les dés de vie, puis le MJ raconte en recopiant le champ (sans doublon).
+    // Repos court (champ « rest ») : le zombi de la salle de l'autel n'est pas encore combattu, le filet « peacefulNearFoe »
+    // renvoie la réponse une fois ; le MJ la garde (le zombi dort encore). Le moteur demande les dés de vie, puis le MJ raconte
+    // en recopiant le champ (sans doublon).
+    {
+      "scene": "La crypte de Mélisse", "check": "aucun", "fight": "aucun",
+      "narration": "Vous vous asseyez sur les marches pour bander votre jambe…",
+      "actions": [], "rest": "pause d'une heure (repos court)"
+    },
     {
       "scene": "La crypte de Mélisse", "check": "aucun", "fight": "aucun",
       "narration": "Vous vous asseyez sur les marches pour bander votre jambe…",

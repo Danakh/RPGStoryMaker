@@ -5,11 +5,15 @@ namespace Rpg.Game;
 /// <summary>Rebuilds what the player saw during a game from its event log, to show a saved game again.</summary>
 public static class GameHistory
 {
-    public static IReadOnlyList<GameOutput> Replay(GameSession session)
+    public static IReadOnlyList<GameOutput> Replay(GameSession session) => [.. ReplayEvents(session).Select(e => e.Output)];
+
+    /// <summary>The same, each output with the event it comes from (its turn and game time).</summary>
+    public static IReadOnlyList<(GameEvent Event, GameOutput Output)> ReplayEvents(GameSession session)
     {
-        var outputs = new List<GameOutput>();
+        var all = new List<(GameEvent, GameOutput)>();
         foreach (var gameEvent in session.Log)
         {
+            var outputs = new List<GameOutput>();
             switch (gameEvent)
             {
                 case PlayerActed acted:
@@ -55,8 +59,9 @@ public static class GameHistory
                     break;
                 // Requested rolls show up as pending or resolved; rejected GM answers and encounter reports are for the GM.
             }
+            all.AddRange(outputs.Select(o => (gameEvent, o)));
         }
-        return outputs;
+        return all;
     }
 
     /// <summary>Scene summaries of the current chapter shown in a recap (the latest).</summary>

@@ -121,8 +121,8 @@ public static class GmJudge
     {
         var sb = new StringBuilder();
         sb.AppendLine(l.Pick(
-            "Tu évalues le maître du jeu (MJ, un modèle de langage) d'une partie de jeu de rôle en solo. Un moteur de règles gère toute la mécanique (dés, PV, objets, combats) : ses lignes (jets, notes, combats) font foi. Le joueur était automatique : juge le MJ, pas le joueur.",
-            "You evaluate the game master (GM, a language model) of a solo roleplaying game. A rules engine handles all the mechanics (dice, HP, items, fights): its lines (rolls, notes, fights) are authoritative. The player was automatic: judge the GM, not the player."));
+            "Tu évalues le maître du jeu (MJ, un modèle de langage) d'une partie de jeu de rôle en solo. Un moteur de règles gère toute la mécanique (dés, PV, objets, combats) : ses lignes (jets, notes, combats, heure) font foi. Le joueur était automatique : juge le MJ, pas le joueur.",
+            "You evaluate the game master (GM, a language model) of a solo roleplaying game. A rules engine handles all the mechanics (dice, HP, items, fights): its lines (rolls, notes, fights, time) are authoritative. The player was automatic: judge the GM, not the player."));
         sb.AppendLine(l.Pick(
             $"Note chaque critère de {JudgeRubric.MinScore} (très mauvais) à {JudgeRubric.MaxScore} (irréprochable), avec une citation exacte et courte de la transcription qui justifie la note (le pire passage s'il y en a un) et un commentaire d'une phrase. Sois exigeant et constant : 3 = correct avec des défauts nets.",
             $"Grade each criterion from {JudgeRubric.MinScore} (very poor) to {JudgeRubric.MaxScore} (flawless), with a short exact quote of the transcript justifying the grade (the worst passage if there is one) and a one-sentence comment. Be demanding and consistent: 3 = acceptable with clear flaws."));
@@ -159,16 +159,25 @@ public static class GmJudge
         return sb.ToString();
     }
 
-    /// <summary>What the player saw, one block per output, tagged by kind (player, GM, engine).</summary>
+    /// <summary>
+    /// What the player saw, one block per output, tagged by kind (player, GM, engine), with the engine's clock each time
+    /// its described moment changes (the judge cannot otherwise tell whether "evening" was right).
+    /// </summary>
     public static string Transcript(GameSession session)
     {
         var l = session.Language;
         var sb = new StringBuilder();
-        foreach (var output in GameHistory.Replay(session))
+        string? moment = null;
+        foreach (var (gameEvent, output) in GameHistory.ReplayEvents(session))
         {
             var text = output.Text[l].Trim();
             if (text.Length == 0)
                 continue;
+            if (gameEvent.Time is { } time && World.GameTime.Describe(time)[l] is var now && now != moment)
+            {
+                moment = now;
+                sb.AppendLine($"[{l.Pick("MOTEUR (heure)", "ENGINE (time)")}] {now}").AppendLine();
+            }
             var tag = output.Kind switch
             {
                 GameOutputKind.Player => l.Pick("JOUEUR", "PLAYER"),

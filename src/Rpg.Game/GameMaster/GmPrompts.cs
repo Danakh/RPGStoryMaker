@@ -100,6 +100,8 @@ public static class GmPrompts
             var schema = GmResponse.Schema(actions, decisions: rules.Decisions(l), suggestions: suggestions, rolls: GmResponse.RollChoices(l));
             AppendFingerprint(sb, rules, actions, schema, l, suggestions);
             sb.AppendLine(Reminder(l, "{character}", suggestions));
+            if (suggestions)
+                sb.AppendLine(PreviousSuggestions(l, ["{suggestion}"]));
             sb.AppendLine(TimeReminder(l, World.GameTime.StartMinutes));
         }
         return Hash(sb);
@@ -430,8 +432,10 @@ public static class GmPrompts
             .ToList();
         if (party.Count == 0 && away.Count == 0)
             return "";
+        // Where they are, too: a model told only "with the character" still left a companion behind at an earlier place.
+        var here = world.CurrentLocation?.Name is { } place ? l.Pick($", ici ({place})", $", here ({place})") : "";
         var with = party.Count > 0
-            ? l.Pick($"Avec le personnage : {string.Join(", ", party.Select(n => PartyName(n, l)))}.", $"With the character: {string.Join(", ", party.Select(n => PartyName(n, l)))}.")
+            ? l.Pick($"Avec le personnage{here} : {string.Join(", ", party.Select(n => PartyName(n, l)))}.", $"With the character{here}: {string.Join(", ", party.Select(n => PartyName(n, l)))}.")
             : l.Pick("Aucun PNJ n'accompagne le personnage.", "No NPC goes along with the character.");
         var absent = away.Count > 0
             ? l.Pick($" Pas ici (ni ne parlent ni n'agissent) : {string.Join(", ", away)}.", $" Not here (they neither speak nor act): {string.Join(", ", away)}.")
@@ -579,6 +583,18 @@ public static class GmPrompts
     public static string Reminder(Language l, string characterName, bool suggestions = false) => l.Pick(
         $"{EngineTag(l)} Rappel : narration à la deuxième personne (« vous »), sans décider à la place de {characterName} ; un jet seulement pour une action annoncée par le joueur ; « roll » = ce que cette réponse demande (jet ou combat : narration courte, sans l'issue) ; tout objet, argent ou PX gagné ou perdu passe par une action ; « intents » = chaque chose que tente le joueur dans son dernier message (ses mots, chacune traitée par une action ou un jet), « remaining » = celles qui attendent un jet, un combat ou une autre scène{(suggestions ? " ; « suggestions » = idées d'actions suivantes, sans issue" : "")} ; réponse en JSON.",
         $"{EngineTag(l)} Reminder: second-person narration (\"you\"), never deciding for {characterName}; a roll only for an action the player declared; \"roll\" = what this answer requests (roll or fight: short narration, without the outcome); every item, money or XP gained or lost goes through an action; \"intents\" = each thing the player attempts in their last message (their words, each handled by an action or a roll), \"remaining\" = those waiting for a roll, a fight or another scene{(suggestions ? "; \"suggestions\" = ideas for next actions, without outcome" : "")}; answer in JSON.");
+
+    /// <summary>
+    /// The suggestions of the previous answer, in the reminder: small models offered the same ones again and again, reworded,
+    /// and the automatic player went round in circles.
+    /// </summary>
+    public static string PreviousSuggestions(Language l, IReadOnlyList<string> previous)
+    {
+        var list = string.Join(", ", previous.Select(s => l.Pick($"« {s} »", $"\"{s}\"")));
+        return l.Pick(
+            $"Tes suggestions précédentes : {list} ; propose des pistes nouvelles, nées de ce qui vient de se passer (pas les mêmes reformulées).",
+            $"Your previous suggestions: {list}; offer new leads, born of what just happened (not the same ones reworded).");
+    }
 
     /// <summary>
     /// The game's hour, repeated in the reminder: models describe the sky from habit (a sunset at the first scene, a morning

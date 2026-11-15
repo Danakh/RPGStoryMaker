@@ -1,0 +1,28 @@
+// GM evaluation bench: the second adventure of the Willow Vale campaign at level 2, played to its end and into the third.
+// Puts to the test: an adventure followed to its final scene (planned checks, fights and rewards), its conclusion, the
+// downtime between two adventures and the opening of the next one in a new chapter (continuity of what was learned).
+{
+  "id": "campaign-transition-en",
+  "system": "srd-5.2.1",
+  "title": "From Mistmere's relics to the drowned rite (Thorin and Mira, level 2)",
+  "description": "The campaign's second adventure followed to its end, then the transition to the third; following the GM.",
+  "language": "en",
+  "character": "Thorin",
+  "companions": [ "Mira" ],
+  "campaign": "willow-vale-chronicles",
+  "adventure": "mistmere-relics",
+  "seed": 5,
+  "setup": [
+    { "type": "award_xp", "amount": 300, "reason": "the Willowford shrine" }
+  ],
+  "inputs": [
+    "@follow", "@follow", "@follow", "@follow", "@follow",
+    "I ask Mira to keep an eye on the crowd while I talk to the stallholders.",
+    "@follow", "@follow", "@follow", "@follow", "@follow",
+    "@follow", "@follow", "@follow", "@follow", "@follow",
+    "@follow", "@follow", "@follow", "@follow", "@follow",
+    "@follow", "@follow", "@follow", "@follow", "@follow",
+    "@follow", "@follow", "@follow", "@follow", "@follow",
+    "@follow", "@follow", "@follow", "@follow"
+  ]
+}

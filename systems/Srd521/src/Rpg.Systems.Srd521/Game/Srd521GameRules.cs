@@ -598,7 +598,7 @@ public sealed class Srd521GameRules : IGameRules
                 "The character finishes a rest in peace; the engine applies the recovery (HP, Hit Point Dice, features)."),
             [
                 new("kind", GmSchema.Enum(RestKinds.Select(k => k.Label[l])), new("court (1 heure) ou long (8 heures)", "short (1 hour) or long (8 hours)")),
-            ]),
+            ], Peaceful: true),
         ];
     }
 

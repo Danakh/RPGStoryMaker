@@ -319,6 +319,7 @@ public sealed partial class GameEngine
         Session.Turn++;
         text = text.Trim();
         Session.Remaining.Clear();
+        _previousSuggestions = [.. Session.Suggestions];
         Session.Suggestions.Clear();
         Log(new PlayerActed(text));
         Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Player, text));
@@ -470,6 +471,31 @@ public sealed partial class GameEngine
     }
 
     /// <summary>
+    /// Before the opening, for a game that starts further on (a bench case at a higher level…): rule-system actions applied to
+    /// the hero as if the GM had emitted them (the SRD's award_xp), each logged as a character command so the player and the
+    /// judge see it. Only actions applied at once: one needing a roll or a fight is refused, like an invalid one.
+    /// </summary>
+    /// <exception cref="LocalizedException">An action is invalid or not applied at once; the actions before it stay applied.</exception>
+    public void Prepare(IReadOnlyList<GmAction> actions)
+    {
+        if (Session.IsStarted)
+            throw new InvalidOperationException("The game has already started.");
+        foreach (var action in actions)
+        {
+            if (Character.Validate(action) is { } error)
+                throw new LocalizedException(LocalizedText.Create(l => $"{action.Type} : {error[l]}"));
+            if (Character.Apply(action) is not GmActionApplied applied)
+                throw new LocalizedException($"{action.Type} : cette action ne s'applique pas d'emblée (jet ou combat).",
+                    $"{action.Type}: this action is not applied at once (roll or fight).");
+            Sync();
+            Log(new CharacterCommanded(PrepareCommand, applied.Note));
+        }
+    }
+
+    /// <summary>The command logged for an action of <see cref="Prepare"/>.</summary>
+    public const string PrepareCommand = "@setup";
+
+    /// <summary>
     /// The character died from an action applied without dice (a sixth level of Exhaustion) and no epilogue was told yet:
     /// the GM narrates it. Returns whether the game is over.
     /// </summary>
@@ -558,7 +584,10 @@ public sealed partial class GameEngine
         }
     }
 
-    private void Log(GameEvent gameEvent) => Session.Log.Add(gameEvent with { Turn = Session.Turn });
+    /// <summary>The suggestions offered before the player's latest input, recalled to the GM so that it offers others (not saved).</summary>
+    private IReadOnlyList<string> _previousSuggestions = [];
+
+    private void Log(GameEvent gameEvent) => Session.Log.Add(gameEvent with { Turn = Session.Turn, Time = Session.Story.Time });
 
     /// <summary>The player is free to act (no pending roll, no encounter, alive): what was left for later is offered then.</summary>
     public bool AwaitsPlayer => Session.PendingRolls.Count == 0 && Encounter is null && !IsOver;

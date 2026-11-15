@@ -88,6 +88,30 @@ public class TimeTests
     private static FakeCharacter.State Ana(GameEngine engine) => ((FakeCharacter)engine.Character).Current;
 
     [Fact]
+    public async Task APeacefulAction_WithAHostileFoeHere_IsSentBackOnce_AndTheGmMayKeepIt()
+    {
+        var napping = Gm("Vous dormez.", new { type = "nap" });
+        var engine = Engine(
+            Gm("Une clairière.", new { type = "change_location", location = "Clairière", description = "Herbeuse.", light = "inchangée" },
+                new { type = "create_npc", name = "Le loup", description = "Un loup gris.", attitude = "hostile" }),
+            napping, napping, napping);
+        await engine.StartAsync();
+        // Hostile in attitude only: social, no net.
+        await engine.PlayAsync("Je fais la sieste.");
+        Assert.Empty(engine.Session.Log.OfType<GmAnswerRejected>());
+
+        // A creature to fight: the nap is sent back once.
+        engine.Session.World.FindNpc("Le loup")!.Creature = "wolf";
+        await engine.PlayAsync("Je refais la sieste.");
+
+        var rejected = Assert.Single(engine.Session.Log.OfType<GmAnswerRejected>());
+        Assert.Equal([GmAnswerRejected.PeacefulNearFoe], rejected.Nets);
+        Assert.Contains("nap ne se fait qu'au calme, or une menace peut être ici : Le loup", rejected.Errors.Single());
+        // Sent back unchanged: accepted (the wolf may be asleep).
+        Assert.Equal(GameTime.StartMinutes + 240, engine.Session.Story.Time);
+    }
+
+    [Fact]
     public async Task AScene_LastsWhatTheGmSays_ElseAnHour_AndAtLeastItsRests()
     {
         var engine = Engine(

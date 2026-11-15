@@ -92,7 +92,7 @@ public class PartyAndItemsTests
         var described = GmPrompts.DescribeWorld(world, Language.French, context: []);
         Assert.Contains("Avec le personnage (le suivent partout) : Tobie", described);
         Assert.Contains("- Tobie [amical, avec le personnage] : Un garçon.", described);
-        Assert.Equal("Avec le personnage : Tobie.", GmPrompts.Party(world, Language.French, []));
+        Assert.Equal("Avec le personnage, ici (Village) : Tobie.", GmPrompts.Party(world, Language.French, []));
 
         WorldActions.Apply(Action(WorldActions.NpcFollow, new { name = "Tobie", party = "quitte le personnage" }), world);
         Assert.Contains("- Tobie [amical, ici : Village] : Un garçon.", GmPrompts.DescribeWorld(world, Language.French, context: []));
@@ -157,6 +157,9 @@ public class PartyAndItemsTests
             [Action(WorldActions.LeaveItem, new { item = "Calice d'argent", quantity = 1, where = "" })], world, carried));
         Assert.Null(ContinuityChecks.Missed("Je replace le calice sur l'autel.", Answer("…", ["replacer le calice"]), [], world, carried));
         Assert.Null(ContinuityChecks.Missed("Je regarde le calice.", Answer("Il brille."), [], world, carried));
+        // "set" names no Gaming Set when the player sets out.
+        Assert.Null(ContinuityChecks.Missed("I set out: The Mistmere Market.", Answer("You walk."), [], world, [new LocalizedText("Jeu (dés)", "Gaming Set (Dice)")]));
+        Assert.NotNull(ContinuityChecks.Missed("I set the dice on the table.", Answer("You play."), [], world, [new LocalizedText("Jeu (dés)", "Gaming Set (Dice)")]));
 
         var follows = ContinuityChecks.Missed("Je pars vers la crypte.", Answer("Tobie vous suit sans un mot."), [], world, []);
         Assert.StartsWith("Tobie accompagne le personnage : ajoute npc_follow", follows?.French);

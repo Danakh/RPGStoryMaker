@@ -226,9 +226,10 @@ public class ClassScenarioTests
     private static void CommonChecks(Run run, CharacterSheet before, Money extraGold = default)
     {
         Check(run, run.Provider.RemainingResponses == 0, "Every GM answer of the script is used.");
-        // Only the planned rewards net may send an answer back (a scene left without a reward the character did not earn).
-        Check(run, run.Session.Log.OfType<GmAnswerRejected>().All(r => r.Nets.SequenceEqual([GmAnswerRejected.MissedRewards])),
-            "No GM answer is rejected, but for planned rewards not earned.");
+        // Only the planned rewards net (a scene left without a reward the character did not earn) and the rest beside the
+        // zombie not fought yet (kept by the GM) send an answer back.
+        Check(run, run.Session.Log.OfType<GmAnswerRejected>().All(r => r.Nets.SequenceEqual([GmAnswerRejected.MissedRewards]) || r.Nets.SequenceEqual([GmAnswerRejected.PeacefulNearFoe])),
+            "No GM answer is rejected, but for planned rewards not earned and the rest near the zombie.");
         Check(run, !run.Engine.IsOver && run.Engine.Encounter is null && run.Session.PendingRolls.Count == 0, "The game ends calmly.");
         Check(run, run.Session.Adventure!.Completed, "The adventure is completed.");
         Check(run, run.Session.World.Quests.Single().Status == QuestStatus.Completed, "The quest is completed.");

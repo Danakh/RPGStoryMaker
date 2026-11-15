@@ -24,7 +24,7 @@ public sealed class FakeRules : IGameRules
             [new("amount", GmSchema.Integer(1, 1000), new("PX", "XP")), new("reason", GmSchema.String(), new("raison", "reason"))], PlannedOnly: true),
             new GmActionDefinition("gain_item", new("Reçoit un objet.", "Receives an item."), [new("item", GmSchema.String(), new("objet", "item"))], GrantsItem: true)]
             : Array.Empty<GmActionDefinition>(),
-        .. WithTime ? [new GmActionDefinition("nap", new("Le personnage fait une sieste de deux heures.", "The character naps for two hours."), [])]
+        .. WithTime ? [new GmActionDefinition("nap", new("Le personnage fait une sieste de deux heures.", "The character naps for two hours."), [], Peaceful: true)]
             : Array.Empty<GmActionDefinition>(),
     ];
 

@@ -550,7 +550,7 @@ public class SuggestionTests
     {
         var provider = new ScriptedProvider([
             Gm("Une taverne.", [], ["parler à Bob", "commander une bière"]),
-            Gm("Vous fouillez.", ["Parler à Bob"], ["parler à bob", "sortir", "sortir", "dormir", "chanter"]),
+            Gm("Vous fouillez.", ["Parler à Bob"], ["parler à bob", "sortir", "sortir", "dormir", "dormir un peu", "chanter"]),
             Gm("Bob sourit.", [], []),
         ]);
         var engine = Engine(provider);
@@ -565,6 +565,8 @@ public class SuggestionTests
         Assert.Equal(["sortir", "dormir", "chanter"], searched.Suggestions);
         Assert.Equal(["Parler à Bob", "sortir", "dormir", "chanter"], searched.Choices);
         Assert.Equal(["sortir", "dormir", "chanter"], engine.Session.Suggestions);
+        // The GM is reminded of its previous suggestions, to offer new ones.
+        Assert.Contains("Tes suggestions précédentes : « parler à Bob », « commander une bière » ; propose des pistes nouvelles", provider.Requests[1].Messages[^1].Content);
 
         var next = await engine.PlayAsync("Je parle à Bob.");
         Assert.Empty(next.Suggestions!);

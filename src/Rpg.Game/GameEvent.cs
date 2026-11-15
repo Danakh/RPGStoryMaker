@@ -36,6 +36,9 @@ public abstract record GameEvent
 {
     /// <summary>Number of player inputs so far (0 for the opening).</summary>
     public int Turn { get; init; }
+
+    /// <summary>Game time when the event was logged (<see cref="Story.StoryState.Time"/>); null in older saves.</summary>
+    public long? Time { get; init; }
 }
 
 public sealed record PlayerActed(string Text) : GameEvent;
@@ -63,10 +66,12 @@ public sealed record GmAnswerRejected(int Attempt, IReadOnlyList<string> Errors,
     public const string RepeatedFight = "repeatedFight";
     /// <summary>Narration written partly in another script than the game's language (stray tokens of a model).</summary>
     public const string ForeignScript = "foreignScript";
+    /// <summary>A peaceful action (a rest) applied while a hostile creature is here (<see cref="Rules.GmActionDefinition.Peaceful"/>).</summary>
+    public const string PeacefulNearFoe = "peacefulNearFoe";
 
     /// <summary>Every net name, for tables that list them all (zeros included).</summary>
     public static IReadOnlyList<string> AllNets { get; } =
-        [MissedIntent, Continuity, MissedSceneChange, RepeatedReward, MissedRewards, RepeatedFight, ForeignScript];
+        [MissedIntent, Continuity, MissedSceneChange, RepeatedReward, MissedRewards, RepeatedFight, ForeignScript, PeacefulNearFoe];
 
     /// <summary>Which engine checks caused the rejection, among the constants above (for reports); empty for other errors.</summary>
     public IReadOnlyList<string> Nets { get; init; } = [];

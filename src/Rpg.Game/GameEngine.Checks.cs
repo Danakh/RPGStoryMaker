@@ -46,6 +46,7 @@ public sealed partial class GameEngine
             return c.NarrationOnly || Adventure is null || lostHere ? null
                 : AdventureActions.RepeatedFight(c.Answer, Adventure, Session.Adventure!, _rules, _actions, Language)?[Language];
         }),
+        new(GmAnswerRejected.PeacefulNearFoe, c => c.NarrationOnly || c.PlayerInput is null ? null : PeacefulNearFoe(c.Answer)),
         new(GmAnswerRejected.Continuity, c => c.NarrationOnly ? null : ItemAlreadyHeld(c.Answer)),
         new(GmAnswerRejected.Continuity, c => c.PlayerInput is null ? null
             : ContinuityChecks.Missed(c.PlayerInput, c.Answer, DerivedActions(c.Answer), Session.World, PartyCarriedItems, Leaves(c.Answer))?[Language]),
@@ -56,6 +57,35 @@ public sealed partial class GameEngine
                 ? null
                 : AdventureActions.MissedSceneChange(Adventure, Session.Adventure!, c.Answer, Announced(c.Answer))?[Language]),
     ];
+
+    /// <summary>
+    /// A peaceful action (<see cref="GmActionDefinition.Peaceful"/>: a rest) in an answer that starts no fight, while a foe may
+    /// be here: a hostile NPC with a creature to fight (an attitude alone is social: a bailiff cross with the character does
+    /// not stop a rest at the inn) alive at the current place and not with the party, or a planned fight of the current
+    /// adventure scene not fought yet. Small models granted a Short Rest with the scene's wolf 30 feet away. A net, not a
+    /// refusal: the foe may be bound, asleep or not come yet. Not the survivors of a lost fight: they mostly leave the fallen
+    /// party, as the GM decides.
+    /// </summary>
+    private string? PeacefulNearFoe(GmResponse answer)
+    {
+        var actions = DecidedActions(answer);
+        var peaceful = actions.Where(a => _actions.Any(d => d.Type == a.Type && d.Peaceful)).Select(a => a.Type).Distinct().ToList();
+        // A planned roll or fight in the same answer: the danger is being dealt with, the rest waits for its result.
+        if (peaceful.Count == 0 || actions.Any(a => _plannedTypes.Contains(a.Type)))
+            return null;
+        var world = Session.World;
+        var foes = world.Npcs
+            .Where(n => n.Status == NpcStatus.Alive && n.Attitude == NpcAttitude.Hostile && n.Creature is not null && !n.Following
+                && n.LocationId is { } at && at == world.CurrentLocationId)
+            .Select(n => n.Name).ToList();
+        if (Adventure is not null && AdventureActions.FightChoices(Adventure, Session.Adventure!, _rules, Language, world) is { } fights)
+            foes.AddRange(fights.Skip(1).Select(f => Language.Pick($"le combat prévu « {f} »", $"the planned fight \"{f}\"")));
+        if (foes.Count == 0)
+            return null;
+        return Language.Pick(
+            $"{string.Join(", ", peaceful)} ne se fait qu'au calme, or une menace peut être ici : {string.Join(", ", foes)}. Si elle est là, raconte ce qui empêche ou interrompt ce moment de calme (sans cette action), ou fais d'abord partir la menace. Si elle n'est pas là ou vraiment neutralisée (ligotée, endormie, enfuie), renvoie ta réponse telle quelle.",
+            $"{string.Join(", ", peaceful)} only happens in peace, yet a threat may be here: {string.Join(", ", foes)}. If it is there, narrate what prevents or interrupts this quiet moment (without that action), or deal with the threat first. If it is not there or truly neutralized (bound, asleep, fled), send your answer again unchanged.");
+    }
 
     /// <summary>
     /// During an adventure, a rule-system action with a reason (a reward: "+300 XP, captives freed") already applied in this
@@ -90,6 +120,19 @@ public sealed partial class GameEngine
         var second = ReasonStems(b);
         int common = first.Intersect(second).Count();
         return common >= 2 && common * 3 >= Math.Min(first.Count, second.Count) * 2;
+    }
+
+    /// <summary>
+    /// Two suggestions for the same thing: the significant words of one are all among the other's ("examiner la fronde" and
+    /// "examiner la fronde de Tobie", given side by side by a small model).
+    /// </summary>
+    public static bool SameSuggestion(string a, string b)
+    {
+        if (TextKeys.Normalize(a) == TextKeys.Normalize(b))
+            return true;
+        var first = ReasonStems(a);
+        var second = ReasonStems(b);
+        return first.Count > 0 && second.Count > 0 && (first.IsSubsetOf(second) || second.IsSubsetOf(first));
     }
 
     private static readonly HashSet<string> ReasonCommonWords = new(StringComparer.Ordinal)

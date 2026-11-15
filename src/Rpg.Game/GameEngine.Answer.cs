@@ -115,7 +115,7 @@ public sealed partial class GameEngine
         if (_options.SuggestActions)
             Session.Suggestions.AddRange((response.Suggestions ?? [])
                 .Where(s => !Session.Remaining.Any(r => World.WorldState.SameName(r, s)))
-                .DistinctBy(TextKeys.Normalize)
+                .Aggregate(new List<string>(), (kept, s) => kept.Any(k => SameSuggestion(k, s)) ? kept : [.. kept, s])
                 .Take(GmResponse.MaxSuggestions));
 
         // A planned fight or check named by the GM: the engine starts the fight or requests the roll itself (unless the GM

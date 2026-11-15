@@ -34,10 +34,23 @@ public sealed record BenchCase
 
     public string? World { get; init; }
     public string? Campaign { get; init; }
+    /// <summary>The adventure played, or with <see cref="Campaign"/> the one of the campaign the game starts at.</summary>
     public string? Adventure { get; init; }
     public string? Premise { get; init; }
 
     public ulong Seed { get; init; } = 1;
+
+    /// <summary>
+    /// Rule-system actions applied to the character before the opening (<see cref="GameEngine.Prepare"/>), each an object
+    /// with its "type" and parameters, e.g. the SRD's <c>{ "type": "award_xp", "amount": 6500, "reason": "…" }</c> to start
+    /// a later adventure of a campaign at its level (choices of the new levels are made by the automatic player).
+    /// </summary>
+    public IReadOnlyList<JsonElement> Setup { get; init; } = [];
+
+    /// <summary>The <see cref="Setup"/> actions.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<Rules.GmAction> SetupActions =>
+        [.. Setup.Select(e => new Rules.GmAction(e.TryGetProperty("type", out var type) ? type.GetString() ?? "" : "", e))];
 
     /// <summary>
     /// The player's inputs, in order. <see cref="Follow"/> lets the automatic player choose that one (the GM's suggestion, an
@@ -94,8 +107,8 @@ public sealed record BenchCase
             errors.Add("at least one input is required");
         if (Inputs.Any(string.IsNullOrWhiteSpace))
             errors.Add("inputs may not be empty");
-        if (Campaign is not null && Adventure is not null)
-            errors.Add("a campaign or an adventure, not both");
+        if (Setup.Any(e => e.ValueKind != JsonValueKind.Object || !e.TryGetProperty("type", out var type) || type.ValueKind != JsonValueKind.String))
+            errors.Add("each setup action must be an object with a \"type\"");
         return errors;
     }
 }

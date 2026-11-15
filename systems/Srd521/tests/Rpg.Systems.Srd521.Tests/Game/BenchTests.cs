@@ -100,6 +100,8 @@ public class BenchTests
         Assert.Contains("Grisk", material);
         Assert.Contains("[JOUEUR] " + bench.Inputs[0], material);
         Assert.DoesNotContain("Actions disponibles", material);
+        // The engine's clock is marked, so the judge can tell whether "evening" was right.
+        Assert.Contains("[MOTEUR (heure)] " + Rpg.Game.World.GameTime.Describe(Rpg.Game.World.GameTime.StartMinutes)[Language.French], material);
         Assert.Equal(4, result.Verdict!.Average);
         Assert.Equal(4, result.Verdict.ScoreOf("scenario"));
 

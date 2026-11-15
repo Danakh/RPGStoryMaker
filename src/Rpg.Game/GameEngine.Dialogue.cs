@@ -363,6 +363,8 @@ public sealed partial class GameEngine
         if (reminder is null)
         {
             reminder = GmPrompts.Reminder(Language, Character.Name, _options.SuggestActions);
+            if (_options.SuggestActions && _previousSuggestions.Count > 0)
+                reminder += " " + GmPrompts.PreviousSuggestions(Language, _previousSuggestions);
             reminder += " " + GmPrompts.TimeReminder(Language, Session.Story.Time);
             if (_rules.GmReminder[Language] is { Length: > 0 } systemReminder)
                 reminder += " " + systemReminder;
