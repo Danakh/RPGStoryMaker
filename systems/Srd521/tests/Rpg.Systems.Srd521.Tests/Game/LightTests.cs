@@ -259,6 +259,9 @@ public class LightTests
         Assert.Contains("light_source", missed!.French);
         Assert.Null(mira.MissedIntent("J'allume une torche et je descends l'escalier.", [LightSource("torche", "allumée en main")], []));
         Assert.Null(mira.MissedIntent("Je descends l'escalier.", [], []));
+        // A torch already burns in hand, others in the pack: "I light my torch" again forgets nothing (Claude Haiku's bench, 2026-11-20).
+        Assert.IsType<GmActionApplied>(mira.Apply(LightSource("torche", "allumée en main")));
+        Assert.Null(mira.MissedIntent("J'allume une torche et je descends l'escalier.", [], []));
     }
 
     [Fact]

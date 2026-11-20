@@ -78,6 +78,7 @@ public static partial class ContinuityChecks
         IReadOnlyList<LocalizedText> carried, bool leaving = false)
     {
         var input = Sentences(playerInput);
+        var ordered = SentenceSplit().Split(playerInput).Select(t => Words(t).ToList()).Where(t => t.Count > 0).ToList();
         var later = (answer.Remaining ?? []).SelectMany(Words).ToHashSet(StringComparer.Ordinal);
         var named = actions.Select(a => a.GetText("item")).OfType<string>().SelectMany(Words).ToHashSet(StringComparer.Ordinal);
         bool Handled(IEnumerable<string> words) => words.Any(named.Contains) || words.Any(later.Contains);
@@ -87,7 +88,7 @@ public static partial class ContinuityChecks
         {
             var words = ItemWords(item.French).Concat(ItemWords(item.English)).Distinct().ToList();
             // A word of the item that is itself a drop word does not name it ("I set out" is not about the Gaming Set).
-            if (words.Count > 0 && input.Any(s => s.Overlaps(DropWords) && words.Any(w => s.Contains(w) && !DropWords.Contains(w))) && !Handled(words))
+            if (words.Count > 0 && ordered.Any(s => s.Any(DropWords.Contains) && words.Any(w => !DropWords.Contains(w) && NamesItem(s, w))) && !Handled(words))
                 return leaving
                     ? LocalizedText.Create(l => l.Pick(
                         $"le joueur veut se séparer de « {item[l]} », mais ta réponse emmène le personnage ailleurs : arrête ta narration au départ et mets ce qu'il fera de « {item[l]} » là-bas dans « remaining » (le moteur te donnera ensuite la scène suivante, où tu le raconteras avec l'action qui le lui retire). Ne le pose pas ici (pas de {WorldActions.LeaveItem}), sauf si le joueur dit bien le laisser ici avant de partir. S'il le garde, renvoie ta réponse telle quelle.",
@@ -140,22 +141,42 @@ public static partial class ContinuityChecks
         foreach (var npc in world.Npcs.Where(n => n.Met && n.Status == NpcStatus.Alive && !follows.Contains(n)))
         {
             var subject = Fact.NpcSubject(npc.Id);
-            var about = sentences.Where(s => s.Npcs.Contains(subject)).ToList();
+            // "Tobie suit chacun de vos gestes", "ne quitte pas la porte des yeux": a look, not a move.
+            var about = sentences.Where(s => s.Npcs.Contains(subject) && !s.Words.Overlaps(LookWords)).ToList();
             if (about.Count == 0)
                 continue;
-            if (!npc.Following && about.Any(s => s.Words.Overlaps(FollowWords) && !s.Words.Overlaps(LeaveWords)))
+            if (!npc.Following && about.Any(s => Says(s.Ordered, FollowWords) && !s.Words.Overlaps(LeaveWords)))
                 return LocalizedText.Create(l => l.Pick(
                     $"{npc.Name} accompagne le personnage : ajoute {WorldActions.NpcFollow} (« rejoint le personnage ») pour que le moteur l'emmène avec lui. Sinon, renvoie ta réponse telle quelle.",
                     $"{npc.Name} goes along with the character: add {WorldActions.NpcFollow} (\"joins the character\") so that the engine takes them along. Otherwise, send your answer again unchanged."));
             // "Je retourne vers Tobie": the NPC is where the character goes, not someone who leaves. A companion never leaves
             // through the GM ("Mira stays at the threshold" is a position in the scene, not a parting).
-            if (npc.Following && !npc.Companion && about.Any(s => s.Words.Overlaps(LeaveWords) && !IsDestination(s.Ordered, npc.Name)))
+            if (npc.Following && !npc.Companion && about.Any(s => Says(s.Ordered, LeaveWords) && !IsDestination(s.Ordered, npc.Name)))
                 return LocalizedText.Create(l => l.Pick(
                     $"{npc.Name} quitte le personnage : ajoute {WorldActions.NpcFollow} (« quitte le personnage ») pour que le moteur le laisse ici. S'il reste avec lui, renvoie ta réponse telle quelle.",
                     $"{npc.Name} leaves the character: add {WorldActions.NpcFollow} (\"leaves the character\") so that the engine leaves them here. If they stay with the character, send your answer again unchanged."));
         }
         return null;
     }
+
+    /// <summary>Words before a container the item comes out of ("une ration dans votre sac", "a rope from my pack").</summary>
+    private static readonly HashSet<string> FromWords = Set("dans", "de", "du", "depuis", "hors", "from", "in", "inside", "out", "of");
+
+    /// <summary>The sentence names the item by <paramref name="word"/>, not as the container something comes out of.</summary>
+    private static bool NamesItem(List<string> sentence, string word) =>
+        sentence.Select((w, i) => (w, i)).Any(x => x.w == word
+            && !(x.i >= 1 && FromWords.Contains(sentence[x.i - 1])) && !(x.i >= 2 && FromWords.Contains(sentence[x.i - 2])));
+
+    /// <summary>Words of a sentence about looking: following or leaving is then with the eyes.</summary>
+    private static readonly HashSet<string> LookWords = Set(
+        "yeux", "regard", "regards", "gestes", "mouvements", "eyes", "gaze", "glance", "gestures", "sight");
+
+    /// <summary>Negations just before a word ("n'a pas quitté", "never leaves").</summary>
+    private static readonly HashSet<string> NotWords = Set("ne", "n", "pas", "jamais", "not", "never", "doesn", "don", "didn", "won", "t");
+
+    /// <summary>The sentence has one of <paramref name="words"/> not negated by one of the three words before it.</summary>
+    private static bool Says(List<string> sentence, HashSet<string> words) =>
+        sentence.Select((w, i) => (w, i)).Any(x => words.Contains(x.w) && !sentence.Skip(Math.Max(0, x.i - 3)).Take(Math.Min(3, x.i)).Any(NotWords.Contains));
 
     /// <summary>Words before a name that make it a destination ("vers Tobie", "rejoindre Tobie", "back to Toby").</summary>
     private static readonly HashSet<string> TowardWords = Set(

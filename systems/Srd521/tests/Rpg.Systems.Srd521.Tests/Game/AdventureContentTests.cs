@@ -453,6 +453,22 @@ public class AdventureContentTests
         Assert.Null(progress.FightSurprise);
     }
 
+    /// <summary>The waves of the siege come on their own: the medium reminder names them until they are fought.</summary>
+    [Fact]
+    public void FoesComing_NamesTheSiegeWaves_NotFoughtYet()
+    {
+        var adventure = Rules.Adventures.Single(a => a.Id == "harvest-requiem");
+        var progress = AdventureProgress.Start(adventure);
+        Assert.Equal("", AdventureActions.FoesComing(adventure, progress, Rules, Language.French));
+        progress.SceneId = "siege";
+        var text = AdventureActions.FoesComing(adventure, progress, Rules, Language.French);
+        Assert.StartsWith("Combats prévus pas encore livrés : « ", text);
+        Assert.Contains("mets ce combat dans « fight »", text);
+        progress.Used.Add(AdventureProgress.FightKey("siege", 0));
+        progress.Used.Add(AdventureProgress.FightKey("siege", 1));
+        Assert.Equal("", AdventureActions.FoesComing(adventure, progress, Rules, Language.French));
+    }
+
     /// <summary>The demo scenario of the first adventure, played end to end without a model.</summary>
     [Fact]
     public async Task DemoScenario_FollowsTheAdventureToItsEnd()

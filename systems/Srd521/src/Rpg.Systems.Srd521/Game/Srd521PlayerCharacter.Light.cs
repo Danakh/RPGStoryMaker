@@ -430,7 +430,8 @@ public sealed partial class Srd521PlayerCharacter
         var named = Vision.UnlitLights(Sheet, catalog)
             .Concat(Sheet.Ground.Select(e => catalog.Items.GetValueOrDefault(e.ItemId)).Where(Vision.IsLightSource).OfType<ItemDefinition>())
             .FirstOrDefault(i => new[] { i.Name.French, i.Name.English }.Any(n => Words(n) is { Length: > 0 } w && words.Contains(w[0])));
-        if (named is null)
+        // One already burns in hand ("I light my candle" with a candle lit and others in the pack): nothing forgotten.
+        if (named is null || Sheet.Inventory.Any(e => e.Equipped && e.ItemId == named.Id))
             return null;
         return LocalizedText.Create(l => l.Pick(
             $"le joueur allume {named.Name[l]} : ajoute l'action {LightSource} (state « {LightStates[0].Label[l]} »). Si le personnage ne l'allume pas, renvoie ta réponse telle quelle.",

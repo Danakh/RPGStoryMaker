@@ -798,6 +798,8 @@ public class AdventureTests
         Assert.Null(AdventureActions.SkippedCheck(Sample, progress, Answer("Fouiller le moulin"), ["Je fouille le moulin."]));
         Assert.Null(AdventureActions.SkippedCheck(Sample, progress, Answer("aucun", ["fouiller le moulin"]), ["Je fouille le moulin."]));
         Assert.Null(AdventureActions.SkippedCheck(Sample, progress, Answer("aucun"), ["Je regarde le moulin."]));
+        // A question about it is not the attempt, a name is not what is attempted.
+        Assert.Null(AdventureActions.SkippedCheck(Sample, progress, Answer("aucun"), ["Je demande à Jacques s'il a déjà fouillé le moulin."]));
         // A check already rolled is not asked again.
         AdventureActions.UseCheck(Sample, progress, AdventureProgress.CheckKey("village", 0));
         Assert.Null(AdventureActions.SkippedCheck(Sample, progress, Answer("aucun"), ["Je fouille partout dans le moulin."]));
@@ -874,5 +876,19 @@ public class AdventureTests
         var low = await Play(GmQuality.Low, "nuit");
         Assert.Equal(9 * 60, low.Engine.Session.Story.Time);
         Assert.DoesNotContain(OpeningConditions.TimeField, low.Provider.Requests[3].JsonSchema!.Schema.GetRawText());
+    }
+
+    [Fact]
+    public void OpenGoals_AreTheScenesPlannedRewardsStillToEarn_UntilTheSceneDrags()
+    {
+        var adventure = Adventure.Parse(Json.Replace("\"clues\": [ { \"fr\": \"Des traces",
+            "\"plannedRewards\": [ { \"label\": { \"fr\": \"Meunier rassuré\", \"en\": \"Miller reassured\" }, \"grants\": [ { \"type\": \"gain_xp\", \"amount\": 50 } ] } ], \"clues\": [ { \"fr\": \"Des traces"));
+        var progress = AdventureProgress.Start(adventure);
+
+        Assert.StartsWith("Objectifs encore ouverts dans cette scène : « Meunier rassuré ». Tant que le joueur ne dit pas partir, la première de tes « suggestions »",
+            AdventureActions.OpenGoals(adventure, progress, Language.French, sceneInputs: 2));
+        Assert.Equal("", AdventureActions.OpenGoals(adventure, progress, Language.French, AdventureActions.StalledSceneNudge));
+        progress.Used.Add(AdventureProgress.RewardKey("village", 0));
+        Assert.Equal("", AdventureActions.OpenGoals(adventure, progress, Language.French, sceneInputs: 2));
     }
 }

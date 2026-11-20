@@ -489,10 +489,16 @@ public static class AdventureActions
             return null;
         var player = announced.SelectMany(a => Stems(a)).ToHashSet(StringComparer.Ordinal);
         var later = (response.Remaining ?? []).SelectMany(Stems).ToHashSet(StringComparer.Ordinal);
+        // A name tells who, not what is attempted ("ask Grisk where he found the chalice" is no theft of Grisk's chalice).
+        var names = adventure.Npcs.SelectMany(n => Stems(n.Name.French).Concat(Stems(n.Name.English))).ToHashSet(StringComparer.Ordinal);
+        // A question asked is only a planned check that is itself a question ("Ask Hobb who consulted the register").
+        bool asks = announced.Take(1).SelectMany(Words).Take(2).Any(AskWords.Contains);
         foreach (var (check, _) in AvailableChecks(adventure, progress))
         {
             var words = Stems(check.Action.French).Concat(Stems(check.Action.English)).ToHashSet(StringComparer.Ordinal);
-            var common = words.Where(player.Contains).ToList();
+            if (asks && !Words(check.Action.French).Concat(Words(check.Action.English)).Any(AskWords.Contains))
+                continue;
+            var common = words.Where(w => player.Contains(w) && !names.Contains(w)).ToList();
             if (common.Count < 2 || common.Any(later.Contains))
                 continue;
             return LocalizedText.Create(l => SkippedCheck(l, check.Action[l], check.Check[l]));
@@ -503,6 +509,13 @@ public static class AdventureActions
     public static string SkippedCheck(Language l, string action, string check) => l.Pick(
         $"le joueur semble tenter une action des tests prévus : « {action} » ({check}). S'il la tente vraiment maintenant, mets-la dans « check » : le moteur demande le jet, ta narration n'est pas affichée et tu raconteras la tentative selon son résultat ; n'en donne pas l'issue sans le jet. Si ce n'est pas cette action (une question posée à son sujet, une préparation, un autre geste), renvoie ta réponse telle quelle.",
         $"the player seems to attempt an action of the planned checks: \"{action}\" ({check}). If they really attempt it now, put it in \"check\": the engine requests the roll, your narration is not shown and you will narrate the attempt from its result; do not give its outcome without the roll. If it is not that action (a question asked about it, a preparation, another gesture), send your answer back unchanged.");
+
+    /// <summary>Words of a question asked to someone (the first words of an input), in either language.</summary>
+    private static readonly HashSet<string> AskWords = new(StringComparer.Ordinal)
+    {
+        "demander", "demande", "demandes", "demandez", "interroger", "interroge", "questionner", "questionne",
+        "ask", "asks", "question", "questions", "inquire",
+    };
 
     /// <summary>Words too common to tie an input to a planned check.</summary>
     private static readonly HashSet<string> CheckCommonWords = new(StringComparer.Ordinal)
@@ -540,6 +553,39 @@ public static class AdventureActions
     public static string ToDiscover(Language l, string parts) => l.Pick(
         $"Encore à découvrir dans cette scène ({parts}) : ne le révèle pas de toi-même, mais fais-le exister quand le joueur s'intéresse aux gens ou aux lieux, et offre parfois une piste vers lui dans « suggestions ».",
         $"Still to discover in this scene ({parts}): do not reveal it on your own, but make it exist when the player takes an interest in the people or the place, and sometimes offer a lead toward it in \"suggestions\".");
+
+    /// <summary>
+    /// For the reminder (<see cref="GmQuality.Medium"/>): the scene's planned fights not fought yet also break out when the foes
+    /// come or attack on their own, as the notes plan it. The "fight" field is otherwise told to follow the player's attack or a
+    /// failed check: Claude Haiku kept the first wave of the siege "still advancing" for eight inputs while the player waited at
+    /// the gate, and the scene's fights never took place (Qwen3-14B did the same). Empty without such a fight.
+    /// </summary>
+    public static string FoesComing(Adventure adventure, AdventureProgress progress, IGameRules rules, Language l, WorldState? world = null) =>
+        FightChoices(adventure, progress, rules, l, world) is { } fights
+            ? FoesComing(l, string.Join(l.Pick(" ; ", "; "), fights.Skip(1).Select(f => l.Pick($"« {f} »", $"\"{f}\""))))
+            : "";
+
+    public static string FoesComing(Language l, string fights) => l.Pick(
+        $"Combats prévus pas encore livrés : {fights}. Ils éclatent aussi quand les adversaires viennent ou attaquent d'eux-mêmes comme les notes le prévoient (une vague qui force le portail, une embuscade, une bête qui charge) : si le joueur les attend, se poste ou se prépare face à eux, ne retarde pas leur arrivée d'une réponse à l'autre, mets ce combat dans « fight ». Un adversaire que les notes laissent éviter (ruse, discrétion, négociation) n'attaque pas tant que le joueur tente de l'éviter.",
+        $"Planned fights not fought yet: {fights}. They also break out when the foes come or attack on their own as the notes plan it (a wave forcing the gate, an ambush, a beast charging): if the player waits for them, takes position or prepares facing them, do not put off their arrival from one answer to the next, put that fight in \"fight\". A foe the notes let the character avoid (cunning, stealth, negotiation) does not attack while the player tries to avoid it.");
+
+    /// <summary>
+    /// For the reminder (<see cref="GmQuality.Medium"/>): the planned rewards of the scene still to earn, as its open goals, lest
+    /// the GM's suggestions lead away first. Claude Haiku offered "take the south gate after Pell" before the chalice was
+    /// obtained, and "go down the stairs" while Toby was still tied up: the player took them, the rewards were lost. Empty when
+    /// none is left, in a final scene, or once the scene has dragged on (<see cref="StalledSceneNudge"/> brings the exits back).
+    /// </summary>
+    public static string OpenGoals(Adventure adventure, AdventureProgress progress, Language l, int sceneInputs)
+    {
+        if (progress.Completed || adventure.FindScene(progress.SceneId)!.IsFinal || sceneInputs >= StalledSceneNudge)
+            return "";
+        var open = AvailableRewards(adventure, progress).Select(r => r.Reward.Label[l]).ToList();
+        return open.Count == 0 ? "" : OpenGoals(l, string.Join(l.Pick(" ; ", "; "), open.Select(o => l.Pick($"« {o} »", $"\"{o}\""))));
+    }
+
+    public static string OpenGoals(Language l, string goals) => l.Pick(
+        $"Objectifs encore ouverts dans cette scène : {goals}. Tant que le joueur ne dit pas partir, la première de tes « suggestions » mène vers l'un d'eux (une personne à convaincre, un lieu à fouiller, un obstacle à franchir), avant toute sortie ; le joueur reste libre de partir.",
+        $"Goals still open in this scene: {goals}. Until the player says they leave, the first of your \"suggestions\" leads toward one of them (someone to convince, a place to search, an obstacle to overcome), before any exit; the player stays free to leave.");
 
     /// <summary>Words that never say where the character goes (in exit conditions and titles).</summary>
     private static readonly HashSet<string> ConditionWords = new(StringComparer.Ordinal)

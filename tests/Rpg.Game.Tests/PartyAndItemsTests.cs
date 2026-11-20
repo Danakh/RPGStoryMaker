@@ -157,10 +157,15 @@ public class PartyAndItemsTests
             [Action(WorldActions.LeaveItem, new { item = "Calice d'argent", quantity = 1, where = "" })], world, carried));
         Assert.Null(ContinuityChecks.Missed("Je replace le calice sur l'autel.", Answer("…", ["replacer le calice"]), [], world, carried));
         Assert.Null(ContinuityChecks.Missed("Je regarde le calice.", Answer("Il brille."), [], world, carried));
+        // The container something is taken out of is not put down ("une ration dans votre sac").
+        IReadOnlyList<LocalizedText> pack = [new LocalizedText("Sac à dos", "Backpack"), new LocalizedText("Rations", "Rations")];
+        Assert.Null(ContinuityChecks.Missed("Je prends une ration dans mon sac pour la poser à l'entrée.", Answer("Vous la posez."), [GmAction.Create("drop_item", new { item = "Rations" })], world, pack));
+        Assert.NotNull(ContinuityChecks.Missed("Je pose mon sac à l'entrée.", Answer("Vous le posez."), [], world, pack));
         // "set" names no Gaming Set when the player sets out.
         Assert.Null(ContinuityChecks.Missed("I set out: The Mistmere Market.", Answer("You walk."), [], world, [new LocalizedText("Jeu (dés)", "Gaming Set (Dice)")]));
         Assert.NotNull(ContinuityChecks.Missed("I set the dice on the table.", Answer("You play."), [], world, [new LocalizedText("Jeu (dés)", "Gaming Set (Dice)")]));
 
+        Assert.Null(ContinuityChecks.Missed("Je panse mes plaies.", Answer("Contre son pilier, Tobie suit chacun de vos gestes."), [], world, []));
         var follows = ContinuityChecks.Missed("Je pars vers la crypte.", Answer("Tobie vous suit sans un mot."), [], world, []);
         Assert.StartsWith("Tobie accompagne le personnage : ajoute npc_follow", follows?.French);
         Assert.Null(ContinuityChecks.Missed("Je pars vers la crypte.", Answer("Tobie vous suit sans un mot."),
@@ -174,6 +179,9 @@ public class PartyAndItemsTests
         Assert.Null(ContinuityChecks.Missed("Je retourne vers Tobie.", Answer("Vous retrouvez Tobie près de l'entrée."), [], world, []));
         Assert.Null(ContinuityChecks.Missed("I leave the cellar and go back to Tobie.", Answer("Tobie smiles."), [], world, []));
         Assert.NotNull(ContinuityChecks.Missed("Je reste ici.", Answer("Tobie repart vers le village."), [], world, []));
+        // Following or leaving with the eyes, or negated, is no move (Claude Haiku's bench, 2026-11-20).
+        Assert.Null(ContinuityChecks.Missed("Je coupe les liens.", Answer("Tobie n'a pas quitté la porte des yeux."), [], world, []));
+        Assert.Null(ContinuityChecks.Missed("Je descends.", Answer("Tobie, toujours près de vous, ne quitte pas l'escalier."), [], world, []));
         // A companion never leaves through the GM: where they stand in the scene is not a parting (Claude Haiku's bench, 2026-11-20).
         world.FindNpc("Tobie")!.Companion = true;
         Assert.Null(ContinuityChecks.Missed("I step into the shop.", Answer("Tobie stays at the threshold, his eyes on the street."), [], world, []));
