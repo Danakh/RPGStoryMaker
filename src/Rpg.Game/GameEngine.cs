@@ -115,6 +115,8 @@ public sealed partial class GameEngine
     private bool _concluding;
     /// <summary>While the GM narrates roll results: the scene change it asked for along with the rolls, applied afterwards.</summary>
     private AdventureScene? _pendingScene;
+    /// <summary>The GM is asked for an opening (a new game, the campaign's next adventure): its answer carries the opening conditions.</summary>
+    private Opening _opening;
 
     /// <summary>A game with one model for the game master and, optionally, another for the summaries (see <see cref="ModelSet"/>).</summary>
     /// <param name="summarizer">Model used for scene and chapter summaries; defaults to <paramref name="gm"/>.</param>
@@ -301,7 +303,7 @@ public sealed partial class GameEngine
         var outputs = new TurnOutputs(Observer);
         Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine,
             Adventure is not null ? AdventureActions.Opening(Adventure, Language) : GmPrompts.Opening(Session)));
-        await GmStepAsync(outputs, 0, cancellationToken);
+        await OpeningStepAsync(outputs, Opening.NewGame, cancellationToken);
         return Finish(outputs);
     }
 

@@ -174,8 +174,9 @@ public class AdventureTests
         Assert.Contains("- Fouiller le moulin → Investigation, DD 10. Réussite : des traces.", system);
         Assert.Contains("Aventure : scène « Le village »", request.Messages[^1].Content);
         Assert.Contains("Champ « check » : l'action prévue que le joueur tente (même formulée autrement), sans raconter le résultat, sinon « aucun » : Fouiller le moulin → Investigation, DD 10.", request.Messages[^1].Content);
-        // The decisions come first in the answer (the player's intents, scene, then planned check), so that the model decides before narrating.
-        Assert.StartsWith("{\"type\":\"object\",\"properties\":{\"intents\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"maxItems\":6},\"scene\":{\"type\":\"string\",\"enum\":[\"Le village\",\"Les bois\",\"La grotte\"]},\"check\":{\"type\":\"string\",\"enum\":[\"aucun\",\"Fouiller le moulin\"]}", Schema(request));
+        // The decisions come first in the answer (the player's intents, the opening's hour, scene, then planned check), so that the model decides before narrating.
+        Assert.StartsWith("{\"type\":\"object\",\"properties\":{\"intents\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"maxItems\":6},\"start_time\":", Schema(request));
+        Assert.Contains("]},\"scene\":{\"type\":\"string\",\"enum\":[\"Le village\",\"Les bois\",\"La grotte\"]},\"check\":{\"type\":\"string\",\"enum\":[\"aucun\",\"Fouiller le moulin\"]}", Schema(request));
         Assert.Contains("Il va droit à la grotte → scene « La grotte »", request.Messages[^1].Content);
     }
 

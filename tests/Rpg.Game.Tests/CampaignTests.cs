@@ -3,6 +3,7 @@ using Rpg.AI;
 using Rpg.Game.Adventures;
 using Rpg.Game.GameMaster;
 using Rpg.Game.Settings;
+using Rpg.Game.World;
 using Rpg.Localization;
 
 namespace Rpg.Game.Tests;
@@ -151,6 +152,37 @@ public class CampaignTests
         var loaded = new GameEngine(GameRepository.Deserialize(GameRepository.Serialize(engine.Session)), Rules, new ScriptedProvider([]));
         Assert.Equal("second", loaded.Adventure!.Id);
         Assert.Equal(["first"], loaded.Session.CompletedAdventures);
+    }
+
+    [Fact]
+    public async Task TheNextAdventuresOpening_MovesTheClockOnToTheHourItsTextSays()
+    {
+        var nightfall = JsonSerializer.Serialize(new Dictionary<string, object>
+        {
+            [OpeningConditions.TimeField] = "tombée de la nuit", ["narration"] = "Des hurlements montent de la forêt au crépuscule.",
+            ["actions"] = Array.Empty<object>(), ["scene"] = "La forêt",
+        });
+        var provider = new ScriptedProvider([
+            GmIn("Le moulin", "Le moulin grince."),
+            GmIn("(fin de l'aventure)", "Le rat s'enfuit pour de bon."),
+            Gm("Le meunier vous remercie."),
+            "Résumé du moulin.",
+            "Résumé du chapitre du rat.",
+            nightfall,
+        ]);
+        var engine = new GameEngine(NewGame(), Rules, provider);
+        await engine.StartAsync();
+        // The game's own opening offered the field too; not answered, the clock stays at 8 am.
+        Assert.Contains($"\"{OpeningConditions.TimeField}\"", provider.Requests[0].JsonSchema!.Schema.GetRawText());
+        Assert.Equal(GameTime.StartMinutes, engine.Session.Story.Time);
+
+        await engine.PlayAsync("Je chasse le rat.");
+
+        Assert.Contains($"\"{OpeningConditions.TimeField}\"", provider.Requests[^1].JsonSchema!.Schema.GetRawText());
+        // A day of downtime, then on to the next nightfall: day 2 at 8 pm.
+        Assert.Equal(GameTime.MinutesPerDay + 20 * 60, engine.Session.Story.Time);
+        Assert.Contains(engine.Session.Log.OfType<ActionApplied>(), e => e.Type == GameEngine.OpeningType && e.Note.French.StartsWith("Moment : jour 2, soir (vers 20 h)."));
+        Assert.Equal(engine.Session.Story.Time, GameRepository.Deserialize(GameRepository.Serialize(engine.Session)).Story.Time);
     }
 
     [Fact]

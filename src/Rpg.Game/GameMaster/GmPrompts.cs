@@ -29,7 +29,7 @@ public static class GmPrompts
     /// <param name="party">What the rule system says of the party after the character's sheet (<see cref="IPartyRules.Describe"/>).</param>
     /// <param name="catalog">What the system's catalog is narrowed to (<see cref="IGameRules.Guidelines"/>); null: the whole catalog.</param>
     public static string System(GameSession session, IGameRules rules, IPlayerCharacter character, IReadOnlyList<GmActionDefinition> actions, Adventure? adventure = null,
-        bool suggestions = false, bool worldTools = false, IPartyRules? party = null, GmContext? catalog = null)
+        bool suggestions = false, bool worldTools = false, IPartyRules? party = null, GmContext? catalog = null, bool opening = false)
     {
         var l = session.Language;
         var sb = new StringBuilder();
@@ -49,7 +49,10 @@ public static class GmPrompts
 
         sb.AppendLine();
         sb.AppendLine(l.Pick("## Monde", "## World"));
-        sb.AppendLine(l.Pick("Moment : ", "Time: ") + World.GameTime.Describe(session.Story.Time)[l] + ".");
+        sb.AppendLine(opening
+            ? l.Pick($"Moment : celui que dit le texte d'ouverture (champ « {OpeningConditions.TimeField} »), sinon {World.GameTime.Describe(session.Story.Time)[l]}.",
+                $"Time: the one the opening text says (\"{OpeningConditions.TimeField}\" field), else {World.GameTime.Describe(session.Story.Time)[l]}.")
+            : l.Pick("Moment : ", "Time: ") + World.GameTime.Describe(session.Story.Time)[l] + ".");
         if (worldTools)
             sb.AppendLine(l.Pick(
                 "Ce qui suit est une sélection. Des outils de consultation (lecture seule) donnent le reste : list_known (tous les noms), lookup_npc, lookup_location, find_route, search_facts, et pour l'histoire passée (résumée ici en bref) search_story, read_chapter. Consulte-les avant de faire revenir un PNJ, un lieu, un fait ou un événement passé seulement nommé ou résumé ici ; les changements passent toujours par les actions de ta réponse.",
@@ -103,6 +106,8 @@ public static class GmPrompts
             if (suggestions)
                 sb.AppendLine(PreviousSuggestions(l, ["{suggestion}"]));
             sb.AppendLine(TimeReminder(l, World.GameTime.StartMinutes));
+            sb.AppendLine(OpeningConditions.Instruction(l, World.GameTime.StartMinutes));
+            sb.AppendLine(string.Join("|", OpeningConditions.TimeChoices(l)));
         }
         return Hash(sb);
     }

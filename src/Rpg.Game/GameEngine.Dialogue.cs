@@ -322,8 +322,11 @@ public sealed partial class GameEngine
     /// <summary>The answer schema; during an adventure scene with exits, it requires the "scene" field.</summary>
     private LlmJsonSchema CurrentSchema()
     {
+        var opening = _opening == Opening.None ? null
+            : new Dictionary<string, IReadOnlyList<string>> { [OpeningConditions.TimeField] = OpeningConditions.TimeChoices(Language) };
         if (Adventure is null)
-            return _schema;
+            return opening is null ? _schema
+                : GmResponse.Schema(_actions, decisions: _decisions, suggestions: _options.SuggestActions, rolls: GmResponse.RollChoices(Language), opening: opening);
         var scenes = AdventureActions.SceneChoices(Adventure, Session.Adventure!, Language);
         if (scenes is not null && CanGenerateScene)
             scenes = [.. scenes, AdventureActions.OffScriptLabel[Language]];
@@ -332,8 +335,8 @@ public sealed partial class GameEngine
         var rewards = AdventureActions.RewardChoices(Adventure, Session.Adventure!, Language, _concluding);
         // Actions only planned rewards grant (XP) are left out of the schema while they are forbidden.
         bool forbidden = _actions.Any(a => PlannedOnly(a.Type));
-        return scenes is null && checks is null && fights is null && rewards is null && !forbidden ? _schema
-            : GmResponse.Schema(_actions.Where(a => !PlannedOnly(a.Type)), scenes, checks, fights, _decisions, _options.SuggestActions, GmResponse.RollChoices(Language), rewards);
+        return scenes is null && checks is null && fights is null && rewards is null && !forbidden && opening is null ? _schema
+            : GmResponse.Schema(_actions.Where(a => !PlannedOnly(a.Type)), scenes, checks, fights, _decisions, _options.SuggestActions, GmResponse.RollChoices(Language), rewards, opening);
     }
 
     /// <summary>System prompt, then the current scene as a conversation (consecutive messages of the same role merged).</summary>
@@ -342,7 +345,7 @@ public sealed partial class GameEngine
     {
         Perceive();
         RefreshCatalog();
-        var messages = new List<LlmMessage> { LlmMessage.System(GmPrompts.System(Session, _rules, Character, [.. _actions.Where(a => !PlannedOnly(a.Type))], Adventure, _options.SuggestActions, _options.WorldTools.Count > 0, PartyRules, catalog: _context)) };
+        var messages = new List<LlmMessage> { LlmMessage.System(GmPrompts.System(Session, _rules, Character, [.. _actions.Where(a => !PlannedOnly(a.Type))], Adventure, _options.SuggestActions, _options.WorldTools.Count > 0, PartyRules, catalog: _context, opening: _opening != Opening.None)) };
         foreach (var entry in Scene.Transcript)
         {
             var (role, content) = entry.Role == TranscriptRole.GameMaster
@@ -365,7 +368,7 @@ public sealed partial class GameEngine
             reminder = GmPrompts.Reminder(Language, Character.Name, _options.SuggestActions);
             if (_options.SuggestActions && _previousSuggestions.Count > 0)
                 reminder += " " + GmPrompts.PreviousSuggestions(Language, _previousSuggestions);
-            reminder += " " + GmPrompts.TimeReminder(Language, Session.Story.Time);
+            reminder += " " + (_opening == Opening.None ? GmPrompts.TimeReminder(Language, Session.Story.Time) : OpeningConditions.Instruction(Language, Session.Story.Time));
             if (_rules.GmReminder[Language] is { Length: > 0 } systemReminder)
                 reminder += " " + systemReminder;
             foreach (var decision in _decisions)

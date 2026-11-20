@@ -87,6 +87,66 @@ public class TimeTests
 
     private static FakeCharacter.State Ana(GameEngine engine) => ((FakeCharacter)engine.Character).Current;
 
+    private static string Opening(string startTime, string narration) =>
+        JsonSerializer.Serialize(new Dictionary<string, object> { [OpeningConditions.TimeField] = startTime, ["narration"] = narration, ["actions"] = Array.Empty<object>() });
+
+    [Fact]
+    public async Task TheOpeningAnswer_SetsTheHourTheOpeningTextSays_OnceOnly()
+    {
+        var engine = Engine(
+            Opening("tombée de la nuit", "Le tocsin sonne dans le crépuscule."),
+            Opening("aube", "La nuit passe."));
+
+        var outcome = await engine.StartAsync();
+
+        // A new game: the hour is set on day 1, the opening scene starts then; the player is told, and the save reloads.
+        Assert.Equal(20 * 60, engine.Session.Story.Time);
+        Assert.Contains(outcome.Outputs, o => o.Text.French == "Moment : jour 1, soir (vers 20 h).");
+        Assert.Equal(20 * 60, GameRepository.Deserialize(GameRepository.Serialize(engine.Session)).Story.Time);
+        Assert.Equal(20 * 60, engine.Session.Story.CurrentScene.StartedAt);
+        var opening = _provider.Requests[0];
+        Assert.Contains($"\"{OpeningConditions.TimeField}\"", opening.JsonSchema!.Schema.GetRawText());
+        Assert.Contains("Champ « start_time » (avant la narration) : le moment de la journée", opening.Messages[^1].Content);
+        Assert.DoesNotContain("; le ciel, la lumière du jour et ce que font les gens suivent cette heure", opening.Messages[^1].Content);
+        Assert.Contains("Moment : celui que dit le texte d'ouverture (champ « start_time »), sinon jour 1, matin (vers 8 h).", opening.Messages[0].Content);
+
+        // The answers that follow are ordinary ones: no such field, and a value given anyway changes nothing.
+        await engine.PlayAsync("J'attends.");
+        Assert.DoesNotContain(OpeningConditions.TimeField, _provider.Requests[1].JsonSchema!.Schema.GetRawText());
+        Assert.Contains("Moment : jour 1, soir (vers 20 h) ; le ciel", _provider.Requests[1].Messages[^1].Content);
+        Assert.Equal(20 * 60, engine.Session.Story.Time);
+    }
+
+    [Fact]
+    public async Task AnOpeningTextWithoutAnHour_KeepsTheEnginesHour()
+    {
+        var engine = Engine(Opening("non précisé", "Une auberge."));
+
+        await engine.StartAsync();
+
+        Assert.Equal(GameTime.StartMinutes, engine.Session.Story.Time);
+    }
+
+    [Theory]
+    [InlineData(8 * 60, 2 * 60, true, 2 * 60)]
+    [InlineData(8 * 60, 20 * 60, true, 20 * 60)]
+    [InlineData(32 * 60, 20 * 60, false, 44 * 60)]
+    [InlineData(32 * 60, 5 * 60 + 30, false, 48 * 60 + 5 * 60 + 30)]
+    [InlineData(32 * 60, 8 * 60, false, 32 * 60)]
+    public void StartTime_IsThatDayForANewGame_ElseTheNextSuchHour(long now, int minutes, bool newGame, long expected) =>
+        Assert.Equal(expected, OpeningConditions.StartTime(now, minutes, newGame));
+
+    [Fact]
+    public void TimeChoices_AreNotStatedThenTheMoments_AndUnknownValuesSetNothing()
+    {
+        Assert.Equal("not stated", OpeningConditions.TimeChoices(Language.English)[0]);
+        Assert.Equal(20 * 60, OpeningConditions.Time("Tombée de la nuit", Language.French));
+        Assert.Equal(5 * 60 + 30, OpeningConditions.Time("dawn", Language.English));
+        Assert.Null(OpeningConditions.Time("non précisé", Language.French));
+        Assert.Null(OpeningConditions.Time("teatime", Language.English));
+        Assert.Null(OpeningConditions.Time(null, Language.English));
+    }
+
     [Fact]
     public async Task APeacefulAction_WithAHostileFoeHere_IsSentBackOnce_AndTheGmMayKeepIt()
     {

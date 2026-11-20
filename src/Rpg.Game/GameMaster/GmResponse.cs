@@ -18,9 +18,12 @@ namespace Rpg.Game.GameMaster;
 /// narration so that the engine knows a roll is coming before the narration is generated (null when absent).</param>
 /// <param name="Rewards">During a written adventure: the planned rewards of the scene the character earned in this answer (their
 /// labels, see <see cref="Adventures.AdventureReward"/>); null when absent.</param>
+/// <param name="Opening">The opening answer's fields (<see cref="OpeningConditions"/>: the moment the opening starts at…), by
+/// field name; null when absent.</param>
 public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Actions, string? Scene = null, string? Check = null, string? Fight = null,
     IReadOnlyDictionary<string, string>? Decisions = null, IReadOnlyList<string>? Intents = null, IReadOnlyList<string>? Remaining = null,
-    IReadOnlyList<string>? Suggestions = null, string? Roll = null, IReadOnlyList<string>? Rewards = null)
+    IReadOnlyList<string>? Suggestions = null, string? Roll = null, IReadOnlyList<string>? Rewards = null,
+    IReadOnlyDictionary<string, string>? Opening = null)
 {
     /// <summary>
     /// Values of the "roll" field: none (the same label as a planned check's "none"), a dice roll, a fight. Generic on
@@ -37,8 +40,9 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
         name is "check" or "fight" or "roll" && value.Trim().Length > 0 && !World.WorldState.SameName(value, AdventureActions.NoCheck[l]);
 
     /// <summary>Properties of the answer handled by the engine itself: a system's decision field cannot use these names.</summary>
-    public static IReadOnlySet<string> ReservedNames { get; } = new HashSet<string>(StringComparer.Ordinal)
-        { "intents", "scene", "check", "fight", "roll", "narration", "actions", "rewards", "remaining", "suggestions" };
+    public static IReadOnlySet<string> ReservedNames { get; } = new HashSet<string>(
+        ["intents", "scene", "check", "fight", "roll", "narration", "actions", "rewards", "remaining", "suggestions", .. OpeningConditions.Fields],
+        StringComparer.Ordinal);
 
     /// <summary>The value of the decision field <paramref name="name"/>, or null.</summary>
     public string? Decision(string name) => Decisions is not null && Decisions.TryGetValue(name, out var value) ? value : null;
@@ -52,6 +56,8 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
         var root = new JsonObject();
         if (Intents is not null)
             root["intents"] = new JsonArray(Intents.Select(i => (JsonNode)JsonValue.Create(i)!).ToArray());
+        foreach (var (name, value) in Opening ?? new Dictionary<string, string>())
+            root[name] = value;
         if (Scene is not null)
             root["scene"] = Scene;
         if (Check is not null)
@@ -146,8 +152,12 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
         var decisions = root.EnumerateObject()
             .Where(p => !ReservedNames.Contains(p.Name) && p.Value.ValueKind == JsonValueKind.String)
             .ToDictionary(p => p.Name, p => p.Value.GetString()!, StringComparer.Ordinal);
+        var opening = OpeningConditions.Fields
+            .Where(name => root.TryGetProperty(name, out var field) && field.ValueKind == JsonValueKind.String)
+            .ToDictionary(name => name, name => root.GetProperty(name).GetString()!, StringComparer.Ordinal);
         response = new GmResponse(narration.GetString()!.Trim(), actions, scene, check, fight, decisions.Count > 0 ? decisions : null,
-            Strings(root, "intents"), Strings(root, "remaining"), Strings(root, "suggestions"), roll, Strings(root, "rewards"));
+            Strings(root, "intents"), Strings(root, "remaining"), Strings(root, "suggestions"), roll, Strings(root, "rewards"),
+            opening.Count > 0 ? opening : null);
         // Some models (Claude Haiku, asked for a narration only) write a whole answer of the usual format as the narration:
         // that inner answer is the real one (its actions, if any, else the outer ones).
         if (response.Narration is ['{', .., '}'] && TryParse(response.Narration, out var inner, out _))
@@ -243,9 +253,11 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
     /// "rewards" array after the actions (the rewards earned in this answer; usually empty).</param>
     /// <param name="rolls">The values of a required "roll" property just before the narration (<see cref="RollChoices"/>):
     /// whether the answer asks for dice or starts a fight, decided before narrating.</param>
+    /// <param name="opening">The opening answer's fields (<see cref="OpeningConditions"/>) and their values, as required properties
+    /// right after "intents": the conditions the opening starts in, read from its text before narrating it.</param>
     public static LlmJsonSchema Schema(IEnumerable<GmActionDefinition> actions, IReadOnlyList<string>? scenes = null, IReadOnlyList<string>? checks = null,
         IReadOnlyList<string>? fights = null, IReadOnlyList<GmDecision>? decisions = null, bool suggestions = false, IReadOnlyList<string>? rolls = null,
-        IReadOnlyList<string>? rewards = null)
+        IReadOnlyList<string>? rewards = null, IReadOnlyDictionary<string, IReadOnlyList<string>>? opening = null)
     {
         var variants = Variants(actions);
 
@@ -255,6 +267,11 @@ public sealed record GmResponse(string Narration, IReadOnlyList<GmAction> Action
         var requiredProperties = new JsonArray();
         answerProperties["intents"] = StringArray(6);
         requiredProperties.Add("intents");
+        foreach (var (name, values) in opening ?? new Dictionary<string, IReadOnlyList<string>>())
+        {
+            answerProperties[name] = GmSchema.Enum(values);
+            requiredProperties.Add(name);
+        }
         if (scenes is { Count: > 0 })
         {
             answerProperties["scene"] = GmSchema.Enum(scenes);

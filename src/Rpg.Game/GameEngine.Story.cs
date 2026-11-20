@@ -15,6 +15,56 @@ namespace Rpg.Game;
 // Scenes and chapters ending, summaries and condensation, game time and journeys.
 public sealed partial class GameEngine
 {
+    /// <summary>What the GM is opening, if anything: its answer then carries the opening conditions (<see cref="OpeningConditions"/>).</summary>
+    private enum Opening { None, NewGame, NextAdventure }
+
+    public const string OpeningType = "opening";
+
+    /// <summary>The GM presents an opening (already in the transcript): its first answer sets the conditions it starts in.</summary>
+    private async Task OpeningStepAsync(TurnOutputs outputs, Opening opening, CancellationToken cancellationToken)
+    {
+        _opening = opening;
+        try
+        {
+            await GmStepAsync(outputs, 0, cancellationToken);
+        }
+        finally
+        {
+            _opening = Opening.None;
+        }
+    }
+
+    /// <summary>
+    /// Applies the opening conditions the GM read from the opening text, once (the answers that follow are ordinary ones): the
+    /// clock goes to the moment it chose — set on a new game, where nothing has happened yet, else moved on to the next such hour.
+    /// </summary>
+    private void ApplyOpening(GmResponse response, TurnOutputs outputs)
+    {
+        var opening = _opening;
+        _opening = Opening.None;
+        if (opening == Opening.None || response.Opening?.GetValueOrDefault(OpeningConditions.TimeField) is not { } value
+            || OpeningConditions.Time(value, Language) is not { } minutes)
+            return;
+        long now = Session.Story.Time;
+        long start = OpeningConditions.StartTime(now, minutes, opening == Opening.NewGame);
+        if (start == now)
+            return;
+        var ended = LocalizedText.Empty;
+        if (opening == Opening.NewGame)
+        {
+            Session.Story.Time = start;
+            Scene.StartedAt = start;
+            Perceive();
+            Sync();
+        }
+        else
+            ended = PassTime((int)(start - now), inScene: false);
+        var moment = LocalizedText.Create(l => l.Pick("Moment : ", "Time: ") + World.GameTime.Describe(start)[l] + ".");
+        var note = ended == LocalizedText.Empty ? moment : LocalizedText.Create(l => moment[l] + "\n" + ended[l]);
+        outputs.Add(new GameOutput(GameOutputKind.Note, note));
+        Log(new ActionApplied(OpeningType, note));
+    }
+
     /// <summary>Engine message opening the scene that follows <paramref name="scene"/>, cut for its length.</summary>
     private string SceneCarryOver(Scene scene)
     {

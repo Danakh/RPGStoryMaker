@@ -209,7 +209,7 @@ public sealed partial class GameEngine
             opening += "\n" + Language.Pick($"Entre les deux aventures, le personnage a récupéré : {recovered[Language]}", $"Between the two adventures, the character recovered: {recovered[Language]}");
         }
         Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, opening));
-        await GmStepAsync(outputs, 0, cancellationToken);
+        await OpeningStepAsync(outputs, Opening.NextAdventure, cancellationToken);
     }
 
     /// <summary>
