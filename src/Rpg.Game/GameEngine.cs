@@ -344,6 +344,7 @@ public sealed partial class GameEngine
             outputs.Add(new GameOutput(GameOutputKind.Note, FoundNote(found)));
         if (await DiedByActionAsync(outputs, cancellationToken))
             return Finish(outputs);
+        await ConcludeLongFinalSceneAsync(outputs, cancellationToken);
         await ContinueCampaignAsync(outputs, cancellationToken);
         return Finish(outputs);
     }

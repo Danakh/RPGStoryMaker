@@ -170,6 +170,28 @@ public sealed partial class GameEngine
             await EndSceneAsync(outputs, Adventure.Title[Language], endChapter: true, cancellationToken);
     }
 
+    /// <summary>
+    /// Player inputs in the final scene past which the engine concludes the adventure itself: Claude Haiku stayed in it for
+    /// 70 to 85 inputs (questions to every NPC, a new wolf invented around the mill, the search for Toby started again) in
+    /// spite of the reminder from <see cref="AdventureActions.FinalSceneNudge"/> on; the campaign then goes on.
+    /// </summary>
+    public const int FinalSceneLimit = 3 * AdventureActions.FinalSceneNudge;
+
+    /// <summary>After a player input: the final scene has lasted <see cref="FinalSceneLimit"/> inputs, the engine concludes the adventure.</summary>
+    private async Task ConcludeLongFinalSceneAsync(TurnOutputs outputs, CancellationToken cancellationToken)
+    {
+        if (Adventure is null || Session.Adventure is not { Completed: false } progress || !Adventure.FindScene(progress.SceneId)!.IsFinal
+            || !AwaitsPlayer || AdventureSceneInputs() < FinalSceneLimit)
+            return;
+        var note = LocalizedText.Create(l => l.Pick("La dernière scène s'achève : l'aventure se conclut.", "The last scene draws to a close: the adventure concludes."));
+        outputs.Add(new GameOutput(GameOutputKind.Note, note));
+        Log(new ActionApplied(FinalSceneType, note));
+        await ConcludeAdventureAsync(outputs, followUp: 0, rewardsGiven: false, cancellationToken);
+    }
+
+    /// <summary>Type of the <see cref="ActionApplied"/> event logging an adventure concluded by the engine (<see cref="FinalSceneLimit"/>).</summary>
+    public const string FinalSceneType = "final_scene";
+
     /// <summary>The GM ended a story scene during the adventure's final scene: the adventure is complete.</summary>
     private void CompleteAdventureIfFinal(TurnOutputs outputs)
     {

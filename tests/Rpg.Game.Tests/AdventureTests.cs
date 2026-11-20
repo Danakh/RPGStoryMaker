@@ -896,4 +896,26 @@ public class AdventureTests
         progress.Used.Add(AdventureProgress.RewardKey("village", 0));
         Assert.Equal("", AdventureActions.OpenGoals(adventure, progress, Language.French, sceneInputs: 2));
     }
+
+    [Fact]
+    public async Task AFinalSceneThatDragsOn_IsConcludedByTheEngine()
+    {
+        var responses = new List<string> { Gm("Le moulin grince."), GmIn("La grotte", "Vous filez droit vers la grotte."), "Résumé du village.", GmIn("La grotte", "La grotte est humide.") };
+        for (int i = 0; i < GameEngine.FinalSceneLimit; i++)
+            responses.Add(GmIn("La grotte", "Rien ne bouge."));
+        responses.AddRange([Gm("Épilogue : le meunier vous remercie."), "Résumé de la grotte.", "Résumé du chapitre.", "Résumé.", "Résumé."]);
+        var provider = new ScriptedProvider(responses);
+        var engine = new GameEngine(NewSession(), Rules, provider);
+        await engine.StartAsync();
+        await engine.PlayAsync("Je vais droit à la grotte.");
+
+        for (int i = 1; i < GameEngine.FinalSceneLimit; i++)
+            await engine.PlayAsync("J'attends.");
+        Assert.False(engine.Session.Adventure!.Completed);
+
+        var outcome = await engine.PlayAsync("J'attends encore.");
+        Assert.True(engine.Session.Adventure!.Completed);
+        Assert.Contains(outcome.Outputs, o => o.Text.French == "La dernière scène s'achève : l'aventure se conclut.");
+        Assert.Contains(engine.Session.Log.OfType<ActionApplied>(), a => a.Type == GameEngine.FinalSceneType);
+    }
 }
