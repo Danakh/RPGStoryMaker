@@ -24,6 +24,7 @@ public class EnglishTests
         "19 16 5",                        // greatsword, flail, javelin
         "1", "1", "2",                    // +2 STR, +1 CON
         "1", "1",                         // equipment A / A
+        "2",                              // pronouns: he/him
     ];
 
     private static (CharacterSheet Sheet, string Transcript) Create()

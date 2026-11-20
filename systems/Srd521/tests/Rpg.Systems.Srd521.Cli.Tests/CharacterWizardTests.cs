@@ -36,6 +36,7 @@ public class CharacterWizardTests
         "2 13",                    // weapon mastery: Dague, Arc court
         "1", "1", "1",             // +2 DEX, +1 CON
         "1", "1",                  // equipment A / A
+        "2",                       // pronouns: il
     ];
 
     [Fact]
@@ -90,6 +91,7 @@ public class CharacterWizardTests
             "1 2 3 4",                    // prepared spells
             "2",                          // +1/+1/+1
             "1", "1",                     // equipment A / A
+            "1",                          // pronouns: elle
         ];
 
         var (first, transcript) = Run(answers);

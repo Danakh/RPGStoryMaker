@@ -40,6 +40,7 @@ public static class Pregenerated
             {
                 Id = FighterId,
                 Name = "Thorin",
+                Pronouns = Pronouns.He,
                 SpeciesId = "dwarf",
                 BackgroundId = "soldier",
                 ClassId = "fighter",
@@ -59,6 +60,7 @@ public static class Pregenerated
             {
                 Id = WizardId,
                 Name = "Elora",
+                Pronouns = Pronouns.She,
                 SpeciesId = "elf",
                 BackgroundId = "sage",
                 ClassId = "wizard",
@@ -84,6 +86,7 @@ public static class Pregenerated
             {
                 Id = RogueId,
                 Name = "Pip",
+                Pronouns = Pronouns.He,
                 SpeciesId = "halfling",
                 BackgroundId = "criminal",
                 ClassId = "rogue",
@@ -103,6 +106,7 @@ public static class Pregenerated
             {
                 Id = ClericId,
                 Name = "Mira",
+                Pronouns = Pronouns.She,
                 SpeciesId = "human",
                 BackgroundId = "acolyte",
                 ClassId = "cleric",

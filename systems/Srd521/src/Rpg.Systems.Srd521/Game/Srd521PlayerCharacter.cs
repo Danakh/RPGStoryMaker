@@ -134,6 +134,8 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             sb.AppendLine(l.Pick(
                 $"{Sheet.Name} — {stats.Species.Name[l]}, {stats.ClassLabel[l]} niveau {Sheet.Level}, historique {stats.Background.Name[l]}. PX : {Sheet.Experience}.",
                 $"{Sheet.Name} — {stats.Species.Name[l]}, level {Sheet.Level} {stats.ClassLabel[l]}, {stats.Background.Name[l]} background. XP: {Sheet.Experience}."));
+            if (PronounsText.Label(Sheet.Pronouns) is { } pronouns)
+                sb.AppendLine(l.Pick("Pronoms : ", "Pronouns: ") + pronouns[l] + ".");
             sb.AppendLine(l.Pick("PV ", "HP ") + $"{Sheet.CurrentHitPoints}/{stats.MaxHitPoints}"
                 + l.Pick(", CA ", ", AC ") + stats.ArmorClass.Total
                 + l.Pick(", Vitesse ", ", Speed ") + RulesText.Distance(stats.Speed, l)

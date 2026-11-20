@@ -81,7 +81,7 @@ public sealed partial class Srd521PlayerCharacter
             .Concat(Sheet.StoryItems.Where(i => !i.Equipped).Select(i => Quantity(i.Name, i.Quantity))).ToList();
         var parts = new List<string>
         {
-            $"{Sheet.Name} — {Summary[l]}" + l.Pick(", CA ", ", AC ") + stats.ArmorClass.Total
+            $"{Sheet.Name}{(PronounsText.Label(Sheet.Pronouns) is { } pronouns ? $" ({pronouns[l]})" : "")} — {Summary[l]}" + l.Pick(", CA ", ", AC ") + stats.ArmorClass.Total
                 + (stats.Darkvision > 0 ? l.Pick(", Vision dans le noir ", ", Darkvision ") + RulesText.Distance(stats.Darkvision, l) : ""),
             l.Pick("Équipé : ", "Equipped: ") + (worn.Count == 0 ? l.Pick("rien", "nothing") : string.Join(", ", worn)),
             l.Pick("Sac : ", "Pack: ") + (carried.Count == 0 ? l.Pick("rien", "nothing") : string.Join(", ", carried)),

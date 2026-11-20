@@ -135,6 +135,16 @@ public sealed class Srd521CharacterCreator(Srd521GameRules rules, CharacterRepos
             background.Equipment.ToList(), o => o.Id, o => LocalizedText.Invariant($"Option {o.Id}"), DescribeEquipment, sheet);
         sheet = CharacterCreation.ApplyStartingEquipment(sheet, Catalog, classOption.Id, backgroundOption.Id);
         sheet = CharacterCreation.WithFullHitPoints(sheet, Catalog);
+        // Last, so that answers replayed by position before it keep their place.
+        Pronouns[] offered = [Pronouns.She, Pronouns.He, Pronouns.They];
+        var pronouns = replay.Ask<Pronouns?>(
+            new CreationQuestion(T("Identité", "Identity"), T("Pronoms du personnage (comment le MJ en parle)", "The character's pronouns (how the GM speaks of them)"), CreationInputKind.Choice)
+            {
+                Options = [.. offered.Select(p => new CreationOption(p.ToString().ToLowerInvariant(), PronounsText.Label(p)!))],
+            },
+            answer => answer.Count == 1 && offered.FirstOrDefault(p => p.ToString().Equals(answer[0], StringComparison.OrdinalIgnoreCase)) is var found && found != Pronouns.Unstated ? found : null,
+            sheet: sheet)!.Value;
+        sheet = sheet with { Pronouns = pronouns };
         // Resourceful: a Human starts each day with Heroic Inspiration.
         return CharacterEvaluator.Evaluate(sheet, Catalog).Stats?.ResourcefulSource is not null ? sheet with { HeroicInspiration = true } : sheet;
     }

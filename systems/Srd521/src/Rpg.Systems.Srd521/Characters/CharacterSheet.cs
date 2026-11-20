@@ -70,6 +70,30 @@ public sealed record TimedEffect(string Id, EffectEnd EndsWith = EffectEnd.Timer
 public sealed record LegacyLastingCondition(Condition Condition, EffectEnd EndsWith, int? Minutes = null);
 
 /// <summary>
+/// The pronouns of a character, chosen at creation: without them the GM guessed from the name and mixed « il » and « elle »
+/// for the same companion (Claude Haiku's bench, 2026-11-20). The game's own terms, not the SRD's.
+/// </summary>
+public enum Pronouns
+{
+    Unstated,
+    She,
+    He,
+    They,
+}
+
+public static class PronounsText
+{
+    /// <summary>"elle (accords au féminin)", "she/her"; null when unstated.</summary>
+    public static Rpg.Localization.LocalizedText? Label(Pronouns pronouns) => pronouns switch
+    {
+        Pronouns.She => new("elle (accords au féminin)", "she/her"),
+        Pronouns.He => new("il (accords au masculin)", "he/him"),
+        Pronouns.They => new("iel (accords neutres)", "they/them"),
+        _ => null,
+    };
+}
+
+/// <summary>
 /// Persisted state of a player character: identity, the player's decisions and mutable state (HP, inventory, conditions).
 /// Everything derivable (modifiers, AC, proficiencies…) is computed by <see cref="CharacterEvaluator"/>, never stored.
 /// </summary>
@@ -77,6 +101,8 @@ public sealed record CharacterSheet
 {
     public required string Id { get; init; }
     public required string Name { get; init; }
+    /// <summary>How the GM speaks of the character (French agreements); <see cref="Pronouns.Unstated"/> for older sheets and recruits.</summary>
+    public Pronouns Pronouns { get; init; }
     public required string SpeciesId { get; init; }
     public required string BackgroundId { get; init; }
     /// <summary>The initial class: every level goes to it unless a level's class choice says otherwise (<see cref="ClassChoiceId"/>).</summary>

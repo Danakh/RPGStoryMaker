@@ -22,7 +22,7 @@ public sealed class CombatCommandsTests : IDisposable
 
     private static readonly string[] ThorinAnswers =
     [
-        "Thorin", "2", "4", "1", "1", "1", "2", "1", "2", "1", "3 5", "1", "6 7", "2", "19 16 5", "1", "1", "2", "1", "1",
+        "Thorin", "2", "4", "1", "1", "1", "2", "1", "2", "1", "3 5", "1", "6 7", "2", "19 16 5", "1", "1", "2", "1", "1", "2",
     ];
 
     private (int ExitCode, string Output, CharacterRepository Repository) Run(string commands, params string[] args)

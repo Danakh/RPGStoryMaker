@@ -68,6 +68,12 @@ public sealed class CharacterCreatorTests : IDisposable
         Assert.Equal(("brune", "Brune"), (summary.Id, summary.Name));
         var character = _store.Load("brune");
         Assert.Contains("Brune", character.Describe().French);
+        // The last question: the pronouns, told to the GM.
+        Assert.Equal(Pronouns.She, new CharacterRepository(new FileDocumentStore(_directory)).Find("brune").Pronouns);
+        Assert.Contains("Pronoms : elle (accords au féminin).", character.Describe().French);
+        var refused = _creator.Next([.. answers.SkipLast(1), ["unstated"]]);
+        Assert.Equal(answers.Count - 1, refused.AnswerIndex);
+        Assert.NotNull(refused.Error);
         Assert.Equal(summary.Id, Assert.Single(_store.List(), c => !c.Pregenerated).Id);
     }
 
