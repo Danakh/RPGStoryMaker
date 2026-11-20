@@ -61,7 +61,7 @@ public sealed partial class GameEngine
             // A scene change asked along with the rolls happens once their result is narrated (PendingScene).
             || Session.Adventure!.PendingScene is not null || _pendingScene is not null
                 ? null
-                : AdventureActions.MissedSceneChange(Adventure, Session.Adventure!, c.Answer, Announced(c.Answer))?[Language]),
+                : AdventureActions.MissedSceneChange(Adventure, Session.Adventure!, c.Answer, Announced(c.Answer), motion: Medium)?[Language]),
     ];
 
     /// <summary>

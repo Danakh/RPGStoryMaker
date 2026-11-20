@@ -132,8 +132,9 @@ public static partial class ContinuityChecks
         // An NPC who joins or leaves the character, said by the player or narrated.
         var follows = actions.Where(a => a.Type == WorldActions.NpcFollow).Select(a => a.GetText("name")).OfType<string>()
             .Select(world.FindNpc).OfType<Npc>().ToHashSet();
-        // Each sentence with the NPCs it names (the prompt's rules: a word of the name, common words aside).
-        var sentences = SentenceSplit().Split(playerInput).Concat(SentenceSplit().Split(answer.Narration))
+        // Each sentence with the NPCs it names (the prompt's rules: a word of the name, common words aside); what characters
+        // say in the narration is no move ("Osric has told us where his trail goes", said by Mira).
+        var sentences = SentenceSplit().Split(playerInput).Concat(SentenceSplit().Split(WithoutSpeech(answer.Narration)))
             .Select(s => (Ordered: Words(s).ToList(), Npcs: GmPrompts.Mentioned(world, [s])))
             .Where(s => s.Ordered.Count > 0)
             .Select(s => (s.Ordered, Words: s.Ordered.ToHashSet(StringComparer.Ordinal), s.Npcs))
@@ -158,6 +159,16 @@ public static partial class ContinuityChecks
         }
         return null;
     }
+
+    /// <summary>Words of a move toward or away from a place (a departure narrated), in either language.</summary>
+    public static readonly IReadOnlySet<string> MotionWords = Set(
+        "partez", "partir", "pars", "part", "quittez", "quitter", "quitte", "prenez", "prends", "prend", "empruntez", "emprunte", "suivez",
+        "marchez", "marche", "montez", "monte", "grimpez", "grimpe", "descendez", "descend", "gagnez", "gagne", "rejoignez", "rejoins",
+        "dirigez", "dirige", "avancez", "avance", "filez", "file", "allez", "sortez", "sort", "traversez", "traverse", "entrez", "entre",
+        "arrivez", "arrive", "atteignez", "atteint", "retournez", "retourne", "revenez", "reviens", "route", "enfoncez", "enfonce", "approchez",
+        "go", "goes", "going", "went", "head", "heads", "heading", "leave", "leaves", "leaving", "left", "set", "walk", "walks", "climb",
+        "climbs", "take", "takes", "follow", "follows", "reach", "reaches", "arrive", "arrives", "enter", "enters", "cross", "crosses",
+        "return", "returns", "step", "steps", "start", "starts", "march", "descend", "ascend", "way", "out", "off", "toward", "towards");
 
     /// <summary>Words before a container the item comes out of ("une ration dans votre sac", "a rope from my pack").</summary>
     private static readonly HashSet<string> FromWords = Set("dans", "de", "du", "depuis", "hors", "from", "in", "inside", "out", "of");

@@ -438,7 +438,10 @@ public static class AdventureActions
     /// correction for the GM, who may keep its answer if the character does not leave.
     /// </summary>
     /// <param name="announced">The player's last input and the intents listed since.</param>
-    public static LocalizedText? MissedSceneChange(Adventure adventure, AdventureProgress progress, GmResponse response, IReadOnlyList<string> announced)
+    /// <param name="motion">The exit's word must stand in a narration sentence with a word of motion (<see cref="ContinuityChecks.MotionWords"/>):
+    /// medium quality, where Claude Haiku's NPCs telling of the next place in indirect speech were taken for departures.</param>
+    public static LocalizedText? MissedSceneChange(Adventure adventure, AdventureProgress progress, GmResponse response, IReadOnlyList<string> announced,
+        bool motion = false)
     {
         if (progress.Completed || response.Narration.Length == 0 || Resolve(response.Scene, adventure, progress) is not { Next: null, End: false })
             return null;
@@ -449,7 +452,11 @@ public static class AdventureActions
         // Words of the current scene's goal and notes (its NPCs, its objects: "free Pell") do not mean leaving it.
         var here = new[] { current.Goal.French, current.Goal.English, current.Notes.French, current.Notes.English }.SelectMany(Words).ToHashSet(StringComparer.Ordinal);
         // What NPCs say (« the Bramble Path is the shortest way ») does not move the character.
-        var narration = Words(ContinuityChecks.WithoutSpeech(response.Narration)).ToHashSet(StringComparer.Ordinal);
+        var narration = (motion
+            ? System.Text.RegularExpressions.Regex.Split(ContinuityChecks.WithoutSpeech(response.Narration), @"[.!?;
+…]+")
+                .Select(t => Words(t).ToList()).Where(t => t.Any(ContinuityChecks.MotionWords.Contains)).SelectMany(t => t)
+            : Words(ContinuityChecks.WithoutSpeech(response.Narration))).ToHashSet(StringComparer.Ordinal);
         var player = announced.SelectMany(Words).ToHashSet(StringComparer.Ordinal);
         var later = (response.Remaining ?? []).SelectMany(Words).ToHashSet(StringComparer.Ordinal);
         // What the answer records as told by an NPC or learned (Aldric's account of the shrine, in indirect speech) is no departure.

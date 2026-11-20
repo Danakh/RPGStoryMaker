@@ -784,6 +784,11 @@ public class AdventureTests
         // Indirect speech, recorded as told by the NPC.
         var told = new GmResponse("Jacques dit que le rat vit droit dans la grotte.", [GmAction.Create("npc_told", new { name = "Jacques", info = "Le rat vit droit dans la grotte." })]) { Scene = "Le village" };
         Assert.Null(AdventureActions.MissedSceneChange(Sample, progress, told, ["Je demande à Jacques s'il faut aller droit à la grotte."]));
+        // Medium quality: without a word of motion in the sentence, an account is no departure.
+        var account = Answer("Jacques raconte qu'autrefois, le rat vivait droit sous la grotte.");
+        Assert.NotNull(AdventureActions.MissedSceneChange(Sample, progress, account, ["Je demande à Jacques ce qu'il sait de la grotte, droit au but."]));
+        Assert.Null(AdventureActions.MissedSceneChange(Sample, progress, account, ["Je demande à Jacques ce qu'il sait de la grotte, droit au but."], motion: true));
+        Assert.NotNull(AdventureActions.MissedSceneChange(Sample, progress, Answer("Vous filez droit vers la grotte."), ["Je vais droit à la grotte."], motion: true));
     }
 
     [Fact]
