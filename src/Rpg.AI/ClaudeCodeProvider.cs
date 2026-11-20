@@ -72,8 +72,25 @@ public sealed class ClaudeCodeProvider : ILlmProvider
 
     public async Task<LlmResponse> CompleteAsync(LlmRequest request, CancellationToken cancellationToken = default)
     {
+        try
+        {
+            return await CompleteOnceAsync(request, schemaInPrompt: false, cancellationToken);
+        }
+        catch (LlmException ex) when (InlineSchema(request, false) is not null && ex.Text.English.Contains(StructuredOutputGaveUp, StringComparison.Ordinal))
+        {
+            // Claude Code gave up on its structured output (Claude Haiku, an opening with companions): the schema goes in the
+            // prompt instead, and the caller validates and corrects the answer as for any other model.
+            return await CompleteOnceAsync(request, schemaInPrompt: true, cancellationToken);
+        }
+    }
+
+    /// <summary>What Claude Code prints when the model never produced a structured output matching the schema.</summary>
+    public const string StructuredOutputGaveUp = "error_max_structured_output_retries";
+
+    private async Task<LlmResponse> CompleteOnceAsync(LlmRequest request, bool schemaInPrompt, CancellationToken cancellationToken)
+    {
         ResultEvent? result = null;
-        await foreach (var line in RunAsync(request, stream: false, cancellationToken))
+        await foreach (var line in RunAsync(request, stream: false, cancellationToken, schemaInPrompt))
             if (ParseLine(line) is { } element && TypeOf(element) == "result")
                 result = ReadResult(element);
         return ToResponse(result);
@@ -164,7 +181,7 @@ public sealed class ClaudeCodeProvider : ILlmProvider
         return ModelAliases;
     }
 
-    private async IAsyncEnumerable<string> RunAsync(LlmRequest request, bool stream, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async IAsyncEnumerable<string> RunAsync(LlmRequest request, bool stream, [EnumeratorCancellation] CancellationToken cancellationToken, bool schemaInPrompt = false)
     {
         int attempt = 1;
         var executable = await ExecutableAsync(attempt, cancellationToken);
@@ -173,7 +190,7 @@ public sealed class ClaudeCodeProvider : ILlmProvider
         Directory.CreateDirectory(directory);
         try
         {
-            var (systemPrompt, input) = BuildPrompt(request);
+            var (systemPrompt, input) = BuildPrompt(request, schemaInPrompt);
             var systemFile = Path.Combine(directory, "system.md");
             await File.WriteAllTextAsync(systemFile, systemPrompt, new UTF8Encoding(false), cancellationToken);
             string? mcpFile = null;
@@ -182,7 +199,7 @@ public sealed class ClaudeCodeProvider : ILlmProvider
                 mcpFile = Path.Combine(directory, "mcp.json");
                 await File.WriteAllTextAsync(mcpFile, McpConfig(request.McpServers), new UTF8Encoding(false), cancellationToken);
             }
-            var arguments = BuildArguments(request, systemFile, stream, mcpFile);
+            var arguments = BuildArguments(request, systemFile, stream, mcpFile, schemaInPrompt);
 
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(_options.Timeout);
@@ -214,7 +231,7 @@ public sealed class ClaudeCodeProvider : ILlmProvider
                             : last is not null && ParseLine(last) is { } element && TypeOf(element) == "result" ? ReadResult(element).Content
                             : last ?? "";
                         throw new LlmException($"Claude Code a échoué (code {ex.ExitCode}) : {Truncate(details, 500)}",
-                            $"Claude Code failed (code {ex.ExitCode}): {Truncate(details, 500)}", ex);
+                            $"Claude Code failed (code {ex.ExitCode}): {Truncate(details, 500)}", ex, UsageLimit(details) ? LlmFailure.RateLimited : LlmFailure.Other);
                     }
                     catch (System.ComponentModel.Win32Exception) when (last is null && attempt < MaxStartAttempts)
                     {
@@ -269,7 +286,7 @@ public sealed class ClaudeCodeProvider : ILlmProvider
         return new System.Text.Json.Nodes.JsonObject { ["mcpServers"] = root }.ToJsonString();
     }
 
-    private List<string> BuildArguments(LlmRequest request, string systemFile, bool stream, string? mcpFile = null)
+    private List<string> BuildArguments(LlmRequest request, string systemFile, bool stream, string? mcpFile = null, bool schemaInPrompt = false)
     {
         List<string> arguments =
         [
@@ -286,7 +303,7 @@ public sealed class ClaudeCodeProvider : ILlmProvider
             arguments.AddRange(["--verbose", "--include-partial-messages"]);
         if (!string.IsNullOrWhiteSpace(_options.Model))
             arguments.AddRange(["--model", _options.Model.Trim()]);
-        if (InlineSchema(request) is { } schema)
+        if (InlineSchema(request, schemaInPrompt) is { } schema)
             arguments.AddRange(["--json-schema", schema]);
         if (mcpFile is not null)
         {
@@ -296,19 +313,24 @@ public sealed class ClaudeCodeProvider : ILlmProvider
         return arguments;
     }
 
-    private static string? InlineSchema(LlmRequest request) =>
-        request.JsonSchema?.Schema.GetRawText() is { Length: <= MaxInlineSchemaLength } schema ? schema : null;
+    /// <summary>The account's usage limit is reached ("You've hit your 5-hour limit · resets 12:10am"): retrying before it resets is useless.</summary>
+    public static bool UsageLimit(string details) =>
+        details.Contains("hit your", StringComparison.OrdinalIgnoreCase) && details.Contains("limit", StringComparison.OrdinalIgnoreCase)
+        || details.Contains("out of usage credits", StringComparison.OrdinalIgnoreCase);
+
+    private static string? InlineSchema(LlmRequest request, bool schemaInPrompt) =>
+        !schemaInPrompt && request.JsonSchema?.Schema.GetRawText() is { Length: <= MaxInlineSchemaLength } schema ? schema : null;
 
     /// <summary>
     /// System prompt (system messages, plus the schema when it is too long to be passed inline) and standard input:
     /// the single user message as is, or the conversation as tagged messages followed by the instruction to answer it.
     /// </summary>
-    private static (string SystemPrompt, string Input) BuildPrompt(LlmRequest request)
+    private static (string SystemPrompt, string Input) BuildPrompt(LlmRequest request, bool schemaInPrompt = false)
     {
         var system = new StringBuilder();
         foreach (var message in request.Messages.Where(m => m.Role == LlmRole.System))
             system.AppendLine(message.Content).AppendLine();
-        if (request.JsonSchema is { } schema && InlineSchema(request) is null)
+        if (request.JsonSchema is { } schema && InlineSchema(request, schemaInPrompt) is null)
             system.AppendLine("Answer with a single JSON object (no text around it, no code fence) matching this JSON schema:")
                 .AppendLine(schema.Schema.GetRawText());
 

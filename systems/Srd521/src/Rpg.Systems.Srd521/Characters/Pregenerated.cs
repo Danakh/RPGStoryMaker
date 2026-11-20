@@ -131,7 +131,7 @@ public static class Pregenerated
             // Dwarf Barbarian (Soldier): STR 17, no armor, greataxe, handaxes.
             Ready(new CharacterSheet
             {
-                Id = BarbarianId, Name = "Korga", SpeciesId = "dwarf", BackgroundId = "soldier", ClassId = "barbarian",
+                Id = BarbarianId, Name = "Korga", Pronouns = Pronouns.He, SpeciesId = "dwarf", BackgroundId = "soldier", ClassId = "barbarian",
                 BaseAbilityScores = new AbilityScores(Strength: 15, Dexterity: 13, Constitution: 14, Intelligence: 8, Wisdom: 12, Charisma: 10),
                 AbilityIncreases = new Dictionary<Ability, int> { [Ability.Strength] = 2, [Ability.Constitution] = 1 },
                 Choices = new Dictionary<string, IReadOnlyList<string>>
@@ -145,7 +145,7 @@ public static class Pregenerated
             // Halfling Bard (Criminal): CHA 15, Vicious Mockery, Healing Word, Sleep.
             Ready(new CharacterSheet
             {
-                Id = BardId, Name = "Lirien", SpeciesId = "halfling", BackgroundId = "criminal", ClassId = "bard",
+                Id = BardId, Name = "Lirien", Pronouns = Pronouns.She, SpeciesId = "halfling", BackgroundId = "criminal", ClassId = "bard",
                 BaseAbilityScores = new AbilityScores(Strength: 8, Dexterity: 14, Constitution: 13, Intelligence: 10, Wisdom: 12, Charisma: 15),
                 AbilityIncreases = new Dictionary<Ability, int> { [Ability.Dexterity] = 1, [Ability.Constitution] = 1, [Ability.Intelligence] = 1 },
                 Choices = new Dictionary<string, IReadOnlyList<string>>
@@ -161,7 +161,7 @@ public static class Pregenerated
             // Halfling Druid (Criminal), Warden: WIS 15, Cure Wounds, Entangle, Thunderwave.
             Ready(new CharacterSheet
             {
-                Id = DruidId, Name = "Brin", SpeciesId = "halfling", BackgroundId = "criminal", ClassId = "druid",
+                Id = DruidId, Name = "Brin", Pronouns = Pronouns.He, SpeciesId = "halfling", BackgroundId = "criminal", ClassId = "druid",
                 BaseAbilityScores = new AbilityScores(Strength: 8, Dexterity: 14, Constitution: 13, Intelligence: 10, Wisdom: 15, Charisma: 12),
                 AbilityIncreases = new Dictionary<Ability, int> { [Ability.Dexterity] = 1, [Ability.Constitution] = 1, [Ability.Intelligence] = 1 },
                 Choices = new Dictionary<string, IReadOnlyList<string>>
@@ -176,7 +176,7 @@ public static class Pregenerated
             // Halfling Monk (Criminal): DEX 17, WIS 14, Unarmored Defense.
             Ready(new CharacterSheet
             {
-                Id = MonkId, Name = "Shen", SpeciesId = "halfling", BackgroundId = "criminal", ClassId = "monk",
+                Id = MonkId, Name = "Shen", Pronouns = Pronouns.He, SpeciesId = "halfling", BackgroundId = "criminal", ClassId = "monk",
                 BaseAbilityScores = new AbilityScores(Strength: 10, Dexterity: 15, Constitution: 13, Intelligence: 8, Wisdom: 14, Charisma: 12),
                 AbilityIncreases = new Dictionary<Ability, int> { [Ability.Dexterity] = 2, [Ability.Constitution] = 1 },
                 Choices = new Dictionary<string, IReadOnlyList<string>>
@@ -189,7 +189,7 @@ public static class Pregenerated
             // Dwarf Paladin (Soldier): STR 17, CHA 14, chain mail, longsword and shield.
             Ready(new CharacterSheet
             {
-                Id = PaladinId, Name = "Sigrun", SpeciesId = "dwarf", BackgroundId = "soldier", ClassId = "paladin",
+                Id = PaladinId, Name = "Sigrun", Pronouns = Pronouns.She, SpeciesId = "dwarf", BackgroundId = "soldier", ClassId = "paladin",
                 BaseAbilityScores = new AbilityScores(Strength: 15, Dexterity: 10, Constitution: 13, Intelligence: 8, Wisdom: 12, Charisma: 14),
                 AbilityIncreases = new Dictionary<Ability, int> { [Ability.Strength] = 2, [Ability.Constitution] = 1 },
                 Choices = new Dictionary<string, IReadOnlyList<string>>
@@ -204,7 +204,7 @@ public static class Pregenerated
             // Halfling Ranger (Criminal): DEX 17, longbow, scimitar.
             Ready(new CharacterSheet
             {
-                Id = RangerId, Name = "Lyra", SpeciesId = "halfling", BackgroundId = "criminal", ClassId = "ranger",
+                Id = RangerId, Name = "Lyra", Pronouns = Pronouns.She, SpeciesId = "halfling", BackgroundId = "criminal", ClassId = "ranger",
                 BaseAbilityScores = new AbilityScores(Strength: 10, Dexterity: 15, Constitution: 13, Intelligence: 8, Wisdom: 14, Charisma: 12),
                 AbilityIncreases = new Dictionary<Ability, int> { [Ability.Dexterity] = 2, [Ability.Constitution] = 1 },
                 Choices = new Dictionary<string, IReadOnlyList<string>>
@@ -218,7 +218,7 @@ public static class Pregenerated
             // Halfling Sorcerer (Criminal): CHA 15, Fire Bolt, Magic Missile, Shield.
             Ready(new CharacterSheet
             {
-                Id = SorcererId, Name = "Vesper", SpeciesId = "halfling", BackgroundId = "criminal", ClassId = "sorcerer",
+                Id = SorcererId, Name = "Vesper", Pronouns = Pronouns.He, SpeciesId = "halfling", BackgroundId = "criminal", ClassId = "sorcerer",
                 BaseAbilityScores = new AbilityScores(Strength: 8, Dexterity: 14, Constitution: 13, Intelligence: 10, Wisdom: 12, Charisma: 15),
                 AbilityIncreases = new Dictionary<Ability, int> { [Ability.Dexterity] = 1, [Ability.Constitution] = 1, [Ability.Intelligence] = 1 },
                 Choices = new Dictionary<string, IReadOnlyList<string>>
@@ -232,7 +232,7 @@ public static class Pregenerated
             // Halfling Warlock (Criminal), Pact of the Tome: CHA 15, Eldritch Blast, Hex, Hellish Rebuke.
             Ready(new CharacterSheet
             {
-                Id = WarlockId, Name = "Morwen", SpeciesId = "halfling", BackgroundId = "criminal", ClassId = "warlock",
+                Id = WarlockId, Name = "Morwen", Pronouns = Pronouns.She, SpeciesId = "halfling", BackgroundId = "criminal", ClassId = "warlock",
                 BaseAbilityScores = new AbilityScores(Strength: 8, Dexterity: 14, Constitution: 13, Intelligence: 10, Wisdom: 12, Charisma: 15),
                 AbilityIncreases = new Dictionary<Ability, int> { [Ability.Dexterity] = 1, [Ability.Constitution] = 1, [Ability.Intelligence] = 1 },
                 Choices = new Dictionary<string, IReadOnlyList<string>>

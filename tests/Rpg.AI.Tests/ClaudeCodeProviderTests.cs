@@ -35,6 +35,48 @@ public class ClaudeCodeProviderTests
 
     private static string Event(string json) => $$"""{"type":"stream_event","event":{{json}}}""";
 
+    /// <summary>First run: Claude Code gives up on the structured output; second run: a plain text answer.</summary>
+    private sealed class GiveUpThenAnswerRunner : IProcessRunner
+    {
+        public List<ProcessInvocation> Invocations { get; } = [];
+        public List<string> SystemPrompts { get; } = [];
+
+        public async IAsyncEnumerable<string> RunAsync(ProcessInvocation invocation, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            Invocations.Add(invocation);
+            var index = invocation.Arguments.ToList().IndexOf("--system-prompt-file");
+            SystemPrompts.Add(await File.ReadAllTextAsync(invocation.Arguments[index + 1], cancellationToken));
+            if (Invocations.Count == 1)
+            {
+                yield return """{"type":"result","subtype":"error_max_structured_output_retries","is_error":true,"result":""}""";
+                throw new ProcessFailedException(1, "");
+            }
+            yield return """{"type":"result","subtype":"success","is_error":false,"result":"{\"narration\":\"Bonjour\"}"}""";
+        }
+    }
+
+    [Fact]
+    public async Task AStructuredOutputGivenUp_IsAskedAgainWithTheSchemaInThePrompt()
+    {
+        var runner = new GiveUpThenAnswerRunner();
+        var provider = new ClaudeCodeProvider(new LlmProviderOptions { Kind = LlmProviderKind.ClaudeCode, BaseUrl = "claude", Model = "haiku" }, runner, command => "/bin/" + command);
+
+        var response = await provider.CompleteAsync(new LlmRequest([LlmMessage.System("Tu es le MJ."), LlmMessage.User("J'entre.")]) { JsonSchema = Schema });
+
+        Assert.Equal("""{"narration":"Bonjour"}""", response.Content);
+        Assert.Equal(2, runner.Invocations.Count);
+        Assert.Contains("--json-schema", runner.Invocations[0].Arguments);
+        Assert.DoesNotContain("--json-schema", runner.Invocations[1].Arguments);
+        Assert.Contains("matching this JSON schema", runner.SystemPrompts[1]);
+    }
+
+    [Fact]
+    public void UsageLimit_IsToldApartFromOtherFailures()
+    {
+        Assert.True(ClaudeCodeProvider.UsageLimit("You've hit your 5-hour limit · resets 12:10am (Europe/Paris) · out of usage credits"));
+        Assert.False(ClaudeCodeProvider.UsageLimit("error_max_structured_output_retries"));
+    }
+
     [Fact]
     public async Task CompleteAsync_RunsAFreshSessionWithoutToolsAndReturnsTheStructuredOutput()
     {

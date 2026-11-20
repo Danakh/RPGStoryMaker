@@ -167,7 +167,8 @@ public sealed class AutoPlayer(Func<GameEngine> load, Action<GameSession> save, 
         {
             recorder.EndStep(engine, callFrom, logFrom, level, succeeded: false);
             recorder.Event(AutoPlayEventKind.ModelFailure, ex.Text[engine.Session.Language]);
-            _failures++;
+            // A usage limit reached does not lift by replaying the turn: stop at once.
+            _failures = ex.Failure == LlmFailure.RateLimited ? _options.MaxConsecutiveFailures : _failures + 1;
             ReportChanged?.Invoke();
             StepPlayed?.Invoke(new AutoPlayStep(kind, input, null, ex.Text));
             Engine = load();

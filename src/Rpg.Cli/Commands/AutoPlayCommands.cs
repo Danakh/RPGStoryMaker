@@ -67,6 +67,9 @@ internal static class AutoPlayCommands
                 repository.Save(session);
                 var reportPath = batch ? cli.Get("report") is { } directory ? Path.Combine(directory, session.Id) : null : cli.Get("report");
                 results.Add(await RunGameAsync(session, rules, repository, cli, l, script, reportPath, cancellation.Token));
+                // The model failed again and again (server down, usage limit): the next characters would fail the same way.
+                if (results[^1].Report.Stop?.Reason is AutoPlayStopReason.ModelFailures)
+                    break;
             }
             if (batch)
                 PrintBatch(results, repository, cli, l);
