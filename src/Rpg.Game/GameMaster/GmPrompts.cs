@@ -93,7 +93,8 @@ public static class GmPrompts
     /// The fingerprint of a rule system's GM texts, the same for every game of the system: computed on a reference game in
     /// both languages, without companions or adventure (the world's and the system's actions, the system's decisions).
     /// </summary>
-    public static string Fingerprint(IGameRules rules, bool suggestions)
+    /// <param name="quality">The medium quality adds its texts (<see cref="GmQuality"/>): the low one keeps the fingerprints it had.</param>
+    public static string Fingerprint(IGameRules rules, bool suggestions, GmQuality quality = GmQuality.Low)
     {
         var sb = new StringBuilder();
         IReadOnlyList<TravelPace> paces = rules.TravelPaces.Count > 0 ? rules.TravelPaces : [TravelPace.Normal];
@@ -108,6 +109,15 @@ public static class GmPrompts
             sb.AppendLine(TimeReminder(l, World.GameTime.StartMinutes));
             sb.AppendLine(OpeningConditions.Instruction(l, World.GameTime.StartMinutes));
             sb.AppendLine(string.Join("|", OpeningConditions.TimeChoices(l)));
+            if (quality >= GmQuality.Medium)
+            {
+                sb.AppendLine(Freedom(l, "{character}"));
+                sb.AppendLine(HighlightFaithful(l));
+                sb.AppendLine(OpeningConditions.SceneInstruction(l, World.GameTime.StartMinutes));
+                sb.AppendLine(PartyStates(l, "{states}"));
+                sb.AppendLine(AdventureActions.ToDiscover(l, "{parts}"));
+                sb.AppendLine(AdventureActions.SkippedCheck(l, "{action}", "{check}"));
+            }
         }
         return Hash(sb);
     }
@@ -665,6 +675,39 @@ public static class GmPrompts
     public static string EncounterHighlights(Language l, IEnumerable<string> highlights) => l.Pick(
         $"{EngineTag(l)} Combat en cours (résolu par le moteur). Moment décisif :\n- {string.Join("\n- ", highlights)}\nRaconte ce moment en une à trois phrases vivantes, sans changer les résultats ni décrire la suite : le combat continue.",
         $"{EngineTag(l)} Fight in progress (resolved by the engine). Decisive moment:\n- {string.Join("\n- ", highlights)}\nNarrate this moment in one to three vivid sentences, without changing the results or describing what comes next: the fight goes on.");
+
+    /// <summary>
+    /// Medium quality (<see cref="GmQuality.Medium"/>), after <see cref="HighlightReminder"/>: Claude Haiku had the wrong member
+    /// hit, another weapon, a foe "dead" before the engine said so.
+    /// </summary>
+    public static string HighlightFaithful(Language l) => l.Pick(
+        "Seulement ce que dit le moteur : qui agit sur qui, avec quelle arme ou quel sort, les dégâts, qui tombe ; aucun coup, blessure, mort ou détail de règles de plus, ni d'avance sur la suite.",
+        "Only what the engine says: who acts on whom, with which weapon or spell, the damage, who falls; no extra blow, wound, death or rules detail, nor any step ahead.");
+
+    /// <summary>
+    /// Medium quality, in the reminder: every model of the bench decided gestures, words and feelings of the character (judge's
+    /// "agency" 3 to 3.6), and Claude Haiku repeated its own images from one answer to the next.
+    /// </summary>
+    public static string Freedom(Language l, string characterName) => l.Pick(
+        $"Liberté du joueur : raconte de {characterName} seulement ce que le joueur a annoncé ; aucun geste, parole, pensée, sentiment, promesse ou décision de plus (ni « vous comprenez que… ») : le monde et les PNJ réagissent, le joueur décide. Ne reprends pas les images et formules de tes narrations précédentes.",
+        $"Player's freedom: narrate of {characterName} only what the player declared; no extra gesture, word, thought, feeling, promise or decision (nor \"you realize that…\"): the world and the NPCs react, the player decides. Do not reuse the images and phrases of your previous narrations.");
+
+    /// <summary>
+    /// Medium quality, in the reminder: who the NPCs following the character are and the state they were left in (Claude Haiku
+    /// made a boy of fifteen ten years old, "still tied up" after he was freed). Empty without such an NPC.
+    /// </summary>
+    public static string PartyStates(WorldState world, Language l)
+    {
+        var followers = world.Party.Where(n => !n.Companion).ToList();
+        if (followers.Count == 0)
+            return "";
+        var states = followers.Select(n => $"{n.Name} — {n.Description.TrimEnd('.')}" + (n.Notes.Count > 0 ? $" ; {string.Join(" ; ", n.Notes.TakeLast(2).Select(t => t.TrimEnd('.')))}" : ""));
+        return PartyStates(l, string.Join(" | ", states));
+    }
+
+    public static string PartyStates(Language l, string states) => l.Pick(
+        $"PNJ avec le personnage, tels qu'ils sont (âge, état : ne le contredis pas ; un changement d'état — délié, blessé, soigné, rassuré — se note avec update_npc, champ « note ») : {states}.",
+        $"NPCs with the character, as they are (age, state: do not contradict it; a change of state — untied, wounded, healed, reassured — is recorded with update_npc, \"note\" field): {states}.");
 
     /// <summary>Replaces <see cref="Reminder"/> when the GM only narrates a moment of an encounter.</summary>
     public static string HighlightReminder(Language l) => l.Pick(

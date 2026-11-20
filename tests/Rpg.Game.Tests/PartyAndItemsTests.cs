@@ -174,6 +174,10 @@ public class PartyAndItemsTests
         Assert.Null(ContinuityChecks.Missed("Je retourne vers Tobie.", Answer("Vous retrouvez Tobie près de l'entrée."), [], world, []));
         Assert.Null(ContinuityChecks.Missed("I leave the cellar and go back to Tobie.", Answer("Tobie smiles."), [], world, []));
         Assert.NotNull(ContinuityChecks.Missed("Je reste ici.", Answer("Tobie repart vers le village."), [], world, []));
+        // A companion never leaves through the GM: where they stand in the scene is not a parting (Claude Haiku's bench, 2026-11-20).
+        world.FindNpc("Tobie")!.Companion = true;
+        Assert.Null(ContinuityChecks.Missed("I step into the shop.", Answer("Tobie stays at the threshold, his eyes on the street."), [], world, []));
+        world.FindNpc("Tobie")!.Companion = false;
 
         world.CurrentLocation!.Items.Add(new PlacedItem("Calice d'argent"));
         Assert.StartsWith("le joueur reprend « Calice d'argent »", ContinuityChecks.Missed("Je reprends le calice.", Answer("Voilà."), [], world, [])?.French);

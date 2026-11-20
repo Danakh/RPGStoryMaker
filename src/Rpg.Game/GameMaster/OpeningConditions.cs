@@ -55,6 +55,18 @@ public static class OpeningConditions
         return newGame || time >= now ? time : time + GameTime.MinutesPerDay;
     }
 
+    /// <summary>
+    /// A new adventure scene whose moment is later than the clock (« le matin » after a siege at night) moves it on to the next
+    /// such hour, unless that is further than this: the moment is then the current one, a little past its hour (« nightfall »
+    /// at 9 pm is not tomorrow's).
+    /// </summary>
+    public const int MaxSceneWait = 18 * 60;
+
+    /// <summary>What the GM is told about the time field of a new adventure scene (<see cref="GmQuality.Medium"/>), in place of the usual hour reminder.</summary>
+    public static string SceneInstruction(Language l, long now) => l.Pick(
+        $"Champ « {TimeField} » (avant la narration) : le moment de la journée où commence cette nouvelle scène quand ses notes ou ce qui précède le disent (« au matin », « à l'aube », « la nuit suivante ») ; « {Unstated[l]} » sinon, le plus souvent : l'heure du moteur, {GameTime.Describe(now)[l]}, continue. Le ciel, la lumière du jour et ce que font les gens suivent ce moment.",
+        $"\"{TimeField}\" field (before the narration): the moment of the day this new scene starts at when its notes or what came before say so (\"in the morning\", \"at dawn\", \"the next night\"); \"{Unstated[l]}\" otherwise, most often: the engine's hour, {GameTime.Describe(now)[l]}, goes on. The sky, daylight and what people are doing follow that moment.");
+
     /// <summary>What the GM is told about the opening fields, in place of the usual hour reminder.</summary>
     public static string Instruction(Language l, long now) => l.Pick(
         $"Champ « {TimeField} » (avant la narration) : le moment de la journée où commence ce que tu présentes, tel que le dit le texte d'ouverture (accroche, notes de la scène) ; « {Unstated[l]} » s'il n'en dit rien, et l'heure du moteur reste {GameTime.Describe(now)[l]}. Le ciel, la lumière du jour et ce que font les gens suivent ce moment.",

@@ -3,6 +3,7 @@ using Rpg.AI;
 using Rpg.Game.Adventures;
 using Rpg.Game.GameMaster;
 using Rpg.Game.Rules;
+using Rpg.Game.World;
 using Rpg.Localization;
 
 namespace Rpg.Game.Tests;
@@ -768,5 +769,110 @@ public class AdventureTests
 
         Assert.Equal(3, provider.Requests.Count);
         Assert.Equal("village", engine.Session.Adventure!.SceneId);
+    }
+
+    [Fact]
+    public void WhatAnNpcSaysOfTheNextPlace_IsNoDeparture()
+    {
+        var progress = AdventureProgress.Start(Sample);
+        GmResponse Answer(string narration) => new(narration, []) { Scene = "Le village" };
+        // The player asks about the cave and the miller answers: the narration names it only in his words.
+        Assert.Null(AdventureActions.MissedSceneChange(Sample, progress, Answer("Jacques baisse la voix : « Le rat vit droit dans la grotte. »"),
+            ["Je demande à Jacques s'il faut aller droit à la grotte."]));
+        Assert.NotNull(AdventureActions.MissedSceneChange(Sample, progress, Answer("Vous filez droit vers la grotte."),
+            ["Je vais droit à la grotte."]));
+        // Indirect speech, recorded as told by the NPC.
+        var told = new GmResponse("Jacques dit que le rat vit droit dans la grotte.", [GmAction.Create("npc_told", new { name = "Jacques", info = "Le rat vit droit dans la grotte." })]) { Scene = "Le village" };
+        Assert.Null(AdventureActions.MissedSceneChange(Sample, progress, told, ["Je demande à Jacques s'il faut aller droit à la grotte."]));
+    }
+
+    [Fact]
+    public void APlannedCheckTheInputAttempts_ResolvedWithoutItsRoll_IsFound()
+    {
+        var progress = AdventureProgress.Start(Sample);
+        GmResponse Answer(string check, IReadOnlyList<string>? remaining = null) => new("Vous trouvez des traces.", []) { Check = check, Remaining = remaining };
+
+        var skipped = AdventureActions.SkippedCheck(Sample, progress, Answer("aucun"), ["Je fouille partout dans le moulin."]);
+        Assert.StartsWith("le joueur semble tenter une action des tests prévus : « Fouiller le moulin » (Investigation, DD 10). S'il la tente vraiment maintenant, mets-la dans « check »", skipped?.French);
+        // The check is asked, left for later, or the input shares a single word with it.
+        Assert.Null(AdventureActions.SkippedCheck(Sample, progress, Answer("Fouiller le moulin"), ["Je fouille le moulin."]));
+        Assert.Null(AdventureActions.SkippedCheck(Sample, progress, Answer("aucun", ["fouiller le moulin"]), ["Je fouille le moulin."]));
+        Assert.Null(AdventureActions.SkippedCheck(Sample, progress, Answer("aucun"), ["Je regarde le moulin."]));
+        // A check already rolled is not asked again.
+        AdventureActions.UseCheck(Sample, progress, AdventureProgress.CheckKey("village", 0));
+        Assert.Null(AdventureActions.SkippedCheck(Sample, progress, Answer("aucun"), ["Je fouille partout dans le moulin."]));
+    }
+
+    [Fact]
+    public async Task TheSkippedCheckNet_IsForTheMediumQualityOnly()
+    {
+        async Task<ScriptedProvider> Play(GmQuality quality)
+        {
+            var provider = new ScriptedProvider([
+                Gm("Le moulin grince."),
+                GmFull("Le village", "aucun", "Vous trouvez des traces.", ["fouiller le moulin"], []),
+                GmFull("Le village", "Fouiller le moulin", "Vous fouillez.", ["fouiller le moulin"], []),
+            ]);
+            var engine = new GameEngine(NewSession(), Rules, provider, options: new GameEngineOptions { Quality = quality });
+            await engine.StartAsync();
+            await engine.PlayAsync("Je fouille partout dans le moulin.");
+            return provider;
+        }
+
+        var medium = await Play(GmQuality.Medium);
+        Assert.Contains("le joueur semble tenter une action des tests prévus : « Fouiller le moulin »", medium.Requests[2].Messages[^1].Content);
+        // The medium reminder: the player's freedom, what is left to discover.
+        Assert.Contains("Liberté du joueur : raconte de Ana seulement ce que le joueur a annoncé", medium.Requests[1].Messages[^1].Content);
+        Assert.Contains("Encore à découvrir dans cette scène", medium.Requests[1].Messages[^1].Content);
+        var low = await Play(GmQuality.Low);
+        Assert.Equal(2, low.Requests.Count);
+        Assert.DoesNotContain("Liberté du joueur", low.Requests[1].Messages[^1].Content);
+    }
+
+    [Fact]
+    public void ToDiscover_NamesTheScenesNpcsNotMet_AndWhatIsHiddenHere()
+    {
+        var progress = AdventureProgress.Start(Sample);
+        var world = new WorldState { CurrentLocationId = "mill" };
+        world.Locations.Add(new Location { Id = "mill", Name = "Moulin", Description = "Un vieux moulin.", Items = [new PlacedItem("Clé", Spot: "sous la meule", Hidden: true)] });
+
+        Assert.Equal("Encore à découvrir dans cette scène (PNJ de la scène pas encore rencontrés : Jacques ; caché ici : quelque chose sous la meule) : "
+            + "ne le révèle pas de toi-même, mais fais-le exister quand le joueur s'intéresse aux gens ou aux lieux, et offre parfois une piste vers lui dans « suggestions ».",
+            AdventureActions.ToDiscover(Sample, progress, world, Language.French));
+        world.Npcs.Add(new Npc { Id = "jacques", Name = "Jacques", Description = "Le meunier.", Met = true });
+        world.Locations[0].Items.Clear();
+        Assert.Equal("", AdventureActions.ToDiscover(Sample, progress, world, Language.French));
+    }
+
+    [Fact]
+    public async Task InMediumQuality_ANewScene_SaysTheMomentItStartsAt()
+    {
+        static string SceneStart(string startTime) => JsonSerializer.Serialize(new Dictionary<string, object>
+            { [OpeningConditions.TimeField] = startTime, ["narration"] = "La nuit est tombée sur la grotte.", ["actions"] = Array.Empty<object>(), ["scene"] = "La grotte" });
+
+        async Task<(GameEngine Engine, ScriptedProvider Provider)> Play(GmQuality quality, string startTime)
+        {
+            var provider = new ScriptedProvider([
+                Gm("Le moulin grince."),
+                GmIn("La grotte", "Vous partez droit vers la grotte."),
+                "Résumé du village.",
+                SceneStart(startTime),
+            ]);
+            var engine = new GameEngine(NewSession(), Rules, provider, options: new GameEngineOptions { Quality = quality });
+            await engine.StartAsync();
+            await engine.PlayAsync("Je vais droit à la grotte.");
+            return (engine, provider);
+        }
+
+        // The scene ends after its default hour (9 am), the cave's notes say night: 11 pm the same day.
+        var (engine, provider) = await Play(GmQuality.Medium, "nuit");
+        Assert.Equal(23 * 60, engine.Session.Story.Time);
+        Assert.Contains($"\"{OpeningConditions.TimeField}\"", provider.Requests[3].JsonSchema!.Schema.GetRawText());
+        Assert.Contains("Champ « start_time » (avant la narration) : le moment de la journée où commence cette nouvelle scène", provider.Requests[3].Messages[^1].Content);
+        // A moment just past is the current one, not tomorrow's; the low quality asks nothing.
+        Assert.Equal(9 * 60, (await Play(GmQuality.Medium, "matin")).Engine.Session.Story.Time);
+        var low = await Play(GmQuality.Low, "nuit");
+        Assert.Equal(9 * 60, low.Engine.Session.Story.Time);
+        Assert.DoesNotContain(OpeningConditions.TimeField, low.Provider.Requests[3].JsonSchema!.Schema.GetRawText());
     }
 }

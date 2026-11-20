@@ -68,10 +68,12 @@ public sealed record GmAnswerRejected(int Attempt, IReadOnlyList<string> Errors,
     public const string ForeignScript = "foreignScript";
     /// <summary>A peaceful action (a rest) applied while a hostile creature is here (<see cref="Rules.GmActionDefinition.Peaceful"/>).</summary>
     public const string PeacefulNearFoe = "peacefulNearFoe";
+    /// <summary>A planned check the player attempts, resolved without its roll (<see cref="GameMaster.AdventureActions.SkippedCheck"/>, medium quality).</summary>
+    public const string SkippedCheck = "skippedCheck";
 
     /// <summary>Every net name, for tables that list them all (zeros included).</summary>
     public static IReadOnlyList<string> AllNets { get; } =
-        [MissedIntent, Continuity, MissedSceneChange, RepeatedReward, MissedRewards, RepeatedFight, ForeignScript, PeacefulNearFoe];
+        [MissedIntent, Continuity, MissedSceneChange, RepeatedReward, MissedRewards, RepeatedFight, ForeignScript, PeacefulNearFoe, SkippedCheck];
 
     /// <summary>Which engine checks caused the rejection, among the constants above (for reports); empty for other errors.</summary>
     public IReadOnlyList<string> Nets { get; init; } = [];

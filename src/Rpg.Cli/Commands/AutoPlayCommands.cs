@@ -94,7 +94,7 @@ internal static class AutoPlayCommands
         ScenarioScript? script, string? reportPath, CancellationToken cancellationToken)
     {
         var models = await PlayCommands.CreateModelsAsync(session, rules, cli, l, script);
-        var engineOptions = PlayCommands.EngineOptions(cli, script, models.WorldTools);
+        var engineOptions = PlayCommands.EngineOptions(cli, script, models.WorldTools, models.Kind);
         var basePath = ReportBase(repository, session.Id, reportPath);
         var report = AutoPlayReportWriter.Load(basePath) ?? new AutoPlayReport
         {

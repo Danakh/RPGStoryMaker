@@ -2,14 +2,14 @@
 
 Ce que les modèles font mal en tenant le rôle de MJ, observé en parties réelles (humaines ou `rpg play auto`). Le moteur arbitre ; quand un modèle se trompe, la parade est d'abord déterministe (champ de décision obligatoire, filet à un coup, consigne dans le rappel), jamais un calcul confié au modèle.
 
-Sortie de la feuille de route le 2026-11-11 ([ROADMAP.md](ROADMAP.md) y renvoie). Quand un point est vérifié en partie réelle, le passer dans la section 3 avec la date et le modèle. Pour chiffrer un problème ou une correction : `rpg bench run all` puis `rpg bench compare` (rejets par filet, actions refusées, récompenses perdues, notes du juge, par modèle et par empreinte du prompt).
+Sortie de la feuille de route le 2026-11-11 ([ROADMAP.md](ROADMAP.md) y renvoie). Depuis le 2026-11-20, ce que le moteur demande au MJ dépend de la qualité (`GmQuality`, `--quality low|medium`) : `low` (défaut avec LM Studio et les serveurs compatibles OpenAI) pour Qwen3-14B en 24k de contexte, `medium` (défaut avec Claude Code, l'API Anthropic et Codex) pour Haiku et au-delà ; une correction qui alourdit le prompt ou renvoie plus de réponses va dans `medium`. Quand un point est vérifié en partie réelle, le passer dans la section 3 avec la date et le modèle. Pour chiffrer un problème ou une correction : `rpg bench run all` puis `rpg bench compare` (rejets par filet, actions refusées, récompenses perdues, notes du juge, par modèle et par empreinte du prompt).
 
 ## Modèles observés
 
 | Modèle | Fournisseur | Parties | Bilan |
 |---|---|---|---|
 | **Qwen3-14B** (local, LM Studio Vulkan) | `lmstudio` | Campagne `willow-vale-chronicles` en grande partie, parties automatiques du 2026-11-06 au 2026-11-09, bancs du 2026-11-13 et du 2026-11-20 | Suit le scénario de façon fragile ; la plupart des filets viennent de lui. Exige un contexte de 24k (voir plus bas). Médiane de 13 s par entrée entièrement sur la carte graphique, 137 s à moitié en RAM. Juge : 2,43/5 |
-| **Claude Haiku** | `claude-code` | Campagne de bout en bout (sauf le siège final de `harvest-requiem`), bancs du 2026-11-13 et du 2026-11-20 | Bon suivi du scénario ; défauts de format ponctuels ; continuité faible. Médiane 9 s. Juge : 3,47/5 |
+| **Claude Haiku** | `claude-code` | Campagne de bout en bout (sauf le siège final de `harvest-requiem`), bancs du 2026-11-13 et du 2026-11-20 (qualité low, puis medium) | Bon suivi du scénario ; défauts de format ponctuels ; continuité faible ; laisse partir le joueur sans résoudre la scène. Médiane 9 s. Juge : 3,47/5 (low), 3,43/5 (medium) |
 | **Claude Sonnet** | `claude-code` | Banc du 2026-11-20 | Le meilleur sur le scénario, la continuité et les PNJ ; décide encore des gestes du personnage. Médiane 7 s. Juge : 3,6/5 (juge Sonnet aussi : il note ses propres parties) |
 | Claude Opus, Anthropic (API), Codex, Ollama, OpenAI-compatible | — | Jamais en partie réelle | Voir section 4 |
 
@@ -50,6 +50,24 @@ Filets les plus fréquents : `continuity` (Haiku 18, Sonnet 12, dont 10 pour Hai
 
 Reproches du juge communs aux trois modèles : tests prévus court-circuités, gestes et paroles du personnage décidés par le MJ, objets d'une scène jamais fouillés (clé d'argent et carte du squelette en manteau), heure du scénario contraire à celle du moteur (défaut du moteur, pas du MJ : corrigé, section 2).
 
+### Banc du 2026-11-20 soir, qualité medium (empreinte `a502c9cfc477`, juge Claude Sonnet)
+
+Haiku seul, en qualité medium (`GmQuality`, défaut avec Claude Code) et avec les faux positifs des filets corrigés (section 3). Le banc de Qwen3-14B en qualité low n'a pas pu tourner : le pilote AMD était en cours d'installation, LM Studio ne trouvait plus de carte graphique (« no usable GPU found ») et un appel prenait plus de 10 minutes sur le processeur. À relancer.
+
+| Modèle | Rejets / 10 entrées | Filets | Récompenses perdues | Juge | Scénario | Règles | Continuité | PNJ | Liberté | Écriture |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Claude Haiku (medium) | 0,66 | 7 | 5 | 3,43 | 3,4 | 3,4 | 2,8 | 3,8 | 3,4 | 3,8 |
+
+| Cas | Haiku low (`8beea2f49ac1`) | Haiku medium (`a502c9cfc477`) |
+|---|---:|---:|
+| `campaign-transition-en` | 3,83 | 3,33 |
+| `harvest-siege-fr` | 3,33 | 2,83 |
+| `shrine-en` | 3,67 | 4 |
+| `shrine-inn-fr` | 3,33 | 3,5 |
+| `shrine-party-fr` | 3,17 | 3,5 |
+
+Note du juge inchangée à la marge d'un seul passage près ; quatre fois moins de réponses renvoyées (26 filets → 7 : plus aucun `continuity` ; restent un faux positif de `skippedCheck` et un de `missedSceneChange`, corrigés depuis). Les 5 récompenses perdues sont des objectifs jamais atteints (calice d'Osric jamais obtenu, camp de Varek pas réglé, Tobie pas libéré avant la descente dans la crypte) : nouveau défaut en section 1. Dans `harvest-siege-fr`, la clé d'argent et la carte du squelette sont cette fois trouvées (rappel « encore à découvrir »).
+
 **Taille du prompt.** Le moteur n'a pas de budget de taille du prompt. En 16k de contexte, `harvest-siege-fr` (niveau 5, un compagnon) dépassait dès la première requête (16 420 jetons) et `shrine-party-fr` en cours de partie. En 24k, les deux passent (plus gros prompt de Qwen3 : 71 785 caractères, environ 20k jetons), mais de peu : Haiku et Sonnet, qui avancent plus loin dans `harvest-siege-fr`, montent à 80 477 caractères (environ 23k jetons). Un modèle local MJ demande donc 24k de contexte. Sur la machine de test (Radeon RX 9060 XT, 16 Go de VRAM), Qwen3-14B Q4_K_M en 24k tient entièrement sur la carte (environ 12 Go) avec `lms load … --gpu max --parallel 1` et, dans la configuration du modèle de LM Studio, `llm.load.llama.keepModelInMemory` et `llm.load.llama.tryMmap` à `false` : moins de 2 Go de RAM. À moitié sur la carte (`--gpu 0.5`), le serveur montait à 17,5 Go de RAM en cours de partie.
 
 ## 1. Problèmes connus, non corrigés
@@ -62,18 +80,17 @@ Reproches du juge communs aux trois modèles : tests prévus court-circuités, g
 | Retient un indice que la scène dit « donné librement » | Qwen3-14B | Marquer les indices libres dans le contenu, les rappeler tant qu'ils ne sont pas donnés |
 | Narration de départ qui décrit déjà le lieu suivant, autrement que ses notes | Qwen3-14B | Le rappel d'aventure dit déjà de s'arrêter au départ ; à renforcer si ça persiste |
 | Issue prévue d'un test non respectée (raconte l'inverse du résultat ou du `PlannedOutcome`) | Qwen3-14B | Filet sur la narration qui suit un test prévu ? |
-| Narration qui décide à la place du joueur (gestes, pensées, serment, « vous comprenez que… ») | Tous (banc du 2026-11-20 : liberté 3, 3,6 et 3,2 pour Qwen3-14B, Haiku et Sonnet) | — |
-| Test prévu court-circuité : action de préparation, enquête ou examen résolu en narration, ou refusé, sans le jet que la scène prévoit | Claude Haiku, Claude Sonnet (banc, `harvest-siege-fr`, `shrine-inn-fr`, `shrine-party-fr`) | Rappeler les tests prévus de la scène pas encore faits, comme les récompenses ; filet si l'entrée correspond à un test prévu et que la réponse n'a pas de `check` ? |
+| Narration qui décide à la place du joueur (gestes, pensées, serment, « vous comprenez que… », déplacements) | Tous (banc du 2026-11-20 : liberté 3, 3,6 et 3,2 pour Qwen3-14B, Haiku et Sonnet) | Consigne de la qualité medium (`GmPrompts.Freedom`, 2026-11-20) : sans effet mesurable au banc (Haiku 3,6 → 3,4) ; filet sur les déplacements du personnage non annoncés ? |
+| Laisse partir le joueur d'une scène sans en résoudre l'objectif (descend dans la crypte sans libérer Tobie, quitte le marché sans le calice) : les récompenses prévues sont perdues | Claude Haiku (banc medium du 2026-11-20 : 5 récompenses perdues) | Rappeler l'objectif non atteint quand la réponse quitte la scène, avant `missedRewards` ? |
 | Revient dans une scène déjà jouée : adversaires morts revenus, calice de nouveau au cou de Grisk, loup tué qui resurgit | Qwen3-14B (banc, `shrine-inn-fr`) | Rappeler dans la scène en cours les adversaires morts et les objets déjà pris ; refuser un combat prévu d'une scène déjà quittée |
-| Éléments prévus d'une scène sautés : la fronde de Tobie jamais trouvée, la piste de grains de blé, Wenna jamais interrogée, le squelette en manteau tué sans que sa clé d'argent et sa carte soient trouvées | Tous (banc) | Rappeler les objets et indices de la scène pas encore découverts, comme les récompenses |
+| Éléments prévus d'une scène sautés : la fronde de Tobie jamais trouvée, la piste de grains de blé, Wenna jamais interrogée, le squelette en manteau tué sans que sa clé d'argent et sa carte soient trouvées | Qwen3-14B (qualité low) ; Claude Haiku et Sonnet : voir section 2 | Indices (`clues`) : impossible de savoir lesquels sont découverts, faute de lien avec `record_fact` |
 | État d'un objet contradictoire (fronde rangée dans le sac, puis serrée par Tobie) | Claude Haiku (banc) | — |
 | Détails inventés hors du contenu (Pendentif d'argent donné par le moteur, allumettes + briquet, torche dans une scène en ténèbres) | Qwen3-14B (banc, `shrine-en`) | Filet sur un objet de valeur créé dans un lieu « meublé » ? |
 | Sorties événementielles (« Les premiers morts émergent… ») jamais déclenchées par le MJ | Non noté (scène `tocsin` de `harvest-requiem`), Qwen3-14B (banc du 2026-11-19, `harvest-siege-fr` : 20 entrées sans quitter la scène d'ouverture, aucun des deux combats prévus) | Consigne générique sur les sorties déclenchées par un événement + indication dans la scène |
-| Passage à une scène qui se déroule plus tard (« le matin » après le siège de nuit) sans durée : l'horloge ne compte que l'heure par défaut et reste à 22 h | Claude Haiku (banc du 2026-11-20, `harvest-siege-fr`) | Même mécanisme que l'ouverture (`OpeningConditions`) au changement de scène : champ `start_time` quand la scène suivante dit son moment ? |
 | Combat raconté sans le moteur : coups portés et morts abattus en narration, sans jet ni combat, créature inventée (« mort-livide ») | Qwen3-14B (banc, `harvest-siege-fr`) | Filet sur une narration de coups portés quand le joueur attaque sans que la réponse lance un combat ? |
 | Test annoncé dans la narration (« Un test de Sagesse (Perception) est nécessaire ») sans le champ `check` : rien n'est lancé, trois fois de suite | Qwen3-14B (banc, `shrine-party-fr`) | Filet : nom d'une compétence + « test » dans la narration sans `check` |
 | Passage de narration répété mot pour mot d'un tour à l'autre | Qwen3-14B (banc, `harvest-siege-fr`) | Filet sur une narration identique à la précédente ? |
-| État d'un PNJ contradictoire (Tobie délié, puis « toujours ligoté » à l'auberge, puis délié ; « son père » pour Berthe ; Tobie qui a dix ou douze ans au lieu de quinze) | Qwen3-14B, Claude Haiku (banc, `shrine-party-fr`, `shrine-en`) | Rappeler l'état des PNJ du groupe ou de la scène (libéré, blessé…) |
+| État d'un PNJ contradictoire (Tobie délié, puis « toujours ligoté » à l'auberge, puis délié ; « son père » pour Berthe ; Tobie qui a dix ou douze ans au lieu de quinze) | Qwen3-14B (qualité low) ; Claude Haiku : voir section 2 | La description du contenu reste figée (« ligoté et affamé ») : un état initial distinct de la description ? |
 | Fautes de français (« vous courrez », « Il faut que vous tiennent », « s'advance ») | Qwen3-14B (banc) | Limite du modèle |
 | Narrations de moments décisifs presque identiques dans un long combat | Non noté | Passer au MJ ses dernières narrations de moments décisifs, demander de varier |
 | Genre du personnage inconnu du MJ (accords au hasard) | Tous | Donnée du personnage (pronoms) dans la fiche ; ce n'est pas une faute du modèle |
@@ -96,6 +113,11 @@ Reproches du juge communs aux trois modèles : tests prévus court-circuités, g
 
 | Problème observé | Modèle | Correction | Date |
 |---|---|---|---|
+| Test prévu court-circuité : préparation du siège, enquête au moulin, face-à-face avec le loup résolus en narration sans le jet prévu | Claude Haiku, Claude Sonnet (banc, `harvest-siege-fr`, `shrine-inn-fr`, `shrine-party-fr`) | Qualité medium : filet `skippedCheck` (`AdventureActions.SkippedCheck` : l'entrée partage deux mots significatifs avec un test prévu pas encore lancé, la réponse ne demande aucun jet) ; le rappel ne liste plus que les tests encore à lancer (toutes qualités). Au banc medium : 3 renvois, dont un faux positif (une question à Aldric sur le portail prise pour la barricade, et Haiku a lancé le jet) : consigne corrigée (« s'il la tente vraiment maintenant… une question posée à son sujet n'est pas cette action ») | 2026-11-20 |
+| Éléments prévus d'une scène sautés (Wenna jamais interrogée, Hedda jamais rencontrée, clé d'argent et carte du squelette jamais trouvées) | Claude Haiku, Claude Sonnet (banc) | Qualité medium : rappel « encore à découvrir » (`AdventureActions.ToDiscover` : PNJ de la scène pas encore rencontrés, choses cachées du lieu), sans les révéler ; au banc medium, clé et carte trouvées dans `harvest-siege-fr`, Hedda toujours absente | 2026-11-20 |
+| État d'un PNJ du groupe contradictoire (âge de Tobie, « toujours ligoté » une fois délié) | Claude Haiku (banc) | Qualité medium : le rappel décrit les PNJ qui suivent le personnage avec leurs deux dernières notes, et demande de noter un changement d'état avec `update_npc` (`GmPrompts.PartyStates`) | 2026-11-20 |
+| Passage à une scène qui se déroule plus tard (« le matin » après le siège de nuit) : l'horloge restait à 22 h | Claude Haiku (banc, `harvest-siege-fr`) | Qualité medium : la réponse qui présente une nouvelle scène porte le champ `start_time` comme une ouverture (`OpeningConditions.SceneInstruction`) ; l'horloge avance jusqu'à ce moment, sauf s'il est à plus de 18 h (`MaxSceneWait` : « tombée de la nuit » à 21 h reste ce soir) | 2026-11-20 |
+| Moments décisifs racontés autrement que le moteur (coup porté au mauvais membre, autre arme, adversaire « mort » avant le moteur) | Claude Haiku (banc, `campaign-transition-en`, `shrine-en`) | Qualité medium : rappel des moments décisifs « seulement ce que dit le moteur » (`GmPrompts.HighlightFaithful`) | 2026-11-20 |
 | Heure du scénario contraire à celle du moteur : toute partie commençait à 8 h et l'aventure suivante un jour plus tard à la même heure, alors que `harvest-requiem` s'ouvre « à la tombée de la nuit » et `willowford-shrine` en fin d'après-midi ; le juge le reprochait au MJ | Tous (défaut du moteur, banc du 2026-11-20) | Conditions d'ouverture (`OpeningConditions`) : la réponse d'ouverture (nouvelle partie, aventure suivante d'une campagne) porte un champ `start_time` avant la narration, le moment que dit le texte d'ouverture ou « non précisé » ; le moteur règle l'horloge (même jour pour une nouvelle partie, sinon prochaine heure de ce moment). La météo y prendra place | 2026-11-20 |
 | Repos court accordé avec un loup à 9 m | Qwen3-14B (banc) | Filet `peacefulNearFoe` (actions `Peaceful` : le repos du SRD) quand un PNJ hostile ayant une créature est là ou qu'un combat prévu de la scène n'a pas eu lieu ; renvoyé une fois (l'adversaire peut dormir ou ne pas être venu) | 2026-11-15 |
 | Suggestions qui tournent en rond (« examiner la fronde », « examiner la fronde de Tobie », « tenter un test de Survie » ×2) | Qwen3-14B (banc, `shrine-party-fr`) | Suggestions précédentes rappelées au MJ (« propose des pistes nouvelles ») ; suggestions dont les mots sont inclus dans une autre écartées (`SameSuggestion`) | 2026-11-15 |
@@ -139,7 +161,11 @@ Reproches du juge communs aux trois modèles : tests prévus court-circuités, g
 
 ## 3. Vérifiés
 
-_(rien encore : y déplacer les lignes de la section 2 avec la date et le modèle de la partie qui les a confirmées)_
+| Problème observé | Modèle | Correction | Vérifié |
+|---|---|---|---|
+| Filet `continuity` sur un compagnon placé dans la scène (« Mira stays at the threshold », « Mira stays where she fell ») pris pour un départ : 10 renvois dans `campaign-transition-en` | Claude Haiku (banc du 2026-11-20) | Un compagnon (`Npc.Companion`) ne quitte jamais le personnage par le MJ : pas de filet de départ pour lui | Banc medium du 2026-11-20, Haiku : aucun `continuity` sur les 5 cas |
+| Filet « objet unique » sur la corde que Pell donne alors que le personnage en a acheté une (4 renvois de suite) | Claude Haiku (banc du 2026-11-20) | L'objet du contenu encore placé dans le monde (porté par Pell) est un autre objet ; le moteur le retire du lieu une fois donné (`ItemsGained`) | Banc medium du 2026-11-20, Haiku |
+| Filet `missedSceneChange` quand un PNJ parle du lieu suivant (« le sentier des Ronces est le plus court ») | Claude Haiku (bancs, `shrine-en`, `shrine-inn-fr`) | Les répliques entre guillemets ne comptent pas comme un départ (`ContinuityChecks.WithoutSpeech`) | Banc medium du 2026-11-20, Haiku : un seul `missedSceneChange` restant, au discours indirect (Aldric raconte le sanctuaire) : les mots de ce que la réponse consigne avec `npc_told` ou `record_fact` sont désormais écartés aussi (à revérifier) |
 
 ## 4. Fournisseurs jamais essayés en vrai
 

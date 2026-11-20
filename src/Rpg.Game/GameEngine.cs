@@ -89,6 +89,11 @@ public sealed record GameEngineOptions
     public bool GenerateScenes { get; init; }
     /// <summary>Scenes written that way per adventure, at most.</summary>
     public int MaxGeneratedScenes { get; init; } = 3;
+    /// <summary>
+    /// How much the engine asks of the GM model (<see cref="GmQuality"/>): low by default (the small local models), medium for
+    /// hosted ones (<see cref="GmQualities.Default"/>).
+    /// </summary>
+    public GmQuality Quality { get; init; } = GmQuality.Low;
 }
 
 /// <summary>
@@ -276,8 +281,8 @@ public sealed partial class GameEngine
 
     public IReadOnlyList<GmActionDefinition> Actions => _actions;
 
-    /// <summary>The version of the GM's fixed texts of this rule system with these options (<see cref="GmPrompts.Fingerprint(IGameRules, bool)"/>): the same for every game.</summary>
-    public string PromptFingerprint => GmPrompts.Fingerprint(_rules, _options.SuggestActions);
+    /// <summary>The version of the GM's fixed texts of this rule system with these options (<see cref="GmPrompts.Fingerprint(IGameRules, bool, GmQuality)"/>): the same for every game.</summary>
+    public string PromptFingerprint => GmPrompts.Fingerprint(_rules, _options.SuggestActions, _options.Quality);
 
     /// <summary>
     /// The written adventure the game follows (progress in <see cref="GameSession.Adventure"/>); null for free play. In a

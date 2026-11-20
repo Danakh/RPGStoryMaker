@@ -34,7 +34,9 @@ public sealed partial class GameEngine
     /// <param name="narrationOnly">The answer must be a narration without actions (decisive moments of an encounter).</param>
     private async Task<GmResponse> AskGmAsync(List<GameOutput> warnings, bool narrationOnly, CancellationToken cancellationToken)
     {
-        var messages = BuildMessages(narrationOnly ? GmPrompts.HighlightReminder(Language) : null);
+        var messages = BuildMessages(narrationOnly
+            ? GmPrompts.HighlightReminder(Language) + (_options.Quality >= GmQuality.Medium ? " " + GmPrompts.HighlightFaithful(Language) : "")
+            : null);
         // The first answer to a player input is checked once by the rule system for a part of the input it forgot.
         var playerInput = !narrationOnly && Scene.Transcript.Count > 0 && Scene.Transcript[^1].Role == TranscriptRole.Player
             ? Scene.Transcript[^1].Content
@@ -339,13 +341,16 @@ public sealed partial class GameEngine
             : GmResponse.Schema(_actions.Where(a => !PlannedOnly(a.Type)), scenes, checks, fights, _decisions, _options.SuggestActions, GmResponse.RollChoices(Language), rewards, opening);
     }
 
+    /// <summary>The engine asks more of the GM model (<see cref="GmQuality.Medium"/>).</summary>
+    private bool Medium => _options.Quality >= GmQuality.Medium;
+
     /// <summary>System prompt, then the current scene as a conversation (consecutive messages of the same role merged).</summary>
     /// <param name="reminder">Replaces the usual reminder appended to the last message.</param>
     private List<LlmMessage> BuildMessages(string? reminder = null)
     {
         Perceive();
         RefreshCatalog();
-        var messages = new List<LlmMessage> { LlmMessage.System(GmPrompts.System(Session, _rules, Character, [.. _actions.Where(a => !PlannedOnly(a.Type))], Adventure, _options.SuggestActions, _options.WorldTools.Count > 0, PartyRules, catalog: _context, opening: _opening != Opening.None)) };
+        var messages = new List<LlmMessage> { LlmMessage.System(GmPrompts.System(Session, _rules, Character, [.. _actions.Where(a => !PlannedOnly(a.Type))], Adventure, _options.SuggestActions, _options.WorldTools.Count > 0, PartyRules, catalog: _context, opening: _opening is Opening.NewGame or Opening.NextAdventure)) };
         foreach (var entry in Scene.Transcript)
         {
             var (role, content) = entry.Role == TranscriptRole.GameMaster
@@ -366,21 +371,32 @@ public sealed partial class GameEngine
         if (reminder is null)
         {
             reminder = GmPrompts.Reminder(Language, Character.Name, _options.SuggestActions);
+            if (Medium)
+                reminder += " " + GmPrompts.Freedom(Language, Character.Name);
             if (_options.SuggestActions && _previousSuggestions.Count > 0)
                 reminder += " " + GmPrompts.PreviousSuggestions(Language, _previousSuggestions);
-            reminder += " " + (_opening == Opening.None ? GmPrompts.TimeReminder(Language, Session.Story.Time) : OpeningConditions.Instruction(Language, Session.Story.Time));
+            reminder += " " + (_opening switch
+            {
+                Opening.None => GmPrompts.TimeReminder(Language, Session.Story.Time),
+                Opening.Scene => OpeningConditions.SceneInstruction(Language, Session.Story.Time),
+                _ => OpeningConditions.Instruction(Language, Session.Story.Time),
+            });
             if (_rules.GmReminder[Language] is { Length: > 0 } systemReminder)
                 reminder += " " + systemReminder;
             foreach (var decision in _decisions)
                 reminder += " " + decision.Instruction;
             if (Adventure is not null && AdventureActions.Reminder(Adventure, Session.Adventure!, Language, AdventureSceneInputs()) is { Length: > 0 } adventureReminder)
                 reminder += " " + adventureReminder;
+            if (Medium && Adventure is not null && AdventureActions.ToDiscover(Adventure, Session.Adventure!, Session.World, Language) is { Length: > 0 } discover)
+                reminder += " " + discover;
             if (CanGenerateScene)
                 reminder += " " + AdventureActions.OffScriptReminder(Language);
             if (PartyRules.Situation[Language] is { Length: > 0 } situation)
                 reminder += " " + situation;
             if (GmPrompts.Party(Session.World, Language, PartyContext()) is { Length: > 0 } party)
                 reminder += " " + party;
+            if (Medium && GmPrompts.PartyStates(Session.World, Language) is { Length: > 0 } states)
+                reminder += " " + states;
         }
         messages[^1] = messages[^1] with { Content = messages[^1].Content + "\n\n" + reminder };
         return messages;

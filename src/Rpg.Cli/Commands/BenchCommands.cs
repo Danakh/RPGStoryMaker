@@ -67,6 +67,7 @@ internal static class BenchCommands
         WalkthroughGameMaster? walkthrough = null;
         ILlmProvider gm;
         ILlmProvider? summarizer = null;
+        LlmProviderKind? kind = null;
         string label;
         if (string.Equals(cli.Get("llm"), WalkthroughGameMaster.Name, StringComparison.OrdinalIgnoreCase))
         {
@@ -76,6 +77,7 @@ internal static class BenchCommands
         else
         {
             var (provider, options) = await LlmCommands.CreateChatProviderAsync(cli);
+            kind = options.Kind;
             gm = provider;
             summarizer = LlmCommands.CreateSummaryProvider(cli, options);
             label = $"{options.Model} @ {PresetName(cli)}" + (summarizer is null ? "" : $" + {cli.Get("summary-model")}");
@@ -98,7 +100,7 @@ internal static class BenchCommands
                 if (step.Error is { } error)
                     Console.Error.WriteLine(l.Pick("Erreur du modèle : ", "Model error: ") + error[l]);
             },
-            EngineOptions = PlayCommands.EngineOptions(cli, null, []),
+            EngineOptions = PlayCommands.EngineOptions(cli, null, [], kind),
         };
         using var cancellation = new CancellationTokenSource();
         ConsoleCancelEventHandler cancel = (_, e) =>

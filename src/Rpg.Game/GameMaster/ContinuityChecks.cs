@@ -147,8 +147,9 @@ public static partial class ContinuityChecks
                 return LocalizedText.Create(l => l.Pick(
                     $"{npc.Name} accompagne le personnage : ajoute {WorldActions.NpcFollow} (« rejoint le personnage ») pour que le moteur l'emmène avec lui. Sinon, renvoie ta réponse telle quelle.",
                     $"{npc.Name} goes along with the character: add {WorldActions.NpcFollow} (\"joins the character\") so that the engine takes them along. Otherwise, send your answer again unchanged."));
-            // "Je retourne vers Tobie": the NPC is where the character goes, not someone who leaves.
-            if (npc.Following && about.Any(s => s.Words.Overlaps(LeaveWords) && !IsDestination(s.Ordered, npc.Name)))
+            // "Je retourne vers Tobie": the NPC is where the character goes, not someone who leaves. A companion never leaves
+            // through the GM ("Mira stays at the threshold" is a position in the scene, not a parting).
+            if (npc.Following && !npc.Companion && about.Any(s => s.Words.Overlaps(LeaveWords) && !IsDestination(s.Ordered, npc.Name)))
                 return LocalizedText.Create(l => l.Pick(
                     $"{npc.Name} quitte le personnage : ajoute {WorldActions.NpcFollow} (« quitte le personnage ») pour que le moteur le laisse ici. S'il reste avec lui, renvoie ta réponse telle quelle.",
                     $"{npc.Name} leaves the character: add {WorldActions.NpcFollow} (\"leaves the character\") so that the engine leaves them here. If they stay with the character, send your answer again unchanged."));
@@ -181,6 +182,9 @@ public static partial class ContinuityChecks
         return false;
     }
 
+    /// <summary>The text without its quoted speech (« … », “ … ”, " … "): what the characters say, not what happens.</summary>
+    public static string WithoutSpeech(string text) => Speech().Replace(text, " ");
+
     private static IEnumerable<string> ItemWords(string name) => Words(name).Where(w => w.Length >= 3 && !CommonWords.Contains(w));
 
     private static List<HashSet<string>> Sentences(string text) =>
@@ -190,6 +194,9 @@ public static partial class ContinuityChecks
         WordSplit().Split(text).Select(TextKeys.Normalize).Where(w => w.Length > 0);
 
     private static HashSet<string> Set(params string[] words) => new(words, StringComparer.Ordinal);
+
+    [GeneratedRegex("«[^»]*»|“[^”]*”|\"[^\"\\n]*\"")]
+    private static partial Regex Speech();
 
     [GeneratedRegex(@"[.!?;\n…]+")]
     private static partial Regex SentenceSplit();

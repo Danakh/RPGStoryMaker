@@ -176,7 +176,9 @@ public static class PlayCommands
     }
 
     /// <summary>The models of a game and how to describe them.</summary>
-    internal sealed record GameModels(ILlmProvider Provider, ILlmProvider? Summarizer, string Label, IReadOnlyList<McpServerSpec> WorldTools);
+    /// <param name="Kind">The GM's provider kind; null without a model (scripted, walkthrough).</param>
+    internal sealed record GameModels(ILlmProvider Provider, ILlmProvider? Summarizer, string Label, IReadOnlyList<McpServerSpec> WorldTools,
+        LlmProviderKind? Kind = null);
 
     /// <summary>
     /// The GM's model from the LLM options (or the scripted one with --llm mock), the summary model, and the world tools offered
@@ -205,12 +207,14 @@ public static class PlayCommands
         }
         if (summarizer is not null)
             modelLabel += l.Pick($", résumés : {cli.Get("summary-model")}", $", summaries: {cli.Get("summary-model")}");
-        return new GameModels(provider, summarizer, modelLabel, worldTools);
+        return new GameModels(provider, summarizer, modelLabel, worldTools, options.Kind);
     }
 
-    /// <summary>The engine options set by the command line (--no-highlights, --no-suggestions, --check-rewards, --generate-scenes).</summary>
-    internal static GameEngineOptions EngineOptions(CliArgs cli, ScenarioScript? script, IReadOnlyList<McpServerSpec> worldTools) => new()
+    /// <summary>The engine options set by the command line (--no-highlights, --no-suggestions, --check-rewards, --generate-scenes, --quality).</summary>
+    /// <param name="kind">The GM's provider kind, for the default quality (<see cref="GmQualities.Default"/>); null without a model: low.</param>
+    internal static GameEngineOptions EngineOptions(CliArgs cli, ScenarioScript? script, IReadOnlyList<McpServerSpec> worldTools, LlmProviderKind? kind = null) => new()
     {
+        Quality = Quality(cli, kind),
         NarrateEncounterHighlights = !cli.HasFlag("no-highlights"),
         SuggestActions = !cli.HasFlag("no-suggestions"),
         CheckSceneRewards = script is null && cli.HasFlag("check-rewards"),
@@ -218,10 +222,18 @@ public static class PlayCommands
         WorldTools = worldTools,
     };
 
+    /// <summary>--quality low|medium, else the default for the GM's provider (low without a model).</summary>
+    internal static GmQuality Quality(CliArgs cli, LlmProviderKind? kind)
+    {
+        if (cli.Get("quality") is { } value)
+            return GmQualities.Parse(value) ?? throw new LocalizedException($"--quality : « {value} » inconnu (low, medium).", $"--quality: unknown \"{value}\" (low, medium).");
+        return kind is { } k ? GmQualities.Default(k) : GmQuality.Low;
+    }
+
     private static async Task<int> PlayAsync(GameSession session, IGameRules rules, GameRepository repository, CliArgs cli, Language l, ScenarioScript? script)
     {
-        var (provider, summarizer, modelLabel, worldTools) = await CreateModelsAsync(session, rules, cli, l, script);
-        var engineOptions = EngineOptions(cli, script, worldTools);
+        var (provider, summarizer, modelLabel, worldTools, kind) = await CreateModelsAsync(session, rules, cli, l, script);
+        var engineOptions = EngineOptions(cli, script, worldTools, kind);
         var engine = new GameEngine(session, rules, provider, summarizer, engineOptions);
         if (provider is WalkthroughGameMaster walkthrough)
             walkthrough.Engine = engine;
@@ -229,8 +241,8 @@ public static class PlayCommands
 
         Console.WriteLine($"══ {session.Title} ══");
         Console.WriteLine(l.Pick(
-            $"{engine.Character.Name} — partie « {session.Id} », graine {session.Seed}, modèle {modelLabel}",
-            $"{engine.Character.Name} — game \"{session.Id}\", seed {session.Seed}, model {modelLabel}"));
+            $"{engine.Character.Name} — partie « {session.Id} », graine {session.Seed}, modèle {modelLabel}, qualité {GmQualities.Name(engineOptions.Quality)}",
+            $"{engine.Character.Name} — game \"{session.Id}\", seed {session.Seed}, model {modelLabel}, quality {GmQualities.Name(engineOptions.Quality)}"));
         Console.WriteLine(l.Pick(
             "Commandes : /fiche, /monde, /aide, /quitter. La partie est sauvegardée après chaque tour.",
             "Commands: /sheet, /world, /help, /quit. The game is saved after every turn."));

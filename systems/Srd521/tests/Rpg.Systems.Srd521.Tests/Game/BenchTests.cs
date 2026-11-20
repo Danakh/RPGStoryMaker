@@ -138,6 +138,9 @@ public class BenchTests
         // The system's fingerprint is the same for every game.
         Assert.Equal(GmPrompts.Fingerprint(Rules, true), GmPrompts.Fingerprint(Rules, true));
         Assert.NotEqual(GmPrompts.Fingerprint(Rules, true), GmPrompts.Fingerprint(Rules, false));
+        // The medium quality's texts give another fingerprint; the low one keeps the former.
+        Assert.Equal(GmPrompts.Fingerprint(Rules, true), GmPrompts.Fingerprint(Rules, true, GmQuality.Low));
+        Assert.NotEqual(GmPrompts.Fingerprint(Rules, true), GmPrompts.Fingerprint(Rules, true, GmQuality.Medium));
     }
 
     private static string Grades(int score)

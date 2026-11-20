@@ -54,8 +54,18 @@ public sealed partial class GameEngine
         if (Session.Remaining.Count > 0)
             start += GmPrompts.StillWanted(Language, Session.Remaining);
         Scene.Transcript.Add(new TranscriptEntry(TranscriptRole.Engine, start));
-        if (followUp < _options.MaxFollowUps)
+        if (followUp >= _options.MaxFollowUps)
+            return;
+        // Medium quality: the scene's text may say it starts later (« le matin », after a siege at night): the answer says when.
+        _opening = Medium ? Opening.Scene : Opening.None;
+        try
+        {
             await GmStepAsync(outputs, followUp + 1, cancellationToken);
+        }
+        finally
+        {
+            _opening = Opening.None;
+        }
     }
 
     /// <summary>

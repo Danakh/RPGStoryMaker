@@ -293,6 +293,24 @@ public class PlannedRewardTests
     }
 
     [Fact]
+    public async Task AnItemOfTheStoryStillInTheWorld_IsAnotherThanTheOneHeld()
+    {
+        // Pell's rope while the character has bought one (Claude Haiku's bench, 2026-11-20): the story's rope is still his.
+        var provider = new ScriptedProvider([
+            Gm("Le camp", "Un loup garde l'autel."),
+            Gm("Le camp", "Le marchand vous donne son idole.", null, new { type = "gain_item", item = "Idole de jade" }),
+        ]);
+        var engine = new GameEngine(NewSession(items: ["Idole de jade"]), Rules, provider);
+        await engine.StartAsync();
+        engine.Session.World.Locations.Add(new World.Location { Id = "stall", Name = "Étal", Description = "Un étal.", Items = [new World.PlacedItem("Idole de jade", Id: "idol", Holder: "le marchand")] });
+
+        await engine.PlayAsync("Je prends l'idole que le marchand me tend.");
+
+        Assert.Equal(2, provider.Requests.Count);
+        Assert.Equal(["Idole de jade", "Idole de jade"], Ana(engine).Items);
+    }
+
+    [Fact]
     public void TheReminder_SaysWhenEveryRewardIsGiven()
     {
         var progress = AdventureProgress.Start(Sample);

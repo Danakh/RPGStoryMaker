@@ -16,7 +16,7 @@ namespace Rpg.Game;
 public sealed partial class GameEngine
 {
     /// <summary>What the GM is opening, if anything: its answer then carries the opening conditions (<see cref="OpeningConditions"/>).</summary>
-    private enum Opening { None, NewGame, NextAdventure }
+    private enum Opening { None, NewGame, NextAdventure, Scene }
 
     public const string OpeningType = "opening";
 
@@ -47,7 +47,7 @@ public sealed partial class GameEngine
             return;
         long now = Session.Story.Time;
         long start = OpeningConditions.StartTime(now, minutes, opening == Opening.NewGame);
-        if (start == now)
+        if (start == now || opening == Opening.Scene && start - now > OpeningConditions.MaxSceneWait)
             return;
         var ended = LocalizedText.Empty;
         if (opening == Opening.NewGame)

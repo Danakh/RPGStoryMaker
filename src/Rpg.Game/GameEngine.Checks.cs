@@ -50,6 +50,12 @@ public sealed partial class GameEngine
         new(GmAnswerRejected.Continuity, c => c.NarrationOnly ? null : ItemAlreadyHeld(c.Answer)),
         new(GmAnswerRejected.Continuity, c => c.PlayerInput is null ? null
             : ContinuityChecks.Missed(c.PlayerInput, c.Answer, DerivedActions(c.Answer), Session.World, PartyCarriedItems, Leaves(c.Answer))?[Language]),
+        // A planned check the player attempts, narrated without its roll (medium quality: one more call when it fires).
+        new(GmAnswerRejected.SkippedCheck, c => _options.Quality < GmQuality.Medium || c.NarrationOnly || c.PlayerInput is null || Adventure is null
+            || DerivedActions(c.Answer).Any(a => _plannedTypes.Contains(a.Type))
+            || c.Answer.Roll is { } roll && !World.WorldState.SameName(roll, AdventureActions.NoCheck[Language]) || Leaves(c.Answer)
+                ? null
+                : AdventureActions.SkippedCheck(Adventure, Session.Adventure!, c.Answer, Announced(c.Answer))?[Language]),
         new(GmAnswerRejected.MissedSceneChange, c => c.NarrationOnly || Adventure is null || CanGenerateScene && AdventureActions.IsOffScript(c.Answer.Scene)
             || DerivedActions(c.Answer).Any(a => _plannedTypes.Contains(a.Type))
             // A scene change asked along with the rolls happens once their result is narrated (PendingScene).
@@ -226,7 +232,13 @@ public sealed partial class GameEngine
         var carried = PartyCarriedItems.Select(i => i[Language]).ToList();
         foreach (var action in response.Actions.Where(a => _actions.Any(d => d.Type == a.Type && d.GrantsItem)))
         {
-            if (action.GetText("item") is not { } item || !carried.Any(c => World.WorldState.SameName(c, item)))
+            if (action.GetText("item") is not { } item)
+                continue;
+            if (!carried.Any(c => World.WorldState.SameName(c, item)))
+                continue;
+            // The content's item is still somewhere in the world (Pell's rope, which the engine takes from the place once given):
+            // the one the character carries is another (a rope bought at the start).
+            if (Session.World.Locations.Any(l => l.Items.Any(i => i.Id is not null && World.WorldState.SameName(i.Name, item))))
                 continue;
             bool unique = Adventure?.Scenes.SelectMany(s => s.Items).Any(i => i.Quantity == 1 && World.WorldState.SameName(i.Name[Language], item)) == true
                 || Session.Setting?.Resolve()?.Locations.SelectMany(l => l.Items).Any(i => i.Quantity == 1 && World.WorldState.SameName(i.Name[Language], item)) == true;

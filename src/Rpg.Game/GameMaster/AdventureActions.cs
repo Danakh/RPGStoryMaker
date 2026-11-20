@@ -448,9 +448,13 @@ public static class AdventureActions
         var own = Words(current).ToHashSet(StringComparer.Ordinal);
         // Words of the current scene's goal and notes (its NPCs, its objects: "free Pell") do not mean leaving it.
         var here = new[] { current.Goal.French, current.Goal.English, current.Notes.French, current.Notes.English }.SelectMany(Words).ToHashSet(StringComparer.Ordinal);
-        var narration = Words(response.Narration).ToHashSet(StringComparer.Ordinal);
+        // What NPCs say (« the Bramble Path is the shortest way ») does not move the character.
+        var narration = Words(ContinuityChecks.WithoutSpeech(response.Narration)).ToHashSet(StringComparer.Ordinal);
         var player = announced.SelectMany(Words).ToHashSet(StringComparer.Ordinal);
         var later = (response.Remaining ?? []).SelectMany(Words).ToHashSet(StringComparer.Ordinal);
+        // What the answer records as told by an NPC or learned (Aldric's account of the shrine, in indirect speech) is no departure.
+        later.UnionWith(response.Actions.Where(a => a.Type is WorldActions.NpcTold or WorldActions.RecordFact)
+            .SelectMany(a => new[] { a.GetText("info"), a.GetText("fact") }).OfType<string>().SelectMany(Words));
         foreach (var way in current.Exits)
         {
             var exit = adventure.FindScene(way.Scene)!;
@@ -469,6 +473,73 @@ public static class AdventureActions
         return null;
 
     }
+
+    /// <summary>
+    /// A planned check resolved without its roll (<see cref="GmQuality.Medium"/>): what the player announced shares at least two
+    /// significant words with a planned check still to roll (« barricader le portail » and « Organiser une barricade et placer
+    /// les gardes pour tenir le portail »), and the answer requests no roll, fight or later handling of it. Claude Haiku and
+    /// Sonnet narrated the preparations of the siege, the inquiry at the mill or facing the wolf without the planned check.
+    /// Returns the correction for the GM, who may keep its answer when it is not that action.
+    /// </summary>
+    /// <param name="announced">The player's last input and the intents listed since.</param>
+    public static LocalizedText? SkippedCheck(Adventure adventure, AdventureProgress progress, GmResponse response, IReadOnlyList<string> announced)
+    {
+        if (progress.Completed || announced.Count == 0 || !string.IsNullOrEmpty(response.Check) && !WorldState.SameName(response.Check, NoCheck.French)
+            && !WorldState.SameName(response.Check, NoCheck.English))
+            return null;
+        var player = announced.SelectMany(a => Stems(a)).ToHashSet(StringComparer.Ordinal);
+        var later = (response.Remaining ?? []).SelectMany(Stems).ToHashSet(StringComparer.Ordinal);
+        foreach (var (check, _) in AvailableChecks(adventure, progress))
+        {
+            var words = Stems(check.Action.French).Concat(Stems(check.Action.English)).ToHashSet(StringComparer.Ordinal);
+            var common = words.Where(player.Contains).ToList();
+            if (common.Count < 2 || common.Any(later.Contains))
+                continue;
+            return LocalizedText.Create(l => SkippedCheck(l, check.Action[l], check.Check[l]));
+        }
+        return null;
+    }
+
+    public static string SkippedCheck(Language l, string action, string check) => l.Pick(
+        $"le joueur semble tenter une action des tests prévus : « {action} » ({check}). S'il la tente vraiment maintenant, mets-la dans « check » : le moteur demande le jet, ta narration n'est pas affichée et tu raconteras la tentative selon son résultat ; n'en donne pas l'issue sans le jet. Si ce n'est pas cette action (une question posée à son sujet, une préparation, un autre geste), renvoie ta réponse telle quelle.",
+        $"the player seems to attempt an action of the planned checks: \"{action}\" ({check}). If they really attempt it now, put it in \"check\": the engine requests the roll, your narration is not shown and you will narrate the attempt from its result; do not give its outcome without the roll. If it is not that action (a question asked about it, a preparation, another gesture), send your answer back unchanged.");
+
+    /// <summary>Words too common to tie an input to a planned check.</summary>
+    private static readonly HashSet<string> CheckCommonWords = new(StringComparer.Ordinal)
+    {
+        "dans", "avec", "pour", "sans", "vers", "chez", "sous", "leur", "leurs", "cette", "plus", "tout", "elle", "faire", "personnage",
+        "from", "with", "into", "that", "this", "their", "them", "they", "have", "what", "your", "character", "make", "over", "through",
+    };
+
+    /// <summary>Significant words of a text (4 letters or more), compared by their first five letters (« barricade », « barricader »).</summary>
+    private static IEnumerable<string> Stems(string text) =>
+        Words(text).Where(w => w.Length >= 4 && !CheckCommonWords.Contains(w)).Select(w => w.Length > 5 ? w[..5] : w);
+
+    /// <summary>
+    /// For the reminder (<see cref="GmQuality.Medium"/>): what the current scene still holds that the character has not met or
+    /// found — its NPCs not met yet, the hidden things of the place —, lest the GM skip them (Wenna never questioned, Hedda never
+    /// met, the archivist's key never found). Empty when nothing is left.
+    /// </summary>
+    public static string ToDiscover(Adventure adventure, AdventureProgress progress, WorldState world, Language l)
+    {
+        if (progress.Completed)
+            return "";
+        var current = adventure.FindScene(progress.SceneId)!;
+        var unmet = current.Npcs.Select(adventure.FindNpc).OfType<AdventureNpc>()
+            .Where(n => world.Npcs.FirstOrDefault(w => (n.FromWorld && w.SourceId == n.Id) || WorldState.SameName(w.Name, n.Name[l])) is not { Met: true })
+            .Select(n => n.Name[l]).ToList();
+        var hidden = world.CurrentLocation?.Items.Where(i => i.Hidden && i.Spot is not null).Select(i => l.Pick($"quelque chose {i.Spot}", $"something {i.Spot}")).ToList() ?? [];
+        var parts = new List<string>();
+        if (unmet.Count > 0)
+            parts.Add(l.Pick($"PNJ de la scène pas encore rencontrés : {string.Join(", ", unmet)}", $"NPCs of the scene not met yet: {string.Join(", ", unmet)}"));
+        if (hidden.Count > 0)
+            parts.Add(l.Pick($"caché ici : {string.Join(", ", hidden)}", $"hidden here: {string.Join(", ", hidden)}"));
+        return parts.Count == 0 ? "" : ToDiscover(l, string.Join(l.Pick(" ; ", "; "), parts));
+    }
+
+    public static string ToDiscover(Language l, string parts) => l.Pick(
+        $"Encore à découvrir dans cette scène ({parts}) : ne le révèle pas de toi-même, mais fais-le exister quand le joueur s'intéresse aux gens ou aux lieux, et offre parfois une piste vers lui dans « suggestions ».",
+        $"Still to discover in this scene ({parts}): do not reveal it on your own, but make it exist when the player takes an interest in the people or the place, and sometimes offer a lead toward it in \"suggestions\".");
 
     /// <summary>Words that never say where the character goes (in exit conditions and titles).</summary>
     private static readonly HashSet<string> ConditionWords = new(StringComparer.Ordinal)
@@ -695,10 +766,12 @@ public static class AdventureActions
             : l.Pick(" Champ « fight » dès qu'un combat éclate (attaque du joueur, sort offensif, échec d'un test ; une tentative risquée est d'abord un test), sinon « aucun » : ",
                   " \"fight\" field as soon as a fight breaks out (player's attack, offensive spell, failed check; a risky attempt is a check first), otherwise \"none\": ")
               + string.Join(" ; ", current.Encounters.Select(e => $"« {e.Label[l]} »")) + ".";
-        var checks = current.Checks.Count == 0 ? ""
+        // Only the checks still to roll: a check already made cannot be asked again.
+        var open = current.Checks.Where((c, i) => c.Roll is null || !progress.Used.Contains(AdventureProgress.CheckKey(current.Id, i))).ToList();
+        var checks = open.Count == 0 ? ""
             : l.Pick(" Champ « check » : l'action prévue que le joueur tente (même formulée autrement), sans raconter le résultat, sinon « aucun » : ",
                   " \"check\" field: the planned action the player attempts (even phrased differently), without narrating the outcome, otherwise \"none\": ")
-              + string.Join(" ; ", current.Checks.Select(c => $"{c.Action[l].TrimEnd('.')} → {c.Check[l].TrimEnd('.')}")) + ".";
+              + string.Join(" ; ", open.Select(c => $"{c.Action[l].TrimEnd('.')} → {c.Check[l].TrimEnd('.')}")) + ".";
         var exitTitles = string.Join(l.Pick(" ou ", " or "), current.Exits.Select(e => $"« {adventure.FindScene(e.Scene)!.Title[l]} »"));
         var stalled = sceneInputs < StalledSceneNudge ? ""
             : l.Pick($" Cette scène dure déjà depuis {sceneInputs} actions du joueur : n'invente plus rien de nouveau ici (créature, mystère, piste) ; ramène l'histoire vers son but, fais apparaître clairement le chemin vers {exitTitles} et propose-le en premier dans « suggestions ».",
