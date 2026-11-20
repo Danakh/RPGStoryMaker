@@ -13,7 +13,7 @@ Le serveur ORACLE ne fait pas tourner de modèle : vous apportez le vôtre par l
 | **Claude Code** (abonnement Claude) | Le plus simple, et le meilleur MJ observé | Installez Claude Code, lancez `claude` une fois pour vous connecter |
 | **Codex** (abonnement ChatGPT) | Abonnés ChatGPT | `npm install -g @openai/codex`, puis `codex login` |
 | **API Anthropic** | Paiement à l'usage | Créez une clé dans la console Anthropic |
-| **LM Studio / Ollama** (local) | Carte graphique de 12 Go ou plus | Installez LM Studio, téléchargez **Qwen3-14B**, démarrez le serveur (`lms server start`) et chargez le modèle |
+| **LM Studio / Ollama** (local) | Carte graphique de 12 Go ou plus | Installez LM Studio, téléchargez **Qwen3-14B**, démarrez le serveur (`lms server start`) et chargez le modèle avec 24k de contexte, entièrement sur la carte : `lms load qwen3-14b --context-length 24576 --gpu max --parallel 1` (16k ne suffit pas au niveau 5 avec un compagnon) |
 
 Un modèle local fonctionne, mais suit le scénario moins fidèlement et répond plus lentement (30 s à quelques minutes par tour) ; voir [GM_ISSUES.md](GM_ISSUES.md).
 
@@ -76,7 +76,7 @@ The ORACLE server runs no model: you bring your own through the **ORACLE bridge*
 | **Claude Code** (Claude subscription) | Simplest, and the best GM observed | Install Claude Code, run `claude` once to sign in |
 | **Codex** (ChatGPT subscription) | ChatGPT subscribers | `npm install -g @openai/codex`, then `codex login` |
 | **Anthropic API** | Pay as you go | Create a key in the Anthropic console |
-| **LM Studio / Ollama** (local) | A GPU with 12 GB or more | Install LM Studio, download **Qwen3-14B**, start the server (`lms server start`) and load the model |
+| **LM Studio / Ollama** (local) | A GPU with 12 GB or more | Install LM Studio, download **Qwen3-14B**, start the server (`lms server start`) and load the model with a 24k context, fully on the GPU: `lms load qwen3-14b --context-length 24576 --gpu max --parallel 1` (16k is not enough at level 5 with a companion) |
 
 A local model works, but follows the scenario less faithfully and answers more slowly (30 s to a few minutes per turn); see [GM_ISSUES.md](GM_ISSUES.md).
 

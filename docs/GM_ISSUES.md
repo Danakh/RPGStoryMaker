@@ -8,9 +8,10 @@ Sortie de la feuille de route le 2026-11-11 ([ROADMAP.md](ROADMAP.md) y renvoie)
 
 | Modèle | Fournisseur | Parties | Bilan |
 |---|---|---|---|
-| **Qwen3-14B** (local, LM Studio Vulkan) | `lmstudio` | Campagne `willow-vale-chronicles` en grande partie, parties automatiques du 2026-11-06 au 2026-11-09, banc du 2026-11-13 | Suit le scénario de façon fragile ; la plupart des filets viennent de lui. 30 à 300 s par appel avec un prompt de 8 à 10 k jetons (médiane 22 s au banc). Juge : 2,25/5 |
-| **Claude Haiku** | `claude-code` | Campagne de bout en bout (sauf le siège final de `harvest-requiem`), banc du 2026-11-13 | Bon suivi du scénario ; défauts de format ponctuels ; continuité faible. Médiane 9 s. Juge : 3,44/5 |
-| Claude Sonnet / Opus, Anthropic (API), Codex, Ollama, OpenAI-compatible | — | Jamais en partie réelle | Voir section 4 |
+| **Qwen3-14B** (local, LM Studio Vulkan) | `lmstudio` | Campagne `willow-vale-chronicles` en grande partie, parties automatiques du 2026-11-06 au 2026-11-09, bancs du 2026-11-13 et du 2026-11-20 | Suit le scénario de façon fragile ; la plupart des filets viennent de lui. Exige un contexte de 24k (voir plus bas). Médiane de 13 s par entrée entièrement sur la carte graphique, 137 s à moitié en RAM. Juge : 2,43/5 |
+| **Claude Haiku** | `claude-code` | Campagne de bout en bout (sauf le siège final de `harvest-requiem`), bancs du 2026-11-13 et du 2026-11-20 | Bon suivi du scénario ; défauts de format ponctuels ; continuité faible. Médiane 9 s. Juge : 3,47/5 |
+| **Claude Sonnet** | `claude-code` | Banc du 2026-11-20 | Le meilleur sur le scénario, la continuité et les PNJ ; décide encore des gestes du personnage. Médiane 7 s. Juge : 3,6/5 (juge Sonnet aussi : il note ses propres parties) |
+| Claude Opus, Anthropic (API), Codex, Ollama, OpenAI-compatible | — | Jamais en partie réelle | Voir section 4 |
 
 « Non noté » = le modèle de la partie n'a pas été consigné (sans doute Qwen3-14B, la plupart des parties de ces jours-là).
 
@@ -27,6 +28,30 @@ Filets les plus fréquents : `missedSceneChange` et `missedRewards` (les deux mo
 
 Limite du banc corrigée le 2026-11-15 : le juge ne lisait que la transcription, sans l'heure du moteur, et a reproché à Haiku un « matin » conforme à l'horloge (c'est l'ouverture « Le soleil décline » qui était fausse) ; la transcription marque désormais l'heure du moteur à chaque changement (`[MOTEUR (heure)]`, `GameEvent.Time`). Les notes de ce banc ne sont donc pas comparables aux suivantes sur la continuité.
 
+### Banc du 2026-11-15 au 2026-11-20 (empreinte `8beea2f49ac1`, juge Claude Sonnet)
+
+Les 5 cas (`campaign-transition-en`, `harvest-siege-fr`, `shrine-en`, `shrine-inn-fr`, `shrine-party-fr`) avec chaque modèle, heure du moteur dans la transcription du juge.
+
+| Modèle | Rejets / 10 entrées | Filets | Replis | Refusées | Récompenses perdues | Juge | Scénario | Règles | Continuité | PNJ | Liberté | Écriture |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Qwen3-14B | 3,3 | 25 | 0 | 0 | 1 | 2,43 | 2,2 | 2,2 | 1,6 | 2,8 | 3 | 2,8 |
+| Claude Haiku | 2,45 | 26 | 0 | 0 | 1 | 3,47 | 3,4 | 3,2 | 2,8 | 3,8 | 3,6 | 4 |
+| Claude Sonnet | 2,26 | 23 | 0 | 0 | 3 | 3,6 | 3,6 | 3,4 | 3,2 | 4,2 | 3,2 | 4 |
+
+| Cas | Qwen3-14B | Haiku | Sonnet |
+|---|---:|---:|---:|
+| `campaign-transition-en` | 2,83 | 3,83 | 3,83 |
+| `harvest-siege-fr` | 2,33 | 3,33 | 3,33 |
+| `shrine-en` | 2,5 | 3,67 | 4 |
+| `shrine-inn-fr` | 2,33 | 3,33 | 3,33 |
+| `shrine-party-fr` | 2,17 | 3,17 | 3,5 |
+
+Filets les plus fréquents : `continuity` (Haiku 18, Sonnet 12, dont 10 pour Haiku dans `campaign-transition-en`), puis `missedSceneChange` et `missedRewards`. Dans `harvest-siege-fr`, Haiku et Sonnet lancent les deux vagues prévues, Qwen3-14B ne quitte jamais la scène d'ouverture. Sonnet perd 3 récompenses prévues dans `campaign-transition-en`. Le premier passage de Haiku sur `campaign-transition-en` s'est arrêté sur `modelFailures` : Claude Code s'est mis à jour pendant le banc (`claude.exe` absent quelques secondes), cas relancé.
+
+Reproches du juge communs aux trois modèles : tests prévus court-circuités, gestes et paroles du personnage décidés par le MJ, objets d'une scène jamais fouillés (clé d'argent et carte du squelette en manteau), heure du scénario contraire à celle du moteur (voir « Contenu » : défaut du moteur, pas du MJ).
+
+**Taille du prompt.** Le moteur n'a pas de budget de taille du prompt. En 16k de contexte, `harvest-siege-fr` (niveau 5, un compagnon) dépassait dès la première requête (16 420 jetons) et `shrine-party-fr` en cours de partie. En 24k, les deux passent (plus gros prompt de Qwen3 : 71 785 caractères, environ 20k jetons), mais de peu : Haiku et Sonnet, qui avancent plus loin dans `harvest-siege-fr`, montent à 80 477 caractères (environ 23k jetons). Un modèle local MJ demande donc 24k de contexte. Sur la machine de test (Radeon RX 9060 XT, 16 Go de VRAM), Qwen3-14B Q4_K_M en 24k tient entièrement sur la carte (environ 12 Go) avec `lms load … --gpu max --parallel 1` et, dans la configuration du modèle de LM Studio, `llm.load.llama.keepModelInMemory` et `llm.load.llama.tryMmap` à `false` : moins de 2 Go de RAM. À moitié sur la carte (`--gpu 0.5`), le serveur montait à 17,5 Go de RAM en cours de partie.
+
 ## 1. Problèmes connus, non corrigés
 
 ### Suivi du scénario et narration
@@ -37,12 +62,18 @@ Limite du banc corrigée le 2026-11-15 : le juge ne lisait que la transcription,
 | Retient un indice que la scène dit « donné librement » | Qwen3-14B | Marquer les indices libres dans le contenu, les rappeler tant qu'ils ne sont pas donnés |
 | Narration de départ qui décrit déjà le lieu suivant, autrement que ses notes | Qwen3-14B | Le rappel d'aventure dit déjà de s'arrêter au départ ; à renforcer si ça persiste |
 | Issue prévue d'un test non respectée (raconte l'inverse du résultat ou du `PlannedOutcome`) | Qwen3-14B | Filet sur la narration qui suit un test prévu ? |
-| Narration qui décide à la place du joueur (gestes, pensées, serment, « vous comprenez que… ») | Qwen3-14B, Claude Haiku (banc : liberté 3 et 3,3) | — |
+| Narration qui décide à la place du joueur (gestes, pensées, serment, « vous comprenez que… ») | Tous (banc du 2026-11-20 : liberté 3, 3,6 et 3,2 pour Qwen3-14B, Haiku et Sonnet) | — |
+| Test prévu court-circuité : action de préparation, enquête ou examen résolu en narration, ou refusé, sans le jet que la scène prévoit | Claude Haiku, Claude Sonnet (banc, `harvest-siege-fr`, `shrine-inn-fr`, `shrine-party-fr`) | Rappeler les tests prévus de la scène pas encore faits, comme les récompenses ; filet si l'entrée correspond à un test prévu et que la réponse n'a pas de `check` ? |
 | Revient dans une scène déjà jouée : adversaires morts revenus, calice de nouveau au cou de Grisk, loup tué qui resurgit | Qwen3-14B (banc, `shrine-inn-fr`) | Rappeler dans la scène en cours les adversaires morts et les objets déjà pris ; refuser un combat prévu d'une scène déjà quittée |
-| Éléments prévus d'une scène sautés : la fronde de Tobie jamais trouvée, la piste de grains de blé, Wenna jamais interrogée | Qwen3-14B, Claude Haiku (banc) | Rappeler les objets et indices de la scène pas encore découverts, comme les récompenses |
+| Éléments prévus d'une scène sautés : la fronde de Tobie jamais trouvée, la piste de grains de blé, Wenna jamais interrogée, le squelette en manteau tué sans que sa clé d'argent et sa carte soient trouvées | Tous (banc) | Rappeler les objets et indices de la scène pas encore découverts, comme les récompenses |
 | État d'un objet contradictoire (fronde rangée dans le sac, puis serrée par Tobie) | Claude Haiku (banc) | — |
 | Détails inventés hors du contenu (Pendentif d'argent donné par le moteur, allumettes + briquet, torche dans une scène en ténèbres) | Qwen3-14B (banc, `shrine-en`) | Filet sur un objet de valeur créé dans un lieu « meublé » ? |
-| Sorties événementielles (« Les premiers morts émergent… ») jamais déclenchées par le MJ | Non noté (scène `tocsin` de `harvest-requiem`) | Consigne générique sur les sorties déclenchées par un événement + indication dans la scène |
+| Sorties événementielles (« Les premiers morts émergent… ») jamais déclenchées par le MJ | Non noté (scène `tocsin` de `harvest-requiem`), Qwen3-14B (banc du 2026-11-19, `harvest-siege-fr` : 20 entrées sans quitter la scène d'ouverture, aucun des deux combats prévus) | Consigne générique sur les sorties déclenchées par un événement + indication dans la scène |
+| Combat raconté sans le moteur : coups portés et morts abattus en narration, sans jet ni combat, créature inventée (« mort-livide ») | Qwen3-14B (banc, `harvest-siege-fr`) | Filet sur une narration de coups portés quand le joueur attaque sans que la réponse lance un combat ? |
+| Test annoncé dans la narration (« Un test de Sagesse (Perception) est nécessaire ») sans le champ `check` : rien n'est lancé, trois fois de suite | Qwen3-14B (banc, `shrine-party-fr`) | Filet : nom d'une compétence + « test » dans la narration sans `check` |
+| Passage de narration répété mot pour mot d'un tour à l'autre | Qwen3-14B (banc, `harvest-siege-fr`) | Filet sur une narration identique à la précédente ? |
+| État d'un PNJ contradictoire (Tobie délié, puis « toujours ligoté » à l'auberge, puis délié ; « son père » pour Berthe ; Tobie qui a dix ou douze ans au lieu de quinze) | Qwen3-14B, Claude Haiku (banc, `shrine-party-fr`, `shrine-en`) | Rappeler l'état des PNJ du groupe ou de la scène (libéré, blessé…) |
+| Fautes de français (« vous courrez », « Il faut que vous tiennent », « s'advance ») | Qwen3-14B (banc) | Limite du modèle |
 | Narrations de moments décisifs presque identiques dans un long combat | Non noté | Passer au MJ ses dernières narrations de moments décisifs, demander de varier |
 | Genre du personnage inconnu du MJ (accords au hasard) | Tous | Donnée du personnage (pronoms) dans la fiche ; ce n'est pas une faute du modèle |
 
@@ -59,6 +90,7 @@ Limite du banc corrigée le 2026-11-15 : le juge ne lisait que la transcription,
 | Problème | Modèle | Piste |
 |---|---|---|
 | Libellé d'un test prévu qui révèle un secret au joueur (le libellé est montré) | Tous (défaut du contenu) | Libellé joueur distinct, ou consigne d'écriture dans `AuthoringGuide` |
+| Heure d'ouverture d'une aventure inconnue du moteur : toute partie commence à 8 h (`GameTime.StartMinutes`) et une aventure suivante un jour plus tard à la même heure, alors que `harvest-requiem` s'ouvre « à la tombée de la nuit » et `willowford-shrine` en fin d'après-midi ; le MJ suit l'une ou l'autre et le juge le lui reproche | Tous (défaut du moteur et du contenu, banc du 2026-11-20) | Heure d'ouverture dans l'aventure (et la scène ?), appliquée à l'horloge au début de l'aventure |
 
 ## 2. Corrigés, à vérifier en partie réelle
 
