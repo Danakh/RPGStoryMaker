@@ -217,4 +217,64 @@ public class ClaudeCodeProviderTests
     public void Factory_CreatesTheClaudeCodeProvider() =>
         Assert.IsType<ClaudeCodeProvider>(LlmProviderFactory.Create(
             new LlmProviderOptions { Kind = LlmPresets.ClaudeCode.Kind, BaseUrl = LlmPresets.ClaudeCode.BaseUrl }, new HttpClient()));
+
+    /// <summary>Fails to start (the executable is gone) a number of times, then prints the result.</summary>
+    private sealed class VanishingRunner(int failures) : IProcessRunner
+    {
+        public int Starts { get; private set; }
+
+        public async IAsyncEnumerable<string> RunAsync(ProcessInvocation invocation, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            Starts++;
+            await Task.Yield();
+            if (Starts <= failures)
+                throw new System.ComponentModel.Win32Exception(2, "The system cannot find the file specified.");
+            yield return Result;
+        }
+    }
+
+    private static readonly LlmProviderOptions Options = new() { Kind = LlmProviderKind.ClaudeCode, BaseUrl = "claude", Model = "haiku" };
+
+    /// <summary>The npm package being reinstalled by its updater: claude.exe is missing for a few seconds, then back.</summary>
+    [Fact]
+    public async Task CompleteAsync_WaitsForAMissingExecutable_ThenRuns()
+    {
+        int lookups = 0;
+        string Resolve(string command) => ++lookups < 3
+            ? throw new LlmException("introuvable", "not found", failure: LlmFailure.CannotRun)
+            : "/bin/" + command;
+        var runner = new FakeRunner([Result]);
+
+        var response = await new ClaudeCodeProvider(Options, runner, Resolve, TimeSpan.Zero).CompleteAsync(new LlmRequest([LlmMessage.User("x")]));
+
+        Assert.Equal("{\"narration\":\"Bonjour\"}", response.Content);
+        Assert.Equal(3, lookups);
+    }
+
+    [Fact]
+    public async Task CompleteAsync_StartsAgain_WhenTheExecutableVanishesBeforeAnyOutput()
+    {
+        var runner = new VanishingRunner(failures: 2);
+
+        var response = await new ClaudeCodeProvider(Options, runner, c => c, TimeSpan.Zero).CompleteAsync(new LlmRequest([LlmMessage.User("x")]));
+
+        Assert.Equal("{\"narration\":\"Bonjour\"}", response.Content);
+        Assert.Equal(3, runner.Starts);
+    }
+
+    [Fact]
+    public async Task CompleteAsync_GivesUp_AfterTheLastAttempt()
+    {
+        var runner = new VanishingRunner(failures: int.MaxValue);
+        var provider = new ClaudeCodeProvider(Options, runner, c => c, TimeSpan.Zero);
+
+        var error = await Assert.ThrowsAsync<LlmException>(() => provider.CompleteAsync(new LlmRequest([LlmMessage.User("x")])));
+
+        Assert.Equal(LlmFailure.CannotRun, error.Failure);
+        Assert.Equal(ClaudeCodeProvider.MaxStartAttempts, runner.Starts);
+        int lookups = 0;
+        var missing = new ClaudeCodeProvider(Options, new FakeRunner([Result]), c => { lookups++; throw new LlmException("introuvable", "not found", failure: LlmFailure.CannotRun); }, TimeSpan.Zero);
+        Assert.Equal(LlmFailure.CannotRun, (await Assert.ThrowsAsync<LlmException>(() => missing.CompleteAsync(new LlmRequest([LlmMessage.User("x")])))).Failure);
+        Assert.Equal(ClaudeCodeProvider.MaxStartAttempts, lookups);
+    }
 }

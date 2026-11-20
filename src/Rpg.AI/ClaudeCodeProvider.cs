@@ -28,15 +28,44 @@ public sealed class ClaudeCodeProvider : ILlmProvider
     /// </summary>
     public const int MaxInlineSchemaLength = 24_000;
 
+    /// <summary>
+    /// Attempts to start Claude Code while its executable is missing: the npm package is sometimes reinstalled by its
+    /// updater, and claude.exe is gone for a few seconds (seen in the middle of a bench run).
+    /// </summary>
+    public const int MaxStartAttempts = 4;
+
+    /// <summary>Wait between two attempts to start Claude Code (<see cref="MaxStartAttempts"/>).</summary>
+    public static readonly TimeSpan DefaultStartRetryDelay = TimeSpan.FromSeconds(5);
+
     private readonly LlmProviderOptions _options;
     private readonly IProcessRunner _runner;
     private readonly Func<string, string> _resolveExecutable;
+    private readonly TimeSpan _startRetryDelay;
 
-    public ClaudeCodeProvider(LlmProviderOptions options, IProcessRunner? runner = null, Func<string, string>? resolveExecutable = null)
+    public ClaudeCodeProvider(LlmProviderOptions options, IProcessRunner? runner = null, Func<string, string>? resolveExecutable = null,
+        TimeSpan? startRetryDelay = null)
     {
         _options = options;
         _runner = runner ?? SystemProcessRunner.Instance;
         _resolveExecutable = resolveExecutable ?? ResolveExecutable;
+        _startRetryDelay = startRetryDelay ?? DefaultStartRetryDelay;
+    }
+
+    /// <summary>The executable to start, looked up again a few times while it is missing (<see cref="MaxStartAttempts"/>).</summary>
+    private async Task<string> ExecutableAsync(int attempt, CancellationToken cancellationToken)
+    {
+        while (true)
+        {
+            try
+            {
+                return _resolveExecutable(Command);
+            }
+            catch (LlmException ex) when (ex.Failure == LlmFailure.CannotRun && attempt < MaxStartAttempts)
+            {
+                attempt++;
+                await Task.Delay(_startRetryDelay, cancellationToken);
+            }
+        }
     }
 
     private string Command => string.IsNullOrWhiteSpace(_options.BaseUrl) ? DefaultCommand : _options.BaseUrl.Trim();
@@ -137,7 +166,8 @@ public sealed class ClaudeCodeProvider : ILlmProvider
 
     private async IAsyncEnumerable<string> RunAsync(LlmRequest request, bool stream, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        var executable = _resolveExecutable(Command);
+        int attempt = 1;
+        var executable = await ExecutableAsync(attempt, cancellationToken);
         // A fresh empty directory: no CLAUDE.md, no project settings or memory of the caller's directory.
         var directory = Path.Combine(Path.GetTempPath(), "rpg-claude-code", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
@@ -152,12 +182,16 @@ public sealed class ClaudeCodeProvider : ILlmProvider
                 mcpFile = Path.Combine(directory, "mcp.json");
                 await File.WriteAllTextAsync(mcpFile, McpConfig(request.McpServers), new UTF8Encoding(false), cancellationToken);
             }
-            var invocation = new ProcessInvocation(executable, BuildArguments(request, systemFile, stream, mcpFile), directory, input);
+            var arguments = BuildArguments(request, systemFile, stream, mcpFile);
 
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(_options.Timeout);
+          start:
+            var invocation = new ProcessInvocation(executable, arguments, directory, input);
             var lines = _runner.RunAsync(invocation, timeout.Token).GetAsyncEnumerator(timeout.Token);
             string? last = null;
+            // The executable vanished before the process wrote anything: started again once it is back.
+            bool restart = false;
             try
             {
                 while (true)
@@ -182,6 +216,11 @@ public sealed class ClaudeCodeProvider : ILlmProvider
                         throw new LlmException($"Claude Code a échoué (code {ex.ExitCode}) : {Truncate(details, 500)}",
                             $"Claude Code failed (code {ex.ExitCode}): {Truncate(details, 500)}", ex);
                     }
+                    catch (System.ComponentModel.Win32Exception) when (last is null && attempt < MaxStartAttempts)
+                    {
+                        restart = true;
+                        break;
+                    }
                     catch (System.ComponentModel.Win32Exception ex)
                     {
                         throw new LlmException($"Impossible de lancer Claude Code ({executable}) : {ex.Message}", $"Cannot run Claude Code ({executable}): {ex.Message}", ex, LlmFailure.CannotRun);
@@ -192,6 +231,13 @@ public sealed class ClaudeCodeProvider : ILlmProvider
             finally
             {
                 await lines.DisposeAsync();
+            }
+            if (restart)
+            {
+                attempt++;
+                await Task.Delay(_startRetryDelay, cancellationToken);
+                executable = await ExecutableAsync(attempt, cancellationToken);
+                goto start;
             }
         }
         finally
