@@ -918,4 +918,15 @@ public class AdventureTests
         Assert.Contains(outcome.Outputs, o => o.Text.French == "La dernière scène s'achève : l'aventure se conclut.");
         Assert.Contains(engine.Session.Log.OfType<ActionApplied>(), a => a.Type == GameEngine.FinalSceneType);
     }
+
+    [Fact]
+    public void LeadsAway_TellsADepartureFromAnActionHere()
+    {
+        var progress = AdventureProgress.Start(Sample);
+        Assert.True(AdventureActions.LeadsAway(Sample, progress, "Quitter le village sans attendre"));
+        Assert.True(AdventureActions.LeadsAway(Sample, progress, "Filer vers la grotte"));
+        Assert.True(AdventureActions.LeadsAway(Sample, progress, "Head back to the woods"));
+        Assert.False(AdventureActions.LeadsAway(Sample, progress, "Fouiller le moulin"));
+        Assert.False(AdventureActions.LeadsAway(Sample, progress, "Demander au meunier ce qu'il a vu"));
+    }
 }

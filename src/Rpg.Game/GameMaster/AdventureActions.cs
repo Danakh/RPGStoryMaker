@@ -594,6 +594,30 @@ public static class AdventureActions
         $"Objectifs encore ouverts dans cette scène : {goals}. Tant que le joueur ne dit pas partir, la première de tes « suggestions » mène vers l'un d'eux (une personne à convaincre, un lieu à fouiller, un obstacle à franchir), avant toute sortie ; le joueur reste libre de partir.",
         $"Goals still open in this scene: {goals}. Until the player says they leave, the first of your \"suggestions\" leads toward one of them (someone to convince, a place to search, an obstacle to overcome), before any exit; the player stays free to leave.");
 
+    /// <summary>Words of an input that leaves the place ("quitter la crypte", "head back"), in either language.</summary>
+    private static readonly HashSet<string> LeaveWords = new(StringComparer.Ordinal)
+    {
+        "quitter", "quitte", "quittez", "partir", "pars", "repartir", "repars", "remonter", "remonte", "retourner", "retourne", "rentrer", "rentre",
+        "leave", "leaves", "return", "returns", "back", "depart", "go",
+    };
+
+    /// <summary>
+    /// Whether an input (a suggestion) takes the character out of the current scene: it says leaving, or names one of its
+    /// exits by a word of its title, place or condition that the current scene does not have.
+    /// </summary>
+    public static bool LeadsAway(Adventure adventure, AdventureProgress progress, string input)
+    {
+        var current = adventure.FindScene(progress.SceneId)!;
+        var words = Words(input).ToHashSet(StringComparer.Ordinal);
+        if (words.Overlaps(LeaveWords))
+            return true;
+        var own = Words(current).ToHashSet(StringComparer.Ordinal);
+        var here = new[] { current.Goal.French, current.Goal.English, current.Notes.French, current.Notes.English }.SelectMany(Words).ToHashSet(StringComparer.Ordinal);
+        return current.Exits.Select(e => adventure.FindScene(e.Scene)!)
+            .SelectMany(exit => Words(exit))
+            .Any(w => w.Length >= 4 && !own.Contains(w) && !here.Contains(w) && !ConditionWords.Contains(w) && words.Contains(w));
+    }
+
     /// <summary>Words that never say where the character goes (in exit conditions and titles).</summary>
     private static readonly HashSet<string> ConditionWords = new(StringComparer.Ordinal)
     {

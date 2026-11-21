@@ -102,6 +102,16 @@ public sealed partial class GameEngine
         }
     }
 
+    /// <summary>
+    /// A suggestion that takes the character out of the current adventure scene while its planned rewards are still to earn
+    /// (and before the scene drags on): shown after the others. Claude Haiku offered "leave the crypt" first with the chalice
+    /// still in hand, and the automatic player, who takes the first suggestion, left the adventure's climax unplayed.
+    /// </summary>
+    private bool LeadsAwayEarly(string suggestion) =>
+        Adventure is not null && Session.Adventure is { Completed: false } progress && !Adventure.FindScene(progress.SceneId)!.IsFinal
+        && AdventureSceneInputs() < AdventureActions.StalledSceneNudge && AdventureActions.AvailableRewards(Adventure, progress).Any()
+        && AdventureActions.LeadsAway(Adventure, progress, suggestion);
+
     private async Task GmStepAsync(TurnOutputs outputs, int followUp, CancellationToken cancellationToken)
     {
         var warnings = new List<GameOutput>();
@@ -117,7 +127,8 @@ public sealed partial class GameEngine
             Session.Suggestions.AddRange((response.Suggestions ?? [])
                 .Where(s => !Session.Remaining.Any(r => World.WorldState.SameName(r, s)))
                 .Aggregate(new List<string>(), (kept, s) => kept.Any(k => SameSuggestion(k, s)) ? kept : [.. kept, s])
-                .Take(GmResponse.MaxSuggestions));
+                .Take(GmResponse.MaxSuggestions)
+                .OrderBy(LeadsAwayEarly));
 
         // A planned fight or check named by the GM: the engine starts the fight or requests the roll itself (unless the GM
         // emitted an action of that kind).
