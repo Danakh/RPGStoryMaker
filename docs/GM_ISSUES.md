@@ -9,7 +9,7 @@ Sortie de la feuille de route le 2026-11-11 ([ROADMAP.md](ROADMAP.md) y renvoie)
 | Modèle | Fournisseur | Parties | Bilan |
 |---|---|---|---|
 | **Qwen3-14B** (local, LM Studio Vulkan) | `lmstudio` | Campagne `willow-vale-chronicles` en grande partie, parties automatiques du 2026-11-06 au 2026-11-09, bancs du 2026-11-13 et du 2026-11-20 | Suit le scénario de façon fragile ; la plupart des filets viennent de lui. Exige un contexte de 24k (voir plus bas). Médiane de 13 s par entrée entièrement sur la carte graphique, 137 s à moitié en RAM. Juge : 2,43/5 |
-| **Claude Haiku** | `claude-code` | Campagne de bout en bout (sauf le siège final de `harvest-requiem`), bancs du 2026-11-13 et du 2026-11-20 (qualité low, puis medium) | Bon suivi du scénario ; défauts de format ponctuels ; continuité faible ; laisse partir le joueur sans résoudre la scène. Médiane 9 s. Juge : 3,47/5 (low), 3,43/5 (medium) |
+| **Claude Haiku** | `claude-code` | Campagne de bout en bout (sauf le siège final de `harvest-requiem`), bancs du 2026-11-13 et du 2026-11-20 (qualité low, puis medium), passe du joueur automatique des 12 classes (2026-11-21 : 10 campagnes terminées, paladin et roublard morts au combat) | Bon suivi du scénario ; défauts de format ponctuels ; continuité faible ; laisse partir le joueur sans résoudre la scène. Médiane 9 s. Juge : 3,47/5 (low), 3,43/5 (medium) |
 | **Claude Sonnet** | `claude-code` | Banc du 2026-11-20 | Le meilleur sur le scénario, la continuité et les PNJ ; décide encore des gestes du personnage. Médiane 7 s. Juge : 3,6/5 (juge Sonnet aussi : il note ses propres parties) |
 | Claude Opus, Anthropic (API), Codex, Ollama, OpenAI-compatible | — | Jamais en partie réelle | Voir section 4 |
 
@@ -77,6 +77,31 @@ Deux passages de plus le même soir, en ajoutant à la qualité medium les objec
 | `1ee57ed64014` (2e passage : pronoms, faux positifs corrigés) | 0,66 | 5 | 1 | 3,5 | 3,4 | 3,6 | 2,6 | 4 | 3,6 | 3,8 |
 
 **Variance du juge** : les 5 parties de `a502c9cfc477` notées de nouveau deux fois par le même juge donnent 3,43, 3,57 et 3,50 de moyenne (jusqu'à 0,33 d'écart sur un cas). Avec la variance des parties elles-mêmes, un écart de moyenne de moins de 0,2 entre deux passages d'un seul banc ne dit rien : les bancs medium de Haiku (3,27 à 3,5) sont au niveau du banc low (3,47). Ce qui se mesure en revanche : les filets (26 → 7 à 12, presque tous justifiés) et les faits de la partie — avec `1ee57ed64014`, les deux vagues du siège sont livrées par le moteur (2 combats, contre 0 ou 1 avant).
+
+### Passe du joueur automatique, 12 classes, du 2026-11-20 au 2026-11-21 (Claude Haiku, qualité medium)
+
+`rpg play auto … --campaign willow-vale-chronicles --companions auto --preset claude-code --model haiku`, un compagnon prétiré (Mira ou Thorin), la moitié des parties en anglais. Les corrections de ces jours-là ont été faites au fil de la passe (les premières parties ont tourné en partie sans elles).
+
+| Personnage (classe) | Partie | Langue | Fin | Entrées | Aventures | Combats | Niveau | Corrections / 10 entrées | Replis | Médiane (s) |
+|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Korga (barbare) | `korgaauto` | fr | terminée | 373 | 5 | 8 | 5 | 0,83 | 1 | 14 |
+| Lirien (barde) | `lirienauto` | en | terminée | 314 | 5 | 8 | 5 | 0,76 | 0 | 13 |
+| Mira (clerc) | `miraauto-7` | en | terminée | 269 | 5 | 10 | 5 | 1,12 | 0 | 13,3 |
+| Brin (druide) | `brinauto` | fr | terminée | 316 | 5 | 7 | 5 | 1,11 | 0 | 14,3 |
+| Elora (magicienne) | `eloraauto-2` | en | terminée | 232 | 5 | 10 | 5 | 1,12 | 0 | 14,1 |
+| Thorin (guerrier) | `thorinauto-4` | fr | terminée | 265 | 5 | 7 | 5 | 0,79 | 0 | 14,9 |
+| Shen (moine) | `shenauto` | en | terminée | 263 | 5 | 8 | 5 | 0,84 | 0 | 12,5 |
+| Morwen (occultiste) | `morwenauto` | fr | terminée | 249 | 5 | 6 | 5 | 1 | 0 | 14,4 |
+| Lyra (rôdeuse) | `lyraauto` | fr | terminée | 330 | 5 | 9 | 5 | 1,3 | 0 | 15 |
+| Vesper (ensorceleur) | `vesperauto` | en | terminée | 239 | 5 | 4 | 5 | 0,71 | 0 | 13,3 |
+| Sigrun (paladine) | `sigrunauto` | en | morte (aventure 2) | 58 | 1 | 1 | 2 | 1,03 | 0 | 13,2 |
+| Sigrun (paladine) | `sigrunauto-2` | fr | morte (combat final) | 300 | 4 | 7 | 5 | 0,73 | 0 | 14,6 |
+| Pip (roublard) | `pipauto` | fr | mort (aventure 5) | 255 | 4 | 7 | 4 | 1,14 | 0 | 14,7 |
+| Pip (roublard) | `pipauto-2` | en | mort (aventure 2) | 66 | 1 | 3 | 2 | 0,91 | 0 | 13 |
+
+10 classes sur 12 jouent la campagne jusqu'au bout. Le paladin et le roublard meurent deux fois chacun, toujours dans un combat prévu (les pilleurs de Varek au niveau 2 après une Discrétion ratée, la momie de la galerie, le combat final contre Orlen) : `rpg simulate mistmere-relics --companions auto` donne au roublard 72 % de victoires contre Varek et ses hommes (7 % de morts) à ressources pleines, c'est la question d'équilibre de la feuille de route, pas un défaut du MJ. En tout 3 529 entrées, 5 781 appels, 337 réponses renvoyées (≈ 1 pour 10 entrées), 1 repli, 31 échecs d'appel (presque tous la limite d'usage de Claude Code, qui a coupé la passe trois fois). Prompt maximal en fin de campagne : environ 116 000 caractères (bien au-delà des 24k de contexte de Qwen3-14B).
+
+Défauts trouvés et corrigés pendant la passe : la scène finale qui ne se conclut jamais, le point culminant sauté par une suggestion de départ, `error_max_structured_output_retries` de Claude Code, l'arrêt sur la limite d'usage, plusieurs faux positifs des filets (section 2 et 3).
 
 **Taille du prompt.** Le moteur n'a pas de budget de taille du prompt. En 16k de contexte, `harvest-siege-fr` (niveau 5, un compagnon) dépassait dès la première requête (16 420 jetons) et `shrine-party-fr` en cours de partie. En 24k, les deux passent (plus gros prompt de Qwen3 : 71 785 caractères, environ 20k jetons), mais de peu : Haiku et Sonnet, qui avancent plus loin dans `harvest-siege-fr`, montent à 80 477 caractères (environ 23k jetons). Un modèle local MJ demande donc 24k de contexte. Sur la machine de test (Radeon RX 9060 XT, 16 Go de VRAM), Qwen3-14B Q4_K_M en 24k tient entièrement sur la carte (environ 12 Go) avec `lms load … --gpu max --parallel 1` et, dans la configuration du modèle de LM Studio, `llm.load.llama.keepModelInMemory` et `llm.load.llama.tryMmap` à `false` : moins de 2 Go de RAM. À moitié sur la carte (`--gpu 0.5`), le serveur montait à 17,5 Go de RAM en cours de partie.
 
