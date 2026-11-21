@@ -1534,11 +1534,19 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
     /// <summary>Word starts (normalized) betraying an attack resolved as a check, which small models tend to do.</summary>
     private static readonly string[] AttackWords = ["attaqu", "attack", "frapp", "poignard", "assomm", "tirersur", "strike", "stab", "shootat", "combat", "fight"];
 
+    /// <summary>Word starts naming whoever fights, not an attack.</summary>
+    private static readonly string[] FighterWords = ["combattant", "fighter"];
+
     /// <summary>Rejects checks and saves whose reason is an attack: fights are played by the engine (start_combat).</summary>
     private static LocalizedText? IsAttack(GmAction action)
     {
-        var reason = RulesText.Normalize(action.GetString("reason") ?? "");
-        return AttackWords.Any(reason.Contains)
+        // At the start of a word or of two words joined ("tirer sur"), and not a name for whoever fights: "passing the
+        // sleeping ogre under the eyes of the goblin fighter (combattant)" is a Stealth check (Claude Haiku, 2026-11-21).
+        var words = System.Text.RegularExpressions.Regex.Split(action.GetString("reason") ?? "", @"[^\p{L}\p{N}]+")
+            .Select(RulesText.Normalize).Where(w => w.Length > 0).ToList();
+        var candidates = words.Concat(words.Zip(words.Skip(1), (a, b) => a + b))
+            .Where(w => !FighterWords.Any(w.StartsWith));
+        return candidates.Any(w => AttackWords.Any(w.StartsWith))
             ? new("Une attaque ne se résout pas par un test ni une sauvegarde : lance le combat avec start_combat (le moteur joue les attaques).",
                 "An attack is not resolved by a check or a save: start the fight with start_combat (the engine plays the attacks).")
             : null;

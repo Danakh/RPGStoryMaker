@@ -49,6 +49,18 @@ public class Srd521GameTests
     private static GmAction Action(string type, object arguments) => GmAction.Create(type, arguments);
 
     [Fact]
+    public void ACheckThatIsAnAttack_IsRefused_NotOneNamingAFighter()
+    {
+        var pip = Character();
+        GmAction Check(string reason) => Action("request_check", new { test = "Discrétion", dc = 12, mode = "normal", reason });
+        Assert.NotNull(pip.Validate(Check("Frapper le gobelin endormi")));
+        Assert.NotNull(pip.Validate(Check("Tirer sur le loup depuis les ronces")));
+        // Claude Haiku, 2026-11-21: a Stealth check past "the goblin fighter" (combattant) was refused three times.
+        Assert.Null(pip.Validate(Check("Passer près de l'ogre endormi, sous les yeux du combattant gobelin")));
+        Assert.Null(pip.Validate(Check("Slip past the goblin fighters at the gate")));
+    }
+
+    [Fact]
     public void AnImprovisedFight_BeyondTheHighBudget_IsRefused_UnlessPlanned()
     {
         var pip = Character(); // level 1: High budget 100 XP
