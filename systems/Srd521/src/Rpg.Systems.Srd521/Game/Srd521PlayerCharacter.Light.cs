@@ -109,7 +109,12 @@ public sealed partial class Srd521PlayerCharacter
 
     private IReadOnlyList<LocalizedText> LightInputs =>
         _fight is null && !Sheet.Dead && Ambient != LightLevel.Bright && SeenAround(Stats()) == LightLevel.Darkness
-        && PartyUnlitLights() is { Count: > 0 } unlit
+        // Not a second light of the kind a member already holds lit (a candle burning, another in the pack): it would not
+        // light further, and the automatic player sent "I light my candle" again and again (Claude Haiku, 2026-11-21).
+        // A light that reaches what the character looks at around them first (Vision.Around): Pip's Burglar's Pack holds
+        // candles and a Hooded Lantern, and a candle lights 5 feet.
+        && PartyUnlitLights().Where(u => !u.Member.Sheet.Inventory.Any(e => e.Equipped && e.ItemId == u.Item.Id))
+            .OrderByDescending(u => ((u.Item as GearDefinition)?.Light?.Bright ?? 0) >= Vision.Around).ToList() is { Count: > 0 } unlit
             ? [unlit[0] is var (member, item) && member == this
                 ? LocalizedText.Create(l => l.Pick($"J'allume ma {Lower(item.Name[l])}.", $"I light my {Lower(item.Name[l])}."))
                 : LocalizedText.Create(l => l.Pick($"{member.Name}, allume ta {Lower(item.Name[l])}.", $"{member.Name}, light your {Lower(item.Name[l])}."))]

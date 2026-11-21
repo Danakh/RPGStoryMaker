@@ -190,6 +190,22 @@ public class LightTests
     }
 
     [Fact]
+    public void ACandleBurningInHand_IsNotSuggestedAgain_ForTheNextCandle()
+    {
+        // Only candles: one lit lights 5 feet, the character still sees nothing at 15; lighting another would not help.
+        var sheet = Mira() with { Inventory = [.. Mira().Inventory.Where(e => e.ItemId is not ("lamp" or "torch")), new InventoryEntry("candle", 3)] };
+        var mira = Character(sheet);
+        mira.Perceive(new Surroundings("crypt", LightLevel.Darkness));
+        Assert.Equal("I light my candle.", Assert.Single(mira.SuggestedInputs).English);
+        mira.Command("équiper bougie");
+        Assert.Empty(mira.SuggestedInputs);
+        // A brighter light in the pack is offered before the candles.
+        var lit = Character(sheet with { Inventory = [.. sheet.Inventory, new InventoryEntry("torch")] });
+        lit.Perceive(new Surroundings("crypt", LightLevel.Darkness));
+        Assert.Equal("I light my torch.", Assert.Single(lit.SuggestedInputs).English);
+    }
+
+    [Fact]
     public void ArrivingInADarknessTheCharacterCannotSeeIn_IsNoticed_AndLightingALampSuggested()
     {
         var mira = Character(Mira());
