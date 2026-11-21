@@ -126,6 +126,7 @@ Défauts trouvés et corrigés pendant la passe : la scène finale qui ne se con
 | Test annoncé dans la narration (« Un test de Sagesse (Perception) est nécessaire ») sans le champ `check` : rien n'est lancé, trois fois de suite | Qwen3-14B (banc, `shrine-party-fr`) | Filet : nom d'une compétence + « test » dans la narration sans `check` |
 | Passage de narration répété mot pour mot d'un tour à l'autre | Qwen3-14B (banc, `harvest-siege-fr`) | Filet sur une narration identique à la précédente ? |
 | État d'un PNJ contradictoire (Tobie délié, puis « toujours ligoté » à l'auberge, puis délié ; « son père » pour Berthe ; Tobie qui a dix ou douze ans au lieu de quinze) | Qwen3-14B (qualité low) ; Claude Haiku : voir section 2 | La description du contenu reste figée (« ligoté et affamé ») : un état initial distinct de la description ? |
+| Détour hors de l'aventure raconté dans la scène en cours (la cabane du passeur au sud du hameau, avec `--generate-scenes`) : « hors du cadre » jamais choisi, aucun `change_location`, et le personnage est de nouveau à l'auberge à l'entrée suivante | Claude Haiku (essai du 2026-11-21) | Proposer « hors du cadre » dans le rappel quand l'entrée nomme un lieu inconnu de l'aventure et du monde ? |
 | Fautes de français (« vous courrez », « Il faut que vous tiennent », « s'advance ») | Qwen3-14B (banc) | Limite du modèle |
 | Narrations de moments décisifs presque identiques dans un long combat | Non noté | Passer au MJ ses dernières narrations de moments décisifs, demander de varier |
 
