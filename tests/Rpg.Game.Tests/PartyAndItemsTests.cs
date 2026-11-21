@@ -161,6 +161,12 @@ public class PartyAndItemsTests
         IReadOnlyList<LocalizedText> pack = [new LocalizedText("Sac à dos", "Backpack"), new LocalizedText("Rations", "Rations")];
         Assert.Null(ContinuityChecks.Missed("Je prends une ration dans mon sac pour la poser à l'entrée.", Answer("Vous la posez."), [GmAction.Create("drop_item", new { item = "Rations" })], world, pack));
         Assert.NotNull(ContinuityChecks.Missed("Je pose mon sac à l'entrée.", Answer("Vous le posez."), [], world, pack));
+        // A question or a request to someone, an item named after an NPC, an idiom (automatic games with Claude Haiku, 2026-11-21).
+        IReadOnlyList<LocalizedText> kit = [new LocalizedText("Chausse-trappes", "Caltrops"), new LocalizedText("Lettre pour Tobie", "Letter for Tobie"), new LocalizedText("Outils de voleur", "Thieves' Tools")];
+        Assert.Null(ContinuityChecks.Missed("Ask Thorin where he would lay the caltrops.", Answer("He points."), [], world, kit));
+        Assert.Null(ContinuityChecks.Missed("Give Tobie the names you remember.", Answer("He listens."), [], world, kit));
+        Assert.Null(ContinuityChecks.Missed("Set to work on the lock with your Thieves' Tools.", Answer("Click."), [], world, kit));
+        Assert.NotNull(ContinuityChecks.Missed("I lay the caltrops across the path.", Answer("Done."), [], world, kit));
         // "set" names no Gaming Set when the player sets out.
         Assert.Null(ContinuityChecks.Missed("I set out: The Mistmere Market.", Answer("You walk."), [], world, [new LocalizedText("Jeu (dés)", "Gaming Set (Dice)")]));
         Assert.NotNull(ContinuityChecks.Missed("I set the dice on the table.", Answer("You play."), [], world, [new LocalizedText("Jeu (dés)", "Gaming Set (Dice)")]));

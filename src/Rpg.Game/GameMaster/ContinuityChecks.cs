@@ -83,12 +83,16 @@ public static partial class ContinuityChecks
         var named = actions.Select(a => a.GetText("item")).OfType<string>().SelectMany(Words).ToHashSet(StringComparer.Ordinal);
         bool Handled(IEnumerable<string> words) => words.Any(named.Contains) || words.Any(later.Contains);
 
-        // An item the player puts down or gives away, still on the sheet.
-        foreach (var item in carried)
+        // An item the player puts down or gives away, still on the sheet. Not when the player asks someone ("Ask Thorin where
+        // he would lay the caltrops", "Proposer à Varek de poser sa lance"): a question or a request is no gesture.
+        bool request = Words(playerInput).Take(2).Any(RequestWords.Contains);
+        // Words of NPCs' names do not name an item ("Letter of introduction to Sister Ysolde" and "Give Sister Ysolde the names").
+        var npcWords = world.Npcs.SelectMany(n => Words(n.Name)).ToHashSet(StringComparer.Ordinal);
+        foreach (var item in request ? [] : carried)
         {
-            var words = ItemWords(item.French).Concat(ItemWords(item.English)).Distinct().ToList();
+            var words = ItemWords(item.French).Concat(ItemWords(item.English)).Distinct().Where(w => !npcWords.Contains(w)).ToList();
             // A word of the item that is itself a drop word does not name it ("I set out" is not about the Gaming Set).
-            if (words.Count > 0 && ordered.Any(s => s.Any(DropWords.Contains) && words.Any(w => !DropWords.Contains(w) && NamesItem(s, w))) && !Handled(words))
+            if (words.Count > 0 && ordered.Any(s => Drops(s) && words.Any(w => !DropWords.Contains(w) && NamesItem(s, w))) && !Handled(words))
                 return leaving
                     ? LocalizedText.Create(l => l.Pick(
                         $"le joueur veut se séparer de « {item[l]} », mais ta réponse emmène le personnage ailleurs : arrête ta narration au départ et mets ce qu'il fera de « {item[l]} » là-bas dans « remaining » (le moteur te donnera ensuite la scène suivante, où tu le raconteras avec l'action qui le lui retire). Ne le pose pas ici (pas de {WorldActions.LeaveItem}), sauf si le joueur dit bien le laisser ici avant de partir. S'il le garde, renvoie ta réponse telle quelle.",
@@ -169,6 +173,18 @@ public static partial class ContinuityChecks
         "go", "goes", "going", "went", "head", "heads", "heading", "leave", "leaves", "leaving", "left", "set", "walk", "walks", "climb",
         "climbs", "take", "takes", "follow", "follows", "reach", "reaches", "arrive", "arrives", "enter", "enters", "cross", "crosses",
         "return", "returns", "step", "steps", "start", "starts", "march", "descend", "ascend", "way", "out", "off", "toward", "towards");
+
+    /// <summary>First words of an input that asks someone rather than acts, in either language.</summary>
+    private static readonly HashSet<string> RequestWords = Set(
+        "demander", "demande", "demandez", "proposer", "propose", "proposez", "suggerer", "suggere", "interroger", "interroge",
+        "ask", "asks", "suggest", "suggests", "tell", "tells", "urge", "propose");
+
+    /// <summary>Words after a drop word that make it something else ("set to work", "set out", "set off", "hand over" stays a drop).</summary>
+    private static readonly HashSet<string> NotDropAfter = Set("to", "out", "off", "about", "up", "forth", "sail");
+
+    /// <summary>The sentence has a drop word that is not part of another phrase ("Set to work on the lock").</summary>
+    private static bool Drops(List<string> sentence) =>
+        sentence.Select((w, i) => (w, i)).Any(x => DropWords.Contains(x.w) && !(x.i + 1 < sentence.Count && NotDropAfter.Contains(sentence[x.i + 1])));
 
     /// <summary>Words before a container the item comes out of ("une ration dans votre sac", "a rope from my pack").</summary>
     private static readonly HashSet<string> FromWords = Set("dans", "de", "du", "depuis", "hors", "from", "in", "inside", "out", "of");
