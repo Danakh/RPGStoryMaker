@@ -113,7 +113,9 @@ public sealed partial class Srd521PlayerCharacter
         // light further, and the automatic player sent "I light my candle" again and again (Claude Haiku, 2026-11-21).
         // A light that reaches what the character looks at around them first (Vision.Around): Pip's Burglar's Pack holds
         // candles and a Hooded Lantern, and a candle lights 5 feet.
-        && PartyUnlitLights().Where(u => !u.Member.Sheet.Inventory.Any(e => e.Equipped && e.ItemId == u.Item.Id))
+        // Nor a lamp out of oil with none in the pack (Mira's empty Lamp was offered in every dark scene).
+        && PartyUnlitLights().Where(u => !u.Member.Sheet.Inventory.Any(e => e.Equipped && e.ItemId == u.Item.Id)
+                && (u.Item is not GearDefinition gear || LightSources.CanBurn(u.Member.Sheet, gear)))
             .OrderByDescending(u => ((u.Item as GearDefinition)?.Light?.Bright ?? 0) >= Vision.Around).ToList() is { Count: > 0 } unlit
             ? [unlit[0] is var (member, item) && member == this
                 ? LocalizedText.Create(l => l.Pick($"J'allume ma {Lower(item.Name[l])}.", $"I light my {Lower(item.Name[l])}."))

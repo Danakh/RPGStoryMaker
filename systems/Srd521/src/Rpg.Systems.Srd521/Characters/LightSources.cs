@@ -21,6 +21,10 @@ public static class LightSources
     public static int? MinutesLeft(CharacterSheet sheet, GearDefinition item) =>
         item.Light?.Minutes is null ? null : sheet.MinutesLeft(TimedEffect.OfLight(item.Id));
 
+    /// <summary>Whether <paramref name="item"/> can give light: not out of oil, or its fuel is in the pack to refill it.</summary>
+    public static bool CanBurn(CharacterSheet sheet, GearDefinition item) =>
+        !IsEmpty(sheet, item) || item.Light?.Fuel is { } fuel && FuelLeft(sheet, fuel) > 0;
+
     /// <summary>A Lamp or lantern out of oil: lit or not, it gives no light.</summary>
     public static bool IsEmpty(CharacterSheet sheet, GearDefinition item) => item.Light?.Fuel is not null && MinutesLeft(sheet, item) == 0;
 

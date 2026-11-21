@@ -206,6 +206,20 @@ public class LightTests
     }
 
     [Fact]
+    public void ALampOutOfOil_IsNotSuggested_WithoutOilInThePack()
+    {
+        // Mira's Lamp burnt its oil and none is left (Claude Haiku, 2026-11-21: "I light my lamp" in every dark scene).
+        var sheet = Mira() with
+        {
+            Inventory = [.. Mira().Inventory.Where(e => e.ItemId != "oil")],
+            Effects = [.. Mira().Effects, new TimedEffect(TimedEffect.OfLight("lamp"), EffectEnd.Timer, 0)],
+        };
+        var mira = Character(sheet);
+        mira.Perceive(new Surroundings("crypt", LightLevel.Darkness));
+        Assert.Equal("I light my torch.", Assert.Single(mira.SuggestedInputs).English);
+    }
+
+    [Fact]
     public void ArrivingInADarknessTheCharacterCannotSeeIn_IsNoticed_AndLightingALampSuggested()
     {
         var mira = Character(Mira());
