@@ -506,7 +506,10 @@ public static class AdventureActions
             if (asks && !Words(check.Action.French).Concat(Words(check.Action.English)).Any(AskWords.Contains))
                 continue;
             var common = words.Where(w => player.Contains(w) && !names.Contains(w)).ToList();
-            if (common.Count < 2 || common.Any(later.Contains))
+            // Two shared nouns are not the attempt ("approach the cellar grate to look at it" is not "Force or pick the cellar
+            // grate"): three shared words, or two with the check's leading verb.
+            var verbs = new[] { check.Action.French, check.Action.English }.Select(a => Stems(a).FirstOrDefault()).OfType<string>().ToHashSet(StringComparer.Ordinal);
+            if (common.Count < 2 || common.Count < 3 && !common.Any(verbs.Contains) || common.Any(later.Contains))
                 continue;
             return LocalizedText.Create(l => SkippedCheck(l, check.Action[l], check.Check[l]));
         }

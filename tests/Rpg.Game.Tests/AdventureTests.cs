@@ -805,6 +805,8 @@ public class AdventureTests
         Assert.Null(AdventureActions.SkippedCheck(Sample, progress, Answer("aucun"), ["Je regarde le moulin."]));
         // A question about it is not the attempt, a name is not what is attempted.
         Assert.Null(AdventureActions.SkippedCheck(Sample, progress, Answer("aucun"), ["Je demande à Jacques s'il a déjà fouillé le moulin."]));
+        // Shared nouns without the check's verb are not the attempt.
+        Assert.Null(AdventureActions.SkippedCheck(Sample, progress, Answer("aucun"), ["Je m'approche du moulin pour regarder la meule du moulin."]));
         // A check already rolled is not asked again.
         AdventureActions.UseCheck(Sample, progress, AdventureProgress.CheckKey("village", 0));
         Assert.Null(AdventureActions.SkippedCheck(Sample, progress, Answer("aucun"), ["Je fouille partout dans le moulin."]));
