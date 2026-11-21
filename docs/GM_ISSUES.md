@@ -8,7 +8,7 @@ Sortie de la feuille de route le 2026-11-11 ([ROADMAP.md](ROADMAP.md) y renvoie)
 
 | Modèle | Fournisseur | Parties | Bilan |
 |---|---|---|---|
-| **Qwen3-14B** (local, LM Studio Vulkan) | `lmstudio` | Campagne `willow-vale-chronicles` en grande partie, parties automatiques du 2026-11-06 au 2026-11-09, bancs du 2026-11-13 et du 2026-11-20 | Suit le scénario de façon fragile ; la plupart des filets viennent de lui. Exige un contexte de 24k (voir plus bas). Médiane de 13 s par entrée entièrement sur la carte graphique, 137 s à moitié en RAM. Juge : 2,43/5 |
+| **Qwen3-14B** (local, LM Studio Vulkan) | `lmstudio` | Campagne `willow-vale-chronicles` en grande partie, parties automatiques du 2026-11-06 au 2026-11-09, bancs du 2026-11-13, du 2026-11-20 et du 2026-11-21 (qualité low) | Suit le scénario de façon fragile ; la plupart des filets viennent de lui. Exige un contexte de 24k (voir plus bas). Médiane de 13 s par entrée entièrement sur la carte graphique, 137 s à moitié en RAM. Juge : 2,43/5, 2,4/5 en qualité low |
 | **Claude Haiku** | `claude-code` | Campagne de bout en bout (sauf le siège final de `harvest-requiem`), bancs du 2026-11-13 et du 2026-11-20 (qualité low, puis medium), passe du joueur automatique des 12 classes (2026-11-21 : 10 campagnes terminées, paladin et roublard morts au combat) | Bon suivi du scénario ; défauts de format ponctuels ; continuité faible ; laisse partir le joueur sans résoudre la scène. Médiane 9 s. Juge : 3,47/5 (low), 3,43/5 (medium) |
 | **Claude Sonnet** | `claude-code` | Banc du 2026-11-20 | Le meilleur sur le scénario, la continuité et les PNJ ; décide encore des gestes du personnage. Médiane 7 s. Juge : 3,6/5 (juge Sonnet aussi : il note ses propres parties) |
 | Claude Opus, Anthropic (API), Codex, Ollama, OpenAI-compatible | — | Jamais en partie réelle | Voir section 4 |
@@ -77,6 +77,24 @@ Deux passages de plus le même soir, en ajoutant à la qualité medium les objec
 | `1ee57ed64014` (2e passage : pronoms, faux positifs corrigés) | 0,66 | 5 | 1 | 3,5 | 3,4 | 3,6 | 2,6 | 4 | 3,6 | 3,8 |
 
 **Variance du juge** : les 5 parties de `a502c9cfc477` notées de nouveau deux fois par le même juge donnent 3,43, 3,57 et 3,50 de moyenne (jusqu'à 0,33 d'écart sur un cas). Avec la variance des parties elles-mêmes, un écart de moyenne de moins de 0,2 entre deux passages d'un seul banc ne dit rien : les bancs medium de Haiku (3,27 à 3,5) sont au niveau du banc low (3,47). Ce qui se mesure en revanche : les filets (26 → 7 à 12, presque tous justifiés) et les faits de la partie — avec `1ee57ed64014`, les deux vagues du siège sont livrées par le moteur (2 combats, contre 0 ou 1 avant).
+
+### Banc du 2026-11-21, Qwen3-14B en qualité low (empreinte `c502d803194b`, juge Claude Sonnet)
+
+Qwen3-14B Q4_K_M en 24k, entièrement sur la carte graphique, qualité low (défaut avec LM Studio), avec l'heure d'ouverture corrigée et les faux positifs des filets corrigés depuis le banc du 2026-11-20.
+
+| Modèle | Rejets / 10 entrées | Filets | Replis | Récompenses perdues | Échecs du modèle | Médiane (s) | Juge | Scénario | Règles | Continuité | PNJ | Liberté | Écriture |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Qwen3-14B (low) | 2,55 | 18 | 0 | 2 | 0 | 13,55 | 2,4 | 2,2 | 2,4 | 1,8 | 2,8 | 2,6 | 2,6 |
+
+| Cas | Qwen3-14B (`8beea2f49ac1`) | Qwen3-14B low (`c502d803194b`) | Combats du moteur | Filets |
+|---|---:|---:|---:|---|
+| `campaign-transition-en` | 2,83 | 2 | 0 | continuity 2, missedRewards 2 |
+| `harvest-siege-fr` | 2,33 | 2,5 | 1 | missedSceneChange 1, foreignScript 1 |
+| `shrine-en` | 2,5 | 2,33 | 2 | missedSceneChange 2 |
+| `shrine-inn-fr` | 2,33 | 2,67 | 2 | missedSceneChange 1, repeatedReward 1, missedRewards 1, peacefulNearFoe 1 |
+| `shrine-party-fr` | 2,17 | 2,5 | 0 | missedSceneChange 1, missedRewards 2, foreignScript 3 |
+
+Note du juge inchangée (2,4 contre 2,43, dans le bruit du juge), un peu moins de réponses renvoyées (3,3 → 2,55 pour 10 entrées), aucun échec du modèle ni dépassement de contexte (prompt maximal 74 177 caractères, dans `shrine-party-fr`). L'écart avec Claude reste d'un point. Dans `harvest-siege-fr`, une vague du siège est livrée par le moteur (aucune au banc précédent). Reproches du juge : indices et objets inventés (un calice dans les ronces, des parchemins), scènes répétées mot pour mot, téléportations entre lieux, gestes et paroles du personnage décidés par le MJ, fautes de français (« un grand cloche », « Vous tends »). `foreignScript` revient 4 fois : les jetons chinois de Qwen3 persistent.
 
 ### Passe du joueur automatique, 12 classes, du 2026-11-20 au 2026-11-21 (Claude Haiku, qualité medium)
 
