@@ -170,10 +170,10 @@ public class MonsterSpellTests
     {
         var fight = Fight.Start(Catalog, FightTests.Thorin(), [new EnemyGroup("night-hag", 1, CombatRange.Far)], new SeededRandomSource(2));
         var hag = fight.Enemies[0];
-        var chosen = fight.BestMonsterSpell(hag, [fight.Player], fight.Player, 0);
-        Assert.Equal("magic-missile", chosen?.Spell.Spell);
+        // It opens with Phantasmal Killer (a limited spell that hinders), then throws its darts.
+        Assert.Equal("phantasmal-killer", fight.BestMonsterSpell(hag, [fight.Player], fight.Player, 0)?.Spell.Spell);
         int before = fight.Player.HitPoints;
-        fight.MonsterCastSpell(hag, chosen!.Value.Spell, fight.Player);
+        fight.MonsterCastSpell(hag, SpellOf("night-hag", "magic-missile"), fight.Player);
         var log = Text(fight);
         // Six darts of 1d4 + 1 that hit automatically.
         Assert.Equal(6, log.Split("1d4+1[").Length - 1);
