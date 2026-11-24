@@ -244,17 +244,19 @@ public static class PlayCommands
             $"{engine.Character.Name} — partie « {session.Id} », graine {session.Seed}, modèle {modelLabel}, qualité {GmQualities.Name(engineOptions.Quality)}",
             $"{engine.Character.Name} — game \"{session.Id}\", seed {session.Seed}, model {modelLabel}, quality {GmQualities.Name(engineOptions.Quality)}"));
         Console.WriteLine(l.Pick(
-            "Commandes : /fiche, /monde, /aide, /quitter. La partie est sauvegardée après chaque tour.",
-            "Commands: /sheet, /world, /help, /quit. The game is saved after every turn."));
+            "Commandes : /fiche, /monde, /annuler, /aide, /quitter. La partie est sauvegardée après chaque tour.",
+            "Commands: /sheet, /world, /undo, /help, /quit. The game is saved after every turn."));
         Console.WriteLine();
 
         if (!session.IsStarted)
         {
             // Saved before the first GM call: the world tools read the save.
             repository.Save(session);
+            var unstarted = GameRepository.Serialize(session);
+            int startEvents = session.Log.Count;
             if (!await StepAsync(() => engine.StartAsync(), l))
                 return 1;
-            repository.Save(session);
+            repository.Save(session, unstarted, startEvents);
         }
         else
         {
@@ -282,6 +284,8 @@ public static class PlayCommands
             }
             if (engine.AwaitsPlayer && showStatus && engine.Character.PendingChoices is { } pendingChoices)
                 Console.WriteLine($"  ★ {pendingChoices.Title[l]}" + l.Pick(" — tapez « choix ».", " — type \"choices\"."));
+            if (showStatus)
+                PrintProgressOptions(engine, l);
             showStatus = true;
 
             if (session.PendingRolls.Count > 0)
@@ -296,9 +300,11 @@ public static class PlayCommands
                     if (answer is null || IsQuit(answer))
                         break;
                 }
+                var beforeRoll = GameRepository.Serialize(session);
+                int rollEvents = session.Log.Count;
                 if (!await StepAsync(() => engine.RollAsync(), l))
                     return 1;
-                repository.Save(session);
+                repository.Save(session, beforeRoll, rollEvents);
                 continue;
             }
 
@@ -336,6 +342,56 @@ public static class PlayCommands
                 continue;
             if (IsQuit(input))
                 break;
+            if (TextKeys.Normalize(input) is "annuler" or "undo")
+            {
+                // The last turn undone: the game as it was before it, reloaded.
+                if (repository.Undo(session.Id) is not var (restored, undoneInput))
+                {
+                    Console.WriteLine(l.Pick("Rien à annuler.", "Nothing to undo.") + Environment.NewLine);
+                    showStatus = false;
+                    continue;
+                }
+                session = restored;
+                engine = new GameEngine(session, rules, provider, summarizer, engineOptions);
+                if (provider is WalkthroughGameMaster undoneWalkthrough)
+                    undoneWalkthrough.Engine = engine;
+                Console.WriteLine(l.Pick("Dernier tour annulé.", "Last turn undone.") + (undoneInput is null ? ""
+                    : l.Pick($" Vous aviez écrit : {undoneInput}", $" You had written: {undoneInput}")));
+                if (session.Log.OfType<GmNarrated>().LastOrDefault() is { } previous)
+                    Console.WriteLine(Wrap(previous.Narration));
+                Console.WriteLine();
+                if (engine.AwaitsPlayer)
+                    Print(new TurnOutcome([], [], Remaining: session.Remaining, Suggestions: session.Suggestions), l);
+                continue;
+            }
+            // The save before this turn, to undo it.
+            var before = GameRepository.Serialize(session);
+            int events = session.Log.Count;
+            if (input.StartsWith('/') && input[1..].Split(' ', StringSplitOptions.RemoveEmptyEntries) is [var verb, var number]
+                && TextKeys.Normalize(verb) is "avancer" or "advance")
+            {
+                // "/avancer 2": the engine moves a stalled scene on with its second offer.
+                var options = engine.ProgressOptions;
+                if (!int.TryParse(number, out int pick) || pick < 1 || pick > options.Count)
+                {
+                    Console.WriteLine(options.Count == 0
+                        ? l.Pick("Le moteur ne propose rien pour l'instant (seulement quand une scène s'éternise).", "The engine offers nothing for now (only when a scene drags on).")
+                        : l.Pick($"Numéro entre 1 et {options.Count}.", $"Number between 1 and {options.Count}."));
+                    Console.WriteLine();
+                    showStatus = false;
+                    continue;
+                }
+                if (!await StepAsync(() => engine.ForceProgressAsync(options[pick - 1].Id), l))
+                {
+                    if (playerInputs is not null)
+                        return 1;
+                    session = repository.Find(session.Id);
+                    engine = new GameEngine(session, rules, provider, summarizer, engineOptions);
+                    continue;
+                }
+                repository.Save(session, before, events);
+                continue;
+            }
             // "2" sends the second proposal (what was left for later, then the GM's suggestions).
             if (engine.AwaitsPlayer && int.TryParse(input, out int choice) && Choices(session) is { } choices
                 && choice >= 1 && choice <= choices.Count)
@@ -354,7 +410,7 @@ public static class PlayCommands
                     var answers = new ConsoleCreationWizard(reader, Console.Out, l).Run(pending.Next);
                     Console.WriteLine();
                     Print(engine.Choose(answers), l);
-                    repository.Save(session);
+                    repository.Save(session, before, events);
                 }
                 showStatus = false;
                 continue;
@@ -365,7 +421,7 @@ public static class PlayCommands
                 try
                 {
                     Print(engine.CharacterCommand(input[1..]), l);
-                    repository.Save(session);
+                    repository.Save(session, before, events);
                 }
                 catch (LocalizedException ex)
                 {
@@ -379,14 +435,13 @@ public static class PlayCommands
             {
                 Command(input, engine, l);
                 // A companion's tactics may have changed.
-                repository.Save(session);
+                repository.Save(session, before, events);
                 showStatus = false;
                 continue;
             }
 
             if (engine.Encounter is not null)
             {
-                int before = session.Log.Count;
                 if (!await StepAsync(() => engine.ActAsync(input), l))
                 {
                     if (playerInputs is not null)
@@ -396,8 +451,8 @@ public static class PlayCommands
                     continue;
                 }
                 // Invalid commands and help change nothing: no need to show the status again.
-                showStatus = session.Log.Count > before;
-                repository.Save(session);
+                showStatus = session.Log.Count > events;
+                repository.Save(session, before, events);
                 continue;
             }
 
@@ -410,7 +465,7 @@ public static class PlayCommands
                 engine = new GameEngine(session, rules, provider, summarizer, engineOptions);
                 continue;
             }
-            repository.Save(session);
+            repository.Save(session, before, events);
         }
 
         repository.Save(session);
@@ -482,6 +537,18 @@ public static class PlayCommands
         }
     }
 
+    /// <summary>What the engine offers to move a stalled scene on (<see cref="GameEngine.ProgressOptions"/>), apart from the GM's proposals.</summary>
+    private static void PrintProgressOptions(GameEngine engine, Language l)
+    {
+        if (engine.ProgressOptions is not { Count: > 0 } options)
+            return;
+        Console.WriteLine(l.Pick("⚙ Moteur — la scène s'éternise ; « /avancer <n> » pour faire avancer l'histoire :",
+            "⚙ Engine — the scene drags on; \"/advance <n>\" to move the story on:"));
+        for (int i = 0; i < options.Count; i++)
+            Console.WriteLine($"  /{l.Pick("avancer", "advance")} {i + 1} : {options[i].Label[l]}" + (options[i].Hint is { } hint ? $" ({hint[l]})" : ""));
+        Console.WriteLine();
+    }
+
     /// <summary>The scripted player inputs, read line by line (answers to the pending choices in a scripted run).</summary>
     private sealed class QueueReader(Queue<string> lines) : TextReader
     {
@@ -492,7 +559,7 @@ public static class PlayCommands
     private static List<string> Choices(GameSession session) => [.. session.Remaining, .. session.Suggestions];
 
     private static bool IsKnownCommand(string input) =>
-        TextKeys.Normalize(input) is "fiche" or "sheet" or "monde" or "world" or "aide" or "help" or "groupe" or "party"
+        TextKeys.Normalize(input) is "fiche" or "sheet" or "monde" or "world" or "aide" or "help" or "groupe" or "party" or "annuler" or "undo"
         || TextKeys.Normalize(input).Split(' ')[0] is "tactique" or "tactics";
 
     private static void Command(string input, GameEngine engine, Language l)
@@ -530,8 +597,8 @@ public static class PlayCommands
                 break;
             default:
                 Console.WriteLine(l.Pick(
-                    "/fiche : fiche du personnage ; /groupe : fiches des compagnons et ce qui vaut pour le groupe ; /tactique <compagnon> <tactique> : comment un compagnon combat ; /monde : lieux, PNJ, quêtes et faits ; /équiper <objet>, /déséquiper <objet> : armes en main, armure, bouclier, objets portés (hors combat ; en combat : dégainer <arme>) ; /utiliser <objet> : boire une potion, un antidote, enduire son arme de poison (en combat : boire <potion>, jeter <fiole> <adversaire>) ; choix : choix en attente du personnage (nouveau niveau) ; /quitter : sauvegarder et quitter. Tout autre texte est une action ou une réplique de votre personnage.",
-                    "/sheet: character sheet; /party: the companions' sheets and what holds for the party; /tactics <companion> <tactics>: how a companion fights; /world: places, NPCs, quests and facts; /equip <item>, /unequip <item>: weapons in hand, armor, shield, worn items (out of fights; in a fight: draw <weapon>); /use <item>: drink a potion, Antitoxin, coat your weapon with poison (in a fight: drink <potion>, throw <flask> <enemy>); choices: the character's pending choices (new level); /quit: save and quit. Any other text is an action or a line of your character."));
+                    "/fiche : fiche du personnage ; /groupe : fiches des compagnons et ce qui vaut pour le groupe ; /tactique <compagnon> <tactique> : comment un compagnon combat ; /monde : lieux, PNJ, quêtes et faits ; /équiper <objet>, /déséquiper <objet> : armes en main, armure, bouclier, objets portés (hors combat ; en combat : dégainer <arme>) ; /utiliser <objet> : boire une potion, un antidote, enduire son arme de poison (en combat : boire <potion>, jeter <fiole> <adversaire>) ; choix : choix en attente du personnage (nouveau niveau) ; /annuler : annule le dernier tour (état, dés et mémoire comme avant, 10 tours au plus) ; /avancer <n> : quand une scène s'éternise, le moteur fait avancer l'histoire (combat prévu, sortie, conclusion) ; /quitter : sauvegarder et quitter. Tout autre texte est une action ou une réplique de votre personnage.",
+                    "/sheet: character sheet; /party: the companions' sheets and what holds for the party; /tactics <companion> <tactics>: how a companion fights; /world: places, NPCs, quests and facts; /equip <item>, /unequip <item>: weapons in hand, armor, shield, worn items (out of fights; in a fight: draw <weapon>); /use <item>: drink a potion, Antitoxin, coat your weapon with poison (in a fight: drink <potion>, throw <flask> <enemy>); choices: the character's pending choices (new level); /undo: undoes the last turn (state, dice and memory as before, 10 turns at most); /advance <n>: when a scene drags on, the engine moves the story on (planned fight, exit, conclusion); /quit: save and quit. Any other text is an action or a line of your character."));
                 break;
         }
         Console.WriteLine();
