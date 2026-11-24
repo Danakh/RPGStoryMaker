@@ -1,0 +1,154 @@
+// Monster stat blocks of SRD 5.2.1 ("Monsters A–Z" and "Animals"), checked against both PDFs.
+[
+  {
+    "id": "bone-devil", "name": {"en": "Bone Devil", "fr": "Diable osseux"},
+    "type": {"en": "Large Fiend (Devil), Lawful Evil", "fr": "Fiélon (Diable) de taille G, Loyal Mauvais"},
+    "size": "large", "armorClass": 16, "hitPoints": 161, "hitDice": "17d10+68", "speed": 40, "flySpeed": 40, "initiative": 7,
+    "abilities": {"strength": 18, "dexterity": 16, "constitution": 18, "intelligence": 13, "wisdom": 14, "charisma": 16},
+    "skills": {"deception": 7, "insight": 6},
+    "savingThrows": {"strength": 8, "intelligence": 5, "wisdom": 6, "charisma": 7},
+    "challengeRating": "9", "experience": 5000, "proficiencyBonus": 4, "darkvision": 120,
+    "resistances": ["cold"], "immunities": ["fire", "poison"], "conditionImmunities": ["poisoned"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Diabolical Restoration", "fr": "Restauration diabolique"}, "description": {"en": "If the devil dies outside the Nine Hells, its body disappears in sulfurous smoke, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Nine Hells.", "fr": "Si le diable meurt hors des Neuf Enfers, son corps disparaît dans un nuage de fumée sulfureuse, tandis qu’il en acquiert aussitôt un nouveau et revient à la vie avec tous ses pv quelque part dans les Neuf Enfers."}},
+      {"kind": "magicResistance", "name": {"en": "Magic Resistance", "fr": "Résistance à la magie"}, "description": {"en": "The devil has Advantage on saving throws against spells and other magical effects.", "fr": "Le diable a l’Avantage aux jets de sauvegarde contre les sorts et autres effets magiques."}},
+      {"kind": "multiattack", "count": 3, "limits": {"claw": 2, "infernal-sting": 1}, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The devil makes two Claw attacks and one Infernal Sting attack.", "fr": "Le diable effectue deux attaques de Griffe et une de Dard infernal."}}
+    ],
+    "attacks": [
+      {"id": "claw", "name": {"en": "Claw", "fr": "Griffe"}, "kind": "melee", "bonus": 8, "reach": 10, "damage": "2d8+4", "damageType": "slashing"},
+      {"id": "infernal-sting", "name": {"en": "Infernal Sting", "fr": "Dard infernal"}, "kind": "melee", "bonus": 8, "reach": 10, "damage": "2d10+4", "damageType": "piercing", "extraDamage": "4d8", "extraDamageType": "poison", "conditionOnHit": "poisoned", "conditionOnHitMaxSize": "gargantuan", "conditionOnHitUntil": "sourceTurnStart"}
+    ]
+  },
+  {
+    "id": "clay-golem", "name": {"en": "Clay Golem", "fr": "Golem d’argile"},
+    "type": {"en": "Large Construct, Unaligned", "fr": "Artificiel de taille G, non aligné"},
+    "size": "large", "armorClass": 14, "hitPoints": 123, "hitDice": "13d10+52", "speed": 30, "initiative": 3,
+    "abilities": {"strength": 20, "dexterity": 9, "constitution": 18, "intelligence": 3, "wisdom": 8, "charisma": 1},
+    "challengeRating": "9", "experience": 5000, "proficiencyBonus": 4, "darkvision": 60,
+    "resistances": ["bludgeoning", "piercing", "slashing"], "immunities": ["acid", "poison", "psychic"], "conditionImmunities": ["charmed", "frightened", "paralyzed", "petrified", "poisoned"], "exhaustionImmunity": true,
+    "traits": [
+      {"kind": "damageAbsorption", "damageType": "acid", "name": {"en": "Acid Absorption", "fr": "Absorption de l’acide"}, "description": {"en": "Whenever the golem is subjected to Acid damage, it takes no damage and instead regains a number of Hit Points equal to the Acid damage dealt.", "fr": "Chaque fois que le golem est soumis à des dégâts d’acide, il ne subit aucun dégât et récupère en fait autant de points de vie que les dégâts d’acide ainsi évités."}},
+      {"kind": "text", "name": {"en": "Berserk", "fr": "Folie furieuse"}, "description": {"en": "Whenever the golem starts its turn Bloodied, roll 1d6. On a 6, the golem goes berserk. On each of its turns while berserk, the golem attacks the nearest creature it can see. If no creature is near enough to move to and attack, the golem attacks an object. Once the golem goes berserk, it continues to be berserk until it is destroyed or it is no longer Bloodied.", "fr": "Chaque fois que le golem commence son tour En péril, lancez 1d6. Sur un résultat de 6, il devient fou. À chacun de ses tours tant qu’il est dans cet état, le golem attaque la créature la plus proche qu’il voit. Si aucune créature n’est assez proche pour qu’il puisse se déplacer et l’attaquer, le golem s’en prend à un objet. Une fois le golem devenu fou, il continue à l’être jusqu’à sa destruction ou qu’il ne soit plus En péril."}},
+      {"kind": "text", "name": {"en": "Immutable Form", "fr": "Forme immuable"}, "description": {"en": "The golem can’t shape-shift.", "fr": "Le golem ne peut pas être métamorphosé."}},
+      {"kind": "magicResistance", "name": {"en": "Magic Resistance", "fr": "Résistance à la magie"}, "description": {"en": "The golem has Advantage on saving throws against spells and other magical effects.", "fr": "Le golem a l’Avantage aux jets de sauvegarde contre les sorts et autres effets magiques."}},
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The golem makes two Slam attacks, or it makes three Slam attacks if it used Hasten this turn.", "fr": "Le golem effectue deux attaques de Coup, ou trois attaques de Coup s’il a utilisé Accélération ce tour-ci."}},
+      {"kind": "text", "name": {"en": "Hasten (Recharge 5–6)", "fr": "Accélération (recharge 5–6)"}, "description": {"en": "Bonus Action. The golem takes the Dash and Disengage actions.", "fr": "Action Bonus. Le golem entreprend les actions Désengagement et Pointe."}}
+    ],
+    "attacks": [
+      {"id": "slam", "name": {"en": "Slam", "fr": "Coup"}, "kind": "melee", "bonus": 9, "damage": "1d10+5", "damageType": "bludgeoning", "extraDamage": "1d12", "extraDamageType": "acid", "drainsMaximum": true}
+    ]
+  },
+  {
+    "id": "cloud-giant", "name": {"en": "Cloud Giant", "fr": "Géant des nuages"},
+    "type": {"en": "Huge Giant, Neutral", "fr": "Géant de taille TG, Neutre"},
+    "size": "huge", "armorClass": 14, "hitPoints": 200, "hitDice": "16d12+96", "speed": 40, "flySpeed": 20, "initiative": 4,
+    "abilities": {"strength": 27, "dexterity": 10, "constitution": 22, "intelligence": 12, "wisdom": 16, "charisma": 16},
+    "skills": {"insight": 7, "perception": 11},
+    "savingThrows": {"constitution": 10, "wisdom": 7},
+    "challengeRating": "9", "experience": 5000, "proficiencyBonus": 4,
+    "traits": [
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The giant makes two attacks, using Thunderous Mace or Thundercloud in any combination. It can replace one attack with a use of Spellcasting to cast Fog Cloud.", "fr": "Le géant effectue deux attaques, réparties à sa guise entre Masse d’armes tonitruante et Nuage de tonnerre. Il peut remplacer l’une de ces attaques par une utilisation d’Incantation pour lancer nappe de brouillard."}},
+      {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The giant casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 15): At Will: Detect Magic, Fog Cloud, Light 1/Day Each: Control Weather, Gaseous Form, Telekinesis", "fr": "Le géant lance l’un des sorts suivants, sans composantes matérielles, le Charisme étant sa caractéristique d’incantation (DD de sauvegarde 15) : À volonté : détection de la magie, lumière, nappe de brouillard 1/jour chacun : contrôle du climat, forme gazeuse, télékinésie"}},
+      {"kind": "text", "name": {"en": "Misty Step", "fr": "Foulée brumeuse"}, "description": {"en": "Bonus Action. The giant casts the Misty Step spell, using the same spellcasting ability as Spellcasting.", "fr": "Action Bonus. Le géant lance le sort foulée brumeuse avec la même caractéristique d’incantation que pour Incantation."}}
+    ],
+    "attacks": [
+      {"id": "thunderous-mace", "name": {"en": "Thunderous Mace", "fr": "Masse d’armes tonitruante"}, "kind": "melee", "bonus": 12, "reach": 10, "damage": "3d8+8", "damageType": "bludgeoning", "extraDamage": "2d6", "extraDamageType": "thunder"},
+      {"id": "thundercloud", "name": {"en": "Thundercloud", "fr": "Nuage de tonnerre"}, "kind": "ranged", "bonus": 12, "rangeNormal": 240, "rangeLong": 240, "damage": "3d6+8", "damageType": "thunder", "conditionOnHit": "incapacitated", "conditionOnHitMaxSize": "gargantuan", "conditionOnHitUntil": "targetTurnEnd"}
+    ]
+  },
+  {
+    "id": "fire-giant", "name": {"en": "Fire Giant", "fr": "Géant du feu"},
+    "type": {"en": "Huge Giant, Lawful Evil", "fr": "Géant de taille TG, Loyal Mauvais"},
+    "size": "huge", "armorClass": 18, "hitPoints": 162, "hitDice": "13d12+78", "speed": 30, "initiative": 3,
+    "abilities": {"strength": 25, "dexterity": 9, "constitution": 23, "intelligence": 10, "wisdom": 14, "charisma": 13},
+    "skills": {"athletics": 11, "perception": 6},
+    "savingThrows": {"dexterity": 3, "constitution": 10, "charisma": 5},
+    "challengeRating": "9", "experience": 5000, "proficiencyBonus": 4,
+    "immunities": ["fire"],
+    "traits": [
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The giant makes two attacks, using Flame Sword or Hammer Throw in any combination.", "fr": "Le géant effectue deux attaques, réparties à sa guise entre Épée de feu et Lancer de marteau."}}
+    ],
+    "attacks": [
+      {"id": "flame-sword", "name": {"en": "Flame Sword", "fr": "Épée de feu"}, "kind": "melee", "bonus": 11, "reach": 10, "damage": "4d6+7", "damageType": "slashing", "extraDamage": "3d6", "extraDamageType": "fire"},
+      {"id": "hammer-throw", "name": {"en": "Hammer Throw", "fr": "Lancer de marteau"}, "kind": "ranged", "bonus": 11, "rangeNormal": 60, "rangeLong": 240, "damage": "3d10+7", "damageType": "bludgeoning", "extraDamage": "1d8", "extraDamageType": "fire"}
+    ]
+  },
+  {
+    "id": "glabrezu", "name": {"en": "Glabrezu", "fr": "Glabrezu"},
+    "type": {"en": "Large Fiend (Demon), Chaotic Evil", "fr": "Fiélon (Démon) de taille G, Chaotique Mauvais"},
+    "size": "large", "armorClass": 17, "hitPoints": 189, "hitDice": "18d10+90", "speed": 40, "initiative": 6,
+    "abilities": {"strength": 20, "dexterity": 15, "constitution": 21, "intelligence": 19, "wisdom": 17, "charisma": 16},
+    "skills": {"deception": 7, "perception": 7},
+    "savingThrows": {"strength": 9, "constitution": 9, "wisdom": 7, "charisma": 7},
+    "challengeRating": "9", "experience": 5000, "proficiencyBonus": 4,
+    "resistances": ["cold", "fire", "lightning"], "immunities": ["poison"], "conditionImmunities": ["poisoned"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Demonic Restoration", "fr": "Restauration démoniaque"}, "description": {"en": "If the glabrezu dies outside the Abyss, its body dissolves into ichor, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Abyss.", "fr": "Si le glabrezu meurt hors des Abysses, son corps se dissout en ichor et il en acquiert aussitôt un nouveau en revenant à la vie avec tous ses pv, quelque part dans les Abysses."}},
+      {"kind": "magicResistance", "name": {"en": "Magic Resistance", "fr": "Résistance à la magie"}, "description": {"en": "The glabrezu has Advantage on saving throws against spells and other magical effects.", "fr": "Le glabrezu a l’Avantage aux jets de sauvegarde contre les sorts et autres effets magiques."}},
+      {"kind": "multiattack", "count": 2, "with": ["pummel"], "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The glabrezu makes two Pincer attacks and uses Pummel or Spellcasting.", "fr": "Le glabrezu effectue deux attaques de Pince et recourt à Incantation ou Petits poings."}},
+      {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The glabrezu casts one of the following spells, requiring no Material components and using Intelligence as the spellcasting ability (spell save DC 16): At Will: Darkness, Detect Magic, Dispel Magic 1/Day Each: Confusion, Fly, Power Word Stun", "fr": "Le glabrezu lance l’un des sorts suivants sans composantes matérielles, l’Intelligence étant sa caractéristique d’incantation (DD de sauvegarde 16) : À volonté : détection de la magie, dissipation de la magie, ténèbres 1/jour chacun : confusion, mot de pouvoir étourdissant, vol"}}
+    ],
+    "attacks": [
+      {"id": "pincer", "name": {"en": "Pincer", "fr": "Pince"}, "kind": "melee", "bonus": 9, "reach": 10, "damage": "2d10+5", "damageType": "slashing", "grapple": {"escapeDc": 15, "maxSize": "medium", "limit": 2}}
+    ],
+    "saveAttacks": [
+      {"id": "pummel", "name": {"en": "Pummel", "fr": "Petits poings"}, "ability": "dexterity", "dc": 17, "area": "single", "damage": "3d6+5", "damageType": "bludgeoning", "halfOnSuccess": true, "targetCondition": "grappled"}
+    ]
+  },
+  {
+    "id": "treant", "name": {"en": "Treant", "fr": "Sylvanien"},
+    "type": {"en": "Huge Plant, Chaotic Good", "fr": "Plante de taille TG, Chaotique Bonne"},
+    "size": "huge", "armorClass": 16, "hitPoints": 138, "hitDice": "12d12+60", "speed": 30, "initiative": 3,
+    "abilities": {"strength": 23, "dexterity": 8, "constitution": 21, "intelligence": 12, "wisdom": 16, "charisma": 12},
+    "challengeRating": "9", "experience": 5000, "proficiencyBonus": 4,
+    "vulnerabilities": ["fire"], "resistances": ["bludgeoning", "piercing"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Siege Monster", "fr": "Monstre de siège"}, "description": {"en": "The treant deals double damage to objects and structures.", "fr": "Le sylvanien inflige des dégâts doublés aux objets et aux structures."}},
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The treant makes two Slam attacks.", "fr": "Le sylvanien effectue deux attaques de Coup."}},
+      {"kind": "text", "name": {"en": "Animate Trees (1/Day)", "fr": "Animation des arbres (1/jour)"}, "description": {"en": "The treant magically animates up to two trees it can see within 60 feet of itself. Each tree uses the Treant stat block, except it has Intelligence and Charisma scores of 1, it can’t speak, and it lacks this action. The tree takes its turn immediately after the treant on the same Initiative count, and it obeys the treant. A tree remains animate for 1 day or until it dies, the treant dies, or it is more than 120 feet from the treant. The tree then takes root if possible.", "fr": "Le sylvanien anime magiquement un ou deux arbres qu’il voit dans un rayon de 18 m. Chaque arbre reprend le profil du sylvanien, si ce n’est que ses valeurs d’Intelligence et de Charisme sont de 1, qu’il ne parle pas et ne dispose pas de la présente action. L’arbre joue son tour juste après le sylvanien, au même rang d’initiative, et obéit à celui-ci. Cette animation dure 1 jour, mais prend fin prématurément si l’arbre ou le sylvanien meurt, ou si les deux se retrouvent éloignés de plus de 36 m. L’arbre prend alors racine, si possible."}}
+    ],
+    "attacks": [
+      {"id": "slam", "name": {"en": "Slam", "fr": "Coup"}, "kind": "melee", "bonus": 10, "damage": "3d6+6", "damageType": "bludgeoning"},
+      {"id": "hail-of-bark", "name": {"en": "Hail of Bark", "fr": "Pluie d’écorce"}, "kind": "ranged", "bonus": 10, "rangeNormal": 180, "rangeLong": 180, "damage": "4d10+6", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "young-blue-dragon", "name": {"en": "Young Blue Dragon", "fr": "Jeune dragon bleu"},
+    "type": {"en": "Large Dragon (Chromatic), Lawful Evil", "fr": "Dragon (Chromatique) de taille G, Loyal Mauvais"},
+    "size": "large", "armorClass": 18, "hitPoints": 152, "hitDice": "16d10+64", "speed": 40, "flySpeed": 80, "initiative": 4,
+    "abilities": {"strength": 21, "dexterity": 10, "constitution": 19, "intelligence": 14, "wisdom": 13, "charisma": 17},
+    "skills": {"perception": 9, "stealth": 4},
+    "savingThrows": {"dexterity": 4, "wisdom": 5},
+    "challengeRating": "9", "experience": 5000, "proficiencyBonus": 4, "darkvision": 120,
+    "immunities": ["lightning"],
+    "traits": [
+      {"kind": "multiattack", "count": 3, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The dragon makes three Rend attacks.", "fr": "Le dragon effectue trois attaques de Saignée."}}
+    ],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 9, "reach": 10, "damage": "2d6+5", "damageType": "slashing", "extraDamage": "1d10", "extraDamageType": "lightning"}
+    ],
+    "saveAttacks": [
+      {"id": "lightning-breath", "name": {"en": "Lightning Breath", "fr": "Souffle de foudre"}, "ability": "dexterity", "dc": 16, "area": "far", "damage": "10d10", "damageType": "lightning", "halfOnSuccess": true, "recharge": 5}
+    ]
+  },
+  {
+    "id": "young-silver-dragon", "name": {"en": "Young Silver Dragon", "fr": "Jeune dragon d’argent"},
+    "type": {"en": "Large Dragon (Metallic), Lawful Good", "fr": "Dragon (Métallique) de taille G, Loyal Bon"},
+    "size": "large", "armorClass": 18, "hitPoints": 168, "hitDice": "16d10+80", "speed": 40, "flySpeed": 80, "initiative": 4,
+    "abilities": {"strength": 23, "dexterity": 10, "constitution": 21, "intelligence": 14, "wisdom": 11, "charisma": 19},
+    "skills": {"history": 6, "perception": 8, "stealth": 4},
+    "savingThrows": {"dexterity": 4, "wisdom": 4},
+    "challengeRating": "9", "experience": 5000, "proficiencyBonus": 4, "darkvision": 120,
+    "immunities": ["cold"],
+    "traits": [
+      {"kind": "multiattack", "count": 3, "replace": ["paralyzing-breath"], "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The dragon makes three Rend attacks. It can replace one attack with a use of Paralyzing Breath.", "fr": "Le dragon effectue trois attaques de Saignée. Il peut remplacer l’une de ces attaques par une utilisation de Souffle paralysant."}}
+    ],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 10, "reach": 10, "damage": "2d8+6", "damageType": "slashing"}
+    ],
+    "saveAttacks": [
+      {"id": "cold-breath", "name": {"en": "Cold Breath", "fr": "Souffle glacial"}, "ability": "constitution", "dc": 17, "area": "near", "damage": "11d8", "damageType": "cold", "halfOnSuccess": true, "recharge": 5},
+      {"id": "paralyzing-breath", "name": {"en": "Paralyzing Breath", "fr": "Souffle paralysant"}, "ability": "constitution", "dc": 17, "area": "near", "condition": "incapacitated", "repeatSave": true, "worsens": "paralyzed"}
+    ]
+  }
+]

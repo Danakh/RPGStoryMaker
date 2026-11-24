@@ -350,6 +350,10 @@ public static class ContentValidator
                     if (burst.Dc is < 5 or > 30)
                         errors.Add($"{context} / death burst: DCs go from 5 to 30.");
                     break;
+                case MultipleHeadsTrait heads when heads.Heads < 2 || heads.Threshold < 1 || heads.Regrow < 1 || heads.Heal < 0
+                    || monster.Traits.OfType<MultiattackTrait>().All(m => m.Count != heads.Heads):
+                    errors.Add($"{context} / {trait.Name.English}: invalid heads, or the Multiattack count is not its number of heads.");
+                    break;
                 case TurnStartAuraTrait start when start.Dc is < 5 or > 30 || start.RangeFeet < 5:
                     errors.Add($"{context} / aura: invalid DC or range.");
                     break;
@@ -400,6 +404,10 @@ public static class ContentValidator
                 errors.Add($"{attackContext}: ranged attacks need a normal and a long range.");
             if ((attack.ConditionOnHit is null) != (attack.ConditionOnHitMaxSize is null))
                 errors.Add($"{attackContext}: conditionOnHit and conditionOnHitMaxSize go together.");
+            if (attack.ConditionOnHitUntil is not null && attack.ConditionOnHit is null)
+                errors.Add($"{attackContext}: conditionOnHitUntil needs a conditionOnHit.");
+            if (attack.DrainsMaximum && attack.ExtraDamage is null)
+                errors.Add($"{attackContext}: drainsMaximum needs extraDamage.");
             if (attack.Grapple is { } grapple && (grapple.EscapeDc is < 5 or > 30 || !attack.IsMelee))
                 errors.Add($"{attackContext}: a grapple needs a melee attack and an escape DC between 5 and 30.");
             if (attack.SaveOnHit is { Dc: < 5 or > 30 } || attack.CurseDc is < 5 or > 30)
@@ -427,6 +435,8 @@ public static class ContentValidator
                 errors.Add($"{context} / {save.Id}: only a single-target save action grapples, unless its grapple holds several creatures.");
             if (save.Dc is < 5 or > 30 || save.Grapple?.EscapeDc is < 5 or > 30)
                 errors.Add($"{context} / {save.Id}: DCs go from 5 to 30.");
+            if (save.HindranceDice is { } hindranceDice)
+                TryParseDice(hindranceDice, $"{context} / {save.Id}", errors);
             if (save.Recharge is < 2 or > 6 || save.PerDay is < 1 || save.RangeFeet < 5)
                 errors.Add($"{context} / {save.Id}: invalid recharge, uses per day or range.");
         }

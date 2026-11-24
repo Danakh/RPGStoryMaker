@@ -603,6 +603,12 @@ public sealed partial class Fight
             {
                 bool potent = spell.IsCantrip && Stats().PotentCantripSource is not null;
                 int amount = failed ? rolled.Value : save.HalfOnSuccess || potent ? rolled.Value / 2 : 0;
+                // Evasion: a Dexterity save for half damage deals none on a success and half on a failure.
+                if (save.Ability == Ability.Dexterity && save.HalfOnSuccess && Evasion(t) is { } evasion)
+                {
+                    amount = failed ? rolled.Value / 2 : 0;
+                    Say(LocalizedText.Create(l => $"  {t.Name[l]} — {evasion.Name[l]}"));
+                }
                 if (amount > 0)
                 {
                     var text = rolled.Text + (failed ? "" : " / 2");

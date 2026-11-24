@@ -688,6 +688,7 @@ public sealed partial class Fight
         ExpireConditions(c, atEnd: true);
         EndHindrances(c);
         SeverLimbs();
+        HydraHeads(c);
         if (c.Raging && (c.RageKeptTurn != _turnCounter || c.Incapacitated))
             EndRage(c, c.Incapacitated ? new("Neutralisé", "Incapacitated") : new("ni attaque ni prolongation à ce tour", "no attack nor extension this turn"));
         if (c.LethargyActive)
@@ -869,7 +870,7 @@ public sealed partial class Fight
                 {
                     c.ActionUsed = true;
                     // Multiattack, Extra Attack (Thirsting Blade with the pact weapon).
-                    c.AttacksLeft = c.Monster?.Traits.OfType<MultiattackTrait>().FirstOrDefault()?.Count ?? (c.IsPlayer ? Stats().AttacksWith(option.ItemId) : 1);
+                    c.AttacksLeft = MultiattackCount(c) ?? (c.IsPlayer ? Stats().AttacksWith(option.ItemId) : 1);
                 }
             }
             // Thirsting Blade: the attacks beyond the first are the pact weapon's only.
@@ -1928,6 +1929,8 @@ public sealed partial class Fight
         bool wasBloodied = target.Bloodied;
         int dealt = Damage(attacker, option, target, total, option.DamageType, critical, detail, other);
         CorrosiveContact(attacker, option, target, dealt);
+        if (option.DrainsMaximum && other is { } drain && target.IsPlayer && !target.Dead)
+            DrainMaximum(target, (int)(drain.Amount * DefenseFactor(target, drain.Type)), option.Name);
         if (!target.Dead)
             Adhere(attacker, option, target);
         ReactToHit(attacker, target);
@@ -1956,7 +1959,12 @@ public sealed partial class Fight
     private void ApplyOnHit(Combatant attacker, AttackOption option, Combatant target, int dealt, AttackKind kind)
     {
         if (option.ConditionOnHit is { } condition && option.ConditionOnHitMaxSize is { } maxSize && Size(target) <= maxSize && !target.IsDown)
-            Inflict(target, condition, LocalizedText.Create(l => option.Name[l]));
+        {
+            if (option.ConditionOnHitUntil is not null)
+                InflictUntil(target, condition, LocalizedText.Create(l => option.Name[l]), option.ConditionOnHitUntil, attacker);
+            else
+                Inflict(target, condition, LocalizedText.Create(l => option.Name[l]));
+        }
         MonsterGrapple(attacker, option, target);
         SaveOnHit(attacker, option, target);
         Curse(attacker, option, target);
@@ -2146,11 +2154,13 @@ public sealed partial class Fight
         bool wasDead = target.Dead;
         var (adjusted, note) = AdjustForDefenses(target, amount, type);
         CountLimbDamage(target, type, adjusted);
+        CountHeadDamage(target, type, adjusted);
         LocalizedText? otherNote = null;
         if (other is { } second)
         {
             (var otherAdjusted, otherNote) = AdjustForDefenses(target, second.Amount, second.Type);
             CountLimbDamage(target, second.Type, otherAdjusted);
+            CountHeadDamage(target, second.Type, otherAdjusted);
             adjusted += otherAdjusted;
         }
         if (adjusted > 0)

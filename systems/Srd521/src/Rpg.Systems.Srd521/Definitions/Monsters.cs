@@ -54,6 +54,10 @@ public sealed record MonsterAttackDefinition
     public Condition? ConditionOnHit { get; init; }
     /// <summary>Largest size affected by <see cref="ConditionOnHit"/>.</summary>
     public Size? ConditionOnHitMaxSize { get; init; }
+    /// <summary>When <see cref="ConditionOnHit"/> ends by itself ("until the start of the assassin's next turn"); null: it lasts.</summary>
+    public ConditionEnd? ConditionOnHitUntil { get; init; }
+    /// <summary>The target's Hit Point maximum decreases by the damage of <see cref="ExtraDamage"/> it takes (the clay golem's Slam: Acid).</summary>
+    public bool DrainsMaximum { get; init; }
     /// <summary>A hit grapples the target, e.g. the giant frog's Bite: "it has the Grappled condition (escape DC 11)".</summary>
     public MonsterGrapple? Grapple { get; init; }
     /// <summary>A saving throw the target of a hit makes, e.g. the ghast's Claw: "Constitution Saving Throw: DC 10. Failure: Paralyzed until the end of its next turn".</summary>
@@ -165,6 +169,9 @@ public sealed record MonsterHitSave
 [JsonDerivedType(typeof(ShapeShiftTrait), "shapeShift")]
 [JsonDerivedType(typeof(TransparentTrait), "transparent")]
 [JsonDerivedType(typeof(AdhesiveTrait), "adhesive")]
+[JsonDerivedType(typeof(EvasionTrait), "evasion")]
+[JsonDerivedType(typeof(MultipleHeadsTrait), "multipleHeads")]
+[JsonDerivedType(typeof(LightSensitivityTrait), "lightSensitivity")]
 public abstract record MonsterTrait
 {
     public required LocalizedText Name { get; init; }
@@ -333,6 +340,29 @@ public sealed record AdhesiveTrait : MonsterTrait
     /// <summary>The <see cref="ShapeShiftTrait"/> form it adheres in; null: every form.</summary>
     public string? Form { get; init; }
 }
+
+/// <summary>
+/// Evasion (the assassin): a Dexterity saving throw for half damage deals no damage on a success and half on a failure, unless the
+/// monster is Incapacitated (played against the party's save spells).
+/// </summary>
+public sealed record EvasionTrait : MonsterTrait;
+
+/// <summary>
+/// Multiple Heads (the hydra): it has <see cref="Heads"/> heads and makes as many Bite attacks as it has living heads
+/// (its Multiattack count); whenever it takes <see cref="Threshold"/> damage or more in a single turn one head dies, and it dies
+/// with its last one. At the end of each of its turns it grows <see cref="Regrow"/> heads for each head that died since its last
+/// turn and regains <see cref="Heal"/> Hit Points, unless it took Fire damage since then.
+/// </summary>
+public sealed record MultipleHeadsTrait : MonsterTrait
+{
+    public required int Heads { get; init; }
+    public required int Threshold { get; init; }
+    public int Regrow { get; init; } = 2;
+    public int Heal { get; init; }
+}
+
+/// <summary>"While in Bright Light, the monster has Disadvantage on attack rolls" (the cloaker; <see cref="Combat.Fight.LightAt"/>).</summary>
+public sealed record LightSensitivityTrait : MonsterTrait;
 
 /// <summary>"While in sunlight, the monster has Disadvantage on ability checks and attack rolls" (<see cref="Combat.Fight.Sunlight"/>).</summary>
 public sealed record SunlightSensitivityTrait : MonsterTrait;
@@ -522,6 +552,8 @@ public sealed record MonsterSaveAttackDefinition
     public bool CorrodesMetal { get; init; }
     /// <summary>A magical effect (a spell cast by the monster): Magic Resistance applies to the save.</summary>
     public bool Magical { get; init; }
+    /// <summary>The damage dice <see cref="MonsterHindrance.Weakened"/> subtracts from the target's damage rolls (default 1d4; the young gold dragon: 1d6).</summary>
+    public string? HindranceDice { get; init; }
 }
 
 /// <summary>

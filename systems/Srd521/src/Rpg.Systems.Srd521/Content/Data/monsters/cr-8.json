@@ -1,0 +1,195 @@
+// Monster stat blocks of SRD 5.2.1 ("Monsters A–Z" and "Animals"), checked against both PDFs.
+[
+  {
+    "id": "assassin", "name": {"en": "Assassin", "fr": "Assassin"},
+    "type": {"en": "Medium or Small Humanoid, Neutral", "fr": "Humanoïde de taille M ou P, Neutre"},
+    "size": "medium", "armorClass": 16, "hitPoints": 97, "hitDice": "15d8+30", "speed": 30, "initiative": 10,
+    "abilities": {"strength": 11, "dexterity": 18, "constitution": 14, "intelligence": 16, "wisdom": 11, "charisma": 10},
+    "skills": {"acrobatics": 7, "perception": 6, "stealth": 10},
+    "savingThrows": {"dexterity": 7, "intelligence": 6},
+    "challengeRating": "8", "experience": 3900, "proficiencyBonus": 3,
+    "resistances": ["poison"],
+    "traits": [
+      {"kind": "evasion", "name": {"en": "Evasion", "fr": "Esquive totale"}, "description": {"en": "If the assassin is subjected to an effect that allows it to make a Dexterity saving throw to take only half damage, the assassin instead takes no damage if it succeeds on the save and only half damage if it fails. It can’t use this trait if it has the Incapacitated condition.", "fr": "Si l’assassin est soumis à un effet qui lui permet d’effectuer un jet de sauvegarde de Dextérité pour réduire les dégâts de moitié, il ne subit en fait aucun dégât en cas de JS réussi, et seulement la moitié en cas d’échec. Il ne peut pas recourir à ce trait s’il subit l’état Neutralisé."}},
+      {"kind": "multiattack", "count": 3, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The assassin makes three attacks, using Shortsword or Light Crossbow in any combination.", "fr": "L’assassin effectue trois attaques, réparties à sa guise entre Épée courte et Arbalète légère."}},
+      {"kind": "nimbleEscape", "hide": true, "name": {"en": "Cunning Action", "fr": "Ruse"}, "description": {"en": "Bonus Action. The assassin takes the Dash, Disengage, or Hide action.", "fr": "Action Bonus. L’assassin entreprend l’action Désengagement, Furtivité ou Pointe."}}
+    ],
+    "attacks": [
+      {"id": "shortsword", "name": {"en": "Shortsword", "fr": "Épée courte"}, "kind": "melee", "bonus": 7, "damage": "1d6+4", "damageType": "piercing", "extraDamage": "5d6", "extraDamageType": "poison", "conditionOnHit": "poisoned", "conditionOnHitMaxSize": "gargantuan", "conditionOnHitUntil": "sourceTurnStart"},
+      {"id": "light-crossbow", "name": {"en": "Light Crossbow", "fr": "Arbalète légère"}, "kind": "ranged", "bonus": 7, "rangeNormal": 80, "rangeLong": 320, "damage": "1d8+4", "damageType": "piercing", "extraDamage": "6d6", "extraDamageType": "poison"}
+    ]
+  },
+  {
+    "id": "chain-devil", "name": {"en": "Chain Devil", "fr": "Diable des chaînes"},
+    "type": {"en": "Medium Fiend (Devil), Lawful Evil", "fr": "Fiélon (Diable) de taille M, Loyal Mauvais"},
+    "size": "medium", "armorClass": 15, "hitPoints": 85, "hitDice": "10d8+40", "speed": 30, "initiative": 5,
+    "abilities": {"strength": 18, "dexterity": 15, "constitution": 18, "intelligence": 11, "wisdom": 12, "charisma": 14},
+    "savingThrows": {"constitution": 7, "wisdom": 4},
+    "challengeRating": "8", "experience": 3900, "proficiencyBonus": 3, "darkvision": 120,
+    "resistances": ["bludgeoning", "cold", "piercing", "slashing"], "immunities": ["fire", "poison"], "conditionImmunities": ["poisoned"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Diabolical Restoration", "fr": "Restauration diabolique"}, "description": {"en": "If the devil dies outside the Nine Hells, its body disappears in sulfurous smoke, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Nine Hells.", "fr": "Si le diable meurt hors des Neuf Enfers, son corps disparaît dans un nuage de fumée sulfureuse, tandis qu’il en acquiert aussitôt un nouveau et revient à la vie avec tous ses pv quelque part dans les Neuf Enfers."}},
+      {"kind": "magicResistance", "name": {"en": "Magic Resistance", "fr": "Résistance à la magie"}, "description": {"en": "The devil has Advantage on saving throws against spells and other magical effects.", "fr": "Le diable a l’Avantage aux jets de sauvegarde contre les sorts et autres effets magiques."}},
+      {"kind": "multiattack", "count": 2, "with": ["conjure-infernal-chain"], "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The devil makes two Chain attacks and uses Conjure Infernal Chain.", "fr": "Le diable effectue deux attaques de Chaîne et recourt à Invocation de chaîne infernale."}},
+      {"kind": "turnStartAura", "ability": "wisdom", "dc": 15, "condition": "frightened", "rangeFeet": 30, "sight": true, "name": {"en": "Unnerving Gaze", "fr": "Regard dérangeant"}, "description": {"en": "Reaction. Trigger: A creature the devil can see starts its turn within 30 feet of the devil and can see the devil. Response—Wisdom Saving Throw: DC 15, the triggering creature. Failure: The target has the Frightened condition until the end of its turn. Success: The target is immune to this devil’s Unnerving Gaze for 24 hours.", "fr": "Réaction. Déclencheur : une créature que le diable voit commence son tour dans un rayon de 9 m du diable et peut le voir. Conséquences—JS Sagesse : DD 15, la créature ayant déclenché la Réaction. Échec : la cible subit l’état Effrayé jusqu’à la fin de son tour suivant. Réussite : la cible est immunisée contre le Regard dérangeant de ce diable pendant 24 heures."}}
+    ],
+    "attacks": [
+      {"id": "chain", "name": {"en": "Chain", "fr": "Chaîne"}, "kind": "melee", "bonus": 7, "reach": 10, "damage": "2d6+4", "damageType": "slashing", "grapple": {"escapeDc": 14, "maxSize": "large", "while": ["restrained"], "limit": 2}}
+    ],
+    "saveAttacks": [
+      {"id": "conjure-infernal-chain", "name": {"en": "Conjure Infernal Chain", "fr": "Invocation de chaîne infernale"}, "ability": "dexterity", "dc": 15, "area": "single", "rangeFeet": 60, "damage": "2d4+4", "damageType": "fire", "condition": "restrained", "until": "sourceTurnEnd"}
+    ]
+  },
+  {
+    "id": "cloaker", "name": {"en": "Cloaker", "fr": "Manteleur"},
+    "type": {"en": "Large Aberration, Chaotic Neutral", "fr": "Aberration de taille G, Chaotique Neutre"},
+    "size": "large", "armorClass": 14, "hitPoints": 91, "hitDice": "14d10+14", "speed": 10, "flySpeed": 40, "initiative": 5,
+    "abilities": {"strength": 17, "dexterity": 15, "constitution": 12, "intelligence": 13, "wisdom": 14, "charisma": 7},
+    "skills": {"stealth": 5},
+    "challengeRating": "8", "experience": 3900, "proficiencyBonus": 3, "darkvision": 120,
+    "conditionImmunities": ["frightened"],
+    "traits": [
+      {"kind": "lightSensitivity", "name": {"en": "Light Sensitivity", "fr": "Sensibilité à la lumière"}, "description": {"en": "While in Bright Light, the cloaker has Disadvantage on attack rolls.", "fr": "Exposé à une Lumière vive, le manteleur subit le Désavantage aux jets d’attaque."}},
+      {"kind": "multiattack", "count": 3, "limits": {"attach": 1, "tail": 2}, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The cloaker makes one Attach attack and two Tail attacks.", "fr": "Le manteleur effectue une attaque d’Enveloppement et deux attaques de Queue."}},
+      {"kind": "text", "name": {"en": "Phantasms (Recharge after a Short or Long Rest)", "fr": "Fantasmagories (recharge après un Repos court ou long)"}, "description": {"en": "Bonus Action. The cloaker casts the Mirror Image spell, requiring no spell components and using Wisdom as the spellcasting ability. The spell ends early if the cloaker starts or ends its turn in Bright Light.", "fr": "Action Bonus. Le manteleur lance le sort image miroir, sans composantes matérielles, la Sagesse étant sa caractéristique d’incantation. Le sort prend fin prématurément si le manteleur démarre son tour sous une Lumière vive."}}
+    ],
+    "attacks": [
+      {"id": "attach", "name": {"en": "Attach", "fr": "Enveloppement"}, "kind": "melee", "bonus": 6, "damage": "3d6+3", "damageType": "piercing", "grapple": {"escapeDc": 14, "maxSize": "large", "while": ["blinded"]}},
+      {"id": "tail", "name": {"en": "Tail", "fr": "Queue"}, "kind": "melee", "bonus": 6, "reach": 10, "damage": "1d10+3", "damageType": "slashing"}
+    ],
+    "saveAttacks": [
+      {"id": "moan", "name": {"en": "Moan", "fr": "Lamentation"}, "ability": "wisdom", "dc": 13, "area": "far", "condition": "frightened", "until": "sourceTurnEnd", "bonusAction": true, "immuneOnSuccess": true}
+    ]
+  },
+  {
+    "id": "frost-giant", "name": {"en": "Frost Giant", "fr": "Géant du givre"},
+    "type": {"en": "Huge Giant, Neutral Evil", "fr": "Géant de taille TG, Neutre Mauvais"},
+    "size": "huge", "armorClass": 15, "hitPoints": 149, "hitDice": "13d12+65", "speed": 40, "initiative": 2,
+    "abilities": {"strength": 23, "dexterity": 9, "constitution": 21, "intelligence": 9, "wisdom": 10, "charisma": 12},
+    "skills": {"athletics": 9, "perception": 3},
+    "savingThrows": {"constitution": 8, "wisdom": 3, "charisma": 4},
+    "challengeRating": "8", "experience": 3900, "proficiencyBonus": 3,
+    "immunities": ["cold"],
+    "traits": [
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The giant makes two attacks, using Frost Axe or Great Bow in any combination.", "fr": "Le géant effectue deux attaques, réparties à sa guise entre Hache de givre et Grand arc."}},
+      {"kind": "text", "name": {"en": "War Cry (Recharge 5–6)", "fr": "Cri de guerre (recharge 5–6)"}, "description": {"en": "Bonus Action. The giant or one creature of its choice that can see or hear it gains 16 (2d10 + 5) Temporary Hit Points and has Advantage on attack rolls until the start of the giant’s next turn.", "fr": "Action Bonus. Le géant ou une créature de son choix parmi celles qui l’entendent ou le voient reçoit 16 (2d10 + 5) points de vie temporaires, ainsi que l’Avantage aux jets d’attaque jusqu’au début du tour suivant du géant."}}
+    ],
+    "attacks": [
+      {"id": "frost-axe", "name": {"en": "Frost Axe", "fr": "Hache de givre"}, "kind": "melee", "bonus": 9, "reach": 10, "damage": "2d12+6", "damageType": "slashing", "extraDamage": "2d8", "extraDamageType": "cold"},
+      {"id": "great-bow", "name": {"en": "Great Bow", "fr": "Grand arc"}, "kind": "ranged", "bonus": 9, "rangeNormal": 150, "rangeLong": 600, "damage": "2d10+6", "damageType": "piercing", "extraDamage": "2d6", "extraDamageType": "cold"}
+    ]
+  },
+  {
+    "id": "hezrou", "name": {"en": "Hezrou", "fr": "Hezrou"},
+    "type": {"en": "Large Fiend (Demon), Chaotic Evil", "fr": "Fiélon (Démon) de taille G, Chaotique Mauvais"},
+    "size": "large", "armorClass": 18, "hitPoints": 157, "hitDice": "15d10+75", "speed": 30, "initiative": 6,
+    "abilities": {"strength": 19, "dexterity": 17, "constitution": 20, "intelligence": 5, "wisdom": 12, "charisma": 13},
+    "savingThrows": {"strength": 7, "constitution": 8, "wisdom": 4},
+    "challengeRating": "8", "experience": 3900, "proficiencyBonus": 3, "darkvision": 120,
+    "resistances": ["cold", "fire", "lightning"], "immunities": ["poison"], "conditionImmunities": ["poisoned"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Demonic Restoration", "fr": "Restauration démoniaque"}, "description": {"en": "If the hezrou dies outside the Abyss, its body dissolves into ichor, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Abyss.", "fr": "Si le hezrou meurt hors des Abysses, son corps se dissout en ichor et il en acquiert aussitôt un nouveau en revenant à la vie avec tous ses pv, quelque part dans les Abysses."}},
+      {"kind": "magicResistance", "name": {"en": "Magic Resistance", "fr": "Résistance à la magie"}, "description": {"en": "The hezrou has Advantage on saving throws against spells and other magical effects.", "fr": "Le hezrou a l’Avantage aux jets de sauvegarde contre les sorts et autres effets magiques."}},
+      {"kind": "turnStartAura", "ability": "constitution", "dc": 16, "condition": "poisoned", "rangeFeet": 10, "name": {"en": "Stench", "fr": "Puanteur"}, "description": {"en": "Constitution Saving Throw: DC 16, any creature that starts its turn in a 10-foot Emanation originating from the hezrou. Failure: The target has the Poisoned condition until the start of its next turn.", "fr": "JS Constitution : DD 16, toute créature qui commence son tour dans une Émanation de 3 m centrée sur le hezrou. Échec : la cible subit l’état Empoisonné jusqu’au début de son tour suivant."}},
+      {"kind": "multiattack", "count": 3, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The hezrou makes three Rend attacks.", "fr": "Le hezrou effectue trois attaques de Saignée."}},
+      {"kind": "bonusMove", "feet": 20, "name": {"en": "Leap", "fr": "Bond"}, "description": {"en": "Bonus Action. The hezrou jumps up to 30 feet by spending 10 feet of movement.", "fr": "Action Bonus. Le hezrou effectue un saut d’un maximum de 9 m en dépensant 3 m de déplacement."}}
+    ],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 7, "damage": "1d4+4", "damageType": "slashing", "extraDamage": "2d8", "extraDamageType": "poison"}
+    ]
+  },
+  {
+    "id": "hydra", "name": {"en": "Hydra", "fr": "Hydre"},
+    "type": {"en": "Huge Monstrosity, Unaligned", "fr": "Monstruosité de taille TG, non alignée"},
+    "size": "huge", "armorClass": 15, "hitPoints": 184, "hitDice": "16d12+80", "speed": 40, "swimSpeed": 40, "initiative": 4,
+    "abilities": {"strength": 20, "dexterity": 12, "constitution": 20, "intelligence": 2, "wisdom": 10, "charisma": 7},
+    "skills": {"perception": 6},
+    "challengeRating": "8", "experience": 3900, "proficiencyBonus": 3, "darkvision": 60,
+    "conditionImmunities": ["blinded", "charmed", "deafened", "frightened", "stunned", "unconscious"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Hold Breath", "fr": "Apnée"}, "description": {"en": "The hydra can hold its breath for 1 hour.", "fr": "L’hydre peut retenir son souffle pendant 1 heure."}},
+      {"kind": "multipleHeads", "heads": 5, "threshold": 25, "regrow": 2, "heal": 20, "name": {"en": "Multiple Heads", "fr": "Têtes multiples"}, "description": {"en": "The hydra has five heads. Whenever the hydra takes 25 damage or more on a single turn, one of its heads dies. The hydra dies if all its heads are dead. At the end of each of its turns when it has at least one living head, the hydra grows two heads for each of its heads that died since its last turn, unless it has taken Fire damage since its last turn. The hydra regains 20 Hit Points when it grows new heads.", "fr": "L’hydre est dotée de cinq têtes. Chaque fois que l’hydre subit au moins 25 dégâts dans un même tour, l’une de ses têtes meurt. L’hydre meurt quand toutes ses têtes sont mortes. À la fin de chacun de ses tours et à condition d’avoir au moins une tête vivante, deux têtes lui repoussent par tête morte depuis son tour précédent, sauf si elle a subi des dégâts de feu entre-temps. L’hydre récupère 20 points de vie quand il lui pousse de nouvelles têtes."}},
+      {"kind": "text", "name": {"en": "Reactive Heads", "fr": "Têtes réactives"}, "description": {"en": "For each head the hydra has beyond one, it gets an extra Reaction that can be used only for Opportunity Attacks.", "fr": "Chaque tête dont est dotée l’hydre en plus de la première lui octroie une Réaction supplémentaire qu’elle ne peut jouer que pour effectuer une attaque d’Opportunité."}},
+      {"kind": "multiattack", "count": 5, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The hydra makes as many Bite attacks as it has heads.", "fr": "L’hydre effectue autant d’attaques de Morsure qu’elle a de têtes."}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 8, "reach": 10, "damage": "1d10+5", "damageType": "piercing"}
+    ]
+  },
+  {
+    "id": "spirit-naga", "name": {"en": "Spirit Naga", "fr": "Naga corrupteur"},
+    "type": {"en": "Large Fiend, Chaotic Evil", "fr": "Fiélon de taille G, Chaotique Mauvais"},
+    "size": "large", "armorClass": 17, "hitPoints": 135, "hitDice": "18d10+36", "speed": 40, "initiative": 3,
+    "abilities": {"strength": 18, "dexterity": 17, "constitution": 14, "intelligence": 16, "wisdom": 15, "charisma": 16},
+    "savingThrows": {"dexterity": 6, "constitution": 5, "wisdom": 5, "charisma": 6},
+    "challengeRating": "8", "experience": 3900, "proficiencyBonus": 3, "darkvision": 60,
+    "immunities": ["poison"], "conditionImmunities": ["charmed", "poisoned"],
+    "spells": [{"spell": "hold-person", "level": 3, "dc": 14, "attackBonus": 6, "perDay": 2, "ability": "intelligence"}, {"spell": "lightning-bolt", "level": 4, "dc": 14, "attackBonus": 6, "perDay": 2, "ability": "intelligence"}],
+    "traits": [
+      {"kind": "text", "name": {"en": "Fiendish Restoration", "fr": "Restauration fiélonne"}, "description": {"en": "If it dies, the naga returns to life in 1d6 days and regains all its Hit Points. Only a Wish spell can prevent this trait from functioning.", "fr": "S’il meurt, le naga revient à la vie en 1d6 jours et récupère tous ses points de vie. Seul le sort souhait peut empêcher ce trait de fonctionner."}},
+      {"kind": "multiattack", "count": 3, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The naga makes three attacks, using Bite or Necrotic Ray in any combination.", "fr": "Le naga effectue trois attaques, réparties à sa guise entre Morsure et Rayon nécrotique."}},
+      {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The naga casts one of the following spells, requiring no Somatic or Material components and using Intelligence as the spellcasting ability (spell save DC 14): At Will: Detect Magic, Mage Hand, Minor Illusion, Water Breathing 2/Day Each: Detect Thoughts, Dimension Door, Hold Person (level 3 version), Lightning Bolt (level 4 version)", "fr": "Le naga lance l’un des sorts suivants sans composantes matérielles ni somatiques, l’Intelligence étant sa caractéristique d’incantation (DD de sauvegarde 14) : À volonté : détection de la magie, illusion mineure, main du mage, respiration aquatique 2/jour chacun : détection des pensées, éclair (au 4e niveau), immobilisation de personne (au 3e niveau), porte dimensionnelle"}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 7, "reach": 10, "damage": "1d6+4", "damageType": "piercing", "extraDamage": "4d6", "extraDamageType": "poison"},
+      {"id": "necrotic-ray", "name": {"en": "Necrotic Ray", "fr": "Rayon nécrotique"}, "kind": "ranged", "bonus": 6, "rangeNormal": 60, "rangeLong": 60, "damage": "6d6", "damageType": "necrotic"}
+    ]
+  },
+  {
+    "id": "tyrannosaurus-rex", "name": {"en": "Tyrannosaurus Rex", "fr": "Tyrannosaure"},
+    "type": {"en": "Huge Beast (Dinosaur), Unaligned", "fr": "Bête (Dinosaure) de taille TG, non alignée"},
+    "size": "huge", "armorClass": 13, "hitPoints": 136, "hitDice": "13d12+52", "speed": 50, "initiative": 3,
+    "abilities": {"strength": 25, "dexterity": 10, "constitution": 19, "intelligence": 2, "wisdom": 12, "charisma": 9},
+    "skills": {"perception": 4},
+    "savingThrows": {"strength": 10, "wisdom": 4},
+    "challengeRating": "8", "experience": 3900, "proficiencyBonus": 3,
+    "traits": [
+      {"kind": "multiattack", "count": 2, "limits": {"bite": 1, "tail": 1}, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The tyrannosaurus makes one Bite attack and one Tail attack.", "fr": "Le tyrannosaure effectue une attaque de Morsure et une de Queue."}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 10, "reach": 10, "damage": "4d12+7", "damageType": "piercing", "grapple": {"escapeDc": 17, "maxSize": "large", "while": ["restrained"]}},
+      {"id": "tail", "name": {"en": "Tail", "fr": "Queue"}, "kind": "melee", "bonus": 10, "reach": 15, "damage": "4d8+7", "damageType": "bludgeoning", "conditionOnHit": "prone", "conditionOnHitMaxSize": "huge"}
+    ]
+  },
+  {
+    "id": "young-bronze-dragon", "name": {"en": "Young Bronze Dragon", "fr": "Jeune dragon de bronze"},
+    "type": {"en": "Large Dragon (Metallic), Lawful Good", "fr": "Dragon (Métallique) de taille G, Loyal Bon"},
+    "size": "large", "armorClass": 17, "hitPoints": 142, "hitDice": "15d10+60", "speed": 40, "flySpeed": 80, "swimSpeed": 40, "initiative": 3,
+    "abilities": {"strength": 21, "dexterity": 10, "constitution": 19, "intelligence": 14, "wisdom": 13, "charisma": 17},
+    "skills": {"insight": 4, "perception": 7, "stealth": 3},
+    "savingThrows": {"dexterity": 3, "wisdom": 4},
+    "challengeRating": "8", "experience": 3900, "proficiencyBonus": 3, "darkvision": 120,
+    "immunities": ["lightning"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Amphibious", "fr": "Amphibie"}, "description": {"en": "The dragon can breathe air and water.", "fr": "Le dragon peut respirer sous l’eau comme à l’air libre."}},
+      {"kind": "multiattack", "count": 3, "replace": ["repulsion-breath"], "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The dragon makes three Rend attacks. It can replace one attack with a use of Repulsion Breath.", "fr": "Le dragon effectue trois attaques de Saignée. Il peut remplacer l’une de ces attaques par une utilisation de Souffle répulsif."}}
+    ],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 8, "reach": 10, "damage": "2d10+5", "damageType": "slashing"}
+    ],
+    "saveAttacks": [
+      {"id": "lightning-breath", "name": {"en": "Lightning Breath", "fr": "Souffle de foudre"}, "ability": "dexterity", "dc": 15, "area": "far", "damage": "9d10", "damageType": "lightning", "halfOnSuccess": true, "recharge": 5},
+      {"id": "repulsion-breath", "name": {"en": "Repulsion Breath", "fr": "Souffle répulsif"}, "ability": "strength", "dc": 15, "area": "near", "condition": "prone"}
+    ]
+  },
+  {
+    "id": "young-green-dragon", "name": {"en": "Young Green Dragon", "fr": "Jeune dragon vert"},
+    "type": {"en": "Large Dragon (Chromatic), Lawful Evil", "fr": "Dragon (Chromatique) de taille G, Loyal Mauvais"},
+    "size": "large", "armorClass": 18, "hitPoints": 136, "hitDice": "16d10+48", "speed": 40, "flySpeed": 80, "swimSpeed": 40, "initiative": 4,
+    "abilities": {"strength": 19, "dexterity": 12, "constitution": 17, "intelligence": 16, "wisdom": 13, "charisma": 15},
+    "skills": {"deception": 5, "perception": 7, "stealth": 4},
+    "savingThrows": {"dexterity": 4, "wisdom": 4},
+    "challengeRating": "8", "experience": 3900, "proficiencyBonus": 3, "darkvision": 120,
+    "immunities": ["poison"], "conditionImmunities": ["poisoned"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Amphibious", "fr": "Amphibie"}, "description": {"en": "The dragon can breathe air and water.", "fr": "Le dragon peut respirer sous l’eau comme à l’air libre."}},
+      {"kind": "multiattack", "count": 3, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The dragon makes three Rend attacks.", "fr": "Le dragon effectue trois attaques de Saignée."}}
+    ],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 7, "reach": 10, "damage": "2d6+4", "damageType": "slashing", "extraDamage": "2d6", "extraDamageType": "poison"}
+    ],
+    "saveAttacks": [
+      {"id": "poison-breath", "name": {"en": "Poison Breath", "fr": "Souffle empoisonné"}, "ability": "constitution", "dc": 14, "area": "near", "damage": "12d6", "damageType": "poison", "halfOnSuccess": true, "recharge": 5}
+    ]
+  }
+]
