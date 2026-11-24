@@ -202,6 +202,10 @@ public sealed class Combatant
     internal int SeveredLimbs { get; set; }
     /// <summary>Turn Undead: turned (Frightened, Incapacitated, it flees) until the end of this round; 0 when not turned.</summary>
     internal int TurnedUntilRound { get; set; }
+    /// <summary>The monster that charmed this party character with a spell or an action (read only while Charmed): it can't attack that monster.</summary>
+    public string? CharmedBy { get; internal set; }
+    /// <summary>The Charmed condition is a domination (Dominate Person): the character obeys its charmer and loses its turns.</summary>
+    public bool Dominated { get; internal set; }
     /// <summary>Command ("Halt"): does nothing on its next turn.</summary>
     internal bool SkipTurn { get; set; }
     /// <summary>Conditions imposed by a Concentration spell (see <see cref="ConcentrationBy"/>), removed when it ends.</summary>

@@ -203,6 +203,7 @@
       {"kind": "text", "name": {"en": "Charm", "fr": "Charme"}, "description": {"en": "The succubus casts Dominate Person (level 8 version), requiring no spell components and using Charisma as the spellcasting ability (spell save DC 15).", "fr": "Le succube lance domination de personne (au 8e niveau), sans composantes de sort, le Charisme étant sa caractéristique d’incantation (DD de sauvegarde 15)."}},
       {"kind": "text", "name": {"en": "Shape-Shift", "fr": "Changement d’aspect"}, "description": {"en": "Bonus Action. The succubus shape-shifts into a Medium or Small Humanoid, or it returns to its true form. Its game statistics are the same in each form, except its Fly Speed is available only in its true form. Any equipment it is wearing or carrying isn’t transformed.", "fr": "Action Bonus. Le succube se transforme en Humanoïde de taille M ou P, ou bien reprend sa forme véritable. En dehors de sa catégorie de taille, son profil de jeu reste le même sous toutes les formes, si ce n’est la Vitesse de vol propre à sa forme véritable. Rien de ce qu’il porte n’est transformé."}}
     ],
+    "spells": [{"spell": "dominate-person", "level": 8, "dc": 15, "attackBonus": 7, "ability": "charisma"}],
     "attacks": [
       {"id": "fiendish-touch", "name": {"en": "Fiendish Touch", "fr": "Contact fiélon"}, "kind": "melee", "bonus": 7, "damage": "2d10+5", "damageType": "psychic"}
     ],

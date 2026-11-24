@@ -22,7 +22,7 @@
     ],
     "saveAttacks": [
       {"id": "consume-memories", "name": {"en": "Consume Memories", "fr": "Assimilation de mémoire"}, "ability": "intelligence", "dc": 16, "area": "single", "rangeFeet": 30, "damage": "3d6", "damageType": "psychic", "halfOnSuccess": true, "targetCondition": "grappled"},
-      {"id": "dominate-mind", "name": {"en": "Dominate Mind", "fr": "Domination d’esprit"}, "ability": "wisdom", "dc": 16, "area": "single", "rangeFeet": 30, "condition": "charmed", "repeatSave": true, "perDay": 2}
+      {"id": "dominate-mind", "name": {"en": "Dominate Mind", "fr": "Domination d’esprit"}, "ability": "wisdom", "dc": 16, "area": "single", "rangeFeet": 30, "condition": "charmed", "repeatSave": true, "perDay": 2, "dominates": true}
     ]
   },
   {
@@ -60,6 +60,7 @@
       {"kind": "multiattack", "count": 2, "replace": ["poisonous-spittle"], "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The naga makes two Bite attacks. It can replace any attack with a use of Poisonous Spittle.", "fr": "Le naga effectue deux attaques de"}},
       {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The naga casts one of the following spells, requiring no Somatic or Material components and using Wisdom as the spellcasting ability (spell save DC 16): At Will: Thaumaturgy 1/Day Each: Clairvoyance, Cure Wounds (level 6 version), Flame Strike (level 6 version), Geas, True Seeing", "fr": "Le naga lance l’un des sorts suivants sans composantes matérielles ni somatiques, la Sagesse étant sa caractéristique d’incantation (DD de sauvegarde 16) : À volonté : thaumaturgie 1/jour chacun : clairvoyance, colonne de flamme (au 6e niveau), quête, soins (au 6e niveau), vision suprême"}}
     ],
+    "spells": [{"spell": "flame-strike", "level": 6, "dc": 16, "attackBonus": 8, "perDay": 1, "ability": "wisdom"}],
     "attacks": [
       {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 8, "reach": 10, "damage": "2d12+4", "damageType": "piercing", "extraDamage": "4d10", "extraDamageType": "poison"}
     ],

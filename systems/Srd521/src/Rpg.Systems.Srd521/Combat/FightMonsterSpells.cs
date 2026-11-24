@@ -80,7 +80,7 @@ public sealed partial class Fight
                 continue;
             switch (definition.Effect)
             {
-                case SpellSaveEffect { Condition: { } condition, Damage: null, Area: SpellArea.Single } when spell.PerDay is not null:
+                case SpellSaveEffect { Condition: { } condition, Damage: null, Area: SpellArea.Single } when spell.PerDay is not null || condition == Condition.Charmed:
                     if ((targets.Contains(preferred) ? preferred : targets.FirstOrDefault(t => !t.Conditions.Has(condition))) is { } held && !held.Conditions.Has(condition))
                         return (spell, held);
                     break;
@@ -114,10 +114,14 @@ public sealed partial class Fight
         return best is { } chosen ? (chosen.Item1, chosen.Item2) : null;
     }
 
+    /// <summary>A charmed party character can't attack, nor target with a harmful spell, the monster that charmed it.</summary>
+    internal bool CharmedAgainst(Combatant attacker, Combatant target) =>
+        attacker.IsPlayer && attacker.CharmedBy == target.Id && attacker.Conditions.Has(Condition.Charmed);
+
     /// <summary>The creatures among <paramref name="candidates"/> within the spell's range that the monster can see.</summary>
     private List<Combatant> SpellTargets(Combatant monster, SpellDefinition definition, IEnumerable<Combatant> candidates)
     {
-        int range = Math.Max(definition.RangeFeet ?? 5, 5);
+        int range = Math.Max((definition.Effect as SpellSaveEffect)?.ReachFeet ?? definition.RangeFeet ?? 5, 5);
         return [.. candidates.Where(t => !t.Dead && RangeBetween(monster, t).Feet() <= range && CanSee(monster, t))];
     }
 
@@ -150,8 +154,17 @@ public sealed partial class Fight
                 SpellArea.Near => save.ReachFeet >= 60 ? MonsterArea.Far : MonsterArea.Near,
                 _ => MonsterArea.Single,
             },
-            RangeFeet = Math.Max(definition.RangeFeet ?? 5, 5),
+            RangeFeet = Math.Max(save.ReachFeet ?? definition.RangeFeet ?? 5, 5),
             Magical = true,
+            ExtraDamage = save.ExtraDamage,
+            ExtraDamageType = save.ExtraDamageType,
+            ExtraOnFailOnly = save.ExtraOnFailOnly,
+            Confuses = save.Confuse,
+            Dominates = spell.Spell.StartsWith("dominate-", StringComparison.Ordinal),
+            TargetAdvantage = save.FightAdvantage,
+            // Phantasmal Killer: the damage again each turn of the frightened target (played at the start of its turns).
+            ConditionDamage = save.RecurringDamage ? save.Damage : null,
+            ConditionDamageType = save.RecurringDamage ? save.DamageType : null,
         };
     }
 
@@ -590,6 +603,9 @@ public sealed partial class Fight
                 held.Conditions = held.Conditions.Without(Enum.Parse<Condition>(condition));
             held.SpellConditions = [];
             held.ConcentrationBy = null;
+            held.ConfusedDc = 0;
+            held.Dominated = false;
+            held.CharmedBy = null;
             held.HoldDc = 0;
             held.HoldCondition = null;
             held.HoldAbility = null;

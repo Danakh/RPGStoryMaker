@@ -217,7 +217,7 @@ public static class ContentValidator
                     errors.Add($"Monster {monster.Id}: {spell.Spell} cast below its level.");
                 else if (spell.BonusAction
                     ? definition.Effect is not (SpellHealEffect or SpellAttackEffect { Rider: "spiritualWeapon" } or SpellSpecialEffect { Id: "bless" or "sanctuary" or "lesser-restoration" or "dispel-magic" })
-                    : definition.Effect is not (SpellAttackEffect { Rider: null } or SpellSaveEffect { Flee: false, Sap: false, Outline: false } or SpellMissilesEffect or SpellSpecialEffect { Id: "command" or "sleep" or "invisibility" or "spirit-guardians" }))
+                    : definition.Effect is not (SpellAttackEffect { Rider: null } or SpellSaveEffect { Flee: false, Sap: false, Outline: false, Lingers: false } or SpellMissilesEffect or SpellSpecialEffect { Id: "command" or "sleep" or "invisibility" or "spirit-guardians" }))
                     errors.Add($"Monster {monster.Id}: {spell.Spell} has an effect the engine does not play for monsters{(spell.BonusAction ? " as a Bonus Action" : "")}.");
                 else if (spell.Pool is not null && spell.PerDay is null)
                     errors.Add($"Monster {monster.Id}: {spell.Spell} has a pool but no uses per day.");

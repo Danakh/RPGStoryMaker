@@ -142,6 +142,8 @@ public sealed partial class Fight
                 throw new LocalizedException("Cible invalide.", "Invalid target.");
             if (SwallowBlocks(pc, target) is { } swallowed)
                 throw new LocalizedException(swallowed);
+            if (CharmedAgainst(pc, target))
+                throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{pc.Name[l]}, charmé, ne peut pas viser {target.Name[l]}.", $"{pc.Name[l]}, charmed, can’t target {target.Name[l]}.")));
             if (Absent(target))
                 throw new LocalizedException("Cible invalide.", "Invalid target.");
             int range = spell.Effect is SpellAttackEffect { Melee: true, Rider: not "spiritualWeapon" } ? 5
@@ -1138,6 +1140,14 @@ public sealed partial class Fight
     {
         if (damage > 0 && target.SleepStage > 0 && !target.Dead)
             WakeUp(target);
+        // Charm Monster: damage from the charmer's side ends it (not a domination).
+        if (damage > 0 && target.IsPlayer && !attacker.OnPartySide && target.CharmedBy is not null && !target.Dominated && target.Conditions.Has(Condition.Charmed) && !target.Dead)
+        {
+            target.Conditions = target.Conditions.Without(Condition.Charmed);
+            target.SpellConditions = [.. target.SpellConditions.Where(c => c != nameof(Condition.Charmed))];
+            target.CharmedBy = null;
+            Say(LocalizedText.Create(l => l.Pick($"  {target.Name[l]} n’est plus charmé (il a subi des dégâts).", $"  {target.Name[l]} is no longer charmed (it took damage).")));
+        }
         if (damage <= 0 || target.IsPlayer)
             return;
         if (target.TurnedUntilRound > 0 && !target.Dead)

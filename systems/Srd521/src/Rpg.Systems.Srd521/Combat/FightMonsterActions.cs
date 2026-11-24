@@ -163,13 +163,14 @@ public sealed partial class Fight
         if (action.Area != MonsterArea.Single && !entering)
             Say(LocalizedText.Create(l => $"{monster.Name[l]} — {action.Name[l]}" + l.Pick(" : ", ": ") + string.Join(", ", targets.Select(t => t.Name[l])) + "."));
         // The damage is rolled once, when first needed (after the first save: one target's save comes before its damage).
-        (int Value, string Text)? damage = null;
+        (int Value, string Text)? damage = null, extra = null;
         var source = MonsterActionSource(action.Id, action.Name, action.DamageType ?? DamageType.Bludgeoning, action.Grapple);
         foreach (var t in targets)
         {
             if (t.Dead || IsOver)
                 continue;
-            var save = RollSave(t, action.Ability, action.Dc, action.Condition ?? (action.Grapple is null ? null : Condition.Grappled), entering ? RollMode.Disadvantage : RollMode.Normal,
+            var save = RollSave(t, action.Ability, action.Dc, action.Condition ?? (action.Grapple is null ? null : Condition.Grappled),
+                entering ? RollMode.Disadvantage : action.TargetAdvantage && t.IsPlayer ? RollMode.Advantage : RollMode.Normal,
                 action.Magical, entering ? LocalizedText.Create(l => l.Pick($"entré dans {monster.Name[l]}", $"entered {monster.Name[l]}")) : null);
             var described = D20TestText.Describe(save, SaveLabel(t, action.Ability));
             Say(action.Area == MonsterArea.Single || entering
@@ -198,8 +199,22 @@ public sealed partial class Fight
                         DrainMaximum(t, dealt, action.Name);
                 }
             }
+            if (action.ExtraDamage is { } extraDice && action.ExtraDamageType is { } extraType && !t.Dead)
+            {
+                var more = extra ??= RollDamage(DiceExpression.Parse(extraDice), critical: false, greatWeapon: false);
+                int extraAmount = failed ? more.Value : action.HalfOnSuccess && !action.ExtraOnFailOnly ? more.Value / 2 : 0;
+                if (extraAmount > 0)
+                    Damage(monster, MonsterActionSource(action.Id, action.Name, extraType, null), t, extraAmount, extraType, critical: false, LocalizedText.Invariant(more.Text + (failed ? "" : " / 2")));
+            }
             if (!failed || IsOver || t.Dead)
                 continue;
+            if (action.Confuses && t.IsPlayer)
+            {
+                t.ConfusedDc = action.Dc;
+                if (concentration is not null)
+                    t.ConcentrationBy = monster.Id;
+                Say(LocalizedText.Create(l => l.Pick($"  {t.Name[l]} est confus : à ses tours, 1d10 de 1 à 6 = aucune action.", $"  {t.Name[l]} is confused: on its turns a 1d10 of 1 to 6 means no action.")));
+            }
             if (action.CorrodesMetal)
                 CorrodeMetal(t, action);
             if (action.Possesses && !t.IsDown && Possessable(monster, t))
@@ -211,6 +226,14 @@ public sealed partial class Fight
             else if (action.Condition is { } condition && !t.IsDown && !t.Conditions.Has(condition))
             {
                 InflictUntil(t, condition, action.Name, action.Until, monster);
+                if (condition == Condition.Charmed && t.IsPlayer && t.Conditions.Has(condition))
+                {
+                    t.CharmedBy = monster.Id;
+                    t.Dominated = action.Dominates;
+                    Say(LocalizedText.Create(l => action.Dominates
+                        ? l.Pick($"  {t.Name[l]} est dominé : il obéit à {monster.Name[l]} et ne fera rien à ses tours.", $"  {t.Name[l]} is dominated: it obeys {monster.Name[l]} and does nothing on its turns.")
+                        : l.Pick($"  {t.Name[l]} ne peut pas attaquer {monster.Name[l]} ni le viser d’un sort nuisible.", $"  {t.Name[l]} can’t attack {monster.Name[l]} nor target it with a harmful spell.")));
+                }
                 if (action.RepeatSave && t.Conditions.Has(condition))
                 {
                     Hold(t, action.Dc, condition, action.Ability);

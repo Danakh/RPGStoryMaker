@@ -729,6 +729,18 @@ public sealed partial class Fight
                 FinishTurn();
                 continue;
             }
+            // A dominated party character obeys its dominator; a confused one may do nothing (1d10 of 1 to 6).
+            if (c.IsPlayer && !c.IsDown && !c.Incapacitated && c.Dominated && c.Conditions.Has(Condition.Charmed))
+            {
+                Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]}, dominé, obéit à {Find(c.CharmedBy ?? c.Id).Name[l]} et ne fait rien.", $"{c.Name[l]}, dominated, obeys {Find(c.CharmedBy ?? c.Id).Name[l]} and does nothing.")));
+                FinishTurn();
+                continue;
+            }
+            if (c.IsPlayer && !c.IsDown && !c.Incapacitated && c.ConfusedDc > 0 && ConfusedLosesTurn(c))
+            {
+                FinishTurn();
+                continue;
+            }
             if (c.IsHero && !c.Incapacitated)
                 return;
             // A controlled mount acts on its rider's turn.
@@ -1474,6 +1486,8 @@ public sealed partial class Fight
             return new("Cible invalide.", "Invalid target.");
         if (Absent(target))
             return LocalizedText.Create(l => l.Pick($"{target.Name[l]} a disparu dans le corps de {Find(target.Possessing!).Name[l]}.", $"{target.Name[l]} vanished into {Find(target.Possessing!).Name[l]}’s body."));
+        if (CharmedAgainst(attacker, target))
+            return LocalizedText.Create(l => l.Pick($"{attacker.Name[l]}, charmé, ne peut pas attaquer {target.Name[l]}.", $"{attacker.Name[l]}, charmed, can’t attack {target.Name[l]}."));
         var range = RangeBetween(attacker, target);
         if (!option.CanReach(range))
             return LocalizedText.Create(l => option.Melee
