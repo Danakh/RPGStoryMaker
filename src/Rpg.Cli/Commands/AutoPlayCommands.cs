@@ -117,6 +117,7 @@ internal static class AutoPlayCommands
         {
             MaxInputs = cli.GetInt("max-inputs", new AutoPlayerOptions().MaxInputs),
             MaxConsecutiveFailures = cli.GetInt("max-failures", new AutoPlayerOptions().MaxConsecutiveFailures),
+            ForceProgressAfter = cli.GetInt("force-progress", new AutoPlayerOptions().ForceProgressAfter),
         };
         var player = new AutoPlayer(() =>
             {
@@ -166,7 +167,7 @@ internal static class AutoPlayCommands
 
     private static void PrintStep(AutoPlayStep step, Language l)
     {
-        if (step.Kind == "input" && step.Input is { } input)
+        if (step.Kind is "input" or "progress" && step.Input is { } input)
             Console.WriteLine($"> {input.Text}   [{input.Source}]");
         if (step.Error is { } error)
             Console.Error.WriteLine(l.Pick("Erreur du modèle : ", "Model error: ") + error[l] + l.Pick(" — tour rejoué depuis la sauvegarde.", " — turn replayed from the save."));

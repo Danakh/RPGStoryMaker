@@ -91,7 +91,7 @@ dotnet run --project src/Rpg.Cli -- mcp config
 dotnet run --project src/Rpg.Cli -- simulate all --seeds 200 [--companions auto] [--allies] [--scene-light] [--classes fighter,rogue] [--log]
 dotnet run --project src/Rpg.Cli -- bench run all --preset lmstudio --model qwen3-14b --judge-preset claude-code --judge-model sonnet --timeout 600
 dotnet run --project src/Rpg.Cli -- bench run shrine-inn-fr --llm walkthrough      # no model; also: bench list|judge|compare
-dotnet run --project src/Rpg.Cli -- play auto Thorin --campaign willow-vale-chronicles --preset lmstudio --model qwen3-14b --seed 1 [--max-inputs 400] [--vary]
+dotnet run --project src/Rpg.Cli -- play auto Thorin --campaign willow-vale-chronicles --preset lmstudio --model qwen3-14b --seed 1 [--max-inputs 400] [--force-progress 30] [--vary]
 dotnet run --project src/Rpg.Cli -- play auto continue thorinauto
 
 # Fight against SRD monsters (turn by turn, or --auto; --save writes HP/uses/XP back)

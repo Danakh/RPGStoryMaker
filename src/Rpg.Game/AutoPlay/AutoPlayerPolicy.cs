@@ -21,6 +21,8 @@ public static class AutoPlayInputSource
     public const string Companion = "companion";
     /// <summary>What the character's situation calls for (<see cref="Rules.IPartyRules.SuggestedInputs"/>), sent again in a scene.</summary>
     public const string Character = "character";
+    /// <summary>Not an input to the GM: the engine moved a stalled scene on (<see cref="AutoPlayerOptions.ForceProgressAfter"/>).</summary>
+    public const string Progress = "progress";
 }
 
 /// <summary>

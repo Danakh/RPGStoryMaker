@@ -1,4 +1,5 @@
 using Rpg.AI;
+using Rpg.Game.GameMaster;
 using Rpg.Localization;
 
 namespace Rpg.Game.AutoPlay;
@@ -11,10 +12,18 @@ public sealed record AutoPlayerOptions
     public int MaxConsecutiveFailures { get; init; } = 3;
     /// <summary>Automatic turns in one encounter, at most (an endless fight stops the game).</summary>
     public int MaxEncounterCommands { get; init; } = 300;
+    /// <summary>
+    /// Inputs in one adventure scene past which the player has the engine move the story on (<see cref="GameEngine.ProgressOptions"/>,
+    /// the first one: a planned fight not fought yet, the conclusion, then an exit), like a player tired of a GM going round in
+    /// circles, as soon as the engine offers it (<see cref="AdventureActions.ForcedProgressAfter"/>, which a lower value waits for);
+    /// 0: never. Well above what Claude Haiku needs (a scene past 30 inputs in a few games, mostly final scenes), far
+    /// below the endless scenes of Qwen3-14B (up to ~600).
+    /// </summary>
+    public int ForceProgressAfter { get; init; } = 30;
 }
 
 /// <summary>What one step of an automatic game was, for a display following the game.</summary>
-/// <param name="Kind">"start", "input", "roll", "encounter", "choices".</param>
+/// <param name="Kind">"start", "input", "progress" (forced by the engine), "roll", "encounter", "choices".</param>
 /// <param name="Input">The input sent (input steps), the encounter command, or null.</param>
 /// <param name="Outcome">Null when the step failed (<paramref name="Error"/>).</param>
 public sealed record AutoPlayStep(string Kind, AutoPlayerInput? Input, TurnOutcome? Outcome, LocalizedText? Error);
@@ -129,6 +138,16 @@ public sealed class AutoPlayer(Func<GameEngine> load, Action<GameSession> save, 
                     return Stop(AutoPlayStopReason.Completed, engine.Adventure?.Title[l] ?? "");
                 if (inputs >= _options.MaxInputs)
                     return Stop(AutoPlayStopReason.MaxInputs, inputs.ToString(System.Globalization.CultureInfo.InvariantCulture));
+
+                // A scene that never ends: the engine moves the story on, as the play page offers it to a player.
+                if (_options.ForceProgressAfter > 0 && engine.SceneInputs >= _options.ForceProgressAfter && engine.ProgressOptions is [var option, ..])
+                {
+                    inputs++;
+                    Report.Inputs.Add(new AutoPlayInputRecord(Report.Inputs.Count + 1, option.Label[l], AutoPlayInputSource.Progress, DateTimeOffset.Now));
+                    recorder.Input = Report.Inputs.Count;
+                    await StepAsync("progress", new AutoPlayerInput(option.Label[l], AutoPlayInputSource.Progress), () => engine.ForceProgressAsync(option.Id, cancellationToken));
+                    continue;
+                }
 
                 var input = await policy.ChooseInputAsync(engine, cancellationToken);
                 inputs++;

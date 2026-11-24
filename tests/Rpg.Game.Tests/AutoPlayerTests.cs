@@ -270,6 +270,31 @@ public class AutoPlayerTests
         Assert.Equal(AutoPlayStopReason.Completed, read.Stop!.Reason);
     }
 
+    /// <summary>
+    /// A scene that never ends: past <see cref="AutoPlayerOptions.ForceProgressAfter"/> inputs (once the engine offers it), the
+    /// engine takes its exit.
+    /// </summary>
+    [Fact]
+    public async Task AStalledScene_IsMovedOnByTheEngine()
+    {
+        int limit = AdventureActions.ForcedProgressAfter(Door.Scenes[0]);
+        var answers = new List<string> { Gm("Le départ.", scene: "Le départ", suggestions: ["Regarder 1"]) };
+        for (int i = 1; i <= limit; i++)
+            answers.Add(Gm("Rien.", scene: "Le départ", suggestions: [$"Regarder {i + 1}"]));
+        answers.AddRange(["Résumé du départ.", Gm("Un coffre.", scene: "La fin", suggestions: ["Ouvrir"]), Gm("Il est vide.", scene: "La fin")]);
+        // Asked to force earlier than the engine offers: it waits for the offer.
+        var harness = new Harness(answers, Door, new AutoPlayerOptions { ForceProgressAfter = 3, MaxInputs = limit + 2 });
+
+        var stop = await harness.RunAsync();
+
+        Assert.Equal(AutoPlayStopReason.MaxInputs, stop.Reason);
+        Assert.Equal(0, harness.Provider.RemainingResponses);
+        Assert.Equal(["Passer à : La fin", "Ouvrir"], harness.Report.Inputs.Skip(limit).Select(i => i.Text));
+        Assert.Equal(AutoPlayInputSource.Progress, harness.Report.Inputs[limit].Source);
+        Assert.Equal("end", harness.Saved.Adventure!.SceneId);
+        Assert.Contains("(progression forcée) Passer à : La fin", AutoPlayReportWriter.Markdown(harness.Report, harness.Saved));
+    }
+
     [Fact]
     public async Task ModelFailures_ReplayTheTurnFromTheSave_ThenStop()
     {

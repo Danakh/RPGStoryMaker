@@ -15,6 +15,9 @@ public sealed record ProgressOption(string Id, LocalizedText Label, LocalizedTex
 // Forced progress: when the GM keeps the story in a scene for too long, the player may ask the engine to move it on.
 public sealed partial class GameEngine
 {
+    /// <summary>Player inputs since the current adventure scene started (forced progress is offered past <see cref="AdventureActions.ForcedProgressAfter"/>).</summary>
+    public int SceneInputs => AdventureSceneInputs();
+
     private const string FightOption = "fight:";
     private const string ExitOption = "exit:";
     private const string EndOption = "end";

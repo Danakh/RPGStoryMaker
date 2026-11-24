@@ -240,6 +240,7 @@ public static class AutoPlayReportWriter
         AutoPlayInputSource.Exit => l.Pick("sortie", "exit"),
         AutoPlayInputSource.Companion => l.Pick("compagnon", "companion"),
         AutoPlayInputSource.Character => l.Pick("personnage", "character"),
+        AutoPlayInputSource.Progress => l.Pick("progression forcée", "forced progress"),
         _ => source,
     };
 }
