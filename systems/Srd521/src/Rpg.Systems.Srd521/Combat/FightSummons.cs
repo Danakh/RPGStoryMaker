@@ -1,6 +1,8 @@
 using Rpg.Core.Dice;
 using Rpg.Localization;
 using Rpg.Systems.Srd521.Characters;
+using Rpg.Systems.Srd521.Conditions;
+using Rpg.Systems.Srd521.Text;
 using Rpg.Systems.Srd521.Definitions;
 using Rpg.Systems.Srd521.Magic;
 
@@ -25,6 +27,77 @@ public sealed partial class Fight
         if (_catalog.Monsters.GetValueOrDefault(Summons.SteedId(Math.Max(cast.Plan.SlotLevel, cast.Spell.Level))) is not { } steed)
             return;
         AddAlly(SteedName(cast.Caster.Sheet.Name), steed, cast.Caster, SteedKey(cast.Caster.Sheet));
+    }
+
+    /// <summary>Summon Dragon: the Draconic Spirit of the slot's level, held by the caster's Concentration.</summary>
+    internal void SummonDragon(SpecialCast cast)
+    {
+        int level = Math.Clamp(Math.Max(cast.Plan.SlotLevel, cast.Spell.Level), Summons.FirstDragonLevel, Summons.LastDragonLevel);
+        if (_catalog.Monsters.GetValueOrDefault(Summons.DragonId(level)) is not { } dragon)
+            return;
+        AddAlly(dragon.Name, dragon, cast.Caster, "summon-dragon:" + cast.Caster.Sheet.Id, cast.Spell.Id);
+    }
+
+    /// <summary>
+    /// Animate Objects: as many Medium Animated Objects as the spellcasting ability modifier (a Medium object counts as one),
+    /// held by the caster's Concentration; the Slam grows with the slot's level.
+    /// </summary>
+    internal void AnimateObjects(SpecialCast cast)
+    {
+        int level = Math.Clamp(Math.Max(cast.Plan.SlotLevel, cast.Spell.Level), Summons.FirstObjectLevel, Summons.LastObjectLevel);
+        if (_catalog.Monsters.GetValueOrDefault(Summons.ObjectId(level)) is not { } template)
+            return;
+        int count = Math.Max(1, As(cast.Caster, () => Stats().AbilityModifier(cast.Plan.Spell.Ability)));
+        for (int i = 1; i <= count; i++)
+            AddAlly(LocalizedText.Create(l => $"{template.Name[l]} {i}"), template, cast.Caster, $"animate-objects:{cast.Caster.Sheet.Id}:{i}", cast.Spell.Id);
+    }
+
+    /// <summary>The first effect Greater Restoration would remove from <paramref name="who"/>, or null when there is none.</summary>
+    internal static string? GreaterRestorationEffect(Combatant who) =>
+        who.Conditions.Has(Condition.Petrified) ? "petrified"
+        : who.Conditions.Has(Condition.Charmed) ? "charmed"
+        : Curses.Of(who.Sheet).Count > 0 ? "curse"
+        : who.Sheet.HitPointMaximumReduction > 0 ? "maximum"
+        : who.Conditions.ExhaustionLevel > 0 ? "exhaustion"
+        : null;
+
+    /// <summary>Greater Restoration: one effect ends on the touched member of the party (see <see cref="GreaterRestorationEffect"/>).</summary>
+    internal void GreaterRestoration(SpecialCast cast)
+    {
+        var who = cast.Target ?? cast.Caster;
+        var effect = GreaterRestorationEffect(who);
+        LocalizedText text;
+        switch (effect)
+        {
+            case "petrified" or "charmed":
+            {
+                var condition = effect == "petrified" ? Condition.Petrified : Condition.Charmed;
+                who.Conditions = who.Conditions.Without(condition);
+                text = LocalizedText.Create(l => l.Pick($"fin de l’état {RulesText.Name(condition)[l]}.", $"the {RulesText.Name(condition)[l]} condition ends."));
+                break;
+            }
+            case "curse":
+            {
+                var (sheet, lifted) = Curses.Lift(who.Sheet);
+                who.Sheet = sheet;
+                text = lifted ?? LocalizedText.Empty;
+                break;
+            }
+            case "maximum":
+            {
+                who.Sheet = who.Sheet with { HitPointMaximumReduction = 0 };
+                who.MaxHitPoints = As(who, () => Stats().MaxHitPoints);
+                text = new("le maximum de points de vie est rétabli.", "the Hit Point maximum is restored.");
+                break;
+            }
+            default:
+            {
+                who.Conditions = who.Conditions.WithExhaustion(who.Conditions.ExhaustionLevel - 1);
+                text = LocalizedText.Create(l => l.Pick($"un niveau d’Épuisement en moins ({who.Conditions.ExhaustionLevel}).", $"one Exhaustion level less ({who.Conditions.ExhaustionLevel})."));
+                break;
+            }
+        }
+        Say(cast.Line(l => $"{who.Name[l]} — {text[l]}"));
     }
 
     /// <summary>

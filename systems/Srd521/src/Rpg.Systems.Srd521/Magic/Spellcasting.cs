@@ -78,9 +78,12 @@ public static class Spellcasting
 {
     /// <summary>Spells whose effect lasts and is tracked on the sheet once cast.</summary>
     public static readonly IReadOnlySet<string> LastingEffects = new HashSet<string>
-        { "bless", "shield-of-faith", "mage-armor", "guidance", "resistance", "sanctuary", "shillelagh", "aid", "invisibility", "spiritual-weapon", "spirit-guardians", "haste",
-          "divine-favor", "heroism", "protection-from-evil-and-good", "magic-weapon", "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex", "blur", "light", "warding-bond", EnlargeEffect,
+        { "bless", "shield-of-faith", "mage-armor", "guidance", "resistance", "sanctuary", "shillelagh", "aid", "invisibility", "mislead", "summon-dragon", "animate-objects", "spiritual-weapon", "arcane-hand", "spirit-guardians", "haste",
+          "divine-favor", "heroism", "protection-from-evil-and-good", "dispel-evil-and-good", "magic-weapon", "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex", "blur", "light", "warding-bond", EnlargeEffect,
           FlyEffect, SeeInvisibilityEffect };
+
+    /// <summary>The spells that make the caster Invisible until they attack, deal damage or cast a spell (Invisibility, Mislead).</summary>
+    public static readonly IReadOnlySet<string> InvisibilityEffects = new HashSet<string> { "invisibility", "mislead" };
 
     /// <summary>Lasting effects that survive a Short Rest and the end of a fight (Mage Armor, Aid: 8 hours).</summary>
     public static readonly IReadOnlySet<string> LongEffects = new HashSet<string> { "mage-armor", "aid", "magic-weapon", "barkskin", "longstrider", "warding-bond" };
@@ -116,6 +119,8 @@ public static class Spellcasting
         SpellSpecialEffect special when LastingEffects.Contains(special.Id) => spell.Id,
         SpellAttackEffect { Rider: "spiritualWeapon" or "vampiricTouch" } => spell.Id,
         SpellSmiteEffect { Rider: "shining" or "ensnaring" } => spell.Id,
+        // Cloudkill, Insect Plague: the area lasts with the Concentration.
+        SpellSaveEffect { Lingers: true, Damage: not null } => spell.Id,
         _ => null,
     };
 

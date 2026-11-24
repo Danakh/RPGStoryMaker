@@ -57,7 +57,8 @@
     "upcast": { "dice": "1d4" },
     "effect": {
       "type": "heal",
-      "dice": "2d4"
+      "dice": "2d4",
+      "mass": true
     }
   },
   {

@@ -259,7 +259,7 @@ public sealed record CompanionTactics(IReadOnlyList<CompanionRule> Rules)
     {
         string? target = patient == healer ? null : patient.Id;
         var spells = fight.CombatSpells();
-        var heals = spells.Where(s => s.Spell.Effect is SpellHealEffect && (s.Spell.Id != "mass-healing-word" || fight.Party.Count(p => !p.Dead && p.HitPoints < p.MaxHitPoints) >= 2))
+        var heals = spells.Where(s => s.Spell.Effect is SpellHealEffect heal && (!heal.Mass || fight.Party.Count(p => !p.Dead && p.HitPoints < p.MaxHitPoints) >= 2))
             .OrderBy(s => s.Spell.CastingTime == SpellCastingTime.BonusAction ? 0 : 1)
             .ThenBy(s => s.Spell.Level)
             .ToList();

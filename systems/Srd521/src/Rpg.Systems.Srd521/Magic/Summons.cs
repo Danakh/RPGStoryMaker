@@ -1,5 +1,6 @@
 using Rpg.Localization;
 using Rpg.Systems.Srd521.Abilities;
+using Rpg.Systems.Srd521.Conditions;
 using Rpg.Systems.Srd521.Definitions;
 
 namespace Rpg.Systems.Srd521.Magic;
@@ -16,6 +17,18 @@ public static class Summons
 
     /// <summary>Id of the Otherworldly Steed of a Find Steed cast with a slot of <paramref name="level"/>.</summary>
     public static string SteedId(int level) => $"otherworldly-steed-{Math.Clamp(level, FirstSteedLevel, LastSteedLevel)}";
+
+    /// <summary>The spell levels Summon Dragon is generated for (a slot of level 5 to 9).</summary>
+    public const int FirstDragonLevel = 5, LastDragonLevel = 9;
+
+    /// <summary>Id of the Draconic Spirit of a Summon Dragon cast with a slot of <paramref name="level"/>.</summary>
+    public static string DragonId(int level) => $"draconic-spirit-{Math.Clamp(level, FirstDragonLevel, LastDragonLevel)}";
+
+    /// <summary>The spell levels Animate Objects is generated for (a slot of level 5 to 9).</summary>
+    public const int FirstObjectLevel = 5, LastObjectLevel = 9;
+
+    /// <summary>Id of the Animated Object (Medium) of an Animate Objects cast with a slot of <paramref name="level"/>.</summary>
+    public static string ObjectId(int level) => $"animated-object-{Math.Clamp(level, FirstObjectLevel, LastObjectLevel)}";
 
     /// <summary>
     /// The Otherworldly Steed (Celestial: Radiant damage), for each spell level: AC 10 + level, 5 + 10 × level HP (level d10s),
@@ -53,5 +66,112 @@ public static class Summons
             ],
             Summoned = true,
         }),
+        .. Enumerable.Range(FirstDragonLevel, LastDragonLevel - FirstDragonLevel + 1).Select(DraconicSpirit),
+        .. Enumerable.Range(FirstObjectLevel, LastObjectLevel - FirstObjectLevel + 1).Select(AnimatedObject),
     ];
+
+    // The attack bonus and the save DC of a summoned creature are the caster's: the game takes those of a caster of the level
+    // that casts the spell (spell attack 3 + level, save DC 11 + level), as the Otherworldly Steed does.
+
+    /// <summary>
+    /// The Draconic Spirit (Large Dragon): AC 14 + level, 50 + 10 per level above 5 HP, Speed 30 ft., Fly 60 ft., Swim 30 ft., Resistance to
+    /// Acid, Cold, Fire, Lightning and Poison, half the level in Rend attacks (reach 10 ft., 1d6 + 4 + level) and a Breath Weapon (30-foot
+    /// Cone, 2d6, Dexterity save). The damage type of the breath is the caster's choice: the game uses Fire. The Shared Resistances trait
+    /// (the caster's Resistance to one type) is told by the GM.
+    /// </summary>
+    private static MonsterDefinition DraconicSpirit(int level) => new()
+    {
+        Id = DragonId(level),
+        Name = new("Esprit draconique", "Draconic Spirit"),
+        Type = new("Dragon", "Dragon"),
+        Size = Size.Large,
+        ArmorClass = 14 + level,
+        HitPoints = 50 + 10 * (level - 5),
+        HitDice = $"{5 + (level - 5) * 2}d10",
+        Speed = 30,
+        FlySpeed = 60,
+        SwimSpeed = 30,
+        Abilities = new AbilityScores(Strength: 19, Dexterity: 14, Constitution: 17, Intelligence: 10, Wisdom: 14, Charisma: 14),
+        Initiative = 2,
+        ChallengeRating = "0",
+        Experience = 0,
+        Resistances = [DamageType.Acid, DamageType.Cold, DamageType.Fire, DamageType.Lightning, DamageType.Poison],
+        ConditionImmunities = [Condition.Charmed, Condition.Frightened, Condition.Poisoned],
+        Darkvision = 60,
+        Attacks =
+        [
+            new MonsterAttackDefinition
+            {
+                Id = "rend",
+                Name = new("Saignée", "Rend"),
+                Kind = MonsterAttackKind.Melee,
+                Bonus = 3 + level,
+                Reach = 10,
+                Damage = $"1d6+{4 + level}",
+                DamageType = DamageType.Piercing,
+            },
+        ],
+        SaveAttacks =
+        [
+            new MonsterSaveAttackDefinition
+            {
+                Id = "breath-weapon",
+                Name = new("Souffle", "Breath Weapon"),
+                Ability = Ability.Dexterity,
+                Dc = 11 + level,
+                Area = MonsterArea.Near,
+                Damage = "2d6",
+                DamageType = DamageType.Fire,
+                HalfOnSuccess = true,
+            },
+        ],
+        Traits =
+        [
+            new MultiattackTrait
+            {
+                Name = new("Attaques multiples", "Multiattack"),
+                Description = new("L’esprit effectue autant d’attaques de Saignée que la moitié du niveau du sort (arrondi à l’inférieur) et recourt à Souffle.",
+                    "The spirit makes a number of Rend attacks equal to half the spell’s level (round down), and it uses Breath Weapon."),
+                Count = level / 2,
+                With = ["breath-weapon"],
+            },
+        ],
+        Summoned = true,
+    };
+
+    /// <summary>
+    /// The Animated Object (Medium Construct): AC 15, 10 HP, Speed 30 ft., Slam 1d4 + 3 Force plus 1d4 per level above 5; immune to
+    /// Poison and Psychic damage and to Charmed, Frightened, Poisoned, Exhaustion and Paralyzed.
+    /// </summary>
+    private static MonsterDefinition AnimatedObject(int level) => new()
+    {
+        Id = ObjectId(level),
+        Name = new("Objet animé", "Animated Object"),
+        Type = new("Artificiel", "Construct"),
+        Size = Size.Medium,
+        ArmorClass = 15,
+        HitPoints = 10,
+        HitDice = "3d8-3",
+        Speed = 30,
+        Abilities = new AbilityScores(Strength: 16, Dexterity: 10, Constitution: 10, Intelligence: 3, Wisdom: 3, Charisma: 1),
+        Initiative = 0,
+        ChallengeRating = "0",
+        Experience = 0,
+        Immunities = [DamageType.Poison, DamageType.Psychic],
+        ConditionImmunities = [Condition.Charmed, Condition.Frightened, Condition.Poisoned, Condition.Paralyzed],
+        ExhaustionImmunity = true,
+        Attacks =
+        [
+            new MonsterAttackDefinition
+            {
+                Id = "slam",
+                Name = new("Coup", "Slam"),
+                Kind = MonsterAttackKind.Melee,
+                Bonus = 3 + level,
+                Damage = $"{level - 4}d4+3",
+                DamageType = DamageType.Force,
+            },
+        ],
+        Summoned = true,
+    };
 }

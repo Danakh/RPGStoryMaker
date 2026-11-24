@@ -27,6 +27,8 @@ public static class SpellText
         SpellCastingTime.Minute => new("1 minute", "1 minute"),
         SpellCastingTime.TenMinutes => new("10 minutes", "10 minutes"),
         SpellCastingTime.Hour => new("1 heure", "1 hour"),
+        SpellCastingTime.EightHours => new("8 heures", "8 hours"),
+        SpellCastingTime.TwentyFourHours => new("24 heures", "24 hours"),
         _ => throw new ArgumentOutOfRangeException(nameof(time)),
     };
 

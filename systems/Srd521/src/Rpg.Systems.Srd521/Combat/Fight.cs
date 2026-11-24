@@ -4,6 +4,7 @@ using Rpg.Game.World;
 using Rpg.Localization;
 using Rpg.Systems.Srd521.Abilities;
 using Rpg.Systems.Srd521.Characters;
+using Rpg.Systems.Srd521.Magic;
 using Rpg.Systems.Srd521.Checks;
 using Rpg.Systems.Srd521.Conditions;
 using Rpg.Systems.Srd521.Definitions;
@@ -319,7 +320,7 @@ public sealed partial class Fight
             MaxHitPoints = stats.MaxHitPoints,
             TemporaryHitPoints = sheet.TemporaryHitPoints,
             ArmorClass = stats.ArmorClass.Total,
-            Conditions = sheet.ActiveSpells.Contains("invisibility") || Consumables.InvisibleBy(sheet, _catalog) is not null ? sheet.Conditions.With(Condition.Invisible) : sheet.Conditions,
+            Conditions = sheet.ActiveSpells.Any(Spellcasting.InvisibilityEffects.Contains) || Consumables.InvisibleBy(sheet, _catalog) is not null ? sheet.Conditions.With(Condition.Invisible) : sheet.Conditions,
             InitiativeModifier = stats.InitiativeModifier,
         };
         c.Sheet = sheet;
@@ -1637,6 +1638,9 @@ public sealed partial class Fight
         if (target.IsPlayer && HasEffect("protection-from-evil-and-good") && attacker.Monster is { } evil
             && ProtectionTypes.Any(evil.IsOfType))
             setup.AddAdvantage(new("Protection contre le mal et le bien", "Protection from Evil and Good"), RollMode.Disadvantage);
+        else if (target.IsPlayer && HasEffect("dispel-evil-and-good") && attacker.Monster is { } dispelled
+            && DispelTypes.Any(dispelled.IsOfType))
+            setup.AddAdvantage(new("Dissipation du mal et du bien", "Dispel Evil and Good"), RollMode.Disadvantage);
         // Sacred Weapon: the Charisma modifier (minimum +1) to attack rolls with melee weapons.
         if (attacker.IsPlayer && attacker.SacredWeapon && option.Melee && option.ItemId is not null)
             setup.AddModifier(new("Arme sacrée", "Sacred Weapon"), Math.Max(1, Stats().AbilityModifier(Ability.Charisma)));

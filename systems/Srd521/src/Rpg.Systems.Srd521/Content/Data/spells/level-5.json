@@ -1,0 +1,1090 @@
+[
+  {
+    "id": "animate-objects",
+    "name": {
+      "en": "Animate Objects",
+      "fr": "Animation des objets"
+    },
+    "level": 5,
+    "school": "transmutation",
+    "castingTime": "action",
+    "rangeFeet": 120,
+    "components": "V, S",
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "bard",
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "Objects animate at your command. Choose a number of nonmagical objects within range that aren’t being worn or carried, aren’t fixed to a surface, and aren’t Gargantuan. The maximum number of objects is equal to your spellcasting ability modifier; for this number, a Medium or smaller target counts as one object, a Large target counts as two, and a Huge target counts as three. Each target animates, sprouts legs, and becomes a Construct that uses the Animated Object stat block; this creature is under your control until the spell ends or until it is reduced to 0 Hit Points. Each creature you make with this spell is an ally to you and your allies. In combat, it shares your Initiative count and takes its turn immediately after yours. Until the spell ends, you can take a Bonus Action to mentally command any creature you made with this spell if the creature is within 500 feet of you (if you control multiple creatures, you can command any of them at the same time, issuing the same command to each one). If you issue no commands, the creature takes the Dodge action and moves only to avoid harm. When the creature drops to 0 Hit Points, it reverts to its object form, and any remaining damage carries over to that form. Using a Higher-Level Spell Slot. The creature’s Slam damage increases by 1d4 (Medium or smaller), 1d6 (Large), or 1d12 (Huge) for each spell slot level above 5.",
+      "fr": "Les objets s’animent selon vos ordres. Choisissez des objets non magiques à portée qui ne sont portés par personne, ne sont fixés à aucune surface et ne sont pas de taille Gig. Le maximum d’objets que vous pouvez animer est égal à votre modificateur de caractéristique d’incantation ; dans ce cadre, une cible de taille M ou inférieure compte pour un objet, une cible de taille G pour deux et une cible de taille TG pour trois. Chaque cible s’anime, se dote de pattes et devient un Artificiel reprenant le profil de l’objet animé ; la créature reste sous votre contrôle jusqu’à la fin du sort ou qu’elle tombe à 0 point de vie. Chaque créature ainsi créée constitue un allié pour vous et vos alliés. Au combat, elle partage votre rang d’Initiative, mais elle joue son tour juste après vous. Jusqu’à la fin du sort, vous pouvez par une action Bonus donner des ordres mentaux à toute créature que vous avez créée par ce sort et qui se trouve dans un rayon de 150 m. Vous pouvez ainsi contrôler plusieurs créatures, en les choisissant, à condition de leur intimer le même ordre. Sans instruction de votre part, la créature entreprend l’action Esquive et ne se déplace que pour éviter les dangers. Quand la créature tombe à 0 point de vie, elle retrouve sa forme de départ, tous les dégâts excédentaires étant répercutés sur celle-ci. Emplacement de niveau supérieur. Les dégâts de Coup de la créature augmentent de 1d4 (taille M ou inférieure), 1d6 (taille G) ou 1d12 (taille TG) par niveau d’emplacement au-delà du 5e."
+    },
+    "effect": {
+      "type": "special",
+      "id": "animate-objects"
+    }
+  },
+  {
+    "id": "antilife-shell",
+    "name": {
+      "en": "Antilife Shell",
+      "fr": "Coquille antivie"
+    },
+    "level": 5,
+    "school": "abjuration",
+    "castingTime": "action",
+    "components": "V, S",
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 hour",
+      "fr": "Concentration, jusqu’à 1 heure"
+    },
+    "lists": [
+      "druid"
+    ],
+    "description": {
+      "en": "An aura extends from you in a 10-foot Emanation for the duration. The aura prevents creatures other than Constructs and Undead from passing or reaching through it. An affected creature can cast spells or make attacks with Ranged or Reach weapons through the barrier. If you move so that an affected creature is forced to pass through the barrier, the spell ends.",
+      "fr": "Une aura rayonne depuis vous pour toute la durée, sous forme d’une Émanation de 3 m. L’aura empêche les créatures autres que les Artificiels et les Morts-vivants de la franchir ou même d’y passer quelque partie de leur anatomie. Une créature affectée peut en revanche lancer des sorts ou effectuer des attaques à distance (ou avec des armes à allonge) à travers la barrière. Si votre déplacement oblige une créature affectée à traverser la barrière, le sort prend fin."
+    }
+  },
+  {
+    "id": "arcane-hand",
+    "name": {
+      "en": "Arcane Hand",
+      "fr": "Main arcanique"
+    },
+    "level": 5,
+    "school": "evocation",
+    "castingTime": "action",
+    "rangeFeet": 120,
+    "components": "V, S, M",
+    "material": {
+      "en": "an eggshell and a glove",
+      "fr": "une coquille d’œuf et un gant"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "You create a Large hand of shimmering magical energy in an unoccupied space that you can see within range. The hand lasts for the duration, and it moves at your command, mimicking the movements of your own hand. The hand is an object that has AC 20 and Hit Points equal to your Hit Point maximum. If it drops to 0 Hit Points, the spell ends. The hand doesn’t occupy its space. When you cast the spell and as a Bonus Action on your later turns, you can move the hand up to 60 feet and then cause one of the following effects: Clenched Fist. The hand strikes a target within 5 feet of it. Make a melee spell attack. On a hit, the target takes 5d8 Force damage. Forceful Hand. The hand attempts to push a Huge or smaller creature within 5 feet of it. The target must succeed on a Strength saving throw, or the hand pushes the target up to 5 feet plus a number of feet equal to five times your spellcasting ability modifier. The hand moves with the target, remaining within 5 feet of it. Grasping Hand. The hand attempts to grapple a Huge or smaller creature within 5 feet of it. The target must succeed on a Dexterity saving throw, or the target has the Grappled condition, with an escape DC equal to your spell save DC. While the hand grapples the target, you can take a Bonus Action to cause the hand to crush it, dealing Bludgeoning damage to the target equal to 4d6 plus your spellcasting ability modifier. Interposing Hand. The hand grants you Half Cover against attacks and other effects that originate from its space or that pass through it. In addition, its space counts as Difficult Terrain for your enemies. Using a Higher-Level Spell Slot. The damage of the Clenched Fist increases by 2d8 and the damage of the Grasping Hand increases by 2d6 for each spell slot level above 5.",
+      "fr": "Vous créez une main de taille G faite d’énergies magiques chatoyantes. Elle apparaît dans un espace inoccupé que vous voyez à portée. La main persiste pendant toute la durée et se déplace sous votre contrôle, en reproduisant les mouvements de votre propre main. La main est un objet doté d’une CA de 20 et de points de vie égaux à votre maximum de points de vie. S’il tombe à 0 point de vie, le sort prend fin. La main n’occupe pas son espace. À l’incantation du sort, ainsi que par une action Bonus à vos tours suivants, vous pouvez déplacer la main d’un maximum de 18 m puis lui faire produire l’un des effets suivants : Main agrippeuse. La main tente d’agripper une créature de taille TG ou inférieure située dans un rayon de 1,50 m d’elle. La cible doit réussir un jet de sauvegarde de Dextérité sous peine de subir l’état Agrippé, le DD d’évasion étant égal à votre DD de sauvegarde des sorts. Tant que la main agrippe la cible, vous pouvez entreprendre une action Bonus pour que la main la broie et lui inflige des dégâts contondants égaux à 4d6 plus votre modificateur de caractéristique d’incantation. Main impérieuse. La main tente de pousser une créature de taille TG ou inférieure située dans un rayon de 1,50 m d’elle. La cible doit réussir un jet de sauvegarde de Force, sans quoi la main la repousse d’un maximum de 1,50 m, plus 1,50 m multiplié par votre modificateur de caractéristique d’incantation. La main se déplace avec la cible pour rester dans un rayon de 1,50 m d’elle. Main interposée. La main vous octroie un Abri partiel contre les attaques et effets émanant de son espace ou qui le traversent. De plus, son espace est considéré comme un Terrain difficile pour vos ennemis. Poing serré. La main frappe une cible dans un rayon de 1,50 m d’elle. Effectuez une attaque de sort au corps à corps. Si l’attaque touche, la cible subit 5d8 dégâts de force. Emplacement de niveau supérieur. Les dégâts de l’option poing serré augmentent de 2d8 et ceux de main agrippeuse de 2d6 par niveau d’emplacement au-delà du 5e."
+    },
+    "upcast": { "dice": "2d8" },
+    "effect": {
+      "type": "attack",
+      "melee": true,
+      "damage": "5d8",
+      "damageType": "force",
+      "rider": "spiritualWeapon"
+    }
+  },
+  {
+    "id": "awaken",
+    "name": {
+      "en": "Awaken",
+      "fr": "Éveil"
+    },
+    "level": 5,
+    "school": "transmutation",
+    "castingTime": "eightHours",
+    "rangeFeet": 0,
+    "components": "V, S, M",
+    "material": {
+      "en": "an agate worth 1,000+ GP, which the spell consumes",
+      "fr": "une agate d’une valeur minimale de 1 000 po, que le sort détruit"
+    },
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "instantanée"
+    },
+    "lists": [
+      "bard",
+      "druid"
+    ],
+    "description": {
+      "en": "You spend the casting time tracing magical pathways within a precious gemstone, and then touch the target. The target must be either a Beast or Plant creature with an Intelligence of 3 or less or a natural plant that isn’t a creature. The target gains an Intelligence of 10 and the ability to speak one language you know. If the target is a natural plant, it becomes a Plant creature and gains the ability to move its limbs, roots, vines, creepers, and so forth, and it gains senses similar to a human’s. The GM chooses statistics appropriate for the awakened Plant, such as the statistics for the Awakened Shrub or Awakened Tree in “Monsters.” The awakened target has the Charmed condition for 30 days or until you or your allies deal damage to it. When that condition ends, the awakened creature chooses its attitude toward you.",
+      "fr": "Vous consacrez le temps d’incantation à tracer des voies magiques à l’intérieur d’une gemme, puis touchez la cible. Celle-ci doit être une créature de type Bête ou Plante dotée d’une Intelligence inférieure à 4, ou une plante naturelle qui n’est pas une créature. La cible reçoit une Intelligence de 10 et la faculté de parler une langue que vous connaissez. Si la cible est une plante naturelle, elle devient une créature de type Plante et reçoit la capacité de se déplacer sur ses racines, pédoncules, lianes ou autres appendices, et bénéficie de sens comparables à ceux d’un humain. Votre MJ choisit un profil adapté à la Plante éveillée, comme le profil de l’arbuste éveillé ou de l’arbre éveillé (cf. « Monstres »). La cible éveillée subit l’état Charmé pendant 30 jours, sauf si vous-même ou l’un de vos compagnons lui infligez des dégâts. Quand cet état prend fin, la créature éveillée choisit l’attitude qu’elle adopte à votre égard."
+    }
+  },
+  {
+    "id": "cloudkill",
+    "name": {
+      "en": "Cloudkill",
+      "fr": "Brume mortelle"
+    },
+    "level": 5,
+    "school": "conjuration",
+    "castingTime": "action",
+    "rangeFeet": 120,
+    "components": "V, S",
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 10 minutes",
+      "fr": "Concentration, jusqu’à 10 minutes"
+    },
+    "lists": [
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "You create a 20-foot-radius Sphere of yellow-green fog centered on a point within range. The fog lasts for the duration or until strong wind (such as the one created by Gust of Wind) disperses it, ending the spell. Its area is Heavily Obscured. Each creature in the Sphere makes a Constitution saving throw, taking 5d8 Poison damage on a failed save or half as much damage on a successful one. A creature must also make this save when the Sphere moves into its space and when it enters the Sphere or ends its turn there. A creature makes this save only once per turn. The Sphere moves 10 feet away from you at the start of each of your turns. Using a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot level above 5.",
+      "fr": "Vous créez une Sphère de 6 m de rayon constituée de brouillard d’un jaune verdâtre, centrée sur un point à portée. La brume persiste pour toute la durée, à moins qu’un vent fort (comme celui engendré par bourrasque) la disperse et mette fin au sort. Sa zone présente une Visibilité nulle. Chaque créature prise dans la Sphère effectue un jet de sauvegarde de Constitution et subit 5d8 dégâts de poison en cas d’échec, la moitié en cas de réussite. Toute créature qui voit la Sphère se déplacer dans son espace, ou qui pénètre dans la Sphère ou y termine son tour est également soumise à ce JS. Une même créature n’effectue en aucun cas ce JS plus d’une fois par tour. La Sphère s’éloigne de vous de 3 m au début de chacun de vos tours. Emplacement de niveau supérieur. Les dégâts augmentent de 1d8 par niveau d’emplacement au-delà du 5e."
+    },
+    "upcast": { "dice": "1d8" },
+    "effect": {
+      "type": "save",
+      "ability": "constitution",
+      "area": "group",
+      "damage": "5d8",
+      "damageType": "poison",
+      "halfOnSuccess": true,
+      "lingers": true
+    }
+  },
+  {
+    "id": "commune",
+    "name": {
+      "en": "Commune",
+      "fr": "Communion"
+    },
+    "level": 5,
+    "school": "divination",
+    "castingTime": "minute",
+    "ritual": true,
+    "components": "V, S, M",
+    "material": {
+      "en": "incense",
+      "fr": "encens"
+    },
+    "duration": {
+      "en": "1 minute",
+      "fr": "1 minute"
+    },
+    "lists": [
+      "cleric"
+    ],
+    "description": {
+      "en": "You contact a deity or a divine proxy and ask up to three questions that can be answered with yes or no. You must ask your questions before the spell ends. You receive a correct answer for each question. Divine beings aren’t necessarily omniscient, so you might receive “unclear” as an answer if a question pertains to information that lies beyond the deity’s knowledge. In a case where a one-word answer could be misleading or contrary to the deity’s interests, the GM might offer a short phrase as an answer instead. If you cast the spell more than once before finishing a Long Rest, there is a cumulative 25 percent chance for each casting after the first that you get no answer.",
+      "fr": "Vous contactez une divinité ou un intermédiaire divin pour lui poser trois questions auxquelles on peut répondre par l’affirmative ou la négative. Vous devez poser vos questions avant la fin du sort. Vous recevez une réponse juste à chaque question. Les êtres divins ne sont pas forcément omniscients, si bien que vous pouvez recevoir « incertain » comme réponse (au lieu de « oui » ou « non ») si la question fait appel à des éléments qui s’écartent du domaine de connaissance de la déité. Si une réponse en un mot peut s’avérer trompeuse ou contraire aux intérêts de la divinité, le MJ peut se fendre d’une courte phrase en guise de réponse. Si vous lancez le sort plus d’une fois avant de terminer votre prochain Repos long, vous courez dès la deuxième incantation 25 % de risques cumulatifs qu’il ne vous livre aucune réponse."
+    }
+  },
+  {
+    "id": "commune-with-nature",
+    "name": {
+      "en": "Commune with Nature",
+      "fr": "Communion avec la nature"
+    },
+    "level": 5,
+    "school": "divination",
+    "castingTime": "minute",
+    "ritual": true,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "instantanée"
+    },
+    "lists": [
+      "druid",
+      "ranger"
+    ],
+    "description": {
+      "en": "You commune with nature spirits and gain knowledge of the surrounding area. In the outdoors, the spell gives you knowledge of the area within 3 miles of you. In caves and other natural underground settings, the radius is limited to 300 feet. The spell doesn’t function where nature has been replaced by construction, such as in castles and settlements. Choose three of the following facts; you learn those facts as they pertain to the spell’s area: • Locations of settlements • Locations of portals to other planes of existence • Location of one Challenge Rating 10+ creature (GM’s choice) that is a Celestial, an Elemental, a Fey, a Fiend, or an Undead • The most prevalent kind of plant, mineral, or Beast (you choose which to learn) • Locations of bodies of water For example, you could determine the location of a powerful monster in the area, the locations of bodies of water, and the locations of any towns.",
+      "fr": "Vous communiez avec des esprits de la nature en quête d’informations sur les environs. En extérieur, le sort vous investit des connaissances de la zone dans un rayon de 4,5 km. Dans une grotte et en milieu souterrain naturel, ce rayon est limité à 90 m. Le sort reste sans effet dans les endroits où la nature a laissé place aux constructions, comme dans un château ou dans un bourg. Choisissez trois éléments parmi les suivants ; vous prenez connaissance de ces éléments, en relation avec la zone concernée : • Position des communautés implantées • Position des portails vers d’autres plans d’existence • Position d’une créature dont le facteur de puissance est d’au moins 10 (choisie par le MJ) et dont le type est Céleste, Élémentaire, Fée, Fiélon ou Mort-vivant • Type de plante, minéral ou Bête le plus courant (choisissez sur quel aspect vous informer) • Localisation des plans et cours d’eau Ainsi, vous pouvez déterminer où se trouve un puissant monstre de la zone, les plans et cours d’eau, et les bourgs des environs."
+    }
+  },
+  {
+    "id": "cone-of-cold",
+    "name": {
+      "en": "Cone of Cold",
+      "fr": "Cône de froid"
+    },
+    "level": 5,
+    "school": "evocation",
+    "castingTime": "action",
+    "components": "V, S, M",
+    "material": {
+      "en": "a small crystal or glass cone",
+      "fr": "petit Cône de verre ou de cristal"
+    },
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "instantanée"
+    },
+    "lists": [
+      "druid",
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "You unleash a blast of cold air. Each creature in a 60-foot Cone originating from you makes a Constitution saving throw, taking 8d8 Cold damage on a failed save or half as much damage on a successful one. A creature killed by this spell becomes a frozen statue until it thaws. Using a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot level above 5.",
+      "fr": "Vous libérez une gerbe d’air glacial. Chaque créature prise dans un Cône de 18 m émanant de vous effectue un jet de sauvegarde de Constitution et subit 8d8 dégâts de froid en cas d’échec, la moitié en cas de réussite. Une créature tuée par ce sort se transforme en statue givrée, jusqu’à ce qu’elle dégèle. Emplacement de niveau supérieur. Les dégâts augmentent de 1d8 par niveau d’emplacement au-delà du 5e."
+    },
+    "upcast": { "dice": "1d8" },
+    "effect": {
+      "type": "save",
+      "ability": "constitution",
+      "area": "near",
+      "damage": "8d8",
+      "damageType": "cold",
+      "halfOnSuccess": true,
+      "reachFeet": 60
+    }
+  },
+  {
+    "id": "conjure-elemental",
+    "name": {
+      "en": "Conjure Elemental",
+      "fr": "Invocation d’élémentaire"
+    },
+    "level": 5,
+    "school": "conjuration",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V, S",
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 10 minutes",
+      "fr": "Concentration, jusqu’à 10 minutes"
+    },
+    "lists": [
+      "druid",
+      "wizard"
+    ],
+    "description": {
+      "en": "You conjure a Large, intangible spirit from the Elemental Planes that appears in an unoccupied space within range. Choose the spirit’s element, which determines its damage type: air (Lightning), earth (Thunder), fire (Fire), or water (Cold). The spirit lasts for the duration. Whenever a creature you can see enters the spirit’s space or starts its turn within 5 feet of the spirit, you can force that creature to make a Dexterity saving throw if the spirit has no creature Restrained. On failed save, the target takes 8d8 damage of the spirit’s type, and the target has the Restrained condition until the spell ends. At the start of each of its turns, the Restrained target repeats the save. On a failed save, the target takes 4d8 damage of the spirit’s type. On a successful save, the target isn’t Restrained by the spirit. Using a Higher-Level Spell Slot. The damage increases by 1d8 for each spell slot level above 5.",
+      "fr": "Vous invoquez un esprit intangible de taille G issu des Plans Élémentaires, qui apparaît en un espace inoccupé à portée. Choisissez l’élément de l’esprit, qui définit son type de dégâts : air (foudre), eau (froid), feu (feu) ou terre (tonnerre). L’esprit persiste pour toute la durée. Chaque fois qu’une créature que vous voyez pénètre dans l’espace de l’esprit ou commence son tour dans un rayon de 1,50 m de celui-ci, vous pouvez la contraindre à un jet de sauvegarde de Dextérité si l’esprit n’a pas de créature Entravée. En cas d’échec, la cible subit 8d8 dégâts du type associé à l’esprit, ainsi que l’état Entravé jusqu’à la fin du sort. Au début de chacun de ses tours, la cible Entravée réitère le JS. En cas d’échec, elle subit 4d8 dégâts du type de l’esprit. En cas de réussite, elle n’est plus Entravée par l’esprit. Emplacement de niveau supérieur. Les dégâts augmentent de 1d8 par niveau d’emplacement au-delà du 5e."
+    },
+    "upcast": { "dice": "1d8" },
+    "effect": {
+      "type": "save",
+      "ability": "dexterity",
+      "damage": "8d8",
+      "damageType": "fire",
+      "condition": "restrained",
+      "repeatSave": true
+    }
+  },
+  {
+    "id": "contact-other-plane",
+    "name": {
+      "en": "Contact Other Plane",
+      "fr": "Contact avec les plans"
+    },
+    "level": 5,
+    "school": "divination",
+    "castingTime": "minute",
+    "ritual": true,
+    "components": "V",
+    "duration": {
+      "en": "1 minute",
+      "fr": "1 minute"
+    },
+    "lists": [
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "You mentally contact a demigod, the spirit of a long-dead sage, or some other knowledgeable entity from another plane. Contacting this otherworldly intelligence can break your mind. When you cast this spell, make a DC 15 Intelligence saving throw. On a successful save, you can ask the entity up to five questions. You must ask your questions before the spell ends. The GM answers each question with one word, such as “yes,” “no,” “maybe,” “never,” “irrelevant,” or “unclear” (if the entity doesn’t know the answer to the question). If a one-word answer would be misleading, the GM might instead offer a short phrase as an answer. On a failed save, you take 6d6 Psychic damage and have the Incapacitated condition until you finish a Long Rest. A Greater Restoration spell cast on you ends this effect.",
+      "fr": "Vous contactez mentalement un demi-dieu, l’esprit d’un sage défunt ou quelque autre entité érudite d’un autre plan. Le contact avec une telle conscience extraplanaire peut vous anéantir l’esprit. À l’incantation du sort, effectuez un jet de sauvegarde d’Intelligence DD 15. En cas de sauvegarde réussie, vous pouvez poser jusqu’à cinq questions à l’entité. Vous devez les poser avant la fin du sort. Le MJ répond à chaque question par un seul mot, comme « oui », « non », « peut-être », « jamais », « inconséquent » ou « incertain » (si l’entité ne connaît pas la réponse). Si une réponse en un mot risque de s’avérer trompeuse, le MJ peut se fendre d’une courte phrase. En cas d’échec, vous subissez 6d6 dégâts psychiques, ainsi que l’état Neutralisé jusqu’à ce que vous terminiez un Repos long. Le sort restauration suprême lancé sur vous met un terme à cet effet."
+    }
+  },
+  {
+    "id": "contagion",
+    "name": {
+      "en": "Contagion",
+      "fr": "Contagion"
+    },
+    "level": 5,
+    "school": "necromancy",
+    "castingTime": "action",
+    "rangeFeet": 0,
+    "components": "V, S",
+    "duration": {
+      "en": "7 days",
+      "fr": "7 jours"
+    },
+    "lists": [
+      "cleric",
+      "druid"
+    ],
+    "description": {
+      "en": "Your touch inflicts a magical contagion. The target must succeed on a Constitution saving throw or take 11d8 Necrotic damage and have the Poisoned condition. Also, choose one ability when you cast the spell. While Poisoned, the target has Disadvantage on saving throws made with the chosen ability. The target must repeat the saving throw at the end of each of its turns until it gets three successes or failures. If the target succeeds on three of these saves, the spell ends on the target. If the target fails three of the saves, the spell lasts for 7 days on it. Whenever the Poisoned target receives an effect that would end the Poisoned condition, the target must succeed on a Constitution saving throw, or the Poisoned condition doesn’t end on it.",
+      "fr": "Votre contact transmet une maladie magique. La cible doit réussir un jet de sauvegarde de Constitution sous peine de subir 11d8 dégâts nécrotiques, ainsi que l’état Empoisonné. Vous désignez également une caractéristique à l’incantation. Tant que la cible est Empoisonnée, elle subit le Désavantage aux jets de sauvegarde associés à la caractéristique retenue. La cible réitère le jet de sauvegarde à la fin de chacun de ses tours jusqu’à ce qu’elle ait obtenu trois réussites ou trois échecs. Si la cible réussit trois de ces JS, le sort prend fin sur elle. Si elle rate trois de ces JS, le sort persiste sur elle pendant 7 jours. Chaque fois que la cible Empoisonnée reçoit un effet censé mettre fin à son état Empoisonné, elle doit réussir un jet de sauvegarde de Constitution, sans quoi l’état Empoisonné ne prend pas fin."
+    },
+    "effect": {
+      "type": "save",
+      "ability": "constitution",
+      "damage": "11d8",
+      "damageType": "necrotic",
+      "condition": "poisoned"
+    }
+  },
+  {
+    "id": "creation",
+    "name": {
+      "en": "Creation",
+      "fr": "Création"
+    },
+    "level": 5,
+    "school": "illusion",
+    "castingTime": "minute",
+    "rangeFeet": 30,
+    "components": "V, S, M",
+    "material": {
+      "en": "a paintbrush",
+      "fr": "un pinceau"
+    },
+    "duration": {
+      "en": "Special",
+      "fr": "spéciale"
+    },
+    "lists": [
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "You pull wisps of shadow material from the Shadowfell to create an object within range. It is either an object of vegetable matter (soft goods, rope, wood, and the like) or mineral matter (stone, crystal, metal, and the like). The object must be no larger than a 5-foot Cube, and the object must be of a form and material that you have seen. The spell’s duration depends on the object’s material, as shown in the Materials table. If the object is composed of multiple materials, use the shortest duration. Using any object created by this spell as another spell’s Material component causes the other spell to fail. Materials Material Duration Vegetable matter 24 hours Stone or crystal 12 hours Precious metals 1 hour Gems 10 minutes Adamantine or mithral 1 minute Using a Higher-Level Spell Slot. The Cube increases by 5 feet for each spell slot level above 5.",
+      "fr": "Vous extrayez des volutes de matière ombreuse issue de Gisombre pour créer un objet à portée. L’objet est soit en matière végétale (textile, corde, bois, etc.) soit en matière minérale (pierre, cristal, métal et autres). L’objet doit rentrer dans un Cube de 1,50 m et sa forme comme sa matière doivent correspondre à quelque chose que vous avez déjà vu. La durée du sort dépend de la matière de l’objet, comme indiqué sur la table Matières. Si l’objet est composé de plusieurs matières, c’est la durée la plus courte qui s’applique. Recourir à un objet créé par ce sort comme composante matérielle d’un autre sort fait échouer celui-ci. Matières Matière Durée Matière végétale 24 heures Pierre ou cristal 12 heures Métal précieux 1 heure Gemme 10 minutes Adamantium ou mithral 1 minute Emplacement de niveau supérieur. L’arête du Cube augmente de 1,50 m par niveau d’emplacement au-delà du 5e."
+    }
+  },
+  {
+    "id": "dispel-evil-and-good",
+    "name": {
+      "en": "Dispel Evil and Good",
+      "fr": "Dissipation du mal et du bien"
+    },
+    "level": 5,
+    "school": "abjuration",
+    "castingTime": "action",
+    "components": "V, S, M",
+    "material": {
+      "en": "powdered silver and iron",
+      "fr": "poudre d’argent et de fer"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "cleric",
+      "paladin"
+    ],
+    "description": {
+      "en": "For the duration, Celestials, Elementals, Fey, Fiends, and Undead have Disadvantage on attack rolls against you. You can end the spell early by using either of the following special functions. Break Enchantment. As a Magic action, you touch a creature that is possessed by or has the Charmed or Frightened condition from one or more creatures of the types above. The target is no longer possessed, Charmed, or Frightened by such creatures. Dismissal. As a Magic action, you target one creature you can see within 5 feet of you that has one of the creature types above. The target must succeed on a Charisma saving throw or be sent back to its home plane if it isn’t there already. If they aren’t on their home plane, Undead are sent to the Shadowfell, and Fey are sent to the Feywild.",
+      "fr": "Pour toute la durée, Célestes, Élémentaires, Fées, Fiélons et Morts-vivants ont le Désavantage aux jets d’attaque contre vous. Vous pouvez mettre un terme prématuré au sort en recourant à l’une des fonctions spéciales suivantes. Annulation d’enchantement. Au prix de l’action Magie, vous touchez une créature possédée ou subissant l’état Charmé ou Effrayé par au moins une créature d’un type précité. La cible n’est plus possédée, Charmée ou Effrayée par cette autre créature. Renvoi. Au prix de l’action Magie, vous ciblez une créature que vous voyez dans un rayon de 1,50 m, d’un type précité. La cible doit réussir un jet de sauvegarde de Charisme sous peine d’être renvoyée dans son plan d’origine (si elle ne s’y trouve pas déjà). S’ils ne sont pas sur leur plan d’origine, les Morts-vivants sont envoyés en Gisombre et les Fées en Féerie."
+    },
+    "effect": {
+      "type": "special",
+      "id": "dispel-evil-and-good"
+    }
+  },
+  {
+    "id": "dominate-person",
+    "name": {
+      "en": "Dominate Person",
+      "fr": "Domination de personne"
+    },
+    "level": 5,
+    "school": "enchantment",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V, S",
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "bard",
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "One Humanoid you can see within range must succeed on a Wisdom saving throw or have the Charmed condition for the duration. The target has Advantage on the save if you or your allies are fighting it. Whenever the target takes damage, it repeats the save, ending the spell on itself on a success. You have a telepathic link with the Charmed target while the two of you are on the same plane of existence. On your turn, you can use this link to issue commands to the target (no action required), such as “Attack that creature,” “Move over there,” or “Fetch that object.” The target does its best to obey on its turn. If it completes an order and doesn’t receive further direction from you, it acts and moves as it likes, focusing on protecting itself. You can command the target to take a Reaction but must take your own Reaction to do so. Using a Higher-Level Spell Slot. Your Concentration can last longer with a spell slot of level 6 (up to 10 minutes), 7 (up to 1 hour), or 8+ (up to 8 hours).",
+      "fr": "Un Humanoïde que vous voyez à portée doit réussir un jet de sauvegarde de Sagesse sous peine de subir l’état Charmé pour toute la durée. La cible a l’Avantage au JS si vous ou vos alliés êtes en train de l’affronter. Chaque fois que la cible subit des dégâts, elle réitère le JS et met un terme au sort sur elle-même en cas de réussite. Un lien télépathique persiste entre vous et la cible Charmée tant que vous êtes tous deux sur un même plan d’existence. À votre tour, vous pouvez profiter de ce lien pour donner des ordres à la cible (pas d’action requise), tels que « Attaque cette créature », « File là-bas » ou « Attrape cet objet ». La cible fait de son mieux pour vous obéir à son tour. Si la créature accomplit sa tâche et ne reçoit pas d’autre instruction de votre part, elle agit et se déplace à sa guise, en cherchant avant tout à se protéger. Vous pouvez aussi lui faire jouer une Réaction, au prix toutefois de votre propre Réaction. Emplacement de niveau supérieur. Votre Concentration peut persister plus longtemps avec un emplacement du 6e niveau (jusqu’à 10 minutes), du 7e (jusqu’à 1 heure) ou du 8e niveau ou plus (jusqu’à 8 heures)."
+    },
+    "effect": {
+      "type": "save",
+      "ability": "wisdom",
+      "condition": "charmed",
+      "creatureType": "Humanoid",
+      "repeatSave": true,
+      "fightAdvantage": true
+    }
+  },
+  {
+    "id": "dream",
+    "name": {
+      "en": "Dream",
+      "fr": "Songe"
+    },
+    "level": 5,
+    "school": "illusion",
+    "castingTime": "minute",
+    "components": "V, S, M",
+    "material": {
+      "en": "a handful of sand",
+      "fr": "une poignée de sable"
+    },
+    "duration": {
+      "en": "8 hours",
+      "fr": "8 heures"
+    },
+    "lists": [
+      "bard",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "You target a creature you know on the same plane of existence. You or a willing creature you touch enters a trance state to act as a dream messenger. While in the trance, the messenger is Incapacitated and has a Speed of 0. If the target is asleep, the messenger appears in the target’s dreams and can converse with the target as long as it remains asleep, through the spell’s duration. The messenger can also shape the dream’s environment, creating landscapes, objects, and other images. The messenger can emerge from the trance at any time, ending the spell. The target recalls the dream perfectly upon waking. If the target is awake when you cast the spell, the messenger knows it and can either end the trance (and the spell) or wait for the target to sleep, at which point the messenger enters its dreams. You can make the messenger terrifying to the target. If you do so, the messenger can deliver a message of no more than ten words, and then the target makes a Wisdom saving throw. On a failed save, the target gains no benefit from its rest, and it takes 3d6 Psychic damage when it wakes up.",
+      "fr": "Vous ciblez une créature que vous connaissez sur votre plan d’existence. Vous-même, ou une créature consentante que vous touchez, entrez en transe pour faire office de messager onirique. Tant qu’il est en transe, le messager est Neutralisé et sa Vitesse est de 0. Si la cible est endormie, le messager lui apparaît en rêve et peut converser avec elle aussi longtemps que le sommeil se prolonge et que le sort persiste. Le messager peut également façonner l’environnement du songe en y ajoutant des paysages, des objets et autres images. Le messager peut sortir de sa transe à tout moment, ce qui met fin au sort. La cible se souvient parfaitement du songe à son réveil. Si la cible est réveillée à l’incantation du sort, le messager le sait et peut mettre un terme à sa transe (et au sort) ou attendre que la cible s’endorme, ce qui fera apparaître le messager dans ses rêves. Vous pouvez rendre le messager terrifiant pour la cible. Dans ce cas, il livre un message qui ne dépasse pas dix mots, après quoi la cible effectue un jet de sauvegarde de Sagesse. En cas d’échec, la cible ne reçoit aucun bénéfice de son Repos et subit 3d6 dégâts psychiques à son réveil."
+    }
+  },
+  {
+    "id": "flame-strike",
+    "name": {
+      "en": "Flame Strike",
+      "fr": "Colonne de flamme"
+    },
+    "level": 5,
+    "school": "evocation",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V, S, M",
+    "material": {
+      "en": "a pinch of sulfur",
+      "fr": "une pincée de soufre"
+    },
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "instantanée"
+    },
+    "lists": [
+      "cleric"
+    ],
+    "description": {
+      "en": "A vertical column of brilliant fire roars down from above. Each creature in a 10-foot-radius, 40-foot-high Cylinder centered on a point within range makes a Dexterity saving throw, taking 5d6 Fire damage and 5d6 Radiant damage on a failed save or half as much damage on a successful one. Using a Higher-Level Spell Slot. The Fire damage and the Radiant damage increase by 1d6 for each spell slot level above 5.",
+      "fr": "Une colonne verticale de flammes radieuses surgit des hauteurs. Chaque créature prise dans un Cylindre d’un rayon de 3 m, haut de 12 m et centré sur un point à portée effectue un jet de sauvegarde de Dextérité. Elle subit 5d6 dégâts de feu et 5d6 dégâts radiants en cas d’échec, la moitié en cas de réussite. Emplacement de niveau supérieur. Les dégâts de feu et les dégâts radiants augmentent chacun de 1d6 par niveau d’emplacement au-delà du 5e."
+    },
+    "upcast": { "dice": "1d6" },
+    "effect": {
+      "type": "save",
+      "ability": "dexterity",
+      "area": "group",
+      "damage": "5d6",
+      "damageType": "fire",
+      "secondDamageType": "radiant",
+      "halfOnSuccess": true
+    }
+  },
+  {
+    "id": "geas",
+    "name": {
+      "en": "Geas",
+      "fr": "Quête"
+    },
+    "level": 5,
+    "school": "enchantment",
+    "castingTime": "minute",
+    "rangeFeet": 60,
+    "components": "V",
+    "duration": {
+      "en": "30 days",
+      "fr": "30 jours"
+    },
+    "lists": [
+      "bard",
+      "cleric",
+      "druid",
+      "paladin",
+      "wizard"
+    ],
+    "description": {
+      "en": "You give a verbal command to a creature that you can see within range, ordering it to carry out some service or refrain from an action or a course of activity as you decide. The target must succeed on a Wisdom saving throw or have the Charmed condition for the duration. The target automatically succeeds if it can’t understand your command. While Charmed, the creature takes 5d10 Psychic damage if it acts in a manner directly counter to your command. It takes this damage no more than once each day. You can issue any command you choose, short of an activity that would result in certain death. Should you issue a suicidal command, the spell ends. A Remove Curse, Greater Restoration, or Wish spell ends this spell. Using a Higher-Level Spell Slot. If you use a level 7 or 8 spell slot, the duration is 365 days. If you use a level 9 spell slot, the spell lasts until it is ended by one of the spells mentioned above.",
+      "fr": "Vous intimez un ordre verbal à une créature que vous voyez à portée, pour la contraindre à accomplir une tâche ou l’empêcher d’exécuter certains actes que vous définissez. La cible doit réussir un jet de sauvegarde de Sagesse sous peine de subir l’état Charmé pour toute la durée du sort. Elle réussit automatiquement ce JS si elle n’est pas en mesure de comprendre votre ordre. Tant que la créature est ainsi Charmée, elle subit 5d10 dégâts psychiques quand elle se conduit directement à l’encontre de vos instructions. Elle ne peut pas subir ces dégâts plus d’une fois par jour. Vous pouvez donner n’importe quel ordre, en dehors d’une tâche dont l’issue serait forcément fatale à la cible. Si l’instruction intimée est suicidaire, le sort prend fin. Les sorts délivrance des malédictions, restauration suprême et souhait mettent chacun fin à ce sort. Emplacement de niveau supérieur. Avec un emplacement du 7e ou 8e niveau, la durée est de 365 jours. Avec un emplacement du 9e niveau, le sort persiste jusqu’à ce qu’un des sorts cités plus haut y mette fin."
+    }
+  },
+  {
+    "id": "greater-restoration",
+    "name": {
+      "en": "Greater Restoration",
+      "fr": "Restauration suprême"
+    },
+    "level": 5,
+    "school": "abjuration",
+    "castingTime": "action",
+    "rangeFeet": 0,
+    "components": "V, S, M",
+    "material": {
+      "en": "diamond dust worth 100+ GP, which the spell consumes",
+      "fr": "poudre de diamant d’une valeur minimale de 100 po, que le sort détruit"
+    },
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "instantanée"
+    },
+    "lists": [
+      "bard",
+      "cleric",
+      "druid",
+      "paladin",
+      "ranger"
+    ],
+    "description": {
+      "en": "You touch a creature and magically remove one of the following effects from it: • 1 Exhaustion level • The Charmed or Petrified condition • A curse, including the target’s Attunement to a cursed magic item • Any reduction to one of the target’s ability scores • Any reduction to the target’s Hit Point maximum",
+      "fr": "Vous touchez physiquement une créature pour lui retirer magiquement l’un des effets suivants : • 1 niveau d’Épuisement • L’état Charmé ou Pétrifié • Une malédiction, y compris l’Harmonisation éventuelle de la cible avec un objet magique maudit • Toute réduction de l’une des valeurs de caractéristique de la cible • Toute réduction du maximum de points de vie de la cible"
+    },
+    "effect": {
+      "type": "special",
+      "id": "greater-restoration"
+    }
+  },
+  {
+    "id": "hallow",
+    "name": {
+      "en": "Hallow",
+      "fr": "Sanctification"
+    },
+    "level": 5,
+    "school": "abjuration",
+    "castingTime": "twentyFourHours",
+    "rangeFeet": 0,
+    "components": "V, S, M",
+    "material": {
+      "en": "incense worth 1,000+ GP, which the spell consumes",
+      "fr": "encens d’une valeur minimale de 1 000 po, que le sort détruit"
+    },
+    "duration": {
+      "en": "Until dispelled",
+      "fr": "jusqu’à dissipation"
+    },
+    "lists": [
+      "cleric"
+    ],
+    "description": {
+      "en": "You touch a point and infuse an area around it with holy or unholy power. The area can have a radius up to 60 feet, and the spell fails if the radius includes an area already under the effect of Hallow. The affected area has the following effects. Hallowed Ward. Choose any of these creature types: Aberration, Celestial, Elemental, Fey, Fiend, or Undead. Creatures of the chosen types can’t willingly enter the area, and any creature that is possessed by or that has the Charmed or Frightened condition from such creatures isn’t possessed, Charmed, or Frightened by them while in the area. Extra Effect. You bind an extra effect to the area from the list below: Courage. Creatures of any types you choose can’t gain the Frightened condition while in the area. Darkness. Darkness fills the area. Normal light, as well as magical light created by spells of a level lower than this spell, can’t illuminate the area. Daylight. Bright light fills the area. Magical Darkness created by spells of a level lower than this spell can’t extinguish the light. Peaceful Rest. Dead bodies interred in the area can’t be turned into Undead. Extradimensional Interference. Creatures of any types you choose can’t enter or exit the area using teleportation or interplanar travel. Fear. Creatures of any types you choose have the Frightened condition while in the area. Resistance. Creatures of any types you choose have Resistance to one damage type of your choice while in the area. Silence. No sound can emanate from within the area, and no sound can reach into it. Tongues. Creatures of any types you choose can communicate with any other creature in the area even if they don’t share a common language. Vulnerability. Creatures of any types you choose have Vulnerability to one damage type of your choice while in the area.",
+      "fr": "Vous touchez un point pour investir la zone environnante de pouvoir sacré ou impie. Le rayon de la zone peut atteindre 18 m, le sort échouant si ce rayon chevauche une zone déjà affectée par le sort sanctification. La zone affectée présente les effets suivants. Barrière sanctifiée. Choisissez un ou plusieurs types parmi les suivants : Aberrations, Célestes, Élémentaires, Fées, Fiélons et Morts-vivants. Les créatures des types retenus ne peuvent pénétrer volontairement dans la zone, et toute créature possédée, Charmée ou Effrayée par de telles créatures ne l’est plus tant qu’elle reste dans la zone. Effet supplémentaire. Vous liez un effet supplémentaire à la zone, parmi ceux de la liste suivante : Courage. Les créatures des types retenus ne peuvent recevoir l’état Effrayé tant qu’elles sont dans la zone. Don des langues. Les créatures des types retenus peuvent communiquer avec toute autre créature présente dans la zone, même si elles ne parlent aucune langue en commun. Interférence extradimensionnelle. Les créatures des types retenus ne peuvent pas entrer dans la zone ni en sortir par téléportation ni en recourant au voyage interplanaire. Lumière du jour. Une Lumière vive emplit la zone. Les Ténèbres magiques créées par des sorts de niveau inférieur à celui de ce sort ne peuvent pas occulter cette lumière. Repos paisible. Les dépouilles enterrées dans la zone ne peuvent pas être transformées en Morts-vivants. Résistance. Tant qu’elles sont dans la zone, les créatures des types retenus bénéficient de la Résistance à un type de dégâts de votre choix. Silence. Aucun son ne peut émaner de l’intérieur de la zone ni y pénétrer. Ténèbres. Les Ténèbres envahissent la zone. Les lumières ordinaires, ainsi que les lumières magiques créées par des sorts de niveau inférieur à celui de ce sort, ne peuvent pas éclairer la zone. Terreur. Les créatures des types retenus subissent l’état Effrayé tant qu’elles sont dans la zone. Vulnérabilité. Tant qu’elles sont dans la zone, les créatures des types retenus subissent la Vulnérabilité à un type de dégâts de votre choix."
+    }
+  },
+  {
+    "id": "hold-monster",
+    "name": {
+      "en": "Hold Monster",
+      "fr": "Immobilisation de monstre"
+    },
+    "level": 5,
+    "school": "enchantment",
+    "castingTime": "action",
+    "rangeFeet": 90,
+    "components": "V, S, M",
+    "material": {
+      "en": "a straight piece of iron",
+      "fr": "un brin de fer"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "bard",
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "Choose a creature that you can see within range. The target must succeed on a Wisdom saving throw or have the Paralyzed condition for the duration. At the end of each of its turns, the target repeats the save, ending the spell on itself on a success. Using a Higher-Level Spell Slot. You can target one additional creature for each spell slot level above 5.",
+      "fr": "Choisissez une créature que vous voyez à portée. La cible doit réussir un jet de sauvegarde de Sagesse sous peine de subir l’état Paralysé pour toute la durée du sort. La cible réitère le JS à la fin de chacun de ses tours et met un terme au sort sur elle-même en cas de réussite. Emplacement de niveau supérieur. Vous pouvez cibler une créature supplémentaire par niveau d’emplacement au-delà du 5e."
+    },
+    "upcast": { "targets": 1 },
+    "effect": {
+      "type": "save",
+      "ability": "wisdom",
+      "condition": "paralyzed",
+      "repeatSave": true
+    }
+  },
+  {
+    "id": "insect-plague",
+    "name": {
+      "en": "Insect Plague",
+      "fr": "Fléau d’insectes"
+    },
+    "level": 5,
+    "school": "conjuration",
+    "castingTime": "action",
+    "rangeFeet": 300,
+    "components": "V, S, M",
+    "material": {
+      "en": "a locust",
+      "fr": "un criquet"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 10 minutes",
+      "fr": "Concentration, jusqu’à 10 minutes"
+    },
+    "lists": [
+      "cleric",
+      "druid",
+      "sorcerer"
+    ],
+    "description": {
+      "en": "Swarming locusts fill a 20-foot-radius Sphere centered on a point you choose within range. The Sphere remains for the duration, and its area is Lightly Obscured and Difficult Terrain. When the swarm appears, each creature in it makes a Constitution saving throw, taking 4d10 Piercing damage on a failed save or half as much damage on a successful one. A creature also makes this save when it enters the spell’s area for the first time on a turn or ends its turn there. A creature makes this save only once per turn. Using a Higher-Level Spell Slot. The damage increases by 1d10 for each spell slot level above 5.",
+      "fr": "Des nuées grouillantes de criquets emplissent une Sphère de 6 m de rayon centrée sur un point que vous choisissez à portée. La Sphère persiste pour toute la durée, et sa zone est à Visibilité réduite et constitue un Terrain difficile. Chaque créature prise dans la nuée à son apparition effectue un jet de sauvegarde de Constitution, et subit 4d10 dégâts perforants en cas d’échec, la moitié en cas de réussite. Une créature effectue aussi ce JS lorsqu’elle pénètre dans la zone du sort pour la première fois d’un tour ou qu’elle y termine son tour. Une même créature n’effectue en aucun cas ce JS plus d’une fois par tour. Emplacement de niveau supérieur. Les dégâts augmentent de 1d10 par niveau d’emplacement au-delà du 5e."
+    },
+    "upcast": { "dice": "1d10" },
+    "effect": {
+      "type": "save",
+      "ability": "constitution",
+      "area": "group",
+      "damage": "4d10",
+      "damageType": "piercing",
+      "halfOnSuccess": true,
+      "lingers": true
+    }
+  },
+  {
+    "id": "legend-lore",
+    "name": {
+      "en": "Legend Lore",
+      "fr": "Mythes et légendes"
+    },
+    "level": 5,
+    "school": "divination",
+    "castingTime": "tenMinutes",
+    "components": "V, S, M",
+    "material": {
+      "en": "incense worth 250+ GP, which the spell consumes, and four ivory strips worth 50+ GP each",
+      "fr": "de l’encens d’une valeur mini- male de 250 po, que le sort détruit, et quatre lamelles d’ivoire d’une valeur minimale de 50 po chacune"
+    },
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "instantanée"
+    },
+    "lists": [
+      "bard",
+      "cleric",
+      "wizard"
+    ],
+    "description": {
+      "en": "Name or describe a famous person, place, or object. The spell brings to your mind a brief summary of the significant lore about that famous thing, as described by the GM. The lore might consist of important details, amusing revelations, or even secret lore that has never been widely known. The more information you already know about the thing, the more precise and detailed the information you receive is. That information is accurate but might be couched in figurative language or poetry, as determined by the GM. If the famous thing you chose isn’t actually famous, you hear sad musical notes played on a trombone, and the spell fails.",
+      "fr": "Nommez ou décrivez un élément notoire : personne, lieu ou objet. Le sort vous fait prendre brièvement conscience d’un fait important (décrit par le MJ) concernant l’élément mentionné. Cette bribe de savoir peut consister en des détails essentiels, des révélations cocasses, voire quelque secret toujours resté méconnu. Plus vous en savez déjà sur l’élément, plus précises et détaillées seront les informations transmises. Les détails révélés sont justes, mais sont parfois formulés de manière imagée ou par le biais de vers (à l’appréciation du MJ). Si l’élément retenu n’est pas véritablement notoire, vous n’entendez que quelques notes tristes de trombone et le sort prend fin."
+    }
+  },
+  {
+    "id": "mass-cure-wounds",
+    "name": {
+      "en": "Mass Cure Wounds",
+      "fr": "Soins de groupe"
+    },
+    "level": 5,
+    "school": "abjuration",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "instantanée"
+    },
+    "lists": [
+      "bard",
+      "cleric",
+      "druid"
+    ],
+    "description": {
+      "en": "A wave of healing energy washes out from a point you can see within range. Choose up to six creatures in a 30-foot-radius Sphere centered on that point. Each target regains Hit Points equal to 5d8 plus your spellcasting ability modifier. Using a Higher-Level Spell Slot. The healing increases by 1d8 for each spell slot level above 5.",
+      "fr": "Une vague d’énergie curative déferle depuis un point que vous voyez à portée. Désignez un maximum de six créatures dans une Sphère de 9 m de rayon centrée sur ce point. Chaque cible récupère autant de points de vie que 5d8 + votre modificateur de caractéristique d’incantation. Emplacement de niveau supérieur. Les soins augmentent de 1d8 par niveau d’emplacement au-delà du 5e."
+    },
+    "upcast": { "dice": "1d8" },
+    "effect": {
+      "type": "heal",
+      "dice": "5d8",
+      "mass": true
+    }
+  },
+  {
+    "id": "mislead",
+    "name": {
+      "en": "Mislead",
+      "fr": "Double illusoire"
+    },
+    "level": 5,
+    "school": "illusion",
+    "castingTime": "action",
+    "components": "S",
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 hour",
+      "fr": "Concentration, jusqu’à 1 heure"
+    },
+    "lists": [
+      "bard",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "You gain the Invisible condition at the same time that an illusory double of you appears where you are standing. The double lasts for the duration, but the invisibility ends immediately after you make an attack roll, deal damage, or cast a spell. As a Magic action, you can move the illusory double up to twice your Speed and make it gesture, speak, and behave in whatever way you choose. It is intangible and invulnerable. You can see through its eyes and hear through its ears as if you were located where it is.",
+      "fr": "Vous recevez l’état Invisible et, dans le même temps, votre double illusoire se présente à l’endroit où vous vous tenez. Ce double persiste pour toute la durée, mais l’invisibilité prend fin si vous effectuez un jet d’attaque, infligez des dégâts ou lancez un sort. Au prix de l’action Magie, vous pouvez déplacer votre double à concurrence du double de votre Vitesse et le faire bouger, parler et se comporter à votre guise. Il est intangible et invulnérable. Vous voyez et entendez comme si vous vous trouviez au même endroit que lui."
+    },
+    "effect": {
+      "type": "special",
+      "id": "mislead"
+    }
+  },
+  {
+    "id": "modify-memory",
+    "name": {
+      "en": "Modify Memory",
+      "fr": "Modification de mémoire"
+    },
+    "level": 5,
+    "school": "enchantment",
+    "castingTime": "action",
+    "rangeFeet": 30,
+    "components": "V, S",
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "bard",
+      "wizard"
+    ],
+    "description": {
+      "en": "You attempt to reshape another creature’s memories. One creature that you can see within range makes a Wisdom saving throw. If you are fighting the creature, it has Advantage on the save. On a failed save, the target has the Charmed condition for the duration. While Charmed in this way, the target also has the Incapacitated condition and is unaware of its surroundings, though it can hear you. If it takes any damage or is targeted by another spell, this spell ends, and no memories are modified. While this charm lasts, you can affect the target’s memory of an event that it experienced within the last 24 hours and that lasted no more than 10 minutes. You can permanently eliminate all memory of the event, allow the target to recall the event with perfect clarity, change its memory of the event’s details, or create a memory of some other event. You must speak to the target to describe how its memories are affected, and it must be able to understand your language for the modified memories to take root. Its mind fills in any gaps in the details of your description. If the spell ends before you finish describing the modified memories, the creature’s memory isn’t altered. Otherwise, the modified memories take hold when the spell ends. A modified memory doesn’t necessarily affect how a creature behaves, particularly if the memory contradicts the creature’s natural inclinations, alignment, or beliefs. An illogical modified memory, such as a false memory of how much the creature enjoyed swimming in acid, is dismissed as a bad dream. The GM might deem a modified memory too nonsensical to affect a creature. A Remove Curse or Greater Restoration spell cast on the target restores the creature’s true memory. Using a Higher-Level Spell Slot. You can alter the target’s memories of an event that took place up to 7 days ago (level 6 spell slot), 30 days ago (level 7 spell slot), 365 days ago (level 8 spell slot), or any time in the creature’s past (level 9 spell slot).",
+      "fr": "Vous tentez de remodeler les souvenirs d’une autre créature. Une créature que vous voyez à portée effectue un jet de sauvegarde de Sagesse. Si vous êtes en train de l’affronter, elle a l’Avantage au JS. En cas d’échec, la cible subit l’état Charmé pour toute la durée. Ainsi Charmée, la cible subit aussi l’état Neutralisé et n’a pas conscience de son environnement, mais elle vous entend toujours. Si elle subit des dégâts ou est la cible d’un autre sort, cette modification de mémoire prend fin et nul souvenir n’est altéré. Tant que persiste ce charme, vous pouvez influer sur un souvenir de la cible ayant eu lieu au cours des 24 dernières heures et ne s’étalant pas sur plus de 10 minutes. Vous pouvez effacer toute mémoire de l’événement, permettre au contraire à la cible de se souvenir parfaitement de l’épisode dans les moindres détails, altérer certains éléments qui y sont liés dans son esprit ou créer de toutes pièces le souvenir d’un autre événement. Vous devez parler à la cible pour lui décrire en quoi sa mémoire est modifiée, sachant qu’elle doit comprendre la langue employée pour que le souvenir s’enracine. Son esprit se charge de combler les lacunes de votre description. Si le sort prend fin avant que vous ayez fini de décrire les souvenirs modifiés, la mémoire de la créature n’est pas altérée. Sinon, l’altération prend effet quand le sort se termine. Sa mémoire modifiée, la créature ne va pas forcément se comporter différemment, surtout si ces souvenirs vont à l’encontre de ses penchants naturels, de son alignement ou de ses croyances. Si le souvenir implanté est absurde, comme un épisode dans lequel la créature se serait baignée dans l’acide en y prenant plaisir, il sera simplement perçu comme un mauvais rêve. Le MJ peut décider qu’un souvenir modifié est trop contraire à la raison pour affecter la créature. Le sort délivrance des malédictions ou restauration suprême lancé sur la cible lui rend sa mémoire d’origine. Emplacement de niveau supérieur. Vous pouvez altérer le souvenir d’un événement qui remonte à un maximum de 7 jours (emplacement du 6e niveau), 30 jours (7e), 365 jours (8e) ou à tout moment de son passé (9e)."
+    }
+  },
+  {
+    "id": "passwall",
+    "name": {
+      "en": "Passwall",
+      "fr": "Passe-muraille"
+    },
+    "level": 5,
+    "school": "transmutation",
+    "castingTime": "action",
+    "rangeFeet": 30,
+    "components": "V, S, M",
+    "material": {
+      "en": "a pinch of sesame seeds",
+      "fr": "une pincée de graines de sésame"
+    },
+    "duration": {
+      "en": "1 hour",
+      "fr": "1 heure"
+    },
+    "lists": [
+      "wizard"
+    ],
+    "description": {
+      "en": "A passage appears at a point that you can see on a wooden, plaster, or stone surface (such as a wall, ceiling, or floor) within range and lasts for the duration. You choose the opening’s dimensions: up to 5 feet wide, 8 feet tall, and 20 feet deep. The passage creates no instability in a structure surrounding it. When the opening disappears, any creatures or objects still in the passage created by the spell are safely ejected to an unoccupied space nearest to the surface on which you cast the spell.",
+      "fr": "Un passage se forme en un point que vous voyez sur une surface de bois, de plâtre ou de pierre (comme un mur, un plafond ou un sol) à portée, et persiste pour toute la durée. Vous choisissez les dimensions de l’ouverture : jusqu’à 1,50 m de large, 2,40 m de haut et 6 m de profondeur. Le passage n’engendre aucune instabilité dans la structure qui l’entoure. Lorsque le passage disparaît, tous les objets et créatures qui s’y trouvent encore sont éjectés sans heurt dans les espaces inoccupés les plus proches de la surface affectée."
+    }
+  },
+  {
+    "id": "planar-binding",
+    "name": {
+      "en": "Planar Binding",
+      "fr": "Entrave planaire"
+    },
+    "level": 5,
+    "school": "abjuration",
+    "castingTime": "hour",
+    "rangeFeet": 60,
+    "components": "V, S, M",
+    "material": {
+      "en": "a jewel worth 1,000+ GP, which the spell consumes",
+      "fr": "un joyau d’une valeur minimale de 1 000 po, que le sort détruit"
+    },
+    "duration": {
+      "en": "24 hours",
+      "fr": "24 heures"
+    },
+    "lists": [
+      "bard",
+      "cleric",
+      "druid",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "You attempt to bind a Celestial, an Elemental, a Fey, or a Fiend to your service. The creature must be within range for the entire casting of the spell. (Typically, the creature is first summoned into the center of the inverted version of the Magic Circle spell to trap it while this spell is cast.) At the completion of the casting, the target must succeed on a Charisma saving throw or be bound to serve you for the duration. If the creature was summoned or created by another spell, that spell’s duration is extended to match the duration of this spell. A bound creature must follow your commands to the best of its ability. You might command the creature to accompany you on an adventure, to guard a location, or to deliver a message. If the creature is Hostile, it strives to twist your commands to achieve its own objectives. If the creature carries out your commands completely before the spell ends, it travels to you to report this fact if you are on the same plane of existence. If you are on a different plane, it returns to the place where you bound it and remains there until the spell ends. Using a Higher-Level Spell Slot. The duration increases with a spell slot of level 6 (10 days), 7 (30 days), 8 (180 days), and 9 (366 days).",
+      "fr": "Vous tentez de soumettre un Céleste, un Élémentaire, une Fée ou un Fiélon à votre service. La créature doit être à portée pendant toute l’incantation. (Le plus souvent, on commence par convoquer la créature au centre d’un cercle magique inversé pour l’y séquestrer pendant l’incantation du présent sort.) À la fin de l’incantation, la cible doit réussir un jet de sauvegarde de Charisme sous peine d’être liée à votre service pour toute la durée. Si la créature a été convoquée ou créée par un autre sort, la durée de celui-ci augmente pour correspondre à la durée de cette entrave planaire. Une créature ainsi liée à votre service obéit à vos instructions de son mieux. Vous pouvez lui ordonner de vous accompagner à l’aventure, de garder un site ou de livrer un message. Si la créature est Hostile, elle cherche à détourner vos ordres à ses propres fins. Si la créature mène à bien toutes vos instructions avant la fin du sort, elle se transporte auprès de vous pour faire son rapport si vous êtes sur le même plan d’existence. Si vous vous trouvez sur un plan différent, elle repart vers le lieu où vous l’avez assujettie et y reste jusqu’à la fin du sort. Emplacement de niveau supérieur. La durée augmente avec un emplacement du 6e niveau (10 jours), du 7e (30 jours), du 8e (180 jours) et du 9e (366 jours)."
+    }
+  },
+  {
+    "id": "scrying",
+    "name": {
+      "en": "Scrying",
+      "fr": "Scrutation"
+    },
+    "level": 5,
+    "school": "divination",
+    "castingTime": "tenMinutes",
+    "components": "V, S, M",
+    "material": {
+      "en": "a focus worth 1,000+ GP, such as a crystal ball, mirror, or water-filled font",
+      "fr": "un focaliseur d’une valeur mini- male de 1 000 po, comme une boule de cristal, un miroir en argent ou une vasque remplie d’eau bénite"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 10 minutes",
+      "fr": "Concentration, jusqu’à 10 minutes"
+    },
+    "lists": [
+      "bard",
+      "cleric",
+      "druid",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "You can see and hear a creature you choose that is on the same plane of existence as you. The target makes a Wisdom saving throw, which is modified (see the tables below) by how well you know the target and the sort of physical connection you have to it. The target doesn’t know what it is making the save against, only that it feels uneasy. Your Knowledge of the Target Is … Save Modifier Secondhand (heard of the target) +5 Firsthand (met the target) +0 Extensive (know the target well) −5 You Have the Target’s … Save Modifier Picture or other likeness −2 Garment or other possession −4 Body part, lock of hair, or bit of nail −10 On a successful save, the target isn’t affected, and you can’t use this spell on it again for 24 hours. On a failed save, the spell creates an Invisible, intangible sensor within 10 feet of the target. You can see and hear through the sensor as if you were there. The sensor moves with the target, remaining within 10 feet of it for the duration. If something can see the sensor, it appears as a luminous orb about the size of your fist. Instead of targeting a creature, you can target a location you have seen. When you do so, the sensor appears at that location and doesn’t move.",
+      "fr": "Vous voyez et entendez une créature de votre choix, située sur le même plan d’existence que vous. La cible effectue un jet de sauvegarde de Sagesse, modifié par votre connaissance de la créature et le genre de lien physique que vous entretenez avec elle (voir les tables ci-après). La cible ignore contre quoi s’effectue le JS, et ressent juste une forme de malaise. Votre connaissance de la cible est… Modificateur au JS indirecte (vous avez entendu parler d’elle) +5 directe (vous l’avez rencontrée) +0 intime (vous la connaissez) −5 Vous disposez… Modificateur au JS de son portrait ou autre représentation −2 d’un vêtement ou autre bien personnel −4 d’un élément anatomique, mèche de cheveux ou rognure d’ongle −10 En cas de JS réussi, la cible n’est pas affectée et vous ne pouvez plus réutiliser ce sort sur elle pendant 24 heures. En cas d’échec, le sort crée un capteur Invisible et intangible dans un rayon de 3 m de la cible. Vous voyez et entendez par l’intermédiaire du capteur comme si vous y étiez. Le capteur se déplace avec la cible, en restant dans un rayon de 3 m d’elle pour toute la durée. Pour qui perçoit le capteur, celui-ci apparaît comme un orbe lumineux de la taille de votre poing. Plutôt qu’une créature, vous pouvez cibler un lieu que vous avez déjà vu. Ce faisant, le capteur apparaît à l’endroit désigné et ne bouge plus."
+    }
+  },
+  {
+    "id": "seeming",
+    "name": {
+      "en": "Seeming",
+      "fr": "Apparence trompeuse"
+    },
+    "level": 5,
+    "school": "illusion",
+    "castingTime": "action",
+    "rangeFeet": 30,
+    "components": "V, S",
+    "duration": {
+      "en": "8 hours",
+      "fr": "8 heures"
+    },
+    "lists": [
+      "bard",
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "You give an illusory appearance to each creature of your choice that you can see within range. An unwilling target can make a Charisma saving throw, and if it succeeds, it is unaffected by this spell. You can give the same appearance or different ones to the targets. The spell can change the appearance of the targets’ bodies and equipment. You can make each creature seem 1 foot shorter or taller and appear heavier or lighter. A target’s new appearance must have the same basic arrangement of limbs as the target, but the extent of the illusion is otherwise up to you. The spell lasts for the duration. The changes wrought by this spell fail to hold up to physical inspection. For example, if you use this spell to add a hat to a creature’s outfit, objects pass through the hat. A creature that takes the Study action to examine a target can make an Intelligence (Investigation) check against your spell save DC. If it succeeds, it becomes aware that the target is disguised.",
+      "fr": "Vous modifiez de manière illusoire l’aspect des créatures de votre choix parmi celles que vous voyez à portée. Une créature non consentante peut effectuer un jet de sauvegarde de Charisme. En cas de réussite, elle n’est pas affectée par le sort. Vous pouvez donner le même aspect à chaque cible ou varier les illusions. Le sort altère l’aspect du corps des cibles comme de leur équipement. Vous pouvez aussi les faire paraître plus grandes ou plus petites, individuellement, à concurrence de 30 cm, et les faire passer pour plus lourdes ou plus légères. Le nouvel aspect de chaque cible doit présenter la même configuration de membres que la sienne, mais les détails de l’illusion sont pour le reste laissés à votre guise. Le sort persiste pour toute la durée. Les changements apportés par le sort ne résistent pas à un examen physique. Exemple : si le sort ajoute un chapeau à l’accoutrement d’une créature, ce couvre-chef n’est pas tangible. Une créature peut entreprendre l’action Étude pour examiner une cible et effectuer un test d’Intelligence (Investigation) assorti de votre DD de sauvegarde des sorts. En cas de réussite, elle se rend compte que la cible est déguisée."
+    }
+  },
+  {
+    "id": "summon-dragon",
+    "name": {
+      "en": "Summon Dragon",
+      "fr": "Convocation de dragon"
+    },
+    "level": 5,
+    "school": "conjuration",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V, S, M",
+    "material": {
+      "en": "an object with the image of a dragon engraved on it worth 500+ GP",
+      "fr": "un objet gravé d’une représenta- tion de dragon, d’une valeur minimale de 500 po"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 hour",
+      "fr": "Concentration, jusqu’à 1 heure"
+    },
+    "lists": [
+      "wizard"
+    ],
+    "description": {
+      "en": "You call forth a Dragon spirit. It manifests in an unoccupied space that you can see within range and uses the Draconic Spirit stat block. The creature disappears when it drops to 0 Hit Points or when the spell ends. The creature is an ally to you and your allies. In combat, the creature shares your Initiative count, but it takes its turn immediately after yours. It obeys your verbal commands (no action required by you). If you don’t issue any, it takes the Dodge action and uses its movement to avoid danger. Using a Higher-Level Spell Slot. Use the spell slot’s level for the spell’s level in the stat block.",
+      "fr": "Vous invoquez un esprit draconique. Il se manifeste en un espace inoccupé que vous voyez à portée en reprenant le profil de l’esprit draconique. La créature disparaît quand le sort prend fin, mais également si elle tombe à 0 point de vie. La créature constitue un allié pour vous et vos alliés. Au combat, la créature partage votre rang d’Initiative, mais elle joue son tour juste après vous. Elle obéit à vos instructions verbales (pas d’action requise de votre part). Sans ordre de votre part, elle entreprend l’action Esquive et consacre son déplacement à se mettre à l’abri du danger. Emplacement de niveau supérieur. Le niveau de l’emplacement s’applique chaque fois que le profil de jeu y fait référence."
+    },
+    "effect": {
+      "type": "special",
+      "id": "summon-dragon"
+    }
+  },
+  {
+    "id": "telekinesis",
+    "name": {
+      "en": "Telekinesis",
+      "fr": "Télékinésie"
+    },
+    "level": 5,
+    "school": "transmutation",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V, S",
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 10 minutes",
+      "fr": "Concentration, jusqu’à 10 minutes"
+    },
+    "lists": [
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "You gain the ability to move or manipulate creatures or objects by thought. When you cast the spell and as a Magic action on your later turns before the spell ends, you can exert your will on one creature or object that you can see within range, causing the appropriate effect below. You can affect the same target round after round or choose a new one at any time. If you switch targets, the prior target is no longer affected by the spell. Creature. You can try to move a Huge or smaller creature. The target must succeed on a Strength saving throw, or you move it up to 30 feet in any direction within the spell’s range. Until the end of your next turn, the creature has the Restrained condition, and if you lift it into the air, it is suspended there. It falls at the end of your next turn unless you use this option on it again and it fails the save. Object. You can try to move a Huge or smaller object. If the object isn’t being worn or carried, you automatically move it up to 30 feet in any direction within the spell’s range. If the object is worn or carried by a creature, that creature must succeed on a Strength saving throw, or you pull the object away and move it up to 30 feet in any direction within the spell’s range. You can exert fine control on objects with your telekinetic grip, such as manipulating a simple tool, opening a door or a container, stowing or retrieving an item in an open container, or pouring the contents from a vial.",
+      "fr": "Vous recevez la faculté de déplacer ou manipuler objets et créatures par la simple pensée. À l’incantation, ainsi qu’au prix de l’action Magie à vos tours suivants avant la fin du sort, vous pouvez exercer votre volonté sur une créature ou un objet que vous voyez à portée pour produire l’effet adéquat décrit plus loin. Vous pouvez affecter la même cible round après round, ou en sélectionner une nouvelle chaque fois que vous le souhaitez. Si vous changez de cible, la précédente n’est plus affectée par le sort. Créature. Vous tentez de déplacer une créature de taille TG ou inférieure. La cible doit réussir un jet de sauvegarde de Force sous peine d’être déplacée d’un maximum de 9 m dans la direction de votre choix, dans les limites de portée du sort. Jusqu’à la fin de votre tour suivant, la créature subit l’état Entravé ; si vous la soulevez dans les airs, elle y reste suspendue. Elle chute à la fin de votre tour suivant sauf si vous recourez une nouvelle fois à cette option sur elle et qu’elle rate le JS. Objet. Vous tentez de déplacer un objet de taille TG ou inférieure. Si l’objet n’est porté par personne, vous parvenez automatiquement à le déplacer d’un maximum de 9 m dans la direction de votre choix, dans les limites de portée du sort. Si l’objet est porté par une créature, celle-ci doit réussir un jet de sauvegarde de Force, sans quoi vous lui arrachez l’objet et le déplacez d’un maximum de 9 m dans la direction de votre choix, dans les limites de portée du sort. Vous pouvez exercer un contrôle plus précis sur les objets soumis à votre poigne télékinétique, comme manipuler un outil rudimentaire, ouvrir une porte ou un contenant, ranger ou récupérer un objet dans un contenant ouvert, ou verser le contenu d’une fiole."
+    },
+    "effect": {
+      "type": "save",
+      "ability": "strength",
+      "condition": "restrained",
+      "repeatSave": true
+    }
+  },
+  {
+    "id": "telepathic-bond",
+    "name": {
+      "en": "Telepathic Bond",
+      "fr": "Lien télépathique"
+    },
+    "level": 5,
+    "school": "divination",
+    "castingTime": "action",
+    "ritual": true,
+    "rangeFeet": 30,
+    "components": "V, S, M",
+    "material": {
+      "en": "two eggs",
+      "fr": "deux œufs"
+    },
+    "duration": {
+      "en": "1 hour",
+      "fr": "1 heure"
+    },
+    "lists": [
+      "bard",
+      "wizard"
+    ],
+    "description": {
+      "en": "You forge a telepathic link among up to eight willing creatures of your choice within range, psychically linking each creature to all the others for the duration. Creatures that can’t communicate in any languages aren’t affected by this spell. Until the spell ends, the targets can communicate telepathically through the bond whether or not they share a language. The communication is possible over any distance, though it can’t extend to other planes of existence.",
+      "fr": "Vous forgez un lien télépathique entre un maximum de huit créatures consentantes que vous choisissez à portée, chacune se retrouvant en relation psychique avec toutes les autres pour toute la durée. Les créatures incapables de communiquer par le biais d’une langue ne sont pas affectées par ce sort. Jusqu’à la fin du sort, les cibles peuvent communiquer par télépathie via le lien psychique, qu’elles parlent ou non une même langue. La communication, possible quelle que soit la distance, ne s’étend toutefois pas d’un plan d’existence à l’autre."
+    }
+  },
+  {
+    "id": "teleportation-circle",
+    "name": {
+      "en": "Teleportation Circle",
+      "fr": "Cercle de téléportation"
+    },
+    "level": 5,
+    "school": "conjuration",
+    "castingTime": "minute",
+    "rangeFeet": 10,
+    "components": "V, M",
+    "material": {
+      "en": "rare inks worth 50+ GP, which the spell consumes",
+      "fr": "encres rares d’une valeur minimale de 50 po, que le sort détruit"
+    },
+    "duration": {
+      "en": "1 round",
+      "fr": "1 round"
+    },
+    "lists": [
+      "bard",
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "As you cast the spell, you draw a 5-foot-radius circle on the ground inscribed with sigils that link your location to a permanent teleportation circle of your choice whose sigil sequence you know and that is on the same plane of existence as you. A shimmering portal opens within the circle you drew and remains open until the end of your next turn. Any creature that enters the portal instantly appears within 5 feet of the destination circle or in the nearest unoccupied space if that space is occupied. Many major temples, guildhalls, and other important places have permanent teleportation circles. Each circle includes a unique sigil sequence—a string of runes arranged in a particular pattern. When you first gain the ability to cast this spell, you learn the sigil sequences for two destinations on the Material Plane, determined by the GM. You might learn additional sigil sequences during your adventures. You can commit a new sigil sequence to memory after studying it for 1 minute. You can create a permanent teleportation circle by casting this spell in the same location every day for 365 days.",
+      "fr": "À l’incantation du sort, vous tracez un cercle de 1,50 m de diamètre au sol, composé de symboles qui relient votre emplacement à un cercle de téléportation permanent de votre choix dont vous connaissez la séquence de runes et situé sur le même plan d’existence que vous. Un portail chatoyant s’ouvre au sein du cercle ainsi tracé et reste ouvert jusqu’à la fin de votre tour suivant. Toute créature qui pénètre dans le portail apparaît aussitôt dans un rayon de 1,50 m du cercle de destination ou, si cet espace n’est pas libre, dans l’espace inoccupé le plus proche. De nombreux temples et guildes importants disposent d’un cercle de téléportation permanent dans leurs locaux. Chaque cercle comprend toujours sa propre séquence de runes, une suite de symboles à l’agencement unique. La première fois que vous acquérez la faculté de lancer ce sort, vous apprenez la séquence de runes de deux destinations du Plan Matériel, déterminées par le MJ. Vous y ajouterez éventuellement d’autres séquences au fil de vos aventures. Graver une nouvelle séquence de runes dans votre mémoire nécessite de l’étudier pendant 1 minute. Vous pouvez créer un cercle de téléportation permanent en lançant quotidiennement ce sort au même endroit pendant 365 jours."
+    }
+  },
+  {
+    "id": "tree-stride",
+    "name": {
+      "en": "Tree Stride",
+      "fr": "Passage par les arbres"
+    },
+    "level": 5,
+    "school": "conjuration",
+    "castingTime": "action",
+    "components": "V, S",
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "druid",
+      "ranger"
+    ],
+    "description": {
+      "en": "You gain the ability to enter a tree and move from inside it to inside another tree of the same kind within 500 feet. Both trees must be living and at least the same size as you. You must use 5 feet of movement to enter a tree. You instantly know the location of all other trees of the same kind within 500 feet and, as part of the move used to enter the tree, can either pass into one of those trees or step out of the tree you’re in. You appear in a spot of your choice within 5 feet of the destination tree, using another 5 feet of movement. If you have no movement left, you appear within 5 feet of the tree you entered. You can use this transportation ability only once on each of your turns. You must end each turn outside a tree.",
+      "fr": "Vous recevez la faculté d’entrer dans un arbre et de vous y déplacer pour atteindre un autre arbre du même type distant d’un maximum de 150 m. Les deux arbres doivent être vivants et d’une catégorie de taille supérieure ou égale à la vôtre. Entrer dans un arbre nécessite d’y consacrer 1,50 m de déplacement. Vous prenez aussitôt conscience de la position de tous les autres arbres de la même essence dans un rayon de 150 m et, lors du déplacement qui vous permet de pénétrer dans l’arbre, vous avez alors le choix entre passer dans l’un de ces arbres ou ressortir par celui dans lequel vous venez d’entrer. Si vous consacrez 1,50 m de déplacement supplémentaire, vous apparaissez à l’endroit de votre choix dans un rayon de 1,50 m de l’arbre de destination. S’il ne vous reste aucun déplacement, vous réapparaissez dans un rayon de 1,50 m de l’arbre de départ. Vous ne pouvez utiliser cette faculté de transport qu’une seule fois à chacun de vos tours. Vous devez terminer chaque tour à l’extérieur d’un arbre."
+    }
+  },
+  {
+    "id": "wall-of-force",
+    "name": {
+      "en": "Wall of Force",
+      "fr": "Mur de force"
+    },
+    "level": 5,
+    "school": "evocation",
+    "castingTime": "action",
+    "rangeFeet": 120,
+    "components": "V, S, M",
+    "material": {
+      "en": "a shard of glass",
+      "fr": "un éclat de verre"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 10 minutes",
+      "fr": "Concentration, jusqu’à 10 minutes"
+    },
+    "lists": [
+      "wizard"
+    ],
+    "description": {
+      "en": "An Invisible wall of force springs into existence at a point you choose within range. The wall appears in any orientation you choose, as a horizontal or vertical barrier or at an angle. It can be free floating or resting on a solid surface. You can form it into a hemispherical dome or a globe with a radius of up to 10 feet, or you can shape a flat surface made up of ten 10-foot-by-10-foot panels. Each panel must be contiguous with another panel. In any form, the wall is 1/4 inch thick and lasts for the duration. If the wall cuts through a creature’s space when it appears, the creature is pushed to one side of the wall (you choose which side). Nothing can physically pass through the wall. It is immune to all damage and can’t be dispelled by Dispel Magic. A Disintegrate spell destroys the wall instantly, however. The wall also extends into the Ethereal Plane and blocks ethereal travel through the wall.",
+      "fr": "Un mur de force invisible se matérialise en un point que vous choisissez à portée. Le mur se présente dans l’orientation de votre choix, horizontal ou vertical, voire complètement de biais. Il peut rester en suspension ou reposer sur une surface solide. Vous pouvez le façonner en dôme hémisphérique ou en globe d’un rayon maximal de 3 m, ou en faire une surface plane composée de dix pans de 3 m sur 3. Chaque pan doit être contigu avec un autre. Quelle que soit sa forme, le mur est épais de 6 mm et persiste pour toute la durée. Si le mur traverse l’espace d’une créature à son apparition, la créature est repoussée du côté du mur que vous choisissez. Rien ne peut franchir physiquement le mur. Il est immunisé contre tous les dégâts et insensible à dissipation de la magie. Le sort désintégration détruit en revanche le mur instantanément. Ce mur s’étend en outre sur le Plan Éthéré, ce qui empêche le voyage éthéré le traversant."
+    }
+  },
+  {
+    "id": "wall-of-stone",
+    "name": {
+      "en": "Wall of Stone",
+      "fr": "Mur de pierre"
+    },
+    "level": 5,
+    "school": "evocation",
+    "castingTime": "action",
+    "rangeFeet": 120,
+    "components": "V, S, M",
+    "material": {
+      "en": "a cube of granite",
+      "fr": "un cube de granit"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 10 minutes",
+      "fr": "Concentration, jusqu’à 10 minutes"
+    },
+    "lists": [
+      "druid",
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "A nonmagical wall of solid stone springs into existence at a point you choose within range. The wall is 6 inches thick and is composed of ten 10-foot-by-10-foot panels. Each panel must be contiguous with another panel. Alternatively, you can create 10-foot-by-20-foot panels that are only 3 inches thick. If the wall cuts through a creature’s space when it appears, the creature is pushed to one side of the wall (you choose which side). If a creature would be surrounded on all sides by the wall (or the wall and another solid surface), that creature can make a Dexterity saving throw. On a success, it can use its Reaction to move up to its Speed so that it is no longer enclosed by the wall. The wall can have any shape you desire, though it can’t occupy the same space as a creature or object. The wall doesn’t need to be vertical or rest on a firm foundation. It must, however, merge with and be solidly supported by existing stone. Thus, you can use this spell to bridge a chasm or create a ramp. If you create a span greater than 20 feet in length, you must halve the size of each panel to create supports. You can crudely shape the wall to create battlements and the like. The wall is an object made of stone that can be damaged and thus breached. Each panel has AC 15 and 30 Hit Points per inch of thickness, and it has Immunity to Poison and Psychic damage. Reducing a panel to 0 Hit Points destroys it and might cause connected panels to collapse at the GM’s discretion. If you maintain your Concentration on this spell for its full duration, the wall becomes permanent and can’t be dispelled. Otherwise, the wall disappears when the spell ends.",
+      "fr": "Un mur non magique de pierre solide se matérialise en un point que vous choisissez à portée. Le mur, épais de 15 cm, se compose de dix pans de 3 m sur 3. Chaque pan doit être contigu avec un autre. Une autre option consiste à créer des pans de 3 m sur 6, épais de seulement 7,5 cm. Si le mur traverse l’espace d’une créature à son apparition, la créature est repoussée du côté du mur que vous choisissez. Si une créature est censée se retrouver cernée par le mur de tous les côtés (ou par le mur et une autre surface solide), elle a droit à un jet de sauvegarde de Dextérité. En cas de réussite, elle peut jouer sa Réaction pour se déplacer dans les limites de sa Vitesse de manière à ne plus être séquestrée par le mur. Le mur peut prendre toute forme de votre choix, mais il ne peut pas occuper le même espace que des créatures ou des objets. Il n’a pas besoin d’être vertical ni de reposer sur des fondations robustes. Il doit en revanche fusionner avec de la pierre existante, qui doit pouvoir le soutenir. Vous pouvez ainsi recourir à ce sort pour créer un pont qui enjambe un gouffre, ou un plan incliné. Si le pont ainsi créé dépasse 6 m de long, vous devez réduire de moitié la taille de chaque pan de façon à l’étayer. Vous pouvez grossièrement façonner le mur pour produire des remparts ou créneaux. Le mur est un objet de pierre que l’on peut endommager, ce qui permet d’y ouvrir une brèche. Chaque pan présente une CA de 15 et dispose de 30 points de vie par tranche de 2,5 cm d’épaisseur, et bénéficie de l’Immunité contre les dégâts psychiques et de poison. Un pan réduit à 0 point de vie est détruit, ce qui peut en outre provoquer l’effondrement de pans contigus, à l’appréciation du MJ. Si vous maintenez la Concentration sur ce sort jusqu’au terme de sa durée maximale, le mur devient permanent, sans possibilité de le dissiper. Sans cela, il disparaît quand le sort prend fin."
+    }
+  }
+]

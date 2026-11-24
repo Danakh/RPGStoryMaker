@@ -87,7 +87,7 @@ public sealed partial class Fight
             throw new LocalizedException("Impossible de lancer un sort sous une Forme sauvage.", "Cannot cast spells in a Wild Shape form.");
         var spell = Spellcasting.Find(_catalog, spellId)
             ?? throw new LocalizedException($"Sort inconnu : « {spellId} ».", $"Unknown spell: \"{spellId}\".");
-        if (spell.CastingTime is SpellCastingTime.Reaction or SpellCastingTime.Minute or SpellCastingTime.TenMinutes or SpellCastingTime.Hour)
+        if (spell.CastingTime is SpellCastingTime.Reaction || spell.CastingTime >= SpellCastingTime.Minute)
             throw new LocalizedException(LocalizedText.Create(l => l.Pick(
                 $"{spell.Name[l]} ne se lance pas ainsi en combat{(spell.CastingTime == SpellCastingTime.Reaction && spell.Effect is not null ? " (Réaction automatique)" : "")}.",
                 $"{spell.Name[l]} is not cast this way in a fight{(spell.CastingTime == SpellCastingTime.Reaction && spell.Effect is not null ? " (automatic Reaction)" : "")}.")));
@@ -166,9 +166,10 @@ public sealed partial class Fight
         {
             throw new LocalizedException(blocked);
         }
-        else if (spell.Effect is SpellSaveEffect { Area: SpellArea.Near } && !Enemies.Any(e => !e.Dead && RangeOf(e) is CombatRange.Melee or CombatRange.Near))
+        else if (spell.Effect is SpellSaveEffect { Area: SpellArea.Near } nearSave && !Enemies.Any(e => !e.Dead && InNear(e, nearSave)))
         {
-            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"Aucun adversaire à 9 m ou moins pour {spell.Name[l]}.", $"No enemy within 30 feet for {spell.Name[l]}.")));
+            int reach = nearSave.ReachFeet ?? CombatRange.Near.Feet();
+            throw new LocalizedException(LocalizedText.Create(l => l.Pick($"Aucun adversaire à {RulesText.Distance(reach, l)} ou moins pour {spell.Name[l]}.", $"No enemy within {reach} feet for {spell.Name[l]}.")));
         }
         else if (spell.Effect is SpellSaveEffect { Area: SpellArea.Melee } && !Enemies.Any(e => !e.Dead && RangeOf(e) == CombatRange.Melee))
         {
@@ -294,7 +295,7 @@ public sealed partial class Fight
                 int disciple = DiscipleOfLife(plan);
                 int amount = Math.Max(0, roll.Total + (heal.AddModifier ? ability : 0)) + disciple;
                 // Mass Healing Word: every wounded character of the party (one roll); else the target, or the caster.
-                var healedOnes = spell.Id == "mass-healing-word" && Companions.Count > 0
+                var healedOnes = heal.Mass && Companions.Count > 0
                     ? Party.Where(p => !p.Dead && p.HitPoints < p.MaxHitPoints).DefaultIfEmpty(pc).ToList()
                     : [target ?? pc];
                 var results = healedOnes.Select(who => (Who: who, Healed: Heal(who, amount))).ToList();
@@ -313,7 +314,7 @@ public sealed partial class Fight
         }
         ClearMetamagic();
         // Invisibility ends right after the character casts another spell.
-        if (spell.Effect is not SpellSpecialEffect { Id: "invisibility" })
+        if (spell.Effect is not SpellSpecialEffect { Id: var cast } || !Spellcasting.InvisibilityEffects.Contains(cast))
             EndInvisibility();
         if (spell.Components.Contains('V'))
             EndHiding(pc, new("sort à composante verbale", "spell with a Verbal component"));
@@ -436,7 +437,7 @@ public sealed partial class Fight
                 var reached = save.Area switch
                 {
                     SpellArea.Melee => Enemies.Where(e => !e.Dead && !Absent(e) && RangeOf(e) == CombatRange.Melee).ToList(),
-                    SpellArea.Near => Enemies.Where(e => !e.Dead && !Absent(e) && RangeOf(e) is CombatRange.Melee or CombatRange.Near).ToList(),
+                    SpellArea.Near => Enemies.Where(e => !e.Dead && !Absent(e) && InNear(e, save)).ToList(),
                     SpellArea.Group => Enemies.Where(e => !e.Dead && !Absent(e) && RangeOf(e) == RangeOf(target)).ToList(),
                     _ => [target],
                 };
@@ -446,7 +447,10 @@ public sealed partial class Fight
                 foreach (var enemy in reached.Where(e => e.Monster is not null))
                 {
                     double fail = Math.Clamp((dc - enemy.Monster!.SavingThrow(save.Ability) - 1) / 20.0, 0.05, 0.95);
-                    total += Math.Min(enemy.HitPoints, average * DefenseFactor(enemy, type) * (fail + (save.HalfOnSuccess ? (1 - fail) / 2 : 0)));
+                    double factor = fail + (save.HalfOnSuccess ? (1 - fail) / 2 : 0);
+                    double damageDone = average * DefenseFactor(enemy, type) * factor
+                        + (save.SecondDamageType is { } second ? average * DefenseFactor(enemy, second) * factor : 0);
+                    total += Math.Min(enemy.HitPoints, damageDone);
                 }
                 return total;
             }
@@ -562,6 +566,9 @@ public sealed partial class Fight
         _ => LocalizedText.Invariant(type),
     };
 
+    /// <summary>Whether <paramref name="enemy"/> is in the area of a <see cref="SpellArea.Near"/> spell from the caster: within 30 feet, or the spell's <see cref="SpellSaveEffect.ReachFeet"/>.</summary>
+    private bool InNear(Combatant enemy, SpellSaveEffect save) => RangeOf(enemy).Feet() <= (save.ReachFeet ?? CombatRange.Near.Feet());
+
     private void SaveSpell(Combatant pc, CastPlan plan, SpellSaveEffect save, int dc, Combatant? target)
     {
         var spell = plan.Spell.Spell;
@@ -574,7 +581,7 @@ public sealed partial class Fight
         var targets = save.Area switch
         {
             SpellArea.Melee => Enemies.Where(e => !e.Dead && !Absent(e) && RangeOf(e) == CombatRange.Melee).ToList(),
-            SpellArea.Near => Enemies.Where(e => !e.Dead && !Absent(e) && RangeOf(e) is CombatRange.Melee or CombatRange.Near).ToList(),
+            SpellArea.Near => Enemies.Where(e => !e.Dead && !Absent(e) && InNear(e, save)).ToList(),
             SpellArea.Group => Enemies.Where(e => !e.Dead && !Absent(e) && RangeOf(e) == RangeOf(target!)).ToList(),
             _ => WithExtraTargets(plan, target!),
         };
@@ -584,6 +591,8 @@ public sealed partial class Fight
         var damageType = save.DamageType is { } st && _transmuted && ElementalTypes.Contains(st) && targets.Count > 0 ? BestElement(targets[0], st) : save.DamageType;
         bool heightened = _heightened;
         (int Value, string Text)? damage = dice is null ? null : RollDamage(dice, critical: false, greatWeapon: false);
+        // Flame Strike: the same dice rolled again for a second type.
+        (int Value, string Text)? secondDamage = dice is null || save.SecondDamageType is null ? null : RollDamage(dice, critical: false, greatWeapon: false);
         foreach (var t in targets)
         {
             if (t.Dead)
@@ -603,10 +612,17 @@ public sealed partial class Fight
             {
                 bool potent = spell.IsCantrip && Stats().PotentCantripSource is not null;
                 int amount = failed ? rolled.Value : save.HalfOnSuccess || potent ? rolled.Value / 2 : 0;
+                (int Amount, DamageType Type, string Detail)? alsoDealt = null;
+                if (secondDamage is { } other && save.SecondDamageType is { } otherType)
+                {
+                    int otherAmount = failed ? other.Value : save.HalfOnSuccess ? other.Value / 2 : 0;
+                    if (otherAmount > 0)
+                        alsoDealt = (otherAmount, otherType, other.Text + (failed ? "" : " / 2"));
+                }
                 if (amount > 0)
                 {
                     var text = rolled.Text + (failed ? "" : " / 2");
-                    Damage(pc, SpellSource(spell, damageType!.Value), t, amount, damageType!.Value, critical: false, LocalizedText.Invariant(text));
+                    Damage(pc, SpellSource(spell, damageType!.Value), t, amount, damageType!.Value, critical: false, LocalizedText.Invariant(text), alsoDealt);
                 }
             }
             if (!failed || t.Dead)
@@ -639,6 +655,9 @@ public sealed partial class Fight
                 Say(LocalizedText.Create(l => l.Pick($"  {t.Name[l]} est repoussé ({CombatRange.Near.Name()[l]}).", $"  {t.Name[l]} is pushed away ({CombatRange.Near.Name()[l]}).")));
             }
         }
+        // Cloudkill, Insect Plague: the area stays while the Concentration lasts, and hurts whoever ends its turn in it.
+        if (save.Lingers && save.Damage is { } turnDice && save.DamageType is { } turnType && target is not null)
+            AddLingering(new LingeringArea(RangeOf(target), save.Ability, dc, null, spell.Name, plan.Dice(turnDice), turnType, spell.Id, pc.Id, save.HalfOnSuccess));
     }
 
     /// <summary>
@@ -725,6 +744,7 @@ public sealed partial class Fight
         // What the Concentration kept summoned vanishes.
         foreach (var summoned in Allies.Where(a => a.SummonedBy == Actor.Id && a.SummonSpell is not null && !a.Dead).ToList())
             Vanish(summoned);
+        _lingering.RemoveAll(a => a.Spell is not null && a.CasterId == Actor.Id);
         foreach (var enemy in Enemies.Where(e => (e.ConcentrationBy ?? HeroId) == Actor.Id))
         {
             enemy.ConcentrationBy = null;
@@ -762,21 +782,24 @@ public sealed partial class Fight
         if (Actor.IsPlayer && Consumables.InvisibleBy(ActorSheet, _catalog) is { } dust)
         {
             ActorSheet = Consumables.WithoutEffect(ActorSheet, dust.Id);
-            if (!HasEffect("invisibility") && Actor.HideDc == 0)
+            if (!InvisibleBySpell(Actor) && Actor.HideDc == 0)
                 Actor.Conditions = Actor.Conditions.Without(Condition.Invisible);
             Say(LocalizedText.Create(l => l.Pick($"  {dust.Name[l]} : {Actor.Name[l]} n’est plus Invisible.", $"  {dust.Name[l]}: {Actor.Name[l]} is no longer Invisible.")));
         }
-        if (!HasEffect("invisibility"))
+        if (!InvisibleBySpell(Actor))
             return;
-        ActorSheet = Spellcasting.EndEffect(ActorSheet, "invisibility");
+        foreach (var id in Spellcasting.InvisibilityEffects.Where(id => HasEffect(id)).ToList())
+            ActorSheet = Spellcasting.EndEffect(ActorSheet, id);
         if (Actor.HideDc == 0)
             Actor.Conditions = Actor.Conditions.Without(Condition.Invisible);
         Say(new("  Invisibilité prend fin.", "  Invisibility ends."));
     }
 
+    private static bool InvisibleBySpell(Combatant c) => Spellcasting.InvisibilityEffects.Any(id => HasEffect(c, id));
+
     /// <summary>Whether <paramref name="c"/> is Invisible by magic, not only hidden: the Invisibility spell (its own or a monster's) or a dust.</summary>
     internal bool MagicallyInvisible(Combatant c) =>
-        HasEffect(c, "invisibility") || c.Concentration == MonsterInvisibilityId || c.ItemInvisible || (c.IsPlayer && Consumables.InvisibleBy(c.Sheet, _catalog) is not null);
+        InvisibleBySpell(c) || c.Concentration == MonsterInvisibilityId || c.ItemInvisible || (c.IsPlayer && Consumables.InvisibleBy(c.Sheet, _catalog) is not null);
 
     /// <summary>A condition <paramref name="c"/> ends with a <paramref name="ability"/> save against <paramref name="dc"/> repeated at the end of each of its turns.</summary>
     internal static void Hold(Combatant c, int dc, Condition condition, Ability ability)
@@ -922,7 +945,14 @@ public sealed partial class Fight
     // ───────────── Spiritual Weapon ─────────────
 
     private CharacterSpell? SpiritualWeaponSpell() =>
-        HasEffect("spiritual-weapon") ? Stats().Spells.FirstOrDefault(s => s.Spell.Effect is SpellAttackEffect { Rider: "spiritualWeapon" }) : null;
+        Stats().Spells.FirstOrDefault(s => s.Spell.Effect is SpellAttackEffect { Rider: "spiritualWeapon" } && HasEffect(s.Spell.Id)) ?? FromScroll();
+
+    /// <summary>The weapon of a Spiritual Weapon–like spell cast from a scroll (the caster does not know it): attacks with their ability for that list.</summary>
+    private CharacterSpell? FromScroll() =>
+        ActorSheet.ActiveSpells.Select(id => _catalog.Spells.GetValueOrDefault(id)).FirstOrDefault(sp => sp?.Effect is SpellAttackEffect { Rider: "spiritualWeapon" }) is { } spell
+            ? new CharacterSpell(spell, spell.Lists.Where(Stats().SpellcastingAbilities.ContainsKey).Select(l => (Ability?)Stats().SpellcastingAbilities[l]).FirstOrDefault() ?? Ability.Charisma,
+                new("Parchemin de sort", "Spell Scroll"))
+            : null;
 
     /// <summary>Null when the Spiritual Weapon can attack <paramref name="targetId"/> (or any enemy) now, as a Bonus Action.</summary>
     public LocalizedText? CanSpiritualWeapon(string? targetId)

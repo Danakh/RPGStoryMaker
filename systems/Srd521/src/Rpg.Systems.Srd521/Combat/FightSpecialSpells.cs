@@ -178,6 +178,32 @@ public sealed partial class Fight
                     "Invisible (Concentration); the spell ends after an attack roll, dealing damage or casting another spell."));
             },
         },
+        // Mislead: Invisible like Invisibility, plus an illusory double (told by the GM); Concentration, 1 hour.
+        new("mislead")
+        {
+            Ended = (_, pc) => pc.Conditions = pc.Conditions.Without(Condition.Invisible),
+            Cast = (fight, cast) =>
+            {
+                cast.Caster.Conditions = cast.Caster.Conditions.With(Condition.Invisible);
+                fight.Say(cast.Line("Invisible tandis qu’un double illusoire se tient là où vous étiez (Concentration) ; l’invisibilité prend fin après un jet d’attaque, des dégâts infligés ou un sort.",
+                    "Invisible while an illusory double stands where you were (Concentration); the invisibility ends after an attack roll, dealing damage or casting a spell."));
+            },
+        },
+        new("dispel-evil-and-good")
+        {
+            Cast = (fight, cast) => fight.Say(cast.Line("Célestes, Élémentaires, Fées, Fiélons et Morts-vivants ont le Désavantage aux attaques contre vous (Concentration) ; Annulation d’enchantement et Renvoi sont racontés par le MJ.",
+                "Celestials, Elementals, Fey, Fiends and Undead have Disadvantage on attacks against you (Concentration); Break Enchantment and Dismissal are told by the GM.")),
+        },
+        // Greater Restoration on the touched member of the party: one of Petrified, Charmed, a curse, a Hit Point maximum reduction, an Exhaustion level.
+        new("greater-restoration")
+        {
+            TargetsAlly = true,
+            Check = (fight, who, spell) => Fight.GreaterRestorationEffect(who) is not null ? null
+                : LocalizedText.Create(l => l.Pick($"{who.Name[l]} n’a aucun effet que {spell.Name[l]} puisse retirer.", $"{who.Name[l]} has no effect {spell.Name[l]} can remove.")),
+            Cast = (fight, cast) => fight.GreaterRestoration(cast),
+        },
+        new("summon-dragon") { Cast = (fight, cast) => fight.SummonDragon(cast) },
+        new("animate-objects") { Cast = (fight, cast) => fight.AnimateObjects(cast) },
         new("hunters-mark")
         {
             NeedsEnemy = true,
