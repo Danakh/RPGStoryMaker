@@ -37,6 +37,8 @@ public interface IDocumentStore
 public static class Collections
 {
     public const string Games = "games";
+    /// <summary>Saves of games before their last turns, to undo them (<see cref="GameRepository.Undo"/>).</summary>
+    public const string Undo = "undo";
     public const string Characters = "characters";
     public const string Worlds = "worlds";
     public const string Campaigns = "campaigns";

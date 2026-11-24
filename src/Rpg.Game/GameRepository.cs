@@ -41,7 +41,73 @@ public sealed class GameRepository(IDocumentStore store)
 
     public void Save(GameSession session) => store.Write(Collections.Games, session.Id, Serialize(session));
 
-    public void Delete(GameSession session) => store.Delete(Collections.Games, session.Id);
+    /// <summary>
+    /// Saves the game after a turn, keeping the save from before it (<paramref name="before"/>, <see cref="Serialize"/>) so
+    /// that the turn can be undone (<see cref="Undo"/>), up to <see cref="MaxUndo"/> turns back. A turn that logged nothing
+    /// (an invalid encounter command, help) keeps no undo point.
+    /// </summary>
+    public void Save(GameSession session, string before, int eventsBefore)
+    {
+        if (session.Log.Count != eventsBefore)
+        {
+            var points = UndoPoints(session.Id);
+            int sequence = points.Count == 0 ? 1 : points[^1].Sequence + 1;
+            store.Write(Collections.Undo, $"{session.Id}.{sequence:D6}.{session.Log.Count}", before);
+            foreach (var old in points.Take(Math.Max(0, points.Count + 1 - MaxUndo)))
+                store.Delete(Collections.Undo, old.DocumentId);
+        }
+        Save(session);
+    }
+
+    /// <summary>Turns that can be undone at most.</summary>
+    public const int MaxUndo = 10;
+
+    /// <summary>
+    /// Whether the game's last turn can be undone: an undo point was kept after it (a game played elsewhere since, by the CLI,
+    /// leaves none).
+    /// </summary>
+    public bool CanUndo(GameSession session) => UndoPoints(session.Id) is { Count: > 0 } points && points[^1].EventsAfter == session.Log.Count;
+
+    /// <summary>
+    /// Puts the game back as it was before its last turn (state, dice, memory) and saves it; null when there is nothing to undo.
+    /// <c>Input</c> = what the player had typed for that turn (null for a roll, a fight command…), to give it back.
+    /// </summary>
+    public (GameSession Game, string? Input)? Undo(string id)
+    {
+        var current = Load(id);
+        var points = UndoPoints(id);
+        if (points.Count == 0)
+            return null;
+        if (points[^1].EventsAfter != current.Log.Count)
+        {
+            // The game went on without undo points (played by the CLI): they no longer lead back to the turn before.
+            foreach (var stale in points)
+                store.Delete(Collections.Undo, stale.DocumentId);
+            return null;
+        }
+        var json = store.Read(Collections.Undo, points[^1].DocumentId) ?? throw new InvalidDataException($"Undo point lost: {points[^1].DocumentId}.");
+        var restored = Deserialize(json);
+        store.Write(Collections.Games, id, json);
+        store.Delete(Collections.Undo, points[^1].DocumentId);
+        var input = current.Log.Skip(restored.Log.Count).OfType<PlayerActed>().FirstOrDefault()?.Text;
+        return (restored, input);
+    }
+
+    /// <summary>Undo points of a game, oldest first: documents "&lt;game id&gt;.&lt;sequence&gt;.&lt;events in the save after that turn&gt;".</summary>
+    private List<(string DocumentId, int Sequence, int EventsAfter)> UndoPoints(string id) =>
+        store.List(Collections.Undo)
+            .Select(d => d.Id.Split('.'))
+            .Where(p => p.Length == 3 && p[0] == id && int.TryParse(p[1], out _) && int.TryParse(p[2], out _))
+            .Select(p => (string.Join('.', p), int.Parse(p[1]), int.Parse(p[2])))
+            .OrderBy(p => p.Item2)
+            .ToList();
+
+    public void Delete(GameSession session)
+    {
+        store.Delete(Collections.Games, session.Id);
+        foreach (var point in UndoPoints(session.Id))
+            store.Delete(Collections.Undo, point.DocumentId);
+    }
 
     /// <summary>Slug of the title, suffixed if already taken.</summary>
     public string NewId(string title)

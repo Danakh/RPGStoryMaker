@@ -812,6 +812,13 @@ public static class AdventureActions
     /// </summary>
     public const int StalledSceneNudge = 8;
 
+    /// <summary>
+    /// Player inputs in a scene past which the engine offers the player to move the story on itself (<see cref="GameEngine.ProgressOptions"/>):
+    /// some inputs after the reminder (<see cref="StalledSceneNudge"/>, <see cref="FinalSceneNudge"/>), which Qwen3-14B ignored
+    /// for hundreds of inputs.
+    /// </summary>
+    public static int ForcedProgressAfter(AdventureScene scene) => scene.IsFinal ? 2 * FinalSceneNudge : StalledSceneNudge + 4;
+
     /// <summary>Short reminder of the current scene, appended to the end of the conversation.</summary>
     /// <param name="sceneInputs">Player inputs since the current adventure scene started.</param>
     public static string Reminder(Adventure adventure, AdventureProgress progress, Language l, int sceneInputs = 0)

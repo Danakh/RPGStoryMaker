@@ -51,6 +51,9 @@ public static class GameHistory
                 case CharacterCommanded commanded:
                     outputs.Add(new(GameOutputKind.Note, commanded.Note));
                     break;
+                case ProgressForced forced:
+                    outputs.Add(new(GameOutputKind.Note, forced.Note));
+                    break;
                 case ItemsFound found:
                     outputs.Add(new(GameOutputKind.Note, found.Note));
                     break;

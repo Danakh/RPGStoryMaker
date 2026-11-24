@@ -141,6 +141,36 @@ public sealed class GameApiTests : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
     }
 
+    /// <summary>The last turns are undone one by one: the roll pending again, the player's text given back, then nothing left.</summary>
+    [Fact]
+    public async Task TheLastTurns_AreUndone()
+    {
+        var created = await Read<GameStateDto>(await _client.PostAsJsonAsync(Games, new NewGameRequest("thorin")));
+        Assert.False(created.CanUndo);
+        _models.Answers.Enqueue("""{ "narration": "Un pont.", "actions": [] }""");
+        Assert.True((await Read<GameTurnResponse>(await _client.PostAsync($"{Games}/{created.Id}/start", null))).State.CanUndo);
+        _models.Answers.Enqueue("""{ "narration": "Glissant.", "actions": [ { "type": "request_check", "test": "Athlétisme", "dc": 10, "mode": "normal", "reason": "traverser" } ] }""");
+        await Read<GameTurnResponse>(await _client.PostAsJsonAsync($"{Games}/{created.Id}/input", new PlayerInputRequest("Je traverse.")));
+        _models.Answers.Enqueue("""{ "narration": "Vous traversez.", "actions": [] }""");
+        await Read<GameTurnResponse>(await _client.PostAsync($"{Games}/{created.Id}/roll", null));
+
+        var undone = await Read<UndoResponse>(await _client.PostAsync($"{Games}/{created.Id}/undo", null));
+        Assert.Null(undone.Input);
+        Assert.Single(undone.State.PendingRolls);
+        Assert.DoesNotContain(undone.State.History, o => o.Text == "Vous traversez.");
+
+        undone = await Read<UndoResponse>(await _client.PostAsync($"{Games}/{created.Id}/undo", null));
+        Assert.Equal("Je traverse.", undone.Input);
+        Assert.Empty(undone.State.PendingRolls);
+        Assert.True(undone.State.CanUndo);
+        Assert.Empty(undone.State.ProgressOptions!);
+
+        undone = await Read<UndoResponse>(await _client.PostAsync($"{Games}/{created.Id}/undo", null));
+        Assert.False(undone.State.IsStarted);
+        Assert.False(undone.State.CanUndo);
+        Assert.Equal(HttpStatusCode.BadRequest, (await _client.PostAsync($"{Games}/{created.Id}/undo", null)).StatusCode);
+    }
+
     [Fact]
     public async Task AGame_IsCreatedStartedAndPlayed()
     {

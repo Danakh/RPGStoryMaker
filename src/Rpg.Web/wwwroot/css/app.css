@@ -96,6 +96,9 @@ code {
     --muted: #7a7166;
     --accent: #8b2e1f;
     --border: #ded6ca;
+    /* Engine commands, apart from the GM (accent). */
+    --engine: #2f5d7c;
+    --engine-bg: #eef3f7;
 }
 
 body {
@@ -487,6 +490,38 @@ button.small {
     gap: 0.4rem;
     margin-bottom: 0.5rem;
 }
+
+/* Engine commands (undo, forced progress): set apart from the GM's proposals. */
+.engine-commands {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.6rem;
+    padding: 0.4rem 0.6rem;
+    border: 1px dashed var(--engine);
+    border-radius: 0.3rem;
+    background: var(--engine-bg);
+}
+
+    .engine-commands .engine-label {
+        font-size: 0.8rem;
+        font-weight: bold;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--engine);
+    }
+
+    .engine-commands button.engine {
+        background: transparent;
+        color: var(--engine);
+        border: 1px solid var(--engine);
+        font-size: 0.85rem;
+    }
+
+    .engine-commands button.engine.undo {
+        margin-left: auto;
+    }
 
 .player-input {
     display: flex;

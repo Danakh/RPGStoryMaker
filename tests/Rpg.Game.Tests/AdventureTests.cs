@@ -931,4 +931,56 @@ public class AdventureTests
         Assert.False(AdventureActions.LeadsAway(Sample, progress, "Fouiller le moulin"));
         Assert.False(AdventureActions.LeadsAway(Sample, progress, "Demander au meunier ce qu'il a vu"));
     }
+
+    /// <summary>
+    /// Once a scene has lasted <see cref="AdventureActions.ForcedProgressAfter"/> inputs, the engine offers its exits; the
+    /// player picks one and the engine moves on to it, the GM presenting the new scene.
+    /// </summary>
+    [Fact]
+    public async Task AStalledScene_OffersTheEnginesWayOn_AndTakesTheExitChosen()
+    {
+        int limit = AdventureActions.ForcedProgressAfter(Sample.Scenes[0]);
+        var responses = new List<string> { Gm("Le moulin grince.") };
+        for (int i = 0; i < limit; i++)
+            responses.Add(GmIn("Le village", "Le meunier hausse les épaules."));
+        responses.AddRange(["Résumé du village.", GmIn("La grotte", "La grotte est humide.")]);
+        var provider = new ScriptedProvider(responses);
+        var engine = new GameEngine(NewSession(), Rules, provider);
+        await engine.StartAsync();
+        for (int i = 0; i < limit - 1; i++)
+            await engine.PlayAsync("Je pose encore une question.");
+        Assert.Empty(engine.ProgressOptions);
+
+        await engine.PlayAsync("Je pose encore une question.");
+        var options = engine.ProgressOptions;
+        Assert.Equal(["exit:woods", "exit:cave"], options.Select(o => o.Id));
+        Assert.Equal("Passer à : La grotte", options[1].Label.French);
+        Assert.Equal("Move on to: La grotte", options[1].Label.English); // names in the game's language
+        Assert.Equal("Prévu quand : Il va droit à la grotte.", options[1].Hint!.French);
+        await Assert.ThrowsAsync<LocalizedException>(() => engine.ForceProgressAsync("exit:nowhere"));
+
+        int turn = engine.Session.Turn;
+        var outcome = await engine.ForceProgressAsync("exit:cave");
+
+        Assert.Equal("cave", engine.Session.Adventure!.SceneId);
+        Assert.Equal(turn + 1, engine.Session.Turn);
+        Assert.Equal("Le moteur fait avancer l'histoire — Passer à : La grotte", outcome.Outputs[0].Text.French);
+        Assert.Contains(outcome.Outputs, o => o.Kind == GameOutputKind.Narration && o.Text.French == "La grotte est humide.");
+        Assert.Contains(GameHistory.Replay(engine.Session), o => o.Text.French == "Le moteur fait avancer l'histoire — Passer à : La grotte");
+        Assert.Contains("le moteur fait avancer l'histoire ; le personnage quitte cette scène pour « La grotte »", provider.Requests[^2].Messages[^1].Content);
+        Assert.Empty(engine.ProgressOptions);
+    }
+
+    [Fact]
+    public void AStalledFinalScene_OffersTheConclusion()
+    {
+        var session = NewSession();
+        session.Adventure!.SceneId = "cave";
+        session.Log.Add(new AdventureSceneStarted("cave", Sample.Scenes[2].Title));
+        for (int i = 0; i < AdventureActions.ForcedProgressAfter(Sample.Scenes[2]); i++)
+            session.Log.Add(new PlayerActed("J'attends."));
+        var engine = new GameEngine(session, Rules, new ScriptedProvider([]));
+        Assert.Equal(["end"], engine.ProgressOptions.Select(o => o.Id));
+        Assert.Equal("Conclure l'aventure", engine.ProgressOptions[0].Label.French);
+    }
 }

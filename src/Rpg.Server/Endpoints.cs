@@ -110,6 +110,10 @@ public static class Endpoints
             Run(context, () => Results.Ok(host.CompanionTactics(system, LanguageOf(context)))));
         games.MapPost("/games/{id}/companions/{companion}/tactics", (string system, string id, string companion, CompanionTacticsRequest request, GameHost host, HttpContext context) =>
             RunAsync(context, async () => Results.Ok(await host.SetCompanionTacticsAsync(system, id, companion, request.Tactics, LanguageOf(context)))));
+        games.MapPost("/games/{id}/progress", (string system, string id, ProgressRequest request, GameHost host, HttpContext context, CancellationToken ct) =>
+            RunAsync(context, async () => Results.Ok(await host.ProgressAsync(system, id, request.Option ?? "", LanguageOf(context), ct)))).RequireRateLimiting(Security.TurnPolicy);
+        games.MapPost("/games/{id}/undo", (string system, string id, GameHost host, HttpContext context) =>
+            RunAsync(context, async () => Results.Ok(await host.UndoAsync(system, id, LanguageOf(context))))).RequireRateLimiting(Security.TurnPolicy);
         games.MapPost("/games/{id}/roll", (string system, string id, GameHost host, HttpContext context, CancellationToken ct) =>
             RunAsync(context, async () => Results.Ok(await host.RollAsync(system, id, LanguageOf(context), ct)))).RequireRateLimiting(Security.TurnPolicy);
 

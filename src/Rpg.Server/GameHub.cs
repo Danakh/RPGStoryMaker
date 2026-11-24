@@ -45,6 +45,9 @@ public sealed class GameHub(GameHostFactory hosts, PlayerConnections players, Hu
     public Task<GameTurnResponse> Roll(string system, string id, string language) =>
         TurnAsync(language, (l, observer, ct) => Host.RollAsync(system, id, l, ct, observer));
 
+    public Task<GameTurnResponse> Progress(string system, string id, string option, string language) =>
+        TurnAsync(language, (l, observer, ct) => Host.ProgressAsync(system, id, option, l, ct, observer));
+
     private async Task<GameTurnResponse> TurnAsync(string languageCode, Func<Language, IGameObserver, CancellationToken, Task<GameTurnResponse>> turn)
     {
         var language = Parse(languageCode);

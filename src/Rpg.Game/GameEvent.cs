@@ -32,6 +32,7 @@ namespace Rpg.Game;
 [JsonDerivedType(typeof(TravelEventHappened), "travelEvent")]
 [JsonDerivedType(typeof(RewardsForgone), "rewardsForgone")]
 [JsonDerivedType(typeof(SceneGenerated), "sceneGenerated")]
+[JsonDerivedType(typeof(ProgressForced), "progressForced")]
 public abstract record GameEvent
 {
     /// <summary>Number of player inputs so far (0 for the opening).</summary>
@@ -42,6 +43,9 @@ public abstract record GameEvent
 }
 
 public sealed record PlayerActed(string Text) : GameEvent;
+
+/// <summary>The player had the engine move a stalled adventure scene on (<see cref="GameEngine.ForceProgressAsync"/>): <paramref name="Option"/> is the <see cref="ProgressOption.Id"/>.</summary>
+public sealed record ProgressForced(string Option, LocalizedText Note) : GameEvent;
 
 /// <summary>A scene written during the game for an input out of the adventure's frame, added to the game's copy of the adventure.</summary>
 public sealed record SceneGenerated(string AdventureId, string SceneId, string Title, string Intent) : GameEvent;

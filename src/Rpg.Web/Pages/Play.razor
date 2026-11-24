@@ -135,6 +135,28 @@
             <button @onclick="StartAsync">@T("Commencer la partie", "Start the game")</button>
         }
 
+        @if (_state is not null && (_state.CanUndo || _state.ProgressOptions is { Count: > 0 }))
+        {
+            @* Engine commands: not the GM's ideas, set apart on purpose. *@
+            <div class="engine-commands" title="@T("Commandes du moteur de jeu, en dehors du récit du MJ", "Commands of the game engine, outside the GM's story")">
+                <span class="engine-label">⚙ @T("Moteur", "Engine")</span>
+                @if (_state.ProgressOptions is { Count: > 0 } options)
+                {
+                    <span class="muted">@T("La scène s'éternise, faire avancer l'histoire :", "The scene drags on, move the story on:")</span>
+                    @foreach (var option in options)
+                    {
+                        <button class="engine" title="@option.Hint" disabled="@_busy" @onclick="() => ProgressAsync(option.Id)">⏭ @option.Label</button>
+                    }
+                }
+                @if (_state.CanUndo)
+                {
+                    <button class="engine undo" disabled="@_busy" @onclick="UndoAsync"
+                            title="@T("Remet la partie comme avant le dernier tour (état, dés, mémoire) ; votre dernier texte revient dans la saisie.",
+                                "Puts the game back as before the last turn (state, dice, memory); your last text comes back in the input.")">↶ @T("Annuler la dernière réponse du MJ", "Undo the GM's last answer")</button>
+                }
+            </div>
+        }
+
         @if (Admin.ShowLlmTrace)
         {
             <LlmTracePanel Turns="_trace" />
@@ -438,6 +460,42 @@
     }
 
     private Task RollAsync() => TurnAsync(() => HubOrRest("Roll", "roll", null));
+
+    /// <summary>The engine moves a stalled scene on (a planned fight, an exit, the conclusion), as the player asked.</summary>
+    private async Task ProgressAsync(string option)
+    {
+        if (_busy)
+            return;
+        await TurnAsync(() => HubOrRest("Progress", "progress", new ProgressRequest(option), option));
+    }
+
+    /// <summary>Undoes the last turn; the text the player had typed for it comes back in the input.</summary>
+    private async Task UndoAsync()
+    {
+        if (_busy)
+            return;
+        _busy = true;
+        _error = null;
+        try
+        {
+            var response = await Api.PostAsync<UndoResponse>($"{GameUrl}/undo");
+            _state = response.State;
+            if (response.Input is { } input)
+                _input = input;
+            _choiceStep = null;
+            _choiceAnswers.Clear();
+            _scroll = true;
+        }
+        catch (ApiException ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+        await LoadTraceAsync();
+    }
 
     private Task SendAsync() => SendTextAsync(_input);
 

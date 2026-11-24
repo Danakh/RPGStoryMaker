@@ -112,10 +112,11 @@ public sealed partial class GameEngine
         && AdventureSceneInputs() < AdventureActions.StalledSceneNudge && AdventureActions.AvailableRewards(Adventure, progress).Any()
         && AdventureActions.LeadsAway(Adventure, progress, suggestion);
 
-    private async Task GmStepAsync(TurnOutputs outputs, int followUp, CancellationToken cancellationToken)
+    /// <param name="forced">An answer the engine applies instead of asking the GM (<see cref="ForceProgressAsync"/>).</param>
+    private async Task GmStepAsync(TurnOutputs outputs, int followUp, CancellationToken cancellationToken, GmResponse? forced = null)
     {
         var warnings = new List<GameOutput>();
-        var response = await AskGmAsync(warnings, narrationOnly: false, cancellationToken);
+        var response = forced ?? await AskGmAsync(warnings, narrationOnly: false, cancellationToken);
         ApplyOpening(response, outputs);
         // "Out of the frame": a scene written for where the player goes (or none, and the character stays).
         response = await GenerateSceneIfAskedAsync(response, warnings, cancellationToken);

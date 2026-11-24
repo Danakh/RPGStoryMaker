@@ -143,4 +143,83 @@ public sealed class StorageTests : IDisposable
 
         Assert.Throws<InvalidDataException>(() => GameRepository.Deserialize(json.ToJsonString()));
     }
+
+    /// <summary>A turn saved with the save from before it can be undone: the game comes back as it was, the player's text with it.</summary>
+    [Fact]
+    public async Task Undo_PutsTheGameBackAsBeforeItsLastTurns()
+    {
+        var games = new GameRepository(new FileDocumentStore(_directory));
+        var rules = new FakeRules();
+        var session = NewSession();
+        games.Save(session);
+        Assert.False(games.CanUndo(session));
+        Assert.Null(games.Undo(session.Id));
+
+        var provider = new Rpg.AI.ScriptedProvider(["{\"narration\": \"Le moulin grince.\", \"actions\": []}", "{\"narration\": \"Le meunier sourit.\", \"actions\": []}",
+            "{\"narration\": \"Il pleut.\", \"actions\": []}"]);
+        async Task Turn(Func<GameEngine, Task> play)
+        {
+            var current = games.Find(session.Id);
+            var before = GameRepository.Serialize(current);
+            int events = current.Log.Count;
+            var engine = new GameEngine(current, rules, provider);
+            await play(engine);
+            games.Save(engine.Session, before, events);
+        }
+        await Turn(e => e.StartAsync());
+        await Turn(e => e.PlayAsync("Je salue le meunier."));
+        await Turn(e => e.PlayAsync("Je regarde le ciel."));
+        Assert.True(games.CanUndo(games.Find(session.Id)));
+
+        var (game, input) = games.Undo(session.Id)!.Value;
+        Assert.Equal("Je regarde le ciel.", input);
+        Assert.Equal(1, game.Turn);
+        Assert.Equal("Le meunier sourit.", game.Log.OfType<GmNarrated>().Last().Narration);
+        Assert.Equal(GameRepository.Serialize(game), GameRepository.Serialize(games.Find(session.Id)));
+
+        // Undone again: back before the opening (no input to give back).
+        Assert.Equal("Je salue le meunier.", games.Undo(session.Id)!.Value.Input);
+        var (opening, none) = games.Undo(session.Id)!.Value;
+        Assert.Null(none);
+        Assert.False(opening.IsStarted);
+        Assert.Null(games.Undo(session.Id));
+    }
+
+    /// <summary>Undo points kept are bounded; a game played on without them (the CLI) cannot be put back to an older turn.</summary>
+    [Fact]
+    public void Undo_KeepsTheLastTurnsOnly_AndNotOverTurnsSavedWithoutThem()
+    {
+        var games = new GameRepository(new FileDocumentStore(_directory));
+        var session = NewSession();
+        for (int i = 0; i < GameRepository.MaxUndo + 3; i++)
+        {
+            var before = GameRepository.Serialize(session);
+            int events = session.Log.Count;
+            session.Log.Add(new PlayerActed($"Action {i}"));
+            games.Save(session, before, events);
+        }
+        Assert.Equal(GameRepository.MaxUndo, new FileDocumentStore(_directory).List(Collections.Undo).Count);
+        // A turn that logged nothing keeps no undo point.
+        games.Save(session, GameRepository.Serialize(session), session.Log.Count);
+        Assert.Equal(GameRepository.MaxUndo, new FileDocumentStore(_directory).List(Collections.Undo).Count);
+
+        session.Log.Add(new PlayerActed("Joué ailleurs"));
+        games.Save(session);
+        Assert.False(games.CanUndo(session));
+        Assert.Null(games.Undo(session.Id));
+        Assert.Empty(new FileDocumentStore(_directory).List(Collections.Undo));
+        Assert.Equal("Joué ailleurs", ((PlayerActed)games.Find(session.Id).Log[^1]).Text);
+    }
+
+    [Fact]
+    public void DeletingAGame_DeletesItsUndoPoints()
+    {
+        var games = new GameRepository(new FileDocumentStore(_directory));
+        var session = NewSession();
+        var before = GameRepository.Serialize(session);
+        session.Log.Add(new PlayerActed("Action"));
+        games.Save(session, before, 0);
+        games.Delete(session);
+        Assert.Empty(new FileDocumentStore(_directory).List(Collections.Undo));
+    }
 }

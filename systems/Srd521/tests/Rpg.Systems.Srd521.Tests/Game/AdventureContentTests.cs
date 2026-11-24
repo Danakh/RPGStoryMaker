@@ -247,6 +247,33 @@ public class AdventureContentTests
         Assert.Equal([adventure.Scenes[0].Title[language], adventure.Scenes[1].Title[language]], AdventureActions.SceneChoices(adventure, session.Adventure, language));
     }
 
+    /// <summary>A stalled scene offers its planned fight not fought yet: the engine starts it without asking the GM.</summary>
+    [Fact]
+    public async Task AStalledScene_OffersItsPlannedFight_AndTheEngineStartsIt()
+    {
+        var adventure = Rules.Adventures.Single(a => a.Id == "willowford-shrine");
+        var session = GameSession.Create("stalled", "Combat", Rules, Rules.CreateCharacter(Pip()), Language.French, seed: 5, adventure: adventure);
+        var forest = adventure.FindScene("forest")!;
+        session.Adventure!.SceneId = forest.Id;
+        session.Log.Add(new AdventureSceneStarted(forest.Id, forest.Title));
+        for (int i = 0; i < AdventureActions.ForcedProgressAfter(forest); i++)
+            session.Log.Add(new PlayerActed("J'écoute la forêt."));
+        var provider = new ScriptedProvider([]);
+        var engine = new GameEngine(session, Rules, provider, options: new GameEngineOptions { NarrateEncounterHighlights = false });
+
+        Assert.Equal("fight:0", engine.ProgressOptions[0].Id);
+        Assert.Equal($"Combat : {forest.Encounters[0].Label.French}", engine.ProgressOptions[0].Label.French);
+        Assert.Contains(engine.ProgressOptions, o => o.Id.StartsWith("exit:"));
+
+        var outcome = await engine.ForceProgressAsync("fight:0");
+
+        Assert.NotNull(engine.Encounter);
+        Assert.Contains(outcome.Outputs, o => o.Text.French == "Combat : Loup (proche (9 m))");
+        Assert.Empty(provider.Requests);
+        Assert.Contains(AdventureProgress.FightKey("forest", 0), session.Adventure.Used);
+        Assert.Empty(engine.ProgressOptions); // during the fight
+    }
+
     /// <summary>The GM names a planned fight in the "fight" field: the engine starts it with the adventure's foes.</summary>
     [Fact]
     public async Task APlannedFightNamedByTheGm_IsStartedByTheEngine()

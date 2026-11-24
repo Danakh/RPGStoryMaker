@@ -18,7 +18,8 @@ public sealed partial class GameHost
     /// <summary>Outputs of a game sent at most (the last ones): a long game keeps its start in the recap.</summary>
     public const int MaxHistoryOutputs = 400;
 
-    private static GameStateDto State(GameEngine engine, Language language)
+    /// <param name="games">Where the game is saved: whether its last turn can be undone.</param>
+    private static GameStateDto State(GameEngine engine, Language language, GameRepository games)
     {
         var session = engine.Session;
         var history = GameHistory.Replay(session);
@@ -49,7 +50,9 @@ public sealed partial class GameHost
                 TacticsName(engine, c.Tactics, language), c.Character.IsDead, Sheet(c.Character.View(), language))).ToList(),
             Rpg.Game.World.GameTime.Describe(session.Story.Time)[language],
             recap.Length == 0 ? null : recap,
-            earlier);
+            earlier,
+            engine.ProgressOptions.Select(o => new ProgressOptionDto(o.Id, o.Label[language], o.Hint?[language])).ToList(),
+            games.CanUndo(session));
     }
 
     /// <summary>A companion's tactics in words: the preset's name, "custom", or the default preset's name.</summary>

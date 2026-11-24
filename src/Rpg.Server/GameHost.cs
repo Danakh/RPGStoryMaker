@@ -92,11 +92,11 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
         var session = GameSession.Create(games.NewId(title), title, gameRules, character, language,
             request.Seed ?? (ulong)Random.Shared.NextInt64(), string.IsNullOrWhiteSpace(request.Premise) ? null : request.Premise.Trim(), adventure, setting, companions);
         games.Save(session);
-        return State(Engine(session, gameRules), requestLanguage);
+        return State(Engine(session, gameRules), requestLanguage, games);
     }
 
     public Task<GameStateDto> GetAsync(string systemId, string id, Language language) =>
-        WithGameAsync(systemId, id, (engine, _) => Task.FromResult(State(engine, language)));
+        WithGameAsync(systemId, id, (engine, games) => Task.FromResult(State(engine, language, games)));
 
     public void Delete(string systemId, string id)
     {
@@ -141,12 +141,28 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
         {
             engine.SetCompanionTactics(companion, tactics);
             games.Save(engine.Session);
-            return Task.FromResult(State(engine, language));
+            return Task.FromResult(State(engine, language, games));
         });
 
     /// <summary>A command on the character outside encounters (equip an item…; no GM call).</summary>
     public Task<GameTurnResponse> CommandAsync(string systemId, string id, string command, Language language) =>
         TurnAsync(systemId, id, language, null, "command", command, engine => Task.FromResult(engine.CharacterCommand(command)));
+
+    /// <summary>The engine moves a stalled adventure scene on (<see cref="GameEngine.ProgressOptions"/>), as the player asked.</summary>
+    public Task<GameTurnResponse> ProgressAsync(string systemId, string id, string option, Language language, CancellationToken ct, IGameObserver? observer = null) =>
+        TurnAsync(systemId, id, language, observer, "progress", option, engine => engine.ForceProgressAsync(option, ct));
+
+    /// <summary>
+    /// Undoes the game's last turn (the GM's last answer, a roll, a fight command…): state, dice and memory as they were
+    /// before it. Possible any time, also once the game is over.
+    /// </summary>
+    public Task<UndoResponse> UndoAsync(string systemId, string id, Language language) =>
+        WithGameAsync(systemId, id, (_, games) =>
+        {
+            var (session, input) = games.Undo(CheckId(id))
+                ?? throw new LocalizedException("Rien à annuler dans cette partie.", "Nothing to undo in this game.");
+            return Task.FromResult(new UndoResponse(State(Engine(session, Rules(systemId)), language, games), input));
+        });
 
     /// <param name="observer">Follows the turn as it is played (streaming to the web client).</param>
     /// <param name="kind">What the turn is, for the record of the model calls (administration).</param>
@@ -155,6 +171,9 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
         WithGameAsync(systemId, id, async (engine, games) =>
         {
             engine.Observer = observer;
+            // The save before the turn, kept to undo it.
+            var before = GameRepository.Serialize(engine.Session);
+            int eventsBefore = engine.Session.Log.Count;
             TurnOutcome outcome;
             try
             {
@@ -167,8 +186,8 @@ public sealed partial class GameHost(IEnumerable<IGameRules> rules, IModelSet mo
                     $"Action impossible dans l’état actuel de la partie ({ex.Message}). Rechargez la page.",
                     $"Not possible in the current state of the game ({ex.Message}). Reload the page.");
             }
-            games.Save(engine.Session);
-            return new GameTurnResponse(Outputs(outcome.Outputs, language), State(engine, language));
+            games.Save(engine.Session, before, eventsBefore);
+            return new GameTurnResponse(Outputs(outcome.Outputs, language), State(engine, language, games));
         }, kind, input);
 
     /// <param name="traceKind">Not null: a turn whose model calls are recorded when the administration asks for it.</param>

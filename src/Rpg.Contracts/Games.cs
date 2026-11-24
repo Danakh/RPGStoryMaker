@@ -82,6 +82,8 @@ public sealed record EncounterDto(
 /// <param name="Time">Game time in words ("jour 2, après-midi (vers 14 h)"), moved by scenes, rests and journeys.</param>
 /// <param name="Recap">"Previously…" of a game whose scenes have ended (<c>GameHistory.Recap</c>), for a player coming back to it; null before.</param>
 /// <param name="EarlierOutputs">Outputs of the start of a long game left out of <paramref name="History"/> (its last ones are sent).</param>
+/// <param name="ProgressOptions">What the engine offers to move a stalled adventure scene on (<c>POST games/{id}/progress</c>); empty most of the time.</param>
+/// <param name="CanUndo">The last turn can be undone (<c>POST games/{id}/undo</c>).</param>
 public sealed record GameStateDto(
     string SystemId,
     string Id,
@@ -103,7 +105,20 @@ public sealed record GameStateDto(
     IReadOnlyList<CompanionDto>? Companions = null,
     string? Time = null,
     string? Recap = null,
-    int EarlierOutputs = 0);
+    int EarlierOutputs = 0,
+    IReadOnlyList<ProgressOptionDto>? ProgressOptions = null,
+    bool CanUndo = false);
+
+/// <summary>A way the engine offers to move a stalled adventure scene on (a planned fight, an exit, the conclusion), apart from the GM's suggestions.</summary>
+/// <param name="Hint">What it means for the story, shown on demand.</param>
+public sealed record ProgressOptionDto(string Id, string Label, string? Hint);
+
+/// <summary>The player has the engine move the story on with one of <see cref="GameStateDto.ProgressOptions"/>.</summary>
+public sealed record ProgressRequest(string Option);
+
+/// <summary>The game after its last turn was undone.</summary>
+/// <param name="Input">What the player had typed for the undone turn (to put back in the input), or null.</param>
+public sealed record UndoResponse(GameStateDto State, string? Input);
 
 /// <summary>
 /// Sent by the game hub ("EncounterUpdated") during a turn, before the GM is asked: the encounter as it stands (also an
