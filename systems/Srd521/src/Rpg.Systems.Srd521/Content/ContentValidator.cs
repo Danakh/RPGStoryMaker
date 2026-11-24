@@ -266,7 +266,8 @@ public static class ContentValidator
         ["bless", "shield-of-faith", "mage-armor", "shield", "guidance", "resistance", "sanctuary", "shillelagh", "stabilize", "sleep", "command", "goodberry",
          "aid", "lesser-restoration", "invisibility", "misty-step", "spirit-guardians", "haste", "warding-bond", "find-steed",
          "divine-favor", "heroism", "protection-from-evil-and-good", "magic-weapon", "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex", "blur", "light", "false-life", "remove-curse", "mending", "dispel-magic", "enlarge-reduce", "fly", "see-invisibility",
-         "death-ward", "freedom-of-movement", "greater-invisibility", "stoneskin", "fire-shield", "conjure-woodland-beings", "conjure-minor-elementals", "giant-insect", "dimension-door"];
+         "death-ward", "freedom-of-movement", "greater-invisibility", "stoneskin", "fire-shield", "conjure-woodland-beings", "conjure-minor-elementals", "giant-insect", "dimension-door",
+         "mislead", "dispel-evil-and-good", "greater-restoration", "summon-dragon", "animate-objects"];
 
     private static void CheckSpell(SpellDefinition spell, List<string> errors)
     {

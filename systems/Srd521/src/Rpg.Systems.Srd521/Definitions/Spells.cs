@@ -8,7 +8,7 @@ namespace Rpg.Systems.Srd521.Definitions;
 
 public enum SpellSchool { Abjuration, Conjuration, Divination, Enchantment, Evocation, Illusion, Necromancy, Transmutation }
 
-public enum SpellCastingTime { Action, BonusAction, Reaction, Minute, TenMinutes, Hour }
+public enum SpellCastingTime { Action, BonusAction, Reaction, Minute, TenMinutes, Hour, EightHours, TwentyFourHours }
 
 /// <summary>A spell of the SRD (content: spells.json). Only the spells the game needs so far are in the catalog.</summary>
 public sealed record SpellDefinition
@@ -105,11 +105,12 @@ public sealed record SpellAttackEffect(bool Melee, string Damage, DamageType Dam
 /// <param name="CreatureType">Only creatures of this type can be targeted (Hold Person: "Humanoid"), see <see cref="MonsterDefinition.IsOfType"/>.</param>
 /// <param name="RepeatSave">The target repeats the save at the end of each of its turns, ending the condition on a success.</param>
 /// <param name="FightAdvantage">The target has Advantage on the save when the caster is fighting it (Charm Person).</param>
-/// <param name="ReachFeet">How far the area reaches for a spell with a range of Self aimed in a direction (Lightning Bolt's Line).</param>
+/// <param name="ReachFeet">How far the area reaches for a spell with a range of Self aimed in a direction (Lightning Bolt's Line), or for a
+/// <see cref="SpellArea.Near"/> area from the caster (Cone of Cold: 60 feet; 30 by default).</param>
 /// <param name="Flee">Creatures failing the save flee on their turns (Fear), until the spell ends.</param>
 /// <param name="Sap">A creature failing the save has Disadvantage on its next attack roll (Vicious Mockery).</param>
 /// <param name="Outline">A creature failing the save is outlined: attack rolls against it have Advantage while the spell lasts (Faerie Fire).</param>
-/// <param name="Lingers">The area stays on the ground (Grease, Black Tentacles) or on the spot (Wall of Fire): an enemy ending its turn there saves again (<c>Combat.LingeringArea</c>), taking the damage again when the spell has some.</param>
+/// <param name="Lingers">The area stays on the ground (Grease, Black Tentacles) or on the spot (Wall of Fire): an enemy ending its turn there saves again (<c>Combat.LingeringArea</c>), taking the damage again when the spell has some (Cloudkill, Insect Plague: for as long as the Concentration lasts).</param>
 /// <param name="ExtraDamage">A second damage roll of another type dealt by the same spell (Ice Storm's Cold with its Bludgeoning), halved on a success like the first when <see cref="HalfOnSuccess"/>.</param>
 /// <param name="ExtraOnFailOnly">The extra damage is dealt on a failed save only (Vitriolic Sphere: the game deals its later 5d4 at once).</param>
 /// <param name="RecurringDamage">A failed save: the damage again at the end of each of the target's turns while its repeated save fails (Phantasmal Killer); a successful first save ends the spell.</param>
@@ -119,8 +120,8 @@ public sealed record SpellSaveEffect(Ability Ability, SpellArea Area = SpellArea
     bool FightAdvantage = false, int? ReachFeet = null, bool Flee = false, bool Sap = false, bool Outline = false, bool Lingers = false, string? ExtraDamage = null, DamageType? ExtraDamageType = null,
     bool ExtraOnFailOnly = false, bool RecurringDamage = false, bool Confuse = false) : SpellEffect;
 
-/// <summary>Healing: dice plus the spellcasting ability modifier.</summary>
-public sealed record SpellHealEffect(string Dice, bool AddModifier = true) : SpellEffect;
+/// <summary>Healing: dice plus the spellcasting ability modifier. <paramref name="Mass"/>: every wounded character of the party (Mass Healing Word, Mass Cure Wounds), one roll.</summary>
+public sealed record SpellHealEffect(string Dice, bool AddModifier = true, bool Mass = false) : SpellEffect;
 
 /// <summary>Darts that hit automatically (Magic Missile).</summary>
 public sealed record SpellMissilesEffect(int Count, string Damage, DamageType DamageType) : SpellEffect;
@@ -134,7 +135,7 @@ public sealed record SpellRaysEffect(int Count, string Damage, DamageType Damage
 /// "shillelagh", "stabilize", "sleep", "command", "goodberry", "aid", "lesser-restoration", "invisibility", "misty-step",
 /// "spirit-guardians", "haste", "divine-favor", "heroism", "protection-from-evil-and-good", "magic-weapon",
 /// "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex", "blur", "false-life", "remove-curse", "mending", "dispel-magic", "enlarge-reduce", "fly", "see-invisibility",
-/// "death-ward", "freedom-of-movement", "greater-invisibility", "stoneskin", "fire-shield", "conjure-woodland-beings", "conjure-minor-elementals", "giant-insect", "dimension-door".
+/// "death-ward", "freedom-of-movement", "greater-invisibility", "stoneskin", "fire-shield", "conjure-woodland-beings", "conjure-minor-elementals", "giant-insect", "dimension-door", "mislead", "dispel-evil-and-good", "greater-restoration", "summon-dragon", "animate-objects".
 /// </summary>
 public sealed record SpellSpecialEffect(string Id) : SpellEffect;
 

@@ -147,7 +147,7 @@ public sealed partial class Fight
             {
                 SpellArea.Melee => MonsterArea.Melee,
                 SpellArea.Group => MonsterArea.Group,
-                SpellArea.Near => MonsterArea.Near,
+                SpellArea.Near => save.ReachFeet >= 60 ? MonsterArea.Far : MonsterArea.Near,
                 _ => MonsterArea.Single,
             },
             RangeFeet = Math.Max(definition.RangeFeet ?? 5, 5),

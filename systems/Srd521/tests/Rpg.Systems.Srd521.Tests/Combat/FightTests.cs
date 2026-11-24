@@ -97,7 +97,9 @@ public class FightTests
         // Every stat block of the SRD up to CR 5 (the Giant Fly of the Figurine of Wondrous Power aside).
         Assert.Equal(242, Catalog.Monsters.Values.Count(m => !m.Summoned && ChallengeRatings.Value(m.ChallengeRating) <= 5));
         Assert.All(Catalog.Monsters.Values.Where(m => !m.Summoned), m => Assert.True(ChallengeRatings.Value(m.ChallengeRating) <= 10));
-        Assert.Equal(10, Catalog.Monsters.Values.Count(m => m.Summoned)); // Find Steed (levels 2 to 5), Giant Insect (4 to 9)
+        Assert.Equal(4, Catalog.Monsters.Values.Count(m => m.Summoned && m.Id.StartsWith("otherworldly-steed", StringComparison.Ordinal))); // Find Steed, spell levels 2 to 5
+        // Steeds (levels 2 to 5), Giant Insects (4 to 9), Draconic Spirits (5 to 9), Animated Objects (5 to 9).
+        Assert.Equal(4 + 6 + 5 + 5, Catalog.Monsters.Values.Count(m => m.Summoned));
         var goblin = Catalog.Monsters["goblin-warrior"];
         Assert.Equal(("Combattant gobelin", "Goblin Warrior"), (goblin.Name.French, goblin.Name.English));
         Assert.Equal((15, 10, 50, "1/4"), (goblin.ArmorClass, goblin.HitPoints, goblin.Experience, goblin.ChallengeRating));

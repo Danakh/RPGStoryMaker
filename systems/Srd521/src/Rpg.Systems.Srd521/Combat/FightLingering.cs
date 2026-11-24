@@ -1,3 +1,4 @@
+using Rpg.Core.Dice;
 using Rpg.Localization;
 using Rpg.Systems.Srd521.Abilities;
 using Rpg.Systems.Srd521.Characters;
@@ -12,6 +13,8 @@ namespace Rpg.Systems.Srd521.Combat;
 /// An area that stays on the ground for the rest of the fight (the Grease spell, an Oil of Slipperiness poured): an enemy
 /// ending its turn in <see cref="Band"/> makes the save again or has the condition. The game's reading on bands: the area
 /// stays at its distance from the party, and a creature that flies (a Fly Speed) does not touch the ground.
+/// An area that deals <paramref name="Damage"/> instead of a condition (Cloudkill, Insect Plague) is held by the Concentration of
+/// <paramref name="CasterId"/> on <paramref name="Spell"/>: it ends with it.
 /// </summary>
 /// <param name="Condition">The condition of a failed save; null for an area that only hurts (Wall of Fire).</param>
 /// <param name="Damage">Damage dice dealt at the end of an enemy's turn there (Wall of Fire, Black Tentacles), half on a success when <paramref name="HalfOnSuccess"/>.</param>
@@ -93,11 +96,12 @@ public sealed partial class Fight
     /// </summary>
     private void LayArea(LingeringArea area)
     {
+        var areaCondition = area.Condition!.Value;
         foreach (var enemy in Enemies.Where(e => !e.Dead && e.HitPoints > 0 && !Absent(e) && e.Range == area.Band && OnTheGround(e)).ToList())
         {
-            if (enemy.Conditions.Has(area.Condition!.Value) || enemy.Monster?.ConditionImmunities.Contains(area.Condition!.Value) == true)
+            if (enemy.Conditions.Has(areaCondition) || enemy.Monster?.ConditionImmunities.Contains(areaCondition) == true)
                 continue;
-            var result = RollSave(enemy, area.Ability, area.Dc, area.Condition, magical: true);
+            var result = RollSave(enemy, area.Ability, area.Dc, areaCondition, magical: true);
             Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, SaveLabel(enemy, area.Ability))[l]));
             if (result.Success != true)
                 Inflict(enemy, area.Condition!.Value, area.Source);

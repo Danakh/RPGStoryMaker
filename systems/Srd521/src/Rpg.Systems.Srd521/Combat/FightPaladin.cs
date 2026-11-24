@@ -16,6 +16,9 @@ namespace Rpg.Systems.Srd521.Combat;
 /// </summary>
 public sealed partial class Fight
 {
+    /// <summary>Creature types Dispel Evil and Good keeps at a disadvantage against the caster.</summary>
+    private static readonly string[] DispelTypes = ["Celestial", "Elemental", "Fey", "Fiend", "Undead"];
+
     /// <summary>Creature types Protection from Evil and Good protects against.</summary>
     private static readonly string[] ProtectionTypes = ["Aberration", "Celestial", "Elemental", "Fey", "Fiend", "Undead"];
 
