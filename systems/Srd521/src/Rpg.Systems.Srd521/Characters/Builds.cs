@@ -19,6 +19,9 @@ public static class Builds
         [
             ("class.fighter.subclass", ["champion"]), ("class.fighter.weaponMastery4", ["longbow"]),
             ("class.fighter.feat4", ["ability-score-improvement"]), ("class.fighter.feat4/feat.abilityScoreImprovement.increases", ["Strength", "Strength"]),
+            ("class.fighter.feat6", ["ability-score-improvement"]), ("class.fighter.feat6/feat.abilityScoreImprovement.increases", ["Constitution", "Constitution"]),
+            ("class.fighter.feat8", ["ability-score-improvement"]), ("class.fighter.feat8/feat.abilityScoreImprovement.increases", ["Constitution", "Dexterity"]),
+            ("class.fighter.fightingStyle2", ["fighting-style-great-weapon-fighting"]),
         ],
         ["rogue"] =
         [

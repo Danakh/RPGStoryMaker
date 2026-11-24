@@ -32,6 +32,7 @@ public class Levels6To10Tests
     /// <summary>Level-up 5 → 10 through the pending choices: every level reached is complete, and the cap is 10.</summary>
     [Theory]
     [InlineData("barbarian")]
+    [InlineData("fighter")]
     public void LevelUp_From5To10_KeepsTheCharacterComplete_AndStopsAtTheCap(string classId)
     {
         var sheet = At(Pregenerated.OfClass(classId)!, 5);
@@ -111,5 +112,58 @@ public class Levels6To10Tests
         fight.Dodge();
         fight.EndTurn();
         Assert.Contains("(Représailles, Réaction)", Text(fight));
+    }
+
+    // ───────────── Fighter ─────────────
+
+    private static CharacterSheet Thorin(int level) => At(Pregenerated.OfClass("fighter")!, level);
+
+    [Fact]
+    public void Fighter_Level6To10_Table_AndChampionFeatures()
+    {
+        Assert.Equal(3, Stats(Thorin(9)).SecondWind!.Maximum);
+        var ten = Stats(Thorin(10));
+        Assert.Equal(4, ten.SecondWind!.Maximum);
+        Assert.Equal(1, ten.Indomitable!.Maximum);
+        Assert.Equal(0, ten.Indomitable.ShortRestRecovery);
+        Assert.NotNull(ten.TacticalMasterSource);
+        Assert.NotNull(ten.HeroicWarriorSource);
+        // Additional Fighting Style (Champion, level 7): a second style.
+        Assert.Equal(2, ten.Feats.Count(f => f.StartsWith("fighting-style-", StringComparison.Ordinal)));
+        Assert.Contains(CharacterEvaluator.Evaluate(Thorin(7) with { Choices = Thorin(7).Choices.Where(c => c.Key != "class.fighter.fightingStyle2").ToDictionary() }, Catalog).PendingChoices,
+            c => c.ChoiceId == "class.fighter.fightingStyle2");
+    }
+
+    [Fact]
+    public void HeroicWarrior_GivesHeroicInspiration_AtTheStartOfTheTurn()
+    {
+        var thorin = Thorin(10) with { HeroicInspiration = false };
+        var fight = Start(thorin, "gnoll-warrior", CombatRange.Near, 20, 1);
+        Assert.True(fight.ResultingSheet.HeroicInspiration);
+        Assert.Contains("Héros du champ d’honneur", Text(fight));
+    }
+
+    [Fact]
+    public void TacticalMaster_ReplacesTheMastery_ForOneAttack()
+    {
+        var fight = Start(Thorin(9), "gnoll-warrior", CombatRange.Melee, 20, 1, 15);
+        Assert.Null(fight.CanTacticalMaster("sap"));
+        Assert.True(FightCommands.Execute(fight, "botte tactique sape"));
+        Assert.NotNull(fight.CanTacticalMaster("push"));
+        fight.Attack("greatsword", "gnoll-warrior");
+        Assert.Contains("Sape", Text(fight));
+        Assert.Null(fight.CanTacticalMaster("push")); // spent: a new one can be planned
+    }
+
+    [Fact]
+    public void Indomitable_RerollsAFailedSave_WithTheFighterLevel()
+    {
+        // The constrictor snake's Constrict (Strength save): Thorin fails, then rerolls once with +9.
+        var fight = Start(Thorin(9), "constrictor-snake", CombatRange.Melee, 1, 1, 15, /* bite */ 1, /* save */ 1, /* reroll */ 20);
+        fight.Dodge();
+        fight.EndTurn();
+        var text = Text(fight);
+        Assert.Contains("Inflexible : relance", text);
+        Assert.Equal(0, fight.Stats().RemainingUses(fight.Stats().Indomitable!));
     }
 }

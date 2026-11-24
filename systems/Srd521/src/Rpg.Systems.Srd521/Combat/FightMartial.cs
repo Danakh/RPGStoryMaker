@@ -200,4 +200,28 @@ public sealed partial class Fight
             .MaxBy(o => ExpectedDamage(pc, o, target, CombatRange.Melee));
         return best?.Mastery is WeaponMastery.Graze or WeaponMastery.Nick ? "sap" : null;
     }
+
+    /// <summary>Indomitable: a failed saving throw of a party character is rerolled with the Fighter level added (once per Long Rest per use).</summary>
+    private D20TestResult Indomitable(Combatant c, D20TestSetup setup, D20TestResult result)
+    {
+        if (!c.IsPlayer || result.Success != false || result.AutoFailed || Stats().Indomitable is not { } feature || Stats().RemainingUses(feature) == 0)
+            return result;
+        ActorSheet = ActorSheet.WithExpendedUse(feature.Id);
+        // The Fighter level (multiclass characters add the level of the class that gave the feature).
+        int level = Stats().ClassLevel("fighter");
+        var first = Dice(result);
+        setup.AddModifier(feature.Name, level);
+        Say(LocalizedText.Create(l => l.Pick($"  {c.Name[l]} — {feature.Name[l]} : relance son jet de sauvegarde raté {first} avec +{level}.",
+            $"  {c.Name[l]} — {feature.Name[l]}: rerolls their failed saving throw {first} with +{level}.")));
+        return D20TestResolver.Resolve(setup, _random);
+    }
+
+    /// <summary>Heroic Warrior: a turn begun without Heroic Inspiration gives it.</summary>
+    private void HeroicWarrior(Combatant c)
+    {
+        if (!c.IsPlayer || c.IsDown || StatsOf(c).HeroicWarriorSource is not { } warrior || c.Sheet.HeroicInspiration)
+            return;
+        c.Sheet = c.Sheet with { HeroicInspiration = true };
+        Say(LocalizedText.Create(l => l.Pick($"  {warrior[l]} : {c.Name[l]} se donne l’Inspiration héroïque.", $"  {warrior[l]}: {c.Name[l]} gives themselves Heroic Inspiration.")));
+    }
 }

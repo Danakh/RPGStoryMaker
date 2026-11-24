@@ -650,6 +650,7 @@ public sealed partial class Fight
             FreeFromGrapple(c, FreedomOfMovement(c)!);
         }
         c.MovementLeft = Math.Max(0, Speed(c) - (slips ? FreedomEscapeFeet : 0));
+        HeroicWarrior(c);
         BeginTurnSpells(c);
         BurnAtTurnStart(c);
         ExpireConditions(c, atEnd: false);
@@ -2437,7 +2438,7 @@ public sealed partial class Fight
         if (ability == Ability.Dexterity && c.IsEnemy && CoverAgainst(RangeOf(c)) is > 0 and var cover)
             setup.AddModifier(CoverName(Cover), cover);
         AddMonsterSaveModifiers(setup, c, magical);
-        return LegendaryResistance(c, Inspire(c, setup, D20TestResolver.Resolve(setup, _random)));
+        return LegendaryResistance(c, Inspire(c, setup, Indomitable(c, setup, D20TestResolver.Resolve(setup, _random))));
     }
 
     private D20TestSetup MonsterTest(Combatant c, D20TestSpec spec, LocalizedText source, int modifier)
