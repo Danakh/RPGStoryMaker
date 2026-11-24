@@ -1,7 +1,7 @@
 [
   {
     "id": "fighter", "name": { "en": "Fighter", "fr": "Guerrier" },
-    "hitDie": 10,
+    "hitDie": 10, "maxLevel": 5,
     "primaryAbilities": ["strength", "dexterity"], "primaryAbilitiesAny": true,
     "proficiencies": [
       { "kind": "savingThrows", "abilities": ["strength", "constitution"] },

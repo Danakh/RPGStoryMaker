@@ -196,7 +196,9 @@ public static class CharacterEvaluator
         var offered = initial.Qualifies(Score)
             ? current.Concat(catalog.Classes.Values.Where(c => !current.Contains(c) && c.Qualifies(Score))).ToList()
             : current;
-        if (offered.Count < 2)
+        // A class at the highest level its content covers takes no more (until chosen, the new level counts for the initial class).
+        offered = [.. offered.Where(c => stats.ClassLevel(c.Id) + (c == initial ? 0 : 1) <= Advancement.LevelCap(c))];
+        if (offered.Count == 0 || (offered.Count == 1 && offered[0] == initial))
             return;
         int lvl = sheet.Level;
         pending.Insert(0, new PendingChoice(CharacterSheet.ClassChoiceId(lvl), PendingChoiceKind.Option,

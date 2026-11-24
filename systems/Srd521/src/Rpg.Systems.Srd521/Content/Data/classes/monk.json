@@ -1,7 +1,7 @@
 [
   {
     "id": "monk", "name": {"en": "Monk", "fr": "Moine"},
-    "hitDie": 8,
+    "hitDie": 8, "maxLevel": 5,
     "primaryAbilities": ["dexterity", "wisdom"],
     "proficiencies": [
       {"kind": "savingThrows", "abilities": ["strength", "dexterity"]},

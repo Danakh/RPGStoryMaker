@@ -42,12 +42,43 @@ public class AdvancementTests
         Assert.Equal(2, stats.MaxHitDice);
     }
 
+    /// <summary>Each class declares the highest level its content covers: no feature beyond it, and the XP table goes that far.</summary>
+    [Fact]
+    public void EveryClass_DeclaresALevelCap_ThatItsFeaturesRespect()
+    {
+        foreach (var @class in Catalog.Classes.Values)
+        {
+            Assert.InRange(@class.MaxLevel, 1, Advancement.ExperienceThresholds.Count);
+            Assert.Equal(@class.MaxLevel, Advancement.LevelCap(@class));
+            Assert.All(@class.Features, f => Assert.InRange(f.Level, 1, @class.MaxLevel));
+        }
+    }
+
+    /// <summary>A class at its cap is not offered for the next level; with no other class able to take it, advancement stops.</summary>
+    [Fact]
+    public void MulticlassingCharacter_CannotChooseAClassAtItsCap()
+    {
+        var fighter = Builds.AtLevel(FightTests.Thorin(), 5, Catalog);
+        Assert.Equal(5, Catalog.Classes["fighter"].MaxLevel);
+        // Single class: stops at the class's cap.
+        Assert.Equal(5, Advancement.Apply(fighter with { Experience = 100000 }, Catalog).Sheet.Level);
+
+        var multi = fighter with { Multiclassing = true, Experience = 100000 };
+        Assert.True(Advancement.CanGainLevel(multi, Catalog));
+        var (raised, _) = Advancement.Apply(multi, Catalog);
+        Assert.Equal(6, raised.Level); // one level, whose class is to be chosen
+        var choice = CharacterEvaluator.Evaluate(raised, Catalog).PendingChoices[0];
+        Assert.Equal(CharacterSheet.ClassChoiceId(6), choice.ChoiceId);
+        Assert.DoesNotContain(choice.Options, o => o.Id == "fighter");
+        Assert.Contains(choice.Options, o => o.Id == "rogue");
+    }
+
     [Fact]
     public void Levels_StopAtTheHighestSupportedLevel_AndADownedCharacterStaysDown()
     {
         var (sheet, note) = Advancement.Apply(FightTests.Thorin() with { Experience = 100000, CurrentHitPoints = 0 }, Catalog);
 
-        Assert.Equal(Advancement.MaxLevel, sheet.Level);
+        Assert.Equal(Advancement.LevelCap(Catalog.Classes["fighter"]), sheet.Level);
         Assert.Equal(0, sheet.CurrentHitPoints);
         Assert.Contains("Fougue, Sens tactique", note!.French);
         Assert.Null(Advancement.Apply(sheet, Catalog).Note);

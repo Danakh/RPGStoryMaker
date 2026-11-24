@@ -195,7 +195,11 @@ public static class ContentValidator
             var context = $"Class {@class.Id}";
             if (@class.HitDie is not (6 or 8 or 10 or 12))
                 errors.Add($"{context}: invalid hit die d{@class.HitDie}.");
+            if (@class.MaxLevel < 1 || @class.MaxLevel > Advancement.ExperienceThresholds.Count)
+                errors.Add($"{context}: maxLevel {@class.MaxLevel} outside 1 to {Advancement.ExperienceThresholds.Count}.");
             CheckGrants(@class.Proficiencies, context);
+            foreach (var feature in @class.Features.Where(f => f.Level < 1 || f.Level > @class.MaxLevel))
+                errors.Add($"{context} / {feature.Feature.Name.English}: level {feature.Level} outside 1 to maxLevel {@class.MaxLevel}.");
             foreach (var feature in @class.Features)
                 CheckGrants(feature.Feature.Grants, $"{context} / {feature.Feature.Name.English}");
             CheckEquipment(@class.Equipment, context, @class.Proficiencies);

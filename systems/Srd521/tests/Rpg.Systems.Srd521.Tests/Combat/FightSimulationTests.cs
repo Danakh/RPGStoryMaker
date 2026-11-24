@@ -21,7 +21,7 @@ public class FightSimulationTests
         {
             var pregenerated = Pregenerated.OfClass(@class.Id);
             Assert.NotNull(pregenerated);
-            for (int level = 1; level <= Advancement.MaxLevel; level++)
+            for (int level = 1; level <= @class.MaxLevel; level++)
             {
                 var sheet = Builds.AtLevel(pregenerated, level, Catalog);
                 var evaluation = CharacterEvaluator.Evaluate(sheet, Catalog);

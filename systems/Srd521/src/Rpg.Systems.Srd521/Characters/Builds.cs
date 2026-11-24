@@ -106,7 +106,7 @@ public static class Builds
     /// </summary>
     public static CharacterSheet AtLevel(CharacterSheet sheet, int level, RulesCatalog catalog)
     {
-        level = Math.Clamp(level, 1, Advancement.MaxLevel);
+        level = Math.Clamp(level, 1, Advancement.LevelCap(sheet, catalog));
         if (level > sheet.Level)
             sheet = Advancement.Apply(sheet with { Experience = Math.Max(sheet.Experience, Advancement.ExperienceThresholds[level - 1]) }, catalog).Sheet;
         sheet = Complete(sheet, catalog);

@@ -32,7 +32,7 @@ public class SubclassTests
         var choice = Assert.Single(CharacterEvaluator.Evaluate(sheet, Catalog).PendingChoices);
         Assert.Equal("class.fighter.subclass", choice.ChoiceId);
         Assert.Equal(["champion"], choice.Options.Select(o => o.Id));
-        Assert.Equal(Advancement.MaxLevel, Advancement.Apply(sheet with { Experience = 100000 }, Catalog).Sheet.Level);
+        Assert.Equal(Advancement.LevelCap(Catalog.Classes["fighter"]), Advancement.Apply(sheet with { Experience = 100000 }, Catalog).Sheet.Level);
     }
 
     [Fact]
