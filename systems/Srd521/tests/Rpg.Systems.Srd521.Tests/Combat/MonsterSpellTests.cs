@@ -11,7 +11,7 @@ using Rpg.Systems.Srd521.Tests.Game;
 namespace Rpg.Systems.Srd521.Tests.Combat;
 
 /// <summary>
-/// Monsters casting the spells of their stat blocks (milestone 4): area saves with damage or a condition, Magic Missile,
+/// Monsters casting the spells of their stat blocks: area saves with damage or a condition, Magic Missile,
 /// healing and Spiritual Weapon as a Bonus Action, a monster's Concentration; and the French texts of traits the PDF
 /// extraction had paired with the wrong English trait.
 /// </summary>

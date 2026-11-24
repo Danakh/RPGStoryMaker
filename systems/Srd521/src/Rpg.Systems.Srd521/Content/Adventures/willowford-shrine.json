@@ -13,6 +13,7 @@
     "en": "In the hamlet of Willowford, the miller's son has not come back from the hill where an old abandoned shrine stands. A short adventure for a level 1 character: investigation, forest, ruins and crypt."
   },
   "level": 1,
+  "partySize": 2,
   "hook": {
     "fr": "Le personnage arrive au Gué-aux-Saules en fin d'après-midi et s'arrête à l'auberge du Saule Penché. Berthe Moulard, la meunière, y supplie qu'on l'aide : son fils Tobie est parti hier à l'aube et n'est pas revenu.",
     "en": "The character reaches Willowford in the late afternoon and stops at the Leaning Willow inn. Bertha Miller, the miller, is begging for help there: her son Toby left yesterday at dawn and has not come back."

@@ -1,9 +1,10 @@
 // Première campagne livrée : le Val des Saules, du niveau 1 au niveau 5 — « willowford-shrine » (1), « mistmere-relics » (2),
 // « marsh-drowned-rite » (3), « tour-du-guet-nord » (4), « harvest-requiem » (5, dénouement face à l'Archiviste).
 // Version 1.2 : un objet magique peu courant par aventure à partir de la deuxième, choisi parmi ceux dont le moteur applique l'effet.
+// Version 1.3 : groupe conseillé de deux membres (le héros et un compagnon), comme ses aventures : seul, la plupart des classes perdent les combats prévus dès le niveau 2.
 {
   "id": "willow-vale-chronicles",
-  "version": "1.2",
+  "version": "1.3",
   "world": "willow-vale",
   "worldVersion": "1.1",
   "title": { "fr": "Chroniques du Val des Saules", "en": "Willow Vale Chronicles" },
@@ -12,6 +13,7 @@
     "en": "Melissa's old shrines are waking one by one. A campaign for a character who starts at level 1 in Willowford and ends at level 5, facing the Archivist."
   },
   "level": 1,
+  "partySize": 2,
   "start": "leaning-willow-inn",
   "hook": {
     "fr": "Le personnage voyage dans le val et fait halte au Gué-aux-Saules, à l'auberge du Saule Penché. Ce soir-là, on y parle du fils de la meunière, qui n'est pas rentré de la colline du sanctuaire : c'est le premier fil d'une série d'événements étranges (reliques volées, disparitions dans les marais, colporteur introuvable, morts agités) qui mèneront le personnage de hameau en bourgade, jusqu'au temple des Moissons de Brumelac.",

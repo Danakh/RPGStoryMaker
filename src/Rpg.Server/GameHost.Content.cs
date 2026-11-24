@@ -32,7 +32,7 @@ public sealed partial class GameHost
 
     public IReadOnlyList<AdventureSummaryDto> Adventures(string systemId, Language l) =>
         Library(systemId).Adventures
-            .Select(a => new AdventureSummaryDto(a.Id, a.Title[l], a.Summary[l], a.Level, a.Scenes.Count, a.Language?.Code()))
+            .Select(a => new AdventureSummaryDto(a.Id, a.Title[l], a.Summary[l], a.Level, a.Scenes.Count, a.Language?.Code(), a.PartySize))
             .ToList();
 
     public IReadOnlyList<WorldSummaryDto> Worlds(string systemId, Language l) =>
@@ -45,7 +45,7 @@ public sealed partial class GameHost
         var library = Library(systemId);
         return library.Campaigns
             .Select(c => new CampaignSummaryDto(c.Id, c.Title[l], c.Summary[l], c.World, library.FindWorld(c.World).Title[l], c.Level, c.Language?.Code(),
-                [.. c.Adventures.Select(a => library.FindAdventure(a).Title[l])], c.Version, c.WorldVersion))
+                [.. c.Adventures.Select(a => library.FindAdventure(a).Title[l])], c.Version, c.WorldVersion, c.PartySize))
             .ToList();
     }
 

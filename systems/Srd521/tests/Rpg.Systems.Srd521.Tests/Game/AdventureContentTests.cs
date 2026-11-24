@@ -83,6 +83,15 @@ public class AdventureContentTests
         Assert.Contains("willowford-shrine", campaign.Adventures);
     }
 
+    /// <summary>The first campaign is balanced for the hero and one companion (alone, most classes lose from level 2).</summary>
+    [Fact]
+    public void TheFirstCampaign_AdvisesAPartyOfTwo()
+    {
+        var campaign = Rules.Campaigns.Single(c => c.Id == "willow-vale-chronicles");
+        Assert.Equal(2, campaign.PartySize);
+        Assert.All(campaign.Adventures, id => Assert.Equal(2, Rules.Adventures.Single(a => a.Id == id).PartySize));
+    }
+
     /// <summary>
     /// An item placed by an adventure becomes a rules item through its name: both names must name the same catalog item
     /// (a typo would turn a magic item into a story item without effect).

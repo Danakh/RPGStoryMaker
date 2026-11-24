@@ -138,6 +138,17 @@ public sealed class SettingTests : IDisposable
     }
 
     [Fact]
+    public void PartySize_IsTheHeroAndAtMostThreeCompanions()
+    {
+        Assert.Equal(1, Campaign.PartySize);
+        Assert.Empty((Campaign with { PartySize = 4 }).Validate(World, id => Rules.Adventures.FirstOrDefault(a => a.Id == id), Rules));
+        Assert.Contains((Campaign with { PartySize = 5 }).Validate(World, id => Rules.Adventures.FirstOrDefault(a => a.Id == id), Rules),
+            e => e.Contains("party size 5 must be between 1 and 4"));
+        Assert.Contains((Campaign with { PartySize = 0 }).Validate(World, id => Rules.Adventures.FirstOrDefault(a => a.Id == id), Rules),
+            e => e.Contains("party size 0"));
+    }
+
+    [Fact]
     public void Campaign_OverridesTheWorldsEntitiesAndAddsItsOwn()
     {
         var setting = new ResolvedSetting(World, Campaign);

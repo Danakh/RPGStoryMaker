@@ -7,7 +7,7 @@ using Rpg.Systems.Srd521.Definitions;
 namespace Rpg.Systems.Srd521.Tests.Combat;
 
 /// <summary>
-/// The monsters' actions forcing a saving throw from the stat blocks of the whole bestiary (milestone 4): areas measured on
+/// The monsters' actions forcing a saving throw from the stat blocks of the whole bestiary: areas measured on
 /// the line of zones, half damage on a success, recharge, uses per day, conditions ended by a repeated save.
 /// </summary>
 public class MonsterActionTests

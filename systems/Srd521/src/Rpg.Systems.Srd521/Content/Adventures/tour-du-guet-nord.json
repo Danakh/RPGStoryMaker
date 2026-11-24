@@ -16,6 +16,7 @@
     "en": "Pell the peddler has disappeared in the heights north of the vale. An old watchtower has fallen into the hands of goblins led by a cunning chief, backed by mercenaries (gnolls, a human bandit captain and an ogre hired to guard the gate), who holds him prisoner. The adventure takes place after \"The Rite of the Sleeping Waters\", once the Brotherhood of the Sleeping Water has been broken up near Mistmere. For a level 4 character: a march through the hills, then negotiation, infiltration or assault."
   },
   "level": 4,
+  "partySize": 2,
   "hook": {
     "fr": "Au Gué-aux-Saules, à l'auberge du Saule Penché, la mule de Pell est revenue seule à l'aube, bâtée à moitié, un morceau de ficelle noué de plumes de corbeau pendu à la sangle. Personne n'a vu le colporteur depuis quatre jours. On parle encore dans le val de la Confrérie de l'Eau Dormante d'Orvald Vasecourbe, récemment démantelée près de Brumelac. L'aubergiste, inquiet, cherche quelqu'un qui connaisse les collines du nord.",
     "en": "In Willowford, at the Leaning Willow Inn, Pell's mule came back alone at dawn, half-loaded, with a piece of string knotted with crow feathers hanging from the strap. No one has seen the peddler for four days. Folk in the vale still talk about Orvald Mudcrook's Brotherhood of the Sleeping Water, recently broken up near Mistmere. The worried innkeeper is looking for someone who knows the northern hills."

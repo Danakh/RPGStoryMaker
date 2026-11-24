@@ -108,12 +108,16 @@
                         <option value="">@T("Aucune", "None")</option>
                         @foreach (var campaign in _campaigns)
                         {
-                            <option value="@campaign.Id">@campaign.Title@LanguageTag(campaign.Language) — @T($"niveau {campaign.Level}", $"level {campaign.Level}")</option>
+                            <option value="@campaign.Id">@campaign.Title@LanguageTag(campaign.Language) — @T($"niveau {campaign.Level}", $"level {campaign.Level}")@PartySuffix(campaign.PartySize)</option>
                         }
                     </select>
                     @if (SelectedCampaign is { } selectedCampaign)
                     {
                         <p class="muted">@selectedCampaign.Summary</p>
+                        @if (selectedCampaign.PartySize > 1)
+                        {
+                            <p class="muted">@PartyAdvice(selectedCampaign.PartySize)</p>
+                        }
                         <p class="muted">@T("Monde", "World") : @selectedCampaign.World@(selectedCampaign.Adventures.Count > 0 ? $" — {T("Aventures", "Adventures")} : {string.Join(", ", selectedCampaign.Adventures)}" : "")</p>
                     }
                 </div>
@@ -143,12 +147,16 @@
                         <option value="">@T("Partie libre (le MJ improvise)", "Free play (the GM improvises)")</option>
                         @foreach (var adventure in _adventures)
                         {
-                            <option value="@adventure.Id">@adventure.Title@LanguageTag(adventure.Language) — @T($"niveau {adventure.Level}", $"level {adventure.Level}")</option>
+                            <option value="@adventure.Id">@adventure.Title@LanguageTag(adventure.Language) — @T($"niveau {adventure.Level}", $"level {adventure.Level}")@PartySuffix(adventure.PartySize)</option>
                         }
                     </select>
                     @if (_adventures.FirstOrDefault(a => a.Id == _adventureId) is { } selected)
                     {
                         <p class="muted">@selected.Summary</p>
+                        @if (selected.PartySize > 1)
+                        {
+                            <p class="muted">@PartyAdvice(selected.PartySize)</p>
+                        }
                     }
                 </div>
             }

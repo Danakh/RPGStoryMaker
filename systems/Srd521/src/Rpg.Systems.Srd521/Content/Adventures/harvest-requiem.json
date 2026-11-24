@@ -14,6 +14,7 @@
     "en": "The campaign's finale. One night, the dead besiege Mistmere's Harvest Temple. The character holds the gate, follows the trail of the dead to the Crypt of Melissa and confronts Orlen Vasque, the scholar who stole the chalices and who is none other than \"the Archivist\", secret founder of the Brotherhood of the Sleeping Water. A moral choice closes the adventure: rest for all, the dead chained but at peace, or the return of a single one."
   },
   "level": 5,
+  "partySize": 2,
   "hook": {
     "fr": "La brume du lac est plus épaisse que d'habitude quand le tocsin du temple des Moissons sonne à la tombée de la nuit. Sœur Ysolde fait chercher le personnage : les morts marchent vers Brumelac, et le temple est leur but.",
     "en": "The lake mist is thicker than usual when the Harvest Temple's alarm bell rings at nightfall. Sister Ysolde sends for the character: the dead are marching on Mistmere, and the temple is their goal."

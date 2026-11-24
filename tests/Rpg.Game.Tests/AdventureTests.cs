@@ -66,6 +66,17 @@ public class AdventureTests
     public void Sample_IsValid() => Assert.Empty(Sample.Validate(Rules));
 
     [Fact]
+    public void PartySize_IsAdviceBetweenOneAndFour()
+    {
+        Assert.Equal(1, Sample.PartySize);
+        Assert.Contains((Sample with { PartySize = 5 }).Validate(Rules), e => e.Contains("party size 5 must be between 1 and 4"));
+        Assert.Null(PartySizeAdvice.Of(1));
+        Assert.Equal("advised party: hero + 2 companions", PartySizeAdvice.Of(3)![Language.English]);
+        Assert.Null(PartySizeAdvice.Warning(2, 2));
+        Assert.Contains("hero + 1 companion", PartySizeAdvice.Warning(2, 1)![Language.English]);
+    }
+
+    [Fact]
     public void Reminder_PressesToConcludeALongFinalScene()
     {
         var final = AdventureProgress.Start(Sample);

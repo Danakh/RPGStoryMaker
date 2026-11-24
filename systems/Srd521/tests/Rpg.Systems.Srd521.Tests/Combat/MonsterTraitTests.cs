@@ -9,7 +9,7 @@ using Rpg.Systems.Srd521.Definitions;
 namespace Rpg.Systems.Srd521.Tests.Combat;
 
 /// <summary>
-/// Monster traits of the bestiary the engine plays instead of showing as text (milestone 4): Regeneration, Death Burst,
+/// Monster traits of the bestiary the engine plays instead of showing as text: Regeneration, Death Burst,
 /// Parry, auras, conditions on a hit that worsen, Life Drain, Multiattack with an action, Bonus Actions forcing a save.
 /// </summary>
 public class MonsterTraitTests

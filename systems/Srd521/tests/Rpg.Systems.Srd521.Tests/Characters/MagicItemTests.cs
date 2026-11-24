@@ -15,7 +15,7 @@ using Rpg.Systems.Srd521.Tests.Combat;
 namespace Rpg.Systems.Srd521.Tests.Characters;
 
 /// <summary>
-/// Magic items (milestone 4): +1/+2/+3 weapons, armor and shields generated from the equipment, worn items whose grants
+/// Magic items: +1/+2/+3 weapons, armor and shields generated from the equipment, worn items whose grants
 /// work once equipped (and attuned, 3 at most), wands with charges regained at dawn, Potions of Resistance.
 /// </summary>
 public class MagicItemTests

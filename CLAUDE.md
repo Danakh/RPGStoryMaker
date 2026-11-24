@@ -11,7 +11,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ### Documentation
 
 - `docs/ROADMAP.md`: what remains (state, SRD coverage, milestones). When completing work, remove the finished item (its detail goes in the relevant `CLAUDE.md` and the commit message), rewrite what is left, keep the tables up to date.
-- `docs/ARCHITECTURE.md`: planned refactorings per milestone (milestone 0 = prerequisites); read it before starting a milestone, remove finished items.
+- `docs/ARCHITECTURE.md`: planned refactorings per milestone; read it before starting a milestone, remove finished items.
 - `docs/GM_ISSUES.md`: what the LLM game master gets wrong, per model.
 - `docs/SERVER.md` (public server, accounts, `oracle-bridge`, `oracle-server`), `docs/DEPLOYMENT.md`, `docs/GETTING_STARTED.md` (players, FR + EN), `docs/RULE_SYSTEMS.md` (adding a system).
 - **Per-project `CLAUDE.md`** (component details, loaded when working in that folder): `src/Rpg.Core`, `src/Rpg.AI`, `src/Rpg.Game`, `src/Rpg.Server` (+ Server.Data, Web), `src/Rpg.Mcp`, `src/Rpg.Desktop`, `src/Rpg.Bridge`, `src/Rpg.ServerManager`, `systems/Srd521`. Document new components there, not here.

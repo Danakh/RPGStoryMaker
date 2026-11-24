@@ -12,7 +12,7 @@ using Rpg.Systems.Srd521.Tests.Combat;
 namespace Rpg.Systems.Srd521.Tests.Characters;
 
 /// <summary>
-/// The nine species of the SRD: Dragonborn, Gnome, Goliath, Orc and Tiefling (milestone 4) with their traits, and the spells
+/// The nine species of the SRD: Dragonborn, Gnome, Goliath, Orc and Tiefling with their traits, and the spells
 /// of the Elven Lineages and Fiendish Legacies at levels 3 and 5. Thorin (Fighter, CON 15) changes species for each test.
 /// </summary>
 public class SpeciesTests

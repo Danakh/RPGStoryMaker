@@ -8,7 +8,7 @@ using Rpg.Systems.Srd521.Tests.Game;
 namespace Rpg.Systems.Srd521.Tests.Combat;
 
 /// <summary>
-/// Monster traits that change how a fight unfolds (milestone 4): metallic dragons' hindering breaths, Rampage, Redirect
+/// Monster traits that change how a fight unfolds: metallic dragons' hindering breaths, Rampage, Redirect
 /// Attack, Charge and Leap, Split.
 /// </summary>
 public class MonsterTacticsTests

@@ -11,7 +11,7 @@ using Rpg.Systems.Srd521.Tests.Game;
 namespace Rpg.Systems.Srd521.Tests.Classes;
 
 /// <summary>
-/// Class rules of levels 1 to 5 that needed the milestone 2 rules: Pact of the Blade bonded to one weapon and Thirsting Blade,
+/// Class rules of levels 1 to 5 that needed the cross-cutting rules: Pact of the Blade bonded to one weapon and Thirsting Blade,
 /// Spirit Guardians halving the Speed, monsters casting spells and Counterspell, Wild Shape, Rage and Metamagic outside fights.
 /// </summary>
 public class ClassDebtTests

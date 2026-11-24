@@ -193,6 +193,11 @@ public sealed record CampaignDefinition : SettingLayer
     public string? WorldVersion { get; init; }
     /// <summary>Character level the campaign starts at.</summary>
     public int Level { get; init; } = 1;
+    /// <summary>
+    /// Number of party members (the hero and their companions) the campaign is balanced for: 1 = a character alone,
+    /// 2 = with one companion… Advice shown to the player when choosing it; the engine does not enforce it.
+    /// </summary>
+    public int PartySize { get; init; } = 1;
     /// <summary>For the GM: how the campaign starts and why the character gets involved.</summary>
     public LocalizedText? Hook { get; init; }
     /// <summary>For the GM only: the truth behind the campaign, revealed through play.</summary>
@@ -212,6 +217,8 @@ public sealed record CampaignDefinition : SettingLayer
             errors.Add($"{Id}: world version \"{WorldVersion}\" must be 1 to 20 letters, digits, dots, hyphens or underscores (e.g. \"1.2\").");
         if (Level is < 1 or > 20)
             errors.Add($"{Id}: level {Level} must be between 1 and 20.");
+        if (PartySize is < 1 or > 1 + GameSession.MaxCompanions)
+            errors.Add($"{Id}: party size {PartySize} must be between 1 and {1 + GameSession.MaxCompanions}.");
         if (world is null)
         {
             errors.Add($"{Id}: unknown world \"{World}\".");

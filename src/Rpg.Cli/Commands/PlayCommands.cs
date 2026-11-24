@@ -43,8 +43,11 @@ public static class PlayCommands
                 var seed = cli.GetULong("seed") ?? (ulong)Random.Shared.NextInt64();
                 var (setting, adventure) = Library(context, rules).Setup(cli.Get("world"), cli.Get("campaign"), cli.Get("adventure") ?? script?.Adventure);
                 var title = cli.Get("title") ?? character.Name;
+                var companions = Companions(context, module, cli, name);
+                if (PartySizeAdvice.Warning(setting?.Campaign?.PartySize ?? adventure?.PartySize ?? 1, 1 + companions.Count) is { } warning)
+                    Console.WriteLine(warning[language] + language.Pick(" (--companions <noms> ou --companions auto)", " (--companions <names> or --companions auto)"));
                 var session = GameSession.Create(repository.NewId(title), title, rules, character, language, seed, cli.Get("premise") ?? script?.Premise, adventure, setting,
-                    Companions(context, module, cli, name));
+                    companions);
                 return await PlayAsync(session, rules, repository, cli, language, script);
             }
 
@@ -115,6 +118,8 @@ public static class PlayCommands
                 $"{adventure.Id} — {adventure.Title[l]}{LanguageTag(adventure.Language)} (niveau {adventure.Level}, {adventure.Scenes.Count} scènes)",
                 $"{adventure.Id} — {adventure.Title[l]}{LanguageTag(adventure.Language)} (level {adventure.Level}, {adventure.Scenes.Count} scenes)"));
             Console.WriteLine("    " + adventure.Summary[l]);
+            if (PartySizeAdvice.Of(adventure.PartySize) is { } advice)
+                Console.WriteLine("    " + advice[l]);
         }
         Console.WriteLine(l.Pick("Jouer : rpg play new <personnage> --adventure <id>", "Play: rpg play new <character> --adventure <id>"));
         return 0;
@@ -150,6 +155,8 @@ public static class PlayCommands
                 $"{campaign.Id} — {campaign.Title[l]}{LanguageTag(campaign.Language)} (monde : {library.FindWorld(campaign.World).Title[l]}, niveau {campaign.Level})",
                 $"{campaign.Id} — {campaign.Title[l]}{LanguageTag(campaign.Language)} (world: {library.FindWorld(campaign.World).Title[l]}, level {campaign.Level})"));
             Console.WriteLine("    " + campaign.Summary[l]);
+            if (PartySizeAdvice.Of(campaign.PartySize) is { } advice)
+                Console.WriteLine("    " + advice[l]);
             if (adventures.Length > 0)
                 Console.WriteLine("    " + l.Pick("Aventures : ", "Adventures: ") + adventures);
         }

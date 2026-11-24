@@ -34,6 +34,11 @@ public sealed record Adventure
     public required LocalizedText Summary { get; init; }
     /// <summary>Character level the adventure is written for.</summary>
     public int Level { get; init; } = 1;
+    /// <summary>
+    /// Number of party members (the hero and their companions) the adventure is balanced for: 1 = a character alone,
+    /// 2 = with one companion… Advice shown to the player when choosing it; the engine does not enforce it.
+    /// </summary>
+    public int PartySize { get; init; } = 1;
     /// <summary>For the GM: how the adventure starts and why the character gets involved.</summary>
     public required LocalizedText Hook { get; init; }
     /// <summary>For the GM only: the truth behind the adventure, revealed through play.</summary>
@@ -146,6 +151,8 @@ public sealed record Adventure
             errors.Add($"Adventure id \"{Id}\" must be a lowercase slug (letters, digits, hyphens).");
         if (Level is < 1 or > 20)
             errors.Add($"{Id}: level {Level} must be between 1 and 20.");
+        if (PartySize is < 1 or > 1 + GameSession.MaxCompanions)
+            errors.Add($"{Id}: party size {PartySize} must be between 1 and {1 + GameSession.MaxCompanions}.");
         if (Scenes.Count == 0)
         {
             errors.Add($"{Id}: no scene.");

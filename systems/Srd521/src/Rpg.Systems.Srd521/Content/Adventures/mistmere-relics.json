@@ -15,6 +15,7 @@
     "en": "A silver chalice from Melissa's sealed shrines is for sale at a Mistmere pawnshop. An adventure for a level 2 character: an investigation in town, an ambush on the lake road, a looters' camp and an ossuary deep in Greywood."
   },
   "level": 2,
+  "partySize": 2,
   "hook": {
     "fr": "Sœur Ysolde, la prêtresse du temple des Moissons de Brumelac, cherche quelqu'un de confiance : un calice d'argent, pareil à ceux qui gardent les morts des sanctuaires en repos, vient d'apparaître dans une boutique du marché. Le personnage arrive au temple en fin de matinée.",
     "en": "Sister Ysolde, the priestess of Mistmere's Harvest Temple, is looking for someone she can trust: a silver chalice, like the ones that keep the dead of the shrines at rest, has just turned up in a shop at the market. The character reaches the temple in the late morning."

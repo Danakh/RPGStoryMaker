@@ -13,6 +13,22 @@ public abstract class LocalizedComponent : ComponentBase, IDisposable
     /// <summary>A colon after a label: French puts a space before it.</summary>
     protected string Colon => T(" :", ":");
 
+    /// <summary>
+    /// The party an adventure or a campaign is balanced for ("advised party: hero + 1 companion"); empty for a character
+    /// alone (<c>PartySize</c> 1).
+    /// </summary>
+    protected string PartyAdvice(int partySize)
+    {
+        if (partySize <= 1)
+            return "";
+        var companions = partySize - 1;
+        var plural = companions > 1 ? "s" : "";
+        return T($"groupe conseillé : héros + {companions} compagnon{plural}", $"advised party: hero + {companions} companion{plural}");
+    }
+
+    /// <summary><see cref="PartyAdvice"/> after a dash, to follow other details; empty for a character alone.</summary>
+    protected string PartySuffix(int partySize) => partySize <= 1 ? "" : " — " + PartyAdvice(partySize);
+
     protected override void OnInitialized()
     {
         L.Changed += OnLanguageChanged;

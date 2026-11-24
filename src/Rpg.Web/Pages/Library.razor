@@ -67,7 +67,7 @@
                         <a href="@Link("campaign", campaign.Id)"><strong>@campaign.Title</strong></a> @Tags("campaign", campaign.Id, campaign.Language)
                         <p class="muted">@campaign.Summary</p>
                         <p class="muted small">@T("Monde", "World")@Colon <a href="@Link("world", campaign.WorldId)">@campaign.World</a>
-                            — @T($"niveau {campaign.Level}", $"level {campaign.Level}")
+                            — @T($"niveau {campaign.Level}", $"level {campaign.Level}")@PartySuffix(campaign.PartySize)
                             — @T($"{campaign.Adventures.Count} aventure(s)", $"{campaign.Adventures.Count} adventure(s)")</p>
                     </li>
                 }
@@ -93,7 +93,7 @@
                     <li>
                         <a href="@Link("adventure", adventure.Id)"><strong>@adventure.Title</strong></a> @Tags("adventure", adventure.Id, adventure.Language)
                         <p class="muted">@adventure.Summary</p>
-                        <p class="muted small">@T($"niveau {adventure.Level} — {adventure.SceneCount} scènes", $"level {adventure.Level} — {adventure.SceneCount} scenes")</p>
+                        <p class="muted small">@T($"niveau {adventure.Level} — {adventure.SceneCount} scènes", $"level {adventure.Level} — {adventure.SceneCount} scenes")@PartySuffix(adventure.PartySize)</p>
                     </li>
                 }
             </ul>

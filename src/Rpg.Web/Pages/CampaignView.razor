@@ -26,7 +26,7 @@ else
             }
             <p>
                 @T("Monde", "World")@Colon <a href="@Link("world", campaign.World.Id)">@(campaign.World.Title ?? campaign.World.Id)</a>@(campaign.WorldVersion is { } worldVersion ? T($" (écrite pour la version {worldVersion})", $" (written for version {worldVersion})") : "")
-                — @T($"niveau {campaign.Level}", $"level {campaign.Level}")
+                — @T($"niveau {campaign.Level}", $"level {campaign.Level}")@PartySuffix(campaign.PartySize)
                 @if (campaign.Start is { } start)
                 {
                     <span> — @T("départ", "start")@Colon <a href="@PlaceHref(start.Id)">@(start.Title ?? start.Id)</a></span>

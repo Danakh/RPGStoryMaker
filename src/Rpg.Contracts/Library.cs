@@ -4,7 +4,8 @@ namespace Rpg.Contracts;
 /// <param name="Summary">Pitch without spoilers.</param>
 /// <param name="Level">Character level it is written for.</param>
 /// <param name="Language">"fr" or "en" for content written by a player in one language; null when bilingual.</param>
-public sealed record AdventureSummaryDto(string Id, string Title, string Summary, int Level, int SceneCount, string? Language = null);
+/// <param name="PartySize">Recommended number of party members (hero and companions).</param>
+public sealed record AdventureSummaryDto(string Id, string Title, string Summary, int Level, int SceneCount, string? Language = null, int PartySize = 1);
 
 /// <summary>A world of a rule system (shipped, or written by a player), to play a campaign or freely in.</summary>
 /// <param name="Language">"fr" or "en" for content written by a player in one language; null when bilingual.</param>
@@ -15,8 +16,9 @@ public sealed record WorldSummaryDto(string Id, string Title, string Summary, st
 /// <param name="Adventures">Titles of its adventures, in order.</param>
 /// <param name="Version">Version number set by the author; null when unversioned.</param>
 /// <param name="WorldVersion">Version of the world the campaign was written for.</param>
+/// <param name="PartySize">Recommended number of party members (hero and companions).</param>
 public sealed record CampaignSummaryDto(string Id, string Title, string Summary, string WorldId, string World, int Level, string? Language, IReadOnlyList<string> Adventures,
-    string? Version = null, string? WorldVersion = null);
+    string? Version = null, string? WorldVersion = null, int PartySize = 1);
 
 // Detailed views of worlds, campaigns and adventures (library pages). They describe the content, not where it is
 // stored (shipped with the system, player files, a database later). Secrets (for the GM) are only filled when asked
@@ -69,18 +71,20 @@ public sealed record WorldDetailDto(string Id, string Title, string Summary, str
 /// <param name="WorldVersion">Version of the world the campaign was written for.</param>
 /// <param name="WorldVersionWarning">The installed world has another version than <c>WorldVersion</c> (or one of them is missing).</param>
 /// <param name="OwnWorld">Its world is the player's (it can be exported with it).</param>
+/// <param name="PartySize">Recommended number of party members (hero and companions).</param>
 public sealed record CampaignDetailDto(string Id, string Title, string Summary, string? Language, bool Own, ContentRefDto World, int Level,
     string? Hook, string? Background, ContentRefDto? Start, IReadOnlyList<LocationViewDto> Locations, IReadOnlyList<FactionViewDto> Factions,
     IReadOnlyList<NpcViewDto> Npcs, IReadOnlyList<string> Facts, IReadOnlyList<string> Replaces, IReadOnlyList<ContentRefDto> Adventures,
-    string? Version = null, string? WorldVersion = null, string? WorldVersionWarning = null, bool OwnWorld = false);
+    string? Version = null, string? WorldVersion = null, string? WorldVersionWarning = null, bool OwnWorld = false, int PartySize = 1);
 
 /// <param name="Hook">How the adventure starts (spoilers).</param>
 /// <param name="Scenes">Empty without spoilers (see <c>SceneCount</c>).</param>
 /// <param name="Campaigns">Campaigns playing this adventure.</param>
 /// <param name="OwnWorld">Its world is the player's (it can be exported with it).</param>
+/// <param name="PartySize">Recommended number of party members (hero and companions).</param>
 public sealed record AdventureDetailDto(string Id, string Title, string Summary, string? Language, bool Own, ContentRefDto? World, int Level,
     int SceneCount, string? Hook, string? Background, QuestViewDto? Quest, IReadOnlyList<AdventureNpcViewDto> Npcs, IReadOnlyList<SceneViewDto> Scenes,
-    IReadOnlyList<ContentRefDto> Campaigns, bool OwnWorld = false);
+    IReadOnlyList<ContentRefDto> Campaigns, bool OwnWorld = false, int PartySize = 1);
 
 public sealed record QuestViewDto(string Title, string Goal);
 

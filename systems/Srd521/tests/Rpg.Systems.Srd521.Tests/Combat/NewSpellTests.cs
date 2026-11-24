@@ -11,7 +11,7 @@ using Rpg.Systems.Srd521.Tests.Characters;
 namespace Rpg.Systems.Srd521.Tests.Combat;
 
 /// <summary>
-/// The spells of levels 0 to 3 added with the rest of the SRD (milestone 4): the catalog holds every one, and those with a
+/// The spells of levels 0 to 3 added with the rest of the SRD: the catalog holds every one, and those with a
 /// mechanical effect resolve with existing effects (False Life has its own handler). Elora: Wizard INT 17 (DC 13), Mira:
 /// Cleric WIS 17 (DC 13).
 /// </summary>

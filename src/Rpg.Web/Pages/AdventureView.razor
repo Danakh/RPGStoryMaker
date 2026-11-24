@@ -21,7 +21,7 @@ else
             <h1>@adventure.Title <span class="tag">@T("Aventure", "Adventure")</span></h1>
             <p class="lead">@adventure.Summary</p>
             <p>
-                @T($"Niveau {adventure.Level} — {adventure.SceneCount} scènes", $"Level {adventure.Level} — {adventure.SceneCount} scenes")
+                @T($"Niveau {adventure.Level} — {adventure.SceneCount} scènes", $"Level {adventure.Level} — {adventure.SceneCount} scenes")@PartySuffix(adventure.PartySize)
                 @if (adventure.World is { } world)
                 {
                     <span> — @T("monde", "world")@Colon <a href="@Link("world", world.Id)">@(world.Title ?? world.Id)</a></span>
