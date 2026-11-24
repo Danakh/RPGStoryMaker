@@ -156,6 +156,7 @@ public sealed class Srd521GameRules : IGameRules
     public const string Hazard = "hazard";
     public const string EndCondition = "end_condition";
     public const string Heal = "heal";
+    public const string Resurrect = "resurrect";
     public const string HeroicInspiration = "heroic_inspiration";
     public const string Craft = "craft";
 
@@ -583,6 +584,13 @@ public sealed class Srd521GameRules : IGameRules
                     $"dice of Hit Points regained (\"2d8+3\", like the spell the NPC casts) or \"{HealAll[0][l]}\"")),
                 new("reason", GmSchema.String(), new("qui soigne", "who heals")),
             ], CompanionsMayAct: true),
+            new(Resurrect, new("Ramène un mort du groupe (compagnon ou personnage) à la vie : un membre vivant lance le sort (Retour à la vie dans la minute de la mort, Rappel à la vie ou Réincarnation dans les 10 jours) ou un prêtre PNJ le lance contre le prix du composant (500 po, 1 000 po) ; Doux repos protège le corps. Le moteur vérifie le délai, l'emplacement de sort et l'argent du groupe.",
+                "Brings a dead member of the party (companion or character) back to life: a living member casts the spell (Revivify within a minute of the death, Raise Dead or Reincarnate within 10 days) or an NPC priest casts it for the price of the component (500 GP, 1,000 GP); Gentle Repose protects the body. The engine checks the time limit, the spell slot and the party's money."),
+            [
+                new("target", GmSchema.String(), new("le mort à ramener (nom exact)", "the dead member to bring back (exact name)")),
+                new("spell", GmSchema.String(), new("Retour à la vie, Rappel à la vie, Réincarnation ou Doux repos", "Revivify, Raise Dead, Reincarnate or Gentle Repose")),
+                new("caster", GmSchema.String(), new($"le membre vivant qui lance le sort (nom exact), ou « {Srd521Party.PriestCaster} » pour un prêtre PNJ", $"the living member who casts the spell (exact name), or \"{Srd521Party.PriestCaster}\" for an NPC priest")),
+            ]),
             new(HeroicInspiration, new("Accorde l'Inspiration héroïque au personnage pour un geste particulièrement héroïque, fidèle à son personnage ou amusant (une à la fois ; le moteur la dépense pour relancer un test ou un jet de sauvegarde raté).",
                 "Grants the character Heroic Inspiration for something particularly heroic, in character or entertaining (one at a time; the engine spends it to reroll a failed check or saving throw)."),
             [

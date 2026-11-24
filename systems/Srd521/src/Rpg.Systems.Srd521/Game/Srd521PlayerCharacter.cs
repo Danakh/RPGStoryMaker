@@ -19,7 +19,14 @@ namespace Rpg.Systems.Srd521.Game;
 /// <summary>An SRD 5.2.1 character in a game: resolves the GM's system actions against its <see cref="CharacterSheet"/>.</summary>
 public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCatalog catalog) : IPlayerCharacter
 {
-    public CharacterSheet Sheet { get; internal set; } = AdoptCatalogItems(Equipment.Upgrade(sheet, catalog), catalog);
+    public CharacterSheet Sheet
+    {
+        get => _sheet;
+        // A character who dies from now on has their death on the game clock (Magic.Resurrection); a sheet loaded dead has none.
+        internal set => _sheet = value.Dead && !_sheet.Dead && value.MinutesDead is null && value.BecameMonster is null ? value with { MinutesDead = 0 } : value;
+    }
+
+    private CharacterSheet _sheet = AdoptCatalogItems(Equipment.Upgrade(sheet, catalog), catalog);
 
     /// <summary>
     /// Story items that are catalog items under another name (a "Potion de soins" given before potions were in the catalog)
@@ -70,6 +77,8 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
     {
         var words = command.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var item = words.ElementAtOrDefault(1) ?? "";
+        if (ResurrectCommand(words, random) is { } resurrected)
+            return resurrected;
         (CharacterSheet Sheet, LocalizedText Note) result = (words.Length == 0 ? "" : RulesText.Normalize(words[0])) switch
         {
             "equiper" or "equipe" or "equip" or "porter" or "wear" or "degainer" or "draw" when item.Length > 0 =>
@@ -136,6 +145,8 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                 $"{Sheet.Name} — {stats.Species.Name[l]}, level {Sheet.Level} {stats.ClassLabel[l]}, {stats.Background.Name[l]} background. XP: {Sheet.Experience}."));
             if (PronounsText.Label(Sheet.Pronouns) is { } pronouns)
                 sb.AppendLine(l.Pick("Pronoms : ", "Pronouns: ") + pronouns[l] + ".");
+            if (Sheet.Dead)
+                sb.AppendLine(l.Pick("MORT", "DEAD") + (ReferenceEquals(Group.Hero, this) ? l.Pick(" — ramener : ", " — can come back: ") + Group.BringBackText(this)[l] : "") + ".");
             sb.AppendLine(l.Pick("PV ", "HP ") + $"{Sheet.CurrentHitPoints}/{stats.MaxHitPoints}"
                 + l.Pick(", CA ", ", AC ") + stats.ArmorClass.Total
                 + l.Pick(", Vitesse ", ", Speed ") + RulesText.Distance(stats.Speed, l)
@@ -325,6 +336,8 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                 Commands = Sheet.KeepInspiration ? [auto, ask] : Sheet.AskInspiration ? [keep, auto] : [keep, ask],
             });
         }
+        if (FallenSection() is { } fallenSection)
+            sections.Insert(0, fallenSection);
         if (conditions.Count > 0)
             sections.Add(new(T("États", "Conditions"), conditions));
         sections.Add(new(T("Caractéristiques", "Abilities"), abilities));
@@ -552,6 +565,9 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             case Heal:
                 return ValidateHeal(action, out _, out _);
 
+            case Resurrect:
+                return ValidateResurrect(action, out _, out _, out _);
+
             case HeroicInspiration:
                 return Sheet.Dead ? new($"{Sheet.Name} est mort.", $"{Sheet.Name} is dead.") : null;
 
@@ -688,6 +704,9 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             case Heal:
                 return ApplyHeal(action);
 
+            case Resurrect:
+                return ApplyResurrect(action);
+
             case HeroicInspiration:
                 return GrantHeroicInspiration();
 
@@ -740,6 +759,8 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             return new($"{Sheet.Name} est sous une Forme sauvage : pas de sorts (« reprendre » pour reprendre sa forme).", $"{Sheet.Name} is in a Wild Shape form: no spells (\"revert\" to change back).");
         if (Sheet.Raging)
             return new($"{Sheet.Name} est en Rage : pas de sorts.", $"{Sheet.Name} is raging: no spells.");
+        if (Resurrection.TargetsDead(spell))
+            return LocalizedText.Create(l => l.Pick($"{spell.Name[l]} agit sur un mort : utilise l'action « {Resurrect} ».", $"{spell.Name[l]} acts on the dead: use the \"{Resurrect}\" action."));
         if (spell.CastingTime == SpellCastingTime.Reaction)
             return LocalizedText.Create(l => l.Pick($"{spell.Name[l]} se lance en Réaction, pendant un combat.", $"{spell.Name[l]} is cast as a Reaction, during a fight."));
         if (spell.Effect is SpellSmiteEffect)
@@ -1282,6 +1303,8 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
 
     private GmRollResolution Roll(GmAction action, IRandomSource random, bool mayHold, bool group = true)
     {
+        if (action.Type == Resurrect && Validate(action) is null)
+            return ResolveResurrect(action, random);
         if (action.Type is not (RequestCheck or RequestSave or Rest or CastSpell or UseItem or UseAbility or Hazard or Heal) || Validate(action) is not null)
             throw new ArgumentException($"Not a valid roll request: {action.Arguments.GetRawText()}.", nameof(action));
 

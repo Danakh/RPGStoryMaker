@@ -320,6 +320,19 @@ public sealed class Srd521Encounter : IEncounter
                     groups.Add(new(LocalizedText.Create(l => $"{ally.Name[l]} ({ally.HitPoints}/{ally.MaxHitPoints} {l.Pick("PV", "HP")})"), care));
             }
 
+            // Companions fallen within the last minute: Revivify.
+            foreach (var fallen in Fight.Fallen.Where(f => !f.IsHero))
+            {
+                var name = fallen.Name[Language.French];
+                var revive = new List<EncounterCommand>();
+                foreach (var known in Fight.CombatSpells().Where(s => s.Spell.Effect is Definitions.SpellSpecialEffect { Id: Magic.Resurrection.ReviveEffect }))
+                    if (Fight.PlanCast(known.Spell.Id, fallen.Id) is { } plan)
+                        revive.Add(new(LocalizedText.Create(l => known.Spell.Name[l] + l.Pick($" (niv. {plan.SlotLevel})", $" (lvl {plan.SlotLevel})")), $"cast {known.Spell.Id} {name}",
+                            Costs(T("Action", "Action"), LocalizedText.Create(l => known.Spell.Name[l] + " → " + fallen.Name[l] + l.Pick($" ({known.Spell.MaterialCostGp} po)", $" ({known.Spell.MaterialCostGp} GP)")))));
+                if (revive.Count > 0)
+                    groups.Add(new(LocalizedText.Create(l => $"{fallen.Name[l]} ({l.Pick("mort", "dead")})"), revive));
+            }
+
             var others = new List<EncounterCommand>();
             if (!pc.ActionUsed)
             {

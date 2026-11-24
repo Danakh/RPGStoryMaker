@@ -35,6 +35,7 @@ public sealed partial class Srd521Party
     {
         if (minutes <= 0)
             return LocalizedText.Empty;
+        AgeTheDead(minutes);
         var members = Members.ToList();
         var lines = new List<LocalizedText>();
         foreach (var member in members)

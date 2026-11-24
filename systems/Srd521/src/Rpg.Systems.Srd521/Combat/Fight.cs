@@ -707,6 +707,8 @@ public sealed partial class Fight
         if (_turnIndex == 0)
         {
             Round++;
+            foreach (var fallen in PartySide.Where(p => p.IsPlayer && p.Dead))
+                fallen.DeadRounds++;
             if (Round > MaxRounds)
                 Finish(CombatOutcome.Interrupted);
             else
@@ -1583,6 +1585,8 @@ public sealed partial class Fight
     {
         var setup = option.BuildTest();
         var t = target.Conditions;
+        if (attacker.IsPlayer && attacker.Sheet.D20Penalty > 0)
+            setup.AddModifier(new("Retour d’entre les morts", "Back from the dead"), -attacker.Sheet.D20Penalty);
 
         if (target.Dodging && !target.Incapacitated)
             setup.AddAdvantage(new("Esquive de la cible", "Target is Dodging"), RollMode.Disadvantage);
@@ -2448,9 +2452,10 @@ public sealed partial class Fight
         CheckMonsterConcentration();
         if (Enemies.All(e => e.Dead))
             Finish(CombatOutcome.Victory);
-        // Defeat: the player character is dead (the game is over), or no party character is standing and none is dying any
-        // more (dead, or Stable at the mercy of the enemies), or turned to stone (Petrified).
-        else if (Player.Dead || Party.All(p => p.Dead || (p.HitPoints == 0 && p.Stable) || p.Conditions.Has(Condition.Petrified)))
+        // Defeat: no party character is standing and none is dying any more (dead, or Stable at the mercy of the enemies), or
+        // turned to stone (Petrified). A dead hero does not end the fight while a companion stands (death is reversible: a
+        // companion may bring them back with Revivify, and the fight goes on with the companions' turns).
+        else if (Party.All(p => p.Dead || (p.HitPoints == 0 && p.Stable) || p.Conditions.Has(Condition.Petrified)))
             Finish(CombatOutcome.Defeat);
     }
 

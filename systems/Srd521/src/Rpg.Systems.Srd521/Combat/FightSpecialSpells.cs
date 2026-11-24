@@ -26,6 +26,9 @@ internal sealed record SpecialSpell(string Id)
     /// <summary>Its ally must be dying (Spare the Dying): by default, the first one dying.</summary>
     public bool TargetsDying { get; init; }
 
+    /// <summary>Its ally must be dead (Revivify): by default, the first one fallen.</summary>
+    public bool TargetsDead { get; init; }
+
     /// <summary>No use in a fight (Goodberry, Guidance), or only by Reaction (Shield: cast by the engine).</summary>
     public bool NoUseInFights { get; init; }
 
@@ -363,7 +366,7 @@ public sealed partial class Fight
                 }
             },
         },
-    }.Concat(Level4Specials).ToDictionary(s => s.Id);
+    }.Concat(Level4Specials).Concat(ResurrectionSpecials).ToDictionary(s => s.Id);
 
     /// <summary>The special effect ids that have a handler.</summary>
     public static IReadOnlyCollection<string> SpecialSpellIds => [.. SpecialSpells.Keys];

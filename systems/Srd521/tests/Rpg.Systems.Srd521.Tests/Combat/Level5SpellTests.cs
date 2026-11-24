@@ -46,11 +46,12 @@ public class Level5SpellTests
     private static int[] Dice(params IEnumerable<int>[] parts) => [.. parts.SelectMany(p => p)];
 
     [Fact]
-    public void TheLevel5Spells_AreInTheCatalog_WithoutTheResurrectionOnes()
+    public void TheLevel5Spells_AreInTheCatalog()
     {
         var level5 = Catalog.Spells.Values.Where(s => s.Level == 5).ToList();
-        Assert.Equal(36, level5.Count);
-        Assert.DoesNotContain(level5, s => s.Id is "raise-dead" or "reincarnate");
+        Assert.Equal(38, level5.Count);
+        Assert.Contains(level5, s => s.Id is "raise-dead");
+        Assert.Contains(level5, s => s.Id is "reincarnate");
         Assert.Equal(["druid", "sorcerer", "wizard"], Catalog.Spells["cone-of-cold"].Lists);
         Assert.Equal(["cleric"], Catalog.Spells["flame-strike"].Lists);
         Assert.Equal(["bard", "cleric", "druid"], Catalog.Spells["mass-cure-wounds"].Lists);
