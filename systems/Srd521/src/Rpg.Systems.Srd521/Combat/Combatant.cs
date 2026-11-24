@@ -231,6 +231,12 @@ public sealed class Combatant
     internal int ResistanceTurn { get; set; } = -1;
     /// <summary>Spirit Guardians: turn counter of this creature's last save against it (once per turn).</summary>
     internal int GuardiansTurn { get; set; } = -1;
+    /// <summary>Confusion: the save DC of a confused creature (0 when not), repeated at the end of its turns.</summary>
+    internal int ConfusedDc { get; set; }
+    /// <summary>Phantasmal Killer: the damage dealt again each time the repeated save of <see cref="HoldDc"/> fails, its type and its spell id.</summary>
+    internal string? HoldDamage { get; set; }
+    internal Definitions.DamageType? HoldDamageType { get; set; }
+    internal string? HoldSpell { get; set; }
     /// <summary>Player character: Haste's additional action (one weapon attack, Dash or Disengage) used this turn.</summary>
     internal bool HasteActionUsed { get; set; }
     /// <summary>Player character: Haste ended, Incapacitated with a Speed of 0 during its next turn (true until then).</summary>

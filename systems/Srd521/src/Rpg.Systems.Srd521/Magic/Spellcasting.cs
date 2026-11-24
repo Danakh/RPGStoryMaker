@@ -80,10 +80,10 @@ public static class Spellcasting
     public static readonly IReadOnlySet<string> LastingEffects = new HashSet<string>
         { "bless", "shield-of-faith", "mage-armor", "guidance", "resistance", "sanctuary", "shillelagh", "aid", "invisibility", "spiritual-weapon", "spirit-guardians", "haste",
           "divine-favor", "heroism", "protection-from-evil-and-good", "magic-weapon", "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex", "blur", "light", "warding-bond", EnlargeEffect,
-          FlyEffect, SeeInvisibilityEffect };
+          FlyEffect, SeeInvisibilityEffect, "death-ward", "freedom-of-movement", "greater-invisibility", "stoneskin", "fire-shield", "conjure-woodland-beings", "conjure-minor-elementals" };
 
     /// <summary>Lasting effects that survive a Short Rest and the end of a fight (Mage Armor, Aid: 8 hours).</summary>
-    public static readonly IReadOnlySet<string> LongEffects = new HashSet<string> { "mage-armor", "aid", "magic-weapon", "barkskin", "longstrider", "warding-bond" };
+    public static readonly IReadOnlySet<string> LongEffects = new HashSet<string> { "mage-armor", "aid", "magic-weapon", "barkskin", "longstrider", "warding-bond", "death-ward" };
 
     /// <summary>Aid: Hit Point maximum and current Hit Points increased by 5 with a level 2 slot (5 more per slot level above).</summary>
     public const int AidHitPoints = 5;
@@ -277,7 +277,7 @@ public static class Spellcasting
     /// <summary>Spells whose effect may be cast on another member of the party and kept on their sheet.</summary>
     public static readonly IReadOnlySet<string> AllyEffects = new HashSet<string>
         { "bless", "shield-of-faith", "mage-armor", "guidance", "resistance", "sanctuary", "aid", "invisibility", "haste", "heroism",
-          "protection-from-evil-and-good", "barkskin", "longstrider", "warding-bond", EnlargeEffect, FlyEffect };
+          "protection-from-evil-and-good", "barkskin", "longstrider", "warding-bond", EnlargeEffect, FlyEffect, "death-ward", "freedom-of-movement", "greater-invisibility", "stoneskin" };
 
     /// <summary>Enlarge/Reduce: its "enlarge" effect on a willing member of the party (the "reduce" effect stays told by the GM).</summary>
     public const string EnlargeEffect = "enlarge-reduce";
@@ -360,7 +360,7 @@ public static class Spellcasting
         (sheet with { ActiveSpells = sheet.ActiveSpells.Where(id => id != spellId).ToList() }).WithoutEffect(TimedEffect.OfSpell(spellId));
 
     /// <summary>Lasting effects that survive the end of a fight but not a rest (Light: 1 hour).</summary>
-    public static readonly IReadOnlySet<string> HourEffects = new HashSet<string> { "light", SeeInvisibilityEffect };
+    public static readonly IReadOnlySet<string> HourEffects = new HashSet<string> { "light", SeeInvisibilityEffect, "freedom-of-movement", "fire-shield" };
 
     /// <summary>Short effects end with a fight or a rest; Mage Armor lasts until a Long Rest, Light (1 hour) survives a fight.</summary>
     public static CharacterSheet EndShortEffects(CharacterSheet sheet, bool afterFight = false)
