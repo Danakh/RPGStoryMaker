@@ -1,7 +1,7 @@
 [
   {
     "id": "fighter", "name": { "en": "Fighter", "fr": "Guerrier" },
-    "hitDie": 10,
+    "hitDie": 10, "maxLevel": 10,
     "primaryAbilities": ["strength", "dexterity"], "primaryAbilitiesAny": true,
     "proficiencies": [
       { "kind": "savingThrows", "abilities": ["strength", "constitution"] },
@@ -21,7 +21,7 @@
       { "level": 1, "feature": { "id": "second-wind",
         "name": { "en": "Second Wind", "fr": "Second souffle" },
         "description": { "en": "As a Bonus Action, you regain Hit Points equal to 1d10 plus your Fighter level. Two uses; you regain one on a Short Rest and all on a Long Rest.", "fr": "Par une action Bonus, vous récupérez des points de vie égaux à 1d10 + votre niveau de Guerrier. Deux utilisations ; vous en regagnez une en terminant un Repos court et tout le quota en terminant un Repos long." },
-        "grants": [ { "kind": "secondWind", "uses": 2, "shortRestRecovery": 1, "usesByLevel": [2, 2, 2, 3] } ] } },
+        "grants": [ { "kind": "secondWind", "uses": 2, "shortRestRecovery": 1, "usesByLevel": [2, 2, 2, 3, 3, 3, 3, 3, 3, 4] } ] } },
       { "level": 1, "feature": { "id": "weapon-mastery",
         "name": { "en": "Weapon Mastery", "fr": "Bottes d’arme" },
         "description": { "en": "You can use the mastery properties of three kinds of Simple or Martial weapons of your choice. Whenever you finish a Long Rest, you can change one of those choices.", "fr": "Vous pouvez recourir à la botte de trois types d’arme courante ou de guerre de votre choix. Chaque fois que vous terminez un Repos long, vous pouvez changer l’un de ces choix." },
@@ -43,7 +43,18 @@
           "options": [
             { "id": "champion", "name": { "en": "Champion", "fr": "Champion" },
               "description": { "en": "Improved Critical: your attack rolls with weapons and Unarmed Strikes can score a Critical Hit on a roll of 19 or 20 on the d20. Remarkable Athlete: you have Advantage on Initiative rolls and Strength (Athletics) checks; in addition, immediately after you score a Critical Hit, you can move up to half your Speed without provoking Opportunity Attacks.", "fr": "Critique amélioré : vos jets d’attaque avec des armes et à mains nues obtiennent un Coup critique sur un résultat de 19 ou 20 sur le d20. Athlète accompli : vous avez l’Avantage aux jets d’Initiative et aux tests de Force (Athlétisme) ; de plus, aussitôt après avoir obtenu un Coup critique, vous pouvez vous déplacer à concurrence de la moitié de votre Vitesse sans provoquer d’attaques d’Opportunité." },
-              "grants": [ { "kind": "improvedCritical", "minimum": 19 }, { "kind": "remarkableAthlete" } ] }
+              "grants": [ { "kind": "improvedCritical", "minimum": 19 }, { "kind": "remarkableAthlete" } ],
+              "features": [
+                { "level": 7, "feature": { "id": "additional-fighting-style",
+                  "name": { "en": "Additional Fighting Style", "fr": "Style de combat supplémentaire" },
+                  "description": { "en": "You gain another Fighting Style feat of your choice.", "fr": "Vous recevez un autre don de Style de combat de votre choix." },
+                  "grants": [ { "kind": "featChoice", "choiceId": "class.fighter.fightingStyle2", "category": "fightingStyle",
+                    "prompt": { "en": "Additional Fighting Style: choose another Fighting Style feat", "fr": "Style de combat supplémentaire : choisissez un autre don de Style de combat" } } ] } },
+                { "level": 10, "feature": { "id": "heroic-warrior",
+                  "name": { "en": "Heroic Warrior", "fr": "Héros du champ d’honneur" },
+                  "description": { "en": "During combat, you can give yourself Heroic Inspiration whenever you start your turn without it.", "fr": "En combat, vous pouvez vous octroyer l’Inspiration héroïque chaque fois que vous commencez votre tour sans en disposer." },
+                  "grants": [ { "kind": "heroicWarrior" } ] } }
+              ] }
           ] } ] } },
       { "level": 4, "feature": { "id": "ability-score-improvement",
         "name": { "en": "Ability Score Improvement", "fr": "Amélioration de caractéristique" },
@@ -62,7 +73,30 @@
       { "level": 5, "feature": { "id": "tactical-shift",
         "name": { "en": "Tactical Shift", "fr": "Décalage tactique" },
         "description": { "en": "Whenever you activate your Second Wind with a Bonus Action, you can move up to half your Speed without provoking Opportunity Attacks.", "fr": "Chaque fois que vous activez votre Second souffle par une action Bonus, vous pouvez vous déplacer à concurrence de la moitié de votre Vitesse, sans provoquer d’attaques d’Opportunité." },
-        "grants": [ { "kind": "tacticalShift" } ] } }
+        "grants": [ { "kind": "tacticalShift" } ] } },
+      { "level": 6, "feature": { "id": "ability-score-improvement-6",
+        "name": { "en": "Ability Score Improvement", "fr": "Amélioration de caractéristique" },
+        "description": { "en": "You gain the Ability Score Improvement feat or another feat of your choice for which you qualify.", "fr": "Vous recevez le don Amélioration de caractéristique ou un autre don de votre choix pour lequel vous remplissez les conditions." },
+        "grants": [ { "kind": "featChoice", "choiceId": "class.fighter.feat6", "categories": ["general", "origin", "fightingStyle"], "scoped": true,
+          "prompt": { "en": "Level 6: choose a feat (Ability Score Improvement or another)", "fr": "Niveau 6 : choisissez un don (Amélioration de caractéristique ou un autre)" } } ] } },
+      { "level": 8, "feature": { "id": "ability-score-improvement-8",
+        "name": { "en": "Ability Score Improvement", "fr": "Amélioration de caractéristique" },
+        "description": { "en": "You gain the Ability Score Improvement feat or another feat of your choice for which you qualify.", "fr": "Vous recevez le don Amélioration de caractéristique ou un autre don de votre choix pour lequel vous remplissez les conditions." },
+        "grants": [ { "kind": "featChoice", "choiceId": "class.fighter.feat8", "categories": ["general", "origin", "fightingStyle"], "scoped": true,
+          "prompt": { "en": "Level 8: choose a feat (Ability Score Improvement or another)", "fr": "Niveau 8 : choisissez un don (Amélioration de caractéristique ou un autre)" } } ] } },
+      { "level": 9, "feature": { "id": "indomitable",
+        "name": { "en": "Indomitable", "fr": "Inflexible" },
+        "description": { "en": "If you fail a saving throw, you can reroll it with a bonus equal to your Fighter level. You must use the new roll, and you can’t use this feature again until you finish a Long Rest.", "fr": "Si vous ratez un jet de sauvegarde, vous pouvez le rejouer avec un bonus égal à votre niveau de Guerrier. Dans ce cas, c’est forcément le nouveau jet qui s’applique et vous devez ensuite terminer un Repos long avant de pouvoir recourir de nouveau à cette aptitude." },
+        "grants": [ { "kind": "indomitable", "uses": 1 } ] } },
+      { "level": 9, "feature": { "id": "tactical-master",
+        "name": { "en": "Tactical Master", "fr": "Botte tactique" },
+        "description": { "en": "When you attack with a weapon whose mastery property you can use, you can replace that property with the Push, Sap, or Slow property for that attack.", "fr": "Lorsque vous attaquez avec une arme dont vous pouvez exploiter la botte, vous pouvez remplacer cette botte par Poussée, Ralentissement ou Sape pour cette attaque." },
+        "grants": [ { "kind": "tacticalMaster" } ] } },
+      { "level": 10, "feature": { "id": "fighter-10",
+        "name": { "en": "Fighter level 10", "fr": "Guerrier niveau 10" },
+        "description": { "en": "Second Wind: four uses. Weapon Mastery: you can use the mastery properties of five kinds of weapons.", "fr": "Second souffle : quatre utilisations. Bottes d’arme : vous pouvez recourir à la botte de cinq types d’arme." },
+        "grants": [ { "kind": "weaponMasteryChoice", "choiceId": "class.fighter.weaponMastery10", "count": 1,
+          "prompt": { "en": "Weapon Mastery: choose a fifth kind of weapon", "fr": "Bottes d’arme : choisissez un cinquième type d’arme" } } ] } }
     ],
     "equipment": [
       { "id": "A", "gold": "4 gp", "items": [

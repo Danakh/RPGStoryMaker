@@ -550,6 +550,8 @@ public sealed partial class Fight
             speed = SwimSpeed(combatant) is > 0 and var swim ? swim - (combatant.IsPlayer ? 5 * combatant.Conditions.ExhaustionLevel : 0) : speed / 2;
         if (combatant.SlowedBy is not null)
             speed -= 10;
+        if (combatant.HamstrungBy is not null)
+            speed -= 15;
         if (combatant.IsPlayer && HasEffect(combatant, "haste"))
             speed *= 2;
         if (combatant.LethargyActive)
@@ -614,6 +616,8 @@ public sealed partial class Fight
         c.SteadyAimSpeedZero = false;
         c.PlayedPipes = false;
         c.Reckless = false;
+        c.BrutalStrike = null;
+        c.TacticalMaster = null;
         c.PendingSmite = null;
         c.PendingSmiteSlot = null;
         c.StunPending = false;
@@ -625,6 +629,7 @@ public sealed partial class Fight
         {
             if (other.SappedBy == c.Id) other.SappedBy = null;
             if (other.SlowedBy == c.Id) other.SlowedBy = null;
+            if (other.HamstrungBy == c.Id) other.HamstrungBy = null;
             if (other.HelpedBy == c.Id) other.HelpedBy = null;
         }
         CheckGrapples();
@@ -645,6 +650,7 @@ public sealed partial class Fight
             FreeFromGrapple(c, FreedomOfMovement(c)!);
         }
         c.MovementLeft = Math.Max(0, Speed(c) - (slips ? FreedomEscapeFeet : 0));
+        HeroicWarrior(c);
         BeginTurnSpells(c);
         BurnAtTurnStart(c);
         ExpireConditions(c, atEnd: false);
@@ -693,6 +699,7 @@ public sealed partial class Fight
         EndHindrances(c);
         SeverLimbs();
         HydraHeads(c);
+        SelfRestoration(c);
         if (c.Raging && (c.RageKeptTurn != _turnCounter || c.Incapacitated))
             EndRage(c, c.Incapacitated ? new("Neutralisé", "Incapacitated") : new("ni attaque ni prolongation à ce tour", "no attack nor extension this turn"));
         if (c.LethargyActive)
@@ -1339,6 +1346,7 @@ public sealed partial class Fight
         c.Raging = true;
         c.RageKeptTurn = _turnCounter;
         int bonus = Stats().RageDamage;
+        OnRageEntered(c);
         Say(LocalizedText.Create(l => l.Pick(
             $"{c.Name[l]} entre en Rage : Résistance aux dégâts contondants, perforants et tranchants, +{bonus} aux dégâts des attaques basées sur la Force, Avantage aux tests et JS de Force.",
             $"{c.Name[l]} enters a Rage: Resistance to Bludgeoning, Piercing and Slashing damage, +{bonus} damage on Strength attacks, Advantage on Strength checks and saves.")));
@@ -1570,6 +1578,7 @@ public sealed partial class Fight
         Readied,
         /// <summary>An attack made with a monster's Bonus Action (Rampage).</summary>
         Bonus,
+        Retaliation,
     }
 
     private void OpportunityAttack(Combatant attacker, Combatant target)
@@ -1646,7 +1655,7 @@ public sealed partial class Fight
             setup.AddAdvantage(new("Rayon traçant", "Guiding Bolt"), RollMode.Advantage);
         if (attacker.SappedBy is not null)
             setup.AddAdvantage(RulesText.Name(WeaponMastery.Sap), RollMode.Disadvantage);
-        if (attacker.IsPlayer && attacker.Reckless && option.Ability == Ability.Strength && option.SpellId is null && Stats().RecklessAttackSource is { } reckless)
+        if (attacker.IsPlayer && attacker.Reckless && attacker.BrutalStrike is null && option.Ability == Ability.Strength && option.SpellId is null && Stats().RecklessAttackSource is { } reckless)
             setup.AddAdvantage(reckless, RollMode.Advantage);
         if (target.IsPlayer && target.Reckless)
             setup.AddAdvantage(new("cible téméraire", "reckless target"), RollMode.Advantage);
@@ -1751,7 +1760,9 @@ public sealed partial class Fight
         if (attacker.IsPlayer && option.SpellId is null)
             EndSanctuary(attacker);
         var range = RangeBetween(attacker, target);
+        option = TacticalMasterMastery(attacker, option, kind);
         var setup = BuildAttack(attacker, option, target, range);
+        var brutal = TakeBrutalStrike(attacker, option, ref setup, target, range);
         if (attacker.IsPlayer ? HasEffect("bless") : attacker.BlessedBy is not null)
             setup.AddModifier(new("Bénédiction", "Bless"), _random.NextInt(1, 4));
         var result = D20TestResolver.Resolve(setup, _random);
@@ -1820,6 +1831,7 @@ public sealed partial class Fight
             AttackKind.Flurry => new LocalizedText(" (Déluge de coups)", " (Flurry of Blows)"),
             AttackKind.Readied => new LocalizedText(" (Intention, Réaction)", " (Ready, Reaction)"),
             AttackKind.Bonus => new LocalizedText(" (action Bonus)", " (Bonus Action)"),
+            AttackKind.Retaliation => new LocalizedText(" (Représailles, Réaction)", " (Retaliation, Reaction)"),
             _ => LocalizedText.Empty,
         };
         var outcome = !hit ? new LocalizedText("raté", "miss") : critical ? new("Coup critique !", "Critical Hit!") : new("touché", "hit");
@@ -1906,6 +1918,12 @@ public sealed partial class Fight
             total += value;
             parts.Add(LocalizedText.Create(l => $"+ {frenzy[l]} {text}"));
         }
+        if (brutal is not null)
+        {
+            var (value, text) = RollDamage(DiceExpression.Parse($"{Stats().BrutalStrikeDice}d10"), critical, greatWeapon: false);
+            total += value;
+            parts.Add(LocalizedText.Create(l => $"+ {Stats().BrutalStrikeSource![l]} {text}"));
+        }
         if (result.Mode == RollMode.Advantage && option.ExtraDamageWithAdvantage is { } extraDice)
         {
             var (value, text) = RollDamage(extraDice, critical, greatWeapon: false);
@@ -1951,8 +1969,9 @@ public sealed partial class Fight
         }
         var detail = LocalizedText.Create(l => string.Join(" ", parts.Select(p => p[l])));
         bool wasHurt = target.HitPoints < target.MaxHitPoints;
+        var damageType = EmpoweredDamageType(attacker, option, target);
         bool wasBloodied = target.Bloodied;
-        int dealt = Damage(attacker, option, target, total, option.DamageType, critical, detail, other);
+        int dealt = Damage(attacker, option, target, total, damageType, critical, detail, other);
         CorrosiveContact(attacker, option, target, dealt);
         if (option.DrainsMaximum && other is { } drain && target.IsPlayer && !target.Dead)
             DrainMaximum(target, (int)(drain.Amount * DefenseFactor(target, drain.Type)), option.Name);
@@ -1969,6 +1988,8 @@ public sealed partial class Fight
 
         if (cunning is not null)
             ApplyCunningStrike(attacker, target, cunning);
+        if (brutal is not null && !target.Dead)
+            ApplyBrutalStrike(attacker, target, brutal);
         if (attacker.IsPlayer && !target.Dead && option.SpellId is null)
             ExtraWeaponDamage(attacker, option, target, critical, wasHurt);
         if (attacker.IsPlayer && !target.Dead)
@@ -2076,7 +2097,7 @@ public sealed partial class Fight
 
     private void Inflict(Combatant target, Condition condition, LocalizedText source)
     {
-        if (target.Monster?.ConditionImmunities.Contains(condition) == true || target.Conditions.Has(condition))
+        if (target.Monster?.ConditionImmunities.Contains(condition) == true || target.Conditions.Has(condition) || MindlessRageImmune(target, condition))
             return;
         target.Conditions = target.Conditions.With(condition);
         Say(LocalizedText.Create(l => l.Pick($"{target.Name[l]} subit l’état {RulesText.Name(condition)[l]} ({source[l]}).",
@@ -2349,6 +2370,7 @@ public sealed partial class Fight
         if (target.IsPlayer && !attacker.IsPlayer && damage > 0)
         {
             HellishRebuke(attacker);
+            Retaliate(attacker, target);
             StormsThunder(attacker);
             FireShield(attacker, target, option, damage);
         }
@@ -2431,7 +2453,7 @@ public sealed partial class Fight
         if (ability == Ability.Dexterity && c.IsEnemy && CoverAgainst(RangeOf(c)) is > 0 and var cover)
             setup.AddModifier(CoverName(Cover), cover);
         AddMonsterSaveModifiers(setup, c, magical);
-        return LegendaryResistance(c, Inspire(c, setup, D20TestResolver.Resolve(setup, _random)));
+        return LegendaryResistance(c, Inspire(c, setup, Indomitable(c, setup, D20TestResolver.Resolve(setup, _random))));
     }
 
     private D20TestSetup MonsterTest(Combatant c, D20TestSpec spec, LocalizedText source, int modifier)

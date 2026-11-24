@@ -1,7 +1,7 @@
 [
   {
     "id": "ranger", "name": {"en": "Ranger", "fr": "Rôdeur"},
-    "hitDie": 10,
+    "hitDie": 10, "maxLevel": 5,
     "primaryAbilities": ["dexterity", "wisdom"],
     "proficiencies": [
       {"kind": "savingThrows", "abilities": ["strength", "dexterity"]},

@@ -155,6 +155,9 @@ public static class CharacterEvaluator
             int uses = Math.Max(1, stats.AbilityModifier(Ability.Charisma));
             stats.BardicInspiration = new LimitedUse(CharacterStats.BardicInspirationId, inspiration, uses, stats.FontOfInspiration ? uses : 0);
         }
+        // Wholeness of Body: as many uses as the final Wisdom modifier (minimum 1).
+        if (stats.WholenessOfBodySource is { } wholeness)
+            stats.WholenessOfBody = new LimitedUse(CharacterStats.WholenessOfBodyId, wholeness, Math.Max(1, stats.AbilityModifier(Ability.Wisdom)));
         ComputeDerived(sheet, catalog, stats, walker, errors);
 
         return new CharacterEvaluation { Stats = stats, PendingChoices = pending, Errors = errors };
@@ -196,7 +199,9 @@ public static class CharacterEvaluator
         var offered = initial.Qualifies(Score)
             ? current.Concat(catalog.Classes.Values.Where(c => !current.Contains(c) && c.Qualifies(Score))).ToList()
             : current;
-        if (offered.Count < 2)
+        // A class at the highest level its content covers takes no more (until chosen, the new level counts for the initial class).
+        offered = [.. offered.Where(c => stats.ClassLevel(c.Id) + (c == initial ? 0 : 1) <= Advancement.LevelCap(c))];
+        if (offered.Count == 0 || (offered.Count == 1 && offered[0] == initial))
             return;
         int lvl = sheet.Level;
         pending.Insert(0, new PendingChoice(CharacterSheet.ClassChoiceId(lvl), PendingChoiceKind.Option,
@@ -568,6 +573,46 @@ public static class CharacterEvaluator
                 case ResourcefulGrant:
                     stats.ResourcefulSource ??= source;
                     break;
+                case InstinctivePounceGrant:
+                    stats.InstinctivePounceSource ??= source;
+                    break;
+                case BrutalStrikeGrant g:
+                    stats.BrutalStrikeSource ??= source;
+                    stats.BrutalStrikeDice = Math.Max(stats.BrutalStrikeDice, g.Dice);
+                    break;
+                case MindlessRageGrant:
+                    stats.MindlessRageSource ??= new LocalizedText("Rage aveugle", "Mindless Rage");
+                    break;
+                case RetaliationGrant:
+                    stats.RetaliationSource ??= new LocalizedText("Représailles", "Retaliation");
+                    break;
+                case IndomitableGrant g:
+                    stats.Indomitable = new LimitedUse(CharacterStats.IndomitableId, source, Math.Max(g.Uses, stats.Indomitable?.Maximum ?? 0));
+                    break;
+                case TacticalMasterGrant:
+                    stats.TacticalMasterSource ??= source;
+                    break;
+                case HeroicWarriorGrant:
+                    stats.HeroicWarriorSource ??= new LocalizedText("Héros du champ d’honneur", "Heroic Warrior");
+                    break;
+                case EmpoweredStrikesGrant:
+                    stats.EmpoweredStrikesSource ??= source;
+                    break;
+                case EvasionGrant:
+                    stats.EvasionSource ??= source;
+                    break;
+                case SelfRestorationGrant:
+                    stats.SelfRestorationSource ??= source;
+                    break;
+                case HeightenedFocusGrant:
+                    stats.HeightenedFocusSource ??= source;
+                    break;
+                case WholenessOfBodyGrant:
+                    stats.WholenessOfBodySource ??= new LocalizedText("Plénitude physique", "Wholeness of Body");
+                    break;
+                case ReliableTalentGrant:
+                    stats.ReliableTalentSource ??= source;
+                    break;
                 case SneakAttackGrant:
                     stats.SneakAttack = new FeatureDice((ClassLevel + 1) / 2, source);
                     break;
@@ -919,6 +964,11 @@ public static class CharacterEvaluator
                         if (option.Description is not null)
                             stats.Features.Add(new FeatureEntry(option.Name, option.Description, source));
                         Process(option.Grants, option.Name);
+                        foreach (var later in option.Features.Where(f => f.Level <= ClassLevel))
+                        {
+                            stats.Features.Add(new FeatureEntry(later.Feature.Name, later.Feature.Description, option.Name));
+                            Process(later.Feature.Grants, later.Feature.Name);
+                        }
                     }
                     break;
 

@@ -232,15 +232,25 @@ public sealed partial class Srd521PlayerCharacter
                 saveText = inspired is null ? described : LocalizedText.Create(l => described[l] + inspired[l]);
             }
         }
-        return (success, saveText, Suffer(spec, success != true, rolled, random, halved: success == true));
+        // Evasion: a Dexterity save against a half-damage effect gives no damage on a success and half on a failure.
+        bool evades = spec.Save == Ability.Dexterity && spec.HalfOnSuccess && Stats().EvasionSource is not null
+            && !new[] { Condition.Incapacitated, Condition.Paralyzed, Condition.Petrified, Condition.Stunned, Condition.Unconscious }.Any(Sheet.Conditions.Has);
+        return (success, saveText, Suffer(spec, success != true, rolled, random, halved: success == true, evasion: evades));
     }
 
     /// <summary>Damage (halved after a successful save, none when the save avoids it all), then the condition on a failure.</summary>
-    private LocalizedText Suffer(HazardSpec spec, bool failed, RolledDamage? rolled, IRandomSource? random, bool halved = false)
+    private LocalizedText Suffer(HazardSpec spec, bool failed, RolledDamage? rolled, IRandomSource? random, bool halved = false, bool evasion = false)
     {
         var lines = new List<LocalizedText>();
         if (rolled is not null && (failed || spec.HalfOnSuccess))
         {
+            if (evasion && !failed)
+            {
+                var evasionName = Stats().EvasionSource!;
+                lines.Add(LocalizedText.Create(l => l.Pick($"{evasionName[l]} : aucun dégât ({spec.Damage} [{rolled.Dice}] = {rolled.Amount} évités).", $"{evasionName[l]}: no damage ({spec.Damage} [{rolled.Dice}] = {rolled.Amount} avoided).")));
+                goto afterDamage;
+            }
+            halved |= evasion;
             int taken = halved ? rolled.Amount / 2 : rolled.Amount;
             bool resists = Stats().Resistances.Contains(spec.Type);
             // Warding Bond: Resistance to all damage while its caster stands; the caster takes the same damage.
@@ -258,6 +268,7 @@ public sealed partial class Srd521PlayerCharacter
                 lines.Add(LocalizedText.Create(l => $"{bond.Name} — {shared[l]}"));
             }
         }
+        afterDamage:
         if (failed && !Sheet.Dead)
         {
             if (spec.Condition is { } condition)

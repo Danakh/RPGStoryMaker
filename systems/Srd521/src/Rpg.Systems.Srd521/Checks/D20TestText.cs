@@ -24,6 +24,8 @@ public static class D20TestText
         }
 
         sb.Append(l.Pick(" : [", ": [")).AppendJoin(", ", result.Dice.Select(d => d.Kept ? $"{d.Value}" : $"({d.Value})")).Append(']');
+        if (result.Setup.MinimumNaturalSource is { } talent && result.Dice.FirstOrDefault(d => d.Kept) is { } kept && kept.Value < result.Natural)
+            sb.Append($" → {result.Natural} ({talent[l]})");
         foreach (var modifier in result.Setup.Modifiers)
             sb.Append($" {RulesText.Signed(modifier.Value)} {modifier.Source[l]}");
         sb.Append($" = {result.Total}");

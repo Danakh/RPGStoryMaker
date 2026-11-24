@@ -1,7 +1,7 @@
 [
   {
     "id": "druid", "name": {"en": "Druid", "fr": "Druide"},
-    "hitDie": 8,
+    "hitDie": 8, "maxLevel": 5,
     "primaryAbilities": ["wisdom"],
     "proficiencies": [
       {"kind": "savingThrows", "abilities": ["intelligence", "wisdom"]},

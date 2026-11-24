@@ -123,6 +123,19 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(MissileSnaringGrant), "missileSnaring")]
 [JsonDerivedType(typeof(DeathSaveMinimumGrant), "deathSaveMinimum")]
 [JsonDerivedType(typeof(DoubleHitDieHealingGrant), "doubleHitDieHealing")]
+[JsonDerivedType(typeof(InstinctivePounceGrant), "instinctivePounce")]
+[JsonDerivedType(typeof(BrutalStrikeGrant), "brutalStrike")]
+[JsonDerivedType(typeof(MindlessRageGrant), "mindlessRage")]
+[JsonDerivedType(typeof(RetaliationGrant), "retaliation")]
+[JsonDerivedType(typeof(IndomitableGrant), "indomitable")]
+[JsonDerivedType(typeof(TacticalMasterGrant), "tacticalMaster")]
+[JsonDerivedType(typeof(HeroicWarriorGrant), "heroicWarrior")]
+[JsonDerivedType(typeof(EmpoweredStrikesGrant), "empoweredStrikes")]
+[JsonDerivedType(typeof(EvasionGrant), "evasion")]
+[JsonDerivedType(typeof(SelfRestorationGrant), "selfRestoration")]
+[JsonDerivedType(typeof(HeightenedFocusGrant), "heightenedFocus")]
+[JsonDerivedType(typeof(WholenessOfBodyGrant), "wholenessOfBody")]
+[JsonDerivedType(typeof(ReliableTalentGrant), "reliableTalent")]
 public abstract record Grant;
 
 public sealed record SkillProficiencyGrant(IReadOnlyList<Skill> Skills) : Grant;
@@ -415,6 +428,48 @@ public sealed record SpeedBonusGrant(int Feet, bool NoHeavyArmor = false, bool U
 /// <summary>Berserker Frenzy: Reckless Attack while raging, the first Strength hit of the turn deals (Rage Damage)d6 more.</summary>
 public sealed record FrenzyGrant : Grant;
 
+/// <summary>Barbarian Instinctive Pounce: entering a Rage also lets the character move up to half their Speed.</summary>
+public sealed record InstinctivePounceGrant : Grant;
+
+/// <summary>
+/// Barbarian Brutal Strike: using Reckless Attack, one Strength attack roll forgoes its Advantage; on a hit it deals
+/// <see cref="Dice"/>d10 more damage of the weapon's type and one Brutal Strike effect (Forceful Blow, Hamstring Blow).
+/// </summary>
+public sealed record BrutalStrikeGrant(int Dice = 1) : Grant;
+
+/// <summary>Path of the Berserker Mindless Rage: Immunity to Charmed and Frightened while raging; entering the Rage ends them.</summary>
+public sealed record MindlessRageGrant : Grant;
+
+/// <summary>Path of the Berserker Retaliation: the Reaction answers damage from a creature within 5 feet with one melee attack.</summary>
+public sealed record RetaliationGrant : Grant;
+
+/// <summary>Fighter Indomitable: <see cref="Uses"/> per Long Rest, a failed saving throw is rerolled with a bonus equal to the Fighter level (the highest grant wins).</summary>
+public sealed record IndomitableGrant(int Uses = 1) : Grant;
+
+/// <summary>Fighter Tactical Master: an attack with a weapon whose mastery the character can use may swap it for Push, Sap or Slow.</summary>
+public sealed record TacticalMasterGrant : Grant;
+
+/// <summary>Champion Heroic Warrior: in a fight, Heroic Inspiration at the start of every turn begun without it.</summary>
+public sealed record HeroicWarriorGrant : Grant;
+
+/// <summary>Monk Empowered Strikes: an Unarmed Strike may deal Force damage in place of its normal type.</summary>
+public sealed record EmpoweredStrikesGrant : Grant;
+
+/// <summary>Evasion (Monk, Rogue): a Dexterity save against a half-damage effect gives no damage on a success and half on a failure (not Incapacitated).</summary>
+public sealed record EvasionGrant : Grant;
+
+/// <summary>Monk Self-Restoration: at the end of each turn, Charmed, Frightened or Poisoned ends; going without food and drink gives no Exhaustion.</summary>
+public sealed record SelfRestorationGrant : Grant;
+
+/// <summary>Monk Heightened Focus: Flurry of Blows makes three Unarmed Strikes, Patient Defense gives Temporary Hit Points, Step of the Wind carries a willing creature.</summary>
+public sealed record HeightenedFocusGrant : Grant;
+
+/// <summary>Warrior of the Open Hand Wholeness of Body: Bonus Action, a Martial Arts die + Wisdom modifier Hit Points, Wisdom modifier (minimum 1) uses per Long Rest.</summary>
+public sealed record WholenessOfBodyGrant : Grant;
+
+/// <summary>Rogue Reliable Talent: a d20 roll of 9 or lower counts as 10 on ability checks using a proficient skill or tool.</summary>
+public sealed record ReliableTalentGrant : Grant;
+
 /// <summary>Wizard Ritual Adept: ritual spells of the spellbook can be cast as rituals without being prepared.</summary>
 public sealed record RitualAdeptGrant : Grant;
 
@@ -588,4 +643,10 @@ public enum CasterKind { Full, Half }
 public sealed record ChoiceOption(string Id, LocalizedText Name, LocalizedText? Description = null)
 {
     public IReadOnlyList<Grant> Grants { get; init; } = [];
+
+    /// <summary>
+    /// Features of the option gained at later levels (a subclass's features of levels 6 and up): walked once the option is
+    /// chosen and the character's level reaches them. <see cref="Grants"/> are the ones of the level the option is chosen at.
+    /// </summary>
+    public IReadOnlyList<ClassFeatureDefinition> Features { get; init; } = [];
 }

@@ -73,6 +73,24 @@ public class OfficialTerminologyTests
         AssertTerms(features.First(f => f.Id == "ritual-adept").Name, "Savoir rituel", "Ritual Adept");
         AssertTerms(features.First(f => f.Id == "arcane-recovery").Name, "Restauration magique", "Arcane Recovery");
         AssertTerms(features.First(f => f.Id == "spellcasting").Name, "Sorts", "Spellcasting");
+        // Levels 6 to 10 of the martial classes.
+        AssertTerms(features.First(f => f.Id == "brutal-strike").Name, "Coup brutal", "Brutal Strike");
+        AssertTerms(features.First(f => f.Id == "feral-instinct").Name, "Instinct sauvage", "Feral Instinct");
+        AssertTerms(features.First(f => f.Id == "instinctive-pounce").Name, "Bond instinctif", "Instinctive Pounce");
+        AssertTerms(features.First(f => f.Id == "indomitable").Name, "Inflexible", "Indomitable");
+        AssertTerms(features.First(f => f.Id == "tactical-master").Name, "Botte tactique", "Tactical Master");
+        AssertTerms(features.First(f => f.Id == "empowered-strikes").Name, "Frappes renforcées", "Empowered Strikes");
+        AssertTerms(features.First(f => f.Id == "heightened-focus").Name, "Credo accru", "Heightened Focus");
+        AssertTerms(features.First(f => f.Id == "self-restoration").Name, "Autosubsistance", "Self-Restoration");
+        AssertTerms(features.First(f => f.Id == "reliable-talent").Name, "Savoir-faire", "Reliable Talent");
+        Assert.All(features.Where(f => f.Id == "evasion"), f => AssertTerms(f.Name, "Esquive totale", "Evasion"));
+        var subclassFeatures = Catalog.Classes.Values.SelectMany(c => c.Features).SelectMany(f => f.Feature.Grants).OfType<OptionChoiceGrant>()
+            .SelectMany(g => g.Options).SelectMany(o => o.Features).Select(f => f.Feature).ToDictionary(f => f.Id);
+        AssertTerms(subclassFeatures["mindless-rage"].Name, "Rage aveugle", "Mindless Rage");
+        AssertTerms(subclassFeatures["retaliation"].Name, "Représailles", "Retaliation");
+        AssertTerms(subclassFeatures["heroic-warrior"].Name, "Héros du champ d’honneur", "Heroic Warrior");
+        AssertTerms(subclassFeatures["wholeness-of-body"].Name, "Plénitude physique", "Wholeness of Body");
+        AssertTerms(subclassFeatures["supreme-sneak"].Name, "Furtivité suprême", "Supreme Sneak");
     }
 
     [Fact]

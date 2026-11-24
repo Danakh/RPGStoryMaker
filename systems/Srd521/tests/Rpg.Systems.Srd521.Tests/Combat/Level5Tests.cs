@@ -58,7 +58,7 @@ public class Level5Tests
         var (sheet, note) = Advancement.Apply(Level4Tests.Level4(FightTests.Thorin(), "champion") with { Experience = 6500 }, Catalog);
         Assert.Equal(5, sheet.Level);
         Assert.Contains("Attaque supplémentaire, Décalage tactique", note!.French);
-        Assert.Equal(Advancement.MaxLevel, Advancement.Apply(sheet with { Experience = 100000 }, Catalog).Sheet.Level);
+        Assert.Equal(Advancement.LevelCap(Catalog.Classes["fighter"]), Advancement.Apply(sheet with { Experience = 100000 }, Catalog).Sheet.Level);
 
         var stats = Stats(Thorin5());
         Assert.Equal(3, stats.ProficiencyBonus);

@@ -1,7 +1,7 @@
 [
   {
     "id": "sorcerer", "name": {"en": "Sorcerer", "fr": "Ensorceleur"},
-    "hitDie": 6,
+    "hitDie": 6, "maxLevel": 5,
     "primaryAbilities": ["charisma"],
     "proficiencies": [
       {"kind": "savingThrows", "abilities": ["constitution", "charisma"]},

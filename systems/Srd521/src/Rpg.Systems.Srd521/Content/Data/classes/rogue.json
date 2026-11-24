@@ -1,7 +1,7 @@
 [
   {
     "id": "rogue", "name": { "en": "Rogue", "fr": "Roublard" },
-    "hitDie": 8,
+    "hitDie": 8, "maxLevel": 10,
     "primaryAbilities": ["dexterity"],
     "proficiencies": [
       { "kind": "savingThrows", "abilities": ["dexterity", "intelligence"] },
@@ -52,7 +52,13 @@
           "options": [
             { "id": "thief", "name": { "en": "Thief", "fr": "Voleur" },
               "description": { "en": "Fast Hands: as a Bonus Action, you can make a Dexterity (Sleight of Hand) check to pick a lock or disarm a trap with Thieves’ Tools or to pick a pocket, or take the Utilize action, or the Magic action to use a magic item that requires that action. Second-Story Work: you gain a Climb Speed equal to your Speed, and you can determine your jump distance using your Dexterity rather than your Strength.", "fr": "Mains lestes : par une action Bonus, vous effectuez un test de Dextérité (Escamotage) pour crocheter une serrure, désamorcer un piège avec les outils de voleur ou faire les poches, ou l’action Utilisation, ou l’action Magie pour utiliser un objet magique qui la nécessite. Monte-en-l’air : vous recevez une Vitesse d’escalade égale à votre Vitesse et vous pouvez déterminer votre distance de saut en utilisant votre Dextérité plutôt que votre Force." },
-              "grants": [] }
+              "grants": [],
+              "features": [
+                { "level": 9, "feature": { "id": "supreme-sneak",
+                  "name": { "en": "Supreme Sneak", "fr": "Furtivité suprême" },
+                  "description": { "en": "You gain the following Cunning Strike option. Stealth Attack (Cost: 1d6): if you have the Hide action’s Invisible condition, this attack doesn’t end that condition on you if you end the turn behind Three-Quarters Cover or Total Cover.", "fr": "Vous recevez l’option de Frappe malicieuse suivante. Attaque furtive (coût : 1d6) : si vous jouissez de l’état Invisible consécutif à l’action Furtivité, l’attaque ne met pas fin à cet état à condition que vous terminiez le tour derrière un Abri supérieur ou un Abri total." },
+                  "grants": [] } }
+              ] }
           ] } ] } },
       { "level": 4, "feature": { "id": "ability-score-improvement",
         "name": { "en": "Ability Score Improvement", "fr": "Amélioration de caractéristique" },
@@ -66,7 +72,30 @@
       { "level": 5, "feature": { "id": "uncanny-dodge",
         "name": { "en": "Uncanny Dodge", "fr": "Esquive instinctive" },
         "description": { "en": "When an attacker that you can see hits you with an attack roll, you can take a Reaction to halve the attack’s damage against you (round down).", "fr": "Lorsqu’un assaillant que vous voyez vous touche avec un jet d’attaque, vous pouvez jouer votre Réaction pour réduire de moitié les dégâts de cette attaque (arrondir à l’inférieur)." },
-        "grants": [ { "kind": "uncannyDodge" } ] } }
+        "grants": [ { "kind": "uncannyDodge" } ] } },
+      { "level": 6, "feature": { "id": "expertise-6",
+        "name": { "en": "Expertise", "fr": "Expertise" },
+        "description": { "en": "You gain Expertise in two more of your skill proficiencies of your choice.", "fr": "Vous recevez l’Expertise dans deux autres de vos maîtrises de compétence au choix." },
+        "grants": [ { "kind": "expertiseChoice", "choiceId": "class.rogue.expertise6", "count": 2,
+          "prompt": { "en": "Expertise: choose two more of your skill proficiencies", "fr": "Expertise : choisissez deux autres de vos maîtrises de compétence" } } ] } },
+      { "level": 7, "feature": { "id": "evasion",
+        "name": { "en": "Evasion", "fr": "Esquive totale" },
+        "description": { "en": "When you’re subjected to an effect that allows you to make a Dexterity saving throw to take only half damage, you instead take no damage if you succeed on the saving throw and only half damage if you fail. You can’t use this feature if you have the Incapacitated condition.", "fr": "Quand vous êtes soumis à un effet qui vous permet d’effectuer un jet de sauvegarde de Dextérité pour réduire les dégâts de moitié, vous ne subissez aucun dégât en cas de sauvegarde réussie, et seulement la moitié en cas d’échec. Vous ne pouvez pas recourir à cette aptitude si vous subissez l’état Neutralisé." },
+        "grants": [ { "kind": "evasion" } ] } },
+      { "level": 7, "feature": { "id": "reliable-talent",
+        "name": { "en": "Reliable Talent", "fr": "Savoir-faire" },
+        "description": { "en": "Whenever you make an ability check that uses one of your skill or tool proficiencies, you can treat a d20 roll of 9 or lower as a 10.", "fr": "Chaque fois que vous effectuez un test de caractéristique qui repose sur une compétence ou un outil dont vous avez la maîtrise, tout résultat inférieur ou égal à 9 sur le d20 est considéré comme un 10." },
+        "grants": [ { "kind": "reliableTalent" } ] } },
+      { "level": 8, "feature": { "id": "ability-score-improvement-8",
+        "name": { "en": "Ability Score Improvement", "fr": "Amélioration de caractéristique" },
+        "description": { "en": "You gain the Ability Score Improvement feat or another feat of your choice for which you qualify.", "fr": "Vous recevez le don Amélioration de caractéristique ou un autre don de votre choix pour lequel vous remplissez les conditions." },
+        "grants": [ { "kind": "featChoice", "choiceId": "class.rogue.feat8", "categories": ["general", "origin"], "scoped": true,
+          "prompt": { "en": "Level 8: choose a feat (Ability Score Improvement or another)", "fr": "Niveau 8 : choisissez un don (Amélioration de caractéristique ou un autre)" } } ] } },
+      { "level": 10, "feature": { "id": "ability-score-improvement-10",
+        "name": { "en": "Ability Score Improvement", "fr": "Amélioration de caractéristique" },
+        "description": { "en": "You gain the Ability Score Improvement feat or another feat of your choice for which you qualify.", "fr": "Vous recevez le don Amélioration de caractéristique ou un autre don de votre choix pour lequel vous remplissez les conditions." },
+        "grants": [ { "kind": "featChoice", "choiceId": "class.rogue.feat10", "categories": ["general", "origin"], "scoped": true,
+          "prompt": { "en": "Level 10: choose a feat (Ability Score Improvement or another)", "fr": "Niveau 10 : choisissez un don (Amélioration de caractéristique ou un autre)" } } ] } }
     ],
     "equipment": [
       { "id": "A", "gold": "8 gp", "items": [

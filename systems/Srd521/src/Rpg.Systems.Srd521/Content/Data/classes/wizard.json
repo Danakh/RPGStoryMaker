@@ -1,7 +1,7 @@
 [
   {
     "id": "wizard", "name": { "en": "Wizard", "fr": "Magicien" },
-    "hitDie": 6,
+    "hitDie": 6, "maxLevel": 5,
     "primaryAbilities": ["intelligence"],
     "proficiencies": [
       { "kind": "savingThrows", "abilities": ["intelligence", "wisdom"] },

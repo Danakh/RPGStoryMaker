@@ -40,6 +40,11 @@ public sealed record ClassDefinition
     public required LocalizedText Name { get; init; }
     public LocalizedText? Description { get; init; }
     public required int HitDie { get; init; }
+    /// <summary>
+    /// The highest class level whose features are in the content (1 to 20); a character of the class stops advancing there
+    /// (<c>Advancement.LevelCap</c>). Raising it means adding the class and subclass features of the new levels first.
+    /// </summary>
+    public required int MaxLevel { get; init; }
     public required IReadOnlyList<Ability> PrimaryAbilities { get; init; }
     /// <summary>One of <see cref="PrimaryAbilities"/> is enough (Fighter: Strength or Dexterity); else all of them (Monk: Dexterity and Wisdom).</summary>
     public bool PrimaryAbilitiesAny { get; init; }

@@ -1,7 +1,7 @@
 [
   {
     "id": "paladin", "name": { "en": "Paladin", "fr": "Paladin" },
-    "hitDie": 10,
+    "hitDie": 10, "maxLevel": 5,
     "primaryAbilities": ["strength", "charisma"],
     "proficiencies": [
       { "kind": "savingThrows", "abilities": ["wisdom", "charisma"] },

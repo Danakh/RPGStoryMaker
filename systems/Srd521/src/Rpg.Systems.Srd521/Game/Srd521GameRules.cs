@@ -670,7 +670,7 @@ public sealed class Srd521GameRules : IGameRules
             };
         }
         sheet = Builds.Complete(sheet, Catalog);
-        int level = Math.Clamp(recruit.Level, 1, Advancement.MaxLevel);
+        int level = Math.Clamp(recruit.Level, 1, Advancement.LevelCap(sheet, Catalog));
         if (level > 1)
         {
             (sheet, _) = Advancement.Apply(sheet with { Experience = Advancement.ExperienceThresholds[level - 1] }, Catalog);

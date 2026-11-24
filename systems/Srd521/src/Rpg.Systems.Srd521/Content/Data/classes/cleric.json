@@ -1,7 +1,7 @@
 [
   {
     "id": "cleric", "name": { "en": "Cleric", "fr": "Clerc" },
-    "hitDie": 8,
+    "hitDie": 8, "maxLevel": 5,
     "primaryAbilities": ["wisdom"],
     "proficiencies": [
       { "kind": "savingThrows", "abilities": ["wisdom", "charisma"] },

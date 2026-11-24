@@ -30,7 +30,7 @@ public static class SimulateCommands
         IReadOnlyList<Adventure> adventures = target.Equals("all", StringComparison.OrdinalIgnoreCase) ? library.Adventures : [library.FindAdventure(target)];
         int runs = Math.Clamp(cli.GetInt("seeds", DefaultRuns), 1, 100_000);
         ulong first = cli.GetULong("seed") ?? 1;
-        int? level = cli.Get("level") is null ? null : Math.Clamp(cli.GetInt("level", 1), 1, Advancement.MaxLevel);
+        int? level = cli.Get("level") is null ? null : Math.Clamp(cli.GetInt("level", 1), 1, Advancement.ExperienceThresholds.Count);
 
         // Who fights: the player's characters named by --characters, else the pregenerated character of each class.
         var heroes = new List<CharacterSheet>();
@@ -53,7 +53,7 @@ public static class SimulateCommands
 
         foreach (var adventure in adventures)
         {
-            int at = level ?? Math.Clamp(adventure.Level, 1, Advancement.MaxLevel);
+            int at = level ?? Math.Clamp(adventure.Level, 1, Advancement.ExperienceThresholds.Count);
             output.WriteLine(language.Pick(
                 $"## {adventure.Title[language]} ({adventure.Id}) — niveau {at}, {runs} combats par case",
                 $"## {adventure.Title[language]} ({adventure.Id}) — level {at}, {runs} fights per cell"));
@@ -84,7 +84,8 @@ public static class SimulateCommands
             }
 
             // One line per fight, one column per character: "win % (HP % left after a victory)", † = share of deaths.
-            string Header(CharacterSheet hero) => $"{hero.Name} ({catalog.Classes[hero.ClassId].Name[language]})";
+            // A class whose content stops below the asked level is simulated at its own cap.
+            string Header(CharacterSheet hero) => $"{hero.Name} ({catalog.Classes[hero.ClassId].Name[language]}{(hero.Level < at ? language.Pick($", niveau {hero.Level}", $", level {hero.Level}") : "")})";
             output.WriteLine("| " + language.Pick("Combat", "Fight") + " | " + language.Pick("Difficulté", "Difficulty") + " | "
                 + string.Join(" | ", results.Select(r => Header(r.Hero))) + " |");
             output.WriteLine("|---|---|" + string.Concat(results.Select(_ => "---|")));

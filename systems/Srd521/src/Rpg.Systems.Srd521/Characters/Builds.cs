@@ -19,11 +19,16 @@ public static class Builds
         [
             ("class.fighter.subclass", ["champion"]), ("class.fighter.weaponMastery4", ["longbow"]),
             ("class.fighter.feat4", ["ability-score-improvement"]), ("class.fighter.feat4/feat.abilityScoreImprovement.increases", ["Strength", "Strength"]),
+            ("class.fighter.feat6", ["ability-score-improvement"]), ("class.fighter.feat6/feat.abilityScoreImprovement.increases", ["Constitution", "Constitution"]),
+            ("class.fighter.feat8", ["ability-score-improvement"]), ("class.fighter.feat8/feat.abilityScoreImprovement.increases", ["Constitution", "Dexterity"]),
+            ("class.fighter.fightingStyle2", ["fighting-style-great-weapon-fighting"]),
         ],
         ["rogue"] =
         [
             ("class.rogue.subclass", ["thief"]),
             ("class.rogue.feat4", ["ability-score-improvement"]), ("class.rogue.feat4/feat.abilityScoreImprovement.increases", ["Dexterity", "Dexterity"]),
+            ("class.rogue.feat8", ["ability-score-improvement"]), ("class.rogue.feat8/feat.abilityScoreImprovement.increases", ["Constitution", "Constitution"]),
+            ("class.rogue.feat10", ["ability-score-improvement"]), ("class.rogue.feat10/feat.abilityScoreImprovement.increases", ["Wisdom", "Constitution"]),
         ],
         ["cleric"] =
         [
@@ -45,6 +50,7 @@ public static class Builds
             ("class.barbarian.subclass", ["path-of-the-berserker"]), ("class.barbarian.primalKnowledge", ["AnimalHandling"]),
             ("class.barbarian.feat4", ["ability-score-improvement"]), ("class.barbarian.feat4/feat.abilityScoreImprovement.increases", ["Strength", "Strength"]),
             ("class.barbarian.weaponMastery4", ["longsword"]),
+            ("class.barbarian.feat8", ["ability-score-improvement"]), ("class.barbarian.feat8/feat.abilityScoreImprovement.increases", ["Strength", "Constitution"]),
         ],
         ["bard"] =
         [
@@ -66,6 +72,7 @@ public static class Builds
         [
             ("class.monk.subclass", ["warrior-of-the-open-hand"]),
             ("class.monk.feat4", ["ability-score-improvement"]), ("class.monk.feat4/feat.abilityScoreImprovement.increases", ["Dexterity", "Wisdom"]),
+            ("class.monk.feat8", ["ability-score-improvement"]), ("class.monk.feat8/feat.abilityScoreImprovement.increases", ["Wisdom", "Constitution"]),
         ],
         ["paladin"] =
         [
@@ -106,7 +113,7 @@ public static class Builds
     /// </summary>
     public static CharacterSheet AtLevel(CharacterSheet sheet, int level, RulesCatalog catalog)
     {
-        level = Math.Clamp(level, 1, Advancement.MaxLevel);
+        level = Math.Clamp(level, 1, Advancement.LevelCap(sheet, catalog));
         if (level > sheet.Level)
             sheet = Advancement.Apply(sheet with { Experience = Math.Max(sheet.Experience, Advancement.ExperienceThresholds[level - 1]) }, catalog).Sheet;
         sheet = Complete(sheet, catalog);
