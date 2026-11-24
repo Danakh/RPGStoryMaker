@@ -456,6 +456,11 @@ public sealed class CharacterStats
                 foreach (var (grant, source) in SkillBonuses.Where(b => b.Grant.Skills.Contains(skill)))
                     setup.AddModifier(source, Math.Max(grant.Minimum, AbilityModifier(grant.Ability)));
 
+                if (ReliableTalentSource is { } talent && SkillProficiencies.Contains(skill))
+                {
+                    setup.MinimumNaturalSource = talent;
+                    setup.MinimumNatural = 10;
+                }
                 if (skill == Skill.Stealth && EquippedArmor is { StealthDisadvantage: true } noisy)
                     setup.AddAdvantage(noisy.Name, RollMode.Disadvantage);
                 if (skill == Skill.Stealth && Sheet.ActiveSpells.Contains("pass-without-trace"))
@@ -470,6 +475,11 @@ public sealed class CharacterStats
                 if (ToolProficiencies.Contains(tool))
                 {
                     setup.AddModifier(RulesText.ProficiencyBonus, ProficiencyBonus);
+                    if (ReliableTalentSource is { } toolTalent)
+                    {
+                        setup.MinimumNaturalSource = toolTalent;
+                        setup.MinimumNatural = 10;
+                    }
                     if (spec.ToolSkills.FirstOrDefault(SkillProficiencies.Contains) is var used && SkillProficiencies.Contains(used))
                         setup.AddAdvantage(LocalizedText.Create(l => l.Pick($"maîtrise {RulesText.Of(RulesText.Name(used).French)}", $"{RulesText.Name(used)[l]} proficiency")), RollMode.Advantage);
                 }

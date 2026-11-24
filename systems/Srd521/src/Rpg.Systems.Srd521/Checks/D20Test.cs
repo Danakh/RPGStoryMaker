@@ -54,6 +54,9 @@ public sealed class D20TestSetup(D20TestSpec spec)
     public List<LocalizedText> AutoFailSources { get; } = [];
     /// <summary>Halfling Luck: d20 results of 1 are rerolled once.</summary>
     public LocalizedText? RerollNaturalOnesSource { get; set; }
+    /// <summary>Reliable Talent: a d20 roll below <see cref="MinimumNatural"/> counts as it (an ability check with a proficient skill or tool).</summary>
+    public LocalizedText? MinimumNaturalSource { get; set; }
+    public int MinimumNatural { get; set; }
 
     public D20TestSetup AddModifier(LocalizedText source, int value)
     {
@@ -155,6 +158,8 @@ public static class D20TestResolver
             dice.Add(new DieResult(20, values[i], Kept: i == keptIndex));
 
         int natural = values[keptIndex];
+        if (setup.MinimumNaturalSource is not null && natural < setup.MinimumNatural)
+            natural = setup.MinimumNatural;
         return new D20TestResult(setup, mode, dice, natural, natural + setup.TotalModifier, setup.AutoFailSources.Count > 0);
     }
 

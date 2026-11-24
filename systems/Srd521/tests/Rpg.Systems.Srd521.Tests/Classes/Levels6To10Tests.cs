@@ -35,6 +35,7 @@ public class Levels6To10Tests
     [InlineData("barbarian")]
     [InlineData("fighter")]
     [InlineData("monk")]
+    [InlineData("rogue")]
     public void LevelUp_From5To10_KeepsTheCharacterComplete_AndStopsAtTheCap(string classId)
     {
         var sheet = At(Pregenerated.OfClass(classId)!, 5);
@@ -244,5 +245,40 @@ public class Levels6To10Tests
         fight.EndTurn();
         Assert.False(fight.Player.Conditions.Has(Condition.Frightened));
         Assert.Contains("Autosubsistance", Text(fight));
+    }
+
+    // ───────────── Rogue ─────────────
+
+    private static CharacterSheet Pip(int level) => At(Pregenerated.OfClass("rogue")!, level);
+
+    [Fact]
+    public void Rogue_Level6To10_SneakAttackDice_Expertise_AndEvasion()
+    {
+        Assert.Equal(3, Stats(Pip(5)).SneakAttack!.Count);
+        var ten = Stats(Pip(10));
+        Assert.Equal(5, ten.SneakAttack!.Count);
+        Assert.NotNull(ten.EvasionSource);
+        Assert.NotNull(ten.ReliableTalentSource);
+        // Expertise (level 6): two more skills, four in all.
+        Assert.Equal(4, ten.Expertise.Count);
+        var pending = CharacterEvaluator.Evaluate(Pip(6) with { Choices = Pip(6).Choices.Where(c => c.Key != "class.rogue.expertise6").ToDictionary() }, Catalog).PendingChoices;
+        Assert.Contains(pending, c => c.ChoiceId == "class.rogue.expertise6" && c.Count == 2);
+        Assert.Contains(CharacterEvaluator.Evaluate(Pip(10), Catalog).Stats!.Features, f => f.Name.French == "Furtivité suprême");
+    }
+
+    [Fact]
+    public void ReliableTalent_TreatsALowRollAs10_OnProficientSkillsAndTools()
+    {
+        var stats = Stats(Pip(7));
+        var stealth = stats.BuildTest(D20TestSpec.Check(Skill.Stealth, 15));
+        var result = D20TestResolver.Resolve(stealth, new Rpg.Core.Dice.ScriptedRandomSource([3]));
+        Assert.Equal(10, result.Natural);
+        Assert.Contains("Savoir-faire", D20TestText.Describe(result, new("Discrétion", "Stealth")).French);
+        // Not proficient (Animal Handling): the roll stands.
+        Assert.DoesNotContain(Skill.AnimalHandling, stats.SkillProficiencies);
+        var other = D20TestResolver.Resolve(stats.BuildTest(D20TestSpec.Check(Skill.AnimalHandling, 15)), new Rpg.Core.Dice.ScriptedRandomSource([3]));
+        Assert.Equal(3, other.Natural);
+        // Before level 7 nothing changes.
+        Assert.Equal(3, D20TestResolver.Resolve(Stats(Pip(6)).BuildTest(D20TestSpec.Check(Skill.Stealth, 15)), new Rpg.Core.Dice.ScriptedRandomSource([3])).Natural);
     }
 }
