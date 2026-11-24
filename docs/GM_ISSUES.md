@@ -8,7 +8,7 @@ Sortie de la feuille de route le 2026-11-11 ([ROADMAP.md](ROADMAP.md) y renvoie)
 
 | Modèle | Fournisseur | Parties | Bilan |
 |---|---|---|---|
-| **Qwen3-14B** (local, LM Studio Vulkan) | `lmstudio` | Campagne `willow-vale-chronicles` en grande partie, parties automatiques du 2026-11-06 au 2026-11-09, bancs du 2026-11-13, du 2026-11-20 et du 2026-11-21 (qualité low) | Suit le scénario de façon fragile ; la plupart des filets viennent de lui. Exige un contexte de 24k (voir plus bas). Médiane de 13 s par entrée entièrement sur la carte graphique, 137 s à moitié en RAM. Juge : 2,43/5, 2,4/5 en qualité low |
+| **Qwen3-14B** (local, LM Studio Vulkan) | `lmstudio` | Campagne `willow-vale-chronicles` en grande partie, parties automatiques du 2026-11-06 au 2026-11-09, bancs du 2026-11-13, du 2026-11-20 et du 2026-11-21 (qualité low), passe du joueur automatique des 12 classes (2026-11-21 au 2026-11-24 : 2 campagnes terminées, 5 morts, 5 parties arrêtées à 800 entrées) | Suit le scénario de façon fragile, s'enlise dans une scène ; la plupart des filets viennent de lui. Exige un contexte de 24k (voir plus bas). Médiane de 13 s par entrée entièrement sur la carte graphique, 137 s à moitié en RAM. Juge : 2,43/5, 2,4/5 en qualité low |
 | **Claude Haiku** | `claude-code` | Campagne de bout en bout (sauf le siège final de `harvest-requiem`), bancs du 2026-11-13 et du 2026-11-20 (qualité low, puis medium), passe du joueur automatique des 12 classes (2026-11-21 : 10 campagnes terminées, paladin et roublard morts au combat) | Bon suivi du scénario ; défauts de format ponctuels ; continuité faible ; laisse partir le joueur sans résoudre la scène. Médiane 9 s. Juge : 3,47/5 (low), 3,43/5 (medium) |
 | **Claude Sonnet** | `claude-code` | Banc du 2026-11-20 | Le meilleur sur le scénario, la continuité et les PNJ ; décide encore des gestes du personnage. Médiane 7 s. Juge : 3,6/5 (juge Sonnet aussi : il note ses propres parties) |
 | Claude Opus, Anthropic (API), Codex, Ollama, OpenAI-compatible | — | Jamais en partie réelle | Voir section 4 |
@@ -123,6 +123,32 @@ Défauts trouvés et corrigés pendant la passe : la scène finale qui ne se con
 
 **Taille du prompt.** Le moteur n'a pas de budget de taille du prompt. En 16k de contexte, `harvest-siege-fr` (niveau 5, un compagnon) dépassait dès la première requête (16 420 jetons) et `shrine-party-fr` en cours de partie. En 24k, les deux passent (plus gros prompt de Qwen3 : 71 785 caractères, environ 20k jetons), mais de peu : Haiku et Sonnet, qui avancent plus loin dans `harvest-siege-fr`, montent à 80 477 caractères (environ 23k jetons). Un modèle local MJ demande donc 24k de contexte. Sur la machine de test (Radeon RX 9060 XT, 16 Go de VRAM), Qwen3-14B Q4_K_M en 24k tient entièrement sur la carte (environ 12 Go) avec `lms load … --gpu max --parallel 1` et, dans la configuration du modèle de LM Studio, `llm.load.llama.keepModelInMemory` et `llm.load.llama.tryMmap` à `false` : moins de 2 Go de RAM. À moitié sur la carte (`--gpu 0.5`), le serveur montait à 17,5 Go de RAM en cours de partie.
 
+### Passe du joueur automatique, 12 classes, du 2026-11-21 au 2026-11-24 (Qwen3-14B, qualité low)
+
+Même commande avec `--preset lmstudio --model qwen3-14b --timeout 900` (24k de contexte, entièrement sur la carte graphique), empreinte `c502d803194b` (aucune correction du moteur pendant la passe). Une partie qui atteint 400 entrées est reprise une fois (`play auto continue`) : 800 entrées au plus.
+
+| Personnage (classe) | Partie | Langue | Fin | Entrées | Aventures | Combats | Niveau | Corrections / 10 entrées | Replis | Médiane (s) |
+|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Korga (barbare) | `korgaauto-2` | fr | 800 entrées (aventure 4, ~600 entrées dans « La mule sans maître ») | 978 | 3 | 14 | 4 | 1,38 | 0 | 13,6 |
+| Lirien (barde) | `lirienauto-2` | en | 800 entrées (aventure 5, 532 entrées « au pied de la tour ») | 803 | 4 | 11 | 5 | 0,88 | 0 | 12,1 |
+| Mira (clerc) | `miraauto-8` | en | morte (aventure 2, Varek) | 48 | 1 | 4 | 2 | 2,08 | 0 | 15,3 |
+| Brin (druide) | `brinauto-2` | fr | mort (aventure 2, Varek) | 104 | 1 | 3 | 2 | 1,83 | 0 | 14,5 |
+| Elora (magicienne) | `eloraauto-3` | en | terminée | 574 | 5 | 12 | 5 | 1,15 | 1 | 13,1 |
+| Thorin (guerrier) | `thorinauto-5` | fr | mort (aventure 5, combat improvisé) | 551 | 4 | 16 | 5 | 2 | 3 | 16,8 |
+| Shen (moine) | `shenauto-2` | en | 800 entrées (scène finale, 457 entrées) | 800 | 4 | 11 | 5 | 0,84 | 0 | 13,7 |
+| Morwen (occultiste) | `morwenauto-2` | fr | 800 entrées (aventure 4) | 800 | 3 | 8 | 4 | 1,21 | 4 | 13,9 |
+| Lyra (rôdeuse) | `lyraauto-2` | fr | morte (aventure 2, ossuaire) | 78 | 1 | 4 | 2 | 2,44 | 0 | 16,1 |
+| Vesper (ensorceleur) | `vesperauto-2` | en | terminée | 452 | 5 | 19 | 5 | 1,33 | 1 | 13,6 |
+| Sigrun (paladine) | `sigrunauto-3` | en | morte (aventure 3, Hugo) | 111 | 2 | 7 | 3 | 2,07 | 0 | 13,1 |
+| Pip (roublard) | `pipauto-3` | fr | mort (aventure 4, porte de la tour) | 740 | 3 | 6 | 4 | 1,19 | 1 | 13,9 |
+
+2 campagnes terminées sur 12 (Haiku : 10). En tout 6 039 entrées, 8 692 appels, 765 réponses renvoyées (1,27 pour 10 entrées), 10 replis, 18 échecs d'appel, aucun arrêt sur échecs du modèle. 36 aventures terminées : environ 170 entrées par aventure, contre 60 avec Haiku. `foreignScript` : 138 renvois, tous dans les parties en français (aucun en anglais).
+
+- **Scènes qui ne finissent pas** : le MJ propose sans fin de petites actions (examiner, interroger, suivre une trace) et invente des indices et des objets (un gobelin inconscient, un parchemin, un disque en argent), sans jamais proposer la sortie de la scène ni livrer le combat prévu. Le rappel des sorties après 8 entrées (`StalledSceneNudge`) n'y change rien. Dans la scène finale de Shen, le dialogue avec Orlen Vasque tourne sans que le combat final soit lancé (58 replis « I keep moving toward my goal »).
+- **Morts** : 5 personnages, 4 dans un combat prévu. Ce n'est pas l'équilibre : `rpg simulate mistmere-relics --companions auto` donne 98 % de victoires au clerc et 97 % au druide contre Varek, 99 % à la rôdeuse à l'ossuaire. Le groupe entre parfois blessé (Thorin, compagnon de Mira, à 14/22 PV contre Varek) ou au contact au lieu de « proche ». La cinquième mort vient d'un combat improvisé : dans « Le tocsin dans la brume », le MJ lance 10 méphites vaporeux à la place de la vague prévue (un ogre zombi, un zombi, un squelette), et Thorin (niveau 5) et Mira (niveau 4) en meurent. Le combat reste dans le budget du SRD (500 PX), qui ne compte pas le nombre d'adversaires.
+- **Prompt tronqué par LM Studio** : le plus gros prompt atteint 100 173 caractères (Vesper), au-delà des 24 576 jetons. llama.cpp refuse la requête (« exceeds the available context size »), puis LM Studio la renvoie aussitôt raccourcie, sans erreur côté moteur. C'est arrivé 449 fois pendant la passe (journaux `~/.lmstudio/server-logs`, du 2026-11-22 au 2026-11-24), sans aucune trace dans les rapports : on ne sait pas ce que le MJ n'a pas lu. Voir le tableau de la section 1.
+- **LM Studio qui recharge le modèle tout seul** : si le modèle est déchargé en cours de partie, la requête suivante le recharge avec la configuration par défaut (16k de contexte, à côté de l'instance en 24k) : il faut tout décharger (`lms unload --all`) et recharger en 24k.
+
 ## 1. Problèmes connus, non corrigés
 
 ### Suivi du scénario et narration
@@ -133,6 +159,9 @@ Défauts trouvés et corrigés pendant la passe : la scène finale qui ne se con
 | Retient un indice que la scène dit « donné librement » | Qwen3-14B | Marquer les indices libres dans le contenu, les rappeler tant qu'ils ne sont pas donnés |
 | Narration de départ qui décrit déjà le lieu suivant, autrement que ses notes | Qwen3-14B | Le rappel d'aventure dit déjà de s'arrêter au départ ; à renforcer si ça persiste |
 | Issue prévue d'un test non respectée (raconte l'inverse du résultat ou du `PlannedOutcome`) | Qwen3-14B | Filet sur la narration qui suit un test prévu ? |
+| Scène qui ne finit pas : petites actions et indices inventés sans fin, sorties jamais proposées (jusqu'à ~600 entrées dans une scène ; 2 campagnes terminées sur 12) | Qwen3-14B (qualité low, passe du 2026-11-21 au 2026-11-24) | Le rappel `StalledSceneNudge` ne suffit pas : au-delà d'un seuil, le moteur ajoute lui-même les sorties (et le combat prévu pas encore livré) aux propositions faites au joueur ? |
+| Prompt au-delà du contexte, renvoyé tronqué par LM Studio sans erreur (449 fois pendant la passe, jusqu'à 100 173 caractères) | Qwen3-14B en 24k (LM Studio) | Un budget de taille du prompt dans le moteur (contexte du modèle connu ou réglé, sections les moins utiles coupées en premier) ; à défaut, lire `usage.prompt_tokens` pour repérer une troncature |
+| Combat improvisé à la place du combat prévu de la scène (10 méphites vaporeux au lieu de la vague du tocsin : Thorin et Mira tués) | Qwen3-14B (qualité low) | Dans une scène dont un combat prévu n'est pas encore livré, renvoyer un `start_combat` improvisé vers le combat prévu ; compter le nombre d'adversaires dans le budget |
 | Narration qui décide à la place du joueur (gestes, pensées, serment, « vous comprenez que… », déplacements) | Tous (banc du 2026-11-20 : liberté 3, 3,6 et 3,2 pour Qwen3-14B, Haiku et Sonnet) | Consigne de la qualité medium (`GmPrompts.Freedom`, 2026-11-20) : sans effet mesurable au banc (Haiku 3,6 → 3,4) ; filet sur les déplacements du personnage non annoncés ? |
 | Laisse partir le joueur d'une scène sans en résoudre l'objectif (descend dans la crypte sans libérer Tobie, quitte le marché sans le calice) : les récompenses prévues sont perdues | Claude Haiku (banc medium du 2026-11-20 : 5 récompenses perdues) | Les départs viennent souvent d'une suggestion du MJ menant vers la sortie : qualité medium, rappel des objectifs encore ouverts (`AdventureActions.OpenGoals` : la première suggestion mène vers l'un d'eux) ; ensuite 2 et 3 récompenses perdues, dont des objectifs ratés honnêtement (Persuasion et Intimidation d'Osric échouées) |
 | Revient dans une scène déjà jouée : adversaires morts revenus, calice de nouveau au cou de Grisk, loup tué qui resurgit | Qwen3-14B (banc, `shrine-inn-fr`) | Rappeler dans la scène en cours les adversaires morts et les objets déjà pris ; refuser un combat prévu d'une scène déjà quittée |
