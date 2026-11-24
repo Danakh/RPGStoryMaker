@@ -195,6 +195,7 @@ public static class Rests
             ItemEffects = TimedItemEffects(sheet),
             ActiveSpellSlots = new Dictionary<string, int>(),
             MemorizeSpellReady = false,
+            D20Penalty = Math.Max(0, sheet.D20Penalty - 1),
         };
         // Resourceful: Heroic Inspiration whenever the Long Rest is finished.
         if (stats.ResourcefulSource is { } resourceful && !sheet.HeroicInspiration)

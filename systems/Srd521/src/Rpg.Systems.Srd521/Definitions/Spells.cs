@@ -25,6 +25,13 @@ public sealed record SpellDefinition
     /// <summary>E.g. "V, S, M".</summary>
     public required string Components { get; init; }
     public LocalizedText? Material { get; init; }
+
+    /// <summary>
+    /// The value in GP of a costly material component that the spell consumes (Revivify: a diamond of 300 GP); null when it has
+    /// none worth counting. The game's rule: the party pays it in coins (<see cref="Magic.Resurrection"/>); a cast without that
+    /// sum in the party's purses is refused.
+    /// </summary>
+    public int? MaterialCostGp { get; init; }
     public bool Concentration { get; init; }
     public required LocalizedText Duration { get; init; }
 
@@ -135,7 +142,7 @@ public sealed record SpellRaysEffect(int Count, string Damage, DamageType Damage
 /// "shillelagh", "stabilize", "sleep", "command", "goodberry", "aid", "lesser-restoration", "invisibility", "misty-step",
 /// "spirit-guardians", "haste", "divine-favor", "heroism", "protection-from-evil-and-good", "magic-weapon",
 /// "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex", "blur", "false-life", "remove-curse", "mending", "dispel-magic", "enlarge-reduce", "fly", "see-invisibility",
-/// "death-ward", "freedom-of-movement", "greater-invisibility", "stoneskin", "fire-shield", "conjure-woodland-beings", "conjure-minor-elementals", "giant-insect", "dimension-door", "mislead", "dispel-evil-and-good", "greater-restoration", "summon-dragon", "animate-objects".
+/// "death-ward", "freedom-of-movement", "greater-invisibility", "stoneskin", "fire-shield", "conjure-woodland-beings", "conjure-minor-elementals", "giant-insect", "dimension-door", "mislead", "dispel-evil-and-good", "greater-restoration", "summon-dragon", "animate-objects", "revive", "raise-dead", "reincarnate", "gentle-repose".
 /// </summary>
 public sealed record SpellSpecialEffect(string Id) : SpellEffect;
 

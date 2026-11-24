@@ -267,7 +267,7 @@ public static class ContentValidator
          "aid", "lesser-restoration", "invisibility", "misty-step", "spirit-guardians", "haste", "warding-bond", "find-steed",
          "divine-favor", "heroism", "protection-from-evil-and-good", "magic-weapon", "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex", "blur", "light", "false-life", "remove-curse", "mending", "dispel-magic", "enlarge-reduce", "fly", "see-invisibility",
          "death-ward", "freedom-of-movement", "greater-invisibility", "stoneskin", "fire-shield", "conjure-woodland-beings", "conjure-minor-elementals", "giant-insect", "dimension-door",
-         "mislead", "dispel-evil-and-good", "greater-restoration", "summon-dragon", "animate-objects"];
+         "mislead", "dispel-evil-and-good", "greater-restoration", "summon-dragon", "animate-objects", "revive", "raise-dead", "reincarnate", "gentle-repose"];
 
     private static void CheckSpell(SpellDefinition spell, List<string> errors)
     {
@@ -280,6 +280,8 @@ public static class ContentValidator
             errors.Add($"{context}: the concentration flag does not match the duration.");
         if (spell.Components.Contains('M') != (spell.Material is not null))
             errors.Add($"{context}: the material component and its description do not match.");
+        if (spell.MaterialCostGp is not null && spell.Material is null)
+            errors.Add($"{context}: a material cost needs a material component.");
         switch (spell.Effect)
         {
             case SpellAttackEffect e:

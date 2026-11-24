@@ -76,6 +76,7 @@
       "en": "a diamond worth 300+ GP, which the spell consumes",
       "fr": "un diamant d’une valeur minimale de 300 po, que le sort détruit"
     },
+    "materialCostGp": 300,
     "duration": {
       "en": "Instantaneous",
       "fr": "Instantanée"
@@ -89,6 +90,10 @@
     "description": {
       "en": "You touch a creature that has died within the last minute. That creature revives with 1 Hit Point. This spell can’t revive a creature that has died of old age, nor does it restore any missing body parts.",
       "fr": "Vous touchez une créature morte dans la minute qui vient de s’écouler. La créature est ramenée à la vie avec 1 point de vie. Ce sort ne peut pas affecter une créature morte de vieillesse, pas plus qu’il ne restitue l’anatomie manquante."
+    },
+    "effect": {
+      "type": "special",
+      "id": "revive"
     }
   },
   {
