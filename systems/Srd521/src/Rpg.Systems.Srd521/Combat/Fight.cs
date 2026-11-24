@@ -699,6 +699,7 @@ public sealed partial class Fight
         EndHindrances(c);
         SeverLimbs();
         HydraHeads(c);
+        SelfRestoration(c);
         if (c.Raging && (c.RageKeptTurn != _turnCounter || c.Incapacitated))
             EndRage(c, c.Incapacitated ? new("Neutralisé", "Incapacitated") : new("ni attaque ni prolongation à ce tour", "no attack nor extension this turn"));
         if (c.LethargyActive)

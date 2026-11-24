@@ -166,7 +166,7 @@ public sealed partial class Srd521Party
     /// </summary>
     private static IEnumerable<LocalizedText> Starve(List<Srd521PlayerCharacter> members, Dictionary<Srd521PlayerCharacter, int> before)
     {
-        foreach (var member in members.Where(m => m.Sheet.DaysWithoutFood >= DaysBeforeStarving && !m.Sheet.Dead))
+        foreach (var member in members.Where(m => m.Sheet.DaysWithoutFood >= DaysBeforeStarving && !m.Sheet.Dead && m.Stats().SelfRestorationSource is null))
         {
             int level = Math.Min(ConditionState.MaxExhaustion, before[member] + 1);
             member.Sheet = member.Sheet with { ExhaustionLevel = level, Dead = level >= ConditionState.MaxExhaustion };

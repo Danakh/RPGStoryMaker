@@ -224,4 +224,18 @@ public sealed partial class Fight
         c.Sheet = c.Sheet with { HeroicInspiration = true };
         Say(LocalizedText.Create(l => l.Pick($"  {warrior[l]} : {c.Name[l]} se donne l’Inspiration héroïque.", $"  {warrior[l]}: {c.Name[l]} gives themselves Heroic Inspiration.")));
     }
+
+    /// <summary>Self-Restoration: at the end of the turn, one of Frightened, Charmed or Poisoned ends.</summary>
+    private void SelfRestoration(Combatant c)
+    {
+        if (!c.IsPlayer || c.IsDown || StatsOf(c).SelfRestorationSource is not { } source)
+            return;
+        foreach (var condition in new[] { Condition.Frightened, Condition.Charmed, Condition.Poisoned })
+            if (c.Conditions.Has(condition))
+            {
+                c.Conditions = c.Conditions.Without(condition);
+                Say(LocalizedText.Create(l => l.Pick($"  {source[l]} : l’état {RulesText.Name(condition)[l]} prend fin sur {c.Name[l]}.", $"  {source[l]}: the {RulesText.Name(condition)[l]} condition ends on {c.Name[l]}.")));
+                return;
+            }
+    }
 }

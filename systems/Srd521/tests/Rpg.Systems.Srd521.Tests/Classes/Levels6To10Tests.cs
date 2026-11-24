@@ -7,6 +7,7 @@ using Rpg.Systems.Srd521.Conditions;
 using Rpg.Systems.Srd521.Content;
 using Rpg.Systems.Srd521.Definitions;
 using Rpg.Systems.Srd521.Features;
+using Rpg.Game.Rules;
 
 namespace Rpg.Systems.Srd521.Tests.Classes;
 
@@ -33,6 +34,7 @@ public class Levels6To10Tests
     [Theory]
     [InlineData("barbarian")]
     [InlineData("fighter")]
+    [InlineData("monk")]
     public void LevelUp_From5To10_KeepsTheCharacterComplete_AndStopsAtTheCap(string classId)
     {
         var sheet = At(Pregenerated.OfClass(classId)!, 5);
@@ -165,5 +167,82 @@ public class Levels6To10Tests
         var text = Text(fight);
         Assert.Contains("Inflexible : relance", text);
         Assert.Equal(0, fight.Stats().RemainingUses(fight.Stats().Indomitable!));
+    }
+
+    // ───────────── Monk ─────────────
+
+    private static CharacterSheet Shen(int level) => At(MonkTests.Shen(), level);
+
+    [Fact]
+    public void Monk_UnarmoredMovement_FocusAndMartialArts_FollowTheTable()
+    {
+        Assert.Equal(30 + 10, Stats(Shen(5)).Speed);
+        Assert.Equal(30 + 15, Stats(Shen(6)).Speed);
+        var ten = Stats(Shen(10));
+        Assert.Equal(30 + 20, ten.Speed);
+        Assert.Equal(10, ten.Focus!.Maximum);
+        Assert.Equal("1d8", ten.MartialArtsDie);
+        Assert.NotNull(ten.EvasionSource);
+        Assert.NotNull(ten.SelfRestorationSource);
+        Assert.NotNull(ten.HeightenedFocusSource);
+        Assert.NotNull(ten.EmpoweredStrikesSource);
+        Assert.Equal(3, ten.WholenessOfBody!.Maximum - 0); // Wisdom 16 after the Ability Score Improvements
+    }
+
+    [Fact]
+    public void HeightenedFocus_FlurryMakesThreeStrikes_AndPatientDefenseGivesTemporaryHitPoints()
+    {
+        var fight = Start(Shen(10), "gnoll-warrior", CombatRange.Melee, 20, 1, 2);
+        fight.FlurryOfBlows("gnoll-warrior");
+        Assert.Equal(3, fight.Log.Count(e => e.Text.French.Contains("(Déluge de coups)")));
+
+        var second = Start(Shen(10), "gnoll-warrior", CombatRange.Melee, 20, 1, 2, 3, 4);
+        second.PatientDefense(focus: true);
+        Assert.Contains("points de vie temporaires", Text(second));
+        Assert.True(second.Player.TemporaryHitPoints > 0);
+    }
+
+    [Fact]
+    public void EmpoweredStrikes_DealForceDamage_WhenTheNormalTypeIsResisted()
+    {
+        var fight = Start(Shen(6), "will-o-wisp", CombatRange.Melee, 20, 1, 20, 4);
+        fight.Attack(AttackOptions.UnarmedStrikeId, "will-o-wisp");
+        Assert.Contains("16 force", Text(fight));
+        Assert.DoesNotContain("résistance", Text(fight));
+    }
+
+    [Fact]
+    public void WholenessOfBody_HealsAMartialArtsDieAndWisdom_WhenUsedInAFight()
+    {
+        var shen = Shen(6) with { CurrentHitPoints = 10 };
+        var fight = Start(shen, "gnoll-warrior", CombatRange.Far, 20, 1, 5, 8);
+        Assert.Null(fight.CanUseAbility("wholeness-of-body"));
+        fight.UseAbility("wholeness-of-body");
+        Assert.Contains("Plénitude physique : 1d8 [8] +2 = 10", Text(fight));
+        Assert.NotNull(fight.CanUseAbility("wholeness-of-body")); // the Bonus Action is spent
+    }
+
+    [Fact]
+    public void Evasion_AvoidsAllDamageOnASuccess_AndHalvesItOnAFailure()
+    {
+        var shen = (Srd521.Game.Srd521PlayerCharacter)Srd521.Game.Srd521GameRules.Instance.CreateCharacter(Shen(7));
+        var trap = GmAction.Create(Srd521.Game.Srd521GameRules.Hazard, new { damage = "2d10", damage_type = "contondants", save = "Dextérité", dc = 13, on_success = "moitié des dégâts", condition = "aucun", until = "repos long", reason = "piège", targets = "un personnage" });
+        int hp = shen.Sheet.CurrentHitPoints;
+        shen.Roll(trap, new Rpg.Core.Dice.ScriptedRandomSource([3, 4, 19]));
+        Assert.Equal(hp, shen.Sheet.CurrentHitPoints);
+        shen.Roll(trap, new Rpg.Core.Dice.ScriptedRandomSource([3, 4, 2]));
+        Assert.Equal(hp - 3, shen.Sheet.CurrentHitPoints); // 7 halved
+    }
+
+    [Fact]
+    public void SelfRestoration_EndsFrightenedAtTheEndOfTheTurn()
+    {
+        var shen = Shen(10) with { ActiveConditions = [Condition.Frightened] };
+        var fight = Start(shen, "gnoll-warrior", CombatRange.Far, 20, 1, 15);
+        Assert.True(fight.Player.Conditions.Has(Condition.Frightened));
+        fight.Dodge();
+        fight.EndTurn();
+        Assert.False(fight.Player.Conditions.Has(Condition.Frightened));
+        Assert.Contains("Autosubsistance", Text(fight));
     }
 }

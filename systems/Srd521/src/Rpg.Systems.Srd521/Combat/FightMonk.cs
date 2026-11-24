@@ -69,7 +69,8 @@ public sealed partial class Fight
         ActorSheet = ActorSheet.WithExpendedUse(CharacterStats.FocusId);
         Say(LocalizedText.Create(l => l.Pick($"{pc.Name[l]} — Déluge de coups (1 point de Credo).", $"{pc.Name[l]} — Flurry of Blows (1 Focus Point).")));
         pc.OpenHandEffect = effect ?? "topple";
-        for (int i = 0; i < 2 && !IsOver && !pc.IsDown; i++)
+        int strikes = Stats().HeightenedFocusSource is null ? 2 : 3;
+        for (int i = 0; i < strikes && !IsOver && !pc.IsDown; i++)
         {
             if (target.Dead && Enemies.Where(e => !e.Dead && RangeOf(e) == CombatRange.Melee).OrderBy(e => e.HitPoints).FirstOrDefault() is not { } next)
                 break;
@@ -105,6 +106,15 @@ public sealed partial class Fight
         {
             ActorSheet = ActorSheet.WithExpendedUse(CharacterStats.FocusId);
             c.Dodging = true;
+            // Heightened Focus: Temporary Hit Points equal to two rolls of the Martial Arts die.
+            if (Stats().HeightenedFocusSource is { } heightened)
+            {
+                var die = Stats().MartialArtsDie ?? "1d6";
+                var (temp, text) = RollDamage(Rpg.Core.Dice.DiceExpression.Parse($"{die}+{die}"), critical: false, greatWeapon: false);
+                if (temp > c.TemporaryHitPoints)
+                    c.TemporaryHitPoints = temp;
+                Say(LocalizedText.Create(l => l.Pick($"  {heightened[l]} : {temp} points de vie temporaires ({text}).", $"  {heightened[l]}: {temp} Temporary Hit Points ({text}).")));
+            }
         }
         Say(LocalizedText.Create(l => focus
             ? l.Pick($"{c.Name[l]} — Patience défensive (1 point de Credo) : Désengagement et Esquive.", $"{c.Name[l]} — Patient Defense (1 Focus Point): Disengage and Dodge.")
