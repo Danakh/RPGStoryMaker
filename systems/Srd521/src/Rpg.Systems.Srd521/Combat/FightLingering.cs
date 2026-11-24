@@ -13,7 +13,11 @@ namespace Rpg.Systems.Srd521.Combat;
 /// ending its turn in <see cref="Band"/> makes the save again or has the condition. The game's reading on bands: the area
 /// stays at its distance from the party, and a creature that flies (a Fly Speed) does not touch the ground.
 /// </summary>
-public sealed record LingeringArea(CombatRange Band, Ability Ability, int Dc, Condition Condition, LocalizedText Source);
+/// <param name="Condition">The condition of a failed save; null for an area that only hurts (Wall of Fire).</param>
+/// <param name="Damage">Damage dice dealt at the end of an enemy's turn there (Wall of Fire, Black Tentacles), half on a success when <paramref name="HalfOnSuccess"/>.</param>
+/// <param name="SpellId">The spell that laid it (damage areas); <paramref name="Concentration"/>: it ends with the Concentration.</param>
+public sealed record LingeringArea(CombatRange Band, Ability Ability, int Dc, Condition? Condition, LocalizedText Source,
+    string? Damage = null, DamageType? DamageType = null, bool HalfOnSuccess = false, string? SpellId = null, bool Concentration = false);
 
 public sealed partial class Fight
 {
@@ -25,12 +29,22 @@ public sealed partial class Fight
     /// <summary>An area stays on the ground (a new one at the same distance with the same condition replaces it).</summary>
     internal void AddLingering(LingeringArea area)
     {
-        _lingering.RemoveAll(a => a.Band == area.Band && a.Condition == area.Condition);
+        _lingering.RemoveAll(a => a.Band == area.Band && a.Condition == area.Condition && a.SpellId == area.SpellId);
         _lingering.Add(area);
+        if (area.Damage is not null)
+        {
+            Say(LocalizedText.Create(l => l.Pick(
+                $"  {area.Source[l]} reste en place ({area.Band.Name()[l]}) : un adversaire qui y finit son tour fait un JS de {RulesText.Name(area.Ability)[l]} DD {area.Dc} ou subit {area.Damage} dégâts{(area.Condition is { } c ? $" et l’état {RulesText.Name(c)[l]}" : "")}.",
+                $"  {area.Source[l]} stays ({area.Band.Name()[l]}): an enemy ending its turn there makes a DC {area.Dc} {RulesText.Name(area.Ability)[l]} save or takes {area.Damage} damage{(area.Condition is { } c2 ? $" and has the {RulesText.Name(c2)[l]} condition" : "")}.")));
+            return;
+        }
         Say(LocalizedText.Create(l => l.Pick(
-            $"  {area.Source[l]} couvre le sol ({area.Band.Name()[l]}, Terrain difficile) : un adversaire qui y finit son tour fait un JS de {RulesText.Name(area.Ability)[l]} DD {area.Dc} ou subit l’état {RulesText.Name(area.Condition)[l]}.",
-            $"  {area.Source[l]} covers the ground ({area.Band.Name()[l]}, Difficult Terrain): an enemy ending its turn there makes a DC {area.Dc} {RulesText.Name(area.Ability)[l]} save or has the {RulesText.Name(area.Condition)[l]} condition.")));
+            $"  {area.Source[l]} couvre le sol ({area.Band.Name()[l]}, Terrain difficile) : un adversaire qui y finit son tour fait un JS de {RulesText.Name(area.Ability)[l]} DD {area.Dc} ou subit l’état {RulesText.Name(area.Condition!.Value)[l]}.",
+            $"  {area.Source[l]} covers the ground ({area.Band.Name()[l]}, Difficult Terrain): an enemy ending its turn there makes a DC {area.Dc} {RulesText.Name(area.Ability)[l]} save or has the {RulesText.Name(area.Condition!.Value)[l]} condition.")));
     }
+
+    /// <summary>The areas of the Concentration that ended vanish (Wall of Fire, Black Tentacles).</summary>
+    private void EndConcentrationAreas() => _lingering.RemoveAll(a => a.Concentration);
 
     /// <summary>Whether <paramref name="c"/> stands on the ground (no Fly Speed), so that an area on the ground reaches it.</summary>
     private bool OnTheGround(Combatant c) => c.IsPlayer ? StatsOf(c).FlySpeed == 0 : c.Monster?.FlySpeed is null or 0;
@@ -38,18 +52,40 @@ public sealed partial class Fight
     /// <summary>The end of an enemy's turn in a lingering area: the save again, or the condition.</summary>
     private void LingeringAtTurnEnd(Combatant c)
     {
-        if (!c.IsEnemy || c.Dead || c.HitPoints <= 0 || Absent(c) || !OnTheGround(c))
+        if (!c.IsEnemy || c.Dead || c.HitPoints <= 0 || Absent(c))
             return;
         foreach (var area in _lingering.Where(a => a.Band == c.Range).ToList())
         {
-            if (c.Conditions.Has(area.Condition) || c.Monster?.ConditionImmunities.Contains(area.Condition) == true)
+            if (c.Dead || c.HitPoints <= 0)
+                break;
+            // A condition area lies on the ground; a damage area with no condition (Wall of Fire) reaches fliers too.
+            if (area.Condition is not null && !OnTheGround(c))
+                continue;
+            bool hasCondition = area.Condition is { } cond && (c.Conditions.Has(cond) || c.Monster?.ConditionImmunities.Contains(cond) == true);
+            if (area.Damage is null && hasCondition)
                 continue;
             var result = RollSave(c, area.Ability, area.Dc, area.Condition, magical: true);
             Say(LocalizedText.Create(l => $"  {area.Source[l]}{l.Pick(" : ", ": ")}{D20TestText.Describe(result, SaveLabel(c, area.Ability))[l]}"));
-            if (result.Success != true)
-                Inflict(c, area.Condition, area.Source);
+            bool failed = result.Success != true;
+            if (area.Damage is { } dice && area.DamageType is { } type && SpecialDamage(area.SpellId, type) is { } source)
+            {
+                var (value, text) = RollDamage(Rpg.Core.Dice.DiceExpression.Parse(dice), critical: false, greatWeapon: false);
+                int amount = failed ? value : area.HalfOnSuccess ? value / 2 : 0;
+                if (amount > 0)
+                    Damage(Player, source, c, amount, type, critical: false, LocalizedText.Invariant(text + (failed ? "" : " / 2")));
+            }
+            if (failed && area.Condition is { } toInflict && !hasCondition && !c.Dead)
+            {
+                Inflict(c, toInflict, area.Source);
+                if (area.Concentration)
+                    c.SpellConditions = [.. c.SpellConditions, toInflict.ToString()];
+            }
         }
     }
+
+    /// <summary>The damage source standing for a lingering spell in logs (null when the spell is unknown).</summary>
+    private AttackOption? SpecialDamage(string? spellId, DamageType type) =>
+        spellId is not null && _catalog.Spells.GetValueOrDefault(spellId) is { } spell ? SpellSource(spell, type) : null;
 
     /// <summary>
     /// The save of an area as it appears (Grease, an oil poured): each enemy on the ground at <paramref name="band"/> saves or has
@@ -59,12 +95,12 @@ public sealed partial class Fight
     {
         foreach (var enemy in Enemies.Where(e => !e.Dead && e.HitPoints > 0 && !Absent(e) && e.Range == area.Band && OnTheGround(e)).ToList())
         {
-            if (enemy.Conditions.Has(area.Condition) || enemy.Monster?.ConditionImmunities.Contains(area.Condition) == true)
+            if (enemy.Conditions.Has(area.Condition!.Value) || enemy.Monster?.ConditionImmunities.Contains(area.Condition!.Value) == true)
                 continue;
             var result = RollSave(enemy, area.Ability, area.Dc, area.Condition, magical: true);
             Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, SaveLabel(enemy, area.Ability))[l]));
             if (result.Success != true)
-                Inflict(enemy, area.Condition, area.Source);
+                Inflict(enemy, area.Condition!.Value, area.Source);
         }
         AddLingering(area);
     }

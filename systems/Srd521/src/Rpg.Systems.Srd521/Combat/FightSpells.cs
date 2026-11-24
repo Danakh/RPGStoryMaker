@@ -251,7 +251,7 @@ public sealed partial class Fight
                     SpecialOf(spell)?.Started?.Invoke(this, ally);
                 if (allyEffect == "aid")
                     ally.MaxHitPoints = Stats().MaxHitPoints;
-                if (allyEffect == "invisibility")
+                if (allyEffect is "invisibility" or "greater-invisibility")
                     ally.Conditions = ally.Conditions.With(Condition.Invisible);
                 RefreshPlayerArmorClass();
             });
@@ -566,7 +566,7 @@ public sealed partial class Fight
     {
         var spell = plan.Spell.Spell;
         // Grease: the area on the ground at the target's distance, then for the rest of the fight.
-        if (save.Lingers && save.Condition is { } lingering)
+        if (save.Lingers && save.Condition is { } lingering && save.Damage is null)
         {
             LayArea(new LingeringArea(target!.Range, save.Ability, dc, lingering, spell.Name));
             return;
@@ -584,6 +584,8 @@ public sealed partial class Fight
         var damageType = save.DamageType is { } st && _transmuted && ElementalTypes.Contains(st) && targets.Count > 0 ? BestElement(targets[0], st) : save.DamageType;
         bool heightened = _heightened;
         (int Value, string Text)? damage = dice is null ? null : RollDamage(dice, critical: false, greatWeapon: false);
+        // A second damage of another type from the same spell (Ice Storm, Vitriolic Sphere).
+        (int Value, string Text)? extra = save.ExtraDamage is { } extraDice ? RollDamage(ScaledDice(spell, extraDice), critical: false, greatWeapon: false) : null;
         foreach (var t in targets)
         {
             if (t.Dead)
@@ -609,10 +611,28 @@ public sealed partial class Fight
                     Damage(pc, SpellSource(spell, damageType!.Value), t, amount, damageType!.Value, critical: false, LocalizedText.Invariant(text));
                 }
             }
+            if (extra is { } more && save.ExtraDamageType is { } moreType && !t.Dead)
+            {
+                int extraAmount = failed ? more.Value : save.HalfOnSuccess && !save.ExtraOnFailOnly ? more.Value / 2 : 0;
+                if (extraAmount > 0)
+                    Damage(pc, SpellSource(spell, moreType), t, extraAmount, moreType, critical: false, LocalizedText.Invariant(more.Text + (failed ? "" : " / 2")));
+            }
+            // Phantasmal Killer: a successful first save ends the spell (the damage was halved).
+            if (!failed && save.RecurringDamage && spell.Concentration)
+            {
+                ActorSheet = Spellcasting.EndConcentration(ActorSheet, _catalog);
+                ClearConcentrationConditions();
+                Say(LocalizedText.Create(l => l.Pick($"  {spell.Name[l]} prend fin.", $"  {spell.Name[l]} ends.")));
+            }
             if (!failed || t.Dead)
                 continue;
             if (spell.Concentration)
                 t.ConcentrationBy = pc.Id;
+            if (save.Confuse)
+            {
+                t.ConfusedDc = dc;
+                Say(LocalizedText.Create(l => l.Pick($"  {t.Name[l]} est confus : à ses tours, 1d10 de 1 à 6 = aucune action.", $"  {t.Name[l]} is confused: on its turns a 1d10 of 1 to 6 means no action.")));
+            }
             if (save.Outline)
             {
                 t.Shining = true;
@@ -632,6 +652,12 @@ public sealed partial class Fight
                     t.Fleeing = true;
                 if (save.RepeatSave)
                     Hold(t, dc, condition, save.Ability);
+                if (save.RecurringDamage && save.Damage is not null)
+                {
+                    t.HoldDamage = plan.Dice(save.Damage);
+                    t.HoldDamageType = save.DamageType;
+                    t.HoldSpell = spell.Id;
+                }
             }
             if (save.Push && RangeOf(t) == CombatRange.Melee)
             {
@@ -639,6 +665,10 @@ public sealed partial class Fight
                 Say(LocalizedText.Create(l => l.Pick($"  {t.Name[l]} est repoussé ({CombatRange.Near.Name()[l]}).", $"  {t.Name[l]} is pushed away ({CombatRange.Near.Name()[l]}).")));
             }
         }
+        // Wall of Fire, Black Tentacles: the area stays where it was cast.
+        if (save.Lingers && save.Damage is not null && target is not null && !IsOver)
+            AddLingering(new LingeringArea(target.Range, save.Ability, dc, save.Condition, spell.Name, plan.Dice(save.Damage), save.DamageType, save.HalfOnSuccess,
+                spell.Id, spell.Concentration));
     }
 
     /// <summary>
@@ -725,6 +755,7 @@ public sealed partial class Fight
         // What the Concentration kept summoned vanishes.
         foreach (var summoned in Allies.Where(a => a.SummonedBy == Actor.Id && a.SummonSpell is not null && !a.Dead).ToList())
             Vanish(summoned);
+        EndConcentrationAreas();
         foreach (var enemy in Enemies.Where(e => (e.ConcentrationBy ?? HeroId) == Actor.Id))
         {
             enemy.ConcentrationBy = null;
@@ -743,6 +774,8 @@ public sealed partial class Fight
             enemy.Hexed = false;
             enemy.EnsnaredDice = null;
             enemy.Fleeing = false;
+            enemy.ConfusedDc = 0;
+            enemy.HoldDamage = null;
             if (enemy.SleepStage > 0)
                 WakeUp(enemy);
         }
@@ -776,7 +809,7 @@ public sealed partial class Fight
 
     /// <summary>Whether <paramref name="c"/> is Invisible by magic, not only hidden: the Invisibility spell (its own or a monster's) or a dust.</summary>
     internal bool MagicallyInvisible(Combatant c) =>
-        HasEffect(c, "invisibility") || c.Concentration == MonsterInvisibilityId || c.ItemInvisible || (c.IsPlayer && Consumables.InvisibleBy(c.Sheet, _catalog) is not null);
+        HasEffect(c, "invisibility") || HasEffect(c, "greater-invisibility") || c.Concentration == MonsterInvisibilityId || c.ItemInvisible || (c.IsPlayer && Consumables.InvisibleBy(c.Sheet, _catalog) is not null);
 
     /// <summary>A condition <paramref name="c"/> ends with a <paramref name="ability"/> save against <paramref name="dc"/> repeated at the end of each of its turns.</summary>
     internal static void Hold(Combatant c, int dc, Condition condition, Ability ability)
@@ -795,6 +828,7 @@ public sealed partial class Fight
         if (c.OnPartySide && !c.Dead)
             foreach (var guarded in Enemies.Where(e => RangeBetween(e, c) == CombatRange.Melee).ToList())
                 MonsterSpiritGuardians(guarded, c);
+        EndConfusion(c);
         var condition = c.HoldCondition ?? Condition.Paralyzed;
         var ability = c.HoldAbility ?? Ability.Wisdom;
         if (c.HoldDc <= 0 || c.Dead || !c.Conditions.Has(condition))
@@ -807,6 +841,7 @@ public sealed partial class Fight
         Say(LocalizedText.Create(l => "  " + D20TestText.Describe(result, SaveLabel(c, ability))[l] + l.Pick($" (état {RulesText.Name(condition)[l]})", $" ({RulesText.Name(condition)[l]} condition)")));
         if (result.Success != true)
         {
+            RecurringDamage(c);
             // Petrifying Gaze: the second failure turns Restrained into Petrified, for good.
             if (c.HoldWorsens is { } worse)
             {
@@ -824,6 +859,7 @@ public sealed partial class Fight
         c.HoldCondition = null;
         c.HoldAbility = null;
         c.HoldWorsens = null;
+        c.HoldDamage = null;
         c.Conditions = c.Conditions.Without(condition);
         c.SpellConditions = c.SpellConditions.Where(x => x != condition.ToString()).ToList();
         StopChoking(c);
@@ -836,6 +872,7 @@ public sealed partial class Fight
     /// </summary>
     private void SpiritGuardians(Combatant enemy)
     {
+        WoodlandBeings(enemy);
         foreach (var caster in Party.Where(p => HasEffect(p, "spirit-guardians")).ToList())
             As(caster, () => SpiritGuardiansOf(caster, enemy));
     }

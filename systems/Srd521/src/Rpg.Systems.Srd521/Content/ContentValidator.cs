@@ -265,7 +265,8 @@ public static class ContentValidator
     private static readonly string[] SpecialSpellEffects =
         ["bless", "shield-of-faith", "mage-armor", "shield", "guidance", "resistance", "sanctuary", "shillelagh", "stabilize", "sleep", "command", "goodberry",
          "aid", "lesser-restoration", "invisibility", "misty-step", "spirit-guardians", "haste", "warding-bond", "find-steed",
-         "divine-favor", "heroism", "protection-from-evil-and-good", "magic-weapon", "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex", "blur", "light", "false-life", "remove-curse", "mending", "dispel-magic", "enlarge-reduce", "fly", "see-invisibility"];
+         "divine-favor", "heroism", "protection-from-evil-and-good", "magic-weapon", "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex", "blur", "light", "false-life", "remove-curse", "mending", "dispel-magic", "enlarge-reduce", "fly", "see-invisibility",
+         "death-ward", "freedom-of-movement", "greater-invisibility", "stoneskin", "fire-shield", "conjure-woodland-beings", "conjure-minor-elementals", "giant-insect", "dimension-door"];
 
     private static void CheckSpell(SpellDefinition spell, List<string> errors)
     {
@@ -290,7 +291,13 @@ public static class ContentValidator
                     TryParseDice(damage, context, errors);
                 if ((e.Damage is null) != (e.DamageType is null))
                     errors.Add($"{context}: damage and damage type go together.");
-                if (e.Damage is null && e.Condition is null && !e.Outline)
+                if (e.ExtraDamage is { } extra)
+                    TryParseDice(extra, context, errors);
+                if ((e.ExtraDamage is null) != (e.ExtraDamageType is null) || e.ExtraDamage is not null && e.Damage is null)
+                    errors.Add($"{context}: extra damage needs its type and the first damage.");
+                if (e.RecurringDamage && (e.Damage is null || !e.RepeatSave))
+                    errors.Add($"{context}: recurring damage needs damage and a repeated save.");
+                if (e.Damage is null && e.Condition is null && !e.Outline && !e.Confuse)
                     errors.Add($"{context}: a saving throw spell needs damage or a condition.");
                 if (e.RepeatSave && e.Condition is null)
                     errors.Add($"{context}: a repeated save needs a condition to end.");

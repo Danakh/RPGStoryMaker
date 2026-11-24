@@ -765,6 +765,9 @@ public sealed partial class Fight
                     c.SkipTurn = false;
                     Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} obéit à l’Injonction et ne fait rien.", $"{c.Name[l]} obeys the Command and does nothing.")));
                 }
+                else if (c.ConfusedDc > 0 && ConfusedLosesTurn(c))
+                {
+                }
                 else if (c.Conditions.Has(Condition.Charmed))
                     Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]}, charmé, ne combat pas.", $"{c.Name[l]}, charmed, does not fight.")));
                 else if (!PutOutFire(c) && !EscapeGrapple(c))
@@ -1948,7 +1951,10 @@ public sealed partial class Fight
         if (attacker.IsPlayer && !target.Dead && option.SpellId is null)
             ExtraWeaponDamage(attacker, option, target, critical, wasHurt);
         if (attacker.IsPlayer && !target.Dead)
+        {
             HuntersMarkDamage(attacker, target, critical);
+            MinorElementalsDamage(attacker, target, critical);
+        }
         // Remarkable Athlete: a free move right after a Critical Hit.
         if (critical && attacker.IsPlayer && option.SpellId is null && Stats().RemarkableAthleteSource is { } athlete && !attacker.IsDown)
             FreeMove(attacker, athlete);
@@ -2208,7 +2214,11 @@ public sealed partial class Fight
                 int excess = damage - before;
                 if (target.IsPlayer)
                 {
-                    if (option.Curse == MonsterCurse.MummyRot)
+                    if (DeathWardSaves(target))
+                    {
+                        consequences.Add(new("Protection contre la mort : reste à 1 point de vie, le sort prend fin", "Death Ward: stays at 1 Hit Point, the spell ends"));
+                    }
+                    else if (option.Curse == MonsterCurse.MummyRot)
                     {
                         target.Dead = true;
                         consequences.Add(LocalizedText.Create(l => l.Pick($"{option.Name[l]} : meurt, réduit en poussière", $"{option.Name[l]}: dies and turns to dust")));
@@ -2317,6 +2327,7 @@ public sealed partial class Fight
         {
             HellishRebuke(attacker);
             StormsThunder(attacker);
+            FireShield(attacker, target, option, damage);
         }
         if (bondCaster is not null && damage > 0 && !IsOver)
         {

@@ -123,6 +123,13 @@ public static class CharacterEvaluator
         foreach (var effect in sheet.ItemEffects.Where(e => e.StartsWith("resistance:", StringComparison.Ordinal)))
             if (Enum.TryParse<DamageType>(effect["resistance:".Length..], ignoreCase: true, out var resisted))
                 stats.Resistances.Add(resisted);
+        // Lasting spells of level 4 on the character: Stoneskin (Bludgeoning, Piercing, Slashing), Fire Shield (the chill shield: Fire), Freedom of Movement.
+        if (sheet.ActiveSpells.Contains("stoneskin"))
+            stats.Resistances.UnionWith([DamageType.Bludgeoning, DamageType.Piercing, DamageType.Slashing]);
+        if (sheet.ActiveSpells.Contains("fire-shield"))
+            stats.Resistances.Add(DamageType.Fire);
+        if (sheet.ActiveSpells.Contains("freedom-of-movement"))
+            stats.FreedomOfMovementSource ??= new("Liberté de mouvement", "Freedom of Movement");
         // Potions with a lasting effect drunk (Potion of Climbing, of Water Breathing): their grants while it lasts (item effect = the item's id).
         foreach (var effect in sheet.ItemEffects)
             if (catalog.Items.GetValueOrDefault(effect) is GearDefinition { Use: LastingItemUse lasting } potion)
@@ -317,6 +324,9 @@ public static class CharacterEvaluator
         }
         if (walker.MinimumSpeed is { } minimum)
             stats.Speed = Math.Max(stats.Speed, minimum);
+        // Freedom of Movement: a Swim Speed equal to the Speed.
+        if (sheet.ActiveSpells.Contains("freedom-of-movement"))
+            walker.SwimSpeeds.Add(null);
         stats.SwimSpeed = walker.SwimSpeeds.Select(feet => feet ?? stats.Speed).DefaultIfEmpty(0).Max();
         stats.ClimbSpeed = walker.ClimbSpeeds.Select(feet => feet ?? stats.Speed).DefaultIfEmpty(0).Max();
         // The Fly spell on the character (cast by them or received): a Fly Speed of 60 feet.

@@ -53,5 +53,48 @@ public static class Summons
             ],
             Summoned = true,
         }),
+        .. Enumerable.Range(FirstInsectLevel, LastInsectLevel - FirstInsectLevel + 1).Select(level => new MonsterDefinition
+        {
+            Id = InsectId(level),
+            Name = new("Insecte géant", "Giant Insect"),
+            Type = new("Bête", "Beast"),
+            Size = Size.Large,
+            ArmorClass = 11 + level,
+            HitPoints = 30 + 10 * (level - 4),
+            HitDice = $"{level}d10",
+            Speed = 40,
+            FlySpeed = 40,
+            Abilities = new AbilityScores(Strength: 17, Dexterity: 13, Constitution: 15, Intelligence: 4, Wisdom: 14, Charisma: 3),
+            Initiative = 1,
+            ChallengeRating = "0",
+            Experience = 0,
+            Attacks =
+            [
+                new MonsterAttackDefinition
+                {
+                    Id = "poison-jab",
+                    Name = new("Piqûre venimeuse", "Poison Jab"),
+                    Kind = MonsterAttackKind.Melee,
+                    Bonus = 3 + level,
+                    Reach = 10,
+                    Damage = $"1d6+{3 + level}",
+                    DamageType = DamageType.Piercing,
+                    ExtraDamage = "1d4",
+                    ExtraDamageType = DamageType.Poison,
+                },
+            ],
+            Traits = [new MultiattackTrait { Name = new("Attaques multiples", "Multiattack"), Description = new("Autant d’attaques que la moitié du niveau du sort.", "As many attacks as half the spell’s level."), Count = level / 2 }],
+            Summoned = true,
+        }),
     ];
+
+    /// <summary>The spell levels Giant Insect is generated for (a slot of level 4 to 9).</summary>
+    public const int FirstInsectLevel = 4, LastInsectLevel = 9;
+
+    /// <summary>
+    /// Id of the Giant Insect of a spell cast with a slot of <paramref name="level"/>: the game plays the Wasp form (Fly Speed 40 ft.);
+    /// AC 11 + level, 30 HP + 10 per level above 4, Poison Jab (reach 10 ft.) with half the level in attacks. HP, Hit Dice are listed
+    /// for the validator's average only (the creature has no Hit Dice of its own).
+    /// </summary>
+    public static string InsectId(int level) => $"giant-insect-{Math.Clamp(level, FirstInsectLevel, LastInsectLevel)}";
 }

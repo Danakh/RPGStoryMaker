@@ -109,10 +109,15 @@ public sealed record SpellAttackEffect(bool Melee, string Damage, DamageType Dam
 /// <param name="Flee">Creatures failing the save flee on their turns (Fear), until the spell ends.</param>
 /// <param name="Sap">A creature failing the save has Disadvantage on its next attack roll (Vicious Mockery).</param>
 /// <param name="Outline">A creature failing the save is outlined: attack rolls against it have Advantage while the spell lasts (Faerie Fire).</param>
-/// <param name="Lingers">The area stays on the ground (Grease): an enemy ending its turn there saves again (<c>Combat.LingeringArea</c>).</param>
+/// <param name="Lingers">The area stays on the ground (Grease, Black Tentacles) or on the spot (Wall of Fire): an enemy ending its turn there saves again (<c>Combat.LingeringArea</c>), taking the damage again when the spell has some.</param>
+/// <param name="ExtraDamage">A second damage roll of another type dealt by the same spell (Ice Storm's Cold with its Bludgeoning), halved on a success like the first when <see cref="HalfOnSuccess"/>.</param>
+/// <param name="ExtraOnFailOnly">The extra damage is dealt on a failed save only (Vitriolic Sphere: the game deals its later 5d4 at once).</param>
+/// <param name="RecurringDamage">A failed save: the damage again at the end of each of the target's turns while its repeated save fails (Phantasmal Killer); a successful first save ends the spell.</param>
+/// <param name="Confuse">A creature failing the save is confused (Confusion): on its turns it does nothing on a 1d10 of 1 to 6, until a repeated save succeeds.</param>
 public sealed record SpellSaveEffect(Ability Ability, SpellArea Area = SpellArea.Single, string? Damage = null, DamageType? DamageType = null,
     bool HalfOnSuccess = false, bool Scaling = false, Condition? Condition = null, bool Push = false, string? CreatureType = null, bool RepeatSave = false,
-    bool FightAdvantage = false, int? ReachFeet = null, bool Flee = false, bool Sap = false, bool Outline = false, bool Lingers = false) : SpellEffect;
+    bool FightAdvantage = false, int? ReachFeet = null, bool Flee = false, bool Sap = false, bool Outline = false, bool Lingers = false, string? ExtraDamage = null, DamageType? ExtraDamageType = null,
+    bool ExtraOnFailOnly = false, bool RecurringDamage = false, bool Confuse = false) : SpellEffect;
 
 /// <summary>Healing: dice plus the spellcasting ability modifier.</summary>
 public sealed record SpellHealEffect(string Dice, bool AddModifier = true) : SpellEffect;
@@ -128,7 +133,8 @@ public sealed record SpellRaysEffect(int Count, string Damage, DamageType Damage
 /// An effect with its own rules in the engine, by id: "bless", "shield-of-faith", "mage-armor", "shield", "guidance", "sanctuary",
 /// "shillelagh", "stabilize", "sleep", "command", "goodberry", "aid", "lesser-restoration", "invisibility", "misty-step",
 /// "spirit-guardians", "haste", "divine-favor", "heroism", "protection-from-evil-and-good", "magic-weapon",
-/// "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex", "blur", "false-life", "remove-curse", "mending", "dispel-magic", "enlarge-reduce", "fly", "see-invisibility".
+/// "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex", "blur", "false-life", "remove-curse", "mending", "dispel-magic", "enlarge-reduce", "fly", "see-invisibility",
+/// "death-ward", "freedom-of-movement", "greater-invisibility", "stoneskin", "fire-shield", "conjure-woodland-beings", "conjure-minor-elementals", "giant-insect", "dimension-door".
 /// </summary>
 public sealed record SpellSpecialEffect(string Id) : SpellEffect;
 
