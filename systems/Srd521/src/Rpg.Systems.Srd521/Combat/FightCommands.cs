@@ -19,7 +19,7 @@ public static class FightCommands
         var command = RulesText.Normalize(words[0]);
         var rest = words.Skip(1).ToArray();
         // "second souffle" / "second wind" / "action surge" are two words.
-        if (command is "second" or "action" or "divine" or "turn" or "reckless" && rest.Length > 0)
+        if (command is "second" or "action" or "divine" or "turn" or "reckless" or "coup" or "botte" or "tactical" && rest.Length > 0)
             (command, rest) = (command + RulesText.Normalize(rest[0]), rest[1..]);
         // "pointe bonus" / "dash bonus": the Bonus Action version (Cunning Action).
         bool bonus = rest.Length > 0 && RulesText.Normalize(rest[^1]) == "bonus";
@@ -367,6 +367,7 @@ public static class FightCommands
             flags.Add(readied.Spell.Name[l] + l.Pick(" prêt", " readied"));
         if (fight.LayOnHandsPool > 0) flags.Add(l.Pick($"Imposition des mains {fight.LayOnHandsPool} PV", $"Lay On Hands {fight.LayOnHandsPool} HP"));
         if (pc.CunningStrike is { } strike) flags.Add(Fight.CunningStrikeEffects.First(e => e.Id == strike).Name[l] + l.Pick(" prévu", " planned"));
+        if (pc.BrutalStrike is { } brutal) flags.Add(Fight.BrutalStrikeEffects.First(e => e.Id == brutal).Name[l] + l.Pick(" prévu", " planned"));
         if (pc.HideDc > 0) flags.Add(l.Pick($"caché (DD {pc.HideDc})", $"hidden (DC {pc.HideDc})"));
         if (pc.NonLethal) flags.Add(l.Pick("frappe pour assommer", "knocking out"));
         if (fight.GrappledByOf(pc) is { } held) flags.Add(l.Pick($"agrippe {held.Name[l]}", $"grappling {held.Name[l]}"));

@@ -114,7 +114,7 @@ public sealed class CharacterStats
 
     /// <summary>Every limited-use feature of the character: Second Wind, Action Surge, Channel Divinity, spell slots, free casts, Arcane Recovery.</summary>
     public IEnumerable<LimitedUse> LimitedUses =>
-        new[] { SecondWind, ActionSurge, ChannelDivinity, Rage, LayOnHands, Focus, UncannyMetabolism, InnateSorcery, SorceryPoints, SorcerousRestoration, BardicInspiration, WildShape,
+        new[] { SecondWind, ActionSurge, ChannelDivinity, Rage, LayOnHands, Indomitable, WholenessOfBody, Focus, UncannyMetabolism, InnateSorcery, SorceryPoints, SorcerousRestoration, BardicInspiration, WildShape,
             BreathWeapon, GiantAncestry, LargeForm, AdrenalineRush, RelentlessEndurance }.Concat(SpellSlots).Concat(FreeCasts).Append(ArcaneRecovery).OfType<LimitedUse>();
 
     public const string ActionSurgeId = "action-surge";
@@ -240,6 +240,37 @@ public sealed class CharacterStats
     /// <summary>Hunter's Prey options (Hunter).</summary>
     public LocalizedText? ColossusSlayerSource { get; internal set; }
     public LocalizedText? HordeBreakerSource { get; internal set; }
+
+    /// <summary>Instinctive Pounce (Barbarian level 7).</summary>
+    public LocalizedText? InstinctivePounceSource { get; internal set; }
+    /// <summary>Brutal Strike (Barbarian level 9) and the number of d10 it adds.</summary>
+    public LocalizedText? BrutalStrikeSource { get; internal set; }
+    public int BrutalStrikeDice { get; internal set; }
+    /// <summary>Mindless Rage (Path of the Berserker level 6).</summary>
+    public LocalizedText? MindlessRageSource { get; internal set; }
+    /// <summary>Retaliation (Path of the Berserker level 10).</summary>
+    public LocalizedText? RetaliationSource { get; internal set; }
+    public const string IndomitableId = "indomitable";
+    /// <summary>Indomitable (Fighter level 9): a failed saving throw rerolled with the Fighter level; once per Long Rest.</summary>
+    public LimitedUse? Indomitable { get; internal set; }
+    /// <summary>Tactical Master (Fighter level 9).</summary>
+    public LocalizedText? TacticalMasterSource { get; internal set; }
+    /// <summary>Heroic Warrior (Champion level 10).</summary>
+    public LocalizedText? HeroicWarriorSource { get; internal set; }
+    /// <summary>Empowered Strikes (Monk level 6).</summary>
+    public LocalizedText? EmpoweredStrikesSource { get; internal set; }
+    /// <summary>Evasion (Monk and Rogue level 7).</summary>
+    public LocalizedText? EvasionSource { get; internal set; }
+    /// <summary>Self-Restoration (Monk level 10).</summary>
+    public LocalizedText? SelfRestorationSource { get; internal set; }
+    /// <summary>Heightened Focus (Monk level 10).</summary>
+    public LocalizedText? HeightenedFocusSource { get; internal set; }
+    public const string WholenessOfBodyId = "wholeness-of-body";
+    public LocalizedText? WholenessOfBodySource { get; internal set; }
+    /// <summary>Wholeness of Body (Warrior of the Open Hand level 6): Wisdom modifier (minimum 1) uses per Long Rest.</summary>
+    public LimitedUse? WholenessOfBody { get; internal set; }
+    /// <summary>Reliable Talent (Rogue level 7).</summary>
+    public LocalizedText? ReliableTalentSource { get; internal set; }
 
     /// <summary>Frenzy (Path of the Berserker).</summary>
     public LocalizedText? FrenzySource { get; internal set; }

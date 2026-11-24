@@ -468,6 +468,7 @@ public static class ActivatedAbilities
             },
         },
         .. FightAbilities.All,
+        .. MartialAbilities.All,
     ];
 
     public const string LargeForm = CharacterStats.LargeFormId;

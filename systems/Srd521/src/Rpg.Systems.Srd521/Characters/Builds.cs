@@ -45,6 +45,7 @@ public static class Builds
             ("class.barbarian.subclass", ["path-of-the-berserker"]), ("class.barbarian.primalKnowledge", ["AnimalHandling"]),
             ("class.barbarian.feat4", ["ability-score-improvement"]), ("class.barbarian.feat4/feat.abilityScoreImprovement.increases", ["Strength", "Strength"]),
             ("class.barbarian.weaponMastery4", ["longsword"]),
+            ("class.barbarian.feat8", ["ability-score-improvement"]), ("class.barbarian.feat8/feat.abilityScoreImprovement.increases", ["Strength", "Constitution"]),
         ],
         ["bard"] =
         [

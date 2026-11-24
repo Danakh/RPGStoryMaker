@@ -254,6 +254,14 @@ public sealed class Combatant
     /// <summary>Player character: Reckless Attack until the start of its next turn.</summary>
     public bool Reckless { get; internal set; }
     internal int FrenzyTurn { get; set; } = -1;
+    /// <summary>Player character: Brutal Strike effect ("forceful", "hamstring") planned for the next Strength attack roll of this turn.</summary>
+    internal string? BrutalStrike { get; set; }
+    /// <summary>Turn counter when a Brutal Strike was last made (one per turn).</summary>
+    internal int BrutalStrikeTurn { get; set; } = -1;
+    /// <summary>Player character: Tactical Master's mastery ("push", "sap", "slow") for the next attack with a mastery weapon of this turn.</summary>
+    internal string? TacticalMaster { get; set; }
+    /// <summary>Id of the party character whose Hamstring Blow cuts this creature's Speed by 15 feet until the start of that character's next turn.</summary>
+    internal string? HamstrungBy { get; set; }
     /// <summary>Player character: smite spell prepared for the next melee hit of this turn, and the spell slot level asked (null = lowest).</summary>
     internal string? PendingSmite { get; set; }
     internal int? PendingSmiteSlot { get; set; }

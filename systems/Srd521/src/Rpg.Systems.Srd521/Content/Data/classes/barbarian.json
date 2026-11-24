@@ -1,7 +1,7 @@
 [
   {
     "id": "barbarian", "name": { "en": "Barbarian", "fr": "Barbare" },
-    "hitDie": 12, "maxLevel": 5,
+    "hitDie": 12, "maxLevel": 10,
     "primaryAbilities": ["strength"],
     "proficiencies": [
       { "kind": "savingThrows", "abilities": ["strength", "constitution"] },
@@ -15,8 +15,8 @@
     "features": [
       { "level": 1, "feature": { "id": "rage",
         "name": { "en": "Rage", "fr": "Rage" },
-        "description": { "en": "As a Bonus Action, if you aren’t wearing Heavy armor, you enter a Rage (two uses at levels 1–2, three at levels 3–5; one regained on a Short Rest, all on a Long Rest). While active: Resistance to Bludgeoning, Piercing, and Slashing damage; +2 damage on attacks using Strength; Advantage on Strength checks and Strength saving throws; you can’t maintain Concentration or cast spells. It lasts until the end of your next turn and ends early if you don Heavy armor or have the Incapacitated condition; you extend it by making an attack roll against an enemy, forcing an enemy to make a saving throw, or taking a Bonus Action. Up to 10 minutes.", "fr": "Par une action Bonus, si vous ne portez pas d’armure lourde, vous entrez en Rage (deux utilisations aux niveaux 1 et 2, trois aux niveaux 3 à 5 ; une regagnée par Repos court, tout le quota par Repos long). Tant qu’elle est active : Résistance aux dégâts contondants, perforants et tranchants ; +2 aux dégâts des attaques basées sur la Force ; Avantage aux tests et jets de sauvegarde de Force ; vous ne pouvez ni maintenir votre Concentration ni lancer de sorts. Elle persiste jusqu’à la fin de votre tour suivant et se termine si vous enfilez une armure lourde ou subissez l’état Neutralisé ; vous la prolongez en effectuant un jet d’attaque contre un ennemi, en contraignant un ennemi à un jet de sauvegarde ou par une action Bonus. 10 minutes au maximum." },
-        "grants": [ { "kind": "rage", "usesByLevel": [2, 2, 3, 3, 3], "damageByLevel": [2], "shortRestRecovery": 1 } ] } },
+        "description": { "en": "As a Bonus Action, if you aren’t wearing Heavy armor, you enter a Rage (two uses at levels 1–2, three at levels 3–5, four from level 6; one regained on a Short Rest, all on a Long Rest). While active: Resistance to Bludgeoning, Piercing, and Slashing damage; +2 damage on attacks using Strength (+3 from level 9); Advantage on Strength checks and Strength saving throws; you can’t maintain Concentration or cast spells. It lasts until the end of your next turn and ends early if you don Heavy armor or have the Incapacitated condition; you extend it by making an attack roll against an enemy, forcing an enemy to make a saving throw, or taking a Bonus Action. Up to 10 minutes.", "fr": "Par une action Bonus, si vous ne portez pas d’armure lourde, vous entrez en Rage (deux utilisations aux niveaux 1 et 2, trois aux niveaux 3 à 5, quatre à partir du niveau 6 ; une regagnée par Repos court, tout le quota par Repos long). Tant qu’elle est active : Résistance aux dégâts contondants, perforants et tranchants ; +2 aux dégâts des attaques basées sur la Force (+3 à partir du niveau 9) ; Avantage aux tests et jets de sauvegarde de Force ; vous ne pouvez ni maintenir votre Concentration ni lancer de sorts. Elle persiste jusqu’à la fin de votre tour suivant et se termine si vous enfilez une armure lourde ou subissez l’état Neutralisé ; vous la prolongez en effectuant un jet d’attaque contre un ennemi, en contraignant un ennemi à un jet de sauvegarde ou par une action Bonus. 10 minutes au maximum." },
+        "grants": [ { "kind": "rage", "usesByLevel": [2, 2, 3, 3, 3, 4], "damageByLevel": [2, 2, 2, 2, 2, 2, 2, 2, 3], "shortRestRecovery": 1 } ] } },
       { "level": 1, "feature": { "id": "unarmored-defense",
         "name": { "en": "Unarmored Defense", "fr": "Défense sans armure" },
         "description": { "en": "While you aren’t wearing any armor, your base Armor Class equals 10 plus your Dexterity and Constitution modifiers. You can use a Shield and still gain this benefit.", "fr": "Tant que vous ne portez pas d’armure, votre classe d’armure de base est égale à 10 + vos modificateurs de Dextérité et de Constitution. Vous conservez ce bénéfice si vous vous servez d’un bouclier." },
@@ -48,7 +48,17 @@
           "options": [
             { "id": "path-of-the-berserker", "name": { "en": "Path of the Berserker", "fr": "Voie du Berserker" },
               "description": { "en": "Frenzy: if you use Reckless Attack while your Rage is active, you deal extra damage to the first target you hit on your turn with a Strength-based attack: roll a number of d6s equal to your Rage Damage bonus, of the same type as the weapon or Unarmed Strike used.", "fr": "Frénésie : si vous recourez à Témérité alors que votre Rage est active, vous infligez des dégâts supplémentaires à la première cible que vous touchez à votre tour avec une attaque basée sur la Force : lancez autant de d6 que votre bonus de Rage aux dégâts, du même type que ceux de l’arme ou de l’attaque à mains nues employée." },
-              "grants": [ { "kind": "frenzy" } ] }
+              "grants": [ { "kind": "frenzy" } ],
+              "features": [
+                { "level": 6, "feature": { "id": "mindless-rage",
+                  "name": { "en": "Mindless Rage", "fr": "Rage aveugle" },
+                  "description": { "en": "You have Immunity to the Charmed and Frightened conditions while your Rage is active. If you’re Charmed or Frightened when you enter your Rage, the condition ends on you.", "fr": "Vous avez l’Immunité contre les états Charmé et Effrayé tant que votre Rage est active. Si vous subissez déjà l’état Charmé ou Effrayé au moment où vous entrez en Rage, l’état en question prend fin sur vous." },
+                  "grants": [ { "kind": "mindlessRage" } ] } },
+                { "level": 10, "feature": { "id": "retaliation",
+                  "name": { "en": "Retaliation", "fr": "Représailles" },
+                  "description": { "en": "When you take damage from a creature that is within 5 feet of you, you can take a Reaction to make one melee attack against that creature, using a weapon or an Unarmed Strike.", "fr": "Lorsque vous subissez des dégâts de la part d’une créature située dans un rayon de 1,50 m, vous pouvez jouer votre Réaction pour effectuer contre elle une attaque de corps à corps avec une arme ou à mains nues." },
+                  "grants": [ { "kind": "retaliation" } ] } }
+              ] }
           ] } ] } },
       { "level": 4, "feature": { "id": "ability-score-improvement",
         "name": { "en": "Ability Score Improvement", "fr": "Amélioration de caractéristique" },
@@ -67,7 +77,29 @@
       { "level": 5, "feature": { "id": "fast-movement",
         "name": { "en": "Fast Movement", "fr": "Déplacement rapide" },
         "description": { "en": "Your speed increases by 10 feet while you aren’t wearing Heavy armor.", "fr": "Votre Vitesse augmente de 3 m tant que vous ne portez pas d’armure lourde." },
-        "grants": [ { "kind": "speedBonus", "feet": 10, "noHeavyArmor": true } ] } }
+        "grants": [ { "kind": "speedBonus", "feet": 10, "noHeavyArmor": true } ] } },
+      { "level": 7, "feature": { "id": "feral-instinct",
+        "name": { "en": "Feral Instinct", "fr": "Instinct sauvage" },
+        "description": { "en": "Your instincts are so honed that you have Advantage on Initiative rolls.", "fr": "Votre instinct s’est affûté au point que vous avez l’Avantage aux jets d’Initiative." },
+        "grants": [ { "kind": "initiativeAdvantage" } ] } },
+      { "level": 7, "feature": { "id": "instinctive-pounce",
+        "name": { "en": "Instinctive Pounce", "fr": "Bond instinctif" },
+        "description": { "en": "As part of the Bonus Action you take to enter your Rage, you can move up to half your Speed.", "fr": "Dans le cadre de l’action Bonus entreprise pour entrer en Rage, vous pouvez vous déplacer à concurrence de la moitié de votre Vitesse." },
+        "grants": [ { "kind": "instinctivePounce" } ] } },
+      { "level": 8, "feature": { "id": "ability-score-improvement-8",
+        "name": { "en": "Ability Score Improvement", "fr": "Amélioration de caractéristique" },
+        "description": { "en": "You gain the Ability Score Improvement feat or another feat of your choice for which you qualify.", "fr": "Vous recevez le don Amélioration de caractéristique ou un autre don de votre choix pour lequel vous remplissez les conditions." },
+        "grants": [ { "kind": "featChoice", "choiceId": "class.barbarian.feat8", "categories": ["general", "origin"], "scoped": true,
+          "prompt": { "en": "Level 8: choose a feat (Ability Score Improvement or another)", "fr": "Niveau 8 : choisissez un don (Amélioration de caractéristique ou un autre)" } } ] } },
+      { "level": 9, "feature": { "id": "brutal-strike",
+        "name": { "en": "Brutal Strike", "fr": "Coup brutal" },
+        "description": { "en": "If you use Reckless Attack, you can forgo any Advantage on one Strength-based attack roll of your choice on your turn (the roll mustn’t have Disadvantage). If it hits, the target takes an extra 1d10 damage of the same type dealt by the weapon or Unarmed Strike, and you can cause one Brutal Strike effect. Forceful Blow: the target is pushed 15 feet straight away from you, then you can move up to half your Speed straight toward it without provoking Opportunity Attacks. Hamstring Blow: the target’s Speed is reduced by 15 feet until the start of your next turn (only the most recent Hamstring Blow applies).", "fr": "Si vous recourez à Témérité, vous pouvez renoncer à l’Avantage pour un jet d’attaque basé sur la Force, de votre choix et à votre tour (le jet retenu ne doit pas avoir le Désavantage). Si ce jet d’attaque touche, la cible subit 1d10 dégâts supplémentaires du même type qu’infligé par l’arme ou à mains nues, et vous pouvez lui imposer un effet de Coup brutal. Coup appuyé : la cible est repoussée de vous de 4,50 m, en ligne droite ; vous pouvez alors vous déplacer en ligne droite vers elle à concurrence de la moitié de votre Vitesse sans provoquer d’attaques d’Opportunité. Coup au jarret : la Vitesse de la cible est réduite de 4,50 m jusqu’au début de votre tour suivant (seul le plus récent Coup au jarret s’applique)." },
+        "grants": [ { "kind": "brutalStrike", "dice": 1 } ] } },
+      { "level": 10, "feature": { "id": "barbarian-10",
+        "name": { "en": "Barbarian level 10", "fr": "Barbare niveau 10" },
+        "description": { "en": "Weapon Mastery: you can use the mastery properties of four kinds of weapons.", "fr": "Bottes d’arme : vous pouvez recourir à la botte de quatre types d’arme." },
+        "grants": [ { "kind": "weaponMasteryChoice", "choiceId": "class.barbarian.weaponMastery10", "count": 1, "meleeOnly": true,
+          "prompt": { "en": "Weapon Mastery: choose a fourth kind of melee weapon", "fr": "Bottes d’arme : choisissez un quatrième type d’arme de corps à corps" } } ] } }
     ],
     "equipment": [
       { "id": "A", "gold": "15 gp", "items": [

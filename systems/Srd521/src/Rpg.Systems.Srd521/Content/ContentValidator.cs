@@ -63,7 +63,11 @@ public static class ContentValidator
                         if (g.Options.Count < g.Count)
                             errors.Add($"{context}: {g.ChoiceId} offers fewer options than choices.");
                         foreach (var option in g.Options)
+                        {
                             CheckGrants(option.Grants, $"{context} / {option.Name.English}");
+                            foreach (var later in option.Features)
+                                CheckGrants(later.Feature.Grants, $"{context} / {option.Name.English} / {later.Feature.Name.English}");
+                        }
                         break;
                     case SkillChoiceGrant g when g.From.Count > 0 && g.From.Count < g.Count:
                         errors.Add($"{context}: {g.ChoiceId} offers fewer skills than choices.");
@@ -200,6 +204,9 @@ public static class ContentValidator
             CheckGrants(@class.Proficiencies, context);
             foreach (var feature in @class.Features.Where(f => f.Level < 1 || f.Level > @class.MaxLevel))
                 errors.Add($"{context} / {feature.Feature.Name.English}: level {feature.Level} outside 1 to maxLevel {@class.MaxLevel}.");
+            foreach (var later in @class.Features.SelectMany(f => f.Feature.Grants).OfType<OptionChoiceGrant>().SelectMany(g => g.Options)
+                .SelectMany(o => o.Features.Select(f => (Option: o, Feature: f))).Where(x => x.Feature.Level < 1 || x.Feature.Level > @class.MaxLevel))
+                errors.Add($"{context} / {later.Option.Name.English} / {later.Feature.Feature.Name.English}: level {later.Feature.Level} outside 1 to maxLevel {@class.MaxLevel}.");
             foreach (var feature in @class.Features)
                 CheckGrants(feature.Feature.Grants, $"{context} / {feature.Feature.Name.English}");
             CheckEquipment(@class.Equipment, context, @class.Proficiencies);
