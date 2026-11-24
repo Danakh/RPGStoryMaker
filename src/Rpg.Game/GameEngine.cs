@@ -290,8 +290,11 @@ public sealed partial class GameEngine
     /// </summary>
     public Adventure? Adventure { get; private set; }
 
-    /// <summary>The game is over: the player character died. No more inputs are accepted.</summary>
-    public bool IsOver => Character.IsDead;
+    /// <summary>
+    /// The game is over: the player character died and the party cannot bring them back (<see cref="IPartyRules.IsOver"/>). No
+    /// more inputs are accepted. A dead hero the party can still bring back leaves the game going (see <see cref="Character"/>.IsDead).
+    /// </summary>
+    public bool IsOver => PartyRules.IsOver;
 
     /// <summary>Follows the turns while they are played (streamed narration, outputs as they come). Optional.</summary>
     public IGameObserver? Observer { get; set; }
@@ -573,7 +576,7 @@ public sealed partial class GameEngine
 
     /// <summary>
     /// Saves the companions and keeps their NPCs up to date: summary (hit points…), and death when the rules killed them (the
-    /// NPC dies and leaves the party; the GM learns it from the encounter's report).
+    /// NPC dies and leaves the party; the GM learns it from the encounter's report), and life again when the rules brought them back.
     /// </summary>
     private void SyncCompanions()
     {
@@ -588,6 +591,12 @@ public sealed partial class GameEngine
             {
                 npc.Status = World.NpcStatus.Dead;
                 npc.Following = false;
+            }
+            // Brought back to life (reversible death): the companion lives and follows again.
+            else if (!companion.Character.IsDead && npc.Status == World.NpcStatus.Dead)
+            {
+                npc.Status = World.NpcStatus.Alive;
+                npc.Following = true;
             }
         }
     }

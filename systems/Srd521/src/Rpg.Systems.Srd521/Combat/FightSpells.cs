@@ -116,11 +116,22 @@ public sealed partial class Fight
         if (TargetsAlly(spell))
         {
             bool stabilize = SpecialOf(spell)?.TargetsDying == true;
+            bool revive = SpecialOf(spell)?.TargetsDead == true;
             // An enemy given as the target (the single enemy chosen by default by commands) is ignored.
-            target = targetId is not null && Find(targetId) is { IsPlayer: true } ally ? ally : stabilize ? Dying.FirstOrDefault() : null;
+            target = targetId is not null && Find(targetId) is { IsPlayer: true } ally ? ally : stabilize ? Dying.FirstOrDefault() : revive ? Fallen.FirstOrDefault() : null;
             if (stabilize && target is null)
                 throw new LocalizedException("Personne n’est mourant dans le groupe.", "Nobody of the party is dying.");
-            if (target is not null && (!target.IsPlayer || target.Dead))
+            if (revive)
+            {
+                if (target is null || !target.Dead)
+                    throw new LocalizedException("Personne n’est mort depuis moins d’une minute dans le groupe.", "Nobody of the party died within the last minute.");
+                if (!Fallen.Contains(target))
+                    throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{target.Name[l]} est mort depuis trop longtemps.", $"{target.Name[l]} has been dead for too long.")));
+                if (spell.MaterialCostGp is { } cost && !CanPayComponent(cost))
+                    throw new LocalizedException(LocalizedText.Create(l => l.Pick(
+                        $"{spell.Name[l]} demande {spell.Material![l]} : le groupe n’a pas {cost} po.", $"{spell.Name[l]} needs {spell.Material![l]}: the party doesn’t have {cost} GP.")));
+            }
+            else if (target is not null && (!target.IsPlayer || target.Dead))
                 throw new LocalizedException("Cible invalide : un membre du groupe.", "Invalid target: a member of the party.");
             if (stabilize && (target!.HitPoints > 0 || target.Stable))
                 throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{target.Name[l]} n’est pas mourant.", $"{target.Name[l]} is not dying.")));

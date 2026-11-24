@@ -142,6 +142,13 @@ public interface IPartyRules
     Party Party { get; }
 
     /// <summary>
+    /// The game is over (<see cref="GameEngine.IsOver"/>): by default when the hero is dead. A system with reversible death
+    /// (resurrection) answers false while the party can still bring the hero back, and true once nothing can: the game then
+    /// ends on the death of the hero without recourse.
+    /// </summary>
+    bool IsOver => Party.Hero.Character.IsDead;
+
+    /// <summary>
     /// Where the party is and how lit it is, told by the engine whenever it may have changed (loading, after the GM's actions,
     /// before prompts, rolls, commands and encounters). The system decides what each member sees (light sources of the whole
     /// party, special senses) and what that changes. Returns a notice for the player and the GM when the change matters (e.g.

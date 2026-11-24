@@ -96,7 +96,7 @@ public sealed partial class GameEngine
         Session.LostEncounter = survivors is { } standing && !Character.IsDead
             ? new LostEncounter(Session.Story.CurrentChapter.Number, Scene.Number, Session.World.CurrentLocationId, standing)
             : null;
-        if (Character.IsDead)
+        if (IsOver)
         {
             await NarrateDeathAsync(outputs, report[Language], cancellationToken);
             return;

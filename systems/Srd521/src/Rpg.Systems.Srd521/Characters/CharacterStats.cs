@@ -442,6 +442,9 @@ public sealed class CharacterStats
     {
         var setup = new D20TestSetup(spec);
         setup.AddModifier(RulesText.Abbreviation(spec.Ability), AbilityModifier(spec.Ability));
+        // Raise Dead: coming back from the dead is an ordeal (−4 to D20 Tests, 1 less per Long Rest).
+        if (Sheet.D20Penalty > 0)
+            setup.AddModifier(new("Retour d’entre les morts", "Back from the dead"), -Sheet.D20Penalty);
 
         switch (spec.Kind)
         {

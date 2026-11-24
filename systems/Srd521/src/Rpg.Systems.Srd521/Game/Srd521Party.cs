@@ -86,7 +86,11 @@ public sealed partial class Srd521Party : IPartyRules
     /// When the hero sees nothing: alone or with nobody seeing either, the hero's own note; when a companion sees (Darkvision),
     /// who sees and who does not — what the party sees comes through them.
     /// </summary>
-    public LocalizedText Situation
+    public LocalizedText Situation => DeadSituation() is { } dead && dead != LocalizedText.Empty
+        ? LocalizedText.Create(l => dead[l] + (LightSituation[l].Length > 0 ? " " + LightSituation[l] : ""))
+        : LightSituation;
+
+    private LocalizedText LightSituation
     {
         get
         {

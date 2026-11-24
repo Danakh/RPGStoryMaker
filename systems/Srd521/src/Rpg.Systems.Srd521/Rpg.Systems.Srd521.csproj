@@ -6,6 +6,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Rpg.Systems.Srd521.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <EmbeddedResource Include="Content\Data\*.json" LogicalName="Rpg.Systems.Srd521.Data.%(Filename)%(Extension)" />
     <!-- Folders of content files (classes/<class>.json, spells/level-<n>.json, monsters/cr-<n>.json…), merged by ContentLoader.ReadFolder. -->
     <EmbeddedResource Include="Content\Data\**\*.json" Exclude="Content\Data\*.json" LogicalName="Rpg.Systems.Srd521.Data.$([System.String]::Copy('%(RecursiveDir)').Replace('\','/').Replace('/','.'))%(Filename)%(Extension)" />

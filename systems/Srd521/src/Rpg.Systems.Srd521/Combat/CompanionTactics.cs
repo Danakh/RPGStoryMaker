@@ -186,6 +186,7 @@ public sealed record CompanionTactics(IReadOnlyList<CompanionRule> Rules)
     /// <summary>Plays the turn of <paramref name="companion"/> (the current combatant) by its rules; the fight ends the turn.</summary>
     public static void PlayTurn(Fight fight, Combatant companion)
     {
+        Revive(fight, companion);
         foreach (var rule in (companion.Tactics ?? Default).Rules)
         {
             if (fight.IsOver || companion.IsDown || fight.Current != companion || companion.Incapacitated)
@@ -215,6 +216,25 @@ public sealed record CompanionTactics(IReadOnlyList<CompanionRule> Rules)
                     break;
             }
         }
+    }
+
+    /// <summary>
+    /// Before the rules: a companion who can cast Revivify on a party character fallen within the last minute does so first (the
+    /// hero before the others).
+    /// </summary>
+    private static void Revive(Fight fight, Combatant companion)
+    {
+        if (companion.IsDown || companion.Incapacitated || !fight.Fallen.Any())
+            return;
+        var spell = fight.CombatSpells().FirstOrDefault(s => s.Spell.Effect is SpellSpecialEffect { Id: Magic.Resurrection.ReviveEffect });
+        if (spell is null)
+            return;
+        foreach (var fallen in fight.Fallen.OrderBy(p => p.IsHero ? 0 : 1).ToList())
+            if (fight.CanCast(spell.Spell.Id, fallen.Id) is null)
+            {
+                fight.CastSpell(spell.Spell.Id, fallen.Id);
+                return;
+            }
     }
 
     /// <summary>The enemies in melee that still fight, the strongest first.</summary>

@@ -237,6 +237,9 @@ public sealed class Combatant
     internal int GuardiansTurn { get; set; } = -1;
     /// <summary>Confusion: the save DC of a confused creature (0 when not), repeated at the end of its turns.</summary>
     internal int ConfusedDc { get; set; }
+
+    /// <summary>Rounds a dead party character has been dead in this fight (Revivify works within 10: one minute).</summary>
+    internal int DeadRounds { get; set; }
     /// <summary>Phantasmal Killer: the damage dealt again each time the repeated save of <see cref="HoldDc"/> fails, its type and its spell id.</summary>
     internal string? HoldDamage { get; set; }
     internal Definitions.DamageType? HoldDamageType { get; set; }

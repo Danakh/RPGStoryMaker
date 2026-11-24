@@ -62,7 +62,7 @@ Loaded with the root `CLAUDE.md` when working in this folder. Keep it to what is
 
 - An action returning `GmEncounterRequired` makes the engine call `IPartyRules.StartEncounter`; while `GameEngine.Encounter` is set, inputs go to `ActAsync` (no GM call). Decisive lines (`EncounterLine.Highlight`) are narrated by the GM right away unless `NarrateEncounterHighlights` is off; the final `Report` goes to the GM. Named NPC foes killed → marked dead (`IEncounter.Defeated`); fallen followers too.
 - Improvised fights against a hostile NPC who is here name a foe after it (`NameFoes`). After a lost fight the survivors are kept (`GameSession.LostEncounter`) and come back wounded if the fight starts again in the same scene and place.
-- **Death of the PC** (`IPlayerCharacter.IsDead`): the GM narrates an epilogue, then the game is over (`IsOver`).
+- **Death of the PC** (`IPlayerCharacter.IsDead`) is **reversible**: `GameEngine.IsOver` asks `IPartyRules.IsOver` (default: the hero is dead). A system with resurrection answers false while the party can still bring the hero back (the game goes on with the companions, the GM is told through `IPartyRules.Situation`, inputs stay accepted) and true when nothing can; only then does the GM narrate the epilogue. A companion brought back becomes alive and follows again (`SyncCompanions`).
 
 ## Automatic player, walkthrough, bench
 

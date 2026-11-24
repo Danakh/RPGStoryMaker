@@ -186,6 +186,18 @@ public sealed record CharacterSheet
     public bool Dead { get; init; }
 
     /// <summary>
+    /// Game minutes since the character died, counted on the game clock (<see cref="Magic.Resurrection.Age"/>); null when alive,
+    /// and for a body dead before the clock was kept (a save of an older format): too old to be brought back.
+    /// </summary>
+    public int? MinutesDead { get; init; }
+
+    /// <summary>Gentle Repose on the body: minutes left during which <see cref="MinutesDead"/> does not advance.</summary>
+    public int PreservedMinutes { get; init; }
+
+    /// <summary>Raise Dead's penalty to D20 Tests (4 at first, 1 less per Long Rest); 0 normally.</summary>
+    public int D20Penalty { get; init; }
+
+    /// <summary>
     /// The monster the character turned into (a lycanthrope's curse at 0 Hit Points): they are now under the GM's control,
     /// lost to the party like a dead character (<see cref="Dead"/> is true as well); null otherwise.
     /// </summary>

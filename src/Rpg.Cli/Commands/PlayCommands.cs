@@ -284,6 +284,10 @@ public static class PlayCommands
                 Console.WriteLine(l.Pick($"Partie terminée : {engine.Character.Name} a succombé.", $"Game over: {engine.Character.Name} is dead."));
                 break;
             }
+            if (showStatus && engine.Character.IsDead)
+                Console.WriteLine(l.Pick(
+                    $"  ✝ {engine.Character.Name} est mort, mais le groupe peut le ramener : /ressusciter <lanceur|prêtre> <sort> {engine.Character.Name.Split(' ')[0]} (voir la fiche).",
+                    $"  ✝ {engine.Character.Name} is dead, but the party can bring them back: /resurrect <caster|priest> <spell> {engine.Character.Name.Split(' ')[0]} (see the sheet)."));
             if (engine.Encounter is { } encounter && showStatus)
             {
                 Console.WriteLine(encounter.Status[l]);
