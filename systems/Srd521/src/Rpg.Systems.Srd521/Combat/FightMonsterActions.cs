@@ -31,6 +31,7 @@ public sealed partial class Fight
     /// <summary>At the start of a monster's turn, each action waiting for its recharge rolls a d6 ("Recharge 5–6").</summary>
     internal void RechargeActions(Combatant monster)
     {
+        RechargeTraits(monster);
         foreach (var action in monster.Monster?.SaveAttacks ?? [])
         {
             if (action.Recharge is not { } recharge || action.PerDay is not null || monster.SpellsCast.GetValueOrDefault(ActionKey(action)) == 0)
@@ -103,7 +104,10 @@ public sealed partial class Fight
                 damage *= 1.25;
             double expected = fails * damage + (action.HalfOnSuccess ? (1 - fails) * damage / 2 : 0);
             if (action.Condition is { } condition && !p.Conditions.Has(condition))
-                expected += fails * 5;
+                expected += fails * (condition is Condition.Stunned or Condition.Paralyzed or Condition.Incapacitated or Condition.Unconscious or Condition.Petrified ? 15 : 5);
+            // A condition that burns each turn (Spores): about two turns of it.
+            if (action.ConditionDamage is { } burning && action.ConditionDamageType is { } burningType && action.Condition is { } burnt && !p.Conditions.Has(burnt))
+                expected += fails * 2 * AttackOption.Average(DiceExpression.Parse(burning)) * DefenseFactor(p, burningType);
             if (action.Hindrance is not null && !p.IsDown)
                 expected += fails * 5;
             if (action.CorrodesMetal && MetalTarget(p) is not null)
@@ -212,6 +216,8 @@ public sealed partial class Fight
                     Hold(t, action.Dc, condition, action.Ability);
                     t.HoldWorsens = action.Worsens;
                 }
+                if (action.ConditionDamage is not null && t.Conditions.Has(condition))
+                    StartConditionDamage(monster, action, t);
                 if (concentration is not null && t.Conditions.Has(condition))
                 {
                     t.ConcentrationBy = monster.Id;

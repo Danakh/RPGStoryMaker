@@ -1,0 +1,118 @@
+// Monster stat blocks of SRD 5.2.1 ("Monsters A–Z" and "Animals"), checked against both PDFs.
+[
+  {
+    "id": "giant-ape", "name": {"en": "Giant Ape", "fr": "Singe géant"},
+    "type": {"en": "Huge Beast, Unaligned", "fr": "Bête de taille TG, non alignée"},
+    "size": "huge", "armorClass": 12, "hitPoints": 168, "hitDice": "16d12+64", "speed": 40, "initiative": 5,
+    "abilities": {"strength": 23, "dexterity": 14, "constitution": 18, "intelligence": 5, "wisdom": 12, "charisma": 7},
+    "skills": {"athletics": 9, "perception": 4, "survival": 4},
+    "challengeRating": "7", "experience": 2900, "proficiencyBonus": 3,
+    "traits": [
+      {"kind": "bonusMove", "feet": 20, "name": {"en": "Leap", "fr": "Bond"}, "description": {"en": "Bonus Action. The ape jumps up to 30 feet by spending 10 feet of movement.", "fr": "Action Bonus. Le singe effectue un saut d’un maximum de 9 m en dépensant 3 m de déplacement."}},
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The ape makes two Fist attacks.", "fr": "Le singe effectue deux attaques de Poing."}}
+    ],
+    "attacks": [
+      {"id": "fist", "name": {"en": "Fist", "fr": "Poing"}, "kind": "melee", "bonus": 9, "reach": 10, "damage": "3d10+6", "damageType": "bludgeoning"}
+    ],
+    "saveAttacks": [
+      {"id": "boulder-toss", "name": {"en": "Boulder Toss", "fr": "Jet de rocher"}, "ability": "dexterity", "dc": 17, "area": "group", "rangeFeet": 90, "damage": "7d6", "damageType": "bludgeoning", "halfOnSuccess": true, "condition": "prone", "recharge": 6}
+    ]
+  },
+  {
+    "id": "oni", "name": {"en": "Oni", "fr": "Oni"},
+    "type": {"en": "Large Fiend, Lawful Evil", "fr": "Fiélon de taille G, Loyal Mauvais"},
+    "size": "large", "armorClass": 17, "hitPoints": 119, "hitDice": "14d10+42", "speed": 30, "flySpeed": 30, "initiative": 0,
+    "abilities": {"strength": 19, "dexterity": 11, "constitution": 16, "intelligence": 14, "wisdom": 12, "charisma": 15},
+    "savingThrows": {"dexterity": 3, "constitution": 6, "wisdom": 4, "charisma": 5},
+    "skills": {"arcana": 5, "deception": 8, "perception": 4},
+    "challengeRating": "7", "experience": 2900, "proficiencyBonus": 3, "darkvision": 60,
+    "resistances": ["cold"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Invisibility", "fr": "Invisibilité"}, "description": {"en": "Bonus Action. The oni casts Invisibility on itself, requiring no spell components and using the same spellcasting ability as Spellcasting.", "fr": "Action Bonus. L’oni lance invisibilité sur lui-même, sans composantes de sort, avec la même caractéristique d’incantation que pour Incantation."}},
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The oni makes two Claw or Nightmare Ray attacks. It can replace one attack with a use of Spellcasting.", "fr": "L’oni effectue deux attaques de Griffe ou de Rayon de cauchemar. Il peut remplacer l’une de ces attaques par une utilisation d’Incantation."}},
+      {"kind": "regeneration", "hitPoints": 10, "name": {"en": "Regeneration", "fr": "Régénération"}, "description": {"en": "The oni regains 10 Hit Points at the start of each of its turns if it has at least 1 Hit Point.", "fr": "L’oni récupère 10 points de vie au début de chacun de ses tours s’il lui reste au moins 1 point de vie."}},
+      {"kind": "text", "name": {"en": "Shape-Shift", "fr": "Changement d’aspect"}, "description": {"en": "The oni shape-shifts into a Small or Medium Humanoid or a Large Giant, or it returns to its true form. Other than its size, its game statistics are the same in each form. Any equipment it is wearing or carrying isn’t transformed.", "fr": "L’oni se transforme en Humanoïde de taille P ou M, en Géant de taille G ou bien retrouve sa forme véritable. Hormis sa catégorie de taille, son profil reste le même, quelle que soit sa forme. Rien de ce qu’il porte n’est transformé."}},
+      {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The oni casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 13): 1/Day Each: Charm Person (level 2 version), Darkness, Gaseous Form, Sleep", "fr": "L’oni lance l’un des sorts suivants sans composantes matérielles, le Charisme étant sa caractéristique d’incantation (DD de sauvegarde 13) : 1/jour chacun : charme-personne (au 2e niveau), forme gazeuse, sommeil, ténèbres"}}
+    ],
+    "spells": [{"spell": "charm-person", "level": 2, "dc": 13, "attackBonus": 5, "perDay": 1, "ability": "charisma"}, {"spell": "sleep", "level": 1, "dc": 13, "attackBonus": 5, "perDay": 1, "ability": "charisma"}],
+    "attacks": [
+      {"id": "claw", "name": {"en": "Claw", "fr": "Griffe"}, "kind": "melee", "bonus": 7, "reach": 10, "damage": "1d12+4", "damageType": "slashing", "extraDamage": "2d8", "extraDamageType": "necrotic"},
+      {"id": "nightmare-ray", "name": {"en": "Nightmare Ray", "fr": "Rayon de cauchemar"}, "kind": "ranged", "bonus": 5, "rangeNormal": 60, "rangeLong": 60, "damage": "2d6+2", "damageType": "psychic", "conditionOnHit": "frightened", "conditionOnHitMaxSize": "gargantuan", "conditionOnHitUntil": "sourceTurnStart"}
+    ]
+  },
+  {
+    "id": "shield-guardian", "name": {"en": "Shield Guardian", "fr": "Garde animé"},
+    "type": {"en": "Large Construct, Unaligned", "fr": "Artificiel de taille G, non aligné"},
+    "size": "large", "armorClass": 17, "hitPoints": 142, "hitDice": "15d10+60", "speed": 30, "initiative": -1,
+    "abilities": {"strength": 18, "dexterity": 8, "constitution": 18, "intelligence": 7, "wisdom": 10, "charisma": 3},
+    "challengeRating": "7", "experience": 2900, "proficiencyBonus": 3, "darkvision": 60,
+    "immunities": ["poison"], "conditionImmunities": ["charmed", "frightened", "paralyzed", "petrified", "poisoned"], "exhaustionImmunity": true,
+    "traits": [
+      {"kind": "text", "name": {"en": "Bound", "fr": "Pacte magique"}, "description": {"en": "The guardian is magically bound to an amulet. While the guardian and its amulet are on the same plane of existence, the amulet’s wearer can telepathically call the guardian to travel to it, and the guardian knows the distance and direction to the amulet. If the guardian is within 60 feet of the amulet’s wearer, half of any damage the wearer takes (round up) is transferred to the guardian.", "fr": "Le garde animé est magiquement lié à une amulette. Tant que le garde et son amulette sont sur le même plan d’existence, le porteur de l’amulette peut ordonner télépathiquement au garde de se rendre auprès de l’objet, l’Artificiel ayant une notion précise de la distance qui le sépare de l’amulette et de sa direction. Si le garde se trouve dans un rayon de 18 m du porteur de l’amulette, la moitié des dégâts subis par le porteur (arrondis au supérieur) sont en fait transférés sur le garde."}},
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The guardian makes two Fist attacks.", "fr": "Le garde animé effectue deux attaques de Poing."}},
+      {"kind": "text", "name": {"en": "Protection", "fr": "Protection"}, "description": {"en": "Reaction. Trigger: An attack roll hits the wearer of the guardian’s amulet while the wearer is within 5 feet of the guardian. Response: The wearer gains a +5 bonus to AC, including against the triggering attack and possibly causing it to miss, until the start of the guardian’s next turn.", "fr": "Réaction. Déclencheur : un jet d’attaque touche le porteur de l’amulette du garde animé alors qu’ils sont dans un rayon de 1,50 m l’un de l’autre. Conséquences : le porteur reçoit un bonus de +5 à la CA, y compris contre l’attaque correspondante (ce qui peut la faire rater), jusqu’au début du tour suivant du garde animé."}},
+      {"kind": "regeneration", "hitPoints": 10, "name": {"en": "Regeneration", "fr": "Régénération"}, "description": {"en": "The guardian regains 10 Hit Points at the start of each of its turns if it has at least 1 Hit Point.", "fr": "Le garde animé récupère 10 points de vie au début de chacun de ses tours s’il lui reste au moins 1 point de vie."}},
+      {"kind": "text", "name": {"en": "Spell Storing", "fr": "Stockage de sort"}, "description": {"en": "A spellcaster who wears the guardian’s amulet can cause the guardian to store one spell of level 4 or lower. To do so, the wearer must cast the spell on the guardian while within 5 feet of it. The spell has no effect but is stored within the guardian. Any previously stored spell is lost when a new spell is stored. The guardian can cast the spell stored with any parameters set by the original caster, requiring no spell components and using the caster’s spellcasting ability. The stored spell is then lost.", "fr": "Un incantateur qui porte l’amulette du garde animé peut stocker un sort du 4e niveau ou inférieur dans l’Artificiel. Pour ce faire, le porteur doit lancer le sort sur le garde animé en étant à 1,50 m ou moins de lui. Le sort n’a aucun effet immédiat ; il est stocké dans le garde. Tout sort précédemment stocké est perdu quand on en stocke un nouveau. Le garde animé peut lancer le sort stocké avec tous les paramètres choisis par l’incantateur de départ, sans composantes de sort et en prenant la caractéristique d’incantation de cet incantateur. Le sort stocké est alors perdu."}}
+    ],
+    "attacks": [
+      {"id": "fist", "name": {"en": "Fist", "fr": "Poing"}, "kind": "melee", "bonus": 7, "reach": 10, "damage": "2d6+4", "damageType": "bludgeoning", "extraDamage": "2d6", "extraDamageType": "force"}
+    ]
+  },
+  {
+    "id": "stone-giant", "name": {"en": "Stone Giant", "fr": "Géant des pierres"},
+    "type": {"en": "Huge Giant, Neutral", "fr": "Géant de taille TG, Neutre"},
+    "size": "huge", "armorClass": 17, "hitPoints": 126, "hitDice": "11d12+55", "speed": 40, "initiative": 5,
+    "abilities": {"strength": 23, "dexterity": 15, "constitution": 20, "intelligence": 10, "wisdom": 12, "charisma": 9},
+    "savingThrows": {"dexterity": 5, "constitution": 8, "wisdom": 4},
+    "skills": {"athletics": 12, "perception": 4, "stealth": 5},
+    "challengeRating": "7", "experience": 2900, "proficiencyBonus": 3, "darkvision": 60,
+    "traits": [
+      {"kind": "deflectMissile", "reduction": "1d10+6", "ability": "dexterity", "dc": 17, "damage": "1d10+6", "recharge": 5, "name": {"en": "Deflect Missile (Recharge 5–6)", "fr": "Parade de projectile (recharge 5–6)"}, "description": {"en": "Reaction. Trigger: The giant is hit by a ranged attack roll and takes Bludgeoning, Piercing, or Slashing damage from it. Response: The giant reduces the damage it takes from the attack by 11 (1d10 + 6), and if that damage is reduced to 0, the giant can redirect some of the attack’s force. Dexterity Saving Throw: DC 17, one creature the giant can see within 60 feet. Failure: 11 (1d10 + 6) Force damage.", "fr": "Réaction. Déclencheur : le géant est touché par un jet d’attaque à distance qui lui inflige des dégâts contondants, perforants ou tranchants. Conséquences : le géant réduit les dégâts infligés par l’attaque de 11 (1d10 + 6) ; si ces dégâts sont réduits à 0, le géant peut réorienter une partie de l’impact. JS Dextérité : DD 17, une créature que le géant voit dans un rayon de 18 m. Échec : 11 (1d10 + 6) dégâts de force."}},
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The giant makes two attacks, using Stone Club or Boulder in any combination.", "fr": "Le géant effectue deux attaques, réparties à sa guise entre Gourdin de pierre et Rocher."}}
+    ],
+    "attacks": [
+      {"id": "stone-club", "name": {"en": "Stone Club", "fr": "Gourdin de pierre"}, "kind": "melee", "bonus": 9, "reach": 15, "damage": "3d10+6", "damageType": "bludgeoning"},
+      {"id": "boulder", "name": {"en": "Boulder", "fr": "Rocher"}, "kind": "ranged", "bonus": 9, "rangeNormal": 60, "rangeLong": 240, "damage": "2d8+6", "damageType": "bludgeoning", "conditionOnHit": "prone", "conditionOnHitMaxSize": "large"}
+    ]
+  },
+  {
+    "id": "young-black-dragon", "name": {"en": "Young Black Dragon", "fr": "Jeune dragon noir"},
+    "type": {"en": "Large Dragon (Chromatic), Chaotic Evil", "fr": "Dragon (Chromatique) de taille G, Chaotique Mauvais"},
+    "size": "large", "armorClass": 18, "hitPoints": 127, "hitDice": "15d10+45", "speed": 40, "flySpeed": 80, "swimSpeed": 40, "initiative": 5,
+    "abilities": {"strength": 19, "dexterity": 14, "constitution": 17, "intelligence": 12, "wisdom": 11, "charisma": 15},
+    "savingThrows": {"dexterity": 5, "wisdom": 3},
+    "skills": {"perception": 6, "stealth": 5},
+    "challengeRating": "7", "experience": 2900, "proficiencyBonus": 3, "darkvision": 120,
+    "immunities": ["acid"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Amphibious", "fr": "Amphibie"}, "description": {"en": "The dragon can breathe air and water.", "fr": "Le dragon peut respirer sous l’eau comme à l’air libre."}},
+      {"kind": "multiattack", "count": 3, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The dragon makes three Rend attacks.", "fr": "Le dragon effectue trois attaques de Saignée."}}
+    ],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 7, "reach": 10, "damage": "2d4+4", "damageType": "slashing", "extraDamage": "1d6", "extraDamageType": "acid"}
+    ],
+    "saveAttacks": [
+      {"id": "acid-breath", "name": {"en": "Acid Breath", "fr": "Souffle d’acide"}, "ability": "dexterity", "dc": 14, "area": "near", "damage": "14d6", "damageType": "acid", "halfOnSuccess": true, "recharge": 5}
+    ]
+  },
+  {
+    "id": "young-copper-dragon", "name": {"en": "Young Copper Dragon", "fr": "Jeune dragon de cuivre"},
+    "type": {"en": "Large Dragon (Metallic), Chaotic Good", "fr": "Dragon (Métallique) de taille G, Chaotique Bon"},
+    "size": "large", "armorClass": 17, "hitPoints": 119, "hitDice": "14d10+42", "speed": 40, "flySpeed": 80, "initiative": 4,
+    "abilities": {"strength": 19, "dexterity": 12, "constitution": 17, "intelligence": 16, "wisdom": 13, "charisma": 15},
+    "savingThrows": {"dexterity": 4, "wisdom": 4},
+    "skills": {"deception": 5, "perception": 7, "stealth": 4},
+    "challengeRating": "7", "experience": 2900, "proficiencyBonus": 3, "darkvision": 120,
+    "immunities": ["acid"],
+    "traits": [
+      {"kind": "multiattack", "count": 3, "replace": ["slowing-breath"], "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The dragon makes three Rend attacks. It can replace one attack with a use of Slowing Breath.", "fr": "Le dragon effectue trois attaques de Saignée. Il peut remplacer l’une de ces attaques par une utilisation de Souffle ralentissant."}}
+    ],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 7, "reach": 10, "damage": "2d10+4", "damageType": "slashing"}
+    ],
+    "saveAttacks": [
+      {"id": "acid-breath", "name": {"en": "Acid Breath", "fr": "Souffle d’acide"}, "ability": "dexterity", "dc": 14, "area": "near", "damage": "9d8", "damageType": "acid", "halfOnSuccess": true, "recharge": 5},
+      {"id": "slowing-breath", "name": {"en": "Slowing Breath", "fr": "Souffle ralentissant"}, "ability": "constitution", "dc": 14, "area": "near", "hindrance": "slowed"}
+    ]
+  }
+]

@@ -1,0 +1,212 @@
+// Monster stat blocks of SRD 5.2.1 ("Monsters A–Z" and "Animals"), checked against both PDFs.
+[
+  {
+    "id": "chimera", "name": {"en": "Chimera", "fr": "Chimère"},
+    "type": {"en": "Large Monstrosity, Chaotic Evil", "fr": "Monstruosité de taille G, Chaotique Mauvaise"},
+    "size": "large", "armorClass": 14, "hitPoints": 114, "hitDice": "12d10+48", "speed": 30, "flySpeed": 60, "initiative": 0,
+    "abilities": {"strength": 19, "dexterity": 11, "constitution": 19, "intelligence": 3, "wisdom": 14, "charisma": 10},
+    "skills": {"perception": 8},
+    "challengeRating": "6", "experience": 2300, "proficiencyBonus": 3, "darkvision": 60,
+    "traits": [
+      {"kind": "multiattack", "count": 3, "replace": ["fire-breath"], "limits": {"ram": 1, "bite": 1, "claw": 1}, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The chimera makes one Ram attack, one Bite attack, and one Claw attack. It can replace the Claw attack with a use of Fire Breath if available.", "fr": "La chimère effectue trois attaques : une de Coup de bélier, une de Griffe et une de Morsure. Elle peut remplacer l’attaque de Griffe par une utilisation de son Souffle de feu si disponible."}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 7, "damage": "2d6+4", "damageType": "piercing", "extraDamageWithAdvantage": "2d6"},
+      {"id": "claw", "name": {"en": "Claw", "fr": "Griffe"}, "kind": "melee", "bonus": 7, "damage": "1d6+4", "damageType": "slashing"},
+      {"id": "ram", "name": {"en": "Ram", "fr": "Coup de bélier"}, "kind": "melee", "bonus": 7, "damage": "1d12+4", "damageType": "bludgeoning", "conditionOnHit": "prone", "conditionOnHitMaxSize": "medium"}
+    ],
+    "saveAttacks": [
+      {"id": "fire-breath", "name": {"en": "Fire Breath", "fr": "Souffle de feu"}, "ability": "dexterity", "dc": 15, "area": "melee", "damage": "7d8", "damageType": "fire", "halfOnSuccess": true, "recharge": 5}
+    ]
+  },
+  {
+    "id": "drider", "name": {"en": "Drider", "fr": "Drider"},
+    "type": {"en": "Large Monstrosity, Chaotic Evil", "fr": "Monstruosité de taille G, Chaotique Mauvaise"},
+    "size": "large", "armorClass": 19, "hitPoints": 123, "hitDice": "13d10+52", "speed": 30, "initiative": 4,
+    "abilities": {"strength": 16, "dexterity": 19, "constitution": 18, "intelligence": 13, "wisdom": 16, "charisma": 12},
+    "skills": {"perception": 6, "stealth": 10},
+    "challengeRating": "6", "experience": 2300, "proficiencyBonus": 3, "darkvision": 120,
+    "traits": [
+      {"kind": "text", "name": {"en": "Magic of the Spider Queen (Recharge 5–6)", "fr": "Magie de la Reine Araignée (recharge 5–6)"}, "description": {"en": "Bonus Action. The drider casts Darkness, Faerie Fire, or Web, requiring no Material components and using Wisdom as the spellcasting ability (spell save DC 14).", "fr": "Action Bonus. Le drider lance lueurs féeriques, ténèbres ou toile d’araignée, sans composantes matérielles, la Sagesse étant sa caractéristique d’incantation (DD de sauvegarde 14)."}},
+      {"kind": "multiattack", "count": 3, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The drider makes three attacks, using Foreleg or Poison Burst in any combination.", "fr": "Le drider effectue trois attaques, réparties à sa guise entre Patte avant et Décharge toxique."}},
+      {"kind": "text", "name": {"en": "Spider Climb", "fr": "Pattes d’araignée"}, "description": {"en": "The drider can climb difficult surfaces, including along ceilings, without needing to make an ability check.", "fr": "Le drider peut parcourir les parois les plus difficiles à escalader, y compris les plafonds, sans passer par un test de caractéristique."}},
+      {"kind": "sunlightSensitivity", "name": {"en": "Sunlight Sensitivity", "fr": "Sensibilité au soleil"}, "description": {"en": "While in sunlight, the drider has Disadvantage on ability checks and attack rolls.", "fr": "Tant qu’il est exposé à la lumière du soleil, le drider subit le Désavantage aux tests de caractéristique et aux jets d’attaque."}},
+      {"kind": "text", "name": {"en": "Web Walker", "fr": "Marche dans les toiles"}, "description": {"en": "The drider ignores movement restrictions caused by webs, and the drider knows the location of any other creature in contact with the same web.", "fr": "Le drider n’est pas soumis aux contraintes de déplacement imposées par les toiles et connaît la position de toute autre créature en contact avec la même toile que lui."}}
+    ],
+    "attacks": [
+      {"id": "foreleg", "name": {"en": "Foreleg", "fr": "Patte avant"}, "kind": "melee", "bonus": 7, "reach": 10, "damage": "2d8+4", "damageType": "piercing"},
+      {"id": "poison-burst", "name": {"en": "Poison Burst", "fr": "Décharge toxique"}, "kind": "ranged", "bonus": 6, "rangeNormal": 120, "rangeLong": 120, "damage": "3d6+3", "damageType": "poison"}
+    ]
+  },
+  {
+    "id": "invisible-stalker", "name": {"en": "Invisible Stalker", "fr": "Traqueur invisible"},
+    "type": {"en": "Large Elemental, Neutral", "fr": "Élémentaire de taille G, Neutre"},
+    "size": "large", "armorClass": 14, "hitPoints": 97, "hitDice": "13d10+26", "speed": 50, "flySpeed": 50, "initiative": 7,
+    "abilities": {"strength": 16, "dexterity": 19, "constitution": 14, "intelligence": 10, "wisdom": 15, "charisma": 11},
+    "skills": {"perception": 8, "stealth": 10},
+    "challengeRating": "6", "experience": 2300, "proficiencyBonus": 3, "darkvision": 60,
+    "resistances": ["bludgeoning", "piercing", "slashing"], "immunities": ["poison"], "conditionImmunities": ["grappled", "paralyzed", "petrified", "poisoned", "prone", "restrained", "unconscious"], "exhaustionImmunity": true,
+    "traits": [
+      {"kind": "text", "name": {"en": "Air Form", "fr": "Corps d’air"}, "description": {"en": "The stalker can enter an enemy’s space and stop there. It can move through a space as narrow as 1 inch without expending extra movement to do so.", "fr": "Le traqueur peut pénétrer dans un espace occupé par un ennemi et s’y arrêter. Il peut se déplacer dans un espace étroit d’une largeur minimale de 2,5 cm sans dépense supplémentaire en déplacement."}},
+      {"kind": "innateCondition", "condition": "invisible", "name": {"en": "Invisibility", "fr": "Invisibilité"}, "description": {"en": "The stalker has the Invisible condition.", "fr": "Le traqueur bénéficie de l’état Invisible."}},
+      {"kind": "multiattack", "count": 3, "replace": ["vortex"], "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The stalker makes three Wind Swipe attacks. It can replace one attack with a use of Vortex.", "fr": "Le traqueur effectue trois attaques de Pique de vent. Il peut remplacer l’une de ces attaques par une utilisation de Vortex."}}
+    ],
+    "attacks": [
+      {"id": "wind-swipe", "name": {"en": "Wind Swipe", "fr": "Pique de vent"}, "kind": "melee", "bonus": 7, "damage": "2d6+4", "damageType": "force"}
+    ],
+    "saveAttacks": [
+      {"id": "vortex", "name": {"en": "Vortex", "fr": "Vortex"}, "ability": "constitution", "dc": 14, "maxSize": "large", "damage": "1d8+3", "damageType": "thunder", "grapple": {"escapeDc": 13, "maxSize": "large", "turnDamage": "2d6", "turnDamageType": "thunder", "onHolderTurn": true}}
+    ]
+  },
+  {
+    "id": "mage", "name": {"en": "Mage", "fr": "Mage"},
+    "type": {"en": "Medium or Small Humanoid (Wizard), Neutral", "fr": "Humanoïde (Magicien) de taille M ou P, Neutre"},
+    "size": "medium", "armorClass": 15, "hitPoints": 81, "hitDice": "18d8", "speed": 30, "initiative": 2,
+    "abilities": {"strength": 9, "dexterity": 14, "constitution": 11, "intelligence": 17, "wisdom": 12, "charisma": 11},
+    "savingThrows": {"intelligence": 6, "wisdom": 4},
+    "skills": {"arcana": 6, "history": 6, "perception": 4},
+    "challengeRating": "6", "experience": 2300, "proficiencyBonus": 3,
+    "traits": [
+      {"kind": "text", "name": {"en": "Misty Step (3/Day)", "fr": "Foulée brumeuse (3/jour)"}, "description": {"en": "Bonus Action. The mage casts Misty Step, using the same spellcasting ability as Spellcasting.", "fr": "Action Bonus. Le mage lance foulée brumeuse, avec la même caractéristique d’incantation que pour Incantation."}},
+      {"kind": "multiattack", "count": 3, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The mage makes three Arcane Burst attacks.", "fr": "Le mage effectue trois attaques de Jaillissement arcanique."}},
+      {"kind": "text", "name": {"en": "Protective Magic (3/Day)", "fr": "Magie protectrice (3/jour)"}, "description": {"en": "Reaction. The mage casts Counterspell or Shield in response to the spell’s trigger, using the same spellcasting ability as Spellcasting.", "fr": "Réaction. Le mage lance bouclier ou contresort en réponse au déclencheur du sort correspondant, avec la même caractéristique d’incantation que pour Incantation."}},
+      {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The mage casts one of the following spells, using Intelligence as the spellcasting ability (spell save DC 14): At Will: Detect Magic, Light, Mage Armor (included in AC), Mage Hand, Prestidigitation 2/Day Each: Fireball (level 4 version), Invisibility 1/Day Each: Cone of Cold, Fly", "fr": "Le mage lance l’un des sorts suivants, l’Intelligence étant sa caractéristique d’incantation (DD de sauvegarde 14) : À volonté : armure du mage (compris dans la CA), détection de la magie, lumière, main du mage, prestidigitation 2/jour chacun : boule de feu (au 4e niveau), invisibilité 1/jour chacun : cône de froid, vol"}}
+    ],
+    "spells": [{"spell": "fireball", "level": 4, "dc": 14, "attackBonus": 6, "perDay": 2, "ability": "intelligence"}, {"spell": "invisibility", "level": 2, "dc": 14, "attackBonus": 6, "perDay": 2, "ability": "intelligence"}],
+    "attacks": [
+      {"id": "arcane-burst", "name": {"en": "Arcane Burst", "fr": "Jaillissement arcanique"}, "kind": "meleeOrRanged", "bonus": 6, "rangeNormal": 120, "rangeLong": 120, "damage": "3d8+3", "damageType": "force"}
+    ]
+  },
+  {
+    "id": "mammoth", "name": {"en": "Mammoth", "fr": "Mammouth"},
+    "type": {"en": "Huge Beast, Unaligned", "fr": "Bête de taille TG, non alignée"},
+    "size": "huge", "armorClass": 13, "hitPoints": 126, "hitDice": "11d12+55", "speed": 50, "initiative": 2,
+    "abilities": {"strength": 24, "dexterity": 9, "constitution": 21, "intelligence": 3, "wisdom": 11, "charisma": 6},
+    "savingThrows": {"strength": 10, "constitution": 8},
+    "challengeRating": "6", "experience": 2300, "proficiencyBonus": 3,
+    "traits": [
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The mammoth makes two Gore attacks.", "fr": "Le mammouth effectue deux attaques de Coup de défense."}}
+    ],
+    "attacks": [
+      {"id": "gore", "name": {"en": "Gore", "fr": "Coup de défense"}, "kind": "melee", "bonus": 10, "reach": 10, "damage": "2d10+7", "damageType": "piercing", "conditionOnHit": "prone", "conditionOnHitMaxSize": "huge"}
+    ],
+    "saveAttacks": [
+      {"id": "trample", "name": {"en": "Trample", "fr": "Piétinement"}, "ability": "dexterity", "dc": 18, "bonusAction": true, "targetCondition": "prone", "damage": "4d10+7", "damageType": "bludgeoning", "halfOnSuccess": true}
+    ]
+  },
+  {
+    "id": "medusa", "name": {"en": "Medusa", "fr": "Méduse"},
+    "type": {"en": "Medium Monstrosity, Lawful Evil", "fr": "Monstruosité de taille M, Loyale Mauvaise"},
+    "size": "medium", "armorClass": 15, "hitPoints": 127, "hitDice": "17d8+51", "speed": 30, "initiative": 6,
+    "abilities": {"strength": 10, "dexterity": 17, "constitution": 16, "intelligence": 12, "wisdom": 13, "charisma": 15},
+    "skills": {"deception": 5, "perception": 4, "stealth": 6},
+    "challengeRating": "6", "experience": 2300, "proficiencyBonus": 3, "darkvision": 150,
+    "traits": [
+      {"kind": "multiattack", "count": 3, "limits": {"claw": 2, "snake-hair": 1}, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The medusa makes two Claw attacks and one Snake Hair attack, or it makes three Poison Ray attacks.", "fr": "La méduse effectue une attaque de Chevelure de serpents et deux de Griffe, ou bien elle effectue trois attaques de Rayon toxique."}}
+    ],
+    "attacks": [
+      {"id": "claw", "name": {"en": "Claw", "fr": "Griffe"}, "kind": "melee", "bonus": 6, "damage": "2d6+3", "damageType": "slashing"},
+      {"id": "snake-hair", "name": {"en": "Snake Hair", "fr": "Chevelure de serpents"}, "kind": "melee", "bonus": 6, "damage": "1d4+3", "damageType": "piercing", "extraDamage": "4d6", "extraDamageType": "poison"},
+      {"id": "poison-ray", "name": {"en": "Poison Ray", "fr": "Rayon toxique"}, "kind": "ranged", "bonus": 5, "rangeNormal": 150, "rangeLong": 150, "damage": "2d8+2", "damageType": "poison"}
+    ],
+    "saveAttacks": [
+      {"id": "petrifying-gaze", "name": {"en": "Petrifying Gaze", "fr": "Regard pétrifiant"}, "ability": "constitution", "dc": 13, "bonusAction": true, "recharge": 5, "area": "near", "condition": "restrained", "repeatSave": true, "worsens": "petrified"}
+    ]
+  },
+  {
+    "id": "pirate-captain", "name": {"en": "Pirate Captain", "fr": "Capitaine pirate"},
+    "type": {"en": "Medium or Small Humanoid, Neutral", "fr": "Humanoïde de taille M ou P, Neutre"},
+    "size": "medium", "armorClass": 17, "hitPoints": 84, "hitDice": "13d8+26", "speed": 30, "initiative": 7,
+    "abilities": {"strength": 10, "dexterity": 18, "constitution": 14, "intelligence": 10, "wisdom": 14, "charisma": 17},
+    "savingThrows": {"strength": 3, "dexterity": 7, "wisdom": 5, "charisma": 6},
+    "skills": {"acrobatics": 7, "perception": 5},
+    "challengeRating": "6", "experience": 2300, "proficiencyBonus": 3,
+    "traits": [
+      {"kind": "multiattack", "count": 3, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The pirate makes three attacks, using Rapier or Pistol in any combination.", "fr": "Le pirate effectue trois attaques, réparties à sa guise entre Rapière et Pistolet."}},
+      {"kind": "parry", "bonus": 3, "name": {"en": "Riposte", "fr": "Parade-riposte"}, "description": {"en": "Reaction. Trigger: The pirate is hit by a melee attack roll while holding a weapon. Response: The pirate adds 3 to its AC against that attack, possibly causing it to miss. On a miss, the pirate makes one Rapier attack against the triggering creature if within range.", "fr": "Réaction. Déclencheur : le pirate est touché par un jet d’attaque de corps à corps alors qu’il tient une arme. Conséquences : le pirate ajoute 3 à sa CA contre cette attaque, ce qui peut la faire rater. En cas d’échec de l’attaque, le pirate effectue une attaque de Rapière contre la créature qui a déclenché sa Réaction si celle-ci est à portée."}}
+    ],
+    "attacks": [
+      {"id": "rapier", "name": {"en": "Rapier", "fr": "Rapière"}, "kind": "melee", "bonus": 7, "damage": "2d8+4", "damageType": "piercing"},
+      {"id": "pistol", "name": {"en": "Pistol", "fr": "Pistolet"}, "kind": "ranged", "bonus": 7, "rangeNormal": 30, "rangeLong": 90, "damage": "2d10+4", "damageType": "piercing"}
+    ],
+    "saveAttacks": [
+      {"id": "captains-charm", "name": {"en": "Captain’s Charm", "fr": "Charme du capitaine"}, "ability": "wisdom", "dc": 14, "bonusAction": true, "rangeFeet": 30, "condition": "charmed", "until": "sourceTurnStart"}
+    ]
+  },
+  {
+    "id": "vrock", "name": {"en": "Vrock", "fr": "Vrock"},
+    "type": {"en": "Large Fiend (Demon), Chaotic Evil", "fr": "Fiélon (Démon) de taille G, Chaotique Mauvais"},
+    "size": "large", "armorClass": 15, "hitPoints": 152, "hitDice": "16d10+64", "speed": 40, "flySpeed": 60, "initiative": 2,
+    "abilities": {"strength": 17, "dexterity": 15, "constitution": 18, "intelligence": 8, "wisdom": 13, "charisma": 8},
+    "savingThrows": {"dexterity": 5, "wisdom": 4, "charisma": 2},
+    "challengeRating": "6", "experience": 2300, "proficiencyBonus": 3, "darkvision": 120,
+    "resistances": ["cold", "fire", "lightning"], "immunities": ["poison"], "conditionImmunities": ["poisoned"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Demonic Restoration", "fr": "Restauration démoniaque"}, "description": {"en": "If the vrock dies outside the Abyss, its body dissolves into ichor, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Abyss.", "fr": "Si le vrock meurt hors des Abysses, son corps se dissout en ichor et il en acquiert aussitôt un nouveau en revenant à la vie avec tous ses pv, quelque part dans les Abysses."}},
+      {"kind": "magicResistance", "name": {"en": "Magic Resistance", "fr": "Résistance à la magie"}, "description": {"en": "The vrock has Advantage on saving throws against spells and other magical effects.", "fr": "Le vrock a l’Avantage aux jets de sauvegarde contre les sorts et autres effets magiques."}},
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The vrock makes two Shred attacks.", "fr": "Le vrock effectue deux attaques de Déchiquetage."}}
+    ],
+    "attacks": [
+      {"id": "shred", "name": {"en": "Shred", "fr": "Déchiquetage"}, "kind": "melee", "bonus": 6, "damage": "2d6+3", "damageType": "piercing", "extraDamage": "3d6", "extraDamageType": "poison"}
+    ],
+    "saveAttacks": [
+      {"id": "spores", "name": {"en": "Spores", "fr": "Spores"}, "ability": "constitution", "dc": 15, "area": "melee", "condition": "poisoned", "repeatSave": true, "conditionDamage": "1d10", "conditionDamageType": "poison", "recharge": 6},
+      {"id": "stunning-screech", "name": {"en": "Stunning Screech", "fr": "Piaillement étourdissant"}, "ability": "constitution", "dc": 15, "area": "melee", "damage": "3d6", "damageType": "thunder", "condition": "stunned", "until": "sourceTurnEnd", "perDay": 1}
+    ]
+  },
+  {
+    "id": "wyvern", "name": {"en": "Wyvern", "fr": "Vouivre"},
+    "type": {"en": "Large Dragon, Unaligned", "fr": "Dragon de taille G, non aligné"},
+    "size": "large", "armorClass": 14, "hitPoints": 127, "hitDice": "15d10+45", "speed": 30, "flySpeed": 80, "initiative": 0,
+    "abilities": {"strength": 19, "dexterity": 10, "constitution": 16, "intelligence": 5, "wisdom": 12, "charisma": 6},
+    "skills": {"perception": 4},
+    "challengeRating": "6", "experience": 2300, "proficiencyBonus": 3, "darkvision": 120,
+    "traits": [
+      {"kind": "multiattack", "count": 2, "limits": {"bite": 1, "sting": 1}, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The wyvern makes one Bite attack and one Sting attack.", "fr": "La vouivre effectue une attaque de Dard et une de Morsure."}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 7, "damage": "2d8+4", "damageType": "piercing"},
+      {"id": "sting", "name": {"en": "Sting", "fr": "Dard"}, "kind": "melee", "bonus": 7, "reach": 10, "damage": "2d6+4", "damageType": "piercing", "extraDamage": "7d6", "extraDamageType": "poison", "conditionOnHit": "poisoned", "conditionOnHitMaxSize": "gargantuan", "conditionOnHitUntil": "sourceTurnStart"}
+    ]
+  },
+  {
+    "id": "young-brass-dragon", "name": {"en": "Young Brass Dragon", "fr": "Jeune dragon d’airain"},
+    "type": {"en": "Large Dragon (Metallic), Chaotic Good", "fr": "Dragon (Métallique) de taille G, Chaotique Bon"},
+    "size": "large", "armorClass": 17, "hitPoints": 110, "hitDice": "13d10+39", "speed": 40, "flySpeed": 80, "initiative": 3,
+    "abilities": {"strength": 19, "dexterity": 10, "constitution": 17, "intelligence": 12, "wisdom": 11, "charisma": 15},
+    "savingThrows": {"dexterity": 3, "wisdom": 3},
+    "skills": {"perception": 6, "persuasion": 5, "stealth": 3},
+    "challengeRating": "6", "experience": 2300, "proficiencyBonus": 3, "darkvision": 120,
+    "immunities": ["fire"],
+    "traits": [
+      {"kind": "multiattack", "count": 3, "replace": ["sleep-breath"], "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The dragon makes three Rend attacks. It can replace two attacks with a use of Sleep Breath.", "fr": "Le dragon effectue trois attaques de Saignée. Il peut remplacer deux de ces attaques par une utilisation de Souffle soporifique."}}
+    ],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 7, "reach": 10, "damage": "2d10+4", "damageType": "slashing"}
+    ],
+    "saveAttacks": [
+      {"id": "fire-breath", "name": {"en": "Fire Breath", "fr": "Souffle de feu"}, "ability": "dexterity", "dc": 14, "area": "near", "damage": "11d6", "damageType": "fire", "halfOnSuccess": true, "recharge": 5},
+      {"id": "sleep-breath", "name": {"en": "Sleep Breath", "fr": "Souffle soporifique"}, "ability": "constitution", "dc": 14, "area": "near", "condition": "incapacitated", "repeatSave": true, "worsens": "unconscious"}
+    ]
+  },
+  {
+    "id": "young-white-dragon", "name": {"en": "Young White Dragon", "fr": "Jeune dragon blanc"},
+    "type": {"en": "Large Dragon (Chromatic), Chaotic Evil", "fr": "Dragon (Chromatique) de taille G, Chaotique Mauvais"},
+    "size": "large", "armorClass": 17, "hitPoints": 123, "hitDice": "13d10+52", "speed": 40, "flySpeed": 80, "swimSpeed": 40, "initiative": 3,
+    "abilities": {"strength": 18, "dexterity": 10, "constitution": 18, "intelligence": 6, "wisdom": 11, "charisma": 12},
+    "savingThrows": {"dexterity": 3, "wisdom": 3},
+    "skills": {"perception": 6, "stealth": 3},
+    "challengeRating": "6", "experience": 2300, "proficiencyBonus": 3, "darkvision": 120,
+    "immunities": ["cold"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Ice Walk", "fr": "Marche sur la glace"}, "description": {"en": "The dragon can move across and climb icy surfaces without needing to make an ability check. Additionally, Difficult Terrain composed of ice or snow doesn’t cost it extra movement.", "fr": "Le dragon peut parcourir et gravir toute surface gelée sans passer par le moindre test de caractéristique. En outre, tout Terrain difficile composé de glace ou de neige ne lui demande aucune dépense de déplacement supplémentaire."}},
+      {"kind": "multiattack", "count": 3, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The dragon makes three Rend attacks.", "fr": "Le dragon effectue trois attaques de Saignée."}}
+    ],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 7, "reach": 10, "damage": "2d4+4", "damageType": "slashing", "extraDamage": "1d4", "extraDamageType": "cold"}
+    ],
+    "saveAttacks": [
+      {"id": "cold-breath", "name": {"en": "Cold Breath", "fr": "Souffle glacial"}, "ability": "constitution", "dc": 15, "area": "near", "damage": "9d8", "damageType": "cold", "halfOnSuccess": true, "recharge": 5}
+    ]
+  }
+]

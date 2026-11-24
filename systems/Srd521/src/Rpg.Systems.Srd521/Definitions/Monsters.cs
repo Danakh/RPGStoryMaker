@@ -54,6 +54,8 @@ public sealed record MonsterAttackDefinition
     public Condition? ConditionOnHit { get; init; }
     /// <summary>Largest size affected by <see cref="ConditionOnHit"/>.</summary>
     public Size? ConditionOnHitMaxSize { get; init; }
+    /// <summary>When <see cref="ConditionOnHit"/> ends by itself ("until the start of the wyvern's next turn"); null: it lasts.</summary>
+    public ConditionEnd? ConditionOnHitUntil { get; init; }
     /// <summary>A hit grapples the target, e.g. the giant frog's Bite: "it has the Grappled condition (escape DC 11)".</summary>
     public MonsterGrapple? Grapple { get; init; }
     /// <summary>A saving throw the target of a hit makes, e.g. the ghast's Claw: "Constitution Saving Throw: DC 10. Failure: Paralyzed until the end of its next turn".</summary>
@@ -165,6 +167,8 @@ public sealed record MonsterHitSave
 [JsonDerivedType(typeof(ShapeShiftTrait), "shapeShift")]
 [JsonDerivedType(typeof(TransparentTrait), "transparent")]
 [JsonDerivedType(typeof(AdhesiveTrait), "adhesive")]
+[JsonDerivedType(typeof(InnateConditionTrait), "innateCondition")]
+[JsonDerivedType(typeof(DeflectMissileTrait), "deflectMissile")]
 public abstract record MonsterTrait
 {
     public required LocalizedText Name { get; init; }
@@ -332,6 +336,30 @@ public sealed record AdhesiveTrait : MonsterTrait
     public Size MaxSize { get; init; } = Size.Huge;
     /// <summary>The <see cref="ShapeShiftTrait"/> form it adheres in; null: every form.</summary>
     public string? Form { get; init; }
+}
+
+/// <summary>
+/// A condition the monster has from the start of a fight and keeps (the invisible stalker's Invisibility): unlike the spell, it
+/// does not end when the monster attacks.
+/// </summary>
+public sealed record InnateConditionTrait : MonsterTrait
+{
+    public required Condition Condition { get; init; }
+}
+
+/// <summary>
+/// Deflect Missile (the stone giant), a Reaction when a ranged attack roll hits it and deals Bludgeoning, Piercing or Slashing
+/// damage: the damage is reduced by <see cref="Reduction"/>; when that leaves 0, it hurls the force back at the attacker —
+/// <see cref="Ability"/> save against <see cref="Dc"/>, <see cref="Damage"/> Force on a failure. Usable again when a d6 at the
+/// start of its turn rolls <see cref="Recharge"/> or more.
+/// </summary>
+public sealed record DeflectMissileTrait : MonsterTrait
+{
+    public required string Reduction { get; init; }
+    public required Ability Ability { get; init; }
+    public required int Dc { get; init; }
+    public required string Damage { get; init; }
+    public int Recharge { get; init; } = 5;
 }
 
 /// <summary>"While in sunlight, the monster has Disadvantage on ability checks and attack rolls" (<see cref="Combat.Fight.Sunlight"/>).</summary>
@@ -522,6 +550,9 @@ public sealed record MonsterSaveAttackDefinition
     public bool CorrodesMetal { get; init; }
     /// <summary>A magical effect (a spell cast by the monster): Magic Resistance applies to the save.</summary>
     public bool Magical { get; init; }
+    /// <summary>Damage the target takes at the start of each of its turns while it has <see cref="Condition"/> (the vrock's Spores: 1d10 Poison).</summary>
+    public string? ConditionDamage { get; init; }
+    public DamageType? ConditionDamageType { get; init; }
 }
 
 /// <summary>

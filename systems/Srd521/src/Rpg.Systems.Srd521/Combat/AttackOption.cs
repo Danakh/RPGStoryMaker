@@ -39,6 +39,8 @@ public sealed record AttackOption
     public (DiceExpression Dice, DamageType Type)? ExtraDamage { get; init; }
     public Condition? ConditionOnHit { get; init; }
     public Size? ConditionOnHitMaxSize { get; init; }
+    /// <summary>When <see cref="ConditionOnHit"/> ends by itself; null: it lasts.</summary>
+    public ConditionEnd? ConditionOnHitUntil { get; init; }
     /// <summary>A monster's attack that grapples what it hits in melee (the giant frog's Bite).</summary>
     public MonsterGrapple? Grapple { get; init; }
     /// <summary>A monster's attack whose target saves against a condition when hit (the ghast's Claw).</summary>
@@ -150,6 +152,7 @@ public static class AttackOptions
                     ExtraDamage = attack.ExtraDamage is { } other && attack.ExtraDamageType is { } otherType ? (DiceExpression.Parse(other), otherType) : null,
                     ConditionOnHit = attack.ConditionOnHit,
                     ConditionOnHitMaxSize = attack.ConditionOnHitMaxSize,
+                    ConditionOnHitUntil = attack.ConditionOnHitUntil,
                     Grapple = attack.Grapple,
                     SaveOnHit = attack.SaveOnHit,
                     Curse = attack.Curse,

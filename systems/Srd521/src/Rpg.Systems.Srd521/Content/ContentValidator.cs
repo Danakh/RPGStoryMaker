@@ -374,6 +374,8 @@ public static class ContentValidator
                 case BonusMoveTrait { Feet: < 5 }:
                 case RegenerationTrait { HitPoints: < 1 }:
                 case TransparentTrait { Dc: < 5 or > 30 }:
+                case DeflectMissileTrait deflect when !DiceExpression.TryParse(deflect.Reduction, out _, out _) || !DiceExpression.TryParse(deflect.Damage, out _, out _)
+                    || deflect.Recharge is < 2 or > 6 || deflect.Dc is < 5 or > 30:
                 case ParryTrait { Bonus: < 1 }:
                 case LegendaryResistanceTrait { PerDay: < 1 }:
                     errors.Add($"{context} / {trait.Name.English}: invalid value.");
@@ -400,6 +402,8 @@ public static class ContentValidator
                 errors.Add($"{attackContext}: ranged attacks need a normal and a long range.");
             if ((attack.ConditionOnHit is null) != (attack.ConditionOnHitMaxSize is null))
                 errors.Add($"{attackContext}: conditionOnHit and conditionOnHitMaxSize go together.");
+            if (attack.ConditionOnHitUntil is not null && attack.ConditionOnHit is null)
+                errors.Add($"{attackContext}: conditionOnHitUntil needs a conditionOnHit.");
             if (attack.Grapple is { } grapple && (grapple.EscapeDc is < 5 or > 30 || !attack.IsMelee))
                 errors.Add($"{attackContext}: a grapple needs a melee attack and an escape DC between 5 and 30.");
             if (attack.SaveOnHit is { Dc: < 5 or > 30 } || attack.CurseDc is < 5 or > 30)
@@ -419,6 +423,12 @@ public static class ContentValidator
                 errors.Add($"{context} / {save.Id}: repeatSave needs a condition.");
             if (save.Worsens is not null && !save.RepeatSave)
                 errors.Add($"{context} / {save.Id}: worsens needs repeatSave.");
+            if (save.ConditionDamage is { } burning)
+            {
+                TryParseDice(burning, $"{context} / {save.Id}", errors);
+                if (save.Condition is null || save.ConditionDamageType is null)
+                    errors.Add($"{context} / {save.Id}: conditionDamage needs a condition and a conditionDamageType.");
+            }
             if (save.Until is not null && save.Condition is null)
                 errors.Add($"{context} / {save.Id}: until needs a condition.");
             if ((save.DropsToZeroAt is not null || save.DrainsMaximum) && save.Damage is null)

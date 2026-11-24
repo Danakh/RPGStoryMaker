@@ -373,6 +373,8 @@ public sealed partial class Fight
                     InitiativeModifier = monster.Initiative,
                     Range = group.Range,
                 };
+                foreach (var innate in monster.Traits.OfType<InnateConditionTrait>())
+                    enemy.Conditions = enemy.Conditions.With(innate.Condition);
                 _monsterOptions[enemy.Id] = AttackOptions.ForMonster(monster, () => enemy.Conditions);
                 enemies.Add(enemy);
             }
@@ -647,6 +649,7 @@ public sealed partial class Fight
         ExpireConditions(c, atEnd: false);
         Regenerate(c);
         TurnStartAuras(c);
+        ConditionTurnDamage(c);
         HoldDamage(c);
 
         if (c.IsPlayer && c.HitPoints == 0 && !c.Dead && !c.Stable)
@@ -1906,6 +1909,7 @@ public sealed partial class Fight
         total = Weaken(attacker, Math.Max(0, total), parts);
         total = DeflectAttacks(attacker, option, target, total, parts);
         total = SnareMissile(attacker, option, target, total, parts);
+        total = DeflectMissile(attacker, option, target, total, parts);
         // Damage of another type (Necrotic Bite…), resisted on its own.
         (int Amount, DamageType Type, string Detail)? other = null;
         if (option.ExtraDamage is { } extraDamage)
@@ -1935,6 +1939,7 @@ public sealed partial class Fight
         WeaponPoisonDamage(attacker, option, target, dealt, critical);
         GiantBoonOnHit(attacker, target, dealt);
         Redirect();
+        MonsterRedirect();
         if (attacker.IsPlayer)
             MonkOnHit(attacker, option, target, kind);
 
@@ -1956,7 +1961,12 @@ public sealed partial class Fight
     private void ApplyOnHit(Combatant attacker, AttackOption option, Combatant target, int dealt, AttackKind kind)
     {
         if (option.ConditionOnHit is { } condition && option.ConditionOnHitMaxSize is { } maxSize && Size(target) <= maxSize && !target.IsDown)
-            Inflict(target, condition, LocalizedText.Create(l => option.Name[l]));
+        {
+            if (option.ConditionOnHitUntil is { } until)
+                InflictUntil(target, condition, option.Name, until, attacker);
+            else
+                Inflict(target, condition, LocalizedText.Create(l => option.Name[l]));
+        }
         MonsterGrapple(attacker, option, target);
         SaveOnHit(attacker, option, target);
         Curse(attacker, option, target);
