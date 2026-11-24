@@ -1,0 +1,130 @@
+// Monster stat blocks of SRD 5.2.1 ("Monsters A–Z" and "Animals"), checked against both PDFs.
+[
+  {
+    "id": "aboleth", "name": {"en": "Aboleth", "fr": "Aboleth"},
+    "type": {"en": "Large Aberration, Lawful Evil", "fr": "Aberration de taille G, Loyale Mauvaise"},
+    "size": "large", "armorClass": 17, "hitPoints": 150, "hitDice": "20d10+40", "speed": 10, "swimSpeed": 40, "initiative": 7,
+    "abilities": {"strength": 21, "dexterity": 9, "constitution": 15, "intelligence": 18, "wisdom": 15, "charisma": 18},
+    "skills": {"history": 12, "perception": 10},
+    "savingThrows": {"dexterity": 3, "constitution": 6, "intelligence": 8, "wisdom": 6},
+    "challengeRating": "10", "experience": 5900, "proficiencyBonus": 4, "darkvision": 120,
+    "traits": [
+      {"kind": "text", "name": {"en": "Amphibious", "fr": "Amphibie"}, "description": {"en": "The aboleth can breathe air and water.", "fr": "L’aboleth peut respirer sous l’eau comme à l’air libre."}},
+      {"kind": "text", "name": {"en": "Eldritch Restoration", "fr": "Restauration occulte"}, "description": {"en": "If destroyed, the aboleth gains a new body in 5d10 days, reviving with all its Hit Points in the Far Realm or another location chosen by the GM.", "fr": "S’il est détruit, l’aboleth acquiert un nouveau corps en 5d10 jours et revient à la vie avec tous ses pv dans le Royaume Lointain (ou en un autre lieu choisi par le MJ)."}},
+      {"kind": "legendaryResistance", "perDay": 3, "name": {"en": "Legendary Resistance (3/Day, or 4/Day in Lair)", "fr": "Résistance légendaire (3/jour, ou 4/jour dans son antre)"}, "description": {"en": "If the aboleth fails a saving throw, it can choose to succeed instead.", "fr": "Si l’aboleth rate un jet de sauvegarde, il peut décider de le réussir tout de même."}},
+      {"kind": "text", "name": {"en": "Mucus Cloud", "fr": "Nuage de mucus"}, "description": {"en": "While underwater, the aboleth is surrounded by mucus. Constitution Saving Throw: DC 14, each creature in a 5-foot Emanation originating from the aboleth at the end of the aboleth’s turn. Failure: The target is cursed. Until the curse ends, the target’s skin becomes slimy, the target can breathe air and water, and it can’t regain Hit Points unless it is underwater. While the cursed creature is outside a body of water, the creature takes 6 (1d12) Acid damage at the end of every 10 minutes unless moisture is applied to its skin before those minutes have passed.", "fr": "Tant qu’il est sous l’eau, l’aboleth est entouré d’un mucus réactif. JS Constitution : DD 14, chaque créature dans une Émanation de 1,50 m centrée sur l’aboleth, à la fin du tour de celui-ci. Échec : la cible est maudite. Jusqu’à la fin de la malédiction, la cible présente une peau visqueuse, elle peut respirer sous l’eau comme à l’air libre et ne peut récupérer de points de vie que si elle est sous l’eau. Quand la créature maudite n’est pas dans l’eau, elle subit 6 (1d12) dégâts d’acide à la fin de chaque période de 10 minutes, sauf si sa peau est humidifiée dans l’intervalle."}},
+      {"kind": "text", "name": {"en": "Probing Telepathy", "fr": "Télépathie inquisitrice"}, "description": {"en": "If a creature the aboleth can see communicates telepathically with the aboleth, the aboleth learns the creature’s greatest desires.", "fr": "Si une créature communique par télépathie avec l’aboleth, ce dernier a conscience des désirs profonds de la créature."}},
+      {"kind": "multiattack", "count": 2, "with": ["consume-memories"], "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The aboleth makes two Tentacle attacks and uses either Consume Memories or Dominate Mind if available.", "fr": "L’aboleth effectue deux attaques de Tentacule et recourt à Assimilation de mémoire ou Domination d’esprit si disponible."}},
+      {"kind": "text", "name": {"en": "Legendary Actions", "fr": "Actions légendaires"}, "description": {"en": "Legendary Action Uses: 3 (4 in Lair). Immediately after another creature’s turn, the aboleth can expend a use to take one of the following actions. The aboleth regains all expended uses at the start of each of its turns. Lash. The aboleth makes one Tentacle attack. Psychic Drain. If the aboleth has at least one creature Charmed or Grappled, it uses Consume Memories and regains 5 (1d10) Hit Points.", "fr": "Utilisations d’action Légendaire : 3 (4 dans son antre). Aussitôt après le tour d’une autre créature, l’aboleth peut dépenser une utilisation pour entreprendre l’une des actions ci-après. L’aboleth récupère toutes ses utilisations dépensées au début de chacun de ses tours. Coup de tentacule. L’aboleth effectue une attaque de Tentacule. Succion psychique. Si l’aboleth maintient au moins une créature Charmée ou Agrippée, il recourt à Assimilation de mémoire et récupère 5 (1d10) points de vie. Âme-en-peine"}}
+    ],
+    "attacks": [
+      {"id": "tentacle", "name": {"en": "Tentacle", "fr": "Tentacule"}, "kind": "melee", "bonus": 9, "reach": 15, "damage": "2d6+5", "damageType": "bludgeoning", "grapple": {"escapeDc": 14, "maxSize": "large", "limit": 4}}
+    ],
+    "saveAttacks": [
+      {"id": "consume-memories", "name": {"en": "Consume Memories", "fr": "Assimilation de mémoire"}, "ability": "intelligence", "dc": 16, "area": "single", "rangeFeet": 30, "damage": "3d6", "damageType": "psychic", "halfOnSuccess": true, "targetCondition": "grappled"},
+      {"id": "dominate-mind", "name": {"en": "Dominate Mind", "fr": "Domination d’esprit"}, "ability": "wisdom", "dc": 16, "area": "single", "rangeFeet": 30, "condition": "charmed", "repeatSave": true, "perDay": 2}
+    ]
+  },
+  {
+    "id": "deva", "name": {"en": "Deva", "fr": "Déva"},
+    "type": {"en": "Medium Celestial (Angel), Lawful Good", "fr": "Céleste (Ange) de taille M, Loyal Bon"},
+    "size": "medium", "armorClass": 17, "hitPoints": 229, "hitDice": "27d8+108", "speed": 30, "flySpeed": 90, "initiative": 4,
+    "abilities": {"strength": 18, "dexterity": 18, "constitution": 18, "intelligence": 17, "wisdom": 20, "charisma": 20},
+    "skills": {"insight": 9, "perception": 9},
+    "savingThrows": {"wisdom": 9, "charisma": 9},
+    "challengeRating": "10", "experience": 5900, "proficiencyBonus": 4, "darkvision": 120,
+    "resistances": ["radiant"], "conditionImmunities": ["charmed", "frightened"], "exhaustionImmunity": true,
+    "spells": [{"spell": "cure-wounds", "level": 1, "dc": 17, "attackBonus": 9, "perDay": 2, "bonusAction": true, "pool": "divine-aid", "ability": "charisma"}, {"spell": "lesser-restoration", "level": 2, "dc": 17, "attackBonus": 9, "perDay": 2, "bonusAction": true, "pool": "divine-aid", "ability": "charisma"}],
+    "traits": [
+      {"kind": "text", "name": {"en": "Exalted Restoration", "fr": "Restauration exaltée"}, "description": {"en": "If the deva dies outside Mount Celestia, its body disappears, and it gains a new body instantly, reviving with all its Hit Points somewhere in Mount Celestia.", "fr": "Si le déva meurt hors du Mont Céleste, son corps disparaît et il en acquiert aussitôt un nouveau en revenant à la vie avec tous ses pv, quelque part sur le Mont Céleste."}},
+      {"kind": "magicResistance", "name": {"en": "Magic Resistance", "fr": "Résistance à la magie"}, "description": {"en": "The deva has Advantage on saving throws against spells and other magical effects.", "fr": "Le déva a l’Avantage aux jets de sauvegarde contre les sorts et autres effets magiques."}},
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The deva makes two Holy Mace attacks.", "fr": "Le déva effectue deux attaques de Masse sainte."}},
+      {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The deva casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 17): At Will: Detect Evil and Good, Shapechange (Beast or Humanoid form only, no Temporary Hit Points gained from the spell, and no Concentration or Temporary Hit Points required to maintain the spell) 1/Day Each: Commune, Raise Dead", "fr": "Le déva lance l’un des sorts suivants, sans composantes matérielles, le Charisme étant sa caractéristique d’incantation (DD de sauvegarde 17) : À volonté : changement de forme (Bête ou Humanoïde uniquement, le sort ne fait pas gagner de points de vie temporaires, ni Concentration ni points de vie temporaires nécessaires pour maintenir le sort), détection du mal et du bien 1/jour chacun : communion, rappel à la vie"}},
+      {"kind": "text", "name": {"en": "Divine Aid (2/Day)", "fr": "Soutien divin (2/jour)"}, "description": {"en": "Bonus Action. The deva casts Cure Wounds, Lesser Restoration, or Remove Curse, using the same spellcasting ability as Spellcasting.", "fr": "Action Bonus. Le déva lance délivrance des malédictions, restauration partielle ou soins, avec la même caractéristique d’incantation que pour Incantation."}}
+    ],
+    "attacks": [
+      {"id": "holy-mace", "name": {"en": "Holy Mace", "fr": "Masse sainte"}, "kind": "melee", "bonus": 8, "damage": "1d6+4", "damageType": "bludgeoning", "extraDamage": "4d8", "extraDamageType": "radiant"}
+    ]
+  },
+  {
+    "id": "guardian-naga", "name": {"en": "Guardian Naga", "fr": "Naga gardien"},
+    "type": {"en": "Large Celestial, Lawful Good", "fr": "Céleste de taille G, Loyal Bon"},
+    "size": "large", "armorClass": 18, "hitPoints": 136, "hitDice": "16d10+48", "speed": 40, "swimSpeed": 40, "initiative": 4,
+    "abilities": {"strength": 19, "dexterity": 18, "constitution": 16, "intelligence": 16, "wisdom": 19, "charisma": 18},
+    "skills": {"arcana": 11, "history": 11, "religion": 11},
+    "savingThrows": {"dexterity": 8, "constitution": 7, "intelligence": 7, "wisdom": 8, "charisma": 8},
+    "challengeRating": "10", "experience": 5900, "proficiencyBonus": 4, "darkvision": 60,
+    "immunities": ["poison"], "conditionImmunities": ["charmed", "paralyzed", "poisoned", "restrained"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Celestial Restoration", "fr": "Restauration céleste"}, "description": {"en": "If the naga dies, it returns to life in 1d6 days and regains all its Hit Points unless Dispel Evil and Good is cast on its remains.", "fr": "Quand le naga meurt, il revient à la vie au bout de 1d6 jours avec tous ses points de vie, sauf si dissipation du mal et du bien est lancé sur son cadavre."}},
+      {"kind": "multiattack", "count": 2, "replace": ["poisonous-spittle"], "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The naga makes two Bite attacks. It can replace any attack with a use of Poisonous Spittle.", "fr": "Le naga effectue deux attaques de"}},
+      {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The naga casts one of the following spells, requiring no Somatic or Material components and using Wisdom as the spellcasting ability (spell save DC 16): At Will: Thaumaturgy 1/Day Each: Clairvoyance, Cure Wounds (level 6 version), Flame Strike (level 6 version), Geas, True Seeing", "fr": "Le naga lance l’un des sorts suivants sans composantes matérielles ni somatiques, la Sagesse étant sa caractéristique d’incantation (DD de sauvegarde 16) : À volonté : thaumaturgie 1/jour chacun : clairvoyance, colonne de flamme (au 6e niveau), quête, soins (au 6e niveau), vision suprême"}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 8, "reach": 10, "damage": "2d12+4", "damageType": "piercing", "extraDamage": "4d10", "extraDamageType": "poison"}
+    ],
+    "saveAttacks": [
+      {"id": "poisonous-spittle", "name": {"en": "Poisonous Spittle", "fr": "Crachat venimeux"}, "ability": "constitution", "dc": 16, "area": "single", "rangeFeet": 60, "damage": "7d8", "damageType": "poison", "halfOnSuccess": true, "condition": "blinded", "until": "sourceTurnStart"}
+    ]
+  },
+  {
+    "id": "stone-golem", "name": {"en": "Stone Golem", "fr": "Golem de pierre"},
+    "type": {"en": "Large Construct, Unaligned", "fr": "Artificiel de taille G, non aligné"},
+    "size": "large", "armorClass": 18, "hitPoints": 220, "hitDice": "21d10+105", "speed": 30, "initiative": 3,
+    "abilities": {"strength": 22, "dexterity": 9, "constitution": 20, "intelligence": 3, "wisdom": 11, "charisma": 1},
+    "challengeRating": "10", "experience": 5900, "proficiencyBonus": 4, "darkvision": 120,
+    "immunities": ["poison", "psychic"], "conditionImmunities": ["charmed", "frightened", "paralyzed", "petrified", "poisoned"], "exhaustionImmunity": true,
+    "traits": [
+      {"kind": "text", "name": {"en": "Immutable Form", "fr": "Forme immuable"}, "description": {"en": "The golem can’t shape-shift.", "fr": "Le golem ne peut pas être métamorphosé."}},
+      {"kind": "magicResistance", "name": {"en": "Magic Resistance", "fr": "Résistance à la magie"}, "description": {"en": "The golem has Advantage on saving throws against spells and other magical effects.", "fr": "Le golem a l’Avantage aux jets de sauvegarde contre les sorts et autres effets magiques."}},
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The golem makes two attacks, using Slam or Force Bolt in any combination.", "fr": "Le golem effectue deux attaques, réparties à sa guise entre Coup et Trait de force."}}
+    ],
+    "attacks": [
+      {"id": "slam", "name": {"en": "Slam", "fr": "Coup"}, "kind": "melee", "bonus": 10, "damage": "2d8+6", "damageType": "bludgeoning", "extraDamage": "2d8", "extraDamageType": "force"},
+      {"id": "force-bolt", "name": {"en": "Force Bolt", "fr": "Trait de force"}, "kind": "ranged", "bonus": 9, "rangeNormal": 120, "rangeLong": 120, "damage": "4d10", "damageType": "force"}
+    ],
+    "saveAttacks": [
+      {"id": "slow", "name": {"en": "Slow", "fr": "Lenteur"}, "ability": "wisdom", "dc": 17, "area": "group", "rangeFeet": 120, "bonusAction": true, "hindrance": "slowed", "magical": true, "recharge": 5}
+    ]
+  },
+  {
+    "id": "young-gold-dragon", "name": {"en": "Young Gold Dragon", "fr": "Jeune dragon d’or"},
+    "type": {"en": "Large Dragon (Metallic), Lawful Good", "fr": "Dragon (Métallique) de taille G, Loyal Bon"},
+    "size": "large", "armorClass": 18, "hitPoints": 178, "hitDice": "17d10+85", "speed": 40, "flySpeed": 80, "swimSpeed": 40, "initiative": 6,
+    "abilities": {"strength": 23, "dexterity": 14, "constitution": 21, "intelligence": 16, "wisdom": 13, "charisma": 20},
+    "skills": {"insight": 5, "perception": 9, "persuasion": 9, "stealth": 6},
+    "savingThrows": {"dexterity": 6, "wisdom": 5},
+    "challengeRating": "10", "experience": 5900, "proficiencyBonus": 4, "darkvision": 120,
+    "immunities": ["fire"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Amphibious", "fr": "Amphibie"}, "description": {"en": "The dragon can breathe air and water.", "fr": "Le dragon peut respirer sous l’eau comme à l’air libre."}},
+      {"kind": "multiattack", "count": 3, "replace": ["weakening-breath"], "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The dragon makes three Rend attacks. It can replace one attack with a use of Weakening Breath.", "fr": "Le dragon effectue trois attaques de Saignée. Il peut remplacer l’une de ces attaques par une utilisation de Souffle affaiblissant."}}
+    ],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 10, "reach": 10, "damage": "2d10+6", "damageType": "slashing"}
+    ],
+    "saveAttacks": [
+      {"id": "fire-breath", "name": {"en": "Fire Breath", "fr": "Souffle de feu"}, "ability": "dexterity", "dc": 17, "area": "near", "damage": "10d10", "damageType": "fire", "halfOnSuccess": true, "recharge": 5},
+      {"id": "weakening-breath", "name": {"en": "Weakening Breath", "fr": "Souffle affaiblissant"}, "ability": "strength", "dc": 17, "area": "near", "hindrance": "weakened", "hindranceDice": "1d6"}
+    ]
+  },
+  {
+    "id": "young-red-dragon", "name": {"en": "Young Red Dragon", "fr": "Jeune dragon rouge"},
+    "type": {"en": "Large Dragon (Chromatic), Chaotic Evil", "fr": "Dragon (Chromatique) de taille G, Chaotique Mauvais"},
+    "size": "large", "armorClass": 18, "hitPoints": 178, "hitDice": "17d10+85", "speed": 40, "flySpeed": 80, "initiative": 4,
+    "abilities": {"strength": 23, "dexterity": 10, "constitution": 21, "intelligence": 14, "wisdom": 11, "charisma": 19},
+    "skills": {"perception": 8, "stealth": 4},
+    "savingThrows": {"dexterity": 4, "wisdom": 4},
+    "challengeRating": "10", "experience": 5900, "proficiencyBonus": 4, "darkvision": 120,
+    "immunities": ["fire"],
+    "traits": [
+      {"kind": "multiattack", "count": 3, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The dragon makes three Rend attacks.", "fr": "Le dragon effectue trois attaques de Saignée."}}
+    ],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 10, "reach": 10, "damage": "2d6+6", "damageType": "slashing", "extraDamage": "1d6", "extraDamageType": "fire"}
+    ],
+    "saveAttacks": [
+      {"id": "fire-breath", "name": {"en": "Fire Breath", "fr": "Souffle de feu"}, "ability": "dexterity", "dc": 17, "area": "near", "damage": "16d6", "damageType": "fire", "halfOnSuccess": true, "recharge": 5}
+    ]
+  }
+]

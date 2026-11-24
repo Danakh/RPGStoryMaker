@@ -80,10 +80,12 @@ public sealed partial class Fight
     {
         if (!attacker.Weakened || total <= 0)
             return total;
-        int d4 = _random.NextInt(1, 4);
+        var hindrance = attacker.Hindrances.First(h => h.Kind == MonsterHindrance.Weakened);
+        string dice = _order.FirstOrDefault(o => o.Id == hindrance.Source)?.Monster?.SaveAttacks.FirstOrDefault(a => a.Id == hindrance.Action)?.HindranceDice ?? "1d4";
+        var (subtracted, text) = RollDamage(DiceExpression.Parse(dice), critical: false, greatWeapon: false);
         var name = HindranceName(attacker, MonsterHindrance.Weakened);
-        parts.Add(LocalizedText.Create(l => $"− 1d4 [{d4}] {name[l]}"));
-        return Math.Max(0, total - d4);
+        parts.Add(LocalizedText.Create(l => $"− {text} {name[l]}"));
+        return Math.Max(0, total - subtracted);
     }
 
     // ───────────── Rampage, Redirect Attack, Charge and Leap ─────────────
