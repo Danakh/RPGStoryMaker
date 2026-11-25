@@ -80,6 +80,8 @@ public static class Builds
             ("class.paladin.prepared3", ["bless"]), ("class.paladin.subclass", ["oath-of-devotion"]),
             ("class.paladin.prepared4", ["cure-wounds"]), ("class.paladin.feat4", ["ability-score-improvement"]),
             ("class.paladin.feat4/feat.abilityScoreImprovement.increases", ["Charisma", "Charisma"]), ("class.paladin.prepared5", ["shining-smite"]),
+            ("class.paladin.prepared7", ["command"]), ("class.paladin.feat8", ["ability-score-improvement"]), ("class.paladin.feat8/feat.abilityScoreImprovement.increases", ["Charisma", "Constitution"]),
+            ("class.paladin.prepared9", ["revivify", "magic-weapon"]),
         ],
         ["ranger"] =
         [
@@ -88,6 +90,9 @@ public static class Builds
             ("class.ranger.prepared3", ["alarm"]), ("class.ranger.subclass", ["hunter"]), ("class.ranger.huntersPrey", ["colossus-slayer"]),
             ("class.ranger.prepared4", ["jump"]), ("class.ranger.feat4", ["ability-score-improvement"]),
             ("class.ranger.feat4/feat.abilityScoreImprovement.increases", ["Dexterity", "Dexterity"]), ("class.ranger.prepared5", ["barkskin"]),
+            ("class.ranger.defensiveTactics", ["multiattack-defense"]), ("class.ranger.prepared7", ["pass-without-trace"]), ("class.ranger.feat8", ["ability-score-improvement"]),
+            ("class.ranger.feat8/feat.abilityScoreImprovement.increases", ["Dexterity", "Constitution"]), ("class.ranger.expertise9", ["Survival", "Perception"]),
+            ("class.ranger.prepared9", ["conjure-animals", "plant-growth"]),
         ],
         ["sorcerer"] =
         [

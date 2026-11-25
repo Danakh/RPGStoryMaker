@@ -1,7 +1,7 @@
 [
   {
     "id": "paladin", "name": { "en": "Paladin", "fr": "Paladin" },
-    "hitDie": 10, "maxLevel": 5,
+    "hitDie": 10, "maxLevel": 10,
     "primaryAbilities": ["strength", "charisma"],
     "proficiencies": [
       { "kind": "savingThrows", "abilities": ["wisdom", "charisma"] },
@@ -21,7 +21,7 @@
         "name": { "en": "Spellcasting", "fr": "Sorts" },
         "description": { "en": "You have learned to cast spells through prayer and meditation, using Charisma and a Holy Symbol as a Spellcasting Focus. You prepare two level 1 Paladin spells and have two level 1 spell slots, regained on a Long Rest; the number of prepared spells and slots grows with your Paladin level.", "fr": "Vous avez appris à lancer des sorts grâce à la prière et à la méditation, avec le Charisme et un symbole sacré comme focaliseur d’incantation. Vous préparez deux sorts de Paladin du 1er niveau et disposez de deux emplacements de sorts du 1er niveau, récupérés au terme d’un Repos long ; le nombre de sorts préparés et d’emplacements augmente avec votre niveau de Paladin." },
         "grants": [
-          { "kind": "spellcasting", "caster": "half", "ability": "charisma", "list": "paladin", "slots": [[2], [2], [3], [3], [4, 2]] },
+          { "kind": "spellcasting", "caster": "half", "ability": "charisma", "list": "paladin", "slots": [[2], [2], [3], [3], [4, 2], [4, 2], [4, 3], [4, 3], [4, 3, 2], [4, 3, 2]] },
           { "kind": "spellChoice", "choiceId": "class.paladin.prepared", "count": 2, "list": "paladin", "level": 1,
             "prompt": { "en": "Paladin: choose two level 1 spells to prepare", "fr": "Paladin : choisissez deux sorts du 1er niveau à préparer" } } ] } },
       { "level": 1, "feature": { "id": "weapon-mastery",
@@ -71,7 +71,14 @@
               "description": { "en": "Oath of Devotion Spells: you always have Protection from Evil and Good and Shield of Faith prepared, and Aid and Zone of Truth from Paladin level 5. Sacred Weapon: when you take the Attack action, you can expend a use of your Channel Divinity to imbue a Melee weapon you are holding with positive energy; for 10 minutes, you add your Charisma modifier (minimum +1) to attack rolls with it, its damage can be Radiant, and it emits Bright Light in a 20-foot radius.", "fr": "Sorts du Serment de Dévotion : bouclier de la foi et protection contre le mal et le bien sont toujours préparés pour vous, ainsi que aide et zone de vérité à partir du niveau 5 de Paladin. Arme sacrée : lorsque vous entreprenez l’action Attaque, vous pouvez dépenser une utilisation de votre Conduit divin pour imprégner d’énergie positive une arme de corps à corps que vous brandissez ; pendant 10 minutes, vous ajoutez votre modificateur de Charisme (minimum +1) aux jets d’attaque effectués avec cette arme, ses dégâts peuvent être radiants et elle émet une Lumière vive dans un rayon de 6 m." },
               "grants": [ { "kind": "alwaysPreparedSpells", "list": "paladin", "spells": ["protection-from-evil-and-good", "shield-of-faith"] },
                 { "kind": "alwaysPreparedSpells", "list": "paladin", "spells": ["aid", "zone-of-truth"], "level": 5 },
-                { "kind": "channelDivinityEffect", "effect": "sacredWeapon" } ] }
+                { "kind": "alwaysPreparedSpells", "list": "paladin", "spells": ["beacon-of-hope", "dispel-magic"], "level": 9 },
+                { "kind": "channelDivinityEffect", "effect": "sacredWeapon" } ],
+              "features": [
+                { "level": 7, "feature": { "id": "aura-of-devotion",
+                  "name": { "en": "Aura of Devotion", "fr": "Aura de dévotion" },
+                  "description": { "en": "You and your allies have Immunity to the Charmed condition while in your Aura of Protection. If a Charmed ally enters the aura, that condition has no effect on that ally while there.", "fr": "Vous-même et vos alliés jouissez de l’Immunité contre l’état Charmé au sein de votre Aura de protection. Si un allié Charmé pénètre dans l’aura, cet état est réprimé sur cet allié tant qu’il s’y trouve." },
+                  "grants": [ { "kind": "auraImmunity", "condition": "charmed" } ] } }
+              ] }
           ] } ] } },
       { "level": 4, "feature": { "id": "ability-score-improvement",
         "name": { "en": "Ability Score Improvement", "fr": "Amélioration de caractéristique" },
@@ -95,7 +102,34 @@
         "name": { "en": "Spellcasting (level 5)", "fr": "Sorts (niveau 5)" },
         "description": { "en": "You prepare six spells of levels 1 and 2 and have four level 1 and two level 2 spell slots.", "fr": "Vous préparez six sorts des niveaux 1 et 2 et disposez de quatre emplacements de sorts du 1er niveau et de deux du 2e niveau." },
         "grants": [ { "kind": "spellChoice", "choiceId": "class.paladin.prepared5", "count": 1, "list": "paladin", "level": 2, "upToLevel": true,
-          "prompt": { "en": "Paladin level 5: choose one more spell of levels 1 to 2 to prepare", "fr": "Paladin niveau 5 : choisissez un sort de plus, des niveaux 1 à 2, à préparer" } } ] } }
+          "prompt": { "en": "Paladin level 5: choose one more spell of levels 1 to 2 to prepare", "fr": "Paladin niveau 5 : choisissez un sort de plus, des niveaux 1 à 2, à préparer" } } ] } },
+      { "level": 6, "feature": { "id": "aura-of-protection",
+        "name": { "en": "Aura of Protection", "fr": "Aura de protection" },
+        "description": { "en": "You radiate a protective, unseeable aura in a 10-foot Emanation that originates from you. The aura is inactive while you have the Incapacitated condition. You and your allies in the aura gain a bonus to saving throws equal to your Charisma modifier (minimum bonus of +1). If another Paladin is present, a creature can benefit from only one Aura of Protection at a time; the creature chooses which aura while in them.", "fr": "Vous diffusez une aura protectrice indiscernable sous forme d’Émanation dans un rayon de 3 m. Cette aura est inactive tant que vous subissez l’état Neutralisé. Vous-même et vos alliés dans l’aura recevez un bonus aux jets de sauvegarde égal à votre modificateur de Charisme (bonus minimum de +1). Si un autre Paladin est présent, une créature ne peut bénéficier que d’une seule Aura de protection à la fois ; la créature choisit l’aura dont elle bénéficie." },
+        "grants": [ { "kind": "auraOfProtection" } ] } },
+      { "level": 7, "feature": { "id": "spellcasting-7",
+        "name": { "en": "Spellcasting (level 7)", "fr": "Sorts (niveau 7)" },
+        "description": { "en": "You prepare seven spells of levels 1 and 2 and have four level 1 and three level 2 spell slots.", "fr": "Vous préparez sept sorts des niveaux 1 et 2 et disposez de quatre emplacements de sorts du 1er niveau et de trois du 2e niveau." },
+        "grants": [ { "kind": "spellChoice", "choiceId": "class.paladin.prepared7", "count": 1, "list": "paladin", "level": 2, "upToLevel": true,
+          "prompt": { "en": "Paladin level 7: choose one more spell of levels 1 to 2 to prepare", "fr": "Paladin niveau 7 : choisissez un sort de plus, des niveaux 1 à 2, à préparer" } } ] } },
+      { "level": 8, "feature": { "id": "ability-score-improvement-8",
+        "name": { "en": "Ability Score Improvement", "fr": "Amélioration de caractéristique" },
+        "description": { "en": "You gain the Ability Score Improvement feat or another feat of your choice for which you qualify.", "fr": "Vous recevez le don Amélioration de caractéristique ou un autre don de votre choix pour lequel vous remplissez les conditions." },
+        "grants": [ { "kind": "featChoice", "choiceId": "class.paladin.feat8", "categories": ["general", "origin"], "scoped": true,
+          "prompt": { "en": "Level 8: choose a feat (Ability Score Improvement or another)", "fr": "Niveau 8 : choisissez un don (Amélioration de caractéristique ou un autre)" } } ] } },
+      { "level": 9, "feature": { "id": "abjure-foes",
+        "name": { "en": "Abjure Foes", "fr": "Abjuration d’ennemis" },
+        "description": { "en": "As a Magic action, you can expend one use of this class’s Channel Divinity to overwhelm foes with awe. As you present your Holy Symbol or weapon, you can target a number of creatures equal to your Charisma modifier (minimum of one creature) that you can see within 60 feet of yourself. Each target must succeed on a Wisdom saving throw or have the Frightened condition for 1 minute or until it takes any damage. While Frightened in this way, a target can do only one of the following on its turns: move, take an action, or take a Bonus Action.", "fr": "Au prix de l’action Magie, vous pouvez dépenser une utilisation de Conduit divin de cette classe afin de vous faire craindre de vos ennemis. Tout en brandissant votre symbole sacré ou votre arme, vous pouvez cibler un nombre de créatures égal à votre modificateur de Charisme (minimum d’une créature) que vous voyez dans un rayon de 18 m. Chaque cible doit réussir un jet de sauvegarde de Sagesse sous peine de subir l’état Effrayé pendant 1 minute ou jusqu’à ce qu’elle subisse des dégâts. Tant qu’elle subit cet état Effrayé, la cible ne peut faire qu’une seule des choses suivantes à son tour : se déplacer, entreprendre une action ou une action Bonus." },
+        "grants": [ { "kind": "channelDivinityEffect", "effect": "abjureFoes" } ] } },
+      { "level": 9, "feature": { "id": "spellcasting-9",
+        "name": { "en": "Spellcasting (level 9)", "fr": "Sorts (niveau 9)" },
+        "description": { "en": "You prepare nine spells of levels 1 to 3 and have four level 1, three level 2 and two level 3 spell slots.", "fr": "Vous préparez neuf sorts des niveaux 1 à 3 et disposez de quatre emplacements de sorts du 1er niveau, de trois du 2e niveau et de deux du 3e niveau." },
+        "grants": [ { "kind": "spellChoice", "choiceId": "class.paladin.prepared9", "count": 2, "list": "paladin", "level": 3, "upToLevel": true,
+          "prompt": { "en": "Paladin level 9: choose two more spells of levels 1 to 3 to prepare", "fr": "Paladin niveau 9 : choisissez deux sorts de plus, des niveaux 1 à 3, à préparer" } } ] } },
+      { "level": 10, "feature": { "id": "aura-of-courage",
+        "name": { "en": "Aura of Courage", "fr": "Aura de courage" },
+        "description": { "en": "You and your allies have Immunity to the Frightened condition while in your Aura of Protection. If a Frightened ally enters the aura, that condition has no effect on that ally while there.", "fr": "Vous-même et vos alliés jouissez de l’Immunité contre l’état Effrayé au sein de votre Aura de protection. Si un allié Effrayé pénètre dans l’aura, cet état est réprimé sur cet allié tant qu’il s’y trouve." },
+        "grants": [ { "kind": "auraImmunity", "condition": "frightened" } ] } }
     ],
     "equipment": [
       { "id": "A", "gold": "9 gp", "items": [

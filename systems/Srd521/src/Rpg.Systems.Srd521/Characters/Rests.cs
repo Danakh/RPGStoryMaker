@@ -91,6 +91,13 @@ public static class Rests
             lines.Add(Recharged(feature, feature.Maximum - expended + regained));
         }
 
+        // Tireless: the Exhaustion level decreases by 1.
+        if (stats.TirelessSource is { } tirelessName && sheet.ExhaustionLevel > 0)
+        {
+            int before = sheet.ExhaustionLevel;
+            sheet = sheet with { ExhaustionLevel = before - 1, SuffocationExhaustion = Math.Min(sheet.SuffocationExhaustion, before - 1) };
+            lines.Add(LocalizedText.Create(l => tirelessName[l] + l.Pick(" : ", ": ") + RulesText.Exhaustion[l] + $" {before} → {before - 1}."));
+        }
         // Arcane Recovery: once per Long Rest, expended spell slots with a combined level up to half the level (rounded up).
         if (stats.ArcaneRecovery is { } recovery && sheet.ExpendedUses.GetValueOrDefault(recovery.Id) < recovery.Maximum)
         {

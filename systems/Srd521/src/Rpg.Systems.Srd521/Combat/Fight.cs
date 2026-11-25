@@ -1763,6 +1763,7 @@ public sealed partial class Fight
         option = TacticalMasterMastery(attacker, option, kind);
         var setup = BuildAttack(attacker, option, target, range);
         var brutal = TakeBrutalStrike(attacker, option, ref setup, target, range);
+        AddDefensiveTactics(setup, attacker, target, kind);
         if (attacker.IsPlayer ? HasEffect("bless") : attacker.BlessedBy is not null)
             setup.AddModifier(new("Bénédiction", "Bless"), _random.NextInt(1, 4));
         var result = D20TestResolver.Resolve(setup, _random);
@@ -1851,6 +1852,8 @@ public sealed partial class Fight
             return sb.ToString();
         });
         Say(line);
+        if (hit)
+            NoteMultiattackDefense(attacker, target);
 
         // An attack that deals no damage (the roper's Tentacle): only what a hit does.
         if (hit && option.NoDamage)
@@ -2097,7 +2100,7 @@ public sealed partial class Fight
 
     private void Inflict(Combatant target, Condition condition, LocalizedText source)
     {
-        if (target.Monster?.ConditionImmunities.Contains(condition) == true || target.Conditions.Has(condition) || MindlessRageImmune(target, condition))
+        if (target.Monster?.ConditionImmunities.Contains(condition) == true || target.Conditions.Has(condition) || MindlessRageImmune(target, condition) || AuraImmune(target, condition))
             return;
         target.Conditions = target.Conditions.With(condition);
         Say(LocalizedText.Create(l => l.Pick($"{target.Name[l]} subit l’état {RulesText.Name(condition)[l]} ({source[l]}).",
@@ -2452,6 +2455,8 @@ public sealed partial class Fight
         // Cover: an enemy out of melee is behind it against the party's effects.
         if (ability == Ability.Dexterity && c.IsEnemy && CoverAgainst(RangeOf(c)) is > 0 and var cover)
             setup.AddModifier(CoverName(Cover), cover);
+        if (AuraOfProtectionFor(c) is { } aura)
+            setup.AddModifier(aura.Source, aura.Bonus);
         AddMonsterSaveModifiers(setup, c, magical);
         return LegendaryResistance(c, Inspire(c, setup, Indomitable(c, setup, D20TestResolver.Resolve(setup, _random))));
     }

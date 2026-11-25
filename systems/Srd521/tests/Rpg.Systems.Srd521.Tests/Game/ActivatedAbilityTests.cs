@@ -161,7 +161,7 @@ public class ActivatedAbilityTests
     public void TheAutomaticTurn_TakesTheAbilitiesFromTheirDefinitions()
     {
         Assert.All(ActivatedAbilities.All.Where(a => a.TacticPhase != AbilityTacticPhase.None), a => Assert.NotNull(a.Tactic));
-        Assert.Equal(["turn-undead", "preserve-life", "divine-spark"],
+        Assert.Equal(["turn-undead", "preserve-life", "divine-spark", "abjure-foes"],
             ActivatedAbilities.All.Where(a => a.TacticPhase == AbilityTacticPhase.Channel).OrderBy(a => a.TacticRank).Select(a => a.Id));
     }
 

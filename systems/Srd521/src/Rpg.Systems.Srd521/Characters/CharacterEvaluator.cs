@@ -158,6 +158,9 @@ public static class CharacterEvaluator
         // Wholeness of Body: as many uses as the final Wisdom modifier (minimum 1).
         if (stats.WholenessOfBodySource is { } wholeness)
             stats.WholenessOfBody = new LimitedUse(CharacterStats.WholenessOfBodyId, wholeness, Math.Max(1, stats.AbilityModifier(Ability.Wisdom)));
+        // Tireless: as many uses as the final Wisdom modifier (minimum 1).
+        if (stats.TirelessSource is { } tireless)
+            stats.Tireless = new LimitedUse(CharacterStats.TirelessId, tireless, Math.Max(1, stats.AbilityModifier(Ability.Wisdom)));
         ComputeDerived(sheet, catalog, stats, walker, errors);
 
         return new CharacterEvaluation { Stats = stats, PendingChoices = pending, Errors = errors };
@@ -742,6 +745,21 @@ public static class CharacterEvaluator
                     break;
                 case ColossusSlayerGrant:
                     stats.ColossusSlayerSource ??= new LocalizedText("Goût du sang", "Colossus Slayer");
+                    break;
+                case AuraOfProtectionGrant:
+                    stats.AuraOfProtectionSource ??= new LocalizedText("Aura de protection", "Aura of Protection");
+                    break;
+                case AuraImmunityGrant g:
+                    stats.AuraImmunities[g.Condition] = g.Condition == Conditions.Condition.Charmed ? new LocalizedText("Aura de dévotion", "Aura of Devotion") : new LocalizedText("Aura de courage", "Aura of Courage");
+                    break;
+                case EscapeTheHordeGrant:
+                    stats.EscapeTheHordeSource ??= new LocalizedText("Cauchemar de la horde", "Escape the Horde");
+                    break;
+                case MultiattackDefenseGrant:
+                    stats.MultiattackDefenseSource ??= new LocalizedText("Défense contre les attaques multiples", "Multiattack Defense");
+                    break;
+                case TirelessGrant:
+                    stats.TirelessSource ??= new LocalizedText("Infatigable", "Tireless");
                     break;
                 case HordeBreakerGrant:
                     stats.HordeBreakerSource ??= new LocalizedText("Briseur de hordes", "Horde Breaker");
