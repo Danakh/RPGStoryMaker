@@ -1996,6 +1996,7 @@ public sealed partial class Fight
         {
             HuntersMarkDamage(attacker, target, critical);
             MinorElementalsDamage(attacker, target, critical);
+            Lifedrinker(attacker, option, target, critical);
         }
         // Remarkable Athlete: a free move right after a Critical Hit.
         if (critical && attacker.IsPlayer && option.SpellId is null && Stats().RemarkableAthleteSource is { } athlete && !attacker.IsDown)
@@ -2453,7 +2454,7 @@ public sealed partial class Fight
         if (ability == Ability.Dexterity && c.IsEnemy && CoverAgainst(RangeOf(c)) is > 0 and var cover)
             setup.AddModifier(CoverName(Cover), cover);
         AddMonsterSaveModifiers(setup, c, magical);
-        return LegendaryResistance(c, Inspire(c, setup, Indomitable(c, setup, D20TestResolver.Resolve(setup, _random))));
+        return LegendaryResistance(c, Inspire(c, setup, DarkLuck(c, Indomitable(c, setup, Countercharm(c, setup, against, D20TestResolver.Resolve(setup, _random))))));
     }
 
     private D20TestSetup MonsterTest(Combatant c, D20TestSpec spec, LocalizedText source, int modifier)

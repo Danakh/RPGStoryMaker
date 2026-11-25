@@ -59,6 +59,10 @@ public static class Builds
             ("class.bard.cantrips4", ["mage-hand"]), ("class.bard.prepared4", ["invisibility"]),
             ("class.bard.feat4", ["ability-score-improvement"]), ("class.bard.feat4/feat.abilityScoreImprovement.increases", ["Charisma", "Charisma"]),
             ("class.bard.prepared5", ["hypnotic-pattern", "fear"]),
+            ("class.bard.prepared6", ["dispel-magic"]), ("class.bard.discoveries1", ["fireball"]), ("class.bard.discoveries2", ["spirit-guardians"]),
+            ("class.bard.prepared7", ["confusion"]), ("class.bard.feat8", ["ability-score-improvement"]), ("class.bard.feat8/feat.abilityScoreImprovement.increases", ["Charisma", "Constitution"]),
+            ("class.bard.prepared8", ["dimension-door"]), ("class.bard.expertise9", ["Arcana", "Insight"]), ("class.bard.prepared9", ["hold-monster", "mass-cure-wounds"]),
+            ("class.bard.cantrips10", ["prestidigitation"]), ("class.bard.prepared10", ["cone-of-cold"]),
         ],
         ["druid"] =
         [
@@ -104,6 +108,10 @@ public static class Builds
             ("class.warlock.cantrips4", ["chill-touch"]), ("class.warlock.prepared4", ["misty-step"]),
             ("class.warlock.feat4", ["ability-score-improvement"]), ("class.warlock.feat4/feat.abilityScoreImprovement.increases", ["Charisma", "Charisma"]),
             ("class.warlock.invocation5", ["repelling-blast"]), ("class.warlock.invocation5b", ["eldritch-mind"]), ("class.warlock.prepared5", ["counterspell"]),
+            ("class.warlock.prepared6", ["hypnotic-pattern"]), ("class.warlock.invocation7", ["mask-of-many-faces"]), ("class.warlock.prepared7", ["banishment"]),
+            ("class.warlock.feat8", ["ability-score-improvement"]), ("class.warlock.feat8/feat.abilityScoreImprovement.increases", ["Charisma", "Constitution"]),
+            ("class.warlock.prepared8", ["blight"]), ("class.warlock.invocation9", ["visions-of-distant-realms"]), ("class.warlock.prepared9", ["hold-monster"]),
+            ("class.warlock.cantrips10", ["poison-spray"]), ("class.warlock.fiendishResilience", ["fire"]),
         ],
     };
 

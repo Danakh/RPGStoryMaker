@@ -115,7 +115,8 @@ public sealed class CharacterStats
     /// <summary>Every limited-use feature of the character: Second Wind, Action Surge, Channel Divinity, spell slots, free casts, Arcane Recovery.</summary>
     public IEnumerable<LimitedUse> LimitedUses =>
         new[] { SecondWind, ActionSurge, ChannelDivinity, Rage, LayOnHands, Indomitable, WholenessOfBody, Focus, UncannyMetabolism, InnateSorcery, SorceryPoints, SorcerousRestoration, BardicInspiration, WildShape,
-            BreathWeapon, GiantAncestry, LargeForm, AdrenalineRush, RelentlessEndurance }.Concat(SpellSlots).Concat(FreeCasts).Append(ArcaneRecovery).OfType<LimitedUse>();
+            BreathWeapon, GiantAncestry, LargeForm, AdrenalineRush, RelentlessEndurance }.Concat(SpellSlots).Concat(FreeCasts).Append(ArcaneRecovery)
+            .Append(DarkOnesOwnLuck).OfType<LimitedUse>();
 
     public const string ActionSurgeId = "action-surge";
     /// <summary>Fighter Action Surge (level 2).</summary>
@@ -236,6 +237,14 @@ public sealed class CharacterStats
     public LocalizedText? EldritchMindSource { get; internal set; }
     public LocalizedText? PactOfTheBladeSource { get; internal set; }
     public LocalizedText? DarkOnesBlessingSource { get; internal set; }
+    /// <summary>Countercharm (Bard level 7).</summary>
+    public LocalizedText? CountercharmSource { get; internal set; }
+    /// <summary>Lifedrinker invocation (level 9).</summary>
+    public LocalizedText? LifedrinkerSource { get; internal set; }
+    public const string DarkOnesOwnLuckId = "dark-ones-own-luck";
+    public LocalizedText? DarkOnesOwnLuckSource { get; internal set; }
+    /// <summary>Dark One's Own Luck (Fiend Patron level 6): Charisma modifier (minimum 1) uses per Long Rest.</summary>
+    public LimitedUse? DarkOnesOwnLuck { get; internal set; }
 
     /// <summary>Hunter's Prey options (Hunter).</summary>
     public LocalizedText? ColossusSlayerSource { get; internal set; }
