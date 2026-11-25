@@ -68,6 +68,29 @@ public static class CharacterCommands
         return 0;
     }
 
+    /// <summary>
+    /// rpg character raise &lt;name&gt; --level &lt;n&gt; [--name &lt;new name&gt;]: a copy of a character (a pregenerated one, say) raised to level n with
+    /// the recommended choices (<see cref="Builds.AtLevel"/>) and full Hit Points, saved as a character of the player (to start a game
+    /// at the level of a campaign such as the one for levels 6 to 10).
+    /// </summary>
+    public static int Raise(CliContext context)
+    {
+        var (cli, language) = (context.Args, context.Language);
+        var catalog = Srd521System.Instance.Catalog;
+        var repository = new CharacterRepository(context.Store);
+        var sheet = repository.Find(Required(cli, 2, MissingCharacter));
+        int level = cli.GetInt("level", 0);
+        if (level < 1)
+            throw new LocalizedException("Niveau manquant : rpg character raise <nom> --level <n>.", "Missing level: rpg character raise <name> --level <n>.");
+        var raised = CharacterCreation.WithFullHitPoints(Builds.AtLevel(sheet, level, catalog), catalog);
+        var name = cli.Get("name") ?? $"{sheet.Name}{raised.Level}";
+        raised = raised with { Name = name, Id = repository.NewId(name) };
+        repository.Save(raised);
+        Console.WriteLine(language.Pick($"Personnage enregistré : {raised.Name} (niveau {raised.Level}) — {Path.Combine(repository.Location, raised.Id + ".json")}",
+            $"Character saved: {raised.Name} (level {raised.Level}) — {Path.Combine(repository.Location, raised.Id + ".json")}"));
+        return 0;
+    }
+
     /// <summary>rpg character condition &lt;name&gt; add|remove &lt;condition&gt; | exhaustion &lt;level&gt; | clear</summary>
     public static int Condition(CliContext context)
     {

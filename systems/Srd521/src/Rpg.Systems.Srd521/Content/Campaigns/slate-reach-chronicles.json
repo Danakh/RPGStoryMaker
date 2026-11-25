@@ -1,0 +1,33 @@
+// Seconde campagne livrée : les Landes d'Ardoise, du niveau 6 au niveau 10 — « wreckers-of-black-point » (6), « drowned-abbey » (7), « giants-pass » (8), « mount-cinder » (9, dénouement face à Dame Ysmerelde et au dragon Ormeval).
+// Groupe conseillé de deux membres (le héros et un compagnon), comme la première campagne. Un objet magique par aventure : Anneau de protection, Amulette de cicatrisation, Gantelets de puissance d'ogre, Amulette de santé.
+{
+  "id": "slate-reach-chronicles",
+  "version": "1.0",
+  "world": "slate-reach",
+  "worldVersion": "1.0",
+  "title": {
+    "fr": "Chroniques des Landes d'Ardoise",
+    "en": "Slate Reach Chronicles"
+  },
+  "summary": {
+    "fr": "Des navires se brisent sur la Pointe-Noire, une abbaye engloutie livre ses secrets, des géants gardent une clef et un dragon dort sous le Mont Cendré. Une campagne pour un groupe de niveau 6 qui s'achève au niveau 10.",
+    "en": "Ships break on Black Point, a drowned abbey gives up its secrets, giants keep a key and a dragon sleeps under Mount Cinder. A campaign for a level 6 party that ends at level 10."
+  },
+  "level": 6,
+  "partySize": 2,
+  "start": "cracked-anchor",
+  "hook": {
+    "fr": "Le personnage arrive à Port-Ardoise et fait halte à l'Ancre Fendue. Ce soir-là, on y parle du troisième navire jeté sur la Pointe-Noire en un mois, par une nuit sans lune. C'est le premier fil d'une affaire qui mènera le groupe des quais aux falaises, d'une abbaye noyée au col des Géants, jusqu'au Mont Cendré.",
+    "en": "The character reaches Slateport and stops at the Cracked Anchor. That evening, people talk about the third ship thrown onto Black Point in a month, on a moonless night. It is the first thread of an affair that will lead the party from the quays to the cliffs, from a drowned abbey to Giants' Pass, all the way to Mount Cinder."
+  },
+  "background": {
+    "fr": "La Cour de Cendre, société secrète qu'on disait éteinte, veut éveiller le dragon Ormeval, enchaîné il y a un siècle sous le Mont Cendré, et le plier à sa volonté avec la Couronne de braise. Sa maîtresse, Dame Ysmerelde Kaal, est l'inspectrice de la Guilde du Port, en qui Teodor Brack a toute confiance : elle a fait naufrager des navires pour payer la Couronne, a pillé l'abbaye de Saint-Marin pour ses registres et négocie avec les géants du col pour la clef. Elle suit le groupe de près et ne se révèle qu'au Mont Cendré ; les indices (gants gris, registres lus, trop grande connaissance de la Pointe-Noire) doivent la désigner peu à peu.",
+    "en": "The Ash Court, a secret society thought extinct, wants to wake the dragon Ormeval, chained a century ago under Mount Cinder, and bend him to its will with the Crown of Embers. Its mistress, Dame Ysmerelde Kaal, is the Harbor Guild's inspector, whom Teodor Brack trusts entirely: she had ships wrecked to pay for the Crown, looted the Abbey of Saint Marin for its registers and bargains with the pass giants for the key. She follows the party closely and reveals herself only on Mount Cinder; the clues (gray gloves, registers read, too much knowledge of Black Point) must point to her little by little."
+  },
+  "adventures": [
+    "wreckers-of-black-point",
+    "drowned-abbey",
+    "giants-pass",
+    "mount-cinder"
+  ]
+}

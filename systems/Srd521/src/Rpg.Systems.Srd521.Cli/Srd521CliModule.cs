@@ -23,6 +23,7 @@ public sealed class Srd521CliModule : ICliModule
           rpg character list                       Liste les personnages
           rpg character show <nom>                 Affiche la fiche
           rpg character delete <nom>               Supprime le personnage
+          rpg character raise <nom> --level <n>    Enregistre une copie du personnage au niveau n [--name <nom>]
           rpg character condition <nom> add|remove <état>
           rpg character condition <nom> exhaustion <0-6>
           rpg character condition <nom> clear
@@ -51,6 +52,7 @@ public sealed class Srd521CliModule : ICliModule
           rpg character list                       List characters
           rpg character show <name>                Show the character sheet
           rpg character delete <name>              Delete the character
+          rpg character raise <name> --level <n>   Save a copy of the character at level n [--name <name>]
           rpg character condition <name> add|remove <condition>
           rpg character condition <name> exhaustion <0-6>
           rpg character condition <name> clear
@@ -87,6 +89,7 @@ public sealed class Srd521CliModule : ICliModule
             ("character", "list") => CharacterCommands.List(context),
             ("character", "show") => CharacterCommands.Show(context),
             ("character", "delete") => CharacterCommands.Delete(context),
+            ("character", "raise") => CharacterCommands.Raise(context),
             ("character", "condition") => CharacterCommands.Condition(context),
             ("rest", _) => CharacterCommands.Rest(context),
             ("check", _) => CharacterCommands.Check(context),

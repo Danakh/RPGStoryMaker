@@ -1,0 +1,762 @@
+// Première aventure de la campagne « slate-reach-chronicles » : un groupe de niveau 6, 5 scènes.
+// Rencontres (budget SRD au niveau 6 pour un personnage seul : Faible 600, Modérée 1000, Élevée 1400 PX) : guetteurs 1150, trieurs 1400, Nérys et son loup 1400.
+// Chaque combat peut être évité (surprise, ruse, argent, intimidation). Trésor : Anneau de protection porté par Nérys, Potion de guérison (importante).
+{
+  "id": "wreckers-of-black-point",
+  "title": {
+    "fr": "Les naufrageurs de la Pointe-Noire",
+    "en": "The Wreckers of Black Point"
+  },
+  "world": "slate-reach",
+  "summary": {
+    "fr": "Trois navires se sont jetés sur les falaises en un mois, par des nuits sans lune, guidés par un faux feu. Une enquête de niveau 6 : quais, falaises, grotte marine.",
+    "en": "Three ships have run onto the cliffs in a month, on moonless nights, led by a false light. A level 6 investigation: quays, cliffs, a sea cave."
+  },
+  "level": 6,
+  "partySize": 2,
+  "hook": {
+    "fr": "Le personnage arrive à Port-Ardoise et entre à l'Ancre Fendue, où l'on parle du troisième naufrage. Le maître de port Teodor Brack cherche des aventuriers que la Guilde n'a pas à craindre.",
+    "en": "The character reaches Slateport and enters the Cracked Anchor, where the third wreck is the talk. Harbormaster Teodor Brack is looking for adventurers the Guild has no reason to fear."
+  },
+  "background": {
+    "fr": "Nérys, une guenaude verte, allume un faux phare sur la Pointe-Noire les nuits sans lune. Des brigands lui livrent les épaves, qu'elle revend à la Cour de Cendre : l'or paie un rituel qui doit éveiller le Mont Cendré. Elle porte un anneau que la Cour lui a donné en gage.",
+    "en": "Nerys, a green hag, lights a false beacon on Black Point on moonless nights. Brigands bring her the wrecks, which she resells to the Ash Court: the gold pays for a ritual meant to wake Mount Cinder. She wears a ring the Court gave her as a pledge."
+  },
+  "quest": {
+    "title": {
+      "fr": "Les feux de la Pointe-Noire",
+      "en": "The Fires of Black Point"
+    },
+    "goal": {
+      "fr": "Trouver qui provoque les naufrages de Port-Ardoise et les faire cesser.",
+      "en": "Find who causes the Slateport wrecks and put an end to them."
+    }
+  },
+  "npcs": [
+    {
+      "id": "old-fenn",
+      "name": {
+        "fr": "Vieux Fenn",
+        "en": "Old Fenn"
+      },
+      "description": {
+        "fr": "Un marin unijambiste, seul survivant du dernier naufrage, qui boit pour ne plus voir la lumière.",
+        "en": "A one-legged sailor, sole survivor of the last wreck, who drinks so as not to see the light."
+      },
+      "attitude": "friendly",
+      "secret": {
+        "fr": "Il a vu un feu vert sur la falaise, puis une silhouette voûtée qui riait. Il a ramassé une broche d'argent en forme de flamme sur la plage.",
+        "en": "He saw a green fire on the cliff, then a stooped figure laughing. He picked up a silver flame-shaped brooch on the beach."
+      }
+    },
+    {
+      "id": "nerys",
+      "name": {
+        "fr": "Nérys",
+        "en": "Nerys"
+      },
+      "description": {
+        "fr": "Une guenaude verte à la voix douce, qui se fait appeler « la vieille Nérys » et vit de ce que la mer lui apporte.",
+        "en": "A green hag with a soft voice, who calls herself \"old Nerys\" and lives on what the sea brings her."
+      },
+      "attitude": "hostile",
+      "secret": {
+        "fr": "Elle déteste les gens de Port-Ardoise, mais elle aime l'or encore plus : elle peut être achetée ou intimidée. Elle ne sait pas ce que la Cour veut faire du Mont Cendré, seulement que « la Dame » paie bien.",
+        "en": "She hates the people of Slateport but loves gold even more: she can be bought or cowed. She does not know what the Court wants with Mount Cinder, only that \"the Lady\" pays well."
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "quay",
+      "title": {
+        "fr": "La Halle des Marées",
+        "en": "The Tide Hall"
+      },
+      "goal": {
+        "fr": "Apprendre comment les navires se perdent.",
+        "en": "Learn how the ships are lost."
+      },
+      "place": "tide-hall",
+      "notes": {
+        "fr": "La Halle des Marées au petit matin. Teodor Brack expose les faits : trois navires en un mois, à chaque fois sans lune, à chaque fois sur la Pointe-Noire, et personne ne dit avoir vu de phare. Il offre 300 po pour la fin des naufrages. Dame Ysmerelde Kaal, présente, offre son aide et les registres. Vieux Fenn, à l'Ancre Fendue, a tout vu. Pas de combat ici.",
+        "en": "The Tide Hall at dawn. Teodor Brack lays out the facts: three ships in a month, each time moonless, each time on Black Point, and nobody claims to have seen a lighthouse. He offers 300 GP for an end to the wrecks. Dame Ysmerelde Kaal, present, offers her help and the registers. Old Fenn, at the Cracked Anchor, saw everything. No fight here."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Recouper les registres de cargaisons et de marées",
+            "en": "Cross-checking the cargo and tide registers"
+          },
+          "check": {
+            "fr": "Investigation, DD 14",
+            "en": "Investigation, DC 14"
+          },
+          "success": {
+            "fr": "les trois naufrages ont eu lieu par marée basse et sans lune : quelqu'un connaît les marées",
+            "en": "all three wrecks were at low tide and moonless: someone knows the tides"
+          },
+          "failure": {
+            "fr": "les registres sont complets mais ne disent rien de plus",
+            "en": "the registers are complete but say nothing more"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Investigation",
+            "dc": 14,
+            "mode": "normal"
+          }
+        },
+        {
+          "action": {
+            "fr": "Faire parler Vieux Fenn",
+            "en": "Getting Old Fenn to talk"
+          },
+          "check": {
+            "fr": "Persuasion, DD 13",
+            "en": "Persuasion, DC 13"
+          },
+          "success": {
+            "fr": "il raconte le feu vert et donne la broche en flamme d'argent",
+            "en": "he tells of the green fire and hands over the silver flame brooch"
+          },
+          "failure": {
+            "fr": "il ne se souvient que d'une lumière et de cris",
+            "en": "he only remembers a light and screams"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Persuasion",
+            "dc": 13,
+            "mode": "normal"
+          }
+        },
+        {
+          "action": {
+            "fr": "Jauger l'inspectrice de la Guilde",
+            "en": "Sizing up the Guild's inspector"
+          },
+          "check": {
+            "fr": "Intuition, DD 15",
+            "en": "Insight, DC 15"
+          },
+          "success": {
+            "fr": "elle est trop bien renseignée sur la Pointe-Noire, mais le personnage ne peut encore rien prouver",
+            "en": "she is too well informed about Black Point, but the character can prove nothing yet"
+          },
+          "failure": {
+            "fr": "elle paraît sincère et serviable",
+            "en": "she seems sincere and helpful"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Insight",
+            "dc": 15,
+            "mode": "normal"
+          }
+        }
+      ],
+      "npcs": [
+        "teodor-brack",
+        "dame-ysmerelde",
+        "old-fenn"
+      ],
+      "clues": [
+        {
+          "fr": "Les naufrages ont lieu par marée basse, sans lune, toujours sur la Pointe-Noire.",
+          "en": "The wrecks happen at low tide, moonless, always on Black Point."
+        },
+        {
+          "fr": "Un feu vert a brillé sur la falaise avant le dernier naufrage.",
+          "en": "A green fire shone on the cliff before the last wreck."
+        }
+      ],
+      "items": [
+        {
+          "id": "flame-brooch",
+          "name": {
+            "fr": "Broche en flamme d'argent",
+            "en": "Silver flame brooch"
+          },
+          "holder": "old-fenn"
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Enquête menée : registres recoupés ou Fenn entendu",
+            "en": "Investigation done: registers cross-checked or Fenn heard"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 1250
+            }
+          ]
+        }
+      ],
+      "rewards": {
+        "fr": "Teodor promet 300 po à la fin des naufrages : c'est la récompense prévue de la dernière scène, ne la paie pas toi-même.",
+        "en": "Teodor promises 300 GP when the wrecks end: it is the planned reward of the last scene, do not pay it yourself."
+      },
+      "exits": [
+        {
+          "scene": "cliffs",
+          "when": {
+            "fr": "Le personnage part pour la Pointe-Noire.",
+            "en": "The character heads for Black Point."
+          }
+        }
+      ]
+    },
+    {
+      "id": "cliffs",
+      "title": {
+        "fr": "Les falaises de la Pointe-Noire",
+        "en": "The Black Point Cliffs"
+      },
+      "goal": {
+        "fr": "Trouver le faux phare et la voie qui descend à la crique.",
+        "en": "Find the false beacon and the way down to the cove."
+      },
+      "place": "black-point",
+      "notes": {
+        "fr": "Une nuit sans lune sur les falaises d'ardoise, le vent en rafales. Le faux feu vert brûle dans une vasque de fer, gardé par un capitaine hobgobelin que Nérys a engagé et un fanatique de la Cour. Le personnage peut les surprendre, les tromper (un signal) ou les affronter. Un escalier de pêcheurs descend vers la grotte.",
+        "en": "A moonless night on the slate cliffs, gusts of wind. The false green fire burns in an iron bowl, guarded by a hobgoblin captain Nerys hired and a fanatic of the Court. The character can surprise them, trick them (a signal) or fight them. A fishermen's stair goes down to the cave."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Repérer le feu et ses gardes avant d'être vu",
+            "en": "Spotting the fire and its guards before being seen"
+          },
+          "check": {
+            "fr": "Perception, DD 15",
+            "en": "Perception, DC 15"
+          },
+          "success": {
+            "fr": "le personnage voit la vasque, les deux gardes et l'escalier, et choisit son approche",
+            "en": "the character sees the bowl, the two guards and the stair, and picks an approach"
+          },
+          "failure": {
+            "fr": "il ne voit que la lueur verte ; les gardes le remarquent peut-être (start_combat)",
+            "en": "they only see the green glow; the guards may notice them (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Perception",
+            "dc": 15,
+            "mode": "normal"
+          },
+          "distance": "far"
+        },
+        {
+          "action": {
+            "fr": "Passer derrière les gardes sans bruit",
+            "en": "Slipping behind the guards without a sound"
+          },
+          "check": {
+            "fr": "Discrétion, DD 16",
+            "en": "Stealth, DC 16"
+          },
+          "success": {
+            "fr": "le personnage atteint l'escalier sans combat",
+            "en": "the character reaches the stair without a fight"
+          },
+          "failure": {
+            "fr": "les gardes l'entendent et attaquent (start_combat)",
+            "en": "the guards hear them and attack (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Stealth",
+            "dc": 16,
+            "mode": "normal"
+          },
+          "distance": "far"
+        },
+        {
+          "action": {
+            "fr": "Se faire passer pour un envoyé de Nérys",
+            "en": "Posing as one of Nerys's envoys"
+          },
+          "check": {
+            "fr": "Tromperie, DD 15",
+            "en": "Deception, DC 15"
+          },
+          "success": {
+            "fr": "le capitaine les laisse passer en grommelant",
+            "en": "the captain lets them pass, grumbling"
+          },
+          "failure": {
+            "fr": "le capitaine flaire le mensonge et attaque (start_combat)",
+            "en": "the captain smells the lie and attacks (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Deception",
+            "dc": 15,
+            "mode": "normal"
+          },
+          "distance": "near"
+        }
+      ],
+      "clues": [
+        {
+          "fr": "Le feu vert est une vasque de fer garnie d'une poudre qui brûle d'un éclat trompeur.",
+          "en": "The green fire is an iron bowl filled with a powder that burns with a deceiving glare."
+        }
+      ],
+      "encounters": [
+        {
+          "name": {
+            "fr": "Les guetteurs du faux feu",
+            "en": "The false fire's lookouts"
+          },
+          "description": {
+            "fr": "Un capitaine hobgobelin et un fanatique de la Cour gardent la vasque et le haut de l'escalier.",
+            "en": "A hobgoblin captain and a Court cultist fanatic guard the bowl and the top of the stair."
+          },
+          "foes": [
+            {
+              "creature": "hobgoblin-captain",
+              "count": 1,
+              "distance": "near"
+            },
+            {
+              "creature": "cultist-fanatic",
+              "count": 1,
+              "distance": "near"
+            }
+          ]
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Guetteurs passés sans combat : surpris, trompés ou évités",
+            "en": "Lookouts passed without a fight: surprised, tricked or avoided"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 1100
+            }
+          ],
+          "avoids": "Les guetteurs du faux feu"
+        },
+        {
+          "label": {
+            "fr": "Faux feu éteint",
+            "en": "False fire put out"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 600
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "scene": "cave",
+          "when": {
+            "fr": "Le personnage descend à la crique et entre dans la grotte.",
+            "en": "The character goes down to the cove and enters the cave."
+          }
+        }
+      ]
+    },
+    {
+      "id": "cave",
+      "title": {
+        "fr": "La grotte des naufrageurs",
+        "en": "The Wreckers' Cave"
+      },
+      "goal": {
+        "fr": "Traverser la grotte et trouver la tanière de Nérys.",
+        "en": "Cross the cave and find Nerys's den."
+      },
+      "place": "wreckers-cave",
+      "notes": {
+        "fr": "Une grande caverne marine pleine d'épaves à demi dépecées, de cordages et de coffres éventrés, éclairée de lanternes. Deux vétérans en armes de marins trient le butin. Un vieux mécanisme à lanternes, tiré par une corde, produit les faux feux de la crique.",
+        "en": "A large sea cave full of half-stripped wrecks, ropes and broken chests, lit by lanterns. Two veterans in sailors' gear sort the loot. An old lantern mechanism, pulled by a rope, produces the cove's false lights."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Se glisser entre les épaves",
+            "en": "Slipping between the wrecks"
+          },
+          "check": {
+            "fr": "Discrétion, DD 16",
+            "en": "Stealth, DC 16"
+          },
+          "success": {
+            "fr": "le personnage passe sans éveiller les vétérans",
+            "en": "the character passes without waking the veterans"
+          },
+          "failure": {
+            "fr": "un vétéran se retourne et donne l'alerte (start_combat)",
+            "en": "a veteran turns and raises the alarm (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Stealth",
+            "dc": 16,
+            "mode": "normal"
+          },
+          "distance": "far"
+        },
+        {
+          "action": {
+            "fr": "Parlementer avec les vétérans en les payant",
+            "en": "Parleying with the veterans by paying them"
+          },
+          "check": {
+            "fr": "Persuasion, DD 16",
+            "en": "Persuasion, DC 16"
+          },
+          "success": {
+            "fr": "les vétérans prennent l'or et se retirent : ils ne sont pas payés pour mourir",
+            "en": "the veterans take the gold and withdraw: they are not paid to die"
+          },
+          "failure": {
+            "fr": "ils se moquent de l'offre et attaquent (start_combat)",
+            "en": "they laugh at the offer and attack (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Persuasion",
+            "dc": 16,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Comprendre le mécanisme des faux feux",
+            "en": "Understanding the false lights mechanism"
+          },
+          "check": {
+            "fr": "Investigation, DD 14",
+            "en": "Investigation, DC 14"
+          },
+          "success": {
+            "fr": "le personnage voit comment il se règle, le coupe et trouve dans un coffre une broche d'argent comme celle de Fenn",
+            "en": "the character sees how it is set, shuts it down and finds in a chest a silver brooch like Fenn's"
+          },
+          "failure": {
+            "fr": "il le casse sans y rien comprendre",
+            "en": "they break it without understanding anything"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Investigation",
+            "dc": 14,
+            "mode": "normal"
+          }
+        }
+      ],
+      "clues": [
+        {
+          "fr": "Les brigands portent tous la même broche en flamme d'argent : un signe de reconnaissance.",
+          "en": "The brigands all wear the same silver flame brooch: a sign of recognition."
+        },
+        {
+          "fr": "Le butin part à bord d'une barque grise chaque dernier jour de lune.",
+          "en": "The loot leaves aboard a gray boat every last day of the moon."
+        }
+      ],
+      "encounters": [
+        {
+          "name": {
+            "fr": "Les trieurs de butin",
+            "en": "The loot sorters"
+          },
+          "description": {
+            "fr": "Deux vétérans de la bande trient le butin et dégainent à la moindre alerte.",
+            "en": "Two veterans of the band sort the loot and draw at the slightest alarm."
+          },
+          "foes": [
+            {
+              "creature": "warrior-veteran",
+              "count": 2,
+              "distance": "near"
+            }
+          ]
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Trieurs passés sans combat : évités, payés ou chassés",
+            "en": "Sorters passed without a fight: avoided, paid or driven off"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 1100
+            }
+          ],
+          "avoids": "Les trieurs de butin"
+        },
+        {
+          "label": {
+            "fr": "Mécanisme des faux feux coupé",
+            "en": "False lights mechanism shut down"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 600
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "scene": "lair",
+          "when": {
+            "fr": "Le personnage s'enfonce vers la tanière de Nérys.",
+            "en": "The character goes deeper toward Nerys's den."
+          }
+        }
+      ]
+    },
+    {
+      "id": "lair",
+      "title": {
+        "fr": "La tanière de Nérys",
+        "en": "Nerys's Den"
+      },
+      "goal": {
+        "fr": "Faire face à Nérys.",
+        "en": "Face Nerys."
+      },
+      "place": "wreckers-cave",
+      "notes": {
+        "fr": "Au fond de la grotte, une niche de rochers tapissée de varech et de lanternes vertes. Nérys y reçoit en vieille femme douce, un loup arctique couché à ses pieds. Elle propose d'abord de marchander ; si on la menace ou la méprise, elle jette son masque. À son doigt, un anneau d'argent froid : son gage de la Cour de Cendre.",
+        "en": "At the back of the cave, a rock niche hung with kelp and green lanterns. Nerys receives there as a gentle old woman, a winter wolf lying at her feet. She first offers to haggle; if threatened or scorned, she drops her mask. On her finger, a cold silver ring: her pledge from the Ash Court."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Persuader Nérys d'arrêter contre de l'or",
+            "en": "Persuading Nerys to stop in exchange for gold"
+          },
+          "check": {
+            "fr": "Persuasion, DD 17",
+            "en": "Persuasion, DC 17"
+          },
+          "success": {
+            "fr": "Nérys accepte d'éteindre ses feux, vend le nom de sa cliente (« la Dame de la Cour ») et garde le butin",
+            "en": "Nerys agrees to put out her fires, sells the name of her client (\"the Lady of the Court\") and keeps the loot"
+          },
+          "failure": {
+            "fr": "elle comprend qu'on veut la tromper et attaque (start_combat)",
+            "en": "she understands they want to cheat her and attacks (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Persuasion",
+            "dc": 17,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "L'intimider",
+            "en": "Cowing her"
+          },
+          "check": {
+            "fr": "Intimidation, DD 17",
+            "en": "Intimidation, DC 17"
+          },
+          "success": {
+            "fr": "elle cède en crachant et laisse l'anneau et le nom de sa cliente",
+            "en": "she yields, spitting, and leaves the ring and her client's name"
+          },
+          "failure": {
+            "fr": "elle éclate de rire et attaque (start_combat)",
+            "en": "she bursts out laughing and attacks (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Intimidation",
+            "dc": 17,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Lire le sortilège de l'anneau",
+            "en": "Reading the ring's spell"
+          },
+          "check": {
+            "fr": "Arcanes, DD 15",
+            "en": "Arcana, DC 15"
+          },
+          "success": {
+            "fr": "l'anneau est un gage de la Cour de Cendre et protège celui qui le porte",
+            "en": "the ring is a pledge of the Ash Court and protects its wearer"
+          },
+          "failure": {
+            "fr": "il est ancien et froid, rien de plus",
+            "en": "it is ancient and cold, nothing more"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Arcana",
+            "dc": 15,
+            "mode": "normal"
+          }
+        }
+      ],
+      "npcs": [
+        "nerys"
+      ],
+      "clues": [
+        {
+          "fr": "« La Dame » de la Cour de Cendre paie Nérys pour les épaves.",
+          "en": "\"The Lady\" of the Ash Court pays Nerys for the wrecks."
+        },
+        {
+          "fr": "Le butin sert à financer quelque chose sous le Mont Cendré.",
+          "en": "The loot funds something under Mount Cinder."
+        }
+      ],
+      "encounters": [
+        {
+          "name": {
+            "fr": "Nérys et son loup",
+            "en": "Nerys and her wolf"
+          },
+          "description": {
+            "fr": "Nérys jette son masque, son loup arctique bondit.",
+            "en": "Nerys drops her mask, her winter wolf leaps."
+          },
+          "foes": [
+            {
+              "creature": "green-hag",
+              "count": 1,
+              "distance": "near",
+              "npc": "nerys"
+            },
+            {
+              "creature": "winter-wolf",
+              "count": 1,
+              "distance": "near"
+            }
+          ]
+        }
+      ],
+      "items": [
+        {
+          "id": "ring-of-protection",
+          "name": {
+            "en": "Ring of Protection",
+            "fr": "Anneau de protection"
+          },
+          "spot": {
+            "fr": "à son doigt",
+            "en": "on her finger"
+          },
+          "holder": "nerys"
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Nérys réglée sans combat : payée, intimidée ou persuadée",
+            "en": "Nerys settled without a fight: paid, cowed or persuaded"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 1800
+            }
+          ],
+          "avoids": "Nérys et son loup"
+        },
+        {
+          "label": {
+            "fr": "Nom de la Cour de Cendre appris",
+            "en": "Ash Court name learned"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 1050
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "scene": "report",
+          "when": {
+            "fr": "Le personnage retourne à Port-Ardoise.",
+            "en": "The character returns to Slateport."
+          }
+        }
+      ]
+    },
+    {
+      "id": "report",
+      "title": {
+        "fr": "Retour à la Halle",
+        "en": "Back at the Hall"
+      },
+      "goal": {
+        "fr": "Rendre compte à Teodor Brack et conclure.",
+        "en": "Report to Teodor Brack and conclude."
+      },
+      "place": "tide-hall",
+      "notes": {
+        "fr": "Retour à la Halle des Marées (change_location). Teodor paie les 300 po promises et remercie en larmes si les naufrages ont cessé. Dame Ysmerelde, informée, parle d'une « vieille société de cendres » qu'elle étudie depuis longtemps : un lieu peut éclairer l'affaire, l'abbaye engloutie de Saint-Marin, plus au nord, dont les archives ont été pillées il y a un mois. Elle offre de financer l'expédition. Termine sur un court épilogue puis end_chapter.",
+        "en": "Back at the Tide Hall (change_location). Teodor pays the promised 300 GP and thanks them in tears if the wrecks have stopped. Dame Ysmerelde, informed, speaks of an \"old society of ashes\" she has long studied: one place may shed light on the matter, the drowned abbey of Saint Marin, farther north, whose archives were looted a month ago. She offers to fund the expedition. End with a short epilogue then end_chapter."
+      },
+      "npcs": [
+        "teodor-brack",
+        "dame-ysmerelde"
+      ],
+      "items": [
+        {
+          "id": "guild-healing",
+          "name": {
+            "en": "Potion of Healing (Greater)",
+            "fr": "Potion de guérison (importante)"
+          },
+          "holder": "teodor-brack"
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Naufrages arrêtés, prime de la Guilde versée",
+            "en": "Wrecks stopped, Guild bounty paid"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 2050
+            },
+            {
+              "type": "give_money",
+              "amount": 300,
+              "currency": "gp"
+            }
+          ]
+        }
+      ],
+      "rewards": {
+        "fr": "La Potion de guérison (importante) que Teodor tient en réserve, quête « Les feux de la Pointe-Noire » accomplie (update_quest).",
+        "en": "The Potion of Healing (Greater) Teodor keeps in reserve, quest \"The Fires of Black Point\" completed (update_quest)."
+      }
+    }
+  ]
+}

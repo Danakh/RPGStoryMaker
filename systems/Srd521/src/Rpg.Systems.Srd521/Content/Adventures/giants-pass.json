@@ -1,0 +1,832 @@
+// Troisième aventure de la campagne « slate-reach-chronicles » : un groupe de niveau 8, 5 scènes.
+// Rencontres (budget SRD au niveau 8 pour un personnage seul : Faible 1000, Modérée 1700, Élevée 2100 PX) : bêtes de la crête 1400, Brokk 1800, envoyé démasqué 1550, salamandre 1800, gladiateur 1800.
+// Chaque combat peut être évité (discrétion, défi, rire, preuve, ruse). Trésor : Gantelets de puissance d'ogre sur l'enclume de la forge.
+{
+  "id": "giants-pass",
+  "title": {
+    "fr": "Le col des Géants",
+    "en": "Giants' Pass"
+  },
+  "world": "slate-reach",
+  "summary": {
+    "fr": "Pour atteindre le Mont Cendré, il faut passer le col des Géants, et les géants ne laissent passer que ceux qu'ils estiment. Niveau 8 : montagne, diplomatie, forteresse, forge.",
+    "en": "To reach Mount Cinder one must cross Giants' Pass, and the giants let pass only those they respect. Level 8: mountain, diplomacy, a hold, a forge."
+  },
+  "level": 8,
+  "partySize": 2,
+  "hook": {
+    "fr": "Les registres de Saint-Marin le disent : la porte du Mont Cendré s'ouvre avec la clef de braise, que les géants du col gardent depuis un siècle en gage d'un vieux serment. Le personnage monte au col, et Dame Ysmerelde a promis de le suivre de loin.",
+    "en": "The registers of Saint Marin say it: the door of Mount Cinder opens with the ember key, which the pass giants have kept for a century as a pledge of an old oath. The character climbs to the pass, and Dame Ysmerelde has promised to follow at a distance."
+  },
+  "background": {
+    "fr": "La Cour de Cendre a négocié avec Brokk, le gardien de la porte, et avec Jarl Hrafna, la cheffe des géants des collines : l'or des naufrages contre la clef de braise et le droit de passage. Hrafna hésite : elle doit son serment aux anciens, qui ont enchaîné le dragon pour protéger les géants. Un envoyé masqué de la Cour attend dans la forteresse la réponse de la Jarl. Les géants respectent la force et l'honneur, pas l'or ; ils méprisent les menteurs.",
+    "en": "The Ash Court has negotiated with Brokk, the gate warden, and with Jarl Hrafna, chief of the hill giants: the wrecks' gold against the ember key and right of passage. Hrafna hesitates: she owes her oath to the ancients, who chained the dragon to protect the giants. A masked envoy of the Court waits in the hold for the Jarl's answer. The giants respect strength and honor, not gold; they despise liars."
+  },
+  "quest": {
+    "title": {
+      "fr": "La clef de braise",
+      "en": "The Ember Key"
+    },
+    "goal": {
+      "fr": "Franchir le col des Géants, obtenir la clef de braise de la Jarl Hrafna avant la Cour de Cendre, et atteindre le Mont Cendré.",
+      "en": "Cross Giants' Pass, obtain the ember key from Jarl Hrafna before the Ash Court, and reach Mount Cinder."
+    }
+  },
+  "npcs": [
+    {
+      "id": "brokk",
+      "name": {
+        "fr": "Brokk",
+        "en": "Brokk"
+      },
+      "description": {
+        "fr": "Un géant des collines au visage tanné, la peau couverte de cairns tatoués, qui garde la porte avec une massue de tronc.",
+        "en": "A hill giant with a weathered face, skin covered in tattooed cairns, who keeps the gate with a club of tree trunk."
+      },
+      "attitude": "indifferent",
+      "secret": {
+        "fr": "Il aime les défis plus que l'or : un bras de fer honnête vaut mieux qu'un pot-de-vin. Il ne dit pas que la Jarl hésite.",
+        "en": "He likes challenges more than gold: an honest arm-wrestle beats a bribe. He does not say that the Jarl hesitates."
+      }
+    },
+    {
+      "id": "jarl-hrafna",
+      "name": {
+        "fr": "Jarl Hrafna",
+        "en": "Jarl Hrafna"
+      },
+      "description": {
+        "fr": "La cheffe des géants du col, une femme immense aux cheveux blancs nattés de fer, qui parle lentement et pèse chaque mot.",
+        "en": "The chief of the pass giants, an immense woman with white hair braided with iron, who speaks slowly and weighs every word."
+      },
+      "attitude": "indifferent",
+      "secret": {
+        "fr": "Elle craint ce que le dragon ferait si on le réveillait, mais elle craint plus encore le déshonneur : elle ne peut rompre son serment sans preuve que la Cour trahit les anciens. Elle remettra la clef à qui prouvera l'imposture de l'envoyé.",
+        "en": "She fears what the dragon would do if woken, but fears dishonor more: she cannot break her oath without proof the Court betrays the ancients. She will give the key to whoever proves the envoy's imposture."
+      }
+    },
+    {
+      "id": "masked-envoy",
+      "name": {
+        "fr": "L'envoyé masqué",
+        "en": "The Masked Envoy"
+      },
+      "description": {
+        "fr": "Un humain en cape grise et masque d'argent, dont la voix est polie et le rire nerveux.",
+        "en": "A human in a gray cloak and silver mask, whose voice is polite and whose laugh is nervous."
+      },
+      "attitude": "hostile",
+      "secret": {
+        "fr": "C'est un gladiateur de la Cour, qui porte le sceau de la Cour sous son gant. S'il est démasqué, il se bat plutôt que de fuir.",
+        "en": "He is a gladiator of the Court, who wears the Court's seal under his glove. If unmasked, he fights rather than flees."
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "ridge",
+      "title": {
+        "fr": "La crête",
+        "en": "The Ridge"
+      },
+      "goal": {
+        "fr": "Gravir le col des Géants jusqu'à la forteresse.",
+        "en": "Climb Giants' Pass to the hold."
+      },
+      "place": "giants-pass",
+      "notes": {
+        "fr": "Un col venteux entre deux murailles de roc, des cairns aussi hauts que des maisons. Une manticore et un hibours se disputent la crête ; une plaque de neige menace de glisser. On peut contourner, chasser les bêtes ou les affronter.",
+        "en": "A windy pass between two rock walls, cairns as tall as houses. A manticore and an owlbear dispute the ridge; a snow slab threatens to slide. One may go around, drive off the beasts or fight them."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Choisir une voie sûre dans la neige",
+            "en": "Picking a safe way through the snow"
+          },
+          "check": {
+            "fr": "Survie, DD 15",
+            "en": "Survival, DC 15"
+          },
+          "success": {
+            "fr": "le groupe monte par la voie sèche, hors de portée de l'avalanche",
+            "en": "the party climbs by the dry route, out of reach of the avalanche"
+          },
+          "failure": {
+            "fr": "une plaque glisse et emporte le groupe (hazard)",
+            "en": "a slab slides and sweeps the party (hazard)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Survival",
+            "dc": 15,
+            "mode": "normal"
+          },
+          "onFailure": [
+            {
+              "type": "hazard",
+              "damage": "4d10",
+              "damage_type": "Bludgeoning",
+              "save": "Dexterity",
+              "dc": 14,
+              "on_success": "half damage",
+              "condition": "none",
+              "until": "long rest",
+              "targets": "the whole party"
+            }
+          ]
+        },
+        {
+          "action": {
+            "fr": "Éviter la manticore et l'hibours",
+            "en": "Avoiding the manticore and the owlbear"
+          },
+          "check": {
+            "fr": "Discrétion, DD 16",
+            "en": "Stealth, DC 16"
+          },
+          "success": {
+            "fr": "le groupe les contourne par les éboulis",
+            "en": "the party goes around them through the scree"
+          },
+          "failure": {
+            "fr": "la manticore les repère et attaque avec l'hibours (start_combat)",
+            "en": "the manticore spots them and attacks with the owlbear (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Stealth",
+            "dc": 16,
+            "mode": "normal"
+          },
+          "distance": "far"
+        },
+        {
+          "action": {
+            "fr": "Chasser les bêtes de la crête",
+            "en": "Driving the beasts off the ridge"
+          },
+          "check": {
+            "fr": "Intimidation, DD 17",
+            "en": "Intimidation, DC 17"
+          },
+          "success": {
+            "fr": "les bêtes reculent en grondant et lâchent la crête",
+            "en": "the beasts back off growling and give up the ridge"
+          },
+          "failure": {
+            "fr": "elles attaquent (start_combat)",
+            "en": "they attack (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Intimidation",
+            "dc": 17,
+            "mode": "normal"
+          },
+          "distance": "near"
+        }
+      ],
+      "encounters": [
+        {
+          "name": {
+            "fr": "Les bêtes de la crête",
+            "en": "The beasts of the ridge"
+          },
+          "description": {
+            "fr": "Une manticore et un hibours, affamés, défendent la crête.",
+            "en": "A manticore and an owlbear, starving, defend the ridge."
+          },
+          "foes": [
+            {
+              "creature": "manticore",
+              "count": 1,
+              "distance": "near"
+            },
+            {
+              "creature": "owlbear",
+              "count": 1,
+              "distance": "near"
+            }
+          ]
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Crête franchie sans combat : bêtes évitées ou chassées",
+            "en": "Ridge crossed without a fight: beasts avoided or driven off"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 1400
+            }
+          ],
+          "avoids": "Les bêtes de la crête"
+        }
+      ],
+      "exits": [
+        {
+          "scene": "gate",
+          "when": {
+            "fr": "Le personnage atteint la porte de la forteresse.",
+            "en": "The character reaches the hold's gate."
+          }
+        }
+      ]
+    },
+    {
+      "id": "gate",
+      "title": {
+        "fr": "La porte de pierre",
+        "en": "The Stone Gate"
+      },
+      "goal": {
+        "fr": "Passer le gardien Brokk.",
+        "en": "Get past the gate warden Brokk."
+      },
+      "place": "stone-hold",
+      "notes": {
+        "fr": "La porte de la forteresse, taillée pour des géants. Brokk, appuyé sur sa massue, barre l'entrée. Il laisse passer qui le bat à un bras de fer, le fait rire, ou prouve sa valeur. Il ne cède ni à l'or ni aux menaces. S'il est insulté, il se bat.",
+        "en": "The hold's gate, cut for giants. Brokk, leaning on his club, bars the entrance. He lets pass whoever beats him at arm-wrestling, makes him laugh, or proves their worth. He yields neither to gold nor threats. If insulted, he fights."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Défier Brokk au bras de fer",
+            "en": "Challenging Brokk to arm-wrestling"
+          },
+          "check": {
+            "fr": "Athlétisme, DD 17",
+            "en": "Athletics, DC 17"
+          },
+          "success": {
+            "fr": "le personnage bat le géant, qui rit et ouvre la porte avec respect",
+            "en": "the character beats the giant, who laughs and opens the gate with respect"
+          },
+          "failure": {
+            "fr": "il perd avec honneur ; Brokk ouvre quand même en grommelant, mais la Jarl sera avertie du peu de force du groupe",
+            "en": "they lose with honor; Brokk opens anyway, grumbling, but the Jarl will be told how weak the party is"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Athletics",
+            "dc": 17,
+            "mode": "normal"
+          }
+        },
+        {
+          "action": {
+            "fr": "Le faire rire avec une histoire ou un chant",
+            "en": "Making him laugh with a story or a song"
+          },
+          "check": {
+            "fr": "Représentation, DD 15",
+            "en": "Performance, DC 15"
+          },
+          "success": {
+            "fr": "Brokk rit à gorge déployée et ouvre",
+            "en": "Brokk roars with laughter and opens"
+          },
+          "failure": {
+            "fr": "il s'ennuie et ouvre à contrecœur",
+            "en": "he is bored and opens reluctantly"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Performance",
+            "dc": 15,
+            "mode": "normal"
+          }
+        },
+        {
+          "action": {
+            "fr": "Lui offrir de l'or pour passer",
+            "en": "Offering him gold to pass"
+          },
+          "check": {
+            "fr": "Persuasion, DD 19",
+            "en": "Persuasion, DC 19"
+          },
+          "success": {
+            "fr": "l'or amuse Brokk, qui laisse passer mais note le manque d'honneur",
+            "en": "the gold amuses Brokk, who lets them pass but notes the lack of honor"
+          },
+          "failure": {
+            "fr": "Brokk se vexe et frappe (start_combat)",
+            "en": "Brokk takes offense and strikes (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Persuasion",
+            "dc": 19,
+            "mode": "normal"
+          },
+          "distance": "melee"
+        }
+      ],
+      "npcs": [
+        "brokk"
+      ],
+      "encounters": [
+        {
+          "name": {
+            "fr": "Brokk en colère",
+            "en": "Angry Brokk"
+          },
+          "description": {
+            "fr": "Le géant, insulté, brandit sa massue.",
+            "en": "The giant, insulted, raises his club."
+          },
+          "foes": [
+            {
+              "creature": "hill-giant",
+              "count": 1,
+              "distance": "near",
+              "npc": "brokk"
+            }
+          ]
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Brokk passé sans combat : défi, rire ou respect",
+            "en": "Brokk passed without a fight: challenge, laughter or respect"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 1300
+            }
+          ],
+          "avoids": "Brokk en colère"
+        }
+      ],
+      "exits": [
+        {
+          "scene": "hall",
+          "when": {
+            "fr": "Le personnage entre dans la grande salle.",
+            "en": "The character enters the great hall."
+          }
+        }
+      ]
+    },
+    {
+      "id": "hall",
+      "title": {
+        "fr": "La grande salle",
+        "en": "The Great Hall"
+      },
+      "goal": {
+        "fr": "Convaincre Jarl Hrafna de remettre la clef de braise.",
+        "en": "Convince Jarl Hrafna to hand over the ember key."
+      },
+      "place": "stone-hold",
+      "notes": {
+        "fr": "Une salle à l'échelle de géants, un feu de tronc, des tables hautes. Jarl Hrafna siège entre un ogre de garde et un ettin. L'envoyé masqué de la Cour est à sa droite, poli et pressant. La Jarl écoute chacun. Le groupe peut démasquer l'envoyé, plaider l'honneur des anciens, ou chercher la clef en secret. Si l'envoyé est démasqué, il se bat.",
+        "en": "A hall at giant scale, a trunk fire, tall tables. Jarl Hrafna sits between a guard ogre and an ettin. The Court's masked envoy is at her right, polite and pressing. The Jarl listens to each. The party can unmask the envoy, plead the ancients' honor, or look for the key in secret. If the envoy is unmasked, he fights."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Démasquer l'envoyé : voix, gestes, sceau sous le gant",
+            "en": "Unmasking the envoy: voice, gestures, seal under the glove"
+          },
+          "check": {
+            "fr": "Intuition, DD 17",
+            "en": "Insight, DC 17"
+          },
+          "success": {
+            "fr": "le personnage prouve que l'envoyé est un gladiateur de la Cour, qui porte son sceau sous le gant",
+            "en": "the character proves the envoy is a gladiator of the Court, who wears his seal under his glove"
+          },
+          "failure": {
+            "fr": "la Jarl ne voit qu'un accusateur sans preuve",
+            "en": "the Jarl sees only an accuser with no proof"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Insight",
+            "dc": 17,
+            "mode": "normal"
+          }
+        },
+        {
+          "action": {
+            "fr": "Plaider l'honneur des anciens devant la Jarl",
+            "en": "Pleading the ancients' honor before the Jarl"
+          },
+          "check": {
+            "fr": "Persuasion, DD 17",
+            "en": "Persuasion, DC 17"
+          },
+          "success": {
+            "fr": "Hrafna écoute et se tourne vers l'envoyé",
+            "en": "Hrafna listens and turns to the envoy"
+          },
+          "failure": {
+            "fr": "elle répond que les serments sont des serments",
+            "en": "she answers that oaths are oaths"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Persuasion",
+            "dc": 17,
+            "mode": "normal"
+          }
+        },
+        {
+          "action": {
+            "fr": "Chercher la clef de braise dans la salle",
+            "en": "Looking for the ember key in the hall"
+          },
+          "check": {
+            "fr": "Perception, DD 18",
+            "en": "Perception, DC 18"
+          },
+          "success": {
+            "fr": "la clef pend à son cou, sous une natte de fer",
+            "en": "the key hangs at her neck, under a braid of iron"
+          },
+          "failure": {
+            "fr": "la salle est trop vaste et trop gardée",
+            "en": "the hall is too vast and too guarded"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Perception",
+            "dc": 18,
+            "mode": "normal"
+          }
+        }
+      ],
+      "npcs": [
+        "jarl-hrafna",
+        "masked-envoy"
+      ],
+      "clues": [
+        {
+          "fr": "L'envoyé masqué est un gladiateur de la Cour de Cendre : son sceau est sous son gant.",
+          "en": "The masked envoy is a gladiator of the Ash Court: his seal is under his glove."
+        },
+        {
+          "fr": "Hrafna ne remettra la clef qu'à qui prouvera l'imposture de l'envoyé.",
+          "en": "Hrafna will give the key only to whoever proves the envoy's imposture."
+        }
+      ],
+      "encounters": [
+        {
+          "name": {
+            "fr": "L'envoyé démasqué",
+            "en": "The unmasked envoy"
+          },
+          "description": {
+            "fr": "L'envoyé jette son masque et dégaine, soutenu par un ettin et un ogre de garde.",
+            "en": "The envoy throws off his mask and draws, backed by an ettin and a guard ogre."
+          },
+          "foes": [
+            {
+              "creature": "ettin",
+              "count": 1,
+              "distance": "near"
+            },
+            {
+              "creature": "ogre",
+              "count": 1,
+              "distance": "near"
+            }
+          ]
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Envoyé démasqué et clef confiée par la Jarl",
+            "en": "Envoy unmasked and key entrusted by the Jarl"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 3400
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "scene": "forge",
+          "when": {
+            "fr": "Le personnage descend à la forge des géants.",
+            "en": "The character goes down to the giants' forge."
+          }
+        }
+      ]
+    },
+    {
+      "id": "forge",
+      "title": {
+        "fr": "La forge des géants",
+        "en": "The Giants' Forge"
+      },
+      "goal": {
+        "fr": "Trouver la porte de la forge et en tirer la gantelet de Hrafna.",
+        "en": "Find the forge's door and draw out Hrafna's gauntlet."
+      },
+      "place": "giants-forge",
+      "notes": {
+        "fr": "Pour sceller son serment, la Jarl envoie le groupe à la forge : on y fond l'ancien sceau des géants pour l'ouvrir au Mont Cendré. Une salamandre garde la veine de feu. On peut la dompter par le froid ou la ruse, ou l'affronter. Sur l'enclume, des gantelets de géant, que Hrafna offre à qui a fait honneur au col.",
+        "en": "To seal her oath, the Jarl sends the party to the forge: the giants' old seal is melted there to open the way to Mount Cinder. A salamander guards the vein of fire. It can be tamed by cold or trickery, or fought. On the anvil, giant gauntlets, which Hrafna offers to whoever has honored the pass."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Endormir la salamandre en éteignant la veine par un bloc de glace",
+            "en": "Putting the salamander down by quenching the vein with a block of ice"
+          },
+          "check": {
+            "fr": "Nature, DD 17",
+            "en": "Nature, DC 17"
+          },
+          "success": {
+            "fr": "la salamandre se replie dans la veine et laisse la forge",
+            "en": "the salamander retreats into the vein and leaves the forge"
+          },
+          "failure": {
+            "fr": "elle se vexe et attaque (start_combat)",
+            "en": "it takes offense and attacks (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Nature",
+            "dc": 17,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "La détourner par une offrande de métal",
+            "en": "Diverting it with an offering of metal"
+          },
+          "check": {
+            "fr": "Persuasion, DD 17",
+            "en": "Persuasion, DC 17"
+          },
+          "success": {
+            "fr": "elle prend l'offrande et s'enfonce dans le feu",
+            "en": "it takes the offering and sinks into the fire"
+          },
+          "failure": {
+            "fr": "elle attaque (start_combat)",
+            "en": "it attacks (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Persuasion",
+            "dc": 17,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Fondre l'ancien sceau des géants",
+            "en": "Melting the giants' old seal"
+          },
+          "check": {
+            "fr": "Arcanes, DD 16",
+            "en": "Arcana, DC 16"
+          },
+          "success": {
+            "fr": "la clef de braise est fondue et prête à ouvrir la porte du Mont Cendré",
+            "en": "the ember key is smelted and ready to open the door of Mount Cinder"
+          },
+          "failure": {
+            "fr": "le métal refroidit mal : la clef est fragile mais utilisable",
+            "en": "the metal cools badly: the key is fragile but usable"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Arcana",
+            "dc": 16,
+            "mode": "normal"
+          }
+        }
+      ],
+      "encounters": [
+        {
+          "name": {
+            "fr": "La salamandre de la veine",
+            "en": "The vein's salamander"
+          },
+          "description": {
+            "fr": "Une salamandre se dresse hors de la veine de feu.",
+            "en": "A salamander rises from the vein of fire."
+          },
+          "foes": [
+            {
+              "creature": "salamander",
+              "count": 1,
+              "distance": "near"
+            }
+          ]
+        }
+      ],
+      "items": [
+        {
+          "id": "gauntlets-of-ogre-power",
+          "name": {
+            "en": "Gauntlets of Ogre Power",
+            "fr": "Gantelets de puissance d’ogre"
+          },
+          "spot": {
+            "fr": "sur l'enclume",
+            "en": "on the anvil"
+          }
+        },
+        {
+          "id": "ember-key",
+          "name": {
+            "fr": "Clef de braise",
+            "en": "Ember key"
+          },
+          "spot": {
+            "fr": "dans le creuset",
+            "en": "in the crucible"
+          }
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Salamandre écartée sans combat : domptée ou apaisée",
+            "en": "Salamander set aside without a fight: tamed or soothed"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 1800
+            }
+          ],
+          "avoids": "La salamandre de la veine"
+        },
+        {
+          "label": {
+            "fr": "Clef de braise fondue",
+            "en": "Ember key smelted"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 1000
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "scene": "descent",
+          "when": {
+            "fr": "Le personnage redescend vers la route de cendre.",
+            "en": "The character goes back down toward the ash road."
+          }
+        }
+      ]
+    },
+    {
+      "id": "descent",
+      "title": {
+        "fr": "La descente",
+        "en": "The Descent"
+      },
+      "goal": {
+        "fr": "Quitter le col malgré la Cour de Cendre.",
+        "en": "Leave the pass despite the Ash Court."
+      },
+      "place": "giants-pass",
+      "notes": {
+        "fr": "Sur la route de cendre, au pied du col, un gladiateur de la Cour de Cendre barre le chemin, avec ses armes de fosse. Il veut la clef. Il parle de moyens plus doux, mais son sourire est un couteau. Dame Ysmerelde, qui a suivi de loin, n'est nulle part.",
+        "en": "On the ash road at the foot of the pass, a gladiator of the Ash Court bars the way, with his pit weapons. He wants the key. He speaks of gentler means, but his smile is a knife. Dame Ysmerelde, who followed from afar, is nowhere to be seen."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Reconnaître son style de lame",
+            "en": "Recognizing his blade style"
+          },
+          "check": {
+            "fr": "Intuition, DD 16",
+            "en": "Insight, DC 16"
+          },
+          "success": {
+            "fr": "le personnage comprend qu'il frappe pour tuer et se garde en conséquence",
+            "en": "the character understands he strikes to kill and guards accordingly"
+          },
+          "failure": {
+            "fr": "le gladiateur surprend le groupe (start_combat)",
+            "en": "the gladiator surprises the party (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Insight",
+            "dc": 16,
+            "mode": "normal"
+          },
+          "surprise": "character",
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Le tromper avec une fausse clef",
+            "en": "Fooling him with a false key"
+          },
+          "check": {
+            "fr": "Tromperie, DD 17",
+            "en": "Deception, DC 17"
+          },
+          "success": {
+            "fr": "il prend la fausse clef et s'éloigne, puis s'aperçoit de la ruse trop tard",
+            "en": "he takes the false key and leaves, realizing the trick too late"
+          },
+          "failure": {
+            "fr": "il flaire la ruse et attaque (start_combat)",
+            "en": "he smells the trick and attacks (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Deception",
+            "dc": 17,
+            "mode": "normal"
+          },
+          "distance": "near"
+        }
+      ],
+      "encounters": [
+        {
+          "name": {
+            "fr": "Le gladiateur de la Cour",
+            "en": "The Court's gladiator"
+          },
+          "description": {
+            "fr": "Un gladiateur de la Cour de Cendre bondit sur la route.",
+            "en": "A gladiator of the Ash Court leaps onto the road."
+          },
+          "foes": [
+            {
+              "creature": "gladiator",
+              "count": 1,
+              "distance": "near"
+            }
+          ]
+        }
+      ],
+      "items": [
+        {
+          "id": "court-seal",
+          "name": {
+            "fr": "Sceau de la Cour de Cendre",
+            "en": "Ash Court's seal"
+          },
+          "spot": {
+            "fr": "sous son gant",
+            "en": "under his glove"
+          }
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Route de cendre libre : gladiateur évité, trompé ou vaincu",
+            "en": "Ash road clear: gladiator avoided, fooled or defeated"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 1800
+            }
+          ],
+          "avoids": "Le gladiateur de la Cour"
+        },
+        {
+          "label": {
+            "fr": "Col franchi avec la clef de braise",
+            "en": "Pass crossed with the ember key"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 1700
+            }
+          ]
+        }
+      ],
+      "rewards": {
+        "fr": "La quête « La clef de braise » est accomplie (update_quest) : la clef est en main, il reste à la porter au Mont Cendré.",
+        "en": "The quest \"The Ember Key\" is completed (update_quest): the key is in hand, it remains to carry it to Mount Cinder."
+      }
+    }
+  ]
+}

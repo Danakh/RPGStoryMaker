@@ -1,0 +1,770 @@
+// Deuxième aventure de la campagne « slate-reach-chronicles » : un groupe de niveau 7, 5 scènes.
+// Rencontres (budget SRD au niveau 7 pour un personnage seul : Faible 750, Modérée 1300, Élevée 1700 PX) : moines blêmes 1350, Corvin et son moine 1400.
+// Chaque combat peut être évité (prière, discrétion, parole). Trésor : Amulette de cicatrisation dans un reliquaire caché.
+{
+  "id": "drowned-abbey",
+  "title": {
+    "fr": "L'abbaye engloutie",
+    "en": "The Drowned Abbey"
+  },
+  "world": "slate-reach",
+  "summary": {
+    "fr": "Au nord de Port-Ardoise, une abbaye que la mer a avalée garde les archives d'une société oubliée. Niveau 7 : chaussée à marée basse, morts, archives, crypte.",
+    "en": "North of Slateport, an abbey the sea swallowed keeps the archives of a forgotten society. Level 7: a causeway at low tide, dead, archives, a crypt."
+  },
+  "level": 7,
+  "partySize": 2,
+  "hook": {
+    "fr": "Le personnage a la preuve que la Cour de Cendre existe encore. Dame Ysmerelde lui indique l'abbaye de Saint-Marin, dont le scriptorium abrite les registres de la Cour, et lui prête une carte des marées.",
+    "en": "The character has proof the Ash Court still exists. Dame Ysmerelde points to the Abbey of Saint Marin, whose scriptorium holds the Court's registers, and lends a tide chart."
+  },
+  "background": {
+    "fr": "Il y a un siècle, les moines de Saint-Marin enfermèrent dans leur crypte les registres et le sceau de la Cour de Cendre, puis la mer engloutit l'abbaye. Il y a un mois, la Cour a rouvert la crypte et réveillé les morts qui la gardent : l'abbé Corvin, mort avec ses moines, se relève en nécronte. Mère Odile, l'abbesse, hante encore le scriptorium et voudrait que quelqu'un rende la paix aux morts. Les archives disent comment le dragon du Mont Cendré a été enchaîné il y a cent ans et comment le réveiller : par la Couronne de braise.",
+    "en": "A century ago the monks of Saint Marin locked the Ash Court's registers and seal in their crypt, then the sea swallowed the abbey. A month ago the Court reopened the crypt and woke the dead who guard it: Abbot Corvin, dead with his monks, rises as a wight. Mother Odile, the abbess, still haunts the scriptorium and wants someone to lay the dead to rest. The archives tell how the dragon of Mount Cinder was chained a century ago and how to wake it: through the Crown of Embers."
+  },
+  "quest": {
+    "title": {
+      "fr": "Les registres de Saint-Marin",
+      "en": "The Registers of Saint Marin"
+    },
+    "goal": {
+      "fr": "Atteindre le scriptorium de l'abbaye engloutie, lire les registres de la Cour de Cendre et rendre la paix aux morts.",
+      "en": "Reach the drowned abbey's scriptorium, read the Ash Court's registers and lay the dead to rest."
+    }
+  },
+  "npcs": [
+    {
+      "id": "mother-odile",
+      "name": {
+        "fr": "Mère Odile",
+        "en": "Mother Odile"
+      },
+      "description": {
+        "fr": "Le fantôme de l'abbesse, une femme austère en cornette détrempée, qui parle d'une voix de cloche étouffée.",
+        "en": "The abbess's ghost, a stern woman in a sodden coif, who speaks in the voice of a muffled bell."
+      },
+      "attitude": "friendly",
+      "secret": {
+        "fr": "Elle n'attaque que si on profane la crypte. Elle sait où est le dernier registre et qui l'a pris : « la Dame aux gants gris ». Elle donne sa bénédiction à qui apaise ses frères.",
+        "en": "She attacks only if the crypt is desecrated. She knows where the last register is and who took it: \"the Lady in gray gloves\". She gives her blessing to whoever soothes her brothers."
+      }
+    },
+    {
+      "id": "abbot-corvin",
+      "name": {
+        "fr": "Corvin l'abbé",
+        "en": "Abbot Corvin"
+      },
+      "description": {
+        "fr": "Un nécronte en habit d'abbé, les yeux rouges, qui tient encore la clef de la crypte.",
+        "en": "A wight in an abbot's habit, red-eyed, who still holds the crypt's key."
+      },
+      "attitude": "hostile",
+      "secret": {
+        "fr": "Il fut le gardien du sceau et a été relevé par la Cour pour garder ce qu'il avait enfermé. Il peut être apaisé par la foi, ou détruit.",
+        "en": "He was the keeper of the seal and was raised by the Court to guard what he had locked away. He can be soothed by faith, or destroyed."
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "causeway",
+      "title": {
+        "fr": "La chaussée",
+        "en": "The Causeway"
+      },
+      "goal": {
+        "fr": "Atteindre l'abbaye avant que la marée ne remonte.",
+        "en": "Reach the abbey before the tide returns."
+      },
+      "place": "drowned-abbey",
+      "notes": {
+        "fr": "La chaussée de pierre n'émerge qu'à marée basse, entre deux murs d'eau grise. Le groupe dispose de quelques heures. Le sol est glissant, plein de crabes et de vase ; des flaques cachent des trous. Pas de combat ici, mais la mer ne pardonne pas.",
+        "en": "The stone causeway only emerges at low tide, between two walls of gray water. The party has a few hours. The ground is slippery, full of crabs and mud; puddles hide holes. No fight here, but the sea forgives nothing."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Lire la marée et choisir le bon moment",
+            "en": "Reading the tide and picking the right moment"
+          },
+          "check": {
+            "fr": "Survie, DD 14",
+            "en": "Survival, DC 14"
+          },
+          "success": {
+            "fr": "le personnage traverse sans hâte et garde de la marge pour le retour",
+            "en": "the character crosses unhurried and keeps a margin for the return"
+          },
+          "failure": {
+            "fr": "il part trop tard : la traversée est une course (hazard)",
+            "en": "they leave too late: the crossing is a race (hazard)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Survival",
+            "dc": 14,
+            "mode": "normal"
+          },
+          "onFailure": [
+            {
+              "type": "hazard",
+              "damage": "2d8",
+              "damage_type": "Bludgeoning",
+              "save": "Dexterity",
+              "dc": 14,
+              "on_success": "half damage",
+              "condition": "none",
+              "until": "long rest",
+              "targets": "the whole party"
+            }
+          ]
+        },
+        {
+          "action": {
+            "fr": "Franchir les passes glissantes",
+            "en": "Crossing the slippery stretches"
+          },
+          "check": {
+            "fr": "Acrobaties, DD 14",
+            "en": "Acrobatics, DC 14"
+          },
+          "success": {
+            "fr": "le groupe passe sans encombre",
+            "en": "the party gets through unharmed"
+          },
+          "failure": {
+            "fr": "un membre glisse dans un trou et se blesse (hazard)",
+            "en": "a member slips into a hole and is hurt (hazard)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Acrobatics",
+            "dc": 14,
+            "mode": "normal"
+          },
+          "onFailure": [
+            {
+              "type": "hazard",
+              "damage": "1d10",
+              "damage_type": "Bludgeoning",
+              "save": "none",
+              "dc": 12,
+              "on_success": "half damage",
+              "condition": "none",
+              "until": "long rest",
+              "targets": "one character"
+            }
+          ]
+        }
+      ],
+      "clues": [
+        {
+          "fr": "Les murs de l'abbaye portent une ligne de sel à hauteur d'homme : la mer entre jusqu'à la nef.",
+          "en": "The abbey walls carry a salt line at head height: the sea reaches the nave."
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Chaussée traversée à temps",
+            "en": "Causeway crossed in time"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 1200
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "scene": "nave",
+          "when": {
+            "fr": "Le personnage entre dans l'abbaye.",
+            "en": "The character enters the abbey."
+          }
+        }
+      ]
+    },
+    {
+      "id": "nave",
+      "title": {
+        "fr": "La nef noyée",
+        "en": "The Drowned Nave"
+      },
+      "goal": {
+        "fr": "Traverser la nef et trouver l'escalier du scriptorium.",
+        "en": "Cross the nave and find the stair to the scriptorium."
+      },
+      "place": "drowned-abbey",
+      "notes": {
+        "fr": "Une nef immense, ses vitraux incrustés de coquillages, ses bancs flottants. Trois blêmes (des moines que la faim a changés) rôdent entre les piliers. Un autel est encore debout, sous un vitrail intact. On peut les apaiser par une prière, les éviter, ou les combattre ; un escalier au fond descend aux cryptes.",
+        "en": "An immense nave, its windows crusted with shells, its pews floating. Three ghasts (monks changed by hunger) prowl among the pillars. An altar still stands, under an intact window. One may soothe them with prayer, avoid them, or fight; a stair at the back goes down to the vaults."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Prier devant l'autel pour apaiser les moines",
+            "en": "Praying at the altar to soothe the monks"
+          },
+          "check": {
+            "fr": "Religion, DD 15",
+            "en": "Religion, DC 15"
+          },
+          "success": {
+            "fr": "les blêmes s'immobilisent et se couchent entre les piliers",
+            "en": "the ghasts freeze and lie down among the pillars"
+          },
+          "failure": {
+            "fr": "la prière les attire : ils se jettent sur le groupe (start_combat)",
+            "en": "the prayer draws them: they rush the party (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Religion",
+            "dc": 15,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Longer les murs dans l'ombre",
+            "en": "Hugging the walls in the shadows"
+          },
+          "check": {
+            "fr": "Discrétion, DD 16",
+            "en": "Stealth, DC 16"
+          },
+          "success": {
+            "fr": "le groupe atteint l'escalier sans être vu",
+            "en": "the party reaches the stair unseen"
+          },
+          "failure": {
+            "fr": "un blême l'entend et donne l'alerte (start_combat)",
+            "en": "a ghast hears and raises the alarm (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Stealth",
+            "dc": 16,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Reconnaître le vitrail intact",
+            "en": "Recognizing the intact window"
+          },
+          "check": {
+            "fr": "Histoire, DD 14",
+            "en": "History, DC 14"
+          },
+          "success": {
+            "fr": "il représente Saint-Marin enchaînant un dragon : l'abbaye gardait un secret du Mont Cendré",
+            "en": "it shows Saint Marin chaining a dragon: the abbey guarded a secret of Mount Cinder"
+          },
+          "failure": {
+            "fr": "un vitrail de saint, sans plus",
+            "en": "a saint's window, nothing more"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "History",
+            "dc": 14,
+            "mode": "normal"
+          }
+        }
+      ],
+      "clues": [
+        {
+          "fr": "Le vitrail montre Saint-Marin enchaînant un dragon sous une montagne qui fume.",
+          "en": "The window shows Saint Marin chaining a dragon under a smoking mountain."
+        }
+      ],
+      "encounters": [
+        {
+          "name": {
+            "fr": "Les moines blêmes",
+            "en": "The ghast monks"
+          },
+          "description": {
+            "fr": "Trois blêmes aux robes en lambeaux sortent de l'ombre des piliers.",
+            "en": "Three ghasts in tattered habits come out of the shadows of the pillars."
+          },
+          "foes": [
+            {
+              "creature": "ghast",
+              "count": 3,
+              "distance": "near"
+            }
+          ]
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Nef traversée sans combat : moines apaisés ou évités",
+            "en": "Nave crossed without a fight: monks soothed or avoided"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 1000
+            }
+          ],
+          "avoids": "Les moines blêmes"
+        }
+      ],
+      "exits": [
+        {
+          "scene": "archive",
+          "when": {
+            "fr": "Le personnage descend au scriptorium.",
+            "en": "The character goes down to the scriptorium."
+          }
+        }
+      ]
+    },
+    {
+      "id": "archive",
+      "title": {
+        "fr": "Le scriptorium",
+        "en": "The Scriptorium"
+      },
+      "goal": {
+        "fr": "Lire les registres de la Cour de Cendre et parler à Mère Odile.",
+        "en": "Read the Ash Court's registers and talk to Mother Odile."
+      },
+      "place": "abbey-vaults",
+      "notes": {
+        "fr": "Un scriptorium voûté, noyé de ténèbres, des pupitres moisis et des étagères éventrées. Mère Odile, fantôme de l'abbesse, y veille et parle à qui la respecte. Un registre intact est encore sur un pupitre ; un autre a été arraché il y a un mois. Un mécanisme de garde (une gorge de pierre) frappe qui prend le livre sans respect.",
+        "en": "A vaulted scriptorium drowned in darkness, moldy desks and ransacked shelves. Mother Odile, the abbess's ghost, watches there and speaks to those who show respect. One register remains intact on a desk; another was torn out a month ago. A guard mechanism (a stone jaw) strikes whoever takes the book without respect."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Parler à Mère Odile avec respect",
+            "en": "Speaking to Mother Odile with respect"
+          },
+          "check": {
+            "fr": "Persuasion, DD 15",
+            "en": "Persuasion, DC 15"
+          },
+          "success": {
+            "fr": "l'abbesse raconte comment le dragon a été enchaîné et que la Couronne de braise le réveille ; elle nomme « la Dame aux gants gris »",
+            "en": "the abbess tells how the dragon was chained and that the Crown of Embers wakes it; she names \"the Lady in gray gloves\""
+          },
+          "failure": {
+            "fr": "elle se tait et se détourne",
+            "en": "she falls silent and turns away"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Persuasion",
+            "dc": 15,
+            "mode": "normal"
+          }
+        },
+        {
+          "action": {
+            "fr": "Lire le registre sans le toucher",
+            "en": "Reading the register without touching it"
+          },
+          "check": {
+            "fr": "Investigation, DD 15",
+            "en": "Investigation, DC 15"
+          },
+          "success": {
+            "fr": "le registre liste les rituels : le dragon s'éveille quand on brise le sceau et pose la Couronne",
+            "en": "the register lists the rituals: the dragon wakes when the seal is broken and the Crown set"
+          },
+          "failure": {
+            "fr": "l'écriture est ancienne et brouillée",
+            "en": "the writing is old and blurred"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Investigation",
+            "dc": 15,
+            "mode": "normal"
+          }
+        },
+        {
+          "action": {
+            "fr": "Désamorcer la gorge de pierre",
+            "en": "Disarming the stone jaw"
+          },
+          "check": {
+            "fr": "Escamotage, DD 16",
+            "en": "Sleight of Hand, DC 16"
+          },
+          "success": {
+            "fr": "le personnage prend le registre sans déclencher le piège",
+            "en": "the character takes the register without springing the trap"
+          },
+          "failure": {
+            "fr": "la gorge se referme sur la main du voleur (hazard)",
+            "en": "the jaw closes on the thief's hand (hazard)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Sleight of Hand",
+            "dc": 16,
+            "mode": "normal"
+          },
+          "onFailure": [
+            {
+              "type": "hazard",
+              "damage": "3d6",
+              "damage_type": "Bludgeoning",
+              "save": "none",
+              "dc": 14,
+              "on_success": "half damage",
+              "condition": "none",
+              "until": "long rest",
+              "targets": "one character"
+            }
+          ]
+        }
+      ],
+      "npcs": [
+        "mother-odile"
+      ],
+      "clues": [
+        {
+          "fr": "La Couronne de braise réveille le dragon du Mont Cendré ; la Cour veut la poser sur sa tête.",
+          "en": "The Crown of Embers wakes the dragon of Mount Cinder; the Court wants to set it on its head."
+        },
+        {
+          "fr": "Dame Ysmerelde (« la Dame aux gants gris ») a pris le dernier registre.",
+          "en": "Dame Ysmerelde (\"the Lady in gray gloves\") took the last register."
+        }
+      ],
+      "items": [
+        {
+          "id": "seal-register",
+          "name": {
+            "fr": "Registre du sceau",
+            "en": "Register of the Seal"
+          },
+          "spot": {
+            "fr": "sur le pupitre central",
+            "en": "on the central desk"
+          }
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Registres lus : le rôle de la Couronne est compris",
+            "en": "Registers read: the Crown's role understood"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 2600
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "scene": "vault",
+          "when": {
+            "fr": "Le personnage descend à la crypte de l'abbé.",
+            "en": "The character goes down to the abbot's crypt."
+          }
+        }
+      ]
+    },
+    {
+      "id": "vault",
+      "title": {
+        "fr": "La crypte de l'abbé",
+        "en": "The Abbot's Crypt"
+      },
+      "goal": {
+        "fr": "Apaiser ou vaincre Corvin et prendre la clef du sceau.",
+        "en": "Soothe or defeat Corvin and take the key to the seal."
+      },
+      "place": "abbey-vaults",
+      "notes": {
+        "fr": "Une crypte basse aux murs de coquilles, des sarcophages ouverts, un reliquaire. L'abbé Corvin se dresse devant le sceau brisé, avec un autre nécronte, un de ses moines. La foi peut l'apaiser (il redevient l'abbé qu'il fut) ; un récit de ce que la Cour lui a fait peut le troubler. Dans le reliquaire, une amulette de cicatrisation oubliée.",
+        "en": "A low crypt with shell-lined walls, open sarcophagi, a reliquary. Abbot Corvin stands before the broken seal, with another wight, one of his monks. Faith can soothe him (he becomes the abbot he was again); telling what the Court did to him can trouble him. In the reliquary, a forgotten periapt of wound closure."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Apaiser Corvin par la prière des morts",
+            "en": "Soothing Corvin with the prayer for the dead"
+          },
+          "check": {
+            "fr": "Religion, DD 17",
+            "en": "Religion, DC 17"
+          },
+          "success": {
+            "fr": "Corvin s'agenouille, remet la clef et ordonne à son moine de s'incliner : il ne reste qu'un souvenir",
+            "en": "Corvin kneels, hands over the key and orders his monk to bow: only a memory remains"
+          },
+          "failure": {
+            "fr": "il rit, glacé, et attaque (start_combat)",
+            "en": "he laughs, icy, and attacks (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Religion",
+            "dc": 17,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Lui dire ce que la Cour a fait de lui",
+            "en": "Telling him what the Court did to him"
+          },
+          "check": {
+            "fr": "Persuasion, DD 16",
+            "en": "Persuasion, DC 16"
+          },
+          "success": {
+            "fr": "il hésite, baisse son bras et laisse les héros reprendre la clef",
+            "en": "he hesitates, lowers his arm and lets the heroes take the key"
+          },
+          "failure": {
+            "fr": "il refuse d'entendre et attaque (start_combat)",
+            "en": "he refuses to hear and attacks (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Persuasion",
+            "dc": 16,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Fouiller le reliquaire",
+            "en": "Searching the reliquary"
+          },
+          "check": {
+            "fr": "Investigation, DD 15",
+            "en": "Investigation, DC 15"
+          },
+          "success": {
+            "fr": "l'amulette de cicatrisation est dans un double fond",
+            "en": "the periapt of wound closure lies in a false bottom"
+          },
+          "failure": {
+            "fr": "le reliquaire ne contient que des os",
+            "en": "the reliquary holds only bones"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Investigation",
+            "dc": 15,
+            "mode": "normal"
+          },
+          "reveals": [
+            "periapt-of-wound-closure"
+          ]
+        }
+      ],
+      "npcs": [
+        "abbot-corvin"
+      ],
+      "clues": [
+        {
+          "fr": "Corvin garde la clef du sceau que la Cour a brisé.",
+          "en": "Corvin holds the key to the seal the Court broke."
+        }
+      ],
+      "encounters": [
+        {
+          "name": {
+            "fr": "Corvin et son moine",
+            "en": "Corvin and his monk"
+          },
+          "description": {
+            "fr": "L'abbé et un de ses moines se dressent, froids, devant le sceau brisé.",
+            "en": "The abbot and one of his monks rise, cold, before the broken seal."
+          },
+          "foes": [
+            {
+              "creature": "wight",
+              "count": 1,
+              "distance": "near",
+              "npc": "abbot-corvin"
+            },
+            {
+              "creature": "wight",
+              "count": 1,
+              "distance": "near"
+            }
+          ]
+        }
+      ],
+      "items": [
+        {
+          "id": "periapt-of-wound-closure",
+          "name": {
+            "en": "Periapt of Wound Closure",
+            "fr": "Amulette de cicatrisation"
+          },
+          "spot": {
+            "fr": "dans un double fond du reliquaire",
+            "en": "in a false bottom of the reliquary"
+          },
+          "hidden": true
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Corvin apaisé ou vaincu, sceau de la crypte refermé",
+            "en": "Corvin soothed or defeated, crypt seal closed"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 2500
+            }
+          ],
+          "avoids": "Corvin et son moine"
+        },
+        {
+          "label": {
+            "fr": "Morts de l'abbaye mis en paix",
+            "en": "The abbey's dead laid to rest"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 1750
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "scene": "tide",
+          "when": {
+            "fr": "Le personnage remonte vers la chaussée.",
+            "en": "The character goes back up toward the causeway."
+          }
+        }
+      ]
+    },
+    {
+      "id": "tide",
+      "title": {
+        "fr": "La marée qui monte",
+        "en": "The Rising Tide"
+      },
+      "goal": {
+        "fr": "Quitter l'abbaye avant la marée et rentrer à Port-Ardoise.",
+        "en": "Leave the abbey before the tide and return to Slateport."
+      },
+      "place": "drowned-abbey",
+      "notes": {
+        "fr": "La marée remonte plus vite que prévu, des vagues claquent contre la nef. La chaussée ne sera plus passable qu'une heure. Mère Odile, si on l'a apaisée, montre un passage plus court par la sacristie. Une fois la chaussée franchie, la route de la côte ramène à Port-Ardoise : Dame Ysmerelde y attend un compte rendu et se montre très curieuse des registres. Termine sur un court épilogue puis end_chapter.",
+        "en": "The tide returns faster than expected, waves slam against the nave. The causeway will be passable for only an hour. Mother Odile, if soothed, shows a shorter way through the sacristy. Once the causeway is crossed, the coast road leads back to Slateport: Dame Ysmerelde awaits a report and is very curious about the registers. End with a short epilogue then end_chapter."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Courir la chaussée devant la marée",
+            "en": "Racing the causeway ahead of the tide"
+          },
+          "check": {
+            "fr": "Athlétisme, DD 15",
+            "en": "Athletics, DC 15"
+          },
+          "success": {
+            "fr": "le groupe passe, trempé mais sain et sauf",
+            "en": "the party gets across, soaked but unharmed"
+          },
+          "failure": {
+            "fr": "une vague emporte un membre, qui est repêché de justesse (hazard)",
+            "en": "a wave sweeps a member away, barely fished out (hazard)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Athletics",
+            "dc": 15,
+            "mode": "normal"
+          },
+          "onFailure": [
+            {
+              "type": "hazard",
+              "damage": "3d6",
+              "damage_type": "Bludgeoning",
+              "save": "Strength",
+              "dc": 14,
+              "on_success": "half damage",
+              "condition": "none",
+              "until": "long rest",
+              "targets": "the whole party"
+            }
+          ]
+        },
+        {
+          "action": {
+            "fr": "Prendre le passage de la sacristie avec l'aide d'Odile",
+            "en": "Taking the sacristy passage with Odile's help"
+          },
+          "check": {
+            "fr": "Persuasion, DD 12",
+            "en": "Persuasion, DC 12"
+          },
+          "success": {
+            "fr": "Odile guide le groupe par une galerie sèche",
+            "en": "Odile guides the party along a dry gallery"
+          },
+          "failure": {
+            "fr": "elle reste muette : il faut courir",
+            "en": "she stays silent: they must run"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Persuasion",
+            "dc": 12,
+            "mode": "normal"
+          }
+        }
+      ],
+      "npcs": [
+        "mother-odile",
+        "dame-ysmerelde"
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Abbaye quittée à temps, registres rapportés",
+            "en": "Abbey left in time, registers brought back"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 3150
+            },
+            {
+              "type": "give_money",
+              "amount": 250,
+              "currency": "gp"
+            }
+          ]
+        }
+      ],
+      "rewards": {
+        "fr": "Dame Ysmerelde remet 250 po de la Guilde pour l'expédition, quête « Les registres de Saint-Marin » accomplie (update_quest). Elle garde le registre du sceau « pour la Guilde » : le personnage peut en avoir lu l'essentiel.",
+        "en": "Dame Ysmerelde hands over 250 GP of the Guild for the expedition, quest \"The Registers of Saint Marin\" completed (update_quest). She keeps the seal register \"for the Guild\": the character may have read the gist of it."
+      }
+    }
+  ]
+}

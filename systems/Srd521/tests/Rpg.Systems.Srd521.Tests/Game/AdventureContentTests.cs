@@ -83,6 +83,31 @@ public class AdventureContentTests
         Assert.Contains("willowford-shrine", campaign.Adventures);
     }
 
+    /// <summary>The second campaign: levels 6 to 10, four adventures of rising level, a party of two, a magic item in each.</summary>
+    [Fact]
+    public void TheSlateReachCampaign_IsValid_RisesInLevel_AndPlacesMagicItems()
+    {
+        var world = Assert.Single(Rules.Worlds, w => w.Id == "slate-reach");
+        var campaign = Assert.Single(Rules.Campaigns, c => c.Id == "slate-reach-chronicles");
+        Assert.Empty(world.Validate(Rules));
+        Assert.Empty(campaign.Validate(world, id => Rules.Adventures.FirstOrDefault(a => a.Id == id), Rules));
+        Assert.Equal(6, campaign.Level);
+        Assert.Equal(2, campaign.PartySize);
+        var adventures = campaign.Adventures.Select(id => Rules.Adventures.Single(a => a.Id == id)).ToList();
+        Assert.Equal([6, 7, 8, 9], adventures.Select(a => a.Level));
+        Assert.All(adventures, a => Assert.Equal(2, a.PartySize));
+        var magic = adventures.ToDictionary(a => a.Id, a => a.Scenes.SelectMany(s => s.Items)
+            .Select(i => Consumables.FindInCatalog(Rules.Catalog, i.Name.English)).Where(i => i?.Rarity is not null).Select(i => i!.Id).ToList());
+        Assert.Equal(["ring-of-protection"], magic["wreckers-of-black-point"]);
+        Assert.Equal(["periapt-of-wound-closure"], magic["drowned-abbey"]);
+        Assert.Equal(["gauntlets-of-ogre-power"], magic["giants-pass"]);
+        Assert.Equal(["amulet-of-health"], magic["mount-cinder"]);
+        // The monsters go up to the CR 6 of the final fights, the first adventure's start is the campaign's place.
+        var monsters = adventures.SelectMany(a => a.Scenes).SelectMany(s => s.Encounters).SelectMany(e => e.Foes).Select(f => Rules.Catalog.Monsters[f.Creature]).ToList();
+        Assert.Contains(monsters, m => m.Experience >= 2300);
+        Assert.Contains(world.Locations, l => l.Id == campaign.Start);
+    }
+
     /// <summary>The first campaign is balanced for the hero and one companion (alone, most classes lose from level 2).</summary>
     [Fact]
     public void TheFirstCampaign_AdvisesAPartyOfTwo()

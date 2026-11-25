@@ -1,0 +1,863 @@
+// Quatrième aventure de la campagne « slate-reach-chronicles » : un groupe de niveau 9, 6 scènes, dénouement face à Dame Ysmerelde et au dragon Ormeval.
+// Rencontres (budget SRD au niveau 9 pour un personnage seul : Faible 1300, Modérée 2000, Élevée 2600 PX) : dragonnets 2200, élémentaire 1800, Ysmerelde 2300, Ormeval 2300.
+// Chaque combat peut être évité (discrétion, ruse, parole). Trésor : Amulette de santé portée par Ysmerelde, Potion de guérison (supérieure).
+{
+  "id": "mount-cinder",
+  "title": {
+    "fr": "Le Mont Cendré",
+    "en": "Mount Cinder"
+  },
+  "world": "slate-reach",
+  "summary": {
+    "fr": "Au sommet de la route de cendre, la Cour de Cendre prépare l'éveil du dragon qu'on avait enchaîné. Niveau 9 : sentinelles, porte de bronze, galeries de braise, Dame Ysmerelde, dragon.",
+    "en": "At the top of the ash road, the Ash Court prepares the waking of the dragon that had been chained. Level 9: sentries, a bronze door, ember galleries, Dame Ysmerelde, a dragon."
+  },
+  "level": 9,
+  "partySize": 2,
+  "hook": {
+    "fr": "Avec la clef de braise, le personnage monte au Mont Cendré. Les registres le disent : si la Cour pose la Couronne sur le dragon avant l'aube du solstice, il s'éveillera, enchaîné à sa volonté. Dame Ysmerelde a disparu de Port-Ardoise.",
+    "en": "With the ember key, the character climbs Mount Cinder. The registers say it: if the Court sets the Crown on the dragon before the solstice dawn, it will wake, bound to their will. Dame Ysmerelde has vanished from Slateport."
+  },
+  "background": {
+    "fr": "Ormeval, un jeune dragon d'airain, fut enchaîné par Saint-Marin et les géants il y a un siècle : on ne l'a pas tué, car il avait été trompé par des mortels. Dame Ysmerelde, maîtresse de la Cour de Cendre, a rassemblé l'or des naufrages pour acheter la Couronne de braise, qui asservit un dragon éveillé. Elle veut un dragon pour régner sur la côte. Mais Ormeval n'est pas mauvais : il hait la Couronne. Si on la brise, il peut devenir un allié, ou simplement partir.",
+    "en": "Ormeval, a young brass dragon, was chained by Saint Marin and the giants a century ago: he was not killed, for he had been tricked by mortals. Dame Ysmerelde, mistress of the Ash Court, gathered the wrecks' gold to buy the Crown of Embers, which enslaves an awakened dragon. She wants a dragon to rule the coast. But Ormeval is not evil: he hates the Crown. If it is broken, he may become an ally, or simply leave."
+  },
+  "quest": {
+    "title": {
+      "fr": "La Couronne de braise",
+      "en": "The Crown of Embers"
+    },
+    "goal": {
+      "fr": "Empêcher Dame Ysmerelde de poser la Couronne de braise sur le dragon du Mont Cendré, et décider du sort du dragon.",
+      "en": "Stop Dame Ysmerelde from setting the Crown of Embers on the dragon of Mount Cinder, and decide the dragon's fate."
+    }
+  },
+  "npcs": [
+    {
+      "id": "ormeval",
+      "name": {
+        "fr": "Ormeval",
+        "en": "Ormeval"
+      },
+      "description": {
+        "fr": "Un jeune dragon d'airain, les écailles d'un cuivre doré terni par la cendre, qui parle d'une voix chaude et fatiguée.",
+        "en": "A young brass dragon, scales of a golden copper dulled by ash, who speaks in a warm, tired voice."
+      },
+      "attitude": "indifferent",
+      "secret": {
+        "fr": "Il hait la Couronne et celle qui veut la poser. Il aime la conversation, les énigmes et les récits. Sa colère est lente, mais terrible : un affront peut le jeter dans la bataille.",
+        "en": "He hates the Crown and the woman who wants to set it. He loves conversation, riddles and tales. His anger is slow but terrible: an insult may throw him into battle."
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "ash-road",
+      "title": {
+        "fr": "La route de cendre",
+        "en": "The Ash Road"
+      },
+      "goal": {
+        "fr": "Atteindre la porte de bronze sans éveiller la Cour.",
+        "en": "Reach the bronze door without alerting the Court."
+      },
+      "place": "mount-cinder",
+      "notes": {
+        "fr": "Une route de cendre grise qui monte entre des fumerolles et des champs de lave. Deux jeunes dragonnets rouges, gardiens apprivoisés de la Cour, veillent sur le tournant ; leurs ailes projettent des ombres sur la cendre. On peut les surprendre, les distraire avec de la viande, ou les affronter.",
+        "en": "A gray ash road climbing between fumaroles and lava fields. Two young red dragon wyrmlings, tamed guardians of the Court, watch the bend; their wings cast shadows on the ash. One may surprise them, distract them with meat, or fight them."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Ramper dans l'ombre des fumerolles",
+            "en": "Crawling in the shadow of the fumaroles"
+          },
+          "check": {
+            "fr": "Discrétion, DD 17",
+            "en": "Stealth, DC 17"
+          },
+          "success": {
+            "fr": "le groupe dépasse les dragonnets sans être vu",
+            "en": "the party passes the wyrmlings unseen"
+          },
+          "failure": {
+            "fr": "un dragonnet flaire le groupe et attaque (start_combat)",
+            "en": "a wyrmling smells the party and attacks (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Stealth",
+            "dc": 17,
+            "mode": "normal"
+          },
+          "distance": "far"
+        },
+        {
+          "action": {
+            "fr": "Distraire les dragonnets avec de la viande",
+            "en": "Distracting the wyrmlings with meat"
+          },
+          "check": {
+            "fr": "Dressage, DD 16",
+            "en": "Animal Handling, DC 16"
+          },
+          "success": {
+            "fr": "ils se jettent sur la viande et se désintéressent du groupe",
+            "en": "they pounce on the meat and lose interest in the party"
+          },
+          "failure": {
+            "fr": "ils veulent la viande et le groupe (start_combat)",
+            "en": "they want the meat and the party (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Animal Handling",
+            "dc": 16,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Lire les traces de la Cour dans la cendre",
+            "en": "Reading the Court's tracks in the ash"
+          },
+          "check": {
+            "fr": "Survie, DD 15",
+            "en": "Survival, DC 15"
+          },
+          "success": {
+            "fr": "le personnage voit qu'Ysmerelde est montée la veille avec des porteurs et une caisse scellée",
+            "en": "the character sees Ysmerelde went up the day before with porters and a sealed crate"
+          },
+          "failure": {
+            "fr": "la cendre est trop remuée pour parler",
+            "en": "the ash is too stirred to speak"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Survival",
+            "dc": 15,
+            "mode": "normal"
+          }
+        }
+      ],
+      "encounters": [
+        {
+          "name": {
+            "fr": "Les dragonnets de garde",
+            "en": "The guard wyrmlings"
+          },
+          "description": {
+            "fr": "Deux dragonnets rouges prennent l'air, crachant des braises.",
+            "en": "Two red dragon wyrmlings take to the air, spitting embers."
+          },
+          "foes": [
+            {
+              "creature": "red-dragon-wyrmling",
+              "count": 2,
+              "distance": "near"
+            }
+          ]
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Route franchie sans combat : dragonnets évités ou détournés",
+            "en": "Road passed without a fight: wyrmlings avoided or diverted"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 1200
+            }
+          ],
+          "avoids": "Les dragonnets de garde"
+        }
+      ],
+      "exits": [
+        {
+          "scene": "door",
+          "when": {
+            "fr": "Le personnage atteint la porte de bronze.",
+            "en": "The character reaches the bronze door."
+          }
+        }
+      ]
+    },
+    {
+      "id": "door",
+      "title": {
+        "fr": "La porte de bronze",
+        "en": "The Bronze Door"
+      },
+      "goal": {
+        "fr": "Ouvrir la porte du Mont Cendré.",
+        "en": "Open the door of Mount Cinder."
+      },
+      "place": "mount-cinder",
+      "notes": {
+        "fr": "Une porte de bronze verdie dans la roche, couverte de runes de dragon. Le trou de serrure a la forme de la clef de braise. Si le groupe n'a pas la clef, il peut forcer la serrure, déchiffrer les runes ou contourner par une cheminée. Une salamandre de fumée s'agite derrière.",
+        "en": "A verdigrised bronze door in the rock, covered in dragon runes. The keyhole has the shape of the ember key. If the party lacks the key, it can pick the lock, read the runes or go around by a chimney. A smoke salamander stirs behind."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Ouvrir la porte avec la clef de braise (ou son imitation)",
+            "en": "Opening the door with the ember key (or its imitation)"
+          },
+          "check": {
+            "fr": "Escamotage, DD 15",
+            "en": "Sleight of Hand, DC 15"
+          },
+          "success": {
+            "fr": "la serrure cède sans bruit",
+            "en": "the lock yields without a sound"
+          },
+          "failure": {
+            "fr": "le bronze chauffe et brûle les doigts (hazard)",
+            "en": "the bronze heats and burns the fingers (hazard)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Sleight of Hand",
+            "dc": 15,
+            "mode": "normal"
+          },
+          "onFailure": [
+            {
+              "type": "hazard",
+              "damage": "4d6",
+              "damage_type": "Fire",
+              "save": "none",
+              "dc": 15,
+              "on_success": "half damage",
+              "condition": "none",
+              "until": "long rest",
+              "targets": "one character"
+            }
+          ]
+        },
+        {
+          "action": {
+            "fr": "Déchiffrer les runes de dragon",
+            "en": "Deciphering the dragon runes"
+          },
+          "check": {
+            "fr": "Arcanes, DD 17",
+            "en": "Arcana, DC 17"
+          },
+          "success": {
+            "fr": "les runes disent « la Couronne n'asservit que par l'éveil » : briser la Couronne libère le dragon",
+            "en": "the runes say \"the Crown enslaves only through the waking\": breaking the Crown frees the dragon"
+          },
+          "failure": {
+            "fr": "des runes de bienvenue pour un dragon",
+            "en": "runes of welcome for a dragon"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Arcana",
+            "dc": 17,
+            "mode": "normal"
+          }
+        },
+        {
+          "action": {
+            "fr": "Grimper par la cheminée de roche",
+            "en": "Climbing the rock chimney"
+          },
+          "check": {
+            "fr": "Athlétisme, DD 16",
+            "en": "Athletics, DC 16"
+          },
+          "success": {
+            "fr": "le groupe passe par la cheminée, sans ouvrir la porte",
+            "en": "the party goes through the chimney, without opening the door"
+          },
+          "failure": {
+            "fr": "la roche brûlante blesse les mains (hazard)",
+            "en": "the burning rock hurts the hands (hazard)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Athletics",
+            "dc": 16,
+            "mode": "normal"
+          },
+          "onFailure": [
+            {
+              "type": "hazard",
+              "damage": "3d6",
+              "damage_type": "Fire",
+              "save": "none",
+              "dc": 14,
+              "on_success": "half damage",
+              "condition": "none",
+              "until": "long rest",
+              "targets": "one character"
+            }
+          ]
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Porte franchie",
+            "en": "Door passed"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 2600
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "scene": "halls",
+          "when": {
+            "fr": "Le personnage s'enfonce dans les salles de braise.",
+            "en": "The character goes deeper into the ember halls."
+          }
+        }
+      ]
+    },
+    {
+      "id": "halls",
+      "title": {
+        "fr": "Les salles de braise",
+        "en": "The Ember Halls"
+      },
+      "goal": {
+        "fr": "Traverser les galeries et trouver la chambre de la Couronne.",
+        "en": "Cross the galleries and find the Crown Chamber."
+      },
+      "place": "ember-halls",
+      "notes": {
+        "fr": "Des galeries de roche vitrifiée, éclairées par des veines de lave. Un élémentaire du feu, invoqué par la Cour, garde un pont de basalte au-dessus d'une rivière de lave. On peut le bannir, le faire dévier, ou le combattre. Au fond, la dernière galerie débouche sur la caverne du dragon.",
+        "en": "Galleries of vitrified rock, lit by veins of lava. A fire elemental, summoned by the Court, guards a basalt bridge over a lava river. It can be banished, diverted, or fought. At the back, the last gallery opens on the dragon's cavern."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Rompre le lien d'invocation de l'élémentaire",
+            "en": "Breaking the elemental's summoning bond"
+          },
+          "check": {
+            "fr": "Arcanes, DD 17",
+            "en": "Arcana, DC 17"
+          },
+          "success": {
+            "fr": "l'élémentaire se dissout dans la lave",
+            "en": "the elemental dissolves into the lava"
+          },
+          "failure": {
+            "fr": "le lien tient : il attaque (start_combat)",
+            "en": "the bond holds: it attacks (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Arcana",
+            "dc": 17,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Le détourner vers une veine de lave",
+            "en": "Diverting it toward a lava vein"
+          },
+          "check": {
+            "fr": "Nature, DD 17",
+            "en": "Nature, DC 17"
+          },
+          "success": {
+            "fr": "il suit la veine et laisse le pont",
+            "en": "it follows the vein and leaves the bridge"
+          },
+          "failure": {
+            "fr": "il attaque (start_combat)",
+            "en": "it attacks (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Nature",
+            "dc": 17,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Traverser le pont sans se brûler",
+            "en": "Crossing the bridge without burning"
+          },
+          "check": {
+            "fr": "Acrobaties, DD 16",
+            "en": "Acrobatics, DC 16"
+          },
+          "success": {
+            "fr": "le groupe traverse en courant",
+            "en": "the party crosses at a run"
+          },
+          "failure": {
+            "fr": "le basalte brûlant brûle les bottes (hazard)",
+            "en": "the burning basalt scorches the boots (hazard)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Acrobatics",
+            "dc": 16,
+            "mode": "normal"
+          },
+          "onFailure": [
+            {
+              "type": "hazard",
+              "damage": "4d6",
+              "damage_type": "Fire",
+              "save": "Dexterity",
+              "dc": 15,
+              "on_success": "half damage",
+              "condition": "none",
+              "until": "long rest",
+              "targets": "the whole party"
+            }
+          ]
+        }
+      ],
+      "encounters": [
+        {
+          "name": {
+            "fr": "L'élémentaire du pont",
+            "en": "The bridge's elemental"
+          },
+          "description": {
+            "fr": "Un élémentaire du feu se dresse sur le pont de basalte.",
+            "en": "A fire elemental rises on the basalt bridge."
+          },
+          "foes": [
+            {
+              "creature": "fire-elemental",
+              "count": 1,
+              "distance": "near"
+            }
+          ]
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Pont franchi sans combat : élémentaire banni ou détourné",
+            "en": "Bridge crossed without a fight: elemental banished or diverted"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 1800
+            }
+          ],
+          "avoids": "L'élémentaire du pont"
+        }
+      ],
+      "exits": [
+        {
+          "scene": "throne",
+          "when": {
+            "fr": "Le personnage atteint la chambre de la Couronne.",
+            "en": "The character reaches the Crown Chamber."
+          }
+        }
+      ]
+    },
+    {
+      "id": "throne",
+      "title": {
+        "fr": "La chambre de la Couronne",
+        "en": "The Crown Chamber"
+      },
+      "goal": {
+        "fr": "Affronter Dame Ysmerelde avant qu'elle ne pose la Couronne.",
+        "en": "Face Dame Ysmerelde before she sets the Crown."
+      },
+      "place": "crown-chamber",
+      "notes": {
+        "fr": "Une vaste caverne d'or fondu et de métal, où dort Ormeval, enchaîné par des anneaux de bronze. Dame Ysmerelde se tient près de lui, la Couronne de braise à la main, ses gants gris tachés de cendre. Elle explique, avec calme, ce qu'elle fait et pourquoi. Elle peut être convaincue, ou combattue : elle se bat en mage, et son amulette de santé est la dernière chose qu'elle perdra.",
+        "en": "A vast cavern of molten gold and metal, where Ormeval sleeps, chained by bronze rings. Dame Ysmerelde stands near him, the Crown of Embers in her hand, her gray gloves stained with ash. She explains, calmly, what she is doing and why. She can be convinced, or fought: she fights as a mage, and her amulet of health is the last thing she will lose."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Lui dire que la Couronne la tuera aussi",
+            "en": "Telling her the Crown will kill her too"
+          },
+          "check": {
+            "fr": "Persuasion, DD 19",
+            "en": "Persuasion, DC 19"
+          },
+          "success": {
+            "fr": "Ysmerelde hésite, abaisse la Couronne et accepte de la rendre au dragon pour qu'il la brise",
+            "en": "Ysmerelde hesitates, lowers the Crown and agrees to hand it to the dragon so he breaks it"
+          },
+          "failure": {
+            "fr": "elle sourit et lève la Couronne : le combat commence (start_combat)",
+            "en": "she smiles and raises the Crown: the fight begins (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Persuasion",
+            "dc": 19,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Lui arracher la Couronne par surprise",
+            "en": "Snatching the Crown from her by surprise"
+          },
+          "check": {
+            "fr": "Escamotage, DD 18",
+            "en": "Sleight of Hand, DC 18"
+          },
+          "success": {
+            "fr": "le personnage saisit la Couronne avant qu'elle ne réagisse",
+            "en": "the character seizes the Crown before she reacts"
+          },
+          "failure": {
+            "fr": "elle lance un sort et le combat commence (start_combat)",
+            "en": "she casts a spell and the fight begins (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Sleight of Hand",
+            "dc": 18,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Lire ce que la Couronne ferait au dragon",
+            "en": "Reading what the Crown would do to the dragon"
+          },
+          "check": {
+            "fr": "Arcanes, DD 17",
+            "en": "Arcana, DC 17"
+          },
+          "success": {
+            "fr": "la Couronne enchaîne la volonté, mais se brise si le dragon la mord de sa propre volonté",
+            "en": "the Crown binds the will, but breaks if the dragon bites it of his own will"
+          },
+          "failure": {
+            "fr": "un enchantement trop dense à lire",
+            "en": "an enchantment too dense to read"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Arcana",
+            "dc": 17,
+            "mode": "normal"
+          }
+        }
+      ],
+      "npcs": [
+        "dame-ysmerelde"
+      ],
+      "clues": [
+        {
+          "fr": "La Couronne se brise si le dragon la mord de sa propre volonté.",
+          "en": "The Crown breaks if the dragon bites it of his own will."
+        }
+      ],
+      "encounters": [
+        {
+          "name": {
+            "fr": "Dame Ysmerelde",
+            "en": "Dame Ysmerelde"
+          },
+          "description": {
+            "fr": "Ysmerelde jette ses gants et lance ses premiers sorts.",
+            "en": "Ysmerelde throws off her gloves and casts her first spells."
+          },
+          "foes": [
+            {
+              "creature": "mage",
+              "count": 1,
+              "distance": "near",
+              "npc": "dame-ysmerelde"
+            }
+          ]
+        }
+      ],
+      "items": [
+        {
+          "id": "amulet-of-health",
+          "name": {
+            "en": "Amulet of Health",
+            "fr": "Amulette de santé"
+          },
+          "spot": {
+            "fr": "à son cou",
+            "en": "at her neck"
+          },
+          "holder": "dame-ysmerelde"
+        },
+        {
+          "id": "crown-of-embers",
+          "name": {
+            "fr": "Couronne de braise",
+            "en": "Crown of Embers"
+          },
+          "spot": {
+            "fr": "dans sa main",
+            "en": "in her hand"
+          },
+          "holder": "dame-ysmerelde"
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Ysmerelde arrêtée sans combat : convaincue ou dépossédée",
+            "en": "Ysmerelde stopped without a fight: convinced or dispossessed"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 2800
+            }
+          ],
+          "avoids": "Dame Ysmerelde"
+        },
+        {
+          "label": {
+            "fr": "Couronne de braise tenue hors de portée de la Cour",
+            "en": "Crown of Embers kept out of the Court's reach"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 1200
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "scene": "dragon",
+          "when": {
+            "fr": "Le personnage s'approche d'Ormeval.",
+            "en": "The character approaches Ormeval."
+          }
+        }
+      ]
+    },
+    {
+      "id": "dragon",
+      "title": {
+        "fr": "Le choix du dragon",
+        "en": "The Dragon's Choice"
+      },
+      "goal": {
+        "fr": "Décider du sort d'Ormeval.",
+        "en": "Decide Ormeval's fate."
+      },
+      "place": "crown-chamber",
+      "notes": {
+        "fr": "Ormeval s'éveille, libéré de ses anneaux par le bruit. Il regarde la Couronne et ceux qui la tiennent. Il a faim, il est vieux, il est en colère, mais il aime les énigmes et les récits. Le groupe peut lui parler, lui offrir de briser lui-même la Couronne, ou le combattre si l'on l'a insulté. Tuer Ormeval n'est pas nécessaire : c'est le dernier recours.",
+        "en": "Ormeval wakes, freed from his rings by the noise. He looks at the Crown and at those who hold it. He is hungry, old, angry, but loves riddles and tales. The party can talk to him, offer for him to break the Crown himself, or fight him if he has been insulted. Killing Ormeval is not needed: it is the last resort."
+      },
+      "checks": [
+        {
+          "action": {
+            "fr": "Offrir à Ormeval de briser lui-même la Couronne",
+            "en": "Offering Ormeval to break the Crown himself"
+          },
+          "check": {
+            "fr": "Persuasion, DD 17",
+            "en": "Persuasion, DC 17"
+          },
+          "success": {
+            "fr": "Ormeval mord la Couronne, qui éclate ; il remercie le groupe et promet de quitter la côte en paix",
+            "en": "Ormeval bites the Crown, which bursts; he thanks the party and promises to leave the coast in peace"
+          },
+          "failure": {
+            "fr": "il hésite, méfiant : le combat devient possible (start_combat)",
+            "en": "he hesitates, wary: the fight becomes possible (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Persuasion",
+            "dc": 17,
+            "mode": "normal"
+          },
+          "distance": "near"
+        },
+        {
+          "action": {
+            "fr": "Lui raconter la trahison de Saint-Marin et des géants",
+            "en": "Telling him of the betrayal of Saint Marin and the giants"
+          },
+          "check": {
+            "fr": "Histoire, DD 16",
+            "en": "History, DC 16"
+          },
+          "success": {
+            "fr": "il comprend que le groupe sait la vérité et baisse sa garde",
+            "en": "he understands the party knows the truth and lowers his guard"
+          },
+          "failure": {
+            "fr": "il y voit une accusation : il montre les dents",
+            "en": "he sees an accusation in it: he bares his teeth"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "History",
+            "dc": 16,
+            "mode": "normal"
+          }
+        },
+        {
+          "action": {
+            "fr": "Calmer le dragon d'une voix assurée",
+            "en": "Calming the dragon with a steady voice"
+          },
+          "check": {
+            "fr": "Dressage, DD 18",
+            "en": "Animal Handling, DC 18"
+          },
+          "success": {
+            "fr": "Ormeval grogne mais se couche",
+            "en": "Ormeval growls but lies down"
+          },
+          "failure": {
+            "fr": "il bondit (start_combat)",
+            "en": "he leaps (start_combat)"
+          },
+          "roll": {
+            "type": "request_check",
+            "test": "Animal Handling",
+            "dc": 18,
+            "mode": "normal"
+          },
+          "distance": "near"
+        }
+      ],
+      "npcs": [
+        "ormeval"
+      ],
+      "encounters": [
+        {
+          "name": {
+            "fr": "Ormeval, dragon d'airain",
+            "en": "Ormeval, brass dragon"
+          },
+          "description": {
+            "fr": "Ormeval se dresse dans un souffle de braise.",
+            "en": "Ormeval rises in a breath of embers."
+          },
+          "foes": [
+            {
+              "creature": "young-brass-dragon",
+              "count": 1,
+              "distance": "near",
+              "npc": "ormeval"
+            }
+          ]
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Dragon libéré de la Couronne sans combat : brisée, parlée ou apaisé",
+            "en": "Dragon freed from the Crown without a fight: broken, talked or calmed"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 3200
+            }
+          ],
+          "avoids": "Ormeval, dragon d'airain"
+        },
+        {
+          "label": {
+            "fr": "Éveil du dragon empêché",
+            "en": "Waking of the dragon prevented"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 1350
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "scene": "epilogue",
+          "when": {
+            "fr": "Le personnage redescend vers Port-Ardoise.",
+            "en": "The character goes back down toward Slateport."
+          }
+        }
+      ]
+    },
+    {
+      "id": "epilogue",
+      "title": {
+        "fr": "Retour à Port-Ardoise",
+        "en": "Back in Slateport"
+      },
+      "goal": {
+        "fr": "Rendre compte à la Guilde et conclure la campagne.",
+        "en": "Report to the Guild and conclude the campaign."
+      },
+      "place": "tide-hall",
+      "notes": {
+        "fr": "Retour à la Halle des Marées (change_location). Teodor Brack apprend que Dame Ysmerelde, son inspectrice la plus fidèle, était la Dame de la Cour de Cendre, et reste sans voix. Il remet la prime de la Guilde, le butin de la Cour sauvé et une Potion de guérison (supérieure) en gage. Selon le sort d'Ormeval et d'Ysmerelde, les gens de Port-Ardoise fêtent le groupe ou le regardent avec crainte. Termine sur un court épilogue, la campagne conclue puis end_chapter.",
+        "en": "Back at the Tide Hall (change_location). Teodor Brack learns that Dame Ysmerelde, his most loyal inspector, was the Lady of the Ash Court, and is speechless. He hands over the Guild's bounty, the Court's loot saved and a Potion of Healing (Superior) as a pledge. Depending on the fate of Ormeval and Ysmerelde, the people of Slateport cheer the party or look at it with fear. End with a short epilogue, the campaign concluded, then end_chapter."
+      },
+      "npcs": [
+        "teodor-brack"
+      ],
+      "items": [
+        {
+          "id": "guild-superior-healing",
+          "name": {
+            "en": "Potion of Healing (Superior)",
+            "fr": "Potion de guérison (supérieure)"
+          },
+          "holder": "teodor-brack"
+        }
+      ],
+      "plannedRewards": [
+        {
+          "label": {
+            "fr": "Campagne accomplie : la côte est sauvée, la prime de la Guilde est versée",
+            "en": "Campaign completed: the coast is saved, the Guild's bounty is paid"
+          },
+          "grants": [
+            {
+              "type": "award_xp",
+              "amount": 2750
+            },
+            {
+              "type": "give_money",
+              "amount": 1200,
+              "currency": "gp"
+            }
+          ]
+        }
+      ],
+      "rewards": {
+        "fr": "La Potion de guérison (supérieure) de Teodor, quête « La Couronne de braise » accomplie (update_quest).",
+        "en": "Teodor's Potion of Healing (Superior), quest \"The Crown of Embers\" completed (update_quest)."
+      }
+    }
+  ]
+}
