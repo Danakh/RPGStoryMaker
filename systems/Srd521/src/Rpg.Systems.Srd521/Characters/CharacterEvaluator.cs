@@ -857,6 +857,27 @@ public static class CharacterEvaluator
                 case FrenzyGrant:
                     stats.FrenzySource ??= new LocalizedText("Frénésie", "Frenzy");
                     break;
+                case BlessedHealerGrant:
+                    stats.BlessedHealerSource ??= new LocalizedText("Guérisseur béni", "Blessed Healer");
+                    break;
+                case DivineStrikeGrant:
+                    stats.DivineStrikeSource ??= new LocalizedText("Impact divin", "Divine Strike");
+                    break;
+                case PrimalStrikeGrant:
+                    stats.PrimalStrikeSource ??= new LocalizedText("Attaques primitives", "Primal Strike");
+                    break;
+                case PotentSpellcastingGrant g:
+                    stats.PotentSpellcastingLists.Add(g.List);
+                    break;
+                case ConditionImmunityGrant g:
+                    stats.ConditionImmunities.Add(g.Condition);
+                    break;
+                case DivineInterventionGrant:
+                    stats.FreeCasts.Add(new LimitedUse(CharacterStats.DivineInterventionId, source, 1));
+                    break;
+                case NaturalRecoveryGrant:
+                    stats.FreeCasts.Add(new LimitedUse(CharacterStats.NaturalRecoverySlotsId, source, 1));
+                    break;
                 case AlwaysPreparedSpellsGrant g:
                     // Added once every other spell is known: a spell already prepared is not added twice.
                     _alwaysPrepared.Add((g, source, ClassLevel));
@@ -1046,9 +1067,17 @@ public static class CharacterEvaluator
             return Ability.Intelligence;
         }
 
-        private void AddSpell(SpellDefinition spell, Ability ability, LocalizedText source, bool fromChoice, bool freeCast, int freeCasts = 1, bool atWill = false)
+        private void AddSpell(SpellDefinition spell, Ability ability, LocalizedText source, bool fromChoice, bool freeCast, int freeCasts = 1, bool atWill = false, string? pool = null)
         {
             string? freeCastId = null;
+            // Spells sharing one free cast (Natural Recovery: one of the circle spells, once per Long Rest).
+            if (pool is not null && !spell.IsCantrip)
+            {
+                freeCastId = CharacterStats.FreeCastIdOf(pool);
+                if (stats.FreeCasts.All(f => f.Id != freeCastId))
+                    stats.FreeCasts.Add(new LimitedUse(freeCastId, LocalizedText.Create(l => l.Pick("Sort de cercle sans emplacement", "Circle spell without a slot")), 1));
+            }
+            else
             if (freeCast && !spell.IsCantrip && freeCasts > 0)
             {
                 freeCastId = CharacterStats.FreeCastIdOf(spell.Id);
@@ -1143,7 +1172,8 @@ public static class CharacterEvaluator
                         stats.Spells[index] = stats.Spells[index] with { AtWill = true };
                     else if (!stats.Spells.Any(s => s.Spell == spell))
                         AddSpell(spell, stats.SpellcastingAbilities.GetValueOrDefault(grant.List, Ability.Wisdom), source, fromChoice: false,
-                            freeCast: grant.FreeCastsAt(classLevel) > 0, freeCasts: grant.FreeCastsAt(classLevel), atWill: grant.AtWill);
+                            freeCast: grant.FreeCastsAt(classLevel) > 0, freeCasts: grant.FreeCastsAt(classLevel), atWill: grant.AtWill,
+                            pool: grant.FreeCastPool is not null && classLevel >= grant.FreeCastFromLevel ? grant.FreeCastPool : null);
                 }
 
             ReportDuplicates(_skillSources, RulesText.Name, new("La compétence", "Skill"));

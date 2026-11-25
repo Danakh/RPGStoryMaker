@@ -136,6 +136,13 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(HeightenedFocusGrant), "heightenedFocus")]
 [JsonDerivedType(typeof(WholenessOfBodyGrant), "wholenessOfBody")]
 [JsonDerivedType(typeof(ReliableTalentGrant), "reliableTalent")]
+[JsonDerivedType(typeof(BlessedHealerGrant), "blessedHealer")]
+[JsonDerivedType(typeof(DivineStrikeGrant), "divineStrike")]
+[JsonDerivedType(typeof(PrimalStrikeGrant), "primalStrike")]
+[JsonDerivedType(typeof(PotentSpellcastingGrant), "potentSpellcasting")]
+[JsonDerivedType(typeof(DivineInterventionGrant), "divineIntervention")]
+[JsonDerivedType(typeof(NaturalRecoveryGrant), "naturalRecovery")]
+[JsonDerivedType(typeof(ConditionImmunityGrant), "conditionImmunity")]
 public abstract record Grant;
 
 public sealed record SkillProficiencyGrant(IReadOnlyList<Skill> Skills) : Grant;
@@ -365,7 +372,7 @@ public sealed record DiscipleOfLifeGrant : Grant;
 /// <param name="FreeCastsByLevel">Casts without a spell slot per Long Rest by character level, instead of one (Ranger's Favored Enemy).</param>
 /// <param name="AtWill">The spells can be cast without a spell slot at will (Eldritch Invocations).</param>
 public sealed record AlwaysPreparedSpellsGrant(string List, IReadOnlyList<string> Spells, int Level = 0, bool FreeCast = false, IReadOnlyList<int>? FreeCastsByLevel = null,
-    bool AtWill = false) : Grant
+    bool AtWill = false, string? FreeCastPool = null, int FreeCastFromLevel = 0) : Grant
 {
     public int FreeCastsAt(int level) => FreeCastsByLevel is { Count: > 0 } table ? table[Math.Clamp(level, 1, table.Count) - 1] : FreeCast ? 1 : 0;
 }

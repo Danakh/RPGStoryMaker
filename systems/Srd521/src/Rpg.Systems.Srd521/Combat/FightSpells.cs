@@ -97,7 +97,7 @@ public sealed partial class Fight
             throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{spell.Name[l]} est un sort mineur, sans emplacement.", $"{spell.Name[l]} is a cantrip, it uses no spell slot.")));
         if (scroll && slotLevel is not null)
             throw new LocalizedException("Un parchemin se lit au niveau de son sort.", "A scroll is read at its spell’s level.");
-        var plan = scroll ? Spellcasting.PlanScroll(Stats(), spell) : Spellcasting.Plan(Stats(), spell, ritual: false, slotLevel);
+        var plan = _interventionPlan ?? (scroll ? Spellcasting.PlanScroll(Stats(), spell) : Spellcasting.Plan(Stats(), spell, ritual: false, slotLevel));
         var meta = CheckMetamagic(spell, metamagic);
         bool bonus = spell.CastingTime == SpellCastingTime.BonusAction || meta?.Id == "quickened";
 
@@ -301,6 +301,7 @@ public sealed partial class Fight
                     ? Party.Where(p => !p.Dead && p.HitPoints < p.MaxHitPoints).DefaultIfEmpty(pc).ToList()
                     : [target ?? pc];
                 var results = healedOnes.Select(who => (Who: who, Healed: Heal(who, amount))).ToList();
+                BlessedHealer(pc, plan, healedOnes);
                 Say(LocalizedText.Create(l => $"  {healDice} [{string.Join(", ", roll.Terms.SelectMany(t => t.Dice).Select(d => d.Value))}] {RulesText.Signed(heal.AddModifier ? ability : 0)}{DiscipleText(disciple)[l]} = {amount}"
                     + (results.Count == 1 && results[0].Who == pc
                         ? l.Pick($" → +{results[0].Healed} PV ({pc.HitPoints}/{pc.MaxHitPoints}).", $" → +{results[0].Healed} HP ({pc.HitPoints}/{pc.MaxHitPoints}).")
@@ -378,7 +379,7 @@ public sealed partial class Fight
             },
             // Eldritch Blast: more beams, not more dice.
             DamageDice = spell.Effect is SpellRaysEffect { Beams: true } ? DiceExpression.Parse(attack.Damage) : ScaledDice(spell, SpellUpcast.AddDice(attack.Damage, spell.Upcast?.Dice, extraLevels)),
-            DamageBonus = attack.AddModifier ? Stats().AbilityModifier(known.Ability) : 0,
+            DamageBonus = (attack.AddModifier ? Stats().AbilityModifier(known.Ability) : 0) + PotentSpellcastingBonus(known),
             DamageType = attack.DamageType,
             SpellId = spell.Id,
         };
@@ -594,6 +595,8 @@ public sealed partial class Fight
         var damageType = save.DamageType is { } st && _transmuted && ElementalTypes.Contains(st) && targets.Count > 0 ? BestElement(targets[0], st) : save.DamageType;
         bool heightened = _heightened;
         (int Value, string Text)? damage = dice is null ? null : RollDamage(dice, critical: false, greatWeapon: false);
+        if (damage is { } rolledDamage && PotentSpellcastingBonus(plan.Spell) is > 0 and var potentBonus)
+            damage = (rolledDamage.Value + potentBonus, $"{rolledDamage.Text} + {potentBonus}");
         // A second damage of another type from the same spell (Ice Storm, Vitriolic Sphere).
         (int Value, string Text)? extra = save.ExtraDamage is { } extraDice ? RollDamage(ScaledDice(spell, extraDice), critical: false, greatWeapon: false) : null;
         foreach (var t in targets)

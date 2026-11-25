@@ -1994,6 +1994,8 @@ public sealed partial class Fight
             ExtraWeaponDamage(attacker, option, target, critical, wasHurt);
         if (attacker.IsPlayer && !target.Dead)
         {
+            if (option.SpellId is null)
+                ExtraStrikeDamage(attacker, option, target, critical);
             HuntersMarkDamage(attacker, target, critical);
             MinorElementalsDamage(attacker, target, critical);
         }
@@ -2097,7 +2099,8 @@ public sealed partial class Fight
 
     private void Inflict(Combatant target, Condition condition, LocalizedText source)
     {
-        if (target.Monster?.ConditionImmunities.Contains(condition) == true || target.Conditions.Has(condition) || MindlessRageImmune(target, condition))
+        if (target.Monster?.ConditionImmunities.Contains(condition) == true || target.Conditions.Has(condition) || MindlessRageImmune(target, condition)
+            || (target.IsPlayer && StatsOf(target).ConditionImmunities.Contains(condition)))
             return;
         target.Conditions = target.Conditions.With(condition);
         Say(LocalizedText.Create(l => l.Pick($"{target.Name[l]} subit l’état {RulesText.Name(condition)[l]} ({source[l]}).",

@@ -421,9 +421,13 @@ public static class ActivatedAbilities
                 context.Sheet = context.Sheet.WithExpendedUse(feature.Id);
                 var name = new LocalizedText("Étincelle divine", "Divine Spark");
                 int wisdom = context.Stats.AbilityModifier(Ability.Wisdom);
-                int roll = context.Random.NextInt(1, 8);
+                // One more d8 at Cleric levels 7, 13 and 18.
+                int level = context.Stats.ClassLevel("cleric");
+                int count = 1 + (level >= 7 ? 1 : 0) + (level >= 13 ? 1 : 0) + (level >= 18 ? 1 : 0);
+                var rolls = Enumerable.Range(0, count).Select(_ => context.Random.NextInt(1, 8)).ToList();
+                int roll = rolls.Sum();
                 int total = Math.Max(0, roll + wisdom);
-                var dice = $"1d8 [{roll}] {RulesText.Signed(wisdom)}";
+                var dice = $"{count}d8 [{string.Join(", ", rolls)}] {RulesText.Signed(wisdom)}";
                 if (use.EnemyId is { } enemyId)
                 {
                     var enemy = context.Enemies.First(e => e.Id == enemyId);
@@ -469,6 +473,7 @@ public static class ActivatedAbilities
         },
         .. FightAbilities.All,
         .. MartialAbilities.All,
+        .. ClericDruidAbilities.All,
     ];
 
     public const string LargeForm = CharacterStats.LargeFormId;

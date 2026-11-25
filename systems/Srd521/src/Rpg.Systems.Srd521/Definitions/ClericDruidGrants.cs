@@ -1,0 +1,24 @@
+using Rpg.Systems.Srd521.Conditions;
+
+namespace Rpg.Systems.Srd521.Definitions;
+
+/// <summary>Life Domain Blessed Healer: a healing spell cast with a slot on others also heals the caster 2 + the slot's level.</summary>
+public sealed record BlessedHealerGrant : Grant;
+
+/// <summary>Cleric Divine Strike (Blessed Strikes): once per turn, 1d8 Necrotic or Radiant damage on a weapon hit.</summary>
+public sealed record DivineStrikeGrant : Grant;
+
+/// <summary>Druid Primal Strike (Elemental Fury): once per turn, 1d8 Cold, Fire, Lightning or Thunder damage on a weapon or Beast attack hit.</summary>
+public sealed record PrimalStrikeGrant : Grant;
+
+/// <summary>Potent Spellcasting (Cleric Blessed Strikes, Druid Elemental Fury): the spellcasting modifier is added to the damage of the cantrips of <see cref="List"/>.</summary>
+public sealed record PotentSpellcastingGrant(string List) : Grant;
+
+/// <summary>Cleric Divine Intervention: once per Long Rest, a Magic action casts a Cleric spell of level 5 or lower without a slot.</summary>
+public sealed record DivineInterventionGrant : Grant;
+
+/// <summary>Circle of the Land Natural Recovery: Short Rest slot recovery (the free cast is the circle spells' <c>FreeCastPool</c>).</summary>
+public sealed record NaturalRecoveryGrant : Grant;
+
+/// <summary>Immunity to a condition (Nature's Ward: Poisoned).</summary>
+public sealed record ConditionImmunityGrant(Condition Condition) : Grant;

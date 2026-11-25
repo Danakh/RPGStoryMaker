@@ -114,6 +114,7 @@ public static class Rests
                     $"{recovery.Name[l]}: {count} spell slot(s) recovered.")));
             }
         }
+        sheet = NaturalRecovery(stats, sheet, lines);
         // Sorcerous Restoration: once per Long Rest, up to half the level in Sorcery Points.
         if (stats.SorcerousRestoration is { } restoration && stats.SorceryPoints is { } points
             && sheet.ExpendedUses.GetValueOrDefault(restoration.Id) == 0 && sheet.ExpendedUses.GetValueOrDefault(points.Id) > 0)
@@ -134,6 +135,32 @@ public static class Rests
         sheet = EndLastingConditions(sheet, RestKind.Short, lines);
         // An hour goes by: Antitoxin and a coated weapon's poison wear off.
         return new RestResult((Magic.Spellcasting.EndShortEffects(sheet) with { ItemEffects = TimedItemEffects(sheet) }).WithoutStaleEffects(), lines);
+    }
+
+    /// <summary>
+    /// Circle of the Land Natural Recovery: once per Long Rest, expended spell slots with a combined level up to half the Druid
+    /// level (rounded up), none of level 6+ — the highest first (the game's choice).
+    /// </summary>
+    private static CharacterSheet NaturalRecovery(CharacterStats stats, CharacterSheet sheet, List<LocalizedText> lines)
+    {
+        if (stats.NaturalRecoverySlots is not { } recovery || sheet.ExpendedUses.GetValueOrDefault(recovery.Id) >= recovery.Maximum)
+            return sheet;
+        int budget = (stats.ClassLevel("druid") + 1) / 2;
+        int recovered = 0;
+        for (int level = Math.Min(Math.Min(budget, 5), stats.SpellSlots.Count); level >= 1 && budget > 0; level--)
+        {
+            var slots = stats.SpellSlots[level - 1];
+            while (budget >= level && sheet.ExpendedUses.GetValueOrDefault(slots.Id) > 0)
+            {
+                sheet = sheet.WithExpendedUse(slots.Id, -1);
+                budget -= level;
+                recovered++;
+            }
+        }
+        if (recovered == 0)
+            return sheet;
+        lines.Add(LocalizedText.Create(l => l.Pick($"{recovery.Name[l]} : {recovered} emplacement(s) de sort récupéré(s).", $"{recovery.Name[l]}: {recovered} spell slot(s) recovered.")));
+        return sheet.WithExpendedUse(recovery.Id);
     }
 
     /// <summary>
