@@ -1368,6 +1368,12 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                 Sheet = sheet;
                 inspired = inspired is null ? bardic : LocalizedText.Create(l => inspired[l] + bardic[l]);
             }
+            var luckSheet = Sheet;
+            if (DarkOnesOwnLuck.Boost(Stats(), ref luckSheet, ref result, random) is { } luck)
+            {
+                Sheet = luckSheet;
+                inspired = inspired is null ? luck : LocalizedText.Create(l => inspired[l] + luck[l]);
+            }
         }
         var reason = action.GetText("reason");
         var detail = D20TestText.Describe(result, label);

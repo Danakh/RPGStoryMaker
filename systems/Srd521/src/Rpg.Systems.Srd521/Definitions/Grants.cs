@@ -94,6 +94,9 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(FontOfInspirationGrant), "fontOfInspiration")]
 [JsonDerivedType(typeof(JackOfAllTradesGrant), "jackOfAllTrades")]
 [JsonDerivedType(typeof(CuttingWordsGrant), "cuttingWords")]
+[JsonDerivedType(typeof(CountercharmGrant), "countercharm")]
+[JsonDerivedType(typeof(LifedrinkerGrant), "lifedrinker")]
+[JsonDerivedType(typeof(DarkOnesOwnLuckGrant), "darkOnesOwnLuck")]
 [JsonDerivedType(typeof(WildShapeGrant), "wildShape")]
 [JsonDerivedType(typeof(WildShapeFormsChoiceGrant), "wildShapeForms")]
 [JsonDerivedType(typeof(WildResurgenceGrant), "wildResurgence")]
@@ -317,6 +320,15 @@ public sealed record JackOfAllTradesGrant : Grant;
 
 /// <summary>College of Lore Cutting Words: a Reaction and a Bardic Inspiration die subtracted from a creature's attack roll (the engine uses it when it can turn a hit into a miss).</summary>
 public sealed record CuttingWordsGrant : Grant;
+
+/// <summary>Bard Countercharm (level 7): a Reaction makes a failed save against a Charmed or Frightened effect be rerolled with Advantage (self or a creature within 30 feet).</summary>
+public sealed record CountercharmGrant : Grant;
+
+/// <summary>Lifedrinker invocation (Pact of the Blade, level 9): once per turn a pact weapon hit deals 1d6 more Necrotic damage and a Hit Point Die may be spent to heal.</summary>
+public sealed record LifedrinkerGrant : Grant;
+
+/// <summary>Fiend Patron Dark One's Own Luck (level 6): +1d10 to an ability check or saving throw, Charisma modifier (minimum 1) uses per Long Rest.</summary>
+public sealed record DarkOnesOwnLuckGrant : Grant;
 
 /// <summary>Druid Wild Shape: <see cref="Uses"/> per Long Rest, <see cref="ShortRestRecovery"/> regained on a Short Rest.</summary>
 public sealed record WildShapeGrant(int Uses = 2, int ShortRestRecovery = 1) : Grant;
@@ -627,14 +639,15 @@ public sealed record SpellcastingAbilityChoiceGrant(string ChoiceId, LocalizedTe
 /// <param name="UpToLevel">Spells of levels 1 to <see cref="Level"/> (not cantrips), instead of exactly <see cref="Level"/>.</param>
 /// <param name="School">Only spells of this school (Evocation Savant).</param>
 /// <param name="Ability">Fixed spellcasting ability (Blessed Warrior: Cleric cantrips cast with Charisma).</param>
-/// <param name="Ritual">Only spells with the Ritual tag (Pact of the Tome). <see cref="List"/> "any" = every class's list.</param>
+/// <param name="Ritual">Only spells with the Ritual tag (Pact of the Tome). <see cref="List"/> "any" = every class's list; several lists are separated by "|" ("cleric|druid|wizard": Magical Discoveries, Magical Secrets).</param>
+/// <param name="IncludeCantrips">With <paramref name="UpToLevel"/>, cantrips too (Magical Discoveries: "a cantrip or a spell for which you have spell slots").</param>
 public sealed record SpellChoiceGrant(string ChoiceId, LocalizedText Prompt, int Count, string List, int Level,
     bool Spellbook = false, string? FromChoice = null, string? AbilityChoiceId = null, bool FreeCast = false, bool FromSpellbook = false,
-    bool UpToLevel = false, SpellSchool? School = null, Ability? Ability = null, bool Ritual = false) : ChoiceGrant(ChoiceId, Prompt, Count)
+    bool UpToLevel = false, SpellSchool? School = null, Ability? Ability = null, bool Ritual = false, bool IncludeCantrips = false) : ChoiceGrant(ChoiceId, Prompt, Count)
 {
     /// <summary>Whether <paramref name="spell"/> has the list, level and school this choice offers (other conditions aside).</summary>
     public bool Offers(SpellDefinition spell) =>
-        (List == "any" || spell.Lists.Contains(List)) && (UpToLevel ? spell.Level >= 1 && spell.Level <= Level : spell.Level == Level)
+        (List == "any" || List.Split('|').Any(spell.Lists.Contains)) && (UpToLevel ? spell.Level >= (IncludeCantrips ? 0 : 1) && spell.Level <= Level : spell.Level == Level)
         && (School is null || spell.School == School) && (!Ritual || spell.Ritual);
 }
 

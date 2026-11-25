@@ -155,6 +155,9 @@ public static class CharacterEvaluator
             int uses = Math.Max(1, stats.AbilityModifier(Ability.Charisma));
             stats.BardicInspiration = new LimitedUse(CharacterStats.BardicInspirationId, inspiration, uses, stats.FontOfInspiration ? uses : 0);
         }
+        // Dark One's Own Luck: as many uses as the final Charisma modifier (minimum 1).
+        if (stats.DarkOnesOwnLuckSource is { } luck)
+            stats.DarkOnesOwnLuck = new LimitedUse(CharacterStats.DarkOnesOwnLuckId, luck, Math.Max(1, stats.AbilityModifier(Ability.Charisma)));
         // Wholeness of Body: as many uses as the final Wisdom modifier (minimum 1).
         if (stats.WholenessOfBodySource is { } wholeness)
             stats.WholenessOfBody = new LimitedUse(CharacterStats.WholenessOfBodyId, wholeness, Math.Max(1, stats.AbilityModifier(Ability.Wisdom)));
@@ -712,6 +715,15 @@ public static class CharacterEvaluator
                     break;
                 case CuttingWordsGrant:
                     stats.CuttingWordsSource ??= new LocalizedText("Mots cinglants", "Cutting Words");
+                    break;
+                case CountercharmGrant:
+                    stats.CountercharmSource ??= new LocalizedText("Contre-charme", "Countercharm");
+                    break;
+                case LifedrinkerGrant:
+                    stats.LifedrinkerSource ??= new LocalizedText("Buveuse de vie", "Lifedrinker");
+                    break;
+                case DarkOnesOwnLuckGrant:
+                    stats.DarkOnesOwnLuckSource ??= new LocalizedText("Chance du ténébreux", "Dark One’s Own Luck");
                     break;
                 case AgonizingBlastGrant:
                     stats.AgonizingBlastSource ??= source;
