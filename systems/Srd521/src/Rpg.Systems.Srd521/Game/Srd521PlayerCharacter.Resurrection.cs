@@ -41,9 +41,12 @@ public sealed partial class Srd521PlayerCharacter
     {
         if (ValidateResurrect(action, out var dead, out var spell, out var caster) is { } error)
             return new GmActionRejected(error);
-        // Reincarnate rolls the new species: the player confirms the roll like any other.
-        if (spell!.Effect is SpellSpecialEffect { Id: Resurrection.ReincarnateEffect })
-            return new GmRollRequired(LocalizedText.Create(l => l.Pick($"{spell.Name[l]} sur {dead!.Name} : 1d10 pour la nouvelle espèce", $"{spell.Name[l]} on {dead!.Name}: 1d10 for the new species")));
+        // Reincarnate rolls the new species, and a scroll beyond the reader's slots asks an ability check: the player confirms the roll like any other.
+        Group.CheckResurrect(caster, spell!, dead!, out var plan);
+        if (spell!.Effect is SpellSpecialEffect { Id: Resurrection.ReincarnateEffect } || plan?.ScrollCheckDc is not null)
+            return new GmRollRequired(LocalizedText.Create(l => plan?.ScrollCheckDc is { } dc
+                ? l.Pick($"Parchemin de {spell.Name[l]} sur {dead!.Name} : test de {RulesText.OfAbility(plan.Spell.Ability)} (DD {dc})", $"Scroll of {spell.Name[l]} over {dead!.Name}: {RulesText.Name(plan.Spell.Ability)[l]} check (DC {dc})")
+                : l.Pick($"{spell.Name[l]} sur {dead!.Name} : 1d10 pour la nouvelle espèce", $"{spell.Name[l]} on {dead!.Name}: 1d10 for the new species")));
         var (failure, done) = Group.Resurrect(caster, spell, dead!, NoDice.Instance);
         return failure is not null ? new GmActionRejected(failure) : done!;
     }
@@ -96,9 +99,10 @@ public sealed partial class Srd521PlayerCharacter
                 LocalizedText.Create(l => l.Pick("Peut revenir : ", "Can come back: ") + Group.BringBackText(dead)[l]))
             {
                 Commands = [.. options.Select(o => new SheetCommand(
-                    LocalizedText.Create(l => $"{o.Spell.Name[l]} ({o.Caster?.Name ?? l.Pick("prêtre PNJ", "NPC priest")})"),
+                    LocalizedText.Create(l => $"{o.Spell.Name[l]} ({o.Caster?.Name ?? l.Pick("prêtre PNJ", "NPC priest")}{(o.Scroll ? l.Pick(", parchemin", ", scroll") : "")})"),
                     $"resurrect {(o.Caster?.Name.Split(' ')[0] ?? Srd521Party.PriestCaster)} {o.Spell.Id} {dead.Name.Split(' ')[0]}",
-                    LocalizedText.Create(l => l.Pick($"Composant : {Money.Gp(o.CostGp).Format(l)}", $"Component: {Money.Gp(o.CostGp).Format(l)}"))))],
+                    o.Scroll ? LocalizedText.Create(l => l.Pick("Parchemin de sort : ni emplacement ni composante", "Spell Scroll: no slot, no component"))
+                        : LocalizedText.Create(l => l.Pick($"Composant : {Money.Gp(o.CostGp).Format(l)}", $"Component: {Money.Gp(o.CostGp).Format(l)}"))))],
             };
         }).ToList();
         return new SheetSection(new("Morts du groupe", "The party's dead"), entries);

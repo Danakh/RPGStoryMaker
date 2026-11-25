@@ -40,7 +40,7 @@ public sealed partial class Fight
             Cast = (fight, cast) =>
             {
                 var back = cast.Target!;
-                if (cast.Spell.MaterialCostGp is { } gp)
+                if (cast.Spell.MaterialCostGp is { } gp && cast.Plan.Cost != CastCost.Scroll) // a Spell Scroll needs no Material component
                     fight.PayComponent(cast.Caster, gp);
                 back.Dead = false;
                 back.HitPoints = 1;

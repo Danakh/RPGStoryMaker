@@ -196,6 +196,50 @@ public class ResurrectionTests
         Assert.Equal(0, Mira(poor).Sheet.ExpendedUses.GetValueOrDefault(CharacterStats.SpellSlotId(3)));
     }
 
+    private static CharacterSheet WithScroll(CharacterSheet sheet, string spell) =>
+        sheet with { Inventory = [.. sheet.Inventory, new InventoryEntry(Crafting.ScrollId(spell))] };
+
+    [Fact]
+    public void ASpellScroll_RevivesWithoutSlotNorComponent_WhenTheCoinsAreMissing()
+    {
+        var engine = Game(DeadThorin(0), WithScroll(RichMira(0), "revivify"));
+        var view = Hero(engine).View();
+        var fallen = view.Sections.First(s => s.Title.English == "The party's dead");
+        Assert.Contains(fallen.Entries.Single().Commands, c => c.Label.English.Contains("scroll"));
+
+        var note = engine.Character.Command("resurrect Mira revivify Thorin", new ScriptedRandomSource());
+
+        Assert.Contains("lit le parchemin de Retour à la vie", note.French);
+        Assert.False(Hero(engine).IsDead);
+        Assert.DoesNotContain(Mira(engine).Sheet.Inventory, e => e.ItemId == Crafting.ScrollId("revivify"));
+        Assert.Equal(0, Mira(engine).Sheet.ExpendedUses.GetValueOrDefault(CharacterStats.SpellSlotId(3)));
+    }
+
+    [Fact]
+    public void ASpellScroll_OfAHigherLevelThanTheReaderCasts_AsksAnAbilityCheck_AndIsLostOnAFailure()
+    {
+        // Raise Dead (level 5) read by a level 5 Cleric (slots up to level 3): Wisdom check DC 15.
+        var failed = Game(DeadThorin(1000), WithScroll(RichMira(0), "raise-dead"));
+        Assert.Contains(Hero(failed).Group.BringBackOptions(Hero(failed)), o => o.Scroll && o.Spell.Id == "raise-dead");
+        var note = failed.Character.Command("resurrect Mira raise-dead Thorin", new ScriptedRandomSource([1]));
+        Assert.Contains("s’efface du parchemin", note.French);
+        Assert.True(Hero(failed).IsDead);
+        Assert.DoesNotContain(Mira(failed).Sheet.Inventory, e => e.ItemId == Crafting.ScrollId("raise-dead"));
+
+        var worked = Game(DeadThorin(1000), WithScroll(RichMira(0), "raise-dead"));
+        worked.Character.Command("resurrect Mira raise-dead Thorin", new ScriptedRandomSource([20]));
+        Assert.False(Hero(worked).IsDead);
+        Assert.False(worked.IsOver);
+    }
+
+    [Fact]
+    public void WithoutAScroll_NorCoins_NothingBringsTheHeroBack()
+    {
+        var engine = Game(DeadThorin(0), RichMira(0));
+        Assert.Empty(Hero(engine).Group.BringBackOptions(Hero(engine)));
+        Assert.True(engine.IsOver);
+    }
+
     [Fact]
     public async Task ANpcPriest_RaisesTheHero_ByTheGmsAction_ForTheComponentsPrice()
     {

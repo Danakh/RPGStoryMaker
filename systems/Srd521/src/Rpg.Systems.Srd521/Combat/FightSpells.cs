@@ -127,7 +127,7 @@ public sealed partial class Fight
                     throw new LocalizedException("Personne n’est mort depuis moins d’une minute dans le groupe.", "Nobody of the party died within the last minute.");
                 if (!Fallen.Contains(target))
                     throw new LocalizedException(LocalizedText.Create(l => l.Pick($"{target.Name[l]} est mort depuis trop longtemps.", $"{target.Name[l]} has been dead for too long.")));
-                if (spell.MaterialCostGp is { } cost && !CanPayComponent(cost))
+                if (spell.MaterialCostGp is { } cost && plan.Cost != CastCost.Scroll && !CanPayComponent(cost))
                     throw new LocalizedException(LocalizedText.Create(l => l.Pick(
                         $"{spell.Name[l]} demande {spell.Material![l]} : le groupe n’a pas {cost} po.", $"{spell.Name[l]} needs {spell.Material![l]}: the party doesn’t have {cost} GP.")));
             }
