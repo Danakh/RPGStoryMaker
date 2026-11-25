@@ -197,6 +197,8 @@ public sealed record CombatantState
     public int VexTurns { get; init; }
     public string? SappedBy { get; init; }
     public string? SlowedBy { get; init; }
+    public int AbjuredUntilRound { get; init; }
+    public IReadOnlyList<string> DefenseMarks { get; init; } = [];
 
     internal static CombatantState From(Combatant c) => new()
     {
@@ -221,6 +223,7 @@ public sealed record CombatantState
         Fled = c.Fled, MoraleChecked = c.MoraleChecked, Routed = c.Routed,
         SurgeUsed = c.SurgeUsed, CleaveUsed = c.CleaveUsed, NickUsed = c.NickUsed, FreeInteractionUsed = c.FreeInteractionUsed, AttackManipulations = c.AttackManipulations, LightExtraAttackUsed = c.LightExtraAttackUsed, LightAttackItemId = c.LightAttackItemId,
         VexTargetId = c.VexTargetId, VexTurns = c.VexTurns, SappedBy = c.SappedBy, SlowedBy = c.SlowedBy,
+        AbjuredUntilRound = c.AbjuredUntilRound, DefenseMarks = c.DefenseMarks,
         KnockedOut = c.KnockedOut, Surrendered = c.Surrendered, GrappledBy = c.GrappledBy, GrappleDc = c.GrappleDc, GrappleEscapeDisadvantage = c.GrappleEscapeDisadvantage, PunchAndGrabTurn = c.PunchAndGrabTurn,
         HelpedBy = c.HelpedBy, HideDc = c.HideDc, NonLethal = c.NonLethal, InfluenceTried = c.InfluenceTried,
         Readied = c.Readied, ReadiedOption = c.ReadiedOption, ReadiedTarget = c.ReadiedTarget, Studied = c.Studied,
@@ -251,6 +254,7 @@ public sealed record CombatantState
         Fled = Fled, MoraleChecked = MoraleChecked, Routed = Routed,
         SurgeUsed = SurgeUsed, CleaveUsed = CleaveUsed, NickUsed = NickUsed, FreeInteractionUsed = FreeInteractionUsed, AttackManipulations = AttackManipulations, LightExtraAttackUsed = LightExtraAttackUsed, LightAttackItemId = LightAttackItemId,
         VexTargetId = VexTargetId, VexTurns = VexTurns, SappedBy = SappedBy, SlowedBy = SlowedBy,
+        AbjuredUntilRound = AbjuredUntilRound, DefenseMarks = DefenseMarks,
         KnockedOut = KnockedOut, Surrendered = Surrendered, GrappledBy = GrappledBy, GrappleDc = GrappleDc, GrappleEscapeDisadvantage = GrappleEscapeDisadvantage, PunchAndGrabTurn = PunchAndGrabTurn,
         HelpedBy = HelpedBy, HideDc = HideDc, NonLethal = NonLethal, InfluenceTried = InfluenceTried,
         Readied = Readied, ReadiedOption = ReadiedOption, ReadiedTarget = ReadiedTarget, Studied = Studied,

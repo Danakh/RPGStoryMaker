@@ -1162,6 +1162,7 @@ public sealed partial class Fight
     /// <summary>A creature takes damage: sleepers wake up, a charmed monster hurt by the player character is no longer charmed.</summary>
     internal void OnDamaged(Combatant attacker, Combatant target, int damage)
     {
+        AbjureDamaged(target, damage);
         if (damage > 0 && target.SleepStage > 0 && !target.Dead)
             WakeUp(target);
         // Charm Monster: damage from the charmer's side ends it (not a domination).

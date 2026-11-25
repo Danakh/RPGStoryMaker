@@ -178,6 +178,8 @@ public sealed partial class Fight
 
         public void Hostile() => fight.EndSanctuary(fight.Current);
 
+        public void GiveTemporaryHitPoints(int amount) => fight.GiveTemporaryHitPoints(fight.Current, amount);
+
         public void After(AbilityDefinition ability)
         {
             // Tactical Shift: Second Wind comes with a free move.

@@ -122,6 +122,7 @@ public sealed partial class Fight
     /// <summary>Start of a combatant's turn: Searing Smite burns; Heroism gives the player character Temporary Hit Points.</summary>
     private void PaladinTurnStart(Combatant c)
     {
+        PaladinRangerTurnStart(c);
         if (c.SearingDice is { } searing && !c.Dead && _catalog.Spells.TryGetValue("searing-smite", out var spell))
         {
             var (value, text) = RollDamage(DiceExpression.Parse(searing), critical: false, greatWeapon: false);

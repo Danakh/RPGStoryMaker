@@ -78,6 +78,11 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(ChannelDivinityEffectGrant), "channelDivinityEffect")]
 [JsonDerivedType(typeof(ColossusSlayerGrant), "colossusSlayer")]
 [JsonDerivedType(typeof(HordeBreakerGrant), "hordeBreaker")]
+[JsonDerivedType(typeof(AuraOfProtectionGrant), "auraOfProtection")]
+[JsonDerivedType(typeof(AuraImmunityGrant), "auraImmunity")]
+[JsonDerivedType(typeof(EscapeTheHordeGrant), "escapeTheHorde")]
+[JsonDerivedType(typeof(MultiattackDefenseGrant), "multiattackDefense")]
+[JsonDerivedType(typeof(TirelessGrant), "tireless")]
 [JsonDerivedType(typeof(MartialArtsGrant), "martialArts")]
 [JsonDerivedType(typeof(FocusPointsGrant), "focusPoints")]
 [JsonDerivedType(typeof(UncannyMetabolismGrant), "uncannyMetabolism")]
@@ -275,6 +280,21 @@ public sealed record ColossusSlayerGrant : Grant;
 
 /// <summary>Hunter's Prey, Horde Breaker: once per turn, after a weapon attack, another attack with it against a different creature next to the target.</summary>
 public sealed record HordeBreakerGrant : Grant;
+
+/// <summary>Paladin Aura of Protection: a 10-foot Emanation, the Charisma modifier (minimum +1) as a bonus to the saving throws of the Paladin and their allies in it.</summary>
+public sealed record AuraOfProtectionGrant : Grant;
+
+/// <summary>Aura of Devotion (Charmed), Aura of Courage (Frightened): Immunity to <see cref="Condition"/> for the Paladin and their allies in the Aura of Protection.</summary>
+public sealed record AuraImmunityGrant(Condition Condition) : Grant;
+
+/// <summary>Hunter's Defensive Tactics, Escape the Horde: Opportunity Attacks have Disadvantage against the character.</summary>
+public sealed record EscapeTheHordeGrant : Grant;
+
+/// <summary>Hunter's Defensive Tactics, Multiattack Defense: a creature that hits the character has Disadvantage on its other attack rolls against them this turn.</summary>
+public sealed record MultiattackDefenseGrant : Grant;
+
+/// <summary>Ranger Tireless: Temporary Hit Points (Magic action, Wisdom modifier uses per Long Rest), Exhaustion decreased by a Short Rest.</summary>
+public sealed record TirelessGrant : Grant;
 
 /// <summary>
 /// Monk Martial Arts: without armor nor Shield, with Unarmed Strikes and Monk weapons (Simple Melee weapons, Martial Melee

@@ -1400,6 +1400,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
     /// <summary>Lasting effects on a saving throw: Bless (+1d4), Antitoxin (Advantage against Poisoned).</summary>
     private void AddSaveEffects(D20TestSetup setup, D20TestSpec spec, IRandomSource random)
     {
+        AddOutOfFightAura(setup, spec);
         if (Sheet.ActiveSpells.Contains("bless"))
             setup.AddModifier(new("Bénédiction", "Bless"), random.NextInt(1, 4));
         if (spec.Against == Condition.Poisoned && Consumables.HasEffect(Sheet, Consumables.AntitoxinEffect))

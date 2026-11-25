@@ -271,9 +271,12 @@ public sealed partial class Srd521PlayerCharacter
         afterDamage:
         if (failed && !Sheet.Dead)
         {
-            if (spec.Condition is { } condition)
+            if (spec.Condition is { } immuneTo && AuraImmunityName(immuneTo) is { } aura)
+                lines.Add(LocalizedText.Create(l => l.Pick($"{Sheet.Name} jouit de l’Immunité contre l’état {RulesText.Name(immuneTo)[l]} ({aura[l]}).",
+                    $"{Sheet.Name} has Immunity to the {RulesText.Name(immuneTo)[l]} condition ({aura[l]}).")));
+            else if (spec.Condition is { } condition)
             {
-                Sheet = Sheet.WithLastingCondition(condition, spec.EndsWith, ConditionMinutes(spec.EndsWith));
+                Sheet =Sheet.WithLastingCondition(condition, spec.EndsWith, ConditionMinutes(spec.EndsWith));
                 lines.Add(LocalizedText.Create(l => l.Pick(
                     $"{Sheet.Name} subit l’état {RulesText.Name(condition)[l]} ({UntilText(spec.EndsWith)[l]}).",
                     $"{Sheet.Name} has the {RulesText.Name(condition)[l]} condition ({UntilText(spec.EndsWith)[l]}).")));

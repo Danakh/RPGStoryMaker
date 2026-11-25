@@ -36,6 +36,8 @@ public class Levels6To10Tests
     [InlineData("fighter")]
     [InlineData("monk")]
     [InlineData("rogue")]
+    [InlineData("paladin")]
+    [InlineData("ranger")]
     public void LevelUp_From5To10_KeepsTheCharacterComplete_AndStopsAtTheCap(string classId)
     {
         var sheet = At(Pregenerated.OfClass(classId)!, 5);

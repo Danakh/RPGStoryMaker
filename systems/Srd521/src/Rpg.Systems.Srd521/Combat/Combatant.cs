@@ -21,7 +21,7 @@ public enum CombatSide
 /// played by <see cref="CompanionTactics"/>) or one monster. The party stands together: an enemy's
 /// <see cref="Range"/> is its distance to the whole party.
 /// </summary>
-public sealed class Combatant
+public sealed partial class Combatant
 {
     internal Combatant(string id, LocalizedText name, CombatSide side, MonsterDefinition? monster)
     {

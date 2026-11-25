@@ -133,6 +133,9 @@ public interface IRulesContext
     /// <summary>The actor deals <paramref name="amount"/> damage of <paramref name="type"/> to the enemy <paramref name="target"/> (its defenses apply), told with <paramref name="detail"/>.</summary>
     void Damage(AbilityTarget target, int amount, DamageType type, LocalizedText source, LocalizedText detail) => throw new InvalidOperationException("No enemy outside fights.");
 
+    /// <summary>Gives the actor Temporary Hit Points (the higher of the two counts); in a fight they are the combatant's.</summary>
+    void GiveTemporaryHitPoints(int amount) => Sheet = Sheet with { TemporaryHitPoints = Math.Max(Sheet.TemporaryHitPoints, amount) };
+
     /// <summary>The actor turns against an enemy (what lasts only while they harm no one ends: Sanctuary).</summary>
     void Hostile()
     {
@@ -474,6 +477,7 @@ public static class ActivatedAbilities
         .. FightAbilities.All,
         .. MartialAbilities.All,
         .. ClericDruidAbilities.All,
+        .. PaladinRangerAbilities.All,
     ];
 
     public const string LargeForm = CharacterStats.LargeFormId;
