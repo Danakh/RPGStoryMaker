@@ -85,6 +85,9 @@ public static class Advancement
         if (raised.CurrentHitPoints > 0)
             raised = raised with { CurrentHitPoints = raised.CurrentHitPoints + gained };
 
+        if (evaluation.Stats?.LevelUpReplacement is not null)
+            raised = raised with { LevelUpReplacementReady = true };
+
         var @class = catalog.Classes[sheet.ClassId];
         var features = @class.Features.Where(f => f.Level > sheet.Level && f.Level <= target).Select(f => f.Feature.Name).ToList();
         bool choices = evaluation.PendingChoices.Count > 0;

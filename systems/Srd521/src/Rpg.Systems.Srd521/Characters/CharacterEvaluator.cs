@@ -688,6 +688,10 @@ public static class CharacterEvaluator
                 case MemorizeSpellGrant:
                     stats.MemorizeSpellSource ??= source;
                     break;
+                case LevelUpReplacementGrant g:
+                    var known = stats.LevelUpReplacement;
+                    stats.LevelUpReplacement = new LevelUpReplacementGrant(g.Spells || known?.Spells == true, g.Cantrips || known?.Cantrips == true, g.Metamagic || known?.Metamagic == true);
+                    break;
                 case MartialArtsGrant g:
                     stats.MartialArtsDie = g.DieAt(ClassLevel);
                     stats.MartialArtsSource ??= source;
@@ -1070,8 +1074,11 @@ public static class CharacterEvaluator
                         : null;
                     foreach (var id in selection)
                     {
-                        if (!catalog.Spells.TryGetValue(id, out var spell) || !g.Offers(spell)
-                            || (allowed is not null && !allowed.Contains(id)))
+                        bool replaced = sheet.ReplacedSpells.Contains(id);
+                        // A spell swapped in on a level-up may be of any level the class can cast (list and cantrip-ness stay).
+                        if (!catalog.Spells.TryGetValue(id, out var spell)
+                            || !(g.Offers(spell) || (replaced && g.List.Split('|').Any(spell.Lists.Contains) && (spell.Level == 0) == (g.Level == 0 && !g.UpToLevel)))
+                            || (!replaced && allowed is not null && !allowed.Contains(id)))
                         {
                             Error(g, source, _ => $"sort non autorisé « {id} »", _ => $"spell not allowed \"{id}\"");
                             continue;

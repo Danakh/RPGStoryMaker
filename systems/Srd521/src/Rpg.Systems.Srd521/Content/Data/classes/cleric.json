@@ -17,7 +17,7 @@
         "name": { "en": "Spellcasting", "fr": "Sorts" },
         "description": { "en": "You have learned to cast spells through prayer and meditation, using Wisdom and a Holy Symbol as a Spellcasting Focus. You know three cantrips, prepare four level 1 spells from the Cleric list and have two level 1 spell slots; you regain expended slots on a Long Rest.", "fr": "Vous avez appris à lancer des sorts grâce à la prière et à la méditation, avec la Sagesse et un symbole sacré comme focaliseur d’incantation. Vous connaissez trois sorts mineurs, préparez quatre sorts du niveau 1 de la liste du Clerc et disposez de deux emplacements de sorts du niveau 1, récupérés au terme d’un Repos long." },
         "grants": [
-          { "kind": "spellcasting", "ability": "wisdom", "list": "cleric", "slots": [[2], [3], [4, 2], [4, 3], [4, 3, 2], [4, 3, 3], [4, 3, 3, 1], [4, 3, 3, 2], [4, 3, 3, 3, 1], [4, 3, 3, 3, 2]] },
+          {"kind": "levelUpReplacement", "cantrips": true}, { "kind": "spellcasting", "ability": "wisdom", "list": "cleric", "slots": [[2], [3], [4, 2], [4, 3], [4, 3, 2], [4, 3, 3], [4, 3, 3, 1], [4, 3, 3, 2], [4, 3, 3, 3, 1], [4, 3, 3, 3, 2]] },
           { "kind": "spellChoice", "choiceId": "class.cleric.cantrips", "count": 3, "list": "cleric", "level": 0,
             "prompt": { "en": "Cleric: choose three cantrips", "fr": "Clerc : choisissez trois sorts mineurs" } },
           { "kind": "spellChoice", "choiceId": "class.cleric.prepared", "count": 4, "list": "cleric", "level": 1,

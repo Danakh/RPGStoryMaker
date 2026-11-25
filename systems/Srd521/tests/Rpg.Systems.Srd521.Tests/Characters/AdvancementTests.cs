@@ -122,6 +122,9 @@ public class AdvancementTests
         var note = choices.Apply([["sanctuary"]]);
 
         Assert.Equal("Choix du niveau 2 : Sanctuaire.", note.French);
+        // The level also offers to replace a cantrip: kept as it is.
+        Assert.Equal("Niveau 2 : remplacement possible", mira.PendingChoices!.Title.French);
+        mira.PendingChoices.Apply([["keep"]]);
         Assert.Null(mira.PendingChoices);
         Assert.Contains(Stats(mira.Sheet).Spells, s => s.Spell.Id == "sanctuary");
     }
@@ -170,6 +173,8 @@ public class AdvancementTests
         var outcome = engine.Choose([["sanctuary"]]);
 
         Assert.Equal("Choix du niveau 2 : Sanctuaire.", Assert.Single(outcome.Outputs).Text.French);
+        Assert.Equal("Niveau 2 : remplacement possible", engine.Character.PendingChoices!.Title.French);
+        engine.Choose([["keep"]]);
         Assert.Null(engine.Character.PendingChoices);
         Assert.Contains(GameHistory.Replay(session), o => o.Text.French == "Choix du niveau 2 : Sanctuaire.");
         Assert.Equal(2, provider.Requests.Count);

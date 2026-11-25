@@ -68,6 +68,7 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(UncannyDodgeGrant), "uncannyDodge")]
 [JsonDerivedType(typeof(SearUndeadGrant), "searUndead")]
 [JsonDerivedType(typeof(MemorizeSpellGrant), "memorizeSpell")]
+[JsonDerivedType(typeof(LevelUpReplacementGrant), "levelUpReplacement")]
 [JsonDerivedType(typeof(RageGrant), "rage")]
 [JsonDerivedType(typeof(UnarmoredDefenseGrant), "unarmoredDefense")]
 [JsonDerivedType(typeof(SaveAdvantageGrant), "saveAdvantage")]
@@ -448,6 +449,12 @@ public sealed record SearUndeadGrant : Grant;
 
 /// <summary>Wizard Memorize Spell: after a Short Rest, one prepared spell (level 1+) can be replaced by another one of the spellbook.</summary>
 public sealed record MemorizeSpellGrant : Grant;
+
+/// <summary>
+/// Whenever the character gains a level, one prepared spell (<paramref name="Spells"/>: Bard, Sorcerer, Warlock), one cantrip of the
+/// class (<paramref name="Cantrips"/>) and/or one Metamagic option (<paramref name="Metamagic"/>: Sorcerer) can be replaced.
+/// </summary>
+public sealed record LevelUpReplacementGrant(bool Spells = false, bool Cantrips = false, bool Metamagic = false) : Grant;
 
 /// <summary>
 /// Barbarian Rage: uses and Rage Damage bonus by character level ([level - 1], the last one applies to higher levels),

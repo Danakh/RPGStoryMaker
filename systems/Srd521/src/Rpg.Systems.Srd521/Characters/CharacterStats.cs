@@ -179,6 +179,9 @@ public sealed partial class CharacterStats
     /// <summary>Memorize Spell (Wizard level 5).</summary>
     public LocalizedText? MemorizeSpellSource { get; internal set; }
 
+    /// <summary>What can be replaced when a level is gained (union of the classes' <see cref="LevelUpReplacementGrant"/>s), or null.</summary>
+    public LevelUpReplacementGrant? LevelUpReplacement { get; internal set; }
+
     public const string RageId = "rage";
     /// <summary>Barbarian Rage (uses) and its damage bonus.</summary>
     public LimitedUse? Rage { get; internal set; }

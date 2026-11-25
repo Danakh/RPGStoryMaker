@@ -260,8 +260,10 @@ public sealed class GameApiTests : IDisposable
 
         var applied = await Read<GameTurnResponse>(await _client.PostAsJsonAsync($"{Games}/{created.Id}/choices/apply", new CreationRequest([["sanctuary"]])));
         Assert.Equal("Choix du niveau 2 : Sanctuaire.", Assert.Single(applied.Outputs).Text);
-        Assert.Null(applied.State.PendingChoices);
-        Assert.Contains("Sanctuaire", applied.State.Character);
+        Assert.Equal("Niveau 2 : remplacement possible", applied.State.PendingChoices);
+        var kept = await Read<GameTurnResponse>(await _client.PostAsJsonAsync($"{Games}/{created.Id}/choices/apply", new CreationRequest([["keep"]])));
+        Assert.Null(kept.State.PendingChoices);
+        Assert.Contains("Sanctuaire", kept.State.Character);
     }
 
     [Fact]

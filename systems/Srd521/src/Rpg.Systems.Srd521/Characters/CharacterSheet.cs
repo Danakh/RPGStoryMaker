@@ -240,6 +240,12 @@ public sealed record CharacterSheet
     /// <summary>Memorize Spell: a Short Rest was just finished, a prepared spell can be replaced (until done, skipped or a Long Rest).</summary>
     public bool MemorizeSpellReady { get; init; }
 
+    /// <summary>A level was just gained: one spell, cantrip or Metamagic option can be replaced (until done or skipped).</summary>
+    public bool LevelUpReplacementReady { get; init; }
+
+    /// <summary>Spells swapped in by a level-up replacement: exempt from the spell level of the choice they now stand in.</summary>
+    public IReadOnlyList<string> ReplacedSpells { get; init; } = [];
+
     /// <summary>Hit Point Dice spent (Short Rests), regained by a Long Rest.</summary>
     public int ExpendedHitDice { get; init; }
 

@@ -50,6 +50,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         Sheet.Dead ? null
         : Sheet.HeldRoll is { Reroll: null } ? new Srd521InspirationChoice(this)
         : CharacterEvaluator.Evaluate(Sheet, catalog).PendingChoices.Count > 0 ? new Srd521PendingChoices(this)
+        : Sheet.LevelUpReplacementReady && Stats().LevelUpReplacement is not null && Srd521LevelUpReplacement.HasAnything(this) ? new Srd521LevelUpReplacement(this)
         : Sheet.MemorizeSpellReady && Stats().MemorizeSpellSource is not null ? new Srd521MemorizeSpell(this)
         : null;
 
