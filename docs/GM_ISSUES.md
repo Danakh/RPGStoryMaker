@@ -49,6 +49,7 @@ Une correction faite passe en section 2 ; une fois éprouvée en partie réelle,
 | Téléportations entre lieux, indices et objets inventés (un calice dans les ronces, des parchemins) | Qwen3-14B (banc du 2026-11-21) | — |
 | Fautes de français (« vous courrez », « Il faut que vous tiennent », « s'advance », « un grand cloche ») ; jetons chinois malgré le filet `foreignScript` (138 renvois dans la passe, tous en français) | Qwen3-14B | Limite du modèle |
 | Narrations de moments décisifs presque identiques dans un long combat | Non noté | Passer au MJ ses dernières narrations de moments décisifs, demander de varier |
+| Passe des niveaux 6 à 10 (Landes d'Ardoise, 2026-11-25) : 6 à 11 réponses rejetées par partie sur 80 à 120 entrées, aucune action refusée ; pas de problème de MJ nouveau relevé avant la fin des parties | Claude Haiku (passe, graine 1) | À relire quand les parties seront finies |
 
 ### Règles et actions
 
