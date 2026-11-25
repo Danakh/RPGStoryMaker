@@ -88,7 +88,6 @@ Les sorts durables sur un allié passent par `Spellcasting.AllyEffects` et `Rece
 
 - **Ordre des tours enrichi** : `TurnOrder` fait de créneaux (`TurnSlot` : tour d'un combattant, action d'antre à l'initiative 20, action légendaire après le tour d'un autre) au lieu d'une liste de combattants ; sauvegardé dans `FightState`.
 - **Monstres lanceurs de sorts** : posés pour quelques effets (`MonsterDefinition.Spells`, `Fight.MonsterCastSpell`, Contresort automatique) ; par `ICreatureStats`, un monstre lancera tout `SpellDefinition` par le même chemin qu'un personnage, et Contresort deviendra une Réaction ordinaire.
-- **Mort réversible** : la mort d'un membre n'est plus définitive (résurrection) ; la partie ne se termine que sur la mort du héros sans recours — `GameEngine.IsOver` interroge `IPartyRules`.
 - **Choix du joueur pendant une résolution** : hors combat, un jet peut attendre un choix (`GmRollResolution.Held` + `PendingChoices`). En combat, ne pas suspendre une résolution (il faudrait rendre `Fight` réentrant) : les réactions au choix (Bouclier, Esquive instinctive) deviennent des préférences sur la fiche, comme l'Inspiration héroïque.
 - Moral : règle du moteur (`Fight.HasMorale`, `MoraleDc`) ; une donnée `morale` du bloc de stats seulement si des monstres doivent y déroger (sans peur, lâches).
 
