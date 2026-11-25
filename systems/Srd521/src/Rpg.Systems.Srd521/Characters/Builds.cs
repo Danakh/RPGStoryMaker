@@ -146,7 +146,8 @@ public static class Builds
         level = Math.Clamp(level, 1, Advancement.LevelCap(sheet, catalog));
         if (level > sheet.Level)
             sheet = Advancement.Apply(sheet with { Experience = Math.Max(sheet.Experience, Advancement.ExperienceThresholds[level - 1]) }, catalog).Sheet;
-        sheet = Complete(sheet, catalog);
+        // A character built at a level has not just gained it: nothing is offered to replace.
+        sheet = Complete(sheet, catalog) with { LevelUpReplacementReady = false };
         return CharacterCreation.WithFullHitPoints(sheet, catalog);
     }
 

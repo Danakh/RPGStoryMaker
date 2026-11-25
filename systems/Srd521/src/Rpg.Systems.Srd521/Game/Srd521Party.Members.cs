@@ -40,7 +40,8 @@ public sealed partial class Srd521Party
                 }
                 notes.Add(LocalizedText.Create(l => l.Pick($"{raised.Name} : niveau {raised.Level}", $"{raised.Name}: level {raised.Level}")));
             }
-            companion.Sheet = raised;
+            // A companion's level-up replacement is not offered (the player chooses for the hero only).
+            companion.Sheet = raised with { LevelUpReplacementReady = false };
         }
         return notes.Count == 0 ? LocalizedText.Empty
             : LocalizedText.Create(l => l.Pick("Compagnons — ", "Companions — ") + string.Join(", ", notes.Select(n => n[l])) + ".");
