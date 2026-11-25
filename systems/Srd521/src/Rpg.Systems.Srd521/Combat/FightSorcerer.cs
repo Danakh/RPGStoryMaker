@@ -130,7 +130,7 @@ public sealed partial class Fight
             throw new LocalizedException("Aptitude Sorcellerie innée absente.", "No Innate Sorcery feature.");
         if (c.InnateSorcery)
             throw new LocalizedException("Sorcellerie innée est déjà active.", "Innate Sorcery is already active.");
-        if (RemainingInnateSorcery == 0)
+        if (RemainingInnateSorcery == 0 && !(Stats().SorceryIncarnateSource is not null && RemainingSorceryPoints >= 2))
             throw new LocalizedException("Plus d’utilisation de Sorcellerie innée (Repos long nécessaire).", "No Innate Sorcery use left (Long Rest needed).");
         if (c.BonusActionUsed)
             throw new LocalizedException("L’action Bonus de ce tour est déjà utilisée.", "This turn’s Bonus Action is already used.");
@@ -144,7 +144,10 @@ public sealed partial class Fight
         var c = Current;
         c.BonusActionUsed = true;
         c.InnateSorcery = true;
-        ActorSheet = ActorSheet.WithExpendedUse(CharacterStats.InnateSorceryId);
+        // Sorcery Incarnate: with no use left, 2 Sorcery Points pay for it.
+        ActorSheet = RemainingInnateSorcery == 0
+            ? ActorSheet.WithExpendedUse(CharacterStats.SorceryPointsId, 2)
+            : ActorSheet.WithExpendedUse(CharacterStats.InnateSorceryId);
         Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} — Sorcellerie innée : DD des sorts d’Ensorceleur +1, Avantage à leurs jets d’attaque (1 minute).",
             $"{c.Name[l]} — Innate Sorcery: Sorcerer spell save DC +1, Advantage on their attack rolls (1 minute).")));
     }

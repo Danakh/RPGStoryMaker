@@ -651,6 +651,16 @@ public static class CharacterEvaluator
                 case PreserveLifeGrant:
                     stats.PreserveLifeSource ??= new LocalizedText("Survivance", "Preserve Life");
                     break;
+                case ElementalAffinityGrant g:
+                    stats.ElementalAffinity = g.DamageType;
+                    stats.Resistances.Add(g.DamageType);
+                    break;
+                case EmpoweredEvocationGrant:
+                    stats.EmpoweredEvocationSource ??= new LocalizedText("Évocation améliorée", "Empowered Evocation");
+                    break;
+                case SorceryIncarnateGrant:
+                    stats.SorceryIncarnateSource ??= new LocalizedText("Sorcellerie incarnée", "Sorcery Incarnate");
+                    break;
                 case PotentCantripGrant:
                     stats.PotentCantripSource ??= new LocalizedText("Sort mineur appuyé", "Potent Cantrip");
                     break;
@@ -747,7 +757,9 @@ public static class CharacterEvaluator
                     stats.SorceryPoints = new LimitedUse(CharacterStats.SorceryPointsId, new LocalizedText("Points de Sorcellerie", "Sorcery Points"), ClassLevel);
                     break;
                 case MetamagicGrant g:
-                    stats.Metamagic.Add(g.Option);
+                    // Level 10 offers the whole list again: an option already known is not a new one.
+                    if (!stats.Metamagic.Add(g.Option))
+                        errors.Add(new LocalizedText($"Option de Métamagie déjà connue : « {g.Option} ».", $"Metamagic option already known: \"{g.Option}\"."));
                     break;
                 case SorcerousRestorationGrant:
                     stats.SorcerousRestoration = new LimitedUse(CharacterStats.SorcerousRestorationId, source, 1);

@@ -58,6 +58,9 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(AlwaysPreparedSpellsGrant), "alwaysPreparedSpells")]
 [JsonDerivedType(typeof(PreserveLifeGrant), "preserveLife")]
 [JsonDerivedType(typeof(PotentCantripGrant), "potentCantrip")]
+[JsonDerivedType(typeof(ElementalAffinityGrant), "elementalAffinity")]
+[JsonDerivedType(typeof(EmpoweredEvocationGrant), "empoweredEvocation")]
+[JsonDerivedType(typeof(SorceryIncarnateGrant), "sorceryIncarnate")]
 [JsonDerivedType(typeof(AbilityScoreIncreaseChoiceGrant), "abilityScoreIncreaseChoice")]
 [JsonDerivedType(typeof(ExtraAttackGrant), "extraAttack")]
 [JsonDerivedType(typeof(TacticalShiftGrant), "tacticalShift")]
@@ -387,6 +390,15 @@ public sealed record PreserveLifeGrant : Grant;
 
 /// <summary>Evoker Potent Cantrip: a damaging cantrip that misses or is saved against still deals half its damage (no other effect).</summary>
 public sealed record PotentCantripGrant : Grant;
+
+/// <summary>Draconic Sorcery Elemental Affinity: Resistance to <see cref="DamageType"/>, and its Charisma modifier added to one damage roll of a spell that deals that type.</summary>
+public sealed record ElementalAffinityGrant(DamageType DamageType) : Grant;
+
+/// <summary>Evoker Empowered Evocation: the Intelligence modifier added to one damage roll of a Wizard spell of the Evocation school.</summary>
+public sealed record EmpoweredEvocationGrant : Grant;
+
+/// <summary>Sorcerer Sorcery Incarnate: Innate Sorcery for 2 Sorcery Points when no use is left, and two Metamagic options per spell while it is active.</summary>
+public sealed record SorceryIncarnateGrant : Grant;
 
 /// <summary>Extra Attack: <see cref="Attacks"/> attacks instead of one whenever the character takes the Attack action.</summary>
 public sealed record ExtraAttackGrant(int Attacks = 2) : Grant

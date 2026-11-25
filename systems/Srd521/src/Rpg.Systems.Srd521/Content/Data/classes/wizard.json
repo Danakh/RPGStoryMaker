@@ -1,7 +1,7 @@
 [
   {
     "id": "wizard", "name": { "en": "Wizard", "fr": "Magicien" },
-    "hitDie": 6, "maxLevel": 5,
+    "hitDie": 6, "maxLevel": 10,
     "primaryAbilities": ["intelligence"],
     "proficiencies": [
       { "kind": "savingThrows", "abilities": ["intelligence", "wisdom"] },
@@ -16,7 +16,7 @@
         "name": { "en": "Spellcasting", "fr": "Sorts" },
         "description": { "en": "As a student of arcane magic, you have learned to cast spells, using Intelligence and your spellbook. You know three cantrips, your spellbook holds six level 1 spells of which you prepare four, and you have two level 1 spell slots, regained on a Long Rest.", "fr": "En tant qu’étudiant de la magie profane, vous avez appris à lancer des sorts, avec l’Intelligence et votre grimoire. Vous connaissez trois sorts mineurs, votre grimoire contient six sorts du niveau 1 dont vous préparez quatre, et vous disposez de deux emplacements de sorts du niveau 1, récupérés au terme d’un Repos long." },
         "grants": [
-          { "kind": "spellcasting", "ability": "intelligence", "list": "wizard", "slots": [[2], [3], [4, 2], [4, 3], [4, 3, 2]] },
+          { "kind": "spellcasting", "ability": "intelligence", "list": "wizard", "slots": [[2], [3], [4, 2], [4, 3], [4, 3, 2], [4, 3, 3], [4, 3, 3, 1], [4, 3, 3, 2], [4, 3, 3, 3, 1], [4, 3, 3, 3, 2]] },
           { "kind": "spellChoice", "choiceId": "class.wizard.cantrips", "count": 3, "list": "wizard", "level": 0,
             "prompt": { "en": "Wizard: choose three cantrips", "fr": "Magicien : choisissez trois sorts mineurs" } },
           { "kind": "spellChoice", "choiceId": "class.wizard.spellbook", "count": 6, "list": "wizard", "level": 1, "spellbook": true,
@@ -63,7 +63,27 @@
               "description": { "en": "Evocation Savant: choose two Wizard spells from the Evocation school, each of which must be no higher than level 2, and add them to your spellbook for free. Potent Cantrip: when you cast a cantrip at a creature and you miss with the attack roll or the target succeeds on a saving throw against the cantrip, the target takes half the cantrip’s damage (if any) but suffers no additional effect from the cantrip.", "fr": "Évocateur érudit : choisissez deux sorts de Magicien de l’école de l’Évocation, chacun du 2e niveau au maximum, et ajoutez-les gratuitement à votre grimoire. Sort mineur appuyé : lorsque vous lancez un sort mineur sur une créature et que vous ratez votre jet d’attaque ou que la cible réussit son jet de sauvegarde, celle-ci subit la moitié des dégâts éventuels du sort mineur mais aucun effet supplémentaire de ce dernier." },
               "grants": [ { "kind": "spellChoice", "choiceId": "class.wizard.evocationSavant", "count": 2, "list": "wizard", "level": 2, "upToLevel": true, "spellbook": true, "school": "evocation",
                   "prompt": { "en": "Evocation Savant: add two Evocation spells of level 1 or 2 to your spellbook", "fr": "Évocateur érudit : ajoutez deux sorts d’Évocation du niveau 1 ou 2 à votre grimoire" } },
-                { "kind": "potentCantrip" } ] }
+                { "kind": "potentCantrip" } ],
+              "features": [
+                { "level": 6, "feature": { "id": "sculpt-spells",
+                  "name": { "en": "Sculpt Spells", "fr": "Façonneur de sorts" },
+                  "description": { "en": "When you cast an Evocation spell that affects other creatures that you can see, you can choose a number of them equal to 1 plus the spell’s level. The chosen creatures automatically succeed on their saving throws against the spell, and they take no damage if they would normally take half damage on a successful save. (The engine’s area spells never harm the party: the feature has nothing to protect.)", "fr": "Lorsque vous lancez un sort d’Évocation qui affecte d’autres créatures que vous voyez, vous pouvez en désigner un nombre n’excédant pas 1 + le niveau du sort. Les créatures choisies réussissent automatiquement leur jet de sauvegarde contre le sort et ne subissent aucun dégât si elles étaient censées les réduire de moitié en cas de réussite. (Les sorts de zone du moteur ne touchent jamais le groupe : l’aptitude n’a rien à protéger.)" },
+                  "grants": [  ] } },
+                { "level": 7, "feature": { "id": "evocation-savant-7",
+                  "name": { "en": "Evocation Savant (level 7)", "fr": "Évocateur érudit (niveau 7)" },
+                  "description": { "en": "You gain access to level 4 spell slots: add one Wizard spell from the Evocation school, of a level for which you have spell slots, to your spellbook for free.", "fr": "Vous recevez l’accès aux emplacements de sort du niveau 4 : ajoutez gratuitement à votre grimoire un sort de Magicien de l’école de l’Évocation, d’un niveau pour lequel vous avez des emplacements de sort." },
+                  "grants": [ { "kind": "spellChoice", "choiceId": "class.wizard.evocationSavant7", "count": 1, "list": "wizard", "level": 4, "upToLevel": true, "spellbook": true, "school": "evocation",
+                    "prompt": { "en": "Evocation Savant: add one Evocation spell of levels 1 to 4 to your spellbook", "fr": "Évocateur érudit : ajoutez un sort d’Évocation des niveaux 1 à 4 à votre grimoire" } } ] } },
+                { "level": 9, "feature": { "id": "evocation-savant-9",
+                  "name": { "en": "Evocation Savant (level 9)", "fr": "Évocateur érudit (niveau 9)" },
+                  "description": { "en": "You gain access to level 5 spell slots: add one Wizard spell from the Evocation school, of a level for which you have spell slots, to your spellbook for free.", "fr": "Vous recevez l’accès aux emplacements de sort du niveau 5 : ajoutez gratuitement à votre grimoire un sort de Magicien de l’école de l’Évocation, d’un niveau pour lequel vous avez des emplacements de sort." },
+                  "grants": [ { "kind": "spellChoice", "choiceId": "class.wizard.evocationSavant9", "count": 1, "list": "wizard", "level": 5, "upToLevel": true, "spellbook": true, "school": "evocation",
+                    "prompt": { "en": "Evocation Savant: add one Evocation spell of levels 1 to 5 to your spellbook", "fr": "Évocateur érudit : ajoutez un sort d’Évocation des niveaux 1 à 5 à votre grimoire" } } ] } },
+                { "level": 10, "feature": { "id": "empowered-evocation",
+                  "name": { "en": "Empowered Evocation", "fr": "Évocation améliorée" },
+                  "description": { "en": "Whenever you cast a Wizard spell from the Evocation school, you can add your Intelligence modifier to one damage roll of that spell.", "fr": "Chaque fois que vous lancez un sort de Magicien de l’école de l’Évocation, vous pouvez ajouter votre modificateur d’Intelligence à un jet de dégâts de ce sort." },
+                  "grants": [ { "kind": "empoweredEvocation" } ] } }
+              ] }
           ] } ] } },
       { "level": 4, "feature": { "id": "spellcasting-4",
         "name": { "en": "Spellcasting (level 4)", "fr": "Sorts (niveau 4)" },
@@ -91,7 +111,54 @@
       { "level": 5, "feature": { "id": "memorize-spell",
         "name": { "en": "Memorize Spell", "fr": "Mémorisation de sort" },
         "description": { "en": "Whenever you finish a Short Rest, you can study your spellbook and replace one of the level 1+ Wizard spells you have prepared for your Spellcasting feature with another level 1+ spell from the book.", "fr": "Chaque fois que vous terminez un Repos court, vous pouvez étudier votre grimoire et remplacer l’un des sorts de Magicien du 1er niveau ou supérieur préparé dans le cadre de l’aptitude Sorts par un autre sort du 1er niveau ou plus tiré du grimoire." },
-        "grants": [ { "kind": "memorizeSpell" } ] } }
+        "grants": [ { "kind": "memorizeSpell" } ] } },
+      { "level": 6, "feature": { "id": "spellcasting-6",
+        "name": { "en": "Spellcasting (level 6)", "fr": "Sorts (niveau 6)" },
+        "description": { "en": "You add two Wizard spells of levels 1 to 3 to your spellbook, prepare 10 spells and have four level 1, three level 2 and three level 3 spell slots.", "fr": "Vous ajoutez deux sorts de Magicien des niveaux 1 à 3 à votre grimoire, préparez 10 sorts et disposez de quatre emplacements du niveau 1, de trois du niveau 2 et de trois du niveau 3." },
+        "grants": [
+          { "kind": "spellChoice", "choiceId": "class.wizard.spellbook6", "count": 2, "list": "wizard", "level": 3, "upToLevel": true, "spellbook": true,
+            "prompt": { "en": "Wizard level 6: add two spells of levels 1 to 3 to your spellbook", "fr": "Magicien niveau 6 : ajoutez deux sorts des niveaux 1 à 3 à votre grimoire" } },
+          { "kind": "spellChoice", "choiceId": "class.wizard.prepared6", "count": 1, "list": "wizard", "level": 3, "upToLevel": true, "fromSpellbook": true,
+            "prompt": { "en": "Wizard level 6: choose one more spell of your spellbook to prepare", "fr": "Magicien niveau 6 : choisissez un sort de plus de votre grimoire à préparer" } } ] } },
+      { "level": 7, "feature": { "id": "spellcasting-7",
+        "name": { "en": "Spellcasting (level 7)", "fr": "Sorts (niveau 7)" },
+        "description": { "en": "You add two Wizard spells of levels 1 to 4 to your spellbook, prepare 11 spells and have four level 1, three level 2, three level 3 and one level 4 spell slots.", "fr": "Vous ajoutez deux sorts de Magicien des niveaux 1 à 4 à votre grimoire, préparez 11 sorts et disposez de quatre emplacements du niveau 1, de trois du niveau 2, de trois du niveau 3 et d’un du niveau 4." },
+        "grants": [
+          { "kind": "spellChoice", "choiceId": "class.wizard.spellbook7", "count": 2, "list": "wizard", "level": 4, "upToLevel": true, "spellbook": true,
+            "prompt": { "en": "Wizard level 7: add two spells of levels 1 to 4 to your spellbook", "fr": "Magicien niveau 7 : ajoutez deux sorts des niveaux 1 à 4 à votre grimoire" } },
+          { "kind": "spellChoice", "choiceId": "class.wizard.prepared7", "count": 1, "list": "wizard", "level": 4, "upToLevel": true, "fromSpellbook": true,
+            "prompt": { "en": "Wizard level 7: choose one more spell of your spellbook to prepare", "fr": "Magicien niveau 7 : choisissez un sort de plus de votre grimoire à préparer" } } ] } },
+      { "level": 8, "feature": { "id": "spellcasting-8",
+        "name": { "en": "Spellcasting (level 8)", "fr": "Sorts (niveau 8)" },
+        "description": { "en": "You add two Wizard spells of levels 1 to 4 to your spellbook, prepare 12 spells and have four level 1, three level 2, three level 3 and two level 4 spell slots.", "fr": "Vous ajoutez deux sorts de Magicien des niveaux 1 à 4 à votre grimoire, préparez 12 sorts et disposez de quatre emplacements du niveau 1, de trois du niveau 2, de trois du niveau 3 et de deux du niveau 4." },
+        "grants": [
+          { "kind": "spellChoice", "choiceId": "class.wizard.spellbook8", "count": 2, "list": "wizard", "level": 4, "upToLevel": true, "spellbook": true,
+            "prompt": { "en": "Wizard level 8: add two spells of levels 1 to 4 to your spellbook", "fr": "Magicien niveau 8 : ajoutez deux sorts des niveaux 1 à 4 à votre grimoire" } },
+          { "kind": "spellChoice", "choiceId": "class.wizard.prepared8", "count": 1, "list": "wizard", "level": 4, "upToLevel": true, "fromSpellbook": true,
+            "prompt": { "en": "Wizard level 8: choose one more spell of your spellbook to prepare", "fr": "Magicien niveau 8 : choisissez un sort de plus de votre grimoire à préparer" } } ] } },
+      { "level": 9, "feature": { "id": "spellcasting-9",
+        "name": { "en": "Spellcasting (level 9)", "fr": "Sorts (niveau 9)" },
+        "description": { "en": "You add two Wizard spells of levels 1 to 5 to your spellbook, prepare 14 spells and have four level 1, three level 2, three level 3, three level 4 and one level 5 spell slots.", "fr": "Vous ajoutez deux sorts de Magicien des niveaux 1 à 5 à votre grimoire, préparez 14 sorts et disposez de quatre emplacements du niveau 1, de trois du niveau 2, de trois du niveau 3, de trois du niveau 4 et d’un du niveau 5." },
+        "grants": [
+          { "kind": "spellChoice", "choiceId": "class.wizard.spellbook9", "count": 2, "list": "wizard", "level": 5, "upToLevel": true, "spellbook": true,
+            "prompt": { "en": "Wizard level 9: add two spells of levels 1 to 5 to your spellbook", "fr": "Magicien niveau 9 : ajoutez deux sorts des niveaux 1 à 5 à votre grimoire" } },
+          { "kind": "spellChoice", "choiceId": "class.wizard.prepared9", "count": 2, "list": "wizard", "level": 5, "upToLevel": true, "fromSpellbook": true,
+            "prompt": { "en": "Wizard level 9: choose two more spells of your spellbook to prepare", "fr": "Magicien niveau 9 : choisissez deux sorts de plus de votre grimoire à préparer" } } ] } },
+      { "level": 10, "feature": { "id": "spellcasting-10",
+        "name": { "en": "Spellcasting (level 10)", "fr": "Sorts (niveau 10)" },
+        "description": { "en": "You know five cantrips, add two Wizard spells of levels 1 to 5 to your spellbook, prepare 15 spells and have four level 1, three level 2, three level 3, three level 4 and two level 5 spell slots.", "fr": "Vous connaissez cinq sorts mineurs, ajoutez deux sorts de Magicien des niveaux 1 à 5 à votre grimoire, préparez 15 sorts et disposez de quatre emplacements du niveau 1, de trois du niveau 2, de trois du niveau 3, de trois du niveau 4 et de deux du niveau 5." },
+        "grants": [
+          { "kind": "spellChoice", "choiceId": "class.wizard.cantrips10", "count": 1, "list": "wizard", "level": 0,
+            "prompt": { "en": "Wizard level 10: choose one more cantrip", "fr": "Magicien niveau 10 : choisissez un sort mineur de plus" } },
+          { "kind": "spellChoice", "choiceId": "class.wizard.spellbook10", "count": 2, "list": "wizard", "level": 5, "upToLevel": true, "spellbook": true,
+            "prompt": { "en": "Wizard level 10: add two spells of levels 1 to 5 to your spellbook", "fr": "Magicien niveau 10 : ajoutez deux sorts des niveaux 1 à 5 à votre grimoire" } },
+          { "kind": "spellChoice", "choiceId": "class.wizard.prepared10", "count": 1, "list": "wizard", "level": 5, "upToLevel": true, "fromSpellbook": true,
+            "prompt": { "en": "Wizard level 10: choose one more spell of your spellbook to prepare", "fr": "Magicien niveau 10 : choisissez un sort de plus de votre grimoire à préparer" } } ] } },
+      { "level": 8, "feature": { "id": "ability-score-improvement-8",
+        "name": { "en": "Ability Score Improvement", "fr": "Amélioration de caractéristique" },
+        "description": { "en": "You gain the Ability Score Improvement feat or another feat of your choice for which you qualify.", "fr": "Vous recevez le don Amélioration de caractéristique ou un autre don de votre choix pour lequel vous remplissez les conditions." },
+        "grants": [ { "kind": "featChoice", "choiceId": "class.wizard.feat8", "categories": ["general", "origin"], "scoped": true,
+          "prompt": { "en": "Level 8: choose a feat (Ability Score Improvement or another)", "fr": "Niveau 8 : choisissez un don (Amélioration de caractéristique ou un autre)" } } ] } }
     ],
     "equipment": [
       { "id": "A", "gold": "5 gp", "items": [
