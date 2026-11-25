@@ -162,7 +162,7 @@ public class MonsterLevel4SpellTests
         var before = fight.Party.Sum(p => p.HitPoints);
         fight.MonsterCastSpell(mage, chosen!.Value.Spell, chosen.Value.Target);
         Assert.True(fight.Party.Sum(p => p.HitPoints) < before, Text(fight));
-        Assert.DoesNotContain(fight.BestMonsterSpell(mage, [.. fight.Party], fight.Player, 1)?.Spell.Spell ?? "", "cone-of-cold");
+        Assert.NotEqual("cone-of-cold", fight.BestMonsterSpell(mage, [.. fight.Party], fight.Player, 1)?.Spell.Spell);
     }
 
     [Fact]

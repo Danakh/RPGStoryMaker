@@ -35,6 +35,9 @@ public static class Builds
             ("class.cleric.prepared2", ["command"]), ("class.cleric.prepared3", ["spiritual-weapon"]), ("class.cleric.subclass", ["life-domain"]),
             ("class.cleric.feat4", ["ability-score-improvement"]), ("class.cleric.feat4/feat.abilityScoreImprovement.increases", ["Wisdom", "Constitution"]),
             ("class.cleric.cantrips4", ["resistance"]), ("class.cleric.prepared4", ["sanctuary"]), ("class.cleric.prepared5", ["spirit-guardians", "dispel-magic"]),
+            ("class.cleric.prepared6", ["daylight"]), ("class.cleric.blessedStrikes", ["divine-strike"]), ("class.cleric.prepared7", ["banishment"]),
+            ("class.cleric.feat8", ["ability-score-improvement"]), ("class.cleric.feat8/feat.abilityScoreImprovement.increases", ["Wisdom", "Wisdom"]),
+            ("class.cleric.prepared8", ["guardian-of-faith"]), ("class.cleric.prepared9", ["flame-strike", "contagion"]), ("class.cleric.prepared10", ["insect-plague"]),
         ],
         ["wizard"] =
         [
@@ -77,6 +80,10 @@ public static class Builds
             ("class.druid.cantrips4", ["druidcraft"]), ("class.druid.prepared4", ["pass-without-trace"]), ("class.druid.wildShapeForms4", ["giant-rat", "spider"]),
             ("class.druid.feat4", ["ability-score-improvement"]), ("class.druid.feat4/feat.abilityScoreImprovement.increases", ["Wisdom", "Wisdom"]),
             ("class.druid.prepared5", ["revivify", "dispel-magic"]),
+            ("class.druid.prepared6", ["call-lightning"]), ("class.druid.elementalFury", ["primal-strike"]), ("class.druid.prepared7", ["wall-of-fire"]),
+            ("class.druid.wildShapeForms8", ["brown-bear", "eagle"]), ("class.druid.feat8", ["ability-score-improvement"]),
+            ("class.druid.feat8/feat.abilityScoreImprovement.increases", ["Wisdom", "Constitution"]), ("class.druid.prepared8", ["conjure-woodland-beings"]),
+            ("class.druid.prepared9", ["conjure-elemental", "greater-restoration"]), ("class.druid.prepared10", ["mass-cure-wounds"]),
         ],
         ["monk"] =
         [

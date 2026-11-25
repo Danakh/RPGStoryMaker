@@ -143,7 +143,7 @@ public class ActivatedAbilityTests
     public void EveryAbilityAimedAtAnEnemy_HasItsButtonInTheEnemysGroup_FromTheRegistry()
     {
         var aimed = ActivatedAbilities.All.Where(a => a.TargetsEnemy).Select(a => a.Id).ToList();
-        Assert.Equal(["divine-spark", "spiritual-weapon", "flurry-of-blows", "martial-arts-strike", "lands-aid", "vampiric-touch"], aimed);
+        Assert.Equal(["divine-spark", "spiritual-weapon", "flurry-of-blows", "martial-arts-strike", "lands-aid", "vampiric-touch", "divine-intervention"], aimed);
         var mira = Character(Combat.Level2FightTests.Level2(SpellActionTests.Mira()));
         var encounter = (Srd521Encounter)mira.StartEncounter(
             [GmAction.Create(Srd521GameRules.StartCombat, new { monster = "Combattant gobelin", count = 1, distance = "au contact" })], new SeededRandomSource(3));

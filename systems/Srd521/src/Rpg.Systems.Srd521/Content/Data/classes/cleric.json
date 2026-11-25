@@ -1,7 +1,7 @@
 [
   {
     "id": "cleric", "name": { "en": "Cleric", "fr": "Clerc" },
-    "hitDie": 8, "maxLevel": 5,
+    "hitDie": 8, "maxLevel": 10,
     "primaryAbilities": ["wisdom"],
     "proficiencies": [
       { "kind": "savingThrows", "abilities": ["wisdom", "charisma"] },
@@ -17,7 +17,7 @@
         "name": { "en": "Spellcasting", "fr": "Sorts" },
         "description": { "en": "You have learned to cast spells through prayer and meditation, using Wisdom and a Holy Symbol as a Spellcasting Focus. You know three cantrips, prepare four level 1 spells from the Cleric list and have two level 1 spell slots; you regain expended slots on a Long Rest.", "fr": "Vous avez appris à lancer des sorts grâce à la prière et à la méditation, avec la Sagesse et un symbole sacré comme focaliseur d’incantation. Vous connaissez trois sorts mineurs, préparez quatre sorts du niveau 1 de la liste du Clerc et disposez de deux emplacements de sorts du niveau 1, récupérés au terme d’un Repos long." },
         "grants": [
-          { "kind": "spellcasting", "ability": "wisdom", "list": "cleric", "slots": [[2], [3], [4, 2], [4, 3], [4, 3, 2]] },
+          { "kind": "spellcasting", "ability": "wisdom", "list": "cleric", "slots": [[2], [3], [4, 2], [4, 3], [4, 3, 2], [4, 3, 3], [4, 3, 3, 1], [4, 3, 3, 2], [4, 3, 3, 3, 1], [4, 3, 3, 3, 2]] },
           { "kind": "spellChoice", "choiceId": "class.cleric.cantrips", "count": 3, "list": "cleric", "level": 0,
             "prompt": { "en": "Cleric: choose three cantrips", "fr": "Clerc : choisissez trois sorts mineurs" } },
           { "kind": "spellChoice", "choiceId": "class.cleric.prepared", "count": 4, "list": "cleric", "level": 1,
@@ -58,11 +58,19 @@
           "prompt": { "en": "Choose your Cleric subclass", "fr": "Choisissez votre sous-classe de Clerc" },
           "options": [
             { "id": "life-domain", "name": { "en": "Life Domain", "fr": "Domaine de la Vie" },
-              "description": { "en": "Disciple of Life: when a spell you cast with a spell slot restores Hit Points to a creature, that creature regains 2 plus the spell slot’s level additional Hit Points. Life Domain Spells: you always have Aid, Bless, Cure Wounds and Lesser Restoration prepared, and Mass Healing Word and Revivify from Cleric level 5. Preserve Life: as a Magic action, you expend a use of your Channel Divinity to restore Hit Points equal to five times your Cleric level, divided among Bloodied creatures within 30 feet of yourself (which can include you); a creature can’t be restored to more than half its Hit Point maximum.", "fr": "Disciple de la Vie : lorsqu’un sort que vous lancez par un emplacement restitue des points de vie à une créature, celle-ci récupère 2 plus le niveau de l’emplacement de sort en points de vie supplémentaires. Sorts du Domaine de la Vie : aide, bénédiction, restauration partielle et soins sont toujours préparés pour vous, ainsi que mot de guérison de groupe et retour à la vie à partir du niveau 5 de Clerc. Survivance : au prix de l’action Magie, vous dépensez une utilisation de Conduit divin pour restituer autant de points de vie que le quintuple de votre niveau de Clerc, répartis entre des créatures En péril dans un rayon de 9 m (vous pouvez vous inclure) ; une créature ne peut pas dépasser la moitié de son maximum de points de vie." },
+              "description": { "en": "Disciple of Life: when a spell you cast with a spell slot restores Hit Points to a creature, that creature regains 2 plus the spell slot’s level additional Hit Points. Life Domain Spells: you always have Aid, Bless, Cure Wounds and Lesser Restoration prepared, and Mass Healing Word and Revivify from Cleric level 5, Aura of Life and Death Ward from level 7, Greater Restoration and Mass Cure Wounds from level 9. Preserve Life: as a Magic action, you expend a use of your Channel Divinity to restore Hit Points equal to five times your Cleric level, divided among Bloodied creatures within 30 feet of yourself (which can include you); a creature can’t be restored to more than half its Hit Point maximum.", "fr": "Disciple de la Vie : lorsqu’un sort que vous lancez par un emplacement restitue des points de vie à une créature, celle-ci récupère 2 plus le niveau de l’emplacement de sort en points de vie supplémentaires. Sorts du Domaine de la Vie : aide, bénédiction, restauration partielle et soins sont toujours préparés pour vous, ainsi que mot de guérison de groupe et retour à la vie à partir du niveau 5 de Clerc, aura de vie et protection contre la mort à partir du niveau 7, restauration suprême et soins de groupe à partir du niveau 9. Survivance : au prix de l’action Magie, vous dépensez une utilisation de Conduit divin pour restituer autant de points de vie que le quintuple de votre niveau de Clerc, répartis entre des créatures En péril dans un rayon de 9 m (vous pouvez vous inclure) ; une créature ne peut pas dépasser la moitié de son maximum de points de vie." },
               "grants": [ { "kind": "discipleOfLife" },
                 { "kind": "alwaysPreparedSpells", "list": "cleric", "spells": ["aid", "bless", "cure-wounds", "lesser-restoration"] },
                 { "kind": "alwaysPreparedSpells", "list": "cleric", "spells": ["mass-healing-word", "revivify"], "level": 5 },
-                { "kind": "preserveLife" } ] }
+                { "kind": "alwaysPreparedSpells", "list": "cleric", "spells": ["aura-of-life", "death-ward"], "level": 7 },
+                { "kind": "alwaysPreparedSpells", "list": "cleric", "spells": ["greater-restoration", "mass-cure-wounds"], "level": 9 },
+                { "kind": "preserveLife" } ],
+              "features": [
+                { "level": 6, "feature": { "id": "blessed-healer",
+                  "name": { "en": "Blessed Healer", "fr": "Guérisseur béni" },
+                  "description": { "en": "The healing spells you cast on others heal you as well. Immediately after you cast a spell with a spell slot that restores Hit Points to one or more creatures other than yourself, you regain Hit Points equal to 2 plus the spell slot’s level.", "fr": "Les sorts de guérison que vous lancez sur autrui vous soignent également. Aussitôt après avoir lancé par un emplacement un sort qui restitue des points de vie à une ou plusieurs créatures autres que vous, vous récupérez un nombre de points de vie égal à 2 plus le niveau de l’emplacement." },
+                  "grants": [ { "kind": "blessedHealer" } ] } }
+              ] }
           ] } ] } },
       { "level": 4, "feature": { "id": "spellcasting-4",
         "name": { "en": "Spellcasting (level 4)", "fr": "Sorts (niveau 4)" },
@@ -85,7 +93,58 @@
       { "level": 5, "feature": { "id": "sear-undead",
         "name": { "en": "Sear Undead", "fr": "Calcination de Mort-vivant" },
         "description": { "en": "Whenever you use Turn Undead, you can roll a number of d8s equal to your Wisdom modifier (minimum of 1d8) and add the rolls together. Each Undead that fails its saving throw against that use of Turn Undead takes Radiant damage equal to the roll’s total. This damage doesn’t end the turn effect.", "fr": "Chaque fois que vous recourez à Renvoi des morts-vivants, vous pouvez lancer autant de d8 que votre modificateur de Sagesse (minimum 1d8) et les ajouter. Chaque Mort-vivant qui rate son JS contre cette utilisation de Renvoi des morts-vivants subit autant de dégâts radiants que le total de ces dés. Ces dégâts ne mettent pas fin aux effets du renvoi." },
-        "grants": [ { "kind": "searUndead" } ] } }
+        "grants": [ { "kind": "searUndead" } ] } },
+      { "level": 6, "feature": { "id": "spellcasting-6",
+        "name": { "en": "Spellcasting (level 6)", "fr": "Sorts (niveau 6)" },
+        "description": { "en": "You prepare ten spells of levels 1 to 3. Channel Divinity: three uses per Long Rest.", "fr": "Vous préparez dix sorts des niveaux 1 à 3. Conduit divin : trois utilisations par Repos long." },
+        "grants": [ { "kind": "channelDivinity", "uses": 3, "shortRestRecovery": 1, "effects": ["divineSpark", "turnUndead"] },
+          { "kind": "spellChoice", "choiceId": "class.cleric.prepared6", "count": 1, "list": "cleric", "level": 3, "upToLevel": true,
+            "prompt": { "en": "Cleric level 6: choose one more spell of levels 1 to 3 to prepare", "fr": "Clerc niveau 6 : choisissez un sort de plus, des niveaux 1 à 3, à préparer" } } ] } },
+      { "level": 7, "feature": { "id": "spellcasting-7",
+        "name": { "en": "Spellcasting (level 7)", "fr": "Sorts (niveau 7)" },
+        "description": { "en": "You prepare eleven spells of levels 1 to 4 and have one level 4 spell slot. Divine Spark: you roll an additional d8 (2d8).", "fr": "Vous préparez onze sorts des niveaux 1 à 4 et disposez d’un emplacement de sort du niveau 4. Étincelle divine : vous lancez un d8 de plus (2d8)." },
+        "grants": [ { "kind": "spellChoice", "choiceId": "class.cleric.prepared7", "count": 1, "list": "cleric", "level": 4, "upToLevel": true,
+          "prompt": { "en": "Cleric level 7: choose one more spell of levels 1 to 4 to prepare", "fr": "Clerc niveau 7 : choisissez un sort de plus, des niveaux 1 à 4, à préparer" } } ] } },
+      { "level": 7, "feature": { "id": "blessed-strikes",
+        "name": { "en": "Blessed Strikes", "fr": "Impacts bénis" },
+        "description": { "en": "Divine power infuses you in battle. You gain one of the following options of your choice. Divine Strike: once on each of your turns when you hit a creature with an attack roll using a weapon, you can cause the target to take an extra 1d8 Necrotic or Radiant damage (your choice). Potent Spellcasting: add your Wisdom modifier to the damage you deal with any Cleric cantrip.", "fr": "La puissance divine vous anime au combat. Vous recevez l’une des options suivantes de votre choix. Impact divin : une fois à chacun de vos tours, lorsque vous touchez une créature par un jet d’attaque avec une arme, vous pouvez lui infliger 1d8 dégâts supplémentaires du type que vous choisissez entre nécrotiques et radiants. Incantation puissante : ajoutez votre modificateur de Sagesse aux dégâts que vous infligez par tout sort mineur de Clerc." },
+        "grants": [ { "kind": "optionChoice", "choiceId": "class.cleric.blessedStrikes", "count": 1,
+          "prompt": { "en": "Blessed Strikes: choose an option", "fr": "Impacts bénis : choisissez une option" },
+          "options": [
+            { "id": "divine-strike", "name": { "en": "Divine Strike", "fr": "Impact divin" },
+              "description": { "en": "Once on each of your turns when you hit with a weapon, 1d8 extra Necrotic or Radiant damage.", "fr": "Une fois à chacun de vos tours, quand vous touchez avec une arme, 1d8 dégâts nécrotiques ou radiants supplémentaires." },
+              "grants": [ { "kind": "divineStrike" } ] },
+            { "id": "potent-spellcasting", "name": { "en": "Potent Spellcasting", "fr": "Incantation puissante" },
+              "description": { "en": "Add your Wisdom modifier to the damage of your Cleric cantrips.", "fr": "Ajoutez votre modificateur de Sagesse aux dégâts de vos sorts mineurs de Clerc." },
+              "grants": [ { "kind": "potentSpellcasting", "list": "cleric" } ] }
+          ] } ] } },
+      { "level": 8, "feature": { "id": "spellcasting-8",
+        "name": { "en": "Spellcasting (level 8)", "fr": "Sorts (niveau 8)" },
+        "description": { "en": "You prepare twelve spells of levels 1 to 4 and have two level 4 spell slots.", "fr": "Vous préparez douze sorts des niveaux 1 à 4 et disposez de deux emplacements de sort du niveau 4." },
+        "grants": [ { "kind": "spellChoice", "choiceId": "class.cleric.prepared8", "count": 1, "list": "cleric", "level": 4, "upToLevel": true,
+          "prompt": { "en": "Cleric level 8: choose one more spell of levels 1 to 4 to prepare", "fr": "Clerc niveau 8 : choisissez un sort de plus, des niveaux 1 à 4, à préparer" } } ] } },
+      { "level": 8, "feature": { "id": "ability-score-improvement-8",
+        "name": { "en": "Ability Score Improvement", "fr": "Amélioration de caractéristique" },
+        "description": { "en": "You gain the Ability Score Improvement feat or another feat of your choice for which you qualify.", "fr": "Vous recevez le don Amélioration de caractéristique ou un autre don de votre choix pour lequel vous remplissez les conditions." },
+        "grants": [ { "kind": "featChoice", "choiceId": "class.cleric.feat8", "categories": ["general", "origin"], "scoped": true,
+          "prompt": { "en": "Level 8: choose a feat (Ability Score Improvement or another)", "fr": "Niveau 8 : choisissez un don (Amélioration de caractéristique ou un autre)" } } ] } },
+      { "level": 9, "feature": { "id": "spellcasting-9",
+        "name": { "en": "Spellcasting (level 9)", "fr": "Sorts (niveau 9)" },
+        "description": { "en": "You prepare fourteen spells of levels 1 to 5 and have three level 4 and one level 5 spell slots.", "fr": "Vous préparez quatorze sorts des niveaux 1 à 5 et disposez de trois emplacements de sort du niveau 4 et d’un du niveau 5." },
+        "grants": [ { "kind": "spellChoice", "choiceId": "class.cleric.prepared9", "count": 2, "list": "cleric", "level": 5, "upToLevel": true,
+          "prompt": { "en": "Cleric level 9: choose two more spells of levels 1 to 5 to prepare", "fr": "Clerc niveau 9 : choisissez deux sorts de plus, des niveaux 1 à 5, à préparer" } } ] } },
+      { "level": 10, "feature": { "id": "spellcasting-10",
+        "name": { "en": "Spellcasting (level 10)", "fr": "Sorts (niveau 10)" },
+        "description": { "en": "You know five cantrips, prepare fifteen spells of levels 1 to 5 and have three level 4 and two level 5 spell slots.", "fr": "Vous connaissez cinq sorts mineurs, préparez quinze sorts des niveaux 1 à 5 et disposez de trois emplacements de sort du niveau 4 et de deux du niveau 5." },
+        "grants": [
+          { "kind": "spellChoice", "choiceId": "class.cleric.cantrips10", "count": 1, "list": "cleric", "level": 0,
+            "prompt": { "en": "Cleric level 10: choose one more cantrip", "fr": "Clerc niveau 10 : choisissez un sort mineur de plus" } },
+          { "kind": "spellChoice", "choiceId": "class.cleric.prepared10", "count": 1, "list": "cleric", "level": 5, "upToLevel": true,
+            "prompt": { "en": "Cleric level 10: choose one more spell of levels 1 to 5 to prepare", "fr": "Clerc niveau 10 : choisissez un sort de plus, des niveaux 1 à 5, à préparer" } } ] } },
+      { "level": 10, "feature": { "id": "divine-intervention",
+        "name": { "en": "Divine Intervention", "fr": "Intervention divine" },
+        "description": { "en": "You can call on your deity or pantheon to intervene on your behalf. As a Magic action, choose any Cleric spell of level 5 or lower that doesn’t require a Reaction to cast. As part of the same action, you cast that spell without expending a spell slot or needing Material components. You can’t use this feature again until you finish a Long Rest.", "fr": "Vous pouvez faire appel à votre divinité ou votre panthéon pour intercéder en votre faveur. Au prix de l’action Magie, choisissez un sort de Clerc du 5e niveau ou inférieur dont l’incantation ne demande pas une Réaction. Dans le cadre de cette même action, vous lancez le sort sans dépenser d’emplacement en vous passant de composantes matérielles. Une fois que vous avez utilisé cette aptitude, vous devez terminer un Repos long pour pouvoir y recourir de nouveau." },
+        "grants": [ { "kind": "divineIntervention" } ] } }
     ],
     "equipment": [
       { "id": "A", "gold": "7 gp", "items": [

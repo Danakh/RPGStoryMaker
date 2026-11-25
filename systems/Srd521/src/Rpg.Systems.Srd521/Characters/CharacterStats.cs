@@ -32,7 +32,7 @@ public sealed record CharacterSpell(SpellDefinition Spell, Ability Ability, Loca
 public sealed record ArmorClassBreakdown(int Total, IReadOnlyList<D20Modifier> Parts);
 
 /// <summary>Derived statistics of a character, computed by <see cref="CharacterEvaluator"/> from a sheet and the catalog.</summary>
-public sealed class CharacterStats
+public sealed partial class CharacterStats
 {
     internal CharacterStats(CharacterSheet sheet, SpeciesDefinition species, BackgroundDefinition background, ClassDefinition @class)
     {

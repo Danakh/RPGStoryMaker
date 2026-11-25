@@ -1235,8 +1235,10 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                 healed = ReceiveHealing(amount);
             else if (member is not null)
                 healed = member.ReceiveHealing(amount);
+            // Blessed Healer: the caster regains 2 + the slot's level when a slot spell heals someone else.
+            int blessed = !self && stats.BlessedHealerSource is not null && plan.Cost == CastCost.Slot ? ReceiveHealing(2 + plan.SlotLevel) : 0;
             var dice = string.Join(", ", roll.Terms.SelectMany(t => t.Dice).Select(d => d.Value));
-            var detail = LocalizedText.Create(l => label[l] + l.Pick(" : ", ": ") + $"{healDice} [{dice}] {RulesText.Signed(modifier)}" + (disciple > 0 ? l.Pick($" +{disciple} Disciple de la Vie", $" +{disciple} Disciple of Life") : "") + $" = {amount}"
+            var detail = LocalizedText.Create(l => label[l] + l.Pick(" : ", ": ") + $"{healDice} [{dice}] {RulesText.Signed(modifier)}" + (blessed > 0 ? l.Pick($" (Guérisseur béni : +{blessed} PV pour le lanceur)", $" (Blessed Healer: +{blessed} HP for the caster)") : "") + (disciple > 0 ? l.Pick($" +{disciple} Disciple de la Vie", $" +{disciple} Disciple of Life") : "") + $" = {amount}"
                 + (self ? (Sheet.CannotRegainHitPoints ? HealedText(this, healed)[l] : l.Pick($" → +{healed} PV ({Sheet.CurrentHitPoints}/{stats.MaxHitPoints}).", $" → +{healed} HP ({Sheet.CurrentHitPoints}/{stats.MaxHitPoints})."))
                     : member is not null ? HealedText(member, healed)[l]
                     : l.Pick($" points de vie rendus à {target}.", $" Hit Points restored to {target}.")));

@@ -157,7 +157,7 @@ public sealed partial class Fight
         var source = Stats().LandsAidSource!;
         int dc = Stats().SpellSaveDc(Ability.Wisdom);
         Say(LocalizedText.Create(l => l.Pick($"{pc.Name[l]} — {source[l]} (une utilisation de Forme sauvage).", $"{pc.Name[l]} — {source[l]} (a use of Wild Shape).")));
-        var (value, text) = RollDamage(DiceExpression.Parse("2d6"), critical: false, greatWeapon: false);
+        var (value, text) = RollDamage(DiceExpression.Parse(LandsAidDice()), critical: false, greatWeapon: false);
         bool includesPc = RangeOf(target) == CombatRange.Melee;
         foreach (var t in Enemies.Where(e => !e.Dead && RangeOf(e) == RangeOf(target)).ToList())
         {
@@ -171,7 +171,7 @@ public sealed partial class Fight
         }
         if (includesPc && !pc.Dead)
         {
-            var (heal, healText) = RollDamage(DiceExpression.Parse("2d6"), critical: false, greatWeapon: false);
+            var (heal, healText) = RollDamage(DiceExpression.Parse(LandsAidDice()), critical: false, greatWeapon: false);
             int healed = Heal(pc, heal);
             Say(LocalizedText.Create(l => l.Pick($"  {healText} → +{healed} PV ({pc.HitPoints}/{pc.MaxHitPoints}).", $"  {healText} → +{healed} HP ({pc.HitPoints}/{pc.MaxHitPoints}).")));
         }
