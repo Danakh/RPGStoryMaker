@@ -46,7 +46,7 @@ public static class Builds
             ("class.wizard.evocationSavant", ["shatter", "scorching-ray"]),
             ("class.wizard.feat4", ["ability-score-improvement"]), ("class.wizard.feat4/feat.abilityScoreImprovement.increases", ["Intelligence", "Constitution"]),
             ("class.wizard.cantrips4", ["minor-illusion"]), ("class.wizard.spellbook4", ["invisibility", "misty-step"]), ("class.wizard.prepared4", ["shatter"]),
-            ("class.wizard.spellbook5", ["fireball", "haste"]), ("class.wizard.prepared5", ["fireball", "haste"]),
+            ("class.wizard.evocationSavant5", ["lightning-bolt"]), ("class.wizard.spellbook5", ["fireball", "haste"]), ("class.wizard.prepared5", ["fireball", "haste"]),
             ("class.wizard.spellbook6", ["counterspell", "dispel-magic"]), ("class.wizard.prepared6", ["counterspell"]),
             ("class.wizard.evocationSavant7", ["ice-storm"]), ("class.wizard.spellbook7", ["greater-invisibility", "polymorph"]), ("class.wizard.prepared7", ["ice-storm"]),
             ("class.wizard.spellbook8", ["wall-of-fire", "banishment"]), ("class.wizard.prepared8", ["wall-of-fire"]),

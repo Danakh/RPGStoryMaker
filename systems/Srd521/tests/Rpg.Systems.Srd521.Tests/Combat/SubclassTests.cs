@@ -95,6 +95,20 @@ public class SubclassTests
     }
 
     [Fact]
+    public void Evoker_Level5_AddsOneFreeEvocationSpellOfLevel3()
+    {
+        var elora = Level3SpellTests.Elora5();
+        Assert.Contains("lightning-bolt", elora.Choices["class.wizard.evocationSavant5"]);
+        Assert.True(CharacterEvaluator.Evaluate(elora, Catalog).IsComplete);
+        var without = elora with { Choices = elora.Choices.Where(c => c.Key != "class.wizard.evocationSavant5").ToDictionary(c => c.Key, c => c.Value) };
+        var choice = Assert.Single(CharacterEvaluator.Evaluate(without, Catalog).PendingChoices);
+        Assert.Equal("class.wizard.evocationSavant5", choice.ChoiceId);
+        Assert.Contains(choice.Options, o => o.Id == "lightning-bolt");
+        Assert.DoesNotContain(choice.Options, o => o.Id == "fireball"); // chosen for the spellbook already
+        Assert.DoesNotContain(choice.Options, o => o.Id == "fear"); // Necromancy
+    }
+
+    [Fact]
     public void Evoker_ChoosesEvocationSpells_AndPotentCantripHurtsOnAMiss()
     {
         var elora = MagicTests.Elora()

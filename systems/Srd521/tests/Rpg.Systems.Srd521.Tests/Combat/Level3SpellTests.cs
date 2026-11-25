@@ -40,6 +40,7 @@ public class Level3SpellTests
         .WithChoice("class.wizard.cantrips4", ["minor-illusion"])
         .WithChoice("class.wizard.spellbook4", ["invisibility", "misty-step"])
         .WithChoice("class.wizard.prepared4", ["shatter"])
+        .WithChoice("class.wizard.evocationSavant5", [first == "lightning-bolt" ? "fireball" : "lightning-bolt"])
         .WithChoice("class.wizard.spellbook5", [first, second])
         .WithChoice("class.wizard.prepared5", [first, second]) with { Level = 5, Experience = 6500 };
 

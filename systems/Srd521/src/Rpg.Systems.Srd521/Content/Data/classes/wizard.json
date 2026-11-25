@@ -65,6 +65,11 @@
                   "prompt": { "en": "Evocation Savant: add two Evocation spells of level 1 or 2 to your spellbook", "fr": "Évocateur érudit : ajoutez deux sorts d’Évocation du niveau 1 ou 2 à votre grimoire" } },
                 { "kind": "potentCantrip" } ],
               "features": [
+                { "level": 5, "feature": { "id": "evocation-savant-5",
+                  "name": { "en": "Evocation Savant (level 5)", "fr": "Évocateur érudit (niveau 5)" },
+                  "description": { "en": "You gain access to level 3 spell slots: add one Wizard spell from the Evocation school, of a level for which you have spell slots, to your spellbook for free.", "fr": "Vous recevez l’accès aux emplacements de sort du niveau 3 : ajoutez gratuitement à votre grimoire un sort de Magicien de l’école de l’Évocation, d’un niveau pour lequel vous avez des emplacements de sort." },
+                  "grants": [ { "kind": "spellChoice", "choiceId": "class.wizard.evocationSavant5", "count": 1, "list": "wizard", "level": 3, "upToLevel": true, "spellbook": true, "school": "evocation",
+                    "prompt": { "en": "Evocation Savant: add one Evocation spell of levels 1 to 3 to your spellbook", "fr": "Évocateur érudit : ajoutez un sort d’Évocation des niveaux 1 à 3 à votre grimoire" } } ] } },
                 { "level": 6, "feature": { "id": "sculpt-spells",
                   "name": { "en": "Sculpt Spells", "fr": "Façonneur de sorts" },
                   "description": { "en": "When you cast an Evocation spell that affects other creatures that you can see, you can choose a number of them equal to 1 plus the spell’s level. The chosen creatures automatically succeed on their saving throws against the spell, and they take no damage if they would normally take half damage on a successful save. (The engine’s area spells never harm the party: the feature has nothing to protect.)", "fr": "Lorsque vous lancez un sort d’Évocation qui affecte d’autres créatures que vous voyez, vous pouvez en désigner un nombre n’excédant pas 1 + le niveau du sort. Les créatures choisies réussissent automatiquement leur jet de sauvegarde contre le sort et ne subissent aucun dégât si elles étaient censées les réduire de moitié en cas de réussite. (Les sorts de zone du moteur ne touchent jamais le groupe : l’aptitude n’a rien à protéger.)" },
