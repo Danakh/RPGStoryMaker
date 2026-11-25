@@ -98,8 +98,8 @@ public sealed partial class Fight
         if (scroll && slotLevel is not null)
             throw new LocalizedException("Un parchemin se lit au niveau de son sort.", "A scroll is read at its spell’s level.");
         var plan = scroll ? Spellcasting.PlanScroll(Stats(), spell) : Spellcasting.Plan(Stats(), spell, ritual: false, slotLevel);
-        var meta = CheckMetamagic(spell, metamagic);
-        bool bonus = spell.CastingTime == SpellCastingTime.BonusAction || meta?.Id == "quickened";
+        var meta = CheckMetamagics(spell, metamagic);
+        bool bonus = spell.CastingTime == SpellCastingTime.BonusAction || Uses(meta, "quickened");
 
         if (bonus ? pc.BonusActionUsed : pc.ActionUsed)
             throw new LocalizedException(bonus
@@ -149,7 +149,7 @@ public sealed partial class Fight
             int range = spell.Effect is SpellAttackEffect { Melee: true, Rider: not "spiritualWeapon" } ? 5
                 : (spell.Effect as SpellSaveEffect)?.ReachFeet ?? spell.RangeFeet ?? 0;
             // Distant Spell: the range doubles (Touch: 30 feet).
-            if (meta?.Id == "distant")
+            if (Uses(meta, "distant"))
                 range = range <= 5 ? 30 : range * 2;
             if (RangeOf(target).Feet() > Math.Max(range, 5))
                 throw new LocalizedException(LocalizedText.Create(l => l.Pick(
@@ -194,7 +194,7 @@ public sealed partial class Fight
         var (plan, target) = PrepareCast(spellId, targetId, slotLevel, metamagic, scroll);
         var pc = Current;
         var spell = plan.Spell.Spell;
-        var meta = CheckMetamagic(spell, metamagic);
+        var meta = CheckMetamagics(spell, metamagic);
         // A scroll of a spell beyond the reader's slots: an ability check, or the spell vanishes and the action is lost.
         if (plan.ScrollCheckDc is { } scrollDc)
         {
@@ -216,7 +216,7 @@ public sealed partial class Fight
             PrepareSmite(pc, plan, slotLevel);
             return;
         }
-        if (spell.CastingTime == SpellCastingTime.BonusAction || meta?.Id == "quickened")
+        if (spell.CastingTime == SpellCastingTime.BonusAction || Uses(meta, "quickened"))
             pc.BonusActionUsed = true;
         else
         {
@@ -266,7 +266,7 @@ public sealed partial class Fight
             CheckOutcome();
             return;
         }
-        if (meta is { } option)
+        foreach (var option in meta)
             ApplyMetamagic(pc, spell, option);
 
         int ability = Stats().AbilityModifier(plan.Spell.Ability);
@@ -378,7 +378,9 @@ public sealed partial class Fight
             },
             // Eldritch Blast: more beams, not more dice.
             DamageDice = spell.Effect is SpellRaysEffect { Beams: true } ? DiceExpression.Parse(attack.Damage) : ScaledDice(spell, SpellUpcast.AddDice(attack.Damage, spell.Upcast?.Dice, extraLevels)),
-            DamageBonus = attack.AddModifier ? Stats().AbilityModifier(known.Ability) : 0,
+            // Elemental Affinity, Empowered Evocation: one damage roll (a ray of several is handled by Rays).
+            DamageBonus = (attack.AddModifier ? Stats().AbilityModifier(known.Ability) : 0)
+                + (spell.Effect is SpellAttackEffect ? SpellExtraDamage(known, attack.DamageType) : 0),
             DamageType = attack.DamageType,
             SpellId = spell.Id,
         };
@@ -533,8 +535,9 @@ public sealed partial class Fight
         var dice = DiceExpression.Parse(plan.Dice(missiles.Damage));
         int count = missiles.Count + (known.Spell.Upcast?.Count ?? 0) * plan.ExtraLevels;
         var rolls = Enumerable.Range(0, count).Select(_ => new DiceRoller(_random).Roll(dice)).ToList();
-        int total = rolls.Sum(r => r.Total);
-        var detail = LocalizedText.Create(l => string.Join(" + ", rolls.Select(r => $"{dice}[{string.Join(", ", r.Terms.SelectMany(t => t.Dice).Select(d => d.Value))}]")));
+        int extraDamage = SpellExtraDamage(known, missiles.DamageType);
+        int total = rolls.Sum(r => r.Total) + extraDamage;
+        var detail = LocalizedText.Create(l => string.Join(" + ", rolls.Select(r => $"{dice}[{string.Join(", ", r.Terms.SelectMany(t => t.Dice).Select(d => d.Value))}]")) + (extraDamage > 0 ? $" + {extraDamage}" : ""));
         Damage(pc, SpellSource(known.Spell, missiles.DamageType), target, total, missiles.DamageType, critical: false, detail);
     }
 
@@ -544,13 +547,17 @@ public sealed partial class Fight
         var option = SpellAttackOption(plan.Spell, plan.ExtraLevels);
         int count = rays.Beams ? CantripDice(plan.Spell.Spell) : rays.Count + (plan.Spell.Spell.Upcast?.Count ?? 0) * plan.ExtraLevels;
         int range = plan.Spell.Spell.RangeFeet ?? 0;
+        // Elemental Affinity, Empowered Evocation: one damage roll of the spell, the first ray that hits.
+        int pendingExtra = SpellExtraDamage(plan.Spell, rays.DamageType);
         for (int i = 0; i < count && !IsOver; i++)
         {
             if (target.Dead && Enemies.Where(e => !e.Dead && !Absent(e) && RangeOf(e).Feet() <= range).OrderBy(e => RangeOf(e)).FirstOrDefault() is not { } next)
                 break;
             else if (target.Dead)
                 target = Enemies.Where(e => !e.Dead && !Absent(e) && RangeOf(e).Feet() <= range).OrderBy(e => RangeOf(e)).First();
-            bool hit = ResolveAttack(pc, option, target, AttackKind.Normal);
+            bool hit = ResolveAttack(pc, pendingExtra > 0 ? option with { DamageBonus = option.DamageBonus + pendingExtra } : option, target, AttackKind.Normal);
+            if (hit)
+                pendingExtra = 0;
             // Repelling Blast: a Large or smaller creature is pushed 10 feet away (from melee to near).
             if (hit && rays.Beams && !target.Dead && Stats().RepellingBlastSource is { } repelling && RangeOf(target) == CombatRange.Melee
                 && Size(target) <= Definitions.Size.Large)
@@ -594,6 +601,8 @@ public sealed partial class Fight
         var damageType = save.DamageType is { } st && _transmuted && ElementalTypes.Contains(st) && targets.Count > 0 ? BestElement(targets[0], st) : save.DamageType;
         bool heightened = _heightened;
         (int Value, string Text)? damage = dice is null ? null : RollDamage(dice, critical: false, greatWeapon: false);
+        if (damage is { } plain && damageType is { } rolledType && SpellExtraDamage(plan.Spell, rolledType) is > 0 and var extraBonus)
+            damage = (plain.Value + extraBonus, plain.Text + $" + {extraBonus}");
         // A second damage of another type from the same spell (Ice Storm, Vitriolic Sphere).
         (int Value, string Text)? extra = save.ExtraDamage is { } extraDice ? RollDamage(ScaledDice(spell, extraDice), critical: false, greatWeapon: false) : null;
         foreach (var t in targets)

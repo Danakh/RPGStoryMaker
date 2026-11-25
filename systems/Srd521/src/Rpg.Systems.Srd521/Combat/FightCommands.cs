@@ -202,14 +202,16 @@ public static class FightCommands
                         break;
                     }
                 // A Metamagic option anywhere ("accéléré", "quickened"…).
-                string? metamagic = null;
+                // Two at most with Sorcery Incarnate: "cast fireball empowered twinned".
+                var metamagicIds = new List<string>();
                 for (int k = 0; k < rest.Length; k++)
                     if (Fight.MetamagicOptions.FirstOrDefault(o => o.Words.Contains(RulesText.Normalize(rest[k]))) is { Id: not null } option)
                     {
-                        metamagic = option.Id;
+                        metamagicIds.Add(option.Id);
                         rest = [.. rest[..k], .. rest[(k + 1)..]];
-                        break;
+                        k--;
                     }
+                string? metamagic = metamagicIds.Count == 0 ? null : string.Join(',', metamagicIds);
                 string? targetId = null;
                 // "sort soins Mira": a character of the party.
                 if (TrailingAlly(fight, rest) is ({ Length: > 0 } spellWords, { } healed))

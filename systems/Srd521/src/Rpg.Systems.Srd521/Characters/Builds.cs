@@ -44,6 +44,12 @@ public static class Builds
             ("class.wizard.feat4", ["ability-score-improvement"]), ("class.wizard.feat4/feat.abilityScoreImprovement.increases", ["Intelligence", "Constitution"]),
             ("class.wizard.cantrips4", ["minor-illusion"]), ("class.wizard.spellbook4", ["invisibility", "misty-step"]), ("class.wizard.prepared4", ["shatter"]),
             ("class.wizard.spellbook5", ["fireball", "haste"]), ("class.wizard.prepared5", ["fireball", "haste"]),
+            ("class.wizard.spellbook6", ["counterspell", "dispel-magic"]), ("class.wizard.prepared6", ["counterspell"]),
+            ("class.wizard.evocationSavant7", ["ice-storm"]), ("class.wizard.spellbook7", ["greater-invisibility", "polymorph"]), ("class.wizard.prepared7", ["ice-storm"]),
+            ("class.wizard.spellbook8", ["wall-of-fire", "banishment"]), ("class.wizard.prepared8", ["wall-of-fire"]),
+            ("class.wizard.feat8", ["ability-score-improvement"]), ("class.wizard.feat8/feat.abilityScoreImprovement.increases", ["Intelligence", "Intelligence"]),
+            ("class.wizard.evocationSavant9", ["cone-of-cold"]), ("class.wizard.spellbook9", ["wall-of-force", "hold-monster"]), ("class.wizard.prepared9", ["cone-of-cold", "wall-of-force"]),
+            ("class.wizard.cantrips10", ["fire-bolt"]), ("class.wizard.spellbook10", ["telekinesis", "cloudkill"]), ("class.wizard.prepared10", ["cloudkill"]),
         ],
         ["barbarian"] =
         [
@@ -96,6 +102,10 @@ public static class Builds
             ("class.sorcerer.cantrips4", ["ray-of-frost"]), ("class.sorcerer.prepared4", ["misty-step"]),
             ("class.sorcerer.feat4", ["ability-score-improvement"]), ("class.sorcerer.feat4/feat.abilityScoreImprovement.increases", ["Charisma", "Charisma"]),
             ("class.sorcerer.prepared5", ["fireball", "haste"]),
+            ("class.sorcerer.elementalAffinity", ["fire"]), ("class.sorcerer.prepared6", ["counterspell"]), ("class.sorcerer.prepared7", ["ice-storm"]),
+            ("class.sorcerer.feat8", ["ability-score-improvement"]), ("class.sorcerer.feat8/feat.abilityScoreImprovement.increases", ["Charisma", "Constitution"]),
+            ("class.sorcerer.prepared8", ["wall-of-fire"]), ("class.sorcerer.prepared9", ["cone-of-cold", "hold-monster"]),
+            ("class.sorcerer.cantrips10", ["fire-bolt"]), ("class.sorcerer.metamagic10", ["empowered", "twinned"]), ("class.sorcerer.prepared10", ["cloudkill"]),
         ],
         ["warlock"] =
         [

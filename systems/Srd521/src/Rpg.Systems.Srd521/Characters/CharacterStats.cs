@@ -145,6 +145,15 @@ public sealed class CharacterStats
     /// <summary>Potent Cantrip: half damage when a damaging cantrip misses or is saved against.</summary>
     public LocalizedText? PotentCantripSource { get; internal set; }
 
+    /// <summary>Draconic Sorcery Elemental Affinity (Sorcerer level 6): the chosen damage type.</summary>
+    public DamageType? ElementalAffinity { get; internal set; }
+
+    /// <summary>Evoker Empowered Evocation (Wizard level 10).</summary>
+    public LocalizedText? EmpoweredEvocationSource { get; internal set; }
+
+    /// <summary>Sorcerer Sorcery Incarnate (level 7).</summary>
+    public LocalizedText? SorceryIncarnateSource { get; internal set; }
+
     /// <summary>Attacks made with the Attack action (2 with Extra Attack).</summary>
     public int AttacksPerAction { get; internal set; } = 1;
 
