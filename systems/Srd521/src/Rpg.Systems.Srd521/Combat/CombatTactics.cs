@@ -367,10 +367,11 @@ public static class CombatTactics
             // A spell slot when its damage is well above what an attack or a cantrip would do: in a hard spot (Bloodied, or
             // three enemies or more) as soon as it does half as much again, otherwise only when it does several times more
             // (an area catching two enemies): slots are not spent on a lone goblin.
-            if (!pc.ActionUsed && !pc.SurgeUsed && BestSlotSpell(fight, targets) is { } slot
-                && slot.Score >= (pc.Bloodied || targets.Count >= 3 ? SlotSpellFactor : CalmSlotSpellFactor) * Math.Max(toBeat, 1))
+            // A spell cast without a slot (Natural Recovery's free cast, Magic Initiate…) costs nothing: it only has to beat the attack.
+            if (!pc.ActionUsed && !pc.SurgeUsed
+                && SlotSpells(fight, targets).FirstOrDefault(x => x.Score >= (x.Free ? 1 : pc.Bloodied || targets.Count >= 3 ? SlotSpellFactor : CalmSlotSpellFactor) * Math.Max(toBeat, 1)) is { Spell: not null } slot)
             {
-                fight.CastSpell(slot.Spell, slot.Target?.Id);
+                fight.CastSpell(slot.Spell, slot.Target?.Id, null, slot.Free ? null : fight.AutomaticMetamagic(slot.Spell));
                 continue;
             }
             // The cantrip when it does better than any attack.
@@ -516,16 +517,15 @@ public static class CombatTactics
     public const double CalmSlotSpellFactor = 4;
 
     /// <summary>The player character's most damaging spell of level 1 or more they can cast now (lowest slot left), and at whom.</summary>
-    private static (string Spell, Combatant? Target, double Score)? BestSlotSpell(Fight fight, IReadOnlyList<Combatant> targets)
-    {
-        var best = fight.CombatSpells()
+    /// <summary>The damaging spells of the turn by decreasing damage; <c>Free</c> when the cast would spend no spell slot.</summary>
+    private static IEnumerable<(string Spell, Combatant? Target, double Score, bool Free)> SlotSpells(Fight fight, IReadOnlyList<Combatant> targets) =>
+        fight.CombatSpells()
             .Where(s => !s.Spell.IsCantrip)
-            .SelectMany(s => targets.Select(t => (Spell: s.Spell, Target: t, Score: fight.ExpectedSpellDamage(s, t))))
+            .SelectMany(s => targets.Select(t => (Spell: s.Spell, Target: t, Score: fight.ExpectedSpellDamage(s, t),
+                Free: fight.PlanCast(s.Spell.Id, Fight.NeedsTarget(s.Spell) ? t.Id : null)?.Cost is Magic.CastCost.FreeCast or Magic.CastCost.AtWill)))
             .Where(x => x.Score > 0)
             .OrderByDescending(x => x.Score).ThenBy(x => x.Spell.Level)
-            .FirstOrDefault();
-        return best.Spell is null ? null : (best.Spell.Id, Fight.NeedsTarget(best.Spell) ? best.Target : null, best.Score);
-    }
+            .Select(x => (x.Spell.Id, Fight.NeedsTarget(x.Spell) ? x.Target : (Combatant?)null, x.Score, x.Free));
 
     private static int Moves(Plan plan) => (plan.Approach ? 1 : 0) + (plan.Disengage ? 1 : 0);
 

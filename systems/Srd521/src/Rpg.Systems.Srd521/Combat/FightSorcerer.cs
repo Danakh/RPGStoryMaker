@@ -41,6 +41,17 @@ public sealed partial class Fight
     private bool _twinned;
     private bool _transmuted;
 
+    /// <summary>
+    /// The Metamagic option the automatic turn adds to a spell cast with a slot: Empowered Spell on a damaging spell, while at least two
+    /// Sorcery Points would remain for Font of Magic or another spell; null otherwise.
+    /// </summary>
+    internal string? AutomaticMetamagic(string spellId)
+    {
+        if (!Stats().Metamagic.Contains("empowered") || RemainingSorceryPoints < 2 || Spellcasting.Find(_catalog, spellId) is not { } spell)
+            return null;
+        return spell.Effect is SpellAttackEffect or SpellSaveEffect { Damage: not null } or SpellMissilesEffect or SpellRaysEffect ? "empowered" : null;
+    }
+
     /// <summary>Sorcery Points left, 0 without the feature.</summary>
     public int RemainingSorceryPoints => Stats().SorceryPoints is { } points ? Stats().RemainingUses(points) : 0;
 
