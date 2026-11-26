@@ -1,0 +1,617 @@
+[
+  {
+    "id": "arcane-sword",
+    "name": {
+      "en": "Arcane Sword",
+      "fr": "Épée arcanique"
+    },
+    "level": 7,
+    "school": "evocation",
+    "castingTime": "action",
+    "rangeFeet": 90,
+    "components": "V, S, M",
+    "material": {
+      "en": "a miniature sword worth 250+ GP",
+      "fr": "une épée miniature d’une valeur minimale de 250 po"
+    },
+    "materialCostGp": 250,
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "bard",
+      "wizard"
+    ],
+    "description": {
+      "en": "You create a spectral sword that hovers within range. It lasts for the duration. When the sword appears, you make a melee spell attack against a target within 5 feet of the sword. On a hit, the target takes Force damage equal to 4d12 plus your spellcasting ability modifier. On your later turns, you can take a Bonus Action to move the sword up to 30 feet to a spot you can see and repeat the attack against the same target or a different one.",
+      "fr": "Vous créez une épée spectrale qui flotte dans les airs à portée. Elle persiste pour toute la durée. À l’apparition de l’épée, vous effectuez une attaque de sort au corps à corps contre une cible dans un rayon de 1,50 m de l’épée. Si l’attaque touche, la cible subit des dégâts de force égaux à 4d12 + votre modificateur de caractéristique d’incantation. À chacun de vos tours suivants, vous pouvez par une action Bonus déplacer l’épée d’un maximum de 9 m vers un point que vous voyez et réitérer l’attaque, contre la même cible ou une autre."
+    },
+    "effect": {
+      "type": "attack",
+      "melee": true,
+      "damage": "4d12",
+      "damageType": "force",
+      "addModifier": true,
+      "rider": "spiritualWeapon"
+    }
+  },
+  {
+    "id": "conjure-celestial",
+    "name": {
+      "en": "Conjure Celestial",
+      "fr": "Invocation de céleste"
+    },
+    "level": 7,
+    "school": "conjuration",
+    "castingTime": "action",
+    "rangeFeet": 90,
+    "components": "V, S",
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 10 minutes",
+      "fr": "Concentration, jusqu’à 10 minutes"
+    },
+    "lists": [
+      "cleric"
+    ],
+    "description": {
+      "en": "You conjure a spirit from the Upper Planes, which manifests as a pillar of light in a 10-foot-radius, 40-foot-high Cylinder centered on a point within range. For each creature you can see in the Cylinder, choose which of these lights shines on it: Healing Light. The target regains Hit Points equal to 4d12 plus your spellcasting ability modifier. Searing Light. The target makes a Dexterity saving throw, taking 6d12 Radiant damage on a failed save or half as much damage on a successful one. Until the spell ends, Bright Light fills the Cylinder, and when you move on your turn, you can also move the Cylinder up to 30 feet. Whenever the Cylinder moves into the space of a creature you can see and whenever a creature you can see enters the Cylinder or ends its turn there, you can bathe it in one of the lights. A creature can be affected by this spell only once per turn. Using a Higher-Level Spell Slot. The healing and damage increase by 1d12 for each spell slot level above 7.",
+      "fr": "Vous invoquez un esprit des Plans Supérieurs, qui se manifeste telle une colonne de lumière ; un Cylindre de 3 m de rayon et 12 m de haut, centré sur un point à portée. Pour chaque créature que vous voyez dans le Cylindre, choisissez par laquelle des lumières suivantes elle est baignée : Lumière calcinante. La cible effectue un jet de sauvegarde de Dextérité, et subit 6d12 dégâts radiants en cas d’échec, la moitié en cas de réussite. Lumière guérisseuse. La cible récupère autant de points de vie que 4d12 + votre modificateur de caractéristique d’incantation. Jusqu’à la fin du sort, le Cylindre est empli d’une Lumière vive et, quand vous vous déplacez à votre tour, vous pouvez également déplacer le Cylindre d’un maximum de 9 m. Chaque fois que le Cylindre se déplace dans l’espace d’une créature que vous voyez, ainsi que chaque fois qu’une créature que vous voyez pénètre dans le Cylindre ou y termine son tour, vous pouvez la baigner de l’une des lumières. Une même créature ne peut être affectée par ce sort plus d’une fois par tour. Emplacement de niveau supérieur. Les soins et les dégâts augmentent de 1d12 par niveau d’emplacement au-delà du 7e."
+    },
+    "upcast": { "dice": "1d12" },
+    "effect": {
+      "type": "special",
+      "id": "conjure-celestial"
+    }
+  },
+  {
+    "id": "delayed-blast-fireball",
+    "name": {
+      "en": "Delayed Blast Fireball",
+      "fr": "Boule de feu à retardement"
+    },
+    "level": 7,
+    "school": "evocation",
+    "castingTime": "action",
+    "rangeFeet": 150,
+    "components": "V, S, M",
+    "material": {
+      "en": "a ball of bat guano and sulfur",
+      "fr": "une boulette de guano de chauve-souris et de soufre"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "A beam of yellow light flashes from you, then condenses at a chosen point within range as a glowing bead for the duration. When the spell ends, the bead explodes, and each creature in a 20-foot-radius Sphere centered on that point makes a Dexterity saving throw. A creature takes Fire damage equal to the total accumulated damage on a failed save or half as much damage on a successful one. The spell’s base damage is 12d6, and the damage increases by 1d6 whenever your turn ends and the spell hasn’t ended. If a creature touches the glowing bead before the spell ends, that creature makes a Dexterity saving throw. On a failed save, the spell ends, causing the bead to explode. On a successful save, the creature can throw the bead up to 40 feet. If the thrown bead enters a creature’s space or collides with a solid object, the spell ends, and the bead explodes. When the bead explodes, flammable objects in the explosion that aren’t being worn or carried start burning. Using a Higher-Level Spell Slot. The base damage increases by 1d6 for each spell slot level above 7.",
+      "fr": "Un rayon de lumière jaune jaillit de vous pour se condenser en un point que vous choisissez à portée, sous forme d’une bille luisante pour toute la durée. Lorsque le sort prend fin, la bille explose et toute créature prise dans une Sphère de 6 m de rayon centrée sur ce point effectue un jet de sauvegarde de Dextérité. Elle subit des dégâts de feu égaux aux dégâts accumulés en cas d’échec, la moitié en cas de réussite. Les dégâts de base du sort sont de 12d6 et les dégâts augmentent de 1d6 chaque fois que votre tour prend fin tandis que le sort persiste. Si une créature touche physiquement la bille avant la fin de l’intervalle, elle effectue un jet de sauvegarde de Dextérité. En cas d’échec, le sort prend fin et la bille explose. En cas de réussite, la créature peut projeter la bille d’un maximum de 12 m. Si la bille pénètre dans l’espace d’une créature ou heurte un objet solide, le sort prend fin et la bille explose. Quand la bille explose, les objets inflammables pris dans la déflagration s’embrasent s’ils ne sont portés par personne. Emplacement de niveau supérieur. Les dégâts de base augmentent de 1d6 par niveau d’emplacement au-delà du 7e."
+    },
+    "upcast": { "dice": "1d6" },
+    "effect": {
+      "type": "save",
+      "ability": "dexterity",
+      "area": "group",
+      "damage": "12d6",
+      "damageType": "fire",
+      "halfOnSuccess": true
+    }
+  },
+  {
+    "id": "divine-word",
+    "name": {
+      "en": "Divine Word",
+      "fr": "Parole divine"
+    },
+    "level": 7,
+    "school": "evocation",
+    "castingTime": "bonusAction",
+    "rangeFeet": 30,
+    "components": "V",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "instantanée"
+    },
+    "lists": [
+      "cleric"
+    ],
+    "description": {
+      "en": "You utter a word imbued with power from the Upper Planes. Each creature of your choice in range makes a Charisma saving throw. On a failed save, a target that has 50 Hit Points or fewer suffers an effect based on its current Hit Points, as shown in the Divine Word Effects table. Regardless of its Hit Points, a Celestial, an Elemental, a Fey, or a Fiend target that fails its save is forced back to its plane of origin (if it isn’t there already) and can’t return to the current plane for 24 hours by any means short of a Wish spell. Divine Word Effects Hit Points Effect 0–20 The target dies. 21–30 The target has the Blinded, Deafened, and Stunned conditions for 1 hour. 31–40 The target has the Blinded and Deafened conditions for 10 minutes. 41–50 The target has the Deafened condition for 1 minute.",
+      "fr": "Vous prononcez une parole porteuse de la puissance des Plans Supérieurs. Chaque créature que vous choisissez à portée effectue un jet de sauvegarde de Charisme. En cas d’échec, une cible dotée de 50 points de vie ou moins subit un effet qui dépend de ses points de vie actuels, comme indiqué sur la table Effets de parole divine. Quels que soient ses points de vie actuels, une cible Céleste, Élémentaire, Fée ou Fiélon qui rate son JS est renvoyée d’office dans son plan d’origine (s’il ne s’y trouve pas déjà) et ne peut revenir sur votre plan actuel pendant 24 heures, sauf par le biais du sort souhait. Effets de parole divine Points de vie Effet 0–20 La cible meurt. 21–30 La cible subit les états Assourdi, Aveuglé et Étourdi pendant 1 heure. 31–40 La cible subit les états Assourdi et Aveuglé pendant 10 minutes. 41–50 La cible subit l’état Assourdi pendant 1 minute."
+    },
+    "effect": {
+      "type": "special",
+      "id": "divine-word"
+    }
+  },
+  {
+    "id": "etherealness",
+    "name": {
+      "en": "Etherealness",
+      "fr": "Forme éthérée"
+    },
+    "level": 7,
+    "school": "conjuration",
+    "castingTime": "action",
+    "components": "V, S",
+    "duration": {
+      "en": "Up to 8 hours",
+      "fr": "Jusqu’à 8 heures"
+    },
+    "lists": [
+      "bard",
+      "cleric",
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "You step into the border regions of the Ethereal Plane, where it overlaps with your current plane. You remain in the Border Ethereal for the duration. During this time, you can move in any direction. If you move up or down, every foot of movement costs an extra foot. You can perceive the plane you left, which looks gray, and you can’t see anything there more than 60 feet away. While on the Ethereal Plane, you can affect and be affected only by creatures, objects, and effects on that plane. Creatures that aren’t on the Ethereal Plane can’t perceive or interact with you unless a feature gives them the ability to do so. When the spell ends, you return to the plane you left in the spot that corresponds to your space in the Border Ethereal. If you appear in an occupied space, you are shunted to the nearest unoccupied space and take Force damage equal to twice the number of feet you are moved. This spell ends instantly if you cast it while you are on the Ethereal Plane or a plane that doesn’t border it, such as one of the Outer Planes. Using a Higher-Level Spell Slot. You can target up to three willing creatures (including yourself) for each spell slot level above 7. The creatures must be within 10 feet of you when you cast the spell.",
+      "fr": "Vous pénétrez dans les régions frontalières du Plan Éthéré, bordure où il chevauche votre plan actuel. Vous demeurez dans la Frontière éthérée pour toute la durée. Durant cet intervalle, vous pouvez vous déplacer dans n’importe quelle direction. Si vous vous déplacez vers le haut ou le bas, toute distance parcourue vous coûte le double. Vous percevez ce qui se passe sur le plan d’où vous venez, mais tout est nuances de gris et votre vision ne porte que sur 18 m. Tant que vous êtes sur le Plan Éthéré, seuls les créatures, objets et effets de ce plan peuvent vous affecter, et réciproquement. Les créatures qui ne s’y trouvent pas ne vous perçoivent pas et ne peuvent interagir avec vous, à moins de disposer d’une aptitude qui leur en donne la possibilité. Quand le sort prend fin, vous retournez aussitôt sur votre plan de départ, à l’endroit équivalent à l’espace que vous occupez actuellement dans la Frontière éthérée. Si vous apparaissez dans un espace occupé, vous subissez un transfert dans l’espace inoccupé le plus proche, chaque tranche de 30 cm de ce transfert forcé vous infligeant 2 dégâts de force. Ce sort prend fin sur-le-champ si vous le lancez tandis que vous êtes sur le Plan Éthéré ou un plan avec lequel il n’a pas de frontière, comme les Plans Extérieurs. Emplacement de niveau supérieur. Vous pouvez cibler un maximum de trois créatures consentantes (y compris vous) par niveau d’emplacement au-delà du 7e. Ces créatures doivent se trouver dans un rayon de 3 m de vous à l’incantation du sort."
+    },
+    "upcast": { "targets": 3 },
+    "effect": {
+      "type": "special",
+      "id": "etherealness"
+    }
+  },
+  {
+    "id": "finger-of-death",
+    "name": {
+      "en": "Finger of Death",
+      "fr": "Doigt de mort"
+    },
+    "level": 7,
+    "school": "necromancy",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "instantanée"
+    },
+    "lists": [
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "You unleash negative energy toward a creature you can see within range. The target makes a Constitution saving throw, taking 7d8 + 30 Necrotic damage on a failed save or half as much damage on a successful one. A Humanoid killed by this spell rises at the start of your next turn as a Zombie (see “Monsters”) that follows your verbal orders.",
+      "fr": "Vous libérez des énergies négatives vers une créature que vous voyez à portée. La cible effectue un jet de sauvegarde de Constitution et subit 7d8 + 30 dégâts nécrotiques en cas d’échec, la moitié en cas de réussite. Un Humanoïde tué par ce sort se relève au début de votre tour suivant comme zombi (cf. « Monstres ») obéissant à vos instructions verbales."
+    },
+    "effect": {
+      "type": "save",
+      "ability": "constitution",
+      "damage": "7d8+30",
+      "damageType": "necrotic",
+      "halfOnSuccess": true
+    }
+  },
+  {
+    "id": "fire-storm",
+    "name": {
+      "en": "Fire Storm",
+      "fr": "Tempête de feu"
+    },
+    "level": 7,
+    "school": "evocation",
+    "castingTime": "action",
+    "rangeFeet": 150,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "instantanée"
+    },
+    "lists": [
+      "cleric",
+      "druid",
+      "sorcerer"
+    ],
+    "description": {
+      "en": "A storm of fire appears within range. The area of the storm consists of up to ten 10-foot Cubes, which you arrange as you like. Each Cube must be contiguous with at least one other Cube. Each creature in the area makes a Dexterity saving throw, taking 7d10 Fire damage on a failed save or half as much damage on a successful one. Flammable objects in the area that aren’t being worn or carried start burning.",
+      "fr": "Une tempête de flammes éclate à portée. La zone de la tempête consiste en un maximum de 10 Cubes de 3 m, que vous disposez à votre guise. Chaque Cube doit être contigu à au moins un autre Cube. Chaque créature prise dans la zone effectue un jet de sauvegarde de Dextérité et subit 7d10 dégâts de feu en cas d’échec, la moitié en cas de réussite. L’explosion embrase les objets inflammables de la zone qui ne sont portés par personne."
+    },
+    "effect": {
+      "type": "save",
+      "ability": "dexterity",
+      "area": "group",
+      "damage": "7d10",
+      "damageType": "fire",
+      "halfOnSuccess": true
+    }
+  },
+  {
+    "id": "forcecage",
+    "name": {
+      "en": "Forcecage",
+      "fr": "Cage de force"
+    },
+    "level": 7,
+    "school": "evocation",
+    "castingTime": "action",
+    "rangeFeet": 100,
+    "components": "V, S, M",
+    "material": {
+      "en": "ruby dust worth 1,500+ GP, which the spell consumes",
+      "fr": "poudre de rubis d’une valeur minimale de 1 500 po, que le sort détruit"
+    },
+    "materialCostGp": 1500,
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 hour",
+      "fr": "Concentration, jusqu’à 1 heure"
+    },
+    "lists": [
+      "bard",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "An immobile, Invisible, Cube-shaped prison composed of magical force springs into existence around an area you choose within range. The prison can be a cage or a solid box, as you choose. A prison in the shape of a cage can be up to 20 feet on a side and is made from 1/2-inch diameter bars spaced 1/2 inch apart. A prison in the shape of a box can be up to 10 feet on a side, creating a solid barrier that prevents any matter from passing through it and blocking any spells cast into or out from the area. When you cast the spell, any creature that is completely inside the cage’s area is trapped. Creatures only partially within the area, or those too large to fit inside it, are pushed away from the center of the area until they are completely outside it. A creature inside the cage can’t leave it by nonmagical means. If the creature tries to use teleportation or interplanar travel to leave, it must first make a Charisma saving throw. On a successful save, the creature can use that magic to exit the cage. On a failed save, the creature doesn’t exit the cage and wastes the spell or effect. The cage also extends into the Ethereal Plane, blocking ethereal travel. This spell can’t be dispelled by Dispel Magic.",
+      "fr": "Une prison cubique, immobile et Invisible de force magique se matérialise autour d’une zone que vous choisissez à portée. Il peut s’agir d’une cage ou d’une cellule aux parois pleines, à votre convenance. Une prison qui se présente comme une cage peut atteindre 6 m par côté. Elle se compose de barreaux de 1,25 cm de diamètre, espacés d’autant. Une prison aux parois pleines peut atteindre 3 m par côté. Ses parois empêchent toute matière d’y pénétrer et bloquent tout sort qui tenterait de les franchir dans un sens ou dans l’autre. À l’incantation du sort, toute créature entièrement comprise dans la zone de la prison s’y retrouve bloquée. Les créatures partiellement comprises dans la zone, ou trop grandes pour y loger, sont écartées du centre de la prison jusqu’à se retrouver entièrement en dehors. Une créature bloquée dans la prison ne peut en sortir par des moyens non magiques. Si un détenu tente de recourir à la téléportation ou au voyage interplanaire pour s’évader, il effectue d’abord un jet de sauvegarde de Charisme. En cas de réussite, la créature peut se servir de cette magie pour quitter la prison. En cas d’échec, elle ne sort pas de la zone et gaspille l’utilisation du sort ou de l’effet correspondant. La cage de force s’étend en outre dans le Plan Éthéré, ce qui empêche le voyage éthéré. Dissipation de la magie ne permet pas de dissiper ce sort."
+    },
+    "effect": {
+      "type": "special",
+      "id": "forcecage"
+    }
+  },
+  {
+    "id": "magnificent-mansion",
+    "name": {
+      "en": "Magnificent Mansion",
+      "fr": "Manoir somptueux"
+    },
+    "level": 7,
+    "school": "conjuration",
+    "castingTime": "minute",
+    "rangeFeet": 300,
+    "components": "V, S, M",
+    "material": {
+      "en": "a miniature door worth 15+ GP",
+      "fr": "une porte miniature d’une valeur minimale de 15 po"
+    },
+    "materialCostGp": 15,
+    "duration": {
+      "en": "24 hours",
+      "fr": "24 heures"
+    },
+    "lists": [
+      "bard",
+      "wizard"
+    ],
+    "description": {
+      "en": "You conjure a shimmering door in range that lasts for the duration. The door leads to an extradimensional dwelling and is 5 feet wide and 10 feet tall. You and any creature you designate when you cast the spell can enter the extradimensional dwelling as long as the door remains open. You can open or close it (no action required) if you are within 30 feet of it. While closed, the door is imperceptible. Beyond the door is a magnificent foyer with numerous chambers beyond. The dwelling’s atmosphere is clean, fresh, and warm. You can create any floor plan you like for the dwelling, but it can’t exceed 50 contiguous 10-foot Cubes. The place is furnished and decorated as you choose. It contains sufficient food to serve a nine-course banquet for up to 100 people. Furnishings and other objects created by this spell dissipate into smoke if removed from it. A staff of 100 near-transparent servants attends all who enter. You determine the appearance of these servants and their attire. They are invulnerable and obey your commands. Each servant can perform tasks that a human could perform, but they can’t attack or take any action that would directly harm another creature. Thus the servants can fetch things, clean, mend, fold clothes, light fires, serve food, pour wine, and so on. The servants can’t leave the dwelling. When the spell ends, any creatures or objects left inside the extradimensional space are expelled into the unoccupied spaces nearest to the entrance.",
+      "fr": "Vous invoquez une porte chatoyante à portée, qui persiste pour toute la durée. La porte, large de 1,50 m et haute de 3 m, ouvre sur une demeure extradimensionnelle. Vous et toute créature que vous désignez à l’incantation du sort pouvez pénétrer dans cette demeure tant que la porte reste ouverte. Vous pouvez l’ouvrir ou la refermer (pas d’action requise) si vous vous trouvez dans un rayon de 9 m d’elle. Tant qu’elle est fermée, on ne peut pas la percevoir. Par-delà la porte, un magnifique vestibule se dévoile, ouvrant sur de nombreuses pièces. L’atmosphère y est propre, douce et agréable. La configuration des étages est laissée à votre discrétion, mais l’espace total ne peut excéder l’équivalent de 50 Cubes contigus de 3 m. La demeure est meublée et décorée selon vos désirs. Elle renferme suffisamment de nourriture pour servir un banquet composé de neuf plats pour 100 convives. Les meubles et autres objets créés par ce sort se dissipent en fumée si on les sort du manoir. 100 serviteurs quasi transparents accueillent les invités. Vous décidez de l’aspect visuel de ces domestiques et de leur livrée. Invulnérables, ils obéissent à vos ordres. Les serviteurs peuvent accomplir toute tâche à la portée d’un humain, mais ils ne peuvent attaquer ni entreprendre d’action qui pourrait nuire directement à une autre créature. Ils peuvent donc aller chercher des objets, nettoyer, réparer, repasser les vêtements, allumer un feu, servir à manger et à boire, etc. Les domestiques ne peuvent pas quitter la demeure. Quand le sort prend fin, tous les objets et créatures qui occupent son espace extradimensionnel sont renvoyés dans les espaces inoccupés les plus proches de l’entrée."
+    }
+  },
+  {
+    "id": "mirage-arcane",
+    "name": {
+      "en": "Mirage Arcane",
+      "fr": "Mirage"
+    },
+    "level": 7,
+    "school": "illusion",
+    "castingTime": "tenMinutes",
+    "components": "V, S",
+    "duration": {
+      "en": "10 days",
+      "fr": "10 jours"
+    },
+    "lists": [
+      "bard",
+      "druid",
+      "wizard"
+    ],
+    "description": {
+      "en": "You make terrain in an area up to 1 mile square look, sound, smell, and even feel like some other sort of terrain. Open fields or a road could be made to resemble a swamp, hill, crevasse, or some other rough or impassable terrain. A pond can be made to seem like a grassy meadow, a precipice like a gentle slope, or a rock-strewn gully like a wide and smooth road. Similarly, you can alter the appearance of structures or add them where none are present. The spell doesn’t disguise, conceal, or add creatures. The illusion includes audible, visual, tactile, and olfactory elements, so it can turn clear ground into Difficult Terrain (or vice versa) or otherwise impede movement through the area. Any piece of the illusory terrain (such as a rock or stick) that is removed from the spell’s area disappears immediately. Creatures with Truesight can see through the illusion to the terrain’s true form; however, all other elements of the illusion remain, so while the creature is aware of the illusion’s presence, the creature can still physically interact with the illusion.",
+      "fr": "Vous faites en sorte que l’environnement d’une zone carrée de 1,5 km de côté apparaisse différemment sur tous les plans sensoriels. Ainsi, un champ ou une route pourrait se présenter comme un marais, une colline, une crevasse glaciaire ou quelque autre environnement accidenté ou infranchissable. Une mare pourrait apparaître comme une jolie prairie, un précipice comme une pente douce et un ravin comme une route large et dégagée. De même, vous pouvez altérer l’aspect des bâtiments ou en ajouter là où il n’y en a pas. Le sort ne permet pas de déguiser ni de cacher des créatures, ni d’en ajouter. L’illusion comprend des éléments auditifs, visuels, tactiles et olfactifs, si bien qu’un sol dégagé peut être transformé en Terrain difficile (et vice versa) ou gêner les déplacements dans la zone. Tout élément du terrain illusoire (pierre ou branche, par exemple) retiré de la zone du sort disparaît aussitôt. Les créatures dotées de la Vision lucide percent l’illusion et perçoivent le véritable environnement. Tous les autres éléments de l’illusion restent toutefois en place, si bien qu’une telle créature, consciente de l’illusion, peut toujours interagir physiquement avec ces éléments."
+    }
+  },
+  {
+    "id": "plane-shift",
+    "name": {
+      "en": "Plane Shift",
+      "fr": "Changement de plan"
+    },
+    "level": 7,
+    "school": "conjuration",
+    "castingTime": "action",
+    "rangeFeet": 0,
+    "components": "V, S, M",
+    "material": {
+      "en": "a forked, metal rod worth 250+ GP and attuned to a plane of existence",
+      "fr": "une badine métallique fourchue d’une valeur minimale de 250 po, accordée avec un plan d’existence"
+    },
+    "materialCostGp": 250,
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "instantanée"
+    },
+    "lists": [
+      "cleric",
+      "druid",
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "You and up to eight willing creatures who link hands in a circle are transported to a different plane of existence. You can specify a target destination in general terms, such as a specific city on the Elemental Plane of Fire or palace on the second level of the Nine Hells, and you appear in or near that destination, as determined by the GM. Alternatively, if you know the sigil sequence of a teleportation circle on another plane of existence, this spell can take you to that circle. If the teleportation circle is too small to hold all the creatures you transported, they appear in the closest unoccupied spaces next to the circle.",
+      "fr": "Vous et un maximum de huit créatures consentantes avec lesquelles vous formez un cercle en vous tenant par la main êtes transportés sur un autre plan d’existence. Vous pouvez spécifier une destination en des termes généraux, comme une cité donnée du Plan Élémentaire du Feu ou un palais précis sur la deuxième strate des Neuf Enfers, auquel cas vous apparaissez à destination ou à proximité (à l’appréciation du MJ). Ou bien, si vous connaissez la séquence de runes d’un cercle de téléportation sur un autre plan d’existence, ce sort vous transporte directement dans le cercle. Si le cercle de téléportation est trop petit pour accueillir toutes les créatures transportées, elles apparaissent dans les espaces inoccupés les plus proches du cercle."
+    }
+  },
+  {
+    "id": "prismatic-spray",
+    "name": {
+      "en": "Prismatic Spray",
+      "fr": "Embruns prismatiques"
+    },
+    "level": 7,
+    "school": "evocation",
+    "castingTime": "action",
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "instantanée"
+    },
+    "lists": [
+      "bard",
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "Eight rays of light flash from you in a 60-foot Cone. Each creature in the Cone makes a Dexterity saving throw. For each target, roll 1d8 to determine which color ray affects it, consulting the Prismatic Rays table. Prismatic Rays 1d8 Ray 1 Red. Failed Save: 12d6 Fire damage. Successful Save: Half as much damage. 2 Orange. Failed Save: 12d6 Acid damage. Successful Save: Half as much damage. 3 Yellow. Failed Save: 12d6 Lightning damage. Successful Save: Half as much damage. 4 Green. Failed Save: 12d6 Poison damage. Successful Save: Half as much damage. 5 Blue. Failed Save: 12d6 Cold damage. Successful Save: Half as much damage. 6 Indigo. Failed Save: The target has the Restrained condition and makes a Constitution saving throw at the end of each of its turns. If it successfully saves three times, the condition ends. If it fails three times, it has the Petrified condition until it is freed by an effect like the Greater Restoration spell. The successes and failures needn’t be consecutive; keep track of both until the target collects three of a kind. 7 Violet. Failed Save: The target has the Blinded condition and makes a Wisdom saving throw at the start of your next turn. On a successful save, the condition ends. On a failed save, the condition ends, and the creature teleports to another plane of existence (GM’s choice). 8 Special. The target is struck by two rays. Roll twice, rerolling any 8.",
+      "fr": "Huit rayons de lumière jaillissent de vous dans un Cône de 18 m. Chaque créature prise dans le Cône effectue un jet de sauvegarde de Dextérité. Pour chaque cible, lancez 1d8 pour déterminer le rayon de couleur qui l’affecte selon la table Rayons prismatiques. Rayons prismatiques 1d8 Rayon 1 Rouge. Échec au JS : 12d6 dégâts de feu. JS réussi : 1/2 dégâts. 2 Orange. Échec au JS : 12d6 dégâts d’acide. JS réussi : 1/2 dégâts. 3 Jaune. Échec au JS : 12d6 dégâts de foudre. JS réussi : 1/2 dégâts. 4 Vert. Échec au JS : 12d6 dégâts de poison. JS réussi : 1/2 dégâts. 5 Bleu. Échec au JS : 12d6 dégâts de froid. JS réussi : 1/2 dégâts. 6 Indigo. Échec au JS : La cible subit l’état Entravé et effectue un jet de sauvegarde de Constitution à la fin de chacun de ses tours. Si elle se sauvegarde trois fois, l’état prend fin. Si elle rate trois fois le JS, elle subit l’état Pétrifié jusqu’à en être libérée par un effet tel que restauration suprême. Ces réussites et échecs n’ont pas besoin d’être consécutifs ; notez-les quelque part, jusqu’à ce que la cible atteigne un total de trois pour l’un ou l’autre. 7 Violet. Échec au JS : La cible subit l’état Aveuglé et effectue un jet de sauvegarde de Sagesse au début de votre tour suivant. En cas de réussite, l’état prend fin. En cas d’échec, l’état prend fin, et la créature est téléportée dans un autre plan d’existence (choisi par le MJ). 8 Spécial. La cible est frappée par deux rayons. Lancez deux fois le dé, en rejouant tout 8."
+    },
+    "effect": {
+      "type": "special",
+      "id": "prismatic-spray"
+    }
+  },
+  {
+    "id": "project-image",
+    "name": {
+      "en": "Project Image",
+      "fr": "Image projetée"
+    },
+    "level": 7,
+    "school": "illusion",
+    "castingTime": "action",
+    "rangeFeet": 2640000,
+    "components": "V, S, M",
+    "material": {
+      "en": "a statuette of yourself worth 5+ GP",
+      "fr": "une statuette à votre effigie d’une valeur minimale de 5 po"
+    },
+    "materialCostGp": 5,
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 day",
+      "fr": "Concentration, jusqu’à 1 jour"
+    },
+    "lists": [
+      "bard",
+      "wizard"
+    ],
+    "description": {
+      "en": "You create an illusory copy of yourself that lasts for the duration. The copy can appear at any location within range that you have seen before, regardless of intervening obstacles. The illusion looks and sounds like you, but it is intangible. If the illusion takes any damage, it disappears, and the spell ends. You can see through the illusion’s eyes and hear through its ears as if you were in its space. As a Magic action, you can move it up to 60 feet and make it gesture, speak, and behave in whatever way you choose. It mimics your mannerisms perfectly. Physical interaction with the image reveals it to be illusory, since things can pass through it. A creature that takes the Study action to examine the image can determine that it is an illusion with a successful Intelligence (Investigation) check against your spell save DC. If a creature discerns the illusion for what it is, the creature can see through the image, and any noise it makes sounds hollow to the creature.",
+      "fr": "Vous créez une réplique illusoire de vous-même qui persiste pour toute la durée. Ce double peut apparaître en n’importe quel lieu à portée que vous avez déjà vu, quels que soient les obstacles qui vous en séparent. L’illusion présente votre aspect et sonne comme vous, mais elle est intangible. Si elle subit des dégâts, l’illusion disparaît et le sort prend fin. Vous voyez et entendez comme si vous vous trouviez dans son espace. Au prix de l’action Magie, vous pouvez déplacer votre double d’un maximum de 18 m et le faire bouger, parler et se comporter à votre guise. Il reproduit à merveille votre façon d’être. Toute interaction physique avec l’image percera l’illusion, car elle n’est pas tangible. Une créature qui entreprend l’action Étude pour examiner l’image peut comprendre qu’il s’agit d’une illusion en réussissant un test d’Intelligence (Investigation) assorti de votre DD de sauvegarde des sorts. Une créature qui perce l’illusion voit à travers l’image, tout son produit par l’illusion sonnant par ailleurs creux à ses oreilles."
+    }
+  },
+  {
+    "id": "regenerate",
+    "name": {
+      "en": "Regenerate",
+      "fr": "Régénération"
+    },
+    "level": 7,
+    "school": "transmutation",
+    "castingTime": "minute",
+    "rangeFeet": 0,
+    "components": "V, S, M",
+    "material": {
+      "en": "a prayer wheel",
+      "fr": "un moulin à prières"
+    },
+    "duration": {
+      "en": "1 hour",
+      "fr": "1 heure"
+    },
+    "lists": [
+      "bard",
+      "cleric",
+      "druid"
+    ],
+    "description": {
+      "en": "A creature you touch regains 4d8 + 15 Hit Points. For the duration, the target regains 1 Hit Point at the start of each of its turns, and any severed body parts regrow after 2 minutes.",
+      "fr": "Une créature que vous touchez physiquement récupère 4d8 + 15 points de vie. Pour toute la durée, la cible récupère 1 point de vie au début de chacun de ses tours et les parties sectionnées de son anatomie repoussent en 2 minutes."
+    },
+    "effect": {
+      "type": "heal",
+      "dice": "4d8+15",
+      "addModifier": false
+    }
+  },
+  {
+    "id": "resurrection",
+    "name": {
+      "en": "Resurrection",
+      "fr": "Résurrection"
+    },
+    "level": 7,
+    "school": "necromancy",
+    "castingTime": "hour",
+    "rangeFeet": 0,
+    "components": "V, S, M",
+    "material": {
+      "en": "a diamond worth 1,000+ GP, which the spell consumes",
+      "fr": "un diamant d’une valeur minimale de 1 000 po, que le sort détruit"
+    },
+    "materialCostGp": 1000,
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "instantanée"
+    },
+    "lists": [
+      "bard",
+      "cleric"
+    ],
+    "description": {
+      "en": "With a touch, you revive a dead creature that has been dead for no more than a century, didn’t die of old age, and wasn’t Undead when it died. The creature returns to life with all its Hit Points. This spell also neutralizes any poisons that affected the creature at the time of death. This spell closes all mortal wounds and restores any missing body parts. Coming back from the dead is an ordeal. The target takes a −4 penalty to D20 Tests. Every time the target finishes a Long Rest, the penalty is reduced by 1 until it becomes 0. Casting this spell to revive a creature that has been dead for 365 days or longer taxes you. Until you finish a Long Rest, you can’t cast spells again, and you have Disadvantage on D20 Tests.",
+      "fr": "D’un contact, vous ramenez à la vie une créature dont la mort ne remonte pas à plus d’un siècle, qui n’est pas morte de vieillesse et n’était pas un Mort-vivant au moment de mourir. La créature revient à la vie avec tous ses points de vie. Ce sort neutralise également tous les poisons qui affectaient la créature au moment de mourir. Ce sort referme toutes les blessures mortelles et restitue l’anatomie manquante. Revenir d’entre les morts demeure une épreuve. La cible subit un malus de –4 aux Tests d20. Chaque fois qu’elle termine un Repos long, ce malus diminue de 1, jusqu’à ce qu’il tombe à 0. L’incantation de ce sort s’avère éreintante lorsqu’il s’agit de ramener à la vie une créature morte depuis 365 jours ou plus. Tant que vous n’avez pas terminé de Repos long, vous ne pouvez plus lancer de sort et vous subissez le Désavantage aux Tests d20."
+    },
+    "effect": {
+      "type": "special",
+      "id": "resurrection"
+    }
+  },
+  {
+    "id": "reverse-gravity",
+    "name": {
+      "en": "Reverse Gravity",
+      "fr": "Inversion de la gravité"
+    },
+    "level": 7,
+    "school": "transmutation",
+    "castingTime": "action",
+    "rangeFeet": 100,
+    "components": "V, S, M",
+    "material": {
+      "en": "a lodestone and iron filings",
+      "fr": "une magnétite et de la limaille de fer"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "druid",
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "This spell reverses gravity in a 50-foot-radius, 100-foot high Cylinder centered on a point within range. All creatures and objects in that area that aren’t anchored to the ground fall upward and reach the top of the Cylinder. A creature can make a Dexterity saving throw to grab a fixed object it can reach, thus avoiding the fall upward. If a ceiling or an anchored object is encountered in this upward fall, creatures and objects strike it just as they would during a downward fall. If an affected creature or object reaches the Cylinder’s top without striking anything, it hovers there for the duration. When the spell ends, affected objects and creatures fall downward.",
+      "fr": "Ce sort inverse la gravité dans un Cylindre de 15 m de rayon et 30 m de haut centré sur un point à portée. Tous les objets et créatures de la zone qui ne sont pas ancrés au sol « chutent » vers le haut pour atteindre le sommet du Cylindre. Une créature a droit à un jet de sauvegarde de Dextérité pour saisir un objet fixé à portée d’allonge et ainsi éviter la « chute ». Si un plafond ou un objet ancré se présente en travers de la chute, les objets et créatures qui tombent le heurtent comme ils le feraient lors d’une chute normale. Les objets et créatures qui atteignent le sommet du Cylindre sans rien heurter y restent en suspension pour toute la durée. À la fin du sort, les objets et créatures affectés retombent vers le bas."
+    }
+  },
+  {
+    "id": "sequester",
+    "name": {
+      "en": "Sequester",
+      "fr": "Dissimulation suprême"
+    },
+    "level": 7,
+    "school": "transmutation",
+    "castingTime": "action",
+    "rangeFeet": 0,
+    "components": "V, S, M",
+    "material": {
+      "en": "gem dust worth 5,000+ GP, which the spell consumes",
+      "fr": "poudre de gemme d’une valeur minimale de 5 000 po, que le sort détruit"
+    },
+    "materialCostGp": 5000,
+    "duration": {
+      "en": "Until dispelled",
+      "fr": "jusqu’à dissipation"
+    },
+    "lists": [
+      "wizard"
+    ],
+    "description": {
+      "en": "With a touch, you magically sequester an object or a willing creature. For the duration, the target has the Invisible condition and can’t be targeted by Divination spells, detected by magic, or viewed remotely with magic. If the target is a creature, it enters a state of suspended animation; it has the Unconscious condition, doesn’t age, and doesn’t need food, water, or air. You can set a condition for the spell to end early. The condition can be anything you choose, but it must occur or be visible within 1 mile of the target. Examples include “after 1,000 years” or “when the tarrasque awakens.” This spell also ends if the target takes any damage.",
+      "fr": "D’un contact, vous isolez magiquement un objet ou une créature consentante. Pour toute la durée, la cible a l’état Invisible et les sorts de Divination ne peuvent pas la cibler, aucune magie ne peut la détecter ni l’observer à distance. Si la cible est une créature, elle sombre dans un état d’animation suspendue ; elle subit l’état Inconscient, ne vieillit pas et se passe de nourriture, d’eau et d’air. Vous pouvez fixer une condition qui mettra un terme prématuré au sort. Vous êtes libre de choisir n’importe quelle condition, mais elle doit intervenir ou être visible dans un rayon de 1,5 km de la cible. Ce peut être « au bout de 1 000 ans » ou « lorsque la tarasque s’éveillera », par exemple. Le sort prend également fin si la cible subit des dégâts."
+    }
+  },
+  {
+    "id": "simulacrum",
+    "name": {
+      "en": "Simulacrum",
+      "fr": "Simulacre"
+    },
+    "level": 7,
+    "school": "illusion",
+    "castingTime": "twelveHours",
+    "rangeFeet": 0,
+    "components": "V, S, M",
+    "material": {
+      "en": "powdered ruby worth 1,500+ GP, which the spell consumes",
+      "fr": "poudre de rubis d’une valeur minimale de 1 500 po, que le sort détruit"
+    },
+    "materialCostGp": 1500,
+    "duration": {
+      "en": "Until dispelled",
+      "fr": "jusqu’à dissipation"
+    },
+    "lists": [
+      "wizard"
+    ],
+    "description": {
+      "en": "You create a simulacrum of one Beast or Humanoid that is within 10 feet of you for the entire casting of the spell. You finish the casting by touching both the creature and a pile of ice or snow that is the same size as that creature, and the pile turns into the simulacrum, which is a creature. It uses the game statistics of the original creature at the time of casting, except it is a Construct, its Hit Point maximum is half as much, and it can’t cast this spell. The simulacrum is Friendly to you and creatures you designate. It obeys your commands and acts on your turn in combat. The simulacrum can’t gain levels, and it can’t take Short or Long Rests. If the simulacrum takes damage, the only way to restore its Hit Points is to repair it as you take a Long Rest, during which you expend components worth 100 GP per Hit Point restored. The simulacrum must stay within 5 feet of you for the repair. The simulacrum lasts until it drops to 0 Hit Points, at which point it reverts to snow and melts away. If you cast this spell again, any simulacrum you created with this spell is instantly destroyed.",
+      "fr": "Vous façonnez un simulacre d’une Bête ou d’un Humanoïde qui se trouve dans un rayon de 3 m pendant tout le temps d’incantation du sort. Vous terminez l’incantation en touchant physiquement la créature en même temps qu’un tas de neige ou de glace de même taille que la créature, le tas prenant alors la forme du simulacre ; une nouvelle créature. Il reprend le profil de la créature d’origine au moment de l’incantation, si ce n’est qu’il s’agit d’un Artificiel, que son maximum de points de vie est moitié moindre et qu’il ne peut pas lancer de sorts. Le simulacre est Amical envers vous et les créatures que vous désignez. Il obéit à vos ordres et agit à votre tour au combat. Le simulacre ne peut pas gagner de niveaux ni prendre de Repos, courts ou longs. Si le simulacre subit des dégâts, le seul moyen de lui restituer des points de vie consiste à le réparer lors d’un Repos long de votre part, durant lequel vous devez dépenser des composantes : l’équivalent de 100 po par point de vie restitué. Le simulacre doit rester dans un rayon de 1,50 m de vous durant toute l’opération. Le simulacre persiste jusqu’à ce qu’il tombe à 0 point de vie, après quoi il retrouve sa substance aqueuse et fond. Si vous relancez ce sort, tout autre simulacre actif que vous avez créé par ce même sort est aussitôt détruit."
+    }
+  },
+  {
+    "id": "symbol",
+    "name": {
+      "en": "Symbol",
+      "fr": "Symbole"
+    },
+    "level": 7,
+    "school": "abjuration",
+    "castingTime": "minute",
+    "rangeFeet": 0,
+    "components": "V, S, M",
+    "material": {
+      "en": "powdered diamond worth 1,000+ GP, which the spell consumes",
+      "fr": "poudre de diamant d’une valeur minimale de 1 000 po, que le sort détruit"
+    },
+    "materialCostGp": 1000,
+    "duration": {
+      "en": "Until dispelled or triggered",
+      "fr": "jusqu’à dissipation ou activation"
+    },
+    "lists": [
+      "bard",
+      "cleric",
+      "druid",
+      "wizard"
+    ],
+    "description": {
+      "en": "You inscribe a harmful glyph either on a surface (such as a section of floor or wall) or within an object that can be closed (such as a book or chest). The glyph can cover an area no larger than 10 feet in diameter. If you choose an object, it must remain in place; if it is moved more than 10 feet from where you cast this spell, the glyph is broken, and the spell ends without being triggered. The glyph is nearly imperceptible and requires a successful Wisdom (Perception) check against your spell save DC to notice. When you inscribe the glyph, you set its trigger and choose which effect the symbol bears: Death, Discord, Fear, Pain, Sleep, or Stunning. Each one is explained below. Set the Trigger. You decide what triggers the glyph when you cast the spell. For glyphs inscribed on a surface, common triggers include touching or stepping on the glyph, removing another object covering it, or approaching within a certain distance of it. For glyphs inscribed within an object, common triggers include opening that object or seeing the glyph. You can refine the trigger so that only creatures of certain types activate it (for example, the glyph could be set to affect Aberrations). You can also set conditions for creatures that don’t trigger the glyph, such as those who say a certain password. Once triggered, the glyph glows, filling a 60-foot-radius Sphere with Dim Light for 10 minutes, after which time the spell ends. Each creature in the Sphere when the glyph activates is targeted by its effect, as is a creature that enters the Sphere for the first time on a turn or ends its turn there. A creature is targeted only once per turn. Death. Each target makes a Constitution saving throw, taking 10d10 Necrotic damage on a failed save or half as much damage on a successful save. Discord. Each target makes a Wisdom saving throw. On a failed save, a target argues with other creatures for 1 minute. During this time, it is incapable of meaningful communication and has Disadvantage on attack rolls and ability checks. Fear. Each target must succeed on a Wisdom saving throw or have the Frightened condition for 1 minute. While Frightened, the target must move at least 30 feet away from the glyph on each of its turns, if able. Pain. Each target must succeed on a Constitution saving throw or have the Incapacitated condition for 1 minute. Sleep. Each target must succeed on a Wisdom saving throw or have the Unconscious condition for 10 minutes. A creature awakens if it takes damage or if someone takes an action to shake it awake. Stunning. Each target must succeed on a Wisdom saving throw or have the Stunned condition for 1 minute.",
+      "fr": "Vous inscrivez un glyphe nuisible à d’autres créatures, soit sur une surface (comme un pan de mur ou de sol), soit à l’intérieur d’un objet que l’on peut fermer (comme un livre ou un coffre). Le glyphe peut recouvrir une zone dont le diamètre ne dépasse pas 3 m. Si vous optez pour un objet, celui-ci doit rester à sa place ; si on le déplace de plus de 3 m de l’endroit où vous avez lancé le sort, le glyphe est rompu et le sort prend fin sans avoir été activé. Le glyphe est pratiquement imperceptible, au point qu’il faut réussir un test de Sagesse (Perception) assorti de votre DD de sauvegarde des sorts pour le remarquer. Lors de l’inscription du glyphe, vous décidez de son déclencheur et de l’effet porté par le symbole : discorde, douleur, étourdissement, mort, sommeil ou terreur. Chaque effet est expliqué ci-après. Déclencheur. Vous décidez ce qui le déclenche à l’incantation du sort. Dans le cas des glyphes de surface, les déclencheurs courants sont les suivants : toucher le glyphe, le fouler, retirer un objet qui le recouvre ou s’approcher dans un certain rayon. Pour les glyphes inscrits dans un objet, les déclencheurs courants sont l’ouverture de l’objet et la vue du glyphe. Vous pouvez préciser le déclencheur afin que seules les créatures d’un type donné l’activent (le glyphe ne pourrait ainsi affecter que les Aberrations). Vous pouvez aussi définir les critères de créatures qui ne déclenchent pas le glyphe, comme le fait de prononcer un certain mot de passe. Quand il s’active, le glyphe se met à luire en emplissant une Sphère de 18 m de rayon de Lumière faible pendant 10 minutes, après quoi le sort prend fin. Chaque créature prise dans la Sphère au moment de l’activation du glyphe est ciblée par son effet, de même que toute créature qui pénètre dans la Sphère pour la première fois d’un tour ou y termine son tour. Une même créature ne peut être ciblée qu’une fois par tour. Discorde. Chaque cible effectue un jet de sauvegarde de Sagesse. En cas d’échec, la cible se chamaille verbalement avec une autre créature pendant 1 minute. Tout ce temps, elle est incapable de communiquer de manière cohérente et ses jets d’attaque et tests de caractéristique s’effectuent avec le Désavantage. Douleur. Chaque cible doit réussir un jet de sauvegarde de Constitution sous peine de subir l’état Neutralisé pendant 1 minute. Étourdissement. Chaque cible doit réussir un jet de sauvegarde de Sagesse sous peine de subir l’état Étourdi pendant 1 minute. Mort. Chaque cible effectue un jet de sauvegarde de Constitution et subit 10d10 dégâts nécrotiques en cas d’échec, la moitié en cas de réussite. Sommeil. Chaque cible doit réussir un jet de sauvegarde de Sagesse sous peine de subir l’état Inconscient pendant 10 minutes. Une telle créature reprend connaissance si elle subit des dégâts ou si quelqu’un consacre une action à la secouer. Terreur. Chaque cible doit réussir un jet de sauvegarde de Sagesse sous peine de subir l’état Effrayé pendant 1 minute. Tant qu’une cible est ainsi Effrayée, elle doit s’éloigner au minimum de 9 m du glyphe à chacun de ses tours si elle en a la possibilité."
+    }
+  },
+  {
+    "id": "teleport",
+    "name": {
+      "en": "Teleport",
+      "fr": "Téléportation"
+    },
+    "level": 7,
+    "school": "conjuration",
+    "castingTime": "action",
+    "rangeFeet": 10,
+    "components": "V",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "instantanée"
+    },
+    "lists": [
+      "bard",
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "This spell instantly transports you and up to eight willing creatures that you can see within range, or a single object that you can see within range, to a destination you select. If you target an object, it must be Large or smaller, and it can’t be held or carried by an unwilling creature. The destination you choose must be known to you, and it must be on the same plane of existence as you. Your familiarity with the destination determines whether you arrive there successfully. The GM rolls 1d100 and consults the Teleportation Outcome table and the explanations after it. Teleportation Outcome Familiarity Mishap Similar Area Off Target On Target Permanent circle — — — 01–00 Linked object — — — 01–00 Very familiar 01–05 06–13 14–24 25–00 Seen casually 01–33 34–43 44–53 54–00 Viewed once or described 01–43 44–53 54–73 74–00 False destination 01–50 51–00 — — Familiarity. Here are the meanings of the terms in the table’s Familiarity column: “Permanent circle” means a permanent teleportation circle whose sigil sequence you know. “Linked object” means you possess an object taken from the desired destination within the last six months, such as a book from a wizard’s library. “Very familiar” is a place you have visited often, a place you have carefully studied, or a place you can see when you cast the spell. “Seen casually” is a place you have seen more than once but with which you aren’t very familiar. “Viewed once or described” is a place you have seen once, possibly using magic, or a place you know through someone else’s description, perhaps from a map. “False destination” is a place that doesn’t exist. Perhaps you tried to scry an enemy’s sanctum but instead viewed an illusion, or you are attempting to teleport to a location that no longer exists. Mishap. The spell’s unpredictable magic results in a difficult journey. Each teleporting creature (or the target object) takes 3d10 Force damage, and the GM rerolls on the table to see where you wind up (multiple mishaps can occur, dealing damage each time). Similar Area. You and your group (or the target object) appear in a different area that’s visually or thematically similar to the target area. You appear in the closest similar place. If you are heading for your home laboratory, for example, you might appear in another person’s laboratory in the same city. Off Target. You and your group (or the target object) appear 2d12 miles away from the destination in a random direction. Roll 1d8 for the direction: 1, east; 2, southeast; 3, south; 4, southwest; 5, west; 6, northwest; 7, north; or 8, northeast. On Target. You and your group (or the target object) appear where you intended.",
+      "fr": "Ce sort vous transporte instantanément, ainsi que huit créatures consentantes que vous voyez à portée, ou bien un seul objet que vous voyez à portée, vers la destination sélectionnée. Si vous ciblez un objet, il doit être de taille G ou inférieure et ne doit pas être porté par une créature non consentante. Vous devez connaître la destination que vous choisissez et elle doit se trouver sur le même plan d’existence que vous. Votre niveau de familiarité avec la destination détermine si vous y parvenez effectivement. Le MJ lance 1d100 en consultant la table Résultat de téléportation et l’explication correspondante. Résultat de téléportation Familiarité Incident Zone comparable Déviation Sur place Cercle permanent — — — 01–00 Objet lié — — — 01–00 Grande familiarité 01–05 06–13 14–24 25–00 Vu plusieurs fois 01–33 34–43 44–53 54–00 Vu une fois ou décrit 01–43 44–53 54–73 74–00 Destination factice 01–50 51–00 — — Familiarité. Les termes de la colonne Familiarité de la table se comprennent comme suit : « Cercle permanent » fait référence à un cercle de téléportation permanent dont vous connaissez la séquence de runes. « Objet lié » indique que vous détenez un objet rapporté de la destination souhaitée au cours des six derniers mois, comme un livre issu de la bibliothèque d’un Magicien. « Grande familiarité » correspond à un endroit où vous avez passé du temps, un lieu que vous avez étudié en profondeur ou un site que vous voyez à l’incantation du sort. « Vu plusieurs fois » représente un lieu que vous avez vu plus d’une fois, mais que vous connaissez finalement assez peu. « Vu une fois ou décrit » correspond à un site que vous n’avez vu qu’une fois, éventuellement par magie, ou un endroit qu’on vous a décrit avec un certain détail, éventuellement par le biais d’une carte. « Destination factice » correspond à un lieu qui n’existe pas. Vous avez par exemple tenté de scruter le sanctuaire de l’ennemi, mais avez été dupé par une illusion, à moins que vous cherchiez à atteindre un lieu qui n’existe plus. Incident. La magie imprévisible de ce sort se traduit par une mésaventure. Chaque créature téléportée (ou l’objet ciblé) subit 3d10 dégâts de force et le MJ rejoue sur la table pour voir où vous terminez (plusieurs incidents consécutifs sont possibles, entraînant chaque fois des dégâts). Zone comparable. Vous et votre groupe (ou l’objet ciblé) terminez dans une zone différente dont l’ambiance et l’aspect se rapprochent de la destination souhaitée. Vous apparaissez à l’endroit comparable le plus proche. Si vous souhaitiez rejoindre votre laboratoire, par exemple, vous pourriez aboutir dans celui d’une autre personne de la même ville. Déviation. Vous et votre groupe (ou l’objet ciblé) arrivez à 2d12 x 1,5 km et dans une direction aléatoire de la destination souhaitée. Lancez 1d8 pour la direction : 1, est ; 2, sud-est ; 3, sud ; 4, sud-ouest ; 5, ouest ; 6, nord-ouest ; 7, nord ; 8, nord-est. Sur place. Vous et votre groupe (ou l’objet ciblé) arrivez à l’endroit souhaité."
+    }
+  }
+]

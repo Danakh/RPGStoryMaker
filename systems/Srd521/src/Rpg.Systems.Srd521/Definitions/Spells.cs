@@ -8,7 +8,7 @@ namespace Rpg.Systems.Srd521.Definitions;
 
 public enum SpellSchool { Abjuration, Conjuration, Divination, Enchantment, Evocation, Illusion, Necromancy, Transmutation }
 
-public enum SpellCastingTime { Action, BonusAction, Reaction, Minute, TenMinutes, Hour, EightHours, TwentyFourHours }
+public enum SpellCastingTime { Action, BonusAction, Reaction, Minute, TenMinutes, Hour, EightHours, TwelveHours, TwentyFourHours }
 
 /// <summary>A spell of the SRD (content: spells.json). Only the spells the game needs so far are in the catalog.</summary>
 public sealed record SpellDefinition

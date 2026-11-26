@@ -2124,6 +2124,14 @@ public sealed partial class Fight
         var terms = new List<string>();
         foreach (var term in dice.Terms)
         {
+            // A flat bonus within the dice string itself (Finger of Death's "7d8+30", Regenerate's "4d8+15"): added once,
+            // never doubled on a Critical Hit (unlike a monster/weapon attack's own DamageBonus, kept apart by AttackOption).
+            if (term is ConstantTerm c)
+            {
+                total += c.Sign * c.Value;
+                terms.Add(RulesText.Signed(c.Sign * c.Value));
+                continue;
+            }
             if (term is not DiceTerm d)
                 continue;
             int count = critical ? d.Count * 2 : d.Count;

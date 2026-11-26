@@ -81,7 +81,7 @@ public static class Spellcasting
         { "bless", "shield-of-faith", "mage-armor", "guidance", "resistance", "sanctuary", "shillelagh", "aid", "invisibility", "mislead", "summon-dragon", "animate-objects", "spiritual-weapon", "arcane-hand", "spirit-guardians", "haste",
           "divine-favor", "heroism", "protection-from-evil-and-good", "dispel-evil-and-good", "magic-weapon", "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex", "blur", "light", "warding-bond", EnlargeEffect,
           FlyEffect, SeeInvisibilityEffect, "death-ward", "freedom-of-movement", "greater-invisibility", "stoneskin", "fire-shield", "conjure-woodland-beings", "conjure-minor-elementals",
-          "animal-shapes", "antimagic-field", "holy-aura", "mind-blank", "maze" };
+          "animal-shapes", "antimagic-field", "holy-aura", "mind-blank", "maze", "conjure-celestial", "forcecage" };
 
     /// <summary>The spells that make the caster Invisible until they attack, deal damage or cast a spell (Invisibility, Mislead).</summary>
     public static readonly IReadOnlySet<string> InvisibilityEffects = new HashSet<string> { "invisibility", "mislead" };
