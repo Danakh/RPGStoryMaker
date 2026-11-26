@@ -56,7 +56,6 @@ public class MonsterSpellTests
         Assert.Equal("Absorption de la foudre", Fr("flesh-golem", "Lightning Absorption"));
         Assert.Equal("Pattes d’araignée", Fr("vampire-spawn", "Spider Climb"));
         Assert.Equal("Résistance légendaire (3/jour)", Fr("unicorn", "Legendary Resistance (3/Day)"));
-        Assert.Equal("Pavois chatoyant", Fr("unicorn", "Shimmering Shield"));
         Assert.Equal("Sommeil (1/jour)", Fr("dust-mephit", "Sleep (1/Day)"));
         Assert.Equal("Souffle aveuglant", Catalog.Monsters["dust-mephit"].SaveAttacks.Single().Name.French);
         Assert.Equal("Coup de défense", Catalog.Monsters["wereboar"].Attacks.Single(a => a.Id == "gore").Name.French);

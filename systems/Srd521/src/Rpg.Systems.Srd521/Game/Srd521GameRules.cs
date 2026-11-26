@@ -333,6 +333,13 @@ public sealed class Srd521GameRules : IGameRules
         (true, new("sous l’eau", "underwater")),
     ];
 
+    /// <summary>Values of start_combat's "lair": whether the fight happens in a legendary monster's lair (more Legendary Action and Legendary Resistance uses, more victory XP).</summary>
+    internal static IReadOnlyList<(bool Lair, LocalizedText Label)> Lairs { get; } =
+    [
+        (false, new("hors de son antre", "outside its lair")),
+        (true, new("dans son antre", "in its lair")),
+    ];
+
     /// <summary>Values of start_combat's "surprise": who is caught unawares (Disadvantage on Initiative).</summary>
     internal static IReadOnlyList<(FightSurprise Surprise, LocalizedText Label)> Surprises { get; } =
     [
@@ -514,6 +521,9 @@ public sealed class Srd521GameRules : IGameRules
                 new("underwater", GmSchema.Enum(Waters.Select(w => w.Label[l])), new(
                     "« sous l'eau » quand le combat se déroule immergé (lac, mer, grotte inondée : armes gênées, résistance au feu) ; sinon « hors de l'eau »",
                     "\"underwater\" when the fight takes place submerged (lake, sea, flooded cave: impeded weapons, resistance to fire); otherwise \"out of the water\"")),
+                new("lair", GmSchema.Enum(Lairs.Select(w => w.Label[l])), new(
+                    "« dans son antre » quand le combat a lieu dans l'antre d'un monstre légendaire (plus d'utilisations d'action Légendaire et de Résistance légendaire, plus de PX à la victoire) ; sinon « hors de son antre »",
+                    "\"in its lair\" when the fight happens in a legendary monster's lair (more Legendary Action and Legendary Resistance uses, more victory XP); otherwise \"outside its lair\"")),
             ]),
             new(CastSpell, new("Le personnage lance un sort hors combat ; le moteur vérifie qu'il le connaît, dépense l'emplacement et applique l'effet.",
                 "The character casts a spell outside a fight; the engine checks the character knows it, spends the slot and applies the effect."),

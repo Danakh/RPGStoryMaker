@@ -526,6 +526,8 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                     return Invalid("cover", cover);
                 if (action.GetString("underwater") is { } water && ParseWater(water) is null)
                     return Invalid("underwater", water);
+                if (action.GetString("lair") is { } lair && ParseLair(lair) is null)
+                    return Invalid("lair", lair);
                 // A fight the GM improvises stays within the SRD's High budget for the party (the character and their
                 // living companions): models pick strong monsters by name ("Capitaine hobgobelin" for the captain of the
                 // watch) and kill a low-level character.
@@ -1436,7 +1438,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         // One fight: the first group that names a surprise sets it for the whole fight.
         var surprise = actions.Select(SurpriseOf).FirstOrDefault(s => s != FightSurprise.None);
         return new Srd521Encounter(this, Fight.Start(catalog, Sheet, actions.Select(EnemyGroup).ToList(), random, surprise, Ambient, companions: Group.FightCompanions,
-            cover: CoverOf(actions), allies: Group.FightAllies, sunlight: Sunlit, underwater: UnderwaterOf(actions)));
+            cover: CoverOf(actions), allies: Group.FightAllies, sunlight: Sunlit, underwater: UnderwaterOf(actions), lair: LairOf(actions)));
     }
 
     /// <summary>
@@ -1457,7 +1459,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
         var intro = LocalizedText.Create(l => l.Pick("Le combat reprend contre les survivants : ", "The fight resumes against the survivors: ")
             + string.Join(", ", standing.Select(s => $"{s.Name ?? catalog.Monsters[s.MonsterId].Name[l]} ({s.HitPoints}/{catalog.Monsters[s.MonsterId].HitPoints} {l.Pick("PV", "HP")})")) + ".");
         var surprise = actions.Select(SurpriseOf).FirstOrDefault(s => s != FightSurprise.None);
-        return new Srd521Encounter(this, Fight.Start(catalog, Sheet, resumed, random, surprise, Ambient, intro, Group.FightCompanions, CoverOf(actions), Group.FightAllies, Sunlit, UnderwaterOf(actions)));
+        return new Srd521Encounter(this, Fight.Start(catalog, Sheet, resumed, random, surprise, Ambient, intro, Group.FightCompanions, CoverOf(actions), Group.FightAllies, Sunlit, UnderwaterOf(actions), LairOf(actions)));
     }
 
     public IEncounter LoadEncounter(JsonElement state, IRandomSource random) =>
@@ -1477,9 +1479,16 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
     /// <summary>Whether a fight is underwater: one of its start_combat actions says so; missing = out of the water.</summary>
     private static bool UnderwaterOf(IReadOnlyList<GmAction> actions) => actions.Any(a => ParseWater(a.GetString("underwater")) == true);
 
+    /// <summary>Whether a fight happens in a legendary monster's lair: one of its start_combat actions says so; missing = outside it.</summary>
+    private static bool LairOf(IReadOnlyList<GmAction> actions) => actions.Any(a => ParseLair(a.GetString("lair")) == true);
+
     private static bool? ParseWater(string? text) =>
         text is null ? null
         : Srd521GameRules.Waters.Where(w => SameName(text, w.Label.French) || SameName(text, w.Label.English)).Select(w => (bool?)w.Underwater).FirstOrDefault();
+
+    private static bool? ParseLair(string? text) =>
+        text is null ? null
+        : Srd521GameRules.Lairs.Where(l => SameName(text, l.Label.French) || SameName(text, l.Label.English)).Select(l => (bool?)l.Lair).FirstOrDefault();
 
     private static FightCover? ParseCover(string? text) =>
         text is null ? null

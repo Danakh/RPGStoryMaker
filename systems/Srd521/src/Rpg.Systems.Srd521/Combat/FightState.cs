@@ -28,6 +28,8 @@ public sealed record FightState
     public Rpg.Game.World.LightLevel Light { get; init; }
     public bool Sunlight { get; init; }
     public bool Underwater { get; init; }
+    /// <summary>The fight happens in a legendary monster's lair (older saves: not in a lair).</summary>
+    public bool Lair { get; init; }
     /// <summary>The cover the place offers to creatures out of melee (older saves: none).</summary>
     public FightCover Cover { get; init; }
     /// <summary>Areas left on the ground (Grease, an oil poured); null without.</summary>

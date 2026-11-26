@@ -6,7 +6,7 @@ using Rpg.Systems.Srd521.Combat;
 namespace Rpg.Systems.Srd521.Cli.Commands;
 
 /// <summary>
-/// rpg combat &lt;name&gt; --monsters "2 goblin-warrior, wolf:far" [--companions "Mira,Pip:fighter"] [--distance near] [--light darkness|sunlight] [--underwater] [--auto] [--save] [--seed N]:
+/// rpg combat &lt;name&gt; --monsters "2 goblin-warrior, wolf:far" [--companions "Mira,Pip:fighter"] [--distance near] [--light darkness|sunlight] [--underwater] [--lair] [--auto] [--save] [--seed N]:
 /// a fight against SRD monsters, played turn by turn on the console (or automatically with --auto).
 /// The saved character is unchanged unless --save is given (hit points, conditions, uses, XP on a victory).
 /// </summary>
@@ -45,7 +45,8 @@ public static class CombatCommands
                 ?? throw new LocalizedException("--light : vive, soleil, faible ou ténèbres.", "--light: bright, sunlight, dim or darkness.");
 
         bool underwater = cli.HasFlag("underwater") || cli.HasFlag("sous-leau");
-        var fight = Fight.Start(catalog, sheet, groups, CliOptions.Random(cli), light: light, companions: companions, sunlight: sunlight, underwater: underwater);
+        bool lair = cli.HasFlag("lair") || cli.HasFlag("antre");
+        var fight = Fight.Start(catalog, sheet, groups, CliOptions.Random(cli), light: light, companions: companions, sunlight: sunlight, underwater: underwater, lair: lair);
         int printed = 0;
         void Flush()
         {

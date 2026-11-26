@@ -219,6 +219,8 @@ public sealed record MagicResistanceTrait : MonsterTrait;
 public sealed record LegendaryResistanceTrait : MonsterTrait
 {
     public required int PerDay { get; init; }
+    /// <summary>Uses a day while the fight is in the monster's lair (<see cref="Combat.Fight.Lair"/>); null: the same as <see cref="PerDay"/>.</summary>
+    public int? PerDayInLair { get; init; }
 }
 
 /// <summary>Reaction when hit by a melee attack roll while holding a weapon: +<see cref="Bonus"/> AC against that attack.</summary>
@@ -617,6 +619,81 @@ public sealed record MonsterSpellDefinition(string Spell, int Level, int Dc, int
     public bool OthersOnly { get; init; }
 }
 
+/// <summary>
+/// One option of a stat block's "Legendary Actions" (<see cref="MonsterLegendaryActions.Options"/>): it always reuses an
+/// attack, a save action, a heal or a move already in the stat block, never free text. The "kind" selects which.
+/// </summary>
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
+[JsonDerivedType(typeof(AttackLegendaryAction), "attack")]
+[JsonDerivedType(typeof(SaveAttackLegendaryAction), "saveAttack")]
+[JsonDerivedType(typeof(HealLegendaryAction), "heal")]
+[JsonDerivedType(typeof(MoveLegendaryAction), "move")]
+public abstract record LegendaryAction
+{
+    /// <summary>Unique among the stat block's legendary options (also a key of the state kept between rounds).</summary>
+    public required string Id { get; init; }
+    public required LocalizedText Name { get; init; }
+    public required LocalizedText Description { get; init; }
+    /// <summary>Besides spending a use, this option itself can't be taken again until the start of the monster's next turn (the unicorn's Shimmering Shield).</summary>
+    public bool OncePerRound { get; init; }
+}
+
+/// <summary>Makes one attack of <see cref="MonsterDefinition.Attacks"/> (the aboleth's Lash).</summary>
+public sealed record AttackLegendaryAction : LegendaryAction
+{
+    public required string AttackId { get; init; }
+}
+
+/// <summary>
+/// Uses one action of <see cref="MonsterDefinition.SaveAttacks"/> (its own target restriction, e.g. a Charmed or Grappled
+/// target, still applies), then heals the monster by <see cref="Heal"/> regardless of the save's outcome (the aboleth's
+/// Psychic Drain: Consume Memories, then regains 5 (1d10) Hit Points).
+/// </summary>
+public sealed record SaveAttackLegendaryAction : LegendaryAction
+{
+    public required string SaveAttackId { get; init; }
+    public string? Heal { get; init; }
+}
+
+/// <summary>
+/// Heals the monster, or grants itself or an ally (<see cref="Ally"/>) Temporary Hit Points, without an attack or a save
+/// (the unicorn's Shimmering Shield: Temporary Hit Points only — its +2 Armor Class until the unicorn's next turn is not
+/// modeled, the game's simplification).
+/// </summary>
+public sealed record HealLegendaryAction : LegendaryAction
+{
+    public string? Heal { get; init; }
+    public string? TemporaryHitPoints { get; init; }
+    /// <summary>May target an ally (a monster, never a party character) instead of itself.</summary>
+    public bool Ally { get; init; }
+    public int RangeFeet { get; init; } = 5;
+}
+
+/// <summary>
+/// Moves the monster toward a target without provoking Opportunity Attacks, then makes one attack of
+/// <see cref="MonsterDefinition.Attacks"/> (the unicorn's Charging Horn).
+/// </summary>
+public sealed record MoveLegendaryAction : LegendaryAction
+{
+    public required string AttackId { get; init; }
+    /// <summary>Feet of movement; null: half the monster's Speed.</summary>
+    public int? Feet { get; init; }
+}
+
+/// <summary>
+/// A stat block's "Legendary Actions" (SRD 5.2.1 has no separate lair actions: the lair variant only changes
+/// <see cref="UsesInLair"/>, <see cref="LegendaryResistanceTrait.PerDayInLair"/> and <see cref="MonsterDefinition.ExperienceInLair"/>).
+/// Immediately after another creature's turn, the monster may expend a use to take one of <see cref="Options"/>; it can't
+/// while Incapacitated, and it regains every use at the start of its own turns.
+/// </summary>
+public sealed record MonsterLegendaryActions
+{
+    public required int Uses { get; init; }
+    /// <summary>Uses while the fight is in the monster's lair (<see cref="Combat.Fight.Lair"/>); null: the same as <see cref="Uses"/>.</summary>
+    public int? UsesInLair { get; init; }
+    public required IReadOnlyList<LegendaryAction> Options { get; init; }
+}
+
 public sealed record MonsterDefinition
 {
     public required string Id { get; init; }
@@ -647,6 +724,8 @@ public sealed record MonsterDefinition
     /// <summary>"0", "1/8", "1/4", "1/2", "1", "2"…</summary>
     public required string ChallengeRating { get; init; }
     public required int Experience { get; init; }
+    /// <summary>XP while the fight is in the monster's lair (<see cref="Combat.Fight.Lair"/>, e.g. "CR 10 (5,900 XP, or 7,200 in lair)"); null: the same as <see cref="Experience"/>.</summary>
+    public int? ExperienceInLair { get; init; }
     public int ProficiencyBonus { get; init; } = 2;
     public IReadOnlyList<DamageType> Vulnerabilities { get; init; } = [];
     public IReadOnlyList<DamageType> Resistances { get; init; } = [];
@@ -660,6 +739,8 @@ public sealed record MonsterDefinition
     /// <summary>The spells of its "Spellcasting" the engine plays (a party character may Counterspell them).</summary>
     public IReadOnlyList<MonsterSpellDefinition> Spells { get; init; } = [];
     public IReadOnlyList<MonsterTrait> Traits { get; init; } = [];
+    /// <summary>The stat block's "Legendary Actions" (CR 11 and up); null for a monster without any.</summary>
+    public MonsterLegendaryActions? LegendaryActions { get; init; }
     /// <summary>
     /// A stat block a spell summons (Find Steed's Otherworldly Steed, generated per spell level): no CR, never a foe the GM
     /// may start a fight against, left out of the GM's monster lists.

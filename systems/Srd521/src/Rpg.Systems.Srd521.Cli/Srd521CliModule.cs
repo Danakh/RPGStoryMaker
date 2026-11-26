@@ -64,7 +64,7 @@ public sealed class Srd521CliModule : ICliModule
           rpg rest <name> short|long [--dice N] [--seed N]
               Short Rest (Hit Point Dice spent while HP are missing, at most N) or Long Rest; stored on the sheet.
 
-          rpg combat <name> --monsters "<n> <monster>[:distance], …" [--distance melee|near|far] [--light bright|sunlight|dim|darkness] [--underwater] [--auto] [--save] [--seed N]
+          rpg combat <name> --monsters "<n> <monster>[:distance], …" [--distance melee|near|far] [--light bright|sunlight|dim|darkness] [--underwater] [--lair] [--auto] [--save] [--seed N]
               Fight against SRD monsters (rpg content monsters), played turn by turn or automatically (--auto).
               E.g.: rpg combat Thorin --monsters "2 goblin-warrior, wolf:far" --seed 1
               --save stores HP, conditions, uses and XP (victory) on the sheet.

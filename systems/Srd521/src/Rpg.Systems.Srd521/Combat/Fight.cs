@@ -208,8 +208,8 @@ public sealed partial class Fight
     /// <summary>The combatant of the companion of id <paramref name="companionId"/> in the game, or null when it does not fight.</summary>
     public Combatant? CompanionOf(string companionId) => Companions.FirstOrDefault(c => c.Id == CompanionPrefix + companionId);
 
-    /// <summary>XP of the defeated enemies.</summary>
-    public int ExperienceEarned => Enemies.Where(e => e.Dead).Sum(ExperienceOf);
+    /// <summary>XP of the defeated enemies (their lair XP, in a lair fight).</summary>
+    public int ExperienceEarned => Enemies.Where(e => e.Dead).Sum(e => ExperienceOf(e, Lair));
 
     /// <summary>The player character's sheet with the combat's consequences: hit points, conditions, expended uses.</summary>
     public CharacterSheet ResultingSheet => ResultingSheetOf(Player);
@@ -243,9 +243,9 @@ public sealed partial class Fight
     public static Fight Start(RulesCatalog catalog, CharacterSheet sheet, IEnumerable<EnemyGroup> enemies, IRandomSource random,
         FightSurprise surprise = FightSurprise.None, LightLevel light = LightLevel.Bright, LocalizedText? intro = null,
         IReadOnlyList<FightCompanion>? companions = null, FightCover cover = FightCover.None, IReadOnlyList<FightAlly>? allies = null,
-        bool sunlight = false, bool underwater = false)
+        bool sunlight = false, bool underwater = false, bool lair = false)
     {
-        var combat = new Fight(catalog, random) { Light = light, Sunlight = sunlight && light == LightLevel.Bright && !underwater, Underwater = underwater, Cover = cover };
+        var combat = new Fight(catalog, random) { Light = light, Sunlight = sunlight && light == LightLevel.Bright && !underwater, Underwater = underwater, Lair = lair, Cover = cover };
         combat.Setup(Equipment.Upgrade(sheet, catalog), companions ?? [], enemies.ToList(), surprise, intro, allies ?? []);
         return combat;
     }
@@ -262,6 +262,7 @@ public sealed partial class Fight
             Light = state.Light,
             Sunlight = state.Sunlight,
             Underwater = state.Underwater,
+            Lair = state.Lair,
             Cover = state.Cover,
         };
         fight._lingering.AddRange(state.LingeringAreas ?? []);
@@ -305,6 +306,7 @@ public sealed partial class Fight
         Light = Light,
         Sunlight = Sunlight,
         Underwater = Underwater,
+        Lair = Lair,
         Cover = Cover,
         LingeringAreas = _lingering.Count == 0 ? null : _lingering.ToList(),
     };
@@ -650,6 +652,7 @@ public sealed partial class Fight
             FreeFromGrapple(c, FreedomOfMovement(c)!);
         }
         c.MovementLeft = Math.Max(0, Speed(c) - (slips ? FreedomEscapeFeet : 0));
+        RegainLegendaryActions(c);
         HeroicWarrior(c);
         BeginTurnSpells(c);
         BurnAtTurnStart(c);
@@ -709,6 +712,8 @@ public sealed partial class Fight
         }
         if (c.VexTargetId is not null && --c.VexTurns <= 0)
             c.VexTargetId = null;
+        if (!IsOver)
+            ResolveLegendaryActions(c);
 
         _turnIndex = (_turnIndex + 1) % _order.Count;
         if (_turnIndex == 0)
@@ -1581,6 +1586,8 @@ public sealed partial class Fight
         /// <summary>An attack made with a monster's Bonus Action (Rampage).</summary>
         Bonus,
         Retaliation,
+        /// <summary>An attack made with a monster's Legendary Action (the aboleth's Lash, the unicorn's Charging Horn).</summary>
+        Legendary,
     }
 
     private void OpportunityAttack(Combatant attacker, Combatant target)
@@ -1840,6 +1847,7 @@ public sealed partial class Fight
             AttackKind.Readied => new LocalizedText(" (Intention, Réaction)", " (Ready, Reaction)"),
             AttackKind.Bonus => new LocalizedText(" (action Bonus)", " (Bonus Action)"),
             AttackKind.Retaliation => new LocalizedText(" (Représailles, Réaction)", " (Retaliation, Reaction)"),
+            AttackKind.Legendary => new LocalizedText(" (action Légendaire)", " (Legendary Action)"),
             _ => LocalizedText.Empty,
         };
         var outcome = !hit ? new LocalizedText("raté", "miss") : critical ? new("Coup critique !", "Critical Hit!") : new("touché", "hit");
