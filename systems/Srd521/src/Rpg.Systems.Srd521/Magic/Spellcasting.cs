@@ -80,7 +80,8 @@ public static class Spellcasting
     public static readonly IReadOnlySet<string> LastingEffects = new HashSet<string>
         { "bless", "shield-of-faith", "mage-armor", "guidance", "resistance", "sanctuary", "shillelagh", "aid", "invisibility", "mislead", "summon-dragon", "animate-objects", "spiritual-weapon", "arcane-hand", "spirit-guardians", "haste",
           "divine-favor", "heroism", "protection-from-evil-and-good", "dispel-evil-and-good", "magic-weapon", "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex", "blur", "light", "warding-bond", EnlargeEffect,
-          FlyEffect, SeeInvisibilityEffect, "death-ward", "freedom-of-movement", "greater-invisibility", "stoneskin", "fire-shield", "conjure-woodland-beings", "conjure-minor-elementals" };
+          FlyEffect, SeeInvisibilityEffect, "death-ward", "freedom-of-movement", "greater-invisibility", "stoneskin", "fire-shield", "conjure-woodland-beings", "conjure-minor-elementals",
+          "animal-shapes", "antimagic-field", "holy-aura", "mind-blank", "maze" };
 
     /// <summary>The spells that make the caster Invisible until they attack, deal damage or cast a spell (Invisibility, Mislead).</summary>
     public static readonly IReadOnlySet<string> InvisibilityEffects = new HashSet<string> { "invisibility", "mislead" };
@@ -282,7 +283,8 @@ public static class Spellcasting
     /// <summary>Spells whose effect may be cast on another member of the party and kept on their sheet.</summary>
     public static readonly IReadOnlySet<string> AllyEffects = new HashSet<string>
         { "bless", "shield-of-faith", "mage-armor", "guidance", "resistance", "sanctuary", "aid", "invisibility", "haste", "heroism",
-          "protection-from-evil-and-good", "barkskin", "longstrider", "warding-bond", EnlargeEffect, FlyEffect, "death-ward", "freedom-of-movement", "greater-invisibility", "stoneskin" };
+          "protection-from-evil-and-good", "barkskin", "longstrider", "warding-bond", EnlargeEffect, FlyEffect, "death-ward", "freedom-of-movement", "greater-invisibility", "stoneskin",
+          "mind-blank" };
 
     /// <summary>Enlarge/Reduce: its "enlarge" effect on a willing member of the party (the "reduce" effect stays told by the GM).</summary>
     public const string EnlargeEffect = "enlarge-reduce";

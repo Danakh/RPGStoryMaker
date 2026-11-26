@@ -1,6 +1,7 @@
 using Rpg.Localization;
 using Rpg.Systems.Srd521.Abilities;
 using Rpg.Systems.Srd521.Checks;
+using Rpg.Systems.Srd521.Conditions;
 using Rpg.Systems.Srd521.Definitions;
 using Rpg.Systems.Srd521.Text;
 
@@ -130,6 +131,9 @@ public static class CharacterEvaluator
             stats.Resistances.Add(DamageType.Fire);
         if (sheet.ActiveSpells.Contains("freedom-of-movement"))
             stats.FreedomOfMovementSource ??= new("Liberté de mouvement", "Freedom of Movement");
+        // Mind Blank: Immunity to the Charmed condition (its Psychic damage immunity and anti-scrying effects are told, not computed).
+        if (sheet.ActiveSpells.Contains("mind-blank"))
+            stats.ConditionImmunities.Add(Condition.Charmed);
         // Potions with a lasting effect drunk (Potion of Climbing, of Water Breathing): their grants while it lasts (item effect = the item's id).
         foreach (var effect in sheet.ItemEffects)
             if (catalog.Items.GetValueOrDefault(effect) is GearDefinition { Use: LastingItemUse lasting } potion)

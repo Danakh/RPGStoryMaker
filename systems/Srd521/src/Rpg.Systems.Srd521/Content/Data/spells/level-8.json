@@ -1,0 +1,515 @@
+[
+  {
+    "id": "animal-shapes",
+    "name": {
+      "en": "Animal Shapes",
+      "fr": "Métamorphose animale"
+    },
+    "level": 8,
+    "school": "transmutation",
+    "castingTime": "action",
+    "rangeFeet": 30,
+    "components": "V, S",
+    "duration": {
+      "en": "24 hours",
+      "fr": "24 heures"
+    },
+    "lists": [
+      "druid"
+    ],
+    "description": {
+      "en": "Choose any number of willing creatures that you can see within range. Each target shape-shifts into a Large or smaller Beast of your choice that has a Challenge Rating of 4 or lower. You can choose a different form for each target. On later turns, you can take a Magic action to transform the targets again. A target’s game statistics are replaced by the chosen Beast’s statistics, but the target retains its creature type; Hit Points; Hit Point Dice; alignment; ability to communicate; and Intelligence, Wisdom, and Charisma scores. The target’s actions are limited by the Beast form’s anatomy, and it can’t cast spells. The target’s equipment melds into the new form, and the target can’t use any of that equipment while in that form. The target gains a number of Temporary Hit Points equal to the Hit Points of the first form into which it shape-shifts. These Temporary Hit Points vanish if any remain when the spell ends. The transformation lasts for the duration or until the target ends it as a Bonus Action.",
+      "fr": "Choisissez autant de créatures consentantes que vous souhaitez, parmi celles que vous voyez à portée. Chaque cible se transforme en Bête de taille G ou inférieure de votre choix, dont le facteur de puissance ne dépasse pas 4. Vous pouvez opter pour une forme différente pour chaque cible. Aux tours suivants, vous pouvez entreprendre l’action Magie pour de nouveau transformer les cibles. Le profil de jeu de chaque cible est remplacé par celui de la Bête choisie, à l’exception de son type de créature, de ses points de vie et dés de vie, de sa faculté de communication, de son alignement et de ses valeurs d’Intelligence, Sagesse et Charisme, qui restent les siens. Les actions de la cible sont limitées par l’anatomie de la Bête retenue et elle ne peut pas lancer de sorts. L’équipement porté par la cible se fond dans sa nouvelle forme, sachant qu’elle ne peut pas recourir à cet équipement tant qu’elle reste sous cette forme. La cible reçoit autant de points de vie temporaires que les points de vie de la première forme adoptée. Ces points de vie temporaires disparaissent s’il en reste à la fin du sort. La transformation persiste pour toute la durée, sauf si la cible y met un terme par une action Bonus."
+    },
+    "effect": {
+      "type": "special",
+      "id": "animal-shapes"
+    }
+  },
+  {
+    "id": "antimagic-field",
+    "name": {
+      "en": "Antimagic Field",
+      "fr": "Champ antimagie"
+    },
+    "level": 8,
+    "school": "abjuration",
+    "castingTime": "action",
+    "components": "V, S, M (iron filings)",
+    "material": {
+      "en": "iron filings",
+      "fr": "limaille de fer"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 hour",
+      "fr": "Concentration, jusqu’à 1 heure"
+    },
+    "lists": [
+      "cleric",
+      "wizard"
+    ],
+    "description": {
+      "en": "An aura of antimagic surrounds you in 10-foot Emanation. No one can cast spells, take Magic actions, or create other magical effects inside the aura, and those things can’t target or otherwise affect anything inside it. Magical properties of magic items don’t work inside the aura or on anything inside it. Areas of effect created by spells or other magic can’t extend into the aura, and no one can teleport into or out of it or use planar travel there. Portals close temporarily while in the aura. Ongoing spells, except those cast by an Artifact or a deity, are suppressed in the area. While an effect is suppressed, it doesn’t function, but the time it spends suppressed counts against its duration. Dispel Magic has no effect on the aura, and the auras created by different Antimagic Field spells don’t nullify each other.",
+      "fr": "Une aura d’antimagie vous entoure sous forme d’une Émanation de 3 m. Nul ne peut lancer de sorts dans la zone, ni y entreprendre l’action Magie ou y produire des effets magiques. De tels effets, quelle que soit leur source, n’ont en outre aucun effet sur les cibles dans la zone. Les propriétés magiques des objets magiques ne fonctionnent pas à l’intérieur de l’aura ni sur ce qui s’y trouve. Les zones d’effet produites par des sorts ou effets magiques n’englobent pas l’aura et nul ne peut se téléporter ou recourir au voyage planaire pour entrer dans l’aura ou en sortir. Les portails sont fermés tant qu’ils sont dans l’aura. Les sorts en cours, à l’exception de ceux qui émanent d’un artefact ou d’une divinité, sont réprimés dans l’aura. Tant qu’un effet est réprimé, il n’est pas actif, mais tout le temps qu’il passe ainsi réprimé est décompté de sa durée. Dissipation de la magie reste sans effet sur l’aura, et les auras créées par plusieurs sorts champ antimagie ne s’annulent pas mutuellement."
+    },
+    "effect": {
+      "type": "special",
+      "id": "antimagic-field"
+    }
+  },
+  {
+    "id": "antipathy-sympathy",
+    "name": {
+      "en": "Antipathy/Sympathy",
+      "fr": "Aversion/attirance"
+    },
+    "level": 8,
+    "school": "enchantment",
+    "castingTime": "hour",
+    "rangeFeet": 60,
+    "components": "V, S, M (a mix of vinegar and honey)",
+    "material": {
+      "en": "a mix of vinegar and honey",
+      "fr": "un mélange de vinaigre et de miel"
+    },
+    "duration": {
+      "en": "10 days",
+      "fr": "10 jours"
+    },
+    "lists": [
+      "bard",
+      "druid",
+      "wizard"
+    ],
+    "description": {
+      "en": "As you cast the spell, choose whether it creates antipathy or sympathy, and target one creature or object that is Huge or smaller. Then specify a kind of creature, such as red dragons, goblins, or vampires. A creature of the chosen kind makes a Wisdom saving throw when it comes within 120 feet of the target. Your choice of antipathy or sympathy determines what happens to a creature when it fails that save: Antipathy. The creature has the Frightened condition. The Frightened creature must use its movement on its turns to get as far away as possible from the target, moving by the safest route. Sympathy. The creature has the Charmed condition. The Charmed creature must use its movement on its turns to get as close as possible to the target, moving by the safest route. If the creature is within 5 feet of the target, the creature can’t willingly move away. If the target damages the Charmed creature, that creature can make a Wisdom saving throw to end the effect, as described below. Ending the Effect. If the Frightened or Charmed creature ends its turn more than 120 feet away from the target, the creature makes a Wisdom saving throw. On a successful save, the creature is no longer affected by the target. A creature that successfully saves against this effect is immune to it for 1 minute, after which it can be affected again.",
+      "fr": "À l’incantation, choisissez si le sort produit de l’aversion ou de l’attirance, et ciblez une créature ou un objet de taille TG ou inférieure. Spécifiez alors une catégorie de créatures, comme les dragons rouges, les gobelins ou les vampires. Toute créature de la catégorie désignée effectue un jet de sauvegarde de Sagesse quand elle entre dans un rayon de 36 m de la cible. Ce qui arrive à une telle créature si elle rate son JS dépend de votre choix : attirance ou aversion. Attirance. La créature subit l’état Charmé. La créature Charmée doit consacrer le déplacement de ses tours à se rapprocher autant que possible de la cible par le chemin le plus sûr. Si la créature se trouve dans un rayon de 1,50 m de la cible, elle ne peut s’en éloigner volontairement. Si la cible inflige des dégâts à la créature Charmée, cette dernière peut réitérer le JS Sagesse pour mettre un terme à l’effet, comme décrit ci-après. Aversion. La créature subit l’état Effrayé. La créature Effrayée doit consacrer le déplacement de ses tours à s’éloigner autant que possible de la cible par le chemin le plus sûr. Mettre fin à l’effet. Une créature ainsi Charmée ou Effrayée qui termine son tour au-delà de 36 m de la cible effectue un jet de sauvegarde de Sagesse. En cas de réussite, la créature n’est plus affectée par la cible. Une créature qui réussit son JS contre cet effet est immunisée contre celui-ci pendant 1 minute, après quoi elle peut de nouveau être affectée."
+    }
+  },
+  {
+    "id": "befuddlement",
+    "name": {
+      "en": "Befuddlement",
+      "fr": "Aliénation"
+    },
+    "level": 8,
+    "school": "enchantment",
+    "castingTime": "action",
+    "rangeFeet": 150,
+    "components": "V, S, M (a key ring with no keys)",
+    "material": {
+      "en": "a key ring with no keys",
+      "fr": "l’anneau seul d’un trousseau de clefs"
+    },
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "instantanée"
+    },
+    "lists": [
+      "bard",
+      "druid",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "You blast the mind of a creature that you can see within range. The target makes an Intelligence saving throw. On a failed save, the target takes 10d12 Psychic damage and can’t cast spells or take the Magic action. At the end of every 30 days, the target repeats the save, ending the effect on a success. The effect can also be ended by the Greater Restoration, Heal, or Wish spell. On a successful save, the target takes half as much damage only.",
+      "fr": "Vous assaillez l’esprit d’une créature que vous voyez à portée. La cible effectue un jet de sauvegarde d’Intelligence. En cas d’échec, elle subit 10d12 dégâts psychiques et ne peut pas lancer de sort ni entreprendre l’action Magie. À l’issue de chaque tranche de 30 jours, la cible réitère le JS et met un terme à l’effet en cas de réussite. Les sorts guérison, restauration suprême et souhait mettent également chacun fin à l’effet. En cas de réussite, la cible subit uniquement la moitié de ces dégâts."
+    },
+    "effect": {
+      "type": "save",
+      "ability": "intelligence",
+      "damage": "10d12",
+      "damageType": "psychic",
+      "halfOnSuccess": true
+    }
+  },
+  {
+    "id": "clone",
+    "name": {
+      "en": "Clone",
+      "fr": "Clone"
+    },
+    "level": 8,
+    "school": "necromancy",
+    "castingTime": "hour",
+    "rangeFeet": 0,
+    "components": "V, S, M (a diamond worth 1,000+ GP, which the spell consumes, and a sealable vessel worth 2,000+ GP that is large enough to hold the creature being cloned)",
+    "material": {
+      "en": "a diamond worth 1,000+ GP, which the spell consumes, and a sealable vessel worth 2,000+ GP that is large enough to hold the creature being cloned",
+      "fr": "un diamant d’une valeur minimale de 1 000 po que le sort détruit et un récipient d’une valeur minimale de 2 000 po, assez grand pour contenir la créature à cloner"
+    },
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "instantanée"
+    },
+    "lists": [
+      "wizard"
+    ],
+    "description": {
+      "en": "You touch a creature or at least 1 cubic inch of its flesh. An inert duplicate of that creature forms inside the vessel used in the spell’s casting and finishes growing after 120 days; you choose whether the finished clone is the same age as the creature or younger. The clone remains inert and endures indefinitely while its vessel remains undisturbed. If the original creature dies after the clone finishes forming, the creature’s soul transfers to the clone if the soul is free and willing to return. The clone is physically identical to the original and has the same personality, memories, and abilities, but none of the original’s equipment. The creature’s original remains, if any, become inert and can’t be revived, since the creature’s soul is elsewhere.",
+      "fr": "Vous touchez physiquement une créature ou au moins 15 cm3 de sa chair. Une réplique inerte se forme à l’intérieur d’un récipient utilisé pour l’incantation, sa croissance jusqu’à maturité demandant 120 jours. Vous décidez si le clone est une version plus jeune de la créature ou du même âge. Le clone reste inerte et immarcescible tant que le récipient n’est pas endommagé. Si, une fois le clone formé, la créature d’origine meurt, son âme (à condition qu’elle soit libre et consentante) est transférée dans le clone. Le clone est identique à l’original sur le plan physique et présente la même personnalité ; ses souvenirs sont les mêmes, ainsi que ses caractéristiques, mais il ne récupère rien de l’équipement de la créature clonée. La dépouille du cloné, si elle existe, devient inerte et ne pourra être ramenée à la vie, étant donné que l’âme de la créature est ailleurs."
+    }
+  },
+  {
+    "id": "control-weather",
+    "name": {
+      "en": "Control Weather",
+      "fr": "Contrôle du climat"
+    },
+    "level": 8,
+    "school": "transmutation",
+    "castingTime": "tenMinutes",
+    "components": "V, S, M (burning incense)",
+    "material": {
+      "en": "burning incense",
+      "fr": "de l’encens qui brûle"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 8 hours",
+      "fr": "Concentration, jusqu’à 8 heures"
+    },
+    "lists": [
+      "cleric",
+      "druid",
+      "wizard"
+    ],
+    "description": {
+      "en": "You take control of the weather within 5 miles of you for the duration. You must be outdoors to cast this spell, and it ends early if you go indoors. When you cast the spell, you change the current weather conditions, which are determined by the GM. You can change precipitation, temperature, and wind. It takes 1d4 × 10 minutes for the new conditions to take effect. Once they do so, you can change the conditions again. When the spell ends, the weather gradually returns to normal. When you change the weather conditions, find a current condition on the following tables and change its stage by one, up or down. When changing the wind, you can change its direction. Precipitation Stage Condition 1 Clear 2 Light clouds 3 Overcast or ground fog 4 Rain, hail, or snow 5 Torrential rain, driving hail, or blizzard Temperature Stage Condition 1 Heat wave 2 Hot 3 Warm 4 Cool 5 Cold 6 Freezing Wind Stage Condition 1 Calm 2 Moderate wind 3 Strong wind 4 Gale 5 Storm",
+      "fr": "Vous prenez le contrôle du climat dans un rayon de 7,5 km pour toute la durée. Vous devez vous trouver en extérieur pour lancer ce sort, qui prend fin prématurément dès que vous êtes à l’intérieur. À l’incantation du sort, vous altérez les conditions climatiques du moment, déterminées par le MJ. Vous pouvez modifier les précipitations, la température et le vent. Les nouvelles conditions mettent 1d4 x 10 minutes à prendre effet. Après ce laps de temps, vous pouvez à nouveau altérer les conditions. Quand le sort prend fin, le temps revient progressivement à la normale. Lorsque vous changez les conditions climatiques, identifiez celles du moment dans les tables qui suivent et changez-en le stade d’un cran, vers le haut ou le bas. Lorsque vous modifiez le vent, vous pouvez en changer la direction. Précipitations Stade Conditions 1 Ciel dégagé 2 Quelques nuages 3 Ciel chargé ou brume au sol 4 Pluie, grêle ou neige 5 Pluie torrentielle, grêle battante ou blizzard Température Stade Conditions 1 Caniculaire 2 Chaud 3 Doux 4 Frais 5 Froid 6 Glacial Vent Stade Conditions 1 Calme 2 Vent modéré 3 Vent fort 4 Vent violent 5 Tempête"
+    }
+  },
+  {
+    "id": "demiplane",
+    "name": {
+      "en": "Demiplane",
+      "fr": "Demi-plan"
+    },
+    "level": 8,
+    "school": "conjuration",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "S",
+    "duration": {
+      "en": "1 hour",
+      "fr": "1 heure"
+    },
+    "lists": [
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "You create a shadowy Medium door on a flat solid surface that you can see within range. This door can be opened and closed, and it leads to a demiplane that is an empty room 30 feet in each dimension, made of wood or stone (your choice). When the spell ends, the door vanishes, and any objects inside the demiplane remain there. Any creatures inside also remain unless they opt to be shunted through the door as it vanishes, landing with the Prone condition in the unoccupied spaces closest to the door’s former space. Each time you cast this spell, you can create a new demiplane or connect the shadowy door to a demiplane you created with a previous casting of this spell. Additionally, if you know the nature and contents of a demiplane created by a casting of this spell by another creature, you can connect the shadowy door to that demiplane instead.",
+      "fr": "Vous créez une porte ombreuse de taille M sur une surface solide plate que vous voyez à portée. Cette porte peut s’ouvrir et se fermer, et ouvre sur un demi-plan : une salle vide dont chaque dimension est de 9 m, faite de bois ou de pierre (à votre convenance). Quand le sort prend fin, la porte disparaît et tous les objets encore dans le demi-plan y restent. Toute les créatures qui s’y trouvent encore y restent, sauf si celles qui décident d’être renvoyées à la disparition de la porte, qui se retrouvent dans les espaces inoccupés les plus proches de l’espace de la porte, avec l’état À terre. Chaque fois que vous lancez ce sort, vous pouvez créer un nouveau demi-plan ou décider que la porte ombreuse ouvre sur un demi-plan que vous aviez engendré par une précédente incantation du même sort. Par ailleurs, si vous connaissez la nature et le contenu d’un demi-plan créé par ce sort, mais lancé par une autre créature, vous pouvez décider que votre porte ombreuse donne sur ce demi-plan."
+    }
+  },
+  {
+    "id": "dominate-monster",
+    "name": {
+      "en": "Dominate Monster",
+      "fr": "Domination de monstre"
+    },
+    "level": 8,
+    "school": "enchantment",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V, S",
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 hour",
+      "fr": "Concentration, jusqu’à 1 heure"
+    },
+    "lists": [
+      "bard",
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "One creature you can see within range must succeed on a Wisdom saving throw or have the Charmed condition for the duration. The target has Advantage on the save if you or your allies are fighting it. Whenever the target takes damage, it repeats the save, ending the spell on itself on a success. You have a telepathic link with the Charmed target while the two of you are on the same plane of existence. On your turn, you can use this link to issue commands to the target (no action required), such as “Attack that creature,” “Move over there,” or “Fetch that object.” The target does its best to obey on its turn. If it completes an order and doesn’t receive further direction from you, it acts and moves as it likes, focusing on protecting itself. You can command the target to take a Reaction but must take your own Reaction to do so. Using a Higher-Level Spell Slot. Your Concentration can last longer with a level 9 spell slot (up to 8 hours).",
+      "fr": "Une créature que vous voyez à portée doit réussir un jet de sauvegarde de Sagesse sous peine de subir l’état Charmé pour toute la durée. La cible a l’Avantage au JS si vous ou vos alliés êtes en train de l’affronter. Chaque fois que la cible subit des dégâts, elle réitère le JS et met un terme au sort sur elle-même en cas de réussite. Un lien télépathique persiste entre vous et la cible Charmée tant que vous êtes tous deux sur un même plan d’existence. À votre tour, vous pouvez profiter de ce lien pour donner des ordres à la cible (pas d’action requise), tels que « Attaque cette créature », « File là-bas » ou « Attrape cet objet ». La cible fait de son mieux pour vous obéir à son tour. Si la créature accomplit sa tâche et ne reçoit pas d’autre instruction de votre part, elle agit et se déplace à sa guise, en cherchant avant tout à se protéger. Vous pouvez aussi lui faire jouer une Réaction, au prix toutefois de votre propre Réaction. Emplacement de niveau supérieur. Votre Concentration peut persister plus longtemps avec un emplacement du 9e niveau (jusqu’à 8 heures)."
+    },
+    "effect": {
+      "type": "save",
+      "ability": "wisdom",
+      "condition": "charmed",
+      "repeatSave": true,
+      "fightAdvantage": true
+    }
+  },
+  {
+    "id": "earthquake",
+    "name": {
+      "en": "Earthquake",
+      "fr": "Tremblement de terre"
+    },
+    "level": 8,
+    "school": "transmutation",
+    "castingTime": "action",
+    "rangeFeet": 500,
+    "components": "V, S, M (a fractured rock)",
+    "material": {
+      "en": "a fractured rock",
+      "fr": "une pierre brisée"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "cleric",
+      "druid",
+      "sorcerer"
+    ],
+    "description": {
+      "en": "Choose a point on the ground that you can see within range. For the duration, an intense tremor rips through the ground in a 100-foot-radius circle centered on that point. The ground there is Difficult Terrain. When you cast this spell and at the end of each of your turns for the duration, each creature on the ground in the area makes a Dexterity saving throw. On a failed save, a creature has the Prone condition, and its Concentration is broken. You can also cause the effects below. Fissures. A total of 1d6 fissures open in the spell’s area at the end of the turn you cast it. You choose the fissures’ locations, which can’t be under structures. Each fissure is 1d10 × 10 feet deep and 10 feet wide, and it extends from one edge of the spell’s area to another edge. A creature in the same space as a fissure must succeed on a Dexterity saving throw or fall in. A creature that successfully saves moves with the fissure’s edge as it opens. Structures. The tremor deals 50 Bludgeoning damage to any structure in contact with the ground in the area when you cast the spell and at the end of each of your turns until the spell ends. If a structure drops to 0 Hit Points, it collapses. A creature within a distance from a collapsing structure equal to half the structure’s height makes a Dexterity saving throw. On a failed save, the creature takes 12d6 Bludgeoning damage, has the Prone condition, and is buried in the rubble, requiring a DC 20 Strength (Athletics) check as an action to escape. On a successful save, the creature takes half as much damage only.",
+      "fr": "Choisissez un point du sol que vous voyez à portée. Pour toute la durée, le sol est parcouru d’intenses secousses dans un cercle de 30 m de rayon centré sur le point choisi. Le sol concerné constitue un Terrain difficile. À l’incantation du sort et à la fin de chacun de vos tours pour toute la durée, chaque créature au contact du sol de la zone effectue un jet de sauvegarde de Dextérité. En cas d’échec, la créature subit l’état À terre et sa Concentration est rompue. Vous pouvez également provoquer les effets ci-après. Crevasses. Un total de 1d6 crevasses de ce type s’ouvrent dans la zone du sort à la fin du tour de l’incantation. Vous choisissez leurs emplacements, qui ne doivent pas se situer sous des structures. Elles sont chacune profondes de 1d10 x 3 m, larges de 3 m et s’étendent d’un bout de la zone du sort à l’autre. Une créature située dans l’espace d’une fissure doit réussir un jet de sauvegarde de Dextérité sous peine d’y chuter. En cas de réussite, elle accompagne le rebord de la crevasse et reste à la surface. Structures. Le séisme inflige 50 dégâts contondants à toute structure en contact avec le sol de la zone à l’incantation du sort, ainsi qu’à la fin de chacun de vos tours jusqu’à la fin du sort. Si un bâtiment tombe à 0 point de vie, il s’effondre. Une créature distante d’une telle structure de la moitié de sa hauteur ou moins effectue un jet de sauvegarde de Dextérité. En cas d’échec, la créature subit 12d6 dégâts contondants et l’état À terre, et finit ensevelie dans les gravats. S’en extraire demande de réussir un test de Force (Athlétisme) DD 20 au prix d’une action. En cas de réussite, elle subit uniquement la moitié de ces dégâts."
+    },
+    "effect": {
+      "type": "special",
+      "id": "earthquake"
+    }
+  },
+  {
+    "id": "glibness",
+    "name": {
+      "en": "Glibness",
+      "fr": "Bagou"
+    },
+    "level": 8,
+    "school": "enchantment",
+    "castingTime": "action",
+    "components": "V",
+    "duration": {
+      "en": "1 hour",
+      "fr": "1 heure"
+    },
+    "lists": [
+      "bard",
+      "warlock"
+    ],
+    "description": {
+      "en": "Until the spell ends, when you make a Charisma check, you can replace the number you roll with a 15. Additionally, no matter what you say, magic that would determine if you are telling the truth indicates that you are being truthful.",
+      "fr": "Jusqu’à la fin du sort, chaque fois que vous effectuez un test de Charisme, vous pouvez substituer 15 au nombre que vous obtenez sur le dé. De plus, quoi que vous disiez, toute magie censée vérifier que vous ne mentez pas identifie vos paroles comme sincères."
+    }
+  },
+  {
+    "id": "holy-aura",
+    "name": {
+      "en": "Holy Aura",
+      "fr": "Aura sacrée"
+    },
+    "level": 8,
+    "school": "abjuration",
+    "castingTime": "action",
+    "components": "V, S, M (a reliquary worth 1,000+ GP)",
+    "material": {
+      "en": "a reliquary worth 1,000+ GP",
+      "fr": "un reliquaire d’une valeur minimale de 1 000 po"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "cleric"
+    ],
+    "description": {
+      "en": "For the duration, you emit an aura in a 30-foot Emanation. While in the aura, creatures of your choice have Advantage on all saving throws, and other creatures have Disadvantage on attack rolls against them. In addition, when a Fiend or an Undead hits an affected creature with a melee attack roll, the attacker must succeed on a Constitution saving throw or have the Blinded condition until the end of its next turn.",
+      "fr": "Pour toute la durée, vous émettez une aura sous forme d’une Émanation de 9 m. Tant qu’elles sont dans l’aura, les créatures que vous choisissez ont l’Avantage aux jets de sauvegarde et les autres ont contre elle le Désavantage aux jets d’attaque. De plus, lorsqu’un Fiélon ou un Mort-vivant touche une créature affectée avec un jet d’attaque de corps à corps, l’assaillant doit réussir un jet de sauvegarde de Constitution sous peine de subir l’état Aveuglé jusqu’à la fin de son tour suivant."
+    },
+    "effect": {
+      "type": "special",
+      "id": "holy-aura"
+    }
+  },
+  {
+    "id": "incendiary-cloud",
+    "name": {
+      "en": "Incendiary Cloud",
+      "fr": "Nuage incendiaire"
+    },
+    "level": 8,
+    "school": "conjuration",
+    "castingTime": "action",
+    "rangeFeet": 150,
+    "components": "V, S",
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "druid",
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "A swirling cloud of embers and smoke fills a 20-foot-radius Sphere centered on a point within range. The cloud’s area is Heavily Obscured. It lasts for the duration or until a strong wind (like that created by Gust of Wind) disperses it. When the cloud appears, each creature in it makes a Dexterity saving throw, taking 10d8 Fire damage on a failed save or half as much damage on a successful one. A creature must also make this save when the Sphere moves into its space and when it enters the Sphere or ends its turn there. A creature makes this save only once per turn. The cloud moves 10 feet away from you in a direction you choose at the start of each of your turns.",
+      "fr": "Un nuage tourbillonnant de fumée se manifeste, chargé de flammèches, sous forme d’une Sphère de 6 m de rayon centrée sur un point à portée. La zone du nuage présente une Visibilité nulle. Elle persiste pour toute la durée, à moins qu’un vent fort (comme celui engendré par bourrasque) la disperse. Chaque créature prise dans le nuage à son apparition effectue un jet de sauvegarde de Dextérité et subit 10d8 dégâts de feu en cas d’échec, la moitié en cas de réussite. Toute créature qui voit la Sphère se déplacer dans son espace, ou qui pénètre dans la Sphère ou y termine son tour, est également soumise à ce JS. Une même créature n’effectue en aucun cas ce JS plus d’une fois par tour. Le nuage s’éloigne de 3 m de vous au début de chacun de vos tours, dans la direction de votre choix."
+    },
+    "effect": {
+      "type": "save",
+      "ability": "dexterity",
+      "area": "group",
+      "damage": "10d8",
+      "damageType": "fire",
+      "halfOnSuccess": true,
+      "lingers": true
+    }
+  },
+  {
+    "id": "maze",
+    "name": {
+      "en": "Maze",
+      "fr": "Dédale"
+    },
+    "level": 8,
+    "school": "conjuration",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V, S",
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 10 minutes",
+      "fr": "Concentration, jusqu’à 10 minutes"
+    },
+    "lists": [
+      "wizard"
+    ],
+    "description": {
+      "en": "You banish a creature that you can see within range into a labyrinthine demiplane. The target remains there for the duration or until it escapes the maze. The target can take a Study action to try to escape. When it does so, it makes a DC 20 Intelligence (Investigation) check. If it succeeds, it escapes, and the spell ends. When the spell ends, the target reappears in the space it left or, if that space is occupied, in the nearest unoccupied space.",
+      "fr": "Vous bannissez une créature que vous voyez à portée dans un demi-plan labyrinthique. La cible y reste pour toute la durée, à moins qu’elle n’en trouve la sortie. La cible peut entreprendre l’action Étude pour tenter de s’évader. Ce faisant, elle effectue un test d’Intelligence (Investigation) DD 20. En cas de réussite, elle s’évade et le sort prend fin. Lorsque le sort prend fin, la cible réapparaît dans l’espace qu’elle avait quitté ou, si celui-ci n’est plus libre, dans l’espace inoccupé le plus proche."
+    },
+    "effect": {
+      "type": "special",
+      "id": "maze"
+    }
+  },
+  {
+    "id": "mind-blank",
+    "name": {
+      "en": "Mind Blank",
+      "fr": "Esprit impénétrable"
+    },
+    "level": 8,
+    "school": "abjuration",
+    "castingTime": "action",
+    "rangeFeet": 0,
+    "components": "V, S",
+    "duration": {
+      "en": "24 hours",
+      "fr": "24 heures"
+    },
+    "lists": [
+      "bard",
+      "wizard"
+    ],
+    "description": {
+      "en": "Until the spell ends, one willing creature you touch has Immunity to Psychic damage and the Charmed condition. The target is also unaffected by anything that would sense its emotions or alignment, read its thoughts, or magically detect its location, and no spell—not even Wish—can gather information about the target, observe it remotely, or control its mind.",
+      "fr": "Jusqu’à la fin du sort, une créature consentante que vous touchez physiquement bénéficie de l’Immunité contre les dégâts psychiques et l’état Charmé. La cible n’est pas davantage affectée par tout ce qui permet de percevoir les émotions ou l’alignement, de lire les pensées ou de détecter magiquement sa position, et aucun sort (pas même souhait) ne peut affecter l’esprit de la cible, l’observer à distance ou se renseigner sur son compte."
+    },
+    "effect": {
+      "type": "special",
+      "id": "mind-blank"
+    }
+  },
+  {
+    "id": "power-word-stun",
+    "name": {
+      "en": "Power Word Stun",
+      "fr": "Mot de pouvoir étourdissant"
+    },
+    "level": 8,
+    "school": "enchantment",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "instantanée"
+    },
+    "lists": [
+      "bard",
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "You overwhelm the mind of one creature you can see within range. If the target has 150 Hit Points or fewer, it has the Stunned condition. Otherwise, its Speed is 0 until the start of your next turn. The Stunned target makes a Constitution saving throw at the end of each of its turns, ending the condition on itself on a success.",
+      "fr": "Vous assaillez l’esprit d’une créature que vous voyez à portée. Si la cible choisie est dotée de 150 points de vie ou moins, elle subit l’état Étourdi. Dans le cas contraire, sa Vitesse tombe à 0 jusqu’au début de votre tour suivant. La cible Étourdie effectue un jet de sauvegarde de Constitution à la fin de chacun de ses tours et met un terme à cet état en cas de réussite."
+    },
+    "effect": {
+      "type": "special",
+      "id": "power-word-stun"
+    }
+  },
+  {
+    "id": "sunburst",
+    "name": {
+      "en": "Sunburst",
+      "fr": "Éclat du soleil"
+    },
+    "level": 8,
+    "school": "evocation",
+    "castingTime": "action",
+    "rangeFeet": 150,
+    "components": "V, S, M (a piece of sunstone)",
+    "material": {
+      "en": "a piece of sunstone",
+      "fr": "un morceau d’héliolite"
+    },
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "instantanée"
+    },
+    "lists": [
+      "cleric",
+      "druid",
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "Brilliant sunlight flashes in a 60-foot-radius Sphere centered on a point you choose within range. Each creature in the Sphere makes a Constitution saving throw. On a failed save, a creature takes 12d6 Radiant damage and has the Blinded condition for 1 minute. On a successful save, it takes half as much damage only. A creature Blinded by this spell makes another Constitution saving throw at the end of each of its turns, ending the effect on itself on a success. This spell dispels Darkness in its area that was created by any spell.",
+      "fr": "La lumière du soleil brille soudain dans une Sphère de 18 m de rayon, centrée sur un point que vous choisissez à portée. Chaque créature prise dans la Sphère effectue un jet de sauvegarde de Constitution. En cas d’échec, elle subit 12d6 dégâts radiants, ainsi que l’état Aveuglé pendant 1 minute. En cas de réussite, elle subit uniquement la moitié de ces dégâts. Une créature Aveuglée par ce sort réitère le jet de sauvegarde de Constitution à la fin de chacun de ses tours et met un terme à l’effet sur elle-même en cas de réussite. Le sort dissipe dans la zone toutes les Ténèbres qui résultent d’un sort."
+    },
+    "effect": {
+      "type": "save",
+      "ability": "constitution",
+      "area": "group",
+      "damage": "12d6",
+      "damageType": "radiant",
+      "halfOnSuccess": true,
+      "condition": "blinded",
+      "repeatSave": true
+    }
+  },
+  {
+    "id": "tsunami",
+    "name": {
+      "en": "Tsunami",
+      "fr": "Tsunami"
+    },
+    "level": 8,
+    "school": "conjuration",
+    "castingTime": "minute",
+    "rangeFeet": 5280,
+    "components": "V, S",
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 6 rounds",
+      "fr": "Concentration, jusqu’à 6 rounds"
+    },
+    "lists": [
+      "druid"
+    ],
+    "description": {
+      "en": "A wall of water springs into existence at a point you choose within range. You can make the wall up to 300 feet long, 300 feet high, and 50 feet thick. The wall lasts for the duration. When the wall appears, each creature in its area makes a Strength saving throw, taking 6d10 Bludgeoning damage on a failed save or half as much damage on a successful one. At the start of each of your turns after the wall appears, the wall, along with any creatures in it, moves 50 feet away from you. Any Huge or smaller creature inside the wall or whose space the wall enters when it moves must succeed on a Strength saving throw or take 5d10 Bludgeoning damage. A creature can take this damage only once per round. At the end of the turn, the wall’s height is reduced by 50 feet, and the damage the wall deals on later rounds is reduced by 1d10. When the wall reaches 0 feet in height, the spell ends. A creature caught in the wall can move by swimming. Because of the wave’s force, though, the creature must succeed on a Strength (Athletics) check against your spell save DC to move at all. If it fails the check, it can’t move. A creature that moves out of the wall falls to the ground.",
+      "fr": "Une muraille d’eau se matérialise en un point que vous choisissez à portée. Ce mur peut atteindre jusqu’à 90 m de longueur, 90 m de hauteur et 15 m d’épaisseur. Le mur persiste pour toute la durée. Quand le mur apparaît, chaque créature prise dans sa zone effectue un jet de sauvegarde de Force et subit 6d10 dégâts contondants en cas d’échec, la moitié en cas de réussite. Au début de chacun de vos tours suivant son apparition, le mur et toutes les créatures qu’il englobe s’éloignent de 15 m de vous. Toutes les créatures de taille TG ou inférieure qui occupent un espace dans lequel le mur se déplace doivent réussir un jet de sauvegarde de Force sous peine de subir 5d10 dégâts contondants. Une même créature ne peut subir ces dégâts qu’une fois par round. À la fin du tour, la hauteur du mur diminue de 15 m et les dégâts qu’il peut infliger aux rounds suivants diminuent de 1d10. Une fois que la hauteur du mur est de 0 m, le sort prend fin. Une créature prise dans le mur ne peut se déplacer qu’en nageant. La force de la vague est toutefois telle que la créature doit pour ce faire réussir un test de Force (Athlétisme) contre le DD de sauvegarde du sort. En cas d’échec, elle ne peut pas se déplacer. Une créature qui se déplace hors du mur tombe au sol."
+    }
+  }
+]

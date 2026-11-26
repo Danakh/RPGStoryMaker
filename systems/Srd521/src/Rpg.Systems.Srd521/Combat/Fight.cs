@@ -1667,6 +1667,9 @@ public sealed partial class Fight
             setup.AddAdvantage(new("cible illuminée", "target outlined"), RollMode.Advantage);
         if (target.IsPlayer && HasEffect("blur"))
             setup.AddAdvantage(new("Flou", "Blur"), RollMode.Disadvantage);
+        // Holy Aura: Disadvantage on attack rolls against the caster (the game's rule: self only, not the whole 30-foot Emanation).
+        if (target.IsPlayer && HasEffect("holy-aura"))
+            setup.AddAdvantage(new("Aura sacrée", "Holy Aura"), RollMode.Disadvantage);
         if (target.Staggered)
             setup.AddAdvantage(new("Frappe étourdissante", "Stunning Strike"), RollMode.Advantage);
         if (target.IsPlayer && HasEffect("protection-from-evil-and-good") && attacker.Monster is { } evil
@@ -2453,6 +2456,9 @@ public sealed partial class Fight
             setup.AddAdvantage(modeSource ?? new("combat en cours", "fighting"), mode);
         if (c.IsPlayer && ability == Ability.Dexterity && HasEffect("haste"))
             setup.AddAdvantage(new("Hâte", "Haste"), RollMode.Advantage);
+        // Holy Aura: Advantage on all saving throws for the caster (the game's rule: self only, not the whole 30-foot Emanation).
+        if (c.IsPlayer && HasEffect("holy-aura"))
+            setup.AddAdvantage(new("Aura sacrée", "Holy Aura"), RollMode.Advantage);
         if (c.Raging && ability == Ability.Strength)
             setup.AddAdvantage(new("Rage", "Rage"), RollMode.Advantage);
         AddWeakness(setup, c, ability);
