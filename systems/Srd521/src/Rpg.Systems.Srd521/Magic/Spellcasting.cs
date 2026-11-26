@@ -81,13 +81,13 @@ public static class Spellcasting
         { "bless", "shield-of-faith", "mage-armor", "guidance", "resistance", "sanctuary", "shillelagh", "aid", "invisibility", "mislead", "summon-dragon", "animate-objects", "spiritual-weapon", "arcane-hand", "spirit-guardians", "haste",
           "divine-favor", "heroism", "protection-from-evil-and-good", "dispel-evil-and-good", "magic-weapon", "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex", "blur", "light", "warding-bond", EnlargeEffect,
           FlyEffect, SeeInvisibilityEffect, "death-ward", "freedom-of-movement", "greater-invisibility", "stoneskin", "fire-shield", "conjure-woodland-beings", "conjure-minor-elementals",
-          "animal-shapes", "antimagic-field", "holy-aura", "mind-blank", "maze", "conjure-celestial", "forcecage" };
+          "animal-shapes", "antimagic-field", "holy-aura", "mind-blank", "maze", "conjure-celestial", "forcecage", "foresight" };
 
     /// <summary>The spells that make the caster Invisible until they attack, deal damage or cast a spell (Invisibility, Mislead).</summary>
     public static readonly IReadOnlySet<string> InvisibilityEffects = new HashSet<string> { "invisibility", "mislead" };
 
-    /// <summary>Lasting effects that survive a Short Rest and the end of a fight (Mage Armor, Aid: 8 hours).</summary>
-    public static readonly IReadOnlySet<string> LongEffects = new HashSet<string> { "mage-armor", "aid", "magic-weapon", "barkskin", "longstrider", "warding-bond", "death-ward" };
+    /// <summary>Lasting effects that survive a Short Rest and the end of a fight (Mage Armor, Aid: 8 hours; Foresight: 8 hours).</summary>
+    public static readonly IReadOnlySet<string> LongEffects = new HashSet<string> { "mage-armor", "aid", "magic-weapon", "barkskin", "longstrider", "warding-bond", "death-ward", "foresight" };
 
     /// <summary>Aid: Hit Point maximum and current Hit Points increased by 5 with a level 2 slot (5 more per slot level above).</summary>
     public const int AidHitPoints = 5;
@@ -284,7 +284,7 @@ public static class Spellcasting
     public static readonly IReadOnlySet<string> AllyEffects = new HashSet<string>
         { "bless", "shield-of-faith", "mage-armor", "guidance", "resistance", "sanctuary", "aid", "invisibility", "haste", "heroism",
           "protection-from-evil-and-good", "barkskin", "longstrider", "warding-bond", EnlargeEffect, FlyEffect, "death-ward", "freedom-of-movement", "greater-invisibility", "stoneskin",
-          "mind-blank" };
+          "mind-blank", "foresight" };
 
     /// <summary>Enlarge/Reduce: its "enlarge" effect on a willing member of the party (the "reduce" effect stays told by the GM).</summary>
     public const string EnlargeEffect = "enlarge-reduce";

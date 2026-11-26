@@ -25,7 +25,7 @@ namespace Rpg.Systems.Srd521.Magic;
 public static class Resurrection
 {
     public const string ReviveEffect = "revive", RaiseDeadEffect = "raise-dead", ReincarnateEffect = "reincarnate", GentleReposeEffect = "gentle-repose",
-        ResurrectionEffect = "resurrection";
+        ResurrectionEffect = "resurrection", TrueResurrectionEffect = "true-resurrection";
 
     public const int DayMinutes = 24 * 60;
 
@@ -38,14 +38,17 @@ public static class Resurrection
     /// <summary>"Dead no longer than a century" (Resurrection), the game's rule: 100 years of 365 days, no leap years.</summary>
     public const int CenturyMinutes = 100 * 365 * DayMinutes;
 
-    /// <summary>Raise Dead and Resurrection: −4 to D20 Tests, 1 less per Long Rest.</summary>
+    /// <summary>"Dead no longer than 200 years" (True Resurrection), same rule: years of 365 days.</summary>
+    public const int TwoHundredYearsMinutes = 200 * 365 * DayMinutes;
+
+    /// <summary>Raise Dead and Resurrection: −4 to D20 Tests, 1 less per Long Rest (True Resurrection has no penalty).</summary>
     public const int RaiseDeadPenalty = 4;
 
     /// <summary>The species of Reincarnate's 1d10 (1: roll again).</summary>
     public static readonly IReadOnlyList<string> ReincarnateSpecies = ["dragonborn", "dwarf", "elf", "gnome", "goliath", "halfling", "human", "orc", "tiefling"];
 
     /// <summary>The spells that bring a dead character back to life.</summary>
-    public static bool IsResurrection(SpellDefinition spell) => spell.Effect is SpellSpecialEffect { Id: ReviveEffect or RaiseDeadEffect or ReincarnateEffect or ResurrectionEffect };
+    public static bool IsResurrection(SpellDefinition spell) => spell.Effect is SpellSpecialEffect { Id: ReviveEffect or RaiseDeadEffect or ReincarnateEffect or ResurrectionEffect or TrueResurrectionEffect };
 
     /// <summary>The spells that act on a dead body, whether they revive it or not.</summary>
     public static bool TargetsDead(SpellDefinition spell) => IsResurrection(spell) || spell.Effect is SpellSpecialEffect { Id: GentleReposeEffect };
@@ -55,6 +58,7 @@ public static class Resurrection
     {
         SpellSpecialEffect { Id: ReviveEffect } => RevivifyMinutes,
         SpellSpecialEffect { Id: ResurrectionEffect } => CenturyMinutes,
+        SpellSpecialEffect { Id: TrueResurrectionEffect } => TwoHundredYearsMinutes,
         _ => TenDaysMinutes,
     };
 
@@ -80,6 +84,7 @@ public static class Resurrection
     {
         SpellSpecialEffect { Id: ReviveEffect } => new("1 minute", "1 minute"),
         SpellSpecialEffect { Id: ResurrectionEffect } => new("100 ans", "100 years"),
+        SpellSpecialEffect { Id: TrueResurrectionEffect } => new("200 ans", "200 years"),
         _ => new("10 jours", "10 days"),
     };
 
@@ -113,8 +118,12 @@ public static class Resurrection
             ExhaustionLevel = Math.Max(0, dead.ExhaustionLevel - 1),
             ActiveConditions = dead.ActiveConditions.Where(c => c is not (Condition.Unconscious or Condition.Prone)).ToList(),
         };
-        var note = LocalizedText.Create(l => l.Pick($"{dead.Name} revient à la vie avec 1 point de vie", $"{dead.Name} returns to life with 1 Hit Point"));
-        if (spell.Effect is SpellSpecialEffect { Id: RaiseDeadEffect or ReincarnateEffect or ResurrectionEffect })
+        // Resurrection and True Resurrection ("the creature returns to life with all its Hit Points"): the caller
+        // (Game.Srd521Party.Resurrect) also raises Current Hit Points to the maximum, as it already does for Reincarnate.
+        var note = spell.Effect is SpellSpecialEffect { Id: ResurrectionEffect or TrueResurrectionEffect }
+            ? LocalizedText.Create(l => l.Pick($"{dead.Name} revient à la vie avec tous ses points de vie", $"{dead.Name} returns to life with all its Hit Points"))
+            : LocalizedText.Create(l => l.Pick($"{dead.Name} revient à la vie avec 1 point de vie", $"{dead.Name} returns to life with 1 Hit Point"));
+        if (spell.Effect is SpellSpecialEffect { Id: RaiseDeadEffect or ReincarnateEffect or ResurrectionEffect or TrueResurrectionEffect })
             sheet = sheet.WithoutCondition(Condition.Poisoned);
         if (spell.Effect is SpellSpecialEffect { Id: RaiseDeadEffect or ResurrectionEffect })
         {

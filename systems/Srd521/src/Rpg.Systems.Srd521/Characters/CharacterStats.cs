@@ -466,6 +466,9 @@ public sealed partial class CharacterStats
         // Raise Dead: coming back from the dead is an ordeal (−4 to D20 Tests, 1 less per Long Rest).
         if (Sheet.D20Penalty > 0)
             setup.AddModifier(new("Retour d’entre les morts", "Back from the dead"), -Sheet.D20Penalty);
+        // Foresight: Advantage on every D20 Test (attack rolls, saving throws, ability checks).
+        if (Sheet.ActiveSpells.Contains("foresight"))
+            setup.AddAdvantage(new("Prémonition", "Foresight"), RollMode.Advantage);
 
         switch (spec.Kind)
         {

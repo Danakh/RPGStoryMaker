@@ -226,6 +226,13 @@ public static class FightCommands
                 }
                 if (rest.Length == 0)
                     throw new LocalizedException("Précisez le sort.", "Specify the spell.");
+                // "sort souhait trait de feu 2" / "cast wish fire bolt 2": Wish duplicating another spell (CastWishSpell),
+                // not the plain "cast wish" (its narrated "alter reality" uses).
+                if (rest.Length > 1 && RulesText.Normalize(rest[0]) is "souhait" or "wish")
+                {
+                    fight.CastWishSpell(string.Join(' ', rest[1..]), targetId, scroll);
+                    return true;
+                }
                 var spellName = string.Join(' ', rest);
                 if (targetId is null && fight.Enemies.Count(e => !e.Dead) == 1)
                     targetId = fight.Enemies.First(e => !e.Dead).Id;
@@ -511,6 +518,7 @@ public static class FightCommands
           innate: Innate Sorcery; convert N / slot N: Font of Magic; breath: Dragon’s Breath
           cast <name> … quickened|empowered|heightened|seeking|distant|twinned|extended|transmuted|subtle|careful: Metamagic
           cast divine smite [level N]: readies the smite, cast on the next melee hit
+          cast wish <name> [enemy]: Wish duplicates another spell of level 8 or lower (free, no stress); plain "cast wish": narrated, with its stress
           grapple <enemy>: in place of one attack, Strength or Dexterity save or Grappled (free hand); release
           shove <enemy> [push]: in place of one attack, Prone (or pushed out of reach)
           help <enemy>: action, an ally’s next attack against it has Advantage

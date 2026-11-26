@@ -1677,6 +1677,8 @@ public sealed partial class Fight
         // Holy Aura: Disadvantage on attack rolls against the caster (the game's rule: self only, not the whole 30-foot Emanation).
         if (target.IsPlayer && HasEffect("holy-aura"))
             setup.AddAdvantage(new("Aura sacrée", "Holy Aura"), RollMode.Disadvantage);
+        if (target.IsPlayer && HasEffect("foresight"))
+            setup.AddAdvantage(new("Prémonition", "Foresight"), RollMode.Disadvantage);
         if (target.Staggered)
             setup.AddAdvantage(new("Frappe étourdissante", "Stunning Strike"), RollMode.Advantage);
         if (target.IsPlayer && HasEffect("protection-from-evil-and-good") && attacker.Monster is { } evil

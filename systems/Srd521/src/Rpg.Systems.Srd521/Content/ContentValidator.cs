@@ -280,7 +280,9 @@ public static class ContentValidator
          "death-ward", "freedom-of-movement", "greater-invisibility", "stoneskin", "fire-shield", "conjure-woodland-beings", "conjure-minor-elementals", "giant-insect", "dimension-door",
          "mislead", "dispel-evil-and-good", "greater-restoration", "summon-dragon", "animate-objects", "revive", "raise-dead", "reincarnate", "gentle-repose",
          "animal-shapes", "antimagic-field", "holy-aura", "mind-blank", "earthquake", "maze", "power-word-stun",
-         "conjure-celestial", "divine-word", "etherealness", "forcecage", "prismatic-spray", "resurrection"];
+         "conjure-celestial", "divine-word", "etherealness", "forcecage", "prismatic-spray", "resurrection",
+         // Level 9 (milestone 2c).
+         "foresight", "mass-heal", "power-word-heal", "power-word-kill", "true-resurrection", "wish"];
 
     private static void CheckSpell(SpellDefinition spell, List<string> errors)
     {

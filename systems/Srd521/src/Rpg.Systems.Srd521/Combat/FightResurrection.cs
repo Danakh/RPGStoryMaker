@@ -54,5 +54,7 @@ public sealed partial class Fight
         new(Resurrection.RaiseDeadEffect) { NoUseInFights = true, Cast = (_, _) => { } },
         new(Resurrection.ReincarnateEffect) { NoUseInFights = true, Cast = (_, _) => { } },
         new(Resurrection.GentleReposeEffect) { NoUseInFights = true, Cast = (_, _) => { } },
+        // True Resurrection (1 hour): like Raise Dead and Reincarnate, outside fights only (the GM's resurrect action).
+        new(Resurrection.TrueResurrectionEffect) { NoUseInFights = true, Cast = (_, _) => { } },
     ];
 }

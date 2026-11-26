@@ -25,8 +25,8 @@ public sealed partial class Srd521PlayerCharacter
         spell = Spellcasting.Find(catalog, action.GetString("spell"));
         if (spell is null || !Resurrection.TargetsDead(spell))
             return LocalizedText.Create(l => l.Pick(
-                $"sort inconnu ou qui ne ramène pas un mort : « {action.GetString("spell")} » (Retour à la vie, Rappel à la vie, Réincarnation, Doux repos).",
-                $"unknown spell, or one that does not bring back the dead: \"{action.GetString("spell")}\" (Revivify, Raise Dead, Reincarnate, Gentle Repose)."));
+                $"sort inconnu ou qui ne ramène pas un mort : « {action.GetString("spell")} » (Retour à la vie, Rappel à la vie, Réincarnation, Résurrection suprême, Doux repos).",
+                $"unknown spell, or one that does not bring back the dead: \"{action.GetString("spell")}\" (Revivify, Raise Dead, Reincarnate, True Resurrection, Gentle Repose)."));
         var casterName = action.GetText("caster") ?? Srd521Party.PriestCaster;
         if (!IsPriest(casterName))
         {

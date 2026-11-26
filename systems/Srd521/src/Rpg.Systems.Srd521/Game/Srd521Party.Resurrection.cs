@@ -214,7 +214,8 @@ public sealed partial class Srd521Party
         {
             var (revived, note) = Resurrection.Revive(dead.Sheet, spell, dead.Catalog, random);
             dead.Sheet = revived;
-            if (spell.Effect is SpellSpecialEffect { Id: Resurrection.ReincarnateEffect or Resurrection.ResurrectionEffect })
+            // Reincarnate's new body, Resurrection and True Resurrection ("all its Hit Points"): full Hit Points.
+            if (spell.Effect is SpellSpecialEffect { Id: Resurrection.ReincarnateEffect or Resurrection.ResurrectionEffect or Resurrection.TrueResurrectionEffect })
                 dead.Sheet = dead.Sheet with { CurrentHitPoints = dead.Stats().MaxHitPoints };
             outcome = note;
         }

@@ -197,6 +197,9 @@ public sealed record CharacterSheet
     /// <summary>Raise Dead's penalty to D20 Tests (4 at first, 1 less per Long Rest); 0 normally.</summary>
     public int D20Penalty { get; init; }
 
+    /// <summary>Wish's stress (<c>Magic.Wish</c>): the 33 percent chance was unlucky — this character can never cast Wish again.</summary>
+    public bool WishExhausted { get; init; }
+
     /// <summary>
     /// The monster the character turned into (a lycanthrope's curse at 0 Hit Points): they are now under the GM's control,
     /// lost to the party like a dead character (<see cref="Dead"/> is true as well); null otherwise.

@@ -1162,6 +1162,8 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             "enlarge-reduce" when self => new LocalizedText(" Agrandissement : taille supérieure d’une catégorie, Avantage aux tests et jets de sauvegarde de Force, +1d4 dégâts avec les armes et à mains nues (Concentration, 1 minute).",
                 " Enlarge: one size category larger, Advantage on Strength checks and saving throws, +1d4 damage with weapons and Unarmed Strikes (Concentration, 1 minute)."),
             Spellcasting.FlyEffect when self => new LocalizedText(" Vitesse de vol de 18 m, vol stationnaire (Concentration, 10 minutes).", " Fly Speed of 60 feet, can hover (Concentration, 10 minutes)."),
+            "foresight" => new LocalizedText(" Avantage à tous les Tests d20 ; les adversaires ont le Désavantage à leurs jets d’attaque contre la cible (8 heures).",
+                " Advantage on all D20 Tests; enemies have Disadvantage on attack rolls against the target (8 hours)."),
             Spellcasting.SeeInvisibilityEffect => new LocalizedText(" Le personnage voit les créatures et objets Invisibles comme s’ils étaient visibles (1 heure).",
                 " The character sees Invisible creatures and objects as if they were visible (1 hour)."),
             "lesser-restoration" when self => restored ?? new LocalizedText(" Aucun état à guérir.", " No condition to end."),

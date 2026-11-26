@@ -253,6 +253,8 @@ public sealed partial class Fight
         }
         Say(LocalizedText.Create(l => $"{pc.Name[l]} {l.Pick("lance", "casts")} {spell.Name[l]} ({plan.CostText[l]})"
             + (target is null ? "" : $" → {target.Name[l]}") + "."));
+        // Wish's stress (Magic.Wish): every spell cast afterwards, Wish included, deals Necrotic damage per its level.
+        ApplyWishStress(pc, spell);
         // A lasting spell on another member of the party: the effect is theirs, the caster keeps up the Concentration.
         if (target is { IsPlayer: true } ally && ally != pc && spell.Effect is SpellSpecialEffect { Id: var allyEffect } && Spellcasting.AllyEffects.Contains(allyEffect))
         {
@@ -696,7 +698,8 @@ public sealed partial class Fight
                     Hold(t, dc, condition, save.Ability);
                 if (save.RecurringDamage && save.Damage is not null)
                 {
-                    t.HoldDamage = plan.Dice(save.Damage);
+                    // Weird: the recurring damage (5d10) is its own dice, lower than the first failed save's (10d10).
+                    t.HoldDamage = plan.Dice(save.RecurringDamageDice ?? save.Damage);
                     t.HoldDamageType = save.DamageType;
                     t.HoldSpell = spell.Id;
                 }

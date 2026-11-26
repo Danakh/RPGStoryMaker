@@ -366,7 +366,7 @@ public sealed partial class Fight
                 }
             },
         },
-    }.Concat(Level4Specials).Concat(Level7Specials).Concat(Level8Specials).Concat(ResurrectionSpecials).ToDictionary(s => s.Id);
+    }.Concat(Level4Specials).Concat(Level7Specials).Concat(Level8Specials).Concat(Level9Specials).Concat(ResurrectionSpecials).ToDictionary(s => s.Id);
 
     /// <summary>The special effect ids that have a handler.</summary>
     public static IReadOnlyCollection<string> SpecialSpellIds => [.. SpecialSpells.Keys];

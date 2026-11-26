@@ -152,6 +152,9 @@ public static class CharacterEvaluator
         ResolveAbilityScores(sheet, background, stats, pending, errors, walker.AbilityIncreases);
         foreach (var (ability, score) in stats.AbilityMinimums.Where(m => stats.Abilities[m.Key] < m.Value).ToList())
             stats.Abilities = stats.Abilities.Add(new Dictionary<Ability, int> { [ability] = score - stats.Abilities[ability] });
+        // Wish's stress (Magic.Wish): Strength becomes 3 while weakened.
+        if (Magic.Wish.IsWeak(sheet))
+            stats.Abilities = stats.Abilities.Add(new Dictionary<Ability, int> { [Ability.Strength] = Magic.Wish.WeakStrength - stats.Abilities[Ability.Strength] });
         CheckMulticlassing(sheet, catalog, stats, pending, errors);
         // Bardic Inspiration: as many uses as the final Charisma modifier.
         if (stats.BardicInspirationDie is not null && stats.BardicInspirationSource is { } inspiration)
