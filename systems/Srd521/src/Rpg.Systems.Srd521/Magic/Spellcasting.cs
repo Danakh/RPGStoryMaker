@@ -81,6 +81,7 @@ public static class Spellcasting
         { "bless", "shield-of-faith", "mage-armor", "guidance", "resistance", "sanctuary", "shillelagh", "aid", "invisibility", "mislead", "summon-dragon", "animate-objects", "spiritual-weapon", "arcane-hand", "spirit-guardians", "haste",
           "divine-favor", "heroism", "protection-from-evil-and-good", "dispel-evil-and-good", "magic-weapon", "hunters-mark", "barkskin", "longstrider", "pass-without-trace", "dragons-breath", "hex", "blur", "light", "warding-bond", EnlargeEffect,
           FlyEffect, SeeInvisibilityEffect, "death-ward", "freedom-of-movement", "greater-invisibility", "stoneskin", "fire-shield", "conjure-woodland-beings", "conjure-minor-elementals",
+          "globe-of-invulnerability", "true-seeing", "flesh-to-stone", "irresistible-dance",
           "animal-shapes", "antimagic-field", "holy-aura", "mind-blank", "maze", "conjure-celestial", "forcecage", "foresight" };
 
     /// <summary>The spells that make the caster Invisible until they attack, deal damage or cast a spell (Invisibility, Mislead).</summary>
@@ -367,7 +368,7 @@ public static class Spellcasting
         (sheet with { ActiveSpells = sheet.ActiveSpells.Where(id => id != spellId).ToList() }).WithoutEffect(TimedEffect.OfSpell(spellId));
 
     /// <summary>Lasting effects that survive the end of a fight but not a rest (Light: 1 hour).</summary>
-    public static readonly IReadOnlySet<string> HourEffects = new HashSet<string> { "light", SeeInvisibilityEffect, "freedom-of-movement", "fire-shield" };
+    public static readonly IReadOnlySet<string> HourEffects = new HashSet<string> { "light", SeeInvisibilityEffect, "freedom-of-movement", "fire-shield", "true-seeing" };
 
     /// <summary>Short effects end with a fight or a rest; Mage Armor lasts until a Long Rest, Light (1 hour) survives a fight.</summary>
     public static CharacterSheet EndShortEffects(CharacterSheet sheet, bool afterFight = false)

@@ -73,11 +73,11 @@ public sealed partial class Fight
     }
 
     /// <summary>
-    /// Whether <paramref name="viewer"/> sees <paramref name="target"/> despite the Invisible condition: See Invisibility on
-    /// the viewer, or the target in the Bright Light of a light revealing the invisible (Lantern of Revealing, lit and unhooded).
+    /// Whether <paramref name="viewer"/> sees <paramref name="target"/> despite the Invisible condition: See Invisibility or
+    /// True Seeing on the viewer, or the target in the Bright Light of a light revealing the invisible (Lantern of Revealing, lit and unhooded).
     /// </summary>
     public bool SeesInvisible(Combatant viewer, Combatant target) =>
-        HasEffect(viewer, Magic.Spellcasting.SeeInvisibilityEffect) || Revealed(target);
+        HasEffect(viewer, Magic.Spellcasting.SeeInvisibilityEffect) || HasEffect(viewer, "true-seeing") || Revealed(target);
 
     /// <summary>Whether <paramref name="c"/> stands in the Bright Light of a light revealing Invisible creatures (the party's lights).</summary>
     public bool Revealed(Combatant c)
