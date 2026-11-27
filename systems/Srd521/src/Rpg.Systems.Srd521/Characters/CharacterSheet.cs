@@ -252,6 +252,9 @@ public sealed record CharacterSheet
     /// <summary>Hit Point Dice spent (Short Rests), regained by a Long Rest.</summary>
     public int ExpendedHitDice { get; init; }
 
+    /// <summary>Overchannel (Evoker level 14): uses since the last Long Rest (the first is free, each next one costs more Necrotic damage).</summary>
+    public int OverchannelUses { get; init; }
+
     /// <summary>Expended uses of limited-use features (e.g. "second-wind"), restored by rests.</summary>
     public IReadOnlyDictionary<string, int> ExpendedUses { get; init; } = new Dictionary<string, int>();
 

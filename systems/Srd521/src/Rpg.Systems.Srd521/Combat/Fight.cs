@@ -547,9 +547,10 @@ public sealed partial class Fight
         // In the saddle, the rider moves at the mount's Speed.
         if (MountOf(combatant) is { IsDown: false } mount)
             return Speed(mount);
-        // A Fly Speed (a monster's, a character's: Winged Boots, Fly): the better of the two.
+        // A Fly Speed (a monster's, a character's: Winged Boots, Fly, Dragon Wings): the better of the two.
         int speed = !combatant.IsPlayer ? Math.Max(FormOf(combatant)?.Speed ?? combatant.Monster!.Speed, combatant.Monster!.FlySpeed)
-            : (WildShapeBeastOf(combatant) is { } beast ? Math.Max(beast.Speed, beast.FlySpeed) : Math.Max(StatsOf(combatant).Speed, StatsOf(combatant).FlySpeed))
+            : (WildShapeBeastOf(combatant) is { } beast ? Math.Max(beast.Speed, beast.FlySpeed)
+                : Math.Max(StatsOf(combatant).Speed, Math.Max(StatsOf(combatant).FlySpeed, combatant.DragonWingsActive ? 60 : 0)))
                 - 5 * combatant.Conditions.ExhaustionLevel;
         // Underwater: the Swim Speed, or half the Speed without one (swimming costs 1 extra foot per foot).
         if (Underwater)
@@ -2275,7 +2276,9 @@ public sealed partial class Fight
             int count = critical ? d.Count * 2 : d.Count;
             var values = new List<string>();
             int sum = 0;
-            var rolled = Empower(Enumerable.Range(0, count).Select(_ => _random.NextInt(1, d.Sides)).ToList(), d.Sides);
+            // Overchannel (Evoker level 14): every die of the spell's damage rolls its maximum.
+            var rolled = _overchannelMax ? Enumerable.Repeat(d.Sides, count).ToList()
+                : Empower(Enumerable.Range(0, count).Select(_ => _random.NextInt(1, d.Sides)).ToList(), d.Sides);
             for (int i = 0; i < count; i++)
             {
                 int value = rolled[i];

@@ -174,6 +174,9 @@ public static class CharacterEvaluator
         // Nature's Veil: as many uses as the final Wisdom modifier (minimum 1).
         if (stats.NaturesVeilSource is { } naturesVeil)
             stats.NaturesVeil = new LimitedUse(CharacterStats.NaturesVeilId, naturesVeil, Math.Max(1, stats.AbilityModifier(Ability.Wisdom)));
+        // Dragon Wings: once per Long Rest.
+        if (stats.DragonWingsSource is { } dragonWings)
+            stats.DragonWings = new LimitedUse(CharacterStats.DragonWingsId, dragonWings, 1);
         ComputeDerived(sheet, catalog, stats, walker, errors);
 
         return new CharacterEvaluation { Stats = stats, PendingChoices = pending, Errors = errors };
@@ -861,6 +864,12 @@ public static class CharacterEvaluator
                     break;
                 case SuperiorHuntersDefenseGrant:
                     stats.SuperiorHuntersDefenseSource ??= new LocalizedText("Défense de chasseur supérieure", "Superior Hunter's Defense");
+                    break;
+                case OverchannelGrant:
+                    stats.OverchannelSource ??= new LocalizedText("Surcharge magique", "Overchannel");
+                    break;
+                case DragonWingsGrant:
+                    stats.DragonWingsSource ??= new LocalizedText("Ailes de dragon", "Dragon Wings");
                     break;
                 case ChannelDivinityEffectGrant g:
                     stats.ChannelDivinityEffects.Add(g.Effect);

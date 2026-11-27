@@ -195,7 +195,7 @@ public sealed partial class Fight
     /// The player character casts a spell (at an enemy for spells that need a target), with the lowest spell slot left
     /// or one of <paramref name="slotLevel"/> (a higher-level slot strengthens some spells).
     /// </summary>
-    public void CastSpell(string spellId, string? targetId = null, int? slotLevel = null, string? metamagic = null, bool scroll = false)
+    public void CastSpell(string spellId, string? targetId = null, int? slotLevel = null, string? metamagic = null, bool scroll = false, bool overchannel = false)
     {
         if (!scroll && slotLevel is null && Spellcasting.Find(_catalog, spellId) is { } moved && MovesHuntersMark(moved))
         {
@@ -206,6 +206,7 @@ public sealed partial class Fight
         var pc = Current;
         var spell = plan.Spell.Spell;
         var meta = CheckMetamagics(spell, metamagic);
+        bool overchanneling = CheckOverchannel(spell, plan, overchannel);
         // A scroll of a spell beyond the reader's slots: an ability check, or the spell vanishes and the action is lost.
         if (plan.ScrollCheckDc is { } scrollDc)
         {
@@ -292,6 +293,7 @@ public sealed partial class Fight
         bool warded = target is { IsEnemy: true, SanctuaryDc: > 0 }
             && (spell.Effect is SpellSaveEffect or SpellMissilesEffect || SpecialOf(spell) is { NeedsEnemy: true })
             && StoppedByMonsterSanctuary(pc, target);
+        int overchannelUses = overchanneling ? BeginOverchannel(spell) : 0;
         switch (warded ? null : spell.Effect)
         {
             case SpellAttackEffect attack:
@@ -328,6 +330,8 @@ public sealed partial class Fight
                 SpecialOf(spell)?.Cast(this, new SpecialCast(pc, plan, dc, target));
                 break;
         }
+        if (overchanneling)
+            EndOverchannel(pc, spell, plan.SlotLevel, overchannelUses);
         ClearMetamagic();
         // Invisibility ends right after the character casts another spell.
         if (spell.Effect is not SpellSpecialEffect { Id: var cast } || !Spellcasting.InvisibilityEffects.Contains(cast))

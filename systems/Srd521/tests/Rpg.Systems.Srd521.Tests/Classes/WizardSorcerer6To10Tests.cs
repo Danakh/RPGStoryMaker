@@ -41,8 +41,10 @@ public class WizardSorcerer6To10Tests
             sheet = Builds.AtLevel(raised, level, Catalog);
             Stats(sheet);
         }
-        Assert.Equal(10, Advancement.LevelCap(Catalog.Classes[classId]));
-        Assert.Equal(10, Advancement.Apply(sheet with { Experience = 300000 }, Catalog).Sheet.Level);
+        // The Wizard's cap is 15 (Classes/WizardSorcerer11To15Tests): its own level-up test goes all the way there.
+        int cap = classId == "wizard" ? 15 : 10;
+        Assert.Equal(cap, Advancement.LevelCap(Catalog.Classes[classId]));
+        Assert.Equal(cap, Advancement.Apply(sheet with { Experience = 300000 }, Catalog).Sheet.Level);
     }
 
     [Theory]

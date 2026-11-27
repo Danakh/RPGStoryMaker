@@ -483,6 +483,7 @@ public static class ActivatedAbilities
         .. PaladinRangerAbilities.All,
         .. PaladinRanger11To15Abilities.All,
         .. BardWarlock11To15Abilities.All,
+        .. WizardSorcerer11To15Abilities.All,
     ];
 
     public const string LargeForm = CharacterStats.LargeFormId;

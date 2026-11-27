@@ -116,7 +116,7 @@ public sealed partial class CharacterStats
     public IEnumerable<LimitedUse> LimitedUses =>
         new[] { SecondWind, ActionSurge, ChannelDivinity, Rage, LayOnHands, Indomitable, WholenessOfBody, Focus, UncannyMetabolism, InnateSorcery, SorceryPoints, SorcerousRestoration, BardicInspiration, WildShape,
             BreathWeapon, GiantAncestry, LargeForm, AdrenalineRush, RelentlessEndurance, PersistentRage, IntimidatingPresence }.Concat(SpellSlots).Concat(FreeCasts).Append(ArcaneRecovery)
-            .Append(DarkOnesOwnLuck).Append(Tireless).Append(HurlThroughHell).OfType<LimitedUse>();
+            .Append(DarkOnesOwnLuck).Append(Tireless).Append(HurlThroughHell).Append(DragonWings).OfType<LimitedUse>();
 
     public const string ActionSurgeId = "action-surge";
     /// <summary>Fighter Action Surge (level 2).</summary>

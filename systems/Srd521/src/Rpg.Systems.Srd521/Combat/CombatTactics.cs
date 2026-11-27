@@ -372,7 +372,7 @@ public static class CombatTactics
             if (!pc.ActionUsed && !pc.SurgeUsed
                 && SlotSpells(fight, targets).FirstOrDefault(x => x.Score >= (x.Free ? 1 : pc.Bloodied || targets.Count >= 3 ? SlotSpellFactor : CalmSlotSpellFactor) * Math.Max(toBeat, 1)) is { Spell: not null } slot)
             {
-                fight.CastSpell(slot.Spell, slot.Target?.Id, null, slot.Free ? null : fight.AutomaticMetamagic(slot.Spell));
+                fight.CastSpell(slot.Spell, slot.Target?.Id, null, slot.Free ? null : fight.AutomaticMetamagic(slot.Spell), overchannel: !slot.Free && fight.AutomaticOverchannel(slot.Spell));
                 continue;
             }
             // The cantrip when it does better than any attack.

@@ -212,6 +212,15 @@ public static class FightCommands
                         k--;
                     }
                 string? metamagic = metamagicIds.Count == 0 ? null : string.Join(',', metamagicIds);
+                // "surcharge" / "overchannel" anywhere: Overchannel (Evoker level 14) maxes this spell's damage.
+                bool overchannel = false;
+                for (int k = 0; k < rest.Length; k++)
+                    if (RulesText.Normalize(rest[k]) is "surcharge" or "overchannel")
+                    {
+                        overchannel = true;
+                        rest = [.. rest[..k], .. rest[(k + 1)..]];
+                        break;
+                    }
                 string? targetId = null;
                 // "sort soins Mira": a character of the party.
                 if (TrailingAlly(fight, rest) is ({ Length: > 0 } spellWords, { } healed))
@@ -236,7 +245,7 @@ public static class FightCommands
                 var spellName = string.Join(' ', rest);
                 if (targetId is null && fight.Enemies.Count(e => !e.Dead) == 1)
                     targetId = fight.Enemies.First(e => !e.Dead).Id;
-                fight.CastSpell(spellName, targetId, slotLevel, metamagic, scroll);
+                fight.CastSpell(spellName, targetId, slotLevel, metamagic, scroll, overchannel);
                 return true;
             }
             case "aide" or "help" or "h" or "?":

@@ -1,7 +1,7 @@
 [
   {
     "id": "wizard", "name": { "en": "Wizard", "fr": "Magicien" },
-    "hitDie": 6, "maxLevel": 10,
+    "hitDie": 6, "maxLevel": 15,
     "primaryAbilities": ["intelligence"],
     "proficiencies": [
       { "kind": "savingThrows", "abilities": ["intelligence", "wisdom"] },
@@ -16,7 +16,7 @@
         "name": { "en": "Spellcasting", "fr": "Sorts" },
         "description": { "en": "As a student of arcane magic, you have learned to cast spells, using Intelligence and your spellbook. You know three cantrips, your spellbook holds six level 1 spells of which you prepare four, and you have two level 1 spell slots, regained on a Long Rest.", "fr": "En tant qu’étudiant de la magie profane, vous avez appris à lancer des sorts, avec l’Intelligence et votre grimoire. Vous connaissez trois sorts mineurs, votre grimoire contient six sorts du niveau 1 dont vous préparez quatre, et vous disposez de deux emplacements de sorts du niveau 1, récupérés au terme d’un Repos long." },
         "grants": [
-          { "kind": "spellcasting", "ability": "intelligence", "list": "wizard", "slots": [[2], [3], [4, 2], [4, 3], [4, 3, 2], [4, 3, 3], [4, 3, 3, 1], [4, 3, 3, 2], [4, 3, 3, 3, 1], [4, 3, 3, 3, 2]] },
+          { "kind": "spellcasting", "ability": "intelligence", "list": "wizard", "slots": [[2], [3], [4, 2], [4, 3], [4, 3, 2], [4, 3, 3], [4, 3, 3, 1], [4, 3, 3, 2], [4, 3, 3, 3, 1], [4, 3, 3, 3, 2], [4, 3, 3, 3, 2, 1], [4, 3, 3, 3, 2, 1], [4, 3, 3, 3, 2, 1, 1], [4, 3, 3, 3, 2, 1, 1], [4, 3, 3, 3, 2, 1, 1, 1]] },
           { "kind": "spellChoice", "choiceId": "class.wizard.cantrips", "count": 3, "list": "wizard", "level": 0,
             "prompt": { "en": "Wizard: choose three cantrips", "fr": "Magicien : choisissez trois sorts mineurs" } },
           { "kind": "spellChoice", "choiceId": "class.wizard.spellbook", "count": 6, "list": "wizard", "level": 1, "spellbook": true,
@@ -87,7 +87,26 @@
                 { "level": 10, "feature": { "id": "empowered-evocation",
                   "name": { "en": "Empowered Evocation", "fr": "Évocation améliorée" },
                   "description": { "en": "Whenever you cast a Wizard spell from the Evocation school, you can add your Intelligence modifier to one damage roll of that spell.", "fr": "Chaque fois que vous lancez un sort de Magicien de l’école de l’Évocation, vous pouvez ajouter votre modificateur d’Intelligence à un jet de dégâts de ce sort." },
-                  "grants": [ { "kind": "empoweredEvocation" } ] } }
+                  "grants": [ { "kind": "empoweredEvocation" } ] } },
+                { "level": 11, "feature": { "id": "evocation-savant-11",
+                  "name": { "en": "Evocation Savant (level 11)", "fr": "Évocateur érudit (niveau 11)" },
+                  "description": { "en": "You gain access to level 6 spell slots: add one Wizard spell from the Evocation school, of a level for which you have spell slots, to your spellbook for free.", "fr": "Vous recevez l’accès aux emplacements de sort du niveau 6 : ajoutez gratuitement à votre grimoire un sort de Magicien de l’école de l’Évocation, d’un niveau pour lequel vous avez des emplacements de sort." },
+                  "grants": [ { "kind": "spellChoice", "choiceId": "class.wizard.evocationSavant11", "count": 1, "list": "wizard", "level": 6, "upToLevel": true, "spellbook": true, "school": "evocation",
+                    "prompt": { "en": "Evocation Savant: add one Evocation spell of levels 1 to 6 to your spellbook", "fr": "Évocateur érudit : ajoutez un sort d’Évocation des niveaux 1 à 6 à votre grimoire" } } ] } },
+                { "level": 13, "feature": { "id": "evocation-savant-13",
+                  "name": { "en": "Evocation Savant (level 13)", "fr": "Évocateur érudit (niveau 13)" },
+                  "description": { "en": "You gain access to level 7 spell slots: add one Wizard spell from the Evocation school, of a level for which you have spell slots, to your spellbook for free.", "fr": "Vous recevez l’accès aux emplacements de sort du niveau 7 : ajoutez gratuitement à votre grimoire un sort de Magicien de l’école de l’Évocation, d’un niveau pour lequel vous avez des emplacements de sort." },
+                  "grants": [ { "kind": "spellChoice", "choiceId": "class.wizard.evocationSavant13", "count": 1, "list": "wizard", "level": 7, "upToLevel": true, "spellbook": true, "school": "evocation",
+                    "prompt": { "en": "Evocation Savant: add one Evocation spell of levels 1 to 7 to your spellbook", "fr": "Évocateur érudit : ajoutez un sort d’Évocation des niveaux 1 à 7 à votre grimoire" } } ] } },
+                { "level": 14, "feature": { "id": "overchannel",
+                  "name": { "en": "Overchannel", "fr": "Surcharge magique" },
+                  "description": { "en": "You know how to increase the power of your spells. When you cast a Wizard spell with a spell slot of levels 1 to 5 that deals damage, you can deal maximum damage with that spell on the turn you cast it. The first time you do so, you suffer no adverse effect. If you use this feature again before you finish a Long Rest, you take 2d12 Necrotic damage for each level of the spell slot immediately after you cast it; this damage ignores Resistance and Immunity. Each time you use this feature again before finishing a Long Rest, the Necrotic damage per spell level increases by 1d12.", "fr": "Vous savez désormais augmenter la puissance de vos sorts. Lorsque vous lancez un sort de Magicien avec un emplacement de sort du 1er au 5e niveau et infligeant des dégâts, vous pouvez infliger le maximum de dégâts avec ce sort au tour où vous le lancez. La première fois que vous procédez ainsi, vous ne subissez aucun effet indésirable. Si vous recourez de nouveau à cette aptitude avant d’avoir terminé un Repos long, vous subissez 2d12 dégâts nécrotiques pour chaque niveau de l’emplacement de sort, aussitôt après l’avoir lancé ; ces dégâts ne sont pas affectés par la Résistance et l’Immunité. Chaque fois que vous réutilisez cette aptitude avant de terminer un Repos long, les dégâts nécrotiques par niveau de sort augmentent de 1d12." },
+                  "grants": [ { "kind": "overchannel" } ] } },
+                { "level": 15, "feature": { "id": "evocation-savant-15",
+                  "name": { "en": "Evocation Savant (level 15)", "fr": "Évocateur érudit (niveau 15)" },
+                  "description": { "en": "You gain access to level 8 spell slots: add one Wizard spell from the Evocation school, of a level for which you have spell slots, to your spellbook for free.", "fr": "Vous recevez l’accès aux emplacements de sort du niveau 8 : ajoutez gratuitement à votre grimoire un sort de Magicien de l’école de l’Évocation, d’un niveau pour lequel vous avez des emplacements de sort." },
+                  "grants": [ { "kind": "spellChoice", "choiceId": "class.wizard.evocationSavant15", "count": 1, "list": "wizard", "level": 8, "upToLevel": true, "spellbook": true, "school": "evocation",
+                    "prompt": { "en": "Evocation Savant: add one Evocation spell of levels 1 to 8 to your spellbook", "fr": "Évocateur érudit : ajoutez un sort d’Évocation des niveaux 1 à 8 à votre grimoire" } } ] } }
               ] }
           ] } ] } },
       { "level": 4, "feature": { "id": "spellcasting-4",
@@ -163,7 +182,49 @@
         "name": { "en": "Ability Score Improvement", "fr": "Amélioration de caractéristique" },
         "description": { "en": "You gain the Ability Score Improvement feat or another feat of your choice for which you qualify.", "fr": "Vous recevez le don Amélioration de caractéristique ou un autre don de votre choix pour lequel vous remplissez les conditions." },
         "grants": [ { "kind": "featChoice", "choiceId": "class.wizard.feat8", "categories": ["general", "origin"], "scoped": true,
-          "prompt": { "en": "Level 8: choose a feat (Ability Score Improvement or another)", "fr": "Niveau 8 : choisissez un don (Amélioration de caractéristique ou un autre)" } } ] } }
+          "prompt": { "en": "Level 8: choose a feat (Ability Score Improvement or another)", "fr": "Niveau 8 : choisissez un don (Amélioration de caractéristique ou un autre)" } } ] } },
+      { "level": 11, "feature": { "id": "spellcasting-11",
+        "name": { "en": "Spellcasting (level 11)", "fr": "Sorts (niveau 11)" },
+        "description": { "en": "You add two Wizard spells of levels 1 to 6 to your spellbook, prepare 16 spells and have access to level 6 spell slots.", "fr": "Vous ajoutez deux sorts de Magicien des niveaux 1 à 6 à votre grimoire, préparez 16 sorts et disposez de l’accès aux emplacements de sort du niveau 6." },
+        "grants": [
+          { "kind": "spellChoice", "choiceId": "class.wizard.spellbook11", "count": 2, "list": "wizard", "level": 6, "upToLevel": true, "spellbook": true,
+            "prompt": { "en": "Wizard level 11: add two spells of levels 1 to 6 to your spellbook", "fr": "Magicien niveau 11 : ajoutez deux sorts des niveaux 1 à 6 à votre grimoire" } },
+          { "kind": "spellChoice", "choiceId": "class.wizard.prepared11", "count": 1, "list": "wizard", "level": 6, "upToLevel": true, "fromSpellbook": true,
+            "prompt": { "en": "Wizard level 11: choose one more spell of your spellbook to prepare", "fr": "Magicien niveau 11 : choisissez un sort de plus de votre grimoire à préparer" } } ] } },
+      { "level": 12, "feature": { "id": "ability-score-improvement-12",
+        "name": { "en": "Ability Score Improvement", "fr": "Amélioration de caractéristique" },
+        "description": { "en": "You gain the Ability Score Improvement feat or another feat of your choice for which you qualify.", "fr": "Vous recevez le don Amélioration de caractéristique ou un autre don de votre choix pour lequel vous remplissez les conditions." },
+        "grants": [ { "kind": "featChoice", "choiceId": "class.wizard.feat12", "categories": ["general", "origin"], "scoped": true,
+          "prompt": { "en": "Level 12: choose a feat (Ability Score Improvement or another)", "fr": "Niveau 12 : choisissez un don (Amélioration de caractéristique ou un autre)" } } ] } },
+      { "level": 12, "feature": { "id": "spellcasting-12",
+        "name": { "en": "Spellcasting (level 12)", "fr": "Sorts (niveau 12)" },
+        "description": { "en": "You add two Wizard spells of levels 1 to 6 to your spellbook.", "fr": "Vous ajoutez deux sorts de Magicien des niveaux 1 à 6 à votre grimoire." },
+        "grants": [ { "kind": "spellChoice", "choiceId": "class.wizard.spellbook12", "count": 2, "list": "wizard", "level": 6, "upToLevel": true, "spellbook": true,
+          "prompt": { "en": "Wizard level 12: add two spells of levels 1 to 6 to your spellbook", "fr": "Magicien niveau 12 : ajoutez deux sorts des niveaux 1 à 6 à votre grimoire" } } ] } },
+      { "level": 13, "feature": { "id": "spellcasting-13",
+        "name": { "en": "Spellcasting (level 13)", "fr": "Sorts (niveau 13)" },
+        "description": { "en": "You add two Wizard spells of levels 1 to 7 to your spellbook, prepare 17 spells and have access to level 7 spell slots.", "fr": "Vous ajoutez deux sorts de Magicien des niveaux 1 à 7 à votre grimoire, préparez 17 sorts et disposez de l’accès aux emplacements de sort du niveau 7." },
+        "grants": [
+          { "kind": "spellChoice", "choiceId": "class.wizard.spellbook13", "count": 2, "list": "wizard", "level": 7, "upToLevel": true, "spellbook": true,
+            "prompt": { "en": "Wizard level 13: add two spells of levels 1 to 7 to your spellbook", "fr": "Magicien niveau 13 : ajoutez deux sorts des niveaux 1 à 7 à votre grimoire" } },
+          { "kind": "spellChoice", "choiceId": "class.wizard.prepared13", "count": 1, "list": "wizard", "level": 7, "upToLevel": true, "fromSpellbook": true,
+            "prompt": { "en": "Wizard level 13: choose one more spell of your spellbook to prepare", "fr": "Magicien niveau 13 : choisissez un sort de plus de votre grimoire à préparer" } } ] } },
+      { "level": 14, "feature": { "id": "spellcasting-14",
+        "name": { "en": "Spellcasting (level 14)", "fr": "Sorts (niveau 14)" },
+        "description": { "en": "You add two Wizard spells of levels 1 to 7 to your spellbook, prepare 18 spells.", "fr": "Vous ajoutez deux sorts de Magicien des niveaux 1 à 7 à votre grimoire, préparez 18 sorts." },
+        "grants": [
+          { "kind": "spellChoice", "choiceId": "class.wizard.spellbook14", "count": 2, "list": "wizard", "level": 7, "upToLevel": true, "spellbook": true,
+            "prompt": { "en": "Wizard level 14: add two spells of levels 1 to 7 to your spellbook", "fr": "Magicien niveau 14 : ajoutez deux sorts des niveaux 1 à 7 à votre grimoire" } },
+          { "kind": "spellChoice", "choiceId": "class.wizard.prepared14", "count": 1, "list": "wizard", "level": 7, "upToLevel": true, "fromSpellbook": true,
+            "prompt": { "en": "Wizard level 14: choose one more spell of your spellbook to prepare", "fr": "Magicien niveau 14 : choisissez un sort de plus de votre grimoire à préparer" } } ] } },
+      { "level": 15, "feature": { "id": "spellcasting-15",
+        "name": { "en": "Spellcasting (level 15)", "fr": "Sorts (niveau 15)" },
+        "description": { "en": "You add two Wizard spells of levels 1 to 8 to your spellbook, prepare 19 spells and have access to level 8 spell slots.", "fr": "Vous ajoutez deux sorts de Magicien des niveaux 1 à 8 à votre grimoire, préparez 19 sorts et disposez de l’accès aux emplacements de sort du niveau 8." },
+        "grants": [
+          { "kind": "spellChoice", "choiceId": "class.wizard.spellbook15", "count": 2, "list": "wizard", "level": 8, "upToLevel": true, "spellbook": true,
+            "prompt": { "en": "Wizard level 15: add two spells of levels 1 to 8 to your spellbook", "fr": "Magicien niveau 15 : ajoutez deux sorts des niveaux 1 à 8 à votre grimoire" } },
+          { "kind": "spellChoice", "choiceId": "class.wizard.prepared15", "count": 1, "list": "wizard", "level": 8, "upToLevel": true, "fromSpellbook": true,
+            "prompt": { "en": "Wizard level 15: choose one more spell of your spellbook to prepare", "fr": "Magicien niveau 15 : choisissez un sort de plus de votre grimoire à préparer" } } ] } }
     ],
     "equipment": [
       { "id": "A", "gold": "5 gp", "items": [

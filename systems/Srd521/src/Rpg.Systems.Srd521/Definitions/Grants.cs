@@ -175,6 +175,8 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(PerfectFocusGrant), "perfectFocus")]
 [JsonDerivedType(typeof(ImprovedCunningStrikeGrant), "improvedCunningStrike")]
 [JsonDerivedType(typeof(DeviousStrikesGrant), "deviousStrikes")]
+[JsonDerivedType(typeof(OverchannelGrant), "overchannel")]
+[JsonDerivedType(typeof(DragonWingsGrant), "dragonWings")]
 public abstract record Grant;
 
 public sealed record SkillProficiencyGrant(IReadOnlyList<Skill> Skills) : Grant;
@@ -337,6 +339,12 @@ public sealed record NaturesVeilGrant : Grant;
 
 /// <summary>Hunter Superior Hunter's Defense (level 15): a Reaction to taking damage gives Resistance to that damage type until the end of the turn.</summary>
 public sealed record SuperiorHuntersDefenseGrant : Grant;
+
+/// <summary>Evoker Overchannel (level 14): deal maximum damage with a Wizard spell slot of levels 1–5 that deals damage; escalating Necrotic self-damage after the first use since the last Long Rest.</summary>
+public sealed record OverchannelGrant : Grant;
+
+/// <summary>Draconic Sorcery Dragon Wings (level 14): Bonus Action, a Fly Speed of 60 feet for 1 hour, once per Long Rest.</summary>
+public sealed record DragonWingsGrant : Grant;
 
 /// <summary>
 /// Monk Martial Arts: without armor nor Shield, with Unarmed Strikes and Monk weapons (Simple Melee weapons, Martial Melee

@@ -219,6 +219,7 @@ public static class Rests
             TemporaryHitPoints = 0,
             HitPointMaximumReduction = reduction,
             ExpendedHitDice = 0,
+            OverchannelUses = 0,
             ExpendedUses = expendedUses,
             ActiveConditions = conditions,
             ExhaustionLevel = exhaustion,

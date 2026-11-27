@@ -50,7 +50,7 @@ public sealed partial class Fight
     private void EndConcentrationAreas() => _lingering.RemoveAll(a => a.Concentration);
 
     /// <summary>Whether <paramref name="c"/> stands on the ground (no Fly Speed), so that an area on the ground reaches it.</summary>
-    private bool OnTheGround(Combatant c) => c.IsPlayer ? StatsOf(c).FlySpeed == 0 : c.Monster?.FlySpeed is null or 0;
+    private bool OnTheGround(Combatant c) => c.IsPlayer ? StatsOf(c).FlySpeed == 0 && !c.DragonWingsActive : c.Monster?.FlySpeed is null or 0;
 
     /// <summary>The end of an enemy's turn in a lingering area: the save again, or the condition.</summary>
     private void LingeringAtTurnEnd(Combatant c)

@@ -56,6 +56,12 @@ public static class Builds
             ("class.wizard.feat8", ["ability-score-improvement"]), ("class.wizard.feat8/feat.abilityScoreImprovement.increases", ["Intelligence", "Intelligence"]),
             ("class.wizard.evocationSavant9", ["cone-of-cold"]), ("class.wizard.spellbook9", ["wall-of-force", "hold-monster"]), ("class.wizard.prepared9", ["cone-of-cold", "wall-of-force"]),
             ("class.wizard.cantrips10", ["fire-bolt"]), ("class.wizard.spellbook10", ["telekinesis", "cloudkill"]), ("class.wizard.prepared10", ["cloudkill"]),
+            ("class.wizard.evocationSavant11", ["chain-lightning"]), ("class.wizard.spellbook11", ["disintegrate", "sunbeam"]), ("class.wizard.prepared11", ["chain-lightning"]),
+            ("class.wizard.feat12", ["ability-score-improvement"]), ("class.wizard.feat12/feat.abilityScoreImprovement.increases", ["Intelligence", "Intelligence"]),
+            ("class.wizard.spellbook12", ["freezing-sphere", "wall-of-ice"]),
+            ("class.wizard.evocationSavant13", ["delayed-blast-fireball"]), ("class.wizard.spellbook13", ["forcecage", "prismatic-spray"]), ("class.wizard.prepared13", ["delayed-blast-fireball"]),
+            ("class.wizard.spellbook14", ["arcane-sword", "etherealness"]), ("class.wizard.prepared14", ["arcane-sword"]),
+            ("class.wizard.evocationSavant15", ["sunburst"]), ("class.wizard.spellbook15", ["antimagic-field", "clone"]), ("class.wizard.prepared15", ["sunburst"]),
         ],
         ["barbarian"] =
         [
