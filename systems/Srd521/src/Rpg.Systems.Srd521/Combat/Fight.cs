@@ -1830,6 +1830,17 @@ public sealed partial class Fight
                 hit = result.Total >= target.ArmorClass;
             }
         }
+        // Peerless Skill: the character's own Bardic Inspiration, not spent on a final failure.
+        if (!hit && attacker.IsPlayer)
+        {
+            var sheet = attacker.Sheet;
+            if (Characters.PeerlessSkill.BoostAttack(StatsOf(attacker), ref sheet, ref result, target.ArmorClass, _random) is { } peerless)
+            {
+                attacker.Sheet = sheet;
+                hit = result.Total >= target.ArmorClass;
+                Say(LocalizedText.Create(l => $"  {attacker.Name[l]}{peerless[l]}"));
+            }
+        }
         if (hit && target.IsPlayer && !attacker.IsPlayer && TryShield(result.Total, naturalCritical))
             hit = result.Total >= target.ArmorClass;
         if (hit && target.IsPlayer && !attacker.IsPlayer && !naturalCritical && CuttingWords(result.Total) is { } reduced)

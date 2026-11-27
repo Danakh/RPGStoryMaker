@@ -257,6 +257,8 @@ public sealed partial class CharacterStats
     public LocalizedText? DarkOnesOwnLuckSource { get; internal set; }
     /// <summary>Dark One's Own Luck (Fiend Patron level 6): Charisma modifier (minimum 1) uses per Long Rest.</summary>
     public LimitedUse? DarkOnesOwnLuck { get; internal set; }
+    /// <summary>Peerless Skill (College of Lore level 14): boosts a failed ability check or attack roll with the character's own Bardic Inspiration die; not spent when it still fails.</summary>
+    public LocalizedText? PeerlessSkillSource { get; internal set; }
 
     /// <summary>Hunter's Prey options (Hunter).</summary>
     public LocalizedText? ColossusSlayerSource { get; internal set; }

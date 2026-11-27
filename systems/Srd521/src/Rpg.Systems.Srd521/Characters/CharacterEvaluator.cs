@@ -752,6 +752,9 @@ public static class CharacterEvaluator
                 case DarkOnesOwnLuckGrant:
                     stats.DarkOnesOwnLuckSource ??= new LocalizedText("Chance du ténébreux", "Dark One’s Own Luck");
                     break;
+                case PeerlessSkillGrant:
+                    stats.PeerlessSkillSource ??= new LocalizedText("Compétence hors pair", "Peerless Skill");
+                    break;
                 case AgonizingBlastGrant:
                     stats.AgonizingBlastSource ??= source;
                     break;

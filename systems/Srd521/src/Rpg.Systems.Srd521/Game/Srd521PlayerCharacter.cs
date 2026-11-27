@@ -1381,6 +1381,12 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                 Sheet = luckSheet;
                 inspired = inspired is null ? luck : LocalizedText.Create(l => inspired[l] + luck[l]);
             }
+            var peerlessSheet = Sheet;
+            if (PeerlessSkill.Boost(Stats(), ref peerlessSheet, ref result, random) is { } peerless)
+            {
+                Sheet = peerlessSheet;
+                inspired = inspired is null ? peerless : LocalizedText.Create(l => inspired[l] + peerless[l]);
+            }
         }
         var reason = action.GetText("reason");
         var detail = D20TestText.Describe(result, label);

@@ -37,7 +37,7 @@ public class BardWarlock6To10Tests
     [Theory]
     [InlineData("bard")]
     [InlineData("warlock")]
-    public void LevelUp_From5To10_KeepsTheCharacterComplete_AndStopsAtTheCap(string classId)
+    public void LevelUp_From5To10_KeepsTheCharacterComplete(string classId)
     {
         var sheet = classId == "bard" ? Lirien(5) : Morwen(5);
         for (int level = 6; level <= 10; level++)
@@ -48,8 +48,8 @@ public class BardWarlock6To10Tests
             sheet = At(raised, level);
             Stats(sheet);
         }
-        Assert.Equal(10, Advancement.LevelCap(Catalog.Classes[classId]));
-        Assert.Equal(10, Advancement.Apply(sheet with { Experience = 300000 }, Catalog).Sheet.Level);
+        // The cap (now 15, levels 11–15) is checked by BardWarlock11To15Tests.
+        Assert.True(Advancement.LevelCap(Catalog.Classes[classId]) >= 10);
     }
 
     // ───────────── Bard ─────────────

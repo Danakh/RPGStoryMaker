@@ -72,6 +72,9 @@ public static class Builds
             ("class.bard.prepared7", ["confusion"]), ("class.bard.feat8", ["ability-score-improvement"]), ("class.bard.feat8/feat.abilityScoreImprovement.increases", ["Charisma", "Constitution"]),
             ("class.bard.prepared8", ["dimension-door"]), ("class.bard.expertise9", ["Arcana", "Insight"]), ("class.bard.prepared9", ["hold-monster", "mass-cure-wounds"]),
             ("class.bard.cantrips10", ["prestidigitation"]), ("class.bard.prepared10", ["cone-of-cold"]),
+            ("class.bard.prepared11", ["heal"]),
+            ("class.bard.feat12", ["ability-score-improvement"]), ("class.bard.feat12/feat.abilityScoreImprovement.increases", ["Charisma", "Charisma"]),
+            ("class.bard.prepared13", ["fire-storm"]), ("class.bard.prepared15", ["sunburst"]),
         ],
         ["druid"] =
         [

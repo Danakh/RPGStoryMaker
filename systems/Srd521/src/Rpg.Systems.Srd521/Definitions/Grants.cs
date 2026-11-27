@@ -106,6 +106,7 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(CountercharmGrant), "countercharm")]
 [JsonDerivedType(typeof(LifedrinkerGrant), "lifedrinker")]
 [JsonDerivedType(typeof(DarkOnesOwnLuckGrant), "darkOnesOwnLuck")]
+[JsonDerivedType(typeof(PeerlessSkillGrant), "peerlessSkill")]
 [JsonDerivedType(typeof(WildShapeGrant), "wildShape")]
 [JsonDerivedType(typeof(WildShapeFormsChoiceGrant), "wildShapeForms")]
 [JsonDerivedType(typeof(WildResurgenceGrant), "wildResurgence")]
@@ -388,6 +389,9 @@ public sealed record LifedrinkerGrant : Grant;
 
 /// <summary>Fiend Patron Dark One's Own Luck (level 6): +1d10 to an ability check or saving throw, Charisma modifier (minimum 1) uses per Long Rest.</summary>
 public sealed record DarkOnesOwnLuckGrant : Grant;
+
+/// <summary>College of Lore Peerless Skill (level 14): a failed ability check or attack roll can be boosted with the Bardic Inspiration die, not spent when it still fails.</summary>
+public sealed record PeerlessSkillGrant : Grant;
 
 /// <summary>Druid Wild Shape: <see cref="Uses"/> per Long Rest, <see cref="ShortRestRecovery"/> regained on a Short Rest.</summary>
 public sealed record WildShapeGrant(int Uses = 2, int ShortRestRecovery = 1) : Grant;
