@@ -174,6 +174,11 @@ public static class Builds
             ("class.warlock.prepared13", ["mislead"]), ("class.warlock.arcanum13", ["finger-of-death"]),
             ("class.warlock.prepared15", ["vampiric-touch"]), ("class.warlock.arcanum15", ["power-word-stun"]),
             ("class.warlock.invocation15", ["one-with-shadows"]),
+            ("class.warlock.feat16", ["ability-score-improvement"]), ("class.warlock.feat16/feat.abilityScoreImprovement.increases", ["Charisma", "Constitution"]),
+            ("class.warlock.prepared17", ["scrying"]), ("class.warlock.arcanum17", ["power-word-kill"]),
+            ("class.warlock.invocation18", ["whispers-of-the-grave"]),
+            ("class.warlock.feat19", ["boon-of-fate"]), ("class.warlock.feat19/feat.boonOfFate.increase", ["Charisma"]),
+            ("class.warlock.prepared19", ["planar-binding"]),
         ],
     };
 

@@ -15,7 +15,7 @@ namespace Rpg.Systems.Srd521.Tests.Classes;
 /// rolled, like Persistent Rage Refresh; Mystic Arcanum, the Epic Boon and Words of Creation's always-prepared spells are
 /// cast through the ordinary spell commands), so <c>CombatTactics</c> and the fight's buttons need no new wiring for this
 /// slice: <see cref="AutomaticTurns_AtLevel20_Finish"/> only checks the automatic player still completes fights with the
-/// final sheet. (The Warlock side is added once its class data lands: Jalon 2c.)
+/// final sheet.
 /// </summary>
 public class BardWarlock16To20Tests
 {
@@ -36,11 +36,16 @@ public class BardWarlock16To20Tests
     private static string Text(Fight fight) => string.Join("\n", fight.Log.Select(e => e.Text.French));
 
     private static CharacterSheet Lirien(int level) => At(BardTests.Lirien(), level);
+    private static CharacterSheet Morwen(int level) => At(WarlockTests.Morwen(), level);
 
-    [Fact]
-    public void LevelUp_From15To20_KeepsTheCharacterComplete_AndStopsAtTheCap()
+    private static int Invocations(CharacterSheet sheet) => sheet.Choices.Count(c => c.Key.StartsWith("class.warlock.invocation", StringComparison.Ordinal) && !c.Key.Contains('/'));
+
+    [Theory]
+    [InlineData("bard")]
+    [InlineData("warlock")]
+    public void LevelUp_From15To20_KeepsTheCharacterComplete_AndStopsAtTheCap(string classId)
     {
-        var sheet = Lirien(15);
+        var sheet = classId == "bard" ? Lirien(15) : Morwen(15);
         for (int level = 16; level <= 20; level++)
         {
             var (raised, note) = Advancement.Apply(sheet with { Experience = Advancement.ExperienceThresholds[level - 1] }, Catalog);
@@ -49,7 +54,7 @@ public class BardWarlock16To20Tests
             sheet = At(raised, level);
             Stats(sheet);
         }
-        Assert.Equal(20, Advancement.LevelCap(Catalog.Classes["bard"]));
+        Assert.Equal(20, Advancement.LevelCap(Catalog.Classes[classId]));
         Assert.Equal(20, Advancement.Apply(sheet with { Experience = 999_999_999 }, Catalog).Sheet.Level);
     }
 
@@ -125,15 +130,66 @@ public class BardWarlock16To20Tests
     public void EpicBoon_Bard_ResolvesThroughBuilds_AsSpellRecall()
     {
         // The recommended build picks Boon of Spell Recall (requires the Spellcasting feature, which the Bard has).
-        Assert.NotNull(Stats(Lirien(19)).SpellRecall);
+        // Since the SRD fix the boon is passive (a 1d4 per level 1-4 slot spent, in Spellcasting.Cast): the feat itself is what the sheet carries.
+        Assert.Contains("boon-of-spell-recall", Stats(Lirien(19)).Feats);
+    }
+
+    // ───────────── Warlock ─────────────
+
+    [Fact]
+    public void Warlock_PactSlots_GrowToFour_AtLevel17()
+    {
+        Assert.Equal([0, 0, 0, 0, 3], Stats(Morwen(16)).SpellSlots.Select(s => s.Maximum));
+        Assert.Equal([0, 0, 0, 0, 4], Stats(Morwen(17)).SpellSlots.Select(s => s.Maximum));
+        Assert.Equal([0, 0, 0, 0, 4], Stats(Morwen(20)).SpellSlots.Select(s => s.Maximum));
+    }
+
+    [Fact]
+    public void Invocations_GrowTo10AtLevel18()
+    {
+        Assert.Equal(9, Invocations(Morwen(17)));
+        Assert.Equal(10, Invocations(Morwen(18)));
+        Assert.Equal(10, Invocations(Morwen(20)));
+    }
+
+    [Fact]
+    public void MysticArcanum_IsAbsentBeforeLevel17_ThenAnotherLevel9SpellFreeCastOnce()
+    {
+        Assert.DoesNotContain(Stats(Morwen(16)).Spells, s => s.Spell.Id == "power-word-kill");
+        var seventeen = Stats(Morwen(17));
+        var known = seventeen.Spells.Single(s => s.Spell.Id == "power-word-kill");
+        Assert.NotNull(known.FreeCastId);
+        // Pact Magic slots never reach level 6 (let alone 9): the arcanum spell is cast only through its free use.
+        Assert.Equal(5, seventeen.SpellSlots.Count);
+
+        var fight = Start(Morwen(17), "ogre", CombatRange.Near, 20, 1);
+        fight.CastSpell("power-word-kill", "ogre");
+        Assert.Contains("sans emplacement (une fois par Repos long)", Text(fight));
+        Assert.True(fight.Enemies[0].Dead);
+    }
+
+    [Fact]
+    public void EpicBoon_Warlock_ResolvesThroughBuilds_AsBoonOfFate()
+    {
+        Assert.NotNull(Stats(Morwen(19)).BoonOfFate);
+    }
+
+    [Fact]
+    public void EldritchMaster_IsPurelyNarrative_MagicalCunningWasNeverModeledMechanically()
+    {
+        var feature = Catalog.Classes["warlock"].Features.Single(f => f.Level == 20).Feature;
+        Assert.Equal("eldritch-master", feature.Id);
+        Assert.Empty(feature.Grants);
     }
 
     // ───────────── Automatic tactic ─────────────
 
-    [Fact]
-    public void AutomaticTurns_AtLevel20_Finish()
+    [Theory]
+    [InlineData("bard")]
+    [InlineData("warlock")]
+    public void AutomaticTurns_AtLevel20_Finish(string classId)
     {
-        var sheet = Lirien(20);
+        var sheet = classId == "bard" ? Lirien(20) : Morwen(20);
         for (int seed = 1; seed <= 6; seed++)
         {
             var fight = Fight.Start(Catalog, sheet, [new EnemyGroup("ogre", 2, CombatRange.Near)], new SeededRandomSource((ulong)seed));
