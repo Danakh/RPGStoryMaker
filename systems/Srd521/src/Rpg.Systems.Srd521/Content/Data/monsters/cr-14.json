@@ -1,0 +1,77 @@
+// Monster stat blocks of SRD 5.2.1 ("Monsters A–Z" and "Animals"), checked against both PDFs.
+[
+  {
+    "id": "adult-black-dragon", "name": {"en": "Adult Black Dragon", "fr": "Dragon noir adulte"},
+    "type": {"en": "Huge Dragon (Chromatic), Chaotic Evil", "fr": "Dragon (Chromatique) de taille TG, Chaotique Mauvais"},
+    "size": "huge", "armorClass": 19, "hitPoints": 195, "hitDice": "17d12+85", "speed": 40, "flySpeed": 80, "swimSpeed": 40, "initiative": 12,
+    "abilities": {"strength": 23, "dexterity": 14, "constitution": 21, "intelligence": 14, "wisdom": 13, "charisma": 19},
+    "skills": {"perception": 11, "stealth": 7},
+    "savingThrows": {"dexterity": 7, "wisdom": 6},
+    "challengeRating": "14", "experience": 11500, "experienceInLair": 13000, "proficiencyBonus": 5, "darkvision": 120,
+    "immunities": ["acid"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Amphibious", "fr": "Amphibie"}, "description": {"en": "The dragon can breathe air and water.", "fr": "Le dragon peut respirer sous l’eau comme à l’air libre."}},
+      {"kind": "legendaryResistance", "perDay": 3, "perDayInLair": 4, "name": {"en": "Legendary Resistance (3/Day, or 4/Day in Lair)", "fr": "Résistance légendaire (3/jour, ou 4/jour dans son antre)"}, "description": {"en": "If the dragon fails a saving throw, it can choose to succeed instead.", "fr": "Si le dragon rate un jet de sauvegarde, il peut décider de le réussir tout de même."}},
+      {"kind": "multiattack", "count": 3, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Acid Arrow (level 3 version).", "fr": "Le dragon effectue trois attaques de Saignée. Il peut remplacer l’une de ces attaques par une utilisation d’Incantation pour lancer flèche acide (au 3e niveau)."}},
+      {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 17, +9 to hit with spell attacks): At Will: Acid Arrow (level 3 version), Detect Magic, Fear 1/Day Each: Speak with Dead, Vitriolic Sphere", "fr": "Le dragon lance l’un des sorts suivants, sans composantes matérielles, le Charisme étant sa caractéristique d’incantation (DD de sauvegarde 17, +9 pour toucher) : À volonté : détection de la magie, flèche acide (au 3e niveau), terreur 1/jour chacun : communication avec les morts, sphère de vitriol"}}
+    ],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 11, "reach": 10, "damage": "2d6+6", "damageType": "slashing", "extraDamage": "1d8", "extraDamageType": "acid"}
+    ],
+    "saveAttacks": [
+      {"id": "acid-breath", "name": {"en": "Acid Breath", "fr": "Souffle d’acide"}, "ability": "dexterity", "dc": 18, "area": "far", "damage": "12d8", "damageType": "acid", "halfOnSuccess": true, "recharge": 5},
+      {"id": "cloud-of-insects", "name": {"en": "Cloud of Insects", "fr": "Nuage d’insectes"}, "ability": "dexterity", "dc": 17, "area": "single", "rangeFeet": 120, "damage": "4d10", "damageType": "poison"}
+    ],
+    "legendaryActions": {"uses": 3, "usesInLair": 4, "options": [
+      {"kind": "saveAttack", "id": "cloud-of-insects", "saveAttackId": "cloud-of-insects", "oncePerRound": true, "name": {"en": "Cloud of Insects", "fr": "Nuage d’insectes"}, "description": {"en": "Dexterity Saving Throw: DC 17, one creature the dragon can see within 120 feet. Failure: 22 (4d10) Poison damage, and the target has Disadvantage on saving throws to maintain Concentration until the end of its next turn. Failure or Success: The dragon can’t take this action again until the start of its next turn.", "fr": "JS Dextérité : DD 17, une créature que le dragon voit dans un rayon de 36 m. Échec : 22 (4d10) dégâts de poison, et la cible subit le Désavantage aux jets de sauvegarde visant à maintenir sa Concentration, jusqu’à la fin de son tour suivant. Échec ou réussite : le dragon ne peut alors plus entreprendre cette action jusqu’au début de son tour suivant."}},
+      {"kind": "move", "id": "pounce", "attackId": "rend", "name": {"en": "Pounce", "fr": "Assaut incisif"}, "description": {"en": "The dragon moves up to half its Speed, and it makes one Rend attack.", "fr": "Le dragon se déplace à concurrence de la moitié de sa Vitesse et effectue une attaque de Saignée."}}
+    ]}
+  },
+  {
+    "id": "adult-copper-dragon", "name": {"en": "Adult Copper Dragon", "fr": "Dragon de cuivre adulte"},
+    "type": {"en": "Huge Dragon (Metallic), Chaotic Good", "fr": "Dragon (Métallique) de taille TG, Chaotique Bon"},
+    "size": "huge", "armorClass": 18, "hitPoints": 184, "hitDice": "16d12+80", "speed": 40, "flySpeed": 80, "initiative": 11,
+    "abilities": {"strength": 23, "dexterity": 12, "constitution": 21, "intelligence": 18, "wisdom": 15, "charisma": 18},
+    "skills": {"deception": 9, "perception": 12, "stealth": 6},
+    "savingThrows": {"dexterity": 6, "wisdom": 7},
+    "challengeRating": "14", "experience": 11500, "experienceInLair": 13000, "proficiencyBonus": 5, "darkvision": 120,
+    "immunities": ["acid"],
+    "traits": [
+      {"kind": "legendaryResistance", "perDay": 3, "perDayInLair": 4, "name": {"en": "Legendary Resistance (3/Day, or 4/Day in Lair)", "fr": "Résistance légendaire (3/jour, ou 4/jour dans son antre)"}, "description": {"en": "If the dragon fails a saving throw, it can choose to succeed instead.", "fr": "Si le dragon rate un jet de sauvegarde, il peut décider de le réussir tout de même."}},
+      {"kind": "multiattack", "count": 3, "replace": ["slowing-breath"], "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The dragon makes three Rend attacks. It can replace one attack with a use of (A) Slowing Breath or (B) Spellcasting to cast Mind Spike (level 4 version).", "fr": "Le dragon effectue trois attaques de Saignée. Il peut remplacer l’une de ces attaques par une utilisation de (A) Incantation pour lancer épine mentale (au 4e niveau) ou (B) Souffle ralentissant."}},
+      {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 17): At Will: Detect Magic, Mind Spike (level 4 version), Minor Illusion, Shapechange (Beast or Humanoid form only, no Temporary Hit Points gained from the spell, and no Concentration or Temporary Hit Points required to maintain the spell) 1/Day Each: Greater Restoration, Major Image", "fr": "Le dragon lance l’un des sorts suivants sans composantes matérielles, le Charisme étant sa caractéristique d’incantation (DD de sauvegarde 17) : À volonté : changement de forme (Bête ou Humanoïde uniquement, le sort ne fait pas gagner de points de vie temporaires, ni Concentration ni points de vie temporaires nécessaires pour maintenir le sort), détection de la magie, épine mentale (au 4e niveau), illusion mineure 1/jour chacun : Image majeure, restauration suprême"}}
+    ],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 11, "reach": 10, "damage": "2d10+6", "damageType": "slashing", "extraDamage": "1d8", "extraDamageType": "acid"}
+    ],
+    "saveAttacks": [
+      {"id": "acid-breath", "name": {"en": "Acid Breath", "fr": "Souffle d’acide"}, "ability": "dexterity", "dc": 18, "area": "far", "damage": "12d8", "damageType": "acid", "halfOnSuccess": true, "recharge": 5},
+      {"id": "slowing-breath", "name": {"en": "Slowing Breath", "fr": "Souffle ralentissant"}, "ability": "constitution", "dc": 18, "area": "far", "hindrance": "slowed"},
+      {"id": "giggling-magic", "name": {"en": "Giggling Magic", "fr": "Gloussement magique"}, "ability": "charisma", "dc": 17, "area": "single", "rangeFeet": 90, "damage": "7d6", "damageType": "psychic"}
+    ],
+    "legendaryActions": {"uses": 3, "usesInLair": 4, "options": [
+      {"kind": "saveAttack", "id": "giggling-magic", "saveAttackId": "giggling-magic", "oncePerRound": true, "name": {"en": "Giggling Magic", "fr": "Gloussement magique"}, "description": {"en": "Charisma Saving Throw: DC 17, one creature the dragon can see within 90 feet. Failure: 24 (7d6) Psychic damage. Until the end of its next turn, the target rolls 1d6 whenever it makes an ability check or attack roll and subtracts the number rolled from the D20 Test. Failure or Success: The dragon can’t take this action again until the start of its next turn.", "fr": "JS Charisme : DD 17, une créature que le dragon voit dans un rayon de 27 m. Échec : 24 (7d6) dégâts psychiques. Jusqu’à la fin de son tour suivant, la cible lance 1d6 chaque fois qu’elle effectue un test de caractéristique ou un jet d’attaque et soustrait le résultat obtenu au Test d20. Échec ou réussite : le dragon ne peut alors plus entreprendre cette action jusqu’au début de son tour suivant."}},
+      {"kind": "move", "id": "pounce", "attackId": "rend", "name": {"en": "Pounce", "fr": "Assaut incisif"}, "description": {"en": "The dragon moves up to half its Speed, and it makes one Rend attack.", "fr": "Le dragon se déplace à concurrence de la moitié de sa Vitesse et effectue une attaque de Saignée."}}
+    ]}
+  },
+  {
+    "id": "ice-devil", "name": {"en": "Ice Devil", "fr": "Diable gelé"},
+    "type": {"en": "Large Fiend (Devil), Lawful Evil", "fr": "Fiélon (Diable) de taille G, Loyal Mauvais"},
+    "size": "large", "armorClass": 18, "hitPoints": 228, "hitDice": "24d10+96", "speed": 40, "initiative": 7,
+    "abilities": {"strength": 21, "dexterity": 14, "constitution": 18, "intelligence": 18, "wisdom": 15, "charisma": 18},
+    "skills": {"insight": 7, "perception": 7, "persuasion": 9},
+    "savingThrows": {"dexterity": 7, "constitution": 9, "wisdom": 7, "charisma": 9},
+    "challengeRating": "14", "experience": 11500, "proficiencyBonus": 5,
+    "immunities": ["cold", "fire", "poison"], "conditionImmunities": ["poisoned"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Diabolical Restoration", "fr": "Restauration diabolique"}, "description": {"en": "If the devil dies outside the Nine Hells, its body disappears in sulfurous smoke, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Nine Hells.", "fr": "Si le diable meurt hors des Neuf Enfers, son corps disparaît dans un nuage de fumée sulfureuse, tandis qu’il en acquiert aussitôt un nouveau et revient à la vie avec tous ses pv quelque part dans les Neuf Enfers."}},
+      {"kind": "magicResistance", "name": {"en": "Magic Resistance", "fr": "Résistance à la magie"}, "description": {"en": "The devil has Advantage on saving throws against spells and other magical effects.", "fr": "Le diable a l’Avantage aux jets de sauvegarde contre les sorts et autres effets magiques."}},
+      {"kind": "multiattack", "count": 3, "limits": {"tail": 1}, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The devil makes three Ice Spear attacks. It can replace one attack with a Tail attack.", "fr": "Le diable effectue trois attaques de Lance de glace. Il peut en remplacer une par une attaque de Queue."}},
+      {"kind": "text", "name": {"en": "Ice Wall (Recharge 6)", "fr": "Mur de glace (recharge 6)"}, "description": {"en": "The devil casts Wall of Ice (level 8 version), requiring no spell components and using Intelligence as the spellcasting ability (spell save DC 17).", "fr": "Le diable lance mur de glace (au 8e niveau) sans composantes de sort, l’Intelligence étant sa caractéristique d’incantation (DD de sauvegarde 17)."}}
+    ],
+    "attacks": [
+      {"id": "ice-spear", "name": {"en": "Ice Spear", "fr": "Lance de glace"}, "kind": "meleeOrRanged", "bonus": 10, "reach": 5, "rangeNormal": 30, "rangeLong": 120, "damage": "2d8+5", "damageType": "piercing", "extraDamage": "3d6", "extraDamageType": "cold"},
+      {"id": "tail", "name": {"en": "Tail", "fr": "Queue"}, "kind": "melee", "bonus": 10, "reach": 10, "damage": "3d6+5", "damageType": "bludgeoning", "extraDamage": "4d8", "extraDamageType": "cold"}
+    ]
+  }
+]
