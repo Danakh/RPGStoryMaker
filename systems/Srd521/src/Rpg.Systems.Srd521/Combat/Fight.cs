@@ -1690,9 +1690,14 @@ public sealed partial class Fight
             var helperName = _order.FirstOrDefault(p => p.Id == helper)?.Name ?? LocalizedText.Empty;
             setup.AddAdvantage(LocalizedText.Create(l => l.Pick($"Soutien de {helperName[l]}", $"Help from {helperName[l]}")), RollMode.Advantage);
         }
-        // Cover: the target is behind it against attacks coming from out of melee.
-        if (!option.Melee && CoverAgainst(range) is > 0 and var cover)
-            setup.AddModifier(LocalizedText.Create(l => CoverName(Cover)[l] + l.Pick(" de la cible", " of the target")), -cover);
+        // Cover: the target is behind it against attacks coming from out of melee (the scene's, or Nature's Sanctuary's Half Cover).
+        if (!option.Melee)
+        {
+            int sanctuaryCover = NaturesSanctuaryCovers(target) ? 2 : 0;
+            int sceneCover = CoverAgainst(range);
+            if (Math.Max(sanctuaryCover, sceneCover) is > 0 and var cover)
+                setup.AddModifier(LocalizedText.Create(l => (sanctuaryCover > sceneCover ? NaturesSanctuaryCoverName : CoverName(Cover))[l] + l.Pick(" de la cible", " of the target")), -cover);
+        }
         AddMonsterTraitModifiers(setup, attacker, option, target);
         AddLightModifiers(setup, attacker, target, range);
         return setup;
@@ -2158,9 +2163,10 @@ public sealed partial class Fight
     /// <summary>A combatant's Swim Speed: a monster's, a Wild Shape beast's, or a character's (Ring of Swimming…).</summary>
     public int SwimSpeed(Combatant c) => c.IsPlayer ? WildShapeBeastOf(c)?.SwimSpeed ?? StatsOf(c).SwimSpeed : c.Monster?.SwimSpeed ?? 0;
 
-    /// <summary>The <see cref="Actor"/>'s Resistances: the sheet's, plus Bludgeoning, Piercing and Slashing while raging.</summary>
+    /// <summary>The <see cref="Actor"/>'s Resistances: the sheet's, plus Bludgeoning, Piercing and Slashing while raging, plus Nature's Sanctuary's.</summary>
     private bool PlayerResists(DamageType type) =>
-        Stats().Resistances.Contains(type) || (Actor.Raging && type is DamageType.Bludgeoning or DamageType.Piercing or DamageType.Slashing);
+        Stats().Resistances.Contains(type) || (Actor.Raging && type is DamageType.Bludgeoning or DamageType.Piercing or DamageType.Slashing)
+        || NaturesSanctuaryResistanceType(Actor) == type;
 
     private (int Amount, LocalizedText? Note) AdjustForDefenses(Combatant target, int amount, DamageType type)
     {

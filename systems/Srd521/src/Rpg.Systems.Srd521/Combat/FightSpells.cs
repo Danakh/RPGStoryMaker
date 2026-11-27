@@ -290,6 +290,7 @@ public sealed partial class Fight
         bool warded = target is { IsEnemy: true, SanctuaryDc: > 0 }
             && (spell.Effect is SpellSaveEffect or SpellMissilesEffect || SpecialOf(spell) is { NeedsEnemy: true })
             && StoppedByMonsterSanctuary(pc, target);
+        int targetHpBefore = target?.HitPoints ?? 0;
         switch (warded ? null : spell.Effect)
         {
             case SpellAttackEffect attack:
@@ -326,6 +327,8 @@ public sealed partial class Fight
                 SpecialOf(spell)?.Cast(this, new SpecialCast(pc, plan, dc, target));
                 break;
         }
+        // Improved Blessed Strikes (Cleric level 14), Potent Spellcasting option: Temporary Hit Points on a damaging cantrip.
+        ImprovedPotentSpellcastingTempHp(pc, plan, target, targetHpBefore);
         ClearMetamagic();
         // Invisibility ends right after the character casts another spell.
         if (spell.Effect is not SpellSpecialEffect { Id: var cast } || !Spellcasting.InvisibilityEffects.Contains(cast))

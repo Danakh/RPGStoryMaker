@@ -1,7 +1,7 @@
 [
   {
     "id": "cleric", "name": { "en": "Cleric", "fr": "Clerc" },
-    "hitDie": 8, "maxLevel": 10,
+    "hitDie": 8, "maxLevel": 15,
     "primaryAbilities": ["wisdom"],
     "proficiencies": [
       { "kind": "savingThrows", "abilities": ["wisdom", "charisma"] },
@@ -17,7 +17,7 @@
         "name": { "en": "Spellcasting", "fr": "Sorts" },
         "description": { "en": "You have learned to cast spells through prayer and meditation, using Wisdom and a Holy Symbol as a Spellcasting Focus. You know three cantrips, prepare four level 1 spells from the Cleric list and have two level 1 spell slots; you regain expended slots on a Long Rest.", "fr": "Vous avez appris à lancer des sorts grâce à la prière et à la méditation, avec la Sagesse et un symbole sacré comme focaliseur d’incantation. Vous connaissez trois sorts mineurs, préparez quatre sorts du niveau 1 de la liste du Clerc et disposez de deux emplacements de sorts du niveau 1, récupérés au terme d’un Repos long." },
         "grants": [
-          {"kind": "levelUpReplacement", "cantrips": true}, { "kind": "spellcasting", "ability": "wisdom", "list": "cleric", "slots": [[2], [3], [4, 2], [4, 3], [4, 3, 2], [4, 3, 3], [4, 3, 3, 1], [4, 3, 3, 2], [4, 3, 3, 3, 1], [4, 3, 3, 3, 2]] },
+          {"kind": "levelUpReplacement", "cantrips": true}, { "kind": "spellcasting", "ability": "wisdom", "list": "cleric", "slots": [[2], [3], [4, 2], [4, 3], [4, 3, 2], [4, 3, 3], [4, 3, 3, 1], [4, 3, 3, 2], [4, 3, 3, 3, 1], [4, 3, 3, 3, 2], [4, 3, 3, 3, 2, 1], [4, 3, 3, 3, 2, 1], [4, 3, 3, 3, 2, 1, 1], [4, 3, 3, 3, 2, 1, 1], [4, 3, 3, 3, 2, 1, 1, 1]] },
           { "kind": "spellChoice", "choiceId": "class.cleric.cantrips", "count": 3, "list": "cleric", "level": 0,
             "prompt": { "en": "Cleric: choose three cantrips", "fr": "Clerc : choisissez trois sorts mineurs" } },
           { "kind": "spellChoice", "choiceId": "class.cleric.prepared", "count": 4, "list": "cleric", "level": 1,
@@ -144,7 +144,31 @@
       { "level": 10, "feature": { "id": "divine-intervention",
         "name": { "en": "Divine Intervention", "fr": "Intervention divine" },
         "description": { "en": "You can call on your deity or pantheon to intervene on your behalf. As a Magic action, choose any Cleric spell of level 5 or lower that doesn’t require a Reaction to cast. As part of the same action, you cast that spell without expending a spell slot or needing Material components. You can’t use this feature again until you finish a Long Rest.", "fr": "Vous pouvez faire appel à votre divinité ou votre panthéon pour intercéder en votre faveur. Au prix de l’action Magie, choisissez un sort de Clerc du 5e niveau ou inférieur dont l’incantation ne demande pas une Réaction. Dans le cadre de cette même action, vous lancez le sort sans dépenser d’emplacement en vous passant de composantes matérielles. Une fois que vous avez utilisé cette aptitude, vous devez terminer un Repos long pour pouvoir y recourir de nouveau." },
-        "grants": [ { "kind": "divineIntervention" } ] } }
+        "grants": [ { "kind": "divineIntervention" } ] } },
+      { "level": 11, "feature": { "id": "spellcasting-11",
+        "name": { "en": "Spellcasting (level 11)", "fr": "Sorts (niveau 11)" },
+        "description": { "en": "You prepare sixteen spells of levels 1 to 6 and have one level 6 spell slot.", "fr": "Vous préparez seize sorts des niveaux 1 à 6 et disposez d’un emplacement de sort du niveau 6." },
+        "grants": [ { "kind": "spellChoice", "choiceId": "class.cleric.prepared11", "count": 1, "list": "cleric", "level": 6, "upToLevel": true,
+          "prompt": { "en": "Cleric level 11: choose one more spell of levels 1 to 6 to prepare", "fr": "Clerc niveau 11 : choisissez un sort de plus, des niveaux 1 à 6, à préparer" } } ] } },
+      { "level": 12, "feature": { "id": "ability-score-improvement-12",
+        "name": { "en": "Ability Score Improvement", "fr": "Amélioration de caractéristique" },
+        "description": { "en": "You gain the Ability Score Improvement feat or another feat of your choice for which you qualify.", "fr": "Vous recevez le don Amélioration de caractéristique ou un autre don de votre choix pour lequel vous remplissez les conditions." },
+        "grants": [ { "kind": "featChoice", "choiceId": "class.cleric.feat12", "categories": ["general", "origin"], "scoped": true,
+          "prompt": { "en": "Level 12: choose a feat (Ability Score Improvement or another)", "fr": "Niveau 12 : choisissez un don (Amélioration de caractéristique ou un autre)" } } ] } },
+      { "level": 13, "feature": { "id": "spellcasting-13",
+        "name": { "en": "Spellcasting (level 13)", "fr": "Sorts (niveau 13)" },
+        "description": { "en": "You prepare seventeen spells of levels 1 to 7 and have one level 7 spell slot.", "fr": "Vous préparez dix-sept sorts des niveaux 1 à 7 et disposez d’un emplacement de sort du niveau 7." },
+        "grants": [ { "kind": "spellChoice", "choiceId": "class.cleric.prepared13", "count": 1, "list": "cleric", "level": 7, "upToLevel": true,
+          "prompt": { "en": "Cleric level 13: choose one more spell of levels 1 to 7 to prepare", "fr": "Clerc niveau 13 : choisissez un sort de plus, des niveaux 1 à 7, à préparer" } } ] } },
+      { "level": 14, "feature": { "id": "improved-blessed-strikes",
+        "name": { "en": "Improved Blessed Strikes", "fr": "Impacts bénis améliorés" },
+        "description": { "en": "The option you chose for Blessed Strikes grows more powerful. Divine Strike: the extra damage of your Divine Strike increases to 2d8. Potent Spellcasting: when you cast a Cleric cantrip and deal damage to a creature with it, you can give vitality to yourself or another creature within 60 feet of yourself, granting a number of Temporary Hit Points equal to twice your Wisdom modifier.", "fr": "L’option retenue pour Impacts bénis se renforce. Impact divin : les dégâts supplémentaires de votre Impact divin passent à 2d8. Incantation puissante : lorsque vous lancez un sort mineur de Clerc et infligez des dégâts à une créature par son biais, vous pouvez insuffler de la vitalité à une créature dans un rayon de 18 m ou à vous-même, par l’acquisition de points de vie temporaires égaux au double de votre modificateur de Sagesse." },
+        "grants": [ { "kind": "improvedBlessedStrikes" } ] } },
+      { "level": 15, "feature": { "id": "spellcasting-15",
+        "name": { "en": "Spellcasting (level 15)", "fr": "Sorts (niveau 15)" },
+        "description": { "en": "You prepare eighteen spells of levels 1 to 8 and have one level 8 spell slot.", "fr": "Vous préparez dix-huit sorts des niveaux 1 à 8 et disposez d’un emplacement de sort du niveau 8." },
+        "grants": [ { "kind": "spellChoice", "choiceId": "class.cleric.prepared15", "count": 1, "list": "cleric", "level": 8, "upToLevel": true,
+          "prompt": { "en": "Cleric level 15: choose one more spell of levels 1 to 8 to prepare", "fr": "Clerc niveau 15 : choisissez un sort de plus, des niveaux 1 à 8, à préparer" } } ] } }
     ],
     "equipment": [
       { "id": "A", "gold": "7 gp", "items": [

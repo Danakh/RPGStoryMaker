@@ -155,6 +155,9 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(DivineInterventionGrant), "divineIntervention")]
 [JsonDerivedType(typeof(NaturalRecoveryGrant), "naturalRecovery")]
 [JsonDerivedType(typeof(ConditionImmunityGrant), "conditionImmunity")]
+[JsonDerivedType(typeof(ImprovedBlessedStrikesGrant), "improvedBlessedStrikes")]
+[JsonDerivedType(typeof(ImprovedElementalFuryGrant), "improvedElementalFury")]
+[JsonDerivedType(typeof(NaturesSanctuaryGrant), "naturesSanctuary")]
 public abstract record Grant;
 
 public sealed record SkillProficiencyGrant(IReadOnlyList<Skill> Skills) : Grant;

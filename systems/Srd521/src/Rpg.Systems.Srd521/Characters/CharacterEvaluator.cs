@@ -924,6 +924,15 @@ public static class CharacterEvaluator
                 case NaturalRecoveryGrant:
                     stats.FreeCasts.Add(new LimitedUse(CharacterStats.NaturalRecoverySlotsId, source, 1));
                     break;
+                case ImprovedBlessedStrikesGrant:
+                    stats.ImprovedBlessedStrikesSource ??= new LocalizedText("Impacts bénis améliorés", "Improved Blessed Strikes");
+                    break;
+                case ImprovedElementalFuryGrant:
+                    stats.ImprovedElementalFurySource ??= new LocalizedText("Fureur élémentaire améliorée", "Improved Elemental Fury");
+                    break;
+                case NaturesSanctuaryGrant:
+                    stats.NaturesSanctuarySource ??= new LocalizedText("Sanctuaire de dame Nature", "Nature's Sanctuary");
+                    break;
                 case AlwaysPreparedSpellsGrant g:
                     // Added once every other spell is known: a spell already prepared is not added twice.
                     _alwaysPrepared.Add((g, source, ClassLevel));

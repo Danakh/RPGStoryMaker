@@ -1,0 +1,469 @@
+[
+  {
+    "id": "astral-projection",
+    "name": {
+      "en": "Astral Projection",
+      "fr": "Projection astrale"
+    },
+    "level": 9,
+    "school": "necromancy",
+    "castingTime": "hour",
+    "rangeFeet": 10,
+    "components": "V, S, M",
+    "material": {
+      "en": "for each of the spell’s targets, one jacinth worth 1,000+ GP and one silver bar worth 100+ GP, all of which the spell consumes",
+      "fr": "pour chaque cible affectée, une hyacinthe d’une valeur minimale de 1 000 po et un lingot d’argent ouvragé d’une valeur minimale de 100 po, composantes que le sort détruit"
+    },
+    "duration": {
+      "en": "Until dispelled",
+      "fr": "jusqu’à dissipation"
+    },
+    "lists": [
+      "cleric",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "You and up to eight willing creatures within range project your astral bodies into the Astral Plane (the spell ends instantly if you are already on that plane). Each target’s body is left behind in a state of suspended animation; it has the Unconscious condition, doesn’t need food or air, and doesn’t age. A target’s astral form resembles its body in almost every way, replicating its game statistics and possessions. The principal difference is the addition of a silvery cord that trails from between the shoulder blades of the astral form. The cord fades from view after 1 foot. If the cord is cut—which happens only when an effect states that it does so—the target’s body and astral form both die. A target’s astral form can travel through the Astral Plane. The moment an astral form leaves that plane, the target’s body and possessions travel along the silver cord, causing the target to re-enter its body on the new plane. Any damage or other effects that apply to an astral form have no effect on the target’s body and vice versa. If a target’s body or astral form drops to 0 Hit Points, the spell ends for that target. The spell ends for all the targets if you take a Magic action to dismiss it. When the spell ends for a target who isn’t dead, the target reappears in its body and exits the state of suspended animation.",
+      "fr": "Vous et un maximum de huit créatures consentantes à portée projetez vos corps astraux dans le Plan Astral (le sort prend aussitôt fin si vous occupez déjà ce plan). Le corps abandonné par chaque cible reçoit l’état Inconscient, dans un état d’animation suspendue ; il n’a pas besoin de s’alimenter ni de respirer et ne vieillit pas. Le corps astral d’une cible ressemble en tout point à sa forme mortelle et reprend son profil de jeu, ainsi que ses biens. La différence principale réside dans l’ajout d’une cordelette d’argent qui part d’un point entre les omoplates de la forme astrale. Ce lien n’est plus visible au bout de 30 cm. Si la cordelette est sectionnée, ce qui ne peut arriver que lorsqu’un effet le mentionne spécifiquement, le corps de la cible et la forme astrale meurent aussitôt. La forme astrale d’une cible peut voyager dans le Plan Astral. Dès qu’une forme astrale quitte ce plan, le corps de la cible et ses biens remontent le long de la corde argentée, et la cible reprend possession de son corps sur le nouveau plan. Tous les dégâts et effets qui s’appliquent à une forme astrale ne concernent aucunement le corps physique de la cible, et réciproquement. Si le corps d’origine d’une cible ou sa forme astrale tombe à 0 point de vie, le sort prend fin pour elle. Le sort prend fin pour toutes les cibles si vous consacrez l’action Magie à le révoquer. Quand le sort prend fin pour une cible qui n’est pas morte, celle-ci réapparaît dans son corps et émerge de son animation suspendue."
+    }
+  },
+  {
+    "id": "foresight",
+    "name": {
+      "en": "Foresight",
+      "fr": "Prémonition"
+    },
+    "level": 9,
+    "school": "divination",
+    "castingTime": "minute",
+    "rangeFeet": 0,
+    "components": "V, S, M",
+    "material": {
+      "en": "a hummingbird feather",
+      "fr": "une plume de colibri"
+    },
+    "duration": {
+      "en": "8 hours",
+      "fr": "8 heures"
+    },
+    "lists": [
+      "bard",
+      "druid",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "You touch a willing creature and bestow a limited ability to see into the immediate future. For the duration, the target has Advantage on D20 Tests, and other creatures have Disadvantage on attack rolls against it. The spell ends early if you cast it again.",
+      "fr": "Vous touchez physiquement une créature consentante pour lui octroyer la faculté d’entrevoir l’avenir immédiat. Pour toute la durée, la cible a l’Avantage aux Tests d20 et les autres créatures subissent le Désavantage aux jets d’attaque contre elle. Le sort prend fin prématurément si vous le relancez."
+    },
+    "effect": {
+      "type": "special",
+      "id": "foresight"
+    }
+  },
+  {
+    "id": "gate",
+    "name": {
+      "en": "Gate",
+      "fr": "Portail"
+    },
+    "level": 9,
+    "school": "conjuration",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V, S, M",
+    "material": {
+      "en": "a diamond worth 5,000+ GP",
+      "fr": "un diamant d’une valeur minimale de 5 000 po"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "cleric",
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "You conjure a portal linking an unoccupied space you can see within range to a precise location on a different plane of existence. The portal is a circular opening, which you can make 5 to 20 feet in diameter. You can orient the portal in any direction you choose. The portal lasts for the duration, and the portal’s destination is visible through it. The portal has a front and a back on each plane where it appears. Travel through the portal is possible only by moving through its front. Anything that does so is instantly transported to the other plane, appearing in the unoccupied space nearest to the portal. Deities and other planar rulers can prevent portals created by this spell from opening in their presence or anywhere within their domains. When you cast this spell, you can speak the name of a specific creature (a pseudonym, title, or nickname doesn’t work). If that creature is on a plane other than the one you are on, the portal opens next to the named creature and transports it to the nearest unoccupied space on your side of the portal. You gain no special power over the creature, and it is free to act as the GM deems appropriate. It might leave, attack you, or help you.",
+      "fr": "Vous invoquez un portail reliant un espace inoccupé que vous voyez à portée à un lieu précis sur un autre plan d’existence. Le portail se présente comme une ouverture circulaire dont le diamètre peut aller de 1,50 m à 6 m. Vous l’orientez dans la direction de votre choix. Le portail persiste pour toute la durée, sa destination étant visible par l’ouverture. Le portail est doté d’une face avant et d’une face arrière, sur chaque plan où il apparaît. Emprunter le portail n’est possible que si on le franchit par sa face avant. Tout ce qui le franchit ainsi est aussitôt transporté sur l’autre plan, pour apparaître dans l’espace inoccupé le plus proche du portail. Les divinités et autres souverains planaires peuvent empêcher les portails engendrés par ce sort de s’ouvrir en leur présence, voire où que ce soit en leur domaine. À l’incantation du sort, vous pouvez prononcer le nom d’une créature donnée (un pseudonyme, un titre ou un surnom ne suffisent pas). Si cette créature se trouve sur un plan autre que celui que vous occupez, le portail s’ouvre à proximité de la créature nommée et la transporte jusqu’à l’espace inoccupé le plus proche du portail, sur votre plan. Vous n’avez nulle emprise particulière sur la créature, qui est libre d’agir à l’appréciation du MJ. Elle peut ainsi s’en aller, vous attaquer ou vous aider."
+    }
+  },
+  {
+    "id": "imprisonment",
+    "name": {
+      "en": "Imprisonment",
+      "fr": "Emprisonnement"
+    },
+    "level": 9,
+    "school": "abjuration",
+    "castingTime": "minute",
+    "rangeFeet": 30,
+    "components": "V, S, M",
+    "material": {
+      "en": "a statuette of the target worth 5,000+ GP",
+      "fr": "une statuette à l’effigie de la cible d’une valeur minimale de 5 000 po"
+    },
+    "duration": {
+      "en": "Until dispelled",
+      "fr": "jusqu’à dissipation"
+    },
+    "lists": [
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "You create a magical restraint to hold a creature that you can see within range. The target must make a Wisdom saving throw. On a successful save, the target is unaffected, and it is immune to this spell for the next 24 hours. On a failed save, the target is imprisoned. While imprisoned, the target doesn’t need to breathe, eat, or drink, and it doesn’t age. Divination spells can’t locate or perceive the imprisoned target, and the target can’t teleport. Until the spell ends, the target is also affected by one of the following effects of your choice: Burial. The target is entombed beneath the earth in a hollow globe of magical force that is just large enough to contain the target. Nothing can pass into or out of the globe. Chaining. Chains firmly rooted in the ground hold the target in place. The target has the Restrained condition and can’t be moved by any means. Hedged Prison. The target is trapped in a demiplane that is warded against teleportation and planar travel. The demiplane is your choice of a labyrinth, a cage, a tower, or the like. Minimus Containment. The target becomes 1 inch tall and is trapped inside an indestructible gemstone or a similar object. Light can pass through the gemstone (allowing the target to see out and other creatures to see in), but nothing else can pass through by any means. Slumber. The target has the Unconscious condition and can’t be awoken. Ending the Spell. When you cast the spell, specify a trigger that will end it. The trigger can be as simple or as elaborate as you choose, but the GM must agree that it has a high likelihood of happening within the next decade. The trigger must be an observable action, such as someone making a particular offering at the temple of your god, saving your true love, or defeating a specific monster. A Dispel Magic spell can end the spell only if it is cast with a level 9 spell slot, targeting either the prison or the component used to create it.",
+      "fr": "Vous créez des entraves magiques pour retenir une créature que vous voyez à portée. La cible effectue un jet de sauvegarde de Sagesse. En cas de réussite, la cible n’est pas affectée et elle est immunisée contre ce sort pendant 24 heures. En cas d’échec, la cible est emprisonnée. Tant qu’elle est emprisonnée, la cible se passe de respirer, de s’alimenter et de s’hydrater, et ne vieillit pas. Les sorts de Divination ne permettent pas de localiser ni de percevoir la cible emprisonnée, qui ne peut en outre pas user de téléportation. Jusqu’à la fin du sort, la cible est aussi affectée par l’un des effets suivants (choisissez) : Chaînes. Des chaînes fermement ancrées au sol retiennent la cible. La cible subit l’état Entravé et rien ne peut la déplacer. Détention miniature. La cible est réduite à une taille de 2,5 cm pour se retrouver bloquée dans une gemme indestructible ou un objet équivalent. La lumière traverse cette pierre (ce qui permet à la cible de voir à l’extérieur et aux autres créatures de voir à l’intérieur), mais rien d’autre ne peut y pénétrer. Enterrement. La cible est inhumée dans les entrailles de la terre, à l’intérieur d’un globe creux de force magique juste assez grand pour la contenir. Rien ne peut entrer dans le globe ni en sortir. Léthargie. La cible subit l’état Inconscient, et rien ne peut la réveiller. Prison isolée. La cible est bloquée dans un demi-plan protégé contre la téléportation et le voyage planaire. Vous choisissez si ce demi-plan est un labyrinthe, une cage, une tour ou autre structure confinée. Mettre fin au sort. À l’incantation du sort, spécifiez un déclencheur qui y mettra un terme. Le déclencheur peut être aussi spécifique et sophistiqué que vous le souhaitez, mais le MJ doit convenir qu’il a une grande chance de se présenter dans la décennie à venir. Il peut aussi se traduire par une action perceptible, comme une offrande spécifique au temple de votre divinité, le sauvetage de votre grand amour ou l’élimination d’une menace donnée. Le sort dissipation de la magie ne peut mettre un terme au sort que s’il est lancé au 9e niveau et s’il cible soit la prison, soit la composante utilisée pour créer celle-ci."
+    }
+  },
+  {
+    "id": "mass-heal",
+    "name": {
+      "en": "Mass Heal",
+      "fr": "Guérison de groupe"
+    },
+    "level": 9,
+    "school": "abjuration",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "instantanée"
+    },
+    "lists": [
+      "cleric"
+    ],
+    "description": {
+      "en": "A flood of healing energy flows from you into creatures around you. You restore up to 700 Hit Points, divided as you choose among any number of creatures that you can see within range. Creatures healed by this spell also have the Blinded, Deafened, and Poisoned conditions removed from them.",
+      "fr": "Vous projetez une vague d’énergie curative vers les créatures qui vous entourent. Vous restituez un maximum de 700 points de vie, répartis à votre guise entre les créatures de votre choix parmi celles que vous voyez à portée. Les créatures soignées par ce sort se débarrassent en outre des états Assourdi, Aveuglé et Empoisonné."
+    },
+    "effect": {
+      "type": "special",
+      "id": "mass-heal"
+    }
+  },
+  {
+    "id": "meteor-swarm",
+    "name": {
+      "en": "Meteor Swarm",
+      "fr": "Nuée de météores"
+    },
+    "level": 9,
+    "school": "evocation",
+    "castingTime": "action",
+    "rangeFeet": 5280,
+    "components": "V, S",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "instantanée"
+    },
+    "lists": [
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "Blazing orbs of fire plummet to the ground at four different points you can see within range. Each creature in a 40-foot-radius Sphere centered on each of those points makes a Dexterity saving throw. A creature takes 20d6 Fire damage and 20d6 Bludgeoning damage on a failed save or half as much damage on a successful one. A creature in the area of more than one fiery Sphere is affected only once. A nonmagical object that isn’t being worn or carried also takes the damage if it’s in the spell’s area, and the object starts burning if it’s flammable.",
+      "fr": "Des orbes embrasés s’abattent au sol en quatre points différents que vous voyez à portée. Toute créature prise dans une Sphère d’un rayon de 12 m centrée sur l’un des quatre points effectue un jet de sauvegarde de Dextérité. Une créature subit 20d6 dégâts de feu et 20d6 dégâts contondants en cas d’échec, la moitié en cas de réussite. Une créature prise dans les zones de plus d’une Sphère ardente n’est affectée qu’une fois. Un objet non magique qui n’est porté par personne subit lui aussi les dégâts s’il est dans la zone d’effet du sort, et il s’embrase s’il est inflammable."
+    },
+    "effect": {
+      "type": "save",
+      "ability": "dexterity",
+      "area": "group",
+      "damage": "20d6",
+      "damageType": "fire",
+      "extraDamage": "20d6",
+      "extraDamageType": "bludgeoning",
+      "halfOnSuccess": true
+    }
+  },
+  {
+    "id": "power-word-heal",
+    "name": {
+      "en": "Power Word Heal",
+      "fr": "Mot de pouvoir guérisseur"
+    },
+    "level": 9,
+    "school": "enchantment",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "instantanée"
+    },
+    "lists": [
+      "bard",
+      "cleric"
+    ],
+    "description": {
+      "en": "A wave of healing energy washes over one creature you can see within range. The target regains all its Hit Points. If the creature has the Charmed, Frightened, Paralyzed, Poisoned, or Stunned condition, the condition ends. If the creature has the Prone condition, it can use its Reaction to stand up.",
+      "fr": "Une vague d’énergies de guérison baigne une créature que vous voyez à portée. La cible récupère tous ses points de vie. Si la créature a l’état Charmé, Effrayé, Empoisonné, Étourdi ou Paralysé, cet état prend fin. Si la créature a l’état À terre, elle peut jouer sa Réaction pour se relever."
+    },
+    "effect": {
+      "type": "special",
+      "id": "power-word-heal"
+    }
+  },
+  {
+    "id": "power-word-kill",
+    "name": {
+      "en": "Power Word Kill",
+      "fr": "Mot de pouvoir mortel"
+    },
+    "level": 9,
+    "school": "enchantment",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "instantanée"
+    },
+    "lists": [
+      "bard",
+      "sorcerer",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "You compel one creature you can see within range to die. If the target has 100 Hit Points or fewer, it dies. Otherwise, it takes 12d12 Psychic damage.",
+      "fr": "La mort s’impose à une créature que vous voyez à portée. Si la cible choisie est dotée de 100 points de vie ou moins, elle meurt. Dans le cas contraire, elle subit 12d12 dégâts psychiques."
+    },
+    "effect": {
+      "type": "special",
+      "id": "power-word-kill"
+    }
+  },
+  {
+    "id": "prismatic-wall",
+    "name": {
+      "en": "Prismatic Wall",
+      "fr": "Mur prismatique"
+    },
+    "level": 9,
+    "school": "abjuration",
+    "castingTime": "action",
+    "rangeFeet": 60,
+    "components": "V, S",
+    "duration": {
+      "en": "10 minutes",
+      "fr": "10 minutes"
+    },
+    "lists": [
+      "bard",
+      "wizard"
+    ],
+    "description": {
+      "en": "A shimmering, multicolored plane of light forms a vertical opaque wall—up to 90 feet long, 30 feet high, and 1 inch thick—centered on a point within range. Alternatively, you shape the wall into a globe up to 30 feet in diameter centered on a point within range. The wall lasts for the duration. If you position the wall in a space occupied by a creature, the spell ends instantly without effect. The wall sheds Bright Light within 100 feet and Dim Light for an additional 100 feet. You and creatures you designate when you cast the spell can pass through and be near the wall without harm. If another creature that can see the wall moves within 20 feet of it or starts its turn there, the creature must succeed on a Constitution saving throw or have the Blinded condition for 1 minute. The wall consists of seven layers, each with a different color. When a creature reaches into or passes through the wall, it does so one layer at a time through all the layers. Each layer forces the creature to make a Dexterity saving throw or be affected by that layer’s properties as described in the Prismatic Layers table. The wall, which has AC 10, can be destroyed one layer at a time, in order from red to violet, by means specific to each layer. If a layer is destroyed, it is gone for the duration. Antimagic Field has no effect on the wall, and Dispel Magic can affect only the violet layer. Prismatic Layers. 1 Red. Failed Save: 12d6 Fire damage. Successful Save: Half as much damage. Additional Effects: Nonmagical ranged attacks can’t pass through this layer, which is destroyed if it takes at least 25 Cold damage. 2 Orange. Failed Save: 12d6 Acid damage. Successful Save: Half as much damage. Additional Effects: Magical ranged attacks can’t pass through this layer, which is destroyed by a strong wind (such as the one created by Gust of Wind). 3 Yellow. Failed Save: 12d6 Lightning damage. Successful Save: Half as much damage. Additional Effects: The layer is destroyed if it takes at least 60 Force damage. 4 Green. Failed Save: 12d6 Poison damage. Successful Save: Half as much damage. Additional Effects: A Passwall spell, or another spell of equal or greater level that can open a portal on a solid surface, destroys this layer. 5 Blue. Failed Save: 12d6 Cold damage. Successful Save: Half as much damage. Additional Effects: The layer is destroyed if it takes at least 25 Fire damage. 6 Indigo. Failed Save: The target has the Restrained condition and makes a Constitution saving throw at the end of each of its turns. If it successfully saves three times, the condition ends. If it fails three times, it has the Petrified condition until it is freed by an effect like the Greater Restoration spell. The successes and failures needn’t be consecutive; keep track of both until the target collects three of a kind. Additional Effects: Spells can’t be cast through this layer, which is destroyed by Bright Light shed by the Daylight spell. 7 Violet. Failed Save: The target has the Blinded condition and makes a Wisdom saving throw at the start of your next turn. On a successful save, the condition ends. On a failed save, the condition ends, and the creature teleports to another plane of existence (GM’s choice). Additional Effects: This layer is destroyed by Dispel Magic.",
+      "fr": "Un plan multicolore de lueurs chatoyantes s’érige sous forme d’un mur vertical opaque centré sur un point à portée, avec les dimensions maximales suivantes : longueur 27 m, hauteur 9 m et épaisseur 2,5 cm. Vous pouvez au lieu de cela lui donner la forme d’un globe d’un diamètre maximal de 9 m, centré sur un point à portée. Le mur persiste pour toute la durée. Si vous positionnez le mur en un espace occupé par une créature, le sort prend aussitôt fin sans effet. Le mur produit une Lumière vive sur une distance de 30 m et une Lumière faible sur 30 m de plus. Vous et les créatures que vous désignez à l’incantation du sort pouvez sans risque traverser le mur et rester à proximité. Si une autre créature qui voit le mur s’approche dans un rayon de 6 m de sa zone ou y commence son tour, elle doit réussir un jet de sauvegarde de Constitution sous peine de subir l’état Aveuglé pendant 1 minute. Le mur est constitué de sept couches, chacune d’une couleur différente. Lorsqu’une créature tente de pénétrer le mur ou de le traverser, elle le fait couche après couche jusqu’à toutes les avoir franchies. Chaque couche contraint la créature à un jet de sauvegarde de Dextérité pour éviter d’être affectée par les propriétés de la couche, décrites dans la table Couches prismatiques. On peut détruire le mur (CA 10), couche par couche, de la rouge à la violette, par des moyens propres à chaque couche. Quand une couche est détruite, elle disparaît pour toute la durée. Un champ antimagie reste sans effet sur le mur, tandis que dissipation de la magie n’affecte que la couche violette. Couches prismatiques. 1 Rouge. Échec au JS : 12d6 dégâts de feu. JS réussi : 1/2 dégâts. Effets supplémentaires : les attaques à distance non magiques ne peuvent traverser cette couche, détruite si elle subit au moins 25 dégâts de froid. 2 Orange. Échec au JS : 12d6 dégâts d’acide. JS réussi : 1/2 dégâts. Effets supplémentaires : les attaques à distance magiques ne peuvent traverser cette couche, détruite par un vent fort (comme celui produit par bourrasque). 3 Jaune. Échec au JS : 12d6 dégâts de foudre. JS réussi : 1/2 dégâts. Effets supplémentaires : la couche est détruite si elle subit au moins 60 dégâts de force. 4 Verte. Échec au JS : 12d6 dégâts de poison. JS réussi : 1/2 dégâts. Effets supplémentaires : le sort passe-muraille, ou un autre sort de niveau supérieur ou égal capable d’ouvrir un portail sur une surface solide, détruit cette couche. 5 Bleue. Échec au JS : 12d6 dégâts de froid. JS réussi : 1/2 dégâts. Effets supplémentaires : la couche est détruite si elle subit au moins 25 dégâts de feu. 6 Indigo. Échec au JS : la cible subit l’état Entravé et effectue un jet de sauvegarde de Constitution à la fin de chacun de ses tours. Si elle se sauvegarde trois fois, l’état prend fin. Si elle rate trois fois le JS, elle subit l’état Pétrifié jusqu’à en être libérée par un effet tel que restauration suprême. Ces réussites et échecs n’ont pas besoin d’être consécutifs ; notez-les quelque part, jusqu’à ce que la cible atteigne un total de trois pour l’un ou l’autre. Effets supplémentaires : les sorts ne peuvent pas traverser cette couche, détruite par la Lumière vive du sort lumière du jour. 7 Violette. Échec au JS : la cible subit l’état Aveuglé et effectue un jet de sauvegarde de Sagesse au début de votre tour suivant. En cas de réussite, l’état prend fin. En cas d’échec, l’état prend fin, et la créature est téléportée dans un autre plan d’existence (choisi par le MJ). Effets supplémentaires : dissipation de la magie détruit cette couche."
+    }
+  },
+  {
+    "id": "shapechange",
+    "name": {
+      "en": "Shapechange",
+      "fr": "Changement de forme"
+    },
+    "level": 9,
+    "school": "transmutation",
+    "castingTime": "action",
+    "components": "V, S, M",
+    "material": {
+      "en": "a jade circlet worth 1,500+ GP",
+      "fr": "un diadème de jade d’une valeur minimale de 1 500 po"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 hour",
+      "fr": "Concentration, jusqu’à 1 heure"
+    },
+    "lists": [
+      "druid",
+      "wizard"
+    ],
+    "description": {
+      "en": "You shape-shift into another creature for the duration or until you take a Magic action to shape-shift into a different eligible form. The new form must be of a creature that has a Challenge Rating no higher than your level or Challenge Rating. You must have seen the sort of creature before, and it can’t be a Construct or an Undead. When you cast the spell, you gain a number of Temporary Hit Points equal to the Hit Points of the first form into which you shape-shift. These Temporary Hit Points vanish if any remain when the spell ends. Your game statistics are replaced by the stat block of the chosen form, but you retain your creature type; alignment; personality; Intelligence, Wisdom, and Charisma scores; Hit Points; Hit Point Dice; proficiencies; and ability to communicate. If you have the Spellcasting feature, you retain it too. Upon shape-shifting, you determine whether your equipment drops to the ground or changes in size and shape to fit the new form while you’re in it.",
+      "fr": "Vous vous métamorphosez en une autre créature pour toute la durée, mais avez la possibilité d’entreprendre l’action Magie pour adopter une autre forme couverte par le sort. La nouvelle forme doit être une créature dont le facteur de puissance n’est pas supérieur à votre niveau ou FP. Vous devez avoir déjà vu une telle créature, qui ne peut être ni un Artificiel ni un Mort-vivant. En lançant ce sort, vous recevez autant de points de vie temporaires que les points de vie de la première forme adoptée. Ces points de vie temporaires disparaissent s’il en reste à la fin du sort. Votre profil de jeu est remplacé par celui de la créature retenue, mais vous conservez certains de vos aspects : type de créature, alignement, personnalité, valeurs d’Intelligence, de Sagesse et de Charisme, points de vie, dés de vie, maîtrises et facultés de communication. Si vous disposez de l’aptitude Sorts ou Incantation, vous la conservez aussi. Lors de la transformation, vous déterminez si votre équipement tombe au sol ou change de taille et de configuration pour s’adapter à votre nouvelle forme."
+    }
+  },
+  {
+    "id": "storm-of-vengeance",
+    "name": {
+      "en": "Storm of Vengeance",
+      "fr": "Tempête vengeresse"
+    },
+    "level": 9,
+    "school": "conjuration",
+    "castingTime": "action",
+    "rangeFeet": 5280,
+    "components": "V, S",
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "druid"
+    ],
+    "description": {
+      "en": "A churning storm cloud forms for the duration, centered on a point within range and spreading to a radius of 300 feet. Each creature under the cloud when it appears must succeed on a Constitution saving throw or take 2d6 Thunder damage and have the Deafened condition for the duration. At the start of each of your later turns, the storm produces different effects, as detailed below. Turn 2. Acidic rain falls. Each creature and object under the cloud takes 4d6 Acid damage. Turn 3. You call six bolts of lightning from the cloud to strike six different creatures or objects beneath it. Each target makes a Dexterity saving throw, taking 10d6 Lightning damage on a failed save or half as much damage on a successful one. Turn 4. Hailstones rain down. Each creature under the cloud takes 2d6 Bludgeoning damage. Turns 5–10. Gusts and freezing rain assail the area under the cloud. Each creature there takes 1d6 Cold damage. Until the spell ends, the area is Difficult Terrain and Heavily Obscured, ranged attacks with weapons are impossible there, and strong wind blows through the area.",
+      "fr": "Un nuage menaçant se forme pour toute la durée, centré sur un point à portée, et se déploie sur un rayon de 90 m. Chaque créature prise dans le nuage à son apparition doit réussir un jet de sauvegarde de Constitution sous peine de subir 2d6 dégâts de tonnerre, ainsi que l’état Assourdi pour toute la durée. Au début de chacun de vos tours suivants, la tempête produit des effets différents, comme détaillé ci-après. Tour 2. Une pluie acide s’abat. Tous les objets et créatures directement dominés par le nuage subissent 4d6 dégâts d’acide. Tour 3. Vous invoquez six éclairs qui jaillissent du nuage pour frapper six créatures ou objets dominés par le nuage. Chaque cible effectue un jet de sauvegarde de Dextérité, et subit 10d6 dégâts de foudre en cas d’échec, la moitié en cas de réussite. Tour 4. La grêle s’abat depuis le nuage. Toute créature directement dominée par le nuage subit 2d6 dégâts contondants. Tours 5 à 10. La zone directement dominée par le nuage est assaillie de bourrasques et d’une pluie glaciale. Toute créature qui s’y trouve subit 1d6 dégâts de froid. Jusqu’à la fin du sort, la zone constitue un Terrain difficile et présente une Visibilité nulle, les attaques à distance avec une arme y sont impossibles et un vent fort souffle dans toute la zone."
+    }
+  },
+  {
+    "id": "time-stop",
+    "name": {
+      "en": "Time Stop",
+      "fr": "Arrêt du temps"
+    },
+    "level": 9,
+    "school": "transmutation",
+    "castingTime": "action",
+    "components": "V",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "instantanée"
+    },
+    "lists": [
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "You briefly stop the flow of time for everyone but yourself. No time passes for other creatures, while you take 1d4 + 1 turns in a row, during which you can use actions and move as normal. This spell ends if one of the actions you use during this period, or any effects that you create during it, affects a creature other than you or an object being worn or carried by someone other than you. In addition, the spell ends if you move to a place more than 1,000 feet from the location where you cast it.",
+      "fr": "Vous mettez un bref coup d’arrêt à l’écoulement du temps, pour tout le monde sauf vous-même. Le temps s’arrête pour les autres créatures tandis que vous prenez 1d4 +1 tours d’affilée, durant lesquels vous pouvez entreprendre des actions et vous déplacer comme en temps normal. Ce sort prend fin si l’une des actions que vous entreprenez durant l’intervalle, ou l’un des effets créés, affecte une créature autre que vous ou un objet porté par quelqu’un d’autre que vous. Il se termine également si vous vous déplacez en un lieu distant de plus de 300 m de l’endroit où vous l’avez lancé."
+    }
+  },
+  {
+    "id": "true-polymorph",
+    "name": {
+      "en": "True Polymorph",
+      "fr": "Métamorphose suprême"
+    },
+    "level": 9,
+    "school": "transmutation",
+    "castingTime": "action",
+    "rangeFeet": 30,
+    "components": "V, S, M",
+    "material": {
+      "en": "a drop of mercury, a dollop of gum arabic, and a wisp of smoke",
+      "fr": "une goutte de mercure, un bon morceau de gomme arabique et une volute de fumée"
+    },
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 hour",
+      "fr": "Concentration, jusqu’à 1 heure"
+    },
+    "lists": [
+      "bard",
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "Choose one creature or nonmagical object that you can see within range. The creature shape-shifts into a different creature or a nonmagical object, or the object shape-shifts into a creature (the object must be neither worn nor carried). The transformation lasts for the duration or until the target dies or is destroyed, but if you maintain Concentration on this spell for the full duration, the spell lasts until dispelled. An unwilling creature can make a Wisdom saving throw, and if it succeeds, it isn’t affected by this spell. Creature into Creature. If you turn a creature into another kind of creature, the new form can be any kind you choose that has a Challenge Rating equal to or less than the target’s Challenge Rating or level. The target’s game statistics are replaced by the stat block of the new form, but it retains its Hit Points, Hit Point Dice, alignment, and personality. The target gains a number of Temporary Hit Points equal to the Hit Points of the new form. These Temporary Hit Points vanish if any remain when the spell ends. The target is limited in the actions it can perform by the anatomy of its new form, and it can’t speak or cast spells. The target’s gear melds into the new form. The creature can’t use or otherwise benefit from any of that equipment. Object into Creature. You can turn an object into any kind of creature, as long as the creature’s size is no larger than the object’s size and the creature has a Challenge Rating of 9 or lower. The creature is Friendly to you and your allies. In combat, it takes its turns immediately after yours, and it obeys your commands. If the spell lasts more than an hour, you no longer control the creature. It might remain Friendly to you, depending on how you have treated it. Creature into Object. If you turn a creature into an object, it transforms along with whatever it is wearing and carrying into that form, as long as the object’s size is no larger than the creature’s size. The creature’s statistics become those of the object, and the creature has no memory of time spent in this form after the spell ends and it returns to normal.",
+      "fr": "Choisissez une créature ou un objet non magique que vous voyez à portée. La créature se métamorphose en une autre créature ou en objet non magique, ou l’objet se transforme en créature (sachant qu’il ne peut pas au départ être porté par une autre créature). La transformation persiste pour toute la durée, sauf si la cible meurt ou est détruite. Toutefois, si vous maintenez votre Concentration pour la totalité de la durée du sort, celui-ci persiste jusqu’à dissipation. Une créature non consentante peut effectuer un jet de sauvegarde de Sagesse. En cas de réussite, elle n’est pas affectée par le sort. Créature en créature. Si vous transformez une créature en autre sorte de créature, vous choisissez sa nouvelle forme à votre guise, mais le facteur de puissance de celle-ci ne doit pas dépasser celui de la cible (ou son niveau). Le profil de la cible est remplacé par celui de la nouvelle forme, si ce n’est qu’elle conserve ses points de vie, ses dés de vie, son alignement et sa personnalité. La cible reçoit autant de points de vie temporaires que les points de vie de la nouvelle forme. Ces points de vie temporaires disparaissent s’il en reste à la fin du sort. La cible est limitée dans les actions qu’elle peut entreprendre par l’anatomie de sa nouvelle forme, et elle ne peut ni parler ni lancer de sorts. L’équipement porté par la cible se fond dans sa nouvelle forme. La créature ne peut pas utiliser son équipement ni en bénéficier de quelque manière que ce soit. Objet en créature. Vous pouvez transformer un objet en la créature de votre choix, à condition que la catégorie de taille de celle-ci ne dépasse pas celle de l’objet et que son facteur de puissance n’excède pas 9. La créature est Amicale envers vous et vos compagnons. Au combat, elle joue ses tours juste après les vôtres et se soumet à vos instructions. Si le sort persiste plus d’une heure, vous perdez le contrôle de la créature. Elle est susceptible de rester Amicale à votre égard selon la manière dont vous l’avez traitée. Créature en objet. Si vous transformez une créature en objet, elle adopte sa nouvelle forme en fusionnant avec tout ce qu’elle porte, à condition que la taille de l’objet n’excède pas celle de la créature. Le profil de la créature devient celui de l’objet et la créature ne garde a posteriori (si le sort prend fin et qu’elle retrouve sa forme normale) aucun souvenir du temps passé sous cette forme."
+    }
+  },
+  {
+    "id": "true-resurrection",
+    "name": {
+      "en": "True Resurrection",
+      "fr": "Résurrection suprême"
+    },
+    "level": 9,
+    "school": "necromancy",
+    "castingTime": "hour",
+    "rangeFeet": 0,
+    "components": "V, S, M",
+    "material": {
+      "en": "diamonds worth 25,000+ GP, which the spell consumes",
+      "fr": "au moins 25 000 po de diamants, que le sort détruit"
+    },
+    "materialCostGp": 25000,
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "instantanée"
+    },
+    "lists": [
+      "cleric",
+      "druid"
+    ],
+    "description": {
+      "en": "You touch a creature that has been dead for no longer than 200 years and that died for any reason except old age. The creature is revived with all its Hit Points. This spell closes all wounds, neutralizes any poison, cures all magical contagions, and lifts any curses affecting the creature when it died. The spell replaces damaged or missing organs and limbs. If the creature was Undead, it is restored to its non-Undead form. The spell can provide a new body if the original no longer exists, in which case you must speak the creature’s name. The creature then appears in an unoccupied space you choose within 10 feet of you.",
+      "fr": "Vous touchez une créature morte depuis un maximum de 200 ans pour quelque raison que ce soit, hormis de vieillesse. La créature est ranimée avec tous ses points de vie. Ce sort referme toutes les plaies, neutralise tous les poisons, soigne toutes les maladies magiques et lève toutes les malédictions qui affectaient la cible à sa mort. Il remplace les organes et membres endommagés ou manquants. Si la créature était un Mort-vivant, elle retrouve sa forme de vivant. Le sort peut fournir un nouveau corps si celui d’origine n’existe plus, auquel cas vous devez prononcer le nom de la créature. Celle-ci apparaît en un espace inoccupé que vous choisissez dans un rayon de 3 m de vous."
+    },
+    "effect": {
+      "type": "special",
+      "id": "true-resurrection"
+    }
+  },
+  {
+    "id": "weird",
+    "name": {
+      "en": "Weird",
+      "fr": "Ennemi subconscient"
+    },
+    "level": 9,
+    "school": "illusion",
+    "castingTime": "action",
+    "rangeFeet": 120,
+    "components": "V, S",
+    "concentration": true,
+    "duration": {
+      "en": "Concentration, up to 1 minute",
+      "fr": "Concentration, jusqu’à 1 minute"
+    },
+    "lists": [
+      "warlock",
+      "wizard"
+    ],
+    "description": {
+      "en": "You try to create illusory terrors in others’ minds. Each creature of your choice in a 30-foot-radius Sphere centered on a point within range makes a Wisdom saving throw. On a failed save, a target takes 10d10 Psychic damage and has the Frightened condition for the duration. On a successful save, a target takes half as much damage only. A Frightened target makes a Wisdom saving throw at the end of each of its turns. On a failed save, it takes 5d10 Psychic damage. On a successful save, the spell ends on that target.",
+      "fr": "Vous tentez de produire une terreur illusoire dans l’esprit d’autrui. Chaque créature que vous choisissez dans une Sphère de 9 m de rayon centrée sur un point à portée effectue un jet de sauvegarde de Sagesse. En cas d’échec, elle subit 10d10 dégâts psychiques, ainsi que l’état Effrayé pour toute la durée. En cas de réussite, elle subit uniquement la moitié de ces dégâts. Une cible Effrayée effectue un JS Sagesse à la fin de chacun de ses tours. En cas d’échec, elle subit 5d10 dégâts psychiques. En cas de réussite, le sort prend fin pour elle."
+    },
+    "effect": {
+      "type": "save",
+      "ability": "wisdom",
+      "area": "group",
+      "damage": "10d10",
+      "damageType": "psychic",
+      "halfOnSuccess": true,
+      "condition": "frightened",
+      "repeatSave": true,
+      "recurringDamage": true,
+      "recurringDamageDice": "5d10"
+    }
+  },
+  {
+    "id": "wish",
+    "name": {
+      "en": "Wish",
+      "fr": "Souhait"
+    },
+    "level": 9,
+    "school": "conjuration",
+    "castingTime": "action",
+    "components": "V",
+    "duration": {
+      "en": "Instantaneous",
+      "fr": "instantanée"
+    },
+    "lists": [
+      "sorcerer",
+      "wizard"
+    ],
+    "description": {
+      "en": "Wish is the mightiest spell a mortal can cast. By simply speaking aloud, you can alter reality itself. The basic use of this spell is to duplicate any other spell of level 8 or lower. If you use it this way, you don’t need to meet any requirements to cast that spell, including costly components. The spell simply takes effect. Alternatively, you can create one of the following effects of your choice: Object Creation. You create one object of up to 25,000 GP in value that isn’t a magic item. The object can be no more than 300 feet in any dimension, and it appears in an unoccupied space that you can see on the ground. Instant Health. You allow yourself and up to twenty creatures that you can see to regain all Hit Points, and you end all effects on them listed in the Greater Restoration spell. Resistance. You grant up to ten creatures that you can see Resistance to one damage type that you choose. This Resistance is permanent. Spell Immunity. You grant up to ten creatures you can see immunity to a single spell or other magical effect for 8 hours. Sudden Learning. You replace one of your feats with another feat for which you are eligible. You lose all the benefits of the old feat and gain the benefits of the new one. You can’t replace a feat that is a prerequisite for any of your other feats or features. Roll Redo. You undo a single recent event by forcing a reroll of any die roll made within the last round (including your last turn). Reality reshapes itself to accommodate the new result. For example, a Wish spell could undo an ally’s failed saving throw or a foe’s Critical Hit. You can force the reroll to be made with Advantage or Disadvantage, and you choose whether to use the reroll or the original roll. Reshape Reality. You may wish for something not included in any of the other effects. To do so, state your wish to the GM as precisely as possible. The GM has great latitude in ruling what occurs in such an instance; the greater the wish, the greater the likelihood that something goes wrong. This spell might simply fail, the effect you desire might be achieved only in part, or you might suffer an unforeseen consequence as a result of how you worded the wish. For example, wishing that a villain were dead might propel you forward in time to a period when that villain is no longer alive, effectively removing you from the game. Similarly, wishing for a Legendary magic item or an Artifact might instantly transport you to the presence of the item’s current owner. If your wish is granted and its effects have consequences for a whole community, region, or world, you are likely to attract powerful foes. If your wish would affect a god, the god’s divine servants might instantly intervene to prevent it or to encourage you to craft the wish in a particular way. If your wish would undo the multiverse itself, your wish fails. The stress of casting Wish to produce any effect other than duplicating another spell weakens you. After enduring that stress, each time you cast a spell until you finish a Long Rest, you take 1d10 Necrotic damage per level of that spell. This damage can’t be reduced or prevented in any way. In addition, your Strength score becomes 3 for 2d4 days. For each of those days that you spend resting and doing nothing more than light activity, your remaining recovery time decreases by 2 days. Finally, there is a 33 percent chance that you are unable to cast Wish ever again if you suffer this stress.",
+      "fr": "Souhait est le sort le plus puissant que puisse lancer un mortel. De votre seule voix, vous pouvez influer sur la réalité même. L’utilisation standard du sort revient à reproduire le sort de votre choix du 8e niveau ou inférieur. Dans cette version, vous n’avez pas besoin de remplir les conditions habituelles du sort, y compris ses composantes coûteuses. Le sort prend tout simplement effet. Une autre approche vous permet de produire l’un des effets suivants, au choix : Création d’objet. Vous créez un objet non magique d’une valeur maximale de 25 000 po. Aucune des dimensions de l’objet ne peut dépasser 90 m et il apparaît au sol, en un espace inoccupé que vous voyez. Santé souveraine. Vous permettez à un maximum de vingt créatures que vous voyez de récupérer tous leurs points de vie et mettre un terme à tous les effets qui les touchent parmi ceux décrits pour le sort restauration suprême. Résistance. Vous octroyez la Résistance au type de dégâts de votre choix à un maximum de dix créatures que vous voyez. Cette Résistance est permanente. Immunité magique. Vous octroyez l’Immunité contre un sort (ou un effet magique) unique pendant 8 heures, à un maximum de dix créatures que vous voyez. Apprentissage instantané. Vous remplacez l’un de vos dons par un autre don pour lequel vous remplissez les prérequis. Vous perdez tous les bénéfices de l’ancien don au profit de tous ceux du nouveau. Vous ne pouvez pas remplacer un don qui figure parmi les prérequis d’un autre don ou d’une aptitude. Caprice des dés. Vous modifiez un événement récent en faisant rejouer un jet de dés intervenu au cours du dernier round (ce qui comprend votre dernier tour). La réalité s’adapte alors à ce nouveau résultat. Souhait peut ainsi annuler le jet de sauvegarde raté d’un allié ou le Coup critique d’un ennemi. Vous pouvez décider que le jet se rejoue avec l’Avantage ou le Désavantage, et vous décidez en connaissance de cause lequel s’applique entre le jet d’origine et le nouveau. Réalité remodelée. Vous pouvez souhaiter quelque chose qui n’entre pas dans le cadre de ces effets. Si vous avez une idée qui n’entre pas dans leur cadre, faites-en part à votre MJ, le plus précisément possible. Le MJ est alors seul juge de ce qui peut se passer : plus le souhait est ambitieux, plus il risque d’engendrer des incidents. Le sort pourrait tout simplement échouer, ou ne produire que partiellement l’effet désiré, ou vous pourriez connaître un imprévu fâcheux en raison d’une formulation hasardeuse. Si vous faites par exemple le souhait que votre grand ennemi meure, vous pourriez vous retrouver projeté dans l’avenir, à une époque où cet adversaire n’est effectivement plus en vie, mais votre héros quitterait du même coup la partie. De même, souhaiter mettre la main sur un objet magique légendaire ou un artefact pourrait vous transporter aussitôt face à l’actuel propriétaire. Si votre souhait est exaucé et que ses effets pèsent sur toute une communauté, une région ou un monde, vous risquez fort d’attirer de puissants adversaires. Si votre souhait est susceptible d’affecter un dieu, ses serviteurs divins pourraient bien intervenir dans l’instant pour empêcher ce souhait ou pour vous inciter à le formuler de manière très spécifique. Si votre souhait menace d’anéantir le multivers même, il n’est pas exaucé. Dès lors qu’il ne s’agit pas seulement de reproduire les effets d’un autre sort, lancer souhait est une véritable épreuve. Après une telle gageure, chaque fois que vous jetez un sort sans avoir terminé un Repos long, vous subissez 1d10 dégâts nécrotiques par niveau du sort. Ces dégâts ne peuvent être réduits ni évités d’aucune manière. De plus, votre valeur de Force passe à 3 pendant 2d4 jours. Chaque jour que vous passez alors à vous reposer en vous contentant de menues tâches déduit 2 jours de cette période de convalescence. Enfin, cette épreuve entraîne un risque de 33 pour cent que vous ne soyez plus jamais capable de relancer souhait."
+    },
+    "effect": {
+      "type": "special",
+      "id": "wish"
+    }
+  }
+]
