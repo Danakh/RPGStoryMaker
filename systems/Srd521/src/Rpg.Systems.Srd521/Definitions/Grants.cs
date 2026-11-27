@@ -108,6 +108,7 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(DarkOnesOwnLuckGrant), "darkOnesOwnLuck")]
 [JsonDerivedType(typeof(PeerlessSkillGrant), "peerlessSkill")]
 [JsonDerivedType(typeof(HurlThroughHellGrant), "hurlThroughHell")]
+[JsonDerivedType(typeof(SuperiorInspirationGrant), "superiorInspiration")]
 [JsonDerivedType(typeof(WildShapeGrant), "wildShape")]
 [JsonDerivedType(typeof(WildShapeFormsChoiceGrant), "wildShapeForms")]
 [JsonDerivedType(typeof(WildResurgenceGrant), "wildResurgence")]
@@ -419,6 +420,9 @@ public sealed record PeerlessSkillGrant : Grant;
 
 /// <summary>Fiend Patron Hurl Through Hell (level 14): once per turn, planned for the next hit, a failed Charisma save deals 8d10 Psychic damage (unless the target is a Fiend) and Incapacitates it until the end of the Warlock's next turn; one use per Long Rest.</summary>
 public sealed record HurlThroughHellGrant : Grant;
+
+/// <summary>Bard Superior Inspiration (level 18): when Initiative is rolled, Bardic Inspiration uses are regained up to 2 if fewer than that.</summary>
+public sealed record SuperiorInspirationGrant : Grant;
 
 /// <summary>Druid Wild Shape: <see cref="Uses"/> per Long Rest, <see cref="ShortRestRecovery"/> regained on a Short Rest.</summary>
 public sealed record WildShapeGrant(int Uses = 2, int ShortRestRecovery = 1) : Grant;

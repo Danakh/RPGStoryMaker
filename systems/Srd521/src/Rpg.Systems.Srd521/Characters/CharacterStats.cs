@@ -262,6 +262,8 @@ public sealed partial class CharacterStats
     public const string HurlThroughHellId = "hurl-through-hell";
     /// <summary>Hurl Through Hell (Fiend Patron level 14): once per turn (planned ahead of the hit), one use per Long Rest.</summary>
     public LimitedUse? HurlThroughHell { get; internal set; }
+    /// <summary>Superior Inspiration (Bard level 18): when Initiative is rolled, Bardic Inspiration uses are regained up to 2 if fewer than that.</summary>
+    public LocalizedText? SuperiorInspirationSource { get; internal set; }
 
     /// <summary>Hunter's Prey options (Hunter).</summary>
     public LocalizedText? ColossusSlayerSource { get; internal set; }

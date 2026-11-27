@@ -88,6 +88,10 @@ public static class Builds
             ("class.bard.prepared11", ["heal"]),
             ("class.bard.feat12", ["ability-score-improvement"]), ("class.bard.feat12/feat.abilityScoreImprovement.increases", ["Charisma", "Charisma"]),
             ("class.bard.prepared13", ["fire-storm"]), ("class.bard.prepared15", ["sunburst"]),
+            ("class.bard.feat16", ["ability-score-improvement"]), ("class.bard.feat16/feat.abilityScoreImprovement.increases", ["Charisma", "Charisma"]),
+            ("class.bard.prepared17", ["foresight"]), ("class.bard.prepared18", ["mass-heal"]),
+            ("class.bard.feat19", ["boon-of-spell-recall"]), ("class.bard.feat19/feat.boonOfSpellRecall.increase", ["Charisma"]),
+            ("class.bard.prepared19", ["weird"]), ("class.bard.prepared20", ["wish"]),
         ],
         ["druid"] =
         [

@@ -796,6 +796,9 @@ public static class CharacterEvaluator
                 case HurlThroughHellGrant:
                     stats.HurlThroughHell = new LimitedUse(CharacterStats.HurlThroughHellId, new LocalizedText("Traversée des enfers", "Hurl Through Hell"), 1);
                     break;
+                case SuperiorInspirationGrant:
+                    stats.SuperiorInspirationSource ??= new LocalizedText("Inspiration supérieure", "Superior Inspiration");
+                    break;
                 case AgonizingBlastGrant:
                     stats.AgonizingBlastSource ??= source;
                     break;

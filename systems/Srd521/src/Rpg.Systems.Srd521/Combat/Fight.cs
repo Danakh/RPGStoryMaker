@@ -448,6 +448,7 @@ public sealed partial class Fight
                 As(member, PerfectFocus);
             As(member, PersistentRageRefresh);
             As(member, BoonOfFateRefresh);
+            As(member, SuperiorInspirationRefresh);
         }
         _turnIndex = 0;
         BeginTurn();
