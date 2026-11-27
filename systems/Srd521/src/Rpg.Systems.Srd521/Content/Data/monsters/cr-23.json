@@ -1,0 +1,91 @@
+// Monster stat blocks of SRD 5.2.1, Challenge Rating 23 ("Monsters A–Z"), checked against both PDFs.
+[
+  {
+    "id": "ancient-blue-dragon", "name": {"en": "Ancient Blue Dragon", "fr": "Dragon bleu vénérable"},
+    "type": {"en": "Gargantuan Dragon (Chromatic), Lawful Evil", "fr": "Dragon (Chromatique) de taille Gig, Loyal Mauvais"},
+    "size": "gargantuan", "armorClass": 22, "hitPoints": 481, "hitDice": "26d20+208", "speed": 40, "flySpeed": 80, "initiative": 14,
+    "abilities": {"strength": 29, "dexterity": 10, "constitution": 27, "intelligence": 18, "wisdom": 17, "charisma": 25},
+    "savingThrows": {"dexterity": 7, "wisdom": 10},
+    "skills": {"perception": 17, "stealth": 7},
+    "challengeRating": "23", "experience": 50000, "experienceInLair": 62000, "proficiencyBonus": 7, "darkvision": 120,
+    "immunities": ["lightning"],
+    "traits": [
+      {"kind": "legendaryResistance", "perDay": 4, "perDayInLair": 5, "name": {"en": "Legendary Resistance (4/Day, or 5/Day in Lair)", "fr": "Résistance légendaire (4/jour, ou 5/jour dans son antre)"}, "description": {"en": "If the dragon fails a saving throw, it can choose to succeed instead.", "fr": "Si le dragon rate un jet de sauvegarde, il peut décider de le réussir tout de même."}},
+      {"kind": "multiattack", "count": 3, "replace": ["sonic-boom"], "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Shatter (level 3 version).", "fr": "Le dragon effectue trois attaques de Saignée. Il peut remplacer l’une de ces attaques par une utilisation d’Incantation pour lancer fracassement (au 3e niveau)."}},
+      {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 22): At Will: Detect Magic, Invisibility, Mage Hand, Shatter (level 3 version) 1/Day Each: Scrying, Sending", "fr": "Le dragon lance l’un des sorts suivants sans composantes matérielles, le Charisme étant sa caractéristique d’incantation (DD de sauvegarde 22) : À volonté : détection de la magie, fracassement (au 3e niveau), invisibilité, main du mage 1/jour chacun : communication à distance, scrutation"}},
+      {"kind": "text", "name": {"en": "Cloaked Flight", "fr": "Envol furtif"}, "description": {"en": "The dragon uses Spellcasting to cast Invisibility on itself, and it can fly up to half its Fly Speed. The dragon can’t take this action again until the start of its next turn.", "fr": "Le dragon recourt à Incantation pour lancer invisibilité sur lui-même, et il peut voler à concurrence de la moitié de sa Vitesse de vol. Le dragon ne peut alors plus entreprendre cette action jusqu’au début de son tour suivant."}}
+    ],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 16, "reach": 15, "damage": "2d8+9", "damageType": "slashing", "extraDamage": "2d10", "extraDamageType": "lightning"}
+    ],
+    "saveAttacks": [
+      {"id": "lightning-breath", "name": {"en": "Lightning Breath", "fr": "Souffle de foudre"}, "ability": "dexterity", "dc": 23, "area": "far", "damage": "16d10", "damageType": "lightning", "halfOnSuccess": true, "recharge": 5},
+      {"id": "sonic-boom", "name": {"en": "Sonic Boom", "fr": "Fracas tonitruant"}, "ability": "constitution", "dc": 22, "area": "group", "rangeFeet": 60, "damage": "4d8", "damageType": "thunder", "halfOnSuccess": true}
+    ],
+    "spells": [
+      {"spell": "invisibility", "level": 2, "dc": 22, "attackBonus": 14, "ability": "charisma"}
+    ],
+    "legendaryActions": {"uses": 3, "usesInLair": 4, "options": [
+      {"kind": "attack", "id": "tail-swipe", "attackId": "rend", "name": {"en": "Tail Swipe", "fr": "Balayage caudal"}, "description": {"en": "The dragon makes one Rend attack.", "fr": "Le dragon effectue une attaque de Saignée."}},
+      {"kind": "saveAttack", "id": "sonic-boom", "saveAttackId": "sonic-boom", "oncePerRound": true, "name": {"en": "Sonic Boom", "fr": "Fracas tonitruant"}, "description": {"en": "The dragon uses Spellcasting to cast Shatter (level 3 version). The dragon can’t take this action again until the start of its next turn.", "fr": "Le dragon recourt à Incantation pour lancer fracassement (au 3e niveau). Le dragon ne peut alors plus entreprendre cette action jusqu’au début de son tour suivant."}}
+    ]}
+  },
+  {
+    "id": "kraken", "name": {"en": "Kraken", "fr": "Kraken"},
+    "type": {"en": "Gargantuan Monstrosity (Titan), Chaotic Evil", "fr": "Monstruosité (Titan) de taille Gig, Chaotique Mauvaise"},
+    "size": "gargantuan", "armorClass": 18, "hitPoints": 481, "hitDice": "26d20+208", "speed": 30, "swimSpeed": 120, "initiative": 14,
+    "abilities": {"strength": 30, "dexterity": 11, "constitution": 26, "intelligence": 22, "wisdom": 18, "charisma": 20},
+    "savingThrows": {"strength": 17, "constitution": 15},
+    "skills": {"history": 13, "perception": 11},
+    "challengeRating": "23", "experience": 50000, "experienceInLair": 62000, "proficiencyBonus": 7, "darkvision": 120,
+    "immunities": ["cold", "lightning"],
+    "conditionImmunities": ["frightened", "grappled", "paralyzed", "restrained"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Amphibious", "fr": "Amphibie"}, "description": {"en": "The kraken can breathe air and water.", "fr": "Le kraken peut respirer sous l’eau comme à l’air libre."}},
+      {"kind": "text", "name": {"en": "Siege Monster", "fr": "Monstre de siège"}, "description": {"en": "The kraken deals double damage to objects and structures.", "fr": "Le kraken inflige des dégâts doublés aux objets et aux structures."}},
+      {"kind": "legendaryResistance", "perDay": 4, "perDayInLair": 5, "name": {"en": "Legendary Resistance (4/Day, or 5/Day in Lair)", "fr": "Résistance légendaire (4/jour, ou 5/jour dans son antre)"}, "description": {"en": "If the kraken fails a saving throw, it can choose to succeed instead.", "fr": "Si le kraken rate un jet de sauvegarde, il peut décider de le réussir tout de même."}},
+      {"kind": "multiattack", "count": 2, "with": ["lightning-strike"], "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The kraken makes two Tentacle attacks and uses Fling, Lightning Strike, or Swallow.", "fr": "Le kraken effectue deux attaques de Tentacule et recourt à Engloutissement, Projection ou Trait de foudre."}},
+      {"kind": "swallow", "maxSize": "large", "damage": "7d6", "damageType": "acid", "name": {"en": "Swallow", "fr": "Engloutissement"}, "description": {"en": "Dexterity Saving Throw: DC 25, one creature Grappled by the kraken (it can have up to four creatures swallowed at a time). Failure: 23 (3d8 + 10) Piercing damage. If the target is Large or smaller, it is swallowed and no longer Grappled. A swallowed creature has the Restrained condition, has Total Cover against attacks and other effects outside the kraken, and takes 24 (7d6) Acid damage at the start of each of its turns.", "fr": "JS Dextérité : DD 25, une créature Agrippée par le kraken (il peut avoir jusqu’à quatre créatures englouties à la fois). Échec : 23 (3d8 + 10) dégâts perforants. Si la cible est de taille G ou inférieure, elle est engloutie et n’est plus Agrippée. Une créature ainsi engloutie subit l’état Entravé, bénéficie d’un Abri total contre les attaques et autres effets émanant de l’extérieur du kraken et subit 24 (7d6) dégâts d’acide au début de chacun de ses propres tours."}}
+    ],
+    "attacks": [
+      {"id": "tentacle", "name": {"en": "Tentacle", "fr": "Tentacule"}, "kind": "melee", "bonus": 17, "reach": 30, "damage": "4d6+10", "damageType": "bludgeoning", "grapple": {"escapeDc": 20, "maxSize": "gargantuan", "limit": 10, "while": ["restrained"]}}
+    ],
+    "saveAttacks": [
+      {"id": "lightning-strike", "name": {"en": "Lightning Strike", "fr": "Trait de foudre"}, "ability": "dexterity", "dc": 23, "area": "single", "rangeFeet": 60, "damage": "6d10", "damageType": "lightning", "halfOnSuccess": true},
+      {"id": "toxic-ink", "name": {"en": "Toxic Ink", "fr": "Encre toxique"}, "ability": "constitution", "dc": 23, "area": "melee", "condition": "poisoned", "until": "sourceTurnEnd"}
+    ],
+    "legendaryActions": {"uses": 3, "usesInLair": 4, "options": [
+      {"kind": "saveAttack", "id": "storm-bolt", "saveAttackId": "lightning-strike", "name": {"en": "Storm Bolt", "fr": "Trait d’orage"}, "description": {"en": "The kraken uses Lightning Strike.", "fr": "Le kraken recourt à Trait de foudre."}},
+      {"kind": "saveAttack", "id": "toxic-ink", "saveAttackId": "toxic-ink", "oncePerRound": true, "name": {"en": "Toxic Ink", "fr": "Encre toxique"}, "description": {"en": "Constitution Saving Throw: DC 23, each creature in a 15-foot Emanation originating from the kraken while it is underwater. Failure: The target has the Blinded and Poisoned conditions until the end of the kraken’s next turn. The kraken then moves up to its Speed. Failure or Success: The kraken can’t take this action again until the start of its next turn.", "fr": "JS Constitution : DD 23, chaque créature dans une Émanation de 4,50 m centrée sur le kraken alors qu’il est sous l’eau. Échec : la cible subit les états Aveuglé et Empoisonné jusqu’à la fin du tour suivant du kraken. Le kraken se déplace ensuite dans les limites de sa Vitesse. Échec ou réussite : le kraken ne peut alors plus entreprendre cette action jusqu’au début de son tour suivant."}}
+    ]}
+  },
+  {
+    "id": "ancient-silver-dragon", "name": {"en": "Ancient Silver Dragon", "fr": "Dragon d’argent vénérable"},
+    "type": {"en": "Gargantuan Dragon (Metallic), Lawful Good", "fr": "Dragon (Métallique) de taille Gig, Loyal Bon"},
+    "size": "gargantuan", "armorClass": 22, "hitPoints": 468, "hitDice": "24d20+216", "speed": 40, "flySpeed": 80, "initiative": 14,
+    "abilities": {"strength": 30, "dexterity": 10, "constitution": 29, "intelligence": 18, "wisdom": 15, "charisma": 26},
+    "savingThrows": {"dexterity": 7, "wisdom": 9},
+    "skills": {"history": 11, "perception": 16, "stealth": 7},
+    "challengeRating": "23", "experience": 50000, "experienceInLair": 62000, "proficiencyBonus": 7, "darkvision": 120,
+    "immunities": ["cold"],
+    "traits": [
+      {"kind": "legendaryResistance", "perDay": 4, "perDayInLair": 5, "name": {"en": "Legendary Resistance (4/Day, or 5/Day in Lair)", "fr": "Résistance légendaire (4/jour, ou 5/jour dans son antre)"}, "description": {"en": "If the dragon fails a saving throw, it can choose to succeed instead.", "fr": "Si le dragon rate un jet de sauvegarde, il peut décider de le réussir tout de même."}},
+      {"kind": "multiattack", "count": 3, "replace": ["paralyzing-breath"], "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The dragon makes three Rend attacks. It can replace one attack with a use of (A) Spellcasting to cast Ice Knife (level 2 version) or (B) Paralyzing Breath.", "fr": "Le dragon effectue trois attaques de Saignée. Il peut remplacer l’une de ces attaques par une utilisation de (A) Incantation pour lancer couteau de glace (au 2e niveau) ou (B) Souffle paralysant."}},
+      {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 23, +15 to hit with spell attacks): At Will: Detect Magic, Hold Monster, Ice Knife (level 2 version), Shapechange (Beast or Humanoid form only, no Temporary Hit Points gained from the spell, and no Concentration or Temporary Hit Points required to maintain the spell) 1/Day Each: Control Weather, Ice Storm (level 7 version), Teleport, Zone of Truth", "fr": "Le dragon lance l’un des sorts suivants sans composantes matérielles, le Charisme étant sa caractéristique d’incantation (DD de sauvegarde 23, +15 pour toucher) : À volonté : changement de forme (Bête ou Humanoïde uniquement, le sort ne fait pas gagner de points de vie temporaires, ni Concentration ni points de vie temporaires nécessaires pour maintenir le sort), couteau de glace (au 2e niveau), détection de la magie, immobilisation de monstre 1/jour chacun : contrôle du climat, téléportation, tempête de grêle (au 7e niveau), zone de vérité"}}
+    ],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 17, "reach": 15, "damage": "2d8+10", "damageType": "slashing", "extraDamage": "2d8", "extraDamageType": "cold"}
+    ],
+    "saveAttacks": [
+      {"id": "cold-breath", "name": {"en": "Cold Breath", "fr": "Souffle glacial"}, "ability": "constitution", "dc": 24, "area": "far", "damage": "15d8", "damageType": "cold", "halfOnSuccess": true, "recharge": 5},
+      {"id": "paralyzing-breath", "name": {"en": "Paralyzing Breath", "fr": "Souffle paralysant"}, "ability": "constitution", "dc": 24, "area": "far", "condition": "incapacitated", "repeatSave": true, "worsens": "paralyzed"},
+      {"id": "chill", "name": {"en": "Chill", "fr": "On ne bouge plus"}, "ability": "wisdom", "dc": 23, "area": "single", "rangeFeet": 60, "condition": "paralyzed", "repeatSave": true},
+      {"id": "cold-gale", "name": {"en": "Cold Gale", "fr": "Rafale gelée"}, "ability": "dexterity", "dc": 23, "area": "near", "damage": "4d6", "damageType": "cold", "halfOnSuccess": true}
+    ],
+    "legendaryActions": {"uses": 3, "usesInLair": 4, "options": [
+      {"kind": "move", "id": "pounce", "attackId": "rend", "name": {"en": "Pounce", "fr": "Assaut incisif"}, "description": {"en": "The dragon moves up to half its Speed, and it makes one Rend attack.", "fr": "Le dragon se déplace à concurrence de la moitié de sa Vitesse et effectue une attaque de Saignée."}},
+      {"kind": "saveAttack", "id": "chill", "saveAttackId": "chill", "oncePerRound": true, "name": {"en": "Chill", "fr": "On ne bouge plus"}, "description": {"en": "The dragon uses Spellcasting to cast Hold Monster. The dragon can’t take this action again until the start of its next turn.", "fr": "Le dragon recourt à Incantation pour lancer immobilisation de monstre. Le dragon ne peut alors plus entreprendre cette action jusqu’au début de son tour suivant."}},
+      {"kind": "saveAttack", "id": "cold-gale", "saveAttackId": "cold-gale", "oncePerRound": true, "name": {"en": "Cold Gale", "fr": "Rafale gelée"}, "description": {"en": "Dexterity Saving Throw: DC 23, each creature in a 60-foot-long, 10-foot-wide Line. Failure: 14 (4d6) Cold damage, and the target is pushed up to 30 feet straight away from the dragon. Success: Half damage only. Failure or Success: The dragon can’t take this action again until the start of its next turn.", "fr": "JS Dextérité : DD 23, chaque créature dans une Ligne de 18 m de long sur 3 m de large. Échec : 14 (4d6) dégâts de froid, et la cible est repoussée du dragon sur 9 m en ligne droite. Réussite : demi-dégâts uniquement. Échec ou réussite : le dragon ne peut alors plus entreprendre cette action jusqu’au début de son tour suivant."}}
+    ]}
+  }
+]

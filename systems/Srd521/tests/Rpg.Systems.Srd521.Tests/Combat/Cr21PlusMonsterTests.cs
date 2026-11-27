@@ -177,6 +177,65 @@ public class Cr21PlusMonsterTests
         Assert.True(fought);
     }
 
+    [Fact]
+    public void TheCatalog_HoldsTheThreeStatBlocksOfChallengeRating23()
+    {
+        var cr23 = Catalog.Monsters.Values.Where(m => m.ChallengeRating == "23").Select(m => m.Id).Order().ToList();
+        Assert.Equal(["ancient-blue-dragon", "ancient-silver-dragon", "kraken"], cr23);
+        foreach (var id in cr23)
+        {
+            var monster = Catalog.Monsters[id];
+            Assert.Equal(50000, monster.Experience);
+            Assert.Equal(62000, monster.ExperienceInLair);
+            Assert.True(monster.LegendaryActions is { Options.Count: > 0 });
+        }
+        Assert.Equal(481, Catalog.Monsters["ancient-blue-dragon"].HitPoints);
+        Assert.Equal(481, Catalog.Monsters["kraken"].HitPoints);
+        Assert.Equal(468, Catalog.Monsters["ancient-silver-dragon"].HitPoints);
+    }
+
+    [Fact]
+    public void TheKraken_SwallowsAGrappledTarget_AndCanStormBoltOrToxicInkAsLegendaryActions()
+    {
+        // The Tentacle attack grapples (feeding Swallow); Lightning Strike's raw damage usually outscores it for the
+        // tactics though, so the grapple itself is checked on the data rather than through a fight.
+        var kraken = Catalog.Monsters["kraken"];
+        var tentacle = kraken.Attacks.Single(a => a.Id == "tentacle");
+        Assert.Equal(20, tentacle.Grapple!.EscapeDc);
+        var swallow = kraken.Traits.OfType<SwallowTrait>().Single();
+        Assert.Equal(Size.Large, swallow.MaxSize);
+        Assert.Equal(DamageType.Acid, swallow.DamageType);
+        var stormBolt = kraken.LegendaryActions!.Options.OfType<SaveAttackLegendaryAction>().Single(o => o.Id == "storm-bolt");
+        Assert.Equal("lightning-strike", stormBolt.SaveAttackId);
+        var toxicInk = kraken.LegendaryActions!.Options.Single(o => o.Id == "toxic-ink");
+        Assert.True(toxicInk.OncePerRound);
+        bool fought = false;
+        for (ulong seed = 1; seed <= 15 && !fought; seed++)
+        {
+            var fight = StartParty("kraken", CombatRange.Melee, seed);
+            RunToEnd(fight, 20);
+            fought |= Text(fight).Contains("Tentacule") || Text(fight).Contains("Trait de foudre") || Text(fight).Contains("Encre toxique");
+        }
+        Assert.True(fought);
+    }
+
+    [Fact]
+    public void AnAncientSilverDragonsParalyzingBreath_WorsensIncapacitatedIntoParalyzed()
+    {
+        var breath = Catalog.Monsters["ancient-silver-dragon"].SaveAttacks.Single(a => a.Id == "paralyzing-breath");
+        Assert.Equal(Condition.Incapacitated, breath.Condition);
+        Assert.Equal(Condition.Paralyzed, breath.Worsens);
+        Assert.True(breath.RepeatSave);
+        bool fought = false;
+        for (ulong seed = 1; seed <= 10; seed++)
+        {
+            var fight = StartParty("ancient-silver-dragon", CombatRange.Near, seed);
+            RunToEnd(fight, 20);
+            fought |= Text(fight).Contains("Saignée") || Text(fight).Contains("Souffle");
+        }
+        Assert.True(fought);
+    }
+
     [Theory]
     [InlineData("ancient-black-dragon")]
     [InlineData("ancient-copper-dragon")]
@@ -184,6 +243,9 @@ public class Cr21PlusMonsterTests
     [InlineData("solar")]
     [InlineData("ancient-bronze-dragon")]
     [InlineData("ancient-green-dragon")]
+    [InlineData("ancient-blue-dragon")]
+    [InlineData("kraken")]
+    [InlineData("ancient-silver-dragon")]
     public void EveryNewMonster_FightsToTheEndWithoutErrors(string monster)
     {
         for (ulong seed = 1; seed <= 3; seed++)
