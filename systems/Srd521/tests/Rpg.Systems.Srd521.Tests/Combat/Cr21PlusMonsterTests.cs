@@ -288,6 +288,46 @@ public class Cr21PlusMonsterTests
         Assert.True(fought);
     }
 
+    [Fact]
+    public void TheSrd_HasNoMonsterOfChallengeRating25To29()
+    {
+        for (int cr = 25; cr <= 29; cr++)
+            Assert.Equal(0, Catalog.Monsters.Values.Count(m => m.ChallengeRating == cr.ToString()));
+    }
+
+    [Fact]
+    public void TheTarrasque_IsTheOnlyChallengeRating30StatBlock()
+    {
+        var cr30 = Catalog.Monsters.Values.Where(m => m.ChallengeRating == "30").Select(m => m.Id).ToList();
+        Assert.Equal(["tarrasque"], cr30);
+        var tarrasque = Catalog.Monsters["tarrasque"];
+        Assert.Equal(155000, tarrasque.Experience);
+        Assert.Null(tarrasque.ExperienceInLair);
+        Assert.Equal(697, tarrasque.HitPoints);
+        Assert.Equal(6, tarrasque.Traits.OfType<LegendaryResistanceTrait>().Single().PerDay);
+        var multiattack = tarrasque.Traits.OfType<MultiattackTrait>().Single();
+        Assert.Equal(4, multiattack.Count);
+        Assert.Equal(1, multiattack.Limits["bite"]);
+        var swallow = tarrasque.Traits.OfType<SwallowTrait>().Single();
+        Assert.Equal(Size.Large, swallow.MaxSize);
+        var onslaught = tarrasque.LegendaryActions!.Options.OfType<MoveLegendaryAction>().Single();
+        Assert.Equal("claw", onslaught.AttackId);
+    }
+
+    [Fact]
+    public void TheTarrasque_FightsToTheEndWithoutErrors_UsingItsMultiattackAndSwallow()
+    {
+        bool fought = false;
+        for (ulong seed = 1; seed <= 10; seed++)
+        {
+            var fight = StartParty("tarrasque", CombatRange.Melee, seed);
+            RunToEnd(fight, 20);
+            Assert.NotEmpty(fight.Log);
+            fought |= Text(fight).Contains("Morsure") || Text(fight).Contains("Griffe") || Text(fight).Contains("Queue") || Text(fight).Contains("Mugissement");
+        }
+        Assert.True(fought);
+    }
+
     [Theory]
     [InlineData("ancient-black-dragon")]
     [InlineData("ancient-copper-dragon")]
@@ -300,6 +340,7 @@ public class Cr21PlusMonsterTests
     [InlineData("ancient-silver-dragon")]
     [InlineData("ancient-gold-dragon")]
     [InlineData("ancient-red-dragon")]
+    [InlineData("tarrasque")]
     public void EveryNewMonster_FightsToTheEndWithoutErrors(string monster)
     {
         for (ulong seed = 1; seed <= 3; seed++)
