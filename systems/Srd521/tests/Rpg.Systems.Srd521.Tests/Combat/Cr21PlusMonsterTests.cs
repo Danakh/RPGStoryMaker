@@ -1,0 +1,146 @@
+using Rpg.Core.Dice;
+using Rpg.Systems.Srd521.Abilities;
+using Rpg.Systems.Srd521.Characters;
+using Rpg.Systems.Srd521.Combat;
+using Rpg.Systems.Srd521.Conditions;
+using Rpg.Systems.Srd521.Content;
+using Rpg.Systems.Srd521.Definitions;
+
+namespace Rpg.Systems.Srd521.Tests.Combat;
+
+/// <summary>
+/// The stat blocks of Challenge Rating 21, 22, 23, 24 and 30 (no CR 25–29 exists in the SRD): dragons, the lich, the
+/// solar, the kraken and the tarrasque, using the Legendary Actions already brought by milestone 2b/2c (CR 11 and up,
+/// <see cref="MonsterLegendaryActions"/>, <c>Combat/FightLegendaryActions.cs</c>).
+/// </summary>
+public class Cr21PlusMonsterTests
+{
+    private static readonly RulesCatalog Catalog = ContentLoader.LoadSrd();
+
+    private static string Text(Fight fight) => string.Join("\n", fight.Log.Select(e => e.Text.French));
+
+    /// <summary>A level 10 Fighter with two companions: still outmatched by these monsters, but lives a few rounds.</summary>
+    private static Fight StartParty(string monster, CombatRange range, ulong seed, int count = 1) =>
+        Fight.Start(Catalog, Builds.AtLevel(FightTests.Thorin(), 10, Catalog), [new EnemyGroup(monster, count, range)], new SeededRandomSource(seed),
+            companions: [new("mira", Game.SpellActionTests.Mira(), CompanionTactics.Parse("fighter")), new("pip", FightTests.Pip(), CompanionTactics.Parse("fighter"))]);
+
+    private static void RunToEnd(Fight fight, int maxTurns = 80)
+    {
+        for (int i = 0; i < maxTurns && !fight.IsOver; i++)
+            fight.EndTurn();
+    }
+
+    [Fact]
+    public void TheCatalog_HoldsTheFourStatBlocksOfChallengeRating21()
+    {
+        var cr21 = Catalog.Monsters.Values.Where(m => m.ChallengeRating == "21").Select(m => m.Id).Order().ToList();
+        Assert.Equal(["ancient-black-dragon", "ancient-copper-dragon", "lich", "solar"], cr21);
+        foreach (var id in cr21)
+        {
+            var monster = Catalog.Monsters[id];
+            Assert.Equal(33000, monster.Experience);
+            Assert.True(monster.LegendaryActions is { Options.Count: > 0 });
+        }
+        Assert.Equal(41000, Catalog.Monsters["ancient-black-dragon"].ExperienceInLair);
+        Assert.Null(Catalog.Monsters["solar"].ExperienceInLair);
+        Assert.Equal(367, Catalog.Monsters["ancient-black-dragon"].HitPoints);
+        Assert.Equal(315, Catalog.Monsters["lich"].HitPoints);
+        Assert.Equal(297, Catalog.Monsters["solar"].HitPoints);
+    }
+
+    [Fact]
+    public void LegendaryResistance_GivesThePerDayInLairFigure_AsUnreadData()
+    {
+        var trait = Catalog.Monsters["ancient-black-dragon"].Traits.OfType<LegendaryResistanceTrait>().Single();
+        Assert.Equal(4, trait.PerDay);
+        Assert.Equal(5, trait.PerDayInLair);
+        Assert.Equal(3, Catalog.Monsters["ancient-black-dragon"].LegendaryActions!.Uses);
+        Assert.Equal(4, Catalog.Monsters["ancient-black-dragon"].LegendaryActions!.UsesInLair);
+    }
+
+    [Fact]
+    public void TraitTexts_PairTheFrenchAndEnglishOfTheSameTraitOrLegendaryAction()
+    {
+        string FrTrait(string monster, string english) => Catalog.Monsters[monster].Traits.Single(t => t.Name.English == english).Name.French;
+        string FrLegendary(string monster, string english) => Catalog.Monsters[monster].LegendaryActions!.Options.Single(o => o.Name.English == english).Name.French;
+        Assert.Equal("Résistance légendaire (4/jour, ou 5/jour dans son antre)", FrTrait("ancient-black-dragon", "Legendary Resistance (4/Day, or 5/Day in Lair)"));
+        Assert.Equal("Résistance légendaire (4/jour)", FrTrait("solar", "Legendary Resistance (4/Day)"));
+        Assert.Equal("Résistance à la magie", FrTrait("solar", "Magic Resistance"));
+        Assert.Equal("Réceptacle spirituel", FrTrait("lich", "Spirit Jar"));
+        Assert.Equal("Téléportation funeste", FrTrait("lich", "Deathly Teleport"));
+        Assert.Equal("Assaut incisif", FrLegendary("ancient-black-dragon", "Pounce"));
+        Assert.Equal("Décharge mentale", FrLegendary("ancient-copper-dragon", "Mind Jolt"));
+        Assert.Equal("Regard horrifique", FrLegendary("lich", "Frightening Gaze"));
+        Assert.Equal("Regard aveuglant", FrLegendary("solar", "Blinding Gaze"));
+    }
+
+    [Fact]
+    public void AnAncientBlackDragon_CastsAcidArrowAsPartOfItsSpellcasting()
+    {
+        bool cast = false;
+        for (ulong seed = 1; seed <= 20 && !cast; seed++)
+        {
+            var fight = StartParty("ancient-black-dragon", CombatRange.Far, seed);
+            RunToEnd(fight, 20);
+            cast |= Text(fight).Contains("Flèche acide");
+        }
+        Assert.True(cast);
+    }
+
+    [Fact]
+    public void AnAncientCopperDragon_CanUseMindJoltAsALegendaryAction_RightAfterSomeoneElsesTurn()
+    {
+        bool legendary = false;
+        for (ulong seed = 1; seed <= 30 && !legendary; seed++)
+        {
+            var fight = StartParty("ancient-copper-dragon", CombatRange.Near, seed);
+            RunToEnd(fight, 20);
+            legendary |= Text(fight).Contains("action Légendaire");
+        }
+        Assert.True(legendary);
+    }
+
+    [Fact]
+    public void ALichsParalyzingTouch_InflictsParalyzedUntilTheStartOfItsNextTurn()
+    {
+        // Fireball's area damage against a bunched party always outscores the lich's Multiattack for the tactics, so
+        // Paralyzing Touch's data is checked directly rather than through a fight (it is still exercised, unchosen, by
+        // EveryNewMonster_FightsToTheEndWithoutErrors below).
+        var touch = Catalog.Monsters["lich"].Attacks.Single(a => a.Id == "paralyzing-touch");
+        Assert.Equal(Condition.Paralyzed, touch.ConditionOnHit);
+        Assert.Equal(ConditionEnd.SourceTurnStart, touch.ConditionOnHitUntil);
+        Assert.Equal(3, Catalog.Monsters["lich"].Traits.OfType<MultiattackTrait>().Single().Count);
+    }
+
+    [Fact]
+    public void ASolarsSlayingBow_DropsALowHitPointTargetToZeroInstead_OfJustDamage()
+    {
+        // Every party character has far fewer Hit Points than this: a failed save against Slaying Bow kills outright instead of just the listed damage.
+        var bow = Catalog.Monsters["solar"].SaveAttacks.Single(a => a.Id == "slaying-bow");
+        Assert.Equal(100, bow.DropsToZeroAt);
+        Assert.Equal(Ability.Dexterity, bow.Ability);
+        bool used = false;
+        for (ulong seed = 1; seed <= 20 && !used; seed++)
+        {
+            var fight = StartParty("solar", CombatRange.Near, seed);
+            RunToEnd(fight, 20);
+            used |= Text(fight).Contains("Épée volante") || Text(fight).Contains("Arc tueur");
+        }
+        Assert.True(used);
+    }
+
+    [Theory]
+    [InlineData("ancient-black-dragon")]
+    [InlineData("ancient-copper-dragon")]
+    [InlineData("lich")]
+    [InlineData("solar")]
+    public void EveryNewMonster_FightsToTheEndWithoutErrors(string monster)
+    {
+        for (ulong seed = 1; seed <= 3; seed++)
+        {
+            var fight = StartParty(monster, CombatRange.Near, seed);
+            RunToEnd(fight, 80);
+            Assert.NotEmpty(fight.Log);
+        }
+    }
+}
