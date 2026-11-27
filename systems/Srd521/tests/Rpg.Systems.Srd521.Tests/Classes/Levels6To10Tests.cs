@@ -30,14 +30,15 @@ public class Levels6To10Tests
 
     private static string Text(Fight fight) => string.Join("\n", fight.Log.Select(e => e.Text.French));
 
-    /// <summary>Level-up 5 → 10 through the pending choices: every level reached is complete, and the cap is 10.</summary>
+    /// <summary>
+    /// Level-up 5 → 10 through the pending choices: every level reached is complete, and the cap is 10. Paladin and Ranger
+    /// are capped at 15 (<c>Classes/PaladinRanger11To15Tests</c>): their own level-up test goes all the way there.
+    /// </summary>
     [Theory]
     [InlineData("barbarian")]
     [InlineData("fighter")]
     [InlineData("monk")]
     [InlineData("rogue")]
-    [InlineData("paladin")]
-    [InlineData("ranger")]
     public void LevelUp_From5To10_KeepsTheCharacterComplete_AndStopsAtTheCap(string classId)
     {
         var sheet = At(Pregenerated.OfClass(classId)!, 5);

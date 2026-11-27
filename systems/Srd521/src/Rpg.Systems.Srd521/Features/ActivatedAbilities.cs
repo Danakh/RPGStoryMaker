@@ -320,6 +320,8 @@ public static class ActivatedAbilities
                 context.Say(LocalizedText.Create(l => l.Pick(
                     $"{context.ActorName[l]} — {pool.Name[l]}{who[l]} : +{healed} PV ({now.HitPoints}/{now.MaxHitPoints}), {left} PV restants dans la réserve.",
                     $"{context.ActorName[l]} — {pool.Name[l]}{who[l]}: +{healed} HP ({now.HitPoints}/{now.MaxHitPoints}), {left} HP left in the pool.")));
+                // Restoring Touch (Paladin level 14): also removes the conditions the pool can still afford.
+                context.Fight?.RestoringTouch(target.Id);
             },
         },
         new()

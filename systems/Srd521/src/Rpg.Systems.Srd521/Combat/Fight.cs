@@ -1702,9 +1702,14 @@ public sealed partial class Fight
             var helperName = _order.FirstOrDefault(p => p.Id == helper)?.Name ?? LocalizedText.Empty;
             setup.AddAdvantage(LocalizedText.Create(l => l.Pick($"Soutien de {helperName[l]}", $"Help from {helperName[l]}")), RollMode.Advantage);
         }
-        // Cover: the target is behind it against attacks coming from out of melee.
-        if (!option.Melee && CoverAgainst(range) is > 0 and var cover)
-            setup.AddModifier(LocalizedText.Create(l => CoverName(Cover)[l] + l.Pick(" de la cible", " of the target")), -cover);
+        // Cover: the target is behind it against attacks coming from out of melee (the scene's, or Smite of Protection's Half Cover).
+        if (!option.Melee)
+        {
+            int smiteCover = SmiteOfProtectionCovers(target) ? 2 : 0;
+            int sceneCover = CoverAgainst(range);
+            if (Math.Max(smiteCover, sceneCover) is > 0 and var cover)
+                setup.AddModifier(LocalizedText.Create(l => (smiteCover > sceneCover ? SmiteOfProtectionCoverName : CoverName(Cover))[l] + l.Pick(" de la cible", " of the target")), -cover);
+        }
         AddMonsterTraitModifiers(setup, attacker, option, target);
         AddLightModifiers(setup, attacker, target, range);
         return setup;

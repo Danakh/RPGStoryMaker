@@ -99,6 +99,9 @@ public static class Builds
             ("class.paladin.feat4/feat.abilityScoreImprovement.increases", ["Charisma", "Charisma"]), ("class.paladin.prepared5", ["shining-smite"]),
             ("class.paladin.prepared7", ["command"]), ("class.paladin.feat8", ["ability-score-improvement"]), ("class.paladin.feat8/feat.abilityScoreImprovement.increases", ["Charisma", "Constitution"]),
             ("class.paladin.prepared9", ["revivify", "magic-weapon"]),
+            ("class.paladin.prepared11", ["daylight"]),
+            ("class.paladin.feat12", ["ability-score-improvement"]), ("class.paladin.feat12/feat.abilityScoreImprovement.increases", ["Charisma", "Wisdom"]),
+            ("class.paladin.prepared13", ["banishment"]), ("class.paladin.prepared15", ["death-ward"]),
         ],
         ["ranger"] =
         [

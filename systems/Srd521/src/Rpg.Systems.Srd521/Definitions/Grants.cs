@@ -155,6 +155,13 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(DivineInterventionGrant), "divineIntervention")]
 [JsonDerivedType(typeof(NaturalRecoveryGrant), "naturalRecovery")]
 [JsonDerivedType(typeof(ConditionImmunityGrant), "conditionImmunity")]
+[JsonDerivedType(typeof(RadiantStrikesGrant), "radiantStrikes")]
+[JsonDerivedType(typeof(RestoringTouchGrant), "restoringTouch")]
+[JsonDerivedType(typeof(SmiteOfProtectionGrant), "smiteOfProtection")]
+[JsonDerivedType(typeof(SuperiorHuntersPreyGrant), "superiorHuntersPrey")]
+[JsonDerivedType(typeof(RelentlessHunterGrant), "relentlessHunter")]
+[JsonDerivedType(typeof(NaturesVeilGrant), "naturesVeil")]
+[JsonDerivedType(typeof(SuperiorHuntersDefenseGrant), "superiorHuntersDefense")]
 public abstract record Grant;
 
 public sealed record SkillProficiencyGrant(IReadOnlyList<Skill> Skills) : Grant;
@@ -296,6 +303,27 @@ public sealed record MultiattackDefenseGrant : Grant;
 
 /// <summary>Ranger Tireless: Temporary Hit Points (Magic action, Wisdom modifier uses per Long Rest), Exhaustion decreased by a Short Rest.</summary>
 public sealed record TirelessGrant : Grant;
+
+/// <summary>Paladin Radiant Strikes (level 11): a hit with a Melee weapon or an Unarmed Strike deals 1d8 more Radiant damage.</summary>
+public sealed record RadiantStrikesGrant : Grant;
+
+/// <summary>Paladin Restoring Touch (level 14): Lay On Hands can also remove a condition for 5 Hit Points of the pool each.</summary>
+public sealed record RestoringTouchGrant : Grant;
+
+/// <summary>Oath of Devotion Smite of Protection (level 15): casting Divine Smite gives the Aura of Protection Half Cover until the start of the Paladin's next turn.</summary>
+public sealed record SmiteOfProtectionGrant : Grant;
+
+/// <summary>Hunter Superior Hunter's Prey (level 11): once per turn, Hunter's Mark's extra damage also hits another creature near the marked one.</summary>
+public sealed record SuperiorHuntersPreyGrant : Grant;
+
+/// <summary>Ranger Relentless Hunter (level 13): taking damage can't break Concentration on Hunter's Mark.</summary>
+public sealed record RelentlessHunterGrant : Grant;
+
+/// <summary>Ranger Nature's Veil (level 14): Bonus Action, Invisible until the end of the next turn, Wisdom modifier uses per Long Rest.</summary>
+public sealed record NaturesVeilGrant : Grant;
+
+/// <summary>Hunter Superior Hunter's Defense (level 15): a Reaction to taking damage gives Resistance to that damage type until the end of the turn.</summary>
+public sealed record SuperiorHuntersDefenseGrant : Grant;
 
 /// <summary>
 /// Monk Martial Arts: without armor nor Shield, with Unarmed Strikes and Monk weapons (Simple Melee weapons, Martial Melee

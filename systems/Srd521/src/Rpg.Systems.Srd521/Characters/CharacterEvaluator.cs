@@ -171,6 +171,9 @@ public static class CharacterEvaluator
         // Tireless: as many uses as the final Wisdom modifier (minimum 1).
         if (stats.TirelessSource is { } tireless)
             stats.Tireless = new LimitedUse(CharacterStats.TirelessId, tireless, Math.Max(1, stats.AbilityModifier(Ability.Wisdom)));
+        // Nature's Veil: as many uses as the final Wisdom modifier (minimum 1).
+        if (stats.NaturesVeilSource is { } naturesVeil)
+            stats.NaturesVeil = new LimitedUse(CharacterStats.NaturesVeilId, naturesVeil, Math.Max(1, stats.AbilityModifier(Ability.Wisdom)));
         ComputeDerived(sheet, catalog, stats, walker, errors);
 
         return new CharacterEvaluation { Stats = stats, PendingChoices = pending, Errors = errors };
@@ -798,6 +801,27 @@ public static class CharacterEvaluator
                     break;
                 case HordeBreakerGrant:
                     stats.HordeBreakerSource ??= new LocalizedText("Briseur de hordes", "Horde Breaker");
+                    break;
+                case RadiantStrikesGrant:
+                    stats.RadiantStrikesSource ??= new LocalizedText("Frappes radiantes", "Radiant Strikes");
+                    break;
+                case RestoringTouchGrant:
+                    stats.RestoringTouchSource ??= new LocalizedText("Toucher réparateur", "Restoring Touch");
+                    break;
+                case SmiteOfProtectionGrant:
+                    stats.SmiteOfProtectionSource ??= new LocalizedText("Châtiment de protection", "Smite of Protection");
+                    break;
+                case SuperiorHuntersPreyGrant:
+                    stats.SuperiorHuntersPreySource ??= new LocalizedText("Proie du chasseur supérieure", "Superior Hunter's Prey");
+                    break;
+                case RelentlessHunterGrant:
+                    stats.RelentlessHunterSource ??= new LocalizedText("Chasseur implacable", "Relentless Hunter");
+                    break;
+                case NaturesVeilGrant:
+                    stats.NaturesVeilSource ??= new LocalizedText("Voile de la nature", "Nature's Veil");
+                    break;
+                case SuperiorHuntersDefenseGrant:
+                    stats.SuperiorHuntersDefenseSource ??= new LocalizedText("Défense de chasseur supérieure", "Superior Hunter's Defense");
                     break;
                 case ChannelDivinityEffectGrant g:
                     stats.ChannelDivinityEffects.Add(g.Effect);
