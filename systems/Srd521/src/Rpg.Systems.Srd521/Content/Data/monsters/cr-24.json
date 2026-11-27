@@ -1,0 +1,61 @@
+// Monster stat blocks of SRD 5.2.1, Challenge Rating 24 ("Monsters A–Z"), checked against both PDFs.
+[
+  {
+    "id": "ancient-gold-dragon", "name": {"en": "Ancient Gold Dragon", "fr": "Dragon d’or vénérable"},
+    "type": {"en": "Gargantuan Dragon (Metallic), Lawful Good", "fr": "Dragon (Métallique) de taille Gig, Loyal Bon"},
+    "size": "gargantuan", "armorClass": 22, "hitPoints": 546, "hitDice": "28d20+252", "speed": 40, "flySpeed": 80, "swimSpeed": 40, "initiative": 16,
+    "abilities": {"strength": 30, "dexterity": 14, "constitution": 29, "intelligence": 18, "wisdom": 17, "charisma": 28},
+    "savingThrows": {"dexterity": 9, "wisdom": 10},
+    "skills": {"insight": 10, "perception": 17, "persuasion": 16, "stealth": 9},
+    "challengeRating": "24", "experience": 62000, "experienceInLair": 75000, "proficiencyBonus": 7, "darkvision": 120,
+    "immunities": ["fire"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Amphibious", "fr": "Amphibie"}, "description": {"en": "The dragon can breathe air and water.", "fr": "Le dragon peut respirer sous l’eau comme à l’air libre."}},
+      {"kind": "legendaryResistance", "perDay": 4, "perDayInLair": 5, "name": {"en": "Legendary Resistance (4/Day, or 5/Day in Lair)", "fr": "Résistance légendaire (4/jour, ou 5/jour dans son antre)"}, "description": {"en": "If the dragon fails a saving throw, it can choose to succeed instead.", "fr": "Si le dragon rate un jet de sauvegarde, il peut décider de le réussir tout de même."}},
+      {"kind": "multiattack", "count": 3, "replace": ["weakening-breath"], "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The dragon makes three Rend attacks. It can replace one attack with a use of (A) Spellcasting to cast Guiding Bolt (level 4 version) or (B) Weakening Breath.", "fr": "Le dragon effectue trois attaques de Saignée. Il peut remplacer l’une de ces attaques par une utilisation de (A) Incantation pour lancer rayon traçant (au 4e niveau) ou (B) Souffle affaiblissant."}},
+      {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 24, +16 to hit with spell attacks): At Will: Detect Magic, Guiding Bolt (level 4 version), Shapechange (Beast or Humanoid form only, no Temporary Hit Points gained from the spell, and no Concentration or Temporary Hit Points required to maintain the spell) 1/Day Each: Flame Strike (level 6 version), Word of Recall, Zone of Truth", "fr": "Le dragon lance l’un des sorts suivants sans composantes matérielles, le Charisme étant sa caractéristique d’incantation (DD de sauvegarde 24, +16 pour toucher) : À volonté : changement de forme (Bête ou Humanoïde uniquement, le sort ne fait pas gagner de points de vie temporaires, ni Concentration ni points de vie temporaires nécessaires pour maintenir le sort), détection de la magie, rayon traçant (au 4e niveau) 1/jour chacun : colonne de flamme (au 6e niveau), mot de retour, zone de vérité"}}
+    ],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 17, "reach": 15, "damage": "2d8+10", "damageType": "slashing", "extraDamage": "2d8", "extraDamageType": "fire"},
+      {"id": "guiding-bolt", "name": {"en": "Guiding Bolt", "fr": "Rayon traçant"}, "kind": "ranged", "bonus": 16, "rangeNormal": 120, "rangeLong": 120, "damage": "7d6", "damageType": "radiant"}
+    ],
+    "saveAttacks": [
+      {"id": "fire-breath", "name": {"en": "Fire Breath", "fr": "Souffle de feu"}, "ability": "dexterity", "dc": 24, "area": "far", "damage": "13d10", "damageType": "fire", "halfOnSuccess": true, "recharge": 5},
+      {"id": "weakening-breath", "name": {"en": "Weakening Breath", "fr": "Souffle affaiblissant"}, "ability": "strength", "dc": 24, "area": "far", "hindrance": "weakened", "hindranceDice": "1d10"},
+      {"id": "banish", "name": {"en": "Banish", "fr": "Bannissement"}, "ability": "charisma", "dc": 24, "area": "single", "rangeFeet": 60, "damage": "7d6", "damageType": "force", "condition": "incapacitated", "until": "sourceTurnStart"}
+    ],
+    "legendaryActions": {"uses": 3, "usesInLair": 4, "options": [
+      {"kind": "saveAttack", "id": "banish", "saveAttackId": "banish", "oncePerRound": true, "name": {"en": "Banish", "fr": "Bannissement"}, "description": {"en": "Charisma Saving Throw: DC 24, one creature the dragon can see within 120 feet. Failure: 24 (7d6) Force damage, and the target has the Incapacitated condition and is transported to a harmless demiplane until the start of the dragon’s next turn, at which point it reappears in an unoccupied space of the dragon’s choice within 120 feet of the dragon. Failure or Success: The dragon can’t take this action again until the start of its next turn.", "fr": "JS Charisme : DD 24, une créature que le dragon voit dans un rayon de 36 m. Échec : 24 (7d6) dégâts de force ; la cible subit l’état Neutralisé et elle est transportée sur un demi-plan qui ne présente pas de danger jusqu’au début du tour suivant du dragon, puis elle réapparaît en un espace inoccupé au choix du dragon dans un rayon de 36 m. Échec ou réussite : le dragon ne peut alors plus entreprendre cette action jusqu’au début de son tour suivant."}},
+      {"kind": "attack", "id": "guiding-light", "attackId": "guiding-bolt", "name": {"en": "Guiding Light", "fr": "Lumière traçante"}, "description": {"en": "The dragon uses Spellcasting to cast Guiding Bolt (level 4 version).", "fr": "Le dragon recourt à Incantation pour lancer rayon traçant (au 4e niveau)."}},
+      {"kind": "move", "id": "pounce", "attackId": "rend", "name": {"en": "Pounce", "fr": "Assaut incisif"}, "description": {"en": "The dragon moves up to half its Speed, and it makes one Rend attack.", "fr": "Le dragon se déplace à concurrence de la moitié de sa Vitesse et effectue une attaque de Saignée."}}
+    ]}
+  },
+  {
+    "id": "ancient-red-dragon", "name": {"en": "Ancient Red Dragon", "fr": "Dragon rouge vénérable"},
+    "type": {"en": "Gargantuan Dragon (Chromatic), Chaotic Evil", "fr": "Dragon (Chromatique) de taille Gig, Chaotique Mauvais"},
+    "size": "gargantuan", "armorClass": 22, "hitPoints": 507, "hitDice": "26d20+234", "speed": 40, "flySpeed": 80, "initiative": 14,
+    "abilities": {"strength": 30, "dexterity": 10, "constitution": 29, "intelligence": 18, "wisdom": 15, "charisma": 27},
+    "savingThrows": {"dexterity": 7, "wisdom": 9},
+    "skills": {"perception": 16, "stealth": 7},
+    "challengeRating": "24", "experience": 62000, "experienceInLair": 75000, "proficiencyBonus": 7, "darkvision": 120,
+    "immunities": ["fire"],
+    "traits": [
+      {"kind": "legendaryResistance", "perDay": 4, "perDayInLair": 5, "name": {"en": "Legendary Resistance (4/Day, or 5/Day in Lair)", "fr": "Résistance légendaire (4/jour, ou 5/jour dans son antre)"}, "description": {"en": "If the dragon fails a saving throw, it can choose to succeed instead.", "fr": "Si le dragon rate un jet de sauvegarde, il peut décider de le réussir tout de même."}},
+      {"kind": "multiattack", "count": 3, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Scorching Ray (level 3 version).", "fr": "Le dragon effectue trois attaques de Saignée. Il peut remplacer l’une de ces attaques par une utilisation d’Incantation pour lancer rayon ardent (au 3e niveau)."}},
+      {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 23, +15 to hit with spell attacks): At Will: Command (level 2 version), Detect Magic, Scorching Ray (level 3 version) 1/Day Each: Fireball (level 6 version), Scrying", "fr": "Le dragon lance l’un des sorts suivants sans composantes matérielles, le Charisme étant sa caractéristique d’incantation (DD de sauvegarde 23, +15 pour toucher) : À volonté : détection de la magie, injonction (au 2e niveau), rayon ardent (au 3e niveau) 1/jour chacun : boule de feu (au 6e niveau), scrutation"}}
+    ],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 17, "reach": 15, "damage": "2d8+10", "damageType": "slashing", "extraDamage": "3d6", "extraDamageType": "fire"},
+      {"id": "scorching-ray", "name": {"en": "Scorching Ray", "fr": "Rayon ardent"}, "kind": "ranged", "bonus": 15, "rangeNormal": 120, "rangeLong": 120, "damage": "2d6", "damageType": "fire"}
+    ],
+    "saveAttacks": [
+      {"id": "fire-breath", "name": {"en": "Fire Breath", "fr": "Souffle de feu"}, "ability": "dexterity", "dc": 24, "area": "far", "damage": "26d6", "damageType": "fire", "halfOnSuccess": true, "recharge": 5},
+      {"id": "commanding-presence", "name": {"en": "Commanding Presence", "fr": "Autorité naturelle"}, "ability": "wisdom", "dc": 23, "area": "single", "rangeFeet": 60, "condition": "incapacitated", "until": "sourceTurnStart"}
+    ],
+    "legendaryActions": {"uses": 3, "usesInLair": 4, "options": [
+      {"kind": "saveAttack", "id": "commanding-presence", "saveAttackId": "commanding-presence", "oncePerRound": true, "name": {"en": "Commanding Presence", "fr": "Autorité naturelle"}, "description": {"en": "The dragon uses Spellcasting to cast Command (level 2 version). The dragon can’t take this action again until the start of its next turn.", "fr": "Le dragon recourt à Incantation pour lancer injonction (au 2e niveau). Le dragon ne peut alors plus entreprendre cette action jusqu’au début de son tour suivant."}},
+      {"kind": "attack", "id": "fiery-rays", "attackId": "scorching-ray", "oncePerRound": true, "name": {"en": "Fiery Rays", "fr": "Rayons ignés"}, "description": {"en": "The dragon uses Spellcasting to cast Scorching Ray (level 3 version). The dragon can’t take this action again until the start of its next turn.", "fr": "Le dragon recourt à Incantation pour lancer rayon ardent (au 3e niveau). Le dragon ne peut alors plus entreprendre cette action jusqu’au début de son tour suivant."}},
+      {"kind": "move", "id": "pounce", "attackId": "rend", "name": {"en": "Pounce", "fr": "Assaut incisif"}, "description": {"en": "The dragon moves up to half its Speed, and it makes one Rend attack.", "fr": "Le dragon se déplace à concurrence de la moitié de sa Vitesse et effectue une attaque de Saignée."}}
+    ]}
+  }
+]

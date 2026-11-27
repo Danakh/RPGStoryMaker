@@ -236,6 +236,58 @@ public class Cr21PlusMonsterTests
         Assert.True(fought);
     }
 
+    [Fact]
+    public void TheCatalog_HoldsTheTwoStatBlocksOfChallengeRating24()
+    {
+        var cr24 = Catalog.Monsters.Values.Where(m => m.ChallengeRating == "24").Select(m => m.Id).Order().ToList();
+        Assert.Equal(["ancient-gold-dragon", "ancient-red-dragon"], cr24);
+        foreach (var id in cr24)
+        {
+            var monster = Catalog.Monsters[id];
+            Assert.Equal(62000, monster.Experience);
+            Assert.Equal(75000, monster.ExperienceInLair);
+            Assert.True(monster.LegendaryActions is { Options.Count: > 0 });
+        }
+        Assert.Equal(546, Catalog.Monsters["ancient-gold-dragon"].HitPoints);
+        Assert.Equal(507, Catalog.Monsters["ancient-red-dragon"].HitPoints);
+    }
+
+    [Fact]
+    public void AnAncientGoldDragon_CanBanishOrWeakenABreathTarget()
+    {
+        var multiattack = Catalog.Monsters["ancient-gold-dragon"].Traits.OfType<MultiattackTrait>().Single();
+        Assert.Equal(["weakening-breath"], multiattack.Replace);
+        var weakeningBreath = Catalog.Monsters["ancient-gold-dragon"].SaveAttacks.Single(a => a.Id == "weakening-breath");
+        Assert.Equal("1d10", weakeningBreath.HindranceDice);
+        bool fought = false;
+        for (ulong seed = 1; seed <= 10; seed++)
+        {
+            var fight = StartParty("ancient-gold-dragon", CombatRange.Near, seed);
+            RunToEnd(fight, 20);
+            fought |= Text(fight).Contains("Saignée") || Text(fight).Contains("Souffle") || Text(fight).Contains("Bannissement");
+        }
+        Assert.True(fought);
+    }
+
+    [Fact]
+    public void AnAncientRedDragon_CanUseFieryRaysOrCommandingPresenceAsLegendaryActions()
+    {
+        var dragon = Catalog.Monsters["ancient-red-dragon"];
+        Assert.Empty(dragon.Traits.OfType<MultiattackTrait>().Single().Replace);
+        var fieryRays = dragon.LegendaryActions!.Options.OfType<AttackLegendaryAction>().Single(o => o.Id == "fiery-rays");
+        Assert.Equal("scorching-ray", fieryRays.AttackId);
+        var commandingPresence = dragon.SaveAttacks.Single(a => a.Id == "commanding-presence");
+        Assert.Equal(Condition.Incapacitated, commandingPresence.Condition);
+        bool fought = false;
+        for (ulong seed = 1; seed <= 10; seed++)
+        {
+            var fight = StartParty("ancient-red-dragon", CombatRange.Near, seed);
+            RunToEnd(fight, 20);
+            fought |= Text(fight).Contains("Saignée") || Text(fight).Contains("Souffle de feu") || Text(fight).Contains("Rayon ardent");
+        }
+        Assert.True(fought);
+    }
+
     [Theory]
     [InlineData("ancient-black-dragon")]
     [InlineData("ancient-copper-dragon")]
@@ -246,6 +298,8 @@ public class Cr21PlusMonsterTests
     [InlineData("ancient-blue-dragon")]
     [InlineData("kraken")]
     [InlineData("ancient-silver-dragon")]
+    [InlineData("ancient-gold-dragon")]
+    [InlineData("ancient-red-dragon")]
     public void EveryNewMonster_FightsToTheEndWithoutErrors(string monster)
     {
         for (ulong seed = 1; seed <= 3; seed++)
