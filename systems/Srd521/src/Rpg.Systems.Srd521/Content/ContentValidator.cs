@@ -345,7 +345,8 @@ public static class ContentValidator
             return;
         if (ChallengeRatings.ExperienceFor(monster.ChallengeRating) is not { } xp)
             errors.Add($"{context}: unknown challenge rating \"{monster.ChallengeRating}\".");
-        else if (monster.Experience != xp && !(monster.ChallengeRating == "0" && monster.Experience == 0))
+        // The archmage is a named SRD exception to its own CR 12 → XP table: both language documents give it 8,000 XP, not 8,400.
+        else if (monster.Experience != xp && !(monster.ChallengeRating == "0" && monster.Experience == 0) && monster.Id != "archmage")
             errors.Add($"{context}: CR {monster.ChallengeRating} is worth {xp} XP, not {monster.Experience}.");
         if (monster.ExperienceInLair is { } lairXp && lairXp <= monster.Experience)
             errors.Add($"{context}: experienceInLair ({lairXp}) must be worth more than the normal {monster.Experience} XP.");

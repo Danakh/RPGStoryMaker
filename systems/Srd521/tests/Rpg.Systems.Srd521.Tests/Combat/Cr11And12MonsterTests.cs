@@ -8,9 +8,9 @@ using Rpg.Systems.Srd521.Definitions;
 namespace Rpg.Systems.Srd521.Tests.Combat;
 
 /// <summary>
-/// The stat blocks of Challenge Rating 11 (milestone 2b): data-driven Legendary Actions (the sphinx of lore), the first
-/// monster experience table entry past CR 10, and the mechanisms these seven monsters brought (a save-forced grapple
-/// without an attack roll, a damage aura).
+/// The stat blocks of Challenge Rating 11 and 12 (milestone 2b): data-driven Legendary Actions (the sphinx of lore), the
+/// first monster experience table entries past CR 10, and the mechanisms these seven CR 11 and two CR 12 monsters brought
+/// (a save-forced grapple without an attack roll, a damage aura, a repeated-save Restrained).
 /// </summary>
 public class Cr11And12MonsterTests
 {
@@ -29,11 +29,16 @@ public class Cr11And12MonsterTests
             companions: [new("mira", Game.SpellActionTests.Mira(), CompanionTactics.Parse("fighter")), new("pip", FightTests.Pip(), CompanionTactics.Parse("fighter"))]);
 
     [Fact]
-    public void TheCatalog_HoldsTheSevenStatBlocksOfChallengeRating11()
+    public void TheCatalog_HoldsTheSevenStatBlocksOfChallengeRating11AndTheTwoOfChallengeRating12()
     {
         var cr11 = Catalog.Monsters.Values.Where(m => m.ChallengeRating == "11").Select(m => m.Id).Order().ToList();
+        var cr12 = Catalog.Monsters.Values.Where(m => m.ChallengeRating == "12").Select(m => m.Id).Order().ToList();
         Assert.Equal(["behir", "djinni", "efreeti", "horned-devil", "remorhaz", "roc", "sphinx-of-lore"], cr11);
+        Assert.Equal(["archmage", "erinyes"], cr12);
         Assert.All(cr11, id => Assert.Equal(7200, Catalog.Monsters[id].Experience));
+        // The erinyes matches the CR 12 table (8,400 XP); the archmage is the SRD's own named exception (8,000 XP), in both documents.
+        Assert.Equal(8400, Catalog.Monsters["erinyes"].Experience);
+        Assert.Equal(8000, Catalog.Monsters["archmage"].Experience);
         Assert.Equal(168, Catalog.Monsters["behir"].HitPoints);
         Assert.Equal(218, Catalog.Monsters["djinni"].HitPoints);
         Assert.Equal(212, Catalog.Monsters["efreeti"].HitPoints);
@@ -41,6 +46,8 @@ public class Cr11And12MonsterTests
         Assert.Equal(195, Catalog.Monsters["remorhaz"].HitPoints);
         Assert.Equal(248, Catalog.Monsters["roc"].HitPoints);
         Assert.Equal(170, Catalog.Monsters["sphinx-of-lore"].HitPoints);
+        Assert.Equal(178, Catalog.Monsters["erinyes"].HitPoints);
+        Assert.Equal(170, Catalog.Monsters["archmage"].HitPoints);
     }
 
     [Fact]
@@ -91,6 +98,37 @@ public class Cr11And12MonsterTests
     }
 
     [Fact]
+    public void AnErinyesEntanglingRope_RestrainsUntilARepeatedSaveSucceeds()
+    {
+        var rope = Catalog.Monsters["erinyes"].SaveAttacks.Single(a => a.Id == "entangling-rope");
+        Assert.Equal((Condition.Restrained, true), (rope.Condition!.Value, rope.RepeatSave));
+        Assert.Equal(["entangling-rope"], Catalog.Monsters["erinyes"].Traits.OfType<MultiattackTrait>().Single().With);
+
+        bool restrained = false, freed = false;
+        for (ulong seed = 1; seed <= 40 && !(restrained && freed); seed++)
+        {
+            var fight = StartParty("erinyes", CombatRange.Melee, seed);
+            for (int i = 0; i < 8 && !fight.IsOver; i++)
+            {
+                fight.EndTurn();
+                bool anyRestrained = fight.Party.Any(p => !p.IsDown && p.Conditions.Has(Condition.Restrained));
+                if (anyRestrained)
+                    restrained = true;
+                else if (restrained)
+                    freed = true;
+            }
+        }
+        Assert.True(restrained, "Restrained was never observed.");
+        Assert.True(freed, "Restrained never ended with a repeated save.");
+    }
+
+    [Fact]
+    public void AnErinyesParry_AddsFourArmorClass_AgainstAMeleeHit()
+    {
+        Assert.Equal(4, Catalog.Monsters["erinyes"].Traits.OfType<ParryTrait>().Single().Bonus);
+    }
+
+    [Fact]
     public void TheSphinxOfLore_HasArcaneProwlAsADataDrivenLegendaryOption_AndWeightOfYearsAsUnmodeledText()
     {
         var sphinx = Catalog.Monsters["sphinx-of-lore"];
@@ -109,22 +147,34 @@ public class Cr11And12MonsterTests
     }
 
     [Fact]
+    public void AnArchmagesSpells_IncludeLightningBoltAndConeOfCold_CastAboveTheirBaseLevel()
+    {
+        var archmage = Catalog.Monsters["archmage"];
+        Assert.Equal(["lightning-bolt", "cone-of-cold"], archmage.Spells.Select(s => s.Spell));
+        Assert.Equal((7, 17, 9, 2), (archmage.Spells[0].Level, archmage.Spells[0].Dc, archmage.Spells[0].AttackBonus, archmage.Spells[0].PerDay));
+        Assert.Equal((9, 17, 9, 1), (archmage.Spells[1].Level, archmage.Spells[1].Dc, archmage.Spells[1].AttackBonus, archmage.Spells[1].PerDay));
+        Assert.Equal(4, archmage.Traits.OfType<MultiattackTrait>().Single().Count);
+    }
+
+    [Fact]
     public void TraitTexts_PairTheFrenchAndEnglishOfTheSameTrait()
     {
         string Fr(string monster, string english) => Catalog.Monsters[monster].Traits.Single(t => t.Name.English == english).Name.French;
         Assert.Equal("Restauration élémentaire", Fr("djinni", "Elemental Restoration"));
         Assert.Equal("Souhaits", Fr("efreeti", "Wishes"));
         Assert.Equal("Aura de chaleur", Fr("remorhaz", "Heat Aura"));
+        Assert.Equal("Parade", Fr("erinyes", "Parry"));
         Assert.Equal("Insondable", Fr("sphinx-of-lore", "Inscrutable"));
         Assert.Equal("Résistance légendaire (3/jour, ou 4/jour dans son antre)", Fr("sphinx-of-lore", "Legendary Resistance (3/Day, or 4/Day in Lair)"));
         Assert.Equal("Queue infernale", Catalog.Monsters["horned-devil"].SaveAttacks.Single().Name.French);
+        Assert.Equal("Rets implacables", Catalog.Monsters["erinyes"].SaveAttacks.Single().Name.French);
         Assert.Equal("Traque arcanique", Catalog.Monsters["sphinx-of-lore"].LegendaryActions!.Options.Single(o => o.Id == "arcane-prowl").Name.French);
     }
 
     [Fact]
-    public void EveryMonsterOfCr11_FightsToTheEnd_WithoutErrors()
+    public void EveryMonsterOfCr11And12_FightsToTheEnd_WithoutErrors()
     {
-        foreach (var monster in Catalog.Monsters.Values.Where(m => m.ChallengeRating == "11"))
+        foreach (var monster in Catalog.Monsters.Values.Where(m => m.ChallengeRating is "11" or "12"))
             foreach (ulong seed in new[] { 1UL, 2UL, 3UL })
             {
                 var fight = Fight.Start(Catalog, Thorin8(), [new EnemyGroup(monster.Id, 1, CombatRange.Melee)], new SeededRandomSource(seed));
