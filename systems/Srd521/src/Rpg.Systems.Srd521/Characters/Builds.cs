@@ -31,6 +31,7 @@ public static class Builds
             ("class.rogue.feat4", ["ability-score-improvement"]), ("class.rogue.feat4/feat.abilityScoreImprovement.increases", ["Dexterity", "Dexterity"]),
             ("class.rogue.feat8", ["ability-score-improvement"]), ("class.rogue.feat8/feat.abilityScoreImprovement.increases", ["Constitution", "Constitution"]),
             ("class.rogue.feat10", ["ability-score-improvement"]), ("class.rogue.feat10/feat.abilityScoreImprovement.increases", ["Wisdom", "Constitution"]),
+            ("class.rogue.feat12", ["ability-score-improvement"]), ("class.rogue.feat12/feat.abilityScoreImprovement.increases", ["Dexterity", "Dexterity"]),
         ],
         ["cleric"] =
         [

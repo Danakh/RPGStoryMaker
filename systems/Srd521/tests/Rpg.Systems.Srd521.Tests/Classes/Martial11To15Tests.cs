@@ -43,6 +43,7 @@ public class Martial11To15Tests
     [InlineData("barbarian")]
     [InlineData("fighter")]
     [InlineData("monk")]
+    [InlineData("rogue")]
     public void LevelUp_From10To15_KeepsTheCharacterComplete_AndStopsAtTheCap(string classId)
     {
         var sheet = Level10SheetOf(classId);
@@ -213,5 +214,77 @@ public class Martial11To15Tests
         var fight = Start(withSpent, "gnoll-warrior", CombatRange.Far, 20, 1);
         Assert.Contains("Credo parachevé", Text(fight));
         Assert.Equal(4, Stats(fight.ResultingSheet).RemainingUses(Stats(fight.ResultingSheet).Focus!));
+    }
+
+    // ───────────── Rogue ─────────────
+
+    private static CharacterSheet Pip(int level) => At(Pregenerated.OfClass("rogue")!, level);
+
+    [Fact]
+    public void Rogue_Level11To15_Table_AndThiefFeatures()
+    {
+        var eleven = Stats(Pip(11));
+        Assert.Equal(6, eleven.SneakAttack!.Count);
+        Assert.NotNull(eleven.ImprovedCunningStrikeSource);
+        var fourteen = Stats(Pip(14));
+        Assert.NotNull(fourteen.DeviousStrikesSource);
+        var fifteen = Stats(Pip(15));
+        Assert.Equal(8, fifteen.SneakAttack!.Count);
+        Assert.Contains(Ability.Wisdom, fifteen.SavingThrowProficiencies);
+        Assert.Contains(Ability.Charisma, fifteen.SavingThrowProficiencies);
+    }
+
+    [Fact]
+    public void ImprovedCunningStrike_AppliesTwoEffects_EachCostingItsOwnDie()
+    {
+        // Pip at 14 (Devious Strikes too): Trip (1d6) and Daze (2d6) together, Steady Aim for Advantage.
+        var fight = Start(Pip(14), "gnoll-warrior", CombatRange.Melee, 20, 1,
+            /* attack with Advantage */ 15, 15, /* dagger */ 1, /* Sneak Attack (7 - 1 trip - 2 daze) 4d6 */ 1, 1, 1, 1, /* trip save */ 2, /* daze save */ 1);
+        fight.SteadyAim();
+        FightCommands.Execute(fight, "frappe croc-en-jambe");
+        FightCommands.Execute(fight, "frappe hebeter");
+        fight.Attack("dagger", "gnoll-warrior");
+        var text = Text(fight);
+        Assert.Contains("Attaque sournoise 4d6", text);
+        Assert.Contains("Croc-en-jambe", text);
+        Assert.Contains("Hébéter", text);
+        Assert.True(fight.Enemies[0].Conditions.Has(Condition.Prone));
+        Assert.True(fight.Enemies[0].DazedPending);
+    }
+
+    [Fact]
+    public void DeviousStrikes_Daze_MakesTheTargetDoOnlyOneThingOnItsNextTurn()
+    {
+        var fight = Start(Pip(14), "gnoll-warrior", CombatRange.Melee, 20, 1,
+            /* attack with Advantage */ 15, 15, /* dagger */ 1, /* Sneak Attack (7 - 2 daze) 5d6 */ 1, 1, 1, 1, 1, /* daze save */ 2);
+        fight.SteadyAim();
+        FightCommands.Execute(fight, "frappe hebeter");
+        fight.Attack("dagger", "gnoll-warrior");
+        Assert.Contains("Hébéter", Text(fight));
+        Assert.True(fight.Enemies[0].DazedPending);
+    }
+
+    [Fact]
+    public void DeviousStrikes_Obscure_BlindsTheTargetUntilTheEndOfItsNextTurn()
+    {
+        var fight = Start(Pip(14), "gnoll-warrior", CombatRange.Melee, 20, 1,
+            /* attack with Advantage */ 15, 15, /* dagger */ 1, /* Sneak Attack (7 - 3 obscure) 4d6 */ 1, 1, 1, 1, /* obscure save */ 2);
+        fight.SteadyAim();
+        FightCommands.Execute(fight, "frappe aveugler");
+        fight.Attack("dagger", "gnoll-warrior");
+        Assert.Contains("Aveugler", Text(fight));
+        Assert.True(fight.Enemies[0].Conditions.Has(Condition.Blinded));
+    }
+
+    [Fact]
+    public void DeviousStrikes_KnockOut_MakesTheTargetUnconscious_UntilDamaged()
+    {
+        var fight = Start(Pip(14), "gnoll-warrior", CombatRange.Melee, 20, 1,
+            /* attack with Advantage */ 15, 15, /* dagger */ 1, /* Sneak Attack (7 - 6 knockout) 1d6 */ 1, /* knockout save */ 2);
+        fight.SteadyAim();
+        FightCommands.Execute(fight, "frappe assommer");
+        fight.Attack("dagger", "gnoll-warrior");
+        Assert.Contains("Assommer", Text(fight));
+        Assert.True(fight.Enemies[0].Conditions.Has(Condition.Unconscious));
     }
 }

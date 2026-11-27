@@ -2195,7 +2195,7 @@ public sealed partial class Fight
         {
             case "daze":
             {
-                if (target.Conditions.Has(Condition.Prone))
+                if (target.Dazed || target.DazedPending)
                     return;
                 var save = RollSave(target, Ability.Constitution, dc, null);
                 Say(LocalizedText.Create(l => $"  {source[l]}{l.Pick(" : ", ": ")}{D20TestText.Describe(save, SaveLabel(target, Ability.Constitution))[l]}"));
