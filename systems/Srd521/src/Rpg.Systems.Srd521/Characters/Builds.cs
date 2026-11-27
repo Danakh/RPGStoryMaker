@@ -96,6 +96,7 @@ public static class Builds
             ("class.monk.subclass", ["warrior-of-the-open-hand"]),
             ("class.monk.feat4", ["ability-score-improvement"]), ("class.monk.feat4/feat.abilityScoreImprovement.increases", ["Dexterity", "Wisdom"]),
             ("class.monk.feat8", ["ability-score-improvement"]), ("class.monk.feat8/feat.abilityScoreImprovement.increases", ["Wisdom", "Constitution"]),
+            ("class.monk.feat12", ["ability-score-improvement"]), ("class.monk.feat12/feat.abilityScoreImprovement.increases", ["Dexterity", "Wisdom"]),
         ],
         ["paladin"] =
         [

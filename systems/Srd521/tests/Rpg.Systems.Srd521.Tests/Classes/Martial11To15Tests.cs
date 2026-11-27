@@ -31,12 +31,18 @@ public class Martial11To15Tests
     private static string Text(Fight fight) => string.Join("\n", fight.Log.Select(e => e.Text.French));
 
     /// <summary>The level 1 sheet of each martial class, raised to level 10 (level-up starting point for this test).</summary>
-    private static CharacterSheet Level10SheetOf(string classId) => At(classId == "barbarian" ? BarbarianTests.Korga() : Pregenerated.OfClass(classId)!, 10);
+    private static CharacterSheet Level10SheetOf(string classId) => At(classId switch
+    {
+        "barbarian" => BarbarianTests.Korga(),
+        "monk" => MonkTests.Shen(),
+        _ => Pregenerated.OfClass(classId)!,
+    }, 10);
 
     /// <summary>Level-up 10 → 15 through the pending choices: every level reached is complete, and the cap is 15.</summary>
     [Theory]
     [InlineData("barbarian")]
     [InlineData("fighter")]
+    [InlineData("monk")]
     public void LevelUp_From10To15_KeepsTheCharacterComplete_AndStopsAtTheCap(string classId)
     {
         var sheet = Level10SheetOf(classId);
@@ -141,5 +147,71 @@ public class Martial11To15Tests
         Assert.Contains("raté", Text(fight));
         fight.Attack("greatsword", "gnoll-warrior");
         Assert.Contains("[Avantage : Attaques avisées]", Text(fight));
+    }
+
+    // ───────────── Monk ─────────────
+
+    private static CharacterSheet Shen(int level) => At(MonkTests.Shen(), level);
+
+    [Fact]
+    public void Monk_Level11To15_Table_AndWarriorOfTheOpenHandFeatures()
+    {
+        var eleven = Stats(Shen(11));
+        Assert.Equal("1d10", eleven.MartialArtsDie);
+        Assert.Equal(30 + 20, eleven.Speed);
+        Assert.NotNull(eleven.FleetStepSource);
+        var fourteen = Stats(Shen(14));
+        Assert.Equal(30 + 25, fourteen.Speed);
+        Assert.NotNull(fourteen.DeflectEnergySource);
+        Assert.NotNull(fourteen.DisciplinedSurvivorSource);
+        Assert.Equal(AbilityScores.All.ToHashSet(), fourteen.SavingThrowProficiencies);
+        Assert.NotNull(Stats(Shen(15)).PerfectFocusSource);
+    }
+
+    [Fact]
+    public void FleetStep_GivesAMoveAfterABonusActionOtherThanStepOfTheWind()
+    {
+        var fight = Start(Shen(11), "gnoll-warrior", CombatRange.Melee, 20, 1, 2);
+        int speed = fight.Speed(fight.Player);
+        int before = fight.Player.MovementLeft;
+        fight.FlurryOfBlows("gnoll-warrior");
+        Assert.Equal(before + speed, fight.Player.MovementLeft);
+        Assert.Contains("Foulée preste", Text(fight));
+    }
+
+    [Fact]
+    public void DeflectEnergy_ReducesDamageOfAnyType_NotOnlyPhysical()
+    {
+        // Specter's Life Drain (Necrotic, not one of Deflect Attacks' usual types): 20 + 4 hits, 2d6 damage, deflected by 1d10 + Dex + level.
+        var fight = Start(Shen(13), "specter", CombatRange.Melee, 20, 1, /* attack */ 20, /* damage */ 4, 4, /* deflect d10 */ 5);
+        fight.EndTurn();
+        Assert.Contains("Déviation d’assaut", Text(fight));
+    }
+
+    [Fact]
+    public void DisciplinedSurvivor_RerollsAFailedSave_WithAFocusPoint()
+    {
+        var fight = Start(Shen(14), "constrictor-snake", CombatRange.Melee, 1, 1, 15, /* bite */ 1, /* save */ 1, /* reroll */ 20);
+        fight.Dodge();
+        fight.EndTurn();
+        Assert.Contains("Survivant discipliné", Text(fight));
+    }
+
+    [Fact]
+    public void PerfectFocus_RegainsFocusPointsOnInitiative_WhenUncannyMetabolismIsAlreadyUsed()
+    {
+        var shen = Shen(15);
+        int maxFocus = Stats(shen).Focus!.Maximum;
+        var withSpent = shen with
+        {
+            ExpendedUses = new Dictionary<string, int>(shen.ExpendedUses)
+            {
+                [CharacterStats.UncannyMetabolismId] = 1,
+                [CharacterStats.FocusId] = maxFocus - 2,
+            },
+        };
+        var fight = Start(withSpent, "gnoll-warrior", CombatRange.Far, 20, 1);
+        Assert.Contains("Credo parachevé", Text(fight));
+        Assert.Equal(4, Stats(fight.ResultingSheet).RemainingUses(Stats(fight.ResultingSheet).Focus!));
     }
 }
