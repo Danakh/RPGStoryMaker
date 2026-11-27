@@ -31,7 +31,7 @@ public sealed partial class Fight
     {
         var stats = Stats();
         var (source, types, improved) = stats.DivineStrikeSource is { } divine && option.ItemId is not null ? (divine, DivineStrikeTypes, stats.ImprovedBlessedStrikesSource is not null)
-            : stats.PrimalStrikeSource is { } primal && (option.ItemId is not null || pc.WildShapeForm is not null) ? (primal, PrimalStrikeTypes, false)
+            : stats.PrimalStrikeSource is { } primal && (option.ItemId is not null || pc.WildShapeForm is not null) ? (primal, PrimalStrikeTypes, stats.ImprovedElementalFurySource is not null)
             : (null, null, false);
         if (source is null || types is null || target.Dead || pc.SpellsCast.GetValueOrDefault(StrikeTurnKey, -1) == _turnCounter)
             return;

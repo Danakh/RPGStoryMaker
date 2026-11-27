@@ -94,6 +94,9 @@ public static class Builds
             ("class.druid.wildShapeForms8", ["brown-bear", "eagle"]), ("class.druid.feat8", ["ability-score-improvement"]),
             ("class.druid.feat8/feat.abilityScoreImprovement.increases", ["Wisdom", "Constitution"]), ("class.druid.prepared8", ["conjure-woodland-beings"]),
             ("class.druid.prepared9", ["conjure-elemental", "greater-restoration"]), ("class.druid.prepared10", ["mass-cure-wounds"]),
+            ("class.druid.prepared11", ["wall-of-thorns"]),
+            ("class.druid.feat12", ["ability-score-improvement"]), ("class.druid.feat12/feat.abilityScoreImprovement.increases", ["Wisdom", "Wisdom"]),
+            ("class.druid.prepared13", ["fire-storm"]), ("class.druid.prepared15", ["sunburst"]),
         ],
         ["monk"] =
         [

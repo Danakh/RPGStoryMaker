@@ -52,9 +52,8 @@ public class ClericDruid6To10Tests
             sheet = Builds.AtLevel(raised, level, Catalog);
             Stats(sheet);
         }
-        // The Cleric's cap is 15 since milestone 2b (levels 11 to 15): see Classes/ClericDruid11To15Tests.cs. The Druid's
-        // follows once its own levels 11 to 15 are added.
-        Assert.Equal(classId == "cleric" ? 15 : 10, Advancement.LevelCap(Catalog.Classes[classId]));
+        // The cap is 15 since milestone 2b (levels 11 to 15): see Classes/ClericDruid11To15Tests.cs.
+        Assert.Equal(15, Advancement.LevelCap(Catalog.Classes[classId]));
     }
 
     [Fact]
