@@ -98,7 +98,7 @@ public class FightTests
         Assert.Equal(242, Catalog.Monsters.Values.Count(m => !m.Summoned && ChallengeRatings.Value(m.ChallengeRating) <= 5));
         Assert.Equal(242 + 17 + 24, Catalog.Monsters.Values.Count(m => !m.Summoned && ChallengeRatings.Value(m.ChallengeRating) <= 10)); // CR 0–5, CR 6–7, CR 8–10
         Assert.All(Catalog.Monsters.Values.Where(m => !m.Summoned), m => Assert.True(ChallengeRatings.Value(m.ChallengeRating) <= 30));
-        Assert.Equal(242 + 17 + 24 + 7 + 2 + 6 + 3 + 4 + 5 + 4, Catalog.Monsters.Values.Count(m => !m.Summoned)); // CR 0–5, CR 6–7, CR 8–10, then CR 11, 12, 13, 14, 15, 16, 17
+        Assert.Equal(242 + 17 + 24 + 7 + 2 + 6 + 3 + 4 + 5 + 4 + 1, Catalog.Monsters.Values.Count(m => !m.Summoned)); // CR 0–5, CR 6–7, CR 8–10, then CR 11, 12, 13, 14, 15, 16, 17, 19
         Assert.Equal(4, Catalog.Monsters.Values.Count(m => m.Summoned && m.Id.StartsWith("otherworldly-steed", StringComparison.Ordinal))); // Find Steed, spell levels 2 to 5
         // Steeds (levels 2 to 5), Giant Insects (4 to 9), Draconic Spirits (5 to 9), Animated Objects (5 to 9).
         Assert.Equal(4 + 6 + 5 + 5, Catalog.Monsters.Values.Count(m => m.Summoned));

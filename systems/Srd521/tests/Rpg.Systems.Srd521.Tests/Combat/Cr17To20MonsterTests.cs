@@ -7,10 +7,11 @@ using Rpg.Systems.Srd521.Definitions;
 namespace Rpg.Systems.Srd521.Tests.Combat;
 
 /// <summary>
-/// The stat blocks of Challenge Rating 17 (milestone 2b): the dragon turtle, the adult gold and red dragons, and the
-/// sphinx of valor. The SRD 5.2.1 has no CR 18 monster. Legendary actions reuse an attack or a save action of the stat
-/// block, never free text (<see cref="Definitions.LegendaryAction"/>); a spellcasting legendary action the engine cannot
-/// cast as a monster spell (rays, Command) is approximated by a dedicated attack or save action instead.
+/// The stat blocks of Challenge Rating 17 and 19 (milestone 2b): the dragon turtle, the adult gold and red dragons and the
+/// sphinx of valor (CR 17), the balor (CR 19). The SRD 5.2.1 has no CR 18 monster. Legendary actions reuse an attack or a
+/// save action of the stat block, never free text (<see cref="Definitions.LegendaryAction"/>); a spellcasting legendary
+/// action the engine cannot cast as a monster spell (rays, Command) is approximated by a dedicated attack or save action
+/// instead.
 /// </summary>
 public class Cr17To20MonsterTests
 {
@@ -25,10 +26,11 @@ public class Cr17To20MonsterTests
         Fight.Start(Catalog, FightTests.Thorin(), [new EnemyGroup(monster, 1, range)], new SeededRandomSource(seed));
 
     [Fact]
-    public void TheCatalog_HoldsTheFourStatBlocksOfChallengeRating17()
+    public void TheCatalog_HoldsTheStatBlocksOfChallengeRating17And19()
     {
         var m = Catalog.Monsters;
         Assert.Equal(["adult-gold-dragon", "adult-red-dragon", "dragon-turtle", "sphinx-of-valor"], m.Values.Where(x => x.ChallengeRating == "17").Select(x => x.Id).Order());
+        Assert.Equal(["balor"], m.Values.Where(x => x.ChallengeRating == "19").Select(x => x.Id).Order());
         Assert.DoesNotContain("18", m.Values.Select(x => x.ChallengeRating));
     }
 
@@ -37,6 +39,7 @@ public class Cr17To20MonsterTests
     [InlineData("adult-gold-dragon", 243, 18000, 20000)]
     [InlineData("adult-red-dragon", 256, 18000, 20000)]
     [InlineData("sphinx-of-valor", 199, 18000, 20000)]
+    [InlineData("balor", 287, 22000, null)]
     public void EachMonster_HasTheExperienceAndHitPointsOfItsChallengeRating(string id, int hitPoints, int experience, int? experienceInLair)
     {
         var monster = Catalog.Monsters[id];
@@ -48,6 +51,7 @@ public class Cr17To20MonsterTests
     [InlineData("adult-gold-dragon")]
     [InlineData("adult-red-dragon")]
     [InlineData("sphinx-of-valor")]
+    [InlineData("balor")]
     public void EveryNewMonster_FightsToTheEndWithoutErrors(string monster)
     {
         for (ulong seed = 1; seed <= 3; seed++)
@@ -57,6 +61,56 @@ public class Cr17To20MonsterTests
                 fight.EndTurn();
             Assert.NotEmpty(fight.Log);
         }
+    }
+
+    // ───────────── Multiattack with limits: the Balor ─────────────
+
+    [Fact]
+    public void ABalor_MakesOneFlameWhipAndOneLightningBladeAttack()
+    {
+        bool both = false;
+        for (ulong seed = 1; seed <= 20 && !both; seed++)
+        {
+            var fight = Fight.Start(Catalog, FightTests.Thorin() with { Level = 15, Experience = 120000 }, [new EnemyGroup("balor", 1, CombatRange.Melee)], new SeededRandomSource(seed));
+            if (fight.IsOver)
+                continue;
+            fight.Player.HitPoints = 500; // Sturdy enough to live through the whole Multiattack regardless of the rolls.
+            fight.EndTurn();
+            var text = Text(fight);
+            both = text.Contains("Fouet embrasé") && text.Contains("Lame de foudre");
+        }
+        Assert.True(both);
+        var multiattack = Catalog.Monsters["balor"].Traits.OfType<MultiattackTrait>().Single();
+        Assert.Equal((2, 1, 1), (multiattack.Count, multiattack.Limits["flame-whip"], multiattack.Limits["lightning-blade"]));
+    }
+
+    [Fact]
+    public void ABalor_HasNoLegendaryActions()
+    {
+        Assert.Null(Catalog.Monsters["balor"].LegendaryActions);
+    }
+
+    [Fact]
+    public void ABalorsDeathThroes_HitsEveryoneInMeleeWhenItDies()
+    {
+        bool observed = false;
+        for (ulong seed = 1; seed <= 30 && !observed; seed++)
+        {
+            var fight = Fight.Start(Catalog, FightTests.Thorin() with { Level = 15, Experience = 120000 }, [new EnemyGroup("balor", 1, CombatRange.Melee)], new SeededRandomSource(seed));
+            var state = fight.Save();
+            // The balor at 1 Hit Point: the first hit kills it, and Death Throes explodes on whoever is in melee with it.
+            var weak = Fight.Restore(Catalog, state with { Combatants = [.. state.Combatants.Select(c => c.Id == fight.Enemies[0].Id ? c with { HitPoints = 1 } : c)] }, new SeededRandomSource(seed));
+            int before = weak.Player.HitPoints;
+            CombatTactics.AutoResolve(weak);
+            if (weak.Outcome != CombatOutcome.Victory)
+                continue;
+            var text = Text(weak);
+            if (!text.Contains("explose"))
+                continue;
+            observed = true;
+            Assert.True(weak.Player.HitPoints <= before, text);
+        }
+        Assert.True(observed);
     }
 
     // ───────────── Monster spells ─────────────
@@ -157,6 +211,9 @@ public class Cr17To20MonsterTests
         Assert.Equal("Amphibie", Fr("dragon-turtle", "Amphibious"));
         Assert.Equal("Résistance légendaire (3/jour, ou 4/jour dans son antre)", Fr("adult-gold-dragon", "Legendary Resistance (3/Day, or 4/Day in Lair)"));
         Assert.Equal("Insondable", Fr("sphinx-of-valor", "Inscrutable"));
+        Assert.Equal("Spasmes d’agonie", Fr("balor", "Death Throes"));
+        Assert.Equal("Aura de feu", Fr("balor", "Fire Aura"));
+        Assert.Equal("Résistance à la magie", Fr("balor", "Magic Resistance"));
     }
 
     [Fact]

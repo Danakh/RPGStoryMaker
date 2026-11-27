@@ -1,0 +1,25 @@
+// Monster stat blocks of SRD 5.2.1 ("Monsters A–Z" and "Animals"), checked against both PDFs.
+[
+  {
+    "id": "balor", "name": {"en": "Balor", "fr": "Balor"},
+    "type": {"en": "Huge Fiend (Demon), Chaotic Evil", "fr": "Fiélon (Démon) de taille TG, Chaotique Mauvais"},
+    "size": "huge", "armorClass": 19, "hitPoints": 287, "hitDice": "23d12+138", "speed": 40, "flySpeed": 80, "initiative": 14,
+    "abilities": {"strength": 26, "dexterity": 15, "constitution": 22, "intelligence": 20, "wisdom": 16, "charisma": 22},
+    "skills": {"perception": 9},
+    "savingThrows": {"constitution": 12, "wisdom": 9},
+    "challengeRating": "19", "experience": 22000, "proficiencyBonus": 6,
+    "resistances": ["cold", "lightning"], "immunities": ["fire", "poison"], "conditionImmunities": ["charmed", "frightened", "poisoned"],
+    "traits": [
+      {"kind": "deathBurst", "ability": "dexterity", "dc": 20, "damage": "18d6", "damageType": "fire", "name": {"en": "Death Throes", "fr": "Spasmes d’agonie"}, "description": {"en": "The balor explodes when it dies. Dexterity Saving Throw: DC 20, each creature in a 30-foot Emanation originating from the balor. Failure: 31 (9d6) Fire damage plus 31 (9d6) Force damage. Success: Half damage. Failure or Success: If the balor dies outside the Abyss, it gains a new body instantly, reviving with all its Hit Points somewhere in the Abyss.", "fr": "Le balor explose quand il meurt. JS Dextérité : DD 20, chaque créature dans une Émanation de 9 m centrée sur le balor. Échec : 31 (9d6) dégâts de feu plus 31 (9d6) dégâts de force. Réussite : demi-dégâts. Échec ou réussite : si le balor meurt hors des Abysses, il acquiert aussitôt un nouveau corps et revient à la vie avec tous ses pv quelque part dans les Abysses."}},
+      {"kind": "damageAura", "damage": "3d8", "damageType": "fire", "name": {"en": "Fire Aura", "fr": "Aura de feu"}, "description": {"en": "At the end of each of the balor’s turns, each creature in a 5-foot Emanation originating from the balor takes 13 (3d8) Fire damage.", "fr": "À la fin de chacun des tours du balor, chaque créature dans une Émanation de 1,50 m centrée sur le balor subit 13 (3d8) dégâts de feu."}},
+      {"kind": "legendaryResistance", "perDay": 3, "name": {"en": "Legendary Resistance (3/Day)", "fr": "Résistance légendaire (3/jour)"}, "description": {"en": "If the balor fails a saving throw, it can choose to succeed instead.", "fr": "Si le Balor rate un jet de sauvegarde, il peut décider de le réussir tout de même."}},
+      {"kind": "magicResistance", "name": {"en": "Magic Resistance", "fr": "Résistance à la magie"}, "description": {"en": "The balor has Advantage on saving throws against spells and other magical effects.", "fr": "Le balor a l’Avantage aux jets de sauvegarde contre les sorts et autres effets magiques."}},
+      {"kind": "multiattack", "count": 2, "limits": {"flame-whip": 1, "lightning-blade": 1}, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The balor makes one Flame Whip attack and one Lightning Blade attack.", "fr": "Le balor effectue une attaque de Fouet embrasé et une de Lame de foudre."}},
+      {"kind": "text", "name": {"en": "Teleport", "fr": "Téléportation"}, "description": {"en": "Bonus Action. The balor teleports itself or a willing demon within 10 feet of itself up to 60 feet to an unoccupied space the balor can see.", "fr": "Action Bonus. Le balor téléporte un démon consentant situé dans un rayon de 3 m (ou lui-même) d’un maximum de 18 m vers un espace inoccupé qu’il voit."}}
+    ],
+    "attacks": [
+      {"id": "flame-whip", "name": {"en": "Flame Whip", "fr": "Fouet embrasé"}, "kind": "melee", "bonus": 14, "reach": 30, "damage": "3d6+8", "damageType": "force", "extraDamage": "5d6", "extraDamageType": "fire", "conditionOnHit": "prone", "conditionOnHitMaxSize": "huge"},
+      {"id": "lightning-blade", "name": {"en": "Lightning Blade", "fr": "Lame de foudre"}, "kind": "melee", "bonus": 14, "reach": 10, "damage": "3d8+8", "damageType": "force", "extraDamage": "4d10", "extraDamageType": "lightning"}
+    ]
+  }
+]
