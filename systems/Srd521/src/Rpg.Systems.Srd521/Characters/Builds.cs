@@ -142,6 +142,10 @@ public static class Builds
             ("class.sorcerer.feat8", ["ability-score-improvement"]), ("class.sorcerer.feat8/feat.abilityScoreImprovement.increases", ["Charisma", "Constitution"]),
             ("class.sorcerer.prepared8", ["wall-of-fire"]), ("class.sorcerer.prepared9", ["cone-of-cold", "hold-monster"]),
             ("class.sorcerer.cantrips10", ["fire-bolt"]), ("class.sorcerer.metamagic10", ["empowered", "twinned"]), ("class.sorcerer.prepared10", ["cloudkill"]),
+            ("class.sorcerer.prepared11", ["chain-lightning"]),
+            ("class.sorcerer.feat12", ["ability-score-improvement"]), ("class.sorcerer.feat12/feat.abilityScoreImprovement.increases", ["Charisma", "Charisma"]),
+            ("class.sorcerer.prepared13", ["delayed-blast-fireball"]),
+            ("class.sorcerer.prepared15", ["sunburst"]),
         ],
         ["warlock"] =
         [

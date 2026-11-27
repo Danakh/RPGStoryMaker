@@ -33,6 +33,7 @@ public class WizardSorcerer11To15Tests
 
     [Theory]
     [InlineData("wizard")]
+    [InlineData("sorcerer")]
     public void LevelUp_From10To15_KeepsTheCharacterComplete_AndStopsAtTheCap(string classId)
     {
         var sheet = classId == "wizard" ? Wizard(10) : Sorcerer(10);
@@ -76,6 +77,25 @@ public class WizardSorcerer11To15Tests
         Assert.Contains("class.wizard.feat12", Wizard(12).Choices.Keys);
     }
 
+    [Theory]
+    [InlineData(11, new[] { 4, 3, 3, 3, 2, 1 }, 16)]
+    [InlineData(12, new[] { 4, 3, 3, 3, 2, 1 }, 16)]
+    [InlineData(13, new[] { 4, 3, 3, 3, 2, 1, 1 }, 17)]
+    [InlineData(15, new[] { 4, 3, 3, 3, 2, 1, 1, 1 }, 18)]
+    public void Sorcerer_SpellSlotsAndPreparedSpells_FollowTheClassTable(int level, int[] slots, int prepared)
+    {
+        Assert.Equal(slots, Stats(Sorcerer(level)).SpellSlots.Select(s => s.Maximum));
+        // The always-prepared Draconic Spells come on top, free of the count.
+        string[] draconic = ["alter-self", "chromatic-orb", "command", "dragons-breath", "fear", "fly", "arcane-eye", "charm-monster", "legend-lore", "summon-dragon"];
+        Assert.Equal(prepared, Stats(Sorcerer(level)).Spells.Count(s => !s.Spell.IsCantrip && !draconic.Contains(s.Spell.Id)));
+    }
+
+    [Fact]
+    public void Sorcerer_AbilityScoreImprovement_AtLevel12()
+    {
+        Assert.Contains("class.sorcerer.feat12", Sorcerer(12).Choices.Keys);
+    }
+
     [Fact]
     public void EvocationSavant_AddsAFreeSpell_AtEachNewSlotLevel_11_13_15()
     {
@@ -89,6 +109,16 @@ public class WizardSorcerer11To15Tests
     {
         var fight = Start(Wizard(11), "ogre", CombatRange.Near, 20, 1, 1);
         Assert.Null(fight.CanCast("chain-lightning", fight.Enemies[0].Id));
+        int hp = fight.Enemies[0].HitPoints;
+        fight.CastSpell("chain-lightning", fight.Enemies[0].Id);
+        Assert.True(fight.Enemies[0].HitPoints < hp);
+        Assert.Equal(0, CharacterEvaluator.Evaluate(fight.ResultingSheet, Catalog).Stats!.RemainingSlots(6));
+    }
+
+    [Fact]
+    public void Sorcerer_CastsALevel6Spell_FromARealSlot()
+    {
+        var fight = Start(Sorcerer(11), "ogre", CombatRange.Near, 20, 1, 1);
         int hp = fight.Enemies[0].HitPoints;
         fight.CastSpell("chain-lightning", fight.Enemies[0].Id);
         Assert.True(fight.Enemies[0].HitPoints < hp);
@@ -159,5 +189,30 @@ public class WizardSorcerer11To15Tests
         var again = Fight.Start(Catalog, usedOnce, [new EnemyGroup("goblin-warrior", 4, CombatRange.Near)], new Fixed(3));
         CombatTactics.PlayPlayerTurn(again);
         Assert.DoesNotContain("Surcharge magique", Text(again));
+    }
+
+    // ───────────── Dragon Wings ─────────────
+
+    [Fact]
+    public void DragonWings_GivesAFlySpeed_OncePerLongRest()
+    {
+        var sheet = Sorcerer(14);
+        Assert.NotNull(Stats(sheet).DragonWings);
+        var fight = Start(sheet, "ogre", CombatRange.Near, 20, 1);
+        int baseSpeed = fight.Speed(fight.Player);
+        Assert.True(baseSpeed < 60);
+        Assert.Null(fight.CanDragonWings());
+        fight.DragonWings();
+        Assert.True(fight.Player.BonusActionUsed);
+        Assert.Equal(60, fight.Speed(fight.Player));
+        Assert.Contains("Ailes de dragon", Text(fight));
+        // Already active: refused.
+        Assert.NotNull(fight.CanDragonWings());
+
+        // No use left (a fresh fight, the use already spent): refused.
+        var spent = sheet.WithExpendedUse(CharacterStats.DragonWingsId);
+        var again = Start(spent, "ogre", CombatRange.Near, 20, 1);
+        Assert.NotNull(again.CanDragonWings());
+        Assert.Contains("Repos long", again.CanDragonWings()!.French);
     }
 }
