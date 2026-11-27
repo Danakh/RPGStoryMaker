@@ -28,7 +28,7 @@ public sealed partial class Fight
             return;
         }
         pc.ReactionUsed = true;
-        ActorSheet = Spellcasting.Cast(ActorSheet, plan);
+        ActorSheet = Spellcasting.Cast(ActorSheet, plan, Stats(), _random);
         var spell = known.Spell;
         Say(LocalizedText.Create(l => l.Pick($"  {pc.Name[l]} lance {spell.Name[l]} en Réaction ({plan.CostText[l]}) → {attacker.Name[l]}.",
             $"  {pc.Name[l]} casts {spell.Name[l]} as a Reaction ({plan.CostText[l]}) → {attacker.Name[l]}.")));

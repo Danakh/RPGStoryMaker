@@ -91,7 +91,7 @@ public sealed partial class Fight
         UseAction();
         if (ConcentrationSpell() is not null)
             EndConcentration(new("Intention", "Ready"));
-        ActorSheet = Spellcasting.Cast(ActorSheet, plan);
+        ActorSheet = Spellcasting.Cast(ActorSheet, plan, Stats(), _random);
         if (plan.Cost == CastCost.Slot)
             c.SlotSpentTurn = _turnCounter;
         c.Readied = true;

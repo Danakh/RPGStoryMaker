@@ -115,7 +115,7 @@ public sealed partial class CharacterStats
     /// <summary>Every limited-use feature of the character: Second Wind, Action Surge, Channel Divinity, spell slots, free casts, Arcane Recovery.</summary>
     public IEnumerable<LimitedUse> LimitedUses =>
         new[] { SecondWind, ActionSurge, ChannelDivinity, Rage, LayOnHands, Indomitable, WholenessOfBody, Focus, UncannyMetabolism, InnateSorcery, SorceryPoints, SorcerousRestoration, BardicInspiration, WildShape,
-            BreathWeapon, GiantAncestry, LargeForm, AdrenalineRush, RelentlessEndurance, PersistentRage, IntimidatingPresence, BoonOfFate, SpellRecall }.Concat(SpellSlots).Concat(FreeCasts).Append(ArcaneRecovery)
+            BreathWeapon, GiantAncestry, LargeForm, AdrenalineRush, RelentlessEndurance, PersistentRage, IntimidatingPresence, BoonOfFate }.Concat(SpellSlots).Concat(FreeCasts).Append(ArcaneRecovery)
             .Append(DarkOnesOwnLuck).Append(Tireless).Append(HurlThroughHell).Append(DragonWings).OfType<LimitedUse>();
 
     public const string ActionSurgeId = "action-surge";
@@ -613,10 +613,8 @@ public sealed partial class CharacterStats
     public Ability? IrresistibleOffenseAbility { get; internal set; }
 
     public const string BoonOfFateId = "boon-of-fate";
-    /// <summary>Boon of Fate, Improve Fate (the game's rule: see <see cref="BoonOfFateGrant"/>).</summary>
+    /// <summary>Boon of Fate, Improve Fate: one use, regained when Initiative is rolled (<see cref="BoonOfFateGrant"/>).</summary>
     public LimitedUse? BoonOfFate { get; internal set; }
 
-    public const string SpellRecallId = "spell-recall";
-    /// <summary>Boon of Spell Recall, Free Casting (the game's rule: see <see cref="SpellRecallGrant"/>).</summary>
-    public LimitedUse? SpellRecall { get; internal set; }
+    // Boon of Spell Recall needs no state here: Magic/Spellcasting.Cast reads Feats directly and rolls its own 1d4.
 }

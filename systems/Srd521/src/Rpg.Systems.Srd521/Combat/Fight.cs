@@ -447,6 +447,7 @@ public sealed partial class Fight
             if (!As(member, UncannyMetabolism))
                 As(member, PerfectFocus);
             As(member, PersistentRageRefresh);
+            As(member, BoonOfFateRefresh);
         }
         _turnIndex = 0;
         BeginTurn();

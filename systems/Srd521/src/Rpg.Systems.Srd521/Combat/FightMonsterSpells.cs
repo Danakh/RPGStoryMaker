@@ -660,7 +660,7 @@ public sealed partial class Fight
                 continue;
             }
             member.ReactionUsed = true;
-            As(member, () => ActorSheet = Spellcasting.Cast(ActorSheet, plan));
+            As(member, () => ActorSheet = Spellcasting.Cast(ActorSheet, plan, stats, _random));
             int dc = stats.SpellSaveDc(known.Ability);
             Say(LocalizedText.Create(l => l.Pick($"  {member.Name[l]} lance {known.Spell.Name[l]} (Réaction, {plan.CostText[l]}).",
                 $"  {member.Name[l]} casts {known.Spell.Name[l]} (Reaction, {plan.CostText[l]}).")));

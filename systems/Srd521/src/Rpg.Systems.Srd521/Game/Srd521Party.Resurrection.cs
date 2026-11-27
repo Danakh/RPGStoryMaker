@@ -202,7 +202,7 @@ public sealed partial class Srd521Party
             }
         }
         if (caster is not null)
-            caster.Sheet = Spellcasting.Cast(caster.Sheet, plan!);
+            caster.Sheet = Spellcasting.Cast(caster.Sheet, plan!, caster.Stats(), random);
         LocalizedText outcome;
         if (spell.Effect is SpellSpecialEffect { Id: Resurrection.GentleReposeEffect })
         {

@@ -181,7 +181,6 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(OverchannelGrant), "overchannel")]
 [JsonDerivedType(typeof(DragonWingsGrant), "dragonWings")]
 [JsonDerivedType(typeof(BoonOfFateGrant), "boonOfFate")]
-[JsonDerivedType(typeof(SpellRecallGrant), "spellRecall")]
 public abstract record Grant;
 
 public sealed record SkillProficiencyGrant(IReadOnlyList<Skill> Skills) : Grant;
@@ -815,14 +814,12 @@ public sealed record ChoiceOption(string Id, LocalizedText Name, LocalizedText? 
 // ───────────── Epic Boons (level 19, Content/Data/feats.json category "epicBoon") ─────────────
 
 /// <summary>
-/// Boon of Fate, Improve Fate (the game's rule: 1d10 instead of the SRD's 2d4, self only instead of self or an ally within 60
-/// feet, the Proficiency Bonus in uses per Long Rest instead of one use until Initiative is rolled or a Short or Long Rest
-/// ends): a failed ability check or saving throw that the die can turn into a success gets it (<c>Combat/FightEpicBoons.cs</c>).
+/// Boon of Fate, Improve Fate: 2d4 applied as a bonus to a party member's failed ability check or saving throw, or as a
+/// penalty to an enemy's successful one, each within reach of turning it around; one use, regained when Initiative is
+/// rolled (<c>Combat/Fight.cs</c>'s <c>Setup</c>, like Persistent Rage and Perfect Focus) or a Short or Long Rest ends
+/// (<c>Combat/FightEpicBoons.cs</c>). The game's rule: not on attack rolls, and the SRD's 60-foot range is not enforced.
 /// </summary>
 public sealed record BoonOfFateGrant : Grant;
 
-/// <summary>
-/// Boon of Spell Recall, Free Casting (the game's rule: once per Long Rest, an activated ability regains the highest expended
-/// spell slot of level 1 to 4 instead of the SRD's 1d4 roll on every cast with such a slot): <c>Features/EpicBoonAbilities.cs</c>.
-/// </summary>
-public sealed record SpellRecallGrant : Grant;
+// Boon of Spell Recall is read straight from CharacterStats.Feats by Magic/Spellcasting.Cast (the SRD's 1d4 rolled whenever
+// a level 1-4 spell slot is spent): it carries no grant of its own beyond the Ability Score Increase.

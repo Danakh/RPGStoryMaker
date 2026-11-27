@@ -917,11 +917,9 @@ public static class CharacterEvaluator
                     stats.AdrenalineRush = new LimitedUse(CharacterStats.AdrenalineRushId, source, stats.ProficiencyBonus, stats.ProficiencyBonus);
                     break;
                 case BoonOfFateGrant:
-                    // The game's rule: Proficiency Bonus uses per Long Rest (the SRD gives one use, regained on Initiative or a Short or Long Rest).
-                    stats.BoonOfFate = new LimitedUse(CharacterStats.BoonOfFateId, source, stats.ProficiencyBonus);
-                    break;
-                case SpellRecallGrant:
-                    stats.SpellRecall = new LimitedUse(CharacterStats.SpellRecallId, source, 1);
+                    // One use; a Short Rest regains it (so does a Long Rest, every LimitedUse's default) and so does rolling
+                    // Initiative (Combat/Fight.cs's Setup, like Persistent Rage and Perfect Focus).
+                    stats.BoonOfFate = new LimitedUse(CharacterStats.BoonOfFateId, source, 1, ShortRestRecovery: 1);
                     break;
                 case ArmorClassBonusGrant g:
                     stats.ArmorClassBonuses.Add(new D20Modifier(source, g.Bonus));

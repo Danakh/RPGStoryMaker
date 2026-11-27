@@ -1108,7 +1108,11 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
     private LocalizedText CastLabel(CastPlan plan, string? target, bool self) => LocalizedText.Create(l =>
         $"{plan.Spell.Spell.Name[l]} ({plan.CostText[l]})" + (self ? "" : l.Pick($" sur {target}", $" on {target}")));
 
-    /// <summary>Casts a spell without dice: the cost is paid, a lasting effect is recorded, the GM gets the description.</summary>
+    /// <summary>
+    /// Casts a spell without dice: the cost is paid, a lasting effect is recorded, the GM gets the description. No random
+    /// source reaches here (<see cref="Apply(GmAction)"/> carries none by design), so Boon of Spell Recall's 1d4 (otherwise
+    /// in <see cref="Spellcasting.Cast"/>) does not apply to a spell slot spent this way.
+    /// </summary>
     private GmActionResult CastWithoutRoll(CastPlan plan, string? target, bool self)
     {
         bool hadAid = Sheet.ActiveSpells.Contains("aid");
@@ -1219,7 +1223,7 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
             }
             label = LocalizedText.Create(l => described[l] + " — " + CastLabel(plan, target, self)[l]);
         }
-        Sheet = Spellcasting.Cast(Sheet, plan);
+        Sheet = Spellcasting.Cast(Sheet, plan, stats, random);
 
         var metamagic = ApplyMetamagic(action, plan);
         if (metamagic != LocalizedText.Empty)

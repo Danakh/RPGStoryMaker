@@ -7,6 +7,7 @@ using Rpg.Systems.Srd521.Conditions;
 using Rpg.Systems.Srd521.Content;
 using Rpg.Systems.Srd521.Definitions;
 using Rpg.Systems.Srd521.Game;
+using Rpg.Systems.Srd521.Magic;
 using Rpg.Systems.Srd521.Tests.Classes;
 
 namespace Rpg.Systems.Srd521.Tests.Characters;
@@ -150,39 +151,79 @@ public class EpicBoonTests
     }
 
     [Fact]
-    public void BoonOfFate_AddsOneDTen_ToAFailedSave_ProficiencyBonusUsesPerLongRest()
+    public void BoonOfFate_OneUse_BonusToAFailedSave_RegainedWhenInitiativeIsRolled()
     {
         var catalog = TestCatalog("fighter", "boon-of-fate");
-        var sheet = Thorin.WithChoice("feat.boonOfFate.increase", ["Wisdom"]);
+        // Wisdom 15 (+1 from the boon = 16, modifier +3): with every roll at its minimum, the save alone (1 + 3 = 4)
+        // still fails DC 11, but by only 7 — within 2d4's reach (2 to 8).
+        var sheet = Thorin.WithChoice("feat.boonOfFate.increase", ["Wisdom"])
+            with
+            { BaseAbilityScores = Thorin.BaseAbilityScores with { Wisdom = 15 } };
         var stats = Stats(sheet, catalog);
-        Assert.Equal(stats.ProficiencyBonus, stats.BoonOfFate!.Maximum);
+        Assert.Equal(1, stats.BoonOfFate!.Maximum);
+        Assert.Equal(1, stats.BoonOfFate.ShortRestRecovery);
 
         // The sea hag's Vile Appearance forces a Wisdom save (DC 11) at the start of Thorin's turn; with every roll at
-        // its minimum the save alone fails, but Boon of Fate still kicks in (within 1d10's reach of the DC).
+        // its minimum the save alone fails, but Boon of Fate's 2d4 bonus still kicks in (within its reach of the DC).
         var fight = Fight.Start(catalog, sheet, [new EnemyGroup("sea-hag", 1, CombatRange.Near)], new LowDice());
         for (int i = 0; i < 8 && !Text(fight).Contains("Faveur du destin", StringComparison.Ordinal) && !fight.IsOver; i++)
             fight.EndTurn();
-        Assert.Contains("Faveur du destin", Text(fight));
+        var text = Text(fight);
+        Assert.Contains("Faveur du destin", text);
+        Assert.Contains("bonus", text);
+        Assert.Equal(0, fight.Stats().RemainingUses(fight.Stats().BoonOfFate!));
+
+        // Starting a new fight rolls Initiative again: the use is regained (like Persistent Rage, Perfect Focus).
+        var again = Fight.Start(catalog, fight.ResultingSheet, [new EnemyGroup("swarm-of-insects", 1, CombatRange.Near)], new ThenTen(20, 1));
+        Assert.Equal(1, again.Stats().RemainingUses(again.Stats().BoonOfFate!));
     }
 
     [Fact]
-    public void SpellRecall_RegainsALevel1To4SpellSlot_OncePerLongRest()
+    public void BoonOfFate_PenaltyTurnsAnEnemysSuccessfulSaveIntoAFailure()
+    {
+        var catalog = TestCatalog("fighter", "boon-of-fate");
+        var sheet = Thorin.WithChoice("feat.boonOfFate.increase", ["Wisdom"])
+            .WithChoice("class.fighter.weaponMastery", ["battleaxe", "flail", "javelin"])
+            with
+            { Inventory = [.. Thorin.Inventory, new InventoryEntry("battleaxe")] };
+        sheet = Equipment.Equip(sheet, catalog, "battleaxe").Sheet;
+        // Topple's DC: 8 + Strength modifier (+3) + Proficiency Bonus (+2) = 13. Thorin's Savage Attacker rolls the
+        // battleaxe's damage die twice (two 1d10); the attack hits (total 13 vs AC 11). The swarm's Constitution save:
+        // 1d20 [11] + 2 = 13, a success; Boon of Fate's 2d4 [1, 1] penalty brings it to 11, a failure (no Prone).
+        var fight = Fight.Start(catalog, sheet, [new EnemyGroup("swarm-of-insects", 1, CombatRange.Melee)], new ThenTen(20, 1, 8, 5, 5, 11, 1, 1));
+        fight.Attack("battleaxe", "swarm-of-insects");
+        var text = Text(fight);
+        Assert.Contains("Faveur du destin", text);
+        Assert.Contains("malus", text);
+        Assert.False(fight.Enemies[0].Conditions.Has(Condition.Prone));
+    }
+
+    [Fact]
+    public void SpellRecall_RollsOneDFour_WhenALevel1To4SlotIsSpent()
     {
         var catalog = TestCatalog("wizard", "boon-of-spell-recall");
         var sheet = Elora.WithChoice("feat.boonOfSpellRecall.increase", ["Intelligence"]);
-        int before = Stats(sheet, catalog).RemainingSlots(1);
+        var stats = Stats(sheet, catalog);
+        int before = stats.RemainingSlots(1);
         Assert.True(before > 0);
+        var spell = stats.Spells.First(s => s.Spell.Level == 1).Spell;
 
-        var spent = sheet.WithExpendedUse(CharacterStats.SpellSlotId(1));
+        // A 1d4 of 1 matches the level 1 slot: it is not expended.
+        var plan = Spellcasting.Plan(stats, spell, ritual: false, slotLevel: 1);
+        var kept = Spellcasting.Cast(sheet, plan, stats, new ThenTen(1));
+        Assert.Equal(before, Stats(kept, catalog).RemainingSlots(1));
+
+        // Any other result spends it as usual.
+        var spent = Spellcasting.Cast(sheet, plan, stats, new ThenTen(2));
         Assert.Equal(before - 1, Stats(spent, catalog).RemainingSlots(1));
 
-        var character = (Srd521PlayerCharacter)new Srd521GameRules(catalog).CreateCharacter(spent);
-        var result = character.Apply(GmAction.Create(Srd521GameRules.UseAbility, new { ability = "Rappel des sorts", target = "", amount = 0 }));
-        Assert.True(result is GmActionApplied, (result as GmActionRejected)?.Reason.French);
-
-        var after = Stats(character.Sheet, catalog);
-        Assert.Equal(before, after.RemainingSlots(1));
-        Assert.Equal(0, after.RemainingUses(after.SpellRecall!));
+        // Without the feat, the slot is always spent regardless of the roll.
+        var plainCatalog = TestCatalog("wizard");
+        var noBoon = Elora;
+        var noBoonStats = Stats(noBoon, plainCatalog);
+        var noBoonPlan = Spellcasting.Plan(noBoonStats, spell, ritual: false, slotLevel: 1);
+        var stillSpent = Spellcasting.Cast(noBoon, noBoonPlan, noBoonStats, new ThenTen(1));
+        Assert.Equal(before - 1, Stats(stillSpent, plainCatalog).RemainingSlots(1));
     }
 
     [Fact]

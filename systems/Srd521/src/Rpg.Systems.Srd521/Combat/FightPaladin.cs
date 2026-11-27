@@ -77,7 +77,7 @@ public sealed partial class Fight
         pc.BonusActionUsed = true;
         if (plan.Cost == CastCost.Slot)
             pc.SlotSpentTurn = _turnCounter;
-        ActorSheet = Spellcasting.Cast(ActorSheet, plan);
+        ActorSheet = Spellcasting.Cast(ActorSheet, plan, Stats(), _random);
         if (spell.Concentration && previous is not null)
             ClearConcentrationConditions();
         Say(LocalizedText.Create(l => $"  {pc.Name[l]} {l.Pick("lance", "casts")} {spell.Name[l]} ({plan.CostText[l]}) → {target.Name[l]}."));

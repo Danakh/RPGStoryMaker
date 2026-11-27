@@ -244,7 +244,7 @@ public sealed partial class Fight
         bool wasActive = HasEffect(spell.Id);
         // Lasting effects kept on another member: the previous Concentration's (on oneself or elsewhere) end with it.
         var previousHolders = previous is null ? [] : ReceivedFrom(pc, previous.Id);
-        ActorSheet = Spellcasting.Cast(ActorSheet, plan);
+        ActorSheet = Spellcasting.Cast(ActorSheet, plan, Stats(), _random);
         if (spell.Concentration && previous is not null)
         {
             ClearConcentrationConditions();
@@ -1138,7 +1138,7 @@ public sealed partial class Fight
             return false;
         }
         pc.ReactionUsed = true;
-        ActorSheet = Spellcasting.Cast(ActorSheet, plan);
+        ActorSheet = Spellcasting.Cast(ActorSheet, plan, Stats(), _random);
         pc.ShieldActive = true;
         RefreshPlayerArmorClass();
         Say(LocalizedText.Create(l => l.Pick($"  {pc.Name[l]} lance {known.Spell.Name[l]} en Réaction ({plan.CostText[l]}) : CA {pc.ArmorClass}.",

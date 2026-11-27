@@ -1,3 +1,4 @@
+using Rpg.Core.Dice;
 using Rpg.Localization;
 using Rpg.Systems.Srd521.Abilities;
 using Rpg.Systems.Srd521.Characters;
@@ -227,13 +228,23 @@ public static class Spellcasting
         };
     }
 
-    /// <summary>Spends what the cast costs and records its lasting effect (ending the previous Concentration spell).</summary>
-    public static CharacterSheet Cast(CharacterSheet sheet, CastPlan plan)
+    /// <summary>Boon of Spell Recall's feat id (<c>Content/Data/feats.json</c>), checked straight on <c>CharacterStats.Feats</c>.</summary>
+    public const string SpellRecallFeatId = "boon-of-spell-recall";
+
+    /// <summary>
+    /// Spends what the cast costs and records its lasting effect (ending the previous Concentration spell).
+    /// </summary>
+    /// <param name="stats">The caster's stats and <paramref name="random"/>: together, Boon of Spell Recall's Free Casting
+    /// (a level 1-4 spell slot spent rolls 1d4; a result matching the slot's level keeps it instead of spending it). Every
+    /// caller that already has them in scope passes them; <c>Srd521PlayerCharacter.CastWithoutRoll</c> (a spell needing no
+    /// roll of its own, cast through the GM's non-rolling <c>Apply</c>) does not — a genuine architecture limit, since
+    /// <c>IPlayerCharacter.Apply</c> carries no random source by design, not a shortcut taken here.</param>
+    public static CharacterSheet Cast(CharacterSheet sheet, CastPlan plan, CharacterStats? stats = null, IRandomSource? random = null)
     {
         sheet = plan.Cost switch
         {
             CastCost.FreeCast => sheet.WithExpendedUse(plan.Spell.FreeCastId!),
-            CastCost.Slot => sheet.WithExpendedUse(CharacterStats.SpellSlotId(plan.SlotLevel)),
+            CastCost.Slot => SpendSlot(sheet, plan.SlotLevel, stats, random),
             CastCost.Scroll => Equipment.Remove(sheet, plan.ScrollId!),
             CastCost.Charge or CastCost.Daily => MagicItems.SpendCharge(sheet, plan.ScrollId!),
             _ => sheet,
@@ -258,6 +269,19 @@ public static class Spellcasting
             sheet = sheet with { ActiveSpellSlots = slots };
         }
         return sheet;
+    }
+
+    /// <summary>
+    /// Spends a spell slot, unless Boon of Spell Recall's Free Casting keeps it: whenever a level 1-4 slot is spent, 1d4 is
+    /// rolled; a result matching the slot's level keeps it instead of spending it (the exact SRD text — no limit on how
+    /// often, and it doesn't cost an action or use up anything else).
+    /// </summary>
+    private static CharacterSheet SpendSlot(CharacterSheet sheet, int slotLevel, CharacterStats? stats, IRandomSource? random)
+    {
+        if (random is not null && slotLevel is >= 1 and <= 4 && stats is not null && stats.Feats.Contains(SpellRecallFeatId)
+            && random.NextInt(1, 4) == slotLevel)
+            return sheet;
+        return sheet.WithExpendedUse(CharacterStats.SpellSlotId(slotLevel));
     }
 
     /// <summary>Disciple of Life: 2 + the slot's level more Hit Points when a spell cast with a spell slot restores Hit Points; else 0.</summary>

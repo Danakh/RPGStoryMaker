@@ -185,7 +185,7 @@ public sealed partial class Fight
         }
         pc.ActionUsed = true;
         pc.AttacksLeft = 0;
-        ActorSheet = Spellcasting.Cast(ActorSheet, wishPlan);
+        ActorSheet = Spellcasting.Cast(ActorSheet, wishPlan, Stats(), _random);
         Say(LocalizedText.Create(l => $"{pc.Name[l]} {l.Pick("lance", "casts")} {wish.Name[l]} ({wishPlan.CostText[l]}) {l.Pick("pour dupliquer", "to duplicate")} {inner.Name[l]}."));
         ApplyWishStress(pc, wish);
 
