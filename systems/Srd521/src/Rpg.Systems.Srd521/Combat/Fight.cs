@@ -443,7 +443,11 @@ public sealed partial class Fight
             + string.Join(", ", _order.Select(c => $"{c.Name[l]} {c.Initiative}"))));
 
         foreach (var member in Party.ToList())
-            As(member, UncannyMetabolism);
+        {
+            if (!As(member, UncannyMetabolism))
+                As(member, PerfectFocus);
+            As(member, PersistentRageRefresh);
+        }
         _turnIndex = 0;
         BeginTurn();
         RunUntilPlayer();
@@ -615,6 +619,7 @@ public sealed partial class Fight
         c.AttackManipulations = 0;
         c.LightAttackItemId = null;
         c.CunningStrike = null;
+        c.CunningStrike2 = null;
         c.SteadyAimSpeedZero = false;
         c.PlayedPipes = false;
         c.Reckless = false;
@@ -624,6 +629,9 @@ public sealed partial class Fight
         c.PendingSmiteSlot = null;
         c.StunPending = false;
         c.PendingHurl = false;
+        // Devious Strikes, Daze: pending from a failed save at the end of the Rogue's turn, it applies for this one turn.
+        c.Dazed = c.DazedPending;
+        c.DazedPending = false;
         if (c.Readied)
             EndReady(c);
         if (c.IsPlayer)
@@ -634,6 +642,9 @@ public sealed partial class Fight
             if (other.SlowedBy == c.Id) other.SlowedBy = null;
             if (other.HamstrungBy == c.Id) other.HamstrungBy = null;
             if (other.HelpedBy == c.Id) other.HelpedBy = null;
+            // Improved Brutal Strike: Staggering Blow's bar on Opportunity Attacks and Sundering Blow's bonus expire unused at the start of the Barbarian's next turn.
+            if (other.StaggeringBlowBy == c.Id) other.StaggeringBlowBy = null;
+            if (other.SunderingBlowBy == c.Id) other.SunderingBlowBy = null;
         }
         CheckGrapples();
         c.MountActionUsed = false;
@@ -654,6 +665,12 @@ public sealed partial class Fight
         }
         c.MovementLeft = Math.Max(0, Speed(c) - (slips ? FreedomEscapeFeet : 0));
         RegainLegendaryActions(c);
+        if (c.Dazed)
+        {
+            c.MovementLeft = 0;
+            Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} est hébété (Coups vicieux) : pas de déplacement, une action ou une action Bonus mais pas les deux.",
+                $"{c.Name[l]} is dazed (Devious Strikes): no movement, an action or a Bonus Action but not both.")));
+        }
         HeroicWarrior(c);
         BeginTurnSpells(c);
         BurnAtTurnStart(c);
@@ -665,8 +682,9 @@ public sealed partial class Fight
 
         if (c.IsPlayer && c.HitPoints == 0 && !c.Dead && !c.Stable)
             DeathSave(c);
-        if (c.Raging && c.Incapacitated)
-            EndRage(c, new("Neutralisé", "Incapacitated"));
+        // Persistent Rage: Incapacitated alone no longer ends it, only Unconscious.
+        if (c.Raging && (StatsOf(c).PersistentRage is null ? c.Incapacitated : c.Conditions.Has(Condition.Unconscious)))
+            EndRage(c, c.Conditions.Has(Condition.Unconscious) ? new("Inconscient", "Unconscious") : new("Neutralisé", "Incapacitated"));
         if (c.IsPlayer && c.WildShapeForm is not null && c.Incapacitated)
             EndWildShape(c, new("Neutralisé", "Incapacitated"));
 
@@ -704,8 +722,12 @@ public sealed partial class Fight
         SeverLimbs();
         HydraHeads(c);
         SelfRestoration(c);
-        if (c.Raging && (c.RageKeptTurn != _turnCounter || c.Incapacitated))
-            EndRage(c, c.Incapacitated ? new("Neutralisé", "Incapacitated") : new("ni attaque ni prolongation à ce tour", "no attack nor extension this turn"));
+        // Persistent Rage: lasts its 10 minutes without needing to be extended; only Unconscious ends it early.
+        if (c.Raging && (StatsOf(c).PersistentRage is not null
+                ? c.Conditions.Has(Condition.Unconscious)
+                : c.RageKeptTurn != _turnCounter || c.Incapacitated))
+            EndRage(c, c.Conditions.Has(Condition.Unconscious) ? new("Inconscient", "Unconscious")
+                : c.Incapacitated ? new("Neutralisé", "Incapacitated") : new("ni attaque ni prolongation à ce tour", "no attack nor extension this turn"));
         if (c.LethargyActive)
         {
             c.LethargyActive = false;
@@ -715,6 +737,9 @@ public sealed partial class Fight
             c.VexTargetId = null;
         if (!IsOver)
             ResolveLegendaryActions(c);
+        // Studied Attacks: the Advantage it readied expires unused before the end of this (its own) next turn.
+        if (c.StudiedTargetId is not null && --c.StudiedTurns <= 0)
+            c.StudiedTargetId = null;
 
         _turnIndex = (_turnIndex + 1) % _order.Count;
         if (_turnIndex == 0)
@@ -1424,9 +1449,16 @@ public sealed partial class Fight
         }
     }
 
-    /// <summary>Cunning Strike effects: Trip (a Large or smaller target makes a Dexterity save or falls Prone), Withdraw (a free move).</summary>
-    public static IReadOnlyList<(string Id, LocalizedText Name)> CunningStrikeEffects { get; } =
-        [("trip", new("Croc-en-jambe", "Trip")), ("withdraw", new("Repli", "Withdraw"))];
+    /// <summary>
+    /// Cunning Strike effects: Trip (a Large or smaller target makes a Dexterity save or falls Prone), Withdraw (a free move);
+    /// Devious Strikes (Rogue level 14) add Daze, Knock Out and Obscure at a higher die cost (<see cref="DeviousStrikeEffects"/>).
+    /// </summary>
+    public static IReadOnlyList<(string Id, LocalizedText Name, int Cost)> CunningStrikeEffects { get; } =
+        [("trip", new("Croc-en-jambe", "Trip"), 1), ("withdraw", new("Repli", "Withdraw"), 1)];
+
+    /// <summary>Devious Strikes (Rogue level 14): Daze (2d6), Obscure (3d6), Knock Out (6d6).</summary>
+    public static IReadOnlyList<(string Id, LocalizedText Name, int Cost)> DeviousStrikeEffects { get; } =
+        [("daze", new("Hébéter", "Daze"), 2), ("obscure", new("Aveugler", "Obscure"), 3), ("knockout", new("Assommer", "Knock Out"), 6)];
 
     /// <summary>Null when the player character can add <paramref name="effect"/> to this turn's Sneak Attack.</summary>
     public LocalizedText? CanCunningStrike(string effect)
@@ -1442,33 +1474,43 @@ public sealed partial class Fight
         }
     }
 
-    private (string Id, LocalizedText Name) PrepareCunningStrike(string effect)
+    private (string Id, LocalizedText Name, int Cost) PrepareCunningStrike(string effect)
     {
         EnsureCanAct();
         var c = Current;
-        if (!c.IsPlayer || Stats().CunningStrikeSource is null || Stats().SneakAttack is null)
+        if (!c.IsPlayer || Stats().CunningStrikeSource is null || Stats().SneakAttack is not { } sneak)
             throw new LocalizedException("Aptitude Frappe malicieuse absente.", "No Cunning Strike feature.");
-        var chosen = CunningStrikeEffects.FirstOrDefault(e => e.Id == effect);
+        IReadOnlyList<(string Id, LocalizedText Name, int Cost)> options = Stats().DeviousStrikesSource is null ? CunningStrikeEffects : [.. CunningStrikeEffects, .. DeviousStrikeEffects];
+        var chosen = options.FirstOrDefault(e => e.Id == effect);
         if (chosen.Id is null)
             throw new LocalizedException($"Effet de Frappe malicieuse inconnu : « {effect} » (croc-en-jambe, repli).", $"Unknown Cunning Strike effect: \"{effect}\" (trip, withdraw).");
         if (c.SneakAttackTurn == _turnCounter)
             throw new LocalizedException("L’Attaque sournoise de ce tour est déjà faite.", "This turn’s Sneak Attack is already dealt.");
-        if (c.CunningStrike == effect)
+        if (c.CunningStrike == effect || c.CunningStrike2 == effect)
             throw new LocalizedException("Cet effet est déjà prévu.", "This effect is already planned.");
+        if (c.CunningStrike is not null && (Stats().ImprovedCunningStrikeSource is null || c.CunningStrike2 is not null))
+            throw new LocalizedException("Un seul effet de Frappe malicieuse peut être prévu (Frappe malicieuse améliorée requise pour un second).",
+                "Only one Cunning Strike effect can be planned (Improved Cunning Strike is needed for a second).");
+        int planned = (c.CunningStrike is null ? 0 : options.First(e => e.Id == c.CunningStrike).Cost) + chosen.Cost;
+        if (planned > sneak.Count)
+            throw new LocalizedException($"Pas assez de dés d’Attaque sournoise ({sneak.Count}d6) pour ce coût.", $"Not enough Sneak Attack dice ({sneak.Count}d6) for this cost.");
         if (effect == "withdraw" && (c.SteadyAimSpeedZero || Speed(c) == 0))
             throw new LocalizedException("Repli impossible avec une Vitesse de 0.", "No Withdraw with a Speed of 0.");
         return chosen;
     }
 
-    /// <summary>Cunning Strike: <paramref name="effect"/> will be added to this turn's Sneak Attack (one die less).</summary>
+    /// <summary>Cunning Strike: <paramref name="effect"/> will be added to this turn's Sneak Attack (its die cost removed first).</summary>
     public void CunningStrike(string effect)
     {
-        var (id, name) = PrepareCunningStrike(effect);
+        var (id, name, cost) = PrepareCunningStrike(effect);
         var c = Current;
-        c.CunningStrike = id;
+        if (c.CunningStrike is null)
+            c.CunningStrike = id;
+        else
+            c.CunningStrike2 = id;
         var source = Stats().CunningStrikeSource!;
-        Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} — {source[l]} : {name[l]} avec la prochaine Attaque sournoise de ce tour (1d6 de moins).",
-            $"{c.Name[l]} — {source[l]}: {name[l]} with this turn’s next Sneak Attack (1d6 less).")));
+        Say(LocalizedText.Create(l => l.Pick($"{c.Name[l]} — {source[l]} : {name[l]} avec la prochaine Attaque sournoise de ce tour ({cost}d6 de moins).",
+            $"{c.Name[l]} — {source[l]}: {name[l]} with this turn’s next Sneak Attack ({cost}d6 less).")));
     }
 
     private int Heal(Combatant c, int amount)
@@ -1594,7 +1636,7 @@ public sealed partial class Fight
     private void OpportunityAttack(Combatant attacker, Combatant target)
     {
         if (attacker.Incapacitated || attacker.ReactionUsed || target.Disengaged || IsOver || target.HideDc > 0 || SwallowBlocks(attacker, target) is not null
-            || IndifferentTo(attacker, target)
+            || IndifferentTo(attacker, target) || attacker.StaggeringBlowBy is not null
             || target.Monster?.Has<NoOpportunityAttacksTrait>() == true)
             return;
         var option = AttacksOf(attacker).Where(o => o.Melee).MaxBy(o => ExpectedDamage(attacker, o, target, CombatRange.Melee));
@@ -1661,6 +1703,13 @@ public sealed partial class Fight
 
         if (attacker.VexTargetId == target.Id)
             setup.AddAdvantage(RulesText.Name(WeaponMastery.Vex), RollMode.Advantage);
+        if (attacker.StudiedTargetId == target.Id)
+            setup.AddAdvantage(new("Attaques avisées", "Studied Attacks"), RollMode.Advantage);
+        if (target.SunderingBlowBy is not null)
+        {
+            setup.AddModifier(new("Coup déchirant", "Sundering Blow"), 5);
+            target.SunderingBlowBy = null;
+        }
         if (attacker.SteadyAimTurn == _turnCounter && attacker.IsPlayer && Stats().SteadyAimSource is { } aim)
             setup.AddAdvantage(aim, RollMode.Advantage);
         if (target.GuidedUntilTurn >= _turnCounter)
@@ -1854,6 +1903,17 @@ public sealed partial class Fight
         if (attacker.VexTargetId == target.Id)
             attacker.VexTargetId = null;
         attacker.SappedBy = null;
+        // Studied Attacks: this attack (hit or miss) spends the readied Advantage against this target; a miss readies it anew.
+        if (attacker.IsPlayer && target.IsEnemy && option.SpellId is null && Stats().StudiedAttacksSource is not null)
+        {
+            if (attacker.StudiedTargetId == target.Id)
+                attacker.StudiedTargetId = null;
+            if (!hit)
+            {
+                attacker.StudiedTargetId = target.Id;
+                attacker.StudiedTurns = 2;
+            }
+        }
 
         var label = kind switch
         {
@@ -1967,15 +2027,22 @@ public sealed partial class Fight
             total += value;
             parts.Add(LocalizedText.Invariant("+ " + text));
         }
-        string? cunning = null;
+        List<string> cunning = [];
         if (attacker.IsPlayer && option.FinesseOrRanged && result.Mode == RollMode.Advantage
             && attacker.SneakAttackTurn != _turnCounter && Stats().SneakAttack is { } sneak)
         {
             attacker.SneakAttackTurn = _turnCounter;
-            // Cunning Strike: the effect's die is removed before rolling.
-            cunning = Stats().CunningStrikeSource is not null ? attacker.CunningStrike : null;
-            attacker.CunningStrike = null;
-            int count = sneak.Count - (cunning is null ? 0 : 1);
+            // Cunning Strike (Improved Cunning Strike: up to two effects): each effect's die cost is removed before rolling.
+            if (Stats().CunningStrikeSource is not null)
+            {
+                if (attacker.CunningStrike is { } first)
+                    cunning.Add(first);
+                if (attacker.CunningStrike2 is { } second)
+                    cunning.Add(second);
+            }
+            attacker.CunningStrike = attacker.CunningStrike2 = null;
+            int cost = cunning.Sum(e => CunningStrikeEffects.Concat(DeviousStrikeEffects).First(x => x.Id == e).Cost);
+            int count = Math.Max(0, sneak.Count - cost);
             if (count > 0)
             {
                 var (value, text) = RollDamage(DiceExpression.Parse($"{count}d6"), critical, greatWeapon: false);
@@ -2023,8 +2090,8 @@ public sealed partial class Fight
         if (attacker.IsPlayer)
             MonkOnHit(attacker, option, target, kind);
 
-        if (cunning is not null)
-            ApplyCunningStrike(attacker, target, cunning);
+        foreach (var cunningEffect in cunning)
+            ApplyCunningStrike(attacker, target, cunningEffect);
         if (brutal is not null && !target.Dead)
             ApplyBrutalStrike(attacker, target, brutal);
         if (attacker.IsPlayer && !target.Dead && option.SpellId is null)
@@ -2113,25 +2180,66 @@ public sealed partial class Fight
 
     private void ApplyCunningStrike(Combatant attacker, Combatant target, string effect)
     {
-        var name = CunningStrikeEffects.First(e => e.Id == effect).Name;
+        var name = CunningStrikeEffects.Concat(DeviousStrikeEffects).First(e => e.Id == effect).Name;
         var source = LocalizedText.Create(l => $"{Stats().CunningStrikeSource![l]}, {name[l]}");
         if (effect == "withdraw")
         {
             FreeMove(attacker, source);
             return;
         }
-        if (target.Dead || target.IsDown || target.Conditions.Has(Condition.Prone))
+        if (target.Dead || target.IsDown)
+            return;
+        var stats = Stats();
+        int dc = 8 + stats.AbilityModifier(Ability.Dexterity) + stats.ProficiencyBonus;
+        switch (effect)
+        {
+            case "daze":
+            {
+                if (target.Conditions.Has(Condition.Prone))
+                    return;
+                var save = RollSave(target, Ability.Constitution, dc, null);
+                Say(LocalizedText.Create(l => $"  {source[l]}{l.Pick(" : ", ": ")}{D20TestText.Describe(save, SaveLabel(target, Ability.Constitution))[l]}"));
+                if (save.Success != true)
+                {
+                    target.DazedPending = true;
+                    Say(LocalizedText.Create(l => l.Pick($"  {target.Name[l]} sera hébété à son prochain tour.", $"  {target.Name[l]} will be dazed on its next turn.")));
+                }
+                return;
+            }
+            case "obscure":
+            {
+                if (target.Conditions.Has(Condition.Blinded))
+                    return;
+                var save = RollSave(target, Ability.Dexterity, dc, Condition.Blinded);
+                Say(LocalizedText.Create(l => $"  {source[l]}{l.Pick(" : ", ": ")}{D20TestText.Describe(save, SaveLabel(target, Ability.Dexterity))[l]}"));
+                if (save.Success != true)
+                    InflictUntil(target, Condition.Blinded, source, ConditionEnd.TargetTurnEnd, target);
+                return;
+            }
+            case "knockout":
+            {
+                if (target.Conditions.Has(Condition.Unconscious))
+                    return;
+                var save = RollSave(target, Ability.Constitution, dc, Condition.Unconscious);
+                Say(LocalizedText.Create(l => $"  {source[l]}{l.Pick(" : ", ": ")}{D20TestText.Describe(save, SaveLabel(target, Ability.Constitution))[l]}"));
+                if (save.Success != true)
+                {
+                    Inflict(target, Condition.Unconscious, source);
+                    Hold(target, dc, Condition.Unconscious, Ability.Constitution);
+                }
+                return;
+            }
+        }
+        if (target.Conditions.Has(Condition.Prone))
             return;
         if (Size(target) > Definitions.Size.Large)
         {
             Say(LocalizedText.Create(l => l.Pick($"  {source[l]} : {target.Name[l]} est trop grand.", $"  {source[l]}: {target.Name[l]} is too big.")));
             return;
         }
-        var stats = Stats();
-        int dc = 8 + stats.AbilityModifier(Ability.Dexterity) + stats.ProficiencyBonus;
-        var save = RollSave(target, Ability.Dexterity, dc, Condition.Prone);
-        Say(LocalizedText.Create(l => $"  {source[l]}{l.Pick(" : ", ": ")}{D20TestText.Describe(save, SaveLabel(target, Ability.Dexterity))[l]}"));
-        if (save.Success != true)
+        var trip = RollSave(target, Ability.Dexterity, dc, Condition.Prone);
+        Say(LocalizedText.Create(l => $"  {source[l]}{l.Pick(" : ", ": ")}{D20TestText.Describe(trip, SaveLabel(target, Ability.Dexterity))[l]}"));
+        if (trip.Success != true)
             Inflict(target, Condition.Prone, source);
     }
 
@@ -2335,6 +2443,12 @@ public sealed partial class Fight
                         stoodUp = true;
                         consequences.Add(new("Acharnement : reste à 1 point de vie", "Relentless Endurance: stays at 1 Hit Point"));
                     }
+                    else if (RelentlessRage(target) is { } relentless)
+                    {
+                        stoodUp = true;
+                        int hp = relentless;
+                        consequences.Add(LocalizedText.Create(l => l.Pick($"Rage implacable : réussi, points de vie ramenés à {hp}", $"Relentless Rage: succeeded, Hit Points set to {hp}")));
+                    }
                     else
                     {
                         target.Conditions = target.Conditions.With(Condition.Unconscious).With(Condition.Prone);
@@ -2512,7 +2626,18 @@ public sealed partial class Fight
         if (AuraOfProtectionFor(c) is { } aura)
             setup.AddModifier(aura.Source, aura.Bonus);
         AddMonsterSaveModifiers(setup, c, magical);
-        return LegendaryResistance(c, Inspire(c, setup, DarkLuck(c, Indomitable(c, setup, Countercharm(c, setup, against, D20TestResolver.Resolve(setup, _random))))));
+        if (c.StaggeringBlowDisadvantage)
+        {
+            setup.AddAdvantage(new("Coup stupéfiant", "Staggering Blow"), RollMode.Disadvantage);
+            c.StaggeringBlowDisadvantage = false;
+        }
+        var result = D20TestResolver.Resolve(setup, _random);
+        result = Countercharm(c, setup, against, result);
+        result = DisciplinedSurvivor(c, setup, result);
+        result = Indomitable(c, setup, result);
+        result = DarkLuck(c, result);
+        result = Inspire(c, setup, result);
+        return LegendaryResistance(c, result);
     }
 
     private D20TestSetup MonsterTest(Combatant c, D20TestSpec spec, LocalizedText source, int modifier)

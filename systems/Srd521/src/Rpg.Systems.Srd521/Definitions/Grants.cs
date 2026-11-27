@@ -164,6 +164,17 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(RelentlessHunterGrant), "relentlessHunter")]
 [JsonDerivedType(typeof(NaturesVeilGrant), "naturesVeil")]
 [JsonDerivedType(typeof(SuperiorHuntersDefenseGrant), "superiorHuntersDefense")]
+[JsonDerivedType(typeof(RelentlessRageGrant), "relentlessRage")]
+[JsonDerivedType(typeof(ImprovedBrutalStrikeGrant), "improvedBrutalStrike")]
+[JsonDerivedType(typeof(PersistentRageGrant), "persistentRage")]
+[JsonDerivedType(typeof(IntimidatingPresenceGrant), "intimidatingPresence")]
+[JsonDerivedType(typeof(StudiedAttacksGrant), "studiedAttacks")]
+[JsonDerivedType(typeof(FleetStepGrant), "fleetStep")]
+[JsonDerivedType(typeof(DeflectEnergyGrant), "deflectEnergy")]
+[JsonDerivedType(typeof(DisciplinedSurvivorGrant), "disciplinedSurvivor")]
+[JsonDerivedType(typeof(PerfectFocusGrant), "perfectFocus")]
+[JsonDerivedType(typeof(ImprovedCunningStrikeGrant), "improvedCunningStrike")]
+[JsonDerivedType(typeof(DeviousStrikesGrant), "deviousStrikes")]
 public abstract record Grant;
 
 public sealed record SkillProficiencyGrant(IReadOnlyList<Skill> Skills) : Grant;
@@ -563,6 +574,42 @@ public sealed record WholenessOfBodyGrant : Grant;
 
 /// <summary>Rogue Reliable Talent: a d20 roll of 9 or lower counts as 10 on ability checks using a proficient skill or tool.</summary>
 public sealed record ReliableTalentGrant : Grant;
+
+/// <summary>
+/// Barbarian Relentless Rage (level 11): dropping to 0 Hit Points while Raging, without dying outright, offers a DC 10
+/// Constitution save (+5 each further use since the last rest) to set the Hit Points to twice the Barbarian level instead.
+/// </summary>
+public sealed record RelentlessRageGrant : Grant;
+
+/// <summary>Barbarian Improved Brutal Strike (level 13): Staggering Blow and Sundering Blow join the Brutal Strike effect options.</summary>
+public sealed record ImprovedBrutalStrikeGrant : Grant;
+
+/// <summary>Barbarian Persistent Rage (level 15): once per Long Rest, rolling Initiative regains every Rage use; the Rage lasts 10 minutes without needing to be extended.</summary>
+public sealed record PersistentRageGrant : Grant;
+
+/// <summary>Path of the Berserker Intimidating Presence (level 14): a Bonus Action, once per Long Rest, frightens chosen creatures in a 30-foot Emanation (Wisdom save).</summary>
+public sealed record IntimidatingPresenceGrant : Grant;
+
+/// <summary>Fighter Studied Attacks (level 13): missing an attack against a creature gives Advantage on the next attack roll against it before the end of the Fighter's next turn.</summary>
+public sealed record StudiedAttacksGrant : Grant;
+
+/// <summary>Warrior of the Open Hand Fleet Step (level 11): a Bonus Action other than Step of the Wind lets the character also use Step of the Wind right after it.</summary>
+public sealed record FleetStepGrant : Grant;
+
+/// <summary>Monk Deflect Energy (level 13): Deflect Attacks works against an attack dealing any damage type, not only Bludgeoning, Piercing or Slashing.</summary>
+public sealed record DeflectEnergyGrant : Grant;
+
+/// <summary>Monk Disciplined Survivor (level 14): proficiency in every saving throw, and 1 Focus Point rerolls a failed save (the new roll stands).</summary>
+public sealed record DisciplinedSurvivorGrant : Grant;
+
+/// <summary>Monk Perfect Focus (level 15): rolling Initiative without using Uncanny Metabolism regains Focus Points up to 4 when at 3 or fewer.</summary>
+public sealed record PerfectFocusGrant : Grant;
+
+/// <summary>Rogue Improved Cunning Strike (level 11): up to two different Cunning Strike effects at once, each paying its own die cost.</summary>
+public sealed record ImprovedCunningStrikeGrant : Grant;
+
+/// <summary>Rogue Devious Strikes (level 14): Daze, Knock Out and Obscure join the Cunning Strike effect options.</summary>
+public sealed record DeviousStrikesGrant : Grant;
 
 /// <summary>Wizard Ritual Adept: ritual spells of the spellbook can be cast as rituals without being prepared.</summary>
 public sealed record RitualAdeptGrant : Grant;

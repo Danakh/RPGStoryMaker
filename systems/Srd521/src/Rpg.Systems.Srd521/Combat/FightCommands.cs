@@ -375,8 +375,9 @@ public static class FightCommands
         if (pc.PendingSmite is { } smite && fight.Stats().Spells.FirstOrDefault(s => s.Spell.Id == smite) is { } readied)
             flags.Add(readied.Spell.Name[l] + l.Pick(" prêt", " readied"));
         if (fight.LayOnHandsPool > 0) flags.Add(l.Pick($"Imposition des mains {fight.LayOnHandsPool} PV", $"Lay On Hands {fight.LayOnHandsPool} HP"));
-        if (pc.CunningStrike is { } strike) flags.Add(Fight.CunningStrikeEffects.First(e => e.Id == strike).Name[l] + l.Pick(" prévu", " planned"));
-        if (pc.BrutalStrike is { } brutal) flags.Add(Fight.BrutalStrikeEffects.First(e => e.Id == brutal).Name[l] + l.Pick(" prévu", " planned"));
+        if (pc.CunningStrike is { } strike) flags.Add(Fight.CunningStrikeEffects.Concat(Fight.DeviousStrikeEffects).First(e => e.Id == strike).Name[l] + l.Pick(" prévu", " planned"));
+        if (pc.CunningStrike2 is { } strike2) flags.Add(Fight.CunningStrikeEffects.Concat(Fight.DeviousStrikeEffects).First(e => e.Id == strike2).Name[l] + l.Pick(" prévu", " planned"));
+        if (pc.BrutalStrike is { } brutal) flags.Add(Fight.BrutalStrikeEffects.Concat(Fight.ImprovedBrutalStrikeEffects).First(e => e.Id == brutal).Name[l] + l.Pick(" prévu", " planned"));
         if (pc.HideDc > 0) flags.Add(l.Pick($"caché (DD {pc.HideDc})", $"hidden (DC {pc.HideDc})"));
         if (pc.NonLethal) flags.Add(l.Pick("frappe pour assommer", "knocking out"));
         if (fight.GrappledByOf(pc) is { } held) flags.Add(l.Pick($"agrippe {held.Name[l]}", $"grappling {held.Name[l]}"));

@@ -1169,6 +1169,7 @@ public sealed partial class Fight
     internal void OnDamaged(Combatant attacker, Combatant target, int damage)
     {
         AbjureDamaged(target, damage);
+        EndKnockOutOnDamage(target, damage);
         if (damage > 0 && target.SleepStage > 0 && !target.Dead)
             WakeUp(target);
         // Charm Monster: damage from the charmer's side ends it (not a domination).

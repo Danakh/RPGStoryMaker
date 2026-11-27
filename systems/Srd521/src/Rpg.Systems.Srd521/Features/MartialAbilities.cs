@@ -18,7 +18,9 @@ internal static class MartialAbilities
     {
         var text = string.Concat(words.Select(RulesText.Normalize));
         return text.Contains("appuye", StringComparison.Ordinal) || text.Contains("forceful", StringComparison.Ordinal) ? "forceful"
-            : text.Contains("jarret", StringComparison.Ordinal) || text.Contains("hamstring", StringComparison.Ordinal) ? "hamstring" : text;
+            : text.Contains("jarret", StringComparison.Ordinal) || text.Contains("hamstring", StringComparison.Ordinal) ? "hamstring"
+            : text.Contains("stupefi", StringComparison.Ordinal) || text.Contains("staggering", StringComparison.Ordinal) ? "staggering"
+            : text.Contains("dechir", StringComparison.Ordinal) || text.Contains("sundering", StringComparison.Ordinal) ? "sundering" : text;
     }
 
     private static string? ParseMastery(string[] words)
@@ -40,13 +42,17 @@ internal static class MartialAbilities
             Aliases = ["coupbrutal", "brutal", "brutalstrike"],
             Owned = stats => stats.BrutalStrikeSource is not null,
             Summary = T("Avec Témérité, une attaque de Force sans Avantage : 1d10 dégâts de plus et un effet", "With Reckless Attack, a Strength attack without Advantage: 1d10 more damage and an effect"),
-            Options = _ => [.. Fight.BrutalStrikeEffects.Select(e => e.Id)],
+            Options = fight => [.. Fight.BrutalStrikeEffects.Select(e => e.Id), .. fight.Stats().ImprovedBrutalStrikeSource is not null ? Fight.ImprovedBrutalStrikeEffects.Select(e => e.Id) : []],
             ParseOption = ParseBrutal,
-            Label = (_, effect) => Fight.BrutalStrikeEffects.FirstOrDefault(e => e.Id == effect).Name is { } name
+            Label = (_, effect) => Fight.BrutalStrikeEffects.Concat(Fight.ImprovedBrutalStrikeEffects).FirstOrDefault(e => e.Id == effect).Name is { } name
                 ? LocalizedText.Create(l => l.Pick($"Coup brutal : {name[l]}", $"Brutal Strike: {name[l]}")) : T("Coup brutal", "Brutal Strike"),
-            Hint = (_, effect) => effect == "hamstring"
-                ? T("Prochaine attaque de Force sans Avantage : +1d10 dégâts, Vitesse de la cible −4,50 m", "Next Strength attack without Advantage: +1d10 damage, target’s Speed −15 ft")
-                : T("Prochaine attaque de Force sans Avantage : +1d10 dégâts, cible repoussée de 4,50 m", "Next Strength attack without Advantage: +1d10 damage, target pushed 15 ft"),
+            Hint = (_, effect) => effect switch
+            {
+                "hamstring" => T("Prochaine attaque de Force sans Avantage : +1d10 dégâts, Vitesse de la cible −4,50 m", "Next Strength attack without Advantage: +1d10 damage, target’s Speed −15 ft"),
+                "staggering" => T("Prochaine attaque de Force sans Avantage : +1d10 dégâts, Désavantage au prochain JS de la cible, pas d’attaque d’Opportunité", "Next Strength attack without Advantage: +1d10 damage, Disadvantage on the target’s next save, no Opportunity Attacks"),
+                "sundering" => T("Prochaine attaque de Force sans Avantage : +1d10 dégâts, +5 au prochain jet d’attaque d’une autre créature contre la cible", "Next Strength attack without Advantage: +1d10 damage, +5 to the next attack roll made by another creature against the target"),
+                _ => T("Prochaine attaque de Force sans Avantage : +1d10 dégâts, cible repoussée de 4,50 m", "Next Strength attack without Advantage: +1d10 damage, target pushed 15 ft"),
+            },
             FightCheck = (fight, effect) => fight.CanBrutalStrike(effect ?? ""),
             FightRun = (fight, effect) => fight.BrutalStrike(effect ?? ""),
             // Once Reckless, with an enemy to hit: the Hamstring Blow (the Forceful Blow changes nothing on bands).

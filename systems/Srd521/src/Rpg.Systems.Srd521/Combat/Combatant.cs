@@ -134,8 +134,8 @@ public sealed partial class Combatant
     // State of the current turn.
     // Slowing Breath: an action or a Bonus Action, not both, and no Reactions.
     private bool _actionUsed, _bonusActionUsed, _reactionUsed;
-    public bool ActionUsed { get => _actionUsed || (Slowed && _bonusActionUsed); internal set => _actionUsed = value; }
-    public bool BonusActionUsed { get => _bonusActionUsed || (Slowed && _actionUsed); internal set => _bonusActionUsed = value; }
+    public bool ActionUsed { get => _actionUsed || ((Slowed || Dazed) && _bonusActionUsed); internal set => _actionUsed = value; }
+    public bool BonusActionUsed { get => _bonusActionUsed || ((Slowed || Dazed) && _actionUsed); internal set => _bonusActionUsed = value; }
     public bool ReactionUsed { get => _reactionUsed || Slowed; internal set => _reactionUsed = value; }
     public int MovementLeft { get; internal set; }
     public bool Disengaged { get; internal set; }
@@ -253,8 +253,10 @@ public sealed partial class Combatant
     internal bool LethargyActive { get; set; }
     /// <summary>Player character: turn counter of a free move (Tactical Shift, Withdraw, Remarkable Athlete): the next retreat provokes no Opportunity Attack.</summary>
     internal int FreeRetreatTurn { get; set; } = -1;
-    /// <summary>Player character: Cunning Strike effect ("trip", "withdraw") added to this turn's Sneak Attack.</summary>
+    /// <summary>Player character: Cunning Strike effect ("trip", "withdraw"…) added to this turn's Sneak Attack.</summary>
     internal string? CunningStrike { get; set; }
+    /// <summary>Player character: a second Cunning Strike effect (Improved Cunning Strike), added with the first.</summary>
+    internal string? CunningStrike2 { get; set; }
     /// <summary>Player character: Rage is active.</summary>
     public bool Raging { get; internal set; }
     /// <summary>Player character: turn counter when the Rage was last entered or extended (it ends at the end of a turn without either).</summary>
@@ -377,6 +379,21 @@ public sealed partial class Combatant
     internal int VexTurns { get; set; }
     internal string? SappedBy { get; set; }
     internal string? SlowedBy { get; set; }
+
+    // Martial levels 11 to 15.
+    /// <summary>Fighter Studied Attacks: id of the creature this missed attack gives Advantage against, until <see cref="StudiedTurns"/> run out.</summary>
+    internal string? StudiedTargetId { get; set; }
+    internal int StudiedTurns { get; set; }
+    /// <summary>Id of the Barbarian whose Improved Brutal Strike's Staggering Blow bars this creature from Opportunity Attacks, until the start of that Barbarian's next turn.</summary>
+    internal string? StaggeringBlowBy { get; set; }
+    /// <summary>Staggering Blow: this creature's next saving throw has Disadvantage (one-shot).</summary>
+    internal bool StaggeringBlowDisadvantage { get; set; }
+    /// <summary>Id of the Barbarian whose Improved Brutal Strike's Sundering Blow gives +5 to the next attack roll made by another creature against this one (one-shot), until the start of that Barbarian's next turn.</summary>
+    internal string? SunderingBlowBy { get; set; }
+    /// <summary>Rogue Devious Strikes, Daze: on this creature's next turn (set at the end of the Rogue's), it can only move, act or take a Bonus Action, not several.</summary>
+    internal bool DazedPending { get; set; }
+    /// <summary>Daze is in effect during this creature's current turn.</summary>
+    internal bool Dazed { get; set; }
 
     public override string ToString() => Id;
 }

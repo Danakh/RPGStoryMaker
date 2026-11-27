@@ -79,6 +79,7 @@ public sealed partial class Fight
             ResolveAttack(pc, UnarmedStrike(), target, AttackKind.Flurry);
         }
         pc.OpenHandEffect = null;
+        FleetStep(pc);
         CheckOutcome();
     }
 
@@ -119,6 +120,7 @@ public sealed partial class Fight
         Say(LocalizedText.Create(l => focus
             ? l.Pick($"{c.Name[l]} — Patience défensive (1 point de Credo) : Désengagement et Esquive.", $"{c.Name[l]} — Patient Defense (1 Focus Point): Disengage and Dodge.")
             : l.Pick($"{c.Name[l]} — Patience défensive : Désengagement.", $"{c.Name[l]} — Patient Defense: Disengage.")));
+        FleetStep(c);
     }
 
     /// <summary>Step of the Wind: Dash as a Bonus Action; with 1 Focus Point, Disengage and Dash.</summary>
@@ -139,14 +141,14 @@ public sealed partial class Fight
             : l.Pick($"{c.Name[l]} — Porté par le vent : Pointe.", $"{c.Name[l]} — Step of the Wind: Dash.")));
     }
 
-    /// <summary>Uncanny Metabolism: when the fight starts, if Focus Points are spent or Hit Points missing.</summary>
-    private void UncannyMetabolism()
+    /// <summary>Uncanny Metabolism: when the fight starts, if Focus Points are spent or Hit Points missing. Returns whether it fired (Perfect Focus only acts when it didn't).</summary>
+    private bool UncannyMetabolism()
     {
         var stats = Stats();
         if (stats.UncannyMetabolism is not { } feature || stats.RemainingUses(feature) == 0 || stats.Focus is not { } focus)
-            return;
+            return false;
         if (stats.RemainingUses(focus) == focus.Maximum && Actor.HitPoints >= Actor.MaxHitPoints)
-            return;
+            return false;
         var expended = new Dictionary<string, int>(ActorSheet.ExpendedUses);
         expended.Remove(focus.Id);
         ActorSheet = (ActorSheet with { ExpendedUses = expended }).WithExpendedUse(feature.Id);
@@ -155,13 +157,18 @@ public sealed partial class Fight
         int healed = Heal(Actor, roll + monk);
         Say(LocalizedText.Create(l => l.Pick($"{Actor.Name[l]} — {feature.Name[l]} : tous les points de Credo regagnés, {text} + {monk} → +{healed} PV ({Actor.HitPoints}/{Actor.MaxHitPoints}).",
             $"{Actor.Name[l]} — {feature.Name[l]}: every Focus Point regained, {text} + {monk} → +{healed} HP ({Actor.HitPoints}/{Actor.MaxHitPoints}).")));
+        return true;
     }
 
-    /// <summary>Deflect Attacks (Reaction): the damage of a hit dealing Bludgeoning, Piercing or Slashing damage is reduced; at 0, 1 Focus Point redirects it.</summary>
+    /// <summary>
+    /// Deflect Attacks (Reaction): the damage of a hit dealing Bludgeoning, Piercing or Slashing damage is reduced; at 0, 1
+    /// Focus Point redirects it. Deflect Energy (level 13) lets it work against any damage type.
+    /// </summary>
     private int DeflectAttacks(Combatant attacker, AttackOption option, Combatant target, int total, List<LocalizedText> parts)
     {
         if (!target.IsPlayer || attacker.IsPlayer || total <= 0 || target.ReactionUsed || target.Incapacitated
-            || option.DamageType is not (Definitions.DamageType.Bludgeoning or Definitions.DamageType.Piercing or Definitions.DamageType.Slashing)
+            || (Stats().DeflectEnergySource is null
+                && option.DamageType is not (Definitions.DamageType.Bludgeoning or Definitions.DamageType.Piercing or Definitions.DamageType.Slashing))
             || Stats().DeflectAttacksSource is not { } deflect)
             return total;
         target.ReactionUsed = true;

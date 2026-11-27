@@ -629,6 +629,39 @@ public static class CharacterEvaluator
                 case ReliableTalentGrant:
                     stats.ReliableTalentSource ??= source;
                     break;
+                case RelentlessRageGrant:
+                    stats.RelentlessRageSource ??= source;
+                    break;
+                case ImprovedBrutalStrikeGrant:
+                    stats.ImprovedBrutalStrikeSource ??= source;
+                    break;
+                case PersistentRageGrant:
+                    stats.PersistentRage = new LimitedUse(CharacterStats.PersistentRageId, source, 1);
+                    break;
+                case IntimidatingPresenceGrant:
+                    stats.IntimidatingPresence = new LimitedUse(CharacterStats.IntimidatingPresenceId, source, 1);
+                    break;
+                case StudiedAttacksGrant:
+                    stats.StudiedAttacksSource ??= source;
+                    break;
+                case FleetStepGrant:
+                    stats.FleetStepSource ??= source;
+                    break;
+                case DeflectEnergyGrant:
+                    stats.DeflectEnergySource ??= source;
+                    break;
+                case DisciplinedSurvivorGrant:
+                    stats.DisciplinedSurvivorSource ??= source;
+                    break;
+                case PerfectFocusGrant:
+                    stats.PerfectFocusSource ??= source;
+                    break;
+                case ImprovedCunningStrikeGrant:
+                    stats.ImprovedCunningStrikeSource ??= source;
+                    break;
+                case DeviousStrikesGrant:
+                    stats.DeviousStrikesSource ??= source;
+                    break;
                 case SneakAttackGrant:
                     stats.SneakAttack = new FeatureDice((ClassLevel + 1) / 2, source);
                     break;

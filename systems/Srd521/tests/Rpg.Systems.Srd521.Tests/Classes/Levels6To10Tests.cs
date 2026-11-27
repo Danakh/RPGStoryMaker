@@ -31,8 +31,9 @@ public class Levels6To10Tests
     private static string Text(Fight fight) => string.Join("\n", fight.Log.Select(e => e.Text.French));
 
     /// <summary>
-    /// Level-up 5 → 10 through the pending choices: every level reached is complete, and the cap is 10. Paladin and Ranger
-    /// are capped at 15 (<c>Classes/PaladinRanger11To15Tests</c>): their own level-up test goes all the way there.
+    /// Level-up 5 → 10 through the pending choices: every level reached is complete, and advancement never exceeds the
+    /// class's cap. Barbarian, Fighter, Monk, Rogue, Paladin and Ranger go on to 15: see <c>Classes/Martial11To15Tests</c>
+    /// and <c>Classes/PaladinRanger11To15Tests</c>, whose own level-up tests go all the way there.
     /// </summary>
     [Theory]
     [InlineData("barbarian")]
@@ -50,8 +51,9 @@ public class Levels6To10Tests
             sheet = At(raised, level);
             Stats(sheet);
         }
-        Assert.Equal(10, Advancement.LevelCap(Catalog.Classes[classId]));
-        Assert.Equal(10, Advancement.Apply(sheet with { Experience = 300000 }, Catalog).Sheet.Level);
+        int cap = Advancement.LevelCap(Catalog.Classes[classId]);
+        Assert.True(cap >= 10);
+        Assert.Equal(cap, Advancement.Apply(sheet with { Experience = 300000 }, Catalog).Sheet.Level);
     }
 
     // ───────────── Barbarian ─────────────
