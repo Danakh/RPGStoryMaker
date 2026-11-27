@@ -41,6 +41,9 @@ public static class Builds
             ("class.cleric.prepared6", ["daylight"]), ("class.cleric.blessedStrikes", ["divine-strike"]), ("class.cleric.prepared7", ["banishment"]),
             ("class.cleric.feat8", ["ability-score-improvement"]), ("class.cleric.feat8/feat.abilityScoreImprovement.increases", ["Wisdom", "Wisdom"]),
             ("class.cleric.prepared8", ["guardian-of-faith"]), ("class.cleric.prepared9", ["flame-strike", "contagion"]), ("class.cleric.prepared10", ["insect-plague"]),
+            ("class.cleric.prepared11", ["blade-barrier"]),
+            ("class.cleric.feat12", ["ability-score-improvement"]), ("class.cleric.feat12/feat.abilityScoreImprovement.increases", ["Wisdom", "Constitution"]),
+            ("class.cleric.prepared13", ["fire-storm"]), ("class.cleric.prepared15", ["sunburst"]),
         ],
         ["wizard"] =
         [
@@ -97,6 +100,9 @@ public static class Builds
             ("class.druid.wildShapeForms8", ["brown-bear", "eagle"]), ("class.druid.feat8", ["ability-score-improvement"]),
             ("class.druid.feat8/feat.abilityScoreImprovement.increases", ["Wisdom", "Constitution"]), ("class.druid.prepared8", ["conjure-woodland-beings"]),
             ("class.druid.prepared9", ["conjure-elemental", "greater-restoration"]), ("class.druid.prepared10", ["mass-cure-wounds"]),
+            ("class.druid.prepared11", ["wall-of-thorns"]),
+            ("class.druid.feat12", ["ability-score-improvement"]), ("class.druid.feat12/feat.abilityScoreImprovement.increases", ["Wisdom", "Wisdom"]),
+            ("class.druid.prepared13", ["fire-storm"]), ("class.druid.prepared15", ["sunburst"]),
         ],
         ["monk"] =
         [

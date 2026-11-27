@@ -294,6 +294,7 @@ public sealed partial class Fight
             && (spell.Effect is SpellSaveEffect or SpellMissilesEffect || SpecialOf(spell) is { NeedsEnemy: true })
             && StoppedByMonsterSanctuary(pc, target);
         int overchannelUses = overchanneling ? BeginOverchannel(spell) : 0;
+        int targetHpBefore = target?.HitPoints ?? 0;
         switch (warded ? null : spell.Effect)
         {
             case SpellAttackEffect attack:
@@ -332,6 +333,8 @@ public sealed partial class Fight
         }
         if (overchanneling)
             EndOverchannel(pc, spell, plan.SlotLevel, overchannelUses);
+        // Improved Blessed Strikes (Cleric level 14), Potent Spellcasting option: Temporary Hit Points on a damaging cantrip.
+        ImprovedPotentSpellcastingTempHp(pc, plan, target, targetHpBefore);
         ClearMetamagic();
         // Invisibility ends right after the character casts another spell.
         if (spell.Effect is not SpellSpecialEffect { Id: var cast } || !Spellcasting.InvisibilityEffects.Contains(cast))

@@ -24,20 +24,20 @@ public sealed partial class Fight
         known.Spell.IsCantrip && Stats().PotentSpellcastingLists.Any(known.Spell.Lists.Contains) ? Math.Max(0, Stats().AbilityModifier(Ability.Wisdom)) : 0;
 
     /// <summary>
-    /// Divine Strike (Cleric) and Primal Strike (Druid, also with a Beast form's attack): once per turn, 1d8 extra damage of the
-    /// type the target resists least.
+    /// Divine Strike (Cleric) and Primal Strike (Druid, also with a Beast form's attack): once per turn, extra damage of the
+    /// type the target resists least — 1d8, or 2d8 once Improved Blessed Strikes / Improved Elemental Fury is gained (level 14/15).
     /// </summary>
     private void ExtraStrikeDamage(Combatant pc, AttackOption option, Combatant target, bool critical)
     {
         var stats = Stats();
-        var (source, types) = stats.DivineStrikeSource is { } divine && option.ItemId is not null ? (divine, DivineStrikeTypes)
-            : stats.PrimalStrikeSource is { } primal && (option.ItemId is not null || pc.WildShapeForm is not null) ? (primal, PrimalStrikeTypes)
-            : (null, null);
+        var (source, types, improved) = stats.DivineStrikeSource is { } divine && option.ItemId is not null ? (divine, DivineStrikeTypes, stats.ImprovedBlessedStrikesSource is not null)
+            : stats.PrimalStrikeSource is { } primal && (option.ItemId is not null || pc.WildShapeForm is not null) ? (primal, PrimalStrikeTypes, stats.ImprovedElementalFurySource is not null)
+            : (null, null, false);
         if (source is null || types is null || target.Dead || pc.SpellsCast.GetValueOrDefault(StrikeTurnKey, -1) == _turnCounter)
             return;
         pc.SpellsCast = new Dictionary<string, int>(pc.SpellsCast) { [StrikeTurnKey] = _turnCounter };
         var type = types.OrderByDescending(t => DefenseFactor(target, t)).First();
-        var (extra, text) = RollDamage(DiceExpression.Parse("1d8"), critical, greatWeapon: false);
+        var (extra, text) = RollDamage(DiceExpression.Parse(improved ? "2d8" : "1d8"), critical, greatWeapon: false);
         Damage(pc, option, target, extra, type, critical, LocalizedText.Create(l => $"{source[l]} {text}"));
     }
 
