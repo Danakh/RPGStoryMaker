@@ -2022,6 +2022,7 @@ public sealed partial class Fight
             if (option.SpellId is null)
                 ExtraStrikeDamage(attacker, option, target, critical);
             HuntersMarkDamage(attacker, target, critical);
+            SuperiorHuntersPrey(attacker, target, critical);
             MinorElementalsDamage(attacker, target, critical);
             Lifedrinker(attacker, option, target, critical);
         }
@@ -2186,7 +2187,8 @@ public sealed partial class Fight
 
     /// <summary>The <see cref="Actor"/>'s Resistances: the sheet's, plus Bludgeoning, Piercing and Slashing while raging.</summary>
     private bool PlayerResists(DamageType type) =>
-        Stats().Resistances.Contains(type) || (Actor.Raging && type is DamageType.Bludgeoning or DamageType.Piercing or DamageType.Slashing);
+        Stats().Resistances.Contains(type) || (Actor.Raging && type is DamageType.Bludgeoning or DamageType.Piercing or DamageType.Slashing)
+        || (Actor.SuperiorDefenseTurn == _turnCounter && Actor.SuperiorDefenseType == type);
 
     private (int Amount, LocalizedText? Note) AdjustForDefenses(Combatant target, int amount, DamageType type)
     {
@@ -2239,6 +2241,7 @@ public sealed partial class Fight
             other = null;
         }
         bool wasDead = target.Dead;
+        TriggerSuperiorHuntersDefense(target, type, amount);
         var (adjusted, note) = AdjustForDefenses(target, amount, type);
         CountLimbDamage(target, type, adjusted);
         CountHeadDamage(target, type, adjusted);

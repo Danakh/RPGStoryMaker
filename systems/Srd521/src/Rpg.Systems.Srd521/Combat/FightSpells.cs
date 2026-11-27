@@ -1080,13 +1080,16 @@ public sealed partial class Fight
 
     internal void ConcentrationCheck(int damage)
     {
-        if (damage <= 0 || ConcentrationSpell() is null)
+        if (damage <= 0 || ConcentrationSpell() is not { } spell)
             return;
         if (Actor.HitPoints == 0)
         {
             EndConcentration(new("inconscient", "unconscious"));
             return;
         }
+        // Relentless Hunter (Ranger level 13): damage can't break Concentration on Hunter's Mark.
+        if (spell.Id == "hunters-mark" && Stats().RelentlessHunterSource is not null)
+            return;
         int dc = Math.Min(30, Math.Max(10, damage / 2));
         var result = RollSave(Actor, Ability.Constitution, dc, null,
             Actor.ExtendedConcentration || Stats().EldritchMindSource is not null ? RollMode.Advantage : RollMode.Normal);

@@ -1,7 +1,7 @@
 [
   {
     "id": "ranger", "name": {"en": "Ranger", "fr": "Rôdeur"},
-    "hitDie": 10, "maxLevel": 10,
+    "hitDie": 10, "maxLevel": 15,
     "primaryAbilities": ["dexterity", "wisdom"],
     "proficiencies": [
       {"kind": "savingThrows", "abilities": ["strength", "dexterity"]},
@@ -14,12 +14,12 @@
       { "level": 1, "feature": { "id": "spellcasting",
         "name": {"en": "Spellcasting", "fr": "Sorts"},
         "description": {"en": "You have learned to channel the magical essence of nature to cast spells, using Wisdom and a Druidic Focus as a Spellcasting Focus. You prepare two level 1 Ranger spells and have two level 1 spell slots, regained on a Long Rest; the number of prepared spells and slots grows with your Ranger level.", "fr": "Vous avez appris à canaliser l’essence magique de la nature pour lancer des sorts, avec la Sagesse et un focaliseur druidique comme focaliseur d’incantation. Vous préparez deux sorts de Rôdeur du 1er niveau et disposez de deux emplacements de sorts du 1er niveau, récupérés au terme d’un Repos long ; le nombre de sorts préparés et d’emplacements augmente avec votre niveau de Rôdeur."},
-        "grants": [ {"kind": "spellcasting", "caster": "half", "ability": "wisdom", "list": "ranger", "slots": [[2], [2], [3], [3], [4, 2], [4, 2], [4, 3], [4, 3], [4, 3, 2], [4, 3, 2]]},
+        "grants": [ {"kind": "spellcasting", "caster": "half", "ability": "wisdom", "list": "ranger", "slots": [[2], [2], [3], [3], [4, 2], [4, 2], [4, 3], [4, 3], [4, 3, 2], [4, 3, 2], [4, 3, 3], [4, 3, 3], [4, 3, 3, 1], [4, 3, 3, 1], [4, 3, 3, 2]]},
           {"kind": "spellChoice", "choiceId": "class.ranger.prepared", "count": 2, "list": "ranger", "level": 1, "prompt": {"en": "Ranger: choose two level 1 spells to prepare", "fr": "Rôdeur : choisissez deux sorts du 1er niveau à préparer"}} ] } },
       { "level": 1, "feature": { "id": "favored-enemy",
         "name": {"en": "Favored Enemy", "fr": "Ennemi juré"},
         "description": {"en": "You always have the Hunter’s Mark spell prepared. You can cast it twice without expending a spell slot (three times from Ranger level 5), and you regain all expended uses of this ability when you finish a Long Rest.", "fr": "Le sort marque du chasseur est toujours préparé pour vous. Vous pouvez le lancer deux fois sans dépenser d’emplacement de sort (trois fois à partir du niveau 5 de Rôdeur), et vous récupérez toutes les utilisations de cette aptitude en terminant un Repos long."},
-        "grants": [ {"kind": "alwaysPreparedSpells", "list": "ranger", "spells": ["hunters-mark"], "freeCastsByLevel": [2, 2, 2, 2, 3, 3, 3, 3, 4, 4]} ] } },
+        "grants": [ {"kind": "alwaysPreparedSpells", "list": "ranger", "spells": ["hunters-mark"], "freeCastsByLevel": [2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5]} ] } },
       { "level": 1, "feature": { "id": "weapon-mastery",
         "name": {"en": "Weapon Mastery", "fr": "Bottes d’arme"},
         "description": {"en": "You can use the mastery properties of two kinds of weapons of your choice with which you have proficiency. Whenever you finish a Long Rest, you can change those choices.", "fr": "Vous pouvez recourir à la botte de deux types d’arme de votre choix parmi celles dont vous avez la maîtrise. Chaque fois que vous terminez un Repos long, vous pouvez changer ces choix."},
@@ -51,7 +51,15 @@
             "grants": [ {"kind": "optionChoice", "choiceId": "class.ranger.defensiveTactics", "count": 1, "prompt": {"en": "Defensive Tactics: choose an option", "fr": "Tactiques défensives : choisissez une option"}, "options": [
               {"id": "escape-the-horde", "name": {"en": "Escape the Horde", "fr": "Cauchemar de la horde"}, "description": {"en": "Opportunity Attacks have Disadvantage against you.", "fr": "Les attaques d’Opportunité contre vous subissent le Désavantage."}, "grants": [{"kind": "escapeTheHorde"}]},
               {"id": "multiattack-defense", "name": {"en": "Multiattack Defense", "fr": "Défense contre les attaques multiples"}, "description": {"en": "When a creature hits you with an attack roll, it has Disadvantage on all other attack rolls against you this turn.", "fr": "Lorsqu’une créature vous touche avec un jet d’attaque, elle subit le Désavantage à tous ses autres jets d’attaque contre vous pendant ce tour."}, "grants": [{"kind": "multiattackDefense"}]}
-            ] } ] } }
+            ] } ] } },
+          { "level": 11, "feature": { "id": "superior-hunters-prey",
+            "name": {"en": "Superior Hunter’s Prey", "fr": "Proie du chasseur supérieure"},
+            "description": {"en": "Once per turn when you deal damage to a creature marked by your Hunter’s Mark, you can also deal that spell’s extra damage to a different creature that you can see within 30 feet of the first creature.", "fr": "Une fois par tour, lorsque vous infligez des dégâts à une créature marquée par votre marque du chasseur, vous pouvez également infliger les dégâts supplémentaires de ce sort à une créature différente que vous voyez dans un rayon de 9 m de la première."},
+            "grants": [ {"kind": "superiorHuntersPrey"} ] } },
+          { "level": 15, "feature": { "id": "superior-hunters-defense",
+            "name": {"en": "Superior Hunter’s Defense", "fr": "Défense de chasseur supérieure"},
+            "description": {"en": "When you take damage, you can take a Reaction to give yourself Resistance to that damage and any other damage of the same type until the end of the current turn.", "fr": "Quand vous subissez des dégâts, vous pouvez jouer votre Réaction pour vous octroyer la Résistance à ces dégâts et aux éventuels autres dégâts du même type jusqu’à la fin de ce tour."},
+            "grants": [ {"kind": "superiorHuntersDefense"} ] } }
         ]}]} ] } },
       { "level": 4, "feature": { "id": "ability-score-improvement",
         "name": {"en": "Ability Score Improvement", "fr": "Amélioration de caractéristique"},
@@ -92,7 +100,31 @@
       { "level": 10, "feature": { "id": "tireless",
         "name": {"en": "Tireless", "fr": "Infatigable"},
         "description": {"en": "Temporary Hit Points. As a Magic action, you can give yourself a number of Temporary Hit Points equal to 1d8 plus your Wisdom modifier (minimum of 1). You can use this action a number of times equal to your Wisdom modifier (minimum of once), and you regain all expended uses when you finish a Long Rest. Decrease Exhaustion. Whenever you finish a Short Rest, your Exhaustion level, if any, decreases by 1.", "fr": "Points de vie temporaires. Au prix de l’action Magie, vous pouvez vous octroyer un nombre de points de vie temporaires égal à 1d8 + votre modificateur de Sagesse (minimum +1). Vous pouvez recourir à cette action autant de fois que votre modificateur de Sagesse (minimum d’une fois) et récupérez ce quota en terminant un Repos long. Diminuer l’Épuisement. Chaque fois que vous terminez un Repos court, votre éventuel niveau d’Épuisement diminue de 1."},
-        "grants": [ {"kind": "tireless"} ] } }
+        "grants": [ {"kind": "tireless"} ] } },
+      { "level": 11, "feature": { "id": "spellcasting-11",
+        "name": {"en": "Spellcasting (level 11)", "fr": "Sorts (niveau 11)"},
+        "description": {"en": "You prepare ten spells of levels 1 to 3 and have four level 1, three level 2 and three level 3 spell slots.", "fr": "Vous préparez dix sorts des niveaux 1 à 3 et disposez de quatre emplacements de sorts du 1er niveau, de trois du 2e niveau et de trois du 3e niveau."},
+        "grants": [ {"kind": "spellChoice", "choiceId": "class.ranger.prepared11", "count": 1, "list": "ranger", "level": 3, "upToLevel": true, "prompt": {"en": "Ranger level 11: choose one more spell of levels 1 to 3 to prepare", "fr": "Rôdeur niveau 11 : choisissez un sort de plus, des niveaux 1 à 3, à préparer"}} ] } },
+      { "level": 12, "feature": { "id": "ability-score-improvement-12",
+        "name": {"en": "Ability Score Improvement", "fr": "Amélioration de caractéristique"},
+        "description": {"en": "You gain the Ability Score Improvement feat or another feat of your choice for which you qualify.", "fr": "Vous recevez le don Amélioration de caractéristique ou un autre don de votre choix pour lequel vous remplissez les conditions."},
+        "grants": [ {"kind": "featChoice", "choiceId": "class.ranger.feat12", "categories": ["general", "origin"], "scoped": true, "prompt": {"en": "Level 12: choose a feat (Ability Score Improvement or another)", "fr": "Niveau 12 : choisissez un don (Amélioration de caractéristique ou un autre)"}} ] } },
+      { "level": 13, "feature": { "id": "relentless-hunter",
+        "name": {"en": "Relentless Hunter", "fr": "Chasseur implacable"},
+        "description": {"en": "Taking damage can’t break your Concentration on Hunter’s Mark.", "fr": "Subir des dégâts ne peut pas briser votre Concentration sur marque du chasseur."},
+        "grants": [ {"kind": "relentlessHunter"} ] } },
+      { "level": 13, "feature": { "id": "spellcasting-13",
+        "name": {"en": "Spellcasting (level 13)", "fr": "Sorts (niveau 13)"},
+        "description": {"en": "You prepare eleven spells of levels 1 to 4 and have one level 4 spell slot.", "fr": "Vous préparez onze sorts des niveaux 1 à 4 et disposez d’un emplacement de sort du 4e niveau."},
+        "grants": [ {"kind": "spellChoice", "choiceId": "class.ranger.prepared13", "count": 1, "list": "ranger", "level": 4, "upToLevel": true, "prompt": {"en": "Ranger level 13: choose one more spell of levels 1 to 4 to prepare", "fr": "Rôdeur niveau 13 : choisissez un sort de plus, des niveaux 1 à 4, à préparer"}} ] } },
+      { "level": 14, "feature": { "id": "natures-veil",
+        "name": {"en": "Nature’s Veil", "fr": "Voile de la nature"},
+        "description": {"en": "You invoke spirits of nature to magically hide yourself. As a Bonus Action, you can give yourself the Invisible condition until the end of your next turn. You can use this feature a number of times equal to your Wisdom modifier (minimum of once), and you regain all expended uses when you finish a Long Rest.", "fr": "Vous invoquez les esprits de la nature afin de vous cacher magiquement. Par une action Bonus, vous pouvez vous octroyer l’état Invisible jusqu’à la fin de votre tour suivant. Vous pouvez recourir à cette aptitude autant de fois que votre modificateur de Sagesse (minimum d’une fois) et récupérez ce quota en terminant un Repos long."},
+        "grants": [ {"kind": "naturesVeil"} ] } },
+      { "level": 15, "feature": { "id": "spellcasting-15",
+        "name": {"en": "Spellcasting (level 15)", "fr": "Sorts (niveau 15)"},
+        "description": {"en": "You prepare twelve spells of levels 1 to 4 and have two level 4 spell slots.", "fr": "Vous préparez douze sorts des niveaux 1 à 4 et disposez de deux emplacements de sorts du 4e niveau."},
+        "grants": [ {"kind": "spellChoice", "choiceId": "class.ranger.prepared15", "count": 1, "list": "ranger", "level": 4, "upToLevel": true, "prompt": {"en": "Ranger level 15: choose one more spell of levels 1 to 4 to prepare", "fr": "Rôdeur niveau 15 : choisissez un sort de plus, des niveaux 1 à 4, à préparer"}} ] } }
     ],
     "equipment": [
       {"id": "A", "gold": "7 gp", "items": [{"itemId": "studded-leather-armor"}, {"itemId": "scimitar"}, {"itemId": "shortsword"}, {"itemId": "longbow"}, {"itemId": "arrows"}, {"itemId": "quiver"}, {"itemId": "druidic-focus-mistletoe"}, {"itemId": "explorers-pack"}]},

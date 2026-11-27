@@ -202,6 +202,10 @@ public sealed record CombatantState
     public int AbjuredUntilRound { get; init; }
     public IReadOnlyList<string> DefenseMarks { get; init; } = [];
     public bool SmiteOfProtectionActive { get; init; }
+    public int SuperiorPreyTurn { get; init; } = -1;
+    public int SuperiorDefenseTurn { get; init; } = -1;
+    public Definitions.DamageType? SuperiorDefenseType { get; init; }
+    public int NaturesVeilUntilRound { get; init; }
 
     internal static CombatantState From(Combatant c) => new()
     {
@@ -227,6 +231,7 @@ public sealed record CombatantState
         SurgeUsed = c.SurgeUsed, CleaveUsed = c.CleaveUsed, NickUsed = c.NickUsed, FreeInteractionUsed = c.FreeInteractionUsed, AttackManipulations = c.AttackManipulations, LightExtraAttackUsed = c.LightExtraAttackUsed, LightAttackItemId = c.LightAttackItemId,
         VexTargetId = c.VexTargetId, VexTurns = c.VexTurns, SappedBy = c.SappedBy, SlowedBy = c.SlowedBy,
         AbjuredUntilRound = c.AbjuredUntilRound, DefenseMarks = c.DefenseMarks, SmiteOfProtectionActive = c.SmiteOfProtectionActive,
+        SuperiorPreyTurn = c.SuperiorPreyTurn, SuperiorDefenseTurn = c.SuperiorDefenseTurn, SuperiorDefenseType = c.SuperiorDefenseType, NaturesVeilUntilRound = c.NaturesVeilUntilRound,
         KnockedOut = c.KnockedOut, Surrendered = c.Surrendered, GrappledBy = c.GrappledBy, GrappleDc = c.GrappleDc, GrappleEscapeDisadvantage = c.GrappleEscapeDisadvantage, PunchAndGrabTurn = c.PunchAndGrabTurn,
         HelpedBy = c.HelpedBy, HideDc = c.HideDc, NonLethal = c.NonLethal, InfluenceTried = c.InfluenceTried,
         Readied = c.Readied, ReadiedOption = c.ReadiedOption, ReadiedTarget = c.ReadiedTarget, Studied = c.Studied,
@@ -258,6 +263,7 @@ public sealed record CombatantState
         SurgeUsed = SurgeUsed, CleaveUsed = CleaveUsed, NickUsed = NickUsed, FreeInteractionUsed = FreeInteractionUsed, AttackManipulations = AttackManipulations, LightExtraAttackUsed = LightExtraAttackUsed, LightAttackItemId = LightAttackItemId,
         VexTargetId = VexTargetId, VexTurns = VexTurns, SappedBy = SappedBy, SlowedBy = SlowedBy,
         AbjuredUntilRound = AbjuredUntilRound, DefenseMarks = DefenseMarks, SmiteOfProtectionActive = SmiteOfProtectionActive,
+        SuperiorPreyTurn = SuperiorPreyTurn, SuperiorDefenseTurn = SuperiorDefenseTurn, SuperiorDefenseType = SuperiorDefenseType, NaturesVeilUntilRound = NaturesVeilUntilRound,
         KnockedOut = KnockedOut, Surrendered = Surrendered, GrappledBy = GrappledBy, GrappleDc = GrappleDc, GrappleEscapeDisadvantage = GrappleEscapeDisadvantage, PunchAndGrabTurn = PunchAndGrabTurn,
         HelpedBy = HelpedBy, HideDc = HideDc, NonLethal = NonLethal, InfluenceTried = InfluenceTried,
         Readied = Readied, ReadiedOption = ReadiedOption, ReadiedTarget = ReadiedTarget, Studied = Studied,

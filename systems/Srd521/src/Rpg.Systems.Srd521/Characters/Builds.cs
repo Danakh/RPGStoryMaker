@@ -113,6 +113,9 @@ public static class Builds
             ("class.ranger.defensiveTactics", ["multiattack-defense"]), ("class.ranger.prepared7", ["pass-without-trace"]), ("class.ranger.feat8", ["ability-score-improvement"]),
             ("class.ranger.feat8/feat.abilityScoreImprovement.increases", ["Dexterity", "Constitution"]), ("class.ranger.expertise9", ["Survival", "Perception"]),
             ("class.ranger.prepared9", ["conjure-animals", "plant-growth"]),
+            ("class.ranger.prepared11", ["protection-from-energy"]),
+            ("class.ranger.feat12", ["ability-score-improvement"]), ("class.ranger.feat12/feat.abilityScoreImprovement.increases", ["Dexterity", "Wisdom"]),
+            ("class.ranger.prepared13", ["freedom-of-movement"]), ("class.ranger.prepared15", ["stoneskin"]),
         ],
         ["sorcerer"] =
         [
