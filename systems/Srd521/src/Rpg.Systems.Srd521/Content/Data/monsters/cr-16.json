@@ -1,0 +1,135 @@
+// Monster stat blocks of SRD 5.2.1 ("Monsters A–Z"), checked against both PDFs.
+[
+  {
+    "id": "adult-blue-dragon", "name": {"en": "Adult Blue Dragon", "fr": "Dragon bleu adulte"},
+    "type": {"en": "Huge Dragon (Chromatic), Lawful Evil", "fr": "Dragon (Chromatique) de taille TG, Loyal Mauvais"},
+    "size": "huge", "armorClass": 19, "hitPoints": 212, "hitDice": "17d12+102", "speed": 40, "flySpeed": 80, "initiative": 10,
+    "abilities": {"strength": 25, "dexterity": 10, "constitution": 23, "intelligence": 16, "wisdom": 15, "charisma": 20},
+    "skills": {"perception": 12, "stealth": 5},
+    "savingThrows": {"dexterity": 5, "wisdom": 7},
+    "challengeRating": "16", "experience": 15000, "experienceInLair": 18000, "proficiencyBonus": 5, "darkvision": 120,
+    "immunities": ["lightning"],
+    "traits": [
+      {"kind": "legendaryResistance", "perDay": 3, "perDayInLair": 4, "name": {"en": "Legendary Resistance (3/Day, or 4/Day in Lair)", "fr": "Résistance légendaire (3/jour, ou 4/jour dans son antre)"}, "description": {"en": "If the dragon fails a saving throw, it can choose to succeed instead.", "fr": "Si le dragon rate un jet de sauvegarde, il peut décider de le réussir tout de même."}},
+      {"kind": "multiattack", "count": 3, "replace": ["shatter"], "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Shatter.", "fr": "Le dragon effectue trois attaques de Saignée. Il peut remplacer l’une de ces attaques par une utilisation d’Incantation pour lancer fracassement."}},
+      {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 18): At Will: Detect Magic, Invisibility, Mage Hand, Shatter 1/Day Each: Scrying, Sending", "fr": "Le dragon lance l’un des sorts suivants sans composantes matérielles, le Charisme étant sa caractéristique d’incantation (DD de sauvegarde 18) : À volonté : détection de la magie, fracassement, invisibilité, main du mage 1/jour chacun : communication à distance, scrutation"}}
+    ],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 12, "reach": 10, "damage": "2d8+7", "damageType": "slashing", "extraDamage": "1d10", "extraDamageType": "lightning"}
+    ],
+    "saveAttacks": [
+      {"id": "lightning-breath", "name": {"en": "Lightning Breath", "fr": "Souffle de foudre"}, "ability": "dexterity", "dc": 19, "area": "far", "damage": "11d10", "damageType": "lightning", "halfOnSuccess": true, "recharge": 5},
+      {"id": "shatter", "name": {"en": "Shatter", "fr": "Fracassement"}, "ability": "constitution", "dc": 18, "area": "group", "rangeFeet": 60, "damage": "3d8", "damageType": "thunder", "halfOnSuccess": true, "magical": true}
+    ],
+    // Cloaked Flight (casts Invisibility on itself and flies up to half its Fly Speed) is not modeled: a self-cast condition
+    // combined with a Legendary Action's own movement has no kind yet, and the dragon fights the party, not around them.
+    "legendaryActions": {"uses": 3, "usesInLair": 4, "options": [
+      {"kind": "attack", "id": "tail-swipe", "attackId": "rend", "name": {"en": "Tail Swipe", "fr": "Balayage caudal"}, "description": {"en": "The dragon makes one Rend attack.", "fr": "Le dragon effectue une attaque de Saignée."}},
+      {"kind": "saveAttack", "id": "sonic-boom", "saveAttackId": "shatter", "oncePerRound": true, "name": {"en": "Sonic Boom", "fr": "Fracas tonitruant"}, "description": {"en": "The dragon uses Spellcasting to cast Shatter.", "fr": "Le dragon recourt à Incantation pour lancer fracassement."}}
+    ]}
+  },
+  {
+    "id": "adult-silver-dragon", "name": {"en": "Adult Silver Dragon", "fr": "Dragon d’argent adulte"},
+    "type": {"en": "Huge Dragon (Metallic), Lawful Good", "fr": "Dragon (Métallique) de taille TG, Loyal Bon"},
+    "size": "huge", "armorClass": 19, "hitPoints": 216, "hitDice": "16d12+112", "speed": 40, "flySpeed": 80, "initiative": 10,
+    "abilities": {"strength": 27, "dexterity": 10, "constitution": 25, "intelligence": 16, "wisdom": 13, "charisma": 22},
+    "skills": {"history": 8, "perception": 11, "stealth": 5},
+    "savingThrows": {"dexterity": 5, "wisdom": 6},
+    "challengeRating": "16", "experience": 15000, "experienceInLair": 18000, "proficiencyBonus": 5, "darkvision": 120,
+    "immunities": ["cold"],
+    "traits": [
+      {"kind": "legendaryResistance", "perDay": 3, "perDayInLair": 4, "name": {"en": "Legendary Resistance (3/Day, or 4/Day in Lair)", "fr": "Résistance légendaire (3/jour, ou 4/jour dans son antre)"}, "description": {"en": "If the dragon fails a saving throw, it can choose to succeed instead.", "fr": "Si le dragon rate un jet de sauvegarde, il peut décider de le réussir tout de même."}},
+      {"kind": "multiattack", "count": 3, "replace": ["paralyzing-breath"], "limits": {"ice-knife": 1}, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The dragon makes three Rend attacks. It can replace one attack with a use of (A) Spellcasting to cast Ice Knife or (B) Paralyzing Breath.", "fr": "Le dragon effectue trois attaques de Saignée. Il peut remplacer l’une de ces attaques par une utilisation de (A) Incantation pour lancer couteau de glace ou (B) Souffle paralysant."}},
+      {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 19, +11 to hit with spell attacks): At Will: Detect Magic, Hold Monster, Ice Knife, Shapechange (Beast or Humanoid form only, no Temporary Hit Points gained from the spell, and no Concentration or Temporary Hit Points required to maintain the spell) 1/Day Each: Ice Storm (level 5 version), Zone of Truth", "fr": "Le dragon lance l’un des sorts suivants sans composantes matérielles, le Charisme étant sa caractéristique d’incantation (DD de sauvegarde 19, +11 pour toucher) : À volonté : changement de forme (Bête ou Humanoïde uniquement, le sort ne fait pas gagner de points de vie temporaires, ni Concentration ni points de vie temporaires nécessaires pour maintenir le sort), couteau de glace, détection de la magie, immobilisation de monstre 1/jour chacun : tempête de grêle (au 5e niveau), zone de vérité"}}
+    ],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 13, "reach": 10, "damage": "2d8+8", "damageType": "slashing", "extraDamage": "1d8", "extraDamageType": "cold"},
+      {"id": "ice-knife", "name": {"en": "Ice Knife", "fr": "Couteau de glace"}, "kind": "ranged", "bonus": 11, "rangeNormal": 60, "rangeLong": 60, "damage": "1d10", "damageType": "piercing"}
+    ],
+    "saveAttacks": [
+      {"id": "cold-breath", "name": {"en": "Cold Breath", "fr": "Souffle glacial"}, "ability": "constitution", "dc": 20, "area": "far", "damage": "12d8", "damageType": "cold", "halfOnSuccess": true, "recharge": 5},
+      {"id": "paralyzing-breath", "name": {"en": "Paralyzing Breath", "fr": "Souffle paralysant"}, "ability": "constitution", "dc": 20, "area": "far", "condition": "incapacitated", "repeatSave": true, "worsens": "paralyzed"},
+      {"id": "hold-monster", "name": {"en": "Hold Monster", "fr": "Immobilisation de monstre"}, "ability": "wisdom", "dc": 19, "rangeFeet": 90, "condition": "paralyzed", "repeatSave": true, "magical": true},
+      // Pushed up to 30 feet straight away from the dragon: the push is not modeled, the game's simplification.
+      {"id": "cold-gale", "name": {"en": "Cold Gale", "fr": "Rafale gelée"}, "ability": "dexterity", "dc": 19, "area": "far", "damage": "4d6", "damageType": "cold", "halfOnSuccess": true}
+    ],
+    "legendaryActions": {"uses": 3, "usesInLair": 4, "options": [
+      {"kind": "move", "id": "pounce", "attackId": "rend", "name": {"en": "Pounce", "fr": "Assaut incisif"}, "description": {"en": "The dragon moves up to half its Speed, and it makes one Rend attack.", "fr": "Le dragon se déplace à concurrence de la moitié de sa Vitesse et effectue une attaque de Saignée."}},
+      {"kind": "saveAttack", "id": "chill", "saveAttackId": "hold-monster", "oncePerRound": true, "name": {"en": "Chill", "fr": "On ne bouge plus"}, "description": {"en": "The dragon uses Spellcasting to cast Hold Monster.", "fr": "Le dragon recourt à Incantation pour lancer immobilisation de monstre."}},
+      {"kind": "saveAttack", "id": "cold-gale-legendary", "saveAttackId": "cold-gale", "oncePerRound": true, "name": {"en": "Cold Gale", "fr": "Rafale gelée"}, "description": {"en": "Dexterity Saving Throw: DC 19, each creature in a 60-foot-long, 10-foot-wide Line. Failure: 14 (4d6) Cold damage, and the target is pushed up to 30 feet straight away from the dragon. Success: Half damage only.", "fr": "JS Dextérité : DD 19, chaque créature dans une Ligne de 18 m de long sur 3 m de large. Échec : 14 (4d6) dégâts de froid, et la cible est repoussée du dragon en ligne droite d’un maximum de 9 m. Réussite : demi-dégâts uniquement."}}
+    ]}
+  },
+  {
+    "id": "iron-golem", "name": {"en": "Iron Golem", "fr": "Golem de fer"},
+    "type": {"en": "Large Construct, Unaligned", "fr": "Artificiel de taille G, non aligné"},
+    "size": "large", "armorClass": 20, "hitPoints": 252, "hitDice": "24d10+120", "speed": 30, "initiative": 9,
+    "abilities": {"strength": 24, "dexterity": 9, "constitution": 20, "intelligence": 3, "wisdom": 11, "charisma": 1},
+    "challengeRating": "16", "experience": 15000, "proficiencyBonus": 5, "darkvision": 120,
+    "immunities": ["fire", "poison", "psychic"], "conditionImmunities": ["charmed", "frightened", "paralyzed", "petrified", "poisoned"], "exhaustionImmunity": true,
+    "traits": [
+      {"kind": "damageAbsorption", "damageType": "fire", "name": {"en": "Fire Absorption", "fr": "Absorption du feu"}, "description": {"en": "Whenever the golem is subjected to Fire damage, it takes no damage and instead regains a number of Hit Points equal to the Fire damage dealt.", "fr": "Chaque fois que le golem est soumis à des dégâts de feu, il récupère en fait autant de points de vie que les dégâts de feu infligés."}},
+      {"kind": "text", "name": {"en": "Immutable Form", "fr": "Forme immuable"}, "description": {"en": "The golem can’t shape-shift.", "fr": "Le golem ne peut pas être métamorphosé."}},
+      {"kind": "magicResistance", "name": {"en": "Magic Resistance", "fr": "Résistance à la magie"}, "description": {"en": "The golem has Advantage on saving throws against spells and other magical effects.", "fr": "Le golem a l’Avantage aux jets de sauvegarde contre les sorts et autres effets magiques."}},
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The golem makes two attacks, using Bladed Arm or Fiery Bolt in any combination.", "fr": "Le golem effectue deux attaques, réparties à sa guise entre Lame brachiale et Trait enflammé."}}
+    ],
+    "attacks": [
+      {"id": "bladed-arm", "name": {"en": "Bladed Arm", "fr": "Lame brachiale"}, "kind": "melee", "bonus": 12, "reach": 10, "damage": "3d8+7", "damageType": "slashing", "extraDamage": "3d6", "extraDamageType": "fire"},
+      {"id": "fiery-bolt", "name": {"en": "Fiery Bolt", "fr": "Trait enflammé"}, "kind": "ranged", "bonus": 10, "rangeNormal": 120, "rangeLong": 120, "damage": "8d8", "damageType": "fire"}
+    ],
+    "saveAttacks": [
+      {"id": "poison-breath", "name": {"en": "Poison Breath", "fr": "Souffle empoisonné"}, "ability": "constitution", "dc": 18, "area": "far", "damage": "10d10", "damageType": "poison", "halfOnSuccess": true, "recharge": 6}
+    ]
+  },
+  {
+    "id": "marilith", "name": {"en": "Marilith", "fr": "Marilith"},
+    "type": {"en": "Large Fiend (Demon), Chaotic Evil", "fr": "Fiélon (Démon) de taille G, Chaotique Mauvais"},
+    "size": "large", "armorClass": 16, "hitPoints": 220, "hitDice": "21d10+105", "speed": 40, "initiative": 10,
+    "abilities": {"strength": 18, "dexterity": 20, "constitution": 20, "intelligence": 18, "wisdom": 16, "charisma": 20},
+    "skills": {"perception": 8},
+    "savingThrows": {"strength": 9, "constitution": 10, "wisdom": 8, "charisma": 10},
+    "challengeRating": "16", "experience": 15000, "proficiencyBonus": 5,
+    "resistances": ["cold", "fire", "lightning"], "immunities": ["poison"], "conditionImmunities": ["poisoned"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Demonic Restoration", "fr": "Restauration démoniaque"}, "description": {"en": "If the marilith dies outside the Abyss, its body dissolves into ichor, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Abyss.", "fr": "Si la marilith meurt hors des Abysses, son corps se dissout en ichor et elle en acquiert aussitôt un nouveau en revenant à la vie avec tous ses pv, quelque part dans les Abysses."}},
+      {"kind": "magicResistance", "name": {"en": "Magic Resistance", "fr": "Résistance à la magie"}, "description": {"en": "The marilith has Advantage on saving throws against spells and other magical effects.", "fr": "La marilith a l’Avantage aux jets de sauvegarde contre les sorts et autres effets magiques."}},
+      // Lets it take a Reaction on every turn of the fight, not just one a round: not modeled, the game's simplification
+      // (its only Reaction, Parry, is already available every time it is hit).
+      {"kind": "text", "name": {"en": "Reactive", "fr": "Réactivité"}, "description": {"en": "The marilith can take one Reaction on every turn of combat.", "fr": "La marilith peut jouer une Réaction à chaque tour d’un combat."}},
+      {"kind": "multiattack", "count": 6, "with": ["constrict"], "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The marilith makes six Pact Blade attacks and uses Constrict.", "fr": "La marilith effectue six attaques de Lame de pacte et recourt à Constriction."}},
+      // Teleport (Bonus Action, Recharge 5–6, up to 120 feet) is not modeled: a pure reposition with no attack of its own.
+      {"kind": "text", "name": {"en": "Teleport (Recharge 5–6)", "fr": "Téléportation (recharge 5–6)"}, "description": {"en": "Bonus Action. The marilith teleports up to 120 feet to an unoccupied space it can see.", "fr": "Action Bonus. La marilith se téléporte d’un maximum de 36 m en un espace inoccupé qu’elle voit."}},
+      {"kind": "parry", "bonus": 5, "name": {"en": "Parry", "fr": "Parade"}, "description": {"en": "Reaction. Trigger: The marilith is hit by a melee attack roll while holding a weapon. Response: The marilith adds 5 to its AC against that attack, possibly causing it to miss.", "fr": "Réaction. Déclencheur : la marilith est touchée par jet d’attaque de corps à corps alors qu’elle tient une arme. Conséquences : la marilith ajoute 5 à sa CA contre cette attaque, ce qui peut la faire rater."}}
+    ],
+    "attacks": [
+      {"id": "pact-blade", "name": {"en": "Pact Blade", "fr": "Lame de pacte"}, "kind": "melee", "bonus": 10, "damage": "1d10+5", "damageType": "slashing", "extraDamage": "2d6", "extraDamageType": "necrotic"}
+    ],
+    "saveAttacks": [
+      {"id": "constrict", "name": {"en": "Constrict", "fr": "Constriction"}, "ability": "strength", "dc": 17, "maxSize": "medium", "damage": "2d10+4", "damageType": "bludgeoning", "grapple": {"escapeDc": 14, "maxSize": "medium", "while": ["restrained"]}}
+    ]
+  },
+  {
+    "id": "planetar", "name": {"en": "Planetar", "fr": "Planétar"},
+    "type": {"en": "Large Celestial (Angel), Lawful Good", "fr": "Céleste (Ange) de taille G, Loyal Bon"},
+    "size": "large", "armorClass": 19, "hitPoints": 262, "hitDice": "21d10+147", "speed": 40, "flySpeed": 120, "initiative": 10,
+    "abilities": {"strength": 24, "dexterity": 20, "constitution": 24, "intelligence": 19, "wisdom": 22, "charisma": 25},
+    "skills": {"perception": 11},
+    "savingThrows": {"strength": 12, "constitution": 12, "wisdom": 11, "charisma": 12},
+    "challengeRating": "16", "experience": 15000, "proficiencyBonus": 5,
+    "resistances": ["radiant"], "conditionImmunities": ["charmed", "frightened"], "exhaustionImmunity": true,
+    "traits": [
+      {"kind": "text", "name": {"en": "Divine Awareness", "fr": "Vigilance divine"}, "description": {"en": "The planetar knows if it hears a lie.", "fr": "Le planétar reconnaît un mensonge quand il en entend un."}},
+      {"kind": "text", "name": {"en": "Exalted Restoration", "fr": "Restauration exaltée"}, "description": {"en": "If the planetar dies outside Mount Celestia, its body disappears, and it gains a new body instantly, reviving with all its Hit Points somewhere in Mount Celestia.", "fr": "Si le planétar meurt hors du Mont Céleste, son corps disparaît et il en acquiert aussitôt un nouveau en revenant à la vie avec tous ses pv, quelque part sur le Mont Céleste."}},
+      {"kind": "magicResistance", "name": {"en": "Magic Resistance", "fr": "Résistance à la magie"}, "description": {"en": "The planetar has Advantage on saving throws against spells and other magical effects.", "fr": "Le planétar a l’Avantage aux jets de sauvegarde contre les sorts et autres effets magiques."}},
+      {"kind": "multiattack", "count": 3, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The planetar makes three Radiant Sword attacks or uses Holy Burst twice (the game plays Holy Burst once, the game's simplification).", "fr": "Le planétar effectue trois attaques d’Épée radiante ou recourt deux fois à Éruption bénie (le jeu n’y recourt qu’une fois, simplification du jeu)."}},
+      {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The planetar casts one of the following spells, requiring no Material components and using Charisma as spellcasting ability (spell save DC 20): At Will: Detect Evil and Good 1/Day Each: Commune, Control Weather, Dispel Evil and Good, Raise Dead", "fr": "Le planétar lance l’un des sorts suivants sans composantes matérielles, le Charisme étant sa caractéristique d’incantation (DD de sauvegarde 20) : À volonté : détection du mal et du bien 1/jour chacun : communion, contrôle du climat, dissipation du mal et du bien, rappel à la vie"}},
+      {"kind": "text", "name": {"en": "Divine Aid (2/Day)", "fr": "Soutien divin (2/jour)"}, "description": {"en": "Bonus Action. The planetar casts Cure Wounds, Invisibility, Lesser Restoration, or Remove Curse, using the same spellcasting ability as Spellcasting.", "fr": "Action Bonus. Le planétar lance délivrance des malédictions, invisibilité, restauration partielle ou soins, avec la même caractéristique d’incantation que pour Incantation."}}
+    ],
+    "spells": [{"spell": "cure-wounds", "level": 1, "dc": 20, "attackBonus": 12, "perDay": 2, "bonusAction": true, "pool": "divine-aid", "ability": "charisma"}, {"spell": "lesser-restoration", "level": 2, "dc": 20, "attackBonus": 12, "perDay": 2, "bonusAction": true, "pool": "divine-aid", "ability": "charisma"}],
+    "attacks": [
+      {"id": "radiant-sword", "name": {"en": "Radiant Sword", "fr": "Épée radiante"}, "kind": "melee", "bonus": 12, "reach": 10, "damage": "2d6+7", "damageType": "slashing", "extraDamage": "4d8", "extraDamageType": "radiant"}
+    ],
+    "saveAttacks": [
+      {"id": "holy-burst", "name": {"en": "Holy Burst", "fr": "Éruption bénie"}, "ability": "dexterity", "dc": 20, "area": "group", "rangeFeet": 120, "damage": "7d6", "damageType": "radiant", "halfOnSuccess": true}
+    ]
+  }
+]

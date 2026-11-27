@@ -1,15 +1,20 @@
 using Rpg.Core.Dice;
+using Rpg.Systems.Srd521.Characters;
 using Rpg.Systems.Srd521.Combat;
 using Rpg.Systems.Srd521.Conditions;
 using Rpg.Systems.Srd521.Content;
 using Rpg.Systems.Srd521.Definitions;
+using Rpg.Systems.Srd521.Tests.Characters;
+using Rpg.Systems.Srd521.Tests.Game;
 
 namespace Rpg.Systems.Srd521.Tests.Combat;
 
 /// <summary>
-/// The stat blocks of Challenge Rating 15 (milestone 2b): the Adult Bronze and Green Dragons' Legendary Actions and their
-/// Spellcasting replace options (Repulsion Breath, Mind Spike, Guiding Light, Mind Invasion, Pounce, Thunderclap, Noxious
-/// Miasma), Mummy Lord's curse, Dreadful Glare and Legendary Actions, and Purple Worm's grapple and Swallow.
+/// The stat blocks of Challenge Rating 15 and 16 (milestone 2b): the four adult dragons' Legendary Actions and their
+/// Spellcasting replace options (Repulsion Breath, Mind Spike, Shatter, Ice Knife, Paralyzing Breath, Guiding Light, Mind
+/// Invasion, Sonic Boom, Chill, Cold Gale, Pounce, Thunderclap, Noxious Miasma, Tail Swipe), Mummy Lord's curse, Dreadful
+/// Glare and Legendary Actions, Purple Worm's grapple and Swallow, Iron Golem's Fire Absorption, Marilith's Constrict and
+/// Parry, Planetar's Holy Burst and Divine Aid.
 /// </summary>
 public class Cr15And16MonsterTests
 {
@@ -24,10 +29,12 @@ public class Cr15And16MonsterTests
     private static ScriptedRandomSource Misses() => new(Enumerable.Repeat(1, 2000).ToArray());
 
     [Fact]
-    public void TheCatalog_HoldsTheFourStatBlocksOfChallengeRating15()
+    public void TheCatalog_HoldsTheFourStatBlocksOfChallengeRating15AndTheFiveOfChallengeRating16()
     {
         var cr15 = Catalog.Monsters.Values.Where(m => m.ChallengeRating == "15").Select(m => m.Id).Order().ToList();
+        var cr16 = Catalog.Monsters.Values.Where(m => m.ChallengeRating == "16").Select(m => m.Id).Order().ToList();
         Assert.Equal(["adult-bronze-dragon", "adult-green-dragon", "mummy-lord", "purple-worm"], cr15);
+        Assert.Equal(["adult-blue-dragon", "adult-silver-dragon", "iron-golem", "marilith", "planetar"], cr16);
 
         var m = Catalog.Monsters;
         Assert.Equal((13000, 15000), (m["adult-bronze-dragon"].Experience, m["adult-bronze-dragon"].ExperienceInLair));
@@ -35,21 +42,38 @@ public class Cr15And16MonsterTests
         Assert.Equal((13000, 15000), (m["mummy-lord"].Experience, m["mummy-lord"].ExperienceInLair));
         Assert.Equal(13000, m["purple-worm"].Experience);
         Assert.Null(m["purple-worm"].ExperienceInLair);
+        Assert.Equal((15000, 18000), (m["adult-blue-dragon"].Experience, m["adult-blue-dragon"].ExperienceInLair));
+        Assert.Equal((15000, 18000), (m["adult-silver-dragon"].Experience, m["adult-silver-dragon"].ExperienceInLair));
+        Assert.Equal(15000, m["iron-golem"].Experience);
+        Assert.Equal(15000, m["marilith"].Experience);
+        Assert.Equal(15000, m["planetar"].Experience);
 
-        // Only the two dragons and Mummy Lord have Legendary Actions (checked block by block against the SRD); the worm has none.
+        // Only the four dragons and Mummy Lord have Legendary Actions (checked block by block against the SRD).
+        Assert.Null(m["iron-golem"].LegendaryActions);
+        Assert.Null(m["marilith"].LegendaryActions);
+        Assert.Null(m["planetar"].LegendaryActions);
         Assert.Null(m["purple-worm"].LegendaryActions);
-        foreach (var legendary in new[] { "adult-bronze-dragon", "adult-green-dragon", "mummy-lord" })
-            Assert.Equal((3, 4), (m[legendary].LegendaryActions!.Uses, m[legendary].LegendaryActions!.UsesInLair));
+        foreach (var dragon in new[] { "adult-bronze-dragon", "adult-green-dragon", "adult-blue-dragon", "adult-silver-dragon", "mummy-lord" })
+            Assert.Equal((3, 4), (m[dragon].LegendaryActions!.Uses, m[dragon].LegendaryActions!.UsesInLair));
     }
 
     [Fact]
     public void TraitTexts_PairTheFrenchAndEnglishOfTheSameTrait()
     {
         string Fr(string monster, string english) => Catalog.Monsters[monster].Traits.Single(t => t.Name.English == english).Name.French;
+        Assert.Equal("Absorption du feu", Fr("iron-golem", "Fire Absorption"));
+        Assert.Equal("Restauration démoniaque", Fr("marilith", "Demonic Restoration"));
+        Assert.Equal("Réactivité", Fr("marilith", "Reactive"));
+        Assert.Equal("Vigilance divine", Fr("planetar", "Divine Awareness"));
+        Assert.Equal("Restauration exaltée", Fr("planetar", "Exalted Restoration"));
         Assert.Equal("Restauration funeste", Fr("mummy-lord", "Undead Restoration"));
         Assert.Equal("Fouisseur", Fr("purple-worm", "Tunneler"));
         Assert.Equal("Rayon traçant", Catalog.Monsters["adult-bronze-dragon"].Attacks.Single(a => a.Id == "guiding-bolt").Name.French);
         Assert.Equal("Épine mentale", Catalog.Monsters["adult-green-dragon"].SaveAttacks.Single(a => a.Id == "mind-spike").Name.French);
+        Assert.Equal("Fracassement", Catalog.Monsters["adult-blue-dragon"].SaveAttacks.Single(a => a.Id == "shatter").Name.French);
+        Assert.Equal("Immobilisation de monstre", Catalog.Monsters["adult-silver-dragon"].SaveAttacks.Single(a => a.Id == "hold-monster").Name.French);
+        Assert.Equal("Constriction", Catalog.Monsters["marilith"].SaveAttacks.Single().Name.French);
+        Assert.Equal("Éruption bénie", Catalog.Monsters["planetar"].SaveAttacks.Single().Name.French);
     }
 
     // ───────────── Legendary Actions: data-driven options ─────────────
@@ -76,6 +100,32 @@ public class Cr15And16MonsterTests
         var miasma = Assert.IsType<SaveAttackLegendaryAction>(legendary.Options.Single(o => o.Id == "noxious-miasma-legendary"));
         Assert.Equal("noxious-miasma", miasma.SaveAttackId);
         Assert.True(miasma.OncePerRound);
+    }
+
+    [Fact]
+    public void AnAdultBlueDragon_HasTailSwipeAndSonicBoomAsDataDrivenLegendaryOptions()
+    {
+        var legendary = Catalog.Monsters["adult-blue-dragon"].LegendaryActions!;
+        var swipe = Assert.IsType<AttackLegendaryAction>(legendary.Options.Single(o => o.Id == "tail-swipe"));
+        Assert.Equal("rend", swipe.AttackId);
+        var boom = Assert.IsType<SaveAttackLegendaryAction>(legendary.Options.Single(o => o.Id == "sonic-boom"));
+        Assert.Equal("shatter", boom.SaveAttackId);
+        Assert.True(boom.OncePerRound);
+        // Cloaked Flight (self Invisibility + fly movement) has no Legendary Action kind yet: only 2 of its 3 options are modeled.
+        Assert.Equal(2, legendary.Options.Count);
+    }
+
+    [Fact]
+    public void AnAdultSilverDragon_HasPounceChillAndColdGaleAsDataDrivenLegendaryOptions()
+    {
+        var legendary = Catalog.Monsters["adult-silver-dragon"].LegendaryActions!;
+        var pounce = Assert.IsType<MoveLegendaryAction>(legendary.Options.Single(o => o.Id == "pounce"));
+        Assert.Equal("rend", pounce.AttackId);
+        var chill = Assert.IsType<SaveAttackLegendaryAction>(legendary.Options.Single(o => o.Id == "chill"));
+        Assert.Equal("hold-monster", chill.SaveAttackId);
+        var gale = Assert.IsType<SaveAttackLegendaryAction>(legendary.Options.Single(o => o.Id == "cold-gale-legendary"));
+        Assert.Equal("cold-gale", gale.SaveAttackId);
+        Assert.True(gale.OncePerRound);
     }
 
     [Fact]
@@ -137,14 +187,42 @@ public class Cr15And16MonsterTests
         Assert.True(fight.Player.HitPoints <= before, Text(fight));
     }
 
+    [Fact]
+    public void AnAdultSilverDragonsColdGale_DealsColdDamage()
+    {
+        var fight = Fight.Start(Catalog, FightTests.Thorin(), [new EnemyGroup("adult-silver-dragon", 1, CombatRange.Near)], new SeededRandomSource(1));
+        var dragon = fight.Enemies[0];
+        var gale = Catalog.Monsters["adult-silver-dragon"].SaveAttacks.Single(a => a.Id == "cold-gale");
+        int before = fight.Player.HitPoints;
+        fight.MonsterSaveAttack(dragon, gale, fight.Player, partOfAttack: true);
+        Assert.Contains("Rafale gelée", Text(fight));
+        Assert.True(fight.Player.HitPoints <= before, Text(fight));
+    }
+
+    [Fact]
+    public void AnAdultSilverDragonsChill_CanParalyzeWithHoldMonster()
+    {
+        bool paralyzed = false;
+        for (ulong seed = 1; seed <= 40 && !paralyzed; seed++)
+        {
+            var fight = Fight.Start(Catalog, FightTests.Thorin(), [new EnemyGroup("adult-silver-dragon", 1, CombatRange.Near)], new SeededRandomSource(seed));
+            var dragon = fight.Enemies[0];
+            var holdMonster = Catalog.Monsters["adult-silver-dragon"].SaveAttacks.Single(a => a.Id == "hold-monster");
+            fight.MonsterSaveAttack(dragon, holdMonster, fight.Player, partOfAttack: true);
+            Assert.Contains("Immobilisation de monstre", Text(fight));
+            paralyzed = fight.Player.Conditions.Has(Condition.Paralyzed);
+        }
+        Assert.True(paralyzed);
+    }
+
     // ───────────── Multiattack replace options ─────────────
     //
     // A monster this strong often paralyzes or kills Thorin within Fight.Start's own auto-play (it runs every turn up to
     // the player's next one, which can span several rounds while the player can't act): the condition to look for must
     // already be checked once right after Start, not only inside the EndTurn loop that follows (which would otherwise
-    // never run at all for such a seed). Repulsion Breath deals no damage, so the automatic tactics' expected-damage
-    // scoring almost never replaces a Rend with it on its own: it is exercised directly instead (the same data the
-    // "replace" swap would use, <see cref="Fight.MonsterSaveAttack"/>).
+    // never run at all for such a seed). Repulsion Breath and Paralyzing Breath deal no (or little) damage, so the
+    // automatic tactics' expected-damage scoring almost never replaces a Rend with them on its own: they are exercised
+    // directly instead (the same data the "replace" swap would use, <see cref="Fight.MonsterSaveAttack"/>).
 
     [Fact]
     public void AnAdultBronzeDragonsRepulsionBreath_CanKnockTheTargetProneOnAFailedSave()
@@ -179,6 +257,46 @@ public class Cr15And16MonsterTests
             }
         }
         Assert.True(cast);
+    }
+
+    [Fact]
+    public void AnAdultBlueDragonsShatter_CanReplaceOneRendForThunderDamage()
+    {
+        bool cast = false;
+        for (ulong seed = 1; seed <= 60 && !cast; seed++)
+        {
+            var fight = Start("adult-blue-dragon", CombatRange.Near, seed);
+            cast = Text(fight).Contains("Fracassement");
+            for (int i = 0; i < 3 && !fight.IsOver && !cast; i++)
+            {
+                fight.EndTurn();
+                cast = Text(fight).Contains("Fracassement");
+            }
+        }
+        Assert.True(cast);
+    }
+
+    [Fact]
+    public void AnAdultSilverDragonsParalyzingBreath_CanWorsenIncapacitatedIntoParalyzed()
+    {
+        var paralyzingBreath = Catalog.Monsters["adult-silver-dragon"].SaveAttacks.Single(a => a.Id == "paralyzing-breath");
+        bool worsened = false;
+        for (ulong seed = 1; seed <= 40 && !worsened; seed++)
+        {
+            var fight = Fight.Start(Catalog, FightTests.Thorin(), [new EnemyGroup("adult-silver-dragon", 1, CombatRange.Near)], new SeededRandomSource(seed));
+            if (fight.IsOver)
+                continue;
+            var dragon = fight.Enemies[0];
+            fight.MonsterSaveAttack(dragon, paralyzingBreath, fight.Player, partOfAttack: true);
+            if (!fight.Player.Conditions.Has(Condition.Incapacitated))
+                continue;
+            for (int i = 0; i < 3 && !fight.IsOver && !worsened; i++)
+            {
+                fight.EndTurn();
+                worsened = fight.Player.Conditions.Has(Condition.Paralyzed);
+            }
+        }
+        Assert.True(worsened);
     }
 
     // ───────────── Mummy Lord ─────────────
@@ -231,6 +349,91 @@ public class Cr15And16MonsterTests
         Assert.True(swallowed);
     }
 
+    // ───────────── Iron Golem ─────────────
+
+    [Fact]
+    public void AnIronGolem_RegainsHitPoints_FromFireDamageInsteadOfTakingIt()
+    {
+        var elora = MagicTests.Elora();
+        bool healed = false;
+        for (ulong seed = 1; seed <= 200 && !healed; seed++)
+        {
+            var fight = Fight.Start(Catalog, elora, [new EnemyGroup("iron-golem", 1, CombatRange.Near)], new SeededRandomSource(seed));
+            if (fight.IsOver || !fight.Current.IsPlayer)
+                continue;
+            var golem = fight.Enemies[0];
+            golem.HitPoints = golem.MaxHitPoints / 2;
+            int before = golem.HitPoints;
+            fight.CastSpell("fire-bolt", golem.Id);
+            healed = golem.HitPoints > before;
+            if (healed)
+                Assert.Contains("Absorption du feu", Text(fight));
+        }
+        Assert.True(healed);
+    }
+
+    // ───────────── Marilith ─────────────
+
+    [Fact]
+    public void AMariliths_Constrict_CanGrappleAndRestrainTheTarget()
+    {
+        bool grappled = false;
+        for (ulong seed = 1; seed <= 80 && !grappled; seed++)
+        {
+            var fight = Start("marilith", CombatRange.Melee, seed);
+            var marilith = fight.Enemies[0];
+            grappled = fight.Player.GrappledBy == marilith.Id && fight.Player.Conditions.Has(Condition.Restrained);
+            for (int i = 0; i < 3 && !fight.IsOver && !grappled; i++)
+            {
+                fight.EndTurn();
+                grappled = fight.Player.GrappledBy == marilith.Id && fight.Player.Conditions.Has(Condition.Restrained);
+            }
+        }
+        Assert.True(grappled);
+    }
+
+    [Fact]
+    public void AMariliths_Parry_CanMakeAMeleeAttackMiss()
+    {
+        bool parried = false;
+        for (ulong seed = 1; seed <= 100 && !parried; seed++)
+        {
+            var fight = Fight.Start(Catalog, FightTests.Thorin(), [new EnemyGroup("marilith", 1, CombatRange.Melee)], new SeededRandomSource(seed));
+            if (fight.IsOver || !fight.Current.IsPlayer)
+                continue;
+            fight.Attack("greatsword", fight.Enemies[0].Id);
+            parried = Text(fight).Contains("pare (");
+        }
+        Assert.True(parried);
+    }
+
+    // ───────────── Planetar ─────────────
+
+    [Fact]
+    public void APlanetarsHolyBurst_HitsEveryoneAtTheTargetsDistance_HalfOnASuccess()
+    {
+        var fight = Fight.Start(Catalog, FightTests.Thorin(), [new EnemyGroup("planetar", 1, CombatRange.Near)], new SeededRandomSource(1));
+        var planetar = fight.Enemies[0];
+        int before = fight.Player.HitPoints;
+        var holyBurst = Catalog.Monsters["planetar"].SaveAttacks.Single(a => a.Id == "holy-burst");
+        fight.MonsterSaveAttack(planetar, holyBurst, fight.Player);
+        Assert.Contains("Éruption bénie", Text(fight));
+        Assert.True(fight.Player.HitPoints <= before, Text(fight));
+    }
+
+    [Fact]
+    public void APlanetarsDivineAid_CanHealABloodiedAllyAsABonusAction()
+    {
+        var planetarDefinition = Catalog.Monsters["planetar"];
+        var fight = Fight.Start(Catalog, FightTests.Thorin(), [new EnemyGroup("planetar", 1, CombatRange.Far)], new SeededRandomSource(1));
+        var planetar = fight.Enemies[0];
+        planetar.HitPoints = planetar.MaxHitPoints / 2;
+        var cureWounds = planetarDefinition.Spells.Single(s => s.Spell == "cure-wounds");
+        int before = planetar.HitPoints;
+        fight.MonsterCastSpell(planetar, cureWounds, planetar);
+        Assert.True(planetar.HitPoints > before, Text(fight));
+    }
+
     // ───────────── Every stat block fights to the end without errors ─────────────
 
     [Theory]
@@ -238,6 +441,11 @@ public class Cr15And16MonsterTests
     [InlineData("adult-green-dragon")]
     [InlineData("mummy-lord")]
     [InlineData("purple-worm")]
+    [InlineData("adult-blue-dragon")]
+    [InlineData("adult-silver-dragon")]
+    [InlineData("iron-golem")]
+    [InlineData("marilith")]
+    [InlineData("planetar")]
     public void EveryNewMonster_FightsToTheEndWithoutErrors(string monster)
     {
         for (ulong seed = 1; seed <= 3; seed++)

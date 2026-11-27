@@ -97,7 +97,7 @@ public class FightTests
         // Every stat block of the SRD (the Giant Fly of the Figurine of Wondrous Power aside); milestone 2b adds CR 11 and up.
         Assert.Equal(242, Catalog.Monsters.Values.Count(m => !m.Summoned && ChallengeRatings.Value(m.ChallengeRating) <= 5));
         Assert.All(Catalog.Monsters.Values.Where(m => !m.Summoned), m => Assert.True(ChallengeRatings.Value(m.ChallengeRating) <= 30));
-        Assert.Equal(242 + 17 + 24 + 7 + 2 + 6 + 3 + 4, Catalog.Monsters.Values.Count(m => !m.Summoned)); // CR 0–5, CR 6–7, CR 8–10, CR 11, CR 12, CR 13, CR 14, CR 15
+        Assert.Equal(242 + 17 + 24 + 7 + 2 + 6 + 3 + 4 + 5, Catalog.Monsters.Values.Count(m => !m.Summoned)); // CR 0–5, CR 6–7, CR 8–10, CR 11, CR 12, CR 13, CR 14, CR 15, CR 16
         Assert.Equal(4, Catalog.Monsters.Values.Count(m => m.Summoned && m.Id.StartsWith("otherworldly-steed", StringComparison.Ordinal))); // Find Steed, spell levels 2 to 5
         // Steeds (levels 2 to 5), Giant Insects (4 to 9), Draconic Spirits (5 to 9), Animated Objects (5 to 9).
         Assert.Equal(4 + 6 + 5 + 5, Catalog.Monsters.Values.Count(m => m.Summoned));
