@@ -177,6 +177,9 @@ public static class CharacterEvaluator
         // Dragon Wings: once per Long Rest.
         if (stats.DragonWingsSource is { } dragonWings)
             stats.DragonWings = new LimitedUse(CharacterStats.DragonWingsId, dragonWings, 1);
+        // Holy Nimbus: once per Long Rest.
+        if (stats.HolyNimbusSource is { } holyNimbus)
+            stats.HolyNimbus = new LimitedUse(CharacterStats.HolyNimbusId, holyNimbus, 1);
         ComputeDerived(sheet, catalog, stats, walker, errors);
 
         return new CharacterEvaluation { Stats = stats, PendingChoices = pending, Errors = errors };
@@ -869,6 +872,12 @@ public static class CharacterEvaluator
                     break;
                 case SuperiorHuntersDefenseGrant:
                     stats.SuperiorHuntersDefenseSource ??= new LocalizedText("Défense de chasseur supérieure", "Superior Hunter's Defense");
+                    break;
+                case AuraExpansionGrant:
+                    stats.AuraExpanded = true;
+                    break;
+                case HolyNimbusGrant:
+                    stats.HolyNimbusSource ??= new LocalizedText("Nimbe sacré", "Holy Nimbus");
                     break;
                 case OverchannelGrant:
                     stats.OverchannelSource ??= new LocalizedText("Surcharge magique", "Overchannel");

@@ -1,7 +1,7 @@
 [
   {
     "id": "paladin", "name": { "en": "Paladin", "fr": "Paladin" },
-    "hitDie": 10, "maxLevel": 15,
+    "hitDie": 10, "maxLevel": 20,
     "primaryAbilities": ["strength", "charisma"],
     "proficiencies": [
       { "kind": "savingThrows", "abilities": ["wisdom", "charisma"] },
@@ -21,7 +21,7 @@
         "name": { "en": "Spellcasting", "fr": "Sorts" },
         "description": { "en": "You have learned to cast spells through prayer and meditation, using Charisma and a Holy Symbol as a Spellcasting Focus. You prepare two level 1 Paladin spells and have two level 1 spell slots, regained on a Long Rest; the number of prepared spells and slots grows with your Paladin level.", "fr": "Vous avez appris à lancer des sorts grâce à la prière et à la méditation, avec le Charisme et un symbole sacré comme focaliseur d’incantation. Vous préparez deux sorts de Paladin du 1er niveau et disposez de deux emplacements de sorts du 1er niveau, récupérés au terme d’un Repos long ; le nombre de sorts préparés et d’emplacements augmente avec votre niveau de Paladin." },
         "grants": [
-          { "kind": "spellcasting", "caster": "half", "ability": "charisma", "list": "paladin", "slots": [[2], [2], [3], [3], [4, 2], [4, 2], [4, 3], [4, 3], [4, 3, 2], [4, 3, 2], [4, 3, 3], [4, 3, 3], [4, 3, 3, 1], [4, 3, 3, 1], [4, 3, 3, 2]] },
+          { "kind": "spellcasting", "caster": "half", "ability": "charisma", "list": "paladin", "slots": [[2], [2], [3], [3], [4, 2], [4, 2], [4, 3], [4, 3], [4, 3, 2], [4, 3, 2], [4, 3, 3], [4, 3, 3], [4, 3, 3, 1], [4, 3, 3, 1], [4, 3, 3, 2], [4, 3, 3, 2], [4, 3, 3, 3, 1], [4, 3, 3, 3, 1], [4, 3, 3, 3, 2], [4, 3, 3, 3, 2]] },
           { "kind": "spellChoice", "choiceId": "class.paladin.prepared", "count": 2, "list": "paladin", "level": 1,
             "prompt": { "en": "Paladin: choose two level 1 spells to prepare", "fr": "Paladin : choisissez deux sorts du 1er niveau à préparer" } } ] } },
       { "level": 1, "feature": { "id": "weapon-mastery",
@@ -73,6 +73,7 @@
                 { "kind": "alwaysPreparedSpells", "list": "paladin", "spells": ["aid", "zone-of-truth"], "level": 5 },
                 { "kind": "alwaysPreparedSpells", "list": "paladin", "spells": ["beacon-of-hope", "dispel-magic"], "level": 9 },
                 { "kind": "alwaysPreparedSpells", "list": "paladin", "spells": ["freedom-of-movement", "guardian-of-faith"], "level": 13 },
+                { "kind": "alwaysPreparedSpells", "list": "paladin", "spells": ["commune", "flame-strike"], "level": 17 },
                 { "kind": "channelDivinityEffect", "effect": "sacredWeapon" } ],
               "features": [
                 { "level": 7, "feature": { "id": "aura-of-devotion",
@@ -82,7 +83,11 @@
                 { "level": 15, "feature": { "id": "smite-of-protection",
                   "name": { "en": "Smite of Protection", "fr": "Châtiment de protection" },
                   "description": { "en": "Your magical smite now radiates protective energy. Whenever you cast Divine Smite, you and your allies have Half Cover while in your Aura of Protection. The aura has this benefit until the start of your next turn.", "fr": "Votre châtiment magique rayonne désormais d’une énergie protectrice. Chaque fois que vous lancez châtiment divin, vous-même et vos alliés bénéficiez d’un Abri partiel dans votre Aura de protection. L’aura bénéficie de cette aptitude jusqu’au début de votre tour suivant." },
-                  "grants": [ { "kind": "smiteOfProtection" } ] } }
+                  "grants": [ { "kind": "smiteOfProtection" } ] } },
+                { "level": 20, "feature": { "id": "holy-nimbus",
+                  "name": { "en": "Holy Nimbus", "fr": "Nimbe sacré" },
+                  "description": { "en": "As a Bonus Action, you can imbue your Aura of Protection with holy power, granting the benefits below for 10 minutes or until you end them (no action required). Once you use this feature, you can't use it again until you finish a Long Rest. You can also restore your use of it by expending a level 5 spell slot (no action required). Holy Ward: you have Advantage on any saving throw you are forced to make by a Fiend or an Undead. Radiant Damage: whenever an enemy starts its turn in the aura, that creature takes Radiant damage equal to your Charisma modifier plus your Proficiency Bonus. Sunlight: the aura is filled with Bright Light that is sunlight.", "fr": "Par une action Bonus, votre Aura de protection est renforcée de puissance sacrée, ce qui octroie les bénéfices ci-après pendant 10 minutes ou jusqu’à ce que vous décidiez d’y mettre fin (pas d’action requise). Une fois que vous avez utilisé cette aptitude, vous devez terminer un Repos long pour pouvoir y recourir de nouveau. Vous pouvez également retrouver son usage en dépensant un emplacement de sort du 5e niveau (pas d’action requise). Périmètre sacré : vous bénéficiez de l’Avantage à tout jet de sauvegarde que vous contraint d’effectuer un Fiélon ou un Mort-vivant. Dégâts radiants : chaque fois qu’un ennemi débute son tour dans l’aura, cette créature subit un total de dégâts radiants égal à votre modificateur de Charisme + votre bonus de maîtrise. Lumière du soleil : l’aura est inondée d’une Lumière vive qui est la lumière du soleil." },
+                  "grants": [ { "kind": "holyNimbus" } ] } }
               ] }
           ] } ] } },
       { "level": 4, "feature": { "id": "ability-score-improvement",
@@ -163,7 +168,31 @@
         "name": { "en": "Spellcasting (level 15)", "fr": "Sorts (niveau 15)" },
         "description": { "en": "You prepare twelve spells of levels 1 to 4 and have two level 4 spell slots.", "fr": "Vous préparez douze sorts des niveaux 1 à 4 et disposez de deux emplacements de sorts du 4e niveau." },
         "grants": [ { "kind": "spellChoice", "choiceId": "class.paladin.prepared15", "count": 1, "list": "paladin", "level": 4, "upToLevel": true,
-          "prompt": { "en": "Paladin level 15: choose one more spell of levels 1 to 4 to prepare", "fr": "Paladin niveau 15 : choisissez un sort de plus, des niveaux 1 à 4, à préparer" } } ] } }
+          "prompt": { "en": "Paladin level 15: choose one more spell of levels 1 to 4 to prepare", "fr": "Paladin niveau 15 : choisissez un sort de plus, des niveaux 1 à 4, à préparer" } } ] } },
+      { "level": 16, "feature": { "id": "ability-score-improvement-16",
+        "name": { "en": "Ability Score Improvement", "fr": "Amélioration de caractéristique" },
+        "description": { "en": "You gain the Ability Score Improvement feat or another feat of your choice for which you qualify.", "fr": "Vous recevez le don Amélioration de caractéristique ou un autre don de votre choix pour lequel vous remplissez les conditions." },
+        "grants": [ { "kind": "featChoice", "choiceId": "class.paladin.feat16", "categories": ["general", "origin"], "scoped": true,
+          "prompt": { "en": "Level 16: choose a feat (Ability Score Improvement or another)", "fr": "Niveau 16 : choisissez un don (Amélioration de caractéristique ou un autre)" } } ] } },
+      { "level": 17, "feature": { "id": "spellcasting-17",
+        "name": { "en": "Spellcasting (level 17)", "fr": "Sorts (niveau 17)" },
+        "description": { "en": "You prepare fourteen spells of levels 1 to 5 and have one level 5 spell slot.", "fr": "Vous préparez quatorze sorts des niveaux 1 à 5 et disposez d’un emplacement de sort du 5e niveau." },
+        "grants": [ { "kind": "spellChoice", "choiceId": "class.paladin.prepared17", "count": 2, "list": "paladin", "level": 5, "upToLevel": true,
+          "prompt": { "en": "Paladin level 17: choose two more spells of levels 1 to 5 to prepare", "fr": "Paladin niveau 17 : choisissez deux sorts de plus, des niveaux 1 à 5, à préparer" } } ] } },
+      { "level": 18, "feature": { "id": "aura-expansion",
+        "name": { "en": "Aura Expansion", "fr": "Aura étendue" },
+        "description": { "en": "Your Aura of Protection is now a 30-foot Emanation.", "fr": "Votre Aura de protection est désormais une Émanation de 9 m." },
+        "grants": [ { "kind": "auraExpansion" } ] } },
+      { "level": 19, "feature": { "id": "epic-boon",
+        "name": { "en": "Level 19: Epic Boon", "fr": "Niveau 19 : Faveur épique" },
+        "description": { "en": "You gain an Epic Boon feat (see \"Feats\") or another feat of your choice for which you qualify.", "fr": "Vous recevez un don de Faveur épique (cf. « Dons ») ou un autre don de votre choix pour lequel vous remplissez les conditions." },
+        "grants": [ { "kind": "featChoice", "choiceId": "class.paladin.feat19", "categories": ["epicBoon", "general", "origin", "fightingStyle"], "scoped": true,
+          "prompt": { "en": "Level 19: choose a feat (an Epic Boon or another)", "fr": "Niveau 19 : choisissez un don (une Faveur épique ou un autre)" } } ] } },
+      { "level": 19, "feature": { "id": "spellcasting-19",
+        "name": { "en": "Spellcasting (level 19)", "fr": "Sorts (niveau 19)" },
+        "description": { "en": "You prepare fifteen spells of levels 1 to 5 and have two level 5 spell slots.", "fr": "Vous préparez quinze sorts des niveaux 1 à 5 et disposez de deux emplacements de sorts du 5e niveau." },
+        "grants": [ { "kind": "spellChoice", "choiceId": "class.paladin.prepared19", "count": 1, "list": "paladin", "level": 5, "upToLevel": true,
+          "prompt": { "en": "Paladin level 19: choose one more spell of levels 1 to 5 to prepare", "fr": "Paladin niveau 19 : choisissez un sort de plus, des niveaux 1 à 5, à préparer" } } ] } }
     ],
     "equipment": [
       { "id": "A", "gold": "9 gp", "items": [

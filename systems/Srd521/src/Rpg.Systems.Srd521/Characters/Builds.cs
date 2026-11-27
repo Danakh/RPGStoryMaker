@@ -126,6 +126,10 @@ public static class Builds
             ("class.paladin.prepared11", ["daylight"]),
             ("class.paladin.feat12", ["ability-score-improvement"]), ("class.paladin.feat12/feat.abilityScoreImprovement.increases", ["Charisma", "Wisdom"]),
             ("class.paladin.prepared13", ["banishment"]), ("class.paladin.prepared15", ["death-ward"]),
+            ("class.paladin.feat16", ["ability-score-improvement"]), ("class.paladin.feat16/feat.abilityScoreImprovement.increases", ["Charisma", "Constitution"]),
+            ("class.paladin.prepared17", ["aura-of-life", "dispel-evil-and-good"]),
+            ("class.paladin.feat19", ["boon-of-truesight"]), ("class.paladin.feat19/feat.boonOfTruesight.increase", ["Charisma"]),
+            ("class.paladin.prepared19", ["greater-restoration"]),
         ],
         ["ranger"] =
         [

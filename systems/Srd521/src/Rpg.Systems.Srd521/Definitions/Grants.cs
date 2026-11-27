@@ -168,6 +168,8 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(RelentlessHunterGrant), "relentlessHunter")]
 [JsonDerivedType(typeof(NaturesVeilGrant), "naturesVeil")]
 [JsonDerivedType(typeof(SuperiorHuntersDefenseGrant), "superiorHuntersDefense")]
+[JsonDerivedType(typeof(AuraExpansionGrant), "auraExpansion")]
+[JsonDerivedType(typeof(HolyNimbusGrant), "holyNimbus")]
 [JsonDerivedType(typeof(RelentlessRageGrant), "relentlessRage")]
 [JsonDerivedType(typeof(ImprovedBrutalStrikeGrant), "improvedBrutalStrike")]
 [JsonDerivedType(typeof(PersistentRageGrant), "persistentRage")]
@@ -344,6 +346,19 @@ public sealed record NaturesVeilGrant : Grant;
 
 /// <summary>Hunter Superior Hunter's Defense (level 15): a Reaction to taking damage gives Resistance to that damage type until the end of the turn.</summary>
 public sealed record SuperiorHuntersDefenseGrant : Grant;
+
+// ───────────── Paladin levels 16 to 20 ─────────────
+
+/// <summary>Paladin Aura Expansion (level 18): the Aura of Protection is now a 30-foot Emanation (the game's reading: it reaches the Paladin's own band and the next one, instead of their band alone).</summary>
+public sealed record AuraExpansionGrant : Grant;
+
+/// <summary>
+/// Oath of Devotion Holy Nimbus (level 20): Bonus Action, once per Long Rest, for 10 minutes or until ended: Radiant damage
+/// (Charisma modifier + Proficiency Bonus) to an enemy starting its turn in the Aura of Protection (<c>Combat/FightPaladinRanger16To20.cs</c>).
+/// Not modeled: Advantage on a saving throw forced by a Fiend or Undead (the engine does not track who forces a save) and the
+/// aura counting as sunlight (restoring the use by expending a level 5 spell slot is not modeled either).
+/// </summary>
+public sealed record HolyNimbusGrant : Grant;
 
 /// <summary>Evoker Overchannel (level 14): deal maximum damage with a Wizard spell slot of levels 1–5 that deals damage; escalating Necrotic self-damage after the first use since the last Long Rest.</summary>
 public sealed record OverchannelGrant : Grant;

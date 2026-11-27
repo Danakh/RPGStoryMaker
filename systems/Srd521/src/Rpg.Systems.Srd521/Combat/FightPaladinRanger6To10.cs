@@ -16,9 +16,16 @@ public sealed partial class Fight
 {
     // ───────────── Auras ─────────────
 
-    /// <summary>The Paladins whose Aura of Protection covers <paramref name="c"/> (itself included): conscious, in the same band.</summary>
+    /// <summary>
+    /// Whether <paramref name="c"/> stands within <paramref name="paladin"/>'s Aura of Protection band: the Paladin's own
+    /// band (10-foot Emanation), or also the next one after Aura Expansion (level 18, 30-foot Emanation).
+    /// </summary>
+    private bool InAuraOf(Combatant paladin, Combatant c) =>
+        RangeBetween(paladin, c) <= (StatsOf(paladin).AuraExpanded ? CombatRange.Near : CombatRange.Melee);
+
+    /// <summary>The Paladins whose Aura of Protection covers <paramref name="c"/> (itself included): conscious, in the band.</summary>
     private IEnumerable<Combatant> AuraBearers(Combatant c) =>
-        !c.OnPartySide ? [] : PartySide.Where(p => p.IsPlayer && !p.Incapacitated && RangeBetween(p, c) == CombatRange.Melee && StatsOf(p).AuraOfProtectionSource is not null);
+        !c.OnPartySide ? [] : PartySide.Where(p => p.IsPlayer && !p.Incapacitated && StatsOf(p).AuraOfProtectionSource is not null && InAuraOf(p, c));
 
     /// <summary>The bonus to saving throws of the best aura covering <paramref name="c"/> (a creature benefits from one aura at a time).</summary>
     private (int Bonus, LocalizedText Source)? AuraOfProtectionFor(Combatant c)
@@ -47,6 +54,7 @@ public sealed partial class Fight
         if (c.AbjuredUntilRound > 0 && Round > c.AbjuredUntilRound)
             EndAbjured(c, new("1 minute écoulée", "1 minute elapsed"));
         EndNaturesVeilIfDue(c);
+        HolyNimbusDamage(c);
         // Aura of Devotion / Courage: a Charmed or Frightened ally in the aura is freed (the game's rule: the condition ends
         // instead of being suppressed while it stands there).
         if (c.IsPlayer && !c.IsDown)

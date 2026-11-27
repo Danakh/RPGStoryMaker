@@ -220,6 +220,7 @@ public sealed record CombatantState
     public bool DragonWingsActive { get; init; }
     public int PeerlessAimTurn { get; init; } = -1;
     public bool NightSpiritHiding { get; init; }
+    public bool HolyNimbusActive { get; init; }
 
     internal static CombatantState From(Combatant c) => new()
     {
@@ -249,6 +250,7 @@ public sealed record CombatantState
         StudiedTargetId = c.StudiedTargetId, StudiedTurns = c.StudiedTurns, StaggeringBlowBy = c.StaggeringBlowBy, StaggeringBlowDisadvantage = c.StaggeringBlowDisadvantage,
         SunderingBlowBy = c.SunderingBlowBy, DazedPending = c.DazedPending, Dazed = c.Dazed,
         DragonWingsActive = c.DragonWingsActive, PeerlessAimTurn = c.PeerlessAimTurn, NightSpiritHiding = c.NightSpiritHiding,
+        HolyNimbusActive = c.HolyNimbusActive,
         KnockedOut = c.KnockedOut, Surrendered = c.Surrendered, GrappledBy = c.GrappledBy, GrappleDc = c.GrappleDc, GrappleEscapeDisadvantage = c.GrappleEscapeDisadvantage, PunchAndGrabTurn = c.PunchAndGrabTurn,
         HelpedBy = c.HelpedBy, HideDc = c.HideDc, NonLethal = c.NonLethal, InfluenceTried = c.InfluenceTried,
         Readied = c.Readied, ReadiedOption = c.ReadiedOption, ReadiedTarget = c.ReadiedTarget, Studied = c.Studied,
@@ -284,6 +286,7 @@ public sealed record CombatantState
         StudiedTargetId = StudiedTargetId, StudiedTurns = StudiedTurns, StaggeringBlowBy = StaggeringBlowBy, StaggeringBlowDisadvantage = StaggeringBlowDisadvantage,
         SunderingBlowBy = SunderingBlowBy, DazedPending = DazedPending, Dazed = Dazed,
         DragonWingsActive = DragonWingsActive, PeerlessAimTurn = PeerlessAimTurn, NightSpiritHiding = NightSpiritHiding,
+        HolyNimbusActive = HolyNimbusActive,
         KnockedOut = KnockedOut, Surrendered = Surrendered, GrappledBy = GrappledBy, GrappleDc = GrappleDc, GrappleEscapeDisadvantage = GrappleEscapeDisadvantage, PunchAndGrabTurn = PunchAndGrabTurn,
         HelpedBy = HelpedBy, HideDc = HideDc, NonLethal = NonLethal, InfluenceTried = InfluenceTried,
         Readied = Readied, ReadiedOption = ReadiedOption, ReadiedTarget = ReadiedTarget, Studied = Studied,

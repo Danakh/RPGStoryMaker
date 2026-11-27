@@ -483,6 +483,7 @@ public static class ActivatedAbilities
         .. ClericDruid11To15Abilities.All,
         .. PaladinRangerAbilities.All,
         .. PaladinRanger11To15Abilities.All,
+        .. PaladinRanger16To20Abilities.All,
         .. BardWarlock11To15Abilities.All,
         .. WizardSorcerer11To15Abilities.All,
         .. EpicBoonAbilities.All,

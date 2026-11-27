@@ -57,8 +57,8 @@ public class PaladinRanger11To15Tests
             sheet = Builds.AtLevel(raised, level, Catalog);
             Stats(sheet);
         }
-        Assert.Equal(15, Advancement.LevelCap(Catalog.Classes[classId]));
-        Assert.Equal(15, Advancement.Apply(sheet with { Experience = 300000 }, Catalog).Sheet.Level);
+        int cap = Advancement.LevelCap(Catalog.Classes[classId]);
+        Assert.Equal(cap, Advancement.Apply(sheet with { Experience = 1_000_000 }, Catalog).Sheet.Level);
     }
 
     [Theory]
