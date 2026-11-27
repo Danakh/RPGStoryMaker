@@ -176,6 +176,8 @@ public sealed record CombatantState
     public int HordeTurn { get; init; } = -1;
     public bool StunPending { get; init; }
     public int StunTurn { get; init; } = -1;
+    public bool PendingHurl { get; init; }
+    public int HurlTurn { get; init; } = -1;
     /// <summary>Older saves: stunned by the player character (now <see cref="StunnedBy"/>).</summary>
     public bool StunnedByPlayer { get; init; }
     public string? StunnedBy { get; init; }
@@ -225,7 +227,7 @@ public sealed record CombatantState
         Raging = c.Raging, RageKeptTurn = c.RageKeptTurn, Reckless = c.Reckless, FrenzyTurn = c.FrenzyTurn, BrutalStrike = c.BrutalStrike, BrutalStrikeTurn = c.BrutalStrikeTurn, TacticalMaster = c.TacticalMaster, HamstrungBy = c.HamstrungBy,
         PendingSmite = c.PendingSmite, PendingSmiteSlot = c.PendingSmiteSlot, SearingDice = c.SearingDice, SearingDc = c.SearingDc, Shining = c.Shining, Burning = c.Burning, OiledUntilRound = c.OiledUntilRound, SacredWeapon = c.SacredWeapon,
         Marked = c.Marked, Hexed = c.Hexed, EnsnaredDice = c.EnsnaredDice, ColossusTurn = c.ColossusTurn, HordeTurn = c.HordeTurn,
-        StunPending = c.StunPending, StunTurn = c.StunTurn, StunnedBy = c.StunnedBy, ConcentrationBy = c.ConcentrationBy, Staggered = c.Staggered,
+        StunPending = c.StunPending, StunTurn = c.StunTurn, PendingHurl = c.PendingHurl, HurlTurn = c.HurlTurn, StunnedBy = c.StunnedBy, ConcentrationBy = c.ConcentrationBy, Staggered = c.Staggered,
         InnateSorcery = c.InnateSorcery, WildShapeForm = c.WildShapeForm, ExtendedConcentration = c.ExtendedConcentration, Fleeing = c.Fleeing,
         Fled = c.Fled, MoraleChecked = c.MoraleChecked, Routed = c.Routed,
         SurgeUsed = c.SurgeUsed, CleaveUsed = c.CleaveUsed, NickUsed = c.NickUsed, FreeInteractionUsed = c.FreeInteractionUsed, AttackManipulations = c.AttackManipulations, LightExtraAttackUsed = c.LightExtraAttackUsed, LightAttackItemId = c.LightAttackItemId,
@@ -257,7 +259,7 @@ public sealed record CombatantState
         Raging = Raging, RageKeptTurn = RageKeptTurn, Reckless = Reckless, FrenzyTurn = FrenzyTurn, BrutalStrike = BrutalStrike, BrutalStrikeTurn = BrutalStrikeTurn, TacticalMaster = TacticalMaster, HamstrungBy = HamstrungBy,
         PendingSmite = PendingSmite, PendingSmiteSlot = PendingSmiteSlot, SearingDice = SearingDice, SearingDc = SearingDc, Shining = Shining, Burning = Burning, OiledUntilRound = OiledUntilRound, SacredWeapon = SacredWeapon,
         Marked = Marked, Hexed = Hexed, EnsnaredDice = EnsnaredDice, ColossusTurn = ColossusTurn, HordeTurn = HordeTurn,
-        StunPending = StunPending, StunTurn = StunTurn, StunnedBy = StunnedBy ?? (StunnedByPlayer ? Fight.HeroId : null), ConcentrationBy = ConcentrationBy, Staggered = Staggered,
+        StunPending = StunPending, StunTurn = StunTurn, PendingHurl = PendingHurl, HurlTurn = HurlTurn, StunnedBy = StunnedBy ?? (StunnedByPlayer ? Fight.HeroId : null), ConcentrationBy = ConcentrationBy, Staggered = Staggered,
         InnateSorcery = InnateSorcery, WildShapeForm = WildShapeForm, ExtendedConcentration = ExtendedConcentration, Fleeing = Fleeing,
         Fled = Fled, MoraleChecked = MoraleChecked, Routed = Routed,
         SurgeUsed = SurgeUsed, CleaveUsed = CleaveUsed, NickUsed = NickUsed, FreeInteractionUsed = FreeInteractionUsed, AttackManipulations = AttackManipulations, LightExtraAttackUsed = LightExtraAttackUsed, LightAttackItemId = LightAttackItemId,

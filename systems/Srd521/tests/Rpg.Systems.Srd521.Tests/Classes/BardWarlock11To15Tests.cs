@@ -3,6 +3,7 @@ using Rpg.Systems.Srd521.Abilities;
 using Rpg.Systems.Srd521.Characters;
 using Rpg.Systems.Srd521.Checks;
 using Rpg.Systems.Srd521.Combat;
+using Rpg.Systems.Srd521.Conditions;
 using Rpg.Systems.Srd521.Content;
 using Rpg.Systems.Srd521.Definitions;
 
@@ -10,7 +11,7 @@ namespace Rpg.Systems.Srd521.Tests.Classes;
 
 /// <summary>
 /// Bard and Warlock levels 11 to 15: spell slots up to level 8 (Bard) / Mystic Arcanum (Warlock, no Pact Magic slot spent),
-/// Peerless Skill, Hurl Through Hell. (The Warlock side is added once its class data lands: Jalon 2b.)
+/// Peerless Skill, Hurl Through Hell.
 /// </summary>
 public class BardWarlock11To15Tests
 {
@@ -31,11 +32,14 @@ public class BardWarlock11To15Tests
     private static string Text(Fight fight) => string.Join("\n", fight.Log.Select(e => e.Text.French));
 
     private static CharacterSheet Lirien(int level) => At(BardTests.Lirien(), level);
+    private static CharacterSheet Morwen(int level) => At(WarlockTests.Morwen(), level);
 
-    [Fact]
-    public void LevelUp_From10To15_KeepsTheCharacterComplete_AndStopsAtTheCap()
+    [Theory]
+    [InlineData("bard")]
+    [InlineData("warlock")]
+    public void LevelUp_From10To15_KeepsTheCharacterComplete_AndStopsAtTheCap(string classId)
     {
-        var sheet = Lirien(10);
+        var sheet = classId == "bard" ? Lirien(10) : Morwen(10);
         for (int level = 11; level <= 15; level++)
         {
             var (raised, note) = Advancement.Apply(sheet with { Experience = Advancement.ExperienceThresholds[level - 1] }, Catalog);
@@ -44,7 +48,7 @@ public class BardWarlock11To15Tests
             sheet = At(raised, level);
             Stats(sheet);
         }
-        Assert.Equal(15, Advancement.LevelCap(Catalog.Classes["bard"]));
+        Assert.Equal(15, Advancement.LevelCap(Catalog.Classes[classId]));
         Assert.Equal(15, Advancement.Apply(sheet with { Experience = 400000 }, Catalog).Sheet.Level);
     }
 
@@ -133,12 +137,105 @@ public class BardWarlock11To15Tests
         Assert.Contains("touché", Text(fight));
     }
 
-    // ───────────── Automatic tactic ─────────────
+    // ───────────── Warlock ─────────────
 
     [Fact]
-    public void AutomaticTurns_AtLevel15_Finish()
+    public void Warlock_PactSlots_GrowToThree_StillOfLevel5()
     {
-        var sheet = Lirien(15);
+        Assert.Equal([0, 0, 0, 0, 3], Stats(Morwen(11)).SpellSlots.Select(s => s.Maximum));
+        Assert.Equal([0, 0, 0, 0, 3], Stats(Morwen(13)).SpellSlots.Select(s => s.Maximum));
+        Assert.Equal([0, 0, 0, 0, 3], Stats(Morwen(15)).SpellSlots.Select(s => s.Maximum));
+    }
+
+    [Fact]
+    public void Invocations_GrowTo8At12And9At15()
+    {
+        Assert.Equal(7, Invocations(Morwen(11)));
+        Assert.Equal(8, Invocations(Morwen(12)));
+        Assert.Equal(8, Invocations(Morwen(13)));
+        Assert.Equal(9, Invocations(Morwen(15)));
+    }
+
+    private static int Invocations(CharacterSheet sheet) => sheet.Choices.Count(c => c.Key.StartsWith("class.warlock.invocation", StringComparison.Ordinal) && !c.Key.Contains('/'));
+
+    [Fact]
+    public void MysticArcanum_IsAbsentBeforeLevel11()
+    {
+        Assert.DoesNotContain(Stats(Morwen(10)).Spells, s => s.Spell.Id == "circle-of-death");
+    }
+
+    [Fact]
+    public void MysticArcanum_CastsOnceWithoutASlot_ThenExhausted_ThenRecoveredOnLongRest()
+    {
+        var eleven = Stats(Morwen(11));
+        var known = eleven.Spells.Single(s => s.Spell.Id == "circle-of-death");
+        Assert.NotNull(known.FreeCastId);
+        // Warlock slots never reach level 6: the arcanum spell is cast only through its free use.
+        Assert.Equal(5, eleven.SpellSlots.Count);
+
+        var fight = Start(Morwen(11), "goblin-warrior", CombatRange.Near, 20, 1);
+        fight.CastSpell("circle-of-death", "goblin-warrior");
+        Assert.Contains("sans emplacement (une fois par Repos long)", Text(fight));
+        var afterCast = Stats(fight.ResultingSheet);
+        Assert.Equal(0, afterCast.RemainingUses(afterCast.FreeCasts.Single(f => f.Id == afterCast.Spells.Single(s => s.Spell.Id == "circle-of-death").FreeCastId)));
+
+        // Exhausted: no slot of level 6 exists, so casting it again fails.
+        var second = Start(fight.ResultingSheet, "goblin-warrior", CombatRange.Near, 20, 1);
+        Assert.Throws<Rpg.Localization.LocalizedException>(() => second.CastSpell("circle-of-death", "goblin-warrior"));
+
+        // Recovered on a Long Rest.
+        var rested = Rests.LongRest(afterCast).Sheet;
+        var afterRest = Stats(rested);
+        Assert.Equal(1, afterRest.RemainingUses(afterRest.FreeCasts.Single(f => f.Id == afterRest.Spells.Single(s => s.Spell.Id == "circle-of-death").FreeCastId)));
+    }
+
+    [Fact]
+    public void MysticArcanum_GainsLevel7And8Spells_AtLevels13And15()
+    {
+        var thirteen = Stats(Morwen(13));
+        Assert.Contains(thirteen.Spells, s => s.Spell.Id == "finger-of-death" && s.FreeCastId is not null);
+        var fifteen = Stats(Morwen(15));
+        Assert.Contains(fifteen.Spells, s => s.Spell.Id == "power-word-stun" && s.FreeCastId is not null);
+    }
+
+    [Fact]
+    public void HurlThroughHell_IsAbsentBeforeLevel14()
+    {
+        Assert.Null(Stats(Morwen(13)).HurlThroughHell);
+        Assert.NotNull(Stats(Morwen(14)).HurlThroughHell);
+    }
+
+    [Fact]
+    public void HurlThroughHell_PlannedAndConsumedOnAHit_DealsDamageAndIncapacitates_ThenRecoveredOnLongRest()
+    {
+        // Init (player, enemy), attack roll (hit), weapon damage, Hurl's save (fails), then its 8d10: the ogre (68 HP)
+        // survives Incapacitated instead of being killed outright.
+        var fight = Start(Morwen(14), "ogre", CombatRange.Melee, 20, 1, 15, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1);
+        Assert.Null(fight.CanHurlThroughHell());
+        fight.HurlThroughHellPlan();
+        Assert.Contains("prévue pour la prochaine attaque", Text(fight));
+
+        var dagger = fight.AttacksOf(fight.Player).First(o => o.ItemId == "dagger");
+        fight.Attack(dagger.Id, fight.Enemies[0].Id);
+        Assert.Contains("Traversée des enfers", Text(fight));
+        Assert.True(fight.Enemies[0].Conditions.Has(Condition.Incapacitated), Text(fight));
+
+        // Already used this turn, no use left either way.
+        Assert.NotNull(fight.CanHurlThroughHell());
+
+        var rested = Rests.LongRest(Stats(fight.ResultingSheet)).Sheet;
+        var next = Start(rested, "ogre", CombatRange.Near, 20, 1);
+        Assert.Null(next.CanHurlThroughHell());
+    }
+
+    // ───────────── Automatic tactic ─────────────
+
+    [Theory]
+    [InlineData("bard")]
+    [InlineData("warlock")]
+    public void AutomaticTurns_AtLevel15_Finish(string classId)
+    {
+        var sheet = classId == "bard" ? Lirien(15) : Morwen(15);
         bool usedHighLevelMagic = false;
         for (int seed = 1; seed <= 6; seed++)
         {
@@ -147,11 +244,12 @@ public class BardWarlock11To15Tests
             Assert.True(fight.IsOver);
             var text = Text(fight);
             usedHighLevelMagic |= text.Contains("sans emplacement (une fois par Repos long)", StringComparison.Ordinal)
+                || text.Contains("Traversée des enfers", StringComparison.Ordinal)
                 || text.Contains("Compétence hors pair", StringComparison.Ordinal)
                 || text.Contains("emplacement du niveau 6", StringComparison.Ordinal)
                 || text.Contains("emplacement du niveau 7", StringComparison.Ordinal)
                 || text.Contains("emplacement du niveau 8", StringComparison.Ordinal);
         }
-        Assert.True(usedHighLevelMagic, "the automatic turn never used a level 11-15 feature of the Bard");
+        Assert.True(usedHighLevelMagic, $"the automatic turn never used a level 11-15 feature of the {classId}");
     }
 }

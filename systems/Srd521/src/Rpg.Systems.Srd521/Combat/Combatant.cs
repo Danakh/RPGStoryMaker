@@ -293,6 +293,9 @@ public sealed partial class Combatant
     /// <summary>Player character: Stunning Strike readied for the next Monk hit of this turn; turn it was used.</summary>
     internal bool StunPending { get; set; }
     internal int StunTurn { get; set; } = -1;
+    /// <summary>Player character: Hurl Through Hell planned for the next hit of this turn; turn it was used (once per turn).</summary>
+    internal bool PendingHurl { get; set; }
+    internal int HurlTurn { get; set; } = -1;
     /// <summary>Id of the party character whose Stunning Strike stuns it, until the start of that character's next turn; null otherwise.</summary>
     internal string? StunnedBy { get; set; }
     /// <summary>

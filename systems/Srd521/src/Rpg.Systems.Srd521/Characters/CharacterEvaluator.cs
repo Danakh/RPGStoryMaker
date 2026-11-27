@@ -755,6 +755,9 @@ public static class CharacterEvaluator
                 case PeerlessSkillGrant:
                     stats.PeerlessSkillSource ??= new LocalizedText("Compétence hors pair", "Peerless Skill");
                     break;
+                case HurlThroughHellGrant:
+                    stats.HurlThroughHell = new LimitedUse(CharacterStats.HurlThroughHellId, new LocalizedText("Traversée des enfers", "Hurl Through Hell"), 1);
+                    break;
                 case AgonizingBlastGrant:
                     stats.AgonizingBlastSource ??= source;
                     break;

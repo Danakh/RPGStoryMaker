@@ -623,6 +623,7 @@ public sealed partial class Fight
         c.PendingSmite = null;
         c.PendingSmiteSlot = null;
         c.StunPending = false;
+        c.PendingHurl = false;
         if (c.Readied)
             EndReady(c);
         if (c.IsPlayer)
@@ -2036,6 +2037,8 @@ public sealed partial class Fight
             SuperiorHuntersPrey(attacker, target, critical);
             MinorElementalsDamage(attacker, target, critical);
             Lifedrinker(attacker, option, target, critical);
+            if (!target.Dead)
+                HurlThroughHell(attacker, option, target);
         }
         // Remarkable Athlete: a free move right after a Critical Hit.
         if (critical && attacker.IsPlayer && option.SpellId is null && Stats().RemarkableAthleteSource is { } athlete && !attacker.IsDown)

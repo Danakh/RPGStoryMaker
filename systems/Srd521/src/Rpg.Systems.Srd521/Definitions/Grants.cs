@@ -107,6 +107,7 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(LifedrinkerGrant), "lifedrinker")]
 [JsonDerivedType(typeof(DarkOnesOwnLuckGrant), "darkOnesOwnLuck")]
 [JsonDerivedType(typeof(PeerlessSkillGrant), "peerlessSkill")]
+[JsonDerivedType(typeof(HurlThroughHellGrant), "hurlThroughHell")]
 [JsonDerivedType(typeof(WildShapeGrant), "wildShape")]
 [JsonDerivedType(typeof(WildShapeFormsChoiceGrant), "wildShapeForms")]
 [JsonDerivedType(typeof(WildResurgenceGrant), "wildResurgence")]
@@ -392,6 +393,9 @@ public sealed record DarkOnesOwnLuckGrant : Grant;
 
 /// <summary>College of Lore Peerless Skill (level 14): a failed ability check or attack roll can be boosted with the Bardic Inspiration die, not spent when it still fails.</summary>
 public sealed record PeerlessSkillGrant : Grant;
+
+/// <summary>Fiend Patron Hurl Through Hell (level 14): once per turn, planned for the next hit, a failed Charisma save deals 8d10 Psychic damage (unless the target is a Fiend) and Incapacitates it until the end of the Warlock's next turn; one use per Long Rest.</summary>
+public sealed record HurlThroughHellGrant : Grant;
 
 /// <summary>Druid Wild Shape: <see cref="Uses"/> per Long Rest, <see cref="ShortRestRecovery"/> regained on a Short Rest.</summary>
 public sealed record WildShapeGrant(int Uses = 2, int ShortRestRecovery = 1) : Grant;

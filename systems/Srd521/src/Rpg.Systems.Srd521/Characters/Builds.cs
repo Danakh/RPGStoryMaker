@@ -143,6 +143,12 @@ public static class Builds
             ("class.warlock.feat8", ["ability-score-improvement"]), ("class.warlock.feat8/feat.abilityScoreImprovement.increases", ["Charisma", "Constitution"]),
             ("class.warlock.prepared8", ["blight"]), ("class.warlock.invocation9", ["visions-of-distant-realms"]), ("class.warlock.prepared9", ["hold-monster"]),
             ("class.warlock.cantrips10", ["poison-spray"]), ("class.warlock.fiendishResilience", ["fire"]),
+            ("class.warlock.prepared11", ["dream"]), ("class.warlock.arcanum11", ["circle-of-death"]),
+            ("class.warlock.feat12", ["ability-score-improvement"]), ("class.warlock.feat12/feat.abilityScoreImprovement.increases", ["Charisma", "Constitution"]),
+            ("class.warlock.invocation12", ["devils-sight"]),
+            ("class.warlock.prepared13", ["mislead"]), ("class.warlock.arcanum13", ["finger-of-death"]),
+            ("class.warlock.prepared15", ["vampiric-touch"]), ("class.warlock.arcanum15", ["power-word-stun"]),
+            ("class.warlock.invocation15", ["one-with-shadows"]),
         ],
     };
 

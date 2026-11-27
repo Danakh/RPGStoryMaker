@@ -116,7 +116,7 @@ public sealed partial class CharacterStats
     public IEnumerable<LimitedUse> LimitedUses =>
         new[] { SecondWind, ActionSurge, ChannelDivinity, Rage, LayOnHands, Indomitable, WholenessOfBody, Focus, UncannyMetabolism, InnateSorcery, SorceryPoints, SorcerousRestoration, BardicInspiration, WildShape,
             BreathWeapon, GiantAncestry, LargeForm, AdrenalineRush, RelentlessEndurance }.Concat(SpellSlots).Concat(FreeCasts).Append(ArcaneRecovery)
-            .Append(DarkOnesOwnLuck).Append(Tireless).OfType<LimitedUse>();
+            .Append(DarkOnesOwnLuck).Append(Tireless).Append(HurlThroughHell).OfType<LimitedUse>();
 
     public const string ActionSurgeId = "action-surge";
     /// <summary>Fighter Action Surge (level 2).</summary>
@@ -259,6 +259,9 @@ public sealed partial class CharacterStats
     public LimitedUse? DarkOnesOwnLuck { get; internal set; }
     /// <summary>Peerless Skill (College of Lore level 14): boosts a failed ability check or attack roll with the character's own Bardic Inspiration die; not spent when it still fails.</summary>
     public LocalizedText? PeerlessSkillSource { get; internal set; }
+    public const string HurlThroughHellId = "hurl-through-hell";
+    /// <summary>Hurl Through Hell (Fiend Patron level 14): once per turn (planned ahead of the hit), one use per Long Rest.</summary>
+    public LimitedUse? HurlThroughHell { get; internal set; }
 
     /// <summary>Hunter's Prey options (Hunter).</summary>
     public LocalizedText? ColossusSlayerSource { get; internal set; }
