@@ -1387,6 +1387,13 @@ public sealed partial class Srd521PlayerCharacter(CharacterSheet sheet, RulesCat
                 Sheet = peerlessSheet;
                 inspired = inspired is null ? peerless : LocalizedText.Create(l => inspired[l] + peerless[l]);
             }
+            // Boon of Fate, Improve Fate (the game's rule: see Definitions.BoonOfFateGrant).
+            var fateSheet = Sheet;
+            if (EpicBoons.BoostFate(Stats(), ref fateSheet, ref result, random) is { } fate)
+            {
+                Sheet = fateSheet;
+                inspired = inspired is null ? fate : LocalizedText.Create(l => inspired[l] + fate[l]);
+            }
         }
         var reason = action.GetText("reason");
         var detail = D20TestText.Describe(result, label);

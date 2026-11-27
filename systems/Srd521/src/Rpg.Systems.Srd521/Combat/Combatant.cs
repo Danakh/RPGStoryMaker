@@ -152,6 +152,10 @@ public sealed partial class Combatant
     internal int LifedrinkerTurn { get; set; } = -1;
     /// <summary>Steady Aim: Advantage on the next attack roll of this turn counter; -1 when not aiming.</summary>
     internal int SteadyAimTurn { get; set; } = -1;
+    /// <summary>Boon of Combat Prowess, Peerless Aim: the turn counter it was last used, so it is not used again until the next turn; -1 when never used.</summary>
+    internal int PeerlessAimTurn { get; set; } = -1;
+    /// <summary>Boon of the Night Spirit, Merge with Shadows: Invisible until the start of the next turn (cleared in <c>Fight.BeginTurn</c>).</summary>
+    internal bool NightSpiritHiding { get; set; }
 
     // Spells.
     /// <summary>Guiding Bolt: the next attack against this creature has Advantage until this turn counter.</summary>

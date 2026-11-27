@@ -74,10 +74,13 @@ public sealed partial class Fight
 
     /// <summary>
     /// Whether <paramref name="viewer"/> sees <paramref name="target"/> despite the Invisible condition: See Invisibility or
-    /// True Seeing on the viewer, or the target in the Bright Light of a light revealing the invisible (Lantern of Revealing, lit and unhooded).
+    /// True Seeing on the viewer, Boon of Truesight (<c>boon-of-truesight</c>: the game's rule, its 60-foot range is not enforced,
+    /// like the other light prerequisites this engine does not check), or the target in the Bright Light of a light revealing
+    /// the invisible (Lantern of Revealing, lit and unhooded).
     /// </summary>
     public bool SeesInvisible(Combatant viewer, Combatant target) =>
-        HasEffect(viewer, Magic.Spellcasting.SeeInvisibilityEffect) || HasEffect(viewer, "true-seeing") || Revealed(target);
+        HasEffect(viewer, Magic.Spellcasting.SeeInvisibilityEffect) || HasEffect(viewer, "true-seeing")
+        || (viewer.IsPlayer && StatsOf(viewer).Feats.Contains(BoonOfTruesight)) || Revealed(target);
 
     /// <summary>Whether <paramref name="c"/> stands in the Bright Light of a light revealing Invisible creatures (the party's lights).</summary>
     public bool Revealed(Combatant c)

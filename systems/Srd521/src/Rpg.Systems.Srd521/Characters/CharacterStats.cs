@@ -115,7 +115,7 @@ public sealed partial class CharacterStats
     /// <summary>Every limited-use feature of the character: Second Wind, Action Surge, Channel Divinity, spell slots, free casts, Arcane Recovery.</summary>
     public IEnumerable<LimitedUse> LimitedUses =>
         new[] { SecondWind, ActionSurge, ChannelDivinity, Rage, LayOnHands, Indomitable, WholenessOfBody, Focus, UncannyMetabolism, InnateSorcery, SorceryPoints, SorcerousRestoration, BardicInspiration, WildShape,
-            BreathWeapon, GiantAncestry, LargeForm, AdrenalineRush, RelentlessEndurance, PersistentRage, IntimidatingPresence }.Concat(SpellSlots).Concat(FreeCasts).Append(ArcaneRecovery)
+            BreathWeapon, GiantAncestry, LargeForm, AdrenalineRush, RelentlessEndurance, PersistentRage, IntimidatingPresence, BoonOfFate, SpellRecall }.Concat(SpellSlots).Concat(FreeCasts).Append(ArcaneRecovery)
             .Append(DarkOnesOwnLuck).Append(Tireless).Append(HurlThroughHell).Append(DragonWings).OfType<LimitedUse>();
 
     public const string ActionSurgeId = "action-surge";
@@ -370,6 +370,11 @@ public sealed partial class CharacterStats
     public List<D20Modifier> AbilityCheckBonuses { get; } = [];
     /// <summary>Scores an item sets (Gauntlets of Ogre Power: Strength 19), applied when higher.</summary>
     public Dictionary<Ability, int> AbilityMinimums { get; } = [];
+    /// <summary>
+    /// The cap of an ability score raised above <see cref="AbilityScores.CharacterMaximum"/> by an Epic Boon feat
+    /// (<see cref="AbilityScoreIncreaseChoiceGrant.Maximum"/> 30); missing = the usual 20.
+    /// </summary>
+    public Dictionary<Ability, int> AbilityMaximums { get; } = [];
     /// <summary>Advantage on checks with a skill (Boots of Elvenkind).</summary>
     public Dictionary<Skill, LocalizedText> SkillAdvantages { get; } = [];
     /// <summary>Advantage on Initiative rolls (Sentinel Shield).</summary>
@@ -592,4 +597,26 @@ public sealed partial class CharacterStats
 
         return setup;
     }
+
+    // ───────────── Epic Boons (level 19) ─────────────
+
+    // Boon of Combat Prowess (boon-of-combat-prowess), Boon of Irresistible Offense (boon-of-irresistible-offense),
+    // Boon of the Night Spirit (boon-of-the-night-spirit) and Boon of Truesight (boon-of-truesight) are read straight from
+    // Feats by Combat/FightEpicBoons.cs and Combat/FightLight.cs; they carry no other state here. Boon of Dimensional
+    // Travel is Misty Step cast at will (Content/Data/feats.json, no engine code).
+
+    /// <summary>
+    /// Boon of Irresistible Offense: the ability (Strength or Dexterity) its Ability Score Increase raised
+    /// (<see cref="AbilityScoreIncreaseChoiceGrant.ForOverwhelmingStrike"/>), read by Overwhelming Strike's extra damage on a
+    /// natural 20 (the current score, not the +1 alone).
+    /// </summary>
+    public Ability? IrresistibleOffenseAbility { get; internal set; }
+
+    public const string BoonOfFateId = "boon-of-fate";
+    /// <summary>Boon of Fate, Improve Fate (the game's rule: see <see cref="BoonOfFateGrant"/>).</summary>
+    public LimitedUse? BoonOfFate { get; internal set; }
+
+    public const string SpellRecallId = "spell-recall";
+    /// <summary>Boon of Spell Recall, Free Casting (the game's rule: see <see cref="SpellRecallGrant"/>).</summary>
+    public LimitedUse? SpellRecall { get; internal set; }
 }

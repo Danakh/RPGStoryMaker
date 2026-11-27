@@ -284,10 +284,12 @@ public static class CharacterEvaluator
         foreach (var ability in AbilityScores.All)
         {
             int score = stats.Abilities[ability];
-            if (score is < AbilityScores.Minimum or > AbilityScores.CharacterMaximum)
+            // An Epic Boon feat raises the cap of the ability it increased to 30 (stats.AbilityMaximums); the usual cap stays 20.
+            int maximum = stats.AbilityMaximums.GetValueOrDefault(ability, AbilityScores.CharacterMaximum);
+            if (score < AbilityScores.Minimum || score > maximum)
                 errors.Add(LocalizedText.Create(l => l.Pick(
-                    $"{RulesText.Name(ability)[l]} hors limites : {score} (maximum {AbilityScores.CharacterMaximum}).",
-                    $"{RulesText.Name(ability)[l]} out of bounds: {score} (maximum {AbilityScores.CharacterMaximum}).")));
+                    $"{RulesText.Name(ability)[l]} hors limites : {score} (maximum {maximum}).",
+                    $"{RulesText.Name(ability)[l]} out of bounds: {score} (maximum {maximum}).")));
         }
     }
 
@@ -914,6 +916,13 @@ public static class CharacterEvaluator
                 case AdrenalineRushGrant:
                     stats.AdrenalineRush = new LimitedUse(CharacterStats.AdrenalineRushId, source, stats.ProficiencyBonus, stats.ProficiencyBonus);
                     break;
+                case BoonOfFateGrant:
+                    // The game's rule: Proficiency Bonus uses per Long Rest (the SRD gives one use, regained on Initiative or a Short or Long Rest).
+                    stats.BoonOfFate = new LimitedUse(CharacterStats.BoonOfFateId, source, stats.ProficiencyBonus);
+                    break;
+                case SpellRecallGrant:
+                    stats.SpellRecall = new LimitedUse(CharacterStats.SpellRecallId, source, 1);
+                    break;
                 case ArmorClassBonusGrant g:
                     stats.ArmorClassBonuses.Add(new D20Modifier(source, g.Bonus));
                     break;
@@ -1103,7 +1112,15 @@ public static class CharacterEvaluator
                         else if (Score(ability) >= g.Maximum)
                             Error(g, source, l => $"{RulesText.Name(ability)[l]} ne peut pas dépasser {g.Maximum}", l => $"{RulesText.Name(ability)[l]} cannot go above {g.Maximum}");
                         else
+                        {
                             AbilityIncreases[ability] = AbilityIncreases.GetValueOrDefault(ability) + 1;
+                            // An Epic Boon feat (Maximum 30) raises this ability's cap for ResolveAbilityScores's final check.
+                            if (g.Maximum > AbilityScores.CharacterMaximum)
+                                stats.AbilityMaximums[ability] = Math.Max(stats.AbilityMaximums.GetValueOrDefault(ability, AbilityScores.CharacterMaximum), g.Maximum);
+                            // Boon of Irresistible Offense: remembers which ability for Overwhelming Strike's extra damage.
+                            if (g.ForOverwhelmingStrike)
+                                stats.IrresistibleOffenseAbility = ability;
+                        }
                     }
                     break;
 

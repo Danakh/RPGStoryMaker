@@ -180,6 +180,8 @@ namespace Rpg.Systems.Srd521.Definitions;
 [JsonDerivedType(typeof(DeviousStrikesGrant), "deviousStrikes")]
 [JsonDerivedType(typeof(OverchannelGrant), "overchannel")]
 [JsonDerivedType(typeof(DragonWingsGrant), "dragonWings")]
+[JsonDerivedType(typeof(BoonOfFateGrant), "boonOfFate")]
+[JsonDerivedType(typeof(SpellRecallGrant), "spellRecall")]
 public abstract record Grant;
 
 public sealed record SkillProficiencyGrant(IReadOnlyList<Skill> Skills) : Grant;
@@ -753,10 +755,16 @@ public sealed record FeatChoiceGrant(string ChoiceId, LocalizedText Prompt, stri
 
 /// <summary>
 /// Increase ability scores by <see cref="ChoiceGrant.Count"/> points in all (Ability Score Improvement: 2, as +2 to one or +1 to
-/// two; Grappler: 1), among <see cref="From"/> (null = any), without going above <see cref="Maximum"/>. The selection lists one
-/// ability per point (the same ability twice = +2).
+/// two; Grappler: 1; the Epic Boon feats: 1, with <see cref="Maximum"/> 30), among <see cref="From"/> (null = any), without
+/// going above <see cref="Maximum"/>. The selection lists one ability per point (the same ability twice = +2).
 /// </summary>
-public sealed record AbilityScoreIncreaseChoiceGrant(string ChoiceId, LocalizedText Prompt, int Count, IReadOnlyList<Ability>? From = null, int Maximum = 20)
+/// <param name="ForOverwhelmingStrike">
+/// Boon of Irresistible Offense: the ability this choice increases is also remembered as
+/// <c>Characters.CharacterStats.IrresistibleOffenseAbility</c>, read by Overwhelming Strike's extra damage on a natural 20
+/// (<c>Combat/FightEpicBoons.cs</c>).
+/// </param>
+public sealed record AbilityScoreIncreaseChoiceGrant(string ChoiceId, LocalizedText Prompt, int Count, IReadOnlyList<Ability>? From = null, int Maximum = 20,
+    bool ForOverwhelmingStrike = false)
     : ChoiceGrant(ChoiceId, Prompt, Count)
 {
     public IReadOnlyList<Ability> Abilities => From ?? AbilityScores.All;
@@ -803,3 +811,18 @@ public sealed record ChoiceOption(string Id, LocalizedText Name, LocalizedText? 
     /// </summary>
     public IReadOnlyList<ClassFeatureDefinition> Features { get; init; } = [];
 }
+
+// ───────────── Epic Boons (level 19, Content/Data/feats.json category "epicBoon") ─────────────
+
+/// <summary>
+/// Boon of Fate, Improve Fate (the game's rule: 1d10 instead of the SRD's 2d4, self only instead of self or an ally within 60
+/// feet, the Proficiency Bonus in uses per Long Rest instead of one use until Initiative is rolled or a Short or Long Rest
+/// ends): a failed ability check or saving throw that the die can turn into a success gets it (<c>Combat/FightEpicBoons.cs</c>).
+/// </summary>
+public sealed record BoonOfFateGrant : Grant;
+
+/// <summary>
+/// Boon of Spell Recall, Free Casting (the game's rule: once per Long Rest, an activated ability regains the highest expended
+/// spell slot of level 1 to 4 instead of the SRD's 1d4 roll on every cast with such a slot): <c>Features/EpicBoonAbilities.cs</c>.
+/// </summary>
+public sealed record SpellRecallGrant : Grant;

@@ -613,6 +613,12 @@ public sealed partial class Fight
         var c = Current;
         _turnCounter++;
         c.ActionUsed = c.BonusActionUsed = c.ReactionUsed = c.Disengaged = c.Dodging = false;
+        // Boon of the Night Spirit, Merge with Shadows: Invisible until the start of this turn (the game's rule).
+        if (c.NightSpiritHiding)
+        {
+            c.NightSpiritHiding = false;
+            c.Conditions = c.Conditions.Without(Condition.Invisible);
+        }
         c.CleaveUsed = c.NickUsed = c.LightExtraAttackUsed = c.SurgeUsed = c.HasteActionUsed = false;
         c.AttacksLeft = 0;
         c.AttacksMade = [];
@@ -1895,6 +1901,9 @@ public sealed partial class Fight
                 Say(LocalizedText.Create(l => $"  {attacker.Name[l]}{peerless[l]}"));
             }
         }
+        // Boon of Combat Prowess, Peerless Aim: once per turn, a missed attack roll becomes a hit.
+        if (!hit)
+            hit = PeerlessAim(attacker);
         if (hit && target.IsPlayer && !attacker.IsPlayer && TryShield(result.Total, naturalCritical))
             hit = result.Total >= target.ArmorClass;
         if (hit && target.IsPlayer && !attacker.IsPlayer && !naturalCritical && CuttingWords(result.Total) is { } reduced)
@@ -2075,9 +2084,11 @@ public sealed partial class Fight
             if (other is { } halved)
                 other = halved with { Amount = halved.Amount / 2 };
         }
+        var damageType = EmpoweredDamageType(attacker, option, target);
+        // Boon of Irresistible Offense, Overwhelming Strike: a natural 20 deals extra damage of the attack's own type.
+        total = OverwhelmingStrike(attacker, result, damageType, total, parts);
         var detail = LocalizedText.Create(l => string.Join(" ", parts.Select(p => p[l])));
         bool wasHurt = target.HitPoints < target.MaxHitPoints;
-        var damageType = EmpoweredDamageType(attacker, option, target);
         bool wasBloodied = target.Bloodied;
         int dealt = Damage(attacker, option, target, total, damageType, critical, detail, other);
         CorrosiveContact(attacker, option, target, dealt);
@@ -2319,14 +2330,15 @@ public sealed partial class Fight
         || NaturesSanctuaryResistanceType(Actor) == type
         || (Actor.SuperiorDefenseTurn == _turnCounter && Actor.SuperiorDefenseType == type);
 
-    private (int Amount, LocalizedText? Note) AdjustForDefenses(Combatant target, int amount, DamageType type)
+    private (int Amount, LocalizedText? Note) AdjustForDefenses(Combatant attacker, Combatant target, int amount, DamageType type)
     {
         var name = RulesText.Name(type);
         if (target.Monster is { } monster)
         {
             if (monster.Immunities.Contains(type))
                 return (0, LocalizedText.Create(l => l.Pick($"immunité ({name[l]})", $"immunity ({name[l]})")));
-            bool resists = monster.Resistances.Contains(type) || WaterResists(type);
+            // Boon of Irresistible Offense, Overcome Defenses: Bludgeoning, Piercing and Slashing damage always ignores Resistance (not Immunity, above).
+            bool resists = !IgnoresPhysicalResistance(attacker, type) && (monster.Resistances.Contains(type) || WaterResists(type));
             // Resistance and Vulnerability to the same damage cancel out (underwater Fire on a creature vulnerable to it).
             if (resists && monster.Vulnerabilities.Contains(type))
                 return (amount, LocalizedText.Create(l => l.Pick($"résistance sous l’eau et vulnérabilité ({name[l]})", $"underwater resistance and vulnerability ({name[l]})")));
@@ -2371,13 +2383,13 @@ public sealed partial class Fight
         }
         bool wasDead = target.Dead;
         TriggerSuperiorHuntersDefense(target, type, amount);
-        var (adjusted, note) = AdjustForDefenses(target, amount, type);
+        var (adjusted, note) = AdjustForDefenses(attacker, target, amount, type);
         CountLimbDamage(target, type, adjusted);
         CountHeadDamage(target, type, adjusted);
         LocalizedText? otherNote = null;
         if (other is { } second)
         {
-            (var otherAdjusted, otherNote) = AdjustForDefenses(target, second.Amount, second.Type);
+            (var otherAdjusted, otherNote) = AdjustForDefenses(attacker, target, second.Amount, second.Type);
             CountLimbDamage(target, second.Type, otherAdjusted);
             CountHeadDamage(target, second.Type, otherAdjusted);
             adjusted += otherAdjusted;
@@ -2642,6 +2654,7 @@ public sealed partial class Fight
         result = Countercharm(c, setup, against, result);
         result = DisciplinedSurvivor(c, setup, result);
         result = Indomitable(c, setup, result);
+        result = BoostFate(c, result);
         result = DarkLuck(c, result);
         result = Inspire(c, setup, result);
         return LegendaryResistance(c, result);

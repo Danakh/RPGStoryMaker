@@ -218,6 +218,8 @@ public sealed record CombatantState
     public bool DazedPending { get; init; }
     public bool Dazed { get; init; }
     public bool DragonWingsActive { get; init; }
+    public int PeerlessAimTurn { get; init; } = -1;
+    public bool NightSpiritHiding { get; init; }
 
     internal static CombatantState From(Combatant c) => new()
     {
@@ -246,7 +248,7 @@ public sealed record CombatantState
         SuperiorPreyTurn = c.SuperiorPreyTurn, SuperiorDefenseTurn = c.SuperiorDefenseTurn, SuperiorDefenseType = c.SuperiorDefenseType, NaturesVeilUntilRound = c.NaturesVeilUntilRound,
         StudiedTargetId = c.StudiedTargetId, StudiedTurns = c.StudiedTurns, StaggeringBlowBy = c.StaggeringBlowBy, StaggeringBlowDisadvantage = c.StaggeringBlowDisadvantage,
         SunderingBlowBy = c.SunderingBlowBy, DazedPending = c.DazedPending, Dazed = c.Dazed,
-        DragonWingsActive = c.DragonWingsActive,
+        DragonWingsActive = c.DragonWingsActive, PeerlessAimTurn = c.PeerlessAimTurn, NightSpiritHiding = c.NightSpiritHiding,
         KnockedOut = c.KnockedOut, Surrendered = c.Surrendered, GrappledBy = c.GrappledBy, GrappleDc = c.GrappleDc, GrappleEscapeDisadvantage = c.GrappleEscapeDisadvantage, PunchAndGrabTurn = c.PunchAndGrabTurn,
         HelpedBy = c.HelpedBy, HideDc = c.HideDc, NonLethal = c.NonLethal, InfluenceTried = c.InfluenceTried,
         Readied = c.Readied, ReadiedOption = c.ReadiedOption, ReadiedTarget = c.ReadiedTarget, Studied = c.Studied,
@@ -281,7 +283,7 @@ public sealed record CombatantState
         SuperiorPreyTurn = SuperiorPreyTurn, SuperiorDefenseTurn = SuperiorDefenseTurn, SuperiorDefenseType = SuperiorDefenseType, NaturesVeilUntilRound = NaturesVeilUntilRound,
         StudiedTargetId = StudiedTargetId, StudiedTurns = StudiedTurns, StaggeringBlowBy = StaggeringBlowBy, StaggeringBlowDisadvantage = StaggeringBlowDisadvantage,
         SunderingBlowBy = SunderingBlowBy, DazedPending = DazedPending, Dazed = Dazed,
-        DragonWingsActive = DragonWingsActive,
+        DragonWingsActive = DragonWingsActive, PeerlessAimTurn = PeerlessAimTurn, NightSpiritHiding = NightSpiritHiding,
         KnockedOut = KnockedOut, Surrendered = Surrendered, GrappledBy = GrappledBy, GrappleDc = GrappleDc, GrappleEscapeDisadvantage = GrappleEscapeDisadvantage, PunchAndGrabTurn = PunchAndGrabTurn,
         HelpedBy = HelpedBy, HideDc = HideDc, NonLethal = NonLethal, InfluenceTried = InfluenceTried,
         Readied = Readied, ReadiedOption = ReadiedOption, ReadiedTarget = ReadiedTarget, Studied = Studied,
