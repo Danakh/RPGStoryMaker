@@ -1,0 +1,85 @@
+// Monster stat blocks of SRD 5.2.1 ("Monsters A–Z" and "Animals"), checked against both PDFs.
+[
+  {
+    "id": "pit-fiend", "name": {"en": "Pit Fiend", "fr": "Diantrefosse"},
+    "type": {"en": "Large Fiend (Devil), Lawful Evil", "fr": "Fiélon (Diable) de taille G, Loyal Mauvais"},
+    "size": "large", "armorClass": 21, "hitPoints": 337, "hitDice": "27d10+189", "speed": 30, "flySpeed": 60, "initiative": 14,
+    "abilities": {"strength": 26, "dexterity": 14, "constitution": 24, "intelligence": 22, "wisdom": 18, "charisma": 24},
+    "skills": {"perception": 10, "persuasion": 19},
+    "savingThrows": {"dexterity": 8, "wisdom": 10},
+    "challengeRating": "20", "experience": 25000, "proficiencyBonus": 6,
+    "resistances": ["cold"], "immunities": ["fire", "poison"], "conditionImmunities": ["poisoned"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Diabolical Restoration", "fr": "Restauration diabolique"}, "description": {"en": "If the pit fiend dies outside the Nine Hells, its body disappears in sulfurous smoke, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Nine Hells.", "fr": "Si le diantrefosse meurt hors des Neuf Enfers, son corps disparaît dans un nuage de fumée sulfureuse, tandis qu’il en acquiert aussitôt un nouveau et revient à la vie avec tous ses pv quelque part dans les Neuf Enfers."}},
+      {"kind": "turnStartAura", "ability": "wisdom", "dc": 21, "condition": "frightened", "rangeFeet": 20, "name": {"en": "Fear Aura", "fr": "Aura de terreur"}, "description": {"en": "The pit fiend emanates an aura in a 20-foot Emanation while it doesn’t have the Incapacitated condition. Wisdom Saving Throw: DC 21, any enemy that starts its turn in the aura. Failure: The target has the Frightened condition until the start of its next turn. Success: The target is immune to this pit fiend’s aura for 24 hours.", "fr": "Le diantrefosse diffuse une aura dans une Émanation de 6 m tant qu’il ne subit pas l’état Neutralisé. JS Sagesse : DD 21, tout ennemi qui commence son tour dans l’aura. Échec : la cible subit l’état Effrayé jusqu’au début de son tour suivant. Réussite : la cible est immunisée contre l’aura de ce diantrefosse pendant 24 heures."}},
+      {"kind": "legendaryResistance", "perDay": 4, "name": {"en": "Legendary Resistance (4/Day)", "fr": "Résistance légendaire (4/jour)"}, "description": {"en": "If the pit fiend fails a saving throw, it can choose to succeed instead.", "fr": "Si le diantrefosse rate un jet de sauvegarde, il peut décider de le réussir tout de même."}},
+      {"kind": "magicResistance", "name": {"en": "Magic Resistance", "fr": "Résistance à la magie"}, "description": {"en": "The pit fiend has Advantage on saving throws against spells and other magical effects.", "fr": "Le diantrefosse a l’Avantage aux jets de sauvegarde contre les sorts et autres effets magiques."}},
+      {"kind": "multiattack", "count": 4, "limits": {"bite": 1, "devilish-claw": 2, "fiery-mace": 1}, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The pit fiend makes one Bite attack, two Devilish Claw attacks, and one Fiery Mace attack.", "fr": "Le diantrefosse effectue quatre attaques : deux de Griffe diabolique, une de Masse d’armes ardente et une de Morsure."}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 14, "reach": 10, "damage": "3d6+8", "damageType": "piercing", "saveOnHit": {"ability": "constitution", "dc": 21, "condition": "poisoned", "repeatSave": true}},
+      {"id": "devilish-claw", "name": {"en": "Devilish Claw", "fr": "Griffe diabolique"}, "kind": "melee", "bonus": 14, "reach": 10, "damage": "4d8+8", "damageType": "necrotic"},
+      {"id": "fiery-mace", "name": {"en": "Fiery Mace", "fr": "Masse d’armes ardente"}, "kind": "melee", "bonus": 14, "reach": 10, "damage": "4d6+8", "damageType": "force", "extraDamage": "6d6", "extraDamageType": "fire"}
+    ],
+    "saveAttacks": [
+      {"id": "hellfire-spellcasting", "name": {"en": "Hellfire Spellcasting", "fr": "Incantation du feu des enfers"}, "ability": "dexterity", "dc": 21, "area": "group", "rangeFeet": 150, "damage": "10d6", "damageType": "fire", "halfOnSuccess": true, "recharge": 4, "magical": true}
+    ]
+  },
+  {
+    "id": "ancient-white-dragon", "name": {"en": "Ancient White Dragon", "fr": "Dragon blanc vénérable"},
+    "type": {"en": "Gargantuan Dragon (Chromatic), Chaotic Evil", "fr": "Dragon (Chromatique) de taille Gig, Chaotique Mauvais"},
+    "size": "gargantuan", "armorClass": 20, "hitPoints": 333, "hitDice": "18d20+144", "speed": 40, "flySpeed": 80, "swimSpeed": 40, "initiative": 12,
+    "abilities": {"strength": 26, "dexterity": 10, "constitution": 26, "intelligence": 10, "wisdom": 13, "charisma": 18},
+    "skills": {"perception": 13, "stealth": 6},
+    "savingThrows": {"dexterity": 6, "wisdom": 7},
+    "challengeRating": "20", "experience": 25000, "experienceInLair": 33000, "proficiencyBonus": 6, "darkvision": 120,
+    "immunities": ["cold"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Ice Walk", "fr": "Marche sur la glace"}, "description": {"en": "The dragon can move across and climb icy surfaces without needing to make an ability check. Additionally, Difficult Terrain composed of ice or snow doesn’t cost it extra movement.", "fr": "Le dragon peut parcourir et gravir toute surface gelée sans passer par le moindre test de caractéristique. En outre, tout Terrain difficile composé de glace ou de neige ne lui demande aucune dépense de déplacement supplémentaire."}},
+      {"kind": "legendaryResistance", "perDay": 4, "perDayInLair": 5, "name": {"en": "Legendary Resistance (4/Day, or 5/Day in Lair)", "fr": "Résistance légendaire (4/jour, ou 5/jour dans son antre)"}, "description": {"en": "If the dragon fails a saving throw, it can choose to succeed instead.", "fr": "Si le dragon rate un jet de sauvegarde, il peut décider de le réussir tout de même."}},
+      {"kind": "multiattack", "count": 3, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The dragon makes three Rend attacks.", "fr": "Le dragon effectue trois attaques de Saignée."}}
+    ],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 14, "reach": 15, "damage": "2d8+8", "damageType": "slashing", "extraDamage": "2d6", "extraDamageType": "cold"}
+    ],
+    "saveAttacks": [
+      {"id": "cold-breath", "name": {"en": "Cold Breath", "fr": "Souffle glacial"}, "ability": "constitution", "dc": 22, "area": "far", "damage": "14d8", "damageType": "cold", "halfOnSuccess": true, "recharge": 5},
+      {"id": "freezing-burst", "name": {"en": "Freezing Burst", "fr": "Décharge de gel"}, "ability": "constitution", "dc": 20, "area": "group", "rangeFeet": 120, "damage": "4d6", "damageType": "cold"},
+      {"id": "frightful-presence", "name": {"en": "Frightful Presence", "fr": "Présence terrifiante"}, "ability": "wisdom", "dc": 18, "area": "near", "condition": "frightened", "repeatSave": true}
+    ],
+    "legendaryActions": {"uses": 3, "usesInLair": 4, "options": [
+      {"kind": "saveAttack", "id": "freezing-burst", "saveAttackId": "freezing-burst", "oncePerRound": true, "name": {"en": "Freezing Burst", "fr": "Décharge de gel"}, "description": {"en": "Constitution Saving Throw: DC 20, each creature in a 30-foot-radius Sphere centered on a point the dragon can see within 120 feet. Failure: 14 (4d6) Cold damage, and the target’s Speed is 0 until the end of the target’s next turn. Failure or Success: The dragon can’t take this action again until the start of its next turn.", "fr": "JS Constitution : DD 20, chaque créature dans une Sphère de 9 m de rayon centrée sur un point que le dragon voit dans un rayon de 36 m. Échec : 14 (4d6) dégâts de froid, et la Vitesse de la cible est de 0 jusqu’à la fin de son tour suivant. Échec ou réussite : le dragon ne peut alors plus entreprendre cette action jusqu’au début de son tour suivant."}},
+      {"kind": "saveAttack", "id": "frightful-presence", "saveAttackId": "frightful-presence", "oncePerRound": true, "name": {"en": "Frightful Presence", "fr": "Présence terrifiante"}, "description": {"en": "The dragon casts Fear, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 18). The dragon can’t take this action again until the start of its next turn.", "fr": "Le dragon lance terreur sans composantes matérielles, le Charisme étant sa caractéristique d’incantation (DD de sauvegarde 18). Le dragon ne peut alors plus entreprendre cette action jusqu’au début de son tour suivant."}},
+      {"kind": "move", "id": "pounce", "attackId": "rend", "name": {"en": "Pounce", "fr": "Assaut incisif"}, "description": {"en": "The dragon moves up to half its Speed, and it makes one Rend attack.", "fr": "Le dragon se déplace à concurrence de la moitié de sa Vitesse et effectue une attaque de Saignée."}}
+    ]}
+  },
+  {
+    "id": "ancient-brass-dragon", "name": {"en": "Ancient Brass Dragon", "fr": "Dragon d’airain vénérable"},
+    "type": {"en": "Gargantuan Dragon (Metallic), Chaotic Good", "fr": "Dragon (Métallique) de taille Gig, Chaotique Bon"},
+    "size": "gargantuan", "armorClass": 20, "hitPoints": 332, "hitDice": "19d20+133", "speed": 40, "flySpeed": 80, "initiative": 12,
+    "abilities": {"strength": 27, "dexterity": 10, "constitution": 25, "intelligence": 16, "wisdom": 15, "charisma": 22},
+    "skills": {"history": 9, "perception": 14, "persuasion": 12, "stealth": 6},
+    "savingThrows": {"dexterity": 6, "wisdom": 8},
+    "challengeRating": "20", "experience": 25000, "experienceInLair": 33000, "proficiencyBonus": 6, "darkvision": 120,
+    "immunities": ["fire"],
+    "traits": [
+      {"kind": "legendaryResistance", "perDay": 4, "perDayInLair": 5, "name": {"en": "Legendary Resistance (4/Day, or 5/Day in Lair)", "fr": "Résistance légendaire (4/jour, ou 5/jour dans son antre)"}, "description": {"en": "If the dragon fails a saving throw, it can choose to succeed instead.", "fr": "Si le dragon rate un jet de sauvegarde, il peut décider de le réussir tout de même."}},
+      {"kind": "multiattack", "count": 3, "replace": ["sleep-breath"], "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The dragon makes three Rend attacks. It can replace one attack with a use of (A) Sleep Breath or (B) Spellcasting to cast Scorching Ray (level 3 version).", "fr": "Le dragon effectue trois attaques de Saignée. Il peut remplacer l’une de ces attaques par une utilisation de (A) Souffle soporifique ou (B) Incantation pour lancer rayon ardent (au 3e niveau)."}},
+      {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 20): At Will: Detect Magic, Minor Illusion, Scorching Ray (level 3 version), Shapechange (Beast or Humanoid form only, no Temporary Hit Points gained from the spell, and no Concentration or Temporary Hit Points required to maintain the spell), Speak with Animals 1/Day Each: Control Weather, Detect Thoughts", "fr": "Le dragon lance l’un des sorts suivants sans composantes matérielles, le Charisme étant sa caractéristique d’incantation (DD de sauvegarde 20) : À volonté : changement de forme (Bête ou Humanoïde uniquement, le sort ne fait pas gagner de points de vie temporaires, ni Concentration ni points de vie temporaires nécessaires pour maintenir le sort), communication avec les animaux, détection de la magie, illusion mineure, rayon ardent (au 3e niveau) 1/jour chacun : contrôle du climat, détection des pensées"}}
+    ],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 14, "reach": 15, "damage": "2d10+8", "damageType": "slashing", "extraDamage": "2d6", "extraDamageType": "fire"},
+      {"id": "scorching-ray", "name": {"en": "Scorching Ray", "fr": "Rayon ardent"}, "kind": "ranged", "bonus": 12, "rangeNormal": 120, "rangeLong": 120, "damage": "2d6", "damageType": "fire"}
+    ],
+    "saveAttacks": [
+      {"id": "fire-breath", "name": {"en": "Fire Breath", "fr": "Souffle de feu"}, "ability": "dexterity", "dc": 21, "area": "far", "damage": "13d8", "damageType": "fire", "halfOnSuccess": true, "recharge": 5},
+      {"id": "sleep-breath", "name": {"en": "Sleep Breath", "fr": "Souffle soporifique"}, "ability": "constitution", "dc": 21, "area": "far", "condition": "incapacitated", "repeatSave": true, "worsens": "unconscious"},
+      {"id": "scorching-sands", "name": {"en": "Scorching Sands", "fr": "Sables brûlants"}, "ability": "dexterity", "dc": 20, "area": "single", "rangeFeet": 120, "damage": "8d8", "damageType": "fire"}
+    ],
+    "legendaryActions": {"uses": 3, "usesInLair": 4, "options": [
+      {"kind": "saveAttack", "id": "scorching-sands", "saveAttackId": "scorching-sands", "oncePerRound": true, "name": {"en": "Scorching Sands", "fr": "Sables brûlants"}, "description": {"en": "Dexterity Saving Throw: DC 20, one creature the dragon can see within 120 feet. Failure: 36 (8d8) Fire damage, and the target’s Speed is halved until the end of its next turn. Failure or Success: The dragon can’t take this action again until the start of its next turn.", "fr": "JS Dextérité : DD 20, une créature que le dragon voit dans un rayon de 36 m. Échec : 36 (8d8) dégâts de feu, et la Vitesse de la cible est réduite de moitié jusqu’à la fin de son tour suivant. Échec ou réussite : le dragon ne peut alors plus entreprendre cette action jusqu’au début de son tour suivant."}},
+      {"kind": "attack", "id": "blazing-light", "attackId": "scorching-ray", "name": {"en": "Blazing Light", "fr": "Lumière aveuglante"}, "description": {"en": "The dragon uses Spellcasting to cast Scorching Ray (level 3 version).", "fr": "Le dragon recourt à Incantation pour lancer rayon ardent (au 3e niveau)."}},
+      {"kind": "move", "id": "pounce", "attackId": "rend", "name": {"en": "Pounce", "fr": "Assaut incisif"}, "description": {"en": "The dragon moves up to half its Speed, and it makes one Rend attack.", "fr": "Le dragon se déplace à concurrence de la moitié de sa Vitesse et effectue une attaque de Saignée."}}
+    ]}
+  }
+]

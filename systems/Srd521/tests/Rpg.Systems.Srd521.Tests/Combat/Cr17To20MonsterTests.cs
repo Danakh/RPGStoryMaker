@@ -7,11 +7,11 @@ using Rpg.Systems.Srd521.Definitions;
 namespace Rpg.Systems.Srd521.Tests.Combat;
 
 /// <summary>
-/// The stat blocks of Challenge Rating 17 and 19 (milestone 2b): the dragon turtle, the adult gold and red dragons and the
-/// sphinx of valor (CR 17), the balor (CR 19). The SRD 5.2.1 has no CR 18 monster. Legendary actions reuse an attack or a
-/// save action of the stat block, never free text (<see cref="Definitions.LegendaryAction"/>); a spellcasting legendary
-/// action the engine cannot cast as a monster spell (rays, Command) is approximated by a dedicated attack or save action
-/// instead.
+/// The stat blocks of Challenge Rating 17, 19 and 20 (milestones 2b and 2c): the dragon turtle, the adult gold and red
+/// dragons and the sphinx of valor (CR 17), the balor (CR 19), the pit fiend and the ancient brass and white dragons
+/// (CR 20). The SRD 5.2.1 has no CR 18 monster. Legendary actions reuse an attack or a save action of the stat block,
+/// never free text (<see cref="Definitions.LegendaryAction"/>); a spellcasting legendary action the engine cannot cast as
+/// a monster spell (rays, Command, Fear) is approximated by a dedicated attack or save action instead, or left out.
 /// </summary>
 public class Cr17To20MonsterTests
 {
@@ -26,11 +26,12 @@ public class Cr17To20MonsterTests
         Fight.Start(Catalog, FightTests.Thorin(), [new EnemyGroup(monster, 1, range)], new SeededRandomSource(seed));
 
     [Fact]
-    public void TheCatalog_HoldsTheStatBlocksOfChallengeRating17And19()
+    public void TheCatalog_HoldsTheEightStatBlocksOfChallengeRating17To20()
     {
         var m = Catalog.Monsters;
         Assert.Equal(["adult-gold-dragon", "adult-red-dragon", "dragon-turtle", "sphinx-of-valor"], m.Values.Where(x => x.ChallengeRating == "17").Select(x => x.Id).Order());
         Assert.Equal(["balor"], m.Values.Where(x => x.ChallengeRating == "19").Select(x => x.Id).Order());
+        Assert.Equal(["ancient-brass-dragon", "ancient-white-dragon", "pit-fiend"], m.Values.Where(x => x.ChallengeRating == "20").Select(x => x.Id).Order());
         Assert.DoesNotContain("18", m.Values.Select(x => x.ChallengeRating));
     }
 
@@ -40,6 +41,9 @@ public class Cr17To20MonsterTests
     [InlineData("adult-red-dragon", 256, 18000, 20000)]
     [InlineData("sphinx-of-valor", 199, 18000, 20000)]
     [InlineData("balor", 287, 22000, null)]
+    [InlineData("pit-fiend", 337, 25000, null)]
+    [InlineData("ancient-white-dragon", 333, 25000, 33000)]
+    [InlineData("ancient-brass-dragon", 332, 25000, 33000)]
     public void EachMonster_HasTheExperienceAndHitPointsOfItsChallengeRating(string id, int hitPoints, int experience, int? experienceInLair)
     {
         var monster = Catalog.Monsters[id];
@@ -52,6 +56,9 @@ public class Cr17To20MonsterTests
     [InlineData("adult-red-dragon")]
     [InlineData("sphinx-of-valor")]
     [InlineData("balor")]
+    [InlineData("pit-fiend")]
+    [InlineData("ancient-white-dragon")]
+    [InlineData("ancient-brass-dragon")]
     public void EveryNewMonster_FightsToTheEndWithoutErrors(string monster)
     {
         for (ulong seed = 1; seed <= 3; seed++)
@@ -63,7 +70,7 @@ public class Cr17To20MonsterTests
         }
     }
 
-    // ───────────── Multiattack with limits: the Balor ─────────────
+    // ───────────── Multiattack with limits: the Balor and the Pit Fiend ─────────────
 
     [Fact]
     public void ABalor_MakesOneFlameWhipAndOneLightningBladeAttack()
@@ -88,6 +95,38 @@ public class Cr17To20MonsterTests
     public void ABalor_HasNoLegendaryActions()
     {
         Assert.Null(Catalog.Monsters["balor"].LegendaryActions);
+    }
+
+    [Fact]
+    public void APitFiend_MakesOneBiteTwoClawsAndOneMace()
+    {
+        bool all = false;
+        for (ulong seed = 1; seed <= 20 && !all; seed++)
+        {
+            var fight = Fight.Start(Catalog, FightTests.Thorin() with { Level = 18, Experience = 180000 }, [new EnemyGroup("pit-fiend", 1, CombatRange.Melee)], new SeededRandomSource(seed));
+            if (fight.IsOver)
+                continue;
+            fight.Player.HitPoints = 500; // Sturdy enough to live through the whole Multiattack regardless of the rolls.
+            fight.EndTurn();
+            var text = Text(fight);
+            all = text.Contains("Morsure") && text.Contains("Griffe diabolique") && text.Contains("Masse d’armes ardente");
+        }
+        Assert.True(all);
+        var multiattack = Catalog.Monsters["pit-fiend"].Traits.OfType<MultiattackTrait>().Single();
+        Assert.Equal((4, 1, 2, 1), (multiattack.Count, multiattack.Limits["bite"], multiattack.Limits["devilish-claw"], multiattack.Limits["fiery-mace"]));
+    }
+
+    [Fact]
+    public void APitFiend_HasNoLegendaryActions()
+    {
+        Assert.Null(Catalog.Monsters["pit-fiend"].LegendaryActions);
+    }
+
+    [Fact]
+    public void APitFiendsFearAura_FrightensAnEnemyThatStartsItsTurnNearby()
+    {
+        var aura = Catalog.Monsters["pit-fiend"].Traits.OfType<TurnStartAuraTrait>().Single();
+        Assert.Equal((Rpg.Systems.Srd521.Abilities.Ability.Wisdom, 21, Condition.Frightened, 20), (aura.Ability, aura.Dc, aura.Condition, aura.RangeFeet));
     }
 
     [Fact]
@@ -193,6 +232,30 @@ public class Cr17To20MonsterTests
         Assert.True(clawed);
     }
 
+    [Fact]
+    public void AnAncientWhiteDragon_HasFreezingBurstFrightfulPresenceAndPounce()
+    {
+        var legendary = Catalog.Monsters["ancient-white-dragon"].LegendaryActions!;
+        Assert.Equal((3, 4), (legendary.Uses, legendary.UsesInLair));
+        var burst = Assert.IsType<SaveAttackLegendaryAction>(legendary.Options.Single(o => o.Id == "freezing-burst"));
+        Assert.True(burst.OncePerRound);
+        var presence = Assert.IsType<SaveAttackLegendaryAction>(legendary.Options.Single(o => o.Id == "frightful-presence"));
+        Assert.True(presence.OncePerRound);
+        Assert.Single(legendary.Options.OfType<MoveLegendaryAction>());
+    }
+
+    [Fact]
+    public void AnAncientBrassDragon_HasScorchingSandsBlazingLightAndPounce()
+    {
+        var legendary = Catalog.Monsters["ancient-brass-dragon"].LegendaryActions!;
+        var sands = Assert.IsType<SaveAttackLegendaryAction>(legendary.Options.Single(o => o.Id == "scorching-sands"));
+        Assert.True(sands.OncePerRound);
+        var blazing = Assert.IsType<AttackLegendaryAction>(legendary.Options.Single(o => o.Id == "blazing-light"));
+        Assert.Equal("scorching-ray", blazing.AttackId);
+        Assert.Single(legendary.Options.OfType<MoveLegendaryAction>());
+        Assert.Equal(["sleep-breath"], Catalog.Monsters["ancient-brass-dragon"].Traits.OfType<MultiattackTrait>().Single().Replace);
+    }
+
     // ───────────── Traits played by the engine ─────────────
 
     [Fact]
@@ -214,6 +277,9 @@ public class Cr17To20MonsterTests
         Assert.Equal("Spasmes d’agonie", Fr("balor", "Death Throes"));
         Assert.Equal("Aura de feu", Fr("balor", "Fire Aura"));
         Assert.Equal("Résistance à la magie", Fr("balor", "Magic Resistance"));
+        Assert.Equal("Restauration diabolique", Fr("pit-fiend", "Diabolical Restoration"));
+        Assert.Equal("Aura de terreur", Fr("pit-fiend", "Fear Aura"));
+        Assert.Equal("Marche sur la glace", Fr("ancient-white-dragon", "Ice Walk"));
     }
 
     [Fact]
@@ -226,5 +292,9 @@ public class Cr17To20MonsterTests
         Assert.Equal("Autorité naturelle", Fr("adult-red-dragon", "commanding-presence"));
         Assert.Equal("Rayons ignés", Fr("adult-red-dragon", "fiery-rays"));
         Assert.Equal("Traque arcanique", Fr("sphinx-of-valor", "arcane-prowl"));
+        Assert.Equal("Décharge de gel", Fr("ancient-white-dragon", "freezing-burst"));
+        Assert.Equal("Présence terrifiante", Fr("ancient-white-dragon", "frightful-presence"));
+        Assert.Equal("Sables brûlants", Fr("ancient-brass-dragon", "scorching-sands"));
+        Assert.Equal("Lumière aveuglante", Fr("ancient-brass-dragon", "blazing-light"));
     }
 }
