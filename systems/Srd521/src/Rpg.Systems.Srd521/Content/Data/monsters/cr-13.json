@@ -1,0 +1,153 @@
+// Monster stat blocks of SRD 5.2.1 ("Monsters A–Z" and "Animals"), checked against both PDFs.
+[
+  {
+    "id": "adult-brass-dragon", "name": {"en": "Adult Brass Dragon", "fr": "Dragon d’airain adulte"},
+    "type": {"en": "Huge Dragon (Metallic), Chaotic Good", "fr": "Dragon (Métallique) de taille TG, Chaotique Bon"},
+    "size": "huge", "armorClass": 18, "hitPoints": 172, "hitDice": "15d12+75", "speed": 40, "flySpeed": 80, "initiative": 10,
+    "abilities": {"strength": 23, "dexterity": 10, "constitution": 21, "intelligence": 14, "wisdom": 13, "charisma": 17},
+    "skills": {"history": 7, "perception": 11, "persuasion": 8, "stealth": 5},
+    "savingThrows": {"dexterity": 5, "wisdom": 6},
+    "challengeRating": "13", "experience": 10000, "experienceInLair": 11500, "proficiencyBonus": 5, "darkvision": 120,
+    "immunities": ["fire"],
+    "traits": [
+      {"kind": "legendaryResistance", "perDay": 3, "perDayInLair": 4, "name": {"en": "Legendary Resistance (3/Day, or 4/Day in Lair)", "fr": "Résistance légendaire (3/jour, ou 4/jour dans son antre)"}, "description": {"en": "If the dragon fails a saving throw, it can choose to succeed instead.", "fr": "Si le dragon rate un jet de sauvegarde, il peut décider de le réussir tout de même."}},
+      {"kind": "multiattack", "count": 3, "replace": ["sleep-breath"], "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The dragon makes three Rend attacks. It can replace one attack with a use of (A) Sleep Breath or (B) Spellcasting to cast Scorching Ray.", "fr": "Le dragon effectue trois attaques de Saignée. Il peut remplacer l’une de ces attaques par une utilisation de (A) Incantation pour lancer rayon ardent ou (B) Souffle soporifique."}},
+      {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 16): At Will: Detect Magic, Minor Illusion, Scorching Ray, Shapechange (Beast or Humanoid form only, no Temporary Hit Points gained from the spell, and no Concentration or Temporary Hit Points required to maintain the spell), Speak with Animals 1/Day Each: Detect Thoughts, Control Weather", "fr": "Le dragon lance l’un des sorts suivants sans composantes matérielles, le Charisme étant sa caractéristique d’incantation (DD de sauvegarde 16) : À volonté : changement de forme (Bête ou Humanoïde uniquement, le sort ne fait pas gagner de points de vie temporaires, ni Concentration ni points de vie temporaires nécessaires pour maintenir le sort), communication avec les animaux, détection de la magie, illusion mineure, rayon ardent 1/jour chacun : contrôle du climat, détection des pensées"}}
+    ],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 11, "reach": 10, "damage": "2d10+6", "damageType": "slashing", "extraDamage": "1d8", "extraDamageType": "fire"}
+    ],
+    "saveAttacks": [
+      {"id": "fire-breath", "name": {"en": "Fire Breath", "fr": "Souffle de feu"}, "ability": "dexterity", "dc": 18, "area": "far", "damage": "10d8", "damageType": "fire", "halfOnSuccess": true, "recharge": 5},
+      {"id": "sleep-breath", "name": {"en": "Sleep Breath", "fr": "Souffle soporifique"}, "ability": "constitution", "dc": 18, "area": "far", "condition": "incapacitated", "repeatSave": true, "worsens": "unconscious"},
+      {"id": "scorching-sands", "name": {"en": "Scorching Sands", "fr": "Sables brûlants"}, "ability": "dexterity", "dc": 16, "area": "single", "rangeFeet": 120, "damage": "6d8", "damageType": "fire"}
+    ],
+    "legendaryActions": {"uses": 3, "usesInLair": 4, "options": [
+      {"kind": "move", "id": "pounce", "attackId": "rend", "name": {"en": "Pounce", "fr": "Assaut incisif"}, "description": {"en": "The dragon moves up to half its Speed, and it makes one Rend attack.", "fr": "Le dragon se déplace à concurrence de la moitié de sa Vitesse et effectue une attaque de Saignée."}},
+      {"kind": "saveAttack", "id": "scorching-sands", "saveAttackId": "scorching-sands", "oncePerRound": true, "name": {"en": "Scorching Sands", "fr": "Sables brûlants"}, "description": {"en": "Dexterity Saving Throw: DC 16, one creature the dragon can see within 120 feet. Failure: 27 (6d8) Fire damage, and the target’s Speed is halved until the end of its next turn. Failure or Success: The dragon can’t take this action again until the start of its next turn.", "fr": "JS Dextérité : DD 16, une créature que le dragon voit dans un rayon de 36 m. Échec : 27 (6d8) dégâts de feu, et la Vitesse de la cible est réduite de moitié jusqu’à la fin de son tour suivant. Échec ou réussite : le dragon ne peut alors plus entreprendre cette action jusqu’au début de son tour suivant."}}
+    ]}
+  },
+  {
+    "id": "adult-white-dragon", "name": {"en": "Adult White Dragon", "fr": "Dragon blanc adulte"},
+    "type": {"en": "Huge Dragon (Chromatic), Chaotic Evil", "fr": "Dragon (Chromatique) de taille TG, Chaotique Mauvais"},
+    "size": "huge", "armorClass": 18, "hitPoints": 200, "hitDice": "16d12+96", "speed": 40, "flySpeed": 80, "swimSpeed": 40, "initiative": 10,
+    "abilities": {"strength": 22, "dexterity": 10, "constitution": 22, "intelligence": 8, "wisdom": 12, "charisma": 12},
+    "skills": {"perception": 11, "stealth": 5},
+    "savingThrows": {"dexterity": 5, "wisdom": 6},
+    "challengeRating": "13", "experience": 10000, "experienceInLair": 11500, "proficiencyBonus": 5, "darkvision": 120,
+    "immunities": ["cold"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Ice Walk", "fr": "Marche sur la glace"}, "description": {"en": "The dragon can move across and climb icy surfaces without needing to make an ability check. Additionally, Difficult Terrain composed of ice or snow doesn’t cost it extra movement.", "fr": "Le dragon peut parcourir et gravir toute surface gelée sans passer par le moindre test de caractéristique. En outre, tout Terrain difficile composé de glace ou de neige ne lui demande aucune dépense de déplacement supplémentaire."}},
+      {"kind": "legendaryResistance", "perDay": 3, "perDayInLair": 4, "name": {"en": "Legendary Resistance (3/Day, or 4/Day in Lair)", "fr": "Résistance légendaire (3/jour, ou 4/jour dans son antre)"}, "description": {"en": "If the dragon fails a saving throw, it can choose to succeed instead.", "fr": "Si le dragon rate un jet de sauvegarde, il peut décider de le réussir tout de même."}},
+      {"kind": "multiattack", "count": 3, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The dragon makes three Rend attacks.", "fr": "Le dragon effectue trois attaques de Saignée."}}
+    ],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 11, "reach": 10, "damage": "2d6+6", "damageType": "slashing", "extraDamage": "1d8", "extraDamageType": "cold"}
+    ],
+    "saveAttacks": [
+      {"id": "cold-breath", "name": {"en": "Cold Breath", "fr": "Souffle glacial"}, "ability": "constitution", "dc": 19, "area": "far", "damage": "12d8", "damageType": "cold", "halfOnSuccess": true, "recharge": 5},
+      {"id": "freezing-burst", "name": {"en": "Freezing Burst", "fr": "Décharge de gel"}, "ability": "constitution", "dc": 14, "area": "group", "rangeFeet": 120, "damage": "2d6", "damageType": "cold"}
+    ],
+    "legendaryActions": {"uses": 3, "usesInLair": 4, "options": [
+      {"kind": "saveAttack", "id": "freezing-burst", "saveAttackId": "freezing-burst", "oncePerRound": true, "name": {"en": "Freezing Burst", "fr": "Décharge de gel"}, "description": {"en": "Constitution Saving Throw: DC 14, each creature in a 30-foot-radius Sphere centered on a point the dragon can see within 120 feet. Failure: 7 (2d6) Cold damage, and the target’s Speed is 0 until the end of the target’s next turn. Failure or Success: The dragon can’t take this action again until the start of its next turn.", "fr": "JS Constitution : DD 14, chaque créature dans une Sphère de 9 m de rayon centrée sur un point que le dragon voit dans un rayon de 36 m. Échec : 7 (2d6) dégâts de froid, et la Vitesse de la cible est de 0 jusqu’à la fin de son tour suivant. Échec ou réussite : le dragon ne peut alors plus entreprendre cette action jusqu’au début de son tour suivant."}},
+      {"kind": "move", "id": "pounce", "attackId": "rend", "name": {"en": "Pounce", "fr": "Assaut incisif"}, "description": {"en": "The dragon moves up to half its Speed, and it makes one Rend attack.", "fr": "Le dragon se déplace à concurrence de la moitié de sa Vitesse et effectue une attaque de Saignée."}}
+    ]}
+  },
+  {
+    "id": "nalfeshnee", "name": {"en": "Nalfeshnee", "fr": "Nalfeshnie"},
+    "type": {"en": "Large Fiend (Demon), Chaotic Evil", "fr": "Fiélon (Démon) de taille G, Chaotique Mauvais"},
+    "size": "large", "armorClass": 18, "hitPoints": 184, "hitDice": "16d10+96", "speed": 20, "flySpeed": 30, "initiative": 5,
+    "abilities": {"strength": 21, "dexterity": 10, "constitution": 22, "intelligence": 19, "wisdom": 12, "charisma": 15},
+    "savingThrows": {"constitution": 11, "intelligence": 9, "wisdom": 6, "charisma": 7},
+    "challengeRating": "13", "experience": 10000, "proficiencyBonus": 5,
+    "resistances": ["cold", "fire", "lightning"], "immunities": ["poison"], "conditionImmunities": ["frightened", "poisoned"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Demonic Restoration", "fr": "Restauration démoniaque"}, "description": {"en": "If the nalfeshnee dies outside the Abyss, its body dissolves into ichor, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Abyss.", "fr": "Si le nalfeshnie meurt hors des Abysses, son corps se dissout en ichor et il en acquiert aussitôt un nouveau en revenant à la vie avec tous ses pv, quelque part dans les Abysses."}},
+      {"kind": "magicResistance", "name": {"en": "Magic Resistance", "fr": "Résistance à la magie"}, "description": {"en": "The nalfeshnee has Advantage on saving throws against spells and other magical effects.", "fr": "Le nalfeshnie a l’Avantage aux jets de sauvegarde contre les sorts et autres effets magiques."}},
+      {"kind": "multiattack", "count": 3, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The nalfeshnee makes three Rend attacks.", "fr": "Le nalfeshnie effectue trois attaques de Saignée."}},
+      {"kind": "text", "name": {"en": "Teleport", "fr": "Téléportation"}, "description": {"en": "The nalfeshnee teleports up to 120 feet to an unoccupied space it can see.", "fr": "Le nalfeshnie se téléporte d’un maximum de 36 m en un espace inoccupé qu’il voit."}},
+      {"kind": "text", "name": {"en": "Pursuit", "fr": "Poursuite"}, "description": {"en": "Reaction. Trigger: Another creature the nalfeshnee can see ends its move within 120 feet of the nalfeshnee. Response: The nalfeshnee uses Teleport, but its destination space must be within 10 feet of the triggering creature.", "fr": "Réaction. Déclencheur : une autre créature que le nalfeshnie voit termine son déplacement dans un rayon de 36 m de lui. Conséquences : le nalfeshnie recourt à Téléportation, mais son espace de destination doit être dans un rayon de 3 m de la créature qui a déclenché la poursuite."}}
+    ],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 10, "reach": 10, "damage": "2d10+5", "damageType": "slashing", "extraDamage": "2d10", "extraDamageType": "force"}
+    ],
+    "saveAttacks": [
+      {"id": "horror-nimbus", "name": {"en": "Horror Nimbus", "fr": "Halo d’épouvante"}, "ability": "wisdom", "dc": 15, "area": "melee", "bonusAction": true, "recharge": 5, "damage": "8d6", "damageType": "psychic", "condition": "frightened", "immuneOnSuccess": true}
+    ]
+  },
+  {
+    "id": "rakshasa", "name": {"en": "Rakshasa", "fr": "Rakshasa"},
+    "type": {"en": "Medium Fiend, Lawful Evil", "fr": "Fiélon de taille M, Loyal Mauvais"},
+    "size": "medium", "armorClass": 17, "hitPoints": 221, "hitDice": "26d8+104", "speed": 40, "initiative": 8,
+    "abilities": {"strength": 14, "dexterity": 17, "constitution": 18, "intelligence": 13, "wisdom": 16, "charisma": 20},
+    "skills": {"deception": 10, "insight": 8, "perception": 8},
+    "challengeRating": "13", "experience": 10000, "proficiencyBonus": 5,
+    "conditionImmunities": ["charmed", "frightened"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Greater Magic Resistance", "fr": "Résistance à la magie suprême"}, "description": {"en": "The rakshasa automatically succeeds on saving throws against spells and other magical effects, and the attack rolls of spells automatically miss it. Without the rakshasa’s permission, no spell can observe the rakshasa remotely or detect its thoughts, creature type, or alignment.", "fr": "Le rakshasa réussit automatiquement les jets de sauvegarde contre les sorts et autres effets magiques, et les jets d’attaque des sorts le ratent automatiquement. Nul sort ne permet d’observer le rakshasa à distance ni de détecter ses pensées, son type de créature ou son alignement sans son consentement."}},
+      {"kind": "text", "name": {"en": "Fiendish Restoration", "fr": "Restauration fiélonne"}, "description": {"en": "If the rakshasa dies outside the Nine Hells, its body turns to ichor, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Nine Hells.", "fr": "Si le rakshasa meurt hors des Neuf Enfers, son corps se dissout en ichor et il en acquiert aussitôt un nouveau et revient à la vie avec tous ses pv, quelque part dans les Neuf Enfers."}},
+      {"kind": "text", "name": {"en": "Vulnerabilities", "fr": "Vulnérabilités"}, "description": {"en": "Piercing damage from weapons wielded by creatures under the effect of a Bless spell.", "fr": "Dégâts perforants infligés avec une arme maniée par une créature sous l’effet du sort bénédiction."}},
+      {"kind": "multiattack", "count": 3, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The rakshasa makes three Cursed Touch attacks.", "fr": "Le rakshasa effectue trois attaques de Contact maudit."}},
+      {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The rakshasa casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 18): At Will: Detect Magic, Detect Thoughts, Disguise Self, Mage Hand, Minor Illusion 1/Day Each: Fly, Invisibility, Major Image, Plane Shift", "fr": "Le rakshasa lance l’un des sorts suivants sans composantes matérielles, le Charisme étant sa caractéristique d’incantation (DD de sauvegarde 18) : À volonté : déguisement, détection de la magie, détection des pensées, illusion mineure, main du mage 1/jour chacun : changement de plan, image majeure, invisibilité, vol"}}
+    ],
+    "attacks": [
+      {"id": "cursed-touch", "name": {"en": "Cursed Touch", "fr": "Contact maudit"}, "kind": "melee", "bonus": 10, "reach": 5, "damage": "2d6+5", "damageType": "slashing", "extraDamage": "3d12", "extraDamageType": "necrotic"}
+    ],
+    "saveAttacks": [
+      {"id": "baleful-command", "name": {"en": "Baleful Command", "fr": "Injonction lugubre"}, "ability": "wisdom", "dc": 18, "area": "near", "recharge": 5, "damage": "8d6", "damageType": "psychic", "condition": "incapacitated", "until": "sourceTurnStart"}
+    ]
+  },
+  {
+    "id": "storm-giant", "name": {"en": "Storm Giant", "fr": "Géant des tempêtes"},
+    "type": {"en": "Huge Giant, Chaotic Good", "fr": "Géant de taille TG, Chaotique Bon"},
+    "size": "huge", "armorClass": 16, "hitPoints": 230, "hitDice": "20d12+100", "speed": 50, "flySpeed": 25, "swimSpeed": 50, "initiative": 7,
+    "abilities": {"strength": 29, "dexterity": 14, "constitution": 20, "intelligence": 16, "wisdom": 20, "charisma": 18},
+    "skills": {"arcana": 8, "athletics": 14, "history": 8, "perception": 10},
+    "savingThrows": {"strength": 14, "constitution": 10, "wisdom": 10, "charisma": 9},
+    "challengeRating": "13", "experience": 10000, "proficiencyBonus": 5, "darkvision": 120,
+    "resistances": ["cold"], "immunities": ["lightning", "thunder"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Amphibious", "fr": "Amphibie"}, "description": {"en": "The giant can breathe air and water.", "fr": "Le géant peut respirer sous l’eau comme à l’air libre."}},
+      {"kind": "multiattack", "count": 2, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The giant makes two attacks, using Storm Sword or Thunderbolt in any combination.", "fr": "Le géant effectue deux attaques, réparties à sa guise entre Épée des orages et Foudroiement."}},
+      {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The giant casts one of the following spells, requiring no Material components and using Wisdom as the spellcasting ability (spell save DC 18): At Will: Detect Magic, Light 1/Day: Control Weather", "fr": "Le géant lance l’un des sorts suivants, sans composantes matérielles, la Sagesse étant sa caractéristique d’incantation (DD de sauvegarde 18) : À volonté : détection de la magie, lumière 1/jour : contrôle du climat"}}
+    ],
+    "attacks": [
+      {"id": "storm-sword", "name": {"en": "Storm Sword", "fr": "Épée des orages"}, "kind": "melee", "bonus": 14, "reach": 10, "damage": "4d6+9", "damageType": "slashing", "extraDamage": "3d8", "extraDamageType": "lightning"},
+      {"id": "thunderbolt", "name": {"en": "Thunderbolt", "fr": "Foudroiement"}, "kind": "ranged", "bonus": 14, "rangeNormal": 500, "rangeLong": 500, "damage": "2d12+9", "damageType": "lightning", "conditionOnHit": "blinded", "conditionOnHitMaxSize": "gargantuan", "conditionOnHitUntil": "sourceTurnStart"}
+    ],
+    "saveAttacks": [
+      {"id": "lightning-storm", "name": {"en": "Lightning Storm", "fr": "Tempête foudroyante"}, "ability": "dexterity", "dc": 18, "area": "group", "rangeFeet": 500, "damage": "10d10", "damageType": "lightning", "halfOnSuccess": true, "recharge": 5}
+    ]
+  },
+  {
+    "id": "vampire", "name": {"en": "Vampire", "fr": "Vampire"},
+    "type": {"en": "Medium or Small Undead, Lawful Evil", "fr": "Mort-vivant de taille M ou P, Loyal Mauvais"},
+    "size": "medium", "armorClass": 16, "hitPoints": 195, "hitDice": "23d8+92", "speed": 40, "initiative": 14,
+    "abilities": {"strength": 18, "dexterity": 18, "constitution": 18, "intelligence": 17, "wisdom": 15, "charisma": 18},
+    "skills": {"perception": 7, "stealth": 9},
+    "savingThrows": {"dexterity": 9, "constitution": 9, "wisdom": 7, "charisma": 9},
+    "challengeRating": "13", "experience": 10000, "experienceInLair": 11500, "proficiencyBonus": 5, "darkvision": 120,
+    "resistances": ["necrotic"],
+    "traits": [
+      {"kind": "legendaryResistance", "perDay": 3, "perDayInLair": 4, "name": {"en": "Legendary Resistance (3/Day, or 4/Day in Lair)", "fr": "Résistance légendaire (3/jour, ou 4/jour dans son antre)"}, "description": {"en": "If the vampire fails a saving throw, it can choose to succeed instead.", "fr": "Si le vampire rate un jet de sauvegarde, il peut décider de le réussir tout de même."}},
+      {"kind": "text", "name": {"en": "Misty Escape", "fr": "Échappatoire brumeuse"}, "description": {"en": "If the vampire drops to 0 Hit Points outside its resting place, the vampire uses Shape-Shift to become mist (no action required). If it can’t use Shape-Shift, it is destroyed. While it has 0 Hit Points in mist form, it can’t return to its vampire form, and it must reach its resting place within 2 hours or be destroyed. Once in its resting place, it returns to its vampire form and has the Paralyzed condition until it regains any Hit Points, and it regains 1 Hit Point after spending 1 hour there.", "fr": "Si le vampire tombe à 0 point de vie hors de son refuge, il recourt à Changement d’aspect pour se transformer en brume (pas d’action requise). S’il ne peut pas utiliser Changement d’aspect, il est détruit. Tant qu’il est à 0 point de vie sous forme de brume, il ne peut pas retrouver sa forme de vampire et doit atteindre son refuge dans les 2 heures sous peine d’être détruit. Une fois son refuge atteint, il retrouve sa forme de vampire et subit l’état Paralysé jusqu’à ce qu’il ait récupéré au moins 1 point de vie, sachant qu’il récupère 1 pv au bout de 1 heure passée à son refuge."}},
+      {"kind": "text", "name": {"en": "Spider Climb", "fr": "Pattes d’araignée"}, "description": {"en": "The vampire can climb difficult surfaces, including along ceilings, without needing to make an ability check.", "fr": "Le vampire peut parcourir les parois les plus difficiles à escalader, y compris les plafonds, sans passer par un test de caractéristique."}},
+      {"kind": "text", "name": {"en": "Vampire Weakness", "fr": "Faiblesses des vampires"}, "description": {"en": "The vampire has these weaknesses: Forbiddance. The vampire can’t enter a residence without an invitation from an occupant.", "fr": "Le vampire présente les faiblesses suivantes : Défense d’entrer. Le vampire ne peut pas entrer dans une habitation sans y avoir été invité par l’un de ses occupants."}},
+      {"kind": "text", "name": {"en": "Running Water", "fr": "Eau vive"}, "description": {"en": "The vampire takes 20 Acid damage if it ends its turn in running water.", "fr": "Le vampire subit 20 dégâts d’acide s’il termine son tour dans l’eau vive."}},
+      {"kind": "text", "name": {"en": "Stake to the Heart", "fr": "Pieu dans le cœur"}, "description": {"en": "If a weapon that deals Piercing damage is driven into the vampire’s heart while the vampire has the Incapacitated condition in its resting place, the vampire has the Paralyzed condition until the weapon is removed.", "fr": "Si une arme infligeant des dégâts perforants est fichée dans son cœur alors que le vampire subit l’état Neutralisé dans son refuge, il subit l’état Paralysé jusqu’à ce que l’arme soit retirée."}},
+      {"kind": "text", "name": {"en": "Sunlight", "fr": "Lumière du soleil"}, "description": {"en": "The vampire takes 20 Radiant damage if it starts its turn in sunlight. While in sunlight, it has Disadvantage on attack rolls and ability checks.", "fr": "Le vampire subit 20 dégâts radiants lorsqu’il commence son tour exposé au soleil. Exposé à la lumière du soleil, il subit le Désavantage aux jets d’attaque ainsi qu’aux tests de caractéristique."}},
+      {"kind": "multiattack", "count": 2, "with": ["bite"], "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The vampire makes two Grave Strike attacks and uses Bite.", "fr": "Le vampire effectue deux attaques de Frappe funéraire et recourt à Morsure."}},
+      {"kind": "text", "name": {"en": "Charm", "fr": "Charme"}, "description": {"en": "Bonus Action, Recharge 5–6. The vampire casts Charm Person, requiring no spell components and using Charisma as the spellcasting ability (spell save DC 17), and the duration is 24 hours. The Charmed target is a willing recipient of the vampire’s Bite, the damage of which doesn’t end the spell. When the spell ends, the target is unaware it was Charmed by the vampire.", "fr": "Action Bonus, recharge 5–6. Le vampire lance charme-personne sans composantes de sort, le Charisme étant sa caractéristique d’incantation (DD de sauvegarde 17) et la durée étant de 24 heures. La cible Charmée est aussi un sujet consentant de la Morsure du vampire, dont les dégâts ne mettent pas fin au sort. Quand le sort prend fin, la cible ignore qu’elle a été Charmée par le vampire."}},
+      {"kind": "text", "name": {"en": "Shape-Shift", "fr": "Changement d’aspect"}, "description": {"en": "Bonus Action. If the vampire isn’t in sunlight or running water, it shape-shifts into a Tiny bat (Speed 5 ft., Fly Speed 30 ft.) or a Medium cloud of mist (Speed 5 ft., Fly Speed 20 ft. [hover]), or it returns to its vampire form. Anything it is wearing transforms with it. While in bat form, the vampire can’t speak. Its game statistics, other than its size and Speed, are unchanged. While in mist form, the vampire can’t take any actions, speak, or manipulate objects. It is weightless and can enter an enemy’s space and stop there. If air can pass through a space, the mist can do so, but it can’t pass through liquid. It has Resistance to all damage, except the damage it takes from sunlight.", "fr": "Action Bonus. Si le vampire n’est pas exposé au soleil ni dans l’eau vive, il se transforme en chauve-souris de taille TP (Vitesse 1,50 m, Vitesse de vol 9 m) ou en nuage de brume de taille M (Vitesse 1,50 m, Vitesse de vol 6 m [vol stationnaire]), ou bien retrouve sa forme de vampire. Tous ses vêtements et atours se transforment avec lui. Tant qu’il est sous forme de chauve-souris, il ne peut pas parler. Son profil de jeu, outre sa catégorie de taille et sa Vitesse, reste le même. Tant qu’il est sous forme de brume, le vampire ne peut entreprendre aucune action, ni parler, ni manipuler d’objets. Il ne pèse rien, peut entrer dans l’espace d’un ennemi et s’y arrêter. Tout espace dans lequel l’air peut circuler laisse aussi pénétrer cette brume, mais elle ne peut traverser les liquides. Le vampire bénéficie de la Résistance à tous les dégâts, sauf ceux que lui inflige la lumière du soleil."}}
+    ],
+    "attacks": [
+      {"id": "grave-strike", "name": {"en": "Grave Strike", "fr": "Frappe funéraire"}, "kind": "melee", "bonus": 9, "reach": 5, "damage": "1d8+4", "damageType": "bludgeoning", "extraDamage": "2d6", "extraDamageType": "necrotic", "grapple": {"escapeDc": 14, "maxSize": "large", "limit": 2}}
+    ],
+    "saveAttacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "ability": "constitution", "dc": 17, "damage": "1d4+4", "damageType": "piercing", "extraDamage": "3d8", "extraDamageType": "necrotic", "drainsMaximum": true}
+    ],
+    "legendaryActions": {"uses": 3, "usesInLair": 4, "options": [
+      {"kind": "move", "id": "deathless-strike", "attackId": "grave-strike", "name": {"en": "Deathless Strike", "fr": "Frappe immortelle"}, "description": {"en": "The vampire moves up to half its Speed, and it makes one Grave Strike attack.", "fr": "Le vampire se déplace à concurrence de la moitié de sa Vitesse et effectue une attaque de Frappe funéraire."}}
+    ]}
+  }
+]
