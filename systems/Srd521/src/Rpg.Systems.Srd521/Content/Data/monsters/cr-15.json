@@ -1,0 +1,117 @@
+// Monster stat blocks of SRD 5.2.1 ("Monsters A–Z"), checked against both PDFs.
+[
+  {
+    "id": "adult-bronze-dragon", "name": {"en": "Adult Bronze Dragon", "fr": "Dragon de bronze adulte"},
+    "type": {"en": "Huge Dragon (Metallic), Lawful Good", "fr": "Dragon (Métallique) de taille TG, Loyal Bon"},
+    "size": "huge", "armorClass": 18, "hitPoints": 212, "hitDice": "17d12+102", "speed": 40, "flySpeed": 80, "swimSpeed": 40, "initiative": 10,
+    "abilities": {"strength": 25, "dexterity": 10, "constitution": 23, "intelligence": 16, "wisdom": 15, "charisma": 20},
+    "skills": {"insight": 7, "perception": 12, "stealth": 5},
+    "savingThrows": {"dexterity": 5, "wisdom": 7},
+    "challengeRating": "15", "experience": 13000, "experienceInLair": 15000, "proficiencyBonus": 5, "darkvision": 120,
+    "immunities": ["lightning"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Amphibious", "fr": "Amphibie"}, "description": {"en": "The dragon can breathe air and water.", "fr": "Le dragon peut respirer sous l’eau comme à l’air libre."}},
+      {"kind": "legendaryResistance", "perDay": 3, "perDayInLair": 4, "name": {"en": "Legendary Resistance (3/Day, or 4/Day in Lair)", "fr": "Résistance légendaire (3/jour, ou 4/jour dans son antre)"}, "description": {"en": "If the dragon fails a saving throw, it can choose to succeed instead.", "fr": "Si le dragon rate un jet de sauvegarde, il peut décider de le réussir tout de même."}},
+      // Option (B), Spellcasting to cast Guiding Bolt, is played only through the Guiding Light Legendary Action below: the
+      // engine's multiattack "replace" only swaps in save actions, never an attack-roll spell within the Multiattack itself.
+      {"kind": "multiattack", "count": 3, "replace": ["repulsion-breath"], "limits": {"guiding-bolt": 1}, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The dragon makes three Rend attacks. It can replace one attack with a use of (A) Repulsion Breath or (B) Spellcasting to cast Guiding Bolt (level 2 version).", "fr": "Le dragon effectue trois attaques de Saignée. Il peut remplacer l’une de ces attaques par une utilisation de (A) Souffle répulsif ou (B) Incantation pour lancer rayon traçant (au 2e niveau)."}},
+      {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 17, +10 to hit with spell attacks): At Will: Detect Magic, Guiding Bolt (level 2 version), Shapechange (Beast or Humanoid form only, no Temporary Hit Points gained from the spell, and no Concentration or Temporary Hit Points required to maintain the spell), Speak with Animals, Thaumaturgy 1/Day Each: Detect Thoughts, Water Breathing", "fr": "Le dragon lance l’un des sorts suivants sans composantes matérielles, le Charisme étant sa caractéristique d’incantation (DD de sauvegarde 17, +10 pour toucher) : À volonté : changement de forme (Bête ou Humanoïde uniquement, le sort ne fait pas gagner de points de vie temporaires, ni Concentration ni points de vie temporaires nécessaires pour maintenir le sort), communication avec les animaux, détection de la magie, illusion mineure, rayon traçant (au 2e niveau), thaumaturgie 1/jour chacun : détection des pensées, respiration aquatique"}}
+    ],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 12, "reach": 10, "damage": "2d8+7", "damageType": "slashing", "extraDamage": "1d10", "extraDamageType": "lightning"},
+      {"id": "guiding-bolt", "name": {"en": "Guiding Bolt", "fr": "Rayon traçant"}, "kind": "ranged", "bonus": 10, "rangeNormal": 120, "rangeLong": 120, "damage": "5d6", "damageType": "radiant"}
+    ],
+    "saveAttacks": [
+      {"id": "lightning-breath", "name": {"en": "Lightning Breath", "fr": "Souffle de foudre"}, "ability": "dexterity", "dc": 19, "area": "far", "damage": "10d10", "damageType": "lightning", "halfOnSuccess": true, "recharge": 5},
+      // Pushed up to 60 feet straight away from the dragon: the push is not modeled, the game's simplification (Prone is).
+      {"id": "repulsion-breath", "name": {"en": "Repulsion Breath", "fr": "Souffle répulsif"}, "ability": "strength", "dc": 19, "area": "near", "condition": "prone"},
+      {"id": "thunderclap", "name": {"en": "Thunderclap", "fr": "Coup de tonnerre"}, "ability": "constitution", "dc": 17, "area": "group", "rangeFeet": 90, "damage": "3d6", "damageType": "thunder", "condition": "deafened", "until": "targetTurnEnd"}
+    ],
+    "legendaryActions": {"uses": 3, "usesInLair": 4, "options": [
+      {"kind": "move", "id": "pounce", "attackId": "rend", "name": {"en": "Pounce", "fr": "Assaut incisif"}, "description": {"en": "The dragon moves up to half its Speed, and it makes one Rend attack.", "fr": "Le dragon se déplace à concurrence de la moitié de sa Vitesse et effectue une attaque de Saignée."}},
+      {"kind": "saveAttack", "id": "thunderclap-legendary", "saveAttackId": "thunderclap", "oncePerRound": true, "name": {"en": "Thunderclap", "fr": "Coup de tonnerre"}, "description": {"en": "Constitution Saving Throw: DC 17, each creature in a 20-foot-radius Sphere centered on a point the dragon can see within 90 feet. Failure: 10 (3d6) Thunder damage, and the target has the Deafened condition until the end of its next turn.", "fr": "JS Constitution : DD 17, chaque créature dans une Sphère de 6 m de rayon centrée sur un point que le dragon voit dans un rayon de 27 m. Échec : 10 (3d6) dégâts de tonnerre, et la cible subit l’état Assourdi jusqu’à la fin de son tour suivant."}},
+      {"kind": "attack", "id": "guiding-light", "attackId": "guiding-bolt", "name": {"en": "Guiding Light", "fr": "Lumière traçante"}, "description": {"en": "The dragon uses Spellcasting to cast Guiding Bolt (level 2 version).", "fr": "Le dragon recourt à Incantation pour lancer rayon traçant (au 2e niveau)."}}
+    ]}
+  },
+  {
+    "id": "adult-green-dragon", "name": {"en": "Adult Green Dragon", "fr": "Dragon vert adulte"},
+    "type": {"en": "Huge Dragon (Chromatic), Lawful Evil", "fr": "Dragon (Chromatique) de taille TG, Loyal Mauvais"},
+    "size": "huge", "armorClass": 19, "hitPoints": 207, "hitDice": "18d12+90", "speed": 40, "flySpeed": 80, "swimSpeed": 40, "initiative": 11,
+    "abilities": {"strength": 23, "dexterity": 12, "constitution": 21, "intelligence": 18, "wisdom": 15, "charisma": 18},
+    "skills": {"deception": 9, "perception": 12, "persuasion": 9, "stealth": 6},
+    "savingThrows": {"dexterity": 6, "wisdom": 7},
+    "challengeRating": "15", "experience": 13000, "experienceInLair": 15000, "proficiencyBonus": 5, "darkvision": 120,
+    "immunities": ["poison"], "conditionImmunities": ["poisoned"],
+    "traits": [
+      {"kind": "text", "name": {"en": "Amphibious", "fr": "Amphibie"}, "description": {"en": "The dragon can breathe air and water.", "fr": "Le dragon peut respirer sous l’eau comme à l’air libre."}},
+      {"kind": "legendaryResistance", "perDay": 3, "perDayInLair": 4, "name": {"en": "Legendary Resistance (3/Day, or 4/Day in Lair)", "fr": "Résistance légendaire (3/jour, ou 4/jour dans son antre)"}, "description": {"en": "If the dragon fails a saving throw, it can choose to succeed instead.", "fr": "Si le dragon rate un jet de sauvegarde, il peut décider de le réussir tout de même."}},
+      {"kind": "multiattack", "count": 3, "replace": ["mind-spike"], "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Mind Spike (level 3 version).", "fr": "Le dragon effectue trois attaques de Saignée. Il peut remplacer l’une de ces attaques par une utilisation d’Incantation pour lancer épine mentale (au 3e niveau)."}},
+      {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 17): At Will: Detect Magic, Mind Spike (level 3 version) 1/Day: Geas", "fr": "Le dragon lance l’un des sorts suivants sans composantes matérielles, le Charisme étant sa caractéristique d’incantation (DD de sauvegarde 17) : À volonté : détection de la magie, épine mentale (au 3e niveau) 1/jour : quête"}}
+    ],
+    "attacks": [
+      {"id": "rend", "name": {"en": "Rend", "fr": "Saignée"}, "kind": "melee", "bonus": 11, "reach": 10, "damage": "2d8+6", "damageType": "slashing", "extraDamage": "2d6", "extraDamageType": "poison"}
+    ],
+    "saveAttacks": [
+      {"id": "poison-breath", "name": {"en": "Poison Breath", "fr": "Souffle empoisonné"}, "ability": "constitution", "dc": 18, "area": "far", "damage": "16d6", "damageType": "poison", "halfOnSuccess": true, "recharge": 5},
+      // The "can't become hidden from the dragon" rider is not modeled, the game's simplification.
+      {"id": "mind-spike", "name": {"en": "Mind Spike", "fr": "Épine mentale"}, "ability": "wisdom", "dc": 17, "rangeFeet": 120, "damage": "4d8", "damageType": "psychic", "halfOnSuccess": true, "magical": true},
+      // Drops a −2 AC penalty on a failure until the end of its next turn: not modeled, the game's simplification.
+      {"id": "noxious-miasma", "name": {"en": "Noxious Miasma", "fr": "Miasmes nocifs"}, "ability": "constitution", "dc": 17, "area": "group", "rangeFeet": 90, "damage": "2d6", "damageType": "poison"}
+    ],
+    "legendaryActions": {"uses": 3, "usesInLair": 4, "options": [
+      {"kind": "move", "id": "pounce", "attackId": "rend", "name": {"en": "Pounce", "fr": "Assaut incisif"}, "description": {"en": "The dragon moves up to half its Speed, and it makes one Rend attack.", "fr": "Le dragon se déplace à concurrence de la moitié de sa Vitesse et effectue une attaque de Saignée."}},
+      {"kind": "saveAttack", "id": "mind-invasion", "saveAttackId": "mind-spike", "name": {"en": "Mind Invasion", "fr": "Invasion mentale"}, "description": {"en": "The dragon uses Spellcasting to cast Mind Spike (level 3 version).", "fr": "Le dragon recourt à Incantation pour lancer épine mentale (au 3e niveau)."}},
+      {"kind": "saveAttack", "id": "noxious-miasma-legendary", "saveAttackId": "noxious-miasma", "oncePerRound": true, "name": {"en": "Noxious Miasma", "fr": "Miasmes nocifs"}, "description": {"en": "Constitution Saving Throw: DC 17, each creature in a 20-foot-radius Sphere centered on a point the dragon can see within 90 feet. Failure: 7 (2d6) Poison damage, and the target takes a −2 penalty to AC until the end of its next turn.", "fr": "JS Constitution : DD 17, chaque créature dans une Sphère de 6 m de rayon centrée sur un point que le dragon voit dans un rayon de 27 m. Échec : 7 (2d6) dégâts de poison, et la cible subit un malus de −2 à la CA jusqu’à la fin de son tour suivant."}}
+    ]}
+  },
+  {
+    "id": "mummy-lord", "name": {"en": "Mummy Lord", "fr": "Momie auguste"},
+    "type": {"en": "Medium or Small Undead (Cleric), Lawful Evil", "fr": "Mort-vivant (Clerc) de taille M ou P, Loyal Mauvais"},
+    "size": "medium", "armorClass": 17, "hitPoints": 187, "hitDice": "25d8+75", "speed": 30, "initiative": 10,
+    "abilities": {"strength": 18, "dexterity": 10, "constitution": 17, "intelligence": 11, "wisdom": 19, "charisma": 16},
+    "skills": {"history": 5, "perception": 9, "religion": 5},
+    "savingThrows": {"intelligence": 5, "wisdom": 9},
+    "challengeRating": "15", "experience": 13000, "experienceInLair": 15000, "proficiencyBonus": 5,
+    "vulnerabilities": ["fire"], "immunities": ["necrotic", "poison"], "conditionImmunities": ["charmed", "frightened", "paralyzed", "poisoned"], "exhaustionImmunity": true,
+    "traits": [
+      {"kind": "legendaryResistance", "perDay": 3, "perDayInLair": 4, "name": {"en": "Legendary Resistance (3/Day, or 4/Day in Lair)", "fr": "Résistance légendaire (3/jour, ou 4/jour dans son antre)"}, "description": {"en": "If the mummy fails a saving throw, it can choose to succeed instead.", "fr": "Si la momie rate un jet de sauvegarde, elle peut décider de le réussir tout de même."}},
+      {"kind": "magicResistance", "name": {"en": "Magic Resistance", "fr": "Résistance à la magie"}, "description": {"en": "The mummy has Advantage on saving throws against spells and other magical effects.", "fr": "La momie a l’Avantage aux jets de sauvegarde contre les sorts et autres effets magiques."}},
+      {"kind": "text", "name": {"en": "Undead Restoration", "fr": "Restauration funeste"}, "description": {"en": "If destroyed, the mummy gains a new body in 24 hours if its heart is intact, reviving with all its Hit Points. The new body appears in an unoccupied space within the mummy’s lair. The heart is a Tiny object that has AC 17, HP 10, and Immunity to all damage except Fire.", "fr": "Si elle est détruite, la momie reçoit un nouveau corps en 24 heures si son cœur est intact, en récupérant tous ses points de vie. Le nouveau corps apparaît en un espace inoccupé dans l’antre de la momie. Le cœur est un objet de taille TP avec le profil suivant : CA 17, 10 pv, Immunité contre tous les dégâts sauf le feu."}},
+      {"kind": "multiattack", "count": 1, "with": ["dreadful-glare"], "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The mummy makes one Rotting Fist or Channel Negative Energy attack, and it uses Dreadful Glare.", "fr": "La momie effectue une attaque de Poing putréfié ou de Conduit d’énergie négative, et recourt à Regard effroyable."}},
+      {"kind": "text", "name": {"en": "Spellcasting", "fr": "Incantation"}, "description": {"en": "The mummy casts one of the following spells, requiring no Material components and using Wisdom as the spellcasting ability (spell save DC 17, +9 to hit with spell attacks): At Will: Dispel Magic, Thaumaturgy 1/Day Each: Animate Dead, Harm, Insect Plague (level 7 version)", "fr": "La momie lance l’un des sorts suivants sans composantes matérielles, le Sagesse étant sa caractéristique d’incantation (DD de sauvegarde 17, +9 pour toucher) : À volonté : dissipation de la magie, thaumaturgie 1/jour chacun : animation des morts, contamination, fléau d’insectes (au 7e niveau)"}},
+      {"kind": "text", "name": {"en": "Whirlwind of Sand", "fr": "Tourbillon de sable"}, "description": {"en": "Reaction. Trigger: The mummy is hit by an attack roll. Response: The mummy adds 2 to its AC against the attack, possibly causing the attack to miss, and the mummy teleports up to 60 feet to an unoccupied space it can see. Each creature of its choice that it can see within 5 feet of its destination space has the Blinded condition until the end of the mummy’s next turn.", "fr": "Réaction. Déclencheur : la momie est touchée par un jet d’attaque. Conséquences : la momie ajoute 2 à sa CA contre l’attaque, ce qui peut faire rater celle-ci, et se téléporte d’un maximum de 18 m dans un espace inoccupé qu’elle voit. Chaque créature de son choix parmi celles qu’elle voit dans un rayon de 1,50 m de son espace de destination subit l’état Aveuglé jusqu’à la fin du tour suivant de la momie."}}
+    ],
+    "attacks": [
+      {"id": "rotting-fist", "name": {"en": "Rotting Fist", "fr": "Poing putréfié"}, "kind": "melee", "bonus": 9, "damage": "2d10+4", "damageType": "bludgeoning", "extraDamage": "3d6", "extraDamageType": "necrotic", "curse": "mummyRot"},
+      {"id": "channel-negative-energy", "name": {"en": "Channel Negative Energy", "fr": "Conduit d’énergie négative"}, "kind": "ranged", "bonus": 9, "rangeNormal": 60, "rangeLong": 60, "damage": "6d6+4", "damageType": "necrotic"}
+    ],
+    "saveAttacks": [
+      {"id": "dreadful-glare", "name": {"en": "Dreadful Glare", "fr": "Regard effroyable"}, "ability": "wisdom", "dc": 17, "rangeFeet": 60, "damage": "6d6+4", "damageType": "psychic", "condition": "paralyzed", "until": "sourceTurnEnd"}
+    ],
+    // Dread Command (casts Command, level 2 version) is not modeled: the engine has no save action that merely skips the
+    // target's next turn (Command's effect), and the mummy's Spellcasting doesn't list it, only its Legendary Actions do.
+    "legendaryActions": {"uses": 3, "usesInLair": 4, "options": [
+      {"kind": "saveAttack", "id": "glare", "saveAttackId": "dreadful-glare", "oncePerRound": true, "name": {"en": "Glare", "fr": "Regard de biais"}, "description": {"en": "The mummy uses Dreadful Glare.", "fr": "La momie recourt à Regard effroyable."}},
+      {"kind": "attack", "id": "necrotic-strike", "attackId": "channel-negative-energy", "name": {"en": "Necrotic Strike", "fr": "Frappe nécrotique"}, "description": {"en": "The mummy makes one Rotting Fist or Channel Negative Energy attack (the game always picks Channel Negative Energy).", "fr": "La momie effectue une attaque de Poing putréfié ou de Conduit d’énergie négative (le jeu choisit toujours Conduit d’énergie négative)."}}
+    ]}
+  },
+  {
+    "id": "purple-worm", "name": {"en": "Purple Worm", "fr": "Ver pourpre"},
+    "type": {"en": "Gargantuan Monstrosity, Unaligned", "fr": "Monstruosité de taille Gig, non alignée"},
+    "size": "gargantuan", "armorClass": 18, "hitPoints": 247, "hitDice": "15d20+90", "speed": 50, "initiative": 3,
+    "abilities": {"strength": 28, "dexterity": 7, "constitution": 22, "intelligence": 1, "wisdom": 8, "charisma": 4},
+    "savingThrows": {"constitution": 11, "wisdom": 4},
+    "challengeRating": "15", "experience": 13000, "proficiencyBonus": 5,
+    "traits": [
+      {"kind": "text", "name": {"en": "Tunneler", "fr": "Fouisseur"}, "description": {"en": "The worm can burrow through solid rock at half its Burrow Speed and leaves a 10-foot-diameter tunnel in its wake.", "fr": "Le ver peut creuser à travers la roche à concurrence de la moitié de sa Vitesse de fouissement, en laissant un tunnel de 3 m de diamètre dans son sillage."}},
+      {"kind": "multiattack", "count": 2, "limits": {"bite": 1, "tail-stinger": 1}, "name": {"en": "Multiattack", "fr": "Attaques multiples"}, "description": {"en": "The worm makes one Bite attack and one Tail Stinger attack.", "fr": "Le ver effectue une attaque de Morsure et une de Dard caudal."}},
+      // Only one swallowed creature at a time (the engine's Swallow trait), not three; no Strength save at the swallow step
+      // (automatic once Grappled, like the giant frog and giant toad); the 30-damage regurgitation rider is not modeled.
+      {"kind": "swallow", "maxSize": "large", "damage": "5d6", "damageType": "acid", "name": {"en": "Swallow", "fr": "Engloutissement"}, "description": {"en": "Bonus Action. Strength Saving Throw: DC 19, one Large or smaller creature Grappled by the worm (it can have up to three creatures swallowed at a time). Failure: The target is swallowed by the worm, and the Grappled condition ends. A swallowed creature has the Blinded and Restrained conditions, has Total Cover against attacks and other effects outside the worm, and takes 17 (5d6) Acid damage at the start of each of the worm’s turns.", "fr": "Action Bonus. JS Force : DD 19, une créature de taille G ou inférieure Agrippée par le ver (qui peut contenir simultanément un maximum de trois créatures). Échec : la cible est engloutie par le ver, et l’état Agrippé prend fin. Une créature engloutie subit les états Aveuglé et Entravé, bénéficie d’un Abri total contre les attaques et effets émanant de l’extérieur du ver et subit 17 (5d6) dégâts d’acide au début de chacun des tours du ver."}}
+    ],
+    "attacks": [
+      {"id": "bite", "name": {"en": "Bite", "fr": "Morsure"}, "kind": "melee", "bonus": 14, "reach": 10, "damage": "3d8+9", "damageType": "piercing", "grapple": {"escapeDc": 19, "maxSize": "large", "while": ["restrained"]}},
+      {"id": "tail-stinger", "name": {"en": "Tail Stinger", "fr": "Dard caudal"}, "kind": "melee", "bonus": 14, "reach": 10, "damage": "2d6+9", "damageType": "piercing", "extraDamage": "10d6", "extraDamageType": "poison"}
+    ]
+  }
+]
