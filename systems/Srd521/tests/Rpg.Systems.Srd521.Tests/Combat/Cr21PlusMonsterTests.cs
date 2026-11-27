@@ -129,11 +129,61 @@ public class Cr21PlusMonsterTests
         Assert.True(used);
     }
 
+    [Fact]
+    public void TheCatalog_HoldsTheTwoStatBlocksOfChallengeRating22()
+    {
+        var cr22 = Catalog.Monsters.Values.Where(m => m.ChallengeRating == "22").Select(m => m.Id).Order().ToList();
+        Assert.Equal(["ancient-bronze-dragon", "ancient-green-dragon"], cr22);
+        foreach (var id in cr22)
+        {
+            var monster = Catalog.Monsters[id];
+            Assert.Equal(41000, monster.Experience);
+            Assert.Equal(50000, monster.ExperienceInLair);
+            Assert.True(monster.LegendaryActions is { Options.Count: > 0 });
+        }
+        Assert.Equal(444, Catalog.Monsters["ancient-bronze-dragon"].HitPoints);
+        Assert.Equal(402, Catalog.Monsters["ancient-green-dragon"].HitPoints);
+    }
+
+    [Fact]
+    public void AnAncientBronzeDragon_CanReplaceARendWithRepulsionBreath_OrGuidingLightAsALegendaryAction()
+    {
+        var multiattack = Catalog.Monsters["ancient-bronze-dragon"].Traits.OfType<MultiattackTrait>().Single();
+        Assert.Equal(["repulsion-breath"], multiattack.Replace);
+        var guidingLight = Catalog.Monsters["ancient-bronze-dragon"].LegendaryActions!.Options.OfType<AttackLegendaryAction>().Single();
+        Assert.Equal("guiding-bolt", guidingLight.AttackId);
+        bool fought = false;
+        for (ulong seed = 1; seed <= 10; seed++)
+        {
+            var fight = StartParty("ancient-bronze-dragon", CombatRange.Near, seed);
+            RunToEnd(fight, 20);
+            fought |= Text(fight).Contains("Saignée") || Text(fight).Contains("Souffle") || Text(fight).Contains("traçante");
+        }
+        Assert.True(fought);
+    }
+
+    [Fact]
+    public void AnAncientGreenDragon_UsesNoxiousMiasmaOnceARound()
+    {
+        var option = Catalog.Monsters["ancient-green-dragon"].LegendaryActions!.Options.Single(o => o.Id == "noxious-miasma");
+        Assert.True(option.OncePerRound);
+        bool fought = false;
+        for (ulong seed = 1; seed <= 10; seed++)
+        {
+            var fight = StartParty("ancient-green-dragon", CombatRange.Near, seed);
+            RunToEnd(fight, 20);
+            fought |= Text(fight).Contains("Saignée") || Text(fight).Contains("Souffle empoisonné");
+        }
+        Assert.True(fought);
+    }
+
     [Theory]
     [InlineData("ancient-black-dragon")]
     [InlineData("ancient-copper-dragon")]
     [InlineData("lich")]
     [InlineData("solar")]
+    [InlineData("ancient-bronze-dragon")]
+    [InlineData("ancient-green-dragon")]
     public void EveryNewMonster_FightsToTheEndWithoutErrors(string monster)
     {
         for (ulong seed = 1; seed <= 3; seed++)
