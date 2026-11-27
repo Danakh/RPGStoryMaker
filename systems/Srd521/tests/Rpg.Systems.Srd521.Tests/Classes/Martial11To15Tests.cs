@@ -30,12 +30,16 @@ public class Martial11To15Tests
 
     private static string Text(Fight fight) => string.Join("\n", fight.Log.Select(e => e.Text.French));
 
+    /// <summary>The level 1 sheet of each martial class, raised to level 10 (level-up starting point for this test).</summary>
+    private static CharacterSheet Level10SheetOf(string classId) => At(classId == "barbarian" ? BarbarianTests.Korga() : Pregenerated.OfClass(classId)!, 10);
+
     /// <summary>Level-up 10 → 15 through the pending choices: every level reached is complete, and the cap is 15.</summary>
     [Theory]
     [InlineData("barbarian")]
+    [InlineData("fighter")]
     public void LevelUp_From10To15_KeepsTheCharacterComplete_AndStopsAtTheCap(string classId)
     {
-        var sheet = At(BarbarianTests.Korga(), 10);
+        var sheet = Level10SheetOf(classId);
         for (int level = 11; level <= 15; level++)
         {
             var (raised, note) = Advancement.Apply(sheet with { Experience = Advancement.ExperienceThresholds[level - 1] }, Catalog);
@@ -112,5 +116,30 @@ public class Martial11To15Tests
         var fight = Start(spent, "gnoll-warrior", CombatRange.Far, 20, 1);
         Assert.Contains("Rage persistante", Text(fight));
         Assert.Equal(maximum, Stats(fight.ResultingSheet).RemainingUses(Stats(fight.ResultingSheet).Rage!));
+    }
+
+    // ───────────── Fighter ─────────────
+
+    private static CharacterSheet Thorin(int level) => At(Pregenerated.OfClass("fighter")!, level);
+
+    [Fact]
+    public void Fighter_Level11To15_Table_AndChampionFeatures()
+    {
+        Assert.Equal(3, Stats(Thorin(11)).AttacksPerAction);
+        var thirteen = Stats(Thorin(13));
+        Assert.Equal(2, thirteen.Indomitable!.Maximum);
+        Assert.NotNull(thirteen.StudiedAttacksSource);
+        var fifteen = Stats(Thorin(15));
+        Assert.Equal(18, fifteen.CriticalMinimum);
+    }
+
+    [Fact]
+    public void StudiedAttacks_AMissGivesAdvantageOnTheNextAttackAgainstThatTarget()
+    {
+        var fight = Start(Thorin(13), "gnoll-warrior", CombatRange.Melee, 20, 1, /* miss */ 1, /* second attack, Advantage: two rolls, keep the higher */ 3, 18);
+        fight.Attack("greatsword", "gnoll-warrior");
+        Assert.Contains("raté", Text(fight));
+        fight.Attack("greatsword", "gnoll-warrior");
+        Assert.Contains("[Avantage : Attaques avisées]", Text(fight));
     }
 }
